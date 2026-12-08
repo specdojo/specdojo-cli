@@ -1,0 +1,117 @@
+# exec-common.schema.yaml
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "SpecDojo Exec common definitions"
+description: >
+  Shared type definitions for sch-strategy, exec-defaults, pm-members.yaml, and exec
+  plan/result frontmatter. Centralizes common execution enums and field definitions
+  so task metadata stays consistent.
+
+$defs:
+  TaskId:
+    type: string
+    minLength: 1
+    description: "Task ID generated from the schedule (e.g., T-LAUNCH-prj-overview-020)."
+
+  ProjectId:
+    type: string
+    minLength: 1
+    description: "Project ID (e.g., prj-0001)."
+
+  TaskOrigin:
+    type: string
+    enum: ["schedule", "register", "job"]
+    description: >
+      Where the task came from.
+      schedule: a task expanded from the deliverable catalog and schedule. It has a
+      target deliverable, runs in a worktree, and derives its commit allowlist from targets.
+      register: a project register item (PJR-XXXX) executed by exec run --register. When
+      the ticket declares targets, they are copied into the plan frontmatter and target
+      coverage validation is enabled. It scopes its commit by working tree snapshot
+      regardless of whether targets are present.
+      job: a materialized job run executed by exec run --job. It carries resolved targets
+      and records its lifecycle in execution/jobs/runs.
+      Omitted means schedule.
+
+  TaskMode:
+    type: string
+    enum: ["edit", "review"]
+    description: >
+      Work mode for generated plan/result files.
+      edit: deliverable creation or update.
+      review: deliverable review.
+
+  AgentNickname:
+    type: string
+    description: "Agent nickname assigned to this task."
+
+  Approach:
+    type: string
+    enum:
+      [
+        "draft",
+        "fully-guided",
+        "condense",
+        "recipe-guided",
+        "freeform",
+        "bootstrap",
+        "catalog-planning",
+        "strategy-planning",
+        "rulebook-authoring",
+        "recipe-authoring",
+        "sample-authoring",
+        "template-authoring",
+        "retrofit",
+        "cross-deliverable-dedup",
+        "rulebook-maintenance",
+        "recipe-maintenance",
+        "sample-maintenance",
+        "template-maintenance",
+        "finalize",
+        "bootstrap-finalize",
+      ]
+    description: >
+      How the task is carried out. catalog-planning and strategy-planning create a catalog
+      or schedule strategy from register-only domain:<id> / track:<id> targets. draft researches and drafts within delegated context; fully-guided refines existing deliverables using declared references. fully-guided/recipe-guided/freeform describe how strictly
+      the agent follows reference materials (rulebook/recipe/sample/template) when working on
+      a deliverable. bootstrap authors the deliverable and its full reference set
+      (rulebook/recipe/sample/template) together in one task as a mutually consistent whole;
+      it is used to initially establish a deliverable and its reference materials.
+      The *-authoring values create one new kata from optional read-only exemplar deliverables;
+      they are register-only because their ordered target contract is not available to schedule.
+      retrofit reads implementation evidence declared by the catalog and reflects the verified
+      current behavior into an existing or newly created deliverable without treating the
+      implementation as the unconditional source of intended behavior.
+      condense edits redundancy within one existing document, preserving meaning and recording
+      changes, retained candidates, and causes.
+      cross-deliverable-dedup selects canonical descriptions across an explicitly scoped
+      deliverable group and replaces duplicate detail with summaries and references. The
+      *-maintenance values improve the named reference material based on deliverables
+      (reference direction is reversed). finalize and bootstrap-finalize are human-executed
+      confirmation profiles: finalize confirms the deliverable alone and promotes its status
+      to ready; bootstrap-finalize pairs with bootstrap and confirms the deliverable together
+      with its reference set, promoting each to ready. Explicit phase or owner rule settings
+      carry this value into task frontmatter and plan/result files.
+
+  Proficiency:
+    type: string
+    enum: ["low", "normal", "high", "expert", "frontier"]
+    description: >
+      Agent proficiency level used for task assignment and brief generation.
+      low:    lightweight tasks such as formatting or template filling.
+      normal: standard document creation and editing.
+      high:   complex analysis or cross-domain work.
+      expert: deep technical judgment or architectural decisions.
+      frontier: highest tier above expert; selected only by name or an explicit frontier request.
+
+  Capability:
+    type: string
+    minLength: 1
+    description: >
+      Agent tool capability identifier. Represents tool access, not work type.
+      Work type (edit vs review) is declared via the mode field on sch-strategy phases.
+      Core values:
+        web_search — external web search capability.
+      Additional project-specific tool capabilities may be defined freely.
+      Deprecated values (do not use in new configs):
+        exec   — superseded by mode: edit on phases.
+        review — superseded by mode: review on phases.

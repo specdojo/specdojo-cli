@@ -1,0 +1,421 @@
+# exec-evidence.schema.yaml
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "SpecDojo executor evidence schema"
+description: >
+  Bounded, structured evidence collected by the runner after an executor pipeline stage.
+  Redacted and bounded agent and parent-validation output logs may be referenced for failure
+  investigation; raw diffs and unbounded process logs are intentionally excluded.
+type: object
+additionalProperties: false
+required:
+  - schema_version
+  - task_id
+  - run_id
+  - stage
+  - changes
+  - diff_summary
+  - validations
+  - final_message
+  - log_refs
+properties:
+  schema_version:
+    const: 1
+  task_id:
+    type: string
+    minLength: 1
+  run_id:
+    type: string
+    minLength: 1
+  stage:
+    type: object
+    additionalProperties: false
+    required: [role, actor, status, started_at, completed_at, exit_code, attempts]
+    properties:
+      role:
+        const: executor
+      actor:
+        type: string
+        minLength: 1
+      status:
+        type: string
+        enum: [succeeded, failed, rate_limited]
+      started_at:
+        type: string
+        format: date-time
+      completed_at:
+        type: string
+        format: date-time
+      exit_code:
+        type: [integer, "null"]
+      attempts:
+        type: integer
+        minimum: 1
+  changes:
+    type: array
+    maxItems: 1000
+    items:
+      type: object
+      additionalProperties: false
+      required: [path, status]
+      properties:
+        path:
+          type: string
+          minLength: 1
+        status:
+          type: string
+          minLength: 1
+  attempt_changes:
+    description: >
+      Files materially changed during this executor attempt. Pre-existing worktree changes are
+      excluded so an interrupted first attempt can provide a lower-bound coverage set on resume.
+    type: array
+    maxItems: 1000
+    items:
+      type: object
+      additionalProperties: false
+      required: [path, status]
+      properties:
+        path:
+          type: string
+          minLength: 1
+        status:
+          type: string
+          minLength: 1
+  diff_summary:
+    type: object
+    additionalProperties: false
+    required: [files_changed, summary]
+    properties:
+      files_changed:
+        type: integer
+        minimum: 0
+      summary:
+        type: string
+        maxLength: 4000
+  validations:
+    type: array
+    maxItems: 50
+    items:
+      type: object
+      additionalProperties: false
+      required: [command, status, summary]
+      properties:
+        id:
+          type: string
+          minLength: 1
+          maxLength: 100
+        source:
+          type: string
+          enum: [executor, runner]
+        repo:
+          type: string
+          pattern: "^[a-z0-9-]+$"
+          description: >
+            Repository whose worktree was the cwd of a runner validation: `project` for the
+            project repository or a product repository name from `projects.<id>.repos`. Recorded
+            when the task spans product repositories or the validation is assigned to one.
+        command:
+          type: string
+          minLength: 1
+          maxLength: 500
+        status:
+          type: string
+          enum: [passed, failed, not_run, not_applicable, requires_human]
+          description: >
+            Executor validations may use requires_human only for checks that cannot run in the
+            agent sandbox. The runner preserves those checks as human handoff items without
+            treating them as validation failures. Executor validations may use not_applicable
+            only when the repository does not meet the check's applicability conditions, and
+            must explain why in reason.
+        summary:
+          type: string
+          maxLength: 1000
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        test_selection:
+          type: object
+          additionalProperties: false
+          required: [mode, reason]
+          description: >
+            Recorded by the runner for a parent validation configured with `related`: whether it
+            ran only the related test files or the full suite, why, and which test files ran or
+            did not run.
+          properties:
+            mode:
+              type: string
+              enum: [related, full]
+            reason:
+              type: string
+              minLength: 1
+              maxLength: 1000
+            selected_tests:
+              type: array
+              maxItems: 500
+              items:
+                type: string
+                minLength: 1
+            omitted_tests:
+              type: array
+              maxItems: 500
+              items:
+                type: string
+                minLength: 1
+      allOf:
+        - if:
+            required: [source]
+            properties:
+              source:
+                const: runner
+          then:
+            required: [id]
+        - if:
+            required: [status]
+            properties:
+              status:
+                const: not_applicable
+          then:
+            required: [reason]
+  target_coverage:
+    description: >
+      Per-target disposition reported by an executor. On resume the runner requires complete
+      coverage of declared plan targets, or of the interrupted first attempt's lower-bound change
+      set when a register plan declares no targets. Changed targets identify a repository-relative
+      path; unchanged targets carry the reason preserved in the result.
+    type: array
+    maxItems: 1000
+    items:
+      type: object
+      additionalProperties: false
+      required: [target, status, reason]
+      properties:
+        target:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        status:
+          type: string
+          enum: [changed, unchanged]
+        path:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        reason:
+          type: string
+          maxLength: 1000
+  excluded_coverage_targets:
+    description: >
+      Runner-recorded lower-bound targets removed on executor resume because an earlier attempt
+      changed them but they no longer exist in the working tree or the cumulative diff (for
+      example, build output created by mistake and deleted before resume). Declared plan targets
+      are never excluded.
+    type: array
+    maxItems: 1000
+    items:
+      type: object
+      additionalProperties: false
+      required: [target, reason]
+      properties:
+        target:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 1000
+  rate_limit_events:
+    description: >
+      Runner-recorded rate-limit wait/fallback and connection-error fallback history for a
+      pinned executor. The field name is retained for schema compatibility.
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [action, from_actor, to_actor, resumed_at]
+      properties:
+        action:
+          type: string
+          enum: [wait, fallback]
+        trigger:
+          type: string
+          enum: [rate_limit, connection_error]
+        from_actor:
+          type: string
+          minLength: 1
+        to_actor:
+          type: string
+          minLength: 1
+        resumed_at:
+          type: string
+          format: date-time
+        resume_at:
+          type: string
+          format: date-time
+  final_message:
+    type: string
+    maxLength: 4000
+  completion_status:
+    description: >
+      Executor-reported task completion, independent of process status. Omitted legacy reports
+      imply complete. Incomplete tasks must not proceed to integration.
+    type: string
+    enum: [complete, incomplete]
+  handoff:
+    description: >
+      Redacted, bounded executor notes preserved mechanically in the edit result handoff after
+      the reporter stage. Optional for compatibility with existing reports and evidence.
+    type: array
+    maxItems: 100
+    items:
+      type: string
+      minLength: 1
+      maxLength: 4000
+  block_reason:
+    description: >
+      Runner-derived failure, protection, or incomplete-work reason. Reporter prose never supplies this field.
+    type: string
+    minLength: 1
+    maxLength: 1000
+  command:
+    description: >
+      Runner-executed deterministic Job command, stream references, and optional redacted,
+      bounded stream content. stdout and stderr are optional for compatibility with evidence
+      recorded before inline command output was introduced.
+    type: object
+    additionalProperties: false
+    required: [shell, value, exit_code, stdout_ref, stderr_ref]
+    properties:
+      shell:
+        type: string
+        minLength: 1
+      value:
+        type: string
+        minLength: 1
+        maxLength: 16000
+      exit_code:
+        type: [integer, "null"]
+      stdout_ref:
+        type: string
+        minLength: 1
+      stderr_ref:
+        type: string
+        minLength: 1
+      stdout:
+        type: string
+        maxLength: 65536
+      stderr:
+        type: string
+        maxLength: 65536
+  log_refs:
+    type: array
+    maxItems: 1000
+    items:
+      type: object
+      additionalProperties: false
+      required: [kind, path, bytes, truncated]
+      properties:
+        kind:
+          enum:
+            - agent-output-excerpt
+            - command-stdout
+            - command-stderr
+            - parent-validation-output
+        path:
+          type: string
+          minLength: 1
+        bytes:
+          type: integer
+          minimum: 0
+          maximum: 5500000
+        truncated:
+          type: boolean
+      allOf:
+        - if:
+            properties:
+              kind:
+                const: parent-validation-output
+          else:
+            properties:
+              bytes:
+                maximum: 65536
+
+  condense_records:
+    $ref: "condense-records.schema.yaml"
+
+  local_config_overrides:
+    type: array
+    description: >-
+      Repository settings the runner took from .specdojo/specdojo.local.config.json for this
+      run: a shared repos[] path replaced by name (kind path), a local repository added
+      (kind added), a shared external_projects alias `path` replaced (kind external-path),
+      an external_projects alias added locally (kind external-added), or a reference directory
+      path replaced/added (kind reference-path/reference-added). Omitted when no
+      local config value was applied.
+    items:
+      type: object
+      oneOf:
+        - required: [project, repo, kind, path]
+          additionalProperties: false
+          properties:
+            project:
+              type: string
+              minLength: 1
+            repo:
+              type: string
+              minLength: 1
+            kind:
+              enum: [path, added]
+            path:
+              type: string
+              minLength: 1
+            shared_path:
+              type: string
+              minLength: 1
+          if:
+            properties:
+              kind:
+                const: path
+          then:
+            required: [shared_path]
+        - required: [external, kind, path]
+          additionalProperties: false
+          properties:
+            external:
+              type: string
+              minLength: 1
+            kind:
+              enum: [external-path, external-added]
+            path:
+              type: string
+              minLength: 1
+            shared_path:
+              type: string
+              minLength: 1
+          if:
+            properties:
+              kind:
+                const: external-path
+          then:
+            required: [shared_path]
+        - required: [reference, kind, path]
+          additionalProperties: false
+          properties:
+            reference:
+              type: string
+              minLength: 1
+            kind:
+              enum: [reference-path, reference-added]
+            path:
+              type: string
+              minLength: 1
+            shared_path:
+              type: string
+              minLength: 1
+          if:
+            properties:
+              kind:
+                const: reference-path
+          then:
+            required: [shared_path]

@@ -1,0 +1,52 @@
+version: 2
+updates:
+- package-ecosystem: npm
+  directories:
+  - /
+  - /packages/docs-lint
+  - /packages/docs-site
+  schedule:
+    interval: weekly
+    day: monday
+    time: 09:00
+    timezone: Asia/Tokyo
+  open-pull-requests-limit: 10
+  ignore:
+  - dependency-name: typescript
+    update-types:
+    - version-update:semver-major
+  - dependency-name: '@types/node'
+    update-types:
+    - version-update:semver-major
+  - dependency-name: '@types/vscode'
+    update-types:
+    - version-update:semver-minor
+    - version-update:semver-major
+  - dependency-name: '@vscode/vsce'
+    update-types:
+    - version-update:semver-major
+  - dependency-name: puppeteer
+    update-types:
+    - version-update:semver-major
+  groups:
+    development-dependencies:
+      applies-to: version-updates
+      dependency-type: development
+  commit-message:
+    prefix: build
+    include: scope
+- package-ecosystem: github-actions
+  directory: /
+  schedule:
+    interval: weekly
+    day: monday
+    time: 09:00
+    timezone: Asia/Tokyo
+  groups:
+    github-actions:
+      applies-to: version-updates
+      patterns:
+      - '*'
+  commit-message:
+    prefix: ci
+    include: scope

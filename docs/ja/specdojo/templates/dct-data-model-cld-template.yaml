@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# 非推奨: 分類一覧の略号は cld から cdt へ移行しました。
+# 移行先は specdojo:dct-data-model-cdt-template を参照してください。
+id: specdojo:dct-data-model-cld-template
+type: template
+status: deprecated
+title: 成果物カタログ（データモデル／分類定義）（非推奨）
+rulebook: specdojo:dct-rulebook
+domain: data-model
+base_path: /docs/ja/product/010-business-specs/020-data-model
+
+groups:
+  - name: 業務データ辞書
+    deliverables:
+      - local_id: cld-_TERM_
+        min_size: medium
+        name: 分類定義（非推奨）
+        kind: work
+        depends_on: []
+        overview: 非推奨。specdojo:dct-data-model-cdt-template の cdt-_TERM_ を参照
+        path: cld-_TERM_.md
+        rulebook: specdojo:cld-rulebook
+        note: 非推奨。specdojo:dct-data-model-cdt-template を使用してください
+        done_criteria:
+          - text: 分類名・説明が業務観点で正確に定義されていること
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: 分類実装（マスタデータ・コード値）の基礎として参照できること
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness

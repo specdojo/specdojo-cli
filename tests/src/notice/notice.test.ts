@@ -1,0 +1,333 @@
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { noticeDoctorChecks } from "../../../src/doctor/doctor.js";
+import {
+  evaluateNoticeCondition,
+  evaluateNotices,
+  expandNoticeText,
+  formatPendingNotices,
+  loadNotices,
+  noticeBatchItem,
+  noticeVersionApplies,
+  type Notice,
+  type NoticeProject,
+} from "../../../src/notice/notice.js";
+
+const repositoryRoot = path.resolve(import.meta.dirname, "../../..");
+
+const notice: Notice = {
+  id: "sample-move",
+  title: "古い置き場を移す",
+  versions: { min: "0.14.0", below: "1.0.0" },
+  applies_when: { any: [{ dir_has_files: "{execution_path}/exec/plans" }] },
+  summary: "`{execution_path}/exec/plans` に記録が残っている。",
+  steps: ["`--project {project_id} --dry-run` を流す。", "a | b を確かめる。"],
+  verification: ["`exec validate --project {project_id} --records-only` が通る。"],
+  todo: { title: "古い置き場を移す", done_criteria: ["移した結果を commit する。"] },
+};
+
+let dir: string;
+
+function write(relPath: string, content: string): void {
+  const filePath = path.join(dir, ...relPath.split("/"));
+  mkdirSync(path.dirname(filePath), { recursive: true });
+  writeFileSync(filePath, content, "utf8");
+}
+
+function project(overrides: Partial<NoticeProject["project"]> = {}): NoticeProject {
+  return {
+    repoRoot: dir,
+    projectId: "prj-0001",
+    project: {
+      base_path: "docs/prj-0001",
+      execution_path: "execution",
+      project_register_path: "controls/project-register",
+      ...overrides,
+    },
+  };
+}
+
+beforeEach(() => {
+  dir = mkdtempSync(path.join(tmpdir(), "specdojo-notice-"));
+});
+
+afterEach(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
+
+describe("loadNotices", () => {
+  it("loads the bundled notices and validates them against the notice schema", () => {
+    const notices = loadNotices(repositoryRoot);
+
+    expect(notices.map((item) => item.id)).toContain("records-migration-0-15");
+    expect(notices.map((item) => item.id)).not.toContain("run-records-relocation");
+    const migration = notices.find((item) => item.id === "records-migration-0-15");
+    expect(migration?.versions).toEqual({ min: "0.15.0" });
+    expect(migration?.applies_when.any).toEqual(
+      expect.arrayContaining([
+        { dir_has_files: "{execution_path}/exec/plans" },
+        { dir_has_direct_files: "{execution_path}/exec/events" },
+        { files_match: "{execution_path}/runs/job/JBR-*/**/*" },
+      ]),
+    );
+    expect(migration?.steps.join("\n")).toContain(
+      "node node_modules/specdojo/dist/migrations/migrate-records.js --project {project_id} --dry-run",
+    );
+  });
+
+  it("returns no notices when the package has no notices directory", () => {
+    expect(loadNotices(dir)).toEqual([]);
+  });
+
+  it("rejects a notice that runs a command or escapes the repository", () => {
+    mkdirSync(path.join(dir, "docs/specdojo/schemas/v1"), { recursive: true });
+    writeFileSync(
+      path.join(dir, "docs/specdojo/schemas/v1/notice.schema.yaml"),
+      readSchema(),
+      "utf8",
+    );
+    write(
+      "templates/notices/bad.yaml",
+      [
+        "id: bad",
+        "title: bad",
+        "versions: { min: '0.1.0' }",
+        "applies_when:",
+        "  any:",
+        "    - command: 'rm -rf /'",
+        "    - path_exists: '../outside'",
+        "summary: s",
+        "steps: [s]",
+        "verification: [v]",
+        "todo: { title: t, done_criteria: [d] }",
+        "",
+      ].join("\n"),
+    );
+
+    expect(() => loadNotices(dir)).toThrow(/templates[\\/]notices[\\/]bad\.yaml: \/applies_when/u);
+  });
+
+  it("rejects a notice whose id differs from the file name", () => {
+    mkdirSync(path.join(dir, "docs/specdojo/schemas/v1"), { recursive: true });
+    writeFileSync(
+      path.join(dir, "docs/specdojo/schemas/v1/notice.schema.yaml"),
+      readSchema(),
+      "utf8",
+    );
+    write(
+      "templates/notices/other.yaml",
+      [
+        "id: sample",
+        "title: t",
+        "versions: { min: '0.1.0' }",
+        "applies_when: { any: [{ path_exists: 'a' }] }",
+        "summary: s",
+        "steps: [s]",
+        "verification: [v]",
+        "todo: { title: t, done_criteria: [d] }",
+        "",
+      ].join("\n"),
+    );
+
+    expect(() => loadNotices(dir)).toThrow(/id "sample" must match the file name/u);
+  });
+});
+
+function readSchema(): string {
+  return readFileSync(
+    path.join(repositoryRoot, "docs/specdojo/schemas/v1/notice.schema.yaml"),
+    "utf8",
+  );
+}
+
+describe("noticeVersionApplies", () => {
+  it("includes the minimum version and excludes the upper bound", () => {
+    expect(noticeVersionApplies(notice, "0.13.9")).toBe(false);
+    expect(noticeVersionApplies(notice, "0.14.0")).toBe(true);
+    expect(noticeVersionApplies(notice, "0.99.0")).toBe(true);
+    expect(noticeVersionApplies(notice, "1.0.0")).toBe(false);
+  });
+});
+
+describe("evaluateNoticeCondition", () => {
+  it("matches a directory only when it contains a regular file", () => {
+    mkdirSync(path.join(dir, "docs/prj-0001/execution/exec/plans/nested"), { recursive: true });
+    const condition = { dir_has_files: "{execution_path}/exec/plans" };
+
+    expect(evaluateNoticeCondition(condition, project())).toBe(false);
+
+    write("docs/prj-0001/execution/exec/plans/nested/a-plan.md", "plan\n");
+    expect(evaluateNoticeCondition(condition, project())).toBe(true);
+  });
+
+  it("does not follow a symbolic link out of the directory", () => {
+    write("outside/file.md", "x\n");
+    mkdirSync(path.join(dir, "docs/prj-0001/execution/exec"), { recursive: true });
+    symlinkSync(
+      path.join(dir, "outside"),
+      path.join(dir, "docs/prj-0001/execution/exec/plans"),
+      "dir",
+    );
+
+    expect(
+      evaluateNoticeCondition({ dir_has_files: "{execution_path}/exec/plans" }, project()),
+    ).toBe(false);
+  });
+
+  it("matches dir_has_direct_files only for a file directly in the directory", () => {
+    write("docs/prj-0001/execution/exec/events/PJR-AB12/20261103T134327Z-0123abcd.json", "{}\n");
+    const condition = { dir_has_direct_files: "{execution_path}/exec/events" };
+
+    expect(evaluateNoticeCondition(condition, project())).toBe(false);
+
+    write(
+      "docs/prj-0001/execution/exec/events/20261103T134327Z_indie_PJR-AB12_claim_0123.json",
+      "{}\n",
+    );
+    expect(evaluateNoticeCondition(condition, project())).toBe(true);
+  });
+
+  it("matches files_match by segment wildcards, character classes and **", () => {
+    write("docs/prj-0001/execution/reports/watch-scan/watch-scan-20261205T150000Z.md", "r\n");
+    write("docs/prj-0001/execution/runs/job/JBR-x-0123456789ab/attempt-1/plan.md", "p\n");
+    const dated = {
+      files_match: "{execution_path}/reports/*/*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].md",
+    };
+
+    expect(evaluateNoticeCondition(dated, project())).toBe(false);
+    expect(
+      evaluateNoticeCondition(
+        { files_match: "{execution_path}/reports/*/*T??????Z.md" },
+        project(),
+      ),
+    ).toBe(true);
+    expect(
+      evaluateNoticeCondition({ files_match: "{execution_path}/runs/job/JBR-*/**/*" }, project()),
+    ).toBe(true);
+    expect(
+      evaluateNoticeCondition({ files_match: "{execution_path}/runs/job/JBR-*" }, project()),
+    ).toBe(false);
+
+    write("docs/prj-0001/execution/reports/watch-scan/watch-scan-20261206.md", "r\n");
+    expect(evaluateNoticeCondition(dated, project())).toBe(true);
+  });
+
+  it("does not follow a symbolic link in files_match", () => {
+    write("outside/a.json", "{}\n");
+    mkdirSync(path.join(dir, "docs/prj-0001/execution"), { recursive: true });
+    symlinkSync(path.join(dir, "outside"), path.join(dir, "docs/prj-0001/execution/linked"), "dir");
+
+    expect(evaluateNoticeCondition({ files_match: "{execution_path}/*/a.json" }, project())).toBe(
+      false,
+    );
+  });
+
+  it("checks path existence and config keys", () => {
+    write("docs/prj-0001/a.md", "a\n");
+
+    expect(evaluateNoticeCondition({ path_exists: "{base_path}/a.md" }, project())).toBe(true);
+    expect(evaluateNoticeCondition({ path_missing: "{base_path}/a.md" }, project())).toBe(false);
+    expect(
+      evaluateNoticeCondition(
+        { config_key_present: "sync.enabled" },
+        project({ sync: { enabled: true } }),
+      ),
+    ).toBe(true);
+    expect(evaluateNoticeCondition({ config_key_missing: "sync.enabled" }, project())).toBe(true);
+  });
+
+  it("treats a placeholder without a value as not matching", () => {
+    const noRegister = project({ project_register_path: undefined });
+
+    expect(expandNoticeText("{project_register_path}/x", noRegister)).toBeUndefined();
+    expect(evaluateNoticeCondition({ path_missing: "{project_register_path}/x" }, noRegister)).toBe(
+      false,
+    );
+  });
+
+  it("rejects a path that resolves outside the repository", () => {
+    expect(() =>
+      evaluateNoticeCondition({ path_exists: "{base_path}/../../../etc" }, project()),
+    ).toThrow(/outside the repository/u);
+  });
+});
+
+describe("evaluateNotices", () => {
+  it("separates pending, filed, not applicable, and out-of-range notices", () => {
+    write("docs/prj-0001/execution/exec/plans/a-plan.md", "plan\n");
+    const other: NoticeProject = {
+      repoRoot: dir,
+      projectId: "prj-0002",
+      project: { base_path: "docs/prj-0002", project_register_path: "controls/project-register" },
+    };
+
+    const pending = evaluateNotices([notice], [project(), other], "0.14.0");
+    expect(pending.map(({ projectId, state }) => [projectId, state])).toEqual([
+      ["prj-0001", "pending"],
+      ["prj-0002", "not-applicable"],
+    ]);
+
+    write(
+      "docs/prj-0001/controls/project-register/pjr-ab12-notice-sample-move.md",
+      "- specdojo 0.14.0 の移行のお知らせ `notice:sample-move` から起票した\n",
+    );
+    expect(evaluateNotices([notice], [project()], "0.14.0")[0]?.state).toBe("filed");
+    expect(evaluateNotices([notice], [project()], "0.13.0")[0]?.state).toBe("out-of-version");
+  });
+});
+
+describe("noticeBatchItem", () => {
+  it("renders a todo with the notice marker, criteria, and work table", () => {
+    const item = noticeBatchItem(notice, project(), "0.15.0");
+
+    expect(item).toMatchObject({
+      type: "todo",
+      title: "古い置き場を移す",
+      topic: "notice-sample-move",
+      description: "`docs/prj-0001/execution/exec/plans` に記録が残っている。",
+      priority: "medium",
+    });
+    expect(item.input).toEqual([
+      "specdojo 0.15.0 の移行のお知らせ `notice:sample-move` から起票した（この印で同じお知らせを 2 回は起票しない）",
+    ]);
+    const sections = item.sections as Record<string, string>;
+    expect(sections["完了条件"]).toBe(
+      "- 移した結果を commit する。\n- `exec validate --project prj-0001 --records-only` が通る。\n",
+    );
+    expect(sections["作業内容"]).toContain(
+      "| 1 | `--project prj-0001 --dry-run` を流す。 | - | open | - |",
+    );
+    expect(sections["作業内容"]).toContain("| 2 | a \\| b を確かめる。 | - | open | - |");
+  });
+});
+
+describe("formatPendingNotices / noticeDoctorChecks", () => {
+  it("shows only pending notices with the apply command per project", () => {
+    const evaluations = [
+      { projectId: "prj-0001", notice, state: "pending" as const },
+      { projectId: "prj-0002", notice, state: "filed" as const },
+      { projectId: "prj-0003", notice, state: "not-applicable" as const },
+    ];
+
+    const report = formatPendingNotices(evaluations);
+
+    expect(report).toContain("  - prj-0001: sample-move — 古い置き場を移す");
+    expect(report).toContain("  npx specdojo notice apply --project prj-0001 --dry-run");
+    expect(report).not.toContain("prj-0002");
+    expect(report).not.toContain("prj-0003");
+    expect(noticeDoctorChecks(evaluations)).toEqual([
+      {
+        name: "notice prj-0001",
+        status: "warn",
+        detail: "sample-move: 古い置き場を移す",
+        hint: "npx specdojo notice apply --project prj-0001 --dry-run, then without --dry-run to file it as a todo",
+      },
+    ]);
+  });
+
+  it("returns an empty report when nothing applies", () => {
+    expect(formatPendingNotices([])).toBe("");
+  });
+});

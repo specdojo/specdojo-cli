@@ -1,0 +1,247 @@
+{
+  "cSpell.words": [
+    "analyzability",
+    "anthropics",
+    "asis",
+    "ASISRS",
+    "asyncapi",
+    "Backorder",
+    "bcmd",
+    "bierner",
+    "bootout",
+    "cdfd",
+    "cdsd",
+    "cdsl",
+    "COMFYUI",
+    "corschenzi",
+    "CSTD",
+    "CTLCRQ",
+    "CTLDEC",
+    "CTLIND",
+    "CTLISS",
+    "CTLITM",
+    "CTLOB",
+    "CTLOI",
+    "CTLPR",
+    "CTLRSK",
+    "CTLST",
+    "cutover",
+    "datacontenttype",
+    "davidanson",
+    "dedup",
+    "eapis",
+    "efes",
+    "errorlens",
+    "esbenp",
+    "esil",
+    "EXECGEN",
+    "fdfind",
+    "frontmatter",
+    "FSCH",
+    "fullpath",
+    "FWBS",
+    "Gantt",
+    "getent",
+    "HIPO",
+    "HMAC",
+    "hypercare",
+    "IMPA",
+    "indeg",
+    "INTEG",
+    "kata",
+    "kbdinteractiveauthentication",
+    "killall",
+    "lefthook",
+    "lightbox",
+    "MAINT",
+    "mhutchie",
+    "MIGD",
+    "mmdc",
+    "Modelfile",
+    "modelfiles",
+    "MTBF",
+    "MTTD",
+    "MTTR",
+    "mxfp",
+    "nexts",
+    "nomic",
+    "npmjs",
+    "nslookup",
+    "nums",
+    "Ollama",
+    "omlx",
+    "opencode",
+    "openspec",
+    "OPSD",
+    "Ornith",
+    "passwordauthentication",
+    "pathspec",
+    "PDCA",
+    "pipefail",
+    "PMBOK",
+    "pmset",
+    "pubkeyauthentication",
+    "QLTY",
+    "QMPLAN",
+    "quotepath",
+    "qwen",
+    "RACI",
+    "rcmd",
+    "Redmine",
+    "REFDATA",
+    "remarkrc",
+    "renderable",
+    "Resellable",
+    "rgba",
+    "Rulebook",
+    "rulebooks",
+    "SCHAOV",
+    "SCHCFG",
+    "SCHDEF",
+    "SCHMS",
+    "SCHPD",
+    "SCHPM",
+    "SCHSTG",
+    "SCHSTR",
+    "SCHTLNCH",
+    "scmd",
+    "seccomp",
+    "setw",
+    "shellcheck",
+    "shfmt",
+    "specdojo",
+    "specversion",
+    "SSOT",
+    "stackable",
+    "Stockout",
+    "Stocktake",
+    "stsd",
+    "succ",
+    "sudoedit",
+    "Svgs",
+    "sysd",
+    "systemization",
+    "tailnet",
+    "TAXCLASS",
+    "TESTD",
+    "TESTPLAN",
+    "TESTRSD",
+    "TOBE",
+    "TOBED",
+    "TOBERS",
+    "toplevel",
+    "topo",
+    "TSCH",
+    "TTFT",
+    "TWBS",
+    "unifiedjs",
+    "USAB",
+    "usernamehw",
+    "USERPROFILE",
+    "vcmd",
+    "vitepress",
+    "Vitest",
+    "vllm",
+    "VUCA",
+    "WBSDCM",
+    "WBSPJD",
+    "WBSPJM",
+    "WBSSTR",
+    "wcmd",
+    "webfetch",
+    "websearch",
+    "WIKILINK",
+    "worktree",
+    "worktrees",
+    "xychart",
+    "yzhang"
+  ],
+
+  // ===== ファイル全体の共通設定 =====
+  // 行末の余計な空白を削除
+  "files.trimTrailingWhitespace": true,
+  // ファイル末尾に必ず 1 行だけ改行を入れる
+  "files.insertFinalNewline": true,
+  // 2 行以上の余計な末尾改行は削除
+  "files.trimFinalNewlines": true,
+
+  // ===== Prettier 基本設定 =====
+  // 可能なら Prettier をデフォルトフォーマッタに
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  // 保存時に自動フォーマット
+  "editor.formatOnSave": true,
+
+  // Prettier 設定ファイル（.prettierrc 等）があるときだけ有効にするなら true
+  // （プロジェクトごとにルールを変えたい場合に便利）
+  "prettier.requireConfig": true,
+
+  // VS Code統合ターミナルではワークスペースのCLIを直接実行できるようにする
+  "terminal.integrated.env.linux": {
+    "PATH": "${workspaceFolder}/node_modules/.bin:${env:PATH}"
+  },
+  "terminal.integrated.env.osx": {
+    "PATH": "${workspaceFolder}/node_modules/.bin:${env:PATH}"
+  },
+  "terminal.integrated.env.windows": {
+    "PATH": "${workspaceFolder}\\node_modules\\.bin;${env:PATH}"
+  },
+
+  // ===== Markdown 専用設定 =====
+  "markdown.extension.toc.levels": "2..6",
+  "markdown.styles": [".vscode/markdown-preview.css"],
+  "[markdown]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode",
+    "editor.formatOnSave": true,
+
+    // markdownlint の自動修正も保存時に実行
+    "editor.codeActionsOnSave": {
+      "source.fixAll.markdownlint": "explicit"
+    },
+
+    // 好み：Markdown は自動折り返しにしておくと読みやすい
+    "editor.wordWrap": "on"
+  },
+
+  "yaml.validate": true,
+  "yaml.hover": true,
+  "yaml.completion": true,
+  "yaml.format.enable": true,
+
+  "files.associations": {
+    ".remarkrc.yaml": "plaintext",
+    "*.schema.yaml": "yaml",
+    "*.instructions.md": "markdown",
+    "*.plist": "xml"
+  },
+  "[yaml]": {
+    "editor.insertSpaces": true,
+    "editor.tabSize": 2,
+    "editor.defaultFormatter": "redhat.vscode-yaml"
+  },
+  "[xml]": {
+    "editor.defaultFormatter": "redhat.vscode-xml",
+    "editor.formatOnSave": true
+  },
+  "json.schemaDownload.enable": false,
+  "[toml]": {
+    "editor.defaultFormatter": "tamasfe.even-better-toml",
+    "editor.formatOnSave": true
+  },
+  "terminal.integrated.enablePersistentSessions": true,
+  "terminal.integrated.persistentSessionReviveProcess": "never",
+  "terminal.integrated.hideOnStartup": "whenEmpty",
+  "git.detectWorktrees": false,
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/.vitepress/cache/**": true,
+    "**/.vitepress/dist/**": true,
+    "**/execution/runs/**": true,
+    "**/logs/**": true
+  },
+  "search.exclude": {
+    "**/.vitepress/cache/**": true,
+    "**/.vitepress/dist/**": true,
+    "**/execution/runs/**": true,
+    "**/logs/**": true
+  }
+}

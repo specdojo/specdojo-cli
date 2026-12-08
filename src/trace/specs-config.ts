@@ -1,0 +1,85 @@
+import { isRecord } from "../shared/catalog-render.js";
+import { load } from "../shared/yaml.js";
+import { readRequirementSource } from "../test-docs/config.js";
+import type { SpecSource, SpecTraceConfig } from "./specs-types.js";
+
+function fail(context: string, message: string): never {
+  throw new Error(`${context}: ${message}`);
+}
+
+function optionalString(value: unknown, context: string): string | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "string") fail(context, "must be a string");
+  return value;
+}
+
+function requiredString(value: unknown, context: string): string {
+  const text = optionalString(value, context);
+  if (text === null || text.trim().length === 0) fail(context, "is required");
+  return text;
+}
+
+function stringList(value: unknown, context: string): string[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.some((entry) => typeof entry !== "string")) {
+    fail(context, "must be a list of strings");
+  }
+  return value as string[];
+}
+
+function pairList(value: unknown, context: string): Array<[string, string]> {
+  if (value === undefined || value === null) return [];
+  if (!isRecord(value)) fail(context, "must be a mapping of item to content");
+  return Object.entries(value).map(([key, entry]) => {
+    if (typeof entry !== "string" && typeof entry !== "number") {
+      fail(`${context}.${key}`, "must be a string");
+    }
+    return [key, String(entry)];
+  });
+}
+
+function readSpecSource(value: unknown, context: string): SpecSource {
+  if (typeof value === "string") return { path: requiredString(value, context), idPattern: null };
+  if (!isRecord(value)) fail(context, "must be a path or a mapping");
+  const idPattern = optionalString(value.id_pattern, `${context}.id_pattern`);
+  if (idPattern !== null) {
+    try {
+      new RegExp(idPattern);
+    } catch (error) {
+      throw new Error(`${context}.id_pattern: invalid regular expression ${idPattern}`, {
+        cause: error,
+      });
+    }
+  }
+  return { path: requiredString(value.path, `${context}.path`), idPattern };
+}
+
+// 要求→仕様のトレースの生成の設定（YAML）を読む。設定の中のパスは現在のディレクトリからの相対パス。
+export function parseSpecTraceConfig(text: string, configPath: string): SpecTraceConfig {
+  let parsed: unknown;
+  try {
+    parsed = load(text);
+  } catch (error) {
+    throw new Error(`${configPath}: invalid YAML`, { cause: error });
+  }
+  if (!isRecord(parsed)) fail(configPath, "must be a mapping");
+  const { requirements, specs } = parsed;
+  if (!Array.isArray(requirements) || requirements.length === 0) {
+    fail(`${configPath}: requirements`, "must be a non-empty list");
+  }
+  if (!Array.isArray(specs) || specs.length === 0) {
+    fail(`${configPath}: specs`, "must be a non-empty list");
+  }
+  return {
+    configPath,
+    requirements: requirements.map((entry, index) =>
+      readRequirementSource(entry, `${configPath}: requirements[${index}]`),
+    ),
+    specs: specs.map((entry, index) => readSpecSource(entry, `${configPath}: specs[${index}]`)),
+    out: requiredString(parsed.out, `${configPath}: out`),
+    id: optionalString(parsed.id, `${configPath}: id`) ?? "trc-requirements-to-specs",
+    title: optionalString(parsed.title, `${configPath}: title`) ?? "トレーサビリティ（要求→仕様）",
+    basedOn: stringList(parsed.based_on, `${configPath}: based_on`),
+    context: pairList(parsed.context, `${configPath}: context`),
+  };
+}

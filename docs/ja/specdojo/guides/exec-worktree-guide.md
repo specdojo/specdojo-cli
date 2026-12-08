@@ -1,0 +1,364 @@
+---
+specdojo:
+  id: specdojo:exec-worktree-guide
+  type: guide
+  status: ready
+---
+
+# exec worktree運用ガイド
+
+Exec Worktree Guide
+
+`specdojo exec worktree` による隔離実行の分割手順と安全条件を説明します。自動実行や通常の手動実行は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]]、project `develop`・feature・exec のブランチ全体フローは [[specdojo:branch-workflow-guide|ブランチワークフローガイド]] を参照します。ブランチ命名と統合方向の規範は [[specdojo:git-branching-standard|Git ブランチ運用標準]] を正本とします。
+
+**対象読者**
+
+- task worktree の準備、agent 実行、commit、merge、削除を段階ごとに確認して操作する開発者、運用者
+
+**この文書で分かること**
+
+- worktree 分割コマンドの責務、標準手順、ブランチ導出、安全条件、complete・block の記録方法
+
+**次に読む文書**
+
+- ブランチ全体の運用は [[specdojo:branch-workflow-guide|ブランチワークフローガイド]]、自動実行との使い分けは [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]] を参照してください。
+
+## 1. worktree分割コマンドの概要
+
+分割コマンドの責務、標準的な進め方、共通の導出ルールを示します。
+
+### 1.1. 分割コマンドの役割
+
+`exec run --worktree` と `exec run --auto` は、worktree 準備、agent 起動、commit、merge、状態更新を一括で行います。各段階を人が確認しながら進める場合は `exec worktree` 配下の分割コマンドを使います。
+
+worktree の checkpoint・commit・merge などで実行する Git コマンドが `fatal: detected dubious ownership` で失敗した場合、共通の Git 実行層は 2 秒、5 秒、10 秒と間隔を広げながら最大 3 回まで待って同じコマンドを再試行し、待ち時間・回数・理由を警告ログへ記録します。作業ディレクトリに `.git` があるにもかかわらず `Not a git repository` で失敗した場合も、一時的な ownership 判定の失敗として同じ間隔と上限を共有します。これらの失敗は所有者が一致していても一時的に起き、すぐの再試行では収まらないことがあるためです。作業ディレクトリに `.git` がない場合や、3 回とも失敗した場合は従来どおり失敗として報告し、それ以外の Git エラーをこの条件では再試行しません。
+
+`git worktree add` は、worktree と branch を作成した後で一時的な失敗を返す場合があるため、同じコマンドを再実行する前に作成結果を照合します。目的の path・branch・分岐元 commit がそろっていれば作成済みとして続行します。branch だけが同じ分岐元 commit に作られた部分状態は、その branch と未登録 path を片付けてから再試行します。branch が異なる commit を指す場合や別の worktree で使われている場合は削除せず、競合を報告して停止します。
+
+| コマンド           | 責務                                                                             | Git変更   | イベント変更 |
+| ------------------ | -------------------------------------------------------------------------------- | --------- | ------------ |
+| `worktree prepare` | task worktree を準備し、実行管理ファイルを exec branch へ checkpoint commit する | あり      | なし         |
+| `worktree status`  | worktree、result、Git差分の状態を確認する                                        | なし      | なし         |
+| `worktree agent`   | worktree内で agent command を1回実行する                                         | agent次第 | なし         |
+| `worktree commit`  | result と成果物変更を exec ブランチへ commit する                                | あり      | なし         |
+| `worktree merge`   | exec ブランチを現在のブランチへ merge する                                       | あり      | なし         |
+| `worktree remove`  | 統合済み worktree を削除する                                                     | あり      | なし         |
+| `worktree prune`   | worktree のない project 配下の exec ブランチを監査・整理する                     | 条件付き  | なし         |
+
+分割コマンドは `claim`、`complete`、`block` を暗黙には実行しません。対象タスクは事前に `doing` である必要があります。
+
+### 1.2. 標準手順
+
+```bash
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+
+specdojo exec claim \
+  --project <project-id> \
+  --task <task-id> \
+  --by <actor>
+
+specdojo exec worktree prepare --project <project-id> --task <task-id>
+
+# prepare が表示した path へ移動する
+cd <worktree-path>
+specdojo exec worktree status --project <project-id> --task <task-id>
+specdojo exec worktree agent --project <project-id> --task <task-id>
+specdojo exec worktree commit --project <project-id> --task <task-id>
+
+# merge 先の root worktree へ戻る
+cd "${REPO_ROOT}"
+specdojo exec worktree merge --project <project-id> --task <task-id>
+specdojo exec worktree remove --project <project-id> --task <task-id> --delete-branch
+
+specdojo exec complete \
+  --project <project-id> \
+  --task <task-id> \
+  --by <actor>
+```
+
+途中で問題が見つかった場合は、worktree を削除せず `agent` から再実行します。
+
+### 1.3. 共通の導出ルール
+
+`exec worktree` は独自の JSON や状態ファイルを作りません。必要な情報は毎回既存情報から導出します。
+
+worktree の配置は `--worktree-base`、project 設定の `run.worktree_base`、既定値 `../worktrees` の順で決まります。設定値と既定値の相対パスは主の作業ツリーを基準に解決するため、Job worktree 内からの起動でも同じ配置になります。明示的な `--worktree-base` の相対パスは起動元の作業ツリーが基準で、絶対パスはそのまま使います。統合先は起動元のブランチです。
+
+| 情報                | 導出元                                                     |
+| ------------------- | ---------------------------------------------------------- |
+| worktree名 / branch | project 修飾 task ID から `<slug>` と `exec/<slug>` を導出 |
+| worktreeパス        | `git worktree list --porcelain` から exec branch を検索    |
+| plan / result パス  | project 設定と task ID から導出                            |
+| claim actor         | `exec/events/` の claim event から導出                     |
+| 比較起点 commit     | `git merge-base HEAD <exec-branch>` で導出                 |
+| merge先             | `worktree merge` を実行した現在ブランチ                    |
+
+project が解決できる場合、branch 名は project ID を含めます。例として `prj-0001:T-LAUNCH-prj-scope-010` は `exec/prj-0001-T-LAUNCH-prj-scope-010` になります。
+
+### 1.4. プロダクトリポジトリを宣言した project
+
+`specdojo.config.json` の project に `repos` を宣言すると、分割コマンドはタスクの全リポジトリの worktree を扱います。宣言しない project の動作は前節までと同じです。
+
+| コマンド           | `repos` を宣言した project での動作                                                                                                    |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `worktree prepare` | `<worktree_base>/<task-id>/project/` と、宣言したリポジトリごとの `<worktree_base>/<task-id>/<name>/` を作り、すべての path を表示する |
+| `worktree status`  | プロダクト worktree の path・branch・未 commit 変更（`<name>:<path>`）と、欠けている worktree を表示する                               |
+| `worktree agent`   | `SPECDOJO_REPO_<NAME>` と provider の追加ディレクトリを付けて agent を起動し、全 worktree で保護設定と Git 状態を検査する              |
+| `worktree commit`  | プロダクト側を commit・統合しない。プロダクト worktree に変更が残る場合は、プロジェクト側も commit せずに停止する                      |
+| `worktree remove`  | 全リポジトリの worktree が撤去できることを確かめてから、まとめて撤去する                                                               |
+| `worktree prune`   | プロダクトリポジトリに残った孤立した exec ブランチも対象にする                                                                         |
+
+プロダクト側を含む commit と統合は `exec run --worktree`（register 項目は `exec run --register ... --worktree`）だけが行います。統合の順序、失敗時の部分状態、再開の扱いは [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] の「複数リポジトリの worktree と統合順序」と「複数リポジトリの統合の失敗と再開」を参照してください。
+
+## 2. 分割コマンドの詳細
+
+各分割コマンドの役割、入出力、安全条件を示します。
+
+### 2.1. prepare
+
+`prepare` は claim 済みタスク専用の worktree を作成します。
+
+```bash
+specdojo exec worktree prepare \
+  --project <project-id> \
+  --task <task-id>
+```
+
+主な処理:
+
+1. task state が `doing` であることを確認します。
+2. プロジェクトロックを取得します。
+3. plan、result、claim event を確認します。
+4. plan がなければ `exec plan` 相当で生成します。
+5. root index の stage 済み変更が checkpoint 対象と重複しないことを確認します。
+6. 現在の統合先 HEAD から exec branch と worktree を作成します。
+7. root と、tracked `package-lock.json` を持つ独立 package で `npm ci` を実行します。
+8. worktree 内で `specdojo build` を実行し、生成物を用意します。
+9. plan、result、claim event を worktree へ複製し、exec branch へ checkpoint commit します。
+
+root にある無関係な未commit変更は checkpoint commit に含めません。stage 済み変更はパスを警告へ表示して保持し、plan、result、claim event などの checkpoint 対象と重複する場合だけ停止します。checkpoint commit が hook などで失敗した場合は、checkpoint 対象だけを unstage し、無関係な stage 済み変更は変更しません。checkpoint は exec branch だけに置かれるため、統合先の first-parent に `prepare execution` commit は増えません。root 側の plan、result、claim event は未commitのまま残り、task が `doing` であることは統合先からも見えます。これらの root 側の複製は `worktree merge` が統合の直前に解放し（HEAD の状態へ戻し）、merge が exec branch の commit 済み内容を持ち込みます。merge が失敗した場合は複製を元に戻します。
+
+作成または再利用した task worktree では、tracked `package-lock.json` ごとに `npm ci --include=dev --prefer-offline --no-audit --no-fund` を実行し、root と独立 package の `node_modules` を worktree 内へ実体として配置します。依存関係を元 worktree と共有しないため、agent の sandbox は task worktree 内だけへの書き込みで build、typecheck、依存更新を実行できます。lock から入る依存は主の作業ツリーと同じになるため、npm cache にある tarball を再検証せずに使い、準備に要らない audit と fund の問い合わせは省きます（PJR-T01P）。
+
+依存の導入、生成、checkpoint commit は順に非同期で待ちます。同じ runner の別タスクでは、その間も親の検証の終了を処理できます。プロダクトリポジトリも宣言順に準備します（PJR-CSRM）。
+
+過去のバージョンが作成した `node_modules` シンボリックリンクを検出した場合は、リンク先へ変更を加えずリンクだけを削除してから `npm ci` で置き換えます。install に失敗した場合は agent を起動せず、調査できるよう task worktree を保持したままエラー終了します。依存取得に必要な registry と npm cache は、`exec run` を起動する環境から利用できる必要があります。
+
+依存の install に続けて、`docs/**/generated` と `.specdojo/doc-index.json` の生成物を worktree 内で作り直します。これらは `.gitignore` の対象で worktree の checkout に含まれないため、生成物の存在を前提とするテストや検証が、タスクの成果物と無関係に失敗するからです。生成は worktree 内の CLI（SpecDojo 自身のリポジトリでは `src/specdojo.ts`、依存として利用するリポジトリでは `node_modules/.bin/specdojo`）を worktree を作業ディレクトリとして実行し、scope を絞らず全ステップを通します。生成対象が増えても準備処理側の追従は不要です。
+
+既存の task worktree を再利用する場合も生成をやり直します。生成物は依存と違って前回実行時のまま古くなり、生成段階を持たない版が作成した worktree には存在しないためです。`.specdojo/specdojo.config.json` を持たないリポジトリ、または worktree 内に CLI が無い場合は生成をスキップします。生成に失敗した場合は `Worktree preparation failed: specdojo build ...` として、成果物の失敗ではなく準備の失敗と分かる形でエラー終了します。
+
+### 2.2. status
+
+`status` は分割実行の現在地を確認する読み取り専用コマンドです。
+
+```bash
+specdojo exec worktree status \
+  --project <project-id> \
+  --task <task-id>
+```
+
+表示する主な情報:
+
+| 情報          | 内容                                      |
+| ------------- | ----------------------------------------- |
+| task state    | `doing` / `blocked` など                  |
+| claim actor   | 現在の実行主体                            |
+| worktree      | path と branch                            |
+| plan / result | 存在有無と変更状態                        |
+| Git差分       | 未commit変更、stage済み変更               |
+| 統合状態      | exec branch が現在ブランチへ merge 済みか |
+
+worktree が未準備の場合も、削除や作成はせず `not prepared` として確認できます。
+
+### 2.3. agent
+
+`agent` は準備済み worktree をカレントディレクトリとして agent command を1回起動します。
+
+```bash
+specdojo exec worktree agent \
+  --project <project-id> \
+  --task <task-id>
+```
+
+既定では claim actor の nickname を使い、member 属性と `.specdojo/exec-defaults.yaml` の `providers.<provider>.command_template` から command を解決します。plan 内の `[[id]]` は `index replace --format path --missing keep` 相当で展開し、agent の標準入力へ渡します。
+
+別の登録済み agent を明示する場合は `--by <nickname>` を使います。生の command 文字列は指定できません。
+
+```bash
+specdojo exec worktree agent \
+  --project <project-id> \
+  --task <task-id> \
+  --by opencode-executor
+```
+
+`agent` は retry、fallback、commit、merge、event 更新を行いません。終了コードは agent command の終了コードをそのまま返します。
+
+### 2.4. commit
+
+`commit` は agent が更新した result と成果物を exec branch へ commit します。
+
+```bash
+specdojo exec worktree commit \
+  --project <project-id> \
+  --task <task-id>
+```
+
+commit 対象から除外する主なパスは次のとおりです。この表を除外の一覧の正本とします。
+
+| 除外対象                          | 理由                                                          |
+| --------------------------------- | ------------------------------------------------------------- |
+| `tmp/`                            | agent の作業用一時ファイルは commit に含めない                |
+| `plan.md`                         | plan は実行入力であり agent の成果物ではない                  |
+| 対象 run 以外の `execution/runs/` | 他タスク・他 run の記録を混ぜない                             |
+| `exec/events/`                    | event は root 側の状態管理で扱う                              |
+| `generated/`                      | 再生成物を task 成果物に混ぜない                              |
+| `.specdojo/doc-index.json`        | root と worktree の双方で再生成するため、merge で衝突させない |
+
+対象 task の result は成果物変更と同じ commit に含めます。変更がない場合は commit を作成しません。
+
+上表の除外に加え、プロンプトインジェクション対策として commit 対象を mode 別の許可リストで絞ります。review は対象 task の result のみ、edit は result と plan の `targets` から解決した成果物（maintenance / bootstrap 系 approach は型のディレクトリも）だけを commit し、許可リスト外の変更が残っていれば `commit-scope: integration blocked` と対象パスを出力し、commit・統合・通常の worktree 撤去を止めます。対象パスと次のアクションは result の申し送りと `integrate.log` に残します。詳細は [[specdojo:exec-config-guide|exec 設定ガイド]] の `agent 権限とプロンプトインジェクション対策` を参照します。
+
+登録簿由来（`origin: register`）のタスクは許可リストを使わず、上表の除外だけを適用して作業ツリーの差分を commit します。HEAD に無い新規ファイルは、リポジトリ最上位、既知の成果物ディレクトリ（`docs/`、`src/`、`tests/`、`tools/`、`scripts/`、`packages/`）、HEAD で追跡済みの最上位ディレクトリ、対象 task の result と evidence、plan の `targets` から解決した成果物に置かれたものを commit します。`tmp/` 配下のファイルは常に commit 対象から除外します。それ以外の未追跡ディレクトリに置かれた新規ファイルは、上記の停止ガードの対象です。最上位に追加した新規ファイルを commit した場合は、統合ログと result の申し送りに「最上位に追加したファイル」として列挙します。既存ファイルの変更と削除、人間の作業（`execution: human`）は従来どおり commit します。`ready` への昇格検査は commit 対象のパスだけに適用するため、`tmp/` 配下の一時ファイルの `ready` は統合を止めません。
+
+### 2.5. merge
+
+`merge` は exec branch の commit を、コマンドを実行した現在ブランチへ統合します。
+
+```bash
+specdojo exec worktree merge \
+  --project <project-id> \
+  --task <task-id>
+```
+
+安全条件:
+
+| 条件                                             | 意味                            |
+| ------------------------------------------------ | ------------------------------- |
+| exec branch 側に未統合 commit がある             | merge する差分が存在する        |
+| task worktree に commit 対象の未commit変更がない | result / 成果物を取りこぼさない |
+| 現在ブランチが exec branch ではない              | 自分自身へ merge しない         |
+| 現在の未commit変更と merge 対象パスが重複しない  | 手作業の変更を壊さない          |
+
+`prepare` が root に残した plan、result、claim event の複製は、重複判定の前に解放します（exec branch の commit 済み内容が merge で入るため）。それ以外の未commit変更が merge 対象パスと重複する場合は停止します。
+
+merge 対象と重ならない stage 済み変更は、index の差分を一時保存して merge 後に戻します。部分 stage とバイナリも保持し、作業中のファイルは書き換えません。統合 commit に入るのは exec branch の変更と runner の記録だけで、別の grade が書いた未 commit の結果・criteria は作業ツリーに残ります。複数リポジトリの統合先にも同じ規則を適用します。merge が失敗した場合も stage を戻します。外部の Git 操作との競合で復元できなければ、復旧用の差分ファイルの場所を示して停止します。
+
+通常は `git merge --no-ff` 相当で統合します。自動実行（`exec run --register`・`--auto`・`--track`・`--task`、夜間の実行）では `exec(<task-id>): <task name>` を merge commit の subject に使い、統合先の first-parent を1タスク1commitにします。merge の直前に、exec branch の途中の commit（`prepare execution`・register の `start`・成果物・統合段の state・register の `review`、wait の後の取り込みの merge）を、木を先端のまま親を統合先との merge-base にした 1 件の commit へ畳みます。統合先に入る commit は、成功した 1 回の実行で畳んだ 1 件と merge commit の 2 件です。畳んだ commit の本文には、畳んだ commit の subject を `Folded-Exec-Commits:` の行で残します。畳む前の先端は exec branch の reflog に残り、merge が失敗した場合は exec branch を畳む前の先端へ戻すため、再開は畳む前と同じ履歴で進みます。手動の `exec worktree merge` は畳みません。`--ff-only` 指定時は fast-forward 可能な場合だけ統合します。
+
+merge とその後の dist 更新も非同期で待ち、完了まで scheduler lock とタスク統合の排他を保持します。lock の取得待ちも event loop を止めません。処理別の所要時間は runner の標準エラーへ JSON の `worktree-operation-timing` として記録します。`operation` は `npm-ci`・`specdojo-build`・`yaml-pages-build`・`root-merge`・`product-merge`・`build-if-stale`、`at` は開始時刻、`duration_ms` は所要時間、`event_loop_delay_max_ms` は待機中の最長の停止時間です（PJR-CSRM）。
+
+`sync.enabled: true`（または `register_sync.enabled: true`）の場合、個票・イベントと exec のイベントは専用ブランチへ書き、exec の commit から除きます。統合先には exec の merge のほかに専用ブランチの取り込みの merge commit が増えます。start・review などの遷移と個票の応答の公開は専用ブランチにだけ commit し、統合の後の取り込みでまとめて統合先へ入れるため、統合先で作る commit は成功した 1 回の実行で 3 件（畳んだ 1 件、merge commit、取り込みの merge commit）です。転送と復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] に従います。以下の個票・イベントの競合解決は専用ブランチを使わない場合の処理です。
+
+register 項目の統合で競合したのが項目自身の記帳ファイル（個票・イベント・plan・result）だけの場合は、記帳ファイルを次のように解決して merge commit を作ります。`waiting` を複数回経た項目では、wait 時の同期 merge の後も統合先と exec branch の双方で記帳ファイルが変わるためです。解決後の commit は通常の `git merge` と同じく pre-commit hook を実行しません。
+
+- イベント（`events/pjr-<id>.yaml`）は、両側のイベントの和集合で解決します。同じ id のイベントは 1 件にまとめ、時刻順に並べて `previous_event_id` の連鎖を張り直します。`waiting` の間に統合先で追記されたイベント（`register update` など）も統合後に残ります。
+- 統合先だけにある状態を変えないイベントは、並べ替え後の直前の状態を引き継ぎます。統合先だけに状態遷移があるなど、和集合で状態の連続性を保てない場合は、従来どおり exec branch 側で解決し、統合ログにその旨を出力します。
+- 個票は exec branch 側を基準にし、統合先だけにあるイベントが変えた `type` / `priority` / `owner` / `due` をイベントから再構築します。同じフィールドを後から exec branch 側のイベントが変えている場合は、exec branch 側を残します。タイトル・説明（本文）、状態遷移に伴うフィールド、登録日時はイベントから元の値を復元できないため再構築しません。
+- plan・result・登録簿（`pjr-index.md`）は exec branch 側（再開後の最新の記帳）の内容で解決します。
+
+Schedule タスクの統合で、run の終わりの記帳 commit が先に統合先へ入れた plan・result・claim event と、exec branch 側の同じファイルが両側の追加として競合した場合も、その task の run の記録（`runs/schedule/<task-id>/` 配下）と checkpoint の複製に限って exec branch 側の内容で解決します（[[specdojo:schedule-operation-guide|Schedule実行運用ガイド]] の「実行記録の記帳」を参照）。
+
+上記以外の競合または commit hook の失敗で merge commit を作れなかった場合は、runner が `git merge --abort` を実行して統合先を開始前の状態へ戻します。Schedule タスクは `blocked`、register 項目は `waiting` へ遷移し、再開に使う exec branch と worktree は保持します。register の `wait` commit は abort 後に作るため、統合先へ `MERGE_HEAD` を残したまま部分 commit を試みません。block reason には hook の罫線や色を除いた失敗ステップ名、最初のエラー行、Vitest の末尾にある `FAIL`・`Test Files`・`Tests` の集計行を記録します。executor/reporter pipeline では checkpoint と統合段の commit / merge が失敗したときの stdout / stderr 全文と abort 結果を秘匿処理し、同じ run の `integrate.log` に保存します。
+
+register 項目を `waiting` へ遷移したあとは、`wait` commit と、その時点までに統合先へ入った変更を exec branch へ通常 merge します。root の `wait` commit に保存済みの個票・イベント・plan・result は、worktree に残る同内容の未 commit 変更を解放してから merge し、これらの記帳パスの競合だけを `wait` commit 側で解決します。それ以外の競合は自動解決せずに同期 merge を中断します。これにより、再開時の merge-base を進めながら、別項目が統合先へ追加した成果を exec branch 側の削除として扱わないようにします。
+
+hook や検査を直した後は、Schedule タスクでは `specdojo exec resume --project <project-id> --task <task-id>`、register 項目では元の `exec run --register ... --worktree --resume` を実行します。統合段から再開するため agent は再実行せず、保持した exec branch を merge します。親検証の失敗を成果物側で修正する必要がある register 項目は `--resume-from executor` を併用します。統合段で止まった Schedule タスクの成果物を直す場合は `specdojo exec resume --project <project-id> --task <task-id> --resume-from executor` を実行します。統合先を exec branch と worktree へ取り込んでから executor を再実行するため、worktree で `git merge` や `git merge --abort` を実行しません。保護対象の設定変更を人が統合先へ適用した場合も、通常の `--resume` が統合先を exec branch と worktree へ取り込んでから executor を再開するため、worktree で手動 merge しません。
+
+runner は `git merge --abort` の前に `git update-index -q --refresh` を実行します。同じ作業ツリーで動く routine などがファイルの stat だけを変えた場合でも、`not uptodate` で abort が失敗しないようにするためです。自動の `git merge --abort` 自体が失敗した場合は、runner が標準エラーへ手動復旧を案内します。案内された root worktree で状態と失敗原因を確認し、ロックファイルや Git プロセスなどの原因を解消してから次を実行してください。abort が完了するまでは commit や統合再開を行いません。
+
+```bash
+git status
+git merge --abort
+```
+
+### 2.6. remove
+
+`remove` は不要になった task worktree を削除します。
+
+```bash
+specdojo exec worktree remove \
+  --project <project-id> \
+  --task <task-id> \
+  --delete-branch
+```
+
+既定では exec branch を残します。`--delete-branch` を付けた場合だけ、merge 済み branch を `git branch -d` 相当で削除します。
+
+`--force` は `git worktree remove --force` 相当であり、未commit変更が失われる可能性があります。exec branch の削除には `-D` 相当の強制削除を使いません。
+
+worktree の削除とブランチの削除は Git 上で1つの原子的な操作にはできません。ブランチ削除に失敗した場合は、worktree が削除済みで exec ブランチだけが残ったことと Git の失敗理由をエラーへ出力します。自動実行では成果物の統合と task の完了を取り消さず、警告と後述の復旧コマンドを出力します。
+
+### 2.7. prune
+
+`prune` は、対象 project の exec ブランチのうち、どの登録済み worktree にも使われていないものを監査します。merge 先 worktree で実行してください。
+
+```bash
+# 削除せず、孤立したブランチと統合状態だけを確認する
+specdojo exec worktree prune --project <project-id> --dry-run
+
+# 現在の HEAD に統合済みの孤立ブランチだけを削除する
+specdojo exec worktree prune --project <project-id>
+```
+
+判定と削除の安全条件は次のとおりです。
+
+| 状態                                          | 処理                                        |
+| --------------------------------------------- | ------------------------------------------- |
+| worktree に checkout されている exec ブランチ | 孤立とみなさず、表示・削除の対象外          |
+| worktree がなく、現在の HEAD に統合済み       | `--dry-run` では表示のみ、通常実行では削除  |
+| worktree がなく、現在の HEAD に未統合         | `kept (not merged)` と表示し、常に保持      |
+| `git branch -d` が失敗                        | Git の理由を出力し、終了コード1で停止       |
+| exec ブランチ上から実行                       | merge 先を誤認しないよう、終了コード1で拒否 |
+
+削除には常に `git branch -d` 相当を使い、`-D` 相当の強制削除は行いません。失敗・中断直後の実行は、未統合成果の調査と再開に必要なため worktree とブランチを対で保持します。人が worktree だけを撤去した場合や、撤去とブランチ削除の間でプロセスが中断した場合は `prune --dry-run` で孤立を確認し、統合済みのものだけを整理します。
+
+## 3. complete / blockの記録
+
+分割コマンドは状態 event を更新しないため、成果物確認後に人が明示的に `complete` または `block` を実行します。
+
+人が書いたイベントは、書いた人が成果物と合わせて commit します。runner の記帳 commit（`exec run` / `exec resume` / `exec cycle` の終わり）が拾うのは、`by` が `.specdojo/agent-members.yaml` の agent のイベントだけです。
+
+```bash
+specdojo exec complete \
+  --project <project-id> \
+  --task <task-id> \
+  --by <actor> \
+  --msg "worktree result verified"  # --msg は省略可（省略時は "complete task"）
+```
+
+完了条件を満たせない場合は result に状況を記録し、`block` を使います。
+
+```bash
+specdojo exec block \
+  --project <project-id> \
+  --task <task-id> \
+  --by <actor> \
+  --msg "waiting for clarification"
+```
+
+## 4. ベースブランチの取り込み
+
+`worktree merge` は exec branch を現在のブランチへ統合する一方向のコマンドです。逆に worktree 側へベースブランチの最新を取り込む操作は Git の標準機能で行います。worktree はリポジトリの ref を共有するため、ローカルブランチの取り込みに `fetch` は不要です。
+
+```bash
+# worktree のディレクトリ内で実行する
+npm run worktree:sync
+```
+
+`worktree:sync` はベースブランチを main worktree が checkout しているブランチから自動判定し、取り込み対象の commit を表示してから merge します。未commit変更がある場合は中断します。
+
+| オプション        | 用途                                                  |
+| ----------------- | ----------------------------------------------------- |
+| `--dry-run`       | 取り込み対象の commit を表示するだけで merge しない   |
+| `--rebase`        | merge ではなく rebase して履歴を直線に保つ            |
+| `--fetch`         | 先に `origin` を fetch し、`origin/<base>` を取り込む |
+| `--base <branch>` | ベースブランチを明示指定する                          |
+
+ベースブランチは `SPECDOJO_WORKTREE_BASE_BRANCH` でも指定できます。
+
+取り込み後は生成物が同期前の状態のままなので、作業を続ける前に再生成します。
+
+```bash
+npm run build && npm run docs:generate
+```

@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm ci
+        working-directory: packages/docs-lint
+      - run: npm ci
+        working-directory: packages/docs-site
+      - run: npm run build
+      - run: npm run typecheck
+      - run: npm run lint:ts
+      - run: npm run test:unit
+      - run: npm run test:integration
+      - run: npm run test:docs
+      - run: npm run validate:schema

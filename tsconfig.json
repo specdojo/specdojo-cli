@@ -1,0 +1,17 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "./tsconfig.build.json"
+    },
+    {
+      "path": "./tsconfig.test.json"
+    },
+    {
+      "path": "./packages/docs-lint/tsconfig.json"
+    },
+    {
+      "path": "./tools/e2e/tsconfig.json"
+    }
+  ]
+}

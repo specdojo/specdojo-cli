@@ -1,0 +1,327 @@
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
+import { constants as osConstants } from "node:os";
+import { join, resolve } from "node:path";
+import { localProjectIds } from "../shared/local-projects.js";
+import { registerLifecyclePoolPath } from "../register/lifecycle-lock.js";
+import {
+  CrossProcessMutex,
+  GIT_LOCK_TOKENS_ENV,
+  isLiveLock,
+  livePoolHolders,
+} from "../shared/cross-process-lock.js";
+import { gitEnvironment } from "../shared/git-environment.js";
+import { restoreIndexAfterPathspecCommit } from "../shared/git.js";
+import {
+  getProjectExecutionPath,
+  specdojoRootDir,
+  type SpecDojoConfig,
+} from "../shared/specdojo-config.js";
+
+const READ_COMMANDS = new Set([
+  "status",
+  "log",
+  "diff",
+  "show",
+  "grep",
+  "ls-files",
+  "ls-tree",
+  "rev-parse",
+  "rev-list",
+  "describe",
+  "shortlog",
+  "name-rev",
+  "merge-base",
+  "cat-file",
+  "version",
+  "help",
+]);
+// Keep this explicit: unknown commands can expand aliases (including !shell aliases)
+// or launch git-* executables. Do not resolve them by executing Git first.
+const SUPPORTED_COMMANDS = new Set([
+  ...READ_COMMANDS,
+  "add",
+  "am",
+  "annotate",
+  "apply",
+  "blame",
+  "branch",
+  "bundle",
+  "check-attr",
+  "check-ignore",
+  "check-mailmap",
+  "check-ref-format",
+  "checkout",
+  "cherry",
+  "cherry-pick",
+  "clean",
+  "clone",
+  "commit",
+  "config",
+  "count-objects",
+  "diff-files",
+  "diff-index",
+  "diff-tree",
+  "fetch",
+  "for-each-ref",
+  "fsck",
+  "gc",
+  "init",
+  "ls-remote",
+  "merge",
+  "mv",
+  "notes",
+  "pull",
+  "range-diff",
+  "rebase",
+  "reflog",
+  "remote",
+  "repack",
+  "replace",
+  "reset",
+  "restore",
+  "revert",
+  "rm",
+  "show-branch",
+  "show-ref",
+  "sparse-checkout",
+  "stash",
+  "switch",
+  "tag",
+  "update-index",
+  "update-ref",
+  "var",
+  "verify-commit",
+  "verify-pack",
+  "verify-tag",
+  "worktree",
+]);
+const REMOTE_WRITE_COMMANDS = new Set(["push", "send-pack", "http-push", "receive-pack"]);
+const PUSH_GUIDANCE =
+  "Push must be performed by a human or through specdojo guarded-push (PJR-D4RJ).";
+const VALUE_OPTIONS = ["-C", "-c", "--git-dir", "--work-tree", "--namespace", "--config-env"];
+const FLAG_OPTIONS = new Set([
+  "--bare",
+  "--no-pager",
+  "--paginate",
+  "-p",
+  "-P",
+  "--no-replace-objects",
+  "--literal-pathspecs",
+  "--glob-pathspecs",
+  "--noglob-pathspecs",
+  "--icase-pathspecs",
+  "--no-optional-locks",
+  "--no-lazy-fetch",
+  "--no-advice",
+]);
+
+export function inspectGitArguments(args: readonly string[]): {
+  globals: string[];
+  needsLock: boolean;
+} {
+  const globals: string[] = [];
+  let customConfig = false;
+  let index = 0;
+  while (index < args.length && args[index].startsWith("-")) {
+    const arg = args[index++];
+    if (arg === "--version" || arg === "--help" || arg === "-h") {
+      return { globals, needsLock: false };
+    }
+    const valueOption = VALUE_OPTIONS.find(
+      (option) =>
+        arg === option ||
+        (option.startsWith("--") ? arg.startsWith(`${option}=`) : arg.startsWith(option)),
+    );
+    if (valueOption) {
+      globals.push(arg);
+      if (arg === valueOption) {
+        if (index === args.length) throw new Error(`Missing value for git ${arg}`);
+        globals.push(args[index++]);
+      }
+      if (valueOption === "-c" || valueOption === "--config-env") customConfig = true;
+    } else if (FLAG_OPTIONS.has(arg)) {
+      globals.push(arg);
+    } else {
+      throw new Error(`Unsupported git global option: ${arg}`);
+    }
+  }
+  const command = args[index];
+  if (REMOTE_WRITE_COMMANDS.has(command)) {
+    throw new Error(`specdojo git refuses remote-writing command: ${command}. ${PUSH_GUIDANCE}`);
+  }
+  if (!SUPPORTED_COMMANDS.has(command)) {
+    throw new Error(
+      `Unsupported git command: ${command ?? "(missing)"}. Aliases and external commands are not allowed. ${PUSH_GUIDANCE}`,
+    );
+  }
+  // Output-writing variants and custom configuration join the same queue as writes.
+  const writesOutput = args
+    .slice(index + 1)
+    .some((arg) => arg === "--output" || arg.startsWith("--output="));
+  return { globals, needsLock: customConfig || !READ_COMMANDS.has(command) || writesOutput };
+}
+
+// `commit ... -- <pathspec>` の pathspec を返す。`--` の無い commit や commit 以外は空を返す。
+// pathspec 付きの commit は一時 index で行われ、hook が整形した内容が本来の index に残るため、
+// 呼び出し側が commit の後に index を戻す対象にする（PJR-Y3XS）。
+export function commitPathspecs(args: readonly string[]): string[] {
+  const { globals } = inspectGitArguments(args);
+  if (args[globals.length] !== "commit") return [];
+  const rest = args.slice(globals.length + 1);
+  const separator = rest.indexOf("--");
+  return separator === -1 ? [] : rest.slice(separator + 1);
+}
+
+// Avoid loading .env: a transparent Git wrapper must not alter the caller's credentials or env.
+export function gitExecutionPath(root: string, projectOption?: string): string {
+  const configPath = join(root, ".specdojo", "specdojo.config.json");
+  if (!existsSync(configPath)) throw new Error(`No config found: ${configPath}`);
+  const config = JSON.parse(readFileSync(configPath, "utf8")) as SpecDojoConfig;
+  if (config?.version !== 1 || !config.projects || typeof config.projects !== "object") {
+    throw new Error(`Invalid SpecDojo config: ${configPath}`);
+  }
+  const projectId =
+    projectOption ||
+    process.env.SPECDOJO_PROJECT ||
+    config.current_project ||
+    Object.keys(config.projects)[0];
+  const project = config.projects[projectId];
+  if (!project || typeof project !== "object") throw new Error(`Unknown project: ${projectId}`);
+  return resolve(root, getProjectExecutionPath(project));
+}
+
+function gitRoot(globals: string[], cwd: string): string {
+  const result = spawnSync("git", [...globals, "rev-parse", "--show-toplevel"], {
+    cwd,
+    env: gitEnvironment(),
+    encoding: "utf8",
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0)
+    throw new Error(result.stderr.trim() || "Unable to resolve Git worktree");
+  return result.stdout.trim();
+}
+
+// `-C` の先に設定があればその設定（同じリポジトリの worktree を指す従来の使い方）、無ければ
+// コマンドを打った作業ツリーの設定を使う（設定を持たないプロダクトリポジトリを指す場合、PJR-9E1F）。
+export function resolveGitExecutionPath(
+  globals: string[],
+  cwd: string,
+  projectOption?: string,
+): string {
+  const targetRoot = gitRoot(globals, cwd);
+  if (existsSync(join(targetRoot, ".specdojo", "specdojo.config.json"))) {
+    return gitExecutionPath(targetRoot, projectOption);
+  }
+  const callerRoot = globals.length === 0 ? targetRoot : gitRoot([], cwd);
+  return gitExecutionPath(callerRoot, projectOption);
+}
+
+export function unlockedGitWarning(
+  executionPath: string,
+  env: NodeJS.ProcessEnv,
+): string | undefined {
+  const locksDir = join(executionPath, "exec", ".locks");
+  const runActive =
+    isLiveLock(join(locksDir, "exec-run.lock")) ||
+    livePoolHolders(join(locksDir, "exec-run-join")).length > 0;
+  if (!runActive) return undefined;
+  const tokens = new Set((env[GIT_LOCK_TOKENS_ENV] ?? "").split(","));
+  const held = livePoolHolders(registerLifecyclePoolPath(executionPath)).some(
+    (slot) => slot.owner && tokens.has(slot.owner.token),
+  );
+  return held
+    ? undefined
+    : "[specdojo] warning: exec run is active; use specdojo git -- commit ... to serialize with runner integration.\n";
+}
+
+export function runGitChild(args: string[], cwd: string, needsLock: boolean): Promise<number> {
+  return new Promise((resolveExit, reject) => {
+    const env = { ...gitEnvironment(), ...(needsLock ? {} : { GIT_OPTIONAL_LOCKS: "0" }) };
+    const child = spawn("git", args, { cwd, env, stdio: "inherit" });
+    // Keep the lifecycle lock until Git (including hooks) exits, even when the wrapper is signalled.
+    const signals = ["SIGINT", "SIGTERM", "SIGHUP", "SIGQUIT"] as const;
+    const handlers = signals.map((signal) => () => {
+      child.kill(signal);
+    });
+    signals.forEach((signal, index) => process.on(signal, handlers[index]));
+    const cleanup = (): void => {
+      signals.forEach((signal, index) => process.off(signal, handlers[index]));
+    };
+    child.once("error", (error) => {
+      cleanup();
+      reject(error);
+    });
+    child.once("close", (code, signal) => {
+      cleanup();
+      resolveExit(code ?? (signal ? 128 + osConstants.signals[signal] : 1));
+    });
+  });
+}
+
+export async function runSerializedGit(
+  args: string[],
+  options: { cwd?: string; project?: string } = {},
+): Promise<number> {
+  if (args.length === 0) throw new Error("Usage: specdojo git [--project <id>] -- <git arguments>");
+  const cwd = options.cwd ?? process.cwd();
+  const { globals, needsLock } = inspectGitArguments(args);
+  if (!needsLock) return runGitChild(args, cwd, false);
+  const executionPath = resolveGitExecutionPath(globals, cwd, options.project);
+  const mutex = new CrossProcessMutex(
+    registerLifecyclePoolPath(executionPath),
+    {
+      actor: "specdojo-git",
+      label: "git write",
+    },
+    {
+      onWait: () =>
+        process.stderr.write("Waiting for the exec-lifecycle lock held by another operation\n"),
+    },
+  );
+  const pathspecs = commitPathspecs(args);
+  return mutex.runExclusive(async () => {
+    const code = await runGitChild(args, cwd, true);
+    if (code !== 0 || pathspecs.length === 0) return code;
+    const restored = restoreIndexAfterPathspecCommit(cwd, pathspecs, globals);
+    if (restored.length > 0) {
+      process.stderr.write(
+        `[specdojo] restored hook-formatted paths left in the index after commit: ${restored.join(", ")}\n`,
+      );
+    }
+    return code;
+  });
+}
+
+/** `specdojo git` に渡されたオプション。 */
+export type GitCommandOptions = { project?: string; warnUnlocked?: boolean; allProjects?: boolean };
+
+/** `specdojo git` の本体。`--warn-unlocked` の警告か、lifecycle lock の下での Git の実行を行う。 */
+export async function runGitCommand(args: string[], options: GitCommandOptions): Promise<void> {
+  try {
+    if (options.allProjects && !options.warnUnlocked) {
+      throw new Error("--all-projects requires --warn-unlocked");
+    }
+    if (options.warnUnlocked) {
+      const root = specdojoRootDir();
+      // The Git wrapper deliberately does not load .env, including for repository-wide warnings.
+      const projects = options.allProjects
+        ? localProjectIds(
+            JSON.parse(
+              readFileSync(join(root, ".specdojo/specdojo.config.json"), "utf8"),
+            ) as SpecDojoConfig,
+          )
+        : [options.project];
+      for (const project of projects) {
+        const warning = unlockedGitWarning(gitExecutionPath(root, project), process.env);
+        if (warning) process.stderr.write(warning);
+      }
+    } else {
+      process.exitCode = await runSerializedGit(args, options);
+    }
+  } catch (error) {
+    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.exitCode = options.warnUnlocked ? 0 : 1;
+  }
+}

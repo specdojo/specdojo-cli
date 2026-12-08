@@ -1,0 +1,43 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: SpecDojo Routine Run History Entry
+description: One JSON Lines record written for each routine execution.
+type: object
+additionalProperties: false
+required:
+  - version
+  - routine_id
+  - scheduled_for
+  - started_at
+  - completed_at
+  - result
+  - job_run_ids
+properties:
+  version:
+    const: 1
+  routine_id:
+    type: string
+    pattern: "^rtn-[a-z0-9][a-z0-9-]*$"
+  scheduled_for:
+    type: string
+    format: date-time
+  started_at:
+    type: string
+    format: date-time
+  completed_at:
+    type: string
+    format: date-time
+  result:
+    enum: [success, partial, failure, skipped]
+  job_run_ids:
+    type: array
+    uniqueItems: true
+    items:
+      type: string
+      pattern: "^(?:job-[a-z0-9][a-z0-9-]*-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}|JBR-[A-Za-z0-9-]+)$"
+  reason:
+    type: string
+    minLength: 1
+  skip_reason:
+    enum: [busy, precondition]
+  retry_pending:
+    type: boolean

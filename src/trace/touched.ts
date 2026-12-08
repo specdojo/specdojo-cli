@@ -1,0 +1,218 @@
+// trace touched (PJR-3D3D / BEQ7): warn when a change touches the evidence of a ready document.
+// The commit hook passes the staged change and CI passes a base revision. It only warns: the
+// document may still be right, and a person decides whether to edit it or run trace confirm.
+import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import type { EvidenceRef } from "../shared/catalog-render.js";
+import { isSkippedEvidenceFile, sourceEvidenceHash } from "../shared/evidence-hash.js";
+import { readSpecdojoNamespace } from "../shared/frontmatter-namespace.js";
+import { gitEnvironment } from "../shared/git-environment.js";
+import {
+  repoResolverContextForProject,
+  resolveRepoPathValue,
+  type RepoResolverContext,
+} from "../shared/repo-resolver.js";
+import { evidenceDocuments, selectProjectId } from "./stale.js";
+
+/** One changed file: its content before and after the change (`undefined` when absent). */
+export type FileChange = { path: string; before?: string; after?: string };
+
+/** Evidence of a ready document, with paths relative to the repository of the change. */
+export type ReadyEvidenceDocument = {
+  path: string;
+  localId: string;
+  refs: Array<{ ref: EvidenceRef; path: string }>;
+};
+
+export type TouchedEvidence = { ref: EvidenceRef; files: string[] };
+
+export type TouchedDocument = { path: string; localId: string; evidence: TouchedEvidence[] };
+
+export type TraceTouchedReport = {
+  /** Ready documents whose evidence is in the repository of the change. */
+  ready: number;
+  changedFiles: number;
+  touched: TouchedDocument[];
+};
+
+function refCovers(refPath: string, file: string): boolean {
+  if (refPath === "." || refPath === "") return !isSkippedEvidenceFile(file);
+  if (file === refPath) return true;
+  return file.startsWith(`${refPath}/`) && !isSkippedEvidenceFile(file.slice(refPath.length + 1));
+}
+
+function changesEvidence(change: FileChange, refPath: string, symbol?: string): boolean {
+  // A symbol names declarations in one file; other refs cover a file or a directory.
+  const hashOf = (content: string | undefined) =>
+    sourceEvidenceHash(content, change.path, refPath === change.path ? symbol : undefined);
+  return hashOf(change.before) !== hashOf(change.after);
+}
+
+/**
+ * Ready documents whose evidence the change alters. A change that only reformats code (same
+ * syntax tree) or does not reach the declarations a `symbol` names is not a touch.
+ */
+export function findTouchedEvidence(
+  documents: readonly ReadyEvidenceDocument[],
+  changes: readonly FileChange[],
+): TouchedDocument[] {
+  const touched: TouchedDocument[] = [];
+  for (const document of documents) {
+    const evidence: TouchedEvidence[] = [];
+    for (const { ref, path } of document.refs) {
+      const files = changes
+        .filter((change) => (ref.symbol ? change.path === path : refCovers(path, change.path)))
+        .filter((change) => changesEvidence(change, path, ref.symbol))
+        .map((change) => change.path);
+      if (files.length > 0) evidence.push({ ref, files });
+    }
+    if (evidence.length > 0) {
+      touched.push({ path: document.path, localId: document.localId, evidence });
+    }
+  }
+  return touched;
+}
+
+function git(root: string, args: string[]): string {
+  return execFileSync("git", args, {
+    cwd: root,
+    env: gitEnvironment(),
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+    maxBuffer: 256 * 1024 * 1024,
+  });
+}
+
+function showBlob(root: string, spec: string): string | undefined {
+  try {
+    return git(root, ["show", spec]);
+  } catch {
+    // Absent in that revision (added or deleted file, or no commit yet).
+    return undefined;
+  }
+}
+
+export type ChangeRange = { staged: true } | { base: string };
+
+/** Changed files of the staged change or of `base...HEAD`, with both versions' content. */
+export function collectGitChanges(root: string, range: ChangeRange): FileChange[] {
+  let names: string;
+  let before: (path: string) => string | undefined;
+  let after: (path: string) => string | undefined;
+  if ("staged" in range) {
+    names = git(root, ["diff", "--cached", "--name-only", "--no-renames", "-z"]);
+    before = (path) => showBlob(root, `HEAD:${path}`);
+    after = (path) => showBlob(root, `:${path}`);
+  } else {
+    const mergeBase = git(root, ["merge-base", range.base, "HEAD"]).trim();
+    names = git(root, ["diff", "--name-only", "--no-renames", "-z", mergeBase, "HEAD"]);
+    before = (path) => showBlob(root, `${mergeBase}:${path}`);
+    after = (path) => showBlob(root, `HEAD:${path}`);
+  }
+  return names
+    .split("\0")
+    .filter((path) => path.length > 0)
+    .sort()
+    .map((path) => ({ path, before: before(path), after: after(path) }));
+}
+
+function realRoot(path: string): string {
+  return existsSync(path) ? realpathSync(path) : path;
+}
+
+function documentStatus(context: RepoResolverContext, path: string): string | undefined {
+  try {
+    const location = resolveRepoPathValue(context, path);
+    if (!location.available || !existsSync(location.absolutePath)) return undefined;
+    const status = readSpecdojoNamespace(readFileSync(location.absolutePath, "utf8")).status;
+    return typeof status === "string" ? status : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Ready catalog documents with the evidence refs that live in the repository at `gitRoot`.
+ * Evidence in another declared repository is checked by running the command there.
+ */
+export function readyEvidenceDocuments(
+  rootDir: string,
+  projectId: string,
+  gitRoot: string,
+): ReadyEvidenceDocument[] {
+  const context = repoResolverContextForProject(rootDir, projectId);
+  const root = realRoot(gitRoot);
+  const documents: ReadyEvidenceDocument[] = [];
+  for (const document of evidenceDocuments(rootDir, projectId)) {
+    if (documentStatus(context, document.path) !== "ready") continue;
+    const refs: ReadyEvidenceDocument["refs"] = [];
+    for (const ref of document.refs) {
+      try {
+        const location = resolveRepoPathValue(context, ref.path);
+        if (realRoot(location.root) === root) refs.push({ ref, path: location.path });
+      } catch {
+        // An unresolvable ref is reported by catalog validate, not here.
+      }
+    }
+    if (refs.length > 0) documents.push({ path: document.path, localId: document.localId, refs });
+  }
+  return documents;
+}
+
+export function traceTouched(opts: {
+  rootDir: string;
+  project?: string;
+  range: ChangeRange;
+}): TraceTouchedReport {
+  const projectId = selectProjectId(opts.rootDir, opts.project);
+  const gitRoot = git(opts.rootDir, ["rev-parse", "--show-toplevel"]).trim();
+  const changes = collectGitChanges(gitRoot, opts.range);
+  const documents = readyEvidenceDocuments(opts.rootDir, projectId, gitRoot);
+  return {
+    ready: documents.length,
+    changedFiles: changes.length,
+    touched: changes.length === 0 ? [] : findTouchedEvidence(documents, changes),
+  };
+}
+
+function refLabel(ref: EvidenceRef): string {
+  return ref.symbol ? `${ref.path} (symbol ${ref.symbol})` : ref.path;
+}
+
+const NEXT_STEP =
+  "check the document: edit it and grade it, or record that it needs no change with `specdojo trace confirm <path> --reason <text> --by <name>`";
+
+/** Text report for the commit hook, or GitHub Actions annotations for CI. */
+export function formatTraceTouchedReport(
+  report: TraceTouchedReport,
+  format: "text" | "github" = "text",
+): string {
+  const lines: string[] = [];
+  for (const document of report.touched) {
+    if (format === "github") {
+      for (const evidence of document.evidence) {
+        for (const file of evidence.files) {
+          const message = `${file} changes the evidence ${refLabel(evidence.ref)} of the ready document ${document.path} [${document.localId}]; ${NEXT_STEP}`;
+          lines.push(
+            `::warning file=${file},title=ready document evidence changed::${message.replace(/%/gu, "%25").replace(/\r?\n/gu, " ")}`,
+          );
+        }
+      }
+      continue;
+    }
+    lines.push(`warning: evidence of ready document ${document.path} [${document.localId}]`);
+    for (const evidence of document.evidence) {
+      const files = evidence.files.join(", ");
+      lines.push(
+        files === evidence.ref.path
+          ? `  ${refLabel(evidence.ref)}`
+          : `  ${refLabel(evidence.ref)}: ${files}`,
+      );
+    }
+  }
+  if (format === "text" && report.touched.length > 0) lines.push(`  -> ${NEXT_STEP}`);
+  lines.push(
+    `trace touched: changed=${report.changedFiles} ready=${report.ready} touched=${report.touched.length}`,
+  );
+  return `${lines.join("\n")}\n`;
+}

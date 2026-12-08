@@ -1,0 +1,218 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: Grade Result Sidecar
+type: object
+additionalProperties: false
+required:
+  - version
+  - document
+  - path
+  - target
+  - rubric
+  - verdict
+  - score
+  - graded_at
+  - graded_by
+  - content_hash
+  - categories
+  - viewpoints
+  - finding_counts
+  - findings
+properties:
+  version:
+    const: 1
+  document:
+    type: string
+    pattern: "^[a-z0-9][a-z0-9-:]*$"
+  path:
+    type: string
+    minLength: 1
+  target:
+    enum: [kata, deliverable]
+  rubric:
+    type: string
+    pattern: "^[a-z][a-z0-9-]*$"
+  reference:
+    type: string
+    pattern: "^[a-z0-9][a-z0-9-:]*$"
+  verdict:
+    enum: [pass, needs-work, fail]
+  score:
+    type: integer
+    minimum: 0
+    maximum: 100
+  graded_at:
+    type: string
+    format: date-time
+  graded_by:
+    type: string
+    minLength: 1
+  content_hash:
+    type: string
+    pattern: "^[a-f0-9]{64}$"
+  source_hashes:
+    type: object
+    description: >
+      SHA-256 of the documents other than the graded document that the grade depended on, keyed
+      by source (catalog-entry, schedule, members, roles, deliverable:<local_id>,
+      dependency:<local_id>). grade list --changed-only and --dependency-changed compare them with
+      the current sources. Omitted in results recorded before source tracking.
+    propertyNames:
+      pattern: "^(catalog-entry|schedule|members|roles|deliverable:[a-z0-9][a-z0-9-]*|dependency:[a-z0-9][a-z0-9-]*)$"
+    additionalProperties:
+      type: string
+      pattern: "^[a-f0-9]{64}$"
+  categories:
+    type: object
+    propertyNames:
+      pattern: "^[a-z][a-z0-9_-]*$"
+    additionalProperties:
+      $ref: "#/$defs/score"
+  viewpoints:
+    type: object
+    propertyNames:
+      pattern: "^vp-[a-z][a-z0-9-]*$"
+    additionalProperties:
+      type: object
+      additionalProperties: false
+      required: [level, score]
+      properties:
+        level:
+          type: integer
+          minimum: 0
+          maximum: 4
+        score:
+          type: integer
+          minimum: 0
+          maximum: 100
+  finding_counts:
+    type: object
+    additionalProperties: false
+    required: [blocker, major, minor, note]
+    properties:
+      blocker: { type: integer, minimum: 0 }
+      major: { type: integer, minimum: 0 }
+      minor: { type: integer, minimum: 0 }
+      note: { type: integer, minimum: 0 }
+  findings:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [id, severity, rule, line, anchor, message]
+      properties:
+        id:
+          type: string
+          pattern: "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        severity:
+          enum: [blocker, major, minor, note]
+        rule:
+          type: string
+          pattern: "^vp-[a-z][a-z0-9-]*$"
+        line:
+          type: integer
+          minimum: 1
+        anchor:
+          type: string
+        message:
+          type: string
+          minLength: 1
+        message_ja:
+          type: string
+          minLength: 1
+        cause:
+          $ref: "finding-cause.schema.yaml"
+  level_corrections:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [viewpoint, original_level, corrected_level]
+      properties:
+        viewpoint:
+          type: string
+          pattern: "^vp-[a-z][a-z0-9-]*$"
+        original_level:
+          type: integer
+          minimum: 0
+          maximum: 4
+        corrected_level:
+          type: integer
+          minimum: 0
+          maximum: 4
+  done_criteria:
+    type: object
+  size_metrics:
+    type: object
+    additionalProperties: false
+    required: [characters]
+    description: >
+      Size metrics measured without an LLM (PJR-2Q0G). Characters exclude whitespace, table
+      separator rows, and finding comments. Omitted in results recorded before the metrics and for
+      YAML documents.
+    properties:
+      characters: { type: integer, minimum: 0 }
+      sample:
+        type: string
+        pattern: "^[a-z0-9][a-z0-9-:]*$"
+      sample_characters: { type: integer, minimum: 0 }
+      sample_ratio: { type: number, minimum: 0 }
+      previous_characters: { type: integer, minimum: 0 }
+      growth_ratio: { type: number, minimum: 0 }
+      operations_characters: { type: integer, minimum: 0 }
+      operations_ratio: { type: number, minimum: 0, maximum: 1 }
+  evidence_baseline:
+    type: object
+    additionalProperties: false
+    required: [recorded_at, method, content_hash, refs]
+    description: >
+      Implementation evidence the document was last checked against (PJR-QTTK). grade records it
+      when the verdict is pass and carries it over otherwise; trace confirm records it with a
+      reason when a person decides the document needs no change. trace stale compares refs with
+      the current implementation.
+    properties:
+      recorded_at:
+        type: string
+        format: date-time
+      method:
+        enum: [grade, confirm]
+      run_id:
+        type: string
+        minLength: 1
+        description: "grade run id (method grade, when graded by grade run)."
+      by:
+        type: string
+        minLength: 1
+        description: "Grader (method grade) or the person who confirmed (method confirm)."
+      reason:
+        type: string
+        minLength: 1
+        description: "Why the document needs no change (required for method confirm)."
+      content_hash:
+        type: string
+        pattern: "^[a-f0-9]{64}$"
+      refs:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [path, hash]
+          properties:
+            path:
+              type: string
+              minLength: 1
+            symbol:
+              type: string
+              minLength: 1
+            hash:
+              type: string
+              pattern: "^[a-f0-9]{64}$"
+$defs:
+  score:
+    type: object
+    additionalProperties: false
+    required: [score]
+    properties:
+      score:
+        type: integer
+        minimum: 0
+        maximum: 100

@@ -1,0 +1,71 @@
+{
+  "name": "@specdojo/docs-lint",
+  "version": "0.6.1",
+  "description": "Markdown plugins and document validation commands for SpecDojo projects.",
+  "license": "MIT",
+  "author": "naoji3x",
+  "private": false,
+  "type": "module",
+  "bin": {
+    "specdojo-docs-lint": "bin/specdojo-docs-lint.js"
+  },
+  "exports": {
+    "./remark/md-content": "./src/remark-md-content.cjs",
+    "./remark/no-unescaped-angle-placeholder": "./src/remark-no-unescaped-angle-placeholder.cjs",
+    "./remark/frontmatter-ajv2020": "./src/remark-frontmatter-ajv2020.cjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/specdojo/specdojo-cli.git",
+    "directory": "packages/docs-lint"
+  },
+  "homepage": "https://github.com/specdojo/specdojo-cli/tree/develop/packages/docs-lint#readme",
+  "bugs": {
+    "url": "https://github.com/specdojo/specdojo-cli/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22.17"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint:md": "node bin/specdojo-docs-lint.js markdownlint",
+    "lint:fm": "node bin/specdojo-docs-lint.js remark"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "gray-matter": "^4.0.3",
+    "js-yaml": "^5.4.3",
+    "markdown-it": "^15.0.3",
+    "markdownlint-cli": "^0.50.0",
+    "mermaid": "12.3.0",
+    "remark": "^15.0.1",
+    "remark-cli": "^12.0.1",
+    "remark-frontmatter": "^5.0.0",
+    "remark-gfm": "^4.0.1",
+    "remark-lint": "^10.0.1",
+    "remark-mdx": "^3.1.1",
+    "remark-parse": "^11.0.0",
+    "remark-stringify": "^11.0.0",
+    "tsx": "^4.22.4",
+    "unified": "^11.0.5"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.2",
+    "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "minimatch": "^11.0.1",
+    "glob": "^14.0.2",
+    "katex": "^0.18.2"
+  }
+}

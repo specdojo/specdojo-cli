@@ -1,0 +1,258 @@
+# sch-common.schema.yaml
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "SpecDojo Schedule common definitions"
+
+$defs:
+  Owner:
+    type: string
+    description: "Task owner Role code. Must exist in pm-roles.yaml (e.g., PO, PM, BA, ARC, DEV, QE, UX, OPS)."
+    pattern: "^[A-Z]{2,4}$"
+
+  Id:
+    type: string
+    minLength: 1
+    maxLength: 128
+    description: >
+      Globally unique identifier across all schedule files in the project.
+      Recommended examples:
+        - T-AUTH-API-010
+        - M-RELEASE-010
+    pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{1,127}$"
+
+  Date:
+    type: string
+    format: date
+    description: "ISO date (YYYY-MM-DD)."
+
+  Weekday:
+    type: string
+    enum: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+  Track:
+    type: string
+    description: "Stable schedule management track identifier."
+    pattern: "^[a-z0-9][a-z0-9-]{0,62}$"
+
+  AgentMode:
+    type: string
+    description: "Task execution mode. agent=AI agent executes via pm-members.yaml role lookup; human=human execution required."
+    enum: ["agent", "human"]
+
+  CalendarOverride:
+    type: object
+    additionalProperties: false
+    properties:
+      timezone:
+        type: string
+        minLength: 1
+        description: "Optional timezone override."
+      work_hours_per_day:
+        type: number
+        exclusiveMinimum: 0
+        maximum: 24
+        description: "Optional working-hours-per-day override."
+      workdays:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        description: "Optional workday override."
+        items:
+          $ref: "#/$defs/Weekday"
+      holidays:
+        type: array
+        description: "Optional additional holiday dates."
+        items:
+          $ref: "#/$defs/Date"
+
+  DefaultsCalendar:
+    type: object
+    additionalProperties: false
+    required:
+      - timezone
+      - work_hours_per_day
+      - workdays
+    properties:
+      timezone:
+        type: string
+        minLength: 1
+        description: "IANA timezone name (e.g., Asia/Tokyo)."
+      work_hours_per_day:
+        type: number
+        exclusiveMinimum: 0
+        maximum: 24
+        description: "Working hours represented by one schedule day."
+      workdays:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        description: "Working weekdays."
+        items:
+          $ref: "#/$defs/Weekday"
+      holidays:
+        type: array
+        description: "Optional holiday dates excluded from workdays."
+        items:
+          $ref: "#/$defs/Date"
+
+  SettingsOverride:
+    type: object
+    additionalProperties: false
+    properties:
+      start_date:
+        $ref: "#/$defs/Date"
+      finish_milestone_id:
+        $ref: "#/$defs/Id"
+      notes:
+        type: string
+        description: "Optional schedule-wide notes."
+
+  DefaultsSettings:
+    type: object
+    additionalProperties: false
+    required:
+      - default_start_date
+    properties:
+      default_start_date:
+        $ref: "#/$defs/Date"
+        description: "Fallback start date used when a strategy file does not specify settings.start_date."
+      notes:
+        type: string
+
+  DependencyIds:
+    type: array
+    description: >
+      List of predecessor IDs. These IDs may refer to tasks or milestones in any
+      schedule file. The merged graph is validated by tooling.
+    items:
+      $ref: "#/$defs/Id"
+    uniqueItems: true
+
+  Task:
+    type: object
+    additionalProperties: false
+    required:
+      - name
+      - duration_days
+      - depends_on
+      - owner
+    properties:
+      id:
+        $ref: "#/$defs/Id"
+      local_id:
+        type: string
+        minLength: 1
+        description: "Deliverable local_id this task belongs to. Used by tooling to resolve phase context without parsing the task name."
+      target_local_ids:
+        type: array
+        minItems: 2
+        uniqueItems: true
+        description: "Deliverable local_ids jointly edited by one cross-deliverable task."
+        items:
+          type: string
+          minLength: 1
+      phase_suffix:
+        type: string
+        pattern: "^[0-9]{3}$"
+        description: "3-digit phase suffix (e.g., 010, 020). Identifies the phase step within a deliverable's workflow."
+      phase_set:
+        type: string
+        minLength: 1
+        description: "Named phase_set from sch-strategy that produced this task."
+      phase_id:
+        type: string
+        minLength: 1
+        description: "Phase id within phase_set that produced this task."
+      cycle:
+        type: integer
+        minimum: 1
+        description: "1-based phase_sets cycle number. Present only when cycles is greater than 1."
+      iteration:
+        type: integer
+        minimum: 1
+        description: "1-based phase_set iteration number. Present only when iterations is greater than 1."
+      name:
+        type: string
+        minLength: 1
+        description: "Task name."
+      duration_days:
+        type: number
+        exclusiveMinimum: 0
+        description: >
+          Task duration in working days. Fractional values are allowed (e.g.,
+          0.125, 0.25, 0.5, 1.0). Use milestones instead of 0-day tasks.
+      depends_on:
+        $ref: "#/$defs/DependencyIds"
+      owner:
+        $ref: "#/$defs/Owner"
+      agent:
+        $ref: "#/$defs/AgentAssignment"
+        description: "Agent nicknames pinned by the strategy phase that generated this task."
+      agent_mode:
+        $ref: "#/$defs/AgentMode"
+      artifact_name:
+        type: string
+        minLength: 1
+        description: >
+          Human-readable artifact/domain name displayed in the timeline artifact column.
+          Set on cross-deliverable-pass tasks (target_local_ids, no single local_id),
+          whose document path cannot be resolved from the catalog.
+      tags:
+        type: array
+        description: "Optional tags for filtering/grouping."
+        items:
+          type: string
+          minLength: 1
+        uniqueItems: true
+      notes:
+        type: string
+        description: "Optional free-form notes. Keep concise."
+      description:
+        type: string
+        description: "Phase-level description carried from sch-strategy. Used as agent/human instructions in exec plans."
+
+  AgentAssignment:
+    type: object
+    additionalProperties: false
+    required:
+      - executor
+    properties:
+      executor:
+        type: string
+        pattern: "^[a-z0-9][a-z0-9_-]{0,62}$"
+      reporter:
+        type: string
+        pattern: "^[a-z0-9][a-z0-9_-]{0,62}$"
+
+  Milestone:
+    type: object
+    additionalProperties: false
+    required:
+      - id
+      - name
+      - depends_on
+    properties:
+      id:
+        $ref: "#/$defs/Id"
+      name:
+        type: string
+        minLength: 1
+        description: "Milestone name."
+      artifact_name:
+        type: string
+        minLength: 1
+        description: "Human-readable artifact/domain name to display in timeline col2 (e.g., プロジェクト定義)."
+      depends_on:
+        $ref: "#/$defs/DependencyIds"
+      owner:
+        $ref: "#/$defs/Owner"
+      date_hint:
+        $ref: "#/$defs/Date"
+      tags:
+        type: array
+        items:
+          type: string
+          minLength: 1
+        uniqueItems: true
+      notes:
+        type: string
+        description: "Optional notes."

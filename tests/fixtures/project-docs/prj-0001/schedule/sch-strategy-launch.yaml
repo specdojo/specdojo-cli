@@ -1,0 +1,141 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/sch-strategy.schema.yaml
+# docs/ja/projects/prj-0001/schedule/sch-strategy-launch.yaml を写した fixture（PJR-AV74）。
+# 分けた後の specdojo-cli には project の文書が無いため、schema のテストはこの写しを読む。
+kind: strategy
+id: prj-0001:sch-strategy-launch
+type: project
+status: ready
+title: スケジュール戦略（launch）
+rulebook: specdojo:sch-rulebook
+track: launch
+
+settings:
+  start_date: "2026-06-15"
+
+scope:
+  catalogs:
+    - id: prj-0001:dct-project-definition
+      path: /docs/ja/projects/prj-0001/010-deliverables-catalog/dct-project-definition.yaml
+    - id: prj-0001:dct-project-management
+      path: /docs/ja/projects/prj-0001/010-deliverables-catalog/dct-project-management.yaml
+  include_kinds:
+    - work
+
+approach_rules:
+  - local_ids:
+      - prj-overview
+      - prj-charter
+      - pm-plan
+    intent: author-deliverable
+
+phase_sets:
+  bootstrap-pass:
+    - id: bootstrap
+      name: 一括整備（成果物＋参考資料）
+      execution: agent
+      mode: edit
+      approach: bootstrap
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            capabilities: [web_search]
+            proficiency: expert
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "010"
+      duration_days: 1.0
+      description: |
+        エージェントが成果物と、それに紐づく参考資料一式を一貫した一組として作成・整備する。
+
+  refine-pass:
+    - id: refine
+      name: 磨き込み
+      execution: agent
+      mode: edit
+      approach: fully-guided
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: normal
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "070"
+      duration_days: 0.25
+      description: |
+        凍結した参考資料に沿って成果物を磨き込む。
+
+  review-pass:
+    - id: review
+      name: 完成版レビュー
+      execution: agent
+      mode: review
+      approach: fully-guided
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: normal
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "090"
+      duration_days: 0.25
+      description: |
+        磨き込み後の内容を確認し、承認・修正指示・差し戻しを判断する。
+    - id: finalize
+      name: 完成版確定
+      execution: human
+      mode: edit
+      approach: bootstrap-finalize
+      task_suffix: "140"
+      duration_days: 0.125
+      description: |
+        担当ロールがレビュー後の内容を最終確認し、完成版として確定する。
+
+default_phase_sets:
+  - phase_set: bootstrap-pass
+    iterations: 1
+  - phase_set: refine-pass
+    iterations: 2
+  - phase_set: review-pass
+
+owner_rules:
+  - local_ids:
+      - prj-overview
+    owner: BA
+
+  - local_ids:
+      - prj-charter
+    owner: PO
+
+  - local_ids:
+      - pm-plan
+    owner: PM
+
+phase_gates:
+  - id: G-LAUNCH-bootstrap-pass
+    name: bootstrap-pass 完了
+    artifact_name: 全ドメイン
+    after_phase_sets: [bootstrap-pass]
+    owner: PM
+    scope:
+      catalogs:
+        - prj-0001:dct-project-definition
+        - prj-0001:dct-project-management
+
+group_milestones:
+  - catalog_id: prj-0001:dct-project-definition
+    milestone:
+      id: M-LAUNCH-project-definition
+      name: ドメイン完了
+      artifact_name: プロジェクト定義
+      owner: PM
+
+cross_domain_dependencies:
+  - dependent: pm-plan
+    requires: prj-overview
+
+initial_state:
+  completed_deliverables:
+    - local_id: prj-overview
+      completed_on: "2026-06-14"
+      by: indie
+      note: 初期投入時点で作成済み

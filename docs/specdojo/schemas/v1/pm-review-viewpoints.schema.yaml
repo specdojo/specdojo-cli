@@ -1,0 +1,522 @@
+# pm-review-viewpoints.schema.yaml
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "SpecDojo Review Viewpoints YAML schema"
+description: >
+  Schema for the common review viewpoints file and project-scoped overlays.
+  A project can inherit the common set and upsert or disable keyed entries.
+type: object
+additionalProperties: false
+
+required:
+  - id
+  - type
+  - status
+  - title
+  - rulebook
+
+oneOf:
+  - properties:
+      type:
+        const: "standard"
+      categories:
+        minItems: 1
+      coverage_types:
+        minItems: 1
+      severity_levels:
+        minItems: 1
+      verdict_definitions:
+        minItems: 1
+      viewpoints:
+        minItems: 1
+      role_viewpoint_sets:
+        minItems: 1
+    required:
+      - categories
+      - coverage_types
+      - severity_levels
+      - verdict_definitions
+      - viewpoints
+      - role_viewpoint_sets
+  - properties:
+      type:
+        const: "project"
+      extends:
+        const: "specdojo:pm-review-viewpoints"
+    required: [project_id, extends]
+  - properties:
+      type:
+        const: "project"
+    required:
+      - project_id
+      - categories
+      - coverage_types
+      - severity_levels
+      - verdict_definitions
+      - viewpoints
+      - role_viewpoint_sets
+    not:
+      required: [extends]
+
+properties:
+  id:
+    type: string
+    pattern: "^[a-z0-9][a-z0-9-:]*$"
+    description: "Document metadata ID (e.g., prj-0001:pm-review-viewpoints)."
+
+  type:
+    type: string
+    enum: ["standard", "project"]
+    description: "Common definitions use standard; project files use project."
+
+  status:
+    type: string
+    enum: ["draft", "ready", "deprecated"]
+    description: "Document status."
+
+  title:
+    type: string
+    minLength: 1
+    description: "Document title. Equivalent to the Markdown H1; used as the heading of the generated display page."
+
+  rulebook:
+    type: string
+    pattern: "^((?:[a-z][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*-rulebook|none)$"
+    description: "Rulebook ID this document conforms to. Use none only when no rulebook exists."
+
+  based_on:
+    type: array
+    description: "Optional parent document IDs."
+    items:
+      type: string
+      pattern: "^[a-z0-9][a-z0-9-:]*$"
+    uniqueItems: true
+
+  version:
+    type: integer
+    minimum: 1
+    description: "Optional schema version for this viewpoints file."
+
+  project_id:
+    type: string
+    pattern: "^prj-[0-9]{4,}$"
+    description: "Project identifier (e.g., prj-0001)."
+
+  extends:
+    type: string
+    const: "specdojo:pm-review-viewpoints"
+    description: >
+      Common set inherited by a project overlay. Inheritance is intentionally one level.
+      Arrays in an inherited project file upsert common entries by id, or by role for
+      role_viewpoint_sets.
+
+  disabled:
+    $ref: "#/$defs/DisabledEntries"
+
+  categories:
+    type: array
+    description: "Review category vocabulary. Each viewpoint belongs to one category."
+    items:
+      $ref: "#/$defs/Category"
+
+  coverage_types:
+    type: array
+    description: "Coverage type vocabulary for recording what was checked during review."
+    items:
+      $ref: "#/$defs/CoverageType"
+
+  severity_levels:
+    type: array
+    description: "Finding severity vocabulary."
+    items:
+      $ref: "#/$defs/SeverityLevel"
+
+  verdict_definitions:
+    type: array
+    description: "Review verdict vocabulary for task completion (same values as the review result verdict)."
+    items:
+      $ref: "#/$defs/VerdictDefinition"
+
+  viewpoints:
+    type: array
+    description: "Role-based review viewpoints. Each viewpoint belongs to one role and one category."
+    items:
+      $ref: "#/$defs/Viewpoint"
+
+  role_viewpoint_sets:
+    type: array
+    description: "Mapping from Role code to the list of viewpoint IDs assigned to that role."
+    items:
+      $ref: "#/$defs/RoleViewpointSet"
+
+  grade_rubric:
+    $ref: "#/$defs/GradeRubric"
+
+$defs:
+  RoleCode:
+    type: string
+    pattern: "^[A-Z][A-Z0-9_-]*$"
+    description: >
+      Role code. Standard codes are PO, PM, BA, ARC, DEV, QE, UX, and OPS.
+      Project overlays may use an additional code defined in pm-roles.yaml.
+
+  ArtifactKind:
+    type: string
+    enum: [requirements, specification, design, testing, operations]
+    description: "Artifact kind that a coverage type applies to."
+
+  Category:
+    type: object
+    additionalProperties: false
+    required: [id, name]
+    properties:
+      id:
+        type: string
+        pattern: "^[a-z][a-z0-9_-]*$"
+        description: "Category identifier (lowercase, hyphens/underscores allowed)."
+      name:
+        type: string
+        minLength: 1
+        description: "Human-readable category name."
+
+  CoverageType:
+    type: object
+    additionalProperties: false
+    required: [id, name, description, applies_to]
+    properties:
+      id:
+        type: string
+        pattern: "^[a-z][a-z0-9_]*$"
+        description: "Coverage type identifier (lowercase, underscores allowed)."
+      name:
+        type: string
+        minLength: 1
+        description: "Human-readable coverage type name."
+      description:
+        type: string
+        minLength: 1
+        description: "What this coverage type checks."
+      applies_to:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        description: "Artifact kinds this coverage type is relevant for."
+        items:
+          $ref: "#/$defs/ArtifactKind"
+
+  SeverityLevel:
+    type: object
+    additionalProperties: false
+    required: [id, description]
+    properties:
+      id:
+        type: string
+        enum: [blocker, major, minor, note]
+        description: "Severity identifier."
+      description:
+        type: string
+        minLength: 1
+        description: "Meaning and handling of this severity level."
+
+  VerdictDefinition:
+    type: object
+    additionalProperties: false
+    required: [id, description]
+    properties:
+      id:
+        type: string
+        enum:
+          [
+            complete,
+            complete-with-findings,
+            incomplete,
+            grade-stale,
+            grade-unavailable,
+            changed-during-review,
+          ]
+        description: >
+          Review verdict identifier for task completion. Shares the vocabulary of the review
+          result verdict. The legacy values pass, conditional_pass, changes_requested, and blocked
+          are rejected by the loader with the replacement value.
+      description:
+        type: string
+        minLength: 1
+        description: "Meaning and next action for this verdict."
+
+  Viewpoint:
+    type: object
+    additionalProperties: false
+    required: [id, role, category, title, check, evidence, default_severity, evaluation]
+    properties:
+      id:
+        type: string
+        pattern: "^vp-[a-z][a-z0-9-]*$"
+        description: "Viewpoint identifier. Convention: vp-<role_lower>-<name>."
+      role:
+        $ref: "#/$defs/RoleCode"
+        description: "Role code responsible for this viewpoint."
+      category:
+        type: string
+        pattern: "^[a-z][a-z0-9_-]*$"
+        description: "Category ID this viewpoint belongs to."
+      title:
+        type: string
+        minLength: 1
+        description: "Short title for the viewpoint."
+      check:
+        type: string
+        minLength: 1
+        description: "What to verify — the core review question."
+      evidence:
+        type: string
+        minLength: 1
+        description: "What to look at as evidence when checking."
+      coverage_types:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        description: "Coverage type IDs relevant to this viewpoint."
+        items:
+          type: string
+          pattern: "^[a-z][a-z0-9_]*$"
+      default_severity:
+        type: string
+        enum: [blocker, major, minor, note]
+        description: "Default finding severity when this viewpoint fails."
+      evaluation:
+        enum: [deterministic, referential, discretionary]
+        description: >
+          Where the criterion that decides correctness lives. deterministic: machine-readable rules
+          (schema, lint) decide and grade judges it in code. referential: the check compares the
+          document with other documents or a declared definition (for example done_criteria), or
+          states the criterion itself; grade delegates it to an agent. discretionary: no criterion is
+          written and the judge supplies what is sufficient (necessary range, usable granularity,
+          understandable); grade delegates it to an agent without stability guarantees. This field
+          selects the judgment path only and does not decide grade scope. Every viewpoint is graded;
+          grade_targets and document_kinds decide which documents it applies to.
+          The removed values agent and human are rejected.
+      grade_targets:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          enum: [kata, deliverable]
+        description: "Optional grade target restriction; omitted means both targets."
+      comparison_sources:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        items:
+          type: string
+          pattern: "^(catalog-entry|dependencies|schedule|members|roles|deliverable:[a-z0-9][a-z0-9-]*)$"
+        description: >
+          Documents other than the graded document that this viewpoint compares against. grade
+          records their hashes in the grade result (source_hashes) and grade list --changed-only
+          selects the document again when any of them changes. catalog-entry: the document's own
+          deliverable catalog entry. dependencies: the deliverables listed in depends_on.
+          schedule: the project schedule directory. members / roles: the project members_path /
+          roles_path file. deliverable:<local_id>: one catalog deliverable. Omitted means the
+          viewpoint judges the graded document alone.
+      document_kinds:
+        $ref: "#/$defs/DocumentKindApplicability"
+
+  DocumentKindApplicability:
+    type: object
+    additionalProperties: false
+    minProperties: 1
+    description: >
+      Optional rulebook-based applicability shared by grade and review. A document's kind is its
+      rulebook ID. Rulebooks use their own ID and templates use the rulebook in frontmatter_template.
+      Documents with rulebook none or no resolvable rulebook are unclassified.
+    properties:
+      include:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        description: "Rulebook IDs to which this viewpoint applies; omitted means all classified kinds."
+        items:
+          $ref: "#/$defs/RulebookId"
+      exclude:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        description: "Rulebook IDs excluded from this viewpoint."
+        items:
+          $ref: "#/$defs/RulebookId"
+      unclassified:
+        enum: [include, exclude]
+        description: "How to handle rulebook none or missing rulebook; omitted defaults to include."
+      confirmed_default:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        description: >
+          Rulebook IDs reviewed and left at the unlisted outcome (applied when exclude is used,
+          not applied when include is used). This records the decision for the coverage check
+          and does not change applicability. A rulebook must not also appear in include or exclude.
+        items:
+          $ref: "#/$defs/RulebookId"
+    not:
+      required: [include, exclude]
+    dependentSchemas:
+      confirmed_default:
+        anyOf:
+          - required: [include]
+          - required: [exclude]
+
+  RulebookId:
+    type: string
+    pattern: "^(?:[a-z][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*-rulebook$"
+
+  GradeRubric:
+    type: object
+    additionalProperties: false
+    required: [id, pass_score, levels, weights]
+    properties:
+      id:
+        type: string
+        pattern: "^[a-z][a-z0-9-]*$"
+      pass_score:
+        type: integer
+        minimum: 0
+        maximum: 100
+      levels:
+        type: array
+        minItems: 5
+        maxItems: 5
+        items:
+          type: object
+          additionalProperties: false
+          required: [level, name, description, review_verdict]
+          properties:
+            level:
+              type: integer
+              minimum: 0
+              maximum: 4
+            name:
+              type: string
+              minLength: 1
+            description:
+              type: string
+              minLength: 1
+            review_verdict:
+              enum: [complete, complete-with-findings, incomplete]
+              description: >
+                Starting-point review verdict suggested by this grade level (review input rule).
+                Freshness, unavailable grades, and changes during review are not derived from
+                a level.
+      weights:
+        type: object
+        additionalProperties: false
+        required: [kata, deliverable]
+        properties:
+          kata:
+            $ref: "#/$defs/CategoryWeights"
+          deliverable:
+            $ref: "#/$defs/CategoryWeights"
+      size_limits:
+        type: object
+        additionalProperties: false
+        description: >
+          Upper limits of the size metrics grade measures without an LLM (characters exclude
+          whitespace and table separator rows). Exceeding a limit adds a finding to
+          vp-arc-conciseness; it is downgraded to note unless the agent points out removable text
+          with a minor or higher finding, so length alone never lowers the score.
+        properties:
+          sample_ratio:
+            $ref: "#/$defs/SizeThreshold"
+            description: "Body characters divided by the declared sample's (deliverables only)."
+          growth_ratio:
+            $ref: "#/$defs/SizeThreshold"
+            description: "Body characters divided by those recorded by the previous grade."
+          operations_ratio:
+            $ref: "#/$defs/SizeThreshold"
+            description: "Share of characters under headings that name document operations."
+          operations_headings:
+            type: array
+            uniqueItems: true
+            description: >
+              Heading words that mark a chapter about operating or verifying the document. Each
+              line belongs to its innermost heading.
+            items:
+              type: string
+              minLength: 1
+
+  SizeThreshold:
+    type: object
+    additionalProperties: false
+    required: [minor, major]
+    properties:
+      minor:
+        type: number
+        exclusiveMinimum: 0
+      major:
+        type: number
+        exclusiveMinimum: 0
+      min_characters:
+        type: integer
+        minimum: 0
+        description: >
+          Smallest absolute amount that may produce a finding: the increase over the sample or the
+          previous grade, or the characters of the operations chapters.
+
+  CategoryWeights:
+    type: object
+    description: >
+      Weight per category. Every category used by a viewpoint needs a weight because every
+      viewpoint is graded. Categories with no applicable viewpoint for a document are left out of
+      that document's weighted average.
+    propertyNames:
+      pattern: "^[a-z][a-z0-9_-]*$"
+    additionalProperties:
+      type: number
+      exclusiveMinimum: 0
+
+  RoleViewpointSet:
+    type: object
+    additionalProperties: false
+    required: [role, viewpoints]
+    properties:
+      role:
+        $ref: "#/$defs/RoleCode"
+        description: "Role code."
+      viewpoints:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        description: "Ordered list of viewpoint IDs assigned to this role."
+        items:
+          type: string
+          pattern: "^vp-[a-z][a-z0-9-]*$"
+
+  DisabledEntries:
+    type: object
+    additionalProperties: false
+    description: >
+      Keys removed after project upserts. The same key cannot be both upserted and disabled.
+    properties:
+      categories:
+        $ref: "#/$defs/DisabledIds"
+      coverage_types:
+        $ref: "#/$defs/DisabledIds"
+      severity_levels:
+        $ref: "#/$defs/DisabledIds"
+      verdict_definitions:
+        $ref: "#/$defs/DisabledIds"
+      viewpoints:
+        type: array
+        uniqueItems: true
+        items:
+          type: string
+          pattern: "^vp-[a-z][a-z0-9-]*$"
+      role_viewpoint_sets:
+        type: array
+        uniqueItems: true
+        items:
+          $ref: "#/$defs/RoleCode"
+
+  DisabledIds:
+    type: array
+    uniqueItems: true
+    items:
+      type: string
+      minLength: 1

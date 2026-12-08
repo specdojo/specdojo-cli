@@ -1,0 +1,165 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/bdd.schema.yaml
+id: bdd-routine-definition
+type: data
+title: 業務データ辞書（定期処理定義・実行状態）
+status: draft
+rulebook: specdojo:bdd-rulebook
+owners: [BA]
+
+entities:
+  - logical_name: 定期処理定義
+    physical_name: routine_definition
+    description: >-
+      定期的に起こす処理（routine）1 件の、実行機会の選び方と、委ねる action の定義。人が定義を変えて更新し、検査に合わない定義は実行対象にしない。実行状態から定義を推測で補わない。
+      due 判定・実行機会の選択・結果の集約の規則と実行結果の状態は [[stsd-routine-run|ステータス定義（定期処理の実行結果）]] を正本とし、本書では再定義しない。
+      根拠: schema `docs/specdojo/schemas/v1/routine.schema.yaml`、型と due 判定 `src/routine/definition.ts`（`RoutineDoc`）、実行と記録 `src/routine/routine.ts`。
+    schema_ref: docs/specdojo/schemas/v1/routine.schema.yaml
+    glossary_term_id: tm-routine
+    related_terms: [tm-routine-trigger, tm-routine-action, tm-routine-policy, tm-job]
+    key_fields: [id]
+    fields:
+      - logical_name: 定期処理識別子
+        physical_name: id
+        description: routine を特定する ID。実行状態・実行履歴・明示 ID 実行で同じ routine を指す。
+      - logical_name: 有効
+        physical_name: enabled
+        description: >-
+          due の一括選択の対象にするか。無効にすると定時の起動では選ばれないが、明示 ID 実行では実行でき、開始済みの処理も止まらない。
+      - logical_name: 実行間隔
+        physical_name: interval
+        description: >-
+          前回の開始から次に due になるまでの間隔（分・時・日・週）。予定時刻を持たず、cron の起動条件とは同時に指定できない。
+      - logical_name: 起動条件
+        physical_name: trigger
+        description: >-
+          timezone 上の 5 フィールドの cron に一致する予定時刻で起こす条件。予定時刻ごとに処理済みかを記録して取りこぼしを判定する。実行間隔とは同時に指定できない。
+      - logical_name: 実行方針
+        physical_name: policy
+        description: >-
+          取りこぼした予定時刻と、重なった起動の扱い。取りこぼしの扱い（`missed_run`）は、cron の予定時刻を古い順にすべて・最新の 1 件だけ・現在分だけのいずれで選ぶかを決める。
+          重なりの扱い（`overlap`）は lock が取れなければ記録せずに止めることを明示する値で、未指定でも同じ動作になる。
+      - logical_name: 委任処理
+        physical_name: action
+        description: >-
+          実行機会ごとに行う処理。Job への委譲と SpecDojo サブコマンドの直接実行があり、1 件または先頭から順に行う 1 件以上の並びで指定する。
+          サブコマンドの直接実行は実行の lock を取らないため、agent を呼ばない読み取りと派生生成だけに使う。
+
+  - logical_name: 委任処理の段
+    physical_name: routine_action
+    description: >-
+      委任処理の並びの 1 段。各段の結果は委譲先の通知から決まり、全体の結果は [[stsd-routine-run|ステータス定義（定期処理の実行結果）]] の「結果の集約規則」で集約する。
+    schema_ref: docs/specdojo/schemas/v1/routine.schema.yaml#/$defs/action
+    glossary_term_id: tm-routine-action
+    related_terms: [tm-job, tm-job-run]
+    key_fields: [kind]
+    fields:
+      - logical_name: 処理の種類
+        physical_name: kind
+        description: 段が何に処理を委ねるか。
+        allowed_values_detailed:
+          - value: job
+            label: Job Definition から job run を作って実行する
+          - value: specdojo
+            label: SpecDojo のサブコマンドを project 指定付きで直接実行する
+      - logical_name: 委譲先 Job
+        physical_name: job
+        description: 委譲する Job Definition の ID。入力値（`inputs`）を渡して job run を作る。
+      - logical_name: コミット指定
+        physical_name: commit
+        description: >-
+          互換のための指定で、新しい routine には使わない。Job Definition がレビューを宣言している場合は Job 側が優先し、この指定にかかわらず Run をレビューする。
+
+  - logical_name: 定期処理実行状態
+    physical_name: routine_state
+    description: >-
+      routine ごとの直近の実行状況。次回の due 判定と実行結果の確認に使う、定期処理の実行結果の正本。開始時に試行中を記録してから委譲し、結果の確定で直前の結果を記録する。
+      状態の値の意味・遷移・判定不能時の扱いは [[stsd-routine-run|ステータス定義（定期処理の実行結果）]] を正本とする。
+      端末ローカルの状態ディレクトリの `routine-state.json` に保存し、Git では同期しない。読めない・構造が不正な状態ファイルは空の状態として扱われるため、空であることを過去に実行がない証拠にしない。
+      キーの `routine_id` は状態ファイルの `routines` のキーであり、型の項目ではない。
+      JSON Schema はなく、TypeScript 型を正本とする。根拠: 型 `src/routine/definition.ts`（`RoutineStateEntry`・`RoutineStateFile`）、記録と流し直し `src/routine/routine.ts`（`recordRoutineStart`・`recordRoutineCompletion`・`settleRoutineSkip`）、保存先 `src/routine/storage.ts`。
+    type_ref: src/routine/definition.ts#RoutineStateEntry
+    related_terms: [tm-routine, tm-execution-record]
+    key_fields: [routine_id]
+    fields:
+      - logical_name: 直前の試行日時
+        physical_name: last_run
+        description: 直近の実行を始めた時点。interval の due 判定はこの時点からの経過で行う。
+      - logical_name: 直前の結果
+        physical_name: last_result
+        description: >-
+          直近の実行の結果。開始時に試行中へ書き換えるため、前回の結果を今回の結果とみなさない。試行中は処理の生存を保証しない。
+        allowed_values_detailed:
+          - value: running
+            label: 試行中。開始を記録し、今回の結果がまだ確定していない
+          - value: success
+            label: 成功。全 action が成功した
+          - value: partial
+            label: 部分完了。部分完了があり失敗はない
+          - value: failure
+            label: 失敗。失敗が一つ以上ある
+          - value: skipped
+            label: スキップ。スキップがあり失敗・部分完了はない
+      - logical_name: 直前の理由
+        physical_name: last_reason
+        description: 直近の結果の理由。開始時に消し、結果の確定で今回の理由だけを入れる。busy の流し直しの上限を超えた場合はその旨も足す。
+      - logical_name: 処理済み予定時刻
+        physical_name: last_scheduled_for
+        description: cron の routine で、直近に対象とした予定時刻。これより後の予定時刻を次の実行機会として選ぶ。busy の流し直し待ちでは開始前の値へ戻す。
+      - logical_name: 段別結果
+        physical_name: last_action_results
+        description: action を並びで指定した routine の、段ごとの番号（1 始まり）・種類・結果。単一の action では持たない。
+      - logical_name: スキップの内訳
+        physical_name: last_skip_reason
+        description: 直前の結果がスキップのとき、なぜスキップしたか。流し直すかどうかの判断に使う。
+        allowed_values_detailed:
+          - value: busy
+            label: 別の run が lock を持っていた。上限まで同じ実行機会を流し直す
+          - value: precondition
+            label: Job の前提条件で対象がなかった。その実行機会は消化済み
+      - logical_name: 流し直し待ち回数
+        physical_name: busy_skip_count
+        description: >-
+          busy によるスキップが同じ routine で続いた回数。正の間は次の定時の起動で同じ実行機会を流し直す。24 回を超えたらその回を消化済みとして消し、busy 以外の結果でも消す。
+
+  - logical_name: 定期処理実行履歴
+    physical_name: routine_run_history
+    description: >-
+      routine の実行 1 回ごとに、結果の確定後に追記する記録。運用の確認と委譲先の記録との照合に使い、現在の状態の正本にはしない。結果の記録後に追記が失敗すると状態と食い違うことがあり、その扱いは [[stsd-routine-run|ステータス定義（定期処理の実行結果）]] の決定 `M-01` に従う。
+      状態と同じ端末ローカルの状態ディレクトリの `routine-runs.jsonl` に 1 行 1 件で追記する。dry-run では記録しない。
+      根拠: schema `docs/specdojo/schemas/v1/routine-run.schema.yaml`、型 `src/routine/definition.ts`（`RoutineRunHistoryEntry`）、追記 `src/routine/routine.ts`。
+    schema_ref: docs/specdojo/schemas/v1/routine-run.schema.yaml
+    related_terms: [tm-routine, tm-job-run, tm-execution-record]
+    key_fields: [routine_id, started_at]
+    fields:
+      - logical_name: 予定時刻
+        physical_name: scheduled_for
+        description: この実行が対象とした実行機会の時刻。明示 ID 実行では実行を選んだ時点を入れる。
+      - logical_name: 結果
+        physical_name: result
+        description: 確定した結果。試行中は履歴に現れない。
+        allowed_values_detailed:
+          - value: success
+            label: 成功
+          - value: partial
+            label: 部分完了
+          - value: failure
+            label: 失敗
+          - value: skipped
+            label: スキップ
+      - logical_name: 関連 job run
+        physical_name: job_run_ids
+        description: この実行で委譲した job run。委譲先の結果と照合するために使う。
+      - logical_name: 理由
+        physical_name: reason
+        description: 取得できた結果の理由。状態の直前の理由と同じ内容を残す。
+      - logical_name: スキップの内訳
+        physical_name: skip_reason
+        description: 結果がスキップのとき、なぜスキップしたか。状態のスキップの内訳と同じ値を残す。
+        allowed_values_detailed:
+          - value: busy
+            label: 別の run が lock を持っていた
+          - value: precondition
+            label: Job の前提条件で対象がなかった
+      - logical_name: 流し直し待ち
+        physical_name: retry_pending
+        description: busy によるスキップの回を次の定時の起動で流し直すときに真を記録する。流し直さない回では省略する。

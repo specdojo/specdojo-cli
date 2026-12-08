@@ -1,0 +1,118 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/bdd.schema.yaml
+id: bdd-exec-plan-result
+type: data
+title: 業務データ辞書（実行計画・実行結果）
+status: draft
+rulebook: specdojo:bdd-rulebook
+owners: [BA]
+
+entities:
+  - logical_name: 実行計画
+    physical_name: exec_plan
+    description: >-
+      run（task を 1 回実行した単位）の指示の正本。成果物カタログの完了条件、登録簿の個票、grade の指摘から run の開始時に生成し、開始後は書き換えない。
+      指示を変える場合は plan を作り直して別の run とする。本文は executor が作業範囲と完了条件を確かめるための Markdown で、下記は Frontmatter の `specdojo` 配下の項目の意味を注釈する。
+      配置は実行記録の `runs/<origin>/<item>/<run>/plan.md` で、同じ run の実行結果・実施根拠記録と同じディレクトリに置く。
+      正本区分・更新責務は [[cdsd-execution|概念データストア定義（プロジェクト実行）]] に従う。
+      根拠: schema `docs/specdojo/schemas/v1/exec-plan-frontmatter.schema.yaml`、型 `src/exec/types.ts`（`ExecPlanMeta`）、配置 `src/shared/run-records.ts`、生成 `src/exec/plans-generation.ts`・`src/exec/plans-storage.ts`。
+      _UNDECIDED_: schema の説明は配置を `exec/plans/<task-id>-plan.md` と書くが、実装は上記の run ごとのディレクトリへ置く。schema の説明を直すかは判断が要る。
+      _UNDECIDED_: schema と Job の plan 生成（`src/job/job.ts`）は Frontmatter の `paths`（動的な出力を持つ job run の変更範囲）を持つが、型 `ExecPlanMeta` には `paths` がない。型へ足すかは判断が要る。
+    schema_ref: docs/specdojo/schemas/v1/exec-plan-frontmatter.schema.yaml#/properties/specdojo
+    glossary_term_id: tm-plan
+    related_terms:
+      [tm-task, tm-execution-record, tm-task-origin, tm-task-mode, tm-approach, tm-done-criteria]
+    key_fields: [id]
+    fields:
+      - logical_name: 計画識別子
+        physical_name: id
+        description: >-
+          plan を特定する文書 ID。同じ run の実行結果と共通の語幹を持ち、編集（`xep-`）と確認（`xrp-`）で接頭辞を分ける。
+      - logical_name: 対象タスク識別子
+        physical_name: task_id
+        description: plan を生成した task。実行イベントの対象タスク識別子と一致する。
+      - logical_name: 作業区分
+        physical_name: mode
+        description: 成果物を変える作業か、確かめるだけの作業かの区分。
+        allowed_values_detailed:
+          - value: edit
+            label: 成果物を作成・修正する
+          - value: review
+            label: 成果物を確認し指摘を残す
+      - logical_name: 計画の準備状態
+        physical_name: status
+        description: 生成された plan は常に準備済み。成果物の文書成熟度とは別の値であり、plan の内容から成果物の状態を変えない。
+        allowed_values_detailed:
+          - value: ready
+            label: 生成済みで実行に使える
+      - logical_name: タスク出自
+        physical_name: origin
+        description: task がどこから生じたか。出自によって対象成果物を持つかが変わる。
+        allowed_values_detailed:
+          - value: schedule
+            label: 成果物カタログ由来の Schedule の task。対象成果物を必ず持つ
+          - value: register
+            label: 登録簿の項目の実行。個票が宣言した場合だけ対象を持つ
+          - value: job
+            label: Job Definition から作った job run。対象または変更範囲を持つ
+      - logical_name: 担当ロール
+        physical_name: owner
+        description: task に割り当てた Role code。executor はこのロールの視点で作業する。
+      - logical_name: 対象
+        physical_name: targets
+        description: >-
+          task が扱う文書の ID。先頭が対象成果物、以降は進め方に応じて変更・確定してよい参考資料。
+          変更の許可範囲と、対象を漏れなく変更したか（target coverage）の確認の基準になる。
+      - logical_name: クリティカルパス上
+        physical_name: on_critical_path
+        description: task の余裕日数が 0 のときだけ付く印。遅れが全体の完了に響くことを executor と PM に伝える。
+
+  - logical_name: 実行結果
+    physical_name: exec_result
+    description: >-
+      run の結果の記録。plan の Frontmatter から雛形を作り、executor の終了後に reporter と runner が実施根拠記録を根拠に記入する。executor は記入しない。
+      人の作業（`execution: human`）は plan を作らず、result だけで記録する。完了の判断は人が行い、記入内容から成果物の文書成熟度を変えない。
+      本文は実施内容・変更ファイル・申し送り・検証結果を持ち、下記は Frontmatter の `specdojo` 配下の項目の意味を注釈する。配置は実行計画と同じ run のディレクトリの `result.md`。
+      根拠: schema `docs/specdojo/schemas/v1/exec-result-frontmatter.schema.yaml`、型 `src/exec/types.ts`（`ExecResultMeta`）、雛形と記入の検証 `src/exec/results.ts`、配置 `src/shared/run-records.ts`。
+      _UNDECIDED_: 実行計画と同じく、schema の説明の配置（`exec/results/<task-id>-result.md`）と実装の配置が食い違う。
+    schema_ref: docs/specdojo/schemas/v1/exec-result-frontmatter.schema.yaml#/properties/specdojo
+    glossary_term_id: tm-result
+    related_terms:
+      [tm-execution-record, tm-execution-handoff, tm-validation-result, tm-reporter, tm-runner]
+    key_fields: [id]
+    fields:
+      - logical_name: 結果識別子
+        physical_name: id
+        description: result を特定する文書 ID。対の plan と共通の語幹を持ち、編集（`xer-`）と確認（`xrr-`）で接頭辞を分ける。
+      - logical_name: 試行の状態
+        physical_name: status
+        description: >-
+          この run の試行がどこまで進んだか。task の基本状態や成果物の文書成熟度とは別の値であり、完了でも受入承認までは意味しない。
+        allowed_values_detailed:
+          - value: in_progress
+            label: 雛形を作り、実行している
+          - value: complete
+            label: executor が正常に終わり、完了を記録した
+          - value: blocked
+            label: 異常終了し、中断を記録した
+          - value: superseded
+            label: 終わっていない試行を、同じ task の新しい run が置き換えた
+      - logical_name: 計画参照
+        physical_name: plan_ref
+        description: 対になる plan への参照。人の作業では plan がないため持たない。
+      - logical_name: 実行者区分
+        physical_name: execution
+        description: 誰が作業を実行したか。
+        allowed_values_detailed:
+          - value: agent
+            label: agent が plan に従って実行した
+          - value: human
+            label: 人が実行し、result だけを記録した
+      - logical_name: 開始日時
+        physical_name: started_at
+        description: 雛形を作り実行を始めた時点。
+      - logical_name: 終了日時
+        physical_name: completed_at
+        description: 試行が終わりの状態に達した時点。置き換えられた試行では、置き換えた run の開始時点を入れる。
+      - logical_name: 中断理由
+        physical_name: block_reason
+        description: 試行が中断で終わったときの理由。中断の実行イベントと同じ文言を残し、再開の判断に使う。

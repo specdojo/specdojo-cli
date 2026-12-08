@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/pm-members.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: project member roster
+# Placeholder _PROJECT_ID_ is replaced with the actual project_id on scaffold.
+# On scaffold, flatten metadata_template to the top level (with placeholders
+# replaced) and drop the template's own metadata (id/type/status/title/rulebook).
+# See document-metadata-standard.md "生成物メタ情報雛形（metadata_template）".
+id: specdojo:pm-members-template
+type: template
+status: ready
+title: メンバー名簿テンプレート
+rulebook: none
+metadata_template:
+  id: _PROJECT_ID_:pm-members
+  type: project
+  status: draft
+  title: "メンバー定義: _PROJECT_NAME_"
+  rulebook: specdojo:pm-members-rulebook
+  based_on:
+    - specdojo:people-and-organization-definition-standard
+    - _PROJECT_ID_:pm-organization
+    - _PROJECT_ID_:pm-roles
+  version: 1
+  project_id: _PROJECT_ID_
+
+members:
+  - nickname: _MEMBER_NICKNAME_
+    display_name: _MEMBER_DISPLAY_NAME_
+    email: null
+    roles:
+      - _ROLE_CODE_
+    type: human
+    persona: _PERSONA_
+    focus:
+      - "_TODO_: 担当 Role の立場で重視する観点を記述する。"
+    scheduler_strategy: critical-first
+    note: "_TODO_: 稼働条件や判断範囲など公開可能な補足を記述する。"
+
+rules:
+  - "_TODO_: 公開制約や交代時の扱いなど project 固有の運用ルールを記述する。"

@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/bdd.schema.yaml
+id: bdd-worktree-branch
+type: data
+title: 業務データ辞書（worktree・branch）
+status: draft
+rulebook: specdojo:bdd-rulebook
+owners: [BA]
+
+entities:
+  - logical_name: タスク作業ツリー
+    physical_name: task_worktree
+    description: >-
+      1 つの task の成果を統合前に隔離しておく作業場所と、その専用ブランチの組。1 task に 1 つとし、他の task の成果を混ぜない。
+      名前は project で修飾した task の識別から作り（例: `prj-0001-PJR-1EZX`）、作業ツリーは worktree の置き場所（既定は `../worktrees`）の下の `<task-name>/`、ブランチは `exec/<task-name>` とする。
+      product リポジトリを宣言した project では、`<task-name>/` の下に project リポジトリ（`project/`）と product リポジトリごとの作業ツリーを並べる。
+      統合の段で止まった作業ツリーへ別の変更を merge せず、統合後に片付ける。正本区分・更新責務は [[cdsd-execution|概念データストア定義（プロジェクト実行）]]、置き場所の区分・寿命・削除可否は [[sld-specdojo|保管場所一覧（SpecDojo）]] に従う。
+      JSON Schema はなく、TypeScript 型を正本とする。根拠: 型と命名 `src/exec/worktree.ts`（`ExecWorktree`・`ProductWorktree`・`worktreeNameFromTaskId`・`execWorktreePath`）、置き場所の既定 `src/shared/worktree-base.ts`、作成・統合・片付け `src/exec/worktree-ops-lifecycle.ts`・`src/exec/worktree-ops-merge.ts`。
+    type_ref: src/exec/worktree.ts#ExecWorktree
+    glossary_term_id: tm-worktree
+    related_terms: [tm-task, tm-integration, tm-product-repository]
+    key_fields: [name]
+    fields:
+      - logical_name: 作業ツリー名
+        physical_name: name
+        description: >-
+          task の識別から英数字・`.`・`_`・`-` 以外を `-` に置き換えて作る名前。同期ブランチ用の予約名（`.sync`）にはできない。
+          同じ名前の作業ツリーとブランチが 1 組だけ対応することが、task と成果の対応を確かめる基準になる。
+      - logical_name: 作業ブランチ
+        physical_name: branch
+        description: 作業ツリーにチェックアウトする task 専用のブランチ。別の場所で同じブランチを使っている場合は作業ツリーを作らない。
+      - logical_name: 新規作成
+        physical_name: created
+        description: この run で作業ツリーを新しく作ったか。既存の作業ツリーを使う場合は、未統合の成果が残っている可能性がある。
+      - logical_name: リポジトリ別作業ツリー
+        physical_name: repos
+        description: product リポジトリごとの作業ツリー。宣言順に並び、各リポジトリの統合先と統合方式（merge・fast-forward・ブランチを残すだけ）を持つ。
+
+  - logical_name: 運用ブランチ
+    physical_name: operation_branch
+    description: >-
+      project の成果を集約・共有するために SpecDojo が名前を決めて扱うブランチ。push してよい範囲と、成果の流れ（task のブランチ → 統合ブランチ）を判断する基準になる。
+      Git のブランチ自体を正本とし、本エンティティは種類と業務上の役割を定める。根拠: 統合ブランチの既定 `src/register/cross-project.ts`、push 範囲 `src/commands/guarded-push.ts`、同期ブランチ `src/shared/register-branch.ts`・`src/shared/specdojo-config.ts`（`SYNC_BRANCH_KINDS`）。
+    related_terms: [tm-integration, tm-register]
+    key_fields: [branch_name]
+    fields:
+      - logical_name: ブランチ名
+        physical_name: branch_name
+        type: string
+        description: ブランチの完全な名前。種類ごとの既定の形は種類の値の説明に示す。
+        constraints:
+          required: true
+          unique: true
+        example: project/prj-0001/develop
+      - logical_name: ブランチ種類
+        physical_name: branch_kind
+        type: enum
+        description: ブランチの役割。push してよいのは統合ブランチと機能ブランチだけで、同期ブランチは SpecDojo のコマンドが push する。
+        constraints:
+          required: true
+        allowed_values_detailed:
+          - value: project-develop
+            label: 統合ブランチ（既定 `project/<id>/develop`）。task の成果と登録簿の直接の記録を集約する
+          - value: feature
+            label: 機能ブランチ（`feature/<id>/...`）。まとまった変更を統合ブランチへ取り込む前に育てる
+          - value: exec
+            label: task 専用ブランチ（`exec/<task-name>`）。タスク作業ツリーと 1 対 1 で、統合後に片付ける
+          - value: sync
+            label: 同期ブランチ（既定 `project/<id>/sync/register`・`project/<id>/sync/exec-events`）。登録簿と実行イベントを端末間で共有する
+          - value: register-legacy
+            label: 旧来の同期ブランチ（既定 `project/<id>/register`）。登録簿と実行イベントを 1 本で共有する互換用
+      - logical_name: 対象 project
+        physical_name: project_id
+        type: string
+        description: ブランチが属する project。ブランチ名に埋め込まれ、複数の project が同じリポジトリに同居しても区別できるようにする。
+        constraints:
+          required: true
+        example: prj-0001

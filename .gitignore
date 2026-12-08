@@ -1,0 +1,112 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+/packages/docs-site/node_modules/
+/packages/docs-lint/node_modules/
+/packages/docs-lint/.tsbuild/
+
+# testing
+/coverage
+
+# production
+/build
+/dist
+
+# misc
+.DS_Store
+*.pem
+
+# 作業用の一時ファイル（agent と orchestrator の使い捨て。commit しない）
+/tmp/
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# local env files
+.env*.local
+
+# typescript
+*.tsbuildinfo
+**/.tsbuild/
+
+# vs code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+!.vscode/schemas
+!.vscode/markdown-preview.css
+
+# env / secrets files
+# because this project is public and template, don't include .env.* files
+.env
+.env.development
+.env.production
+.env.test
+.env.staging
+secrets/
+config/credentials.json
+*.key
+
+# vitepress build output
+/.vitepress/dist/
+/.vitepress/cache/
+/.vitepress/mermaid/
+/.vitepress/d2/
+/.vitepress/kata-staging/
+/packages/docs-site/.vitepress/.temp
+/public/mermaid
+/local
+
+# claude
+.claude/settings.local.json
+.claude/worktrees/
+CLAUDE.local.md
+
+# Codex local
+.codex/auth.json
+.codex/sessions/
+
+# Copilot local
+.github/copilot/settings.local.json
+
+# OpenCode local
+.opencode/auth.json
+.opencode/sessions/
+
+# specdojo VSCode extension
+# vsix は vsce が生成する配布物。バージョンごとにファイル名が変わるため、
+# tracking すると公開のたびに古い成果物が積み上がる。バイナリで差分も取れない。
+*.vsix
+
+# specdojo doc-index は root/worktree で都度再生成される生成物。
+# commit すると exec の merge で衝突するため tracking しない。
+.specdojo/doc-index.json
+
+# specdojo のローカル設定。環境ごとのリポジトリのパスと追加を書くため tracking しない。
+.specdojo/specdojo.local.config.json
+
+# specdojo build の生成物（generated/ 配下）。
+# catalog/register build と exec refresh が出力する派生ファイルで、timestamp 等で内容が変わる。
+# VitePress build 時（docs:build の前段 docs:generate）に再生成するため tracking しない。
+# ただし空ディレクトリを保持するための .gitkeep は追跡対象に残す。
+docs/**/generated/*
+!docs/**/generated/.gitkeep
+
+# exec run のproject単位実行ロック（heartbeat・所有者情報）。実行のたびに生成される
+# 実行時状態で、commitすると別マシン/別実行の状態と衝突するため tracking しない。
+docs/**/execution/exec/.locks/
+
+# exec run の統合の後の検査のログ。統合の commit の後に書かれ commit に入らないため tracking しない。
+# 失敗時の案内は同じ場所のファイルを指し、作業ツリーに残して辿れるようにする。
+docs/**/execution/runs/**/post-integration.log
+
+/*.log
+/logs/**
+
+# Vite がビルド中に一時的に書き出す設定の bundle。配布物と Git に入れない。
+*.timestamp-*.mjs

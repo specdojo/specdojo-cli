@@ -1,0 +1,8 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: External System Interface List Schema (deprecated alias)
+description: >-
+  非推奨の別名。正本は ifx-index.schema.yaml で、本ファイルはそれを参照するだけ。
+  古い名前を指す modeline を持つ YAML の検証を壊さないために残している。
+  YAML 先頭の modeline を ifx-index.schema.yaml へ書き換えたら、本ファイルは不要になる。
+deprecated: true
+$ref: "ifx-index.schema.yaml"

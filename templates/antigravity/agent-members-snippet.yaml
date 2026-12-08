@@ -1,0 +1,174 @@
+# Antigravity CLI（agy）agent 定義のスニペット。
+# members の要素をリポジトリ共通の .specdojo/agent-members.yaml へコピーして使う。
+# project ごとの pm-members.yaml は人間専用なので、agent は記載しない。
+# 起動コマンドは member には書かず、.specdojo/exec-defaults.yaml の
+# providers.antigravity.command_template で定義する（exec-defaults-snippet.yaml を参照）。
+#
+# 名簿は実体と別名の 2 段で書く（PJR-ZM1K）。
+#   members : model の系統で名付けた実体。provider・model・役割を持ち、model の ID（推論強度を含む）は
+#             実体の model の 1 か所に書く。Claude Code など既定の provider と同じ系統の model は、
+#             agy- を前に付けて区別する（agy-opus-executor など）。
+#   aliases : 従来の名前（agy-executor など）。実体を指すだけで、Job・routine・利用者の設定はそのまま動く。
+#
+# 既定では members を disabled にしてある。使う member だけ disabled を外す。
+# 別名は有効な member を指す必要があるため、下の aliases の例は、向き先の member の disabled を
+# 外したものだけを .specdojo/agent-members.yaml の aliases へ写す。
+
+version: 1
+members:
+  - nickname: hydrogen-executor
+    disabled: true
+    priority: 4
+    display_name: Antigravity Hydrogen Executor
+    email: null
+    roles: []
+    type: agent
+    provider: antigravity
+    model: gemini-4-hydrogen-high
+    mode: edit
+    stage_role: executor
+    proficiency: normal
+    persona: task-executor
+    capabilities: []
+
+  - nickname: neon-executor
+    disabled: true
+    priority: 4
+    display_name: Antigravity Neon Executor
+    email: null
+    roles: []
+    type: agent
+    provider: antigravity
+    model: gemini-4-neon-medium
+    mode: edit
+    stage_role: executor
+    proficiency: normal
+    persona: task-executor
+    capabilities: []
+
+  - nickname: carbon-executor
+    disabled: true
+    priority: 5
+    display_name: Antigravity Carbon Expert Executor
+    email: null
+    roles: []
+    type: agent
+    provider: antigravity
+    model: gemini-4-carbon-high
+    mode: edit
+    stage_role: executor
+    proficiency: expert
+    persona: task-executor
+    capabilities: []
+
+  - nickname: neon-review-executor
+    disabled: true
+    priority: 4
+    display_name: Antigravity Neon Review Executor
+    email: null
+    roles: []
+    type: agent
+    provider: antigravity
+    model: gemini-4-neon-medium
+    mode: review
+    stage_role: executor
+    proficiency: normal
+    persona: multi-viewpoint-reviewer
+    capabilities: []
+
+  - nickname: carbon-review-executor
+    disabled: true
+    priority: 5
+    display_name: Antigravity Carbon Expert Review Executor
+    email: null
+    roles: []
+    type: agent
+    provider: antigravity
+    model: gemini-4-carbon-medium
+    mode: review
+    stage_role: executor
+    proficiency: expert
+    persona: multi-viewpoint-reviewer
+    capabilities: []
+
+  - nickname: hydrogen-reporter
+    disabled: true
+    priority: 4
+    display_name: Antigravity Hydrogen Reporter
+    email: null
+    roles: []
+    type: agent
+    provider: antigravity
+    model: gemini-4-hydrogen-medium
+    mode: report
+    stage_role: reporter
+    proficiency: normal
+    persona: execution-reporter
+    capabilities: []
+
+  # Gemini 以外の Antigravity 提供 model。自動選択では選ばれにくい priority にし、by-name で使う。
+  - nickname: agy-sonnet-executor
+    disabled: true
+    priority: 5
+    display_name: Antigravity Claude Sonnet Executor
+    email: null
+    roles: []
+    type: agent
+    provider: antigravity
+    model: claude-sonnet-5-5-medium
+    mode: edit
+    stage_role: executor
+    proficiency: normal
+    persona: task-executor
+    capabilities: []
+
+  - nickname: agy-opus-executor
+    disabled: true
+    priority: 5
+    display_name: Antigravity Claude Opus Executor
+    email: null
+    roles: []
+    type: agent
+    provider: antigravity
+    model: claude-opus-5-5-high
+    mode: edit
+    stage_role: executor
+    proficiency: expert
+    persona: task-executor
+    capabilities: []
+
+  - nickname: agy-opus-review-executor
+    disabled: true
+    priority: 5
+    display_name: Antigravity Claude Opus Review Executor
+    email: null
+    roles: []
+    type: agent
+    provider: antigravity
+    model: claude-opus-5-5-high
+    mode: review
+    stage_role: executor
+    proficiency: expert
+    persona: multi-viewpoint-reviewer
+    capabilities: []
+
+# 別名の例（従来の名前 -> 実体）。向き先の member を有効にしたものだけを写す。
+# 旧名（flash-*）は旧 model 系統の実体名のため既定には含めない。既存名簿の移行期間中だけ
+# 一時的に flash-executor -> neon-executor 等を aliases へ足し、参照先を切り替えてから削除する。
+# aliases:
+#   - nickname: agy-executor
+#     alias_of: neon-executor
+#   - nickname: agy-expert-executor
+#     alias_of: carbon-executor
+#   - nickname: agy-review-executor
+#     alias_of: neon-review-executor
+#   - nickname: agy-expert-review-executor
+#     alias_of: carbon-review-executor
+#   - nickname: agy-reporter
+#     alias_of: hydrogen-reporter
+#   - nickname: agy-claude-executor
+#     alias_of: agy-sonnet-executor
+#   - nickname: agy-claude-expert-executor
+#     alias_of: agy-opus-executor
+#   - nickname: agy-claude-expert-review-executor
+#     alias_of: agy-opus-review-executor

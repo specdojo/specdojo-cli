@@ -1,0 +1,17 @@
+kind: defaults
+id: prj-0001:sch-defaults
+type: project
+status: ready
+title: スケジュール既定値
+rulebook: specdojo:sch-rulebook
+version: 1
+
+calendar:
+  timezone: Asia/Tokyo
+  work_hours_per_day: 8
+  workdays: [Mon, Tue, Wed, Thu, Fri, Sat, Sun]
+  holidays:
+    - "2026-05-05"
+
+settings:
+  default_start_date: "2026-05-24"

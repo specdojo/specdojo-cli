@@ -1,0 +1,30 @@
+# 依存・生成物
+node_modules
+dist
+/build
+coverage
+
+# vitepress build / cache
+.vitepress/dist
+.vitepress/cache
+.vitepress/.temp
+.vitepress/kata-staging
+.vitepress/mermaid
+.vitepress/d2
+public/mermaid
+
+# specdojo 生成物
+.specdojo/doc-index.json
+
+# exec 履歴は commit 時に本文を書き換えない
+docs/ja/projects/**/execution/exec/plans/**
+docs/ja/projects/**/execution/exec/results/**
+docs/ja/projects/**/execution/runs/**/plan.md
+docs/ja/projects/**/execution/runs/**/result.md
+
+# vscode extension build
+
+# pnpm/yarn lock など（prettier に整形させない）
+package-lock.json
+pnpm-lock.yaml
+yarn.lock

@@ -1,0 +1,164 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/bdd.schema.yaml
+id: bdd-exec-evidence
+type: data
+title: 業務データ辞書（実施根拠記録）
+status: draft
+rulebook: specdojo:bdd-rulebook
+owners: [BA]
+
+entities:
+  - logical_name: 実施根拠記録
+    physical_name: exec_evidence
+    description: >-
+      run の executor の段が終わったあとに runner が集めた、変更・検証・報告の構造化された記録。人が完了・差し戻しを判断するときと、reporter が実行結果を記入するときの根拠になる。
+      executor の自己申告より、親（runner）が実行した検証の結果を優先する。秘密情報は伏せてから保存し、差分そのものや上限のない出力は含めない。
+      配置は実行計画・実行結果と同じ run のディレクトリの `evidence.json` で、同じ run を再開すると上書きされるため、最初の試行の記録は退避してから残す。
+      正本区分・更新責務は [[cdsd-execution|概念データストア定義（プロジェクト実行）]]、run の配置ごとの欠落の判定は同書の「照合手順と受入条件」に従う。
+      根拠: schema `docs/specdojo/schemas/v1/exec-evidence.schema.yaml`、収集 `src/exec/evidence.ts`、配置と退避 `src/shared/run-records.ts`・`src/exec/pipeline-state.ts`。
+    schema_ref: docs/specdojo/schemas/v1/exec-evidence.schema.yaml
+    glossary_term_id: tm-evidence
+    related_terms:
+      [
+        tm-execution-record,
+        tm-executor,
+        tm-runner,
+        tm-executor-completion,
+        tm-execution-handoff,
+        tm-target-coverage,
+      ]
+    key_fields: [task_id, run_id]
+    fields:
+      - logical_name: 実行識別子
+        physical_name: run_id
+        description: 記録が属する run。実行計画・実行結果・進行状態と同じ run を指す。
+      - logical_name: 変更ファイル
+        physical_name: changes
+        description: run の作業ツリーで変更されたファイル。実行結果の変更ファイルの記入と、変更の許可範囲の確認に使う。
+      - logical_name: 今回の試行の変更
+        physical_name: attempt_changes
+        description: この試行で実際に変えたファイル。試行前からあった変更は含めないため、中断した最初の試行の再開で、対象を漏れなく扱ったかを確かめる下限になる。
+      - logical_name: 対象ごとの扱い
+        physical_name: target_coverage
+        description: >-
+          executor が申告した、plan の対象ごとの変更の有無と、変えなかった理由。再開時には、宣言された対象（宣言がない登録簿の plan では最初の試行の変更）をすべて扱ったことを求める。
+      - logical_name: 完了の申告
+        physical_name: completion_status
+        description: >-
+          plan が求める作業を executor が終えたかの申告。終了コードや親の検証の合格では上書きされず、未完了なら worktree を残して executor の再開を待つ。
+        allowed_values_detailed:
+          - value: complete
+            label: 求められた作業をすべて終えた
+          - value: incomplete
+            label: 作業が残っている。残りは申し送りに書く
+      - logical_name: 申し送り
+        physical_name: handoff
+        description: 未決の判断、保護された設定への変更案、次の行動。reporter の段のあとも実行結果の申し送りに残る。
+      - logical_name: 中断理由
+        physical_name: block_reason
+        description: run が中断で終わったときの理由。実行結果と中断の実行イベントに同じ文言を残す。
+      - logical_name: 最終報告
+        physical_name: final_message
+        description: executor の最終報告の要約。結果の判断には、親の検証の結果と合わせて読む。
+
+  - logical_name: 段の実行記録
+    physical_name: evidence_stage
+    description: 実施根拠記録が対象とする executor の段の、担当アクター・成否・試行回数。
+    schema_ref: docs/specdojo/schemas/v1/exec-evidence.schema.yaml#/properties/stage
+    related_terms: [tm-pipeline-stage, tm-executor]
+    key_fields: [role]
+    fields:
+      - logical_name: 段の結果
+        physical_name: status
+        description: executor の段がどう終わったか。
+        allowed_values_detailed:
+          - value: succeeded
+            label: 正常に終わった
+          - value: failed
+            label: 失敗した
+          - value: rate_limited
+            label: provider の利用上限に当たって止まった
+      - logical_name: 試行回数
+        physical_name: attempts
+        description: 上限待ちや別 provider への切り替えを含めて、この段を試した回数。
+
+  - logical_name: 検証結果
+    physical_name: evidence_validation
+    description: >-
+      run で行った 1 つの検査の結果。executor が行ったものと、親（runner）が固定の引数で行ったものを出どころで区別し、親の結果を正とする。
+      未実行の検査を合格として扱わない。
+    schema_ref: docs/specdojo/schemas/v1/exec-evidence.schema.yaml#/properties/validations/items
+    glossary_term_id: tm-validation-result
+    related_terms: [tm-parent-validation]
+    key_fields: [command]
+    fields:
+      - logical_name: 出どころ
+        physical_name: source
+        description: 検査を誰が行ったか。同じ検査を両方が報告した場合は親の結果を正とする。
+        allowed_values_detailed:
+          - value: executor
+            label: executor が作業の中で行った
+          - value: runner
+            label: 親の runner が executor の終了後に行った
+      - logical_name: 検証の判定
+        physical_name: status
+        description: 検査の結果。不合格と未実行は run を先へ進めない。
+        allowed_values_detailed:
+          - value: passed
+            label: 合格
+          - value: failed
+            label: 不合格
+          - value: not_run
+            label: 実行できたのに実行しなかった。検証の失敗として扱う
+          - value: not_applicable
+            label: リポジトリが検査の適用条件を満たさない。理由を必ず書く
+          - value: requires_human
+            label: sandbox から実行できず、人の確認として申し送る
+      - logical_name: 非適用の理由
+        physical_name: reason
+        description: 非適用とした根拠。親が適用されると確かめられた場合は申告を退ける。
+
+  - logical_name: 実行の進行状態
+    physical_name: pipeline_state
+    description: >-
+      run の準備・executor・reporter・統合の各段の境目で runner が保存する、再開のための記録。途中で止まった run は、この記録から止まった段を再開し、記録を消して実行し直さない。
+      配置は同じ run のディレクトリの `pipeline-state.json`。再開で上書きする前の試行は番号付きで退避する。
+      根拠: schema `docs/specdojo/schemas/v1/pipeline-state.schema.yaml`、保存と再開 `src/exec/pipeline-state.ts`。
+    schema_ref: docs/specdojo/schemas/v1/pipeline-state.schema.yaml
+    glossary_term_id: tm-pipeline-state
+    related_terms: [tm-execution-pipeline, tm-pipeline-stage, tm-execution-resume, tm-integration]
+    key_fields: [task_id, run_id]
+    fields:
+      - logical_name: 段ごとの状態
+        physical_name: stages
+        description: >-
+          準備（登録簿の task の worktree の準備。段ができる前の run にはない）・executor・reporter・統合の段ごとの状態。各段は待機・実行中・成功・失敗・上限停止・中断のいずれかで、統合の段は対象リポジトリごとの統合結果も持つ。
+          統合の段で止まった worktree へ別の変更を merge しない。
+      - logical_name: 再開時の追加指示
+        physical_name: resume_notes
+        description: executor から再開するときに plan へ足した指示。再開のたびに 1 件ずつ増え、以前の指示も引き継ぐ。
+      - logical_name: 統合先の指定
+        physical_name: integration_branches
+        description: この run に限って指定した、product リポジトリの統合先ブランチ。再開ではリポジトリ定義の既定より優先する。
+
+  - logical_name: リポジトリ統合結果
+    physical_name: repo_integration
+    description: >-
+      統合の段で、対象リポジトリごとに成果を統合先へ取り込んだ結果。キーの `repo_name` は統合の段の `repos` のキー（project リポジトリは `project`、product リポジトリはリポジトリ定義の名前）であり、型の項目ではない。
+    schema_ref: docs/specdojo/schemas/v1/pipeline-state.schema.yaml#/$defs/repoIntegration
+    related_terms: [tm-integration, tm-product-repository]
+    key_fields: [repo_name]
+    fields:
+      - logical_name: 統合の結果
+        physical_name: status
+        description: そのリポジトリの成果をどう扱ったか。
+        allowed_values_detailed:
+          - value: pending
+            label: まだ統合していない
+          - value: merged
+            label: 統合先へ取り込んだ
+          - value: unchanged
+            label: 変更がなく取り込むものがない
+          - value: branch-only
+            label: 取り込まずにブランチを残した（レビュー用）。成功として扱う
+          - value: failed
+            label: 統合に失敗した

@@ -1,0 +1,162 @@
+name: Deploy VitePress site to GitHub Pages
+
+# サイトは 2 つの版を並べて公開する（PJR-98HS）。
+# - 本番（/specdojo/）: main に入っている最新のリリースタグ（v*）の文書。
+# - 開発中の版（/next/）: 公開用のブランチ site/next の文書。develop から出したいときだけ
+#   fast-forward する。全ページに開発中の版の帯を出し、検索エンジンに載せない。
+#   prj-0002 の project の文書は project/prj-0002/develop から、specdojo-lp の product の文書は
+#   その既定のブランチから、開発中の版のビルドの間だけ重ねる（PJR-6XG2）。
+# GitHub Pages は 1 つのリポジトリに 1 つのサイトしか持てないため、どのきっかけでも 2 つの版を
+# ビルドし、1 つの成果物にまとめて公開する。
+on:
+  push:
+    tags:
+      - "v*"
+    branches:
+      - site/next
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Resolve the refs to publish
+        id: refs
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --tags --force origin main
+          stable_tag="$(git tag --list 'v*' --merged origin/main --sort=-v:refname | head -n 1)"
+          if [ -z "$stable_tag" ]; then
+            echo "No release tag (v*) is on main." >&2
+            exit 1
+          fi
+          echo "stable_ref=$stable_tag" >> "$GITHUB_OUTPUT"
+          if git fetch origin site/next 2>/dev/null; then
+            echo "next_ref=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"
+          else
+            echo "next_ref=" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Stable: $stable_tag"
+          echo "Next: $(git rev-parse --short FETCH_HEAD 2>/dev/null || echo none)"
+
+      - name: Install Japanese fonts for mermaid
+        run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk fonts-noto-color-emoji
+
+      - name: Install pinned D2 CLI
+        run: |
+          sh .devcontainer/install-d2.sh "$RUNNER_TEMP/d2-bin"
+          echo "$RUNNER_TEMP/d2-bin" >> "$GITHUB_PATH"
+
+      - name: Resolve system Chrome for puppeteer (mermaid)
+        run: |
+          chrome_path="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium-browser || command -v chromium || true)"
+          if [ -z "$chrome_path" ]; then
+            echo "No system Chrome/Chromium found on the runner" >&2
+            exit 1
+          fi
+          echo "Using Chrome: $chrome_path"
+          echo "PUPPETEER_SKIP_DOWNLOAD=true" >> "$GITHUB_ENV"
+          echo "PUPPETEER_EXECUTABLE_PATH=$chrome_path" >> "$GITHUB_ENV"
+
+      # 既定のヒープ（環境により約 2 GB）では VitePress のビルドがメモリ不足で落ちる
+      # （2026-10-11、2,536 文書では 4 GB で通過。2026-11-08、4,039 文書では 4 GB で止まり、
+      # 8 GB で通過。PJR-2SRR）。package.json の docs:build も同じ値にそろえる。
+      - name: Build the stable site
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+          STABLE_REF: ${{ steps.refs.outputs.stable_ref }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/stable" "$STABLE_REF"
+          cd "$RUNNER_TEMP/stable"
+          npm ci
+          npm --prefix packages/docs-site ci
+          node tools/lint-d2.mjs
+          npm run docs:build
+          mkdir -p "$RUNNER_TEMP/site"
+          cp -R .vitepress/dist/. "$RUNNER_TEMP/site/"
+
+      - name: Build the next site
+        if: steps.refs.outputs.next_ref != ''
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+          NEXT_REF: ${{ steps.refs.outputs.next_ref }}
+          SPECDOJO_DOCS_CHANNEL: next
+          SPECDOJO_DOCS_BASE: /next/
+          SPECDOJO_DOCS_STABLE_URL: https://docs.specdojo.org/
+        shell: bash
+        run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/next" "$NEXT_REF"
+          cd "$RUNNER_TEMP/next"
+
+          # prj-0002 の project の文書だけを、そのブランチから重ねる（PJR-6XG2）。ブランチが無ければ重ねない。
+          # 設定はこのビルドの複製にだけ足し、commit しない。
+          if git fetch origin project/prj-0002/develop 2>/dev/null; then
+            git checkout FETCH_HEAD -- docs/ja/projects/prj-0002/
+            # prj-0002 の個票が derived_from で指す prj-0001 の項目を確かめるため、統合のブランチを手元に作る。
+            git branch --force project/prj-0001/develop origin/project/prj-0001/develop
+            node -e '
+              const fs = require("node:fs");
+              const file = ".specdojo/specdojo.config.json";
+              const config = JSON.parse(fs.readFileSync(file, "utf8"));
+              // 同じ ID を external_projects にも持つと設定の検査で止まるため、重ねるビルドでは外す。
+              if (config.external_projects) delete config.external_projects["prj-0002"];
+              config.projects["prj-0002"] = {
+                base_path: "docs/ja/projects/prj-0002",
+                project_register_path: "controls/project-register",
+              };
+              // PJR-FZQA が入っている版だけ、specdojo-lp（public）の product の文書も出す。
+              if (fs.existsSync("packages/docs-site/.vitepress/product-repos.ts")) {
+                config.projects["prj-0002"].repos = [{ name: "specdojo-lp", path: "../specdojo-lp" }];
+              }
+              fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
+            '
+            if [ -f packages/docs-site/.vitepress/product-repos.ts ]; then
+              # 既定のブランチを取り込む（利用者の判断、2026-11-25）。
+              git clone --depth 1 https://github.com/specdojo/specdojo-lp.git "$RUNNER_TEMP/specdojo-lp"
+            fi
+          fi
+
+          npm ci
+          npm --prefix packages/docs-site ci
+          node tools/lint-d2.mjs
+          npm run test:integration -- tests/tools/d2-cli.integration.test.ts
+          npm run docs:build
+          mkdir -p "$RUNNER_TEMP/site/next"
+          cp -R .vitepress/dist/. "$RUNNER_TEMP/site/next/"
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: ${{ runner.temp }}/site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

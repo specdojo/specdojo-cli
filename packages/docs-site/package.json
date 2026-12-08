@@ -1,0 +1,62 @@
+{
+  "name": "@specdojo/docs-site",
+  "version": "0.9.1",
+  "description": "VitePress documentation site and Mermaid renderer for SpecDojo projects.",
+  "license": "MIT",
+  "author": "naoji3x",
+  "private": false,
+  "type": "module",
+  "bin": {
+    "specdojo-docs-site": "bin/specdojo-docs-site.js"
+  },
+  "files": [
+    ".vitepress",
+    "!.vitepress/.tsbuild",
+    "!.vitepress/cache",
+    "!.vitepress/dist",
+    "bin",
+    "src",
+    "mermaid-config.json",
+    "puppeteer-config.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/specdojo/specdojo-cli.git",
+    "directory": "packages/docs-site"
+  },
+  "homepage": "https://github.com/specdojo/specdojo-cli/tree/develop/packages/docs-site#readme",
+  "bugs": {
+    "url": "https://github.com/specdojo/specdojo-cli/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22.17"
+  },
+  "scripts": {
+    "docs:dev": "node bin/specdojo-docs-site.js dev ../.. --host 0.0.0.0 --port 5173",
+    "docs:build": "node bin/specdojo-docs-site.js build ../..",
+    "docs:build:mermaid": "node bin/specdojo-docs-site.js mermaid ../..",
+    "typecheck": "tsc -p .vitepress/tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@mermaid-js/mermaid-cli": "^12.0.0",
+    "markdown-it": "^15.0.3",
+    "puppeteer": "^25.19.0",
+    "tsx": "^4.22.4",
+    "vitepress": "^1.6.4",
+    "vitepress-sidebar": "^1.36.1"
+  },
+  "devDependencies": {
+    "@types/node": "^25.9.12",
+    "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "vite": "^6.4.4",
+    "minimatch": "^11.0.1",
+    "glob": "^14.0.2"
+  }
+}

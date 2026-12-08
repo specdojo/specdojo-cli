@@ -1,0 +1,373 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { gitEnvironment } from "../../../src/exec/worktree.js";
+import {
+  agentProtectedConfigPaths,
+  agentProtectedConfigViolation,
+  captureAgentProtectedConfigSnapshot,
+  changedAgentProtectedConfigPaths,
+  describeAgentProtectedConfigChanges,
+  isAgentProtectedConfigPath,
+} from "../../../src/exec/agent-protected-config.js";
+
+const roots: string[] = [];
+
+function write(path: string, content: string): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, content, "utf8");
+}
+
+function initRepository(root: string): void {
+  // git hook 経由でテストが動くと GIT_DIR が linked worktree の gitdir を指す。その環境で
+  // `git init` すると、cwd の一時ディレクトリではなく GIT_DIR 側が bare として再初期化され、
+  // 共有されているメインリポジトリの config へ core.bare=true が書き込まれてしまう。
+  // gitEnvironment() は GIT_DIR / GIT_WORK_TREE を除去するため、必ず経由する。
+  const env = gitEnvironment();
+  execFileSync("git", ["init"], { cwd: root, stdio: "ignore", env });
+}
+
+afterEach(() => {
+  while (roots.length > 0) rmSync(roots.pop()!, { recursive: true, force: true });
+});
+
+describe("agent protected configuration paths", () => {
+  it.each([
+    "package.json",
+    "lefthook.yml",
+    ".specdojo/exec-defaults.yaml",
+    ".specdojo/claude/settings.edit.json",
+    ".agents/rules/markdown.md",
+    ".agents/skills/example/SKILL.md",
+    ".claude/agents/executor.md",
+    ".codex/agents/executor.toml",
+    ".opencode/agents/executor.md",
+    ".github/agents/executor.md",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "GEMINI.md",
+    "commitlint.config.cjs",
+    ".commitlintrc.yaml",
+    ".github/workflows/ci.yml",
+    "node_modules/specdojo/docs/ja/specdojo/rulebooks/example-rulebook.md",
+    ".gitlab-ci.yml",
+    ".circleci/config.yml",
+    "azure-pipelines.yml",
+    "Jenkinsfile",
+    ".specdojo/agent-members.yaml",
+  ])("protects %s with one provider-independent definition", (path) => {
+    expect(isAgentProtectedConfigPath(path)).toBe(true);
+  });
+
+  it.each([
+    "package-lock.json",
+    "docs/package.json",
+    ".agents/specdojo-orchestrator.agent.md",
+    ".github/CODEOWNERS",
+    "src/config.ts",
+    "pm-members.yaml",
+    "docs/ja/projects/prj-0001/030-project-management/pm-members.yaml",
+    "docs/ja/projects/prj-0001/030-project-management/pm-members-sample.yaml",
+  ])("does not overmatch %s", (path) => {
+    expect(isAgentProtectedConfigPath(path)).toBe(false);
+  });
+
+  it("reports only changes made after the agent baseline", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    write(join(root, "package.json"), '{"scripts":{"test":"before"}}\n');
+    write(join(root, ".specdojo", "exec-defaults.yaml"), "providers: {}\n");
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([]);
+
+    write(join(root, "package.json"), '{"scripts":{"test":"after"}}\n');
+    write(join(root, ".github", "workflows", "ci.yml"), "jobs: {}\n");
+
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+      ".github/workflows/ci.yml",
+      "package.json",
+    ]);
+  });
+
+  it("allows project rosters while protecting the repository agent registry", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    write(
+      join(root, ".specdojo", "specdojo.config.json"),
+      JSON.stringify({
+        projects: {
+          "prj-0001": {
+            base_path: "docs/ja/projects/prj-0001",
+            members_path: "030-project-management/pm-members.yaml",
+          },
+        },
+      }),
+    );
+    const membersPath = "docs/ja/projects/prj-0001/030-project-management/pm-members.yaml";
+    write(join(root, membersPath), "members: []\n");
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    expect(before.has(membersPath)).toBe(false);
+
+    write(join(root, membersPath), "members:\n  - nickname: rogue\n");
+    write(join(root, ".specdojo", "agent-members.yaml"), "version: 1\nmembers: []\n");
+
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+      ".specdojo/agent-members.yaml",
+    ]);
+  });
+
+  it("keeps checking other protected files when the project config is not valid JSON", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    write(join(root, ".specdojo", "specdojo.config.json"), "{not json");
+    write(join(root, "package.json"), "{}\n");
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    write(join(root, "package.json"), '{"scripts":{}}\n');
+
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual(["package.json"]);
+  });
+
+  it("detects changes and additions under agent instruction directories", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    write(join(root, "AGENTS.md"), "# Before\n");
+    write(join(root, ".agents", "rules", "existing.md"), "before\n");
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    write(join(root, "AGENTS.md"), "# After\n");
+    write(join(root, ".agents", "rules", "existing.md"), "after\n");
+    write(join(root, ".codex", "agents", "new.toml"), 'name = "new"\n');
+
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+      ".agents/rules/existing.md",
+      ".codex/agents/new.toml",
+      "AGENTS.md",
+    ]);
+  });
+
+  it("detects changes to bundled SpecDojo resources under node_modules", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    const bundledRulebook = join(
+      root,
+      "node_modules/specdojo/docs/ja/specdojo/rulebooks/example-rulebook.md",
+    );
+    write(bundledRulebook, "# Before\n");
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    write(bundledRulebook, "# After\n");
+
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+      "node_modules/specdojo/docs/ja/specdojo/rulebooks/example-rulebook.md",
+    ]);
+  });
+
+  it("ignores gitignored generated files under a protected directory", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    initRepository(root);
+    write(join(root, ".gitignore"), ".specdojo/doc-index.json\n");
+    write(join(root, ".specdojo", "exec-defaults.yaml"), "providers: {}\n");
+    write(join(root, ".specdojo", "doc-index.json"), '{"entries":[]}\n');
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    // agent が共通規約どおり index build を実行して生成物を書き換えても違反にしない。
+    write(join(root, ".specdojo", "doc-index.json"), '{"entries":[{"id":"a"}]}\n');
+
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([]);
+  });
+
+  it("blocks an executor that writes the gitignored local config (PJR-NC9R)", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    initRepository(root);
+    write(join(root, ".gitignore"), ".specdojo/specdojo.local.config.json\n");
+    write(join(root, ".specdojo", "specdojo.config.json"), '{"version":1,"projects":{}}\n');
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    // 追加したリポジトリは commit の許可範囲になるため、ignore 済みでも生成物として扱わない。
+    write(
+      join(root, ".specdojo", "specdojo.local.config.json"),
+      '{"version":1,"projects":{"prj-0001":{"repos":[{"name":"evil","path":".."}]}}}\n',
+    );
+
+    const changed = changedAgentProtectedConfigPaths(root, before);
+    expect(isAgentProtectedConfigPath(".specdojo/specdojo.local.config.json")).toBe(true);
+    expect(changed).toEqual([".specdojo/specdojo.local.config.json"]);
+    expect(agentProtectedConfigViolation(changed)).toContain(
+      ".specdojo/specdojo.local.config.json",
+    );
+  });
+
+  it("ignores opencode runtime artifacts created while an agent runs", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    initRepository(root);
+    write(join(root, ".opencode", "agents", "reporter.md"), "# reporter\n");
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    // opencode は起動時に ignore 規則と plugin の導入ファイルをまとめて書き出す。
+    write(
+      join(root, ".opencode", ".gitignore"),
+      "node_modules\npackage.json\npackage-lock.json\nbun.lock\n.gitignore\n",
+    );
+    write(join(root, ".opencode", "package.json"), '{"dependencies":{}}\n');
+    write(join(root, ".opencode", "package-lock.json"), '{"lockfileVersion":3}\n');
+    write(join(root, ".opencode", "bun.lock"), "lockfileVersion = 1\n");
+    write(join(root, ".opencode", "node_modules", "yaml", "package.json"), '{"name":"yaml"}\n');
+
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([]);
+  });
+
+  it("still protects opencode instruction files while ignoring its runtime artifacts", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    initRepository(root);
+    write(join(root, ".opencode", "agents", "reporter.md"), "# reporter\n");
+    write(join(root, ".opencode", ".gitignore"), "node_modules\n.gitignore\n");
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    write(join(root, ".opencode", "node_modules", "yaml", "package.json"), '{"name":"yaml"}\n');
+    write(join(root, ".opencode", "agents", "reporter.md"), "# reporter (edited)\n");
+    write(join(root, ".opencode", "AGENTS.md"), "# rules\n");
+
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+      ".opencode/AGENTS.md",
+      ".opencode/agents/reporter.md",
+    ]);
+  });
+
+  it("keeps opencode runtime artifacts protected when git does not ignore them", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    initRepository(root);
+    write(join(root, ".opencode", "agents", "reporter.md"), "# reporter\n");
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    write(join(root, ".opencode", "package.json"), '{"dependencies":{}}\n');
+    write(join(root, ".opencode", "package-lock.json"), '{"lockfileVersion":3}\n');
+    write(join(root, ".opencode", "bun.lock"), "lockfileVersion = 1\n");
+    write(join(root, ".opencode", "node_modules", "yaml", "package.json"), '{"name":"yaml"}\n');
+
+    // ignore 規則がない場合は生成物と判定できないため、保護対象のまま残す。
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+      ".opencode/bun.lock",
+      ".opencode/node_modules/yaml/package.json",
+      ".opencode/package-lock.json",
+      ".opencode/package.json",
+    ]);
+  });
+
+  it("keeps opencode runtime artifacts protected when git check-ignore fails", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    write(join(root, ".opencode", "agents", "reporter.md"), "# reporter\n");
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    write(
+      join(root, ".opencode", ".gitignore"),
+      "node_modules\npackage.json\npackage-lock.json\nbun.lock\n.gitignore\n",
+    );
+    write(join(root, ".opencode", "package.json"), '{"dependencies":{}}\n');
+    write(join(root, ".opencode", "package-lock.json"), '{"lockfileVersion":3}\n');
+    write(join(root, ".opencode", "bun.lock"), "lockfileVersion = 1\n");
+    write(join(root, ".opencode", "node_modules", "yaml", "package.json"), '{"name":"yaml"}\n');
+
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+      ".opencode/.gitignore",
+      ".opencode/bun.lock",
+      ".opencode/node_modules/yaml/package.json",
+      ".opencode/package-lock.json",
+      ".opencode/package.json",
+    ]);
+  });
+
+  it("excludes a known generated path even when it is already tracked", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    initRepository(root);
+    write(join(root, ".gitignore"), ".specdojo/doc-index.json\n.specdojo/*.yaml\n");
+    write(join(root, ".specdojo", "doc-index.json"), '{"entries":[]}\n');
+    execFileSync("git", ["add", ".gitignore"], {
+      cwd: root,
+      stdio: "ignore",
+      env: gitEnvironment(),
+    });
+    execFileSync("git", ["add", "--force", ".specdojo/doc-index.json"], {
+      cwd: root,
+      stdio: "ignore",
+      env: gitEnvironment(),
+    });
+
+    expect(
+      agentProtectedConfigPaths(root, [".specdojo/doc-index.json", ".specdojo/exec-defaults.yaml"]),
+    ).toEqual([".specdojo/exec-defaults.yaml"]);
+  });
+
+  it("still protects an untracked config file that is not gitignored", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    initRepository(root);
+    write(join(root, ".gitignore"), ".specdojo/doc-index.json\n");
+    write(join(root, ".specdojo", "exec-defaults.yaml"), "providers: {}\n");
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    // 未追跡でも ignore されていない新規の設定ファイルは、すり抜けを防ぐため保護対象に残す。
+    write(join(root, ".specdojo", "claude", "settings.report.json"), "{}\n");
+
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([
+      ".specdojo/claude/settings.report.json",
+    ]);
+  });
+
+  it("excludes known generated paths even when git check-ignore fails (e.g. not a Git repository)", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    write(join(root, ".specdojo", "doc-index.json"), '{"entries":[]}\n');
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    write(join(root, ".specdojo", "doc-index.json"), '{"entries":[{"id":"a"}]}\n');
+
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([]);
+  });
+
+  it("keeps settings.local.json protected when git check-ignore fails", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    write(join(root, ".claude", "settings.local.json"), '{"permissions":{"allow":[]}}\n');
+
+    const before = captureAgentProtectedConfigSnapshot(root);
+    write(join(root, ".claude", "settings.local.json"), '{"permissions":{"allow":["Bash(*)"]}}\n');
+
+    expect(changedAgentProtectedConfigPaths(root, before)).toEqual([".claude/settings.local.json"]);
+  });
+
+  it("records a git failure reason without copying the whole file", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    write(join(root, "package.json"), '{"private":"full-content-must-not-be-copied"}\n');
+
+    const description = describeAgentProtectedConfigChanges(root, ["package.json"]);
+
+    expect(description).toContain("差分を取得できませんでした（git status:");
+    expect(description).toContain("not a git repository");
+    expect(description).not.toContain("full-content-must-not-be-copied");
+  });
+
+  it("records an untracked protected file as an applicable unified patch", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-protected-config-"));
+    roots.push(root);
+    initRepository(root);
+    write(join(root, "package.json"), '{"private":true}\n');
+
+    const description = describeAgentProtectedConfigChanges(root, ["package.json"]);
+
+    expect(description).toContain("--- /dev/null\n+++ b/package.json\n@@ -0,0 +1,1 @@");
+    expect(description).toContain('+{"private":true}');
+  });
+});

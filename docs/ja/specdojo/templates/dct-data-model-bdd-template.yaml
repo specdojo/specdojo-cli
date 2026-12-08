@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: data model deliverables catalog (business data dictionary)
+# Placeholder _PROJECT_ID_ is not used for product-level templates.
+# base_path is fixed to the product document directory.
+#
+# This is the bdd physical part of the data-model domain. Catalog build merges
+# all dct-data-model-*-template parts by same-name group in sorted file order.
+#
+# local_id の _TERM_ 反復方針（複数業務領域への複製 / 単一領域を複数項目に分割）は
+# dct-rulebook.md の「業務領域テンプレートの反復方針（_TERM_ の使い分け）」を正とする。
+id: specdojo:dct-data-model-bdd-template
+type: template
+status: draft
+title: 成果物カタログ（データモデル／業務データ辞書）
+rulebook: specdojo:dct-rulebook
+domain: data-model
+base_path: /docs/ja/product/010-business-specs/020-data-model
+
+groups:
+  - name: 業務データ辞書
+    deliverables:
+      - local_id: bdd-_TERM_
+        name: 業務データ辞書
+        kind: work
+        depends_on: []
+        overview: 業務上の管理単位（エンティティ）とその属性の論理名・説明・制約を定義する
+        path: bdd-_TERM_.yaml
+        rulebook: specdojo:bdd-rulebook
+        note: "_TERM_ は対象業務領域の略称（kebab-case）"
+        done_criteria:
+          - text: エンティティ・属性の業務的定義が正確に記述されていること
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: データスコープとエンティティ境界を承認できること
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: DB設計・システム設計の入力として参照できること
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: データ検証ルール・制約が確認できること
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: 実装（テーブル設計・モデル定義）の基礎として参照できること
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness

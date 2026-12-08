@@ -1,0 +1,11 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Format Markdown Table",
+      "type": "shell",
+      "command": "${command:specdojo.formatMarkdownTable}",
+      "presentation": { "reveal": "never" }
+    }
+  ]
+}

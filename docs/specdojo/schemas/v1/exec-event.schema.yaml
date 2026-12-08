@@ -1,0 +1,235 @@
+# exec-event.schema.yaml
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "SpecDojo exec event schema"
+description: >-
+  Validates one append-only exec event stored as
+  <execution_path>/exec/events/<ts>_<by>_<task_id>_<type>_<random>.json (one event per file,
+  `v: 1`). Readers fold every event in time order to rebuild task state. The file name is
+  checked by `specdojo exec validate --records-only`, not by this schema: `<ts>` is `ts`
+  without `-` and `:`, `<by>` and `<task_id>` are slugged (whitespace to `-`, characters other
+  than `A-Za-z0-9._-` to `_`, at most 80 characters), and `<random>` is 8 lowercase hex digits
+  with an optional `-<n>` collision suffix. Legacy readings kept for `v: 1` (still accepted and
+  read as described): (1) a `cancel` written while the task was doing or blocked returns the
+  task to todo, as `release` does now; new `cancel` commands only run from todo, so such
+  events date from before `release` existed; (2) a `<random>` part of 4 hex digits, written
+  before the random part was widened to 8; (3) `meta.take_over` as the string "true" as well as
+  the boolean true; (4) events sharing the same `ts` second are ordered by a legal state
+  transition, not by file name. A future `v: 2` must keep reading these or migrate them; see
+  the record event versioning guide.
+type: object
+additionalProperties: false
+required:
+  - v
+  - ts
+  - type
+  - task_id
+  - by
+  - msg
+properties:
+  v:
+    const: 1
+    description: "Event format version. Raised only together with a migration path."
+  ts:
+    type: string
+    pattern: "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}Z$"
+    description: "UTC ISO time in seconds (e.g. 2026-03-05T03:10:00Z)."
+  type:
+    $ref: "#/$defs/ExecEventType"
+  task_id:
+    $ref: "#/$defs/NonBlankString"
+    description: "Schedule task ID or register item ID (e.g. PJR-FDSH)."
+  by:
+    $ref: "#/$defs/NonBlankString"
+    description: "Actor ID that recorded the event."
+  msg:
+    type: string
+    description: "Free-form message. May be empty in old events."
+  run_id:
+    type: string
+    minLength: 1
+  refs:
+    type: object
+    description: "Key/value references given with --ref key=value."
+    additionalProperties:
+      type: string
+  meta:
+    $ref: "#/$defs/EventMeta"
+allOf:
+  - if:
+      properties:
+        type:
+          const: claim
+    then:
+      properties:
+        meta:
+          $ref: "#/$defs/ClaimMeta"
+  - if:
+      properties:
+        type:
+          const: block
+    then:
+      properties:
+        meta:
+          $ref: "#/$defs/BlockMeta"
+  - if:
+      properties:
+        type:
+          const: unblock
+    then:
+      properties:
+        meta:
+          $ref: "#/$defs/UnblockMeta"
+  - if:
+      properties:
+        type:
+          const: release
+    then:
+      properties:
+        meta:
+          $ref: "#/$defs/ReleaseMeta"
+
+$defs:
+  NonBlankString:
+    type: string
+    pattern: "\\S"
+
+  ExecEventType:
+    type: string
+    description: >-
+      claim: todo to doing. block: doing to blocked. unblock: blocked to doing. complete: doing
+      to done. reopen: done to todo. release: doing or blocked to todo. cancel: todo to
+      cancelled (legacy: doing or blocked to todo). note, link, estimate: no state change.
+    enum:
+      - claim
+      - note
+      - block
+      - unblock
+      - complete
+      - reopen
+      - release
+      - cancel
+      - link
+      - estimate
+
+  Flag:
+    description: 'Written as the boolean true by the CLI, or as the string "true" via --meta key=true.'
+    oneOf:
+      - type: boolean
+      - type: string
+        enum: ["true", "false"]
+
+  ClaimRun:
+    type: object
+    additionalProperties: false
+    required:
+      - pid
+      - lock_token
+    properties:
+      pid:
+        type: integer
+        minimum: 1
+      lock_token:
+        type: string
+        minLength: 1
+
+  EventMeta:
+    type: object
+    description: >-
+      Free key/value metadata. `--meta key=value` adds string values with any key, so unknown
+      keys are allowed. The keys written by the CLI are typed in the per-type definitions.
+    additionalProperties: true
+
+  PipelineMeta:
+    description: "Pipeline resume information shared by block and unblock."
+    type: object
+    properties:
+      pipeline_stage:
+        type: string
+      pipeline_state_ref:
+        type: string
+      pipeline_run_id:
+        type: string
+      evidence_ref:
+        type: string
+
+  LimitMeta:
+    description: "Rate limit information written when a run stops on an agent limit."
+    type: object
+    properties:
+      limit_deferred:
+        type: string
+      limit_availability_state:
+        type: string
+      limit_retryable:
+        type: string
+      limit_auto_resume:
+        type: string
+      limit_kind:
+        type: string
+      limit_provider:
+        type: string
+      limit_observed_at:
+        type: string
+      limit_raw_message:
+        type: string
+      limit_attempts:
+        type: string
+      limit_worktree:
+        type: string
+      limit_resume_at:
+        type: string
+      limit_resume_source:
+        type: string
+
+  ClaimMeta:
+    type: object
+    properties:
+      claim_owner:
+        type: string
+        description: "Role that claimed the task. Empty when the actor has no role."
+      planned_owner:
+        type: string
+      owner_override:
+        $ref: "#/$defs/Flag"
+      scheduler_strategy:
+        type: string
+      claimed_via:
+        type: string
+      claim_run:
+        $ref: "#/$defs/ClaimRun"
+      pipeline_resume_claimed:
+        $ref: "#/$defs/Flag"
+      limit_resume_claimed:
+        $ref: "#/$defs/Flag"
+
+  BlockMeta:
+    allOf:
+      - $ref: "#/$defs/PipelineMeta"
+      - $ref: "#/$defs/LimitMeta"
+
+  UnblockMeta:
+    allOf:
+      - $ref: "#/$defs/PipelineMeta"
+      - $ref: "#/$defs/LimitMeta"
+      - type: object
+        properties:
+          take_over:
+            $ref: "#/$defs/Flag"
+          claim_actor:
+            type: string
+          stage_actor:
+            type: string
+
+  ReleaseMeta:
+    type: object
+    properties:
+      replaced_by:
+        type: string
+      previous_actor:
+        type: string
+      pipeline_resume_released:
+        $ref: "#/$defs/Flag"
+      release_stopped_claim_run:
+        $ref: "#/$defs/ClaimRun"
+      release_claim_owner:
+        type: string

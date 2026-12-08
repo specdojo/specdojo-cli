@@ -1,0 +1,84 @@
+import { Command } from "commander";
+import { specdojoPackageVersion } from "../shared/package-paths.js";
+import { registerConfigCommands, registerProjectCommands } from "../shared/specdojo-config.js";
+import { applyStabilityLabels } from "../shared/command-stability.js";
+import { registerExecCommands } from "../exec/exec.js";
+import { registerCatalogCommands } from "../catalog/catalog.js";
+import { registerDeliverableCommands } from "../deliverable/deliverable.js";
+import { registerScheduleCommands } from "../schedule/schedule.js";
+import { registerIndexCommands } from "../docs/index-command.js";
+import { registerRegisterCommands } from "../register/register.js";
+import { registerRoutineCommands } from "../routine/routine.js";
+import { registerJobCommands } from "../job/job.js";
+import { registerWatchCommand } from "./watch.js";
+import { registerBuildCommand } from "./build.js";
+import { registerPlaybookCommands } from "../project/playbook.js";
+import { registerWhereCommand } from "./where.js";
+import { registerDoctorCommand } from "./doctor.js";
+import { registerYamlPagesCommands } from "../docs/yaml-pages-command.js";
+import { registerDashboardCommands } from "../dashboard/dashboard.js";
+import { registerGradeCommand } from "../grade/grade.js";
+import { registerAgentCommands } from "./agent.js";
+import { resolveGradingPlanActor, runAgentPlan } from "../exec/agent-plan.js";
+import {
+  createGradeWorktreeRuntime,
+  resolveGradeExecutionSetting,
+} from "../exec/grade-worktree.js";
+import { watchGradeStop } from "../exec/grade-stop.js";
+import { registerKataCommands } from "../kata/command.js";
+import { registerDevcontainerCommands } from "../devcontainer/command.js";
+import { registerInitCommand } from "./init.js";
+import { registerOrchestratorCommands } from "./orchestrator.js";
+import { registerGitCommand } from "./git.js";
+import { registerGuardedPushCommand } from "./guarded-push.js";
+import { registerUpdateCommand } from "./update.js";
+import { registerNoticeCommands } from "../notice/command.js";
+import { registerProjectMoveCommand } from "../project/command.js";
+import { registerTestDocsCommands } from "../test-docs/command.js";
+import { registerTraceCommands } from "../trace/command.js";
+
+/** CLI の全コマンドを登録し、安定度の印（`[stable]` / `[experimental]`）を付けた program を返す。 */
+export function createProgram(): Command {
+  const program = new Command();
+
+  program.name("specdojo").description("SpecDojo helper CLI").version(specdojoPackageVersion());
+
+  registerInitCommand(program);
+  registerConfigCommands(program);
+  registerProjectMoveCommand(registerProjectCommands(program));
+  registerExecCommands(program);
+  registerCatalogCommands(program);
+  registerDeliverableCommands(program);
+  registerScheduleCommands(program);
+  registerIndexCommands(program);
+  registerTestDocsCommands(program);
+  registerTraceCommands(program);
+  registerRegisterCommands(program);
+  registerRoutineCommands(program);
+  registerJobCommands(program);
+  registerWatchCommand(program);
+  registerBuildCommand(program);
+  registerWhereCommand(program);
+  registerDoctorCommand(program);
+  registerPlaybookCommands(program);
+  registerYamlPagesCommands(program);
+  registerDashboardCommands(program);
+  registerGradeCommand(program, {
+    resolveActor: resolveGradingPlanActor,
+    executePlan: runAgentPlan,
+    resolveExecution: resolveGradeExecutionSetting,
+    worktree: createGradeWorktreeRuntime(),
+    watchStop: watchGradeStop,
+  });
+  registerAgentCommands(program);
+  registerKataCommands(program);
+  registerDevcontainerCommands(program);
+  registerOrchestratorCommands(program);
+  registerGitCommand(program);
+  registerGuardedPushCommand(program);
+  registerUpdateCommand(program);
+  registerNoticeCommands(program);
+
+  applyStabilityLabels(program);
+  return program;
+}

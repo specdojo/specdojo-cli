@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=https://json-schema.org/draft/2020-12/schema
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$id: "https://specdojo.dev/schemas/v1/doc-index.schema.yaml"
+title: "SpecDojo document ID index (.specdojo/doc-index.json)"
+$comment: >
+  Shape of the file written by `specdojo build --only index` (`index build`).
+  Readers: the CLI (`index lookup` / `index replace`), the docs site, and the VS Code
+  extension (packages/vscode-specdojo), which reads `version` and `entries` only.
+  Adding a required key or changing the meaning of an existing key is a breaking change;
+  bump `version` and update the extension guide in docs-structure-guide.
+type: object
+additionalProperties: false
+required:
+  - version
+  - entries
+properties:
+  version:
+    const: 1
+  entries:
+    description: >
+      Document ID to location. The default-language path for IDs that also appear in `localized`.
+    type: object
+    propertyNames:
+      $ref: "#/$defs/docId"
+    additionalProperties:
+      $ref: "#/$defs/location"
+  localized:
+    description: >
+      Present only when `locales` is set in .specdojo/index-config.yaml and a localized document
+      exists. Document ID to locale to location.
+    type: object
+    propertyNames:
+      $ref: "#/$defs/docId"
+    additionalProperties:
+      type: object
+      minProperties: 1
+      propertyNames:
+        pattern: "^[A-Za-z0-9_-]+$"
+      additionalProperties:
+        $ref: "#/$defs/location"
+$defs:
+  docId:
+    type: string
+    pattern: "^[a-z][a-z0-9:_-]+$"
+  location:
+    description: >
+      One of `<path>`, `<path>:<line>` (1-based, for IDs collected from inside a YAML file), or
+      `<repo>:<path>` (a working kata repository declared in `repos`; `<repo>` matches
+      `^[a-z0-9-]+$`). Paths are slash-separated and relative to the repository root; a file
+      outside the repository root is recorded as an absolute path.
+    type: string
+    pattern: "^[^\\s\\\\][^\\\\\\n]*$"

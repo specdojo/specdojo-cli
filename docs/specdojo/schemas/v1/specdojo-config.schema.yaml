@@ -1,0 +1,320 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: SpecDojo Config (.specdojo/specdojo.config.json)
+description: >-
+  Shape of .specdojo/specdojo.config.json. The CLI (src/shared/specdojo-config.ts loadConfig) is the
+  authority for checks that a schema cannot express: repository names that collide with a
+  project id and repository paths that do not exist.
+type: object
+required:
+  - version
+  - projects
+properties:
+  version:
+    const: 1
+  current_project:
+    type: string
+    minLength: 1
+  agent_members_path:
+    description: Repository-wide protected agent registry path.
+    type: string
+    pattern: "^(?!.*(?:^|/)\\.\\.(?:/|$))\\.specdojo/.+\\.ya?ml$"
+  kata_authority:
+    description: Repository-wide authority used by locally authored kata.
+    type: string
+    pattern: "^(?!prj-)(?!specdojo$)[a-z][a-z0-9-]*$"
+  kata_locale:
+    description: >-
+      Language of the SpecDojo kata (rulebooks, standards, recipes, samples, templates). The
+      selected variant under docs/<locale>/specdojo/ is used first and ja is the fallback.
+    type: string
+    enum: [ja, en]
+    default: ja
+  projects:
+    type: object
+    additionalProperties:
+      $ref: "#/$defs/Project"
+  external_projects:
+    description: >-
+      Project registers hosted by other repositories, keyed by a local alias. Aliases must not
+      collide with a local project id.
+    type: object
+    propertyNames:
+      pattern: "^[a-z0-9-]+$"
+    additionalProperties:
+      $ref: "#/$defs/ExternalProject"
+  references:
+    description: Read-only directories for orchestrator launch; never product worktrees or exec targets.
+    type: object
+    propertyNames:
+      pattern: "^[a-z0-9-]+$"
+    additionalProperties:
+      $ref: "#/$defs/Reference"
+$defs:
+  NonEmptyString:
+    type: string
+    pattern: "\\S"
+  ParentValidationId:
+    type: string
+    enum:
+      [
+        validate-schema,
+        typecheck,
+        test-unit,
+        test-integration,
+        lint-ts,
+        lint-fm,
+        lint-md,
+        lint-mermaid,
+        lint-d2,
+        build,
+        format-check,
+      ]
+  ParentValidation:
+    oneOf:
+      - $ref: "#/$defs/ParentValidationId"
+      - type: object
+        additionalProperties: false
+        required: [id, repo]
+        properties:
+          id:
+            $ref: "#/$defs/ParentValidationId"
+          repo:
+            type: string
+            pattern: "^[a-z0-9-]+$"
+  Project:
+    type: object
+    properties:
+      base_path:
+        type: string
+      integration_branch:
+        description: >-
+          Branch that receives direct project-register commits. Defaults to
+          project/<project-id>/develop.
+        $ref: "#/$defs/NonEmptyString"
+      sync:
+        description: >-
+          Opt-in synchronization through dedicated branches. The register branch carries
+          register tickets and events; the exec-events branch carries execution/exec/events/.
+          Cannot be set together with register_sync.
+        type: object
+        additionalProperties: false
+        properties:
+          enabled:
+            type: boolean
+            default: false
+          remote:
+            type: string
+            pattern: "^(?!-)(?!.*[\\s:])\\S+$"
+            default: origin
+          branches:
+            type: object
+            additionalProperties: false
+            properties:
+              register:
+                type: object
+                additionalProperties: false
+                properties:
+                  branch:
+                    description: Defaults to project/<project-id>/sync/register.
+                    $ref: "#/$defs/NonEmptyString"
+              exec-events:
+                type: object
+                additionalProperties: false
+                properties:
+                  branch:
+                    description: Defaults to project/<project-id>/sync/exec-events.
+                    $ref: "#/$defs/NonEmptyString"
+      register_sync:
+        description: >-
+          Legacy single-branch synchronization of register mutations and schedule events.
+          Kept for compatibility; migrate to sync.
+        type: object
+        additionalProperties: false
+        properties:
+          enabled:
+            type: boolean
+            default: false
+          branch:
+            description: Defaults to project/<project-id>/register.
+            $ref: "#/$defs/NonEmptyString"
+          remote:
+            type: string
+            pattern: "^(?!-)(?!.*[\\s:])\\S+$"
+            default: origin
+      catalog_path:
+        type: string
+      schedule_path:
+        $ref: "#/$defs/NonEmptyString"
+      execution_path:
+        $ref: "#/$defs/NonEmptyString"
+      timeline_path:
+        type: string
+      members_path:
+        type: string
+      roles_path:
+        type: string
+      viewpoints_path:
+        type: string
+      project_register_path:
+        type: string
+      routines_path:
+        type: string
+      playbook_path:
+        type: string
+      jobs_path:
+        type: string
+      project_context:
+        type: array
+        items:
+          $ref: "#/$defs/NonEmptyString"
+      commit_types:
+        description: >-
+          Mapping from register item types to Conventional Commits types for this project.
+        $ref: "#/$defs/CommitTypeMap"
+      repos:
+        description: >-
+          Product repositories that tasks of this project may change. The project repository is
+          implicit and is not declared. Names must be unique within the project.
+        type: array
+        items:
+          $ref: "#/$defs/Repo"
+      run:
+        $ref: "#/$defs/Run"
+  Reference:
+    type: object
+    additionalProperties: false
+    required: [path]
+    properties:
+      path:
+        description: Existing directory relative to the main working tree root; must not overlap writable repositories.
+        type: string
+        pattern: "\\S"
+        not:
+          pattern: "^(/|[A-Za-z]:[\\\\/])"
+  ExternalProject:
+    type: object
+    additionalProperties: false
+    required:
+      - path
+      - project_id
+    properties:
+      path:
+        description: External repository root, relative to the SpecDojo root.
+        type: string
+        pattern: "\\S"
+        not:
+          pattern: "^(/|[A-Za-z]:[\\\\/])"
+      project_id:
+        description: Project id understood by SpecDojo in the external repository.
+        $ref: "#/$defs/NonEmptyString"
+      source_url:
+        description: >-
+          Base URL that turns a repository-relative path of the external repository into a link
+          (for example https://github.com/owner/repo/blob/main). The docs site resolves wikilinks
+          to the external project's doc ids with it.
+        type: string
+        pattern: "^https?://\\S+$"
+  Repo:
+    type: object
+    additionalProperties: false
+    required:
+      - name
+      - path
+    properties:
+      name:
+        description: >-
+          Prefix used in targets/paths as <name>:<path>. "project" is reserved for the project
+          repository worktree (<worktree_base>/<task-id>/project/).
+        type: string
+        pattern: "^[a-z0-9-]+$"
+        not:
+          const: project
+      path:
+        description: Repository root, relative to the SpecDojo root.
+        type: string
+        pattern: "\\S"
+        not:
+          pattern: "^(/|[A-Za-z]:[\\\\/])"
+      integration_branch:
+        description: Branch exec integrates into. Omit to use the repository's current branch.
+        $ref: "#/$defs/NonEmptyString"
+      branch_template:
+        description: Product work branch template; must contain id or topic. Expanded values must be valid Git branch names.
+        type: string
+        default: "exec/{project}-{id}"
+        allOf:
+          - pattern: '\{(?:id|topic)\}'
+          - pattern: '^(?:[^{}\u0000]|\{(?:id|project|topic|type|scope|title)\})*$'
+          - not:
+              pattern: '[\s\u0000-\u001f\u007f~^:?*\[\\]|\.\.|@\{|^[-/]|/$|//|\.$|(^|/)\.|\.lock(/|$)'
+      integration_strategy:
+        description: Local merge commit (default), fast-forward only, or retain the branch for product-side PR review.
+        type: string
+        enum: [merge, branch-only, ff]
+        default: merge
+      setup:
+        description: Whether exec installs dependencies and builds in the repository worktree.
+        type: object
+        additionalProperties: false
+        properties:
+          install:
+            type: boolean
+          build:
+            type: boolean
+      commit_types:
+        description: >-
+          Mapping from register item types to Conventional Commits types for this repository.
+        $ref: "#/$defs/CommitTypeMap"
+      commit_subject_template:
+        description: >-
+          Product commit subject. Omit to retain exec(register <ID>): <title>.
+        $ref: "#/$defs/CommitMessageTemplate"
+      merge_message_template:
+        description: >-
+          Product merge message. Omit to retain exec(register <ID>): <title>. Refs is always appended.
+        $ref: "#/$defs/CommitMessageTemplate"
+  CommitMessageTemplate:
+    type: string
+    allOf:
+      - pattern: '\S'
+      - pattern: '^(?:[^{}\u0000]|\{(?:id|project|topic|type|scope|title|branch|target)\})*$'
+  Run:
+    type: object
+    properties:
+      exec_defaults:
+        type: string
+      agent_config:
+        type: string
+      parent_validations:
+        description: >-
+          Parent-runner validations appended, in order, after parent_validations_exclude removes
+          matching entries from pipeline.parent_validations in this project's exec_defaults file.
+          A plain ID targets the project repository; { id, repo } targets project or a product
+          repository declared by this project. Duplicate ID/repository pairs in the effective list
+          are rejected before agent launch.
+        type: array
+        uniqueItems: true
+        items:
+          $ref: "#/$defs/ParentValidation"
+      parent_validations_exclude:
+        description: >-
+          Remove these ID/repository pairs from shared pipeline.parent_validations before appending
+          this project's parent_validations. Omitted or [] preserves the shared list. A plain ID
+          matches only the project repository, equivalently { id, repo: project }. Every exclusion
+          must exist in the shared list; missing entries and duplicate pairs are configuration
+          errors checked by the CLI before agent launch. Other projects are unaffected.
+        type: array
+        uniqueItems: true
+        items:
+          $ref: "#/$defs/ParentValidation"
+      worktree_base:
+        type: string
+      register_date_timezone:
+        type: string
+  CommitTypeMap:
+    type: object
+    description: >-
+      Mapping from register item type (e.g., todo, issue) to Conventional Commits type (e.g., feat, fix).
+    additionalProperties:
+      type: string
+      enum: [feat, fix, docs, refactor, test, chore, perf, build, ci, style, revert]

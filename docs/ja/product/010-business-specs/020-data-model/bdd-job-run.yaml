@@ -1,0 +1,127 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/bdd.schema.yaml
+id: bdd-job-run
+type: data
+title: 業務データ辞書（job run）
+status: draft
+rulebook: specdojo:bdd-rulebook
+owners: [BA]
+
+entities:
+  - logical_name: Job 定義
+    physical_name: job_definition
+    description: >-
+      入力を変えて繰り返し実行する作業の単位の定義（Job Definition）。入力の定義、生成する task、同じ作業を二重に行わないための冪等性キーの規則、反復位置を引き継ぐ checkpoint の規則を持つ。
+      人が定義を変えて更新し、Run を作る前の検査に合格した定義だけを使う。Run の状態の意味と遷移は [[stsd-job-run|ステータス定義（job run）]]、正本区分・更新責務は [[cdsd-execution|概念データストア定義（プロジェクト実行）]] に従う。
+      根拠: schema `docs/specdojo/schemas/v1/job.schema.yaml`、型と検査 `src/job/definition.ts`（`JobDefinition`）、Run の生成・完了 `src/job/job.ts`。
+    schema_ref: docs/specdojo/schemas/v1/job.schema.yaml
+    glossary_term_id: tm-job
+    related_terms:
+      [
+        tm-job-input,
+        tm-job-agent-task,
+        tm-job-command-task,
+        tm-job-precondition,
+        tm-job-idempotency-key,
+        tm-job-checkpoint,
+        tm-job-review,
+      ]
+    key_fields: [id]
+    fields:
+      - logical_name: Job 識別子
+        physical_name: id
+        description: Job Definition を特定する ID。routine の委任処理と job run から参照され、Run の識別子の一部にもなる。
+      - logical_name: 入力定義
+        physical_name: inputs
+        description: >-
+          Run ごとに変わる値の定義。値は、明示の指定、前回の checkpoint、Git の HEAD、既定値の順で決まる。必須の値が決まらなければ Run を作らない。
+      - logical_name: 生成タスク
+        physical_name: task
+        description: >-
+          Run ごとに実行する作業。agent に編集・確認を任せる作業と、コマンドを実行する作業がある。
+          コマンドの作業は、対象がなければ Run を作らずに見送る前提条件（precondition）を持てる。
+      - logical_name: 冪等性キーの規則
+        physical_name: run
+        description: >-
+          入力・予定時刻などから冪等性キーを作る規則（`idempotency_key`）。同じキーの Run は同じ識別子になり、成功・部分成功・処理不要で終わった Run は作り直さない。
+      - logical_name: checkpoint の規則
+        physical_name: checkpoint
+        description: >-
+          Run が終わったときに次の Run へ引き継ぐ値と、引き継ぎを進める結果（`advance_on`。成功と処理不要から選び、既定は両方）。失敗・部分成功では進めない。
+
+  - logical_name: job run
+    physical_name: job_run
+    description: >-
+      Job Definition から作った 1 回の実行（Run）と、その試行の記録。重複実行の防止、反復位置の引き継ぎ、実行結果の監査に使う。完了済みの同じ Run は変更しない。
+      Run の識別子は `JBR-<Job 識別子の job- を除いた部分>-<冪等性キーの要約>` で、同じ冪等性キーなら同じ Run になる。Run は plan・result を job の run のディレクトリに持つ。
+      前提条件で見送った場合は Run を作らない。Run の状態の意味・遷移は [[stsd-job-run|ステータス定義（job run）]] を正本とする。
+      根拠: schema `docs/specdojo/schemas/v1/job-run.schema.yaml`、型 `src/job/definition.ts`（`JobRunRecord`・`JobRunAttempt`）、識別子・試行・checkpoint の生成 `src/job/job.ts`（`runIdFor`・`completeJobRun`）。
+    schema_ref: docs/specdojo/schemas/v1/job-run.schema.yaml
+    glossary_term_id: tm-job-run
+    related_terms:
+      [tm-job, tm-job-idempotency-key, tm-job-checkpoint, tm-execution-record, tm-routine]
+    key_fields: [run_id]
+    fields:
+      - logical_name: Run 識別子
+        physical_name: run_id
+        description: Run を特定する ID。冪等性キーから決まり、routine の実行履歴や実行計画・実行結果から参照される。
+      - logical_name: 冪等性キー
+        physical_name: idempotency_key
+        description: >-
+          Job Definition の規則から作った、同じ作業かどうかを決める値。同じ識別子で別のキーの記録があれば識別子の衝突として止める。
+      - logical_name: 起動元
+        physical_name: trigger
+        description: Run を誰が起こしたか。
+        allowed_values_detailed:
+          - value: manual
+            label: 人がコマンドで起こした
+          - value: routine
+            label: 定期処理の委任処理が起こした
+          - value: ci
+            label: CI が起こした
+      - logical_name: Run の状態
+        physical_name: state
+        description: 最新の試行の結果を反映した Run の状態。
+        allowed_values_detailed:
+          - value: running
+            label: 実行中。最新試行の結果がまだ記録されていない
+          - value: succeeded
+            label: 成功。受入承認や統合完了までは保証しない
+          - value: partial
+            label: 部分成功。同じ Run を自動で再試行しない
+          - value: failed
+            label: 失敗。同じ Run で試行を追加できる
+          - value: noop
+            label: 処理不要。Run を作る前の見送りとは区別する
+      - logical_name: 解決済み入力
+        physical_name: inputs
+        description: Run を作るときに確定した入力の値。同じ Run の再試行では引き継ぎ、作り直さない。
+      - logical_name: 開始前 checkpoint
+        physical_name: checkpoint_before
+        description: Run を作った時点で引き継いだ反復位置。
+      - logical_name: 終了後 checkpoint
+        physical_name: checkpoint_after
+        description: 進める結果で終わった試行から作った、次の Run へ引き継ぐ反復位置。進めない結果では持たない。
+      - logical_name: 試行
+        physical_name: attempts
+        description: >-
+          Run の試行の並び。再実行は過去の試行を書き換えず、番号を 1 つ増やした試行を足す。各試行は結果（値と意味は Run の状態と同じ）・終了コード・理由・実施根拠記録の参照と、コマンドの作業では段ごとの結果を持つ。
+      - logical_name: レビュー
+        physical_name: review
+        description: >-
+          Job がレビューを宣言した Run で、成果を確認した記録。判定が受け入れの場合だけ成果を統合する。
+
+  - logical_name: Job 引き継ぎ状態
+    physical_name: job_state
+    description: >-
+      Job ごとに直近で進めた checkpoint と、それを作った Run。次の Run の入力を決めるときに参照する。
+      checkpoint を進めた Run の記録から作り直せる派生情報であり、Run の記録と食い違えば Run の記録を正とする。
+      キーの `job_id` は `jobs` のキー（Job 識別子）であり、型の項目ではない。
+      JSON Schema はなく、TypeScript 型を正本とする。根拠: 型 `src/job/definition.ts`（`JobStateFile`）、作り直し `src/job/job.ts`（`deriveJobState`）。
+    type_ref: src/job/definition.ts#JobStateFile
+    glossary_term_id: tm-job-checkpoint
+    related_terms: [tm-job, tm-job-run]
+    key_fields: [job_id]
+    fields:
+      - logical_name: Job ごとの引き継ぎ
+        physical_name: jobs
+        description: Job 識別子ごとの、直近の checkpoint・それを作った Run・更新日時。成功または処理不要で終わり checkpoint を持つ Run のうち、最も新しいものを採る。

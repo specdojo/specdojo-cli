@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "current_project": "prj-0001",
+  "projects": {
+    "prj-0001": {
+      "base_path": "docs/ja/projects/prj-0001",
+      "catalog_path": "010-deliverables-catalog",
+      "schedule_path": "schedule",
+      "execution_path": "execution",
+      "members_path": "030-project-management/pm-members.yaml",
+      "roles_path": "030-project-management/pm-roles.yaml",
+      "viewpoints_path": "030-project-management/pm-review-viewpoints.yaml",
+      "project_register_path": "controls/project-register",
+      "routines_path": "routines",
+      "jobs_path": "jobs",
+      "project_context": ["prj-overview"],
+      "integration_branch": "develop",
+      "repos": [
+        {
+          "name": "core",
+          "path": "../specdojo-cli",
+          "integration_branch": "develop",
+          "setup": { "install": true, "build": true }
+        }
+      ],
+      "run": {
+        "register_date_timezone": "Asia/Tokyo",
+        "exec_defaults": ".specdojo/exec-defaults.yaml"
+      },
+      "sync": { "enabled": true }
+    },
+    "prj-0002": {
+      "base_path": "docs/ja/projects/prj-0002",
+      "project_register_path": "controls/project-register",
+      "execution_path": "execution",
+      "integration_branch": "develop",
+      "sync": { "enabled": true }
+    }
+  }
+}

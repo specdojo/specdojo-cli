@@ -1,0 +1,17 @@
+id: prj-0001:pm-roles-grade-criteria
+document: prj-0001:pm-roles
+path: docs/ja/projects/prj-0001/030-project-management/pm-roles.yaml
+graded_at: "2026-11-13T02:05:03.524Z"
+graded_by: sol-review-executor
+content_hash: f9c37aca1c19fd766eb333c947191a407d4c059145e255ffa17961e6297b2841
+summary:
+  satisfied: 1
+  unsatisfied: 0
+  total: 1
+criteria:
+  - id: DC-001
+    text: 全ロールコードとプロジェクト固有メモを承認できること
+    roles:
+      - PO
+    viewpoint: vp-po-decision-readiness
+    status: satisfied

@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: data model deliverables catalog (storage location definition)
+# Placeholder _PROJECT_ID_ is not used for product-level templates.
+# base_path is fixed to the product document directory.
+#
+# This is the sld physical part of the data-model domain. Catalog build merges
+# all dct-data-model-*-template parts by same-name group in sorted file order.
+#
+# local_id の _TERM_ 反復方針（複数業務領域への複製 / 単一領域を複数項目に分割）は
+# dct-rulebook.md の「業務領域テンプレートの反復方針（_TERM_ の使い分け）」を正とする。
+id: specdojo:dct-data-model-sld-template
+type: template
+status: draft
+title: 成果物カタログ（データモデル／保管場所定義）
+rulebook: specdojo:dct-rulebook
+domain: data-model
+base_path: /docs/ja/product/010-business-specs/020-data-model
+
+groups:
+  - name: 業務データ辞書
+    deliverables:
+      - local_id: sld-_TERM_
+        min_size: medium
+        name: 保管場所定義
+        kind: work
+        depends_on: []
+        overview: 業務対象となる物の物理的な保管場所を一覧で定義する
+        path: sld-_TERM_.md
+        rulebook: specdojo:sld-rulebook
+        note: "_TERM_ は対象業務領域の略称（kebab-case）"
+        done_criteria:
+          - text: 保管場所・保管対象・管理頻度が業務観点で記述されていること
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: 保管場所の運用・管理方針が確認できること
+            roles: [QE]
+            viewpoint: vp-qe-verifiability

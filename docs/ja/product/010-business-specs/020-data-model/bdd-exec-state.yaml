@@ -1,0 +1,85 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/bdd.schema.yaml
+id: bdd-exec-state
+type: data
+title: 業務データ辞書（実行状態・計画情報）
+status: draft
+rulebook: specdojo:bdd-rulebook
+owners: [BA]
+
+entities:
+  - logical_name: 実行状態
+    physical_name: exec_current_state
+    description: >-
+      task ごとの現在の状態と、それを決めた直前の event の要約。実行イベントを日時順に畳み込んで判定のたびに再構成する派生情報であり、直接編集しない。
+      訂正は実行イベントの追記で行う（[[bdd-exec-event|業務データ辞書（実行イベント）]]）。
+      状態の意味・遷移条件・導出状態の着手可能（Ready）は [[stsd-task-execution|ステータス定義（タスク実行）]] を正本とする。
+      生成して保存した state・Ready・CPM・timeline の一式は再生成の時点を持つ別の派生情報であり、[[cdsd-sharing|概念データストア定義（活用と共有）]] で扱う。本書のエンティティは判定に使う構造の意味を定める。
+      キーの `task_id` は実行状態の一覧（`StateSnapshot.tasks`）のキーであり、型の項目ではない。
+      JSON Schema はなく、TypeScript 型を正本とする。根拠: 型 `src/exec/types.ts`（`CurrentState`・`ExecState`・`StateSnapshot`）、再構成と依存の充足・Ready の判定 `src/exec/events.ts`（`foldEventsToState`・`isDependencySatisfied`・`computeReadyIds`）。
+    type_ref: src/exec/types.ts#CurrentState
+    glossary_term_id: tm-task-state
+    related_terms: [tm-task, tm-event, tm-claim, tm-derived-view]
+    key_fields: [task_id]
+    fields:
+      - logical_name: 基本状態
+        physical_name: state
+        description: >-
+          event 列から再構成した task の基本状態。着手可能（Ready）は保存せず、基本状態が未着手で先行依存がすべて充足しているときに導出する。
+        allowed_values_detailed:
+          - value: todo
+            label: 未着手（先行依存の充足により着手可能を導出する）
+          - value: doing
+            label: 実行中
+          - value: blocked
+            label: 中断中
+          - value: done
+            label: 完了
+          - value: cancelled
+            label: 中止
+      - logical_name: 担当アクター
+        physical_name: claimed_by
+        description: >-
+          実行中・中断中の task の着手を持つ人または agent。着手宣言と、人間が引き取りを指定した再開でだけ移る。
+          補足や通常の再開を別のアクターが記録しても変わらない。実行中・中断中以外では持たない。
+      - logical_name: 直前の記録者
+        physical_name: last_by
+        description: 最後の event の記録者。担当アクターとは異なり、補足の記録でも変わる。
+      - logical_name: 直前の記録日時
+        physical_name: last_ts
+        description: 最後の event の日時。滞留の監視で、状態がいつから続いているかを見る根拠になる。
+      - logical_name: 直前のイベント種別
+        physical_name: last_type
+        description: 最後の event の種別。状態を変えない補足の種別も入るため、基本状態の判定には使わない。
+      - logical_name: 直前の記録理由
+        physical_name: last_msg
+        description: 最後の event の理由。中断中の task では再開に要る条件の手がかりになる。
+
+  - logical_name: 計画ノード日程計算結果
+    physical_name: cpm_node
+    description: >-
+      スケジュールの task・マイルストーン・ゲートごとに、依存と所要日数から求めた最早・最遅の開始と終了、余裕日数。
+      クリティカルパス（余裕日数が 0 の連なり）の判定と、Ready の task の並べ替えに使う。実行状態と同じくスケジュールと event からの派生情報であり、直接編集しない。
+      JSON Schema はなく、TypeScript 型を正本とする。根拠: 型 `src/exec/types.ts`（`CpmNode`・`CpmResult`・`ReadyTaskView`）、算出 `src/exec/schedule/cpm.ts`。
+    type_ref: src/exec/types.ts#CpmNode
+    related_terms: [tm-schedule, tm-milestone, tm-phase-gate, tm-planning-dependency]
+    key_fields: [id]
+    fields:
+      - logical_name: ノード種別
+        physical_name: kind
+        description: 日程計算の対象の区分。依存の充足の判定では、task は完了で、マイルストーン・ゲートは自身の先行依存がすべて充足したときに充足とみなす。
+        allowed_values_detailed:
+          - value: task
+            label: 実行する作業
+          - value: milestone
+            label: 到達点
+          - value: gate
+            label: 次の段階へ進む関門
+      - logical_name: 所要日数
+        physical_name: duration_days
+        description: 日程計算に使う作業日数の見込み。
+      - logical_name: 余裕日数
+        physical_name: slack
+        description: 全体の完了を遅らせずに遅らせられる日数。0 の task はクリティカルパス上にあり、plan にもその旨が引き継がれる。
+      - logical_name: 先行依存
+        physical_name: depends_on
+        description: このノードの着手前に充足している必要があるノード。着手可能（Ready）の判定と日程計算の両方に使う。

@@ -1,0 +1,13 @@
+id: rtn-dashboard-refresh
+name: dashboard の毎時更新
+description: 毎時 0 分（Asia/Tokyo）にプロジェクト dashboard を再生成する。
+enabled: true
+trigger:
+  cron: "0 * * * *"
+  timezone: Asia/Tokyo
+policy:
+  missed_run: skip
+  overlap: skip
+action:
+  kind: specdojo
+  args: [dashboard, build]

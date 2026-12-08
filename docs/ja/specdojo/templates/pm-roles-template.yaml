@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/pm-roles.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: project role definition
+# Placeholder _PROJECT_ID_ is replaced with the actual project_id on scaffold.
+# On scaffold, flatten metadata_template to the top level (with placeholders
+# replaced) and drop the template's own metadata (id/type/status/title/rulebook).
+# See document-metadata-standard.md "生成物メタ情報雛形（metadata_template）".
+id: specdojo:pm-roles-template
+type: template
+status: ready
+title: ロール定義テンプレート
+rulebook: none
+metadata_template:
+  id: _PROJECT_ID_:pm-roles
+  type: project
+  status: draft
+  title: ロール定義
+  rulebook: specdojo:pm-roles-rulebook
+  based_on:
+    - _PROJECT_ID_:pm-organization
+  version: 1
+  project_id: _PROJECT_ID_
+
+# Role code の採用方針・根拠は pm-organization.md を参照する。
+# 以下は標準ロールの候補。組織定義の未採用ロールを削除し、採用集合と一致させる。
+# 実行主体、member nickname、兼務の割り当ては pm-members.yaml で管理する。
+# `project_note` は PO が承認判断できる公開可能な一行メモとして記述する。
+# メタ項目は pm-roles.schema.yaml で許可されたものだけを使用する。
+
+roles:
+  - code: PO
+    name: Project Owner
+    project_note: "_TODO_: 最終判断、スコープ、優先順位、公開方針に関するプロジェクト固有の扱いを 1 行で記述する。"
+  - code: PM
+    name: Project Manager
+    project_note: "_TODO_: 計画、進捗、課題、リスク管理に関するプロジェクト固有の扱いを 1 行で記述する。"
+  - code: BA
+    name: Business Analyst
+    project_note: "_TODO_: 業務整理、利用者視点、受入条件に関するプロジェクト固有の扱いを 1 行で記述する。"
+  - code: ARC
+    name: Architect
+    project_note: "_TODO_: 構成方針、技術制約、成果物間整合に関するプロジェクト固有の扱いを 1 行で記述する。"
+  - code: DEV
+    name: Developer
+    project_note: "_TODO_: 実装、設定、技術的変更作業に関するプロジェクト固有の扱いを 1 行で記述する。"
+  - code: QE
+    name: Quality Engineer
+    project_note: "_TODO_: 品質基準、レビュー観点、整合性確認に関するプロジェクト固有の扱いを 1 行で記述する。"
+  - code: UX
+    name: UX / Documentation Designer
+    project_note: "_TODO_: 利用者導線、説明、文書体験に関するプロジェクト固有の扱いを 1 行で記述する。"
+  - code: OPS
+    name: Operations / Release Manager
+    project_note: "_TODO_: リリース、公開、配布、変更管理に関するプロジェクト固有の扱いを 1 行で記述する。"

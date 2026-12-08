@@ -1,0 +1,293 @@
+import { isYamlDocument, readYamlMetadata } from "./document-metadata.js";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { load } from "./yaml.js";
+import { isFindingCause, type FindingCause } from "./finding-cause.js";
+import {
+  getProjectExecutionPath,
+  loadConfig,
+  resolveRepoRoot,
+  specdojoRootDir,
+} from "./specdojo-config.js";
+
+export type StoredGradeTarget = "kata" | "deliverable";
+export type StoredGradeSeverity = "blocker" | "major" | "minor" | "note";
+export type StoredGradeVerdict = "pass" | "needs-work" | "fail";
+
+export type StoredGradeFinding = {
+  id: string;
+  severity: StoredGradeSeverity;
+  rule: string;
+  line: number;
+  anchor: string;
+  /** Canonical executor wording used for carry-over matching. */
+  message: string;
+  /** Japanese display wording. Omitted by legacy results. */
+  message_ja?: string;
+  cause?: FindingCause;
+};
+
+export type StoredGradeLevelCorrection = {
+  viewpoint: string;
+  original_level: number;
+  corrected_level: number;
+};
+
+export type GradeResult = {
+  version: 1;
+  document: string;
+  path: string;
+  target: StoredGradeTarget;
+  rubric: string;
+  reference?: string;
+  verdict: StoredGradeVerdict;
+  score: number;
+  graded_at: string;
+  graded_by: string;
+  content_hash: string;
+  /** Hashes of the comparison sources and dependencies the grade depended on, keyed by source. */
+  source_hashes?: Record<string, string>;
+  categories: Record<string, { score: number }>;
+  viewpoints: Record<string, { level: number; score: number }>;
+  finding_counts: Record<StoredGradeSeverity, number>;
+  findings: StoredGradeFinding[];
+  level_corrections?: StoredGradeLevelCorrection[];
+  done_criteria?: Record<string, unknown>;
+  /** Size metrics measured without an LLM. Omitted by results recorded before PJR-2Q0G. */
+  size_metrics?: GradeSizeMetrics;
+  /** Evidence the document was last checked against. Omitted until a pass or a confirm. */
+  evidence_baseline?: EvidenceBaseline;
+};
+
+export type EvidenceBaselineRef = {
+  /** `evidence_refs[].path` as written in the catalog (`<repo>:<path>` included). */
+  path: string;
+  symbol?: string;
+  hash: string;
+};
+
+export type EvidenceBaseline = {
+  recorded_at: string;
+  method: "grade" | "confirm";
+  run_id?: string;
+  by?: string;
+  reason?: string;
+  content_hash: string;
+  refs: EvidenceBaselineRef[];
+};
+
+const SHA256_RE = /^[a-f0-9]{64}$/;
+
+function isEvidenceBaseline(value: unknown): value is EvidenceBaseline {
+  if (!isRecord(value)) return false;
+  const optionalText = (key: string) =>
+    value[key] === undefined || (typeof value[key] === "string" && value[key] !== "");
+  return (
+    typeof value.recorded_at === "string" &&
+    (value.method === "grade" || value.method === "confirm") &&
+    optionalText("run_id") &&
+    optionalText("by") &&
+    optionalText("reason") &&
+    (value.method !== "confirm" || typeof value.reason === "string") &&
+    typeof value.content_hash === "string" &&
+    SHA256_RE.test(value.content_hash) &&
+    Array.isArray(value.refs) &&
+    value.refs.every(
+      (ref) =>
+        isRecord(ref) &&
+        typeof ref.path === "string" &&
+        (ref.symbol === undefined || typeof ref.symbol === "string") &&
+        typeof ref.hash === "string" &&
+        SHA256_RE.test(ref.hash),
+    )
+  );
+}
+
+export type GradeSizeMetrics = {
+  /** Non-whitespace characters of the body, excluding table separator rows and finding comments. */
+  characters: number;
+  /** Declared sample (doc id) and its characters; omitted when no sample is declared. */
+  sample?: string;
+  sample_characters?: number;
+  sample_ratio?: number;
+  /** Characters recorded by the previous grade; omitted when it has no size metrics. */
+  previous_characters?: number;
+  growth_ratio?: number;
+  operations_characters?: number;
+  operations_ratio?: number;
+};
+
+const DOCUMENT_ID_RE = /^[a-z0-9][a-z0-9-:]*$/;
+export const SEVERITIES: readonly StoredGradeSeverity[] = ["blocker", "major", "minor", "note"];
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * 中身のハッシュ。Windows の checkout（`core.autocrlf`）で CRLF になっても同じ値になるよう、
+ * 改行を LF にそろえてからハッシュする。LF の中身は以前と同じ値になる。
+ */
+export function gradeContentHash(content: string): string {
+  return createHash("sha256").update(normalizeLineEndings(content)).digest("hex");
+}
+
+/** CRLF と CR を LF にそろえる。 */
+export function normalizeLineEndings(content: string): string {
+  return content.replace(/\r\n?/g, "\n");
+}
+
+export function markdownDocumentId(content: string, path: string): string {
+  const match = content.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
+  if (!match) throw new Error(`${path}: Markdown frontmatter is required`);
+  const parsed = load(match[1]);
+  const specdojo = isRecord(parsed) && isRecord(parsed.specdojo) ? parsed.specdojo : undefined;
+  const id = specdojo?.id;
+  if (typeof id !== "string" || !DOCUMENT_ID_RE.test(id)) {
+    throw new Error(`${path}: specdojo.id is required to store a grade result`);
+  }
+  return id;
+}
+
+export function gradeDocumentId(content: string, path: string): string {
+  if (!isYamlDocument(path)) return markdownDocumentId(content, path);
+  const id = readYamlMetadata(content, path).id;
+  if (typeof id !== "string" || !DOCUMENT_ID_RE.test(id)) {
+    throw new Error(`${path}: YAML metadata id is required to store a grade result`);
+  }
+  return id;
+}
+
+export function resolveGradeResultsDirectory(
+  projectOption?: string,
+  rootDir = specdojoRootDir(),
+): string {
+  const { config } = loadConfig(rootDir);
+  if (!config) throw new Error("grade commands require .specdojo/specdojo.config.json");
+  const projectId =
+    projectOption?.trim() || config.current_project || Object.keys(config.projects)[0] || "";
+  const project = config.projects[projectId];
+  if (!project) throw new Error(`Unknown project: ${projectId}`);
+  return resolve(rootDir, getProjectExecutionPath(project), "grade", "results");
+}
+
+// ファイル名では名前空間区切りの ":" を "." に置き換える（Windows で ":" は使えない）。
+// DOCUMENT_ID_RE は "." を許さないため、置換後も元の id と一対一に対応する。
+export function gradeResultFileName(documentId: string): string {
+  if (!DOCUMENT_ID_RE.test(documentId)) {
+    throw new Error(`Invalid grade result document id: ${documentId}`);
+  }
+  return `${documentId.replace(/:/g, ".")}.yaml`;
+}
+
+export function gradeResultPath(resultsDirectory: string, documentId: string): string {
+  return join(resultsDirectory, gradeResultFileName(documentId));
+}
+
+export function gradeResultPathForDocument(opts: {
+  documentPath: string;
+  project?: string;
+  rootDir?: string;
+  resultsDirectory?: string;
+}): string {
+  const rootDir = opts.rootDir ?? specdojoRootDir();
+  const absolute = resolve(rootDir, opts.documentPath);
+  const content = readFileSync(absolute, "utf8");
+  const { config } = loadConfig(rootDir);
+  const projectId =
+    opts.project?.trim() || config?.current_project || Object.keys(config?.projects ?? {})[0];
+  const project = projectId ? config?.projects[projectId] : undefined;
+  const documentRealPath = realpathSync(absolute);
+  // 宣言済み repo の実体で判定し、相対・絶対パスや worktree の配置によらず同じ場所を使う。
+  const repo = (project?.repos ?? [])
+    .map((entry) => {
+      const root = resolveRepoRoot(rootDir, entry);
+      return { name: entry.name, root: existsSync(root) ? realpathSync(root) : root };
+    })
+    .sort((a, b) => b.root.length - a.root.length)
+    .find(({ root }) => {
+      const rel = relative(root, documentRealPath);
+      return rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+    });
+  const resultsDirectory = opts.resultsDirectory
+    ? resolve(rootDir, opts.resultsDirectory)
+    : resolveGradeResultsDirectory(opts.project, rootDir);
+  return gradeResultPath(
+    repo ? join(resultsDirectory, repo.name) : resultsDirectory,
+    gradeDocumentId(content, opts.documentPath),
+  );
+}
+
+export function parseGradeResult(content: string, path: string): GradeResult {
+  const parsed = load(content);
+  if (!isRecord(parsed)) throw new Error(`${path}: grade result must be a mapping`);
+  const result = parsed as Partial<GradeResult>;
+  if (
+    result.version !== 1 ||
+    typeof result.document !== "string" ||
+    typeof result.path !== "string" ||
+    (result.target !== "kata" && result.target !== "deliverable") ||
+    typeof result.rubric !== "string" ||
+    (result.verdict !== "pass" && result.verdict !== "needs-work" && result.verdict !== "fail") ||
+    !Number.isSafeInteger(result.score) ||
+    typeof result.graded_at !== "string" ||
+    typeof result.graded_by !== "string" ||
+    typeof result.content_hash !== "string" ||
+    !isRecord(result.categories) ||
+    !isRecord(result.viewpoints) ||
+    !isRecord(result.finding_counts) ||
+    !Array.isArray(result.findings)
+  ) {
+    throw new Error(`${path}: invalid grade result`);
+  }
+  if (
+    result.source_hashes !== undefined &&
+    (!isRecord(result.source_hashes) ||
+      Object.values(result.source_hashes).some(
+        (hash) => typeof hash !== "string" || !/^[a-f0-9]{64}$/.test(hash),
+      ))
+  ) {
+    throw new Error(`${path}: source_hashes must map sources to SHA-256 hex digests`);
+  }
+  if (
+    result.size_metrics !== undefined &&
+    (!isRecord(result.size_metrics) ||
+      !Number.isSafeInteger(result.size_metrics.characters) ||
+      Object.entries(result.size_metrics).some(([key, value]) =>
+        key === "sample" ? typeof value !== "string" : typeof value !== "number",
+      ))
+  ) {
+    throw new Error(`${path}: size_metrics must record numeric size metrics`);
+  }
+  if (result.evidence_baseline !== undefined && !isEvidenceBaseline(result.evidence_baseline)) {
+    throw new Error(`${path}: invalid evidence_baseline`);
+  }
+  for (const finding of result.findings) {
+    if (finding.cause !== undefined && !isFindingCause(finding.cause)) {
+      throw new Error(`${path}: invalid finding cause`);
+    }
+  }
+  return result as GradeResult;
+}
+
+export function gradeFindingDisplayMessage(finding: StoredGradeFinding): string {
+  return finding.message_ja?.trim() || finding.message;
+}
+
+export function readGradeResult(path: string): GradeResult | undefined {
+  if (!existsSync(path)) return undefined;
+  return parseGradeResult(readFileSync(path, "utf8"), path);
+}
+
+export function readGradeResultForDocument(opts: {
+  documentPath: string;
+  project?: string;
+  rootDir?: string;
+}): GradeResult | undefined {
+  return readGradeResult(gradeResultPathForDocument(opts));
+}
+
+export function gradeFindingCount(result: GradeResult): number {
+  return SEVERITIES.reduce((sum, severity) => sum + result.finding_counts[severity], 0);
+}

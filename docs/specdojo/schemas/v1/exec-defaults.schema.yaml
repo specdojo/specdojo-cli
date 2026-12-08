@@ -1,0 +1,646 @@
+# exec-defaults.schema.yaml
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "SpecDojo Exec Defaults schema"
+description: >
+  Defines global defaults for specdojo exec run.
+  Agent selection requirements are declared on sch-strategy phases; this file only
+  contains runtime defaults shared across tracks, such as parent-run pipeline validations,
+  agent launch command templates, rate-limit / connection-error detection, and retry policy.
+  Detection signals, exit codes, and wait times differ per agent runtime provider, so the
+  top-level rate_limit_detection / connection_error_detection / rate_limit_policy act as global
+  defaults and providers.<name> supplies per-provider overrides keyed by pm-members[].provider.
+  Launch command templates are provider-specific and have no global default.
+type: object
+additionalProperties: false
+
+properties:
+  pipeline:
+    $ref: "#/$defs/PipelineDefaults"
+    description: "Runner-owned defaults for executor/reporter pipelines."
+
+  run:
+    $ref: "#/$defs/RunDefaults"
+    description: "Defaults for `exec run`, including register execution location and project concurrency."
+
+  rate_limit_detection:
+    $ref: "#/$defs/AgentErrorDetection"
+    description: >
+      Global default signals used to detect agent rate-limit / transient failures.
+      Used for members whose provider has no override under providers.<name>.
+
+  connection_error_detection:
+    $ref: "#/$defs/AgentErrorDetection"
+    description: >
+      Global default signals used to detect agent connection failures. A pinned stage switches
+      once to its configured fallback agent when these signals match, independently of
+      --on-rate-limit. Used when a provider has no override under providers.<name>.
+
+  rate_limit_policy:
+    $ref: "#/$defs/RateLimitPolicy"
+    description: >
+      Global default behavior when an agent hits a rate limit during exec run.
+      Used for members whose provider has no override under providers.<name>.
+
+  routing:
+    $ref: "#/$defs/DifficultyRouting"
+    description: >
+      Register pipeline agents and pinned rate-limit handling selected from the register item's
+      difficulty. Explicit CLI stage and recovery options override the matching route. Missing
+      difficulty entries preserve the existing priority-based automatic selection.
+
+  watch:
+    $ref: "#/$defs/WatchRemedies"
+    description: >
+      Remedies that orchestrator watch-scan launches for the stall categories it classified
+      (PJR-3M4M). Every remedy defaults to none, so omitting this block keeps the watch
+      record-only. Stalls that need a decision are never remedied.
+
+  providers:
+    type: object
+    description: >
+      Per-provider overrides of rate_limit_detection, connection_error_detection, and
+      rate_limit_policy. The key
+      matches pm-members[].provider (the agent runtime that executes the member command).
+      For a given member, exec run resolves detection and policy from its provider override
+      when present, otherwise from the top-level (global) values. This keeps provider-specific
+      signals (e.g. opencode load wait / timeout, claude overloaded, copilot quota) from
+      leaking across providers.
+    propertyNames:
+      enum: ["opencode", "claude", "codex", "copilot", "antigravity", "custom"]
+    additionalProperties:
+      $ref: "#/$defs/ProviderOverride"
+
+$defs:
+  AgentNickname:
+    type: string
+    pattern: "^[a-z0-9][a-z0-9_-]{0,62}$"
+
+  WatchDuration:
+    type: string
+    pattern: "^[1-9][0-9]*[mhd]$"
+
+  WatchRemedies:
+    type: object
+    additionalProperties: false
+    properties:
+      diagnosis:
+        type: object
+        additionalProperties: false
+        description: Read-only diagnosis proposals for needs_decision stalls; disabled when by is absent.
+        properties:
+          by:
+            $ref: "#/$defs/AgentNickname"
+            description: Dedicated review-mode member selected through command_template or member command.
+          max_per_night:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 3
+          timeout_seconds:
+            type: integer
+            minimum: 1
+            maximum: 3600
+            default: 300
+      remedies:
+        type: object
+        additionalProperties: false
+        properties:
+          usage_limit:
+            type: object
+            additionalProperties: false
+            properties:
+              action:
+                enum: [none, wait, fallback]
+                default: none
+                description: >
+                  wait resumes with the same agent once the limit resume time has passed;
+                  fallback reruns with the fallback agents at once.
+              fallback_executor_by:
+                $ref: "#/$defs/AgentNickname"
+              fallback_reporter_by:
+                $ref: "#/$defs/AgentNickname"
+              switch_after:
+                $ref: "#/$defs/WatchDuration"
+                default: 12h
+                description: >
+                  With wait, release the claim and rerun with the fallback agents when the resume
+                  time is further away than this.
+              unknown_resume_wait:
+                $ref: "#/$defs/WatchDuration"
+                default: 1h
+                description: Wait this long after the stall when the resume time cannot be read.
+          load_timeout:
+            type: object
+            additionalProperties: false
+            properties:
+              action:
+                enum: [none, rerun]
+                default: none
+          needs_target_sync:
+            type: object
+            additionalProperties: false
+            properties:
+              action:
+                enum: [none, sync]
+                default: none
+      max_attempts:
+        type: integer
+        minimum: 1
+        default: 3
+        description: Remedies per target within attempt_window before the watch stops remedying it.
+      attempt_window:
+        $ref: "#/$defs/WatchDuration"
+        default: 24h
+
+  DifficultyRouting:
+    type: object
+    additionalProperties: false
+    minProperties: 1
+    properties:
+      hard:
+        $ref: "#/$defs/DifficultyRoute"
+      medium:
+        $ref: "#/$defs/DifficultyRoute"
+      easy:
+        $ref: "#/$defs/DifficultyRoute"
+
+  DifficultyRoute:
+    type: object
+    additionalProperties: false
+    required: [executor_by, reporter_by, on_rate_limit]
+    properties:
+      executor_by:
+        $ref: "#/$defs/AgentNickname"
+      reporter_by:
+        $ref: "#/$defs/AgentNickname"
+      on_rate_limit:
+        type: string
+        enum: [stop, wait, fallback]
+      fallback_executor_by:
+        $ref: "#/$defs/AgentNickname"
+      fallback_reporter_by:
+        $ref: "#/$defs/AgentNickname"
+
+  ParentValidationId:
+    type: string
+    enum:
+      [
+        validate-schema,
+        typecheck,
+        test-unit,
+        test-integration,
+        lint-ts,
+        lint-fm,
+        lint-md,
+        lint-fm-changed,
+        lint-md-changed,
+        test-docs,
+        lint-mermaid,
+        lint-d2,
+        build,
+        format-check,
+      ]
+
+  PipelineDefaults:
+    type: object
+    additionalProperties: false
+    minProperties: 1
+    properties:
+      parent_validations:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        description: >
+          Fixed validation IDs executed by the SpecDojo parent runner after a successful
+          executor process and before reporter invocation. IDs resolve through the built-in
+          allowlist; command strings and arguments cannot be supplied by agents or config.
+          A plain ID runs in the project repository worktree. `{ id, repo }` runs the same fixed
+          command in the worktree of the named repository (`project` or a product repository
+          declared in `projects.<id>.repos` of specdojo.config.json), even when that repository
+          has no changes. The same ID may be assigned to several repositories; each
+          `(id, repo)` pair must be unique.
+        items:
+          oneOf:
+            - $ref: "#/$defs/ParentValidationId"
+            - type: object
+              additionalProperties: false
+              required: [id]
+              minProperties: 2
+              properties:
+                id:
+                  $ref: "#/$defs/ParentValidationId"
+                repo:
+                  type: string
+                  pattern: "^[a-z0-9-]+$"
+                  description: >
+                    Repository name: `project` for the project repository (default), or a
+                    product repository name from `projects.<id>.repos`.
+                paths:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                    minLength: 1
+                  description: >
+                    Glob patterns relative to the assigned repository (`**`, `*`, `?`, `{a,b}`).
+                    The runner runs the validation only when a file the executor changed matches
+                    one of them, and records `not_applicable` otherwise. Without `paths`, or when
+                    the change set is unknown or truncated, or when the integration targets were
+                    merged into the worktree, the validation always runs.
+                parallel:
+                  type: boolean
+                  description: >
+                    When true, the validation runs concurrently with the directly adjacent
+                    entries that also set `parallel: true`. Other entries run one at a time in
+                    list order. Results are recorded in list order. Use it for light lint only.
+                related:
+                  type: boolean
+                  description: >
+                    Only for `test-unit` and `test-integration`. When true, the runner follows the
+                    relative imports (and the files a test launches, such as `src/specdojo.ts`)
+                    of each test file under `tests/` and passes only the test files that depend on
+                    a changed file to the fixed npm script after `--`. It runs the full suite when
+                    the change set is unknown or truncated, when no related test is found, when a
+                    change touches the test infrastructure or settings (`vitest.*`,
+                    `tests/helpers/**`, `tests/setup/**`, `tests/fixtures/**`, `package.json`,
+                    `package-lock.json`, `tsconfig*.json`, `lefthook.yml`, `.specdojo/**`,
+                    `docs/specdojo/**`), or when a non-code file changes under `src/`, `tests/`,
+                    `tools/`, `packages/` or `scripts/`. The selected and omitted test files and
+                    the reason are recorded in the validation's `test_selection`. Without
+                    `related`, the full suite runs.
+      post_integration:
+        type: array
+        uniqueItems: true
+        description: >
+          Fixed actions run in the integration target checkout after its merge commit, while
+          retaining the exec/lifecycle lock. Failure is recorded without undoing integration.
+          Each ID may appear only once; arbitrary commands, arguments and repositories are rejected.
+        items:
+          type: object
+          additionalProperties: false
+          required: [id, paths]
+          properties:
+            id:
+              type: string
+              enum: [build-dist]
+              description: Runs npm run build with fixed argv (no shell).
+            paths:
+              type: array
+              minItems: 1
+              items:
+                type: string
+                pattern: "\\S"
+              description: >
+                Repository-relative globs (`**`, `*`, `?`, `{a,b}`) selecting the action from
+                the actual integration commit diff, including deletions and both rename paths.
+      commit_hook_skips:
+        type: array
+        description: >
+          Git hook commands (lefthook command names) that the runner's integration commit skips
+          through `LEFTHOOK_EXCLUDE` when every parent validation in `covered_by` was recorded as
+          passed for the run. Manual commits are not affected.
+        items:
+          type: object
+          additionalProperties: false
+          required: [hook, covered_by]
+          properties:
+            hook:
+              type: string
+              pattern: "^[A-Za-z0-9_.-]+$"
+            covered_by:
+              type: array
+              minItems: 1
+              items:
+                type: string
+                minLength: 1
+              description: Labels (`<id>` or `<repo>:<id>`) from `parent_validations`.
+      mechanical_result:
+        type: boolean
+        default: false
+        description: >
+          When true, the runner writes an edit result from executor evidence without invoking the
+          reporter agent if the outcome is complete and the executor supplied `final_message`.
+          Review results, blocked outcomes, and rendering failures still use the reporter.
+      parent_validation_concurrency:
+        type: integer
+        minimum: 1
+        description: >
+          Maximum number of work items whose parent validations may run at the same time for one
+          project (default 1). The limit holds within one `exec run` process and across the
+          processes that share the project's exec-run lock (a primary run and its `--join` runs).
+          Executor and reporter stages stay parallel; only parent validations wait for a slot.
+
+  RunDefaults:
+    type: object
+    additionalProperties: false
+    minProperties: 1
+    properties:
+      register_execution:
+        type: string
+        enum: [in-place, worktree]
+        description: >
+          Default execution location for `exec run --register`. `--worktree` and `--in-place`
+          override this value. When omitted, the historical `in-place` behavior is retained for
+          compatibility with existing repositories.
+      grade_execution:
+        type: string
+        enum: [in-place, worktree]
+        description: >
+          Default execution location for `grade run`, named after `register_execution`.
+          `--worktree` and `--in-place` override this value. With `worktree`, grade results are
+          committed on a dedicated worktree branch and integrated into the current branch once at
+          the end of the run. When omitted, the historical `in-place` behavior is retained.
+      register_post_review:
+        type: boolean
+        default: false
+        description: >
+          Whether `exec run --register` performs a read-only completion review after worktree
+          integration and automatically closes eligible todo/issue items. `--post-review` enables
+          the same behavior for one run. This option requires worktree execution and is disabled
+          when omitted.
+      max_concurrent_runs:
+        type: integer
+        minimum: 1
+        description: >
+          Maximum number of `exec run` processes that may run at the same time for one project,
+          counting the primary run and every `exec run --register --worktree --join` run
+          (default 4). 1 disables `--join`.
+      git_index_lock_wait_seconds:
+        type: integer
+        minimum: 0
+        default: 1200
+        description: >
+          Seconds the runner's Git operations (integration and trailing-record commits) wait for
+          another process, such as a manual commit's pre-commit hook, to release index.lock before
+          failing (default 1200). After the first short retries, the wait stops early when the
+          lock file remains but no git process is running (a stale lock); the lock is never removed.
+
+  ProviderOverride:
+    type: object
+    additionalProperties: false
+    minProperties: 1
+    description: >
+      Provider-scoped override. Each present key fully replaces the matching top-level
+      (global) value for members of this provider; absent keys fall back to the global value.
+      command_template / command_params have no global counterpart.
+    properties:
+      command_template:
+        type: string
+        minLength: 1
+        description: >
+          Non-interactive launch command template for this provider's agents. Built-in
+          placeholders {nickname}, {mode}, and {proficiency} expand to the member's
+          attributes; additional placeholders are resolved from command_params. A member
+          whose provider has no command_template and who has no command override is not
+          an exec run --auto candidate. Unresolved placeholders after expansion are a
+          validation error. Must not contain credentials or machine-local paths.
+      command_params:
+        $ref: "#/$defs/CommandParams"
+        description: >
+          Extra template variables resolved by member attributes. Resolution precedence is
+          by_nickname, then by_proficiency, then by_mode.
+      allow_commands:
+        type: array
+        minItems: 1
+        uniqueItems: true
+        description: >
+          claude and opencode only. Extra permission rules for edit-mode launch commands.
+          claude appends them as --allowedTools (deny rules in settings.edit.json still take
+          precedence); opencode adds them as bash allow rules to the launched agent's permission.bash through
+          the OPENCODE_CONFIG_CONTENT environment variable, after the agent definition's
+          "*": deny. Either way they survive `config scaffold --force`.
+        items:
+          type: string
+          pattern: "^Bash\\([^'\\\\\\r\\n]+\\)$"
+      rate_limit_detection:
+        $ref: "#/$defs/AgentErrorDetection"
+        description: "Provider-specific failure signals. Prefer stderr_patterns over generic exit_codes."
+      connection_error_detection:
+        $ref: "#/$defs/AgentErrorDetection"
+        description: >
+          Provider-specific connection failure signals. Prefer stderr_patterns over generic
+          exit_codes so ordinary agent failures are not treated as unavailable providers.
+      rate_limit_policy:
+        $ref: "#/$defs/RateLimitPolicy"
+        description: "Provider-specific retry / fallback / block policy."
+      max_concurrency:
+        type: integer
+        minimum: 1
+        description: >
+          Maximum number of this provider's agents allowed to run concurrently within a single
+          exec run round. Caps a provider that shares a constrained resource (e.g. opencode's
+          local single-model Ollama host) without lowering the global --parallel for other
+          providers. When a round would exceed this, the extra tasks are deferred to a later
+          round. Absent means no per-provider limit.
+      agent_timeout_seconds:
+        type: integer
+        minimum: 1
+        maximum: 2147483
+        description: >
+          Seconds one launch of this provider's agent CLI may run. When the limit is reached
+          the runner stops the CLI's process group with SIGTERM, then SIGKILL after 10
+          seconds, and blocks the run with a reason that names this key. Absent means no
+          limit: the runner waits until the CLI exits.
+
+  CommandParams:
+    type: object
+    additionalProperties: false
+    minProperties: 1
+    description: >
+      Template variable tables resolved by member attributes. Each table maps an
+      attribute value (member mode, proficiency, or nickname) to a set of placeholder
+      name / value pairs used to expand command_template. Higher-priority layers override
+      lower-priority layers in the order by_nickname, by_proficiency, by_mode.
+    properties:
+      by_mode:
+        type: object
+        minProperties: 1
+        description: "Variables selected by the member's mode."
+        propertyNames:
+          enum: ["edit", "review", "report"]
+        additionalProperties:
+          $ref: "#/$defs/CommandVariableSet"
+      by_proficiency:
+        type: object
+        minProperties: 1
+        description: >
+          Variables selected by the member's proficiency. Frontier members require an explicit
+          frontier entry before launch; use an empty mapping when no extra variables are needed.
+        propertyNames:
+          $ref: "./exec-common.schema.yaml#/$defs/Proficiency"
+        properties:
+          frontier:
+            anyOf:
+              - $ref: "#/$defs/CommandVariableSet"
+              - const: {}
+        additionalProperties:
+          $ref: "#/$defs/CommandVariableSet"
+      by_nickname:
+        type: object
+        minProperties: 1
+        description: "Variables selected by the member's exact nickname."
+        propertyNames:
+          pattern: "^[a-z0-9][a-z0-9_-]{0,62}$"
+        additionalProperties:
+          $ref: "#/$defs/CommandVariableSet"
+
+  CommandVariableSet:
+    type: object
+    minProperties: 1
+    description: "Placeholder name to value pairs. Values are inserted into command_template as-is."
+    propertyNames:
+      pattern: "^[a-z][a-z0-9_]*$"
+    additionalProperties:
+      type: string
+      minLength: 1
+
+  AgentErrorDetection:
+    type: object
+    additionalProperties: false
+    description: "Exit codes and output patterns that identify a configured agent failure class."
+    properties:
+      exit_codes:
+        type: array
+        uniqueItems: true
+        description: >
+          Exit codes treated as the configured failure signal. Avoid generic codes such as 1:
+          most agent CLIs also use exit 1 for ordinary failures and for the agent's own block
+          signal, so a bare exit 1 cannot identify one failure class. Prefer stderr_patterns,
+          or set provider-specific codes under providers.<name>.
+        items:
+          type: integer
+      stderr_patterns:
+        type: array
+        uniqueItems: true
+        items:
+          type: string
+          minLength: 1
+      stderr_requires_nonzero_exit:
+        type: boolean
+        description: >
+          Optional. When true (the default), stderr_patterns only count as the configured
+          failure signal if the agent process also exited non-zero. This avoids false positives
+          where a successful run echoes a pattern phrase. Set to false to match regardless of
+          exit code.
+
+  RateLimitPolicy:
+    type: object
+    additionalProperties: false
+    required:
+      - on_non_critical
+      - on_critical
+    description: "Behavior when an agent returns a rate-limit signal during exec run."
+    properties:
+      cooldown_seconds:
+        type: object
+        additionalProperties: false
+        minProperties: 1
+        description: >
+          Explicit fallback cooldowns used only when a retryable provider signal has no reset
+          timestamp or retry-after value. Omitted kinds remain blocked without an estimated
+          resume time. quota_exhausted is intentionally unsupported because it is not an
+          automatic-resume target.
+        properties:
+          rate_limit:
+            type: number
+            exclusiveMinimum: 0
+          session_limit:
+            type: number
+            exclusiveMinimum: 0
+          overloaded:
+            type: number
+            exclusiveMinimum: 0
+          timeout:
+            type: number
+            exclusiveMinimum: 0
+          oom:
+            type: number
+            exclusiveMinimum: 0
+      pinned:
+        type: object
+        additionalProperties: false
+        description: >
+          Recovery for an agent selected by nickname. CLI --on-rate-limit and fallback stage
+          flags override these values. Omitted action preserves the historical rate-limit stop
+          behavior. The fallback nicknames also handle configured connection errors independently
+          of action.
+        properties:
+          action:
+            type: string
+            enum: [stop, wait, fallback]
+          max_wait_seconds:
+            type: number
+            minimum: 0
+            description: Maximum wait for reset/retry-after/cooldown (default 28800 seconds).
+          fallback_executor_by:
+            type: string
+            pattern: "^[a-z0-9][a-z0-9_-]{0,62}$"
+          fallback_reporter_by:
+            type: string
+            pattern: "^[a-z0-9][a-z0-9_-]{0,62}$"
+      on_non_critical:
+        type: object
+        additionalProperties: false
+        required:
+          - action
+        description: >
+          Compatibility-only field, still required by this schema. Ignored at runtime:
+          automatic agent selection uses on_critical.retry for all tasks, regardless of
+          critical-path membership. Keep action: skip in existing configurations.
+        properties:
+          action:
+            const: "skip"
+            description: "Compatibility value only; does not skip tasks at runtime."
+      on_critical:
+        type: object
+        additionalProperties: false
+        required:
+          - action
+        description: >
+          Retry policy used by automatic agent selection for all tasks, regardless of
+          critical-path membership. The on_critical name is retained for compatibility.
+        properties:
+          action:
+            type: string
+            enum: ["try_next", "block"]
+            description: >
+              try_next: retry with the next agent candidate.
+              block: immediately record a block event without retrying.
+          retry:
+            $ref: "#/$defs/RetryPolicy"
+            description: "Retry configuration. Required when action is try_next."
+          on_exhausted:
+            type: string
+            enum: ["block"]
+            description: >
+              Action when all agent candidates are exhausted after max_attempts.
+              block: record a block event and surface the failure to the human.
+
+  RetryPolicy:
+    type: object
+    additionalProperties: false
+    required:
+      - max_attempts
+      - initial_wait_seconds
+      - backoff_multiplier
+      - max_wait_seconds
+    description: "Exponential backoff configuration for rate-limit retries."
+    properties:
+      max_attempts:
+        type: integer
+        minimum: 1
+        description: "Total number of attempts including the initial one and all retries."
+      initial_wait_seconds:
+        type: number
+        exclusiveMinimum: 0
+        description: "Wait time in seconds before the first retry."
+      backoff_multiplier:
+        type: number
+        exclusiveMinimum: 1
+        description: >
+          Multiplier applied to wait time after each failed attempt.
+          Example: initial=60, multiplier=3 -> 60s -> 180s -> 540s.
+      max_wait_seconds:
+        type: number
+        exclusiveMinimum: 0
+        description: "Upper bound for the wait time between retries."

@@ -1,0 +1,80 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/ifx-index.schema.yaml
+id: ifx-index
+type: api
+title: SpecDojo 外部システムI/F一覧
+status: ready
+rulebook: specdojo:ifx-index-rulebook
+based_on: []
+supersedes: []
+
+# 対象の範囲は AI provider CLI と Git/GitHub のコマンド連携とする。
+# 人と AI Agent が同じ仕様・作業結果を引き継ぐための境界を整理する。
+# 特定 provider・モデル・ホスティング先を必須化せず、業務上の採否・公開可否は人間が判断する。
+# 外部 CLI の内部通信、内部ファイル操作、全依存パッケージの列挙は本一覧の対象外。
+# 以下のタイミング・失敗時の扱いは設計入力の仮定であり、現行実装の保証を表さない。
+# 公開対象は本一覧と対応する詳細仕様ドキュメント。社外へは当面公開しない。
+# 実運用の採否は詳細契約の整備後に決める。
+# 未整備・未確認の契約を解消済みとして公開しない。
+
+interfaces:
+  # 依頼と実行結果の受け渡しを一契約としてまとめる。
+  # provider ごとの起動・出力・認証条件は詳細仕様へ委譲する。
+  - name: AI provider CLI への仕様作成・検証作業の依頼
+    source: SpecDojo の作業実行機能
+    target: 利用者が選択した AI provider CLI
+    direction: bidirectional
+    kind: コマンド
+    # 依頼文・診断・構造化報告を含むため、全体を JSON とみなさない。
+    format: その他
+    timing: 人が指定した作業、または合意した実行計画の対象作業を開始する時
+    error_handling: >-
+      起動失敗・出力欠落・利用制限時は完了扱いにせず、既存の成果物変更と実行記録を確認する。
+      再実行による利用枠消費・重複変更を考慮し、作業担当へ再開判断を引き継ぐ。
+      認証とエラー識別・回復条件は詳細仕様を参照する。
+    spec_ref: ifx-cmd-ai-provider-cli
+    # タイムアウト時間・最大並列数の設定参照表現と未決定事項は、
+    # 管理記録 [[prj-0001:pjr-h90h-ifx-cmd-ai-provider-cli-refine-confirmed-kata|PJR-H90H]] で追跡する。
+    # 契約内容・実行境界を照合し、起動・失敗分類・報告解析の検証観点を整理する。
+
+  # ローカルの変更履歴とリモートの共有状態は失敗時の確認対象が異なるため分ける。
+  - name: Git による成果物の作業分離・変更履歴の管理
+    source: SpecDojo の成果物管理機能
+    target: Git CLI とローカルリポジトリ
+    direction: bidirectional
+    kind: コマンド
+    # 作業分離・履歴記録の要求と状態・差分・操作結果を扱う。
+    format: その他
+    timing: 対象作業の環境を分離する時、または成果物の変更を確認して履歴へ記録する時
+    error_handling: >-
+      競合・権限不足・操作結果不明時は作業場所、既存の変更と履歴を照合する。
+      変更を破棄せず、作業担当へ競合解消・権限確認・再開判断を引き継ぐ。
+    spec_ref: ifx-cmd-git-cli
+    # 詳細契約は ifx-cmd-git-cli（draft）で整理した。未決（時間上限・並列数・出力解析失敗の共通処置）は
+    # 同文書の `_UNDECIDED_` が正本で、[[prj-0001:pjr-cjmn-ifx-cmd-git-github|PJR-CJMN]] の対応結果で追跡する。
+    # リモート通信を要する操作はこのローカル契約へ混ぜない。
+    # 外部結合テスト着手前に結果照合・競合時の期待結果を確認するまで、当該経路の受入を保留する。
+
+  - name: GitHub との成果物共有状態の確認・更新
+    source: SpecDojo の成果物管理機能
+    target: gh CLI を介した GitHub
+    direction: bidirectional
+    kind: コマンド
+    # 操作要求と共有状態・受付結果を扱う。形式は操作別の契約で確定する。
+    format: その他
+    timing: 共有状態を確認する時、または人の判断条件を満たした成果物の共有操作を要求する時
+    error_handling: >-
+      接続失敗・認証拒否・権限不足・受付結果不明時は共有完了扱いにしない。
+      作業担当がリモート状態とローカル記録を照合し、認証・権限の復旧と再開判断を行う。
+      結果を確認する前に重複する共有操作を先行させない。
+    spec_ref: ifx-cmd-github-cli
+    # 詳細契約は ifx-cmd-github-cli（draft）で整理した。SpecDojo が gh・push・fetch を呼ぶ実装はなく、
+    # 書き込み操作（PR作成・同期等）の許可範囲、受付結果の判定、Git によるリモート転送との方式分担は
+    # 同文書の `_UNDECIDED_` が正本で、[[prj-0001:pjr-cjmn-ifx-cmd-git-github|PJR-CJMN]] の対応結果で追跡する。
+    # 外部結合テスト着手前に接続・認証拒否・受付結果不明時の期待結果を確認するまで受入を保留する。
+
+# 上記 Git・GitHub 連携の詳細契約は ifx-cmd-git-cli・ifx-cmd-github-cli に作成した（PJR-CJMN、draft）。
+# 未決事項は PJR-CJMN で追う。外部結合テスト計画の確定前に、両契約の未決と受入条件を確認する。
+# 登録後は該当コメントを実在する作業・管理レコードの参照へ付け替え、担当・期日・進捗は Schedule、
+# 採否・公開判断は決定記録で管理する。
+# 上記設計仮定は詳細契約へ照合し、利用場面・業務影響、採否・公開条件を確認する。
+# 新たな外部連携が必要になった場合は範囲を確認して追加し、実装・結合テスト対象の変更へ反映する。

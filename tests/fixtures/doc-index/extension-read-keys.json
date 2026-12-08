@@ -1,0 +1,4 @@
+{
+  "description": "VS Code 拡張が .specdojo/doc-index.json から読むキー。拡張のソースとの一致は拡張の test/doc-index-contract.test.ts、schema との一致は root の tests/src/docs/doc-index-schema.test.ts、この写しと root の tests/fixtures/doc-index/extension-read-keys.json の一致は root の tests/repo/vscode-fixture-sync.test.ts が確かめる。",
+  "keys": ["entries"]
+}

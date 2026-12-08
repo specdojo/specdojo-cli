@@ -1,0 +1,375 @@
+import { spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { gitEnvironment } from "../shared/git-environment.js";
+import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
+import { repoResolverContextForProject, resolveCatalogFilePath } from "../shared/repo-resolver.js";
+import { fileURLToPath } from "node:url";
+import type { GradeResult } from "../shared/grade-result.js";
+import {
+  gradeContentHash,
+  gradeFindingDisplayMessage,
+  gradeResultPathForDocument,
+  parseGradeResult,
+} from "../shared/grade-result.js";
+
+// review フェーズの前段で runner が行う grade の実行判断と、その結果を review plan へ提示する
+// 文面を扱う（PJR-KCMH）。評価は grade が 1 回だけ行い、review は評価結果を事実として受け取る
+// （PJR-2ZVS）。鮮度は評価対象の content_hash と評価結果サイドカーの content_hash で判定する。
+
+export type ReviewGradeTarget = "kata" | "deliverable";
+
+export type ReviewGradeFreshness =
+  | { state: "fresh"; sidecarPath: string; result: GradeResult }
+  | { state: "stale"; sidecarPath: string; result: GradeResult }
+  | { state: "missing"; sidecarPath: string }
+  | { state: "unresolved"; reason: string }
+  | { state: "unreadable"; sidecarPath?: string; reason: string };
+
+export type ReviewGradeOutcome =
+  | { action: "skipped" }
+  | { action: "executed"; runId: string }
+  | { action: "failed"; runId: string; detail: string; attempts: number }
+  | { action: "not-run"; detail: string };
+
+export type ReviewGradeAction = { run: true } | { run: false; outcome: ReviewGradeOutcome };
+
+export type ReviewGradeInvoke = (
+  command: string,
+  args: readonly string[],
+  cwd: string,
+) => Promise<{ exitCode: number; stderr: string }>;
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/**
+ * Classify a stored grade against the current content of its subject. Only content_hash decides
+ * freshness here; comparison-source changes are left to `grade list --dependency-changed`.
+ */
+export function classifyReviewGrade(opts: {
+  content: string;
+  sidecarPath: string;
+  sidecarContent: string | undefined;
+}): ReviewGradeFreshness {
+  const { content, sidecarPath, sidecarContent } = opts;
+  if (sidecarContent === undefined) return { state: "missing", sidecarPath };
+  let result: GradeResult;
+  try {
+    result = parseGradeResult(sidecarContent, sidecarPath);
+  } catch (error) {
+    return { state: "unreadable", sidecarPath, reason: errorMessage(error) };
+  }
+  return result.content_hash === gradeContentHash(content)
+    ? { state: "fresh", sidecarPath, result }
+    : { state: "stale", sidecarPath, result };
+}
+
+/** Read the subject and its sidecar from disk and classify the stored grade. */
+export function reviewGradeFreshness(opts: {
+  subjectPath: string;
+  projectId: string;
+  rootDir: string;
+}): ReviewGradeFreshness {
+  const { subjectPath, projectId, rootDir } = opts;
+  if (!subjectPath) return { state: "unresolved", reason: "評価対象のパスを解決できない" };
+  // 宣言したリポジトリの評価対象（`<repo>:<path>`）はそのリポジトリの中で読み、評価結果は
+  // プロジェクト側の保存先から引く（PJR-WAXV）。
+  let absolute: string;
+  try {
+    absolute = isRepoQualifiedPath(subjectPath)
+      ? resolveCatalogFilePath(repoResolverContextForProject(rootDir, projectId), subjectPath)
+      : join(rootDir, subjectPath);
+  } catch (error) {
+    return { state: "unresolved", reason: errorMessage(error) };
+  }
+  if (!existsSync(absolute)) {
+    return { state: "unresolved", reason: `評価対象が存在しない: ${subjectPath}` };
+  }
+  let sidecarPath: string;
+  let content: string;
+  try {
+    content = readFileSync(absolute, "utf8");
+    sidecarPath = gradeResultPathForDocument({
+      documentPath: absolute,
+      project: projectId,
+      rootDir,
+    });
+  } catch (error) {
+    return { state: "unresolved", reason: errorMessage(error) };
+  }
+  let sidecarContent: string | undefined;
+  try {
+    sidecarContent = existsSync(sidecarPath) ? readFileSync(sidecarPath, "utf8") : undefined;
+  } catch (error) {
+    return { state: "unreadable", sidecarPath, reason: errorMessage(error) };
+  }
+  return classifyReviewGrade({ content, sidecarPath, sidecarContent });
+}
+
+/**
+ * Decide whether the runner grades the subject before the review plan is written. A fresh grade is
+ * reused; an unresolved subject cannot be graded.
+ */
+export function decideReviewGradeAction(opts: {
+  freshness: ReviewGradeFreshness;
+  dryRun: boolean;
+}): ReviewGradeAction {
+  const { freshness, dryRun } = opts;
+  if (freshness.state === "fresh") return { run: false, outcome: { action: "skipped" } };
+  if (freshness.state === "unresolved") {
+    return { run: false, outcome: { action: "not-run", detail: freshness.reason } };
+  }
+  if (dryRun)
+    return { run: false, outcome: { action: "not-run", detail: "dry-run のため実行しない" } };
+  return { run: true };
+}
+
+export function reviewGradeRunId(taskId: string, now: Date): string {
+  const safeTaskId = taskId.replace(/[^A-Za-z0-9-]+/g, "-").replace(/^-+|-+$/g, "") || "task";
+  const stamp = now
+    .toISOString()
+    .replace(/[-:]/g, "")
+    .replace(/\.\d+Z$/, "Z");
+  return `review-${safeTaskId}-${stamp}`;
+}
+
+export function reviewGradeArgs(opts: {
+  runId: string;
+  projectId: string;
+  target: ReviewGradeTarget;
+  subjectPath: string;
+  by?: string;
+  execDefaultsPath?: string;
+}): string[] {
+  const args = [
+    "grade",
+    "run",
+    "--isolate-pipeline-state",
+    // The review grade writes into the task worktree that the runner commits; never a nested
+    // grade worktree, whatever run.grade_execution says (PJR-SG6X).
+    "--in-place",
+    "--if-busy",
+    "wait",
+    "--run-id",
+    opts.runId,
+    "--project",
+    opts.projectId,
+    "--target",
+    opts.target,
+  ];
+  // kata の対象範囲は --kind で決まる。評価対象の種類を問わず受け付けるよう all を渡す。
+  if (opts.target === "kata") args.push("--kind", "all");
+  args.push("--path", opts.subjectPath);
+  if (opts.by) args.push("--by", opts.by);
+  if (opts.execDefaultsPath) args.push("--exec-defaults", opts.execDefaultsPath);
+  return args;
+}
+
+const defaultInvoke: ReviewGradeInvoke = (command, args, cwd) =>
+  new Promise((resolvePromise) => {
+    const child = spawn(command, [...args], {
+      cwd,
+      env: gitEnvironment(),
+      stdio: ["ignore", "inherit", "pipe"],
+    });
+    let stderr = "";
+    child.stderr?.on("data", (chunk: Buffer) => {
+      const text = chunk.toString("utf8");
+      stderr += text;
+      process.stderr.write(text);
+    });
+    child.on("error", (error) => resolvePromise({ exitCode: 1, stderr: errorMessage(error) }));
+    child.on("close", (code) => resolvePromise({ exitCode: code ?? 1, stderr }));
+  });
+
+function lastLine(text: string): string {
+  const lines = text
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return lines.at(-1) ?? "";
+}
+
+// grade の出力の形式の誤りなど一過性の失敗に備え、review の前の grade は合計この回数まで試す
+// （PJR-M18B）。各試行は別の run id を使い、失敗した試行の状態を引き継がない。
+export const REVIEW_GRADE_MAX_ATTEMPTS = 3;
+
+export function reviewGradeAttemptRunId(runId: string, attempt: number): string {
+  return attempt <= 1 ? runId : `${runId}-a${attempt}`;
+}
+
+/**
+ * Runner-side grade before a review plan is generated. The executor never grades (PJR-2ZVS 3.6).
+ * A failed grade is retried up to maxAttempts times. Failures are reported in the outcome instead
+ * of thrown; the runner then blocks the review task instead of completing it (PJR-M18B).
+ */
+export async function ensureReviewGrade(opts: {
+  taskId: string;
+  projectId: string;
+  subjectPath: string;
+  target: ReviewGradeTarget;
+  repoRoot: string;
+  dryRun: boolean;
+  now?: Date;
+  invoke?: ReviewGradeInvoke;
+  by?: string;
+  execDefaultsPath?: string;
+  maxAttempts?: number;
+}): Promise<ReviewGradeOutcome> {
+  const freshness = reviewGradeFreshness({
+    subjectPath: opts.subjectPath,
+    projectId: opts.projectId,
+    rootDir: opts.repoRoot,
+  });
+  const decision = decideReviewGradeAction({
+    freshness:
+      freshness.state === "fresh" && freshness.result.target !== opts.target
+        ? { ...freshness, state: "stale" }
+        : freshness,
+    dryRun: opts.dryRun,
+  });
+  if (!decision.run) return decision.outcome;
+
+  const subjectKey = createHash("sha256").update(opts.subjectPath).digest("hex").slice(0, 10);
+  const baseRunId = reviewGradeRunId(`${opts.taskId}-${subjectKey}`, opts.now ?? new Date());
+  const invoke = opts.invoke ?? defaultInvoke;
+  const maxAttempts = Math.max(1, Math.floor(opts.maxAttempts ?? REVIEW_GRADE_MAX_ATTEMPTS));
+  for (let attempt = 1; ; attempt += 1) {
+    const runId = reviewGradeAttemptRunId(baseRunId, attempt);
+    const detail = await invokeReviewGrade(opts, runId, invoke);
+    if (detail === undefined) return { action: "executed", runId };
+    if (attempt >= maxAttempts) return { action: "failed", runId, detail, attempts: attempt };
+    process.stderr.write(`[grade] attempt ${attempt}/${maxAttempts} failed; retrying: ${detail}\n`);
+  }
+}
+
+/** Run one grade attempt. Returns undefined on success, or the failure detail. */
+async function invokeReviewGrade(
+  opts: {
+    projectId: string;
+    subjectPath: string;
+    target: ReviewGradeTarget;
+    repoRoot: string;
+    by?: string;
+    execDefaultsPath?: string;
+  },
+  runId: string,
+  invoke: ReviewGradeInvoke,
+): Promise<string | undefined> {
+  const args = reviewGradeArgs({
+    runId,
+    projectId: opts.projectId,
+    target: opts.target,
+    subjectPath: opts.subjectPath,
+    by: opts.by,
+    execDefaultsPath: opts.execDefaultsPath,
+  });
+  try {
+    // Resolve the entrypoint from this package, never from the consumer repository.
+    const javascript = fileURLToPath(new URL("../specdojo.js", import.meta.url));
+    const entryArgs = existsSync(javascript)
+      ? [javascript]
+      : ["--import", "tsx", fileURLToPath(new URL("../specdojo.ts", import.meta.url))];
+    const { exitCode, stderr } = await invoke(
+      process.execPath,
+      [...entryArgs, ...args],
+      opts.repoRoot,
+    );
+    if (exitCode === 0) return undefined;
+    const reason = lastLine(stderr);
+    return `${opts.subjectPath}: exit ${exitCode}${reason ? `: ${reason}` : ""}`;
+  } catch (error) {
+    return `${opts.subjectPath}: ${errorMessage(error)}`;
+  }
+}
+
+function outcomeLine(outcome: ReviewGradeOutcome | undefined): string | undefined {
+  if (!outcome) return undefined;
+  switch (outcome.action) {
+    case "skipped":
+      return "- runner の grade 実行: 省略した（評価対象の `content_hash` が評価結果と一致したため、既存の評価結果を使う）";
+    case "executed":
+      return `- runner の grade 実行: 実行した（run id: \`${outcome.runId}\`）`;
+    case "failed":
+      return `- runner の grade 実行: ${outcome.attempts} 回試して失敗した（最後の run id: \`${outcome.runId}\`; ${outcome.detail}）。runner はこの review タスクを完了にせず blocked にする`;
+    case "not-run":
+      return `- runner の grade 実行: 実行していない（${outcome.detail}）`;
+  }
+}
+
+function freshnessLine(freshness: ReviewGradeFreshness): string {
+  switch (freshness.state) {
+    case "fresh":
+      return "- 鮮度: 最新（評価対象の `content_hash` が評価結果の `content_hash` と一致する）";
+    case "stale":
+      return "- 鮮度: 最新でない（評価対象の `content_hash` が評価結果の `content_hash` と一致しない）。以下は変更前の内容に対する評価結果であり、現在の内容の評価ではない";
+    case "missing":
+      return "- 鮮度: 評価結果がない（評価結果サイドカーが存在しない）";
+    case "unresolved":
+      return `- 鮮度: 確認できない（${freshness.reason}）`;
+    case "unreadable":
+      return `- 鮮度: 確認できない（評価結果サイドカーを読み取れない: ${freshness.reason}）`;
+  }
+}
+
+function inlineText(value: string): string {
+  return value.replace(/\s+/g, " ").trim();
+}
+
+function gradeResultLines(result: GradeResult): string[] {
+  const counts = result.finding_counts;
+  const lines = [
+    `- \`verdict\`: \`${result.verdict}\``,
+    `- \`score\`: ${result.score}`,
+    `- \`graded_at\`: ${result.graded_at}（\`graded_by\`: ${result.graded_by}）`,
+    `- finding 件数: blocker ${counts.blocker ?? 0} / major ${counts.major ?? 0} / minor ${counts.minor ?? 0} / note ${counts.note ?? 0}`,
+    "",
+    "grade が判定した観点（全観点）:",
+    "",
+  ];
+  const viewpoints = Object.entries(result.viewpoints).sort(([a], [b]) => a.localeCompare(b));
+  if (viewpoints.length === 0) {
+    lines.push("- なし");
+  } else {
+    lines.push("| 観点 | level | score |", "| --- | --- | --- |");
+    for (const [id, value] of viewpoints) {
+      lines.push(`| \`${id}\` | ${value.level} | ${value.score} |`);
+    }
+  }
+  lines.push("", "finding:", "");
+  if (result.findings.length === 0) {
+    lines.push("- なし");
+  } else {
+    for (const finding of result.findings) {
+      lines.push(
+        `- \`${finding.id}\` [${finding.severity}/\`${finding.rule}\`; line=${finding.line}]: ${inlineText(gradeFindingDisplayMessage(finding))}`,
+      );
+    }
+  }
+  return lines;
+}
+
+/**
+ * Render the grade result presented in a review plan. The wording states facts that grade has
+ * already settled; it does not ask the reviewer to re-evaluate viewpoints or to raise findings
+ * again. Every viewpoint in the result is listed regardless of its evaluation class.
+ */
+export function renderReviewGradeSummary(
+  freshness: ReviewGradeFreshness,
+  outcome?: ReviewGradeOutcome,
+): string {
+  const lines = [
+    "runner が review の前に確認した評価結果を次に示す。これは grade が確定済みの事実であり、review で観点を評価し直したり、同じ finding を改めて指摘したりしない。",
+    "",
+  ];
+  const runLine = outcomeLine(outcome);
+  if (runLine) lines.push(runLine);
+  lines.push(freshnessLine(freshness));
+  if (freshness.state === "fresh" || freshness.state === "stale") {
+    lines.push(...gradeResultLines(freshness.result));
+  }
+  return lines.join("\n");
+}

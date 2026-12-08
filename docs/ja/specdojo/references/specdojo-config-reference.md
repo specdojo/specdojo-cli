@@ -1,0 +1,561 @@
+---
+specdojo:
+  id: specdojo:specdojo-config-reference
+  type: reference
+  status: draft
+---
+
+# SpecDojo設定リファレンス
+
+SpecDojo Configuration Reference
+
+`.specdojo/specdojo.config.json` のキー、既定値、パスの基準、利用するコマンドを一覧します。設定の型とパス解決の正本は CLI 実装です。
+
+**対象範囲**
+
+- `.specdojo/specdojo.config.json` のトップレベル、project、`run`、`repos`、`external_projects`、`references` の設定キー
+- `.specdojo/specdojo.local.config.json` で上書きできるキーと優先順位
+
+**ここで引けるもの**
+
+- 各キーの役割、既定値、パスの基準、必要とする主なコマンド
+- register だけの最小構成から catalog / schedule / exec へ進むときに追加するキー
+
+**詳細の参照先**
+
+- 初期導入の手順は [[specdojo:quick-start-guide|Quick Startガイド]]、agent と provider の設定は [[specdojo:exec-config-guide|exec設定ガイド]] を参照してください。
+- 標準配置は [[specdojo:directory-layout-reference|ディレクトリレイアウトリファレンス]]、個別コマンドは [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
+
+## 1. 最小構成
+
+`npx specdojo config init` は、register を開始できる次の最小構成を生成します。catalog や schedule の未使用キーは生成しません。
+
+あわせて、markdownlint の設定がなければリポジトリ直下に `.markdownlint.yaml` を生成します。
+MD013・MD024・MD033・MD036・MD041・MD060 を無効にし、日本語の長い行や SpecDojo の文書構成を許容します。
+既存設定は上書きしません。既存リポジトリでは `config init --dry-run` で確認してから再実行すると追加できます。
+exec の result の commit 前検査にも、利用リポジトリに設定がないときは同じ基本規則が適用されます。
+設定の優先順位と hook / CLI2 の配置は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
+
+```json
+{
+  "version": 1,
+  "current_project": "prj-0001",
+  "projects": {
+    "prj-0001": {
+      "base_path": "docs/ja/projects/prj-0001",
+      "project_register_path": "controls/project-register",
+      "project_context": ["prj-overview"],
+      "run": {
+        "worktree_base": "../app1-specdojo-worktrees"
+      }
+    }
+  }
+}
+```
+
+この構成では `config init`、`register scaffold` / `add` / `build`、`dashboard build`、`exec plan --register` を利用できます。catalog へ進むときは `catalog_path`、schedule へ進むときは後述の関連キーを段階的に追加します。
+
+最小構成は `repos` を含みません。プロダクトリポジトリ（既定の別リポジトリ構成では `../app1`）をタスクの変更対象にする場合は、`config init` の次の手順の案内に従い、後述の「`repos`のキー」を追加します。生成時に存在しないリポジトリを宣言すると設定の読み込みがエラーになるため、雛形には書き込みません。
+
+## 2. トップレベルのキー
+
+| キー                 | 必須 | 既定値                                 | 役割・利用箇所                                                                                                       |
+| -------------------- | ---- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `version`            | 必須 | なし。現行値は `1`                     | 設定形式のバージョンです。すべての config 利用コマンドが検証します。                                                 |
+| `current_project`    | 任意 | コマンドにより `projects` の先頭を使用 | `--project` と `SPECDOJO_PROJECT` を省略したときの対象 project です。                                                |
+| `agent_members_path` | 任意 | `.specdojo/agent-members.yaml`         | 全 project が共有する保護済み agent 定義です。`.specdojo/` 配下の YAML だけを指定できます。                          |
+| `kata_authority`     | 任意 | リポジトリのディレクトリ名             | 利用者が新しく作る kata のリポジトリ単位の authority です。英小文字・数字・ハイフンで指定します。                    |
+| `kata_locale`        | 任意 | `ja`                                   | SpecDojo の kata（rulebook・standard・recipe・sample・template）の言語です。`ja` か `en` を指定します。              |
+| `projects`           | 必須 | なし                                   | project ID をキー、project 設定を値とするオブジェクトです。複数 project を1ファイルで扱えます。                      |
+| `external_projects`  | 任意 | なし                                   | 別リポジトリの project をローカルの別名で宣言します。`register add`・`orchestrator launch`・文書サイトが使用します。 |
+| `references`         | 任意 | なし                                   | 読むだけのディレクトリを別名で宣言します。`orchestrator launch` が使用します。                                       |
+
+対象 project の一般的な解決順序は、`--project <id>`、`SPECDOJO_PROJECT`、`current_project`、`projects` の先頭です。一部のコマンドは `current_project` を参照せず `projects` の先頭へフォールバックするため、複数 project では `--project` を明示してください。
+
+`kata_authority` は project ごとではなくリポジトリ全体で共有します。省略時は元リポジトリのディレクトリ名を小文字・ハイフン形式へ正規化した値です。worktree でも元リポジトリの名前を使います。利用者の kata は `docs/ja/specdojo/<種類>s/<kata_authority>/` 配下に置かれ、この authority の ID だけを利用者リポジトリから解決します。値は英小文字から始め、英小文字・数字・ハイフンだけを使います。project ID と区別するため `prj-` で始めず、SpecDojo 本体専用の `specdojo` も使いません。0.4.4 のあいだは旧 `docs/ja/kata/` も移行元として読みます。
+
+`kata_locale` もリポジトリ全体で共有します。kata の解決では選んだ言語の variant（`docs/<locale>/specdojo/` 配下の同じ id・同じ相対パスの文書）を先に探し、無ければ `ja` に戻ります。eject した利用リポジトリの kata が package 同梱より優先される順は変わりません。CLI の出力、オーケストレーターの案内、project の文書の置き場所（`docs/ja/projects/`）の言語は切り替えません。登録簿の template も、個票の節を日本語の見出しで扱うため `ja` を使います。`ja` と `en` 以外の値は設定の読み込みと kata の解決でエラーになります。`init` は project 名の後に言語を質問し、非対話では `--kata-locale <ja|en>` で指定します。
+
+### 2.1. `external_projects`のキー
+
+別リポジトリの登録簿へ起票する場合は、トップレベルの `external_projects` に、呼び出し元だけで使う別名をキーとして、相手のリポジトリと project ID を宣言します。
+
+```json
+{
+  "external_projects": {
+    "customer": {
+      "path": "../customer-specdojo",
+      "project_id": "prj-0002",
+      "source_url": "https://github.com/example/customer-specdojo/blob/main"
+    }
+  }
+}
+```
+
+| キー         | 必須 | 役割                                                                                                                          |
+| ------------ | ---- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `path`       | 必須 | このリポジトリのルートから相手のリポジトリへの相対パスです。                                                                  |
+| `project_id` | 必須 | 相手の `specdojo.config.json` の `projects` にある実際の project ID です。                                                    |
+| `source_url` | 任意 | 相手のリポジトリ相対のパスを後ろに足すと文書の URL になる基点です。`http://` か `https://` で始めます。文書サイトが使います。 |
+
+別名は `[a-z0-9-]+` とし、ローカルの `projects` の ID と重ねられません。`path` が空・絶対パス・ディレクトリでないファイルの場合は、設定の読み込み時にエラーにします。存在しないパスは、ローカル設定の上書き後に標準エラーへ警告を出し、設定の読み込みを続けます。同じ宣言と解決先への警告は、CLI のプロセス内で 1 回だけです。外部 project を使わない `register branch-check` や `exec validate --records-only` は、相手を checkout していなくても実行できます。
+
+相手を使う操作では、置き場がなければ別名・`project_id`・設定の `path`・解決した絶対パスを含むエラーで止まります。起票時は相手の `node_modules/.bin/specdojo` を使うため、相手に SpecDojo 0.4.2 以上が必要です。`orchestrator launch` は宣言したすべての外部リポジトリを使うため、それらが存在する必要があります。`repos` に加えて各外部リポジトリへ provider 別の編集許可を付けます。文書サイトの wikilink は後述の警告と未解決表示の扱いに従います。
+
+linked worktree（`exec run --worktree` の作業場所など）では、`path` を worktree ではなく、その worktree を持つ主の作業ツリーのルートから解決します。相手のリポジトリは主の作業ツリーの隣にあり、task の worktree の隣にはないためです。主の作業ツリーでの解決は変わりません。
+
+相手に `node_modules/.bin/specdojo` がなく、相手の `package.json` の `name` が `specdojo` の場合は、呼び出し元と同じ Node.js で `node <相手>/dist/specdojo.js` を起動します。SpecDojo 自身のリポジトリを指定する場合は、相手で `npm install` と `npm run build` を実行してください。`dist/specdojo.js` がなければ `npm run build` を案内して停止します。CLI の版はこの起動方法でも 0.4.2 以上が必要です。
+
+#### 2.1.1. リポジトリをまたぐ wikilink
+
+相手の project の文書へは、手元の文書と同じく project 修飾の doc id で `[[prj-0002:pjr-xxxx-topic|表示名]]` と書きます。別名（`customer:`）は付けません。別名は呼び出し元ごとに違ううえ、project を移しても doc id は変わらないため、移した後もリンクを書き換えずに済みます。
+
+文書サイトは、手元の doc index に無い id のうち、接頭辞が `external_projects` の `project_id` に一致するものを、相手のリポジトリの `.specdojo/doc-index.json`（無ければ相手の `projects.<project_id>.base_path` 配下の Markdown の frontmatter）で引き、`source_url` の後ろにファイルのパスを足した URL へ置き換えて新しいタブで開きます。YAML の行番号付きのエントリは `#L<行番号>` を付けます。手元の doc index にある id は手元の文書を優先します。`source_url` が無い別名、`path` に相手のリポジトリが無い場合（CI で checkout していないなど）、相手の索引に無い id は、`[[...]]` のまま表示し、文書サイトのビルドは止めません。このとき修飾付きの id（`<namespace>:<id>` の形）は、文書と id の組ごとに 1 回、id と文書のパスを含む警告（`[external-links] unresolved wikilink ...`）を出します。`path` はローカル設定の差し替えと linked worktree の規則に従います。
+
+文書サイトの上のメニューのプロジェクトの入口は、手元に `docs/ja/projects/<project-id>/` が無い project について、`external_projects` の相手の索引にある `<project-id>:prj-overview` の URL へ向けます。概要を引けない project は入口に出さず、`[project-nav] skip external project ...` の警告を出します。project の文書を持たないプロダクトリポジトリのサイトでは、これで project の入口を相手のリポジトリへ向けます。
+
+### 2.2. `references`のキー
+
+v0.10.0 から、コード・文書などを読むだけのディレクトリをトップレベルの `references` に宣言できます。全 project の対話型オーケストレーターで共有します。Git リポジトリや SpecDojo の導入は不要です。
+
+```json
+{
+  "references": {
+    "library": { "path": "../shared-library" },
+    "manuals": { "path": "../vendor-docs" }
+  }
+}
+```
+
+別名は `[a-z0-9-]+`、各値のキーは必須の `path` だけです。`path` は主の作業ツリーのルートからの相対パスで、linked worktree でも基準を変えません。存在しないパス、ファイル、絶対パスは設定の読み込み時にエラーにします。local の上書きがある場合は上書き後に検証します。
+
+参照先を実パスに解決したうえで、プロジェクトリポジトリ、全 project の `repos`、`external_projects` との一致・親子関係を拒否します。symlink 経由でも同じです。書ける範囲と読むだけの範囲を重ねないためです。`references` は `targets` のリポジトリ接頭辞にはならず、exec の executor・reviewer へ追加公開せず、worktree・setup・commit・統合の対象にもなりません。
+
+`orchestrator launch` は次の指定を加えます。
+
+| provider      | 参照先の扱い                                                                                                                                                                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `claude`      | `--add-dir` で読み取り範囲を追加し、`--disallowedTools 'Edit(//<path>/**)'` で編集を拒否します。`Edit` のパス規則は Write・NotebookEdit にも適用されます。                                                                            |
+| `codex`       | `--sandbox workspace-write` を指定し、既存の外部読み取り範囲を使います。書き込みを許す `--add-dir` に参照先を渡しません。追加の `sandbox_workspace_write.writable_roots` と、一時ディレクトリの暗黙の書き込み許可も起動時に外します。 |
+| `copilot`     | `--add-dir` と `--deny-tool 'write(<path>/**)'` を指定します。パスの glob を扱える CLI が必要です。                                                                                                                                   |
+| `antigravity` | セッションの `read_file(<path>/)` と `write_file(<path>/)` の deny を生成し、参照先を読み取り専用にします。                                                                                                                           |
+| `opencode`    | 既存の V1 権限注入と同じ形式で、選択 agent の `external_directory` に参照先を追加し、相対パスの `edit` を `deny` にします。                                                                                                           |
+
+Claude Code・Copilot・OpenCode の編集拒否は provider のファイルツールの規則です。任意の shell・MCP 経由の書き込みを OS レベルで隔離するものではありません。参照先の変更を許可する追加設定や、sandbox を解除するオプションを併用しないでください。厳密な隔離が必要な環境では参照先を読み取り専用でマウントします。規則の詳細は [Claude Code の権限](https://code.claude.com/docs/en/permissions)と [Copilot CLI の権限](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference)を参照してください。
+
+`config show` は別名・設定したパス・解決した実パス・`read-only`・共有/local の由来を表示します。
+
+## 3. projectのパスキー
+
+`projects.<project-id>` に指定するキーです。`base_path` 以外の表中のパスは、`base_path` があればそこからの相対パス、無ければリポジトリルートからの相対パスとして解決します。
+
+| キー                    | 既定値                                               | 主な役割                                                       | 必要とする主なコマンド                                       |
+| ----------------------- | ---------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------ |
+| `base_path`             | リポジトリルート                                     | project 文書に共通するパス接頭辞                               | project に紐づく各コマンド                                   |
+| `project_register_path` | なし                                                 | 個票、event、登録簿の配置先                                    | `register *`、`exec plan/run --register`                     |
+| `catalog_path`          | なし                                                 | `dct-*.yaml` と生成ビューの配置先                              | `catalog *`、`deliverable scaffold`、catalog を使う grade 等 |
+| `schedule_path`         | `schedule`                                           | strategy、track、Schedule の配置先                             | `schedule *`、schedule 対象の `exec *`                       |
+| `execution_path`        | `execution`                                          | plan、result、実行状態、grade / job run の配置先               | `exec *`、`grade *`、`job *`、`dashboard build`              |
+| `timeline_path`         | `timeline`                                           | 非推奨。旧 timeline の互換読み込み・生成物の配置先             | 旧 `timeline *` と範囲解決の互換処理                         |
+| `members_path`          | なし                                                 | 人間と対応 Role code を定義する `pm-members.yaml`              | actor 検証、owner 検証、合成名簿の project 側入力            |
+| `roles_path`            | なし                                                 | role 定義ファイルの配置先                                      | `schedule strategy generate`、owner を解決する `exec plan`   |
+| `viewpoints_path`       | なし                                                 | review / grade 観点ファイルの配置先                            | `grade *`、review plan、`config scaffold --viewpoints`       |
+| `routines_path`         | なし                                                 | `rtn-*.yaml` と routine 状態の配置先                           | `routine *`、routine を集約する `dashboard build`            |
+| `jobs_path`             | なし                                                 | `job-*.yaml` の配置先                                          | `job *`、`exec run --job`                                    |
+| `playbook_path`         | `030-project-management/pm-orchestrator-playbook.md` | オーケストレーター運用メモのファイル（`base_path` からの相対） | `where playbook`、`playbook scaffold`                        |
+
+`schedule_path` と `execution_path` は解決時の既定値があります。ただし `schedule` コマンドや一括 `build` の対象判定ではキーの明示が必要なため、catalog から Schedule と exec へ進む構成では省略しないでください。
+
+全体計画は `project_register_path` の epic を正本とし、`dashboard build` が `execution_path` 配下の `generated/` へ生成します。`timeline_path` の明示指定と旧 `tml-index.yaml` の読み込みは非推奨の警告を出します。未指定でも互換読み込み先は `timeline/` です。新規構成で `timeline_path` は不要です。移行手順は [[specdojo:timeline-design-guide|Timeline からの移行ガイド]] を参照してください。
+
+## 4. projectの非パスキー
+
+| キー                 | 既定値                         | 役割・利用箇所                                                                                                                                      |
+| -------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `integration_branch` | `project/<project-id>/develop` | 別 project の作業ツリーから `register add --project <project-id> --commit` で直接記帳する統合ブランチです。                                         |
+| `sync`               | `{ "enabled": false }`         | 登録簿の記帳と schedule の実行イベントを、種類ごとの専用ブランチへ同期します。詳細は「`sync` のキー」を参照してください。                           |
+| `register_sync`      | `{ "enabled": false }`         | `sync` の前の形で、両方を 1 本の専用ブランチへ同期します。`sync` と同時には書けません。詳細は「`register_sync` のキー（互換）」を参照してください。 |
+| `project_context`    | `["prj-overview"]`             | edit / review plan へ常に渡す project 共通文書のローカル ID です。空配列 `[]` で無効化できます。`depends_on` や成果物の `based_on` は変更しません。 |
+| `commit_types`       | なし                           | 登録項目 type（`todo`・`issue` 等）から Conventional Commits type への対応マッピングです。                                                          |
+| `run`                | `{}`                           | agent 実行、worktree、登録日の表示に関する project 単位の設定です。                                                                                 |
+| `repos`              | なし                           | project のタスクが変更するプロダクトリポジトリの宣言です。詳細は「`repos`のキー」を参照してください。                                               |
+
+project の `integration_branch` は、`repos[].integration_branch` とは別の設定です。前者は project リポジトリ内の登録簿へ直接記帳するブランチ、後者は exec が各プロダクトリポジトリへ変更を統合するブランチを表します。指定した project の統合ブランチはローカルに存在していなければなりません。
+
+### 4.1. `sync` のキー
+
+`projects.<project-id>.sync` は v0.10.0 からの任意設定です。専用ブランチを種類ごとに分け、`branches` の下に種類ごとの置き場を書きます。
+
+| キー                          | 既定値                                  | 役割                                                                                                                                   |
+| ----------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`                     | `false`                                 | `true` なら register の `--commit` と schedule のイベントを専用 worktree に書き、commit・push します。未設定・`false` は従来動作です。 |
+| `remote`                      | `origin`                                | fetch・pull・push に使う登録済みのリモート名です。URL とオプション形式は指定できません。                                               |
+| `branches.register.branch`    | `project/<project-id>/sync/register`    | 登録簿の個票とイベント（`project_register_path` の配下）を記帳する Git ブランチ名です。                                                |
+| `branches.exec-events.branch` | `project/<project-id>/sync/exec-events` | schedule の実行イベント（`execution_path/exec/events/` の配下）を記帳する Git ブランチ名です。                                         |
+
+```json
+{
+  "sync": {
+    "enabled": true,
+    "remote": "origin",
+    "branches": {
+      "register": { "branch": "project/prj-0001/sync/register" },
+      "exec-events": { "branch": "project/prj-0001/sync/exec-events" }
+    }
+  }
+}
+```
+
+`branches` とその中の種類は省略でき、省略した種類は既定の名前を使います。2 つの種類に同じブランチは指定できません。`branches` に書ける種類は `register` と `exec-events` だけです。
+
+有効時は `integration_branch` よりこの同期先を優先します。`external_projects` 経由の起票も、相手の CLI と project の設定に従います。相手も v0.10.0 以上に更新してください。`--commit` のない register 操作は現在の worktree に書き、`--dry-run --commit` は同期しません。
+
+各ブランチは自分の範囲だけを変えます。register のブランチは `project_register_path`、exec-events のブランチは `execution_path/exec/events/` です。`exec run --register` の状態遷移と検証済みの個票編集は register のブランチへ同期し、exec の commit から個票・イベントを除きます。run の記録・成果物は従来の実行先に残ります。専用 worktree は既存のものを再利用し、無ければ `<worktree_base>/.sync/` の下（ローカル設定の `sync_worktree_root` があればその下。「同期ブランチの専用 worktree の置き場」を参照）に作成します。どのブランチへの同期も 1 つのロックで直列にします。設定とパスはブランチ上でも解決できる状態にしてください。schedule のイベント読み取りは exec-events のブランチを更新して参照するため、通信が必要です。初期ブランチの作成と push、競合の復旧は `specdojo register branch-push --project <project-id>`（1 本だけなら `--sync <種類>`）で行い、push の先はこの `remote` と `branches` のブランチだけです。手順、develop への取り込み、`register_sync` からの移し替えは [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
+
+### 4.2. `register_sync` のキー（互換）
+
+`projects.<project-id>.register_sync` は `sync` の前の形で、登録簿の記帳と schedule の実行イベントを 1 本の専用ブランチへ同期します。動作は `sync` と同じで、範囲が両方になる点と、専用 worktree の置き場の `sync/<種類>/` が `register/` になる点だけが違います。新しく有効にする project は `sync` を使ってください。`sync` と `register_sync` を同時に書くと設定の読み込みでエラーになります。
+
+| キー      | 既定値                          | 役割                                                                                     |
+| --------- | ------------------------------- | ---------------------------------------------------------------------------------------- |
+| `enabled` | `false`                         | `true` なら `sync` と同じく同期します。                                                  |
+| `branch`  | `project/<project-id>/register` | 両方を記帳する Git ブランチ名です。                                                      |
+| `remote`  | `origin`                        | fetch・pull・push に使う登録済みのリモート名です。URL とオプション形式は指定できません。 |
+
+## 5. `run`のキー
+
+`projects.<project-id>.run` に指定します。これらのパスは `base_path` の影響を受けず、リポジトリルート基準です。
+
+| キー                         | 既定値         | 役割・利用箇所                                                                                                                                                          |
+| ---------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `exec_defaults`              | なし           | provider、権限、リトライなどを定義する exec defaults ファイルです。agent を起動する `exec run` が参照します。                                                           |
+| `agent_config`               | なし           | `exec_defaults` の旧キーです。互換目的でのみ利用し、新しい設定では `exec_defaults` を使います。                                                                         |
+| `parent_validations`         | `[]`           | この project だけで追加する親 runner の検証です。`exec_defaults` の `pipeline.parent_validations` の後ろへ指定順に加えます。                                            |
+| `parent_validations_exclude` | `[]`           | 共有の `pipeline.parent_validations` から除外する ID と実行先の組です。除外後に `parent_validations` を追記します。                                                     |
+| `worktree_base`              | `../worktrees` | `exec run --worktree` / `--auto` と `exec trial` が作る worktree の親です。リポジトリ外を指定します。同期ブランチの専用 worktree も既定でその下の `.sync/` に置きます。 |
+| `register_date_timezone`     | `UTC`          | 登録簿の「登録日」「完了日」を日時から暦日へ変換する IANA タイムゾーン名です。例は `Asia/Tokyo` です。                                                                  |
+
+`exec_defaults` のファイルには、provider ごとの `providers.<provider>.agent_timeout_seconds` で agent の CLI の 1 回の起動の時間の上限（秒）を書けます。未指定なら上限はありません。上限に達すると、runner は CLI のプロセスグループを SIGTERM、10 秒後に SIGKILL で止め、run を block にして理由にこのキーを残します。書き方と動きは [[specdojo:exec-config-guide|exec設定ガイド]] の「exec-defaults」を参照してください。
+
+`parent_validations` の要素は、共有 defaults と同じく検証 ID、または `{ "id": "<id>", "repo": "<repo>" }` です。共有 defaults を複製せず、プロダクトリポジトリを持つ project だけに検証を追加できます。たとえば `prj-0002` だけで `specdojo-lp` の型と lint を検査する設定は次のとおりです。
+
+```json
+{
+  "projects": {
+    "prj-0002": {
+      "repos": [{ "name": "specdojo-lp", "path": "../specdojo-lp" }],
+      "run": {
+        "exec_defaults": ".specdojo/exec-defaults.yaml",
+        "parent_validations": [
+          { "id": "typecheck", "repo": "specdojo-lp" },
+          { "id": "lint-ts", "repo": "specdojo-lp" }
+        ]
+      }
+    }
+  }
+}
+```
+
+除外を指定しない場合、有効な一覧は「共有 defaults の `pipeline.parent_validations` → project の `run.parent_validations`」の順です。同じ ID と実行先の組が両方にある場合は重複として agent 起動前にエラーになります。追加も除外も省略した project には共有 defaults だけが適用されるため、`repos` を持たない別 project はプロダクトリポジトリ向けの追加検証に影響されません。許可される ID と実行結果の記録は [[specdojo:exec-config-guide|exec設定ガイド]] を参照してください。
+
+共有検証を減らす場合は `run.parent_validations_exclude` を指定します。要素の形式は `parent_validations` と同じです。有効な一覧は「共有の `pipeline.parent_validations` から除外 → `run.parent_validations` を追記」の順になり、共有一覧の残りと追記分の順序を保ちます。除外を省略するか `[]` にした project は従来どおりです。共有 defaults のほかの設定や、別 project の検証は変わりません。
+
+たとえば共有一覧が `lint-fm`・`lint-md`・`lint-ts`・`typecheck`・`test-unit`・`test-integration`・`validate-schema` の場合、`prj-0002` の `run` を次のようにすると、`lint-fm`・`lint-md` と `specdojo-lp` の `typecheck` だけが有効になります。`repos` は上の例と同じ宣言を使います。
+
+```json
+{
+  "exec_defaults": ".specdojo/exec-defaults.yaml",
+  "parent_validations_exclude": [
+    "lint-ts",
+    "typecheck",
+    "test-unit",
+    "test-integration",
+    "validate-schema"
+  ],
+  "parent_validations": [{ "id": "typecheck", "repo": "specdojo-lp" }]
+}
+```
+
+除外の ID だけの指定は `{ "id": "<id>", "repo": "project" }` と同じで、同じ ID の別リポジトリ向け検証には一致しません。未知の ID、不正な要素、共有一覧に存在しない ID と実行先の組の除外、除外一覧内または最終一覧内の組の重複は agent 起動前に設定エラーになります。除外前の共有一覧自体も検証します。除外は project の追加分には適用せず、除外した組を `parent_validations` で末尾に戻すことはできます。共有 defaults に新しく追加された検証は、除外に指定しない限り継承します。
+
+`config init` は一般既定の `../worktrees` ではなく、実行したリポジトリのディレクトリ名から作る `../<リポジトリ名>-worktrees` を `worktree_base` へ明示します。例えば `app1-specdojo/` で実行した場合は `../app1-specdojo-worktrees` です。
+
+`config init` は、設定した配置から生成物を除外する `.gitignore` の行も導きます。既定の行は `node_modules/`、`.specdojo/doc-index.json`、`docs/**/generated/*`、`!docs/**/generated/.gitkeep`、`docs/**/execution/exec/.locks/` です。`base_path` が `docs/` の外にある場合は `<base_path>/**/generated/*` などを追加し、`base_path` が無い場合は各パス設定から導いた行を追加します。リポジトリ外を指すパスは対象にしません。配置を変えた後は `config init` を再実行すると、足りない行だけが追記されます。
+
+## 6. `repos`のキー
+
+`projects.<project-id>.repos` は、プロジェクトリポジトリとは別のプロダクトリポジトリを配列で宣言します。プロジェクトリポジトリ自身は宣言しません。キーを省略した project（または空配列）は、従来どおりプロジェクトリポジトリ 1 つだけを扱います。
+
+| キー                      | 必須 | 既定値                         | 役割・利用箇所                                                                                                                       |
+| ------------------------- | ---- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`                    | 必須 | なし                           | `targets`・`paths` の接頭辞に使うリポジトリ名です。`[a-z0-9-]` だけを使い、project 内で一意です。`project` は予約名で使えません。    |
+| `path`                    | 必須 | なし                           | リポジトリのルートです。SpecDojo ルートからの相対パスで書きます。利用時には実在するディレクトリが必要です。                          |
+| `integration_branch`      | 任意 | そのリポジトリの現在のブランチ | exec が変更を統合する先のブランチです。exec branch もこのブランチの先端から作ります。                                                |
+| `integration_strategy`    | 任意 | `merge`                        | `merge` は merge commit、`ff` は早送りだけで統合します。`branch-only` は作業ブランチを保持してプロダクト側の PR レビューに渡します。 |
+| `branch_template`         | 任意 | `exec/{project}-{id}`          | プロダクトの作業ブランチ名です。`{id}` または `{topic}` を含めます。                                                                 |
+| `setup`                   | 任意 | 両方 `true`                    | worktree 作成時の準備の有無です。`install`（依存導入）と `build`（生成物の build）を真偽値で指定します。                             |
+| `commit_types`            | 任意 | なし                           | このリポジトリ固有の登録項目 type から Conventional Commits type への対応マッピングです。project の指定より優先されます。            |
+| `commit_subject_template` | 任意 | `exec(register {id}): {title}` | register の exec がプロダクトへ積む commit の 1 行目を指定します。                                                                   |
+| `merge_message_template`  | 任意 | `exec(register {id}): {title}` | register の exec がプロダクトへ積む merge commit のメッセージを指定します。改行で本文も指定できます。                                |
+
+register の worktree 実行では、`exec run --integration-branch <repo>=<branch>` により `integration_branch` を run ごとに上書きできます。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。指定方法、ローカルブランチの検査、並列実行と再開時の扱いは [[specdojo:command-reference]] を参照してください。
+
+`commit_types` は項目の type ごとに既定の commit type を上書きします。値は個票の `commit_type` と同じ 11 種類（`feat`・`fix`・`docs`・`refactor`・`test`・`chore`・`perf`・`build`・`ci`・`style`・`revert`）です。空文字や一覧外の値は設定読み込み時にエラーになります。未指定のキーは「個票の `commit_type` → `repos[].commit_types` → `projects.<project-id>.commit_types` → 既定対応」の順に解決します。`commit_scope` は個票で指定した場合だけ使います。
+
+既定対応は `issue` が `fix`、`todo`・`change-request`・`epic` が `feat`、`decision`・`note`・`handoff`・`question`・`risk` が `docs` です。未知の type は `chore` にフォールバックします。たとえば、project に `"commit_types": { "todo": "chore", "issue": "fix" }`、ドキュメント用の repo に `"commit_types": { "todo": "docs" }` を設定すると、その repo の todo は `docs`、他の repo の todo は `chore` になります。個票で `commit_type` を明示すれば、設定より優先されます。
+
+`commit_subject_template` と `merge_message_template` はプロダクトリポジトリごとに独立して指定できます。設定がない場合は commit・merge とも従来の `exec(register <ID>): <タイトル>` を保ちます。SpecDojo の記録のリポジトリの start・review・wait・merge などの記帳には適用しません。
+
+使える変数は次の 8 種類です。未知の変数、対応しない波括弧、空白だけのテンプレートは設定エラーです。値の中の波括弧は再展開しません。
+
+| 変数        | 値                                                                                      |
+| ----------- | --------------------------------------------------------------------------------------- |
+| `{id}`      | 登録項目の ID（例: `PJR-AB12`）                                                         |
+| `{project}` | project ID（例: `prj-0001`）                                                            |
+| `{topic}`   | 個票ファイル名 `pjr-ab12-<topic>.md` の topic 部分。個票パスがない場合は小文字の項目 ID |
+| `{type}`    | 個票・repo・project・既定対応の優先順で解決した commit type                             |
+| `{scope}`   | 個票の `commit_scope`。未指定なら空文字                                                 |
+| `{title}`   | 改行などの空白を 1 つにまとめた項目のタイトル                                           |
+| `{branch}`  | そのプロダクトの実際の作業ブランチ名                                                    |
+| `{target}`  | run の上書きを含む、そのプロダクトの実際の統合先                                        |
+
+commit／merge の scope が空のときは、テンプレートに書いた `({scope})` を括弧ごと取り除きます。たとえば `{type}({scope}): {title}` は `feat: 機能追加` になります。commit のテンプレートは空白と改行を 1 つの空白にまとめて 1 行にします。merge のテンプレートは本文の改行を保ちます。どちらも 1 行目は従来どおり最大 100 文字（超過時は末尾を `…` にして切り詰める）です。同じ項目を `--force-restart` や `--resume` で流し直したときは、作業 worktree の履歴に同じ項目の `Refs:` を持つ merge でない commit がすでにあれば、commit の 1 行目の末尾に空白と `(run N)`（N は 2 回目以降の通番）を付けます。テンプレートの有無にかかわらず付き、1 行目が 100 文字を超える場合は title 側を切り詰めて番号を残します。1 回目の commit と merge メッセージには付きません。本文の末尾には設定にかかわらず `Refs: <project-id>:<ID>` を付けます。テンプレート自身に同じ `Refs:` 行があっても、末尾に 1 回だけ置きます。
+
+git-flow で develop へローカル統合する場合の `repos` 要素の例です。作業ブランチは `feature/{topic}` とし、`ff` で早送りだけを許可する例です。`merge_message_template` は `integration_strategy` を `merge` にした場合に使います。
+
+```json
+{
+  "name": "app1",
+  "path": "../app1",
+  "integration_branch": "develop",
+  "branch_template": "feature/{topic}",
+  "integration_strategy": "ff",
+  "commit_subject_template": "{type}({scope}): {title}",
+  "merge_message_template": "Merge branch '{branch}' into {target}"
+}
+```
+
+GitHub flow で作業ブランチを保持して PR レビューへ渡す場合の例です。`branch-only` では runner が merge commit を作らないため、`merge_message_template` は使いません。作業ブランチ名には項目の commit type と topic を使います。
+
+```json
+{
+  "name": "app1",
+  "path": "../app1",
+  "integration_branch": "main",
+  "integration_strategy": "branch-only",
+  "branch_template": "{type}/{topic}",
+  "commit_subject_template": "{type}: {title}"
+}
+```
+
+`branch_template` の変数は上表の `{project}`・`{id}`・`{topic}`・`{type}`・`{scope}`・`{title}` の 6 個です。`{branch}`・`{target}` は使えません。`{id}` も `{topic}` も含まない値、未知の変数、不正な波括弧、空白や `..` など Git のブランチ名に使えない文字を含む値は設定エラーです。展開後の名前も開始時に Git で検証し、空の scope や空白を含む title で不正になった場合は停止します。名前の自動修正・連番付与は行いません。register 以外のタスクでは `{topic}` は task ID の小文字、`{title}` は task ID、`{type}` は `feat`、`{scope}` は空文字です。
+
+名前の優先順位は、再開時の runner 記録 → `exec run --branch <repo>=<name>` → `branch_template` → 既定値です。別項目の記録や既存の管理外ブランチと名前が重なる場合は、register の start より前に停止し、topic の変更か `--branch` を案内します。同じ項目の再開では、設定や topic が変わっても記録された名前を使い、異なる `--branch` は拒否します。SpecDojo の記帳用リポジトリの `exec/{project}-{id}` は変更しません。
+
+対応記録は各プロダクトの Git 共通管理ディレクトリの `specdojo/product-branches/` に置き、項目の修飾 ID・ブランチ名・開始 commit を保存します。全 worktree とプロジェクトで共有し、名前の予約は排他的に作成します。再開と片付けはこの記録を参照し、`exec/` 以外の名前でも動きます。旧 run の記録がない場合だけ、従来の名前を互換用に探索します。
+
+`ff` は統合先を作業ブランチの先端へ進め、merge commit を作りません。統合先が作業ブランチの祖先でない場合は、どのリポジトリも統合する前に理由を示して停止します。統合直前にも祖先関係を確かめ、checkout されていない統合先は比較交換で更新します。再開時にも `ff` の worktree へ統合先を自動 merge せず、rebase もしません。利用者が履歴を整理してから同じ run を再開します。`merge` の既定動作は変わりません。
+
+GitHub flow などで PR レビューを必須にするリポジトリには、`"integration_strategy": "branch-only"` を指定します。`integration_branch` は exec branch の作成元と、プロダクト側で PR を作る際の統合先の目安です。runner は統合先へ merge せず、push・PR 作成（`gh` を含む）も行いません。プロダクトの commit とプロジェクトの記帳が成功すると、プロジェクト側は通常どおり `review` へ進み、result に `branch-only`（未統合）、exec branch 名、trace key を残します。プロダクト側のレビューやリリースが完了したことは意味しません。
+
+成功後は全 worktree を撤去し、`branch-only` の exec branch だけを残します。利用者はその branch を必要な承認のもと push し、プロダクト側の手順で PR を作成します。squash merge でも追跡できるよう、commit メッセージの `Refs: <project-id>:<item-id>` を保持してください。失敗時は worktree と branch を残して `--resume` で再開し、`branch-only` の worktree へ統合先を自動で取り込みません。同じ項目を新規実行する際に保持済み branch があると停止するため、既存 run を再開するか、プロダクト側の作業を終えて branch を退避・削除してから実行します。`exec worktree prune` は未統合の branch を削除しません。
+
+```json
+{
+  "base_path": "docs/ja/projects/prj-0001",
+  "project_register_path": "controls/project-register",
+  "repos": [
+    {
+      "name": "app1",
+      "path": "../app1",
+      "integration_branch": "main",
+      "integration_strategy": "branch-only",
+      "setup": { "install": true, "build": false }
+    }
+  ]
+}
+```
+
+`targets`（個票・job）、`paths`（job）、成果物カタログの `base_path`・`path`・`evidence_refs[].path` では、`<repo>:<path>`（例: `app1:src/auth/token.ts`）でプロダクトリポジトリ内のパスを指定します。どれも同じ解決（`src/shared/repo-resolver.ts`）を通り、値の区別は次の規則に従います。
+
+- `:` より前の接頭辞が宣言済みのリポジトリ名なら、そのリポジトリのルートからの相対パスとして扱います。空のパス、絶対パス、リポジトリの外へ出るパス（`..` を含むもの、symlink でリポジトリの外を指すもの）はエラーです。
+- それ以外の値は従来どおりです。`targets` では doc id（例: `prj-0001:pjr-index`、`ifx-cmd`）、`paths` ではプロジェクトリポジトリ内のパスとして扱います。
+- カタログの `base_path`・`path`・`evidence_refs[].path` は doc id を書く場所ではないため、宣言していないリポジトリ名（`[a-z0-9-]` の接頭辞）を `<name>:` で書くと `catalog validate` のエラーになります。
+- カタログの `<repo>:` の `base_path` の下にある相対の `base_path`・`path` は、同じリポジトリの中に解決します。先頭が `/` の値は従来どおりプロジェクトリポジトリのルートに戻ります。
+- `evidence_refs[].path` の存在と re-export だけのファイルの検査は、宣言したリポジトリの中で行います。
+- プロダクトリポジトリの文書の doc id は `.specdojo/doc-index.json` に入りません。`index lookup` と exec の doc id の `targets` は、プロジェクトの索引に無い id を宣言したリポジトリの `docs/` から探し、`<repo>:<path>` に解決します。`<repo>:<id>` はそのリポジトリだけを探します。プロジェクトの索引にある id はプロジェクト側を優先します。修飾しない id が 2 つ以上のリポジトリにある場合は曖昧としてエラーにし（exec では変更範囲を不明として扱います）、`<repo>:<id>` で書くよう求めます。文書サイトの wikilink も同じ規則です（「文書サイトへの取り込み」を参照）。
+- カタログの成果物が `<repo>:<path>` に解決される場合、schedule のタスクの exec plan と result の `targets` はその `<repo>:<path>` になります。commit はそのリポジトリの task worktree で行い、evidence の変更も同じ `<repo>:<path>` で記録します。plan と result はプロジェクトリポジトリの `execution_path` に置きます。
+- `grade list`・`grade run` のカタログ探索は、宣言したリポジトリの成果物をそのリポジトリで読みます。評価結果（指摘と最新の grade）はプロジェクトの `<execution_path>/grade/results/<repo>/` に保存し、宣言したリポジトリには書きません。手元に無いリポジトリの成果物は探索から落とさずエラーにします。
+
+解決は、リポジトリの識別（プロジェクトリポジトリ・`repos`・`external_projects`）、参照する版（実行中の exec の task worktree か、統合先の本体の作業ツリーか）、読み書きの権限（読むだけか、exec が変えてよいか）を返します。カタログ・wikilink・`evidence_refs` の参照は読むだけで、別の checkout を変えません。exec が変えてよいのは、プロジェクトリポジトリと、実行中のタスクの worktree に含まれる宣言済みリポジトリ（worktree を使わない実行では本体）だけです。`external_projects` は常に読むだけです。
+
+リポジトリが手元に無い（clone していない、`path` が違う）場合、その中のファイルを読む・確かめる操作は、リポジトリ名と解決先を示してエラーにします。`evidence_refs` では「パスが無い」とは別の「手元に無い」として報告します。確かめられない参照を通すと、実装を指さない根拠を見逃すためです。設定の読み込みと、そのリポジトリを使わない操作は止めません。
+
+`setup` の `install` は追跡済みの `package-lock.json` ごとの `npm ci`、`build` はリポジトリに `.specdojo/specdojo.config.json` がある場合の `specdojo build` です。対象が無いリポジトリでは、`true` でも何も実行しません。
+
+`repos` を宣言した project の `exec run --worktree` と `exec worktree prepare` は、タスクごとに次の worktree を作ります。宣言の無い project は従来どおり `<worktree_base>/<task-id>/` の直下に 1 つだけ作ります。
+
+- `<worktree_base>/<task-id>/project/`: プロジェクトリポジトリの worktree です。agent の作業ディレクトリ（`cwd`）になります。`project` が予約名なのはこのためです。
+- `<worktree_base>/<task-id>/<name>/`: 宣言した各リポジトリの worktree です。exec branch は run の `--integration-branch`、`integration_branch`、現在のブランチの順で解決した統合先の先端から作ります。
+
+agent には、各 worktree の絶対パスを次の環境変数で渡します。
+
+| 環境変数                | 値                                                    |
+| ----------------------- | ----------------------------------------------------- |
+| `SPECDOJO_REPO_PROJECT` | プロジェクトリポジトリの worktree                     |
+| `SPECDOJO_REPO_<NAME>`  | `<name>` の worktree。`<NAME>` は大文字で、`-` は `_` |
+| `SPECDOJO_REPO_NAMES`   | 宣言したリポジトリ名を宣言順にカンマで区切ったもの    |
+
+agent の起動コマンドには、provider ごとにプロダクト worktree への書き込み許可を runner が付け足します。`exec-defaults.yaml` の `command_template` を変える必要はありません。
+
+| provider      | 付け足す引数                                                     | 制約                                                                                                           |
+| ------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `claude`      | `--add-dir <path>...` と `--allowedTools 'Edit(//<path>/**)'...` | mode 別 settings の `Edit` 許可は作業ディレクトリ相対のため、絶対パスの許可を別に渡す                          |
+| `codex`       | `--add-dir <path>`（リポジトリの数だけ）                         | `--sandbox workspace-write` の書き込みルートに加わる。`.git` は codex の仕様で読み取り専用のまま               |
+| `antigravity` | `--add-dir <path>` と単一の `--settings` JSON                    | `agent launch` が役割と宣言済み worktree から生成する。review / report は書き込みと command / MCP を拒否する。 |
+| `copilot`     | `--add-dir <path>`（リポジトリの数だけ）                         | 書き込みはテンプレートの `--allow-tool write` に従う                                                           |
+| `opencode`    | なし（`OPENCODE_CONFIG_CONTENT` を起動コマンドの前に付ける）     | 下記の inline config で許可する。`command_template` に `--agent <name>` が無いと起動前に止まる                 |
+
+OpenCode は起動引数に追加ルートの指定を持たないため、runner は `OPENCODE_CONFIG_CONTENT` で、起動コマンドの `--agent` が選ぶ agent の `permission.external_directory` を「全拒否、プロダクト worktree だけ許可」に差し替え、同じ worktree の `permission.edit` を許可に加えます。`external_directory` は絶対パス（`<path>/**`）、`edit` は作業ディレクトリ（プロジェクトの worktree）からの相対パス（`../<name>/**`）で照合されるため、それぞれの形で渡します。inline config は agent 定義の frontmatter より後に読まれるため上書きされません。継承した `OPENCODE_CONFIG_CONTENT` の他項目は保持します。
+
+対話型オーケストレーターは `specdojo orchestrator launch` が同じ `repos` を読み、プロダクトリポジトリ本体のルートを許可します。Claude Code、Codex、GitHub Copilot は上表と同じ引数規則です。OpenCode は起動時の inline config で、exec と同じ形で、選択 agent の `permission.external_directory` を「全拒否、宣言済みルートだけ許可」に差し替え、宣言済みルートの `permission.edit` を起動場所からの相対パスで許可します。この設定はオーケストレーターのプロセスだけに適用され、agent 定義や利用者の設定ファイルは書き換えません。`repos` を省略した project では追加の引数・設定を渡しません。
+
+agent 実行の前後で行う保護設定（`package.json`、CI 設定など）と Git 状態（HEAD・ローカル設定）の検査は、プロダクト worktree にも同じ一覧で行います。evidence の変更ファイルは、プロダクト側を `<name>:<path>` で記録します。
+
+プロダクトリポジトリの変更は、`exec run --worktree` の統合段で runner がリポジトリごとに commit し、宣言順にプロダクトの設定方式を処理し、最後にプロジェクトを統合します。統合の順序、失敗時の部分状態、再開は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] の「複数リポジトリの worktree と統合順序」と「複数リポジトリの統合の失敗と再開」を参照してください。`exec worktree commit` はプロダクト側を統合しないため、プロダクト worktree に未 commit の変更か exec branch の commit が残るタスクは、プロジェクト側の commit の前に停止します。撤去は、全リポジトリの worktree が撤去できることを確かめてからまとめて行います。
+
+exec worktree の中で設定を読む場合（agent が worktree で `specdojo` を実行する場合など）、`path` の代わりに同じタスクの `<worktree_base>/<task-id>/<name>/` へ解決します。
+
+`repos` を宣言した project では、`specdojo config scaffold --workspace` を実行すると、リポジトリルートに VS Code のマルチルートワークスペース（`<project-id>.code-workspace`）を生成できます。ワークスペースの `folders` にはプロジェクトリポジトリ（`.`）と宣言した各プロダクトリポジトリ（`repos[].path`）が宣言順に並び、VS Code で 1 つのウィンドウから両リポジトリを同時に操作できます。既存のワークスペースファイルは `--force` を付けない限り上書きしません。
+
+設定の読み込み時に、次の誤りを対象（`projects.<project-id>.repos[<n>]`）と原因を示すエラーにします。誤りは全 project 分をまとめて表示します。
+
+- `name` が `[a-z0-9-]` 以外の文字を含む、または同じ project 内で重複している。
+- `name` がいずれかの project ID と同じである。`<name>:<...>` が doc id とリポジトリのパスのどちらか区別できなくなるためです。
+- `name` が予約名 `project` である。プロジェクトリポジトリの worktree のディレクトリ名と重なるためです。
+- `path` が空、絶対パス、または実在するファイルなどディレクトリでないものを指す。
+- 宣言に無いキーがある、`integration_branch` が空文字、`integration_strategy` が `merge` / `branch-only` / `ff` 以外、`setup` の値が真偽値でない。
+
+未配置の `path` は設定読み込みを止めず、project ID・リポジトリ名・設定の `path`・解決先を標準エラーに警告します。共有設定とローカル設定を合成した後に判定し、同じ宣言と解決先への警告はプロセス内で 1 回だけ出します。`exec validate --records-only` など、そのリポジトリを使わない操作は実行できます。worktree の準備・統合や `<repo>:<path>` の実パス解決など、利用する操作では未配置のリポジトリと解決先を示して停止します。
+
+設定の形は `docs/specdojo/schemas/v1/specdojo-config.schema.yaml` でも検証できます。リポジトリ名と project ID の重複や、実在する `path` がディレクトリかどうかは schema で表せないため、CLI の読み込み時の検証が正本です。
+
+### 6.1. 文書サイトへの取り込み
+
+`@specdojo/docs-site` の `build` と `dev` は、全 project の `repos` を読み、宣言したリポジトリの `docs/ja/product/` を `/ja/product/<name>/` に取り込みます。使うキーは `name` と `path` だけです。CI での checkout の例と公開時の注意は [[specdojo:docs-editing-guide|ドキュメント編集ガイド]] の「プロダクトのリポジトリの文書を取り込む」を参照してください。
+
+- `path` は CLI と同じ規則で解決します。ローカル設定の `repos[]` の差し替えと追加を反映し、複数リポジトリの exec の project worktree では隣の `<worktree_base>/<task-id>/<name>/` を使います。
+- 同じ `name` を複数の project が宣言した場合は、project ID の順で先に出た宣言を使います。
+- 取り込んだ文書の id は `.specdojo/doc-index.json` に入れず、サイトのビルド時に取り込んだ Markdown の frontmatter から読みます。宣言どおりの id に加え、`:` を含まない id は `<name>:<id>` でも引けます。project の索引に同じ id がある場合は project 側を優先し、警告します。修飾しない同じ id が 2 つ以上のリポジトリにある場合は曖昧として修飾しない id では引かず、警告します（`<name>:<id>` では引けます）。
+- `docs/ja/product/` に `index.md` が無いリポジトリには、節の入口のページを閲覧用ツリーにだけ置きます。
+
+次の場合は警告を出してそのリポジトリを飛ばし、ビルドは続けます。設定の読み込みの検証（前述）と違い、文書サイトは checkout していないリポジトリがあっても止めません。
+
+- `path` が指すリポジトリ、またはその `docs/ja/product/` が無い。
+- project のリポジトリ自身に `docs/ja/product/<name>/` がある。project 側の文書を優先します。
+- `name` が `[a-z0-9-]` 以外の文字を含む。
+
+`repos` を宣言した project が無い場合、サイトの出力は変わりません。
+
+## 7. ローカル設定
+
+`.specdojo/specdojo.local.config.json` は、git で管理しない環境ごとの設定です。`specdojo.config.json` を読んだ後に読み、許可したキーだけを上書きします。`config init` は `.gitignore` にこのファイルを足します。
+
+| 許可するキー                            | 扱い                                                                                                                                                                                            |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`                               | `1` 固定です。                                                                                                                                                                                  |
+| `projects.<project-id>.repos[]`（既存） | 共有の設定と同じ `name` の要素は、`path` だけを差し替えます。`name`・`path` 以外のキーはエラーです。                                                                                            |
+| `projects.<project-id>.repos[]`（追加） | 共有の設定に無い `name` の要素は、ローカルのリポジトリとして末尾に足します。キーは `repos` のキーと同じです。                                                                                   |
+| `external_projects.<alias>`（既存）     | 共有の設定に同じ別名があるときだけ、その `path` を差し替えます。`project_id` は共有から引き継ぎ、ローカルで書き換えられません。                                                                 |
+| `external_projects.<alias>`（追加）     | 共有の設定に無い別名は、新規の外部 project として足します。`path` と `project_id` の両方を local に書きます。                                                                                   |
+| `references.<alias>`（既存・追加）      | 同じ別名の `path` を差し替え、共有に無い別名は追加します。許可するキーは `path` だけです。                                                                                                      |
+| `sync_worktree_root`（ローカルだけ）    | 同期ブランチの専用 worktree を置くディレクトリの絶対パスです。主の作業ツリーのファイル（および `SPECDOJO_LOCAL_CONFIG`）だけで受け付け、共有の設定や linked worktree のファイルには書けません。 |
+
+上書きの後の `repos`・`external_projects`・`references` は、共有の設定と同じ検証を受けます。共有の設定に無い project、許可していないキー、型の誤りは、ローカル設定のファイルとキーを示してエラーにします。ローカルで足したリポジトリも `repos` で宣言したリポジトリとして扱い、`<name>:<path>` の解決、プロダクト worktree の作成、commit の許可範囲の対象になります。ローカルで足した外部 project も共有一体となり、`register add --project <別名> --commit` や `orchestrator launch` が引けます。
+
+```json
+{
+  "version": 1,
+  "projects": {
+    "prj-0001": {
+      "repos": [
+        { "name": "app1", "path": "../app1-local" },
+        { "name": "tools", "path": "../tools" }
+      ]
+    }
+  },
+  "external_projects": {
+    "customer": { "path": "../customer-specdojo" },
+    "specdojo-upstream": { "path": "../specdojo", "project_id": "prj-0001" }
+  },
+  "references": {
+    "library": { "path": "../shared-library-local" },
+    "manuals": { "path": "../vendor-docs" }
+  }
+}
+```
+
+読むファイルは次の順序で決めます。
+
+1. 主の作業ツリーでは、そのリポジトリの `.specdojo/specdojo.local.config.json` を読みます。環境変数 `SPECDOJO_LOCAL_CONFIG` は使いません。
+2. linked worktree では、環境変数 `SPECDOJO_LOCAL_CONFIG` があれば最優先で使い、その worktree と主の作業ツリーのファイルは読みません（絶対パス、複数重ねる場合は OS のパス区切り文字で左から順に連結、`none` でローカル設定なし）。runner はタスク用の worktree の子のプロセス（build・agent・job）へ、起動した作業ツリーで実際に効いている設定を `SPECDOJO_LOCAL_CONFIG` で渡すため、タスク用の worktree の中に置かれたファイルは読まれません。
+3. linked worktree で環境変数が無ければ、主の作業ツリーの `.specdojo/specdojo.local.config.json` を読んだ上に、その worktree の `.specdojo/specdojo.local.config.json` を重ねて読み、差し替えたキーだけを上書きします。worktree にファイルが無ければ主の作業ツリーのファイルだけを読みます。
+
+ローカル設定はタスク用の worktree へコピーしません。agent の保護対象（`.specdojo/` 配下）に含まれ、executor が書き換えると統合の前に止まります。`config show` と `where exec` は、主の作業ツリー、または worktree にファイルが無く環境変数も無い場合は `local-config: <パス>` と `local` を表示し、worktree のファイルを読んだ場合または `SPECDOJO_LOCAL_CONFIG` を使った場合は、読んだファイルごとに `(main)`・`(worktree)`・`(env)` を付け、差し替えた各キーの出どころを `local: main`・`local: worktree`・`local: env` として表示します。`exec run` の executor evidence の `local_config_overrides` には、差し替えた `repos`（`path`・`added`）、`external_projects`（`external-path`・`external-added`）、`references`（`reference-path`・`reference-added`）を記録します。`sync_worktree_root` は `config show` に表示し、`local_config_overrides` には記録しません。
+
+### 7.1. 同期ブランチの専用 worktree の置き場
+
+`sync`・`register_sync` の専用 worktree は、既定では project の `run.worktree_base` の下の `<worktree_base>/.sync/<リポジトリの識別子>/sync/<種類>/<識別子>/worktree`（`register_sync` では `<worktree_base>/.sync/<リポジトリの識別子>/register/<識別子>/worktree`）に作ります。ローカル設定の `sync_worktree_root` を設定すると、`<worktree_base>/.sync` の代わりに `<sync_worktree_root>` の下に作ります。リポジトリの識別子は Git 共通ディレクトリのパスから作るので、同じディレクトリを複数のリポジトリで共有できます。
+
+- exec の worktree は `<worktree_base>/<task-id>/` に作り、`.sync` という名前の task ID は受け付けません。exec の worktree の片付け（`exec worktree remove`・統合の後の撤去・`exec worktree prune`）は exec のブランチの worktree だけを消すため、`.sync/` の下の専用 worktree は消しません。
+- 既にブランチを checkout している worktree があれば、置き場が変わってもそれを使い続け、同じブランチを 2 か所で checkout しません。以前の既定の置き場（Git 共通ディレクトリの `specdojo/sync/<種類>/<識別子>/worktree`、`register_sync` では `specdojo/register/<識別子>/worktree`）の worktree も同じです。新しい置き場へ移す手順は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
+
+`sync_worktree_root` の扱いは次のとおりです。
+
+- ローカル設定のうち、主の作業ツリーのファイル（および `SPECDOJO_LOCAL_CONFIG`）だけで受け付けます。速い置き場はマシンのファイルシステムで決まり、専用 worktree も Git 共通ディレクトリ単位でリポジトリ全体で 1 つ共有するため、共有の設定や linked worktree の `.specdojo/specdojo.local.config.json` に書くとエラーにします（主の作業ツリーの値は linked worktree にも引き継がれます）。
+- 絶対パスだけを受け付けます。主の作業ツリーの中は、主の作業ツリーに未追跡のファイルとして現れるためエラーにします。
+- ロックは置き場にかかわらず Git 共通ディレクトリの下に残します。ローカル設定の読み違いがあっても、同じリポジトリのプロセスは同じロックを取ります。
+
+`specdojo init --devcontainer` が配る Dev Container は `worktree_base` を named volume に置くため、既定の置き場のままで専用 worktree のファイル走査が bind mount を通りません。`worktree_base` を volume に置かない Dev Container でリポジトリがホストの bind mount の上にあるときは、コンテナの中のディレクトリ（例: `/home/node/.cache/specdojo-sync`）を `sync_worktree_root` に指すと、専用 worktree での `git status` などのファイル走査が bind mount を通らなくなります。オブジェクトと worktree の管理情報は Git 共通ディレクトリに残ります。コンテナを作り直すと置き場は消えますが、次の同期がブランチから作り直します。
+
+```json
+{
+  "version": 1,
+  "sync_worktree_root": "/home/node/.cache/specdojo-sync"
+}
+```
+
+## 8. catalog・schedule・execへ進む設定例
+
+register の最小構成から成果物カタログと Schedule へ進む場合は、対象 project へ必要なキーを追加します。次は Quick Start の代表例です。
+
+agent 実行を使う場合は、この project オブジェクトとは別にトップレベルへ `"agent_members_path": ".specdojo/agent-members.yaml"` を指定できます。省略時も同じパスが既定です。
+
+```json
+{
+  "base_path": "docs/ja/projects/prj-0001",
+  "catalog_path": "010-deliverables-catalog",
+  "schedule_path": "schedule",
+  "execution_path": "execution",
+  "members_path": "030-project-management/pm-members.yaml",
+  "roles_path": "030-project-management/pm-roles.yaml",
+  "viewpoints_path": "030-project-management/pm-review-viewpoints.yaml",
+  "project_register_path": "controls/project-register",
+  "project_context": ["prj-overview"],
+  "run": {
+    "exec_defaults": ".specdojo/exec-defaults.yaml",
+    "worktree_base": "../app1-specdojo-worktrees"
+  }
+}
+```
+
+routine / Job を使う段階で、同じ project 設定へ `routines_path` と `jobs_path` を追加します。未使用のキーまで最初から埋める必要はありません。
+
+## 9. 設定不足時の確認順序
+
+1. エラーに表示されたキーが対象 project にあるか確認します。
+2. `base_path` と対象パスを連結した先が意図した配置か確認します。
+3. 複数 project では `npx specdojo <command> --project <project-id>` のように対象を明示します。
+4. `npx specdojo project list` で project と解決された Schedule / execution のパスを確認します。
+
+`catalog_path not set` は、`config init` が register 用の最小構成だけを生成するために表示されます。`catalog_path` を追加してから `catalog scaffold` を再実行してください。

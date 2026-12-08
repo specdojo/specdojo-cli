@@ -1,0 +1,131 @@
+# yaml-language-server: $schema=../docs/specdojo/schemas/v1/exec-defaults.schema.yaml
+# Runtime defaults used by `specdojo init --exec`.
+# The init command keeps only the selected provider blocks.
+pipeline:
+  parent_validations:
+    - lint-ts
+    - lint-fm
+    - lint-md
+    - test-integration
+    - validate-schema
+    - typecheck
+    - test-unit
+run:
+  register_execution: worktree
+  # Opt in after the team is ready for review-agent verdicts to close todo/issue items.
+  register_post_review: false
+# `specdojo init --exec` replaces these generic names with members from the selected providers.
+# Explicit `exec run --register` stage/recovery options override the matching difficulty route.
+routing:
+  hard:
+    executor_by: primary-executor
+    reporter_by: primary-reporter
+    on_rate_limit: wait
+  medium:
+    executor_by: primary-executor
+    reporter_by: primary-reporter
+    on_rate_limit: stop
+  easy:
+    executor_by: primary-executor
+    reporter_by: primary-reporter
+    on_rate_limit: stop
+rate_limit_detection:
+  exit_codes: []
+  stderr_patterns: [rate limit, "429"]
+rate_limit_policy:
+  cooldown_seconds:
+    rate_limit: 900
+  # Agent を nickname で指名した実行の既定。CLI の --on-rate-limit が優先する。
+  pinned:
+    action: stop
+    max_wait_seconds: 28800
+  # 既存 schema との互換用の必須項目。実行時は参照せず、skip は行わない。
+  on_non_critical:
+    action: skip
+  # 自動選択の全タスクに共通の再試行設定。
+  on_critical:
+    action: try_next
+    retry:
+      max_attempts: 3
+      initial_wait_seconds: 60
+      backoff_multiplier: 3
+      max_wait_seconds: 600
+    on_exhausted: block
+# command_template expands member attributes. {model} is the concrete member's model, and
+# {nickname} is the concrete member's name even when an alias was requested (PJR-ZM1K).
+# The claude and opencode role definitions are one file per role, selected by mode.
+providers:
+  claude:
+    command_template: "claude -p --verbose --agent {agent} --model {model} --settings .specdojo/claude/settings.{mode}.json"
+    command_params:
+      by_proficiency:
+        frontier: {} # Explicit opt-in; model and role still come from the member and mode.
+      by_mode:
+        edit: { agent: claude-executor }
+        review: { agent: claude-review-executor }
+        report: { agent: claude-reporter }
+    rate_limit_detection:
+      stderr_patterns: [rate limit, "429", overloaded, session limit]
+  codex:
+    command_template: >-
+      codex exec --ephemeral --sandbox workspace-write -c approval_policy="never"
+      -c sandbox_workspace_write.network_access=false --model {model}
+      -c model_reasoning_effort="{effort}"
+    # The model comes from the concrete member. The reasoning effort follows proficiency.
+    command_params:
+      by_proficiency:
+        normal: { effort: medium }
+        expert: { effort: high }
+        frontier: { effort: xhigh }
+    rate_limit_detection:
+      stderr_patterns: [rate limit, "429", session limit, weekly limit, usage limit]
+  opencode:
+    # The model ID depends on the provider name in opencode.json. Adjust the members' model.
+    command_template: "opencode run --agent {agent} --model {model}"
+    command_params:
+      by_proficiency:
+        frontier: {}
+      by_mode:
+        edit: { agent: opencode-executor }
+        review: { agent: opencode-review-executor }
+        report: { agent: opencode-reporter }
+    max_concurrency: 1
+    rate_limit_detection:
+      exit_codes: []
+      stderr_patterns: [timeout, out of memory, model is loading]
+    connection_error_detection:
+      stderr_patterns: [Cannot connect to API, ECONNREFUSED, connection refused]
+  antigravity:
+    command_params:
+      by_proficiency:
+        frontier: {}
+    # 使える model の ID は `agy models` で確かめる（Gemini 4 の neon・carbon・hydrogen 等）。
+    # model の ID は実体の member の model に書く（PJR-ZM1K）。
+    command_template: 'specdojo agent launch --provider antigravity --role {mode} -- --sandbox --model {model} -p "$(cat)"'
+    rate_limit_detection:
+      stderr_patterns: [rate limit, "429", quota, RESOURCE_EXHAUSTED]
+  copilot:
+    # "$(cat)" and the single quotes need a POSIX shell. On Windows the template runs in
+    # cmd.exe, so use claude, codex or opencode there (PJR-4RG8).
+    command_params:
+      by_proficiency:
+        frontier: {}
+    command_template: >-
+      copilot -p "$(cat)" --no-color --no-ask-user --model auto
+      --sync-session=off --disable-builtin-mcps
+      --allow-tool write
+      --allow-tool 'shell(git status)' --allow-tool 'shell(git status:*)'
+      --allow-tool 'shell(git diff)' --allow-tool 'shell(git diff:*)'
+      --allow-tool 'shell(git log)' --allow-tool 'shell(git log:*)'
+      --allow-tool 'shell(git show)' --allow-tool 'shell(git show:*)'
+      --allow-tool 'shell(npm run)' --allow-tool 'shell(npm run:*)'
+      --allow-tool 'shell(npm test)' --allow-tool 'shell(npm test:*)'
+      --allow-tool 'shell(specdojo:*)'
+      --deny-tool 'shell(git add)' --deny-tool 'shell(git add:*)'
+      --deny-tool 'shell(git commit)' --deny-tool 'shell(git commit:*)'
+      --deny-tool 'shell(git push)' --deny-tool 'shell(git push:*)'
+      --deny-tool 'shell(git reset)' --deny-tool 'shell(git reset:*)'
+      --deny-tool 'shell(specdojo guarded-push)' --deny-tool 'shell(specdojo guarded-push:*)'
+      --deny-tool 'shell(npx specdojo guarded-push)' --deny-tool 'shell(npx specdojo guarded-push:*)'
+    rate_limit_detection:
+      stderr_patterns: [rate limit, "429", quota, premium request]

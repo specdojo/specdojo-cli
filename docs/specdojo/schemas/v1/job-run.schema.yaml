@@ -1,0 +1,145 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: SpecDojo job run
+type: object
+additionalProperties: false
+required:
+  - version
+  - run_id
+  - job_id
+  - idempotency_key
+  - project_id
+  - trigger
+  - scheduled_at
+  - created_at
+  - updated_at
+  - state
+  - inputs
+  - task
+  - checkpoint_before
+  - plan_ref
+  - result_ref
+  - attempts
+properties:
+  version:
+    const: 1
+  run_id:
+    type: string
+    pattern: "^(?:job-[a-z0-9][a-z0-9-]*-[0-9]{8}T[0-9]{6}Z-[0-9a-f]{12}|JBR-[A-Za-z0-9-]+)$"
+    description: "<Job definition ID>-<scheduled UTC>-<idempotency hash>. The JBR- form is the legacy run ID."
+  job_id:
+    type: string
+    pattern: "^job-[a-z0-9][a-z0-9-]*$"
+  idempotency_key:
+    type: string
+    minLength: 1
+  project_id:
+    type: string
+    minLength: 1
+  trigger:
+    enum: [manual, routine, ci]
+  scheduled_at:
+    type: string
+    format: date-time
+  created_at:
+    type: string
+    format: date-time
+  updated_at:
+    type: string
+    format: date-time
+  state:
+    enum: [running, succeeded, partial, failed, noop]
+  inputs:
+    type: object
+  task:
+    type: object
+  checkpoint_before:
+    type: object
+  checkpoint_after:
+    type: object
+  repo:
+    description: Declared repository the Run examined; absent for the project repository.
+    type: string
+    pattern: "^[a-z0-9-]+$"
+  plan_ref:
+    type: string
+    minLength: 1
+  result_ref:
+    type: string
+    minLength: 1
+  attempts:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      required: [attempt, started_at, status]
+      properties:
+        attempt:
+          type: integer
+          minimum: 1
+        started_at:
+          type: string
+          format: date-time
+        completed_at:
+          type: string
+          format: date-time
+        status:
+          enum: [running, succeeded, partial, failed, noop]
+        result_ref:
+          type: string
+        evidence_ref:
+          type: string
+          minLength: 1
+        exit_code:
+          type: [integer, "null"]
+        reason:
+          type: string
+        steps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, status]
+            properties:
+              id:
+                type: string
+              status:
+                enum: [running, succeeded, failed, deferred]
+              started_at:
+                type: string
+                format: date-time
+              completed_at:
+                type: string
+                format: date-time
+              exit_code:
+                type: [integer, "null"]
+              reason:
+                type: string
+              evidence_ref:
+                type: string
+  review:
+    type: object
+    additionalProperties: false
+    required: [plan_ref, result_ref, reviewed_at, branch]
+    properties:
+      plan_ref:
+        type: string
+        minLength: 1
+      result_ref:
+        type: string
+        minLength: 1
+      reviewed_at:
+        type: string
+        format: date-time
+      branch:
+        type: string
+        pattern: "^exec/"
+      verdict:
+        enum:
+          - complete
+          - complete-with-findings
+          - incomplete
+          - grade-stale
+          - grade-unavailable
+          - changed-during-review
+      reason:
+        type: string

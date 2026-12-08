@@ -1,0 +1,213 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/gl.schema.yaml
+id: gl-common
+type: glossary
+rulebook: specdojo:gl-rulebook
+title: 用語集（共通）
+locale: ja
+status: ready
+# 複数領域で共有する概念を扱う。領域固有の種類・状態・操作は、カタログで定める領域別用語集に委ねる。
+terms:
+  - id: tm-specdojo-config
+    term: 稼働構成
+    englishName: SpecDojo configuration
+    definition: SpecDojoを稼働させる最低限の設定（リポジトリ層とプロジェクト層）。
+    category: tm-data-store
+  - id: tm-kata
+    term: Kata
+    englishName: kata
+    aliases: [型]
+    definition: 成果物の作成・更新・レビューを支える方針、規約、手順、具体例、雛形などの文書の集合。
+    notes: exec plan が rulebook・recipe・sample・template の 4 種を基準にして成果物を作ることを型の適用と呼ぶ。4 種に別の呼び名は作らない。
+    category: tm-data-store
+    relatedTerms: [tm-rulebook, tm-recipe, tm-sample, tm-template, tm-deliverable]
+    source: "[[specdojo:specdojo-overview-guide|SpecDojo概要ガイド]]"
+  - id: tm-rulebook
+    term: rulebook
+    englishName: rulebook
+    aliases: [作成規範, ルールブック]
+    definition: 成果物に必要な構成・項目・記述規則を定める型。
+    category: tm-kata
+    relatedTerms: [tm-deliverable, tm-recipe]
+  - id: tm-recipe
+    term: recipe
+    englishName: recipe
+    aliases: [作成手順, レシピ]
+    definition: 成果物を作成・更新するための手順と判断の進め方を示す型。
+    category: tm-kata
+    relatedTerms: [tm-rulebook]
+  - id: tm-sample
+    term: sample
+    englishName: sample
+    aliases: [記述例, サンプル]
+    definition: 完成した成果物の具体的な記述を示す型。
+    category: tm-kata
+    relatedTerms: [tm-template]
+  - id: tm-template
+    term: template
+    englishName: template
+    aliases: [雛形, テンプレート]
+    definition: 新しい成果物を書き始めるための構造を提供する型。
+    category: tm-kata
+    relatedTerms: [tm-sample]
+  - id: tm-deliverable-catalog
+    term: 成果物カタログ
+    englishName: deliverable catalog
+    definition: プロジェクトで管理する成果物の目的、配置先、完了条件、根拠参照を定義する台帳。
+    category: tm-data-store
+    relatedTerms: [tm-deliverable, tm-schedule-strategy, tm-schedule]
+  - id: tm-schedule-strategy
+    term: スケジュール戦略
+    englishName: schedule strategy
+    definition: トラックごとのタスク生成戦略や既定値の定義。
+    category: tm-data-store
+    relatedTerms: [tm-deliverable-catalog, tm-schedule]
+  - id: tm-routine
+    term: routine
+    englishName: routine
+    aliases: [定期実行定義]
+    definition: 周期や条件に基づき、継続的な確認や実行を定義するもの。
+    category: tm-data-store
+  - id: tm-job
+    term: job
+    englishName: job
+    aliases: [ジョブ定義]
+    definition: 定型的に実行する処理の手順や判断の定義。
+    category: tm-data-store
+  - id: tm-register
+    term: 登録簿
+    englishName: register
+    definition: 作業・課題・質問・決定事項などを項目ごとに記録し、担当、処理状態、結論を共有する台帳。
+    notes: 個票を正本とし、一覧は派生ビューとする。epic の項目は Schedule のトラックと結び付く。完了・決定・却下の項目は完了日時を持ち、保留とは区別する。種類・処理状態による項目の条件は参照先 schema を正本とし、文書成熟度と処理状態を混同しない。
+    category: tm-data-store
+    relatedTerms: [tm-schedule, tm-document-maturity, tm-derived-view]
+    source: "`docs/specdojo/schemas/v1/register-item-frontmatter.schema.yaml`"
+  - id: tm-schedule
+    term: schedule
+    englishName: schedule
+    aliases:
+      - スケジュール
+      - Schedule（track）
+    definition: 成果物の作業をトラックごとのタスクに展開し、担当、期間、順序、依存関係、マイルストーンを定める計画の正本。
+    notes: track は計画を分ける管理単位を指す。Schedule はタスクの実行状態を持たず、状態の正本は実行記録とする。段・ゲート・マイルストーンの詳細は領域別用語集 `gl-planning` に委ねる。
+    category: tm-data-store
+    relatedTerms: [tm-deliverable-catalog, tm-schedule-strategy, tm-task, tm-execution-record]
+    source: "[[cdfd-overview|概念データフロー図（全体概要）]]、[[prj-0001:pjr-bb92-cdfd-overview-propagation|Schedule と実行状態の責務の決定記録]]、`docs/specdojo/schemas/v1/sch-common.schema.yaml`"
+  - id: tm-task
+    term: タスク
+    englishName: task
+    definition: 計画と実行記録を対応付けて、担当者または AI Agent が実施する作業の単位。
+    notes: Schedule、登録簿、ジョブを起点として実行され、作成・更新とレビューを区別する。起点と作業モードの正本は参照先 schema の `TaskOrigin`・`TaskMode` とする。タスクの完了は成果物の成熟度と区別する。
+    relatedTerms:
+      [tm-schedule, tm-register, tm-job, tm-plan, tm-execution-record, tm-document-maturity]
+    source: "`docs/specdojo/schemas/v1/exec-common.schema.yaml`"
+  - id: tm-plan
+    term: plan
+    englishName: plan
+    aliases: [実行計画]
+    definition: タスクごとの実施手順や対象文書、完了条件の定義。
+    notes: 登録簿の項目に進め方を指定する場合は対象成果物と結び付け、型を新規作成する場合は参照元も扱う。対象・参照元の条件は登録簿個票の schema を正本とする。
+    category: tm-data-store
+    relatedTerms: [tm-task, tm-deliverable, tm-kata]
+    source: "`docs/specdojo/schemas/v1/register-item-frontmatter.schema.yaml`、`docs/specdojo/schemas/v1/exec-common.schema.yaml`"
+  - id: tm-deliverable
+    term: 成果物
+    englishName: deliverable
+    definition: プロジェクトで作成・更新し、目的や完了条件に照らして確認する文書・構造化データ。
+    category: tm-data-store
+    relatedTerms: [tm-kata, tm-deliverable-catalog, tm-document-maturity]
+  - id: tm-document-maturity
+    term: 文書成熟度
+    englishName: document maturity
+    aliases: [文書の状態]
+    definition: 文書の内容が確定しているか、非推奨かを表す区分。
+    notes: 文書の `status` で表し、登録簿の処理状態である `item_status` とは別に管理する。実行成功だけで文書を確定せず、`ready` への昇格は人間が行う。
+    relatedTerms: [tm-deliverable, tm-register, tm-task]
+    source: "`docs/specdojo/schemas/v1/register-item-frontmatter.schema.yaml`、`docs/ja/specdojo/exec-templates/xp-common-conventions-template.md`"
+  - id: tm-trash
+    term: 保管庫
+    englishName: trash
+    aliases:
+      - 保管庫（trash）
+    definition: 非推奨化して退避した文書の保管場所。
+    category: tm-data-store
+  - id: tm-progress-report
+    term: 進捗報告
+    englishName: progress report
+    definition: プロジェクトの進捗状況を可視化して関係者に報告するビュー。
+    category: tm-data-store
+  - id: tm-derived-view
+    term: 派生ビュー・索引
+    englishName: derived view and index
+    definition: 正本の文書や構造化データから生成する閲覧ページ・一覧・索引で、進捗報告に含まれる生成ビューを除いたもの。
+    category: tm-data-store
+  - id: tm-data-store
+    term: データストア
+    englishName: data store
+    definition: SpecDojo のプロジェクト運営で読み書きする、マスタ・構成データとトランザクションデータの保管先。
+    notes: 概念データフロー図の論理的な保管先を指し、物理的なデータベースの存在を意味しない。成果物カタログ・登録簿・実行記録などがこれに当たる。
+    source: "[[cdfd-overview|概念データフロー図（全体概要）]] の「データストア」章"
+  - id: tm-execution-record
+    term: 実行記録
+    englishName: execution record
+    definition: タスクの実行で残る記録の総称。result、状態遷移イベント、evidence、trial、ジョブ実行記録、agent 実行ログを含む。
+    notes: タスクの実行状態はここを正本とし、計画である Schedule と区別する。result・状態遷移イベント・evidence・trial などがこの記録に当たる。
+    category: tm-data-store
+    relatedTerms: [tm-result, tm-event, tm-evidence, tm-trial]
+  - id: tm-evaluation-record
+    term: 評価結果
+    englishName: evaluation record
+    definition: 成果物に対する評価の記録の総称。完了条件の判定、grade、finding を含む。
+    notes: 完了条件の判定、grade、finding がこの記録に当たる。
+    category: tm-data-store
+    relatedTerms: [tm-grade, tm-finding]
+  - id: tm-result
+    term: result
+    englishName: result
+    aliases: [実行結果]
+    definition: タスクで実施した内容、変更した成果物、検証結果、残課題をまとめる記録。
+    category: tm-execution-record
+    relatedTerms: [tm-task, tm-plan, tm-evidence]
+  - id: tm-event
+    term: event
+    englishName: event
+    aliases: [状態遷移イベント]
+    definition: タスクや成果物の状態が遷移した記録。
+    category: tm-execution-record
+  - id: tm-evidence
+    term: evidence
+    englishName: evidence
+    aliases: [証跡]
+    definition: 実行の過程や結果を裏付ける記録。
+    category: tm-execution-record
+  - id: tm-trial
+    term: trial
+    englishName: trial
+    aliases: [試行記録]
+    definition: タスク実行時の試行錯誤の過程。
+    category: tm-execution-record
+  - id: tm-grade
+    term: grade
+    englishName: grade
+    aliases: [判定結果]
+    definition: 成果物の品質や適合性に対する総合的な評価判定。
+    category: tm-evaluation-record
+  - id: tm-finding
+    term: finding
+    englishName: finding
+    aliases: [指摘事項]
+    definition: 評価によって発見された改善点や問題点。
+    category: tm-evaluation-record
+  - id: tm-filing
+    term: 起票
+    englishName: filing
+    definition: 登録簿に 1 件の項目を新しく作ること。記帳の一部であり、状態遷移や結論の記録とは区別する。
+    notes: "`register add` に当たる。記帳と起票の区別は決定記録に従う。"
+    relatedTerms: [tm-register, tm-record-keeping]
+    source: "[[prj-0001:pjr-s64h-glossary-kicho-kihyo|記帳と起票の用語定義]]"
+  - id: tm-record-keeping
+    term: 記帳
+    englishName: record-keeping
+    definition: 登録簿へ書き込むこと全般。起票、状態遷移、結論の記録、commit を含む。register の技（Waza）としての呼び名でもある。
+    notes: CLI のコマンド名は `register` のままとする。
+    relatedTerms: [tm-register, tm-filing]
+    source: "[[specdojo:specdojo-overview-guide|SpecDojo概要ガイド]]、[[prj-0001:pjr-s64h-glossary-kicho-kihyo|記帳と起票の用語定義]]"

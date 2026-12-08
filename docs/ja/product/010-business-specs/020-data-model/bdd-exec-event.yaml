@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/bdd.schema.yaml
+id: bdd-exec-event
+type: data
+title: 業務データ辞書（実行イベント）
+status: draft
+rulebook: specdojo:bdd-rulebook
+owners: [BA]
+
+entities:
+  - logical_name: 実行イベント
+    physical_name: exec_event
+    description: >-
+      task の状態遷移や補足を記録した 1 件の出来事。1 遷移 1 件で追記し、既存の event を書き換え・削除しない。
+      task の現在の状態は event 列から再構成するため、本エンティティが task 状態の正本になる。
+      状態の意味と遷移条件は [[stsd-task-execution|ステータス定義（タスク実行）]]、データストアとしての正本区分・更新責務は [[cdsd-execution|概念データストア定義（プロジェクト実行）]] を正本とし、本書では再定義しない。
+      event は 1 件 1 ファイルの JSON として、project の実行記録の `exec/events/` 配下（同期ブランチを使う project では同期ブランチの worktree 側）に置く。
+      ファイル名は日時・記録者・task・種別・乱数から作り、同名があれば上書きせず連番を付けて別名で追記する。
+      形の検査に合わない event ファイルが 1 件でもあると、読み飛ばさずに状態の再構成が失敗する。
+      JSON Schema はなく、TypeScript 型を正本とする。根拠: 型 `src/exec/types.ts`（`ExecEventV1`・`ExecEventType`）、形の検査・追記・状態の再構成 `src/exec/events.ts`、保存先 `src/exec/project.ts`。
+    type_ref: src/exec/types.ts#ExecEventV1
+    glossary_term_id: tm-event
+    related_terms: [tm-task, tm-task-state, tm-execution-record, tm-claim]
+    key_fields: [ts, task_id, type, by]
+    fields:
+      - logical_name: 形式版
+        physical_name: v
+        description: event の記録形式の版。現在は 1 だけを受け入れ、ほかの値の event は形式違反として状態の再構成を止める。
+      - logical_name: 記録日時
+        physical_name: ts
+        description: >-
+          出来事が起きた時点（UTC・秒精度）。event 列を並べる第一の順序であり、同じ日時の event は種別の論理順（着手→補足→中断・完了→再開・差し戻し→解放・取消）で並べる。
+      - logical_name: イベント種別
+        physical_name: type
+        description: >-
+          出来事の業務上の区分。状態を変える種別と、状態を変えずに補足だけを残す種別がある。
+          各種別がどの状態からどの状態へ移すかは [[stsd-task-execution|ステータス定義（タスク実行）]] に従う。
+        allowed_values_detailed:
+          - value: claim
+            label: 着手宣言。記録者が担当アクターになる
+          - value: note
+            label: 補足の記録。状態を変えない
+          - value: block
+            label: 中断要求。作業を一時停止し理由を残す
+          - value: unblock
+            label: 再開要求。中断した作業を再開する
+          - value: complete
+            label: 完了報告
+          - value: reopen
+            label: 差し戻し。誤った完了を訂正し、完了の event は消さない
+          - value: release
+            label: 着手解放。実行中・中断中の試行を手放して再実行できるようにする
+          - value: cancel
+            label: 中止。着手前の task を恒久的に取りやめる（旧記録では実行中・中断中からの解放も表す）
+          - value: link
+            label: 関連付けの記録。状態を変えない
+          - value: estimate
+            label: 見積りの記録。状態を変えない
+      - logical_name: 対象タスク識別子
+        physical_name: task_id
+        description: >-
+          event が属する task。Schedule 由来の task はスケジュールのノード ID、登録簿由来は項目 ID を指す。
+          状態の再構成では、再構成に使う task の索引にない task の event を数えない。
+      - logical_name: 記録者
+        physical_name: by
+        description: >-
+          出来事を記録した人または agent のニックネーム。担当アクター（claim を持つ者）とは別の概念であり、補足や通常の再開の記録者は担当アクターを変えない。
+      - logical_name: 記録理由
+        physical_name: msg
+        description: 遷移や補足の理由。中断・中止などの判断を後から追跡するための説明であり、空文字も形の上では許される。
+      - logical_name: 実行識別子
+        physical_name: run_id
+        description: event を生んだ run（task を 1 回実行した単位）。run の plan・result・evidence と対応付けるために使い、run を伴わない手動の記録では省略される。
+      - logical_name: 参照
+        physical_name: refs
+        description: result などの関連する記録への名前付き参照。最後の event の参照が実行状態に引き継がれる。
+      - logical_name: 付帯情報
+        physical_name: meta
+        description: >-
+          遷移の扱いを補う名前付きの値。人間が中断中の task を引き取る指定（`take_over`）や、中断した pipeline の段と進行状態の参照（`pipeline_stage`・`pipeline_state_ref`）など、状態の再構成や再開の判定に使われるものがある。

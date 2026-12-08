@@ -1,0 +1,79 @@
+# yaml-language-server: $schema=https://json.schemastore.org/remarkrc.json
+
+settings:
+  rule: "-"
+  ruleRepetition: 3
+  ruleSpaces: false
+
+  bullet: "-"
+
+plugins:
+  - remark-parse
+  - - remark-frontmatter
+    - type: yaml
+      marker: "-"
+  - - remark-gfm
+    - tablePipeAlign: false
+  - remark-lint
+  - ./packages/docs-lint/src/remark-no-unescaped-angle-placeholder.cjs
+  - - ./packages/docs-lint/src/remark-md-content.cjs
+    - schemas:
+        docs/ja/specdojo/schemas/v1/guide-content.schema.yaml:
+          - docs/ja/specdojo/guides/*-guide.md
+        docs/ja/specdojo/schemas/v1/reference-content.schema.yaml:
+          - docs/ja/specdojo/references/*-reference.md
+        docs/ja/specdojo/schemas/v1/philosophy-content.schema.yaml:
+          - docs/ja/specdojo/philosophy/*-philosophy.md
+  - - ./packages/docs-lint/src/remark-frontmatter-ajv2020.cjs
+    - strict: true
+      schemaRules: # 配列なので上から順に評価し、最初にマッチしたスキーマを適用します。
+        - glob: docs/ja/projects/**/execution/runs/**/plan.md
+          schema: docs/specdojo/schemas/v1/exec-plan-frontmatter.schema.yaml
+        - glob: docs/ja/projects/**/execution/runs/**/result.md
+          schema: docs/specdojo/schemas/v1/exec-result-frontmatter.schema.yaml
+        - glob: docs/ja/projects/**/exec/plans/**/*.md
+          schema: docs/specdojo/schemas/v1/exec-plan-frontmatter.schema.yaml
+        - glob: docs/ja/projects/**/execution/**/plans/**/*.md
+          schema: docs/specdojo/schemas/v1/exec-plan-frontmatter.schema.yaml
+        - glob: docs/ja/projects/**/exec/results/**/*.md
+          schema: docs/specdojo/schemas/v1/exec-result-frontmatter.schema.yaml
+        - glob: docs/ja/projects/**/execution/**/results/**/*.md
+          schema: docs/specdojo/schemas/v1/exec-result-frontmatter.schema.yaml
+        - glob: docs/ja/projects/**/exec/results/**/*.md
+          schema: docs/specdojo/schemas/v1/exec-result-frontmatter.schema.yaml
+        - glob: docs/ja/projects/**/controls/project-register/pjr-????-*.md
+          schema: docs/specdojo/schemas/v1/register-item-frontmatter.schema.yaml
+          require_frontmatter: true
+        - glob: docs/ja/specdojo/rulebooks/**/*.md
+          schema: docs/specdojo/schemas/v1/rulebook-frontmatter.schema.yaml
+        - glob: docs/en/specdojo/rulebooks/**/*.md
+          schema: docs/specdojo/schemas/v1/rulebook-frontmatter.schema.yaml
+          require_frontmatter: true
+        - glob: docs/ja/specdojo/references/**/*.md
+          schema: docs/specdojo/schemas/v1/reference-frontmatter.schema.yaml
+          require_frontmatter: true
+        - glob: docs/ja/specdojo/guides/**/*.md
+          schema: docs/specdojo/schemas/v1/guide-frontmatter.schema.yaml
+          require_frontmatter: true
+        - glob: docs/en/specdojo/guides/**/*.md
+          schema: docs/specdojo/schemas/v1/guide-frontmatter.schema.yaml
+          require_frontmatter: true
+        - glob: docs/ja/specdojo/philosophy/**/*.md
+          schema: docs/specdojo/schemas/v1/philosophy-frontmatter.schema.yaml
+          require_frontmatter: true
+        - glob: docs/ja/specdojo/standards/**/*.md
+          schema: docs/specdojo/schemas/v1/standard-frontmatter.schema.yaml
+        - glob: docs/ja/specdojo/recipes/**/*.md
+          schema: docs/specdojo/schemas/v1/recipe-frontmatter.schema.yaml
+        - glob: docs/en/specdojo/recipes/**/*.md
+          schema: docs/specdojo/schemas/v1/recipe-frontmatter.schema.yaml
+          require_frontmatter: true
+        - glob: docs/ja/product/**/*.md
+          schema: docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml
+        - glob: docs/ja/projects/**/*.md
+          schema: docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml
+        - glob: docs/ja/specdojo/samples/**/*.md
+          schema: docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml
+        - glob: docs/en/specdojo/samples/**/*.md
+          schema: docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml
+          require_frontmatter: true

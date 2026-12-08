@@ -1,0 +1,398 @@
+# yaml-language-server: $schema=../docs/specdojo/schemas/v1/agent-members.schema.yaml
+# Agent definitions used by `specdojo init --exec`.
+# The init command selects only the members whose provider was requested, and only the
+# aliases whose target member was selected.
+#
+# The roster has two levels (PJR-ZM1K):
+#   members : concrete agents named after the model family (sonnet-executor, luna-executor, ...).
+#             Each member carries the provider, model, and role. The model version is written
+#             only in `model`, so replacing a model touches one place.
+#   aliases : the earlier names (claude-executor, codex-executor, ...). Each alias points at a
+#             concrete member, so Jobs, routines, documents, and user settings keep working.
+# Events and results record the concrete member name, so the model that actually ran is kept.
+#
+# Claude and Codex have two tiers (PJR-9482):
+#   normal : sonnet (claude) and gpt-6-luna (codex). Medium/easy items and every reporter use it.
+#   expert : opus (claude) and gpt-6.1-sol (codex), marked with `proficiency: expert`.
+#            Hard items use it through the claude-expert-* and codex-expert-* aliases.
+# The reasoning effort comes from exec-defaults.yaml (providers.codex.command_params.by_proficiency:
+# normal -> medium, expert -> high). gpt-6-luna accepts up to Max, so it never receives Ultra.
+version: 1
+members:
+  - nickname: sonnet-executor
+    display_name: Claude Sonnet Executor
+    email: null
+    roles: []
+    type: agent
+    provider: claude
+    model: sonnet
+    mode: edit
+    stage_role: executor
+    capabilities: [web_search]
+    proficiency: normal
+    priority: 2
+    persona: task-executor
+    scheduler_strategy: critical-first
+  - nickname: sonnet-review-executor
+    display_name: Claude Sonnet Review Executor
+    email: null
+    roles: []
+    type: agent
+    provider: claude
+    model: sonnet
+    mode: review
+    stage_role: executor
+    capabilities: [web_search]
+    proficiency: normal
+    priority: 2
+    persona: multi-viewpoint-reviewer
+    scheduler_strategy: fifo
+  - nickname: sonnet-reporter
+    display_name: Claude Sonnet Reporter
+    email: null
+    roles: []
+    type: agent
+    provider: claude
+    model: sonnet
+    mode: report
+    stage_role: reporter
+    capabilities: []
+    proficiency: normal
+    priority: 2
+    persona: execution-reporter
+    scheduler_strategy: fifo
+
+  - nickname: opus-executor
+    display_name: Claude Opus Executor
+    email: null
+    roles: []
+    type: agent
+    provider: claude
+    model: opus
+    mode: edit
+    stage_role: executor
+    capabilities: [web_search]
+    proficiency: expert
+    priority: 2
+    persona: task-executor
+    scheduler_strategy: critical-first
+  - nickname: opus-review-executor
+    display_name: Claude Opus Review Executor
+    email: null
+    roles: []
+    type: agent
+    provider: claude
+    model: opus
+    mode: review
+    stage_role: executor
+    capabilities: [web_search]
+    proficiency: expert
+    priority: 2
+    persona: multi-viewpoint-reviewer
+    scheduler_strategy: fifo
+
+  - nickname: luna-executor
+    display_name: Codex Luna Executor
+    email: null
+    roles: []
+    type: agent
+    provider: codex
+    model: gpt-6-luna
+    mode: edit
+    stage_role: executor
+    capabilities: [web_search]
+    proficiency: normal
+    priority: 1
+    persona: task-executor
+    scheduler_strategy: critical-first
+  - nickname: luna-review-executor
+    display_name: Codex Luna Review Executor
+    email: null
+    roles: []
+    type: agent
+    provider: codex
+    model: gpt-6-luna
+    mode: review
+    stage_role: executor
+    capabilities: [web_search]
+    proficiency: normal
+    priority: 1
+    persona: multi-viewpoint-reviewer
+    scheduler_strategy: fifo
+  - nickname: luna-reporter
+    display_name: Codex Luna Reporter
+    email: null
+    roles: []
+    type: agent
+    provider: codex
+    model: gpt-6-luna
+    stage_role: reporter
+    capabilities: []
+    proficiency: normal
+    priority: 1
+    persona: execution-reporter
+    scheduler_strategy: fifo
+  - nickname: sol-executor
+    display_name: Codex Sol Executor
+    email: null
+    roles: []
+    type: agent
+    provider: codex
+    model: gpt-6.1-sol
+    mode: edit
+    stage_role: executor
+    capabilities: [web_search]
+    proficiency: expert
+    priority: 1
+    persona: task-executor
+    scheduler_strategy: critical-first
+  - nickname: sol-review-executor
+    display_name: Codex Sol Review Executor
+    email: null
+    roles: []
+    type: agent
+    provider: codex
+    model: gpt-6.1-sol
+    mode: review
+    stage_role: executor
+    capabilities: [web_search]
+    proficiency: expert
+    priority: 1
+    persona: multi-viewpoint-reviewer
+    scheduler_strategy: fifo
+
+  - nickname: gemma-executor
+    display_name: OpenCode Gemma Executor
+    email: null
+    roles: []
+    type: agent
+    provider: opencode
+    model: ollama-local/gemma4:31b-mlx-work-64k
+    mode: edit
+    stage_role: executor
+    capabilities: [web_search]
+    proficiency: normal
+    priority: 3
+    persona: task-executor
+    scheduler_strategy: critical-first
+  - nickname: gemma-review-executor
+    display_name: OpenCode Gemma Review Executor
+    email: null
+    roles: []
+    type: agent
+    provider: opencode
+    model: ollama-local/gemma4:31b-mlx-work-64k
+    mode: review
+    stage_role: executor
+    capabilities: [web_search]
+    proficiency: normal
+    priority: 3
+    persona: multi-viewpoint-reviewer
+    scheduler_strategy: fifo
+  - nickname: gemma-reporter
+    display_name: OpenCode Gemma Reporter
+    email: null
+    roles: []
+    type: agent
+    provider: opencode
+    model: ollama-local/gemma4:26b-mlx-work-64k
+    mode: report
+    stage_role: reporter
+    capabilities: []
+    proficiency: normal
+    priority: 3
+    persona: execution-reporter
+    scheduler_strategy: fifo
+
+  - nickname: qwen-executor
+    display_name: OpenCode Qwen Executor
+    email: null
+    roles: []
+    type: agent
+    provider: opencode
+    model: ollama-local/qwen3.8:27b-mlx-work-64k
+    mode: edit
+    stage_role: executor
+    capabilities: [web_search]
+    proficiency: normal
+    priority: 3
+    persona: task-executor
+    scheduler_strategy: critical-first
+  - nickname: qwen-review-executor
+    display_name: OpenCode Qwen Review Executor
+    email: null
+    roles: []
+    type: agent
+    provider: opencode
+    model: ollama-local/qwen3.8:27b-mlx-work-64k
+    mode: review
+    stage_role: executor
+    capabilities: [web_search]
+    proficiency: normal
+    priority: 3
+    persona: multi-viewpoint-reviewer
+    scheduler_strategy: fifo
+  - nickname: qwen-reporter
+    display_name: OpenCode Qwen Reporter
+    email: null
+    roles: []
+    type: agent
+    provider: opencode
+    model: ollama-local/qwen3.8:27b-mlx-work-64k
+    mode: report
+    stage_role: reporter
+    capabilities: []
+    proficiency: normal
+    priority: 3
+    persona: execution-reporter
+    scheduler_strategy: fifo
+
+  - nickname: neon-executor
+    display_name: Antigravity Neon Executor
+    email: null
+    roles: []
+    type: agent
+    provider: antigravity
+    model: gemini-4-neon-medium
+    mode: edit
+    stage_role: executor
+    capabilities: [web_search]
+    proficiency: normal
+    priority: 4
+    persona: task-executor
+    scheduler_strategy: critical-first
+  - nickname: neon-review-executor
+    display_name: Antigravity Neon Review Executor
+    email: null
+    roles: []
+    type: agent
+    provider: antigravity
+    model: gemini-4-neon-medium
+    mode: review
+    stage_role: executor
+    capabilities: [web_search]
+    proficiency: normal
+    priority: 4
+    persona: multi-viewpoint-reviewer
+    scheduler_strategy: fifo
+  - nickname: hydrogen-reporter
+    display_name: Antigravity Hydrogen Reporter
+    email: null
+    roles: []
+    type: agent
+    provider: antigravity
+    model: gemini-4-hydrogen-medium
+    mode: report
+    stage_role: reporter
+    capabilities: []
+    proficiency: normal
+    priority: 4
+    persona: execution-reporter
+    scheduler_strategy: fifo
+  - nickname: carbon-executor
+    display_name: Antigravity Carbon Expert Executor
+    email: null
+    roles: []
+    type: agent
+    provider: antigravity
+    model: gemini-4-carbon-high
+    mode: edit
+    stage_role: executor
+    capabilities: [web_search]
+    proficiency: expert
+    priority: 5
+    persona: task-executor
+    scheduler_strategy: critical-first
+  - nickname: carbon-review-executor
+    display_name: Antigravity Carbon Expert Review Executor
+    email: null
+    roles: []
+    type: agent
+    provider: antigravity
+    model: gemini-4-carbon-medium
+    mode: review
+    stage_role: executor
+    capabilities: [web_search]
+    proficiency: expert
+    priority: 5
+    persona: multi-viewpoint-reviewer
+    scheduler_strategy: fifo
+
+  # Copilot selects its model automatically (--model auto), so its members have no model
+  # family to name. They stay as concrete members under the earlier names and need no alias.
+  - nickname: copilot-executor
+    display_name: Copilot Executor
+    email: null
+    roles: []
+    type: agent
+    provider: copilot
+    mode: edit
+    stage_role: executor
+    capabilities: []
+    proficiency: normal
+    priority: 5
+    persona: task-executor
+    scheduler_strategy: critical-first
+  - nickname: copilot-review-executor
+    display_name: Copilot Review Executor
+    email: null
+    roles: []
+    type: agent
+    provider: copilot
+    mode: review
+    stage_role: executor
+    capabilities: []
+    proficiency: normal
+    priority: 5
+    persona: multi-viewpoint-reviewer
+    scheduler_strategy: fifo
+  - nickname: copilot-reporter
+    display_name: Copilot Reporter
+    email: null
+    roles: []
+    type: agent
+    provider: copilot
+    stage_role: reporter
+    capabilities: []
+    proficiency: normal
+    priority: 5
+    persona: execution-reporter
+    scheduler_strategy: fifo
+
+aliases:
+  - nickname: claude-executor
+    alias_of: sonnet-executor
+  - nickname: claude-review-executor
+    alias_of: sonnet-review-executor
+  - nickname: claude-reporter
+    alias_of: sonnet-reporter
+  - nickname: claude-expert-executor
+    alias_of: opus-executor
+  - nickname: claude-expert-review-executor
+    alias_of: opus-review-executor
+  - nickname: codex-executor
+    alias_of: luna-executor
+  - nickname: codex-review-executor
+    alias_of: luna-review-executor
+  - nickname: codex-reporter
+    alias_of: luna-reporter
+  - nickname: codex-expert-executor
+    alias_of: sol-executor
+  - nickname: codex-expert-review-executor
+    alias_of: sol-review-executor
+  - nickname: opencode-executor
+    alias_of: gemma-executor
+  - nickname: opencode-review-executor
+    alias_of: gemma-review-executor
+  - nickname: opencode-reporter
+    alias_of: gemma-reporter
+  - nickname: agy-executor
+    alias_of: neon-executor
+  - nickname: agy-review-executor
+    alias_of: neon-review-executor
+  - nickname: agy-reporter
+    alias_of: hydrogen-reporter
+  - nickname: agy-expert-executor
+    alias_of: carbon-executor
+  - nickname: agy-expert-review-executor
+    alias_of: carbon-review-executor

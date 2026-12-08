@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: system functions deliverables catalog
+id: specdojo:dct-system-functions-template
+type: template
+status: draft
+title: 成果物カタログ（システム化機能）
+rulebook: specdojo:dct-rulebook
+domain: system-functions
+base_path: /docs/ja/product/010-business-specs/050-system-functions
+
+groups:
+  - name: システム化機能
+    deliverables:
+      - local_id: sf-index
+        name: システム化機能一覧（全体構成）
+        kind: work
+        depends_on: []
+        overview: システムで実現する機能の全体構成と一覧を定義する
+        path: sf-index.md
+        rulebook: specdojo:sf-rulebook
+        done_criteria:
+          - text: 機能一覧が業務仕様と対応し、スコープが網羅されていること
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: システム化機能のスコープを承認できること
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: 機能分割・コンポーネント設計の入力として参照できること
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: テスト対象機能の網羅性が確認できること
+            roles: [QE]
+            viewpoint: vp-qe-omissions-consistency
+          - text: 実装スコープ・機能境界の参照として使えること
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+      - local_id: sf-_TERM_
+        min_size: medium
+        name: システム化機能（個別）
+        kind: work
+        depends_on:
+          - sf-index
+        overview: 個別のシステム化機能の概要・関連仕様を定義する
+        path: sf-_TERM_.md
+        rulebook: specdojo:sf-rulebook
+        note: "_TERM_ は対象機能名の略称（kebab-case）"
+        done_criteria:
+          - text: 機能概要・関連プロセス・関連仕様が業務観点で記述されていること
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: 機能の業務的妥当性を承認できること
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: 機能実装・コンポーネント設計の参照として使えること
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness

@@ -1,0 +1,176 @@
+# pipeline-state.schema.yaml
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: "SpecDojo executor/reporter pipeline state schema"
+description: >
+  Run-scoped recovery checkpoint persisted by the runner at prepare, executor, reporter, and integrate
+  stage boundaries.
+type: object
+additionalProperties: false
+required: [schema_version, task_id, run_id, updated_at, stages]
+properties:
+  schema_version:
+    const: 1
+  task_id:
+    type: string
+    minLength: 1
+  run_id:
+    type: string
+    minLength: 1
+  updated_at:
+    type: string
+    format: date-time
+  # Plan / result references the runner records for the run (`PipelineArtifactRefs`).
+  artifacts:
+    type: object
+    additionalProperties: false
+    required: [plan_ref, result_ref]
+    properties:
+      plan_ref:
+        type: string
+        minLength: 1
+      result_ref:
+        type: string
+        minLength: 1
+  # Run-scoped product integration targets given by `exec run --integration-branch <repo>=<branch>`.
+  # Only explicit overrides are recorded; resume reuses them instead of repos[].integration_branch.
+  integration_branches:
+    type: object
+    propertyNames:
+      pattern: "^[a-z0-9-]+$"
+    additionalProperties:
+      type: string
+      minLength: 1
+  # Instructions added to the plan by `exec run --resume --resume-from executor --resume-note`.
+  # One entry per resume; later resumes carry the earlier entries over.
+  resume_notes:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [at, notes]
+      properties:
+        at:
+          type: string
+          format: date-time
+        notes:
+          type: array
+          minItems: 1
+          items:
+            type: string
+            minLength: 1
+  stages:
+    type: object
+    additionalProperties: false
+    required: [executor, reporter]
+    properties:
+      # Register worktree preparation, before the executor starts. Absent in older runs.
+      prepare:
+        $ref: "#/$defs/stage"
+      executor:
+        $ref: "#/$defs/stage"
+      reporter:
+        $ref: "#/$defs/stage"
+      # Runner-owned integration stage (commit -> merge -> worktree removal). Absent in runs
+      # recorded before the stage existed, so it is optional.
+      integrate:
+        $ref: "#/$defs/integrateStage"
+$defs:
+  # The integrate stage of a project that declares product repositories (`repos`) also records
+  # the state of each repository. `repos` is optional; states without it are read as a single
+  # project repository integration.
+  integrateStage:
+    type: object
+    additionalProperties: false
+    required: [status, actor, attempts, started_at, completed_at, artifact_ref]
+    properties:
+      status:
+        type: string
+        enum: [pending, running, succeeded, failed, rate_limited, blocked]
+      actor:
+        type: [string, "null"]
+      attempts:
+        type: integer
+        minimum: 0
+      started_at:
+        type: [string, "null"]
+        format: date-time
+      completed_at:
+        type: [string, "null"]
+        format: date-time
+      artifact_ref:
+        type: [string, "null"]
+      rate_limit_events:
+        $ref: "#/$defs/rateLimitEvents"
+      # Keys are repository names (`project` for the project repository) in integration order.
+      repos:
+        type: object
+        propertyNames:
+          pattern: "^[a-z0-9-]+$"
+        additionalProperties:
+          $ref: "#/$defs/repoIntegration"
+  repoIntegration:
+    type: object
+    additionalProperties: false
+    required: [status, commit, merged_at]
+    properties:
+      status:
+        # branch-only is successful handling without a merge; commit and merged_at stay null.
+        type: string
+        enum: [pending, merged, unchanged, branch-only, failed]
+      # Merge commit on the integration target. Null for the project repository (the merge commit
+      # contains this state) and for repositories that are not merged.
+      commit:
+        type: [string, "null"]
+      merged_at:
+        type: [string, "null"]
+        format: date-time
+      error:
+        type: string
+  stage:
+    type: object
+    additionalProperties: false
+    required: [status, actor, attempts, started_at, completed_at, artifact_ref]
+    properties:
+      status:
+        type: string
+        enum: [pending, running, succeeded, failed, rate_limited, blocked]
+      actor:
+        type: [string, "null"]
+      attempts:
+        type: integer
+        minimum: 0
+      started_at:
+        type: [string, "null"]
+        format: date-time
+      completed_at:
+        type: [string, "null"]
+        format: date-time
+      artifact_ref:
+        type: [string, "null"]
+      rate_limit_events:
+        $ref: "#/$defs/rateLimitEvents"
+  rateLimitEvents:
+    type: array
+    items:
+      type: object
+      additionalProperties: false
+      required: [action, from_actor, to_actor, resumed_at]
+      properties:
+        action:
+          type: string
+          enum: [wait, fallback]
+        trigger:
+          type: string
+          enum: [rate_limit, connection_error]
+        from_actor:
+          type: string
+          minLength: 1
+        to_actor:
+          type: string
+          minLength: 1
+        resumed_at:
+          type: string
+          format: date-time
+        resume_at:
+          type: string
+          format: date-time

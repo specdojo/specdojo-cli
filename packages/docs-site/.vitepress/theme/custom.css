@@ -1,0 +1,395 @@
+/* ▼ Mermaid 図の外側コンテナ：ページ幅に合わせる ＋ 中身を中央寄せ */
+.mermaid-container {
+  margin: 1.5rem auto;
+  display: block;
+  text-align: center; /* 中の画像を中央寄せ */
+}
+
+/* ▼ Mermaid SVG 画像
+   - 本来サイズ <= 画面幅 → 元サイズで表示
+   - 本来サイズ > 画面幅 → 画面幅まで縮小（max-width:100%）
+*/
+.mermaid-container .mermaid-image {
+  display: inline-block;
+  width: auto !important; /* グローバルな img { width: 100% } を打ち消す */
+  max-width: 100%; /* コンテナ幅（＝画面幅）を超えない */
+  height: auto;
+  cursor: zoom-in; /* クリックで拡大できそうなカーソル */
+}
+
+/* ▼ 全画面オーバーレイ */
+.mermaid-lightbox {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  display: none;
+  overflow-y: auto;
+  padding: 2.5vh 2.5vw;
+  box-sizing: border-box;
+  z-index: 9999;
+}
+
+.mermaid-lightbox.is-active {
+  display: block;
+}
+
+.mermaid-lightbox__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0 auto;
+  box-shadow: 0 0 20px rgba(0, 0, 0, 0.6);
+  background: #fff;
+  cursor: zoom-out;
+}
+
+:root {
+  --vp-sidebar-width: 340px; /* お好みで */
+  --vp-sidebar-width-mobile: 320px; /* モバイル用（必要なら） */
+
+  /* 本文の最大幅。右の目次（aside）を既定で出さないため、目次の分（256px）を本文に回す。
+     以前の本文 900px + 目次 256px の幅を上限に、1 行が全角でおよそ 65 字に収まる 1080px とする。
+     content-container と layout-max-width の両方で参照する */
+  --vp-doc-content-width: 1080px;
+
+  /* レイアウト全体（ナビ・サイドバー・本文・フッター）の最大幅。
+     サイドバー幅 + .VPDoc の左右パディング(64px) + .content の左右パディング(64px) + 本文幅 を合計し、
+     これを超える画面幅では左右に均等な余白が入るようにする */
+  --vp-layout-max-width: calc(var(--vp-sidebar-width) + 128px + var(--vp-doc-content-width));
+}
+
+/* ▼ 本文の最大幅（目次なし・目次ありの両方）
+   VitePress 側のコンポーネントスコープCSSが [data-v-xxxx] 属性で
+   詳細度を上げているため、!important で上書きする。
+   frontmatter で aside を指定したページは目次の分だけ本文が狭まる（flex で自動的に縮む） */
+.VPDoc.has-sidebar .content-container,
+.VPDoc.has-aside .content-container {
+  max-width: var(--vp-doc-content-width) !important;
+}
+
+/* ▼ 本文の上の「On this page」のドロップダウン（VPLocalNav）を画面の幅にかかわらず出す
+   VitePress は 1280px 以上で local nav を隠し、右の目次（aside）に任せる。
+   themeConfig.aside: false で目次を既定で出さないため、1280px 以上でも local nav を表示する。
+   scoped の規則（.VPLocalNav[data-v-…]、詳細度 0,2,0）を html .Layout > .VPLocalNav（0,2,1）で上書きする。
+   見出しが無いページ（.VPLocalNav.empty[data-v-…]、0,3,0）は VitePress の既定どおり 960px 以上で隠れたままにする */
+@media (min-width: 1280px) {
+  html .Layout > .VPLocalNav {
+    display: block;
+  }
+
+  /* frontmatter で aside を指定し右の目次が出るページは、目次と二重にならないよう既定どおり隠す */
+  html:has(.VPDoc.has-aside) .Layout > .VPLocalNav {
+    display: none;
+  }
+}
+
+/* ▼ ドロップダウンの一覧の位置
+   VitePress は一覧を local nav 基準で left: サイドバー幅 + 32px に置くため、
+   1440px 以上の左右の余白や、サイドバーの折りたたみ中にボタンの位置とずれる。
+   960px 以上ではボタンの包み（.VPLocalNavOutlineDropdown）を基準にし、ボタンの真下に開く。
+   960px 未満は VitePress の既定（画面の幅いっぱいに開く）のままにする */
+@media (min-width: 960px) {
+  html .VPLocalNavOutlineDropdown {
+    position: relative;
+  }
+
+  html .VPLocalNavOutlineDropdown .items {
+    left: 32px;
+  }
+
+  /* サイドバーの折りたたみ中は本文が左端から始まるため、local nav の左の余白も外す */
+  html.vp-sidebar-collapsed .Layout > .VPLocalNav.has-sidebar {
+    padding-left: 0;
+  }
+}
+
+/* ▼ 左サイドバーの折りたたみ（SidebarToggle.vue で html 要素にクラスを付与）
+   モバイル表示（960px未満）ではサイドバーがドロワー化されるため対象外とする */
+@media (min-width: 960px) {
+  html.vp-sidebar-collapsed .VPSidebar {
+    display: none;
+  }
+
+  html.vp-sidebar-collapsed .VPContent.has-sidebar {
+    padding-left: 0 !important;
+  }
+
+  /* ▼ サイトタイトルの右側にトグルボタン（nav-bar-title-after）を配置するための余白確保 */
+  .VPNavBarTitle.has-sidebar .title {
+    justify-content: space-between;
+  }
+
+  /* ▼ サイドバー折りたたみ中はサイト名を隠し、トグルボタンのみ左寄せで表示する
+     （justify-content: space-between のまま要素が1つになるため自動的に左端に寄る） */
+  html.vp-sidebar-collapsed .VPNavBarTitle .title > span {
+    display: none;
+  }
+
+  /* ▼ サイドバー折りたたみ中、ヘッダー右側（.content）の左パディングは
+     折りたたみ前のサイドバー幅を確保したままになる。
+     スクロール時にこの余白の背景が透過のままだと、本文（左端まで広がる）が
+     ヘッダーの下に隠れず、文字がヘッダーにかかって見えてしまう。
+     ヘッダー全体に背景色を敷き、本文をヘッダーの下に隠す */
+  html.vp-sidebar-collapsed .VPNavBar.has-sidebar:not(.top) {
+    background-color: var(--vp-nav-bg-color);
+  }
+
+  /* ▼ サイドバー折りたたみ中はトグルボタンのみが収まる幅まで
+     タイトル領域（.title）を縮小し、ヘッダー右側（.content）の
+     左パディングもそれに合わせて縮小する。
+     検索ボタンが左詰めで広がるようになる。
+     `.container > .title` として子要素セレクタにすることで、
+     VPNavBarTitle 内側の `.title`（width:100% で外側に追従する別要素）
+     を対象から除外する */
+  html.vp-sidebar-collapsed .VPNavBar.has-sidebar .container > .title {
+    width: 52px;
+    padding: 0 8px;
+  }
+
+  html.vp-sidebar-collapsed .VPNavBar.has-sidebar .content {
+    padding-left: 52px;
+  }
+}
+
+/* ▼ 日本語のフォント（端末のフォントを使い、Web フォントは読み込まない）
+   欧文は VitePress が同梱する Inter（外部から読み込まない）をそのまま使い、
+   和文は system-ui より前に端末の日本語フォントを明示して、OS ごとの代替フォントの揺れを防ぐ。
+   macOS / iOS: ヒラギノ角ゴ、Windows: BIZ UDPゴシック → 游ゴシック → メイリオ、
+   Linux / Android: Noto Sans JP / Noto Sans CJK JP */
+:root:where(:lang(ja)) {
+  --vp-font-family-base:
+    "Inter", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI",
+    "Yu Gothic", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP", ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+
+/* ▼ 本文の行間と字間（日本語のページ）
+   VitePress の既定（16px に 28px = 1.75、字間なし）は欧文向け。
+   和文は字面が大きく詰まって見えるため、行間を 1.85、字間を 0.02em にする。
+   行頭・行末の約物の禁則は strict にする */
+:lang(ja) .vp-doc p,
+:lang(ja) .vp-doc li {
+  line-height: 1.85;
+  letter-spacing: 0.02em;
+  line-break: strict;
+}
+
+/* ▼ 見出しの約物の詰め（日本語のページ）
+   「」（）、。などの全角の約物は字面の左右に空きがあり、見出しの大きな字では間延びする。
+   palt（プロポーショナルの字幅）で約物を詰め、既定の負の字間（-0.02em）は palt と重なって詰まりすぎるため 0 に戻す */
+:lang(ja) .vp-doc h1,
+:lang(ja) .vp-doc h2,
+:lang(ja) .vp-doc h3,
+:lang(ja) .vp-doc h4 {
+  font-feature-settings: "palt";
+  letter-spacing: 0;
+}
+
+/* ▼ 表
+   VitePress の表は display: block + overflow-x: auto で、収まらない表は横スクロールになる（この挙動は変えない）。
+   ただし列が多いと各セルが最小の幅まで縮み、和文はどこでも改行できるため 1〜2 文字ごとに折り返す。
+   - 見出しのセルは折り返さない（列の最小の幅が見出しの字数になる）
+   - 中身のセルは最小の幅を 5em（14px で全角 5 文字、約 70px）にする。
+     「状態」「No」など短い列で余白が出すぎない上限として 5em とした
+   - 行間は 14px の字に 1.6 とし、複数行のセルでも行が読み分けられるようにする */
+.vp-doc th {
+  white-space: nowrap;
+}
+
+.vp-doc td {
+  min-width: 5em;
+  line-height: 1.6;
+}
+
+/* ▼ Chat 共通コンテナ */
+.specdojo-chat {
+  margin: 1.5rem 0;
+  box-sizing: border-box;
+}
+
+/* ▼ 吹き出し表示 (Bubble) */
+.specdojo-chat-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 0.5rem 0;
+}
+
+.specdojo-chat-bubble .chat-item {
+  display: flex;
+  flex-direction: column;
+  max-width: 85%;
+  min-width: 0;
+}
+
+.specdojo-chat-bubble .chat-item-user {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.specdojo-chat-bubble .chat-item-bot {
+  align-self: flex-start;
+  align-items: flex-start;
+}
+
+.specdojo-chat-bubble .chat-header {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--vp-c-text-2);
+}
+
+.specdojo-chat-bubble .chat-item-user .chat-header {
+  flex-direction: row-reverse;
+}
+
+.specdojo-chat-bubble .chat-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+
+.specdojo-chat-bubble .chat-item-user .chat-avatar {
+  background: var(--vp-c-brand-soft);
+  color: var(--vp-c-brand-1);
+}
+
+.specdojo-chat-bubble .chat-item-bot .chat-avatar {
+  background: var(--vp-c-bg-mute);
+  color: var(--vp-c-text-2);
+}
+
+.specdojo-chat-bubble .chat-bubble-body {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.75rem 1rem;
+  font-family: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  border-radius: 12px;
+}
+
+.specdojo-chat-bubble .chat-item-user .chat-bubble-body {
+  background-color: var(--vp-c-brand-soft);
+  color: var(--vp-c-text-1);
+  border: 1px solid var(--vp-c-brand-2);
+  border-top-right-radius: 2px;
+}
+
+.specdojo-chat-bubble .chat-item-bot .chat-bubble-body {
+  background-color: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+  border: 1px solid var(--vp-c-divider);
+  border-top-left-radius: 2px;
+}
+
+.specdojo-chat-bubble .chat-bubble-body code {
+  font-family: var(--vp-font-family-mono, monospace);
+  font-size: 0.85em;
+  padding: 0.15em 0.35em;
+  border-radius: 4px;
+  background-color: var(--vp-c-bg-alt);
+  border: 1px solid var(--vp-c-divider);
+  color: var(--vp-c-text-1);
+}
+
+/* ▼ TUI 表示 (TUI) */
+.specdojo-chat-tui {
+  background-color: #18181b;
+  color: #f4f4f5;
+  border: 1px solid #27272a;
+  border-radius: 8px;
+  padding: 1rem 1.25rem;
+  font-family: var(
+    --vp-font-family-mono,
+    ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    Monaco,
+    Consolas,
+    monospace
+  );
+  font-size: 0.875rem;
+  line-height: 1.6;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  overflow-x: auto;
+}
+
+.specdojo-chat-tui .chat-tui-item {
+  min-width: 0;
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.specdojo-chat-tui .chat-tui-marker {
+  font-weight: bold;
+}
+
+.specdojo-chat-tui .chat-tui-marker-user {
+  color: #38bdf8;
+}
+
+.specdojo-chat-tui .chat-tui-marker-bot {
+  color: #4ade80;
+}
+
+.specdojo-chat-tui .chat-tui-speaker {
+  font-weight: 600;
+  color: #a1a1aa;
+}
+
+.specdojo-chat-tui .chat-tui-user .chat-tui-speaker {
+  color: #7dd3fc;
+}
+
+.specdojo-chat-tui .chat-tui-bot .chat-tui-speaker {
+  color: #86efac;
+}
+
+.specdojo-chat-tui .chat-tui-content {
+  color: #f4f4f5;
+}
+
+.specdojo-chat-tui .chat-tui-content code {
+  font-family: inherit;
+  font-size: 0.9em;
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+  background-color: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #fde047;
+}
+
+/* モバイル対応（画面幅が狭い場合） */
+@media (max-width: 640px) {
+  .specdojo-chat-bubble .chat-item {
+    max-width: 95%;
+  }
+
+  .specdojo-chat-bubble .chat-bubble-body {
+    padding: 0.6rem 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  .specdojo-chat-tui {
+    padding: 0.75rem 0.85rem;
+    font-size: 0.8125rem;
+  }
+}

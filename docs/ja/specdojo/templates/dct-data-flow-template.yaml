@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: data flow deliverables catalog
+# Placeholder _PROJECT_ID_ is not used for product-level templates.
+# base_path is fixed to the product document directory.
+#
+# local_id の _TERM_ 反復方針（複数業務領域への複製 / 単一領域を複数のデータフロー
+# に分割）は dct-rulebook.md の「業務領域テンプレートの反復方針（_TERM_ の使い分け）」
+# を正とする。
+id: specdojo:dct-data-flow-template
+type: template
+status: draft
+title: 成果物カタログ（データフロー）
+rulebook: specdojo:dct-rulebook
+domain: data-flow
+base_path: /docs/ja/product/010-business-specs/010-data-flow
+
+groups:
+  - deliverables:
+      - local_id: cdfd-_TERM_
+        name: 概念データフロー図
+        kind: work
+        depends_on: []
+        overview: 対象業務の全体構成・情報の流れ・業務主体を可視化し定義する
+        path: cdfd-_TERM_.md
+        rulebook: specdojo:cdfd-rulebook
+        note: "_TERM_ は対象業務名の略称（kebab-case）。単一領域を複数のデータフローに分割する場合は dct-rulebook.md の「業務領域テンプレートの反復方針（_TERM_ の使い分け）」を参照し、この1件を削除してデータフローごとに固定 local_id を記載する"
+        done_criteria:
+          - text: 業務プロセス・情報の流れ・業務主体が業務観点で正確に表現されていること
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: 対象業務のスコープと境界を承認できること
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: システム設計・アーキテクチャの入力として参照できること
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: テスト対象業務フローが識別できること
+            roles: [QE]
+            viewpoint: vp-qe-verifiability

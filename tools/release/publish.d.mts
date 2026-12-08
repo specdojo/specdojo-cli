@@ -1,0 +1,143 @@
+export const DEFAULT_BASE_BRANCH: string;
+export const DEVELOP_BRANCH: string;
+export const DEFAULT_REMOTE: string;
+export const PAGES_WORKFLOW_FILE: string;
+export const PAGES_WORKFLOW_NAME: string;
+
+export interface ReleasePackageDefinition {
+  name: string;
+  packageJsonPath: string;
+  tagPrefix: string;
+  workflowFile: string;
+  workflowName: string;
+  required: boolean;
+}
+
+export const RELEASE_PACKAGES: readonly ReleasePackageDefinition[];
+
+export interface ParsedArgs {
+  version: string | null;
+  body: string | null;
+  developBranch?: string | null;
+  yes: boolean;
+  dryRun: boolean;
+  help: boolean;
+}
+
+export interface ResolvedReleasePackage extends ReleasePackageDefinition {
+  version: string;
+  tag: string;
+  include: boolean;
+  tagState: "missing" | "at-merge-commit" | "at-other-commit";
+  existingSha: string | null;
+  reason: string;
+}
+
+export interface PrCheck {
+  name: string;
+  state?: string;
+  bucket?: string;
+  workflow?: string;
+  link?: string;
+}
+
+export interface EvaluatedPrCheck extends PrCheck {
+  outcome: "passed" | "failed" | "pending";
+}
+
+export interface PrChecksEvaluation {
+  status: "passed" | "failed" | "pending";
+  blockingPending: EvaluatedPrCheck[];
+  blockingFailed: EvaluatedPrCheck[];
+  blockingPassed: EvaluatedPrCheck[];
+  nonBlocking: EvaluatedPrCheck[];
+}
+
+export interface WorkflowRun {
+  databaseId: number;
+  status: string;
+  conclusion: string | null;
+  headBranch: string;
+  headSha: string;
+  url: string;
+  event?: string;
+  createdAt?: string;
+}
+
+export interface ExecCommandOptions {
+  cwd?: string;
+  allowFailure?: boolean;
+}
+
+export interface ExecCommandResult {
+  status: number;
+  stdout: string;
+  stderr: string;
+}
+
+export interface PublishDeps {
+  cwd?: string;
+  execCommand?: (
+    command: string,
+    args: string[],
+    options?: ExecCommandOptions,
+  ) => ExecCommandResult;
+  readFile?: (filePath: string) => string;
+  fileExists?: (filePath: string) => boolean;
+  confirm?: (message: string) => Promise<boolean>;
+  sleep?: (ms: number) => Promise<void>;
+  log?: (message: string) => void;
+  warn?: (message: string) => void;
+  pollIntervalMs?: number;
+  maxPollAttempts?: number;
+  checksGraceAttempts?: number;
+  baseBranch?: string;
+  developBranch?: string;
+  remote?: string;
+}
+
+export interface PublishResult {
+  version: string;
+  dryRun: boolean;
+  prNumber: number | null;
+  prUrl: string | null;
+  mergeCommit: string | null;
+  targetPackages: ResolvedReleasePackage[];
+  skippedPackages: ResolvedReleasePackage[];
+  stageIds: Record<string, string | null>;
+  provenance: Record<string, string>;
+  pagesRun: WorkflowRun | null;
+}
+
+export function classifyWorktreeChanges(
+  output: string,
+  config: { projects: Record<string, { base_path: string; execution_path?: string }> },
+): { ignored: string[]; blocking: string[] };
+export function formatUsage(): string;
+export function normalizeVersion(raw: string): string;
+export function parseArgs(argv: string[]): ParsedArgs;
+/** 現在のブランチを統合ブランチとして受け付けるか確かめ、PR の head にするブランチ名を返す。 */
+export function resolveDevelopBranch(input: {
+  currentBranch: string;
+  requested?: string | null;
+  projectIds?: readonly string[];
+}): string;
+export function formatCommand(command: string, args?: string[]): string;
+export function parseRemoteTags(lsRemoteOutput: string): Map<string, string>;
+export function resolveReleasePackages(input: {
+  packageVersions: Record<string, string>;
+  remoteTags: Map<string, string>;
+  mergeCommit?: string | null;
+  targetVersion: string;
+}): ResolvedReleasePackage[];
+export function isNonBlockingCheck(check: PrCheck): boolean;
+export function evaluatePrChecks(checks: PrCheck[]): PrChecksEvaluation;
+/** gh pr view --json statusCheckRollup の要素を PrCheck の形にする（gh 2.46 でも使える）。 */
+export function checksFromStatusRollup(rollup: unknown[] | null | undefined): PrCheck[];
+export function extractStageId(logText: string): string | null;
+export function selectWorkflowRun(
+  runs: WorkflowRun[],
+  criteria: { tag: string; mergeCommit?: string | null },
+): WorkflowRun | null;
+export function runPublish(options: ParsedArgs, deps?: PublishDeps): Promise<PublishResult>;
+export function main(argv?: string[], deps?: PublishDeps): Promise<{ help: true } | PublishResult>;

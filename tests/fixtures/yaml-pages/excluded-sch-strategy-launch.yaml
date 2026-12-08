@@ -1,0 +1,24 @@
+kind: strategy
+id: prj-0001:sch-strategy-launch
+type: project
+status: ready
+title: スケジュール戦略（launch）
+rulebook: specdojo:sch-rulebook
+track: launch
+
+settings:
+  start_date: "2026-06-15"
+
+scope:
+  catalogs:
+    - path: 010-deliverables-catalog/dct-project-management.yaml
+
+default_phase_sets:
+  - phase_set: doc-standard
+
+phase_sets:
+  doc-standard:
+    - id: create
+      task_suffix: "100"
+      execution: agent
+      mode: edit

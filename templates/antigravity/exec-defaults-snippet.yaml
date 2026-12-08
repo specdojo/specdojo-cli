@@ -1,0 +1,35 @@
+# Antigravity CLI（agy）provider 設定のスニペット。
+# 利用プロジェクトの .specdojo/exec-defaults.yaml の providers へコピーして使う。
+# model は実体の member の model に書き、command_template の {model} で渡す（PJR-ZM1K）。
+# model を持たない従来の 1 段の member を残す場合だけ、command_params.by_proficiency /
+# by_nickname で model を補う（member の model があればそちらが優先される）。
+# 設計の背景は sysd-antigravity-agent-settings と exec-config-guide.md を参照。
+
+providers:
+  antigravity:
+    # pipeline の役割指示は plan、権限は agent launch の --role で分離する。
+    # -p はプロンプトを引数に取り stdin を読まないため、
+    # runner が stdin へ書く plan を "$(cat)" で引数に渡す（shell: true で実行される）。
+    # --sandbox は書き込み先を ~/.gemini 配下の scratch へ逃がすため、--add-dir で作業
+    # ディレクトリ（worktree）を明示して成果物へ書けるようにする（2026-09-21 実測）。
+    # agent launch が settings.{mode}.json と宣言済み worktree の保護ルールを一つの
+    # --settings JSON にまとめて渡す。グローバル設定への書き込みは不要。
+    # agy のモデル ID は推論強度を含む（gemini-4-neon-{high,medium,low} など）。--effort を
+    # 併用すると ID と食い違ったときに "invalid model selection" で起動に失敗するため、
+    # 強度はモデル ID だけで指定する。
+    # 使える model の ID は `agy models` で確かめる（2026-12-05、agy 1.5.9 で Gemini 4 の
+    # neon・carbon・hydrogen と Claude 5.5 を確認）。
+    command_template: 'specdojo agent launch --provider antigravity --role {mode} -- --sandbox --model {model} -p "$(cat)"'
+    # 従来の 1 段の名簿（model を持たない member）を使い続ける場合の補い方:
+    # command_params:
+    #   by_proficiency:
+    #     normal: { model: gemini-4-neon-medium }
+    #     expert: { model: gemini-4-carbon-high }
+    # Gemini API の制限文言は未観測。429 / quota / RESOURCE_EXHAUSTED を初期値とし、
+    # 実観測した文言で更新する（observed-agent-limit-stderr と同じ扱い）。
+    rate_limit_detection:
+      stderr_patterns:
+        - "rate limit"
+        - "429"
+        - "quota"
+        - "RESOURCE_EXHAUSTED"

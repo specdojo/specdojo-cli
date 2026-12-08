@@ -1,0 +1,421 @@
+import { isGradeDocument, isYamlDocument } from "../shared/document-metadata.js";
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { buildScheduleIndex } from "../shared/schedule-index.js";
+import { listFilesRecursive } from "../shared/fs.js";
+import { gradeContentHash, gradeFindingCount, readGradeResultForDocument } from "./result.js";
+import {
+  KATA_DIRS,
+  isRecord,
+  legacyInlineContentHash,
+  parseGradeDocument,
+  type GradePipelineState,
+  type GradeTarget,
+  type GradeTargetFilters,
+  type MarkdownDocument,
+} from "./core.js";
+import {
+  currentGradePipelineState,
+  isIncompleteGradePipelineState,
+  loadGradePipelineStates,
+} from "./pipeline-state.js";
+import {
+  comparisonSourceKeys,
+  createGradeSourceContext,
+  currentSourceHashes,
+  dependencySourceKeys,
+  gradedComparisonSources,
+  gradeWorkingKataRoot,
+  isGeneratedGradeTarget,
+  isTrashedGradeTarget,
+  loadDeliverableCatalog,
+  loadViewpointsIfConfigured,
+  relativePathFromRoot,
+  resolveKataBatchTargets,
+  resolveProject,
+  resolveSafeMarkdownPath,
+  sourceHashesChanged,
+  type KataDocumentKind,
+} from "./targets.js";
+import type { ReviewViewpointsDoc } from "../review/types.js";
+import { getProjectExecutionPath, specdojoRootDir } from "../shared/specdojo-config.js";
+
+// Enumerated targets (the catalog, or the kata directories) that come out empty mean a broken
+// configuration, for example a catalog whose paths no longer resolve. Report it instead of a
+// successful run over nothing (PJR-WAXV). Selection filters may still narrow the result to zero.
+function noTargetsError(target: GradeTarget): Error {
+  return new Error(
+    target === "kata"
+      ? "No kata documents to grade were found under docs/ja/specdojo (or the declared SpecDojo repository); eject kata or pass --path"
+      : "No deliverables to grade were found in the catalog; check catalog_path, the deliverable paths and the declared repos",
+  );
+}
+
+export function discoverGradeTargets(
+  opts: {
+    target: GradeTarget;
+    project?: string;
+    paths?: string[];
+    /** Kata names or prefixes; with kind, selects only that kind of document. */
+    kata?: string[];
+    kind?: string;
+  } & GradeTargetFilters,
+  rootDir = specdojoRootDir(),
+): string[] {
+  validateGradeTargetFilters(opts);
+  const kind = opts.kind ?? "all";
+  if (!["all", "rulebook", "recipe", "sample", "template"].includes(kind))
+    throw new Error("Invalid --kind");
+  if (opts.target !== "kata" && opts.kind !== undefined)
+    throw new Error("--kind is only valid for kata");
+  const hasKata = (opts.kata?.length ?? 0) > 0;
+  if (opts.target !== "kata" && hasKata) throw new Error("--kata is only valid for kata");
+  if (opts.paths?.length && hasKata) throw new Error("Use either --path or --kata");
+  let candidates: string[];
+  if (opts.paths && opts.paths.length > 0) {
+    candidates = opts.paths.map((path) => resolveSafeMarkdownPath(path, rootDir, opts.project));
+    const generated = candidates.find((path) => isGeneratedGradeTarget(path, rootDir));
+    if (generated) {
+      throw new Error(
+        `${relativePathFromRoot(generated, rootDir)}: generated documents cannot be graded`,
+      );
+    }
+    const trashed = candidates.find((path) => isTrashedGradeTarget(path, rootDir));
+    if (trashed) {
+      throw new Error(
+        `${relativePathFromRoot(trashed, rootDir)}: trashed documents cannot be graded`,
+      );
+    }
+  } else if (opts.kata && hasKata) {
+    candidates = resolveKataBatchTargets(
+      opts.kata,
+      rootDir,
+      opts.kind === undefined ? undefined : (kind as KataDocumentKind),
+    ).allDocuments.map((path) => resolve(rootDir, path));
+  } else if (opts.target === "kata") {
+    // 対象の列挙は利用リポジトリと、`repos` で宣言した本体のリポジトリの作業中の型に限る。
+    // npm 同梱の kata（node_modules）は評価対象にしない。同じ相対パスは利用リポジトリを優先する。
+    const workingRoot = gradeWorkingKataRoot(rootDir, opts.project);
+    const local = KATA_DIRS.flatMap((dir) =>
+      listFilesRecursive(join(rootDir, "docs/ja/specdojo", dir)).filter((entry) =>
+        isGradeDocument(entry),
+      ),
+    );
+    const localRelative = new Set(local.map((path) => relativePathFromRoot(path, rootDir)));
+    const working = workingRoot
+      ? KATA_DIRS.flatMap((dir) =>
+          listFilesRecursive(join(workingRoot, "docs/ja/specdojo", dir)).filter(
+            (entry) =>
+              isGradeDocument(entry) &&
+              !localRelative.has(relativePathFromRoot(entry, workingRoot)),
+          ),
+        )
+      : [];
+    candidates = [...local, ...working];
+  } else {
+    candidates = [...loadDeliverableCatalog(opts.project, rootDir).keys()];
+  }
+  const unique = [...new Set(candidates)]
+    .filter(
+      (path) =>
+        kind === "all" || relativePathFromRoot(path, rootDir).split("/").includes(`${kind}s`),
+    )
+    .filter((path) => !isGeneratedGradeTarget(path, rootDir))
+    .filter((path) => !isTrashedGradeTarget(path, rootDir))
+    .filter((path) => {
+      if (!isYamlDocument(path)) return true;
+      try {
+        parseGradeDocument(readFileSync(path, "utf8"), relativePathFromRoot(path, rootDir));
+        return true;
+      } catch (error) {
+        console.warn(`grade: skipped ${error instanceof Error ? error.message : String(error)}`);
+        return false;
+      }
+    })
+    .sort();
+  if (unique.length === 0 && !opts.paths?.length && !hasKata) throw noTargetsError(opts.target);
+  if (
+    !opts.changedOnly &&
+    !opts.dependencyChanged &&
+    !opts.rulebookChanged &&
+    !opts.unreviewed &&
+    opts.verdict === undefined &&
+    opts.minScore === undefined &&
+    opts.maxFindings === undefined &&
+    !opts.ungraded &&
+    !opts.incomplete &&
+    !opts.rubricOutdated
+  ) {
+    return unique;
+  }
+  const pipelineStates = opts.incomplete
+    ? loadGradePipelineStates(opts.project, rootDir)
+    : new Map<string, GradePipelineState>();
+
+  const sourceContext = createGradeSourceContext(opts.project, rootDir);
+  const viewpoints =
+    opts.changedOnly || opts.rubricOutdated
+      ? loadViewpointsIfConfigured(opts.project, rootDir)
+      : undefined;
+  const currentRubricId = opts.rubricOutdated ? currentGradeRubricId(viewpoints) : undefined;
+
+  let scheduledDocuments: Set<string> | undefined;
+  if (opts.unreviewed) {
+    const { project } = resolveProject(opts.project, rootDir);
+    const schedulePath = join(rootDir, getProjectExecutionPath(project), "../schedule");
+    try {
+      const index = buildScheduleIndex(schedulePath);
+      scheduledDocuments = new Set();
+      for (const node of index.nodes.values()) {
+        if (node.local_id) scheduledDocuments.add(node.local_id);
+        if (node.target_local_ids) {
+          for (const tid of node.target_local_ids) scheduledDocuments.add(tid);
+        }
+      }
+    } catch {
+      scheduledDocuments = new Set();
+    }
+  }
+
+  const gradeDates = new Map<string, number>();
+  function getMemoizedGradeDate(p: string) {
+    if (!gradeDates.has(p)) {
+      const res = readGradeResultForDocument({
+        documentPath: relativePathFromRoot(p, rootDir),
+        project: opts.project,
+        rootDir,
+      });
+      gradeDates.set(p, res ? new Date(res.graded_at).getTime() : 0);
+    }
+    return gradeDates.get(p)!;
+  }
+
+  function getRulebookPath(rulebookId: string) {
+    if (rulebookId.startsWith("specdojo:")) {
+      const id = rulebookId.slice("specdojo:".length);
+      const local = join(rootDir, "docs/ja/specdojo/rulebooks", `${id}.md`);
+      const workingRoot = existsSync(local)
+        ? undefined
+        : gradeWorkingKataRoot(rootDir, opts.project);
+      return workingRoot ? join(workingRoot, "docs/ja/specdojo/rulebooks", `${id}.md`) : local;
+    }
+    return undefined;
+  }
+
+  return unique.filter((path) => {
+    const rel = relativePathFromRoot(path, rootDir);
+    const content = readFileSync(path, "utf8");
+    const document = parseGradeDocument(content, rel);
+    const pipelineState = currentGradePipelineState(
+      document,
+      rel,
+      pipelineStates.get(rel),
+      opts.target,
+    );
+    const result = readGradeResultForDocument({
+      documentPath: rel,
+      project: opts.project,
+      rootDir,
+    });
+
+    if (opts.verdict !== undefined && (result === undefined || result.verdict !== opts.verdict)) {
+      return false;
+    }
+    if (opts.minScore !== undefined && (result === undefined || result.score < opts.minScore)) {
+      return false;
+    }
+    if (
+      opts.maxFindings !== undefined &&
+      (result === undefined || gradeFindingCount(result) > opts.maxFindings)
+    ) {
+      return false;
+    }
+
+    if (opts.unreviewed) {
+      if (!scheduledDocuments) return false;
+      const id = (document.data.specdojo as Record<string, unknown>)?.id as string;
+      if (!id || scheduledDocuments.has(id.split(":").pop()!)) return false;
+      if (result !== undefined && result.content_hash === gradeContentHash(content)) return false;
+    }
+
+    if (opts.incomplete && pipelineState) {
+      if (!isIncompleteGradePipelineState(pipelineState)) return false;
+    } else if (opts.incomplete) {
+      return false;
+    }
+
+    if (opts.ungraded && result !== undefined) return false;
+
+    if (currentRubricId !== undefined && !isGradeRubricOutdated(result, currentRubricId)) {
+      return false;
+    }
+
+    if (result === undefined) {
+      if (opts.dependencyChanged || opts.rulebookChanged) return false;
+      return true;
+    }
+
+    const docDate = new Date(result.graded_at).getTime();
+
+    if (opts.rulebookChanged) {
+      const rb = (document.data.specdojo as Record<string, unknown>)?.rulebook as string;
+      if (!rb) return false;
+      const rbPath = getRulebookPath(rb);
+      if (!rbPath || !existsSync(rbPath)) return false;
+      if (getMemoizedGradeDate(rbPath) <= docDate) return false;
+    }
+
+    // 依存先の評価日時ではなく内容の hash で判定する。再評価しただけの依存先は変更扱いにしない。
+    if (opts.dependencyChanged) {
+      if (opts.target !== "deliverable") return false;
+      const keys = dependencySourceKeys(path, sourceContext);
+      if (keys.length === 0) return false;
+      const current = currentSourceHashes(keys, path, sourceContext);
+      if (!sourceHashesChanged(result.source_hashes, current)) return false;
+    }
+
+    if (opts.changedOnly && result.content_hash === gradeContentHash(content)) {
+      const metadata = isRecord(document.data.specdojo) ? document.data.specdojo : {};
+      const keys = comparisonSourceKeys(
+        gradedComparisonSources(viewpoints, opts.target, metadata),
+        path,
+        sourceContext,
+      );
+      if (keys.length === 0) return false;
+      const current = currentSourceHashes(keys, path, sourceContext);
+      if (!sourceHashesChanged(result.source_hashes, current)) return false;
+    }
+
+    return true;
+  });
+}
+
+function currentGradeRubricId(viewpoints: ReviewViewpointsDoc | undefined): string {
+  const id = viewpoints?.grade_rubric?.id;
+  if (typeof id !== "string" || id.length === 0) {
+    throw new Error("--rubric-outdated requires grade_rubric.id in the resolved review viewpoints");
+  }
+  return id;
+}
+
+// 保存済みの結果が現在の rubric 以外で付けられたかを判定する。rubric の記録がない結果は
+// どの版で付けたか確かめられないため旧版として扱う。結果がない文書は --ungraded の対象である。
+export function isGradeRubricOutdated(
+  result: { rubric?: unknown } | undefined,
+  currentRubricId: string,
+): boolean {
+  if (result === undefined) return false;
+  if (typeof result.rubric !== "string" || result.rubric.length === 0) return true;
+  return result.rubric !== currentRubricId;
+}
+
+function validateGradeTargetFilters(filters: GradeTargetFilters): void {
+  if (
+    filters.verdict !== undefined &&
+    filters.verdict !== "pass" &&
+    filters.verdict !== "needs-work" &&
+    filters.verdict !== "fail"
+  ) {
+    throw new Error("--verdict must be pass, needs-work, or fail");
+  }
+  if (
+    filters.minScore !== undefined &&
+    (!Number.isSafeInteger(filters.minScore) || filters.minScore < 0 || filters.minScore > 100)
+  ) {
+    throw new Error("--min-score must be an integer between 0 and 100");
+  }
+  if (
+    filters.maxFindings !== undefined &&
+    (!Number.isSafeInteger(filters.maxFindings) || filters.maxFindings < 0)
+  ) {
+    throw new Error("--max-findings must be a non-negative integer");
+  }
+  if (
+    filters.ungraded &&
+    (filters.verdict !== undefined ||
+      filters.minScore !== undefined ||
+      filters.maxFindings !== undefined)
+  ) {
+    throw new Error("--ungraded cannot be combined with --verdict, --min-score, or --max-findings");
+  }
+  if (filters.ungraded && filters.rubricOutdated) {
+    throw new Error("--ungraded cannot be combined with --rubric-outdated");
+  }
+}
+
+function storedGradeScore(grade: Record<string, unknown>, path: string): number {
+  const score = grade.score;
+  if (!Number.isSafeInteger(score) || (score as number) < 0 || (score as number) > 100) {
+    throw new Error(`${path}: specdojo.grade.score must be an integer between 0 and 100`);
+  }
+  return score as number;
+}
+
+function storedFindingCount(grade: Record<string, unknown>, path: string): number {
+  const findings = grade.findings;
+  if (!isRecord(findings)) throw new Error(`${path}: specdojo.grade.findings is missing`);
+  return (["blocker", "major", "minor", "note"] as const).reduce((total, severity) => {
+    const count = findings[severity];
+    if (!Number.isSafeInteger(count) || (count as number) < 0) {
+      throw new Error(
+        `${path}: specdojo.grade.findings.${severity} must be a non-negative integer`,
+      );
+    }
+    return total + (count as number);
+  }, 0);
+}
+
+function matchesParsedGradeTargetFilters(
+  document: MarkdownDocument,
+  path: string,
+  filters: GradeTargetFilters,
+  incomplete = false,
+): boolean {
+  if (
+    filters.dependencyChanged ||
+    filters.rulebookChanged ||
+    filters.unreviewed ||
+    filters.rubricOutdated
+  ) {
+    throw new Error(
+      "dependencyChanged, rulebookChanged, unreviewed, rubricOutdated cannot be evaluated individually without context",
+    );
+  }
+  const specdojo = document.data.specdojo as Record<string, unknown>;
+  const grade = isRecord(specdojo.grade) ? specdojo.grade : undefined;
+  if (filters.incomplete && !incomplete) return false;
+  if (filters.ungraded && grade !== undefined) return false;
+  if (filters.verdict !== undefined && grade?.verdict !== filters.verdict) return false;
+  if (
+    filters.minScore !== undefined &&
+    (grade === undefined || storedGradeScore(grade, path) < filters.minScore)
+  ) {
+    return false;
+  }
+  if (
+    filters.maxFindings !== undefined &&
+    (grade === undefined || storedFindingCount(grade, path) > filters.maxFindings)
+  ) {
+    return false;
+  }
+  return !filters.changedOnly || grade?.content_hash !== legacyInlineContentHash(document);
+}
+
+export function matchesGradeTargetFilters(
+  content: string,
+  path: string,
+  filters: GradeTargetFilters,
+  pipelineState?: GradePipelineState,
+): boolean {
+  validateGradeTargetFilters(filters);
+  const document = parseGradeDocument(content, path);
+  const currentState = currentGradePipelineState(document, path, pipelineState);
+  return matchesParsedGradeTargetFilters(
+    document,
+    path,
+    filters,
+    isIncompleteGradePipelineState(currentState),
+  );
+}
+
+// grade の対象は grade_targets と文書の種類（document_kinds）だけで決まる。

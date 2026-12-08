@@ -1,0 +1,279 @@
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import {
+  renderDevcontainerFiles,
+  type DevcontainerFiles,
+  type RenderDevcontainerOptions,
+} from "../devcontainer/scaffold.js";
+import { renderGithubActionsWorkflow } from "../shared/github-actions-scaffold.js";
+import { LEFTHOOK_TOOL_FILES, renderLefthookConfig } from "../shared/lefthook-scaffold.js";
+import { loadConfig, type SpecDojoConfig } from "../shared/specdojo-config.js";
+import type { DriftCandidate, DriftOrigin } from "./scaffold-drift.js";
+
+// init と config scaffold が設定から組み立てて配る lefthook.yml・workflow・devcontainer を、
+// 新しい版の描画結果と比べる。原本のファイルは無く、利用リポジトリの設定から生成する。
+
+export const GENERATED_GROUPS = ["lefthook", "github-actions", "devcontainer"] as const;
+export type GeneratedGroup = (typeof GENERATED_GROUPS)[number];
+
+/** 比べられなかった配布物と、その理由。 */
+export interface SkippedGenerated {
+  group: GeneratedGroup;
+  path: string;
+  reason: string;
+}
+
+export interface GeneratedDriftResult {
+  candidates: DriftCandidate[];
+  skipped: SkippedGenerated[];
+}
+
+type RenderedFiles = Map<string, string>;
+
+interface Renderers {
+  lefthook(config: SpecDojoConfig, options: { protectMain?: boolean }): string;
+  workflow(config: SpecDojoConfig): string;
+  devcontainer(options: RenderDevcontainerOptions): Promise<DevcontainerFiles>;
+}
+
+const IN_PROCESS_RENDERERS: Renderers = {
+  lefthook: renderLefthookConfig,
+  workflow: renderGithubActionsWorkflow,
+  devcontainer: renderDevcontainerFiles,
+};
+
+const LEFTHOOK_PATH = "lefthook.yml";
+const WORKFLOW_PATH = ".github/workflows/specdojo-checks.yml";
+const DEVCONTAINER_JSON_PATH = ".devcontainer/devcontainer.json";
+
+async function importFunction(root: string, relDist: string, name: string): Promise<unknown> {
+  const file = path.join(root, "dist", ...relDist.split("/"));
+  if (!existsSync(file)) return undefined;
+  const loaded: unknown = await import(pathToFileURL(file).href);
+  if (typeof loaded !== "object" || loaded === null) return undefined;
+  const value = (loaded as Record<string, unknown>)[name];
+  return typeof value === "function" ? value : undefined;
+}
+
+/**
+ * パッケージの dist から描画の関数を読む。dist が無い、またはその版に関数が無いときは、
+ * 動いている版の関数を使う（配る原本のテンプレートはパッケージのものを読む）。
+ */
+async function loadRenderers(packageRoot: string): Promise<Renderers> {
+  const lefthook = await importFunction(
+    packageRoot,
+    "shared/lefthook-scaffold.js",
+    "renderLefthookConfig",
+  );
+  const workflow = await importFunction(
+    packageRoot,
+    "shared/github-actions-scaffold.js",
+    "renderGithubActionsWorkflow",
+  );
+  const devcontainer = await importFunction(
+    packageRoot,
+    "devcontainer/scaffold.js",
+    "renderDevcontainerFiles",
+  );
+  return {
+    lefthook: (lefthook as Renderers["lefthook"] | undefined) ?? IN_PROCESS_RENDERERS.lefthook,
+    workflow: (workflow as Renderers["workflow"] | undefined) ?? IN_PROCESS_RENDERERS.workflow,
+    devcontainer:
+      (devcontainer as Renderers["devcontainer"] | undefined) ?? IN_PROCESS_RENDERERS.devcontainer,
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** 既存の devcontainer.json などから、scaffold の条件（preset・provider など）を推し量る。 */
+async function inferDevcontainerOptions(
+  repoRoot: string,
+): Promise<Omit<RenderDevcontainerOptions, "packageRoot">> {
+  const parsed: unknown = JSON.parse(
+    await readFile(path.join(repoRoot, ...DEVCONTAINER_JSON_PATH.split("/")), "utf8"),
+  );
+  if (!isRecord(parsed)) throw new Error("devcontainer.json is not an object");
+  const mounts = Array.isArray(parsed.mounts)
+    ? parsed.mounts.filter((mount): mount is string => typeof mount === "string")
+    : [];
+  const hasMount = (target: string) => mounts.some((mount) => mount.includes(`target=${target},`));
+  const workspaceMount = typeof parsed.workspaceMount === "string" ? parsed.workspaceMount : "";
+  const workspaceName = /target=\/workspaces\/([^,]+),/u.exec(workspaceMount)?.[1];
+  const providers = [
+    hasMount("/home/node/.claude") ? "claude" : "",
+    hasMount("/home/node/.codex") ? "codex" : "",
+    hasMount("/home/node/.config/opencode") ? "opencode" : "",
+  ].filter((name) => name !== "");
+  const features = isRecord(parsed.features) ? parsed.features : {};
+  const apt = features["ghcr.io/rocker-org/devcontainer-features/apt-packages:1"];
+  const aptPackages = isRecord(apt) && typeof apt.packages === "string" ? apt.packages : "";
+  const containerEnv = isRecord(parsed.containerEnv) ? parsed.containerEnv : {};
+  const devcontainerDir = path.join(repoRoot, ".devcontainer");
+  const preset = aptPackages.split(",").includes("shellcheck")
+    ? "full"
+    : hasMount("/home/node/.config/gh")
+      ? "recommended"
+      : undefined;
+  return {
+    repoRoot,
+    workspaceName,
+    preset,
+    providers,
+    editors: [
+      existsSync(path.join(devcontainerDir, "emacs")) ? "emacs" : "",
+      existsSync(path.join(devcontainerDir, "vim")) ? "vim" : "",
+    ].filter((name) => name !== ""),
+    ollama: typeof containerEnv.OLLAMA_BASE_URL === "string",
+    cron: typeof parsed.postAttachCommand === "string" && parsed.postAttachCommand.includes("cron"),
+    tmux: existsSync(path.join(devcontainerDir, "tmux.conf")),
+  };
+}
+
+function devcontainerFileMap(files: DevcontainerFiles): RenderedFiles {
+  const map: RenderedFiles = new Map([
+    [DEVCONTAINER_JSON_PATH, `${JSON.stringify(files.devcontainer, null, 2)}\n`],
+    [".devcontainer/post-create.sh", files.postCreateScript],
+    [".devcontainer/remote-host/specdojo-tmux.sh.sample", files.specdojoTmuxScript],
+    [".devcontainer/remote-host/ssh-config.sample", files.sshConfigScript],
+  ]);
+  if (files.tmuxConfTemplate !== undefined) {
+    map.set(".devcontainer/tmux.conf", files.tmuxConfTemplate);
+  }
+  if (files.emacsInitTemplate !== undefined) {
+    map.set(".devcontainer/emacs/init.el", files.emacsInitTemplate);
+  }
+  if (files.vimrcTemplate !== undefined) {
+    map.set(".devcontainer/vim/vimrc", files.vimrcTemplate);
+  }
+  return map;
+}
+
+interface RenderContext {
+  repoRoot: string;
+  config: SpecDojoConfig | null;
+}
+
+async function renderGroup(
+  group: GeneratedGroup,
+  renderers: Renderers,
+  packageRoot: string,
+  context: RenderContext,
+): Promise<RenderedFiles> {
+  if (group === "devcontainer") {
+    const options = await inferDevcontainerOptions(context.repoRoot);
+    return devcontainerFileMap(await renderers.devcontainer({ ...options, packageRoot }));
+  }
+  if (!context.config) {
+    throw new Error("`.specdojo/specdojo.config.json` is missing; the file is generated from it");
+  }
+  if (group === "github-actions") {
+    return new Map([[WORKFLOW_PATH, renderers.workflow(context.config)]]);
+  }
+  const current = await readFile(path.join(context.repoRoot, LEFTHOOK_PATH), "utf8");
+  const protectMain = current.includes("--protect-main");
+  const files: RenderedFiles = new Map([
+    [LEFTHOOK_PATH, renderers.lefthook(context.config, { protectMain })],
+  ]);
+  // hook の入口のファイルは、パッケージの templates/lefthook/tools をそのまま配る。
+  for (const filename of LEFTHOOK_TOOL_FILES) {
+    const source = path.join(packageRoot, "templates", "lefthook", "tools", filename);
+    if (existsSync(source)) files.set(`tools/${filename}`, await readFile(source, "utf8"));
+  }
+  return files;
+}
+
+/** グループの目印のファイルがあれば、その配布物を使っているとみなす。 */
+function groupMarkerPath(group: GeneratedGroup): string {
+  if (group === "lefthook") return LEFTHOOK_PATH;
+  return group === "github-actions" ? WORKFLOW_PATH : DEVCONTAINER_JSON_PATH;
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function classify(previous: string | undefined, current: string): DriftOrigin {
+  if (previous === undefined) return "unknown";
+  return previous === current ? "stale" : "modified";
+}
+
+/**
+ * 設定から生成して配るファイルのうち、利用リポジトリが使っているものを新しい版の描画と比べる。
+ * previousRoot は今の版。渡すと、今の版の描画と比べて手で直したかを分け、今の版にもあったのに
+ * 無いファイルは利用者が消したものとみなして候補にしない。
+ */
+export async function collectGeneratedDriftCandidates(opts: {
+  repoRoot: string;
+  nextRoot: string;
+  previousRoot?: string;
+}): Promise<GeneratedDriftResult> {
+  const candidates: DriftCandidate[] = [];
+  const skipped: SkippedGenerated[] = [];
+  let config: SpecDojoConfig | null = null;
+  let configError: string | undefined;
+  try {
+    config = loadConfig(opts.repoRoot).config;
+  } catch (error) {
+    configError = errorText(error);
+  }
+  const context: RenderContext = { repoRoot: opts.repoRoot, config };
+
+  for (const group of GENERATED_GROUPS) {
+    const marker = groupMarkerPath(group);
+    if (!existsSync(path.join(opts.repoRoot, ...marker.split("/")))) continue;
+    let next: RenderedFiles;
+    try {
+      next = await renderGroup(group, await loadRenderers(opts.nextRoot), opts.nextRoot, context);
+    } catch (error) {
+      skipped.push({ group, path: marker, reason: configError ?? errorText(error) });
+      continue;
+    }
+    let previous: RenderedFiles | undefined;
+    if (opts.previousRoot) {
+      try {
+        previous = await renderGroup(
+          group,
+          await loadRenderers(opts.previousRoot),
+          opts.previousRoot,
+          context,
+        );
+      } catch {
+        previous = undefined;
+      }
+    }
+    for (const [relPath, nextContent] of [...next].sort(([a], [b]) => a.localeCompare(b))) {
+      const destinationPath = path.join(opts.repoRoot, ...relPath.split("/"));
+      const entry = { sourcePath: "", destinationPath, destinationRelPath: relPath };
+      if (!existsSync(destinationPath)) {
+        // 今の版の描画にもあるのに無いファイルは、利用者が消したものとして扱う。
+        if (!previous || previous.has(relPath)) continue;
+        candidates.push({
+          provider: group,
+          kind: "missing",
+          origin: "new-file",
+          entry,
+          currentContent: undefined,
+          nextContent,
+        });
+        continue;
+      }
+      const currentContent = await readFile(destinationPath, "utf8");
+      if (currentContent === nextContent) continue;
+      candidates.push({
+        provider: group,
+        kind: "changed",
+        origin: previous?.has(relPath)
+          ? classify(previous.get(relPath), currentContent)
+          : "unknown",
+        entry,
+        currentContent,
+        nextContent,
+      });
+    }
+  }
+  return { candidates, skipped };
+}

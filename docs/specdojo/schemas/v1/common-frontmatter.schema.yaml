@@ -1,0 +1,110 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: Common Front Matter
+type: object
+required:
+  - id
+  - type
+  - status
+
+$defs:
+  idRef:
+    type: string
+    pattern: "^[a-z0-9][a-z0-9-:]*$"
+    description: "英小文字・数字・ハイフン・コロンのみ。先頭は英小文字または数字。"
+  idRefArray:
+    type: array
+    items:
+      $ref: "#/$defs/idRef"
+    uniqueItems: true
+  rulebookRef:
+    oneOf:
+      - type: string
+        const: none
+      - type: string
+        pattern: "^(?:[a-z][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*-rulebook$"
+    description: "準拠する rulebook の ID。該当がない場合は none。"
+  recipeRef:
+    oneOf:
+      - type: string
+        const: none
+      - type: string
+        pattern: "^(?:[a-z][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*-recipe$"
+    description: "対応する recipe の ID。該当がない場合は none。"
+  sampleRef:
+    oneOf:
+      - type: string
+        const: none
+      - type: string
+        pattern: "^(?:[a-z][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*-sample$"
+    description: "対応する sample の ID。該当がない場合は none。"
+  templateRef:
+    oneOf:
+      - type: string
+        const: none
+      - type: string
+        pattern: "^(?:[a-z][a-z0-9-]*:)?[a-z0-9][a-z0-9-]*-template$"
+    description: "対応する template の ID。該当がない場合は none。"
+properties:
+  id:
+    $ref: "#/$defs/idRef"
+    description: "一意なID"
+  phase:
+    type: string
+    enum:
+      - need # 要求
+      - requirement # 要件
+      - specification # 仕様
+      - design # 設計
+      - implement # 実装
+    description: "対象フェーズ"
+  type:
+    type: string
+    description: "ドキュメント種別"
+  status:
+    type: string
+    # draft: 作成中
+    # ready: 公開済み
+    # deprecated: 廃止済み
+    enum: ["draft", "ready", "deprecated"]
+  part_of:
+    $ref: "#/$defs/idRefArray"
+    default: []
+  based_on:
+    $ref: "#/$defs/idRefArray"
+    default: []
+  supersedes:
+    $ref: "#/$defs/idRefArray"
+    default: []
+  translated_from:
+    # 翻訳の variant（例: docs/en/ 配下）が、どの言語のどの版の正本から訳したかを示す。
+    # 正本は同じ id を持つ同じ相対パスの文書（例: docs/ja/<path>）。
+    type: object
+    additionalProperties: false
+    required:
+      - locale
+    anyOf:
+      - properties:
+          source_hash: {}
+          date: {}
+        required: [source_hash, date]
+      - properties:
+          commit: {}
+        required: [commit]
+    properties:
+      locale:
+        type: string
+        pattern: "^[a-z]{2}(?:-[A-Z]{2})?$"
+        description: "正本の言語（docs 直下のロケールディレクトリ名。例: ja）"
+      source_hash:
+        type: string
+        pattern: "^[0-9a-f]{64}$"
+        description: "翻訳時の正本ファイル全体の SHA-256"
+      date:
+        type: string
+        format: date
+        description: "翻訳した日付（YYYY-MM-DD）"
+      commit:
+        type: string
+        pattern: "^[0-9a-f]{7,40}$"
+        description: "旧形式の翻訳元 commit（鮮度判定には使用しない）"
+    description: "翻訳元の正本の言語と版。正本の文書には書かない。"

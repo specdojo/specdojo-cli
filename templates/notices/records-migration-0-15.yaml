@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../docs/specdojo/schemas/v1/notice.schema.yaml
+id: records-migration-0-15
+title: 実行記録を 0.15.0 の置き場と名前へ移す
+versions:
+  min: "0.15.0"
+applies_when:
+  any:
+    # 0.10 の形: 古い置き場の plan・result・evidence
+    - dir_has_files: "{execution_path}/exec/plans"
+    - dir_has_files: "{execution_path}/exec/results"
+    - dir_has_files: "{execution_path}/exec/evidence"
+    # 0.14 の形: 項目 ID を繰り返す run のディレクトリ、JBR- の Job の run
+    - files_match: "{execution_path}/runs/register/*/pjr-*Z-????????/*"
+    - files_match: "{execution_path}/runs/register/*/pjr-*Z-????????-review/*"
+    - files_match: "{execution_path}/runs/job/*/job-*/*"
+    - files_match: "{execution_path}/runs/job/JBR-*/**/*"
+    # 0.14 の形: 項目 ID をそのまま名前にした run（run ID がタスク ID の昔の schedule の run など）。
+    # 移した後の run のディレクトリは数字（UTC）で始まる。
+    - files_match: "{execution_path}/runs/schedule/*/[!0-9]*/*"
+    - files_match: "{execution_path}/runs/register/*/PJR-????/*"
+    # 0.14 の形: exec/events の直下の event、jobs/runs の Job の状態、exec/stops の直下の stop
+    - dir_has_direct_files: "{execution_path}/exec/events"
+    - dir_has_direct_files: "{execution_path}/jobs/runs"
+    - dir_has_direct_files: "{execution_path}/exec/stops"
+    # 0.14 の形: ミリ秒付き・日付だけの reports、UUID の routines の failures、追記の watch の event
+    - files_match: "{execution_path}/reports/*/*T?????????Z.md"
+    - files_match: "{execution_path}/reports/*/*-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].md"
+    - files_match: "{execution_path}/routines/failures/*/*-*-*-*-*.json"
+    - path_exists: "{execution_path}/watch/watch-events.jsonl"
+    # 0.14 の形: exec/trials/<comparison>/ の trials
+    - files_match: "{execution_path}/exec/trials/*/comparison.json"
+summary: "実行記録に 0.15.0 より前の置き場や名前が残っている。配布物の移行の入口 `migrate-records.js` で、`{execution_path}` の記録を決まった順番で新しい置き場と名前へ移す。"
+steps:
+  - 同じ project を扱う全員（人・CI・別の clone）の specdojo CLI を 0.15.0 以上にそろえる。古い CLI は移した後の記録を `exec validate --records-only` で名前の違反として扱う。
+  - 対象 project の `exec run`・`exec queue` を止め、`git worktree list` で残る exec worktree（`exec/` のブランチ）を `exec worktree remove` で片付ける。
+  - "`node node_modules/specdojo/dist/migrations/migrate-records.js --project {project_id} --dry-run` を流し、段ごとの `moves`・`updates`・`missing`・`skipped` を確かめる。段は run-records → run-dirs → item-named-runs → events → record-layout → trial-records の順で、後の段は今の作業ツリーで見積もるため、前の段が移すと件数が変わる。"
+  - "`--dry-run` を外して同じコマンドを流す。各段を移して stage まで行い、commit はしない。ある段が失敗したら、出力の `failed` と標準エラー出力に止まった段と理由が出る。原因を片付けて同じコマンドを流し直す（移し終えた段は何もしない）。"
+  - "`git status --porcelain` で 2 文字目が空白でない状態が残っていないことを確かめ、commit する。"
+  - "exec-events の専用ブランチ（`sync` か `register_sync`）が有効な project では、統合ブランチで流すと events の段は移さずに `deferred` として手順を示す（統合ブランチで event を移すと `register-branch-guard` が commit を止めるため）。統合ブランチで他の段を commit した後、専用ブランチの worktree（無ければ `npx specdojo register branch-refresh --project {project_id} --sync exec-events` で用意する）で exec run を止めたまま同じ入口を流す。そこでは events の段だけが移して stage する。その worktree で commit して `npx specdojo register branch-push --project {project_id} --sync exec-events` で送り、統合ブランチで `npx specdojo register branch-merge --project {project_id}` で取り込む。"
+verification:
+  - "もう一度 `--dry-run` を流すと、どの段も `moves` と `updates` が空になり、`deferred` の段も無い。"
+  - "`npx specdojo exec validate --project {project_id} --records-only` が通る。"
+  - "`npx specdojo build --only dashboard --project {project_id}` で実行記録の一覧に移した記録が出る。"
+  - 移せない記録（plan・result の片方または両方が欠けた組と evidence だけの組は `missing`、形の分からない記録は `skipped`）は元の置き場に残る。残ったものは個票の対応結果に理由を書いて残すか、手で片付ける。
+todo:
+  title: 実行記録を 0.15.0 の置き場と名前へ移す
+  priority: medium
+  done_criteria:
+    - "`--dry-run` の結果（段ごとの `moves`・`updates`・`missing`・`skipped` の件数）を個票の対応結果に書いてから移す。"
+    - 移した結果を commit する。

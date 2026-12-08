@@ -1,0 +1,127 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: SpecDojo Migration Notice
+description: >-
+  A migration notice shipped in the npm package under templates/notices/<id>.yaml.
+  `specdojo doctor` and `specdojo update` show the notices that apply to each project, and
+  `specdojo notice apply` files them as todo items in the project's register.
+  Conditions are declarative only; a notice never runs a command in the user's environment.
+type: object
+additionalProperties: false
+required: [id, title, versions, applies_when, summary, steps, verification, todo]
+properties:
+  id:
+    description: Stable notice ID. Recorded in the filed ticket as `notice:<id>` to prevent filing it twice.
+    type: string
+    pattern: "^[a-z0-9][a-z0-9-]*$"
+  title:
+    type: string
+    minLength: 1
+  versions:
+    description: Range of the installed specdojo version that shows the notice.
+    type: object
+    additionalProperties: false
+    required: [min]
+    properties:
+      min:
+        description: Lowest version (inclusive).
+        type: string
+        pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+      below:
+        description: First version that no longer shows the notice (exclusive).
+        type: string
+        pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+  applies_when:
+    $ref: "#/$defs/conditionGroup"
+  summary:
+    description: One-line summary. Becomes the description and overview of the filed ticket.
+    type: string
+    minLength: 1
+  steps:
+    description: What to do. Becomes the work table of the filed ticket.
+    type: array
+    minItems: 1
+    items:
+      type: string
+      minLength: 1
+  verification:
+    description: How to confirm completion. Appended to the completion criteria of the filed ticket.
+    type: array
+    minItems: 1
+    items:
+      type: string
+      minLength: 1
+  todo:
+    description: Template of the todo item filed by `specdojo notice apply`.
+    type: object
+    additionalProperties: false
+    required: [title, done_criteria]
+    properties:
+      title:
+        type: string
+        minLength: 1
+      priority:
+        enum: [high, medium, low]
+      owner:
+        type: string
+        minLength: 1
+      done_criteria:
+        type: array
+        minItems: 1
+        items:
+          type: string
+          minLength: 1
+$defs:
+  repoPath:
+    description: >-
+      Repository-relative path with `/` separators. `{base_path}`, `{execution_path}`,
+      `{project_register_path}` and `{project_id}` are replaced with the project's values.
+      Absolute paths and `..` segments are rejected.
+    type: string
+    minLength: 1
+    not:
+      pattern: "(^/|^[A-Za-z]:|(^|/)\\.\\.(/|$))"
+  configKey:
+    description: Dot-separated key in the project's entry of .specdojo/specdojo.config.json.
+    type: string
+    pattern: "^[a-z_][a-z0-9_]*(\\.[a-z_][a-z0-9_-]*)*$"
+  condition:
+    type: object
+    minProperties: 1
+    maxProperties: 1
+    additionalProperties: false
+    properties:
+      path_exists:
+        $ref: "#/$defs/repoPath"
+      path_missing:
+        $ref: "#/$defs/repoPath"
+      dir_has_files:
+        description: The directory or one of its subdirectories has a regular file.
+        $ref: "#/$defs/repoPath"
+      dir_has_direct_files:
+        description: The directory itself has a regular file (subdirectories are not searched).
+        $ref: "#/$defs/repoPath"
+      files_match:
+        description: >-
+          A regular file matches the glob. `*`, `?` and `[...]` match within one path segment
+          and `**` matches any number of directories. Symbolic links are not followed.
+        $ref: "#/$defs/repoPath"
+      config_key_present:
+        $ref: "#/$defs/configKey"
+      config_key_missing:
+        $ref: "#/$defs/configKey"
+  conditionGroup:
+    type: object
+    minProperties: 1
+    maxProperties: 1
+    additionalProperties: false
+    properties:
+      all:
+        type: array
+        minItems: 1
+        items:
+          $ref: "#/$defs/condition"
+      any:
+        type: array
+        minItems: 1
+        items:
+          $ref: "#/$defs/condition"
