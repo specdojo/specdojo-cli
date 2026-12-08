@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
 import type { ExecDefaultsConfig, ProviderConcurrencyGate } from "../agent-config.js";
 import {
@@ -394,10 +395,25 @@ export async function runReporterStage(params: {
   return { exitCode, runResult, blockReason, state };
 }
 
-function editOutcomeFailure(params: {
+/**
+ * Plan text for deciding the targeted product repositories: the plan file as written, before
+ * the common conventions section (`readPlanFile`) and `[[id]]` references (`expandPromptRefs`)
+ * are expanded. Expanded references such as `cli:docs/...` in the conventions section are not
+ * targets (PJR-A9S4). Falls back to the prompt when the plan file cannot be read.
+ */
+export function planTextForTargets(planPath: string, planPrompt: string): string {
+  try {
+    return readFileSync(planPath, "utf8");
+  } catch {
+    return planPrompt;
+  }
+}
+
+export function editOutcomeFailure(params: {
   mode: TaskMode;
   output: string;
-  plan: string;
+  planPath: string;
+  planPrompt: string;
   productWorktrees: readonly ProductWorktree[];
   hints: readonly string[];
   resumeHint: string;
@@ -405,7 +421,7 @@ function editOutcomeFailure(params: {
   if (params.mode !== "edit") return undefined;
   const targeted = targetedProductRepos({
     productNames: params.productWorktrees.map((product) => product.name),
-    plan: params.plan,
+    plan: planTextForTargets(params.planPath, params.planPrompt),
     hints: params.hints,
   });
   const unchanged = params.productWorktrees
@@ -614,7 +630,8 @@ export async function runAgentPipeline(params: {
         editOutcomeFailure({
           mode: params.mode ?? "edit",
           output: `${outcome.stdout}\n${outcome.stderr}`,
-          plan: planPrompt,
+          planPath: params.planPath,
+          planPrompt,
           productWorktrees: params.productWorktrees ?? [],
           hints: params.productTargetHints ?? [],
           resumeHint: params.executorResumeHint ?? DEFAULT_EXECUTOR_RESUME_HINT,
