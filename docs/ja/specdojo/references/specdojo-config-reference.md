@@ -226,14 +226,15 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
 
 `projects.<project-id>.run` に指定します。これらのパスは `base_path` の影響を受けず、リポジトリルート基準です。
 
-| キー                         | 既定値         | 役割・利用箇所                                                                                                                                                          |
-| ---------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `exec_defaults`              | なし           | provider、権限、リトライなどを定義する exec defaults ファイルです。agent を起動する `exec run` が参照します。                                                           |
-| `agent_config`               | なし           | `exec_defaults` の旧キーです。互換目的でのみ利用し、新しい設定では `exec_defaults` を使います。                                                                         |
-| `parent_validations`         | `[]`           | この project だけで追加する親 runner の検証です。`exec_defaults` の `pipeline.parent_validations` の後ろへ指定順に加えます。                                            |
-| `parent_validations_exclude` | `[]`           | 共有の `pipeline.parent_validations` から除外する ID と実行先の組です。除外後に `parent_validations` を追記します。                                                     |
-| `worktree_base`              | `../worktrees` | `exec run --worktree` / `--auto` と `exec trial` が作る worktree の親です。リポジトリ外を指定します。同期ブランチの専用 worktree も既定でその下の `.sync/` に置きます。 |
-| `register_date_timezone`     | `UTC`          | 登録簿の「登録日」「完了日」を日時から暦日へ変換する IANA タイムゾーン名です。例は `Asia/Tokyo` です。                                                                  |
+| キー                          | 既定値         | 役割・利用箇所                                                                                                                                                                                                                                                                      |
+| ----------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `exec_defaults`               | なし           | provider、権限、リトライなどを定義する exec defaults ファイルです。agent を起動する `exec run` が参照します。                                                                                                                                                                       |
+| `agent_config`                | なし           | `exec_defaults` の旧キーです。互換目的でのみ利用し、新しい設定では `exec_defaults` を使います。                                                                                                                                                                                     |
+| `parent_validations`          | `[]`           | この project だけで追加する親 runner の検証です。`exec_defaults` の `pipeline.parent_validations` の後ろへ指定順に加えます。                                                                                                                                                        |
+| `parent_validations_exclude`  | `[]`           | 共有の `pipeline.parent_validations` から除外する ID と実行先の組です。除外後に `parent_validations` を追記します。                                                                                                                                                                 |
+| `worktree_base`               | `../worktrees` | `exec run --worktree` / `--auto` と `exec trial` が作る worktree の親です。リポジトリ外を指定します。同期ブランチの専用 worktree も既定でその下の `.sync/` に置きます。                                                                                                             |
+| `inherit_linked_dependencies` | `true`         | 主の作業ツリーで npm link などの symlink・junction になっている依存を、`npm ci` の後に link 先の公開されるファイル一式の写しで worktree へ引き継ぎます。`false` では lock の公開版のままです。詳細は [[specdojo:exec-worktree-guide\|exec worktree運用ガイド]] を参照してください。 |
+| `register_date_timezone`      | `UTC`          | 登録簿の「登録日」「完了日」を日時から暦日へ変換する IANA タイムゾーン名です。例は `Asia/Tokyo` です。                                                                                                                                                                              |
 
 `exec_defaults` のファイルには、provider ごとの `providers.<provider>.agent_timeout_seconds` で agent の CLI の 1 回の起動の時間の上限（秒）を書けます。未指定なら上限はありません。上限に達すると、runner は CLI のプロセスグループを SIGTERM、10 秒後に SIGKILL で止め、run を block にして理由にこのキーを残します。書き方と動きは [[specdojo:exec-config-guide|exec設定ガイド]] の「exec-defaults」を参照してください。
 

@@ -368,7 +368,7 @@ plan の構造と生成規則は schema・本ガイド・各テンプレート�
 | `<repo>:<path>`   | `repos` で宣言したリポジトリ（例: `cli:`）のルートからのパス    | 宣言したリポジトリの作業版の型（rulebook・sample など）。型を編集の対象にする plan の参照 |
 | `specdojo:<path>` | SpecDojo のパッケージの中のパス（パッケージのルートからのパス） | 実行中の CLI のパッケージに同梱した資源                                                   |
 
-exec のテンプレート（`docs/ja/specdojo/exec-templates/`）と言語共通の schema（`docs/specdojo/schemas/`）は CLI の版と対になるため、eject したものが無ければ、宣言したリポジトリの作業版ではなく実行中の CLI のパッケージから読みます。`specdojo:<path>` には `node_modules` や絶対パスを書きません。agent と reporter へ渡すときに、作業ディレクトリから開けるパスへ直します。パッケージに利用リポジトリの `node_modules/specdojo` から届く場合は（npm link・pnpm の symlink を含む）`node_modules/specdojo/<path>`、リポジトリの外にある場合（npx・global）は絶対パスです。`[[specdojo:<id>]]` の wikilink は文書 ID の参照で、この記法とは別です。`cli:<path>` や `docs/<path>` で書いた既存の版は、そのまま読みます。
+exec のテンプレート（`docs/ja/specdojo/exec-templates/`）と言語共通の schema（`docs/specdojo/schemas/`）は CLI の版と対になるため、eject したものが無ければ、宣言したリポジトリの作業版ではなく実行中の CLI のパッケージから読みます。`specdojo:<path>` には `node_modules` や絶対パスを書きません。agent と reporter へ渡すときに、作業ディレクトリ（worktree を含む）の `node_modules/specdojo/<path>` の中身が実行中の CLI の同じファイルと同じなら `node_modules/specdojo/<path>` に直します（npm link・pnpm の symlink、worktree が引き継いだ写しを含む）。違うとき・無いとき（npx・global を含む）はパスを渡さず、`specdojo:<path>` の表記を残したまま、実行中の CLI のファイルの本文を文面の末尾の「参照先の本文」に載せます。PC やフォルダ名に依存する絶対パスは渡しません。commit される規約の写しは `specdojo:<path>` のまま保存するため、ハッシュは導入のしかたで変わりません。`[[specdojo:<id>]]` の wikilink は文書 ID の参照で、この記法とは別です。`cli:<path>` や `docs/<path>` で書いた既存の版は、そのまま読みます。
 
 `execution: human` のタスクに `exec plan` を実行するとエラーになります。human の確定手順は [[specdojo:exec-human-finalize-recipe|Human Finalize 実行レシピ]]、共通規約は [[specdojo:exec-human-finalize-standard|Human Finalize 実行標準]]を正本とし、human result から参照します。
 

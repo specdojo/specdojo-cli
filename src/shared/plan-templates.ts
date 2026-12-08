@@ -94,8 +94,8 @@ function conventionsReferenceSentence(referencePaths: string[]): string {
 }
 
 // Snapshots must not depend on how the SpecDojo package is installed. Files inside the
-// package are written as `specdojo:<path>` (rendered to an openable path when the snapshot is
-// handed to an agent), ejected local paths stay repository-relative, and working kata paths
+// package are written as `specdojo:<path>` (rendered to an openable path, or embedded, when the
+// snapshot is handed to an agent), ejected local paths stay repository-relative, and working kata paths
 // stay `<repo>:<path>`.
 function conventionsResourceReference(path: string): string {
   if (isRepoQualifiedPath(path)) return path.replaceAll("\\", "/");

@@ -19,7 +19,6 @@ import {
   generateWorktreeArtifacts,
   gitOutput,
   gitResult,
-  installWorktreeDependencies,
   listRegisteredWorktrees,
   worktreeNameFromTaskId,
   type ExecWorktree,
@@ -331,9 +330,8 @@ export async function ensureProductWorktrees(opts: {
       repoDirName: product.name,
       branch,
       startPoint: productIntegrationTarget(product),
-      installDependencies: product.install
-        ? (opts.installDependencies ?? installWorktreeDependencies)
-        : skip,
+      // Omitted means the default install, which also inherits the product repository's links.
+      installDependencies: product.install ? opts.installDependencies : skip,
       generateArtifacts: generate,
     });
     worktrees.push(toProductWorktree(product, worktree));
