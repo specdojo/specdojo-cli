@@ -1,6 +1,6 @@
 {
   "name": "@specdojo/docs-site",
-  "version": "0.9.1",
+  "version": "0.10.0",
   "description": "VitePress documentation site and Mermaid renderer for SpecDojo projects.",
   "license": "MIT",
   "author": "naoji3x",

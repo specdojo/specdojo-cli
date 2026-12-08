@@ -61,7 +61,6 @@ describe("run-checks-parallel runStaticChecks", () => {
       "lint:mermaid",
       "lint:d2",
       "validate:schema",
-      "validate:catalog",
       "validate:history-links",
       "docs-site:typecheck",
     ]);
