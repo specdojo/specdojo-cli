@@ -103,32 +103,52 @@ describe("stored plan conventions", () => {
     },
   );
 
-  // PJR-C9ST: 写しは `specdojo:<path>` のまま、渡す文面ではリポジトリの外のパッケージの絶対パスになる。
-  it("renders specdojo:<path> in a stored snapshot to a path the agent can open", () => {
-    const f = fixture();
-    const pkg = mkdtempSync(join(tmpdir(), "specdojo-global-package-"));
-    roots.push(pkg);
-    cpSync(
-      join(originalCwd, "docs/ja/specdojo/exec-templates"),
-      join(pkg, "docs/ja/specdojo/exec-templates"),
-      { recursive: true },
-    );
-    mkdirSync(join(f.root, ".specdojo"));
-    writeFileSync(join(f.root, ".specdojo/specdojo.config.json"), '{"version":1,"projects":{}}');
-    process.chdir(f.root);
-    vi.stubEnv("SPECDOJO_PACKAGE_ROOT", pkg);
-    const stored = injectCommonConventions("_COMMON_CONVENTIONS_", MISSING, new Map(), "edit", f);
-    writeFileSync(f.planPath, stored);
-    const [version] = planConventionsFiles(stored, dirname(f.planPath));
-    const snapshot = readFileSync(version, "utf8");
-    const template = "docs/ja/specdojo/exec-templates/xp-common-conventions-template.md";
-    expect(snapshot).toContain(`\`specdojo:${template}\``);
-    expect(snapshot).not.toContain(pkg);
-    const prompt = readPlanFile(f.planPath);
-    expect(prompt).toContain(`\`${join(pkg, template).replaceAll("\\", "/")}\``);
-    expect(prompt).not.toContain("specdojo:docs/");
-    expect(readAgentPlan(f.planPath)).toBe(prompt);
-  });
+  // PJR-C9ST・PJR-D209: 写しは `specdojo:<path>` のまま。渡す文面には絶対パスを出さず、
+  // リポジトリに同じ中身の `node_modules/specdojo` があればそのパス、無ければ本文を載せる。
+  it.each([
+    ["has no node_modules/specdojo", false],
+    ["has an identical node_modules/specdojo", true],
+  ] as const)(
+    "renders specdojo:<path> in a stored snapshot without absolute paths when the repository %s",
+    (_label, installed) => {
+      const f = fixture();
+      const pkg = mkdtempSync(join(tmpdir(), "specdojo-global-package-"));
+      roots.push(pkg);
+      cpSync(
+        join(originalCwd, "docs/ja/specdojo/exec-templates"),
+        join(pkg, "docs/ja/specdojo/exec-templates"),
+        { recursive: true },
+      );
+      if (installed) {
+        cpSync(
+          join(pkg, "docs/ja/specdojo/exec-templates"),
+          join(f.root, "node_modules/specdojo/docs/ja/specdojo/exec-templates"),
+          { recursive: true },
+        );
+      }
+      mkdirSync(join(f.root, ".specdojo"));
+      writeFileSync(join(f.root, ".specdojo/specdojo.config.json"), '{"version":1,"projects":{}}');
+      process.chdir(f.root);
+      vi.stubEnv("SPECDOJO_PACKAGE_ROOT", pkg);
+      const stored = injectCommonConventions("_COMMON_CONVENTIONS_", MISSING, new Map(), "edit", f);
+      writeFileSync(f.planPath, stored);
+      const [version] = planConventionsFiles(stored, dirname(f.planPath));
+      const snapshot = readFileSync(version, "utf8");
+      const template = "docs/ja/specdojo/exec-templates/xp-common-conventions-template.md";
+      expect(snapshot).toContain(`\`specdojo:${template}\``);
+      expect(snapshot).not.toContain(pkg);
+      const prompt = readPlanFile(f.planPath);
+      expect(prompt).not.toContain(pkg);
+      if (installed) {
+        expect(prompt).toContain(`\`node_modules/specdojo/${template}\``);
+        expect(prompt).not.toContain("specdojo:docs/");
+      } else {
+        expect(prompt).toContain(`#### \`specdojo:${template}\``);
+        expect(prompt).toContain(readFileSync(join(pkg, template), "utf8").trimEnd());
+      }
+      expect(readAgentPlan(f.planPath)).toBe(prompt);
+    },
+  );
 
   it("restores existing snapshots written with cli:<path> or docs/<path> unchanged", () => {
     const f = fixture();

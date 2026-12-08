@@ -120,7 +120,8 @@ export function expandPlanConventions(plan: string, baseDirectory = specdojoRoot
   if (!path) return plan;
   const reference = conventionsReference(plan)!;
   // The snapshot keeps `specdojo:<path>` so its hash is independent of the installation; the
-  // agent and reporter receive a path they can open from the plan's repository.
+  // agent and reporter receive a path they can open from the plan's repository, or the body of
+  // the file when that repository has no identical copy (never an absolute path, PJR-D209).
   const conventions = renderSpecdojoPackageRefs(
     readFileSync(path, "utf8").slice(0, -1),
     repositoryRoot(baseDirectory),
