@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -37,6 +37,87 @@ export function isBundledPackagePath(
   if (resolvedPackageRoot === path.resolve(repoRoot)) return false;
   const fromPackage = path.relative(resolvedPackageRoot, path.resolve(repoRoot, targetPath));
   return fromPackage !== "" && !fromPackage.startsWith("..") && !path.isAbsolute(fromPackage);
+}
+
+function realpathOrSelf(target: string): string {
+  try {
+    return realpathSync(target);
+  } catch {
+    return path.resolve(target);
+  }
+}
+
+function insideRelative(root: string, target: string): string | undefined {
+  const rel = path.relative(root, target);
+  if (rel === "" || rel === ".." || rel.startsWith(`..${path.sep}`) || path.isAbsolute(rel)) {
+    return undefined;
+  }
+  return rel.split(path.sep).join("/");
+}
+
+function insideOrSame(root: string, target: string): string | undefined {
+  return path.resolve(root) === path.resolve(target) ? "" : insideRelative(root, target);
+}
+
+// `specdojo:<path>` は SpecDojo のパッケージの中のパス（パッケージのルートからの相対）を表す。
+// 導入のしかた（npm・pnpm・npm link・npx・global）で変わる置き場所を記録に残さないために使い、
+// agent・reporter へ渡すときに `openableSpecdojoPackagePath` で開けるパスへ直す。
+export const SPECDOJO_PACKAGE_REF_PREFIX = "specdojo:";
+
+/**
+ * `specdojo:<path>` for a file inside the SpecDojo package, or undefined when the file is outside
+ * it or the package is the repository itself (SpecDojo's own repository keeps `docs/...`).
+ */
+export function specdojoPackageRef(
+  repoRoot: string,
+  absolutePath: string,
+  packageRoot: string = specdojoPackageRootDir(),
+): string | undefined {
+  if (realpathOrSelf(packageRoot) === realpathOrSelf(repoRoot)) return undefined;
+  const inside =
+    insideRelative(path.resolve(packageRoot), path.resolve(absolutePath)) ??
+    insideRelative(realpathOrSelf(packageRoot), realpathOrSelf(absolutePath));
+  return inside ? `${SPECDOJO_PACKAGE_REF_PREFIX}${inside}` : undefined;
+}
+
+/**
+ * The path an agent working in `repoRoot` can open for `specdojo:<packagePath>`. A package reached
+ * through `<repoRoot>/node_modules/specdojo` (a real directory, or an npm link / pnpm symlink) is
+ * written from that link; another package inside the repository is repository-relative; a package
+ * outside the repository (npx, global install) is absolute.
+ */
+export function openableSpecdojoPackagePath(
+  packagePath: string,
+  repoRoot: string,
+  packageRoot: string = specdojoPackageRootDir(),
+): string {
+  const join = (base: string): string => (base ? `${base}/${packagePath}` : packagePath);
+  const linked = path.join(repoRoot, "node_modules", "specdojo");
+  if (existsSync(linked) && realpathOrSelf(linked) === realpathOrSelf(packageRoot)) {
+    return join("node_modules/specdojo");
+  }
+  const inside =
+    insideOrSame(path.resolve(repoRoot), path.resolve(packageRoot)) ??
+    insideOrSame(realpathOrSelf(repoRoot), realpathOrSelf(packageRoot));
+  if (inside !== undefined) return join(inside);
+  return join(path.resolve(packageRoot).replaceAll("\\", "/"));
+}
+
+// 規約の写しなど渡す文面の中の `specdojo:docs/...` を直す（schema 検査のコマンド例のように
+// コードの一部に置かれることもある）。`[[specdojo:<id>]]` の wikilink や `specdojo:<id>` の
+// 例示は `docs/` で始まらないため対象外。
+const PACKAGE_REF = /(^|[^A-Za-z0-9._/:-])specdojo:(docs\/[^\s`)\]]+)/gmu;
+
+export function renderSpecdojoPackageRefs(
+  text: string,
+  repoRoot: string,
+  packageRoot: string = specdojoPackageRootDir(),
+): string {
+  return text.replace(
+    PACKAGE_REF,
+    (_match, before: string, packagePath: string) =>
+      `${before}${openableSpecdojoPackagePath(packagePath, repoRoot, packageRoot)}`,
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

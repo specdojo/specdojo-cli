@@ -46,7 +46,17 @@ const WORKING_RESOURCE_DIRS = [
   "docs/ja/specdojo/defaults",
   "docs/specdojo/schemas",
 ] as const;
+// exec のテンプレートと言語共通の schema は CLI の版と対になる（plan・記録の形を CLI が決める）。
+// 宣言したリポジトリの作業版は npm の CLI とずれ得るため、実行中の CLI のパッケージから読む。
+// eject した利用リポジトリのものを優先する順は変えない。
+const CLI_PAIRED_RESOURCE_DIRS = ["docs/ja/specdojo/exec-templates", "docs/specdojo/schemas"];
 const DEFAULT_LOCALE_PREFIX = `docs/${DEFAULT_KATA_LOCALE}/specdojo/`;
+
+function isCliPairedResource(normalizedPath: string): boolean {
+  return CLI_PAIRED_RESOURCE_DIRS.some(
+    (dir) => normalizedPath === dir || normalizedPath.startsWith(`${dir}/`),
+  );
+}
 
 function isDirectory(path: string): boolean {
   try {
@@ -180,7 +190,7 @@ export function specdojoResourceCandidates(
   workingRepoName?: string;
 } {
   const normalized = normalizedResourcePath(relativePath);
-  const working = resolveWorkingKataRepository(roots);
+  const working = isCliPairedResource(normalized) ? undefined : resolveWorkingKataRepository(roots);
   return {
     repositoryPath: resolve(roots.repositoryRoot ?? specdojoRootDir(), normalized),
     ...(working
@@ -193,6 +203,7 @@ export function specdojoResourceCandidates(
 // 解決順は「利用リポジトリ（指定の言語 → ja）→ 宣言された本体のリポジトリ（指定の言語 → ja）
 // → package 同梱（指定の言語 → ja）」とする。eject した利用リポジトリの kata を最優先に保ちつつ、
 // 本体を `repos` に宣言したプロジェクトでは公開前の作業版を npm 同梱版より優先する。
+// ただし CLI の版と対になる資源（exec のテンプレート・言語共通の schema）は作業版を飛ばす。
 export function resolveSpecdojoResourceIfExists(
   relativePath: string,
   roots: SpecdojoResolutionRoots = {},

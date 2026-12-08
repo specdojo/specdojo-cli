@@ -113,6 +113,27 @@ describe("editOutcomeFailure product targets (PJR-A9S4)", () => {
     ).toMatch(/no product changes in cli/u);
   });
 
+  // PJR-C9ST: `specdojo:<path>` は SpecDojo のパッケージの中のパスで、同名のリポジトリを指さない。
+  it("does not count specdojo:<path> package references as a repository target", () => {
+    const plan = rawPlan(
+      "共通の規約の詳細 `specdojo:docs/ja/specdojo/exec-templates/xp-common-conventions-template.md` を読む。" +
+        "`npm run validate:schema:file -- --schema specdojo:docs/specdojo/schemas/v1/x.yaml` で検査する。",
+    );
+    expect(
+      targetedProductRepos({
+        productNames: ["specdojo", "cli"],
+        plan,
+        hints: ["specdojo:docs/ja/specdojo/exec-templates/xep-template.md"],
+      }),
+    ).toEqual([]);
+    expect(
+      targetedProductRepos({
+        productNames: ["specdojo"],
+        plan: rawPlan("`specdojo:src/index.ts` を直す。"),
+      }),
+    ).toEqual(["specdojo"]);
+  });
+
   it("falls back to the prompt when the plan file cannot be read", () => {
     const missing = join(dir, "missing-plan.md");
     expect(planTextForTargets(missing, "prompt text")).toBe("prompt text");
