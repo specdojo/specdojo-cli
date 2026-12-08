@@ -91,11 +91,11 @@ describe("pinned tool versions", () => {
 
   it("pins docs-lint mermaid to the version mermaid-cli of docs-site resolves", () => {
     const pinned = readJson("packages/docs-lint/package.json").dependencies?.mermaid;
-    const resolved = (
-      JSON.parse(
-        readFileSync(path.resolve("packages/docs-site/node_modules/mermaid/package.json"), "utf8"),
-      ) as { version: string }
-    ).version;
+    // node_modules ではなく lock から読む（docs-site の依存を入れない CI の job でも確かめられるように）
+    const lock = JSON.parse(
+      readFileSync(path.resolve("packages/docs-site/package-lock.json"), "utf8"),
+    ) as { packages: Record<string, { version?: string }> };
+    const resolved = lock.packages["node_modules/mermaid"]?.version;
 
     expect(pinned).toBe(resolved);
   });
