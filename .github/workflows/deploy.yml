@@ -57,6 +57,16 @@ jobs:
           echo "Stable: $stable_tag"
           echo "Next: $(git rev-parse --short FETCH_HEAD 2>/dev/null || echo none)"
 
+      # 製品の文書から project の文書（prj-0001 の個票・実行記録など）への wikilink は、
+      # .specdojo/specdojo.config.json の external_projects で specdojo-specdojo を引き、
+      # source_url の URL へ置き換える。path（../specdojo-specdojo）は stable・next の worktree
+      # （$RUNNER_TEMP の下）から見た隣の置き場のため、そこへ project リポジトリを置く。
+      # 無いと wikilink が [[...]] のまま公開される（PJR-S3PZ 作業 9、2026-12-09）。
+      - name: Check out the project repository for external links
+        run: |
+          git clone --depth 1 --branch project/prj-0001/develop \
+            https://github.com/specdojo/specdojo-specdojo.git "$RUNNER_TEMP/specdojo-specdojo"
+
       - name: Install Japanese fonts for mermaid
         run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk fonts-noto-color-emoji
 
