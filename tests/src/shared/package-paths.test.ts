@@ -111,19 +111,58 @@ describe("specdojo:<path> package references", () => {
       expect(ref).toBe(`specdojo:${TEMPLATE}`);
       const rendered = openableSpecdojoPackagePath(TEMPLATE, repo, packageRoot);
       expect(rendered).toBe(`${base}${TEMPLATE}`);
-      expect(readFileSync(path.join(repo, rendered), "utf8")).toBe("rules\n");
+      expect(readFileSync(path.join(repo, rendered!), "utf8")).toBe("rules\n");
     },
   );
 
-  it("renders an absolute path for a package outside the repository (npx, global)", () => {
+  // PJR-D209: worktree が link 先から写した `node_modules/specdojo` は実体のディレクトリになる。
+  it("renders the node_modules/specdojo path for an identical copy (a worktree's inherited copy)", () => {
     const { repo, packageRoot } = layout("outside");
-    rmSync(path.join(repo, "node_modules"), { recursive: true });
+    const copy = path.join(repo, "node_modules", "specdojo", TEMPLATE);
+    mkdirSync(path.dirname(copy), { recursive: true });
+    writeFileSync(copy, "rules\n");
+    expect(openableSpecdojoPackagePath(TEMPLATE, repo, packageRoot)).toBe(
+      `node_modules/specdojo/${TEMPLATE}`,
+    );
+  });
+
+  it.each([
+    ["no node_modules/specdojo (npx, global)", undefined],
+    ["a different node_modules/specdojo version", "older rules\n"],
+  ] as const)("embeds the file instead of an absolute path with %s", (_label, installed) => {
+    const { repo, packageRoot } = layout("outside");
+    if (installed === undefined) {
+      rmSync(path.join(repo, "node_modules"), { recursive: true });
+    } else {
+      const copy = path.join(repo, "node_modules", "specdojo", TEMPLATE);
+      mkdirSync(path.dirname(copy), { recursive: true });
+      writeFileSync(copy, installed);
+    }
     expect(specdojoPackageRef(repo, path.join(packageRoot, TEMPLATE), packageRoot)).toBe(
       `specdojo:${TEMPLATE}`,
     );
-    const rendered = openableSpecdojoPackagePath(TEMPLATE, repo, packageRoot);
-    expect(path.isAbsolute(rendered)).toBe(true);
-    expect(readFileSync(rendered, "utf8")).toBe("rules\n");
+    expect(openableSpecdojoPackagePath(TEMPLATE, repo, packageRoot)).toBeUndefined();
+    const text = `詳細 \`specdojo:${TEMPLATE}\` を読む。もう一度 \`specdojo:${TEMPLATE}\`。`;
+    const rendered = renderSpecdojoPackageRefs(text, repo, packageRoot);
+    expect(rendered).not.toContain(packageRoot);
+    expect(rendered.startsWith(text)).toBe(true);
+    expect(rendered).toContain("### 参照先の本文");
+    expect(rendered.split(`#### \`specdojo:${TEMPLATE}\``)).toHaveLength(2);
+    expect(rendered).toContain("```markdown\nrules\n```");
+  });
+
+  it("keeps the reference when the running CLI does not have the file", () => {
+    const { repo, packageRoot } = layout("outside");
+    const text = "`specdojo:docs/ja/specdojo/exec-templates/missing.md`";
+    expect(renderSpecdojoPackageRefs(text, repo, packageRoot)).toBe(text);
+  });
+
+  it("uses a fence longer than the backticks in the embedded body", () => {
+    const { repo, packageRoot } = layout("outside");
+    rmSync(path.join(repo, "node_modules"), { recursive: true });
+    writeFileSync(path.join(packageRoot, TEMPLATE), "```sh\nnpm test\n```\n");
+    const rendered = renderSpecdojoPackageRefs(`\`specdojo:${TEMPLATE}\``, repo, packageRoot);
+    expect(rendered).toContain("````markdown\n```sh\nnpm test\n```\n````");
   });
 
   it("keeps ejected files and SpecDojo's own repository out of specdojo:<path>", () => {
@@ -134,6 +173,9 @@ describe("specdojo:<path> package references", () => {
 
   it("rewrites only specdojo:docs/<path> and leaves wikilinks and other references", () => {
     const { repo, packageRoot } = layout("npm");
+    const schema = path.join(packageRoot, "docs/specdojo/schemas/v1/x.yaml");
+    mkdirSync(path.dirname(schema), { recursive: true });
+    writeFileSync(schema, "type: object\n");
     const text = [
       `詳細 \`specdojo:${TEMPLATE}\` を読む。`,
       "`npm run validate:schema:file -- --schema specdojo:docs/specdojo/schemas/v1/x.yaml --data f`",

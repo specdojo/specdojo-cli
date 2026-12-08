@@ -57,6 +57,11 @@ export type SpecDojoRunConfig = {
   parent_validations_exclude?: Array<string | { id: string; repo: string }>;
   worktree_base?: string;
   /**
+   * Copy the dependencies that are npm links in the main working tree into the task worktrees
+   * after `npm ci` (PJR-D209). Defaults to true; false keeps the published versions of the lock.
+   */
+  inherit_linked_dependencies?: boolean;
+  /**
    * IANA time zone name used to compute the pjr-index registration date (登録日) and completion
    * date (完了日) defaults. The date is derived with Intl.DateTimeFormat's timeZone option so it
    * never depends on the host/container TZ environment variable. Defaults to `UTC`.

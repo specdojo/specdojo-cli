@@ -309,6 +309,12 @@ $defs:
           $ref: "#/$defs/ParentValidation"
       worktree_base:
         type: string
+      inherit_linked_dependencies:
+        description: >-
+          Copy the published files of dependencies that are npm links (symlinks or junctions) in
+          the main working tree into the task worktrees after npm ci. Defaults to true; false
+          keeps the published versions installed from package-lock.json.
+        type: boolean
       register_date_timezone:
         type: string
   CommitTypeMap:
