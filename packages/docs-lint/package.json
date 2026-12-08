@@ -1,6 +1,6 @@
 {
   "name": "@specdojo/docs-lint",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Markdown plugins and document validation commands for SpecDojo projects.",
   "license": "MIT",
   "author": "naoji3x",

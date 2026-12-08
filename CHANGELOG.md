@@ -4,6 +4,50 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-08
+
+### リポジトリの分割
+
+- SpecDojo を 3 つのリポジトリに分けました。CLI・型の文書・`@specdojo/docs-lint`・`@specdojo/docs-site` は [specdojo/specdojo-cli](https://github.com/specdojo/specdojo-cli)、VS Code の拡張は [specdojo/specdojo-vscode](https://github.com/specdojo/specdojo-vscode)、SpecDojo 自身を SpecDojo で運用する project の記録は [specdojo/specdojo-specdojo](https://github.com/specdojo/specdojo-specdojo) にあります。新しいリポジトリは履歴を持たず、旧 [specdojo/specdojo](https://github.com/specdojo/specdojo) の `project/prj-0001/develop` の `16629f3c48` から作りました。0.14.0 までの履歴とタグは旧リポジトリに残ります（PJR-DK3Q・PJR-S3PZ）。
+- 文書サイトを [docs.specdojo.org](https://docs.specdojo.org/) に移しました。開発中の版は `/next/` に出ます（PJR-S3PZ）。
+
+### 追加
+
+- `repos` で宣言したリポジトリの成果物（カタログのパスが `<repo>:<path>`）を、schedule・exec・grade が扱えるようにしました。exec plan と result の `targets` は `<repo>:<path>` になり、evidence と commit も同じリポジトリで扱います。`grade list`・`grade run` はその文書を評価し、結果をプロジェクトの `<execution_path>/grade/results/<repo>/` に保存します。`grade` の `--path` も `<repo>:<path>` を受け付けます（PJR-WAXV）。
+- project の `repos` に SpecDojo 本体のリポジトリを宣言すると、公開前の型（rulebook・standard・recipe・sample・template）と plan の資源を npm 同梱版より優先して使うようにしました。`kata list`・`show`・`status`・`eject`・`install` に `--project <id>` を足しました（PJR-2H8W）。
+- Job の最上位の `repo` で、宣言したリポジトリを調べる対象にできるようにしました。revision の入力はそのリポジトリで解決し、template で `{{repo}}`・`{{repo_root}}` を使えます。`job checkpoint show`・`job checkpoint seed`（`--carry-from` で旧リポジトリの checkpoint を引き継ぐ）と、`orchestrator integration-tests --repo <name>` を足しました（PJR-4GAB）。
+- `guarded-push --repo <name>` で、宣言したプロダクトリポジトリの統合ブランチ・`feature/<id>/*`・`hotfix/*` を送れるようにしました（PJR-WW5X）。
+- `catalog rewrite-repo-paths` を追加しました。リポジトリを分けるときに、カタログの `base_path`・`path`・`trash`・`evidence_refs[].path` を `--map <接頭辞>=<repo>` に従って `<repo>:<path>` へ書き換え、grade の結果を `grade/results/<repo>/` へ移して本文の `path` と `$schema` を直します。`--dry-run` で件数を確かめられ、2 回目は何もしません（PJR-8FC9・PJR-GH64）。
+- `grade run` に `--worktree` / `--in-place` と `exec-defaults.yaml` の `run.grade_execution` を追加しました。worktree では結果を専用のブランチに commit し、run の最後に 1 件の commit で取り込みます。途中で止まっても済んだ文書の分を取り込み、同じ `--run-id` で残りから再開できます（PJR-SG6X）。
+- `grade run` が `exec stop --grade <run-id>` と SIGINT・SIGTERM を受けて区切りで止まるようにしました。済んだ文書の分を取り込んでから終了コード 76 で終わります（PJR-GWQJ）。
+- `specdojo notice list` / `notice apply` を追加しました。版に付けて配る移行のお知らせのうち、各 project に当てはまるものを `specdojo update` の後と `specdojo doctor` が示し、登録簿へ todo として起票できます（PJR-XDAY）。
+- 版を上げたときの記録の移行を 1 つの入口 `dist/migrations/migrate-records.js` にまとめ、0.15.0 の移行のお知らせ `records-migration-0-15` を加えました（PJR-0E58）。
+- CLI のコマンドとオプションに stable / experimental の区分を持たせ、`--help` に `[stable]` / `[experimental]` を表示するようにしました（PJR-NN3C）。
+- schema の版を上げる規則の標準 `specdojo:schema-versioning-standard` と、`doc-index.json`・exec の event の schema を追加しました（PJR-AYQN・PJR-19VW・PJR-FDSH）。
+- `@specdojo/docs-lint`: `changed`（変わった Markdown だけを検査）・`mermaid`・`d2` のサブコマンドを追加しました。mermaid の検査は `mermaid` パッケージの parse だけで行い、ブラウザも `@specdojo/docs-site` も使いません（PJR-T9ZS）。
+
+### 変更
+
+- 実行記録の置き場と名前をそろえました。exec の event は `exec/events/<タスク ID>/<UTC>-<乱数>.json`、Job の run は `runs/job/<job-id>/<UTC>-<hash>/`、朝の報告は `reports/<種類>/<種類>-<UTC>.md`、見張りの記録は `watch/events/<UTC>-<乱数>.json`、比較実験は `exec/trials/<項目 ID>/<UTC>-<乱数>/` です。run ID は register・schedule・Job でそろえました（PJR-G2CC・PJR-NKM7・PJR-HXZ9・PJR-4N8Z）。
+- 文書サイトが `trash/` の文書をページ・サイドバー・検索に出さないようにしました。リポジトリ直下の `archive/` の決まりは、`trash/` に置き換えました（PJR-4N8Z）。
+- `guarded-push` が送る統合ブランチを、`projects.<id>.integration_branch`（省略時は `project/<id>/develop`）から決めるようにしました（PJR-WW5X）。
+- リリースの道具 `tools/release/publish.mjs` が、統合ブランチを `develop` か `project/<id>/develop` から自動で判定するようにしました（PJR-207X）。
+- `grade list`・`grade run` で、カタログや型のディレクトリから探した対象が 0 件の場合、終了コード 1 で止まるようにしました。`schedule build` も、成果物が 1 件も出ない場合は止まります（PJR-WAXV）。
+- `@specdojo/docs-site`: 上のメニューのプロジェクトの入口を、`external_projects` に宣言した project の概要へ向けるようにしました。既定の base を `/`、stable の URL を `https://docs.specdojo.org/` にしました（PJR-W008・PJR-S3PZ）。
+- 文書のツリーにあったコードを `lib/` へ移し、`src/commands` をコマンドの登録だけにしました（PJR-QY7M・PJR-CVP6）。
+
+### 不具合修正
+
+- `catalog validate` と `catalog build`（`specdojo build` の段）が、`<repo>:<path>` のパスを `repos` の宣言で解決せず、実在する文書を「見つからない」と警告したり、宣言済みの repo をエラーにしたりする不具合を直しました。`deliverable generate` の書き出し先と plan を作るときの文書の有無の確かめも直しました（PJR-VNK4・PJR-V0M7）。
+- `grade run` が、`grade list` の出す `../<repo>/...` の形のパスを worktree の中で解決できず、評価者もそのリポジトリの文書を読めない不具合を直しました。評価者の agent には、宣言したリポジトリを読み取り専用で渡します（PJR-3VG0）。
+- `exec run` の runner が、plan に表示した `npm run <script> (in <repo>)` の形の検証を executor が報告したとき解釈できず、親の検証が通っていても止まる不具合を直しました（PJR-20P2）。
+- `grade` の対象の解決が、作業ディレクトリの設定ではなく、渡した root の設定から project を引くようにしました（PJR-AV74）。
+
+### 移行の注意
+
+- 0.14.0 以前の記録は、`node node_modules/specdojo/dist/migrations/migrate-records.js --project <id> --dry-run` で移す先を確かめてから移します。0.15.0 の移行のお知らせ（`specdojo notice list`）に手順があります（PJR-0E58）。
+- 文書サイトの URL が `https://specdojo.github.io/specdojo/` から `https://docs.specdojo.org/` に変わりました。
+
 ## [0.14.0] - 2026-12-05
 
 ### 追加
