@@ -24,6 +24,7 @@ import { runGrade } from "../../../src/grade/run.js";
 import { discoverGradeTargets } from "../../../src/grade/target-discovery.js";
 import { ejectKata, findKataResource } from "../../../src/kata/command.js";
 import { resolveKataRefs } from "../../../src/kata/kata.js";
+import { planConventionsFiles, readPlanFile } from "../../../src/shared/plan-conventions.js";
 import { writeGradeRunFixture } from "../../helpers/grade-run-fixture.js";
 
 // PJR-2H8W: a project that declares the SpecDojo repository in `repos` resolves the unpublished
@@ -297,6 +298,38 @@ describe("working kata of a declared SpecDojo repository", () => {
     expect(plan).toContain("core:docs/ja/specdojo/samples/widget-sample.md");
     expect(plan).toContain("core:docs/ja/specdojo/templates/widget-template.md");
     expect(plan).not.toContain("node_modules/specdojo/docs/ja/specdojo/rulebooks");
+  });
+
+  // PJR-C9ST: prj-0001 と同じ形（宣言したリポジトリに exec のテンプレートと schema もある）でも、
+  // CLI の版と対になる資源は実行中のパッケージから読み、写しには specdojo:<path> で書く。
+  it("reads exec templates from the running package and records them as specdojo:<path>", async () => {
+    for (const resource of ["docs/ja/specdojo/exec-templates", "docs/specdojo/schemas"]) {
+      cpSync(join(originalCwd, resource), join(core, resource), { recursive: true });
+    }
+    writeFile(
+      join(core, "docs/ja/specdojo/exec-templates/xp-common-conventions-template.md"),
+      "## 共通: 記法・成果物規約\n\n- working copy that must not be used\n",
+    );
+
+    const planPath = await generateSinglePlan({
+      executionPath: join(project, "execution"),
+      projectId: PROJECT_ID,
+      catalogPath: join(project, "catalog"),
+      task: task("draft"),
+    });
+    const [snapshot] = planConventionsFiles(readFileSync(planPath, "utf8"), dirname(planPath));
+    const recorded = readFileSync(snapshot, "utf8");
+    const template = "docs/ja/specdojo/exec-templates/xp-common-conventions-template.md";
+
+    expect(recorded).toContain(`\`specdojo:${template}\``);
+    expect(recorded).not.toContain("core:docs/ja/specdojo/exec-templates");
+    expect(recorded).not.toContain("node_modules");
+    expect(recorded).not.toContain("working copy that must not be used");
+    const prompt = readPlanFile(planPath);
+    expect(prompt).toContain(`\`node_modules/specdojo/${template}\``);
+    expect(prompt).not.toContain("specdojo:docs/");
+    // 型を参照する plan の `<repo>:<path>` は変えない。
+    expect(prompt).toContain("core:docs/ja/specdojo/rulebooks/widget-rulebook.md");
   });
 
   it("targets the declared repository when a plan maintains the working rulebook", async () => {

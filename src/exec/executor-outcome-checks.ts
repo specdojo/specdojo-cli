@@ -311,9 +311,12 @@ export function targetedProductRepos(params: {
   hints?: readonly string[];
 }): string[] {
   const identity = parsePlanTaskIdentity(params.plan);
-  const declared = [...(identity?.targets ?? []), ...(params.hints ?? [])].map((value) =>
-    value.trim(),
-  );
+  const declared = [...(identity?.targets ?? []), ...(params.hints ?? [])]
+    .map((value) => value.trim())
+    .filter((value) => !isSpecdojoPackageReference(value));
+  // `specdojo:docs/...` は SpecDojo のパッケージの中のパス（規約の写しの参照など）で、
+  // 宣言したリポジトリを指さない。同名のリポジトリがあっても対象と数えない。
+  const body = params.plan.replace(SPECDOJO_PACKAGE_REFERENCE, "$1");
   return params.productNames.filter((name) => {
     if (declared.some((value) => value.startsWith(`${name}:`) && value.length > name.length + 1)) {
       return true;
@@ -326,8 +329,14 @@ export function targetedProductRepos(params: {
       `(?:^|[^A-Za-z0-9._/:-])${escapeRegExp(name)}:[A-Za-z0-9._/-]`,
       "mu",
     );
-    return reference.test(params.plan);
+    return reference.test(body);
   });
+}
+
+const SPECDOJO_PACKAGE_REFERENCE = /(^|[^A-Za-z0-9._/:-])specdojo:docs\/[^\s`)\]]*/gmu;
+
+function isSpecdojoPackageReference(value: string): boolean {
+  return value.startsWith("specdojo:docs/");
 }
 
 function bounded(value: string, limit: number): string {
