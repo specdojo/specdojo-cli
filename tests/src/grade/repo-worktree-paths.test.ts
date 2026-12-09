@@ -139,7 +139,7 @@ describe("read-only agent roots", () => {
       "opencode run --agent opencode-review",
       "opencode",
       [root],
-      { cwd: resolve("/work/project"), env: {} },
+      { cwd: resolve(root, "../project"), env: {} },
     );
 
     const match = /^OPENCODE_CONFIG_CONTENT='([^']*)' opencode run/.exec(command);
