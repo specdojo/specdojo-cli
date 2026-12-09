@@ -29,14 +29,26 @@ function hasTopic(branch: string, prefix: string): boolean {
 }
 
 /**
+ * `feature/<topic>` of a product repository (PJR-H3WP): one non-empty segment, so that
+ * `feature/<other-project>/<topic>` stays out of scope, and not the project ID itself, which the
+ * branching standard forbids as a terminal branch beside `feature/<project-id>/<topic>`.
+ */
+function isProductFeatureTopic(project: string, branch: string): boolean {
+  const topic = branch.slice("feature/".length);
+  return hasTopic(branch, "feature/") && !topic.includes("/") && topic !== project;
+}
+
+/**
  * Shape check that runs before Git and the config: the integration branch (`develop` or
  * `project/<project-id>/develop`), `feature/<project-id>/<topic>`, and for a product repository
- * `hotfix/<topic>`. `main`, `release/*`, `exec/*` and other projects' branches never match.
+ * `feature/<topic>` and `hotfix/<topic>`. `main`, `release/*`, `exec/*` and other projects'
+ * `feature/<project-id>/<topic>` branches never match.
  */
 function assertBranchShape(project: string, branch: string, isProductRepo: boolean): void {
   if (
     !integrationBranchShapes(project).includes(branch) &&
     !hasTopic(branch, `feature/${project}/`) &&
+    !(isProductRepo && isProductFeatureTopic(project, branch)) &&
     !(isProductRepo && hasTopic(branch, "hotfix/"))
   ) {
     throw new Error(`Branch outside guarded-push scope: ${branch}`);

@@ -407,6 +407,10 @@ describe("guarded-push branch scope from the project config", () => {
       await expect(
         runGuardedPush({ project: "p", cwd: project, branch: "hotfix/urgent" }),
       ).rejects.toThrow("outside guarded-push scope");
+      git(project, "branch", "feature/topic");
+      await expect(
+        runGuardedPush({ project: "p", cwd: project, branch: "feature/topic" }),
+      ).rejects.toThrow("outside guarded-push scope");
       expect(git(projectRemote, "for-each-ref", "--format=%(refname)")).toBe("refs/heads/develop");
     });
   });
@@ -423,12 +427,16 @@ describe("guarded-push branch scope from the project config", () => {
         git(product, "switch", "-c", "feature/p/topic");
         const feature = commit(product, "feature");
         expect(await runGuardedPush({ project: "p", repo: "core", cwd: project })).toBe(0);
+        git(product, "switch", "-c", "feature/login", develop);
+        const topic = commit(product, "topic");
+        expect(await runGuardedPush({ project: "p", repo: "core", cwd: project })).toBe(0);
         git(product, "switch", "-c", "hotfix/urgent", develop);
         const hotfix = commit(product, "hotfix");
         expect(await runGuardedPush({ project: "p", repo: "core", cwd: project })).toBe(0);
         expect(git(productRemote, "for-each-ref", "--format=%(refname) %(objectname)")).toBe(
           [
             `refs/heads/develop ${develop}`,
+            `refs/heads/feature/login ${topic}`,
             `refs/heads/feature/p/topic ${feature}`,
             `refs/heads/hotfix/urgent ${hotfix}`,
           ].join("\n"),

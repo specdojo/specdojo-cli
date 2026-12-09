@@ -44,6 +44,8 @@ describe("guarded-push input boundary", () => {
     "exec/p-T1",
     "hotfix/urgent",
     "hotfix/",
+    "feature/topic",
+    "feature/",
     "develop/x",
   ])("refuses branch %s before Git starts", async (branch) => {
     vi.stubEnv(AGENT_ROLE_ENV, undefined);
@@ -52,17 +54,51 @@ describe("guarded-push input boundary", () => {
     expect(sync).not.toHaveBeenCalled();
   });
 
-  it.each(["main", "release/1.0", "exec/p-T1", "feature/q/topic", "hotfix/"])(
-    "refuses branch %s of a product repository before Git starts",
+  it.each([
+    "main",
+    "release/1.0",
+    "exec/p-T1",
+    "feature/q/topic",
+    "feature/",
+    "feature/p",
+    "feature/p/",
+    "hotfix/",
+    "develop/x",
+  ])("refuses branch %s of a product repository before Git starts", async (branch) => {
+    vi.stubEnv(AGENT_ROLE_ENV, undefined);
+    const sync = vi.spyOn(childProcess, "spawnSync");
+    await expect(runGuardedPush({ project: "p", repo: "core", branch })).rejects.toThrow(
+      "outside guarded-push scope",
+    );
+    expect(sync).not.toHaveBeenCalled();
+  });
+
+  it.each(["feature/topic:main", "feature/to*", "+feature/topic", "feature/a b"])(
+    "refuses refspec-like product feature branch %j before Git starts",
     async (branch) => {
       vi.stubEnv(AGENT_ROLE_ENV, undefined);
       const sync = vi.spyOn(childProcess, "spawnSync");
-      await expect(runGuardedPush({ project: "p", repo: "core", branch })).rejects.toThrow(
-        "outside guarded-push scope",
-      );
+      await expect(runGuardedPush({ project: "p", repo: "core", branch })).rejects.toThrow();
       expect(sync).not.toHaveBeenCalled();
     },
   );
+
+  it.each([
+    "feature/topic",
+    "feature/worktree-inherit-npm-link",
+    "feature/p/topic",
+    "hotfix/urgent",
+  ])("passes the shape check for product repository branch %s", async (branch) => {
+    vi.stubEnv(AGENT_ROLE_ENV, undefined);
+    // Stop at the first Git process: reaching it means the shape check accepted the branch.
+    const sync = vi.spyOn(childProcess, "spawnSync").mockImplementation(() => {
+      throw new Error("git reached");
+    });
+    await expect(runGuardedPush({ project: "p", repo: "core", branch })).rejects.toThrow(
+      "git reached",
+    );
+    expect(sync).toHaveBeenCalled();
+  });
 
   it.each(["../core", "-x", "a b", ""])(
     "refuses repository name %j before Git starts",

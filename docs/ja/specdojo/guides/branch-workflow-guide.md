@@ -52,7 +52,7 @@ main
 
 以降の例では project ID に `prj-0001` を使用します。
 
-以降の `git push` は、人が手で push する手順です。対話型オーケストレーターは `git push` を使わず、`specdojo guarded-push --project <project-id>` で project の統合ブランチと `feature/<project-id>/*` だけに送ります（プロダクトリポジトリは `--repo <name>` で指し、`hotfix/*` も送れます）。先に `--dry-run` で送るブランチ・remote・commit の範囲と件数を示し、送るたびに利用者の承認を得ます。詳細は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] と [[specdojo:command-reference|CLI コマンドリファレンス]] の guarded-push 節を参照してください。登録簿の同期専用ブランチは `register branch-push` で送ります。
+以降の `git push` は、人が手で push する手順です。対話型オーケストレーターは `git push` を使わず、`specdojo guarded-push --project <project-id>` で project の統合ブランチと `feature/<project-id>/*` だけに送ります（プロダクトリポジトリは `--repo <name>` で指し、`feature/<topic>` と `hotfix/*` も送れます）。先に `--dry-run` で送るブランチ・remote・commit の範囲と件数を示し、送るたびに利用者の承認を得ます。詳細は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] と [[specdojo:command-reference|CLI コマンドリファレンス]] の guarded-push 節を参照してください。登録簿の同期専用ブランチは `register branch-push` で送ります。
 
 ## 2. project developを準備する
 
