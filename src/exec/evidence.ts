@@ -7,13 +7,14 @@ import {
   taskRecordPaths,
 } from "./run-records.js";
 import type { RateLimitRecoveryEvent } from "./run/shared.js";
-import { ensureDir, redactSensitiveText, safeSlug } from "./shared.js";
+import { ensureDir, safeSlug } from "./shared.js";
 import type { AgentStageRole } from "./types.js";
 import { gitOutput, gitResult } from "./worktree.js";
 
 import { isCondenseRecords, type CondenseRecord } from "../shared/condense-records.js";
 import type { LocalConfigOverride } from "../shared/local-config.js";
 import { loadConfig } from "../shared/specdojo-config.js";
+import { recordJson, redactRecordText, registerTaskRecordPaths } from "../shared/record-paths.js";
 
 const MAX_LOG_BYTES = 64 * 1024;
 export const MAX_CHANGE_FILES = 1_000;
@@ -222,8 +223,9 @@ function truncate(value: string, limit: number): string {
   return `${value.slice(0, Math.max(0, limit - 1))}…`;
 }
 
+// 記録へ書く文は、鍵の伏せ字に加えて絶対パスを印へ置き換える（PJR-J6YD）。切り詰めより先に通す。
 function boundedLog(value: string): { content: string; truncated: boolean } {
-  const redacted = redactSensitiveText(value);
+  const redacted = redactRecordText(value);
   const buffer = Buffer.from(redacted, "utf8");
   if (buffer.byteLength <= MAX_LOG_BYTES) {
     return { content: redacted, truncated: false };
@@ -239,7 +241,7 @@ function boundedLog(value: string): { content: string; truncated: boolean } {
 export { redactSensitiveText } from "./shared.js";
 
 function boundedText(value: unknown, limit: number): string {
-  return truncate(redactSensitiveText(typeof value === "string" ? value.trim() : ""), limit);
+  return truncate(redactRecordText(typeof value === "string" ? value.trim() : ""), limit);
 }
 
 function executorBlockReason(status: ExecEvidence["stage"]["status"], stderr: string): string {
@@ -710,7 +712,7 @@ export function buildExecutorEvidence(input: BuildExecutorEvidenceInput): {
       ...(input.attemptChanges ? { attempt_changes: attemptChanges } : {}),
       diff_summary: {
         files_changed: changes.length,
-        summary: truncate(redactSensitiveText(input.diffStat.trim()), MAX_DIFF_SUMMARY_LENGTH),
+        summary: truncate(redactRecordText(input.diffStat.trim()), MAX_DIFF_SUMMARY_LENGTH),
       },
       validations,
       ...(report.condenseRecords ? { condense_records: report.condenseRecords } : {}),
@@ -755,6 +757,11 @@ export function recordExecutorEvidence(input: RecordExecutorEvidenceInput): {
     `${executionRel}/generated/`,
   ];
   const productWorktrees = input.productWorktrees ?? [];
+  registerTaskRecordPaths({
+    repoRoot: input.repoRoot,
+    worktree: input.worktreePath,
+    repos: productWorktrees,
+  });
   const repoChanges = repoStatusChanges(input.worktreePath, productWorktrees).filter(
     (change) =>
       change.root !== input.worktreePath ||
@@ -808,7 +815,7 @@ export function recordExecutorEvidence(input: RecordExecutorEvidenceInput): {
     localConfigOverrides: loadConfig(input.repoRoot).localOverrides,
   });
   writeFileSync(logPath, logExcerpt, "utf8");
-  writeFileSync(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`, "utf8");
+  writeFileSync(evidencePath, recordJson(evidence), "utf8");
   return { evidence, evidencePath };
 }
 
@@ -823,6 +830,7 @@ export function recordCommandEvidence(input: RecordCommandEvidenceInput): {
     `${executionRel}/exec/events/`,
     `${executionRel}/generated/`,
   ];
+  registerTaskRecordPaths({ repoRoot: input.repoRoot, worktree: input.worktreePath });
   const inGit = gitResult(input.worktreePath, ["rev-parse", "--is-inside-work-tree"]).status === 0;
   const changes = (inGit ? parseStatusPaths(input.worktreePath) : [])
     .filter((change) => runnerManagedPrefixes.every((prefix) => !change.path.startsWith(prefix)))
@@ -885,7 +893,7 @@ export function recordCommandEvidence(input: RecordCommandEvidenceInput): {
     changes,
     diff_summary: {
       files_changed: changes.length,
-      summary: truncate(redactSensitiveText(diffStat.trim()), MAX_DIFF_SUMMARY_LENGTH),
+      summary: truncate(redactRecordText(diffStat.trim()), MAX_DIFF_SUMMARY_LENGTH),
     },
     validations: [
       {
@@ -928,7 +936,7 @@ export function recordCommandEvidence(input: RecordCommandEvidenceInput): {
       },
     ],
   };
-  writeFileSync(evidencePath, `${JSON.stringify(evidence, null, 2)}\n`, "utf8");
+  writeFileSync(evidencePath, recordJson(evidence), "utf8");
   return { evidence, evidencePath };
 }
 
@@ -939,7 +947,7 @@ export function readExecutorEvidence(path: string): ExecEvidence {
 /** Persists runner-refreshed evidence without exposing a partially written JSON checkpoint. */
 export function writeExecutorEvidence(path: string, evidence: ExecEvidence): void {
   const temporaryPath = `${path}.tmp`;
-  writeFileSync(temporaryPath, `${JSON.stringify(evidence, null, 2)}\n`, "utf8");
+  writeFileSync(temporaryPath, recordJson(evidence), "utf8");
   renameSync(temporaryPath, path);
 }
 
@@ -975,7 +983,7 @@ export function recordParentValidationFailureOutput(
       input.evidencePath,
       `parent-validation-attempt-${attempt}-${safeSlug(output.label)}.log`,
     );
-    const content = redactSensitiveText(
+    const content = redactRecordText(
       [
         `parent validation: ${output.label}`,
         `exit code: ${output.exitCode ?? "unknown"}`,

@@ -9,7 +9,8 @@ import {
 } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { gitEnvironment } from "./git-environment.js";
-import { redactSensitiveText, stripTerminalControlSequences } from "./text.js";
+import { stripTerminalControlSequences } from "./text.js";
+import { redactRecordText } from "./record-paths.js";
 
 export { GIT_LOCAL_ENV_VARS, gitEnvironment } from "./git-environment.js";
 
@@ -638,7 +639,8 @@ export function summarizeGitHookFailure(output: string): string {
 export function appendGitFailureLog(path: string | undefined, lines: readonly string[]): void {
   if (!path) return;
   mkdirSync(dirname(path), { recursive: true });
-  appendFileSync(path, redactSensitiveText(`${lines.join("\n")}\n`), "utf8");
+  // 実行記録のログなので、絶対パスも印へ置き換える（PJR-J6YD）。
+  appendFileSync(path, redactRecordText(`${lines.join("\n")}\n`), "utf8");
 }
 
 /** Appends a complete gitResult failure record while keeping the caller's operation label. */

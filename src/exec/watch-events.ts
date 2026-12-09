@@ -14,6 +14,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { ensureDir } from "../shared/fs.js";
+import { recordJson } from "../shared/record-paths.js";
 import { randomHex } from "../shared/random.js";
 import { compactUtcSeconds } from "../shared/record-names.js";
 
@@ -86,7 +87,8 @@ export function writeWatchEvents(
     const written: string[] = [];
     lines.forEach((line, index) => {
       const path = join(directory, names[index]!);
-      writeFileSync(path, `${JSON.stringify(line)}\n`, { encoding: "utf8", flag: "wx" });
+      // `detail`・`basis.excerpt` の絶対パスは印へ置き換える（PJR-J6YD）。
+      writeFileSync(path, recordJson(line, null), { encoding: "utf8", flag: "wx" });
       written.push(path);
     });
     return written;

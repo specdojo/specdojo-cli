@@ -12,6 +12,7 @@ import { basename, dirname, join } from "node:path";
 import { performance } from "node:perf_hooks";
 import { getActiveExecLocksDir, isLiveLock, livePoolHolders, readLockOwner } from "./slot-lock.js";
 import { redactSensitiveText } from "./evidence.js";
+import { maskRecordValue } from "../shared/record-paths.js";
 
 // Diagnostics are observational: inaccessible /proc, locks, or output must never fail a run.
 function optional<T>(read: () => T): T | undefined {
@@ -148,18 +149,20 @@ export function validationMetric(event: string, fields: Record<string, unknown> 
   optional(() => {
     const line =
       redactSensitiveText(
-        JSON.stringify({
-          schema_version: 1,
-          batch_id: context.batch,
-          label: context.label,
-          runner_pid: process.pid,
-          event,
-          at: new Date().toISOString(),
-          gate_wait_ms: context.gateWaitMs,
-          ...fields,
-          load: collectValidationLoad(),
-          activity: collectValidationActivity(),
-        }),
+        JSON.stringify(
+          maskRecordValue({
+            schema_version: 1,
+            batch_id: context.batch,
+            label: context.label,
+            runner_pid: process.pid,
+            event,
+            at: new Date().toISOString(),
+            gate_wait_ms: context.gateWaitMs,
+            ...fields,
+            load: collectValidationLoad(),
+            activity: collectValidationActivity(),
+          }),
+        ),
       ) + "\n";
     if (context.path) {
       mkdirSync(dirname(context.path), { recursive: true });

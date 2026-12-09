@@ -21,7 +21,8 @@ import {
 } from "./validation-process-group.js";
 import { acquirePoolSlot, getActiveExecLocksDir, releaseLock } from "./slot-lock.js";
 import type { EvidenceValidation, ExecEvidence } from "./evidence.js";
-import { MAX_CHANGE_FILES, redactSensitiveText } from "./evidence.js";
+import { MAX_CHANGE_FILES } from "./evidence.js";
+import { redactRecordText, registerTaskRecordPaths } from "../shared/record-paths.js";
 import type { RelatedTestKind, RelatedTestSelection } from "./related-tests.js";
 import { buildTestDependencyGraph, selectRelatedTests } from "./related-tests.js";
 import { PROJECT_REPO_WORKTREE_DIRNAME, REPO_NAME_PATTERN } from "../shared/specdojo-config.js";
@@ -787,7 +788,7 @@ function validationSummary(result: ParentValidationProcessResult): string {
       ? `spawn failed: ${result.error}`
       : `exit ${result.exitCode ?? "unknown"}`;
   return truncateMiddle(
-    redactSensitiveText(output ? `${prefix}: ${output}` : prefix),
+    redactRecordText(output ? `${prefix}: ${output}` : prefix),
     MAX_SUMMARY_LENGTH,
   );
 }
@@ -807,6 +808,11 @@ export async function runParentValidationBatch(
 ): Promise<ParentValidationBatchResult> {
   const assignments = resolveParentValidationAssignments(entries);
   const roots = typeof cwd === "string" ? { project: cwd } : cwd;
+  // 検査の出力に出る cwd（task worktree・repos の worktree）を記録の前に印へ置き換えられるようにする。
+  registerTaskRecordPaths({
+    worktree: roots.project,
+    repos: Object.entries(roots.repos ?? {}).map(([name, path]) => ({ name, path })),
+  });
   const recordsRepo =
     Object.keys(roots.repos ?? {}).length > 0 ||
     assignments.some((assignment) => assignment.repo !== PARENT_VALIDATION_PROJECT_REPO);

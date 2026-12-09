@@ -18,6 +18,13 @@ import type { EvidenceValidation, ExecEvidence } from "./evidence.js";
 import type { ReporterOutput } from "./reporter.js";
 import { ensureDir, safeSlug } from "./shared.js";
 import { localConfigEnvironment } from "../shared/local-config.js";
+import {
+  maskRecordPaths,
+  RECORD_PATH_MARKERS,
+  recordJson,
+  registeredRecordPathRoots,
+  resolveRecordPath,
+} from "../shared/record-paths.js";
 import { gitEnvironment, gitResult, worktreeNameFromTaskId } from "./worktree.js";
 import {
   getProjectSchedulePath,
@@ -318,8 +325,38 @@ export function repoRelative(repoRoot: string, path: string): string {
 export function writeComparison(path: string, value: AgentComparisonRecord): void {
   ensureDir(dirname(path));
   const temporary = `${path}.${process.pid}.${randomUUID()}.tmp`;
-  writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+  // 各 trial の worktree はその trial 自身の `<worktree>` として残し（PJR-J6YD）、読むときに
+  // resolveTrialWorktrees で今の PC のパスへ戻す。ほかの値は共通の置き換えを通す。
+  const masked: AgentComparisonRecord = {
+    ...value,
+    trials: value.trials.map((trial) => ({
+      ...trial,
+      worktree: maskRecordPaths(trial.worktree, [
+        { path: trial.worktree, marker: RECORD_PATH_MARKERS.worktree },
+      ]),
+    })),
+  };
+  writeFileSync(temporary, recordJson(masked), "utf8");
   renameSync(temporary, path);
+}
+
+/**
+ * Resolve the `<worktree>` marker of every trial to the trial's worktree on this PC. A worktree
+ * still registered for the trial branch wins; otherwise `<worktreeBase>/<branch name>` is used.
+ * Absolute paths written before PJR-J6YD are kept.
+ */
+export function resolveTrialWorktrees(
+  record: AgentComparisonRecord,
+  locate: (trial: AgentTrialRecord) => string,
+): AgentComparisonRecord {
+  for (const trial of record.trials) {
+    if (!trial.worktree.startsWith(RECORD_PATH_MARKERS.worktree)) continue;
+    trial.worktree = resolveRecordPath(trial.worktree, {
+      ...registeredRecordPathRoots(),
+      worktree: locate(trial),
+    });
+  }
+  return record;
 }
 
 export function readComparison(path: string): AgentComparisonRecord {

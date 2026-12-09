@@ -1,5 +1,10 @@
 import type { AgentProvider } from "../shared/specdojo-config.js";
 import type { CurrentState, StateSnapshot } from "./types.js";
+import {
+  registeredRecordPathRoots,
+  resolveRecordPath,
+  type RecordPathRoots,
+} from "../shared/record-paths.js";
 
 export type AgentLimitKind =
   "rate_limit" | "session_limit" | "quota_exhausted" | "overloaded" | "timeout" | "oom";
@@ -321,10 +326,22 @@ function metaString(meta: Record<string, unknown> | undefined, key: string): str
   return typeof value === "string" ? value : undefined;
 }
 
+/** Roots that resolve the `limit_worktree` marker of a task back to a path of this PC. */
+export type LimitWorktreeRoots = (taskId: string) => RecordPathRoots;
+
+// `limit_worktree` は印（`<worktree>` など）のまま記録される（PJR-J6YD）。読むときに解決し、
+// PJR-J6YD より前の記録の絶対パスはそのまま返す。worktree の場所はタスクごとに違うため、
+// 呼び出し側が渡さないときは `<worktree>` を解決しない。
+function defaultLimitWorktreeRoots(): RecordPathRoots {
+  const { worktree: _ignored, ...roots } = registeredRecordPathRoots();
+  return roots;
+}
+
 function deferredTask(
   taskId: string,
   state: CurrentState,
   now: Date,
+  roots: LimitWorktreeRoots,
 ): DeferredLimitTask | undefined {
   const autoResume = metaString(state.meta, "limit_auto_resume");
   const retryable = metaString(state.meta, "limit_retryable");
@@ -342,6 +359,7 @@ function deferredTask(
   const resumeAt = new Date(resumeAtText);
   if (Number.isNaN(resumeAt.getTime()) || resumeAt > now) return undefined;
   const attemptsText = metaString(state.meta, "limit_attempts");
+  const limitWorktree = metaString(state.meta, "limit_worktree");
   const attempts =
     attemptsText && /^\d+$/.test(attemptsText) ? Number.parseInt(attemptsText, 10) : 0;
   return {
@@ -353,18 +371,17 @@ function deferredTask(
     ...((metaString(state.meta, "limit_provider") as AgentProvider | undefined)
       ? { provider: metaString(state.meta, "limit_provider") as AgentProvider }
       : {}),
-    ...(metaString(state.meta, "limit_worktree")
-      ? { worktree: metaString(state.meta, "limit_worktree") }
-      : {}),
+    ...(limitWorktree ? { worktree: resolveRecordPath(limitWorktree, roots(taskId)) } : {}),
   };
 }
 
 export function selectDueDeferredLimitTasks(
   snapshot: StateSnapshot,
   now = new Date(),
+  roots: LimitWorktreeRoots = defaultLimitWorktreeRoots,
 ): DeferredLimitTask[] {
   return Object.entries(snapshot.tasks)
-    .map(([taskId, state]) => deferredTask(taskId, state, now))
+    .map(([taskId, state]) => deferredTask(taskId, state, now, roots))
     .filter((task): task is DeferredLimitTask => task !== undefined)
     .sort((a, b) => a.resumeAt.localeCompare(b.resumeAt) || a.taskId.localeCompare(b.taskId));
 }
