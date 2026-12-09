@@ -12,10 +12,14 @@ const COMMANDS = {
   fm: (files) => [LINT_BIN, "remark", ...files, "--quiet", "--frail"],
 };
 
-function gitLines(args) {
-  const result = spawnSync("git", args, { encoding: "utf8" });
+function runGit(args) {
+  return spawnSync("git", args, { encoding: "utf8" });
+}
+
+function gitLines(args, git = runGit) {
+  const result = git(args);
   if (result.status !== 0) {
-    throw new Error(`git ${args.join(" ")} failed: ${result.stderr.trim()}`);
+    throw new Error(`git ${args.join(" ")} failed: ${(result.stderr ?? "").trim()}`);
   }
   return result.stdout.split("\n").filter((line) => line.length > 0);
 }
@@ -58,10 +62,15 @@ export function runChangedCommand(args, { listChanged = listChangedFiles, run = 
   return run(COMMANDS[kind](files));
 }
 
-function listChangedFiles() {
+// commit の無いリポジトリ（git init の直後）では HEAD を引けない。index にある全ファイルが
+// HEAD からの追加にあたるため、`git ls-files` で代える（PJR-4FZY SPL-01）。
+export function listChangedFiles(git = runGit) {
+  const hasHead = git(["rev-parse", "--verify", "--quiet", "HEAD"]).status === 0;
   return [
-    ...gitLines(["diff", "--name-only", "--diff-filter=ACMR", "HEAD"]),
-    ...gitLines(["ls-files", "--others", "--exclude-standard"]),
+    ...(hasHead
+      ? gitLines(["diff", "--name-only", "--diff-filter=ACMR", "HEAD"], git)
+      : gitLines(["ls-files", "--cached"], git)),
+    ...gitLines(["ls-files", "--others", "--exclude-standard"], git),
   ];
 }
 

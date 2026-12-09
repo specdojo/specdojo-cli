@@ -218,6 +218,29 @@ const timer = setInterval(() => {
     });
   });
 
+  it("locks with the caller's config when -C points at a product repository whose config declares no project", async () => {
+    await fixture(async (root, execution, children) => {
+      const product = mkdtempSync(join(tmpdir(), "specdojo-git-product-"));
+      try {
+        git(product, ["init"]);
+        mkdirSync(join(product, ".specdojo"));
+        writeFileSync(
+          join(product, ".specdojo/specdojo.config.json"),
+          JSON.stringify({ version: 1, projects: {} }),
+        );
+        writeFileSync(join(product, "product.txt"), "product\n");
+        const wrapper = launch(root, ["--project", "p", "--", "-C", product, "add", "product.txt"]);
+        children.push(wrapper.child);
+        expect(await wrapper.result, wrapper.output()).toBe(0);
+        expect(wrapper.output()).not.toContain("Unknown project");
+        expect(git(product, ["diff", "--cached", "--name-only"])).toBe("product.txt\n");
+        expect(existsSync(join(execLifecyclePoolPath(execution), "slot-1"))).toBe(false);
+      } finally {
+        rmSync(product, { recursive: true, force: true });
+      }
+    });
+  });
+
   it("preserves a failing hook exit code and releases the lifecycle lock", async () => {
     await fixture(async (root, execution, children) => {
       git(root, ["add", "file.txt"]);

@@ -542,6 +542,42 @@ describe("buildDocIndex", () => {
     }
   });
 
+  it("設定の projects にある登録簿だけを検査し、設定に無い project の一覧欠けは飛ばす", () => {
+    const repoRoot = mkdtempSync(join(tmpdir(), "specdojo-test-"));
+    try {
+      const docsRoot = join(repoRoot, "docs");
+      const own = join(docsRoot, "ja", "projects", "prj-0002", "controls", "project-register");
+      const other = join(docsRoot, "ja", "projects", "prj-0001", "controls", "project-register");
+      mkdirSync(own, { recursive: true });
+      mkdirSync(other, { recursive: true });
+      mkdirSync(join(repoRoot, ".specdojo"), { recursive: true });
+      writeFileSync(
+        join(repoRoot, ".specdojo", "specdojo.config.json"),
+        JSON.stringify({
+          version: 1,
+          projects: {
+            "prj-0002": {
+              base_path: "docs/ja/projects/prj-0002",
+              project_register_path: "controls/project-register",
+            },
+          },
+        }),
+        "utf8",
+      );
+
+      expect(() => assertControlGeneratedIndexes(docsRoot, repoRoot)).toThrow(/prj-0002/);
+      mkdirSync(join(own, "generated"), { recursive: true });
+      writeFileSync(
+        join(own, "generated", "pjr-index.md"),
+        "---\nspecdojo:\n  id: prj-0002:pjr-index\n  type: project\n  status: ready\n---\n",
+        "utf8",
+      );
+      expect(() => assertControlGeneratedIndexes(docsRoot, repoRoot)).not.toThrow();
+    } finally {
+      rmSync(repoRoot, { recursive: true, force: true });
+    }
+  });
+
   it("resolver 由来の package kata をインデックス化し、kata 外は走査しない", () => {
     const repoRoot = mkdtempSync(join(tmpdir(), "specdojo-test-"));
     try {

@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { load } from "../shared/yaml.js";
 import { listFilesRecursive, readJson } from "../shared/fs.js";
+import { registeredRecordPathRoots, resolveRecordValue } from "../shared/record-paths.js";
 import { REPO_NAME_PATTERN } from "../shared/repo-ref.js";
 import {
   getProjectExecutionPath,
@@ -563,8 +564,10 @@ function isJobRunRecord(value: unknown): value is JobRunRecord {
   );
 }
 
+// job-run.json はコマンドや入力の絶対パスを印で保存する（PJR-J6YD）。実行と比較（冪等キー）に使う値を
+// 今の PC のパスへ戻して読む。PJR-J6YD より前の絶対パスの記録はそのまま読める。
 function readJobRunRecord(filePath: string): JobRunRecord {
-  const raw = readJson(filePath);
+  const raw = resolveRecordValue(readJson(filePath), registeredRecordPathRoots());
   if (!isJobRunRecord(raw)) throw new Error(`Invalid job run file: ${filePath}`);
   return raw;
 }

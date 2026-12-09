@@ -42,7 +42,12 @@ import { recordPathForRead } from "../run-records.js";
 import { buildInitialStateFromStrategy } from "../schedule/initial.js";
 import { buildScheduleIndex } from "../schedule/schedule.js";
 import { qualifyTaskId } from "../shared.js";
-import { configuredProductRepos, withProductWorktrees } from "../task-repos.js";
+import {
+  configuredProductRepos,
+  plannedProjectWorktreePath,
+  withProductWorktrees,
+} from "../task-repos.js";
+import { registeredRecordPathRoots } from "../../shared/record-paths.js";
 import { buildTaskView } from "../task-view.js";
 import { type CurrentState, type ReadyTaskView } from "../types.js";
 import { PROJECT_REPO_NAME, mergeInProgress } from "../repo-integration-git.js";
@@ -661,7 +666,15 @@ export async function runResumeMode(opts: RunOpts): Promise<void> {
       // unblocked the task; only tasks that are still blocked and due are claimed below.
       const lockedEvents = readAllEventFiles(schedulePath);
       snapshot = foldEventsToState(lockedEvents, schedule, schedulePath, initTasks);
-      let dueTasks = selectDueDeferredLimitTasks(snapshot);
+      const products = configuredProductRepos(schedulePath);
+      let dueTasks = selectDueDeferredLimitTasks(snapshot, new Date(), (taskId) => ({
+        ...registeredRecordPathRoots(),
+        worktree: plannedProjectWorktreePath(
+          worktreeBase,
+          qualifyTaskId(projectId, taskId),
+          products,
+        ),
+      }));
       if (opts.task) dueTasks = dueTasks.filter((task) => task.taskId === opts.task);
       doingIds = dueTasks.map((task) => task.taskId);
 

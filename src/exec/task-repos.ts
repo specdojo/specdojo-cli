@@ -1,4 +1,5 @@
 import { expandBranchTemplate } from "../shared/branch-template.js";
+import { registerTaskRecordPaths } from "../shared/record-paths.js";
 import { existsSync, readdirSync, rmdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import {
@@ -19,7 +20,6 @@ import {
   generateWorktreeArtifacts,
   gitOutput,
   gitResult,
-  installWorktreeDependencies,
   listRegisteredWorktrees,
   worktreeNameFromTaskId,
   type ExecWorktree,
@@ -162,6 +162,7 @@ export function resolveProductRepos(
       build: repo.setup?.build ?? true,
     };
     if (override) assertLocalIntegrationBranch(product, override);
+    registerTaskRecordPaths({ repos: [{ name: product.name, repoRoot: product.repoRoot }] });
     return product;
   });
 }
@@ -331,9 +332,8 @@ export async function ensureProductWorktrees(opts: {
       repoDirName: product.name,
       branch,
       startPoint: productIntegrationTarget(product),
-      installDependencies: product.install
-        ? (opts.installDependencies ?? installWorktreeDependencies)
-        : skip,
+      // Omitted means the default install, which also inherits the product repository's links.
+      installDependencies: product.install ? opts.installDependencies : skip,
       generateArtifacts: generate,
     });
     worktrees.push(toProductWorktree(product, worktree));
@@ -342,6 +342,9 @@ export async function ensureProductWorktrees(opts: {
 }
 
 function toProductWorktree(product: ProductRepo, worktree: ExecWorktree): ProductWorktree {
+  registerTaskRecordPaths({
+    repos: [{ name: product.name, repoRoot: product.repoRoot, path: worktree.path }],
+  });
   return {
     name: product.name,
     repoRoot: product.repoRoot,

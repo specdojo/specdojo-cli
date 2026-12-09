@@ -112,6 +112,38 @@ run の外の記録も、実行記録と同じ規則（項目ごとのディレ�
 - 新しい queue の ID は `<YYYYMMDD>-<topic>`（例: `20261206-night-grade`）にします。`exec queue add` は形に合わない ID でも列を作り、日付を頭に付けた ID を標準エラーで案内します。既存の queue の ID は変えません。
 - 昔の置き場の記録は移さなくても読めます。移すときは「既存記録の移行」の 1 つの入口 `migrate-records.js` を使います。
 
+次の記録は対象ごとに 1 つを書き直す、または中身から名前を決めるため、時刻と乱数の規則によりません。
+
+| 記録                      | 置き場と名前の形                                                         | 中身                                                                       |
+| ------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| 共通規約の版              | `conventions/<SHA-256>.txt`                                              | 展開した共通規約の本文。名前は本文の SHA-256（「planテンプレート」を参照） |
+| 見張りの診断              | `watch/diagnoses/<止まりの key の SHA-256>[.retry].json`                 | 止まり 1 件の診断の状態と提案。再診断は `.retry` を付けた別のファイル      |
+| grade の完了条件の詳細    | `grade/criteria/<文書名>-<パスの SHA-256 の先頭10桁>-done-criteria.yaml` | 成果物ごとの完了条件の判定。再評価のたびに上書きする                       |
+| grade の pipeline の状態  | `grade/pipeline/<文書名>-<パスの SHA-256 の先頭12桁>.json`               | 成果物ごとの grade の再開の状態                                            |
+| Job の checkpoint の seed | `jobs/seeds/<Job の定義の ID>-<UTC（ミリ秒まで）>.json`                  | 人が記録した checkpoint。成功した run の checkpoint と同じに使う           |
+
+- `<文書名>` は文書のファイル名から拡張子を除いたものです。grade の pipeline の状態は英数字・`.`・`_`・`-` 以外を `-` にし、grade の完了条件の詳細は小文字にして英数字と `-` 以外を `-` にします。パスはリポジトリのルートからの相対です。
+- Job の checkpoint の seed は、名前の順に読みます。昔からの名前を保ち、移しません。
+
+### 1.5. 記録のパスの印
+
+runner が `execution/` の下へ書く記録（`evidence*.json`・各ログ・`pipeline-state.json`・`job-run.json`・`exec/events/`・`exec/trials/`・`watch/` の event と診断など）には、その PC の絶対パスを書きません。書く前に、次の root を印へ置き換えます。
+
+| 印              | 置き換える root                                                 |
+| --------------- | --------------------------------------------------------------- |
+| `<worktree>`    | task worktree のルート（`exec trial` では各 trial の worktree） |
+| `<repo>`        | 本体の作業ツリーのルート（in-place の run の作業場所もこれ）    |
+| `<repo:<name>>` | `repos` の各リポジトリ（本体の checkout と task worktree）      |
+| `<specdojo>`    | 実行中の SpecDojo のパッケージのルート                          |
+| `~`             | 利用者のホーム                                                  |
+
+- 置き換えは、ツールの出力（親の検証の lint・vitest・schema 検査の出力など）と agent の出力の文中のパス、JSON の値（`worktree`・`cwd`・`command` など）の両方に効きます。長い root から先に置き換えるため、ホームの下の worktree は `<worktree>` になります。Windows の root は区切り（`\`・`/`）と大文字小文字を問わずに置き換えます。
+- 鍵の伏せ字と同じく、切り詰めより前に置き換えます。切り詰めで絶対パスの断片は残りません。
+- 読み戻す値（`limit_worktree`、`job-run.json` のコマンド・入力、`exec/trials/` の trial の worktree）は印のまま保存し、読むときに今の PC のパスへ解決します。印を入れる前に書かれた絶対パスもそのまま読めます。
+- 既存の記録は書き換えません。devcontainer の中かどうかで振る舞いを分けません。
+- 人や agent が書く plan・result・個票の本文は置き換えません。runner が生成する Job の plan のコマンド・入力・対象パスは印で書きます。
+- 印は Markdown では山括弧を含むため、result へ描くときは `&lt;`・`&gt;` にエスケープします。
+
 ## 2. 命名規則
 
 ### 2.1. 出どころと項目 ID
@@ -260,9 +292,9 @@ JSON の参照フィールドと `log_refs` 内の `path`、plan/result の Fron
 
 result だけの `execution: human` 記録は plan を必要としないため `missing` にせずそのまま移し、同じ項目の plan/result が別の run にある過去の evidence とともに配置検査の例外になります（「1.3. 配置の検査」を参照）。事前確認後にディスク障害などで止まった場合は、表示された一覧と Git の差分を確認してから復旧します。
 
-##### npm tarball からの導入確認（オーケストレーター）
+#### 2.4.5. npm tarball からの導入確認（オーケストレーター）
 
-変更したソースのリポジトリで pack し、空の一時リポジトリへ導入します。build によって `dist/migrations/` が生成され、npm の `files` に含まれることを確かめる手順です。
+移行の道具を変えたときは、変更したソースのリポジトリで pack し、空の一時リポジトリへ導入します。build によって `dist/migrations/` が生成され、npm の `files` に含まれることを確かめる手順です。
 
 ```bash
 # specdojo のソースのリポジトリで実行
@@ -288,7 +320,7 @@ node node_modules/specdojo/dist/migrations/migrate-records.js --dry-run
 
 最初の `--dry-run` は `run-records` 段に 2 ファイルの移動を表示し、元のファイルと index を保ちます。本実行後は `execution/runs/register/PJR-AB12/20260901T120000Z-a1/` に plan/result があり、配置検査が通り、最後の `--dry-run` でどの段も `moves` が空になることを確認します。一時リポジトリは確認後に片付けます。
 
-#### 2.4.5. 記録の置き場と名前の移行
+#### 2.4.6. 記録の置き場と名前の移行
 
 「記録の置き場と名前の一覧」の昔の置き場の記録は、`record-layout` 段（`dist/migrations/migrate-record-layout.js`）で新しい置き場へ移します。
 
@@ -300,19 +332,7 @@ node node_modules/specdojo/dist/migrations/migrate-records.js --dry-run
 - `watch-events.jsonl` に読めない行があれば分けずに残し、`skipped` に行番号を出します。
 - ログ・evidence・個票の本文に残る昔のパスと文書 id は書き換えません。
 
-### 2.5. deliverable指定の解決
-
-`--deliverable <local_id>` は成果物カタログ全体から `local_id` を検索します。
-
-| 一致件数 | 挙動                                  |
-| -------- | ------------------------------------- |
-| 0件      | エラー                                |
-| 1件      | その成果物を対象にする                |
-| 2件以上  | エラーにし、`local_id` の一意化を促す |
-
-先頭一致や domain の暗黙選択は行いません。`local_id` はプロジェクト全体で一意にします。
-
-#### 2.4.6. リポジトリを分けるときのカタログと grade の結果
+#### 2.4.7. リポジトリを分けるときのカタログと grade の結果
 
 リポジトリを分ける日は、版を上げる移行とは別に、カタログのプロダクト文書のパスと grade の結果の置き場を `catalog rewrite-repo-paths` で一度に直します（PJR-8FC9）。使い方の正本は [[specdojo:command-reference|CLIコマンドリファレンス]] です。
 
@@ -326,6 +346,18 @@ specdojo catalog rewrite-repo-paths --project <project-id> --map '/docs/ja/produ
 3. もう一度 `--dry-run` を流して 0 件であることと、`specdojo catalog validate --project <project-id>` が通ることを確かめてから commit します。
 
 移した結果は、本文の `path` が `repos` の `path` を起点にした形（例: `../specdojo-cli/docs/...`）になり、grade の読み手がそのまま読めます。カタログの計画（`plans/dct-plan-*.yaml`）は判定時の入力の記録として対象外です。
+
+### 2.5. deliverable指定の解決
+
+`--deliverable <local_id>` は成果物カタログ全体から `local_id` を検索します。
+
+| 一致件数 | 挙動                                  |
+| -------- | ------------------------------------- |
+| 0件      | エラー                                |
+| 1件      | その成果物を対象にする                |
+| 2件以上  | エラーにし、`local_id` の一意化を促す |
+
+先頭一致や domain の暗黙選択は行いません。`local_id` はプロジェクト全体で一意にします。
 
 ## 3. 生成とテンプレート
 
@@ -360,7 +392,15 @@ plan の構造と生成規則は schema・本ガイド・各テンプレート�
 
 共通規約は `xp-common-conventions-template.md`（edit / review 共通）と、`mode` に対応する `xep-common-conventions-template.md`（edit 専用）または `xrp-common-conventions-template.md`（review 専用）を組み合わせます。接頭辞の `x` は exec、`p` は plan、`e` / `r` は edit / review を表します。各ファイルの `plan-essentials` マーカー間を plan の `_COMMON_CONVENTIONS_` 位置へ順に展開し、規約の詳細を読む案内には両ファイルのパスを載せます。マーカーのないローカル断片は全文を展開します。grade の plan はこれらの規約を使いません。
 
-保存する plan では、末尾に展開済みの共通規約を `` `共通規約 sha256:<内容のハッシュ>` `<リポジトリルートからのパス>` `` の形で記録します。パスは `docs/ja/projects/<project-id>/execution/conventions/<SHA-256>.txt` などで、Markdown リンクにはしません。規約本体は `<execution_path>/conventions/<SHA-256>.txt` に版ごとに一度だけ保存し、整形で内容が変わらないようプレーンテキストで保持します。版は mode・schema の解決後の本文（末尾の改行を含む）から計算します。規約本文の資源への参照はリポジトリ相対とし、別 checkout の同梱資源は package 内の相対パスにするため、端末の絶対パスで版が変わりません。agent と reporter へ渡す前に保存した版を復元するため、テンプレートの更新後や再開時も当時の規約が届きます。`exec run --plan` と `agent run --plan` も同じ読み取りを使います。参照先が欠けている場合やハッシュが一致しない場合は、版とパスを示すエラーで停止します。規約を埋め込んだ既存 plan と、末尾に `[共通規約 sha256:<内容のハッシュ>](<plan からの相対パス>)` を持つ旧形式もそのまま読めます。復元するのは末尾の独立した段落の参照だけで、個票から転記した本文やコードブロックの例は読み取りません。plan に指示を追記するときは、この参照より前に置いてください。別 checkout で使うときは規約ファイルも同じルート相対パスに引き継ぎます。旧形式の plan を移す場合は、plan からの相対参照を維持してください。
+保存する plan では、末尾に展開済みの共通規約を `` `共通規約 sha256:<内容のハッシュ>` `<リポジトリルートからのパス>` `` の形で記録します。パスは `docs/ja/projects/<project-id>/execution/conventions/<SHA-256>.txt` などで、Markdown リンクにはしません。規約本体は `<execution_path>/conventions/<SHA-256>.txt` に版ごとに一度だけ保存し、整形で内容が変わらないようプレーンテキストで保持します。版は mode・schema の解決後の本文（末尾の改行を含む）から計算します。規約本文の資源への参照は次の表の記法で書くため、端末の絶対パスや SpecDojo の導入のしかたで版が変わりません。agent と reporter へ渡す前に保存した版を復元するため、テンプレートの更新後や再開時も当時の規約が届きます。`exec run --plan` と `agent run --plan` も同じ読み取りを使います。参照先が欠けている場合やハッシュが一致しない場合は、版とパスを示すエラーで停止します。規約を埋め込んだ既存 plan と、末尾に `[共通規約 sha256:<内容のハッシュ>](<plan からの相対パス>)` を持つ旧形式もそのまま読めます。復元するのは末尾の独立した段落の参照だけで、個票から転記した本文やコードブロックの例は読み取りません。plan に指示を追記するときは、この参照より前に置いてください。別 checkout で使うときは規約ファイルも同じルート相対パスに引き継ぎます。旧形式の plan を移す場合は、plan からの相対参照を維持してください。
+
+| 記法              | 指す場所                                                        | 使う場面                                                                                  |
+| ----------------- | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `docs/<path>`     | 利用リポジトリのルートからのパス                                | eject した資源。SpecDojo 自身のリポジトリで実行するときの資源                             |
+| `<repo>:<path>`   | `repos` で宣言したリポジトリ（例: `cli:`）のルートからのパス    | 宣言したリポジトリの作業版の型（rulebook・sample など）。型を編集の対象にする plan の参照 |
+| `specdojo:<path>` | SpecDojo のパッケージの中のパス（パッケージのルートからのパス） | 実行中の CLI のパッケージに同梱した資源                                                   |
+
+exec のテンプレート（`docs/ja/specdojo/exec-templates/`）と言語共通の schema（`docs/specdojo/schemas/`）は CLI の版と対になるため、eject したものが無ければ、宣言したリポジトリの作業版ではなく実行中の CLI のパッケージから読みます。`specdojo:<path>` には `node_modules` や絶対パスを書きません。agent と reporter へ渡すときに、作業ディレクトリ（worktree を含む）の `node_modules/specdojo/<path>` の中身が実行中の CLI の同じファイルと同じなら `node_modules/specdojo/<path>` に直します（npm link・pnpm の symlink、worktree が引き継いだ写しを含む）。違うとき・無いとき（npx・global を含む）はパスを渡さず、`specdojo:<path>` の表記を残したまま、実行中の CLI のファイルの本文を文面の末尾の「参照先の本文」に載せます。PC やフォルダ名に依存する絶対パスは渡しません。commit される規約の写しは `specdojo:<path>` のまま保存するため、ハッシュは導入のしかたで変わりません。`[[specdojo:<id>]]` の wikilink は文書 ID の参照で、この記法とは別です。`cli:<path>` や `docs/<path>` で書いた既存の版は、そのまま読みます。
 
 `execution: human` のタスクに `exec plan` を実行するとエラーになります。human の確定手順は [[specdojo:exec-human-finalize-recipe|Human Finalize 実行レシピ]]、共通規約は [[specdojo:exec-human-finalize-standard|Human Finalize 実行標準]]を正本とし、human result から参照します。
 

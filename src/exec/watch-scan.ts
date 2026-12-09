@@ -173,6 +173,24 @@ export function parseWatchLog(
 }
 
 /**
+ * 1 件ずつのファイル（`watch/events/`）を読む。整形で複数行になった JSON も 1 件として読む
+ * （PJR-4FZY SPL-02）。壊れていれば警告を 1 件返す。
+ */
+export function parseWatchEventFile(
+  text: string,
+  source: string,
+): { lines: WatchLogLine[]; warnings: string[] } {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return isWatchLogLine(parsed)
+      ? { lines: [parsed], warnings: [] }
+      : { lines: [], warnings: [`${source}: not a watch-scan line`] };
+  } catch {
+    return { lines: [], warnings: [`${source}: invalid JSON`] };
+  }
+}
+
+/**
  * 見張りの event を読む（PJR-NKM7）。昔の追記の記録（`watch-events.jsonl`）と新しい置き場
  * （`watch/events/<UTC>-<乱数>.json`）を、書いた順に返す。`cursor` から後ろだけも読める。
  */
@@ -184,10 +202,10 @@ export function readWatchEvents(
   const lines: WatchLogLine[] = [];
   const warnings: string[] = [];
   for (const chunk of read.chunks) {
-    const parsed = parseWatchLog(
-      chunk.text,
-      options.source ? options.source(chunk.source) : chunk.source,
-    );
+    const source = options.source ? options.source(chunk.source) : chunk.source;
+    const parsed = chunk.single
+      ? parseWatchEventFile(chunk.text, source)
+      : parseWatchLog(chunk.text, source);
     lines.push(...parsed.lines);
     warnings.push(...parsed.warnings);
   }

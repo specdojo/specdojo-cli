@@ -3,6 +3,7 @@ import { existsSync, linkSync, mkdirSync, readFileSync, unlinkSync, writeFileSyn
 import { dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 import remarkParse from "remark-parse";
 import { unified } from "unified";
+import { renderSpecdojoPackageRefs } from "./package-paths.js";
 import { planConventionsPath } from "./run-records.js";
 import { specdojoRootDir } from "./specdojo-config.js";
 
@@ -118,11 +119,14 @@ export function expandPlanConventions(plan: string, baseDirectory = specdojoRoot
   const [path] = planConventionsFiles(plan, baseDirectory);
   if (!path) return plan;
   const reference = conventionsReference(plan)!;
-  return (
-    plan.slice(0, reference.start) +
-    readFileSync(path, "utf8").slice(0, -1) +
-    plan.slice(reference.end)
+  // The snapshot keeps `specdojo:<path>` so its hash is independent of the installation; the
+  // agent and reporter receive a path they can open from the plan's repository, or the body of
+  // the file when that repository has no identical copy (never an absolute path, PJR-D209).
+  const conventions = renderSpecdojoPackageRefs(
+    readFileSync(path, "utf8").slice(0, -1),
+    repositoryRoot(baseDirectory),
   );
+  return plan.slice(0, reference.start) + conventions + plan.slice(reference.end);
 }
 
 export function readPlanFile(planPath: string): string {

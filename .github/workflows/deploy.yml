@@ -4,8 +4,8 @@ name: Deploy VitePress site to GitHub Pages
 # - 本番（/specdojo/）: main に入っている最新のリリースタグ（v*）の文書。
 # - 開発中の版（/next/）: 公開用のブランチ site/next の文書。develop から出したいときだけ
 #   fast-forward する。全ページに開発中の版の帯を出し、検索エンジンに載せない。
-#   prj-0002 の project の文書は project/prj-0002/develop から、specdojo-lp の product の文書は
-#   その既定のブランチから、開発中の版のビルドの間だけ重ねる（PJR-6XG2）。
+#   prj-0002 の project の文書は specdojo-specdojo の project/prj-0002/develop から、specdojo-lp の
+#   product の文書はその既定のブランチから、開発中の版のビルドの間だけ重ねる（PJR-6XG2）。
 # GitHub Pages は 1 つのリポジトリに 1 つのサイトしか持てないため、どのきっかけでも 2 つの版を
 # ビルドし、1 つの成果物にまとめて公開する。
 on:
@@ -56,6 +56,23 @@ jobs:
           fi
           echo "Stable: $stable_tag"
           echo "Next: $(git rev-parse --short FETCH_HEAD 2>/dev/null || echo none)"
+
+      # 製品の文書から project の文書（prj-0001 の個票・実行記録など）への wikilink は、
+      # .specdojo/specdojo.config.json の external_projects で specdojo-specdojo を引き、
+      # source_url の URL へ置き換える。path（../specdojo-specdojo）は stable・next の worktree
+      # （$RUNNER_TEMP の下）から見た隣の置き場のため、そこへ project リポジトリを置く。
+      # 無いと wikilink が [[...]] のまま公開される（PJR-S3PZ 作業 9、2026-12-09）。
+      # prj-0002 は同じリポジトリの project/prj-0002/develop にあり、external_projects の path
+      # （../specdojo-prj-0002）の置き場へ取り出す。ブランチが無ければ取り出さない。
+      - name: Check out the project repository for external links
+        run: |
+          git clone --depth 1 --branch project/prj-0001/develop \
+            https://github.com/specdojo/specdojo-specdojo.git "$RUNNER_TEMP/specdojo-specdojo"
+          if git ls-remote --exit-code --heads https://github.com/specdojo/specdojo-specdojo.git \
+            project/prj-0002/develop >/dev/null; then
+            git clone --depth 1 --branch project/prj-0002/develop \
+              https://github.com/specdojo/specdojo-specdojo.git "$RUNNER_TEMP/specdojo-prj-0002"
+          fi
 
       - name: Install Japanese fonts for mermaid
         run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk fonts-noto-color-emoji
@@ -111,10 +128,11 @@ jobs:
 
           # prj-0002 の project の文書だけを、そのブランチから重ねる（PJR-6XG2）。ブランチが無ければ重ねない。
           # 設定はこのビルドの複製にだけ足し、commit しない。
-          if git fetch origin project/prj-0002/develop 2>/dev/null; then
-            git checkout FETCH_HEAD -- docs/ja/projects/prj-0002/
-            # prj-0002 の個票が derived_from で指す prj-0001 の項目を確かめるため、統合のブランチを手元に作る。
-            git branch --force project/prj-0001/develop origin/project/prj-0001/develop
+          # prj-0002 の個票が derived_from で指す prj-0001 の項目は、external_projects の prj-0001
+          # （../specdojo-specdojo）で確かめる。
+          if [ -d "$RUNNER_TEMP/specdojo-prj-0002/docs/ja/projects/prj-0002" ]; then
+            mkdir -p docs/ja/projects
+            cp -R "$RUNNER_TEMP/specdojo-prj-0002/docs/ja/projects/prj-0002" docs/ja/projects/
             node -e '
               const fs = require("node:fs");
               const file = ".specdojo/specdojo.config.json";

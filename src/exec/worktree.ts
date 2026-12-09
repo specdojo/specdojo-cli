@@ -12,6 +12,12 @@ import {
 import { taskWorktreeLocalConfigEnvironment } from "../shared/local-config.js";
 import { binShimName, npmExecutable, tsxCliPath } from "../shared/platform-spawn.js";
 import { SYNC_WORKTREE_DIRNAME } from "../shared/worktree-base.js";
+import { loadConfig, type SpecDojoConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import { registerTaskRecordPaths } from "../shared/record-paths.js";
+import {
+  inheritLinkedDependencies,
+  type InheritLinkedDependenciesOptions,
+} from "./worktree-linked-deps.js";
 
 export { resolveWorktreeBase } from "../shared/worktree-base.js";
 
@@ -129,6 +135,7 @@ export function findExecWorktree(
   const branch = branchOverride ?? `exec/${name}`;
   const registered = listRegisteredWorktrees(repoRoot).find((item) => item.branch === branch);
   if (!registered) return null;
+  if (!branchOverride) registerTaskRecordPaths({ repoRoot, worktree: registered.path });
   return { path: registered.path, branch, name, created: false };
 }
 
@@ -202,14 +209,77 @@ function removeLegacyNodeModulesLink(packageDir: string): void {
   unlinkSync(target);
 }
 
+export type WorktreeDependencyOptions = Partial<
+  Pick<InheritLinkedDependenciesOptions, "listPackFiles" | "copyFile" | "log">
+> & {
+  /** Main working tree whose npm links are inherited after `npm ci` (PJR-D209). */
+  sourceRoot?: string;
+  /** `run.inherit_linked_dependencies`; false keeps the published versions from the lock. */
+  inheritLinkedDependencies?: boolean;
+};
+
+const DEFAULT_INHERIT_LINKED_DEPENDENCIES = true;
+
+/** Project id of a worktree task id: `<project>:<task>`, a job's `<project>-<run>`, or current. */
+function projectIdForWorktreeTask(config: SpecDojoConfig, taskId: string): string | undefined {
+  const separator = taskId.indexOf(":");
+  if (separator > 0) return taskId.slice(0, separator);
+  const prefixed = Object.keys(config.projects)
+    .filter((id) => taskId.startsWith(`${id}-`))
+    .sort((a, b) => b.length - a.length)[0];
+  return prefixed ?? config.current_project;
+}
+
+/** `run.inherit_linked_dependencies` of the task's project (default true). */
+export function inheritLinkedDependenciesSetting(
+  taskId: string,
+  rootDir: string = specdojoRootDir(),
+): boolean {
+  let config: SpecDojoConfig | null;
+  try {
+    config = loadConfig(rootDir).config;
+  } catch {
+    return DEFAULT_INHERIT_LINKED_DEPENDENCIES;
+  }
+  if (!config) return DEFAULT_INHERIT_LINKED_DEPENDENCIES;
+  const projectId = projectIdForWorktreeTask(config, taskId);
+  const value = projectId
+    ? config.projects[projectId]?.run?.inherit_linked_dependencies
+    : undefined;
+  return typeof value === "boolean" ? value : DEFAULT_INHERIT_LINKED_DEPENDENCIES;
+}
+
+/** Main working tree of `repoRoot` (the first `git worktree list` entry), else `repoRoot`. */
+function mainWorkingTree(repoRoot: string): string {
+  try {
+    return listRegisteredWorktrees(repoRoot)[0]?.path ?? resolve(repoRoot);
+  } catch {
+    return resolve(repoRoot);
+  }
+}
+
+/** Options that make `installWorktreeDependencies` inherit the links of the main working tree. */
+export function worktreeDependencyOptions(
+  repoRoot: string,
+  taskId: string,
+): WorktreeDependencyOptions {
+  return {
+    sourceRoot: mainWorkingTree(repoRoot),
+    inheritLinkedDependencies: inheritLinkedDependenciesSetting(taskId),
+  };
+}
+
 // Git worktree は独自の作業ツリーを持つだけで node_modules は引き継がないため、
 // tracked package-lock.json ごとに npm ci を実行し、worktree 内へ独立して依存を配置する。
 // 旧方式の共有 symlink は npm に辿らせず、先に link 自体だけを削除する。
 // lock が無い worktree は導入しない。依存が無いまま検証が失敗したときに原因を追えるよう、
 // 導入しなかったことをログに残す（PJR-86Q5）。
+// `sourceRoot` を渡すと、本体の作業ツリーで link になっている依存を npm ci の後に実体として写す
+// （PJR-D209、worktree-linked-deps.ts）。渡さないとき・設定で切ったときは npm ci だけである。
 export async function installWorktreeDependencies(
   worktreePath: string,
   npmCi: NpmCiRunner = runNpmCi,
+  options: WorktreeDependencyOptions = {},
 ): Promise<void> {
   const packageDirs = trackedPackageLockDirs(resolve(worktreePath));
   if (packageDirs.length === 0) {
@@ -227,6 +297,14 @@ export async function installWorktreeDependencies(
       `Installing worktree dependencies: ${relative(worktreePath, packageDir) || "."}\n`,
     );
     await npmCi(packageDir);
+    if (options.sourceRoot && options.inheritLinkedDependencies !== false) {
+      await inheritLinkedDependencies(resolve(worktreePath), packageDir, {
+        sourceRoot: options.sourceRoot,
+        listPackFiles: options.listPackFiles,
+        copyFile: options.copyFile,
+        log: options.log,
+      });
+    }
   }
 }
 
@@ -425,10 +503,19 @@ export async function ensureExecWorktree(opts: {
   branch?: string;
   /** Directory under `<base>/<task-name>/` for multi-repository tasks (see execWorktreePath). */
   repoDirName?: string;
+  /** Replaces the default install (npm ci and the inherited links of the main working tree). */
   installDependencies?: NpmCiRunner;
   generateArtifacts?: WorktreeArtifactBuilder;
 }): Promise<ExecWorktree> {
   const repoRoot = resolve(opts.repoRoot);
+  const installDependencies = (target: string): void | Promise<void> =>
+    opts.installDependencies
+      ? opts.installDependencies(target)
+      : installWorktreeDependencies(
+          target,
+          undefined,
+          worktreeDependencyOptions(repoRoot, opts.taskId),
+        );
   const baseRelative = relative(repoRoot, resolve(opts.worktreeBase));
   if (baseRelative === "" || (!baseRelative.startsWith(`..${sep}`) && baseRelative !== "..")) {
     throw new Error(`Worktree base must be outside the repository: ${opts.worktreeBase}`);
@@ -436,6 +523,8 @@ export async function ensureExecWorktree(opts: {
   const name = worktreeNameFromTaskId(opts.taskId);
   const branch = opts.branch ?? `exec/${name}`;
   const worktreePath = execWorktreePath(opts.worktreeBase, opts.taskId, opts.repoDirName);
+  // project の worktree（branch の明示なし）だけを `<worktree>` にする。repos は toProductWorktree で登録する。
+  if (!opts.branch) registerTaskRecordPaths({ repoRoot, worktree: worktreePath });
   const registered = listRegisteredWorktrees(repoRoot);
   const registeredAtPath = registered.find((item) => item.path === worktreePath);
 
@@ -448,7 +537,7 @@ export async function ensureExecWorktree(opts: {
         `Worktree ${worktreePath} uses branch ${registeredAtPath.branch ?? "(detached)"}; expected ${branch}`,
       );
     }
-    await (opts.installDependencies ?? installWorktreeDependencies)(worktreePath);
+    await installDependencies(worktreePath);
     await (
       opts.generateArtifacts ?? ((target) => generateWorktreeArtifacts(target, undefined, repoRoot))
     )(worktreePath);
@@ -491,7 +580,7 @@ export async function ensureExecWorktree(opts: {
     }),
   );
 
-  await (opts.installDependencies ?? installWorktreeDependencies)(worktreePath);
+  await installDependencies(worktreePath);
   await (
     opts.generateArtifacts ?? ((target) => generateWorktreeArtifacts(target, undefined, repoRoot))
   )(worktreePath);

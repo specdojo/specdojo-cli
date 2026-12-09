@@ -10,8 +10,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { pathToFileURL } from "node:url";
 import { Command } from "commander";
+import { isMainModule } from "../shared/is-main-module.js";
 import { gitEnvironment } from "../shared/git.js";
 import { compactUtc } from "../shared/run-records.js";
 import {
@@ -255,6 +255,6 @@ export function migrationMain(args = process.argv.slice(2)): void {
     .parse(args, { from: "user" });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isMainModule(import.meta.url)) {
   migrationMain();
 }

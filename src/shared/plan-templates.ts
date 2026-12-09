@@ -1,9 +1,14 @@
 import { existsSync, readFileSync } from "node:fs";
-import { isAbsolute, relative } from "node:path";
+import { isAbsolute, relative, resolve } from "node:path";
 import type { Approach, TaskMode } from "./agent-types.js";
 import { isRepoQualifiedPath } from "./catalog-paths.js";
 import { storePlanConventions } from "./plan-conventions.js";
-import { specdojoPackageRootDir } from "./package-paths.js";
+import {
+  renderSpecdojoPackageRefs,
+  specdojoPackageRef,
+  specdojoPackageRootDir,
+} from "./package-paths.js";
+import { specdojoRootDir } from "./specdojo-config.js";
 import {
   resolveSpecdojoPath,
   resolveSpecdojoPathIfExists,
@@ -88,11 +93,16 @@ function conventionsReferenceSentence(referencePaths: string[]): string {
   );
 }
 
-// Snapshots must not depend on the checkout supplying bundled resources. Keep local
-// paths repository-relative, working kata paths `<repo>:<path>`, and external bundled
-// paths relative to the package root.
+// Snapshots must not depend on how the SpecDojo package is installed. Files inside the
+// package are written as `specdojo:<path>` (rendered to an openable path, or embedded, when the
+// snapshot is handed to an agent), ejected local paths stay repository-relative, and working kata paths
+// stay `<repo>:<path>`.
 function conventionsResourceReference(path: string): string {
-  if (isRepoQualifiedPath(path) || !isAbsolute(path)) return path.replaceAll("\\", "/");
+  if (isRepoQualifiedPath(path)) return path.replaceAll("\\", "/");
+  const repositoryRoot = specdojoRootDir();
+  const packageRef = specdojoPackageRef(repositoryRoot, resolve(repositoryRoot, path));
+  if (packageRef) return packageRef;
+  if (!isAbsolute(path)) return path.replaceAll("\\", "/");
   const ref = specdojoReferencePath(path);
   if (isRepoQualifiedPath(ref) || !isAbsolute(ref)) return ref;
   return relative(specdojoPackageRootDir(), path).replaceAll("\\", "/");
@@ -152,8 +162,9 @@ export function injectCommonConventions(
           .filter((line) => !line.includes(SCHEMA_REF_PLACEHOLDER))
           .join("\n")
       : conventions.split(SCHEMA_REF_PLACEHOLDER).join(conventionsResourceReference(schemaRef));
-  if (storage)
-    conventions = storePlanConventions(conventions, storage.executionPath, storage.planPath);
+  conventions = storage
+    ? storePlanConventions(conventions, storage.executionPath, storage.planPath)
+    : renderSpecdojoPackageRefs(conventions, specdojoRootDir());
   if (body.includes(COMMON_CONVENTIONS_PLACEHOLDER)) {
     return body.split(COMMON_CONVENTIONS_PLACEHOLDER).join(conventions);
   }

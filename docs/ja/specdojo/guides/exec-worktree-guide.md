@@ -140,6 +140,14 @@ root にある無関係な未commit変更は checkpoint commit に含めませ�
 
 作成または再利用した task worktree では、tracked `package-lock.json` ごとに `npm ci --include=dev --prefer-offline --no-audit --no-fund` を実行し、root と独立 package の `node_modules` を worktree 内へ実体として配置します。依存関係を元 worktree と共有しないため、agent の sandbox は task worktree 内だけへの書き込みで build、typecheck、依存更新を実行できます。lock から入る依存は主の作業ツリーと同じになるため、npm cache にある tarball を再検証せずに使い、準備に要らない audit と fund の問い合わせは省きます（PJR-T01P）。
 
+npm link などで主の作業ツリーの `node_modules/<name>` が symlink・junction になっている依存は lock に残らず、`npm ci` だけでは worktree が公開版になって、runner 本体と worktree の中の `specdojo build`・`exec validate` の版が混ざります。そこで `npm ci` の後に、link 先の公開されるファイル一式（`npm pack --dry-run` と同じ規則で `package.json` の `files` などから決まる範囲）を worktree の `node_modules/<name>` へ実体のディレクトリとして写します（PJR-D209）。project の worktree と `repos` の worktree の両方が対象です。
+
+- worktree に link は張りません。Windows で worktree を消し損ねた後に、junction をたどって link 先の作業ツリーを消す恐れを無くすためです。
+- 写しは copy-on-write の複写（Node の `COPYFILE_FICLONE`）で作り、使えないファイルシステムでは普通の複写に戻ります。写した依存・ファイル数・複写の方式・かかった時間を `Inherited linked dependency: ...` として run のログに出します。link が無ければ何も変えません。
+- link 先の `package.json` の `dependencies` が worktree に入っていない場合は、依存の名前と直し方を示すエラーで準備を止めます。`package-lock.json` と `package.json` は書き換えません。npm workspaces のように lock に記録された link は `npm ci` が作るため、写しません。
+- 引き継ぎは project の `run.inherit_linked_dependencies`（既定 `true`）で切り替えます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`run`のキー」）。
+- 写すのは主の作業ツリーの link 先の今の中身です。同じタスクで依存のリポジトリにも worktree を作った場合でも、その worktree の途中の変更は写しに反映しません。
+
 依存の導入、生成、checkpoint commit は順に非同期で待ちます。同じ runner の別タスクでは、その間も親の検証の終了を処理できます。プロダクトリポジトリも宣言順に準備します（PJR-CSRM）。
 
 過去のバージョンが作成した `node_modules` シンボリックリンクを検出した場合は、リンク先へ変更を加えずリンクだけを削除してから `npm ci` で置き換えます。install に失敗した場合は agent を起動せず、調査できるよう task worktree を保持したままエラー終了します。依存取得に必要な registry と npm cache は、`exec run` を起動する環境から利用できる必要があります。

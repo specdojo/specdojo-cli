@@ -14,3 +14,8 @@ delete process.env.SPECDOJO_EXECUTION_PATH;
 // The runner hands its main tree's local config to worktree children. Fixture worktrees must
 // resolve their own (or none) instead of the runner's repository settings.
 delete process.env.SPECDOJO_LOCAL_CONFIG;
+// The exec agent environment carries SPECDOJO_REPO_* for the task's product worktrees. Fixture
+// runners and provider-argument checks must see only the repositories they set up (PJR-4FZY SPL-07).
+for (const key of Object.keys(process.env)) {
+  if (key.startsWith("SPECDOJO_REPO_")) delete process.env[key];
+}

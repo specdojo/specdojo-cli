@@ -53,7 +53,7 @@ pre-commit:
     # tsc -b は staged 単位で実行できないため、プロジェクト全体を型チェックする。
     # tsconfig.build.json（src）だけでなく tests / tools も参照経由で対象になる。
     typecheck:
-      glob: "{src/**,tests/**,scripts/**,tools/**,packages/docs-lint/**,tsconfig*.json}"
+      glob: "{src/**,tests/**,tools/**,packages/docs-lint/**,tsconfig*.json}"
       run: npm run typecheck
 
     test:

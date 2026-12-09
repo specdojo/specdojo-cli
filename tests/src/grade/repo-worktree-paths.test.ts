@@ -1,12 +1,13 @@
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { runAgentPlan } from "../../../src/exec/agent-plan.js";
 import {
   agentReadOnlyRootArguments,
   withAgentReadOnlyRoots,
 } from "../../../src/exec/agent-read-roots.js";
+import { claudeRulePath } from "../../../src/exec/task-repos.js";
 import { runGrade } from "../../../src/grade/run.js";
 import { gradeAgentReadRoots, resolveSafeMarkdownPath } from "../../../src/grade/targets.js";
 import { readGradeResult } from "../../../src/grade/result.js";
@@ -104,14 +105,16 @@ describe("grade paths of declared repositories inside a linked worktree", () => 
 });
 
 describe("read-only agent roots", () => {
-  const root = "/work/specdojo-cli";
+  // OS の絶対パスで作る（Windows では C:\work\...）。
+  const root = resolve("/work/specdojo-cli");
+  const slashed = root.replaceAll("\\", "/");
 
   it("adds the directory to claude and denies edits there", () => {
     expect(agentReadOnlyRootArguments("claude", [root])).toEqual([
       "--add-dir",
       root,
       "--disallowedTools",
-      `Edit(/${root}/**)`,
+      `Edit(/${claudeRulePath(root).replaceAll("\\", "/")}/**)`,
     ]);
   });
 
@@ -120,7 +123,7 @@ describe("read-only agent roots", () => {
       "--add-dir",
       root,
       "--deny-tool",
-      `write(${root}/**)`,
+      `write(${slashed}/**)`,
     ]);
   });
 
@@ -136,13 +139,13 @@ describe("read-only agent roots", () => {
       "opencode run --agent opencode-review",
       "opencode",
       [root],
-      { cwd: "/work/project", env: {} },
+      { cwd: resolve(root, "../project"), env: {} },
     );
 
     const match = /^OPENCODE_CONFIG_CONTENT='([^']*)' opencode run/.exec(command);
     expect(match).not.toBeNull();
     const permission = JSON.parse(match![1]).agent["opencode-review"].permission;
-    expect(permission.external_directory[`${root}/**`]).toBe("allow");
+    expect(permission.external_directory[`${slashed}/**`]).toBe("allow");
     expect(permission.edit["../specdojo-cli/**"]).toBe("deny");
   });
 

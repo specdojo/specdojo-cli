@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import type { QueueRecord } from "../../../src/exec/queue.js";
@@ -821,5 +821,45 @@ describe("watch-scan remedies on targets a person or the orchestrator is working
 
     expect(launch).toHaveBeenCalledTimes(1);
     expect(outcome.remedy.launched?.target.id).toBe("PJR-AAAA");
+  });
+});
+
+describe("readWatchEvents of one-event files", () => {
+  let root: string;
+
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(tmpdir(), "specdojo-watch-events-"));
+  });
+
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it("reads an event file reformatted over several lines as one event without warnings", async () => {
+    const executionPath = path.join(root, "execution");
+    pauseWatch(executionPath, { targets: [], by: "indie", now: NOW });
+    const directory = path.join(executionPath, "watch", "events");
+    const [file] = await readdir(directory);
+    const eventPath = path.join(directory, file!);
+    const formatted = `${JSON.stringify(JSON.parse(await readFile(eventPath, "utf8")), null, 2)}\n`;
+    await writeFile(eventPath, formatted, "utf8");
+
+    const actual = readWatchEvents(executionPath);
+
+    expect(formatted.split("\n").length).toBeGreaterThan(3);
+    expect(actual.warnings).toEqual([]);
+    expect(actual.lines.map((line) => line.event)).toEqual(["paused"]);
+  });
+
+  it("warns once with the file name when an event file is not valid JSON", async () => {
+    const directory = path.join(root, "execution", "watch", "events");
+    await mkdir(directory, { recursive: true });
+    const eventPath = path.join(directory, "20261114T000000Z-0123abcd.json");
+    await writeFile(eventPath, "{\n  broken\n}\n", "utf8");
+
+    const actual = readWatchEvents(path.join(root, "execution"));
+
+    expect(actual.lines).toEqual([]);
+    expect(actual.warnings).toEqual([`${eventPath}: invalid JSON`]);
   });
 });
