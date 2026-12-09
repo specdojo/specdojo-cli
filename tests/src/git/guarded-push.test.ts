@@ -47,6 +47,8 @@ describe("guarded-push input boundary", () => {
     "feature/topic",
     "feature/",
     "develop/x",
+    // A preview branch belongs to a declared product repository only (PJR-J0WP).
+    "site/next",
   ])("refuses branch %s before Git starts", async (branch) => {
     vi.stubEnv(AGENT_ROLE_ENV, undefined);
     const sync = vi.spyOn(childProcess, "spawnSync");
@@ -64,6 +66,11 @@ describe("guarded-push input boundary", () => {
     "feature/p/",
     "hotfix/",
     "develop/x",
+    "master",
+    "HEAD",
+    "refs/heads/site/next",
+    "tags/v1",
+    "project/p/register",
   ])("refuses branch %s of a product repository before Git starts", async (branch) => {
     vi.stubEnv(AGENT_ROLE_ENV, undefined);
     const sync = vi.spyOn(childProcess, "spawnSync");
@@ -73,21 +80,28 @@ describe("guarded-push input boundary", () => {
     expect(sync).not.toHaveBeenCalled();
   });
 
-  it.each(["feature/topic:main", "feature/to*", "+feature/topic", "feature/a b"])(
-    "refuses refspec-like product feature branch %j before Git starts",
-    async (branch) => {
-      vi.stubEnv(AGENT_ROLE_ENV, undefined);
-      const sync = vi.spyOn(childProcess, "spawnSync");
-      await expect(runGuardedPush({ project: "p", repo: "core", branch })).rejects.toThrow();
-      expect(sync).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    "feature/topic:main",
+    "feature/to*",
+    "+feature/topic",
+    "feature/a b",
+    "site/next:main",
+    "+site/next",
+    "site/ne?t",
+  ])("refuses refspec-like product feature branch %j before Git starts", async (branch) => {
+    vi.stubEnv(AGENT_ROLE_ENV, undefined);
+    const sync = vi.spyOn(childProcess, "spawnSync");
+    await expect(runGuardedPush({ project: "p", repo: "core", branch })).rejects.toThrow();
+    expect(sync).not.toHaveBeenCalled();
+  });
 
   it.each([
     "feature/topic",
     "feature/worktree-inherit-npm-link",
     "feature/p/topic",
     "hotfix/urgent",
+    // A candidate preview branch; the declared repos[].preview_branch is checked after the config.
+    "site/next",
   ])("passes the shape check for product repository branch %s", async (branch) => {
     vi.stubEnv(AGENT_ROLE_ENV, undefined);
     // Stop at the first Git process: reaching it means the shape check accepted the branch.
@@ -99,6 +113,27 @@ describe("guarded-push input boundary", () => {
     );
     expect(sync).toHaveBeenCalled();
   });
+
+  it("refuses --from without --repo before Git starts", async () => {
+    vi.stubEnv(AGENT_ROLE_ENV, undefined);
+    const sync = vi.spyOn(childProcess, "spawnSync");
+    await expect(runGuardedPush({ project: "p", from: "develop" })).rejects.toThrow(
+      "--from requires --repo",
+    );
+    expect(sync).not.toHaveBeenCalled();
+  });
+
+  it.each(["", "-x", "--all", "develop:main", "+develop", "dev*"])(
+    "refuses --from %j before Git starts",
+    async (from) => {
+      vi.stubEnv(AGENT_ROLE_ENV, undefined);
+      const sync = vi.spyOn(childProcess, "spawnSync");
+      await expect(
+        runGuardedPush({ project: "p", repo: "core", branch: "site/next", from }),
+      ).rejects.toThrow("Invalid branch");
+      expect(sync).not.toHaveBeenCalled();
+    },
+  );
 
   it.each(["../core", "-x", "a b", ""])(
     "refuses repository name %j before Git starts",
