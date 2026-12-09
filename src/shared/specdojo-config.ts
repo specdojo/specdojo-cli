@@ -5,7 +5,8 @@ import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, posix, resolve } from "node:path";
 import dotenv from "dotenv";
-import { validateBranchTemplate } from "./branch-template.js";
+import { isValidBranchName, validateBranchTemplate } from "./branch-template.js";
+import { hasRefspecSyntax, isReservedPreviewBranch } from "./preview-branch.js";
 import { parseRepoRef, REPO_NAME_PATTERN, type RepoQualifiedRef } from "./repo-ref.js";
 import { VALID_COMMIT_TYPES } from "./commit-types.js";
 import { validateCommitMessageTemplate } from "./commit-message-template.js";
@@ -148,6 +149,11 @@ export type SpecDojoRepoConfig = {
   path: string;
   /** Branch exec integrates into. Omit to use the repository's current branch. */
   integration_branch?: string;
+  /**
+   * Publishing branch (for example `site/next`) that guarded-push may fast-forward to the tip of
+   * the integration branch (PJR-J0WP). Omit to disallow preview pushes for this repository.
+   */
+  preview_branch?: string;
   /** Local merge commit (default), fast-forward only, or retain the branch for PR review. */
   integration_strategy?: "merge" | "branch-only" | "ff";
   /** Product work branch name. Defaults to exec/{project}-{id}. */
@@ -576,6 +582,7 @@ const REPO_KEYS = new Set([
   "name",
   "path",
   "integration_branch",
+  "preview_branch",
   "integration_strategy",
   "branch_template",
   "setup",
@@ -723,6 +730,41 @@ export function validateExternalProjects(
 }
 
 /**
+ * `repos[].preview_branch` (PJR-J0WP): a plain branch name outside the reserved families and
+ * different from the repository's integration branch (guarded-push treats an omitted
+ * `integration_branch` as `develop`).
+ */
+function validatePreviewBranch(
+  repo: Record<string, unknown>,
+  at: string,
+  rootDir: string,
+): string[] {
+  const preview = repo.preview_branch;
+  if (preview === undefined) return [];
+  if (typeof preview !== "string" || preview.trim().length === 0 || preview !== preview.trim()) {
+    return [`${at}.preview_branch must be a non-empty branch name without surrounding spaces`];
+  }
+  const integration =
+    typeof repo.integration_branch === "string" && repo.integration_branch.trim()
+      ? repo.integration_branch.trim()
+      : "develop";
+  if (preview === integration) {
+    return [`${at}.preview_branch must differ from the integration branch (${integration})`];
+  }
+  if (isReservedPreviewBranch(preview)) {
+    return [
+      `${at}.preview_branch "${preview}" is reserved: main, master, develop, HEAD and ` +
+        `main/, master/, develop/, release/, exec/, feature/, hotfix/, project/, refs/, tags/ branches ` +
+        `cannot be preview branches`,
+    ];
+  }
+  if (hasRefspecSyntax(preview) || !isValidBranchName(rootDir, preview)) {
+    return [`${at}.preview_branch "${preview}" is not a valid Git branch name`];
+  }
+  return [];
+}
+
+/**
  * Validate `projects.<projectId>.repos`. Returns one message per problem (empty when valid) so
  * loadConfig can report every misconfigured repository at once. Missing directories are
  * allowed here and required only by operations that use them.
@@ -802,6 +844,8 @@ export function validateProjectRepos(
     ) {
       errors.push(`${at}.integration_branch must be a non-empty string when present`);
     }
+
+    errors.push(...validatePreviewBranch(repo, at, rootDir));
 
     if (
       repo.integration_strategy !== undefined &&

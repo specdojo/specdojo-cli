@@ -6,6 +6,7 @@ import { gitEnvironment } from "../shared/git-environment.js";
 import { registerLifecyclePoolPath } from "../register/lifecycle-lock.js";
 import { resolveProjectIntegrationBranch } from "../register/cross-project.js";
 import { getProjectRepos, loadConfig, requireRepoRoot } from "../shared/specdojo-config.js";
+import { hasRefspecSyntax, isReservedPreviewBranch } from "../shared/preview-branch.js";
 import { gitExecutionPath, runGitChild } from "./git.js";
 
 export type GuardedPushOptions = {
@@ -13,6 +14,11 @@ export type GuardedPushOptions = {
   /** Declared product repository (`projects.<id>.repos[].name`); omitted means the project repository. */
   repo?: string;
   branch?: string;
+  /**
+   * Source branch of a preview push (PJR-J0WP). Only the repository's integration branch is
+   * accepted; omitted means the integration branch. Ordinary pushes refuse it.
+   */
+  from?: string;
   remote?: string;
   expect?: string;
   dryRun?: boolean;
@@ -38,31 +44,45 @@ function isProductFeatureTopic(project: string, branch: string): boolean {
   return hasTopic(branch, "feature/") && !topic.includes("/") && topic !== project;
 }
 
+/** Branches pushed under their own name: integration, project feature, product feature/hotfix. */
+function isOrdinaryBranch(project: string, branch: string, isProductRepo: boolean): boolean {
+  return (
+    integrationBranchShapes(project).includes(branch) ||
+    hasTopic(branch, `feature/${project}/`) ||
+    (isProductRepo && isProductFeatureTopic(project, branch)) ||
+    (isProductRepo && hasTopic(branch, "hotfix/"))
+  );
+}
+
+function assertNoRefspecSyntax(branch: string): void {
+  // Reject refspecs and option-like input before invoking Git. Git checks the remaining syntax.
+  if (hasRefspecSyntax(branch)) throw new Error(`Invalid branch: ${branch}`);
+}
+
 /**
  * Shape check that runs before Git and the config: the integration branch (`develop` or
  * `project/<project-id>/develop`), `feature/<project-id>/<topic>`, and for a product repository
  * `feature/<topic>` and `hotfix/<topic>`. `main`, `release/*`, `exec/*` and other projects'
- * `feature/<project-id>/<topic>` branches never match.
+ * `feature/<project-id>/<topic>` branches never match. A product repository may also name a
+ * candidate preview branch outside the reserved families; it is checked against
+ * `repos[].preview_branch` once the config is read (PJR-J0WP).
  */
 function assertBranchShape(project: string, branch: string, isProductRepo: boolean): void {
   if (
-    !integrationBranchShapes(project).includes(branch) &&
-    !hasTopic(branch, `feature/${project}/`) &&
-    !(isProductRepo && isProductFeatureTopic(project, branch)) &&
-    !(isProductRepo && hasTopic(branch, "hotfix/"))
+    !isOrdinaryBranch(project, branch, isProductRepo) &&
+    !(isProductRepo && branch.length > 0 && !isReservedPreviewBranch(branch))
   ) {
     throw new Error(`Branch outside guarded-push scope: ${branch}`);
   }
-  // Reject refspecs and option-like input before invoking Git. Git checks the remaining syntax.
-  if (
-    /[\s:+*?\[\\~^]/u.test(branch) ||
-    [...branch].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)
-  ) {
-    throw new Error(`Invalid branch: ${branch}`);
-  }
+  assertNoRefspecSyntax(branch);
 }
 
-type PushTarget = { root: string; label: string; integrationBranch: string };
+type PushTarget = {
+  root: string;
+  label: string;
+  integrationBranch: string;
+  previewBranch?: string;
+};
 
 /**
  * Resolve the repository to push and its integration branch from the project's config. The
@@ -90,15 +110,22 @@ function resolvePushTarget(projectRoot: string, options: GuardedPushOptions): Pu
     root: git(requireRepoRoot(projectRoot, repo), ["rev-parse", "--show-toplevel"]),
     label: `repository ${repo.name}`,
     integrationBranch: repo.integration_branch?.trim() || "develop",
+    ...(repo.preview_branch ? { previewBranch: repo.preview_branch } : {}),
   };
 }
 
+/**
+ * Check the branch against the resolved config. Returns the local source branch: the branch
+ * itself for an ordinary push, or the integration branch for a push to the declared preview
+ * branch (PJR-J0WP).
+ */
 function assertBranchInScope(
   project: string,
   branch: string,
   target: PushTarget,
   isProductRepo: boolean,
-): void {
+  from: string | undefined,
+): string {
   assertBranchShape(project, branch, isProductRepo);
   if (!integrationBranchShapes(project).includes(target.integrationBranch)) {
     throw new Error(
@@ -106,11 +133,32 @@ function assertBranchInScope(
         `the ${target.label} declares ${target.integrationBranch}`,
     );
   }
-  if (integrationBranchShapes(project).includes(branch) && branch !== target.integrationBranch) {
+  if (isOrdinaryBranch(project, branch, isProductRepo)) {
+    if (integrationBranchShapes(project).includes(branch) && branch !== target.integrationBranch) {
+      throw new Error(
+        `Branch outside guarded-push scope: ${branch} (the ${target.label} integrates into ${target.integrationBranch})`,
+      );
+    }
+    if (from !== undefined) {
+      throw new Error(
+        "guarded-push --from applies only to a push to the declared preview branch (repos[].preview_branch)",
+      );
+    }
+    return branch;
+  }
+  if (target.previewBranch === undefined || branch !== target.previewBranch) {
     throw new Error(
-      `Branch outside guarded-push scope: ${branch} (the ${target.label} integrates into ${target.integrationBranch})`,
+      `Branch outside guarded-push scope: ${branch} (not the preview_branch declared for the ${target.label})`,
     );
   }
+  const source = from ?? target.integrationBranch;
+  if (source !== target.integrationBranch) {
+    throw new Error(
+      `guarded-push sends only the integration branch ${target.integrationBranch} to the preview branch ${branch}; ` +
+        `refusing --from ${source}`,
+    );
+  }
+  return source;
 }
 
 function git(cwd: string, args: string[], input?: string): string {
@@ -244,6 +292,15 @@ export async function runGuardedPush(options: GuardedPushOptions): Promise<numbe
   const isProductRepo = options.repo !== undefined;
   if (options.branch !== undefined)
     assertBranchShape(options.project, options.branch, isProductRepo);
+  if (options.from !== undefined) {
+    if (!isProductRepo) {
+      throw new Error("guarded-push --from requires --repo and a declared preview branch");
+    }
+    if (options.from.length === 0 || options.from.startsWith("-")) {
+      throw new Error(`Invalid branch: ${options.from}`);
+    }
+    assertNoRefspecSyntax(options.from);
+  }
   if (options.expect !== undefined && !COMMIT_ID.test(options.expect)) {
     throw new Error(
       "guarded-push --expect requires a full lowercase commit SHA (40 or 64 hex digits)",
@@ -264,10 +321,19 @@ export async function runGuardedPush(options: GuardedPushOptions): Promise<numbe
   );
   return mutex.runExclusive(async () => {
     const branch = options.branch ?? git(root, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
-    assertBranchInScope(options.project, branch, target, isProductRepo);
+    const source = assertBranchInScope(
+      options.project,
+      branch,
+      target,
+      isProductRepo,
+      options.from,
+    );
+    const isPreview = source !== branch;
     const ref = `refs/heads/${branch}`;
+    const sourceRef = `refs/heads/${source}`;
     git(root, ["check-ref-format", ref]);
-    const tip = git(root, ["rev-parse", "--verify", `${ref}^{commit}`]);
+    git(root, ["check-ref-format", sourceRef]);
+    const tip = git(root, ["rev-parse", "--verify", `${sourceRef}^{commit}`]);
     if (options.expect !== undefined && options.expect !== tip) {
       const count =
         missingCommits(root, [options.expect]).length === 0
@@ -299,7 +365,13 @@ export async function runGuardedPush(options: GuardedPushOptions): Promise<numbe
         },
       );
       if (check.error) throw check.error;
-      if (check.status !== 0) throw new Error("guarded-push refuses a non-fast-forward push");
+      if (check.status !== 0) {
+        throw new Error(
+          isPreview
+            ? `guarded-push refuses a non-fast-forward push: ${remote} ${branch} is not an ancestor of ${source}`
+            : "guarded-push refuses a non-fast-forward push",
+        );
+      }
     }
     const { range, count } = base
       ? {
@@ -308,7 +380,7 @@ export async function runGuardedPush(options: GuardedPushOptions): Promise<numbe
         }
       : newBranchRange(root, endpoint, remote, tip);
     process.stdout.write(
-      `${isProductRepo ? `Repository: ${options.repo}\n` : ""}Branch: ${branch}\nRemote: ${remote}\nRange: ${range}\nCommits: ${count}\n`,
+      `${isProductRepo ? `Repository: ${options.repo}\n` : ""}${isPreview ? `Source: ${source} ${tip}\n` : ""}Branch: ${branch}\nRemote: ${remote}\nRange: ${range}\nCommits: ${count}\n`,
     );
     if (options.dryRun) {
       process.stdout.write(`Tip: ${tip}\nDry run: nothing pushed\n`);

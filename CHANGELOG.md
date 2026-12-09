@@ -4,6 +4,10 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+### 追加
+
+- `guarded-push --repo <name> --branch <preview_branch>` で、プロダクトリポジトリの統合ブランチの先端を、設定の `repos[].preview_branch`（例: `site/next`）で宣言した公開用のブランチへ fast-forward だけで送れるようにしました。巻き戻し・分岐・統合ブランチ以外を元にした送信（`--from`）は止まります。`--dry-run` は送る元の行（`Source:`）も表示します。`preview_branch` を統合ブランチ・`main` などの予約された名前で宣言した設定は、読み込み時にエラーになります（PJR-J0WP）。
+
 ## [0.15.1] - 2026-12-09
 
 ### 追加

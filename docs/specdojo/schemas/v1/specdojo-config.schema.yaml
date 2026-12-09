@@ -238,6 +238,17 @@ $defs:
       integration_branch:
         description: Branch exec integrates into. Omit to use the repository's current branch.
         $ref: "#/$defs/NonEmptyString"
+      preview_branch:
+        description: >-
+          Publishing branch (for example site/next) that guarded-push may fast-forward to the
+          tip of the integration branch. Must differ from the integration branch and must not
+          be main, master, develop, HEAD or under main/, master/, develop/, release/, exec/,
+          feature/, hotfix/, project/, refs/ or tags/. Omit to disallow preview pushes.
+        type: string
+        allOf:
+          - pattern: '^[^\s:+*?\[\\~^\u0000-\u001f\u007f]+$'
+          - not:
+              pattern: "^(HEAD|main|master|develop)$|^(main|master|develop|release|exec|feature|hotfix|project|refs|tags)/"
       branch_template:
         description: Product work branch template; must contain id or topic. Expanded values must be valid Git branch names.
         type: string
