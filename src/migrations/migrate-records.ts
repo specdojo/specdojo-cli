@@ -20,8 +20,8 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
-import { pathToFileURL } from "node:url";
 import { Command } from "commander";
+import { isMainModule } from "../shared/is-main-module.js";
 import { applyEventMoves, planEventMoves, stageEventMoves } from "../exec/move-events.js";
 import {
   applyRunDirectoryShortening,
@@ -494,5 +494,4 @@ export function migrationMain(args = process.argv.slice(2)): void {
     .parse(args, { from: "user" });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href)
-  migrationMain();
+if (isMainModule(import.meta.url)) migrationMain();
