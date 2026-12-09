@@ -173,22 +173,40 @@ export function commitPathspecs(args: readonly string[]): string[] {
   return separator === -1 ? [] : rest.slice(separator + 1);
 }
 
-// Avoid loading .env: a transparent Git wrapper must not alter the caller's credentials or env.
-export function gitExecutionPath(root: string, projectOption?: string): string {
+function readGitWrapperConfig(root: string): SpecDojoConfig {
   const configPath = join(root, ".specdojo", "specdojo.config.json");
   if (!existsSync(configPath)) throw new Error(`No config found: ${configPath}`);
   const config = JSON.parse(readFileSync(configPath, "utf8")) as SpecDojoConfig;
   if (config?.version !== 1 || !config.projects || typeof config.projects !== "object") {
     throw new Error(`Invalid SpecDojo config: ${configPath}`);
   }
-  const projectId =
+  return config;
+}
+
+function gitProjectId(config: SpecDojoConfig, projectOption?: string): string | undefined {
+  return (
     projectOption ||
     process.env.SPECDOJO_PROJECT ||
     config.current_project ||
-    Object.keys(config.projects)[0];
-  const project = config.projects[projectId];
+    Object.keys(config.projects)[0]
+  );
+}
+
+// Avoid loading .env: a transparent Git wrapper must not alter the caller's credentials or env.
+export function gitExecutionPath(root: string, projectOption?: string): string {
+  const config = readGitWrapperConfig(root);
+  const projectId = gitProjectId(config, projectOption);
+  const project = projectId === undefined ? undefined : config.projects[projectId];
   if (!project || typeof project !== "object") throw new Error(`Unknown project: ${projectId}`);
   return resolve(root, getProjectExecutionPath(project));
+}
+
+// 設定があり、選んだ project を宣言しているか。プロダクトリポジトリの設定は `projects` が空のことがある。
+function declaresGitProject(root: string, projectOption?: string): boolean {
+  if (!existsSync(join(root, ".specdojo", "specdojo.config.json"))) return false;
+  const config = readGitWrapperConfig(root);
+  const projectId = gitProjectId(config, projectOption);
+  return projectId !== undefined && typeof config.projects[projectId] === "object";
 }
 
 function gitRoot(globals: string[], cwd: string): string {
@@ -203,18 +221,20 @@ function gitRoot(globals: string[], cwd: string): string {
   return result.stdout.trim();
 }
 
-// `-C` の先に設定があればその設定（同じリポジトリの worktree を指す従来の使い方）、無ければ
-// コマンドを打った作業ツリーの設定を使う（設定を持たないプロダクトリポジトリを指す場合、PJR-9E1F）。
+// `-C` の先の設定がその project を宣言していればその設定（同じリポジトリの worktree を指す従来の
+// 使い方）を使う。設定が無い、または project を宣言しない（`projects` が空のプロダクトリポジトリ）
+// ときは、コマンドを打った作業ツリーの設定を使う（PJR-9E1F・PJR-4FZY SPL-08）。
 export function resolveGitExecutionPath(
   globals: string[],
   cwd: string,
   projectOption?: string,
 ): string {
   const targetRoot = gitRoot(globals, cwd);
-  if (existsSync(join(targetRoot, ".specdojo", "specdojo.config.json"))) {
+  if (globals.length === 0) return gitExecutionPath(targetRoot, projectOption);
+  if (declaresGitProject(targetRoot, projectOption)) {
     return gitExecutionPath(targetRoot, projectOption);
   }
-  const callerRoot = globals.length === 0 ? targetRoot : gitRoot([], cwd);
+  const callerRoot = gitRoot([], cwd);
   return gitExecutionPath(callerRoot, projectOption);
 }
 

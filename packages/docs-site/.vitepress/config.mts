@@ -30,7 +30,6 @@ import {
   isExecResultLink,
   isExecRecordPath,
 } from "./exec-record-paths";
-import { loadArchiveLinks, resolveArchiveWikilink } from "./archive-links";
 import { TRASH_SRC_EXCLUDE, isTrashedSitePath } from "./trash-paths";
 import { channelHeadTags, resolveSiteChannel } from "./site-channel";
 import {
@@ -109,7 +108,6 @@ const docIndex: Record<string, string> = {
   ),
   ...projectDocIndex,
 };
-const archiveLinks = loadArchiveLinks(WORKSPACE_ROOT);
 // 別リポジトリの project の doc id は、external_projects の source_url から URL へ引く（PJR-66ER）。
 // 手元の doc index にある id は手元の文書を優先する。
 const localDocIds: ReadonlySet<string> = new Set(Object.keys(docIndex));
@@ -1214,9 +1212,7 @@ export default defineConfigWithTheme<SpecDojoThemeConfig>({
         if (!silent) {
           const target = classifyDocLink(id, localDocIds, externalDocLinks);
           const entry = target.kind === "local" ? docIndex[id] : undefined;
-          const sourceLink =
-            resolveArchiveWikilink(inner, archiveLinks, GITHUB_SOURCE) ??
-            resolveExecRecordWikilink(inner, docIndex, GITHUB_SOURCE);
+          const sourceLink = resolveExecRecordWikilink(inner, docIndex, GITHUB_SOURCE);
           if (sourceLink) {
             let token = state.push("link_open", "a", 1);
             token.attrSet("href", sourceLink.href);

@@ -29,8 +29,11 @@ export function watchEventsLogPath(executionPath: string): string {
   return join(executionPath, "watch", "watch-events.jsonl");
 }
 
-/** 読んだ event の塊。`text` は 1 行 1 件の JSON で、`source` は警告に添える置き場。 */
-export type WatchEventChunk = { source: string; text: string };
+/**
+ * 読んだ event の塊。`source` は警告に添える置き場。昔の記録の `text` は 1 行 1 件の JSON、
+ * 新しい置き場（`single`）の `text` はファイル全体で 1 件の JSON（整形して複数行でもよい）。
+ */
+export type WatchEventChunk = { source: string; text: string; single?: boolean };
 
 /** 読み終えた位置。昔の記録はバイト位置、新しい置き場は読んだファイル名で覚える。 */
 export type WatchEventCursor = { legacyOffset: number; seen: ReadonlySet<string> };
@@ -144,7 +147,7 @@ export function readWatchEventChunks(
     // 書きかけ（改行で終わらない）のファイルは次に読む。
     if (!text.endsWith("\n")) continue;
     seen.add(name);
-    chunks.push({ source: path, text });
+    chunks.push({ source: path, text, single: true });
   }
   return { chunks, cursor: { legacyOffset: legacy.offset, seen } };
 }
