@@ -29,6 +29,18 @@ describe("vitest config", () => {
     expect(process.env.SPECDOJO_PROJECT).toBeUndefined();
   });
 
+  it("共通 setup は exec の agent の環境から継承した SPECDOJO_REPO_ で始まる変数を除去する", async () => {
+    vi.stubEnv("SPECDOJO_REPO_NAMES", "cli,vscode");
+    vi.stubEnv("SPECDOJO_REPO_CLI", "/work/task/cli");
+    vi.stubEnv("SPECDOJO_REPO_PROJECT", "/work/task/project");
+    vi.stubEnv("SPECDOJO_REPO_ACCESS", "read");
+    vi.resetModules();
+
+    await import("../setup/git-environment.js");
+
+    expect(Object.keys(process.env).filter((key) => key.startsWith("SPECDOJO_REPO_"))).toEqual([]);
+  });
+
   async function loadConfigWithMaxWorkers(value: string) {
     // 設定は読み込みのときに VITEST_MAX_WORKERS を読むため、値を決めてから読み込み直す。
     vi.stubEnv("VITEST_MAX_WORKERS", value);

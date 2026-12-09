@@ -344,7 +344,7 @@ git commit -m "chore(prj-0002): remove project files moved to separate repositor
     "specdojo-core": {
       "path": "../specdojo",
       "project_id": "prj-0001",
-      "source_url": "https://github.com/specdojo/specdojo-specdojo/blob/develop"
+      "source_url": "https://github.com/specdojo/specdojo-specdojo/blob/project/prj-0001/develop"
     }
   }
 }
