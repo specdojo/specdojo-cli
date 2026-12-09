@@ -4,6 +4,32 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-09
+
+### 追加
+
+- `exec` の worktree の準備で、主の作業ツリーで npm link などの symlink・junction になっている依存を、`npm ci` の後に link 先の公開されるファイル一式の写し（copy-on-write、使えなければ普通の複写）で引き継ぐようにしました。依存が足りなければ準備を止めます。`run.inherit_linked_dependencies`（既定 `true`）で切り替えられます（PJR-D209）。
+
+### 変更
+
+- exec のテンプレートと言語共通の schema を、`repos` で宣言した SpecDojo 本体のリポジトリの作業版ではなく、実行中の CLI のパッケージから読むようにしました（eject したものは従来どおり優先します）。plan の共通規約の写しには、同梱の資源を導入のしかたに依存しない `specdojo:<path>` で書きます（PJR-C9ST）。
+- 規約の写しの `specdojo:<path>` を agent・reporter へ渡すとき、絶対パスへ直すのをやめました。作業ディレクトリの `node_modules/specdojo` に同じ中身のファイルがあればそのパス、無ければ本文を文面に載せます（PJR-D209）。
+- runner が `execution/` の下へ書く実行記録（evidence・各ログ・`job-run.json`・`exec/events`・`exec/trials`・`watch` の記録など）に、その PC の絶対パスを書かないようにしました。task worktree は `<worktree>`、本体は `<repo>`、`repos` は `<repo:<name>>`、パッケージは `<specdojo>`、ホームは `~` に置き換え、読み戻す値は読むときに今の PC のパスへ解決します。既存の記録はそのまま読めます（PJR-J6YD）。
+- `guarded-push --repo <name>` が、プロダクトリポジトリの `feature/<topic>`（`/` を含まない 1 段の名前）も送れるようになりました。`feature/<project-id>/<topic>` も引き続き送れます。project リポジトリの範囲は変わりません（PJR-H3WP）。
+- 文書サイトから、使われなくなった `archive/` の旧文書へのリンクの解決を外しました（PJR-4FZY）。
+
+### 不具合修正
+
+- `exec run` が、plan に取り込まれた共通の規約の節や `[[id]]` の展開で入った `<repo>:<path>` を、変更が必要なプロダクトリポジトリと数えていた不具合を直しました。これらのリポジトリを変えないタスクが「no product changes in `<repo>` although the plan targets it」で waiting になっていました（PJR-A9S4）。
+- 移行の入口（`migrate-records.js` ほか 3 つ）が、`node_modules/specdojo` が symlink（npm link・pnpm）のとき何も出力せず終了コード 0 で終わる不具合を直しました。入口の判定を実体のパスで比べます（PJR-30W3）。
+- `specdojo git -- -C <リポジトリ> ...` が、`-C` の先の設定に project が無いとき（`projects` が空のプロダクトリポジトリ）に `Unknown project` で止まる不具合を直しました。コマンドを打った作業ツリーの設定で lock を取ります（PJR-4FZY）。
+- 見張りが、整形で複数行になった `watch/events/` の event を 1 行ずつ読んで `invalid JSON` と警告する不具合を直しました。1 ファイルを 1 件として読みます（PJR-4FZY）。
+- `@specdojo/docs-lint`: `changed` が commit の無いリポジトリで止まる不具合を直しました。index にあるファイルを追加として検査します（PJR-4FZY）。
+
+### 移行の注意
+
+- `cli:docs/...`・`docs/...` で書いた既存の共通規約の写しは、そのまま読めます。新しく作る plan では、同じ規約でも写しの版（SHA-256）が変わります（PJR-C9ST）。
+
 ## [0.15.0] - 2026-12-08
 
 ### リポジトリの分割
