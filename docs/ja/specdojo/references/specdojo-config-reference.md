@@ -292,6 +292,7 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
 | `name`                    | 必須 | なし                           | `targets`・`paths` の接頭辞に使うリポジトリ名です。`[a-z0-9-]` だけを使い、project 内で一意です。`project` は予約名で使えません。    |
 | `path`                    | 必須 | なし                           | リポジトリのルートです。SpecDojo ルートからの相対パスで書きます。利用時には実在するディレクトリが必要です。                          |
 | `integration_branch`      | 任意 | そのリポジトリの現在のブランチ | exec が変更を統合する先のブランチです。exec branch もこのブランチの先端から作ります。                                                |
+| `preview_branch`          | 任意 | なし                           | `guarded-push --repo` が統合ブランチの先端を fast-forward だけで送ってよい公開用のブランチ（例: `site/next`）です。                  |
 | `integration_strategy`    | 任意 | `merge`                        | `merge` は merge commit、`ff` は早送りだけで統合します。`branch-only` は作業ブランチを保持してプロダクト側の PR レビューに渡します。 |
 | `branch_template`         | 任意 | `exec/{project}-{id}`          | プロダクトの作業ブランチ名です。`{id}` または `{topic}` を含めます。                                                                 |
 | `setup`                   | 任意 | 両方 `true`                    | worktree 作成時の準備の有無です。`install`（依存導入）と `build`（生成物の build）を真偽値で指定します。                             |
@@ -300,6 +301,8 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
 | `merge_message_template`  | 任意 | `exec(register {id}): {title}` | register の exec がプロダクトへ積む merge commit のメッセージを指定します。改行で本文も指定できます。                                |
 
 register の worktree 実行では、`exec run --integration-branch <repo>=<branch>` により `integration_branch` を run ごとに上書きできます。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。指定方法、ローカルブランチの検査、並列実行と再開時の扱いは [[specdojo:command-reference]] を参照してください。
+
+`preview_branch` は、文書サイトの開発中の版のように、統合ブランチの内容をそのまま公開するブランチを宣言します。宣言したリポジトリでだけ、`specdojo guarded-push --repo <name> --branch <preview_branch>` が統合ブランチ（`integration_branch`、省略時は `develop`）の先端を送ります。送り方と表示は [[specdojo:command-reference]] の `guarded-push` を参照してください。統合ブランチと同じ名前、`main`・`master`・`develop`・`HEAD`、`main/`・`master/`・`develop/`・`release/`・`exec/`・`feature/`・`hotfix/`・`project/`・`refs/`・`tags/` で始まる名前、Git のブランチ名として不正な名前は宣言できません。
 
 `commit_types` は項目の type ごとに既定の commit type を上書きします。値は個票の `commit_type` と同じ 11 種類（`feat`・`fix`・`docs`・`refactor`・`test`・`chore`・`perf`・`build`・`ci`・`style`・`revert`）です。空文字や一覧外の値は設定読み込み時にエラーになります。未指定のキーは「個票の `commit_type` → `repos[].commit_types` → `projects.<project-id>.commit_types` → 既定対応」の順に解決します。`commit_scope` は個票で指定した場合だけ使います。
 
@@ -436,6 +439,7 @@ exec worktree の中で設定を読む場合（agent が worktree で `specdojo`
 - `name` が予約名 `project` である。プロジェクトリポジトリの worktree のディレクトリ名と重なるためです。
 - `path` が空、絶対パス、または実在するファイルなどディレクトリでないものを指す。
 - 宣言に無いキーがある、`integration_branch` が空文字、`integration_strategy` が `merge` / `branch-only` / `ff` 以外、`setup` の値が真偽値でない。
+- `preview_branch` が統合ブランチと同じ名前、予約された名前、または Git のブランチ名として不正である。
 
 未配置の `path` は設定読み込みを止めず、project ID・リポジトリ名・設定の `path`・解決先を標準エラーに警告します。共有設定とローカル設定を合成した後に判定し、同じ宣言と解決先への警告はプロセス内で 1 回だけ出します。`exec validate --records-only` など、そのリポジトリを使わない操作は実行できます。worktree の準備・統合や `<repo>:<path>` の実パス解決など、利用する操作では未配置のリポジトリと解決先を示して停止します。
 

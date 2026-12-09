@@ -346,6 +346,7 @@ type TwoRepoFixture = {
 async function twoRepoFixture(
   productIntegrationBranch: string | undefined,
   test: (fixture: TwoRepoFixture) => Promise<void>,
+  productKeys: Record<string, unknown> = {},
 ): Promise<void> {
   const temp = mkdtempSync(join(tmpdir(), "specdojo-guarded-push-repos-"));
   const project = join(temp, "project");
@@ -378,6 +379,7 @@ async function twoRepoFixture(
                 ...(productIntegrationBranch
                   ? { integration_branch: productIntegrationBranch }
                   : {}),
+                ...productKeys,
               },
             ],
           },
@@ -460,6 +462,166 @@ describe("guarded-push branch scope from the project config", () => {
       ).rejects.toThrow("the repository core declares main");
       expect(git(productRemote, "for-each-ref")).toBe("");
     });
+  });
+});
+
+describe("guarded-push to a declared preview branch (PJR-J0WP)", () => {
+  const preview = { preview_branch: "site/next" };
+
+  function shown(output: { mock: { calls: unknown[][] } }): string {
+    return output.mock.calls.map(([line]) => String(line)).join("");
+  }
+
+  it("fast-forwards the preview branch to the integration branch tip and shows source and range", async () => {
+    await twoRepoFixture(
+      undefined,
+      async ({ project, projectRemote, product, productRemote }) => {
+        const output = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+        try {
+          const options = { project: "p", repo: "core", cwd: project, branch: "site/next" };
+          const first = git(product, "rev-parse", "develop");
+          // Work on another branch must not decide what the preview branch receives.
+          git(product, "switch", "-c", "feature/login");
+          commit(product, "unrelated topic");
+          expect(await runGuardedPush({ ...options, dryRun: true })).toBe(0);
+          expect(shown(output)).toContain(
+            `Repository: core\nSource: develop ${first}\nBranch: site/next\nRemote: origin\nRange: (new branch) ${first}; origin has no branches, so the full history is counted\nCommits: 1\nTip: ${first}\nDry run: nothing pushed\n`,
+          );
+          expect(git(productRemote, "for-each-ref")).toBe("");
+          expect(await runGuardedPush({ ...options, expect: first })).toBe(0);
+          expect(git(productRemote, "for-each-ref", "--format=%(refname) %(objectname)")).toBe(
+            `refs/heads/site/next ${first}`,
+          );
+
+          git(product, "switch", "develop");
+          commit(product, "next 1");
+          const next = commit(product, "next 2");
+          output.mockClear();
+          expect(await runGuardedPush({ ...options, from: "develop", dryRun: true })).toBe(0);
+          expect(shown(output)).toContain(
+            `Source: develop ${next}\nBranch: site/next\nRemote: origin\nRange: ${first}..${next}\nCommits: 2\n`,
+          );
+          // --expect pins the source tip, as for any other push.
+          await expect(runGuardedPush({ ...options, expect: first })).rejects.toThrow(
+            `Expected: ${first}\nActual: ${next}`,
+          );
+          expect(await runGuardedPush({ ...options, expect: next })).toBe(0);
+          expect(git(productRemote, "rev-parse", "refs/heads/site/next")).toBe(next);
+          // Only the preview ref moved; develop itself was not sent, nor the project repository.
+          expect(git(productRemote, "for-each-ref", "--format=%(refname)")).toBe(
+            "refs/heads/site/next",
+          );
+          expect(git(projectRemote, "for-each-ref")).toBe("");
+        } finally {
+          output.mockRestore();
+        }
+      },
+      preview,
+    );
+  });
+
+  it("refuses a preview branch that is not an ancestor of the integration branch", async () => {
+    await twoRepoFixture(
+      undefined,
+      async ({ project, product, productRemote }) => {
+        const options = { project: "p", repo: "core", cwd: project, branch: "site/next" };
+        const base = git(product, "rev-parse", "develop");
+        commit(product, "published");
+        expect(await runGuardedPush(options)).toBe(0);
+        const published = git(productRemote, "rev-parse", "refs/heads/site/next");
+        // Rewind: develop moved back behind the published preview.
+        git(product, "reset", "--hard", base);
+        await expect(runGuardedPush(options)).rejects.toThrow(
+          "non-fast-forward push: origin site/next is not an ancestor of develop",
+        );
+        // Diverge: develop gained a commit beside the published preview.
+        commit(product, "divergent");
+        for (const dryRun of [false, true]) {
+          await expect(runGuardedPush({ ...options, dryRun })).rejects.toThrow("non-fast-forward");
+        }
+        expect(git(productRemote, "rev-parse", "refs/heads/site/next")).toBe(published);
+      },
+      preview,
+    );
+  });
+
+  it("refuses a source other than the integration branch", async () => {
+    await twoRepoFixture(
+      undefined,
+      async ({ project, product, productRemote }) => {
+        git(product, "branch", "feature/login");
+        git(product, "branch", "hotfix/urgent");
+        for (const from of ["feature/login", "hotfix/urgent", "main", "site/next"]) {
+          await expect(
+            runGuardedPush({ project: "p", repo: "core", cwd: project, branch: "site/next", from }),
+          ).rejects.toThrow(
+            `sends only the integration branch develop to the preview branch site/next`,
+          );
+        }
+        // --from never applies to an ordinary push.
+        await expect(
+          runGuardedPush({
+            project: "p",
+            repo: "core",
+            cwd: project,
+            branch: "develop",
+            from: "develop",
+          }),
+        ).rejects.toThrow("--from applies only to a push to the declared preview branch");
+        expect(git(productRemote, "for-each-ref")).toBe("");
+      },
+      preview,
+    );
+  });
+
+  it("refuses an undeclared preview branch and a repository without preview_branch", async () => {
+    await twoRepoFixture(
+      undefined,
+      async ({ project, productRemote }) => {
+        await expect(
+          runGuardedPush({ project: "p", repo: "core", cwd: project, branch: "site/old" }),
+        ).rejects.toThrow("not the preview_branch declared for the repository core");
+        expect(git(productRemote, "for-each-ref")).toBe("");
+      },
+      preview,
+    );
+    await twoRepoFixture(undefined, async ({ project, productRemote }) => {
+      await expect(
+        runGuardedPush({ project: "p", repo: "core", cwd: project, branch: "site/next" }),
+      ).rejects.toThrow("not the preview_branch declared for the repository core");
+      expect(git(productRemote, "for-each-ref")).toBe("");
+    });
+  });
+
+  it("refuses the preview branch for the project repository", async () => {
+    await twoRepoFixture(
+      undefined,
+      async ({ project, projectRemote }) => {
+        await expect(
+          runGuardedPush({ project: "p", cwd: project, branch: "site/next" }),
+        ).rejects.toThrow("outside guarded-push scope");
+        expect(git(projectRemote, "for-each-ref")).toBe("");
+      },
+      preview,
+    );
+  });
+
+  it("refuses a config that declares the preview branch as the integration branch or main", async () => {
+    for (const declared of ["develop", "main"]) {
+      await twoRepoFixture(
+        undefined,
+        async ({ project, productRemote }) => {
+          // Reading the config fails before any branch is considered, whichever branch is named.
+          for (const branch of ["develop", "site/next"]) {
+            await expect(
+              runGuardedPush({ project: "p", repo: "core", cwd: project, branch }),
+            ).rejects.toThrow("repos[0].preview_branch");
+          }
+          expect(git(productRemote, "for-each-ref")).toBe("");
+        },
+        { preview_branch: declared },
+      );
+    }
   });
 });
 
