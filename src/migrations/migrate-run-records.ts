@@ -14,7 +14,7 @@ import {
 } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { Command } from "commander";
-import { pathToFileURL } from "node:url";
+import { isMainModule } from "../shared/is-main-module.js";
 import { readSpecdojoNamespace } from "../shared/frontmatter-namespace.js";
 import { gitEnvironment } from "../shared/git.js";
 import { rebasePlanConventions } from "../shared/plan-conventions.js";
@@ -504,5 +504,4 @@ export function migrationMain(args = process.argv.slice(2)): void {
     .parse(args, { from: "user" });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href)
-  migrationMain();
+if (isMainModule(import.meta.url)) migrationMain();
