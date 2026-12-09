@@ -9,7 +9,7 @@ export function registerGuardedPushCommand(program: Command): void {
     .requiredOption("--project <id>", "Project whose branch scope and lifecycle lock are used")
     .option(
       "--repo <name>",
-      "Push a product repository declared in the project's repos (allows hotfix/<topic>)",
+      "Push a product repository declared in the project's repos (also allows feature/<topic> and hotfix/<topic>)",
     )
     .option("--branch <branch>", "Local and remote branch (defaults to current branch)")
     .option("--remote <name>", "Configured remote with exactly one push URL", "origin")
