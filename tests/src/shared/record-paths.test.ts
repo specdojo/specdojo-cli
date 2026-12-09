@@ -1,5 +1,5 @@
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   limitEventMeta,
@@ -100,16 +100,24 @@ describe("maskRecordPaths", () => {
 
 describe("maskRecordValue / recordJson", () => {
   it("replaces paths in nested JSON values and keeps the record valid JSON", () => {
+    // 登録するルートと入力は、同じ OS の絶対パスから作る。
+    const worktree = resolve("/work/worktrees/prj-0001-PJR-AAAA/project");
+    const repo = resolve("/work/specdojo");
+    const osRules: RecordPathRule[] = [
+      { path: worktree, marker: "<worktree>" },
+      { path: repo, marker: "<repo>" },
+      { path: resolve("/work/specdojo/node_modules/specdojo"), marker: "<specdojo>" },
+    ];
     const record = {
-      worktree: "/work/worktrees/prj-0001-PJR-AAAA/project",
+      worktree,
       cwd: "C:\\Users\\Alice\\repo",
-      command: 'node "/work/specdojo/node_modules/specdojo/dist/specdojo.js" exec run',
-      validations: [{ summary: 'exit 1: "/work/specdojo/a.md" has "quotes" and \\ backslash' }],
+      command: `node "${resolve("/work/specdojo/node_modules/specdojo")}/dist/specdojo.js" exec run`,
+      validations: [{ summary: `exit 1: "${repo}/a.md" has "quotes" and \\ backslash` }],
       count: 3,
       ok: true,
       none: null,
     };
-    const masked = maskRecordValue(record, [...rules, { path: "C:\\Users\\Alice", marker: "~" }]);
+    const masked = maskRecordValue(record, [...osRules, { path: "C:\\Users\\Alice", marker: "~" }]);
 
     expect(masked).toEqual({
       worktree: "<worktree>",
@@ -120,9 +128,9 @@ describe("maskRecordValue / recordJson", () => {
       ok: true,
       none: null,
     });
-    expect(record.worktree).toBe("/work/worktrees/prj-0001-PJR-AAAA/project");
+    expect(record.worktree).toBe(worktree);
 
-    registerTaskRecordPaths({ worktree: "/work/worktrees/prj-0001-PJR-AAAA/project" });
+    registerTaskRecordPaths({ worktree });
     const written = recordJson(record);
     expect(written.endsWith("}\n")).toBe(true);
     expect(JSON.parse(written).worktree).toBe("<worktree>");
@@ -142,30 +150,34 @@ describe("registered roots", () => {
   });
 
   it("keeps <repo> for an in-place run whose worktree is the main working tree", () => {
-    registerTaskRecordPaths({ repoRoot: "/work/main", worktree: "/work/main" });
+    const main = resolve("/work/main");
+    registerTaskRecordPaths({ repoRoot: main, worktree: main });
 
-    expect(maskRecordPaths("/work/main/a")).toBe("<repo>/a");
+    expect(maskRecordPaths(`${main}/a`)).toBe("<repo>/a");
   });
 
   it("marks the task worktree and the product repositories of a task", () => {
+    const main = resolve("/work/main");
+    const worktree = resolve("/work/wt/prj-0001-PJR-AAAA/project");
+    const cliWorktree = resolve("/work/wt/prj-0001-PJR-AAAA/cli");
+    const cliRepo = resolve("/work/cli");
     registerTaskRecordPaths({
-      repoRoot: "/work/main",
-      worktree: "/work/wt/prj-0001-PJR-AAAA/project",
-      repos: [{ name: "cli", repoRoot: "/work/cli", path: "/work/wt/prj-0001-PJR-AAAA/cli" }],
+      repoRoot: main,
+      worktree,
+      repos: [{ name: "cli", repoRoot: cliRepo, path: cliWorktree }],
     });
 
-    expect(
-      maskRecordPaths(
-        "/work/wt/prj-0001-PJR-AAAA/project/a /work/wt/prj-0001-PJR-AAAA/cli/b /work/cli/c /work/main/d",
-      ),
-    ).toBe("<worktree>/a <repo:cli>/b <repo:cli>/c <repo>/d");
+    expect(maskRecordPaths(`${worktree}/a ${cliWorktree}/b ${cliRepo}/c ${main}/d`)).toBe(
+      "<worktree>/a <repo:cli>/b <repo:cli>/c <repo>/d",
+    );
     expect(recordPathRules().some((rule) => rule.marker === "<repo:cli>")).toBe(true);
   });
 
   it("applies the replacement after credential redaction", () => {
-    registerTaskRecordPaths({ worktree: "/work/wt/task" });
+    const worktree = resolve("/work/wt/task");
+    registerTaskRecordPaths({ worktree });
 
-    expect(redactRecordText("token=ghp_abcdefghijkl at /work/wt/task/x")).toBe(
+    expect(redactRecordText(`token=ghp_abcdefghijkl at ${worktree}/x`)).toBe(
       "token=[REDACTED] at <worktree>/x",
     );
   });
