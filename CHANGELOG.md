@@ -25,6 +25,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - `specdojo git -- -C <リポジトリ> ...` が、`-C` の先の設定に project が無いとき（`projects` が空のプロダクトリポジトリ）に `Unknown project` で止まる不具合を直しました。コマンドを打った作業ツリーの設定で lock を取ります（PJR-4FZY）。
 - 見張りが、整形で複数行になった `watch/events/` の event を 1 行ずつ読んで `invalid JSON` と警告する不具合を直しました。1 ファイルを 1 件として読みます（PJR-4FZY）。
 - `@specdojo/docs-lint`: `changed` が commit の無いリポジトリで止まる不具合を直しました。index にあるファイルを追加として検査します（PJR-4FZY）。
+- `specdojo index build`（`specdojo build` の index の段）が、設定の `projects` に無い project（`external_projects` など）の `controls/project-register` にも `generated/pjr-index.md` を求めて止まる不具合を直しました。設定の `projects` にある project の登録簿だけを検査します（PJR-AP0P）。
 
 ### 移行の注意
 
