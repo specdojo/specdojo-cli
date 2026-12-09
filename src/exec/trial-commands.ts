@@ -44,6 +44,7 @@ import {
   type ExecWorktree,
 } from "./worktree.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
+import { recordJson } from "../shared/record-paths.js";
 import {
   TRIAL_PROMPT_SUFFIX,
   buildComparisonRecord,
@@ -56,6 +57,7 @@ import {
   readComparison,
   repoRelative,
   resolveMember,
+  resolveTrialWorktrees,
   spawnAgent,
   updateObjectiveMetrics,
   worktreeEnvironment,
@@ -166,11 +168,7 @@ async function runOneTrial(params: {
     copyFileSync(join(dirname(evidenceRecorded.evidencePath), logName), centralizedLogPath);
     return { ...ref, path: repoRelative(params.repoRoot, centralizedLogPath) };
   });
-  writeFileSync(
-    centralizedEvidencePath,
-    `${JSON.stringify(evidenceRecorded.evidence, null, 2)}\n`,
-    "utf8",
-  );
+  writeFileSync(centralizedEvidencePath, recordJson(evidenceRecorded.evidence), "utf8");
   trial.executor.exit_code = outcome.exitCode;
   trial.executor.attempts = 1;
   trial.executor.evidence_ref = repoRelative(params.repoRoot, centralizedEvidencePath);
@@ -483,7 +481,17 @@ function resolveRecord(opts: TrialRecordOptions): {
     opts.comparison,
     (candidate) => readComparison(candidate).legacy_comparison_id,
   );
-  return { record: readComparison(path), path, repoRoot: specdojoRootDir() };
+  const repoRoot = specdojoRootDir();
+  const worktreeBase = resolveWorktreeBase(
+    repoRoot,
+    undefined,
+    configuredWorktreeBase(paths.schedulePath),
+  );
+  const record = resolveTrialWorktrees(readComparison(path), (trial) => {
+    const name = trial.branch.slice("exec/".length);
+    return findExecWorktree(repoRoot, name, trial.branch)?.path ?? resolve(worktreeBase, name);
+  });
+  return { record, path, repoRoot };
 }
 
 function findTrial(record: AgentComparisonRecord, selector: string): AgentTrialRecord {
