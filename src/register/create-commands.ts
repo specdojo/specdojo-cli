@@ -508,7 +508,7 @@ export function registerCreateCommands(
         process.stdout.write(`Would create ${ticketPath}:\n${content}\n`);
         process.stdout.write(
           `Would create ${registerEventFilePath(paths.projectRegisterPath, displayId)}:\n` +
-            `${appendRegisterEvent(undefined, addEvent)}\n`,
+            `${appendRegisterEvent(undefined, addEvent, registerEventFilePath(paths.projectRegisterPath, displayId))}\n`,
         );
         process.stdout.write(
           `Note: ${displayId} is provisional. A real add assigns a new random ID, so do not copy it ` +
@@ -532,7 +532,7 @@ export function registerCreateCommands(
 
       mkdirSync(paths.projectRegisterPath, { recursive: true });
       atomicWriteFile(ticketPath, content);
-      atomicWriteFile(eventPath, appendRegisterEvent(undefined, addEvent));
+      atomicWriteFile(eventPath, appendRegisterEvent(undefined, addEvent, eventPath));
       process.stdout.write(`Created: ${ticketPath} (added ${displayId})\n`);
       process.stdout.write(`Created: ${eventPath}\n`);
 

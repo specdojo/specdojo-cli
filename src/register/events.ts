@@ -3,7 +3,7 @@
 
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { dump, load } from "../shared/yaml.js";
 import {
   CELL_NONE,
@@ -16,8 +16,28 @@ import {
 import { isUtcIsoSeconds, nowUtcIsoSeconds } from "../shared/time.js";
 
 export const REGISTER_EVENTS_DIRNAME = "events";
-export const REGISTER_EVENTS_SCHEMA_MODELINE =
-  "# yaml-language-server: $schema=../../../../../../specdojo/schemas/v1/register-events.schema.yaml";
+const REGISTER_EVENTS_SCHEMA_RELATIVE = "docs/specdojo/schemas/v1/register-events.schema.yaml";
+
+// event ファイルの置き場から schema への相対パスで modeline を作る。リポジトリのルートは
+// 上位の `.git` で決め、ソースのリポジトリは docs/specdojo/、導入したリポジトリは
+// node_modules/specdojo/docs/specdojo/ を指す（symlink でも実体へは解決しない）。
+export function registerEventsSchemaModeline(eventPath: string): string | undefined {
+  const absolute = resolve(eventPath);
+  let root: string | undefined;
+  for (let dir = dirname(absolute); ; dir = dirname(dir)) {
+    if (existsSync(join(dir, ".git"))) {
+      root = dir;
+      break;
+    }
+    if (dirname(dir) === dir) break;
+  }
+  if (!root) return undefined;
+  const schemaPath = existsSync(join(root, REGISTER_EVENTS_SCHEMA_RELATIVE))
+    ? join(root, REGISTER_EVENTS_SCHEMA_RELATIVE)
+    : join(root, "node_modules", "specdojo", REGISTER_EVENTS_SCHEMA_RELATIVE);
+  const ref = relative(dirname(absolute), schemaPath).split(sep).join("/");
+  return `# yaml-language-server: $schema=${ref}`;
+}
 
 export const REGISTER_EVENT_FIELDS = [
   "status",
@@ -302,23 +322,31 @@ export function readRegisterEventsFromContent(content: string, source: string): 
   return events;
 }
 
-export function serializeRegisterEvents(events: readonly RegisterEventV1[]): string {
-  return `${REGISTER_EVENTS_SCHEMA_MODELINE}\n${dump([...events], {
+export function serializeRegisterEvents(
+  events: readonly RegisterEventV1[],
+  eventPath?: string,
+): string {
+  const modeline = eventPath ? registerEventsSchemaModeline(eventPath) : undefined;
+  return `${modeline ? `${modeline}\n` : ""}${dump([...events], {
     lineWidth: -1,
     noRefs: true,
     quoteStyle: "double",
   })}`;
 }
 
-export function appendRegisterEvent(content: string | undefined, event: RegisterEventV1): string {
+export function appendRegisterEvent(
+  content: string | undefined,
+  event: RegisterEventV1,
+  eventPath?: string,
+): string {
   const events = content ? readRegisterEventsFromContent(content, "register event file") : [];
   if (events.some((existing) => existing.id === event.id))
-    return content ?? serializeRegisterEvents(events);
+    return content ?? serializeRegisterEvents(events, eventPath);
   const previous = events.at(-1);
   const next: RegisterEventV1 = previous
     ? { ...event, previous_event_id: previous.id }
     : { ...event };
-  return serializeRegisterEvents([...events, next]);
+  return serializeRegisterEvents([...events, next], eventPath);
 }
 
 export function validateRegisterEventLog(
