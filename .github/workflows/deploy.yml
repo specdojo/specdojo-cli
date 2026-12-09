@@ -59,19 +59,20 @@ jobs:
 
       # 製品の文書から project の文書（prj-0001 の個票・実行記録など）への wikilink は、
       # .specdojo/specdojo.config.json の external_projects で specdojo-specdojo を引き、
-      # source_url の URL へ置き換える。path（../specdojo-specdojo）は stable・next の worktree
-      # （$RUNNER_TEMP の下）から見た隣の置き場のため、そこへ project リポジトリを置く。
-      # 無いと wikilink が [[...]] のまま公開される（PJR-S3PZ 作業 9、2026-12-09）。
+      # source_url の URL へ置き換える。CLI は linked worktree（stable・next）の中でも path
+      # （../specdojo-specdojo）を本体の checkout（$GITHUB_WORKSPACE）から解決するため、その隣へ
+      # project リポジトリを置く。$RUNNER_TEMP の下に置くと見つからず、wikilink が [[...]] のまま
+      # 公開される（PJR-S3PZ 作業 9、2026-12-09・2026-12-10）。
       # prj-0002 は同じリポジトリの project/prj-0002/develop にあり、external_projects の path
       # （../specdojo-prj-0002）の置き場へ取り出す。ブランチが無ければ取り出さない。
       - name: Check out the project repository for external links
         run: |
           git clone --depth 1 --branch project/prj-0001/develop \
-            https://github.com/specdojo/specdojo-specdojo.git "$RUNNER_TEMP/specdojo-specdojo"
+            https://github.com/specdojo/specdojo-specdojo.git "$GITHUB_WORKSPACE/../specdojo-specdojo"
           if git ls-remote --exit-code --heads https://github.com/specdojo/specdojo-specdojo.git \
             project/prj-0002/develop >/dev/null; then
             git clone --depth 1 --branch project/prj-0002/develop \
-              https://github.com/specdojo/specdojo-specdojo.git "$RUNNER_TEMP/specdojo-prj-0002"
+              https://github.com/specdojo/specdojo-specdojo.git "$GITHUB_WORKSPACE/../specdojo-prj-0002"
           fi
 
       - name: Install Japanese fonts for mermaid
@@ -130,9 +131,9 @@ jobs:
           # 設定はこのビルドの複製にだけ足し、commit しない。
           # prj-0002 の個票が derived_from で指す prj-0001 の項目は、external_projects の prj-0001
           # （../specdojo-specdojo）で確かめる。
-          if [ -d "$RUNNER_TEMP/specdojo-prj-0002/docs/ja/projects/prj-0002" ]; then
+          if [ -d "$GITHUB_WORKSPACE/../specdojo-prj-0002/docs/ja/projects/prj-0002" ]; then
             mkdir -p docs/ja/projects
-            cp -R "$RUNNER_TEMP/specdojo-prj-0002/docs/ja/projects/prj-0002" docs/ja/projects/
+            cp -R "$GITHUB_WORKSPACE/../specdojo-prj-0002/docs/ja/projects/prj-0002" docs/ja/projects/
             node -e '
               const fs = require("node:fs");
               const file = ".specdojo/specdojo.config.json";
