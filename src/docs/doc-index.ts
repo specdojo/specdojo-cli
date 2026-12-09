@@ -9,6 +9,7 @@ import {
 } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { load } from "../shared/yaml.js";
+import { getProjectRegisterPath, loadConfig } from "../shared/specdojo-config.js";
 import { readSpecdojoNamespace } from "./frontmatter-namespace.js";
 import {
   resolveWorkingKataRepository,
@@ -355,8 +356,30 @@ function isControlsGeneratedDir(dir: string, rootDir: string): boolean {
 
 // index build 単独実行時に controls の生成物が欠落しても、未解決 ID のまま成功させない。
 // 通常の `specdojo build` は register build → index build の順なので、この検査を満たす。
-export function assertControlGeneratedIndexes(rootDir: string): void {
+// 設定の `projects` にある project の登録簿（base_path + project_register_path）だけを検査する。
+// `external_projects` や設定に無い project の登録簿は、register build が一覧を作らないため飛ばす。
+// 設定が無い・読めない・登録簿を持つ project が無いときは null を返し、従来どおり全件を検査する。
+function configuredRegisterDirs(repoRoot: string): Set<string> | null {
+  try {
+    const { config } = loadConfig(repoRoot);
+    if (!config) return null;
+    const dirs = new Set<string>();
+    for (const project of Object.values(config.projects)) {
+      const rel = getProjectRegisterPath(project);
+      if (rel) dirs.add(resolve(repoRoot, rel));
+    }
+    return dirs.size > 0 ? dirs : null;
+  } catch {
+    return null;
+  }
+}
+
+export function assertControlGeneratedIndexes(
+  rootDir: string,
+  repoRoot: string = dirname(rootDir),
+): void {
   const missing: string[] = [];
+  const configured = configuredRegisterDirs(repoRoot);
 
   const visit = (dir: string): void => {
     let items: string[];
@@ -368,6 +391,7 @@ export function assertControlGeneratedIndexes(rootDir: string): void {
 
     const rel = relative(rootDir, dir).replace(/\\/g, "/");
     if (/(?:^|\/)controls\/project-register$/.test(rel)) {
+      if (configured && !configured.has(resolve(dir))) return;
       const generatedIndex = join(dir, "generated", "pjr-index.md");
       let valid = false;
       if (existsSync(generatedIndex)) {
