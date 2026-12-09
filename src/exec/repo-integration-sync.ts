@@ -227,9 +227,14 @@ export function syncWorktreeWithIntegrationTarget(params: {
   resolvedPaths?: ReadonlyMap<string, IntegrationConflictResolver>;
   runnerOwnedPaths?: readonly string[];
   uncommittedResolvers?: ReadonlyMap<string, UncommittedChangeResolver>;
+  // PJR-F8KT: exec branch に統合先に無い commit が無いときは、merge commit を作らず fast-forward
+  // する。merge commit を作ると、その branch を統合先へ戻す統合段が tree の変わらない merge commit
+  // を統合先に入れてしまう（プロダクトを変えない run の再開）。
+  fastForwardWhenBehind?: boolean;
 }): IntegrationTargetSync {
   const { repo, cwd, target, message } = params;
   if (isAncestor(cwd, target, "HEAD")) return { repo, target, status: "up-to-date" };
+  const fastForward = params.fastForwardWhenBehind === true && isAncestor(cwd, "HEAD", target);
 
   const originalHead = gitOutput(cwd, ["rev-parse", "HEAD"]).trim();
   const runnerOwned = params.runnerOwnedPaths ?? [];
@@ -253,23 +258,48 @@ export function syncWorktreeWithIntegrationTarget(params: {
     return restoreOriginalWorktree({ cwd, repo, originalHead, stash, setAside, reason });
   }
 
-  const merge = gitResult(cwd, [
-    "merge",
-    "--no-commit",
-    "--no-ff",
-    "--no-verify",
-    "-m",
-    message,
-    target,
-  ]);
-  if (merge.status !== 0 && !mergeInProgress(cwd)) {
-    const output = gitFailure(merge);
-    const reason = `cannot merge ${target} into the exec branch` + (output ? `: ${output}` : "");
-    if (hasPreserved) restore(reason);
-    throw new Error(`${repo}: ${reason}`);
+  if (fastForward) {
+    const advanced = gitResult(cwd, ["merge", "--ff-only", "--no-verify", target]);
+    if (advanced.status !== 0) {
+      if (mergeInProgress(cwd)) abortMerge(cwd);
+      const output = gitFailure(advanced);
+      const reason =
+        `cannot fast-forward the exec branch to ${target}` + (output ? `: ${output}` : "");
+      if (hasPreserved) restore(reason);
+      throw new Error(`${repo}: ${reason}`);
+    }
+  } else {
+    commitMergeWithTarget();
   }
 
-  try {
+  function commitMergeWithTarget(): void {
+    const merge = gitResult(cwd, [
+      "merge",
+      "--no-commit",
+      "--no-ff",
+      "--no-verify",
+      "-m",
+      message,
+      target,
+    ]);
+    if (merge.status !== 0 && !mergeInProgress(cwd)) {
+      const output = gitFailure(merge);
+      const reason = `cannot merge ${target} into the exec branch` + (output ? `: ${output}` : "");
+      if (hasPreserved) restore(reason);
+      throw new Error(`${repo}: ${reason}`);
+    }
+    try {
+      resolveConflictsAndCommit();
+    } catch (error) {
+      if (mergeInProgress(cwd)) abortMerge(cwd);
+      if (hasPreserved) {
+        restore(error instanceof Error ? error.message.replace(`${repo}: `, "") : String(error));
+      }
+      throw error;
+    }
+  }
+
+  function resolveConflictsAndCommit(): void {
     const conflicted = zeroSeparated(cwd, ["diff", "--name-only", "--diff-filter=U", "-z"]);
     const theirs = new Set([
       ...(params.theirsPaths ?? []),
@@ -306,12 +336,6 @@ export function syncWorktreeWithIntegrationTarget(params: {
     }
     // The merge is runner-internal; hooks would re-run the very checks the resume is about to run.
     gitOutput(cwd, ["commit", "--no-verify", "-m", message]);
-  } catch (error) {
-    if (mergeInProgress(cwd)) abortMerge(cwd);
-    if (hasPreserved) {
-      restore(error instanceof Error ? error.message.replace(`${repo}: `, "") : String(error));
-    }
-    throw error;
   }
 
   if (stash) {
@@ -376,7 +400,8 @@ export function syncWorktreeWithIntegrationTarget(params: {
  * re-runs parent validations: products in declaration order, then the project. A product whose
  * integration target is not a local branch is skipped (the integration preflight reports it).
  * Products named in `integratedProducts` are skipped too: merging into an already integrated exec
- * branch would make the integration stage merge it again.
+ * branch would make the integration stage merge it again. A product exec branch without commits of
+ * its own is fast-forwarded instead of merged, so the integration stage sees it as unchanged.
  * Throws on the first repository that cannot be synced; earlier repositories keep their merge.
  */
 export function syncTaskWorktreesWithIntegrationTargets(params: {
@@ -436,6 +461,7 @@ export function syncTaskWorktreesWithIntegrationTargets(params: {
         cwd: product.path,
         target,
         message: params.message,
+        fastForwardWhenBehind: true,
       }),
     );
   }
