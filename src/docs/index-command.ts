@@ -49,7 +49,7 @@ export function registerIndexCommands(program: Command): void {
         const repoRoot = specdojoRootDir();
         const rootDir = resolve(repoRoot, opts.root as string);
         const outputPath = resolve(repoRoot, opts.output as string);
-        assertControlGeneratedIndexes(rootDir);
+        assertControlGeneratedIndexes(rootDir, repoRoot);
         const { count } = buildDocIndex(rootDir, outputPath, repoRoot);
         process.stdout.write(`Built index: ${count} entries → ${opts.output}\n`);
         // 成果物リファレンスの「型」列は rulebook の frontmatter から生成するため、index の段で更新する。
@@ -157,7 +157,7 @@ export function registerIndexCommands(program: Command): void {
         const indexPath = resolve(repoRoot, opts.index as string);
         if (opts.build) {
           const rootDir = resolve(repoRoot, opts.root as string);
-          assertControlGeneratedIndexes(rootDir);
+          assertControlGeneratedIndexes(rootDir, repoRoot);
           const { count } = buildDocIndex(rootDir, indexPath, repoRoot);
           process.stderr.write(`Built index: ${count} entries → ${opts.index}\n`);
         }
