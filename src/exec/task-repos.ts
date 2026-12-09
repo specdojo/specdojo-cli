@@ -1,4 +1,5 @@
 import { expandBranchTemplate } from "../shared/branch-template.js";
+import { registerTaskRecordPaths } from "../shared/record-paths.js";
 import { existsSync, readdirSync, rmdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import {
@@ -161,6 +162,7 @@ export function resolveProductRepos(
       build: repo.setup?.build ?? true,
     };
     if (override) assertLocalIntegrationBranch(product, override);
+    registerTaskRecordPaths({ repos: [{ name: product.name, repoRoot: product.repoRoot }] });
     return product;
   });
 }
@@ -340,6 +342,9 @@ export async function ensureProductWorktrees(opts: {
 }
 
 function toProductWorktree(product: ProductRepo, worktree: ExecWorktree): ProductWorktree {
+  registerTaskRecordPaths({
+    repos: [{ name: product.name, repoRoot: product.repoRoot, path: worktree.path }],
+  });
   return {
     name: product.name,
     repoRoot: product.repoRoot,

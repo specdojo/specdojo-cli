@@ -13,6 +13,7 @@ import { taskWorktreeLocalConfigEnvironment } from "../shared/local-config.js";
 import { binShimName, npmExecutable, tsxCliPath } from "../shared/platform-spawn.js";
 import { SYNC_WORKTREE_DIRNAME } from "../shared/worktree-base.js";
 import { loadConfig, type SpecDojoConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import { registerTaskRecordPaths } from "../shared/record-paths.js";
 import {
   inheritLinkedDependencies,
   type InheritLinkedDependenciesOptions,
@@ -134,6 +135,7 @@ export function findExecWorktree(
   const branch = branchOverride ?? `exec/${name}`;
   const registered = listRegisteredWorktrees(repoRoot).find((item) => item.branch === branch);
   if (!registered) return null;
+  if (!branchOverride) registerTaskRecordPaths({ repoRoot, worktree: registered.path });
   return { path: registered.path, branch, name, created: false };
 }
 
@@ -521,6 +523,8 @@ export async function ensureExecWorktree(opts: {
   const name = worktreeNameFromTaskId(opts.taskId);
   const branch = opts.branch ?? `exec/${name}`;
   const worktreePath = execWorktreePath(opts.worktreeBase, opts.taskId, opts.repoDirName);
+  // project の worktree（branch の明示なし）だけを `<worktree>` にする。repos は toProductWorktree で登録する。
+  if (!opts.branch) registerTaskRecordPaths({ repoRoot, worktree: worktreePath });
   const registered = listRegisteredWorktrees(repoRoot);
   const registeredAtPath = registered.find((item) => item.path === worktreePath);
 

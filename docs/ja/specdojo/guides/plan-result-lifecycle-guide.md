@@ -112,6 +112,25 @@ run の外の記録も、実行記録と同じ規則（項目ごとのディレ�
 - 新しい queue の ID は `<YYYYMMDD>-<topic>`（例: `20261206-night-grade`）にします。`exec queue add` は形に合わない ID でも列を作り、日付を頭に付けた ID を標準エラーで案内します。既存の queue の ID は変えません。
 - 昔の置き場の記録は移さなくても読めます。移すときは「既存記録の移行」の 1 つの入口 `migrate-records.js` を使います。
 
+### 1.5. 記録のパスの印
+
+runner が `execution/` の下へ書く記録（`evidence*.json`・各ログ・`pipeline-state.json`・`job-run.json`・`exec/events/`・`exec/trials/`・`watch/` の event と診断など）には、その PC の絶対パスを書きません。書く前に、次の root を印へ置き換えます。
+
+| 印              | 置き換える root                                                 |
+| --------------- | --------------------------------------------------------------- |
+| `<worktree>`    | task worktree のルート（`exec trial` では各 trial の worktree） |
+| `<repo>`        | 本体の作業ツリーのルート（in-place の run の作業場所もこれ）    |
+| `<repo:<name>>` | `repos` の各リポジトリ（本体の checkout と task worktree）      |
+| `<specdojo>`    | 実行中の SpecDojo のパッケージのルート                          |
+| `~`             | 利用者のホーム                                                  |
+
+- 置き換えは、ツールの出力（親の検証の lint・vitest・schema 検査の出力など）と agent の出力の文中のパス、JSON の値（`worktree`・`cwd`・`command` など）の両方に効きます。長い root から先に置き換えるため、ホームの下の worktree は `<worktree>` になります。Windows の root は区切り（`\`・`/`）と大文字小文字を問わずに置き換えます。
+- 鍵の伏せ字と同じく、切り詰めより前に置き換えます。切り詰めで絶対パスの断片は残りません。
+- 読み戻す値（`limit_worktree`、`job-run.json` のコマンド・入力、`exec/trials/` の trial の worktree）は印のまま保存し、読むときに今の PC のパスへ解決します。印を入れる前に書かれた絶対パスもそのまま読めます。
+- 既存の記録は書き換えません。devcontainer の中かどうかで振る舞いを分けません。
+- 人や agent が書く plan・result・個票の本文は置き換えません。runner が生成する Job の plan のコマンド・入力・対象パスは印で書きます。
+- 印は Markdown では山括弧を含むため、result へ描くときは `&lt;`・`&gt;` にエスケープします。
+
 ## 2. 命名規則
 
 ### 2.1. 出どころと項目 ID

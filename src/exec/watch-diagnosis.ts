@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { releaseLock, tryAcquireLock } from "../shared/cross-process-lock.js";
+import { recordJson } from "../shared/record-paths.js";
 import type { MemberRoster } from "../shared/specdojo-config.js";
 import { resolveMemberCommand, type ExecDefaultsConfig } from "./agent-config.js";
 import { usesAgentProcessGroup, waitForAgentExit } from "./run/agent-timeout.js";
@@ -47,7 +48,8 @@ function readRecord(path: string): DiagnosisRecord {
 
 function saveRecord(path: string, record: DiagnosisRecord): void {
   const temporary = `${path}.${process.pid}.tmp`;
-  writeFileSync(temporary, `${JSON.stringify(record)}\n`);
+  // agent の案（`proposal`）の絶対パスは印へ置き換える（PJR-J6YD）。
+  writeFileSync(temporary, recordJson(record, null));
   renameSync(temporary, path);
 }
 
@@ -254,7 +256,7 @@ export async function runWatchDiagnosis(input: {
           proposal: "診断中。未完了のままなら人が実行記録を確認する。",
         };
         // 初回と再診断を別々に予約し、中断も晩ごとの回数へ数える。
-        writeFileSync(path, `${JSON.stringify(record)}\n`, { flag: "wx" });
+        writeFileSync(path, recordJson(record, null), { flag: "wx" });
         records.push(record);
         // 長い agent の実行へ進む前に、保存済みの案と今回の予約を報告へ出す。
         writeDiagnosisReport(input, records, warnings);

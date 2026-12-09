@@ -2,6 +2,7 @@ import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import type { ExecEvidence } from "./evidence.js";
 import { resolveRunRecordRef, runEvidencePath, taskEvidencePaths } from "./run-records.js";
+import { recordJson } from "../shared/record-paths.js";
 import type { RateLimitRecoveryEvent } from "./run/shared.js";
 import { ensureDir } from "./shared.js";
 import type { AgentStageRole } from "./types.js";
@@ -283,7 +284,7 @@ export function readPipelineState(path: string): PipelineState {
 export function writePipelineState(path: string, state: PipelineState): void {
   ensureDir(dirname(path));
   const temporaryPath = `${path}.tmp`;
-  writeFileSync(temporaryPath, `${JSON.stringify(state, null, 2)}\n`, "utf8");
+  writeFileSync(temporaryPath, recordJson(state), "utf8");
   renameSync(temporaryPath, path);
 }
 

@@ -6,6 +6,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { buildSpecdojoFrontmatter } from "../docs/frontmatter-namespace.js";
 import { jobRunId, recordRef, taskRecordPaths } from "../shared/run-records.js";
 import { listFilesRecursive, writeJson } from "../shared/fs.js";
+import { maskRecordPaths, maskRecordValue, writeRecordJson } from "../shared/record-paths.js";
 import { gitEnvironment } from "../shared/git.js";
 import { formatMarkdownFile } from "../shared/markdown-format.js";
 import { execTemplatePath, injectCommonConventions, MISSING } from "../shared/plan-templates.js";
@@ -453,7 +454,8 @@ export async function generateJobPlan(
           "runner が次の解決済みコマンドを agent の sandbox 外で直接実行する。",
           "",
           "```sh",
-          jobCommandText(commandTask),
+          // plan の文面に絶対パスを入れない（PJR-J6YD）。コードの中なので印は Markdown を壊さない。
+          maskRecordPaths(jobCommandText(commandTask)),
           "```",
           "",
           commandTask.analysis
@@ -461,9 +463,10 @@ export async function generateJobPlan(
             : "コマンドの終了コードから Run の成否を直接決定する。",
         ].join("\n")
       : "",
-    _JOB_INPUTS_: JSON.stringify(record.inputs, null, 2),
+    _JOB_INPUTS_: JSON.stringify(maskRecordValue(record.inputs), null, 2),
     _JOB_TARGETS_: record.task.targets?.map((target) => `- [[${target}]]`).join("\n") ?? "- -",
-    _JOB_PATHS_: record.task.paths?.map((path) => `- \`${path}\``).join("\n") ?? "- -",
+    _JOB_PATHS_:
+      record.task.paths?.map((path) => `- \`${maskRecordPaths(path)}\``).join("\n") ?? "- -",
     _RESULT_REF_: repoRelative(
       taskRecordPaths(paths.executionPath, record.run_id, record.run_id, "job").result,
     ),
@@ -550,7 +553,7 @@ export function recordJobRunReview(
     updated_at: reviewedAt,
     review: { ...review, reviewed_at: reviewedAt },
   };
-  writeJson(runPath, updated);
+  writeRecordJson(runPath, updated);
   return updated;
 }
 
@@ -722,7 +725,7 @@ export async function materializeJobRun(opts: {
   };
   if (!opts.dryRun) {
     mkdirSync(dirname(runPath), { recursive: true });
-    writeJson(runPath, record);
+    writeRecordJson(runPath, record);
   }
   const planPath = opts.dryRun
     ? join(paths.executionPath, record.plan_ref)
@@ -783,7 +786,7 @@ export function completeJobRun(opts: {
     attempts,
     ...(checkpointAfter ? { checkpoint_after: checkpointAfter } : {}),
   };
-  writeJson(opts.runPath, updated);
+  writeRecordJson(opts.runPath, updated);
   if (checkpointAfter) {
     const state = deriveJobState(paths);
     state.jobs[record.job_id] = {
@@ -914,7 +917,7 @@ export function recordJobSteps(runPath: string, steps: JobStepResult[]): void {
   if (!attempt) throw new Error(`job run has no attempt: ${record.run_id}`);
   attempt.steps = steps;
   record.updated_at = new Date().toISOString();
-  writeJson(runPath, record);
+  writeRecordJson(runPath, record);
 }
 
 export function jobRunRelativePath(runPath: string): string {

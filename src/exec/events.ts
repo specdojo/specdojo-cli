@@ -24,6 +24,7 @@ import {
   writeJson,
 } from "./shared.js";
 import { eventsDirForProject, executionRootForProject } from "./project.js";
+import { recordJson } from "../shared/record-paths.js";
 import { eventFilePrefix, eventOrderName, eventTaskDirectoryName } from "./event-paths.js";
 import {
   gitOutput,
@@ -438,7 +439,8 @@ function writeEventToDirectory(
 
   const makeRandomHex = dependencies.randomHex ?? randomHex;
   const base = `${eventFilePrefix(event)}${makeRandomHex(4)}`;
-  const contents = JSON.stringify(event, null, 2) + "\n";
+  // `msg`・`meta`（`limit_worktree` など）の絶対パスは印へ置き換える（PJR-J6YD）。
+  const contents = recordJson(event);
 
   for (let sequence = 0; ; sequence += 1) {
     const filename = `${base}${sequence === 0 ? "" : `-${sequence}`}.json`;
