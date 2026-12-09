@@ -129,6 +129,7 @@ export function unionRegisterEventLogs(
   oursContent: string,
   theirsContent: string,
   source: string,
+  eventPath?: string,
 ): RegisterEventUnion {
   let ours: RegisterEventV1[];
   let theirs: RegisterEventV1[];
@@ -146,7 +147,7 @@ export function unionRegisterEventLogs(
   if (typeof relinked === "string") return { ok: false, reason: relinked };
   return {
     ok: true,
-    content: serializeRegisterEvents(relinked),
+    content: serializeRegisterEvents(relinked, eventPath),
     events: relinked,
     oursOnlyIds,
   };
