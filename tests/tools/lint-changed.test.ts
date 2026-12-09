@@ -1,5 +1,42 @@
 import { describe, expect, it } from "vitest";
-import { selectFiles, withYamlPages } from "../../packages/docs-lint/src/lint-changed.mjs";
+import {
+  listChangedFiles,
+  selectFiles,
+  withYamlPages,
+} from "../../packages/docs-lint/src/lint-changed.mjs";
+
+describe("lint-changed listChangedFiles", () => {
+  function fakeGit(hasHead: boolean, outputs: Record<string, string>) {
+    const calls: string[] = [];
+    const git = (args: string[]) => {
+      const key = args.join(" ");
+      calls.push(key);
+      if (key === "rev-parse --verify --quiet HEAD") return { status: hasHead ? 0 : 1, stdout: "" };
+      return { status: 0, stdout: outputs[key] ?? "" };
+    };
+    return { git, calls };
+  }
+
+  it("lists changes from HEAD and untracked files when the repository has a commit", () => {
+    const { git, calls } = fakeGit(true, {
+      "diff --name-only --diff-filter=ACMR HEAD": "docs/a.md\n",
+      "ls-files --others --exclude-standard": "docs/new.md\n",
+    });
+
+    expect(listChangedFiles(git)).toEqual(["docs/a.md", "docs/new.md"]);
+    expect(calls).not.toContain("ls-files --cached");
+  });
+
+  it("treats every indexed file as added when the repository has no commit yet", () => {
+    const { git, calls } = fakeGit(false, {
+      "ls-files --cached": "README.md\ndocs/a.md\n",
+      "ls-files --others --exclude-standard": "docs/new.md\n",
+    });
+
+    expect(listChangedFiles(git)).toEqual(["README.md", "docs/a.md", "docs/new.md"]);
+    expect(calls).not.toContain("diff --name-only --diff-filter=ACMR HEAD");
+  });
+});
 
 describe("lint-changed withYamlPages", () => {
   it("adds the existing display page of each changed YAML under docs/ja or docs/en", () => {
