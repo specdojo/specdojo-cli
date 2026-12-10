@@ -1,5 +1,16 @@
 import { normalizeRegisterInput } from "./input.js";
-import { applyTicketSections, pairSectionOptions, validateSectionFile } from "./section.js";
+import {
+  applyTicketSections,
+  pairSectionOptions,
+  validateSectionBody,
+  validateSectionFile,
+} from "./section.js";
+import {
+  validateWorkEdit,
+  workEditFromOptions,
+  type TicketEdits,
+  type WorkEdit,
+} from "./ticket-edit.js";
 import type { Command, OptionValues } from "commander";
 import { existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -128,6 +139,14 @@ const UPDATE_ITEM_OPTIONS = [
   "topic",
   "section",
   "sectionFile",
+  "append",
+  "appendFile",
+  "workRow",
+  "workAdd",
+  "workTitle",
+  "workOwner",
+  "workStatus",
+  "workMemo",
 ];
 
 function assertBatchOnly(command: Command, keys: readonly string[], kind: RegisterBatchKind): void {
@@ -675,6 +694,28 @@ export function registerUpdateCommand(
     "Path to a markdown file containing the new body of the paired --section (repeatable)",
     collectTarget,
   );
+  updateCmd.option(
+    "--append <text>",
+    "Text appended to the end of the paired --section body without removing it (repeatable; cannot be combined with --section-file)",
+    collectTarget,
+  );
+  updateCmd.option(
+    "--append-file <path>",
+    "Markdown file appended to the end of the paired --section body (repeatable; cannot be combined with --section-file)",
+    collectTarget,
+  );
+  updateCmd.option("--work-row <no>", "Update the row with this No in the 作業内容 table");
+  updateCmd.option("--work-add <title>", "Add a row with this title to the 作業内容 table");
+  updateCmd.option("--work-title <text>", "New 作業 cell for --work-row");
+  updateCmd.option("--work-owner <owner>", "New 担当 cell for --work-row, or owner of --work-add");
+  updateCmd.option(
+    "--work-status <state>",
+    "New 状態 cell for --work-row, or state of --work-add (default open)",
+  );
+  updateCmd.option(
+    "--work-memo <text>",
+    "New メモ cell for --work-row, or memo of --work-add (default -)",
+  );
   updateCmd.option("--by <actor>", "Actor recorded in the append-only register event");
   updateCmd.option("--reason <text>", "Reason recorded in the append-only register event");
   updateCmd.option("--dry-run", "Print change without writing", false);
@@ -713,10 +754,20 @@ export function registerUpdateCommand(
         "section",
         "sectionFile",
         "sectionContents",
+        "append",
+        "appendFile",
+        "appendContents",
+        "workRow",
+        "workAdd",
+        "workTitle",
+        "workOwner",
+        "workStatus",
+        "workMemo",
+        "workEdit",
       ].some((key) => opts[key] !== undefined);
       if (!hasUpdates) {
         throw new Error(
-          "At least one field option must be specified (--track, --domain, --title, --description, --priority, --difficulty, --owner, --due, --start-on, --conclusion, --block-reason, --autopilot, --approach, --target, --source, --input, --from, --depends-on, --commit-type, --commit-scope, --topic, --section, --section-file)",
+          "At least one field option must be specified (--track, --domain, --title, --description, --priority, --difficulty, --owner, --due, --start-on, --conclusion, --block-reason, --autopilot, --approach, --target, --source, --input, --from, --depends-on, --commit-type, --commit-scope, --topic, --section, --section-file, --append, --append-file, --work-row, --work-add)",
         );
       }
 
@@ -762,7 +813,49 @@ export function registerUpdateCommand(
         );
       }
       // 組の数の不一致・空の値・同じ章の重複は、ファイルを読む前（記帳の前）に止める。
-      const sectionPairs = pairSectionOptions(opts.section, opts.sectionFile);
+      // `--append` / `--append-file` を使うとき、`--section` は追記先の章を指す（差し替えの組にしない）。
+      const hasAppendOption = opts.append !== undefined || opts.appendFile !== undefined;
+      const appendUpdates: { name: string; content: string }[] = [];
+      if (hasAppendOption) {
+        if (opts.sectionFile !== undefined) {
+          throw new Error("--section-file cannot be combined with --append or --append-file");
+        }
+        if (opts.append !== undefined && opts.appendFile !== undefined) {
+          throw new Error("--append and --append-file cannot be specified together");
+        }
+        const names: string[] = opts.section ?? [];
+        const values: string[] = opts.append ?? opts.appendFile;
+        if (names.length !== values.length) {
+          throw new Error(
+            `--section and --append/--append-file must be specified together in pairs (got ${names.length} --section and ${values.length} values)`,
+          );
+        }
+        names.forEach((rawName, index) => {
+          const name = rawName.trim();
+          const value = values[index] ?? "";
+          if (name === "") throw new Error("Section name must not be empty");
+          if (opts.append !== undefined) {
+            validateSectionBody(value, "--append");
+            appendUpdates.push({ name, content: value });
+          } else {
+            appendUpdates.push({ name, content: validateSectionFile(value, callerDirectory) });
+          }
+        });
+      }
+      appendUpdates.push(...((opts.appendContents as RegisterBatchSection[] | undefined) ?? []));
+      const workEdit: WorkEdit | undefined =
+        (opts.workEdit as WorkEdit | undefined) ?? workEditFromOptions(opts);
+      if (workEdit) validateWorkEdit(workEdit);
+      const ticketEdits: TicketEdits | undefined =
+        workEdit || appendUpdates.length > 0
+          ? {
+              ...(workEdit ? { work: workEdit } : {}),
+              ...(appendUpdates.length > 0 ? { appends: appendUpdates } : {}),
+            }
+          : undefined;
+      const sectionPairs = hasAppendOption
+        ? []
+        : pairSectionOptions(opts.section, opts.sectionFile);
       const seenSectionNames = new Set<string>();
       for (const pair of sectionPairs) {
         if (seenSectionNames.has(pair.name)) {
@@ -783,6 +876,15 @@ export function registerUpdateCommand(
           : sectionUpdates.length === 1
             ? `section "${sectionUpdates[0]?.name}" updated`
             : `sections ${sectionUpdates.map((section) => `"${section.name}"`).join(", ")} updated`;
+      const ticketAction = [
+        sectionAction,
+        workEdit ? "work table updated" : undefined,
+        appendUpdates.length > 0
+          ? `appended to ${appendUpdates.map((append) => `"${append.name}"`).join(", ")}`
+          : undefined,
+      ]
+        .filter((part): part is string => part !== undefined)
+        .join("; ");
       const blockReason = opts.blockReason?.trim();
       if (blockReason !== undefined && blockReason === "") {
         throw new Error("Block reason must not be empty; use - to remove it");
@@ -1018,6 +1120,11 @@ export function registerUpdateCommand(
         ? ticketTopicFromFilename(opts.id, view.ticketFilename)
         : undefined;
       if (topic !== undefined && topic !== currentTopic) {
+        if (ticketEdits) {
+          throw new Error(
+            "--topic cannot be combined with --work-row, --work-add, --append or --append-file; run them as separate updates",
+          );
+        }
         const retopicPlan = planRetopic(paths, opts.id, topic);
         context.assertCommitTargetsClean([
           retopicPlan.ticketRename.from,
@@ -1057,10 +1164,11 @@ export function registerUpdateCommand(
         updated,
         ...(inputs !== undefined ? { inputs } : {}),
         dryRun: opts.dryRun,
-        action: sectionAction ?? "fields updated",
+        action: ticketAction || "fields updated",
         ...(opts.title !== undefined ? { title: opts.title } : {}),
         ...(opts.description !== undefined ? { description: opts.description } : {}),
         ...(sectionUpdates.length > 0 ? { sections: sectionUpdates } : {}),
+        ...(ticketEdits ? { ticketEdits } : {}),
         ...(blockReasonUpdates || autopilotUpdates || Object.keys(approachTargetUpdates).length > 0
           ? {
               fieldUpdates: {
@@ -1072,7 +1180,7 @@ export function registerUpdateCommand(
           : {}),
         eventAction: "update",
         eventActor: registerEventActor(opts),
-        eventReason: opts.reason?.trim() || (sectionAction ?? "fields updated"),
+        eventReason: opts.reason?.trim() || ticketAction || "fields updated",
       });
       return { id: item.id, title: updated.title };
     };

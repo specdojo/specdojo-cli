@@ -50,6 +50,36 @@ function itemSchema(kind: RegisterBatchKind): Record<string, unknown> {
   } else {
     properties.block_reason = { type: "string", minLength: 1 };
     properties.autopilot = { enum: ["approved", "-"] };
+    const columnProperties = {
+      title: { type: "string", minLength: 1 },
+      owner: { type: "string", minLength: 1 },
+      status: { type: "string", minLength: 1 },
+      memo: { type: "string", minLength: 1 },
+    };
+    properties.appends = { type: "object", additionalProperties: { type: "string" } };
+    properties.work_rows = {
+      type: "array",
+      minItems: 1,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["no"],
+        properties: {
+          no: { anyOf: [{ type: "string", minLength: 1 }, { type: "integer" }] },
+          ...columnProperties,
+        },
+      },
+    };
+    properties.work_adds = {
+      type: "array",
+      minItems: 1,
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: ["title"],
+        properties: columnProperties,
+      },
+    };
   }
   return {
     type: "object",
@@ -132,8 +162,29 @@ export function loadRegisterBatch(
   return items.map((raw, index) => {
     const item: RegisterBatchItem = {};
     for (const [key, value] of Object.entries(raw)) {
-      if (key === "sections") continue;
+      if (key === "sections" || key === "appends" || key === "work_rows" || key === "work_adds") {
+        continue;
+      }
       item[camelCase(key)] = value;
+    }
+    const appends = (raw.appends ?? {}) as Record<string, string>;
+    const appendContents = Object.entries(appends).map(([name, content]) => {
+      if (name.trim() === "") throw new Error(`Batch item ${index + 1}: appends name is empty`);
+      try {
+        validateSectionBody(content, `batch item ${index + 1} appends "${name}"`);
+      } catch (error) {
+        throw new Error(`Batch file ${file}: ${(error as Error).message}`, { cause: error });
+      }
+      return { name: name.trim(), content };
+    });
+    if (appendContents.length > 0) item.appendContents = appendContents;
+    const workRows = (raw.work_rows ?? []) as (Record<string, unknown> & { no: string | number })[];
+    const workAdds = (raw.work_adds ?? []) as Record<string, string>[];
+    if (workRows.length > 0 || workAdds.length > 0) {
+      item.workEdit = {
+        rows: workRows.map((row) => ({ ...row, no: String(row.no) })),
+        adds: workAdds,
+      };
     }
     const sections = (raw.sections ?? {}) as Record<string, string>;
     const contents = Object.entries(sections).map(([name, content]) => {
