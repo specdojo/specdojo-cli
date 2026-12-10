@@ -6,6 +6,7 @@ specdojo:
   rulebook: specdojo:opr-rulebook
   based_on:
     - ifd-specdojo
+    - tsd-docs-site-hosting
   supersedes: []
 ---
 
@@ -24,7 +25,7 @@ projects.specdojo.org の workflow（`specdojo-specdojo` の `.github/workflows/
 | 対象     | docs.specdojo.org（specdojo-cli の `.github/workflows/deploy.yml`）と projects.specdojo.org（specdojo-specdojo の `.github/workflows/publish-project-docs.yml`）の組み立てと公開 |
 | 対象外   | 閲覧の認証（PJR-PST5 で扱う）、`@specdojo/docs-site` の npm への公開の手順（specdojo-cli の `.github/workflows/publish-docs-site.yml`）、サイトの見た目と内容の変更              |
 | 時間帯   | 定めない。公開は push・定期・手動で動き、利用者の承認を要する変更は利用者の都合に合わせる                                                                                        |
-| 必要権限 | GitHub の specdojo organization の owner（Pages・environment・verified domain の設定）、`specdojo.org` の DNS のゾーンの編集、Actions の手動の実行（write 以上）                 |
+| 必要権限 | GitHub の specdojo organization の owner（Pages・environment・verified domain の設定）、Cloudflare の `specdojo.org` のゾーンの編集、Actions の手動の実行（write 以上）          |
 | 使用手段 | GitHub の画面、`gh` CLI、`dig`、`curl`、ブラウザ                                                                                                                                 |
 | 連絡先   | 利用者（GitHub・DNS の設定と push の承認）、オーケストレーター（workflow の反映・実行・確かめ）                                                                                  |
 
@@ -69,7 +70,7 @@ docs.specdojo.org はタグと `site/next` の push のときだけ動くため�
 | 生成物の作成（`specdojo build`） | CI に無い隣のリポジトリを引く段                                          | `--only register`・`--only yaml-pages`・`--only dashboard`・`--only index` を順に流す形へ替える案を書く |
 | 組み立て（ヒープ不足）           | 文書の数の増加                                                           | `NODE_OPTIONS` の `--max-old-space-size` を上げる案を書く。runner のメモリを超えるときは利用者へ伝える  |
 | 組み立て（dead link）            | 手元の絶対パスなど、解決できない Markdown のリンク                       | 元の文書のリンクを相対のパスか wikilink へ直す                                                          |
-| 公開（deploy）                   | `github-pages` の environment が、きっかけのブランチ・タグを許していない | 「GitHub の設定」の 4 を見直す                                                                          |
+| 公開（deploy）                   | `github-pages` の environment が、きっかけのブランチ・タグを許していない | [[tsd-docs-site-hosting\|公開基盤の技術スタック定義]] の `github-pages` の environment の許可を見直す   |
 
 ## 5. アラート対応手順
 
@@ -96,7 +97,7 @@ docs.specdojo.org はタグと `site/next` の push のときだけ動くため�
 | 変更種別                  | 承認者 | 実施条件                                         | 完了条件                                       | ロールバック条件                                           | 証跡                         |
 | ------------------------- | ------ | ------------------------------------------------ | ---------------------------------------------- | ---------------------------------------------------------- | ---------------------------- |
 | workflow の追加・変更     | 利用者 | 変更の中身を項目の対応結果に書き、承認を得ている | 手動の実行が通り、「公開した後の確かめ」が通る | 公開の後の確かめで、載せないものが載った・サイトが開けない | 項目、commit、実行の URL     |
-| GitHub の設定・DNS の設定 | 利用者 | 下の手順をオーケストレーターが示している         | 独自ドメインで HTTPS で開ける                  | 別のサイトが出る・証明書が発行されない                     | 項目の対応結果に設定した日時 |
+| GitHub の設定・DNS の設定 | 利用者 | 「GitHub の設定と DNS の設定」の流れで承認を得た | 独自ドメインで HTTPS で開ける                  | 別のサイトが出る・証明書が発行されない                     | 項目の対応結果に設定した日時 |
 | docs-site の版の切り替え  | 利用者 | 切り替える版が npm に公開されている              | 切り替えた版で組み立てが通る                   | 未解決の wikilink が増える・組み立てが止まる               | 項目、commit、実行の URL     |
 
 重大な変更（公開を止める、独自ドメインを替える）は、事前に利用者が決め、閲覧者への周知は行わない（閲覧者は project の関係者に限られるため）。
@@ -122,38 +123,28 @@ docs.specdojo.org の段（stable と next を別の worktree で組み立てて
 ### 8.3. projects.specdojo.org を始める
 
 1. オーケストレーター: workflow の案（PJR-56GF の対応結果）を `project/prj-0001/develop` の `.github/workflows/publish-project-docs.yml` へ入れる。定期の組み立ても動かすなら、同じファイルを既定のブランチにも置く（schedule は既定のブランチの workflow で動き、checkout の `ref` で develop を組み立てる）。手元の組み立てで生成物を外すため、`.gitignore` に `/.vitepress/dist/`・`/.vitepress/cache/`・`/.vitepress/mermaid/`・`/.vitepress/d2/`・`/.vitepress/kata-staging/` を足す。push は `npx specdojo guarded-push --project prj-0001` で、利用者の承認を得て行う。
-2. 利用者: 「GitHub の設定」と「DNS の設定」を行う。
+2. 利用者: 「GitHub の設定と DNS の設定」の「サイトを足す」の 2 を行う。
 3. オーケストレーター: `gh workflow run publish-project-docs.yml --repo specdojo/specdojo-specdojo` で手動で実行し、「公開した後の確かめ」を行う。
 4. オーケストレーター: docs.specdojo.org の上のメニューの「プロジェクト」の入口を projects.specdojo.org の prj-overview へ向け直す項目を起こす。
 
-### 8.4. GitHub の設定
+### 8.4. GitHub の設定と DNS の設定
 
-担い手はすべて利用者。
+基盤（onamae.com・Cloudflare・GitHub Pages）の構成、設定値、初期の準備の手順、反映の確かめは [[tsd-docs-site-hosting|文書のサイトの公開基盤 技術スタック定義]] を正とする。本書では、サイトを足す・ドメインを替えるときの変更の流れだけを定める。
 
-1. specdojo organization の Settings → Pages で、`specdojo.org` が verified domain になっていることを確かめる。無ければ「Add a domain」で `specdojo.org` を入れ、示された TXT レコードを DNS に足して「Verify」を押す。verified の下のドメインは、ほかのリポジトリから独自ドメインとして取られない。
-2. 対象のリポジトリの Settings → Pages → Build and deployment の Source を「GitHub Actions」にする。
-3. 同じ画面の Custom domain に独自ドメイン（`docs.specdojo.org` または `projects.specdojo.org`）を入れて Save し、DNS の確認が通った後に「Enforce HTTPS」を有効にする。
-4. Settings → Environments → `github-pages` → Deployment branches and tags を「Selected branches and tags」にし、公開してよいブランチ・タグを足す。
-   - specdojo-cli: タグ `v*` とブランチ `site/next`。
-   - specdojo-specdojo: ブランチ `project/prj-0001/develop` と、定期の実行が動く既定のブランチ。
+サイトを足す（例: projects.specdojo.org）:
 
-### 8.5. DNS の設定
+1. オーケストレーター: 足すサイトの名前・組み立てるリポジトリ・配置してよい ref を項目の対応結果に書き、利用者の承認を得る。
+2. 利用者: [[tsd-docs-site-hosting|文書のサイトの公開基盤 技術スタック定義]] の「初期の準備」のうち、Cloudflare の CNAME と GitHub Pages の段を行う（ネームサーバーと verified domain は済んでいれば確かめだけ）。
+3. オーケストレーター: workflow を手動で流し、同じ文書の「動作確認」と、本書の「公開した後の確かめ」を行う。結果を項目の対応結果に書く。
+4. オーケストレーター: 同じ文書の「採用設定」の表に、足したサイトの行を足す変更を起こす。
 
-担い手は利用者。`specdojo.org` のゾーンに、サイトごとに CNAME レコードを足す。
+ドメインを替える:
 
-| 名前       | 種類  | 値                   |
-| ---------- | ----- | -------------------- |
-| `docs`     | CNAME | `specdojo.github.io` |
-| `projects` | CNAME | `specdojo.github.io` |
+1. 利用者: 新しい名前の Cloudflare の CNAME を足し、Pages の Custom domain を新しい名前に替え、証明書が出た後に Enforce HTTPS を有効にする。
+2. オーケストレーター: 新しい名前で「動作確認」と「公開した後の確かめ」を行い、文書の中の古い URL（docs-site の `SPECDOJO_DOCS_PRODUCT_SITE_URL`、上のメニューの入口など）を替える項目を起こす。
+3. 利用者: 古い名前の CNAME を消す。転送を残すかは利用者が決める。
 
-反映の確かめ（オーケストレーター）:
-
-```sh
-dig +short projects.specdojo.org CNAME
-curl -sI https://projects.specdojo.org/ | head -n 1
-```
-
-### 8.6. docs-site の版の切り替え（案 B から公開版へ）
+### 8.5. docs-site の版の切り替え（案 B から公開版へ）
 
 projects.specdojo.org は、`SPECDOJO_DOCS_SCOPE` を持つ `@specdojo/docs-site` の版が npm に出るまで、隣の specdojo-cli（develop）の `packages/docs-site` で組み立てる（案 B）。公開版が出た後に次の順で切り替える。
 
@@ -164,7 +155,7 @@ projects.specdojo.org は、`SPECDOJO_DOCS_SCOPE` を持つ `@specdojo/docs-site
 
 戻すときは、3 の workflow の変更を戻して push する。
 
-### 8.7. 公開した後の確かめ
+### 8.6. 公開した後の確かめ
 
 担い手はオーケストレーター。
 
@@ -185,7 +176,7 @@ projects.specdojo.org は、`SPECDOJO_DOCS_SCOPE` を持つ `@specdojo/docs-site
 3. ブラウザで projects.specdojo.org を開き、サイドバーに prj-0001 と prj-0002 が出ること、製品の文書への wikilink が docs.specdojo.org か各リポジトリの GitHub を指すことを確かめる。
 4. docs.specdojo.org では、stable と `/next/` が開けること、`/next/` に開発中の版の帯が出ることを確かめる。
 
-### 8.8. 戻し方
+### 8.7. 戻し方
 
 - 組み立てを前の状態に戻す（オーケストレーター）: 直前に通った commit・タグで手動で実行する。docs.specdojo.org の stable はタグで決まるため、`gh workflow run deploy.yml --repo specdojo/specdojo-cli` を流し直す。projects.specdojo.org は統合ブランチの先頭を組み立てるため、原因の commit を `git revert` で戻す変更を入れて push する（利用者の承認を得る）。
 - 公開そのものを止める: 「障害対応手順」の「公開を止める」。
@@ -213,8 +204,9 @@ projects.specdojo.org は、`SPECDOJO_DOCS_SCOPE` を持つ `@specdojo/docs-site
 
 ## 12. 関連ドキュメント導線
 
-| 種別 | ドキュメント ID                                      | 目的                                              | 備考                           |
-| ---- | ---------------------------------------------------- | ------------------------------------------------- | ------------------------------ |
-| 方針 | `opd-index`                                          | 運用方針への入口                                  | 未作成。運用方針の整備時に接続 |
-| 構成 | [[ifd-specdojo\|インフラ構成図（SpecDojo実行環境）]] | 2 つのサイトの配置・公開の対象・wikilink の向き先 | 本書の `based_on`              |
-| 分冊 | （本書のみ）                                         | -                                                 | -                              |
+| 種別 | ドキュメント ID                                                    | 目的                                                    | 備考                           |
+| ---- | ------------------------------------------------------------------ | ------------------------------------------------------- | ------------------------------ |
+| 方針 | `opd-index`                                                        | 運用方針への入口                                        | 未作成。運用方針の整備時に接続 |
+| 構成 | [[ifd-specdojo\|インフラ構成図（SpecDojo実行環境）]]               | 2 つのサイトの配置・公開の対象・wikilink の向き先       | 本書の `based_on`              |
+| 基盤 | [[tsd-docs-site-hosting\|文書のサイトの公開基盤 技術スタック定義]] | onamae.com・Cloudflare・GitHub Pages の設定と初期の準備 | 本書の `based_on`              |
+| 分冊 | （本書のみ）                                                       | -                                                       | -                              |
