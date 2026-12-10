@@ -452,6 +452,40 @@ describe("loadConfig with repos", () => {
     },
   );
 
+  // PJR-3KWM: プロダクトの commit の本文の設定。
+  it("loads commit_body and commit_body_instructions", () => {
+    const repo = {
+      name: "app1",
+      path: "../app1",
+      commit_body: true,
+      commit_body_instructions: "Write the body in English.",
+    };
+    writeConfig({ "prj-0001": withRepos([repo]) });
+    expect(loadConfig(root).config?.projects["prj-0001"].repos).toEqual([repo]);
+  });
+
+  it.each([
+    [{ commit_body: "yes" }, "commit_body must be a boolean"],
+    [{ commit_body: true, commit_body_instructions: " " }, "must be a non-empty string"],
+    [{ commit_body: true, commit_body_instructions: 1 }, "must be a non-empty string"],
+    [{ commit_body: true, commit_body_instructions: "a\0b" }, "must not contain NUL"],
+    [{ commit_body: true, commit_body_instructions: "x".repeat(4_001) }, "at most 4000"],
+    [{ commit_body_instructions: "English." }, "requires projects.prj-0001.repos[0].commit_body"],
+    [
+      { commit_body: false, commit_body_instructions: "English." },
+      "requires projects.prj-0001.repos[0].commit_body",
+    ],
+  ])("rejects invalid commit body settings %j", (settings, message) => {
+    expect(
+      validateProjectRepos(
+        "prj-0001",
+        withRepos([{ name: "app1", path: "../app1", ...settings }]),
+        ["prj-0001"],
+        root,
+      ).join("\n"),
+    ).toContain(message);
+  });
+
   it("loads a project without repos exactly as before", () => {
     const project = {
       base_path: "docs/ja/projects/prj-0001",

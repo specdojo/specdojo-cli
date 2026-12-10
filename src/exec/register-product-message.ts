@@ -9,6 +9,9 @@ import { refsTrailer } from "./repo-trace.js";
 import { productIntegrationTarget } from "./task-repos.js";
 import type { ProductWorktree } from "./worktree.js";
 
+/** commitlint `body-max-line-length` of conventional projects (and of SpecDojo itself). */
+export const COMMIT_BODY_MAX_LINE_LENGTH = 100;
+
 function runSuffix(priorCommitCount: number | undefined): string {
   return priorCommitCount !== undefined && priorCommitCount > 0
     ? ` (run ${priorCommitCount + 1})`
@@ -30,6 +33,60 @@ export function countPriorItemCommits(repoPath: string, projectId: string, itemI
     .filter((line) => line.trim() !== "").length;
 }
 
+// A list item keeps its marker on the first line and aligns wrapped lines under its text.
+const LIST_MARKER = /^(\s*(?:[-*+]|\d+[.)])\s+)/u;
+
+/** Split one line into pieces of at most `limit` UTF-16 units, preferring spaces as breaks. */
+function wrapLine(line: string, limit: number): string[] {
+  if (line.length <= limit) return [line];
+  const marker = LIST_MARKER.exec(line)?.[1] ?? "";
+  const indent = marker.length > 0 && marker.length < limit / 2 ? " ".repeat(marker.length) : "";
+  const lines: string[] = [];
+  let rest = line;
+  let prefix = "";
+  while (prefix.length + rest.length > limit) {
+    const room = limit - prefix.length;
+    // Never split a surrogate pair; count in UTF-16 units as commitlint does.
+    let cut = 0;
+    for (const char of rest) {
+      if (cut + char.length > room) break;
+      cut += char.length;
+    }
+    const space = rest.lastIndexOf(" ", cut);
+    const minimum = prefix === "" ? marker.length : 0;
+    const at = space > minimum ? space : cut;
+    lines.push(`${prefix}${rest.slice(0, at)}`.trimEnd());
+    rest = rest.slice(at).trimStart();
+    prefix = indent;
+    if (rest === "") break;
+  }
+  if (rest !== "") lines.push(`${prefix}${rest}`);
+  return lines;
+}
+
+/**
+ * Normalize an executor-written product commit body (PJR-3KWM): drop `Refs:` lines (the runner
+ * owns the single trailer), trim trailing spaces, collapse blank runs, and wrap long lines so the
+ * commit passes commitlint's `body-max-line-length`. Returns "" when nothing remains.
+ */
+export function formatProductCommitBody(body: string): string {
+  const lines = body
+    .replace(/\r\n?/gu, "\n")
+    .replace(/\t/gu, "  ")
+    // Control characters other than the newline.
+    .replace(/[^\n\P{Cc}]/gu, "")
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .filter((line) => !/^\s*Refs:/iu.test(line));
+  const paragraphs: string[] = [];
+  for (const line of lines) {
+    if (line === "" && (paragraphs.length === 0 || paragraphs.at(-1) === "")) continue;
+    paragraphs.push(...(line === "" ? [""] : wrapLine(line, COMMIT_BODY_MAX_LINE_LENGTH)));
+  }
+  while (paragraphs.at(-1) === "") paragraphs.pop();
+  return paragraphs.join("\n");
+}
+
 /** Build only product messages; project bookkeeping keeps its existing subjects. */
 export function registerProductMessage(params: {
   projectId: string;
@@ -41,6 +98,11 @@ export function registerProductMessage(params: {
   kind: "commit" | "merge";
   /** Earlier product commits of this item; a commit subject gets a run number when above 0. */
   priorCommitCount?: number;
+  /**
+   * Executor-reported body of this repository's commit (PJR-3KWM). Used only for `kind: "commit"`
+   * when `repoConfig.commit_body` is true; otherwise the message keeps the legacy shape.
+   */
+  body?: string;
 }): string {
   const { item, projectId, repoConfig, product } = params;
   const template =
@@ -71,9 +133,16 @@ export function registerProductMessage(params: {
         });
   // Commit templates are subjects; merge templates may also provide a body.
   const [first = "", ...body] = expanded.replace(/\r\n?/g, "\n").trim().split("\n");
+  const commitBody =
+    params.kind === "commit" && repoConfig?.commit_body === true && params.body
+      ? formatProductCommitBody(params.body)
+      : "";
   const message =
     params.kind === "commit"
-      ? commitSubject("", expanded, runSuffix(params.priorCommitCount))
+      ? [
+          commitSubject("", expanded, runSuffix(params.priorCommitCount)),
+          ...(commitBody ? ["", commitBody] : []),
+        ].join("\n")
       : [commitSubject("", first), ...body].join("\n");
   const trailer = refsTrailer(projectId, item.id);
   // Keep exactly one required trailer at the end, even if the template supplied it earlier.

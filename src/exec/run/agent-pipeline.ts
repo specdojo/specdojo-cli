@@ -43,7 +43,11 @@ import {
   executorOutcomeFailure,
   targetedProductRepos,
 } from "../executor-outcome-checks.js";
-import { productHasPendingWork, withProductRepoPrompt } from "../task-repos.js";
+import {
+  productHasPendingWork,
+  withProductRepoPrompt,
+  type ProductCommitBodyRequest,
+} from "../task-repos.js";
 import type { TaskMode } from "../types.js";
 import { worktreeStatusPaths } from "../worktree-ops.js";
 import type { ProductWorktree } from "../worktree.js";
@@ -475,6 +479,8 @@ export async function runAgentPipeline(params: {
    * repository as a target that the executor must change (PJR-QQRH).
    */
   productTargetHints?: readonly string[];
+  /** Product repositories whose commits take an executor-written body (PJR-3KWM). */
+  productCommitBodies?: readonly ProductCommitBodyRequest[];
 }): Promise<{
   exitCode: 0 | 1;
   runResult: RunResult;
@@ -563,6 +569,7 @@ export async function runAgentPipeline(params: {
       ...(params.resumedExecutor ? { resumeHandoff: params.resumeHandoff ?? [] } : {}),
     }),
     params.productWorktrees,
+    params.productCommitBodies,
   );
   const changesBeforeAttempt = snapshotWorktreeChanges(cwd, params.productWorktrees);
   const runExecutor = () =>
