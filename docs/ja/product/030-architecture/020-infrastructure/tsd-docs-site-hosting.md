@@ -68,27 +68,27 @@ flowchart LR
   prjwf -->|"actions/deploy-pages"| pages
 ```
 
-閲覧者は Cloudflare のネームサーバーで `docs.specdojo.org`・`projects.specdojo.org` を引き、`specdojo.github.io` の GitHub Pages へ届く。Cloudflare の proxy を通すか（proxied）、名前の解決だけか（DNS only）は「採用設定」の `_TODO_` である。GitHub Pages は、リポジトリの Custom domain に入れた名前で、どのリポジトリのサイトを返すかを決める。
+閲覧者は Cloudflare のネームサーバーで `docs.specdojo.org`・`projects.specdojo.org` を引き、`specdojo.github.io` の GitHub Pages へ届く。Cloudflare は名前の解決だけを受け持ち（DNS only）、proxy は通さない。HTTPS の証明書と配信は GitHub Pages が受け持つ。GitHub Pages は、リポジトリの Custom domain に入れた名前で、どのリポジトリのサイトを返すかを決める。
 
 ## 4. 採用設定
 
-各所で持つ設定の一覧。値の分からないものは `_TODO_` とし、「未確定の値」にまとめる。
+各所で持つ設定の一覧。本書は公開のリポジトリに置くため、外から確かめられる構成の方針だけを書く。アカウント・契約・支払いなど外から見えない値は書かず、利用者が非公開で管理する（「非公開で管理する値」）。2026-12-11 に、公開の DNS と HTTP の応答で次の値を確かめた。
 
-| 置き場            | 対象・用途                   | 設定項目                       | 採用値                                                                 | 反映・確認方法                                                           |
-| ----------------- | ---------------------------- | ------------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| onamae.com        | `specdojo.org` の名前の解決  | ネームサーバー                 | Cloudflare がゾーンに割り当てた 2 つのネームサーバー（名前は _TODO_）  | `dig +short NS specdojo.org` が Cloudflare の 2 つを返す                 |
-| onamae.com        | 登録の継続                   | 契約の更新                     | _TODO_（自動更新の有無・期限）                                         | お名前.com Navi のドメインの一覧で期限と自動更新を見る                   |
-| Cloudflare        | docs.specdojo.org            | DNS レコード                   | `docs` CNAME `specdojo.github.io`                                      | `dig +short docs.specdojo.org`                                           |
-| Cloudflare        | projects.specdojo.org        | DNS レコード                   | `projects` CNAME `specdojo.github.io`                                  | `dig +short projects.specdojo.org`                                       |
-| Cloudflare        | GitHub の verified domain    | DNS レコード                   | `_github-pages-challenge-specdojo` TXT（値は GitHub の画面が示す）     | `dig +short TXT _github-pages-challenge-specdojo.specdojo.org`           |
-| Cloudflare        | 2 つの CNAME                 | Proxy status                   | _TODO_（proxied か DNS only か）                                       | DNS の画面の雲の印。`curl -I` の `server:` が `cloudflare` か            |
-| Cloudflare        | ゾーン                       | SSL/TLS の暗号化のモード       | _TODO_（proxied のときは Full (strict) を推奨。Flexible は使わない）   | SSL/TLS → Overview の表示                                                |
-| Cloudflare        | ゾーン                       | DNSSEC                         | _TODO_                                                                 | DNS → Settings の DNSSEC の表示                                          |
-| GitHub（org）     | 独自ドメインの乗っ取りの防止 | Pages の verified domains      | `specdojo.org`                                                         | organization の Settings → Pages に Verified と出る                      |
-| specdojo-cli      | docs.specdojo.org            | Pages の Source・Custom domain | GitHub Actions、`docs.specdojo.org`、Enforce HTTPS を有効              | Settings → Pages の表示。`gh api repos/specdojo/specdojo-cli/pages`      |
-| specdojo-cli      | 配置してよい ref             | `github-pages` の environment  | タグ `v*` とブランチ `site/next`                                       | Settings → Environments → `github-pages`                                 |
-| specdojo-specdojo | projects.specdojo.org        | Pages の Source・Custom domain | GitHub Actions、`projects.specdojo.org`、Enforce HTTPS を有効          | Settings → Pages の表示。`gh api repos/specdojo/specdojo-specdojo/pages` |
-| specdojo-specdojo | 配置してよい ref             | `github-pages` の environment  | ブランチ `project/prj-0001/develop` と、定期の実行が動く既定のブランチ | Settings → Environments → `github-pages`                                 |
+| 置き場            | 対象・用途                   | 設定項目                       | 採用値                                                                                                                       | 反映・確認方法                                                                                                                            |
+| ----------------- | ---------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| onamae.com        | `specdojo.org` の名前の解決  | ネームサーバー                 | Cloudflare がゾーンに割り当てた 2 つのネームサーバー（`samara.ns.cloudflare.com`・`bart.ns.cloudflare.com`）                 | `dig +short NS specdojo.org` が Cloudflare の 2 つを返す                                                                                  |
+| onamae.com        | 登録の継続                   | 契約の更新                     | 本書に書かない（利用者が非公開で管理する）                                                                                   | お名前.com Navi のドメインの一覧で期限と自動更新を見る                                                                                    |
+| Cloudflare        | docs.specdojo.org            | DNS レコード                   | `docs` CNAME `specdojo.github.io`                                                                                            | `dig +short docs.specdojo.org`                                                                                                            |
+| Cloudflare        | projects.specdojo.org        | DNS レコード                   | `projects` CNAME `specdojo.github.io`                                                                                        | `dig +short projects.specdojo.org`                                                                                                        |
+| Cloudflare        | GitHub の verified domain    | DNS レコード                   | `_github-pages-challenge-specdojo` TXT（値は GitHub の画面が示す）                                                           | `dig +short TXT _github-pages-challenge-specdojo.specdojo.org`                                                                            |
+| Cloudflare        | 2 つの CNAME                 | Proxy status                   | DNS only（proxy を通さない）                                                                                                 | `dig +short docs.specdojo.org` が `specdojo.github.io.` と GitHub の IP を返し、`curl -I` の `server:` が `GitHub.com` で `cf-ray` が無い |
+| Cloudflare        | ゾーン                       | SSL/TLS の暗号化のモード       | 適用しない（DNS only のため Cloudflare は TLS を終端しない）。proxied に替えるときは Full (strict) とし、Flexible は使わない | SSL/TLS → Overview の表示                                                                                                                 |
+| Cloudflare        | ゾーン                       | DNSSEC                         | 使わない（DS レコードを置かない）                                                                                            | `dig +short DS specdojo.org` が空を返す。DNS → Settings の DNSSEC の表示                                                                  |
+| GitHub（org）     | 独自ドメインの乗っ取りの防止 | Pages の verified domains      | `specdojo.org`                                                                                                               | organization の Settings → Pages に Verified と出る                                                                                       |
+| specdojo-cli      | docs.specdojo.org            | Pages の Source・Custom domain | GitHub Actions、`docs.specdojo.org`、Enforce HTTPS を有効                                                                    | Settings → Pages の表示。`gh api repos/specdojo/specdojo-cli/pages`                                                                       |
+| specdojo-cli      | 配置してよい ref             | `github-pages` の environment  | タグ `v*` とブランチ `site/next`                                                                                             | Settings → Environments → `github-pages`                                                                                                  |
+| specdojo-specdojo | projects.specdojo.org        | Pages の Source・Custom domain | GitHub Actions、`projects.specdojo.org`、Enforce HTTPS を有効                                                                | Settings → Pages の表示。`gh api repos/specdojo/specdojo-specdojo/pages`                                                                  |
+| specdojo-specdojo | 配置してよい ref             | `github-pages` の environment  | ブランチ `project/prj-0001/develop` と、定期の実行が動く既定のブランチ                                                       | Settings → Environments → `github-pages`                                                                                                  |
 
 - 公開は workflow の `actions/deploy-pages` で行うため、リポジトリに `CNAME` のファイルは置かない。独自ドメインは Pages の画面の Custom domain を正とする。
 - verified domain は organization に 1 つ置けば、その下の `docs`・`projects` の両方を、ほかの GitHub のアカウントに独自ドメインとして取られなくする。
@@ -117,10 +117,10 @@ Cloudflare の DNS → Records で、サイトごとに 1 行を足す。
 
 | Type  | Name       | Target               | Proxy status |
 | ----- | ---------- | -------------------- | ------------ |
-| CNAME | `docs`     | `specdojo.github.io` | _TODO_       |
-| CNAME | `projects` | `specdojo.github.io` | _TODO_       |
+| CNAME | `docs`     | `specdojo.github.io` | DNS only     |
+| CNAME | `projects` | `specdojo.github.io` | DNS only     |
 
-Proxy status を proxied にする場合も、GitHub の証明書が発行されるまでは DNS only にしておく（「制約とトラブルシュート」）。
+Proxy status は DNS only にする（「採用設定」）。将来 proxied に替える場合も、GitHub の証明書が発行されるまでは DNS only にしておく（「制約とトラブルシュート」）。
 
 ### 5.4. GitHub Pages を有効にする（利用者）
 
@@ -175,13 +175,18 @@ gh api repos/specdojo/specdojo-specdojo/pages --jq '{cname, https_enforced, stat
 - サイトを撤去する: Custom domain を空にした後に、Cloudflare の CNAME を消す。`specdojo.github.io` を指す CNAME だけを残すと、ほかのアカウントがその名前を取りうるため、verified domain は外さない。
 - ネームサーバーを Cloudflare から戻すときは、先に Cloudflare のゾーンのレコードを移す先へ写し、onamae.com のネームサーバーの設定を替える。
 
-## 9. 未確定の値
+## 9. 非公開で管理する値
 
-会話と文書から確かめられなかった値。利用者が確かめて本書の `_TODO_` を埋める。
+本書は公開のリポジトリに置くため、次の値は書かない。正本は各サービスの管理画面とし、利用者が管理する。認証情報・API トークンの値はどこの文書にも書かない。
 
-- Cloudflare: ゾーンの plan、2 つのネームサーバーの名前、CNAME の Proxy status、SSL/TLS の暗号化のモード、Always Use HTTPS の有無、DNSSEC の有無。
-- onamae.com: 契約の更新の扱い（自動更新の有無・期限）、DNSSEC の有無。
-- GitHub: `specdojo.org` が verified domain になっているか、specdojo-cli の `github-pages` の environment の今の許可。
+- Cloudflare: アカウント、ゾーンの plan と ID、管理者の連絡先。
+- onamae.com: 契約者の情報、契約の期限と自動更新、支払いの方法。
+- GitHub: organization の owner と Pages の設定を変えられるアカウント。
+
+利用者が管理画面で確かめること（2026-12-11 時点）:
+
+- 公開の DNS に `_github-pages-challenge-specdojo.specdojo.org` の TXT レコードが無い。specdojo organization の Settings → Pages で `specdojo.org` が Verified かを確かめ、無ければ「GitHub の verified domain を足す」の手順で足す。
+- `projects.specdojo.org` の CNAME はまだ無い（PJR-56GF の公開で足す）。
 
 ## 10. 参照
 
