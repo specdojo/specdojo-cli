@@ -20,6 +20,7 @@ import {
   createPipelineState,
   pipelineStateLocation,
   readPipelineState,
+  recordedRunCommitBodies,
   updatePipelineStage,
   writePipelineState,
   type PipelineState,
@@ -64,6 +65,7 @@ import { qualifyTaskId } from "../shared.js";
 import {
   configuredProductRepos,
   integrationBranchOverrideRecord,
+  productCommitBodyRequests,
   reserveProductBranches,
   withProductRepoPrompt,
 } from "../task-repos.js";
@@ -451,8 +453,14 @@ async function integrateRegisterWorktreeRun(
       (worktree.repos?.length ?? 0) > 0
         ? loadConfig(repoRoot).config?.projects[projectId]
         : undefined;
+    // PJR-3KWM: executor の報告にある本文は、`repos[].commit_body` のリポジトリの commit にだけ入る。
+    const commitBodies =
+      (worktree.repos?.length ?? 0) > 0
+        ? recordedRunCommitBodies(worktree.path, params.pipelineStatePath)
+        : new Map<string, string>();
     const productMessage = (product: ProductWorktree, kind: "commit" | "merge"): string =>
       registerProductMessage({
+        body: kind === "commit" ? commitBodies.get(product.name) : undefined,
         projectId,
         item,
         ticketPath,
@@ -1079,6 +1087,13 @@ export async function runSingleRegisterItemWorktree(
       productTargetHints: registerProductTargetHints(item),
       providerConcurrencyGate: context.providerConcurrencyGate,
       productWorktrees: worktree.repos,
+      productCommitBodies:
+        (worktree.repos?.length ?? 0) > 0
+          ? productCommitBodyRequests(
+              worktree.repos,
+              loadConfig(repoRoot).config?.projects[projectId]?.repos,
+            )
+          : undefined,
       ...(integrationBranchOverrides ? { integrationBranchOverrides } : {}),
       runId: pipelineRunId,
       preparationStage: preparationState?.stages.prepare,

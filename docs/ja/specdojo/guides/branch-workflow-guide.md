@@ -368,6 +368,8 @@ GitHub flow で register の worktree 実行ごとにトピックを変える場
 
 プロダクト側の exec branch 上の commit と merge commit には trace key `Refs: <project-id>:<item-id>` が付き、追跡は SHA ではなくこの trace key で行います。merge の方式ごとの `Refs:` と記録した SHA の残り方、squash merge で `Refs:` を残す設定、`git log --grep` による確認は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] の「result によるトレーサビリティ」を正本とします。
 
+上流へ PR を出すリポジトリでは、`repos[].commit_body` を `true` にすると、executor が書いた変更の理由と要点が commit の本文に入り、push の前に本文を書き直さずに PR へ出せます。本文には登録簿の ID を書かず、ID は最後の `Refs:` の行だけに残ります。設定と本文の整え方は [[specdojo:specdojo-config-reference]] の「`repos`のキー」を参照してください。
+
 ### 10.3. 両方のリポジトリを develop 1 本で運用する
 
 [[specdojo:git-branching-standard|Git ブランチ運用標準]] の「別リポジトリ構成のブランチ」に沿って、プロジェクトリポジトリの全 project とプロダクトリポジトリの統合先を `develop` にします。

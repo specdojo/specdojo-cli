@@ -380,6 +380,34 @@ export function recordedRunValidations(
   }
 }
 
+/**
+ * Product commit bodies the executor reported for this run (PJR-3KWM), keyed by repository name.
+ * Empty when the state or evidence is unreadable, so the commit keeps the legacy shape.
+ */
+export function recordedRunCommitBodies(
+  worktreePath: string,
+  statePath: string | undefined,
+): Map<string, string> {
+  const bodies = new Map<string, string>();
+  if (!statePath || !existsSync(statePath)) return bodies;
+  try {
+    const state = readPipelineState(statePath);
+    const ref = state.stages.executor.artifact_ref;
+    const evidencePath = ref ? resolveArtifactRef(worktreePath, ref) : null;
+    if (!evidencePath || !existsSync(evidencePath)) return bodies;
+    const evidence: unknown = JSON.parse(readFileSync(evidencePath, "utf8"));
+    if (!isExecutorEvidence(evidence, state.task_id, state.run_id)) return bodies;
+    for (const entry of Array.isArray(evidence.commit_bodies) ? evidence.commit_bodies : []) {
+      if (typeof entry?.repo === "string" && typeof entry.body === "string" && entry.body.trim()) {
+        bodies.set(entry.repo, entry.body);
+      }
+    }
+  } catch {
+    // 読めない本文は書かなかった扱い（従来の形で commit する）。
+  }
+  return bodies;
+}
+
 function isExecutorEvidence(value: unknown, taskId: string, runId: string): value is ExecEvidence {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const evidence = value as Partial<ExecEvidence>;

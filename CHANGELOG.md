@@ -7,6 +7,7 @@ SpecDojo の利用者に影響する変更を記録します。
 ### 追加
 
 - `guarded-push --repo <name> --branch <preview_branch>` で、プロダクトリポジトリの統合ブランチの先端を、設定の `repos[].preview_branch`（例: `site/next`）で宣言した公開用のブランチへ fast-forward だけで送れるようにしました。巻き戻し・分岐・統合ブランチ以外を元にした送信（`--from`）は止まります。`--dry-run` は送る元の行（`Source:`）も表示します。`preview_branch` を統合ブランチ・`main` などの予約された名前で宣言した設定は、読み込み時にエラーになります（PJR-J0WP）。
+- `exec run --register` がプロダクトへ積む commit に、変更の理由と要点の本文を入れられるようにしました。設定の `repos[].commit_body` を `true` にしたリポジトリでは、executor が報告の `commit_bodies` 欄に書いた本文を、1 行目と `Refs:` の行の間に入れます。本文の言語や書き方の決まりは `repos[].commit_body_instructions` で足せます。本文の `Refs:` の行は取り除き、1 行を 100 文字以内に折り返します。設定しないリポジトリと、executor が本文を書かなかった commit は従来どおり 1 行目と `Refs:` の行だけです（PJR-3KWM）。
 
 ## [0.15.1] - 2026-12-09
 

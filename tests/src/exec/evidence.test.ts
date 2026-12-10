@@ -102,6 +102,34 @@ describe("executor evidence", () => {
     ).toEqual([]);
   });
 
+  // PJR-3KWM: プロダクトの commit の本文の欄。壊れた項目は落とし、同じリポジトリは最後の本文を使う。
+  it("parses bounded product commit bodies and drops malformed entries", () => {
+    const report = (commit_bodies: unknown) =>
+      parseExecutorReport(
+        `<specdojo_executor_evidence>${JSON.stringify({ commit_bodies })}</specdojo_executor_evidence>`,
+      );
+    expect(
+      report([
+        { repo: "app1", body: "  First reason.  " },
+        { repo: "app2", body: "Uses api_key=do-not-store" },
+        { repo: "app1", body: "Second reason." },
+        { repo: "App1", body: "invalid name" },
+        { repo: "app3", body: " " },
+        { repo: "app4" },
+        null,
+        "app5",
+      ]).commitBodies,
+    ).toEqual([
+      { repo: "app2", body: "Uses api_key=[REDACTED]" },
+      { repo: "app1", body: "Second reason." },
+    ]);
+    for (const commitBodies of [undefined, null, "body", {}, []]) {
+      expect(report(commitBodies).commitBodies).toBeUndefined();
+    }
+    const bounded = report([{ repo: "app1", body: "あ".repeat(8_001) }]).commitBodies;
+    expect(bounded?.[0]?.body).toHaveLength(8_000);
+  });
+
   it("accepts a requires_human validation in executor evidence", () => {
     const stdout = [
       "<specdojo_executor_evidence>",
@@ -334,6 +362,19 @@ describe("executor evidence", () => {
     expect(validate({ ...evidence, completion_status: "unknown" })).toBe(false);
     for (const handoff of [[""], ["x".repeat(4_001)], Array(101).fill("note"), "note"]) {
       expect(validate({ ...evidence, handoff })).toBe(false);
+    }
+    expect(
+      validate({ ...evidence, commit_bodies: [{ repo: "app1", body: "Reason." }] }),
+      JSON.stringify(validate.errors),
+    ).toBe(true);
+    for (const commit_bodies of [
+      [{ repo: "App1", body: "Reason." }],
+      [{ repo: "app1", body: "" }],
+      [{ repo: "app1" }],
+      [{ repo: "app1", body: "Reason.", extra: true }],
+      "Reason.",
+    ]) {
+      expect(validate({ ...evidence, commit_bodies })).toBe(false);
     }
     expect(
       validate({

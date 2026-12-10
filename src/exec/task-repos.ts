@@ -775,12 +775,72 @@ export function productRepoPromptSection(
   ].join("\n");
 }
 
+/** A product repository whose commits carry an executor-written body (`repos[].commit_body`). */
+export type ProductCommitBodyRequest = {
+  name: string;
+  /** `repos[].commit_body_instructions`, appended verbatim to the common rules. */
+  instructions?: string;
+};
+
+/** Product repositories of a task that set `repos[].commit_body: true`, in declaration order. */
+export function productCommitBodyRequests(
+  products: readonly Pick<ProductWorktree, "name">[] | undefined,
+  repos: readonly SpecDojoRepoConfig[] | undefined,
+): ProductCommitBodyRequest[] {
+  return (products ?? []).flatMap((product) => {
+    const repo = repos?.find((candidate) => candidate.name === product.name);
+    if (repo?.commit_body !== true) return [];
+    const instructions = repo.commit_body_instructions?.trim();
+    return [{ name: product.name, ...(instructions ? { instructions } : {}) }];
+  });
+}
+
+/**
+ * Prompt section asking the executor for product commit bodies (PJR-3KWM). Empty when no product
+ * repository of the task sets `commit_body`, so existing prompts are unchanged.
+ */
+export function productCommitBodyPromptSection(
+  requests: readonly ProductCommitBodyRequest[] | undefined,
+): string {
+  if (!requests || requests.length === 0) return "";
+  const names = requests.map((request) => `\`${request.name}\``).join(", ");
+  const extra = requests.flatMap((request) =>
+    request.instructions
+      ? ["", `Additional rules for \`${request.name}\`:`, "", request.instructions]
+      : [],
+  );
+  return [
+    "",
+    "# Product commit bodies",
+    "",
+    `The runner commits your changes in ${names} with a body you write. For each of these ` +
+      "repositories that you changed, add an entry to the report's optional `commit_bodies` " +
+      'array: `{"repo":"<name>","body":"<text>"}`. The runner puts the body between the ' +
+      "commit subject and the `Refs:` trailer that it adds itself.",
+    "",
+    "- Explain why the change was needed and summarize what changed, for upstream reviewers " +
+      "who read the commit or a pull request built from it.",
+    "- Write for readers who do not know this project's task tracking. Do not mention register " +
+      "IDs (such as `PJR-XXXX`), tickets, plans, results, or SpecDojo internal terms, and do not " +
+      "write a `Refs:` line.",
+    "- Plain text, paragraphs separated by a blank line, lines up to 100 characters. Do not " +
+      "repeat the subject line.",
+    "- Omit the entry for a repository you did not change. Without an entry, the commit keeps " +
+      "its subject and `Refs:` trailer only.",
+    ...extra,
+    "",
+  ].join("\n");
+}
+
 /** Append productRepoPromptSection to a prompt (unchanged without product worktrees). */
 export function withProductRepoPrompt(
   prompt: string,
   products: readonly Pick<ProductWorktree, "name" | "path">[] | undefined,
+  commitBodies?: readonly ProductCommitBodyRequest[],
 ): string {
-  const section = productRepoPromptSection(products);
+  const section = `${productRepoPromptSection(products)}${productCommitBodyPromptSection(
+    commitBodies,
+  )}`;
   return section ? `${prompt.trimEnd()}\n${section}` : prompt;
 }
 
