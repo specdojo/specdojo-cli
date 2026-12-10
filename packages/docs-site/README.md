@@ -48,6 +48,30 @@ kata からリンクされる guide / reference）のうち、利用リポジト
 `[[id]]` と `[[<リポジトリ名>:<id>]]` で引けます。private のリポジトリを取り込むと公開のサイトに出ます。
 詳細は SpecDojo の設定リファレンスの「文書サイトへの取り込み」を参照してください。
 
+project の文書だけを別のサイトとして公開する場合は、環境変数 `SPECDOJO_DOCS_SCOPE=projects` で組み立てます。
+`docs/<locale>/projects/` と入口のページだけを載せ、package の SpecDojo の文書と `repos` のプロダクトの文書は
+ステージングしません。そこへの wikilink と Markdown のリンクは次の先へ向けます。どれも設定しないときは従来どおり
+すべてを載せます。
+
+- `SPECDOJO_DOCS_PRODUCT_SITE_URL`: SpecDojo の文書と、`site` を宣言したリポジトリの文書を載せたサイトの URL。
+  既定は `https://docs.specdojo.org/`。
+- `SPECDOJO_DOCS_PRODUCT_LINKS`: リポジトリ名ごとのリンク先の JSON。`"site"` は上のサイトの `/ja/product/...`、
+  URL（`https://github.com/<owner>/<repo>/blob/<branch>`）はそのファイル表示へ向けます。宣言しないリポジトリ
+  （private のものなど）の文書へはリンクしません。
+- `SPECDOJO_DOCS_SOURCE_REPOSITORY_URL`・`SPECDOJO_DOCS_SOURCE_BRANCH`: サイトから外した実行記録（plan・result）の
+  正本のリポジトリの URL と既定のブランチ。`SPECDOJO_DOCS_SOURCE_PROJECT_BRANCHES` は project ごとのブランチの JSON
+  （例: `{"prj-0002":"project/prj-0002/develop"}`）です。
+- `SPECDOJO_DOCS_SPECDOJO_SOURCE_URL`: 上のサイトにページの無い SpecDojo の文書（id の無い YAML）の正本の URL。
+  既定は `https://github.com/specdojo/specdojo-cli/blob/main`。
+
+この範囲では、wikilink を次の順でも引きます。どれでも決まらないときは、今までどおり警告します。
+
+- id を持たない SpecDojo の文書（exec のテンプレートなど）は `[[specdojo:<ファイル名>]]` で引きます。
+  OpenAPI 形式の YAML は `x-spec-meta` の id を読みます。
+- project の文書に無い project 修飾の id（`[[prj-0001:cdfd-overview]]`）は、プロダクトの文書の同じ id へ向けます。
+- 同じ id が複数のプロダクトのリポジトリにあるときは、リンクを書いた文書の project が `repos` に宣言した
+  リポジトリを選びます。それでも決まらないときは決め打ちせず警告します。`[[<リポジトリ名>:<id>]]` はそのリポジトリを指します。
+
 利用リポジトリに `docs/index.md` が無いときは、サイトのトップ（`/<base>/`）として SpecDojo の文書と
 `.specdojo/specdojo.config.json` の project ごとのトップへのリンクを置いたページを、ステージングに用意します。
 `docs/` 配下にある project のトップ（`/ja/projects/<project-id>/`）に `index.md` が無いときも、
