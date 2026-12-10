@@ -370,6 +370,8 @@ GitHub flow で register の worktree 実行ごとにトピックを変える場
 
 上流へ PR を出すリポジトリでは、`repos[].commit_body` を `true` にすると、executor が書いた変更の理由と要点が commit の本文に入り、push の前に本文を書き直さずに PR へ出せます。本文には登録簿の ID を書かず、ID は最後の `Refs:` の行だけに残ります。設定と本文の整え方は [[specdojo:specdojo-config-reference]] の「`repos`のキー」を参照してください。
 
+review の項目を流し直すと、同じ項目の commit が統合先に積み重なります。`repos[].rerun_commit` を `fixup` にすると、流し直しの commit が `fixup! <最初の commit の 1 行目>` になり、PR 用のブランチの上で `git rebase -i --autosquash <base>` を実行すれば最初の commit に畳めます。統合先の履歴は書き換えず、`merge` の統合でも merge commit を除いて畳めます。設定と統合方式ごとの扱いは同じく「`repos`のキー」を参照してください。
+
 ### 10.3. 両方のリポジトリを develop 1 本で運用する
 
 [[specdojo:git-branching-standard|Git ブランチ運用標準]] の「別リポジトリ構成のブランチ」に沿って、プロジェクトリポジトリの全 project とプロダクトリポジトリの統合先を `develop` にします。

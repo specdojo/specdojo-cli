@@ -486,6 +486,24 @@ describe("loadConfig with repos", () => {
     ).toContain(message);
   });
 
+  // PJR-AHZK: 流し直しの commit の形。
+  it.each(["numbered", "fixup"])("loads rerun_commit %s", (value) => {
+    const repo = { name: "app1", path: "../app1", rerun_commit: value };
+    writeConfig({ "prj-0001": withRepos([repo]) });
+    expect(loadConfig(root).config?.projects["prj-0001"].repos).toEqual([repo]);
+  });
+
+  it.each(["amend", "", true])("rejects rerun_commit %j", (value) => {
+    expect(
+      validateProjectRepos(
+        "prj-0001",
+        withRepos([{ name: "app1", path: "../app1", rerun_commit: value }]),
+        ["prj-0001"],
+        root,
+      ).join("\n"),
+    ).toContain("rerun_commit must be one of: numbered, fixup");
+  });
+
   it("loads a project without repos exactly as before", () => {
     const project = {
       base_path: "docs/ja/projects/prj-0001",

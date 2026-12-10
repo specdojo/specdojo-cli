@@ -137,6 +137,19 @@ describe("specdojo-config.schema.yaml", () => {
     }
   });
 
+  // PJR-AHZK
+  it.each(["numbered", "fixup"])("accepts rerun_commit %s", (value) => {
+    expect(
+      validate(configWithRepos([{ name: "app1", path: "../app1", rerun_commit: value }])),
+    ).toBe(true);
+  });
+
+  it.each(["amend", "", true, 1])("rejects rerun_commit %j", (value) => {
+    expect(
+      validate(configWithRepos([{ name: "app1", path: "../app1", rerun_commit: value }])),
+    ).toBe(false);
+  });
+
   it.each(["merge", "branch-only", "ff"])("accepts product integration_strategy %s", (strategy) => {
     expect(
       validate(
