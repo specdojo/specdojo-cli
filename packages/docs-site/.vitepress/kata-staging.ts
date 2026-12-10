@@ -15,6 +15,8 @@ import { writeDefaultIndexPages } from "./default-index-pages.js";
 import { isExecRecordPath } from "./exec-record-paths.js";
 import { stageProductRepoDocs } from "./product-repos.js";
 import type { ProductRepo, StagedProductRepo, Warn } from "./product-repos.js";
+import { isProjectsScopeStagedFile } from "./site-scope.js";
+import type { SiteScope } from "./site-scope.js";
 
 // package 参照中（eject していない）の kata は利用リポジトリの docs/ 配下に存在しない。
 // VitePress の srcDir は 1 つしか指定できないため、ビルド前に利用側 docs と package 側文書を
@@ -202,6 +204,9 @@ function pruneStaging(directory: string, root: string, expected: Set<string>): b
 export type KataStagingOptions = {
   // docs/ja/product/<name>/ へ取り込むプロダクトのリポジトリ。省略時は取り込まない。
   productRepos?: readonly ProductRepo[];
+  // projects では project の文書（docs/<locale>/projects/）とサイトの入口だけを写し、
+  // package の SpecDojo の文書とプロダクトの文書を写さない（PJR-56GF）。省略時は all。
+  scope?: SiteScope;
   warn?: Warn;
 };
 
@@ -212,10 +217,14 @@ export function stageBundledKata(
   const stagingRoot = path.join(workspaceRoot, KATA_STAGING_DIR_NAME);
   mkdirSync(path.join(stagingRoot, "docs"), { recursive: true });
   const workspaceDocs = path.join(workspaceRoot, "docs");
+  const projectsOnly = options.scope === "projects";
+  const isScopedOut = (relativePath: string): boolean =>
+    projectsOnly && !isProjectsScopeStagedFile(relativePath);
   const expected = new Set<string>([".gitignore"]);
   const workspaceFiles = new Map<string, string>();
   collectDocs(workspaceDocs, "docs", workspaceFiles);
   for (const [relativePath, from] of workspaceFiles) {
+    if (isScopedOut(relativePath)) continue;
     expected.add(relativePath);
     copyIfChanged(from, path.join(stagingRoot, relativePath));
   }
@@ -225,8 +234,9 @@ export function stageBundledKata(
 
   let staged = 0;
   let ejected = 0;
+  // projects でも packageRoot は返す（SpecDojo の文書への wikilink を外の URL へ引くのに使う）。
   for (const relativeDir of KATA_RELATIVE_DIRS) {
-    if (!packageRoot) break;
+    if (!packageRoot || projectsOnly) break;
     const bundledDir = path.join(packageRoot, relativeDir);
     const repositoryDir = path.join(workspaceRoot, relativeDir);
     for (const file of relativeFilesBelow(bundledDir)) {
@@ -244,7 +254,7 @@ export function stageBundledKata(
   const productRepos = stageProductRepoDocs(
     workspaceRoot,
     stagingRoot,
-    options.productRepos ?? [],
+    projectsOnly ? [] : (options.productRepos ?? []),
     options.warn,
   );
   for (const repo of productRepos) for (const file of repo.files) expected.add(file);
@@ -264,7 +274,7 @@ export function stageBundledKata(
     const withinDocs = path.relative(workspaceDocs, file);
     if (withinDocs === "" || withinDocs.startsWith("..") || path.isAbsolute(withinDocs)) return;
     // 起動時の一括の複製と同じく、実行の記録やロックのファイルは閲覧用ツリーへ写さない。
-    if (isStagingSkippedFile(relativePath)) return;
+    if (isStagingSkippedFile(relativePath) || isScopedOut(relativePath)) return;
     const destination = path.join(stagingRoot, relativePath);
     // 存在を確かめてから写す間にも消えうる（実行中の run の一時ファイルなど）ため、
     // 写してみて ENOENT なら消えたものとして扱う。

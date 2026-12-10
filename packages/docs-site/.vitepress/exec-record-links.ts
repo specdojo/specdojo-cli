@@ -5,7 +5,55 @@ import { isTrashedSitePath } from "./trash-paths.js";
 export type GitHubSource = {
   repositoryUrl: string;
   branch: string;
+  // project ごとのブランチ（project id → branch）。project の文書を別のブランチから重ねて
+  // 組み立てたサイト（PJR-56GF）で、docs/<locale>/projects/<id>/ の正本をそのブランチへ向ける。
+  projectBranches?: Readonly<Record<string, string>>;
 };
+
+export const DEFAULT_GITHUB_SOURCE: GitHubSource = {
+  repositoryUrl: "https://github.com/specdojo/specdojo-cli",
+  branch: "main",
+};
+
+// サイトから除外した文書の正本の置き場を環境変数から決める。未設定なら docs.specdojo.org の値。
+// - SPECDOJO_DOCS_SOURCE_REPOSITORY_URL: リポジトリの URL（https://github.com/<owner>/<repo>）
+// - SPECDOJO_DOCS_SOURCE_BRANCH: 既定のブランチ
+// - SPECDOJO_DOCS_SOURCE_PROJECT_BRANCHES: project id → branch の JSON
+export function resolveGitHubSource(env: NodeJS.ProcessEnv = process.env): GitHubSource {
+  const repositoryUrl = env.SPECDOJO_DOCS_SOURCE_REPOSITORY_URL?.trim();
+  if (repositoryUrl && !/^https?:\/\//.test(repositoryUrl)) {
+    throw new Error(
+      `SPECDOJO_DOCS_SOURCE_REPOSITORY_URL must start with http:// or https://: ${repositoryUrl}`,
+    );
+  }
+  const branch = env.SPECDOJO_DOCS_SOURCE_BRANCH?.trim();
+  const rawProjectBranches = env.SPECDOJO_DOCS_SOURCE_PROJECT_BRANCHES?.trim();
+  let projectBranches: Record<string, string> | undefined;
+  if (rawProjectBranches) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(rawProjectBranches);
+    } catch {
+      parsed = undefined;
+    }
+    if (
+      typeof parsed !== "object" ||
+      parsed === null ||
+      Array.isArray(parsed) ||
+      !Object.values(parsed).every((value) => typeof value === "string" && value.trim() !== "")
+    ) {
+      throw new Error(
+        "SPECDOJO_DOCS_SOURCE_PROJECT_BRANCHES must be a JSON object of project id to branch",
+      );
+    }
+    projectBranches = parsed as Record<string, string>;
+  }
+  return {
+    repositoryUrl: repositoryUrl || DEFAULT_GITHUB_SOURCE.repositoryUrl,
+    branch: branch || DEFAULT_GITHUB_SOURCE.branch,
+    ...(projectBranches ? { projectBranches } : {}),
+  };
+}
 
 type WikilinkTarget = {
   displayText: string;
@@ -32,7 +80,9 @@ function isSourceOnlyPath(repositoryPath: string): boolean {
 
 function githubBlobUrl(repositoryPath: string, source: GitHubSource): string {
   const repositoryUrl = source.repositoryUrl.replace(/\/+$/, "");
-  return `${repositoryUrl}/blob/${source.branch}/${repositoryPath}`;
+  const projectId = repositoryPath.match(/^docs\/[^/]+\/projects\/([^/]+)\//)?.[1];
+  const branch = (projectId && source.projectBranches?.[projectId]) || source.branch;
+  return `${repositoryUrl}/blob/${branch}/${repositoryPath}`;
 }
 
 function toRepositoryPath(currentRelPath: string, hrefPath: string): string | undefined {
