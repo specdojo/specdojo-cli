@@ -770,8 +770,8 @@ supersedes:
 - 対応先が `docs/ja/product/**` でも `docs/ja/projects/<project-id>/**` でもない場合はエラーで終了する（対象外の配置）。
 
 ```sh
-specdojo deliverable trash --project prj-0001 --local-id cdfd-register-operation --dry-run
-specdojo deliverable trash --project prj-0001 --local-id cdfd-register-operation
+specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation --dry-run
+specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation
 ```
 
 ## 10. NGパターン

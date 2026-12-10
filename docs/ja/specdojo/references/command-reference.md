@@ -414,10 +414,10 @@ project の `repos` に SpecDojo 本体のリポジトリ（型のディレク�
 
 `deliverable` はカタログが指す、人が編集する成果物ファイル本体を扱います。
 
-| コマンド               | 用途                                                                    | 例                                                                                 |
-| ---------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `deliverable scaffold` | `dct-*.yaml` が指す成果物ファイル本体を生成する                         | `specdojo deliverable scaffold --project prj-0001`                                 |
-| `deliverable trash`    | 非推奨化した成果物ファイルを `trash` ディレクトリへ移動する（idは不変） | `specdojo deliverable trash --project prj-0001 --local-id cdfd-register-operation` |
+| コマンド               | 用途                                                                    | 例                                                                          |
+| ---------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `deliverable scaffold` | `dct-*.yaml` が指す成果物ファイル本体を生成する                         | `specdojo deliverable scaffold --project prj-0001`                          |
+| `deliverable trash`    | 非推奨化した成果物ファイルを `trash` ディレクトリへ移動する（idは不変） | `specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation` |
 
 主要オプション:
 
