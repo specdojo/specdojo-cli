@@ -11,7 +11,7 @@ const WORK_TABLE_HEADING_RE = ticketHeadingRegex(TICKET_HEADING.workItems);
 const PLACEHOLDER_CELLS = new Set(["", "-", "_TODO_"]);
 const DONE_STATE = "done";
 
-function splitTableRow(line: string): string[] {
+export function splitTableRow(line: string): string[] {
   const trimmed = line.trim().replace(/^\|/, "").replace(/\|$/, "");
   // `\|` はセル内の文字であり、列の区切りではない。
   return trimmed.split(/(?<!\\)\|/).map((cell) => cell.trim());
@@ -22,24 +22,52 @@ function hasTodoMarker(cell: string): boolean {
   return cell.replace(/`[^`]*`/g, "").includes("_TODO_");
 }
 
-function isSeparatorRow(cells: string[]): boolean {
+export function isSeparatorRow(cells: string[]): boolean {
   return cells.length > 0 && cells.every((cell) => /^:?-{3,}:?$/.test(cell));
 }
 
-function workTableLines(content: string): string[] {
-  const body = content.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
-  const lines = body.split(/\r?\n/);
-  const heading = lines.findIndex((line) => WORK_TABLE_HEADING_RE.test(line));
-  if (heading < 0) return [];
-  const section: string[] = [];
-  for (const line of lines.slice(heading + 1)) {
-    if (/^##\s+/.test(line)) break;
-    section.push(line);
+export type WorkTableLocation = {
+  /** 表の先頭行（見出し行）の、本文全体での行番号（0 始まり）。 */
+  start: number;
+  /** 表の末尾の次の行番号。 */
+  end: number;
+  lines: string[];
+  eol: string;
+  allLines: string[];
+};
+
+// 「作業内容」章の最初の表を、本文全体の行番号つきで探す。表が無ければ undefined。
+export function locateWorkTable(content: string): WorkTableLocation | undefined {
+  const eol = content.includes("\r\n") ? "\r\n" : "\n";
+  const allLines = content.split(/\r?\n/);
+  // frontmatter の中は章の見出しとして読まない。
+  let offset = 0;
+  if (allLines[0] === "---") {
+    const close = allLines.findIndex((line, index) => index > 0 && line === "---");
+    if (close > 0) offset = close + 1;
   }
-  const start = section.findIndex((line) => line.trim().startsWith("|"));
-  if (start < 0) return [];
-  const endOffset = section.slice(start).findIndex((line) => !line.trim().startsWith("|"));
-  return section.slice(start, endOffset < 0 ? undefined : start + endOffset);
+  const heading = allLines.findIndex(
+    (line, index) => index >= offset && WORK_TABLE_HEADING_RE.test(line),
+  );
+  if (heading < 0) return undefined;
+  let sectionEnd = allLines.length;
+  for (let index = heading + 1; index < allLines.length; index++) {
+    if (/^##\s+/.test(allLines[index] ?? "")) {
+      sectionEnd = index;
+      break;
+    }
+  }
+  const sectionLines = allLines.slice(heading + 1, sectionEnd);
+  const startRel = sectionLines.findIndex((line) => line.trim().startsWith("|"));
+  if (startRel < 0) return undefined;
+  const endRel = sectionLines.slice(startRel).findIndex((line) => !line.trim().startsWith("|"));
+  const start = heading + 1 + startRel;
+  const end = endRel < 0 ? sectionEnd : start + endRel;
+  return { start, end, lines: allLines.slice(start, end), eol, allLines };
+}
+
+function workTableLines(content: string): string[] {
+  return locateWorkTable(content)?.lines ?? [];
 }
 
 // 状態が done でない行は、メモに残した理由があれば通す。理由のない行と、どの列であれ
