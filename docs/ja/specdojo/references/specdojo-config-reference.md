@@ -301,6 +301,7 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
 | `merge_message_template`   | 任意 | `exec(register {id}): {title}` | register の exec がプロダクトへ積む merge commit のメッセージを指定します。改行で本文も指定できます。                                |
 | `commit_body`              | 任意 | `false`                        | `true` にすると、executor が報告した変更の理由と要点を、register の exec がプロダクトへ積む commit の本文に入れます。                |
 | `commit_body_instructions` | 任意 | なし                           | 本文の言語や書き方の決まりです。executor への指示に足します。`commit_body` が `true` のときだけ指定できます。                        |
+| `rerun_commit`             | 任意 | `numbered`                     | 同じ項目を流し直したときの commit の形です。`numbered` は 1 行目に `(run N)` を付け、`fixup` は `fixup!` の commit にします。        |
 
 register の worktree 実行では、`exec run --integration-branch <repo>=<branch>` により `integration_branch` を run ごとに上書きできます。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。指定方法、ローカルブランチの検査、並列実行と再開時の扱いは [[specdojo:command-reference]] を参照してください。
 
@@ -325,7 +326,7 @@ register の worktree 実行では、`exec run --integration-branch <repo>=<bran
 | `{branch}`  | そのプロダクトの実際の作業ブランチ名                                                    |
 | `{target}`  | run の上書きを含む、そのプロダクトの実際の統合先                                        |
 
-commit／merge の scope が空のときは、テンプレートに書いた `({scope})` を括弧ごと取り除きます。たとえば `{type}({scope}): {title}` は `feat: 機能追加` になります。commit のテンプレートは空白と改行を 1 つの空白にまとめて 1 行にします。merge のテンプレートは本文の改行を保ちます。どちらも 1 行目は従来どおり最大 100 文字（超過時は末尾を `…` にして切り詰める）です。同じ項目を `--force-restart` や `--resume` で流し直したときは、作業 worktree の履歴に同じ項目の `Refs:` を持つ merge でない commit がすでにあれば、commit の 1 行目の末尾に空白と `(run N)`（N は 2 回目以降の通番）を付けます。テンプレートの有無にかかわらず付き、1 行目が 100 文字を超える場合は title 側を切り詰めて番号を残します。1 回目の commit と merge メッセージには付きません。本文の末尾には設定にかかわらず `Refs: <project-id>:<ID>` を付けます。テンプレート自身に同じ `Refs:` 行があっても、末尾に 1 回だけ置きます。
+commit／merge の scope が空のときは、テンプレートに書いた `({scope})` を括弧ごと取り除きます。たとえば `{type}({scope}): {title}` は `feat: 機能追加` になります。commit のテンプレートは空白と改行を 1 つの空白にまとめて 1 行にします。merge のテンプレートは本文の改行を保ちます。どちらも 1 行目は従来どおり最大 100 文字（超過時は末尾を `…` にして切り詰める）です。同じ項目を `--force-restart` や `--resume` で流し直したときは、作業 worktree の履歴に同じ項目の `Refs:` を持つ merge でない commit がすでにあれば、commit の 1 行目の末尾に空白と `(run N)`（N は 2 回目以降の通番）を付けます。テンプレートの有無にかかわらず付き、1 行目が 100 文字を超える場合は title 側を切り詰めて番号を残します。1 回目の commit と merge メッセージには付きません（`rerun_commit` が `fixup` のときの形は後述）。本文の末尾には設定にかかわらず `Refs: <project-id>:<ID>` を付けます。テンプレート自身に同じ `Refs:` 行があっても、末尾に 1 回だけ置きます。
 
 git-flow で develop へローカル統合する場合の `repos` 要素の例です。作業ブランチは `feature/{topic}` とし、`ff` で早送りだけを許可する例です。`merge_message_template` は `integration_strategy` を `merge` にした場合に使います。
 
@@ -368,6 +369,22 @@ Refs: prj-0001:PJR-AB12
 - executor への指示は、本文を上流の読み手に通じる言葉で書き、登録簿の ID・個票・plan・result・SpecDojo の内部の用語と `Refs:` の行を書かないことを求めます。言語や書き方の決まりは `commit_body_instructions` で足します（例: `"Write the body in English."`）。
 - runner は本文の `Refs:` で始まる行を取り除き、行末の空白と連続する空行を整え、1 行を 100 文字以内に折り返します（commitlint の `body-max-line-length`）。`Refs: <project-id>:<item-id>` の行は、どの設定でも最後に 1 行だけ残ります。
 - executor が本文を書かなかったリポジトリ、`commit_body` を指定しないリポジトリ、executor/reporter の pipeline を使わない run の commit は、従来どおり 1 行目と `Refs:` の行だけです。
+
+`rerun_commit` を `fixup` にしたリポジトリでは、同じ項目を流し直したときの commit の 1 行目を `fixup! <同じ項目の最初の commit の 1 行目>` にします。PR の前に `git rebase -i --autosquash` で最初の commit に畳めます。runner は統合先の履歴を書き換えません。前の commit に畳む（amend する）形は用意していません。
+
+- 最初の commit は、作業 worktree の履歴にある同じ項目の `Refs:` を持つ merge でない commit のうち、1 行目が `fixup!` で始まらない最も古いものです。`fixup!` の 1 行目は autosquash が一致を探せるよう、100 文字を超えても切り詰めません。
+- 本文（`commit_body`）と `Refs:` の行は `numbered` と同じ形で入ります。流し直しの数え方も同じで、`fixup!` の commit も同じ項目の commit として数えます。autosquash の `fixup` は畳まれる側の commit のメッセージだけを残すため、畳んだ後の commit には最初の commit の本文と `Refs:` の行が残り、`fixup!` の commit の本文は残りません。
+- 最初の commit が見つからない場合（`fixup!` の commit だけが残っている場合など）は、`numbered` の形で commit し、理由を run の `integrate.log` と標準出力に記録します。
+- 統合方式との組み合わせは次のとおりです。`ff` では `fixup!` の commit が統合先に直に並び、`merge` では統合ごとの merge commit の間に並びます。どちらも `--rebase-merges` を付けずに rebase すると merge commit を除いて直線に並べ直し、`fixup!` の commit を最初の commit に畳みます。`branch-only` で保持した作業ブランチの上で再開した commit も同じく畳めます。保持した作業ブランチを統合先へ入れずに新しく流した run は、統合先から前の commit が見えないため 1 回目の形になります。
+
+PR の前に畳む手順の例です。`<base>` は PR の統合先（例: `upstream/main`）です。
+
+```sh
+git switch -c pr/<topic> develop
+git rebase -i --autosquash <base>
+```
+
+`git config rebase.autoSquash true` にすると `--autosquash` を省けます。統合先の `develop` 自体は書き換えず、PR 用のブランチの上で畳みます。
 
 `branch_template` の変数は上表の `{project}`・`{id}`・`{topic}`・`{type}`・`{scope}`・`{title}` の 6 個です。`{branch}`・`{target}` は使えません。`{id}` も `{topic}` も含まない値、未知の変数、不正な波括弧、空白や `..` など Git のブランチ名に使えない文字を含む値は設定エラーです。展開後の名前も開始時に Git で検証し、空の scope や空白を含む title で不正になった場合は停止します。名前の自動修正・連番付与は行いません。register 以外のタスクでは `{topic}` は task ID の小文字、`{title}` は task ID、`{type}` は `feat`、`{scope}` は空文字です。
 
