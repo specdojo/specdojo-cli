@@ -29,7 +29,7 @@ import {
   rewriteExecRecordMarkdownHref,
 } from "./exec-record-links";
 import {
-  collectProductScopeDocLinks,
+  createProductScopeLinkResolver,
   resolveSiteScope,
   rewriteProductScopeMarkdownHref,
   selectProjectsScopeDocIndex,
@@ -46,6 +46,7 @@ import {
   buildProductRepoSidebarSection,
   collectProductDocIndex,
   loadProductRepos,
+  loadProjectRepoNames,
 } from "./product-repos";
 import {
   classifyDocLink,
@@ -134,16 +135,19 @@ const docIndex: Record<string, string> = {
 const localDocIds: ReadonlySet<string> = new Set(Object.keys(docIndex));
 const externalLinkSources = loadExternalProjectLinkSources(WORKSPACE_ROOT);
 // projects では、載せない SpecDojo の文書とプロダクトの文書の id も外の URL の表に足す。
-// 別リポジトリの project の id を優先する。
+// 別リポジトリの project の id を優先する。表で引けない id（同じ id が複数のリポジトリにある、
+// 古い project 修飾の id）は、リンクを書いた文書の project から productScopeLinks.resolve で引く。
+const productScopeLinks = projectsOnly
+  ? createProductScopeLinkResolver({
+      config: siteScope,
+      packageRoot: kataStaging.packageRoot,
+      productRepos,
+      projectRepoNames: loadProjectRepoNames(WORKSPACE_ROOT),
+    })
+  : undefined;
 const externalDocLinks = selectExternalDocLinks(
   {
-    ...(projectsOnly
-      ? collectProductScopeDocLinks({
-          config: siteScope,
-          packageRoot: kataStaging.packageRoot,
-          productRepos,
-        })
-      : {}),
+    ...(productScopeLinks?.links ?? {}),
     ...collectExternalDocLinks(externalLinkSources),
   },
   localDocIds,
@@ -204,7 +208,15 @@ function collectFrontmatterDocLinks(
       return;
     }
     const docsRelPath = resolveDocRelPath(candidate);
-    if (!docsRelPath || docsRelPath === currentRelPath) return;
+    if (!docsRelPath) {
+      // frontmatter の値は id とは限らないため、決まらなくても警告しない。
+      const scoped = localDocIds.has(candidate)
+        ? undefined
+        : productScopeLinks?.resolve(candidate, currentRelPath, { warn: false });
+      if (scoped) links[candidate] = scoped.href;
+      return;
+    }
+    if (docsRelPath === currentRelPath) return;
     links[candidate] =
       resolveExecRecordWikilink(candidate, docIndex, GITHUB_SOURCE)?.href ??
       "/" + docsRelPath.replace(/\.md$/, ".html");
@@ -1261,7 +1273,13 @@ export default defineConfigWithTheme<SpecDojoThemeConfig>({
         if (!/^[a-z][a-z0-9:_-]+$/.test(id)) return false;
 
         if (!silent) {
-          const target = classifyDocLink(id, localDocIds, externalDocLinks);
+          const classified = classifyDocLink(id, localDocIds, externalDocLinks);
+          // projects では、表で引けない id をリンクを書いた文書の project から引き直す。
+          const scoped =
+            classified.kind === "unresolved"
+              ? productScopeLinks?.resolve(id, state.env?.relativePath as string | undefined)
+              : undefined;
+          const target = scoped ? { kind: "external" as const, href: scoped.href } : classified;
           const entry = target.kind === "local" ? docIndex[id] : undefined;
           const sourceLink = resolveExecRecordWikilink(inner, docIndex, GITHUB_SOURCE);
           if (sourceLink) {

@@ -11,9 +11,13 @@ import {
   KATA_STAGING_DIR_NAME,
   stageBundledKata,
 } from "../../../packages/docs-site/.vitepress/kata-staging.js";
+import { loadProjectRepoNames } from "../../../packages/docs-site/.vitepress/product-repos.js";
 import {
   DEFAULT_PRODUCT_SITE_URL,
+  DEFAULT_SPECDOJO_SOURCE_URL,
   collectProductScopeDocLinks,
+  createProductScopeLinkResolver,
+  readDocFileId,
   isProjectsScopeStagedFile,
   productSitePageUrl,
   resolveSiteScope,
@@ -35,6 +39,7 @@ describe("resolveSiteScope", () => {
       scope: "all",
       productSiteUrl: DEFAULT_PRODUCT_SITE_URL,
       productLinks: {},
+      specdojoSourceUrl: DEFAULT_SPECDOJO_SOURCE_URL,
     });
   });
 
@@ -47,6 +52,7 @@ describe("resolveSiteScope", () => {
           cli: "site",
           vscode: "https://github.com/example/vscode/blob/develop/",
         }),
+        SPECDOJO_DOCS_SPECDOJO_SOURCE_URL: "https://github.com/example/cli/blob/develop/",
       }),
     ).toEqual({
       scope: "projects",
@@ -55,6 +61,7 @@ describe("resolveSiteScope", () => {
         cli: { kind: "site" },
         vscode: { kind: "source", url: "https://github.com/example/vscode/blob/develop" },
       },
+      specdojoSourceUrl: "https://github.com/example/cli/blob/develop",
     });
   });
 
@@ -184,6 +191,197 @@ describe("collectProductScopeDocLinks", () => {
     expect(links.same).toBeUndefined();
     expect(links["a:same"]?.href).toMatch(/\/ja\/product\/x\.html$/);
     expect(links["b:same"]?.href).toMatch(/\/ja\/product\/y\.html$/);
+  });
+});
+
+describe("createProductScopeLinkResolver", () => {
+  let root: string | undefined;
+
+  afterEach(() => {
+    if (root) rmSync(root, { recursive: true, force: true });
+    root = undefined;
+  });
+
+  const prj0001Page = "ja/projects/prj-0001/controls/project-register/pjr-a.md";
+  const prj0002Page = "ja/projects/prj-0002/controls/project-register/pjr-b.md";
+
+  function setUp(): {
+    warnings: string[];
+    resolver: ReturnType<typeof createProductScopeLinkResolver>;
+  } {
+    root = mkdtempSync(join(tmpdir(), "specdojo-site-scope-resolver-"));
+    const packageRoot = join(root, "package");
+    writeFile(
+      packageRoot,
+      "docs/ja/specdojo/rulebooks/r-rulebook.md",
+      markdown("specdojo:r-rulebook"),
+    );
+    // id を持たない Markdown（exec のテンプレートなど）は製品の文書のサイトにページがある。
+    writeFile(packageRoot, "docs/ja/specdojo/exec-templates/xp-common.md", "## 共通\n");
+    // id を持たない YAML は表示のページが作られないため、正本へ向ける。
+    writeFile(packageRoot, "docs/ja/specdojo/defaults/no-id.yaml", "items: []\n");
+    // OpenAPI 形式の YAML は x-spec-meta の id を読む。
+    writeFile(
+      packageRoot,
+      "docs/ja/specdojo/samples/ifx-file-sample.yaml",
+      "# comment\nopenapi: 3.1.0\nx-spec-meta:\n  id: specdojo:ifx-file-sample\n  type: api\ninfo:\n  title: x\n",
+    );
+    const cli = join(root, "cli");
+    writeFile(cli, "docs/ja/product/010-x/cdfd-overview.md", markdown("cdfd-overview"));
+    writeFile(cli, "docs/ja/product/090-tsd/tsd-index.md", markdown("tsd-index"));
+    writeFile(cli, "docs/ja/product/090-tsd/tsd-common.md", markdown("tsd-common"));
+    const lp = join(root, "specdojo-lp");
+    writeFile(lp, "docs/ja/product/090-tsd/tsd-index.md", markdown("tsd-index"));
+    writeFile(lp, "docs/ja/product/090-tsd/tsd-common.md", markdown("tsd-common"));
+    const warnings: string[] = [];
+    const resolver = createProductScopeLinkResolver(
+      {
+        config: resolveSiteScope({
+          SPECDOJO_DOCS_SCOPE: "projects",
+          SPECDOJO_DOCS_PRODUCT_LINKS: JSON.stringify({
+            cli: "site",
+            "specdojo-lp": "https://github.com/example/lp/blob/HEAD",
+          }),
+        }),
+        packageRoot,
+        productRepos: [
+          { name: "cli", root: cli },
+          { name: "specdojo-lp", root: lp },
+        ],
+        projectRepoNames: {
+          "prj-0001": ["cli", "vscode"],
+          "prj-0002": ["specdojo-lp", "specdojo-assets"],
+          "prj-0003": ["cli", "specdojo-lp"],
+        },
+      },
+      (message) => warnings.push(message),
+    );
+    return { warnings, resolver };
+  }
+
+  it("points an old project-qualified id at the product document with the same id", () => {
+    const { resolver, warnings } = setUp();
+    expect(resolver.resolve("prj-0001:cdfd-overview", prj0001Page)?.href).toBe(
+      "https://docs.specdojo.org/ja/product/010-x/cdfd-overview.html",
+    );
+    // 同じ id が複数のリポジトリにあっても、project の repos で選べる。
+    expect(resolver.resolve("prj-0001:tsd-index", prj0001Page)?.href).toBe(
+      "https://docs.specdojo.org/ja/product/090-tsd/tsd-index.html",
+    );
+    // project 以外の修飾（specdojo:・宣言の無い名前）は読み替えない。
+    expect(resolver.resolve("specdojo:cdfd-overview", prj0001Page)).toBeUndefined();
+    expect(resolver.resolve("other:cdfd-overview", prj0001Page)).toBeUndefined();
+    // どこにも無い id は解決しない（呼び出し側が今までどおり警告する）。
+    expect(resolver.resolve("prj-0001:missing", prj0001Page)).toBeUndefined();
+    expect(warnings).toEqual([]);
+  });
+
+  it("links SpecDojo documents without a page on the product site to the source", () => {
+    const { resolver } = setUp();
+    expect(resolver.links["specdojo:r-rulebook"]?.href).toBe(
+      "https://docs.specdojo.org/ja/specdojo/rulebooks/r-rulebook.html",
+    );
+    expect(resolver.resolve("specdojo:xp-common", prj0001Page)?.href).toBe(
+      "https://docs.specdojo.org/ja/specdojo/exec-templates/xp-common.html",
+    );
+    expect(resolver.resolve("specdojo:no-id", prj0001Page)?.href).toBe(
+      `${DEFAULT_SPECDOJO_SOURCE_URL}/docs/ja/specdojo/defaults/no-id.yaml`,
+    );
+    expect(resolver.resolve("specdojo:ifx-file-sample", prj0001Page)?.href).toBe(
+      "https://docs.specdojo.org/ja/specdojo/samples/generated/ifx-file-sample.html",
+    );
+    expect(resolver.resolve("specdojo:not-in-package", prj0001Page)).toBeUndefined();
+  });
+
+  it("prefers the repositories of the linking document's project for a duplicated id", () => {
+    const { resolver, warnings } = setUp();
+    expect(resolver.links["tsd-index"]).toBeUndefined();
+    expect(resolver.resolve("tsd-index", prj0001Page)?.href).toBe(
+      "https://docs.specdojo.org/ja/product/090-tsd/tsd-index.html",
+    );
+    expect(resolver.resolve("tsd-index", prj0002Page)?.href).toBe(
+      "https://github.com/example/lp/blob/HEAD/docs/ja/product/090-tsd/tsd-index.md",
+    );
+    // リポジトリ名の付いた id は今までどおりそのリポジトリを指す。
+    expect(resolver.resolve("specdojo-lp:tsd-index", prj0001Page)?.href).toBe(
+      "https://github.com/example/lp/blob/HEAD/docs/ja/product/090-tsd/tsd-index.md",
+    );
+    expect(warnings).toEqual([]);
+
+    // project の repos でも決まらないときは決め打ちせず、文書と id の組ごとに 1 回警告する。
+    const prj0003Page = "ja/projects/prj-0003/a.md";
+    expect(resolver.resolve("tsd-common", prj0003Page)).toBeUndefined();
+    expect(resolver.resolve("tsd-common", prj0003Page)).toBeUndefined();
+    expect(resolver.resolve("tsd-common", undefined)).toBeUndefined();
+    expect(warnings).toEqual([
+      'ambiguous wikilink "[[tsd-common]]" in ja/projects/prj-0003/a.md: found in repositories cli, specdojo-lp; write "[[<repo>:tsd-common]]" to choose one',
+      'ambiguous wikilink "[[tsd-common]]" in (unknown): found in repositories cli, specdojo-lp; write "[[<repo>:tsd-common]]" to choose one',
+    ]);
+    // frontmatter の値など、警告しない引き方もできる。
+    expect(
+      resolver.resolve("tsd-common", "ja/projects/prj-0003/b.md", { warn: false }),
+    ).toBeUndefined();
+    expect(warnings).toHaveLength(2);
+  });
+});
+
+describe("readDocFileId", () => {
+  let root: string | undefined;
+
+  afterEach(() => {
+    if (root) rmSync(root, { recursive: true, force: true });
+    root = undefined;
+  });
+
+  it("reads the top-level id first, then the id in x-spec-meta", () => {
+    root = mkdtempSync(join(tmpdir(), "specdojo-site-scope-id-"));
+    writeFile(root, "a.yaml", "id: specdojo:a\nx-spec-meta:\n  id: specdojo:other\n");
+    writeFile(
+      root,
+      "b.yaml",
+      "openapi: 3.1.0\nx-spec-meta:\n\n  id: 'specdojo:b'\ninfo:\n  id: no\n",
+    );
+    writeFile(root, "c.yaml", "info:\n  id: specdojo:c\n");
+    expect(readDocFileId(join(root, "a.yaml"))).toBe("specdojo:a");
+    expect(readDocFileId(join(root, "b.yaml"))).toBe("specdojo:b");
+    expect(readDocFileId(join(root, "c.yaml"))).toBeUndefined();
+  });
+});
+
+describe("loadProjectRepoNames", () => {
+  let root: string | undefined;
+
+  afterEach(() => {
+    if (root) rmSync(root, { recursive: true, force: true });
+    root = undefined;
+  });
+
+  it("returns the repository names each project declares, with local additions", () => {
+    root = mkdtempSync(join(tmpdir(), "specdojo-site-scope-repos-"));
+    writeFile(
+      root,
+      ".specdojo/specdojo.config.json",
+      JSON.stringify({
+        projects: {
+          "prj-0002": { repos: [{ name: "specdojo-lp", path: "../lp" }] },
+          "prj-0001": {
+            repos: [
+              { name: "cli", path: "../cli" },
+              { name: "Bad Name", path: "../bad" },
+            ],
+          },
+        },
+      }),
+    );
+    writeFile(
+      root,
+      ".specdojo/specdojo.local.config.json",
+      JSON.stringify({ projects: { "prj-0001": { repos: [{ name: "vscode", path: "../vs" }] } } }),
+    );
+    expect(loadProjectRepoNames(root, {}, () => undefined)).toEqual({
+      "prj-0001": ["cli", "vscode"],
+      "prj-0002": ["specdojo-lp"],
+    });
   });
 });
 

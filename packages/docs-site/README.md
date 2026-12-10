@@ -61,6 +61,16 @@ project の文書だけを別のサイトとして公開する場合は、環境
 - `SPECDOJO_DOCS_SOURCE_REPOSITORY_URL`・`SPECDOJO_DOCS_SOURCE_BRANCH`: サイトから外した実行記録（plan・result）の
   正本のリポジトリの URL と既定のブランチ。`SPECDOJO_DOCS_SOURCE_PROJECT_BRANCHES` は project ごとのブランチの JSON
   （例: `{"prj-0002":"project/prj-0002/develop"}`）です。
+- `SPECDOJO_DOCS_SPECDOJO_SOURCE_URL`: 上のサイトにページの無い SpecDojo の文書（id の無い YAML）の正本の URL。
+  既定は `https://github.com/specdojo/specdojo-cli/blob/main`。
+
+この範囲では、wikilink を次の順でも引きます。どれでも決まらないときは、今までどおり警告します。
+
+- id を持たない SpecDojo の文書（exec のテンプレートなど）は `[[specdojo:<ファイル名>]]` で引きます。
+  OpenAPI 形式の YAML は `x-spec-meta` の id を読みます。
+- project の文書に無い project 修飾の id（`[[prj-0001:cdfd-overview]]`）は、プロダクトの文書の同じ id へ向けます。
+- 同じ id が複数のプロダクトのリポジトリにあるときは、リンクを書いた文書の project が `repos` に宣言した
+  リポジトリを選びます。それでも決まらないときは決め打ちせず警告します。`[[<リポジトリ名>:<id>]]` はそのリポジトリを指します。
 
 利用リポジトリに `docs/index.md` が無いときは、サイトのトップ（`/<base>/`）として SpecDojo の文書と
 `.specdojo/specdojo.config.json` の project ごとのトップへのリンクを置いたページを、ステージングに用意します。

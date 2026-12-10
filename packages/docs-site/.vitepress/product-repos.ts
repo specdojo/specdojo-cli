@@ -154,13 +154,13 @@ function readRepoEntries(value: unknown): RepoEntry[] {
   );
 }
 
-// 共有の設定の各 project の repos を読み、ローカルの設定の同名の path 差し替えと追加を反映する。
-// 同じ名前を複数の project が宣言した場合は、project id 順で先に出た path を使う。
-export function loadProductRepos(
+// 共有の設定の各 project の repos に、ローカルの設定の同名の path 差し替えと追加を重ねる。
+// project id 順に返す。
+function readProjectRepoEntries(
   workspaceRoot: string,
-  env: NodeJS.ProcessEnv = process.env,
-  warn: Warn = defaultWarn,
-): ProductRepo[] {
+  env: NodeJS.ProcessEnv,
+  warn: Warn,
+): Array<{ projectId: string; entries: RepoEntry[] }> {
   const shared = readJson(path.join(workspaceRoot, SHARED_CONFIG_RELATIVE_PATH), warn);
   if (!isRecord(shared) || !isRecord(shared.projects)) return [];
   const localLayers = resolveLocalConfigPaths(workspaceRoot, env)
@@ -168,7 +168,7 @@ export function loadProductRepos(
     .map((local) => (isRecord(local) && isRecord(local.projects) ? local.projects : undefined))
     .filter((projects): projects is Record<string, unknown> => projects !== undefined);
 
-  const repos = new Map<string, ProductRepo>();
+  const result: Array<{ projectId: string; entries: RepoEntry[] }> = [];
   for (const projectId of Object.keys(shared.projects).sort()) {
     const project = shared.projects[projectId];
     if (!isRecord(project)) continue;
@@ -181,6 +181,35 @@ export function loadProductRepos(
         else merged.push(override);
       }
     }
+    result.push({ projectId, entries: merged });
+  }
+  return result;
+}
+
+// project id ごとに、その project が repos で宣言したリポジトリの名前を返す（PJR-56GF）。
+// 同じ id が複数のリポジトリにある wikilink で、リンクを書いた文書の project のものを選ぶのに使う。
+export function loadProjectRepoNames(
+  workspaceRoot: string,
+  env: NodeJS.ProcessEnv = process.env,
+  warn: Warn = defaultWarn,
+): Record<string, string[]> {
+  return Object.fromEntries(
+    readProjectRepoEntries(workspaceRoot, env, warn).map(({ projectId, entries }) => [
+      projectId,
+      entries.map((entry) => entry.name).filter((name) => REPO_NAME_PATTERN.test(name)),
+    ]),
+  );
+}
+
+// 共有の設定の各 project の repos を読み、ローカルの設定の同名の path 差し替えと追加を反映する。
+// 同じ名前を複数の project が宣言した場合は、project id 順で先に出た path を使う。
+export function loadProductRepos(
+  workspaceRoot: string,
+  env: NodeJS.ProcessEnv = process.env,
+  warn: Warn = defaultWarn,
+): ProductRepo[] {
+  const repos = new Map<string, ProductRepo>();
+  for (const { projectId, entries: merged } of readProjectRepoEntries(workspaceRoot, env, warn)) {
     for (const entry of merged) {
       if (!REPO_NAME_PATTERN.test(entry.name)) {
         warn(
