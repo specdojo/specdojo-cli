@@ -27,9 +27,15 @@ export type SiteScopeConfig = {
   productSiteUrl: string;
   /** リポジトリ名ごとのリンク先。宣言の無いリポジトリへはリンクしない。 */
   productLinks: Readonly<Record<string, ProductLinkTarget>>;
+  /**
+   * 製品の文書のサイトにページの無い SpecDojo の文書の正本（".../blob/<branch>"）。
+   * package の中のパス（docs/ja/specdojo/...）を足して URL にする。
+   */
+  specdojoSourceUrl: string;
 };
 
 export const DEFAULT_PRODUCT_SITE_URL = "https://docs.specdojo.org/";
+export const DEFAULT_SPECDOJO_SOURCE_URL = "https://github.com/specdojo/specdojo-cli/blob/main";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -81,10 +87,14 @@ export function resolveSiteScope(env: NodeJS.ProcessEnv = process.env): SiteScop
   const productSiteUrl = rawSiteUrl
     ? normalizeUrl(rawSiteUrl, "SPECDOJO_DOCS_PRODUCT_SITE_URL").replace(/\/*$/, "/")
     : DEFAULT_PRODUCT_SITE_URL;
+  const rawSpecdojoSourceUrl = env.SPECDOJO_DOCS_SPECDOJO_SOURCE_URL?.trim();
   return {
     scope: rawScope === "projects" ? "projects" : "all",
     productSiteUrl,
     productLinks: parseProductLinks(env.SPECDOJO_DOCS_PRODUCT_LINKS),
+    specdojoSourceUrl: rawSpecdojoSourceUrl
+      ? normalizeUrl(rawSpecdojoSourceUrl, "SPECDOJO_DOCS_SPECDOJO_SOURCE_URL").replace(/\/+$/, "")
+      : DEFAULT_SPECDOJO_SOURCE_URL,
   };
 }
 
@@ -158,7 +168,9 @@ function listDocFiles(root: string): string[] {
   return files.sort();
 }
 
-// Markdown は frontmatter の id、YAML はトップレベルの id を読む。
+// Markdown は frontmatter の id、YAML はトップレベルの id を読む。トップレベルに無い YAML は、
+// OpenAPI / AsyncAPI 形式（ifx-* など）がメタ情報を置く x-spec-meta の id を読む
+// （yaml-pages の deriveMeta と同じ順）。
 export function readDocFileId(filePath: string): string | undefined {
   let content: string;
   try {
@@ -167,11 +179,12 @@ export function readDocFileId(filePath: string): string | undefined {
     return undefined;
   }
   if (filePath.endsWith(".md")) return readMarkdownDocId(content);
-  const id = content
-    .match(/^id:\s*(.+?)\s*$/m)?.[1]
-    ?.replace(/^["']|["']$/g, "")
-    .trim();
-  return id || undefined;
+  const unquote = (value: string | undefined): string | undefined =>
+    value?.replace(/^["']|["']$/g, "").trim() || undefined;
+  const topId = unquote(content.match(/^id:\s*(.+?)\s*$/m)?.[1]);
+  if (topId) return topId;
+  const specMeta = content.match(/^x-spec-meta:\s*\r?\n((?:(?:[ \t]+.*)?(?:\r?\n|$))+)/m)?.[1];
+  return unquote(specMeta?.match(/^[ \t]+id:\s*(.+?)\s*$/m)?.[1]);
 }
 
 export type ProductScopeLinkInput = {
@@ -180,23 +193,57 @@ export type ProductScopeLinkInput = {
   packageRoot: string | undefined;
   /** repos で宣言したプロダクトのリポジトリ。 */
   productRepos: readonly ProductRepo[];
+  /**
+   * project id ごとの repos のリポジトリ名（loadProjectRepoNames）。同じ id が複数のリポジトリに
+   * あるときに、リンクを書いた文書の project のものを選ぶ。古い project 修飾の id の判定にも使う。
+   */
+  projectRepoNames?: Readonly<Record<string, readonly string[]>>;
 };
 
-// projects の範囲で、載せない文書の doc id を外の URL へ引く表を作る。
-// - SpecDojo の文書（package の docs/ja/specdojo/）: 製品の文書のサイトへ。
+export type ProductScopeLinkResolver = {
+  /** 文書に依らず決まる id → URL の表（frontmatter のリンクと外の URL の表に使う）。 */
+  links: Record<string, ExternalDocLink>;
+  /**
+   * 表で引けない wikilink の id を、リンクを書いた文書（docs 相対のパス）に応じて解決する。
+   * - 同じ id が複数のリポジトリにある: 文書の project が repos に宣言したリポジトリを優先する。
+   * - project 修飾の id（[[prj-0001:cdfd-overview]]）: project の文書に無いときに、プロダクトの
+   *   文書の同じ id へ向ける（分割の前に project の中にあった製品の文書への古い参照）。
+   * 決まらないときは warn が真なら警告し、undefined を返す。
+   */
+  resolve(
+    id: string,
+    currentRelPath: string | undefined,
+    options?: { warn?: boolean },
+  ): ExternalDocLink | undefined;
+};
+
+const defaultSiteScopeWarn: Warn = (message) => console.warn(`[site-scope] ${message}`);
+
+function projectOfDocsPath(relativePath: string | undefined): string | undefined {
+  if (!relativePath) return undefined;
+  const normalized = relativePath.replace(/\\/g, "/").replace(/^docs\//, "");
+  return normalized.match(/^[a-z]{2}(?:-[A-Za-z]+)?\/projects\/([^/]+)\//)?.[1];
+}
+
+// projects の範囲で、載せない文書の doc id を外の URL へ引く仕組みを作る。
+// - SpecDojo の文書（package の docs/ja/specdojo/）: 製品の文書のサイトへ。id を持たない文書は
+//   `specdojo:<ファイル名>` でも引く。Markdown は製品の文書のサイトのページへ、ページにならない
+//   YAML（id が無く yaml-pages が表示のページを作らない）は specdojoSourceUrl の正本へ向ける。
 // - プロダクトの文書（repos の docs/ja/product/）: productLinks の宣言どおりに向ける。
 //   修飾しない id に加え `<リポジトリ名>:<id>` でも引ける。修飾しない id が複数のリポジトリに
-//   あるときは曖昧として修飾しない id を引かない（collectProductDocIndex と同じ規則）。
-export function collectProductScopeDocLinks(
+//   あるときは表では引かず、resolve でリンクを書いた文書の project から選ぶ。
+export function createProductScopeLinkResolver(
   input: ProductScopeLinkInput,
-  warn: Warn = (message) => console.warn(`[site-scope] ${message}`),
-): Record<string, ExternalDocLink> {
+  warn: Warn = defaultSiteScopeWarn,
+): ProductScopeLinkResolver {
   const links: Record<string, ExternalDocLink> = {};
   const { config, packageRoot } = input;
+  const projectRepoNames = input.projectRepoNames ?? {};
 
   if (packageRoot) {
     const specdojoDir = path.join(packageRoot, SPECDOJO_DOCS_RELATIVE_DIR);
-    for (const file of listDocFiles(specdojoDir)) {
+    const files = listDocFiles(specdojoDir);
+    for (const file of files) {
       const id = readDocFileId(file);
       if (!id || !DOC_ID_PATTERN.test(id) || links[id]) continue;
       const relativePath = path.relative(path.join(packageRoot, "docs"), file);
@@ -205,10 +252,33 @@ export function collectProductScopeDocLinks(
         href: productSitePageUrl(config.productSiteUrl, relativePath),
       };
     }
+    // id を持たない文書（exec のテンプレートなど）は、ファイル名で `specdojo:<name>` を引く。
+    // 同じ名前のファイルが複数あるときは決め打ちしない。
+    const byName = new Map<string, string[]>();
+    for (const file of files) {
+      if (readDocFileId(file)) continue;
+      const name = path.basename(file).replace(/\.(?:md|ya?ml)$/, "");
+      byName.set(name, [...(byName.get(name) ?? []), file]);
+    }
+    for (const [name, candidates] of byName) {
+      const id = `specdojo:${name}`;
+      if (candidates.length !== 1 || !DOC_ID_PATTERN.test(id) || links[id]) continue;
+      const file = candidates[0]!;
+      const href = file.endsWith(".md")
+        ? productSitePageUrl(
+            config.productSiteUrl,
+            path.relative(path.join(packageRoot, "docs"), file),
+          )
+        : sourceFileUrl(
+            config.specdojoSourceUrl,
+            path.relative(packageRoot, file).split(path.sep).join("/"),
+          );
+      links[id] = { alias: "specdojo", href };
+    }
   }
 
-  const owners = new Map<string, string>();
-  const ambiguous = new Set<string>();
+  // 修飾しない id → リポジトリ名 → リンク。
+  const byId = new Map<string, Map<string, ExternalDocLink>>();
   for (const repo of input.productRepos) {
     const target = config.productLinks[repo.name];
     if (!target) continue;
@@ -225,22 +295,74 @@ export function collectProductScopeDocLinks(
         target.kind === "site"
           ? productSitePageUrl(config.productSiteUrl, repositoryPath)
           : sourceFileUrl(target.url, repositoryPath);
-      const qualified = id.includes(":") ? undefined : `${repo.name}:${id}`;
-      if (qualified && !links[qualified]) links[qualified] = { alias: repo.name, href };
-      if (ambiguous.has(id)) continue;
-      const owner = owners.get(id);
-      if (owner !== undefined && owner !== repo.name) {
-        warn(`doc id "${id}" is ambiguous: found in repositories ${owner}, ${repo.name}`);
-        delete links[id];
-        ambiguous.add(id);
+      const link = { alias: repo.name, href };
+      if (id.includes(":")) {
+        if (!links[id]) links[id] = link;
         continue;
       }
-      if (links[id]) continue;
-      links[id] = { alias: repo.name, href };
-      owners.set(id, repo.name);
+      const qualified = `${repo.name}:${id}`;
+      if (!links[qualified]) links[qualified] = link;
+      const owners = byId.get(id) ?? new Map<string, ExternalDocLink>();
+      if (!owners.has(repo.name)) owners.set(repo.name, link);
+      byId.set(id, owners);
     }
   }
-  return links;
+  for (const [id, owners] of byId) {
+    if (owners.size === 1 && !links[id]) links[id] = [...owners.values()][0]!;
+  }
+
+  const reported = new Set<string>();
+  const pick = (
+    localId: string,
+    preferredProjects: readonly (string | undefined)[],
+  ): { link?: ExternalDocLink; candidates: string[] } => {
+    const owners = byId.get(localId);
+    if (!owners || owners.size === 0) return { candidates: [] };
+    if (owners.size === 1) return { link: [...owners.values()][0]!, candidates: [] };
+    for (const projectId of preferredProjects) {
+      if (!projectId) continue;
+      const declared = projectRepoNames[projectId] ?? [];
+      const matches = [...owners.keys()].filter((name) => declared.includes(name));
+      if (matches.length === 1) return { link: owners.get(matches[0]!)!, candidates: [] };
+    }
+    return { candidates: [...owners.keys()].sort() };
+  };
+
+  const resolve: ProductScopeLinkResolver["resolve"] = (id, currentRelPath, options) => {
+    const direct = links[id];
+    if (direct) return direct;
+    const currentProject = projectOfDocsPath(currentRelPath);
+    const separator = id.indexOf(":");
+    const namespace = separator >= 0 ? id.slice(0, separator) : undefined;
+    const localId = separator >= 0 ? id.slice(separator + 1) : id;
+    // 修飾は project id だけを読み替える（`specdojo:`・`<リポジトリ名>:` は表のとおり）。
+    if (namespace !== undefined && !Object.hasOwn(projectRepoNames, namespace)) return undefined;
+    if (localId.includes(":")) return undefined;
+    const { link, candidates } = pick(localId, [currentProject, namespace]);
+    if (link) return link;
+    if (candidates.length > 1 && options?.warn !== false) {
+      const location = currentRelPath ?? "(unknown)";
+      const key = `${location}\n${id}`;
+      if (!reported.has(key)) {
+        reported.add(key);
+        warn(
+          `ambiguous wikilink "[[${id}]]" in ${location}: found in repositories ` +
+            `${candidates.join(", ")}; write "[[<repo>:${localId}]]" to choose one`,
+        );
+      }
+    }
+    return undefined;
+  };
+
+  return { links, resolve };
+}
+
+// 文書に依らず決まる表だけを返す（createProductScopeLinkResolver の links）。
+export function collectProductScopeDocLinks(
+  input: ProductScopeLinkInput,
+  warn: Warn = defaultSiteScopeWarn,
+): Record<string, ExternalDocLink> {
+  return createProductScopeLinkResolver(input, warn).links;
 }
 
 // projects の範囲で、project の文書から載せない文書（SpecDojo の文書・プロダクトの文書）への
