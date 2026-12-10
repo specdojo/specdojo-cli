@@ -75,6 +75,34 @@ jobs:
               https://github.com/specdojo/specdojo-specdojo.git "$GITHUB_WORKSPACE/../specdojo-prj-0002"
           fi
 
+      # 生成物（登録簿の一覧・決定の記録・名簿などの generated/ の下と、成果物カタログの YAML の
+      # 表示のページ）は git の管理外のため、clone には無い。wikilink の解決のため、取り出した clone の
+      # 中だけで作る（commit・push しない。PJR-G24N）。使う specdojo は clone の package-lock.json が
+      # 固定する版にし、文書と生成物の形式を対にする。`specdojo build` 全体は、CI に無い隣の
+      # リポジトリ（specdojo-vscode・specdojo-lp など）を evidence_refs で引く catalog build で止まる
+      # ため、wikilink の先になる register build と yaml-pages build だけを流す。失敗したら deploy を止める。
+      - name: Generate the project documents for external links
+        shell: bash
+        run: |
+          set -euo pipefail
+          generate() {
+            dir="$1"
+            project="$2"
+            if [ ! -d "$dir/docs/ja/projects/$project" ]; then
+              echo "skip: $dir has no $project"
+              return 0
+            fi
+            echo "Generating $project in $dir"
+            (
+              cd "$dir"
+              npm ci --ignore-scripts
+              npx --no-install specdojo register build --project "$project"
+              npx --no-install specdojo yaml-pages build
+            )
+          }
+          generate "$GITHUB_WORKSPACE/../specdojo-specdojo" prj-0001
+          generate "$GITHUB_WORKSPACE/../specdojo-prj-0002" prj-0002
+
       - name: Install Japanese fonts for mermaid
         run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk fonts-noto-color-emoji
 
