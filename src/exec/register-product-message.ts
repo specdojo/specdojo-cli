@@ -33,6 +33,80 @@ export function countPriorItemCommits(repoPath: string, projectId: string, itemI
     .filter((line) => line.trim() !== "").length;
 }
 
+const FIXUP_PREFIX = "fixup! ";
+
+/**
+ * Subject of the item's first product commit reachable from HEAD (PJR-AHZK): the oldest non-merge
+ * commit carrying the item's `Refs:` trailer whose subject is not itself a `fixup!`. Returns null
+ * when there is none (for example when the original commit was dropped by a rebase).
+ */
+export function firstItemCommitSubject(
+  repoPath: string,
+  projectId: string,
+  itemId: string,
+): string | null {
+  const result = gitResult(repoPath, [
+    "log",
+    "HEAD",
+    "--no-merges",
+    "--reverse",
+    "--format=%s",
+    `--grep=^${refsTrailer(projectId, itemId)}$`,
+  ]);
+  if (result.status !== 0) return null;
+  const subject = String(result.stdout)
+    .split("\n")
+    .map((line) => line.trim())
+    .find((line) => line !== "" && !line.startsWith(FIXUP_PREFIX));
+  return subject ?? null;
+}
+
+/** How a product commit of a re-integrated item is shaped (`repos[].rerun_commit`). */
+export type RerunCommitPlan =
+  | { shape: "first" }
+  | { shape: "numbered"; priorCommitCount: number; fallbackReason?: string }
+  | { shape: "fixup"; priorCommitCount: number; fixupOf: string };
+
+/**
+ * Decide the shape of this item's product commit from the configured `rerun_commit` and the
+ * earlier commits of the item. `fixup` falls back to the numbered shape, with a reason for the
+ * run record, when no first commit of the item can be found.
+ */
+export function planRerunCommit(params: {
+  repoConfig?: Pick<SpecDojoRepoConfig, "rerun_commit">;
+  priorCommitCount: number;
+  firstSubject: string | null;
+}): RerunCommitPlan {
+  const { priorCommitCount } = params;
+  if (priorCommitCount <= 0) return { shape: "first" };
+  if (params.repoConfig?.rerun_commit !== "fixup") return { shape: "numbered", priorCommitCount };
+  if (params.firstSubject === null) {
+    return {
+      shape: "numbered",
+      priorCommitCount,
+      fallbackReason:
+        "rerun_commit is fixup, but no first commit of the item (a non-fixup commit with its " +
+        "Refs: trailer) is reachable from HEAD; committed with the (run N) subject instead",
+    };
+  }
+  return { shape: "fixup", priorCommitCount, fixupOf: params.firstSubject };
+}
+
+/** Read the item's earlier commits in `repoPath` and plan the shape of its next product commit. */
+export function resolveRerunCommitPlan(params: {
+  repoPath: string;
+  projectId: string;
+  itemId: string;
+  repoConfig?: Pick<SpecDojoRepoConfig, "rerun_commit">;
+}): RerunCommitPlan {
+  const priorCommitCount = countPriorItemCommits(params.repoPath, params.projectId, params.itemId);
+  const firstSubject =
+    priorCommitCount > 0 && params.repoConfig?.rerun_commit === "fixup"
+      ? firstItemCommitSubject(params.repoPath, params.projectId, params.itemId)
+      : null;
+  return planRerunCommit({ repoConfig: params.repoConfig, priorCommitCount, firstSubject });
+}
+
 // A list item keeps its marker on the first line and aligns wrapped lines under its text.
 const LIST_MARKER = /^(\s*(?:[-*+]|\d+[.)])\s+)/u;
 
@@ -99,6 +173,12 @@ export function registerProductMessage(params: {
   /** Earlier product commits of this item; a commit subject gets a run number when above 0. */
   priorCommitCount?: number;
   /**
+   * Subject of the item's first product commit (PJR-AHZK). When set for `kind: "commit"`, the
+   * subject becomes `fixup! <fixupOf>` in full (git's autosquash matches it against that commit)
+   * and the run number is not added. The body and the `Refs:` trailer stay as for other commits.
+   */
+  fixupOf?: string;
+  /**
    * Executor-reported body of this repository's commit (PJR-3KWM). Used only for `kind: "commit"`
    * when `repoConfig.commit_body` is true; otherwise the message keeps the legacy shape.
    */
@@ -140,7 +220,9 @@ export function registerProductMessage(params: {
   const message =
     params.kind === "commit"
       ? [
-          commitSubject("", expanded, runSuffix(params.priorCommitCount)),
+          params.fixupOf
+            ? `${FIXUP_PREFIX}${params.fixupOf.replace(/\s+/g, " ").trim()}`
+            : commitSubject("", expanded, runSuffix(params.priorCommitCount)),
           ...(commitBody ? ["", commitBody] : []),
         ].join("\n")
       : [commitSubject("", first), ...body].join("\n");

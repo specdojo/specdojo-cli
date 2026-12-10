@@ -28,7 +28,8 @@ import {
 import { integratedCommitRange, runPostIntegration } from "../post-integration.js";
 import { buildInPlaceStem } from "../plans.js";
 import { resolveProductBranches } from "../product-branches.js";
-import { countPriorItemCommits, registerProductMessage } from "../register-product-message.js";
+import { appendGitFailureLog } from "../../shared/git.js";
+import { registerProductMessage, resolveRerunCommitPlan } from "../register-product-message.js";
 import { findResumableRegisterRun, type RegisterResumeArtifacts } from "../register-resume.js";
 import {
   generateRegisterPlan,
@@ -458,8 +459,28 @@ async function integrateRegisterWorktreeRun(
       (worktree.repos?.length ?? 0) > 0
         ? recordedRunCommitBodies(worktree.path, params.pipelineStatePath)
         : new Map<string, string>();
-    const productMessage = (product: ProductWorktree, kind: "commit" | "merge"): string =>
-      registerProductMessage({
+    const productMessage = (product: ProductWorktree, kind: "commit" | "merge"): string => {
+      const repoConfig = projectConfig?.repos?.find((repo) => repo.name === product.name);
+      // PJR-AHZK: 流し直しの commit は `repos[].rerun_commit` で「(run N)」か `fixup!` にする。
+      const rerun =
+        kind === "commit"
+          ? resolveRerunCommitPlan({
+              repoPath: product.path,
+              projectId,
+              itemId: item.id,
+              repoConfig,
+            })
+          : undefined;
+      if (rerun?.shape === "numbered" && rerun.fallbackReason) {
+        const note = `${product.name}: ${rerun.fallbackReason}`;
+        process.stdout.write(`  [integrate] ${note}\n`);
+        appendGitFailureLog(scopeLogPath, [
+          `=== ${new Date().toISOString()} rerun_commit fallback ===`,
+          note,
+          "",
+        ]);
+      }
+      return registerProductMessage({
         body: kind === "commit" ? commitBodies.get(product.name) : undefined,
         projectId,
         item,
@@ -467,10 +488,11 @@ async function integrateRegisterWorktreeRun(
         projectConfig,
         product,
         kind,
-        priorCommitCount:
-          kind === "commit" ? countPriorItemCommits(product.path, projectId, item.id) : 0,
-        repoConfig: projectConfig?.repos?.find((repo) => repo.name === product.name),
+        priorCommitCount: rerun && rerun.shape !== "first" ? rerun.priorCommitCount : 0,
+        fixupOf: rerun?.shape === "fixup" ? rerun.fixupOf : undefined,
+        repoConfig,
       });
+    };
     const integrateStartedAt = new Date().toISOString();
     recordIntegrateStage(params.pipelineStatePath, integrateStartedAt, (current) => ({
       status: "running",

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   COMMIT_BODY_MAX_LINE_LENGTH,
   formatProductCommitBody,
+  planRerunCommit,
   registerProductMessage,
 } from "../../../src/exec/register-product-message.js";
 import { validateCommitMessageTemplate } from "../../../src/shared/commit-message-template.js";
@@ -246,6 +247,59 @@ describe("registerProductMessage commit body", () => {
     expect(
       registerProductMessage({ ...base, repoConfig: { ...repo, commit_body: true }, body }),
     ).toBe(`exec(register PJR-Z7GX): Add feature\n\n${body}\n\n${trailer}`);
+  });
+});
+
+// PJR-AHZK: rerun_commit: fixup は流し直しの 1 行目を `fixup! <最初の commit の 1 行目>` にする。
+describe("rerun_commit", () => {
+  it("makes a fixup! subject, keeping the body and the trailer", () => {
+    expect(
+      registerProductMessage({
+        ...base,
+        repoConfig: { ...repo, commit_body: true, rerun_commit: "fixup" },
+        priorCommitCount: 2,
+        fixupOf: "feat: Add feature",
+        body: "Reason.",
+      }),
+    ).toBe(`fixup! feat: Add feature\n\nReason.\n\n${trailer}`);
+  });
+
+  it("does not clip a long fixup! subject, so autosquash still matches it", () => {
+    const subject = `feat: ${"x".repeat(95)}`;
+    const message = registerProductMessage({ ...base, priorCommitCount: 1, fixupOf: subject });
+    expect(message.split("\n")[0]).toBe(`fixup! ${subject}`);
+  });
+
+  it("does not use fixupOf for merge messages", () => {
+    expect(registerProductMessage({ ...base, kind: "merge", fixupOf: "feat: Add feature" })).toBe(
+      `exec(register PJR-Z7GX): Add feature\n\n${trailer}`,
+    );
+  });
+
+  it.each([
+    [undefined, 0, "x", { shape: "first" }],
+    [undefined, 1, "x", { shape: "numbered", priorCommitCount: 1 }],
+    ["numbered", 1, "x", { shape: "numbered", priorCommitCount: 1 }],
+    ["fixup", 0, null, { shape: "first" }],
+    ["fixup", 2, "x", { shape: "fixup", priorCommitCount: 2, fixupOf: "x" }],
+  ] as const)("plans %s with %i earlier commits", (rerun, count, firstSubject, expected) => {
+    expect(
+      planRerunCommit({
+        repoConfig: rerun ? { rerun_commit: rerun } : {},
+        priorCommitCount: count,
+        firstSubject,
+      }),
+    ).toEqual(expected);
+  });
+
+  it("falls back to the numbered shape with a reason when the first commit is missing", () => {
+    const plan = planRerunCommit({
+      repoConfig: { rerun_commit: "fixup" },
+      priorCommitCount: 1,
+      firstSubject: null,
+    });
+    expect(plan).toMatchObject({ shape: "numbered", priorCommitCount: 1 });
+    expect(plan.shape === "numbered" ? plan.fallbackReason : "").toContain("no first commit");
   });
 });
 

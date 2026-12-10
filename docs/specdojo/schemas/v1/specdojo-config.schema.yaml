@@ -299,6 +299,16 @@ $defs:
         allOf:
           - pattern: '\S'
           - pattern: '^[^\u0000]*$'
+      rerun_commit:
+        description: >-
+          Shape of the product commit when the same register item is integrated again.
+          numbered adds " (run N)" to a new commit; fixup makes the subject
+          "fixup! <subject of the item's first commit>" for git rebase -i --autosquash.
+        type: string
+        enum:
+          - numbered
+          - fixup
+        default: numbered
     dependentSchemas:
       commit_body_instructions:
         properties:

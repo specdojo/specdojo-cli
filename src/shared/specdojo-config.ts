@@ -172,7 +172,17 @@ export type SpecDojoRepoConfig = {
   commit_body?: boolean;
   /** Extra rules for writing that body (language, style), shown to the executor. */
   commit_body_instructions?: string;
+  /**
+   * Shape of the product commit when the same register item is integrated again (PJR-AHZK).
+   * `numbered` (default) adds ` (run N)` to a new commit; `fixup` makes the subject
+   * `fixup! <subject of the item's first commit>` so `git rebase -i --autosquash` folds it.
+   */
+  rerun_commit?: SpecDojoRerunCommit;
 };
+
+/** Values of `repos[].rerun_commit`. History-rewriting shapes (amend) are deliberately absent. */
+export const RERUN_COMMIT_VALUES = ["numbered", "fixup"] as const;
+export type SpecDojoRerunCommit = (typeof RERUN_COMMIT_VALUES)[number];
 
 /** A project register hosted by another repository and addressed locally by an alias. */
 export type SpecDojoExternalProjectConfig = {
@@ -598,6 +608,7 @@ const REPO_KEYS = new Set([
   "merge_message_template",
   "commit_body",
   "commit_body_instructions",
+  "rerun_commit",
 ]);
 /** Upper bound of `repos[].commit_body_instructions`, which is copied into every executor prompt. */
 export const COMMIT_BODY_INSTRUCTIONS_MAX_LENGTH = 4_000;
@@ -830,6 +841,14 @@ export function validateProjectRepos(
       errors.push(...validateCommitMessageTemplate(repo[key], `${at}.${key}`));
     }
     errors.push(...validateCommitBody(repo, at));
+    if (
+      repo.rerun_commit !== undefined &&
+      !(RERUN_COMMIT_VALUES as readonly unknown[]).includes(repo.rerun_commit)
+    ) {
+      errors.push(
+        `${at}.rerun_commit must be one of: ${RERUN_COMMIT_VALUES.join(", ")} when present`,
+      );
+    }
 
     errors.push(...validateBranchTemplate(repo.branch_template, `${at}.branch_template`, rootDir));
 
