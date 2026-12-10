@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { registerProductMessage } from "../../../src/exec/register-product-message.js";
+import {
+  COMMIT_BODY_MAX_LINE_LENGTH,
+  formatProductCommitBody,
+  registerProductMessage,
+} from "../../../src/exec/register-product-message.js";
 import { validateCommitMessageTemplate } from "../../../src/shared/commit-message-template.js";
 
 const base = {
@@ -188,6 +192,103 @@ describe("registerProductMessage", () => {
         repoConfig: { ...repo, commit_subject_template: "{topic}: {title}" },
       }),
     ).toBe(`pjr-z7gx: Add feature\n\n${trailer}`);
+  });
+});
+
+// PJR-3KWM: executor の報告の本文は、commit_body のリポジトリの commit だけで 1 行目と Refs の間に入る。
+describe("registerProductMessage commit body", () => {
+  const bodyRepo = { ...repo, commit_subject_template: "{type}: {title}", commit_body: true };
+  const body = "Explain why the feature is needed.\n\n- Add the feature";
+
+  it("puts the body between the subject and the Refs trailer when enabled", () => {
+    expect(registerProductMessage({ ...base, repoConfig: bodyRepo, body })).toBe(
+      `feat: Add feature\n\n${body}\n\n${trailer}`,
+    );
+  });
+
+  it("keeps the legacy shape when the repository does not enable commit_body", () => {
+    expect(
+      registerProductMessage({
+        ...base,
+        repoConfig: { ...repo, commit_subject_template: "{type}: {title}" },
+        body,
+      }),
+    ).toBe(`feat: Add feature\n\n${trailer}`);
+  });
+
+  it.each([undefined, "", "  \n\n", "Refs: prj-0001:PJR-Z7GX"])(
+    "keeps the legacy shape when the executor wrote no usable body (%j)",
+    (missing) => {
+      expect(registerProductMessage({ ...base, repoConfig: bodyRepo, body: missing })).toBe(
+        `feat: Add feature\n\n${trailer}`,
+      );
+    },
+  );
+
+  it("does not put the body into merge messages", () => {
+    expect(registerProductMessage({ ...base, kind: "merge", repoConfig: bodyRepo, body })).toBe(
+      `exec(register PJR-Z7GX): Add feature\n\n${trailer}`,
+    );
+  });
+
+  it("removes Refs lines from the body and leaves exactly one trailer at the end", () => {
+    const message = registerProductMessage({
+      ...base,
+      repoConfig: bodyRepo,
+      body: `Reason.\nRefs: other:PJR-0000\n${trailer}\n  refs: lower`,
+      priorCommitCount: 1,
+    });
+    expect(message).toBe(`feat: Add feature (run 2)\n\nReason.\n\n${trailer}`);
+    expect(message.match(/^Refs:/gmu)).toHaveLength(1);
+  });
+
+  it("keeps the body with the legacy subject when no subject template is set", () => {
+    expect(
+      registerProductMessage({ ...base, repoConfig: { ...repo, commit_body: true }, body }),
+    ).toBe(`exec(register PJR-Z7GX): Add feature\n\n${body}\n\n${trailer}`);
+  });
+});
+
+describe("formatProductCommitBody", () => {
+  it("trims trailing spaces, collapses blank runs, and drops leading and trailing blank lines", () => {
+    expect(formatProductCommitBody("\n\n first  \r\n\r\n\r\n\tsecond\t\n\n")).toBe(
+      " first\n\n  second",
+    );
+  });
+
+  it("wraps long lines at spaces within the commitlint line length", () => {
+    const words = Array.from({ length: 40 }, (_, index) => `word${index}`).join(" ");
+    const lines = formatProductCommitBody(words).split("\n");
+    expect(lines.length).toBeGreaterThan(1);
+    for (const line of lines) expect(line.length).toBeLessThanOrEqual(COMMIT_BODY_MAX_LINE_LENGTH);
+    expect(lines.join(" ")).toBe(words);
+  });
+
+  it("hard-wraps text without spaces, such as Japanese, at the line length", () => {
+    const text = "あ".repeat(250);
+    const lines = formatProductCommitBody(text).split("\n");
+    expect(lines.map((line) => line.length)).toEqual([100, 100, 50]);
+  });
+
+  it("aligns wrapped lines of a list item under its text", () => {
+    const item = `- ${Array.from({ length: 30 }, () => "change").join(" ")}`;
+    const lines = formatProductCommitBody(item).split("\n");
+    expect(lines[0]?.startsWith("- change")).toBe(true);
+    for (const line of lines.slice(1)) expect(line).toMatch(/^ {2}\S/u);
+    for (const line of lines) expect(line.length).toBeLessThanOrEqual(COMMIT_BODY_MAX_LINE_LENGTH);
+  });
+
+  it("does not split a surrogate pair", () => {
+    const lines = formatProductCommitBody("😀".repeat(60)).split("\n");
+    for (const line of lines) {
+      expect(line.length).toBeLessThanOrEqual(COMMIT_BODY_MAX_LINE_LENGTH);
+      expect(line).not.toMatch(/[\ud800-\udbff]$/u);
+    }
+    expect(lines.join("")).toBe("😀".repeat(60));
+  });
+
+  it("returns an empty string when only Refs lines remain", () => {
+    expect(formatProductCommitBody("Refs: prj-0001:PJR-Z7GX\n\n")).toBe("");
   });
 });
 

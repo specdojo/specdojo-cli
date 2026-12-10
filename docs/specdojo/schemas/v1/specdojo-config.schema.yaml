@@ -284,6 +284,28 @@ $defs:
         description: >-
           Product merge message. Omit to retain exec(register <ID>): <title>. Refs is always appended.
         $ref: "#/$defs/CommitMessageTemplate"
+      commit_body:
+        description: >-
+          Put the executor-reported reason and summary of the change between the product commit
+          subject and the Refs trailer. Omit or false to keep the body as the Refs trailer only.
+        type: boolean
+        default: false
+      commit_body_instructions:
+        description: >-
+          Extra rules for writing the product commit body (language, style), shown to the
+          executor. Requires commit_body: true.
+        type: string
+        maxLength: 4000
+        allOf:
+          - pattern: '\S'
+          - pattern: '^[^\u0000]*$'
+    dependentSchemas:
+      commit_body_instructions:
+        properties:
+          commit_body:
+            const: true
+        required:
+          - commit_body
   CommitMessageTemplate:
     type: string
     allOf:

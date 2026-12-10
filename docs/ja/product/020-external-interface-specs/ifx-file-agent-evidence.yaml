@@ -22,7 +22,9 @@ files:
       タスク実行における agent の変更内容、検証結果、最終メッセージ、および
       runner による親検証結果・差分サマリー・ログ参照を記録する構造化エビデンスファイル。
       agent は evidence.json を直接書かず、最終応答の末尾に <specdojo_executor_evidence> タグで囲んだ JSON 報告
-      （final_message, completion_status, handoff, validations, target_coverage, condense_records）を出力する。
+      （final_message, completion_status, handoff, validations, target_coverage, condense_records, commit_bodies）を出力する。
+      commit_bodies はプロダクトのリポジトリごとの commit の本文で、runner は repos[].commit_body が true の
+      リポジトリの commit にだけ使う。
       複数のタグがある場合は最後のものを採用する。
       成果物カタログの overview の「agent が書き」は報告内容の書き手を指し、ファイルとしての書き手は runner である。
     writer: SpecDojo runner（agent の stdout に出力された <specdojo_executor_evidence> タグから抽出・正規化し、差分情報・親検証結果を結合して書き込む）

@@ -287,18 +287,20 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
 
 `projects.<project-id>.repos` は、プロジェクトリポジトリとは別のプロダクトリポジトリを配列で宣言します。プロジェクトリポジトリ自身は宣言しません。キーを省略した project（または空配列）は、従来どおりプロジェクトリポジトリ 1 つだけを扱います。
 
-| キー                      | 必須 | 既定値                         | 役割・利用箇所                                                                                                                       |
-| ------------------------- | ---- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`                    | 必須 | なし                           | `targets`・`paths` の接頭辞に使うリポジトリ名です。`[a-z0-9-]` だけを使い、project 内で一意です。`project` は予約名で使えません。    |
-| `path`                    | 必須 | なし                           | リポジトリのルートです。SpecDojo ルートからの相対パスで書きます。利用時には実在するディレクトリが必要です。                          |
-| `integration_branch`      | 任意 | そのリポジトリの現在のブランチ | exec が変更を統合する先のブランチです。exec branch もこのブランチの先端から作ります。                                                |
-| `preview_branch`          | 任意 | なし                           | `guarded-push --repo` が統合ブランチの先端を fast-forward だけで送ってよい公開用のブランチ（例: `site/next`）です。                  |
-| `integration_strategy`    | 任意 | `merge`                        | `merge` は merge commit、`ff` は早送りだけで統合します。`branch-only` は作業ブランチを保持してプロダクト側の PR レビューに渡します。 |
-| `branch_template`         | 任意 | `exec/{project}-{id}`          | プロダクトの作業ブランチ名です。`{id}` または `{topic}` を含めます。                                                                 |
-| `setup`                   | 任意 | 両方 `true`                    | worktree 作成時の準備の有無です。`install`（依存導入）と `build`（生成物の build）を真偽値で指定します。                             |
-| `commit_types`            | 任意 | なし                           | このリポジトリ固有の登録項目 type から Conventional Commits type への対応マッピングです。project の指定より優先されます。            |
-| `commit_subject_template` | 任意 | `exec(register {id}): {title}` | register の exec がプロダクトへ積む commit の 1 行目を指定します。                                                                   |
-| `merge_message_template`  | 任意 | `exec(register {id}): {title}` | register の exec がプロダクトへ積む merge commit のメッセージを指定します。改行で本文も指定できます。                                |
+| キー                       | 必須 | 既定値                         | 役割・利用箇所                                                                                                                       |
+| -------------------------- | ---- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `name`                     | 必須 | なし                           | `targets`・`paths` の接頭辞に使うリポジトリ名です。`[a-z0-9-]` だけを使い、project 内で一意です。`project` は予約名で使えません。    |
+| `path`                     | 必須 | なし                           | リポジトリのルートです。SpecDojo ルートからの相対パスで書きます。利用時には実在するディレクトリが必要です。                          |
+| `integration_branch`       | 任意 | そのリポジトリの現在のブランチ | exec が変更を統合する先のブランチです。exec branch もこのブランチの先端から作ります。                                                |
+| `preview_branch`           | 任意 | なし                           | `guarded-push --repo` が統合ブランチの先端を fast-forward だけで送ってよい公開用のブランチ（例: `site/next`）です。                  |
+| `integration_strategy`     | 任意 | `merge`                        | `merge` は merge commit、`ff` は早送りだけで統合します。`branch-only` は作業ブランチを保持してプロダクト側の PR レビューに渡します。 |
+| `branch_template`          | 任意 | `exec/{project}-{id}`          | プロダクトの作業ブランチ名です。`{id}` または `{topic}` を含めます。                                                                 |
+| `setup`                    | 任意 | 両方 `true`                    | worktree 作成時の準備の有無です。`install`（依存導入）と `build`（生成物の build）を真偽値で指定します。                             |
+| `commit_types`             | 任意 | なし                           | このリポジトリ固有の登録項目 type から Conventional Commits type への対応マッピングです。project の指定より優先されます。            |
+| `commit_subject_template`  | 任意 | `exec(register {id}): {title}` | register の exec がプロダクトへ積む commit の 1 行目を指定します。                                                                   |
+| `merge_message_template`   | 任意 | `exec(register {id}): {title}` | register の exec がプロダクトへ積む merge commit のメッセージを指定します。改行で本文も指定できます。                                |
+| `commit_body`              | 任意 | `false`                        | `true` にすると、executor が報告した変更の理由と要点を、register の exec がプロダクトへ積む commit の本文に入れます。                |
+| `commit_body_instructions` | 任意 | なし                           | 本文の言語や書き方の決まりです。executor への指示に足します。`commit_body` が `true` のときだけ指定できます。                        |
 
 register の worktree 実行では、`exec run --integration-branch <repo>=<branch>` により `integration_branch` を run ごとに上書きできます。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。指定方法、ローカルブランチの検査、並列実行と再開時の扱いは [[specdojo:command-reference]] を参照してください。
 
@@ -351,6 +353,21 @@ GitHub flow で作業ブランチを保持して PR レビューへ渡す場合�
   "commit_subject_template": "{type}: {title}"
 }
 ```
+
+`commit_body` を `true` にしたリポジトリでは、上流の読み手に向けた変更の理由と要点を commit の本文に入れます。本文は executor が報告の `commit_bodies` 欄（`{"repo":"<name>","body":"<本文>"}` の配列）に、変えたリポジトリごとに書きます。runner は本文を 1 行目と `Refs:` の行の間に置き、merge commit には入れません。統合方式（`merge`・`ff`・`branch-only`）によらず同じ形です。
+
+```text
+fix: 日付の境界を正しく扱う
+
+月末をまたぐ集計で翌月の初日が抜けていたため、
+終端の比較を「以下」に改めた。
+
+Refs: prj-0001:PJR-AB12
+```
+
+- executor への指示は、本文を上流の読み手に通じる言葉で書き、登録簿の ID・個票・plan・result・SpecDojo の内部の用語と `Refs:` の行を書かないことを求めます。言語や書き方の決まりは `commit_body_instructions` で足します（例: `"Write the body in English."`）。
+- runner は本文の `Refs:` で始まる行を取り除き、行末の空白と連続する空行を整え、1 行を 100 文字以内に折り返します（commitlint の `body-max-line-length`）。`Refs: <project-id>:<item-id>` の行は、どの設定でも最後に 1 行だけ残ります。
+- executor が本文を書かなかったリポジトリ、`commit_body` を指定しないリポジトリ、executor/reporter の pipeline を使わない run の commit は、従来どおり 1 行目と `Refs:` の行だけです。
 
 `branch_template` の変数は上表の `{project}`・`{id}`・`{topic}`・`{type}`・`{scope}`・`{title}` の 6 個です。`{branch}`・`{target}` は使えません。`{id}` も `{topic}` も含まない値、未知の変数、不正な波括弧、空白や `..` など Git のブランチ名に使えない文字を含む値は設定エラーです。展開後の名前も開始時に Git で検証し、空の scope や空白を含む title で不正になった場合は停止します。名前の自動修正・連番付与は行いません。register 以外のタスクでは `{topic}` は task ID の小文字、`{title}` は task ID、`{type}` は `feat`、`{scope}` は空文字です。
 

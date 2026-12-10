@@ -109,6 +109,34 @@ describe("specdojo-config.schema.yaml", () => {
     }
   });
 
+  // PJR-3KWM
+  it("accepts product commit body settings", () => {
+    for (const settings of [
+      { commit_body: true },
+      { commit_body: false },
+      { commit_body: true, commit_body_instructions: "Write the body in English." },
+    ]) {
+      expect(validate(configWithRepos([{ name: "app1", path: "../app1", ...settings }]))).toBe(
+        true,
+      );
+    }
+  });
+
+  it("rejects invalid product commit body settings", () => {
+    for (const settings of [
+      { commit_body: "yes" },
+      { commit_body: true, commit_body_instructions: " " },
+      { commit_body: true, commit_body_instructions: "a\0b" },
+      { commit_body: true, commit_body_instructions: "x".repeat(4_001) },
+      { commit_body_instructions: "English." },
+      { commit_body: false, commit_body_instructions: "English." },
+    ]) {
+      expect(validate(configWithRepos([{ name: "app1", path: "../app1", ...settings }]))).toBe(
+        false,
+      );
+    }
+  });
+
   it.each(["merge", "branch-only", "ff"])("accepts product integration_strategy %s", (strategy) => {
     expect(
       validate(

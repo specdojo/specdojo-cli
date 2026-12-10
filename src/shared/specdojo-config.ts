@@ -165,6 +165,13 @@ export type SpecDojoRepoConfig = {
   commit_subject_template?: string;
   /** Product merge message, with an automatic Refs trailer. */
   merge_message_template?: string;
+  /**
+   * Put the executor-reported reason and summary of the change into the body of product commits
+   * (PJR-3KWM). Omit or false to keep the body as the `Refs:` trailer only.
+   */
+  commit_body?: boolean;
+  /** Extra rules for writing that body (language, style), shown to the executor. */
+  commit_body_instructions?: string;
 };
 
 /** A project register hosted by another repository and addressed locally by an alias. */
@@ -589,7 +596,11 @@ const REPO_KEYS = new Set([
   "commit_types",
   "commit_subject_template",
   "merge_message_template",
+  "commit_body",
+  "commit_body_instructions",
 ]);
+/** Upper bound of `repos[].commit_body_instructions`, which is copied into every executor prompt. */
+export const COMMIT_BODY_INSTRUCTIONS_MAX_LENGTH = 4_000;
 const REPO_SETUP_KEYS = new Set(["install", "build"]);
 const EXTERNAL_PROJECT_KEYS = new Set(["path", "project_id", "source_url"]);
 
@@ -729,6 +740,29 @@ export function validateExternalProjects(
   return errors;
 }
 
+/** `repos[].commit_body` and `repos[].commit_body_instructions` (PJR-3KWM). */
+function validateCommitBody(repo: Record<string, unknown>, at: string): string[] {
+  const errors: string[] = [];
+  if (repo.commit_body !== undefined && typeof repo.commit_body !== "boolean") {
+    errors.push(`${at}.commit_body must be a boolean`);
+  }
+  const instructions = repo.commit_body_instructions;
+  if (instructions === undefined) return errors;
+  if (typeof instructions !== "string" || !instructions.trim()) {
+    errors.push(`${at}.commit_body_instructions must be a non-empty string`);
+  } else if (instructions.includes("\0")) {
+    errors.push(`${at}.commit_body_instructions must not contain NUL`);
+  } else if (instructions.length > COMMIT_BODY_INSTRUCTIONS_MAX_LENGTH) {
+    errors.push(
+      `${at}.commit_body_instructions must be at most ${COMMIT_BODY_INSTRUCTIONS_MAX_LENGTH} characters`,
+    );
+  }
+  if (repo.commit_body !== true) {
+    errors.push(`${at}.commit_body_instructions requires ${at}.commit_body: true`);
+  }
+  return errors;
+}
+
 /**
  * `repos[].preview_branch` (PJR-J0WP): a plain branch name outside the reserved families and
  * different from the repository's integration branch (guarded-push treats an omitted
@@ -795,6 +829,7 @@ export function validateProjectRepos(
     for (const key of ["commit_subject_template", "merge_message_template"] as const) {
       errors.push(...validateCommitMessageTemplate(repo[key], `${at}.${key}`));
     }
+    errors.push(...validateCommitBody(repo, at));
 
     errors.push(...validateBranchTemplate(repo.branch_template, `${at}.branch_template`, rootDir));
 
