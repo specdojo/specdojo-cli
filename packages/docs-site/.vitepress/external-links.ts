@@ -157,19 +157,79 @@ function scanProjectMarkdownIds(
   return entries;
 }
 
+// 別リポジトリの project の文書を、描画したサイト（projects.specdojo.org など）のページへ向ける
+// ときの、そのサイトの URL（PJR-2TQS）。設定しなければ今までどおり source_url（GitHub のファイル
+// 表示）へ向ける。source_url は CLI の設定の「リポジトリ相対のパスを足すとファイルの URL になる
+// 基点」のままにし、ここで読み替える。サイトに載らない文書（exec の plan / result・grade の作業物・
+// trash/）と、ページにならない YAML の行は source_url へ向ける。
+export const PROJECT_SITE_URL_ENV = "SPECDOJO_DOCS_PROJECT_SITE_URL";
+
+export function resolveProjectSiteUrl(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const raw = env[PROJECT_SITE_URL_ENV]?.trim();
+  if (!raw) return undefined;
+  if (!/^https?:\/\//.test(raw)) {
+    throw new Error(`${PROJECT_SITE_URL_ENV} must start with http:// or https://: ${raw}`);
+  }
+  return raw.replace(/\/*$/, "/");
+}
+
+// docs/ 配下のリポジトリ相対のパスのうち、文書のサイトにページとして載らないもの。
+// config.mts の srcExclude（EXEC_RECORD_SRC_EXCLUDE・TRASH_SRC_EXCLUDE）と同じ範囲。
+function isOffSitePath(filePath: string): boolean {
+  const segments = filePath.split("/");
+  if (segments.includes("trash")) return true;
+  if (/(^|\/)execution\/exec\/(plans|results)\//.test(filePath)) return true;
+  if (/(^|\/)execution\/runs\/[^/]+\/[^/]+\/[^/]+\/(plan|result)\.md$/.test(filePath)) return true;
+  return /(^|\/)execution\/grade\/generated\/runs\//.test(filePath);
+}
+
+// リポジトリ相対のパスを、描画したサイトのページの URL にする。載らないものは undefined。
+// YAML は yaml-pages が同じ階層の generated/<name>.md に作る表示のページへ向ける。
+export function projectSitePageUrl(siteUrl: string, filePath: string): string | undefined {
+  if (!filePath.startsWith("docs/") || isOffSitePath(filePath)) return undefined;
+  const withinDocs = filePath.slice("docs/".length);
+  let page: string;
+  if (withinDocs.endsWith(".md")) page = withinDocs;
+  else if (/\.ya?ml$/.test(withinDocs)) {
+    page = path.posix.join(
+      path.posix.dirname(withinDocs),
+      "generated",
+      path.posix.basename(withinDocs).replace(/\.ya?ml$/, ".md"),
+    );
+  } else return undefined;
+  const encoded = page.replace(/\.md$/, ".html").split("/").map(encodeURIComponent).join("/");
+  return `${siteUrl.replace(/\/*$/, "/")}${encoded}`;
+}
+
 // doc index のエントリ（"docs/ja/a.yaml:42" のような行番号付きもある）を URL にする。
-export function externalEntryHref(sourceUrl: string, entry: string): string {
+// projectSiteUrl があれば、サイトに載る文書はそのページへ向ける。行番号付きのエントリ（YAML の
+// 中の id）はページの中の位置を指せないため、source_url の行へ向ける。
+export function externalEntryHref(
+  sourceUrl: string,
+  entry: string,
+  projectSiteUrl?: string,
+): string {
   const match = entry.match(/^(.*):(\d+)$/);
   const filePath = (match ? match[1]! : entry).replace(/^\.?\/+/, "");
+  if (projectSiteUrl && !match) {
+    const page = projectSitePageUrl(projectSiteUrl, filePath);
+    if (page) return page;
+  }
   const encoded = filePath.split("/").map(encodeURIComponent).join("/");
   return `${sourceUrl}/${encoded}${match ? `#L${match[2]}` : ""}`;
 }
+
+export type CollectExternalDocLinksOptions = {
+  /** resolveProjectSiteUrl の値。無ければ source_url へ向ける。 */
+  projectSiteUrl?: string;
+};
 
 // 別名ごとに、相手の project の doc id（接頭辞が project_id のもの）を URL へ引く表を作る。
 // 相手のリポジトリが無い場合（CI で checkout していないなど）は警告して飛ばす。
 export function collectExternalDocLinks(
   sources: readonly ExternalProjectLinkSource[],
   warn: Warn = defaultWarn,
+  options: CollectExternalDocLinksOptions = {},
 ): Record<string, ExternalDocLink> {
   const links: Record<string, ExternalDocLink> = {};
   for (const source of sources) {
@@ -185,7 +245,10 @@ export function collectExternalDocLinks(
         warn(`doc id "${id}" of "${source.alias}" is also declared by "${links[id].alias}"`);
         continue;
       }
-      links[id] = { alias: source.alias, href: externalEntryHref(source.sourceUrl, entries[id]!) };
+      links[id] = {
+        alias: source.alias,
+        href: externalEntryHref(source.sourceUrl, entries[id]!, options.projectSiteUrl),
+      };
     }
   }
   return links;
