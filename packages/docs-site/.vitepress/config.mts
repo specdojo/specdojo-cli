@@ -42,6 +42,7 @@ import {
 } from "./exec-record-paths";
 import { TRASH_SRC_EXCLUDE, isTrashedSitePath } from "./trash-paths";
 import { filterRegisterItems } from "./register-item-paths";
+import { collapseSectionItems } from "./section-entry-pages";
 import { channelHeadTags, resolveSiteChannel } from "./site-channel";
 import {
   buildProductRepoSidebarSection,
@@ -848,7 +849,8 @@ const transformSidebar = (
   });
 
   // projects の範囲では個票を 1 件ずつ並べない（register-item-paths.ts）。表示名の整形後に適用する。
-  return filterRegisterItems(flattened, projectsOnly);
+  // grade の結果・報告の区画は一覧のページへの入口 1 件にまとめる（section-entry-pages.ts）。
+  return collapseSectionItems(filterRegisterItems(flattened, projectsOnly), projectsOnly);
 };
 
 // ★ここ重要：言語フォルダを documentRootPath にする
