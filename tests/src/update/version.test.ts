@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  CONFIG_CHANGELOG_TERMS,
   changelogLinesMentioning,
   changelogSectionsBetween,
   compareVersions,
@@ -75,6 +76,25 @@ describe("changelogLinesMentioning", () => {
       {
         version: "0.9.1",
         text: "- opencode の `command_template` に `--agent <name>` が必要になりました（PJR-08EK）。",
+      },
+    ]);
+  });
+
+  it("picks up lines that write only a config key such as repos[].", () => {
+    const sections = parseChangelogSections(
+      [
+        "## [1.0.0] - 2026-12-01",
+        "",
+        "- 設定の `repos[].commit_body` を `true` にできます。",
+        "- 設定とは関係のない変更です。",
+        "",
+      ].join("\n"),
+    );
+
+    expect(changelogLinesMentioning(sections, CONFIG_CHANGELOG_TERMS)).toEqual([
+      {
+        version: "1.0.0",
+        text: "- 設定の `repos[].commit_body` を `true` にできます。",
       },
     ]);
   });
