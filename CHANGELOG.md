@@ -17,6 +17,7 @@ SpecDojo の利用者に影響する変更を記録します。
 
 - 登録簿の event のファイルの schema のパスが誤っていた不具合を直しました（PJR-VYYF）。
 - cli を変えない run でも、specdojo-cli の develop に空の merge が積まれる不具合を直しました（PJR-F8KT）。
+- `exec run --register --resume --resume-from executor` で、プロダクトのリポジトリのファイルを直した対象を、executor が `cli:` などの接頭辞なしのパスで報告しても「変わっていない」と判断して止まる不具合を直しました（PJR-5T1G）。
 
 ## [0.15.1] - 2026-12-09
 

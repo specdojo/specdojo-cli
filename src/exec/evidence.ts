@@ -667,7 +667,13 @@ export function validateResumedTargetCoverage(
         reason: `resumed executor reported a changed target without a valid repository-relative path: ${target}`,
       };
     }
-    if (!changedPaths.has(path)) {
+    // Product-repository changes are recorded as `<repo>:<path>`, while an executor may report
+    // the coverage `path` relative to that repository. Qualify it with the target's prefix
+    // (PJR-5T1G); an already-qualified path, or one with another prefix, is compared as is.
+    const targetRepo = /^([A-Za-z0-9_-]+):/u.exec(target)?.[1];
+    const qualified =
+      targetRepo && !/^[A-Za-z0-9_-]+:/u.test(path) ? `${targetRepo}:${path}` : undefined;
+    if (!changedPaths.has(path) && !(qualified && changedPaths.has(qualified))) {
       return {
         ok: false,
         reason: `resumed executor target path is absent from the cumulative worktree diff: ${target} (${path})`,
