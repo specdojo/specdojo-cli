@@ -1,5 +1,6 @@
 import { setRegisterInput } from "./input.js";
 import { replaceTicketSections } from "./section.js";
+import { applyTicketEdits, type TicketEdits } from "./ticket-edit.js";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { atomicWriteFile, prepareRegisterEventFile, type TicketStatus } from "./core.js";
@@ -80,6 +81,7 @@ export function applyItemUpdate(opts: {
   description?: string;
   inputs?: string[];
   sections?: readonly { name: string; content: string }[];
+  ticketEdits?: TicketEdits;
   fieldUpdates?: RegisterItemFieldUpdates;
   eventAction: RegisterEventAction;
   eventActor: string;
@@ -107,7 +109,14 @@ export function applyItemUpdate(opts: {
       // 通常実行と同じく、個票に無い章の名前はエラーにする（書き込みはしない）。
       replaceTicketSections(readFileSync(ticketPath, "utf8"), sections);
     }
+    // 表の行・追記も通常実行と同じく検査し、見つからなければエラーにする（書き込みはしない）。
+    let editDiff: string[] = [];
+    if (opts.ticketEdits) {
+      const replaced = replaceTicketSections(readFileSync(ticketPath, "utf8"), sections).content;
+      editDiff = applyTicketEdits(replaced, opts.ticketEdits).diff;
+    }
     const lines = [`Would update ${ticketPath} (${opts.updated.id} ${label}):`];
+    for (const line of editDiff) lines.push(`  ${line}`);
     if (opts.title !== undefined) lines.push(`  title: ${opts.title}`);
     if (opts.description !== undefined) lines.push(`  description: ${opts.description}`);
     if (opts.inputs !== undefined) {
@@ -125,15 +134,18 @@ export function applyItemUpdate(opts: {
   let content = beforeContent;
   const sectionResult = replaceTicketSections(content, sections);
   content = sectionResult.content;
+  const editResult = opts.ticketEdits ? applyTicketEdits(content, opts.ticketEdits) : undefined;
+  if (editResult) content = editResult.content;
   if (opts.title !== undefined) content = setRegisterItemTitle(content, opts.title);
   if (opts.description !== undefined) {
     content = setRegisterItemDescription(content, opts.description);
   }
   if (opts.inputs !== undefined) content = setRegisterInput(content, opts.inputs);
   content = applyRegisterItemFields(content, updates);
+  const changedLabels = [...sectionResult.changedNames, ...(editResult?.changes ?? [])];
   const extraChanges =
-    sectionResult.changedNames.length > 0
-      ? sectionResult.changedNames.map((name) => ({
+    changedLabels.length > 0
+      ? changedLabels.map((name) => ({
           field: "section" as const,
           from: "",
           to: name,

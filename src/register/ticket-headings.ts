@@ -9,6 +9,9 @@ export const TICKET_HEADING = {
 // 作業内容の表の列名。日本語は `状態`・`メモ`、英語は `State`・`Notes`。
 export const WORK_TABLE_STATE_HEADERS: readonly string[] = ["状態", "State"];
 export const WORK_TABLE_NOTE_HEADERS: readonly string[] = ["メモ", "Notes"];
+export const WORK_TABLE_NO_HEADERS: readonly string[] = ["No"];
+export const WORK_TABLE_TITLE_HEADERS: readonly string[] = ["作業", "Work item", "Work", "Task"];
+export const WORK_TABLE_OWNER_HEADERS: readonly string[] = ["担当", "Owner"];
 
 // exec plan に載せない個票の章（対応結果・関連ドキュメント）の見出し名。
 export const TICKET_EXCLUDED_PLAN_TITLES =
