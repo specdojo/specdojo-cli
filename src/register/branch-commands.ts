@@ -51,6 +51,13 @@ export function registerBranchCommands(
               ? `: ${entry.paths.join(", ")}`
               : "";
         process.stdout.write(`${messages[entry.status]} [${entry.source}]${suffix}\n`);
+        if (entry.status === "merged" && entry.resolved?.length) {
+          process.stdout.write(
+            `Resolved conflicts with the ${entry.source} version (routine records committed ` +
+              `on ${entry.branch} before the routine branch was taken in): ` +
+              `${entry.resolved.join(", ")}\n`,
+          );
+        }
       }
     } catch (error) {
       printCommandError(error);

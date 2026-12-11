@@ -20,6 +20,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - 登録簿の event のファイルの schema のパスが誤っていた不具合を直しました（PJR-VYYF）。
 - cli を変えない run でも、specdojo-cli の develop に空の merge が積まれる不具合を直しました（PJR-F8KT）。
 - `exec run --register --resume --resume-from executor` で、プロダクトのリポジトリのファイルを直した対象を、executor が `cli:` などの接頭辞なしのパスで報告しても「変わっていない」と判断して止まる不具合を直しました（PJR-5T1G）。
+- routine の同期を使い始める前に統合ブランチへ commit した routine の記録で、`register branch-merge` が add/add の衝突で止まり、`register branch-guard --range` が失敗する不具合を直しました。`branch-merge` は routine のブランチの範囲の衝突を routine のブランチの版で解いて取り込み、解いたファイルを出力します。`branch-guard --range` は、routine のブランチが初めて取り込まれるより前に入った commit の routine の範囲のファイルを違反にしません。境目は時刻ではなく履歴（取り込みの merge を含むか）で決めます。register・exec-events の範囲の衝突と、取り込みの後の直接の変更は従来どおり止めます。履歴は書き換えません（PJR-6W0G）。
 
 ## [0.15.1] - 2026-12-09
 
