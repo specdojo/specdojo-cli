@@ -109,7 +109,7 @@ describe("register branch-push arguments and preconditions", () => {
     await parse("--project", PROJECT, "--sync", "main");
 
     expect(process.exitCode).toBe(1);
-    expect(stderr.join("")).toContain("--sync must be one of register, exec-events: main");
+    expect(stderr.join("")).toContain("--sync must be one of register, exec-events, routine: main");
   });
 
   it("stops with exit code 1 and the reason when register_sync is not enabled", async () => {

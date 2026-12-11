@@ -1,0 +1,307 @@
+// PJR-XZZM: routine の記録を sync/routine へ記帳し、同じブランチで回ごとの実行を取り合う。
+// 手元の bare リポジトリを remote にし、2 つの複製（clone）から同じ回を流して確かめる。
+import { spawn, spawnSync } from "node:child_process";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { afterEach, describe, expect, it } from "vitest";
+import { EXEC_RUN_LOCK_TOKEN_ENV } from "../../../src/exec/run/lock.js";
+import { gitEnvironment } from "../../../src/shared/git.js";
+import { dump } from "../../../src/shared/yaml.js";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+const cli = join(root, "src/specdojo.ts");
+const PROJECT = "test";
+const DEVELOP = "project/test/develop";
+const ROUTINE_BRANCH = "project/test/sync/routine";
+const LEASES = "execution/routines/leases/rtn-fixture";
+const REPORT = "execution/reports/fixture/report.md";
+const dirs: string[] = [];
+
+afterEach(() => {
+  for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+});
+
+function git(cwd: string, ...args: string[]): string {
+  const result = spawnSync("git", args, { cwd, encoding: "utf8", env: gitEnvironment() });
+  if (result.status !== 0) throw new Error(`${args.join(" ")}: ${result.stdout}\n${result.stderr}`);
+  return result.stdout.trimEnd();
+}
+
+function write(path: string, value: string): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, value);
+}
+
+function config(sync: boolean): string {
+  return JSON.stringify({
+    version: 1,
+    current_project: PROJECT,
+    projects: {
+      [PROJECT]: {
+        jobs_path: "jobs",
+        schedule_path: "schedule",
+        execution_path: "execution",
+        routines_path: "routines",
+        project_register_path: "register",
+        ...(sync ? { sync: { enabled: true } } : {}),
+      },
+    },
+  });
+}
+
+/**
+ * A bare remote and the first clone. The routine runs a command job that marks the clone it ran
+ * in (`ran`, outside the routine records) and writes a report under `execution/reports/`.
+ */
+function fixture(options: { sync?: boolean; leaseTtl?: string } = {}) {
+  const sync = options.sync ?? true;
+  const parent = mkdtempSync(join(tmpdir(), "specdojo-routine-sync-"));
+  dirs.push(parent);
+  const remote = join(parent, "remote.git");
+  const first = join(parent, "a");
+  git(parent, "init", "--bare", remote);
+  mkdirSync(first);
+  git(first, "init", "-b", DEVELOP);
+  write(join(first, ".specdojo/specdojo.config.json"), config(sync));
+  write(join(first, ".gitignore"), "node_modules\nran\nexecution/runs/\n**/generated/\n");
+  write(join(first, "register/.keep"), "");
+  write(join(first, "schedule/.keep"), "");
+  write(
+    join(first, "jobs/job-fixture.yaml"),
+    dump({
+      id: "job-fixture",
+      name: "Fixture",
+      task: {
+        mode: "command",
+        steps: [
+          {
+            id: "mark",
+            command: `echo ran > ran; mkdir -p execution/reports/fixture; echo "report of $SPECDOJO_ROUTINE_HOST" > ${REPORT}`,
+          },
+        ],
+      },
+      run: { idempotency_key: "{{job_id}}:{{scheduled_at}}" },
+    }),
+  );
+  write(
+    join(first, "routines/rtn-fixture.yaml"),
+    dump({
+      id: "rtn-fixture",
+      name: "Fixture",
+      interval: "1d",
+      action: { kind: "job", job: "job-fixture" },
+      ...(options.leaseTtl ? { policy: { lease_ttl: options.leaseTtl } } : {}),
+    }),
+  );
+  git(first, "add", ".");
+  git(first, "commit", "-m", "test: initial repository");
+  git(first, "remote", "add", "origin", remote);
+  git(first, "push", "origin", DEVELOP);
+  if (sync) {
+    // register and exec-events exist from the start; the routine branch is created on first use.
+    for (const kind of ["register", "exec-events"]) {
+      git(first, "push", "origin", `${DEVELOP}:refs/heads/project/test/sync/${kind}`);
+    }
+  }
+  symlinkSync(join(root, "node_modules"), join(first, "node_modules"), "dir");
+  return { parent, remote, first };
+}
+
+function cloneOf(parent: string, remote: string, name: string): string {
+  const clone = join(parent, name);
+  git(parent, "clone", "--branch", DEVELOP, remote, clone);
+  symlinkSync(join(root, "node_modules"), join(clone, "node_modules"), "dir");
+  return clone;
+}
+
+function routineRun(
+  repo: string,
+  host: string,
+  args: string[] = [],
+): Promise<{ code: number | null; output: string }> {
+  return new Promise((resolveRun, reject) => {
+    const env: NodeJS.ProcessEnv = {
+      ...process.env,
+      ...gitEnvironment(),
+      XDG_STATE_HOME: join(repo, "..", `state-${host}`),
+      SPECDOJO_ROUTINE_HOST: host,
+    };
+    delete env[EXEC_RUN_LOCK_TOKEN_ENV];
+    delete env.SPECDOJO_ROOT;
+    const child = spawn(
+      process.execPath,
+      ["--import", "tsx", cli, "routine", "run", "--id", "rtn-fixture", ...args],
+      { cwd: repo, env: { ...env, SPECDOJO_PROJECT: PROJECT }, stdio: ["ignore", "pipe", "pipe"] },
+    );
+    let output = "";
+    child.stdout.on("data", (chunk: Buffer) => (output += chunk.toString()));
+    child.stderr.on("data", (chunk: Buffer) => (output += chunk.toString()));
+    child.on("error", reject);
+    child.on("close", (code) => resolveRun({ code, output }));
+  });
+}
+
+function remoteLeases(remote: string): Array<Record<string, unknown>> {
+  const listing = spawnSync("git", ["ls-tree", "-r", "--name-only", ROUTINE_BRANCH, "--", LEASES], {
+    cwd: remote,
+    encoding: "utf8",
+    env: gitEnvironment(),
+  });
+  return listing.stdout
+    .split("\n")
+    .filter(Boolean)
+    .map(
+      (path) =>
+        JSON.parse(git(remote, "show", `${ROUTINE_BRANCH}:${path}`)) as Record<string, unknown>,
+    );
+}
+
+/** Puts a lease mark directly on the remote routine branch, as another machine would. */
+function pushLease(parent: string, remote: string, lease: Record<string, unknown>): void {
+  const scratch = join(parent, `scratch-${Date.now()}`);
+  git(parent, "clone", "--branch", ROUTINE_BRANCH, remote, scratch);
+  const slot = String(lease.slot).replace(/[-:]/g, "");
+  write(join(scratch, LEASES, `${slot}.json`), `${JSON.stringify(lease, null, 2)}\n`);
+  git(scratch, "add", ".");
+  git(scratch, "commit", "-m", "test: lease from another machine");
+  git(scratch, "push", "origin", ROUTINE_BRANCH);
+}
+
+function currentSlot(): string {
+  const day = 24 * 60 * 60 * 1000;
+  return new Date(Math.floor(Date.now() / day) * day).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+describe("routine sync branch (PJR-XZZM)", () => {
+  it("runs a contended occurrence on exactly one of two clones and publishes its records", async () => {
+    const { parent, remote, first } = fixture();
+    const second = cloneOf(parent, remote, "b");
+
+    const [a, b] = await Promise.all([routineRun(first, "host-a"), routineRun(second, "host-b")]);
+
+    expect(a.code, a.output).toBe(0);
+    expect(b.code, b.output).toBe(0);
+    const ran = [first, second].filter((repo) => existsSync(join(repo, "ran")));
+    expect(ran, `${a.output}\n---\n${b.output}`).toHaveLength(1);
+    const leases = remoteLeases(remote);
+    expect(leases).toHaveLength(1);
+    expect(leases[0]).toMatchObject({
+      routine_id: "rtn-fixture",
+      state: "done",
+      result: "success",
+    });
+    const winner = ran[0] === first ? "host-a" : "host-b";
+    expect(leases[0]!.host).toBe(winner);
+    // The report is published to the routine branch, and the loser skipped the occurrence.
+    expect(git(remote, "show", `${ROUTINE_BRANCH}:${REPORT}`)).toBe(`report of ${winner}`);
+    expect((ran[0] === first ? b : a).output).toMatch(
+      /skipped rtn-fixture: occurrence .* (taken|completed) by/,
+    );
+  }, 240_000);
+
+  it("skips a completed occurrence and runs it again only with --force, which is recorded", async () => {
+    const { first, remote } = fixture();
+    expect((await routineRun(first, "host-a")).code).toBe(0);
+    rmSync(join(first, "ran"));
+
+    const again = await routineRun(first, "host-a");
+    expect(again.output).toMatch(/completed by host-a/);
+    expect(existsSync(join(first, "ran"))).toBe(false);
+
+    const forced = await routineRun(first, "host-a", ["--force"]);
+    expect(forced.code, forced.output).toBe(0);
+    expect(existsSync(join(first, "ran"))).toBe(true);
+    expect(remoteLeases(remote)[0]).toMatchObject({ state: "done", forced: true });
+  }, 240_000);
+
+  it("takes over an occurrence whose running mark has expired, but not one still running", async () => {
+    const { parent, remote, first } = fixture({ leaseTtl: "1h" });
+    // The first run creates the routine branch; drop its mark and replace it with others.
+    expect((await routineRun(first, "host-a", ["--force"])).code).toBe(0);
+    const second = cloneOf(parent, remote, "b");
+    const slot = currentSlot();
+    const base = { v: 1, routine_id: "rtn-fixture", slot, pid: 1, token: "t" };
+
+    pushLease(parent, remote, {
+      ...base,
+      state: "running",
+      host: "host-gone",
+      acquired_at: "2000-01-01T00:00:00Z",
+      expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    });
+    const held = await routineRun(second, "host-b");
+    expect(held.output).toMatch(/taken by host-gone/);
+    expect(existsSync(join(second, "ran"))).toBe(false);
+
+    pushLease(parent, remote, {
+      ...base,
+      state: "running",
+      host: "host-gone",
+      acquired_at: "2000-01-01T00:00:00Z",
+      expires_at: "2000-01-01T01:00:00Z",
+    });
+    const taken = await routineRun(second, "host-b");
+    expect(taken.code, taken.output).toBe(0);
+    expect(existsSync(join(second, "ran"))).toBe(true);
+    expect(remoteLeases(remote)[0]).toMatchObject({ host: "host-b", state: "done" });
+  }, 240_000);
+
+  it("does not run when the remote cannot be reached and leaves a warning", async () => {
+    const { parent, first } = fixture();
+    git(first, "remote", "set-url", "origin", join(parent, "missing.git"));
+
+    const result = await routineRun(first, "host-a");
+
+    expect(result.code, result.output).toBe(0);
+    expect(existsSync(join(first, "ran"))).toBe(false);
+    expect(result.output).toMatch(
+      /warning: \[routine\] rtn-fixture: occurrence .* not run: routine sync branch unavailable/,
+    );
+    const history = readdirSync(join(parent, "state-host-a"), { recursive: true }).find((name) =>
+      String(name).endsWith("routine-runs.jsonl"),
+    );
+    const entry = JSON.parse(
+      readFileSync(join(parent, "state-host-a", String(history)), "utf8").trim(),
+    ) as Record<string, unknown>;
+    expect(entry).toMatchObject({ result: "skipped", skip_reason: "lease", retry_pending: true });
+  }, 240_000);
+
+  it("writes the records in the working tree when sync is disabled", async () => {
+    const { first, remote } = fixture({ sync: false });
+
+    const result = await routineRun(first, "host-a");
+
+    expect(result.code, result.output).toBe(0);
+    expect(existsSync(join(first, "ran"))).toBe(true);
+    expect(readFileSync(join(first, REPORT), "utf8").trim()).toBe("report of host-a");
+    expect(git(remote, "branch", "--list", ROUTINE_BRANCH)).toBe("");
+  }, 240_000);
+
+  it("takes the published records in with branch-merge and removes the working-tree copies", async () => {
+    const { first } = fixture();
+    expect((await routineRun(first, "host-a")).code).toBe(0);
+    expect(git(first, "status", "--porcelain", "--", REPORT)).toMatch(/^\?\? /);
+
+    const merge = spawnSync(
+      process.execPath,
+      ["--import", "tsx", cli, "register", "branch-merge", "--project", PROJECT],
+      { cwd: first, encoding: "utf8", env: { ...process.env, ...gitEnvironment() } },
+    );
+
+    expect(merge.status, `${merge.stdout}${merge.stderr}`).toBe(0);
+    expect(merge.stdout).toContain(`Merged register branch. [${ROUTINE_BRANCH}]`);
+    expect(git(first, "status", "--porcelain", "--", "execution/reports")).toBe("");
+    expect(git(first, "ls-files", "--", REPORT)).toBe(REPORT);
+  }, 240_000);
+});

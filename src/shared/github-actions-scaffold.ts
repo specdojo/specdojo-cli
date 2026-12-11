@@ -1,6 +1,10 @@
 import path from "node:path";
 import { writeScaffoldFile } from "./lefthook-scaffold.js";
-import type { SpecDojoConfig, SpecDojoProjectConfig } from "./specdojo-config.js";
+import {
+  SYNC_BRANCH_KINDS,
+  type SpecDojoConfig,
+  type SpecDojoProjectConfig,
+} from "./specdojo-config.js";
 
 export const GITHUB_ACTIONS_WORKFLOW_PATH = ".github/workflows/specdojo-checks.yml";
 
@@ -15,7 +19,7 @@ export interface RunGithubActionsScaffoldOptions {
 /** Sync branch names that are pushed only by specdojo commands (same defaults as the hooks). */
 function syncBranchNames(id: string, project: SpecDojoProjectConfig): string[] {
   if (project.sync?.enabled) {
-    return (["register", "exec-events"] as const).map(
+    return SYNC_BRANCH_KINDS.map(
       (kind) => project.sync?.branches?.[kind]?.branch?.trim() || `project/${id}/sync/${kind}`,
     );
   }

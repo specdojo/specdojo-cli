@@ -42,6 +42,18 @@ import { spawnInvocation } from "../shared/platform-spawn.js";
 import { selfRunArgs } from "../shared/spawn-self.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { migrateRoutineStorage } from "./storage.js";
+import {
+  acquireRoutineLease,
+  forcedRoutineLease,
+  prepareRoutineBranch,
+  publishRoutineRecords,
+  resolveRoutineSync,
+  routineLeaseSlot,
+  routineLeaseTtlMs,
+  type RoutineLease,
+  type RoutineLeaseOutcome,
+  type RoutineSync,
+} from "./sync.js";
 import { recordRoutineFailure } from "./failure.js";
 import { formatRoutineStatus, readRoutineHistoryLenient } from "./status.js";
 
@@ -518,6 +530,98 @@ function executeRoutine(
 }
 
 // ================================
+// Routine sync branch (PJR-XZZM)
+// ================================
+
+/**
+ * Records an occurrence that this machine did not take. An occurrence completed elsewhere is
+ * settled like a run (`routine run --due` does not consider it again). An occurrence another
+ * machine is running, or one the remote could not decide, is left due, so a later run takes it
+ * when the other lease expires or the remote is reachable again.
+ */
+function settleLeaseSkip(params: {
+  outcome: Exclude<RoutineLeaseOutcome, { kind: "acquired" }>;
+  doc: RoutineDoc;
+  slot: string;
+  scheduledAt: Date;
+  manual: boolean;
+  state: RoutineStateFile;
+  paths: RoutinePaths;
+}): void {
+  const { outcome, doc, slot, scheduledAt, manual, state, paths } = params;
+  const now = nowUtcIsoSeconds();
+  let reason: string;
+  if (outcome.kind === "done") {
+    reason = `occurrence ${slot} completed by ${outcome.lease.host} at ${outcome.lease.completed_at ?? "-"}`;
+    process.stdout.write(
+      `[routine] skipped ${doc.id}: ${reason}` +
+        (manual ? "; use routine run --id with --force to run it again" : "") +
+        "\n",
+    );
+  } else if (outcome.kind === "held") {
+    reason = `occurrence ${slot} taken by ${outcome.lease.host} until ${outcome.lease.expires_at}`;
+    process.stdout.write(`[routine] skipped ${doc.id}: ${reason}\n`);
+  } else {
+    reason = `occurrence ${slot} not run: routine sync branch unavailable: ${outcome.reason}`;
+    process.stderr.write(`warning: [routine] ${doc.id}: ${reason}\n`);
+  }
+  const settled = outcome.kind === "done" && !manual;
+  if (settled) {
+    const next: RoutineStateEntry = {
+      ...state.routines[doc.id],
+      last_run: now,
+      last_result: "skipped",
+      last_reason: reason,
+      last_skip_reason: "lease",
+      ...(doc.trigger ? { last_scheduled_for: scheduledAt.toISOString() } : {}),
+    };
+    delete next.busy_skip_count;
+    delete next.last_action_results;
+    state.routines[doc.id] = next;
+    writeRoutineState(paths, state);
+  }
+  appendRoutineRunHistory(paths.runsPath, {
+    version: 1,
+    routine_id: doc.id,
+    scheduled_for: scheduledAt.toISOString(),
+    started_at: now,
+    completed_at: now,
+    result: "skipped",
+    job_run_ids: [],
+    reason,
+    skip_reason: "lease",
+    ...(outcome.kind === "done" ? {} : { retry_pending: true }),
+  });
+}
+
+/**
+ * Publishes the records of the occurrence with its completion mark. A failure leaves the
+ * records in the working tree for the next run and returns a note for the history.
+ */
+function publishRoutineOccurrence(
+  sync: RoutineSync,
+  lease: RoutineLease,
+  result: RoutineExecutionResult,
+): string | undefined {
+  try {
+    const { published } = publishRoutineRecords(sync, {
+      message: `chore(routine): record ${lease.routine_id} ${lease.slot} (${result})`,
+      completion: { lease, result, forced: lease.forced },
+    });
+    process.stdout.write(
+      `[routine] ${lease.routine_id}: published ${published.length} record(s) to ${sync.target.branch}\n`,
+    );
+    return undefined;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    process.stderr.write(
+      `warning: [routine] ${lease.routine_id}: records not published to ${sync.target.branch}: ${message}\n`,
+    );
+    return `records not published to ${sync.target.branch}`;
+  }
+}
+
+// ================================
 // Command registration
 // ================================
 
@@ -666,7 +770,12 @@ export function registerRoutineCommands(program: Command): void {
   runCmd.option("--due", "Run every enabled routine whose interval has elapsed", false);
   runCmd.option("--id <routineId>", "Run this routine now, regardless of due state");
   runCmd.option("--dry-run", "Print planned commands without executing or recording", false);
-  runCmd.action((opts) => {
+  runCmd.option(
+    "--force",
+    "With the routine sync branch, run without taking the occurrence (recorded in the history and the completion mark)",
+    false,
+  );
+  runCmd.action(async (opts) => {
     let lockDir: string | null = null;
     try {
       if (!opts.due && !opts.id) {
@@ -722,12 +831,25 @@ export function registerRoutineCommands(program: Command): void {
         lockDir = acquireRoutineLock(paths.lockPath);
       }
 
+      // PJR-XZZM: sync が有効な project では、回ごとに sync/routine で実行を取り合い、記録を
+      // そのブランチへ記帳する。sync が無効なら今までどおり作業ツリーに書く。
+      const routineSync = dryRun ? undefined : resolveRoutineSync(paths.projectId);
+      let syncUnavailable: string | undefined;
+      if (routineSync) {
+        const prepared = await prepareRoutineBranch(routineSync);
+        if (!prepared.ok) syncUnavailable = prepared.reason;
+      }
+      const manual = Boolean(opts.id);
+      const force = Boolean(opts.force);
+
       let failed = 0;
       let partial = 0;
       let skipped = 0;
       // busy skip した routine の残りの回（missed_run: all）は、この実行では流さない。
       // 後の回だけ進めると last_scheduled_for が skip した回を越え、その回が流し直されなくなる。
       const busyRoutineIds = new Set<string>();
+      // 取り合いで流さなかった回（ほかのマシンが実行中・remote に届かない）の後の回も同じく流さない。
+      const leaseDeferredIds = new Set<string>();
       for (const selectedRun of selected) {
         const { entry, scheduledAt } = selectedRun;
         if (busyRoutineIds.has(entry.doc.id)) {
@@ -736,7 +858,47 @@ export function registerRoutineCommands(program: Command): void {
           );
           continue;
         }
+        if (leaseDeferredIds.has(entry.doc.id)) {
+          process.stdout.write(
+            `[routine] deferred ${entry.doc.id} ${scheduledAt.toISOString()}: earlier occurrence was not taken\n`,
+          );
+          continue;
+        }
         const previousEntry = state.routines[entry.doc.id];
+        let lease: RoutineLease | undefined;
+        if (routineSync) {
+          const slot = routineLeaseSlot(entry.doc, scheduledAt, manual);
+          if (force) {
+            lease = forcedRoutineLease(routineSync, entry.doc.id, slot, new Date());
+            process.stdout.write(
+              `[routine] ${entry.doc.id} ${slot}: --force, running without taking the occurrence\n`,
+            );
+          } else {
+            const outcome: RoutineLeaseOutcome = syncUnavailable
+              ? { kind: "unavailable", reason: syncUnavailable }
+              : acquireRoutineLease(routineSync, {
+                  routineId: entry.doc.id,
+                  slot,
+                  ttlMs: routineLeaseTtlMs(entry.doc),
+                });
+            if (outcome.kind === "acquired") {
+              lease = outcome.lease;
+            } else {
+              skipped++;
+              settleLeaseSkip({
+                outcome,
+                doc: entry.doc,
+                slot,
+                scheduledAt,
+                manual,
+                state,
+                paths,
+              });
+              if (outcome.kind !== "done") leaseDeferredIds.add(entry.doc.id);
+              continue;
+            }
+          }
+        }
         const startedAt = nowUtcIsoSeconds();
         // 実行の試行自体を last_run として先に記録する。失敗した routine が次の
         // 発火まで再試行されない代わりに、失敗が高頻度で連続発火することを防ぐ。
@@ -799,8 +961,15 @@ export function registerRoutineCommands(program: Command): void {
             jobRunIds: execution.jobRunIds,
             settlement,
           });
+          if (lease?.forced) history.forced = true;
+          recordRoutineFailure(specdojoRootDir(), paths.failuresPath, history, {
+            commit: !routineSync,
+          });
+          if (routineSync && lease) {
+            const note = publishRoutineOccurrence(routineSync, lease, result);
+            if (note) history.reason = history.reason ? `${history.reason}; ${note}` : note;
+          }
           appendRoutineRunHistory(paths.runsPath, history);
-          recordRoutineFailure(specdojoRootDir(), paths.failuresPath, history);
         }
       }
 

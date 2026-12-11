@@ -116,6 +116,8 @@ entities:
             label: 別の run が lock を持っていた。上限まで同じ実行機会を流し直す
           - value: precondition
             label: Job の前提条件で対象がなかった。その実行機会は消化済み
+          - value: lease
+            label: sync/routine の実行の印を取れなかった。次の定時の起動で取り直す
       - logical_name: 流し直し待ち回数
         physical_name: busy_skip_count
         description: >-
@@ -160,6 +162,11 @@ entities:
             label: 別の run が lock を持っていた
           - value: precondition
             label: Job の前提条件で対象がなかった
+          - value: lease
+            label: sync/routine の実行の印を取れなかった
       - logical_name: 流し直し待ち
         physical_name: retry_pending
-        description: busy によるスキップの回を次の定時の起動で流し直すときに真を記録する。流し直さない回では省略する。
+        description: busy または lease によるスキップの回を次の定時の起動で流し直すときに真を記録する。流し直さない回では省略する。
+      - logical_name: 取り合いの省略
+        physical_name: forced
+        description: "`routine run --force` で sync/routine の取り合いを飛ばして流した回に真を記録する。それ以外の回では省略する。"

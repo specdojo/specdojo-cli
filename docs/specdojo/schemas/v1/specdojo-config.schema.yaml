@@ -94,8 +94,9 @@ $defs:
       sync:
         description: >-
           Opt-in synchronization through dedicated branches. The register branch carries
-          register tickets and events; the exec-events branch carries execution/exec/events/.
-          Cannot be set together with register_sync.
+          register tickets and events; the exec-events branch carries execution/exec/events/;
+          the routine branch carries the records routines write (execution/reports/,
+          execution/watch/, execution/routines/) and the leases of their occurrences. Cannot be set together with register_sync.
         type: object
         additionalProperties: false
         properties:
@@ -123,6 +124,13 @@ $defs:
                 properties:
                   branch:
                     description: Defaults to project/<project-id>/sync/exec-events.
+                    $ref: "#/$defs/NonEmptyString"
+              routine:
+                type: object
+                additionalProperties: false
+                properties:
+                  branch:
+                    description: Defaults to project/<project-id>/sync/routine.
                     $ref: "#/$defs/NonEmptyString"
       register_sync:
         description: >-
