@@ -268,6 +268,45 @@ describe("executor evidence", () => {
     });
   });
 
+  it("qualifies an unprefixed coverage path with the product repository of the target (PJR-5T1G)", () => {
+    const make = (target: string, path: string, changePath: string) =>
+      buildExecutorEvidence({
+        taskId: "T-TEST-doc-011",
+        runId: "run-resumed",
+        actor: "executor",
+        status: "succeeded",
+        startedAt: "2026-08-10T07:03:34Z",
+        completedAt: "2026-08-10T07:04:34Z",
+        exitCode: 0,
+        attempts: 1,
+        stdout:
+          "<specdojo_executor_evidence>" +
+          JSON.stringify({
+            final_message: "ok",
+            validations: [],
+            target_coverage: [{ target, status: "changed", path, reason: "" }],
+          }) +
+          "</specdojo_executor_evidence>",
+        stderr: "",
+        changes: [{ path: changePath, status: "M" }],
+        diffStat: "x | 1 +",
+        logRefPath: "execution/runs/schedule/T-TEST-doc-011/run-resumed/executor.log",
+      }).evidence;
+    const target = "cli:docs/a.md";
+    expect(
+      validateResumedTargetCoverage([target], make(target, "docs/a.md", "cli:docs/a.md")),
+    ).toEqual({ ok: true });
+    expect(
+      validateResumedTargetCoverage([target], make(target, "cli:docs/a.md", "cli:docs/a.md")),
+    ).toEqual({ ok: true });
+    expect(
+      validateResumedTargetCoverage(["docs/a.md"], make("docs/a.md", "docs/a.md", "docs/a.md")),
+    ).toEqual({ ok: true });
+    expect(
+      validateResumedTargetCoverage([target], make(target, "vscode:docs/a.md", "cli:docs/a.md")),
+    ).toMatchObject({ ok: false });
+  });
+
   it("builds schema-valid run-scoped evidence without raw diffs or secrets", () => {
     const stdout = [
       "api_key=do-not-store",
