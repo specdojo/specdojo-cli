@@ -138,7 +138,7 @@ function currentBranch() {
 export function syncBranchNamesOf(id, project) {
   const names = [];
   if (project.sync?.enabled === true) {
-    for (const kind of ["register", "exec-events"]) {
+    for (const kind of ["register", "exec-events", "routine"]) {
       const configured = project.sync.branches?.[kind]?.branch;
       names.push(
         typeof configured === "string" && configured.trim()

@@ -155,6 +155,12 @@ export const INITIAL_CHECK_HINT =
 export function loadState(projectId: string, timeZone: string, kind: SyncBranchKind): BranchState {
   const target = resolveSyncBranchTarget(projectId, kind);
   if (!target) {
+    if (kind === "routine") {
+      throw new Error(
+        `sync is not enabled for ${projectId}, so it has no routine branch (register_sync has ` +
+          `none). Set projects.${projectId}.sync.enabled to true first.`,
+      );
+    }
     throw new Error(
       `register_sync is not enabled for ${projectId}; nothing to push. ` +
         `Set projects.${projectId}.register_sync.enabled to true first.`,
@@ -499,7 +505,7 @@ export type SyncBranchAction = (
 ) => Promise<RegisterBranchPushOutcome>;
 
 /**
- * `sync` を省くと専用ブランチを register → exec-events の順に 1 本ずつ処理し、止まった時点で
+ * `sync` を省くと専用ブランチを register → exec-events → routine の順に 1 本ずつ処理し、止まった時点で
  * 後のブランチには進まない（PJR-VKY2）。`register_sync`（1 本）の project では `sync` の指定に
  * かかわらずそのブランチだけを扱う。
  */

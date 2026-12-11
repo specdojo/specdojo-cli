@@ -63,7 +63,7 @@ function validatedBranch(repoRoot: string, setting: string, branch: string): str
 }
 
 /**
- * Every sync branch of the project in intake order (register first, then exec-events), or an
+ * Every sync branch of the project in intake order (register, exec-events, then routine), or an
  * empty array when neither `sync` nor `register_sync` is enabled.
  */
 export function resolveSyncBranchTargets(projectId: string): RegisterBranchTarget[] {
@@ -90,6 +90,7 @@ export function resolveSyncBranchTargets(projectId: string): RegisterBranchTarge
     resolve(repoRoot, getProjectExecutionPath(project), "exec", "events"),
   );
   const base = { repoRoot, projectId, remote, registerPath, eventsPath };
+  const routineScope = routineRecordScope(repoRoot, getProjectExecutionPath(project));
   if (!sync) {
     const branch = registerSyncBranchName(projectId, project)!.branch;
     return [
@@ -107,36 +108,64 @@ export function resolveSyncBranchTargets(projectId: string): RegisterBranchTarge
       ...base,
       kind,
       branch: validatedBranch(repoRoot, `sync.branches.${kind}.branch`, branch),
-      scope: [kind === "register" ? registerPath : eventsPath],
+      scope:
+        kind === "register" ? [registerPath] : kind === "exec-events" ? [eventsPath] : routineScope,
     };
   });
-  if (targets[0]!.branch === targets[1]!.branch) {
-    throw new Error(
-      `sync.branches.register and sync.branches.exec-events must name different branches: ` +
-        targets[0]!.branch,
-    );
+  for (const [index, target] of targets.entries()) {
+    const other = targets.slice(0, index).find((earlier) => earlier.branch === target.branch);
+    if (other) {
+      throw new Error(
+        `sync.branches.${other.kind} and sync.branches.${target.kind} must name different branches: ` +
+          target.branch,
+      );
+    }
   }
   return targets;
 }
 
+/**
+ * The directories the routine sync branch publishes (PJR-XZZM): the reports, the watch records
+ * and the routine records (failures and occurrence leases) under the project's execution path.
+ * Job run records (`runs/job/`) stay outside: a reviewed job commits them together with its
+ * output through a review worktree that is merged into the integration branch.
+ */
+export function routineRecordScope(repoRoot: string, executionPath: string): string[] {
+  return ["reports", "watch", "routines"].map((name) =>
+    repoRelative(repoRoot, resolve(repoRoot, executionPath, name)),
+  );
+}
+
 /** The branch that carries register tickets and events, or undefined when sync is disabled. */
 export function resolveRegisterBranchTarget(projectId: string): RegisterBranchTarget | undefined {
-  return resolveSyncBranchTargets(projectId).find((target) => target.kind !== "exec-events");
+  return resolveSyncBranchTargets(projectId).find(
+    (target) => target.kind === "register" || target.kind === "legacy",
+  );
 }
 
 /** The branch that carries `execution/exec/events/`, or undefined when sync is disabled. */
 export function resolveExecEventsBranchTarget(projectId: string): RegisterBranchTarget | undefined {
-  return resolveSyncBranchTargets(projectId).find((target) => target.kind !== "register");
+  return resolveSyncBranchTargets(projectId).find(
+    (target) => target.kind === "exec-events" || target.kind === "legacy",
+  );
 }
 
-/** The sync branch selected by kind; `legacy` targets answer for both kinds. */
+/**
+ * The branch that carries the routine records and leases, or undefined when `sync` is disabled.
+ * The legacy `register_sync` has no routine branch; routines then write in the working tree.
+ */
+export function resolveRoutineBranchTarget(projectId: string): RegisterBranchTarget | undefined {
+  return resolveSyncBranchTargets(projectId).find((target) => target.kind === "routine");
+}
+
+/** The sync branch selected by kind; `legacy` targets answer for register and exec-events. */
 export function resolveSyncBranchTarget(
   projectId: string,
   kind: SyncBranchKind,
 ): RegisterBranchTarget | undefined {
-  return kind === "register"
-    ? resolveRegisterBranchTarget(projectId)
-    : resolveExecEventsBranchTarget(projectId);
+  if (kind === "register") return resolveRegisterBranchTarget(projectId);
+  if (kind === "exec-events") return resolveExecEventsBranchTarget(projectId);
+  return resolveRoutineBranchTarget(projectId);
 }
 
 /** True when `path` (repo-relative) is published through one of the project's sync branches. */
@@ -441,6 +470,18 @@ function prepareWorktree(
   return worktree;
 }
 
+/**
+ * True when a push lost to another writer of the same branch: the remote moved on (`fetch first`,
+ * `non-fast-forward`), or two pushes raced on the remote's ref update (`incorrect old value
+ * provided`, `cannot lock ref`, as a local bare remote or a hosting service reports it).
+ */
+export function isPushRaceRejection(output: string): boolean {
+  return (
+    /\[rejected\].*\((?:fetch first|non-fast-forward)\)/iu.test(output) ||
+    /\[remote rejected\].*\((?:incorrect old value provided|cannot lock ref[^)]*)\)/iu.test(output)
+  );
+}
+
 export function pushRegisterBranch(
   target: RegisterBranchTarget,
   worktree: string,
@@ -458,7 +499,7 @@ export function pushRegisterBranch(
     ]);
     if (result.status === 0) return;
     const output = `${result.stdout ?? ""}\n${result.stderr ?? ""}`;
-    if (!/\[rejected\].*\((?:fetch first|non-fast-forward)\)/i.test(output)) {
+    if (!isPushRaceRejection(output)) {
       throw new Error(`Register push failed: ${output.trim()}`);
     }
     if (attempt === 2)

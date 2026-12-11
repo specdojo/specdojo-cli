@@ -251,6 +251,8 @@ for (const [index, type] of ["claim", "note", "complete"].entries()) {
     expect(outcome.status === "checked" && outcome.branches.map((entry) => entry.status)).toEqual([
       "merged",
       "merged",
+      // PJR-XZZM: the routine branch is created by the first routine run.
+      "absent",
     ]);
     expect(readFileSync(join(repo, ticket("PJR-EF56")), "utf8")).toContain("PJR-EF56");
     expect(git(repo, "ls-files", EVENTS).split("\n").filter(Boolean)).toHaveLength(3);

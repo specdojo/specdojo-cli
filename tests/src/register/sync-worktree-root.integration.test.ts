@@ -187,6 +187,8 @@ describe("sync_worktree_root moves the dedicated worktrees of the sync branches"
     expect(outcome.status === "checked" && outcome.branches.map(({ status }) => status)).toEqual([
       "merged",
       "merged",
+      // PJR-XZZM: the routine branch does not exist until a routine run or branch-push creates it.
+      "absent",
     ]);
     expect(existsSync(join(repo, REGISTER, "events", "pjr-ab12.yaml"))).toBe(true);
     expect(process.exitCode).toBeUndefined();

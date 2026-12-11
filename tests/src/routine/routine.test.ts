@@ -586,6 +586,7 @@ const ALL_HISTORY_ENTRY_KEYS: Record<keyof RoutineRunHistoryEntry, true> = {
   reason: true,
   skip_reason: true,
   retry_pending: true,
+  forced: true,
 };
 
 const REQUIRED_HISTORY_ENTRY_KEYS: Record<RequiredKeys<RoutineRunHistoryEntry>, true> = {
@@ -608,6 +609,7 @@ const ALL_EXECUTION_RESULTS: Record<RoutineExecutionResult, true> = {
 const ALL_SKIP_REASONS: Record<RoutineSkipReason, true> = {
   busy: true,
   precondition: true,
+  lease: true,
 };
 
 const require = createRequire(import.meta.url);

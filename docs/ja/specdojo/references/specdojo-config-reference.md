@@ -192,6 +192,7 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
 | `remote`                      | `origin`                                | fetch・pull・push に使う登録済みのリモート名です。URL とオプション形式は指定できません。                                               |
 | `branches.register.branch`    | `project/<project-id>/sync/register`    | 登録簿の個票とイベント（`project_register_path` の配下）を記帳する Git ブランチ名です。                                                |
 | `branches.exec-events.branch` | `project/<project-id>/sync/exec-events` | schedule の実行イベント（`execution_path/exec/events/` の配下）を記帳する Git ブランチ名です。                                         |
+| `branches.routine.branch`     | `project/<project-id>/sync/routine`     | routine の記録と、回ごとの実行の取り合いの印を記帳する Git ブランチ名です（v0.16.0 から）。                                            |
 
 ```json
 {
@@ -200,17 +201,20 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
     "remote": "origin",
     "branches": {
       "register": { "branch": "project/prj-0001/sync/register" },
-      "exec-events": { "branch": "project/prj-0001/sync/exec-events" }
+      "exec-events": { "branch": "project/prj-0001/sync/exec-events" },
+      "routine": { "branch": "project/prj-0001/sync/routine" }
     }
   }
 }
 ```
 
-`branches` とその中の種類は省略でき、省略した種類は既定の名前を使います。2 つの種類に同じブランチは指定できません。`branches` に書ける種類は `register` と `exec-events` だけです。
+`branches` とその中の種類は省略でき、省略した種類は既定の名前を使います。2 つの種類に同じブランチは指定できません。`branches` に書ける種類は `register`・`exec-events`・`routine` だけです。
 
 有効時は `integration_branch` よりこの同期先を優先します。`external_projects` 経由の起票も、相手の CLI と project の設定に従います。相手も v0.10.0 以上に更新してください。`--commit` のない register 操作は現在の worktree に書き、`--dry-run --commit` は同期しません。
 
-各ブランチは自分の範囲だけを変えます。register のブランチは `project_register_path`、exec-events のブランチは `execution_path/exec/events/` です。`exec run --register` の状態遷移と検証済みの個票編集は register のブランチへ同期し、exec の commit から個票・イベントを除きます。run の記録・成果物は従来の実行先に残ります。専用 worktree は既存のものを再利用し、無ければ `<worktree_base>/.sync/` の下（ローカル設定の `sync_worktree_root` があればその下。「同期ブランチの専用 worktree の置き場」を参照）に作成します。どのブランチへの同期も 1 つのロックで直列にします。設定とパスはブランチ上でも解決できる状態にしてください。schedule のイベント読み取りは exec-events のブランチを更新して参照するため、通信が必要です。初期ブランチの作成と push、競合の復旧は `specdojo register branch-push --project <project-id>`（1 本だけなら `--sync <種類>`）で行い、push の先はこの `remote` と `branches` のブランチだけです。手順、develop への取り込み、`register_sync` からの移し替えは [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
+各ブランチは自分の範囲だけを変えます。register のブランチは `project_register_path`、exec-events のブランチは `execution_path/exec/events/`、routine のブランチは `execution_path` の `reports/`・`watch/`・`routines/`（routine の失敗の記録と取り合いの印 `routines/leases/`）です。Job の run の記録（`runs/job/`）は routine のブランチに含めません。review 付きの Job は run の記録を成果と一緒に review の worktree で commit し、統合ブランチへ merge するためです。`exec run --register` の状態遷移と検証済みの個票編集は register のブランチへ同期し、exec の commit から個票・イベントを除きます。run の記録・成果物は従来の実行先に残ります。専用 worktree は既存のものを再利用し、無ければ `<worktree_base>/.sync/` の下（ローカル設定の `sync_worktree_root` があればその下。「同期ブランチの専用 worktree の置き場」を参照）に作成します。どのブランチへの同期も 1 つのロックで直列にします。設定とパスはブランチ上でも解決できる状態にしてください。schedule のイベント読み取りは exec-events のブランチを更新して参照するため、通信が必要です。初期ブランチの作成と push、競合の復旧は `specdojo register branch-push --project <project-id>`（1 本だけなら `--sync <種類>`）で行い、push の先はこの `remote` と `branches` のブランチだけです。手順、develop への取り込み、`register_sync` からの移し替えは [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
+
+routine のブランチは、`routine run` が回ごとの実行を取り合い、記録を記帳するために使います。最初の `routine run`（または `register branch-push`）が統合ブランチから作るため、作られるまでは `register branch-merge` と `register branch-refresh` が飛ばし、`register branch-guard` も routine の範囲を調べません。`routine run` は回の記録を routine のブランチへ commit して push したあとも、作業ツリーに同じ内容の写しを残します（見張りなど、前の記録を読む処理のため）。`register branch-merge` は、取り込む内容と同じ写しを片づけてから merge します。まだ記帳していない写しが残るときは routine のブランチの取り込みだけを見送り（`deferred`）、次の `routine run` の記帳の後に取り込みます。取り合い・期限・`--force` は [[specdojo:command-reference|コマンドリファレンス]] の `routine` を参照してください。`register_sync`（互換）には routine のブランチが無く、routine は今までどおり作業ツリーに書きます。
 
 ### 4.2. `register_sync` のキー（互換）
 
