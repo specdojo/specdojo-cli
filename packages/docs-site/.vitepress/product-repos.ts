@@ -341,8 +341,8 @@ function copyIfChanged(source: string, destination: string): void {
   utimesSync(destination, sourceStat.atime, sourceStat.mtime);
 }
 
-export function defaultIndexPage(repoName: string): string {
-  return `# プロダクト: ${repoName}\n\nリポジトリ \`${repoName}\` の \`${PRODUCT_DOCS_RELATIVE_DIR}/\` から取り込んだ文書です。サイドバーから文書を選んでください。\n`;
+export function defaultIndexPage(repoName: string, label?: string): string {
+  return `# ${productSectionText(label ?? repoName)}\n\nリポジトリ \`${repoName}\` の \`${PRODUCT_DOCS_RELATIVE_DIR}/\` から取り込んだ文書です。サイドバーから文書を選んでください。\n`;
 }
 
 function writeIfChanged(destination: string, content: string): void {
@@ -387,7 +387,7 @@ export function stageProductRepoDocs(
     // 節の入口（/ja/product/<name>/）を 404 にしないよう、index.md が無ければ入口のページを置く。
     if (!sourceFiles.includes("index.md")) {
       const indexPath = path.join(relativeDir, "index.md");
-      writeIfChanged(path.join(stagingRoot, indexPath), defaultIndexPage(repo.name));
+      writeIfChanged(path.join(stagingRoot, indexPath), defaultIndexPage(repo.name, repo.label));
       files.push(indexPath);
     }
     staged.push({
