@@ -286,6 +286,25 @@ describe("docs-site product repos", () => {
       expect(warnings).toEqual([]);
     });
 
+    it("label があれば入口のページの見出しに使い、本文はリポジトリ名のままにする", () => {
+      const staging = join(root, "staging");
+      write(
+        join(root, "specdojo-lp/docs/ja/product/010-business-specs/bds-lp.md"),
+        productDoc("bds-lp", "LP"),
+      );
+
+      stageProductRepoDocs(
+        workspace,
+        staging,
+        [{ name: "specdojo-lp", root: join(root, "specdojo-lp"), label: "lp" }],
+        warn,
+      );
+
+      const index = readFileSync(join(staging, "docs/ja/product/specdojo-lp/index.md"), "utf8");
+      expect(index).toContain("# プロダクト: lp\n");
+      expect(index).toContain("リポジトリ `specdojo-lp` の");
+    });
+
     it("リポジトリが見つからないときは警告して飛ばし、例外にしない", () => {
       const staging = join(root, "staging");
 
