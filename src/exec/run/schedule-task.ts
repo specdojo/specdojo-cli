@@ -9,27 +9,17 @@ import {
   recordReporterStderrOutput,
   writeExecutorEvidence,
 } from "../evidence.js";
-import { integrationCommitSkipHooks } from "../commit-hook-skips.js";
-import { integratedCommitRange, runPostIntegration } from "../post-integration.js";
+import { runPostIntegration } from "../post-integration.js";
 import { reviewTaskBlockReason } from "../review-completion.js";
 import { limitEventMeta, type AgentLimitSignal } from "../limit.js";
 import {
   createPipelineState,
-  integratedRepoNames,
   loadPipelineResumeCheckpoint,
   pipelineStateLocation,
   updatePipelineStage,
   writePipelineState,
   type PipelineState,
 } from "../pipeline-state.js";
-import {
-  commitProductWorktrees,
-  integrateTaskRepositories,
-  withTaskIntegrationLock,
-  PROJECT_REPO_NAME,
-  projectMergeBlockers,
-  RepoIntegrationError,
-} from "../repo-integration.js";
 import {
   deriveReporterFacts,
   evidenceForReporter,
@@ -48,24 +38,14 @@ import {
 } from "../run-records.js";
 import { emptyExecutorRunFailure } from "../executor-outcome-checks.js";
 import { withProductRepoPrompt } from "../task-repos.js";
-import { branchOwnedRunRecordPaths } from "../trailing-records.js";
 import { type AgentStageRole } from "../types.js";
 import {
   assertCommitScope,
-  commitTargetPaths,
-  commitWorktreeChangesAsync,
-  currentBranch,
   isExecBranchMergedIntoCurrent,
-  mergeWorktreeIntoCurrent,
-  releaseRootWorkingCopies,
   removeWorktree,
-  taskTargetsAtHead,
   WorktreeRemovedBranchDeletionError,
   worktreeStatusPaths,
 } from "../worktree-ops.js";
-import { gitOutput } from "../worktree.js";
-import { repoRelative } from "../../shared/git.js";
-import { syncTaskWorktreesWithIntegrationTargets } from "../repo-integration-sync.js";
 import { refreshParentValidationsForReporterResume } from "./agent-pipeline.js";
 import { DeferredCleanup, runWithDeferredCleanup } from "./deferred-cleanup.js";
 import {
@@ -84,8 +64,6 @@ import {
   integrateLogPath,
   pipelineRecoveryMeta,
   recordIntegrateStage,
-  recordRepoIntegration,
-  repoRelativePath,
   spawnBlock,
   spawnComplete,
   stageActorMeta,
@@ -100,6 +78,14 @@ import { type AsyncLock, type RateLimitRecoveryEvent, type RunResult } from "./s
 import { execLifecyclePoolPath } from "./lock.js";
 import { CrossProcessMutex } from "../../shared/cross-process-lock.js";
 import { resultMarkdownlintValidator } from "../result-markdownlint.js";
+import {
+  commitTaskWorktrees,
+  finishAlreadyMergedIntegration,
+  integrationBlockReason,
+  mergeTaskWorktrees,
+} from "./schedule-integrate.js";
+
+export { integrationBlockReason };
 
 // 統合の段（commit・merge・記帳）は root の index と HEAD を書き換える。register ... --commit と
 // specdojo git -- commit は project の lifecycle ロックの下で stage・commit（hook を含む）を行う。
@@ -742,46 +728,14 @@ export async function runPreparedTask(
           allowEditedPlan: prepared.pipelineResumeStage === "executor",
         });
         if (alreadyMerged) {
-          const lifecyclePaths = new Set(
-            [worktreeResultPath, pipelineStatePath]
-              .filter((path): path is string => !!path)
-              .map((path) => relative(prepared.worktree.path, path).split(sep).join("/")),
-          );
-          const dirtyTargets = commitTargetPaths(context, prepared.worktree, prepared.task.id);
-          const unexpected = dirtyTargets.filter((path) => !lifecyclePaths.has(path));
-          if (unexpected.length > 0) {
-            throw new Error(
-              `already-merged worktree has new task changes: ${unexpected.join(", ")}`,
-            );
-          }
-          if (dirtyTargets.length > 0) {
-            gitOutput(prepared.worktree.path, [
-              "restore",
-              "--source=HEAD",
-              "--staged",
-              "--worktree",
-              "--",
-              ...dirtyTargets,
-            ]);
-          }
-          // The merged versions are already at root HEAD; drop the root's stale working copies
-          // of the checkpoint files so they do not linger as reverse diffs.
-          releaseRootWorkingCopies(
+          await finishAlreadyMergedIntegration({
+            prepared,
+            context,
             repoRoot,
-            (prepared.checkpointPaths ?? []).map((path) => repoRelativePath(repoRoot, path)),
-          );
-          process.stdout.write(
-            `  [integrate] already merged: ${prepared.worktree.branch} (skipping commit and merge)\n`,
-          );
-          await runPostIntegration({
-            entries: execDefaults.pipeline?.post_integration,
-            repoRoot,
-            ...integratedCommitRange(repoRoot, prepared.worktree.branch),
-            logPath: runLogPath(
-              prepared.resultPath ??
-                taskRecordPaths(executionPath, prepared.task.id, prepared.pipelineRunId).result,
-              "post-integration.log",
-            ),
+            executionPath,
+            execDefaults,
+            worktreeResultPath,
+            pipelineStatePath,
           });
         } else {
           // Record completion and integration start before the first commit. The succeeded state
@@ -801,121 +755,26 @@ export async function runPreparedTask(
             `exec(${prepared.task.id}): `,
             prepared.task.name?.trim() || "apply task changes",
           );
-          const productNames = (prepared.worktree.repos ?? []).map((product) => product.name);
-          try {
-            // PJR-DF5Z: 統合だけの再試行では、commit の hook が worktree を作った時点の古い土台で走り、
-            // 統合先で直した fixture に届かず同じ失敗を繰り返す。commit の前に統合先を取り込む。
-            // 取り込みの衝突は、ファイル名を含むメッセージで統合の失敗として止める。
-            if (resumeIntegration) {
-              syncIntegrationTargetsBeforeCommit({
-                prepared,
-                state: pipelineState,
-                repoRoot,
-                executionPath,
-              });
-            }
-            const productOutcomes = commitProductWorktrees({
-              worktree: prepared.worktree,
-              message: mergeMessage,
-              targets: taskTargetsAtHead(context, prepared.worktree, prepared.task.id),
-              scopeLogPath: integrateLogPath(pipelineStatePath),
-              failureLogPath: integrateLogPath(pipelineStatePath),
-              resultPath: worktreeResultPath,
-            });
-            const productRootNewFiles = productOutcomes.flatMap((outcome) =>
-              outcome.rootNewFiles.map((path) => `${outcome.repo}:${path}`),
-            );
-            await commitWorktreeChangesAsync({
-              context,
-              worktree: prepared.worktree,
-              taskId: prepared.task.id,
-              scopeLogPath: integrateLogPath(pipelineStatePath),
-              failureLogPath: integrateLogPath(pipelineStatePath),
-              productsIntegratedByCaller: true,
-              productRootNewFiles,
-              allowEditedPlan: prepared.pipelineResumeStage === "executor",
-              skipHooks: integrationCommitSkipHooks({
-                pipeline: execDefaults.pipeline,
-                worktreePath: prepared.worktree.path,
-                pipelineStatePath,
-              }),
-            });
-          } catch (error) {
-            const message = error instanceof Error ? error.message : String(error);
-            const repo =
-              productNames.find((name) => message.startsWith(`${name}:`)) ?? PROJECT_REPO_NAME;
-            recordRepoIntegration(pipelineStatePath, repo, {
-              status: "failed",
-              error: message,
-            });
-            throw new RepoIntegrationError({
-              repo,
-              cause: message,
-              integrated: [],
-              pending: [...productNames, PROJECT_REPO_NAME],
-            });
-          }
-
-          // PJR-P8SX: 統合の commit を非同期にしたため、統合の前後の HEAD の取得と統合を、同じ
-          // process の他のタスクの統合と排他にする。
-          const { baseCommit, outputCommit } = await withTaskIntegrationLock(async () => {
-            const integrationBase = gitOutput(repoRoot, ["rev-parse", "HEAD"]).trim();
-            await integrateTaskRepositories({
-              worktree: prepared.worktree,
-              mergeMessage,
-              checkProject: () =>
-                projectMergeBlockers({
-                  context,
-                  worktree: prepared.worktree,
-                  taskId: prepared.task.id,
-                  releasePaths: prepared.checkpointPaths,
-                }),
-              beforeProjectMerge: async () => {
-                if (!pipelineStatePath) return;
-                const integrateCompletedAt = new Date().toISOString();
-                recordIntegrateStage(pipelineStatePath, integrateCompletedAt, () => ({
-                  status: "succeeded",
-                  completed_at: integrateCompletedAt,
-                }));
-                await commitWorktreeChangesAsync({
-                  context,
-                  worktree: prepared.worktree,
-                  taskId: prepared.task.id,
-                  failureLogPath: integrateLogPath(pipelineStatePath),
-                  productsIntegratedByCaller: true,
-                  allowEditedPlan: prepared.pipelineResumeStage === "executor",
-                });
-              },
-              mergeProject: () =>
-                mergeWorktreeIntoCurrent({
-                  context,
-                  worktree: prepared.worktree,
-                  taskId: prepared.task.id,
-                  message: mergeMessage,
-                  // prepare の checkpoint・成果物・統合段の state の commit を 1 件に畳む（PJR-SX7G）。
-                  foldMessage: mergeMessage,
-                  releaseRootPaths: prepared.checkpointPaths,
-                  // 失敗・延期の後の記帳 commit が root の作業コピーを先に統合ブランチへ入れている
-                  // 場合、同じ run の記録は両側の追加として競合する。exec branch 側を最新とする。
-                  resolveConflictsWithBranchPaths: [
-                    ...(prepared.checkpointPaths ?? []),
-                    ...branchOwnedRunRecordPaths({
-                      repoRoot,
-                      executionPath,
-                      branch: prepared.worktree.branch,
-                      taskId: prepared.task.id,
-                    }),
-                  ],
-                  failureLogPath: integrateLogPath(pipelineStatePath),
-                }),
-              record: (repo, patch) => recordRepoIntegration(pipelineStatePath, repo, patch),
-              failureLogPath: integrateLogPath(pipelineStatePath),
-              lockPath: schedulePath,
-            });
-            return {
-              baseCommit: integrationBase,
-              outputCommit: gitOutput(repoRoot, ["rev-parse", "HEAD"]).trim(),
-            };
+          await commitTaskWorktrees({
+            prepared,
+            context,
+            repoRoot,
+            executionPath,
+            execDefaults,
+            pipelineState,
+            pipelineStatePath,
+            worktreeResultPath,
+            resumeIntegration,
+            mergeMessage,
+          });
+          const { baseCommit, outputCommit } = await mergeTaskWorktrees({
+            prepared,
+            context,
+            repoRoot,
+            schedulePath,
+            executionPath,
+            pipelineStatePath,
+            mergeMessage,
           });
           await runPostIntegration({
             entries: execDefaults.pipeline?.post_integration,
@@ -1043,61 +902,6 @@ export async function runPreparedTask(
       label: `integrate ${prepared.task.id}`,
     }),
     finalize,
-  );
-}
-
-// 統合の段の再試行で commit の前に、統合先（project は root の現在ブランチ）の直しを exec branch へ
-// 取り込む。未 commit の成果は取り込みの前に控えて戻す。run の記録は exec branch 側を採る。
-function syncIntegrationTargetsBeforeCommit(params: {
-  prepared: PreparedTask;
-  state: PipelineState | undefined;
-  repoRoot: string;
-  executionPath: string;
-}): void {
-  const { prepared, repoRoot } = params;
-  const taskId = prepared.task.id;
-  const projectTarget = currentBranch(repoRoot);
-  const oursPaths = [
-    ...new Set(
-      [prepared.worktree.branch, projectTarget].flatMap((branch) =>
-        branchOwnedRunRecordPaths({
-          repoRoot,
-          executionPath: params.executionPath,
-          branch,
-          taskId,
-        }).map((path) => repoRelative(repoRoot, path)),
-      ),
-    ),
-  ].sort();
-  process.stdout.write(`  Syncing integration targets before integration commit: ${taskId}\n`);
-  const synced = syncTaskWorktreesWithIntegrationTargets({
-    worktree: prepared.worktree,
-    projectTarget,
-    message: `exec(${taskId}): merge integration target before integration retry`,
-    projectOursPaths: oursPaths,
-    integratedProducts: params.state ? integratedRepoNames(params.state) : undefined,
-  });
-  for (const entry of synced) {
-    process.stdout.write(
-      `  [sync] ${entry.repo}: ${entry.status} (${entry.target})` +
-        `${entry.detail ? ` — ${entry.detail}` : ""}\n`,
-    );
-  }
-}
-
-// 統合の段の失敗の理由（検査の名前・commit の対象外のパス・merge の失敗など、失敗した操作の
-// メッセージ）に、worktree の成果を保ったまま続ける次の操作を足す。block の理由と result の
-// 両方へ同じ文を残す（PJR-ED0K）。
-export function integrationBlockReason(
-  taskId: string,
-  cause: string,
-  worktreePath: string,
-): string {
-  return (
-    `integration failed: ${cause.trim() || "unknown error"}; worktree kept: ${worktreePath}; ` +
-    `next: fix the artifacts with exec resume --task ${taskId} --resume-from executor ` +
-    `(syncs the integration target first), or retry only the integration with ` +
-    `exec resume --task ${taskId}`
   );
 }
 
