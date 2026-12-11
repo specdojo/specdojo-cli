@@ -31,13 +31,13 @@ projects.specdojo.org の workflow（`specdojo-specdojo` の `.github/workflows/
 
 2 つのサイトの違いは次のとおり。
 
-| 項目           | docs.specdojo.org                                                                                 | projects.specdojo.org                                                                                              |
-| -------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| 組み立てる場所 | specdojo-cli                                                                                      | specdojo-specdojo                                                                                                  |
-| 公開のきっかけ | `v*` のタグの push（stable）、`site/next` への push（`/next/`）、手動                             | `project/prj-0001/develop` への push、1 日 1 回の定期（03:30 JST）、手動                                           |
-| 載せるもの     | SpecDojo の文書（kata・guide・reference）と製品の文書。next には prj-0002 と specdojo-lp を重ねる | prj-0001 と prj-0002 の `docs/ja/projects/` だけ                                                                   |
-| docs-site      | specdojo-cli の `packages/docs-site`                                                              | 案 B の間は隣に取り出した specdojo-cli（develop）の `packages/docs-site`。次の版の公開の後は `@specdojo/docs-site` |
-| `concurrency`  | `pages`                                                                                           | `pages-projects`                                                                                                   |
+| 項目           | docs.specdojo.org                                                                                            | projects.specdojo.org                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| 組み立てる場所 | specdojo-cli                                                                                                 | specdojo-specdojo                                                                                                  |
+| 公開のきっかけ | `v*` のタグの push（stable）、`site/next` への push（`/next/`）、手動                                        | `project/prj-0001/develop` への push、1 日 1 回の定期（03:30 JST）、手動                                           |
+| 載せるもの     | SpecDojo の文書（kata・guide・reference）と製品の文書（specdojo-cli・specdojo-lp）。project の文書は載せない | prj-0001 と prj-0002 の `docs/ja/projects/` だけ                                                                   |
+| docs-site      | specdojo-cli の `packages/docs-site`                                                                         | 案 B の間は隣に取り出した specdojo-cli（develop）の `packages/docs-site`。次の版の公開の後は `@specdojo/docs-site` |
+| `concurrency`  | `pages`                                                                                                      | `pages-projects`                                                                                                   |
 
 担い手の略記: 「利用者」は利用者、「オーケストレーター」は prj-0001 の対話型オーケストレーターを指す。
 
@@ -118,14 +118,14 @@ docs.specdojo.org はタグと `site/next` の push のときだけ動くため�
 4. 組み立て: `NODE_OPTIONS=--max-old-space-size=8192`（PJR-2SRR）と `SPECDOJO_DOCS_SCOPE=projects` で docs-site を流す。リンク先は `SPECDOJO_DOCS_PRODUCT_SITE_URL`・`SPECDOJO_DOCS_PRODUCT_LINKS`・`SPECDOJO_DOCS_SOURCE_*` で与える（意味は docs-site の README）。
 5. 公開: `.vitepress/dist` を Pages の成果物として upload し、`github-pages` の environment へ deploy する。
 
-docs.specdojo.org の段（stable と next を別の worktree で組み立てて 1 つにまとめる、prj-0002 と specdojo-lp を next にだけ重ねる）は `deploy.yml` の注記を正とする。
+docs.specdojo.org の段（stable と next を別の worktree で組み立てて 1 つにまとめる）は `deploy.yml` の注記を正とする。project の文書は重ねず、specdojo-lp は製品のリポジトリとして `SPECDOJO_DOCS_PRODUCT_REPOS` で取り込む。サイドバーの区画の見出しは `SPECDOJO_DOCS_PRODUCT_LABEL` と同じ変数の `label` で「プロダクト: cli」「プロダクト: lp」にする。上のメニューの「プロジェクト」の入口と project の文書への wikilink は `SPECDOJO_DOCS_PROJECT_SITE_URL` で projects.specdojo.org へ向ける。project の文書の索引を引くため、prj-0001・prj-0002 の統合ブランチは隣へ取り出したままにする（PJR-2TQS）。
 
 ### 8.3. projects.specdojo.org を始める
 
 1. オーケストレーター: workflow の案（PJR-56GF の対応結果）を `project/prj-0001/develop` の `.github/workflows/publish-project-docs.yml` へ入れる。定期の組み立ても動かすなら、同じファイルを既定のブランチにも置く（schedule は既定のブランチの workflow で動き、checkout の `ref` で develop を組み立てる）。手元の組み立てで生成物を外すため、`.gitignore` に `/.vitepress/dist/`・`/.vitepress/cache/`・`/.vitepress/mermaid/`・`/.vitepress/d2/`・`/.vitepress/kata-staging/` を足す。push は `npx specdojo guarded-push --project prj-0001` で、利用者の承認を得て行う。
 2. 利用者: 「GitHub の設定と DNS の設定」の「サイトを足す」の 2 を行う。
 3. オーケストレーター: `gh workflow run publish-project-docs.yml --repo specdojo/specdojo-specdojo` で手動で実行し、「公開した後の確かめ」を行う。
-4. オーケストレーター: docs.specdojo.org の上のメニューの「プロジェクト」の入口を projects.specdojo.org の prj-overview へ向け直す項目を起こす。
+4. オーケストレーター: docs.specdojo.org の上のメニューの「プロジェクト」の入口を projects.specdojo.org の prj-overview へ向け直す（PJR-2TQS。`deploy.yml` の `SPECDOJO_DOCS_PROJECT_SITE_URL`）。
 
 ### 8.4. GitHub の設定と DNS の設定
 
@@ -141,7 +141,7 @@ docs.specdojo.org の段（stable と next を別の worktree で組み立てて
 ドメインを替える:
 
 1. 利用者: 新しい名前の Cloudflare の CNAME を足し、Pages の Custom domain を新しい名前に替え、証明書が出た後に Enforce HTTPS を有効にする。
-2. オーケストレーター: 新しい名前で「動作確認」と「公開した後の確かめ」を行い、文書の中の古い URL（docs-site の `SPECDOJO_DOCS_PRODUCT_SITE_URL`、上のメニューの入口など）を替える項目を起こす。
+2. オーケストレーター: 新しい名前で「動作確認」と「公開した後の確かめ」を行い、文書の中の古い URL（docs-site の `SPECDOJO_DOCS_PRODUCT_SITE_URL`・`SPECDOJO_DOCS_PROJECT_SITE_URL` など）を替える項目を起こす。
 3. 利用者: 古い名前の CNAME を消す。転送を残すかは利用者が決める。
 
 ### 8.5. docs-site の版の切り替え（案 B から公開版へ）
@@ -175,6 +175,12 @@ projects.specdojo.org は、`SPECDOJO_DOCS_SCOPE` を持つ `@specdojo/docs-site
 
 3. ブラウザで projects.specdojo.org を開き、サイドバーに prj-0001 と prj-0002 が出ること、製品の文書への wikilink が docs.specdojo.org か各リポジトリの GitHub を指すことを確かめる。
 4. docs.specdojo.org では、stable と `/next/` が開けること、`/next/` に開発中の版の帯が出ることを確かめる。
+5. docs.specdojo.org の `/next/` に project の文書が無く（`/next/ja/projects/prj-0002/` が 404）、specdojo-lp の製品の文書があることを確かめる。ブラウザでは、サイドバーがプロダクトごとの区画（「プロダクト: cli」「プロダクト: lp」）に分かれていること、上のメニューの「プロジェクト」と project の文書への wikilink が projects.specdojo.org を指すことを確かめる。
+
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' https://docs.specdojo.org/next/ja/projects/prj-0002/
+   curl -s -o /dev/null -w '%{http_code}\n' https://docs.specdojo.org/next/ja/product/specdojo-lp/
+   ```
 
 ### 8.7. 戻し方
 

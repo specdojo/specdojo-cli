@@ -8,6 +8,7 @@ import {
   createUnresolvedWikilinkReporter,
   externalEntryHref,
   loadExternalProjectLinkSources,
+  resolveProjectSiteUrl,
   selectExternalDocLinks,
   type ExternalProjectLinkSource,
 } from "../../../packages/docs-site/.vitepress/external-links.js";
@@ -119,6 +120,50 @@ describe("externalEntryHref", () => {
       externalEntryHref("https://github.com/o/r/blob/main", "docs/ja/projects/a b.yaml:42"),
     ).toBe("https://github.com/o/r/blob/main/docs/ja/projects/a%20b.yaml#L42");
   });
+
+  const github = "https://github.com/o/r/blob/main";
+  const site = "https://projects.example.org/";
+
+  it("points a document on the project site to its rendered page", () => {
+    expect(externalEntryHref(github, "docs/ja/projects/prj-0001/a b.md", site)).toBe(
+      "https://projects.example.org/ja/projects/prj-0001/a%20b.html",
+    );
+    const yaml = "docs/ja/projects/prj-0001/010-x/dct-a.yaml";
+    expect(externalEntryHref(github, yaml, site)).toBe(
+      "https://projects.example.org/ja/projects/prj-0001/010-x/generated/dct-a.html",
+    );
+  });
+
+  it("keeps source_url for documents that the project site does not render", () => {
+    for (const entry of [
+      "docs/ja/projects/prj-0001/execution/runs/register/PJR-X/20261211T000000Z-1/plan.md",
+      "docs/ja/projects/prj-0001/execution/exec/results/r.md",
+      "docs/ja/projects/prj-0001/execution/grade/generated/runs/a/plan.md",
+      "docs/ja/projects/prj-0001/trash/old.md",
+      "README.md",
+    ]) {
+      expect(externalEntryHref(github, entry, site)).toBe(`${github}/${entry}`);
+    }
+    expect(externalEntryHref(github, "docs/ja/projects/prj-0001/a.yaml:42", site)).toBe(
+      `${github}/docs/ja/projects/prj-0001/a.yaml#L42`,
+    );
+  });
+});
+
+describe("resolveProjectSiteUrl", () => {
+  it("is undefined without SPECDOJO_DOCS_PROJECT_SITE_URL so the default build keeps GitHub links", () => {
+    expect(resolveProjectSiteUrl({})).toBeUndefined();
+    expect(resolveProjectSiteUrl({ SPECDOJO_DOCS_PROJECT_SITE_URL: " " })).toBeUndefined();
+  });
+
+  it("normalizes the trailing slash and rejects a non-http(s) URL", () => {
+    expect(
+      resolveProjectSiteUrl({ SPECDOJO_DOCS_PROJECT_SITE_URL: "https://projects.example.org" }),
+    ).toBe("https://projects.example.org/");
+    expect(() => resolveProjectSiteUrl({ SPECDOJO_DOCS_PROJECT_SITE_URL: "projects" })).toThrow(
+      /must start with http/,
+    );
+  });
 });
 
 describe("collectExternalDocLinks", () => {
@@ -154,6 +199,22 @@ describe("collectExternalDocLinks", () => {
 
     expect(actual["prj-0002:pjr-hepk-lp-content"]?.href).toBe(
       "https://github.com/example/lp-specdojo/blob/main/docs/ja/projects/prj-0002/controls/pjr-hepk.md",
+    );
+  });
+
+  it("maps to the project site when projectSiteUrl is given", () => {
+    writeJson(join(external, ".specdojo/doc-index.json"), {
+      entries: {
+        "prj-0002:prj-overview": "docs/ja/projects/prj-0002/prj-overview.md",
+      },
+    });
+
+    const actual = collectExternalDocLinks([source()], warn, {
+      projectSiteUrl: "https://projects.example.org/",
+    });
+
+    expect(actual["prj-0002:prj-overview"]?.href).toBe(
+      "https://projects.example.org/ja/projects/prj-0002/prj-overview.html",
     );
   });
 

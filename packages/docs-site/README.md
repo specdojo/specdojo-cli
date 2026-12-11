@@ -48,6 +48,19 @@ kata からリンクされる guide / reference）のうち、利用リポジト
 `[[id]]` と `[[<リポジトリ名>:<id>]]` で引けます。private のリポジトリを取り込むと公開のサイトに出ます。
 詳細は SpecDojo の設定リファレンスの「文書サイトへの取り込み」を参照してください。
 
+project を持たないリポジトリ（specdojo-cli など）のサイトでは、次の環境変数で組み立てを足せます。
+どれも設定しないときは今までどおりです。
+
+- `SPECDOJO_DOCS_PRODUCT_REPOS`: `repos` を通さずに取り込むプロダクトのリポジトリの JSON。キーはリポジトリ名、
+  値は path（workspace のルートからの相対か絶対）か `{"path": ..., "label": ...}`
+  （例: `{"specdojo-lp":{"path":"../specdojo-lp","label":"lp"}}`）。取り込み方と、見つからないときに警告して
+  飛ばすことは `repos` と同じです。`label` はサイドバーの区画の見出し（「プロダクト: lp」）に使い、無ければリポジトリ名です。
+- `SPECDOJO_DOCS_PRODUCT_LABEL`: 利用リポジトリ自身の `docs/ja/product/` の区画の見出しを「プロダクト: `<名前>`」にします。
+- `SPECDOJO_DOCS_PROJECT_SITE_URL`: `external_projects` の project の文書への wikilink と、上のメニューの
+  「プロジェクト」の入口を、`source_url`（GitHub の表示）ではなく、その project の文書を載せたサイト
+  （例: `https://projects.specdojo.org/`）のページへ向けます。サイトに載らない plan・result の実行記録と
+  `trash/` の文書、YAML の中の id は `source_url` のままです。
+
 project の文書だけを別のサイトとして公開する場合は、環境変数 `SPECDOJO_DOCS_SCOPE=projects` で組み立てます。
 `docs/<locale>/projects/` と入口のページだけを載せ、package の SpecDojo の文書と `repos` のプロダクトの文書は
 ステージングしません。そこへの wikilink と Markdown のリンクは次の先へ向けます。どれも設定しないときは従来どおり
