@@ -109,6 +109,8 @@ const MERGE_MESSAGES = {
   "on-register-branch": "Current branch is a sync branch; nothing to merge",
   "up-to-date": "Sync branch is already merged",
   merged: "Merged sync branch",
+  absent: "Sync branch does not exist yet; nothing to merge",
+  deferred: "Sync branch waits for unpublished routine records",
 } as const;
 
 /**

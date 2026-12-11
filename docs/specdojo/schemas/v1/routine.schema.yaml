@@ -42,6 +42,12 @@ properties:
         enum: [skip, latest, all]
       overlap:
         const: skip
+      lease_ttl:
+        description: >-
+          How long an occurrence taken on the routine sync branch stays taken without a
+          completion mark; afterwards another machine may take it again. Defaults to 6h.
+        type: string
+        pattern: "^[1-9][0-9]*[mhdw]$"
   action:
     oneOf:
       - $ref: "#/$defs/action"

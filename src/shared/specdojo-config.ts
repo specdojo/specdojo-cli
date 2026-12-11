@@ -107,7 +107,8 @@ export type SpecDojoProjectConfig = {
   /**
    * Opt-in synchronization through dedicated branches under `project/<id>/sync/` (PJR-VKY2).
    * `branches.register` carries register tickets and events; `branches.exec-events` carries
-   * `execution/exec/events/`. Mutually exclusive with the legacy `register_sync`.
+   * `execution/exec/events/`; `branches.routine` carries the records that routines write and the
+   * leases of their occurrences (PJR-XZZM). Mutually exclusive with the legacy `register_sync`.
    */
   sync?: {
     enabled?: boolean;
@@ -803,7 +804,7 @@ function isOmittedOrNonEmptyString(value: unknown): boolean {
   return typeof value === "string" && value.trim().length > 0;
 }
 
-export const SYNC_BRANCH_KINDS = ["register", "exec-events"] as const;
+export const SYNC_BRANCH_KINDS = ["register", "exec-events", "routine"] as const;
 export type SyncBranchKind = (typeof SYNC_BRANCH_KINDS)[number];
 
 function isValidSyncConfig(sync: unknown): boolean {
@@ -918,7 +919,7 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
           `schedule_path/execution_path/integration_branch or set them to non-empty strings, ` +
           `project_context must be a string[] when present, register_sync must contain only ` +
           `enabled (boolean), branch and remote (non-empty strings), and sync must contain only ` +
-          `enabled (boolean), remote (non-empty string) and branches.{register,exec-events}.branch ` +
+          `enabled (boolean), remote (non-empty string) and branches.{register,exec-events,routine}.branch` +
           `(non-empty strings); sync and register_sync cannot be set together`,
       );
     }

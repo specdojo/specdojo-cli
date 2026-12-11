@@ -806,7 +806,7 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 
 `sync.enabled: true` の project では、`--commit` は register のブランチ（既定は `project/<project-id>/sync/register`）を別 worktree で更新して push します。別 project への起票と `external_projects` 経由の起票も対象 project の設定に従います。schedule の実行イベントは exec-events のブランチ（既定は `project/<project-id>/sync/exec-events`）へ同じ経路で同期し、読み取りもそのブランチを参照します。互換の `register_sync.enabled: true` では、両方を 1 本のブランチ（既定は `project/<project-id>/register`）へ同期します。以下、この 1 本も専用ブランチと呼びます。同期のロックは専用ブランチごとに分かれ、register のブランチへの記帳は exec-events のブランチの記帳を待ちません。専用ブランチへの `--commit` は root の作業ツリーの `register lifecycle` 枠を取らず、run の統合を待ちません。元の worktree の `FETCH_HEAD` への fetch と、ブランチ・専用 worktree の作成の間だけ、リポジトリに 1 つの共通のロックを持ちます。`register branch-push` はブランチのロックと共通のロックを最後まで持ち、`register branch-merge` は fetch の間だけ共通のロックを持ちます。non-fast-forward は `pull --rebase` 後に再 push し、最大 3 回で停止します。通信・権限・衝突などの失敗時は記帳をローカルに残し、復旧先を標準エラー出力へ表示して終了コード 1 を返します。`--commit` のない register 操作と `--dry-run --commit` は同期しません。設定は [[specdojo:specdojo-config-reference|設定リファレンス]]、初期作成・復旧は `register branch-push` と [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
 
-`register branch-merge` は、`sync`（または `register_sync`）を有効にした project で、リモートの専用ブランチを register、exec-events の順に fetch し、現在のブランチへ 1 本ずつ `--no-ff` で merge します（件名は `chore(register): merge <sync-branch> into <branch>`）。出力はブランチごとに 1 行です。取り込み済みのブランチは何もしません。staged の変更・進行中の merge・そのブランチの範囲のファイルの未 commit 変更があるとき、HEAD が detached のとき、専用ブランチが自分の範囲の外のファイルを変えているときは、merge せずに終了コード 1 で止まり、後のブランチは取り込みません。衝突したときは merge を中止し、develop で同期するファイルを直接変えたことを原因として案内します。どれかの専用ブランチ上と、同期が未設定のときは何もしません。`exec run --register --worktree` も、worktree を作る前に同じ取り込みを行います。
+`register branch-merge` は、`sync`（または `register_sync`）を有効にした project で、リモートの専用ブランチを register、exec-events、routine の順に fetch し、現在のブランチへ 1 本ずつ `--no-ff` で merge します（件名は `chore(register): merge <sync-branch> into <branch>`）。routine のブランチは、まだ無ければ飛ばし、取り込む内容と同じ作業ツリーの写しを片づけてから merge し、まだ記帳していない写しが残れば取り込みだけを見送ります（終了コード 0）。branch-guard は routine のブランチが手元（ローカルかリモート追跡）にできてから routine の範囲を調べ、branch-push・branch-refresh・branch-check も routine のブランチを扱います（branch-refresh は、まだ無い routine のブランチを飛ばします）。出力はブランチごとに 1 行です。取り込み済みのブランチは何もしません。staged の変更・進行中の merge・そのブランチの範囲のファイルの未 commit 変更があるとき、HEAD が detached のとき、専用ブランチが自分の範囲の外のファイルを変えているときは、merge せずに終了コード 1 で止まり、後のブランチは取り込みません。衝突したときは merge を中止し、develop で同期するファイルを直接変えたことを原因として案内します。どれかの専用ブランチ上と、同期が未設定のときは何もしません。`exec run --register --worktree` も、worktree を作る前に同じ取り込みを行います。
 
 `register branch-guard --all-projects --staged`（または `--range <range>`）は、設定の `projects` のうち `sync.enabled` または互換の `register_sync.enabled` が `true` の project を順に検査します。`external_projects` は対象外です。`--project` との併用はできません。
 
@@ -1603,10 +1603,11 @@ specdojo exec run --job job-grade-kata --project prj-0001 --input period=2026-W3
 | `--due`     | due と判定された routine だけを対象にする       |
 | `--id <id>` | due 判定と無関係に特定の routine を即時実行する |
 | `--dry-run` | 実行も `last_run` 記録も行わず、対象を表示する  |
+| `--force`   | sync/routine の取り合いを飛ばして実行する       |
 
 `action` は単一オブジェクト、または先頭から順に実行する1件以上の配列を受け付けます。単一オブジェクトの `action.kind`、配列の各要素の `kind` は `job` または `specdojo` を受け付けます。`job` は実行内容と入力検証を参照先の Job Definition に委ね、`exec run --job` 経由で実行ロックに従います。`specdojo` は `args` に書いた specdojo サブコマンド（例: `[dashboard, build]`）へ `--project` を付けて直接起動し、実行ロックを取りません（agent を呼ばない読み取り・派生生成専用。`exec` と `--project` は `args` に書けません）。`register` / `exec-auto` / `exec-resume` / `exec-cycle` の旧 kind は廃止済みです。定義ファイルの配置、`interval`または`trigger.cron`の書式、複数 action の失敗方針、due判定は [routine運用ガイド](../guides/routine-operation-guide.md) を参照します。
 
-各 routine の実行完了時には、端末側の `routine-state.json` の最新状態とは別に、同じ保存先の `routine-runs.jsonl` へ `routine_id`、`scheduled_for`、開始・終了時刻、結果、job run ID（`specdojo` action・無変更の Job では空）を1実行1行で追記します。この履歴が dashboard の「routine 実行状況（昨日・本日）」の正本です。保存先は `$XDG_STATE_HOME/specdojo/`（未設定時は `~/.local/state/specdojo/`）以下で、`where routine` から確認できます。旧 `generated/` のファイルは初回利用時にコピーし、新しい状態を優先します。job run のない失敗だけを `<execution-path>/routines/failures/` に保存して commit し、成功・skip は Git に残しません。成功した Job が何も変更しなかった場合も Run 記録を commit せず、端末側の `noop` 記録で冪等性と checkpoint を保ちます。
+各 routine の実行完了時には、端末側の `routine-state.json` の最新状態とは別に、同じ保存先の `routine-runs.jsonl` へ `routine_id`、`scheduled_for`、開始・終了時刻、結果、job run ID（`specdojo` action・無変更の Job では空）を1実行1行で追記します。この履歴が dashboard の「routine 実行状況（昨日・本日）」の正本です。保存先は `$XDG_STATE_HOME/specdojo/`（未設定時は `~/.local/state/specdojo/`）以下で、`where routine` から確認できます。旧 `generated/` のファイルは初回利用時にコピーし、新しい状態を優先します。job run のない失敗だけを `<execution-path>/routines/failures/` に保存して commit し（`sync` が有効なら routine のブランチへ記帳し）、成功・skip は Git に残しません。成功した Job が何も変更しなかった場合も Run 記録を commit せず、端末側の `noop` 記録で冪等性と checkpoint を保ちます。
 
 ```bash
 # due な routine をまとめて実行する（cron / CI から呼ぶ想定）
@@ -1618,6 +1619,16 @@ specdojo routine run --project prj-0001 --id rtn-daily-register-sweep
 # 実行内容を確認する（実行も last_run 記録もしない）
 specdojo routine run --project prj-0001 --due --dry-run
 ```
+
+`sync` が有効な project（v0.16.0 から）では、`routine run` は同期の種類 `routine` の専用ブランチ（既定は `project/<project-id>/sync/routine`）で回ごとの実行を取り合い、記録をそのブランチへ記帳します。複数のマシンで同じ回を二重に実行しないためです。ブランチが無ければ最初の実行が統合ブランチから作ります。
+
+- 取り合い: 各回を始める前に routine のブランチを fetch し、その回の「実行中」の印（`<execution-path>/routines/leases/<routine-id>/<回>.json`。マシンの名前・取った時刻・期限を持つ）を commit して、force なしの push（fast-forward だけ）で送ります。push が通ったマシンだけが実行し、拒まれたら fetch し直して印を読み直します。ほかのマシンが実行中の回は飛ばして次の `routine run --due` で読み直し、完了の印がある回はどのマシンも実行しません。回は、cron の routine では予定の時刻、interval の routine では interval の区切りの始まり（Unix 時刻の 0 から数える）で、手動の `--id` は直近の予定の時刻（interval では今の区切り）を取ります。
+- 期限: 「実行中」の印は routine の `policy.lease_ttl`（`<整数><m|h|d|w>`、既定 `6h`）を過ぎても完了の印が無ければ、ほかのマシンが取り直せます。既定の 6 時間は、何時間もかかる routine（agent を使う exec のサイクルや夜の結合テスト）を流している間に別のマシンが取らない長さで、止まったマシンの毎日の回をその日のうちに取り直せる長さです。
+- 記帳: 回が終わると、`<execution-path>` の `reports/`・`watch/`・`routines/` の記録と「完了」の印（結果・終わった時刻）を同じブランチへ commit して push します。記録の写しは作業ツリーにも残り、`register branch-merge` が取り込むときに片づけます。Job の run の記録（`runs/job/`）は routine のブランチに含めません。job run のない失敗の記録も、現在のブランチへ commit せず routine のブランチへ記帳します。
+- remote に届かないとき: 印を取れない回は実行せず、標準エラー出力に `warning:` を出し、端末側の履歴に `skip_reason: lease` と `retry_pending: true` を残します。終了コードは 0 で、次の `routine run --due` が取り直します。記帳だけが失敗したときは記録を作業ツリーに残し、次の回の記帳で送ります。
+- `--force`: 手動の `routine run` も取り合いを通ります。`--force` を付けると取り合いを飛ばして実行し、完了の印と端末側の履歴に `forced: true` を残します。
+
+`sync` が無効な project と `register_sync`（互換）の project は、今までどおり作業ツリーに書き、取り合いをしません。ブランチの設定は [[specdojo:specdojo-config-reference|設定リファレンス]] の `sync` のキーを参照してください。
 
 schedule / register / job / routine の使い分けの基準は [exec運用ガイド](../guides/exec-operation-guide.md) の `実行経路の使い分け` を参照します。
 
