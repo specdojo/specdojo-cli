@@ -119,6 +119,8 @@ npx specdojo register add --project <project-id> \
 
 起票後は個票を開き、`概要` / `完了条件` / `作業内容` を埋める。完了条件は「完了条件の書き方」に従って書く。
 
+個票の手直しは、変える範囲に合う方法で行う。作業内容の表の行は `register update --work-row <No>` で選び、`--work-status`・`--work-memo`・`--work-title`・`--work-owner` で直す。行を足すときは `--work-add` を使う。対応結果などの節へ書き足すときは `--section <名前> --append-file <path>`（短ければ `--append <本文>`）で追記する。節を丸ごと差し替える `--section-file` は、完了条件のように節全体を書き直すときに限る。
+
 状態遷移は次で行う。`exec run --register` を使う場合、`start` と `review` は runner が自動で記帳するため手で打たない。
 
 記帳は `--commit` を付けて行う。`register lifecycle` の枠を取ってから記帳・`register build`・commit を行うため、`exec run` の実行中でも安全に記帳できる。commit 対象は、そのコマンドが変更した個票とイベントだけになる。

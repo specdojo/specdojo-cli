@@ -101,6 +101,7 @@ npx specdojo git --project <project-id> -- -C <worktree> commit -m "<subject>" -
 ### 8. 記帳して片付ける
 
 1. 個票の `対応結果` に、実施内容・確かめたこと・残ったことを書く。CHANGELOG の扱いは項目の完了条件に従う。
+   対応結果への書き込みは、既存の記述を消さないよう `register update --section 対応結果 --append-file <path>` で追記する。
 2. 完了条件を 1 項目ずつ確かめ、満たしていれば close する。確かめられない条件が残れば review のまま残し、確かめ方を利用者に示す。
 
    ```bash
