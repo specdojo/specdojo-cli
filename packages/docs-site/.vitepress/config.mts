@@ -41,6 +41,7 @@ import {
   isExecRecordPath,
 } from "./exec-record-paths";
 import { TRASH_SRC_EXCLUDE, isTrashedSitePath } from "./trash-paths";
+import { filterRegisterItems } from "./register-item-paths";
 import { channelHeadTags, resolveSiteChannel } from "./site-channel";
 import {
   buildProductRepoSidebarSection,
@@ -846,7 +847,8 @@ const transformSidebar = (
     return ka.name.localeCompare(kb.name, "ja");
   });
 
-  return flattened;
+  // projects の範囲では個票を 1 件ずつ並べない（register-item-paths.ts）。表示名の整形後に適用する。
+  return filterRegisterItems(flattened, projectsOnly);
 };
 
 // ★ここ重要：言語フォルダを documentRootPath にする
