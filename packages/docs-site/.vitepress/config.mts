@@ -45,14 +45,17 @@ import { channelHeadTags, resolveSiteChannel } from "./site-channel";
 import {
   buildProductRepoSidebarSection,
   collectProductDocIndex,
+  labelOwnProductSection,
   loadProductRepos,
   loadProjectRepoNames,
+  resolveOwnProductLabel,
 } from "./product-repos";
 import {
   classifyDocLink,
   collectExternalDocLinks,
   createUnresolvedWikilinkReporter,
   loadExternalProjectLinkSources,
+  resolveProjectSiteUrl,
   selectExternalDocLinks,
 } from "./external-links";
 import { buildProjectNavItem } from "./project-nav";
@@ -134,6 +137,9 @@ const docIndex: Record<string, string> = {
 // 手元の doc index にある id は手元の文書を優先する。
 const localDocIds: ReadonlySet<string> = new Set(Object.keys(docIndex));
 const externalLinkSources = loadExternalProjectLinkSources(WORKSPACE_ROOT);
+// SPECDOJO_DOCS_PROJECT_SITE_URL があれば、別リポジトリの project の文書を GitHub ではなく
+// 描画したサイト（projects.specdojo.org）のページへ向ける（PJR-2TQS）。上のメニューの入口も同じ表を使う。
+const projectSiteUrl = resolveProjectSiteUrl();
 // projects では、載せない SpecDojo の文書とプロダクトの文書の id も外の URL の表に足す。
 // 別リポジトリの project の id を優先する。表で引けない id（同じ id が複数のリポジトリにある、
 // 古い project 修飾の id）は、リンクを書いた文書の project から productScopeLinks.resolve で引く。
@@ -148,7 +154,7 @@ const productScopeLinks = projectsOnly
 const externalDocLinks = selectExternalDocLinks(
   {
     ...(productScopeLinks?.links ?? {}),
-    ...collectExternalDocLinks(externalLinkSources),
+    ...collectExternalDocLinks(externalLinkSources, undefined, { projectSiteUrl }),
   },
   localDocIds,
 );
@@ -865,7 +871,9 @@ const makeSidebar = (locale: Locale): SidebarItem[] =>
     locale,
   );
 
-const sidebarJaAuto = makeSidebar("ja");
+// SPECDOJO_DOCS_PRODUCT_LABEL があれば、workspace 自身のプロダクトの区画の見出しを
+// 「プロダクト: <名前>」にし、取り込んだリポジトリの区画と並べて区別する（PJR-2TQS）。
+const sidebarJaAuto = labelOwnProductSection(makeSidebar("ja"), "ja", resolveOwnProductLabel());
 
 // 取り込んだ product の文書は workspace の docs/ に無いため、ステージング側を走査する。
 // 走査先は generateSidebar と同じく process.cwd() からの相対で渡す。
@@ -978,8 +986,8 @@ const sidebarJa = makeSidebarMulti(
 const sidebarEn = makeSidebarMulti("en", sidebarEnAuto);
 
 // 上のメニューの project の入口（project-nav.ts）。手元の project はその概要へ、手元に無く
-// external_projects に宣言した project は相手のリポジトリの概要の URL へ向ける。開発中の版では、
-// 公開の workflow が prj-0002 の文書を重ねる。
+// external_projects に宣言した project は相手のリポジトリの概要の URL（projectSiteUrl があれば
+// そのサイトのページ）へ向ける。
 function projectNavItem(): ReturnType<typeof buildProjectNavItem> {
   const projectsRoot = path.join(WORKSPACE_ROOT, "docs", "ja", "projects");
   const localProjectIds = existsSync(projectsRoot)

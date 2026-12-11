@@ -64,6 +64,7 @@ flowchart LR
   reader -->|"PATH-10: 文書の閲覧"| site
   reader -->|"PATH-10: 文書の閲覧"| psite
   psite -.->|"wikilink: 製品の文書"| site
+  site -.->|"wikilink: project の文書"| psite
 ```
 
 枠は配置・管理主体・到達範囲の区切りであり、アクセス制御が実装済みであることを示さない。実線は利用・依頼・参照・転送の起点から終点への向きで、応答を含む。`PATH-06` はホスト側の接続経路を経て到達する論理線で、devcontainer 内に Tailscale が常駐することや、ホーム Mac が公開されていることを意味しない。トンネルの確立・経路制御の構成は未確定である。破線は通信ではなく、公開したページの中のリンクの向きを示す。文書配信ゾーンの手前の名前の解決と公開の入口（onamae.com の登録、Cloudflare の DNS、GitHub Pages の独自ドメイン）は図に描かず、構成と設定値は [[tsd-docs-site-hosting|文書のサイトの公開基盤 技術スタック定義]] を正とする。
@@ -84,12 +85,12 @@ flowchart LR
 
 2 つのサイトの構築の主体、公開の対象と対象外、wikilink の向き先を次に定める。組み立ての段・公開のきっかけは [[opr-docs-site-publishing|運用手順: 文書のサイトの公開]]、GitHub と DNS の設定は [[tsd-docs-site-hosting|文書のサイトの公開基盤 技術スタック定義]] を正とする。
 
-| 項目              | 製品の文書のサイト（docs.specdojo.org）                                                                                      | project の文書のサイト（projects.specdojo.org）                                                                                                                                         |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 構築の主体        | specdojo-cli の GitHub Actions。最新のリリースタグの stable と、`site/next` の開発中の版（`/next/`）を 1 つのサイトに並べる  | specdojo-specdojo の GitHub Actions。prj-0001 の統合ブランチに prj-0002 の統合ブランチの文書を組み立ての複製の中だけで重ねる                                                            |
-| 公開の対象        | SpecDojo の文書（kata・guide・reference）と specdojo-cli の製品の文書。開発中の版には prj-0002 と specdojo-lp の文書も重ねる | prj-0001 と prj-0002 の project の文書                                                                                                                                                  |
-| 公開の対象外      | project の文書（plan と result の実行記録を含む）、private のリポジトリの文書                                                | SpecDojo の文書、`repos` のプロダクトのリポジトリの製品の文書、plan と result の実行記録、private のリポジトリの文書                                                                    |
-| wikilink の向き先 | project の文書へは `external_projects` の `source_url`（GitHub の表示）                                                      | SpecDojo の文書と specdojo-cli の製品の文書へは docs.specdojo.org、ほかの public のプロダクトの文書と実行記録へは各リポジトリの GitHub の表示。private のリポジトリへはリンクを作らない |
+| 項目              | 製品の文書のサイト（docs.specdojo.org）                                                                                                                                       | project の文書のサイト（projects.specdojo.org）                                                                                                                                         |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 構築の主体        | specdojo-cli の GitHub Actions。最新のリリースタグの stable と、`site/next` の開発中の版（`/next/`）を 1 つのサイトに並べる                                                   | specdojo-specdojo の GitHub Actions。prj-0001 の統合ブランチに prj-0002 の統合ブランチの文書を組み立ての複製の中だけで重ねる                                                            |
+| 公開の対象        | SpecDojo の文書（kata・guide・reference）と製品の文書（specdojo-cli と specdojo-lp）。製品の文書はサイドバーでプロダクトごとの区画に分ける                                    | prj-0001 と prj-0002 の project の文書                                                                                                                                                  |
+| 公開の対象外      | project の文書（prj-0001・prj-0002、plan と result の実行記録を含む）、private のリポジトリの文書                                                                             | SpecDojo の文書、`repos` のプロダクトのリポジトリの製品の文書、plan と result の実行記録、private のリポジトリの文書                                                                    |
+| wikilink の向き先 | project の文書と上のメニューの「プロジェクト」の入口は projects.specdojo.org。そこに載らない plan と result の実行記録は `external_projects` の `source_url`（GitHub の表示） | SpecDojo の文書と specdojo-cli の製品の文書へは docs.specdojo.org、ほかの public のプロダクトの文書と実行記録へは各リポジトリの GitHub の表示。private のリポジトリへはリンクを作らない |
 
 ホスト直接実行では、devcontainer 内の役割をホストの作業ゾーンへ置き換える。CLI・外部ツールの責任分界と外部へ渡す情報は維持し、書込範囲とネットワーク到達性は配置ごとに検証する。C4 の Container は論理的な実行単位であり、devcontainer の個数とは対応しない。上位図の CLI 操作者は利用目的の定義を引き継ぎ、本図では文書閲覧経路だけを配置対象として描く。
 

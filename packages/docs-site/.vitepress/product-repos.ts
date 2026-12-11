@@ -11,7 +11,8 @@ import {
 import * as path from "node:path";
 
 // project の `repos` で宣言したプロダクトのリポジトリの docs/ja/product/ を、閲覧用ツリーの
-// docs/ja/product/<リポジトリ名>/ へ取り込む（PJR-FZQA）。docs-site は specdojo CLI と別の
+// docs/ja/product/<リポジトリ名>/ へ取り込む（PJR-FZQA）。project を持たないサイト向けに、
+// 環境変数 SPECDOJO_DOCS_PRODUCT_REPOS でも宣言できる（PJR-2TQS）。docs-site は specdojo CLI と別の
 // package のため、設定の読み取りは CLI（src/shared/specdojo-config.ts・local-config.ts）の
 // 規則のうち、取り込みに要る repos の name と path だけを写す。
 
@@ -27,10 +28,21 @@ const REPO_NAME_PATTERN = /^[a-z0-9-]+$/;
 // CLI の PROJECT_REPO_WORKTREE_DIRNAME と同じ。複数リポジトリの exec の project 側 worktree の名前。
 const PROJECT_REPO_WORKTREE_DIRNAME = "project";
 
+// project を持たないサイト（docs.specdojo.org の specdojo-cli）で、project の repos を通さずに
+// 取り込むプロダクトのリポジトリ（PJR-2TQS）。JSON のオブジェクトで、キーはリポジトリ名、値は
+// path（workspace のルートからの相対か絶対）か { "path": ..., "label": ... }。
+// 例: {"specdojo-lp":{"path":"../specdojo-lp","label":"lp"}}
+export const PRODUCT_REPOS_ENV = "SPECDOJO_DOCS_PRODUCT_REPOS";
+// workspace 自身の docs/<locale>/product/ の区画の見出しに付けるプロダクトの名前（例: "cli"）。
+// 設定しなければ見出しは今までどおり「プロダクト」のまま。
+export const OWN_PRODUCT_LABEL_ENV = "SPECDOJO_DOCS_PRODUCT_LABEL";
+
 export type ProductRepo = {
   name: string;
   // 宣言したリポジトリのルート（絶対パス）。
   root: string;
+  // サイドバーの区画の見出しに使う名前。無ければリポジトリ名。
+  label?: string;
 };
 
 export type StagedProductRepo = ProductRepo & {
@@ -201,13 +213,46 @@ export function loadProjectRepoNames(
   );
 }
 
+type EnvRepoEntry = RepoEntry & { label?: string };
+
+function asNonEmptyString(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim().length > 0 ? value.trim() : undefined;
+}
+
+// SPECDOJO_DOCS_PRODUCT_REPOS を読む。形が壊れている場合は設定の誤りとして止める
+// （SPECDOJO_DOCS_PRODUCT_LINKS と同じ扱い）。リポジトリが手元に無いことは止めない。
+export function parseProductReposEnv(raw: string | undefined): EnvRepoEntry[] {
+  if (!raw || raw.trim() === "") return [];
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    throw new Error(
+      `${PRODUCT_REPOS_ENV} must be a JSON object: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  if (!isRecord(parsed)) throw new Error(`${PRODUCT_REPOS_ENV} must be a JSON object`);
+  return Object.entries(parsed).map(([name, value]) => {
+    const repoPath = isRecord(value) ? asNonEmptyString(value.path) : asNonEmptyString(value);
+    if (!repoPath) {
+      throw new Error(
+        `${PRODUCT_REPOS_ENV}.${name} must be a path or an object with a non-empty "path"`,
+      );
+    }
+    const label = isRecord(value) ? asNonEmptyString(value.label) : undefined;
+    return label ? { name, path: repoPath, label } : { name, path: repoPath };
+  });
+}
+
 // 共有の設定の各 project の repos を読み、ローカルの設定の同名の path 差し替えと追加を反映する。
 // 同じ名前を複数の project が宣言した場合は、project id 順で先に出た path を使う。
+// SPECDOJO_DOCS_PRODUCT_REPOS で宣言したリポジトリは、project の repos の後に足す（PJR-2TQS）。
 export function loadProductRepos(
   workspaceRoot: string,
   env: NodeJS.ProcessEnv = process.env,
   warn: Warn = defaultWarn,
 ): ProductRepo[] {
+  const envEntries = parseProductReposEnv(env[PRODUCT_REPOS_ENV]);
   const repos = new Map<string, ProductRepo>();
   for (const { projectId, entries: merged } of readProjectRepoEntries(workspaceRoot, env, warn)) {
     for (const entry of merged) {
@@ -230,7 +275,37 @@ export function loadProductRepos(
       repos.set(entry.name, { name: entry.name, root });
     }
   }
+  for (const entry of envEntries) {
+    if (!REPO_NAME_PATTERN.test(entry.name)) {
+      warn(
+        `skip repository "${entry.name}" of ${PRODUCT_REPOS_ENV}: name must match ${REPO_NAME_PATTERN}`,
+      );
+      continue;
+    }
+    const root = path.resolve(workspaceRoot, entry.path);
+    const existing = repos.get(entry.name);
+    if (existing) {
+      // project の repos の宣言を優先し、見出しだけを引き継ぐ。
+      if (existing.root !== root) {
+        warn(
+          `repository "${entry.name}" of ${PRODUCT_REPOS_ENV} is also declared as ${existing.root}; using it`,
+        );
+      }
+      if (entry.label && !existing.label) existing.label = entry.label;
+      continue;
+    }
+    repos.set(entry.name, {
+      name: entry.name,
+      root,
+      ...(entry.label ? { label: entry.label } : {}),
+    });
+  }
   return [...repos.values()];
+}
+
+// workspace 自身のプロダクトの名前（SPECDOJO_DOCS_PRODUCT_LABEL）。無ければ undefined。
+export function resolveOwnProductLabel(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  return asNonEmptyString(env[OWN_PRODUCT_LABEL_ENV]);
 }
 
 function listFiles(root: string): string[] {
@@ -401,11 +476,41 @@ export type ProductSidebarItem = {
 
 export const PRODUCT_REPO_SECTION_PREFIX = "プロダクト";
 
+// プロダクトごとの区画の見出し（例: 「プロダクト: cli」）。
+export function productSectionText(label: string): string {
+  return `${PRODUCT_REPO_SECTION_PREFIX}: ${label}`;
+}
+
+function firstLinkOf(item: ProductSidebarItem): string | undefined {
+  if (item.link) return item.link;
+  for (const child of item.items ?? []) {
+    const link = firstLinkOf(child);
+    if (link) return link;
+  }
+  return undefined;
+}
+
+// workspace 自身の docs/<locale>/product/ の区画（サイドバーの最上位で、最初のリンクが
+// /<locale>/product/ の下にある項目）の見出しを「プロダクト: <label>」にする（PJR-2TQS）。
+// label が無ければ何も変えない。取り込んだリポジトリの区画は別に作るため、ここには来ない。
+export function labelOwnProductSection<T extends ProductSidebarItem>(
+  items: readonly T[],
+  locale: string,
+  label: string | undefined,
+): T[] {
+  if (!label) return [...items];
+  const prefix = `/${locale}/product/`;
+  return items.map((item) =>
+    firstLinkOf(item)?.startsWith(prefix) ? { ...item, text: productSectionText(label) } : item,
+  );
+}
+
 // vitepress-sidebar を scanStartPath=ja/product/<name> で走査すると、リンクが走査起点からの
 // 相対（"010-x/a"）になる。公開 URL（"/ja/product/<name>/010-x/a"）へ付け替え、入口の index は
-// 節の見出しのリンクにするため一覧から外して、リポジトリごとの節へ包む。
+// 節の見出しのリンクにするため一覧から外して、リポジトリごとの節へ包む。見出しは label が
+// あればそれを、無ければリポジトリ名を使う。
 export function buildProductRepoSidebarSection(
-  repo: Pick<StagedProductRepo, "name" | "docsRelativeDir">,
+  repo: Pick<StagedProductRepo, "name" | "docsRelativeDir" | "label">,
   scanned: readonly ProductSidebarItem[],
 ): ProductSidebarItem {
   const base = `/${repo.docsRelativeDir}/`;
@@ -421,7 +526,7 @@ export function buildProductRepoSidebarSection(
       return [next];
     });
   return {
-    text: `${PRODUCT_REPO_SECTION_PREFIX}: ${repo.name}`,
+    text: productSectionText(repo.label ?? repo.name),
     link: base,
     collapsed: false,
     items: rewrite(scanned),
