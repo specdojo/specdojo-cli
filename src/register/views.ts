@@ -25,6 +25,11 @@ import {
 import { flattenTemplateFrontmatter } from "../docs/template-frontmatter.js";
 import { resolveSpecdojoTemplatePath } from "../docs/template-resolution.js";
 import { collectDerivedRegisterRelations } from "./derivation.js";
+import {
+  collectRegisterInboxEntries,
+  REGISTER_INBOX_TEMPLATE,
+  REGISTER_INBOX_VIEW,
+} from "./inbox.js";
 
 // ================================
 // Derived View Generation
@@ -271,6 +276,39 @@ function generateDerivedItemsFile(
   return injectViewSlots(template, { "derived-items": table });
 }
 
+// よそから来た open の項目のうち、受け手がまだ仕分けていないものを起票の古い順に並べる（PJR-H9JD）。
+function generateInboxFile(paths: RegisterPaths, items: readonly RegisterItemView[]): string {
+  const rows = collectRegisterInboxEntries(paths, items).map(({ view, origins }) => {
+    const display = toDisplayItem(view.item, paths.registerDateTimeZone);
+    const idCell = view.ticketPath
+      ? markdownLink(view.id, paths.generatedPath, view.ticketPath)
+      : toCell(view.id);
+    return `| ${[
+      idCell,
+      ...[
+        origins.join(", "),
+        display.type,
+        display.priority,
+        display.owner,
+        display.registered,
+        display.title,
+      ].map(toCell),
+    ].join(" | ")} |`;
+  });
+  const table =
+    rows.length === 0
+      ? "該当なし"
+      : [
+          "<!-- prettier-ignore -->",
+          "| ID | 起票元 | 分類 | 優先度 | 担当 | 登録日 | タイトル |",
+          "| --- | --- | --- | --- | --- | --- | --- |",
+          ...rows,
+        ].join("\n");
+  return injectViewSlots(loadViewTemplate(REGISTER_INBOX_TEMPLATE, paths.projectId), {
+    inbox: table,
+  });
+}
+
 function generateTypeFilterView(
   items: PjrDisplayItem[],
   type: string,
@@ -385,6 +423,10 @@ export function generateDerivedViewFiles(paths: RegisterPaths, scope: BuildScope
       {
         path: join(paths.generatedPath, "pjr-handoffs.md"),
         content: generateHandoffsFile(viewItems, paths.projectId, heading),
+      },
+      {
+        path: join(paths.generatedPath, REGISTER_INBOX_VIEW),
+        content: generateInboxFile(paths, itemViews),
       },
     );
   }

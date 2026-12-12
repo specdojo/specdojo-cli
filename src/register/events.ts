@@ -88,6 +88,8 @@ export const REGISTER_EVENT_ACTIONS = [
   "update",
   "renumber",
   "migrate",
+  // project 間の受信箱で、受け手が仕分けた記録。状態は変えない（PJR-H9JD）。
+  "triage",
 ] as const;
 
 export type RegisterEventAction = (typeof REGISTER_EVENT_ACTIONS)[number];
@@ -104,9 +106,12 @@ export type RegisterEventV1 = {
   changes: RegisterEventChange[];
   previous_event_id?: string;
   legacy_commit?: string;
+  // add だけが持つ。別の project から起票されたとき、起票した側の project ID（PJR-H9JD）。
+  origin_project?: string;
 };
 
 export const REGISTER_EVENT_ID_RE = /^reg_[a-f0-9]{32}$/;
+export const REGISTER_ORIGIN_PROJECT_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
 const REGISTER_EVENT_FILENAME_RE = /^pjr-([0-9abcdefghjkmnpqrstvwxyz]{4})\.yaml$/;
 
 type RegisterFieldValues = Record<RegisterEventField, string>;
@@ -205,6 +210,7 @@ export function buildRegisterEvent(opts: {
   id?: string;
   legacyCommit?: string;
   extraChanges?: RegisterEventChange[];
+  originProject?: string;
 }): RegisterEventV1 | undefined {
   const before = registerEventFieldValues(opts.beforeContent, opts.filename, opts.timeZone);
   const after = registerEventFieldValues(opts.afterContent, opts.filename, opts.timeZone);
@@ -229,6 +235,14 @@ export function buildRegisterEvent(opts: {
     changes,
   };
   if (opts.legacyCommit) event.legacy_commit = opts.legacyCommit;
+  const originProject = opts.originProject?.trim();
+  if (originProject) {
+    if (opts.action !== "add") throw new Error("origin_project is recorded only on add events");
+    if (!REGISTER_ORIGIN_PROJECT_RE.test(originProject)) {
+      throw new Error(`Invalid origin project: "${originProject}"`);
+    }
+    event.origin_project = originProject;
+  }
   return event;
 }
 
@@ -300,6 +314,16 @@ export function validateRegisterEventShape(value: unknown, source: string): stri
   }
   if (value.legacy_commit !== undefined && typeof value.legacy_commit !== "string") {
     error("legacy_commit must be a string");
+  }
+  if (value.origin_project !== undefined) {
+    if (
+      typeof value.origin_project !== "string" ||
+      !REGISTER_ORIGIN_PROJECT_RE.test(value.origin_project)
+    ) {
+      error("origin_project must be a project ID");
+    } else if (value.action !== "add") {
+      error("origin_project is allowed only on add events");
+    }
   }
   return errors;
 }

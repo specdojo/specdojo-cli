@@ -25,6 +25,7 @@ import { validateRegisterApproachTargetsForProject } from "./approach.js";
 import { normalizeDependsOn, validateRegisterDependencies } from "./dependency.js";
 import { normalizeDerivedFrom, validateDerivedFrom } from "./derivation.js";
 import { delegateExternalRegisterAdd } from "./external-project.js";
+import { resolveRegisterOriginProject } from "./cross-project.js";
 import { validateRegisterDomains, validateRegisterStartOn, validateRegisterTrack } from "./epic.js";
 import { isAuthoringApproach } from "../kata/authoring.js";
 import {
@@ -204,6 +205,10 @@ export function registerCreateCommands(
   );
   addCmd.option("--by <actor>", "Actor recorded in the append-only register event");
   addCmd.option("--reason <text>", "Reason recorded in the append-only register event");
+  addCmd.option(
+    "--origin-project <projectId>",
+    "Project that sends this item; recorded as origin_project in the add event (set automatically when --project names another project)",
+  );
   addCmd.option("--force", "Overwrite existing ticket file", false);
   addCmd.option(
     "--dry-run",
@@ -343,6 +348,7 @@ export function registerCreateCommands(
       const dependencyItem = readRegisterItemContent(content, ticketFilename)?.item;
       if (!dependencyItem) throw new Error(`Failed to read item ${displayId}`);
       validateRegisterDependencies(paths, dependencyItem);
+      const originProject = opts.originProject?.trim();
       const addEvent = buildRegisterEvent({
         afterContent: content,
         filename: ticketFilename,
@@ -350,6 +356,8 @@ export function registerCreateCommands(
         action: "add",
         actor: registerEventActor(opts),
         reason: opts.reason?.trim() || "item added",
+        // 受け手の project 自身を起票元として残さない。
+        ...(originProject && originProject !== paths.projectId ? { originProject } : {}),
       });
       if (!addEvent) throw new Error(`Failed to build add event for ${displayId}`);
       if (opts.dryRun) {
@@ -396,6 +404,12 @@ export function registerCreateCommands(
   addCmd.action(async (opts, command: Command) => {
     try {
       if (opts.batch !== undefined) assertBatchOnly(command, ADD_ITEM_OPTIONS, "add");
+      // 別の project への起票は、起票した側を add event に残す。受け手の受信箱がこれで
+      // よそから来た項目を見分ける（PJR-H9JD）。明示した --origin-project を優先する。
+      if (opts.originProject === undefined) {
+        const origin = resolveRegisterOriginProject(opts.project);
+        if (origin) opts.originProject = origin;
+      }
       if (delegateExternalRegisterAdd(opts)) return;
     } catch (error) {
       printCommandError(error);

@@ -74,6 +74,7 @@ import {
   ticketTopicFromFilename,
 } from "./renumber.js";
 import { registerTransitionCommands } from "./transition-commands.js";
+import { registerTriageCommand } from "./triage-command.js";
 import {
   applyItemUpdate,
   assertTerminalOperationAllowed,
@@ -841,4 +842,5 @@ export function registerRegisterCommands(program: Command): void {
   registerUpdateCommand(reg, REGISTER_COMMAND_DEPENDENCIES);
   registerMaintenanceCommands(reg, REGISTER_COMMAND_DEPENDENCIES);
   registerBranchCommands(reg, REGISTER_COMMAND_DEPENDENCIES);
+  registerTriageCommand(reg, REGISTER_COMMAND_DEPENDENCIES);
 }

@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=../../docs/specdojo/schemas/v1/routine.schema.yaml
+# project 間の受信箱の仕分け（PJR-H9JD）の routine の例。使う project の routines ディレクトリへ
+# 写し、`--by` を名簿の読み取り専用の agent（mode: review）に置き換えてから有効にする。
+# 受信箱（generated/pjr-inbox.md）の項目ごとに agent を非対話で起こし、question・handoff の起票と
+# 優先度の案だけを記帳する。autopilot の付与・状態遷移・close・成果物と src の変更は行わない。
+# agent の利用枠を使うため、既定では止めておき、有効にするかは人が決める。
+id: rtn-orchestrator-inbox-triage
+name: 受信箱の仕分け
+description: よその project から来た未仕分けの項目について、受け手のオーケストレーターの agent に仕分けの案を出させ、question・handoff の起票と優先度の案だけを記帳する。
+enabled: false
+trigger:
+  cron: "0 7 * * *"
+  timezone: Asia/Tokyo
+policy:
+  # 複数の clone で同じ回を二重に仕分けないよう、回の取り合いをする。
+  lease: true
+  missed_run: skip
+  overlap: skip
+action:
+  kind: specdojo
+  args: [orchestrator, inbox-triage, --by, "<review-agent>", --max-items, "3"]
