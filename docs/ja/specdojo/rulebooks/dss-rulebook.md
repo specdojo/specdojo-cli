@@ -47,10 +47,14 @@ GUI 共通の表現を揃え、部品・レイアウトの選択と適合確認�
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
 
-- `specdojo.type` は `architecture`、`specdojo.rulebook` は `specdojo:dss-rulebook` とします。
-- `specdojo.based_on` は直接根拠とした要求・仕様の ID、`specdojo.relations.satisfies` は操作性要件等との対応に用います。
+| 項目                  | 値                      | 必須 | 説明                           |
+| --------------------- | ----------------------- | ---- | ------------------------------ |
+| `type`                | `architecture`          | ○    | デザインシステムを表す         |
+| `rulebook`            | `specdojo:dss-rulebook` | ○    | 本 rulebook の ID を宣言する   |
+| `based_on`            | 要求・仕様の ID         | 任意 | 直接根拠とした要求・仕様を示す |
+| `relations.satisfies` | 操作性要件等の ID       | 任意 | 操作性要件等との対応に用いる   |
 
 ## 5. 本文要件
 
