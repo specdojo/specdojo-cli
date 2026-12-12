@@ -49,6 +49,24 @@ describe("collapseSectionItems", () => {
     expect(reports.items).toEqual([{ text: "一覧", link: `${exec}/reports/index` }]);
   });
 
+  it("projects: collapses generated sections to one entry", () => {
+    const [root] = collapseSectionItems(
+      [
+        {
+          text: "schedule",
+          items: [
+            { text: "G", link: "/ja/projects/prj-0001/schedule/generated/gantt" },
+            { text: "H", link: "/ja/projects/prj-0001/schedule/generated/x/h" },
+          ],
+        },
+      ],
+      true,
+    );
+    expect(root.items).toEqual([
+      { text: "一覧", link: "/ja/projects/prj-0001/schedule/generated/index" },
+    ]);
+  });
+
   it("default scope: unchanged", () => {
     const original = tree();
     expect(collapseSectionItems(original, false)).toBe(original);
@@ -72,5 +90,28 @@ describe("writeSectionEntryPages", () => {
     const index = path.join(staging, "docs/ja/projects/p/execution/reports/index.md");
     expect([...generated.keys()]).toEqual(["docs/ja/projects/p/execution/reports/index.md"]);
     expect(readFileSync(index, "utf8")).toContain("[夜の報告 1](./night/n1)");
+  });
+
+  it("writes an index for every generated section", () => {
+    const root = mkdtempSync(path.join(tmpdir(), "section-entry-"));
+    dirs.push(root);
+    const staging = path.join(root, "staging");
+    const sections = [
+      "execution/generated",
+      "schedule/generated",
+      "010-deliverables-catalog/generated",
+      "routines/generated",
+      "jobs/generated",
+    ];
+    for (const s of sections) {
+      const d = path.join(staging, "docs/ja/projects/p", s);
+      mkdirSync(d, { recursive: true });
+      writeFileSync(path.join(d, "a.md"), "# A\n", "utf8");
+    }
+    const generated = writeSectionEntryPages(root, staging, ["docs/ja/projects/p"]);
+    expect([...generated.keys()].sort()).toEqual(
+      sections.map((s) => `docs/ja/projects/p/${s}/index.md`).sort(),
+    );
+    for (const content of generated.values()) expect(content).toContain("[A](./a)");
   });
 });
