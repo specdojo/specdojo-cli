@@ -40,13 +40,12 @@ Coding Rules (Agent Instructions) Documentation Rulebook
 
 共通の必須項目・型・参照形式は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。トップレベルに Copilot の `applyTo`、`specdojo:` 配下に SpecDojo の項目を置く。
 
-| 項目                | 必須 | 値・記述内容                                                                   |
-| ------------------- | ---- | ------------------------------------------------------------------------------ |
-| `applyTo`           | ○    | 適用する glob（例: `"{src,tests}/**/*.ts"`）                                   |
-| `specdojo.id`       | ○    | `<言語>-instructions`                                                          |
-| `specdojo.type`     | ○    | `architecture`                                                                 |
-| `specdojo.rulebook` | ○    | `specdojo:cdr-rulebook`                                                        |
-| `specdojo.based_on` | 推奨 | 前提とする `tsd-index`・`tsd-<term>`・`sysd-cross-cutting-policy` 等の ID 配列 |
+| 項目                | 値                                                                             | 必須 | 説明                               |
+| ------------------- | ------------------------------------------------------------------------------ | ---- | ---------------------------------- |
+| `specdojo.type`     | `architecture`                                                                 | ○    | コーディング規約を表す             |
+| `specdojo.rulebook` | `specdojo:cdr-rulebook`                                                        | ○    | 本 rulebook の ID を宣言する       |
+| `applyTo`           | 適用する glob（例: `"{src,tests}/**/*.ts"`）                                   | ○    | Copilot が正本を読む範囲を宣言する |
+| `specdojo.based_on` | 前提とする `tsd-index`・`tsd-<term>`・`sysd-cross-cutting-policy` 等の ID 配列 | 推奨 | 前提とする技術選定・横断方針を示す |
 
 ## 5. 本文要件
 
