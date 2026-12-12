@@ -40,10 +40,14 @@ User Interface Specification (UIS) Authoring Rule
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
 
-- `specdojo.type` は `ui`、`specdojo.rulebook` は `specdojo:uis-rulebook` とします。
-- `part_of` には所属する画面索引、`based_on` には根拠とした作成済みの業務プロセス・機能の ID を書きます。関係がなければ空配列にし、未作成の文書 ID を書きません。
+| 項目       | 値                                          | 必須 | 説明                                                 |
+| ---------- | ------------------------------------------- | ---- | ---------------------------------------------------- |
+| `type`     | `ui`                                        | ○    | 画面仕様を表す                                       |
+| `rulebook` | `specdojo:uis-rulebook`                     | ○    | 本 rulebook の ID を宣言する                         |
+| `part_of`  | 所属する画面索引                            | 任意 | 関係がなければ空配列にし、未作成の文書 ID を書かない |
+| `based_on` | 根拠とした作成済みの業務プロセス・機能の ID | 任意 | 関係がなければ空配列にし、未作成の文書 ID を書かない |
 
 ```yaml
 ---
@@ -128,7 +132,7 @@ specdojo:
 
 ## 7. 禁止事項
 
-| 禁止する記述                                                              | 理由                                             |
+| 禁止事項                                                                  | 理由                                             |
 | ------------------------------------------------------------------------- | ------------------------------------------------ |
 | CLI コマンド群を画面・画面遷移として定義する                              | CLI 固有の要件は clis が担うため                 |
 | ワイヤーフレーム、配置図、ピクセル座標、CSS、色・フォント・部品配置の指定 | 業務仕様の判断範囲を越えるため                   |

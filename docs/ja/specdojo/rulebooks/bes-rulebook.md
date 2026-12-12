@@ -38,8 +38,12 @@ Business Event Specification Documentation Rulebook
 
 ## 4. 推奨 Frontmatter 項目
 
-- メタ情報の構文と許容値は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
-- BES の `type` は `requirement`、`rulebook` は `specdojo:bes-rulebook` とします。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
+
+| 項目       | 値                      | 必須 | 説明                         |
+| ---------- | ----------------------- | ---- | ---------------------------- |
+| `type`     | `requirement`           | ○    | 業務イベント仕様を表す       |
+| `rulebook` | `specdojo:bes-rulebook` | ○    | 本 rulebook の ID を宣言する |
 
 ## 5. 本文要件
 
@@ -98,7 +102,7 @@ Business Event Specification Documentation Rulebook
 
 ## 7. 禁止事項
 
-| 禁止する記述・扱い                                                                  | 理由                                     |
+| 禁止事項                                                                            | 理由                                     |
 | ----------------------------------------------------------------------------------- | ---------------------------------------- |
 | 一覧にない適用範囲を、合意済みとして追加する                                        | イベントの対象境界を誤って確定するため   |
 | 着手・通知・後処理・例外回復の詳細手順を BES に展開する                             | プロセス仕様の責務と重複するため         |
