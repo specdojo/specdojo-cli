@@ -73,9 +73,11 @@ review agent は、`exec run` の `--review-by` / `--reporter-by`、Job の `tas
 
 action の `commit: true` は互換として残しています。`task.review` を宣言していない Job でも `commit: true` なら同じ流れで実行しますが、新しい routine では推奨しません。Job が `task.review` を宣言している場合は Job を優先し、`commit` を省略しても、`false` を指定しても review を経て統合します。
 
-統合前 review を宣言した Job は本体の checkout では実行せず、`exec/<project-id>-<run-id>` の worktree で実行します。runner は job run の plan・result・evidence・Run JSON と Job が更新した成果物だけを `chore(routine): …` の commit にし、commit 本文へ job run ID と `succeeded` / `partial` / `failed` を記録します。本体 checkout にある利用者の未 commit 変更は commit 対象に入りません。
+統合前 review を宣言した Job は本体の checkout では実行せず、`exec/<project-id>-<run-id>` の worktree で実行します。runner は Job が更新した成果物だけを `chore(routine): …` の commit にし、commit 本文へ job run ID と `succeeded` / `partial` / `failed` を記録します。本体 checkout にある利用者の未 commit 変更は commit 対象に入りません。
 
 `precondition` の有無によらず、成功した Job が成果物を変更しなかった場合は、その Run の記録ディレクトリ全体（plan・result・evidence・ログなど）と Run JSON を Git の差分から除き、commit と統合前 review を省きます。runner は実行前後の変更ファイルの内容・モードと HEAD 間の差分を比較し、その Run 自身の記録、`generated/`、exec の lock を判定から除外します。子の exec event や grade result は成果物の変更として扱います。無変更の Run は端末側へ `noop` として保存し、同じ入力・実行枠の重複実行防止と checkpoint を維持します。以前の attempt の記録があれば復元し、既存の失敗履歴を消しません。失敗・部分完了は無変更扱いにしません。Git 未初期化の in-place 実行は従来どおり記録し、初回 commit 前のリポジトリではファイルの差分だけで判定します。
+
+Job の plan・result・evidence・Run JSON と review の記録は `runs/job/` に手元の記録として残し、commit しません。受理した記録は統合後に呼び出し元へ写してから worktree を撤去します。報告だけの変更は日次公開へ回します。
 
 出力 commit の後、runner は `mode: review` の plan/result を作ります。review executor は score・verdict・finding・失敗文書と Job の完了条件を照合しますが、job run 出力は修正しません。Run が `succeeded` で verdict が `complete` または `complete-with-findings` の場合に加え、Run が `partial` で verdict が `complete-with-findings` の場合も、runner は現在の統合先へ `--no-ff` で merge し、worktree と exec branch を撤去します。`partial`を統合した routine は`last_result: partial`と記録し、`routine list`でも部分成功を表示します。Run が失敗した場合、review が未完了の場合、またはそれ以外の verdict の場合は統合せず、worktree を保持して routine の `last_result: failure`、`last_reason`、review result、job run JSON に理由を残します。
 
@@ -104,7 +106,13 @@ git worktree remove --force <worktree>
 git branch -D exec/<project-id>-<run-id>
 ```
 
-### 1.2. 複数 action の順次実行
+### 1.2. lease と記録の公開
+
+`policy.lease` は既定 `true` で、複数 clone の同じ回の取り合いを防ぎます。dashboard の再生成・見張りのように重複してもよい routine だけ `false` にします。lease の印は統合しない専用ブランチへ送り、Job と見張りの実行記録は `.gitignore` で除外して手元へ残します。idempotency と checkpoint は clone ごとの記録から復元されます。
+
+報告を集める clone で、夜間処理の最後などに `specdojo routine publish --project <project-id>` を 1 日 1 回呼び、その後 `register branch-merge` で報告だけを取り込みます。UTC 日付の同じ公開枠では追加 commit を作らず、後から増えた報告は次の日に回します。ブランチ名・通信失敗時の扱い・既存記録の移行は [[specdojo:command-reference|コマンドリファレンス]] の `routine` を正本とします。
+
+### 1.3. 複数 action の順次実行
 
 通常は `action` に1つの Job を指定します。複数の独立した委譲単位を同じ実行機会で順序保証したい場合は、`action` に1件以上の配列を指定します。各要素は `kind: job` と参照する Job、入力を持ちます。
 

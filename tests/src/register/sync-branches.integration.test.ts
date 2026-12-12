@@ -149,12 +149,8 @@ describe("sync branches split into register and exec-events", () => {
       { kind: "exec-events", branch: EVENTS_BRANCH, scope: [EVENTS] },
       {
         kind: "routine",
-        branch: "project/sample/sync/routine",
-        scope: [
-          "docs/sample/execution/reports",
-          "docs/sample/execution/watch",
-          "docs/sample/execution/routines",
-        ],
+        branch: "project/sample/sync/routine-reports",
+        scope: ["docs/sample/execution/reports"],
       },
     ]);
   });
@@ -195,7 +191,7 @@ describe("sync branches split into register and exec-events", () => {
       { status: "merged", source: REGISTER_BRANCH },
       { status: "merged", source: EVENTS_BRANCH },
       // PJR-XZZM: the routine branch is created by the first routine run.
-      { status: "absent", source: "project/sample/sync/routine" },
+      { status: "absent", source: "project/sample/sync/routine-reports" },
     ]);
     expect(git(repo, "ls-files", "--", EVENTS).split("\n").filter(Boolean)).toHaveLength(1);
     expect(existsSync(join(repo, REGISTER, "events", "pjr-ab12.yaml"))).toBe(true);

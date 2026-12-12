@@ -1,8 +1,6 @@
-// routine の記録を sync/routine の専用ブランチへ記帳し、同じブランチで回ごとの実行を取り合う
-// （PJR-XZZM）。複数のマシンで同じ回を二重に実行しないよう、回ごとの「実行中」の印を
-// fast-forward だけの push で取り、push が通ったマシンだけが実行する。
+// Lease coordination is isolated from the daily reports merged into develop (PJR-EKTN).
 import { randomBytes } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pushRegisterBranchForProject } from "../register/branch-push.js";
@@ -16,11 +14,13 @@ import {
 import {
   inRegisterBranchSync,
   isPushRaceRejection,
-  pushRegisterBranch,
   resolveRoutineBranchTarget,
+  resolveRoutineLeaseTarget,
+  withSyncRepositoryLockSync,
   type RegisterBranchTarget,
 } from "../shared/register-branch.js";
 import { getProjectExecutionPath, loadConfig } from "../shared/specdojo-config.js";
+import { resolveProjectIntegrationBranch } from "../register/cross-project.js";
 import { cronOccurrences, parseIntervalMs, type RoutineDoc } from "./definition.js";
 
 /**
@@ -34,9 +34,6 @@ export const DEFAULT_ROUTINE_LEASE_TTL = "6h";
 
 /** Environment variable that names this machine in the leases (tests and shared hosts). */
 export const ROUTINE_HOST_ENV = "SPECDOJO_ROUTINE_HOST";
-
-/** Lease marks older than this are removed when a routine publishes its records. */
-const LEASE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 
 export type RoutineLease = {
   v: 1;
@@ -78,7 +75,7 @@ function slotName(slot: string): string {
 
 /** The routine sync of the project, or undefined when `sync` is not enabled (or legacy). */
 export function resolveRoutineSync(projectId: string): RoutineSync | undefined {
-  const target = resolveRoutineBranchTarget(projectId);
+  const target = resolveRoutineLeaseTarget(projectId);
   if (!target) return undefined;
   const { config } = loadConfig(target.repoRoot);
   const project = config?.projects[projectId];
@@ -159,17 +156,35 @@ function describeError(error: unknown): string {
 }
 
 /**
- * Creates the routine branch on its first use, tracks it from the remote, or publishes records
- * a failed run left behind. A failure means the remote cannot be used for this run.
+ * Creates the lease branch from the remote integration tip on first use. Existing branches
+ * retain their old completion marks; no report or watch records are published here.
  */
 export async function prepareRoutineBranch(
   sync: RoutineSync,
 ): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const { target } = sync;
   let reason = "";
-  // Two machines may create the branch at once; the loser tracks the winner's branch on retry.
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      await pushRegisterBranchForProject(sync.target.projectId, "UTC", {}, "routine");
+      const ref = `refs/heads/${target.branch}`;
+      if (gitOutput(target.repoRoot, ["ls-remote", "--heads", target.remote, ref]).trim()) {
+        return { ok: true };
+      }
+      const { config } = loadConfig(target.repoRoot);
+      const integration = resolveProjectIntegrationBranch(
+        target.projectId,
+        config!.projects[target.projectId],
+      );
+      withSyncRepositoryLockSync(target, () => {
+        gitOutput(target.repoRoot, ["fetch", "--", target.remote, `refs/heads/${integration}`]);
+        gitOutput(target.repoRoot, [
+          "push",
+          "--porcelain",
+          "--",
+          target.remote,
+          `FETCH_HEAD:${ref}`,
+        ]);
+      });
       return { ok: true };
     } catch (error) {
       reason = describeError(error);
@@ -247,40 +262,9 @@ export function acquireRoutineLease(
   }
 }
 
-function scopeRecordPaths(target: RegisterBranchTarget): string[] {
-  return worktreeStatusPaths(target.repoRoot, target.scope).filter((path) =>
-    existsSync(resolve(target.repoRoot, path)),
-  );
-}
-
-function expiredLeasePaths(worktree: string, sync: RoutineSync, now: Date): string[] {
-  const root = join(worktree, sync.leasesPath);
-  if (!existsSync(root)) return [];
-  const paths: string[] = [];
-  for (const routine of readdirSync(root, { withFileTypes: true })) {
-    if (!routine.isDirectory()) continue;
-    for (const file of readdirSync(join(root, routine.name))) {
-      const match = /^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z\.json$/u.exec(file);
-      if (!match) continue;
-      const [, y, mo, d, h, mi, s] = match;
-      const slot = Date.parse(`${y}-${mo}-${d}T${h}:${mi}:${s}Z`);
-      if (now.getTime() - slot > LEASE_RETENTION_MS) {
-        paths.push(`${sync.leasesPath}/${routine.name}/${file}`);
-      }
-    }
-  }
-  return paths;
-}
-
 export type RoutinePublishResult = { published: string[] };
 
-/**
- * Publishes the routine records of the working tree and, when given, the completion mark of an
- * occurrence. The records stay in the working tree so that later runs still read them (the
- * watch scan compares with its earlier events); `register branch-merge` removes the copies that
- * equal the branch before it merges. A copy a hook reformatted on the branch is replaced by the
- * branch content, so that the intake recognizes it.
- */
+/** Publish only the completion mark. Done occurrences are retained without expiry. */
 export function publishRoutineRecords(
   sync: RoutineSync,
   params: {
@@ -289,49 +273,115 @@ export function publishRoutineRecords(
     now?: () => Date;
   },
 ): RoutinePublishResult {
+  if (!params.completion) return { published: [] };
   const { target } = sync;
-  const now = params.now ?? (() => new Date());
-  const records = scopeRecordPaths(target);
-  const copied = new Map<string, Buffer>();
+  const completion = params.completion;
+  const path = leaseRelativePath(sync, completion.lease.routine_id, completion.lease.slot);
   return inRegisterBranchSync(target, (worktree) => {
-    const changed: string[] = [];
-    for (const path of records) {
-      const content = readFileSync(resolve(target.repoRoot, path));
-      const destination = join(worktree, path);
-      if (existsSync(destination) && readFileSync(destination).equals(content)) continue;
-      mkdirSync(dirname(destination), { recursive: true });
-      writeFileSync(destination, content);
-      copied.set(path, content);
-      changed.push(path);
-    }
-    if (params.completion) {
-      const { lease } = params.completion;
-      const path = leaseRelativePath(sync, lease.routine_id, lease.slot);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const current = readLease(worktree, path);
+      // An expired lease may have been taken by another host. Never complete its occurrence.
+      if (!completion.forced && current?.token !== completion.lease.token) {
+        throw new Error(`routine lease was replaced: ${completion.lease.routine_id}`);
+      }
+      const base = gitOutput(worktree, ["rev-parse", "HEAD"]).trim();
       writeLease(worktree, path, {
-        ...lease,
+        ...completion.lease,
         state: "done",
-        completed_at: isoSeconds(now()),
-        result: params.completion.result,
-        ...(params.completion.forced ? { forced: true } : {}),
+        completed_at: isoSeconds((params.now ?? (() => new Date()))()),
+        result: completion.result,
+        ...(completion.forced ? { forced: true } : {}),
       });
-      changed.push(path);
+      commitPaths(worktree, [path], params.message);
+      if (pushSnapshot(target, worktree, base)) return { published: [path] };
     }
-    const expired = expiredLeasePaths(worktree, sync, now()).filter(
-      (path) => !changed.includes(path),
-    );
-    for (const path of expired) rmSync(join(worktree, path), { force: true });
-    const paths = [...changed, ...expired];
-    if (paths.length === 0) return { published: [] };
-    commitPaths(worktree, paths, params.message);
-    pushRegisterBranch(target, worktree);
-    for (const [path, content] of copied) {
-      const source = resolve(target.repoRoot, path);
-      const committed = readFileSync(join(worktree, path));
-      if (!committed.equals(content) && readFileSync(source).equals(content)) {
-        writeFileSync(source, committed);
+    throw new Error("routine completion kept racing; retry the routine sync");
+  });
+}
+
+/** A rejected push discards only this attempt, then reads the winning snapshot again. */
+function pushSnapshot(target: RegisterBranchTarget, worktree: string, base: string): boolean {
+  const push = gitResult(worktree, [
+    "push",
+    "--porcelain",
+    "--",
+    target.remote,
+    `HEAD:refs/heads/${target.branch}`,
+  ]);
+  if (push.status === 0) return true;
+  gitOutput(worktree, ["reset", "--hard", base]);
+  if (!isRejected(push))
+    throw new Error(`routine push failed: ${String(push.stderr ?? push.stdout)}`);
+  gitOutput(worktree, ["pull", "--rebase", "--no-autostash", "--", target.remote, target.branch]);
+  return false;
+}
+
+/** Freeze one snapshot per UTC calendar day. Later changes wait for the next day's publish. */
+export async function publishDailyRoutineReports(
+  projectId: string,
+  date: string,
+): Promise<RoutinePublishResult> {
+  if (
+    !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+    !Number.isFinite(Date.parse(date)) ||
+    new Date(date).toISOString().slice(0, 10) !== date
+  ) {
+    throw new Error("--date must be a valid UTC date (YYYY-MM-DD)");
+  }
+  const target = resolveRoutineBranchTarget(projectId);
+  if (!target) throw new Error("routine publish requires sync.enabled: true");
+  // Initial creation may race with another clone's first daily publication.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await pushRegisterBranchForProject(projectId, "UTC", {}, "routine");
+      break;
+    } catch (error) {
+      if (attempt >= 1) throw error;
+    }
+  }
+  const reportsPath = target.scope[0]!;
+  const marker = `${reportsPath}/.published/${date}.json`;
+  // Only this clone's pending files are copied; reports on the old lease branch are historical.
+  const records = worktreeStatusPaths(target.repoRoot, target.scope)
+    .filter(
+      (path) =>
+        !path.startsWith(`${reportsPath}/.published/`) &&
+        existsSync(resolve(target.repoRoot, path)),
+    )
+    .map((path) => [path, readFileSync(resolve(target.repoRoot, path))] as const);
+  return inRegisterBranchSync(target, (worktree) => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (existsSync(join(worktree, marker))) return { published: [] };
+      const base = gitOutput(worktree, ["rev-parse", "HEAD"]).trim();
+      const changed: string[] = [];
+      const copied = new Map<string, Buffer>();
+      for (const [path, content] of records) {
+        const destination = join(worktree, path);
+        if (existsSync(destination) && readFileSync(destination).equals(content)) continue;
+        mkdirSync(dirname(destination), { recursive: true });
+        writeFileSync(destination, content);
+        changed.push(path);
+        copied.set(path, content);
+      }
+      if (!changed.length) return { published: [] };
+      mkdirSync(dirname(join(worktree, marker)), { recursive: true });
+      writeFileSync(
+        join(worktree, marker),
+        `${JSON.stringify({ date, reports: changed }, null, 2)}\n`,
+      );
+      commitPaths(worktree, [...changed, marker], `chore(routine): reports ${date}`);
+      if (pushSnapshot(target, worktree, base)) {
+        // Preserve formatted copies so branch-merge recognizes them, without losing a concurrent edit.
+        for (const path of changed) {
+          const source = resolve(target.repoRoot, path);
+          const committed = readFileSync(join(worktree, path));
+          if (existsSync(source) && readFileSync(source).equals(copied.get(path)!))
+            writeFileSync(source, committed);
+        }
+        return { published: changed };
       }
     }
-    return { published: [...copied.keys()] };
+    throw new Error("daily report publication kept racing; retry routine publish");
   });
 }
 

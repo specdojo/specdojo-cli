@@ -47,6 +47,7 @@ import {
   forcedRoutineLease,
   prepareRoutineBranch,
   publishRoutineRecords,
+  publishDailyRoutineReports,
   resolveRoutineSync,
   routineLeaseSlot,
   routineLeaseTtlMs,
@@ -595,8 +596,7 @@ function settleLeaseSkip(params: {
 }
 
 /**
- * Publishes the records of the occurrence with its completion mark. A failure leaves the
- * records in the working tree for the next run and returns a note for the history.
+ * Publishes only the completion mark and returns a history note when it cannot be sent.
  */
 function publishRoutineOccurrence(
   sync: RoutineSync,
@@ -615,9 +615,9 @@ function publishRoutineOccurrence(
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     process.stderr.write(
-      `warning: [routine] ${lease.routine_id}: records not published to ${sync.target.branch}: ${message}\n`,
+      `warning: [routine] ${lease.routine_id}: completion not published to ${sync.target.branch}: ${message}\n`,
     );
-    return `records not published to ${sync.target.branch}`;
+    return `completion not published to ${sync.target.branch}`;
   }
 }
 
@@ -660,6 +660,27 @@ export function registerRoutineCommands(program: Command): void {
   const routine = program
     .command("routine")
     .description("Periodic task execution from rtn-*.yaml definitions");
+
+  const publishCmd = routine
+    .command("publish")
+    .description("Publish pending reports once per UTC day");
+  addProjectOption(publishCmd);
+  publishCmd.option(
+    "--date <YYYY-MM-DD>",
+    "UTC day of the snapshot",
+    new Date().toISOString().slice(0, 10),
+  );
+  publishCmd.action(async (opts) => {
+    try {
+      const paths = resolveRoutinePaths(opts);
+      const result = await publishDailyRoutineReports(paths.projectId, String(opts.date));
+      process.stdout.write(
+        `[routine] daily reports: published ${result.published.length} report(s)\n`,
+      );
+    } catch (error) {
+      printCommandError(error);
+    }
+  });
 
   // --- validate ---
   const validateCmd = routine.command("validate").description("Validate rtn-*.yaml definitions");
@@ -831,9 +852,9 @@ export function registerRoutineCommands(program: Command): void {
         lockDir = acquireRoutineLock(paths.lockPath);
       }
 
-      // PJR-XZZM: sync が有効な project では、回ごとに sync/routine で実行を取り合い、記録を
-      // そのブランチへ記帳する。sync が無効なら今までどおり作業ツリーに書く。
-      const routineSync = dryRun ? undefined : resolveRoutineSync(paths.projectId);
+      // Only routines opting into occurrence coordination contact the lease branch.
+      const needsLease = selected.some(({ entry }) => entry.doc.policy?.lease !== false);
+      const routineSync = dryRun || !needsLease ? undefined : resolveRoutineSync(paths.projectId);
       let syncUnavailable: string | undefined;
       if (routineSync) {
         const prepared = await prepareRoutineBranch(routineSync);
@@ -866,7 +887,7 @@ export function registerRoutineCommands(program: Command): void {
         }
         const previousEntry = state.routines[entry.doc.id];
         let lease: RoutineLease | undefined;
-        if (routineSync) {
+        if (routineSync && entry.doc.policy?.lease !== false) {
           const slot = routineLeaseSlot(entry.doc, scheduledAt, manual);
           if (force) {
             lease = forcedRoutineLease(routineSync, entry.doc.id, slot, new Date());
@@ -962,9 +983,7 @@ export function registerRoutineCommands(program: Command): void {
             settlement,
           });
           if (lease?.forced) history.forced = true;
-          recordRoutineFailure(specdojoRootDir(), paths.failuresPath, history, {
-            commit: !routineSync,
-          });
+          recordRoutineFailure(specdojoRootDir(), paths.failuresPath, history);
           if (routineSync && lease) {
             const note = publishRoutineOccurrence(routineSync, lease, result);
             if (note) history.reason = history.reason ? `${history.reason}; ${note}` : note;

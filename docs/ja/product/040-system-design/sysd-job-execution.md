@@ -96,6 +96,8 @@ Runには少なくとも次を記録する。
 - attempt、plan/result/evidence参照、コマンド終了コード、対象commit
 - 実行前checkpointと、成功時に確定する次checkpoint
 
+Run と review の記録（`execution/runs/job/`）は作業ツリーに保存し、Git に入れない。review 付き Run も成果物だけを commit し、統合後に呼び出し元へ実行記録を写してから worktree を撤去する。読み返し・idempotency・checkpoint はこの clone の記録を使う。clone 間の同じ routine の二重実行は lease で防ぐ。見張りの記録も手元に残し、報告だけを日次公開する。公開経路は [[specdojo:command-reference|コマンドリファレンス]] の `routine` に従う。
+
 同じ`idempotency_key`のRunが既に存在する場合は、新しいRunを作らない。失敗したRunの再実行は同じ`run_id`のattemptを増やし、論理上別の週報や翻訳処理として数えない。
 
 ## 3. 定義形式

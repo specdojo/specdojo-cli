@@ -37,6 +37,9 @@ export const DEFAULT_GITIGNORE_PATTERNS = [
   "docs/**/generated/*",
   "!docs/**/generated/.gitkeep",
   "docs/**/execution/exec/.locks/",
+  "docs/**/execution/watch/",
+  "docs/**/execution/runs/job/",
+  "docs/**/execution/routines/failures/",
   "docs/**/execution/runs/**/post-integration.log",
   "/.vitepress/dist/",
   "/.vitepress/cache/",
@@ -90,6 +93,9 @@ export function gitignorePatternsForLayouts(layouts: ProjectGitignoreLayout[]): 
       isUnderDocs(executionPath) && posix.basename(executionPath) === "execution";
     if (!coveredByDefault) {
       push(`${executionPath}/exec/.locks/`);
+      push(`${executionPath}/watch/`);
+      push(`${executionPath}/runs/job/`);
+      push(`${executionPath}/routines/failures/`);
       push(`${executionPath}/runs/**/post-integration.log`);
     }
   }

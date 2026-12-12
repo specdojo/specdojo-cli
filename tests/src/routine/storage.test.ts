@@ -100,7 +100,7 @@ describe("routine failure retention", () => {
     expect(gitOutput).not.toHaveBeenCalled();
   });
 
-  it("saves a redacted failure without a job run and commits only that file", () => {
+  it("saves a redacted failure without a job run locally", () => {
     const { repo } = fixture();
     const file = recordRoutineFailure(repo, join(repo, "execution/routines/failures"), {
       ...history,
@@ -113,13 +113,6 @@ describe("routine failure retention", () => {
       join(history.routine_id, `${record.run_id}.json`),
     );
     expect(record.run_id).toMatch(/^20261107T000002Z-[0-9a-f]{8}$/);
-    expect(gitOutput).toHaveBeenLastCalledWith(repo, [
-      "commit",
-      "--only",
-      "-m",
-      "chore(routine): record failure rtn-test",
-      "--",
-      relative(repo, file!),
-    ]);
+    expect(gitOutput).not.toHaveBeenCalled();
   });
 });
