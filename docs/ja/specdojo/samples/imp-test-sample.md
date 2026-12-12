@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:imp-test-sample
   type: project
-  status: draft
+  status: ready
   rulebook: specdojo:imp-test-rulebook
   based_on:
     - pjr-c4a1
