@@ -36,19 +36,17 @@ External API Specification Documentation Rules
 - id やファイル名を変えるときは、`ifx-index` の `spec_ref`、`based_on` で参照する他仕様、YAML の表示のページ（`generated/<name>.md`、yaml-pages で作り直す）を同じ変更でそろえる。旧 id の扱いは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の改訂・廃止に従う。
 - 同梱の完成例の ID `specdojo:ifx-api-sample` は命名上の例外であり、実際の `ifx-index` の参照先には使用しない。
 
-## 4. 先頭メタ項目
+## 4. 推奨 Frontmatter 項目
 
-ファイルの先頭行に `# specdojo-schema: none reason=external-openapi` を置く。OpenAPI の構造は SpecDojo の schema で検証しないことを示し、`x-spec-meta` の照合は省略されない（[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] 参照）。
+独立 YAML のため、メタ情報は `x-spec-meta` に置く。ファイルの先頭行に `# specdojo-schema: none reason=external-openapi` を置く。OpenAPI の構造は SpecDojo の schema で検証しないことを示し、`x-spec-meta` の照合は省略されない（[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] 参照）。
 
-メタ情報は `x-spec-meta` に置く。
-
-| キー     | 説明                                                                  | 必須 |
-| -------- | --------------------------------------------------------------------- | ---- |
-| id       | API仕様ID（`ifx-api-...`）                                            | ○    |
-| type     | `api` 固定                                                            | ○    |
-| rulebook | `specdojo:ifx-api-rulebook`                                           | ○    |
-| status   | ドキュメントメタ情報標準の値                                          | ○    |
-| based_on | 根拠となる文書の ID リスト。参照元の `ifx-index` の ID を最低限入れる | ○    |
+| 項目       | 値                           | 必須 | 説明                                                                  |
+| ---------- | ---------------------------- | ---- | --------------------------------------------------------------------- |
+| `id`       | `ifx-api-...`                | ○    | API仕様ID                                                             |
+| `type`     | `api`                        | ○    | 固定                                                                  |
+| `rulebook` | `specdojo:ifx-api-rulebook`  | ○    | 本 rulebook の ID を宣言する                                          |
+| `status`   | ドキュメントメタ情報標準の値 | ○    | 状態                                                                  |
+| `based_on` | 根拠となる文書の ID リスト   | ○    | 根拠となる文書の ID リスト。参照元の `ifx-index` の ID を最低限入れる |
 
 ## 5. 本文要件
 
@@ -60,7 +58,7 @@ OpenAPI の版は 3.0.3 を既定とする。3.1.x は、相手側の検証器�
 | `info.title`                 | 必須                 | 連携の目的が分かる名前                                                                                  |
 | `info.version`               | 必須                 | 契約の版（`MAJOR.MINOR.PATCH`）                                                                         |
 | `info.description`           | 必須                 | 対応する `ifx-index` の連携名、連携の前提、合意対象、未決事項                                           |
-| `x-spec-meta`                | 必須                 | 先頭メタ項目の表のキー                                                                                  |
+| `x-spec-meta`                | 必須                 | 推奨 Frontmatter 項目の表のキー                                                                         |
 | `servers`                    | 必須（1 つ以上）     | 接続先の種別。実の接続先が未確定なら例示用ドメイン（`example.com`）とする                               |
 | `paths`                      | 必須（1 つ以上）     | 実際に提供・利用するエンドポイントだけ。各操作に `operationId` と `responses` を置く                    |
 | `responses`                  | 各操作で必須         | 成功の応答と、エラーの応答の表の各コード。各応答の `description` で呼び出し側の次の動作を判断できること |
