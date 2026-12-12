@@ -88,7 +88,10 @@ describe("writeSectionEntryPages", () => {
     writeFileSync(path.join(reportDir, "n1.md"), "# 夜の報告 1\n", "utf8");
     const generated = writeSectionEntryPages(root, staging, ["docs/ja/projects/p"]);
     const index = path.join(staging, "docs/ja/projects/p/execution/reports/index.md");
-    expect([...generated.keys()]).toEqual(["docs/ja/projects/p/execution/reports/index.md"]);
+    // 鍵は OS の区切りの相対パス（開発中の復元で path.relative の値と突き合わせるため）。
+    expect([...generated.keys()]).toEqual([
+      path.join("docs/ja/projects/p/execution/reports/index.md"),
+    ]);
     expect(readFileSync(index, "utf8")).toContain("[夜の報告 1](./night/n1)");
   });
 
@@ -110,7 +113,7 @@ describe("writeSectionEntryPages", () => {
     }
     const generated = writeSectionEntryPages(root, staging, ["docs/ja/projects/p"]);
     expect([...generated.keys()].sort()).toEqual(
-      sections.map((s) => `docs/ja/projects/p/${s}/index.md`).sort(),
+      sections.map((s) => path.join(`docs/ja/projects/p/${s}/index.md`)).sort(),
     );
     for (const content of generated.values()) expect(content).toContain("[A](./a)");
   });
