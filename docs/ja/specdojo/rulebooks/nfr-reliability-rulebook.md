@@ -20,7 +20,7 @@ Non-Functional Requirements Reliability Documentation Rules
 - 要件は対象・条件・指標・基準を明示し、合否判定可能にする。
 - 設計・実装手順ではなく、結果として満たす品質基準を書く。
 - **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status` の昇格と承認、改訂と廃止、未決事項の登録簿への引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従い、本書と成果物で言い直さない。文書の整形・lint はリポジトリの検証で扱い、「測定・検証方法」に含めない。
-- _UNDECIDED_: `recipe`・`template` の要否は未判断である。sample を「本文構成（標準テンプレ）」に揃えた後、同じ構成を NFR 分冊で共通の template にできるかを論点として判断する。
+- _UNDECIDED_: `recipe`・`template` の要否は未判断である。sample を「本文要件」に揃えた後、同じ構成を NFR 分冊で共通の template にできるかを論点として判断する。
 
 ## 2. 位置づけ
 
@@ -42,13 +42,16 @@ Non-Functional Requirements Reliability Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-- `specdojo.type` は `requirement`、`specdojo.rulebook` は `specdojo:nfr-reliability-rulebook` とする。
-- `specdojo.part_of` には `nfr-index` を置く。
-- `specdojo.based_on` には障害履歴・業務重要度を示す文書を挙げる。
+| 項目       | 値                                  | 必須 | 説明                                   |
+| ---------- | ----------------------------------- | ---- | -------------------------------------- |
+| `type`     | `requirement`                       | ○    | 要件の成果物であることを表す           |
+| `rulebook` | `specdojo:nfr-reliability-rulebook` | ○    | 本 rulebook の ID を宣言する           |
+| `part_of`  | `nfr-index`                         | 任意 | 分冊として属する入口を示す             |
+| `based_on` | 根拠文書                            | 任意 | 障害履歴・業務重要度を示す文書を挙げる |
 
-## 5. 本文構成（標準テンプレ）
+## 5. 本文要件
 
 `nfr-reliability` は以下の見出し構成を **順序固定** で配置する。生成する本文の見出しは番号と見出しをそのまま使う。
 
