@@ -37,19 +37,17 @@ External Message Specification Documentation Rules
 - id やファイル名を変えるときは、`ifx-index` の `spec_ref`、`based_on` で参照する他仕様、YAML の表示のページ（`generated/<name>.md`、yaml-pages で作り直す）を同じ変更でそろえる。
 - 同梱の完成例の ID `specdojo:ifx-msg-sample` は命名上の例外であり、実際の `ifx-index` の参照先には使用しない。
 
-## 4. 先頭メタ項目
+## 4. 推奨 Frontmatter 項目
 
-ファイルの先頭行に `# specdojo-schema: none reason=external-asyncapi` を置く。AsyncAPI の構造は SpecDojo の schema で検証しないことを示し、`x-spec-meta` の照合は省略されない。
+独立 YAML のため、メタ情報は `x-spec-meta` に置く。ファイルの先頭行に `# specdojo-schema: none reason=external-asyncapi` を置く。AsyncAPI の構造は SpecDojo の schema で検証しないことを示し、`x-spec-meta` の照合は省略されない。
 
-メタ情報は `x-spec-meta` に置く。
-
-| キー     | 説明                                                                  | 必須 |
-| -------- | --------------------------------------------------------------------- | ---- |
-| id       | メッセージ仕様ID（`ifx-msg-...`）                                     | ○    |
-| type     | `api` 固定                                                            | ○    |
-| rulebook | `specdojo:ifx-msg-rulebook`                                           | ○    |
-| status   | ドキュメントメタ情報標準の値                                          | ○    |
-| based_on | 根拠となる文書の ID リスト。参照元の `ifx-index` の ID を最低限入れる | ○    |
+| 項目       | 値                           | 必須 | 説明                                                                  |
+| ---------- | ---------------------------- | ---- | --------------------------------------------------------------------- |
+| `id`       | `ifx-msg-...`                | ○    | メッセージ仕様ID                                                      |
+| `type`     | `api`                        | ○    | 固定                                                                  |
+| `rulebook` | `specdojo:ifx-msg-rulebook`  | ○    | 本 rulebook の ID を宣言する                                          |
+| `status`   | ドキュメントメタ情報標準の値 | ○    | 状態                                                                  |
+| `based_on` | 根拠となる文書の ID リスト   | ○    | 根拠となる文書の ID リスト。参照元の `ifx-index` の ID を最低限入れる |
 
 ## 5. 本文要件
 
@@ -61,7 +59,7 @@ AsyncAPI は 2.6.0、CloudEvents は 1.0 を既定とする。AsyncAPI 3.x は�
 | `info.title`          | 必須             | イベントの業務の目的が分かる名前                                                              |
 | `info.version`        | 必須             | 契約の版（`MAJOR.MINOR.PATCH`）                                                               |
 | `info.description`    | 必須             | 対応する `ifx-index` の連携名、発行者と購読者、配信と順序の保証、重複受信の扱い、未決事項     |
-| `x-spec-meta`         | 必須             | 先頭メタ項目の表のキー                                                                        |
+| `x-spec-meta`         | 必須             | 推奨 Frontmatter 項目の表のキー                                                               |
 | `defaultContentType`  | 必須             | メッセージの既定の形式                                                                        |
 | `servers`             | 任意             | プロトコルと接続先の種別。接続先が未確定なら省略するか、例示用ドメイン（`example.com`）とする |
 | `channels`            | 必須（1 つ以上） | チャネル名、`description`（発生の契機）、向き（`publish` / `subscribe`）と `message` の参照   |
