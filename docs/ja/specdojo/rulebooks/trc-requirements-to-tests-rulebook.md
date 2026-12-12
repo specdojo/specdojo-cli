@@ -36,10 +36,12 @@ Requirements Traceability (Requirements to Tests) Rulebook
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キーと型は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。
 
-- `specdojo.rulebook` は `specdojo:trc-requirements-to-tests-rulebook` とします。
-- `specdojo.based_on` は必須とし、母集団とした要求文書と、段の割り当てを書いたカタログ概要の ID を記載します。テストコードは文書でないため、「トレース対象の前提」に走査したパスと版を書きます。
+| 項目       | 値                                                            | 必須 | 説明                                                                         |
+| ---------- | ------------------------------------------------------------- | ---- | ---------------------------------------------------------------------------- |
+| `rulebook` | `specdojo:trc-requirements-to-tests-rulebook`                 | ○    | 本 rulebook の ID を宣言する                                                 |
+| `based_on` | 母集団とした要求文書と、段の割り当てを書いたカタログ概要の ID | ○    | テストコードは文書でないため、「トレース対象の前提」に走査したパスと版を書く |
 
 ## 5. 本文要件
 
@@ -122,7 +124,7 @@ Requirements Traceability (Requirements to Tests) Rulebook
 
 ## 7. 禁止事項
 
-| 禁止パターン                                                                            | 理由                                                     |
+| 禁止事項                                                                                | 理由                                                     |
 | --------------------------------------------------------------------------------------- | -------------------------------------------------------- |
 | 生成した表を手編集し、生成元と異なる対応や充足状況を書く                                | 正本と派生ビューが食い違い、再生成で消えるため           |
 | テストの文書ごとの「トレース」の表や独自の `trace_key` で対応を持つ                     | tag と二重管理になり、食い違うため                       |
