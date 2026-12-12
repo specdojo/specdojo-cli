@@ -1,3 +1,4 @@
+import { isLocalExecutionRecord } from "../shared/local-execution-records.js";
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -108,6 +109,7 @@ export function isCommitTargetPath(
   currentRunPrefixes: readonly string[] = [],
 ): boolean {
   const normalized = path.replaceAll("\\", "/");
+  if (isLocalExecutionRecord(normalized, executionRel)) return false;
   if (normalized === resultRel) return true;
   if (allowedPlanRel && normalized === allowedPlanRel) return true;
   // doc-index は root と worktree の双方で再生成される生成物。commit-target に含めると
@@ -595,6 +597,7 @@ export function partitionCommitTargets(
   const excludedRecords = changes.filter(
     (path) =>
       !candidates.includes(path) &&
+      !isLocalExecutionRecord(path, executionRel) &&
       (isRunRecordPath(path) || (isPlanOrResultRecord(path) && path !== planRel)),
   );
   const { scope, unresolvedTargets } = resolveCommitScope(context, worktree, taskId, options);

@@ -107,8 +107,8 @@ export type SpecDojoProjectConfig = {
   /**
    * Opt-in synchronization through dedicated branches under `project/<id>/sync/` (PJR-VKY2).
    * `branches.register` carries register tickets and events; `branches.exec-events` carries
-   * `execution/exec/events/`; `branches.routine` carries the records that routines write and the
-   * leases of their occurrences (PJR-XZZM). Mutually exclusive with the legacy `register_sync`.
+   * `execution/exec/events/`; `branches.routine` names the unmerged occurrence lease store,
+   * and its `-reports` sibling carries daily report snapshots (PJR-EKTN). Mutually exclusive with the legacy `register_sync`.
    */
   sync?: {
     enabled?: boolean;

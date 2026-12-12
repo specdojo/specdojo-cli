@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -33,8 +34,8 @@ function git(cwd: string, ...args: string[]): string {
 }
 
 function reviewResultContent(repo: string): string {
-  const reviewResults = git(repo, "ls-files", "execution")
-    .split("\n")
+  const reviewResults = readdirSync(join(repo, "execution"), { recursive: true })
+    .map((path) => `execution/${String(path).split(sep).join("/")}`)
     .filter((path) => /^execution\/runs\/job\/[^/]+\/[^/]+-review\/result\.md$/.test(path));
   expect(reviewResults).toHaveLength(1);
   return readFileSync(join(repo, reviewResults[0]), "utf8");
@@ -310,6 +311,9 @@ describe("job run worktree integration", () => {
     expect(git(fixture.repo, "diff", "--cached", "--name-only")).toBe("");
     expect(git(fixture.repo, "worktree", "list", "--porcelain")).not.toMatch(JOB_RUN_ID);
     expectSingleTrailingNewline(reviewResultContent(fixture.repo));
+    expect(git(fixture.repo, "ls-files", "execution/runs/job")).toBe("");
+    const again = runJob(fixture.repo, fixture.worktrees);
+    expect(String(again.stdout)).toContain("job run already complete:");
   }, 120_000);
 
   it.each(["complete", "complete-with-findings"] as const)(
@@ -333,8 +337,8 @@ describe("job run worktree integration", () => {
     expect(result.status, `${result.stdout}\n${result.stderr}`).toBe(0);
     expect(String(result.stdout)).toContain("[routine-job] merged");
     expect(String(result.stdout)).toContain("state=partial");
-    const runFile = git(fixture.repo, "ls-files", "execution/runs/job")
-      .split("\n")
+    const runFile = readdirSync(join(fixture.repo, "execution"), { recursive: true })
+      .map((path) => `execution/${String(path).split(sep).join("/")}`)
       .find((path) => path.endsWith("/job-run.json"));
     expect(runFile).toBeDefined();
     expect(JSON.parse(readFileSync(join(fixture.repo, runFile!), "utf8"))).toMatchObject({
@@ -422,7 +426,8 @@ describe("job run worktree integration", () => {
     )
       .split(sep)
       .join("/");
-    expect(git(fixture.repo, "ls-files", parentState)).toBe(parentState);
+    expect(git(fixture.repo, "ls-files", parentState)).toBe("");
+    expect(existsSync(join(fixture.repo, parentState))).toBe(true);
   }, 120_000);
 
   it("reviews a Job that declares task.review without --worktree using the nominated review executor", () => {

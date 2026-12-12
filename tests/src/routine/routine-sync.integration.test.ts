@@ -1,4 +1,4 @@
-// PJR-XZZM: routine の記録を sync/routine へ記帳し、同じブランチで回ごとの実行を取り合う。
+// PJR-EKTN: isolated occurrence leases and daily report publication against a bare remote.
 // 手元の bare リポジトリを remote にし、2 つの複製（clone）から同じ回を流して確かめる。
 import { spawn, spawnSync } from "node:child_process";
 import {
@@ -15,6 +15,8 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
+import { writeWatchEvents } from "../../../src/exec/watch-events.js";
+import { readWatchEvents } from "../../../src/exec/watch-scan.js";
 import { EXEC_RUN_LOCK_TOKEN_ENV } from "../../../src/exec/run/lock.js";
 import { gitEnvironment } from "../../../src/shared/git.js";
 import { dump } from "../../../src/shared/yaml.js";
@@ -24,6 +26,7 @@ const cli = join(root, "src/specdojo.ts");
 const PROJECT = "test";
 const DEVELOP = "project/test/develop";
 const ROUTINE_BRANCH = "project/test/sync/routine";
+const REPORT_BRANCH = `${ROUTINE_BRANCH}-reports`;
 const LEASES = "execution/routines/leases/rtn-fixture";
 const REPORT = "execution/reports/fixture/report.md";
 const dirs: string[] = [];
@@ -64,7 +67,7 @@ function config(sync: boolean): string {
  * A bare remote and the first clone. The routine runs a command job that marks the clone it ran
  * in (`ran`, outside the routine records) and writes a report under `execution/reports/`.
  */
-function fixture(options: { sync?: boolean; leaseTtl?: string } = {}) {
+function fixture(options: { sync?: boolean; leaseTtl?: string; lease?: boolean } = {}) {
   const sync = options.sync ?? true;
   const parent = mkdtempSync(join(tmpdir(), "specdojo-routine-sync-"));
   dirs.push(parent);
@@ -101,7 +104,10 @@ function fixture(options: { sync?: boolean; leaseTtl?: string } = {}) {
       name: "Fixture",
       interval: "1d",
       action: { kind: "job", job: "job-fixture" },
-      ...(options.leaseTtl ? { policy: { lease_ttl: options.leaseTtl } } : {}),
+      policy: {
+        ...(options.leaseTtl ? { lease_ttl: options.leaseTtl } : {}),
+        ...(options.lease !== undefined ? { lease: options.lease } : {}),
+      },
     }),
   );
   git(first, "add", ".");
@@ -130,6 +136,14 @@ function routineRun(
   host: string,
   args: string[] = [],
 ): Promise<{ code: number | null; output: string }> {
+  return runCli(repo, host, ["routine", "run", "--id", "rtn-fixture", ...args]);
+}
+
+function runCli(
+  repo: string,
+  host: string,
+  args: string[],
+): Promise<{ code: number | null; output: string }> {
   return new Promise((resolveRun, reject) => {
     const env: NodeJS.ProcessEnv = {
       ...process.env,
@@ -139,11 +153,11 @@ function routineRun(
     };
     delete env[EXEC_RUN_LOCK_TOKEN_ENV];
     delete env.SPECDOJO_ROOT;
-    const child = spawn(
-      process.execPath,
-      ["--import", "tsx", cli, "routine", "run", "--id", "rtn-fixture", ...args],
-      { cwd: repo, env: { ...env, SPECDOJO_PROJECT: PROJECT }, stdio: ["ignore", "pipe", "pipe"] },
-    );
+    const child = spawn(process.execPath, ["--import", "tsx", cli, ...args], {
+      cwd: repo,
+      env: { ...env, SPECDOJO_PROJECT: PROJECT },
+      stdio: ["ignore", "pipe", "pipe"],
+    });
     let output = "";
     child.stdout.on("data", (chunk: Buffer) => (output += chunk.toString()));
     child.stderr.on("data", (chunk: Buffer) => (output += chunk.toString()));
@@ -184,7 +198,7 @@ function currentSlot(): string {
 }
 
 describe("routine sync branch (PJR-XZZM)", () => {
-  it("runs a contended occurrence on exactly one of two clones and publishes its records", async () => {
+  it("runs a contended occurrence on exactly one of two clones and publishes only lease marks", async () => {
     const { parent, remote, first } = fixture();
     const second = cloneOf(parent, remote, "b");
 
@@ -203,8 +217,15 @@ describe("routine sync branch (PJR-XZZM)", () => {
     });
     const winner = ran[0] === first ? "host-a" : "host-b";
     expect(leases[0]!.host).toBe(winner);
-    // The report is published to the routine branch, and the loser skipped the occurrence.
-    expect(git(remote, "show", `${ROUTINE_BRANCH}:${REPORT}`)).toBe(`report of ${winner}`);
+    expect(
+      git(remote, "ls-tree", "-r", "--name-only", ROUTINE_BRANCH, "--", "execution/reports"),
+    ).toBe("");
+    expect(readFileSync(join(ran[0]!, REPORT), "utf8").trim()).toBe(`report of ${winner}`);
+    const changed = git(remote, "log", "--format=", "--name-only", `${DEVELOP}..${ROUTINE_BRANCH}`)
+      .split("\n")
+      .filter(Boolean);
+    expect(changed).toHaveLength(2);
+    expect(changed.every((path) => path.startsWith(`${LEASES}/`))).toBe(true);
     expect((ran[0] === first ? b : a).output).toMatch(
       /skipped rtn-fixture: occurrence .* (taken|completed) by/,
     );
@@ -292,6 +313,11 @@ describe("routine sync branch (PJR-XZZM)", () => {
     const { first } = fixture();
     expect((await routineRun(first, "host-a")).code).toBe(0);
     expect(git(first, "status", "--porcelain", "--", REPORT)).toMatch(/^\?\? /);
+    const leaseCommits = git(first, "ls-remote", "origin", `refs/heads/${ROUTINE_BRANCH}`).split(
+      "\t",
+    )[0]!;
+    const published = await runCli(first, "host-a", ["routine", "publish", "--date", "2026-12-12"]);
+    expect(published.code, published.output).toBe(0);
 
     const merge = spawnSync(
       process.execPath,
@@ -300,8 +326,100 @@ describe("routine sync branch (PJR-XZZM)", () => {
     );
 
     expect(merge.status, `${merge.stdout}${merge.stderr}`).toBe(0);
-    expect(merge.stdout).toContain(`Merged register branch. [${ROUTINE_BRANCH}]`);
+    expect(merge.stdout).toContain(`Merged register branch. [${REPORT_BRANCH}]`);
+    expect(git(first, "rev-list", "HEAD").split("\n")).not.toContain(leaseCommits);
+    expect(git(first, "log", "--format=%s", "HEAD")).not.toMatch(/chore\(routine\): (take|record)/);
     expect(git(first, "status", "--porcelain", "--", "execution/reports")).toBe("");
     expect(git(first, "ls-files", "--", REPORT)).toBe(REPORT);
+  }, 240_000);
+  it("runs lease-free routines with no remote lease commits, including when the remote is unavailable", async () => {
+    const { parent, remote, first } = fixture({ lease: false });
+    const before = git(remote, "show-ref");
+    const run = await routineRun(first, "host-a");
+    expect(run.code, run.output).toBe(0);
+    expect(git(remote, "show-ref")).toBe(before);
+    expect(existsSync(join(first, "ran"))).toBe(true);
+    git(first, "remote", "set-url", "origin", join(parent, "missing.git"));
+    const offline = await routineRun(first, "host-a", ["--force"]);
+    expect(offline.code, offline.output).toBe(0);
+    expect(offline.output).not.toContain("routine sync branch unavailable");
+    expect(git(remote, "show-ref")).toBe(before);
+  }, 240_000);
+
+  it("freezes one report commit per day across clones and leaves later reports for the next day", async () => {
+    const { parent, remote, first } = fixture({ lease: false });
+    const second = cloneOf(parent, remote, "b");
+    expect((await routineRun(first, "host-a")).code).toBe(0);
+    expect((await routineRun(second, "host-b")).code).toBe(0);
+    const publish = (repo: string, host: string, date: string) =>
+      runCli(repo, host, ["routine", "publish", "--date", date]);
+    const results = await Promise.all([
+      publish(first, "host-a", "2026-12-12"),
+      publish(second, "host-b", "2026-12-12"),
+    ]);
+    for (const result of results) expect(result.code, result.output).toBe(0);
+    expect(git(remote, "rev-list", "--count", `${DEVELOP}..${REPORT_BRANCH}`)).toBe("1");
+    const head = git(remote, "rev-parse", REPORT_BRANCH);
+    write(join(first, "execution/reports/later.md"), "later\n");
+    expect((await publish(first, "host-a", "2026-12-12")).code).toBe(0);
+    expect(git(remote, "rev-parse", REPORT_BRANCH)).toBe(head);
+    expect((await publish(first, "host-a", "2026-12-13")).code).toBe(0);
+    expect(git(remote, "rev-list", "--count", `${DEVELOP}..${REPORT_BRANCH}`)).toBe("2");
+    expect(git(remote, "show", `${REPORT_BRANCH}:execution/reports/later.md`)).toBe("later");
+    expect(git(remote, "branch", "--list", ROUTINE_BRANCH)).toBe("");
+  }, 240_000);
+
+  it("keeps completed occurrences beyond the lease TTL and the old 30 day pruning window", async () => {
+    const { parent, remote, first } = fixture();
+    expect((await routineRun(first, "host-a")).code).toBe(0);
+    pushLease(parent, remote, {
+      v: 1,
+      routine_id: "rtn-fixture",
+      slot: "2000-01-01T00:00:00Z",
+      state: "done",
+      host: "old-host",
+      pid: 1,
+      token: "old",
+      acquired_at: "2000-01-01T00:00:00Z",
+      expires_at: "2000-01-01T01:00:00Z",
+      completed_at: "2000-01-01T00:30:00Z",
+      result: "success",
+    });
+    expect((await routineRun(first, "host-a", ["--force"])).code).toBe(0);
+    expect(remoteLeases(remote).some((lease) => lease.slot === "2000-01-01T00:00:00Z")).toBe(true);
+  }, 240_000);
+
+  it("keeps local watch events readable by scans and exec watch without publishing them", async () => {
+    const { first, remote } = fixture();
+    const event = {
+      v: 1 as const,
+      ts: "2026-12-12T00:00:00Z",
+      event: "cleared" as const,
+      key: "register-item:PJR-AAAA:waiting:2026-12-11T00:00:00Z",
+      target: { kind: "register-item" as const, id: "PJR-AAAA" },
+      state: "done",
+      by: "watch-scan",
+    };
+    const files = writeWatchEvents(join(first, "execution"), [event]);
+    write(join(first, "execution/watch/diagnoses/fixture.json"), "{}\n");
+    expect((await routineRun(first, "host-a")).code).toBe(0);
+    expect(readWatchEvents(join(first, "execution")).lines).toEqual([event]);
+    const watched = await runCli(first, "host-a", [
+      "exec",
+      "watch",
+      "--event",
+      "cleared",
+      "--since",
+      "2026-12-11T00:00:00Z",
+      "--timeout",
+      "1s",
+    ]);
+    expect(watched.code, watched.output).toBe(0);
+    expect(watched.output).toContain("cleared PJR-AAAA");
+    expect(existsSync(files[0]!)).toBe(true);
+    expect(
+      git(remote, "ls-tree", "-r", "--name-only", ROUTINE_BRANCH, "--", "execution/watch"),
+    ).toBe("");
+    expect(git(first, "ls-files", "execution/watch", "execution/runs/job")).toBe("");
   }, 240_000);
 });
