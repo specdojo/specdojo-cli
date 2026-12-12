@@ -37,8 +37,13 @@ Quality Management Plan Documentation Rulebook
 
 ## 4. 推奨 Frontmatter 項目
 
-- 共通項目・型・許容値は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と同標準から参照する成果物 schema に従います。`rulebook` は本書の ID、種別は本書の `deliverable_type` に合わせます。
-- `based_on` には、管理計画など作成時に直接根拠とした先行成果物を記載します。カタログを利用する場合は `depends_on` の推移閉包内に限り、閉包外の根拠が必要なら依存関係の整備を先行させます。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。
+
+| 項目       | 値                                             | 必須 | 説明                                                                                                                                                     |
+| ---------- | ---------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `project`                                      | ○    | 成果物の種別。本書の `deliverable_type` に合わせる                                                                                                       |
+| `rulebook` | `specdojo:pm-quality-management-plan-rulebook` | ○    | 本書の ID を指定する                                                                                                                                     |
+| `based_on` | 先行成果物の ID                                | 任意 | 管理計画など作成時に直接根拠とした先行成果物。カタログを利用する場合は `depends_on` の推移閉包内に限り、閉包外の根拠が必要なら依存関係の整備を先行させる |
 
 ## 5. 本文要件
 

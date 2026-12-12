@@ -36,8 +36,12 @@ Issue Log Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-- 許可キーと型は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] を正本とし、`type` は `project` とする。
-- 単独の課題ログの `rulebook` は `specdojo:pm-issue-log-rulebook` とする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
+
+| 項目       | 値                               | 必須 | 説明                                   |
+| ---------- | -------------------------------- | ---- | -------------------------------------- |
+| `type`     | `project`                        | ○    | 文書種別                               |
+| `rulebook` | `specdojo:pm-issue-log-rulebook` | ○    | 単独の課題ログで本 rulebook を宣言する |
 
 ## 5. 本文要件
 

@@ -39,7 +39,12 @@ RACI Documentation Rulebook
 
 ## 4. 推奨 Frontmatter 項目
 
-共通項目は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と成果物 Frontmatter schema に従います。`rulebook` は本書の ID、`based_on` を使う場合は依存関係に含まれる組織定義など実際の根拠を指定します。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。
+
+| 項目       | 値                          | 必須 | 説明                                                           |
+| ---------- | --------------------------- | ---- | -------------------------------------------------------------- |
+| `rulebook` | `specdojo:pm-raci-rulebook` | ○    | 本書の ID を指定する                                           |
+| `based_on` | 先行成果物の ID             | 任意 | 使う場合は、依存関係に含まれる組織定義など実際の根拠を指定する |
 
 ## 5. 本文要件
 

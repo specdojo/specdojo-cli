@@ -38,21 +38,21 @@ Project Human Member Roster Documentation Rulebook
 - `id` は `<project-id>:pm-members`、`project_id` は配置先 project ID と一致させます。
 - `members[].nickname` は1〜63文字、先頭は英小文字か数字、以降は英小文字・数字・`_`・`-` とします。
 
-## 4. 推奨メタ項目
+## 4. 推奨 Frontmatter 項目
 
-許可キーと型は `docs/specdojo/schemas/v1/pm-members.schema.yaml` を正本とし、メタ項目はルートに置きます。
+独立 YAML のため、メタ項目はルートに置きます。許可キーと型は `docs/specdojo/schemas/v1/pm-members.schema.yaml` を正本とします。
 
-| 項目         | 必須 | 内容                             |
-| ------------ | ---- | -------------------------------- |
-| `id`         | ○    | `<project-id>:pm-members`        |
-| `type`       | ○    | `project`                        |
-| `status`     | ○    | `draft` / `ready` / `deprecated` |
-| `title`      | ○    | `メンバー定義: <プロジェクト名>` |
-| `rulebook`   | ○    | `specdojo:pm-members-rulebook`   |
-| `based_on`   | 任意 | 根拠文書 ID の配列               |
-| `supersedes` | 任意 | 置き換える旧文書 ID の配列       |
-| `version`    | ○    | 1 以上の整数                     |
-| `project_id` | ○    | 対象 project ID                  |
+| 項目         | 値                               | 必須 | 説明                     |
+| ------------ | -------------------------------- | ---- | ------------------------ |
+| `id`         | `<project-id>:pm-members`        | ○    | 文書 ID                  |
+| `type`       | `project`                        | ○    | 文書種別                 |
+| `status`     | `draft` / `ready` / `deprecated` | ○    | 状態                     |
+| `title`      | `メンバー定義: <プロジェクト名>` | ○    | 表示名                   |
+| `rulebook`   | `specdojo:pm-members-rulebook`   | ○    | 本 rulebook の ID        |
+| `based_on`   | 根拠文書 ID の配列               | 任意 | 根拠文書                 |
+| `supersedes` | 置き換える旧文書 ID の配列       | 任意 | 置き換え関係             |
+| `version`    | 1 以上の整数                     | ○    | 版                       |
+| `project_id` | 対象 project ID                  | ○    | 配置先 project ID と一致 |
 
 ## 5. 本文要件
 
