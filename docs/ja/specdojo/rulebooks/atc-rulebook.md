@@ -60,12 +60,18 @@ flowchart BT
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
 
-- `specdojo.type` は `test`、`specdojo.rulebook` は `specdojo:atc-rulebook` とする。
-- `specdojo.based_on` は `tsp-index` と `atc-index` とする。
-- `specdojo.relations.verifies` は、テストの tag と自動化しないケースの「要求」列が指す要求文書の ID を、生成のときに重複なく並べる。手で足さない。上流の受入条件が変わったときは、`relations.verifies` から影響する ATC を特定し、tag を見直して再生成する。
-- 分割した場合は `part_of` で集約文書に所属させ、置き換える場合は `supersedes` を用いる。
+| 項目                 | 値                                                  | 必須 | 説明                                                                                                                                             |
+| -------------------- | --------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`               | `test`                                              | ○    | テストカタログを表す                                                                                                                             |
+| `rulebook`           | `specdojo:atc-rulebook`                             | ○    | 本 rulebook の ID を宣言する                                                                                                                     |
+| `based_on`           | `tsp-index` と `atc-index`                          | ○    | 根拠の文書                                                                                                                                       |
+| `relations.verifies` | テストの tag と「要求」列が指す要求文書の ID の配列 | ○    | 生成のときに重複なく並べ、手で足さない。上流の受入条件が変わったときは、`relations.verifies` から影響する ATC を特定し、tag を見直して再生成する |
+| `part_of`            | 集約文書                                            | 任意 | 分割した場合に集約文書へ所属させる                                                                                                               |
+| `supersedes`         | 旧文書                                              | 任意 | 置き換える場合に用いる                                                                                                                           |
+
+メタ情報は `specdojo:` 配下に置く。
 
 ```yaml
 ---

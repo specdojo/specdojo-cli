@@ -24,7 +24,7 @@ Internal Integration Test Catalog (ITC) Documentation Rules
 - **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status` の昇格と承認、改訂と廃止、未決事項の登録簿への引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。文書の整形・lint はリポジトリの検証で扱い、業務の検証に含めない。
 - _UNDECIDED_: `recipe`・`template` の要否は未判断である。いずれも PJR-WYTX（template の登録簿項目）で併せて判断し、ready 化前に解消する。
 
-## 2. 位置づけ（他ドキュメントとの関係）
+## 2. 位置づけ
 
 ```mermaid
 flowchart BT
@@ -58,11 +58,16 @@ flowchart BT
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` に従う。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
 
-- `specdojo.type` は `test`、`specdojo.rulebook` は `specdojo:itc-rulebook` とする。文書名は `# 内部結合テストカタログ: <対象名>` とする。
-- `based_on` は `tsp-index`・`itc-index` と、`itc-index` の対象の表に書いた根拠仕様を生成のときに写す。手で足さない。
-- 分割時は `itc-index` の対象の表で term を分け、`part_of` で集約先を示す。
+| 項目       | 値                                                    | 必須 | 説明                                                             |
+| ---------- | ----------------------------------------------------- | ---- | ---------------------------------------------------------------- |
+| `type`     | `test`                                                | ○    | テストカタログを表す                                             |
+| `rulebook` | `specdojo:itc-rulebook`                               | ○    | 本 rulebook の ID を宣言する                                     |
+| `based_on` | `tsp-index`・`itc-index` と、対象の表に書いた根拠仕様 | ○    | `itc-index` の対象の表の根拠仕様を生成のときに写す。手で足さない |
+| `part_of`  | 集約先                                                | 任意 | 分割時に `itc-index` の対象の表で term を分け、集約先を示す      |
+
+文書名は `# 内部結合テストカタログ: <対象名>` とする。
 
 ## 5. 本文要件
 

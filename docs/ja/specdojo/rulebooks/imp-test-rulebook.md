@@ -35,7 +35,13 @@ Impact Analysis (Test) Rulebook
 
 ## 4. 推奨 Frontmatter 項目
 
-共通項目・必須性・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。`type` は `project`、`rulebook` は `specdojo:imp-test-rulebook` とし、`based_on` に入力の変更要求の個票 ID（小文字の `pjr-xxxx`。本文では `PJR-XXXX` と書く）を記載する。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
+
+| 項目       | 値                             | 必須 | 説明                                                       |
+| ---------- | ------------------------------ | ---- | ---------------------------------------------------------- |
+| `type`     | `project`                      | ○    | プロジェクトの管理文書を表す                               |
+| `rulebook` | `specdojo:imp-test-rulebook`   | ○    | 本 rulebook の ID を宣言する                               |
+| `based_on` | 入力の変更要求の個票 ID の配列 | ○    | 小文字の `pjr-xxxx` で記載する。本文では `PJR-XXXX` と書く |
 
 ## 5. 本文要件
 
@@ -132,7 +138,9 @@ Impact Analysis (Test) Rulebook
 
 ## 7. 禁止事項
 
-- 「影響あり」「要対応」のみで根拠を記載しない。
-- 影響度の尺度を定義せずに高・中・低を使わない。
-- 本文要件と異なる列名で同じ項目を書かない（例: 「影響度」の代わりに「優先度」）。
-- 担当に個人名や連絡先を書かない。Role code で記載する。
+| 禁止事項                                                                   | 理由 |
+| -------------------------------------------------------------------------- | ---- |
+| 根拠を記載せず「影響あり」「要対応」のみとする                             | -    |
+| 影響度の尺度を定義せずに高・中・低を使う                                   | -    |
+| 本文要件と異なる列名で同じ項目を書く（例: 「影響度」の代わりに「優先度」） | -    |
+| 担当に個人名や連絡先を書く（Role code で記載する）                         | -    |
