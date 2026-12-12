@@ -48,11 +48,13 @@ Stakeholder Register Documentation Rulebook
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目・型制約は「共通の運用」の参照先と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` に従う。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
 
-- `type` は `project` とする。
-- `rulebook` は `specdojo:prj-stakeholder-register-rulebook` とする。
-- 任意の `based_on` には、関係者、期待、合意対象を判断した概要や憲章などの直接根拠を記載する。
+| 項目       | 値                                           | 必須 | 説明                                                               |
+| ---------- | -------------------------------------------- | ---- | ------------------------------------------------------------------ |
+| `type`     | `project`                                    | ○    | プロジェクトの管理文書を表す                                       |
+| `rulebook` | `specdojo:prj-stakeholder-register-rulebook` | ○    | 本 rulebook の ID を宣言する                                       |
+| `based_on` | 直接根拠とした概要・憲章など                 | 任意 | 関係者、期待、合意対象を判断した概要や憲章などの直接根拠を記載する |
 
 ## 5. 本文要件
 
@@ -109,7 +111,7 @@ Stakeholder Register Documentation Rulebook
 
 ## 7. 禁止事項
 
-| 項目                                             | 理由                                       |
+| 禁止事項                                         | 理由                                       |
 | ------------------------------------------------ | ------------------------------------------ |
 | 役割・責任・関与区分の欠落                       | 調整先と利用者影響を判断できないため       |
 | 根拠のない影響度・関心度の評価                   | 対応優先度を説明できないため               |
