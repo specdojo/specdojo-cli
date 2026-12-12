@@ -11,7 +11,8 @@ import {
   writeFileSync,
 } from "node:fs";
 import * as path from "node:path";
-import { writeDefaultIndexPages } from "./default-index-pages.js";
+import { readProjectEntries, writeDefaultIndexPages } from "./default-index-pages.js";
+import { writeSectionEntryPages } from "./section-entry-pages.js";
 import { isExecRecordPath } from "./exec-record-paths.js";
 import { stageProductRepoDocs } from "./product-repos.js";
 import type { ProductRepo, StagedProductRepo, Warn } from "./product-repos.js";
@@ -260,6 +261,14 @@ export function stageBundledKata(
   for (const repo of productRepos) for (const file of repo.files) expected.add(file);
 
   const defaultPages = writeDefaultIndexPages(workspaceRoot, stagingRoot);
+  if (projectsOnly) {
+    // サイドバーで入口だけにまとめた区画（grade の結果・報告）の一覧のページ（PJR-KTGQ）。
+    const projectDirs = readProjectEntries(workspaceRoot)
+      .map((project) => project.projectDir)
+      .filter((dir) => dir.split(path.sep)[0] === "docs");
+    for (const [file, content] of writeSectionEntryPages(workspaceRoot, stagingRoot, projectDirs))
+      defaultPages.set(file, content);
+  }
   for (const relativePath of defaultPages.keys()) expected.add(path.normalize(relativePath));
   pruneStaging(stagingRoot, stagingRoot, expected);
 
