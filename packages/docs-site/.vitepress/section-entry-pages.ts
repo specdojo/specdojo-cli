@@ -11,7 +11,26 @@ import type { SidebarItem } from "./sidebar-config.js";
 // 既定の組み立て（docs.specdojo.org・`/next/`）と docs:dev は今までどおり並べる。
 // register-item-paths.ts と同じく、サイドバーの項目だけを減らす。
 
-export const SECTION_ENTRY_DIRS = ["execution/grade", "execution/reports"] as const;
+// 生成物の区画も、grade・報告だけでは個票のページが 100 KB 未満に届かなかったため同様にまとめる（PJR-KTGQ 2 回目）。
+export const SECTION_ENTRY_DIRS = [
+  "execution/grade",
+  "execution/reports",
+  "execution/generated",
+  "schedule/generated",
+  "010-deliverables-catalog/generated",
+  "routines/generated",
+  "jobs/generated",
+] as const;
+
+const SECTION_ENTRY_TITLES: Record<string, string> = {
+  "execution/grade": "grade の結果",
+  "execution/reports": "報告",
+  "execution/generated": "実行の生成物",
+  "schedule/generated": "schedule の生成物",
+  "010-deliverables-catalog/generated": "成果物カタログの生成物",
+  "routines/generated": "routines の生成物",
+  "jobs/generated": "jobs の生成物",
+};
 
 const SECTION_ENTRY_TEXT = "一覧";
 const SECTION_ENTRY_FILE = "index";
@@ -109,7 +128,7 @@ export function writeSectionEntryPages(
       if (existsSync(path.join(workspaceRoot, relativeIndex))) continue;
       const pages = listPages(stagedDir, stagedDir);
       const lines = [
-        `# ${section.split("/")[1] === "grade" ? "grade の結果" : "報告"}の一覧`,
+        `# ${SECTION_ENTRY_TITLES[section]}の一覧`,
         "",
         "サイドバーには 1 件ずつ並べていません。@specdojo/docs-site が用意した一覧のページです。",
         "",
