@@ -150,6 +150,7 @@ Project Register Documentation Rules
 | `generated/pjr-epic-items.md`        | epic ごとの直接の子項目と状態        | 不可     |
 | `generated/pjr-handoffs.md`          | 受け取り待ちと受け取り済みの handoff | 不可     |
 | `generated/pjr-dependent-items.md`   | 先行項目から後続項目を逆引きする一覧 | 不可     |
+| `generated/pjr-inbox.md`             | よそから来た未仕分けの open の項目   | 不可     |
 | `controls/generated/pm-*.md`         | `item_type` 別の管理ビュー           | 不可     |
 
 - 一覧の標準列は ID、ステータス、タイトル、説明、分類、優先度、担当、登録日、期限、完了日、結論、個票、`depends_on` とする。

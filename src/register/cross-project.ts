@@ -82,6 +82,26 @@ function configuredCurrentProject(
   return config.current_project?.trim() || projectIds[0];
 }
 
+/**
+ * `register add --project <id>` で別の project へ起票するとき、起票した側（今の作業場所）の
+ * project ID を返す。受け手の受信箱は add event の `origin_project` でよそから来た項目を見分ける
+ * （PJR-H9JD）。同じ project への起票と、設定や project を解決できないときは undefined。
+ */
+export function resolveRegisterOriginProject(
+  targetProject: string | undefined,
+): string | undefined {
+  const target = targetProject?.trim();
+  if (!target) return undefined;
+  const repoRoot = specdojoRootDir();
+  const { config } = loadConfig(repoRoot);
+  if (!config) return undefined;
+  const caller = configuredCurrentProject(config, currentBranch(repoRoot));
+  if (!caller) return undefined;
+  const externalTarget = config.external_projects?.[target]?.project_id;
+  if (caller === target || caller === externalTarget) return undefined;
+  return caller;
+}
+
 export type CrossProjectMutationTarget = {
   projectId: string;
   branch: string;

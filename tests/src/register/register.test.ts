@@ -808,6 +808,7 @@ describe("generateDerivedViewFiles — 個票を入力とする生成ビュー",
         join(paths.generatedPath, "pjr-dependent-items.md"),
         join(paths.generatedPath, "pjr-epic-items.md"),
         join(paths.generatedPath, "pjr-handoffs.md"),
+        join(paths.generatedPath, "pjr-inbox.md"),
       ]);
       expect(existsSync(paths.pjrIndexPath)).toBe(false);
     });
@@ -937,7 +938,8 @@ describe("generateDerivedViewFiles — 個票を入力とする生成ビュー",
           !view.path.endsWith("pjr-derived-items.md") &&
           !view.path.endsWith("pjr-dependent-items.md") &&
           !view.path.endsWith("pjr-epic-items.md") &&
-          !view.path.endsWith("pjr-handoffs.md"),
+          !view.path.endsWith("pjr-handoffs.md") &&
+          !view.path.endsWith("pjr-inbox.md"),
       )) {
         expect(view.content).toContain("`prefix-<term>-suffix`");
         expect(view.content).toContain("`Array<string>`");
