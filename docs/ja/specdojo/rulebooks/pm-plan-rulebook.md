@@ -39,8 +39,14 @@ Project Management Plan Documentation Rulebook
 
 ## 4. 推奨 Frontmatter 項目
 
-- 共通項目・型・許容値はメタ情報標準と成果物 schema に従います。`rulebook` は本書の ID、種別は本書の `deliverable_type` に合わせます。
-- `based_on` は必須とし、概要・スコープ・成功基準と、組織定義など直接根拠にした先行成果物の ID を記載します。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。
+
+| 項目       | 値                          | 必須 | 説明                                                                             |
+| ---------- | --------------------------- | ---- | -------------------------------------------------------------------------------- |
+| `type`     | `project`                   | ○    | 成果物の種別。本書の `deliverable_type` に合わせる                               |
+| `rulebook` | `specdojo:pm-plan-rulebook` | ○    | 本書の ID を指定する                                                             |
+| `based_on` | 先行成果物の ID             | ○    | 概要・スコープ・成功基準と、組織定義など直接根拠にした先行成果物の ID を記載する |
+
 - カタログ利用時は参照先を `depends_on` の推移閉包に含め、不足する依存関係の整備を先行作業にします。根拠宣言の省略や閉包外の ID 追加で代替しません。
 
 ## 5. 本文要件
