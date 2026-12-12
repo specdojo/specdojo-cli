@@ -4,6 +4,8 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-12
+
 ### 追加
 
 - オーケストレーターの本文に、`guarded-push --dry-run` を単独のコマンドで流して push の範囲を示すこと、記帳をほかのコマンドと混ぜないこと、方針を任されたときは範囲内を聞かずに進め、push・リリースなどは引き続き聞くことを書きました（PJR-G0S6）。
@@ -15,6 +17,10 @@ SpecDojo の利用者に影響する変更を記録します。
 - `register update` に、個票の作業内容の表と節を手直しするオプションを足しました。`--work-row <No>` で表の行を選び、`--work-title`・`--work-owner`・`--work-status`・`--work-memo` で担当・状態・メモなどを直し、`--work-add` で行を足せます。対応結果などの節へは `--section <名前> --append <本文>` または `--append-file <path>` で追記できます。節を丸ごと差し替える `--section-file` は、完了条件のように節全体を書き直すときに使います（PJR-5P8Q）。
 - `@specdojo/docs-site` に、プロダクトの文書の扱いを変える環境変数を足しました。`SPECDOJO_DOCS_PRODUCT_REPOS` は載せるプロダクトのリポジトリ、`SPECDOJO_DOCS_PRODUCT_LABEL` はサイト上の呼び名、`SPECDOJO_DOCS_PROJECT_SITE_URL` は project の文書のサイトの URL を指定します（PJR-2TQS・PJR-PH4E）。
 - `@specdojo/docs-site` の project の文書のサイト（`SPECDOJO_DOCS_SCOPE=projects`）で、サイドバーに登録簿の個票を 1 件ずつ並べず、登録簿の一覧と集計ビューへの入口だけを出すようにしました。個票のページは一覧・wikilink・検索から開けます。サイドバーが全ページに埋め込まれて成果物が大きくなり、GitHub Pages の配置が時間切れになるのを避けるためです。あわせて、`execution/grade/` の grade の結果と `execution/reports/` の報告、生成物の区画（`execution/generated/`・`schedule/generated/`・`010-deliverables-catalog/generated/`・`routines/generated/`・`jobs/generated/`）も、サイドバーでは一覧のページへの入口 1 件にまとめます（一覧のページは組み立てで作ります。ページ自体は公開します）（PJR-YYHB・PJR-KTGQ）。
+
+### 変更
+
+- `specdojo update` が設定の手直しに関わる CHANGELOG の行を示すとき、設定ファイルの名前に加えて、`repos[].`・`projects[].` のように配列の添字つきで書いた設定のキーを含む行も拾うようにしました（PJR-M53W）。
 
 ### 不具合修正
 
