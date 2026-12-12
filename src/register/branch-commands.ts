@@ -24,7 +24,7 @@ export function registerBranchCommands(
   const mergeCmd = reg
     .command("branch-merge")
     .description(
-      "Merge the sync branches (register, then exec-events) into the current branch one way with --no-ff",
+      "Merge the sync branches (register, exec-events, then routine) into the current branch one way with --no-ff",
     );
   addProjectOption(mergeCmd);
   mergeCmd.action((opts: { project?: string }) => {
@@ -39,11 +39,25 @@ export function registerBranchCommands(
         "on-register-branch": "Current branch is a sync branch; nothing to merge.",
         "up-to-date": "Register branch is already merged.",
         merged: "Merged register branch.",
+        absent: "Sync branch does not exist yet; nothing to merge.",
+        deferred:
+          "Routine records in the working tree are not published yet; run routine run first or retry later.",
       };
       for (const entry of outcome.branches) {
         const suffix =
-          entry.status === "merged" ? ` (${entry.branch} ${entry.commit.slice(0, 12)})` : "";
+          entry.status === "merged"
+            ? ` (${entry.branch} ${entry.commit.slice(0, 12)})`
+            : entry.status === "deferred"
+              ? `: ${entry.paths.join(", ")}`
+              : "";
         process.stdout.write(`${messages[entry.status]} [${entry.source}]${suffix}\n`);
+        if (entry.status === "merged" && entry.resolved?.length) {
+          process.stdout.write(
+            `Resolved conflicts with the ${entry.source} version (routine records committed ` +
+              `on ${entry.branch} before the routine branch was taken in): ` +
+              `${entry.resolved.join(", ")}\n`,
+          );
+        }
       }
     } catch (error) {
       printCommandError(error);
@@ -53,7 +67,7 @@ export function registerBranchCommands(
   const guardCmd = reg
     .command("branch-guard")
     .description(
-      "Fail when register files or exec events are changed directly outside the sync branches (sync / register_sync)",
+      "Fail when register files, exec events or routine records are changed directly outside the sync branches (sync / register_sync)",
     );
   addProjectOption(guardCmd);
   guardCmd.addOption(

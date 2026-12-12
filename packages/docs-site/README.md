@@ -48,6 +48,43 @@ kata からリンクされる guide / reference）のうち、利用リポジト
 `[[id]]` と `[[<リポジトリ名>:<id>]]` で引けます。private のリポジトリを取り込むと公開のサイトに出ます。
 詳細は SpecDojo の設定リファレンスの「文書サイトへの取り込み」を参照してください。
 
+project を持たないリポジトリ（specdojo-cli など）のサイトでは、次の環境変数で組み立てを足せます。
+どれも設定しないときは今までどおりです。
+
+- `SPECDOJO_DOCS_PRODUCT_REPOS`: `repos` を通さずに取り込むプロダクトのリポジトリの JSON。キーはリポジトリ名、
+  値は path（workspace のルートからの相対か絶対）か `{"path": ..., "label": ...}`
+  （例: `{"specdojo-lp":{"path":"../specdojo-lp","label":"lp"}}`）。取り込み方と、見つからないときに警告して
+  飛ばすことは `repos` と同じです。`label` はサイドバーの区画の見出し（「プロダクト: lp」）に使い、無ければリポジトリ名です。
+- `SPECDOJO_DOCS_PRODUCT_LABEL`: 利用リポジトリ自身の `docs/ja/product/` の区画の見出しを「プロダクト: `<名前>`」にします。
+- `SPECDOJO_DOCS_PROJECT_SITE_URL`: `external_projects` の project の文書への wikilink と、上のメニューの
+  「プロジェクト」の入口を、`source_url`（GitHub の表示）ではなく、その project の文書を載せたサイト
+  （例: `https://projects.specdojo.org/`）のページへ向けます。サイトに載らない plan・result の実行記録と
+  `trash/` の文書、YAML の中の id は `source_url` のままです。
+
+project の文書だけを別のサイトとして公開する場合は、環境変数 `SPECDOJO_DOCS_SCOPE=projects` で組み立てます。
+`docs/<locale>/projects/` と入口のページだけを載せ、package の SpecDojo の文書と `repos` のプロダクトの文書は
+ステージングしません。そこへの wikilink と Markdown のリンクは次の先へ向けます。どれも設定しないときは従来どおり
+すべてを載せます。
+
+- `SPECDOJO_DOCS_PRODUCT_SITE_URL`: SpecDojo の文書と、`site` を宣言したリポジトリの文書を載せたサイトの URL。
+  既定は `https://docs.specdojo.org/`。
+- `SPECDOJO_DOCS_PRODUCT_LINKS`: リポジトリ名ごとのリンク先の JSON。`"site"` は上のサイトの `/ja/product/...`、
+  URL（`https://github.com/<owner>/<repo>/blob/<branch>`）はそのファイル表示へ向けます。宣言しないリポジトリ
+  （private のものなど）の文書へはリンクしません。
+- `SPECDOJO_DOCS_SOURCE_REPOSITORY_URL`・`SPECDOJO_DOCS_SOURCE_BRANCH`: サイトから外した実行記録（plan・result）の
+  正本のリポジトリの URL と既定のブランチ。`SPECDOJO_DOCS_SOURCE_PROJECT_BRANCHES` は project ごとのブランチの JSON
+  （例: `{"prj-0002":"project/prj-0002/develop"}`）です。
+- `SPECDOJO_DOCS_SPECDOJO_SOURCE_URL`: 上のサイトにページの無い SpecDojo の文書（id の無い YAML）の正本の URL。
+  既定は `https://github.com/specdojo/specdojo-cli/blob/main`。
+
+この範囲では、wikilink を次の順でも引きます。どれでも決まらないときは、今までどおり警告します。
+
+- id を持たない SpecDojo の文書（exec のテンプレートなど）は `[[specdojo:<ファイル名>]]` で引きます。
+  OpenAPI 形式の YAML は `x-spec-meta` の id を読みます。
+- project の文書に無い project 修飾の id（`[[prj-0001:cdfd-overview]]`）は、プロダクトの文書の同じ id へ向けます。
+- 同じ id が複数のプロダクトのリポジトリにあるときは、リンクを書いた文書の project が `repos` に宣言した
+  リポジトリを選びます。それでも決まらないときは決め打ちせず警告します。`[[<リポジトリ名>:<id>]]` はそのリポジトリを指します。
+
 利用リポジトリに `docs/index.md` が無いときは、サイトのトップ（`/<base>/`）として SpecDojo の文書と
 `.specdojo/specdojo.config.json` の project ごとのトップへのリンクを置いたページを、ステージングに用意します。
 `docs/` 配下にある project のトップ（`/ja/projects/<project-id>/`）に `index.md` が無いときも、

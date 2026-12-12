@@ -1692,6 +1692,79 @@ describe("syncTaskWorktreesWithIntegrationTargets", () => {
     expect(existsSync(join(app1Worktree!.path, "APP1_FIX.md"))).toBe(false);
   });
 
+  // PJR-F8KT: プロダクトを変えない run の再開で exec branch に merge commit を作ると、統合段が
+  // tree の変わらない merge commit を統合先に入れていた。
+  it("fast-forwards a product exec branch without own commits and adds no empty merge to its target", async () => {
+    const fixture = setup();
+    const worktree = await prepare(fixture);
+    const [app1] = fixture.products;
+    const [app1Worktree] = worktree.repos ?? [];
+    const target = productIntegrationTarget(app1Worktree!);
+    writeFile(join(app1Worktree!.path, "NOTE.md"), "uncommitted executor note\n");
+    commitOn(app1!.repoRoot, "APP1_FIX.md", "app1 fix\n");
+    const targetTip = git(app1!.repoRoot, "rev-parse", target);
+
+    const synced = syncTaskWorktreesWithIntegrationTargets({
+      worktree,
+      projectTarget: currentBranch(fixture.repo),
+      message: "merge integration target before resume",
+    });
+
+    expect(synced[0]).toMatchObject({ repo: "app1", status: "merged" });
+    expect(git(app1Worktree!.path, "rev-parse", "HEAD")).toBe(targetTip);
+    expect(readFileSync(join(app1Worktree!.path, "NOTE.md"), "utf8")).toBe(
+      "uncommitted executor note\n",
+    );
+
+    rmSync(join(app1Worktree!.path, "NOTE.md"));
+    writeFile(join(worktree.path, "project.txt"), "project change\n");
+    git(worktree.path, "add", "project.txt");
+    git(worktree.path, "commit", "-m", "change project");
+    const records: Array<readonly [string, string | undefined]> = [];
+    await integrateFixture(fixture, worktree, (repo, patch) => {
+      records.push([repo, patch.status]);
+    });
+
+    expect(lastRecordedStatus(records, "app1")).toBe("unchanged");
+    expect(git(app1!.repoRoot, "rev-parse", target)).toBe(targetTip);
+    expect(
+      gitResult(app1!.repoRoot, ["merge-base", "--is-ancestor", app1Worktree!.branch, target])
+        .status,
+    ).toBe(0);
+  });
+
+  it("still merges a product exec branch with own commits and integrates its content", async () => {
+    const fixture = setup();
+    const worktree = await prepare(fixture);
+    const [app1] = fixture.products;
+    const [app1Worktree] = worktree.repos ?? [];
+    const target = productIntegrationTarget(app1Worktree!);
+    commitOn(app1Worktree!.path, "APP1_WORK.md", "app1 work\n");
+    commitOn(app1!.repoRoot, "APP1_FIX.md", "app1 fix\n");
+
+    syncTaskWorktreesWithIntegrationTargets({
+      worktree,
+      projectTarget: currentBranch(fixture.repo),
+      message: "merge integration target before resume",
+    });
+
+    expect(git(app1Worktree!.path, "rev-list", "--parents", "-1", "HEAD").split(" ")).toHaveLength(
+      3,
+    );
+    writeFile(join(worktree.path, "project.txt"), "project change\n");
+    git(worktree.path, "add", "project.txt");
+    git(worktree.path, "commit", "-m", "change project");
+    const targetTree = git(app1!.repoRoot, "rev-parse", `${target}^{tree}`);
+    const records: Array<readonly [string, string | undefined]> = [];
+    await integrateFixture(fixture, worktree, (repo, patch) => {
+      records.push([repo, patch.status]);
+    });
+
+    expect(lastRecordedStatus(records, "app1")).toBe("merged");
+    expect(git(app1!.repoRoot, "rev-parse", `${target}^{tree}`)).not.toBe(targetTree);
+    expect(git(app1!.repoRoot, "show", `${target}:APP1_WORK.md`)).toBe("app1 work");
+  });
+
   it("rolls back the sync and preserves executor results when restoring them conflicts", async () => {
     const fixture = setup({ withProducts: false });
     const worktree = await prepare(fixture);

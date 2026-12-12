@@ -31,6 +31,23 @@ function missingBranchError(state: BranchState): Error {
   );
 }
 
+/**
+ * The routine branch came later than register and exec-events (PJR-XZZM), so a project may not
+ * have it yet. The first routine run or `register branch-push` creates it; until then the
+ * refresh skips it instead of stopping.
+ */
+function routineNotCreated(state: BranchState, dryRun = false): RegisterBranchPushOutcome {
+  return {
+    action: "refresh",
+    lines: [
+      ...(dryRun ? ["Dry run: nothing is changed."] : []),
+      `${state.target.branch} does not exist yet; skipped. The first routine run creates it, ` +
+        `or create it with \`${branchPushCommand(state.target)}\`.`,
+    ],
+    wouldStop: false,
+  };
+}
+
 function integrationLabel(state: BranchState): string {
   return `${state.target.remote}/${state.integrationBranch}`;
 }
@@ -95,7 +112,10 @@ function undoMerge(worktree: string, before: string): void {
  */
 export function refreshBranch(state: BranchState): RegisterBranchPushOutcome {
   const { target } = state;
-  if (!state.localTip && !state.remoteTip) throw missingBranchError(state);
+  if (!state.localTip && !state.remoteTip) {
+    if (target.kind === "routine") return routineNotCreated(state);
+    throw missingBranchError(state);
+  }
   const lines = [...(state.localTip ? syncBranch(state) : trackRemoteBranch(state)).lines];
   const worktree = registerBranchWorktree(target).worktree;
   if (!worktree) throw new Error(`Register worktree for ${target.branch} was not found.`);
@@ -141,6 +161,7 @@ export function refreshBranch(state: BranchState): RegisterBranchPushOutcome {
 export function describeRefreshDryRun(state: BranchState): RegisterBranchPushOutcome {
   const { target } = state;
   if (!state.localTip && !state.remoteTip) {
+    if (target.kind === "routine") return routineNotCreated(state, true);
     return {
       action: "refresh",
       lines: ["Dry run: nothing is changed.", missingBranchError(state).message],

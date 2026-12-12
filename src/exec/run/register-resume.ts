@@ -40,6 +40,7 @@ import { qualifyTaskId } from "../shared.js";
 import {
   configuredProductRepos,
   missingProductWorktrees,
+  productCommitBodyRequests,
   resumeIntegrationBranches,
   withProductWorktrees,
   type ProductRepo,
@@ -801,6 +802,13 @@ export async function resumeSingleRegisterItemWorktree(
       resumeHandoff: target.handoff,
       providerConcurrencyGate: context.providerConcurrencyGate,
       productWorktrees: worktree.repos,
+      productCommitBodies:
+        (worktree.repos?.length ?? 0) > 0
+          ? productCommitBodyRequests(
+              worktree.repos,
+              loadConfig(repoRoot).config?.projects[projectId]?.repos,
+            )
+          : undefined,
       ...(integrationBranchOverrides ? { integrationBranchOverrides } : {}),
       ...(recordedResumeNotes.length > 0 ? { resumeNotes: recordedResumeNotes } : {}),
       executorRateLimitOptions: resolvePinnedRateLimitRunOptions(

@@ -9,8 +9,11 @@ import {
 import {
   buildProductRepoSidebarSection,
   collectProductDocIndex,
+  labelOwnProductSection,
   loadProductRepos,
+  parseProductReposEnv,
   readMarkdownDocId,
+  resolveOwnProductLabel,
   resolveLocalConfigPath,
   stageProductRepoDocs,
 } from "../../../packages/docs-site/.vitepress/product-repos.js";
@@ -97,6 +100,93 @@ describe("docs-site product repos", () => {
 
       expect(loadProductRepos(workspace, {}, warn)).toEqual([]);
       expect(warnings).toEqual([expect.stringMatching(/skip repository "Bad_Name" of prj-a/)]);
+    });
+
+    it("環境変数を設定しなければ、project の repos だけを読む（既定の組み立ては変えない）", () => {
+      writeConfig(workspace, { "prj-a": { repos: [{ name: "api", path: "../api" }] } });
+
+      expect(loadProductRepos(workspace, {}, warn)).toEqual([
+        { name: "api", root: join(root, "api") },
+      ]);
+    });
+
+    it("SPECDOJO_DOCS_PRODUCT_REPOS のリポジトリを project の repos の後に足す", () => {
+      write(join(workspace, ".specdojo/specdojo.config.json"), '{"version":1,"projects":{}}');
+
+      const repos = loadProductRepos(
+        workspace,
+        {
+          SPECDOJO_DOCS_PRODUCT_REPOS: JSON.stringify({
+            "specdojo-lp": { path: "../specdojo-lp", label: "lp" },
+            plain: join(root, "abs/plain"),
+          }),
+        },
+        warn,
+      );
+
+      expect(repos).toEqual([
+        { name: "specdojo-lp", root: join(root, "specdojo-lp"), label: "lp" },
+        { name: "plain", root: join(root, "abs/plain") },
+      ]);
+      expect(warnings).toEqual([]);
+    });
+
+    it("project の repos と同じ名前なら project の path を使い、見出しだけ引き継ぐ", () => {
+      writeConfig(workspace, { "prj-a": { repos: [{ name: "shop", path: "../shop" }] } });
+
+      const repos = loadProductRepos(
+        workspace,
+        { SPECDOJO_DOCS_PRODUCT_REPOS: '{"shop":{"path":"../other","label":"Shop"}}' },
+        warn,
+      );
+
+      expect(repos).toEqual([{ name: "shop", root: join(root, "shop"), label: "Shop" }]);
+      expect(warnings).toEqual([expect.stringMatching(/"shop" of SPECDOJO_DOCS_PRODUCT_REPOS/)]);
+    });
+
+    it("SPECDOJO_DOCS_PRODUCT_REPOS の名前の規則に合わないリポジトリは警告して飛ばす", () => {
+      writeConfig(workspace, {});
+
+      expect(
+        loadProductRepos(workspace, { SPECDOJO_DOCS_PRODUCT_REPOS: '{"Bad_Name":"../bad"}' }, warn),
+      ).toEqual([]);
+      expect(warnings).toEqual([expect.stringMatching(/skip repository "Bad_Name"/)]);
+    });
+  });
+
+  describe("parseProductReposEnv", () => {
+    it("空なら空を返し、壊れた形は止める", () => {
+      expect(parseProductReposEnv(undefined)).toEqual([]);
+      expect(parseProductReposEnv(" ")).toEqual([]);
+      expect(() => parseProductReposEnv("[")).toThrow(/must be a JSON object/);
+      expect(() => parseProductReposEnv("[]")).toThrow(/must be a JSON object/);
+      expect(() => parseProductReposEnv('{"lp":{"label":"lp"}}')).toThrow(/non-empty "path"/);
+    });
+  });
+
+  describe("resolveOwnProductLabel", () => {
+    it("SPECDOJO_DOCS_PRODUCT_LABEL を読み、無ければ undefined", () => {
+      expect(resolveOwnProductLabel({})).toBeUndefined();
+      expect(resolveOwnProductLabel({ SPECDOJO_DOCS_PRODUCT_LABEL: " cli " })).toBe("cli");
+    });
+  });
+
+  describe("labelOwnProductSection", () => {
+    const projectDoc = { text: "a", link: "/ja/projects/prj-0001/a" };
+    const productGroup = { text: "x", items: [{ text: "b", link: "/ja/product/x/b" }] };
+    const items = [
+      { text: "プロジェクト", items: [projectDoc] },
+      { text: "プロダクト", items: [productGroup] },
+    ];
+
+    it("label があれば workspace のプロダクトの区画の見出しだけを変える", () => {
+      const labeled = labelOwnProductSection(items, "ja", "cli");
+      expect(labeled.map((item) => item.text)).toEqual(["プロジェクト", "プロダクト: cli"]);
+      expect(labeled[1]!.items).toBe(items[1]!.items);
+    });
+
+    it("label が無ければ何も変えない", () => {
+      expect(labelOwnProductSection(items, "ja", undefined)).toEqual(items);
     });
   });
 
@@ -196,6 +286,25 @@ describe("docs-site product repos", () => {
       expect(warnings).toEqual([]);
     });
 
+    it("label があれば入口のページの見出しに使い、本文はリポジトリ名のままにする", () => {
+      const staging = join(root, "staging");
+      write(
+        join(root, "specdojo-lp/docs/ja/product/010-business-specs/bds-lp.md"),
+        productDoc("bds-lp", "LP"),
+      );
+
+      stageProductRepoDocs(
+        workspace,
+        staging,
+        [{ name: "specdojo-lp", root: join(root, "specdojo-lp"), label: "lp" }],
+        warn,
+      );
+
+      const index = readFileSync(join(staging, "docs/ja/product/specdojo-lp/index.md"), "utf8");
+      expect(index).toContain("# プロダクト: lp\n");
+      expect(index).toContain("リポジトリ `specdojo-lp` の");
+    });
+
     it("リポジトリが見つからないときは警告して飛ばし、例外にしない", () => {
       const staging = join(root, "staging");
 
@@ -269,6 +378,40 @@ describe("docs-site product repos", () => {
       expect(second.productRepos).toEqual([]);
       expect(existsSync(join(stagingDocs, "shop"))).toBe(false);
       expect(existsSync(join(stagingDocs, "010-business-specs/own.md"))).toBe(true);
+    });
+
+    it("環境変数で宣言したリポジトリを見出し付きで取り込み、projects の範囲では取り込まない", () => {
+      write(join(workspace, ".specdojo/specdojo.config.json"), '{"version":1,"projects":{}}');
+      write(
+        join(root, "specdojo-lp/docs/ja/product/030-architecture/tsd-index.md"),
+        productDoc("tsd-index", "LP"),
+      );
+      const lp = { path: "../specdojo-lp", label: "lp" };
+      const env = { SPECDOJO_DOCS_PRODUCT_REPOS: JSON.stringify({ "specdojo-lp": lp }) };
+      const productRepos = loadProductRepos(workspace, env, warn);
+
+      const all = stageBundledKata(workspace, { productRepos, warn });
+      const staged = all.productRepos.map((repo) => [repo.name, repo.label, repo.docsRelativeDir]);
+      expect(staged).toEqual([["specdojo-lp", "lp", "ja/product/specdojo-lp"]]);
+
+      const projects = stageBundledKata(workspace, { productRepos, scope: "projects", warn });
+      expect(projects.productRepos).toEqual([]);
+      expect(warnings).toEqual([]);
+    });
+
+    it("環境変数で宣言したリポジトリが手元に無ければ警告して飛ばし、組み立てを止めない", () => {
+      write(join(workspace, ".specdojo/specdojo.config.json"), '{"version":1,"projects":{}}');
+      const productRepos = loadProductRepos(
+        workspace,
+        { SPECDOJO_DOCS_PRODUCT_REPOS: '{"specdojo-lp":"../specdojo-lp"}' },
+        warn,
+      );
+
+      const result = stageBundledKata(workspace, { productRepos, warn });
+
+      expect(result.productRepos).toEqual([]);
+      const skipped = /skip repository "specdojo-lp": .* not found/;
+      expect(warnings).toEqual([expect.stringMatching(skipped)]);
     });
 
     it("repos が無いときは今までどおり workspace の docs だけをステージする", () => {
@@ -386,6 +529,15 @@ describe("docs-site product repos", () => {
           },
         ],
       });
+    });
+
+    it("label があれば区画の見出しに使う", () => {
+      const section = buildProductRepoSidebarSection(
+        { name: "specdojo-lp", docsRelativeDir: "ja/product/specdojo-lp", label: "lp" },
+        [],
+      );
+      expect(section.text).toBe("プロダクト: lp");
+      expect(section.link).toBe("/ja/product/specdojo-lp/");
     });
   });
 });

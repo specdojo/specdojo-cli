@@ -94,6 +94,54 @@ describe("validateProjectRepos", () => {
   );
 
   it.each([
+    [{ preview_branch: "site/next" }],
+    [{ preview_branch: "gh-pages" }],
+    [{ integration_branch: "project/prj-0001/develop", preview_branch: "site/next" }],
+  ])("accepts preview_branch %j", (keys) => {
+    expect(
+      validateProjectRepos(
+        "prj-0001",
+        withRepos([{ name: "app1", path: "../app1", ...keys }]),
+        ["prj-0001"],
+        root,
+      ),
+    ).toEqual([]);
+  });
+
+  it.each([
+    [{ preview_branch: "develop" }, "must differ from the integration branch (develop)"],
+    [
+      { integration_branch: "trunk", preview_branch: "trunk" },
+      "must differ from the integration branch (trunk)",
+    ],
+    [{ preview_branch: "main" }, "is reserved"],
+    [{ preview_branch: "master" }, "is reserved"],
+    [{ preview_branch: "release/1.0" }, "is reserved"],
+    [{ preview_branch: "exec/prj-0001-T1" }, "is reserved"],
+    [{ preview_branch: "feature/site" }, "is reserved"],
+    [{ preview_branch: "hotfix/site" }, "is reserved"],
+    [{ preview_branch: "project/prj-0001/develop" }, "is reserved"],
+    [{ preview_branch: "refs/heads/site" }, "is reserved"],
+    [{ preview_branch: "site/next:main" }, "is not a valid Git branch name"],
+    [{ preview_branch: "+site/next" }, "is not a valid Git branch name"],
+    [{ preview_branch: "site..next" }, "is not a valid Git branch name"],
+    [{ preview_branch: "-site" }, "is not a valid Git branch name"],
+    [{ preview_branch: "" }, "must be a non-empty branch name"],
+    [{ preview_branch: " site/next" }, "must be a non-empty branch name"],
+    [{ preview_branch: 1 }, "must be a non-empty branch name"],
+  ])("rejects preview_branch %j", (keys, message) => {
+    const errors = validateProjectRepos(
+      "prj-0001",
+      withRepos([{ name: "app1", path: "../app1", ...keys }]),
+      ["prj-0001"],
+      root,
+    );
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain("projects.prj-0001.repos[0].preview_branch");
+    expect(errors[0]).toContain(message);
+  });
+
+  it.each([
     "exec/{project}-{id}",
     "feature/{topic}",
     "{type}/{topic}",
@@ -403,6 +451,58 @@ describe("loadConfig with repos", () => {
       }
     },
   );
+
+  // PJR-3KWM: プロダクトの commit の本文の設定。
+  it("loads commit_body and commit_body_instructions", () => {
+    const repo = {
+      name: "app1",
+      path: "../app1",
+      commit_body: true,
+      commit_body_instructions: "Write the body in English.",
+    };
+    writeConfig({ "prj-0001": withRepos([repo]) });
+    expect(loadConfig(root).config?.projects["prj-0001"].repos).toEqual([repo]);
+  });
+
+  it.each([
+    [{ commit_body: "yes" }, "commit_body must be a boolean"],
+    [{ commit_body: true, commit_body_instructions: " " }, "must be a non-empty string"],
+    [{ commit_body: true, commit_body_instructions: 1 }, "must be a non-empty string"],
+    [{ commit_body: true, commit_body_instructions: "a\0b" }, "must not contain NUL"],
+    [{ commit_body: true, commit_body_instructions: "x".repeat(4_001) }, "at most 4000"],
+    [{ commit_body_instructions: "English." }, "requires projects.prj-0001.repos[0].commit_body"],
+    [
+      { commit_body: false, commit_body_instructions: "English." },
+      "requires projects.prj-0001.repos[0].commit_body",
+    ],
+  ])("rejects invalid commit body settings %j", (settings, message) => {
+    expect(
+      validateProjectRepos(
+        "prj-0001",
+        withRepos([{ name: "app1", path: "../app1", ...settings }]),
+        ["prj-0001"],
+        root,
+      ).join("\n"),
+    ).toContain(message);
+  });
+
+  // PJR-AHZK: 流し直しの commit の形。
+  it.each(["numbered", "fixup"])("loads rerun_commit %s", (value) => {
+    const repo = { name: "app1", path: "../app1", rerun_commit: value };
+    writeConfig({ "prj-0001": withRepos([repo]) });
+    expect(loadConfig(root).config?.projects["prj-0001"].repos).toEqual([repo]);
+  });
+
+  it.each(["amend", "", true])("rejects rerun_commit %j", (value) => {
+    expect(
+      validateProjectRepos(
+        "prj-0001",
+        withRepos([{ name: "app1", path: "../app1", rerun_commit: value }]),
+        ["prj-0001"],
+        root,
+      ).join("\n"),
+    ).toContain("rerun_commit must be one of: numbered, fixup");
+  });
 
   it("loads a project without repos exactly as before", () => {
     const project = {

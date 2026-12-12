@@ -38,6 +38,8 @@ properties:
     type: string
     minLength: 1
   skip_reason:
-    enum: [busy, precondition]
+    enum: [busy, precondition, lease]
   retry_pending:
+    type: boolean
+  forced:
     type: boolean

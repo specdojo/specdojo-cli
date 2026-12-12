@@ -46,6 +46,8 @@ export type RoutineDoc = {
   policy?: {
     missed_run?: "skip" | "latest" | "all";
     overlap?: "skip";
+    // How long a taken occurrence stays taken on the routine sync branch (`<integer><m|h|d|w>`).
+    lease_ttl?: string;
   };
   action: RoutineActionList;
 };
@@ -82,8 +84,9 @@ export type RoutineStateEntry = {
   busy_skip_count?: number;
 };
 
-// skipped の内訳。busy は別の run の lock による skip、precondition は Job の前提条件による skip。
-export type RoutineSkipReason = "busy" | "precondition";
+// skipped の内訳。busy は別の run の lock による skip、precondition は Job の前提条件による skip、
+// lease は sync/routine の取り合いによる skip（ほかのマシンが取った回・済んだ回、remote に届かない回）。
+export type RoutineSkipReason = "busy" | "precondition" | "lease";
 
 export type RoutineActionResult = {
   index: number;
@@ -103,6 +106,8 @@ export type RoutineRunHistoryEntry = {
   skip_reason?: RoutineSkipReason;
   // busy skip の回を次の `routine run --due` で流し直すとき true。
   retry_pending?: boolean;
+  // `routine run --force` で sync/routine の取り合いを飛ばして流した回。
+  forced?: boolean;
 };
 
 export function routineActionKindLabel(action: RoutineActionList): string {
@@ -438,11 +443,23 @@ export function parseRoutineDoc(
         errors.push("policy.missed_run must be skip, latest, or all");
       }
       if (overlap !== undefined && overlap !== "skip") errors.push("policy.overlap must be skip");
+      const leaseTtl = value.policy.lease_ttl;
+      let validLeaseTtl: string | undefined;
+      if (leaseTtl !== undefined) {
+        try {
+          if (typeof leaseTtl !== "string") throw new Error("not a string");
+          parseIntervalMs(leaseTtl);
+          validLeaseTtl = leaseTtl.trim();
+        } catch {
+          errors.push("policy.lease_ttl must be <positive integer><unit> with unit m|h|d|w");
+        }
+      }
       policy = {
         ...(missed === "skip" || missed === "latest" || missed === "all"
           ? { missed_run: missed }
           : {}),
         ...(overlap === "skip" ? { overlap } : {}),
+        ...(validLeaseTtl ? { lease_ttl: validLeaseTtl } : {}),
       };
     }
   }

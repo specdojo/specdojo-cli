@@ -131,6 +131,11 @@ export function changelogLinesMentioning(
 
 /**
  * update は設定ファイルを書き換えない。CHANGELOG のうち設定の手直しに関わる行を示すための語。
+ *
+ * 設定ファイル名・設定の語のほか、`repos[].` · `projects[].` のように設定のキーを
+ * 配列の添字つきで書く書き方も拾う。CHANGELOG では設定ファイル名を省いて
+ * `repos[].commit_body` とだけ書く行があり、ファイル名だけでは見落とすため。
+ * `[]` と `.` が続く書き方は設定のキー以外ではほぼ現れず、誤検出が少ない。
  */
 export const CONFIG_CHANGELOG_TERMS: readonly string[] = [
   "specdojo.config.json",
@@ -140,4 +145,6 @@ export const CONFIG_CHANGELOG_TERMS: readonly string[] = [
   "pm-members.yaml",
   "command_template",
   "lefthook.yml",
+  "repos[].",
+  "projects[].",
 ];

@@ -414,10 +414,10 @@ project の `repos` に SpecDojo 本体のリポジトリ（型のディレク�
 
 `deliverable` はカタログが指す、人が編集する成果物ファイル本体を扱います。
 
-| コマンド               | 用途                                                                    | 例                                                                                 |
-| ---------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `deliverable scaffold` | `dct-*.yaml` が指す成果物ファイル本体を生成する                         | `specdojo deliverable scaffold --project prj-0001`                                 |
-| `deliverable trash`    | 非推奨化した成果物ファイルを `trash` ディレクトリへ移動する（idは不変） | `specdojo deliverable trash --project prj-0001 --local-id cdfd-register-operation` |
+| コマンド               | 用途                                                                    | 例                                                                          |
+| ---------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `deliverable scaffold` | `dct-*.yaml` が指す成果物ファイル本体を生成する                         | `specdojo deliverable scaffold --project prj-0001`                          |
+| `deliverable trash`    | 非推奨化した成果物ファイルを `trash` ディレクトリへ移動する（idは不変） | `specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation` |
 
 主要オプション:
 
@@ -693,6 +693,24 @@ specdojo exec run --project prj-0001 --register <PJR-ID> --worktree
 
 `register update --section <章の名前> --section-file <path>` は、個票の 1 つの章の本文を指定した Markdown ファイルの内容で差し替えます。章は見出しの番号を除いた名前（`完了条件`、`作業内容` など）で指定します。指定した章の見出し行（`## 3. 完了条件` など）はそのまま残し、次の同じ深さ（またはそれより浅い）見出しまでの本文だけを置き換えます。ほかの章や Frontmatter は変更しません。章の本文には、章より 1 段深い小節の見出し（`###`）を含められます。章の見出し（`##` 以浅）や `####` 以深の見出しを含むファイルは拒みます。個票に存在しない章名、読み込めないファイル、または `###` 以外の Markdown 見出しを含むファイルを指定した場合はエラーになり、個票は変更されません。変更は `action: update` の event に `field: section` として記録され、`--commit` と併用した場合は変更された個票とイベントファイルのみが commit されます。
 
+`register update` は、個票の「作業内容」の表の行と章の末尾への追記も扱えます。表の列は見出しの名前（`No`・`作業`・`担当`・`状態`・`メモ`。英語の個票は `Work item`・`Owner`・`State`・`Notes`）で探すため、列の並びが違っても使えます。セルの中の `\|` は列の区切りとして扱いません。
+
+- `--work-row <No>` は指した行を更新します。列は `--work-title`・`--work-owner`・`--work-status`・`--work-memo` で指定し、少なくとも 1 つが必要です。
+- `--work-add <作業>` は表の末尾へ行を足します。No は既存の最大の No の次で、`--work-owner`・`--work-status`（既定は `open`）・`--work-memo`（既定は `-`）を同時に指定できます。
+- `--section <章の名前> --append <text>`（または `--append-file <path>`）は、章の本文を消さずに末尾へ段落を足します。`--section-file`（丸ごとの差し替え）とは同時に指定できません。
+- 指した行・列・章が無いとき、`--work-row` と `--work-add` を同時に指定したとき、`--topic` と同時に指定したときは、個票を書き換えずにエラーで止まります。
+- 書き換えた表は列幅をそろえて書き、ほかの行と章は変えません。`--dry-run` は変わる行を `-`/`+` で示して書きません。変えた行や追記した章は、`action: update` の event に `field: section`（`作業内容 row 1: 状態`、`対応結果 appended` など）として記録され、`register history` で読めます。
+- `--batch` の項目では、`work_rows`（`no` と `title`・`owner`・`status`・`memo`）、`work_adds`（`title` と `owner`・`status`・`memo`）、`appends`（章の名前から追記する本文への対応）で同じ指定ができます。
+
+```sh
+specdojo register update --project prj-0001 --id PJR-AB12 \
+  --work-row 1 --work-status done --work-memo "実装済み"
+specdojo register update --project prj-0001 --id PJR-AB12 \
+  --work-add "確かめ" --work-owner specdojo-orchestrator
+specdojo register update --project prj-0001 --id PJR-AB12 \
+  --section 対応結果 --append-file tmp/result-note.md
+```
+
 `register add --batch <file>` と `register update --batch <file>` は、複数の項目を 1 回の記帳（ロックと `register build`）と 1 件の commit にまとめます。`<file>` は YAML で、`items` に項目を並べます。書式は次のとおりで、schema に合わない場合は全件分の不備をまとめて報告して何も書きません。
 
 - 共通のキー: `title`、`description`、`topic`、`priority`、`difficulty`、`owner`、`due`、`start_on`、`track`、`domain`、`approach`、`target`、`source`、`target_path`、`target_rulebook`、`commit_type`、`commit_scope`、`from`、`depends_on`、`input`、`id`。`domain`・`target`・`source`・`from`・`depends_on`・`input` は文字列の配列です。
@@ -788,11 +806,11 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 
 `sync.enabled: true` の project では、`--commit` は register のブランチ（既定は `project/<project-id>/sync/register`）を別 worktree で更新して push します。別 project への起票と `external_projects` 経由の起票も対象 project の設定に従います。schedule の実行イベントは exec-events のブランチ（既定は `project/<project-id>/sync/exec-events`）へ同じ経路で同期し、読み取りもそのブランチを参照します。互換の `register_sync.enabled: true` では、両方を 1 本のブランチ（既定は `project/<project-id>/register`）へ同期します。以下、この 1 本も専用ブランチと呼びます。同期のロックは専用ブランチごとに分かれ、register のブランチへの記帳は exec-events のブランチの記帳を待ちません。専用ブランチへの `--commit` は root の作業ツリーの `register lifecycle` 枠を取らず、run の統合を待ちません。元の worktree の `FETCH_HEAD` への fetch と、ブランチ・専用 worktree の作成の間だけ、リポジトリに 1 つの共通のロックを持ちます。`register branch-push` はブランチのロックと共通のロックを最後まで持ち、`register branch-merge` は fetch の間だけ共通のロックを持ちます。non-fast-forward は `pull --rebase` 後に再 push し、最大 3 回で停止します。通信・権限・衝突などの失敗時は記帳をローカルに残し、復旧先を標準エラー出力へ表示して終了コード 1 を返します。`--commit` のない register 操作と `--dry-run --commit` は同期しません。設定は [[specdojo:specdojo-config-reference|設定リファレンス]]、初期作成・復旧は `register branch-push` と [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
 
-`register branch-merge` は、`sync`（または `register_sync`）を有効にした project で、リモートの専用ブランチを register、exec-events の順に fetch し、現在のブランチへ 1 本ずつ `--no-ff` で merge します（件名は `chore(register): merge <sync-branch> into <branch>`）。出力はブランチごとに 1 行です。取り込み済みのブランチは何もしません。staged の変更・進行中の merge・そのブランチの範囲のファイルの未 commit 変更があるとき、HEAD が detached のとき、専用ブランチが自分の範囲の外のファイルを変えているときは、merge せずに終了コード 1 で止まり、後のブランチは取り込みません。衝突したときは merge を中止し、develop で同期するファイルを直接変えたことを原因として案内します。どれかの専用ブランチ上と、同期が未設定のときは何もしません。`exec run --register --worktree` も、worktree を作る前に同じ取り込みを行います。
+`register branch-merge` は、`sync`（または `register_sync`）を有効にした project で、リモートの専用ブランチを register、exec-events、routine の順に fetch し、現在のブランチへ 1 本ずつ `--no-ff` で merge します（件名は `chore(register): merge <sync-branch> into <branch>`）。routine のブランチは、まだ無ければ飛ばし、取り込む内容と同じ作業ツリーの写しを片づけてから merge し、まだ記帳していない写しが残れば取り込みだけを見送ります（終了コード 0）。branch-guard は routine のブランチが手元（ローカルかリモート追跡）にできてから routine の範囲を調べ、branch-push・branch-refresh・branch-check も routine のブランチを扱います（branch-refresh は、まだ無い routine のブランチを飛ばします）。出力はブランチごとに 1 行です。取り込み済みのブランチは何もしません。staged の変更・進行中の merge・そのブランチの範囲のファイルの未 commit 変更があるとき、HEAD が detached のとき、専用ブランチが自分の範囲の外のファイルを変えているときは、merge せずに終了コード 1 で止まり、後のブランチは取り込みません。衝突したときは merge を中止し、develop で同期するファイルを直接変えたことを原因として案内します。ただし routine のブランチの範囲のファイルの衝突（add/add を含む）は、routine の同期を使い始める前に develop へ commit した記録によるものとして、routine のブランチの版（消していれば削除）で解いて取り込みを終え、解いたファイルを `Resolved conflicts with the <sync-branch> version ...` の行に出します。この merge の commit は、衝突のない merge と同じく pre-commit hook を通しません。register・exec-events の範囲の衝突は従来どおり止まります。どれかの専用ブランチ上と、同期が未設定のときは何もしません。`exec run --register --worktree` も、worktree を作る前に同じ取り込みを行います。
 
 `register branch-guard --all-projects --staged`（または `--range <range>`）は、設定の `projects` のうち `sync.enabled` または互換の `register_sync.enabled` が `true` の project を順に検査します。`external_projects` は対象外です。`--project` との併用はできません。
 
-`register branch-guard` は、専用ブランチの外で同期するファイル（`project_register_path` と `execution_path/exec/events/` の配下）を直接変えた変更を検出し、終了コード 1 で一覧を出します。`--staged` は index を（pre-commit 向け）、`--range <range>` は範囲の commit を（pre-push・CI 向け）調べます。変更は、merge で取り込んだ親が専用ブランチから受け取った内容と一致する場合だけ許します。専用ブランチ自身の commit と、develop を経由して feature に入った取り込みも許します。どれかの専用ブランチ上での `--staged` は何もせず、範囲は `register branch-check` が調べます。同期が未設定の project では検査しません。
+`register branch-guard` は、専用ブランチの外で同期するファイル（`project_register_path` と `execution_path/exec/events/` の配下）を直接変えた変更を検出し、終了コード 1 で一覧を出します。`--staged` は index を（pre-commit 向け）、`--range <range>` は範囲の commit を（pre-push・CI 向け）調べます。変更は、merge で取り込んだ親が専用ブランチから受け取った内容と一致する場合だけ許します。専用ブランチ自身の commit と、develop を経由して feature に入った取り込みも許します。`--range` では、履歴に routine のブランチの取り込み（routine のブランチ自身の commit を merge の 2 つ目以降の親に持つ merge）を含まない commit、つまり routine のブランチが初めて取り込まれるより前に入った commit の、routine の範囲のファイルを違反にしません。境目は commit の時刻ではなく履歴で決めるため、routine のブランチが最初の記録を受け取った後に手で commit した記録も外れます。取り込みの後の commit の直接の変更は違反です。どれかの専用ブランチ上での `--staged` は何もせず、範囲は `register branch-check` が調べます。同期が未設定の project では検査しません。
 
 `register branch-check` は、専用ブランチへ push する commit を検査します。`--commit <commit>` は push する先端、`--base <commit>` は push 先の現在の先端（省略または全 0 のときはリモートにない commit だけ）、`--remote-ref <ref>` は更新する ref です。`--remote-ref` が指す専用ブランチの範囲で調べ、どの専用ブランチでもなければ何もしません。省略したときは register のブランチとして調べます。検査は 2 つです。1 つめは、`--base` から `--commit` までの各 commit が、そのブランチの範囲（register のブランチは `project_register_path`、exec-events のブランチは `execution_path/exec/events/`、`register_sync` の 1 本は両方）の配下の外のファイルを含まないことです。ただし、`register branch-refresh` による統合ブランチの取り込みは許します。リモートの統合ブランチ（手元の `refs/remotes/<remote>/<integration_branch>`）にある commit は調べず、2 つ目の親がそこにある merge は、2 つ目の親との差で調べます。merge で範囲の外を書き換えていれば、そのファイルを違反にします。2 つめは、register のブランチと `register_sync` の 1 本で、先端の tree の個票とイベントの形（個票とイベントの対応、event の schema、ID 一意性、状態連鎖、個票の ID とファイル名の対応）が `register build` と同じ検証に通ることです。違反は、commit とファイル、内容、直し方を標準エラー出力へ出し、終了コード 1 で止まります。同期が未設定の project では検査しません。別の project から `external_projects` で起票した commit も、同じブランチへ入るため同じ検査を通ります。pre-push の hook は `tools/check-register-push.mjs`、CI は同じコマンドを `--commit "$GITHUB_SHA" --base "<push 前の sha>" --remote-ref "$GITHUB_REF"` で流します。
 
@@ -1585,10 +1603,11 @@ specdojo exec run --job job-grade-kata --project prj-0001 --input period=2026-W3
 | `--due`     | due と判定された routine だけを対象にする       |
 | `--id <id>` | due 判定と無関係に特定の routine を即時実行する |
 | `--dry-run` | 実行も `last_run` 記録も行わず、対象を表示する  |
+| `--force`   | sync/routine の取り合いを飛ばして実行する       |
 
 `action` は単一オブジェクト、または先頭から順に実行する1件以上の配列を受け付けます。単一オブジェクトの `action.kind`、配列の各要素の `kind` は `job` または `specdojo` を受け付けます。`job` は実行内容と入力検証を参照先の Job Definition に委ね、`exec run --job` 経由で実行ロックに従います。`specdojo` は `args` に書いた specdojo サブコマンド（例: `[dashboard, build]`）へ `--project` を付けて直接起動し、実行ロックを取りません（agent を呼ばない読み取り・派生生成専用。`exec` と `--project` は `args` に書けません）。`register` / `exec-auto` / `exec-resume` / `exec-cycle` の旧 kind は廃止済みです。定義ファイルの配置、`interval`または`trigger.cron`の書式、複数 action の失敗方針、due判定は [routine運用ガイド](../guides/routine-operation-guide.md) を参照します。
 
-各 routine の実行完了時には、端末側の `routine-state.json` の最新状態とは別に、同じ保存先の `routine-runs.jsonl` へ `routine_id`、`scheduled_for`、開始・終了時刻、結果、job run ID（`specdojo` action・無変更の Job では空）を1実行1行で追記します。この履歴が dashboard の「routine 実行状況（昨日・本日）」の正本です。保存先は `$XDG_STATE_HOME/specdojo/`（未設定時は `~/.local/state/specdojo/`）以下で、`where routine` から確認できます。旧 `generated/` のファイルは初回利用時にコピーし、新しい状態を優先します。job run のない失敗だけを `<execution-path>/routines/failures/` に保存して commit し、成功・skip は Git に残しません。成功した Job が何も変更しなかった場合も Run 記録を commit せず、端末側の `noop` 記録で冪等性と checkpoint を保ちます。
+各 routine の実行完了時には、端末側の `routine-state.json` の最新状態とは別に、同じ保存先の `routine-runs.jsonl` へ `routine_id`、`scheduled_for`、開始・終了時刻、結果、job run ID（`specdojo` action・無変更の Job では空）を1実行1行で追記します。この履歴が dashboard の「routine 実行状況（昨日・本日）」の正本です。保存先は `$XDG_STATE_HOME/specdojo/`（未設定時は `~/.local/state/specdojo/`）以下で、`where routine` から確認できます。旧 `generated/` のファイルは初回利用時にコピーし、新しい状態を優先します。job run のない失敗だけを `<execution-path>/routines/failures/` に保存して commit し（`sync` が有効なら routine のブランチへ記帳し）、成功・skip は Git に残しません。成功した Job が何も変更しなかった場合も Run 記録を commit せず、端末側の `noop` 記録で冪等性と checkpoint を保ちます。
 
 ```bash
 # due な routine をまとめて実行する（cron / CI から呼ぶ想定）
@@ -1600,6 +1619,16 @@ specdojo routine run --project prj-0001 --id rtn-daily-register-sweep
 # 実行内容を確認する（実行も last_run 記録もしない）
 specdojo routine run --project prj-0001 --due --dry-run
 ```
+
+`sync` が有効な project（v0.16.0 から）では、`routine run` は同期の種類 `routine` の専用ブランチ（既定は `project/<project-id>/sync/routine`）で回ごとの実行を取り合い、記録をそのブランチへ記帳します。複数のマシンで同じ回を二重に実行しないためです。ブランチが無ければ最初の実行が統合ブランチから作ります。
+
+- 取り合い: 各回を始める前に routine のブランチを fetch し、その回の「実行中」の印（`<execution-path>/routines/leases/<routine-id>/<回>.json`。マシンの名前・取った時刻・期限を持つ）を commit して、force なしの push（fast-forward だけ）で送ります。push が通ったマシンだけが実行し、拒まれたら fetch し直して印を読み直します。ほかのマシンが実行中の回は飛ばして次の `routine run --due` で読み直し、完了の印がある回はどのマシンも実行しません。回は、cron の routine では予定の時刻、interval の routine では interval の区切りの始まり（Unix 時刻の 0 から数える）で、手動の `--id` は直近の予定の時刻（interval では今の区切り）を取ります。
+- 期限: 「実行中」の印は routine の `policy.lease_ttl`（`<整数><m|h|d|w>`、既定 `6h`）を過ぎても完了の印が無ければ、ほかのマシンが取り直せます。既定の 6 時間は、何時間もかかる routine（agent を使う exec のサイクルや夜の結合テスト）を流している間に別のマシンが取らない長さで、止まったマシンの毎日の回をその日のうちに取り直せる長さです。
+- 記帳: 回が終わると、`<execution-path>` の `reports/`・`watch/`・`routines/` の記録と「完了」の印（結果・終わった時刻）を同じブランチへ commit して push します。記録の写しは作業ツリーにも残り、`register branch-merge` が取り込むときに片づけます。Job の run の記録（`runs/job/`）は routine のブランチに含めません。job run のない失敗の記録も、現在のブランチへ commit せず routine のブランチへ記帳します。
+- remote に届かないとき: 印を取れない回は実行せず、標準エラー出力に `warning:` を出し、端末側の履歴に `skip_reason: lease` と `retry_pending: true` を残します。終了コードは 0 で、次の `routine run --due` が取り直します。記帳だけが失敗したときは記録を作業ツリーに残し、次の回の記帳で送ります。
+- `--force`: 手動の `routine run` も取り合いを通ります。`--force` を付けると取り合いを飛ばして実行し、完了の印と端末側の履歴に `forced: true` を残します。
+
+`sync` が無効な project と `register_sync`（互換）の project は、今までどおり作業ツリーに書き、取り合いをしません。ブランチの設定は [[specdojo:specdojo-config-reference|設定リファレンス]] の `sync` のキーを参照してください。
 
 schedule / register / job / routine の使い分けの基準は [exec運用ガイド](../guides/exec-operation-guide.md) の `実行経路の使い分け` を参照します。
 
@@ -1867,15 +1896,19 @@ specdojo guarded-push --project prj-0001 --dry-run
 specdojo guarded-push --project prj-0001 --expect "$approved_tip"
 # 宣言したプロダクトリポジトリ core の develop を送る
 specdojo guarded-push --project prj-0001 --repo core --branch develop --dry-run
+# core の統合ブランチ develop の先端を、宣言した公開用のブランチ site/next へ送る
+specdojo guarded-push --project prj-0001 --repo core --branch site/next --dry-run
 ```
 
 `--project <id>` は必須です。`--branch` の既定は現在のブランチ、`--remote` の既定は `origin` です。ローカルと送信先のブランチ名は同じで、project の統合ブランチ（`projects.<id>.integration_branch`、省略時は `project/<id>/develop`）または `feature/<id>/*` のみを通します。統合ブランチの名前は `develop` か `project/<id>/develop` に限り、設定がほかの名前なら送りません。main、`release/*`、`exec/*`、他 project、同期専用ブランチ、タグ、任意の refspec は拒否します。
 
 `--repo <name>` は、`projects.<id>.repos` に宣言したプロダクトリポジトリのブランチを送ります。そのリポジトリの `repos[].integration_branch`（省略時は `develop`）、`feature/<id>/*`、`feature/<topic>`、`hotfix/*` を通し、`--branch` の既定はそのリポジトリの現在のブランチです。宣言していない名前は拒否します。ロックは `--project` の project のものを使います。ブランチの範囲の規範は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の「対話型オーケストレーターの push の範囲」を参照してください。`--force`・`--force-with-lease`・`--all`・`--mirror`・`--delete` を含む任意の Git 引数は受け付けません。detached HEAD では `--branch` が必要です。
 
+`--repo <name>` で `--branch` にそのリポジトリの `repos[].preview_branch`（例: `site/next`）を指定すると、公開用のブランチへの送信になります。送る元はローカルの統合ブランチの先端で、送り先は同じ remote の公開用のブランチです。リモートの公開用のブランチが統合ブランチの先端の祖先である fast-forward（まだ無ければ新規作成）だけを送り、巻き戻しや分岐は送りません。`--from <branch>` で送る元を明示できますが、統合ブランチ以外を指定すると止まります。`--from` は公開用のブランチへの送信でだけ使え、ほかの送信と `--repo` なしでは拒否します。`preview_branch` を宣言していないリポジトリ、宣言と違う名前、project のリポジトリ（`--repo` なし）では、公開用のブランチは範囲の外です。表示には送る元の行（`Source: <統合ブランチ> <commit>`）が加わり、`--expect` は送る元の先端と照合します。
+
 送信前にブランチ・remote 名・commit の範囲・件数を表示します（`--repo` ではリポジトリ名も表示します）。送信先は指定 remote の push URL で、複数の push URL は拒否します。送信先の実際の先端を取得して fast-forward を検査し、追跡ブランチや upstream の設定には依存しません。送信先が新規なら、そのブランチからたどれる全 commit を件数として表示します。既存ブランチなら先端からの差分です。表示は実際の pack の転送件数ではありません。
 
-`--dry-run` は同じ検査と表示だけを行い、push は起動しません。検査には remote への読み取りと先端の object の fetch を伴いますが、ローカルのブランチ・追跡 ref・`FETCH_HEAD` は更新しません。通常実行では、検査した commit ID を同名の ref 一つへ送ります。remote の mirror・push refspec 設定に依存せず、タグの追随送信と submodule の push を無効にします。検査後に remote が競合する更新を受けた場合も、通常の Git の fast-forward 検査で止まります。
+`--dry-run` は同じ検査と表示だけを行い、push は起動しません。検査には remote への読み取りと先端の object の fetch を伴いますが、ローカルのブランチ・追跡 ref・`FETCH_HEAD` は更新しません。通常実行では、検査した commit ID を同名の ref 一つ（公開用のブランチへの送信では、その ref 一つ）へ送ります。remote の mirror・push refspec 設定に依存せず、タグの追随送信と submodule の push を無効にします。検査後に remote が競合する更新を受けた場合も、通常の Git の fast-forward 検査で止まります。
 
 `--expect <sha>` は、送ってよいローカルの先端を固定する任意のオプションです。`--dry-run` の `Tip: <sha>` に出る完全な小文字の SHA（40 桁、SHA-256 リポジトリでは 64 桁）をそのまま渡します。短縮 SHA・ブランチ名・`HEAD` は受け付けません。ロック取得後に送信対象ブランチの先端と照合し、不一致なら push を起動せず終了コード 1 で止まり、指定値・現在の先端・両者の commit の対称差の件数（片方だけから到達できる commit 数）を表示します。指定 commit がローカルにない、または commit 以外の object なら、件数は算出不能と表示します。`--dry-run` と併用した場合も照合します。省略時は従来どおり実行時の先端を送ります。
 

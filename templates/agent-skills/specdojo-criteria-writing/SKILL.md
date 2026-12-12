@@ -12,6 +12,7 @@ description: SpecDojo の登録簿の個票の完了条件を書く・直す手�
 1. 個票の `概要` と `入力` を読む。会話で確かめた事実と委任の範囲だけを材料にし、足りない事実は推測で埋めない。利用者に聞くか、`_TODO_` のまま残して何が足りないかを伝える。
 2. 下の「書くこと」と「書き方の注意」に沿って案を作り、利用者に示して承認を得る。
 3. 承認を得てから、案を `tmp/` などのファイルに書き、`npx specdojo register update --project <project-id> --id <PJR-XXXX> --section 完了条件 --section-file <path> --commit` で記帳する。
+   作業内容の表に行を足すときは `register update --work-add` を使う。完了条件の差し替えは今までどおり `--section 完了条件 --section-file <path>` で行う。
 4. 実行の前に確かめたいときは、`npx specdojo exec plan --project <project-id> --register <PJR-XXXX>` で plan を作り、完了条件が意図どおりに入るかを見る。
 
 ## 書くこと

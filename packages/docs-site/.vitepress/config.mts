@@ -23,7 +23,17 @@ import {
 import { scanLocaleSidebar } from "./locale-sidebar";
 import { mermaidAssets } from "./mermaid-assets";
 import { mermaidSvgAutoGenerate } from "./mermaid-auto-generate";
-import { resolveExecRecordWikilink, rewriteExecRecordMarkdownHref } from "./exec-record-links";
+import {
+  resolveExecRecordWikilink,
+  resolveGitHubSource,
+  rewriteExecRecordMarkdownHref,
+} from "./exec-record-links";
+import {
+  createProductScopeLinkResolver,
+  resolveSiteScope,
+  rewriteProductScopeMarkdownHref,
+  selectProjectsScopeDocIndex,
+} from "./site-scope";
 import {
   resolveExecRecordSrcExclude,
   isExecPlanLink,
@@ -31,17 +41,23 @@ import {
   isExecRecordPath,
 } from "./exec-record-paths";
 import { TRASH_SRC_EXCLUDE, isTrashedSitePath } from "./trash-paths";
+import { filterRegisterItems } from "./register-item-paths";
+import { collapseSectionItems } from "./section-entry-pages";
 import { channelHeadTags, resolveSiteChannel } from "./site-channel";
 import {
   buildProductRepoSidebarSection,
   collectProductDocIndex,
+  labelOwnProductSection,
   loadProductRepos,
+  loadProjectRepoNames,
+  resolveOwnProductLabel,
 } from "./product-repos";
 import {
   classifyDocLink,
   collectExternalDocLinks,
   createUnresolvedWikilinkReporter,
   loadExternalProjectLinkSources,
+  resolveProjectSiteUrl,
   selectExternalDocLinks,
 } from "./external-links";
 import { buildProjectNavItem } from "./project-nav";
@@ -55,18 +71,28 @@ const D2_OUT_DIR = path.join(WORKSPACE_ROOT, ".vitepress", "d2");
 
 // サイトから除外した exec の plan / result は、リポジトリ上の正本へリンクする。
 // URL の組み立て元をここに集約し、Markdown 本文や doc-index には GitHub 固有値を持たせない。
-const GITHUB_SOURCE = {
-  repositoryUrl: "https://github.com/specdojo/specdojo-cli",
-  branch: "main",
-} as const;
+// 既定は docs.specdojo.org の値。project の文書のサイトは環境変数で差し替える（PJR-56GF）。
+const GITHUB_SOURCE = resolveGitHubSource();
+
+// 載せる範囲（site-scope.ts）。既定の all は今までどおり。projects では project の文書だけを載せ、
+// SpecDojo の文書とプロダクトの文書への wikilink・リンクを外の URL へ向ける（PJR-56GF）。
+const siteScope = resolveSiteScope();
+const projectsOnly = siteScope.scope === "projects";
+const productRepos = loadProductRepos(WORKSPACE_ROOT);
 
 // package 参照中の kata をページ走査より前にステージングへ複製する。
 // VitePress は設定の読み込み後にページを走査するため、build / dev の両方でここが先に動く。
 // repos で宣言したプロダクトのリポジトリの docs/ja/product/ も同じステージングの
 // docs/ja/product/<リポジトリ名>/ へ取り込む（PJR-FZQA）。repos が無ければ何もしない。
 const kataStaging = stageBundledKata(WORKSPACE_ROOT, {
-  productRepos: loadProductRepos(WORKSPACE_ROOT),
+  productRepos,
+  scope: siteScope.scope,
 });
+if (projectsOnly) {
+  console.log(
+    `[site-scope] projects only: SpecDojo and product documents link to ${siteScope.productSiteUrl}`,
+  );
+}
 if (kataStaging.packageRoot) {
   console.log(
     `[kata] staged ${kataStaging.staged} file(s) from ${kataStaging.packageRoot} (ejected: ${kataStaging.ejected})`,
@@ -99,7 +125,8 @@ function loadDocIndex(workspaceRoot: string): Record<string, string> {
 }
 // 取り込んだ product の文書の id は doc-index.json に無いため、ステージングの frontmatter から
 // 補う。同じ id が project の索引にある場合は project 側を優先する。
-const projectDocIndex = loadDocIndex(WORKSPACE_ROOT);
+const loadedDocIndex = loadDocIndex(WORKSPACE_ROOT);
+const projectDocIndex = projectsOnly ? selectProjectsScopeDocIndex(loadedDocIndex) : loadedDocIndex;
 const docIndex: Record<string, string> = {
   ...collectProductDocIndex(
     kataStaging.stagingRoot,
@@ -112,8 +139,25 @@ const docIndex: Record<string, string> = {
 // 手元の doc index にある id は手元の文書を優先する。
 const localDocIds: ReadonlySet<string> = new Set(Object.keys(docIndex));
 const externalLinkSources = loadExternalProjectLinkSources(WORKSPACE_ROOT);
+// SPECDOJO_DOCS_PROJECT_SITE_URL があれば、別リポジトリの project の文書を GitHub ではなく
+// 描画したサイト（projects.specdojo.org）のページへ向ける（PJR-2TQS）。上のメニューの入口も同じ表を使う。
+const projectSiteUrl = resolveProjectSiteUrl();
+// projects では、載せない SpecDojo の文書とプロダクトの文書の id も外の URL の表に足す。
+// 別リポジトリの project の id を優先する。表で引けない id（同じ id が複数のリポジトリにある、
+// 古い project 修飾の id）は、リンクを書いた文書の project から productScopeLinks.resolve で引く。
+const productScopeLinks = projectsOnly
+  ? createProductScopeLinkResolver({
+      config: siteScope,
+      packageRoot: kataStaging.packageRoot,
+      productRepos,
+      projectRepoNames: loadProjectRepoNames(WORKSPACE_ROOT),
+    })
+  : undefined;
 const externalDocLinks = selectExternalDocLinks(
-  collectExternalDocLinks(externalLinkSources),
+  {
+    ...(productScopeLinks?.links ?? {}),
+    ...collectExternalDocLinks(externalLinkSources, undefined, { projectSiteUrl }),
+  },
   localDocIds,
 );
 // 手元にも external_projects にも無い修飾付きの wikilink は、ビルドを止めずに警告する。
@@ -172,7 +216,15 @@ function collectFrontmatterDocLinks(
       return;
     }
     const docsRelPath = resolveDocRelPath(candidate);
-    if (!docsRelPath || docsRelPath === currentRelPath) return;
+    if (!docsRelPath) {
+      // frontmatter の値は id とは限らないため、決まらなくても警告しない。
+      const scoped = localDocIds.has(candidate)
+        ? undefined
+        : productScopeLinks?.resolve(candidate, currentRelPath, { warn: false });
+      if (scoped) links[candidate] = scoped.href;
+      return;
+    }
+    if (docsRelPath === currentRelPath) return;
     links[candidate] =
       resolveExecRecordWikilink(candidate, docIndex, GITHUB_SOURCE)?.href ??
       "/" + docsRelPath.replace(/\.md$/, ".html");
@@ -339,9 +391,16 @@ const specdojoItems = {
     link: "/ja/specdojo/",
     collapsed: false,
     // 型のメニューは、package 側の型を重ねたステージングの型の文書から設定の読み込み時に組み立てる。
-    items: buildSpecdojoSidebarItems(path.join(SITE_CONTENT_ROOT, "ja", "specdojo")),
+    items: projectsOnly
+      ? []
+      : buildSpecdojoSidebarItems(path.join(SITE_CONTENT_ROOT, "ja", "specdojo")),
   },
 };
+
+// 上のメニューの SpecDojo の文書の入口。projects では製品の文書のサイトへ向ける。
+const specdojoNavLink = projectsOnly
+  ? siteScope.productSiteUrl
+  : "/ja/specdojo/guides/specdojo-overview-guide";
 
 // GitHub Pages の公開パス: https://docs.specdojo.org/
 // 開発中の版は SPECDOJO_DOCS_CHANNEL=next と SPECDOJO_DOCS_BASE=/next/ でビルドする（PJR-98HS）。
@@ -789,7 +848,9 @@ const transformSidebar = (
     return ka.name.localeCompare(kb.name, "ja");
   });
 
-  return flattened;
+  // projects の範囲では個票を 1 件ずつ並べない（register-item-paths.ts）。表示名の整形後に適用する。
+  // grade の結果・報告の区画は一覧のページへの入口 1 件にまとめる（section-entry-pages.ts）。
+  return collapseSectionItems(filterRegisterItems(flattened, projectsOnly), projectsOnly);
 };
 
 // ★ここ重要：言語フォルダを documentRootPath にする
@@ -814,7 +875,9 @@ const makeSidebar = (locale: Locale): SidebarItem[] =>
     locale,
   );
 
-const sidebarJaAuto = makeSidebar("ja");
+// SPECDOJO_DOCS_PRODUCT_LABEL があれば、workspace 自身のプロダクトの区画の見出しを
+// 「プロダクト: <名前>」にし、取り込んだリポジトリの区画と並べて区別する（PJR-2TQS）。
+const sidebarJaAuto = labelOwnProductSection(makeSidebar("ja"), "ja", resolveOwnProductLabel());
 
 // 取り込んだ product の文書は workspace の docs/ に無いため、ステージング側を走査する。
 // 走査先は generateSidebar と同じく process.cwd() からの相対で渡す。
@@ -917,12 +980,18 @@ const makeSidebarMulti = (
   return multi;
 };
 
-const sidebarJa = makeSidebarMulti("ja", sidebarJaAuto, specdojoItems.ja, productRepoSidebarJa);
+// projects では SpecDojo の文書を載せないため、その節を作らない。
+const sidebarJa = makeSidebarMulti(
+  "ja",
+  sidebarJaAuto,
+  projectsOnly ? undefined : specdojoItems.ja,
+  productRepoSidebarJa,
+);
 const sidebarEn = makeSidebarMulti("en", sidebarEnAuto);
 
 // 上のメニューの project の入口（project-nav.ts）。手元の project はその概要へ、手元に無く
-// external_projects に宣言した project は相手のリポジトリの概要の URL へ向ける。開発中の版では、
-// 公開の workflow が prj-0002 の文書を重ねる。
+// external_projects に宣言した project は相手のリポジトリの概要の URL（projectSiteUrl があれば
+// そのサイトのページ）へ向ける。
 function projectNavItem(): ReturnType<typeof buildProjectNavItem> {
   const projectsRoot = path.join(WORKSPACE_ROOT, "docs", "ja", "projects");
   const localProjectIds = existsSync(projectsRoot)
@@ -1058,7 +1127,7 @@ export default defineConfigWithTheme<SpecDojoThemeConfig>({
       themeConfig: {
         nav: [
           { text: "ホーム", link: jaHomeLink },
-          { text: "SpecDojo", link: "/ja/specdojo/guides/specdojo-overview-guide" },
+          { text: "SpecDojo", link: specdojoNavLink },
           ...(projectNav ? [projectNav] : []),
           ...(siteChannel.channel === "next"
             ? [{ text: "リリースの版", link: siteChannel.stableUrl }]
@@ -1146,7 +1215,13 @@ export default defineConfigWithTheme<SpecDojoThemeConfig>({
         const href = token.attrGet("href");
         const currentRelPath = (env as { relativePath?: string } | undefined)?.relativePath;
         if (href && currentRelPath) {
-          token.attrSet("href", rewriteExecRecordMarkdownHref(href, currentRelPath, GITHUB_SOURCE));
+          const sourceHref = rewriteExecRecordMarkdownHref(href, currentRelPath, GITHUB_SOURCE);
+          token.attrSet(
+            "href",
+            sourceHref === href
+              ? rewriteProductScopeMarkdownHref(href, currentRelPath, siteScope)
+              : sourceHref,
+          );
         }
         return defaultLinkOpen
           ? defaultLinkOpen(tokens, idx, options, env, self)
@@ -1210,7 +1285,13 @@ export default defineConfigWithTheme<SpecDojoThemeConfig>({
         if (!/^[a-z][a-z0-9:_-]+$/.test(id)) return false;
 
         if (!silent) {
-          const target = classifyDocLink(id, localDocIds, externalDocLinks);
+          const classified = classifyDocLink(id, localDocIds, externalDocLinks);
+          // projects では、表で引けない id をリンクを書いた文書の project から引き直す。
+          const scoped =
+            classified.kind === "unresolved"
+              ? productScopeLinks?.resolve(id, state.env?.relativePath as string | undefined)
+              : undefined;
+          const target = scoped ? { kind: "external" as const, href: scoped.href } : classified;
           const entry = target.kind === "local" ? docIndex[id] : undefined;
           const sourceLink = resolveExecRecordWikilink(inner, docIndex, GITHUB_SOURCE);
           if (sourceLink) {

@@ -102,6 +102,34 @@ describe("executor evidence", () => {
     ).toEqual([]);
   });
 
+  // PJR-3KWM: プロダクトの commit の本文の欄。壊れた項目は落とし、同じリポジトリは最後の本文を使う。
+  it("parses bounded product commit bodies and drops malformed entries", () => {
+    const report = (commit_bodies: unknown) =>
+      parseExecutorReport(
+        `<specdojo_executor_evidence>${JSON.stringify({ commit_bodies })}</specdojo_executor_evidence>`,
+      );
+    expect(
+      report([
+        { repo: "app1", body: "  First reason.  " },
+        { repo: "app2", body: "Uses api_key=do-not-store" },
+        { repo: "app1", body: "Second reason." },
+        { repo: "App1", body: "invalid name" },
+        { repo: "app3", body: " " },
+        { repo: "app4" },
+        null,
+        "app5",
+      ]).commitBodies,
+    ).toEqual([
+      { repo: "app2", body: "Uses api_key=[REDACTED]" },
+      { repo: "app1", body: "Second reason." },
+    ]);
+    for (const commitBodies of [undefined, null, "body", {}, []]) {
+      expect(report(commitBodies).commitBodies).toBeUndefined();
+    }
+    const bounded = report([{ repo: "app1", body: "あ".repeat(8_001) }]).commitBodies;
+    expect(bounded?.[0]?.body).toHaveLength(8_000);
+  });
+
   it("accepts a requires_human validation in executor evidence", () => {
     const stdout = [
       "<specdojo_executor_evidence>",
@@ -240,6 +268,45 @@ describe("executor evidence", () => {
     });
   });
 
+  it("qualifies an unprefixed coverage path with the product repository of the target (PJR-5T1G)", () => {
+    const make = (target: string, path: string, changePath: string) =>
+      buildExecutorEvidence({
+        taskId: "T-TEST-doc-011",
+        runId: "run-resumed",
+        actor: "executor",
+        status: "succeeded",
+        startedAt: "2026-08-10T07:03:34Z",
+        completedAt: "2026-08-10T07:04:34Z",
+        exitCode: 0,
+        attempts: 1,
+        stdout:
+          "<specdojo_executor_evidence>" +
+          JSON.stringify({
+            final_message: "ok",
+            validations: [],
+            target_coverage: [{ target, status: "changed", path, reason: "" }],
+          }) +
+          "</specdojo_executor_evidence>",
+        stderr: "",
+        changes: [{ path: changePath, status: "M" }],
+        diffStat: "x | 1 +",
+        logRefPath: "execution/runs/schedule/T-TEST-doc-011/run-resumed/executor.log",
+      }).evidence;
+    const target = "cli:docs/a.md";
+    expect(
+      validateResumedTargetCoverage([target], make(target, "docs/a.md", "cli:docs/a.md")),
+    ).toEqual({ ok: true });
+    expect(
+      validateResumedTargetCoverage([target], make(target, "cli:docs/a.md", "cli:docs/a.md")),
+    ).toEqual({ ok: true });
+    expect(
+      validateResumedTargetCoverage(["docs/a.md"], make("docs/a.md", "docs/a.md", "docs/a.md")),
+    ).toEqual({ ok: true });
+    expect(
+      validateResumedTargetCoverage([target], make(target, "vscode:docs/a.md", "cli:docs/a.md")),
+    ).toMatchObject({ ok: false });
+  });
+
   it("builds schema-valid run-scoped evidence without raw diffs or secrets", () => {
     const stdout = [
       "api_key=do-not-store",
@@ -334,6 +401,19 @@ describe("executor evidence", () => {
     expect(validate({ ...evidence, completion_status: "unknown" })).toBe(false);
     for (const handoff of [[""], ["x".repeat(4_001)], Array(101).fill("note"), "note"]) {
       expect(validate({ ...evidence, handoff })).toBe(false);
+    }
+    expect(
+      validate({ ...evidence, commit_bodies: [{ repo: "app1", body: "Reason." }] }),
+      JSON.stringify(validate.errors),
+    ).toBe(true);
+    for (const commit_bodies of [
+      [{ repo: "App1", body: "Reason." }],
+      [{ repo: "app1", body: "" }],
+      [{ repo: "app1" }],
+      [{ repo: "app1", body: "Reason.", extra: true }],
+      "Reason.",
+    ]) {
+      expect(validate({ ...evidence, commit_bodies })).toBe(false);
     }
     expect(
       validate({

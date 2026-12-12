@@ -127,7 +127,7 @@ function scopeViolations(target: RegisterBranchTarget, input: RegisterPushCheckI
 }
 
 function shapeViolations(target: RegisterBranchTarget, commit: string, timeZone: string): string[] {
-  // exec-events のブランチは登録簿を変えないため、個票とイベントの形は調べない。
+  // exec-events と routine のブランチは登録簿を変えないため、個票とイベントの形は調べない。
   if (!target.scope.includes(target.registerPath)) return [];
   if (
     gitResult(target.repoRoot, ["cat-file", "-e", `${commit}:${target.registerPath}`]).status !== 0
@@ -159,12 +159,13 @@ export function pushCheckTarget(
   targets: readonly RegisterBranchTarget[],
   remoteRef: string | undefined,
 ): RegisterBranchTarget | undefined {
-  if (!remoteRef) return targets.find((target) => target.kind !== "exec-events");
+  if (!remoteRef)
+    return targets.find((target) => target.kind === "register" || target.kind === "legacy");
   return targets.find((target) => remoteRef === `refs/heads/${target.branch}`);
 }
 
 /**
- * 専用ブランチ（register / exec-events）へ push する commit を検査する（4a）。範囲の外のファイルを
+ * 専用ブランチ（register / exec-events / routine）へ push する commit を検査する（4a）。範囲の外のファイルを
  * 含む commit と、register のブランチでは先端の個票・イベントの形の違反を返す。hook（pre-push）と
  * CI の両方がこの関数を使う。
  */

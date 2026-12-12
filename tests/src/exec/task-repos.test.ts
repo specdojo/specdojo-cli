@@ -8,6 +8,8 @@ import {
   parseIntegrationBranchOverrides,
   productAccessForMode,
   productAccessFromEnvironment,
+  productCommitBodyPromptSection,
+  productCommitBodyRequests,
   productIntegrationTarget,
   productRepoEnvironment,
   productRepoPromptSection,
@@ -236,6 +238,45 @@ describe("productRepoPromptSection", () => {
     );
     expect(section).toContain("`SPECDOJO_REPO_ADMIN_UI`");
     expect(section).toContain("`app1:src/index.ts`");
+  });
+});
+
+// PJR-3KWM: commit_body のリポジトリにだけ、本文の欄と書き方を指示する。
+describe("productCommitBodyPromptSection", () => {
+  it("selects only repositories that enable commit_body, with their instructions", () => {
+    expect(
+      productCommitBodyRequests(products, [
+        { name: "app1", path: "../app1", commit_body: true, commit_body_instructions: " English " },
+        { name: "admin-ui", path: "../admin-ui", commit_body: false },
+      ]),
+    ).toEqual([{ name: "app1", instructions: "English" }]);
+    expect(productCommitBodyRequests(products, undefined)).toEqual([]);
+    expect(productCommitBodyRequests(undefined, [{ name: "app1", path: "../app1" }])).toEqual([]);
+  });
+
+  it("leaves the prompt unchanged when no repository enables commit_body", () => {
+    expect(productCommitBodyPromptSection([])).toBe("");
+    expect(withProductRepoPrompt("plan body\n", products, [])).toBe(
+      withProductRepoPrompt("plan body\n", products),
+    );
+    expect(withProductRepoPrompt("plan body\n", products)).not.toContain("commit_bodies");
+  });
+
+  it("asks for upstream-readable bodies without register IDs or Refs lines", () => {
+    const prompt = withProductRepoPrompt("plan body\n", products, [
+      { name: "app1", instructions: "Write the body in English." },
+      { name: "admin-ui" },
+    ]);
+
+    expect(prompt).toContain("# Task repositories");
+    expect(prompt).toContain("# Product commit bodies");
+    expect(prompt).toContain("`app1`, `admin-ui`");
+    expect(prompt).toContain('`{"repo":"<name>","body":"<text>"}`');
+    expect(prompt).toContain("Do not mention register IDs");
+    expect(prompt).toContain("do not write a `Refs:` line");
+    expect(prompt).toContain("lines up to 100 characters");
+    expect(prompt).toContain("Additional rules for `app1`:\n\nWrite the body in English.");
+    expect(prompt).not.toContain("Additional rules for `admin-ui`");
   });
 });
 

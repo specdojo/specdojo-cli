@@ -21,6 +21,9 @@ export const MAX_CHANGE_FILES = 1_000;
 const MAX_FINAL_MESSAGE_LENGTH = 4_000;
 const MAX_HANDOFF_ITEMS = 100;
 const MAX_HANDOFF_LENGTH = 4_000;
+const MAX_COMMIT_BODIES = 50;
+const MAX_COMMIT_BODY_LENGTH = 8_000;
+const COMMIT_BODY_REPO_PATTERN = /^[a-z0-9-]+$/u;
 const MAX_DIFF_SUMMARY_LENGTH = 4_000;
 const MAX_VALIDATIONS = 50;
 const MAX_VALIDATION_COMMAND_LENGTH = 500;
@@ -57,6 +60,11 @@ export type EvidenceTargetCoverage = {
   status: "changed" | "unchanged";
   path?: string;
   reason: string;
+};
+
+export type EvidenceCommitBody = {
+  repo: string;
+  body: string;
 };
 
 export type EvidenceExcludedCoverageTarget = {
@@ -96,6 +104,8 @@ export type ExecEvidence = {
   completion_status?: "complete" | "incomplete";
   /** Executor notes preserved mechanically in the edit result handoff. Optional for legacy evidence. */
   handoff?: string[];
+  /** Executor-written product commit bodies, one per repository (PJR-3KWM). Optional. */
+  commit_bodies?: EvidenceCommitBody[];
   condense_records?: CondenseRecord[];
   /** Repository settings taken from `.specdojo/specdojo.local.config.json` for this run. */
   local_config_overrides?: LocalConfigOverride[];
@@ -210,6 +220,7 @@ type ExecutorReport = {
   final_message?: unknown;
   completion_status?: unknown;
   handoff?: unknown;
+  commit_bodies?: unknown;
   condense_records?: unknown;
   validations?: unknown;
   target_coverage?: unknown;
@@ -258,10 +269,28 @@ function executorBlockReason(status: ExecEvidence["stage"]["status"], stderr: st
   );
 }
 
+// PJR-3KWM: a malformed entry is dropped, not fatal; the commit then keeps the legacy shape. A
+// repository reported twice keeps its last body.
+function parseCommitBodies(value: unknown): EvidenceCommitBody[] {
+  if (!Array.isArray(value)) return [];
+  const bodies = new Map<string, string>();
+  for (const item of value.slice(0, MAX_COMMIT_BODIES)) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const candidate = item as Record<string, unknown>;
+    const repo = typeof candidate.repo === "string" ? candidate.repo.trim() : "";
+    const body = boundedText(candidate.body, MAX_COMMIT_BODY_LENGTH);
+    if (!COMMIT_BODY_REPO_PATTERN.test(repo) || !body) continue;
+    bodies.delete(repo);
+    bodies.set(repo, body);
+  }
+  return [...bodies].map(([repo, body]) => ({ repo, body }));
+}
+
 export function parseExecutorReport(stdout: string): {
   finalMessage: string;
   completionStatus?: ExecEvidence["completion_status"];
   handoff: string[];
+  commitBodies?: EvidenceCommitBody[];
   validations: EvidenceValidation[];
   targetCoverage: EvidenceTargetCoverage[];
   condenseRecords?: CondenseRecord[];
@@ -353,8 +382,10 @@ export function parseExecutorReport(stdout: string): {
         .map((item) => boundedText(item, MAX_HANDOFF_LENGTH))
         .filter(Boolean)
     : [];
+  const commitBodies = parseCommitBodies(report.commit_bodies);
   return {
     finalMessage: boundedText(report.final_message ?? fallback, MAX_FINAL_MESSAGE_LENGTH),
+    ...(commitBodies.length > 0 ? { commitBodies } : {}),
     ...(report.completion_status !== undefined
       ? {
           completionStatus:
@@ -636,7 +667,13 @@ export function validateResumedTargetCoverage(
         reason: `resumed executor reported a changed target without a valid repository-relative path: ${target}`,
       };
     }
-    if (!changedPaths.has(path)) {
+    // Product-repository changes are recorded as `<repo>:<path>`, while an executor may report
+    // the coverage `path` relative to that repository. Qualify it with the target's prefix
+    // (PJR-5T1G); an already-qualified path, or one with another prefix, is compared as is.
+    const targetRepo = /^([A-Za-z0-9_-]+):/u.exec(target)?.[1];
+    const qualified =
+      targetRepo && !/^[A-Za-z0-9_-]+:/u.test(path) ? `${targetRepo}:${path}` : undefined;
+    if (!changedPaths.has(path) && !(qualified && changedPaths.has(qualified))) {
       return {
         ok: false,
         reason: `resumed executor target path is absent from the cumulative worktree diff: ${target} (${path})`,
@@ -724,6 +761,7 @@ export function buildExecutorEvidence(input: BuildExecutorEvidenceInput): {
       final_message: report.finalMessage,
       ...(report.completionStatus ? { completion_status: report.completionStatus } : {}),
       ...(report.handoff.length > 0 ? { handoff: report.handoff } : {}),
+      ...(report.commitBodies ? { commit_bodies: report.commitBodies } : {}),
       ...(input.status !== "succeeded"
         ? { block_reason: executorBlockReason(input.status, input.stderr) }
         : report.completionStatus === "incomplete"

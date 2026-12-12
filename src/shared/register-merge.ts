@@ -1,3 +1,5 @@
+import { existsSync, unlinkSync } from "node:fs";
+import { resolve } from "node:path";
 import { gitOutput, gitResult } from "./git.js";
 import {
   isInBranchScope,
@@ -12,7 +14,13 @@ import { isRunRecordPath } from "./run-records.js";
 export type RegisterBranchMergeOutcome =
   | { status: "on-register-branch"; source: string; branch: string }
   | { status: "up-to-date"; source: string; branch: string }
-  | { status: "merged"; source: string; branch: string; commit: string };
+  // `resolved`: routine records whose conflict was resolved with the routine branch's version.
+  | { status: "merged"; source: string; branch: string; commit: string; resolved?: string[] }
+  // The routine branch is created by the first routine run or `register branch-push`.
+  | { status: "absent"; source: string; branch: string }
+  // Routine records in the working tree differ from what the branch would bring in; the intake
+  // waits until the next routine run publishes them.
+  | { status: "deferred"; source: string; branch: string; paths: string[] };
 
 export type RegisterMergeOutcome =
   { status: "disabled" } | { status: "checked"; branches: RegisterBranchMergeOutcome[] };
@@ -39,9 +47,10 @@ function isAncestor(worktree: string, ancestor: string, descendant: string): boo
 
 /**
  * Merges every remote sync branch into the current branch, one way and with `--no-ff`, in the
- * order register then exec-events. A sync branch only adds bookkeeping on top of develop, so a
- * merge never conflicts unless develop edited a synced file directly; that case is aborted and
- * reported, and the later sync branches are not merged.
+ * order register, exec-events, then routine. A sync branch only adds bookkeeping on top of develop,
+ * so a merge never conflicts unless develop edited a synced file directly; that case is aborted
+ * and reported, and the later sync branches are not merged. The routine branch is skipped while it
+ * does not exist yet or while unpublished routine records would be overwritten.
  */
 export function mergeRegisterBranch(projectId: string): RegisterMergeOutcome {
   const targets = resolveSyncBranchTargets(projectId);
@@ -108,6 +117,83 @@ function clearRunRecordIndexDrift(worktree: string): void {
   );
 }
 
+function dirtyScopePaths(target: RegisterBranchTarget): string[] {
+  return splitPaths(
+    gitOutput(target.repoRoot, [
+      "status",
+      "--porcelain=v1",
+      "-z",
+      "--untracked-files=all",
+      "--no-renames",
+    ]),
+  )
+    .map((record) => record.slice(3))
+    .filter((path) => isInBranchScope(target, path));
+}
+
+/** True when the branch exists locally or as a remote-tracking ref; never reaches the remote. */
+function isBranchKnown(target: RegisterBranchTarget): boolean {
+  return [`refs/heads/${target.branch}`, `refs/remotes/${target.remote}/${target.branch}`].some(
+    (ref) => revision(target.repoRoot, ref) !== undefined,
+  );
+}
+
+function hasRemoteBranch(target: RegisterBranchTarget): boolean {
+  const ref = `refs/heads/${target.branch}`;
+  // The remote was validated as a named remote, so it cannot be read as an option.
+  return gitOutput(target.repoRoot, ["ls-remote", "--heads", target.remote, ref])
+    .split(/\r?\n/u)
+    .some((line) => line.endsWith(`\t${ref}`));
+}
+
+/**
+ * A routine run publishes its records to the routine branch and leaves the same files in the
+ * working tree so that later runs (for example the watch scan) still read them. Before the
+ * intake, a working-tree copy equal to what the branch brings in is removed (untracked) or
+ * restored to HEAD (tracked), so the merge can write it. A copy with other content is not
+ * published yet; the intake of the routine branch then waits for the next routine run.
+ */
+function prepareRoutineIntake(
+  target: RegisterBranchTarget,
+  remoteHead: string,
+): { deferred: string[] } {
+  const worktree = target.repoRoot;
+  const incoming = new Set(
+    splitPaths(
+      gitOutput(worktree, ["diff", "--name-only", "-z", "--no-renames", `HEAD...${remoteHead}`]),
+    ),
+  );
+  const touched = dirtyScopePaths(target).filter((path) => incoming.has(path));
+  const deferred: string[] = [];
+  const tracked: string[] = [];
+  const untracked: string[] = [];
+  for (const path of touched) {
+    const absolute = resolve(worktree, path);
+    const remoteBlob = blobAt(worktree, remoteHead, path);
+    const localBlob = existsSync(absolute)
+      ? gitOutput(worktree, ["hash-object", "--", path]).trim()
+      : undefined;
+    if (!remoteBlob || remoteBlob !== localBlob) {
+      deferred.push(path);
+      continue;
+    }
+    (blobAt(worktree, "HEAD", path) ? tracked : untracked).push(path);
+  }
+  if (deferred.length) return { deferred };
+  if (tracked.length) {
+    gitOutput(worktree, [
+      "restore",
+      "--source=HEAD",
+      "--staged",
+      "--worktree",
+      "--",
+      ...tracked.map((path) => `:(top,literal)${path}`),
+    ]);
+  }
+  for (const path of untracked) unlinkSync(resolve(worktree, path));
+  return { deferred: [] };
+}
+
 function mergeOneBranch(target: RegisterBranchTarget, branch: string): RegisterBranchMergeOutcome {
   const worktree = target.repoRoot;
   const isRegisterPath = (path: string): boolean => isInBranchScope(target, path);
@@ -115,6 +201,7 @@ function mergeOneBranch(target: RegisterBranchTarget, branch: string): RegisterB
     throw new Error("Register merge cannot start while another merge is in progress.");
   }
   clearRunRecordIndexDrift(worktree);
+  if (target.kind === "routine") return mergeRoutineBranch(target, branch);
   const dirty = splitPaths(
     gitOutput(worktree, [
       "status",
@@ -133,15 +220,43 @@ function mergeOneBranch(target: RegisterBranchTarget, branch: string): RegisterB
     );
   }
 
-  // The branch writers fetch into the same FETCH_HEAD under the repository lock (PJR-8AT2).
-  const remoteHead = withSyncRepositoryLockSync(target, () => {
-    gitOutput(worktree, ["fetch", "--", target.remote, `refs/heads/${target.branch}`]);
-    return gitOutput(worktree, ["rev-parse", "FETCH_HEAD"]).trim();
-  });
+  const remoteHead = fetchSyncBranch(target);
   if (isAncestor(worktree, remoteHead, "HEAD")) {
     return { status: "up-to-date", source: target.branch, branch };
   }
+  return mergeFetched(target, branch, remoteHead);
+}
 
+function fetchSyncBranch(target: RegisterBranchTarget): string {
+  // The branch writers fetch into the same FETCH_HEAD under the repository lock (PJR-8AT2).
+  return withSyncRepositoryLockSync(target, () => {
+    gitOutput(target.repoRoot, ["fetch", "--", target.remote, `refs/heads/${target.branch}`]);
+    return gitOutput(target.repoRoot, ["rev-parse", "FETCH_HEAD"]).trim();
+  });
+}
+
+function mergeRoutineBranch(
+  target: RegisterBranchTarget,
+  branch: string,
+): RegisterBranchMergeOutcome {
+  if (!hasRemoteBranch(target)) return { status: "absent", source: target.branch, branch };
+  const remoteHead = fetchSyncBranch(target);
+  if (isAncestor(target.repoRoot, remoteHead, "HEAD")) {
+    return { status: "up-to-date", source: target.branch, branch };
+  }
+  const { deferred } = prepareRoutineIntake(target, remoteHead);
+  if (deferred.length)
+    return { status: "deferred", source: target.branch, branch, paths: deferred };
+  return mergeFetched(target, branch, remoteHead);
+}
+
+function mergeFetched(
+  target: RegisterBranchTarget,
+  branch: string,
+  remoteHead: string,
+): RegisterBranchMergeOutcome {
+  const worktree = target.repoRoot;
+  const isRegisterPath = (path: string): boolean => isInBranchScope(target, path);
   const outside = splitPaths(
     gitOutput(worktree, ["diff", "--name-only", "-z", "--no-renames", `HEAD...${remoteHead}`]),
   ).filter((path) => !isRegisterPath(path));
@@ -154,21 +269,69 @@ function mergeOneBranch(target: RegisterBranchTarget, branch: string): RegisterB
 
   const message = `chore(register): merge ${target.branch} into ${branch}`;
   const merge = gitResult(worktree, ["merge", "--no-ff", "--no-edit", "-m", message, remoteHead]);
+  let resolved: string[] = [];
   if (merge.status !== 0) {
-    // The index was clean before the merge, so aborting only discards the merge attempt.
-    if (revision(worktree, "MERGE_HEAD")) gitResult(worktree, ["merge", "--abort"]);
-    throw new Error(
-      `Register merge into ${branch} failed and was aborted. Register files were probably changed ` +
-        `directly on ${branch}; restore them from ${target.branch} and retry.\n` +
-        `${String(merge.stdout ?? "")}${String(merge.stderr ?? "")}`.trim(),
-    );
+    const routineResolution =
+      target.kind === "routine" ? resolveRoutineConflicts(target, remoteHead, message) : undefined;
+    if (!routineResolution) {
+      // The index was clean before the merge, so aborting only discards the merge attempt.
+      if (revision(worktree, "MERGE_HEAD")) gitResult(worktree, ["merge", "--abort"]);
+      throw new Error(
+        `Register merge into ${branch} failed and was aborted. Register files were probably changed ` +
+          `directly on ${branch}; restore them from ${target.branch} and retry.\n` +
+          `${String(merge.stdout ?? "")}${String(merge.stderr ?? "")}`.trim(),
+      );
+    }
+    resolved = routineResolution;
   }
   return {
     status: "merged",
     source: target.branch,
     branch,
     commit: gitOutput(worktree, ["rev-parse", "HEAD"]).trim(),
+    ...(resolved.length ? { resolved } : {}),
   };
+}
+
+/**
+ * Routine records committed on the integration branch before it took the routine branch in (for
+ * example by hand, before an upgrade started publishing them) conflict with the copies the routine
+ * branch publishes, add/add included (PJR-6W0G). The routine branch is the source of truth for its
+ * scope, so each conflicted routine record takes the routine branch's version (or its deletion)
+ * and the merge is concluded. Returns the resolved paths, or undefined when the merge stopped for
+ * another reason or a conflicted path lies outside the routine scope; the caller then aborts.
+ */
+function resolveRoutineConflicts(
+  target: RegisterBranchTarget,
+  remoteHead: string,
+  message: string,
+): string[] | undefined {
+  const worktree = target.repoRoot;
+  if (revision(worktree, "MERGE_HEAD") !== remoteHead) return undefined;
+  const conflicted = [
+    ...new Set(
+      splitPaths(
+        gitOutput(worktree, ["diff", "--name-only", "-z", "--no-renames", "--diff-filter=U"]),
+      ),
+    ),
+  ];
+  if (!conflicted.length || conflicted.some((path) => !isInBranchScope(target, path))) {
+    return undefined;
+  }
+  const literal = (path: string): string => `:(top,literal)${path}`;
+  const kept = conflicted.filter((path) => blobAt(worktree, remoteHead, path) !== undefined);
+  const removed = conflicted.filter((path) => !kept.includes(path));
+  if (kept.length) gitOutput(worktree, ["checkout", remoteHead, "--", ...kept.map(literal)]);
+  if (removed.length) {
+    gitOutput(worktree, ["rm", "--quiet", "--force", "--", ...removed.map(literal)]);
+  }
+  const remaining = gitOutput(worktree, ["diff", "--name-only", "-z", "--diff-filter=U"]);
+  if (splitPaths(remaining).length) return undefined;
+  // A clean merge commits without the pre-commit hook; formatting hooks must not rewrite the
+  // routine branch's version here either, or the guard would see a direct edit.
+  const commit = gitResult(worktree, ["commit", "--no-verify", "--no-edit", "-m", message]);
+  if (commit.status !== 0) return undefined;
+  return conflicted;
 }
 
 export type RegisterGuardMode = { kind: "staged" } | { kind: "range"; range: string };
@@ -242,8 +405,12 @@ export function checkRegisterGuard(
   projectId: string,
   mode: RegisterGuardMode,
 ): RegisterGuardResult {
-  const targets = resolveSyncBranchTargets(projectId);
-  if (!targets.length) return { status: "disabled" };
+  const all = resolveSyncBranchTargets(projectId);
+  if (!all.length) return { status: "disabled" };
+  // The routine records belong to the routine branch only once it exists here (created by the
+  // first routine run, or fetched). Until then, for example while the records migration of an
+  // upgrade moves them, they are changed on the integration branch as before (PJR-XZZM).
+  const targets = all.filter((target) => target.kind !== "routine" || isBranchKnown(target));
   const worktree = targets[0]!.repoRoot;
 
   if (mode.kind === "staged") {
@@ -279,6 +446,8 @@ export function checkRegisterGuard(
   }
 
   const refs = registerRefs(targets, []);
+  const routine = targets.find((target) => target.kind === "routine");
+  const beforeRoutineIntake = routine ? routineIntakeDetector(routine) : undefined;
   const lines = gitOutput(worktree, ["rev-list", "--parents", mode.range, "--"]).trim();
   const violations: string[] = [];
   for (const line of lines ? lines.split("\n") : []) {
@@ -295,11 +464,18 @@ export function checkRegisterGuard(
         commit,
       ]),
     );
+    // Routine records committed before the integration branch first took the routine branch in
+    // were the way to keep them until then; only the register and exec-events scopes apply.
+    const exempt =
+      routine &&
+      beforeRoutineIntake &&
+      changed.some((path) => isInBranchScope(routine, path)) &&
+      beforeRoutineIntake(commit);
     violations.push(
       ...violationsFor(
         targets,
         commit.slice(0, 12),
-        changed,
+        exempt ? changed.filter((path) => !isInBranchScope(routine, path)) : changed,
         (path) => blobAt(worktree, commit, path),
         otherParents,
         refs,
@@ -307,4 +483,50 @@ export function checkRegisterGuard(
     );
   }
   return { status: "checked", violations };
+}
+
+function revisionLines(worktree: string, args: readonly string[]): string[] {
+  return gitOutput(worktree, ["rev-list", ...args, "--"])
+    .split("\n")
+    .filter(Boolean);
+}
+
+/**
+ * Answers whether a commit's history contains no intake of the routine branch, that is, whether
+ * the commit entered the integration branch before the routine branch was first taken in
+ * (PJR-6W0G). The boundary is the history, not the commit time: a record may be committed by hand
+ * after the routine branch received its first record but before any intake.
+ *
+ * An intake is a merge whose non-first parent is one of the routine branch's own commits and not
+ * already in its first parent. The routine branch's own commits are its first-parent chain down
+ * to where it was created from the integration branch; below that point the chain is the checked
+ * commit's own first-parent history, which is cut off so that, for example, a feature branch that
+ * merged the integration branch in is not taken for an intake.
+ */
+function routineIntakeDetector(target: RegisterBranchTarget): (commit: string) => boolean {
+  const worktree = target.repoRoot;
+  const chains = [`refs/remotes/${target.remote}/${target.branch}`, `refs/heads/${target.branch}`]
+    .filter((ref) => revision(worktree, ref) !== undefined)
+    .map((ref) => revisionLines(worktree, ["--first-parent", ref]));
+  const cache = new Map<string, boolean>();
+  return (commit) => {
+    const known = cache.get(commit);
+    if (known !== undefined) return known;
+    const own = new Set(revisionLines(worktree, ["--first-parent", commit]));
+    const routineCommits = new Set(
+      chains.flatMap((chain) => {
+        const fork = chain.findIndex((entry) => own.has(entry));
+        return fork < 0 ? chain : chain.slice(0, fork);
+      }),
+    );
+    const before = !revisionLines(worktree, ["--merges", "--parents", commit]).some((line) => {
+      const [merge, firstParent, ...others] = line.split(" ") as [string, string, ...string[]];
+      if (routineCommits.has(merge)) return false;
+      return others.some(
+        (parent) => routineCommits.has(parent) && !isAncestor(worktree, parent, firstParent),
+      );
+    });
+    cache.set(commit, before);
+    return before;
+  };
 }

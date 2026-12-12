@@ -4,8 +4,8 @@ name: Deploy VitePress site to GitHub Pages
 # - 本番（/specdojo/）: main に入っている最新のリリースタグ（v*）の文書。
 # - 開発中の版（/next/）: 公開用のブランチ site/next の文書。develop から出したいときだけ
 #   fast-forward する。全ページに開発中の版の帯を出し、検索エンジンに載せない。
-#   prj-0002 の project の文書は specdojo-specdojo の project/prj-0002/develop から、specdojo-lp の
-#   product の文書はその既定のブランチから、開発中の版のビルドの間だけ重ねる（PJR-6XG2）。
+#   project の文書は載せない（projects.specdojo.org に載せる。PJR-56GF・PJR-2TQS）。specdojo-lp の
+#   product の文書は製品のリポジトリとして、その既定のブランチから取り込む（PJR-MJMJ）。
 # GitHub Pages は 1 つのリポジトリに 1 つのサイトしか持てないため、どのきっかけでも 2 つの版を
 # ビルドし、1 つの成果物にまとめて公開する。
 on:
@@ -57,22 +57,56 @@ jobs:
           echo "Stable: $stable_tag"
           echo "Next: $(git rev-parse --short FETCH_HEAD 2>/dev/null || echo none)"
 
-      # 製品の文書から project の文書（prj-0001 の個票・実行記録など）への wikilink は、
-      # .specdojo/specdojo.config.json の external_projects で specdojo-specdojo を引き、
-      # source_url の URL へ置き換える。path（../specdojo-specdojo）は stable・next の worktree
-      # （$RUNNER_TEMP の下）から見た隣の置き場のため、そこへ project リポジトリを置く。
-      # 無いと wikilink が [[...]] のまま公開される（PJR-S3PZ 作業 9、2026-12-09）。
-      # prj-0002 は同じリポジトリの project/prj-0002/develop にあり、external_projects の path
-      # （../specdojo-prj-0002）の置き場へ取り出す。ブランチが無ければ取り出さない。
+      # 製品の文書から project の文書（prj-0001・prj-0002 の個票・実行記録など）への wikilink は、
+      # .specdojo/specdojo.config.json の external_projects で相手のリポジトリの索引を引き、
+      # SPECDOJO_DOCS_PROJECT_SITE_URL（projects.specdojo.org）のページへ置き換える。サイトに載らない
+      # 実行記録は source_url（GitHub のページ）へ向ける。CLI は linked worktree（stable・next）の中でも
+      # path（../specdojo-specdojo・../specdojo-prj-0002）を本体の checkout（$GITHUB_WORKSPACE）から
+      # 解決するため、その隣へ project の統合ブランチを置く。$RUNNER_TEMP の下に置くと見つからず、
+      # wikilink が [[...]] のまま公開される（PJR-S3PZ 作業 9、2026-12-09・2026-12-10）。
+      # 索引を引くためだけに取り出し、サイトには重ねない（PJR-2TQS）。ブランチが無ければ取り出さない。
+      # specdojo-lp は製品のリポジトリとして SPECDOJO_DOCS_PRODUCT_REPOS で取り込む。path は組み立てる
+      # worktree（$RUNNER_TEMP/stable・$RUNNER_TEMP/next）からの ../specdojo-lp。既定のブランチを取り込む
+      # （利用者の判断、2026-11-25）。取り出せなければ docs-site が警告して飛ばす。
       - name: Check out the project repository for external links
         run: |
           git clone --depth 1 --branch project/prj-0001/develop \
-            https://github.com/specdojo/specdojo-specdojo.git "$RUNNER_TEMP/specdojo-specdojo"
+            https://github.com/specdojo/specdojo-specdojo.git "$GITHUB_WORKSPACE/../specdojo-specdojo"
           if git ls-remote --exit-code --heads https://github.com/specdojo/specdojo-specdojo.git \
             project/prj-0002/develop >/dev/null; then
             git clone --depth 1 --branch project/prj-0002/develop \
-              https://github.com/specdojo/specdojo-specdojo.git "$RUNNER_TEMP/specdojo-prj-0002"
+              https://github.com/specdojo/specdojo-specdojo.git "$GITHUB_WORKSPACE/../specdojo-prj-0002"
           fi
+          git clone --depth 1 https://github.com/specdojo/specdojo-lp.git "$RUNNER_TEMP/specdojo-lp" \
+            || echo "::warning::specdojo-lp could not be cloned; its product documents are skipped"
+
+      # 生成物（登録簿の一覧・決定の記録・名簿などの generated/ の下と、成果物カタログの YAML の
+      # 表示のページ）は git の管理外のため、clone には無い。wikilink の解決のため、取り出した clone の
+      # 中だけで作る（commit・push しない。PJR-G24N）。使う specdojo は clone の package-lock.json が
+      # 固定する版にし、文書と生成物の形式を対にする。`specdojo build` 全体は、CI に無い隣の
+      # リポジトリ（specdojo-vscode・specdojo-lp など）を evidence_refs で引く catalog build で止まる
+      # ため、wikilink の先になる register build と yaml-pages build だけを流す。失敗したら deploy を止める。
+      - name: Generate the project documents for external links
+        shell: bash
+        run: |
+          set -euo pipefail
+          generate() {
+            dir="$1"
+            project="$2"
+            if [ ! -d "$dir/docs/ja/projects/$project" ]; then
+              echo "skip: $dir has no $project"
+              return 0
+            fi
+            echo "Generating $project in $dir"
+            (
+              cd "$dir"
+              npm ci --ignore-scripts
+              npx --no-install specdojo register build --project "$project"
+              npx --no-install specdojo yaml-pages build
+            )
+          }
+          generate "$GITHUB_WORKSPACE/../specdojo-specdojo" prj-0001
+          generate "$GITHUB_WORKSPACE/../specdojo-prj-0002" prj-0002
 
       - name: Install Japanese fonts for mermaid
         run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk fonts-noto-color-emoji
@@ -100,6 +134,9 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=8192
           STABLE_REF: ${{ steps.refs.outputs.stable_ref }}
+          SPECDOJO_DOCS_PRODUCT_REPOS: '{"specdojo-lp":{"path":"../specdojo-lp","label":"lp"}}'
+          SPECDOJO_DOCS_PRODUCT_LABEL: cli
+          SPECDOJO_DOCS_PROJECT_SITE_URL: https://projects.specdojo.org/
         shell: bash
         run: |
           set -euo pipefail
@@ -120,41 +157,16 @@ jobs:
           SPECDOJO_DOCS_CHANNEL: next
           SPECDOJO_DOCS_BASE: /next/
           SPECDOJO_DOCS_STABLE_URL: https://docs.specdojo.org/
+          # specdojo-lp は製品のリポジトリとして取り込み、サイドバーはプロダクトごとの区画に分ける。
+          # project の文書は載せず、上のメニューと wikilink は projects.specdojo.org を指す（PJR-2TQS）。
+          SPECDOJO_DOCS_PRODUCT_REPOS: '{"specdojo-lp":{"path":"../specdojo-lp","label":"lp"}}'
+          SPECDOJO_DOCS_PRODUCT_LABEL: cli
+          SPECDOJO_DOCS_PROJECT_SITE_URL: https://projects.specdojo.org/
         shell: bash
         run: |
           set -euo pipefail
           git worktree add --detach "$RUNNER_TEMP/next" "$NEXT_REF"
           cd "$RUNNER_TEMP/next"
-
-          # prj-0002 の project の文書だけを、そのブランチから重ねる（PJR-6XG2）。ブランチが無ければ重ねない。
-          # 設定はこのビルドの複製にだけ足し、commit しない。
-          # prj-0002 の個票が derived_from で指す prj-0001 の項目は、external_projects の prj-0001
-          # （../specdojo-specdojo）で確かめる。
-          if [ -d "$RUNNER_TEMP/specdojo-prj-0002/docs/ja/projects/prj-0002" ]; then
-            mkdir -p docs/ja/projects
-            cp -R "$RUNNER_TEMP/specdojo-prj-0002/docs/ja/projects/prj-0002" docs/ja/projects/
-            node -e '
-              const fs = require("node:fs");
-              const file = ".specdojo/specdojo.config.json";
-              const config = JSON.parse(fs.readFileSync(file, "utf8"));
-              // 同じ ID を external_projects にも持つと設定の検査で止まるため、重ねるビルドでは外す。
-              if (config.external_projects) delete config.external_projects["prj-0002"];
-              config.projects["prj-0002"] = {
-                base_path: "docs/ja/projects/prj-0002",
-                project_register_path: "controls/project-register",
-              };
-              // PJR-FZQA が入っている版だけ、specdojo-lp（public）の product の文書も出す。
-              if (fs.existsSync("packages/docs-site/.vitepress/product-repos.ts")) {
-                config.projects["prj-0002"].repos = [{ name: "specdojo-lp", path: "../specdojo-lp" }];
-              }
-              fs.writeFileSync(file, JSON.stringify(config, null, 2) + "\n");
-            '
-            if [ -f packages/docs-site/.vitepress/product-repos.ts ]; then
-              # 既定のブランチを取り込む（利用者の判断、2026-11-25）。
-              git clone --depth 1 https://github.com/specdojo/specdojo-lp.git "$RUNNER_TEMP/specdojo-lp"
-            fi
-          fi
-
           npm ci
           npm --prefix packages/docs-site ci
           node tools/lint-d2.mjs

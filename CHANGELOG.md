@@ -4,6 +4,31 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-12
+
+### 追加
+
+- オーケストレーターの本文に、`guarded-push --dry-run` を単独のコマンドで流して push の範囲を示すこと、記帳をほかのコマンドと混ぜないこと、方針を任されたときは範囲内を聞かずに進め、push・リリースなどは引き続き聞くことを書きました（PJR-G0S6）。
+- `specdojo.config.json` の `sync.branches.routine` で、3 つ目の同期の種類 `routine` の専用ブランチ（既定 `project/<project-id>/sync/routine`）を足しました。`sync` が有効な project では、`routine run`（`--due` を含む）が回ごとに「実行中」の印を fast-forward だけの push で取り合い、push が通ったマシンだけが実行して、`execution_path` の `reports/`・`watch/`・`routines/` の記録と「完了」の印を同じブランチへ commit して push します。複数のマシンで同じ回を二重に実行しません。印の期限は routine の `policy.lease_ttl`（既定 `6h`）で、過ぎればほかのマシンが取り直せます。remote に届かない回は実行せず警告を残し、`routine run --force` は取り合いを飛ばして実行したことを記録します。`register branch-merge`・`branch-push`・`branch-refresh`・`branch-guard`・`branch-check` と GitHub Actions・lefthook の雛形も `routine` を扱います。Job の run の記録（`runs/job/`）は含めません。`sync` が無効な project と `register_sync` は従来どおり作業ツリーに書きます（PJR-XZZM）。
+- `guarded-push --repo <name> --branch <preview_branch>` で、プロダクトリポジトリの統合ブランチの先端を、`specdojo.config.json` の `repos[].preview_branch`（例: `site/next`）で宣言した公開用のブランチへ fast-forward だけで送れるようにしました。巻き戻し・分岐・統合ブランチ以外を元にした送信（`--from`）は止まります。`--dry-run` は送る元の行（`Source:`）も表示します。`preview_branch` を統合ブランチ・`main` などの予約された名前で宣言した設定は、読み込み時にエラーになります（PJR-J0WP）。
+- `exec run --register` がプロダクトへ積む commit に、変更の理由と要点の本文を入れられるようにしました。`specdojo.config.json` の `repos[].commit_body` を `true` にしたリポジトリでは、executor が報告の `commit_bodies` 欄に書いた本文を、1 行目と `Refs:` の行の間に入れます。本文の言語や書き方の決まりは `repos[].commit_body_instructions` で足せます。本文の `Refs:` の行は取り除き、1 行を 100 文字以内に折り返します。設定しないリポジトリと、executor が本文を書かなかった commit は従来どおり 1 行目と `Refs:` の行だけです（PJR-3KWM）。
+- `specdojo.config.json` の `repos[].rerun_commit` で、同じ項目を流し直したときにプロダクトへ積む commit の形を選べるようにしました。`fixup` にすると 1 行目を `fixup! <同じ項目の最初の commit の 1 行目>` にし、PR の前に `git rebase -i --autosquash` で最初の commit に畳めます。統合先の履歴は書き換えず、本文と `Refs:` の行は従来どおり入ります。最初の commit が見つからないときは従来の形で commit し、理由を `integrate.log` に記録します。省略時（`numbered`）は従来どおり 1 行目に `(run N)` を付けます（PJR-AHZK）。
+- `@specdojo/docs-site` に、project の文書だけを載せるサイトの組み立てを足しました。`SPECDOJO_DOCS_SCOPE=projects` では `docs/<locale>/projects/` だけを載せ、SpecDojo の文書と `repos` のプロダクトの文書は載せません。そこへの wikilink と Markdown のリンクは、製品の文書のサイト（`SPECDOJO_DOCS_PRODUCT_SITE_URL`、既定 `https://docs.specdojo.org/`）か、`SPECDOJO_DOCS_PRODUCT_LINKS` で宣言したリポジトリの URL へ向けます。宣言しないリポジトリの文書へはリンクしません。サイトから外した実行記録の正本の URL は `SPECDOJO_DOCS_SOURCE_REPOSITORY_URL`・`SPECDOJO_DOCS_SOURCE_BRANCH`・`SPECDOJO_DOCS_SOURCE_PROJECT_BRANCHES` で変えられます。この範囲では、id を持たない SpecDojo の文書を `[[specdojo:<ファイル名>]]` で、OpenAPI 形式の YAML を `x-spec-meta` の id で引き、ページの無いものは `SPECDOJO_DOCS_SPECDOJO_SOURCE_URL`（既定は specdojo-cli の GitHub）の正本へ向けます。project の文書に無い project 修飾の id はプロダクトの文書の同じ id へ向け、同じ id が複数のリポジトリにあるときはリンクを書いた文書の project の `repos` を優先します。どれも設定しないときの組み立ては従来どおりです（PJR-56GF）。
+- `register update` に、個票の作業内容の表と節を手直しするオプションを足しました。`--work-row <No>` で表の行を選び、`--work-title`・`--work-owner`・`--work-status`・`--work-memo` で担当・状態・メモなどを直し、`--work-add` で行を足せます。対応結果などの節へは `--section <名前> --append <本文>` または `--append-file <path>` で追記できます。節を丸ごと差し替える `--section-file` は、完了条件のように節全体を書き直すときに使います（PJR-5P8Q）。
+- `@specdojo/docs-site` に、プロダクトの文書の扱いを変える環境変数を足しました。`SPECDOJO_DOCS_PRODUCT_REPOS` は載せるプロダクトのリポジトリ、`SPECDOJO_DOCS_PRODUCT_LABEL` はサイト上の呼び名、`SPECDOJO_DOCS_PROJECT_SITE_URL` は project の文書のサイトの URL を指定します（PJR-2TQS・PJR-PH4E）。
+- `@specdojo/docs-site` の project の文書のサイト（`SPECDOJO_DOCS_SCOPE=projects`）で、サイドバーに登録簿の個票を 1 件ずつ並べず、登録簿の一覧と集計ビューへの入口だけを出すようにしました。個票のページは一覧・wikilink・検索から開けます。サイドバーが全ページに埋め込まれて成果物が大きくなり、GitHub Pages の配置が時間切れになるのを避けるためです。あわせて、`execution/grade/` の grade の結果と `execution/reports/` の報告、生成物の区画（`execution/generated/`・`schedule/generated/`・`010-deliverables-catalog/generated/`・`routines/generated/`・`jobs/generated/`）も、サイドバーでは一覧のページへの入口 1 件にまとめます（一覧のページは組み立てで作ります。ページ自体は公開します）（PJR-YYHB・PJR-KTGQ）。
+
+### 変更
+
+- `specdojo update` が設定の手直しに関わる CHANGELOG の行を示すとき、設定ファイルの名前に加えて、`repos[].`・`projects[].` のように配列の添字つきで書いた設定のキーを含む行も拾うようにしました（PJR-M53W）。
+
+### 不具合修正
+
+- 登録簿の event のファイルの schema のパスが誤っていた不具合を直しました（PJR-VYYF）。
+- cli を変えない run でも、specdojo-cli の develop に空の merge が積まれる不具合を直しました（PJR-F8KT）。
+- `exec run --register --resume --resume-from executor` で、プロダクトのリポジトリのファイルを直した対象を、executor が `cli:` などの接頭辞なしのパスで報告しても「変わっていない」と判断して止まる不具合を直しました（PJR-5T1G）。
+- routine の同期を使い始める前に統合ブランチへ commit した routine の記録で、`register branch-merge` が add/add の衝突で止まり、`register branch-guard --range` が失敗する不具合を直しました。`branch-merge` は routine のブランチの範囲の衝突を routine のブランチの版で解いて取り込み、解いたファイルを出力します。`branch-guard --range` は、routine のブランチが初めて取り込まれるより前に入った commit の routine の範囲のファイルを違反にしません。境目は時刻ではなく履歴（取り込みの merge を含むか）で決めます。register・exec-events の範囲の衝突と、取り込みの後の直接の変更は従来どおり止めます。履歴は書き換えません（PJR-6W0G）。
+
 ## [0.15.1] - 2026-12-09
 
 ### 追加

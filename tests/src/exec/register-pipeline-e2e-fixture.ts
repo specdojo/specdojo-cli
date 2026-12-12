@@ -88,6 +88,13 @@ export const CONCURRENT_ARTIFACT = "concurrent-artifact.md";
 // register 由来のタスクは既知の成果物ディレクトリ外の新規ファイルを commit しないため docs/ に置く。
 export const MULTI_REPO_ARTIFACT = "docs/multi-repo-artifact.md";
 export const AGENT_CWD_RECORD = "docs/agent-cwd.txt";
+// PJR-3KWM: exec-commit-body はプロダクトの commit の本文を報告し、受け取った指示の有無を記録する。
+export const COMMIT_BODY_PROMPT_RECORD = "docs/commit-body-prompt.json";
+/** Bodies exec-commit-body reports; app1 carries a Refs line and a long line to normalize. */
+export const REPORTED_COMMIT_BODIES = {
+  app1: `Explain why app1 needs the feature.\nRefs: test:PJR-AB12\n\n- ${"long ".repeat(30).trim()}`,
+  app2: "Explain why app2 needs the feature.",
+};
 /** The stderr agy printed when headless mode auto-denied a tool permission (PJR-B0TV). */
 export const AGY_NO_OUTPUT_STDERR =
   'jetski: no output produced — a tool required the "command" permission that headless mode cannot prompt for, so it was auto-denied';
@@ -243,6 +250,18 @@ if (role === "executor") {
     writeFileSync(${JSON.stringify(MULTI_REPO_ARTIFACT)}, "# project artifact\\n", "utf8");
     writeFileSync(${JSON.stringify(AGENT_CWD_RECORD)}, process.cwd() + "\\n", "utf8");
   }
+  if (nickname === "exec-commit-body") {
+    mkdirSync("docs", { recursive: true });
+    writeFileSync(
+      ${JSON.stringify(COMMIT_BODY_PROMPT_RECORD)},
+      JSON.stringify({
+        section: prompt.includes("# Product commit bodies"),
+        instructions: prompt.includes("Additional rules for \`app1\`:"),
+        app2: prompt.includes("Additional rules for \`app2\`:"),
+      }) + "\\n",
+      "utf8",
+    );
+  }
   if (nickname === "exec-advance-root") {
     const root = execFileSync("git", ["worktree", "list", "--porcelain"], {
       encoding: "utf8",
@@ -317,6 +336,13 @@ if (role === "executor") {
         ...(nickname === "exec-2" || nickname === "exec-incomplete" ? { completion_status: "complete" } : {}),
         final_message: "pipeline-artifact.md を更新した。",
         ...(nickname === "exec-incomplete" ? { target_coverage: [{ target: "docs/incomplete-artifact.md", status: "changed", path: "docs/incomplete-artifact.md", reason: "" }] } : {}),
+        ...(nickname === "exec-commit-body"
+          ? {
+              commit_bodies: Object.entries(${JSON.stringify(REPORTED_COMMIT_BODIES)}).map(
+                ([repo, body]) => ({ repo, body }),
+              ),
+            }
+          : {}),
         validations: [{ command: "npm test", status: "passed", summary: "全テスト成功。" }],
       }) +
       "</specdojo_executor_evidence>\\n",
@@ -375,7 +401,12 @@ export function enableProductRepositories(
   messages: Partial<
     Pick<
       SpecDojoRepoConfig,
-      "commit_subject_template" | "merge_message_template" | "commit_types" | "branch_template"
+      | "commit_subject_template"
+      | "merge_message_template"
+      | "commit_types"
+      | "branch_template"
+      | "commit_body"
+      | "commit_body_instructions"
     >
   > = {},
 ): ProductFixture {
@@ -631,19 +662,21 @@ export function populateFixture(root: string): void {
       "    capabilities: []",
       "    proficiency: normal",
       "    priority: 1",
-      ...["exec-no-product", "exec-denied", "exec-silent"].flatMap((nickname) => [
-        `  - nickname: ${nickname}`,
-        `    display_name: ${nickname}`,
-        "    email: null",
-        "    roles: []",
-        "    type: agent",
-        "    provider: opencode",
-        "    mode: edit",
-        "    stage_role: executor",
-        "    capabilities: []",
-        "    proficiency: normal",
-        "    priority: 5",
-      ]),
+      ...["exec-no-product", "exec-denied", "exec-silent", "exec-commit-body"].flatMap(
+        (nickname) => [
+          `  - nickname: ${nickname}`,
+          `    display_name: ${nickname}`,
+          "    email: null",
+          "    roles: []",
+          "    type: agent",
+          "    provider: opencode",
+          "    mode: edit",
+          "    stage_role: executor",
+          "    capabilities: []",
+          "    proficiency: normal",
+          "    priority: 5",
+        ],
+      ),
       "  - nickname: exec-advance-root",
       "    display_name: exec-advance-root",
       "    email: null",

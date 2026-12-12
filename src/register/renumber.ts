@@ -456,7 +456,11 @@ export function renumberPjrItem(opts: {
     if (existsSync(newEventPath)) {
       throw new Error(`Target register event file already exists: ${newEventPath}`);
     }
-    const eventContent = appendRegisterEvent(readFileSync(oldEventPath, "utf8"), event);
+    const eventContent = appendRegisterEvent(
+      readFileSync(oldEventPath, "utf8"),
+      event,
+      newEventPath,
+    );
     plan.writes.push({ path: newEventPath, content: eventContent });
   }
 

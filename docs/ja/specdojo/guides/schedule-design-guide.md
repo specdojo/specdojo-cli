@@ -92,7 +92,7 @@ scope:
   catalogs:
     - id: prj-0001:dct-data-flow
       path: /docs/ja/projects/prj-0001/010-deliverables-catalog/dct-data-flow.yaml
-      local_ids: [cdfd-onboarding, cdfd-plan]
+      local_ids: [cdfd-project-config, cdfd-register]
   include_kinds: [work]
 ```
 

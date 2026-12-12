@@ -167,7 +167,12 @@ async function resolveBranchOwnedConflicts(params: {
     const ours = gitResult(repoRoot, ["show", `:2:${path}`]);
     const theirs = gitResult(repoRoot, ["show", `:3:${path}`]);
     if (ours.status !== 0 || theirs.status !== 0) continue;
-    const union = unionRegisterEventLogs(String(ours.stdout), String(theirs.stdout), path);
+    const union = unionRegisterEventLogs(
+      String(ours.stdout),
+      String(theirs.stdout),
+      path,
+      resolve(repoRoot, path),
+    );
     if (!union.ok) {
       process.stdout.write(
         `  [integrate] could not union register events; using the exec branch side: ${union.reason}\n`,

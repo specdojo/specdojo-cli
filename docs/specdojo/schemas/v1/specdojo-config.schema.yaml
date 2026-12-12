@@ -94,8 +94,9 @@ $defs:
       sync:
         description: >-
           Opt-in synchronization through dedicated branches. The register branch carries
-          register tickets and events; the exec-events branch carries execution/exec/events/.
-          Cannot be set together with register_sync.
+          register tickets and events; the exec-events branch carries execution/exec/events/;
+          the routine branch carries the records routines write (execution/reports/,
+          execution/watch/, execution/routines/) and the leases of their occurrences. Cannot be set together with register_sync.
         type: object
         additionalProperties: false
         properties:
@@ -123,6 +124,13 @@ $defs:
                 properties:
                   branch:
                     description: Defaults to project/<project-id>/sync/exec-events.
+                    $ref: "#/$defs/NonEmptyString"
+              routine:
+                type: object
+                additionalProperties: false
+                properties:
+                  branch:
+                    description: Defaults to project/<project-id>/sync/routine.
                     $ref: "#/$defs/NonEmptyString"
       register_sync:
         description: >-
@@ -238,6 +246,17 @@ $defs:
       integration_branch:
         description: Branch exec integrates into. Omit to use the repository's current branch.
         $ref: "#/$defs/NonEmptyString"
+      preview_branch:
+        description: >-
+          Publishing branch (for example site/next) that guarded-push may fast-forward to the
+          tip of the integration branch. Must differ from the integration branch and must not
+          be main, master, develop, HEAD or under main/, master/, develop/, release/, exec/,
+          feature/, hotfix/, project/, refs/ or tags/. Omit to disallow preview pushes.
+        type: string
+        allOf:
+          - pattern: '^[^\s:+*?\[\\~^\u0000-\u001f\u007f]+$'
+          - not:
+              pattern: "^(HEAD|main|master|develop)$|^(main|master|develop|release|exec|feature|hotfix|project|refs|tags)/"
       branch_template:
         description: Product work branch template; must contain id or topic. Expanded values must be valid Git branch names.
         type: string
@@ -273,6 +292,38 @@ $defs:
         description: >-
           Product merge message. Omit to retain exec(register <ID>): <title>. Refs is always appended.
         $ref: "#/$defs/CommitMessageTemplate"
+      commit_body:
+        description: >-
+          Put the executor-reported reason and summary of the change between the product commit
+          subject and the Refs trailer. Omit or false to keep the body as the Refs trailer only.
+        type: boolean
+        default: false
+      commit_body_instructions:
+        description: >-
+          Extra rules for writing the product commit body (language, style), shown to the
+          executor. Requires commit_body: true.
+        type: string
+        maxLength: 4000
+        allOf:
+          - pattern: '\S'
+          - pattern: '^[^\u0000]*$'
+      rerun_commit:
+        description: >-
+          Shape of the product commit when the same register item is integrated again.
+          numbered adds " (run N)" to a new commit; fixup makes the subject
+          "fixup! <subject of the item's first commit>" for git rebase -i --autosquash.
+        type: string
+        enum:
+          - numbered
+          - fixup
+        default: numbered
+    dependentSchemas:
+      commit_body_instructions:
+        properties:
+          commit_body:
+            const: true
+        required:
+          - commit_body
   CommitMessageTemplate:
     type: string
     allOf:

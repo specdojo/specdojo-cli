@@ -126,7 +126,7 @@ export function prepareRegisterEventFile(
 ): { path: string; content: string } {
   const eventPath = registerEventFilePath(projectRegisterPath, displayId);
   const content = existsSync(eventPath) ? readFileSync(eventPath, "utf8") : undefined;
-  return { path: eventPath, content: appendRegisterEvent(content, event) };
+  return { path: eventPath, content: appendRegisterEvent(content, event, eventPath) };
 }
 
 // ================================

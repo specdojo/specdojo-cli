@@ -205,6 +205,8 @@ printf '%s\n' 'refs/heads/local LOCAL refs/heads/project/prj-0001/develop REMOTE
 
 統合ブランチの名前が `develop` と `project/<project-id>/develop` のどちらでもない設定では送りません。プロダクトリポジトリの `feature/<topic>` の `<topic>` は `/` を含まない 1 段の名前に限り、project ID と同じ名前は除きます。`feature/<other-project-id>/<topic>` を他 project の作業ブランチとして送らないためです。
 
+プロダクトリポジトリが `repos[].preview_branch`（例: 文書サイトの開発中の版を出す `site/next`）を宣言している場合に限り、そのリポジトリの統合ブランチの先端を公開用のブランチへも送れます。リモートの公開用のブランチが統合ブランチの祖先である fast-forward だけを許し、統合ブランチ以外を元にした送信は送りません。stable（タグ・`main`）の公開は引き続き利用者が行います。
+
 ## 6. ブランチの完了・削除
 
 | ブランチ          | 削除できる条件                                                        | 保持する条件                                   |
