@@ -45,11 +45,14 @@ Non-Functional Requirements Operations Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目（`id` / `type` / `status` を含む）・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-- `specdojo.type` は `requirement`、`specdojo.rulebook` は `specdojo:nfr-operations-rulebook` とする。
-- `specdojo.part_of` は配列で `[nfr-index]` とする。
-- `specdojo.based_on` には、営業時間や体制など基準値の根拠となる文書を挙げる。
+| 項目       | 値                                 | 必須 | 説明                                             |
+| ---------- | ---------------------------------- | ---- | ------------------------------------------------ |
+| `type`     | `requirement`                      | ○    | 要件の成果物であることを表す                     |
+| `rulebook` | `specdojo:nfr-operations-rulebook` | ○    | 本 rulebook の ID を宣言する                     |
+| `part_of`  | `[nfr-index]`（配列）              | 任意 | 分冊として属する入口を配列で示す                 |
+| `based_on` | 根拠文書                           | 任意 | 営業時間や体制など基準値の根拠となる文書を挙げる |
 
 ## 5. 本文要件
 

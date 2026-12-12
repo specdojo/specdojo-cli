@@ -19,7 +19,7 @@ Operations Policy and Design Index Documentation Rules
 ## 1. 全体方針
 
 - 運用の品質基準・責任分界・変更管理・復旧方針を判定可能な条件で定め、恒常運用の判断に使う文書とする。
-- 本文構成と記述ガイドで骨組み・記入基準が定まるため、別の recipe・template は不要とする。
+- 本文要件と記述ガイドで骨組み・記入基準が定まるため、別の recipe・template は不要とする。
 - **共通の運用**: 役割は適用先のメンバー定義、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。作成・改訂後は Markdown lint（`npm run lint:md`）と Frontmatter スキーマ検証（`npm run lint:fm`）を通す。
 
 ## 2. 位置づけと用語定義
@@ -42,9 +42,14 @@ Operations Policy and Design Index Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-共通項目・必須性・型はドキュメントメタ情報標準と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` に従う。`specdojo.type` は `operations`、`specdojo.rulebook` は `specdojo:opd-index-rulebook` とする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-## 5. 本文構成（標準テンプレ）
+| 項目       | 値                            | 必須 | 説明                         |
+| ---------- | ----------------------------- | ---- | ---------------------------- |
+| `type`     | `operations`                  | ○    | 運用の成果物であることを表す |
+| `rulebook` | `specdojo:opd-index-rulebook` | ○    | 本 rulebook の ID を宣言する |
+
+## 5. 本文要件
 
 全章必須。該当する運用がなければ章を残して「対象外」と理由を示し、分冊した内容は `opd-<term>` への参照で満たす。
 

@@ -70,19 +70,13 @@ Operations Procedure Runbook (OPR) Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-### 4.1. 設定内容
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-共通項目の必須性・型は「共通の運用」の参照先と [成果物スキーマ](../../../specdojo/schemas/v1/deliverable-frontmatter.schema.yaml) に従う。OPR 固有の値は次のとおり。
-
-| 項目     | 値                              | 必須 |
-| -------- | ------------------------------- | ---- |
-| id       | `opr-index` または `opr-<term>` | ○    |
-| type     | `operations`                    | ○    |
-| rulebook | `specdojo:opr-rulebook`         | ○    |
-
-### 4.2. 推奨ルール
-
-- `based_on` には手順判断に直接利用した成果物（例: `opd-*` / `nfr-*` / `issue-*`）のみ列挙する
+| 項目       | 値                       | 必須 | 説明                                                                          |
+| ---------- | ------------------------ | ---- | ----------------------------------------------------------------------------- |
+| `type`     | `operations`             | ○    | 運用の成果物であることを表す                                                  |
+| `rulebook` | `specdojo:opr-rulebook`  | ○    | 本 rulebook の ID を宣言する                                                  |
+| `based_on` | 手順判断に利用した成果物 | 任意 | 手順判断に直接利用した成果物（例: `opd-*` / `nfr-*` / `issue-*`）のみ列挙する |
 
 ## 5. 本文要件
 

@@ -39,10 +39,13 @@ Operations Transition Plan Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-- `specdojo.type` は `operations`、`specdojo.rulebook` は `specdojo:otp-index-rulebook` とする。
-- `specdojo.based_on` には、実際に読んで根拠とした作成済み文書（`cop-index` など）の ID を記載する。
+| 項目       | 値                            | 必須 | 説明                                                                   |
+| ---------- | ----------------------------- | ---- | ---------------------------------------------------------------------- |
+| `type`     | `operations`                  | ○    | 運用の成果物であることを表す                                           |
+| `rulebook` | `specdojo:otp-index-rulebook` | ○    | 本 rulebook の ID を宣言する                                           |
+| `based_on` | 作成済み文書の ID             | 任意 | 実際に読んで根拠とした作成済み文書（`cop-index` など）の ID を記載する |
 
 ```yaml
 ---
@@ -90,7 +93,7 @@ specdojo:
 
 ## 7. 禁止事項
 
-| 禁止パターン                                              | 理由                                                                           |
+| 禁止事項                                                  | 理由                                                                           |
 | --------------------------------------------------------- | ------------------------------------------------------------------------------ |
 | `otp-<term>` に委譲すべき個別運用詳細を重複記載すること   | 分冊と食い違い、改訂時に片方が取り残されるため                                 |
 | 監視・窓口・SLA・クローズ条件のいずれかを未定義にすること | ハイパーケアの開始・終了と一次対応を判断できなくなるため                       |

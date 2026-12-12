@@ -38,10 +38,13 @@ Non-Functional Requirements Index Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
 
-- `specdojo.type` は `requirement`、`specdojo.rulebook` は `specdojo:nfr-index-rulebook` とします。
-- `specdojo.based_on` には NFR 策定の根拠（業務仕様・アーキテクチャ方針・運用方針）だけを列挙します。
+| 項目       | 値                            | 必須 | 説明                                                 |
+| ---------- | ----------------------------- | ---- | ---------------------------------------------------- |
+| `type`     | `requirement`                 | ○    | 要件の成果物であることを表す                         |
+| `rulebook` | `specdojo:nfr-index-rulebook` | ○    | 本 rulebook の ID を宣言する                         |
+| `based_on` | NFR 策定の根拠                | 任意 | 業務仕様・アーキテクチャ方針・運用方針だけを列挙する |
 
 ## 5. 本文要件
 

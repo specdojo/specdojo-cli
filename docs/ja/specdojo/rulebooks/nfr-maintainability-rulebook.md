@@ -53,11 +53,14 @@ Non-Functional Requirements Maintainability Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-- `specdojo.type` は本書の `deliverable_type` と同じ `requirement` とする（`lint:fm` が照合する）。`specdojo.rulebook` は `specdojo:nfr-maintainability-rulebook` とする。
-- `specdojo.part_of` は `nfr-index` とする。
-- `specdojo.based_on` には、監視・ログ・Runbook の水準の根拠として実際に読んだ作成済み文書の ID を記載する。
+| 項目       | 値                                      | 必須 | 説明                                                                           |
+| ---------- | --------------------------------------- | ---- | ------------------------------------------------------------------------------ |
+| `type`     | `requirement`                           | ○    | 本書の `deliverable_type` と同じ値とする（`lint:fm` が照合する）               |
+| `rulebook` | `specdojo:nfr-maintainability-rulebook` | ○    | 本 rulebook の ID を宣言する                                                   |
+| `part_of`  | `nfr-index`                             | 任意 | 分冊として属する入口を示す                                                     |
+| `based_on` | 作成済み文書の ID                       | 任意 | 監視・ログ・Runbook の水準の根拠として実際に読んだ作成済み文書の ID を記載する |
 
 ## 5. 本文要件
 
