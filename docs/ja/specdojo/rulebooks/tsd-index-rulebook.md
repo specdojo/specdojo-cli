@@ -42,11 +42,15 @@ Technology Stack Index (TSD Index) Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-共通項目・必須性・型は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と成果物の Frontmatter スキーマに従う。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と成果物の Frontmatter スキーマ（`deliverable-frontmatter.schema.yaml`）を正本とする。
 
-- `type` は `architecture`、`rulebook` は `specdojo:tsd-index-rulebook` とする。
-- `part_of` は任意で、所属するアーキテクチャ文書の ID 配列を記す。
-- `based_on` は直接の根拠となる設計・採用判断、`supersedes` は置き換える旧一覧がある場合に ID 配列で記す。
+| 項目         | 値                                       | 必須 | 説明                                       |
+| ------------ | ---------------------------------------- | ---- | ------------------------------------------ |
+| `type`       | `architecture`                           | ○    | 設計の成果物の種別                         |
+| `rulebook`   | `specdojo:tsd-index-rulebook`            | ○    | 本 rulebook の ID を宣言する               |
+| `part_of`    | 所属するアーキテクチャ文書の ID 配列     | 任意 | 所属するアーキテクチャ文書の ID 配列を記す |
+| `based_on`   | 直接の根拠となる設計・採用判断の ID 配列 | 任意 | 直接の根拠を ID 配列で記す                 |
+| `supersedes` | 置き換える旧一覧の ID 配列               | 任意 | 置き換える旧一覧がある場合に記す           |
 
 ## 5. 本文要件
 

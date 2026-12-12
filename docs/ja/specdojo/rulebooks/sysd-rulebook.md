@@ -43,11 +43,14 @@ System Design Topic Documentation Rulebook
 
 ## 4. 推奨 Frontmatter 項目
 
-共通項目の必須性・型は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-- `type` は `architecture`、`rulebook` は `specdojo:sysd-rulebook`。
-- 子設計の `part_of` は必須とし、hub の ID を参照して子設計一覧と一致させる。
-- `based_on` は設計判断へ直接利用した成果物 ID を任意で示す。
+| 項目       | 値                              | 必須   | 説明                                       |
+| ---------- | ------------------------------- | ------ | ------------------------------------------ |
+| `type`     | `architecture`                  | ○      | 設計の成果物の種別                         |
+| `rulebook` | `specdojo:sysd-rulebook`        | ○      | 本 rulebook の ID を宣言する               |
+| `part_of`  | hub の ID                       | 子設計 | hub の ID を参照して子設計一覧と一致させる |
+| `based_on` | 設計判断へ直接利用した成果物 ID | 任意   | 設計判断へ直接利用した成果物 ID を示す     |
 
 ## 5. 本文要件
 
