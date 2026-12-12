@@ -3,7 +3,11 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GIT_OUTPUT_MAX_BUFFER, gitEnvironment, gitOutput, gitResult } from "../shared/git.js";
-import { resolveSyncBranchTargets, type RegisterBranchTarget } from "../shared/register-branch.js";
+import {
+  resolveRoutineLeaseTarget,
+  resolveSyncBranchTargets,
+  type RegisterBranchTarget,
+} from "../shared/register-branch.js";
 import { loadConfig } from "../shared/specdojo-config.js";
 import { resolveProjectIntegrationBranch } from "./cross-project.js";
 import { validateRegisterEventDocs } from "./events.js";
@@ -176,7 +180,8 @@ export function checkRegisterPush(
 ): RegisterPushCheckResult {
   const targets = resolveSyncBranchTargets(projectId);
   if (!targets.length) return { status: "disabled" };
-  const target = pushCheckTarget(targets, input.remoteRef);
+  const lease = resolveRoutineLeaseTarget(projectId);
+  const target = pushCheckTarget([...targets, ...(lease ? [lease] : [])], input.remoteRef);
   if (!target) {
     const branches = targets.map((entry) => entry.branch).join(", ");
     return { status: "skipped", reason: `${input.remoteRef} is not ${branches}` };

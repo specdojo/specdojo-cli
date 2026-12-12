@@ -11,7 +11,7 @@ import { gitEnvironment } from "../../../src/shared/git.js";
 
 const PROJECT = "sample";
 const DEVELOP = "project/sample/develop";
-const ROUTINE = "project/sample/sync/routine";
+const ROUTINE = "project/sample/sync/routine-reports";
 const REGISTER = "docs/sample/controls/project-register";
 const REPORT = "docs/sample/execution/reports/watch-scan/watch-scan-20261211T150000Z.md";
 const LATER = "docs/sample/execution/reports/watch-scan/watch-scan-20261211T160000Z.md";
@@ -65,7 +65,7 @@ describe("routine records committed before the routine sync migration (PJR-6W0G)
     git(repo, "commit", "-m", "test: initial repository");
     git(repo, "remote", "add", "origin", remote);
     git(repo, "push", "origin", DEVELOP);
-    for (const kind of ["register", "exec-events", "routine"]) {
+    for (const kind of ["register", "exec-events", "routine-reports"]) {
       git(repo, "push", "origin", `${DEVELOP}:refs/heads/project/sample/sync/${kind}`);
     }
     git(repo, "fetch", "origin");
@@ -176,5 +176,24 @@ describe("routine records committed before the routine sync migration (PJR-6W0G)
     expect(stderr.join("")).toContain("failed and was aborted");
     expect(git(repo, "rev-parse", "HEAD")).toBe(head);
     expect(git(repo, "status", "--porcelain")).toBe("");
+  });
+  it("preserves already integrated lease, watch and job records without blocking intake or range guards", async () => {
+    fixture();
+    const base = git(repo, "rev-parse", "HEAD");
+    for (const path of [
+      "routines/leases/rtn-old/old.json",
+      "watch/events/old.json",
+      "runs/job/job-old/old/job-run.json",
+    ]) {
+      developCommit(`docs/sample/execution/${path}`, "legacy record\n");
+    }
+    routineCommit(REPORT, "daily report\n");
+    await register("branch-merge");
+    expect(process.exitCode, stderr.join("")).toBeUndefined();
+    await register("branch-guard", "--range", `${base}..HEAD`);
+    expect(process.exitCode, stderr.join("")).toBeUndefined();
+    expect(git(repo, "show", "HEAD:docs/sample/execution/routines/leases/rtn-old/old.json")).toBe(
+      "legacy record",
+    );
   });
 });
