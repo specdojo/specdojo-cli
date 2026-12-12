@@ -55,10 +55,13 @@ flowchart LR
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。
 
-- `specdojo.type` は `project`、`specdojo.rulebook` は `specdojo:prj-issues-and-approach-rulebook` とします。
-- `specdojo.based_on` には、直接の根拠とした概要・スコープ・前提・制約・依存関係の ID を記載します（なければ `[]`）。
+| 項目       | 値                                          | 必須 | 説明                                                                    |
+| ---------- | ------------------------------------------- | ---- | ----------------------------------------------------------------------- |
+| `type`     | `project`                                   | ○    | プロジェクトの管理文書を表します                                        |
+| `rulebook` | `specdojo:prj-issues-and-approach-rulebook` | ○    | 本 rulebook の ID を宣言します                                          |
+| `based_on` | 直接の根拠とした文書の ID                   | 任意 | 概要・スコープ・前提・制約・依存関係の ID を記載します（なければ `[]`） |
 
 ```yaml
 ---
@@ -75,7 +78,7 @@ specdojo:
 ---
 ```
 
-## 5. 本文構成（標準テンプレ）
+## 5. 本文要件
 
 見出しの骨組みは Frontmatter の `template` を正本とし、次の順序で配置します。
 
@@ -161,7 +164,7 @@ specdojo:
 
 ## 7. 禁止事項
 
-| 項目                                                  | 理由                                       |
+| 禁止事項                                              | 理由                                       |
 | ----------------------------------------------------- | ------------------------------------------ |
 | 設計詳細（DB設計、API設計、画面詳細等）               | プロダクト仕様/設計ドキュメントへ委譲      |
 | “だいたい/適切に” 等の曖昧表現                        | 合意・検証ができない                       |

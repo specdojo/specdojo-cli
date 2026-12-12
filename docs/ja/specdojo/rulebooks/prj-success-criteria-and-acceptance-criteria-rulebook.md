@@ -51,9 +51,13 @@ flowchart LR
 
 ## 4. 推奨 Frontmatter 項目
 
-- 許可キー・必須項目・型は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
-- `type` は `project`、`rulebook` は `specdojo:prj-success-criteria-and-acceptance-criteria-rulebook` とします。
-- `based_on` には根拠とした `prj-scope` と、期待効果の根拠にした `prj-overview` を記載します。成果物カタログに `depends_on` がある場合はその推移閉包内に限定します。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。
+
+| 項目       | 値                                                               | 必須 | 説明                                                                 |
+| ---------- | ---------------------------------------------------------------- | ---- | -------------------------------------------------------------------- |
+| `type`     | `project`                                                        | ○    | プロジェクトの管理文書を表します                                     |
+| `rulebook` | `specdojo:prj-success-criteria-and-acceptance-criteria-rulebook` | ○    | 本 rulebook の ID を宣言します                                       |
+| `based_on` | 根拠とした `prj-scope` と、期待効果の根拠にした `prj-overview`   | 任意 | 成果物カタログに `depends_on` がある場合はその推移閉包内に限定します |
 
 ## 5. 本文要件
 
@@ -118,7 +122,7 @@ flowchart LR
 
 ## 7. 禁止事項
 
-| 項目                                                           | 理由                                                 |
+| 禁止事項                                                       | 理由                                                 |
 | -------------------------------------------------------------- | ---------------------------------------------------- |
 | 業務価値と対応しない成功基準または受入条件                     | 何のための判定か追跡できないため                     |
 | 成果物数、機能数、作業完了率だけを業務価値として扱う           | 利用者や事業に生じる変化を判定できないため           |

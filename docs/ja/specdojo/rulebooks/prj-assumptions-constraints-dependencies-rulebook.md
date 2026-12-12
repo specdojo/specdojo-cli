@@ -58,9 +58,13 @@ flowchart LR
 
 ## 4. 推奨 Frontmatter 項目
 
-- 共通項目の必須性、値・構文、未確定事項の目印は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] を正とし、構造は `deliverable-frontmatter.schema.yaml` に従う。
-- 本系統では `rulebook` に `specdojo:prj-assumptions-constraints-dependencies-rulebook` を必須で指定する。成果物の `type` は本書の `deliverable_type` に従う。
-- `based_on` には、根拠として直接参照したスコープ・憲章などの上位成果物を記載する。計画や技術資料などへの影響先の参照と混同しない。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
+
+| 項目       | 値                                                           | 必須 | 説明                                                                         |
+| ---------- | ------------------------------------------------------------ | ---- | ---------------------------------------------------------------------------- |
+| `type`     | `project`                                                    | ○    | 本書の `deliverable_type` に従う                                             |
+| `rulebook` | `specdojo:prj-assumptions-constraints-dependencies-rulebook` | ○    | 本 rulebook の ID を宣言する                                                 |
+| `based_on` | 根拠として直接参照した上位成果物                             | 任意 | スコープ・憲章などを記載する。計画や技術資料などへの影響先の参照と混同しない |
 
 ## 5. 本文要件
 

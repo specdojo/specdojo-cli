@@ -52,28 +52,17 @@ Project Overview Documentation Rulebook
 
 ## 4. 推奨 Frontmatter 項目
 
-### 4.1. 設定内容
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。項目はすべて `specdojo:` 名前空間配下に置きます。
 
-Frontmatter は共通スキーマに従い、項目はすべて `specdojo:` 名前空間配下に置きます（あわせてドキュメントのメタ情報の記述ルールも参照）。
+| 項目         | 値                                 | 必須 | 説明                                                                                                                             |
+| ------------ | ---------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `type`       | `project`                          | ○    | `project` 固定                                                                                                                   |
+| `rulebook`   | `specdojo:prj-overview-rulebook`   | ○    | 本 rulebook の ID を宣言する                                                                                                     |
+| `based_on`   | 既存の経営方針・制度資料・過去 DEC | 任意 | 根拠として直接参照するものがある場合のみ列挙する                                                                                 |
+| `supersedes` | 旧文書 ID                          | 任意 | 置き換え関係。中心仮説や実現したいことを根本から作り直す場合だけ新文書を作成して旧文書 ID を指定し、旧文書を `deprecated` にする |
 
-- 参照スキーマ: [deliverable-frontmatter.schema.yaml](/docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml)
-- メタ情報標準: [[specdojo:document-metadata-standard]]
-
-| 項目                  | 説明                               | 必須 |
-| --------------------- | ---------------------------------- | ---- |
-| `specdojo.id`         | `<project-id>:prj-overview`        | ○    |
-| `specdojo.type`       | `project` 固定                     | ○    |
-| `specdojo.status`     | `draft` / `ready` / `deprecated`   | ○    |
-| `specdojo.rulebook`   | `specdojo:prj-overview-rulebook`   | ○    |
-| `specdojo.based_on`   | 既存の経営方針・制度資料・過去 DEC | 任意 |
-| `specdojo.supersedes` | 置き換え関係                       | 任意 |
-
-作成・更新後は `npm run lint:fm` と `npm run lint:md` を実行し、エラーが 0 件であることを確認します。`lint:fm` は `type` が本 rulebook の `deliverable_type`（`project`）と一致するかも照合します。
-
-### 4.2. 推奨ルール
-
-- `based_on` は、既存の経営方針・制度資料・過去 DEC など、根拠として直接参照するものがある場合のみ列挙します。
-- 仮説・期待効果・前提条件の見直しは同一文書の改訂とします。中心仮説や実現したいことを根本から作り直す場合だけ新文書を作成して `supersedes` に旧文書 ID を指定し、旧文書を `deprecated` にします。手順と担当 Role code は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「文書の改訂・廃止とライフサイクル変更管理」に従い、置き換えの判断は PO、波及更新の起票は PM が担います。
+- 作成・更新後は `npm run lint:fm` と `npm run lint:md` を実行し、エラーが 0 件であることを確認します。`lint:fm` は `type` が本 rulebook の `deliverable_type`（`project`）と一致するかも照合します。
+- 仮説・期待効果・前提条件の見直しは同一文書の改訂とします。手順と担当 Role code は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「文書の改訂・廃止とライフサイクル変更管理」に従い、置き換えの判断は PO、波及更新の起票は PM が担います。
 - 本書を改訂したら、参照している `prj-stakeholder-register`・`prj-charter`・`prj-scope`・`prj-success-criteria-and-acceptance-criteria` の要約・参照が改訂後の内容と矛盾しないかを確かめます。
 - 本 rulebook の本文要件や期待効果の時間軸を改訂した場合は、`prj-overview-template`・`prj-overview-sample`・`prj-overview-recipe` と、本 rulebook に従う既存プロジェクトの `prj-overview` を追従させます。
 
@@ -164,7 +153,7 @@ Frontmatter は共通スキーマに従い、項目はすべて `specdojo:` 名�
 
 ## 7. 禁止事項
 
-| 項目                                                     | 理由                                                                       |
+| 禁止事項                                                 | 理由                                                                       |
 | -------------------------------------------------------- | -------------------------------------------------------------------------- |
 | 設計詳細（DB設計、API設計等）                            | プロダクト仕様/設計ドキュメントへ委譲                                      |
 | “だいたい/適切に” 等の曖昧表現                           | 合意・検証ができない                                                       |

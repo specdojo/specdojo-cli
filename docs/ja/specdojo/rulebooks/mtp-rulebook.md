@@ -42,11 +42,15 @@ Migration Test Plan (MTP) Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-共通の必須項目・型は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
 
-- `specdojo.type` は `test`、`specdojo.rulebook` は `specdojo:mtp-rulebook` とし、`title` は置かない。
-- `specdojo.based_on` には移行判断に直接使った作成済みの成果物だけを挙げる。成果物カタログに `depends_on` がある場合は、その推移閉包内に限定する。
-- 編集後は `npm run lint:fm` で Frontmatter を rulebook の宣言と照合し、`npm run lint:md` で本文の記法を確かめる。どちらも終了コード 0 で合格とし、エラーは示された宣言値・規則に合わせて直す。
+| 項目       | 値                                   | 必須 | 説明                                                                                             |
+| ---------- | ------------------------------------ | ---- | ------------------------------------------------------------------------------------------------ |
+| `type`     | `test`                               | ○    | 移行テスト計画を表す                                                                             |
+| `rulebook` | `specdojo:mtp-rulebook`              | ○    | 本 rulebook の ID を宣言する                                                                     |
+| `based_on` | 移行判断に直接使った作成済みの成果物 | 任意 | 直接使ったものだけを挙げる。成果物カタログに `depends_on` がある場合は、その推移閉包内に限定する |
+
+`title` は置かない。編集後は `npm run lint:fm` で Frontmatter を rulebook の宣言と照合し、`npm run lint:md` で本文の記法を確かめる。どちらも終了コード 0 で合格とし、エラーは示された宣言値・規則に合わせて直す。
 
 ## 5. 本文要件
 
