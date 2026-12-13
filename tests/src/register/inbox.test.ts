@@ -14,9 +14,13 @@ import {
 import {
   formatRegisterTriageInput,
   registerItemOriginProjects,
+  registerOriginLabelFromConfig,
 } from "../../../src/register/inbox.js";
 import { resolveRegisterOriginProject } from "../../../src/register/cross-project.js";
-import { buildExternalRegisterAddArgs } from "../../../src/register/external-project.js";
+import {
+  buildExternalRegisterAddArgs,
+  rewriteExternalRegisterItemRef,
+} from "../../../src/register/external-project.js";
 import { parseTriageCreated } from "../../../src/register/triage-command.js";
 import { buildValidator, formatErrors } from "../../helpers/schema.js";
 
@@ -160,6 +164,62 @@ describe("受信箱の判定", () => {
     ).toEqual([]);
   });
 
+  it("origin_repository があれば受け手と同じ ID の project も起票元にし、無い記録は今までどおり読む（PJR-ERGC）", () => {
+    const sameId = { ...add("prj-0001"), origin_repository: "coderdojo-lessons-specdojo" };
+    expect(registerItemOriginProjects({}, [sameId], "prj-0001")).toEqual([
+      "prj-0001@coderdojo-lessons-specdojo",
+    ]);
+    // 受け手の external_projects の別名へ引ければ別名で出し、derived_from の別名と 1 つにまとめる。
+    const label = (projectId: string, repository: string): string =>
+      projectId === "prj-0001" && repository === "coderdojo-lessons-specdojo"
+        ? "lessons"
+        : `${projectId}@${repository}`;
+    expect(
+      registerItemOriginProjects(
+        { derivedFrom: ["lessons:PJR-TDCD"] },
+        [sameId],
+        "prj-0001",
+        label,
+      ),
+    ).toEqual(["lessons"]);
+    expect(registerItemOriginProjects({}, [add("prj-0001")], "prj-0001", label)).toEqual([]);
+  });
+
+  it("受け手の external_projects から起票元の別名を引く", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-register-origin-label-"));
+    try {
+      const label = registerOriginLabelFromConfig(join(root, "receiver"), {
+        external_projects: {
+          lessons: { path: "../coderdojo-lessons-specdojo", project_id: "prj-0001" },
+        },
+      });
+      expect(label("prj-0001", "coderdojo-lessons-specdojo")).toBe("lessons");
+      expect(label("prj-0002", "coderdojo-lessons-specdojo")).toBe(
+        "prj-0002@coderdojo-lessons-specdojo",
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("origin_repository は origin_project と組でだけ許し、schema も同じに扱う", () => {
+    const withRepository = { ...add("prj-0001"), origin_repository: "lessons-repo" };
+    expect(validateRegisterEventShape(withRepository, "event")).toEqual([]);
+    expect(
+      validateRegisterEventShape({ ...add(), origin_repository: "lessons-repo" }, "event").join(
+        "\n",
+      ),
+    ).toContain("origin_repository is allowed only with origin_project");
+    expect(
+      validateRegisterEventShape({ ...withRepository, origin_repository: "a b" }, "event").join(
+        "\n",
+      ),
+    ).toContain("origin_repository must be a repository name");
+    const validator = buildValidator("docs/specdojo/schemas/v1/register-events.schema.yaml");
+    expect(validator([withRepository]), formatErrors(validator.errors)).toBe(true);
+    expect(validator([{ ...add(), origin_repository: "lessons-repo" }])).toBe(false);
+  });
+
   it("origin_project は add event だけに許す", () => {
     const triage = { ...add("prj-0002"), action: "triage" };
     expect(validateRegisterEventShape(triage, "event").join("\n")).toContain(
@@ -215,6 +275,43 @@ describe("起票元の記録", () => {
         expect(resolveRegisterOriginProject(undefined)).toBeUndefined();
       },
       { ...CONFIG, current_project: "prj-0002" },
+    );
+  });
+
+  it("外部の project への起票は、相手が同じ ID でも起票元を返す（PJR-ERGC）", async () => {
+    await withRepo(
+      async () => {
+        expect(resolveRegisterOriginProject("lessons")).toBe("prj-0001");
+      },
+      {
+        ...CONFIG,
+        external_projects: { lessons: { path: ".", project_id: "prj-0001" } },
+      },
+    );
+  });
+
+  it("相手にも同じ ID がある起票元の project への参照は、相手の別名へ書き換え、別名が無ければ止める", () => {
+    const shadowed = new Map([
+      ["prj-0001", "lessons"],
+      ["prj-0003", undefined],
+    ]);
+    expect(rewriteExternalRegisterItemRef("prj-0001:PJR-AB12", "dojo", "prj-0001", shadowed)).toBe(
+      "lessons:PJR-AB12",
+    );
+    // 呼び出し元の別名は相手の実 project ID へ、それ以外と ID だけの参照はそのまま渡す。
+    expect(rewriteExternalRegisterItemRef("dojo:PJR-AB12", "dojo", "prj-0001", shadowed)).toBe(
+      "prj-0001:PJR-AB12",
+    );
+    expect(rewriteExternalRegisterItemRef("prj-0002:PJR-AB12", "dojo", "prj-0001", shadowed)).toBe(
+      "prj-0002:PJR-AB12",
+    );
+    expect(rewriteExternalRegisterItemRef("PJR-AB12", "dojo", "prj-0001", shadowed)).toBe(
+      "PJR-AB12",
+    );
+    expect(() =>
+      rewriteExternalRegisterItemRef("prj-0003:PJR-AB12", "dojo", "prj-0001", shadowed),
+    ).toThrow(
+      /Declare this repository in the target's external_projects \(project_id "prj-0003"\)/,
     );
   });
 
@@ -331,6 +428,31 @@ describe("register triage と受信箱の一覧", () => {
       vi.spyOn(process.stdout, "write").mockReturnValue(true);
       await addItem("PJR-CD34", ["--origin-project", "prj-0001"]);
       expect(readEvents(registerDir, "PJR-CD34")[0]?.origin_project).toBeUndefined();
+    });
+  });
+
+  it("別のリポジトリの同じ ID の project からの起票は起票元を残して受信箱に載せる（PJR-ERGC）", async () => {
+    await withRepo(async ({ registerDir }) => {
+      vi.spyOn(process.stdout, "write").mockReturnValue(true);
+      const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+      await addItem("PJR-CD34", [
+        "--origin-project",
+        "prj-0001",
+        "--origin-repository",
+        "coderdojo-lessons-specdojo",
+      ]);
+      expect(stderrText(stderr)).toBe("");
+      expect(readEvents(registerDir, "PJR-CD34")[0]).toMatchObject({
+        origin_project: "prj-0001",
+        origin_repository: "coderdojo-lessons-specdojo",
+      });
+      await runRegister(["build"]);
+      expect(inboxView(registerDir)).toContain("PJR-CD34");
+      expect(inboxView(registerDir)).toContain("prj-0001@coderdojo-lessons-specdojo");
+
+      await addItem("PJR-EF56", ["--origin-repository", "coderdojo-lessons-specdojo"]);
+      expect(process.exitCode).toBe(1);
+      expect(stderrText(stderr)).toContain("--origin-repository requires --origin-project");
     });
   });
 });

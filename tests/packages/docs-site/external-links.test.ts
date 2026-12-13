@@ -4,7 +4,9 @@ import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   classifyDocLink,
+  collectAmbiguousDocIds,
   collectExternalDocLinks,
+  createAmbiguousWikilinkReporter,
   createUnresolvedWikilinkReporter,
   externalEntryHref,
   loadExternalProjectLinkSources,
@@ -177,12 +179,50 @@ describe("collectExternalDocLinks", () => {
 
     const actual = collectExternalDocLinks([source()], warn);
 
+    const link = {
+      alias: "lp",
+      href: "https://github.com/example/lp-specdojo/blob/main/docs/ja/projects/prj-0002/pjr-hepk.md",
+    };
+    // 別名で修飾した id でも同じ文書を引ける（PJR-ERGC）。
     expect(actual).toEqual({
-      "prj-0002:pjr-hepk-lp-content": {
-        alias: "lp",
-        href: "https://github.com/example/lp-specdojo/blob/main/docs/ja/projects/prj-0002/pjr-hepk.md",
+      "prj-0002:pjr-hepk-lp-content": link,
+      "lp:pjr-hepk-lp-content": link,
+    });
+  });
+
+  it("distinguishes an external project that shares the local project ID by its alias and reports the ambiguous id (PJR-ERGC)", () => {
+    writeJson(join(external, ".specdojo/doc-index.json"), {
+      entries: {
+        "prj-0001:pjr-tdcd-notice": "docs/ja/projects/prj-0001/pjr-tdcd.md",
+        "prj-0001:prj-overview": "docs/ja/projects/prj-0001/prj-overview.md",
       },
     });
+    const all = collectExternalDocLinks(
+      [source({ alias: "lessons", projectId: "prj-0001" })],
+      warn,
+    );
+    const localIds = new Set(["prj-0001:prj-overview"]);
+    const links = selectExternalDocLinks(all, localIds);
+
+    // 手元に無い id は今までどおり外部へ、手元にもある id は手元へ、別名の id は外部へ引く。
+    expect(classifyDocLink("prj-0001:pjr-tdcd-notice", localIds, links).kind).toBe("external");
+    expect(classifyDocLink("prj-0001:prj-overview", localIds, links)).toEqual({ kind: "local" });
+    expect(classifyDocLink("lessons:prj-overview", localIds, links)).toEqual({
+      kind: "external",
+      href: "https://github.com/example/lp-specdojo/blob/main/docs/ja/projects/prj-0001/prj-overview.md",
+    });
+
+    const ambiguous = collectAmbiguousDocIds(all, localIds);
+    expect(ambiguous).toEqual({ "prj-0001:prj-overview": "lessons" });
+    const report = createAmbiguousWikilinkReporter(ambiguous, warn);
+    report("prj-0001:prj-overview", "ja/a.md");
+    report("prj-0001:prj-overview", "ja/a.md");
+    report("lessons:prj-overview", "ja/a.md");
+    report("prj-0001:pjr-tdcd-notice", "ja/a.md");
+    expect(warnings).toEqual([
+      'ambiguous wikilink "[[prj-0001:prj-overview]]" in ja/a.md: external project "lessons" has the same id; ' +
+        "linked to the local document. Write [[lessons:prj-overview]] for the external one",
+    ]);
   });
 
   it("scans the project's base_path when the external repository has no doc index", () => {

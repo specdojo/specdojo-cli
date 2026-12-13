@@ -225,6 +225,8 @@ export type CollectExternalDocLinksOptions = {
 };
 
 // 別名ごとに、相手の project の doc id（接頭辞が project_id のもの）を URL へ引く表を作る。
+// 同じ文書を、接頭辞を別名に替えた id（[[<alias>:<id>]]）でも引けるようにする。手元にも同じ
+// project ID がある（別のリポジトリの同じ ID の project）とき、こちらで手元と区別する（PJR-ERGC）。
 // 相手のリポジトリが無い場合（CI で checkout していないなど）は警告して飛ばす。
 export function collectExternalDocLinks(
   sources: readonly ExternalProjectLinkSource[],
@@ -241,17 +243,55 @@ export function collectExternalDocLinks(
     const prefix = `${source.projectId}:`;
     for (const id of Object.keys(entries).sort()) {
       if (!id.startsWith(prefix)) continue;
+      const link = {
+        alias: source.alias,
+        href: externalEntryHref(source.sourceUrl, entries[id]!, options.projectSiteUrl),
+      };
+      const aliasId = `${source.alias}:${id.slice(prefix.length)}`;
+      if (aliasId !== id && !links[aliasId]) links[aliasId] = link;
       if (links[id]) {
         warn(`doc id "${id}" of "${source.alias}" is also declared by "${links[id].alias}"`);
         continue;
       }
-      links[id] = {
-        alias: source.alias,
-        href: externalEntryHref(source.sourceUrl, entries[id]!, options.projectSiteUrl),
-      };
+      links[id] = link;
     }
   }
   return links;
+}
+
+// 手元の doc index と外部の project の両方にある project 修飾の id（別のリポジトリに手元と
+// 同じ ID の project があるとき）を、外部の別名へ引く表にする。wikilink は手元へ引くが、どちらを
+// 指したかを決められないため、書いた文書ごとに曖昧として警告する（PJR-ERGC）。
+export function collectAmbiguousDocIds(
+  links: Readonly<Record<string, ExternalDocLink>>,
+  localIds: ReadonlySet<string>,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(links)
+      .filter(([id, link]) => localIds.has(id) && !id.startsWith(`${link.alias}:`))
+      .map(([id, link]) => [id, link.alias]),
+  );
+}
+
+// 曖昧な id の wikilink を、文書と id の組ごとに 1 回だけ警告する。ビルドは止めない。
+export function createAmbiguousWikilinkReporter(
+  ambiguous: Readonly<Record<string, string>>,
+  warn: Warn = defaultWarn,
+): (id: string, relativePath: string | undefined) => void {
+  const reported = new Set<string>();
+  return (id, relativePath) => {
+    const alias = ambiguous[id];
+    if (!alias) return;
+    const location = relativePath ?? "(unknown)";
+    const key = `${location}\n${id}`;
+    if (reported.has(key)) return;
+    reported.add(key);
+    const localId = id.slice(id.indexOf(":") + 1);
+    warn(
+      `ambiguous wikilink "[[${id}]]" in ${location}: external project "${alias}" has the same id; ` +
+        `linked to the local document. Write [[${alias}:${localId}]] for the external one`,
+    );
+  };
 }
 
 // 手元の doc index にある id は手元の文書を優先し、外部の URL の表から除く（同じリポジトリの

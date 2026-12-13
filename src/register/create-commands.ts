@@ -209,6 +209,10 @@ export function registerCreateCommands(
     "--origin-project <projectId>",
     "Project that sends this item; recorded as origin_project in the add event (set automatically when --project names another project)",
   );
+  addCmd.option(
+    "--origin-repository <name>",
+    "Repository of --origin-project when it is another repository; recorded as origin_repository in the add event (set automatically when --project names an external project)",
+  );
   addCmd.option("--force", "Overwrite existing ticket file", false);
   addCmd.option(
     "--dry-run",
@@ -349,6 +353,10 @@ export function registerCreateCommands(
       if (!dependencyItem) throw new Error(`Failed to read item ${displayId}`);
       validateRegisterDependencies(paths, dependencyItem);
       const originProject = opts.originProject?.trim();
+      const originRepository = opts.originRepository?.trim();
+      if (originRepository && !originProject) {
+        throw new Error("--origin-repository requires --origin-project");
+      }
       const addEvent = buildRegisterEvent({
         afterContent: content,
         filename: ticketFilename,
@@ -356,8 +364,11 @@ export function registerCreateCommands(
         action: "add",
         actor: registerEventActor(opts),
         reason: opts.reason?.trim() || "item added",
-        // 受け手の project 自身を起票元として残さない。
-        ...(originProject && originProject !== paths.projectId ? { originProject } : {}),
+        // 受け手の project 自身を起票元として残さない。ただし別のリポジトリの同じ ID の project
+        // から来た起票（origin_repository がある）は、受信箱で見分けるため残す（PJR-ERGC）。
+        ...(originProject && (originProject !== paths.projectId || originRepository)
+          ? { originProject, ...(originRepository ? { originRepository } : {}) }
+          : {}),
       });
       if (!addEvent) throw new Error(`Failed to build add event for ${displayId}`);
       if (opts.dryRun) {
