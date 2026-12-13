@@ -17,6 +17,8 @@ export const MINIMUM_EXTERNAL_REGISTER_VERSION = "0.4.2";
 export const MINIMUM_EXTERNAL_SOURCE_VERSION = "0.4.5";
 export const MINIMUM_EXTERNAL_REGISTER_SYNC_VERSION = "0.10.0";
 export const MINIMUM_EXTERNAL_BATCH_VERSION = "0.12.0";
+// 相手の add event に起票元（origin_project）を残せる版。受信箱（PJR-H9JD）を入れる版に合わせる。
+export const MINIMUM_EXTERNAL_ORIGIN_VERSION = "0.17.0";
 
 export type ExternalRegisterAddOptions = {
   project?: string;
@@ -47,6 +49,7 @@ export type ExternalRegisterAddOptions = {
   topic?: string;
   by?: string;
   reason?: string;
+  originProject?: string;
   force?: boolean;
   dryRun?: boolean;
   commit?: boolean;
@@ -135,6 +138,7 @@ export function buildExternalRegisterAddArgs(
   }
   addValue(args, "--by", opts.by);
   addValue(args, "--reason", opts.reason);
+  addValue(args, "--origin-project", opts.originProject);
   if (opts.force) args.push("--force");
   if (opts.dryRun) args.push("--dry-run");
   args.push("--commit");
@@ -285,10 +289,21 @@ export function delegateExternalRegisterAdd(
     );
   }
 
+  let originForwarded = opts;
+  if (opts.originProject && !versionAtLeast(version, MINIMUM_EXTERNAL_ORIGIN_VERSION)) {
+    // 古い相手は --origin-project を知らず起票ごと失敗するため、起票元を渡さずに続ける。
+    process.stderr.write(
+      `WARN: external project ${alias} uses SpecDojo ${version}; the origin project is not recorded ` +
+        `(${MINIMUM_EXTERNAL_ORIGIN_VERSION} or newer is required), so the item does not appear in its inbox.\n`,
+    );
+    const { originProject: _originProject, ...withoutOrigin } = opts;
+    originForwarded = withoutOrigin;
+  }
+
   let tempDir: string | undefined;
   let result: SpawnSyncReturns<string>;
   try {
-    let forwarded = opts;
+    let forwarded = originForwarded;
     if (batchItems) {
       const items = batchItems.map(({ sectionContents, ...item }) => {
         const raw: Record<string, unknown> = {};
@@ -310,7 +325,7 @@ export function delegateExternalRegisterAdd(
       tempDir = mkdtempSync(join(tmpdir(), "specdojo-external-batch-"));
       const batch = join(tempDir, "batch.yaml");
       writeFileSync(batch, dump({ items }), { mode: 0o600 });
-      forwarded = { ...opts, batch };
+      forwarded = { ...originForwarded, batch };
     }
     result = runTarget(buildExternalRegisterAddArgs(alias, externalProject, forwarded));
   } finally {

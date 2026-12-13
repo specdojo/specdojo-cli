@@ -605,6 +605,7 @@ specdojo schedule strategy generate \
 | `register reject`         | 項目を却下にし、個票を `deprecated` にする     | `specdojo register reject --project prj-0001 --id PJR-001`                  |
 | `register defer`          | 項目を延期にする                               | `specdojo register defer --project prj-0001 --id PJR-001`                   |
 | `register reopen`         | 終了済み項目を再オープンする                   | `specdojo register reopen --project prj-0001 --id PJR-001`                  |
+| `register triage`         | 受信箱の項目に仕分けを記録する                 | `specdojo register triage --id PJR-001 --note "理由" --by <actor>`          |
 | `register renumber`       | 重複・衝突した PJR-ID を未使用の ID へ移す     | `specdojo register renumber --project prj-0001 --id PJR-0137 --to PJR-0140` |
 | `register history`        | 追記型 event と旧 Git 履歴から変更を再構成する | `specdojo register history --project prj-0001 --since 2026-08-01`           |
 | `register branch-merge`   | 専用ブランチを現在のブランチへ一方向に取り込む | `specdojo register branch-merge --project prj-0001`                         |
@@ -628,6 +629,7 @@ specdojo schedule strategy generate \
 | `--completed <datetime>`     | 完了・却下日時（タイムゾーン付き RFC 3339）。省略時は実行時刻       | `close` / `reject`                               |
 | `--by <actor>`               | 名簿または予約一覧の actor を追記型 event に記録する                | `add` / 更新 / 遷移コマンド                      |
 | `--reason <text>`            | event の理由を記録（`wait` では `block_reason` も更新）             | `add` / 更新 / 遷移コマンド                      |
+| `--origin-project <id>`      | 起票元の project を add event の `origin_project` に記録する        | `add`                                            |
 | `--conclusion <text>`        | 終端時の結論を記録・更新（`update` では `-` で削除）                | `add` / `update` / 終端コマンド                  |
 | `--block-reason <text>`      | `waiting` の理由を更新（`-` で削除）                                | `update`                                         |
 | `--approach <approach>`      | 個票の進め方を指定（`update` では `-` で削除）                      | `add` / `update`                                 |
@@ -684,6 +686,8 @@ specdojo exec run --project prj-0001 --register <PJR-ID> --worktree
 - カタログ設定済みで対象が未登録の場合、パスと rulebook を両方明示した場合だけカタログなしと同じ解決を使います。未指定なら従来のエラーで停止します。カタログにある対象ではカタログの宣言を優先します。
 
 `register add --type epic --track <track>` は track ごとの仕事を起票します。type は `epic` / `todo` / `question` / `risk` / `issue` / `change-request` / `decision` / `note` / `handoff` です。`handoff` は `open` と `done` だけを使い、`register close` で `done` にします。`start` / `wait` / `review` / `reject` / `defer` は、個票と event を書く前にエラー終了します。`register build` は `generated/pjr-handoffs.md` に受け取り待ちと受け取り済みの handoff を表示します。epic は todo と同じ状態を使い、通常終端は `done`、例外終端は `rejected` / `deferred` です。track は Frontmatter の `track` に保存し、`update --track` で置換します。英小文字・数字・ハイフン（先頭は英小文字か数字）の識別子が必須で、削除やほかの type への指定は拒否します。旧 timeline への登録は不要です。add・update・build は epic どうしの track 重複を拒否し、build は依存循環も検出します。任意の `domains` は反復可能な `--domain` で指定し、ほかの type への指定は拒否します。子 todo は `register add --type todo --from <epic-id>` で関連付けます。`register build` は `generated/pjr-epic-items.md` に epic ごとの直接の子項目と状態を表示し、別 project の子を project 修飾 ID で識別します。子のない epic も表示し、孫の再帰表示や epic の自動 close は行いません。完了は子項目と schedule を材料に人が判断します。
+
+project 間の受信箱: `register add --project <別の project>` は、起票した側の project を add event の `origin_project` に自動で残します（`--origin-project <id>` で明示も可。受け手自身の ID は残しません）。外部の project への起票では、相手の SpecDojo が 0.17.0 以上のときだけ渡し、古い相手には渡さずに警告します。`register build` は、`origin_project` か、`derived_from` が別の project の項目（`<project>:PJR-XXXX`）を指す `open` の項目のうち、`triage` event の無いものを `generated/pjr-inbox.md` に起票の古い順で表示します。`register triage --id <ID> --note <text> [--priority-proposal high|medium|low] [--created <ID>:question|handoff] --by <actor>` は、個票の `入力` 節へ仕分けの 1 行（優先度の案・理由・起票した項目）を足し、`triage` event を残します。状態・`priority`・autopilot は変えません。受信箱に無い項目（よそから来ていない・`open` でない・仕分け済み）は終了コード 1 で拒否します。別 project の `--project` は指定できず、受け手の作業場所で実行します。agent を起こす仕分けは「orchestrator」の `orchestrator inbox-triage` を参照してください。
 
 `item_type: note` の `open` は継続して更新できる記録を表します。使い終わった note は `register close --id <id> --conclusion <text>` で `done` にします。`--conclusion` は必須で、移した先または古くなった理由を書きます。`--status` を省いた場合も `done` になり、`decided` など他の状態や結論の省略は終了コード 1 で拒否します。`register reject` / `register defer` も終了コード 1 で拒否し、使い終わった note は close で done にするよう案内します。`register build` の状態別一覧では done の note は open の一覧から外れ、必要になれば `register reopen` で `open` に戻せます。対応・回答・判断が必要な場合は `todo` / `question` / `decision` など目的に合う別の `item_type` で起票します。本文の追記や修正には `register update` を使用できます。
 
@@ -1755,6 +1759,23 @@ specdojo orchestrator handoff --project prj-0001 --by specdojo-orchestrator --co
 | `-m, --message <message>` | `--commit` の commit メッセージを上書きする（繰り返し可）                                       |
 
 起票は `register add --type handoff` に組み立てた章を `--section` / `--section-file` で渡して行うため、event・生成ビュー・commit の扱いは `register add` と同じです。ID はコマンドが 1 回だけ決めて `--id` で渡すため、`--dry-run` でも個票と event のファイル名は同じ ID を示します。開いている（受け取り待ちの）handoff がほかにあるときは、その ID と題を標準エラー出力に示してから起票します。受け取った側は、読んだ後に受け取った主体を `--by` にして `register close` します。
+
+`orchestrator inbox-triage` は、受信箱（`generated/pjr-inbox.md` と同じ判定の、よその project から来た未仕分けの `open` の項目）について、受け手のオーケストレーターの agent を非対話で起こし、仕分けだけを記帳します。agent は読み取り専用で、個票を標準入力で受け取り、仕分けの案を `<inbox-triage>` の JSON で標準出力に返します。コマンドは案のうち question・handoff の起票（各 3 件まで、`register add --from <項目> --commit`）と優先度の案（`register triage --commit`）だけを記帳します。autopilot・状態遷移・`priority`・成果物や `src` の変更・コマンドの実行・知らない操作を含む案は、その項目ごと拒否します。agent の実行中に作業ツリーのファイルが変わったときは、何も記帳せずに残りの項目も止めます。判定と記録の詳細は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「よその project から来た項目を仕分ける（受信箱）」を参照してください。
+
+```bash
+specdojo orchestrator inbox-triage --project prj-0001 --dry-run
+specdojo orchestrator inbox-triage --project prj-0001 --by <review-agent> --max-items 3
+```
+
+| オプション               | 内容                                                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| `--by <nickname>`        | 仕分けの案を出す agent。名簿の読み取り専用の agent（`mode: review`）に限る              |
+| `--max-items <n>`        | 1 回に仕分ける件数の上限（1〜20）。既定は 3。受信箱の古い順に選ぶ                       |
+| `--timeout-seconds <n>`  | agent 1 回の時間の上限（1〜3600 秒）。既定は 600                                        |
+| `--exec-defaults <path>` | agent の起動コマンド（`command_template`）を読む exec-defaults                          |
+| `--dry-run`              | agent を起こさず、今回仕分ける項目だけを表示する。`--by` を付けると名簿と起動も確かめる |
+
+すべて仕分けたときは終了コード 0、拒否・失敗した項目があるときは 2、コマンド自体の異常は 1 を返します。拒否・失敗した項目は受信箱に残ります。別の仕分けが走っている間は何もせずに終わります。routine の例は配布物の `templates/routines/rtn-orchestrator-inbox-triage.yaml`（`action.kind: specdojo`、既定 `enabled: false`）です。
 
 routine `rtn-nightly-integration-tests`（毎晩 4 時）が `job-nightly-integration-tests` を起動します。job は `task.steps` と `lock_wait_seconds` を使い、実行中の run がプロジェクト実行ロックを持つ間は最大 3 時間待ちます。時間切れは失敗ではなく延期として記録されます。任意のシェルのコマンドを流せる routine の action は用意していません。
 

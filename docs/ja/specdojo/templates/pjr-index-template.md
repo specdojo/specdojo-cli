@@ -44,6 +44,7 @@ Project Register
 - [[_PROJECT_ID_:pjr-dependent-items|登録項目の実行依存]]
 - [[_PROJECT_ID_:pjr-epic-items|epic ごとの子項目]]
 - [[_PROJECT_ID_:pjr-handoffs|引き継ぎ（handoff）の一覧]]
+- [[_PROJECT_ID_:pjr-inbox|受信箱（よそから来た未仕分けの項目）]]
 
 ### 2.2. controls 全体の派生管理ビュー
 

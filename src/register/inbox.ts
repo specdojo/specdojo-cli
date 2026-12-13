@@ -1,0 +1,136 @@
+// project 間の受信箱（PJR-H9JD）。よその project から来た open の項目のうち、受け手がまだ
+// 仕分けていないものを集め、`register build` の派生ビューと `orchestrator inbox-triage` に渡す。
+//
+// - よそから来た: add event の `origin_project` が受け手と違う project を指す項目。
+//   `register add --project <別の project>` が起票した側を自動で残す。古い起票は記録を持たないため、
+//   `derived_from` が別の project の項目（`<project>:PJR-XXXX`）を指す項目も含める。
+// - 仕分け済み: event に `triage` が 1 件でもある項目。`register triage` だけが書く。
+import { existsSync, readFileSync } from "node:fs";
+import type { RegisterItemView, RegisterPaths } from "./command-types.js";
+import {
+  readRegisterEventsFromContent,
+  registerEventFilePath,
+  type RegisterEventV1,
+} from "./events.js";
+import { setRegisterInput } from "./input.js";
+import { VALID_PRIORITIES, type PjrItem } from "./item.js";
+
+export const REGISTER_INBOX_VIEW = "pjr-inbox.md";
+export const REGISTER_INBOX_TEMPLATE = "pjr-inbox-template.md";
+
+const FOREIGN_ITEM_REF_RE = /^([a-z0-9][a-z0-9-]*):(PJR-[0-9A-Z]{4})$/;
+
+export type RegisterInboxEntry = {
+  view: RegisterItemView;
+  origins: string[];
+};
+
+export function readRegisterItemEvents(paths: RegisterPaths, id: string): RegisterEventV1[] {
+  const eventPath = registerEventFilePath(paths.projectRegisterPath, id);
+  if (!existsSync(eventPath)) return [];
+  return readRegisterEventsFromContent(readFileSync(eventPath, "utf8"), eventPath);
+}
+
+/** 項目の起票元のうち、受け手と違う project を古い順・重複なしで返す。 */
+export function registerItemOriginProjects(
+  item: Pick<PjrItem, "derivedFrom">,
+  events: readonly RegisterEventV1[],
+  receivingProjectId: string,
+): string[] {
+  const origins: string[] = [];
+  const push = (projectId: string | undefined): void => {
+    if (projectId && projectId !== receivingProjectId && !origins.includes(projectId)) {
+      origins.push(projectId);
+    }
+  };
+  push(events.find((event) => event.action === "add")?.origin_project);
+  for (const ref of item.derivedFrom ?? []) push(FOREIGN_ITEM_REF_RE.exec(ref)?.[1]);
+  return origins;
+}
+
+export function isRegisterItemTriaged(events: readonly RegisterEventV1[]): boolean {
+  return events.some((event) => event.action === "triage");
+}
+
+/** 受信箱の項目（よそから来た・open・未仕分け）を起票の古い順に返す。 */
+export function collectRegisterInboxEntries(
+  paths: RegisterPaths,
+  views: readonly RegisterItemView[],
+): RegisterInboxEntry[] {
+  const entries: { entry: RegisterInboxEntry; added: string }[] = [];
+  for (const view of views) {
+    if (view.item.status !== "open" || !view.ticketPath) continue;
+    const events = readRegisterItemEvents(paths, view.id);
+    if (isRegisterItemTriaged(events)) continue;
+    const origins = registerItemOriginProjects(view.item, events, paths.projectId);
+    if (origins.length === 0) continue;
+    const added = events.find((event) => event.action === "add")?.ts ?? view.item.registeredAt;
+    entries.push({ entry: { view, origins }, added });
+  }
+  return entries
+    .sort((a, b) =>
+      a.added === b.added
+        ? a.entry.view.id < b.entry.view.id
+          ? -1
+          : 1
+        : a.added < b.added
+          ? -1
+          : 1,
+    )
+    .map(({ entry }) => entry);
+}
+
+export type RegisterTriageRecord = {
+  date: string;
+  by: string;
+  currentPriority: string;
+  priorityProposal?: string;
+  note: string;
+  created: readonly { id: string; type: string }[];
+};
+
+/** 個票の「入力」へ足す仕分けの 1 行。優先度は案として書き、frontmatter の priority は変えない。 */
+export function formatRegisterTriageInput(record: RegisterTriageRecord): string {
+  const body: string[] = [];
+  if (record.priorityProposal) {
+    body.push(`優先度の案は ${record.priorityProposal}（今は ${record.currentPriority}）`);
+  }
+  if (record.note.trim()) body.push(`理由: ${record.note.trim().replace(/\s+/g, " ")}`);
+  if (record.created.length > 0) {
+    body.push(`起票: ${record.created.map((item) => `${item.id}（${item.type}）`).join("、")}`);
+  }
+  return `仕分け（${record.date}、${record.by}）: ${body.join("。") || "仕分けのみ"}`;
+}
+
+/**
+ * 仕分けを個票へ書いた後の内容を返す。受信箱に無い項目（よそから来ていない・open でない・
+ * 仕分け済み）は拒否し、同じ項目を二重に仕分けない。
+ */
+export function applyRegisterTriage(opts: {
+  paths: RegisterPaths;
+  view: RegisterItemView;
+  events: readonly RegisterEventV1[];
+  content: string;
+  record: RegisterTriageRecord;
+}): string {
+  const { view } = opts;
+  if (isRegisterItemTriaged(opts.events)) {
+    throw new Error(`${view.id} is already triaged; the inbox does not triage an item twice.`);
+  }
+  if (view.item.status !== "open") {
+    throw new Error(`${view.id} is not in the inbox: status is "${view.item.status}", not open.`);
+  }
+  if (registerItemOriginProjects(view.item, opts.events, opts.paths.projectId).length === 0) {
+    throw new Error(`${view.id} is not in the inbox: it did not come from another project.`);
+  }
+  const proposal = opts.record.priorityProposal;
+  if (proposal !== undefined && !(VALID_PRIORITIES as readonly string[]).includes(proposal)) {
+    throw new Error(
+      `Invalid priority proposal: "${proposal}". Must be one of: ${VALID_PRIORITIES.join(", ")}`,
+    );
+  }
+  return setRegisterInput(opts.content, [
+    ...(view.item.inputs ?? []),
+    formatRegisterTriageInput(opts.record),
+  ]);
+}
