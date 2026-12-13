@@ -28,7 +28,7 @@ Schedule は「いつ・誰が・どの順で作業するか」を定義する�
 - strategy を更新する場合は、DCT・Timeline・strategy の `approach_rules`・Kata の grade・標準 strategy profile を入力とする `schedule strategy generate` を使用する。
 - Schedule の `owner` には Role code のみを記載し、人間の実行主体との対応は `pm-members.yaml`、agent との対応は `.specdojo/agent-members.yaml` で管理する。
 
-## 2. 位置づけと用語定義
+## 2. 用語定義
 
 | 用語          | 意味                                                                                           |
 | ------------- | ---------------------------------------------------------------------------------------------- |
