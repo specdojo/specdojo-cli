@@ -1,5 +1,5 @@
-import { displayWidth, padEndDisplay } from "../shared/text.js";
 import { replaceTicketSection } from "./section.js";
+import { formatTable } from "./table-format.js";
 import {
   WORK_TABLE_NOTE_HEADERS,
   WORK_TABLE_NO_HEADERS,
@@ -97,45 +97,6 @@ export function validateWorkEdit(edit: WorkEdit): WorkEdit {
 
 function columnIndex(header: string[], names: readonly string[]): number {
   return header.findIndex((cell) => names.includes(cell));
-}
-
-function alignmentOf(separatorCell: string): "left" | "right" | "center" | "none" {
-  const left = separatorCell.startsWith(":");
-  const right = separatorCell.endsWith(":");
-  if (left && right) return "center";
-  if (right) return "right";
-  return left ? "left" : "none";
-}
-
-function padCell(text: string, width: number, align: ReturnType<typeof alignmentOf>): string {
-  const space = width - displayWidth(text);
-  if (space <= 0) return text;
-  if (align === "right") return " ".repeat(space) + text;
-  if (align === "center") {
-    const leftSpace = Math.floor(space / 2);
-    return " ".repeat(leftSpace) + text + " ".repeat(space - leftSpace);
-  }
-  return padEndDisplay(text, width);
-}
-
-// prettier の表の整形と同じく、列ごとに最も広いセルへ表示幅をそろえる（区切り行は最小 3）。
-function formatTable(header: string[], separator: string[], rows: string[][]): string[] {
-  const aligns = header.map((_, index) => alignmentOf(separator[index] ?? "---"));
-  const widths = header.map((cell, index) =>
-    Math.max(3, displayWidth(cell), ...rows.map((row) => displayWidth(row[index] ?? ""))),
-  );
-  const render = (cells: string[]) =>
-    `| ${header.map((_, index) => padCell(cells[index] ?? "", widths[index] ?? 3, aligns[index] ?? "none")).join(" | ")} |`;
-  const separatorLine = `| ${aligns
-    .map((align, index) => {
-      const width = widths[index] ?? 3;
-      if (align === "center") return `:${"-".repeat(width - 2)}:`;
-      if (align === "left") return `:${"-".repeat(width - 1)}`;
-      if (align === "right") return `${"-".repeat(width - 1)}:`;
-      return "-".repeat(width);
-    })
-    .join(" | ")} |`;
-  return [render(header), separatorLine, ...rows.map(render)];
 }
 
 function normalizeLine(line: string): string {

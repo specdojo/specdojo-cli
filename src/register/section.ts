@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
+import { formatMarkdownTables } from "./table-format.js";
 import type { Heading, Root, RootContent } from "mdast";
 
 type HeadingNode = Heading & {
@@ -210,7 +211,12 @@ export function replaceTicketSections(
   let updated = content;
   const changedNames: string[] = [];
   for (const section of sections) {
-    const result = replaceTicketSection(updated, section.name, section.content);
+    // 表を含む章は prettier の整形どおりの列幅で書く（pre-commit の prettier 検査で止めない）。
+    const result = replaceTicketSection(
+      updated,
+      section.name,
+      formatMarkdownTables(section.content),
+    );
     updated = result.content;
     if (result.changed) changedNames.push(section.name);
   }
