@@ -10,7 +10,9 @@ import { detectHostOs, hostOsLabel, type HostOs } from "../init/environment.js";
 import { defaultNoticeSource, evaluateRepositoryNotices } from "../notice/command.js";
 import { pendingNotices, type NoticeEvaluation } from "../notice/notice.js";
 import { platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
-import { specdojoRootDir } from "../shared/specdojo-config.js";
+import { collectRegisterInboxEntries, REGISTER_INBOX_VIEW } from "../register/inbox.js";
+import { loadRegisterItems, resolveRegisterPaths } from "../register/register.js";
+import { loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
 
 export type CheckStatus = "ok" | "missing" | "warn" | "info";
 
@@ -221,6 +223,40 @@ function collectNoticeChecks(): DoctorCheck[] {
   }
 }
 
+/**
+ * 設定の各 project の受信箱（`register build` が `generated/pjr-inbox.md` を作る判定と同じ
+ * `collectRegisterInboxEntries`）に項目があれば、project ごとに 1 行の注意を出す（PJR-5425）。
+ * 0 件の project は出さない。
+ */
+export function inboxDoctorChecks(projectIds: readonly string[]): DoctorCheck[] {
+  const checks: DoctorCheck[] = [];
+  for (const projectId of projectIds) {
+    try {
+      const paths = resolveRegisterPaths({ project: projectId });
+      const count = collectRegisterInboxEntries(paths, loadRegisterItems(paths)).length;
+      if (count === 0) continue;
+      checks.push({
+        name: `inbox ${projectId}`,
+        status: "warn",
+        detail: `${count} item(s) from other projects are not triaged yet`,
+        hint: `read ${REGISTER_INBOX_VIEW} (npx specdojo register build --project ${projectId}), then start, file a question, or reject each item`,
+      });
+    } catch {
+      // 登録簿を読めない project は、受信箱の注意を出さずに他の検査を続ける。
+    }
+  }
+  return checks;
+}
+
+function collectInboxChecks(): DoctorCheck[] {
+  try {
+    const { config } = loadConfig(specdojoRootDir());
+    return inboxDoctorChecks(Object.keys(config?.projects ?? {}));
+  } catch {
+    return [];
+  }
+}
+
 const MARK: Record<CheckStatus, string> = { ok: "ok", missing: "NG", warn: "!!", info: "--" };
 
 export function formatDoctorReport(checks: DoctorCheck[]): string {
@@ -240,7 +276,11 @@ export function formatDoctorReport(checks: DoctorCheck[]): string {
 
 /** `specdojo doctor` の本体。検査の結果を出力し、欠けた前提があれば終了コードを 1 にする。 */
 export function runDoctorCommand(options: DoctorOptions): void {
-  const checks = [...runDoctorChecks(options, defaultDoctorContext()), ...collectNoticeChecks()];
+  const checks = [
+    ...runDoctorChecks(options, defaultDoctorContext()),
+    ...collectNoticeChecks(),
+    ...collectInboxChecks(),
+  ];
   process.stdout.write(formatDoctorReport(checks));
   if (checks.some((check) => check.status === "missing")) process.exitCode = 1;
 }
