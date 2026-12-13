@@ -197,7 +197,7 @@ specdojo register update --project prj-0001 --id PJR-XXXX \
 | 対象の状態       | todo・issue で `open`、依存が止めていない                                                                                                                              | 相手の `register update`                         |
 | 1 日 10 件       | 計画の項目が 10 件以下（`plan draft` が拒否）。管理する全 project の event のうち、その日に `coordinator-orchestrator` が `autopilot` を `approved` にした数が 10 未満 | `plan draft` と `grant`（全 project を読める側） |
 
-上限の値は統括の設定 `coordinator.limits.daily_autopilot`（既定 10）に置きます。その日は計画の日付（統括の `run.register_date_timezone`）で、数えるのは管理する全 project の refs にある event です。相手の側は自分の project の event しか読めず全体の数を確かめられないため、上限は確かめません。相手の側で上限を持たせるかは、統括の本文と agent の設定（子の todo の 5 番）で決めます。
+上限の値は統括の設定 `coordinator.limits.daily_autopilot`（既定 10）に置きます。その日は計画の日付（統括の `run.register_date_timezone`）で、数えるのは管理する全 project の refs にある event です。相手の側は自分の project の event しか読めず全体の数を確かめられないため、上限は確かめません。相手の側では上限を持たせません。統括の本文（`templates/coordinator/skills/coordinator-orchestrator/SKILL.md`）が上限を示して少なめに選ぶ、`plan draft` と `grant` が数える、の 2 段で守ります。
 
 実装での決め事は次のとおりです。
 
@@ -217,6 +217,8 @@ project ごとの同時件数は、付与して終わっていない項目の数
 | 成果物と src の変更      | 統括の agent の設定（書き込みを `prj-0000` の `base_path` に限る）と、exec の `--by` で `coordinator-orchestrator` を拒否（claim・実行の主体にしない）           |
 | push・リリース           | 統括の agent の設定で `git push`・`guarded-push`・`git tag`・`npm publish` を拒否。`guarded-push` は対話型オーケストレーター専用のまま                           |
 | 統括自身による計画の承認 | `plan approve` が `--by` に名簿の `human` を求め、統括の agent の設定で `plan approve`・`register close` を拒否                                                  |
+
+統括の agent の設定の案は `templates/coordinator/` にあります。claude は `claude/settings.coordinator.json`（`permissions.allow` の `Edit`・`Write` を統括の project の `base_path` に限り、`permissions.deny` で `git push`・`guarded-push`・`git tag`・`npm publish`・`register close`・`coordinator plan approve`・`exec` を拒否）、codex は `codex/coordinator.rules`（`prefix_rule` の `forbidden`）と sandbox の書き込み範囲で表します。
 
 `--by` は認証ではないため、agent が人の名前を名乗ることはコマンドだけでは止められません。名乗りを止めるのは統括の agent の設定（Bash の拒否の型）で、コマンドの検査は誤りと取り違えを止める役です。
 
@@ -336,7 +338,7 @@ FRTY の子として、次の順に起票します。cli の変更は `feature/c
 | 2   | 管理する project の宣言と `coordinator collect` | `coordinator.manages`・`coordinated_by` の schema と検査、refs から同じ形で読む、JSON と表の出力             | なし | hard   |
 | 3   | 実行計画の decision と承認の記録                | `plan draft`・`plan approve`、決定内容の表の書式、要約値、期限                                               | 2    | medium |
 | 4   | 承認つきの autopilot の付与                     | `register update --approval-ref` と project・リポジトリをまたぐ委譲、相手の側の検査、`grant` と上限          | 1・3 | hard   |
-| 5   | 統括の本文（skill）と agent の設定              | 統括の skill、書き込みと Bash の拒否の設定、運用メモ                                                         | 4    | medium |
+| 5   | 統括の本文（skill）と agent の設定              | 統括の skill、書き込みと Bash の拒否の設定、運用メモ。`templates/coordinator/` に作成済み（PJR-V6A8）        | 4    | medium |
 | 6   | 移せることの結合テスト                          | 「移せることを確かめる結合テストの観点」の表                                                                 | 2・4 | hard   |
 | 7   | `prj-0000` の初期設定と routine                 | specdojo-specdojo への `prj-0000` の配置、epic・sch-milestones、計画と付与の routine。設定は人が変える       | 5    | medium |
 | 8   | 複数の project の dashboard                     | `collect` の結果を使った project をまたぐ進み具合の表示                                                      | 2    | medium |
