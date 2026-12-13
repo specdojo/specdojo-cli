@@ -4,6 +4,13 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.17.1] - 2026-12-13
+
+### 不具合修正
+
+- `notice apply --commit` と、`register add`・`register update` の `--section`・`--section-file`・`--batch` が、表を含む節を prettier の整形どおりの列幅で書くようにしました。日本語を含むセルでも列幅がそろいます。これまでは作業内容の表の列幅がそろわず、pre-commit で `prettier --check` を流すリポジトリでは移行のお知らせの起票の commit が止まっていました（PJR-TDCD）。
+- `execution: human` のタスクなどを claim したときの result が `runs/<出どころ>/<タスク ID>/<タスク ID>/` とタスク ID を繰り返し、長いタスク ID で push の前の検査（path-too-long、160 文字）に止まっていた不具合を直しました。固定の名前の run は `runs/<出どころ>/<タスク ID>/fixed/` に作り、文書 ID と claim し直しで同じ result を使い直す扱いは変えません。作る result が 160 文字を超えるときは、claim がイベントも記録も書かずに止まります。昔の `<タスク ID>/<タスク ID>/` はそのまま読め、`exec shorten-run-dirs`（記録の移行の入口の `run-dirs` 段）で `fixed/` へ移せます（PJR-XSZY）。
+
 ## [0.17.0] - 2026-12-13
 
 ### 追加
