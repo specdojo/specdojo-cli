@@ -1632,7 +1632,7 @@ specdojo routine run --project prj-0001 --due --dry-run
 
 Job の実行・review 記録（`runs/job/`）、見張りの events・diagnoses・制御記録（`watch/`）、routine の失敗記録は作業ツリーへ保存し、Git に入れません。読み返し・`exec watch`・Job の idempotency と checkpoint はこの手元の記録を読みます。review 付き Job は成果物だけを commit・review し、受理した実行の記録を呼び出し元へ写してから worktree を撤去します。新しい clone へは記録を共有しないため、clone 間の二重実行防止には routine の lease を使います。
 
-報告は `routine publish --project <id> [--date YYYY-MM-DD]` が、手元の `reports/` の未公開ファイルをまとめて commit・push します。日付は UTC の当日が既定で、報告本文の対象日とは別の公開枠です。外部スケジューラから夜間処理の最後などに 1 日 1 回呼びます。
+報告は `routine publish --project <id> [--date YYYY-MM-DD]` が、手元の `reports/` の未公開ファイルのうち、共有の状態の報告だけをまとめて commit・push します。見張り・`night-orchestrator`・`trace stale --report` の報告は手元の状態の報告で、`.gitignore`（`config init` の既定の除外）で外すため、git status に出ず公開されません。すでに追跡している報告は `register branch-guard` の範囲のため index から外さず、追跡を続けます。日付は UTC の当日が既定で、報告本文の対象日とは別の公開枠です。外部スケジューラから夜間処理の最後などに 1 日 1 回呼びます。
 
 - 公開先は lease ブランチ名に `-reports` を付けた別ブランチ（既定 `project/<project-id>/sync/routine-reports`）です。統合ブランチから新しく作るため、旧 routine ブランチの未統合 lease commit も取り込みません。
 - 報告と `reports/.published/<UTC日付>.json` を同じ commit に入れ、同日中の再実行・別 clone からの実行は追加 commit を作りません。公開後に増えた報告は次の日の公開へ回します。変更が無ければ commit しません。複数 clone で競合したときは先に公開した snapshot を採用します。必要な報告は公開を担当する clone へ集めてから実行してください。

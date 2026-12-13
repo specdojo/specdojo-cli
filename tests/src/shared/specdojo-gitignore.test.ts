@@ -38,6 +38,9 @@ describe("gitignorePatternsForLayouts", () => {
       "specs/prj-0001/execution/runs/job/",
       "specs/prj-0001/execution/routines/failures/",
       "specs/prj-0001/execution/runs/**/post-integration.log",
+      "specs/prj-0001/execution/reports/watch-scan/",
+      "specs/prj-0001/execution/reports/night-orchestrator/",
+      "specs/prj-0001/execution/reports/trace-stale/",
     ]);
   });
 
@@ -60,6 +63,9 @@ describe("gitignorePatternsForLayouts", () => {
       "docs/ops/run/runs/job/",
       "docs/ops/run/routines/failures/",
       "docs/ops/run/runs/**/post-integration.log",
+      "docs/ops/run/reports/watch-scan/",
+      "docs/ops/run/reports/night-orchestrator/",
+      "docs/ops/run/reports/trace-stale/",
     ]);
   });
 
