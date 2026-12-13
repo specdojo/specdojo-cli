@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { toRecordPath } from "./record-root.js";
 import { dump } from "../shared/yaml.js";
 import { formatWithPrettier } from "../shared/markdown-format.js";
 import { extractJsonText } from "../shared/agent-response.js";
@@ -746,7 +747,10 @@ export async function renderDoneCriteriaDetail(
   detail: GradeDoneCriteriaDetail,
   detailPath: string,
 ): Promise<string> {
-  const schemaRef = relative(dirname(detailPath), resolveSpecdojoPath(DONE_CRITERIA_SCHEMA))
+  const schemaRef = relative(
+    dirname(toRecordPath(detailPath)),
+    toRecordPath(resolveSpecdojoPath(DONE_CRITERIA_SCHEMA)),
+  )
     .split(sep)
     .join("/");
   // grade の結果と同じく、commit hook の prettier と同じ中身で書く（PJR-E338）。

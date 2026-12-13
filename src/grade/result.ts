@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, relative, sep } from "node:path";
+import { toRecordPath } from "./record-root.js";
 import { dump } from "../shared/yaml.js";
 import { formatWithPrettier } from "../shared/markdown-format.js";
 import { resolveSpecdojoPath } from "../docs/template-resolution.js";
@@ -58,7 +59,10 @@ const GRADE_RESULT_SCHEMA = "docs/specdojo/schemas/v1/grade-result.schema.yaml";
 // prettier が単引用符へ書き換えるため、整えずに書くと hook の前後で中身が変わり、review の
 // 統合が非対象の変更で止まる（PJR-G09A・PJR-E338）。
 export async function renderGradeResult(result: GradeResult, path: string): Promise<string> {
-  const schemaRef = relative(dirname(path), resolveSpecdojoPath(GRADE_RESULT_SCHEMA))
+  const schemaRef = relative(
+    dirname(toRecordPath(path)),
+    toRecordPath(resolveSpecdojoPath(GRADE_RESULT_SCHEMA)),
+  )
     .split(sep)
     .join("/");
   const rendered = `# yaml-language-server: $schema=${schemaRef}\n${dump(result, {
