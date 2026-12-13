@@ -14,7 +14,7 @@ specdojo:
 
 Coordinator Orchestrator Design Guide
 
-複数の project の登録簿をまとめて読み、1 日分の実行計画を作り、利用者が承認した計画の項目にだけ autopilot を付ける統括オーケストレーター（`coordinator-orchestrator`）の設計を説明します。管理する project の宣言（`coordinator.manages`・`coordinated_by`）と `coordinator collect` は実装済みです（PJR-QYGZ）。`coordinator plan draft`・`plan approve` も実装済みです（PJR-QP49）。`register update --approval-ref`・project とリポジトリをまたぐ付与の委譲・`coordinator grant`・`coordinator.limits` も実装済みです（PJR-4H83）。それ以外の新しく足すコマンドと設定は案で、実装に合わせて書き直します。
+複数の project の登録簿をまとめて読み、1 日分の実行計画を作り、利用者が承認した計画の項目にだけ autopilot を付ける統括オーケストレーター（`coordinator-orchestrator`）の設計を説明します。管理する project の宣言（`coordinator.manages`・`coordinated_by`）と `coordinator collect` は実装済みです（PJR-QYGZ）。`coordinator plan draft`・`plan approve` も実装済みです（PJR-QP49）。`register update --approval-ref`・project とリポジトリをまたぐ付与の委譲・`coordinator grant`・`coordinator.limits` も実装済みです（PJR-4H83）。統括の project を新しいリポジトリへ移せることは結合テストで確かめました（PJR-555V）。それ以外の新しく足すコマンドと設定は案で、実装に合わせて書き直します。
 
 **対象読者**
 
@@ -281,8 +281,8 @@ prj-0002 のリポジトリには、統括を指す別名と `coordinated_by` �
 
 1. 統括の routine を止め、開いている計画を `decided` か `rejected` にします。
 2. [[specdojo:project-move-guide|プロジェクト移行ガイド]] の手順で `prj-0000` を新しいリポジトリ（例: `../specdojo-coordinator`）へ移します。project の ID は変えません。
-3. 新しいリポジトリの設定で、`prj-0001` を `external_projects` の別名（例: `prj-0001` → `../specdojo-specdojo`）として宣言します。`manages` の値は別名にそろえれば書き換えずに済みます。
-4. specdojo-specdojo の `prj-0001` の `coordinated_by` を、新しいリポジトリを指す別名に書き換えます。prj-0002 の側も別名の `path` を書き換えます。
+3. 新しいリポジトリの設定で、`prj-0001` を `external_projects` の別名（例: `prj-0001` → `../specdojo-specdojo`）として宣言します。別名を移す前の `manages` の値と同じ名前にすれば、`manages` と collect の `ref` は変わりません。
+4. specdojo-specdojo の `projects` から `prj-0000` を外し、新しいリポジトリを指す別名を `external_projects` に足します。別名の名前は移す前の `coordinated_by.project` の値（`prj-0000`）にします。`coordinated_by` は書き換えずに済み、移す前に付けた `approval_ref`（`prj-0000:PJR-XXXX`）も同じ宣言から引けます。違う名前にすると、古い参照は統括を指さなくなり、相手の側の検査が拒否します。`projects` に `prj-0000` を残したままでは同じ名前の別名を置けません。prj-0002 の側は別名の `path` だけを書き換えます。
 5. `coordinator collect --format json` の結果を移す前と比べ、`ref` と項目がそろうことを確かめます。
 
 統括の記録は `prj-0000` の中だけにあり、各 project の側には起票と autopilot の event（`approval_ref` は `coordinated_by.project` の値で書いた `<project>:PJR-XXXX`）だけが残ります。project の ID を変えないため、移した後も古い参照を同じ宣言から引けます。
@@ -298,7 +298,7 @@ prj-0002 のリポジトリには、統括を指す別名と `coordinated_by` �
 | 宣言の誤り         | `coordinated_by` の無い project、2 つの値が同じ鍵になる `manages` は拒否する                                   |
 | 上限と承認         | 11 件目、承認の無い計画、期限切れ、要約値の不一致、人でない close の計画を拒否する                             |
 
-テストは一時ディレクトリに 3 つの Git リポジトリを作り、`register add` の別のリポジトリへの委譲のテストと同じく、相手の CLI として `dist/specdojo.js` を起動します。
+テストは一時ディレクトリに 3 つの Git リポジトリを作り、`register add` の別のリポジトリへの委譲のテストと同じく、相手の CLI として `dist/specdojo.js` を起動します（`tests/src/coordinator/move.integration.test.ts`、PJR-555V）。2 つのリポジトリで済む確かめは、collect（QYGZ）・計画（QP49）・付与（4H83）の結合テストに任せます。
 
 ## 7. 実行のされ方と各 project の設定
 
