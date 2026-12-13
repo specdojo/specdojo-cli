@@ -188,6 +188,32 @@ $defs:
           $ref: "#/$defs/Repo"
       run:
         $ref: "#/$defs/Run"
+      coordinator:
+        description: >-
+          Declares this project as a coordinator. manages lists the projects it reads with
+          coordinator collect: project ids in projects or aliases in external_projects. The CLI
+          rejects values that name neither, the coordinator itself, and two values that resolve to
+          the same (project_id, repository).
+        type: object
+        additionalProperties: false
+        required: [manages]
+        properties:
+          manages:
+            type: array
+            minItems: 1
+            uniqueItems: true
+            items:
+              $ref: "#/$defs/NonEmptyString"
+      coordinated_by:
+        description: >-
+          The coordinator project that manages this project: a project id in projects or an alias
+          in external_projects. Must not be the project itself.
+        type: object
+        additionalProperties: false
+        required: [project]
+        properties:
+          project:
+            $ref: "#/$defs/NonEmptyString"
   Reference:
     type: object
     additionalProperties: false

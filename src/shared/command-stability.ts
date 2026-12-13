@@ -34,6 +34,7 @@ export const commandStability: Readonly<Record<string, CommandStability>> = {
   grade: "experimental",
   devcontainer: "experimental",
   orchestrator: "experimental",
+  coordinator: "experimental",
   "night-orchestrator": "experimental",
   agent: "experimental",
   git: "experimental",

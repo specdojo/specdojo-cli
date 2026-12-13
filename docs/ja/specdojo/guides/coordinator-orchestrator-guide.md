@@ -14,7 +14,7 @@ specdojo:
 
 Coordinator Orchestrator Design Guide
 
-複数の project の登録簿をまとめて読み、1 日分の実行計画を作り、利用者が承認した計画の項目にだけ autopilot を付ける統括オーケストレーター（`coordinator-orchestrator`）の設計を説明します。この文書は実装前の設計で、新しく足すコマンドと設定は案です。実装に合わせて書き直します。
+複数の project の登録簿をまとめて読み、1 日分の実行計画を作り、利用者が承認した計画の項目にだけ autopilot を付ける統括オーケストレーター（`coordinator-orchestrator`）の設計を説明します。管理する project の宣言（`coordinator.manages`・`coordinated_by`）と `coordinator collect` は実装済みです（PJR-QYGZ）。それ以外の新しく足すコマンドと設定は案で、実装に合わせて書き直します。
 
 **対象読者**
 
@@ -92,12 +92,12 @@ flowchart LR
 
 ### 2.2. 新しく足すコマンド
 
-| コマンド                   | 主なオプション                                                                                                  | 出力                                                                                                                                 |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `coordinator collect`      | `--project prj-0000`、`--status open,in-progress,waiting,review`、`--format table\|json`、`--date <YYYY-MM-DD>` | 管理する全 project の項目の一覧。JSON は「全 project の open な項目をまとめて読む」の列。読めない project は `unreadable` の行と理由 |
-| `coordinator plan draft`   | `--project prj-0000`、`--date <YYYY-MM-DD>`、`--input <file>`（統括が選んだ項目と理由の YAML）、`--dry-run`     | 計画の decision（`PJR-XXXX`）を `prj-0000` に起票し、ID を出力。`--input` の項目を collect の結果と照らし、上限を超える案は拒否      |
-| `coordinator plan approve` | `--project prj-0000`、`--id <計画の PJR-ID>`、`--by <人>`、`--reason <text>`                                    | 計画の表の要約値（sha256）を `--reason` の先頭に入れて `register close` し、`decided` にする。`--by` が名簿の `human` でなければ拒否 |
-| `coordinator grant`        | `--project prj-0000`、`--plan <計画の PJR-ID>`、`--dry-run`                                                     | 計画の各項目の付与の結果（`granted`・`skipped`・`refused` と理由）。付与は 1 件ずつ相手の project に commit                          |
+| コマンド                   | 主なオプション                                                                                              | 出力                                                                                                                                 |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `coordinator collect`      | `--project prj-0000`、`--status open,in-progress,waiting,review`、`--format table\|json`                    | 管理する全 project の項目の一覧。JSON は「全 project の open な項目をまとめて読む」の列。読めない project は `unreadable` の行と理由 |
+| `coordinator plan draft`   | `--project prj-0000`、`--date <YYYY-MM-DD>`、`--input <file>`（統括が選んだ項目と理由の YAML）、`--dry-run` | 計画の decision（`PJR-XXXX`）を `prj-0000` に起票し、ID を出力。`--input` の項目を collect の結果と照らし、上限を超える案は拒否      |
+| `coordinator plan approve` | `--project prj-0000`、`--id <計画の PJR-ID>`、`--by <人>`、`--reason <text>`                                | 計画の表の要約値（sha256）を `--reason` の先頭に入れて `register close` し、`decided` にする。`--by` が名簿の `human` でなければ拒否 |
+| `coordinator grant`        | `--project prj-0000`、`--plan <計画の PJR-ID>`、`--dry-run`                                                 | 計画の各項目の付与の結果（`granted`・`skipped`・`refused` と理由）。付与は 1 件ずつ相手の project に commit                          |
 
 統括の本文（skill）は `collect` の JSON を読み、期限・優先度・依存・epic の `due_on`・`sch-milestones.yaml` から選んで `plan draft` の `--input` を書きます。選ぶ判断は agent に置き、検査はコマンドに置きます。
 
@@ -121,27 +121,33 @@ flowchart LR
 }
 ```
 
+管理される側は `coordinated_by.project` で統括を指します（書き方は「specdojo-specdojo の中に置く」）。設定の読み込みは、`projects` の ID でも `external_projects` の別名でもない値、自分自身を指す値、`manages` の値の重複を理由とともに拒否します。
+
 ### 3.2. 同じ形で読む
 
-- `collect` は、同じリポジトリの project も `external_projects` の project も、Git の refs（統合ブランチと、`sync` を有効にした project の register のブランチ）から読みます。`externalItemIds` と同じ読み方で、作業ツリーの途中の変更や、他の run の worktree の状態に左右されません。
-- 読んだ project ごとに `(project_id, repository)` を鍵にします。`repository` は `repositoryName` と同じく主の作業ツリーのディレクトリ名です。
-- `manages` の 2 つの値が同じ鍵に解決されたら、設定の誤りとして止めます。同じ ID の別のリポジトリの project（ERGC の場合）は鍵が違うため、別の行として読みます。
-- 項目の表示の ID は `<label>:PJR-XXXX` とし、`label` は同じリポジトリなら project ID、別のリポジトリなら `external_projects` の別名です。受信箱の `registerOriginLabelFromConfig` と同じ規則です。
+- `collect` は、同じリポジトリの project も `external_projects` の project も、Git の refs（統合ブランチと、`sync` を有効にした project の register のブランチのローカルとリモート追跡）から読みます。refs の選び方は `externalItemIds` と共通（`src/register/ref-snapshot.ts` の `existingRegisterRefs`）で、作業ツリーの途中の変更や、他の run の worktree の状態に左右されません。同じ項目が複数の ref にあるときは、event の記録が長い方を使います。
+- 読んだ project ごとに `(project_id, repository)` を鍵にします。表示の `repository` は `repositoryName` と同じく主の作業ツリーのディレクトリ名で、鍵の比較には主の作業ツリーの実パスを使います（ディレクトリ名が同じ別のリポジトリを取り違えないため）。
+- `manages` の 2 つの値が同じ鍵に解決されたら、何も読まずに設定の誤りとして止めます。同じ ID の別のリポジトリの project（ERGC の場合）は鍵が違うため、別の行として読みます。
+- 項目の表示の ID は `<label>:PJR-XXXX` とし、`label` は `manages` に書いた値（同じリポジトリなら project ID、別のリポジトリなら `external_projects` の別名）です。
+- 読めない project は `unreadable` の行と理由を出し、他の project を読み続けます。終了コードは、すべて読めたら 0、読めない project があれば 2、宣言の誤りは 1 です。
 
 ### 3.3. 出力の列
 
-| 列                                             | 内容                                                                           |
-| ---------------------------------------------- | ------------------------------------------------------------------------------ |
-| `ref`                                          | `<label>:PJR-XXXX`                                                             |
-| `project_id`                                   | 項目の project の ID                                                           |
-| `repository`                                   | 項目のリポジトリの名前                                                         |
-| `type`・`status`                               | 種類と状態                                                                     |
-| `priority`・`difficulty`・`due_on`・`start_on` | 個票の値                                                                       |
-| `depends_on`                                   | 依存と、依存が止めているかどうか（`registerDependencyBlockReason` と同じ判定） |
-| `epic`                                         | 親の epic（`derived_from` の epic）                                            |
-| `autopilot`                                    | `approved` か空。付けた主体と `approval_ref`                                   |
-| `inbox`                                        | 受信箱に載っている（未仕分け）か                                               |
-| `last_event`                                   | 最後の event の時刻と action                                                   |
+| 列                                             | 内容                                                                                                                              |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `ref`                                          | `<label>:PJR-XXXX`                                                                                                                |
+| `project_id`                                   | 項目の project の ID                                                                                                              |
+| `repository`                                   | 項目のリポジトリの名前                                                                                                            |
+| `id`・`title`                                  | 項目の ID と題                                                                                                                    |
+| `type`・`status`                               | 種類と状態                                                                                                                        |
+| `priority`・`difficulty`・`due_on`・`start_on` | 個票の値。無いものは `null`                                                                                                       |
+| `depends_on`                                   | `refs`（依存）・`blocked`・`reason`。止めているかは `registerDependencyBlockReason` と同じ判定（`dependencyBlockReason`）         |
+| `epic`                                         | 親の epic（`derived_from` のうち種類が epic の参照）                                                                              |
+| `autopilot`                                    | `value`（`approved` か `null`）・`by`（付けた主体）・`approval_ref`（承認の参照。付与の入口ができるまで `null`）                  |
+| `inbox`                                        | `listed`（受信箱に載っている未仕分けか）・`origins`（起票元）。`collectRegisterInboxEntries` と同じ判定（`registerInboxOrigins`） |
+| `last_event`                                   | 最後の event の `ts`・`action`・`actor`                                                                                           |
+
+JSON は、この列の行（`rows`）に加えて、project ごとの読んだ ref と commit（`projects`）を持ちます。計画の案は「入力」に、この commit を書きます。読めない project の行は `ref`（`<label>:`）・`project_id`・`repository`・`status: "unreadable"`・`reason` だけを持ちます。
 
 ## 4. 実行計画と承認の記録
 

@@ -108,6 +108,21 @@ export function isRegisterItemTriaged(events: readonly RegisterEventV1[]): boole
   return events.some((event) => event.action === "triage");
 }
 
+/**
+ * 項目が受信箱に載る（よそから来た・open・未仕分け）なら起票元を、載らないなら undefined を返す。
+ * `collectRegisterInboxEntries` と `coordinator collect` が同じ判定に使う。
+ */
+export function registerInboxOrigins(
+  item: Pick<PjrItem, "status" | "derivedFrom">,
+  events: readonly RegisterEventV1[],
+  receivingProjectId: string,
+  originLabel: RegisterOriginLabel = defaultRegisterOriginLabel,
+): string[] | undefined {
+  if (item.status !== "open" || isRegisterItemTriaged(events)) return undefined;
+  const origins = registerItemOriginProjects(item, events, receivingProjectId, originLabel);
+  return origins.length > 0 ? origins : undefined;
+}
+
 /** 受信箱の項目（よそから来た・open・未仕分け）を起票の古い順に返す。 */
 export function collectRegisterInboxEntries(
   paths: RegisterPaths,
@@ -118,9 +133,8 @@ export function collectRegisterInboxEntries(
   for (const view of views) {
     if (view.item.status !== "open" || !view.ticketPath) continue;
     const events = readRegisterItemEvents(paths, view.id);
-    if (isRegisterItemTriaged(events)) continue;
-    const origins = registerItemOriginProjects(view.item, events, paths.projectId, originLabel);
-    if (origins.length === 0) continue;
+    const origins = registerInboxOrigins(view.item, events, paths.projectId, originLabel);
+    if (!origins) continue;
     const added = events.find((event) => event.action === "add")?.ts ?? view.item.registeredAt;
     entries.push({ entry: { view, origins }, added });
   }
