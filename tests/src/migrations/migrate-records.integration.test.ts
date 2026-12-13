@@ -12,11 +12,7 @@ import {
   type RecordsMigrationContext,
 } from "../../../src/migrations/migrate-records.js";
 import { loadNotices, noticeConditionsApply } from "../../../src/notice/notice.js";
-import {
-  itemNamedRunIdentifier,
-  resolveRunRecordRef,
-  taskRecordPaths,
-} from "../../../src/shared/run-records.js";
+import { resolveRunRecordRef, taskRecordPaths } from "../../../src/shared/run-records.js";
 import { pushSyncBranchesForProject } from "../../../src/register/branch-push.js";
 import { gitEnvironment } from "../../../src/shared/git-environment.js";
 import { checkRegisterGuard, mergeRegisterBranch } from "../../../src/shared/register-merge.js";
@@ -230,8 +226,8 @@ describe("migrateRecords", () => {
     ).toBe("ignored log\n");
     expect(existsSync(join(f.root, EXECUTION, "exec/events/PJR-CD34"))).toBe(true);
     expect(noticeApplies(f.context)).toBe(false);
-    // The schedule run named by its task ID took `<started_at>-<identifier of the old name>`.
-    const scheduleRun = `${SCHEDULE_ITEM}/20260701T152315Z-${itemNamedRunIdentifier(SCHEDULE_TASK)}`;
+    // The run-dirs stage moves the schedule run named by its task ID to `fixed` (PJR-XSZY).
+    const scheduleRun = `${SCHEDULE_ITEM}/fixed`;
     expect(existsSync(join(f.root, SCHEDULE_ITEM, SCHEDULE_TASK))).toBe(false);
     expect(readFileSync(join(f.root, scheduleRun, "result.md"), "utf8")).toContain(
       `plan_ref: ${scheduleRun.slice(EXECUTION.length + 1)}/plan.md`,
@@ -255,12 +251,7 @@ describe("migrateRecords", () => {
 
     migrateRecords(f.context, { dryRun: false });
 
-    const moved = join(
-      f.root,
-      SCHEDULE_ITEM,
-      `20260701T152315Z-${itemNamedRunIdentifier(SCHEDULE_TASK)}`,
-      "plan.md",
-    );
+    const moved = join(f.root, SCHEDULE_ITEM, "fixed", "plan.md");
     expect(existsSync(oldPlan)).toBe(false);
     expect(resolveRunRecordRef(oldPlan)).toBe(moved);
     expect(taskRecordPaths(f.execution, SCHEDULE_TASK).plan).toBe(moved);

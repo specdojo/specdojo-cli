@@ -1,4 +1,6 @@
 import { type Command } from "commander";
+import { existsSync } from "node:fs";
+import { isAbsolute, relative, resolve } from "node:path";
 import {
   assertValidExecActor,
   loadConfig,
@@ -17,7 +19,8 @@ import {
 } from "./events.js";
 import { finalizeResultSectionsForDeliverable, targetDocIdsForScheduledTask } from "./plans.js";
 import { activateResolvedProjectPaths, resolveProjectPaths } from "./project.js";
-import { resetResultForClaim, scaffoldResult } from "./results.js";
+import { RUN_RECORD_PATH_BUDGET } from "./record-path-budget.js";
+import { resetResultForClaim, scaffoldResult, scaffoldResultPath } from "./results.js";
 import { recordPathForRead, recordRef } from "./run-records.js";
 import { buildInitialStateFromStrategy } from "./schedule/initial.js";
 import {
@@ -350,6 +353,57 @@ export function ensureActorCanClaimNext(
   return false;
 }
 
+type ClaimRecordInput = {
+  schedulePath: string;
+  executionPath: string;
+  state: LoadedExecState;
+  taskId: string;
+};
+
+function claimExecution(opts: ClaimRecordInput) {
+  const scheduleNode = opts.state.schedule.nodes.get(opts.taskId);
+  return resolveTaskExecution(
+    scheduleNode?.local_id,
+    opts.taskId,
+    buildPhaseModeIndex(opts.schedulePath),
+    scheduleNode?.phase_suffix,
+    scheduleNode?.phase_set,
+  );
+}
+
+// A human task has no plan; an agent task points its result at the plan it already has.
+function claimPlanRef(opts: ClaimRecordInput, execution: string): string | undefined {
+  return execution === "agent"
+    ? recordRef(opts.executionPath, recordPathForRead(opts.executionPath, "plan", opts.taskId))
+    : undefined;
+}
+
+/**
+ * Stop a claim before any event or record is written when the result it would create exceeds
+ * the record path budget relative to the repository root (PJR-XSZY). The push check rejects
+ * such a path, so a claim that wrote it would leave the project unpushable.
+ */
+export function assertClaimRecordPathBudget(opts: ClaimRecordInput & { repoRoot?: string }): void {
+  const planRef = claimPlanRef(opts, claimExecution(opts));
+  const resultPath = scaffoldResultPath({
+    executionPath: opts.executionPath,
+    taskId: opts.taskId,
+    ...(planRef ? { planRef } : {}),
+  });
+  if (existsSync(resultPath)) return;
+  const repoPath = relative(opts.repoRoot ?? specdojoRootDir(), resolve(resultPath)).replaceAll(
+    "\\",
+    "/",
+  );
+  // A record outside the repository is not pushed, so the budget does not apply.
+  if (repoPath.startsWith("../") || isAbsolute(repoPath)) return;
+  if (repoPath.length > RUN_RECORD_PATH_BUDGET) {
+    throw new Error(
+      `claim record path is ${repoPath.length} characters; maximum is ${RUN_RECORD_PATH_BUDGET} relative to the repository root: ${repoPath}. Shorten the task ID or the execution path before claiming`,
+    );
+  }
+}
+
 export async function scaffoldClaimResult(opts: {
   schedulePath: string;
   executionPath: string;
@@ -377,13 +431,8 @@ export async function scaffoldClaimResult(opts: {
     scheduleNode?.phase_suffix,
     scheduleNode?.phase_set,
   );
-  const execution = resolveTaskExecution(
-    localId,
-    opts.taskId,
-    phaseModeIndex,
-    scheduleNode?.phase_suffix,
-    scheduleNode?.phase_set,
-  );
+  const execution = claimExecution(opts);
+  const planRef = claimPlanRef(opts, execution);
   const finalizeSections =
     approach === "finalize" || approach === "bootstrap-finalize"
       ? finalizeResultSectionsForDeliverable(opts.catalogPath ?? "", localId, approach)
@@ -402,14 +451,7 @@ export async function scaffoldClaimResult(opts: {
     taskId: opts.taskId,
     mode,
     projectId: opts.projectId,
-    ...(execution === "agent"
-      ? {
-          planRef: recordRef(
-            opts.executionPath,
-            recordPathForRead(opts.executionPath, "plan", opts.taskId),
-          ),
-        }
-      : {}),
+    ...(planRef ? { planRef } : {}),
     agent: opts.actor,
     startedAt: opts.startedAt,
     execution,
@@ -480,6 +522,7 @@ export async function runLockedEventCommand(
       event.meta = { ...event.meta, ...check.meta };
     }
     if (action.type === "claim") {
+      assertClaimRecordPathBudget({ schedulePath, executionPath, state, taskId });
       const plannedOwner = state.schedule.nodes.get(taskId)?.owner;
       const claimOwner = resolveClaimOwner(resolvedOpts, actor, roster, plannedOwner);
       const cpm = computeCpm(state.schedule, schedulePath);

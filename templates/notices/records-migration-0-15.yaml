@@ -15,8 +15,8 @@ applies_when:
     - files_match: "{execution_path}/runs/job/*/job-*/*"
     - files_match: "{execution_path}/runs/job/JBR-*/**/*"
     # 0.14 の形: 項目 ID をそのまま名前にした run（run ID がタスク ID の昔の schedule の run など）。
-    # 移した後の run のディレクトリは数字（UTC）で始まる。
-    - files_match: "{execution_path}/runs/schedule/*/[!0-9]*/*"
+    # 移した後の run のディレクトリは数字（UTC）か固定の名前の run の `fixed` で始まる（PJR-XSZY）。
+    - files_match: "{execution_path}/runs/schedule/*/[!0-9f]*/*"
     - files_match: "{execution_path}/runs/register/*/PJR-????/*"
     # 0.14 の形: exec/events の直下の event、jobs/runs の Job の状態、exec/stops の直下の stop
     - dir_has_direct_files: "{execution_path}/exec/events"

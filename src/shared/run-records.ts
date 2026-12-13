@@ -80,14 +80,27 @@ export function jobRunId(jobId: string, scheduledAt: string, idempotencyHash: st
 }
 
 /**
+ * Directory of the fixed-name run, whose run ID is its item ID (PJR-XSZY). `exec claim`
+ * creates it for a human task (and an agent task without a run record) and reuses it when the
+ * task is claimed again. The constant name keeps the path short whatever the task ID length.
+ */
+export const FIXED_RUN_DIRECTORY = "fixed";
+
+/** Whether a run ID names the item's fixed-name run. Legacy Job runs (`JBR-…`) keep their name. */
+function isFixedNameRun(item: string, run: string): boolean {
+  return run.toLowerCase() === item.toLowerCase() && !LEGACY_JOB_RUN_ID.test(run);
+}
+
+/**
  * Directory name of a run below its item directory (PJR-ZXC8). A run ID that starts with the
  * item ID (`PJR-AB12-<UTC>-<rand>` under `PJR-AB12/`, `job-x-<UTC>-<hash>` under `job-x/`)
- * drops the repeated item ID so the path stays within the Windows 260-character limit. Other
- * run IDs are kept as they are.
+ * drops the repeated item ID so the path stays within the Windows 260-character limit. A run
+ * ID equal to the item ID takes `FIXED_RUN_DIRECTORY` (PJR-XSZY). Other run IDs are kept.
  */
 export function runDirectoryName(itemId: string, runId: string): string {
   const item = pathSegment(itemId);
   const run = pathSegment(runId);
+  if (isFixedNameRun(item, run)) return FIXED_RUN_DIRECTORY;
   const prefix = `${item}-`;
   if (
     run.length <= prefix.length ||
@@ -237,8 +250,9 @@ export function runRecordPaths(
   const short = join(itemDirectory, runDirectoryName(itemId, runId));
   const legacy = join(itemDirectory, pathSegment(runId));
   const directory = short !== legacy && !existsSync(short) && existsSync(legacy) ? legacy : short;
+  if (existsSync(directory)) return recordPathsIn(directory);
   // A run named by its item ID may have moved to `<UTC>-<identifier>` (PJR-0E58).
-  return recordPathsIn(movedItemNamedRun(itemDirectory, basename(directory)) ?? directory);
+  return recordPathsIn(movedItemNamedRun(itemDirectory, basename(legacy)) ?? directory);
 }
 
 export function recordIdentity(taskId: string, origin?: RunOrigin) {
@@ -428,8 +442,10 @@ export function isRunRecordPath(path: string): boolean {
 export function recordStem(path: string): string {
   if (!isRunRecordPath(path)) return basename(path).replace(/-(plan|result)\.md$/, "");
   const run = basename(dirname(path));
-  if (!SHORT_RUN_DIRECTORY.test(run)) return run;
   const item = basename(dirname(dirname(path)));
+  // The fixed-name run keeps the stem it had as `<item>/<item>/` (PJR-XSZY).
+  if (run === FIXED_RUN_DIRECTORY) return item;
+  if (!SHORT_RUN_DIRECTORY.test(run)) return run;
   const recorded = recordedRunId(dirname(path));
   if (recorded && isRunDirectoryOf(item, recorded, run)) return recorded;
   return `${item}-${run}`;

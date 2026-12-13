@@ -45,6 +45,7 @@ import {
   resolveSchedulerStrategy,
   runLockedEventCommand,
   runReleaseAllBlocked,
+  assertClaimRecordPathBudget,
   scaffoldClaimResult,
   type LockedEventAction,
 } from "./core.js";
@@ -700,6 +701,7 @@ export function registerExecCommands(program: Command): void {
         ev.meta.owner_override = true;
       }
 
+      assertClaimRecordPathBudget({ schedulePath, executionPath, state, taskId: next });
       const out = writeEventFile(schedulePath, ev);
       // Await the scaffold (it formats the result with Prettier asynchronously). Firing it without
       // awaiting leaks a promise that can read/write the result after the caller tears down its

@@ -299,6 +299,29 @@ export function withoutApproachGuidance(content: string): string {
   return content;
 }
 
+type ResultLocationInput = {
+  executionPath: string;
+  taskId: string;
+  planRef?: string;
+  origin?: TaskOrigin;
+  runId?: string;
+  stem?: string;
+};
+
+function scaffoldResultStem(opts: ResultLocationInput): string {
+  const { planRef } = opts;
+  return opts.stem ?? (planRef && isRunRecordPath(planRef) ? recordStem(planRef) : opts.taskId);
+}
+
+/** Path `scaffoldResult` writes for these inputs, without writing anything. */
+export function scaffoldResultPath(opts: ResultLocationInput): string {
+  const { executionPath, taskId, planRef } = opts;
+  return planRef && isRunRecordPath(planRef)
+    ? resultForPlan(resolveRunPlanRef(executionPath, planRef))
+    : taskRecordPaths(executionPath, taskId, opts.runId ?? scaffoldResultStem(opts), opts.origin)
+        .result;
+}
+
 export async function scaffoldResult(opts: {
   executionPath: string;
   taskId: string;
@@ -325,11 +348,8 @@ export async function scaffoldResult(opts: {
   if (approach === "condense" && (mode !== "edit" || opts.targets?.length !== 1)) {
     throw new Error("condense requires edit mode and exactly one target");
   }
-  const stem = opts.stem ?? (planRef && isRunRecordPath(planRef) ? recordStem(planRef) : taskId);
-  const resultPath =
-    planRef && isRunRecordPath(planRef)
-      ? resultForPlan(resolveRunPlanRef(executionPath, planRef))
-      : taskRecordPaths(executionPath, taskId, opts.runId ?? stem, opts.origin).result;
+  const stem = scaffoldResultStem(opts);
+  const resultPath = scaffoldResultPath(opts);
 
   // Idempotent: claim and exec run can both reach this; never clobber an in-progress result.
   if (existsSync(resultPath)) {
