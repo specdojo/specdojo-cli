@@ -238,7 +238,8 @@ function targetSpecdojoExecutable(repoRoot: string): { command: string; args: st
   );
 }
 
-function realRepositoryRoot(rootDir: string): string {
+/** 主の作業ツリーの実パス（linked worktree は主の作業ツリーへ、symlink は実パスへ寄せる）。 */
+export function realRepositoryRoot(rootDir: string): string {
   const root = repositoryIdentityRoot(rootDir);
   try {
     return realpathSync(root);

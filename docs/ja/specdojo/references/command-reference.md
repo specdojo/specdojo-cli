@@ -72,6 +72,7 @@ specdojo where playbook --project prj-0001
 | `agent`              | experimental |
 | `catalog`            | experimental |
 | `config`             | experimental |
+| `coordinator`        | experimental |
 | `dashboard`          | experimental |
 | `deliverable`        | experimental |
 | `devcontainer`       | experimental |
@@ -2214,7 +2215,34 @@ npx specdojo trace touched --base origin/project/prj-0001/develop --format githu
 
 記録を更新するまで、その文書は `trace stale` の一覧（dashboard の「Grade」の小節と朝報告）に残ります。
 
-## 21. 関連ガイド
+## 21. coordinator
+
+`coordinator` は、複数の project をまとめて扱う統括の project のコマンドです。設計と今後足すコマンドは [[specdojo:coordinator-orchestrator-guide|統括オーケストレーター設計ガイド]] を参照してください。
+
+### 21.1. coordinator collect
+
+`coordinator collect` は、統括の project の `coordinator.manages` が挙げる project の項目を 1 つの一覧にします。同じリポジトリの project も `external_projects` の project も、作業ツリーではなく Git の refs（統合ブランチと、`sync`・`register_sync` を有効にした project の register のブランチのローカルとリモート追跡）から同じ形で読みます。作業ツリーの途中の変更や、他の run の worktree の状態に左右されません。宣言の書き方は [[specdojo:specdojo-config-reference|設定リファレンス]] の「`coordinator` と `coordinated_by` のキー」を参照してください。
+
+```bash
+specdojo coordinator collect --project prj-0000
+specdojo coordinator collect --project prj-0000 --status open,waiting --format json
+```
+
+| オプション               | 内容                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------ |
+| `--project <id>`         | `coordinator.manages` を宣言した統括の project（必須）                                     |
+| `--status <statuses>`    | 出す項目の状態（`,` 区切り）。既定は `open,in-progress,waiting,review`。知らない状態は誤り |
+| `--format <table\|json>` | 出力の形。既定は `table`                                                                   |
+
+- 表示の ID（`ref`）は `<label>:PJR-XXXX` です。`label` は `manages` に書いた値で、同じリポジトリなら project ID、別のリポジトリなら `external_projects` の別名です。同じ ID の project が 2 つのリポジトリにあっても、別の行として読みます。
+- 複数の ref に同じ項目があるときは、event の記録が長い方（新しい方）を使います。
+- 依存が止めているか（`depends_on.blocked`）は `exec run --register` と同じ判定、受信箱に載っているか（`inbox.listed`）は `generated/pjr-inbox.md` と同じ判定です。
+- JSON は `coordinator`・`collected_at`・`statuses`・`projects`（project ごとの読んだ ref と commit、または `unreadable` と理由）・`rows` を持ちます。`rows` の各行の列は設計ガイドの「出力の列」のとおりで、`autopilot.approval_ref` は承認の参照を記録する入口ができるまで `null` です。
+- 読めない project（リポジトリが無い、設定に project が無い、読む ref が 1 つも無いなど）は `status: "unreadable"` と `reason` の行を出し、標準エラー出力にも警告を出して、他の project を読み続けます。
+
+`manages` の値が `projects` の ID でも `external_projects` の別名でもないとき、2 つの値が同じ `(project_id, repository)` に解決されるときは、何も読まずに理由を出して終了コード 1 で止まります。すべて読めたときは 0、読めない project があったときは 2 を返します。
+
+## 22. 関連ガイド
 
 | 詳細                     | 参照先                                                                      |
 | ------------------------ | --------------------------------------------------------------------------- |

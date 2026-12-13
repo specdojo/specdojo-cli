@@ -29,6 +29,7 @@ import { registerKataCommands } from "../kata/command.js";
 import { registerDevcontainerCommands } from "../devcontainer/command.js";
 import { registerInitCommand } from "./init.js";
 import { registerOrchestratorCommands } from "./orchestrator.js";
+import { registerCoordinatorCommands } from "./coordinator.js";
 import { registerGitCommand } from "./git.js";
 import { registerGuardedPushCommand } from "./guarded-push.js";
 import { registerUpdateCommand } from "./update.js";
@@ -74,6 +75,7 @@ export function createProgram(): Command {
   registerKataCommands(program);
   registerDevcontainerCommands(program);
   registerOrchestratorCommands(program);
+  registerCoordinatorCommands(program);
   registerGitCommand(program);
   registerGuardedPushCommand(program);
   registerUpdateCommand(program);
