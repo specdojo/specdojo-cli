@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:imp-test-rulebook
   type: rulebook
   deliverable_type: project
-  status: draft
+  status: deprecated
   recipe: undecided
   sample: specdojo:imp-test-sample
   template: undecided
@@ -12,6 +12,8 @@ specdojo:
 # 影響調査（テスト）作成ルール
 
 Impact Analysis (Test) Rulebook
+
+この rulebook は非推奨です。試験の型は、工程別の 13 種類から Contract-Based Testing の 5 種類の型へ組み直しました（0.18.0 から非推奨）。変更要求がテストへ与える影響は、[[specdojo:cbt-contracts-rulebook|契約一覧（Contract-Based Testing）作成ルール]] に従う契約一覧の行と、[[specdojo:cbt-test-code-rulebook|テストの実装（Contract-Based Testing）作成ルール]] に従うテストの実装の決まりの見直しとして扱い、影響調査の成果物には含めません。ファイルは既存の文書の参照のために残し、新しい文書の根拠にしません。
 
 変更要求によるテストへの影響を整理し、変更要否・影響度・対応方針・未解決事項を判断する記述基準を定めます。この判断を省くと、回帰漏れによる欠陥流出や、受入直前のテスト追加による納期遅延を招くため、着手前に影響範囲と対応の合意を残します。
 

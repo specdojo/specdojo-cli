@@ -3,6 +3,8 @@
 # Template: impact analysis deliverables catalog
 # min_size: deliverable is included only when scaffold --size >= this value
 # Placeholder _PROJECT_ID_ is replaced with the actual project_id on scaffold.
+# テストへの影響は影響調査の成果物にせず、契約一覧（cbt-contracts）の行とテストの見直しとして扱う
+# （imp-test は Contract-Based Testing への切り替えで非推奨）。
 id: specdojo:dct-impact-analysis-template
 type: template
 status: draft
@@ -33,7 +35,7 @@ groups:
           - text: 技術実装への影響範囲が識別できること
             roles: [ARC]
             viewpoint: vp-arc-technical-constraints
-          - text: テスト対象への影響が確認できること
+          - text: 見直す契約一覧（cbt-contracts）の行とテストが確認できること
             roles: [QE]
             viewpoint: vp-qe-verifiability
           - text: 実装上の変更影響が確認できること
@@ -86,28 +88,6 @@ groups:
             roles: [ARC]
             viewpoint: vp-arc-technical-constraints
           - text: I/Fテストへの影響が確認できること
-            roles: [QE]
-            viewpoint: vp-qe-verifiability
-
-      - local_id: imp-test
-        name: 影響調査（テスト）
-        kind: work
-        depends_on:
-          - imp-business
-        overview: 導入・変更がテストへ与える影響を整理
-        path: imp-test.md
-        rulebook: specdojo:imp-test-rulebook
-        done_criteria:
-          - text: 影響対象テスト・変更要否・影響度が業務観点で整理されていること
-            roles: [BA]
-            viewpoint: vp-ba-requirements-completeness
-          - text: テスト影響の範囲と対応方針を承認できること
-            roles: [PO]
-            viewpoint: vp-po-decision-readiness
-          - text: テスト技術的影響（テストデータ・環境・自動化）が識別できること
-            roles: [ARC]
-            viewpoint: vp-arc-technical-constraints
-          - text: 既存テスト資産への影響と追加テスト方針が確認できること
             roles: [QE]
             viewpoint: vp-qe-verifiability
 

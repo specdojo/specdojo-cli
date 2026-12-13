@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:stc-rulebook
   type: rulebook
   deliverable_type: test
-  status: draft
+  status: deprecated
   recipe: undecided
   sample: specdojo:stc-sample
   template: undecided
@@ -12,6 +12,8 @@ specdojo:
 # 総合テストカタログ 対象別 作成ルール
 
 System Test Catalog (STC) Documentation Rules
+
+この rulebook は非推奨です。試験の型は、工程別の 13 種類から Contract-Based Testing の 5 種類の型へ組み直しました（0.18.0 から非推奨）。新しい文書は [[specdojo:cbt-contracts-rulebook|契約一覧（Contract-Based Testing）作成ルール]]・[[specdojo:cbt-smoke-rulebook|smoke（Contract-Based Testing）作成ルール]] に従って作成してください。ファイルは既存の文書と `test-docs generate`（experimental）の生成の根拠として残し、新しい文書の根拠にしません。
 
 総合テストカタログの対象別 `stc-<term>` を、テストコードとテストのレポートから生成するビューとして示す形式と、手で書く自動化しないテストのケースの基準を定めます。共通方針は [[specdojo:stc-index-rulebook|総合テストカタログ 概要 作成ルール]] に従う `stc-index` を正本とします。
 

@@ -24,7 +24,7 @@ Requirements Traceability (Requirements to Specs) Rulebook
 
 ## 2. 位置づけ
 
-本ビューは、要求（業務の受入基準 `bac-*` など）と、それを充足する仕様（システム化機能 `sf-*`、業務仕様 `bes-*` など）の作成後に生成し、仕様のレビュー時と要求・仕様の変更時に再生成します。要求→テストの対応は [[specdojo:trc-requirements-to-tests-rulebook|トレーサビリティ（要求→テスト）作成ルール]] が扱い、項目 ID の表記と tag の書式（`@req:<要求文書ID>:<項目ID>`）を共有します。
+本ビューは、要求（業務の受入基準 `bac-*` など）と、それを充足する仕様（システム化機能 `sf-*`、業務仕様 `bes-*` など）の作成後に生成し、仕様のレビュー時と要求・仕様の変更時に再生成します。要求→テストの対応は [[specdojo:cbt-test-code-rulebook|テストの実装（Contract-Based Testing）作成ルール]] の tag と [[specdojo:cbt-consistency-rulebook|契約の整合性の確認（Contract-Based Testing）作成ルール]] が扱い、項目 ID の表記と tag の書式（`@req:<要求文書ID>:<項目ID>`）を共有します。
 
 ## 3. ファイル命名・ID規則
 

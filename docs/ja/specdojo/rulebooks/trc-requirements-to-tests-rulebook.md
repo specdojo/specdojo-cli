@@ -3,13 +3,15 @@ specdojo:
   id: specdojo:trc-requirements-to-tests-rulebook
   type: rulebook
   deliverable_type: project
-  status: draft
+  status: deprecated
   sample: specdojo:trc-requirements-to-tests-sample
 ---
 
 # トレーサビリティ（要求→テスト）作成ルール
 
 Requirements Traceability (Requirements to Tests) Rulebook
+
+この rulebook は非推奨です。試験の型は、工程別の 13 種類から Contract-Based Testing の 5 種類の型へ組み直しました（0.18.0 から非推奨）。新しい文書は [[specdojo:cbt-consistency-rulebook|契約の整合性の確認（Contract-Based Testing）作成ルール]] に従って作成してください。ファイルは既存の文書と `test-docs generate`（experimental）の生成の根拠として残し、新しい文書の根拠にしません。要求の ID の tag の書式（`@req:<要求文書ID>:<項目ID>`）は、テストの実装と契約の整合性の確認が引き続き本書を参照します。
 
 テストコードの tag と、自動化しないケースの表の「要求」列に書いた要求の ID から、要求とテストの対応を生成するビューとして示し、要求漏れ・テスト漏れと存在しない ID を見つける形式を定めます。
 

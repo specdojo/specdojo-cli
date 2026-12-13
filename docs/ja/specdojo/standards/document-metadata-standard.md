@@ -277,12 +277,12 @@ JSON は用途によって責務と必要な識別情報が異なるため、Mar
 ```yaml
 ---
 specdojo:
-  id: atc-order-registration
+  id: cbt-contracts
   type: test
   status: ready
-  rulebook: specdojo:atc-rulebook
+  rulebook: specdojo:cbt-contracts-rulebook
   based_on:
-    - tsp-index
+    - cbt-policy
   relations:
     verifies:
       - req-order-registration
@@ -343,7 +343,7 @@ executor は判定根拠と新しい finding を日本語で出力し、その�
     - **プロセス・フロー仕様**: 業務プロセス仕様（BPS）などの処理ステップ、トリガー、判断において参照している旧仕様を新仕様へ付け替え、完了条件・分岐を見直します。
     - **データ仕様・スキーマ**: 業務データ辞書（BDD）、概念クラス図（CCD）、データストア仕様（CDSD）の関連エンティティ・項目・許容値との整合性を再照合します。
     - **実装コード**: 仕様を参照している型定義、ドメインロジック、イベント発行・購読コードを特定し、追従修正または互換性を維持します。
-    - **テスト仕様・受入条件**: 業務受入条件（BAC）、テストシナリオ・ケース（ATC / ITC / UTC）を抽出し、判定条件・期待値の更新と再検証を行います。
+    - **テスト仕様・受入条件**: 業務受入条件（BAC）と、それを正本とする契約一覧（`cbt-contracts`）の行・テストコードを抽出し、判定条件・期待値の更新と再検証を行います。
 - **担当 Role code の責務分担**:
   - **BA**: 業務影響分析の主担当。仕様改訂・廃止に伴う業務境界、業務プロセス、ルール、データの波及影響を洗い出し、改訂案および参照元仕様の更新案を作成します。
   - **PO**: 廃止・置き換えの意思決定と承認。`deprecated` 移行および新文書の `ready` 昇格を最終判断します。

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:stc-sample
   type: test
-  status: ready
+  status: deprecated
   rulebook: specdojo:stc-rulebook
   based_on:
     - specdojo:tsp-index-sample
@@ -13,6 +13,8 @@ specdojo:
 ---
 
 # 総合テストカタログ: 店頭の現金販売
+
+この sample は非推奨です。試験の型は、工程別の 13 種類から Contract-Based Testing の 5 種類の型へ組み直しました（0.18.0 から非推奨）。後継の完成例は [[specdojo:cbt-contracts-sample|契約一覧のサンプル]]・[[specdojo:cbt-smoke-sample|smoke のサンプル]] を参照してください。
 
 ## 1. 概要（`cash-sale`）
 

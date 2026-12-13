@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:imp-test-sample
   type: project
-  status: ready
+  status: deprecated
   rulebook: specdojo:imp-test-rulebook
   based_on:
     - pjr-c4a1
@@ -11,6 +11,8 @@ specdojo:
 ---
 
 # 影響調査（テスト）サンプル
+
+この sample は非推奨です。試験の型は、工程別の 13 種類から Contract-Based Testing の 5 種類の型へ組み直しました（0.18.0 から非推奨）。変更要求がテストへ与える影響は、契約一覧の行とテストの実装の決まりの見直しとして扱います。後継の完成例は [[specdojo:cbt-contracts-sample|契約一覧のサンプル]]・[[specdojo:cbt-test-code-sample|テストの実装の決まりのサンプル]] を参照してください。
 
 ## 1. 目的と適用範囲
 

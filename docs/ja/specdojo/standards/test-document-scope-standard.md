@@ -7,6 +7,8 @@ specdojo:
 
 # テストドキュメントスコープ定義標準
 
+本標準は、非推奨にした工程別の試験の型 13 種類（`tsp-index`・`*c-index`・`*c-<term>` など）の書き分けを定めます。Contract-Based Testing の型の文書の書き分けは、[[specdojo:cbt-policy-rulebook|テスト方針（Contract-Based Testing）作成ルール]] と各型の rulebook の「位置づけ」に従います。
+
 ## 1. 目的
 
 本ルールは、テストに関する各ドキュメント（戦略・観点/条件・テストカタログ等）について、
