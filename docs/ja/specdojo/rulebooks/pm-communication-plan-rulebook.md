@@ -36,13 +36,15 @@ Communication Plan Documentation Rulebook
 
 ## 4. 推奨 Frontmatter 項目
 
-共通項目はドキュメントメタ情報標準に従います。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。
 
-- `type`: `project`
-- `rulebook`: `specdojo:pm-communication-plan-rulebook`
-- `based_on`: 管理計画・ステークホルダー登録簿など、直接の根拠
+| 項目       | 値                                        | 必須 | 説明                                             |
+| ---------- | ----------------------------------------- | ---- | ------------------------------------------------ |
+| `type`     | `project`                                 | ○    | 文書種別                                         |
+| `rulebook` | `specdojo:pm-communication-plan-rulebook` | ○    | 本 rulebook の ID を宣言する                     |
+| `based_on` | 先行成果物の ID                           | 任意 | 管理計画・ステークホルダー登録簿など、直接の根拠 |
 
-## 5. 本文構成（標準テンプレ）
+## 5. 本文要件
 
 | 章                     | 必須 | 内容・受入条件                                                                                       |
 | ---------------------- | ---- | ---------------------------------------------------------------------------------------------------- |

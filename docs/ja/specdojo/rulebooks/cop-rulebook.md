@@ -40,10 +40,13 @@ Cutover Plan (COP) Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
 
-- `specdojo.type` は `operations`、`specdojo.rulebook` は `specdojo:cop-rulebook` とし、`title` は置かない。
-- `specdojo.based_on` には切替判断に直接使った作成済み成果物（`cop-index`、`mip-index`、`dmd-*` 等）だけを記載する。
+| 項目                | 値                                      | 必須 | 説明                                                                                     |
+| ------------------- | --------------------------------------- | ---- | ---------------------------------------------------------------------------------------- |
+| `specdojo.type`     | `operations`                            | ○    | -                                                                                        |
+| `specdojo.rulebook` | `specdojo:cop-rulebook`                 | ○    | `title` は置かない                                                                       |
+| `specdojo.based_on` | 切替判断に直接使った作成済み成果物の ID | 任意 | `cop-index`、`mip-index`、`dmd-*` 等の、切替判断に直接使った作成済み成果物だけを記載する |
 
 ## 5. 本文要件
 

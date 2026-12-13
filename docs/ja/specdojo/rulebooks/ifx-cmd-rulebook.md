@@ -35,12 +35,21 @@ External Command Interface Specification Documentation Rules
 - 同じ CLI の読取・更新など、契約を分ける場合は `ifx-cmd-git-read` / `ifx-cmd-git-write` のように目的を付ける。バージョンや状態は ID に含めない。
 - 同梱の完成例の ID `specdojo:ifx-cmd-sample` は命名上の例外であり、実際の `ifx-index` の参照先には使用しない。
 
-## 4. 先頭メタ項目
+## 4. 推奨 Frontmatter 項目
 
-- 先頭メタ項目と雛形自身のメタ情報は、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「独立 YAML データファイルのメタ情報」と「生成物メタ情報雛形（`metadata_template`）」に従う。
-- 成果物（雛形では `metadata_template` 内）は `type: api`、`rulebook: specdojo:ifx-cmd-rulebook` とし、`title` で対象と実行目的を識別する。
-- `based_on` は作成根拠、`command.reference` は起動方法の正本参照として区別する。
-- メタ項目の `version` は呼び出し契約の改版、`command.version_constraint` は CLI の対応バージョンを表す。
+独立 YAML のため、メタ情報をルートに置く。メタ情報と雛形自身のメタ情報は、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「独立 YAML データファイルのメタ情報」と「生成物メタ情報雛形（`metadata_template`）」に従い、キーと型の詳細は `ifx-cmd.schema.yaml` に従う。成果物の項目は、雛形では `metadata_template` 内に置く。
+
+| 項目                         | 値                          | 必須 | 説明                                             |
+| ---------------------------- | --------------------------- | ---- | ------------------------------------------------ |
+| `id`                         | -                           | ○    | -                                                |
+| `type`                       | `api`                       | ○    | -                                                |
+| `title`                      | 表示名                      | ○    | 対象と実行目的を識別する                         |
+| `status`                     | -                           | ○    | -                                                |
+| `rulebook`                   | `specdojo:ifx-cmd-rulebook` | ○    | 本 rulebook の ID を宣言する                     |
+| `based_on`                   | 作成根拠の ID               | 任意 | 作成根拠。`command.reference` と区別する         |
+| `command.reference`          | 起動方法の正本参照          | ○    | 起動方法の正本参照。`based_on` と区別する        |
+| `version`                    | 版                          | 任意 | 呼び出し契約の改版を表す                         |
+| `command.version_constraint` | CLI の対応バージョン        | 任意 | CLI の対応バージョンを表す。`version` と区別する |
 
 ## 5. 本文要件
 
@@ -124,7 +133,9 @@ External Command Interface Specification Documentation Rules
 
 ## 7. 禁止事項
 
-- 引数表、起動テンプレート全文、検出パターン一覧を正本と別に管理すること。
-- シェル起動の例外条件を満たさず `shell: true` とすること、または実際の起動方式を隠して `false` とすること。
-- stdout / stderr、プロセス終了 / 業務完了、CLI の生成物 / 呼び出し元の記録を混同すること。
-- 追加信号のない終了コードだけで原因を断定したり、副作用の回復条件がないまま自動再試行したりすること。
+| 禁止事項                                                                                   | 理由                                                         |
+| ------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| 引数表、起動テンプレート全文、検出パターン一覧を正本と別に管理する                         | 起動方法の正本は設定・リファレンスにあり、二重管理になるため |
+| シェル起動の例外条件を満たさず `shell: true` とする、実際の起動方式を隠して `false` とする | 起動方式を事実に合わせるため                                 |
+| stdout / stderr、プロセス終了 / 業務完了、CLI の生成物 / 呼び出し元の記録を混同する        | -                                                            |
+| 追加信号のない終了コードだけで原因を断定する、副作用の回復条件がないまま自動再試行する     | -                                                            |

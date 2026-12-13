@@ -24,7 +24,7 @@ System Test Catalog (STC) Index Documentation Rules
 - **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status` の昇格と承認、改訂と廃止、未決事項の登録簿への引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従います。文書の整形・lint はリポジトリの検証で扱い、業務の検証に含めません。
 - **改訂時の追従**: 分割基準・対象外・テストコードの共通規則・環境前提・共通合格基準を改訂したときは、影響する term を列挙し、テストコードを追従させてから `stc-<term>` を再生成します。
 
-## 2. 位置づけ（他ドキュメントとの関係）
+## 2. 位置づけ
 
 ```mermaid
 flowchart BT
@@ -58,19 +58,17 @@ flowchart BT
 
 ## 4. 推奨 Frontmatter 項目
 
-### 4.1. 設定内容
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。
 
-許可キー・必須項目・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
+| 項目       | 値                            | 必須 | 説明                                                                                    |
+| ---------- | ----------------------------- | ---- | --------------------------------------------------------------------------------------- |
+| `type`     | `test`                        | ○    | テストカタログを表す                                                                    |
+| `rulebook` | `specdojo:stc-index-rulebook` | ○    | 本 rulebook の ID を宣言する                                                            |
+| `based_on` | 最低限 `tsp-index` を含む配列 | ○    | BAC/NFR/BR 等は、対象分割・環境前提・共通合格基準の判断に直接利用したものだけを列挙する |
 
-- `specdojo.id` は `stc-index`、`specdojo.type` は `test` とします。
-- `specdojo.rulebook` は `specdojo:stc-index-rulebook` とします。
+`specdojo.id` は `stc-index` とします。
 
-### 4.2. 推奨ルール
-
-- `based_on` には最低限 `tsp-index` を含めます。
-- BAC/NFR/BR 等は、対象分割・環境前提・共通合格基準の判断に直接利用したものだけを列挙します。
-
-## 5. 本文構成（標準テンプレ）
+## 5. 本文要件
 
 次の番号付き H2 を順序固定で配置します。「記述ガイド」の各節は、同名の本文章に対応します。
 
@@ -206,7 +204,7 @@ flowchart BT
 
 ## 7. 禁止事項
 
-| 項目                                                         | 理由                                                                  |
+| 禁止事項                                                     | 理由                                                                  |
 | ------------------------------------------------------------ | --------------------------------------------------------------------- |
 | `stc-index` に個別ケースを大量に列挙する                     | ケースの正本はテストコードであり、`stc-<term>` はそこから生成するため |
 | 自動化したテストのケースを文書の表に手で書く                 | テストコードと二重管理になるため                                      |

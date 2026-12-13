@@ -43,10 +43,14 @@ Requirements Traceability (Requirements to Specs) Rulebook
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キーと型は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。生成した文書の frontmatter は `specdojo trace specs` が書き、`status` は前の版の値を残します。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。
 
-- `specdojo.rulebook` は `specdojo:trc-requirements-to-specs-rulebook` とします。
-- `specdojo.based_on` には、設定の `based_on`、母集団とした要求文書、母集団の要求項目に対応した仕様の ID が入ります。
+| 項目       | 値                                                                           | 必須 | 説明                          |
+| ---------- | ---------------------------------------------------------------------------- | ---- | ----------------------------- |
+| `rulebook` | `specdojo:trc-requirements-to-specs-rulebook`                                | ○    | 本 rulebook の ID を宣言する  |
+| `based_on` | 設定の `based_on`、母集団とした要求文書、母集団の要求項目に対応した仕様の ID | ○    | `specdojo trace specs` が書く |
+
+生成した文書の frontmatter は `specdojo trace specs` が書き、`status` は前の版の値を残します。
 
 ## 5. 本文要件
 
@@ -129,7 +133,7 @@ Requirements Traceability (Requirements to Specs) Rulebook
 
 ## 7. 禁止事項
 
-| 禁止パターン                                                         | 理由                                                         |
+| 禁止事項                                                             | 理由                                                         |
 | -------------------------------------------------------------------- | ------------------------------------------------------------ |
 | 生成した章を手編集し、仕様の文書と異なる対応や充足状況を書く         | 正本と生成のビューが食い違い、再生成で消えるため             |
 | 仕様の文書に要求の ID だけを並べた別の対応表を作る                   | 「対応の書き方」と二重の正本になり、更新時に不整合が出るため |

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:atc-index-sample
   type: test
-  status: draft
+  status: ready
   rulebook: specdojo:atc-index-rulebook
   based_on:
     - specdojo:tsp-index-sample

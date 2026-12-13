@@ -39,9 +39,14 @@ Change Request Log Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-- 許可キーと型は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] を正本とし、`type` は `project` とする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
 
-## 5. 本文構成（標準テンプレ）
+| 項目       | 値                                        | 必須 | 説明                                       |
+| ---------- | ----------------------------------------- | ---- | ------------------------------------------ |
+| `type`     | `project`                                 | ○    | 文書種別                                   |
+| `rulebook` | `specdojo:pm-change-request-log-rulebook` | ○    | 単独の変更要求ログで本 rulebook を宣言する |
+
+## 5. 本文要件
 
 | 番号 | 見出し           | 必須 |
 | ---- | ---------------- | ---- |

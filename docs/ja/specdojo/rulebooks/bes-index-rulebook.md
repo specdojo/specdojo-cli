@@ -45,16 +45,14 @@ Business Event Specification Index (BES Index) Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-項目の構文と許容値は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
 
-| 項目         | 必須     | 値・記述内容                                                |
-| ------------ | -------- | ----------------------------------------------------------- |
-| `id`         | ○        | `bes-index` 系の ID                                         |
-| `type`       | ○        | `requirement`                                               |
-| `status`     | ○        | 共通の運用に従う                                            |
-| `rulebook`   | ○        | `specdojo:bes-index-rulebook`                               |
-| `based_on`   | 推奨     | 起点イベントの出典とした概念データフロー図（全体概要）の ID |
-| `supersedes` | 条件付き | 既存の業務イベント一覧を置き換える場合の旧文書 ID 配列      |
+| 項目         | 値                                  | 必須     | 説明                                           |
+| ------------ | ----------------------------------- | -------- | ---------------------------------------------- |
+| `type`       | `requirement`                       | ○        | 業務イベント一覧を表す                         |
+| `rulebook`   | `specdojo:bes-index-rulebook`       | ○        | 本 rulebook の ID を宣言する                   |
+| `based_on`   | 概念データフロー図（全体概要）の ID | 推奨     | 起点イベントの出典とした文書を示す             |
+| `supersedes` | 旧文書 ID の配列                    | 条件付き | 既存の業務イベント一覧を置き換える場合に用いる |
 
 ## 5. 本文要件
 
@@ -159,7 +157,7 @@ template は置かないため、以下を本文構成の基準とします。
 
 ## 7. 禁止事項
 
-| 禁止する記述・扱い                                                                             | 理由                                               |
+| 禁止事項                                                                                       | 理由                                               |
 | ---------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | 上位文書にない領域・起点イベントを、根拠なく一覧へ追加する                                     | 網羅の基準が崩れ、範囲を誤って確定するため         |
 | 上位文書の起点イベントに対応する行を欠く                                                       | 下流の BPS・テスト設計が出来事を取りこぼすため     |

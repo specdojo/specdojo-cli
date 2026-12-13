@@ -37,9 +37,13 @@ Organization Definition Documentation Rulebook
 
 ## 4. 推奨 Frontmatter 項目
 
-- 共通項目の必須・任意、型・許容値は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と同標準から参照する成果物 schema に従います。
-- `rulebook` には本書の ID を指定し、成果物の種別は本書の `deliverable_type` に合わせます。
-- `based_on` には採用判断の根拠となる先行成果物を指定し、依存関係に含まれない文書は本文で参照します。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。
+
+| 項目       | 値                                  | 必須 | 説明                                                                     |
+| ---------- | ----------------------------------- | ---- | ------------------------------------------------------------------------ |
+| `type`     | `project`                           | ○    | 成果物の種別。本書の `deliverable_type` に合わせる                       |
+| `rulebook` | `specdojo:pm-organization-rulebook` | ○    | 本書の ID を指定する                                                     |
+| `based_on` | 先行成果物の ID                     | 任意 | 採用判断の根拠となる先行成果物。依存関係に含まれない文書は本文で参照する |
 
 ## 5. 本文要件
 

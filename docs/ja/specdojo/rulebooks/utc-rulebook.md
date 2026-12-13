@@ -24,7 +24,7 @@ Unit Test Catalog (UTC) Documentation Rules
 - **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。文書の整形・lint はリポジトリの検証で扱い、業務の受入確認に含めない。
 - _UNDECIDED_: `recipe`・`template` の要否は未判断である（template は PJR-WYTX で扱う）。ready 化前に解消する。
 
-## 2. 位置づけ（他ドキュメントとの関係）
+## 2. 位置づけ
 
 ```mermaid
 flowchart BT
@@ -58,14 +58,16 @@ flowchart BT
 
 ## 4. 推奨 Frontmatter 項目
 
-### 4.1. 設定内容
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
 
-許可キー・必須項目・型は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。`specdojo.type` は `test`、`specdojo.rulebook` は `specdojo:utc-rulebook` とする。タイトルは H1 に `単体テストカタログ: <対象名>` と記載する。
+| 項目       | 値                                                    | 必須 | 説明                                                                                         |
+| ---------- | ----------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------- |
+| `type`     | `test`                                                | ○    | テストカタログを表す                                                                         |
+| `rulebook` | `specdojo:utc-rulebook`                               | ○    | 本 rulebook の ID を宣言する                                                                 |
+| `based_on` | `tsp-index`・`utc-index` と、対象の表に書いた根拠仕様 | ○    | `utc-index` の対象の表の根拠仕様を生成のときに写す。手で足さない                             |
+| `part_of`  | 集約ドキュメント                                      | 任意 | 内容が多く分割する場合に、`utc-index` の対象の表で term を分け、集約ドキュメントに所属させる |
 
-### 4.2. 推奨ルール
-
-- `based_on` は `tsp-index`・`utc-index` と、`utc-index` の対象の表に書いた根拠仕様を生成のときに写す。手で足さない。
-- 内容が多く分割する場合は、`utc-index` の対象の表で term を分け、`part_of` で集約ドキュメントに所属させる。
+タイトルは H1 に `単体テストカタログ: <対象名>` と記載する。
 
 ## 5. 本文要件
 

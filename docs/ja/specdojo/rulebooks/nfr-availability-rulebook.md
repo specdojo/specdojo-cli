@@ -48,10 +48,14 @@ Non-Functional Requirements Availability Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-- `specdojo.id` は `nfr-availability`、`specdojo.type` は `requirement`、`specdojo.rulebook` は `specdojo:nfr-availability-rulebook`、`specdojo.part_of` は `nfr-index` とする。
-- 重要業務時間帯（営業時間、締め時刻）と停止時の業務影響の根拠文書を `specdojo.based_on` に挙げ、本文の対象時間帯と揃える。
+| 項目       | 値                                   | 必須 | 説明                                                                                             |
+| ---------- | ------------------------------------ | ---- | ------------------------------------------------------------------------------------------------ |
+| `type`     | `requirement`                        | ○    | 要件の成果物であることを表す                                                                     |
+| `rulebook` | `specdojo:nfr-availability-rulebook` | ○    | 本 rulebook の ID を宣言する                                                                     |
+| `part_of`  | `nfr-index`                          | 任意 | 分冊として属する入口を示す                                                                       |
+| `based_on` | 根拠文書                             | 任意 | 重要業務時間帯（営業時間、締め時刻）と停止時の業務影響の根拠文書を挙げ、本文の対象時間帯と揃える |
 
 ## 5. 本文要件
 

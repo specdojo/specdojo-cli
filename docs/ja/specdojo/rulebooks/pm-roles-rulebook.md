@@ -41,13 +41,21 @@ Project Role Definition Documentation Rulebook
 - ID は `<project-id>:pm-roles`、`project_id` は配置先プロジェクトに合わせます。
 - 共通規則は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] に従います。
 
-## 4. 推奨メタ項目
+## 4. 推奨 Frontmatter 項目
 
-メタ項目は YAML 先頭のトップレベルに置きます。許可キー・必須性・型・値制約は `docs/specdojo/schemas/v1/pm-roles.schema.yaml` を正本とします。
+独立 YAML のため、メタ項目は YAML 先頭のトップレベルに置きます。許可キー・必須性・型・値制約は `docs/specdojo/schemas/v1/pm-roles.schema.yaml` を正本とします。
 
-- `id` / `project_id` / `title` / `type` / `status` / `version` / `rulebook` は必須です。
-- `type` は `project`、`rulebook` は `specdojo:pm-roles-rulebook`、`status` の値域は `draft` / `ready` / `deprecated` です。
-- `based_on` / `supersedes` は任意です。
+| 項目         | 値                               | 必須 | 説明              |
+| ------------ | -------------------------------- | ---- | ----------------- |
+| `id`         | `<project-id>:pm-roles`          | ○    | 文書 ID           |
+| `project_id` | 配置先プロジェクトの ID          | ○    | 対象              |
+| `title`      | 表示名                           | ○    | 表示名            |
+| `type`       | `project`                        | ○    | 文書種別          |
+| `status`     | `draft` / `ready` / `deprecated` | ○    | 状態              |
+| `version`    | 版                               | ○    | 版                |
+| `rulebook`   | `specdojo:pm-roles-rulebook`     | ○    | 本 rulebook の ID |
+| `based_on`   | 根拠文書 ID の配列               | 任意 | 根拠文書          |
+| `supersedes` | 置き換える旧文書 ID の配列       | 任意 | 置き換え関係      |
 
 ## 5. 本文要件
 
@@ -113,4 +121,6 @@ Project Role Definition Documentation Rulebook
 
 ## 7. 禁止事項
 
-- schema にないキーで採用理由や兼務割り当てを管理しません。機械処理の互換性と正本の責任境界を損なうためです。
+| 禁止事項                                            | 理由                                         |
+| --------------------------------------------------- | -------------------------------------------- |
+| schema にないキーで採用理由や兼務割り当てを管理する | 機械処理の互換性と正本の責任境界を損なうため |
