@@ -16,6 +16,7 @@ import {
   registerItemOriginProjects,
   registerOriginLabelFromConfig,
 } from "../../../src/register/inbox.js";
+import { inboxDoctorChecks } from "../../../src/doctor/doctor.js";
 import { resolveRegisterOriginProject } from "../../../src/register/cross-project.js";
 import {
   buildExternalRegisterAddArgs,
@@ -335,6 +336,30 @@ describe("起票元の記録", () => {
     expect(
       args.slice(args.indexOf("--origin-project"), args.indexOf("--origin-project") + 2),
     ).toEqual(["--origin-project", "prj-0001"]);
+  });
+});
+
+describe("doctor の受信箱の行（PJR-5425）", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    process.exitCode = undefined;
+  });
+
+  it("項目がある project だけ 1 行出し、無い・仕分け済みの project は出さない", async () => {
+    await withRepo(async () => {
+      vi.spyOn(process.stdout, "write").mockReturnValue(true);
+      expect(inboxDoctorChecks(["prj-0001"])).toEqual([]);
+
+      await addItem("PJR-AB12", ["--origin-project", "prj-0002"]);
+      const checks = inboxDoctorChecks(["prj-0001"]);
+      expect(checks).toHaveLength(1);
+      expect(checks[0]).toMatchObject({ name: "inbox prj-0001", status: "warn" });
+      expect(checks[0]?.detail).toContain("1 item(s)");
+      expect(checks[0]?.hint).toContain("pjr-inbox.md");
+
+      await runRegister(["triage", "--id", "PJR-AB12", "--note", "n", "--by", "triage-agent"]);
+      expect(inboxDoctorChecks(["prj-0001"])).toEqual([]);
+    });
   });
 });
 
