@@ -4,9 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: test
   status: draft
-  recipe: undecided
+  recipe: specdojo:cbt-policy-recipe
   sample: specdojo:cbt-policy-sample
-  template: undecided
+  template: specdojo:cbt-policy-template
 ---
 
 # テスト方針（Contract-Based Testing）作成ルール
