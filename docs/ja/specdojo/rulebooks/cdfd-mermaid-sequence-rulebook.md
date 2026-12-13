@@ -29,7 +29,7 @@ Mermaid の `sequenceDiagram` で、プロセスグループ別 CDFD とユー�
 
 - 縦の線にする要素（プロセス・外部主体・委譲先のグループ・参加単位・データストア・出来事）と、プロセスグループ別とユースケース別の違いは [[specdojo:cdfd-d2-sequence-rulebook|D2 シーケンス図記法ルール]] の「位置づけと用語定義」に従います。
 - 出来事の文は長ければ原文を保って `<br>` で改行します。
-- ノード ID と表示ラベルの付け方は [[specdojo:cdfd-mermaid-rulebook|Mermaid 記法ルール]] の「位置づけと用語定義」に従い、表示ラベルは `as` の後に書きます。
+- ノード ID と表示ラベルの付け方は [[specdojo:cdfd-mermaid-rulebook|Mermaid 記法ルール]] の「ノードとコンテナ」に従い、表示ラベルは `as` の後に書きます。
 
 ## 3. ファイル命名・ID規則
 
