@@ -6,13 +6,26 @@ export function ensureDir(path: string): void {
   if (!existsSync(path)) mkdirSync(path, { recursive: true });
 }
 
-export function listFilesRecursive(dir: string): string[] {
+export type ListFilesOptions = {
+  /** true を返したパス（ファイル・ディレクトリ）は辿らず一覧にも含めない。 */
+  exclude?: (fullPath: string) => boolean;
+};
+
+export function listFilesRecursive(dir: string, options: ListFilesOptions = {}): string[] {
   const out: string[] = [];
   if (!existsSync(dir)) return out;
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
-    const st = statSync(full);
-    if (st.isDirectory()) out.push(...listFilesRecursive(full));
+    if (options.exclude?.(full)) continue;
+    let st;
+    try {
+      st = statSync(full);
+    } catch (error) {
+      // 一覧の途中で消えた項目（ロックファイルなど）は飛ばす。
+      if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
+      throw error;
+    }
+    if (st.isDirectory()) out.push(...listFilesRecursive(full, options));
     else if (st.isFile()) out.push(full);
   }
   return out;
