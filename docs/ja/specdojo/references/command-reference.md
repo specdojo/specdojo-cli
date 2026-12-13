@@ -2242,6 +2242,46 @@ specdojo coordinator collect --project prj-0000 --status open,waiting --format j
 
 `manages` の値が `projects` の ID でも `external_projects` の別名でもないとき、2 つの値が同じ `(project_id, repository)` に解決されるときは、何も読まずに理由を出して終了コード 1 で止まります。すべて読めたときは 0、読めない project があったときは 2 を返します。
 
+### 21.2. coordinator plan
+
+`coordinator plan` は、1 日分の実行計画を統括の project の decision として起票し（`draft`）、利用者の承認を記録します（`approve`）。起票と承認は `register add`・`register close` を呼ぶため、予約名の許す操作・個票の書式・`--commit` は登録簿のコマンドと同じです。
+
+```bash
+specdojo coordinator plan draft --project prj-0000 --date 2026-12-14 --input plan-input.yaml --dry-run
+specdojo coordinator plan draft --project prj-0000 --date 2026-12-14 --input plan-input.yaml --commit
+specdojo coordinator plan approve --project prj-0000 --id PJR-XXXX --by <人> --reason "確認した" --commit
+```
+
+`--input` の YAML は、統括が選んだ項目を並べた順に書きます。
+
+```yaml
+items:
+  - ref: prj-0001:PJR-AAAA
+    reason: 期限が近い
+```
+
+| コマンド  | オプション                                                                                                                                                    |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `draft`   | `--project <id>`・`--date <YYYY-MM-DD>`・`--input <file>`（必須）、`--epic <PJR-ID>`（既定は open の epic が 1 つのときのその epic）、`--dry-run`、`--commit` |
+| `approve` | `--project <id>`・`--id <計画の PJR-ID>`・`--by <人>`・`--reason <text>`（必須）、`--dry-run`、`--commit`                                                     |
+
+`draft` の振る舞いは次のとおりです。
+
+- 題が「`<YYYY-MM-DD>` の実行計画」の decision を起票します。`derived_from` は統括の epic、`due_on` は計画の日付、起票の主体は `coordinator-orchestrator` です。
+- 「決定内容」の章に、列が `順`・`ref`・`repository`・`理由`・`難しさ` の表を書きます。`repository` と `難しさ` は `coordinator collect` の値で、難しさが無い項目は `-` です。
+- 「入力」に、collect の実行時刻と各 project の読んだ ref と commit を書きます。
+- 次の案は、何も書かずに理由をまとめて出して終了コード 1 で拒否します: collect に無い項目、`open` でない項目、依存が止めている項目、todo・issue でない項目、同じ項目の重複、項目が 0 件または 11 件以上の案、実在しない日付、同じ日付の計画（`open` か `decided`）がすでにある場合。
+- 計画の上限は 1 日 10 件だけです。project ごとの同時件数では数えず、夜間実行の並列数（`--parallel`）に任せます。
+- `--dry-run` は検査を行い、起票する内容を出力して、何も書きません。
+
+`approve` の振る舞いは次のとおりです。
+
+- `--by` は project の名簿（`pm-members.yaml`）の人でなければなりません。`coordinator-orchestrator` などの予約名と、名簿にない名前、agent は終了コード 1 で拒否します。
+- 「決定内容」の表を正規化（各セルの空白を整え、行を `順`・`ref`・`repository`・`理由`・`難しさ` の順に並べた文字列）して sha256 を計算し、`plan-digest=sha256:<hex>` を `--reason` の先頭に入れて `register close`（`decided`）します。表の列幅の整形では値は変わらず、行の値や並びを書き換えると変わります。
+- 計画は題の日付の終わり（`run.register_date_timezone` の翌日 0 時）まで有効です。期限を過ぎた計画、`open` でない計画（承認済みを含む）は拒否します。承認を取り消すときは `register reopen` で開き直します。
+
+承認後の付与（`coordinator grant`）は、同じ書式の `plan-digest=sha256:<hex>` を `--reason` から読み、表を計算し直して一致を確かめます。そのための関数（`planValidUntil`・`isPlanValid`・`computePlanDigest`・`verifyPlanDigest`）は `src/coordinator/plan.ts` にあります。
+
 ## 22. 関連ガイド
 
 | 詳細                     | 参照先                                                                      |

@@ -24,6 +24,7 @@ import {
   generatePjrId,
   printDerivedTopicWarning,
   registerEventActor,
+  registerLockActor,
   REGISTER_TOPIC_RE,
   resolveRegisterPaths,
   slugify,
@@ -570,7 +571,7 @@ function withRegisterLifecycleLock(
   const mutex = new CrossProcessMutex(
     registerLifecyclePoolPath(paths.executionPath),
     {
-      actor: registerEventActor(opts),
+      actor: registerLockActor(opts),
       label: `register ${command}`,
     },
     {

@@ -79,7 +79,9 @@ export type RegisterItemView = {
 // （coordinator-orchestrator）には拒否される。全操作を許す予約名・名簿の人と agent は影響を受けない。
 export function registerEventActor(
   opts: { by?: string; project?: string },
-  operation: Omit<RegisterActorOperation, "inCoordinatorProject"> = { command: "(unspecified)" },
+  operation: Omit<RegisterActorOperation, "inCoordinatorProject"> | null = {
+    command: "(unspecified)",
+  },
 ): string {
   const actor = opts.by?.trim() || process.env.SPECDOJO_ACTOR?.trim() || "SpecDojo";
   const { config } = loadConfig();
@@ -93,11 +95,19 @@ export function registerEventActor(
   if (!project) throw new Error(`Unknown project: ${projectId}`);
   const resolved = resolveRegisterActor(actor, loadMemberRoster(specdojoRootDir(), project));
   // 統括の project は、設定に coordinator の宣言を持つ project（宣言の形は PJR-PFC7 の子で足す）。
-  assertRegisterActorMayPerform(resolved, {
-    ...operation,
-    inCoordinatorProject: (project as { coordinator?: unknown }).coordinator !== undefined,
-  });
+  if (operation) {
+    assertRegisterActorMayPerform(resolved, {
+      ...operation,
+      inCoordinatorProject: (project as { coordinator?: unknown }).coordinator !== undefined,
+    });
+  }
   return resolved;
+}
+
+// ロックの持ち主の表示用。操作の許可は各 mutation が記帳の前に検査するため、ここでは名前の解決だけを行う
+// （操作を絞る予約名の `add --commit` が、ロックを取る段で拒否されないようにする）。
+export function registerLockActor(opts: { by?: string; project?: string }): string {
+  return registerEventActor(opts, null);
 }
 
 export function atomicWriteFile(path: string, content: string): void {
