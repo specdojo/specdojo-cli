@@ -17,6 +17,7 @@ import {
 } from "../register/dependency.js";
 import { parseRegisterItemRef } from "../register/derivation.js";
 import type { RegisterEventV1 } from "../register/events.js";
+import { COORDINATOR_REGISTER_ACTOR } from "../shared/specdojo-members.js";
 import { realRepositoryRoot, repositoryName } from "../register/external-project.js";
 import { registerInboxOrigins, registerOriginLabelFromConfig } from "../register/inbox.js";
 import { isPlaceholderCell, VALID_STATUSES, type PjrItem } from "../register/item.js";
@@ -252,12 +253,21 @@ function cellValue(value: string | undefined): string | null {
   return value === undefined || isPlaceholderCell(value) ? null : value;
 }
 
-function autopilotActor(events: readonly RegisterEventV1[]): string | null {
+/** autopilot を今の approved にした event（最後に autopilot を変えた event が approved のとき）。 */
+function autopilotEvent(events: readonly RegisterEventV1[]): RegisterEventV1 | null {
   for (let index = events.length - 1; index >= 0; index -= 1) {
     const change = events[index].changes.find((entry) => entry.field === "autopilot");
-    if (change) return change.to === "approved" ? events[index].actor : null;
+    if (change) return change.to === "approved" ? events[index] : null;
   }
   return null;
+}
+
+/** 統括が autopilot を approved にした event か（1 日の上限で数える対象）。 */
+export function isCoordinatorGrantEvent(event: RegisterEventV1): boolean {
+  return (
+    event.actor === COORDINATOR_REGISTER_ACTOR &&
+    event.changes.some((change) => change.field === "autopilot" && change.to === "approved")
+  );
 }
 
 function epicRefs(
@@ -296,6 +306,7 @@ function itemRows(
   return read.snapshot.items
     .filter((entry) => statuses.has(entry.item.status))
     .map(({ id, item, events }) => {
+      const granted = item.autopilot ? autopilotEvent(events) : null;
       const blockReason = dependencyBlockReason(managed.projectId, item, local, loadOther);
       const origins = registerInboxOrigins(item, events, managed.projectId, originLabel);
       const last = events.at(-1);
@@ -319,9 +330,8 @@ function itemRows(
         epic: epicRefs(item, managed.projectId, local, loadOther),
         autopilot: {
           value: item.autopilot ?? null,
-          by: item.autopilot ? autopilotActor(events) : null,
-          // 承認の記録への参照は、付与の入口（承認つきの autopilot）で event に足す。
-          approval_ref: null,
+          by: granted?.actor ?? null,
+          approval_ref: granted?.approval_ref ?? null,
         },
         inbox: { listed: origins !== undefined, origins: origins ?? [] },
         last_event: last ? { ts: last.ts, action: last.action, actor: last.actor } : null,
@@ -373,6 +383,44 @@ export function collectCoordinatorItems(opts: {
     projects,
     rows,
   };
+}
+
+export type CoordinatorGrantCount =
+  { ok: true; count: number } | { ok: false; reason: string; count: number };
+
+/**
+ * 管理する全 project の event のうち、`[from, until)`（UTC の `YYYY-MM-DDTHH:MM:SSZ`）に統括が
+ * autopilot を approved にした数を数える。読めない project があれば数え切れないため `ok: false`。
+ */
+export function countCoordinatorGrants(opts: {
+  rootDir: string;
+  config: SpecDojoConfig;
+  coordinatorProjectId: string;
+  from: string;
+  until: string;
+}): CoordinatorGrantCount {
+  const managed = resolveManagedProjects(opts.rootDir, opts.config, opts.coordinatorProjectId);
+  let count = 0;
+  const unreadable: string[] = [];
+  for (const project of managed) {
+    const read = readManagedProject(opts.rootDir, opts.config, project);
+    if ("unreadable" in read) {
+      unreadable.push(`${project.label} (${read.unreadable})`);
+      continue;
+    }
+    for (const entry of read.snapshot.items) {
+      count += entry.events.filter(
+        (event) => event.ts >= opts.from && event.ts < opts.until && isCoordinatorGrantEvent(event),
+      ).length;
+    }
+  }
+  return unreadable.length > 0
+    ? {
+        ok: false,
+        count,
+        reason: `cannot count today's grants: unreadable ${unreadable.join(", ")}`,
+      }
+    : { ok: true, count };
 }
 
 function tableCell(value: string): string {

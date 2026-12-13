@@ -243,10 +243,11 @@ routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で�
 
 `projects.<project-id>.coordinator` は、その project を統括の project とし、`coordinator collect` で読む project を宣言します。`projects.<project-id>.coordinated_by` は、管理される側から統括を指します。設計は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーター設計ガイド]] を参照してください。
 
-| キー                     | 既定値 | 役割                                                                                                                        |
-| ------------------------ | ------ | --------------------------------------------------------------------------------------------------------------------------- |
-| `coordinator.manages`    | なし   | 管理する project の並び（1 つ以上）。値は同じリポジトリの `projects` の ID か、`external_projects` の別名です。             |
-| `coordinated_by.project` | なし   | 統括の project。同じリポジトリなら project の ID、別のリポジトリなら統括のリポジトリを指す `external_projects` の別名です。 |
+| キー                                 | 既定値 | 役割                                                                                                                                                                                                                   |
+| ------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `coordinator.manages`                | なし   | 管理する project の並び（1 つ以上）。値は同じリポジトリの `projects` の ID か、`external_projects` の別名です。                                                                                                        |
+| `coordinator.limits.daily_autopilot` | `10`   | 1 日の上限（正の整数）。`coordinator plan draft` の計画 1 つの項目の数と、`coordinator grant` がその日に管理する全 project で autopilot を付ける数の上限です。                                                         |
+| `coordinated_by.project`             | なし   | 統括の project。同じリポジトリなら project の ID、別のリポジトリなら統括のリポジトリを指す `external_projects` の別名です。`register update --approval-ref` の参照はこの値で書き、参照先の計画はこの宣言から引きます。 |
 
 ```json
 {
@@ -254,13 +255,18 @@ routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で�
     "prj-0002": { "path": "../specdojo-prj-0002", "project_id": "prj-0002" }
   },
   "projects": {
-    "prj-0000": { "coordinator": { "manages": ["prj-0001", "prj-0002"] } },
+    "prj-0000": {
+      "coordinator": {
+        "manages": ["prj-0001", "prj-0002"],
+        "limits": { "daily_autopilot": 10 }
+      }
+    },
     "prj-0001": { "coordinated_by": { "project": "prj-0000" } }
   }
 }
 ```
 
-設定の読み込みは、どちらの値も `projects` の ID でも `external_projects` の別名でもない値、自分自身を指す値、`manages` の同じ値の重複、知らないキーを理由とともにエラーにします。`coordinator collect` は、読む前に各値を `(project_id, repository)` へ解決し、2 つの値が同じ鍵になる設定（例: 同じリポジトリを `path: "."` で指す別名と、その project の ID）を拒否します。リポジトリは主の作業ツリーの実パスで比べます。同じ ID でもリポジトリが違う project は別の鍵です。
+設定の読み込みは、どちらの値も `projects` の ID でも `external_projects` の別名でもない値、自分自身を指す値、`manages` の同じ値の重複、正の整数でない `daily_autopilot`、知らないキーを理由とともにエラーにします。`coordinator collect` は、読む前に各値を `(project_id, repository)` へ解決し、2 つの値が同じ鍵になる設定（例: 同じリポジトリを `path: "."` で指す別名と、その project の ID）を拒否します。リポジトリは主の作業ツリーの実パスで比べます。同じ ID でもリポジトリが違う project は別の鍵です。
 
 ## 5. `run`のキー
 

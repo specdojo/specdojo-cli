@@ -4,11 +4,16 @@
 // 設計は specdojo:coordinator-orchestrator-guide の「実行計画と承認の記録」。
 import { createHash } from "node:crypto";
 import { timestampFromDateInTimeZone } from "../register/date.js";
+import { DEFAULT_DAILY_AUTOPILOT_LIMIT } from "../shared/coordinator-config.js";
 import { load } from "../shared/yaml.js";
 import { isUnreadableRow, type CoordinatorCollectResult } from "./collect.js";
 
-/** 計画 1 つに入れられる項目の上限（1 日 10 件）。project ごとの同時件数は夜間実行の並列数に任せる。 */
-export const PLAN_DAILY_LIMIT = 10;
+/**
+ * 計画 1 つに入れられる項目の上限の既定（1 日 10 件）。実際の値は統括の設定
+ * `coordinator.limits.daily_autopilot` を読む（`resolveCoordinatorLimits`）。project ごとの同時件数は
+ * 夜間実行の並列数に任せる。
+ */
+export const PLAN_DAILY_LIMIT = DEFAULT_DAILY_AUTOPILOT_LIMIT;
 
 /** 計画の decision の「決定内容」の章の名前。 */
 export const PLAN_SECTION = "決定内容";

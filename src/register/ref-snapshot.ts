@@ -60,6 +60,8 @@ export type RegisterSnapshotItem = {
   events: RegisterEventV1[];
   /** Ref whose ticket and event log were used. */
   ref: string;
+  /** Ticket Markdown at that ref (the plan digest is recomputed from it). */
+  content: string;
 };
 
 export type RegisterSnapshot = {
@@ -149,7 +151,7 @@ export function readRegisterSnapshotFromRefs(
           : [];
       const previous = chosen.get(id);
       if (!previous || events.length > previous.events.length) {
-        chosen.set(id, { id, item: parsed.item, events, ref });
+        chosen.set(id, { id, item: parsed.item, events, ref, content });
       }
     }
   }

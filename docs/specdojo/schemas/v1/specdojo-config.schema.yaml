@@ -204,6 +204,17 @@ $defs:
             uniqueItems: true
             items:
               $ref: "#/$defs/NonEmptyString"
+          limits:
+            description: >-
+              Limits of the coordinator. daily_autopilot (default 10) caps the items of one plan
+              and the items coordinator grant sets to autopilot approved per day across all
+              managed projects.
+            type: object
+            additionalProperties: false
+            properties:
+              daily_autopilot:
+                type: integer
+                minimum: 1
       coordinated_by:
         description: >-
           The coordinator project that manages this project: a project id in projects or an alias
