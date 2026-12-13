@@ -377,6 +377,7 @@ viewpoints:
         - specdojo:bes-rulebook
         - specdojo:bps-rulebook
         - specdojo:br-rulebook
+        - specdojo:cbt-contracts-rulebook
         - specdojo:cbt-policy-rulebook
         - specdojo:ccd-mermaid-rulebook
         - specdojo:cdfd-d2-rulebook
@@ -601,6 +602,7 @@ viewpoints:
         - specdojo:bes-rulebook
         - specdojo:bps-rulebook
         - specdojo:br-rulebook
+        - specdojo:cbt-contracts-rulebook
         - specdojo:cbt-policy-rulebook
         - specdojo:ccd-mermaid-rulebook
         - specdojo:cdfd-d2-rulebook
