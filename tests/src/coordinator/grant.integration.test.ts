@@ -506,6 +506,34 @@ describe("coordinator grant across two repositories (PJR-4H83)", () => {
     expect(events(hub, "prj-0001", "PJR-BBB1").at(-1)?.approval_ref).toBe(`prj-0000:${plan}`);
   }, 240_000);
 
+  it("refuses the grant instead of dropping the approval ref when the other CLI is too old", async () => {
+    const { other, parent } = await setup(["PJR-AAA1"]);
+    const plan = await draft(["prj-0001:PJR-AAA1", "other:PJR-AAA1"]);
+    await approve(plan);
+    // other の CLI を、--approval-ref を知らない版に差し替える。help と版のほかの呼び出しを記録する。
+    const sent = join(parent, "old-cli-calls.log");
+    writeFileSync(
+      join(other, "node_modules/.bin/specdojo"),
+      [
+        "#!/bin/sh",
+        'if [ "$1" = "--version" ]; then echo 0.40.0; exit 0; fi',
+        'for arg in "$@"; do [ "$arg" = "--help" ] && { echo "--autopilot <approval>"; exit 0; }; done',
+        `echo "$*" >> "${sent}"`,
+        "exit 0",
+        "",
+      ].join("\n"),
+    );
+
+    const result = await grant(plan);
+    expect(result.code, result.err).toBe(2);
+    expect(result.out).toMatch(/prj-0001:PJR-AAA1\s+hub\s+granted/);
+    expect(result.out).toMatch(
+      /other:PJR-AAA1\s+other\s+refused\s+.*uses SpecDojo 0\.40\.0, which does not know --approval-ref/,
+    );
+    expect(existsSync(sent)).toBe(false);
+    expect(events(other, "prj-0001", "PJR-AAA1").at(-1)?.action).toBe("add");
+  }, 240_000);
+
   it("refuses the eleventh grant of the day across plans", async () => {
     const ids = Array.from({ length: 11 }, (_, index) => `PJR-N0${String(index).padStart(2, "0")}`);
     const { hub, coord } = await setup(ids);

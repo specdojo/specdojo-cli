@@ -201,6 +201,7 @@ specdojo register update --project prj-0001 --id PJR-XXXX \
 実装での決め事は次のとおりです。
 
 - 参照の `<project>` は相手から見た統括の名前で、`coordinated_by.project` と同じ値です。別のリポジトリへ委ねるときは、統括の project ID を相手の `external_projects` のうち統括のリポジトリを指す別名へ書き換えます。別名が無ければ委ねずに止めます。
+- 相手の CLI の help に `--approval-ref` が無ければ、参照を外して渡すことはせず、警告して付与そのものを渡しません（`grant` ではその項目が `refused`、理由に相手の CLI の版）。古い CLI は承認の検査を持たないため、参照の無い `--autopilot approved` を `coordinator-orchestrator` の名で送り出す経路は作りません。
 - 計画の表の `ref` と `repository` は統括から見た値です。相手の側は統括の `manages` を解決し、自分と同じ `(project_id, repository)` の値から期待する `ref` を作って表と照らします。同じ ID の別のリポジトリの project を取り違えないのはこのためです。
 - `grant` は項目ごとに `granted`・`skipped`（すでに `approved`）・`refused` と理由を出します。拒否が無ければ終了コード 0、`refused` があれば 2、計画を使えないときは何も委ねずに 1 です。
 
