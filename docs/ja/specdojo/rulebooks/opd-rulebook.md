@@ -24,7 +24,7 @@ Operations Policy and Design (OPD) Documentation Rules
 - 本書の対象は `opd-<term>` だけとする。`opd-index` の章立てと記述基準は [[specdojo:opd-index-rulebook|運用方針・設計 全体構成 作成ルール]] を正本とし、本書では扱わない。
 - `opd-<term>` は、監視・障害対応・権限など一つの運用ドメインについて、`opd-index` の統制との差分（補足・具体化・例外）を判断するための文書とする。
 - `opd-<term>` は、`opd-index` の該当章が長くなり分冊した方が維持しやすい場合にだけ作る。分冊しない運用ドメインは `opd-index` に書く。
-- 本文構成と記述ガイドで骨組みと記入基準が定まるため、別の recipe・template は不要とする。
+- 本文要件と記述ガイドで骨組みと記入基準が定まるため、別の recipe・template は不要とする。
 - **共通の運用**: 役割は適用先のメンバー定義、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。文書の整形・lint はリポジトリの検証で扱い、運用方針の受入条件に含めない。
 
 ## 2. 位置づけ
@@ -46,12 +46,15 @@ Operations Policy and Design (OPD) Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目・型は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
 
-- `specdojo.type` は `operations`、`specdojo.rulebook` は `specdojo:opd-rulebook` とする。
-- `based_on` には恒常運用の設計判断に直接利用した成果物（例: `nfr-*` / `sac-*` / `br-*` / `issue-*`）だけを列挙する。OPR は本文の導線で扱い、`based_on` に載せない。
+| 項目       | 値                       | 必須 | 説明                                                                                                                                 |
+| ---------- | ------------------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `type`     | `operations`             | ○    | 運用の成果物であることを表す                                                                                                         |
+| `rulebook` | `specdojo:opd-rulebook`  | ○    | 本 rulebook の ID を宣言する                                                                                                         |
+| `based_on` | 設計判断に利用した成果物 | 任意 | 恒常運用の設計判断に直接利用した成果物（例: `nfr-*` / `sac-*` / `br-*` / `issue-*`）だけを列挙する。OPR は本文の導線で扱い、載せない |
 
-## 5. 本文構成（標準テンプレ）
+## 5. 本文要件
 
 見出しは次の順序で配置し、章番号は詰めます。
 

@@ -52,6 +52,19 @@ describe("routine occurrence lease (PJR-XZZM)", () => {
     ).toEqual(["rtn-x.yaml: policy.lease_ttl must be <positive integer><unit> with unit m|h|d|w"]);
   });
 
+  it("defaults to leases and accepts only a boolean policy.lease", () => {
+    const base = { id: "rtn-x", interval: "1d", action };
+    expect(parseRoutineDoc(base, "rtn-x.yaml").doc?.policy?.lease).toBeUndefined();
+    for (const lease of [true, false]) {
+      expect(parseRoutineDoc({ ...base, policy: { lease } }, "rtn-x.yaml").doc?.policy?.lease).toBe(
+        lease,
+      );
+    }
+    expect(parseRoutineDoc({ ...base, policy: { lease: "false" } }, "rtn-x.yaml").errors).toContain(
+      "rtn-x.yaml: policy.lease must be a boolean",
+    );
+  });
+
   it("treats both a moved remote and a raced ref update as a lost push", () => {
     expect(isPushRaceRejection("!\tHEAD:refs/heads/b\t[rejected] (fetch first)")).toBe(true);
     expect(isPushRaceRejection("!\tHEAD:refs/heads/b\t[rejected] (non-fast-forward)")).toBe(true);

@@ -20,7 +20,7 @@ Non-Functional Requirements Integrity Documentation Rules
 - 要件は対象データ・整合性境界・指標・基準を明示し、合否判定可能にする。
 - 設計・実装手順ではなく、結果として満たす品質基準を書く。業務上重要な記録の欠落・不整合を許容しない基準にする。
 - **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status` の昇格と承認、改訂と廃止、未決事項の登録簿への引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従い、本書と成果物で言い直さない。文書の整形・lint はリポジトリの検証で扱い、「測定・検証方法」に含めない。
-- _UNDECIDED_: `recipe`・`template` の要否は未判断である。sample は「本文構成（標準テンプレ）」の 5 章に揃っていないため、sample を揃えることと、同じ構成を NFR 分冊で共通の template にできるかの判断を、本書を `ready` にする前提条件とする。
+- _UNDECIDED_: `recipe`・`template` の要否は未判断である。sample は「本文要件」の 5 章に揃っていないため、sample を揃えることと、同じ構成を NFR 分冊で共通の template にできるかの判断を、本書を `ready` にする前提条件とする。
 
 ## 2. 位置づけ
 
@@ -42,13 +42,16 @@ Non-Functional Requirements Integrity Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目（`id` / `type` / `status` を含む）・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-- `specdojo.type` は `requirement`、`specdojo.rulebook` は `specdojo:nfr-integrity-rulebook` とする。
-- `specdojo.part_of` には `nfr-index` を置く。
-- `specdojo.based_on` には、監査証跡の保持期間などの根拠となる法令・監査基準・業務規程を示す文書を挙げる。
+| 項目       | 値                                | 必須 | 説明                                                                         |
+| ---------- | --------------------------------- | ---- | ---------------------------------------------------------------------------- |
+| `type`     | `requirement`                     | ○    | 要件の成果物であることを表す                                                 |
+| `rulebook` | `specdojo:nfr-integrity-rulebook` | ○    | 本 rulebook の ID を宣言する                                                 |
+| `part_of`  | `nfr-index`                       | 任意 | 分冊として属する入口を示す                                                   |
+| `based_on` | 根拠文書                          | 任意 | 監査証跡の保持期間などの根拠となる法令・監査基準・業務規程を示す文書を挙げる |
 
-## 5. 本文構成（標準テンプレ）
+## 5. 本文要件
 
 `nfr-integrity` は以下の見出し構成を **順序固定** で配置する。生成する本文の見出しは番号と見出しをそのまま使う。
 

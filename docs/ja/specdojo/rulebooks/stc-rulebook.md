@@ -24,7 +24,7 @@ System Test Catalog (STC) Documentation Rules
 - **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。
 - _UNDECIDED_: `recipe`・`template` の要否は未判断である（template は PJR-WYTX で扱う）。`ready` 化の前に解消する。
 
-## 2. 位置づけ（他ドキュメントとの関係）
+## 2. 位置づけ
 
 ```mermaid
 flowchart BT
@@ -62,10 +62,14 @@ ID とファイル名の一般規則は [[specdojo:id-and-file-naming-standard|�
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目・型は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。`specdojo.type` は `test`、`specdojo.rulebook` は `specdojo:stc-rulebook` とする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
 
-- `based_on` は `tsp-index`・`stc-index` と、テストの tag と自動化しないケースが指す要求文書を生成のときに写す。手で足さない。
-- 内容が多く分割する場合は、`stc-index` の対象の表で term を分け、`part_of` で集約ドキュメントに所属させる。
+| 項目       | 値                                                                           | 必須 | 説明                                                                                         |
+| ---------- | ---------------------------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------- |
+| `type`     | `test`                                                                       | ○    | テストカタログを表す                                                                         |
+| `rulebook` | `specdojo:stc-rulebook`                                                      | ○    | 本 rulebook の ID を宣言する                                                                 |
+| `based_on` | `tsp-index`・`stc-index` と、テストの tag と自動化しないケースが指す要求文書 | ○    | 生成のときに写す。手で足さない                                                               |
+| `part_of`  | 集約ドキュメント                                                             | 任意 | 内容が多く分割する場合に、`stc-index` の対象の表で term を分け、集約ドキュメントに所属させる |
 
 ## 5. 本文要件
 

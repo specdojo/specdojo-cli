@@ -33,10 +33,13 @@ Non-Functional Requirements Usability Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
 
-- `specdojo.type` は `requirement`、`specdojo.rulebook` は `specdojo:nfr-usability-rulebook` とする。
-- `specdojo.part_of` は `nfr-index` とする（任意）。プロジェクト文書では ID と同じく `<project-id>:nfr-index` と修飾する。
+| 項目       | 値                                                         | 必須 | 説明                                                                 |
+| ---------- | ---------------------------------------------------------- | ---- | -------------------------------------------------------------------- |
+| `type`     | `requirement`                                              | ○    | 要件の成果物であることを表す                                         |
+| `rulebook` | `specdojo:nfr-usability-rulebook`                          | ○    | 本 rulebook の ID を宣言する                                         |
+| `part_of`  | `nfr-index`（プロジェクト文書は `<project-id>:nfr-index`） | 任意 | 分冊として属する入口を示す。プロジェクト文書では ID と同じく修飾する |
 
 ## 5. 本文要件
 

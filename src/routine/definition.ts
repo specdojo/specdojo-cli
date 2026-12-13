@@ -45,6 +45,8 @@ export type RoutineDoc = {
   };
   policy?: {
     missed_run?: "skip" | "latest" | "all";
+    // Cross-clone occurrence coordination. Omission preserves the existing lease behavior.
+    lease?: boolean;
     overlap?: "skip";
     // How long a taken occurrence stays taken on the routine sync branch (`<integer><m|h|d|w>`).
     lease_ttl?: string;
@@ -443,6 +445,9 @@ export function parseRoutineDoc(
         errors.push("policy.missed_run must be skip, latest, or all");
       }
       if (overlap !== undefined && overlap !== "skip") errors.push("policy.overlap must be skip");
+      const lease = value.policy.lease;
+      if (lease !== undefined && typeof lease !== "boolean")
+        errors.push("policy.lease must be a boolean");
       const leaseTtl = value.policy.lease_ttl;
       let validLeaseTtl: string | undefined;
       if (leaseTtl !== undefined) {
@@ -455,6 +460,7 @@ export function parseRoutineDoc(
         }
       }
       policy = {
+        ...(typeof lease === "boolean" ? { lease } : {}),
         ...(missed === "skip" || missed === "latest" || missed === "all"
           ? { missed_run: missed }
           : {}),

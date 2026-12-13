@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:trc-requirements-to-tests-sample
   type: project
-  status: draft
+  status: ready
   rulebook: specdojo:trc-requirements-to-tests-rulebook
   based_on:
     - specdojo:bac-sample

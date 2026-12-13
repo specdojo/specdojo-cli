@@ -46,11 +46,14 @@ Technology Stack Detail Definition (TSD) Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-共通項目・型・必須性は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` に従う。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
 
-- `type` は `architecture`、`rulebook` は `specdojo:tsd-rulebook` とする。
-- `part_of` には所属する `tsd-index` などの ID 配列を推奨する。
-- `based_on` は構成・設定の直接の根拠となる上位設計や基盤定義がある場合に示す。接続設定・利用手順の分冊では前提の基盤文書を含める。
+| 項目       | 値                                  | 必須 | 説明                                                                                       |
+| ---------- | ----------------------------------- | ---- | ------------------------------------------------------------------------------------------ |
+| `type`     | `architecture`                      | ○    | 設計の成果物の種別                                                                         |
+| `rulebook` | `specdojo:tsd-rulebook`             | ○    | 本 rulebook の ID を宣言する                                                               |
+| `part_of`  | 所属する `tsd-index` などの ID 配列 | 任意 | 所属する `tsd-index` などの ID 配列を推奨する                                              |
+| `based_on` | 上位設計や基盤定義                  | 任意 | 構成・設定の直接の根拠がある場合に示す。接続設定・利用手順の分冊では前提の基盤文書を含める |
 
 ## 5. 本文要件
 

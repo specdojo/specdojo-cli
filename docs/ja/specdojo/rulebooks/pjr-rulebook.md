@@ -29,7 +29,7 @@ Project Register Documentation Rules
 - `generated/pjr-index.md` とすべての派生ビューは個票から `register build` で生成し、直接編集しない。
 - `<project-id>:pjr-index` は `generated/pjr-index.md` の文書 ID とする。`controls/**/generated/` はdoc-indexの限定走査対象とし、`register build` の後に `index build` を実行する。
 - 本書で登録項目の分類を指すときは `item_type` と書き、文書種別の `type`（`project`）と区別する。CLI の `--type` は `item_type` を指定する。
-- 個票の template は `item_type` ごとに異なり、`register add` が `本文構成（標準テンプレ）` の表に従って選ぶ。Frontmatter の `template` は 1 件しか宣言できないため `not-needed` とし、対応は同表を正とする。
+- 個票の template は `item_type` ごとに異なり、`register add` が `本文要件` の表に従って選ぶ。Frontmatter の `template` は 1 件しか宣言できないため `not-needed` とし、対応は同表を正とする。
 - 値の型と enum は `docs/specdojo/schemas/v1/register-item-frontmatter.schema.yaml`（個票）と `docs/specdojo/schemas/v1/register-events.schema.yaml`（イベント）、コマンドの選び方と例は [[specdojo:register-operation-guide|登録簿運用ガイド]] を正本とし、本書で言い直さない。
 - **共通の運用**: 役割の割り当ては適用先のメンバー定義に、承認、改訂と廃止、未決事項の登録簿への引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従う。個票の `status` は register コマンドが `個票 status の遷移基準` に従って更新する。文書の整形・lint はリポジトリの検証で扱い、個票の完了条件に含めない。
 
@@ -56,34 +56,32 @@ Project Register Documentation Rules
 
 ## 3. 推奨 Frontmatter 項目
 
-個票には schema が定義する次の項目を置く。未定の担当、期限、完了日時、結論はプレースホルダ（`_TODO_` など）を保存せず、該当キーを省略する（期限なしだけは `due_on: null`）。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。個票の `id` は `<project-id>:pjr-XXXX-<topic>`、`status` は文書成熟度（`draft` / `ready` / `deprecated`）とする。個票には schema が定義する次の項目を置く。未定の担当、期限、完了日時、結論はプレースホルダ（`_TODO_` など）を保存せず、該当キーを省略する（期限なしだけは `due_on: null`）。
 
-| 項目              | 説明                                                                     | 必須        |
-| ----------------- | ------------------------------------------------------------------------ | ----------- |
-| `id`              | `<project-id>:pjr-XXXX-<topic>`                                          | ○           |
-| `type`            | `project`                                                                | ○           |
-| `status`          | 文書成熟度。`draft` / `ready` / `deprecated`                             | ○           |
-| `rulebook`        | `specdojo:pjr-rulebook`                                                  | ○           |
-| `part_of`         | `<project-id>:pjr-index` を要素に持つ配列                                | ○           |
-| `item_type`       | 登録項目の分類                                                           | ○           |
-| `track`           | epic が担う track。ほかの `item_type` では指定しない                     | epic で必須 |
-| `domains`         | epic が対象とする domain の文字列配列。ほかの `item_type` では指定しない | 任意        |
-| `item_status`     | 登録項目の処理状態                                                       | ○           |
-| `priority`        | 対応優先度                                                               | ○           |
-| `difficulty`      | agent 振り分け用の作業難易度                                             | 任意        |
-| `owner`           | 主担当者または役割                                                       | 任意        |
-| `registered_at`   | 起票日時                                                                 | 任意        |
-| `due_on`          | 対応期限または判断期限                                                   | 任意        |
-| `start_on`        | epic の予定開始日。ほかの `item_type` では指定しない                     | 任意        |
-| `completed_at`    | 完了・却下・決定日時                                                     | 条件        |
-| `block_reason`    | `waiting` へ遷移した直近の理由                                           | 任意        |
-| `conclusion`      | 終端時の結論要約                                                         | 任意        |
-| `derived_from`    | 起票の元になった登録項目 ID の配列                                       | 任意        |
-| `depends_on`      | 実行前に完了しているべき先行の登録項目 ID の配列                         | 任意        |
-| `approach`        | 対象を作成・修正するときの進め方                                         | 任意        |
-| `target_path`     | カタログなしで作成する成果物のリポジトリ相対パス                         | 任意        |
-| `target_rulebook` | 対象成果物の rulebook ID                                                 | 任意        |
-| `targets`         | 変更対象文書の doc id リスト                                             | 任意        |
+| 項目              | 値                                        | 必須        | 説明                                                        |
+| ----------------- | ----------------------------------------- | ----------- | ----------------------------------------------------------- |
+| `type`            | `project`                                 | ○           | 文書種別                                                    |
+| `rulebook`        | `specdojo:pjr-rulebook`                   | ○           | 本 rulebook の ID を宣言する                                |
+| `part_of`         | `<project-id>:pjr-index` を要素に持つ配列 | ○           | 所属する一覧                                                |
+| `item_type`       | 登録項目の分類                            | ○           | 登録項目の分類                                              |
+| `track`           | track の識別子                            | epic で必須 | epic が担う track。ほかの `item_type` では指定しない        |
+| `domains`         | domain の文字列配列                       | 任意        | epic が対象とする domain。ほかの `item_type` では指定しない |
+| `item_status`     | 処理状態                                  | ○           | 登録項目の処理状態                                          |
+| `priority`        | 優先度                                    | ○           | 対応優先度                                                  |
+| `difficulty`      | 作業難易度                                | 任意        | agent 振り分け用の作業難易度                                |
+| `owner`           | 主担当者または役割                        | 任意        | 主担当者または役割                                          |
+| `registered_at`   | 起票日時                                  | 任意        | 起票日時                                                    |
+| `due_on`          | 日付                                      | 任意        | 対応期限または判断期限                                      |
+| `start_on`        | 日付                                      | 任意        | epic の予定開始日。ほかの `item_type` では指定しない        |
+| `completed_at`    | 日時                                      | 条件        | 完了・却下・決定日時                                        |
+| `block_reason`    | 理由                                      | 任意        | `waiting` へ遷移した直近の理由                              |
+| `conclusion`      | 結論要約                                  | 任意        | 終端時の結論要約                                            |
+| `derived_from`    | 登録項目 ID の配列                        | 任意        | 起票の元になった登録項目                                    |
+| `depends_on`      | 登録項目 ID の配列                        | 任意        | 実行前に完了しているべき先行の登録項目                      |
+| `approach`        | 進め方                                    | 任意        | 対象を作成・修正するときの進め方                            |
+| `target_path`     | リポジトリ相対パス                        | 任意        | カタログなしで作成する成果物のパス                          |
+| `target_rulebook` | rulebook ID                               | 任意        | 対象成果物の rulebook ID                                    |
+| `targets`         | doc id のリスト                           | 任意        | 変更対象文書の doc id リスト                                |
 
 - `status` は文書成熟度、`item_status` は処理状態であり、同じ状態軸として扱わない。
 - `difficulty` を省略した場合は agent を自動で選ぶ。
@@ -110,7 +108,7 @@ Project Register Documentation Rules
 - 同じ現在値へ同じ操作を再実行した場合は、新しいイベントを追加しない。既存イベントの置換や削除で重複を解消しない。
 - `register build` は個票とイベントファイルの 1 対 1 対応、イベント ID の一意性、時刻順、直前イベント参照、遷移前後状態の連鎖、最新イベントの状態と個票の `item_status` の一致を検証する。不正なイベントを無視して一覧を生成しない。
 
-## 4. 本文構成（標準テンプレ）
+## 4. 本文要件
 
 ### 4.1. 個別登録項目
 
@@ -150,6 +148,7 @@ Project Register Documentation Rules
 | `generated/pjr-epic-items.md`        | epic ごとの直接の子項目と状態        | 不可     |
 | `generated/pjr-handoffs.md`          | 受け取り待ちと受け取り済みの handoff | 不可     |
 | `generated/pjr-dependent-items.md`   | 先行項目から後続項目を逆引きする一覧 | 不可     |
+| `generated/pjr-inbox.md`             | よそから来た未仕分けの open の項目   | 不可     |
 | `controls/generated/pm-*.md`         | `item_type` 別の管理ビュー           | 不可     |
 
 - 一覧の標準列は ID、ステータス、タイトル、説明、分類、優先度、担当、登録日、期限、完了日、結論、個票、`depends_on` とする。
@@ -231,12 +230,14 @@ Project Register Documentation Rules
 
 ## 6. 禁止事項
 
-- 生成された `pjr-index.md`、補助一覧、controls 全体の派生ビューを直接編集しない。
-- 一覧と個票の同期、一覧から個票への書き戻し、または個票を作るかどうかの分離基準を設けない。
-- 構造化フィールドを個票本文や別の正本へ重複管理しない。
-- `item_type` / `item_status` / `priority` / `difficulty` に schema 未定義の値を使用しない。
-- `registered_at` / `completed_at` に、UTC 以外のオフセットやタイムゾーンを伴わない値、暦日だけの値を保存しない。
-- 個票の文書 ID から `<topic>` を省略したり、ファイル名と異なるローカル ID を使用したりしない。
-- 必須節を、見出しだけ残した空欄のまま終端状態にしない。
-- 実行していない主体を actor とする状態遷移を、記録の体裁を揃える目的で追加しない。
-- `events/pjr-XXXX.yaml` を手書きで追加・修正・並べ替え・削除しない。履歴補正が必要な場合も register コマンドを使い、監査イベントを破壊しない。
+| 禁止事項                                                                                                          | 理由                                                       |
+| ----------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| 生成された `pjr-index.md`、補助一覧、controls 全体の派生ビューを直接編集する                                      | 個票から `register build` で生成するため                   |
+| 一覧と個票の同期、一覧から個票への書き戻し、または個票を作るかどうかの分離基準を設ける                            | -                                                          |
+| 構造化フィールドを個票本文や別の正本へ重複管理する                                                                | 個票 Frontmatter の現在値が唯一の正本であるため            |
+| `item_type` / `item_status` / `priority` / `difficulty` に schema 未定義の値を使用する                            | 値の型と enum は schema を正本とするため                   |
+| `registered_at` / `completed_at` に、UTC 以外のオフセットやタイムゾーンを伴わない値、暦日だけの値を保存する       | 瞬間は UTC の RFC 3339・秒精度で記録し、日付は導出するため |
+| 個票の文書 ID から `<topic>` を省略したり、ファイル名と異なるローカル ID を使用したりする                         | -                                                          |
+| 必須節を、見出しだけ残した空欄のまま終端状態にする                                                                | -                                                          |
+| 実行していない主体を actor とする状態遷移を、記録の体裁を揃える目的で追加する                                     | -                                                          |
+| `events/pjr-XXXX.yaml` を手書きで追加・修正・並べ替え・削除する（履歴補正が必要な場合も register コマンドを使う） | 監査イベントを破壊するため                                 |

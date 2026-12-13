@@ -4,6 +4,22 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-13
+
+### 追加
+
+- project 間の受信箱を足しました。`register add --project <別の project>` は起票元を add event の `origin_project` に残し、`register build` はよその project から来た未仕分けの `open` の項目を `generated/pjr-inbox.md` に一覧します。`orchestrator inbox-triage` は読み取り専用の agent を非対話で起こし、question・handoff の起票と優先度の案だけを記帳します（autopilot・状態遷移・成果物と `src` の変更は拒否します）。仕分けは `register triage` で個票の入力と `triage` event に残り、同じ項目を二重に仕分けません。配布物に routine の例 `templates/routines/rtn-orchestrator-inbox-triage.yaml`（既定 `enabled: false`）を足しました（PJR-H9JD）。event の action `triage` と `origin_project` は 0.16.0 以前の CLI では読めないため、受信箱は全 clone の CLI をそろえてから使ってください。
+- `config init` の既定の `.gitignore` に、見張り・night-orchestrator・trace stale の報告の置き場を足しました。手元の状態の報告は公開せず、`routine publish` は共有の状態の報告に限る扱いを routine 運用ガイド・コマンドリファレンス・設定リファレンスに書きました。すでに追跡している報告は追跡を続けます（PJR-1SK1）。
+
+### 変更
+
+- routine ごとに `policy.lease` で取り合いを選べるようにし、lease の印を統合ブランチへ取り込まない専用ブランチに分けました。Job・見張りの実行の記録は手元に置き、報告は `routine publish` で 1 日 1 commit にまとめて公開します（PJR-EKTN）。移行では、全 clone の CLI を更新し、除外の雛形の適用と既存の記録の追跡の解除、日次の報告の公開を担う clone と起動の設定を確かめてください。旧 routine ブランチの未統合の報告はファイルだけを移し、ブランチ全体を merge しないでください。
+- rulebook の章の名前・推奨 Frontmatter 項目の表・禁止事項の表を、rulebook 記述標準にそろえました。2 章の名前は中身に合わせて `位置づけと用語定義`・`位置づけ`・`用語定義` から選びます。規則の内容は変えていません（PJR-5W18・PJR-4TTG）。
+
+### 不具合修正
+
+- `grade run --worktree` が、プロダクトリポジトリの文書の `path`・schema の行・完了条件のファイル名を worktree の場所から数えていたため、in-place と別のファイルができ、yaml-pages build が Duplicate document ID で止まっていた不具合を直しました。元の作業ツリーから数えます（PJR-SNAT）。
+
 ## [0.16.0] - 2026-12-12
 
 ### 追加

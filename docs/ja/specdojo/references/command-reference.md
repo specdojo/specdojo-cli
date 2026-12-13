@@ -605,6 +605,7 @@ specdojo schedule strategy generate \
 | `register reject`         | 項目を却下にし、個票を `deprecated` にする     | `specdojo register reject --project prj-0001 --id PJR-001`                  |
 | `register defer`          | 項目を延期にする                               | `specdojo register defer --project prj-0001 --id PJR-001`                   |
 | `register reopen`         | 終了済み項目を再オープンする                   | `specdojo register reopen --project prj-0001 --id PJR-001`                  |
+| `register triage`         | 受信箱の項目に仕分けを記録する                 | `specdojo register triage --id PJR-001 --note "理由" --by <actor>`          |
 | `register renumber`       | 重複・衝突した PJR-ID を未使用の ID へ移す     | `specdojo register renumber --project prj-0001 --id PJR-0137 --to PJR-0140` |
 | `register history`        | 追記型 event と旧 Git 履歴から変更を再構成する | `specdojo register history --project prj-0001 --since 2026-08-01`           |
 | `register branch-merge`   | 専用ブランチを現在のブランチへ一方向に取り込む | `specdojo register branch-merge --project prj-0001`                         |
@@ -628,6 +629,7 @@ specdojo schedule strategy generate \
 | `--completed <datetime>`     | 完了・却下日時（タイムゾーン付き RFC 3339）。省略時は実行時刻       | `close` / `reject`                               |
 | `--by <actor>`               | 名簿または予約一覧の actor を追記型 event に記録する                | `add` / 更新 / 遷移コマンド                      |
 | `--reason <text>`            | event の理由を記録（`wait` では `block_reason` も更新）             | `add` / 更新 / 遷移コマンド                      |
+| `--origin-project <id>`      | 起票元の project を add event の `origin_project` に記録する        | `add`                                            |
 | `--conclusion <text>`        | 終端時の結論を記録・更新（`update` では `-` で削除）                | `add` / `update` / 終端コマンド                  |
 | `--block-reason <text>`      | `waiting` の理由を更新（`-` で削除）                                | `update`                                         |
 | `--approach <approach>`      | 個票の進め方を指定（`update` では `-` で削除）                      | `add` / `update`                                 |
@@ -684,6 +686,8 @@ specdojo exec run --project prj-0001 --register <PJR-ID> --worktree
 - カタログ設定済みで対象が未登録の場合、パスと rulebook を両方明示した場合だけカタログなしと同じ解決を使います。未指定なら従来のエラーで停止します。カタログにある対象ではカタログの宣言を優先します。
 
 `register add --type epic --track <track>` は track ごとの仕事を起票します。type は `epic` / `todo` / `question` / `risk` / `issue` / `change-request` / `decision` / `note` / `handoff` です。`handoff` は `open` と `done` だけを使い、`register close` で `done` にします。`start` / `wait` / `review` / `reject` / `defer` は、個票と event を書く前にエラー終了します。`register build` は `generated/pjr-handoffs.md` に受け取り待ちと受け取り済みの handoff を表示します。epic は todo と同じ状態を使い、通常終端は `done`、例外終端は `rejected` / `deferred` です。track は Frontmatter の `track` に保存し、`update --track` で置換します。英小文字・数字・ハイフン（先頭は英小文字か数字）の識別子が必須で、削除やほかの type への指定は拒否します。旧 timeline への登録は不要です。add・update・build は epic どうしの track 重複を拒否し、build は依存循環も検出します。任意の `domains` は反復可能な `--domain` で指定し、ほかの type への指定は拒否します。子 todo は `register add --type todo --from <epic-id>` で関連付けます。`register build` は `generated/pjr-epic-items.md` に epic ごとの直接の子項目と状態を表示し、別 project の子を project 修飾 ID で識別します。子のない epic も表示し、孫の再帰表示や epic の自動 close は行いません。完了は子項目と schedule を材料に人が判断します。
+
+project 間の受信箱: `register add --project <別の project>` は、起票した側の project を add event の `origin_project` に自動で残します（`--origin-project <id>` で明示も可。受け手自身の ID は残しません）。外部の project への起票では、相手の SpecDojo が 0.17.0 以上のときだけ渡し、古い相手には渡さずに警告します。`register build` は、`origin_project` か、`derived_from` が別の project の項目（`<project>:PJR-XXXX`）を指す `open` の項目のうち、`triage` event の無いものを `generated/pjr-inbox.md` に起票の古い順で表示します。`register triage --id <ID> --note <text> [--priority-proposal high|medium|low] [--created <ID>:question|handoff] --by <actor>` は、個票の `入力` 節へ仕分けの 1 行（優先度の案・理由・起票した項目）を足し、`triage` event を残します。状態・`priority`・autopilot は変えません。受信箱に無い項目（よそから来ていない・`open` でない・仕分け済み）は終了コード 1 で拒否します。別 project の `--project` は指定できず、受け手の作業場所で実行します。agent を起こす仕分けは「orchestrator」の `orchestrator inbox-triage` を参照してください。
 
 `item_type: note` の `open` は継続して更新できる記録を表します。使い終わった note は `register close --id <id> --conclusion <text>` で `done` にします。`--conclusion` は必須で、移した先または古くなった理由を書きます。`--status` を省いた場合も `done` になり、`decided` など他の状態や結論の省略は終了コード 1 で拒否します。`register reject` / `register defer` も終了コード 1 で拒否し、使い終わった note は close で done にするよう案内します。`register build` の状態別一覧では done の note は open の一覧から外れ、必要になれば `register reopen` で `open` に戻せます。対応・回答・判断が必要な場合は `todo` / `question` / `decision` など目的に合う別の `item_type` で起票します。本文の追記や修正には `register update` を使用できます。
 
@@ -806,11 +810,13 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 
 `sync.enabled: true` の project では、`--commit` は register のブランチ（既定は `project/<project-id>/sync/register`）を別 worktree で更新して push します。別 project への起票と `external_projects` 経由の起票も対象 project の設定に従います。schedule の実行イベントは exec-events のブランチ（既定は `project/<project-id>/sync/exec-events`）へ同じ経路で同期し、読み取りもそのブランチを参照します。互換の `register_sync.enabled: true` では、両方を 1 本のブランチ（既定は `project/<project-id>/register`）へ同期します。以下、この 1 本も専用ブランチと呼びます。同期のロックは専用ブランチごとに分かれ、register のブランチへの記帳は exec-events のブランチの記帳を待ちません。専用ブランチへの `--commit` は root の作業ツリーの `register lifecycle` 枠を取らず、run の統合を待ちません。元の worktree の `FETCH_HEAD` への fetch と、ブランチ・専用 worktree の作成の間だけ、リポジトリに 1 つの共通のロックを持ちます。`register branch-push` はブランチのロックと共通のロックを最後まで持ち、`register branch-merge` は fetch の間だけ共通のロックを持ちます。non-fast-forward は `pull --rebase` 後に再 push し、最大 3 回で停止します。通信・権限・衝突などの失敗時は記帳をローカルに残し、復旧先を標準エラー出力へ表示して終了コード 1 を返します。`--commit` のない register 操作と `--dry-run --commit` は同期しません。設定は [[specdojo:specdojo-config-reference|設定リファレンス]]、初期作成・復旧は `register branch-push` と [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
 
-`register branch-merge` は、`sync`（または `register_sync`）を有効にした project で、リモートの専用ブランチを register、exec-events、routine の順に fetch し、現在のブランチへ 1 本ずつ `--no-ff` で merge します（件名は `chore(register): merge <sync-branch> into <branch>`）。routine のブランチは、まだ無ければ飛ばし、取り込む内容と同じ作業ツリーの写しを片づけてから merge し、まだ記帳していない写しが残れば取り込みだけを見送ります（終了コード 0）。branch-guard は routine のブランチが手元（ローカルかリモート追跡）にできてから routine の範囲を調べ、branch-push・branch-refresh・branch-check も routine のブランチを扱います（branch-refresh は、まだ無い routine のブランチを飛ばします）。出力はブランチごとに 1 行です。取り込み済みのブランチは何もしません。staged の変更・進行中の merge・そのブランチの範囲のファイルの未 commit 変更があるとき、HEAD が detached のとき、専用ブランチが自分の範囲の外のファイルを変えているときは、merge せずに終了コード 1 で止まり、後のブランチは取り込みません。衝突したときは merge を中止し、develop で同期するファイルを直接変えたことを原因として案内します。ただし routine のブランチの範囲のファイルの衝突（add/add を含む）は、routine の同期を使い始める前に develop へ commit した記録によるものとして、routine のブランチの版（消していれば削除）で解いて取り込みを終え、解いたファイルを `Resolved conflicts with the <sync-branch> version ...` の行に出します。この merge の commit は、衝突のない merge と同じく pre-commit hook を通しません。register・exec-events の範囲の衝突は従来どおり止まります。どれかの専用ブランチ上と、同期が未設定のときは何もしません。`exec run --register --worktree` も、worktree を作る前に同じ取り込みを行います。
+`register branch-merge` は、`sync`（互換の `register_sync`）のリモートブランチを register、exec-events、routine の報告ブランチ（`<branches.routine.branch>-reports`）の順に fetch し、現在のブランチへ `--no-ff` で取り込みます。lease のブランチは取り込まないため、lease commit は統合履歴と統合ブランチの push 範囲に入りません。報告ブランチは無ければ飛ばし、公開済みと同じ作業ツリーの写しを片づけてから merge します。未公開の写しと衝突するときは報告の取り込みだけを見送り（`deferred`、終了コード 0）、日次公開後に再実行します。
+
+取り込み済みのブランチ、専用ブランチ上、同期が無効な場合は何もしません。staged の変更・進行中の merge・同期範囲の未 commit 変更、detached HEAD、ブランチの範囲外の変更は終了コード 1 で止め、後の取り込みへ進みません。衝突は中止しますが、報告の衝突（add/add を含む）だけは同期側の版で解き、`Resolved conflicts with the <sync-branch> version ...` に示します。統合済みの旧 `routines/leases/`・`watch/`・`runs/job/` の記録は保持し、履歴を書き換えません。`exec run --register --worktree` も worktree の作成前に同じ取り込みを行います。lease、日次公開、導入時の未統合報告の移し方は本書の `routine` を参照してください。
 
 `register branch-guard --all-projects --staged`（または `--range <range>`）は、設定の `projects` のうち `sync.enabled` または互換の `register_sync.enabled` が `true` の project を順に検査します。`external_projects` は対象外です。`--project` との併用はできません。
 
-`register branch-guard` は、専用ブランチの外で同期するファイル（`project_register_path` と `execution_path/exec/events/` の配下）を直接変えた変更を検出し、終了コード 1 で一覧を出します。`--staged` は index を（pre-commit 向け）、`--range <range>` は範囲の commit を（pre-push・CI 向け）調べます。変更は、merge で取り込んだ親が専用ブランチから受け取った内容と一致する場合だけ許します。専用ブランチ自身の commit と、develop を経由して feature に入った取り込みも許します。`--range` では、履歴に routine のブランチの取り込み（routine のブランチ自身の commit を merge の 2 つ目以降の親に持つ merge）を含まない commit、つまり routine のブランチが初めて取り込まれるより前に入った commit の、routine の範囲のファイルを違反にしません。境目は commit の時刻ではなく履歴で決めるため、routine のブランチが最初の記録を受け取った後に手で commit した記録も外れます。取り込みの後の commit の直接の変更は違反です。どれかの専用ブランチ上での `--staged` は何もせず、範囲は `register branch-check` が調べます。同期が未設定の project では検査しません。
+`register branch-guard` は、専用ブランチの外で同期するファイル（`project_register_path`、`execution_path/exec/events/`、作成済み報告ブランチの `execution_path/reports/`）を直接変えた変更を検出し、終了コード 1 で一覧を出します。`--staged` は index を（pre-commit 向け）、`--range <range>` は範囲の commit を（pre-push・CI 向け）調べます。変更は、merge で取り込んだ親が専用ブランチから受け取った内容と一致する場合だけ許します。専用ブランチ自身の commit と、develop を経由して feature に入った取り込みも許します。`--range` では、履歴に routine のブランチの取り込み（routine のブランチ自身の commit を merge の 2 つ目以降の親に持つ merge）を含まない commit、つまり routine のブランチが初めて取り込まれるより前に入った commit の、routine の範囲のファイルを違反にしません。境目は commit の時刻ではなく履歴で決めるため、routine のブランチが最初の記録を受け取った後に手で commit した記録も外れます。取り込みの後の commit の直接の変更は違反です。どれかの専用ブランチ上での `--staged` は何もせず、範囲は `register branch-check` が調べます。同期が未設定の project では検査しません。
 
 `register branch-check` は、専用ブランチへ push する commit を検査します。`--commit <commit>` は push する先端、`--base <commit>` は push 先の現在の先端（省略または全 0 のときはリモートにない commit だけ）、`--remote-ref <ref>` は更新する ref です。`--remote-ref` が指す専用ブランチの範囲で調べ、どの専用ブランチでもなければ何もしません。省略したときは register のブランチとして調べます。検査は 2 つです。1 つめは、`--base` から `--commit` までの各 commit が、そのブランチの範囲（register のブランチは `project_register_path`、exec-events のブランチは `execution_path/exec/events/`、`register_sync` の 1 本は両方）の配下の外のファイルを含まないことです。ただし、`register branch-refresh` による統合ブランチの取り込みは許します。リモートの統合ブランチ（手元の `refs/remotes/<remote>/<integration_branch>`）にある commit は調べず、2 つ目の親がそこにある merge は、2 つ目の親との差で調べます。merge で範囲の外を書き換えていれば、そのファイルを違反にします。2 つめは、register のブランチと `register_sync` の 1 本で、先端の tree の個票とイベントの形（個票とイベントの対応、event の schema、ID 一意性、状態連鎖、個票の ID とファイル名の対応）が `register build` と同じ検証に通ることです。違反は、commit とファイル、内容、直し方を標準エラー出力へ出し、終了コード 1 で止まります。同期が未設定の project では検査しません。別の project から `external_projects` で起票した commit も、同じブランチへ入るため同じ検査を通ります。pre-push の hook は `tools/check-register-push.mjs`、CI は同じコマンドを `--commit "$GITHUB_SHA" --base "<push 前の sha>" --remote-ref "$GITHUB_REF"` で流します。
 
@@ -1593,6 +1599,7 @@ specdojo exec run --job job-grade-kata --project prj-0001 --input period=2026-W3
 | `routine list`     | 定義・due 状態・最終実行を表示する                       | `specdojo routine list --project prj-0001`      |
 | `routine status`   | 状態・busy skip の流し直し待ち・直近の実行履歴を表示する | `specdojo routine status --project prj-0001`    |
 | `routine validate` | `rtn-*.yaml` を検証する                                  | `specdojo routine validate --project prj-0001`  |
+| `routine publish`  | 手元の報告を UTC 日付ごとに 1 commit で公開する          | `specdojo routine publish --project prj-0001`   |
 | `routine run`      | due な routine を実行し、`last_run` を記録する           | `specdojo routine run --project prj-0001 --due` |
 | `where routine`    | routine 関連パスを表示する                               | `specdojo where routine --project prj-0001`     |
 
@@ -1607,7 +1614,7 @@ specdojo exec run --job job-grade-kata --project prj-0001 --input period=2026-W3
 
 `action` は単一オブジェクト、または先頭から順に実行する1件以上の配列を受け付けます。単一オブジェクトの `action.kind`、配列の各要素の `kind` は `job` または `specdojo` を受け付けます。`job` は実行内容と入力検証を参照先の Job Definition に委ね、`exec run --job` 経由で実行ロックに従います。`specdojo` は `args` に書いた specdojo サブコマンド（例: `[dashboard, build]`）へ `--project` を付けて直接起動し、実行ロックを取りません（agent を呼ばない読み取り・派生生成専用。`exec` と `--project` は `args` に書けません）。`register` / `exec-auto` / `exec-resume` / `exec-cycle` の旧 kind は廃止済みです。定義ファイルの配置、`interval`または`trigger.cron`の書式、複数 action の失敗方針、due判定は [routine運用ガイド](../guides/routine-operation-guide.md) を参照します。
 
-各 routine の実行完了時には、端末側の `routine-state.json` の最新状態とは別に、同じ保存先の `routine-runs.jsonl` へ `routine_id`、`scheduled_for`、開始・終了時刻、結果、job run ID（`specdojo` action・無変更の Job では空）を1実行1行で追記します。この履歴が dashboard の「routine 実行状況（昨日・本日）」の正本です。保存先は `$XDG_STATE_HOME/specdojo/`（未設定時は `~/.local/state/specdojo/`）以下で、`where routine` から確認できます。旧 `generated/` のファイルは初回利用時にコピーし、新しい状態を優先します。job run のない失敗だけを `<execution-path>/routines/failures/` に保存して commit し（`sync` が有効なら routine のブランチへ記帳し）、成功・skip は Git に残しません。成功した Job が何も変更しなかった場合も Run 記録を commit せず、端末側の `noop` 記録で冪等性と checkpoint を保ちます。
+各 routine の実行完了時には、端末側の `routine-state.json` の最新状態とは別に、同じ保存先の `routine-runs.jsonl` へ `routine_id`、`scheduled_for`、開始・終了時刻、結果、job run ID（`specdojo` action・無変更の Job では空）を1実行1行で追記します。この履歴が dashboard の「routine 実行状況（昨日・本日）」の正本です。保存先は `$XDG_STATE_HOME/specdojo/`（未設定時は `~/.local/state/specdojo/`）以下で、`where routine` から確認できます。旧 `generated/` のファイルは初回利用時にコピーし、新しい状態を優先します。job run のない失敗は `<execution-path>/routines/failures/` に手元の診断として保存し、commit しません。成功した Job が何も変更しなかった場合も Run 記録を commit せず、端末側の `noop` 記録で冪等性と checkpoint を保ちます。
 
 ```bash
 # due な routine をまとめて実行する（cron / CI から呼ぶ想定）
@@ -1620,15 +1627,21 @@ specdojo routine run --project prj-0001 --id rtn-daily-register-sweep
 specdojo routine run --project prj-0001 --due --dry-run
 ```
 
-`sync` が有効な project（v0.16.0 から）では、`routine run` は同期の種類 `routine` の専用ブランチ（既定は `project/<project-id>/sync/routine`）で回ごとの実行を取り合い、記録をそのブランチへ記帳します。複数のマシンで同じ回を二重に実行しないためです。ブランチが無ければ最初の実行が統合ブランチから作ります。
+`sync` が有効な project では、routine 定義の `policy.lease`（boolean、既定 `true`）で回ごとの取り合いを選びます。dashboard の再生成や見張りなど、clone 間で重複してもよい routine には `false` を指定します。この routine は lease の取得・完了の印を commit・push せず、remote に届かなくても実行します。同じ clone の routine 実行ロックは引き続き使います。
 
-- 取り合い: 各回を始める前に routine のブランチを fetch し、その回の「実行中」の印（`<execution-path>/routines/leases/<routine-id>/<回>.json`。マシンの名前・取った時刻・期限を持つ）を commit して、force なしの push（fast-forward だけ）で送ります。push が通ったマシンだけが実行し、拒まれたら fetch し直して印を読み直します。ほかのマシンが実行中の回は飛ばして次の `routine run --due` で読み直し、完了の印がある回はどのマシンも実行しません。回は、cron の routine では予定の時刻、interval の routine では interval の区切りの始まり（Unix 時刻の 0 から数える）で、手動の `--id` は直近の予定の時刻（interval では今の区切り）を取ります。
-- 期限: 「実行中」の印は routine の `policy.lease_ttl`（`<整数><m|h|d|w>`、既定 `6h`）を過ぎても完了の印が無ければ、ほかのマシンが取り直せます。既定の 6 時間は、何時間もかかる routine（agent を使う exec のサイクルや夜の結合テスト）を流している間に別のマシンが取らない長さで、止まったマシンの毎日の回をその日のうちに取り直せる長さです。
-- 記帳: 回が終わると、`<execution-path>` の `reports/`・`watch/`・`routines/` の記録と「完了」の印（結果・終わった時刻）を同じブランチへ commit して push します。記録の写しは作業ツリーにも残り、`register branch-merge` が取り込むときに片づけます。Job の run の記録（`runs/job/`）は routine のブランチに含めません。job run のない失敗の記録も、現在のブランチへ commit せず routine のブランチへ記帳します。
-- remote に届かないとき: 印を取れない回は実行せず、標準エラー出力に `warning:` を出し、端末側の履歴に `skip_reason: lease` と `retry_pending: true` を残します。終了コードは 0 で、次の `routine run --due` が取り直します。記帳だけが失敗したときは記録を作業ツリーに残し、次の回の記帳で送ります。
-- `--force`: 手動の `routine run` も取り合いを通ります。`--force` を付けると取り合いを飛ばして実行し、完了の印と端末側の履歴に `forced: true` を残します。
+- lease の置き場: `sync.branches.routine.branch`（既定 `project/<project-id>/sync/routine`）です。最初の lease 付き実行がリモートの統合ブランチから作ります。ここへ新たに送る commit は `<execution-path>/routines/leases/<routine-id>/<回>.json` の取得と完了の印だけです。`register branch-merge`・`branch-refresh` の対象には入りません。
+- 取り合い: 印を fetch し、実行中の印を commit して force なしの push が通った clone だけが実行します。競合した clone は読み直し、取得済みなら skip します。回は cron の予定時刻、interval の区切りの始まり（Unix 時刻 0 起点）です。手動の `--id` も直近の回を取ります。
+- 期限: 実行中の印は `policy.lease_ttl`（既定 `6h`）を過ぎると取り直せます。完了の印は期限で削除せず、古い回も二重実行を防ぎます。取得を失った clone は別の clone の完了を上書きできません。
+- 通信失敗: 取得できない回は `warning:` と端末側履歴の `skip_reason: lease`・`retry_pending: true` を残し、終了コード 0 で次の確認へ回します。完了の push が失敗した場合は警告を残し、lease の期限後に取り直せます。`--force` は取得を飛ばし、完了の印と履歴に `forced: true` を残します（`policy.lease: false` なら印は作りません）。
 
-`sync` が無効な project と `register_sync`（互換）の project は、今までどおり作業ツリーに書き、取り合いをしません。ブランチの設定は [[specdojo:specdojo-config-reference|設定リファレンス]] の `sync` のキーを参照してください。
+Job の実行・review 記録（`runs/job/`）、見張りの events・diagnoses・制御記録（`watch/`）、routine の失敗記録は作業ツリーへ保存し、Git に入れません。読み返し・`exec watch`・Job の idempotency と checkpoint はこの手元の記録を読みます。review 付き Job は成果物だけを commit・review し、受理した実行の記録を呼び出し元へ写してから worktree を撤去します。新しい clone へは記録を共有しないため、clone 間の二重実行防止には routine の lease を使います。
+
+報告は `routine publish --project <id> [--date YYYY-MM-DD]` が、手元の `reports/` の未公開ファイルのうち、共有の状態の報告だけをまとめて commit・push します。見張り・`night-orchestrator`・`trace stale --report` の報告は手元の状態の報告で、`.gitignore`（`config init` の既定の除外）で外すため、git status に出ず公開されません。すでに追跡している報告は `register branch-guard` の範囲のため index から外さず、追跡を続けます。日付は UTC の当日が既定で、報告本文の対象日とは別の公開枠です。外部スケジューラから夜間処理の最後などに 1 日 1 回呼びます。
+
+- 公開先は lease ブランチ名に `-reports` を付けた別ブランチ（既定 `project/<project-id>/sync/routine-reports`）です。統合ブランチから新しく作るため、旧 routine ブランチの未統合 lease commit も取り込みません。
+- 報告と `reports/.published/<UTC日付>.json` を同じ commit に入れ、同日中の再実行・別 clone からの実行は追加 commit を作りません。公開後に増えた報告は次の日の公開へ回します。変更が無ければ commit しません。複数 clone で競合したときは先に公開した snapshot を採用します。必要な報告は公開を担当する clone へ集めてから実行してください。
+- `register branch-merge` は報告ブランチを取り込みます。未公開の写しと衝突する場合は `deferred` になり、次の日の公開後に再実行します。`register branch-push|branch-refresh --sync routine` と guard の routine の範囲もこの報告ブランチです。
+- 導入時は `config init` が示す `.gitignore` に合わせ、追跡済みの `watch/`・`runs/job/`・`routines/failures/` を履歴を書き換えず index から外します。旧 routine ブランチだけに残る未統合の報告は、報告ファイルだけを手元へ写して日次公開します。旧ブランチ全体を merge しません。統合済みの旧 lease・watch・Job 記録は取り込みと range guard を妨げません。
 
 schedule / register / job / routine の使い分けの基準は [exec運用ガイド](../guides/exec-operation-guide.md) の `実行経路の使い分け` を参照します。
 
@@ -1746,6 +1759,23 @@ specdojo orchestrator handoff --project prj-0001 --by specdojo-orchestrator --co
 | `-m, --message <message>` | `--commit` の commit メッセージを上書きする（繰り返し可）                                       |
 
 起票は `register add --type handoff` に組み立てた章を `--section` / `--section-file` で渡して行うため、event・生成ビュー・commit の扱いは `register add` と同じです。ID はコマンドが 1 回だけ決めて `--id` で渡すため、`--dry-run` でも個票と event のファイル名は同じ ID を示します。開いている（受け取り待ちの）handoff がほかにあるときは、その ID と題を標準エラー出力に示してから起票します。受け取った側は、読んだ後に受け取った主体を `--by` にして `register close` します。
+
+`orchestrator inbox-triage` は、受信箱（`generated/pjr-inbox.md` と同じ判定の、よその project から来た未仕分けの `open` の項目）について、受け手のオーケストレーターの agent を非対話で起こし、仕分けだけを記帳します。agent は読み取り専用で、個票を標準入力で受け取り、仕分けの案を `<inbox-triage>` の JSON で標準出力に返します。コマンドは案のうち question・handoff の起票（各 3 件まで、`register add --from <項目> --commit`）と優先度の案（`register triage --commit`）だけを記帳します。autopilot・状態遷移・`priority`・成果物や `src` の変更・コマンドの実行・知らない操作を含む案は、その項目ごと拒否します。agent の実行中に作業ツリーのファイルが変わったときは、何も記帳せずに残りの項目も止めます。判定と記録の詳細は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「よその project から来た項目を仕分ける（受信箱）」を参照してください。
+
+```bash
+specdojo orchestrator inbox-triage --project prj-0001 --dry-run
+specdojo orchestrator inbox-triage --project prj-0001 --by <review-agent> --max-items 3
+```
+
+| オプション               | 内容                                                                                    |
+| ------------------------ | --------------------------------------------------------------------------------------- |
+| `--by <nickname>`        | 仕分けの案を出す agent。名簿の読み取り専用の agent（`mode: review`）に限る              |
+| `--max-items <n>`        | 1 回に仕分ける件数の上限（1〜20）。既定は 3。受信箱の古い順に選ぶ                       |
+| `--timeout-seconds <n>`  | agent 1 回の時間の上限（1〜3600 秒）。既定は 600                                        |
+| `--exec-defaults <path>` | agent の起動コマンド（`command_template`）を読む exec-defaults                          |
+| `--dry-run`              | agent を起こさず、今回仕分ける項目だけを表示する。`--by` を付けると名簿と起動も確かめる |
+
+すべて仕分けたときは終了コード 0、拒否・失敗した項目があるときは 2、コマンド自体の異常は 1 を返します。拒否・失敗した項目は受信箱に残ります。別の仕分けが走っている間は何もせずに終わります。routine の例は配布物の `templates/routines/rtn-orchestrator-inbox-triage.yaml`（`action.kind: specdojo`、既定 `enabled: false`）です。
 
 routine `rtn-nightly-integration-tests`（毎晩 4 時）が `job-nightly-integration-tests` を起動します。job は `task.steps` と `lock_wait_seconds` を使い、実行中の run がプロジェクト実行ロックを持つ間は最大 3 時間待ちます。時間切れは失敗ではなく延期として記録されます。任意のシェルのコマンドを流せる routine の action は用意していません。
 

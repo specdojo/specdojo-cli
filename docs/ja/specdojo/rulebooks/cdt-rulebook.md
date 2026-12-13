@@ -38,9 +38,14 @@ Code Table (CDT) Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-- 共通項目は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]]、許可項目・型制約は `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` に従う。
-- `specdojo.type` は `data`、`specdojo.rulebook` は `specdojo:cdt-rulebook` とし、CDT 固有項目は追加しない。
-- `schema_ref`・`type_ref` は本文の正本参照欄の表記であり、Frontmatter 項目ではない。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
+
+| 項目                | 値                      | 必須 | 説明                         |
+| ------------------- | ----------------------- | ---- | ---------------------------- |
+| `specdojo.type`     | `data`                  | ○    | 分類一覧を表す               |
+| `specdojo.rulebook` | `specdojo:cdt-rulebook` | ○    | 本 rulebook の ID を宣言する |
+
+CDT 固有項目は追加しない。`schema_ref`・`type_ref` は本文の正本参照欄の表記であり、Frontmatter 項目ではない。
 
 ## 5. 本文要件
 
@@ -134,6 +139,10 @@ Code Table (CDT) Documentation Rules
 
 ## 7. 禁止事項
 
-- **正本の再掲**: 値だけの一覧、enum・union 型、型制約、コマンド構文、状態遷移表を転記しない。
-- **判断できない説明**: 名称の直訳や「適切に選ぶ」だけで条件を済ませない。根拠のない値数の目安を分類種別・管理方式の必須条件にしない。
-- **責務の混同**: 動的分類を固定 enum 化しない。分類の業務判断に寄与しない DDL・SQL・内部関数の詳細を混入しない。
+| 禁止事項                                                                 | 理由                                         |
+| ------------------------------------------------------------------------ | -------------------------------------------- |
+| 値だけの一覧、enum・union 型、型制約、コマンド構文、状態遷移表を転記する | スキーマ・実装・リファレンスを正本とするため |
+| 名称の直訳や「適切に選ぶ」だけで条件を済ませる                           | 名称の言い換えだけでは値を選定できないため   |
+| 根拠のない値数の目安を分類種別・管理方式の必須条件にする                 | -                                            |
+| 動的分類を固定 enum 化する                                               | 運用中に追加される値を表現できないため       |
+| 分類の業務判断に寄与しない DDL・SQL・内部関数の詳細を混入する            | 分類の業務判断に寄与しないため               |

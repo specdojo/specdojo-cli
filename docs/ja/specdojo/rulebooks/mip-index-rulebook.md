@@ -43,10 +43,15 @@ Migration Plan (MIP) Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-共通の必須項目・型は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
 
-- `specdojo.type` は `project`、`specdojo.rulebook` は `specdojo:mip-index-rulebook` とする。文書名「移行計画: 概要（対象名）」は H1 に書く。
-- `specdojo.based_on` には、移行判断に直接使った作成済みの上流成果物を挙げる。例: 対象と非対象を決めた `prj-scope`、停止許容時間や許容誤差の根拠となる `nfr-*`（可用性・完全性・運用）、受入の基準となる `bac-*`・`sac-*`、移行先の構成と運用を定める `opd-index`。
+| 項目       | 値                                       | 必須 | 説明                                                                                                                                                                                |
+| ---------- | ---------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `project`                                | ○    | プロジェクトの管理文書を表す                                                                                                                                                        |
+| `rulebook` | `specdojo:mip-index-rulebook`            | ○    | 本 rulebook の ID を宣言する                                                                                                                                                        |
+| `based_on` | 移行判断に直接使った作成済みの上流成果物 | 任意 | 例: 対象と非対象を決めた `prj-scope`、停止許容時間や許容誤差の根拠となる `nfr-*`（可用性・完全性・運用）、受入の基準となる `bac-*`・`sac-*`、移行先の構成と運用を定める `opd-index` |
+
+文書名「移行計画: 概要（対象名）」は H1 に書く。
 
 ## 5. 本文要件
 

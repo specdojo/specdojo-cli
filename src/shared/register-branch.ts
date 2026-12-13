@@ -103,7 +103,14 @@ export function resolveSyncBranchTargets(projectId: string): RegisterBranchTarge
     ];
   }
   const targets = SYNC_BRANCH_KINDS.map((kind): RegisterBranchTarget => {
-    const branch = sync.branches?.[kind]?.branch?.trim() || `project/${projectId}/sync/${kind}`;
+    const configured = validatedBranch(
+      repoRoot,
+      `sync.branches.${kind}.branch`,
+      sync.branches?.[kind]?.branch?.trim() || `project/${projectId}/sync/${kind}`,
+    );
+    // The old routine branch remains the lease store. A fresh report branch has no lease
+    // commits in its ancestry, including when upgrading a repository with unpublished leases.
+    const branch = kind === "routine" ? `${configured}-reports` : configured;
     return {
       ...base,
       kind,
@@ -112,6 +119,14 @@ export function resolveSyncBranchTargets(projectId: string): RegisterBranchTarge
         kind === "register" ? [registerPath] : kind === "exec-events" ? [eventsPath] : routineScope,
     };
   });
+  const leaseBranch = targets
+    .find((target) => target.kind === "routine")!
+    .branch.slice(0, -"-reports".length);
+  if (targets.some((target) => target.branch === leaseBranch)) {
+    throw new Error(
+      `sync routine lease and report/register/event branches must name different branches: ${leaseBranch}`,
+    );
+  }
   for (const [index, target] of targets.entries()) {
     const other = targets.slice(0, index).find((earlier) => earlier.branch === target.branch);
     if (other) {
@@ -124,16 +139,27 @@ export function resolveSyncBranchTargets(projectId: string): RegisterBranchTarge
   return targets;
 }
 
-/**
- * The directories the routine sync branch publishes (PJR-XZZM): the reports, the watch records
- * and the routine records (failures and occurrence leases) under the project's execution path.
- * Job run records (`runs/job/`) stay outside: a reviewed job commits them together with its
- * output through a review worktree that is merged into the integration branch.
- */
+/** Only daily report snapshots are merged into the integration branch. */
 export function routineRecordScope(repoRoot: string, executionPath: string): string[] {
-  return ["reports", "watch", "routines"].map((name) =>
-    repoRelative(repoRoot, resolve(repoRoot, executionPath, name)),
-  );
+  return [repoRelative(repoRoot, resolve(repoRoot, executionPath, "reports"))];
+}
+
+/** The original routine branch coordinates occurrences and is never merged by branch-merge. */
+export function resolveRoutineLeaseTarget(projectId: string): RegisterBranchTarget | undefined {
+  const reports = resolveRoutineBranchTarget(projectId);
+  if (!reports) return undefined;
+  const { config } = loadConfig(reports.repoRoot);
+  const project = config!.projects[projectId];
+  return {
+    ...reports,
+    branch: reports.branch.slice(0, -"-reports".length),
+    scope: [
+      repoRelative(
+        reports.repoRoot,
+        resolve(reports.repoRoot, getProjectExecutionPath(project), "routines", "leases"),
+      ),
+    ],
+  };
 }
 
 /** The branch that carries register tickets and events, or undefined when sync is disabled. */
@@ -151,7 +177,7 @@ export function resolveExecEventsBranchTarget(projectId: string): RegisterBranch
 }
 
 /**
- * The branch that carries the routine records and leases, or undefined when `sync` is disabled.
+ * The branch that carries daily routine reports, or undefined when `sync` is disabled.
  * The legacy `register_sync` has no routine branch; routines then write in the working tree.
  */
 export function resolveRoutineBranchTarget(projectId: string): RegisterBranchTarget | undefined {

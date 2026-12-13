@@ -1,6 +1,14 @@
 import { Command } from "commander";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -116,7 +124,7 @@ describe("routine execution persistence", () => {
     },
   );
 
-  it("records a failure without a job run in Git and releases its local lock", async () => {
+  it("records a failure without a job run locally without calling Git and releases its local lock", async () => {
     const { paths } = fixture("  kind: job\n  job: job-missing");
     vi.mocked(spawnSync).mockReturnValue({
       pid: 1,
@@ -129,7 +137,16 @@ describe("routine execution persistence", () => {
     await runRoutine();
     const history = JSON.parse(readFileSync(paths.runsPath, "utf8"));
     expect(history).toMatchObject({ result: "failure", job_run_ids: [], reason: "Job not found" });
-    expect(gitOutput).toHaveBeenCalledTimes(2);
+    const failuresDir = join(paths.failuresPath, "rtn-test");
+    const failures = readdirSync(failuresDir);
+    expect(failures).toHaveLength(1);
+    expect(JSON.parse(readFileSync(join(failuresDir, failures[0]), "utf8"))).toMatchObject({
+      routine_id: "rtn-test",
+      result: "failure",
+      job_run_ids: [],
+      reason: "Job not found",
+    });
+    expect(gitOutput).not.toHaveBeenCalled();
     expect(existsSync(paths.lockPath)).toBe(false);
     expect(process.exitCode).toBe(1);
   });

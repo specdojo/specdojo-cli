@@ -36,7 +36,11 @@ Risk Register Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-- 許可キーと型は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] を正本とし、`type` は `project` とする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
+
+| 項目   | 値        | 必須 | 説明     |
+| ------ | --------- | ---- | -------- |
+| `type` | `project` | ○    | 文書種別 |
 
 ## 5. 本文要件
 

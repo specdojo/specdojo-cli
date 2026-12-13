@@ -13,6 +13,23 @@ import { isCommitTargetPath } from "../../../src/exec/worktree-ops-commit.js";
 import { runRecordPrefixes, taskRecordPaths } from "../../../src/exec/run-records.js";
 
 describe("run record commit targets", () => {
+  it("excludes local Job, watch and routine diagnostics even when tracked or the current result", () => {
+    const result = "execution/runs/job/job-x/run-review/result.md";
+    for (const path of [
+      result,
+      "execution/runs/job/job-x/run/job-run.json",
+      "execution/watch/events/event.json",
+      "execution/watch/diagnoses/diagnosis.json",
+      "execution/routines/failures/rtn-x/failure.json",
+      "execution/reports/night/report.md",
+    ]) {
+      expect(isCommitTargetPath(path, "execution", result, result, ["execution/runs/job/"])).toBe(
+        false,
+      );
+    }
+    expect(isCommitTargetPath("output/report.md", "execution", result)).toBe(true);
+  });
+
   it.each([
     "execution/exec/results/old-result.md",
     "execution/runs/register/PJR-AB12/run-1/result.md",

@@ -5,6 +5,7 @@ import {
   isInBranchScope,
   isInSyncScope,
   resolveSyncBranchTargets,
+  resolveRoutineLeaseTarget,
   withSyncRepositoryLockSync,
   type RegisterBranchTarget,
 } from "./register-branch.js";
@@ -58,7 +59,10 @@ export function mergeRegisterBranch(projectId: string): RegisterMergeOutcome {
   const branch = currentBranch(targets[0]!.repoRoot);
   if (!branch) throw new Error("Register merge requires a checked-out branch (HEAD is detached).");
   // A sync branch must never receive another sync branch's bookkeeping.
-  if (targets.some((target) => target.branch === branch)) {
+  if (
+    targets.some((target) => target.branch === branch) ||
+    resolveRoutineLeaseTarget(projectId)?.branch === branch
+  ) {
     return {
       status: "checked",
       branches: targets.map((target) => ({

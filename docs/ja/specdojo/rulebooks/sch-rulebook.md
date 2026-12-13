@@ -28,7 +28,7 @@ Schedule は「いつ・誰が・どの順で作業するか」を定義する�
 - strategy を更新する場合は、DCT・Timeline・strategy の `approach_rules`・Kata の grade・標準 strategy profile を入力とする `schedule strategy generate` を使用する。
 - Schedule の `owner` には Role code のみを記載し、人間の実行主体との対応は `pm-members.yaml`、agent との対応は `.specdojo/agent-members.yaml` で管理する。
 
-## 2. 位置づけと用語定義
+## 2. 用語定義
 
 | 用語          | 意味                                                                                           |
 | ------------- | ---------------------------------------------------------------------------------------------- |
@@ -68,7 +68,7 @@ Schedule は「いつ・誰が・どの順で作業するか」を定義する�
 - `sch-strategy` の `phase_gates` / `group_milestones` から生成されるマイルストーンも同形式とする。
 - プロジェクト完了マイルストーンは `settings.finish_milestone_id` で参照する。
 
-## 4. 本文構成（標準テンプレ）
+## 4. 本文要件
 
 Schedule は Markdown の章構成を持たない YAML 成果物であり、ルートキー・必須キー・型は次の schema を正本とする。キー一覧は本書に複製しない。
 
@@ -130,14 +130,16 @@ schema で機械検証できない記述規範だけを定める。設計の考�
 
 ## 6. 禁止事項
 
-- 成果物パスを Schedule に直接書くこと（パスは成果物カタログが管理する）。
-- 完了条件（`done_criteria`）を Schedule に書くこと（成果物カタログに書く）。
-- `schedule build` で生成された `sch-track-<track>.yaml` を直接編集すること。
-- `duration_days: 0` のタスクを作ること（ゼロ期間は Milestone を使う）。
-- `depends_on` を省略すること（前提なしでも `[]` と明示する）。
-- `sch-defaults.yaml` の `calendar` / `settings` を各 Schedule ファイルに重複して書くこと。
-- `pm-roles.yaml` に存在しない Role code を `owner` に書くこと。
-- `sch-strategy-<track>.yaml` の `scope.catalogs[].path` に相対パスを使うこと（絶対パス必須）。
-- `sch-strategy-<track>.yaml` の `owner_rules` にカタログの `done_criteria` のレビューロールを重複して記載すること。
-- intent の欠落・重複、必須パラメータ不足、参照切れ、必要な grade の欠落を暫定値で補って strategy を生成すること。
-- ジェネレーターが管理する標準 phase の ID・suffix・duration を track ごとに複製実装すること。
+| 禁止事項                                                                                                     | 理由                                                    |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| 成果物パスを Schedule に直接書く                                                                             | パスは成果物カタログが管理するため                      |
+| 完了条件（`done_criteria`）を Schedule に書く                                                                | 完了条件は成果物カタログに書くため                      |
+| `schedule build` で生成された `sch-track-<track>.yaml` を直接編集する                                        | strategy から再生成可能な生成物として扱うため           |
+| `duration_days: 0` のタスクを作る                                                                            | ゼロ期間は Milestone を使うため                         |
+| `depends_on` を省略する（前提なしでも `[]` と明示する）                                                      | -                                                       |
+| `sch-defaults.yaml` の `calendar` / `settings` を各 Schedule ファイルに重複して書く                          | カレンダーと開始日は `sch-defaults.yaml` に集約するため |
+| `pm-roles.yaml` に存在しない Role code を `owner` に書く                                                     | -                                                       |
+| `sch-strategy-<track>.yaml` の `scope.catalogs[].path` に相対パスを使う（絶対パス必須）                      | -                                                       |
+| `sch-strategy-<track>.yaml` の `owner_rules` にカタログの `done_criteria` のレビューロールを重複して記載する | レビュー担当ロールは `done_criteria` から取得されるため |
+| intent の欠落・重複、必須パラメータ不足、参照切れ、必要な grade の欠落を暫定値で補って strategy を生成する   | -                                                       |
+| ジェネレーターが管理する標準 phase の ID・suffix・duration を track ごとに複製実装する                       | profile が duration などを一元管理するため              |

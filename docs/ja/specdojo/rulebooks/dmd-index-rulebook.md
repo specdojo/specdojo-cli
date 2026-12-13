@@ -35,7 +35,12 @@ Data Migration Design Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-共通項目は「共通の運用」の標準に従う。`specdojo.type: data`、`specdojo.rulebook: specdojo:dmd-index-rulebook` とし、文書名は H1 に置く。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。文書名は H1 に置く。
+
+| 項目       | 値                            | 必須 | 説明                         |
+| ---------- | ----------------------------- | ---- | ---------------------------- |
+| `type`     | `data`                        | ○    | データ移行設計の入口を表す   |
+| `rulebook` | `specdojo:dmd-index-rulebook` | ○    | 本 rulebook の ID を宣言する |
 
 ## 5. 本文要件
 
@@ -76,5 +81,7 @@ Data Migration Design Documentation Rules
 
 ## 7. 禁止事項
 
-- 個別の変換仕様・実行手順を `dmd-<term>` と重複記載しない。
-- 対象/非対象・対応DMDの導線、`run_id` 規約、検証共通方針を欠落させない。
+| 禁止事項                                                            | 理由                                                           |
+| ------------------------------------------------------------------- | -------------------------------------------------------------- |
+| 個別の変換仕様・実行手順を `dmd-<term>` と重複記載する              | 共通方針を正本とし、対象別の詳細は `dmd-<term>` に委譲するため |
+| 対象/非対象・対応DMDの導線、`run_id` 規約、検証共通方針を欠落させる | -                                                              |

@@ -47,8 +47,14 @@ System Functions Index Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-- 共通項目・制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` に従う。
-- `type` は `requirement`、`rulebook` は `specdojo:sf-index-rulebook` とする。文書名は H1 に置く。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
+
+| 項目       | 値                           | 必須 | 説明                         |
+| ---------- | ---------------------------- | ---- | ---------------------------- |
+| `type`     | `requirement`                | ○    | システム化機能一覧を表す     |
+| `rulebook` | `specdojo:sf-index-rulebook` | ○    | 本 rulebook の ID を宣言する |
+
+文書名は H1 に置く。
 
 ## 5. 本文要件
 

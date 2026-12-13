@@ -41,8 +41,14 @@ System Design Cross-cutting Policy Documentation Rules
 
 ## 4. 推奨 Frontmatter 項目
 
-- 共通の型・許容値は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と成果物 Frontmatter schema を正とする。
-- `type` は `architecture`、`rulebook` は `specdojo:sysd-cross-cutting-policy-rulebook` とし、設計索引へは `part_of` で接続する。`based_on` は判断に使った依存範囲内の文書だけにする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
+
+| 項目       | 値                                            | 必須 | 説明                                   |
+| ---------- | --------------------------------------------- | ---- | -------------------------------------- |
+| `type`     | `architecture`                                | ○    | 設計の成果物の種別                     |
+| `rulebook` | `specdojo:sysd-cross-cutting-policy-rulebook` | ○    | 本 rulebook の ID を宣言する           |
+| `part_of`  | 設計索引の ID                                 | 任意 | 設計索引へ接続する                     |
+| `based_on` | 判断に使った依存範囲内の文書                  | 任意 | 判断に使った依存範囲内の文書だけにする |
 
 ## 5. 本文要件
 

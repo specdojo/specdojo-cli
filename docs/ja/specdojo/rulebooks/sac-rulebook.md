@@ -43,15 +43,15 @@ SAC は、システムを受け入れてよいかを判断する場面と、下�
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とします。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。
 
-| 項目                  | 必須 | 規約                                                                          |
-| --------------------- | ---- | ----------------------------------------------------------------------------- |
-| `specdojo.type`       | ○    | `requirement`                                                                 |
-| `specdojo.rulebook`   | ○    | `specdojo:sac-rulebook`                                                       |
-| `specdojo.based_on`   | ○    | 受入条件の根拠となる NFR・BAC 等の ID。成果物カタログの `depends_on` の範囲内 |
-| `specdojo.part_of`    | 任意 | 分割した場合の上位 SAC                                                        |
-| `specdojo.supersedes` | 任意 | 置き換える旧 SAC                                                              |
+| 項目         | 値                               | 必須 | 説明                                                                   |
+| ------------ | -------------------------------- | ---- | ---------------------------------------------------------------------- |
+| `type`       | `requirement`                    | ○    | 受入条件を表します                                                     |
+| `rulebook`   | `specdojo:sac-rulebook`          | ○    | 本 rulebook の ID を宣言します                                         |
+| `based_on`   | 受入条件の根拠となる NFR・BAC 等 | ○    | 根拠の ID を記載します。成果物カタログの `depends_on` の範囲内とします |
+| `part_of`    | 上位 SAC                         | 任意 | 分割した場合に用います                                                 |
+| `supersedes` | 旧 SAC                           | 任意 | 旧 SAC を置き換える場合に用います                                      |
 
 `based_on` の各 ID が既存文書へ解決することは、作成・更新後に `npm run lint:fm` などリポジトリの検証で確認します。
 
@@ -107,7 +107,7 @@ template 未整備のため、各 SAC は次の章を順に置きます。見出
 
 ## 7. 禁止事項
 
-| 項目                                                 | 理由                         |
+| 禁止事項                                             | 理由                         |
 | ---------------------------------------------------- | ---------------------------- |
 | 物理テーブル名・物理カラム名・SQL全文                | 概念レベル逸脱、変更に弱い   |
 | 実装クラス/関数名、特定ライブラリの設定値の列挙      | 実装依存で変更に弱い         |

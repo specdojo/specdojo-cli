@@ -25,7 +25,7 @@ External Integration Test Catalog (ETC) Documentation Rules
 - _UNDECIDED_: `recipe`・`template` の要否は未判断である（template は PJR-WYTX で扱う）。ready 化前に解消する。
 - _UNDECIDED_: `specdojo test-docs generate` は、「テストの一覧」の「外部 ID」列を出さず、「実行運用メモ」の章を引き継がない。コマンドが対応するまでは、生成した後に外部 ID をレポートの annotation から写し、実行運用メモを前の版から戻す。この手作業で `--check` が `outdated` になるため、その間は etc の段を CI の `--check` から外す。コマンドで扱うかを決めた時点で、この手作業をなくすか本書の列と章を見直す。
 
-## 2. 位置づけ（他ドキュメントとの関係）
+## 2. 位置づけ
 
 ```mermaid
 flowchart BT
@@ -59,11 +59,16 @@ flowchart BT
 
 ## 4. 推奨 Frontmatter 項目
 
-許可キー・必須項目・型制約は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とする。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
 
-- メタ情報は `specdojo:` 配下に置き、`type: test`、`rulebook: specdojo:etc-rulebook` を指定する。文書名は H1 に `外部結合テストカタログ: <対象名>` と記載する。
-- `based_on` は `tsp-index`・`etc-index` と、`etc-index` の対象の表に書いた根拠仕様を生成のときに写す。手で足さない。
-- 分割時は `etc-index` の対象の表で term を分け、`part_of` で集約ドキュメントに所属させる。
+| 項目       | 値                                                    | 必須 | 説明                                                                        |
+| ---------- | ----------------------------------------------------- | ---- | --------------------------------------------------------------------------- |
+| `type`     | `test`                                                | ○    | テストカタログを表す                                                        |
+| `rulebook` | `specdojo:etc-rulebook`                               | ○    | 本 rulebook の ID を宣言する                                                |
+| `based_on` | `tsp-index`・`etc-index` と、対象の表に書いた根拠仕様 | ○    | `etc-index` の対象の表の根拠仕様を生成のときに写す。手で足さない            |
+| `part_of`  | 集約ドキュメント                                      | 任意 | 分割時に `etc-index` の対象の表で term を分け、集約ドキュメントに所属させる |
+
+メタ情報は `specdojo:` 配下に置く。文書名は H1 に `外部結合テストカタログ: <対象名>` と記載する。
 
 ## 5. 本文要件
 

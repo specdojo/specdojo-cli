@@ -1,7 +1,8 @@
+import { listFilesRecursive } from "../../shared/fs.js";
 import { readPlanFile } from "../../shared/plan-conventions.js";
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { relative, resolve, sep } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, relative, resolve, sep } from "node:path";
 import {
   completeJobRun,
   generateJobReviewPlan,
@@ -73,6 +74,10 @@ import {
   type RunOpts,
 } from "./shared.js";
 import { localJobNoopPath, snapshotJobOutput } from "../../job/noop.js";
+import {
+  isLocalExecutionRecord,
+  LOCAL_EXECUTION_DIRECTORIES,
+} from "../../shared/local-execution-records.js";
 import { runCommandJobMode } from "./job-command.js";
 
 export type JobPipelineAgentResolver = (
@@ -111,7 +116,7 @@ function commitJobPaths(
   body: string,
 ): string {
   const unique = [...new Set(paths)].sort();
-  if (unique.length === 0) throw new Error("job run produced no tracked output to commit.");
+  if (unique.length === 0) return gitOutput(worktreePath, ["rev-parse", "HEAD"]).trim();
   stageCommitTargets(worktreePath, unique);
   const stagedArgs = ["diff", "--cached", "--quiet", "--", ...unique];
   const staged = gitResult(worktreePath, stagedArgs);
@@ -423,7 +428,8 @@ async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
   // The child may fail before printing a completion marker. Its worktree still owns
   // the diagnostic Run record even if commit or review subsequently fails.
   process.stdout.write(`[routine-job] recorded run_id=${record.run_id} state=${record.state}\n`);
-  const outputPaths = worktreeStatusPaths(worktree.path);
+  const isLocal = (path: string) => isLocalExecutionRecord(path, executionRel.split(sep).join("/"));
+  const outputPaths = worktreeStatusPaths(worktree.path).filter((path) => !isLocal(path));
   const outputCommit = commitJobPaths(
     worktree.path,
     outputPaths,
@@ -431,6 +437,14 @@ async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
     `job run: ${record.run_id}\nState: ${record.state}`,
   );
 
+  const reviewBaseline = new Map(
+    worktreeStatusPaths(worktree.path).map((path) => [
+      path,
+      existsSync(resolve(worktree.path, path))
+        ? readFileSync(resolve(worktree.path, path))
+        : undefined,
+    ]),
+  );
   const reviewTaskId = `${record.run_id}-review`;
   const reviewTask = jobReviewTaskView(record.run_id, preview.definition.name);
   const { planPath, resultPath } = await generateJobReviewPlan(
@@ -534,7 +548,15 @@ async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
     relative(worktree.path, resultPath).split(sep).join("/"),
     relative(worktree.path, runPath).split(sep).join("/"),
   ]);
-  const reviewChanges = worktreeStatusPaths(worktree.path);
+  const reviewChanges = [
+    ...new Set([...reviewBaseline.keys(), ...worktreeStatusPaths(worktree.path)]),
+  ].filter((path) => {
+    const previous = reviewBaseline.get(path);
+    const file = resolve(worktree.path, path);
+    const current = existsSync(file) ? readFileSync(file) : undefined;
+    if (!previous && !current) return false;
+    return !previous || !current || !current.equals(previous);
+  });
   const unexpected = reviewChanges.filter(
     (path) =>
       !allowedReviewFiles.has(path) &&
@@ -562,8 +584,9 @@ async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
   });
   const committableReviewPaths = worktreeStatusPaths(worktree.path).filter(
     (path) =>
-      allowedReviewFiles.has(path) ||
-      allowedReviewPrefixes.some((prefix) => path.startsWith(prefix)),
+      !isLocal(path) &&
+      (allowedReviewFiles.has(path) ||
+        allowedReviewPrefixes.some((prefix) => path.startsWith(prefix))),
   );
   commitJobPaths(
     worktree.path,
@@ -587,12 +610,33 @@ async function runJobWorktreeMode(opts: RunOpts): Promise<void> {
   }
 
   const preIntegrationCommit = gitOutput(repoRoot, ["rev-parse", "HEAD"]).trim();
-  await mergeWorktreeIntoCurrent({
-    context: { repoRoot, schedulePath, executionPath },
-    worktree,
-    taskId: reviewTaskId,
-    message: `chore(routine): merge ${record.run_id}`,
-  });
+  if (gitOutput(worktree.path, ["rev-parse", "HEAD"]).trim() !== baseCommit) {
+    await mergeWorktreeIntoCurrent({
+      context: { repoRoot, schedulePath, executionPath },
+      worktree,
+      taskId: reviewTaskId,
+      message: `chore(routine): merge ${record.run_id}`,
+    });
+  }
+  // Copy local diagnostics and review evidence before removing the task worktree. This also
+  // keeps idempotency and checkpoint readers in the caller's clone working after integration.
+  for (const directory of LOCAL_EXECUTION_DIRECTORIES) {
+    const source = resolve(worktreeExecutionPath, directory);
+    if (!existsSync(source)) continue;
+    for (const file of listFilesRecursive(source)) {
+      const path = relative(worktree.path, file).split(sep).join("/");
+      const original = gitResult(worktree.path, ["rev-parse", "--verify", `${baseCommit}:${path}`]);
+      if (
+        original.status === 0 &&
+        String(original.stdout).trim() ===
+          gitOutput(worktree.path, ["hash-object", "--", file]).trim()
+      )
+        continue;
+      const destination = resolve(repoRoot, path);
+      mkdirSync(dirname(destination), { recursive: true });
+      copyFileSync(file, destination);
+    }
+  }
   await runPostIntegration({
     entries: execDefaults.pipeline?.post_integration,
     repoRoot,

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:stc-index-sample
   type: test
-  status: draft
+  status: ready
   rulebook: specdojo:stc-index-rulebook
   based_on:
     - specdojo:tsp-index-sample

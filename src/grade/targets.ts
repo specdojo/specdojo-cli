@@ -1,4 +1,5 @@
 import { isGradeDocument, isYamlDocument } from "../shared/document-metadata.js";
+import { toRecordPath, toRecordRoot } from "./record-root.js";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
@@ -149,7 +150,8 @@ export function relativePathFromRoot(path: string, rootDir: string): string {
 }
 
 export function repoRelativePath(path: string): string {
-  return relativePathFromRoot(path, specdojoRootDir());
+  // worktree の grade でも、記録に残す path は元の作業ツリーから数える（PJR-SNAT）。
+  return relativePathFromRoot(toRecordPath(path), toRecordRoot(specdojoRootDir()));
 }
 
 export type KataReference = {

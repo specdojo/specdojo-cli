@@ -56,11 +56,13 @@ Orchestrator Playbook Documentation Rulebook
 
 ## 4. 推奨 Frontmatter 項目
 
-共通項目はドキュメントメタ情報標準に従います。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。
 
-- `type`: `project`
-- `rulebook`: `specdojo:pm-orchestrator-playbook-rulebook`
-- `based_on`: 任意。運用メモの決まりの直接の根拠になる決定（decision の個票）があれば挙げる
+| 項目       | 値                                           | 必須 | 説明                                                 |
+| ---------- | -------------------------------------------- | ---- | ---------------------------------------------------- |
+| `type`     | `project`                                    | ○    | 文書種別                                             |
+| `rulebook` | `specdojo:pm-orchestrator-playbook-rulebook` | ○    | 本 rulebook の ID を宣言する                         |
+| `based_on` | decision の個票の ID                         | 任意 | 運用メモの決まりの直接の根拠になる決定があれば挙げる |
 
 ## 5. 本文要件
 

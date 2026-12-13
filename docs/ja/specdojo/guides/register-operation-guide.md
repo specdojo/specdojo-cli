@@ -654,7 +654,7 @@ routine `rtn-exec-watch-scan` が 30 分ごとに `specdojo orchestrator watch-s
 | `by`          | 書いた主体。`watch-scan`、停止と再開は止めた・再開した主体                                                                                                                                                                    |
 | `reason`      | 停止と再開の理由（`paused`・`resumed` で指定したときのみ）                                                                                                                                                                    |
 
-朝報告は、夜間実行の朝報告と同じ `execution/reports/` の下の `watch-scan/watch-scan-<その日の始まりの UTC>.md`（例: 時間帯が `Asia/Tokyo` の 2026-12-06 は `watch-scan-20261205T150000Z.md`）に、登録簿の日付と同じ時間帯の 1 日 1 文書として毎回書き直します。「1. 集計」に種類ごとの件数、「2. 止まっているもの」に種類ごとの対象・状態・理由・根拠・次にすべきこと・最初に見つけた時刻、「3. 見張りの対象外」に触らなかった対象と理由、「4. 手当て」にこの日に打った手当て・止めた手当て・上限の解除を待っているもの、「5. この日に解けたもの」、「6. 読めなかった記録」を載せます。朝は判断が要るものと手当てを止めたものから読み、次にすべきことに従って再開・手直しの起票・close を決めます。見張りは記録と報告を commit しません。夜間実行の朝報告と同じく、読んだ後にオーケストレーターが実行記録とまとめて commit します。
+朝報告は、夜間実行の朝報告と同じ `execution/reports/` の下の `watch-scan/watch-scan-<その日の始まりの UTC>.md`（例: 時間帯が `Asia/Tokyo` の 2026-12-06 は `watch-scan-20261205T150000Z.md`）に、登録簿の日付と同じ時間帯の 1 日 1 文書として毎回書き直します。「1. 集計」に種類ごとの件数、「2. 止まっているもの」に種類ごとの対象・状態・理由・根拠・次にすべきこと・最初に見つけた時刻、「3. 見張りの対象外」に触らなかった対象と理由、「4. 手当て」にこの日に打った手当て・止めた手当て・上限の解除を待っているもの、「5. この日に解けたもの」、「6. 読めなかった記録」を載せます。朝は判断が要るものと手当てを止めたものから読み、次にすべきことに従って再開・手直しの起票・close を決めます。見張りの記録は手元に保存して Git に入れません。報告は `routine publish` で 1 日 1 回まとめて公開し、`register branch-merge` で取り込みます（[[specdojo:command-reference|コマンドリファレンス]] の `routine`）。
 
 ### 3.4. 止まった実行に手当てを打つ
 
@@ -719,6 +719,30 @@ playbook（`where playbook` の出力先）と、止まった理由・根拠・�
 初回が `interrupted` の止まりは 1 回だけ再診断でき、`<止まりの鍵の SHA-256>.retry.json` に別の起動記録を残します。初回と再診断は、それぞれ起動した晩の上限に数えます。上限に達していれば次の晩まで待ちます。再診断も中断した場合は、人が記録を確認してください。成功・失敗・時間切れには再依頼せず、同じ鍵では初回と再診断の計 2 回を超えて起動しません。記録を消すと重複防止と回数の根拠が失われるため、運用中は保持してください。
 
 当晩に試みた診断と、現在も止まっている対象の過去の案は、朝報告を書き直しても引き継ぎます。回数の上限・設定不備・playbook 不在は報告と標準エラーへ残し、診断だけを見送ります。`--no-diagnosis` は設定があっても起動を止めますが、中断した記録の状態と報告は更新します。`--dry-run` と全体の見張り停止では記録も起動も行いません。`--no-remedy` は決まった手当てだけを止めるため、診断も止める場合は両方を付けます。
+
+### 3.7. よその project から来た項目を仕分ける（受信箱）
+
+別の project から起票された項目は、受け手が気づくまで open のまま埋もれがちです。受信箱は、そうした項目を一覧にし、受け手のオーケストレーターの agent を非対話で起こして仕分けだけをさせます。実行の承認（autopilot）・priority の変更・close は人に残します。
+
+```bash
+specdojo register build                                          # generated/pjr-inbox.md を作る
+specdojo orchestrator inbox-triage --dry-run                     # 今回仕分ける項目を見る
+specdojo orchestrator inbox-triage --by <review-agent> --max-items 3
+```
+
+- 受信箱に載る項目: よそから来た、`open` の、まだ仕分けていない項目です。
+  - よそから来た: add event の `origin_project` が受け手と違う project を指す項目。`register add --project <別の project>` が起票した側の project を自動で残します（`--origin-project <id>` で明示もできます）。外部の project（`external_projects`）への起票は、相手の SpecDojo が 0.17.0 以上のときだけ残ります。記録の無い古い起票のため、`derived_from` が別の project の項目（`<project>:PJR-XXXX`）を指す項目も含めます。
+  - 仕分け済み: event に `triage` が 1 件でもある項目。次の回の受信箱に出ません。
+- `orchestrator inbox-triage` は受信箱の古い順に `--max-items`（既定 3、上限 20）件を選び、項目ごとに `--by` の agent を起こします。agent は名簿の読み取り専用の agent（`mode: review`）に限り、個票を標準入力で受け取って、仕分けの案を `<inbox-triage>` の JSON で標準出力に返します。登録簿へ書くのはコマンドだけです。
+- 許す操作は次の 3 つです。コマンドは案を `register add --type question|handoff --from <項目> --commit` と `register triage --commit` に変えて記帳します。
+  - question の起票（3 件まで）
+  - handoff の起票（3 件まで）
+  - 優先度の案を個票の「入力」に書くこと（frontmatter の `priority` は変えない）
+- 案に autopilot・状態遷移（`close` など）・`priority`・成果物や `src` の変更・コマンドの実行、または知らない操作が含まれると、その項目の案を丸ごと拒否して記帳しません。agent の実行中に作業ツリーのファイルが変わったときは、何も記帳せずに残りの項目も止めます。拒否・失敗した項目は受信箱に残り、コマンドは終了コード 2 で終わります。
+- `register triage --id <ID> --note <理由> [--priority-proposal high|medium|low] [--created <ID>:question] --by <actor>` は、個票の「入力」へ `仕分け（日付、担当）: 優先度の案は …（今は …）。理由: …。起票: …` の 1 行を足し、`triage` event を残します。状態・`priority`・autopilot は変えません。受信箱に無い項目（よそから来ていない・`open` でない・仕分け済み）は拒否するため、同じ項目を二重に仕分けません。手で仕分けた場合も、このコマンドで記録すると受信箱から外れます。
+- 仕分けの後、優先度の案を採るか、autopilot を付けるか、close するかは人が決めます。起票された question・handoff は通常の項目として扱います。
+
+定期実行の例は SpecDojo の配布物の `templates/routines/rtn-orchestrator-inbox-triage.yaml` にあります。`action.kind: specdojo` で毎朝 `orchestrator inbox-triage` を起こす定義で、既定は `enabled: false` です。使う project の routines ディレクトリへ写し、`--by` を名簿の読み取り専用の agent に置き換えてから、有効にするかを人が決めます。agent の利用枠を使うため、`--max-items` で 1 回の件数を抑えます。
 
 ## 4. 例外対応と特殊な運用
 
