@@ -377,6 +377,7 @@ viewpoints:
         - specdojo:bes-rulebook
         - specdojo:bps-rulebook
         - specdojo:br-rulebook
+        - specdojo:cbt-consistency-rulebook
         - specdojo:cbt-contracts-rulebook
         - specdojo:cbt-policy-rulebook
         - specdojo:cbt-smoke-rulebook
@@ -604,6 +605,7 @@ viewpoints:
         - specdojo:bes-rulebook
         - specdojo:bps-rulebook
         - specdojo:br-rulebook
+        - specdojo:cbt-consistency-rulebook
         - specdojo:cbt-contracts-rulebook
         - specdojo:cbt-policy-rulebook
         - specdojo:cbt-smoke-rulebook
