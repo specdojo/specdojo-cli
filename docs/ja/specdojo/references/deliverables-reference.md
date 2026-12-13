@@ -172,28 +172,33 @@ SpecDojo で扱うプロダクト成果物（`docs/ja/product/` 配下、また�
 
 ```mermaid
 flowchart
+  %% subgraph の direction は矢印の向き。中のノードは矢印でつながっていないため、LR で縦に積まれる
   subgraph データフロー
     概念データフロー図[概念データフロー図]
   end
 
   subgraph データモデル
+    direction LR
     業務データ辞書[業務データ辞書]
     概念クラス図[概念クラス図]
     ステータス定義[ステータス定義<br>状態一覧・状態遷移図]
   end
 
   subgraph 業務モデル
+    direction LR
     業務プロセス仕様[業務プロセス仕様]
     ビジネスルール[ビジネスルール]
     業務イベント一覧[業務イベント一覧]
   end
 
   subgraph userInterfaceModelGroup[ユーザーインターフェースモデル]
+    direction LR
     画面仕様[画面仕様]
     帳票仕様[帳票仕様]
   end
 
   subgraph supportingDeliverables[システム化機能と用語集]
+    direction LR
     システム化機能一覧[システム化機能一覧]
     用語集定義[用語集]
   end
