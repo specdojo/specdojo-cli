@@ -727,7 +727,9 @@ playbook（`where playbook` の出力先）と、止まった理由・根拠・�
 
 ### 3.7. よその project から来た項目を仕分ける（受信箱）
 
-別の project から起票された項目は、受け手が気づくまで open のまま埋もれがちです。受信箱は、そうした項目を一覧にし、受け手のオーケストレーターの agent を非対話で起こして仕分けだけをさせます。実行の承認（autopilot）・priority の変更・close は人に残します。
+別の project から起票された項目は、受け手が気づくまで open のまま埋もれがちです。受信箱は、そうした項目を一覧にします。主な経路は、受け手のオーケストレーターが動くときに受信箱を読むことです。セッションの始めに `specdojo doctor` を流すと、受信箱に項目のある project が `[!!] inbox <project-id>` の 1 行で出ます。長いセッションでは、項目の close や run の終わりなど作業の区切りにも件数を見ます。読んだ項目は、優先度を決めて着手する、question を起票する、却下するのどれかにします。仕分けで許すのは question・handoff の起票と優先度の案だけで、実行の判断（autopilot・priority の変更・close）はセッションで行います。
+
+人がしばらく開かない project には、受け手の agent を非対話で起こして仕分けだけをさせる任意の手段として、`orchestrator inbox-triage` と routine があります。
 
 ```bash
 specdojo register build                                          # generated/pjr-inbox.md を作る
@@ -748,7 +750,7 @@ specdojo orchestrator inbox-triage --by <review-agent> --max-items 3
 - `register triage --id <ID> --note <理由> [--priority-proposal high|medium|low] [--created <ID>:question] --by <actor>` は、個票の「入力」へ `仕分け（日付、担当）: 優先度の案は …（今は …）。理由: …。起票: …` の 1 行を足し、`triage` event を残します。状態・`priority`・autopilot は変えません。受信箱に無い項目（よそから来ていない・`open` でない・仕分け済み）は拒否するため、同じ項目を二重に仕分けません。手で仕分けた場合も、このコマンドで記録すると受信箱から外れます。
 - 仕分けの後、優先度の案を採るか、autopilot を付けるか、close するかは人が決めます。起票された question・handoff は通常の項目として扱います。
 
-定期実行の例は SpecDojo の配布物の `templates/routines/rtn-orchestrator-inbox-triage.yaml` にあります。`action.kind: specdojo` で毎朝 `orchestrator inbox-triage` を起こす定義で、既定は `enabled: false` です。使う project の routines ディレクトリへ写し、`--by` を名簿の読み取り専用の agent に置き換えてから、有効にするかを人が決めます。agent の利用枠を使うため、`--max-items` で 1 回の件数を抑えます。
+定期実行は、人がしばらく開かない project 向けの任意の手段です。例は SpecDojo の配布物の `templates/routines/rtn-orchestrator-inbox-triage.yaml` にあります。`action.kind: specdojo` で毎朝 `orchestrator inbox-triage` を起こす定義で、既定は `enabled: false` です。使う project の routines ディレクトリへ写し、`--by` を名簿の読み取り専用の agent に置き換えてから、有効にするかを人が決めます。agent の利用枠を使うため、`--max-items` で 1 回の件数を抑えます。
 
 ## 4. 例外対応と特殊な運用
 

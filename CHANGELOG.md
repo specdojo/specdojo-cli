@@ -4,6 +4,10 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+### 追加
+
+- `specdojo doctor` が、設定の各 project の受信箱（`register build` が `generated/pjr-inbox.md` を作る判定と同じ）に未仕分けの項目があるとき、project ごとに `[!!] inbox <project-id>` の 1 行を出します。0 件の project は出さず、終了コードは変えません。受け手のオーケストレーターはセッションの始めと作業の区切りに受信箱を読み、仕分けの routine（`orchestrator inbox-triage`）は人がしばらく開かない project 向けの任意の手段に位置づけ直しました（PJR-5425）。
+
 ## [0.17.1] - 2026-12-13
 
 ### 不具合修正
