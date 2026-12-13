@@ -100,6 +100,7 @@ flowchart LR
 | `coordinator plan draft`   | `--project prj-0000`、`--date <YYYY-MM-DD>`、`--input <file>`（統括が選んだ項目と理由の YAML）、`--dry-run` | 計画の decision（`PJR-XXXX`）を `prj-0000` に起票し、ID を出力。`--input` の項目を collect の結果と照らし、上限を超える案は拒否      |
 | `coordinator plan approve` | `--project prj-0000`、`--id <計画の PJR-ID>`、`--by <人>`、`--reason <text>`                                | 計画の表の要約値（sha256）を `--reason` の先頭に入れて `register close` し、`decided` にする。`--by` が名簿の `human` でなければ拒否 |
 | `coordinator grant`        | `--project prj-0000`、`--plan <計画の PJR-ID>`、`--dry-run`                                                 | 計画の各項目の付与の結果（`granted`・`skipped`・`refused` と理由）。付与は 1 件ずつ相手の project に commit                          |
+| `coordinator dashboard`    | `--project prj-0000`、`--today <YYYY-MM-DD>`、`--format table\|json`                                        | project（リポジトリ別）ごとの状態別の件数、期限超過・依存で停止・autopilot の項目、受信箱の件数。`collect` の結果を数え直す          |
 
 統括の本文（skill）は `collect` の JSON を読み、期限・優先度・依存・epic の `due_on`・`sch-milestones.yaml` から選んで `plan draft` の `--input` を書きます。選ぶ判断は agent に置き、検査はコマンドに置きます。
 

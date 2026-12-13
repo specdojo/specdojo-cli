@@ -6,6 +6,10 @@ import {
   parseCollectStatuses,
 } from "../coordinator/collect.js";
 import {
+  collectCoordinatorDashboard,
+  formatCoordinatorDashboard,
+} from "../coordinator/dashboard.js";
+import {
   formatGrantResult,
   runCoordinatorGrant,
   type CoordinatorGrantOptions,
@@ -45,6 +49,44 @@ export function runCoordinatorCollect(opts: CoordinatorCollectOptions): number {
   return unreadable.length > 0 ? 2 : 0;
 }
 
+export type CoordinatorDashboardOptions = {
+  project: string;
+  today?: string;
+  format?: string;
+};
+
+/** 終了コード: 0 は全 project を読めた、2 は読めない project があった、1 はコマンドの誤り。 */
+export function runCoordinatorDashboard(opts: CoordinatorDashboardOptions): number {
+  const format = opts.format ?? "table";
+  if (format !== "table" && format !== "json") {
+    throw new Error(`Invalid --format: ${format}. Use table or json`);
+  }
+  if (opts.today !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(opts.today)) {
+    throw new Error(`Invalid --today: ${opts.today}. Use YYYY-MM-DD`);
+  }
+  const rootDir = specdojoRootDir();
+  const { config, configPath } = loadConfig(rootDir);
+  if (!config) throw new Error(`coordinator dashboard requires ${configPath}`);
+  const dashboard = collectCoordinatorDashboard({
+    rootDir,
+    config,
+    coordinatorProjectId: opts.project,
+    today: opts.today,
+  });
+  process.stdout.write(
+    format === "json"
+      ? `${JSON.stringify(dashboard, null, 2)}\n`
+      : formatCoordinatorDashboard(dashboard),
+  );
+  const unreadable = dashboard.projects.filter((project) => project.status === "unreadable");
+  for (const project of unreadable) {
+    process.stderr.write(
+      `WARN: ${project.label} (${project.repository}) is unreadable: ${project.reason}\n`,
+    );
+  }
+  return unreadable.length > 0 ? 2 : 0;
+}
+
 export function registerCoordinatorCommands(program: Command): void {
   const coordinator = program
     .command("coordinator")
@@ -65,6 +107,24 @@ export function registerCoordinatorCommands(program: Command): void {
     .action((opts: CoordinatorCollectOptions) => {
       try {
         process.exitCode = runCoordinatorCollect(opts);
+      } catch (error) {
+        process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+        process.exitCode = 1;
+      }
+    });
+
+  coordinator
+    .command("dashboard")
+    .description("Show progress per managed project (counts, overdue, blocked, autopilot, inbox)")
+    .requiredOption(
+      "--project <projectId>",
+      "Coordinator project that declares coordinator.manages",
+    )
+    .option("--today <date>", "Base date for overdue items, YYYY-MM-DD (default: today in UTC)")
+    .option("--format <format>", "Output format: table (Markdown) or json", "table")
+    .action((opts: CoordinatorDashboardOptions) => {
+      try {
+        process.exitCode = runCoordinatorDashboard(opts);
       } catch (error) {
         process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
         process.exitCode = 1;

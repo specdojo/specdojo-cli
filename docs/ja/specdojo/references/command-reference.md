@@ -2312,6 +2312,26 @@ specdojo coordinator grant --project prj-0000 --plan PJR-XXXX
 - 1 日の上限は統括の設定 `coordinator.limits.daily_autopilot`（既定 10）です。計画の日付（`run.register_date_timezone` の日付）に `coordinator-orchestrator` が autopilot を `approved` にした event を、管理する全 project の refs から数え、上限に届いたら残りの項目を `refused` にします。読めない project があると数え切れないため、委ねずに `refused` にします。同時の数の上限は設けません。
 - 終了コードは、拒否が無ければ 0、`refused` の項目があれば 2、計画を使えないときとコマンドの誤りは 1 です。
 
+### 21.4. coordinator dashboard
+
+`coordinator dashboard` は、`coordinator collect` の結果を project ごとに数え直し、管理する project をまたいだ進み具合を 1 つの表にします。読み方と判定は collect と同じで（Git の refs、依存・受信箱の判定を含む）、この節のコマンドは何も書き込みません。
+
+```bash
+specdojo coordinator dashboard --project prj-0000
+specdojo coordinator dashboard --project prj-0000 --today 2026-12-14 --format json
+```
+
+| オプション               | 内容                                                                      |
+| ------------------------ | ------------------------------------------------------------------------- |
+| `--project <id>`         | `coordinator.manages` を宣言した統括の project（必須）                    |
+| `--today <YYYY-MM-DD>`   | 期限超過を判定する基準日。既定は実行時の UTC の日付                       |
+| `--format <table\|json>` | 出力の形。`table` は Markdown の表（既定）、`json` は同じ数え方の構造化値 |
+
+- 行は `manages` の値（`label`）ごとです。同じ ID の project が別のリポジトリにあっても、`repository` を変えた別の行になります。
+- 列は、`open`・`in-progress`・`waiting`・`review` の件数、期限（`due_on`）が基準日より前の項目（期限超過）、依存で止まっている項目、autopilot が `approved` の項目、受信箱に載っている未仕分けの件数です。項目の列は件数と ref を併記します。
+- 読めない project は理由を行に出し、標準エラー出力にも警告を出します。終了コードは `collect` と同じで、すべて読めたときは 0、読めない project があったときは 2、誤りは 1 です。
+- 既存の `dashboard build` は 1 つの project の schedule・register の生成物を作るもので、リポジトリをまたぐ読み方を持たないため広げず、`collect` の読み方を使う別のコマンドにしました。
+
 ## 22. 関連ガイド
 
 | 詳細                     | 参照先                                                                      |
