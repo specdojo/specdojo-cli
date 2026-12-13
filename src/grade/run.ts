@@ -13,6 +13,7 @@ import {
   recordGradePipelineStage,
 } from "./pipeline-state.js";
 import { writeGradePlans } from "./plan.js";
+import { setGradeRecordRoot } from "./record-root.js";
 import { gradeContentHash, gradeFindingCount, readGradeResultForDocument } from "./result.js";
 import { discoverGradeTargets } from "./target-discovery.js";
 import { CrossProcessMutex } from "../shared/cross-process-lock.js";
@@ -830,6 +831,8 @@ async function runGradeInWorktree(
   let failure: unknown;
   // grade resolves every path from the working directory; the CLI runs one command per process.
   process.chdir(worktree.path);
+  // 記録の path・schema の行・ファイル名のハッシュは、書き戻す先の根から数える（PJR-SNAT）。
+  setGradeRecordRoot({ worktree: worktree.path, origin: repoRoot });
   try {
     try {
       outcome = await runGradeUnlocked(worktreeOptions, runtime, opts, control);
@@ -854,6 +857,7 @@ async function runGradeInWorktree(
         commitGradePaths(worktree.path, failedPipelinePaths, opts.runId),
       );
   } finally {
+    setGradeRecordRoot(undefined);
     process.chdir(repoRoot);
   }
   if (canKeepRootState && existsSync(worktreeRunDirectory))
