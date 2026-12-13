@@ -42,6 +42,8 @@ import {
   loadEnv,
   loadMemberRoster,
   resolveRegisterActor,
+  assertRegisterActorMayPerform,
+  type RegisterActorOperation,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
 import { flattenTemplateFrontmatter } from "../docs/template-frontmatter.js";
@@ -73,7 +75,12 @@ export type RegisterItemView = {
   source: "ticket" | "index";
 };
 
-export function registerEventActor(opts: { by?: string; project?: string }): string {
+// operation を渡さない呼び出しは command "(unspecified)" として扱い、許す操作を絞る予約名
+// （coordinator-orchestrator）には拒否される。全操作を許す予約名・名簿の人と agent は影響を受けない。
+export function registerEventActor(
+  opts: { by?: string; project?: string },
+  operation: Omit<RegisterActorOperation, "inCoordinatorProject"> = { command: "(unspecified)" },
+): string {
   const actor = opts.by?.trim() || process.env.SPECDOJO_ACTOR?.trim() || "SpecDojo";
   const { config } = loadConfig();
   if (!config) throw new Error("register commands require specdojo.config.json");
@@ -84,7 +91,13 @@ export function registerEventActor(opts: { by?: string; project?: string }): str
     "";
   const project = config.projects[projectId];
   if (!project) throw new Error(`Unknown project: ${projectId}`);
-  return resolveRegisterActor(actor, loadMemberRoster(specdojoRootDir(), project));
+  const resolved = resolveRegisterActor(actor, loadMemberRoster(specdojoRootDir(), project));
+  // 統括の project は、設定に coordinator の宣言を持つ project（宣言の形は PJR-PFC7 の子で足す）。
+  assertRegisterActorMayPerform(resolved, {
+    ...operation,
+    inCoordinatorProject: (project as { coordinator?: unknown }).coordinator !== undefined,
+  });
+  return resolved;
 }
 
 export function atomicWriteFile(path: string, content: string): void {

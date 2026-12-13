@@ -256,6 +256,7 @@ specdojo register close --id PJR-AB12 --by <受け取った主体>
 - SpecDojo の機械的な記帳: `SpecDojo`
 - 対話型オーケストレーター自身の操作: `specdojo-orchestrator`
 - 夜間 runner の操作: `night-orchestrator`
+- 統括オーケストレーターの操作: `coordinator-orchestrator`。許す操作は、他の project への `add`（todo・question・note）、`update` の `--autopilot approved` と `--autopilot -` だけの更新、統括の project（設定に `coordinator` を持つ project）の中の epic・decision・todo の `add` と `update` だけで、close・reject・defer・reopen などは記帳の前に終了コード 1 で拒否する。`exec` の `--by` では受け付けない。他の予約名は全部の操作を許す
 
 `PO`・`DEV` などの Role code は責任区分であり、actor ではありません。利用者の決定や承認をオーケストレーターが代行記帳するときも、`specdojo-orchestrator` ではなく、事前に確認した利用者本人の nickname を渡します。`--by` を省略した場合の `SpecDojo` は CLI/runner の既定値であり、人の決定や承認を表すためには使いません。
 

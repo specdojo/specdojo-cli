@@ -362,7 +362,7 @@ export function registerCreateCommands(
         filename: ticketFilename,
         timeZone: paths.registerDateTimeZone,
         action: "add",
-        actor: registerEventActor(opts),
+        actor: registerEventActor(opts, { command: "add", itemType: opts.type }),
         reason: opts.reason?.trim() || "item added",
         // 受け手の project 自身を起票元として残さない。ただし別のリポジトリの同じ ID の project
         // から来た起票（origin_repository がある）は、受信箱で見分けるため残す（PJR-ERGC）。
