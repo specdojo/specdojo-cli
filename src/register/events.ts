@@ -108,10 +108,24 @@ export type RegisterEventV1 = {
   legacy_commit?: string;
   // add だけが持つ。別の project から起票されたとき、起票した側の project ID（PJR-H9JD）。
   origin_project?: string;
+  // add だけが持ち、origin_project と組で残す。起票した側が受け手と別のリポジトリのとき、
+  // そのリポジトリの名前（主の作業ツリーのディレクトリ名）。受け手と同じ ID の project から
+  // 来た項目を受け手の項目と区別する（PJR-ERGC）。
+  origin_repository?: string;
 };
 
 export const REGISTER_EVENT_ID_RE = /^reg_[a-f0-9]{32}$/;
 export const REGISTER_ORIGIN_PROJECT_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
+export const REGISTER_ORIGIN_REPOSITORY_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
+
+/** ディレクトリ名を `origin_repository` に使える名前へそろえる（使えない文字は `-`）。 */
+export function registerOriginRepositoryName(directoryName: string): string {
+  const name = directoryName
+    .replace(/[^A-Za-z0-9._-]+/g, "-")
+    .replace(/^[^A-Za-z0-9]+/, "")
+    .slice(0, 100);
+  return name || "repository";
+}
 const REGISTER_EVENT_FILENAME_RE = /^pjr-([0-9abcdefghjkmnpqrstvwxyz]{4})\.yaml$/;
 
 type RegisterFieldValues = Record<RegisterEventField, string>;
@@ -211,6 +225,7 @@ export function buildRegisterEvent(opts: {
   legacyCommit?: string;
   extraChanges?: RegisterEventChange[];
   originProject?: string;
+  originRepository?: string;
 }): RegisterEventV1 | undefined {
   const before = registerEventFieldValues(opts.beforeContent, opts.filename, opts.timeZone);
   const after = registerEventFieldValues(opts.afterContent, opts.filename, opts.timeZone);
@@ -242,6 +257,14 @@ export function buildRegisterEvent(opts: {
       throw new Error(`Invalid origin project: "${originProject}"`);
     }
     event.origin_project = originProject;
+  }
+  const originRepository = opts.originRepository?.trim();
+  if (originRepository) {
+    if (!originProject) throw new Error("origin_repository is recorded only with origin_project");
+    if (!REGISTER_ORIGIN_REPOSITORY_RE.test(originRepository)) {
+      throw new Error(`Invalid origin repository: "${originRepository}"`);
+    }
+    event.origin_repository = originRepository;
   }
   return event;
 }
@@ -323,6 +346,16 @@ export function validateRegisterEventShape(value: unknown, source: string): stri
       error("origin_project must be a project ID");
     } else if (value.action !== "add") {
       error("origin_project is allowed only on add events");
+    }
+  }
+  if (value.origin_repository !== undefined) {
+    if (
+      typeof value.origin_repository !== "string" ||
+      !REGISTER_ORIGIN_REPOSITORY_RE.test(value.origin_repository)
+    ) {
+      error("origin_repository must be a repository name");
+    } else if (value.origin_project === undefined) {
+      error("origin_repository is allowed only with origin_project");
     }
   }
   return errors;

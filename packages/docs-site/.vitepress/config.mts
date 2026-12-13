@@ -54,7 +54,9 @@ import {
 } from "./product-repos";
 import {
   classifyDocLink,
+  collectAmbiguousDocIds,
   collectExternalDocLinks,
+  createAmbiguousWikilinkReporter,
   createUnresolvedWikilinkReporter,
   loadExternalProjectLinkSources,
   resolveProjectSiteUrl,
@@ -153,12 +155,20 @@ const productScopeLinks = projectsOnly
       projectRepoNames: loadProjectRepoNames(WORKSPACE_ROOT),
     })
   : undefined;
+const externalProjectDocLinks = collectExternalDocLinks(externalLinkSources, undefined, {
+  projectSiteUrl,
+});
 const externalDocLinks = selectExternalDocLinks(
   {
     ...(productScopeLinks?.links ?? {}),
-    ...collectExternalDocLinks(externalLinkSources, undefined, { projectSiteUrl }),
+    ...externalProjectDocLinks,
   },
   localDocIds,
+);
+// 別のリポジトリに手元と同じ ID の project があり、同じ id の文書が両方にある wikilink は、
+// 手元へ引いたうえで曖昧として警告する。外部の文書は [[<別名>:<id>]] で引く（PJR-ERGC）。
+const reportAmbiguousWikilink = createAmbiguousWikilinkReporter(
+  collectAmbiguousDocIds(externalProjectDocLinks, localDocIds),
 );
 // 手元にも external_projects にも無い修飾付きの wikilink は、ビルドを止めずに警告する。
 const reportUnresolvedWikilink = createUnresolvedWikilinkReporter();
@@ -1292,6 +1302,9 @@ export default defineConfigWithTheme<SpecDojoThemeConfig>({
               ? productScopeLinks?.resolve(id, state.env?.relativePath as string | undefined)
               : undefined;
           const target = scoped ? { kind: "external" as const, href: scoped.href } : classified;
+          if (target.kind === "local") {
+            reportAmbiguousWikilink(id, state.env?.relativePath as string | undefined);
+          }
           const entry = target.kind === "local" ? docIndex[id] : undefined;
           const sourceLink = resolveExecRecordWikilink(inner, docIndex, GITHUB_SOURCE);
           if (sourceLink) {

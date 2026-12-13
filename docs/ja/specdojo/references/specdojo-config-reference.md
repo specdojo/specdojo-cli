@@ -100,6 +100,13 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
 
 別名は `[a-z0-9-]+` とし、ローカルの `projects` の ID と重ねられません。`path` が空・絶対パス・ディレクトリでないファイルの場合は、設定の読み込み時にエラーにします。存在しないパスは、ローカル設定の上書き後に標準エラーへ警告を出し、設定の読み込みを続けます。同じ宣言と解決先への警告は、CLI のプロセス内で 1 回だけです。外部 project を使わない `register branch-check` や `exec validate --records-only` は、相手を checkout していなくても実行できます。
 
+`project_id` には、ローカルの `projects` と同じ ID（別のリポジトリにある同じ ID の project）も宣言できます。この別名は、起票元と参照で 2 つの project を区別するときに使います。
+
+- 起票: 相手が別のリポジトリなら、add event に起票元の project とリポジトリの名前（`origin_repository`）を残します。呼び出し元の項目への `--from <project-id>:PJR-XXXX` は、相手の `external_projects` で呼び出し元を指す別名へ置き換えます。手順は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「登録の判断基準」を参照してください。
+- 受信箱: 受け手は、`origin_repository` と、別名の `path` のディレクトリ名・`project_id` が一致する別名で起票元を表示します。
+- `derived_from`: `<別名>:PJR-XXXX` は、その別名の相手のリポジトリの項目を指します。同じ ID の `<project-id>:PJR-XXXX` は手元の project の項目です。
+- wikilink: 後述の「リポジトリをまたぐ wikilink」の別名の形で引きます。
+
 相手を使う操作では、置き場がなければ別名・`project_id`・設定の `path`・解決した絶対パスを含むエラーで止まります。起票時は相手の `node_modules/.bin/specdojo` を使うため、相手に SpecDojo 0.4.2 以上が必要です。`orchestrator launch` は宣言したすべての外部リポジトリを使うため、それらが存在する必要があります。`repos` に加えて各外部リポジトリへ provider 別の編集許可を付けます。文書サイトの wikilink は後述の警告と未解決表示の扱いに従います。
 
 linked worktree（`exec run --worktree` の作業場所など）では、`path` を worktree ではなく、その worktree を持つ主の作業ツリーのルートから解決します。相手のリポジトリは主の作業ツリーの隣にあり、task の worktree の隣にはないためです。主の作業ツリーでの解決は変わりません。
@@ -109,6 +116,8 @@ linked worktree（`exec run --worktree` の作業場所など）では、`path` 
 #### 2.1.1. リポジトリをまたぐ wikilink
 
 相手の project の文書へは、手元の文書と同じく project 修飾の doc id で `[[prj-0002:pjr-xxxx-topic|表示名]]` と書きます。別名（`customer:`）は付けません。別名は呼び出し元ごとに違ううえ、project を移しても doc id は変わらないため、移した後もリンクを書き換えずに済みます。
+
+相手の `project_id` が手元の project と同じ ID の場合だけ、接頭辞を別名に替えた `[[<別名>:<id>]]`（例: `[[lessons:prj-overview]]`）で相手の文書を引きます。project 修飾の id は手元の文書を優先するためです。同じ id の文書が手元と相手の両方にある project 修飾の wikilink は、手元の文書へリンクしたうえで、文書と id の組ごとに 1 回、別名の形を示す警告（`[external-links] ambiguous wikilink ...`）を出します。手元に無い id は、従来どおり相手の文書へリンクします。
 
 文書サイトは、手元の doc index に無い id のうち、接頭辞が `external_projects` の `project_id` に一致するものを、相手のリポジトリの `.specdojo/doc-index.json`（無ければ相手の `projects.<project_id>.base_path` 配下の Markdown の frontmatter）で引き、`source_url` の後ろにファイルのパスを足した URL へ置き換えて新しいタブで開きます。YAML の行番号付きのエントリは `#L<行番号>` を付けます。手元の doc index にある id は手元の文書を優先します。`source_url` が無い別名、`path` に相手のリポジトリが無い場合（CI で checkout していないなど）、相手の索引に無い id は、`[[...]]` のまま表示し、文書サイトのビルドは止めません。このとき修飾付きの id（`<namespace>:<id>` の形）は、文書と id の組ごとに 1 回、id と文書のパスを含む警告（`[external-links] unresolved wikilink ...`）を出します。`path` はローカル設定の差し替えと linked worktree の規則に従います。
 

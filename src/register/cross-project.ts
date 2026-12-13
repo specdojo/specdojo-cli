@@ -86,6 +86,8 @@ function configuredCurrentProject(
  * `register add --project <id>` で別の project へ起票するとき、起票した側（今の作業場所）の
  * project ID を返す。受け手の受信箱は add event の `origin_project` でよそから来た項目を見分ける
  * （PJR-H9JD）。同じ project への起票と、設定や project を解決できないときは undefined。
+ * 外部の project（`external_projects` の別名）への起票は、相手が同じ ID でも起票元を返す。相手が
+ * 別のリポジトリかどうかは、委譲の側（external-project.ts）が相手のリポジトリを引いて決める（PJR-ERGC）。
  */
 export function resolveRegisterOriginProject(
   targetProject: string | undefined,
@@ -97,8 +99,8 @@ export function resolveRegisterOriginProject(
   if (!config) return undefined;
   const caller = configuredCurrentProject(config, currentBranch(repoRoot));
   if (!caller) return undefined;
-  const externalTarget = config.external_projects?.[target]?.project_id;
-  if (caller === target || caller === externalTarget) return undefined;
+  if (config.external_projects?.[target]) return caller;
+  if (caller === target) return undefined;
   return caller;
 }
 
