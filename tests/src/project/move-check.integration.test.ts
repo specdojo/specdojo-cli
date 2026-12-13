@@ -106,9 +106,8 @@ type RepositorySnapshot = {
 
 function snapshot(root: string): RepositorySnapshot {
   const files = Object.fromEntries(
-    listFilesRecursive(root)
+    listFilesRecursive(root, { exclude: (full) => relative(root, full) === ".git" })
       .map((path) => relative(root, path))
-      .filter((path) => path.split(/[\\/]/)[0] !== ".git")
       .sort()
       .map((path) => [path, readFileSync(join(root, path), "utf8")]),
   );
