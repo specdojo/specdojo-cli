@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:tsp-index-sample
   type: test
-  status: ready
+  status: deprecated
   rulebook: specdojo:tsp-index-rulebook
   based_on:
     - specdojo:bac-sample
@@ -13,6 +13,8 @@ specdojo:
 ---
 
 # 駄菓子屋きぬや 販売管理システム テスト戦略・方針
+
+この sample は非推奨です。試験の型は、工程別の 13 種類から Contract-Based Testing の 5 種類の型へ組み直しました（0.18.0 から非推奨）。後継の完成例は [[specdojo:cbt-policy-sample|テスト方針のサンプル]] を参照してください。
 
 ## 1. 概要
 

@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:etc-sample
   type: test
-  status: ready
+  status: deprecated
   rulebook: specdojo:etc-rulebook
   based_on:
     - specdojo:tsp-index-sample
@@ -12,6 +12,8 @@ specdojo:
 ---
 
 # 外部結合テストカタログ: レシート印刷連携
+
+この sample は非推奨です。試験の型は、工程別の 13 種類から Contract-Based Testing の 5 種類の型へ組み直しました（0.18.0 から非推奨）。後継の完成例は [[specdojo:cbt-contracts-sample|契約一覧のサンプル]]・[[specdojo:cbt-test-code-sample|テストの実装の決まりのサンプル]] を参照してください。
 
 ## 1. 概要（`receipt-print`）
 
