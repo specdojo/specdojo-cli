@@ -6,7 +6,27 @@
 export type SpecDojoCoordinatorConfig = {
   /** 管理する project。同じリポジトリの project ID か、`external_projects` の別名。 */
   manages: string[];
+  /** 統括の上限（PJR-4H83）。無ければ既定の値を使う。 */
+  limits?: SpecDojoCoordinatorLimitsConfig;
 };
+
+/** `projects.<id>.coordinator.limits`。 */
+export type SpecDojoCoordinatorLimitsConfig = {
+  /** 1 日に統括が autopilot を付けてよい項目の数。計画の項目の数の上限も兼ねる。 */
+  daily_autopilot?: number;
+};
+
+/** `coordinator.limits.daily_autopilot` の既定（PJR-M9H2 の 1 日 10 件）。 */
+export const DEFAULT_DAILY_AUTOPILOT_LIMIT = 10;
+
+/** 統括の上限を既定で埋めて返す。 */
+export function resolveCoordinatorLimits(
+  coordinator: SpecDojoCoordinatorConfig | undefined,
+): Required<SpecDojoCoordinatorLimitsConfig> {
+  return {
+    daily_autopilot: coordinator?.limits?.daily_autopilot ?? DEFAULT_DAILY_AUTOPILOT_LIMIT,
+  };
+}
 
 /** `projects.<id>.coordinated_by`。管理される側が統括を指す。 */
 export type SpecDojoCoordinatedByConfig = {
@@ -14,7 +34,8 @@ export type SpecDojoCoordinatedByConfig = {
   project: string;
 };
 
-const COORDINATOR_KEYS = new Set(["manages"]);
+const COORDINATOR_KEYS = new Set(["manages", "limits"]);
+const COORDINATOR_LIMIT_KEYS = new Set(["daily_autopilot"]);
 const COORDINATED_BY_KEYS = new Set(["project"]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -77,6 +98,20 @@ export function validateCoordinatorDeclarations(
           }
           const error = referenceError(`${at}.manages`, value, scope);
           if (error) errors.push(error);
+        }
+      }
+      const limits = coordinator.limits;
+      if (limits !== undefined) {
+        if (!isRecord(limits)) {
+          errors.push(`${at}.limits must be an object`);
+        } else {
+          for (const key of Object.keys(limits).sort()) {
+            if (!COORDINATOR_LIMIT_KEYS.has(key)) errors.push(`${at}.limits: unknown key "${key}"`);
+          }
+          const daily = limits.daily_autopilot;
+          if (daily !== undefined && (!Number.isInteger(daily) || (daily as number) < 1)) {
+            errors.push(`${at}.limits.daily_autopilot must be a positive integer`);
+          }
         }
       }
     }

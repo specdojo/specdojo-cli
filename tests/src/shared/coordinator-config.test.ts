@@ -29,11 +29,11 @@ describe("validateCoordinatorDeclarations (PJR-QYGZ)", () => {
     expect(
       validateCoordinatorDeclarations(
         "prj-0000",
-        { coordinator: { manages: ["prj-0000", "prj-0001", "prj-0001", "nowhere"], limits: {} } },
+        { coordinator: { manages: ["prj-0000", "prj-0001", "prj-0001", "nowhere"], extra: {} } },
         scope,
       ),
     ).toEqual([
-      'projects.prj-0000.coordinator: unknown key "limits"',
+      'projects.prj-0000.coordinator: unknown key "extra"',
       'projects.prj-0000.coordinator.manages must not list the coordinator project itself ("prj-0000")',
       'projects.prj-0000.coordinator.manages lists "prj-0001" more than once',
       'projects.prj-0000.coordinator.manages "nowhere" is neither a project id in projects nor an ' +

@@ -14,7 +14,7 @@ specdojo:
 
 Coordinator Orchestrator Design Guide
 
-複数の project の登録簿をまとめて読み、1 日分の実行計画を作り、利用者が承認した計画の項目にだけ autopilot を付ける統括オーケストレーター（`coordinator-orchestrator`）の設計を説明します。管理する project の宣言（`coordinator.manages`・`coordinated_by`）と `coordinator collect` は実装済みです（PJR-QYGZ）。`coordinator plan draft`・`plan approve` も実装済みです（PJR-QP49）。それ以外の新しく足すコマンドと設定は案で、実装に合わせて書き直します。
+複数の project の登録簿をまとめて読み、1 日分の実行計画を作り、利用者が承認した計画の項目にだけ autopilot を付ける統括オーケストレーター（`coordinator-orchestrator`）の設計を説明します。管理する project の宣言（`coordinator.manages`・`coordinated_by`）と `coordinator collect` は実装済みです（PJR-QYGZ）。`coordinator plan draft`・`plan approve` も実装済みです（PJR-QP49）。`register update --approval-ref`・project とリポジトリをまたぐ付与の委譲・`coordinator grant`・`coordinator.limits` も実装済みです（PJR-4H83）。それ以外の新しく足すコマンドと設定は案で、実装に合わせて書き直します。
 
 **対象読者**
 
@@ -62,6 +62,8 @@ Coordinator Orchestrator Design Guide
 - 別の project・別のリポジトリの項目に autopilot を付ける入口（今は `add` しか書けません）。
 - 承認の記録への参照を event に残し、検査する仕組み。
 - 予約名ごとに許す操作を絞る仕組み（今は予約名ならどの操作も通ります）。
+
+3 つ目は PJR-GZHN、1 つ目と 2 つ目は PJR-4H83 で足しました（「承認つきの autopilot と許さない操作」）。
 
 ## 2. 統括の働きとコマンド
 
@@ -143,7 +145,7 @@ flowchart LR
 | `priority`・`difficulty`・`due_on`・`start_on` | 個票の値。無いものは `null`                                                                                                       |
 | `depends_on`                                   | `refs`（依存）・`blocked`・`reason`。止めているかは `registerDependencyBlockReason` と同じ判定（`dependencyBlockReason`）         |
 | `epic`                                         | 親の epic（`derived_from` のうち種類が epic の参照）                                                                              |
-| `autopilot`                                    | `value`（`approved` か `null`）・`by`（付けた主体）・`approval_ref`（承認の参照。付与の入口ができるまで `null`）                  |
+| `autopilot`                                    | `value`（`approved` か `null`）・`by`（付けた主体）・`approval_ref`（付けた update event の承認の参照。無ければ `null`）          |
 | `inbox`                                        | `listed`（受信箱に載っている未仕分けか）・`origins`（起票元）。`collectRegisterInboxEntries` と同じ判定（`registerInboxOrigins`） |
 | `last_event`                                   | 最後の event の `ts`・`action`・`actor`                                                                                           |
 
@@ -170,7 +172,7 @@ decision にした理由は、承認を `decided` への遷移という既存の
 
 - 計画は題の日付（`run.register_date_timezone` の日付）の終わりまで有効です。期限を過ぎた計画では付与できません。
 - `plan approve` は「決定内容」の表を正規化して sha256 を計算し、close の `reason` に残します。`grant` は decided の後の表から同じ値を計算し、違えば付与を拒否します。
-- _ASSUMPTION_: 要約値は event の既存の `reason` の欄に入れ、event の schema を変えません。専用の欄が要ると分かったら、event に `approval_ref`・`plan_digest` を足す decision を起票します。
+- 要約値は close の event の既存の `reason` の欄に入れます。付与の側の承認の参照は、update event の専用の欄 `approval_ref` に残します（PJR-4H83）。`reason` は自由記述で人も使うため、collect の `autopilot.approval_ref` が文字列の解析に頼らないよう欄を分けました。`approval_ref` は update の event だけに置け、形は `<project>:PJR-XXXX` です（`register-events.schema.yaml`）。
 
 ## 5. 承認つきの autopilot と許さない操作
 
@@ -194,7 +196,13 @@ specdojo register update --project prj-0001 --id PJR-XXXX \
 | 対象の状態       | todo・issue で `open`、依存が止めていない                                                                                                                              | 相手の `register update`                         |
 | 1 日 10 件       | 計画の項目が 10 件以下（`plan draft` が拒否）。管理する全 project の event のうち、その日に `coordinator-orchestrator` が `autopilot` を `approved` にした数が 10 未満 | `plan draft` と `grant`（全 project を読める側） |
 
-上限の値は統括の設定 `coordinator.limits` に置き、既定を `daily_autopilot: 10` とします。相手の側は `coordinated_by` の宣言に上限を写して持ちます（相手の側で緩められないよう、相手の値と統括の値の小さい方を使います）。
+上限の値は統括の設定 `coordinator.limits.daily_autopilot`（既定 10）に置きます。その日は計画の日付（統括の `run.register_date_timezone`）で、数えるのは管理する全 project の refs にある event です。相手の側は自分の project の event しか読めず全体の数を確かめられないため、上限は確かめません。相手の側で上限を持たせるかは、統括の本文と agent の設定（子の todo の 5 番）で決めます。
+
+実装での決め事は次のとおりです。
+
+- 参照の `<project>` は相手から見た統括の名前で、`coordinated_by.project` と同じ値です。別のリポジトリへ委ねるときは、統括の project ID を相手の `external_projects` のうち統括のリポジトリを指す別名へ書き換えます。別名が無ければ委ねずに止めます。
+- 計画の表の `ref` と `repository` は統括から見た値です。相手の側は統括の `manages` を解決し、自分と同じ `(project_id, repository)` の値から期待する `ref` を作って表と照らします。同じ ID の別のリポジトリの project を取り違えないのはこのためです。
+- `grant` は項目ごとに `granted`・`skipped`（すでに `approved`）・`refused` と理由を出します。拒否が無ければ終了コード 0、`refused` があれば 2、計画を使えないときは何も委ねずに 1 です。
 
 project ごとの同時件数は、付与して終わっていない項目の数では数えません。1 晩に流れる件数は夜間実行の並列数（`--parallel`）に任せます（PJR-M9H2 の決定内容の追記、2026-12-13）。
 
@@ -275,7 +283,7 @@ prj-0002 のリポジトリには、統括を指す別名と `coordinated_by` �
 4. specdojo-specdojo の `prj-0001` の `coordinated_by` を、新しいリポジトリを指す別名に書き換えます。prj-0002 の側も別名の `path` を書き換えます。
 5. `coordinator collect --format json` の結果を移す前と比べ、`ref` と項目がそろうことを確かめます。
 
-統括の記録は `prj-0000` の中だけにあり、各 project の側には起票と autopilot の event（`approval_ref` は `prj-0000:PJR-XXXX`）だけが残ります。project の ID を変えないため、移した後も古い参照を同じ宣言から引けます。
+統括の記録は `prj-0000` の中だけにあり、各 project の側には起票と autopilot の event（`approval_ref` は `coordinated_by.project` の値で書いた `<project>:PJR-XXXX`）だけが残ります。project の ID を変えないため、移した後も古い参照を同じ宣言から引けます。
 
 ### 6.3. 移せることを確かめる結合テストの観点
 

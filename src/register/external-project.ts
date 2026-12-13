@@ -12,6 +12,7 @@ import { basename, join } from "node:path";
 import { repositoryIdentityRoot } from "../shared/local-config.js";
 import { binShimName, platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
 import { dump } from "../shared/yaml.js";
+import { isCoordinatorAutopilotUpdate } from "./autopilot-update.js";
 import { loadRegisterBatch } from "./batch.js";
 import { registerOriginRepositoryName } from "./events.js";
 import {
@@ -291,6 +292,160 @@ function targetSupportsOption(
 ): boolean {
   const help = runTarget([...command, "--help"]);
   return !help.error && help.status === 0 && `${help.stdout ?? ""}`.includes(option);
+}
+
+export type ExternalRegisterUpdateOptions = {
+  project?: string;
+  id?: string;
+  autopilot?: string;
+  approvalRef?: string;
+  by?: string;
+  reason?: string;
+  dryRun?: boolean;
+  commit?: boolean;
+  message?: readonly string[];
+} & Record<string, unknown>;
+
+/**
+ * 承認の参照（`<呼び出し元の project>:PJR-XXXX`）を相手から見た形にする。相手が別のリポジトリなら、
+ * 相手の `external_projects` のうち呼び出し元のリポジトリのその project を指す別名へ書き換える。
+ * 別名が無ければ相手は参照を引けないため止める。同じリポジトリなら書き換えない。
+ */
+export function rewriteApprovalRefForTarget(
+  approvalRef: string,
+  callerRoot: string,
+  callerConfig: Pick<SpecDojoConfig, "projects">,
+  targetRoot: string,
+  targetConfig: Pick<SpecDojoConfig, "external_projects"> | null | undefined,
+): string {
+  const separator = approvalRef.indexOf(":");
+  if (separator <= 0 || sameRepository(callerRoot, targetRoot)) return approvalRef;
+  const namespace = approvalRef.slice(0, separator);
+  if (!Object.hasOwn(callerConfig.projects, namespace)) return approvalRef;
+  const caller = realRepositoryRoot(callerRoot);
+  const alias = Object.entries(targetConfig?.external_projects ?? {}).find(
+    ([, project]) =>
+      project.project_id === namespace &&
+      realRepositoryRoot(resolveExternalProjectRoot(targetRoot, project)) === caller,
+  )?.[0];
+  if (!alias) {
+    throw new Error(
+      `Cannot forward --approval-ref ${approvalRef}: the target repository ${targetRoot} has no ` +
+        `external_projects alias for project ${namespace} in this repository. Declare it and set ` +
+        `coordinated_by.project to that alias.`,
+    );
+  }
+  return `${alias}${approvalRef.slice(separator)}`;
+}
+
+/** 委ねる `register update` の引数。項目の値は autopilot と承認の参照だけを渡す。 */
+export function buildExternalRegisterUpdateArgs(
+  externalProject: SpecDojoExternalProjectConfig,
+  opts: ExternalRegisterUpdateOptions,
+): string[] {
+  if (!opts.id || opts.autopilot === undefined) {
+    throw new Error("External register update requires --id and --autopilot.");
+  }
+  const args = [
+    "register",
+    "update",
+    "--project",
+    externalProject.project_id,
+    "--id",
+    opts.id,
+    "--autopilot",
+    opts.autopilot,
+  ];
+  addValue(args, "--approval-ref", opts.approvalRef);
+  addValue(args, "--by", opts.by);
+  addValue(args, "--reason", opts.reason);
+  if (opts.dryRun) args.push("--dry-run");
+  args.push("--commit");
+  for (const paragraph of externalCommitMessageParagraphs(opts.message)) {
+    addValue(args, "--message", paragraph);
+  }
+  return args;
+}
+
+/**
+ * `--project` が `external_projects` の別名を指す `register update` を相手の CLI に委ねる（PJR-4H83）。
+ * 委ねるのは統括の付与（`--by coordinator-orchestrator` の autopilot だけの update）だけで、ほかの
+ * update は false を返し、今までどおりの拒否に任せる。相手の CLI が `--approval-ref` を持たなければ、
+ * 警告して渡さない（相手の側の検査がその付与を拒否する）。
+ */
+export function delegateExternalRegisterUpdate(
+  opts: ExternalRegisterUpdateOptions,
+  run: SpawnSync = spawnSync as SpawnSync,
+): boolean {
+  const alias = opts.project?.trim();
+  if (!alias) return false;
+  const rootDir = specdojoRootDir();
+  const { config, configPath } = loadConfig(rootDir);
+  if (!config) throw new Error(`register commands require specdojo.config.json (${configPath})`);
+  const externalProject = config.external_projects?.[alias];
+  if (!externalProject || !isCoordinatorAutopilotUpdate("update", opts)) return false;
+  if (!opts.commit) {
+    throw new Error(
+      `Cross-repository register update for external project ${alias} requires --commit.`,
+    );
+  }
+
+  const repoRoot = requireExternalProjectRoot(rootDir, alias, externalProject);
+  const executable = targetSpecdojoExecutable(repoRoot);
+  const runTarget = (args: readonly string[]): SpawnSyncReturns<string> => {
+    const invocation = platformSpawn(executable.command, [...executable.args, ...args]);
+    return run(invocation.command, invocation.args, {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      ...platformSpawnOptions(invocation),
+    });
+  };
+  const versionResult = runTarget(["--version"]);
+  if (versionResult.error || versionResult.status !== 0) {
+    const detail =
+      versionResult.error?.message ??
+      `${versionResult.stderr ?? versionResult.stdout ?? ""}`.trim();
+    throw new Error(
+      `Failed to inspect SpecDojo version in external project ${alias}` +
+        (detail ? `: ${detail}` : "."),
+    );
+  }
+  const version = `${versionResult.stdout ?? ""}`.trim();
+  if (!supportsExternalRegister(version)) {
+    throw new Error(
+      `External project ${alias} uses SpecDojo ${version || "with an unknown version"}; ` +
+        `${MINIMUM_EXTERNAL_REGISTER_VERSION} or newer is required for cross-project register update.`,
+    );
+  }
+  const targetConfig = loadConfig(repoRoot).config;
+  let forwarded: ExternalRegisterUpdateOptions = { ...opts };
+  if (opts.approvalRef) {
+    if (!targetSupportsOption(runTarget, ["register", "update"], "--approval-ref")) {
+      process.stderr.write(
+        `WARN: external project ${alias} uses SpecDojo ${version}, which does not know ` +
+          `--approval-ref; the approval reference is not passed.\n`,
+      );
+      const { approvalRef: _approvalRef, ...withoutRef } = forwarded;
+      forwarded = withoutRef;
+    } else {
+      forwarded.approvalRef = rewriteApprovalRefForTarget(
+        opts.approvalRef,
+        rootDir,
+        config,
+        repoRoot,
+        targetConfig,
+      );
+    }
+  }
+  const result = runTarget(buildExternalRegisterUpdateArgs(externalProject, forwarded));
+  if (result.error) {
+    throw new Error(`Failed to run SpecDojo in external project ${alias}: ${result.error.message}`);
+  }
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.status !== 0) process.exitCode = result.status ?? 1;
+  return true;
 }
 
 /**

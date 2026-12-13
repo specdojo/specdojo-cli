@@ -9,6 +9,7 @@ import { resolveRegisterPaths } from "../register/core.js";
 import { resolveRegisterDateTimeZone } from "../register/date.js";
 import { registerRegisterCommands } from "../register/register.js";
 import { loadRegisterItems } from "../register/views.js";
+import { resolveCoordinatorLimits } from "../shared/coordinator-config.js";
 import { loadConfig, specdojoRootDir, type SpecDojoConfig } from "../shared/specdojo-config.js";
 import {
   COORDINATOR_REGISTER_ACTOR,
@@ -52,7 +53,7 @@ export type CoordinatorPlanApproveOptions = {
 };
 
 /** 登録簿のコマンドを同じプロセスで呼ぶ。失敗は終了コードで返す（`process.exitCode` は呼ぶ前に戻す）。 */
-async function runRegister(args: string[]): Promise<number> {
+export async function runRegister(args: string[]): Promise<number> {
   const program = new Command().exitOverride();
   registerRegisterCommands(program);
   const before = process.exitCode;
@@ -100,7 +101,8 @@ export async function runCoordinatorPlanDraft(opts: CoordinatorPlanDraftOptions)
     config,
     coordinatorProjectId: opts.project,
   });
-  const rows = buildPlanRows(input, collected);
+  const limits = resolveCoordinatorLimits(config.projects[opts.project]?.coordinator);
+  const rows = buildPlanRows(input, collected, limits.daily_autopilot);
 
   const title = planTitle(opts.date);
   const views = loadRegisterItems(resolveRegisterPaths({ project: opts.project }));

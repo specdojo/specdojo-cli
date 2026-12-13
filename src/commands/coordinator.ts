@@ -5,6 +5,11 @@ import {
   isUnreadableRow,
   parseCollectStatuses,
 } from "../coordinator/collect.js";
+import {
+  formatGrantResult,
+  runCoordinatorGrant,
+  type CoordinatorGrantOptions,
+} from "../coordinator/grant.js";
 import { loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
 import { registerCoordinatorPlanCommands } from "./coordinator-plan.js";
 
@@ -67,4 +72,24 @@ export function registerCoordinatorCommands(program: Command): void {
     });
 
   registerCoordinatorPlanCommands(coordinator);
+
+  coordinator
+    .command("grant")
+    .description(
+      "Set autopilot approved on each item of an approved plan, one register update per item",
+    )
+    .requiredOption("--project <projectId>", "Coordinator project")
+    .requiredOption("--plan <id>", "Approved plan decision ID (PJR-XXXX)")
+    .option("--dry-run", "Check every item and print the outcome without writing", false)
+    .action(async (opts: CoordinatorGrantOptions) => {
+      try {
+        const result = await runCoordinatorGrant(opts);
+        process.stdout.write(formatGrantResult(result));
+        // 0 は拒否なし、2 は拒否した項目がある、1 は計画を使えない・コマンドの誤り。
+        if (result.outcomes.some((entry) => entry.status === "refused")) process.exitCode = 2;
+      } catch (error) {
+        process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+        process.exitCode = 1;
+      }
+    });
 }
