@@ -380,6 +380,7 @@ viewpoints:
         - specdojo:cbt-contracts-rulebook
         - specdojo:cbt-policy-rulebook
         - specdojo:cbt-smoke-rulebook
+        - specdojo:cbt-test-code-rulebook
         - specdojo:ccd-mermaid-rulebook
         - specdojo:cdfd-d2-rulebook
         - specdojo:cdfd-d2-sequence-rulebook
@@ -606,6 +607,7 @@ viewpoints:
         - specdojo:cbt-contracts-rulebook
         - specdojo:cbt-policy-rulebook
         - specdojo:cbt-smoke-rulebook
+        - specdojo:cbt-test-code-rulebook
         - specdojo:ccd-mermaid-rulebook
         - specdojo:cdfd-d2-rulebook
         - specdojo:cdfd-d2-sequence-rulebook
