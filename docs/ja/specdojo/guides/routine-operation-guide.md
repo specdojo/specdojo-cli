@@ -110,7 +110,16 @@ git branch -D exec/<project-id>-<run-id>
 
 `policy.lease` は既定 `true` で、複数 clone の同じ回の取り合いを防ぎます。dashboard の再生成・見張りのように重複してもよい routine だけ `false` にします。lease の印は統合しない専用ブランチへ送り、Job と見張りの実行記録は `.gitignore` で除外して手元へ残します。idempotency と checkpoint は clone ごとの記録から復元されます。
 
-報告を集める clone で、夜間処理の最後などに `specdojo routine publish --project <project-id>` を 1 日 1 回呼び、その後 `register branch-merge` で報告だけを取り込みます。UTC 日付の同じ公開枠では追加 commit を作らず、後から増えた報告は次の日に回します。ブランチ名・通信失敗時の扱い・既存記録の移行は [[specdojo:command-reference|コマンドリファレンス]] の `routine` を正本とします。
+routine の報告は、次の 2 つに分けて扱います。
+
+- 手元の状態の報告: その clone の作業ツリー・実行の記録を読んで書く報告です。clone ごとに内容が変わるため、lease を取らず各 clone で流し、`.gitignore` で外して `routine publish` で公開しません。見張り（`watch-scan`）・`night-orchestrator`・`trace stale --report` の報告がこれに当たります。`config init` の既定の除外に、`reports/watch-scan/`・`reports/night-orchestrator/`・`reports/trace-stale/` を含めます。
+- 共有の状態の報告: どの clone で書いても同じ内容になる報告です。`routine publish` で公開するのはこちらだけです。origin の状態の検査（統合テストなど）は CI に任せます。
+
+どちらに入るかは Job が書く報告の中身で決め、routine の名前では決めません。
+
+すでに追跡している手元の状態の報告は、登録簿の守り（`register branch-guard`）の範囲のため統合ブランチで index から外せず、追跡を続けます。新しい報告だけが、除外によって手元に残ります。
+
+共有の状態の報告を集める clone で、夜間処理の最後などに `specdojo routine publish --project <project-id>` を 1 日 1 回呼び、その後 `register branch-merge` で報告だけを取り込みます。UTC 日付の同じ公開枠では追加 commit を作らず、後から増えた報告は次の日に回します。ブランチ名・通信失敗時の扱い・既存記録の移行は [[specdojo:command-reference|コマンドリファレンス]] の `routine` を正本とします。
 
 ### 1.3. 複数 action の順次実行
 

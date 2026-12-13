@@ -41,6 +41,9 @@ export const DEFAULT_GITIGNORE_PATTERNS = [
   "docs/**/execution/runs/job/",
   "docs/**/execution/routines/failures/",
   "docs/**/execution/runs/**/post-integration.log",
+  "docs/**/execution/reports/watch-scan/",
+  "docs/**/execution/reports/night-orchestrator/",
+  "docs/**/execution/reports/trace-stale/",
   "/.vitepress/dist/",
   "/.vitepress/cache/",
   "/.vitepress/mermaid/",
@@ -97,6 +100,9 @@ export function gitignorePatternsForLayouts(layouts: ProjectGitignoreLayout[]): 
       push(`${executionPath}/runs/job/`);
       push(`${executionPath}/routines/failures/`);
       push(`${executionPath}/runs/**/post-integration.log`);
+      push(`${executionPath}/reports/watch-scan/`);
+      push(`${executionPath}/reports/night-orchestrator/`);
+      push(`${executionPath}/reports/trace-stale/`);
     }
   }
   return patterns;

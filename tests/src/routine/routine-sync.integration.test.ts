@@ -19,6 +19,7 @@ import { writeWatchEvents } from "../../../src/exec/watch-events.js";
 import { readWatchEvents } from "../../../src/exec/watch-scan.js";
 import { EXEC_RUN_LOCK_TOKEN_ENV } from "../../../src/exec/run/lock.js";
 import { gitEnvironment } from "../../../src/shared/git.js";
+import { gitignorePatternsForLayouts } from "../../../src/shared/specdojo-gitignore.js";
 import { dump } from "../../../src/shared/yaml.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -367,6 +368,29 @@ describe("routine sync branch (PJR-XZZM)", () => {
     expect(git(remote, "rev-list", "--count", `${DEVELOP}..${REPORT_BRANCH}`)).toBe("2");
     expect(git(remote, "show", `${REPORT_BRANCH}:execution/reports/later.md`)).toBe("later");
     expect(git(remote, "branch", "--list", ROUTINE_BRANCH)).toBe("");
+  }, 240_000);
+
+  it("does not publish local-state reports excluded by the default .gitignore", async () => {
+    const { first, remote } = fixture({ lease: false });
+    const patterns = gitignorePatternsForLayouts([
+      { projectPaths: [], executionPath: "execution" },
+    ]);
+    const gitignore = join(first, ".gitignore");
+    writeFileSync(gitignore, `${readFileSync(gitignore, "utf8")}${patterns.join("\n")}\n`);
+    const local = [
+      "execution/reports/watch-scan/scan.md",
+      "execution/reports/night-orchestrator/night.md",
+      "execution/reports/trace-stale/stale.md",
+    ];
+    for (const path of local) write(join(first, path), "local\n");
+    write(join(first, "execution/reports/shared.md"), "shared\n");
+    const status = git(first, "status", "--porcelain", "-uall", "--", "execution/reports");
+    for (const path of local) expect(status).not.toContain(path);
+    const result = await runCli(first, "host-a", ["routine", "publish", "--date", "2026-12-13"]);
+    expect(result.code, result.output).toBe(0);
+    const published = git(remote, "ls-tree", "-r", "--name-only", REPORT_BRANCH);
+    expect(published).toContain("execution/reports/shared.md");
+    for (const path of local) expect(published).not.toContain(path);
   }, 240_000);
 
   it("keeps completed occurrences beyond the lease TTL and the old 30 day pruning window", async () => {

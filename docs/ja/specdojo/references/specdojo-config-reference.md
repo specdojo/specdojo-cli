@@ -214,7 +214,7 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
 
 同期範囲は、register が `project_register_path`、exec-events が `execution_path/exec/events/`、routine の報告ブランチ（`<branches.routine.branch>-reports`）が `execution_path/reports/` です。`register branch-merge`・`branch-push|branch-refresh --sync routine` と guard は報告ブランチを扱います。`branches.routine.branch` 自体は lease の取得・完了の印（`execution_path/routines/leases/`）だけを新たに送る置き場で、統合ブランチへ取り込みません。既存の routine ブランチを lease の置き場として継続し、報告ブランチは統合ブランチから別に作るため、未統合の旧 lease commit も統合履歴に入りません。
 
-routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で選びます。`false` なら lease の commit・push はありません。Job の実行・review 記録、見張りの記録、routine の失敗記録は手元へ保存し、Git に入れません。報告は `routine publish` で UTC の日付ごとに 1 commit へまとめます。公開済みと同じ写しは取り込み時に片づけ、未公開の写しと衝突するときは報告の取り込みを見送ります。詳細・導入手順は [[specdojo:command-reference|コマンドリファレンス]] の `routine` を参照してください。互換の `register_sync` は lease と日次公開を持ちません。
+routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で選びます。`false` なら lease の commit・push はありません。Job の実行・review 記録、見張りの記録、routine の失敗記録は手元へ保存し、Git に入れません。共有の状態の報告は `routine publish` で UTC の日付ごとに 1 commit へまとめます。見張り・`night-orchestrator`・`trace stale` の報告は手元の状態の報告で、`.gitignore` で外して公開しません。公開済みと同じ写しは取り込み時に片づけ、未公開の写しと衝突するときは報告の取り込みを見送ります。詳細・導入手順は [[specdojo:command-reference|コマンドリファレンス]] の `routine` を参照してください。互換の `register_sync` は lease と日次公開を持ちません。
 
 専用 worktree は既存のものを再利用し、無ければ `<worktree_base>/.sync/` の下（ローカル設定の `sync_worktree_root` があればその下）へ作成します。ロックはブランチごとに持ち、元の worktree の fetch とブランチ・worktree の作成だけを共通ロックで直列にします。設定とパスは専用ブランチ上でも解決できる状態にしてください。schedule のイベント読み取りは exec-events のブランチを更新するため通信が必要です。登録簿とイベントの初期作成・復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] に従います。
 
