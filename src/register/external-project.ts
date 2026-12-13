@@ -11,6 +11,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { repositoryIdentityRoot } from "../shared/local-config.js";
 import { binShimName, platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
+import { COORDINATOR_REGISTER_ACTOR } from "../shared/specdojo-members.js";
 import { dump } from "../shared/yaml.js";
 import { isCoordinatorAutopilotUpdate } from "./autopilot-update.js";
 import { loadRegisterBatch } from "./batch.js";
@@ -371,7 +372,8 @@ export function buildExternalRegisterUpdateArgs(
  * `--project` が `external_projects` の別名を指す `register update` を相手の CLI に委ねる（PJR-4H83）。
  * 委ねるのは統括の付与（`--by coordinator-orchestrator` の autopilot だけの update）だけで、ほかの
  * update は false を返し、今までどおりの拒否に任せる。相手の CLI が `--approval-ref` を持たなければ、
- * 警告して渡さない（相手の側の検査がその付与を拒否する）。
+ * 警告して付与そのものを渡さず、終了コード 1 にする（`coordinator grant` ではその項目が `refused`）。
+ * 承認の参照の無い `--autopilot approved` は送り出さない。
  */
 export function delegateExternalRegisterUpdate(
   opts: ExternalRegisterUpdateOptions,
@@ -387,6 +389,13 @@ export function delegateExternalRegisterUpdate(
   if (!opts.commit) {
     throw new Error(
       `Cross-repository register update for external project ${alias} requires --commit.`,
+    );
+  }
+  // 承認の参照の無い `--autopilot approved` は、相手の CLI の版にかかわらず送り出さない。
+  if (opts.autopilot === "approved" && !opts.approvalRef?.trim()) {
+    throw new Error(
+      `--by ${COORDINATOR_REGISTER_ACTOR} requires --approval-ref <project>:PJR-XXXX ` +
+        `(an approved execution plan) to set --autopilot approved`,
     );
   }
 
@@ -419,24 +428,25 @@ export function delegateExternalRegisterUpdate(
     );
   }
   const targetConfig = loadConfig(repoRoot).config;
-  let forwarded: ExternalRegisterUpdateOptions = { ...opts };
+  const forwarded: ExternalRegisterUpdateOptions = { ...opts };
   if (opts.approvalRef) {
     if (!targetSupportsOption(runTarget, ["register", "update"], "--approval-ref")) {
+      // 参照を外して渡すと、相手の古い CLI は承認の検査なしに記帳する。付与そのものを渡さない。
       process.stderr.write(
         `WARN: external project ${alias} uses SpecDojo ${version}, which does not know ` +
-          `--approval-ref; the approval reference is not passed.\n`,
+          `--approval-ref; the grant for ${opts.id ?? "the item"} is not passed. ` +
+          `Update SpecDojo in ${alias} and retry.\n`,
       );
-      const { approvalRef: _approvalRef, ...withoutRef } = forwarded;
-      forwarded = withoutRef;
-    } else {
-      forwarded.approvalRef = rewriteApprovalRefForTarget(
-        opts.approvalRef,
-        rootDir,
-        config,
-        repoRoot,
-        targetConfig,
-      );
+      process.exitCode = 1;
+      return true;
     }
+    forwarded.approvalRef = rewriteApprovalRefForTarget(
+      opts.approvalRef,
+      rootDir,
+      config,
+      repoRoot,
+      targetConfig,
+    );
   }
   const result = runTarget(buildExternalRegisterUpdateArgs(externalProject, forwarded));
   if (result.error) {

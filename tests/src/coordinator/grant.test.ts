@@ -338,13 +338,38 @@ describe("delegateExternalRegisterUpdate (PJR-4H83)", () => {
     expect(last.at(-1)).toBe("--commit");
   });
 
-  it("warns and drops --approval-ref when the target CLI does not know it", () => {
+  it("warns and withholds the whole grant when the target CLI does not know --approval-ref", () => {
     createFixture();
     const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
     const run = fakeRun("--autopilot <approval>");
-    expect(delegateExternalRegisterUpdate(grant, run as never)).toBe(true);
-    expect(stderr.mock.calls.flat().join("")).toMatch(/does not know --approval-ref/);
-    expect(run.mock.calls.at(-1)![1]).not.toContain("--approval-ref");
+    const before = process.exitCode;
+    try {
+      expect(delegateExternalRegisterUpdate(grant, run as never)).toBe(true);
+      expect(process.exitCode).toBe(1);
+    } finally {
+      process.exitCode = before;
+    }
+    expect(stderr.mock.calls.flat().join("")).toMatch(
+      /uses SpecDojo 0\.40\.0, which does not know --approval-ref; the grant for PJR-AAA1 is not passed/,
+    );
+    // 相手の CLI へは版と help の問い合わせだけで、`register update` を送り出していない。
+    const sent = run.mock.calls.map((call) => call[1] as string[]);
+    expect(sent.some((args) => args.includes("update") && !args.includes("--help"))).toBe(false);
+  });
+
+  it("never sends a coordinator --autopilot approved without an approval ref", () => {
+    createFixture();
+    const { approvalRef: _approvalRef, ...withoutRef } = grant;
+    for (const help of ["--approval-ref <project:PJR-XXXX>", "--autopilot <approval>"]) {
+      const run = fakeRun(help);
+      expect(() => delegateExternalRegisterUpdate(withoutRef, run as never)).toThrow(
+        /requires --approval-ref/,
+      );
+      expect(() =>
+        delegateExternalRegisterUpdate({ ...withoutRef, approvalRef: "  " }, run as never),
+      ).toThrow(/requires --approval-ref/);
+      expect(run).not.toHaveBeenCalled();
+    }
   });
 
   it("leaves other updates and non-coordinator actors to the usual refusal", () => {

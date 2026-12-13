@@ -668,7 +668,7 @@ specdojo schedule strategy generate \
 - 参照先が計画の decision で `decided`、close の主体が統括の project の名簿の人、`--reason` の先頭の要約値が今の「決定内容」の表と一致、題の日付の終わりまでの期限内。
 - 計画の表に、統括から見た対象の `ref`（`<manages の値>:PJR-XXXX`）と `repository` の行がある。同じ ID の別のリポジトリの project は、リポジトリが違うため取り違えません。
 
-参照先の計画は、`coordinated_by` の宣言から統括の登録簿の Git の refs（統合ブランチと register のブランチ）を引いて読みます。同じリポジトリでも別のリポジトリでも同じ形です。`--project` で別の project を指す `update` は、`--by coordinator-orchestrator` の autopilot だけの更新（`--commit` 必須）に限って受け付けます。同じリポジトリなら対象の統合ブランチで記帳し、別のリポジトリ（`external_projects` の別名）なら `register add` と同じく相手の CLI に委ねます。参照の `<project>` は相手の `external_projects` のうち呼び出し元のリポジトリの統括を指す別名へ書き換えて渡し、その別名が無ければ止めます。相手の CLI が `--approval-ref` を持たないときは、警告して渡しません。ほかの `update` は今までどおり拒否します。
+参照先の計画は、`coordinated_by` の宣言から統括の登録簿の Git の refs（統合ブランチと register のブランチ）を引いて読みます。同じリポジトリでも別のリポジトリでも同じ形です。`--project` で別の project を指す `update` は、`--by coordinator-orchestrator` の autopilot だけの更新（`--commit` 必須）に限って受け付けます。同じリポジトリなら対象の統合ブランチで記帳し、別のリポジトリ（`external_projects` の別名）なら `register add` と同じく相手の CLI に委ねます。参照の `<project>` は相手の `external_projects` のうち呼び出し元のリポジトリの統括を指す別名へ書き換えて渡し、その別名が無ければ止めます。相手の CLI が `--approval-ref` を持たないときは、警告して付与そのものを渡さず、終了コード 1 にします（`coordinator grant` ではその項目が `refused`）。ほかの `update` は今までどおり拒否します。
 
 `--input <text>` は、対話で得た前提・制約・委任範囲を個票本文の `入力` 節へ指定順に記録します。`update` で未指定なら保持し、指定すれば一覧を置換します。追記するときは既存分も含めて再指定し、`--input -` 単独で全削除します。add での `-`、空文字、削除と他の値の混在は拒否します。既存個票に節がなければ更新時に追加します。event の `input` は変更前後の JSON 配列を保持し、空は `-` で表します。register から生成する plan は approach の有無によらず、入力がある場合だけ完了条件とは別の「個票の入力（前提）」へ載せます。
 
