@@ -4,9 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: test
   status: draft
-  recipe: undecided
+  recipe: specdojo:cbt-consistency-recipe
   sample: specdojo:cbt-consistency-sample
-  template: undecided
+  template: specdojo:cbt-consistency-template
 ---
 
 # 契約の整合性の確認（Contract-Based Testing）作成ルール

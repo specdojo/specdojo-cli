@@ -4,9 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: test
   status: draft
-  recipe: undecided
+  recipe: specdojo:cbt-smoke-recipe
   sample: specdojo:cbt-smoke-sample
-  template: undecided
+  template: specdojo:cbt-smoke-template
 ---
 
 # smoke（Contract-Based Testing）作成ルール
