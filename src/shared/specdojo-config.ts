@@ -46,6 +46,8 @@ export {
   getProjectViewpointsPath,
 } from "./specdojo-project-paths.js";
 export {
+  assertRegisterActorMayPerform,
+  type RegisterActorOperation,
   assertValidActor,
   assertValidExecActor,
   DEFAULT_AGENT_MEMBERS_PATH,

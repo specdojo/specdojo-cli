@@ -247,6 +247,31 @@ export function registerUpdateCommand(
         "workMemo",
         "workEdit",
       ].some((key) => opts[key] !== undefined);
+      // 予約名の許す操作の判定用。autopilot だけを変える update かどうか（変更前の早い段で拒否する）。
+      const updateOperation = {
+        command: "update",
+        itemType: item.type,
+        autopilotOnly:
+          opts.autopilot !== undefined &&
+          Object.entries(opts).every(
+            ([key, value]) =>
+              value === undefined ||
+              value === false ||
+              [
+                "autopilot",
+                "id",
+                "by",
+                "reason",
+                "dryRun",
+                "project",
+                "commit",
+                "noCommit",
+                "push",
+                "message",
+              ].includes(key),
+          ),
+      };
+      registerEventActor(opts, updateOperation);
       if (!hasUpdates) {
         throw new Error(
           "At least one field option must be specified (--track, --domain, --title, --description, --priority, --difficulty, --owner, --due, --start-on, --conclusion, --block-reason, --autopilot, --approach, --target, --source, --input, --from, --depends-on, --commit-type, --commit-scope, --topic, --section, --section-file, --append, --append-file, --work-row, --work-add)",
@@ -634,7 +659,7 @@ export function registerUpdateCommand(
           ...(opts.title !== undefined ? { title: opts.title } : {}),
           ...(opts.description !== undefined ? { description: opts.description } : {}),
           ...(sectionUpdates.length > 0 ? { sections: sectionUpdates } : {}),
-          actor: registerEventActor(opts),
+          actor: registerEventActor(opts, updateOperation),
           reason: opts.reason?.trim() || "",
         });
         return { id: item.id, title: updated.title };
@@ -661,7 +686,7 @@ export function registerUpdateCommand(
             }
           : {}),
         eventAction: "update",
-        eventActor: registerEventActor(opts),
+        eventActor: registerEventActor(opts, updateOperation),
         eventReason: opts.reason?.trim() || ticketAction || "fields updated",
       });
       return { id: item.id, title: updated.title };
