@@ -141,9 +141,18 @@ $defs:
         type: string
         pattern: "^[a-z0-9][a-z0-9-]{0,62}$"
         description: "Project ID that added this item from another project. Recorded only on add events."
-    if:
-      required: [origin_project]
-    then:
-      properties:
-        action:
-          const: add
+      origin_repository:
+        type: string
+        pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"
+        description: "Repository name (directory name of the main working tree) of origin_project when the item came from another repository. Recorded only together with origin_project."
+    allOf:
+      - if:
+          required: [origin_project]
+        then:
+          properties:
+            action:
+              const: add
+      - if:
+          required: [origin_repository]
+        then:
+          required: [origin_project]
