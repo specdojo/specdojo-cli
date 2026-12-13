@@ -6,6 +6,7 @@ import {
   parseCollectStatuses,
 } from "../coordinator/collect.js";
 import { loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import { registerCoordinatorPlanCommands } from "./coordinator-plan.js";
 
 export type CoordinatorCollectOptions = {
   project: string;
@@ -64,4 +65,6 @@ export function registerCoordinatorCommands(program: Command): void {
         process.exitCode = 1;
       }
     });
+
+  registerCoordinatorPlanCommands(coordinator);
 }

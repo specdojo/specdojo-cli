@@ -14,7 +14,7 @@ specdojo:
 
 Coordinator Orchestrator Design Guide
 
-複数の project の登録簿をまとめて読み、1 日分の実行計画を作り、利用者が承認した計画の項目にだけ autopilot を付ける統括オーケストレーター（`coordinator-orchestrator`）の設計を説明します。管理する project の宣言（`coordinator.manages`・`coordinated_by`）と `coordinator collect` は実装済みです（PJR-QYGZ）。それ以外の新しく足すコマンドと設定は案で、実装に合わせて書き直します。
+複数の project の登録簿をまとめて読み、1 日分の実行計画を作り、利用者が承認した計画の項目にだけ autopilot を付ける統括オーケストレーター（`coordinator-orchestrator`）の設計を説明します。管理する project の宣言（`coordinator.manages`・`coordinated_by`）と `coordinator collect` は実装済みです（PJR-QYGZ）。`coordinator plan draft`・`plan approve` も実装済みです（PJR-QP49）。それ以外の新しく足すコマンドと設定は案で、実装に合わせて書き直します。
 
 **対象読者**
 
@@ -33,12 +33,12 @@ Coordinator Orchestrator Design Guide
 
 ### 1.1. 決まっていること
 
-| 決定     | 内容                                                                                                                                                                                                                                                               |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| PJR-9C2B | 統括の管理は登録簿に新しい種類を足さず、統括用の project の epic・schedule（`sch-milestones.yaml`）・project をまたぐ todo で組みます。既存の種類で表せないものが出たら、種類を足す decision を起票します。                                                        |
-| PJR-M9H2 | 計画の一括承認とします。許す操作は、読む・計画の案・承認された項目への autopilot（承認の記録への参照が必須）・起票・催促です。上限は 1 日 10 件・project ごとに同時 2 件です。予約名は `coordinator-orchestrator`、置き場は specdojo-specdojo の `prj-0000` です。 |
-| PJR-ERGC | 別のリポジトリから来た起票は add event の `origin_repository` で見分け、同じ ID の project を取り違えません。                                                                                                                                                      |
-| PJR-5425 | 受け手のオーケストレーターは、セッションの始めと作業の区切りに受信箱（`pjr-inbox.md`）を読みます。                                                                                                                                                                 |
+| 決定     | 内容                                                                                                                                                                                                                                                                                                               |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| PJR-9C2B | 統括の管理は登録簿に新しい種類を足さず、統括用の project の epic・schedule（`sch-milestones.yaml`）・project をまたぐ todo で組みます。既存の種類で表せないものが出たら、種類を足す decision を起票します。                                                                                                        |
+| PJR-M9H2 | 計画の一括承認とします。許す操作は、読む・計画の案・承認された項目への autopilot（承認の記録への参照が必須）・起票・催促です。上限は 1 日 10 件です（project ごとの同時件数は夜間実行の並列数に任せます。2026-12-13 の追記）。予約名は `coordinator-orchestrator`、置き場は specdojo-specdojo の `prj-0000` です。 |
+| PJR-ERGC | 別のリポジトリから来た起票は add event の `origin_repository` で見分け、同じ ID の project を取り違えません。                                                                                                                                                                                                      |
+| PJR-5425 | 受け手のオーケストレーターは、セッションの始めと作業の区切りに受信箱（`pjr-inbox.md`）を読みます。                                                                                                                                                                                                                 |
 
 ### 1.2. 今の実装で確かめた振る舞い
 
@@ -186,18 +186,17 @@ specdojo register update --project prj-0001 --id PJR-XXXX \
 
 検査は統括の側（`grant`）と相手の側（`register update`）の両方で行います。相手の側の検査が正で、統括の側は無駄な起動を避けるための先回りです。
 
-| 検査                    | 内容                                                                                                                                                     | 拒否の場所                          |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| 承認の参照              | `--by coordinator-orchestrator` の `--autopilot approved` には `--approval-ref` が必須。参照先が `decided`、close の主体が名簿の人、要約値が一致、期限内 | 相手の `register update`            |
-| 計画に載っている        | 対象の `ref` と `repository` が計画の表にある                                                                                                            | 相手の `register update`            |
-| 統括の宣言              | 相手の project の設定に `coordinated_by` があり、参照先の project がそれと同じ                                                                           | 相手の `register update`            |
-| 対象の状態              | todo・issue で `open`、依存が止めていない                                                                                                                | 相手の `register update`            |
-| 1 日 10 件              | 管理する全 project の event のうち、その日に `coordinator-orchestrator` が `autopilot` を `approved` にした数が 10 未満                                  | `grant`（全 project を読める側）    |
-| project ごとに同時 2 件 | 相手の project で、`coordinator-orchestrator` が付けた `autopilot: approved` の項目のうち `open`・`in-progress` が 2 未満                                | 相手の `register update` と `grant` |
+| 検査             | 内容                                                                                                                                                                   | 拒否の場所                                       |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| 承認の参照       | `--by coordinator-orchestrator` の `--autopilot approved` には `--approval-ref` が必須。参照先が `decided`、close の主体が名簿の人、要約値が一致、期限内               | 相手の `register update`                         |
+| 計画に載っている | 対象の `ref` と `repository` が計画の表にある                                                                                                                          | 相手の `register update`                         |
+| 統括の宣言       | 相手の project の設定に `coordinated_by` があり、参照先の project がそれと同じ                                                                                         | 相手の `register update`                         |
+| 対象の状態       | todo・issue で `open`、依存が止めていない                                                                                                                              | 相手の `register update`                         |
+| 1 日 10 件       | 計画の項目が 10 件以下（`plan draft` が拒否）。管理する全 project の event のうち、その日に `coordinator-orchestrator` が `autopilot` を `approved` にした数が 10 未満 | `plan draft` と `grant`（全 project を読める側） |
 
-上限の値は統括の設定 `coordinator.limits` に置き、既定を `daily_autopilot: 10`・`concurrent_per_project: 2` とします。相手の側は `coordinated_by` の宣言に上限を写して持ちます（相手の側で緩められないよう、相手の値と統括の値の小さい方を使います）。
+上限の値は統括の設定 `coordinator.limits` に置き、既定を `daily_autopilot: 10` とします。相手の側は `coordinated_by` の宣言に上限を写して持ちます（相手の側で緩められないよう、相手の値と統括の値の小さい方を使います）。
 
-_UNDECIDED_: 「同時 2 件」を、付与して終わっていない項目の数（上の案）と、夜間実行の `--parallel` の値のどちらで数えるか。上の案は 1 晩に project ごとに 2 件しか流れないため、実績を見て `--parallel` に寄せるかを決めます。
+project ごとの同時件数は、付与して終わっていない項目の数では数えません。1 晩に流れる件数は夜間実行の並列数（`--parallel`）に任せます（PJR-M9H2 の決定内容の追記、2026-12-13）。
 
 ### 5.2. 許さない操作を止める場所
 
@@ -241,7 +240,7 @@ specdojo-specdojo の `.specdojo/specdojo.config.json` に `prj-0000` を足し�
       "members_path": "030-project-management/pm-members.yaml",
       "coordinator": {
         "manages": ["prj-0001", "prj-0002"],
-        "limits": { "daily_autopilot": 10, "concurrent_per_project": 2 }
+        "limits": { "daily_autopilot": 10 }
       }
     },
     "prj-0001": {
@@ -287,7 +286,7 @@ prj-0002 のリポジトリには、統括を指す別名と `coordinated_by` �
 | 移した後の読み取り | `prj-0000` をリポジトリ C へ移し宣言を書き換えた後、`collect` の `ref` の集合が移す前と同じ                    |
 | 移した後の付与     | 移した後の計画で付与ができ、移す前に付けた項目の `approval_ref` も相手の側の検査で読める                       |
 | 宣言の誤り         | `coordinated_by` の無い project、2 つの値が同じ鍵になる `manages` は拒否する                                   |
-| 上限と承認         | 11 件目と同時 3 件目、承認の無い計画、期限切れ、要約値の不一致、人でない close の計画を拒否する                |
+| 上限と承認         | 11 件目、承認の無い計画、期限切れ、要約値の不一致、人でない close の計画を拒否する                             |
 
 テストは一時ディレクトリに 3 つの Git リポジトリを作り、`register add` の別のリポジトリへの委譲のテストと同じく、相手の CLI として `dist/specdojo.js` を起動します。
 
