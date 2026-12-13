@@ -25,6 +25,7 @@ export { RUN_RECORD_PATH_BUDGET } from "./record-path-budget.js";
 
 // 既存の run ディレクトリを、項目 ID を繰り返さない名前へ移す（PJR-ZXC8）。
 // `runs/<出どころ>/<項目 ID>/<項目 ID>-<UTC>-<rand>/` → `runs/<出どころ>/<項目 ID>/<UTC>-<rand>/`。
+// claim が作る固定の名前の run（`runs/<出どころ>/<項目 ID>/<項目 ID>/`）は `…/<項目 ID>/fixed/` へ移す（PJR-XSZY）。
 // Job の古い run（`runs/job/JBR-<slug>-<hash>/…/`）は、状態の JSON の Job の定義の ID と予定の時刻から
 // 新しい run ID を導き、`runs/job/<Job の定義の ID>/<UTC>-<hash>/` へ移して状態の JSON も改名する（PJR-HXZ9）。
 // 移動は作業ツリーの rename で、Git の index は変えない。stage と commit は呼び出し側が行う。
@@ -378,7 +379,7 @@ export function registerShortenRunDirsCommand(exec: Command): void {
   const command = exec
     .command("shorten-run-dirs")
     .description(
-      "Rename run directories that repeat the item ID to runs/<origin>/<item>/<UTC>-<rand>/, move legacy Job runs (JBR-…) to runs/job/<job-id>/<UTC>-<hash>/ and update references",
+      "Rename run directories that repeat the item ID to runs/<origin>/<item>/<UTC>-<rand>/ (a fixed-name run <item>/<item>/ to <item>/fixed/), move legacy Job runs (JBR-…) to runs/job/<job-id>/<UTC>-<hash>/ and update references",
     );
   addProjectOptions(command);
   command.option("--dry-run", "Report the moves and path lengths without writing", false);

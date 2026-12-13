@@ -1,8 +1,10 @@
 // 版を上げたときの記録の移行の入口（PJR-0E58）。記録の移行の段 6 つを決まった順番で流す。
 //
 // 1. run-records: 古い `exec/plans`・`results`・`evidence` を `runs/` へ（migrate-run-records）
-// 2. run-dirs: run のディレクトリ名と Job の run の配置（exec shorten-run-dirs）
-// 3. item-named-runs: 項目 ID をそのまま名前にした run を `<UTC>-<識別子>` へ（migrate-item-named-runs）
+// 2. run-dirs: run のディレクトリ名と Job の run の配置（exec shorten-run-dirs）。
+//    項目 ID をそのまま名前にした run は `fixed` へ移す（PJR-XSZY）
+// 3. item-named-runs: 項目 ID をそのまま名前にした run を `<UTC>-<識別子>` へ（migrate-item-named-runs）。
+//    run-dirs の後に流すため、入口からは移すものが残らない
 // 4. events: 直下の event をタスクのディレクトリへ（exec move-events）
 // 5. record-layout: Job の状態・reports・routines・stops・watch（migrate-record-layout）
 // 6. trial-records: trials（migrate-trial-records）

@@ -43,10 +43,7 @@ function fixture() {
     "exec/events/PJR-AB12.json",
     `{"result_ref":"runs/register/PJR-AB12/${LEGACY}/result.md"}\n`,
   );
-  // A run named only by its task ID has nothing to drop and stays where it is.
-  write("runs/schedule/T-TEST-doc-010/T-TEST-doc-010/plan.md", "---\n---\n");
-  write("runs/schedule/T-TEST-doc-010/T-TEST-doc-010/result.md", "---\n---\n");
-  return { root, executionPath, read };
+  return { root, executionPath, read, write };
 }
 
 describe("planRunDirectoryShortening", () => {
@@ -161,6 +158,65 @@ describe("applyRunDirectoryShortening", () => {
 
     expect(again.moves).toEqual([]);
     expect(again.updates).toEqual([]);
+  });
+});
+
+describe("fixed-name runs (PJR-XSZY)", () => {
+  // As long as the task that stopped the push: 161 characters with `<item>/<item>/`.
+  const TASK = "T-KATA-WAVE-3-trc-requirements-to-tests-sample-140";
+  const OLD = `runs/schedule/${TASK}/${TASK}`;
+  const NEW = `runs/schedule/${TASK}/fixed`;
+
+  function withFixedNameRun() {
+    const f = fixture();
+    f.write(
+      `${OLD}/result.md`,
+      `---\nspecdojo:\n  id: prj-0001:xer-${TASK.toLowerCase()}\n  task_id: ${TASK}\n  execution: human\n---\n`,
+    );
+    f.write("exec/events/claim.json", `{"result_ref":"${OLD}/result.md"}\n`);
+    return f;
+  }
+
+  it("counts the move of <item>/<item>/ to <item>/fixed/ in a dry run", () => {
+    const f = withFixedNameRun();
+
+    const plan = planRunDirectoryShortening(f.root, f.executionPath);
+
+    expect(plan.moves).toContainEqual({ from: `execution/${OLD}`, to: `execution/${NEW}` });
+    expect(plan.updates.map((update) => update.path)).toContain("execution/exec/events/claim.json");
+    expect(formatRunDirectoryShortening(plan, true)).toMatch(
+      /^\[dry-run\] run directories: 2 moved, 0 skipped;/u,
+    );
+    expect(existsSync(join(f.executionPath, OLD))).toBe(true);
+  });
+
+  it("moves the run, keeps its document ID and reads the old path through", () => {
+    const f = withFixedNameRun();
+
+    applyRunDirectoryShortening(f.root, planRunDirectoryShortening(f.root, f.executionPath));
+
+    expect(existsSync(join(f.executionPath, OLD))).toBe(false);
+    expect(f.read(`${NEW}/result.md`)).toContain(`id: prj-0001:xer-${TASK.toLowerCase()}`);
+    expect(f.read("exec/events/claim.json")).toContain(`"${NEW}/result.md"`);
+    expect(findRunRecord(f.executionPath, "result", TASK)).toBe(
+      join(f.executionPath, NEW, "result.md"),
+    );
+    expect(resolveRunRecordRef(join(f.executionPath, OLD, "result.md"))).toBe(
+      join(f.executionPath, NEW, "result.md"),
+    );
+    expect(planRunDirectoryShortening(f.root, f.executionPath).moves).toEqual([]);
+  });
+
+  it("skips the move when the fixed directory already exists", () => {
+    const f = withFixedNameRun();
+    f.write(`${NEW}/result.md`, "---\n---\n");
+
+    const plan = planRunDirectoryShortening(f.root, f.executionPath);
+
+    expect(plan.skipped).toContainEqual({
+      path: `execution/${OLD}`,
+      reason: "destination exists: fixed",
+    });
   });
 });
 

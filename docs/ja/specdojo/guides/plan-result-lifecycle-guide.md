@@ -170,6 +170,8 @@ run ID は、どの出どころでも `<項目 ID>-<UTC>-<識別子>` です。p
 
 run のディレクトリ名（配置の `<run ID>` の段）は、run ID から先頭の項目 ID を除いた `<UTC>-<識別子>` です（例: `runs/register/PJR-ZXC8/20261130T134900Z-6fa94ebb/`、`runs/job/job-nightly-integration-tests/20261205T190000Z-21cc17f82b57/`）。項目 ID は親のディレクトリが持つため繰り返しません。項目 ID で始まらない run ID（`<UTC>-<識別子>` の形でないものを含む）は、そのままディレクトリ名にします。state・evidence の `run_id` は項目 ID を含む run ID のままで、ディレクトリから run ID を戻すときは、run の `pipeline-state.json` の `run_id` があればそれを、なければ親のディレクトリの項目 ID を補います。
 
+run ID が項目 ID と同じ固定の名前の run（`exec claim` が `execution: human` のタスクや plan のないタスクに作る result）は、ディレクトリ名を `fixed` にします（例: `runs/schedule/<タスク ID>/fixed/result.md`。PJR-XSZY）。タスク ID を繰り返さないため、長いタスク ID でも置き場の長さの目安に収まります。同じタスクを claim し直すと同じ result を使い直し、文書 ID は今までどおり `xer-<タスク ID を小文字にしたもの>` です。昔の `<項目 ID>/<項目 ID>/` の run は、`fixed` がなければそのまま使い、`exec shorten-run-dirs` で `fixed` へ移せます。claim は作る result のパスが目安を超えるとき、イベントも記録も書かずに終了コード 1 で止まります。
+
 この規則より前の記録は、昔の run ID のまま読めます。register の小文字の `pjr-xxxx-<UTC>-<rand>` は移さず、再開・watch・dashboard・`exec validate --records-only` で今の記録と同じに扱います。Job の `JBR-<slug>-<ハッシュ>` の run（`runs/job/JBR-.../JBR-.../` や `attempt-<n>/`）は、移すまで元の置き場で続きを流せ、「既存記録の移行」の 1 つの入口で新しい配置へ移せます。
 
 置き場の長さの目安は、リポジトリの根から **160 文字以内**です。Windows の終端を除く 259 文字から、clone 先と exec の worktree の根の分として 99 文字を残します。例えばユーザー名が10文字、app 名が `specdojo`（8文字）、project が `prj-0001`、タスク ID が最大28文字なら、`C:\Users\<name>\workspaces\specdojo-workspace\specdojo\` は59文字、`C:\Users\<name>\workspaces\specdojo-workspace\worktrees\prj-0001-<task>\` は98文字で、最長でも `98 + 160 = 258` 文字です。より長い名前・深い配置・複数リポジトリの worktree を使う場合は、実際の根の長さに合わせて clone 先と worktree の配置を浅くしてください。run ID の UTC・rand とログのファイル名は維持します。
@@ -221,7 +223,7 @@ node node_modules/specdojo/dist/migrations/migrate-records.js --project <project
 
 #### 2.4.1. run のディレクトリ名と Job の run
 
-`run-dirs` 段（`exec shorten-run-dirs`）は、項目 ID を繰り返す run のディレクトリを短い名前へ移します。移さなくても CLI は読めますが、パスが長いままだと Windows で clone できないことがあります。段だけを流す `exec shorten-run-dirs --dry-run` は、移す run の件数・飛ばす run・書き換える記録の件数と、runs 配下の最長のパスが何文字から何文字に縮むかを示します。
+`run-dirs` 段（`exec shorten-run-dirs`）は、項目 ID を繰り返す run のディレクトリを短い名前へ移します。固定の名前の run（`<項目 ID>/<項目 ID>/`）は `<項目 ID>/fixed/` へ移します。移さなくても CLI は読めますが、パスが長いままだと Windows で clone できないことがあります。段だけを流す `exec shorten-run-dirs --dry-run` は、移す run の件数・飛ばす run・書き換える記録の件数と、runs 配下の最長のパスが何文字から何文字に縮むかを示します。
 
 ```text
 [dry-run] run directories: 1928 moved, 2 skipped; reference files updated: 7792
@@ -242,6 +244,8 @@ longest path: 263 -> 195 characters
 #### 2.4.2. 項目 ID をそのまま名前にした run
 
 run ID がタスク ID と同じ（時刻を持たない）昔の schedule の run は、`run-records` 段で `runs/schedule/<タスク ID>/<タスク ID>/` に移り、項目 ID を繰り返します。`item-named-runs` 段は、run ID の規則（`<項目 ID>-<UTC>-<識別子>`）に合わせてこのディレクトリを `<UTC>-<識別子>` へ移します（PJR-0E58）。
+
+入口から流すと、先の `run-dirs` 段がこのディレクトリを `fixed` へ移すため、この段に移すものは残りません（PJR-XSZY）。この段がすでに `<UTC>-<識別子>` へ移した run はそのまま読めます。
 
 - 時刻は `result.md` の `started_at`（無ければ `completed_at`）を秒の UTC にします。識別子は昔の名前の SHA-256 の先頭 8 桁です。乱数も時計も使わないため、`--dry-run` と本番、何度流しても同じ名前になります。
 - 対象は `register` と `schedule` の出どころです。Job の run は `run-dirs` 段が扱います。
