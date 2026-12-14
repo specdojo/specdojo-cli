@@ -368,16 +368,16 @@ DSS の成果物は `docs/ja/product/040-system-design/` へ置きます。画�
 
 ### 2.9. テスト
 
-テストは Contract-Based Testing の 5 種類の型で扱います。テストの対象を契約として書き、契約の整合 → 自分が保証する契約のテスト → 相手に前提とする契約のテスト → シナリオの契約のテスト → smoke の順に確かめます。ケースと具体値の正本はテストコード、実行結果の正本はテストのレポートとし、文書には契約の分け方・段と関門・人が確かめるものだけを書きます。工程別の 13 種類（`tsp-index`・`utc-index`・`utc-<term>`・`itc-index`・`itc-<term>`・`etc-index`・`etc-<term>`・`stc-index`・`stc-<term>`・`atc-index`・`atc-<term>`・`trc-requirements-to-tests`・`imp-test`）は非推奨です。
+テストは Contract-Based Testing の 5 種類の型で扱います。テストの対象を契約として書き、契約の整合 → 自分の契約のテスト → 相手の契約のテスト → シナリオの契約のテスト → 導通テストの順に確かめます。ケースと具体値の正本はテストコード、実行結果の正本はテストのレポートとし、文書には契約の分け方・段と関門・人が確かめるものだけを書きます。工程別の 13 種類（`tsp-index`・`utc-index`・`utc-<term>`・`itc-index`・`itc-<term>`・`etc-index`・`etc-<term>`・`stc-index`・`stc-<term>`・`atc-index`・`atc-<term>`・`trc-requirements-to-tests`・`imp-test`）は非推奨です。
 
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [テスト方針](../rulebooks/cbt-policy-rulebook.md) | Contract-Based Testing Policy | `cbt-policy` | 何を契約として確かめ、どの段の関門を通れば先へ進めるかを決める | 契約の分け方（4 階層と保証・前提）、段と関門、テストダブルと環境、人が確かめるもの | [ru](../rulebooks/cbt-policy-rulebook.md) [sa](../samples/cbt-policy-sample.md) [te](../templates/cbt-policy-template.md) [re](../recipes/cbt-policy-recipe.md) |
-| [契約一覧](../rulebooks/cbt-contracts-rulebook.md) | Contract-Based Testing Contracts | `cbt-contracts` | テストで確かめる契約を 1 つの表に並べ、どこで確かめるかを引けるようにする | 契約ごとの保証・前提、階層、正本、確かめること、テストの置き場、該当なしの組 | [ru](../rulebooks/cbt-contracts-rulebook.md) [sa](../samples/cbt-contracts-sample.md) [te](../templates/cbt-contracts-template.md) [re](../recipes/cbt-contracts-recipe.md) |
+| [テスト方針](../rulebooks/cbt-policy-rulebook.md) | Contract-Based Testing Policy | `cbt-policy` | 何を契約として確かめ、どの段の関門を通れば先へ進めるかを決める | 契約の分け方（4 階層と自分・相手）、段と関門、代役と環境、人が確かめるもの | [ru](../rulebooks/cbt-policy-rulebook.md) [sa](../samples/cbt-policy-sample.md) [te](../templates/cbt-policy-template.md) [re](../recipes/cbt-policy-recipe.md) |
+| [契約一覧](../rulebooks/cbt-contracts-rulebook.md) | Contract-Based Testing Contracts | `cbt-contracts` | テストで確かめる契約を 1 つの表に並べ、どこで確かめるかを引けるようにする | 契約ごとの自分・相手、階層、正本、確かめること、テストの置き場、該当なしの組 | [ru](../rulebooks/cbt-contracts-rulebook.md) [sa](../samples/cbt-contracts-sample.md) [te](../templates/cbt-contracts-template.md) [re](../recipes/cbt-contracts-recipe.md) |
 | [契約の整合性の確認](../rulebooks/cbt-consistency-rulebook.md) | Contract-Based Testing Contract Consistency | `cbt-consistency` | 契約どうしの食い違いとシナリオの契約の妥当性を、どの手段で確かめるかを決める | 突き合わせごとの手段（型・schema・差分検査・トレース・人の確認）、合否の決め方、結果の置き場、人の確認の記録 | [ru](../rulebooks/cbt-consistency-rulebook.md) [sa](../samples/cbt-consistency-sample.md) [te](../templates/cbt-consistency-template.md) [re](../recipes/cbt-consistency-recipe.md) |
-| [smoke](../rulebooks/cbt-smoke-rulebook.md) | Contract-Based Testing Smoke | `cbt-smoke` | 配置した環境で通しで確かめる最小の道筋と関門の条件を決める | 道筋と観測点・根拠の契約、関門の条件、環境とテストのデータ | [ru](../rulebooks/cbt-smoke-rulebook.md) [sa](../samples/cbt-smoke-sample.md) [te](../templates/cbt-smoke-template.md) [re](../recipes/cbt-smoke-recipe.md) |
-| [テストの実装](../rulebooks/cbt-test-code-rulebook.md) | Contract-Based Testing Test Code | `cbt-test-code` | テストコードの書き方を、レポートだけで契約の合否を決められる形にそろえる | テストの名前と契約、テストダブル、相手に前提とする契約の記録、状態の指定とレポート | [ru](../rulebooks/cbt-test-code-rulebook.md) [sa](../samples/cbt-test-code-sample.md) [te](../templates/cbt-test-code-template.md) [re](../recipes/cbt-test-code-recipe.md) |
+| [導通テスト](../rulebooks/cbt-smoke-rulebook.md) | Contract-Based Testing Smoke | `cbt-smoke` | 配置した環境で通しで確かめる最小の道筋と関門の条件を決める | 道筋と観測点・根拠の契約、関門の条件、環境とテストのデータ | [ru](../rulebooks/cbt-smoke-rulebook.md) [sa](../samples/cbt-smoke-sample.md) [te](../templates/cbt-smoke-template.md) [re](../recipes/cbt-smoke-recipe.md) |
+| [テストの実装](../rulebooks/cbt-test-code-rulebook.md) | Contract-Based Testing Test Code | `cbt-test-code` | テストコードの書き方を、レポートだけで契約の合否を決められる形にそろえる | テストの名前と契約、代役、相手の契約の記録、状態の指定とレポート | [ru](../rulebooks/cbt-test-code-rulebook.md) [sa](../samples/cbt-test-code-sample.md) [te](../templates/cbt-test-code-template.md) [re](../recipes/cbt-test-code-recipe.md) |
 
 ### 2.10. 運用
 

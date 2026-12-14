@@ -264,7 +264,7 @@ docs/
 │       │   ├── cbt-policy.md                     # テスト方針
 │       │   ├── cbt-contracts.md                  # 契約一覧
 │       │   ├── cbt-consistency.md                # 契約の整合性の確認
-│       │   ├── cbt-smoke.md                      # smoke
+│       │   ├── cbt-smoke.md                      # 導通テスト
 │       │   └── cbt-test-code.md                  # テストの実装
 │       │
 │       └── 090-operations/                       # 運用
