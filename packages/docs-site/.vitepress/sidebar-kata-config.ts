@@ -3,6 +3,11 @@
 // ここには分類の名前と並び、分類の中の並び、表示名の上書きだけを書く。
 // 既にある分類へ型を足すだけなら、このファイルは触らない（rulebook の deliverable_type で
 // 分類に入り、表示名は H1 から作られる）。並びや表示名を変えたいときだけ書き足す。
+//
+// status が deprecated の型はメニューに出さない。残して見せたいものは、分類に
+// `deprecated: { text: "小分類の表示名", items: ["rulebook 名"] }` を書く。書いた型は status に
+// 関わらず分類の末尾の小分類に書いた順で並び、分類の通常の項目には混ざらない。
+// その rulebook から辿れる recipe・sample・template も同じ小分類に出す。
 
 // 分類（グループ）。items に書いた順に並べ、items に書いていない rulebook のうち
 // deliverableTypes に当たるものを末尾へファイル名順で足す。
@@ -10,6 +15,8 @@ export type KataMenuGroup = {
   text: string;
   deliverableTypes?: readonly string[];
   items: readonly KataMenuEntry[];
+  // 分類の末尾に置く小分類。items は rulebook 名。
+  deprecated?: { text: string; items: readonly string[] };
 };
 
 // 文字列は rulebook のファイル名から `-rulebook` を除いた名前（例: `cxd`）。
@@ -150,6 +157,24 @@ export const kataMenuConfig: KataMenuConfig = {
       text: "テスト",
       deliverableTypes: ["test"],
       items: ["cbt-policy", "cbt-contracts", "cbt-consistency", "cbt-smoke", "cbt-test-code"],
+      deprecated: {
+        text: "旧試験の型（deprecated）",
+        items: [
+          "tsp-index",
+          "utc-index",
+          "utc",
+          "itc-index",
+          "itc",
+          "etc-index",
+          "etc",
+          "stc-index",
+          "stc",
+          "atc-index",
+          "atc",
+          "imp-test",
+          "trc-requirements-to-tests",
+        ],
+      },
     },
     {
       text: "移行",
