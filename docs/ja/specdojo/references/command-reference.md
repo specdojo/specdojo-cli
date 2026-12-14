@@ -88,6 +88,7 @@ specdojo where playbook --project prj-0001
 | `orchestrator`       | experimental |
 | `playbook`           | experimental |
 | `project`            | experimental |
+| `register changes`   | experimental |
 | `routine`            | experimental |
 | `schedule`           | experimental |
 | `test-docs`          | experimental |
@@ -607,6 +608,7 @@ specdojo schedule strategy generate \
 | `register defer`          | 項目を延期にする                               | `specdojo register defer --project prj-0001 --id PJR-001`                   |
 | `register reopen`         | 終了済み項目を再オープンする                   | `specdojo register reopen --project prj-0001 --id PJR-001`                  |
 | `register triage`         | 受信箱の項目に仕分けを記録する                 | `specdojo register triage --id PJR-001 --note "理由" --by <actor>`          |
+| `register changes`        | 前に読んだ後の登録簿の変化を数えて一覧にする   | `specdojo register changes --project prj-0001`                              |
 | `register renumber`       | 重複・衝突した PJR-ID を未使用の ID へ移す     | `specdojo register renumber --project prj-0001 --id PJR-0137 --to PJR-0140` |
 | `register history`        | 追記型 event と旧 Git 履歴から変更を再構成する | `specdojo register history --project prj-0001 --since 2026-08-01`           |
 | `register branch-merge`   | 専用ブランチを現在のブランチへ一方向に取り込む | `specdojo register branch-merge --project prj-0001`                         |
@@ -700,6 +702,14 @@ specdojo exec run --project prj-0001 --register <PJR-ID> --worktree
 `register add --type epic --track <track>` は track ごとの仕事を起票します。type は `epic` / `todo` / `question` / `risk` / `issue` / `change-request` / `decision` / `note` / `handoff` です。`handoff` は `open` と `done` だけを使い、`register close` で `done` にします。`start` / `wait` / `review` / `reject` / `defer` は、個票と event を書く前にエラー終了します。`register build` は `generated/pjr-handoffs.md` に受け取り待ちと受け取り済みの handoff を表示します。epic は todo と同じ状態を使い、通常終端は `done`、例外終端は `rejected` / `deferred` です。track は Frontmatter の `track` に保存し、`update --track` で置換します。英小文字・数字・ハイフン（先頭は英小文字か数字）の識別子が必須で、削除やほかの type への指定は拒否します。旧 timeline への登録は不要です。add・update・build は epic どうしの track 重複を拒否し、build は依存循環も検出します。任意の `domains` は反復可能な `--domain` で指定し、ほかの type への指定は拒否します。子 todo は `register add --type todo --from <epic-id>` で関連付けます。`register build` は `generated/pjr-epic-items.md` に epic ごとの直接の子項目と状態を表示し、別 project の子を project 修飾 ID で識別します。子のない epic も表示し、孫の再帰表示や epic の自動 close は行いません。完了は子項目と schedule を材料に人が判断します。
 
 project 間の受信箱: `register add --project <別の project>` は、起票した側の project を add event の `origin_project` に自動で残します（`--origin-project <id>` で明示も可。受け手自身の ID は残しません）。外部の project への起票では、相手の SpecDojo が 0.17.0 以上のときだけ渡し、古い相手には渡さずに警告します。相手が別のリポジトリなら、起票元のリポジトリの名前も `origin_repository` に残します（`--origin-repository <name>` で明示も可）。`origin_repository` のある起票は、受け手と同じ ID の project からでも起票元として残ります。相手の CLI が `--origin-repository` を持たないときは、警告して渡しません。`register build` は、`origin_project` か、`derived_from` が別の project の項目（`<project>:PJR-XXXX`）を指す `open` の項目のうち、`triage` event の無いものを `generated/pjr-inbox.md` に起票の古い順で表示します。`register triage --id <ID> --note <text> [--priority-proposal high|medium|low] [--created <ID>:question|handoff] --by <actor>` は、個票の `入力` 節へ仕分けの 1 行（優先度の案・理由・起票した項目）を足し、`triage` event を残します。状態・`priority`・autopilot は変えません。受信箱に無い項目（よそから来ていない・`open` でない・仕分け済み）は終了コード 1 で拒否します。別 project の `--project` は指定できず、受け手の作業場所で実行します。agent を起こす仕分けは「orchestrator」の `orchestrator inbox-triage` を参照してください。
+
+`register changes --project <id> [--format table|json] [--no-ack]` は、前に読んだ位置（カーソル）より後の登録簿の変化を数えて一覧にします。数えるのは、新しい項目（`add` の event）、状態の遷移（`start`・`wait`・`review`・`close`・`reject`・`defer`・`reopen` の event と、状態を変える `update`）、受信箱に新たに載った項目です。欄の書き換えだけの `update`・`triage` などは数えません。作業ツリーではなく、`coordinator collect` と同じ Git の refs（統合ブランチと、`sync`・`register_sync` を有効にした project の register のブランチのローカルとリモート追跡）から読み、`git fetch` はしません。ref の commit がカーソルと同じ project は event を読みません。`--project` が `coordinator.manages` を持つ統括の project なら、管理する全 project を `coordinator collect` と同じ鍵（`(project_id, repository)`）とラベル（`<label>:PJR-XXXX`）で読みます。
+
+- カーソルは `<git-common-dir>/specdojo/register-changes/<project_id>.json` に置き、worktree をまたいで 1 つです。commit されず、`.specdojo/` には書きません。カーソルが無い初回と、カーソルに位置の無い project は、今の位置を覚えるだけで変化を数えません。
+- `--no-ack` を付けなければ、読んだ位置までカーソルを進めます。`--no-ack` は変化を見るだけで、カーソルを書きません。
+- 環境変数 `SPECDOJO_REGISTER_CHANGES_CURSOR` にカーソルのファイルのパスを渡すと、`--commit` 付きの `register` のコマンドは自分が commit した event をそのカーソルに既読として書きます。`register changes` はそれらを数えません（オーケストレーター自身の起票や遷移を通知しないため）。
+- 終了コードは、すべて読めたら変化の有無によらず 0、読めない project があれば 2（理由を `unreadable` として出し、その project のカーソルの位置は残す）、宣言や引数の誤りは 1 です。JSON は `counts`（`total`・`new`・`transition`・`inbox`）・`projects`（project ごとの状態と読んだ ref の commit）・`changes`（変化ごとの `ref`・`kind`・event）を持ちます。
+- 設計は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーターのガイド]] の「register の変化の通知」を参照してください。
 
 `item_type: note` の `open` は継続して更新できる記録を表します。使い終わった note は `register close --id <id> --conclusion <text>` で `done` にします。`--conclusion` は必須で、移した先または古くなった理由を書きます。`--status` を省いた場合も `done` になり、`decided` など他の状態や結論の省略は終了コード 1 で拒否します。`register reject` / `register defer` も終了コード 1 で拒否し、使い終わった note は close で done にするよう案内します。`register build` の状態別一覧では done の note は open の一覧から外れ、必要になれば `register reopen` で `open` に戻せます。対応・回答・判断が必要な場合は `todo` / `question` / `decision` など目的に合う別の `item_type` で起票します。本文の追記や修正には `register update` を使用できます。
 

@@ -197,11 +197,23 @@ type ReadProject = {
   snapshot: RegisterSnapshot;
 };
 
-function readManagedProject(
+/** 管理する project の register を載せた refs と、読むのに要る設定。 */
+export type ManagedProjectRefs = {
+  repoRoot: string;
+  repoConfig: SpecDojoConfig;
+  registerPath: string;
+  refs: string[];
+};
+
+/**
+ * 管理する project の register の refs を選ぶ（読むのは呼び出し側）。`register changes` も
+ * 同じ選び方で、ref の commit だけを先に比べる。
+ */
+export function resolveManagedProjectRefs(
   rootDir: string,
   config: SpecDojoConfig,
   managed: ManagedProject,
-): ReadProject | { unreadable: string } {
+): ManagedProjectRefs | { unreadable: string } {
   try {
     let repoRoot = rootDir;
     let repoConfig: SpecDojoConfig = config;
@@ -222,10 +234,28 @@ function readManagedProject(
     }
     const found = existingRegisterRefs(repoRoot, managed.projectId, project);
     if ("unreadable" in found) return found;
+    return { repoRoot, repoConfig, registerPath, refs: found.refs };
+  } catch (error) {
+    return { unreadable: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+function readManagedProject(
+  rootDir: string,
+  config: SpecDojoConfig,
+  managed: ManagedProject,
+): ReadProject | { unreadable: string } {
+  const resolved = resolveManagedProjectRefs(rootDir, config, managed);
+  if ("unreadable" in resolved) return resolved;
+  try {
     return {
-      repoRoot,
-      repoConfig,
-      snapshot: readRegisterSnapshotFromRefs(repoRoot, found.refs, registerPath),
+      repoRoot: resolved.repoRoot,
+      repoConfig: resolved.repoConfig,
+      snapshot: readRegisterSnapshotFromRefs(
+        resolved.repoRoot,
+        resolved.refs,
+        resolved.registerPath,
+      ),
     };
   } catch (error) {
     return { unreadable: error instanceof Error ? error.message : String(error) };
