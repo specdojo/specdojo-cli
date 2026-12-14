@@ -1,4 +1,8 @@
 import { type Command } from "commander";
+import {
+  runOrchestratorAttachCommand,
+  type OrchestratorAttachCommandOptions,
+} from "../orchestrator/attach.js";
 import { runOrchestratorLaunchCommand } from "../orchestrator/launch.js";
 import { registerNightOrchestratorCommand } from "./night-orchestrator.js";
 import { registerOrchestratorHandoffCommand } from "./orchestrator-handoff.js";
@@ -25,5 +29,20 @@ export function registerOrchestratorCommands(program: Command): void {
     .argument("[providerArgs...]", "Provider arguments; put them after --")
     .action(async (providerArgs: string[], opts: { provider: string; project?: string }) => {
       await runOrchestratorLaunchCommand(providerArgs, opts);
+    });
+
+  orchestrator
+    .command("attach")
+    .description(
+      "Launch a provider CLI like launch inside a PTY and inject a one-line notice when the register changes",
+    )
+    .requiredOption("--provider <name>", "Provider CLI (claude|codex|antigravity|copilot|opencode)")
+    .option("--project <projectId>", "Project id in specdojo.config.json")
+    .option("--interval <duration>", "How often to check the register (e.g. 30s)", "30s")
+    .option("--coalesce <duration>", "How long to gather changes into one notice (e.g. 60s)", "60s")
+    .option("--no-notify", "Wrap the TUI in a PTY without register notices")
+    .argument("[providerArgs...]", "Provider arguments; put them after --")
+    .action(async (providerArgs: string[], opts: OrchestratorAttachCommandOptions) => {
+      await runOrchestratorAttachCommand(providerArgs, opts);
     });
 }
