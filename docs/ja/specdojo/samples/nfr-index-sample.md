@@ -39,16 +39,16 @@ NFR の根拠は、プロジェクト概要の期待効果（記録の継続、�
 
 次の表は、カテゴリごとの分冊 ID と参照先を示す。参照先は `docs/ja/product/060-non-functional-requirements/` からの相対パスとする。1 分冊は 1 カテゴリだけを扱う。
 
-| カテゴリ       | 分冊 ID               | 参照先                   | 備考                                                                            |
-| -------------- | --------------------- | ------------------------ | ------------------------------------------------------------------------------- |
-| 信頼性         | `nfr-reliability`     | `nfr-reliability.md`     | -                                                                               |
-| 可用性         | `nfr-availability`    | `nfr-availability.md`    | _UNDECIDED_: 稼働率・RTO・RPO の目標値。運用方針と同時に決める                  |
-| 保守性         | `nfr-maintainability` | `nfr-maintainability.md` | -                                                                               |
-| 完全性         | `nfr-integrity`       | `nfr-integrity.md`       | -                                                                               |
-| 機密性・安全性 | `nfr-security-safety` | `nfr-security-safety.md` | 監査ログの保管期間は `opd-index` と揃える                                       |
-| 性能           | `nfr-performance`     | `nfr-performance.md`     | _UNDECIDED_: 会計確定の応答時間の目標値。決まるまで総合テストは仮置き基準で測る |
-| 運用           | `nfr-operations`      | `nfr-operations.md`      | -                                                                               |
-| 操作性         | `nfr-usability`       | `nfr-usability.md`       | -                                                                               |
+| カテゴリ       | 分冊 ID               | 参照先                   | 備考                                                                                              |
+| -------------- | --------------------- | ------------------------ | ------------------------------------------------------------------------------------------------- |
+| 信頼性         | `nfr-reliability`     | `nfr-reliability.md`     | -                                                                                                 |
+| 可用性         | `nfr-availability`    | `nfr-availability.md`    | _UNDECIDED_: 稼働率・RTO・RPO の目標値。運用方針と同時に決める                                    |
+| 保守性         | `nfr-maintainability` | `nfr-maintainability.md` | -                                                                                                 |
+| 完全性         | `nfr-integrity`       | `nfr-integrity.md`       | -                                                                                                 |
+| 機密性・安全性 | `nfr-security-safety` | `nfr-security-safety.md` | 監査ログの保管期間は `opd-index` と揃える                                                         |
+| 性能           | `nfr-performance`     | `nfr-performance.md`     | _UNDECIDED_: 会計確定の応答時間の目標値。決まるまでサービスの品質の契約のテストは仮置き基準で測る |
+| 運用           | `nfr-operations`      | `nfr-operations.md`      | -                                                                                                 |
+| 操作性         | `nfr-usability`       | `nfr-usability.md`       | -                                                                                                 |
 
 各分冊は `part_of` に `nfr-index` を持つ。目標値が `_UNDECIDED_` の指標は、分冊が暫定の判定を定めていればそれで合否を判定し、定めていなければ測った値だけを記録する。
 
@@ -56,29 +56,31 @@ NFR の根拠は、プロジェクト概要の期待効果（記録の継続、�
 
 分冊を変えるときは本書を最初に更新する。次の表は、変更の種類ごとに更新する文書と、変更を終えたと判定する条件を示す。
 
-| 変更の種類 | 例                                             | 更新する文書                                                            | 完了条件                                                                  |
-| ---------- | ---------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| 追加       | オフライン時の記録を独立したカテゴリとして扱う | 本書のカテゴリ一覧・分冊一覧・導線、新分冊、検証する `sac-*`・`stc-*`   | 新分冊が `part_of` で本書に属し、導線表の検証列が `（なし）` でない       |
-| 削除       | 対象外とした機能だけを扱う分冊が残っている     | 本書のカテゴリ一覧・分冊一覧・導線、削除する分冊を指す `sac-*`・`stc-*` | 削除した分冊 ID を指す文書がない                                          |
-| 統合       | 信頼性と完全性で同じ二重記録の要求を持っている | 本書の分冊一覧・導線、統合先の分冊、旧分冊を指す `sac-*`・`stc-*`       | 旧分冊の要求が統合先へ重複なく移り、検証導線が統合先を指す                |
-| 分割       | 性能の分冊から店頭の会計と夜間処理を分ける     | 本書の分冊一覧・導線、分割後の各分冊、`sac-*`・`stc-*`                  | 旧分冊の要求が分割後のどれか 1 つだけに移り、検証導線が分割後の分冊を指す |
-| 改定       | 会計確定の応答時間の目標値を決める             | 該当分冊、変更した要求を検証する `sac-*`・`stc-*`                       | 分冊と検証の `sac-*`・`stc-*` が同じ基準値を指す                          |
+| 変更の種類 | 例                                             | 更新する文書                                                                                     | 完了条件                                                                  |
+| ---------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| 追加       | オフライン時の記録を独立したカテゴリとして扱う | 本書のカテゴリ一覧・分冊一覧・導線、新分冊、検証する `sac-*`・`cbt-contracts` の該当行とテスト   | 新分冊が `part_of` で本書に属し、導線表の検証列が `（なし）` でない       |
+| 削除       | 対象外とした機能だけを扱う分冊が残っている     | 本書のカテゴリ一覧・分冊一覧・導線、削除する分冊を指す `sac-*`・`cbt-contracts` の該当行とテスト | 削除した分冊 ID を指す文書がない                                          |
+| 統合       | 信頼性と完全性で同じ二重記録の要求を持っている | 本書の分冊一覧・導線、統合先の分冊、旧分冊を指す `sac-*`・`cbt-contracts` の該当行とテスト       | 旧分冊の要求が統合先へ重複なく移り、検証導線が統合先を指す                |
+| 分割       | 性能の分冊から店頭の会計と夜間処理を分ける     | 本書の分冊一覧・導線、分割後の各分冊、`sac-*`・`cbt-contracts` の該当行とテスト                  | 旧分冊の要求が分割後のどれか 1 つだけに移り、検証導線が分割後の分冊を指す |
+| 改定       | 会計確定の応答時間の目標値を決める             | 該当分冊、変更した要求を検証する `sac-*`・`cbt-contracts` の該当行とテスト                       | 分冊と受入条件・契約一覧の該当行・テストが同じ基準値を参照する            |
 
 改定で分冊 ID と参照先が変わらない場合、本書のカテゴリ一覧・分冊一覧は更新しない。
 
-## 5. 関連ドキュメント導線（SAC/STC/OPD/OPR/DEC）
+## 5. 関連ドキュメント導線（SAC/CBT/OPD/OPR/DEC）
+
+下表の `cbt-contracts` は本システム用の未作成の契約一覧である。[[specdojo:cbt-contracts-rulebook|契約一覧 作成ルール]] に従い、「サービスの品質」の行を正本の NFR 分冊 ID と要件 ID で識別し、各分冊の検証方法とテストの置き場を辿る。人による点検・レビュー・訓練は分冊の方法・時期・記録先を保ち、自動化しない理由をテスト方針に示す。自動テストは [[specdojo:cbt-test-code-rulebook|テストの実装の決まり 作成ルール]]、段・頻度と人による確認は `cbt-policy`（未作成）へ接続する。性能の既存の 2 行は [[specdojo:cbt-contracts-sample|契約一覧の完成例]] の正本・置き場を使う。
 
 次の表は、カテゴリごとに合否を確かめる検証、守るための運用、例外の判断記録をどの文書で辿るかを示す。導線がないものは `（なし）` とする。
 
-| カテゴリ       | 検証（SAC/STC）                                                             | 運用（OPD/OPR）                                                                                                                 | 判断記録（DEC）            |
-| -------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| 信頼性         | `sac-reliability`、`stc-cash-sale`、`stc-sale-hold`                         | `opd-monitoring`、`opd-incident-management`、`opr-incident`                                                                     | `dec-reliability-criteria` |
-| 可用性         | `sac-availability`、`stc-record-recovery`                                   | `opd-index`、`opr-backup-restore`、`opr-incident`                                                                               | `dec-offline-recording`    |
-| 保守性         | （なし）                                                                    | `opd-index`、`opr-incident`、`opr-change`                                                                                       | （なし）                   |
-| 完全性         | `sac-integrity`、`stc-cash-sale`、`stc-record-recovery`                     | `opd-integrity-check`、`opr-integrity-check`                                                                                    | （なし）                   |
-| 機密性・安全性 | `sac-store-sales`                                                           | `opd-access-control`、`opr-access-control`                                                                                      | （なし）                   |
-| 性能           | `sac-performance`、`stc-cash-sale`、`stc-credit-balance`、`stc-daily-close` | `opd-monitoring`                                                                                                                | （なし）                   |
-| 運用           | `sac-operations`                                                            | `opd-index`、`opd-monitoring`、`opd-incident-management`、`opr-monitoring`、`opr-backup-restore`、`opr-incident`、`opr-support` | （なし）                   |
-| 操作性         | `sac-store-sales`                                                           | （なし）                                                                                                                        | （なし）                   |
+| カテゴリ       | 検証（SAC/CBT）                                                                                                                                                                                                                              | 運用（OPD/OPR）                                                                                                                 | 判断記録（DEC）            |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| 信頼性         | `sac-reliability`、`cbt-contracts` の [[specdojo:nfr-reliability-sample\|信頼性要件]] / `nfr-rel-001`〜`nfr-rel-004` の各行と検証先                                                                                                          | `opd-monitoring`、`opd-incident-management`、`opr-incident`                                                                     | `dec-reliability-criteria` |
+| 可用性         | `sac-availability`、`cbt-contracts` の [[specdojo:nfr-availability-sample\|可用性要件]] / `nfr-avl-001`〜`nfr-avl-004` の各行と検証先                                                                                                        | `opd-index`、`opr-backup-restore`、`opr-incident`                                                                               | `dec-offline-recording`    |
+| 保守性         | `cbt-contracts` の [[specdojo:nfr-maintainability-sample\|保守性要件]] / `nfr-mnt-001`〜`nfr-mnt-005` の各行と検証先                                                                                                                         | `opd-index`、`opr-incident`、`opr-change`                                                                                       | （なし）                   |
+| 完全性         | `sac-integrity`、`cbt-contracts` の [[specdojo:nfr-integrity-sample\|完全性要件]] / `nfr-int-001`〜`nfr-int-006` の各行と検証先                                                                                                              | `opd-integrity-check`、`opr-integrity-check`                                                                                    | （なし）                   |
+| 機密性・安全性 | `sac-store-sales`、`cbt-contracts` の [[specdojo:nfr-security-safety-sample\|機密性・安全性要件]] / `nfr-sec-001`〜`nfr-sec-012` の各行と検証先                                                                                              | `opd-access-control`、`opr-access-control`                                                                                      | （なし）                   |
+| 性能           | [[specdojo:sac-sample\|性能の受入条件]]、完成例の `SAC-PERF-01`・`SAC-PERF-02` の行とテスト、本システム用の `cbt-contracts` の [[specdojo:nfr-performance-sample\|性能要件]] / `nfr-perf-002`・`nfr-perf-004`〜`nfr-perf-006` の各行とテスト | `opd-monitoring`                                                                                                                | （なし）                   |
+| 運用           | `sac-operations`、`cbt-contracts` の [[specdojo:nfr-operations-sample\|運用要件]] / `nfr-ops-001`〜`nfr-ops-009` の各行と検証先                                                                                                              | `opd-index`、`opd-monitoring`、`opd-incident-management`、`opr-monitoring`、`opr-backup-restore`、`opr-incident`、`opr-support` | （なし）                   |
+| 操作性         | `sac-store-sales`、`cbt-contracts` の [[specdojo:nfr-usability-sample\|操作性要件]] / `nfr-usb-001`〜`nfr-usb-006` の各行と検証先                                                                                                            | （なし）                                                                                                                        | （なし）                   |
 
-保守性は受入条件も総合テストも置かず、月次点検の記録で確かめる。運用は総合テストで条件を作れないため、受入条件だけで確かめる。`dec-offline-recording` は紙の販売控えへの切替を判断する記録で、オフライン時の記録方法が決まるまで決定待ちとする。
+`dec-offline-recording` は紙の販売控えへの切替を判断する記録で、オフライン時の記録方法が決まるまで決定待ちとする。
