@@ -28,12 +28,34 @@ const CLAUDE_PROMPT_BOX =
   /^[ \t]*─{8,}[ \t]*\n[ \t]*❯[^\n]*\n[ \t]*─{8,}[ \t]*\n(?:[^\n]*\n)?[^\n]*shift\+tab to cycle/m;
 
 /**
+ * codex の入力欄: 罫線に挟まれた `›` の行があり、下の行（モデル名などの状態の行は 2 行まで）に
+ * `? for shortcuts` がある。この案内は処理中も残ることがあるため、`busy` を先に見る。
+ */
+const CODEX_PROMPT_BOX =
+  /^[ \t]*─{8,}[ \t]*\n[ \t]*›[^\n]*\n[ \t]*─{8,}[ \t]*\n(?:[^\n]*\n){0,2}[^\n]*\? for shortcuts/m;
+
+/**
+ * opencode の入力欄: `┃` の枠の行と枠の下辺（`╹▀▀…`）の次に `tab agents` の行がある。会話の引用にも
+ * `┃` が使われるため、下辺まで見る。
+ */
+const OPENCODE_PROMPT_BOX = /^[ \t]*┃[^\n]*\n[ \t]*╹▀{8,}[^\n]*\n[^\n]*\btab agents\b/m;
+
+/**
  * プロバイダーごとの画面の型。型の無いプロバイダーでは注入しない。
  *
- * claude: Claude Code 2.1.341 の実機の画面を `node-pty` で録ったもの
+ * claude:Claude Code 2.1.341 の実機の画面を `node-pty` で録ったもの
  * （`tests/fixtures/orchestrator-attach/claude-2.1.341/`）に合わせた型。処理中は `esc to interrupt`
  * （中断のキーの案内）、承認の確認は信頼の確認などの `enter to confirm`・`esc to cancel` と、権限の
  * 確認の「Do you want to ...?」・番号つきの選択肢（`❯ 1. Yes`）。待ち受けは CLAUDE_PROMPT_BOX。
+ *
+ * codex: Codex CLI 0.177.4 の録り（`codex-0.177.4/`）に合わせた型。処理中は `esc to interrupt`。
+ * _ASSUMPTION_: 承認の確認の録りは無く、公開のソース（`approval_overlay.rs`）の見出しと選択肢、
+ * 確定と中止の案内から仮に置いた。実機で確かめる。
+ *
+ * opencode: opencode 1.19.6 の録り（`opencode-1.19.6/`）に合わせた型。処理中は `esc interrupt`
+ * （`to` が無い。1 回目の Esc の後は `esc again to interrupt`）。
+ * _ASSUMPTION_: 権限の確認の録りは無く、公開のソース（`permission.tsx`）と公式の文書の
+ * once・always・reject から仮に置いた。応答が終わった後の画面も録れていないため、実機で確かめる。
  */
 export const IDLE_SCREEN_PATTERNS: Readonly<
   Partial<Record<OrchestratorProvider, IdleScreenPattern>>
@@ -49,6 +71,34 @@ export const IDLE_SCREEN_PATTERNS: Readonly<
     idle: [CLAUDE_PROMPT_BOX],
     verifiedVersion: "2.1.341",
     source: "tests/fixtures/orchestrator-attach/claude-2.1.341/ (recorded with node-pty)",
+  },
+  codex: {
+    busy: [/esc to interrupt/i],
+    confirm: [
+      /Would you like to (run|send|grant|make)\b/i,
+      /Do you want to approve\b/i,
+      /enter to (confirm|continue)/i,
+      /esc to cancel/i,
+      /Yes, proceed/i,
+      /^\s*[›>]?\s*1\.\s+Yes\b/m,
+    ],
+    idle: [CODEX_PROMPT_BOX],
+    verifiedVersion: "0.177.4",
+    source: "tests/fixtures/orchestrator-attach/codex-0.177.4/ (recorded with node-pty)",
+  },
+  opencode: {
+    busy: [/esc (again to )?interrupt/i],
+    confirm: [
+      /Permission required/i,
+      /Reject permission/i,
+      /Allow once\b/i,
+      /Allow always\b/i,
+      /enter\s+confirm\b/i,
+      /esc\s+dismiss\b/i,
+    ],
+    idle: [OPENCODE_PROMPT_BOX],
+    verifiedVersion: "1.19.6",
+    source: "tests/fixtures/orchestrator-attach/opencode-1.19.6/ (recorded with node-pty)",
   },
 };
 

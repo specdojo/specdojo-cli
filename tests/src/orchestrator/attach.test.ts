@@ -256,6 +256,72 @@ describe("attach-idle", () => {
   });
 });
 
+// Codex CLI 0.177.4 と opencode 1.19.6 の実機の画面の録り（node-pty、120 桁・40 行）。
+function recorded(dir: "codex-0.177.4" | "opencode-1.19.6", name: string): string {
+  return readFileSync(join(FIXTURE_DIR, "..", dir, name), "utf8");
+}
+function recordedScreen(data: string): string {
+  const tail = new ScreenTail(12, 40);
+  tail.push(data);
+  return tail.screen();
+}
+
+describe("attach-idle for codex and opencode", () => {
+  const codex = IDLE_SCREEN_PATTERNS.codex!;
+  const opencode = IDLE_SCREEN_PATTERNS.opencode!;
+
+  it.each([
+    ["idle.txt", "idle"],
+    ["done.txt", "idle"],
+    ["busy.txt", "busy"],
+    ["busy-streaming.txt", "busy"],
+  ])("classifies the recorded codex 0.177.4 screen %s as %s", (name, state) => {
+    expect(classifyScreen(codex, recordedScreen(recorded("codex-0.177.4", name)))).toBe(state);
+  });
+
+  it.each([
+    ["idle.txt", "idle"],
+    ["busy.txt", "busy"],
+    ["busy-streaming.txt", "busy"],
+  ])("classifies the recorded opencode 1.19.6 screen %s as %s", (name, state) => {
+    expect(classifyScreen(opencode, recordedScreen(recorded("opencode-1.19.6", name)))).toBe(state);
+  });
+
+  it.each([
+    ["codex-0.177.4", codex],
+    ["opencode-1.19.6", opencode],
+  ] as const)("does not take typed input of %s for waiting", (dir, pattern) => {
+    const detector = new IdleDetector(pattern, undefined, 40);
+    detector.output(recorded(dir, "idle.txt"), 0);
+    detector.inputData("Reply with just the word ok.", 1000);
+    detector.output(recorded(dir, "typed.txt"), 1000);
+    expect(detector.check(10_000)).toEqual({ idle: false, reason: "input-pending" });
+  });
+
+  // 応答後の画面の録りは無い。opencode は変わった升だけを書き直すため、処理中の表示の升を空白で
+  // 上書きする列を作って、待ち受けへ戻れることを確かめる。
+  it("returns opencode to waiting only after the busy indicator is overwritten", () => {
+    const tail = new ScreenTail(12, 40);
+    tail.push(recorded("opencode-1.19.6", "busy.txt"));
+    // 一部だけ消した（`interrupt` が残る）ときは注入しない側に倒れる。
+    tail.push("\x1b[39;3H" + " ".repeat(11));
+    expect(classifyScreen(opencode, tail.screen())).toBe("busy");
+    tail.push("\x1b[39;3H" + " ".repeat(30));
+    expect(classifyScreen(opencode, tail.screen())).toBe("idle");
+  });
+
+  // 承認の確認の録りは無いため、公開の表示の文言を模した画面で確かめる。
+  it.each([
+    [codex, "Would you like to run the following command?\n$ npm test\n› 1. Yes, proceed (y)"],
+    [codex, "Would you like to make the following edits?"],
+    [codex, "Press enter to confirm or esc to cancel"],
+    [opencode, "△ Permission required\n Allow once  Allow always  Reject"],
+    [opencode, "⇆ select  enter confirm"],
+  ])("does not wait on an assumed approval prompt (%#)", (pattern, screen) => {
+    expect(classifyScreen(pattern, screen)).toBe("confirm");
+  });
+});
+
 describe("attach-notify", () => {
   it("formats the fixed one-line notice without titles or actors", () => {
     const notice = formatRegisterChangeNotice(
@@ -366,7 +432,10 @@ function fakeTerminal(tty = true) {
 }
 
 function setup(
-  options: { changes?: () => RegisterChangesResult; provider?: "claude" | "copilot" } = {},
+  options: {
+    changes?: () => RegisterChangesResult;
+    provider?: "claude" | "codex" | "opencode" | "copilot";
+  } = {},
 ) {
   const pty = new FakePty();
   const ptySpawn = vi.fn((..._args: Parameters<AttachPtySpawn>) => pty);
@@ -540,6 +609,25 @@ describe("runOrchestratorAttach", () => {
     );
     run.pty.exit(0);
     await expect(run.exit).resolves.toBe(0);
+  });
+
+  it.each([
+    ["codex", "codex-0.177.4"],
+    ["opencode", "opencode-1.19.6"],
+  ] as const)("injects into the recorded %s prompt, not while busy", async (provider, dir) => {
+    const run = setup({ provider });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(run.stderr.write).not.toHaveBeenCalled();
+    run.setChanges(result([change("PJR-0001", "new", "e1")]));
+    run.pty.emit(recorded(dir, "busy.txt"));
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(run.pty.injections()).toEqual([]);
+    // 録りは起動からの出力のため、画面を消してから待ち受けの録りを流す。
+    run.pty.emit("\x1b[2J\x1b[H" + recorded(dir, "idle.txt"));
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(run.pty.injections()).toHaveLength(1);
+    run.pty.exit(0);
+    await run.exit;
   });
 
   it("does not inject for a provider without a screen pattern", async () => {
