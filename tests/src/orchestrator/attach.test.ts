@@ -1,5 +1,9 @@
 import { type spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { StringDecoder } from "node:string_decoder";
+import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   parseAttachDuration,
@@ -32,21 +36,41 @@ import { REGISTER_CHANGES_CURSOR_ENV } from "../../../src/register/changes-curso
 
 const claude = IDLE_SCREEN_PATTERNS.claude!;
 
-// Claude Code の画面を模した出力の列（_ASSUMPTION_: 公開の表示から作った。実機の録画で置き換える）。
-// Ink は前の描画の行を、カーソルを上へ戻しながら消してから描き直す。
+// Claude Code 2.1.341 の実機の画面の録り（node-pty、120 桁・40 行）。各ファイルの画面は README.txt。
+const FIXTURE_DIR = fileURLToPath(
+  new URL("../../fixtures/orchestrator-attach/claude-2.1.341/", import.meta.url),
+);
+function fixture(name: string): string {
+  return readFileSync(join(FIXTURE_DIR, name), "utf8");
+}
+function fixtureBytes(name: string): Buffer {
+  return readFileSync(join(FIXTURE_DIR, name));
+}
+const FIXTURE_STATES: Array<[string, "idle" | "busy" | "confirm"]> = [
+  ["trust-dialog.txt", "confirm"],
+  ["idle.txt", "idle"],
+  ["done.txt", "idle"],
+  ["idle-in-tmux.txt", "idle"],
+  ["busy.txt", "busy"],
+  ["busy-streaming.txt", "busy"],
+];
+
+// 2.1.341 の画面の形を模した短い出力の列（通知の流れのテスト用）。Ink は前の描画の行を、カーソルを
+// 上へ戻しながら消してから描き直す。
 const ERASE = "\x1b[2K\x1b[1A".repeat(8) + "\x1b[2K\x1b[G";
+const RULE = "\x1b[38;5;244m" + "─".repeat(40) + "\x1b[39m";
+const promptBox = (input: string, footer: string): string =>
+  `${RULE}\r\n❯ ${input}\r\n${RULE}\r\n  \x1b[38;5;246m${footer}\x1b[39m\r\n`;
 const IDLE_SCREEN =
-  ERASE +
-  "╭──────────────────────────╮\r\n│ > \x1b[7m \x1b[27m                      │\r\n╰──────────────────────────╯\r\n  \x1b[2m? for shortcuts\x1b[22m\r\n";
+  ERASE + promptBox('\x1b[2mTry "fix lint errors"\x1b[22m', "? · shift+tab to cycle");
 const BUSY_SCREEN =
   ERASE +
-  "\x1b[38;5;174m✻\x1b[39m Thinking… \x1b[2m(3s · ↑ 120 tokens · esc to interrupt)\x1b[22m\r\n╭──────────────────────────╮\r\n│ >                        │\r\n╰──────────────────────────╯\r\n";
+  "\x1b[38;5;174m✻\x1b[39m Pontificating… (3s · ↓ 120 tokens)\r\n" +
+  promptBox("", "shift+tab to cycle · esc to interrupt");
 const CONFIRM_SCREEN =
   ERASE +
-  "╭──────────────────────────╮\r\n│ Bash command             │\r\n│   npm test               │\r\n│ Do you want to proceed?  │\r\n│ ❯ 1. Yes                 │\r\n│   2. No                  │\r\n╰──────────────────────────╯\r\n";
-const TYPED_SCREEN =
-  ERASE +
-  "╭──────────────────────────╮\r\n│ > hello                  │\r\n╰──────────────────────────╯\r\n  \x1b[2m! for bash mode\x1b[22m\r\n";
+  " Bash command\r\n   npm test\r\n Do you want to proceed?\r\n ❯ 1. Yes\r\n   2. No\r\n\r\n Esc to cancel\r\n";
+const TYPED_SCREEN = ERASE + promptBox("hello", "shift+tab to cycle");
 
 function change(
   id: string,
@@ -91,10 +115,80 @@ function result(changes: RegisterChange[], project = "prj-0001"): RegisterChange
 }
 
 describe("attach-idle", () => {
-  it("strips terminal controls", () => {
+  it("strips terminal controls, including OSC and DCS (tmux passthrough)", () => {
     expect(stripTerminalControls("\x1b[2m? for\x1b[22m shortcuts\r\n\x1b]0;title\x07x")).toBe(
       "? for shortcuts\nx",
     );
+    expect(
+      stripTerminalControls("a\x1bPtmux;\x1b\x1b]11;?\x07\x1b\\b\x1bP1$r0m\x1b\\c\x1b7\x1b8"),
+    ).toBe("abc");
+  });
+
+  const screenOf = (data: string, rows = 40): string => {
+    const tail = new ScreenTail(12, rows);
+    tail.push(data);
+    return tail.screen();
+  };
+
+  it.each(FIXTURE_STATES)(
+    "classifies the recorded claude 2.1.341 screen %s as %s",
+    (name, state) => {
+      expect(classifyScreen(claude, screenOf(fixture(name)))).toBe(state);
+    },
+  );
+
+  it("removes the tmux passthrough from the recorded input line", () => {
+    const screen = screenOf(fixture("idle-in-tmux.txt"));
+    expect(screen).not.toContain("tmux;");
+    expect(screen).toMatch(/^❯\s+Try "edit <filepath> to…"$/m);
+    expect(screenOf(fixture("trust-dialog.txt"))).toMatch(/^\s*❯ No, exit$/m);
+  });
+
+  it("does not take a lone ❯ (the trust dialog) for the prompt", () => {
+    const screen = screenOf(fixture("trust-dialog.txt"));
+    expect(claude.idle.some((re) => re.test(screen))).toBe(false);
+  });
+
+  it("rebuilds the recorded screens the same way however the output is split", () => {
+    for (const [name] of [...FIXTURE_STATES, ["typed.txt"]] as const) {
+      const whole = screenOf(fixture(name));
+      // node-pty のようにバイトの塊を UTF-8 として読みつなぐ（文字の途中で切れても `�` を出さない）。
+      for (const size of [1, 7, 64]) {
+        const bytes = fixtureBytes(name);
+        const decoder = new StringDecoder("utf8");
+        const tail = new ScreenTail(12, 40);
+        for (let i = 0; i < bytes.length; i += size)
+          tail.push(decoder.write(bytes.subarray(i, i + size)));
+        expect(tail.screen(), `${name} by ${size} bytes`).toBe(whole);
+      }
+      // 文字列の途中（ESC の列・サロゲートの途中を含む）で切っても同じ。
+      const text = fixture(name);
+      for (const size of [1, 5, 33]) {
+        const tail = new ScreenTail(12, 40);
+        for (let i = 0; i < text.length; i += size) tail.push(text.slice(i, i + size));
+        expect(tail.screen(), `${name} by ${size} chars`).toBe(whole);
+      }
+      expect(whole).not.toContain("�");
+      for (const line of whole.split("\n").filter((l) => l.includes("─"))) {
+        expect(line, name).toMatch(/^─{120}$/);
+      }
+    }
+    const tail = new ScreenTail();
+    tail.push("a\ud83d");
+    tail.push("\ude00b");
+    expect(tail.screen()).toBe("a😀b");
+  });
+
+  it("cannot tell typed input from the placeholder by the screen alone; the input tracker does", () => {
+    // typed.txt は入力欄に文字を打った後の画面。画面の型だけでは待ち受けに見える。
+    expect(classifyScreen(claude, screenOf(fixture("typed.txt")))).toBe("idle");
+    const detector = new IdleDetector(claude, undefined, 40);
+    detector.output(fixture("idle.txt"), 0);
+    detector.inputData("Reply with just the word ok, after thinking for a moment.", 1000);
+    detector.output(fixture("typed.txt"), 1000);
+    expect(detector.check(10_000)).toEqual({ idle: false, reason: "input-pending" });
+    detector.inputData("\x15", 10_000);
+    expect(detector.check(16_000)).toEqual({ idle: true });
   });
 
   it("classifies claude screens, preferring busy and confirm over idle", () => {
@@ -106,7 +200,7 @@ describe("attach-idle", () => {
     expect(classifyScreen(claude, screen(IDLE_SCREEN))).toBe("idle");
     expect(classifyScreen(claude, screen(BUSY_SCREEN))).toBe("busy");
     expect(classifyScreen(claude, screen(CONFIRM_SCREEN))).toBe("confirm");
-    expect(classifyScreen(claude, screen(TYPED_SCREEN))).toBe("unknown");
+    expect(classifyScreen(claude, screen(TYPED_SCREEN))).toBe("idle");
     expect(classifyScreen(claude, screen(IDLE_SCREEN + CONFIRM_SCREEN))).toBe("confirm");
     // 描き直しで消えた処理中の行は残らない。
     expect(classifyScreen(claude, screen(BUSY_SCREEN + "answer\r\n" + IDLE_SCREEN))).toBe("idle");
@@ -411,6 +505,25 @@ describe("runOrchestratorAttach", () => {
     await vi.advanceTimersByTimeAsync(2_000);
     expect(run.pty.injections()).toHaveLength(1);
     expect(run.pty.injections()[0]).toContain("変化 2 件（新規 1・遷移 1・受信箱 0");
+    run.pty.exit(0);
+    await run.exit;
+  });
+
+  it("injects into the recorded claude 2.1.341 prompt only, not the trust dialog or while busy", async () => {
+    const run = setup();
+    await vi.advanceTimersByTimeAsync(0);
+    run.setChanges(result([change("PJR-0001", "new", "e1")]));
+    run.pty.emit(fixture("trust-dialog.txt"));
+    await vi.advanceTimersByTimeAsync(120_000);
+    run.pty.emit(fixture("busy.txt"));
+    await vi.advanceTimersByTimeAsync(30_000);
+    run.pty.emit(fixture("busy-streaming.txt"));
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(run.pty.injections()).toEqual([]);
+    run.pty.emit(fixture("idle-in-tmux.txt"));
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(run.pty.injections()).toHaveLength(1);
+    expect(run.pty.injections()[0]).toContain("register に変化 1 件");
     run.pty.exit(0);
     await run.exit;
   });

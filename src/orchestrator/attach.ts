@@ -189,7 +189,11 @@ export async function runOrchestratorAttach(
 
   return await new Promise<number>((resolveExit) => {
     const detector = pattern
-      ? new IdleDetector(pattern, options.idleTimings ?? DEFAULT_IDLE_TIMINGS)
+      ? new IdleDetector(
+          pattern,
+          options.idleTimings ?? DEFAULT_IDLE_TIMINGS,
+          terminal.stdout.rows || 24,
+        )
       : undefined;
     const scheduler = new NoticeScheduler(options.coalesceMs);
     const timers: Array<ReturnType<typeof setInterval>> = [];
@@ -221,6 +225,7 @@ export async function runOrchestratorAttach(
     for (const signal of FORWARDED_SIGNALS) addSignalHandler(signal, () => pty.kill(signal));
     addSignalHandler("SIGWINCH", () => {
       pty.resize(terminal.stdout.columns || 80, terminal.stdout.rows || 24);
+      detector?.resize(terminal.stdout.rows || 24);
     });
 
     terminal.stdin.setEncoding?.("utf8");

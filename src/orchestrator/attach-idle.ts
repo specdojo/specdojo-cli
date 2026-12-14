@@ -10,7 +10,7 @@ export type IdleScreenPattern = {
   busy: readonly RegExp[];
   /** 承認の確認（権限・実行の可否を尋ねている途中）。 */
   confirm: readonly RegExp[];
-  /** 入力欄が空の待ち受けの案内。 */
+  /** 入力を待っている画面（入力欄）。 */
   idle: readonly RegExp[];
   /** 型を確かめた版。実機で確かめるまでは undefined。 */
   verifiedVersion: string | undefined;
@@ -19,22 +19,36 @@ export type IdleScreenPattern = {
 };
 
 /**
+ * claude の入力欄: 罫線（`─` の行）に挟まれた `❯` の行があり、その下の行（1 行あいてもよい）に
+ * モードの切り替えの案内（`shift+tab to cycle`）がある。`❯` だけでは待ち受けにしない（信頼の確認の
+ * 画面にも `❯ No, exit` がある）。入力欄に打った文字は画面だけでは例文と見分けられないため、入力の
+ * 追跡（InputTracker）で見る。
+ */
+const CLAUDE_PROMPT_BOX =
+  /^[ \t]*─{8,}[ \t]*\n[ \t]*❯[^\n]*\n[ \t]*─{8,}[ \t]*\n(?:[^\n]*\n)?[^\n]*shift\+tab to cycle/m;
+
+/**
  * プロバイダーごとの画面の型。型の無いプロバイダーでは注入しない。
  *
- * claude: _ASSUMPTION_ executor の環境では claude を PTY で起動して画面を写せなかったため、Claude
- * Code の公開の表示から置いた仮の型。処理中は「esc to interrupt」（中断のキーの案内）、権限の確認は
- * 「Do you want to ...?」と番号つきの選択肢（`❯ 1. Yes`）、入力欄が空の待ち受けは「? for shortcuts」の
- * 案内。実機で確かめる段（PJR-S7N9 の子の「通知を通して確かめる」）で版を書き、型を直す。
+ * claude: Claude Code 2.1.341 の実機の画面を `node-pty` で録ったもの
+ * （`tests/fixtures/orchestrator-attach/claude-2.1.341/`）に合わせた型。処理中は `esc to interrupt`
+ * （中断のキーの案内）、承認の確認は信頼の確認などの `enter to confirm`・`esc to cancel` と、権限の
+ * 確認の「Do you want to ...?」・番号つきの選択肢（`❯ 1. Yes`）。待ち受けは CLAUDE_PROMPT_BOX。
  */
 export const IDLE_SCREEN_PATTERNS: Readonly<
   Partial<Record<OrchestratorProvider, IdleScreenPattern>>
 > = {
   claude: {
     busy: [/esc to interrupt/i],
-    confirm: [/Do you want to\b/i, /^\s*[❯>]?\s*1\.\s+Yes\b/m],
-    idle: [/\?\s+for shortcuts/i],
-    verifiedVersion: undefined,
-    source: "Claude Code public UI (assumption; confirm on a real screen)",
+    confirm: [
+      /enter to confirm/i,
+      /esc to cancel/i,
+      /Do you want to\b/i,
+      /^\s*[❯>]?\s*1\.\s+Yes\b/m,
+    ],
+    idle: [CLAUDE_PROMPT_BOX],
+    verifiedVersion: "2.1.341",
+    source: "tests/fixtures/orchestrator-attach/claude-2.1.341/ (recorded with node-pty)",
   },
 };
 
@@ -52,73 +66,223 @@ export function classifyScreen(pattern: IdleScreenPattern, screen: string): Scre
   return "unknown";
 }
 
-// CSI（ESC [ ... 終端）、OSC（ESC ] ... BEL か ESC \）、そのほかの 2 バイトの ESC の列。
+const ESC = "\x1b";
 
-const ANSI_SEQUENCE = /\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-Z\\-_])/g;
+/** 終わりの来ない文字列の列（DCS など）をこの長さまで次の塊を待つ。超えたら ESC だけを捨てる。 */
+const MAX_PENDING_SEQUENCE = 16_384;
 
-const OTHER_CONTROL = /[\x00-\x08\x0b-\x1f\x7f]/g;
+/**
+ * 出力を読む単位。`csi` はカーソルや消去の列、`esc` は 2 バイト（と nF）の ESC の列、`skip` は
+ * 画面に何も残さない列（OSC・DCS・SOS・PM・APC）、`control` は制御文字、`text` はふつうの文字。
+ */
+export type TerminalToken =
+  | { kind: "csi"; params: string; final: string }
+  | { kind: "esc"; final: string }
+  | { kind: "skip" }
+  | { kind: "control"; char: string }
+  | { kind: "text"; text: string };
 
-/** 端末の制御の列と、改行以外の制御文字を除く。`\r` は行の頭に戻るため改行として扱う。 */
-export function stripTerminalControls(text: string): string {
-  return text.replace(ANSI_SEQUENCE, "").replace(/\r\n?/g, "\n").replace(OTHER_CONTROL, "");
+type ScanStep = { token: TerminalToken; length: number } | "incomplete";
+
+function isFinal(code: number): boolean {
+  return code >= 0x40 && code <= 0x7e;
 }
 
-// 1 つの塊を、端末の制御の列（CSI・OSC・2 バイトの ESC）・制御文字・ふつうの文字に分ける。
+/** `data[start]` の ESC から始まる列を読む。塊の終わりで切れていれば `"incomplete"`。 */
+function scanEscape(data: string, start: number): ScanStep {
+  const next = data[start + 1];
+  if (next === undefined) return "incomplete";
+  const code = next.charCodeAt(0);
+  if (next === "[") {
+    let j = start + 2;
+    while (j < data.length && /[0-?]/.test(data[j]!)) j += 1;
+    const params = data.slice(start + 2, j);
+    while (j < data.length && /[ -/]/.test(data[j]!)) j += 1;
+    if (j >= data.length) return "incomplete";
+    // 終端でない文字が来たら、列はそこで捨てる（その文字はふつうに読む）。
+    if (!isFinal(data.charCodeAt(j))) return { token: { kind: "skip" }, length: j - start };
+    return { token: { kind: "csi", params, final: data[j]! }, length: j - start + 1 };
+  }
+  if (next === "]") {
+    // OSC: BEL か ST（ESC \）で終わる。
+    for (let j = start + 2; j < data.length; j += 1) {
+      if (data[j] === "\x07") return { token: { kind: "skip" }, length: j - start + 1 };
+      if (data[j] === ESC) {
+        if (j + 1 >= data.length) return "incomplete";
+        const length = data[j + 1] === "\\" ? j - start + 2 : j - start;
+        return { token: { kind: "skip" }, length };
+      }
+    }
+    return "incomplete";
+  }
+  if (next === "P" || next === "X" || next === "^" || next === "_") {
+    // DCS・SOS・PM・APC: ST（ESC \）で終わる。tmux のパススルー（`ESC P tmux; … ESC \`）は中の ESC を
+    // 2 つ重ねるため、`ESC ESC` は中身として読み飛ばす。
+    for (let j = start + 2; j < data.length; j += 1) {
+      if (data[j] !== ESC) continue;
+      const after = data[j + 1];
+      if (after === undefined) return "incomplete";
+      if (after === "\\") return { token: { kind: "skip" }, length: j - start + 2 };
+      if (after === ESC) {
+        j += 1;
+        continue;
+      }
+      // 終わりの無いまま次の ESC が来たら、文字列はそこで捨てる。
+      return { token: { kind: "skip" }, length: j - start };
+    }
+    return "incomplete";
+  }
+  if (code >= 0x20 && code <= 0x2f) {
+    // nF（`ESC ( B` など）: 中間の文字のあとに終端が 1 つ。
+    let j = start + 1;
+    while (j < data.length && /[ -/]/.test(data[j]!)) j += 1;
+    if (j >= data.length) return "incomplete";
+    return { token: { kind: "esc", final: data[j]! }, length: j - start + 1 };
+  }
+  if (code >= 0x30 && code <= 0x7e) {
+    return { token: { kind: "esc", final: next }, length: 2 };
+  }
+  // ESC のあとに制御文字が来たら、ESC だけを捨てる。
+  return { token: { kind: "skip" }, length: 1 };
+}
 
-const TOKEN =
-  /\x1b\[([0-?]*)[ -/]*([@-~])|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]|[\x00-\x1f\x7f]|[^\x00-\x1f\x7f\x1b]+/gu;
+function isControl(code: number): boolean {
+  return code < 0x20 || code === 0x7f;
+}
+
+/**
+ * 出力を読む単位に分ける。塊の終わりで切れた列と、対になる前の上位サロゲートは `rest` に返し、次の
+ * 塊とつなげて読む（`�` を出さないため）。
+ */
+export function tokenizeTerminal(data: string): { tokens: TerminalToken[]; rest: string } {
+  const tokens: TerminalToken[] = [];
+  let i = 0;
+  while (i < data.length) {
+    const code = data.charCodeAt(i);
+    if (data[i] === ESC) {
+      const step = scanEscape(data, i);
+      if (step === "incomplete") {
+        if (data.length - i <= MAX_PENDING_SEQUENCE) return { tokens, rest: data.slice(i) };
+        tokens.push({ kind: "skip" });
+        i += 1;
+        continue;
+      }
+      tokens.push(step.token);
+      i += step.length;
+      continue;
+    }
+    if (isControl(code)) {
+      tokens.push({ kind: "control", char: data[i]! });
+      i += 1;
+      continue;
+    }
+    let j = i;
+    while (j < data.length && data[j] !== ESC && !isControl(data.charCodeAt(j))) j += 1;
+    let end = j;
+    const last = data.charCodeAt(end - 1);
+    if (end === data.length && last >= 0xd800 && last <= 0xdbff) end -= 1;
+    if (end > i) tokens.push({ kind: "text", text: data.slice(i, end) });
+    if (end < j) return { tokens, rest: data.slice(end) };
+    i = j;
+  }
+  return { tokens, rest: "" };
+}
+
+/** 端末の制御の列と、改行・タブ以外の制御文字を除く。`\r` は行の頭に戻るため改行として扱う。 */
+export function stripTerminalControls(text: string): string {
+  const { tokens, rest } = tokenizeTerminal(text);
+  let out = "";
+  for (const token of tokens) {
+    if (token.kind === "text") out += token.text;
+    else if (token.kind === "control" && /[\t\n\r]/.test(token.char)) out += token.char;
+  }
+  if (!rest.startsWith(ESC)) out += rest;
+  return out.replace(/\r\n?/g, "\n");
+}
 
 /**
  * 出力から画面の行を組み立て直す、最小の端末の模型。TUI はカーソルを上へ戻して行を消し、描き直すため
- * （Ink の eraseLines など）、行の消去・カーソルの移動・画面の消去だけを扱う。文字の幅・折り返し・
- * スクロール領域は扱わない。画面の見分けは、空でない最後の数行で行う。
+ * （Ink の eraseLines など）、行の消去・カーソルの移動・画面の消去だけを扱う。OSC・DCS（tmux の
+ * パススルーを含む）などの文字列の列は画面に残さない。文字の幅・折り返し・スクロール領域は扱わない。
+ * 画面の見分けは、空でない最後の数行で行う。
  * _ASSUMPTION_: 足りなければ `@xterm/headless` などの部品を足す案を、依存の追加として利用者に諮る。
  */
 export class ScreenTail {
   private grid: string[][] = [[]];
   private row = 0;
   private col = 0;
+  private saved: { row: number; col: number } = { row: 0, col: 0 };
   private pending = "";
 
   constructor(
     private readonly lines = 12,
-    private readonly rows = 50,
+    private rows = 50,
     private readonly maxLines = 500,
   ) {}
 
+  /** 端末の行数を替える（`SIGWINCH`）。カーソルの絶対位置（`ESC [ 行 ; 桁 H`）の基準になる。 */
+  resize(rows: number): void {
+    if (rows > 0) this.rows = rows;
+  }
+
   push(chunk: string): void {
-    // 列の途中で切れた ESC は次の塊とつなげてから読む。
-    let data = this.pending + chunk;
-    this.pending = "";
-    const lastEsc = data.lastIndexOf("\x1b");
-    if (lastEsc >= 0 && data.length - lastEsc < 64 && !this.isComplete(data.slice(lastEsc))) {
-      this.pending = data.slice(lastEsc);
-      data = data.slice(0, lastEsc);
-    }
-    for (const match of data.matchAll(TOKEN)) {
-      const token = match[0];
-      if (match[2] !== undefined) this.csi(match[1] ?? "", match[2]);
-      else if (token.startsWith("\x1b")) continue;
-      else if (token === "\r") this.col = 0;
-      else if (token === "\n") this.moveRow(1, true);
-      else if (token === "\b") this.col = Math.max(0, this.col - 1);
-      else if (token === "\t") this.col = (Math.floor(this.col / 8) + 1) * 8;
-      else if (token.length === 1 && token.charCodeAt(0) < 0x20) continue;
-      else if (token === "\x7f") continue;
-      else this.print(token);
+    const { tokens, rest } = tokenizeTerminal(this.pending + chunk);
+    this.pending = rest;
+    for (const token of tokens) {
+      switch (token.kind) {
+        case "csi":
+          this.csi(token.params, token.final);
+          break;
+        case "esc":
+          this.esc(token.final);
+          break;
+        case "control":
+          this.control(token.char);
+          break;
+        case "text":
+          this.print(token.text);
+          break;
+        default:
+          break;
+      }
     }
     if (this.grid.length > this.maxLines) {
       const drop = this.grid.length - this.maxLines;
       this.grid.splice(0, drop);
       this.row = Math.max(0, this.row - drop);
+      this.saved.row = Math.max(0, this.saved.row - drop);
     }
   }
 
-  private isComplete(sequence: string): boolean {
-    ANSI_SEQUENCE.lastIndex = 0;
-    const match = ANSI_SEQUENCE.exec(sequence);
-    ANSI_SEQUENCE.lastIndex = 0;
-    return match !== null && match.index === 0;
+  private control(char: string): void {
+    if (char === "\r") this.col = 0;
+    else if (char === "\n") this.moveRow(1, true);
+    else if (char === "\b") this.col = Math.max(0, this.col - 1);
+    else if (char === "\t") this.col = (Math.floor(this.col / 8) + 1) * 8;
+  }
+
+  private esc(final: string): void {
+    switch (final) {
+      case "7":
+        this.saved = { row: this.row, col: this.col };
+        break;
+      case "8":
+        this.row = this.saved.row;
+        this.col = this.saved.col;
+        this.line();
+        break;
+      case "D":
+        this.moveRow(1);
+        break;
+      case "E":
+        this.moveRow(1, true);
+        break;
+      case "M":
+        this.moveRow(-1);
+        break;
+      default:
+        break;
+    }
   }
 
   private line(): string[] {
@@ -285,14 +449,22 @@ export type IdleVerdict =
 
 /** 3 つの条件をまとめて見分ける。出力と入力を流し込み、`check` で今が待ち受けかを返す。 */
 export class IdleDetector {
-  private readonly screen = new ScreenTail();
+  private readonly screen: ScreenTail;
   private readonly input = new InputTracker();
   private lastOutputAt: number | undefined;
 
   constructor(
     private readonly pattern: IdleScreenPattern,
     private readonly timings: IdleTimings = DEFAULT_IDLE_TIMINGS,
-  ) {}
+    rows?: number,
+  ) {
+    this.screen = new ScreenTail();
+    if (rows !== undefined) this.screen.resize(rows);
+  }
+
+  resize(rows: number): void {
+    this.screen.resize(rows);
+  }
 
   output(data: string, now: number): void {
     this.lastOutputAt = now;
