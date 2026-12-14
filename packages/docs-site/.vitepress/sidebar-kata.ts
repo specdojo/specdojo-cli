@@ -1,11 +1,12 @@
 // 型のメニュー（ルール・レシピ・サンプル・テンプレート）を docs/ja/specdojo/ の型の文書から組み立てる（PJR-C8J8）。
 // 文書サイトが設定を読み込むときにその場で組み立て、生成物は Git に残さない。
-// 起点は非推奨でない rulebook で、frontmatter の recipe・sample・template・includes から
-// 4 種類のメニューの項目と子の項目を作る。分類と並び・表示名の上書きは sidebar-kata-config.ts に書く。
+// 起点は非推奨でない rulebook と、設定の deprecated の小分類に書いた rulebook で、
+// frontmatter の recipe・sample・template・includes から 4 種類のメニューの項目と子の項目を作る。
+// 分類と並び・表示名の上書きは sidebar-kata-config.ts に書く。
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import * as path from "node:path";
 import type { SidebarItem } from "./sidebar-config.js";
-import type { KataMenuConfig, KataMenuEntry } from "./sidebar-kata-config.js";
+import type { KataMenuConfig, KataMenuEntry, KataMenuGroup } from "./sidebar-kata-config.js";
 
 export const KATA_KINDS = ["rulebooks", "recipes", "samples", "templates"] as const;
 export type KataKind = (typeof KATA_KINDS)[number];
@@ -233,14 +234,27 @@ type Placement = {
   fallback: PlacedGroup;
   // ツリーに置いた rulebook（includes の子を含む）。
   placed: Map<string, RulebookDoc>;
+  // 設定の deprecated の小分類に書いた rulebook 名。
+  retired: ReadonlySet<string>;
 };
 
+// 設定の分類を入れ子の分も含めて順にたどる。
+function* walkGroups(entries: readonly KataMenuEntry[]): Generator<KataMenuGroup> {
+  for (const entry of entries) {
+    if (typeof entry === "string") continue;
+    yield entry;
+    yield* walkGroups(entry.items);
+  }
+}
+
 function placeRulebooks(docs: readonly KataDoc[], config: KataMenuConfig): Placement {
+  const retired = new Set(
+    [...walkGroups(config.menu)].flatMap((group) => group.deprecated?.items ?? []),
+  );
+  const allRulebooks = new Map(docs.filter(isRulebookDoc).map((doc) => [doc.name, doc] as const));
+  // 小分類に置く rulebook は通常の配置の対象にしない。
   const rulebooks = new Map(
-    docs
-      .filter(isRulebookDoc)
-      .filter(isActive)
-      .map((doc) => [doc.name, doc] as const),
+    [...allRulebooks].filter(([name, doc]) => isActive(doc) && !retired.has(name)),
   );
   const kataByStem = new Map(
     docs.filter((doc) => doc.kind !== "rulebooks" && isActive(doc)).map((doc) => [doc.stem, doc]),
@@ -280,6 +294,7 @@ function placeRulebooks(docs: readonly KataDoc[], config: KataMenuConfig): Place
   };
 
   const groupByType = new Map<string, PlacedGroup>();
+  const retiredGroups: { parent: PlacedGroup; text: string; names: readonly string[] }[] = [];
   const resolve = (entries: readonly KataMenuEntry[]): PlacedNode[] =>
     entries.flatMap((entry): PlacedNode[] => {
       if (typeof entry !== "string") {
@@ -288,6 +303,10 @@ function placeRulebooks(docs: readonly KataDoc[], config: KataMenuConfig): Place
           if (!groupByType.has(type)) groupByType.set(type, group);
         }
         group.items = resolve(entry.items);
+        if (entry.deprecated) {
+          const { text, items: names } = entry.deprecated;
+          retiredGroups.push({ parent: group, text, names });
+        }
         return [group];
       }
       const rulebook = rulebooks.get(entry);
@@ -309,7 +328,17 @@ function placeRulebooks(docs: readonly KataDoc[], config: KataMenuConfig): Place
   for (const rulebook of [...rulebooks.values()].sort((a, b) => a.name.localeCompare(b.name))) {
     if (!placed.has(rulebook.name)) fallback.items.push(placeRulebook(rulebook, new Set()));
   }
-  return { root, fallback, placed };
+  // deliverableTypes で足す項目より後ろ（分類の末尾）に置く。
+  for (const { parent, text, names } of retiredGroups) {
+    const items = names.flatMap((name): PlacedNode[] => {
+      const doc = allRulebooks.get(name);
+      if (!doc || placed.has(name)) return [];
+      placed.set(name, doc);
+      return [{ type: "rulebook", doc, children: [] }];
+    });
+    parent.items.push({ type: "group", text, items });
+  }
+  return { root, fallback, placed, retired };
 }
 
 function* walkRulebooks(nodes: readonly PlacedNode[]): Generator<PlacedRulebook> {
@@ -344,16 +373,18 @@ function assignCompanions(
   placement: Placement,
   config: KataMenuConfig,
 ): Ownership {
-  const byStem = new Map(
-    docs.filter((doc) => doc.kind === kind && isActive(doc)).map((doc) => [doc.stem, doc]),
-  );
+  const byStem = new Map(docs.filter((doc) => doc.kind === kind).map((doc) => [doc.stem, doc]));
+  // 非推奨の型は、deprecated の小分類の rulebook の下にだけ出す。
+  const shownUnder = (doc: KataDoc, owner: string | undefined): boolean =>
+    isActive(doc) || (owner !== undefined && placement.retired.has(owner));
   const nodes = [...placement.root, placement.fallback];
   const claimed = new Set([...walkKata(nodes)].map((doc) => doc.stem));
   const owned = new Map<string, KataDoc[]>();
   for (const { doc: rulebook } of walkRulebooks(nodes)) {
     const mine = rulebook.companions[kind]
       .map((stem) => byStem.get(stem))
-      .filter((doc): doc is KataDoc => doc !== undefined && !claimed.has(doc.stem));
+      .filter((doc): doc is KataDoc => doc !== undefined && !claimed.has(doc.stem))
+      .filter((doc) => shownUnder(doc, rulebook.name));
     for (const doc of mine) claimed.add(doc.stem);
     owned.set(rulebook.name, mine);
   }
@@ -370,6 +401,7 @@ function assignCompanions(
   for (const doc of [...byStem.values()].sort((a, b) => a.stem.localeCompare(b.stem))) {
     if (claimed.has(doc.stem)) continue;
     const owner = ownerOf(doc);
+    if (!shownUnder(doc, owner)) continue;
     if (owner) extras.set(owner, [...(extras.get(owner) ?? []), doc]);
     else orphans.push(doc);
   }

@@ -20,7 +20,10 @@ import {
   readKataMetadata,
   rulebookLabelFromTitle,
 } from "../../../packages/docs-site/.vitepress/sidebar-kata.js";
-import type { KataMenuConfig } from "../../../packages/docs-site/.vitepress/sidebar-kata-config.js";
+import {
+  kataMenuConfig,
+  type KataMenuConfig,
+} from "../../../packages/docs-site/.vitepress/sidebar-kata-config.js";
 
 const KINDS = ["rulebooks", "recipes", "samples", "templates"] as const;
 
@@ -77,12 +80,54 @@ describe("specdojo sidebar kata menus", () => {
     expect(missing).toEqual([]);
   });
 
-  it("does not include deprecated kata in sidebar links", () => {
+  const retiredNames = [
+    "atc",
+    "atc-index",
+    "etc",
+    "etc-index",
+    "itc",
+    "itc-index",
+    "stc",
+    "stc-index",
+    "utc",
+    "utc-index",
+    "tsp-index",
+    "imp-test",
+    "trc-requirements-to-tests",
+  ];
+  const retiredFiles = new Set(
+    retiredNames.flatMap((name) => [`${name}-rulebook.md`, `${name}-sample.md`]),
+  );
+
+  it("does not include deprecated kata outside the deprecated subgroup", () => {
     const includedDeprecated = allKata.filter(
-      (kata) => kata.status === "deprecated" && linkSet.has(kata.expectedLink),
+      (kata) =>
+        kata.status === "deprecated" &&
+        !retiredFiles.has(kata.fileName) &&
+        linkSet.has(kata.expectedLink),
     );
 
     expect(includedDeprecated).toEqual([]);
+  });
+
+  it("lists the old test kata in the deprecated subgroup at the end of the test group", () => {
+    const menus = buildKataMenus(specdojoDir, kataMenuConfig);
+    for (const [kind, suffix] of [
+      ["rulebooks", "rulebook"],
+      ["samples", "sample"],
+    ] as const) {
+      const testItems = menus[kind].find((item) => item.text === "テスト")?.items ?? [];
+      const ordinary = testItems.slice(0, -1);
+      const subgroup = testItems.at(-1);
+
+      expect(ordinary).toHaveLength(5);
+      expect(ordinary.every((item) => item.link?.includes("/cbt-"))).toBe(true);
+      expect(subgroup?.text).toBe("旧試験の型（deprecated）");
+      const links = collectSidebarLinks(subgroup?.items ?? []).map((item) => item.link);
+      expect(links.sort()).toEqual(
+        retiredNames.map((name) => `/ja/specdojo/${kind}/${name}-${suffix}`).sort(),
+      );
+    }
   });
 
   it("lists each kata only once", () => {
@@ -230,6 +275,74 @@ describe("buildKataMenus", () => {
     expect(menus.templates).toEqual([
       { text: "YAML型", link: "/ja/specdojo/templates/generated/yml-template" },
     ]);
+  });
+
+  it("puts kata listed in the deprecated subgroup at the end of the group", () => {
+    write(
+      "rulebooks/old-rulebook.md",
+      rulebookFile(
+        ["deliverable_type: test", "status: deprecated", "sample: specdojo:old-sample"],
+        "旧 作成ルール",
+      ),
+    );
+    write("samples/old-sample.md", kataFile("old-sample", "旧 サンプル", "deprecated"));
+    write("samples/old-extra-sample.md", kataFile("old-extra-sample", "旧: 追加", "deprecated"));
+    write("rulebooks/new-rulebook.md", rulebookFile(["deliverable_type: test"], "新 作成ルール"));
+    // 小分類を書いていない分類の非推奨の型は出さない。
+    write(
+      "rulebooks/gone-rulebook.md",
+      rulebookFile(["deliverable_type: data", "status: deprecated"], "廃止 作成ルール"),
+    );
+    write("samples/gone-sample.md", kataFile("gone-sample", "廃止 サンプル", "deprecated"));
+    const config = emptyConfig({
+      menu: [
+        {
+          text: "テスト",
+          deliverableTypes: ["test"],
+          items: [],
+          deprecated: { text: "旧（deprecated）", items: ["old"] },
+        },
+        { text: "データ", deliverableTypes: ["data"], items: ["gone"] },
+      ],
+    });
+
+    const menus = buildKataMenus(dir, config);
+
+    expect(menus.rulebooks).toEqual([
+      {
+        text: "テスト",
+        collapsed: true,
+        items: [
+          { text: "新", link: "/ja/specdojo/rulebooks/new-rulebook" },
+          {
+            text: "旧（deprecated）",
+            collapsed: true,
+            items: [{ text: "旧", link: "/ja/specdojo/rulebooks/old-rulebook" }],
+          },
+        ],
+      },
+    ]);
+    expect(menus.samples).toEqual([
+      {
+        text: "テスト",
+        collapsed: true,
+        items: [
+          {
+            text: "旧（deprecated）",
+            collapsed: true,
+            items: [
+              {
+                text: "旧",
+                link: "/ja/specdojo/samples/old-sample",
+                collapsed: true,
+                items: [{ text: "追加", link: "/ja/specdojo/samples/old-extra-sample" }],
+              },
+            ],
+          },
+        ],
+      },
+    ]);
+    expect(menus.recipes).toEqual([]);
   });
 
   it("nests rulebooks included by a single parent and extra samples under the entry", () => {
