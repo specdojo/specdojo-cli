@@ -32,6 +32,8 @@ import {
   type RegisterPaths,
   validateFields,
 } from "./core.js";
+import { ackCommittedRegisterEvents } from "./changes-cursor.js";
+import { registerChangesCommand } from "./changes-command.js";
 import { registerCreateCommands, registerUpdateCommand } from "./create-commands.js";
 import type { RegisterCommandDependencies } from "./command-types.js";
 import { normalizeRegisterTimestamp } from "./date.js";
@@ -472,6 +474,7 @@ async function commitRegisterMutation(
       );
       if (remaining.length === 0) {
         const sha = gitOutput(repoRoot, ["rev-parse", "--short", "HEAD"]).trim();
+        ackCommittedRegisterEvents(repoRoot, changed);
         process.stdout.write(`Committed: ${sha} (${ids})\n`);
         return;
       }
@@ -487,6 +490,7 @@ async function commitRegisterMutation(
     );
     if (remaining.length === 0) {
       const sha = gitOutput(repoRoot, ["rev-parse", "--short", "HEAD"]).trim();
+      ackCommittedRegisterEvents(repoRoot, changed);
       process.stdout.write(`Committed: ${sha} (${ids})\n`);
       return;
     }
@@ -844,4 +848,5 @@ export function registerRegisterCommands(program: Command): void {
   registerMaintenanceCommands(reg, REGISTER_COMMAND_DEPENDENCIES);
   registerBranchCommands(reg, REGISTER_COMMAND_DEPENDENCIES);
   registerTriageCommand(reg, REGISTER_COMMAND_DEPENDENCIES);
+  registerChangesCommand(reg);
 }
