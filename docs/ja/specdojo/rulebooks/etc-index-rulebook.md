@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:etc-index-rulebook
   type: rulebook
   deliverable_type: test
-  status: draft
+  status: deprecated
   recipe: undecided
   sample: specdojo:etc-index-sample
   template: undecided
@@ -12,6 +12,8 @@ specdojo:
 # 外部結合テストカタログ概要 作成ルール
 
 External Integration Test Catalog (ETC) Index Documentation Rules
+
+この rulebook は非推奨です。試験の型は、工程別の 13 種類から Contract-Based Testing の 5 種類の型へ組み直しました（0.18.0 から非推奨）。新しい文書は [[specdojo:cbt-policy-rulebook|テスト方針（Contract-Based Testing）作成ルール]]・[[specdojo:cbt-contracts-rulebook|契約一覧（Contract-Based Testing）作成ルール]] に従って作成してください。ファイルは既存の文書と `test-docs generate`（experimental）の生成の根拠として残し、新しい文書の根拠にしません。
 
 本ドキュメントは、外部結合テストカタログ（ETC）の概要 `etc-index` を統一形式で記述するためのルールです。
 テスト戦略・方針（`tsp-index`）に基づき、外部結合テストに共通する方針と定義を定めます。

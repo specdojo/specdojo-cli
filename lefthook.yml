@@ -71,8 +71,11 @@ pre-commit:
         - ref: project/*/sync/*
       run: npx tsx src/specdojo.ts register build
 
+    # cli には project の設定が無く、雛形（docs/ja/specdojo/templates/dct-*-template.yaml）の変更で
+    # `catalog build` が「No project specified」で失敗していた（PJR-9M2Z、PJR-KV9V の統合が止まった）。
+    # catalog-validate と同じく、project の成果物カタログだけを対象にする。
     catalog-build:
-      glob: "docs/**/dct-*.yaml"
+      glob: "docs/ja/projects/**/dct-*.yaml"
       run: npx tsx src/specdojo.ts catalog build
 
     catalog-validate:

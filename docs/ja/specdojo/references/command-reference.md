@@ -2035,6 +2035,8 @@ npx specdojo notice apply --project prj-0001 --commit
 
 `test-docs generate` は、テストのレポート（JUnit XML・Playwright の JSON レポーター）と、テストコードの tag・annotation から、テストの対象別の文書（`<level>-<term>`。例: `atc-cash-sale`）とトレースの表（`trc-requirements-to-tests`）を生成します。生成する文書の章と列は、各段の rulebook（`atc-rulebook` など）と `trc-requirements-to-tests-rulebook` に従います。
 
+これらの rulebook は、試験の型を Contract-Based Testing の 5 種類の型（[[specdojo:cbt-policy-rulebook|テスト方針（Contract-Based Testing）作成ルール]] など）へ組み直したことで非推奨（`status: deprecated`）になりました。`test-docs generate`（experimental）は、非推奨の型に従う今の形のまま残します。新しい型に合わせた生成の作り直しは、別の項目で予定しています。
+
 ```bash
 npx specdojo test-docs generate --config test-docs.yaml
 npx specdojo test-docs generate --config test-docs.yaml --check

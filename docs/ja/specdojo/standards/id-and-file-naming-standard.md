@@ -911,12 +911,7 @@ specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation
 | デザインシステム | Design System Specification | dss- | dss-common, dss-store-gui |
 | 非機能要件 | Non-Functional Requirements | nfr- | nfr-performance |
 | システム受入条件 | System Acceptance Criteria | sac- | sac-performance |
-| テスト戦略・方針 | Test Strategy and Policy | tsp- | tsp-index |
-| 単体テストカタログ | Unit Test Catalog | utc- | utc-index, utc-product-service |
-| 内部結合テストカタログ | Internal Integration Test Catalog | itc- | itc-index, itc-product-service |
-| 外部結合テストカタログ | External Integration Test Catalog | etc- | etc-index, etc-product-service |
-| 総合テストカタログ | System Test Catalog | stc- | stc-index, stc-product-service |
-| 受入テストカタログ | Acceptance Test Catalog | atc- | atc-index, atc-product-service |
+| テスト（Contract-Based Testing） | Contract-Based Testing | cbt- | cbt-policy, cbt-contracts, cbt-consistency, cbt-smoke, cbt-test-code |
 
 ### 14.3. 移行関係ドキュメント
 

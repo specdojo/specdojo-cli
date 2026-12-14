@@ -8,6 +8,10 @@ SpecDojo の利用者に影響する変更を記録します。
 
 - `specdojo doctor` が、設定の各 project の受信箱（`register build` が `generated/pjr-inbox.md` を作る判定と同じ）に未仕分けの項目があるとき、project ごとに `[!!] inbox <project-id>` の 1 行を出します。0 件の project は出さず、終了コードは変えません。受け手のオーケストレーターはセッションの始めと作業の区切りに受信箱を読み、仕分けの routine（`orchestrator inbox-triage`）は人がしばらく開かない project 向けの任意の手段に位置づけ直しました（PJR-5425）。
 
+### 非推奨
+
+- 工程別の試験の型 13 種類（`tsp-index`・`utc-index`・`utc`・`itc-index`・`itc`・`etc-index`・`etc`・`stc-index`・`stc`・`atc-index`・`atc`・`trc-requirements-to-tests`・`imp-test`）の rulebook と sample を `deprecated` にし、Contract-Based Testing の 5 種類の型（`cbt-policy`・`cbt-contracts`・`cbt-consistency`・`cbt-smoke`・`cbt-test-code`）へ切り替えました。成果物カタログの雛形 `dct-test-specs-template.yaml` は 5 種類の型で試験の成果物を宣言し、`dct-impact-analysis-template.yaml` から `imp-test` を外しました（テストへの影響は契約一覧の行とテストの見直しとして扱います）。成果物リファレンス・ドキュメントメタ情報標準・ID 命名標準・配置リファレンスの案内も新しい型に合わせました。非推奨のファイルは消さず、既存の文書と `test-docs generate`（experimental）の生成の根拠として残します。`test-docs generate` は今の形のままで、新しい型に合わせた作り直しは別の項目で扱います。既存の project は、カタログの `dct-test-specs.yaml` を雛形に合わせて切り替えてください（PJR-KV9V）。
+
 ## [0.17.1] - 2026-12-13
 
 ### 不具合修正
