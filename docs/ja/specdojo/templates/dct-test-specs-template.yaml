@@ -18,7 +18,7 @@ groups:
         name: テスト方針
         kind: work
         depends_on: []
-        overview: 契約の分け方、段と関門、テストダブルと環境、人が確かめるものを決める
+        overview: 契約の分け方、段と関門、代役と環境、人が確かめるものを決める
         path: cbt-policy.md
         rulebook: specdojo:cbt-policy-rulebook
         done_criteria:
@@ -28,7 +28,7 @@ groups:
           - text: 段と関門の条件から、先の段へ進めるかを判断できること
             roles: [PO]
             viewpoint: vp-po-decision-readiness
-          - text: 段ごとの道具・テストダブル・環境の前提が技術的な制約と合っていること
+          - text: 段ごとの道具・代役・環境の前提が技術的な制約と合っていること
             roles: [ARC]
             viewpoint: vp-arc-technical-constraints
           - text: 関門の条件が、テストのレポートや確認の記録から合否を決められる形で書かれていること
@@ -40,14 +40,14 @@ groups:
         kind: work
         depends_on:
           - cbt-policy
-        overview: テストで確かめる契約を、保証か前提か・4 階層・正本・確かめること・テストの置き場とともに 1 つの表に並べる
+        overview: テストで確かめる契約を、自分か相手か・4 階層・正本・確かめること・テストの置き場とともに 1 つの表に並べる
         path: cbt-contracts.md
         rulebook: specdojo:cbt-contracts-rulebook
         done_criteria:
           - text: 一覧の行が、正本の文書に書かれた契約を漏れなく指していること
             roles: [BA]
             viewpoint: vp-ba-requirements-completeness
-          - text: 保証と前提・4 階層の分け方が、部品と相手の境界に合っていること
+          - text: 自分の契約と相手の契約・4 階層の分け方が、部品と相手の境界に合っていること
             roles: [ARC]
             viewpoint: vp-arc-technical-constraints
           - text: 行ごとに確かめることとテストの置き場が決まり、該当なしの組に理由があること
@@ -78,12 +78,12 @@ groups:
             viewpoint: vp-qe-verifiability
 
       - local_id: cbt-smoke
-        name: smoke
+        name: 導通テスト
         kind: work
         depends_on:
           - cbt-policy
           - cbt-contracts
-        overview: 配置した環境で通しで確かめる最小の道筋と、smoke の段の関門の条件・環境とテストのデータの扱いを決める
+        overview: 配置した環境で通しで確かめる最小の道筋と、導通テストの段の関門の条件・環境とテストのデータの扱いを決める
         path: cbt-smoke.md
         rulebook: specdojo:cbt-smoke-rulebook
         done_criteria:
@@ -100,16 +100,16 @@ groups:
         depends_on:
           - cbt-policy
           - cbt-contracts
-        overview: テストの名前と契約の対応、テストダブルの扱い、相手に前提とする契約の記録の更新、状態の指定とレポートの出し方を決める
+        overview: テストの名前と契約の対応、代役の扱い、相手の契約の記録の更新、状態の指定とレポートの出し方を決める
         path: cbt-test-code.md
         rulebook: specdojo:cbt-test-code-rulebook
         done_criteria:
-          - text: 相手に前提とする契約の記録の形式と、実物と突き合わせる場所が決まっていること
+          - text: 相手の契約の記録の形式と、実物と突き合わせる場所が決まっていること
             roles: [ARC]
             viewpoint: vp-arc-technical-constraints
           - text: レポートだけで、契約の合否とテストを止めた理由を読めること
             roles: [QE]
             viewpoint: vp-qe-verifiability
-          - text: テストの名前・テストダブル・契約の記録の決まりが、テストコードを書く手順として使えること
+          - text: テストの名前・代役・契約の記録の決まりが、テストコードを書く手順として使えること
             roles: [DEV]
             viewpoint: vp-dev-implementation-readiness
