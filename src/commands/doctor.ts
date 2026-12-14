@@ -7,7 +7,7 @@ export function registerDoctorCommand(program: Command): void {
     .description("Check the prerequisites for the chosen environment (Dev Container / local, tmux)")
     .option("--devcontainer", "Check Docker and the Dev Container CLI", false)
     .option("--tmux", "Check tmux", false)
-    .action((options: DoctorOptions) => {
-      runDoctorCommand(options);
+    .action(async (options: DoctorOptions) => {
+      await runDoctorCommand(options);
     });
 }

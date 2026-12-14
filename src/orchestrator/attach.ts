@@ -53,6 +53,12 @@ export type AttachPtySpawn = (
   },
 ) => AttachPty;
 
+/** `node-pty` を読めないときの直し方。`attach` の切り替えと `doctor` が同じ文面を出す。 */
+export const NODE_PTY_FIX_HINT =
+  "no usable prebuilt binary in this environment (e.g. Alpine)? On Linux (including WSL and Dev Containers), " +
+  "install the build tools (Debian-based: sudo apt install build-essential python3), then run npm rebuild node-pty " +
+  "where specdojo is installed (reinstall specdojo if node-pty itself is absent)";
+
 /** `node-pty` を動的に読む。入っていない・ネイティブのビルドが無いときは投げる。 */
 export async function loadNodePty(): Promise<AttachPtySpawn> {
   // 型の解決に `node-pty` を要らなくするため、名前を変数で渡す（optionalDependencies）。
@@ -145,8 +151,9 @@ export async function runOrchestratorAttach(
     stderr: process.stderr,
   };
   const signalProcess = options.signalProcess ?? process;
-  const fallback = async (reason: string): Promise<number> => {
+  const fallback = async (reason: string, hint?: string): Promise<number> => {
     terminal.stderr.write(`${LABEL} ${reason}; launching without notifications\n`);
+    if (hint) terminal.stderr.write(`${LABEL} -> ${hint}\n`);
     return await runOrchestratorLaunch(launch, options.spawnProcess ?? spawn, signalProcess);
   };
 
@@ -157,7 +164,11 @@ export async function runOrchestratorAttach(
   try {
     ptySpawn = await (options.loadPty ?? loadNodePty)();
   } catch (error) {
-    return await fallback(`node-pty is not available (${errorMessage(error)})`);
+    // 読み込みの誤りは require の積み上げを含むため、1 行目だけを示す。
+    return await fallback(
+      `node-pty is not available (${errorMessage(error).split(/\r?\n/u)[0]}), so register changes will not be notified`,
+      NODE_PTY_FIX_HINT,
+    );
   }
 
   const now = options.now ?? Date.now;

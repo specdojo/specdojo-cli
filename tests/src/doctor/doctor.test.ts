@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatDoctorReport,
+  nodePtyDoctorCheck,
   runDoctorChecks,
   type CommandRunner,
   type DoctorContext,
@@ -106,6 +107,21 @@ describe("runDoctorChecks", () => {
     const checks = runDoctorChecks({}, context(BASE, { os: "wsl", cwd: "/mnt/c/work/project" }));
 
     expect(status(checks, "WSL path")).toBe("warn");
+  });
+});
+
+describe("nodePtyDoctorCheck", () => {
+  it("is ok when node-pty can be loaded", async () => {
+    const check = await nodePtyDoctorCheck(() => Promise.resolve(() => undefined));
+    expect(check).toMatchObject({ name: "node-pty", status: "ok" });
+  });
+
+  it("only warns with the fix when node-pty cannot be loaded", async () => {
+    const check = await nodePtyDoctorCheck(() => Promise.reject(new Error("Cannot find module")));
+    expect(check).toMatchObject({ name: "node-pty", status: "warn" });
+    const report = formatDoctorReport([check]);
+    expect(report).toContain("npm rebuild node-pty");
+    expect(report).toContain("All required prerequisites are in place.");
   });
 });
 

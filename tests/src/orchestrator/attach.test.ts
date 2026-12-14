@@ -669,10 +669,19 @@ describe("runOrchestratorAttach fallback", () => {
       loadPty: () => Promise.reject(new Error("Cannot find module 'node-pty'")),
     });
     await vi.waitFor(() => expect(run.spawnProcess).toHaveBeenCalled());
-    expect(run.stderr.write).toHaveBeenCalledTimes(1);
+    expect(run.stderr.write).toHaveBeenCalledTimes(2);
     expect(run.stderr.write).toHaveBeenCalledWith(
       expect.stringContaining("node-pty is not available"),
     );
+    expect(run.stderr.write).toHaveBeenCalledWith(
+      expect.stringContaining("register changes will not be notified"),
+    );
+    for (const text of [
+      "Alpine",
+      "sudo apt install build-essential python3",
+      "npm rebuild node-pty",
+    ])
+      expect(run.stderr.write).toHaveBeenCalledWith(expect.stringContaining(text));
     expect(run.spawnProcess).toHaveBeenCalledWith("claude", ["--agent", "specdojo-orchestrator"], {
       cwd: "/workspace/project",
       env: testLaunch.env,
