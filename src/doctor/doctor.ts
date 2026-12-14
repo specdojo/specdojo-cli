@@ -9,6 +9,7 @@ import { existsSync } from "node:fs";
 import { detectHostOs, hostOsLabel, type HostOs } from "../init/environment.js";
 import { defaultNoticeSource, evaluateRepositoryNotices } from "../notice/command.js";
 import { pendingNotices, type NoticeEvaluation } from "../notice/notice.js";
+import { loadNodePty, NODE_PTY_FIX_HINT } from "../orchestrator/attach.js";
 import { platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
 import { collectRegisterInboxEntries, REGISTER_INBOX_VIEW } from "../register/inbox.js";
 import { loadRegisterItems, resolveRegisterPaths } from "../register/register.js";
@@ -257,6 +258,26 @@ function collectInboxChecks(): DoctorCheck[] {
   }
 }
 
+/**
+ * `orchestrator attach` の通知に要る `node-pty` を読めるか確かめる（PJR-V01A）。
+ * `optionalDependencies` のため、読めなくても警告にとどめ、終了コードは変えない。
+ */
+export async function nodePtyDoctorCheck(
+  loadPty: () => Promise<unknown> = loadNodePty,
+): Promise<DoctorCheck> {
+  try {
+    await loadPty();
+    return { name: "node-pty", status: "ok", detail: "loadable" };
+  } catch {
+    return {
+      name: "node-pty",
+      status: "warn",
+      detail: "cannot be loaded; orchestrator attach will not notify register changes",
+      hint: NODE_PTY_FIX_HINT,
+    };
+  }
+}
+
 const MARK: Record<CheckStatus, string> = { ok: "ok", missing: "NG", warn: "!!", info: "--" };
 
 export function formatDoctorReport(checks: DoctorCheck[]): string {
@@ -275,9 +296,10 @@ export function formatDoctorReport(checks: DoctorCheck[]): string {
 }
 
 /** `specdojo doctor` の本体。検査の結果を出力し、欠けた前提があれば終了コードを 1 にする。 */
-export function runDoctorCommand(options: DoctorOptions): void {
+export async function runDoctorCommand(options: DoctorOptions): Promise<void> {
   const checks = [
     ...runDoctorChecks(options, defaultDoctorContext()),
+    await nodePtyDoctorCheck(),
     ...collectNoticeChecks(),
     ...collectInboxChecks(),
   ];
