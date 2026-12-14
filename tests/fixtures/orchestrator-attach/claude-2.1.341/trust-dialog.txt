@@ -1,0 +1,22 @@
+7[r8[?25h[?25l[?2004h[?2031h[?1004h[<u[>5u[>4;2m
+[38;5;220m────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────[39m
+[2G[38;5;220m[1mAccessing[12Gworkspace:[22m[39m
+
+[2G[1m/tmp/claude-1000/s/918957139859/scratchpad/ptycap/work[22m
+
+[2GQuick[8Gsafety[15Gcheck:[22GIs[25Gthis[30Ga[32Gproject[40Gyou[44Gcreated[52Gor[55Gone[59Gyou[63Gtrust?[70G(Like[76Gyour[81Gown[85Gcode,[91Ga[93Gwell-known[104Gopen[109Gsource
+[2Gproject,[11Gor[14Gwork[19Gfrom[24Gyour[29Gteam).[36GIf[39Gnot,[44Gtake[49Ga[51Gmoment[58Gto[61Greview[68Gwhat's[75Gin[78Gthis[83Gfolder[90Gfirst.
+
+[2GClaude[9GCode'll[17Gbe[20Gable[25Gto[28Gread,[34Gedit,[40Gand[44Gexecute[52Gfiles[58Ghere.
+
+[2G]8;id=zaxmda;https://code.claude.com/docs/en/security[38;5;246mSecurity guide[39m]8;;
+
+[2GThis[7Gfolder[14Gis[17Gpart[22Gof[25Gthe[29Grepository[40Gat:
+[2G[1m/tmp[22m
+[2GSaying[9Gyes[13Gtrusts[20Gthat[25Gwhole[31Grepository,[43Gincluding[53Ganything[62Gadded[68Gthere[74Glater,[81Gand[85Gits[89Gsettings[98Gcan[102Grun[106Gcommands.
+
+[2G[38;5;153m❯[4GNo,[8Gexit[39m
+[4GYes,[9GI[11Gtrust[17Gthis[22Gfolder[29Gand[33Gits[37Grepository
+
+[2G[38;5;246menter[8Gto[11Gconfirm[19G·[21Gesc[25Gto[28Gcancel[39m
+[1C[4APtmux;]11;?\[>0q[?u]7501;?[c[c]11;?[c
