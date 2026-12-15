@@ -28,7 +28,7 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 不具合修正
 
-- 別のリポジトリに同じ ID の project があるとき、受信箱と起票元の参照で、どのリポジトリからの起票かを区別できるようにしました（PJR-ERGC）。
+- 別のリポジトリにある同じ ID の project から `external_projects` の別名で起票した項目を、受け手の項目と区別できるようにしました。`register add` は起票元のリポジトリの名前を add event の `origin_repository` に残し、受け手の受信箱（`generated/pjr-inbox.md`）に載せます。起票元は受け手の `external_projects` の別名か、`<project-id>@<repository>` で表示します。呼び出し元の項目への `--from <project-id>:PJR-XXXX` は、相手の `external_projects` で呼び出し元を指す別名へ置き換えて渡します。別名が無いときは起票前に止まります。文書サイトの wikilink は `[[<別名>:<id>]]` で相手の文書を引けます。手元と相手の両方にある project 修飾の id には曖昧の警告を出します。`origin_repository` の無い今までの記録は、従来どおり読めます。相手の CLI が `--origin-repository` を持たない版のときは、警告して渡しません（PJR-ERGC）。
 
 ## [0.17.1] - 2026-12-13
 
