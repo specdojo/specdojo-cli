@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type * as PlatformSpawnModule from "../../../src/shared/platform-spawn.js";
 import { parseApprovalRef } from "../../../src/coordinator/approval.js";
 import {
   isCoordinatorGrantEvent,
@@ -28,6 +29,16 @@ import {
   resolveCoordinatorLimits,
   validateCoordinatorDeclarations,
 } from "../../../src/shared/coordinator-config.js";
+
+// Windows では製品が相手の起動を `cmd.exe /d /s /c "…"` へ包み直し、偽の実行役が引数を読めない。
+// 包み直しは別のテストで確かめるため、ここでは platform に依らず包み直さない形に固定する。
+vi.mock("../../../src/shared/platform-spawn.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof PlatformSpawnModule>();
+  return {
+    ...actual,
+    platformSpawn: (command: string, args: readonly string[]) => ({ command, args: [...args] }),
+  };
+});
 
 // PJR-4H83: 承認つきの autopilot の付与。純粋な判定と、別のリポジトリへの委譲の引数を確かめる。
 // 付与の全体（承認・要約値・期限・計画の表・上限）は grant.integration.test.ts で確かめる。
