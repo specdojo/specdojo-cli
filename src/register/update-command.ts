@@ -22,7 +22,16 @@ import {
 import type { RegisterCommandDependencies } from "./command-types.js";
 import type { RegisterBatchSection } from "./batch.js";
 import { validateRegisterApproachTargetsForProject } from "./approach.js";
-import { normalizeDependsOn, validateRegisterDependencies } from "./dependency.js";
+import { isAutopilotOnlyUpdate } from "./autopilot-update.js";
+import { checkAutopilotApproval, parseApprovalRef } from "../coordinator/approval.js";
+import { delegateExternalRegisterUpdate } from "./external-project.js";
+import { loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import { COORDINATOR_REGISTER_ACTOR } from "../shared/specdojo-members.js";
+import {
+  normalizeDependsOn,
+  registerDependencyBlockReason,
+  validateRegisterDependencies,
+} from "./dependency.js";
 import { normalizeDerivedFrom, validateDerivedFrom } from "./derivation.js";
 import { validateRegisterDomains, validateRegisterStartOn, validateRegisterTrack } from "./epic.js";
 import { isAuthoringApproach } from "../kata/authoring.js";
@@ -51,6 +60,7 @@ const UPDATE_ITEM_OPTIONS = [
   "conclusion",
   "blockReason",
   "autopilot",
+  "approvalRef",
   "targetPath",
   "targetRulebook",
   "approach",
@@ -122,6 +132,10 @@ export function registerUpdateCommand(
   updateCmd.option(
     "--autopilot <approval>",
     "Night orchestrator approval: approved, or - to revoke",
+  );
+  updateCmd.option(
+    "--approval-ref <project:PJR-XXXX>",
+    "Approved execution plan behind --autopilot approved (<coordinated_by.project>:PJR-XXXX); required with --by coordinator-orchestrator, checked before writing and recorded in the event",
   );
   updateCmd.option("--target-path <path>", "Replace deliverable path; use - to remove");
   updateCmd.option(
@@ -247,6 +261,46 @@ export function registerUpdateCommand(
         "workMemo",
         "workEdit",
       ].some((key) => opts[key] !== undefined);
+      // 予約名の許す操作の判定用。autopilot だけを変える update かどうか（変更前の早い段で拒否する）。
+      const autopilotOnly = isAutopilotOnlyUpdate(opts);
+      const updateOperation = { command: "update", itemType: item.type, autopilotOnly };
+      const actor = registerEventActor(opts, updateOperation);
+      // 承認つきの autopilot（PJR-4H83）。参照の形と組み合わせを確かめ、相手の側の検査を記帳の前に行う。
+      const approvalRef =
+        typeof opts.approvalRef === "string" ? opts.approvalRef.trim() : undefined;
+      if (approvalRef !== undefined) {
+        if (opts.autopilot !== "approved" || !autopilotOnly) {
+          throw new Error(
+            "--approval-ref can only be used with --autopilot approved (plus --by, --reason and commit options)",
+          );
+        }
+        parseApprovalRef(approvalRef);
+      }
+      if (actor === COORDINATOR_REGISTER_ACTOR && opts.autopilot === "approved" && !approvalRef) {
+        throw new Error(
+          `--by ${COORDINATOR_REGISTER_ACTOR} requires --approval-ref <project>:PJR-XXXX ` +
+            `(an approved execution plan) to set --autopilot approved`,
+        );
+      }
+      if (approvalRef) {
+        const rootDir = specdojoRootDir();
+        const { config, configPath } = loadConfig(rootDir);
+        if (!config) throw new Error(`register commands require ${configPath}`);
+        const errors = checkAutopilotApproval({
+          rootDir,
+          config,
+          projectId: paths.projectId,
+          item,
+          approvalRef,
+          blockReason: registerDependencyBlockReason(paths, item),
+        });
+        if (errors.length > 0) {
+          throw new Error(
+            `Refused --autopilot approved for ${item.id} with --approval-ref ${approvalRef}:\n` +
+              errors.map((message) => `  - ${message}`).join("\n"),
+          );
+        }
+      }
       if (!hasUpdates) {
         throw new Error(
           "At least one field option must be specified (--track, --domain, --title, --description, --priority, --difficulty, --owner, --due, --start-on, --conclusion, --block-reason, --autopilot, --approach, --target, --source, --input, --from, --depends-on, --commit-type, --commit-scope, --topic, --section, --section-file, --append, --append-file, --work-row, --work-add)",
@@ -634,7 +688,7 @@ export function registerUpdateCommand(
           ...(opts.title !== undefined ? { title: opts.title } : {}),
           ...(opts.description !== undefined ? { description: opts.description } : {}),
           ...(sectionUpdates.length > 0 ? { sections: sectionUpdates } : {}),
-          actor: registerEventActor(opts),
+          actor: registerEventActor(opts, updateOperation),
           reason: opts.reason?.trim() || "",
         });
         return { id: item.id, title: updated.title };
@@ -661,8 +715,9 @@ export function registerUpdateCommand(
             }
           : {}),
         eventAction: "update",
-        eventActor: registerEventActor(opts),
+        eventActor: actor,
         eventReason: opts.reason?.trim() || ticketAction || "fields updated",
+        ...(approvalRef ? { approvalRef } : {}),
       });
       return { id: item.id, title: updated.title };
     };
@@ -682,6 +737,13 @@ export function registerUpdateCommand(
     }
     if (opts.id === undefined) {
       printCommandError(new Error("required option '--id <id>' not specified (or use --batch)"));
+      return;
+    }
+    // 別のリポジトリの project への統括の付与は、相手の CLI に委ねる（PJR-4H83）。
+    try {
+      if (delegateExternalRegisterUpdate(opts)) return;
+    } catch (error) {
+      printCommandError(error);
       return;
     }
     await runRegisterMutation("update", opts, buildUpdateMutation(opts, callerDirectory));

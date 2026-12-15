@@ -2,10 +2,14 @@
 specdojo:
   id: specdojo:test-document-scope-standard
   type: standard
-  status: draft
+  status: deprecated
 ---
 
 # テストドキュメントスコープ定義標準
+
+本標準は、試験の型を Contract-Based Testing に組み直したため、2026-12-15 に非推奨としました。工程別の試験の型 13 種類（`tsp-index`・`*c-index`・`*c-<term>` など）の書き分けを定めたもので、旧試験の型が参照する責務の境界を保つため、本文を残します。新しい文書には適用しません。
+
+Contract-Based Testing の型の文書の書き分けは、[[specdojo:cbt-policy-rulebook|テスト方針（Contract-Based Testing）作成ルール]] と各型の rulebook の「位置づけ」に従ってください。後続の型は、[[specdojo:cbt-contracts-rulebook|契約一覧]]・[[specdojo:cbt-consistency-rulebook|契約の整合性の確認]]・[[specdojo:cbt-smoke-rulebook|導通テスト]]・[[specdojo:cbt-test-code-rulebook|テストの実装]]です。
 
 ## 1. 目的
 

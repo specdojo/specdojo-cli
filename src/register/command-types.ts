@@ -113,7 +113,10 @@ export type RegisterCommandDependencies = {
       | ((context: RegisterMutationContext) => RegisterMutationResult)
       | readonly ((context: RegisterMutationContext) => RegisterMutationResult)[],
   ) => Promise<void>;
-  registerEventActor: (opts: { by?: string; project?: string }) => string;
+  registerEventActor: (
+    opts: { by?: string; project?: string },
+    operation?: { command: string; itemType?: string; autopilotOnly?: boolean },
+  ) => string;
   loadRegisterItems: (paths: RegisterPaths) => RegisterItemView[];
   loadItemForUpdate: (
     paths: RegisterPaths,

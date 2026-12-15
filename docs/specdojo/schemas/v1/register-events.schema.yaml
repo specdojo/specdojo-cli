@@ -141,9 +141,28 @@ $defs:
         type: string
         pattern: "^[a-z0-9][a-z0-9-]{0,62}$"
         description: "Project ID that added this item from another project. Recorded only on add events."
-    if:
-      required: [origin_project]
-    then:
-      properties:
-        action:
-          const: add
+      origin_repository:
+        type: string
+        pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$"
+        description: "Repository name (directory name of the main working tree) of origin_project when the item came from another repository. Recorded only together with origin_project."
+      approval_ref:
+        type: string
+        pattern: "^[a-z0-9][a-z0-9-]{0,99}:PJR-[0-9ABCDEFGHJKMNPQRSTVWXYZ]{4}$"
+        description: "Approved execution plan that authorized setting autopilot to approved, as <coordinated_by.project>:PJR-XXXX seen from this project. Recorded only on update events."
+    allOf:
+      - if:
+          required: [approval_ref]
+        then:
+          properties:
+            action:
+              const: update
+      - if:
+          required: [origin_project]
+        then:
+          properties:
+            action:
+              const: add
+      - if:
+          required: [origin_repository]
+        then:
+          required: [origin_project]

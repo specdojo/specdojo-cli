@@ -25,12 +25,14 @@ Non-Functional Requirements Availability Documentation Rules
 
 ## 2. 位置づけと用語定義
 
+NFR の検証は、[[specdojo:nfr-index-rulebook|非機能要件インデックス 作成ルール]] の「関連ドキュメント導線」に従い、`cbt-contracts` の「サービスの品質」の行と、その行のテストへ接続する。
+
 ### 2.1. 位置づけ
 
 - `nfr-index`：NFR全体の入口
-- `sac-*` / `stc-*`：可用性要件の合否判定基準と試験
+- `sac-*` / `cbt-contracts`：可用性要件の受入条件と、サービスの品質の契約・復旧試験への索引
 - `opd-*` / `opr-*`：障害対応・復旧手順
-- 基準値を変更したときは、`sac-*` / `stc-*` の判定基準と `opr-*` の復旧手順を見直す。
+- 基準値を変更したときは、`sac-*` の判定基準、`cbt-contracts` の該当行とテスト、`opr-*` の復旧手順を見直す。
 
 ### 2.2. 用語定義
 
@@ -122,7 +124,7 @@ Non-Functional Requirements Availability Documentation Rules
 ### 6.5. 関連ドキュメント導線
 
 - 「位置づけ」の文書と設計判断の `dec-*` を、種別・ドキュメントID・目的の表で紐づける。
-- 基準値を変えたときに見直す `sac-*` / `stc-*` / `opr-*` が分かるようにする。
+- 基準値を変えたときに見直す `sac-*` / `cbt-contracts` / `opr-*` が分かるようにする。
 - 未作成の文書はバッククォートで仮置きする。
 
 判断基準: 各要件の検証先と復旧手順へ辿れること。

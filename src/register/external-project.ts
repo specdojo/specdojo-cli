@@ -1,15 +1,28 @@
 import { spawnSync, type SpawnSyncReturns } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { repositoryIdentityRoot } from "../shared/local-config.js";
 import { binShimName, platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
+import { COORDINATOR_REGISTER_ACTOR } from "../shared/specdojo-members.js";
 import { dump } from "../shared/yaml.js";
+import { isCoordinatorAutopilotUpdate } from "./autopilot-update.js";
 import { loadRegisterBatch } from "./batch.js";
+import { registerOriginRepositoryName } from "./events.js";
 import {
   isProjectSyncEnabled,
   loadConfig,
   requireExternalProjectRoot,
+  resolveExternalProjectRoot,
   specdojoRootDir,
+  type SpecDojoConfig,
   type SpecDojoExternalProjectConfig,
 } from "../shared/specdojo-config.js";
 
@@ -50,6 +63,7 @@ export type ExternalRegisterAddOptions = {
   by?: string;
   reason?: string;
   originProject?: string;
+  originRepository?: string;
   force?: boolean;
   dryRun?: boolean;
   commit?: boolean;
@@ -66,10 +80,39 @@ function addValue(args: string[], flag: string, value: string | undefined): void
   if (value !== undefined) args.push(flag, value);
 }
 
-function rewriteExternalDerivedFrom(value: string, alias: string, projectId: string): string {
+/**
+ * 呼び出し元の project のうち、相手のリポジトリにも同じ ID の project があるもの（PJR-ERGC）。
+ * 値は相手の `external_projects` で呼び出し元のリポジトリのその project を指す別名で、無ければ
+ * undefined。`<project>:PJR-XXXX` のままでは相手が自分の項目として読むため、別名へ書き換える。
+ */
+export type ShadowedCallerProjects = ReadonlyMap<string, string | undefined>;
+
+/**
+ * `--from`・`--depends-on` の参照を相手から見た形にする。呼び出し元の別名（`<alias>:PJR-XXXX`）は
+ * 相手の実 project ID へ、相手にも同じ ID がある呼び出し元の project（`<project>:PJR-XXXX`）は相手の
+ * 別名へ置き換える。相手に別名が無い場合は、相手の項目と取り違えるため止める。
+ */
+export function rewriteExternalRegisterItemRef(
+  value: string,
+  alias: string,
+  projectId: string,
+  shadowed: ShadowedCallerProjects = new Map(),
+): string {
   const separator = value.indexOf(":");
-  if (separator <= 0 || value.slice(0, separator) !== alias) return value;
-  return `${projectId}:${value.slice(separator + 1)}`;
+  if (separator <= 0) return value;
+  const namespace = value.slice(0, separator);
+  const rest = value.slice(separator + 1);
+  if (namespace === alias) return `${projectId}:${rest}`;
+  if (!shadowed.has(namespace)) return value;
+  const returnAlias = shadowed.get(namespace);
+  if (!returnAlias) {
+    throw new Error(
+      `Cannot forward ${value} to external project ${alias}: its repository also has a project ` +
+        `${namespace}, so it would read the item as its own. Declare this repository in the ` +
+        `target's external_projects (project_id "${namespace}") and retry.`,
+    );
+  }
+  return `${returnAlias}:${rest}`;
 }
 
 /** Build the target CLI invocation without exposing the caller's local alias to the target. */
@@ -77,7 +120,10 @@ export function buildExternalRegisterAddArgs(
   alias: string,
   externalProject: SpecDojoExternalProjectConfig,
   opts: ExternalRegisterAddOptions,
+  shadowed: ShadowedCallerProjects = new Map(),
 ): string[] {
+  const rewriteRef = (value: string): string =>
+    rewriteExternalRegisterItemRef(value, alias, externalProject.project_id, shadowed);
   if (!opts.batch && (!opts.type || !opts.title)) {
     throw new Error("External register add requires --type and --title (or --batch).");
   }
@@ -119,19 +165,9 @@ export function buildExternalRegisterAddArgs(
     for (const input of opts.input ?? []) addValue(args, "--input", input);
     for (const target of opts.target ?? []) addValue(args, "--target", target);
     for (const source of opts.source ?? []) addValue(args, "--source", source);
-    for (const source of opts.from ?? []) {
-      addValue(
-        args,
-        "--from",
-        rewriteExternalDerivedFrom(source, alias, externalProject.project_id),
-      );
-    }
+    for (const source of opts.from ?? []) addValue(args, "--from", rewriteRef(source));
     for (const predecessor of opts.dependsOn ?? []) {
-      addValue(
-        args,
-        "--depends-on",
-        rewriteExternalDerivedFrom(predecessor, alias, externalProject.project_id),
-      );
+      addValue(args, "--depends-on", rewriteRef(predecessor));
     }
     addValue(args, "--id", opts.id);
     addValue(args, "--topic", opts.topic);
@@ -139,6 +175,7 @@ export function buildExternalRegisterAddArgs(
   addValue(args, "--by", opts.by);
   addValue(args, "--reason", opts.reason);
   addValue(args, "--origin-project", opts.originProject);
+  addValue(args, "--origin-repository", opts.originRepository);
   if (opts.force) args.push("--force");
   if (opts.dryRun) args.push("--dry-run");
   args.push("--commit");
@@ -201,6 +238,224 @@ function targetSpecdojoExecutable(repoRoot: string): { command: string; args: st
     `External project repository does not have SpecDojo installed: ${executable}. ` +
       `Install specdojo ${MINIMUM_EXTERNAL_REGISTER_VERSION} or newer in that repository.`,
   );
+}
+
+/** 主の作業ツリーの実パス（linked worktree は主の作業ツリーへ、symlink は実パスへ寄せる）。 */
+export function realRepositoryRoot(rootDir: string): string {
+  const root = repositoryIdentityRoot(rootDir);
+  try {
+    return realpathSync(root);
+  } catch {
+    return root;
+  }
+}
+
+/** 2 つの場所が同じリポジトリか（linked worktree は主の作業ツリーで、symlink は実パスで比べる）。 */
+export function sameRepository(left: string, right: string): boolean {
+  return realRepositoryRoot(left) === realRepositoryRoot(right);
+}
+
+/** add event の `origin_repository` に残すリポジトリの名前（主の作業ツリーのディレクトリ名）。 */
+export function repositoryName(rootDir: string): string {
+  return registerOriginRepositoryName(basename(realRepositoryRoot(rootDir)));
+}
+
+/**
+ * 呼び出し元の project のうち相手のリポジトリにも同じ ID があるものを、相手の `external_projects`
+ * で呼び出し元のリポジトリのその project を指す別名へ引く。別名が無ければ値は undefined。
+ */
+export function shadowedCallerProjects(
+  callerRoot: string,
+  callerConfig: Pick<SpecDojoConfig, "projects">,
+  targetRoot: string,
+  targetConfig: Pick<SpecDojoConfig, "projects" | "external_projects"> | null | undefined,
+): Map<string, string | undefined> {
+  const shadowed = new Map<string, string | undefined>();
+  if (!targetConfig) return shadowed;
+  const caller = realRepositoryRoot(callerRoot);
+  for (const projectId of Object.keys(callerConfig.projects)) {
+    if (!Object.hasOwn(targetConfig.projects, projectId)) continue;
+    const returnAlias = Object.entries(targetConfig.external_projects ?? {}).find(
+      ([, project]) =>
+        project.project_id === projectId &&
+        realRepositoryRoot(resolveExternalProjectRoot(targetRoot, project)) === caller,
+    )?.[0];
+    shadowed.set(projectId, returnAlias);
+  }
+  return shadowed;
+}
+
+/** 相手の CLI の help にオプションがあるか。版の番号ではなく実際の入口で確かめる。 */
+function targetSupportsOption(
+  runTarget: (args: readonly string[]) => SpawnSyncReturns<string>,
+  command: readonly string[],
+  option: string,
+): boolean {
+  const help = runTarget([...command, "--help"]);
+  return !help.error && help.status === 0 && `${help.stdout ?? ""}`.includes(option);
+}
+
+export type ExternalRegisterUpdateOptions = {
+  project?: string;
+  id?: string;
+  autopilot?: string;
+  approvalRef?: string;
+  by?: string;
+  reason?: string;
+  dryRun?: boolean;
+  commit?: boolean;
+  message?: readonly string[];
+} & Record<string, unknown>;
+
+/**
+ * 承認の参照（`<呼び出し元の project>:PJR-XXXX`）を相手から見た形にする。相手が別のリポジトリなら、
+ * 相手の `external_projects` のうち呼び出し元のリポジトリのその project を指す別名へ書き換える。
+ * 別名が無ければ相手は参照を引けないため止める。同じリポジトリなら書き換えない。
+ */
+export function rewriteApprovalRefForTarget(
+  approvalRef: string,
+  callerRoot: string,
+  callerConfig: Pick<SpecDojoConfig, "projects">,
+  targetRoot: string,
+  targetConfig: Pick<SpecDojoConfig, "external_projects"> | null | undefined,
+): string {
+  const separator = approvalRef.indexOf(":");
+  if (separator <= 0 || sameRepository(callerRoot, targetRoot)) return approvalRef;
+  const namespace = approvalRef.slice(0, separator);
+  if (!Object.hasOwn(callerConfig.projects, namespace)) return approvalRef;
+  const caller = realRepositoryRoot(callerRoot);
+  const alias = Object.entries(targetConfig?.external_projects ?? {}).find(
+    ([, project]) =>
+      project.project_id === namespace &&
+      realRepositoryRoot(resolveExternalProjectRoot(targetRoot, project)) === caller,
+  )?.[0];
+  if (!alias) {
+    throw new Error(
+      `Cannot forward --approval-ref ${approvalRef}: the target repository ${targetRoot} has no ` +
+        `external_projects alias for project ${namespace} in this repository. Declare it and set ` +
+        `coordinated_by.project to that alias.`,
+    );
+  }
+  return `${alias}${approvalRef.slice(separator)}`;
+}
+
+/** 委ねる `register update` の引数。項目の値は autopilot と承認の参照だけを渡す。 */
+export function buildExternalRegisterUpdateArgs(
+  externalProject: SpecDojoExternalProjectConfig,
+  opts: ExternalRegisterUpdateOptions,
+): string[] {
+  if (!opts.id || opts.autopilot === undefined) {
+    throw new Error("External register update requires --id and --autopilot.");
+  }
+  const args = [
+    "register",
+    "update",
+    "--project",
+    externalProject.project_id,
+    "--id",
+    opts.id,
+    "--autopilot",
+    opts.autopilot,
+  ];
+  addValue(args, "--approval-ref", opts.approvalRef);
+  addValue(args, "--by", opts.by);
+  addValue(args, "--reason", opts.reason);
+  if (opts.dryRun) args.push("--dry-run");
+  args.push("--commit");
+  for (const paragraph of externalCommitMessageParagraphs(opts.message)) {
+    addValue(args, "--message", paragraph);
+  }
+  return args;
+}
+
+/**
+ * `--project` が `external_projects` の別名を指す `register update` を相手の CLI に委ねる（PJR-4H83）。
+ * 委ねるのは統括の付与（`--by coordinator-orchestrator` の autopilot だけの update）だけで、ほかの
+ * update は false を返し、今までどおりの拒否に任せる。相手の CLI が `--approval-ref` を持たなければ、
+ * 警告して付与そのものを渡さず、終了コード 1 にする（`coordinator grant` ではその項目が `refused`）。
+ * 承認の参照の無い `--autopilot approved` は送り出さない。
+ */
+export function delegateExternalRegisterUpdate(
+  opts: ExternalRegisterUpdateOptions,
+  run: SpawnSync = spawnSync as SpawnSync,
+): boolean {
+  const alias = opts.project?.trim();
+  if (!alias) return false;
+  const rootDir = specdojoRootDir();
+  const { config, configPath } = loadConfig(rootDir);
+  if (!config) throw new Error(`register commands require specdojo.config.json (${configPath})`);
+  const externalProject = config.external_projects?.[alias];
+  if (!externalProject || !isCoordinatorAutopilotUpdate("update", opts)) return false;
+  if (!opts.commit) {
+    throw new Error(
+      `Cross-repository register update for external project ${alias} requires --commit.`,
+    );
+  }
+  // 承認の参照の無い `--autopilot approved` は、相手の CLI の版にかかわらず送り出さない。
+  if (opts.autopilot === "approved" && !opts.approvalRef?.trim()) {
+    throw new Error(
+      `--by ${COORDINATOR_REGISTER_ACTOR} requires --approval-ref <project>:PJR-XXXX ` +
+        `(an approved execution plan) to set --autopilot approved`,
+    );
+  }
+
+  const repoRoot = requireExternalProjectRoot(rootDir, alias, externalProject);
+  const executable = targetSpecdojoExecutable(repoRoot);
+  const runTarget = (args: readonly string[]): SpawnSyncReturns<string> => {
+    const invocation = platformSpawn(executable.command, [...executable.args, ...args]);
+    return run(invocation.command, invocation.args, {
+      cwd: repoRoot,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+      ...platformSpawnOptions(invocation),
+    });
+  };
+  const versionResult = runTarget(["--version"]);
+  if (versionResult.error || versionResult.status !== 0) {
+    const detail =
+      versionResult.error?.message ??
+      `${versionResult.stderr ?? versionResult.stdout ?? ""}`.trim();
+    throw new Error(
+      `Failed to inspect SpecDojo version in external project ${alias}` +
+        (detail ? `: ${detail}` : "."),
+    );
+  }
+  const version = `${versionResult.stdout ?? ""}`.trim();
+  if (!supportsExternalRegister(version)) {
+    throw new Error(
+      `External project ${alias} uses SpecDojo ${version || "with an unknown version"}; ` +
+        `${MINIMUM_EXTERNAL_REGISTER_VERSION} or newer is required for cross-project register update.`,
+    );
+  }
+  const targetConfig = loadConfig(repoRoot).config;
+  const forwarded: ExternalRegisterUpdateOptions = { ...opts };
+  if (opts.approvalRef) {
+    if (!targetSupportsOption(runTarget, ["register", "update"], "--approval-ref")) {
+      // 参照を外して渡すと、相手の古い CLI は承認の検査なしに記帳する。付与そのものを渡さない。
+      process.stderr.write(
+        `WARN: external project ${alias} uses SpecDojo ${version}, which does not know ` +
+          `--approval-ref; the grant for ${opts.id ?? "the item"} is not passed. ` +
+          `Update SpecDojo in ${alias} and retry.\n`,
+      );
+      process.exitCode = 1;
+      return true;
+    }
+    forwarded.approvalRef = rewriteApprovalRefForTarget(
+      opts.approvalRef,
+      rootDir,
+      config,
+      repoRoot,
+      targetConfig,
+    );
+  }
+  const result = runTarget(buildExternalRegisterUpdateArgs(externalProject, forwarded));
+  if (result.error) {
+    throw new Error(`Failed to run SpecDojo in external project ${alias}: ${result.error.message}`);
+  }
+  if (result.stdout) process.stdout.write(result.stdout);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.status !== 0) process.exitCode = result.status ?? 1;
+  return true;
 }
 
 /**
@@ -272,7 +527,8 @@ export function delegateExternalRegisterAdd(
         `${MINIMUM_EXTERNAL_REGISTER_VERSION} or newer is required for cross-project register add.`,
     );
   }
-  const targetProject = loadConfig(repoRoot).config?.projects[externalProject.project_id];
+  const targetConfig = loadConfig(repoRoot).config;
+  const targetProject = targetConfig?.projects[externalProject.project_id];
   if (
     isProjectSyncEnabled(targetProject) &&
     !versionAtLeast(version, MINIMUM_EXTERNAL_REGISTER_SYNC_VERSION)
@@ -289,15 +545,42 @@ export function delegateExternalRegisterAdd(
     );
   }
 
-  let originForwarded = opts;
-  if (opts.originProject && !versionAtLeast(version, MINIMUM_EXTERNAL_ORIGIN_VERSION)) {
+  // 相手が別のリポジトリなら、起票元のリポジトリを渡し、相手にも同じ ID がある呼び出し元の
+  // project への参照を相手の別名へ書き換える（PJR-ERGC）。同じリポジトリ（path: "."）なら、
+  // 同じ project への起票を起票元として残さない。
+  const otherRepository = !sameRepository(rootDir, repoRoot);
+  const shadowed = otherRepository
+    ? shadowedCallerProjects(rootDir, config, repoRoot, targetConfig)
+    : new Map<string, string | undefined>();
+  let originForwarded: ExternalRegisterAddOptions = { ...opts };
+  delete originForwarded.originRepository;
+  if (opts.originProject && otherRepository) {
+    originForwarded.originRepository = opts.originRepository?.trim() || repositoryName(rootDir);
+  } else if (opts.originProject === externalProject.project_id) {
+    delete originForwarded.originProject;
+  }
+  if (originForwarded.originProject && !versionAtLeast(version, MINIMUM_EXTERNAL_ORIGIN_VERSION)) {
     // 古い相手は --origin-project を知らず起票ごと失敗するため、起票元を渡さずに続ける。
     process.stderr.write(
       `WARN: external project ${alias} uses SpecDojo ${version}; the origin project is not recorded ` +
         `(${MINIMUM_EXTERNAL_ORIGIN_VERSION} or newer is required), so the item does not appear in its inbox.\n`,
     );
-    const { originProject: _originProject, ...withoutOrigin } = opts;
+    const {
+      originProject: _originProject,
+      originRepository: _originRepository,
+      ...withoutOrigin
+    } = originForwarded;
     originForwarded = withoutOrigin;
+  } else if (
+    originForwarded.originRepository &&
+    !targetSupportsOption(runTarget, ["register", "add"], "--origin-repository")
+  ) {
+    // 起票元のリポジトリを知らない相手には渡さない。相手と同じ ID の起票元は相手が残さない。
+    process.stderr.write(
+      `WARN: external project ${alias} uses SpecDojo ${version}, which does not record the origin ` +
+        `repository; an item from a project with the same ID does not appear in its inbox.\n`,
+    );
+    delete originForwarded.originRepository;
   }
 
   let tempDir: string | undefined;
@@ -312,7 +595,7 @@ export function delegateExternalRegisterAdd(
           raw[name] =
             key === "from" || key === "dependsOn"
               ? (value as string[]).map((ref) =>
-                  rewriteExternalDerivedFrom(ref, alias, externalProject.project_id),
+                  rewriteExternalRegisterItemRef(ref, alias, externalProject.project_id, shadowed),
                 )
               : value;
         }
@@ -327,7 +610,7 @@ export function delegateExternalRegisterAdd(
       writeFileSync(batch, dump({ items }), { mode: 0o600 });
       forwarded = { ...originForwarded, batch };
     }
-    result = runTarget(buildExternalRegisterAddArgs(alias, externalProject, forwarded));
+    result = runTarget(buildExternalRegisterAddArgs(alias, externalProject, forwarded, shadowed));
   } finally {
     if (tempDir) rmSync(tempDir, { recursive: true, force: true });
   }

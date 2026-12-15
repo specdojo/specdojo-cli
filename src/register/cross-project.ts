@@ -10,6 +10,7 @@ import {
   type SpecDojoConfig,
   type SpecDojoProjectConfig,
 } from "../shared/specdojo-config.js";
+import { isCoordinatorAutopilotUpdate } from "./autopilot-update.js";
 
 const CROSS_PROJECT_TRANSITIONS = new Set([
   "start",
@@ -86,6 +87,8 @@ function configuredCurrentProject(
  * `register add --project <id>` で別の project へ起票するとき、起票した側（今の作業場所）の
  * project ID を返す。受け手の受信箱は add event の `origin_project` でよそから来た項目を見分ける
  * （PJR-H9JD）。同じ project への起票と、設定や project を解決できないときは undefined。
+ * 外部の project（`external_projects` の別名）への起票は、相手が同じ ID でも起票元を返す。相手が
+ * 別のリポジトリかどうかは、委譲の側（external-project.ts）が相手のリポジトリを引いて決める（PJR-ERGC）。
  */
 export function resolveRegisterOriginProject(
   targetProject: string | undefined,
@@ -97,8 +100,8 @@ export function resolveRegisterOriginProject(
   if (!config) return undefined;
   const caller = configuredCurrentProject(config, currentBranch(repoRoot));
   if (!caller) return undefined;
-  const externalTarget = config.external_projects?.[target]?.project_id;
-  if (caller === target || caller === externalTarget) return undefined;
+  if (config.external_projects?.[target]) return caller;
+  if (caller === target) return undefined;
   return caller;
 }
 
@@ -111,7 +114,17 @@ export function assertCrossProjectMutationAllowed(
   command: string,
   projectId: string,
   commit: boolean | undefined,
+  opts: Record<string, unknown> = {},
 ): void {
+  // 統括の付与（coordinator-orchestrator の autopilot だけの update）は別の project へ委ねてよい（PJR-4H83）。
+  if (isCoordinatorAutopilotUpdate(command, opts)) {
+    if (!commit) {
+      throw new Error(
+        `Cross-project register update requires --commit so the change is not left in another worktree.`,
+      );
+    }
+    return;
+  }
   if (command !== "add") {
     if (CROSS_PROJECT_TRANSITIONS.has(command)) {
       throw new Error(
@@ -121,7 +134,8 @@ export function assertCrossProjectMutationAllowed(
     }
     throw new Error(
       `Cross-project register ${command} is not supported for ${projectId}. ` +
-        `Only register add --project ${projectId} --commit can write to another project.`,
+        `Only register add --project ${projectId} --commit (and the coordinator's ` +
+        `register update --autopilot --by coordinator-orchestrator) can write to another project.`,
     );
   }
   if (!commit) {
@@ -133,7 +147,7 @@ export function assertCrossProjectMutationAllowed(
 
 export function resolveCrossProjectMutationTarget(
   command: string,
-  opts: { project?: string; commit?: boolean },
+  opts: { project?: string; commit?: boolean } & Record<string, unknown>,
 ): CrossProjectMutationTarget | undefined {
   const projectId = opts.project?.trim();
   if (!projectId) return undefined;
@@ -159,7 +173,7 @@ export function resolveCrossProjectMutationTarget(
   if (branchNow === branch) return undefined;
   if (configuredCurrentProject(config, branchNow) === projectId) return undefined;
 
-  assertCrossProjectMutationAllowed(command, projectId, opts.commit);
+  assertCrossProjectMutationAllowed(command, projectId, opts.commit, opts);
   // The dedicated register route resolves/fetches its own branch. Preserve the cross-project
   // add-only policy without requiring a local develop branch for that route.
   if (isProjectSyncEnabled(project)) return undefined;

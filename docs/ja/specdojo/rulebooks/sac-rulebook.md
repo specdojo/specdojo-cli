@@ -31,7 +31,7 @@ SAC は、システムを受け入れてよいかを判断する場面と、下�
 
 - 根拠: 非機能要件（[[specdojo:nfr-index-rulebook|非機能要件]] の各カテゴリ）とプロジェクトの受入条件。閾値と要求の定義は根拠側を正本とします。
 - BAC との境界: 業務担当者が業務を進められるかは [[specdojo:bac-rulebook|業務受入条件]] で扱います。SAC はシステムとしての機能・非機能・障害・移行の合格基準を扱い、業務シナリオの成立条件を再掲しません。
-- 下位: [[specdojo:stc-rulebook|総合テスト仕様]] と [[specdojo:atc-rulebook|受入テスト仕様]] が受入条件 ID を分解して参照するため、ID は安定させます。テストの詳細手順と実行結果は SAC に含めません。
+- 下位: [[specdojo:cbt-contracts-rulebook|契約一覧（Contract-Based Testing）]] の行が受入条件 ID を契約の正本として参照するため、ID は安定させます。テストの詳細手順と実行結果は SAC に含めません。
 
 ## 3. ファイル命名・ID規則
 

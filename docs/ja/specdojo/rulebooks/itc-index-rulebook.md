@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:itc-index-rulebook
   type: rulebook
   deliverable_type: test
-  status: draft
+  status: deprecated
   recipe: undecided
   sample: specdojo:itc-index-sample
   template: undecided
@@ -12,6 +12,8 @@ specdojo:
 # 内部結合テストカタログ概要 作成ルール
 
 Internal Integration Test Catalog (ITC) Index Documentation Rules
+
+この rulebook は非推奨です。試験の型は、工程別の 13 種類から Contract-Based Testing の 5 種類の型へ組み直しました（0.18.0 から非推奨）。新しい文書は [[specdojo:cbt-policy-rulebook|テスト方針（Contract-Based Testing）作成ルール]]・[[specdojo:cbt-contracts-rulebook|契約一覧（Contract-Based Testing）作成ルール]] に従って作成してください。ファイルは既存の文書と `test-docs generate`（experimental）の生成の根拠として残し、新しい文書の根拠にしません。
 
 内部結合テストカタログ（ITC）の全体概要 `itc-index` に、TSPに基づく共通方針・対象の表・テストコードの共通規則を記述するためのルールです。対象別カタログ `itc-<term>` は、本書の対象の表とテストコード・テストのレポートから [[specdojo:itc-rulebook|内部結合テストカタログ 対象別 作成ルール]] に従って生成します。
 

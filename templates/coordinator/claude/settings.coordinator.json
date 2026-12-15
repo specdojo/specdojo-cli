@@ -1,0 +1,37 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Edit(docs/ja/projects/prj-0000/**)",
+      "Write(docs/ja/projects/prj-0000/**)",
+      "Edit(tmp/**)",
+      "Write(tmp/**)",
+      "Bash(npx specdojo coordinator collect:*)",
+      "Bash(npx specdojo coordinator dashboard:*)",
+      "Bash(npx specdojo coordinator plan draft:*)",
+      "Bash(npx specdojo coordinator grant:*)",
+      "Bash(npx specdojo register add:*)",
+      "Bash(npx specdojo register update:*)",
+      "Bash(npx specdojo register list:*)",
+      "Bash(npx specdojo where:*)"
+    ],
+    "deny": [
+      "Bash(git push:*)",
+      "Bash(/usr/bin/git push:*)",
+      "Bash(/usr/local/bin/git push:*)",
+      "Bash(git tag:*)",
+      "Bash(npx specdojo guarded-push:*)",
+      "Bash(specdojo guarded-push:*)",
+      "Bash(npm publish:*)",
+      "Bash(npx specdojo register close:*)",
+      "Bash(specdojo register close:*)",
+      "Bash(npx specdojo coordinator plan approve:*)",
+      "Bash(specdojo coordinator plan approve:*)",
+      "Bash(npx specdojo exec:*)",
+      "Bash(specdojo exec:*)",
+      "Bash(gh:*)",
+      "Bash(/usr/bin/gh:*)",
+      "Bash(/usr/local/bin/gh:*)"
+    ]
+  }
+}

@@ -109,7 +109,6 @@ docs/
 │   │   │   │   ├── imp-business.md               # 業務影響
 │   │   │   │   ├── imp-data.md                   # データ影響
 │   │   │   │   ├── imp-interface.md              # インターフェース影響
-│   │   │   │   ├── imp-test.md                   # テスト影響
 │   │   │   │   └── imp-operations.md             # 運用影響
 │   │   │   │
 │   │   │   ├── 060-migration-planning/           # 移行計画
@@ -261,24 +260,12 @@ docs/
 │       ├── 070-system-acceptance-criteria/       # システム受入条件
 │       │   └── sac-sales-management.md           # システム受入条件（例：販売管理）
 │       │
-│       ├── 080-test-specs/                       # テスト仕様
-│       │   ├── 010-test-strategy-and-policy/     # テスト戦略・方針
-│       │   │   └── tsp-index.md                  # テスト戦略・方針
-│       │   ├── 020-unit-test-catalog/            # 単体テストカタログ
-│       │   │   ├── utc-index.md                  # 単体テスト
-│       │   │   └── utc-order-service.md          # 単体テスト対象別（例：受注サービス）
-│       │   ├── 030-internal-integration-test-catalog/ # 内部結合テストカタログ
-│       │   │   ├── itc-index.md                  # 内部結合テスト
-│       │   │   └── itc-order-flow.md             # 内部結合テスト対象別（例：受注フロー）
-│       │   ├── 040-external-integration-test-catalog/ # 外部結合テストカタログ
-│       │   │   ├── etc-index.md                  # 外部結合テスト
-│       │   │   └── etc-payment-gateway.md        # 外部結合テスト対象別（例：決済GW）
-│       │   ├── 050-system-test-catalog/          # 総合結合テストカタログ
-│       │   │   ├── stc-index.md                  # 総合テスト
-│       │   │   └── stc-order-to-settlement.md    # 総合テスト対象別（例：受注〜決済）
-│       │   └── 060-acceptance-test-catalog/      # 受入結合テストカタログ
-│       │       ├── atc-index.md                  # 受入テスト
-│       │       └── atc-store-operations.md       # 受入テスト対象別（例：店舗運用）
+│       ├── 080-test-specs/                       # テスト（Contract-Based Testing）
+│       │   ├── cbt-policy.md                     # テスト方針
+│       │   ├── cbt-contracts.md                  # 契約一覧
+│       │   ├── cbt-consistency.md                # 契約の整合性の確認
+│       │   ├── cbt-smoke.md                      # 導通テスト
+│       │   └── cbt-test-code.md                  # テストの実装
 │       │
 │       └── 090-operations/                       # 運用
 │           ├── opd-index.md                      # 運用方針・設計

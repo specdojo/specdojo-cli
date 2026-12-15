@@ -133,7 +133,7 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
         standard("リファレンス記述", "reference-authoring-standard"),
         standard("標準記述", "standard-authoring-standard"),
         standard("人・組織定義", "people-and-organization-definition-standard"),
-        standard("テスト文書スコープ", "test-document-scope-standard"),
+        group("旧（deprecated）", [standard("テスト文書スコープ", "test-document-scope-standard")]),
       ],
     },
     { text: "ルール", collapsed: true, items: kata.rulebooks },

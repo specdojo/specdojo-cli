@@ -25,6 +25,13 @@ import {
 } from "./local-config.js";
 import { getProjectRepos } from "./specdojo-project-paths.js";
 import { assertProtectedAgentMembersPath } from "./specdojo-members.js";
+import {
+  validateCoordinatorDeclarations,
+  type SpecDojoCoordinatedByConfig,
+  type SpecDojoCoordinatorConfig,
+} from "./coordinator-config.js";
+
+export type { SpecDojoCoordinatedByConfig, SpecDojoCoordinatorConfig };
 
 // The project path accessors, the member roster, and the config/project commands live in
 // separate modules; re-export them so existing imports from this module keep working.
@@ -46,6 +53,8 @@ export {
   getProjectViewpointsPath,
 } from "./specdojo-project-paths.js";
 export {
+  assertRegisterActorMayPerform,
+  type RegisterActorOperation,
   assertValidActor,
   assertValidExecActor,
   DEFAULT_AGENT_MEMBERS_PATH,
@@ -152,6 +161,10 @@ export type SpecDojoProjectConfig = {
    */
   repos?: SpecDojoRepoConfig[];
   run?: SpecDojoRunConfig;
+  /** Projects this coordinator project manages (PJR-QYGZ). Read by `coordinator collect`. */
+  coordinator?: SpecDojoCoordinatorConfig;
+  /** The coordinator project that manages this project (PJR-QYGZ). */
+  coordinated_by?: SpecDojoCoordinatedByConfig;
 };
 
 /** Whether exec prepares a worktree of the repository with dependency install and/or build. */
@@ -951,9 +964,23 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
     projectIds,
     rootDir,
   );
+  const coordinatorScope = {
+    projectIds,
+    externalAliases: isRecord(effective.external_projects)
+      ? Object.keys(effective.external_projects)
+      : [],
+  };
+  const coordinatorErrors = projectIds.flatMap((projectId) =>
+    validateCoordinatorDeclarations(
+      projectId,
+      effective.projects[projectId] as Record<string, unknown>,
+      coordinatorScope,
+    ),
+  );
   const configErrors = [
     ...repoErrors,
     ...externalProjectErrors,
+    ...coordinatorErrors,
     ...validateReferences(rootDir, effective),
   ];
   if (configErrors.length > 0) {

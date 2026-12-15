@@ -86,6 +86,8 @@ export function applyItemUpdate(opts: {
   eventAction: RegisterEventAction;
   eventActor: string;
   eventReason: string;
+  /** autopilot を approved にした根拠の計画（update の event だけに残す）。 */
+  approvalRef?: string;
 }): void {
   const ticketPath = opts.view.ticketPath;
   if (!ticketPath) {
@@ -160,6 +162,7 @@ export function applyItemUpdate(opts: {
     actor: opts.eventActor,
     reason: opts.eventReason,
     ...(extraChanges ? { extraChanges } : {}),
+    ...(opts.approvalRef ? { approvalRef: opts.approvalRef } : {}),
   });
   if (!event) {
     process.stdout.write(`Unchanged: ${ticketPath} (${opts.updated.id})\n`);

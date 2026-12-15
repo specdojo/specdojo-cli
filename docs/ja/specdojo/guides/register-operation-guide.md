@@ -110,6 +110,11 @@ specdojo register add --project customer --type todo \
 
 呼び出し元は相手の登録簿を直接編集せず、相手にインストールされた SpecDojo 0.4.2 以上へ処理を渡します。`--from customer:PJR-AB12` は相手の実 project ID に置き換えて検証・記録されます。相手のリポジトリや CLI がない場合、版が古い場合、`--commit` がない場合は起票前に停止します。相手への状態遷移は、相手のリポジトリへ移動して実行します。
 
+相手のリポジトリに呼び出し元と同じ ID の project がある場合（たとえば両方に `prj-0001` がある場合）は、次のように区別します。
+
+- 起票元: add event に、起票元の project（`origin_project`）と、起票元のリポジトリの名前（`origin_repository`、主の作業ツリーのディレクトリ名）を残します。相手が同じ ID でも、別のリポジトリから来た項目として受信箱に載ります。相手の CLI が `--origin-repository` を持たない版のときは、警告して起票元のリポジトリを渡さずに続けます。この場合、同じ ID の起票元は受信箱に載りません。
+- 起票元の項目への `--from`・`--depends-on`: 呼び出し元の項目を `<project-id>:PJR-XXXX` で書くと、相手の `external_projects` で呼び出し元のリポジトリを指す別名に置き換えて渡します。たとえば `--from prj-0001:PJR-AB12` は `lessons:PJR-AB12` になります。相手の項目は `<呼び出し元の別名>:PJR-XXXX`（`customer:PJR-AB12`）で書きます。相手が呼び出し元のリポジトリを `external_projects` に宣言していない場合は、相手の項目と取り違えるため、起票前に停止します。相手の設定に別名を足してから起票し直してください。
+
 SpecDojo 自身のリポジトリへ起票する場合も、同じように別名を宣言できます。相手で `npm install` と `npm run build` を実行しておきます。相手に `node_modules/.bin/specdojo` がなく、`package.json` の `name` が `specdojo` なら、呼び出し元と同じ Node.js で `node <相手>/dist/specdojo.js` を起動します。未ビルドの場合は `npm run build` を案内して停止し、版の条件（0.4.2 以上）も引き続き確認します。
 
 タイトルが日本語の場合は、内容を表す英語の `--topic` を小文字・ハイフン区切りで指定します。省略して `item` や日本語タイトル中の英単語だけが topic になった場合、`register add` は作成を続けたうえで警告します。警告後も、`register update --topic` で個票名と文書 ID を変更できます。成果物や kata（型）を作成・修正する todo では、`--approach <approach> --target <doc-id>` を指定して進め方と対象を宣言できます（詳細は [[specdojo:exec-operation-guide|exec運用ガイド]] の「register の todo から approach で成果物・kata を作る・直す手順」を参照してください）。
@@ -251,6 +256,7 @@ specdojo register close --id PJR-AB12 --by <受け取った主体>
 - SpecDojo の機械的な記帳: `SpecDojo`
 - 対話型オーケストレーター自身の操作: `specdojo-orchestrator`
 - 夜間 runner の操作: `night-orchestrator`
+- 統括オーケストレーターの操作: `coordinator-orchestrator`。許す操作は、他の project への `add`（todo・question・note）、`update` の `--autopilot approved` と `--autopilot -` だけの更新、統括の project（設定に `coordinator` を持つ project）の中の epic・decision・todo の `add` と `update` だけで、close・reject・defer・reopen などは記帳の前に終了コード 1 で拒否する。`exec` の `--by` では受け付けない。他の予約名は全部の操作を許す
 
 `PO`・`DEV` などの Role code は責任区分であり、actor ではありません。利用者の決定や承認をオーケストレーターが代行記帳するときも、`specdojo-orchestrator` ではなく、事前に確認した利用者本人の nickname を渡します。`--by` を省略した場合の `SpecDojo` は CLI/runner の既定値であり、人の決定や承認を表すためには使いません。
 
@@ -722,7 +728,9 @@ playbook（`where playbook` の出力先）と、止まった理由・根拠・�
 
 ### 3.7. よその project から来た項目を仕分ける（受信箱）
 
-別の project から起票された項目は、受け手が気づくまで open のまま埋もれがちです。受信箱は、そうした項目を一覧にし、受け手のオーケストレーターの agent を非対話で起こして仕分けだけをさせます。実行の承認（autopilot）・priority の変更・close は人に残します。
+別の project から起票された項目は、受け手が気づくまで open のまま埋もれがちです。受信箱は、そうした項目を一覧にします。主な経路は、受け手のオーケストレーターが動くときに受信箱を読むことです。セッションの始めに `specdojo doctor` を流すと、受信箱に項目のある project が `[!!] inbox <project-id>` の 1 行で出ます。長いセッションでは、項目の close や run の終わりなど作業の区切りにも件数を見ます。読んだ項目は、優先度を決めて着手する、question を起票する、却下するのどれかにします。仕分けで許すのは question・handoff の起票と優先度の案だけで、実行の判断（autopilot・priority の変更・close）はセッションで行います。
+
+人がしばらく開かない project には、受け手の agent を非対話で起こして仕分けだけをさせる任意の手段として、`orchestrator inbox-triage` と routine があります。
 
 ```bash
 specdojo register build                                          # generated/pjr-inbox.md を作る
@@ -731,7 +739,8 @@ specdojo orchestrator inbox-triage --by <review-agent> --max-items 3
 ```
 
 - 受信箱に載る項目: よそから来た、`open` の、まだ仕分けていない項目です。
-  - よそから来た: add event の `origin_project` が受け手と違う project を指す項目。`register add --project <別の project>` が起票した側の project を自動で残します（`--origin-project <id>` で明示もできます）。外部の project（`external_projects`）への起票は、相手の SpecDojo が 0.17.0 以上のときだけ残ります。記録の無い古い起票のため、`derived_from` が別の project の項目（`<project>:PJR-XXXX`）を指す項目も含めます。
+  - よそから来た: add event の `origin_project` が受け手と違う project を指す項目と、`origin_repository` を持つ項目（受け手と同じ ID の、別のリポジトリの project から来た項目）。`register add --project <別の project>` が起票した側の project を自動で残し、外部の project（`external_projects`）への起票では起票元のリポジトリも残します（`--origin-project <id>`・`--origin-repository <name>` で明示もできます）。外部の project への起票は、相手の SpecDojo が 0.17.0 以上のときだけ残ります。記録の無い古い起票のため、`derived_from` が別の project の項目（`<project>:PJR-XXXX`）を指す項目も含めます。`origin_repository` の無い今までの記録は、従来どおり project ID だけで判定します。
+  - 起票元の表示: `origin_repository` のある起票元は、受け手の `external_projects` にそのリポジトリ（`path` のディレクトリ名）とその project を指す別名があれば別名で、無ければ `<project-id>@<repository>` で表示します。
   - 仕分け済み: event に `triage` が 1 件でもある項目。次の回の受信箱に出ません。
 - `orchestrator inbox-triage` は受信箱の古い順に `--max-items`（既定 3、上限 20）件を選び、項目ごとに `--by` の agent を起こします。agent は名簿の読み取り専用の agent（`mode: review`）に限り、個票を標準入力で受け取って、仕分けの案を `<inbox-triage>` の JSON で標準出力に返します。登録簿へ書くのはコマンドだけです。
 - 許す操作は次の 3 つです。コマンドは案を `register add --type question|handoff --from <項目> --commit` と `register triage --commit` に変えて記帳します。
@@ -742,7 +751,7 @@ specdojo orchestrator inbox-triage --by <review-agent> --max-items 3
 - `register triage --id <ID> --note <理由> [--priority-proposal high|medium|low] [--created <ID>:question] --by <actor>` は、個票の「入力」へ `仕分け（日付、担当）: 優先度の案は …（今は …）。理由: …。起票: …` の 1 行を足し、`triage` event を残します。状態・`priority`・autopilot は変えません。受信箱に無い項目（よそから来ていない・`open` でない・仕分け済み）は拒否するため、同じ項目を二重に仕分けません。手で仕分けた場合も、このコマンドで記録すると受信箱から外れます。
 - 仕分けの後、優先度の案を採るか、autopilot を付けるか、close するかは人が決めます。起票された question・handoff は通常の項目として扱います。
 
-定期実行の例は SpecDojo の配布物の `templates/routines/rtn-orchestrator-inbox-triage.yaml` にあります。`action.kind: specdojo` で毎朝 `orchestrator inbox-triage` を起こす定義で、既定は `enabled: false` です。使う project の routines ディレクトリへ写し、`--by` を名簿の読み取り専用の agent に置き換えてから、有効にするかを人が決めます。agent の利用枠を使うため、`--max-items` で 1 回の件数を抑えます。
+定期実行は、人がしばらく開かない project 向けの任意の手段です。例は SpecDojo の配布物の `templates/routines/rtn-orchestrator-inbox-triage.yaml` にあります。`action.kind: specdojo` で毎朝 `orchestrator inbox-triage` を起こす定義で、既定は `enabled: false` です。使う project の routines ディレクトリへ写し、`--by` を名簿の読み取り専用の agent に置き換えてから、有効にするかを人が決めます。agent の利用枠を使うため、`--max-items` で 1 回の件数を抑えます。
 
 ## 4. 例外対応と特殊な運用
 

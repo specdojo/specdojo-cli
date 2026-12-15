@@ -108,10 +108,29 @@ export type RegisterEventV1 = {
   legacy_commit?: string;
   // add だけが持つ。別の project から起票されたとき、起票した側の project ID（PJR-H9JD）。
   origin_project?: string;
+  // add だけが持ち、origin_project と組で残す。起票した側が受け手と別のリポジトリのとき、
+  // そのリポジトリの名前（主の作業ツリーのディレクトリ名）。受け手と同じ ID の project から
+  // 来た項目を受け手の項目と区別する（PJR-ERGC）。
+  origin_repository?: string;
+  // update だけが持つ。autopilot を approved にした根拠の承認済みの実行計画（PJR-4H83）。
+  // この project から見た `<coordinated_by.project>:PJR-XXXX`。
+  approval_ref?: string;
 };
 
 export const REGISTER_EVENT_ID_RE = /^reg_[a-f0-9]{32}$/;
 export const REGISTER_ORIGIN_PROJECT_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
+export const REGISTER_ORIGIN_REPOSITORY_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$/;
+export const REGISTER_APPROVAL_REF_RE =
+  /^[a-z0-9][a-z0-9-]{0,99}:PJR-[0-9ABCDEFGHJKMNPQRSTVWXYZ]{4}$/;
+
+/** ディレクトリ名を `origin_repository` に使える名前へそろえる（使えない文字は `-`）。 */
+export function registerOriginRepositoryName(directoryName: string): string {
+  const name = directoryName
+    .replace(/[^A-Za-z0-9._-]+/g, "-")
+    .replace(/^[^A-Za-z0-9]+/, "")
+    .slice(0, 100);
+  return name || "repository";
+}
 const REGISTER_EVENT_FILENAME_RE = /^pjr-([0-9abcdefghjkmnpqrstvwxyz]{4})\.yaml$/;
 
 type RegisterFieldValues = Record<RegisterEventField, string>;
@@ -211,6 +230,8 @@ export function buildRegisterEvent(opts: {
   legacyCommit?: string;
   extraChanges?: RegisterEventChange[];
   originProject?: string;
+  originRepository?: string;
+  approvalRef?: string;
 }): RegisterEventV1 | undefined {
   const before = registerEventFieldValues(opts.beforeContent, opts.filename, opts.timeZone);
   const after = registerEventFieldValues(opts.afterContent, opts.filename, opts.timeZone);
@@ -242,6 +263,22 @@ export function buildRegisterEvent(opts: {
       throw new Error(`Invalid origin project: "${originProject}"`);
     }
     event.origin_project = originProject;
+  }
+  const originRepository = opts.originRepository?.trim();
+  if (originRepository) {
+    if (!originProject) throw new Error("origin_repository is recorded only with origin_project");
+    if (!REGISTER_ORIGIN_REPOSITORY_RE.test(originRepository)) {
+      throw new Error(`Invalid origin repository: "${originRepository}"`);
+    }
+    event.origin_repository = originRepository;
+  }
+  const approvalRef = opts.approvalRef?.trim();
+  if (approvalRef) {
+    if (opts.action !== "update") throw new Error("approval_ref is recorded only on update events");
+    if (!REGISTER_APPROVAL_REF_RE.test(approvalRef)) {
+      throw new Error(`Invalid approval ref: "${approvalRef}". Use <project>:PJR-XXXX`);
+    }
+    event.approval_ref = approvalRef;
   }
   return event;
 }
@@ -323,6 +360,26 @@ export function validateRegisterEventShape(value: unknown, source: string): stri
       error("origin_project must be a project ID");
     } else if (value.action !== "add") {
       error("origin_project is allowed only on add events");
+    }
+  }
+  if (value.origin_repository !== undefined) {
+    if (
+      typeof value.origin_repository !== "string" ||
+      !REGISTER_ORIGIN_REPOSITORY_RE.test(value.origin_repository)
+    ) {
+      error("origin_repository must be a repository name");
+    } else if (value.origin_project === undefined) {
+      error("origin_repository is allowed only with origin_project");
+    }
+  }
+  if (value.approval_ref !== undefined) {
+    if (
+      typeof value.approval_ref !== "string" ||
+      !REGISTER_APPROVAL_REF_RE.test(value.approval_ref)
+    ) {
+      error("approval_ref must be <project>:PJR-XXXX");
+    } else if (value.action !== "update") {
+      error("approval_ref is allowed only on update events");
     }
   }
   return errors;

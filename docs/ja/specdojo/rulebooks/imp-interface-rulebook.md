@@ -26,7 +26,7 @@ Impact Analysis (Interface) Rulebook
 - 入力: プロジェクト登録簿の変更要求（`item_type: change-request` の個票。[[specdojo:pjr-rulebook|プロジェクト登録簿 作成ルール]]）と、その業務影響を判断した `imp-business`。
 - 判断対象: 連携先との契約・互換性・障害波及・利用者への影響と、その対応方針。
 - 反映先: 判断結果は [[specdojo:ifx-index-rulebook|外部システムI/F一覧 作成ルール]] に従う I/F 一覧と各 I/F 仕様（`ifx-*`）へ反映し、「影響詳細一覧」の備考に適用先カタログの成果物 ID を示す。
-- 並行する文書: データ・テスト・運用への影響は `imp-data`・`imp-test`・`imp-operations` で判断し、本書は概要と結論の参照にとどめる。
+- 並行する文書: データ・運用への影響は `imp-data`・`imp-operations` で判断し、本書は概要と結論の参照にとどめる。テストへの影響は、契約一覧（`cbt-contracts`）の相手の契約の行とテストの見直しとして扱う。
 
 ## 3. ファイル命名・ID規則
 

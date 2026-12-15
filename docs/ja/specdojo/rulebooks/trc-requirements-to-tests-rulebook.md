@@ -3,13 +3,15 @@ specdojo:
   id: specdojo:trc-requirements-to-tests-rulebook
   type: rulebook
   deliverable_type: project
-  status: draft
+  status: deprecated
   sample: specdojo:trc-requirements-to-tests-sample
 ---
 
 # トレーサビリティ（要求→テスト）作成ルール
 
 Requirements Traceability (Requirements to Tests) Rulebook
+
+この rulebook は非推奨です。試験の型は、工程別の 13 種類から Contract-Based Testing の 5 種類の型へ組み直しました（0.18.0 から非推奨）。新しい文書は [[specdojo:cbt-consistency-rulebook|契約の整合性の確認（Contract-Based Testing）作成ルール]] に従って作成してください。ファイルは既存の文書と `test-docs generate`（experimental）の生成の根拠として残し、新しい文書の根拠にしません。要求の ID の tag の書式（`@req:<要求文書ID>:<項目ID>`）の正本は [[specdojo:cbt-test-code-rulebook|テストの実装（Contract-Based Testing）作成ルール]] の「テストの名前と契約」です。
 
 テストコードの tag と、自動化しないケースの表の「要求」列に書いた要求の ID から、要求とテストの対応を生成するビューとして示し、要求漏れ・テスト漏れと存在しない ID を見つける形式を定めます。
 
@@ -32,7 +34,7 @@ Requirements Traceability (Requirements to Tests) Rulebook
 - **ファイル名**: `trc-requirements-to-tests.md` とします。分割する場合は `trc-requirements-to-tests-<term>.md` とします。
 - **文書 ID**: 成果物カタログの宣言と一致させます。プロダクト仕様のカタログに置く場合は `trc-requirements-to-tests`、プロジェクト固有の場合は `<project-id>:trc-requirements-to-tests` とします（分割時は末尾に `-<term>`）。
 - **要求項目の表記**: マトリクスの `要求ID` 列では、要求文書 ID と文書内の項目 ID の組を `<要求文書ID> <項目ID>`（例: `bac-checkout BAC-01`）と表示します。項目 ID は要求文書が定めたもの（業務の受入基準ならシナリオ ID）をそのまま使い、本ビューで採番しません。
-- **tag の書式**: テストコードの tag・annotation には、要求文書 ID と項目 ID の組を `@req:<要求文書ID>:<項目ID>`（例: `@req:bac-checkout:BAC-01`）と書きます。Playwright では tag、道具が tag を持たない場合は同じ文字列の annotation とします。1 つのテストが複数の要求を確かめるときは tag を複数付けます。自動化しないケースは、ケースの表の「要求」列に同じ `@req:<要求文書ID>:<項目ID>` を書きます（atc・stc の rulebook と `specdojo test-docs generate` が読む書式で、`@req:` は省けない）。空白で区切る `<要求文書ID> <項目ID>` はコマンドが読めないため、tag・要求列には使いません。これら以外（別の表やコメント）には書きません。
+- **tag の書式**: テストコードの tag・annotation の書式（`@req:<要求文書ID>:<項目ID>`、複数 tag、annotation）は [[specdojo:cbt-test-code-rulebook|テストの実装（Contract-Based Testing）作成ルール]] の「テストの名前と契約」に従います。自動化しないケースは、ケースの表の「要求」列に同じ `@req:<要求文書ID>:<項目ID>` を書きます（atc・stc の rulebook と `specdojo test-docs generate` が読む書式で、`@req:` は省けない）。空白で区切る `<要求文書ID> <項目ID>` はコマンドが読めないため、tag・要求列には使いません。これら以外（別の表やコメント）には書きません。
 
 ## 4. 推奨 Frontmatter 項目
 

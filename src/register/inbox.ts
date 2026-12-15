@@ -1,15 +1,24 @@
 // project 間の受信箱（PJR-H9JD）。よその project から来た open の項目のうち、受け手がまだ
 // 仕分けていないものを集め、`register build` の派生ビューと `orchestrator inbox-triage` に渡す。
 //
-// - よそから来た: add event の `origin_project` が受け手と違う project を指す項目。
+// - よそから来た: add event の `origin_project` が受け手と違う project を指す項目と、
+//   `origin_repository` が付いた項目（受け手と同じ ID の、別のリポジトリの project から来た）。
 //   `register add --project <別の project>` が起票した側を自動で残す。古い起票は記録を持たないため、
 //   `derived_from` が別の project の項目（`<project>:PJR-XXXX`）を指す項目も含める。
 // - 仕分け済み: event に `triage` が 1 件でもある項目。`register triage` だけが書く。
 import { existsSync, readFileSync } from "node:fs";
+import { basename } from "node:path";
+import {
+  loadConfig,
+  resolveExternalProjectRoot,
+  specdojoRootDir,
+  type SpecDojoConfig,
+} from "../shared/specdojo-config.js";
 import type { RegisterItemView, RegisterPaths } from "./command-types.js";
 import {
   readRegisterEventsFromContent,
   registerEventFilePath,
+  registerOriginRepositoryName,
   type RegisterEventV1,
 } from "./events.js";
 import { setRegisterInput } from "./input.js";
@@ -31,25 +40,87 @@ export function readRegisterItemEvents(paths: RegisterPaths, id: string): Regist
   return readRegisterEventsFromContent(readFileSync(eventPath, "utf8"), eventPath);
 }
 
-/** 項目の起票元のうち、受け手と違う project を古い順・重複なしで返す。 */
+/**
+ * 別のリポジトリの起票元（`origin_repository` のある起票）の表示名を返す。受け手の
+ * `external_projects` にそのリポジトリの project を指す別名があれば別名を、無ければ
+ * `<project>@<repository>` を返す。別名にそろえると、`derived_from` の `<別名>:PJR-XXXX` と同じ
+ * 起票元が 1 つにまとまる。
+ */
+export type RegisterOriginLabel = (projectId: string, repository: string) => string;
+
+export const defaultRegisterOriginLabel: RegisterOriginLabel = (projectId, repository) =>
+  `${projectId}@${repository}`;
+
+/** 受け手の `external_projects` から、起票元のリポジトリと project を別名へ引く表示名を作る。 */
+export function registerOriginLabelFromConfig(
+  rootDir: string,
+  config: Pick<SpecDojoConfig, "external_projects"> | null,
+): RegisterOriginLabel {
+  const aliases = new Map<string, string>();
+  for (const [alias, project] of Object.entries(config?.external_projects ?? {})) {
+    const repository = registerOriginRepositoryName(
+      basename(resolveExternalProjectRoot(rootDir, project)),
+    );
+    const key = `${project.project_id}\n${repository}`;
+    if (!aliases.has(key)) aliases.set(key, alias);
+  }
+  return (projectId, repository) =>
+    aliases.get(`${projectId}\n${repository}`) ?? defaultRegisterOriginLabel(projectId, repository);
+}
+
+/**
+ * 項目の起票元のうち、受け手と違う project を古い順・重複なしで返す。add event に
+ * `origin_repository` があれば、受け手と同じ ID の project でも別のリポジトリから来た起票元とする
+ * （PJR-ERGC）。`origin_repository` の無い今までの記録は project ID だけで判定する。
+ */
 export function registerItemOriginProjects(
   item: Pick<PjrItem, "derivedFrom">,
   events: readonly RegisterEventV1[],
   receivingProjectId: string,
+  originLabel: RegisterOriginLabel = defaultRegisterOriginLabel,
 ): string[] {
   const origins: string[] = [];
-  const push = (projectId: string | undefined): void => {
-    if (projectId && projectId !== receivingProjectId && !origins.includes(projectId)) {
-      origins.push(projectId);
+  const push = (origin: string | undefined): void => {
+    if (origin && origin !== receivingProjectId && !origins.includes(origin)) {
+      origins.push(origin);
     }
   };
-  push(events.find((event) => event.action === "add")?.origin_project);
+  const add = events.find((event) => event.action === "add");
+  push(
+    add?.origin_project && add.origin_repository
+      ? originLabel(add.origin_project, add.origin_repository)
+      : add?.origin_project,
+  );
   for (const ref of item.derivedFrom ?? []) push(FOREIGN_ITEM_REF_RE.exec(ref)?.[1]);
   return origins;
 }
 
+function configuredRegisterOriginLabel(): RegisterOriginLabel {
+  try {
+    const rootDir = specdojoRootDir();
+    return registerOriginLabelFromConfig(rootDir, loadConfig(rootDir).config);
+  } catch {
+    return defaultRegisterOriginLabel;
+  }
+}
+
 export function isRegisterItemTriaged(events: readonly RegisterEventV1[]): boolean {
   return events.some((event) => event.action === "triage");
+}
+
+/**
+ * 項目が受信箱に載る（よそから来た・open・未仕分け）なら起票元を、載らないなら undefined を返す。
+ * `collectRegisterInboxEntries` と `coordinator collect` が同じ判定に使う。
+ */
+export function registerInboxOrigins(
+  item: Pick<PjrItem, "status" | "derivedFrom">,
+  events: readonly RegisterEventV1[],
+  receivingProjectId: string,
+  originLabel: RegisterOriginLabel = defaultRegisterOriginLabel,
+): string[] | undefined {
+  if (item.status !== "open" || isRegisterItemTriaged(events)) return undefined;
+  const origins = registerItemOriginProjects(item, events, receivingProjectId, originLabel);
+  return origins.length > 0 ? origins : undefined;
 }
 
 /** 受信箱の項目（よそから来た・open・未仕分け）を起票の古い順に返す。 */
@@ -58,12 +129,12 @@ export function collectRegisterInboxEntries(
   views: readonly RegisterItemView[],
 ): RegisterInboxEntry[] {
   const entries: { entry: RegisterInboxEntry; added: string }[] = [];
+  const originLabel = configuredRegisterOriginLabel();
   for (const view of views) {
     if (view.item.status !== "open" || !view.ticketPath) continue;
     const events = readRegisterItemEvents(paths, view.id);
-    if (isRegisterItemTriaged(events)) continue;
-    const origins = registerItemOriginProjects(view.item, events, paths.projectId);
-    if (origins.length === 0) continue;
+    const origins = registerInboxOrigins(view.item, events, paths.projectId, originLabel);
+    if (!origins) continue;
     const added = events.find((event) => event.action === "add")?.ts ?? view.item.registeredAt;
     entries.push({ entry: { view, origins }, added });
   }

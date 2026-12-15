@@ -79,8 +79,9 @@ SpecDojo で扱う成果物の種類、目的、推奨ファイル名、主な�
 | [影響調査（業務）](../rulebooks/imp-business-rulebook.md) | Impact Analysis (Business) | `imp-business` | 変更要求が業務へ与える影響を整理する | 影響対象業務、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-business-rulebook.md) [sa](../samples/imp-business-sample.md) — — |
 | [影響調査（データ）](../rulebooks/imp-data-rulebook.md) | Impact Analysis (Data) | `imp-data` | 変更要求がデータへ与える影響を整理する | 影響対象データ、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-data-rulebook.md) [sa](../samples/imp-data-sample.md) — — |
 | [影響調査（I/F）](../rulebooks/imp-interface-rulebook.md) | Impact Analysis (Interface) | `imp-interface` | 変更要求がインターフェースへ与える影響を整理する | 影響対象I/F、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-interface-rulebook.md) [sa](../samples/imp-interface-sample.md) — — |
-| [影響調査（テスト）](../rulebooks/imp-test-rulebook.md) | Impact Analysis (Test) | `imp-test` | 変更要求がテストへ与える影響を整理する | 影響対象テスト、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-test-rulebook.md) [sa](../samples/imp-test-sample.md) — — |
 | [影響調査（運用）](../rulebooks/imp-operations-rulebook.md) | Impact Analysis (Operations) | `imp-operations` | 変更要求が運用へ与える影響を整理する | 影響対象運用、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-operations-rulebook.md) [sa](../samples/imp-operations-sample.md) |
+
+テストへの影響は影響調査の成果物にせず、契約一覧（`cbt-contracts`）の行とテストの見直しとして扱います。
 
 トレーサビリティは独立した成果物カテゴリとしません。各成果物のIDと型付き参照を正本とし、要求から仕様・テストへの対応表や未充足項目は必要に応じて `controls/generated/traceability/` へ派生ビューとして出力します。
 
@@ -172,28 +173,33 @@ SpecDojo で扱うプロダクト成果物（`docs/ja/product/` 配下、また�
 
 ```mermaid
 flowchart
+  %% subgraph の direction は矢印の向き。中のノードは矢印でつながっていないため、LR で縦に積まれる
   subgraph データフロー
     概念データフロー図[概念データフロー図]
   end
 
   subgraph データモデル
+    direction LR
     業務データ辞書[業務データ辞書]
     概念クラス図[概念クラス図]
     ステータス定義[ステータス定義<br>状態一覧・状態遷移図]
   end
 
   subgraph 業務モデル
+    direction LR
     業務プロセス仕様[業務プロセス仕様]
     ビジネスルール[ビジネスルール]
     業務イベント一覧[業務イベント一覧]
   end
 
   subgraph userInterfaceModelGroup[ユーザーインターフェースモデル]
+    direction LR
     画面仕様[画面仕様]
     帳票仕様[帳票仕様]
   end
 
   subgraph supportingDeliverables[システム化機能と用語集]
+    direction LR
     システム化機能一覧[システム化機能一覧]
     用語集定義[用語集]
   end
@@ -362,54 +368,16 @@ DSS の成果物は `docs/ja/product/040-system-design/` へ置きます。画�
 
 ### 2.9. テスト
 
-※ 個別仕様のサフィックスは、対象ドキュメントの目的に合わせて「用語集」のtermから命名します。リンクされる可能性も鑑みなるべく固定できる名前を選びます。
-
-#### 2.9.1. 共通
+テストは Contract-Based Testing の 5 種類の型で扱います。テストの対象を契約として書き、契約の整合 → 自分の契約のテスト → 相手の契約のテスト → シナリオの契約のテスト → 導通テストの順に確かめます。ケースと具体値の正本はテストコード、実行結果の正本はテストのレポートとし、文書には契約の分け方・段と関門・人が確かめるものだけを書きます。工程別の 13 種類（`tsp-index`・`utc-index`・`utc-<term>`・`itc-index`・`itc-<term>`・`etc-index`・`etc-<term>`・`stc-index`・`stc-<term>`・`atc-index`・`atc-<term>`・`trc-requirements-to-tests`・`imp-test`）は非推奨です。
 
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [テスト戦略・方針](../rulebooks/tsp-index-rulebook.md) | Test Strategy and Policy | `tsp-index` | 全体テストの考え方を示す（要件） | テストレベルと目的、対象/対象外（スコープ）、品質目標、体制/役割、環境、使用ツール、テストデータ方針、入口/出口条件、進め方・優先度、リスクと対策 | [ru](../rulebooks/tsp-index-rulebook.md) [sa](../samples/tsp-index-sample.md) — — |
-
-#### 2.9.2. 単体テストカタログ
-
-<!-- prettier-ignore -->
-| ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
-| --- | --- | --- | --- | --- | --- |
-| [単体テスト](../rulebooks/utc-index-rulebook.md) | Unit Test Catalog | `utc-index` | 単体テストとして確認する観点・条件と分配を定義する | 対象単位、テスト範囲と対象外、境界（モック/スタブ方針）、TPC の観点・条件の分配、合格基準とエビデンス（共通） | [ru](../rulebooks/utc-index-rulebook.md) [sa](../samples/utc-index-sample.md) — — |
-| [単体テスト対象別](../rulebooks/utc-rulebook.md) | Unit Test Specification | `utc-<target>` | 単体テスト仕様を対象ごとに分割して定義する | 個別対象の範囲、観点、代表条件（状態レベル）、合格基準とエビデンス（参照） | [ru](../rulebooks/utc-rulebook.md) [sa](../samples/utc-sample.md) — — |
-
-#### 2.9.3. 内部結合テストカタログ
-
-<!-- prettier-ignore -->
-| ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
-| --- | --- | --- | --- | --- | --- |
-| [内部結合テスト](../rulebooks/itc-index-rulebook.md) | Internal Integration Test Catalog | `itc-index` | 内部コンポーネント間の連携を確認する観点・条件を定義する | 対象コンポーネントと結合範囲、インターフェース（API/イベント/DB）観点、主要フロー/例外フロー、トランザクション・整合性、エラー処理、ログ/監視観点、合格基準 | [ru](../rulebooks/itc-index-rulebook.md) [sa](../samples/itc-index-sample.md) — — |
-| [内部結合テスト対象別](../rulebooks/itc-rulebook.md) | Internal Integration Test Specification | `itc-<target>` | 内部結合テスト仕様を対象（機能/連携）ごとに分割して定義する | 個別結合範囲、前提、テスト条件（シナリオ）一覧、合格基準、関連する仕様ID/機能ID | [ru](../rulebooks/itc-rulebook.md) [sa](../samples/itc-sample.md) — — |
-
-#### 2.9.4. 外部結合テストカタログ
-
-<!-- prettier-ignore -->
-| ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
-| --- | --- | --- | --- | --- | --- |
-| [外部結合テスト](../rulebooks/etc-index-rulebook.md) | External Integration Test Catalog | `etc-index` | 外部システム連携を含む結合観点・条件を定義する（仕様） | 対象I/F（API/ファイル/メッセージ）、契約（スキーマ/コード/制約）、正常/異常（タイムアウト・リトライ・冪等・順序）、セキュリティ（認証/認可）、性能/レート制限、監査ログ、合格基準 | [ru](../rulebooks/etc-index-rulebook.md) [sa](../samples/etc-index-sample.md) — — |
-| [外部結合テスト対象別](../rulebooks/etc-rulebook.md) | External Integration Test Specification | `etc-<target>` | 外部結合テスト仕様を連携単位で分割して定義する（仕様） | I/Fごとのテスト条件一覧（入力/期待/エラー）、前提（接続先・認証・テストデータ）、合格基準、関連する外部I/F仕様ID | [ru](../rulebooks/etc-rulebook.md) [sa](../samples/etc-sample.md) — — |
-
-#### 2.9.5. 総合結合テストカタログ
-
-<!-- prettier-ignore -->
-| ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
-| --- | --- | --- | --- | --- | --- |
-| [総合テスト](../rulebooks/stc-index-rulebook.md) | System Test Catalog | `stc-index` | システム全体として業務シナリオが成立することを定義する（仕様） | エンドツーエンドの業務シナリオ、画面/API/バッチ/外部連携の通し観点、運用観点（ジョブ・監視・障害時）、非機能の観点（代表値）、合格基準 | [ru](../rulebooks/stc-index-rulebook.md) [sa](../samples/stc-index-sample.md) |
-| [総合テスト対象別](../rulebooks/stc-rulebook.md) | System Test Specification | `stc-<scenario>` | 総合テスト仕様をシナリオ/業務単位で分割して定義する（仕様） | 個別シナリオの前提、データ準備、テスト条件、期待結果、合格基準、関連する業務仕様ID/受入条件ID/入条件ID | [ru](../rulebooks/stc-rulebook.md) [sa](../samples/stc-sample.md) — — |
-
-#### 2.9.6. 受入結合テストカタログ
-
-<!-- prettier-ignore -->
-| ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
-| --- | --- | --- | --- | --- | --- |
-| [受入テスト](../rulebooks/atc-index-rulebook.md) | Acceptance Test Catalog | `atc-index` | 業務として受け入れ可能であることを確認する観点・条件を定義する（仕様） | 業務受入シナリオ、受入条件（合格基準）、利用者視点の操作・期待結果、例外時の扱い、データ準備、役割分担、エビデンス要件、判定/承認フロー | [ru](../rulebooks/atc-index-rulebook.md) [sa](../samples/atc-index-sample.md) — — |
-| [受入テスト対象別](../rulebooks/atc-rulebook.md) | Acceptance Test Specification | `atc-<scenario>` | 受入テスト仕様を業務シナリオ/受入条件単位で分割して定義する（仕様） | 個別受入シナリオの前提、テスト条件、期待結果、合格基準、関連する業務受入条件ID/システム受入条件ID | [ru](../rulebooks/atc-rulebook.md) [sa](../samples/atc-sample.md) — — |
+| [テスト方針](../rulebooks/cbt-policy-rulebook.md) | Contract-Based Testing Policy | `cbt-policy` | 何を契約として確かめ、どの段の関門を通れば先へ進めるかを決める | 契約の分け方（4 階層と自分・相手）、段と関門、代役と環境、人が確かめるもの | [ru](../rulebooks/cbt-policy-rulebook.md) [sa](../samples/cbt-policy-sample.md) [te](../templates/cbt-policy-template.md) [re](../recipes/cbt-policy-recipe.md) |
+| [契約一覧](../rulebooks/cbt-contracts-rulebook.md) | Contract-Based Testing Contracts | `cbt-contracts` | テストで確かめる契約を 1 つの表に並べ、どこで確かめるかを引けるようにする | 検査の母集団、契約ごとの自分・相手、階層、正本、確かめること、テストの置き場、該当なしの組、対象外と担保先 | [ru](../rulebooks/cbt-contracts-rulebook.md) [sa](../samples/cbt-contracts-sample.md) [te](../templates/cbt-contracts-template.md) [re](../recipes/cbt-contracts-recipe.md) |
+| [契約の整合性の確認](../rulebooks/cbt-consistency-rulebook.md) | Contract-Based Testing Contract Consistency | `cbt-consistency` | 契約どうしの食い違いとシナリオの契約の妥当性を、どの手段で確かめるかを決める | 突き合わせごとの手段（型・schema・差分検査・トレース・人の確認）、合否の決め方、結果の置き場、人の確認の記録 | [ru](../rulebooks/cbt-consistency-rulebook.md) [sa](../samples/cbt-consistency-sample.md) [te](../templates/cbt-consistency-template.md) [re](../recipes/cbt-consistency-recipe.md) |
+| [導通テスト](../rulebooks/cbt-smoke-rulebook.md) | Contract-Based Testing Smoke | `cbt-smoke` | 配置した環境で通しで確かめる最小の道筋と関門の条件を決める | 道筋と観測点・根拠の契約、関門の条件、環境とテストのデータ | [ru](../rulebooks/cbt-smoke-rulebook.md) [sa](../samples/cbt-smoke-sample.md) [te](../templates/cbt-smoke-template.md) [re](../recipes/cbt-smoke-recipe.md) |
+| [テストの実装](../rulebooks/cbt-test-code-rulebook.md) | Contract-Based Testing Test Code | `cbt-test-code` | テストコードの書き方を、レポートだけで契約の合否を決められる形にそろえる | テストの名前と契約、ケースの選び方、代役、相手の契約の記録、状態の指定とレポート、人が行うテストの記録 | [ru](../rulebooks/cbt-test-code-rulebook.md) [sa](../samples/cbt-test-code-sample.md) [te](../templates/cbt-test-code-template.md) [re](../recipes/cbt-test-code-recipe.md) |
 
 ### 2.10. 運用
 

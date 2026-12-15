@@ -3,7 +3,7 @@ specdojo:
   id: specdojo:atc-index-rulebook
   type: rulebook
   deliverable_type: test
-  status: draft
+  status: deprecated
   recipe: undecided
   sample: specdojo:atc-index-sample
   template: undecided
@@ -12,6 +12,8 @@ specdojo:
 # 受入テストカタログ 概要 作成ルール
 
 Acceptance Test Catalog (ATC) Index Documentation Rules
+
+この rulebook は非推奨です。試験の型は、工程別の 13 種類から Contract-Based Testing の 5 種類の型へ組み直しました（0.18.0 から非推奨）。新しい文書は [[specdojo:cbt-policy-rulebook|テスト方針（Contract-Based Testing）作成ルール]]・[[specdojo:cbt-contracts-rulebook|契約一覧（Contract-Based Testing）作成ルール]]・[[specdojo:cbt-smoke-rulebook|導通テスト（Contract-Based Testing）作成ルール]] に従って作成してください。ファイルは既存の文書と `test-docs generate`（experimental）の生成の根拠として残し、新しい文書の根拠にしません。
 
 TSP に基づき、受入テストカタログの全体概要 `atc-index` に記述する共通方針・合格基準・証跡の要件を定めます。対象別カタログは、本書の対象の表とテストコード・テストのレポートから [[specdojo:atc-rulebook|受入テストカタログ 対象別 作成ルール]] に従って生成します。
 

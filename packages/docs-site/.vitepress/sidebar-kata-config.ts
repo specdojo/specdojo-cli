@@ -3,6 +3,11 @@
 // ここには分類の名前と並び、分類の中の並び、表示名の上書きだけを書く。
 // 既にある分類へ型を足すだけなら、このファイルは触らない（rulebook の deliverable_type で
 // 分類に入り、表示名は H1 から作られる）。並びや表示名を変えたいときだけ書き足す。
+//
+// status が deprecated の型はメニューに出さない。残して見せたいものは、分類に
+// `deprecated: { text: "小分類の表示名", items: ["rulebook 名"] }` を書く。書いた型は status に
+// 関わらず分類の末尾の小分類に書いた順で並び、分類の通常の項目には混ざらない。
+// その rulebook から辿れる recipe・sample・template も同じ小分類に出す。
 
 // 分類（グループ）。items に書いた順に並べ、items に書いていない rulebook のうち
 // deliverableTypes に当たるものを末尾へファイル名順で足す。
@@ -10,6 +15,8 @@ export type KataMenuGroup = {
   text: string;
   deliverableTypes?: readonly string[];
   items: readonly KataMenuEntry[];
+  // 分類の末尾に置く小分類。items は rulebook 名。
+  deprecated?: { text: string; items: readonly string[] };
 };
 
 // 文字列は rulebook のファイル名から `-rulebook` を除いた名前（例: `cxd`）。
@@ -81,11 +88,11 @@ export const kataMenuConfig: KataMenuConfig = {
           items: [
             {
               text: "影響調査",
-              items: ["imp-business", "imp-data", "imp-interface", "imp-test", "imp-operations"],
+              items: ["imp-business", "imp-data", "imp-interface", "imp-operations"],
             },
             {
               text: "トレーサビリティ",
-              items: ["trc-requirements-to-specs", "trc-requirements-to-tests"],
+              items: ["trc-requirements-to-specs"],
             },
           ],
         },
@@ -149,14 +156,25 @@ export const kataMenuConfig: KataMenuConfig = {
     {
       text: "テスト",
       deliverableTypes: ["test"],
-      items: [
-        "tsp-index",
-        { text: "単体テスト", items: ["utc-index", "utc"] },
-        { text: "内部結合テスト", items: ["itc-index", "itc"] },
-        { text: "外部結合テスト", items: ["etc-index", "etc"] },
-        { text: "総合テスト", items: ["stc-index", "stc"] },
-        { text: "受入テスト", items: ["atc-index", "atc"] },
-      ],
+      items: ["cbt-policy", "cbt-contracts", "cbt-consistency", "cbt-smoke", "cbt-test-code"],
+      deprecated: {
+        text: "旧試験の型（deprecated）",
+        items: [
+          "tsp-index",
+          "utc-index",
+          "utc",
+          "itc-index",
+          "itc",
+          "etc-index",
+          "etc",
+          "stc-index",
+          "stc",
+          "atc-index",
+          "atc",
+          "imp-test",
+          "trc-requirements-to-tests",
+        ],
+      },
     },
     {
       text: "移行",
@@ -192,10 +210,8 @@ export const kataMenuConfig: KataMenuConfig = {
     "imp-business": "業務影響",
     "imp-data": "データ影響",
     "imp-interface": "インターフェース影響",
-    "imp-test": "テスト影響",
     "imp-operations": "運用影響",
     "trc-requirements-to-specs": "要求と仕様のトレース",
-    "trc-requirements-to-tests": "要求とテストのトレース",
     "cdfd-overview": "全体概要",
     "cdfd-uc": "ユースケース別",
     cdfd: "プロセスグループ別",
@@ -230,9 +246,6 @@ export const kataMenuConfig: KataMenuConfig = {
     "nfr-operations": "運用",
     "nfr-usability": "操作性",
     sac: "システム受入条件",
-    "utc-index": "単体テストカタログ 概要",
-    "itc-index": "内部結合テストカタログ 概要",
-    "etc-index": "外部結合テストカタログ 概要",
     "dmd-index": "データ移行設計 全体構成",
     "cop-index": "カットオーバー計画 全体構成",
     "otp-index": "運用切替計画 全体構成",
