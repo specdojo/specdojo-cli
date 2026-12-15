@@ -13,14 +13,16 @@ type SignalSource = {
 };
 
 /**
- * Stop handling of one grade run (PJR-GWQJ). Between documents the run asks `stopReason()`; it
- * reports the first SIGINT / SIGTERM, or an applicable `exec stop` request. The first signal also
- * aborts the running agent through `signal`. A second signal exits at once, except inside
+ * Stop handling of one grade run. The run polls `stopReason()` while agents execute; it reports
+ * the first SIGINT / SIGTERM, or an applicable `exec stop` request, and aborts all running agents
+ * through `signal`. A second signal exits at once, except inside
  * `critical()` (applying, committing and integrating results), which it lets finish first.
  */
 export class GradeRunInterruption {
   private readonly controller = new AbortController();
   private received: HandledSignal | undefined;
+  private requested: string | undefined;
+  private poller: ReturnType<typeof setInterval> | undefined;
   private criticalDepth = 0;
   private exitAfterCritical: number | undefined;
   private readonly handlers = new Map<HandledSignal, () => void>();
@@ -47,6 +49,10 @@ export class GradeRunInterruption {
   }
 
   install(): void {
+    if (this.stopWatch) {
+      this.poller = setInterval(() => this.stopReason(), 100);
+      this.poller.unref();
+    }
     for (const name of HANDLED_SIGNALS) {
       const handler = () => this.onSignal(name);
       this.handlers.set(name, handler);
@@ -55,6 +61,7 @@ export class GradeRunInterruption {
   }
 
   dispose(): void {
+    if (this.poller) clearInterval(this.poller);
     for (const [name, handler] of this.handlers) this.signals.off(name, handler);
     this.handlers.clear();
     this.stopWatch?.unregister();
@@ -63,7 +70,9 @@ export class GradeRunInterruption {
   /** Why the run should start no new document, if it should stop. */
   stopReason(): string | undefined {
     if (this.received) return this.received;
-    return this.stopWatch?.pending();
+    this.requested ??= this.stopWatch?.pending();
+    if (this.requested) this.controller.abort();
+    return this.requested;
   }
 
   /** Run a section that a second signal must not cut (results half applied or merged). */
