@@ -2084,7 +2084,7 @@ trace:
 | `catalogs[].context`・`trace.context` | 「生成の前提」に足す行（版・実施期間・受入確認記録など）                                                                                                        |
 | `trace`                               | トレースの表の出力先。`levels` を省くと `traceable` の段を走査する                                                                                              |
 
-- tag は `@req:<要求文書ID>:<項目ID>`、優先度は `@p0`・`@p1`・`@p2` と書きます。Playwright は tag と annotation（`type: "req"` の説明に `<要求文書ID>:<項目ID>`）を読みます。JUnit XML は、テスト名に埋め込んだ tag と、`<property name="tags">`・`<property name="req">` を読みます。テスト名の describe との区切りは `›`（Playwright）と `>`（Vitest）です。
+- tag の書式の正本は [[specdojo:cbt-test-code-rulebook|テストの実装（Contract-Based Testing）作成ルール]] の「テストの名前と契約」です。tag は `@req:<要求文書ID>:<項目ID>`、優先度は `@p0`・`@p1`・`@p2` と書きます。Playwright は tag と annotation（`type: "req"` の説明に `<要求文書ID>:<項目ID>`）を読みます。JUnit XML は、テスト名に埋め込んだ tag と、`<property name="tags">`・`<property name="req">` を読みます。テスト名の describe との区切りは `›`（Playwright）と `>`（Vitest）です。
 - テストは、対象の表の `テストコードの場所` の下にあるファイルの記載順に並べ、同じ観点（最上位の describe）の行を続けます。レポートに結果のないテスト（`playwright test --list --reporter=json` のレポートなど）は `未実行` にします。複数のレポートを並べると、同じテストは後のレポートの結果で埋めます。
 - 手で書く部分は前の版の文書から引き継ぎます。対象別の文書は「自動化しないテストのケース」の章を、トレースの表は「目的と適用範囲」「ギャップと対応方針」「変更履歴と更新ルール」の章を残します。自動化しないケースの表の `case_id`・要求・優先度・結果の列は、サマリの件数、`relations.verifies`、トレースの表に数えます。生成した章を手で直すと、次の生成で消えます。
 - frontmatter の `status` は前の版の値を残し、新しく作る文書は `draft` にします。出力は prettier で整形します。
