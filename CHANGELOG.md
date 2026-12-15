@@ -4,10 +4,13 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-15
+
 ### 追加
 
+- テストの型を Contract-Based Testing（契約に基づくテスト）の 5 種類で組み直しました。テスト方針（`cbt-policy`）・契約一覧（`cbt-contracts`）・契約の整合性の確認（`cbt-consistency`）・導通テスト（`cbt-smoke`）・テストの実装（`cbt-test-code`）の rulebook・recipe・sample・template を足しています。ケースと具体値はテストコード、結果はテストレポートを正本とし、文書にはケースを写しません。人が行うテストの記録、ケースの選び方、要求の母集団、関門の例外、内部の部品のテストの扱いも含みます。型の status は `draft` です（PJR-ZQB8）。
+- 統括オーケストレーター（experimental）を足しました。統括の project の設定 `projects.<id>.coordinator.manages` で管理する project を宣言し、`specdojo coordinator collect`・`coordinator dashboard`・`coordinator plan`・`coordinator grant` で、複数の project の項目の一覧・進み具合・1 日の実行計画の decision と承認・承認つきの autopilot の付与を扱います。統括の予約名 `coordinator-orchestrator` と、統括の本文（skill）と agent の設定の雛形 `templates/coordinator/` も足しました（PJR-PFC7）。
 - `specdojo doctor` が、設定の各 project の受信箱（`register build` が `generated/pjr-inbox.md` を作る判定と同じ）に未仕分けの項目があるとき、project ごとに `[!!] inbox <project-id>` の 1 行を出します。0 件の project は出さず、終了コードは変えません。受け手のオーケストレーターはセッションの始めと作業の区切りに受信箱を読み、仕分けの routine（`orchestrator inbox-triage`）は人がしばらく開かない project 向けの任意の手段に位置づけ直しました（PJR-5425）。
-
 - `specdojo orchestrator attach`（experimental）を足しました。TUI を `node-pty` の PTY で包んで起動し、`register` の変化を、入力を待っているときだけ 1 行の通知として注入します。端末の大きさの変更は `SIGWINCH` に加えて標準出力の `resize` でも受けるため、Windows でも表示の幅が追従します。`node-pty` が読めないとき、標準入出力が端末でないときは `orchestrator launch` と同じ起動に切り替えます（PJR-QSYP）。
 - `specdojo register changes`（experimental）で、前回の確認から増えた `register` の変化を読み取りだけで数えられます。
 - `specdojo doctor` が、`node-pty` を読めるかを確かめて直し方を示します。
@@ -16,6 +19,16 @@ SpecDojo の利用者に影響する変更を記録します。
 ### 非推奨
 
 - 工程別の試験の型 13 種類（`tsp-index`・`utc-index`・`utc`・`itc-index`・`itc`・`etc-index`・`etc`・`stc-index`・`stc`・`atc-index`・`atc`・`trc-requirements-to-tests`・`imp-test`）の rulebook と sample を `deprecated` にし、Contract-Based Testing の 5 種類の型（`cbt-policy`・`cbt-contracts`・`cbt-consistency`・`cbt-smoke`・`cbt-test-code`）へ切り替えました。成果物カタログの雛形 `dct-test-specs-template.yaml` は 5 種類の型で試験の成果物を宣言し、`dct-impact-analysis-template.yaml` から `imp-test` を外しました（テストへの影響は契約一覧の行とテストの見直しとして扱います）。成果物リファレンス・ドキュメントメタ情報標準・ID 命名標準・配置リファレンスの案内も新しい型に合わせました。非推奨のファイルは消さず、既存の文書と `test-docs generate`（experimental）の生成の根拠として残します。`test-docs generate` は今の形のままで、新しい型に合わせた作り直しは別の項目で扱います。既存の project は、カタログの `dct-test-specs.yaml` を雛形に合わせて切り替えてください（PJR-KV9V）。
+- `test-document-scope-standard` を `deprecated` にし、冒頭で Contract-Based Testing の型へ案内します。文書サイトのメニューでは、旧試験の型と、この標準を、それぞれの分類の末尾の deprecated の小分類に置きます（PJR-1FYB・PJR-6CK8）。
+
+### 変更
+
+- 非機能要件（`nfr-*`）と影響調査（データ）・重要な処理の流れ（`sysd-critical-flows`）の型の検証先を、旧試験の型から Contract-Based Testing の契約一覧へ切り替えました（PJR-7MZC・PJR-98J1）。
+- 要求の tag（`@req:<要求文書ID>:<項目ID>`）の書式と検査の意味の正本を、`cbt-test-code` の rulebook に移しました。書式は変わりません（PJR-PJ44）。
+
+### 不具合修正
+
+- 別のリポジトリに同じ ID の project があるとき、受信箱と起票元の参照で、どのリポジトリからの起票かを区別できるようにしました（PJR-ERGC）。
 
 ## [0.17.1] - 2026-12-13
 
