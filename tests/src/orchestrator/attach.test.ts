@@ -425,7 +425,12 @@ function fakeTerminal(tty = true) {
     resume: vi.fn(),
     pause: vi.fn(),
   });
-  const stdout = { isTTY: tty, columns: 120, rows: 40, write: vi.fn() };
+  const stdout = Object.assign(new EventEmitter(), {
+    isTTY: tty,
+    columns: 120,
+    rows: 40,
+    write: vi.fn(),
+  });
   const stderr = { write: vi.fn() };
   const terminal = { stdin, stdout, stderr } as unknown as AttachTerminal;
   return { terminal, stdin, stdout, stderr };
@@ -505,6 +510,42 @@ describe("runOrchestratorAttach", () => {
     run.pty.exit(3);
     await expect(run.exit).resolves.toBe(3);
     expect(run.stdin.setRawMode).toHaveBeenLastCalledWith(false);
+  });
+
+  it("also follows stdout resize events, and a repeated change is applied once", async () => {
+    const run = setup();
+    await vi.advanceTimersByTimeAsync(0);
+    const out = run.stdout as unknown as EventEmitter & { columns: number; rows: number };
+    // fakeTerminal の stdout は素のオブジェクトなので、`resize` の購読を足して流す。
+    expect(typeof (run.stdout as { on?: unknown }).on).toBe("function");
+    out.columns = 90;
+    out.rows = 30;
+    out.emit("resize");
+    run.signalProcess.emit("SIGWINCH");
+    expect(run.pty.resized).toEqual([[90, 30]]);
+    out.emit("resize");
+    expect(run.pty.resized).toEqual([[90, 30]]);
+    run.pty.exit(0);
+    await run.exit;
+    expect(out.listenerCount("resize")).toBe(0);
+  });
+
+  it("injects within input-quiet + output-quiet + two polls after the draft is erased", async () => {
+    const run = setup();
+    await vi.advanceTimersByTimeAsync(0);
+    run.pty.emit(IDLE_SCREEN);
+    run.setChanges(result([change("PJR-0001", "new", "e1")]));
+    run.stdin.emit("data", "abc");
+    await vi.advanceTimersByTimeAsync(100_000);
+    expect(run.pty.injections()).toEqual([]);
+    run.stdin.emit("data", "\x7f\x7f\x7f");
+    await vi.advanceTimersByTimeAsync(4_900);
+    expect(run.pty.injections()).toEqual([]);
+    // 入力の静けさ 5s の後、500ms ごとの 2 回の確かめ（1s）で入る。34 秒はかからない。
+    await vi.advanceTimersByTimeAsync(1_600);
+    expect(run.pty.injections()).toHaveLength(1);
+    run.pty.exit(0);
+    await run.exit;
   });
 
   it("forwards SIGTERM and SIGHUP and returns 128 + signal", async () => {

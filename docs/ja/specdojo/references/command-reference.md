@@ -60,42 +60,43 @@ specdojo where playbook --project prj-0001
 
 初期値は PJR-9KF7 の案です。確定は PJR-XFVY で行います。この表は `src/shared/command-stability.ts` の `commandStability` と一致することをテストで確かめます。
 
-| コマンド             | 区分         |
-| -------------------- | ------------ |
-| `build`              | stable       |
-| `catalog validate`   | stable       |
-| `exec run`           | stable       |
-| `init`               | stable       |
-| `kata`               | stable       |
-| `register`           | stable       |
-| `update`             | stable       |
-| `agent`              | experimental |
-| `catalog`            | experimental |
-| `config`             | experimental |
-| `coordinator`        | experimental |
-| `dashboard`          | experimental |
-| `deliverable`        | experimental |
-| `devcontainer`       | experimental |
-| `doctor`             | experimental |
-| `exec`               | experimental |
-| `git`                | experimental |
-| `grade`              | experimental |
-| `guarded-push`       | experimental |
-| `index`              | experimental |
-| `job`                | experimental |
-| `night-orchestrator` | experimental |
-| `notice`             | experimental |
-| `orchestrator`       | experimental |
-| `playbook`           | experimental |
-| `project`            | experimental |
-| `register changes`   | experimental |
-| `routine`            | experimental |
-| `schedule`           | experimental |
-| `test-docs`          | experimental |
-| `trace`              | experimental |
-| `watch`              | experimental |
-| `where`              | experimental |
-| `yaml-pages`         | experimental |
+| コマンド              | 区分         |
+| --------------------- | ------------ |
+| `build`               | stable       |
+| `catalog validate`    | stable       |
+| `exec run`            | stable       |
+| `init`                | stable       |
+| `kata`                | stable       |
+| `register`            | stable       |
+| `update`              | stable       |
+| `agent`               | experimental |
+| `catalog`             | experimental |
+| `config`              | experimental |
+| `coordinator`         | experimental |
+| `dashboard`           | experimental |
+| `deliverable`         | experimental |
+| `devcontainer`        | experimental |
+| `doctor`              | experimental |
+| `exec`                | experimental |
+| `git`                 | experimental |
+| `grade`               | experimental |
+| `guarded-push`        | experimental |
+| `index`               | experimental |
+| `job`                 | experimental |
+| `night-orchestrator`  | experimental |
+| `notice`              | experimental |
+| `orchestrator`        | experimental |
+| `orchestrator attach` | experimental |
+| `playbook`            | experimental |
+| `project`             | experimental |
+| `register changes`    | experimental |
+| `routine`             | experimental |
+| `schedule`            | experimental |
+| `test-docs`           | experimental |
+| `trace`               | experimental |
+| `watch`               | experimental |
+| `where`               | experimental |
+| `yaml-pages`          | experimental |
 
 ## 2. init / config / project
 
