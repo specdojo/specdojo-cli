@@ -87,6 +87,9 @@ export interface AttachOutput {
   columns?: number;
   rows?: number;
   write(data: string): unknown;
+  /** Windows では `SIGWINCH` が限られた場面でしか届かないため、`resize` の知らせでも大きさを受ける。 */
+  on?(event: "resize", listener: () => void): unknown;
+  off?(event: "resize", listener: () => void): unknown;
 }
 
 export interface AttachTerminal {
@@ -234,10 +237,19 @@ export async function runOrchestratorAttach(
     addSignalHandler("SIGINT", () => undefined);
     addSignalHandler("SIGQUIT", () => undefined);
     for (const signal of FORWARDED_SIGNALS) addSignalHandler(signal, () => pty.kill(signal));
-    addSignalHandler("SIGWINCH", () => {
-      pty.resize(terminal.stdout.columns || 80, terminal.stdout.rows || 24);
-      detector?.resize(terminal.stdout.rows || 24);
-    });
+    // 同じ変更で `SIGWINCH` と `resize` の両方が来ても、同じ大きさへの更新は冪等。
+    let appliedSize = `${terminal.stdout.columns || 80}x${terminal.stdout.rows || 24}`;
+    const applyResize = (): void => {
+      const columns = terminal.stdout.columns || 80;
+      const rows = terminal.stdout.rows || 24;
+      const size = `${columns}x${rows}`;
+      if (size === appliedSize) return;
+      appliedSize = size;
+      pty.resize(columns, rows);
+      detector?.resize(rows);
+    };
+    addSignalHandler("SIGWINCH", applyResize);
+    terminal.stdout.on?.("resize", applyResize);
 
     terminal.stdin.setEncoding?.("utf8");
     terminal.stdin.setRawMode?.(true);
@@ -249,6 +261,7 @@ export async function runOrchestratorAttach(
       exited = true;
       stopTimers();
       for (const [name, handler] of signalHandlers) signalProcess.off(name, handler);
+      terminal.stdout.off?.("resize", applyResize);
       terminal.stdin.off("data", onInput);
       terminal.stdin.setRawMode?.(false);
       terminal.stdin.pause();
