@@ -311,7 +311,7 @@ agent起動時はhook由来の`GIT_DIR`などを継承せず、各trialのcwdか
 
 `blocked` は人の判断や外部対応が必要な障害を表します。状況に応じて次のコマンドを使います。
 
-オーケストレーターが行う `release` などは `--by specdojo-orchestrator` で記帳できます。`exec` の `--by` は、名簿の人・agent と、`register` と同じ予約 actor（`SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`）を受け付けます。
+オーケストレーターが行う `release` などは `--by specdojo-orchestrator` で記帳できます。`exec` の `--by` は、名簿の人・agent と、`register` と同じ予約 actor（`SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`）を受け付けます。`coordinator-orchestrator` は `register` 専用で、`exec` の `--by` では拒否します。
 
 | 状況                                                                                    | コマンド                                         | 結果                                                               |
 | --------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------ |

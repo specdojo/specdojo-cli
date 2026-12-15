@@ -59,7 +59,73 @@ export const RESERVED_REGISTER_ACTORS = [
   "SpecDojo",
   "specdojo-orchestrator",
   "night-orchestrator",
+  "coordinator-orchestrator",
 ] as const;
+
+export type ReservedRegisterActor = (typeof RESERVED_REGISTER_ACTORS)[number];
+
+export const COORDINATOR_REGISTER_ACTOR = "coordinator-orchestrator";
+
+// 登録簿のコマンドが予約名に渡す操作の記述。command は操作の名前、itemType は add / update の対象の種別、
+// autopilotOnly は update が autopilot だけを変えるか、inCoordinatorProject は対象が統括の project か。
+export type RegisterActorOperation = {
+  command: string;
+  itemType?: string;
+  autopilotOnly?: boolean;
+  inCoordinatorProject?: boolean;
+};
+
+// 予約名ごとに許す操作の表。表に無い・判定が false の操作は記帳の前に拒否する。
+export const RESERVED_ACTOR_PERMISSIONS: Record<
+  ReservedRegisterActor,
+  (operation: RegisterActorOperation) => boolean
+> = {
+  SpecDojo: () => true,
+  "specdojo-orchestrator": () => true,
+  "night-orchestrator": () => true,
+  "coordinator-orchestrator": (operation) => {
+    const type = operation.itemType;
+    if (operation.command === "add") {
+      if (!type) return false;
+      return operation.inCoordinatorProject
+        ? ["epic", "decision", "todo"].includes(type)
+        : ["todo", "question", "note"].includes(type);
+    }
+    if (operation.command === "update") {
+      if (operation.autopilotOnly === true) return true;
+      return (
+        operation.inCoordinatorProject === true &&
+        !!type &&
+        ["epic", "decision", "todo"].includes(type)
+      );
+    }
+    return false;
+  },
+};
+
+export function assertRegisterActorMayPerform(
+  actor: string,
+  operation: RegisterActorOperation,
+): void {
+  const rule = (
+    RESERVED_ACTOR_PERMISSIONS as Record<
+      string,
+      ((o: RegisterActorOperation) => boolean) | undefined
+    >
+  )[actor];
+  if (!rule || rule(operation)) return;
+  throw new Error(
+    `Register actor "${actor}" is not allowed to run "${operation.command}"` +
+      `${operation.itemType ? ` for type "${operation.itemType}"` : ""}` +
+      `${operation.inCoordinatorProject === false ? " in a non-coordinator project" : ""}.`,
+  );
+}
+
+// exec の記帳の --by では受け付けない予約名（統括は実行の主体にならない）。
+const EXEC_REJECTED_ACTORS: readonly string[] = [COORDINATOR_REGISTER_ACTOR];
+const EXEC_RESERVED_ACTORS = RESERVED_REGISTER_ACTORS.filter(
+  (name) => !EXEC_REJECTED_ACTORS.includes(name),
+);
 
 // Resolve either a concrete agent nickname or a backward-compatible alias to the concrete
 // member. Alias validity is checked while loading the roster, but keep the traversal guarded so
@@ -342,12 +408,17 @@ export function assertValidActor(actor: string, roster: MemberRoster | null): vo
 // exec の記帳（claim・release など）の --by 用。名簿の人・agent に加え、登録簿と同じ
 // RESERVED_REGISTER_ACTORS を受け付ける。grade の --by は agent 限定のため assertValidActor のまま。
 export function assertValidExecActor(actor: string, roster: MemberRoster | null): void {
-  if ((RESERVED_REGISTER_ACTORS as readonly string[]).includes(actor)) return;
+  if (EXEC_REJECTED_ACTORS.includes(actor)) {
+    throw new Error(
+      `Actor "${actor}" cannot be used for exec records: the coordinator is not an execution actor.`,
+    );
+  }
+  if ((EXEC_RESERVED_ACTORS as readonly string[]).includes(actor)) return;
   if (!roster) return;
   const known = roster.members.map((m) => m.nickname);
   if (known.includes(actor)) return;
   throw new Error(
-    `Unknown actor: "${actor}". Must be one of: ${[...known, ...RESERVED_REGISTER_ACTORS].join(", ")}\n` +
+    `Unknown actor: "${actor}". Must be one of: ${[...known, ...EXEC_RESERVED_ACTORS].join(", ")}\n` +
       `Register a human in members_path or an agent in agent_members_path before use, or use a reserved actor.`,
   );
 }

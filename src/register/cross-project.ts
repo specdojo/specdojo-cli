@@ -10,6 +10,7 @@ import {
   type SpecDojoConfig,
   type SpecDojoProjectConfig,
 } from "../shared/specdojo-config.js";
+import { isCoordinatorAutopilotUpdate } from "./autopilot-update.js";
 
 const CROSS_PROJECT_TRANSITIONS = new Set([
   "start",
@@ -113,7 +114,17 @@ export function assertCrossProjectMutationAllowed(
   command: string,
   projectId: string,
   commit: boolean | undefined,
+  opts: Record<string, unknown> = {},
 ): void {
+  // 統括の付与（coordinator-orchestrator の autopilot だけの update）は別の project へ委ねてよい（PJR-4H83）。
+  if (isCoordinatorAutopilotUpdate(command, opts)) {
+    if (!commit) {
+      throw new Error(
+        `Cross-project register update requires --commit so the change is not left in another worktree.`,
+      );
+    }
+    return;
+  }
   if (command !== "add") {
     if (CROSS_PROJECT_TRANSITIONS.has(command)) {
       throw new Error(
@@ -123,7 +134,8 @@ export function assertCrossProjectMutationAllowed(
     }
     throw new Error(
       `Cross-project register ${command} is not supported for ${projectId}. ` +
-        `Only register add --project ${projectId} --commit can write to another project.`,
+        `Only register add --project ${projectId} --commit (and the coordinator's ` +
+        `register update --autopilot --by coordinator-orchestrator) can write to another project.`,
     );
   }
   if (!commit) {
@@ -135,7 +147,7 @@ export function assertCrossProjectMutationAllowed(
 
 export function resolveCrossProjectMutationTarget(
   command: string,
-  opts: { project?: string; commit?: boolean },
+  opts: { project?: string; commit?: boolean } & Record<string, unknown>,
 ): CrossProjectMutationTarget | undefined {
   const projectId = opts.project?.trim();
   if (!projectId) return undefined;
@@ -161,7 +173,7 @@ export function resolveCrossProjectMutationTarget(
   if (branchNow === branch) return undefined;
   if (configuredCurrentProject(config, branchNow) === projectId) return undefined;
 
-  assertCrossProjectMutationAllowed(command, projectId, opts.commit);
+  assertCrossProjectMutationAllowed(command, projectId, opts.commit, opts);
   // The dedicated register route resolves/fetches its own branch. Preserve the cross-project
   // add-only policy without requiring a local develop branch for that route.
   if (isProjectSyncEnabled(project)) return undefined;

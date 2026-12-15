@@ -13,6 +13,8 @@ export const commandStability: Readonly<Record<string, CommandStability>> = {
   update: "stable",
   build: "stable",
   register: "stable",
+  // 監視の部品とともに出力の形が動くため（PJR-R9MT）。
+  "register changes": "experimental",
   kata: "stable",
   exec: "experimental",
   "exec run": "stable",
@@ -34,6 +36,9 @@ export const commandStability: Readonly<Record<string, CommandStability>> = {
   grade: "experimental",
   devcontainer: "experimental",
   orchestrator: "experimental",
+  // PTY で包む起動と通知の注入。端末ごとの確かめが残るため（PJR-QSYP）。
+  "orchestrator attach": "experimental",
+  coordinator: "experimental",
   "night-orchestrator": "experimental",
   agent: "experimental",
   git: "experimental",

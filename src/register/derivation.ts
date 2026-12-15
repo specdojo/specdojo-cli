@@ -1,7 +1,6 @@
 import { existsSync } from "node:fs";
 import { basename, resolve } from "node:path";
-import { gitOutput, gitResult } from "../shared/git.js";
-import { registerSyncBranchName } from "../shared/register-branch.js";
+import { gitOutput } from "../shared/git.js";
 import {
   getProjectRegisterPath,
   loadConfig,
@@ -18,6 +17,7 @@ import {
 } from "./item.js";
 import type { RegisterItemView, RegisterPaths } from "./command-types.js";
 import { resolveProjectIntegrationBranch } from "./cross-project.js";
+import { existingRegisterRefs, refExists } from "./ref-snapshot.js";
 
 const QUALIFIED_REGISTER_ITEM_REF_RE = /^([a-z][a-z0-9-]*):(PJR-[0-9ABCDEFGHJKMNPQRSTVWXYZ]{4})$/;
 
@@ -81,10 +81,6 @@ function itemIdsInRefs(
   return ids;
 }
 
-function refExists(repoRoot: string, ref: string): boolean {
-  return gitResult(repoRoot, ["show-ref", "--verify", "--quiet", ref]).status === 0;
-}
-
 /**
  * The item IDs could not be read (repository missing, config unreadable, no ref). The caller
  * warns instead of failing, so another repository's state does not stop this project's register.
@@ -130,16 +126,9 @@ function externalItemIds(
     if (!registerPath) {
       return { unverifiable: `project_register_path is not set for ${targetId} in ${configPath}` };
     }
-    const candidates = [`refs/heads/${resolveProjectIntegrationBranch(targetId, project)}`];
-    const sync = registerSyncBranchName(targetId, project);
-    if (sync) {
-      candidates.push(`refs/heads/${sync.branch}`, `refs/remotes/${sync.remote}/${sync.branch}`);
-    }
-    const refs = candidates.filter((ref) => refExists(repoRoot, ref));
-    if (refs.length === 0) {
-      return { unverifiable: `none of ${candidates.join(", ")} exists in ${repoRoot}` };
-    }
-    return itemIdsInRefs(repoRoot, refs, registerPath);
+    const found = existingRegisterRefs(repoRoot, targetId, project);
+    if ("unreadable" in found) return { unverifiable: found.unreadable };
+    return itemIdsInRefs(repoRoot, found.refs, registerPath);
   } catch (error) {
     return { unverifiable: error instanceof Error ? error.message : String(error) };
   }

@@ -1,0 +1,41 @@
+# 統括オーケストレーター用の command rule の案。書き込みの範囲は codex の
+# sandbox（workspace-write の writable_roots を統括の project の base_path に限る）で絞る。
+prefix_rule(
+    pattern = [["git", "/usr/bin/git", "/usr/local/bin/git"], ["push", "tag"]],
+    decision = "forbidden",
+    justification = "The coordinator must hand git push and tags back to the user.",
+    match = ["git push origin main", "git tag v1.0.0"],
+    not_match = ["git status"],
+)
+
+prefix_rule(
+    pattern = ["npx", "specdojo", "guarded-push"],
+    decision = "forbidden",
+    justification = "guarded-push is reserved for the interactive orchestrator.",
+    match = ["npx specdojo guarded-push --project prj-0000"],
+    not_match = ["npx specdojo coordinator collect"],
+)
+
+prefix_rule(
+    pattern = ["npm", "publish"],
+    decision = "forbidden",
+    justification = "Publishing is handed back to the user.",
+    match = ["npm publish"],
+    not_match = ["npm test"],
+)
+
+prefix_rule(
+    pattern = ["npx", "specdojo", "register", "close"],
+    decision = "forbidden",
+    justification = "Closing items is a human decision.",
+    match = ["npx specdojo register close --project prj-0000 --id PJR-AAAA"],
+    not_match = ["npx specdojo register add --project prj-0000"],
+)
+
+prefix_rule(
+    pattern = ["npx", "specdojo", "coordinator", "plan", "approve"],
+    decision = "forbidden",
+    justification = "The coordinator must not approve its own plan.",
+    match = ["npx specdojo coordinator plan approve --project prj-0000 --id PJR-AAAA --by someone"],
+    not_match = ["npx specdojo coordinator plan draft --project prj-0000"],
+)

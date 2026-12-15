@@ -45,7 +45,7 @@ interface OrchestratorSignalProcess {
   off(signal: NodeJS.Signals, listener: () => void): unknown;
 }
 
-function resolveOrchestratorProjectId(
+export function resolveOrchestratorProjectId(
   config: SpecDojoConfig,
   projectOption: string | undefined,
   env: NodeJS.ProcessEnv,
@@ -192,7 +192,7 @@ export function resolveOrchestratorLaunch(options: {
   return launch;
 }
 
-function parseProvider(value: string): OrchestratorProvider {
+export function parseOrchestratorProvider(value: string): OrchestratorProvider {
   if (Object.hasOwn(ORCHESTRATOR_EXECUTABLES, value)) {
     return value as OrchestratorProvider;
   }
@@ -258,7 +258,7 @@ export async function runOrchestratorLaunchCommand(
 ): Promise<void> {
   try {
     const launch = resolveOrchestratorLaunch({
-      provider: parseProvider(opts.provider),
+      provider: parseOrchestratorProvider(opts.provider),
       providerArgs,
       project: opts.project,
     });

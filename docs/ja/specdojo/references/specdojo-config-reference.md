@@ -188,6 +188,8 @@ Claude Code・Copilot・OpenCode の編集拒否は provider のファイルツ�
 | `commit_types`       | なし                           | 登録項目 type（`todo`・`issue` 等）から Conventional Commits type への対応マッピングです。                                                          |
 | `run`                | `{}`                           | agent 実行、worktree、登録日の表示に関する project 単位の設定です。                                                                                 |
 | `repos`              | なし                           | project のタスクが変更するプロダクトリポジトリの宣言です。詳細は「`repos`のキー」を参照してください。                                               |
+| `coordinator`        | なし                           | この project を統括の project とし、管理する project を宣言します。詳細は「`coordinator` と `coordinated_by` のキー」を参照してください。           |
+| `coordinated_by`     | なし                           | この project を管理する統括の project を宣言します。詳細は「`coordinator` と `coordinated_by` のキー」を参照してください。                          |
 
 project の `integration_branch` は、`repos[].integration_branch` とは別の設定です。前者は project リポジトリ内の登録簿へ直接記帳するブランチ、後者は exec が各プロダクトリポジトリへ変更を統合するブランチを表します。指定した project の統合ブランチはローカルに存在していなければなりません。
 
@@ -236,6 +238,35 @@ routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で�
 | `enabled` | `false`                         | `true` なら `sync` と同じく同期します。                                                  |
 | `branch`  | `project/<project-id>/register` | 両方を記帳する Git ブランチ名です。                                                      |
 | `remote`  | `origin`                        | fetch・pull・push に使う登録済みのリモート名です。URL とオプション形式は指定できません。 |
+
+### 4.3. `coordinator` と `coordinated_by` のキー
+
+`projects.<project-id>.coordinator` は、その project を統括の project とし、`coordinator collect` で読む project を宣言します。`projects.<project-id>.coordinated_by` は、管理される側から統括を指します。設計は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーター設計ガイド]] を参照してください。
+
+| キー                                 | 既定値 | 役割                                                                                                                                                                                                                   |
+| ------------------------------------ | ------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `coordinator.manages`                | なし   | 管理する project の並び（1 つ以上）。値は同じリポジトリの `projects` の ID か、`external_projects` の別名です。                                                                                                        |
+| `coordinator.limits.daily_autopilot` | `10`   | 1 日の上限（正の整数）。`coordinator plan draft` の計画 1 つの項目の数と、`coordinator grant` がその日に管理する全 project で autopilot を付ける数の上限です。                                                         |
+| `coordinated_by.project`             | なし   | 統括の project。同じリポジトリなら project の ID、別のリポジトリなら統括のリポジトリを指す `external_projects` の別名です。`register update --approval-ref` の参照はこの値で書き、参照先の計画はこの宣言から引きます。 |
+
+```json
+{
+  "external_projects": {
+    "prj-0002": { "path": "../specdojo-prj-0002", "project_id": "prj-0002" }
+  },
+  "projects": {
+    "prj-0000": {
+      "coordinator": {
+        "manages": ["prj-0001", "prj-0002"],
+        "limits": { "daily_autopilot": 10 }
+      }
+    },
+    "prj-0001": { "coordinated_by": { "project": "prj-0000" } }
+  }
+}
+```
+
+設定の読み込みは、どちらの値も `projects` の ID でも `external_projects` の別名でもない値、自分自身を指す値、`manages` の同じ値の重複、正の整数でない `daily_autopilot`、知らないキーを理由とともにエラーにします。`coordinator collect` は、読む前に各値を `(project_id, repository)` へ解決し、2 つの値が同じ鍵になる設定（例: 同じリポジトリを `path: "."` で指す別名と、その project の ID）を拒否します。リポジトリは主の作業ツリーの実パスで比べます。同じ ID でもリポジトリが違う project は別の鍵です。
 
 ## 5. `run`のキー
 

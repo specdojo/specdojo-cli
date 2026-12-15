@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { specdojoPackageRootDir } from "../../../src/shared/package-paths.js";
 import {
+  assertRegisterActorMayPerform,
   assertValidActor,
   assertValidExecActor,
   getProjectCatalogPath,
@@ -18,6 +19,7 @@ import {
   resolveRegisterActor,
 } from "../../../src/shared/specdojo-config.js";
 import type {
+  RegisterActorOperation,
   MemberRoster,
   SpecDojoConfig,
   SpecDojoProjectConfig,
@@ -492,6 +494,62 @@ describe("assertValidExecActor", () => {
     for (const name of ["alice", "SpecDojo", "specdojo-orchestrator", "night-orchestrator"]) {
       expect(() => resolveRegisterActor("charlie", roster)).toThrow(name);
     }
+  });
+
+  it("coordinator-orchestrator は exec の記帳では拒否し、エラーの文にも並べない", () => {
+    const roster = makeRoster(["alice"]);
+    expect(() => assertValidExecActor("coordinator-orchestrator", roster)).toThrow(
+      /not an execution actor/,
+    );
+    expect(() => assertValidExecActor("coordinator-orchestrator", null)).toThrow();
+    let message = "";
+    try {
+      assertValidExecActor("charlie", roster);
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+    expect(message).toContain("night-orchestrator");
+    expect(message).not.toContain("coordinator-orchestrator");
+  });
+
+  it("登録簿の --by は coordinator-orchestrator を受け付け、予約名ごとに許す操作を絞る", () => {
+    const roster = makeRoster(["alice"]);
+    expect(resolveRegisterActor("coordinator-orchestrator", roster)).toBe(
+      "coordinator-orchestrator",
+    );
+    const coordinator = "coordinator-orchestrator";
+    const ok = (op: RegisterActorOperation) =>
+      expect(() => assertRegisterActorMayPerform(coordinator, op)).not.toThrow();
+    const ng = (op: RegisterActorOperation) =>
+      expect(() => assertRegisterActorMayPerform(coordinator, op)).toThrow(/not allowed/);
+
+    for (const itemType of ["todo", "question", "note"]) {
+      ok({ command: "add", itemType, inCoordinatorProject: false });
+    }
+    for (const itemType of ["epic", "decision", "issue"]) {
+      ng({ command: "add", itemType, inCoordinatorProject: false });
+    }
+    for (const itemType of ["epic", "decision", "todo"]) {
+      ok({ command: "add", itemType, inCoordinatorProject: true });
+      ok({ command: "update", itemType, inCoordinatorProject: true });
+    }
+    ng({ command: "add", itemType: "question", inCoordinatorProject: true });
+    ok({ command: "update", itemType: "todo", autopilotOnly: true, inCoordinatorProject: false });
+    ng({ command: "update", itemType: "todo", autopilotOnly: false, inCoordinatorProject: false });
+    for (const command of ["close", "reject", "defer", "reopen", "(unspecified)"]) {
+      ng({ command, inCoordinatorProject: true });
+    }
+  });
+
+  it("既存の予約名は全部の操作を許す", () => {
+    for (const name of ["SpecDojo", "specdojo-orchestrator", "night-orchestrator"]) {
+      for (const command of ["add", "update", "close", "reject", "defer", "reopen"]) {
+        expect(() =>
+          assertRegisterActorMayPerform(name, { command, itemType: "epic" }),
+        ).not.toThrow();
+      }
+    }
+    expect(() => assertRegisterActorMayPerform("alice", { command: "close" })).not.toThrow();
   });
 
   it("agent 限定の assertValidActor のエラーの文には予約名を並べない", () => {
