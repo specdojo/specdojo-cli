@@ -1,5 +1,6 @@
 import { codeSpans, extractSection, parseTables } from "./markdown.js";
-import { populationItems } from "./requirements.js";
+import { matchesTestPath } from "./paths.js";
+import { indexRequirementDocuments, populationItems } from "./requirements.js";
 import { isRequirementTag, parseRequirementTag, requirementKey, uniqueSorted } from "./tags.js";
 import type {
   CatalogConfig,
@@ -93,12 +94,6 @@ export function testLabel(test: TestRecord): string {
   return `「${test.title}」（\`${test.file}\`）`;
 }
 
-function matchesTestPath(file: string, testPath: string): boolean {
-  const normalized = testPath.replace(/^\.\//, "");
-  if (file === normalized) return true;
-  return file.startsWith(normalized.endsWith("/") ? normalized : `${normalized}/`);
-}
-
 function pathIndex(file: string, testPaths: string[]): number {
   return testPaths.findIndex((testPath) => matchesTestPath(file, testPath));
 }
@@ -161,12 +156,11 @@ interface RequirementIndex {
 }
 
 function buildRequirementIndex(documents: RequirementDocument[]): RequirementIndex {
-  const index: RequirementIndex = { documents: new Map(), items: new Map() };
+  const index: RequirementIndex = {
+    documents: indexRequirementDocuments(documents),
+    items: new Map(),
+  };
   for (const document of documents) {
-    if (index.documents.has(document.docId)) {
-      throw new Error(`${document.path}: duplicate requirement document id ${document.docId}`);
-    }
-    index.documents.set(document.docId, document);
     for (const item of document.items) index.items.set(requirementKey(item), item);
   }
   return index;
