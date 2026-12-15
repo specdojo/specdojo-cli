@@ -1,7 +1,7 @@
 import type { RequirementRef } from "./types.js";
 
 // 要求の tag は `@req:<要求文書ID>:<項目ID>`。項目 ID の後ろに `:<下位項目>` が続く場合は上位の項目への
-// 対応とする（trc-requirements-to-tests-rulebook の「生成の手順」）。
+// 対応とする（書式と検査の意味の正本は cbt-test-code-rulebook の「テストの名前と契約」）。
 const REQUIREMENT_TAG = /^@req:([^:\s]+):([^:\s]+)(?::\S+)?$/;
 const PRIORITY_TAG = /^@p(\d)$/;
 const TITLE_TAG = /(^|\s)(@[^\s,]+)/g;
