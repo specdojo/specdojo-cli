@@ -4,6 +4,7 @@ import { warnDeprecated } from "../shared/deprecation.js";
 import {
   addGradeSelectionOptions,
   commandError,
+  collectPathOption,
   requirePositiveInteger,
   requireTarget,
 } from "./command-shared.js";
@@ -19,7 +20,8 @@ export function registerGradeRunCommand(grade: Command, runtime?: GradeAgentRunt
   )
     .requiredOption("--run-id <id>", "Stable id for persisted selection and completed stages")
     .option("--kind <kind>", "Kata kind: rulebook, recipe, sample, template, all")
-    .option("--by <nickname>", "Grading executor (default: roster auto-selection)")
+    .option("--by <nickname>", "Grading executor; repeat to assign workers", collectPathOption, [])
+    .option("--parallel <n>", "Maximum parallel evaluations", requirePositiveInteger)
     .option("--fallback-by <nickname>", "Grader that takes over when --by hits a rate limit")
     .option("--stage-1-executor <nickname>", "Deprecated alias for --by")
     .option("--stages <count>", "Native pipeline stage count (1)", "1")
@@ -64,7 +66,7 @@ export function registerGradeRunCommand(grade: Command, runtime?: GradeAgentRunt
         }
         if (!runtime) throw new Error("Grade agent runtime is not configured");
         if (options.stages !== "1") throw new Error("grade run supports --stages 1");
-        if (options.by && options.stage1Executor)
+        if (options.by.length > 0 && options.stage1Executor)
           throw new Error("Use either --by or --stage-1-executor");
         if (options.worktree && options.inPlace)
           throw new Error("Specify either --worktree or --in-place, not both");
@@ -76,7 +78,12 @@ export function registerGradeRunCommand(grade: Command, runtime?: GradeAgentRunt
             target: requireTarget(options.target),
             paths: options.path,
             kata: options.kata,
-            by: options.by ?? options.stage1Executor,
+            by:
+              options.by.length > 0
+                ? options.by.length === 1
+                  ? options.by[0]
+                  : options.by
+                : options.stage1Executor,
             fallbackBy: options.fallbackBy,
             execDefaultsPath: options.execDefaults,
           },

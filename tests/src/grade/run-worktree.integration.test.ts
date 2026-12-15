@@ -96,22 +96,30 @@ afterEach(() => {
 });
 
 describe("grade run in a worktree", () => {
-  it("grades several documents in a worktree and integrates them as one commit", async () => {
-    const head = git(root, "rev-parse", "HEAD");
+  it.each([1, 2])(
+    "grades documents with %s workers and integrates them as one commit",
+    async (parallel) => {
+      const head = git(root, "rev-parse", "HEAD");
 
-    await runGrade(request({ execution: "worktree" }), runtime);
+      await runGrade(request({ execution: "worktree", parallel }), runtime);
 
-    expect(executePlan).toHaveBeenCalledTimes(2);
-    expect(rootStatusDuringRun).toEqual(["", ""]);
-    expect(git(root, "rev-list", "--count", `${head}..HEAD`)).toBe("1");
-    expect(git(root, "log", "-1", "--format=%B")).toBe(
-      `chore(grade): record nightly (2 documents)\n\n- ${GRADE_RUN_DOCUMENT}\n- ${SECOND_DOCUMENT}`,
-    );
-    expect(resultFiles(root)).toHaveLength(2);
-    expect(git(root, "status", "--porcelain")).toBe("");
-    expect(existsSync(worktreePath("nightly"))).toBe(false);
-    expect(git(root, "branch", "--list", "exec/test-grade-nightly")).toBe("");
-  });
+      expect(executePlan).toHaveBeenCalledTimes(2);
+      expect(
+        executePlan.mock.calls.every(
+          ([opts]) => opts.capacityExecutionPath === join(root, "execution"),
+        ),
+      ).toBe(true);
+      expect(rootStatusDuringRun).toEqual(["", ""]);
+      expect(git(root, "rev-list", "--count", `${head}..HEAD`)).toBe("1");
+      expect(git(root, "log", "-1", "--format=%B")).toBe(
+        `chore(grade): record nightly (2 documents)\n\n- ${GRADE_RUN_DOCUMENT}\n- ${SECOND_DOCUMENT}`,
+      );
+      expect(resultFiles(root)).toHaveLength(2);
+      expect(git(root, "status", "--porcelain")).toBe("");
+      expect(existsSync(worktreePath("nightly"))).toBe(false);
+      expect(git(root, "branch", "--list", "exec/test-grade-nightly")).toBe("");
+    },
+  );
 
   it("follows run.grade_execution: worktree when neither option is given", async () => {
     const defaults = join(workspace, "exec-defaults.yaml");
