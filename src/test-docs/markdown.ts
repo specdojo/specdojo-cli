@@ -1,8 +1,13 @@
 export interface MarkdownTable {
   // 表の直前の H2（番号を除いた見出し）。H2 の前にある表は空文字。
   section: string;
+  // 表の直前の H3（番号を除いた見出し）。その H2 の中で H3 の前にある表は空文字。
+  subsection: string;
   header: string[];
   rows: string[][];
+  // 見出し行と各行の行番号（1 始まり）。直す場所を示すために使う。
+  line: number;
+  rowLines: number[];
 }
 
 const HEADING = /^(#{1,4})\s+(.*)$/;
@@ -34,7 +39,8 @@ export function splitTableRow(line: string): string[] {
   return cells.map((cell) => cell.trim());
 }
 
-function withoutFencedCode(lines: string[]): string[] {
+// コードブロックの行を空にする。行数は変えない（行番号を保つため）。
+export function withoutFencedCode(lines: string[]): string[] {
   let inFence = false;
   return lines.map((line) => {
     if (/^\s*(```|~~~)/.test(line)) {
@@ -49,22 +55,30 @@ export function parseTables(content: string): MarkdownTable[] {
   const lines = withoutFencedCode(content.split(/\r?\n/));
   const tables: MarkdownTable[] = [];
   let section = "";
+  let subsection = "";
   for (let index = 0; index < lines.length; index += 1) {
     const heading = HEADING.exec(lines[index]);
-    if (heading && heading[1] === "##") section = stripHeadingNumber(heading[2]);
+    if (heading && heading[1] === "##") {
+      section = stripHeadingNumber(heading[2]);
+      subsection = "";
+    }
+    if (heading && heading[1] === "###") subsection = stripHeadingNumber(heading[2]);
     const next = lines[index + 1];
     if (!lines[index].trim().startsWith("|") || next === undefined) continue;
     const separator = splitTableRow(next);
     if (!separator.every((cell) => SEPARATOR_CELL.test(cell))) continue;
     const header = splitTableRow(lines[index]);
+    const line = index + 1;
     const rows: string[][] = [];
+    const rowLines: number[] = [];
     index += 2;
     while (index < lines.length && lines[index].trim().startsWith("|")) {
       rows.push(splitTableRow(lines[index]));
+      rowLines.push(index + 1);
       index += 1;
     }
     index -= 1;
-    tables.push({ section, header, rows });
+    tables.push({ section, subsection, header, rows, line, rowLines });
   }
   return tables;
 }
@@ -72,12 +86,16 @@ export function parseTables(content: string): MarkdownTable[] {
 export interface MarkdownHeading {
   level: number;
   text: string;
+  // 行番号（1 始まり）。
+  line: number;
 }
 
 export function parseHeadings(content: string): MarkdownHeading[] {
-  return withoutFencedCode(content.split(/\r?\n/)).flatMap((line) => {
+  return withoutFencedCode(content.split(/\r?\n/)).flatMap((line, index) => {
     const match = HEADING.exec(line);
-    return match ? [{ level: match[1].length, text: stripHeadingNumber(match[2]) }] : [];
+    return match
+      ? [{ level: match[1].length, text: stripHeadingNumber(match[2]), line: index + 1 }]
+      : [];
   });
 }
 

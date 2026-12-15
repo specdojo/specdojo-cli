@@ -90,6 +90,25 @@ export function readRequirementDocument(
   };
 }
 
+// tag に書く要求文書 ID（短縮 ID）ごとに文書を引く。短縮 ID が衝突したら止める。
+// 旧形式と CBT 向けの設定の両方で使う。`hint` は直し方の案内で、旧形式は今の文面を保つため省く。
+export function indexRequirementDocuments(
+  documents: readonly RequirementDocument[],
+  hint?: string,
+): Map<string, RequirementDocument> {
+  const index = new Map<string, RequirementDocument>();
+  for (const document of documents) {
+    if (index.has(document.docId)) {
+      const suffix = hint === undefined ? "" : `; ${hint}`;
+      throw new Error(
+        `${document.path}: duplicate requirement document id ${document.docId}${suffix}`,
+      );
+    }
+    index.set(document.docId, document);
+  }
+  return index;
+}
+
 export function populationItems(documents: RequirementDocument[]): RequirementItem[] {
   return documents.flatMap((document) => document.items.filter((item) => item.population));
 }

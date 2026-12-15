@@ -1,5 +1,7 @@
 import { isRecord } from "../shared/catalog-render.js";
 import { load } from "../shared/yaml.js";
+import { cbtFail } from "./cbt/errors.js";
+import { CBT_REPORT_KIND, configKindOf } from "./config-kind.js";
 import { codeSpans, parseTables, wikilinkIds, type MarkdownTable } from "./markdown.js";
 import { parseRequirementKey } from "./tags.js";
 import type {
@@ -270,11 +272,20 @@ export function parseTestDocsConfig(text: string, configPath: string): RawTestDo
     throw new Error(`${configPath}: invalid YAML`, { cause: error });
   }
   if (!isRecord(parsed)) fail(configPath, "must be a mapping");
+  // `kind` のある設定を旧形式として解釈しない（PJR-6FRM）。CBT 向けの設定は cbt/config.ts が読む。
+  if (configKindOf(parsed, configPath) !== "legacy") {
+    cbtFail(
+      configPath,
+      `kind ${CBT_REPORT_KIND} is not a legacy config; it cannot be read as catalogs and trace`,
+    );
+  }
   const requirements = parsed.requirements ?? [];
   const catalogs = parsed.catalogs;
   if (!Array.isArray(requirements)) fail(`${configPath}: requirements`, "must be a list");
   if (!Array.isArray(catalogs) || catalogs.length === 0) {
-    fail(`${configPath}: catalogs`, "must be a non-empty list");
+    const hint =
+      parsed.contracts !== undefined ? ` (set kind: ${CBT_REPORT_KIND} for the CBT report)` : "";
+    fail(`${configPath}: catalogs`, `must be a non-empty list${hint}`);
   }
   const raw: RawTestDocsConfig = {
     configPath,
