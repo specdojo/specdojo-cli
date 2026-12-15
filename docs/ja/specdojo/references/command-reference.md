@@ -1253,7 +1253,17 @@ specdojo exec watch --project prj-0001 --event stalled,cleared --state waiting,d
 
 `grade list`・`grade run` などの対象選択は、`--path`・`--kata` を指定せずにカタログ（`--target deliverable`）または `docs/ja/specdojo/` の型（`--target kata`）から探した対象が 0 件の場合、終了コード 1 で停止します。カタログのパスが解決しない、宣言したリポジトリが手元に無いなどの設定の誤りを、評価する文書が無い成功と区別するためです。`--changed-only` などの絞り込みで 0 件になる場合は従来どおり成功です。
 
-`grade run` は、完了した文書と失敗した文書が混在すると終了コード 2、完了した文書がなく失敗した場合は 1 で終わります。agent が rate limit を返した場合は、その文書を未完了のまま残して直ちに終了コード 75 で止まり、同じ `--run-id` の再実行で再開します。`--fallback-by <nickname>` を指定すると、`--by`（未指定時は自動選択）の評価者が rate limit になった時点で、同じ run ID のまま、その文書と残りの文書を代わりの評価者で続けます。代わりの評価者は有効な executor の member で、元の評価者と異なる必要があり、違反や不明な nickname はエラーです。代わりの評価者も rate limit になった場合は、従来どおり残りを未実行のまま終了コード 75 で止めます。どの評価者が評価したかは、grade の結果の `graded_by` と run 記録（`run.json`）の文書ごとの `actor` に残ります。`exec-defaults.yaml` からの既定は引かず、明示指定のみです。`--target kata --reference-per-kind` は、各文書を同じ種別の `prj-overview-<種別>` 文書と比較します（`--reference` とは併用できません）。定期の job（`job-grade-kata`・`job-grade-deliverable`）はこの経路で評価します。
+`--parallel <n>` は同時に評価する文書数の上限です。`--by <nickname>` を繰り返すと、指定順に worker へ評価役を割り当て、空いた worker が次の未完了文書を受け取ります。同じ nickname の繰り返しで枠数を指定できます。`--parallel` を省くと `--by` の指定数（指定がなければ 1）を使います。`--parallel` が指定数より大きい場合は評価役の並びを繰り返して割り当て、小さい場合は開始前にエラーにします。評価役未指定時は自動選択した評価役を各 worker に割り当てます。たとえば次は claude 3・codex 1・agy 1 の 5 枠です（nickname は実際の名簿に合わせます）。
+
+```bash
+specdojo grade run --target kata --run-id mixed-graders --parallel 5 \
+  --by claude-grader --by claude-grader --by claude-grader \
+  --by codex-grader --by agy-grader
+```
+
+並べるのは agent の評価です。結果・完了条件・再試行状態の反映と commit は直列に行い、project の `grade/generated/run.lock` は run 全体を保護します。別の run は引き続き busy になり、`--if-busy wait` で待てます。`.specdojo/exec-defaults.yaml` の `providers.<provider>.max_concurrency` は nickname をまたいで適用し、上限を超える worker は空き枠を待ちます。fallback の評価役にも同じ上限を適用します。たとえば agy の上限が 1 のとき、agy を 2 枠指定しても同時には 1 件だけ評価します。上限の設定を変更する必要はありません。
+
+`grade run` は、完了した文書と失敗した文書が混在すると終了コード 2、完了した文書がなく失敗した場合は 1 で終わります。agent が rate limit を返した場合は、新しい文書の評価を止め、評価中の他の文書の結果を取り込んでから終了コード 75 で止まり、同じ `--run-id` の再実行で再開します。`--fallback-by <nickname>` を指定すると、`--by`（未指定時は自動選択）の評価者が rate limit になった時点で、同じ run ID のまま、その worker の当該文書と以後の文書を代わりの評価者で続けます。他の worker の評価役は変わりません。代わりの評価者は有効な executor の member で、指定したすべての元の評価者と異なる必要があり、違反や不明な nickname はエラーです。代わりの評価者も rate limit になった場合は、新しい評価を止め、評価中の他の文書の結果を取り込んで終了コード 75 で止めます。`--kata` を指定した run は従来どおり他の文書の評価を続け、最後に 75 を返します。どの評価者が評価したかは、grade の結果の `graded_by` と run 記録（`run.json`）の文書ごとの `actor` に残ります。`exec-defaults.yaml` からの既定は引かず、明示指定のみです。`--target kata --reference-per-kind` は、各文書を同じ種別の `prj-overview-<種別>` 文書と比較します（`--reference` とは併用できません）。定期の job（`job-grade-kata`・`job-grade-deliverable`）はこの経路で評価します。
 
 次のコマンドは `grade run`・runner・job・orchestrator が部品として呼ぶ内部用のコマンドです。help の一覧には表示しませんが、呼び出しは従来どおり動きます。
 
@@ -1292,7 +1302,7 @@ specdojo grade apply --target kata --path <document.md> \
 specdojo grade validate --target kata --project prj-0001
 ```
 
-`grade run` の `--run-id` は必須です。選択文書と完了状況を `execution_path/grade/generated/runs/<run-id>/run.json` へ保存し、同じ引数での再実行では完了済み文書を再適用しません。選択は初回に固定するため、`--changed-only` で実行中に文書が選択から外れても再開できます。対象内容、観点、完了条件、突き合わせ先、引数が変わった場合や保存済み結果が置き換わった場合は、新しい run ID を使います。`--work-dir` で保存先を変更できます。`--limit` は初回の選択件数を制限します。
+`grade run` の `--run-id` は必須です。選択文書と完了状況を `execution_path/grade/generated/runs/<run-id>/run.json` へ保存し、同じ引数での再実行では完了済み文書を再適用しません。選択は初回に固定するため、`--changed-only` で実行中に文書が選択から外れても再開できます。対象内容、観点、完了条件、突き合わせ先、引数が変わった場合や保存済み結果が置き換わった場合は、新しい run ID を使います。再開時は `--by` を変えずに `--parallel` だけを変更できます（評価役の指定数以上に限ります）。`--work-dir` で保存先を変更できます。`--limit` は初回の選択件数を制限します。
 
 `--isolate-pipeline-state` は、文書別の再試行状態を共有の `<execution_path>/grade/pipeline/` から run 保存先の `pipeline/` へ分離します。`--work-dir` を併用すればその配下になります。再開判定では共有 state を使わず、連続失敗回数と再試行上限も run 内だけで管理し、共有 state の更新・削除は行いません。同じ引数と run ID なら失敗段から再開し、成功後は自分の state だけを削除します。Schedule の review 前の grade はこのオプションを常に指定し、他 run の checkpoint を失敗状態の更新で変更しません。分離した状態は `grade state --exhausted` や `grade list --incomplete` の共有状態一覧には含めません。正本の評価結果と完了条件詳細の保存先、および project 単位の grade 排他制御は変わりません。
 
@@ -1314,11 +1324,11 @@ worktree のときは、現在のブランチから `exec/<project-id>-grade-<ru
 
 途中で止まった場合（agent の失敗・連続失敗の上限・rate limit・中断の合図）も、済んだ文書の分を取り込んでから元の終了コードで止まり、失敗した文書の pipeline の記録も同じ取り込みに含めます。取り込みの後は worktree とブランチを消し、run 記録を現在の作業ツリーに写すため、同じ `--run-id` の再実行で残りから再開できます。統合先で同じ結果が先に変わっていて取り込めない場合や、process が強制終了された場合は、取り込まずに worktree を残します。前者は残した worktree とブランチ、片付けのコマンド（`git worktree remove --force <path> && git branch -D <branch>`）を標準エラーに出して終了コード 1 で止まります。原因を解いてから同じ `--run-id` で再実行すると、残した worktree から取り込みます。
 
-`grade run` は、worktree・in-place のどちらでも、中断の合図を受けると新しい文書の評価を始めず、済んだ文書の分を取り込んでから終了コード 76 で止まります。残りは同じ `--run-id` の再実行で続けます。
+`grade run` は、worktree・in-place のどちらでも、`exec stop`・SIGINT・SIGTERM を受けると新しい文書の評価を止め、評価中のすべての agent と provider の空き枠待ちを中断します。終わった評価の結果は直列に反映・統合してから終了コード 76 で止まります。残りと評価途中の文書は同じ `--run-id` の再実行で続け、完了済み文書は評価し直しません。
 
 | 合図                                     | 走っている評価                                                                      |
 | ---------------------------------------- | ----------------------------------------------------------------------------------- |
-| `exec stop --grade <run-id> --msg ...`   | 最後まで終えて取り込む（文書と文書の間で指示を読む）                                |
+| `exec stop --grade <run-id> --msg ...`   | 評価中の agent と空き枠待ちを中断し、完了した結果を取り込む                         |
 | `exec stop --queue <queue-id> --msg ...` | 同上。予約の列の段として流れているときに届く                                        |
 | SIGINT・SIGTERM（1 回目）                | agent の process group を止め、その文書は結果を残さず、再開のときに最初から評価する |
 | SIGINT・SIGTERM（2 回目）                | 直ちに 130・143 で終わる。取り込みの途中なら、取り込みを終えてから終わる            |
@@ -1394,7 +1404,7 @@ finding の忠実性照合では、message に限り、Unicode の正準等価�
 
 移行期間中は `--analysis-from` を省略し `--from` だけを指定する従来の1段構成も受理します。既存の保存済み plan や GradeSubmission を適用するための互換経路であり、新しく生成した plan では `--analysis-from` を指定します。旧 GradeSubmission の `graded_by` も入力互換性のため受理しますが、記録には使いません。
 
-複数対象は、生成された executor plan を順に処理し、executor 応答を保存して直ちに `grade apply --path <document> --analysis-from <executor-output>` 相当の処理で反映します。`grade run` がこの連携を担い、後続文書が失敗しても適用済みの grade を保持します。部品ごとに実行する場合は、`agent run` で起動した応答の保存と受け渡しを呼び出し側が担います。保存済み executor plan は `exec trial` などで同じ入力を複数 agent へ渡す用途にも利用できます。
+複数対象は、指定した並列数で executor plan を処理し、executor 応答を保存してから直列に `grade apply --path <document> --analysis-from <executor-output>` 相当の処理で反映します。`grade run` がこの連携を担い、後続文書が失敗しても適用済みの grade を保持します。部品ごとに実行する場合は、`agent run` で起動した応答の保存と受け渡しを呼び出し側が担います。保存済み executor plan は `exec trial` などで同じ入力を複数 agent へ渡す用途にも利用できます。
 
 finding の任意項目 `cause` は原因を表します。成果物の grade plan は、各 `FINDING` の直後に `CAUSE: <JSON>` を1行で申告させ、`grade apply` はその JSON を finding の `cause` へ保存します。Kata そのものの grade では申告しません。原因の共通定義は `src/shared/finding-cause.ts` の `FindingCause` と `docs/specdojo/schemas/v1/finding-cause.schema.yaml` であり、edit の記録でも再利用できます。
 

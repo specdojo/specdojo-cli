@@ -38,7 +38,7 @@ export function registerExecStopCommand(exec: Command): void {
     .option("--queue <queueId>", "Stop the exec queue (and its running auto run or grade run step)")
     .option(
       "--grade <runId>",
-      "Stop the grade run with this --run-id after its current document; it integrates the graded documents",
+      "Stop the grade run with this --run-id, abort running graders and integrate completed documents",
     )
     .option("--msg <message>", "Reason for stopping (required unless --cancel)")
     .option("--cancel", "Withdraw the stop request; a run that has not exited keeps going", false);

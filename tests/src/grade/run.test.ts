@@ -247,6 +247,39 @@ describe("native grade run", () => {
     ).toMatchObject({ graded_by: "actual-grader" });
   });
 
+  it("collects repeated --by entries and forwards --parallel", async () => {
+    const resolveActor = vi.fn().mockReturnValue("actual-grader");
+    const program = new Command();
+    registerGradeCommand(program, { executePlan, resolveActor });
+    await program.parseAsync([
+      "node",
+      "specdojo",
+      "grade",
+      "run",
+      "--target",
+      "kata",
+      "--path",
+      GRADE_RUN_DOCUMENT,
+      "--run-id",
+      "parallel-cli",
+      "--parallel",
+      "3",
+      "--by",
+      "grader-alias",
+      "--by",
+      "actual-grader",
+      "--by",
+      "grader-alias",
+      "--dry-run",
+    ]);
+    expect(resolveActor.mock.calls.map(([opts]) => opts.by)).toEqual([
+      "grader-alias",
+      "actual-grader",
+      "grader-alias",
+    ]);
+    expect(executePlan).not.toHaveBeenCalled();
+  });
+
   it("still forwards the deprecated --stage-1-executor alias as --by", async () => {
     const resolveActor = vi.fn().mockReturnValue("actual-grader");
     const program = new Command();
