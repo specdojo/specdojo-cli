@@ -87,7 +87,7 @@ _ASSUMPTION_: 販売管理システムは利用者ごとのログイン、権限
 | アカウントの変更、緊急権限の開始・終了 | 権限変更記録                               |
 | 緊急権限の間の操作                     | 緊急権限の開始から終了までの記録・変更履歴 |
 
-測定結果が基準を満たせば pass、満たさなければ fail とする。fail の扱いは「運用方針・設計（権限・アカウント）」に従う。
+基準を満たせば pass、満たさなければ fail とする。
 
 ## 5. 例外運用
 
@@ -99,16 +99,16 @@ _ASSUMPTION_: 販売管理システムは利用者ごとのログイン、権限
 
 ## 6. 関連ドキュメント導線
 
-本システム用の `cbt-contracts` は未作成の検証先の例である。検証導線の扱いは [[specdojo:nfr-index-rulebook|NFR 共通の検証導線]]、テスト名・結果の記録は [[specdojo:cbt-test-code-rulebook|テストの実装の決まり 作成ルール]] に従う。基準値を変えたときは、次の表の文書を見直す。
+`cbt-contracts` は未作成の検証先の例である。検証導線は [[specdojo:nfr-index-rulebook|NFR 共通の検証導線]]、テスト名・結果の記録は [[specdojo:cbt-test-code-rulebook|テストの実装の決まり 作成ルール]] に従う。
 
-| 種別             | ドキュメントID                                                                 | 目的                                                                                                                                                              |
-| ---------------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 契約とテスト     | `cbt-contracts`（未作成）                                                      | 「サービスの品質」の `nfr-sec-001`〜`nfr-sec-012` の各行。自動化する検証の置き場の例は `tests/quality/security-safety/`、人による確認は「測定・検証方法」の記録先 |
-| NFR 全体の入口   | [[specdojo:nfr-index-sample\|非機能要件インデックス]]                          | 他の非機能要件との位置づけ                                                                                                                                        |
-| 根拠             | [[specdojo:prj-overview-sample\|プロジェクト概要]]                             | つけ管理の記録を信頼して使い続けるという目的                                                                                                                      |
-| 根拠             | [[specdojo:prj-assumptions-constraints-dependencies-sample\|前提・制約・依存]] | 公開資料に実顧客の情報を含めない制約（ACD-C03）                                                                                                                   |
-| セキュリティ方針 | [[specdojo:sysd-cross-cutting-policy-sample\|横断ルール]]                      | 認証値の秘匿（`scp-SEC-001`）と診断ログの記録範囲                                                                                                                 |
-| 受入条件         | `sac-store-sales`                                                              | `nfr-sec-001`〜`nfr-sec-003`、`nfr-sec-006`〜`nfr-sec-008`、`nfr-sec-010` の合否                                                                                  |
-| 運用方針         | [[specdojo:opd-access-control-sample\|運用方針・設計（権限・アカウント）]]     | 権限区分、付与・剥奪、棚卸し、監査ログ、緊急権限                                                                                                                  |
-| 運用手順         | [[specdojo:opr-access-control-sample\|運用手順（権限・アカウント）]]           | `nfr-sec-001`・`nfr-sec-004`・`nfr-sec-005`・`nfr-sec-009`〜`nfr-sec-011` の点検と記録の手順                                                                      |
-| 運用手順         | （なし）                                                                       | `nfr-sec-012` の脆弱性の点検の手順。置き場所が決まるまでは月次点検の記録に残すだけとする                                                                          |
+| 種別             | ドキュメントID                                                                 | 目的                                                                                                    |
+| ---------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| 契約とテスト     | `cbt-contracts`（未作成）                                                      | 「サービスの品質」の `nfr-sec-001`〜`nfr-sec-012` の各行。置き場の例は `tests/quality/security-safety/` |
+| NFR 全体の入口   | [[specdojo:nfr-index-sample\|非機能要件インデックス]]                          | 他の非機能要件との位置づけ                                                                              |
+| 根拠             | [[specdojo:prj-overview-sample\|プロジェクト概要]]                             | つけ管理の記録を信頼して使い続けるという目的                                                            |
+| 根拠             | [[specdojo:prj-assumptions-constraints-dependencies-sample\|前提・制約・依存]] | 公開資料に実顧客の情報を含めない制約（ACD-C03）                                                         |
+| セキュリティ方針 | [[specdojo:sysd-cross-cutting-policy-sample\|横断ルール]]                      | 認証値の秘匿（`scp-SEC-001`）と診断ログの記録範囲                                                       |
+| 受入条件         | `sac-store-sales`                                                              | `nfr-sec-001`〜`nfr-sec-003`、`nfr-sec-006`〜`nfr-sec-008`、`nfr-sec-010` の合否                        |
+| 運用方針         | [[specdojo:opd-access-control-sample\|運用方針・設計（権限・アカウント）]]     | 権限区分、付与・剥奪、棚卸し、監査ログ、緊急権限                                                        |
+| 運用手順         | [[specdojo:opr-access-control-sample\|運用手順（権限・アカウント）]]           | `nfr-sec-001`・`nfr-sec-004`・`nfr-sec-005`・`nfr-sec-009`〜`nfr-sec-011` の点検と記録の手順            |
+| 運用手順         | （なし）                                                                       | `nfr-sec-012` の点検の手順。未決の間は月次点検の記録に残す                                              |
