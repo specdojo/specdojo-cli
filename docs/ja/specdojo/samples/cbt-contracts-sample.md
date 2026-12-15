@@ -17,7 +17,7 @@ specdojo:
 
 ## 1. 概要
 
-[[specdojo:clis-sample|販売管理 CLI]] の自分の契約と、本部 API・`receipt-print` の相手の契約を、[[specdojo:cbt-policy-sample|販売管理 CLI テスト方針]] の契約の分け方と段に沿って並べる。テストコードはリポジトリの `tests/` に置く。
+[[specdojo:clis-sample|販売管理 CLI]] の自分の契約と、本部 API・`receipt-print` の相手の契約を、[[specdojo:cbt-policy-sample|販売管理 CLI テスト方針]] の契約の分け方と段に沿って並べる。テストコードはリポジトリの `tests/`、人が行うテストの記録は `records/manual-tests/` に置く。
 
 ## 2. 契約一覧
 
@@ -47,17 +47,18 @@ specdojo:
 
 ### 2.3. 印刷コマンド `receipt-print`
 
-| 契約                       | 自分か相手か | 階層     | 正本                                                                               | 確かめること                                                                     | 段                 | テストの置き場                       |
-| -------------------------- | ------------ | -------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------ | ------------------------------------ |
-| 印字未完了のときの会計     | 自分         | 振る舞い | [[specdojo:clis-sample\|CLI 仕様]]「代表的な表示と利用者の次の手」の「印字未完了」 | 印字が失敗・結果不明でも会計を確定済みのまま残し、売上を再送しない               | 自分の契約のテスト | `tests/integration/receipt-warning/` |
-| 印刷を頼む時点             | 自分         | 同期     | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `command.purpose`                | `receipt-print` を起動するのは会計確定の後だけになる                             | 自分の契約のテスト | `tests/integration/receipt-request/` |
-| 印刷の上限時間を超えたとき | 自分         | 同期     | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `error_handling.timeout_action`  | 上限を超えた印刷の子プロセスと子孫を終了し、自動で再試行せずに印字結果不明とする | 自分の契約のテスト | `tests/integration/receipt-timeout/` |
-| `receipt-print` の版       | 相手         | 構文     | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `command.version_constraint`     | 配置する版が制約の範囲に入る                                                     | 契約の整合         | `tests/consistency/receipt-print/`   |
-| 印刷の引数の渡し方         | 相手         | 構文     | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `files.inputs`                   | 入力ファイルの渡し方が仕様の定めに合う                                           | 相手の契約のテスト | `tests/contract/receipt-print/`      |
-| 印刷の結果 JSON            | 相手         | 構文     | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `streams.stdout`                 | 結果 JSON が `receipt-print-reference` の「結果」の構造に合う                    | 相手の契約のテスト | `tests/contract/receipt-print/`      |
-| 印字完了の報告             | 相手         | 振る舞い | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `exit_codes` の `0`              | exit 0 の結果 JSON が、対象の取引の印字完了を示す                                | 相手の契約のテスト | `tests/contract/receipt-print/`      |
-| 印刷の同時起動             | 相手         | 同期     | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `execution.max_parallel`         | 同時起動が仕様の上限の件数を超えない                                             | 相手の契約のテスト | `tests/contract/receipt-print/`      |
-| 印刷の 1 回の起動の長さ    | 相手         | 同期     | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `execution.timeout_seconds`      | 1 回の起動が上限の秒数以内に終了コードを返す                                     | 相手の契約のテスト | `tests/contract/receipt-print/`      |
+| 契約                       | 自分か相手か | 階層     | 正本                                                                               | 確かめること                                                                     | 段                 | テストの置き場                                    |
+| -------------------------- | ------------ | -------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | ------------------ | ------------------------------------------------- |
+| 印字未完了のときの会計     | 自分         | 振る舞い | [[specdojo:clis-sample\|CLI 仕様]]「代表的な表示と利用者の次の手」の「印字未完了」 | 印字が失敗・結果不明でも会計を確定済みのまま残し、売上を再送しない               | 自分の契約のテスト | `tests/integration/receipt-warning/`              |
+| 印刷を頼む時点             | 自分         | 同期     | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `command.purpose`                | `receipt-print` を起動するのは会計確定の後だけになる                             | 自分の契約のテスト | `tests/integration/receipt-request/`              |
+| 印刷の上限時間を超えたとき | 自分         | 同期     | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `error_handling.timeout_action`  | 上限を超えた印刷の子プロセスと子孫を終了し、自動で再試行せずに印字結果不明とする | 自分の契約のテスト | `tests/integration/receipt-timeout/`              |
+| `receipt-print` の版       | 相手         | 構文     | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `command.version_constraint`     | 配置する版が制約の範囲に入る                                                     | 契約の整合         | `tests/consistency/receipt-print/`                |
+| 印刷の引数の渡し方         | 相手         | 構文     | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `files.inputs`                   | 入力ファイルの渡し方が仕様の定めに合う                                           | 相手の契約のテスト | `tests/contract/receipt-print/`                   |
+| 印刷の結果 JSON            | 相手         | 構文     | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `streams.stdout`                 | 結果 JSON が `receipt-print-reference` の「結果」の構造に合う                    | 相手の契約のテスト | `tests/contract/receipt-print/`                   |
+| 印字完了の報告             | 相手         | 振る舞い | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `exit_codes` の `0`              | exit 0 の結果 JSON が、対象の取引の印字完了を示す                                | 相手の契約のテスト | `tests/contract/receipt-print/`                   |
+| 用紙切れの報告             | 相手         | 振る舞い | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `exit_codes` の `1`              | 送信開始後の用紙切れで終了コード 1 を返し、印字完了を報告しない                  | 相手の契約のテスト | `records/manual-tests/receipt-print-paper-out.md` |
+| 印刷の同時起動             | 相手         | 同期     | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `execution.max_parallel`         | 同時起動が仕様の上限の件数を超えない                                             | 相手の契約のテスト | `tests/contract/receipt-print/`                   |
+| 印刷の 1 回の起動の長さ    | 相手         | 同期     | [[specdojo:ifx-cmd-sample\|印刷コマンド連携仕様]] `execution.timeout_seconds`      | 1 回の起動が上限の秒数以内に終了コードを返す                                     | 相手の契約のテスト | `tests/contract/receipt-print/`                   |
 
 ### 2.4. 受入のシナリオ
 
