@@ -9,34 +9,31 @@ specdojo:
 
 Guide Authoring Standard
 
-`docs/ja/specdojo/guides/` 配下の各 `*-guide.md` が従うべき構成・記述ルール・Frontmatter 規約・禁止事項・運用ルールを定義します。Frontmatter の共通原則は [document-metadata-standard.md](document-metadata-standard.md) に従い、機械検証は参照スキーマに従います。
+`docs/ja/specdojo/guides/` 配下の各 `*-guide.md` が従うべき構成・記述ルール・Frontmatter 規約・禁止事項・運用ルールを定義します。
 
 ## 1. 適用範囲
 
 - 対象: `docs/ja/specdojo/guides/` 配下のすべての `*-guide.md`
 - 目的: guide の構成・記述品質を統一し、読み手が考え方・手順・使い方を理解して実行できる説明文書を提供する
-- 位置づけ: guide は規範（must）ではなく、理解・操作・判断を助ける説明と手順を扱う。規範事項は対応する standard / rulebook、規約の前提となる方針・概念は philosophy を正本とする
-- Frontmatter 共通原則: [document-metadata-standard.md](document-metadata-standard.md)
-- 参照スキーマ: [guide-frontmatter.schema.yaml](../../../specdojo/schemas/v1/guide-frontmatter.schema.yaml)
-- ファイル名・ID 規則: [docs-structure-guide.md](../guides/docs-structure-guide.md)
+- 位置づけ: guide は理解・操作・判断を助ける説明と手順を扱う（規範や方針・概念との責務境界は `禁止事項` を参照）
+- ファイル名・ID 規則: [[specdojo:id-and-file-naming-standard|ドキュメントIDおよびファイル命名標準]] の `型の文書のlocal-id` に従い、ファイル名は `<subject>-guide.md`（authority を含めない）とする
 
 ## 2. 見出しレベルと章番号の原則
 
 - `#` はタイトルのみ。章は `##` から開始する。
-- 章番号は 1 始まりの連番。スキップしない（例: `## 1.`, 次は `## 2.`）。
-- 章番号末尾には必ず `.` を付ける。
+- 章番号は 1 始まりの連番でスキップせず、末尾に `.` を付ける（例: `## 1.`、次は `## 2.`。`## 基本操作` のような番号なし見出しや `.` の省略はしない）。
 - 章への参照は章番号ではなく章タイトルで記載する。
 - タイトル直下に **英語名（1行）** を置き、その直下に **目的・概要（1〜3文）** を置く。
 
 ## 3. 導入ブロック
 
-目的・概要の直下、最初の `##` 見出しより前に、次の3ブロックをこの順で置く。各ブロックは `**ラベル**` だけの段落で始め、内容は箇条書きで書く。
+目的・概要の直下、最初の `##` 見出しより前に、次の3ブロックをこの順で置く（省略・ラベル名の変更・順序の入れ替えはしない）。各ブロックは `**ラベル**` だけの段落で始め、内容は箇条書きで書く。
 
-| ラベル               | 書く内容                                                      |
-| -------------------- | ------------------------------------------------------------- |
-| 対象読者             | この guide を読む役割・立場（誰が読む文書か）                 |
-| この文書で分かること | 読み終えたときに得られる知識・判断材料の範囲                  |
-| 次に読む文書         | この guide の直後に進む文書（2〜3件）。網羅的な一覧は置かない |
+| ラベル               | 書く内容                                        |
+| -------------------- | ----------------------------------------------- |
+| 対象読者             | この guide を読む役割・立場（誰が読む文書か）   |
+| この文書で分かること | 読み終えたときに得られる知識・判断材料の範囲    |
+| 次に読む文書         | この guide の直後に進む直接の後続文書（2〜3件） |
 
 ```markdown
 **対象読者**
@@ -49,30 +46,24 @@ Guide Authoring Standard
 
 **次に読む文書**
 
-- エージェント設定は [exec設定ガイド](exec-config-guide.md) を参照してください。
+- schedule タスクの実行手順は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]] を参照してください。
+- エージェント設定は [[specdojo:exec-config-guide|exec設定ガイド]] を参照してください。
 ```
 
-- 「次に読む文書」には、その guide の直接の後続だけを書く。目的別の横断一覧は [specdojo-overview-guide.md](../guides/specdojo-overview-guide.md) の `目的別の次の読み物` を唯一の正本とし、各 guide に同じ一覧を複製しない。
-- 同じ理由で、guide の末尾に全 guide を並べる「詳細ガイド」章を置かない。特定のテーマに閉じた関連文書の列挙は妨げない。
-- 機械検証は [guide-content.schema.yaml](../schemas/v1/guide-content.schema.yaml) を SSOT とし、`npm run lint:fm` で検証する。
+- 「次に読む文書」には、その guide の直接の後続だけを書く（目的別の横断一覧の禁止は `禁止事項` を参照）。
+- 英語名・導入ブロック・水平線禁止の機械検証は [guide-content.schema.yaml](../schemas/v1/guide-content.schema.yaml) を SSOT とし、`npm run lint:fm` で検証する。
 
 ## 4. Frontmatter 規約
 
-- ファイル名は `<name>-guide.md` とする。
-- `id` / `type` / `status` を必須とし、共通原則は [document-metadata-standard.md](document-metadata-standard.md) に従う。
-- `type` は `guide` 固定とする。
-- `id` はauthority、英小文字・数字・ハイフンで構成し、一意にする（正確な制約は参照スキーマに従う）。
-- `status` は `draft` / `ready` / `deprecated` のいずれかとする。
+- 共通原則は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]]、正確な値制約と機械検証は [guide-frontmatter.schema.yaml](../../../specdojo/schemas/v1/guide-frontmatter.schema.yaml) を SSOT とする（ファイル名・ID 規則は `適用範囲` を参照）。
 
-| 項目       | 必須 | 説明                                  |
-| ---------- | ---- | ------------------------------------- |
-| id         | ○    | `specdojo:<name>-guide` 形式の一意 ID |
-| type       | ○    | `guide` 固定                          |
-| status     | ○    | `draft` / `ready` / `deprecated`      |
-| based_on   | 任意 | 根拠ドキュメント                      |
-| supersedes | 任意 | 置き換え関係                          |
-
-- 機械検証は [guide-frontmatter.schema.yaml](../../../specdojo/schemas/v1/guide-frontmatter.schema.yaml) を SSOT とする。
+| 項目         | 必須 | 説明                                                                                                                                                  |
+| ------------ | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`         | ○    | `<authority>:<local-id>` 形式の一意 ID（SpecDojo core は `specdojo:<subject>-guide`）。`authority` と `local-id` は英小文字・数字・ハイフンで構成する |
+| `type`       | ○    | `guide` 固定                                                                                                                                          |
+| `status`     | ○    | `draft` / `ready` / `deprecated` のいずれか                                                                                                           |
+| `based_on`   | 任意 | 根拠ドキュメント                                                                                                                                      |
+| `supersedes` | 任意 | 置き換え関係                                                                                                                                          |
 
 記述例:
 
@@ -90,7 +81,6 @@ specdojo:
 - guide は固定の標準章構成を持たず、テーマ単位で章立てする。
 - 冒頭（H1 と概要）で、目的・対象読者・前提が読み取れるようにする。
 - 手順は番号付きリストで示し、操作・設定はコマンドや設定例などの具体物を添える。
-- 規範事項（must）は対応する standard / rulebook へリンクし、guide 側で再定義しない。
 - 章が長くなる場合は、テーマ単位の小見出し（`###`）で分割する。
 
 ## 6. 記述ガイド
@@ -100,23 +90,21 @@ specdojo:
 - スクリーンショット、コマンド、設定例、画面名など、操作に必要な具体物を活用する。
 - 用語は対応する standard / rulebook と整合させ、命名ゆれを持ち込まない。
 - 推奨表のカラム定義（例: 操作、目的、手順、注意点）を 1 つ以上提示する。
-- 未確定事項や仮置き情報は、本文中に次の共通ラベルで記述する。
-  - _TODO_: 後で人または生成 AI が確認・追記・修正する必要がある事項
-  - _UNDECIDED_: 情報不足ではなく、意思決定が未了で未確定の事項
-  - _ASSUMPTION_: 現時点で仮置きしている前提・仮説
-  - `_CONTEXT_:`: 下書きへの指示。記法と反映・記録は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「文脈の目印」に従う。
+- 未確定事項・仮置き・下書き指示は、本文中に斜体の共通ラベルで記述する（記法と扱いは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `文脈の目印` に従う）。
+  - `_TODO_`: 後で人または生成 AI が確認・追記・修正する必要がある事項
+  - `_UNDECIDED_`: 情報不足ではなく、意思決定が未了で未確定の事項
+  - `_ASSUMPTION_`: 現時点で仮置きしている前提・仮説
+  - `_CONTEXT_:`: 下書きへの指示
 - リンクはファイルがある場合に記載し、ない場合はバッククォートで仮置きする。
 
 ## 7. 禁止事項
 
-- 章番号なし見出し（例: `## 基本操作`）を使用しない。
-- 章番号末尾の `.` を省略しない。
-- 規範（must ルール・規約）を guide で新規に定義しない。standard / rulebook を正本とする。
-- 曖昧語（十分、適切、問題ない）を根拠なく使用しない。
-- デッドリンクを記載しない。
-- `_TODO_:` / `_UNDECIDED_:` / `_ASSUMPTION_:` / `_CONTEXT_:` 以外の独自ラベルを、共通ルール未定義のまま追加しない。
-- `導入ブロック` の3ブロックを省略しない。ラベル名を変えない。順序を入れ替えない。
-- 全 guide / reference を並べた目的別の横断一覧を、`specdojo:specdojo-overview-guide` 以外に置かない。
+- 規範（must ルール・規約）や前提となる方針・概念を guide で新規に定義・再定義しない（規範は対応する standard / rulebook、方針・概念は philosophy を正本としてリンクし、二重管理を防ぐため）。
+- 本文中で水平線（`---` など）をセクション区切りに使用しない（話題の区切りは見出しで表すため。`導入ブロック` に掲げた本文スキーマで機械検証する）。
+- 曖昧語（十分、適切、問題ないなど）を根拠なく使用しない（読み手が手順や判断基準を再現できないため）。
+- デッドリンクを記載しない（参照切れを防ぐため。未作成文書の仮置きは `記述ガイド` を参照）。
+- `記述ガイド` に示す共通ラベル以外の独自ラベルを、共通ルール未定義のまま追加しない（読み手とツールで解釈が食い違うため）。
+- 全 guide / reference を並べた目的別の横断一覧や末尾の「詳細ガイド」章を置かない（横断一覧は [[specdojo:specdojo-overview-guide|全体概要ガイド]] の `目的別の次の読み物` を唯一の正本として複製を防ぐため。特定のテーマに閉じた関連文書の列挙は妨げない）。
 
 ## 8. 運用ルール
 
