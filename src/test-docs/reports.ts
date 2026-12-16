@@ -291,14 +291,25 @@ function junitCaseRecord(
   };
 }
 
+// JUnit XML の testcase 1 件。`name` と `suiteName` は、レポートの値のまま（分けず、tag も除かない）。
+export interface JunitCaseEntry {
+  record: TestRecord;
+  name: string;
+  suiteName: string | null;
+}
+
 // JUnit XML を読む。testsuite の入れ子を辿り、testcase ごとに 1 件とする。
-export function parseJunitReport(text: string, source: ReportSource): TestRecord[] {
+export function readJunitCases(text: string, source: ReportSource): JunitCaseEntry[] {
   const root = parseXml(text, source.path);
-  const records: TestRecord[] = [];
+  const entries: JunitCaseEntry[] = [];
   const walk = (element: XmlElement, suite: XmlElement | null): void => {
     for (const child of element.children) {
       if (child.name === "testcase") {
-        records.push(junitCaseRecord(child, suite, source, records.length));
+        entries.push({
+          record: junitCaseRecord(child, suite, source, entries.length),
+          name: child.attributes.name ?? "",
+          suiteName: suite?.attributes.name ?? null,
+        });
       } else if (child.name === "testsuite" || child.name === "testsuites") {
         walk(child, child.name === "testsuite" ? child : suite);
       }
@@ -308,7 +319,12 @@ export function parseJunitReport(text: string, source: ReportSource): TestRecord
   if (!root.children.some((child) => child.name === "testsuites" || child.name === "testsuite")) {
     throw new Error(`${source.path}: JUnit XML report must have a testsuites or testsuite element`);
   }
-  return records;
+  return entries;
+}
+
+// JUnit XML を読む（旧形式）。
+export function parseJunitReport(text: string, source: ReportSource): TestRecord[] {
+  return readJunitCases(text, source).map((entry) => entry.record);
 }
 
 export function parseReport(text: string, source: ReportSource): TestRecord[] {

@@ -1,12 +1,11 @@
-import { realpathSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { gitOutput, worktreeStatusPaths } from "../../shared/git.js";
 import { collectPlaywrightTests } from "./collect-playwright.js";
 import { collectVitestTests } from "./collect-vitest.js";
 import type { CollectedTests } from "./collected.js";
 import { cbtFail, CbtInputError } from "./errors.js";
 import { formatTestInventory, parseTestInventory } from "./inventory.js";
+import { readRepositoryState } from "./repository-state.js";
 import type { InventoryTest, TestInventory } from "./types.js";
 
 export const COLLECT_TOOLS = ["vitest", "playwright"] as const;
@@ -25,23 +24,6 @@ export interface CollectOutcome {
   inventory: TestInventory;
   // commit していない変更のあるファイル（`dirty` の理由）。
   uncommitted: string[];
-}
-
-interface RepositoryState {
-  root: string;
-  commit: string;
-  uncommitted: string[];
-}
-
-function readRepositoryState(cwd: string): RepositoryState {
-  try {
-    const root = realpathSync(gitOutput(cwd, ["rev-parse", "--show-toplevel"]).trim());
-    const commit = gitOutput(root, ["rev-parse", "--verify", "HEAD^{commit}"]).trim();
-    return { root, commit, uncommitted: worktreeStatusPaths(root) };
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new CbtInputError(`cannot read the commit of ${cwd}: ${message}`, { cause: error });
-  }
 }
 
 async function collectPlaywright(

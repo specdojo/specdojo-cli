@@ -141,7 +141,8 @@ export interface SmokeDocument {
 }
 
 // 診断の種別（PJR-6FRM「照合と診断」）。表から読めるものは段 1 の読み手が、照合で分かるものは段 3 の
-// match.ts が出す。`requirement-unlisted`（母集団にも外すにもない要求の項目）は段 3 で足した。
+// match.ts が、実行レポートで分かる `duplicate-result`・`uncollected-test` は results.ts が出す。
+// `requirement-unlisted`（母集団にも外すにもない要求の項目）は段 3 で足した。
 export const CBT_FINDING_KINDS = [
   "unknown-source",
   "unknown-id",
@@ -227,5 +228,6 @@ export interface TestRunRecord {
   // 分割（`2/4` など）。分けていなければ null。
   shard: { index: number; total: number } | null;
   startedAt: string;
+  // `path` は、この記録のあるディレクトリからの相対パス。
   report: { path: string; format: RunReportFormat; pathPrefix: string; sha256: string };
 }

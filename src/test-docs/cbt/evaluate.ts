@@ -1,0 +1,44 @@
+import { loadCbtInputs } from "./load.js";
+import { loadMatchContext } from "./match-context.js";
+import { compareFindings, matchCbt, type RequirementMatch } from "./match.js";
+import { attachResults, bindRuns, type CbtResults } from "./results.js";
+import { loadCbtRuns } from "./runs.js";
+import type { CbtFinding, CbtReportConfig, TestInventory, TestRunRecord } from "./types.js";
+
+export interface CbtEvaluation extends CbtResults {
+  config: CbtReportConfig;
+  // 収集一覧とすべての実行の記録に共通の commit。
+  commit: string;
+  inventories: TestInventory[];
+  runs: TestRunRecord[];
+  requirements: RequirementMatch[];
+  findings: CbtFinding[];
+}
+
+// CBT 向けの設定が指す入力を読み、照合と結果をまとめて返す。何も書かない。
+// 入力の誤りや不足、版の違いは検査不能（CbtInputError、終了コード 2）とする。
+export async function evaluateCbt(
+  root: string,
+  configPath: string,
+  options: { commit: string | null },
+): Promise<CbtEvaluation> {
+  const inputs = await loadCbtInputs(root, configPath);
+  const { config } = inputs;
+  const { commit, runs } = loadCbtRuns(root, config, inputs.inventories, options.commit);
+  // レポートにだけ残る要求の tag（実行時の annotation）も照合に使うため、先に結果と結ぶ。
+  const bound = bindRuns(inputs.inventories, runs);
+  const match = matchCbt({
+    ...inputs,
+    inventories: bound.inventories,
+    context: loadMatchContext(root, config),
+  });
+  return {
+    ...attachResults(match, config, bound.rounds),
+    config,
+    commit,
+    inventories: bound.inventories,
+    runs: runs.map((run) => run.record),
+    requirements: match.requirements,
+    findings: [...match.findings, ...bound.findings].sort(compareFindings),
+  };
+}
