@@ -32,7 +32,7 @@ Civic Tech Starter Guide
 - 型の 4 つの種類（rulebook・recipe・sample・template）の使い分けは [[specdojo:kata-guide|型の活用ガイド]] を参照してください。
 - 判断ややることの記録の付け方は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
 - オーケストレーターとの対話の進め方は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] を参照してください。
-- 既存のシステムから文書を起こす進め方（`retrofit`）は [[specdojo:ryu-guide|流（進め方）ガイド]] を参照してください。
+- 既存のシステムから文書を起こす進め方（`retrofit`）は [[specdojo:approach-reference|approach リファレンス]] を参照してください。
 
 **この文書で使う言葉**
 

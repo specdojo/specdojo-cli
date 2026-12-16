@@ -23,7 +23,7 @@ Schedule の役割、`sch-strategy` から `sch-track` への展開、タスク�
 
 **次に読む文書**
 
-- 実行手順は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]]、exec 設定は [[specdojo:exec-config-guide|exec設定ガイド]]、`approach` による型の参照方針は [[specdojo:ryu-guide|流（進め方）ガイド]] を参照してください。
+- 実行手順は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]]、exec 設定は [[specdojo:exec-config-guide|exec設定ガイド]]、`approach` の選び方は [[specdojo:ryu-guide|流（進め方）ガイド]]、値ごとの型の参照方針は [[specdojo:approach-reference|approach リファレンス]] を参照してください。
 
 ## 1. Scheduleの基本
 
@@ -295,7 +295,7 @@ phase_sets:
 | `proficiency`  | 必要な習熟度を示す。`frontier` は明示要求時だけ自動選択の候補になる |
 | `agent`        | executor / reporter を nickname で指名する                          |
 
-`approach` の値ごとの意味と、rulebook / recipe / sample / template の参照方針は [[specdojo:ryu-guide|流（進め方）ガイド]] を参照します。エージェント選択の詳細は [[specdojo:exec-config-guide|exec設定ガイド]] を参照します。
+`approach` の値ごとの意味と、rulebook / recipe / sample / template の参照方針は [[specdojo:approach-reference|approach リファレンス]] を参照します。エージェント選択の詳細は [[specdojo:exec-config-guide|exec設定ガイド]] を参照します。
 
 ### 3.2. executor / reporter pipeline
 
@@ -384,7 +384,7 @@ phase や owner rule に書く `approach` は、タスクの目的と型が使�
 - owner は明示オプション、既存 strategy、既定 owner の順に解決します。DCT の `done_criteria.roles` はレビュー観点なので、主担当へ流用しません。
 - generator は書き込み前に `schedule build --dry-run` 相当を実行します。全 strategy の project ID、参照、schema、milestone ID に問題があれば既存ファイルを上書きしません。
 
-コマンドの使い方は [[specdojo:command-reference|CLIコマンドリファレンス]] の `schedule strategy（決定論的な strategy 生成）`、`approach` ごとの進め方は [[specdojo:ryu-guide|流（進め方）ガイド]] を参照します。
+コマンドの使い方は [[specdojo:command-reference|CLIコマンドリファレンス]] の `schedule strategy（決定論的な strategy 生成）`、`approach` ごとの進め方は [[specdojo:approach-reference|approach リファレンス]] を参照します。
 
 ### 3.6. 人の文脈から始める `draft` profile
 

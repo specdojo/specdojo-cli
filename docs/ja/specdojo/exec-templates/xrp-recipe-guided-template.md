@@ -49,7 +49,7 @@ recipe-guided のタスクは、recipe（`_RECIPE_REF_`）の問いに沿って�
 2. recipe が `_MISSING_`、または基準として機能しないほど内容が薄い場合は、実行記録に代わりの根拠が残っているかを確認する。recipe そのものの整備が必要な場合は、改善指示に残す。
 3. finding が残っている場合は、このタスクの完了を妨げるかを判断する。rulebook / sample / template の構造・文体だけを根拠とする finding は、recipe-guided の完了を妨げる理由にしない。
 
-本タスクの実行に必要な recipe-guided の確認方針は、このセクションで完結する。approach 全体の定義（他 approach との対比や edit への適用）を確認したい場合のみ、参考として [[specdojo:ryu-guide]] を参照する。
+本タスクの実行に必要な recipe-guided の確認方針は、このセクションで完結する。確認したい場合のみ参考として、approach 全体の定義（他 approach との対比）は [[specdojo:approach-reference]]、edit への適用は [[specdojo:ryu-guide]] を参照する。
 
 ## 6. 完了手順
 

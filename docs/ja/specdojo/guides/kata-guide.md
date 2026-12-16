@@ -283,7 +283,8 @@ agent は strategy の phase の `agent` で指名します。reporter は書き
 
 ## 6. 関連ドキュメント
 
-- [[specdojo:ryu-guide|流（進め方）ガイド]]: `approach` の選び方・一覧、参照の共通原則、メンテナンス・review への適用
+- [[specdojo:ryu-guide|流（進め方）ガイド]]: `approach` の選び方、参照の共通原則、メンテナンス・review への適用
+- [[specdojo:approach-reference|approach リファレンス]]: `approach` の値ごとの参照方針と対応テンプレート
 - [[specdojo:practice-system-composition-guide|型の構成ガイド]]: 型（Kata）の 8 種の種別と役割
 - [[specdojo:prj-overview-recipe|プロジェクト概要 作成レシピ]]: rulebook / recipe / sample の役割分担の記述例
 - [[specdojo:review-guide|レビューガイド]]: レビューの進め方と、型の活用方法
