@@ -163,6 +163,7 @@ export const PROJECTS_SEGMENT_TEXT: Record<string, string> = {
   "010-as-is": "現状定義",
   "010-business-specifications": "業務仕様",
   "020-impact-analysis": "影響調査",
+  "050-impact-analysis": "影響調査",
   "030-traceability": "トレーサビリティ",
   "040-migration": "移行",
   // 非推奨化した成果物ファイルの置き場所（id-and-file-naming-standard.md 9.1）。
