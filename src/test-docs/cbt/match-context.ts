@@ -31,7 +31,7 @@ function compareText(left: string, right: string): number {
 }
 
 // ディレクトリの下のファイルを、隠しファイル・隠しディレクトリと node_modules を除いて返す。
-function walkFiles(root: string, relative: string): string[] {
+export function walkFiles(root: string, relative: string): string[] {
   const directory = path.resolve(root, relative);
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const child = relative === "" ? entry.name : `${relative.replace(/\/+$/, "")}/${entry.name}`;

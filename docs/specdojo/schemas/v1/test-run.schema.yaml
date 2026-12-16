@@ -57,7 +57,7 @@ properties:
     required: [path, format, sha256]
     properties:
       path:
-        description: Report file path, relative.
+        description: Report file path, relative to the directory of this record.
         type: string
         pattern: '^(?!/)(?![A-Za-z]:)[^\\]+$'
       format:

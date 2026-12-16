@@ -24,7 +24,37 @@ function parseShard(value: string | null | undefined, path: string): TestRunReco
   return { index, total };
 }
 
-// 実行の記録（`specdojo-test-run` の版 1）を読む。設定・収集一覧・レポートとの突き合わせは行わない。
+export const TEST_RUN_FORMAT = "specdojo-test-run";
+
+export function shardLabel(shard: TestRunRecord["shard"]): string | null {
+  return shard === null ? null : `${shard.index}/${shard.total}`;
+}
+
+// 実行の記録を JSON にする（`parseTestRunRecord` の逆）。
+export function formatTestRunRecord(record: Omit<TestRunRecord, "path">): string {
+  const json: RunJson & { format: string; version: number } = {
+    format: TEST_RUN_FORMAT,
+    version: 1,
+    suite: record.suite,
+    environment: record.environment,
+    commit: record.commit,
+    dirty: record.dirty,
+    deployed_version: record.deployedVersion,
+    run_id: record.runId,
+    attempt: record.attempt,
+    shard: shardLabel(record.shard),
+    started_at: record.startedAt,
+    report: {
+      path: record.report.path,
+      format: record.report.format,
+      path_prefix: record.report.pathPrefix,
+      sha256: record.report.sha256,
+    },
+  };
+  return `${JSON.stringify(json, null, 2)}\n`;
+}
+
+// 実行の記録（`specdojo-test-run` の版 1）を読む。設定・収集一覧・レポートとの突き合わせは runs.ts で行う。
 export function parseTestRunRecord(text: string, path: string): TestRunRecord {
   const parsed = parseJsonInput(text, path, TEST_RUN_SCHEMA) as RunJson;
   if (Number.isNaN(Date.parse(parsed.started_at))) {

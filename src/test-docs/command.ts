@@ -4,7 +4,9 @@ import { type Command, Option } from "commander";
 import { COLLECT_TOOLS, type CollectTool, collectTestInventory } from "./cbt/collect.js";
 import { PLAYWRIGHT_LIST_COMMAND } from "./cbt/collect-playwright.js";
 import { CBT_INPUT_ERROR_EXIT_CODE, CbtInputError } from "./cbt/errors.js";
-import { loadCbtInputs } from "./cbt/load.js";
+import { evaluateCbt } from "./cbt/evaluate.js";
+import { RUN_REPORT_FORMATS, stampTestRun } from "./cbt/stamp.js";
+import type { RunReportFormat } from "./cbt/types.js";
 import { detectConfigKind, type TestDocsConfigKind } from "./config-kind.js";
 import { DEFAULT_FAIL_ON, FINDING_KINDS, generateTestDocs } from "./generate.js";
 import type { FindingKind } from "./types.js";
@@ -34,10 +36,14 @@ async function readConfigKind(root: string, configPath: string): Promise<TestDoc
   return detectConfigKind(text, configPath);
 }
 
-// CBT 向けの設定は、入力の検査までを行う。照合と出力ができるまで、合格と読み違えないように止める
-// （PJR-6FRM の段 1。段 5 で出力に置き換える）。
-async function generateCbtReport(root: string, configPath: string): Promise<never> {
-  await loadCbtInputs(root, configPath);
+// CBT 向けの設定は、照合と結果の読取までを行う。出力ができるまで、合格と読み違えないように止める
+// （PJR-6FRM の段 5 で出力に置き換える）。
+async function generateCbtReport(
+  root: string,
+  configPath: string,
+  commit: string | null,
+): Promise<never> {
+  await evaluateCbt(root, configPath, { commit });
   throw new CbtInputError(
     `${configPath}: the inputs are readable, but this version cannot generate the CBT report yet (nothing was written)`,
   );
@@ -60,10 +66,17 @@ export function registerTestDocsCommands(program: Command): void {
       `Comma-separated finding kinds that exit 1 (${FINDING_KINDS.join(", ")}, or none)`,
       DEFAULT_FAIL_ON.join(","),
     )
-    .action(async (opts: { config: string; check: boolean; failOn: string }) => {
+    .option(
+      "--commit <sha>",
+      "Full commit ID that every inventory and run record must have (kind: cbt-report only)",
+    )
+    .action(async (opts: { config: string; check: boolean; failOn: string; commit?: string }) => {
       try {
         if ((await readConfigKind(process.cwd(), opts.config)) === "cbt-report") {
-          await generateCbtReport(process.cwd(), opts.config);
+          await generateCbtReport(process.cwd(), opts.config, opts.commit ?? null);
+        }
+        if (opts.commit !== undefined) {
+          throw new Error("--commit is only for a config with kind: cbt-report");
         }
         const outcome = await generateTestDocs({
           root: process.cwd(),
@@ -92,6 +105,7 @@ export function registerTestDocsCommands(program: Command): void {
     });
 
   registerCollectCommand(group);
+  registerStampCommand(group);
 }
 
 const COLLECT_HELP = `
@@ -109,6 +123,21 @@ vitest loads the test files, setup files, and global setup, but does not run the
 Keep the output out of Git (.gitignore): an uncommitted file marks the inventory as dirty.`;
 
 const MAX_SHOWN_UNCOMMITTED = 5;
+
+function warnUncommitted(uncommitted: readonly string[]): void {
+  if (uncommitted.length === 0) return;
+  const shown = uncommitted.slice(0, MAX_SHOWN_UNCOMMITTED).join(", ");
+  const rest = uncommitted.length - MAX_SHOWN_UNCOMMITTED;
+  process.stderr.write(
+    `warning: dirty is true because of uncommitted files: ${shown}${rest > 0 ? `, and ${rest} more` : ""}\n`,
+  );
+}
+
+function reportCbtFailure(command: string, error: unknown): void {
+  const message = error instanceof Error ? error.message : String(error);
+  process.stderr.write(`test-docs ${command}: ${message}\n`);
+  process.exitCode = CBT_INPUT_ERROR_EXIT_CODE;
+}
 
 interface CollectCommandOptions {
   tool: CollectTool;
@@ -138,17 +167,101 @@ function registerCollectCommand(group: Command): void {
           output: opts.output,
         });
         process.stderr.write(`wrote: ${opts.output} (${inventory.tests.length} tests)\n`);
-        if (uncommitted.length > 0) {
-          const shown = uncommitted.slice(0, MAX_SHOWN_UNCOMMITTED).join(", ");
-          const rest = uncommitted.length - MAX_SHOWN_UNCOMMITTED;
-          process.stderr.write(
-            `warning: dirty is true because of uncommitted files: ${shown}${rest > 0 ? `, and ${rest} more` : ""}\n`,
-          );
-        }
+        warnUncommitted(uncommitted);
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        process.stderr.write(`test-docs collect: ${message}\n`);
-        process.exitCode = CBT_INPUT_ERROR_EXIT_CODE;
+        reportCbtFailure("collect", error);
+      }
+    });
+}
+
+const STAMP_HELP = `
+Run it right after the tests, in the directory where they ran, once for each report.
+Wrong or missing values stop the command with exit code 2, and nothing is written.
+
+Examples:
+  started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+  npx vitest run --reporter=junit --outputFile=reports/scenario/junit.xml
+  specdojo test-docs stamp --suite scenario --environment ci \\
+    --report reports/scenario/junit.xml --format junit --started-at "$started" \\
+    --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" \\
+    --output "reports/scenario/run-$GITHUB_RUN_ATTEMPT.json"
+  specdojo test-docs stamp --suite smoke --environment store \\
+    --report reports/smoke/playwright.json --format playwright --deployed-version v1.2.0 \\
+    --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" \\
+    --output "reports/smoke/run-$GITHUB_RUN_ATTEMPT.json"
+
+Run stamp even when tests fail, and keep the record and report of every attempt: a test that
+failed in an earlier attempt is reported as flaky, not passed. When the tests are sharded,
+each attempt needs all shards.
+Move the record together with its report: the report path is relative to the record.
+Keep both out of Git (.gitignore): an uncommitted file marks the record as dirty.`;
+
+interface StampCommandOptions {
+  suite: string;
+  environment: string;
+  report: string;
+  format: RunReportFormat;
+  output: string;
+  runId: string;
+  attempt: string;
+  shard?: string;
+  startedAt?: string;
+  deployedVersion?: string;
+  commit?: string;
+  pathPrefix?: string;
+}
+
+function registerStampCommand(group: Command): void {
+  group
+    .command("stamp")
+    .description("Record what was run for one test report: suite, environment, commit, and CI run")
+    .requiredOption("--suite <name>", "Suite name in the report config")
+    .requiredOption("--environment <name>", "Environment name in the suite")
+    .requiredOption("--report <path>", "Report of the run")
+    .addOption(
+      new Option("--format <format>", "Report format: JUnit XML or Playwright JSON")
+        .choices(RUN_REPORT_FORMATS)
+        .makeOptionMandatory(),
+    )
+    .requiredOption("--run-id <id>", "CI run ID")
+    .requiredOption("--attempt <number>", "Attempt number of the CI run, starting at 1")
+    .requiredOption("--output <path>", "Run record (JSON) to write; it must not exist yet")
+    .option("--shard <index/total>", "Shard of this report, when the tests are split (2/4)")
+    .option(
+      "--started-at <date-time>",
+      "Start time with a time zone (required for junit; default for playwright: the report)",
+    )
+    .option("--deployed-version <version>", "Deployed version, such as a tag (smoke tests only)")
+    .option(
+      "--commit <sha>",
+      "Full commit ID the deployed version points to; must be the checked out commit (required when the version is not a Git tag)",
+    )
+    .option(
+      "--path-prefix <path>",
+      "Prefix that makes test file paths in the report relative to the repository root (default: the current directory for junit, rootDir of the report for playwright)",
+    )
+    .addHelpText("after", STAMP_HELP)
+    .action(async (opts: StampCommandOptions) => {
+      try {
+        const { uncommitted } = await stampTestRun({
+          cwd: process.cwd(),
+          suite: opts.suite,
+          environment: opts.environment,
+          report: opts.report,
+          format: opts.format,
+          output: opts.output,
+          runId: opts.runId,
+          attempt: opts.attempt,
+          shard: opts.shard ?? null,
+          startedAt: opts.startedAt ?? null,
+          deployedVersion: opts.deployedVersion ?? null,
+          commit: opts.commit ?? null,
+          pathPrefix: opts.pathPrefix ?? null,
+        });
+        process.stderr.write(`wrote: ${opts.output}\n`);
+        warnUncommitted(uncommitted);
+      } catch (error) {
+        reportCbtFailure("stamp", error);
       }
     });
 }
