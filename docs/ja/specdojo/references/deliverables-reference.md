@@ -81,6 +81,8 @@ SpecDojo で扱う成果物の種類、目的、推奨ファイル名、主な�
 | [影響調査（I/F）](../rulebooks/imp-interface-rulebook.md) | Impact Analysis (Interface) | `imp-interface` | 変更要求がインターフェースへ与える影響を整理する | 影響対象I/F、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-interface-rulebook.md) [sa](../samples/imp-interface-sample.md) — — |
 | [影響調査（運用）](../rulebooks/imp-operations-rulebook.md) | Impact Analysis (Operations) | `imp-operations` | 変更要求が運用へ与える影響を整理する | 影響対象運用、変更要否、影響度、対応方針、未解決事項 | [ru](../rulebooks/imp-operations-rulebook.md) [sa](../samples/imp-operations-sample.md) |
 
+表の推奨ファイル名は、プロジェクト全体の導入・変更を調べる場合です。個別の変更要求では `050-impact-analysis/pjr-xxxx-<topic>/` に `imp-business-pjr-xxxx` の形で置き、4 種のうち要るものだけを作ります。名前の規則は [ID・ファイル命名標準](../standards/id-and-file-naming-standard.md)、文書を分ける目安は [プロジェクト登録簿 作成ルール](../rulebooks/pjr-rulebook.md) の `変更要求と影響調査` に従います。
+
 テストへの影響は影響調査の成果物にせず、契約一覧（`cbt-contracts`）の行とテストの見直しとして扱います。
 
 トレーサビリティは独立した成果物カテゴリとしません。各成果物のIDと型付き参照を正本とし、要求から仕様・テストへの対応表や未充足項目は必要に応じて `controls/generated/traceability/` へ派生ビューとして出力します。

@@ -23,25 +23,37 @@ Impact Analysis (Interface) Rulebook
 
 ## 2. 位置づけ
 
-- 入力: プロジェクト登録簿の変更要求（`item_type: change-request` の個票。[[specdojo:pjr-rulebook|プロジェクト登録簿 作成ルール]]）と、その業務影響を判断した `imp-business`。
+- 入力: プロジェクト登録簿の変更要求（`item_type: change-request` の個票。[[specdojo:pjr-rulebook|プロジェクト登録簿 作成ルール]]）と、その業務影響を判断した `imp-business`（作成した場合）。
 - 判断対象: 連携先との契約・互換性・障害波及・利用者への影響と、その対応方針。
 - 反映先: 判断結果は [[specdojo:ifx-index-rulebook|外部システムI/F一覧 作成ルール]] に従う I/F 一覧と各 I/F 仕様（`ifx-*`）へ反映し、「影響詳細一覧」の備考に適用先カタログの成果物 ID を示す。
 - 並行する文書: データ・運用への影響は `imp-data`・`imp-operations` で判断し、本書は概要と結論の参照にとどめる。テストへの影響は、契約一覧（`cbt-contracts`）の相手の契約の行とテストの見直しとして扱う。
 
 ## 3. ファイル命名・ID規則
 
-- 文書 ID は `<project-id>:imp-interface`、推奨ファイル名は `imp-interface.md` とし、配置は適用先の成果物カタログに合わせる。
-- 追補文書は `<project-id>:imp-interface-<term>` とし、共通規則は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] に従う。
+文書 ID とファイル名は、影響を調べる場面で分ける。置き場は `docs/ja/projects/<project-id>/` からの相対パスで示す。
+
+| 場面                         | 置き場                                  | 推奨ファイル名              | 文書 ID                               | 追補文書の文書 ID                            |
+| ---------------------------- | --------------------------------------- | --------------------------- | ------------------------------------- | -------------------------------------------- |
+| プロジェクト全体の導入・変更 | `050-impact-analysis/` の直下           | `imp-interface.md`          | `<project-id>:imp-interface`          | `<project-id>:imp-interface-<term>`          |
+| 個別の変更要求               | `050-impact-analysis/pjr-xxxx-<topic>/` | `imp-interface-pjr-xxxx.md` | `<project-id>:imp-interface-pjr-xxxx` | `<project-id>:imp-interface-pjr-xxxx-<term>` |
+
+- `pjr-xxxx-<topic>` は、入力の変更要求の個票のファイル名から拡張子を除いた名前とする。
+- プロジェクト全体の追補文書の `<term>` は `pjr-` で始めず、個別の変更要求の文書と見分けられるようにする。
+- 共通規則は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]]、文書を分ける目安と変更要求の個票との関係は [[specdojo:pjr-rulebook|プロジェクト登録簿 作成ルール]] の `変更要求と影響調査` に従う。
 
 ## 4. 推奨 Frontmatter 項目
 
 共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` を正本とし、`npm run lint:fm` で検証する。
 
-| 項目       | 値                                                                                                            | 必須 | 説明                                           |
-| ---------- | ------------------------------------------------------------------------------------------------------------- | ---- | ---------------------------------------------- |
-| `type`     | `project`                                                                                                     | ○    | 影響調査の成果物の種別                         |
-| `rulebook` | `specdojo:imp-interface-rulebook`                                                                             | ○    | 本 rulebook の ID を宣言する                   |
-| `based_on` | 入力の変更要求の個票 ID（小文字の `pjr-xxxx`。本文では `PJR-XXXX`）と、作成済みの `<project-id>:imp-business` | ○    | 個票 ID と作成済みの `imp-business` を記載する |
+| 項目       | 値                                                          | 必須 | 説明                         |
+| ---------- | ----------------------------------------------------------- | ---- | ---------------------------- |
+| `type`     | `project`                                                   | ○    | 影響調査の成果物の種別       |
+| `rulebook` | `specdojo:imp-interface-rulebook`                           | ○    | 本 rulebook の ID を宣言する |
+| `based_on` | 入力の変更要求の個票 ID と、作成済みの影響調査（業務）の ID | ○    | 本書の直接の根拠を列挙する   |
+
+- 変更要求の個票は、topic まで含む正式な ID（`<project-id>:pjr-xxxx-<topic>`。同じプロジェクトでは `<project-id>:` を省ける）で書く。topic のない `pjr-xxxx` は文書の索引で解決できないため使わない。本文では `PJR-XXXX` と書く。
+- 影響調査（業務）は、本書と同じ場面の文書を書く。プロジェクト全体では `<project-id>:imp-business`、個別の変更要求では同じ変更要求の `<project-id>:imp-business-pjr-xxxx` とし、作成していなければ個票だけを書く。
+- プロジェクト全体の場面で入力の個票がないときは `<project-id>:imp-business` だけを書き、本文でも変更要求の ID の代わりにその ID を示す。
 
 ## 5. 本文要件
 

@@ -303,6 +303,9 @@ idと対応させない場合（日本語名称を使用する場合等）は、
 - ドメイン内をさらにサブディレクトリへ分けるかは、その中でさらに階層が生えるか、
   件数が増え続けるかで決めます。現状、影響調査、移行計画はそれぞれ独立した成果物カタログとトラックを持つため、
   `040-current-state/`、`050-impact-analysis/`、`060-migration-planning/` としてトップレベルに分けます。
+- `050-impact-analysis/` の直下にはプロジェクト全体の影響調査を置き、件数が増える個別の変更要求の影響調査は
+  変更要求ごとの `pjr-xxxx-<topic>/` に分けます。名前の規則は
+  [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の `プロジェクト関係ドキュメント` に従います。
 - 一方 `030-project-management/` のように成果物が固定数で階層も生えない場合は、
   `020-project-definition/` と同じくフラットに置きます。文書の並びは `dct-<domain>.yaml` の
   group が宣言するため、group ごとにディレクトリを切る必要はありません（複数 group が
@@ -335,7 +338,7 @@ projects/<prj-id>/
 ├── 020-project-definition/     # プロジェクト定義（prj-*.md）
 ├── 030-project-management/     # プロジェクトマネジメント（pm-*）
 ├── 040-current-state/          # 現状（必要なプロダクト成果物のスナップショット）
-├── 050-impact-analysis/        # 導入・変更の影響調査
+├── 050-impact-analysis/        # 導入・変更の影響調査（個別の変更要求は pjr-xxxx-<topic>/ に分ける）
 ├── 060-migration-planning/     # 移行計画・設計・切替計画
 ├── ...                         # 070- 以降の成果物ドメイン
 ├── controls/                   # 管理台帳・派生ビュー（登録簿・generated/）

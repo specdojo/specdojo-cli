@@ -106,10 +106,12 @@ docs/
 │   │   │   │   └── 010-business-specs/          # 現行の業務仕様（例）
 │   │   │   │
 │   │   │   ├── 050-impact-analysis/              # 影響調査
-│   │   │   │   ├── imp-business.md               # 業務影響
+│   │   │   │   ├── imp-business.md               # 業務影響（直下の4件はプロジェクト全体の導入・変更）
 │   │   │   │   ├── imp-data.md                   # データ影響
 │   │   │   │   ├── imp-interface.md              # インターフェース影響
-│   │   │   │   └── imp-operations.md             # 運用影響
+│   │   │   │   ├── imp-operations.md             # 運用影響
+│   │   │   │   └── pjr-xxxx-<topic>/             # 個別の変更要求の影響調査（要るものだけを配置）
+│   │   │   │       └── imp-business-pjr-xxxx.md  # 業務影響（例）
 │   │   │   │
 │   │   │   ├── 060-migration-planning/           # 移行計画
 │   │   │   │   ├── mip-index.md                  # 移行計画

@@ -116,3 +116,13 @@ groups:
           - text: 運用手順・監視設定の変更影響が確認できること
             roles: [OPS]
             viewpoint: vp-ops-operability
+
+      # 個別の変更要求の影響調査。要るものだけを変更要求から起票した todo で作るため、
+      # スケジュール展開の対象（work）にせず、変更要求ごとに行を足さない。
+      - local_id: imp-change-request
+        instance_id_pattern: imp-{area}-pjr-{sequence}
+        name: 影響調査（変更要求ごと）
+        kind: control
+        depends_on: []
+        overview: 個別の変更要求が業務・データ・I/F・運用へ与える影響を整理
+        note: area は business / data / interface / operations（rulebook は area ごとの影響調査の rulebook）、sequence は変更要求の個票 ID の4文字（小文字）、置き場は個票と同じ名前のディレクトリ
