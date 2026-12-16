@@ -1,4 +1,4 @@
-import { join, relative, resolve, sep } from "node:path";
+import { isAbsolute, join, relative, resolve, sep } from "node:path";
 
 // grade --worktree は作業ディレクトリを worktree へ移して走る。記録（結果・完了条件）の path、
 // schema の行、完了条件のファイル名のハッシュは、記録を書き戻す先（元の作業ツリー）から数える
@@ -27,4 +27,15 @@ export function toRecordPath(path: string): string {
 export function toRecordRoot(rootDir: string): string {
   if (recordRoot && resolve(rootDir) === recordRoot.worktree) return recordRoot.origin;
   return rootDir;
+}
+
+// toRecordPath の逆。記録に残した相対パスを、rootDir から実際に開ける絶対パスへ戻す。worktree の
+// 中の文書は worktree の側を指し、外側の文書（プロダクトリポジトリなど）は実体を指す（PJR-QQRN）。
+export function resolveRecordPath(path: string, rootDir: string): string {
+  if (!recordRoot || resolve(rootDir) !== recordRoot.worktree || isAbsolute(path))
+    return resolve(rootDir, path);
+  const recorded = resolve(recordRoot.origin, path);
+  const inside = relative(recordRoot.origin, recorded);
+  if (inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside)) return recorded;
+  return join(recordRoot.worktree, inside);
 }
