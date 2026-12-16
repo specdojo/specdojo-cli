@@ -17,11 +17,14 @@ import {
 
 export const DOC_INDEX_RELATIVE_PATH = ".specdojo/doc-index.json";
 
-export type ExternalProjectLinkSource = {
+export type ExternalProject = {
   alias: string;
   projectId: string;
   // 相手のリポジトリのルート（絶対パス）。
   root: string;
+};
+
+export type ExternalProjectLinkSource = ExternalProject & {
   // リポジトリ相対のパスを足すと文書の URL になる基点（例: ".../blob/main"）。
   sourceUrl: string;
 };
@@ -52,12 +55,11 @@ function asNonEmptyString(value: unknown): string | undefined {
 }
 
 // 共有の設定の external_projects を読み、ローカルの設定の path 差し替えと別名の追加を反映する。
-// source_url の無い別名は URL を組み立てられないため対象にしない。
-export function loadExternalProjectLinkSources(
+export function loadExternalProjects(
   workspaceRoot: string,
   env: NodeJS.ProcessEnv = process.env,
   warn: Warn = defaultWarn,
-): ExternalProjectLinkSource[] {
+): (ExternalProject & { sourceUrl?: string })[] {
   const shared = readJson(path.join(workspaceRoot, SHARED_CONFIG_RELATIVE_PATH), warn);
   const sharedExternal =
     isRecord(shared) && isRecord(shared.external_projects) ? shared.external_projects : {};
@@ -82,23 +84,37 @@ export function loadExternalProjectLinkSources(
   }
 
   const identityRoot = resolveMainWorkingTreeRoot(workspaceRoot);
-  const sources: ExternalProjectLinkSource[] = [];
-  for (const alias of [...merged.keys()].sort()) {
+  return [...merged.keys()].sort().flatMap((alias) => {
     const entry = merged.get(alias)!;
     const repoPath = asNonEmptyString(entry.path);
     const projectId = asNonEmptyString(entry.project_id);
-    const sourceUrl = asNonEmptyString(entry.source_url);
-    if (!repoPath || !projectId || !sourceUrl) continue;
+    if (!repoPath || !projectId) return [];
+    return [
+      {
+        alias,
+        projectId,
+        root: path.resolve(identityRoot, repoPath),
+        sourceUrl: asNonEmptyString(entry.source_url),
+      },
+    ];
+  });
+}
+
+// source_url の無い別名は URL を組み立てられないため対象にしない。
+export function loadExternalProjectLinkSources(
+  workspaceRoot: string,
+  env: NodeJS.ProcessEnv = process.env,
+  warn: Warn = defaultWarn,
+): ExternalProjectLinkSource[] {
+  const sources: ExternalProjectLinkSource[] = [];
+  for (const project of loadExternalProjects(workspaceRoot, env, warn)) {
+    const { alias, projectId, root, sourceUrl } = project;
+    if (!sourceUrl) continue;
     if (!/^https?:\/\//.test(sourceUrl)) {
       warn(`skip external project "${alias}": source_url must start with http:// or https://`);
       continue;
     }
-    sources.push({
-      alias,
-      projectId,
-      root: path.resolve(identityRoot, repoPath),
-      sourceUrl: sourceUrl.replace(/\/+$/, ""),
-    });
+    sources.push({ alias, projectId, root, sourceUrl: sourceUrl.replace(/\/+$/, "") });
   }
   return sources;
 }

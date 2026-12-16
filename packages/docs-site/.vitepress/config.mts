@@ -59,9 +59,12 @@ import {
   createAmbiguousWikilinkReporter,
   createUnresolvedWikilinkReporter,
   loadExternalProjectLinkSources,
+  loadExternalProjects,
   resolveProjectSiteUrl,
   selectExternalDocLinks,
 } from "./external-links";
+import { createGradeSummaryReader, createSiteDocumentSourceResolver } from "./grade-records";
+import { encodeGradeSummary } from "./theme/grade-summary-view";
 import { buildProjectNavItem } from "./project-nav";
 import * as path from "path";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -272,48 +275,17 @@ function getSpecdojoDocId(frontmatter: Record<string, unknown> | undefined): str
   return trimmedId.length > 0 ? trimmedId : undefined;
 }
 
-type GradeSummary = {
-  verdict: string;
-  score: number;
-  findings: number;
-  gradedAt: string;
-  gradedBy: string;
-};
-
-function readGradeSummary(docId: string): GradeSummary | undefined {
-  const projectsRoot = path.join(WORKSPACE_ROOT, "docs", "ja", "projects");
-  if (!existsSync(projectsRoot)) return undefined;
-  for (const entry of readdirSync(projectsRoot, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const resultPath = path.join(
-      projectsRoot,
-      entry.name,
-      "execution",
-      "grade",
-      "results",
-      // src/grade-result.ts の gradeResultFileName と同じ規則（":" を "." に置換）。
-      `${docId.replace(/:/g, ".")}.yaml`,
-    );
-    if (!existsSync(resultPath)) continue;
-    const content = readFileSync(resultPath, "utf8");
-    const verdict = content.match(/^verdict:\s*(\S+)\s*$/m)?.[1];
-    const score = Number(content.match(/^score:\s*(\d+)\s*$/m)?.[1]);
-    const gradedAt = content.match(/^graded_at:\s*["']?([^"'\s]+)["']?\s*$/m)?.[1];
-    const gradedBy = content.match(/^graded_by:\s*["']?(.+?)["']?\s*$/m)?.[1];
-    const counts = [...content.matchAll(/^  (?:blocker|major|minor|note):\s*(\d+)\s*$/gm)];
-    if (!verdict || !Number.isFinite(score) || !gradedAt || !gradedBy || counts.length !== 4) {
-      return undefined;
-    }
-    return {
-      verdict,
-      score,
-      findings: counts.reduce((sum, match) => sum + Number(match[1]), 0),
-      gradedAt,
-      gradedBy,
-    };
-  }
-  return undefined;
-}
+// 本文の前に出す grade の要約（PJR-GDS0）。記録の索引は最初のページで 1 回だけ作る。
+// source_url の無い external_projects も対象にする。設定の読み取りの警告は wikilink 側が出す。
+const gradeSummaries = createGradeSummaryReader({
+  workspaceRoot: WORKSPACE_ROOT,
+  resolveSource: createSiteDocumentSourceResolver({
+    workspaceRoot: WORKSPACE_ROOT,
+    packageRoot: kataStaging.packageRoot,
+    productRepos: kataStaging.productRepos,
+  }),
+  externalProjects: loadExternalProjects(WORKSPACE_ROOT, undefined, () => {}),
+});
 
 function escapeHtml(value: string): string {
   return value
@@ -1166,13 +1138,22 @@ export default defineConfigWithTheme<SpecDojoThemeConfig>({
       pageData.relativePath,
     );
     const docId = getSpecdojoDocId(pageData.frontmatter);
-    const gradeSummary = docId ? readGradeSummary(docId) : undefined;
+    const gradeSummary = docId
+      ? gradeSummaries.read(docId, {
+          filePath: pageData.filePath,
+          locale: pageData.relativePath.startsWith("ja/") ? "ja" : "en",
+        })
+      : undefined;
     if (Object.keys(frontmatterDocLinks).length > 0 || gradeSummary) {
       return {
         ...(Object.keys(frontmatterDocLinks).length > 0 ? { frontmatterDocLinks } : {}),
-        ...(gradeSummary ? { gradeSummary } : {}),
+        ...(gradeSummary ? { gradeSummary: encodeGradeSummary(gradeSummary) } : {}),
       };
     }
+  },
+
+  buildEnd() {
+    gradeSummaries.warnIfNothingFound();
   },
 
   markdown: {
