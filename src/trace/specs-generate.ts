@@ -5,6 +5,7 @@ import { readRequirementDocument } from "../test-docs/requirements.js";
 import type { RequirementDocument } from "../test-docs/types.js";
 import { analyzeSpecTrace, readSpecDocument } from "./specs-analyze.js";
 import { parseSpecTraceConfig } from "./specs-config.js";
+import { assertNoHandwrittenSections } from "./specs-handwritten.js";
 import { renderSpecTraceDocument } from "./specs-render.js";
 import type {
   SpecDocument,
@@ -103,13 +104,16 @@ async function formatMarkdown(root: string, relative: string, content: string): 
   return format(content, { ...options, filepath: filePath, parser: "markdown" });
 }
 
-// 要求→仕様のトレースを生成する。`check` のときは書き込まず、既存の文書との差だけを返す。
+// 要求→仕様のトレースを、要求文書・仕様の文書・設定だけから生成する。`check` のときは書き込まず、既存の文書との差だけを返す。
 export async function generateSpecTrace(options: SpecTraceOptions): Promise<SpecTraceOutcome> {
   const { root } = options;
   const config = parseSpecTraceConfig(
     await readText(root, options.configPath, "config"),
     options.configPath,
   );
+  // 前の版は、手書きの章が残っていないかの確認と、差の判定だけに使う。
+  const existing = await readOptional(root, config.out);
+  assertNoHandwrittenSections(existing, config);
   const documents: RequirementDocument[] = [];
   for (const source of config.requirements) {
     documents.push(
@@ -123,11 +127,10 @@ export async function generateSpecTrace(options: SpecTraceOptions): Promise<Spec
   );
   const specs = await readSpecs(root, config.specs, excluded);
   const view = analyzeSpecTrace(documents, specs);
-  const existing = await readOptional(root, config.out);
   const content = await formatMarkdown(
     root,
     config.out,
-    renderSpecTraceDocument(view, config, documents, specs, existing),
+    renderSpecTraceDocument(view, config, documents, specs),
   );
   const changed = content !== existing;
   if (changed && !options.check) {
