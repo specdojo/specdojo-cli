@@ -204,7 +204,7 @@ flowchart TB
 
 ## 5. 成果物と型の関係
 
-成果物と、その作成を支援する型（Kata、philosophy / standard / rulebook / recipe / template / sample / guide / reference）の関係、各種別の役割、成果物への紐付け方（解決の仕組み）は [[specdojo:practice-system-composition-guide|型の構成ガイド]] を正本とします。`approach` に応じた rulebook / recipe / sample / template の参照方針は [[specdojo:ryu-guide|流（進め方）ガイド]] を参照してください。
+成果物と、その作成を支援する型（Kata、philosophy / standard / rulebook / recipe / template / sample / guide / reference）の関係、各種別の役割、成果物への紐付け方（解決の仕組み）は [[specdojo:practice-system-composition-guide|型の構成ガイド]] を正本とします。`approach` に応じた rulebook / recipe / sample / template の参照方針は [[specdojo:approach-reference|approach リファレンス]] を参照してください。
 
 ## 6. 成果物カタログ・Schedule・実行管理の関係
 

@@ -85,7 +85,7 @@ phase_sets:
 | `agent`          | 任意 | `executor`（必須）と `reporter`（任意）の nickname。CLI の stage override に次いで優先                                                                                                                                                                                                                                               |
 | `agent_pipeline` | 任意 | executor、reporter の 2 stage と stage ごとの `capabilities` / `proficiency`。省略時は従来の単一 agent フロー                                                                                                                                                                                                                        |
 
-`approach` の値ごとの意味と、rulebook / recipe / sample / template の参照方針は [[specdojo:ryu-guide|流（進め方）ガイド]] を参照します。
+`approach` の値ごとの意味と、rulebook / recipe / sample / template の参照方針は [[specdojo:approach-reference|approach リファレンス]] を参照します。
 
 `*-authoring` は register の `--target` 順序で新規 kata ID と手本を表すため、Schedule の phase では使用できません。strategy に指定すると plan 生成時に停止します。
 

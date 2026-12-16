@@ -24,20 +24,21 @@ Kata Composition Guide
 
 **次に読む文書**
 
-- `approach` に応じた rulebook / recipe / sample / template の参照方法は [[specdojo:ryu-guide|流（進め方）ガイド]] を参照してください。
+- `approach` に応じた rulebook / recipe / sample / template の参照方法は [[specdojo:approach-reference|approach リファレンス]] を参照してください。
 - 文書の分類・ライフサイクル・配置は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] を参照してください。
 
 ## 1. ガイドの担当と型の識別
 
 型・技・流の関連ガイドは次のように担当を分けます。
 
-| 正本・ガイド                                         | 担当                                                       |
-| ---------------------------------------------------- | ---------------------------------------------------------- |
-| [[specdojo:specdojo-overview-guide\|全体概要ガイド]] | 型・型の適用・技・流の語の定義と SpecDojo の全体像         |
-| 本ガイド                                             | 型の 8 種の構成・役割・関係・成果物への紐付け              |
-| [[specdojo:kata-guide\|型の活用ガイド]]              | 型を適用するときの 4 種の使い分けと、型を作る・直す条件    |
-| [[specdojo:ryu-guide\|流（進め方）ガイド]]           | `approach` の選び方・一覧と、メンテナンス・review への適用 |
-| [[specdojo:waza-guide\|技の全体ガイド]]              | CLI の全体像と技ごとの操作ガイドへの案内                   |
+| 正本・ガイド                                           | 担当                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------- |
+| [[specdojo:specdojo-overview-guide\|全体概要ガイド]]   | 型・型の適用・技・流の語の定義と SpecDojo の全体像      |
+| 本ガイド                                               | 型の 8 種の構成・役割・関係・成果物への紐付け           |
+| [[specdojo:kata-guide\|型の活用ガイド]]                | 型を適用するときの 4 種の使い分けと、型を作る・直す条件 |
+| [[specdojo:ryu-guide\|流（進め方）ガイド]]             | `approach` の選び方と、メンテナンス・review への適用    |
+| [[specdojo:approach-reference\|approach リファレンス]] | `approach` の値ごとの参照方針と対応テンプレートの一覧   |
+| [[specdojo:waza-guide\|技の全体ガイド]]                | CLI の全体像と技ごとの操作ガイドへの案内                |
 
 npm package が所有する型の文書は、package ごとの authority を ID に付けます。SpecDojo core は `specdojo:`、業界固有の variant package は `construction-dojo:` などを使用します。authority は論理IDにだけ含め、ファイル名には含めません。利用プロジェクトへコピーした標準文書を override する場合は同じ完全IDを維持し、独自文書を追加する場合は別IDを付けます。
 
@@ -114,6 +115,7 @@ flowchart TB
 ## 4. 関連ドキュメント
 
 - [[specdojo:specdojo-overview-guide|全体概要ガイド]]: 成果物・型・技を含む SpecDojo 全体像
-- [[specdojo:ryu-guide|流（進め方）ガイド]]: `approach` に応じた型の参照方法
+- [[specdojo:ryu-guide|流（進め方）ガイド]]: `approach` の選び方と参照の共通原則
+- [[specdojo:approach-reference|approach リファレンス]]: `approach` に応じた型の参照方法
 - [[specdojo:docs-structure-guide|ドキュメント構成ガイド]]: 文書の分類、命名、ディレクトリ配置
 - [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]]: 各種別の Frontmatter 規約

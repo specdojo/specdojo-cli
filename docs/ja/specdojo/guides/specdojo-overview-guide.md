@@ -104,7 +104,7 @@ SpecDojo では、文書をプロジェクトを定義・実行・検証する�
 | Kata・Waza・Ryu（型・技・流） | 成果物の作り方を支える型を整え、技で回し、流を選んで進める。語の定義は本書の `型の役割` を参照           |
 | Human & AI Readability        | 人が判断理由を理解でき、AI とツールが解析・生成・検証できる構造にする                                    |
 
-Waza（技）のうち、`register` を「記帳」、`exec` を「実戦」、`grade` を「評定」、`review` を「講評」と呼びます。これらは表示と文書で使う名前であり、CLI のコマンド名は変わりません。Ryu（流）の名前と `approach` の対応は [[specdojo:ryu-guide|流（進め方）ガイド]] を参照してください。
+Waza（技）のうち、`register` を「記帳」、`exec` を「実戦」、`grade` を「評定」、`review` を「講評」と呼びます。これらは表示と文書で使う名前であり、CLI のコマンド名は変わりません。Ryu（流）の名前と `approach` の対応は [[specdojo:approach-reference|approach リファレンス]] を参照してください。
 
 SpecDojo の文書は、説明・判断・方針を記述する Markdown と、人が管理する構造化データを記述する YAML、ツール連携・実行記録・生成物を記述する JSON を使い分けます。
 文書やデータを識別・管理できるように、形式に応じたメタデータを埋め込みます。
@@ -173,7 +173,7 @@ flowchart LR
 
 型の 8 種の役割・関係・成果物への紐付けは [[specdojo:practice-system-composition-guide|型の構成ガイド]]、型を適用するときの 4 種の使い分けと作る・直す条件は [[specdojo:kata-guide|型の活用ガイド]] を参照してください。philosophy / standard は全体に効く前提・共通規約として踏まえ、guide / reference は横断的な理解と参照に使います。
 
-流によって型をどこまで基準にするかを選び、技で実行します。流の選び方と一覧は [[specdojo:ryu-guide|流（進め方）ガイド]]、CLI の全体像と技ごとの操作ガイドへの案内は [[specdojo:waza-guide|技の全体ガイド]] を参照してください。
+流によって型をどこまで基準にするかを選び、技で実行します。流の選び方は [[specdojo:ryu-guide|流（進め方）ガイド]]、`approach` の一覧は [[specdojo:approach-reference|approach リファレンス]]、CLI の全体像と技ごとの操作ガイドへの案内は [[specdojo:waza-guide|技の全体ガイド]] を参照してください。
 
 ## 5. プロジェクトの基本的な流れ
 
@@ -295,6 +295,8 @@ CLI の導入は
 | 成果物の種類、目的、主な内容を調べる                               | [[specdojo:deliverables-reference\|成果物リファレンス]]         |
 | トラックの構成と実行順序を設計する                                 | [[specdojo:track-design-guide\|トラック設計ガイド]]             |
 | rulebook / recipe / sample / template を使い分ける                 | [[specdojo:kata-guide\|型の活用ガイド]]                         |
+| 目的と型の整備状況に合う流（`approach`）を選ぶ                     | [[specdojo:ryu-guide\|流（進め方）ガイド]]                      |
+| `approach` の値ごとの参照方針と対応テンプレートを調べる            | [[specdojo:approach-reference\|approach リファレンス]]          |
 | 小さなシビックテックのチームで最初に使う型の組と、残す順番を決める | [[specdojo:civic-tech-starter-guide\|シビックテック入門ガイド]] |
 
 ### 8.3. 成果物の作成を計画する
