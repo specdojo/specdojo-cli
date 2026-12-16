@@ -1,0 +1,407 @@
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
+import { createRequire } from "node:module";
+import * as path from "node:path";
+import type { ExternalProject } from "./external-links.js";
+import {
+  PRODUCT_DOCS_RELATIVE_DIR,
+  SHARED_CONFIG_RELATIVE_PATH,
+  resolveMainWorkingTreeRoot,
+  type StagedProductRepo,
+  type Warn,
+} from "./product-repos.js";
+import {
+  GRADE_SEVERITIES,
+  type GradeSeverity,
+  type GradeSummary,
+  type GradeSummaryFinding,
+  type GradeSummaryLocale,
+} from "./theme/grade-summary-view.js";
+
+// 本文の前に出す grade の要約の記録を探して読む（PJR-GDS0）。記録は自分のリポジトリの project の
+// execution/grade/results/ か、external_projects に宣言した project の同じ場所と、その下の
+// リポジトリ名のフォルダー（results/cli/ など）にある。同じ id の別の文書の記録を出さないよう、
+// 記録の document と path の両方が表示中の文書の元のファイルと一致するものだけを使う。
+
+const GRADE_RESULTS_RELATIVE_DIR = path.join("grade", "results");
+
+const defaultWarn: Warn = (message) => console.warn(`[grade] ${message}`);
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+// CLI の gradeContentHash（src/shared/grade-result.ts）と同じ求め方。改行を LF にそろえてから求める。
+export function siteGradeContentHash(content: string): string {
+  return createHash("sha256").update(content.replace(/\r\n?/g, "\n")).digest("hex");
+}
+
+type YamlParser = (source: string) => unknown;
+
+// docs-site は YAML の package を直接の依存に持たない。直接の依存の vitepress-sidebar が使う
+// gray-matter の YAML の読み取りを借りる。vitepress-sidebar から引けないときは自分の位置から引く。
+function loadYamlParser(): YamlParser | undefined {
+  const ownRequire = createRequire(import.meta.url);
+  const candidates = [
+    () => createRequire(ownRequire.resolve("vitepress-sidebar")),
+    () => ownRequire,
+  ];
+  for (const candidate of candidates) {
+    try {
+      const matter = candidate()("gray-matter") as {
+        engines?: { yaml?: { parse?: YamlParser } };
+      };
+      const parse = matter.engines?.yaml?.parse;
+      if (typeof parse === "function") return (source) => parse(source);
+    } catch {
+      // 次の候補で引く
+    }
+  }
+  return undefined;
+}
+
+type GradeRecordFinding = GradeSummaryFinding & { messageJa?: string };
+
+type GradeRecord = {
+  document: string;
+  path: string;
+  verdict: string;
+  score: number;
+  gradedAt: string;
+  gradedBy: string;
+  contentHash?: string;
+  findingCount: number;
+  findings: GradeRecordFinding[];
+};
+
+function requireText(record: Record<string, unknown>, key: string): string {
+  const value = record[key];
+  // 引用符の無い日時は YAML の timestamp として Date になる。
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value !== "string" || value === "") throw new Error(`${key} must be a string`);
+  return value;
+}
+
+function optionalText(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() !== "" ? value : undefined;
+}
+
+function parseFinding(value: unknown): GradeRecordFinding {
+  if (!isRecord(value)) throw new Error("findings must be a list of mappings");
+  const severity = value.severity as GradeSeverity;
+  if (!GRADE_SEVERITIES.includes(severity)) throw new Error("invalid finding severity");
+  const line = value.line;
+  return {
+    severity,
+    rule: optionalText(value.rule),
+    line: typeof line === "number" && Number.isSafeInteger(line) && line > 0 ? line : undefined,
+    anchor: optionalText(value.anchor),
+    message: requireText(value, "message"),
+    messageJa: optionalText(value.message_ja),
+  };
+}
+
+function parseGradeRecord(parsed: unknown): GradeRecord {
+  if (!isRecord(parsed)) throw new Error("grade result must be a mapping");
+  const { score, finding_counts: counts, findings = [] } = parsed;
+  if (typeof score !== "number" || !Number.isFinite(score)) {
+    throw new Error("score must be a number");
+  }
+  if (!isRecord(counts)) throw new Error("finding_counts must be a mapping");
+  const findingCount = GRADE_SEVERITIES.reduce((sum, severity) => {
+    const count = counts[severity];
+    if (typeof count !== "number") throw new Error(`finding_counts.${severity} must be a number`);
+    return sum + count;
+  }, 0);
+  if (!Array.isArray(findings)) throw new Error("findings must be a list");
+  return {
+    document: requireText(parsed, "document"),
+    path: requireText(parsed, "path"),
+    verdict: requireText(parsed, "verdict"),
+    score,
+    gradedAt: requireText(parsed, "graded_at"),
+    gradedBy: requireText(parsed, "graded_by"),
+    contentHash: optionalText(parsed.content_hash),
+    findingCount,
+    findings: findings.map(parseFinding),
+  };
+}
+
+// 実体のパス。まだ無いファイルは、ある階層までを実体にして残りを足す。
+function canonicalPath(target: string): string {
+  try {
+    return realpathSync(target);
+  } catch {
+    const parent = path.dirname(target);
+    return parent === target ? target : path.join(canonicalPath(parent), path.basename(target));
+  }
+}
+
+export type SiteDocumentSource = {
+  // 元のファイル（サイト用に書き換える前）の絶対パス。
+  file: string;
+  // 記録の path と突き合わせる絶対パス。linked worktree では主の作業ツリーの中の位置にする。
+  identities: string[];
+};
+
+export type SiteDocumentSourceResolver = (pageFilePath: string) => SiteDocumentSource | undefined;
+
+// yaml-pages が作る表示用ページ（<dir>/generated/<name>.md）の元は <dir>/<name>.yaml。
+function resolveOriginalRelativePath(root: string, relativePath: string): string | undefined {
+  const directory = path.posix.dirname(relativePath);
+  if (path.posix.basename(directory) === "generated") {
+    const name = path.posix.basename(relativePath, ".md");
+    for (const extension of [".yaml", ".yml"]) {
+      const yamlPath = path.posix.join(path.posix.dirname(directory), `${name}${extension}`);
+      if (existsSync(path.join(root, yamlPath))) return yamlPath;
+    }
+  }
+  return existsSync(path.join(root, relativePath)) ? relativePath : undefined;
+}
+
+// 閲覧用ツリーのページ（pageData.filePath、例: "docs/ja/product/shop/a.md"）を、複製元の
+// ファイルへ引く。複製元の優先順は kata-staging.ts と同じく workspace、package の順。
+export function createSiteDocumentSourceResolver(options: {
+  workspaceRoot: string;
+  packageRoot?: string;
+  productRepos?: readonly StagedProductRepo[];
+}): SiteDocumentSourceResolver {
+  const workspaceRoot = path.resolve(options.workspaceRoot);
+  const workspaceMainRoot = resolveMainWorkingTreeRoot(workspaceRoot);
+  const locate = (
+    root: string,
+    relativePath: string,
+    identityRoots: readonly string[],
+  ): SiteDocumentSource | undefined => {
+    const original = resolveOriginalRelativePath(root, relativePath);
+    if (!original) return undefined;
+    return {
+      file: path.join(root, original),
+      identities: identityRoots.map((identity) => canonicalPath(path.join(identity, original))),
+    };
+  };
+
+  return (pageFilePath) => {
+    const relativePath = pageFilePath.replace(/\\/g, "/");
+    for (const repo of options.productRepos ?? []) {
+      const prefix = `docs/${repo.docsRelativeDir}/`;
+      if (!relativePath.startsWith(prefix)) continue;
+      return locate(
+        repo.root,
+        path.posix.join(PRODUCT_DOCS_RELATIVE_DIR, relativePath.slice(prefix.length)),
+        [
+          resolveMainWorkingTreeRoot(repo.root),
+          // 組み立てる worktree の隣に取り出したリポジトリは、主の作業ツリーの隣にあるものとも比べる。
+          path.resolve(workspaceMainRoot, path.relative(workspaceRoot, repo.root)),
+        ],
+      );
+    }
+    const own = locate(workspaceRoot, relativePath, [workspaceMainRoot]);
+    if (own || !options.packageRoot) return own;
+    return locate(options.packageRoot, relativePath, [
+      resolveMainWorkingTreeRoot(options.packageRoot),
+    ]);
+  };
+}
+
+function subdirectories(directory: string): string[] {
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => path.join(directory, entry.name))
+    .sort();
+}
+
+// 宣言した project の execution の場所。CLI の getProjectExecutionPath と同じ規則で、相手の設定に
+// 無ければ既定の配置（docs/ja/projects/<project-id>/execution）とみなす。
+function externalExecutionDirectory(project: ExternalProject, warn: Warn): string {
+  let declared: unknown;
+  const configPath = path.join(project.root, SHARED_CONFIG_RELATIVE_PATH);
+  if (existsSync(configPath)) {
+    try {
+      const config: unknown = JSON.parse(readFileSync(configPath, "utf8"));
+      if (isRecord(config) && isRecord(config.projects)) {
+        declared = config.projects[project.projectId];
+      }
+    } catch (error) {
+      warn(`skip ${configPath}: ${errorMessage(error)}`);
+    }
+  }
+  if (!isRecord(declared)) {
+    return path.join(project.root, "docs", "ja", "projects", project.projectId, "execution");
+  }
+  return path.join(
+    project.root,
+    optionalText(declared.base_path)?.trim() ?? "",
+    optionalText(declared.execution_path)?.trim() ?? "execution",
+  );
+}
+
+type GradeRecordFile = {
+  file: string;
+  // 記録の path の基点（記録を持つリポジトリの主の作業ツリー）。
+  root: string;
+};
+
+type GradeRecordIndex = {
+  files: Map<string, GradeRecordFile[]>;
+  externalResultsDirectories: string[];
+};
+
+function buildGradeRecordIndex(
+  workspaceRoot: string,
+  externalProjects: readonly ExternalProject[],
+  warn: Warn,
+): GradeRecordIndex {
+  const files = new Map<string, GradeRecordFile[]>();
+  const add = (directory: string, root: string): void => {
+    if (!existsSync(directory)) return;
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+      if (!entry.isFile() || !entry.name.endsWith(".yaml")) continue;
+      const found = files.get(entry.name) ?? [];
+      found.push({ file: path.join(directory, entry.name), root });
+      files.set(entry.name, found);
+    }
+  };
+
+  const ownRoot = resolveMainWorkingTreeRoot(workspaceRoot);
+  for (const projectDir of subdirectories(path.join(workspaceRoot, "docs", "ja", "projects"))) {
+    add(path.join(projectDir, "execution", GRADE_RESULTS_RELATIVE_DIR), ownRoot);
+  }
+
+  const externalResultsDirectories: string[] = [];
+  for (const project of externalProjects) {
+    // 手元に無い project は飛ばす（wikilink の解決側が警告する）。
+    if (!existsSync(project.root)) continue;
+    const directory = path.join(
+      externalExecutionDirectory(project, warn),
+      GRADE_RESULTS_RELATIVE_DIR,
+    );
+    if (!existsSync(directory)) continue;
+    externalResultsDirectories.push(directory);
+    const root = resolveMainWorkingTreeRoot(project.root);
+    for (const target of [directory, ...subdirectories(directory)]) add(target, root);
+  }
+  return { files, externalResultsDirectories };
+}
+
+function isChangedAfterGrading(record: GradeRecord, source: SiteDocumentSource): boolean {
+  if (record.contentHash === undefined) return false;
+  try {
+    return siteGradeContentHash(readFileSync(source.file, "utf8")) !== record.contentHash;
+  } catch {
+    // 元のファイルを読めない文書では、変更の有無を示さない
+    return false;
+  }
+}
+
+function toSummaryFinding(
+  finding: GradeRecordFinding,
+  locale: GradeSummaryLocale,
+): GradeSummaryFinding {
+  const { message, messageJa, ...rest } = finding;
+  return { ...rest, message: locale === "ja" ? (messageJa ?? message) : message };
+}
+
+function toGradeSummary(
+  record: GradeRecord,
+  source: SiteDocumentSource,
+  locale: GradeSummaryLocale,
+): GradeSummary {
+  const rank = (finding: GradeRecordFinding): number => GRADE_SEVERITIES.indexOf(finding.severity);
+  return {
+    locale,
+    verdict: record.verdict,
+    score: record.score,
+    findingCount: record.findingCount,
+    gradedAt: record.gradedAt,
+    gradedBy: record.gradedBy,
+    changedAfterGrading: isChangedAfterGrading(record, source),
+    // sort は安定のため、同じ重さの中は記録の順のままになる。
+    findings: [...record.findings]
+      .sort((a, b) => rank(a) - rank(b))
+      .map((finding) => toSummaryFinding(finding, locale)),
+  };
+}
+
+export type GradeSummaryPage = {
+  // 閲覧用ツリーのルートからのパス（pageData.filePath）。
+  filePath: string;
+  locale: GradeSummaryLocale;
+};
+
+export type GradeSummaryReader = {
+  read: (docId: string, page: GradeSummaryPage) => GradeSummary | undefined;
+  // 宣言した project に記録の置き場があるのに、どの文書の記録も見つからなかったときに警告する。
+  warnIfNothingFound: () => void;
+};
+
+export function createGradeSummaryReader(options: {
+  workspaceRoot: string;
+  resolveSource: SiteDocumentSourceResolver;
+  externalProjects?: readonly ExternalProject[];
+  warn?: Warn;
+}): GradeSummaryReader {
+  const warn = options.warn ?? defaultWarn;
+  const workspaceRoot = path.resolve(options.workspaceRoot);
+  const unreadable = new Set<string>();
+  let hasFound = false;
+
+  // 置き場を探すのは最初の 1 回だけにし、ページごとには索引を引く。
+  let cachedIndex: GradeRecordIndex | undefined;
+  const index = (): GradeRecordIndex => {
+    cachedIndex ??= buildGradeRecordIndex(workspaceRoot, options.externalProjects ?? [], warn);
+    return cachedIndex;
+  };
+
+  let cachedParser: { parse: YamlParser | undefined } | undefined;
+  const yamlParser = (): YamlParser | undefined => {
+    if (!cachedParser) {
+      cachedParser = { parse: loadYamlParser() };
+      if (!cachedParser.parse) warn("YAML parser not found; grade summaries are not shown");
+    }
+    return cachedParser.parse;
+  };
+
+  const readRecord = (file: string): GradeRecord | undefined => {
+    const parse = yamlParser();
+    if (!parse) return undefined;
+    try {
+      return parseGradeRecord(parse(readFileSync(file, "utf8")));
+    } catch (error) {
+      if (!unreadable.has(file)) warn(`skip ${file}: ${errorMessage(error)}`);
+      unreadable.add(file);
+      return undefined;
+    }
+  };
+
+  return {
+    read: (docId, page) => {
+      // CLI の gradeResultFileName と同じ規則（":" を "." に置き換える）。
+      const candidates = index().files.get(`${docId.replace(/:/g, ".")}.yaml`);
+      if (!candidates) return undefined;
+      const source = options.resolveSource(page.filePath);
+      if (!source) return undefined;
+      for (const { file, root } of candidates) {
+        const record = readRecord(file);
+        if (!record || record.document !== docId) continue;
+        if (!source.identities.includes(canonicalPath(path.resolve(root, record.path)))) continue;
+        hasFound = true;
+        return toGradeSummary(record, source, page.locale);
+      }
+      return undefined;
+    },
+    warnIfNothingFound: () => {
+      const directories = index().externalResultsDirectories;
+      if (hasFound || directories.length === 0) return;
+      warn(
+        `no grade result matched any document of this site, although ${directories.join(", ")} exists; ` +
+          `check the document and path of the results against external_projects`,
+      );
+    },
+  };
+}
