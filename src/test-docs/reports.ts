@@ -77,6 +77,11 @@ const PLAYWRIGHT_KNOWN_STATUSES = new Set(["expected", "unexpected", "flaky", "s
 // project（ブラウザなど）ごとの 1 件の結果。旧形式はこれを 1 件にまとめる。
 export interface PlaywrightProjectResult {
   project: string | null;
+  // レポートの config.projects の `id` と結ぶ ID。無ければ null。
+  projectId: string | null;
+  // この project のテストの tag（spec の tag と annotation）と状態。
+  tags: string[];
+  testState: TestState;
   // レポートの test.status のそのままの値。
   status: string | null;
   // status が結果へ対応づけられる値か。実行していないものは true。
@@ -86,37 +91,17 @@ export interface PlaywrightProjectResult {
   attempts: number;
 }
 
-function playwrightProjectResult(test: Record<string, unknown>): PlaywrightProjectResult {
-  const status = asString(test.status);
-  const attempts = asArray(test.results).length;
-  return {
-    project: asString(test.projectName),
-    status,
-    knownStatus: attempts === 0 || (status !== null && PLAYWRIGHT_KNOWN_STATUSES.has(status)),
-    result: playwrightTestResult(test),
-    attempts,
-  };
+interface PlaywrightDeclaration {
+  tags: string[];
+  state: TestState;
+  stateReason: string | null;
 }
 
-// プロジェクト（ブラウザなど）ごとの結果を 1 件にまとめる。1 つでも失敗があれば失敗とする。
-function aggregateResults(results: TestResult[]): TestResult {
-  const executed = results.filter((result) => result !== "not-run");
-  if (executed.length === 0) return "not-run";
-  if (executed.includes("failed")) return "failed";
-  if (executed.includes("flaky")) return "flaky";
-  if (executed.every((result) => result === "skipped")) return "skipped";
-  return "passed";
-}
-
-function playwrightSpecRecord(
+// spec と、そのうちの tests（project ごと）から、tag と状態を読む。
+function playwrightDeclaration(
   spec: Record<string, unknown>,
-  describes: string[],
-  file: string,
-  source: ReportSource,
-  order: number,
-  projectResults: PlaywrightProjectResult[],
-): TestRecord {
-  const tests = asArray(spec.tests).filter(isRecord);
+  tests: Record<string, unknown>[],
+): PlaywrightDeclaration {
   const annotations = tests.flatMap((test) => [
     ...readAnnotations(test.annotations),
     ...asArray(test.results)
@@ -142,6 +127,50 @@ function playwrightSpecRecord(
   if (state === "active" && tests.some((test) => asString(test.expectedStatus) === "skipped")) {
     state = "skip";
   }
+  return { tags: [...new Set(tags)], state, stateReason };
+}
+
+function playwrightProjectResult(
+  spec: Record<string, unknown>,
+  test: Record<string, unknown>,
+): PlaywrightProjectResult {
+  const status = asString(test.status);
+  const attempts = asArray(test.results).length;
+  const declaration = playwrightDeclaration(spec, [test]);
+  return {
+    project: asString(test.projectName),
+    projectId: asString(test.projectId),
+    tags: declaration.tags,
+    testState: declaration.state,
+    status,
+    knownStatus: attempts === 0 || (status !== null && PLAYWRIGHT_KNOWN_STATUSES.has(status)),
+    result: playwrightTestResult(test),
+    attempts,
+  };
+}
+
+// プロジェクト（ブラウザなど）ごとの結果を 1 件にまとめる。1 つでも失敗があれば失敗とする。
+function aggregateResults(results: TestResult[]): TestResult {
+  const executed = results.filter((result) => result !== "not-run");
+  if (executed.length === 0) return "not-run";
+  if (executed.includes("failed")) return "failed";
+  if (executed.includes("flaky")) return "flaky";
+  if (executed.every((result) => result === "skipped")) return "skipped";
+  return "passed";
+}
+
+function playwrightSpecRecord(
+  spec: Record<string, unknown>,
+  describes: string[],
+  file: string,
+  source: ReportSource,
+  order: number,
+  projectResults: PlaywrightProjectResult[],
+): TestRecord {
+  const { tags, state, stateReason } = playwrightDeclaration(
+    spec,
+    asArray(spec.tests).filter(isRecord),
+  );
   const title = asString(spec.title) ?? "";
   return {
     file: reportFilePath(source.pathPrefix, asString(spec.file) ?? file),
@@ -150,7 +179,7 @@ function playwrightSpecRecord(
     describe: describes[0] ?? null,
     line: asNumber(spec.line),
     order,
-    tags: [...new Set(tags)],
+    tags,
     state,
     stateReason,
     result: aggregateResults(projectResults.map((entry) => entry.result)),
@@ -180,7 +209,9 @@ export function readPlaywrightSpecs(text: string, source: ReportSource): Playwri
   const entries: PlaywrightSpecEntry[] = [];
   const walk = (suite: Record<string, unknown>, describes: string[], file: string): void => {
     for (const spec of asArray(suite.specs).filter(isRecord)) {
-      const projects = asArray(spec.tests).filter(isRecord).map(playwrightProjectResult);
+      const projects = asArray(spec.tests)
+        .filter(isRecord)
+        .map((test) => playwrightProjectResult(spec, test));
       entries.push({
         record: playwrightSpecRecord(spec, describes, file, source, entries.length, projects),
         specId: asString(spec.id),
