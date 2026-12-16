@@ -1,0 +1,142 @@
+{
+  "config": {
+    "argv": [
+      "/usr/local/bin/node",
+      "/work/app/node_modules/.bin/playwright",
+      "test",
+      "-c",
+      "only.config.ts",
+      "--list",
+      "--reporter=json"
+    ],
+    "configFile": "/work/app/only.config.ts",
+    "rootDir": "/work/app/tests",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {},
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/work/app/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "",
+        "name": "",
+        "testDir": "/work/app/tests",
+        "testIgnore": [],
+        "testMatch": ["only.test.ts"],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/work/app/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "name": "",
+        "testDir": "/work/app/tests",
+        "snapshotDir": "/work/app/tests",
+        "testIgnore": [],
+        "testMatch": "only.test.ts",
+        "timeout": 30000,
+        "use": {},
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [["json"]],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.0",
+    "workers": 8,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "only.test.ts",
+      "file": "only.test.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "only の例",
+          "file": "only.test.ts",
+          "line": 2,
+          "column": 6,
+          "specs": [
+            {
+              "title": "これだけ流れる",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "1b64c332ebce6806175a-32dc9bb53d2bccad423e",
+              "file": "only.test.ts",
+              "line": 2,
+              "column": 39
+            },
+            {
+              "title": "流れない",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "",
+                  "projectName": "",
+                  "results": [],
+                  "status": "skipped"
+                }
+              ],
+              "id": "1b64c332ebce6806175a-124cda548aa0425eaa51",
+              "file": "only.test.ts",
+              "line": 2,
+              "column": 66
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-16T13:06:41.167Z",
+    "duration": 11.769999999999982,
+    "expected": 0,
+    "skipped": 2,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}
