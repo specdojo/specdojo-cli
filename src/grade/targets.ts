@@ -1,5 +1,5 @@
 import { isGradeDocument, isYamlDocument } from "../shared/document-metadata.js";
-import { toRecordPath, toRecordRoot } from "./record-root.js";
+import { resolveRecordPath, toRecordPath, toRecordRoot } from "./record-root.js";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
@@ -149,9 +149,19 @@ export function relativePathFromRoot(path: string, rootDir: string): string {
   return relative(rootDir, path).replace(/\\/g, "/");
 }
 
-export function repoRelativePath(path: string): string {
-  // worktree の grade でも、記録に残す path は元の作業ツリーから数える（PJR-SNAT）。
-  return relativePathFromRoot(toRecordPath(path), toRecordRoot(specdojoRootDir()));
+/**
+ * 記録（結果・状態・ハッシュ・照合のキー）と表示に使う path。worktree の grade でも元の作業ツリー
+ * から数える（PJR-SNAT）。worktree からは開けないことがあるため、開くときは
+ * resolveSafeMarkdownPath か resolveRecordPath で戻す。agent や git に渡す path には
+ * workingRelativePath を使う。
+ */
+export function repoRelativePath(path: string, rootDir = specdojoRootDir()): string {
+  return relativePathFromRoot(toRecordPath(path), toRecordRoot(rootDir));
+}
+
+/** 作業ディレクトリ（worktree の grade では worktree）から開ける path。記録には残さない（PJR-QQRN）。 */
+export function workingRelativePath(path: string): string {
+  return relativePathFromRoot(path, specdojoRootDir());
 }
 
 export type KataReference = {
@@ -451,8 +461,13 @@ export function resolveSafeMarkdownPath(
   if (!inside(root, absolute)) {
     const pathProject = gradePathProject(root, projectOption);
     for (const repo of pathProject?.repos ?? []) roots.push(resolveRepoRoot(root, repo));
-    if (!qualified && !roots.some((base) => inside(base, absolute)))
-      absolute = declaredRepositoryPathFromMainCheckout(root, input, pathProject) ?? absolute;
+    if (!qualified && !roots.some((base) => inside(base, absolute))) {
+      // 記録の path は元の作業ツリーから数えてあり、それは main checkout とは限らない（PJR-QQRN）。
+      const recorded = resolveRecordPath(input, root);
+      absolute = roots.some((base) => inside(base, recorded))
+        ? recorded
+        : (declaredRepositoryPathFromMainCheckout(root, input, pathProject) ?? absolute);
+    }
   }
   if (!roots.some((base) => inside(base, absolute)))
     throw new Error(`Path is outside repository or declared project.repos: ${input}`);

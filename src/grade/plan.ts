@@ -27,6 +27,7 @@ import {
   resolveSafeReferencePath,
   resolveSafeRepositoryPath,
   selectGradeReferenceExampleFromCatalog,
+  workingRelativePath,
 } from "./targets.js";
 import { viewpointAppliesToDocument } from "../review/plan.js";
 import type { ReviewViewpointsDoc } from "../review/types.js";
@@ -312,11 +313,13 @@ function renderGradePlanWithEmbedding(opts: RenderGradePlanOptions): {
 } {
   const rubric = assertRubric(opts.viewpoints);
   const absolute = resolveSafeMarkdownPath(opts.path, specdojoRootDir(), opts.projectId);
-  const rel = repoRelativePath(absolute);
-  const document = parseGradeDocument(readFileSync(absolute, "utf8"), rel);
+  // 識別子とハッシュは記録の path から作り、executor が開く path は作業ディレクトリから数える（PJR-QQRN）。
+  const recordPath = repoRelativePath(absolute);
+  const rel = workingRelativePath(absolute);
+  const document = parseGradeDocument(readFileSync(absolute, "utf8"), recordPath);
   const metadata = document.data.specdojo as Record<string, unknown>;
   const viewpoints = agentViewpoints(opts.viewpoints, opts.target, metadata);
-  const documentId = typeof metadata.id === "string" ? metadata.id : rel;
+  const documentId = typeof metadata.id === "string" ? metadata.id : recordPath;
   const previousResult = readGradeResult(
     gradeResultPathForDocument({
       documentPath: absolute,
@@ -339,13 +342,13 @@ function renderGradePlanWithEmbedding(opts: RenderGradePlanOptions): {
         }),
       )
     : [];
-  const taskHash = createHash("sha256").update(rel).digest("hex").slice(0, 12).toUpperCase();
+  const taskHash = createHash("sha256").update(recordPath).digest("hex").slice(0, 12).toUpperCase();
   const taskId = `GRADE-${opts.target.toUpperCase()}-${taskHash}`;
   const references = (opts.references ?? []).map((reference) =>
-    repoRelativePath(resolveSafeReferencePath(reference, opts.projectId)),
+    workingRelativePath(resolveSafeReferencePath(reference, opts.projectId)),
   );
   const referenceExample = opts.referenceExample
-    ? repoRelativePath(
+    ? workingRelativePath(
         resolveSafeMarkdownPath(opts.referenceExample, specdojoRootDir(), opts.projectId),
       )
     : undefined;
@@ -576,6 +579,7 @@ export function renderGradeReporterPlan(opts: {
 }): string {
   const rubric = assertRubric(opts.viewpoints);
   const absolute = resolveSafeMarkdownPath(opts.path, specdojoRootDir(), opts.projectId);
+  // reporter は文書を開かない。JSON の path は記録の path と照合されるため、記録の path を書く。
   const rel = repoRelativePath(absolute);
   const document = parseGradeDocument(readFileSync(absolute, "utf8"), rel);
   const metadata = document.data.specdojo as Record<string, unknown>;
@@ -768,9 +772,9 @@ export function writeGradePlans(opts: {
     if (changed) writeFileSync(output, content, "utf8");
     if (reporterChanged) writeFileSync(reporterOutput, reporterContent, "utf8");
     return {
-      path: repoRelativePath(output),
+      path: workingRelativePath(output),
       changed,
-      reporterPath: repoRelativePath(reporterOutput),
+      reporterPath: workingRelativePath(reporterOutput),
       reporterChanged,
       target: repoRelativePath(absolute),
       referenceExample,

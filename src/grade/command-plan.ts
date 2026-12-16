@@ -4,9 +4,9 @@ import { discoverGradeTargets } from "./target-discovery.js";
 import { writeGradePlans } from "./plan.js";
 import {
   loadViewpoints,
-  repoRelativePath,
   resolveDeliverableDoneCriteria,
   resolveProject,
+  workingRelativePath,
 } from "./targets.js";
 import { getProjectExecutionPath } from "../shared/specdojo-config.js";
 import {
@@ -39,7 +39,7 @@ export function registerGradePlanCommands(grade: Command): void {
           incomplete: options.incomplete,
           rubricOutdated: options.rubricOutdated,
         });
-        for (const path of paths) process.stdout.write(`${repoRelativePath(path)}\n`);
+        for (const path of paths) process.stdout.write(`${workingRelativePath(path)}\n`);
       } catch (error) {
         commandError(error);
       }

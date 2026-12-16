@@ -11,6 +11,7 @@ import {
   type GradeTarget,
   type MarkdownDocument,
 } from "./core.js";
+import { resolveRecordPath } from "./record-root.js";
 import {
   relativePathFromRoot,
   repoRelativePath,
@@ -120,7 +121,7 @@ export function loadGradePipelineStates(
     if (state.project_id !== projectId) {
       throw new Error(`${relativePathFromRoot(path, rootDir)}: project_id must be ${projectId}`);
     }
-    const documentPath = resolve(rootDir, state.document);
+    const documentPath = resolveRecordPath(state.document, rootDir);
     if (existsSync(documentPath)) resolveSafeMarkdownPath(state.document, rootDir, projectOption);
     states.set(state.document, state);
   }
@@ -179,7 +180,7 @@ export function listExhaustedGradePipelineStates(opts: {
     .filter((state) => {
       if (state.target !== opts.target || state.consecutive_failures < state.max_failures)
         return false;
-      const absolute = resolve(specdojoRootDir(), state.document);
+      const absolute = resolveRecordPath(state.document, specdojoRootDir());
       if (!existsSync(absolute)) return false;
       resolveSafeMarkdownPath(state.document, specdojoRootDir(), opts.project);
       const document = parseGradeDocument(readFileSync(absolute, "utf8"), state.document);
@@ -227,7 +228,7 @@ export function recordGradePipelineStage(opts: {
     directory: opts.directory,
     target: opts.target,
     project: opts.project,
-    path: relativeDocument,
+    path: absolute,
   });
   const previousCompleted = previous?.stage_completed ?? 0;
   if (opts.stage !== previousCompleted + 1) {

@@ -31,6 +31,7 @@ import {
   loadDeliverableCatalog,
   loadViewpointsIfConfigured,
   relativePathFromRoot,
+  repoRelativePath,
   resolveKataBatchTargets,
   resolveProject,
   resolveSafeMarkdownPath,
@@ -206,10 +207,12 @@ export function discoverGradeTargets(
     const rel = relativePathFromRoot(path, rootDir);
     const content = readFileSync(path, "utf8");
     const document = parseGradeDocument(content, rel);
+    // 状態は記録の path をキーに持つ。
+    const recordPath = repoRelativePath(path, rootDir);
     const pipelineState = currentGradePipelineState(
       document,
-      rel,
-      pipelineStates.get(rel),
+      recordPath,
+      pipelineStates.get(recordPath),
       opts.target,
     );
     const result = readGradeResultForDocument({

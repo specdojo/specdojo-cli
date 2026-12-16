@@ -2,9 +2,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { setGradeRecordRoot, toRecordPath, toRecordRoot } from "../../../src/grade/record-root.js";
-import { repoRelativePath } from "../../../src/grade/targets.js";
+import { join, resolve } from "node:path";
+import {
+  resolveRecordPath,
+  setGradeRecordRoot,
+  toRecordPath,
+  toRecordRoot,
+} from "../../../src/grade/record-root.js";
+import { repoRelativePath, workingRelativePath } from "../../../src/grade/targets.js";
 
 // PJR-SNAT: worktree と in-place で、記録の path・ファイル名のハッシュが同じになる。
 describe("grade record root", () => {
@@ -52,5 +57,30 @@ describe("grade record root", () => {
     expect(before).toBe("docs/a.md");
     expect(toRecordPath(doc)).toBe(join(origin, "docs", "a.md"));
     expect(toRecordRoot(worktree)).toBe(origin);
+  });
+
+  // PJR-QQRN: 記録の path は worktree からそのまま開けないため、開く path と分ける。
+  it.each([
+    { name: "プロダクトリポジトリ", file: ["specdojo-cli", "docs", "kata.md"], isProduct: true },
+    { name: "project のリポジトリ", file: ["docs", "a.md"], isProduct: false },
+  ])("worktree で$nameの文書を、作業用の path と記録の path の両方から開ける", (target) => {
+    const { base, origin, worktree } = layout();
+    const doc = target.isProduct
+      ? join(base, "ws", ...target.file)
+      : join(worktree, ...target.file);
+    process.chdir(worktree);
+    setGradeRecordRoot({ worktree, origin });
+
+    expect(resolve(worktree, workingRelativePath(doc))).toBe(doc);
+    expect(resolveRecordPath(repoRelativePath(doc), worktree)).toBe(doc);
+  });
+
+  it("元の作業ツリーで走るときは、作業用の path と記録の path が同じになる", () => {
+    const { base, origin } = layout();
+    const product = join(base, "ws", "specdojo-cli", "docs", "kata.md");
+    process.chdir(origin);
+
+    expect(workingRelativePath(product)).toBe(repoRelativePath(product));
+    expect(resolveRecordPath(repoRelativePath(product), origin)).toBe(product);
   });
 });
