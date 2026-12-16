@@ -5,7 +5,7 @@ import { indexRequirementDocuments, readRequirementDocument } from "../requireme
 import type { RequirementDocument } from "../types.js";
 import { parseCbtReportConfig } from "./config.js";
 import { readContractsDocument } from "./contracts.js";
-import { cbtFail, CbtInputError } from "./errors.js";
+import { asInputError, cbtFail, CbtInputError } from "./errors.js";
 import { parseTestInventory } from "./inventory.js";
 import { isManualRow } from "./placement.js";
 import { readSmokeDocument } from "./smoke.js";
@@ -26,16 +26,6 @@ async function readText(root: string, relative: string, purpose: string): Promis
     return await readFile(path.resolve(root, relative), "utf8");
   } catch (error) {
     throw new CbtInputError(`${relative}: cannot read ${purpose}`, { cause: error });
-  }
-}
-
-// 旧形式と共有する部品の誤りを、検査不能（終了コード 2）として投げ直す。
-function asInputError<T>(read: () => T): T {
-  try {
-    return read();
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new CbtInputError(message, { cause: error });
   }
 }
 
@@ -90,7 +80,7 @@ function checkPlacements(
 }
 
 // CBT 向けの設定と、設定が指す入力を読む。
-// 実行の記録は、レポートと結ぶときに読むため、ここでは読まない（PJR-6FRM の段 4）。
+// 実行の記録とレポートは、版を確かめながら runs.ts で読む。
 export async function loadCbtInputs(root: string, configPath: string): Promise<CbtInputs> {
   const config = parseCbtReportConfig(await readText(root, configPath, "config"), configPath);
   const contracts = readContractsDocument(

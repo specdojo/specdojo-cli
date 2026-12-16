@@ -1,5 +1,5 @@
 // CBT 向けの派生レポートの照合と診断（PJR-6FRM の段 3）。収集一覧のテストを、契約一覧・道筋の表・
-// 要求（母集団を含む）と照合する。実行レポートとの結合と結果は段 4、出力は段 5 で行う。
+// 要求（母集団を含む）と照合する。実行レポートとの結合と結果は results.ts、出力は段 5 で行う。
 // ファイルは読まない。リポジトリから分かる事実は match-context.ts が集める。
 
 import path from "node:path";
@@ -8,7 +8,7 @@ import { matchesTestPath } from "../paths.js";
 import { DEFAULT_ITEM_PATTERN, indexRequirementDocuments } from "../requirements.js";
 import { parseRequirementTag, requirementKey } from "../tags.js";
 import type { RequirementDocument } from "../types.js";
-import { cbtFail, CbtInputError } from "./errors.js";
+import { asInputError, cbtFail } from "./errors.js";
 import type { CbtMatchContext } from "./match-context.js";
 import { isManualRow, topDescribe } from "./placement.js";
 import { locationText } from "./table.js";
@@ -38,7 +38,8 @@ export interface CbtRowBinding {
   // 結んだ suites の名前。結べなければ null。
   suite: string | null;
   state: CbtRowState;
-  // テストの結果を、この行の合格に数えるか。人が行うテストの記録の行は、結果の読み方を決めるまで数えない。
+  // テストの結果を、この行に示すか。人が行うテストの記録の行は、記録の有無だけを示す。
+  // 正本が未確定の行は、結果を示すが `all_passed` には数えない（results.ts）。
   counted: boolean;
 }
 
@@ -91,7 +92,7 @@ function compareText(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-function testName(test: InventoryTest): string {
+function testName(test: Pick<InventoryTest, "titlePath">): string {
   return test.titlePath.join(" > ");
 }
 
@@ -105,7 +106,7 @@ export function compareTests(left: InventoryTest, right: InventoryTest): number 
   );
 }
 
-function compareFindings(left: CbtFinding, right: CbtFinding): number {
+export function compareFindings(left: CbtFinding, right: CbtFinding): number {
   return (
     compareText(left.at.path, right.at.path) ||
     (left.at.line ?? 0) - (right.at.line ?? 0) ||
@@ -114,23 +115,13 @@ function compareFindings(left: CbtFinding, right: CbtFinding): number {
   );
 }
 
-function testAt(test: InventoryTest): FindingLocation {
+export function testAt(test: InventoryTest): FindingLocation {
   return { path: test.file, line: test.line };
 }
 
-function testLabel(test: InventoryTest): string {
+export function testLabel(test: Pick<InventoryTest, "titlePath" | "project">): string {
   const project = test.project === null ? "" : ` [${test.project}]`;
   return `test "${testName(test)}"${project}`;
-}
-
-function asInputError<T>(read: () => T): T {
-  try {
-    return read();
-  } catch (error) {
-    if (error instanceof CbtInputError) throw error;
-    const message = error instanceof Error ? error.message : String(error);
-    throw new CbtInputError(message, { cause: error });
-  }
 }
 
 interface RequirementIndex {

@@ -12,3 +12,14 @@ export const CBT_INPUT_ERROR_EXIT_CODE = 2;
 export function cbtFail(context: string, message: string): never {
   throw new CbtInputError(`${context}: ${message}`);
 }
+
+// 旧形式と共有する部品の誤りを、検査不能（終了コード 2）として投げ直す。
+export function asInputError<T>(read: () => T): T {
+  try {
+    return read();
+  } catch (error) {
+    if (error instanceof CbtInputError) throw error;
+    const message = error instanceof Error ? error.message : String(error);
+    throw new CbtInputError(message, { cause: error });
+  }
+}

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -94,14 +95,39 @@ function put(relative: string, content: string): void {
   writeFileSync(target, content, "utf8");
 }
 
-async function generate(config: string): Promise<number> {
+// テストが 0 件のレポートと、その実行の記録。
+function putEmptyRun(commit: string): void {
+  const report = '<testsuites tests="0"><testsuite name="a" tests="0"></testsuite></testsuites>';
+  put("reports/scenario/junit.xml", report);
+  put(
+    "reports/scenario/run.json",
+    JSON.stringify({
+      format: "specdojo-test-run",
+      version: 1,
+      suite: "scenario",
+      environment: "ci",
+      commit,
+      dirty: false,
+      run_id: "1",
+      attempt: 1,
+      started_at: "2026-12-16T10:00:00Z",
+      report: {
+        path: "junit.xml",
+        format: "junit",
+        sha256: createHash("sha256").update(report).digest("hex"),
+      },
+    }),
+  );
+}
+
+async function generate(config: string, ...args: string[]): Promise<number> {
   put("test-docs.yaml", config);
   stdout = "";
   stderr = "";
   process.exitCode = undefined;
   const program = new Command();
   registerTestDocsCommands(program);
-  await program.parseAsync(["test-docs", "generate", "--config", "test-docs.yaml"], {
+  await program.parseAsync(["test-docs", "generate", "--config", "test-docs.yaml", ...args], {
     from: "user",
   });
   return Number(process.exitCode ?? 0);
@@ -164,10 +190,30 @@ describe("test-docs generate", () => {
     expect(existsSync(path.join(root, "reports/cbt"))).toBe(false);
   });
 
-  it("reads the CBT inputs, then stops because the report is not available yet", async () => {
-    expect(await generate(cbtConfig)).toBe(2);
+  it("reads the CBT inputs and results, then stops because the report is not available yet", async () => {
+    putEmptyRun("a".repeat(40));
+    expect(await generate(cbtConfig, "--commit", "a".repeat(40))).toBe(2);
     expect(stderr).toMatch(/inputs are readable, but this version cannot generate/);
     expect(existsSync(path.join(root, "reports/cbt"))).toBe(false);
+  });
+
+  it("E8: stops with exit code 2 and writes nothing when the commits differ", async () => {
+    putEmptyRun("b".repeat(40));
+    expect(await generate(cbtConfig)).toBe(2);
+    expect(stderr).toMatch(
+      /run\.json: commit b{40} differs from a{40} of reports\/inventory\.json/,
+    );
+
+    putEmptyRun("a".repeat(40));
+    expect(await generate(cbtConfig, "--commit", "b".repeat(40))).toBe(2);
+    expect(stderr).toMatch(/differs from b{40} of --commit/);
+    expect(existsSync(path.join(root, "reports/cbt"))).toBe(false);
+  });
+
+  it("rejects --commit for a legacy config and writes nothing", async () => {
+    expect(await generate(legacyConfig, "--commit", "a".repeat(40))).toBe(1);
+    expect(stderr).toMatch(/--commit is only for a config with kind: cbt-report/);
+    expect(existsSync(path.join(root, "docs/atc"))).toBe(false);
   });
 
   it.each([
