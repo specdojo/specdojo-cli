@@ -1,16 +1,17 @@
-import { loadCbtInputs } from "./load.js";
+import { loadCbtInputs, type CbtInputs } from "./load.js";
 import { loadMatchContext } from "./match-context.js";
 import { compareFindings, matchCbt, type RequirementMatch } from "./match.js";
 import { attachResults, bindRuns, type CbtResults } from "./results.js";
-import { loadCbtRuns } from "./runs.js";
-import type { CbtFinding, CbtReportConfig, TestInventory, TestRunRecord } from "./types.js";
+import { loadCbtRuns, type CbtRun } from "./runs.js";
+import type { CbtFinding, CbtReportConfig, TestInventory } from "./types.js";
 
 export interface CbtEvaluation extends CbtResults {
   config: CbtReportConfig;
+  inputs: CbtInputs;
   // 収集一覧とすべての実行の記録に共通の commit。
   commit: string;
   inventories: TestInventory[];
-  runs: TestRunRecord[];
+  runs: CbtRun[];
   requirements: RequirementMatch[];
   findings: CbtFinding[];
 }
@@ -33,11 +34,12 @@ export async function evaluateCbt(
     context: loadMatchContext(root, config),
   });
   return {
-    ...attachResults(match, config, bound.rounds),
+    ...attachResults(match, config, bound),
     config,
+    inputs,
     commit,
     inventories: bound.inventories,
-    runs: runs.map((run) => run.record),
+    runs,
     requirements: match.requirements,
     findings: [...match.findings, ...bound.findings].sort(compareFindings),
   };

@@ -8,6 +8,7 @@ import { readContractsDocument } from "./contracts.js";
 import { asInputError, cbtFail, CbtInputError } from "./errors.js";
 import { parseTestInventory } from "./inventory.js";
 import { isManualRow } from "./placement.js";
+import { sha256Of } from "./runs.js";
 import { readSmokeDocument } from "./smoke.js";
 import { locationText } from "./table.js";
 import type { CbtReportConfig, ContractsDocument, SmokeDocument, TestInventory } from "./types.js";
@@ -19,23 +20,33 @@ export interface CbtInputs {
   // 母集団はまだ当てはめていない（契約一覧の `population` を正本とする）。
   requirements: RequirementDocument[];
   inventories: TestInventory[];
+  // 読んだファイルのパスごとの SHA-256。
+  sha256: Map<string, string>;
 }
 
-async function readText(root: string, relative: string, purpose: string): Promise<string> {
-  try {
-    return await readFile(path.resolve(root, relative), "utf8");
-  } catch (error) {
-    throw new CbtInputError(`${relative}: cannot read ${purpose}`, { cause: error });
-  }
+type ReadInput = (relative: string, purpose: string) => Promise<string>;
+
+// 読んだ内容の SHA-256 を残しながら読む（読んだ後に変わったファイルの値を出力に書かないため）。
+function inputReader(root: string, sha256: Map<string, string>): ReadInput {
+  return async (relative, purpose) => {
+    let content: Buffer;
+    try {
+      content = await readFile(path.resolve(root, relative));
+    } catch (error) {
+      throw new CbtInputError(`${relative}: cannot read ${purpose}`, { cause: error });
+    }
+    sha256.set(relative, sha256Of(content));
+    return content.toString("utf8");
+  };
 }
 
 async function loadRequirements(
-  root: string,
+  readText: ReadInput,
   config: CbtReportConfig,
 ): Promise<RequirementDocument[]> {
   const documents: RequirementDocument[] = [];
   for (const source of config.requirements) {
-    const content = await readText(root, source.path, "requirement document");
+    const content = await readText(source.path, "requirement document");
     documents.push(
       asInputError(() =>
         readRequirementDocument(content, { ...source, population: true, items: null }),
@@ -82,15 +93,17 @@ function checkPlacements(
 // CBT 向けの設定と、設定が指す入力を読む。
 // 実行の記録とレポートは、版を確かめながら runs.ts で読む。
 export async function loadCbtInputs(root: string, configPath: string): Promise<CbtInputs> {
-  const config = parseCbtReportConfig(await readText(root, configPath, "config"), configPath);
+  const sha256 = new Map<string, string>();
+  const readText = inputReader(root, sha256);
+  const config = parseCbtReportConfig(await readText(configPath, "config"), configPath);
   const contracts = readContractsDocument(
-    await readText(root, config.contracts, "contracts document"),
+    await readText(config.contracts, "contracts document"),
     config.contracts,
   );
   const smoke =
     config.smoke === null
       ? null
-      : readSmokeDocument(await readText(root, config.smoke, "smoke document"), config.smoke);
+      : readSmokeDocument(await readText(config.smoke, "smoke document"), config.smoke);
   checkPlacements(config, contracts, smoke);
   if (config.requirements.length > 0 && contracts.population === null) {
     cbtFail(
@@ -98,12 +111,10 @@ export async function loadCbtInputs(root: string, configPath: string): Promise<C
       "概要 has no population table (要求の文書, 項目, 扱い, 理由), but requirements are configured",
     );
   }
-  const requirements = await loadRequirements(root, config);
+  const requirements = await loadRequirements(readText, config);
   const inventories: TestInventory[] = [];
   for (const inventory of config.inventories) {
-    inventories.push(
-      parseTestInventory(await readText(root, inventory, "test inventory"), inventory),
-    );
+    inventories.push(parseTestInventory(await readText(inventory, "test inventory"), inventory));
   }
-  return { config, contracts, smoke, requirements, inventories };
+  return { config, contracts, smoke, requirements, inventories, sha256 };
 }

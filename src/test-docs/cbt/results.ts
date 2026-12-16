@@ -66,7 +66,11 @@ export interface RowResults {
   outcomes: TestOutcome[];
   // 環境ごとのテストの件数。
   environments: Array<{ environment: string; counts: ResultCounts }>;
-  // テストが 1 件以上あり、対象の環境ですべて `passed`。正本が未確定の行は常に false。
+  // 行のテストのファイルのうち、テストに結べない失敗（ファイルや beforeAll・afterAll の失敗など）が
+  // 同じ suite の実行にあるもの。
+  unboundFailureFiles: string[];
+  // テストが 1 件以上あり、対象の環境ですべて `passed` で、`unboundFailureFiles` が空。
+  // 正本が未確定の行は常に false。
   allPassed: boolean;
 }
 
@@ -101,6 +105,8 @@ export interface BoundRuns {
   inventories: TestInventory[];
   // 環境ごとに古い順。
   rounds: BoundRound[];
+  // suite の名前ごとの、テストに結べない失敗のあるファイル。
+  failedFiles: Map<string, Set<string>>;
   findings: CbtFinding[];
 }
 
@@ -205,6 +211,50 @@ function duplicateResults(round: BoundRound): CbtFinding[] {
   return findings;
 }
 
+// 1 から始まる回のうち、後の回の記録があるのに記録のない回（`1`、`3-5` など）。
+function attemptGaps(attempts: readonly number[]): string[] {
+  const gaps: string[] = [];
+  let expected = 1;
+  for (const attempt of [...new Set(attempts)].sort((left, right) => left - right)) {
+    if (attempt === expected + 1) gaps.push(String(expected));
+    else if (attempt > expected) gaps.push(`${expected}-${attempt - 1}`);
+    expected = attempt + 1;
+  }
+  return gaps;
+}
+
+// 前の回の失敗を見落とさないよう、同じ CI の run の記録が 1 回目からそろっているかを確かめる。
+function missingAttempts(runs: readonly CbtRun[]): CbtFinding[] {
+  const groups = new Map<string, CbtRun["record"][]>();
+  for (const { record } of runs) {
+    const key = keyOf(record.suite, record.environment, record.runId);
+    groups.set(key, [...(groups.get(key) ?? []), record]);
+  }
+  return [...groups.values()].flatMap((records): CbtFinding[] => {
+    const gaps = attemptGaps(records.map((record) => record.attempt));
+    if (gaps.length === 0) return [];
+    const last = records.reduce((left, right) => (right.attempt > left.attempt ? right : left));
+    return [
+      {
+        kind: "missing-attempt",
+        message: `run ${last.runId} of suite ${last.suite} (${last.environment}) has a record of attempt ${last.attempt}, but none of attempt ${gaps.join(", ")}; keep the record and report of every attempt`,
+        at: { path: last.path, line: null },
+      },
+    ];
+  });
+}
+
+// レポートの誤りの文面は入れない（値や失敗の内容を含みうる）。
+function runErrors(runs: readonly CbtRun[]): CbtFinding[] {
+  return runs
+    .filter((run) => run.errorCount > 0)
+    .map(({ reportPath, errorCount }): CbtFinding => ({
+      kind: "run-error",
+      message: `the report has ${errorCount} error${errorCount === 1 ? "" : "s"} outside the tests (such as global setup or teardown, or an unhandled error); read the report`,
+      at: { path: reportPath, line: null },
+    }));
+}
+
 // 実行レポートのテストを、収集一覧のテストと結ぶ。
 export function bindRuns(source: readonly TestInventory[], runs: readonly CbtRun[]): BoundRuns {
   const inventories = source.map((inventory) => ({
@@ -214,8 +264,12 @@ export function bindRuns(source: readonly TestInventory[], runs: readonly CbtRun
   const index = new InventoryIndex(inventories);
   const rounds = new Map<string, BoundRound>();
   const uncollected = new Map<string, { test: ReportedTest; reports: Set<string> }>();
-  for (const { record, reportPath, tests } of runs) {
+  const failedFiles = new Map<string, Set<string>>();
+  for (const { record, reportPath, tests, errorFiles } of runs) {
     const { suite, environment, runId, attempt } = record;
+    const failed = failedFiles.get(suite) ?? new Set<string>();
+    failedFiles.set(suite, failed);
+    errorFiles.forEach((file) => failed.add(file));
     const startedAt = Date.parse(record.startedAt);
     const key = keyOf(suite, environment, runId, String(attempt));
     let round = rounds.get(key);
@@ -231,6 +285,7 @@ export function bindRuns(source: readonly TestInventory[], runs: readonly CbtRun
         const entry = uncollected.get(testKey) ?? { test: reported, reports: new Set<string>() };
         entry.reports.add(`${reportPath} (${reported.result})`);
         uncollected.set(testKey, entry);
+        if (reported.result === "failed" || reported.result === "flaky") failed.add(reported.file);
         continue;
       }
       // 名前で見分けられないテストは、どれも同じ結果の組を持たせる（推測で 1 つずつ割り当てない）。
@@ -258,7 +313,10 @@ export function bindRuns(source: readonly TestInventory[], runs: readonly CbtRun
   return {
     inventories,
     rounds: ordered,
+    failedFiles,
     findings: [
+      ...missingAttempts(runs),
+      ...runErrors(runs),
       ...ordered.flatMap(duplicateResults),
       ...[...uncollected.values()].map(({ test, reports }): CbtFinding => ({
         kind: "uncollected-test",
@@ -299,13 +357,13 @@ export function combineRounds(results: readonly CbtTestResult[]): CbtTestResult 
 export function attachResults(
   match: CbtMatchResult,
   config: CbtReportConfig,
-  rounds: readonly BoundRound[],
+  { rounds, failedFiles }: Pick<BoundRuns, "rounds" | "failedFiles">,
 ): CbtResults {
   const counts = emptyCounts();
   const resultsOf = (row: ContractMatch | JourneyMatch): RowResults => {
     const suite = config.suites.find((entry) => entry.name === row.suite);
     if (suite === undefined || !row.counted) {
-      return { outcomes: [], environments: [], allPassed: false };
+      return { outcomes: [], environments: [], unboundFailureFiles: [], allPassed: false };
     }
     const outcomes = row.tests.map((test): TestOutcome => ({
       test,
@@ -329,12 +387,17 @@ export function attachResults(
       }
       return { environment, counts: environmentCounts };
     });
+    const unboundFailureFiles = [...new Set(row.tests.map((test) => test.file))].filter(
+      (file) => failedFiles.get(suite.name)?.has(file) === true,
+    );
     return {
       outcomes,
       environments,
+      unboundFailureFiles,
       allPassed:
         row.state === "decided" &&
         outcomes.length > 0 &&
+        unboundFailureFiles.length === 0 &&
         environments.every((entry) => entry.counts.passed === outcomes.length),
     };
   };

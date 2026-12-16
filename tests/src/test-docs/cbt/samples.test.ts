@@ -140,11 +140,8 @@ out_dir: reports/cbt/
       },
     });
 
-    // 商品マスタの取得の I/F 仕様は sample に未同梱で、正本の箇所も未確定。
-    expect(result.findings.map((finding) => finding.kind)).toEqual([
-      "unknown-source",
-      "undecided-source",
-    ]);
+    // 商品マスタの取得の I/F 仕様は sample に未同梱だが、正本が未確定のため unknown-source にはしない。
+    expect(result.findings.map((finding) => finding.kind)).toEqual(["undecided-source"]);
     expect(
       result.contracts.filter((match) => match.tests.length !== 1).map((match) => match.state),
     ).toEqual(["external", "decided"]);

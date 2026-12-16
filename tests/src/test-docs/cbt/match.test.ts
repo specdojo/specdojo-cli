@@ -300,6 +300,17 @@ describe("matchCbt", () => {
       ).toEqual([]);
       expect(kinds(run({ contracts, tests }))).toEqual(["unknown-source"]);
     });
+
+    it("does not report it for an undecided 正本 whose document does not exist yet", () => {
+      const missing = PARTNER_ROW.replace("prj-0001:ifx-api", "prj-0001:ifx-missing");
+      const kindsWith = (row: string) =>
+        kinds(run({ contracts: contractsText({ api: `${OWN_ROW}\n${row}` }) }));
+
+      expect(kindsWith(missing.replace("の `429`", "の _UNDECIDED_"))).toEqual([
+        "undecided-source",
+      ]);
+      expect(kindsWith(missing)).toEqual(["unknown-source"]);
+    });
   });
 
   describe("unknown-id", () => {
