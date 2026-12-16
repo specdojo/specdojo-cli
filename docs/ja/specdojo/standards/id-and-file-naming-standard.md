@@ -855,7 +855,7 @@ specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation
 | 前提・制約・依存 | Assumptions, Constraints, and Dependencies | prj- | prj-assumptions-constraints-dependencies | prj-0001:prj-assumptions-constraints-dependencies |
 | 代替案の比較 | Comparison of Alternatives | prj- | prj-comparison-of-alternatives | prj-0001:prj-comparison-of-alternatives |
 | 現状定義 | Current State Definition | - | cdfd-sales | prj-0001:cdfd-sales |
-| 影響調査 | Impact Analysis | imp- | imp-business | prj-0001:imp-business |
+| 影響調査 | Impact Analysis | imp- | imp-business, imp-business-pjr-0001 | prj-0001:imp-business, prj-0001:imp-business-pjr-0001 |
 | プロジェクトマネジメント計画 | Project Management Plan | pm- | pm-plan | prj-0001:pm-plan |
 | スケジュール | Schedule | sch- | sch-milestones, sch-defaults, sch-track-project-definition, sch-strategy-project-definition | prj-0001:sch-track-project-definition |
 | トラック順序計画 | Timeline | tml- | tml-index | prj-0001:tml-index |
@@ -872,6 +872,18 @@ specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation
 | 体制・RACI | Organization and RACI | pm- | pm-organization | prj-0001:pm-organization |
 
 現状定義は専用prefixを設けず、`040-current-state/` 配下に必要なプロダクト文書を同じ local-id で配置する。
+
+影響調査は、影響を調べる場面で置き場と名前を分ける。`<area>` は `business`・`data`・`interface`・`operations` のいずれかとし、置き場は `docs/ja/projects/<project-id>/` からの相対パスで示す。
+
+<!-- prettier-ignore -->
+| 場面 | 置き場 | ファイル名 | 文書ID | 追補文書の文書ID |
+| --- | --- | --- | --- | --- |
+| プロジェクト全体の導入・変更 | `050-impact-analysis/` の直下 | `imp-<area>.md` | `<project-id>:imp-<area>` | `<project-id>:imp-<area>-<term>` |
+| 個別の変更要求 | `050-impact-analysis/pjr-xxxx-<topic>/` | `imp-<area>-pjr-xxxx.md` | `<project-id>:imp-<area>-pjr-xxxx` | `<project-id>:imp-<area>-pjr-xxxx-<term>` |
+
+- `pjr-xxxx-<topic>` は、変更要求の個票のファイル名から拡張子を除いた名前とする。文書IDとファイル名には、後から変わり得る `<topic>` を含めない。
+- プロジェクト全体の追補文書の `<term>` は `pjr-` で始めない。
+- 変更要求の個票を参照するときは、topic まで含む正式なID（`<project-id>:pjr-xxxx-<topic>`）を使う。topic のない `pjr-xxxx` は文書の索引で解決できない。
 
 ### 14.2. プロダクト関係ドキュメント
 

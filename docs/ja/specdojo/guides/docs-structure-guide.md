@@ -204,7 +204,7 @@ flowchart TB
 
 ## 5. 成果物と型の関係
 
-成果物と、その作成を支援する型（Kata、philosophy / standard / rulebook / recipe / template / sample / guide / reference）の関係、各種別の役割、成果物への紐付け方（解決の仕組み）は [[specdojo:practice-system-composition-guide|型の構成ガイド]] を正本とします。`approach` に応じた rulebook / recipe / sample / template の参照方針は [[specdojo:ryu-guide|流（進め方）ガイド]] を参照してください。
+成果物と、その作成を支援する型（Kata、philosophy / standard / rulebook / recipe / template / sample / guide / reference）の関係、各種別の役割、成果物への紐付け方（解決の仕組み）は [[specdojo:practice-system-composition-guide|型の構成ガイド]] を正本とします。`approach` に応じた rulebook / recipe / sample / template の参照方針は [[specdojo:approach-reference|approach リファレンス]] を参照してください。
 
 ## 6. 成果物カタログ・Schedule・実行管理の関係
 
@@ -303,6 +303,9 @@ idと対応させない場合（日本語名称を使用する場合等）は、
 - ドメイン内をさらにサブディレクトリへ分けるかは、その中でさらに階層が生えるか、
   件数が増え続けるかで決めます。現状、影響調査、移行計画はそれぞれ独立した成果物カタログとトラックを持つため、
   `040-current-state/`、`050-impact-analysis/`、`060-migration-planning/` としてトップレベルに分けます。
+- `050-impact-analysis/` の直下にはプロジェクト全体の影響調査を置き、件数が増える個別の変更要求の影響調査は
+  変更要求ごとの `pjr-xxxx-<topic>/` に分けます。名前の規則は
+  [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の `プロジェクト関係ドキュメント` に従います。
 - 一方 `030-project-management/` のように成果物が固定数で階層も生えない場合は、
   `020-project-definition/` と同じくフラットに置きます。文書の並びは `dct-<domain>.yaml` の
   group が宣言するため、group ごとにディレクトリを切る必要はありません（複数 group が
@@ -321,7 +324,7 @@ idと対応させない場合（日本語名称を使用する場合等）は、
   旧 `timeline/tml-index.yaml` は非推奨の互換用ファイルとして扱います。
   `routines/`、`controls/generated/`、各 `generated/` は CLI の入出力領域なのでカタログ管理対象外です。
 
-派生ビューは `controls/generated/`、`schedule/generated/` など横断ディレクトリの直下に置きます。旧 sch-assessment は廃止済みのため、専用のサブディレクトリは作りません。routine の状態・履歴・lock は [[specdojo:routine-operation-guide|routine 運用ガイド]] に従って Git の外の端末側へ保存し、exec の lock は Git が無視する `execution/exec/.locks/` に置きます。
+派生ビューは `controls/generated/`、`schedule/generated/` など横断ディレクトリの直下に置きます。要求から仕様への対応表など、トレーサビリティの派生ビューは `controls/generated/traceability/` にまとめます。旧 sch-assessment は廃止済みのため、その専用のサブディレクトリは作りません。routine の状態・履歴・lock は [[specdojo:routine-operation-guide|routine 運用ガイド]] に従って Git の外の端末側へ保存し、exec の lock は Git が無視する `execution/exec/.locks/` に置きます。
 
 再利用可能なJob Definitionは`jobs/`へ置きます。各回のjob runの置き場は[[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]]の「記録の置き場と名前の一覧」、Jobの処理は[[sysd-job-execution|Job実行設計]]を参照してください。
 
@@ -335,7 +338,7 @@ projects/<prj-id>/
 ├── 020-project-definition/     # プロジェクト定義（prj-*.md）
 ├── 030-project-management/     # プロジェクトマネジメント（pm-*）
 ├── 040-current-state/          # 現状（必要なプロダクト成果物のスナップショット）
-├── 050-impact-analysis/        # 導入・変更の影響調査
+├── 050-impact-analysis/        # 導入・変更の影響調査（個別の変更要求は pjr-xxxx-<topic>/ に分ける）
 ├── 060-migration-planning/     # 移行計画・設計・切替計画
 ├── ...                         # 070- 以降の成果物ドメイン
 ├── controls/                   # 管理台帳・派生ビュー（登録簿・generated/）

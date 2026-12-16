@@ -63,12 +63,12 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
           "型で作る",
           [
             guide("型の構成", "practice-system-composition-guide"),
-            guide("流（進め方）", "ryu-guide"),
             guide("型の活用", "kata-guide"),
             guide("レビュー", "review-guide"),
           ],
           false,
         ),
+        group("流を選ぶ", [guide("流（進め方）", "ryu-guide")], false),
         group(
           "技で回す",
           [
@@ -101,6 +101,7 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
       collapsed: false,
       items: [
         reference("成果物リファレンス", "deliverables-reference"),
+        reference("approach リファレンス", "approach-reference"),
         reference("ディレクトリレイアウトリファレンス", "directory-layout-reference"),
         reference("SpecDojo設定リファレンス", "specdojo-config-reference"),
         reference("CLIコマンドリファレンス", "command-reference"),
@@ -163,6 +164,7 @@ export const PROJECTS_SEGMENT_TEXT: Record<string, string> = {
   "010-as-is": "現状定義",
   "010-business-specifications": "業務仕様",
   "020-impact-analysis": "影響調査",
+  "050-impact-analysis": "影響調査",
   "030-traceability": "トレーサビリティ",
   "040-migration": "移行",
   // 非推奨化した成果物ファイルの置き場所（id-and-file-naming-standard.md 9.1）。

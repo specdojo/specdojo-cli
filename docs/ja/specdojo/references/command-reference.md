@@ -2145,11 +2145,11 @@ trace:
 
 ### 20.1. trace specs
 
-`trace specs` は、仕様の文書の frontmatter の `relations.satisfies` と、本文に書いた要求の項目 ID（`@req:<要求文書ID>:<項目ID>`）から、要求→仕様のトレース（`trc-requirements-to-specs`）を生成します。生成する文書の章と列、対応の書き方は `trc-requirements-to-specs-rulebook` に従います。
+`trace specs` は、仕様の文書の frontmatter の `relations.satisfies` と、本文に書いた要求の項目 ID（`@req:<要求文書ID>:<項目ID>`）、要求文書、生成の設定から、要求→仕様のトレース（`trc-requirements-to-specs`）の全体を生成します。手で書く章はなく、出力先の前の版は結果に影響しません。生成する文書の章と列、対応の書き方は `trc-requirements-to-specs-rulebook` に従います。
 
 ```bash
-npx specdojo trace specs --config trc-requirements-to-specs.yaml
-npx specdojo trace specs --config trc-requirements-to-specs.yaml --check
+npx specdojo trace specs --config docs/ja/specs/trace/trc-requirements-to-specs.yaml
+npx specdojo trace specs --config docs/ja/specs/trace/trc-requirements-to-specs.yaml --check
 ```
 
 | オプション          | 用途                                                                                              |
@@ -2158,7 +2158,9 @@ npx specdojo trace specs --config trc-requirements-to-specs.yaml --check
 | `--check`           | 書き込まず、生成した結果が既存の文書と違えば `outdated` と示して終了コード 1 にする               |
 | `--fail-on <kinds>` | 終了コード 1 にする検査の種別をカンマで並べる。既定は `unknown-id,unsatisfied`、`none` で止めない |
 
-設定は次の形で書きます。`requirements` の項目は `test-docs generate` の設定と同じです（`path`・`item_pattern`・`items`・`population`・`id`）。
+設定は次の形で書きます。`requirements` の項目は `test-docs generate` の設定と同じです（`path`・`item_pattern`・`items`・`population`・`id`）。`trc-requirements-to-specs-sample` は、この例から生成した文書です（frontmatter の `id` だけが違います）。
+
+`out` は、プロジェクト直下の `controls/generated/traceability/` を推奨します。ここに置く対応表はプロジェクト固有の文書のため、`id` に `<project-id>:` を付けた値を書きます（例ではコメントにしています）。出力先は `out` で変えられます。設定のファイルは手で書くため、例では `generated/` の外に置いています。
 
 ```yaml
 requirements:
@@ -2168,23 +2170,46 @@ specs:
   - path: docs/ja/specs/sales/
     id_pattern: "^(sf|bes|ifx)-"
   - docs/ja/specs/common/bes-audit-log.md
-out: docs/ja/specs/trace/trc-requirements-to-specs.md
+out: docs/ja/projects/prj-0001/controls/generated/traceability/trc-requirements-to-specs.md
+# id: prj-0001:trc-requirements-to-specs
+title: 駄菓子屋きぬや 要求と仕様の対応（初期リリース）
+status: draft
+purpose: |
+  初期リリースで扱う会計・在庫・値引き・監査の要求と、それを充足する仕様の対応を示す。仕様レビューで要求漏れと仕様漏れを見つけ、要求や仕様を変えるときに影響する相手を確かめるために使う。
+
+  仕様がない要求を残したまま作り始めると、店主不在の店番で会計や在庫の記録が食い違っても気づけず、店主の記憶に頼る運用へ戻ってしまう。
+out_of_scope:
+  - target: 次期リリースの要求（仕入れ改善と分析）
+    reason: 初期リリースの範囲確認に使わず、要求もまだ固まっていないため
+  - target: つけ管理の要求
+    reason: つけ販売・精算の仕様と合わせて、分冊 `trc-requirements-to-specs-credit` で扱うため
+  - target: 非機能要求の数値目標（`nfr-*`）
+    reason: 母集団の `req-2026-r1` は機能要求だけを持ち、数値目標の充足は各 `nfr-*` で扱うため
 context:
   生成元の版: "`main` の `7c41e9d`"
 ```
 
-| 項目                 | 内容                                                                                                       |
-| -------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `specs[]`            | 仕様の文書のファイル、またはその下の `*.md` を再帰的に読むディレクトリ。`specdojo.id` のない文書は読まない |
-| `specs[].id_pattern` | 仕様とする文書の id（名前空間を除いた部分）の正規表現                                                      |
-| `out`                | 出力先。要求文書と出力先は仕様の抽出から除く                                                               |
-| `id`・`title`        | 出力する文書の id と H1。既定は `trc-requirements-to-specs` と `トレーサビリティ（要求→仕様）`             |
-| `based_on`           | frontmatter の `based_on` に足す ID。母集団の要求文書と、対応した仕様は自動で入る                          |
-| `context`            | 「トレース対象の前提」に足す行（生成元の版など）                                                           |
+| 項目                 | 内容                                                                                                         |
+| -------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `specs[]`            | 仕様の文書のファイル、またはその下の `*.md` を再帰的に読むディレクトリ。`specdojo.id` のない文書は読まない   |
+| `specs[].id_pattern` | 仕様とする文書の id（名前空間を除いた部分）の正規表現                                                        |
+| `out`                | 出力先。要求文書と出力先は仕様の抽出から除く                                                                 |
+| `id`・`title`        | 出力する文書の id と H1。既定は `trc-requirements-to-specs` と `トレーサビリティ（要求→仕様）`               |
+| `status`             | frontmatter の `status`（`draft`・`ready`・`deprecated`）。既定は `draft`                                    |
+| `purpose`            | 「目的と適用範囲」に書く目的（Markdown）。書かなければ、要求文書と仕様の抽出範囲から定型の文を作る           |
+| `out_of_scope[]`     | 「目的と適用範囲」に書く対象外の範囲（`target`）と理由（`reason`）。どちらも必須。母集団と抽出範囲は変えない |
+| `based_on`           | frontmatter の `based_on` に足す ID。母集団の要求文書と、対応した仕様は自動で入る                            |
+| `context`            | 「トレース対象の前提」に足す行（生成元の版など）                                                             |
 
 - 項目に数えるのは、要求文書を `relations.satisfies` で宣言し、本文に `@req:` を書いた組です。項目 ID が ID 参照の形に合う要求文書では、`relations.satisfies` に項目 ID を直接書いた仕様もその項目に数えます。
-- 「目的と適用範囲」「ギャップと対応方針」「変更履歴と更新ルール」の章は前の版から引き継ぎ、frontmatter の `status` も前の版の値を残します。出力は prettier で整形します。
-- 充足状況は、対応仕様がすべて `ready` で、本文に `_UNDECIDED_`・`_TODO_` が残っていなければ `充足` です。
+- 充足状況は、対応仕様がすべて `ready` で、本文に `_UNDECIDED_`・`_TODO_` が残っていなければ `充足` です。「ギャップ」の章には、`充足` でない要求とその理由を出します。
+- 出力は prettier で整形します。
+
+出力先に、以前の形で手で書いた章（「目的と適用範囲」「ギャップと対応方針」「変更履歴と更新ルール」。`_TODO_` の仮置きだけの章は除く）が残っていると、書き込まずに終了コード 2 で止まり、残っている章と移す先を標準エラー出力に示します。`--check` でも同じです。次の順に移します。
+
+1. 目的は設定の `purpose`、対象外とその理由は `out_of_scope` に書く。`draft` 以外の `status` を残すなら、設定の `status` に書く。
+2. 対応方針（直し方・担当・期限）は登録簿の項目に書く。変更履歴は Git に残るため移さない。
+3. 前の文書から、示された章を消して流し直す。
 
 | 種別                  | 検出するもの                                                          | 既定で止める |
 | --------------------- | --------------------------------------------------------------------- | ------------ |

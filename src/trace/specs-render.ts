@@ -1,20 +1,12 @@
-import {
-  buildSpecdojoFrontmatter,
-  readSpecdojoNamespace,
-} from "../shared/frontmatter-namespace.js";
+import { buildSpecdojoFrontmatter } from "../shared/frontmatter-namespace.js";
 import { dump } from "../shared/yaml.js";
-import { extractSection } from "../test-docs/markdown.js";
 import type { RequirementDocument } from "../test-docs/types.js";
 import type { SpecDocument, SpecTraceConfig, SpecTraceRow, SpecTraceView } from "./specs-types.js";
 
 export const SPEC_TRACE_COMMAND = "specdojo trace specs";
 
-// 前の版から引き継ぐ、作成者が書く章。
-export const SPEC_TRACE_HANDWRITTEN = [
-  "目的と適用範囲",
-  "ギャップと対応方針",
-  "変更履歴と更新ルール",
-];
+// 「目的と適用範囲」の冒頭に必ず置く文。前の版の章が生成したものかを、この文で見分ける。
+export const SPEC_TRACE_NOTICE = `本書は \`${SPEC_TRACE_COMMAND}\` が要求文書・仕様の文書・生成の設定から作る。手で直さず、生成元を直して生成し直す。`;
 
 function cell(text: string): string {
   const flattened = text.replace(/\r?\n/g, " ").trim();
@@ -37,11 +29,6 @@ function listOrNone(items: string[]): string {
   return items.length === 0 ? "なし" : items.join("、");
 }
 
-function previousStatus(existing: string | undefined): string {
-  const status = existing === undefined ? undefined : readSpecdojoNamespace(existing).status;
-  return typeof status === "string" ? status : "draft";
-}
-
 function specList(specs: SpecDocument[]): string {
   return specs.length === 0 ? "なし" : specs.map((spec) => spec.docId).join(", ");
 }
@@ -59,30 +46,50 @@ function matrixRow(row: SpecTraceRow): string[] {
   ];
 }
 
-function defaultGapSection(view: SpecTraceView): string {
-  const targets = [
-    ...view.rows
-      .filter((row) => row.status !== "充足")
-      .map((row) => [
-        code(`${row.item.docId} ${row.item.itemId}`),
-        row.gaps.length === 0 ? "対応仕様に `ready` でないものがある" : row.gaps.join("、"),
-      ]),
-    ...view.unmapped.map((entry) => [code(entry.spec.docId), entry.gap]),
-  ];
-  if (targets.length === 0) return "なし";
-  return table(
-    ["対象", "ギャップ", "直す生成元の成果物と直し方", "解消の判定条件"],
-    targets.map(([target, gap]) => [
-      target,
-      gap,
-      "_TODO_: 直す仕様または要求の文書と直し方を書く",
-      "_TODO_: 再生成で解消と判定できる条件を書く",
-    ]),
-  );
+function specRange(config: SpecTraceConfig): string {
+  return config.specs
+    .map((source) =>
+      source.idPattern === null
+        ? code(source.path)
+        : `${code(source.path)}（id が ${code(source.idPattern)} に合うもの）`,
+    )
+    .join("、");
 }
 
-function specCountLabel(specs: SpecDocument[]): string {
-  return `${specs.length} 件`;
+function defaultPurpose(config: SpecTraceConfig, population: RequirementDocument[]): string {
+  const requirements = listOrNone(population.map((document) => code(document.docId)));
+  return `要求文書（${requirements}）の要求と、仕様の抽出範囲（${specRange(config)}）にある仕様の対応を示す。仕様のない要求と、どの要求にも対応しない仕様を見つけるために使う。`;
+}
+
+function outOfScopeText(config: SpecTraceConfig, outside: string[]): string {
+  if (config.outOfScope.length > 0) {
+    const rows = config.outOfScope.map((entry) => [entry.target, entry.reason]);
+    return `対象外は次のとおり。\n\n${table(["対象外", "理由"], rows)}`;
+  }
+  return outside.length === 0
+    ? "対象外の指定はない。"
+    : "対象外の指定はない。母集団に入れていない要求項目は「トレース対象の前提」に示す。";
+}
+
+// 充足していない理由。マトリクスの `ギャップ` 列の内容に、`ready` でない仕様を加える。
+function unsatisfiedReasons(row: SpecTraceRow): string {
+  const notReady = row.specs
+    .filter((spec) => spec.status !== "ready")
+    .map((spec) => `${code(spec.docId)} が ${code("ready")} でない（${code(spec.status)}）`);
+  return [...notReady, ...row.gaps].join("、");
+}
+
+function gapTable(view: SpecTraceView): string {
+  const unsatisfied = view.rows.filter((row) => row.status !== "充足");
+  if (unsatisfied.length === 0) return "充足していない要求: なし";
+  return table(
+    ["要求ID", "充足状況", "理由"],
+    unsatisfied.map((row) => [
+      code(`${row.item.docId} ${row.item.itemId}`),
+      code(row.status),
+      unsatisfiedReasons(row),
+    ]),
+  );
 }
 
 export function renderSpecTraceDocument(
@@ -90,19 +97,12 @@ export function renderSpecTraceDocument(
   config: SpecTraceConfig,
   documents: RequirementDocument[],
   specs: SpecDocument[],
-  existing: string | undefined,
 ): string {
   const population = documents.filter((document) => document.population);
   const outside = documents.flatMap((document) =>
     document.items
       .filter((item) => !item.population)
       .map((item) => code(`${document.docId} ${item.itemId}`)),
-  );
-  const preserved = new Map(
-    SPEC_TRACE_HANDWRITTEN.map((title) => [
-      title,
-      existing === undefined ? null : extractSection(existing, title),
-    ]),
   );
   const mapped = new Set(view.rows.flatMap((row) => row.specs.map((spec) => spec.fullId)));
   const basedOn = [
@@ -115,7 +115,7 @@ export function renderSpecTraceDocument(
   const fields = {
     id: config.id,
     type: "project",
-    status: previousStatus(existing),
+    status: config.status,
     rulebook: "specdojo:trc-requirements-to-specs-rulebook",
     based_on: basedOn,
   };
@@ -130,16 +130,7 @@ export function renderSpecTraceDocument(
         .join("、")}。計 ${view.rows.length} 件`,
     ],
     ["母集団外の要求項目", listOrNone(outside)],
-    [
-      "仕様の抽出範囲",
-      `${config.specs
-        .map((source) =>
-          source.idPattern === null
-            ? code(source.path)
-            : `${code(source.path)}（id が ${code(source.idPattern)} に合うもの）`,
-        )
-        .join("、")}。${specCountLabel(specs)}`,
-    ],
+    ["仕様の抽出範囲", `${specRange(config)}。${specs.length} 件`],
     ["トレース単位", "1 要求項目に 0 件以上の仕様（1:N）。1 つの仕様は複数の要求項目を充足できる"],
     [
       "対応の書き方",
@@ -153,16 +144,18 @@ export function renderSpecTraceDocument(
     code(status),
     String(view.rows.filter((row) => row.status === status).length),
   ]);
-  const purpose =
-    preserved.get("目的と適用範囲") || "_TODO_: 対象の要求群・仕様群と対象外（理由付き）を書く。";
-  const sections: string[] = [
+  return [
     buildSpecdojoFrontmatter(dump(fields, { lineWidth: -1 }).trimEnd().split("\n")),
     "",
     `# ${config.title}`,
     "",
     "## 1. 目的と適用範囲",
     "",
-    purpose,
+    SPEC_TRACE_NOTICE,
+    "",
+    config.purpose ?? defaultPurpose(config, population),
+    "",
+    outOfScopeText(config, outside),
     "",
     "## 2. トレース対象の前提",
     "",
@@ -190,12 +183,11 @@ export function renderSpecTraceDocument(
     "",
     `どの要求項目にも対応しない仕様は ${view.unmapped.length} 件であり、充足状況ごとの件数に含めない。`,
     "",
-    "## 5. ギャップと対応方針",
+    "## 5. ギャップ",
     "",
-    preserved.get("ギャップと対応方針") || defaultGapSection(view),
+    gapTable(view),
     "",
-  ];
-  const history = preserved.get("変更履歴と更新ルール");
-  if (history) sections.push("## 6. 変更履歴と更新ルール", "", history, "");
-  return sections.join("\n");
+    "直し方・担当・期限は本書に書かず、プロジェクト登録簿の項目で管理する。",
+    "",
+  ].join("\n");
 }

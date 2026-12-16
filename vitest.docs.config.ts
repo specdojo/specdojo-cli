@@ -28,6 +28,7 @@ export default defineConfig({
       "tests/src/kata/command.test.ts",
       "tests/src/register/item.test.ts",
       "tests/src/test-docs/cbt/samples.test.ts",
+      "tests/src/trace/specs-sample.test.ts",
     ],
     testTimeout: 30000,
   },
