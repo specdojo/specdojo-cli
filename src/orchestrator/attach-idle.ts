@@ -21,11 +21,12 @@ export type IdleScreenPattern = {
 /**
  * claude の入力欄: 罫線（`─` の行）に挟まれた `❯` の行があり、その下の行（1 行あいてもよい）に
  * モードの切り替えの案内（`shift+tab to cycle`）がある。`❯` だけでは待ち受けにしない（信頼の確認の
- * 画面にも `❯ No, exit` がある）。入力欄に打った文字は画面だけでは例文と見分けられないため、入力の
- * 追跡（InputTracker）で見る。
+ * 画面にも `❯ No, exit` がある）。agent や会話に名前があると、上の罫線の右端に名前が付く
+ * （`──── specdojo-orchestrator ─`。日本語や空白を含むことがある）。入力欄に打った文字は画面だけでは
+ * 例文と見分けられないため、入力の追跡（InputTracker）で見る。
  */
 const CLAUDE_PROMPT_BOX =
-  /^[ \t]*─{8,}[ \t]*\n[ \t]*❯[^\n]*\n[ \t]*─{8,}[ \t]*\n(?:[^\n]*\n)?[^\n]*shift\+tab to cycle/m;
+  /^[ \t]*─{8,}(?:[ \t]+[^\s─][^\n]*─)?[ \t]*\n[ \t]*❯[^\n]*\n[ \t]*─{8,}[ \t]*\n(?:[^\n]*\n)?[^\n]*shift\+tab to cycle/m;
 
 /**
  * codex の入力欄: 罫線に挟まれた `›` の行があり、下の行（モデル名などの状態の行は 2 行まで）に
@@ -43,8 +44,8 @@ const OPENCODE_PROMPT_BOX = /^[ \t]*┃[^\n]*\n[ \t]*╹▀{8,}[^\n]*\n[^\n]*\bt
 /**
  * プロバイダーごとの画面の型。型の無いプロバイダーでは注入しない。
  *
- * claude:Claude Code 2.1.341 の実機の画面を `node-pty` で録ったもの
- * （`tests/fixtures/orchestrator-attach/claude-2.1.341/`）に合わせた型。処理中は `esc to interrupt`
+ * claude: Claude Code 2.1.341 と 2.1.348（`--agent` つきの待ち受けだけ）の実機の画面を `node-pty` で
+ * 録ったもの（`claude-2.1.341/`・`claude-2.1.348/`）に合わせた型。処理中は `esc to interrupt`
  * （中断のキーの案内）、承認の確認は信頼の確認などの `enter to confirm`・`esc to cancel` と、権限の
  * 確認の「Do you want to ...?」・番号つきの選択肢（`❯ 1. Yes`）。待ち受けは CLAUDE_PROMPT_BOX。
  *
@@ -69,8 +70,9 @@ export const IDLE_SCREEN_PATTERNS: Readonly<
       /^\s*[❯>]?\s*1\.\s+Yes\b/m,
     ],
     idle: [CLAUDE_PROMPT_BOX],
-    verifiedVersion: "2.1.341",
-    source: "tests/fixtures/orchestrator-attach/claude-2.1.341/ (recorded with node-pty)",
+    verifiedVersion: "2.1.348",
+    source:
+      "tests/fixtures/orchestrator-attach/claude-2.1.341/ and claude-2.1.348/ (recorded with node-pty)",
   },
   codex: {
     busy: [/esc to interrupt/i],
@@ -421,63 +423,181 @@ export class ScreenTail {
   }
 }
 
+/** 前の塊から続く列の残りが、この時間（ミリ秒）より後に届いたら、人のキー入力を疑う。 */
+const SPLIT_SEQUENCE_MS = 50;
+
+/** 修飾なしの Enter の、kitty のキーの報告（`ESC [ 13 u`）。キーを離した報告（`:3`）は含めない。 */
+const KITTY_PLAIN_ENTER = /^13(?:;1(?::[12])?)?$/;
+
+/** 間をおいて届いた CSI の列のうち、端末の応答・キーの報告・貼り付けの印とみなす形。 */
+const LATE_CSI = /^[?<>=]|^\d[\d:]*;|^\d+[u~]$/;
+
+/** 間をおいて届いた文字列の列のうち、端末の応答とみなす中身の 1 文字目。 */
+const LATE_STRING_HEAD: Readonly<Record<string, RegExp>> = {
+  "]": /\d/,
+  P: /[\d>!]/,
+  _: /G/,
+};
+
 /**
  * 利用者の入力を数える。入力欄に打った文字の数を Enter で 0 に戻す。Backspace で 1 つ減らし、Ctrl+C・
- * Ctrl+U で 0 に戻す。矢印などの ESC の列は数えず、bracketed paste で貼った文字は数える。
+ * Ctrl+U で 0 に戻す。bracketed paste で貼った文字は数える。矢印などのキーの列と、端末が自動で返す
+ * 応答（OSC・DCS・APC などの文字列の列と CSI の列）は数えない。
+ *
+ * Esc キーや Alt+P の後に打った文字は、応答の始まりと同じ並びになることがある。読み違えて下書きの
+ * ある入力欄に注入しないよう、列の途中の文字は仮に数えておき、列として終わったときだけ捨てる。終わら
+ * ないまま制御文字や次の ESC が来たら、打った文字として確定する。
  */
 export class InputTracker {
   private typed = 0;
   private lastInputAt: number | undefined;
-  private escape: "none" | "esc" | "csi" | "ss3" = "none";
+  private state: "none" | "esc" | "csi" | "ss3" | "string" | "string-esc" = "none";
+  /** 列の途中の文字のうち、人が打ったのなら数えるべき数。 */
+  private held = 0;
+  /** CSI の引数。 */
   private csi = "";
+  /** 文字列の列の始まりの文字（`]`・`P`・`X`・`^`・`_`）と、中身の 1 文字目。 */
+  private stringKind = "";
+  private stringHead = "";
+  /** 列の途中で間があいた（人のキー入力の疑いがある）。 */
+  private late = false;
   private inPaste = false;
 
   push(data: string, now: number): void {
+    if (
+      this.state !== "none" &&
+      this.lastInputAt !== undefined &&
+      now - this.lastInputAt > SPLIT_SEQUENCE_MS
+    ) {
+      this.late = true;
+    }
     this.lastInputAt = now;
+    let chunkStart = true;
     for (const char of data) {
-      if (this.escape === "esc") {
-        if (char === "[") {
-          this.escape = "csi";
-          this.csi = "";
-        } else if (char === "O") {
-          this.escape = "ss3";
-        } else {
-          this.escape = "none";
-        }
-        continue;
-      }
-      if (this.escape === "ss3") {
-        this.escape = "none";
-        continue;
-      }
-      if (this.escape === "csi") {
-        const code = char.charCodeAt(0);
-        if (code >= 0x40 && code <= 0x7e) {
-          this.escape = "none";
-          if (char === "~" && this.csi === "200") this.inPaste = true;
-          if (char === "~" && this.csi === "201") this.inPaste = false;
-        } else {
-          this.csi += char;
-        }
-        continue;
-      }
-      if (char === "\x1b") {
-        this.escape = "esc";
-        continue;
-      }
-      if (this.inPaste) {
-        if (char !== "\r" && char !== "\n") this.typed += 1;
-        continue;
-      }
-      if (char === "\r" || char === "\n") this.typed = 0;
-      else if (char === "\x7f" || char === "\b") this.typed = Math.max(0, this.typed - 1);
-      else if (char === "\x03" || char === "\x15") this.typed = 0;
-      else if (char.charCodeAt(0) >= 0x20) this.typed += 1;
+      if (!this.sequence(char, chunkStart)) this.key(char);
+      chunkStart = false;
     }
   }
 
+  /** ESC の列の文字として読めたら true。false の文字はふつうのキーとして読む。 */
+  private sequence(char: string, chunkStart: boolean): boolean {
+    const code = char.codePointAt(0)!;
+    if (this.state === "string-esc") {
+      if (char === "\\" && this.isReplyString()) {
+        this.end(false);
+        return true;
+      }
+      // 終わりの印でなければ、中身は打った文字。前の ESC は新しい列の始まりとして読み直す。
+      const late = this.late && chunkStart;
+      this.end(true);
+      this.state = "esc";
+      this.late = late;
+    }
+    if (char === ESC) {
+      if (this.state === "string") {
+        this.state = "string-esc";
+        return true;
+      }
+      this.end(true);
+      this.state = "esc";
+      return true;
+    }
+    switch (this.state) {
+      case "esc":
+        return this.afterEscape(char, chunkStart);
+      case "ss3": {
+        const late = this.late;
+        this.end(late);
+        return !late;
+      }
+      case "csi": {
+        if (code >= 0x20 && code <= 0x3f) {
+          this.csi += char;
+          this.held += 1;
+          return true;
+        }
+        if (!isFinal(code)) {
+          this.end(true);
+          return false;
+        }
+        this.held += 1;
+        const accepted = !this.late || LATE_CSI.test(this.csi + char);
+        this.end(!accepted);
+        if (accepted) this.csiKey(this.csi, char);
+        return true;
+      }
+      case "string":
+        if (char === "\x07" && this.stringKind === "]" && this.isReplyString()) {
+          this.end(false);
+          return true;
+        }
+        if (isControl(code)) {
+          this.end(true);
+          return false;
+        }
+        if (this.stringHead === "") this.stringHead = char;
+        this.held += 1;
+        return true;
+      default:
+        return false;
+    }
+  }
+
+  private afterEscape(char: string, chunkStart: boolean): boolean {
+    // ESC で塊が終わっていれば、Esc キーだけを押したか、列が ESC の直後で切れたかのどちらか。
+    this.held = chunkStart ? 1 : 0;
+    if (char === "[") {
+      this.state = "csi";
+      this.csi = "";
+      return true;
+    }
+    if (/^[\]PX^_]$/.test(char)) {
+      this.state = "string";
+      this.stringKind = char;
+      this.stringHead = "";
+      return true;
+    }
+    if (char === "O" && !this.late) {
+      this.state = "ss3";
+      return true;
+    }
+    this.end(false);
+    // 同じ塊で ESC に続く 1 文字は Alt つきのキー。塊が分かれていれば、ふつうのキーとして読む。
+    return !chunkStart;
+  }
+
+  private isReplyString(): boolean {
+    return !this.late || (LATE_STRING_HEAD[this.stringKind]?.test(this.stringHead) ?? false);
+  }
+
+  /** 列を終える。`typed` なら、仮に数えた文字を打った文字として確定する。 */
+  private end(typed: boolean): void {
+    if (typed) this.typed += this.held;
+    this.held = 0;
+    this.late = false;
+    this.state = "none";
+  }
+
+  private csiKey(params: string, final: string): void {
+    if (final === "~" && params === "200") this.inPaste = true;
+    else if (final === "~" && params === "201") this.inPaste = false;
+    else if (final === "u" && !this.inPaste && KITTY_PLAIN_ENTER.test(params)) this.typed = 0;
+  }
+
+  private key(char: string): void {
+    if (this.inPaste) {
+      if (char !== "\r" && char !== "\n") this.typed += 1;
+      return;
+    }
+    if (char === "\r" || char === "\n") this.typed = 0;
+    else if (char === "\x7f" || char === "\b") this.typed = Math.max(0, this.typed - 1);
+    else if (char === "\x03" || char === "\x15") this.typed = 0;
+    else if (char.charCodeAt(0) >= 0x20) this.typed += 1;
+  }
+
+  /** 入力欄に残っている文字の数。列の途中の、まだ応答と決まらない文字も含める。 */
   typedCount(): number {
-    return this.typed;
+    return this.typed + this.held;
   }
 
   lastInput(): number | undefined {

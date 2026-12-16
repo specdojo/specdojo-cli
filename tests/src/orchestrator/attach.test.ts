@@ -242,6 +242,132 @@ describe("attach-idle", () => {
     expect(input.typedCount()).toBe(0);
   });
 
+  // 2.1.348 の `--agent` つきの録り（156 桁・48 行）。上の罫線の右端に agent の名前が付く。
+  const AGENT_IDLE = readFileSync(join(FIXTURE_DIR, "../claude-2.1.348/idle-agent.txt"), "utf8");
+  const AGENT_LABEL = " specdojo-orchestrator ─";
+
+  it("takes the recorded claude 2.1.348 prompt with a name on the upper rule for waiting", () => {
+    const screen = screenOf(AGENT_IDLE, 48);
+    expect(screen).toContain(`─${AGENT_LABEL}\n❯`);
+    expect(classifyScreen(claude, screen)).toBe("idle");
+    for (const label of [" 通知の 不具合 を直す ─", " a ── b ──", " x ─"]) {
+      expect(classifyScreen(claude, screen.replace(AGENT_LABEL, label)), label).toBe("idle");
+    }
+    // 罫線の形をしていない行と、下の罫線の名前は許さない。
+    expect(classifyScreen(claude, screen.replace(/^─.*\n❯/m, "specdojo-orchestrator ─\n❯"))).toBe(
+      "unknown",
+    );
+    expect(classifyScreen(claude, screen.replace(/^─+$/m, `$&${AGENT_LABEL}`))).toBe("unknown");
+  });
+
+  it("keeps busy and confirm ahead of a prompt with a name", () => {
+    const named = (data: string): string => data.replace(RULE, RULE + AGENT_LABEL);
+    expect(classifyScreen(claude, screenOf(named(IDLE_SCREEN)))).toBe("idle");
+    expect(classifyScreen(claude, screenOf(named(BUSY_SCREEN)))).toBe("busy");
+    expect(classifyScreen(claude, screenOf(named(IDLE_SCREEN) + CONFIRM_SCREEN))).toBe("confirm");
+    expect(
+      classifyScreen(
+        claude,
+        screenOf(CONFIRM_SCREEN.slice(ERASE.length) + named(IDLE_SCREEN).slice(ERASE.length)),
+      ),
+    ).toBe("confirm");
+  });
+
+  const XTVERSION_REPLY = "\x1bP>|tmux 3.5a\x1b\\";
+  const OSC11_REPLY = "\x1b]11;rgb:0000/0000/0000\x1b\\";
+  const DA1_REPLY = "\x1b[?1;2;4c";
+  const REPLIES: Array<[string, string]> = [
+    ["XTVERSION (DCS)", XTVERSION_REPLY],
+    ["OSC 11 with ST", OSC11_REPLY],
+    ["OSC 11 with BEL", "\x1b]11;rgb:1e1e/1e1e/1e1e\x07"],
+    ["APC", "\x1b_Gi=31;OK\x1b\\"],
+    ["DA1", DA1_REPLY],
+    ["kitty keyboard flags", "\x1b[?5u"],
+    ["focus in and out", "\x1b[I\x1b[O"],
+    ["SGR mouse", "\x1b[<35;80;24M\x1b[<0;80;24m"],
+  ];
+
+  it.each(REPLIES)("does not count the terminal reply %s, however it is split", (_name, reply) => {
+    for (let at = 0; at <= reply.length; at += 1) {
+      const input = new InputTracker();
+      input.push("ab", 0);
+      input.push(reply.slice(0, at), 0);
+      input.push(reply.slice(at), 5);
+      expect(input.typedCount(), `split at ${at}`).toBe(2);
+      input.push("c", 5);
+      expect(input.typedCount(), `typed after a split at ${at}`).toBe(3);
+    }
+    const input = new InputTracker();
+    for (const char of reply) input.push(char, 0);
+    expect(input.typedCount()).toBe(0);
+  });
+
+  it("does not count a reply whose rest arrives late", () => {
+    for (const reply of [XTVERSION_REPLY, OSC11_REPLY, DA1_REPLY]) {
+      for (let at = 1; at < reply.length; at += 1) {
+        const input = new InputTracker();
+        input.push(reply.slice(0, at), 0);
+        input.push(reply.slice(at), 1000);
+        expect(input.typedCount(), `${JSON.stringify(reply)} split at ${at}`).toBe(0);
+      }
+    }
+  });
+
+  it("treats a plain kitty Enter as sending, but not one with modifiers", () => {
+    for (const [sequence, count] of [
+      ["\x1b[13u", 0],
+      ["\x1b[13;1u", 0],
+      ["\x1b[13;1:1u", 0],
+      ["\x1b[13;2u", 2],
+      ["\x1b[13;5u", 2],
+      ["\x1b[13;1:3u", 2],
+      ["\x1b[27u", 2],
+    ] as const) {
+      const input = new InputTracker();
+      input.push("ab", 0);
+      input.push(sequence, 0);
+      expect(input.typedCount(), JSON.stringify(sequence)).toBe(count);
+    }
+  });
+
+  it("counts what is typed after the Esc key or an Alt key", () => {
+    const type = (first: string, text: string): InputTracker => {
+      const input = new InputTracker();
+      input.push(first, 0);
+      [...text].forEach((char, i) => input.push(char, 200 * (i + 1)));
+      return input;
+    };
+    // `[`・`]`・`P`・`O` などは列の始まりと同じ文字だが、間をおいて打てば文字として数える。
+    for (const text of ["abc", "[x] y", "[A", "]memo", "Please", "Once", "_x", "\\", "日本"]) {
+      expect(type("\x1b", text).typedCount(), text).toBe([...text].length);
+    }
+    const immediate = new InputTracker();
+    immediate.push("\x1b", 0);
+    immediate.push("abc", 0);
+    expect(immediate.typedCount()).toBe(3);
+    // Alt+P・Alt+[ の後の文字も、終わりの来ない列に呑まれない。
+    expect(type("\x1bP", "hello").typedCount()).toBe(5);
+    expect(type("\x1b[", "日本").typedCount()).toBe(2);
+    expect(type("\x1bP", "hello\x7f").typedCount()).toBe(4);
+    expect(type("\x1bP", "hello\r").typedCount()).toBe(0);
+    expect(type("\x1b", "Please\x15").typedCount()).toBe(0);
+    const moved = type("\x1b", "Please");
+    moved.push("\x1b[D", 5000);
+    expect(moved.typedCount()).toBe(6);
+    // Alt つきのキーそのものは、今までどおり数えない。
+    expect(type("\x1ba", "").typedCount()).toBe(0);
+  });
+
+  it("is idle on the 2.1.348 prompt after the tmux replies, while nothing is typed", () => {
+    const detector = new IdleDetector(claude, undefined, 48);
+    detector.output(AGENT_IDLE, 0);
+    detector.inputData(XTVERSION_REPLY + OSC11_REPLY.slice(0, 9), 10);
+    detector.inputData(OSC11_REPLY.slice(9) + DA1_REPLY, 12);
+    expect(detector.check(10_000)).toEqual({ idle: true });
+    detector.inputData("x", 10_000);
+    expect(detector.check(20_000)).toEqual({ idle: false, reason: "input-pending" });
+  });
+
   it("is idle only when input and output are quiet and the screen waits", () => {
     const detector = new IdleDetector(claude);
     detector.output(IDLE_SCREEN, 0);
