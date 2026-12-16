@@ -31,6 +31,7 @@ import {
   resolveProject,
   resolveSafeMarkdownPath,
   resolveSafeRepositoryPath,
+  workingRelativePath,
 } from "./targets.js";
 
 export type GradeRunOptions = GradeTargetFilters & {
@@ -374,8 +375,11 @@ async function runGradeUnlocked(
       opts.referencePerKind ? perKindReference(document.path) : opts.reference,
     ]),
   );
+  // document.path は記録の path であり、worktree からは開けないことがある（PJR-QQRN）。
+  const documentFile = (document: DocumentRun): string =>
+    resolveSafeMarkdownPath(document.path, specdojoRootDir(), projectId);
   const assertCurrentContext = (document: DocumentRun, reference: string | undefined) => {
-    const path = resolveSafeMarkdownPath(document.path, specdojoRootDir(), projectId);
+    const path = documentFile(document);
     const fingerprint = digest({
       content: gradeContentHash(readFileSync(path, "utf8")),
       reference: referenceHash(reference, projectId),
@@ -391,7 +395,7 @@ async function runGradeUnlocked(
   };
   // Validate all subjects before starting any agent or writing run files.
   for (const document of state.documents) {
-    const path = resolveSafeMarkdownPath(document.path, specdojoRootDir(), projectId);
+    const path = documentFile(document);
     const fingerprint = digest({
       content: gradeContentHash(readFileSync(path, "utf8")),
       reference: referenceHash(references.get(document.path), projectId),
@@ -409,7 +413,7 @@ async function runGradeUnlocked(
     document.fingerprint = fingerprint;
     if (document.status === "complete" || document.appliedAt) {
       const result = readGradeResultForDocument({
-        documentPath: document.path,
+        documentPath: documentFile(document),
         project: projectId,
       });
       // The canonical result is written after the criteria detail. Recover the narrow
@@ -492,7 +496,7 @@ async function runGradeUnlocked(
     lane: { actor: string },
   ): Promise<void> => {
     const reference = references.get(document.path);
-    const pipelinePath = repoRelativePath(
+    const pipelinePath = workingRelativePath(
       gradePipelineStatePath(document.path, projectId, specdojoRootDir(), pipelineStateDirectory),
     );
     const completePipeline = () =>
@@ -514,7 +518,7 @@ async function runGradeUnlocked(
             lifecycle.runExclusive(async () => {
               assertCurrentContext(document, reference);
               const result = readGradeResultForDocument({
-                documentPath: document.path,
+                documentPath: documentFile(document),
                 project: projectId,
               });
               if (!result || digest(result) !== document.resultHash)
@@ -679,7 +683,7 @@ async function runGradeUnlocked(
           delete document.commitPaths;
         }
         const result = readGradeResultForDocument({
-          documentPath: document.path,
+          documentPath: documentFile(document),
           project: projectId,
         });
         if (!result) throw new Error("grade result missing after apply");
@@ -896,7 +900,7 @@ async function runGradeInWorktree(
     const failedPipelinePaths = readRunDocuments(join(worktreeRunDirectory, "run.json"))
       .filter((document) => document.status === "failed")
       .map((document) =>
-        repoRelativePath(
+        workingRelativePath(
           gradePipelineStatePath(
             document.path,
             projectId,

@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
-import { toRecordPath } from "./record-root.js";
+import { dirname, join, relative, sep } from "node:path";
+import { resolveRecordPath, toRecordPath } from "./record-root.js";
 import { dump } from "../shared/yaml.js";
 import { formatWithPrettier } from "../shared/markdown-format.js";
 import { extractJsonText } from "../shared/agent-response.js";
@@ -55,6 +55,7 @@ import {
   repoRelativePath,
   resolveSafeMarkdownPath,
   resolveSafeRepositoryPath,
+  workingRelativePath,
 } from "./targets.js";
 import type { ReviewViewpointsDoc } from "../review/types.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
@@ -578,7 +579,7 @@ export function validateGradeSubmission(
     if (paths.has(document.path))
       issues.push({ path: where, message: `duplicate path: ${document.path}` });
     paths.add(document.path);
-    const absoluteDocumentPath = resolve(specdojoRootDir(), document.path);
+    const absoluteDocumentPath = resolveRecordPath(document.path, specdojoRootDir());
     const normalizedDocumentPath = repoRelativePath(absoluteDocumentPath);
     const metadata = existsSync(absoluteDocumentPath)
       ? (parseGradeDocument(readFileSync(absoluteDocumentPath, "utf8"), normalizedDocumentPath).data
@@ -791,6 +792,7 @@ function gradeEvidenceBaseline(
   }
 }
 
+/** 変更したファイルを、作業ディレクトリから数えた path で返す（そのまま commit の対象になる）。 */
 export async function applyGradeSubmission(opts: {
   submission: GradeSubmission;
   viewpoints: ReviewViewpointsDoc;
@@ -958,7 +960,7 @@ export async function applyGradeSubmission(opts: {
         };
         const rendered = await renderDoneCriteriaDetail(detail, detailPath);
         if (!existsSync(detailPath) || readFileSync(detailPath, "utf8") !== rendered) {
-          changed.push(repoRelativePath(detailPath));
+          changed.push(workingRelativePath(detailPath));
           if (!opts.dryRun) {
             mkdirSync(dirname(detailPath), { recursive: true });
             writeFileSync(detailPath, rendered, "utf8");
@@ -966,7 +968,7 @@ export async function applyGradeSubmission(opts: {
         }
       }
       if (await writeGradeResult(resultPath, result, opts.dryRun)) {
-        changed.push(repoRelativePath(resultPath));
+        changed.push(workingRelativePath(resultPath));
       }
       continue;
     }
@@ -995,7 +997,7 @@ export async function applyGradeSubmission(opts: {
     // 存在しない参照だけが成果物へ残る状態を避ける。
     if (graded.detail && detailPath) {
       const rendered = await renderDoneCriteriaDetail(graded.detail, detailPath);
-      const detailRel = repoRelativePath(detailPath);
+      const detailRel = workingRelativePath(detailPath);
       if (!existsSync(detailPath) || readFileSync(detailPath, "utf8") !== rendered) {
         changed.push(detailRel);
         if (!opts.dryRun) {
@@ -1005,7 +1007,7 @@ export async function applyGradeSubmission(opts: {
       }
     }
     if (graded.content !== current) {
-      changed.push(rel);
+      changed.push(workingRelativePath(absolute));
       if (!opts.dryRun) writeFileSync(absolute, graded.content, "utf8");
     }
   }

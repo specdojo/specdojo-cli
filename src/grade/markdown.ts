@@ -201,7 +201,7 @@ export function validateGradeResultForDocument(opts: {
   const absolute = resolveSafeMarkdownPath(opts.path, specdojoRootDir(), opts.project);
   const rel = repoRelativePath(absolute);
   const content = readFileSync(absolute, "utf8");
-  const result = readGradeResultForDocument({ documentPath: rel, project: opts.project });
+  const result = readGradeResultForDocument({ documentPath: absolute, project: opts.project });
   if (!result) return [];
   return validateGradeResult(result, content, rel, opts.target);
 }
