@@ -1,11 +1,14 @@
-import { type spawn } from "node:child_process";
+import { spawnSync, type spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
-import { readFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { StringDecoder } from "node:string_decoder";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  createRegisterChangesWatch,
   parseAttachDuration,
   runOrchestratorAttach,
   type AttachMonitor,
@@ -13,6 +16,7 @@ import {
   type AttachPtySpawn,
   type AttachTerminal,
 } from "../../../src/orchestrator/attach.js";
+import { createWatchProcess } from "../../../src/orchestrator/attach-watch.js";
 import {
   IDLE_SCREEN_PATTERNS,
   IdleDetector,
@@ -33,6 +37,7 @@ import type {
   RegisterChangesResult,
 } from "../../../src/register/changes.js";
 import { REGISTER_CHANGES_CURSOR_ENV } from "../../../src/register/changes-cursor.js";
+import { gitEnvironment } from "../../../src/shared/git.js";
 
 const claude = IDLE_SCREEN_PATTERNS.claude!;
 
@@ -807,6 +812,177 @@ describe("runOrchestratorAttach", () => {
     run.pty.exit(0);
     await run.exit;
   });
+});
+
+// PJR-WWVV: 監視は中継とは別のプロセスで動き、何秒かかっても中継を止めない。実際の子プロセスと実時間で確かめる。
+describe("runOrchestratorAttach with the watch in another process", () => {
+  const originalCwd = process.cwd();
+  let dir: string;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "specdojo-attach-watch-"));
+  });
+  afterEach(() => {
+    process.chdir(originalCwd);
+    rmSync(dir, { recursive: true, force: true });
+  });
+
+  /** 同期の処理で `blockMs` だけ止まってから結果を返す子。確認のたびに自分の pid を記録する。 */
+  function slowChild(blockMs: number): { modulePath: string; pids: () => number[] } {
+    const modulePath = join(dir, "slow.cjs");
+    const log = join(dir, "pids.txt");
+    writeFileSync(
+      modulePath,
+      `process.on("message", () => {
+        require("node:fs").appendFileSync(${JSON.stringify(log)}, process.pid + "\\n");
+        Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ${blockMs});
+        process.send({ result: ${JSON.stringify(result([change("PJR-0001", "new", "e1")]))} });
+      });`,
+    );
+    return {
+      modulePath,
+      pids: () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n").map(Number) : []),
+    };
+  }
+
+  function alive(pid: number): boolean {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function start(modulePath: string) {
+    const pty = new FakePty();
+    const { terminal, stdin, stdout, stderr } = fakeTerminal();
+    const exit = runOrchestratorAttach(testLaunch, {
+      provider: "claude",
+      notify: true,
+      intervalMs: 50,
+      coalesceMs: 1,
+      createMonitor: () => createWatchProcess({ args: [], modulePath, execArgv: [] }),
+      loadPty: () => Promise.resolve(() => pty),
+      terminal,
+      signalProcess: new EventEmitter(),
+      idleTimings: { inputQuietMs: 0, outputQuietMs: 0 },
+      pollMs: 20,
+      enterDelayMs: 1,
+    });
+    return { pty, stdin, stdout, stderr, exit };
+  }
+
+  it("relays input and output during a check that takes seconds, without queueing checks", async () => {
+    const child = slowChild(4_000);
+    const run = start(child.modulePath);
+    await vi.waitFor(() => expect(child.pids()).toHaveLength(1), { timeout: 10_000 });
+
+    // 確認の途中に 20 ミリ秒ごとに文字と画面を流し、イベントループが止まらないことを見る。
+    const started = performance.now();
+    let previous = started;
+    let longest = 0;
+    let sent = 0;
+    while (performance.now() - started < 2_000) {
+      run.stdin.emit("data", "x");
+      run.pty.emit("y");
+      sent += 1;
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      longest = Math.max(longest, performance.now() - previous);
+      previous = performance.now();
+    }
+    expect(run.pty.written).toEqual(Array(sent).fill("x"));
+    expect(run.stdout.write).toHaveBeenCalledTimes(sent);
+    expect(longest).toBeLessThan(1_000);
+    // 間隔は 50 ミリ秒だが、前の確認が終わるまで次を始めない。
+    expect(child.pids()).toHaveLength(1);
+
+    // 確認が終われば通知が入り、同じ子で次の確認が始まる。
+    run.stdin.emit("data", "\x15");
+    run.pty.emit(IDLE_SCREEN);
+    await vi.waitFor(() => expect(run.pty.injections()).toHaveLength(1), { timeout: 10_000 });
+    await vi.waitFor(() => expect(child.pids().length).toBeGreaterThan(1), { timeout: 10_000 });
+    expect(new Set(child.pids()).size).toBe(1);
+    run.pty.exit(0);
+    await run.exit;
+  }, 40_000);
+
+  it("ends at once during a check and leaves no watch process", async () => {
+    const child = slowChild(60_000);
+    const run = start(child.modulePath);
+    await vi.waitFor(() => expect(child.pids()).toHaveLength(1), { timeout: 10_000 });
+    const [pid] = child.pids();
+    expect(alive(pid)).toBe(true);
+    const started = performance.now();
+    run.pty.exit(7);
+    await expect(run.exit).resolves.toBe(7);
+    await vi.waitFor(() => expect(alive(pid)).toBe(false), { timeout: 5_000 });
+    expect(performance.now() - started).toBeLessThan(5_000);
+    expect(run.stderr.write).not.toHaveBeenCalled();
+  }, 30_000);
+
+  const FAILURES: Array<[string, string | undefined, RegExp]> = [
+    ["cannot start", undefined, /the watch process exited \(code 1\)|could not reach/],
+    ["dies during a check", 'process.on("message", () => process.exit(9));', /exited \(code 9\)/],
+    [
+      "reports a failure",
+      'process.on("message", () => process.send({ error: "boom" }));',
+      /register watch failed: boom/,
+    ],
+  ];
+  it.each(FAILURES)(
+    "stops only the notices, with one line, when the watch process %s",
+    async (_name, source, message) => {
+      const modulePath = join(dir, "child.cjs");
+      if (source) writeFileSync(modulePath, source);
+      const run = start(modulePath);
+      await vi.waitFor(() => expect(run.stderr.write).toHaveBeenCalled(), { timeout: 10_000 });
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      expect(run.stderr.write).toHaveBeenCalledTimes(1);
+      const line = String(run.stderr.write.mock.calls[0]?.[0]);
+      expect(line).toMatch(message);
+      expect(line).toContain("notifications stopped\n");
+      run.stdin.emit("data", "x");
+      expect(run.pty.written).toEqual(["x"]);
+      run.pty.exit(0);
+      await expect(run.exit).resolves.toBe(0);
+    },
+    30_000,
+  );
+
+  it("runs the real register check in the watch process", async () => {
+    mkdirSync(join(dir, ".specdojo"));
+    writeFileSync(
+      join(dir, ".specdojo/specdojo.config.json"),
+      JSON.stringify({
+        version: 1,
+        current_project: "prj-0001",
+        projects: {
+          "prj-0001": {
+            base_path: "docs/prj-0001",
+            integration_branch: "main",
+            project_register_path: "project-register",
+          },
+        },
+      }),
+    );
+    for (const args of [
+      ["init", "-q", "-b", "main"],
+      ["commit", "-q", "--allow-empty", "-m", "test: initial repository"],
+    ]) {
+      expect(spawnSync("git", args, { cwd: dir, env: gitEnvironment() }).status).toBe(0);
+    }
+    process.chdir(dir);
+    const tsx = pathToFileURL(createRequire(import.meta.url).resolve("tsx")).href;
+    const monitor = createRegisterChangesWatch("prj-0001", ["--import", tsx]);
+    try {
+      expect(await monitor.check()).toMatchObject({ project: "prj-0001", initialized: true });
+      expect(readFileSync(monitor.cursorPath!, "utf8")).toContain('"refs/heads/main"');
+      expect((await monitor.check()).projects[0]).toMatchObject({ status: "unchanged" });
+    } finally {
+      monitor.close?.();
+    }
+    expect(() => createRegisterChangesWatch("prj-0009")).toThrow("prj-0009");
+  }, 60_000);
 });
 
 describe("runOrchestratorAttach fallback", () => {
