@@ -1,0 +1,1065 @@
+{
+  "config": {
+    "argv": [
+      "/usr/local/bin/node",
+      "/work/app/node_modules/.bin/playwright",
+      "test",
+      "--reporter=json"
+    ],
+    "configFile": "/work/app/playwright.config.ts",
+    "rootDir": "/work/app/tests/smoke",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 2
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/work/app/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "id": "desktop",
+        "name": "desktop",
+        "testDir": "/work/app/tests/smoke",
+        "testIgnore": [],
+        "testMatch": ["**/*.@(spec|test).?(c|m)[jt]s?(x)"],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/work/app/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "id": "mobile",
+        "name": "mobile",
+        "testDir": "/work/app/tests/smoke",
+        "testIgnore": [],
+        "testMatch": ["**/*.@(spec|test).?(c|m)[jt]s?(x)"],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/work/app/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "name": "desktop",
+        "testDir": "/work/app/tests/smoke",
+        "snapshotDir": "/work/app/tests/smoke",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {},
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "desktop"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/work/app/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "name": "mobile",
+        "testDir": "/work/app/tests/smoke",
+        "snapshotDir": "/work/app/tests/smoke",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {},
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "mobile"
+      }
+    ],
+    "quiet": false,
+    "reporter": [["json"]],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.0",
+    "workers": 8,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "cash-sale.test.ts",
+      "file": "cash-sale.test.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "describe の外の試験",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "desktop",
+              "projectName": "desktop",
+              "results": [
+                {
+                  "workerIndex": 6,
+                  "parallelIndex": 0,
+                  "status": "passed",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-16T13:06:40.759Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            },
+            {
+              "timeout": 30000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "mobile",
+              "projectName": "mobile",
+              "results": [
+                {
+                  "workerIndex": 7,
+                  "parallelIndex": 1,
+                  "status": "passed",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2026-12-16T13:06:40.766Z",
+                  "annotations": [],
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "ef19c352b64e3a43b066-4134e002b4d3ef9c888d",
+          "file": "cash-sale.test.ts",
+          "line": 13,
+          "column": 1
+        }
+      ],
+      "suites": [
+        {
+          "title": "現金販売の会計",
+          "file": "cash-sale.test.ts",
+          "line": 3,
+          "column": 6,
+          "specs": [
+            {
+              "title": "会計を確定すると控えが 1 件残る",
+              "ok": true,
+              "tags": ["smoke"],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "desktop",
+                  "projectName": "desktop",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 3,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-16T13:06:40.090Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile",
+                  "projectName": "mobile",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 3,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-16T13:06:40.090Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "ef19c352b64e3a43b066-8e19a76c409d4a458f59",
+              "file": "cash-sale.test.ts",
+              "line": 4,
+              "column": 3
+            },
+            {
+              "title": "要求の tag を annotation で書く",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "req",
+                      "description": "bac-checkout:BAC-01",
+                      "location": {
+                        "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                        "line": 5,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "desktop",
+                  "projectName": "desktop",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-16T13:06:40.109Z",
+                      "annotations": [
+                        {
+                          "type": "req",
+                          "description": "bac-checkout:BAC-01",
+                          "location": {
+                            "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                            "line": 5,
+                            "column": 3
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "req",
+                      "description": "bac-checkout:BAC-01",
+                      "location": {
+                        "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                        "line": 5,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile",
+                  "projectName": "mobile",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-16T13:06:40.109Z",
+                      "annotations": [
+                        {
+                          "type": "req",
+                          "description": "bac-checkout:BAC-01",
+                          "location": {
+                            "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                            "line": 5,
+                            "column": 3
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "ef19c352b64e3a43b066-d82c2e59764b905dae42",
+              "file": "cash-sale.test.ts",
+              "line": 5,
+              "column": 3
+            },
+            {
+              "title": "お釣りを計算する > 100 円",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "desktop",
+                  "projectName": "desktop",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-16T13:06:40.113Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile",
+                  "projectName": "mobile",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-16T13:06:40.113Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "ef19c352b64e3a43b066-842fad76faa80d255530",
+              "file": "cash-sale.test.ts",
+              "line": 6,
+              "column": 36
+            },
+            {
+              "title": "お釣りを計算する > 500 円",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "desktop",
+                  "projectName": "desktop",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-16T13:06:40.115Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile",
+                  "projectName": "mobile",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-16T13:06:40.115Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "ef19c352b64e3a43b066-15794424d4fea197e2fe",
+              "file": "cash-sale.test.ts",
+              "line": 6,
+              "column": 36
+            },
+            {
+              "title": "飛ばす試験",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "location": {
+                        "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                        "line": 7,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "desktop",
+                  "projectName": "desktop",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-16T13:06:40.116Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "location": {
+                            "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                            "line": 7,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                },
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "location": {
+                        "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                        "line": 7,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "mobile",
+                  "projectName": "mobile",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-16T13:06:40.116Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "location": {
+                            "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                            "line": 7,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ef19c352b64e3a43b066-3fc3b71174f072934e55",
+              "file": "cash-sale.test.ts",
+              "line": 7,
+              "column": 8
+            },
+            {
+              "title": "直すまで流さない試験",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "fixme",
+                      "location": {
+                        "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                        "line": 8,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "desktop",
+                  "projectName": "desktop",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-16T13:06:40.116Z",
+                      "annotations": [
+                        {
+                          "type": "fixme",
+                          "location": {
+                            "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                            "line": 8,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                },
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "fixme",
+                      "location": {
+                        "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                        "line": 8,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "mobile",
+                  "projectName": "mobile",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-16T13:06:40.116Z",
+                      "annotations": [
+                        {
+                          "type": "fixme",
+                          "location": {
+                            "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                            "line": 8,
+                            "column": 8
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "ef19c352b64e3a43b066-b738cfecced143e358c4",
+              "file": "cash-sale.test.ts",
+              "line": 8,
+              "column": 8
+            },
+            {
+              "title": "必ず失敗する",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "desktop",
+                  "projectName": "desktop",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 1,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m\n    at /work/app/tests/smoke/cash-sale.test.ts:9:36",
+                        "location": {
+                          "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                          "column": 36,
+                          "line": 9
+                        },
+                        "snippet": " \u001b[90m  7 |\u001b[39m   test\u001b[33m.\u001b[39mskip(\u001b[32m\"飛ばす試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n \u001b[90m  8 |\u001b[39m   test\u001b[33m.\u001b[39mfixme(\u001b[32m\"直すまで流さない試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m  9 |\u001b[39m   test(\u001b[32m\"必ず失敗する\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m { expect(\u001b[35m1\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m2\u001b[39m)\u001b[33m;\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                    \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 10 |\u001b[39m   test(\u001b[32m\"2 回目で通る\"\u001b[39m\u001b[33m,\u001b[39m ({}\u001b[33m,\u001b[39m info) \u001b[33m=>\u001b[39m { \u001b[36mconst\u001b[39m f \u001b[33m=\u001b[39m info\u001b[33m.\u001b[39mproject\u001b[33m.\u001b[39mname \u001b[33m+\u001b[39m \u001b[32m\".flag\"\u001b[39m\u001b[33m;\u001b[39m \u001b[36mif\u001b[39m (\u001b[33m!\u001b[39mexistsSync(f)) { writeFileSync(f\u001b[33m,\u001b[39m \u001b[32m\"\"\u001b[39m)\u001b[33m;\u001b[39m \u001b[36mthrow\u001b[39m \u001b[36mnew\u001b[39m \u001b[33mError\u001b[39m(\u001b[32m\"1 回目\"\u001b[39m)\u001b[33m;\u001b[39m } })\u001b[33m;\u001b[39m\n \u001b[90m 11 |\u001b[39m   test\u001b[33m.\u001b[39mdescribe(\u001b[32m\"入れ子\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m { test(\u001b[32m\"入れ子の中の試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 12 |\u001b[39m })\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                            "column": 36,
+                            "line": 9
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m\n\n   7 |   test.skip(\"飛ばす試験\", () => {});\n   8 |   test.fixme(\"直すまで流さない試験\", () => {});\n>  9 |   test(\"必ず失敗する\", () => { expect(1).toBe(2); });\n     |                                    ^\n  10 |   test(\"2 回目で通る\", ({}, info) => { const f = info.project.name + \".flag\"; if (!existsSync(f)) { writeFileSync(f, \"\"); throw new Error(\"1 回目\"); } });\n  11 |   test.describe(\"入れ子\", () => { test(\"入れ子の中の試験\", () => {}); });\n  12 | });\n    at /work/app/tests/smoke/cash-sale.test.ts:9:36"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-16T13:06:40.116Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/work/app/test-results/cash-sale-現金販売の会計-必ず失敗する-desktop/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                        "column": 36,
+                        "line": 9
+                      }
+                    },
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 4,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m\n    at /work/app/tests/smoke/cash-sale.test.ts:9:36",
+                        "location": {
+                          "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                          "column": 36,
+                          "line": 9
+                        },
+                        "snippet": " \u001b[90m  7 |\u001b[39m   test\u001b[33m.\u001b[39mskip(\u001b[32m\"飛ばす試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n \u001b[90m  8 |\u001b[39m   test\u001b[33m.\u001b[39mfixme(\u001b[32m\"直すまで流さない試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m  9 |\u001b[39m   test(\u001b[32m\"必ず失敗する\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m { expect(\u001b[35m1\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m2\u001b[39m)\u001b[33m;\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                    \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 10 |\u001b[39m   test(\u001b[32m\"2 回目で通る\"\u001b[39m\u001b[33m,\u001b[39m ({}\u001b[33m,\u001b[39m info) \u001b[33m=>\u001b[39m { \u001b[36mconst\u001b[39m f \u001b[33m=\u001b[39m info\u001b[33m.\u001b[39mproject\u001b[33m.\u001b[39mname \u001b[33m+\u001b[39m \u001b[32m\".flag\"\u001b[39m\u001b[33m;\u001b[39m \u001b[36mif\u001b[39m (\u001b[33m!\u001b[39mexistsSync(f)) { writeFileSync(f\u001b[33m,\u001b[39m \u001b[32m\"\"\u001b[39m)\u001b[33m;\u001b[39m \u001b[36mthrow\u001b[39m \u001b[36mnew\u001b[39m \u001b[33mError\u001b[39m(\u001b[32m\"1 回目\"\u001b[39m)\u001b[33m;\u001b[39m } })\u001b[33m;\u001b[39m\n \u001b[90m 11 |\u001b[39m   test\u001b[33m.\u001b[39mdescribe(\u001b[32m\"入れ子\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m { test(\u001b[32m\"入れ子の中の試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 12 |\u001b[39m })\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                            "column": 36,
+                            "line": 9
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m\n\n   7 |   test.skip(\"飛ばす試験\", () => {});\n   8 |   test.fixme(\"直すまで流さない試験\", () => {});\n>  9 |   test(\"必ず失敗する\", () => { expect(1).toBe(2); });\n     |                                    ^\n  10 |   test(\"2 回目で通る\", ({}, info) => { const f = info.project.name + \".flag\"; if (!existsSync(f)) { writeFileSync(f, \"\"); throw new Error(\"1 回目\"); } });\n  11 |   test.describe(\"入れ子\", () => { test(\"入れ子の中の試験\", () => {}); });\n  12 | });\n    at /work/app/tests/smoke/cash-sale.test.ts:9:36"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2026-12-16T13:06:40.318Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/work/app/test-results/cash-sale-現金販売の会計-必ず失敗する-desktop-retry1/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                        "column": 36,
+                        "line": 9
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                },
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile",
+                  "projectName": "mobile",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 1,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m\n    at /work/app/tests/smoke/cash-sale.test.ts:9:36",
+                        "location": {
+                          "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                          "column": 36,
+                          "line": 9
+                        },
+                        "snippet": " \u001b[90m  7 |\u001b[39m   test\u001b[33m.\u001b[39mskip(\u001b[32m\"飛ばす試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n \u001b[90m  8 |\u001b[39m   test\u001b[33m.\u001b[39mfixme(\u001b[32m\"直すまで流さない試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m  9 |\u001b[39m   test(\u001b[32m\"必ず失敗する\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m { expect(\u001b[35m1\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m2\u001b[39m)\u001b[33m;\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                    \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 10 |\u001b[39m   test(\u001b[32m\"2 回目で通る\"\u001b[39m\u001b[33m,\u001b[39m ({}\u001b[33m,\u001b[39m info) \u001b[33m=>\u001b[39m { \u001b[36mconst\u001b[39m f \u001b[33m=\u001b[39m info\u001b[33m.\u001b[39mproject\u001b[33m.\u001b[39mname \u001b[33m+\u001b[39m \u001b[32m\".flag\"\u001b[39m\u001b[33m;\u001b[39m \u001b[36mif\u001b[39m (\u001b[33m!\u001b[39mexistsSync(f)) { writeFileSync(f\u001b[33m,\u001b[39m \u001b[32m\"\"\u001b[39m)\u001b[33m;\u001b[39m \u001b[36mthrow\u001b[39m \u001b[36mnew\u001b[39m \u001b[33mError\u001b[39m(\u001b[32m\"1 回目\"\u001b[39m)\u001b[33m;\u001b[39m } })\u001b[33m;\u001b[39m\n \u001b[90m 11 |\u001b[39m   test\u001b[33m.\u001b[39mdescribe(\u001b[32m\"入れ子\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m { test(\u001b[32m\"入れ子の中の試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 12 |\u001b[39m })\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                            "column": 36,
+                            "line": 9
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m\n\n   7 |   test.skip(\"飛ばす試験\", () => {});\n   8 |   test.fixme(\"直すまで流さない試験\", () => {});\n>  9 |   test(\"必ず失敗する\", () => { expect(1).toBe(2); });\n     |                                    ^\n  10 |   test(\"2 回目で通る\", ({}, info) => { const f = info.project.name + \".flag\"; if (!existsSync(f)) { writeFileSync(f, \"\"); throw new Error(\"1 回目\"); } });\n  11 |   test.describe(\"入れ子\", () => { test(\"入れ子の中の試験\", () => {}); });\n  12 | });\n    at /work/app/tests/smoke/cash-sale.test.ts:9:36"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-16T13:06:40.116Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/work/app/test-results/cash-sale-現金販売の会計-必ず失敗する-mobile/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                        "column": 36,
+                        "line": 9
+                      }
+                    },
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 3,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m\n    at /work/app/tests/smoke/cash-sale.test.ts:9:36",
+                        "location": {
+                          "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                          "column": 36,
+                          "line": 9
+                        },
+                        "snippet": " \u001b[90m  7 |\u001b[39m   test\u001b[33m.\u001b[39mskip(\u001b[32m\"飛ばす試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n \u001b[90m  8 |\u001b[39m   test\u001b[33m.\u001b[39mfixme(\u001b[32m\"直すまで流さない試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m  9 |\u001b[39m   test(\u001b[32m\"必ず失敗する\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m { expect(\u001b[35m1\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m2\u001b[39m)\u001b[33m;\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                    \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 10 |\u001b[39m   test(\u001b[32m\"2 回目で通る\"\u001b[39m\u001b[33m,\u001b[39m ({}\u001b[33m,\u001b[39m info) \u001b[33m=>\u001b[39m { \u001b[36mconst\u001b[39m f \u001b[33m=\u001b[39m info\u001b[33m.\u001b[39mproject\u001b[33m.\u001b[39mname \u001b[33m+\u001b[39m \u001b[32m\".flag\"\u001b[39m\u001b[33m;\u001b[39m \u001b[36mif\u001b[39m (\u001b[33m!\u001b[39mexistsSync(f)) { writeFileSync(f\u001b[33m,\u001b[39m \u001b[32m\"\"\u001b[39m)\u001b[33m;\u001b[39m \u001b[36mthrow\u001b[39m \u001b[36mnew\u001b[39m \u001b[33mError\u001b[39m(\u001b[32m\"1 回目\"\u001b[39m)\u001b[33m;\u001b[39m } })\u001b[33m;\u001b[39m\n \u001b[90m 11 |\u001b[39m   test\u001b[33m.\u001b[39mdescribe(\u001b[32m\"入れ子\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m { test(\u001b[32m\"入れ子の中の試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 12 |\u001b[39m })\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                            "column": 36,
+                            "line": 9
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m\n\n   7 |   test.skip(\"飛ばす試験\", () => {});\n   8 |   test.fixme(\"直すまで流さない試験\", () => {});\n>  9 |   test(\"必ず失敗する\", () => { expect(1).toBe(2); });\n     |                                    ^\n  10 |   test(\"2 回目で通る\", ({}, info) => { const f = info.project.name + \".flag\"; if (!existsSync(f)) { writeFileSync(f, \"\"); throw new Error(\"1 回目\"); } });\n  11 |   test.describe(\"入れ子\", () => { test(\"入れ子の中の試験\", () => {}); });\n  12 | });\n    at /work/app/tests/smoke/cash-sale.test.ts:9:36"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2026-12-16T13:06:40.319Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/work/app/test-results/cash-sale-現金販売の会計-必ず失敗する-mobile-retry1/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                        "column": 36,
+                        "line": 9
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "ef19c352b64e3a43b066-239447ec0b9a01b77e01",
+              "file": "cash-sale.test.ts",
+              "line": 9,
+              "column": 3
+            },
+            {
+              "title": "2 回目で通る",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "desktop",
+                  "projectName": "desktop",
+                  "results": [
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 1,
+                      "error": {
+                        "message": "Error: 1 回目",
+                        "stack": "Error: 1 回目\n    at /work/app/tests/smoke/cash-sale.test.ts:10:124",
+                        "location": {
+                          "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                          "column": 124,
+                          "line": 10
+                        },
+                        "snippet": " \u001b[90m  8 |\u001b[39m   test\u001b[33m.\u001b[39mfixme(\u001b[32m\"直すまで流さない試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n \u001b[90m  9 |\u001b[39m   test(\u001b[32m\"必ず失敗する\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m { expect(\u001b[35m1\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m2\u001b[39m)\u001b[33m;\u001b[39m })\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 10 |\u001b[39m   test(\u001b[32m\"2 回目で通る\"\u001b[39m\u001b[33m,\u001b[39m ({}\u001b[33m,\u001b[39m info) \u001b[33m=>\u001b[39m { \u001b[36mconst\u001b[39m f \u001b[33m=\u001b[39m info\u001b[33m.\u001b[39mproject\u001b[33m.\u001b[39mname \u001b[33m+\u001b[39m \u001b[32m\".flag\"\u001b[39m\u001b[33m;\u001b[39m \u001b[36mif\u001b[39m (\u001b[33m!\u001b[39mexistsSync(f)) { writeFileSync(f\u001b[33m,\u001b[39m \u001b[32m\"\"\u001b[39m)\u001b[33m;\u001b[39m \u001b[36mthrow\u001b[39m \u001b[36mnew\u001b[39m \u001b[33mError\u001b[39m(\u001b[32m\"1 回目\"\u001b[39m)\u001b[33m;\u001b[39m } })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                                                                            \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 11 |\u001b[39m   test\u001b[33m.\u001b[39mdescribe(\u001b[32m\"入れ子\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m { test(\u001b[32m\"入れ子の中の試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 12 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 13 |\u001b[39m test(\u001b[32m\"describe の外の試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                            "column": 124,
+                            "line": 10
+                          },
+                          "message": "Error: 1 回目\n\n   8 |   test.fixme(\"直すまで流さない試験\", () => {});\n   9 |   test(\"必ず失敗する\", () => { expect(1).toBe(2); });\n> 10 |   test(\"2 回目で通る\", ({}, info) => { const f = info.project.name + \".flag\"; if (!existsSync(f)) { writeFileSync(f, \"\"); throw new Error(\"1 回目\"); } });\n     |                                                                                                                            ^\n  11 |   test.describe(\"入れ子\", () => { test(\"入れ子の中の試験\", () => {}); });\n  12 | });\n  13 | test(\"describe の外の試験\", () => {});\n    at /work/app/tests/smoke/cash-sale.test.ts:10:124"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-16T13:06:40.534Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/work/app/test-results/cash-sale-現金販売の会計-2-回目で通る-desktop/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                        "column": 124,
+                        "line": 10
+                      }
+                    },
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2026-12-16T13:06:40.743Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "flaky"
+                },
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "mobile",
+                  "projectName": "mobile",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 1,
+                      "error": {
+                        "message": "Error: 1 回目",
+                        "stack": "Error: 1 回目\n    at /work/app/tests/smoke/cash-sale.test.ts:10:124",
+                        "location": {
+                          "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                          "column": 124,
+                          "line": 10
+                        },
+                        "snippet": " \u001b[90m  8 |\u001b[39m   test\u001b[33m.\u001b[39mfixme(\u001b[32m\"直すまで流さない試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n \u001b[90m  9 |\u001b[39m   test(\u001b[32m\"必ず失敗する\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m { expect(\u001b[35m1\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m2\u001b[39m)\u001b[33m;\u001b[39m })\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 10 |\u001b[39m   test(\u001b[32m\"2 回目で通る\"\u001b[39m\u001b[33m,\u001b[39m ({}\u001b[33m,\u001b[39m info) \u001b[33m=>\u001b[39m { \u001b[36mconst\u001b[39m f \u001b[33m=\u001b[39m info\u001b[33m.\u001b[39mproject\u001b[33m.\u001b[39mname \u001b[33m+\u001b[39m \u001b[32m\".flag\"\u001b[39m\u001b[33m;\u001b[39m \u001b[36mif\u001b[39m (\u001b[33m!\u001b[39mexistsSync(f)) { writeFileSync(f\u001b[33m,\u001b[39m \u001b[32m\"\"\u001b[39m)\u001b[33m;\u001b[39m \u001b[36mthrow\u001b[39m \u001b[36mnew\u001b[39m \u001b[33mError\u001b[39m(\u001b[32m\"1 回目\"\u001b[39m)\u001b[33m;\u001b[39m } })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                                                                                                            \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 11 |\u001b[39m   test\u001b[33m.\u001b[39mdescribe(\u001b[32m\"入れ子\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m { test(\u001b[32m\"入れ子の中の試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 12 |\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m 13 |\u001b[39m test(\u001b[32m\"describe の外の試験\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                            "column": 124,
+                            "line": 10
+                          },
+                          "message": "Error: 1 回目\n\n   8 |   test.fixme(\"直すまで流さない試験\", () => {});\n   9 |   test(\"必ず失敗する\", () => { expect(1).toBe(2); });\n> 10 |   test(\"2 回目で通る\", ({}, info) => { const f = info.project.name + \".flag\"; if (!existsSync(f)) { writeFileSync(f, \"\"); throw new Error(\"1 回目\"); } });\n     |                                                                                                                            ^\n  11 |   test.describe(\"入れ子\", () => { test(\"入れ子の中の試験\", () => {}); });\n  12 | });\n  13 | test(\"describe の外の試験\", () => {});\n    at /work/app/tests/smoke/cash-sale.test.ts:10:124"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2026-12-16T13:06:40.534Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/work/app/test-results/cash-sale-現金販売の会計-2-回目で通る-mobile/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/work/app/tests/smoke/cash-sale.test.ts",
+                        "column": 124,
+                        "line": 10
+                      }
+                    },
+                    {
+                      "workerIndex": 7,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 1,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2026-12-16T13:06:40.747Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "flaky"
+                }
+              ],
+              "id": "ef19c352b64e3a43b066-28f84bd1207375f09b19",
+              "file": "cash-sale.test.ts",
+              "line": 10,
+              "column": 3
+            }
+          ],
+          "suites": [
+            {
+              "title": "入れ子",
+              "file": "cash-sale.test.ts",
+              "line": 11,
+              "column": 8,
+              "specs": [
+                {
+                  "title": "入れ子の中の試験",
+                  "ok": true,
+                  "tags": [],
+                  "tests": [
+                    {
+                      "timeout": 30000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "desktop",
+                      "projectName": "desktop",
+                      "results": [
+                        {
+                          "workerIndex": 6,
+                          "parallelIndex": 0,
+                          "status": "passed",
+                          "duration": 0,
+                          "errors": [],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-12-16T13:06:40.758Z",
+                          "annotations": [],
+                          "attachments": []
+                        }
+                      ],
+                      "status": "expected"
+                    },
+                    {
+                      "timeout": 30000,
+                      "annotations": [],
+                      "expectedStatus": "passed",
+                      "projectId": "mobile",
+                      "projectName": "mobile",
+                      "results": [
+                        {
+                          "workerIndex": 7,
+                          "parallelIndex": 1,
+                          "status": "passed",
+                          "duration": 0,
+                          "errors": [],
+                          "stdout": [],
+                          "stderr": [],
+                          "retry": 0,
+                          "startTime": "2026-12-16T13:06:40.762Z",
+                          "annotations": [],
+                          "attachments": []
+                        }
+                      ],
+                      "status": "expected"
+                    }
+                  ],
+                  "id": "ef19c352b64e3a43b066-5d5232051c8ccce6b3aa",
+                  "file": "cash-sale.test.ts",
+                  "line": 11,
+                  "column": 32
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2026-12-16T13:06:39.891Z",
+    "duration": 886.258,
+    "expected": 12,
+    "skipped": 4,
+    "unexpected": 2,
+    "flaky": 2
+  }
+}

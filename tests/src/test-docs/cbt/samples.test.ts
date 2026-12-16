@@ -1,8 +1,15 @@
 import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { parseCbtReportConfig } from "../../../../src/test-docs/cbt/config.js";
 import { readContractsDocument } from "../../../../src/test-docs/cbt/contracts.js";
+import { loadMatchContext } from "../../../../src/test-docs/cbt/match-context.js";
+import { matchCbt } from "../../../../src/test-docs/cbt/match.js";
 import { isManualRow } from "../../../../src/test-docs/cbt/placement.js";
 import { readSmokeDocument } from "../../../../src/test-docs/cbt/smoke.js";
+import type { InventoryTest, TestPlacement } from "../../../../src/test-docs/cbt/types.js";
+import { readRequirementDocument } from "../../../../src/test-docs/requirements.js";
 
 const SAMPLES = new URL("../../../../docs/ja/specdojo/samples/", import.meta.url);
 
@@ -58,5 +65,96 @@ describe("CBT samples", () => {
       placement: { path: "tests/smoke/cash-sale.test.ts" },
       describe: "現金販売を確定して記録を照合する",
     });
+  });
+
+  it("matches the samples with one test for every contract and journey", () => {
+    const root = fileURLToPath(new URL("../../../../", import.meta.url));
+    const samples = "docs/ja/specdojo/samples";
+    const config = parseCbtReportConfig(
+      `kind: cbt-report
+version: 1
+contracts: ${samples}/cbt-contracts-sample.md
+smoke: ${samples}/cbt-smoke-sample.md
+documents: [${samples}/]
+requirements:
+  - path: ${samples}/bac-sample.md
+  - path: ${samples}/sac-sample.md
+    item_pattern: 'SAC-PERF-\\d+'
+test_files: ["no-such-directory/*.test.ts"]
+inventories: [{ path: inventory.json }]
+manual_records: records/manual-tests/
+suites:
+  - { name: own, stage: 自分の契約のテスト, environments: [ci], runs: reports/own/ }
+  - { name: partner, stage: 相手の契約のテスト, environments: [ci], runs: reports/partner/ }
+  - { name: scenario, stage: シナリオの契約のテスト, environments: [ci], runs: reports/scenario/ }
+  - { name: release, stage: シナリオの契約のテスト, frequency: リリース前, in_scope: false }
+  - { name: consistency, stage: 契約の整合, evidence: external }
+  - { name: smoke, stage: 導通テスト, environments: [store], runs: reports/smoke/ }
+out_dir: reports/cbt/
+`,
+      "cbt.yaml",
+    );
+    const contracts = readContractsDocument(
+      readSample("cbt-contracts-sample.md"),
+      config.contracts,
+    );
+    const smoke = readSmokeDocument(readSample("cbt-smoke-sample.md"), config.smoke!);
+    const testAt = (placement: TestPlacement, describeName: string): InventoryTest => ({
+      file: placement.kind === "directory" ? `${placement.path}a.test.ts` : placement.path,
+      titlePath: [describeName, "ケース"],
+      project: null,
+      line: 1,
+      mode: "run",
+      retry: 0,
+      tags: [],
+    });
+    const tests = [
+      ...contracts.rows
+        .filter((row) => row.stage !== "契約の整合" && !isManualRow(row, config.manualRecords))
+        .map((row) => testAt(row.placement, row.contractKey)),
+      ...smoke.rows.map((row) => testAt(row.placement, row.describe!)),
+    ];
+    const result = matchCbt({
+      config,
+      contracts,
+      smoke,
+      requirements: config.requirements.map((source) =>
+        readRequirementDocument(readFileSync(path.join(root, source.path), "utf8"), {
+          ...source,
+          population: true,
+          items: null,
+        }),
+      ),
+      inventories: [
+        {
+          path: "inventory.json",
+          tool: { name: "vitest", version: "5.1.2" },
+          commit: "a".repeat(40),
+          dirty: false,
+          tests,
+        },
+      ],
+      context: {
+        ...loadMatchContext(root, config),
+        manualRecordFiles: ["records/manual-tests/receipt-print-paper-out.md"],
+      },
+    });
+
+    // 商品マスタの取得の I/F 仕様は sample に未同梱で、正本の箇所も未確定。
+    expect(result.findings.map((finding) => finding.kind)).toEqual([
+      "unknown-source",
+      "undecided-source",
+    ]);
+    expect(
+      result.contracts.filter((match) => match.tests.length !== 1).map((match) => match.state),
+    ).toEqual(["external", "decided"]);
+    expect(result.journeys.map((match) => match.tests.length)).toEqual(smoke.rows.map(() => 1));
+    expect(result.requirements.map((match) => [match.itemId, match.rows.length])).toEqual([
+      ["BAC-01", 1],
+      ["BAC-02", 1],
+      ["BAC-03", 1],
+      ["SAC-PERF-01", 1],
+      ["SAC-PERF-02", 1],
+    ]);
   });
 });

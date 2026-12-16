@@ -5,6 +5,9 @@ import type { RequirementSource } from "../types.js";
 // 導通テストの段の名前。この段の suites は道筋の表（`smoke`）と結ぶ。
 export const SMOKE_STAGE = "導通テスト";
 
+// シナリオの契約のテストの段の名前。要求の ID の tag は、この段の行のテストにだけ付ける。
+export const SCENARIO_STAGE = "シナリオの契約のテスト";
+
 export type SuiteEvidence = "tests" | "external";
 
 export interface CbtSuite {
@@ -137,7 +140,8 @@ export interface SmokeDocument {
   findings: CbtFinding[];
 }
 
-// 診断の種別（PJR-6FRM「照合と診断」）。段 1 では表から読めるものだけを出す。
+// 診断の種別（PJR-6FRM「照合と診断」）。表から読めるものは段 1 の読み手が、照合で分かるものは段 3 の
+// match.ts が出す。`requirement-unlisted`（母集団にも外すにもない要求の項目）は段 3 で足した。
 export const CBT_FINDING_KINDS = [
   "unknown-source",
   "unknown-id",
@@ -157,6 +161,7 @@ export const CBT_FINDING_KINDS = [
   "req-tag-mismatch",
   "out-of-population",
   "undecided-source",
+  "requirement-unlisted",
 ] as const;
 
 export type CbtFindingKind = (typeof CBT_FINDING_KINDS)[number];
@@ -166,6 +171,7 @@ export const CBT_NON_FAILING_KINDS: readonly CbtFindingKind[] = [
   "req-tag-mismatch",
   "out-of-population",
   "undecided-source",
+  "requirement-unlisted",
 ];
 
 export const CBT_DEFAULT_FAIL_ON: readonly CbtFindingKind[] = CBT_FINDING_KINDS.filter(
@@ -175,8 +181,13 @@ export const CBT_DEFAULT_FAIL_ON: readonly CbtFindingKind[] = CBT_FINDING_KINDS.
 export interface CbtFinding {
   kind: CbtFindingKind;
   message: string;
-  // 直す入力（文書の行、テストのファイルと行）。
-  at: SourceLocation;
+  // 直す入力（文書の行、テストのファイルと行）。行の分からないもの（収集一覧にないファイルなど）は null。
+  at: FindingLocation;
+}
+
+export interface FindingLocation {
+  path: string;
+  line: number | null;
 }
 
 // テストの収集一覧（道具によらない形、`specdojo-test-inventory` の版 1。値の正本は test-inventory.schema.yaml）。

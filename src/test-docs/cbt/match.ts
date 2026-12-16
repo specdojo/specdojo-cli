@@ -1,0 +1,566 @@
+// CBT 向けの派生レポートの照合と診断（PJR-6FRM の段 3）。収集一覧のテストを、契約一覧・道筋の表・
+// 要求（母集団を含む）と照合する。実行レポートとの結合と結果は段 4、出力は段 5 で行う。
+// ファイルは読まない。リポジトリから分かる事実は match-context.ts が集める。
+
+import path from "node:path";
+import { codeSpans } from "../markdown.js";
+import { matchesTestPath } from "../paths.js";
+import { DEFAULT_ITEM_PATTERN, indexRequirementDocuments } from "../requirements.js";
+import { parseRequirementTag, requirementKey } from "../tags.js";
+import type { RequirementDocument } from "../types.js";
+import { cbtFail, CbtInputError } from "./errors.js";
+import type { CbtMatchContext } from "./match-context.js";
+import { isManualRow, topDescribe } from "./placement.js";
+import { locationText } from "./table.js";
+import {
+  CBT_FINDING_KINDS,
+  SCENARIO_STAGE,
+  SMOKE_STAGE,
+  type CbtFinding,
+  type CbtFindingKind,
+  type CbtReportConfig,
+  type CbtSuite,
+  type ContractRow,
+  type ContractsDocument,
+  type FindingLocation,
+  type InventoryTest,
+  type JourneyRow,
+  type PopulationRow,
+  type SmokeDocument,
+  type TestInventory,
+} from "./types.js";
+
+// 行の状態。`no_suite`・`out_of_scope`・`external` の行は合格に数えない。
+// 設計の 4 つ（decided・undecided・out_of_scope・external）に、suites に結べない `no_suite` を足した。
+export type CbtRowState = "decided" | "undecided" | "out_of_scope" | "external" | "no_suite";
+
+export interface CbtRowBinding {
+  // 結んだ suites の名前。結べなければ null。
+  suite: string | null;
+  state: CbtRowState;
+  // テストの結果を、この行の合格に数えるか。人が行うテストの記録の行は、結果の読み方を決めるまで数えない。
+  counted: boolean;
+}
+
+export interface ContractMatch extends CbtRowBinding {
+  row: ContractRow;
+  // 置き場と最上位の `describe` が合い、ほかの行に当たらないテスト（ファイル・行・名前の順）。
+  tests: InventoryTest[];
+  // 人が行うテストの記録（K-01）。記録で確かめる行でなければ null。
+  record: { path: string; exists: boolean } | null;
+}
+
+export interface JourneyMatch extends CbtRowBinding {
+  row: JourneyRow;
+  tests: InventoryTest[];
+}
+
+// 母集団の要求の項目ごとの、シナリオの契約の行と、その要求の tag を持つシナリオの契約のテスト。
+export interface RequirementMatch {
+  // 要求文書の `specdojo.id`（母集団の表と正本に書く形）と、tag に書く短縮 ID。
+  document: string;
+  docId: string;
+  itemId: string;
+  summary: string;
+  rows: ContractRow[];
+  tests: InventoryTest[];
+}
+
+export interface CbtMatchInput {
+  config: CbtReportConfig;
+  contracts: ContractsDocument;
+  smoke: SmokeDocument | null;
+  requirements: RequirementDocument[];
+  inventories: TestInventory[];
+  context: CbtMatchContext;
+}
+
+export interface CbtMatchResult {
+  // 契約と道筋は文書の順。
+  contracts: ContractMatch[];
+  journeys: JourneyMatch[];
+  // 設定の要求文書の順、その中は文書の項目の順。
+  requirements: RequirementMatch[];
+  // 表の読み手の診断を含む。直す入力のパス・行・種別の順。
+  findings: CbtFinding[];
+}
+
+const REQUIREMENT_TAG_LIKE = /^@req(?:$|[:\s])/;
+
+function compareText(left: string, right: string): number {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
+function testName(test: InventoryTest): string {
+  return test.titlePath.join(" > ");
+}
+
+// テストはファイル・行・名前の順に固定する。行のないテストはファイルの最後に置く。
+export function compareTests(left: InventoryTest, right: InventoryTest): number {
+  return (
+    compareText(left.file, right.file) ||
+    (left.line ?? Number.MAX_SAFE_INTEGER) - (right.line ?? Number.MAX_SAFE_INTEGER) ||
+    compareText(testName(left), testName(right)) ||
+    compareText(left.project ?? "", right.project ?? "")
+  );
+}
+
+function compareFindings(left: CbtFinding, right: CbtFinding): number {
+  return (
+    compareText(left.at.path, right.at.path) ||
+    (left.at.line ?? 0) - (right.at.line ?? 0) ||
+    CBT_FINDING_KINDS.indexOf(left.kind) - CBT_FINDING_KINDS.indexOf(right.kind) ||
+    compareText(left.message, right.message)
+  );
+}
+
+function testAt(test: InventoryTest): FindingLocation {
+  return { path: test.file, line: test.line };
+}
+
+function testLabel(test: InventoryTest): string {
+  const project = test.project === null ? "" : ` [${test.project}]`;
+  return `test "${testName(test)}"${project}`;
+}
+
+function asInputError<T>(read: () => T): T {
+  try {
+    return read();
+  } catch (error) {
+    if (error instanceof CbtInputError) throw error;
+    const message = error instanceof Error ? error.message : String(error);
+    throw new CbtInputError(message, { cause: error });
+  }
+}
+
+interface RequirementIndex {
+  // tag の短縮 ID（`docId`）で引く。
+  byDocId: Map<string, RequirementDocument>;
+  // 母集団の表と正本の文書 ID（`specdojo.id` の全体、`fullId`）で引く。
+  byFullId: Map<string, RequirementDocument>;
+  itemPatterns: Map<RequirementDocument, RegExp>;
+  // 母集団の項目（`docId:itemId`）と、それを挙げた母集団の表の行。
+  population: Map<string, PopulationRow>;
+  excluded: Set<string>;
+}
+
+function indexRequirements(input: CbtMatchInput): RequirementIndex {
+  const { config, contracts, requirements } = input;
+  const byDocId = asInputError(() =>
+    indexRequirementDocuments(
+      requirements,
+      `set a different id in requirements of ${config.configPath}`,
+    ),
+  );
+  const byFullId = new Map<string, RequirementDocument>();
+  const itemPatterns = new Map<RequirementDocument, RegExp>();
+  for (const document of requirements) {
+    const other = byFullId.get(document.fullId);
+    if (other !== undefined) {
+      cbtFail(
+        document.path,
+        `requirement document ${document.fullId} is also ${other.path}; the population table cannot tell them apart`,
+      );
+    }
+    byFullId.set(document.fullId, document);
+    const source = config.requirements.find((entry) => entry.path === document.path);
+    itemPatterns.set(document, new RegExp(`^(?:${source?.itemPattern ?? DEFAULT_ITEM_PATTERN})$`));
+  }
+  const population = new Map<string, PopulationRow>();
+  const excluded = new Set<string>();
+  if (requirements.length > 0 && contracts.population === null) {
+    cbtFail(
+      contracts.path,
+      "概要 has no population table (要求の文書, 項目, 扱い, 理由), but requirements are configured",
+    );
+  }
+  for (const row of contracts.population ?? []) {
+    const context = locationText(row.at);
+    const document = byFullId.get(row.document);
+    if (document === undefined) {
+      cbtFail(
+        context,
+        `要求の文書 ${row.document} is not a requirement document in ${config.configPath}; add its path to requirements (the population table uses the whole specdojo.id)`,
+      );
+    }
+    const itemIds = row.items ?? document.items.map((item) => item.itemId);
+    for (const itemId of itemIds) {
+      if (!document.items.some((item) => item.itemId === itemId)) {
+        cbtFail(context, `項目 ${itemId} is not in ${document.path}`);
+      }
+      const key = requirementKey({ docId: document.docId, itemId });
+      if (row.treatment === "母集団") population.set(key, row);
+      else excluded.add(key);
+    }
+  }
+  return { byDocId, byFullId, itemPatterns, population, excluded };
+}
+
+function findSuite(
+  suites: readonly CbtSuite[],
+  stage: string,
+  frequency: string | null,
+): CbtSuite | null {
+  return suites.find((suite) => suite.stage === stage && suite.frequency === frequency) ?? null;
+}
+
+function bindSuite(suite: CbtSuite | null, undecided: boolean, manual: boolean): CbtRowBinding {
+  if (suite === null) return { suite: null, state: "no_suite", counted: false };
+  const state: CbtRowState =
+    suite.evidence === "external"
+      ? "external"
+      : !suite.inScope
+        ? "out_of_scope"
+        : undecided
+          ? "undecided"
+          : "decided";
+  return {
+    suite: suite.name,
+    state,
+    counted: (state === "decided" || state === "undecided") && !manual,
+  };
+}
+
+function stageLabel(stage: string, frequency: string | null): string {
+  return frequency === null ? stage : `${stage}（${frequency}）`;
+}
+
+type TestSide = "contract" | "journey" | "internal";
+
+interface TestPlacementResult {
+  side: TestSide;
+  contract: ContractRow | null;
+  journey: JourneyRow | null;
+}
+
+class FindingList {
+  readonly items: CbtFinding[] = [];
+
+  add(kind: CbtFindingKind, message: string, at: FindingLocation): void {
+    this.items.push({ kind, message, at });
+  }
+}
+
+// 置き場と最上位の `describe` で、表の 1 行に結ぶ。結べなければ診断を足して null を返す。
+function bindToTable<
+  Row extends { placement: { path: string }; at: { path: string; line: number } },
+>(
+  test: InventoryTest,
+  rows: readonly Row[],
+  nameOf: (row: Row) => string | null,
+  table: string,
+  findings: FindingList,
+): Row | null {
+  const describe = topDescribe(test);
+  if (describe === null) {
+    findings.add("unlisted-test", `${testLabel(test)} is outside any describe`, testAt(test));
+    return null;
+  }
+  const named = rows.filter((row) => nameOf(row) === describe);
+  if (named.length === 0) {
+    findings.add(
+      "unlisted-test",
+      `${testLabel(test)}: describe ${describe} is not in the ${table}`,
+      testAt(test),
+    );
+    return null;
+  }
+  const placed = named.filter((row) => matchesTestPath(test.file, row.placement.path));
+  if (placed.length === 0) {
+    const places = named.map((row) => `${row.placement.path} (${locationText(row.at)})`);
+    findings.add(
+      "misplaced-test",
+      `${testLabel(test)}: describe ${describe} belongs to ${places.join(", ")}`,
+      testAt(test),
+    );
+    return null;
+  }
+  if (placed.length > 1) {
+    findings.add(
+      "ambiguous-contract",
+      `${testLabel(test)} matches more than one row: ${placed.map((row) => locationText(row.at)).join(", ")}`,
+      testAt(test),
+    );
+    return null;
+  }
+  return placed[0];
+}
+
+// 収集一覧のテストを、契約一覧・道筋の表・要求と照合し、診断を返す。
+// 入力の誤り（母集団の表の文書が要求にない、短縮 ID の衝突など）は検査不能（CbtInputError）とする。
+export function matchCbt(input: CbtMatchInput): CbtMatchResult {
+  const { config, contracts, smoke, context } = input;
+  const findings = new FindingList();
+  const requirements = indexRequirements(input);
+  const journeyRows = smoke?.rows ?? [];
+  const tests = input.inventories.flatMap((inventory) => inventory.tests).sort(compareTests);
+
+  // 1. テストを、導通テストの置き場なら道筋の表だけ、それ以外は契約一覧だけと結ぶ。
+  const placements = new Map<InventoryTest, TestPlacementResult>();
+  for (const test of tests) {
+    if (config.internalTests !== null && matchesTestPath(test.file, config.internalTests)) {
+      placements.set(test, { side: "internal", contract: null, journey: null });
+    } else if (journeyRows.some((row) => matchesTestPath(test.file, row.placement.path))) {
+      const journey = bindToTable(
+        test,
+        journeyRows,
+        (row) => row.describe,
+        `smoke table ${smoke!.path}`,
+        findings,
+      );
+      placements.set(test, { side: "journey", contract: null, journey });
+    } else {
+      const contract = bindToTable(
+        test,
+        contracts.rows,
+        (row) => row.contractKey,
+        `contracts ${contracts.path}`,
+        findings,
+      );
+      placements.set(test, { side: "contract", contract, journey: null });
+    }
+  }
+
+  // 2. 契約の行の正本と要求の項目。
+  const knownDocuments = new Set([...context.documentIds, ...requirements.byFullId.keys()]);
+  const documentFiles = new Set(context.documentFiles);
+  const documentNames = new Set(context.documentFiles.map((file) => path.posix.basename(file)));
+  const rowItems = new Map<ContractRow, { document: RequirementDocument; itemIds: string[] }>();
+  for (const row of contracts.rows) {
+    const { document } = row.source;
+    if (document === null) continue;
+    const requirement = requirements.byFullId.get(document);
+    if (
+      requirement === undefined &&
+      !knownDocuments.has(document) &&
+      !documentFiles.has(document) &&
+      !documentNames.has(document)
+    ) {
+      findings.add(
+        "unknown-source",
+        `contract ${row.contractKey}: 正本 ${document} is not a document in documents of ${config.configPath}`,
+        row.at,
+      );
+    }
+    if (requirement === undefined) continue;
+    const pattern = requirements.itemPatterns.get(requirement)!;
+    const itemIds: string[] = [];
+    for (const span of codeSpans(row.source.location).filter((text) => pattern.test(text))) {
+      if (requirement.items.some((item) => item.itemId === span)) itemIds.push(span);
+      else {
+        findings.add(
+          "unknown-id",
+          `contract ${row.contractKey}: 正本 ${document} has no item ${span}`,
+          row.at,
+        );
+      }
+    }
+    rowItems.set(row, { document: requirement, itemIds });
+  }
+
+  // 3. 要求の tag。
+  const taggedTests = new Map<string, InventoryTest[]>();
+  for (const test of tests) {
+    const placement = placements.get(test)!;
+    const tags = test.tags.filter((tag) => REQUIREMENT_TAG_LIKE.test(tag));
+    for (const tag of tags) {
+      const ref = parseRequirementTag(tag);
+      const document = ref === null ? undefined : requirements.byDocId.get(ref.docId);
+      if (ref === null) {
+        findings.add(
+          "unknown-id",
+          `${testLabel(test)}: tag ${tag} is not @req:<document>:<item>`,
+          testAt(test),
+        );
+      } else if (document === undefined) {
+        findings.add(
+          "unknown-id",
+          `${testLabel(test)}: tag ${tag} refers to an unknown requirement document ${ref.docId}`,
+          testAt(test),
+        );
+      } else if (!document.items.some((item) => item.itemId === ref.itemId)) {
+        findings.add(
+          "unknown-id",
+          `${testLabel(test)}: tag ${tag} refers to an unknown item ${ref.itemId} of ${document.fullId}`,
+          testAt(test),
+        );
+      } else if (!requirements.population.has(requirementKey(ref))) {
+        findings.add(
+          "out-of-population",
+          `${testLabel(test)}: tag ${tag} refers to a requirement outside the population of ${contracts.path}`,
+          testAt(test),
+        );
+      }
+      const contract = placement.contract;
+      const scenario = contract !== null && contract.stage === SCENARIO_STAGE;
+      // 契約の側で結べなかったテストは、段が分からないため置き場の誤りを示さない（別の診断で止まる）。
+      if (!scenario && (placement.side !== "contract" || contract !== null)) {
+        findings.add(
+          "req-tag-misplaced",
+          `${testLabel(test)}: tag ${tag} is only for tests of ${SCENARIO_STAGE}`,
+          testAt(test),
+        );
+        continue;
+      }
+      if (!scenario || document === undefined || ref === null) continue;
+      if (!document.items.some((item) => item.itemId === ref.itemId)) continue;
+      const key = requirementKey(ref);
+      const tagged = taggedTests.get(key) ?? [];
+      if (requirements.population.has(key) && !tagged.includes(test)) {
+        taggedTests.set(key, [...tagged, test]);
+      }
+      if (contract.source.document === null) continue;
+      const source = rowItems.get(contract);
+      if (
+        source === undefined ||
+        source.document !== document ||
+        (source.itemIds.length > 0 && !source.itemIds.includes(ref.itemId))
+      ) {
+        findings.add(
+          "req-tag-mismatch",
+          `${testLabel(test)}: tag ${tag} differs from 正本 of contract ${contract.contractKey} (${locationText(contract.at)})`,
+          testAt(test),
+        );
+      }
+    }
+  }
+
+  // 4. 契約の行。
+  const manualRecordFiles = new Set(context.manualRecordFiles);
+  const contractMatches = contracts.rows.map((row): ContractMatch => {
+    const suite = findSuite(config.suites, row.stage, row.frequency);
+    if (suite === null) {
+      findings.add(
+        "no-suite",
+        `contract ${row.contractKey}: 段 ${stageLabel(row.stage, row.frequency)} has no suite in ${config.configPath}`,
+        row.at,
+      );
+    }
+    const manual = isManualRow(row, config.manualRecords);
+    const record = manual
+      ? { path: row.placement.path, exists: manualRecordFiles.has(row.placement.path) }
+      : null;
+    const bound = tests.filter((test) => placements.get(test)!.contract === row);
+    const checked = !row.source.undecided && suite?.evidence !== "external";
+    if (checked && bound.length === 0 && record?.exists !== true) {
+      const what = record === null ? "no collected test" : `no record ${record.path}`;
+      findings.add(
+        "contract-untested",
+        `contract ${row.contractKey} has ${what} at ${row.placement.path}`,
+        row.at,
+      );
+    }
+    return { row, ...bindSuite(suite, row.source.undecided, manual), tests: bound, record };
+  });
+  const recordedPaths = new Set(
+    contractMatches.flatMap((match) => (match.record === null ? [] : [match.record.path])),
+  );
+  for (const file of context.manualRecordFiles) {
+    if (!recordedPaths.has(file)) {
+      findings.add(
+        "unlisted-test",
+        `record ${file} is not the テストの置き場 of any contract in ${contracts.path}`,
+        { path: file, line: null },
+      );
+    }
+  }
+
+  // 5. 道筋の行。
+  const smokeSuite = findSuite(config.suites, SMOKE_STAGE, null);
+  const journeyMatches = journeyRows.map((row): JourneyMatch => {
+    if (smokeSuite === null) {
+      findings.add(
+        "no-suite",
+        `journey: 段 ${SMOKE_STAGE} has no suite in ${config.configPath}`,
+        row.at,
+      );
+    }
+    const bound = tests.filter((test) => placements.get(test)!.journey === row);
+    if (row.describe !== null && bound.length === 0 && smokeSuite?.evidence !== "external") {
+      findings.add(
+        "journey-untested",
+        `journey ${row.describe} has no collected test at ${row.placement.path}`,
+        row.at,
+      );
+    }
+    return { row, ...bindSuite(smokeSuite, false, false), tests: bound };
+  });
+
+  // 6. 収集一覧そのもの。
+  const seen = new Map<string, InventoryTest>();
+  for (const test of tests) {
+    const key = [test.file, test.project ?? "", ...test.titlePath].join("\u0000");
+    const first = seen.get(key);
+    if (first === undefined) seen.set(key, test);
+    else {
+      findings.add(
+        "duplicate-test",
+        `${testLabel(test)} has the same name as line ${first.line ?? "-"} in ${test.file}`,
+        testAt(test),
+      );
+    }
+  }
+  const collectedFiles = new Set(tests.map((test) => test.file));
+  for (const file of context.testFiles) {
+    if (!collectedFiles.has(file)) {
+      findings.add(
+        "uncollected-file",
+        `${file} matches test_files of ${config.configPath} but has no test in the inventories`,
+        { path: file, line: null },
+      );
+    }
+  }
+
+  // 7. 要求の母集団。
+  const requirementMatches: RequirementMatch[] = [];
+  for (const document of input.requirements) {
+    for (const item of document.items) {
+      const key = requirementKey(item);
+      const populationRow = requirements.population.get(key);
+      if (populationRow === undefined) {
+        if (!requirements.excluded.has(key)) {
+          const first = contracts.population?.find((row) => row.document === document.fullId);
+          findings.add(
+            "requirement-unlisted",
+            `${document.fullId} ${item.itemId} is neither 母集団 nor 外す in the population table`,
+            { path: contracts.path, line: first?.at.line ?? null },
+          );
+        }
+        continue;
+      }
+      const rows = contracts.rows.filter((row) => {
+        const source = rowItems.get(row);
+        return (
+          row.stage === SCENARIO_STAGE &&
+          source?.document === document &&
+          source.itemIds.includes(item.itemId)
+        );
+      });
+      const covered = taggedTests.get(key) ?? [];
+      if (rows.length === 0 && covered.length === 0) {
+        findings.add(
+          "requirement-untested",
+          `${document.fullId} ${item.itemId} has no ${SCENARIO_STAGE} row or tagged test`,
+          populationRow.at,
+        );
+      }
+      requirementMatches.push({
+        document: document.fullId,
+        docId: document.docId,
+        itemId: item.itemId,
+        summary: item.summary,
+        rows,
+        tests: covered,
+      });
+    }
+  }
+
+  return {
+    contracts: contractMatches,
+    journeys: journeyMatches,
+    requirements: requirementMatches,
+    findings: [...contracts.findings, ...(smoke?.findings ?? []), ...findings.items].sort(
+      compareFindings,
+    ),
+  };
+}
