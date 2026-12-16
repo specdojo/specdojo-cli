@@ -9,6 +9,14 @@ export interface SpecSource {
   idPattern: string | null;
 }
 
+// 対象外とする範囲と、その理由。
+export interface OutOfScope {
+  target: string;
+  reason: string;
+}
+
+export type SpecTraceDocumentStatus = "draft" | "ready" | "deprecated";
+
 export interface SpecTraceConfig {
   configPath: string;
   requirements: RequirementSource[];
@@ -16,6 +24,10 @@ export interface SpecTraceConfig {
   out: string;
   id: string;
   title: string;
+  status: SpecTraceDocumentStatus;
+  // 「目的と適用範囲」に書く目的。null のときは、要求文書と仕様の範囲から定型の文を作る。
+  purpose: string | null;
+  outOfScope: OutOfScope[];
   basedOn: string[];
   context: Array<[string, string]>;
 }

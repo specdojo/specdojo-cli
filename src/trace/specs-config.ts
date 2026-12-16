@@ -1,7 +1,14 @@
 import { isRecord } from "../shared/catalog-render.js";
 import { load } from "../shared/yaml.js";
 import { readRequirementSource } from "../test-docs/config.js";
-import type { SpecSource, SpecTraceConfig } from "./specs-types.js";
+import type {
+  OutOfScope,
+  SpecSource,
+  SpecTraceConfig,
+  SpecTraceDocumentStatus,
+} from "./specs-types.js";
+
+const DOCUMENT_STATUSES: readonly SpecTraceDocumentStatus[] = ["draft", "ready", "deprecated"];
 
 function fail(context: string, message: string): never {
   throw new Error(`${context}: ${message}`);
@@ -35,6 +42,26 @@ function pairList(value: unknown, context: string): Array<[string, string]> {
       fail(`${context}.${key}`, "must be a string");
     }
     return [key, String(entry)];
+  });
+}
+
+function readStatus(value: unknown, context: string): SpecTraceDocumentStatus {
+  const text = optionalString(value, context) ?? "draft";
+  const status = DOCUMENT_STATUSES.find((entry) => entry === text);
+  if (status === undefined) fail(context, `must be one of ${DOCUMENT_STATUSES.join(", ")}`);
+  return status;
+}
+
+function readOutOfScope(value: unknown, context: string): OutOfScope[] {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) fail(context, "must be a list of target and reason");
+  return value.map((entry: unknown, index) => {
+    const at = `${context}[${index}]`;
+    if (!isRecord(entry)) fail(at, "must be a mapping of target and reason");
+    return {
+      target: requiredString(entry.target, `${at}.target`),
+      reason: requiredString(entry.reason, `${at}.reason`),
+    };
   });
 }
 
@@ -79,6 +106,9 @@ export function parseSpecTraceConfig(text: string, configPath: string): SpecTrac
     out: requiredString(parsed.out, `${configPath}: out`),
     id: optionalString(parsed.id, `${configPath}: id`) ?? "trc-requirements-to-specs",
     title: optionalString(parsed.title, `${configPath}: title`) ?? "トレーサビリティ（要求→仕様）",
+    status: readStatus(parsed.status, `${configPath}: status`),
+    purpose: optionalString(parsed.purpose, `${configPath}: purpose`)?.trim() || null,
+    outOfScope: readOutOfScope(parsed.out_of_scope, `${configPath}: out_of_scope`),
     basedOn: stringList(parsed.based_on, `${configPath}: based_on`),
     context: pairList(parsed.context, `${configPath}: context`),
   };
