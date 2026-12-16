@@ -2160,6 +2160,8 @@ npx specdojo trace specs --config docs/ja/specs/trace/trc-requirements-to-specs.
 
 設定は次の形で書きます。`requirements` の項目は `test-docs generate` の設定と同じです（`path`・`item_pattern`・`items`・`population`・`id`）。`trc-requirements-to-specs-sample` は、この例から生成した文書です（frontmatter の `id` だけが違います）。
 
+`out` は、プロジェクト直下の `controls/generated/traceability/` を推奨します。ここに置く対応表はプロジェクト固有の文書のため、`id` に `<project-id>:` を付けた値を書きます（例ではコメントにしています）。出力先は `out` で変えられます。設定のファイルは手で書くため、例では `generated/` の外に置いています。
+
 ```yaml
 requirements:
   - path: docs/ja/specs/req-2026-r1.md
@@ -2168,7 +2170,8 @@ specs:
   - path: docs/ja/specs/sales/
     id_pattern: "^(sf|bes|ifx)-"
   - docs/ja/specs/common/bes-audit-log.md
-out: docs/ja/specs/trace/trc-requirements-to-specs.md
+out: docs/ja/projects/prj-0001/controls/generated/traceability/trc-requirements-to-specs.md
+# id: prj-0001:trc-requirements-to-specs
 title: 駄菓子屋きぬや 要求と仕様の対応（初期リリース）
 status: draft
 purpose: |
