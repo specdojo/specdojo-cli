@@ -1,6 +1,7 @@
 // `specdojo orchestrator attach`（PJR-481X）。`orchestrator launch` と同じ組み立てで TUI を起動し、起動
-// だけを PTY（`node-pty`）へ替える。間隔ごとに監視の部品（`register/changes.ts`）で register の変化を
-// 数え、待ち受けのときだけ決まった 1 行の通知を bracketed paste で注入する。`node-pty` が読めないとき
+// だけを PTY（`node-pty`）へ替える。間隔ごとに監視の部品（`register/changes.ts`）を中継とは別のプロセス
+// （`attach-watch.ts`）で動かして register の変化を数え、待ち受けのときだけ決まった 1 行の通知を
+// bracketed paste で注入する。`node-pty` が読めないとき
 // と、標準入出力が端末でないときは `launch` と同じ起動に切り替える。設計は
 // specdojo:coordinator-orchestrator-guide の「register の変化の通知」。
 import { spawn } from "node:child_process";
@@ -21,6 +22,7 @@ import {
   type IdleTimings,
 } from "./attach-idle.js";
 import { NoticeScheduler, noticePaste } from "./attach-notify.js";
+import { createWatchProcess } from "./attach-watch.js";
 import {
   parseOrchestratorProvider,
   resolveOrchestratorLaunch,
@@ -106,7 +108,9 @@ interface AttachSignalProcess {
 /** 監視の部品の呼び出し口。`check` は書き込みをしない（カーソルの無い初回の位置だけを覚える）。 */
 export interface AttachMonitor {
   cursorPath?: string;
-  check(): RegisterChangesResult;
+  check(): RegisterChangesResult | Promise<RegisterChangesResult>;
+  /** 確認の途中でもすぐに片付ける。TUI が終わったときと、通知を止めたときに呼ぶ。 */
+  close?(): void;
 }
 
 export type AttachOptions = {
@@ -260,6 +264,7 @@ export async function runOrchestratorAttach(
       if (exited) return;
       exited = true;
       stopTimers();
+      monitor?.close?.();
       for (const [name, handler] of signalHandlers) signalProcess.off(name, handler);
       terminal.stdout.off?.("resize", applyResize);
       terminal.stdin.off("data", onInput);
@@ -270,14 +275,23 @@ export async function runOrchestratorAttach(
 
     if (!monitor || !detector) return;
     const activeMonitor = monitor;
-    const watch = (): void => {
+    let checking = false;
+    const watch = async (): Promise<void> => {
+      // 前の確認が終わるまで、次の確認を始めない。
+      if (checking) return;
+      checking = true;
       try {
-        scheduler.observe(activeMonitor.check(), now());
+        const result = await activeMonitor.check();
+        if (!exited) scheduler.observe(result, now());
       } catch (error) {
+        if (exited) return;
         stopTimers();
+        activeMonitor.close?.();
         terminal.stderr.write(
           `${LABEL} register watch failed: ${errorMessage(error)}; notifications stopped\n`,
         );
+      } finally {
+        checking = false;
       }
     };
     const poll = (): void => {
@@ -303,8 +317,8 @@ export async function runOrchestratorAttach(
         if (!exited) pty.write("\r");
       }, options.enterDelayMs ?? 100);
     };
-    watch();
-    timers.push(setInterval(watch, options.intervalMs));
+    void watch();
+    timers.push(setInterval(() => void watch(), options.intervalMs));
     timers.push(setInterval(poll, options.pollMs ?? 500));
   });
 }
@@ -314,7 +328,23 @@ function cursorProjectKey(entry: RegisterChangesCursorProject): string {
 }
 
 /**
- * 監視の部品をラッパーの中から呼ぶ。カーソルを進めるのは `register changes` だけで、ここでは
+ * `createRegisterChangesMonitor` の確認を、中継とは別のプロセスで動かす。設定の誤りは、プロセスを
+ * 起動する前にここで投げる。
+ */
+export function createRegisterChangesWatch(
+  projectOption: string | undefined,
+  execArgv?: string[],
+): AttachMonitor {
+  const { cursorPath } = createRegisterChangesMonitor(projectOption);
+  const watch = createWatchProcess({
+    args: projectOption === undefined ? [] : [projectOption],
+    execArgv,
+  });
+  return { cursorPath, check: () => watch.check(), close: () => watch.close() };
+}
+
+/**
+ * 監視の部品を呼ぶ（監視のプロセスの中で動く）。カーソルを進めるのは `register changes` だけで、ここでは
  * カーソルに位置の無い project の今の位置だけを書き足す（初回は覚えるだけで数えない）。
  */
 export function createRegisterChangesMonitor(
@@ -389,7 +419,7 @@ export async function runOrchestratorAttachCommand(
       notify: opts.notify !== false,
       intervalMs: parseAttachDuration("--interval", opts.interval),
       coalesceMs: parseAttachDuration("--coalesce", opts.coalesce),
-      createMonitor: () => createRegisterChangesMonitor(opts.project),
+      createMonitor: () => createRegisterChangesWatch(opts.project),
     };
     launch = resolveOrchestratorLaunch({ provider, providerArgs, project: opts.project });
   } catch (error) {
