@@ -1,5 +1,5 @@
 // CBT 向けの派生レポートの照合と診断（PJR-6FRM の段 3）。収集一覧のテストを、契約一覧・道筋の表・
-// 要求（母集団を含む）と照合する。実行レポートとの結合と結果は results.ts、出力は段 5 で行う。
+// 要求（母集団を含む）と照合する。実行レポートとの結合と結果は results.ts、出力は report.ts で行う。
 // ファイルは読まない。リポジトリから分かる事実は match-context.ts が集める。
 
 import path from "node:path";
@@ -47,6 +47,8 @@ export interface ContractMatch extends CbtRowBinding {
   row: ContractRow;
   // 置き場と最上位の `describe` が合い、ほかの行に当たらないテスト（ファイル・行・名前の順）。
   tests: InventoryTest[];
+  // 正本の箇所のうち、要求文書にあることを確かめた項目 ID。ほかの箇所は調べていない。
+  checkedItems: string[];
   // 人が行うテストの記録（K-01）。記録で確かめる行でなければ null。
   record: { path: string; exists: boolean } | null;
 }
@@ -321,7 +323,9 @@ export function matchCbt(input: CbtMatchInput): CbtMatchResult {
     const { document } = row.source;
     if (document === null) continue;
     const requirement = requirements.byFullId.get(document);
+    // 未確定の正本は、文書がまだなくてもよい（`undecided-source` だけを示す）。
     if (
+      !row.source.undecided &&
       requirement === undefined &&
       !knownDocuments.has(document) &&
       !documentFiles.has(document) &&
@@ -441,7 +445,13 @@ export function matchCbt(input: CbtMatchInput): CbtMatchResult {
         row.at,
       );
     }
-    return { row, ...bindSuite(suite, row.source.undecided, manual), tests: bound, record };
+    return {
+      row,
+      ...bindSuite(suite, row.source.undecided, manual),
+      tests: bound,
+      checkedItems: rowItems.get(row)?.itemIds ?? [],
+      record,
+    };
   });
   const recordedPaths = new Set(
     contractMatches.flatMap((match) => (match.record === null ? [] : [match.record.path])),

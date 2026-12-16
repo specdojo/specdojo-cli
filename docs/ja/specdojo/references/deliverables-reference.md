@@ -88,7 +88,7 @@ SpecDojo で扱う成果物の種類、目的、推奨ファイル名、主な�
 トレーサビリティは独立した成果物カテゴリとしません。要求から仕様・テストへの対応表は手で作る成果物ではなく、各成果物のIDと型付き参照、テストコードの tag を正本として生成する派生ビューです。必要なプロジェクトだけが生成し、置き場はプロジェクト直下の `controls/generated/traceability/` を推奨します。
 
 - 要求→仕様: `specdojo trace specs` で、対応表と未充足項目を生成します。設定の書き方は [CLIコマンドリファレンス](command-reference.md) の `trace specs`、対応の書き方と文書の ID は [トレーサビリティ（要求→仕様）作成ルール](../rulebooks/trc-requirements-to-specs-rulebook.md) に従います。
-- 要求→テスト: Contract-Based Testing の型で扱います。要求の tag の書き方は [テストの実装](../rulebooks/cbt-test-code-rulebook.md)、対応の確かめ方は [契約の整合性の確認](../rulebooks/cbt-consistency-rulebook.md) に従います。この型に合わせた派生レポートは `specdojo test-docs generate` に実装中で、今の版ではまだ生成できません。同じコマンドが今生成する文書は非推奨の型に従うため、新しい対応表には使いません。
+- 要求→テスト: Contract-Based Testing の型で扱います。要求の tag の書き方は [テストの実装](../rulebooks/cbt-test-code-rulebook.md)、対応の確かめ方は [契約の整合性の確認](../rulebooks/cbt-consistency-rulebook.md) に従います。契約・要求とテストの結果を突き合わせた派生レポートは、`kind: cbt-report` の設定の `specdojo test-docs generate` で CI の run ごとに作ります（[コマンドリファレンス](command-reference.md) の `test-docs`）。`kind` のない設定で生成する文書は非推奨の型に従うため、新しい対応表には使いません。
 
 ### 1.6. 移行計画
 
