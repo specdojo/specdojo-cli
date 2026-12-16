@@ -3,26 +3,40 @@ import path from "node:path";
 import { type Command, Option } from "commander";
 import { COLLECT_TOOLS, type CollectTool, collectTestInventory } from "./cbt/collect.js";
 import { PLAYWRIGHT_LIST_COMMAND } from "./cbt/collect-playwright.js";
-import { CBT_INPUT_ERROR_EXIT_CODE, CbtInputError } from "./cbt/errors.js";
-import { evaluateCbt } from "./cbt/evaluate.js";
+import { CBT_INPUT_ERROR_EXIT_CODE } from "./cbt/errors.js";
+import { generateCbtReport } from "./cbt/generate.js";
+import { REPORT_RESULTS } from "./cbt/report.js";
 import { RUN_REPORT_FORMATS, stampTestRun } from "./cbt/stamp.js";
-import type { RunReportFormat } from "./cbt/types.js";
+import {
+  CBT_DEFAULT_FAIL_ON,
+  CBT_FINDING_KINDS,
+  CBT_NON_FAILING_KINDS,
+  type RunReportFormat,
+} from "./cbt/types.js";
 import { detectConfigKind, type TestDocsConfigKind } from "./config-kind.js";
 import { DEFAULT_FAIL_ON, FINDING_KINDS, generateTestDocs } from "./generate.js";
-import type { FindingKind } from "./types.js";
 
-function parseFailOn(value: string): FindingKind[] {
+// 設定の種類ごとに、使える種別と既定が違う。省いたときは既定を返す。
+function parseFailOn<Kind extends string>(
+  value: string | undefined,
+  allowed: readonly Kind[],
+  defaults: readonly Kind[],
+): readonly Kind[] {
+  if (value === undefined) return defaults;
   if (value.trim() === "none") return [];
-  const kinds = value
+  return value
     .split(",")
     .map((kind) => kind.trim())
-    .filter((kind) => kind.length > 0);
-  for (const kind of kinds) {
-    if (!(FINDING_KINDS as readonly string[]).includes(kind)) {
-      throw new Error(`--fail-on: unknown kind ${kind} (use ${FINDING_KINDS.join(", ")} or none)`);
-    }
-  }
-  return kinds as FindingKind[];
+    .filter((kind) => kind.length > 0)
+    .map(
+      (kind) =>
+        allowed.find((entry) => entry === kind) ??
+        fail(`--fail-on: unknown kind ${kind} (use ${allowed.join(", ")} or none)`),
+    );
+}
+
+function fail(message: string): never {
+  throw new Error(message);
 }
 
 // 設定の種類を決める。設定を読めないときは旧形式に任せ、今と同じ誤りを出させる。
@@ -36,71 +50,117 @@ async function readConfigKind(root: string, configPath: string): Promise<TestDoc
   return detectConfigKind(text, configPath);
 }
 
-// CBT 向けの設定は、照合と結果の読取までを行う。出力ができるまで、合格と読み違えないように止める
-// （PJR-6FRM の段 5 で出力に置き換える）。
-async function generateCbtReport(
-  root: string,
-  configPath: string,
-  commit: string | null,
-): Promise<never> {
-  await evaluateCbt(root, configPath, { commit });
-  throw new CbtInputError(
-    `${configPath}: the inputs are readable, but this version cannot generate the CBT report yet (nothing was written)`,
-  );
+interface GenerateCommandOptions {
+  config: string;
+  check: boolean;
+  failOn?: string;
+  commit?: string;
 }
+
+// 旧形式の設定の非推奨の案内（PJR-6FRM の D1）。0.19.0 から出し、外すのは 2 つ以上後のマイナー版とする。
+const LEGACY_CONFIG_NOTICE =
+  "WARN: a test-docs generate config without kind is deprecated and will be removed in 0.21.0 or later. Write a config with kind: cbt-report (command reference, test-docs). Manual cases in the generated documents are not moved or deleted; move them yourself.\n";
+
+// 旧形式の設定（`kind` なし）。
+async function runLegacyGenerate(root: string, opts: GenerateCommandOptions): Promise<void> {
+  if (opts.commit !== undefined) {
+    throw new Error("--commit is only for a config with kind: cbt-report");
+  }
+  const outcome = await generateTestDocs({
+    root,
+    configPath: opts.config,
+    check: opts.check,
+    failOn: parseFailOn(opts.failOn, FINDING_KINDS, DEFAULT_FAIL_ON),
+  });
+  process.stderr.write(LEGACY_CONFIG_NOTICE);
+  for (const file of outcome.files) {
+    const status = !file.changed ? "unchanged" : opts.check ? "outdated" : "wrote";
+    process.stdout.write(`${status}: ${file.path}\n`);
+  }
+  for (const finding of outcome.findings) {
+    const marker = outcome.failing.includes(finding) ? "error" : "warning";
+    process.stdout.write(`${marker} [${finding.kind}] ${finding.message} (${finding.location})\n`);
+  }
+  const outdated = opts.check && outcome.files.some((file) => file.changed);
+  if (outcome.failing.length > 0 || outdated) process.exitCode = 1;
+}
+
+// CBT 向けの設定。診断の後に「出力の差分」「検査」「テストの結果」を 1 行ずつ示す。
+async function runCbtGenerate(root: string, opts: GenerateCommandOptions): Promise<void> {
+  const { report, files } = await generateCbtReport({
+    root,
+    configPath: opts.config,
+    commit: opts.commit ?? null,
+    check: opts.check,
+    failOn: parseFailOn(opts.failOn, CBT_FINDING_KINDS, CBT_DEFAULT_FAIL_ON),
+  });
+  const { findings, status } = report.check;
+  for (const { kind, failing, message, at } of findings) {
+    const place = at.line === null ? at.path : `${at.path}:${at.line}`;
+    process.stdout.write(`${failing ? "error" : "warning"} [${kind}] ${message} (${place})\n`);
+  }
+  const changed = files.filter((file) => file.changed);
+  const shown = (changed.length > 0 ? changed : files).map((file) => file.path).join(", ");
+  const output = changed.length === 0 ? "unchanged" : opts.check ? "outdated" : "wrote";
+  const errors = findings.filter((finding) => finding.failing).length;
+  const results = REPORT_RESULTS.map((result) => `${result} ${report.results[result]}`).join(", ");
+  process.stdout.write(
+    `output: ${output} (${shown})\n` +
+      `check: ${status} (errors ${errors}, warnings ${findings.length - errors})\n` +
+      `results: ${results}\n`,
+  );
+  if (errors > 0 || (opts.check && changed.length > 0)) process.exitCode = 1;
+}
+
+const GENERATE_HELP = `
+With kind: cbt-report, the command matches the contracts and smoke journeys with the test
+inventories (collect) and run records (stamp), and writes cbt-report.json and cbt-report.md
+to out_dir.
+
+Exit codes with kind: cbt-report:
+  0  the check passed; failed tests are shown in the results, but do not change the exit code
+  1  a finding of --fail-on, or an outdated output with --check
+  2  the check could not run; nothing was written`;
 
 export function registerTestDocsCommands(program: Command): void {
   const group = program
     .command("test-docs")
-    .description("Generate test catalog documents and traceability from test reports and tags");
+    .description("Match contracts with collected tests and their results, and write the CI report");
 
   group
     .command("generate")
     .description(
-      "Generate <level>-<term> test documents and the requirements-to-tests trace from JUnit XML / Playwright JSON reports",
+      "Generate the CBT report (config with kind: cbt-report), or the deprecated test documents and requirements-to-tests trace (config without kind)",
     )
     .requiredOption("--config <path>", "Generator config (YAML), relative to the current directory")
-    .option("--check", "Do not write; exit 1 when a generated document is out of date", false)
+    .option("--check", "Do not write; exit 1 when the output is out of date", false)
     .option(
       "--fail-on <kinds>",
-      `Comma-separated finding kinds that exit 1 (${FINDING_KINDS.join(", ")}, or none)`,
-      DEFAULT_FAIL_ON.join(","),
+      `Comma-separated finding kinds that exit 1, or none. With kind: cbt-report: ${CBT_FINDING_KINDS.join(", ")} (default: all but ${CBT_NON_FAILING_KINDS.join(", ")}). Without kind: ${FINDING_KINDS.join(", ")} (default: ${DEFAULT_FAIL_ON.join(", ")})`,
     )
     .option(
       "--commit <sha>",
       "Full commit ID that every inventory and run record must have (kind: cbt-report only)",
     )
-    .action(async (opts: { config: string; check: boolean; failOn: string; commit?: string }) => {
+    .addHelpText("after", GENERATE_HELP)
+    .action(async (opts: GenerateCommandOptions) => {
+      const root = process.cwd();
       try {
-        if ((await readConfigKind(process.cwd(), opts.config)) === "cbt-report") {
-          await generateCbtReport(process.cwd(), opts.config, opts.commit ?? null);
+        if ((await readConfigKind(root, opts.config)) === "cbt-report") {
+          await runCbtGenerate(root, opts);
+          return;
         }
-        if (opts.commit !== undefined) {
-          throw new Error("--commit is only for a config with kind: cbt-report");
-        }
-        const outcome = await generateTestDocs({
-          root: process.cwd(),
-          configPath: opts.config,
-          check: opts.check,
-          failOn: parseFailOn(opts.failOn),
-        });
-        for (const file of outcome.files) {
-          const status = !file.changed ? "unchanged" : opts.check ? "outdated" : "wrote";
-          process.stdout.write(`${status}: ${file.path}\n`);
-        }
-        for (const finding of outcome.findings) {
-          const marker = outcome.failing.includes(finding) ? "error" : "warning";
-          process.stdout.write(
-            `${marker} [${finding.kind}] ${finding.message} (${finding.location})\n`,
-          );
-        }
-        const outdated = opts.check && outcome.files.some((file) => file.changed);
-        if (outcome.failing.length > 0 || outdated) process.exitCode = 1;
+      } catch (error) {
+        // 読めない `kind` と、CBT 向けの設定の検査不能（旧形式の誤りは 1 のまま）。
+        reportCbtFailure("generate", error);
+        return;
+      }
+      try {
+        await runLegacyGenerate(root, opts);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         process.stderr.write(`test-docs generate: ${message}\n`);
-        // 検査不能は、CBT 向けの設定だけ終了コード 2 に分ける（旧形式は 1 のまま）。
-        process.exitCode = error instanceof CbtInputError ? CBT_INPUT_ERROR_EXIT_CODE : 1;
+        process.exitCode = 1;
       }
     });
 

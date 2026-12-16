@@ -9,7 +9,11 @@ import { evaluateCbt, type CbtEvaluation } from "../../../../src/test-docs/cbt/e
 import { formatTestInventory } from "../../../../src/test-docs/cbt/inventory.js";
 import { combineRounds, type CbtTestResult } from "../../../../src/test-docs/cbt/results.js";
 import { formatTestRunRecord } from "../../../../src/test-docs/cbt/run-record.js";
-import type { InventoryTest, TestRunRecord } from "../../../../src/test-docs/cbt/types.js";
+import {
+  CBT_DEFAULT_FAIL_ON,
+  type InventoryTest,
+  type TestRunRecord,
+} from "../../../../src/test-docs/cbt/types.js";
 
 const COMMIT = "a".repeat(40);
 const OTHER_COMMIT = "b".repeat(40);
@@ -445,6 +449,106 @@ describe("evaluateCbt", () => {
     });
   });
 
+  describe("missing-attempt", () => {
+    it("reports an attempt without a record when a later attempt of the same run has one", async () => {
+      putInventory([test("控えが残る")]);
+      putRun("attempt-2", junit([PASS]), { attempt: 2 });
+      putRun("attempt-5", junit([PASS]), { attempt: 5 });
+
+      expect((await evaluate()).findings).toEqual([
+        {
+          kind: "missing-attempt",
+          message: expect.stringMatching(
+            /^run 100 of suite own \(ci\) .* attempt 5, but none of attempt 1, 3-4;/,
+          ),
+          at: { path: "reports/own/attempt-5.run.json", line: null },
+        },
+      ]);
+      expect(CBT_DEFAULT_FAIL_ON).toContain("missing-attempt");
+    });
+
+    it("does not report complete attempts, nor the attempts of another run", async () => {
+      putInventory([test("控えが残る")]);
+      putRun("attempt-1", junit([PASS]));
+      putRun("attempt-2", junit([PASS]), { attempt: 2 });
+      putRun("other", junit([PASS]), { runId: "200" });
+
+      expect((await evaluate()).findings).toEqual([]);
+    });
+  });
+
+  describe("failures outside the tests", () => {
+    const SETUP_FAILURE: JunitCase = ["会計の確定", "failed"];
+
+    it("does not mark a row as all passed when a hook in the file of its tests failed", async () => {
+      putInventory([test("控えが残る")]);
+      putRun("ci", junit([PASS, SETUP_FAILURE]));
+      const evaluation = await evaluate();
+
+      expect(evaluation.findings.map((finding) => finding.kind)).toEqual(["uncollected-test"]);
+      expect(evaluation.contracts[0]).toMatchObject({
+        allPassed: false,
+        unboundFailureFiles: [OWN_FILE],
+        environments: [{ environment: "ci", counts: counts({ passed: 1 }) }],
+      });
+    });
+
+    it("keeps that failure when a later attempt passes", async () => {
+      putInventory([test("控えが残る")]);
+      putRun("attempt-1", junit([PASS, SETUP_FAILURE]));
+      putRun("attempt-2", junit([PASS]), { attempt: 2 });
+
+      expect((await evaluate()).contracts[0].allPassed).toBe(false);
+    });
+
+    it("does not change a row whose tests are in another file", async () => {
+      putInventory([test("控えが残る")]);
+      putRun("ci", junit([PASS]));
+      putRun("other", junit([SETUP_FAILURE], { file: "tests/own/other.test.ts" }));
+
+      expect((await evaluate()).contracts[0]).toMatchObject({
+        allPassed: true,
+        unboundFailureFiles: [],
+      });
+    });
+  });
+
+  describe("run-error", () => {
+    const unhandled = (file: string): string =>
+      junit([PASS]).replace(
+        "</testsuites>",
+        `<testsuite name="vitest unhandled errors" tests="1"><testcase classname="vitest unhandled errors"${file} name="Error: 利用者 12345 の残高"><error message="x">x</error></testcase></testsuite>\n</testsuites>`,
+      );
+    const withTotal = (text: string): string =>
+      text.replace('<testsuites name="vitest tests" tests="1">', '<testsuites tests="2">');
+
+    it("counts the unhandled errors of vitest without their text", async () => {
+      putInventory([test("控えが残る")]);
+      putRun("ci", withTotal(unhandled("")));
+      const evaluation = await evaluate();
+
+      expect(evaluation.findings).toEqual([
+        {
+          kind: "run-error",
+          message: expect.stringContaining("the report has 1 error outside the tests"),
+          at: { path: "reports/own/ci.xml", line: null },
+        },
+      ]);
+      expect(JSON.stringify(evaluation.findings)).not.toContain("12345");
+      expect(CBT_DEFAULT_FAIL_ON).toContain("run-error");
+    });
+
+    it("ties an unhandled error to the file when the report has it", async () => {
+      putInventory([test("控えが残る")]);
+      putRun("ci", withTotal(unhandled(` file="${OWN_FILE}"`)));
+
+      expect((await evaluate()).contracts[0]).toMatchObject({
+        allPassed: false,
+        unboundFailureFiles: [OWN_FILE],
+      });
+    });
+  });
+
   it("uses a requirement tag that is only in the report", async () => {
     const property = '<properties><property name="req" value="bac:BAC-01"></property></properties>';
     putInventory([test("控えが残る", { tags: ["@slow"] })]);
@@ -518,6 +622,29 @@ describe("evaluateCbt", () => {
       expect(outcomes[0].environments[0].rounds[0].sources[0].position.spec).toMatch(/^ef19c352/);
       expect(findingsOf(evaluation, "uncollected-test")).toEqual([]);
       expect(findingsOf(evaluation, "duplicate-result")).toEqual([]);
+    });
+
+    it("reports the errors of the whole run as run-error without their text", async () => {
+      const report = playwright("run.json");
+      const failed = report.replace(
+        /^ {2}"errors": \[\]/m,
+        '  "errors": [{ "message": "globalTeardown: 利用者 12345" }]',
+      );
+      expect(failed).not.toBe(report);
+      putRun("store", failed, smokeRun);
+      const evaluation = await evaluate();
+
+      expect(findingsOf(evaluation, "run-error")).toEqual([
+        {
+          kind: "run-error",
+          message: expect.stringContaining("the report has 1 error outside the tests"),
+          at: { path: "reports/smoke/store.json", line: null },
+        },
+      ]);
+      expect(JSON.stringify(evaluation.findings)).not.toContain("12345");
+
+      putRun("store", report, smokeRun);
+      expect(findingsOf(await evaluate(), "run-error")).toEqual([]);
     });
 
     it("stops on a status it does not know", async () => {
@@ -601,6 +728,11 @@ describe("evaluateCbt", () => {
     it("on a JUnit report whose count differs from its testcase elements", async () => {
       putRun("ci", junit([PASS]).replaceAll('tests="1"', 'tests="2"'));
       await expectInputError(/declares tests="2" but has 1 testcase/);
+    });
+
+    it("on a report with an absolute path to a test file", async () => {
+      putRun("ci", junit([PASS], { file: "/work/app/tests/own/sale.test.ts" }));
+      await expectInputError(/ci\.xml: test file \/work\/app\/.* is an absolute path/);
     });
 
     it("on a record that is not JSON, while other JSON files are ignored", async () => {

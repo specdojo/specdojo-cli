@@ -9,7 +9,7 @@ import { matchesTestPath } from "../paths.js";
 import { cbtFail, CbtInputError } from "./errors.js";
 import { walkFiles } from "./match-context.js";
 import { parseTestRunRecord, TEST_RUN_FORMAT } from "./run-record.js";
-import { readRunReport, type ReportedTest } from "./run-report.js";
+import { readRunReport, type RunReport } from "./run-report.js";
 import {
   SMOKE_STAGE,
   type CbtReportConfig,
@@ -18,11 +18,10 @@ import {
   type TestRunRecord,
 } from "./types.js";
 
-export interface CbtRun {
+export interface CbtRun extends RunReport {
   record: TestRunRecord;
   // 基準のディレクトリからの相対パス。
   reportPath: string;
-  tests: ReportedTest[];
 }
 
 export interface CbtRunSet {
@@ -182,7 +181,7 @@ function readReport(root: string, record: TestRunRecord): CbtRun {
     cbtFail(record.path, `sha256 differs from ${reportPath} (recorded ${sha256}, got ${actual})`);
   }
   const source = { path: reportPath, format, pathPrefix };
-  return { record, reportPath, tests: readRunReport(content.toString("utf8"), source) };
+  return { record, reportPath, ...readRunReport(content.toString("utf8"), source) };
 }
 
 // 設定の `suites` の実行の記録とレポートを読む。`expectedCommit` は `--commit` の値。

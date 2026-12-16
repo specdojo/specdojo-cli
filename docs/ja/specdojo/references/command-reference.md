@@ -2063,9 +2063,249 @@ npx specdojo notice apply --project prj-0001 --commit
 
 ## 19. test-docs
 
-`test-docs generate` は、テストのレポート（JUnit XML・Playwright の JSON レポーター）と、テストコードの tag・annotation から、テストの対象別の文書（`<level>-<term>`。例: `atc-cash-sale`）とトレースの表（`trc-requirements-to-tests`）を生成します。生成する文書の章と列は、各段の rulebook（`atc-rulebook` など）と `trc-requirements-to-tests-rulebook` に従います。
+`test-docs`（experimental）は、人が書く契約一覧（`cbt-contracts`）と導通テストの道筋の表（`cbt-smoke`）を、テストの収集一覧・実行レポートと突き合わせ、CI の派生レポートを作ります。対象の型は [[specdojo:cbt-policy-rulebook|テスト方針（Contract-Based Testing）作成ルール]] から辿れます。
 
-これらの rulebook は、試験の型を Contract-Based Testing の 5 種類の型（[[specdojo:cbt-policy-rulebook|テスト方針（Contract-Based Testing）作成ルール]] など）へ組み直したことで非推奨（`status: deprecated`）になりました。`test-docs generate`（experimental）は、非推奨の型に従う今の形のまま残します。新しい型に合わせた生成の作り直しは、別の項目で予定しています。
+| コマンド   | 役割                                                             | 流す時                             |
+| ---------- | ---------------------------------------------------------------- | ---------------------------------- |
+| `collect`  | 流すべきテストの一覧（収集一覧）を、道具によらない JSON に集める | テストの前。テストと同じ commit で |
+| `stamp`    | レポートごとに、何をどこで流したか（実行の記録）を JSON に残す   | テストの直後。失敗したときも       |
+| `generate` | 契約・道筋・要求と収集一覧・結果を突き合わせ、レポートを書く     | すべての記録がそろった後           |
+
+### 19.1. test-docs generate
+
+```bash
+npx specdojo test-docs generate --config test-docs.yaml --commit "$(git rev-parse HEAD)"
+npx specdojo test-docs generate --config test-docs.yaml --check
+```
+
+| オプション          | 用途                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| `--config <path>`   | 設定（YAML）。設定の中のパスは、現在のディレクトリからの相対パスで書く                         |
+| `--commit <sha>`    | 収集一覧とすべての実行の記録が、この commit（省略しない形）のものであることを確かめる          |
+| `--check`           | 書き込まず、作り直した内容と今の出力を比べる。違えば `outdated` と示す                         |
+| `--fail-on <kinds>` | 終了コード 1 にする診断の種別をカンマで並べる。既定は下の表のとおり。`none` で診断では止めない |
+
+設定は、最上位に `kind: cbt-report` を書きます。`kind` のない設定は、非推奨の旧形式として扱います（「旧形式の設定」）。
+
+```yaml
+kind: cbt-report
+version: 1
+contracts: docs/ja/product/cbt-contracts.md
+smoke: docs/ja/product/cbt-smoke.md
+documents: [docs/ja/product/]
+requirements:
+  - path: docs/ja/product/bac-checkout.md
+test_files: ["tests/**/*.test.ts"]
+inventories:
+  - path: reports/inventory/vitest.json
+suites:
+  - name: own
+    stage: 自分の契約のテスト
+    environments: [ci]
+    runs: reports/own/
+  - name: scenario-release
+    stage: シナリオの契約のテスト
+    frequency: リリース前
+    in_scope: false
+  - name: consistency
+    stage: 契約の整合
+    evidence: external
+  - name: smoke
+    stage: 導通テスト
+    environments: [store]
+    runs: reports/smoke/
+manual_records: records/manual-tests/
+internal_tests: tests/internal/
+out_dir: reports/cbt/
+```
+
+| 項目                       | 内容                                                                                                                                                                         |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contracts`・`smoke`       | 契約一覧と導通テストの文書。`smoke` は、段が `導通テスト` の `suites` がなければ省ける                                                                                       |
+| `documents`                | 正本の文書 ID が存在するかを調べる範囲（ファイルかディレクトリ）                                                                                                             |
+| `requirements`             | 要求文書。`path` のほかに `id`（tag に書く短縮 ID）と `item_pattern`（項目 ID の形の正規表現。`SAC-PERF-01` のような形で要る）を書ける。母集団は契約一覧の「概要」の表に書く |
+| `test_files`               | 全テストの範囲（glob）。合うのに収集一覧にないファイルを見つける                                                                                                             |
+| `inventories`              | `collect` が書いた収集一覧                                                                                                                                                   |
+| `suites[].stage`           | 契約一覧の「段」の括弧の前。括弧の中は `frequency` に書く。段と頻度が同じ `suites` は 1 つだけ置ける                                                                         |
+| `suites[].environments`    | 結果をそろえる環境。1 つでも記録がなければ検査不能にする                                                                                                                     |
+| `suites[].runs`            | `stamp` が書いた実行の記録を読むディレクトリ                                                                                                                                 |
+| `suites[].in_scope: false` | この run で流さない段。行は「この run の対象外」と示す                                                                                                                       |
+| `suites[].evidence`        | 型検査など、テストでない検査で確かめる段は `external` と書く。行は「別の検査」と示す                                                                                         |
+| `manual_records`           | 人が行うテストの記録の置き場。ここを置き場とする契約の行は、記録のファイル 1 つを指す                                                                                        |
+| `internal_tests`           | 照合の外に置く、内部の部品のテストの置き場                                                                                                                                   |
+| `out_dir`                  | 出力先。Git で管理しない（`.gitignore` に入れる）                                                                                                                            |
+
+`out_dir` に次の 2 ファイルを書きます。同じ名前で、このコマンドの出力でないファイルがあれば、上書きせずに検査不能とします。
+
+- `cbt-report.json`: 正の出力。形は `docs/specdojo/schemas/v1/cbt-report.schema.yaml` を正本とします。
+- `cbt-report.md`: JSON の内容だけから描いた表示です。
+- 生成日時・絶対パス・失敗の文面は入れません。テスト名は収集一覧のとおりに載るため、表駆動のテストの名前には、出してはならない値を入れないでください。
+
+標準出力には、診断に続けて次の 3 行を示します。検査の成否とテストの結果は別のもので、テストの失敗は終了コードを変えません。
+
+```text
+output: unchanged (reports/cbt/cbt-report.json, reports/cbt/cbt-report.md)
+check: pass (errors 0, warnings 1)
+results: passed 12, failed 1, skipped 0, flaky 0, retry_unknown 0, not_run 0
+```
+
+| 終了コード | 意味                                                                                       |
+| ---------- | ------------------------------------------------------------------------------------------ |
+| 0          | 検査に通った。テストの結果に失敗があっても 0                                               |
+| 1          | `--fail-on` の種別に当たる診断がある、または `--check` で出力が古い                        |
+| 2          | 検査不能（設定・表・入力の誤り、記録や分割の不足、commit や SHA-256 の違い）。何も書かない |
+
+結果は、契約と道筋の行の、テストと環境の組ごとに示します。
+
+| 結果            | 意味                                                                               |
+| --------------- | ---------------------------------------------------------------------------------- |
+| `passed`        | 1 回で通った                                                                       |
+| `failed`        | 失敗した                                                                           |
+| `skipped`       | 飛ばした                                                                           |
+| `flaky`         | 道具の再実行か、CI のやり直しで通った。前の回の失敗は消さない                      |
+| `retry_unknown` | 通ったが、収集一覧の `retry` が 1 以上で、JUnit XML からは再実行の有無が分からない |
+| `not_run`       | 収集一覧にあるが、レポートに結果がない                                             |
+
+- 行の `all_passed` は、正本が確定し、テストが 1 件以上あり、対象のすべての環境で `passed` のときだけ真です。関門の合否は、この値だけでなくテスト方針の条件で決めます。
+- 同じファイルに、テストに結べない失敗（ファイルや `beforeAll`・`afterAll` の失敗など）があれば、テストがすべて通っていても `all_passed` を偽にし、`unbound_failure_files` にファイルを示します。
+- 人が行うテストの記録は「記録あり」「記録なし」だけを示します。記録の中の合否は読まず（JSON の `result_read` は常に `false`）、合格に数えません。
+- 件数には、どの行にも結ばれないテスト（`internal_tests` のテストなど）は入りません。
+
+診断の種別は次のとおりです。
+
+| 種別                   | 検出するもの                                                                          | 既定で失敗 |
+| ---------------------- | ------------------------------------------------------------------------------------- | ---------- |
+| `unknown-source`       | 契約の正本の文書 ID が `documents` にない（正本が `_UNDECIDED_` の行を除く）          | ○          |
+| `unknown-id`           | 書式に合わない、または存在しない要求を指す tag・正本                                  | ○          |
+| `contract-untested`    | 収集一覧にテストがない契約、記録がない人が確かめる契約                                | ○          |
+| `journey-untested`     | 収集一覧にテストがない道筋                                                            | ○          |
+| `unlisted-test`        | 照合先の表にない `describe`、`describe` の外のテスト、どの行も指さない記録            | ○          |
+| `misplaced-test`       | `describe` は表にあるが、置き場が違うテスト                                           | ○          |
+| `ambiguous-contract`   | 複数の行に当たる対応                                                                  | ○          |
+| `journey-name-missing` | 最上位の `describe` の名前がない道筋の行                                              | ○          |
+| `no-suite`             | 段と頻度がどの `suites` にも合わない行                                                | ○          |
+| `duplicate-test`       | 同じファイル・project に、同じ名前のテストが 2 件以上ある                             | ○          |
+| `duplicate-result`     | 同じ回・環境で、同じテストの結果が 2 つある                                           | ○          |
+| `uncollected-file`     | `test_files` に合うが、収集一覧にないファイル                                         | ○          |
+| `uncollected-test`     | レポートにあるが、収集一覧にないテスト（`beforeAll` などの失敗を含む）                | ○          |
+| `missing-attempt`      | 同じ CI の run で、後の回の記録があるのに前の回の記録がない                           | ○          |
+| `run-error`            | Playwright のレポート全体の `errors`、vitest の捕まえられなかった誤り。文面は出さない | ○          |
+| `requirement-untested` | 母集団の要求に、シナリオの契約の行も tag を持つテストもない                           | ○          |
+| `req-tag-misplaced`    | シナリオの契約でないテストに付いた要求の tag                                          | ○          |
+| `req-tag-mismatch`     | tag の要求が、結んだ契約の行の正本と違う                                              | -          |
+| `out-of-population`    | 存在するが母集団の外の要求を指す tag                                                  | -          |
+| `undecided-source`     | 正本が `_UNDECIDED_` の行                                                             | -          |
+| `requirement-unlisted` | 母集団の表に、母集団とも外すとも書かれていない要求の項目                              | -          |
+
+- 入れ子の置き場（`tests/a/` と `tests/a/b/`）に同じ契約名の行があると、両方に当たるテストは `ambiguous-contract` になり、どちらの行にも結びません。内側の行にほかのテストがなければ、`contract-untested` も出ます。
+- 道筋の行は、`frequency` のない `導通テスト` の `suites` とだけ結びます。
+- `--check` は `--fail-on` の値と、文書のあるリポジトリの commit も比べます。出力を作ったときと同じ引数で、同じ版に対して流します。
+
+### 19.2. test-docs collect
+
+```bash
+npx specdojo test-docs collect --tool vitest --output reports/inventory/vitest.json
+npx playwright test --list --forbid-only --reporter=json > reports/playwright-list.json
+npx specdojo test-docs collect --tool playwright --input reports/playwright-list.json \
+  --output reports/inventory/playwright.json
+```
+
+| オプション               | 用途                                                                             |
+| ------------------------ | -------------------------------------------------------------------------------- |
+| `--tool <tool>`          | `vitest` か `playwright`。ほかの道具は、同じ形の JSON を自分で作る               |
+| `--output <path>`        | 収集一覧の書き出し先。形は `docs/specdojo/schemas/v1/test-inventory.schema.yaml` |
+| `--input <path>`         | Playwright の一覧の JSON（`playwright` のときだけ）                              |
+| `--vitest-config <path>` | 既定でない vitest の設定（`vitest` のときだけ）                                  |
+
+すべてのテストを集めます。絞り込み・分割・`.only`・読み込みの失敗があるとき、1 件も集まらないときは、終了コード 2 で止まり、何も書きません。
+
+- vitest: テストは流しませんが、テストのファイル・setup・globalSetup を読み込みます。読み込むだけで外へ接続する処理を、そこに置かないでください。
+- vitest で要求の tag を使うには、設定の `test.tags` に `{ name: "@req:bac-checkout:BAC-01" }` の形で、使う tag をすべて宣言します。宣言のない tag は、vitest の既定（`strictTags`）でエラーになります。
+- Playwright: `--forbid-only` が必ず要ります。一覧の JSON には `test.only` の印が残らないため、付いていない出力は受け付けません。
+- Playwright の一覧には commit が残りません。一覧の作成と `collect` は、同じ commit で続けて流します。
+- 見分けられないもの: Playwright の設定ファイルに 1 つの正規表現で書いた `grep` と、`test.describe.configure` で変えた `retries` は、一覧の JSON に残りません。使わないでください。
+- 再実行の回数は、設定ファイルの値だけを使います。`vitest run --retry=2` や `playwright test --retries=2` のようにコマンドの引数で上書きすると、収集一覧に残らず、再実行で通ったテストが `passed` に見えます。vitest は `retry` を 0 にすると `retry_unknown` が出ません。
+- 収集一覧・レポート・実行の記録・`out_dir` は `.gitignore` に入れます。commit していないファイルがあると `dirty` が真になり、`generate` が検査不能にします。
+
+### 19.3. test-docs stamp
+
+```bash
+npx specdojo test-docs stamp --suite own --environment ci \
+  --report reports/own/junit-1.xml --format junit --started-at "$started" \
+  --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --output reports/own/run-1.json
+```
+
+| オプション                     | 用途                                                                                                                                        |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--suite`・`--environment`     | 設定の `suites` の名前と環境                                                                                                                |
+| `--report`・`--format`         | レポートと形式。vitest は `junit`、Playwright は `playwright`（JSON レポーター）                                                            |
+| `--run-id`・`--attempt`        | CI の run と、やり直しの回（1 から）                                                                                                        |
+| `--shard <index/total>`        | テストを分割したとき（`2/4` など）                                                                                                          |
+| `--started-at <date-time>`     | 開始日時。JUnit XML には残らないため `junit` で必須。Playwright はレポートから読む                                                          |
+| `--deployed-version <version>` | 導通テストで配置した版。`導通テスト` の段で必須。タグなら、指す commit が今の commit と同じことを確かめる。タグでなければ `--commit` も渡す |
+| `--path-prefix <path>`         | レポートのファイルのパスを、リポジトリの根からの相対にする接頭辞。省くと自動で決める                                                        |
+| `--output <path>`              | 実行の記録の書き出し先。既にあるファイルには書かない。形は `docs/specdojo/schemas/v1/test-run.schema.yaml`                                  |
+
+- テストが失敗しても流します。記録とレポートは、回と分割ごとに別のファイルに残します。前の回の記録がないと `missing-attempt` になります。
+- 記録は、レポートを記録からの相対パスで指します。移すときは一緒に移します。
+- 分割したテストは、やり直しの回ごとにすべての分割の記録が要ります。失敗した分割だけをやり直すと検査不能になるため、すべての分割をやり直します。
+- vitest で同じテストを複数の project で流すときは、JUnit のレポーターに `suiteNameTemplate: "{displayName}"` を設定します。JUnit XML に project が残らないためです。
+
+### 19.4. CI の手順の例
+
+GitHub Actions の例です。テストのジョブが収集・実行・記録を行い、レポートのジョブが前の回の成果物も集めて生成します。成果物の名前に回を入れると、やり直しても前の回が残ります。
+
+```yaml
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npx specdojo test-docs collect --tool vitest --output reports/inventory/vitest.json
+      - name: 自分の契約のテスト
+        run: |
+          base="reports/own/$GITHUB_RUN_ATTEMPT"
+          started=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          status=0
+          npx vitest run tests/own/ --reporter=junit --outputFile="$base/junit.xml" || status=$?
+          npx specdojo test-docs stamp --suite own --environment ci \
+            --report "$base/junit.xml" --format junit --started-at "$started" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --output "$base/run.json"
+          exit "$status"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: test-results-${{ github.run_attempt }}
+          path: reports/
+  report:
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: test-results-*
+          merge-multiple: true
+          path: reports/
+      - run: npx specdojo test-docs generate --config test-docs.yaml --commit "$(git rev-parse HEAD)"
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: cbt-report-${{ github.run_attempt }}
+          path: reports/cbt/
+```
+
+- 成果物の残し方: 通常の run は CI の既定の保存期間のままにします。リリースに使った run だけ、派生レポート・元のレポート・収集一覧・実行の記録を、配置の記録と同じ場所へ残します。
+- 夜間やリリース前だけ流すテストは、commit ごとのレポートに合わせず、run ごとに別のレポートにします。設定のファイルも run の種類ごとに分け、流さない段を `in_scope: false` と書きます。別の時点の結果を 1 つの合否に見せないためです。
+
+### 19.5. 旧形式の設定（非推奨）
+
+`kind` のない設定では、テストのレポート（JUnit XML・Playwright の JSON レポーター）と、テストコードの tag・annotation から、テストの対象別の文書（`<level>-<term>`。例: `atc-cash-sale`）とトレースの表（`trc-requirements-to-tests`）を生成します。生成する文書の章と列は、各段の rulebook（`atc-rulebook` など）と `trc-requirements-to-tests-rulebook` に従います。
+
+これらの rulebook が非推奨（`status: deprecated`）になったため、旧形式の設定も非推奨です。生成のたびに標準エラーへ案内を出します。出力・診断・終了コード（設定の誤りも 1）は変わりません。0.21.0 以降の版で外す予定です。生成した文書に手で書いたケースと対応方針は自動で移しも消しもしないため、必要なものは人が移してください。
 
 ```bash
 npx specdojo test-docs generate --config test-docs.yaml
@@ -2158,7 +2398,7 @@ npx specdojo trace specs --config docs/ja/specs/trace/trc-requirements-to-specs.
 | `--check`           | 書き込まず、生成した結果が既存の文書と違えば `outdated` と示して終了コード 1 にする               |
 | `--fail-on <kinds>` | 終了コード 1 にする検査の種別をカンマで並べる。既定は `unknown-id,unsatisfied`、`none` で止めない |
 
-設定は次の形で書きます。`requirements` の項目は `test-docs generate` の設定と同じです（`path`・`item_pattern`・`items`・`population`・`id`）。`trc-requirements-to-specs-sample` は、この例から生成した文書です（frontmatter の `id` だけが違います）。
+設定は次の形で書きます。`requirements` の項目は `test-docs generate` の旧形式の設定と同じです（`path`・`item_pattern`・`items`・`population`・`id`）。`trc-requirements-to-specs-sample` は、この例から生成した文書です（frontmatter の `id` だけが違います）。
 
 `out` は、プロジェクト直下の `controls/generated/traceability/` を推奨します。ここに置く対応表はプロジェクト固有の文書のため、`id` に `<project-id>:` を付けた値を書きます（例ではコメントにしています）。出力先は `out` で変えられます。設定のファイルは手で書くため、例では `generated/` の外に置いています。
 

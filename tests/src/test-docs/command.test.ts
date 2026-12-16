@@ -164,7 +164,8 @@ describe("test-docs generate", () => {
   it("E9: generates the legacy documents from a config without kind", async () => {
     expect(await generate(legacyConfig)).toBe(0);
     expect(stdout).toBe("wrote: docs/atc/atc-cash-sale.md\n");
-    expect(stderr).toBe("");
+    // 標準エラーには、非推奨の案内の 1 行だけを出す。
+    expect(stderr).toMatch(/^WARN: .*config without kind is deprecated.*kind: cbt-report.*\n$/);
     expect(readFileSync(path.join(root, "docs/atc/atc-cash-sale.md"), "utf8")).toContain(
       "確定する",
     );
@@ -190,11 +191,13 @@ describe("test-docs generate", () => {
     expect(existsSync(path.join(root, "reports/cbt"))).toBe(false);
   });
 
-  it("reads the CBT inputs and results, then stops because the report is not available yet", async () => {
+  it("writes the CBT report without the notice for the legacy config", async () => {
     putEmptyRun("a".repeat(40));
-    expect(await generate(cbtConfig, "--commit", "a".repeat(40))).toBe(2);
-    expect(stderr).toMatch(/inputs are readable, but this version cannot generate/);
-    expect(existsSync(path.join(root, "reports/cbt"))).toBe(false);
+    expect(await generate(cbtConfig, "--commit", "a".repeat(40))).toBe(1);
+    expect(stdout).toContain("error [contract-untested]");
+    expect(stderr).toBe("");
+    expect(existsSync(path.join(root, "reports/cbt/cbt-report.json"))).toBe(true);
+    expect(existsSync(path.join(root, "reports/cbt/cbt-report.md"))).toBe(true);
   });
 
   it("E8: stops with exit code 2 and writes nothing when the commits differ", async () => {
