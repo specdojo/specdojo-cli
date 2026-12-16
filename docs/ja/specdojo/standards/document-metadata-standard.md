@@ -53,7 +53,7 @@ Markdown の Frontmatter と YAML・JSON の構造化メタデータに関する
 | `test`         | テスト戦略・設計・ケース・実施計画                                           |
 | `operations`   | 運用設計・手順・本番切替・運用移管                                           |
 
-- `project` をプロダクト仕様の受け皿にしない。sample は見本にする成果物の `type` を使い、`id` とファイル名の `-sample` で識別する。`template` はテンプレート自身の種別であり、生成物の種別ではない。
+- `project` をプロダクト仕様の受け皿にしない。`template` はテンプレート自身の種別であり、生成物の種別ではない。
 - `lint:fm` の frontmatter 検査では、Markdown 成果物・sample の `specdojo.type` と、テンプレートの `specdojo.frontmatter_template.specdojo.type` をそれぞれの `rulebook` の宣言と照合する。宣言と異なる値（従来の `project` や `sample` を含む）は即時エラーとし、宣言された置き換え先を表示する。`rulebook: none` は照合対象外とする。
 - 照合は主 rulebook の宣言を使い、`includes` はたどらない。rulebook は完全 ID で解決し、同じ ID のローカル文書を同梱文書より優先する。解決不能・曖昧・宣言欠落は検査エラーとする。未修飾 ID は一意に解決できる場合のみ許容する。
 - `.specdojo/index-config.yaml` に `locales` がある場合、同じ論理 ID の rulebook は参照元と同じ言語を優先し、無ければ `locales` の宣言順で最初に存在する言語を使う。言語中立の参照元もこの宣言順に従う。未宣言時の重複、同一言語内の重複、言語中立 ID と言語別 ID の衝突は曖昧として検出する。
@@ -61,8 +61,7 @@ Markdown の Frontmatter と YAML・JSON の構造化メタデータに関する
 - YAML メタ情報の旧値 `domain` / `command` / `message` は `rulebook: none` の場合もエラーとし、それぞれ `data` / `api` / `api` への置き換えを表示する。本文中のデータ型や CloudEvents のイベント種別は対象外とする。
 - YAML の表示用ページ（`generated/` 配下）は元 YAML のトップレベルまたは `x-spec-meta` の `type` を引き継ぐ。配置パスから分類を補わず、欠落も補完しない。生成ページも `lint:fm` の宣言照合対象とする。ただし、ジョブ定義・評価記録など `type` を持たない YAML の表示用ページは成果物 Frontmatter を付けずに生成する。これらの表示ページは Markdown の Frontmatter 必須原則の対象外とし、正本 YAML の構造・メタ情報は対応する schema と YAML 検証を正本とする。
 - 成果物として成り立つ文書の `type` は、中身の種類（`project` / `flow` / `data` など）を表す。成果物として成り立たない型（rulebook / recipe / template など）の `type` は、その役割を表す。
-- sample は完成した成果物の最小例であり、Markdown・YAML・JSON とも、`type` には見本にする成果物の type を書く。sample であることは `id` とファイル名の `-sample`、`samples/` への配置、対応 rulebook の `sample` 宣言で表す。
-- sample のメタ情報と本文は成果物と同じ形式にし、文書索引で実物の成果物と衝突しないよう `id` を区別する。既存の `type: sample` は schema 上の互換値として保持するが、新規作成・更新では使用しない。rulebook を持つ Markdown・YAML sample は宣言との照合でエラーになるため、宣言された成果物の type へ移行する。
+- sample は完成した成果物の最小例であり、Markdown・YAML・JSON とも、メタ情報と本文を成果物と同じ形式にし、`type` には見本にする成果物の type を書く。sample であることは `id` とファイル名の `-sample`（文書索引での実物との衝突も防ぐ）、`samples/` への配置、対応 rulebook の `sample` 宣言で表す。既存の `type: sample` は schema 上の互換値として保持するが、新規作成・更新では使用しない。rulebook を持つ Markdown・YAML sample は宣言との照合でエラーになるため、宣言された成果物の type へ移行する。
 - `status` は `draft` / `ready` / `deprecated` のいずれかとする。
 - ドキュメント名は Frontmatter ではなく本文先頭の H1 に記述する。
 - `specdojo:` 名前空間の対象は Markdown Frontmatter のみとする。独立 YAML データファイル（`dct-*.yaml` / `pm-*.yaml` / `sch-*.yaml` など）は Markdown ではなく他ツールとの同居も無いため、名前空間化せずトップレベルに項目を置く。
@@ -83,10 +82,10 @@ specdojo:
 成果物テンプレート自身のメタ情報と、テンプレートから生成される成果物の Frontmatter は明確に分離する。
 
 - `docs/ja/specdojo/templates/` 配下の成果物テンプレートは型であり、ファイル自身のメタ情報も `specdojo:` 配下に置く。`id` / `type` / `status` は実値で記述して通常のメタ情報制約に従う。例: `specdojo.id: specdojo:dct-project-management-template`、`specdojo.type: template`、`specdojo.status: draft`。
-- `docs/ja/specdojo/exec-templates/` 配下の exec / result テンプレートは、plan / result 生成処理が消費する内部テンプレートである。型の `type: template` 文書ではないため、ファイル自身の Frontmatter は持たない。本文先頭に `_FRONTMATTER_` を置き、生成処理が `specdojo:` 名前空間形の Frontmatter を注入する。
+- `docs/ja/specdojo/exec-templates/` 配下の exec / result テンプレートは、plan / result 生成処理が消費する内部テンプレートである。型の `type: template` 文書ではないため、ファイル自身の Frontmatter は持たない。本文先頭に `_FRONTMATTER_` を置き、生成処理が `specdojo:` 名前空間形の Frontmatter を注入する。ただし、ほかのテンプレートの生成結果へ差し込む共通規約の断片（`xp-common-conventions-template.md`・`xep-common-conventions-template.md`・`xrp-common-conventions-template.md`）は、単独の文書にならないため `_FRONTMATTER_` を置かない。
 - 生成される成果物の Frontmatter は、テンプレート自身の Frontmatter とは別に、生成物側の雛形として表現する。表現方法はテンプレート種別ごとに次のいずれかとする。
   - Markdown 成果物テンプレートは、自身 Frontmatter の `specdojo:` 配下に置いた `frontmatter_template` フィールドに、生成物 Frontmatter の雛形（`specdojo:` ラッパー込み）を記述する（本標準 `生成物 Frontmatter 雛形`）。
-  - YAML catalog テンプレート（`dct-*`）は独立 YAML データファイルであり名前空間化しない。生成物側フィールドを平坦に記述し、生成処理（`specdojo scaffold`）が `id` / `type` などを変換する。
+  - YAML catalog テンプレート（`dct-*`）は、生成物側フィールドを平坦に記述し、生成処理（`specdojo scaffold`）が `id` / `type` などを変換する。
   - YAML catalog 以外の独立 YAML データファイルのテンプレート（`pm-members-template.yaml` 等）は、自身のメタ情報をトップレベルに実値で記述し、生成物のメタ情報はトップレベルの `metadata_template` フィールドに雛形として記述する（本標準 `生成物メタ情報雛形（metadata_template）`）。
 - 生成時に置換する値は `_UPPER_SNAKE_` 形式のプレースホルダで表す。ただし `type: template` を理由に、すべての Frontmatter 項目や ID で大文字・アンダースコアを使用できるわけではない。
 - プレースホルダは、個別スキーマが許可したフィールドだけで使用する。許可していないフィールドでは、共通スキーマや成果物スキーマの通常の値制約を適用する。
@@ -122,11 +121,11 @@ specdojo:
     specdojo:
       id: _PROJECT_ID_:pm-plan
       type: project
-      status: ready
+      status: draft
       rulebook: specdojo:pm-plan-rulebook
       based_on:
+        - _PROJECT_ID_:prj-overview
         - _PROJECT_ID_:pm-organization
-        - _PROJECT_ID_:pm-roles
       supersedes: []
 ---
 ```
@@ -135,10 +134,10 @@ specdojo:
 
 プレースホルダは、置換される時点で 2 種類に分ける。
 
-| 区分                 | 置換する主体         | 置換タイミング               | 例                     |
-| -------------------- | -------------------- | ---------------------------- | ---------------------- |
-| 生成時プレースホルダ | 生成（scaffold）処理 | テンプレート展開時に機械置換 | `_PROJECT_ID_`         |
-| 記入プレースホルダ   | 作成者 / AI Agent    | 生成後の本文記入時           | _TODO_, `_RISK_TITLE_` |
+| 区分                 | 置換する主体         | 置換タイミング               | 例                       |
+| -------------------- | -------------------- | ---------------------------- | ------------------------ |
+| 生成時プレースホルダ | 生成（scaffold）処理 | テンプレート展開時に機械置換 | `_PROJECT_ID_`           |
+| 記入プレースホルダ   | 作成者 / AI Agent    | 生成後の本文記入時           | `_TODO_`, `_RISK_TITLE_` |
 
 - 生成時プレースホルダは `frontmatter_template` と本文の相互参照の両方に現れ、生成処理が一括置換する。
 - 記入プレースホルダは生成物に残し、recipe に従って作成者が埋める。生成処理は置換しない。
@@ -163,7 +162,6 @@ _CONTEXT_: 静的サイトに適した技術を調べ、候補と選定理由を
 
 独立 YAML データファイルは Frontmatter を持たないため、ファイル先頭のトップレベル項目でメタ情報を表す。
 
-- 名前空間化せず、トップレベルに項目を置く（共通原則を参照）。
 - `id` / `type` / `status` は Markdown Frontmatter と同じ制約に従う。
 - `title` を必須とし、ドキュメント名を記述する。Markdown における本文先頭の H1 に相当し、表示ページ生成（`specdojo yaml-pages build`）が生成ページの H1 として使用する。
 - `rulebook` を必須とし、準拠する rulebook の ID を指定する。該当する rulebook がない場合のみ `none` を許可する（成果物の必須項目と同じ制約）。
@@ -255,14 +253,17 @@ JSON は用途によって責務と必要な識別情報が異なるため、Mar
 
 ## 6. 成果物の任意項目
 
-| 項目       | 説明                               |
-| ---------- | ---------------------------------- |
-| part_of    | 一覧・親ドキュメントへの所属       |
-| based_on   | 作成時に直接の根拠とした文書       |
-| supersedes | 置き換え対象ドキュメント           |
-| relations  | 充足・検証・実装を表す型付きID参照 |
+| 項目            | 説明                                                   |
+| --------------- | ------------------------------------------------------ |
+| part_of         | 一覧・親ドキュメントへの所属                           |
+| based_on        | 作成時に直接の根拠とした文書                           |
+| supersedes      | 置き換え対象ドキュメント                               |
+| relations       | 充足・検証・実装を表す型付きID参照                     |
+| translated_from | 翻訳だけに書く、翻訳元の正本の言語・ハッシュと、翻訳日 |
 
 成果物種別によって追加項目を使用できる場合があります。正確な許可項目と型は成果物スキーマを正本とします。
+
+`translated_from` は型の文書の翻訳にも使います。書き方は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の `多言語文書のID方針（言語スコープ）`、翻訳の鮮度の確認は [[specdojo:command-reference|コマンドリファレンス]] の `index stale-translations` を参照してください。
 
 ### 6.1. 型付き参照（`relations`）
 
@@ -294,44 +295,22 @@ specdojo:
 
 ### 6.2. 継続品質評価（`grade`）
 
-Markdown 文書の最新の継続品質評価は、プロジェクトの `<execution_path>/grade/results/` 配下にサイドカーとして記録します。本リポジトリの文書は `<doc-id>.yaml`、`project.repos` に宣言したリポジトリの文書は `<repo 名>/<doc-id>.yaml` に保存し、`<repo 名>` には `repos[].name`、ファイル名には文書 ID の `:` を `.` に置き換えた値を使います。成果物の Frontmatter と本文には grade や finding を書き込みません。サイドカーは最新状態のスナップショットであり、`specdojo grade apply` は同じリポジトリ・文書 ID のファイルを冪等に上書きします。履歴は job run と evidence、合意形成は review result が担います。成果物の現在品質を参照するときは、サイドカーの `content_hash` が現在のファイル全体と一致することを確認します。
+継続品質評価の結果は、文書のメタ情報に含めません。
 
-| 項目                | 意味                                                                                 |
-| ------------------- | ------------------------------------------------------------------------------------ |
-| `rubric`            | 判定に使った共通 rubric の版                                                         |
-| `target`            | `kata` または `deliverable`                                                          |
-| `verdict`           | `pass` / `needs-work` / `fail`                                                       |
-| `score`             | category の重み付き総合点（0-100）                                                   |
-| `graded_at/by`      | 評価日時と人間・agent の合成名簿にある判定主体 nickname                              |
-| `content_hash`      | 成果物ファイル全体の SHA-256                                                         |
-| `categories`        | category 別 score                                                                    |
-| `viewpoints`        | viewpoint 別 level / score                                                           |
-| `finding_counts`    | `blocker` / `major` / `minor` / `note` の件数                                        |
-| `findings`          | `id` / `severity` / `rule` / `line` / `anchor` / `message` / `message_ja` の指摘一覧 |
-| `level_corrections` | severity 上限に合わせて下方向へ補正した viewpoint と補正前後の level                 |
-| `done_criteria`     | 成果物カタログの完了条件の充足数・総数、未充足条件の担当 Role code、詳細参照         |
+- 文書の Frontmatter・トップレベルのメタ情報と本文に、grade や finding を書き込まない。
+- 最新の結果は、プロジェクトの `<execution_path>/grade/results/` 配下のサイドカーに置く。現在の品質として参照するときは、サイドカーの `content_hash` が現在のファイル全体の SHA-256 と一致することを確認する。
+- 評価の対象は Markdown と、`id`・`type`・`status`・`rulebook` をトップレベルまたは `x-spec-meta` に持つ YAML とする。メタ情報が欠けた YAML と JSON は対象にならない。
+- `findings[].line` は、Markdown では Frontmatter を除く本文、YAML ではファイル全体での行番号（1 始まり）を表す。編集で行がずれた場合は `anchor` で照合する。
 
-`target: deliverable` で成果物カタログに `done_criteria` がある場合、サイドカーに要約を記録します。条件文、条件ごとの判定、不足理由は `<execution_path>/grade/criteria/` 配下の成果物ごとの YAML に記録し、`detail_ref` から参照します。同じ成果物の詳細ファイルは再評価ごとに上書きします。`satisfied` / `total` と総合 `score` / `verdict` は独立した評価軸であり、一方の値から他方を補完・上書きしません。
-
-未充足条件がある場合だけ `done_criteria.unsatisfied` を置き、条件 ID をキー、その条件の `roles` を値として記録します。これにより詳細を grade result へ複製せず、次の確認担当を特定できます。詳細 YAML は `grade-done-criteria.schema.yaml` に従い、成果物と同じ `content_hash` を持ちます。
-
-`findings[].line` は Markdown では Frontmatter を除く本文、YAML ではコメント・メタ情報を含む元ファイル全体での指摘行（1始まり）、`anchor` は評価時点の該当行の引用です。`message` は executor が出力した原文を正本として保存し、前回 finding の一致にも使います。`message_ja` は表示専用で、判定、score、severity、引き継ぎに使いません。旧サイドカーのように `message_ja` がない場合は `message` を表示します。本文編集で行番号がずれた場合は `anchor` を照合に使います。`grade validate` はサイドカーの文書 ID・対象・件数・内容ハッシュを成果物と突き合わせます。
-
-再評価で前回の正本の `message` または `message_ja` と同じ finding が残る場合は未解消として扱い、severity を前回より引き下げません。grade plan は前回の指摘を `message_ja`（なければ `message`）で示すため、英語を正本にした旧サイドカーの指摘は日本語で再掲され、その日本語が新しい正本になります。前回の問題が解消され、別の軽微な問題だけが残る場合は、新しい finding の `message` に severity を引き下げる根拠を含めます。
-
-executor は判定根拠と新しい finding を日本語で出力し、その原文を `message` と `message_ja` の両方に保存します（PJR-YYDS、2026-11-16。それまでは英語を正本にしていました）。英語の finding は、日本語訳のない旧サイドカーの英語の正本が原文のまま再掲された場合などに限られます。`tools/grade/run-per-document.sh` は、英語 finding が残る場合だけ機械変換後に `gemma26-translator` で日本語へ翻訳し、`message_ja` に保存します。`grade run` は翻訳しません。モデルへ渡すのは英語文だけの配列であり、対応する index はコード側で管理します。`grade translation-plan` は元のインラインコードをそのまま残し、新しいインラインコードやバッククォートを加えず、固有名詞・識別子以外の英語の語句を日本語へ訳すよう求めます。`grade localize` は件数が一致するとき、各訳文が空でないこと、仮名を含むこと、元の文と訳文のインラインコードの多重集合が一致することを検証し、合格した項目だけを採用します。不合格項目は1件ずつ1回だけ再翻訳し、再び不合格なら `message_ja` に正本の `message` を保存します。件数が一致しない場合は全項目を不合格とします。
-
-機械変換では、finding の severity が許す level 上限を超えた viewpoint だけを上限まで下げます。level を上げる補正や、viewpoint・severity・line の変更は行いません。補正した場合は `level_corrections` に viewpoint、`original_level`、`corrected_level` を保存します。
-
-サイドカーは `grade-result.schema.yaml` に従います。評価対象は Markdown と YAML（`.yaml` / `.yml`）です。YAML は `validate:schema` と共通の処理で最上位または `x-spec-meta` のメタ情報を読み、ファイル全体を評価し、その内容からハッシュを取ります。`id`・`type`・`status`・`rulebook` がない YAML は理由を表示して対象から外します。JSON は評価対象外です。
+サイドカーの項目と型は `grade-result.schema.yaml`、完了条件の判定の詳細は `grade-done-criteria.schema.yaml` を正本とします。保存先のファイル名、再評価、完了条件、翻訳、level の補正の動作は [[specdojo:command-reference|コマンドリファレンス]] の `grade` を参照してください。
 
 ### 6.3. 文書の改訂・廃止とライフサイクル変更管理（`supersedes` と `deprecated`）
 
 成果物ドキュメントの改訂（置き換え）や廃止に伴う変更管理、および参照元への波及影響の追跡は、以下の共通規則に従います。
 
-- **`supersedes` による置き換え（改訂）**:
-  - 文書の設計・仕様の大幅な見直しにより新たな文書を作成する場合、新文書の Frontmatter（独立 YAML ではトップレベル）の `supersedes` に置き換え対象の旧文書 ID 配列を指定します。
-  - 旧文書は `status: deprecated` に移行し、新文書が `status: ready` へ昇格した時点で置き換えを完了とします。軽微な修正や誤字修正は同一文書の改訂とし、`supersedes` による新文書作成は行いません。
+- **`supersedes` による置き換え**:
+  - 置き換えか同一文書の改訂かは、変更の量ではなく、文書 ID を変えるかどうかで分けます。再定義・分割・統合などで新しい ID の文書を作る場合だけを置き換えとし、ID を変えない変更は同一文書の改訂として `supersedes` を使いません。ID を変えるかどうかの判断と手順は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の `IDの変更・置換ルール` に従います。
+  - 置き換えでは、新文書の Frontmatter（独立 YAML ではトップレベル）の `supersedes` に旧文書 ID の配列を指定します。旧文書は `status: deprecated` に移行し、新文書が `status: ready` へ昇格した時点で置き換えを完了とします。
   - 新文書の概要または変更履歴に、旧文書からの主な変更点、改訂理由、および移行期間を明記します。
 - **`deprecated` への移行（非推奨化・廃止）**:
   - 業務仕様の廃止や機能縮退に伴い文書を運用終了とする場合、ファイルを直接削除せず `status: deprecated` に更新して移行期間を設けます。
@@ -352,7 +331,9 @@ executor は判定根拠と新しい finding を日本語で出力し、その�
   - **QE**: 影響を受けるテスト仕様・受入条件の特定と再検証・品質確認を担います。
   - **PM**: 改訂・廃止に伴う波及更新タスク（PJR 項目）の起票と移行スケジュールを管理します。
 - **未決事項・課題の PJR への引き継ぎ**:
-  - 改訂・廃止の過程で生じた未決事項、恒久的なリスク、課題、変更要求、決定事項は、文書内の未確定ラベル（`_TODO_`, `_UNDECIDED_`, `_ASSUMPTION_`）のまま放置せず、PJR（リスク登録簿 `pm-risk-register`、課題管理簿 `pm-issue-log`、変更要求ログ `pm-change-request-log`、決定記録 `pm-decision-log`、または PJR 登録項目）へ担当 Role code と転送先レコードを明記して引き継ぎます。
+  - 改訂・廃止の過程で生じた未決事項、恒久的なリスク、課題、変更要求、決定事項は、文書内の未確定ラベル（`_TODO_`, `_UNDECIDED_`, `_ASSUMPTION_`）のまま放置せず、プロジェクト登録簿（PJR）の個票として `register add` で起票し、担当 Role code を記録して、元の文書から項目 ID で参照できるようにします。
+  - 個票の `item_type` は、リスクを `risk`、課題を `issue`、変更要求を `change-request`、決定事項を `decision`、回答や判断を待つ未決事項を `question` とします。個票の書き方は [[specdojo:pjr-rulebook|プロジェクト登録簿 作成ルール]] に従います。
+  - `controls/generated/` 配下の `pm-risk-register`・`pm-issue-log`・`pm-change-request-log`・`pm-decision-log` は、`register build` が個票から作る閲覧用のビューです。再生成で失われるため、直接書き込みません。
 
 ## 7. 成果物の値制約
 
@@ -363,6 +344,7 @@ executor は判定根拠と新しい finding を日本語で出力し、その�
 - `status` の値は `draft` / `ready` / `deprecated` で共通だが、意味の重みは成果物カタログの `kind` によって異なる。
   - `kind: work`（人や agent が書く成果物）: `ready` は内容を確認して確定したことを表す。`ready` への昇格は人だけが行い、agent の実行では行わない。
   - `kind: generated`（コマンドが再生成する成果物）: `ready` はその生成物を運用に使える状態であることを表す。再生成のたびに内容が変わることは正常であり、`ready` のまま内容が更新されてよい。
+  - `kind: control`（スケジュール展開の対象外とする管理・統制文書）: 人や agent が書く文書なので、意味と昇格の扱いは `kind: work` と同じとする。ただし登録項目の個票は register コマンドが `status` を更新し、意味と遷移は [[specdojo:pjr-rulebook|プロジェクト登録簿 作成ルール]] の `個票 status の遷移基準` に従う。
 - 生成コマンドは、既存ファイルの `status` を書き換えない。新規作成時に `draft` を書き、以後の昇格と降格は人の判断に委ねる。生成対象が複数のファイルから集約される場合も、特定の入力ファイルの `status` を集約ファイルへ反映しない。
 
 ## 8. 成果物の記述例
@@ -380,14 +362,32 @@ specdojo:
 ---
 ```
 
-## 9. バリデーション
+## 9. 禁止事項
 
-- `npm run -s lint:md` で Markdown を検証する。
-- Frontmatter の機械検証では、ドキュメント種別に対応するスキーマを使用する。
-- 成果物には `deliverable-frontmatter.schema.yaml` を使用する。
-- 独立 YAML データファイルは、ファイル形式に対応するスキーマで検証する。
-- JSON データファイルは、用途別の JSON Schema または実装上の検証契約で必須項目、型、列挙値を検証する。
-- JSON に対応するスキーマがない場合でも、JSON 構文として読み込めることを検証する。
+各章の規則のうち、違反として確かめる記述を示す。条件と例外は「規則の章」を正本とする。
+
+| 禁止する記述                                                                        | 理由                                           | 規則の章                                                                   |
+| ----------------------------------------------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------------------- |
+| Markdown の SpecDojo 項目をトップレベルに置く                                       | 他フレームワークの項目と衝突するため           | `共通原則`                                                                 |
+| 新規作成・更新する文書に `type: sample` を書く                                      | 見本にする成果物の分類を表せないため           | `共通原則`                                                                 |
+| `_CONTEXT_:` の段落が残る文書を `ready` にする                                      | 未反映の指示が確定した内容として読まれるため   | `文脈の目印`                                                               |
+| 文書のメタ情報や本文に grade・finding を書く                                        | 評価のたびに評価対象が変わるため               | `継続品質評価（grade）`                                                    |
+| `deprecated` の文書を有効な文書の `based_on` や参照先にする                         | 廃止した内容を根拠として使い続けるため         | `文書の改訂・廃止とライフサイクル変更管理`                                 |
+| agent の実行で `ready` へ昇格させる、生成コマンドで既存ファイルの `status` を変える | 内容を確認した人の判断であることが失われるため | `成果物の値制約`                                                           |
+| 自動生成された JSON や登録簿のビューを直接編集する                                  | 再生成で変更が失われるため                     | `JSONデータファイルのメタ情報`、`文書の改訂・廃止とライフサイクル変更管理` |
+
+## 10. バリデーション
+
+変更した対象に応じて、次を実行する。コマンドは SpecDojo 本体リポジトリの `package.json` の script である。
+
+| 対象                                   | コマンド                                                               | 検証する内容                                                                                                    |
+| -------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Markdown の記法                        | `npm run lint:md`                                                      | markdownlint の規則                                                                                             |
+| Markdown の Frontmatter と本文の構成   | `npm run lint:fm`                                                      | 種別に対応するスキーマ（成果物は `deliverable-frontmatter.schema.yaml`）、`type` と rulebook の照合、文脈の目印 |
+| 独立 YAML データファイル（全件）       | `npm run validate:schema`                                              | modeline が示すスキーマ、`type` と rulebook の照合                                                              |
+| 独立 YAML データファイル（ファイル別） | `npm run validate:schema:file -- --schema <schema-path> --data <file>` | 指定したスキーマ、`type` と rulebook の照合                                                                     |
+
+- JSON データファイルは、用途別の JSON Schema または実装上の検証契約で必須項目、型、列挙値を検証する。対応するスキーマがない場合でも、JSON 構文として読み込めることを検証する。
 - YAML データファイルのスキーマ対応は、各 YAML 先頭の
   `# yaml-language-server: $schema=<schema-path>` modeline を正本とする。スキーマを追加したときは、
   対象 YAML または template の modeline を更新する。Frontmatter 用スキーマの場合は
@@ -398,5 +398,3 @@ specdojo:
 - `.vscode/settings.json` の `yaml.schemas` へ YAML データファイルの対応表を重複管理しない。VS Code の YAML 拡張は modeline を読み、CLI 検証も同じ宣言を読む。
 - schema 検証が不要な YAML には `# specdojo-schema: none reason=<reason>` を先頭コメントで明示する。template のように modeline は必要だが完成前プレースホルダにより検証対象外とする YAML には `# specdojo-schema: validate=false reason=template` を併記する。
 - スキーマの適用状況は、対象ファイルへ一時的に不正なキー（YAML データファイル・Frontmatter）や不足した章（Markdown 本文）を作り、エディタまたは検証コマンドがエラーを報告するかで確認できる。エラーが出ない場合は、意図したスキーマが適用されていない。
-
-翻訳の `specdojo.translated_from` は正本の `locale`、翻訳時の正本ファイル全体の SHA-256 `source_hash`、翻訳日 `date` を記録します。旧形式の `commit` は読み込めますが鮮度判定には使いません。運用は [[specdojo:command-reference|コマンドリファレンス]] を参照してください。
