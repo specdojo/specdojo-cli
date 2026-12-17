@@ -111,8 +111,20 @@ properties:
         line:
           type: integer
           minimum: 1
+          description: >
+            1-based line of the finding target, counted in the body without frontmatter (in the
+            whole file for YAML).
         anchor:
           type: string
+          description: >
+            Text of that line when graded. Results recorded since PJR-CP3B do not point at blank
+            lines, table rules, or code fences unless the document has no other line.
+        quote:
+          type: string
+          minLength: 1
+          description: >
+            Short text quoted from the target line, recorded only when found in the body. Omitted
+            in earlier results.
         message:
           type: string
           minLength: 1

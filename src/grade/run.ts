@@ -671,7 +671,12 @@ async function runGradeUnlocked(
         };
         // Persist sidecars and this document's state deletion before applying them, so an
         // interruption cannot strand an output or deletion outside the resumed commit.
-        const changed = await applyGradeSubmission({ ...application, dryRun: true });
+        const changed = await applyGradeSubmission({
+          ...application,
+          dryRun: true,
+          // The apply below reports the same notes.
+          onLocationNote: () => undefined,
+        });
         document.commitPaths = [
           ...new Set([...(document.commitPaths ?? []), ...changed, pipelinePath]),
         ];
