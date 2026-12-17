@@ -855,7 +855,22 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 
 `register branch-merge` は、`sync`（互換の `register_sync`）のリモートブランチを register、exec-events、routine の報告ブランチ（`<branches.routine.branch>-reports`）の順に fetch し、現在のブランチへ `--no-ff` で取り込みます。lease のブランチは取り込まないため、lease commit は統合履歴と統合ブランチの push 範囲に入りません。報告ブランチは無ければ飛ばし、公開済みと同じ作業ツリーの写しを片づけてから merge します。未公開の写しと衝突するときは報告の取り込みだけを見送り（`deferred`、終了コード 0）、日次公開後に再実行します。
 
-取り込み済みのブランチ、専用ブランチ上、同期が無効な場合は何もしません。staged の変更・進行中の merge・同期範囲の未 commit 変更、detached HEAD、ブランチの範囲外の変更は終了コード 1 で止め、後の取り込みへ進みません。衝突は中止しますが、報告の衝突（add/add を含む）だけは同期側の版で解き、`Resolved conflicts with the <sync-branch> version ...` に示します。統合済みの旧 `routines/leases/`・`watch/`・`runs/job/` の記録は保持し、履歴を書き換えません。`exec run --register --worktree` も worktree の作成前に同じ取り込みを行います。lease、日次公開、導入時の未統合報告の移し方は本書の `routine` を参照してください。
+取り込み済みのブランチ、専用ブランチ上、同期が無効な場合は何もしません。staged の変更・進行中の merge・同期範囲の未 commit 変更、detached HEAD、ブランチの範囲外の変更は終了コード 1 で止め、後の取り込みへ進みません。衝突は中止しますが、報告の衝突（add/add を含む）だけは同期側の版で解き、`Resolved conflicts with the <sync-branch> version ...` に示します。統合済みの旧 `routines/leases/`・`watch/`・`runs/job/` の記録は保持し、履歴を書き換えません。lease、日次公開、導入時の未統合報告の移し方は本書の `routine` を参照してください。
+
+同期が有効な project では、次のコマンドがタスクや個票を読む前に、同じ取り込みを自動で行います。
+
+| コマンド                                                    | 取り込む時点                                        |
+| ----------------------------------------------------------- | --------------------------------------------------- |
+| `exec run --register --worktree`（`--resume` を含む）       | worktree の作成前（再開の前）と、成功した統合の後   |
+| `exec run --register`（in-place）                           | 実行の開始時                                        |
+| `exec run --task`・`exec run --auto`（`--parallel` を含む） | 実行の開始時。`--loop` ではさらに次の回を始めるたび |
+| `exec resume`・`exec cycle`・`exec plan`                    | 開始時                                              |
+
+- 失敗したときは、agent の起動も claim もせずに終了コード 1 で止まり、原因と直し方を示します。リモートへ届かないときも同じです。`--loop` の 2 回目以降で失敗したときは、新しいタスクを始めず、実行中のタスクの終了を待って止まります。
+- 取り込みに関係しない未 commit の変更は、そのまま残します。
+- `--dry-run` は取り込まず、取り込む予定のブランチだけを示します（`exec run --register --worktree` と `exec plan` を除く）。
+- `exec plan` は、同じ作業ツリーで別の実行（`exec run --register --worktree` を除く）が動いている間は取り込まず、今のファイルを読みます。agent が呼び出した exec のコマンドも取り込みません。どちらも、実行中の作業ツリーの HEAD を動かさないためです。
+- `exec run` の `--deliverable`・`--plan`・`--job` と、`exec status` や `register list` などの参照のコマンドは取り込みません。最新の記帳が要るときは、先に `register branch-merge` を実行してください。
 
 #### 6.1.2. register branch-guard
 

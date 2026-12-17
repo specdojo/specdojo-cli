@@ -82,6 +82,7 @@ import {
   registerRunCommand,
   registerSlotsCommand,
 } from "./run/run.js";
+import { intakeSyncBranches } from "./run/sync-intake.js";
 import { readReadySnapshot } from "./schedule/ready.js";
 import { registerShortenRunDirsCommand } from "./shorten-run-dirs.js";
 import { registerMoveEventsCommand } from "./move-events.js";
@@ -428,6 +429,7 @@ export function registerExecCommands(program: Command): void {
         throw new Error("Specify exactly one of --task, --deliverable, or --register.");
       }
       const projectId = resolveProjectId(opts);
+      await intakeSyncBranches({ projectId, executionPath, label: "plan" });
       const outOverride =
         typeof opts.out === "string" && opts.out.trim() ? opts.out.trim() : undefined;
 

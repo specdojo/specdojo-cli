@@ -45,7 +45,7 @@ import {
   withProductWorktrees,
   type ProductRepo,
 } from "../task-repos.js";
-import { mergeRegisterBranch } from "../../shared/register-merge.js";
+import { mergeSyncBranchesWithReport } from "./sync-intake.js";
 import { currentBranch, isExecBranchMergedIntoCurrent } from "../worktree-ops.js";
 import { findExecWorktree, type ExecWorktree } from "../worktree.js";
 import {
@@ -203,14 +203,7 @@ async function intakeRegisterBranchBeforeResume(
 ): Promise<string | null> {
   const intake = (): string | null => {
     try {
-      const outcome = mergeRegisterBranch(projectId);
-      for (const entry of outcome.status === "checked" ? outcome.branches : []) {
-        if (entry.status === "merged") {
-          process.stdout.write(
-            `  [resume] merged sync branch ${entry.source}: ${entry.commit.slice(0, 12)}\n`,
-          );
-        }
-      }
+      mergeSyncBranchesWithReport(projectId, "resume");
       return null;
     } catch (error) {
       return `register branch merge failed before resume: ${error instanceof Error ? error.message : String(error)}`;
