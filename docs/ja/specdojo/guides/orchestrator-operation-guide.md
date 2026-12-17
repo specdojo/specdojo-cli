@@ -69,7 +69,7 @@ npm run orch:opus
 
 frontier モデルは Claude Code が `opus`、Codex が `gpt-6.1-sol` に対応します。通常運用はそれぞれ既定の `sonnet` / `gpt-6-luna` を使います。
 
-登録簿の変化を対話中に知らせてほしい場合は、`specdojo orchestrator launch` の代わりに `specdojo orchestrator attach`（experimental）で起動します。引数と通知の内容は [[specdojo:command-reference|CLIコマンドリファレンス]] の `orchestrator` を参照してください。
+登録簿の変化を対話中に知らせてほしい場合は、`specdojo orchestrator launch` の代わりに `specdojo orchestrator attach`（experimental）で起動します。通常の project では、ほかの project とほかの人からの起票だけを知らせます。自分の記帳や、ほかの人の着手・完了も知らせてほしいときは `--notify all` を付けます。ほかの人の起票は、手元の Git の `user.email` と commit の作成者のメールを比べて見分けるため、`user.email` を設定しておいてください。登録簿の `sync` が有効なら、専用ブランチを 5 分ごとにリモートから取ります。引数と通知の内容は [[specdojo:command-reference|CLIコマンドリファレンス]] の `orchestrator` を参照してください。
 
 `claude` を `attach` で起動すると、利用上限のリセットの後も止まったままのときに、再開の合図が 1 行入ります。Claude Code の標準の自動継続が先に働けば、合図は入りません。合図は承認ではなく、オーケストレーターが続けてよいのは承認済みの作業だけです。push・リリースなどは、今までどおり利用者の承認を待ちます。席を外している間に利用枠を使わせたくないときは `--no-resume-after-limit` を付けます。標準の自動継続は別の設定のため、Claude Code の側で止めてください。
 

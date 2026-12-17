@@ -3,6 +3,8 @@
 // 確かめるコマンドだけで、項目の題・本文・主体は入れない。設計は specdojo:coordinator-orchestrator-guide
 // の「register の変化の通知」の「検知」「通知の文面」。
 import type { RegisterChange, RegisterChangesResult } from "../register/changes.js";
+import type { RegisterRequestsResult } from "../register/requests.js";
+import type { AttachWatchResult } from "./attach-watch.js";
 
 /** 通知の目印。利用者の入力と見分けるため、文面の先頭に置く。 */
 export const NOTICE_MARKER = "[specdojo]";
@@ -22,9 +24,21 @@ function safeLabel(label: string): string {
   return label.replace(/[^\w.:@/-]/g, "") || "-";
 }
 
-function labelOf(change: RegisterChange): string {
-  const suffix = `:${change.id}`;
-  return change.ref.endsWith(suffix) ? change.ref.slice(0, -suffix.length) : change.project_id;
+type LabeledEntry = { ref: string; id: string; project_id: string };
+
+function labelOf(entry: LabeledEntry): string {
+  const suffix = `:${entry.id}`;
+  return entry.ref.endsWith(suffix) ? entry.ref.slice(0, -suffix.length) : entry.project_id;
+}
+
+/** ラベルごとの件数。例: `prj-0001 2・prj-0002 1` */
+function labelCounts(entries: readonly LabeledEntry[]): string {
+  const perLabel = new Map<string, number>();
+  for (const entry of entries) {
+    const label = safeLabel(labelOf(entry));
+    perLabel.set(label, (perLabel.get(label) ?? 0) + 1);
+  }
+  return [...perLabel].map(([label, count]) => `${label} ${count}`).join("・");
 }
 
 /**
@@ -33,17 +47,31 @@ function labelOf(change: RegisterChange): string {
  */
 export function formatRegisterChangeNotice(result: RegisterChangesResult): string {
   const { counts } = result;
-  const perLabel = new Map<string, number>();
-  for (const change of result.changes) {
-    const label = safeLabel(labelOf(change));
-    perLabel.set(label, (perLabel.get(label) ?? 0) + 1);
-  }
-  const labels = [...perLabel].map(([label, count]) => `${label} ${count}`).join("・");
   return (
     `${NOTICE_MARKER} register に変化 ${counts.total} 件` +
-    `（新規 ${counts.new}・遷移 ${counts.transition}・受信箱 ${counts.inbox}、${labels}）。` +
+    `（新規 ${counts.new}・遷移 ${counts.transition}・受信箱 ${counts.inbox}、${labelCounts(result.changes)}）。` +
     `読み取りだけ: specdojo register changes --project ${safeLabel(result.project)}`
   );
+}
+
+/**
+ * `--notify requests` の通知の文面（1 行）。例:
+ * `[specdojo] register に依頼 2 件（受信箱 1・ほかの人の起票 1、prj-0001 2）。読み取りだけ: specdojo register changes --project prj-0001 --only requests`
+ */
+export function formatRegisterRequestNotice(result: RegisterRequestsResult): string {
+  const { counts } = result;
+  return (
+    `${NOTICE_MARKER} register に依頼 ${counts.total} 件` +
+    `（受信箱 ${counts.inbox}・ほかの人の起票 ${counts.other_author}、${labelCounts(result.requests)}）。` +
+    `読み取りだけ: specdojo register changes --project ${safeLabel(result.project)} --only requests`
+  );
+}
+
+/** 通知したかを覚える鍵。依頼は項目ごとに 1 つで、後から別の種類にも当たっても通知し直さない。 */
+function watchKeys(result: AttachWatchResult): string[] {
+  return "requests" in result
+    ? result.requests.map((request) => `request:${request.ref}`)
+    : result.changes.map(changeKey);
 }
 
 /** 注入する列。bracketed paste で文面を書き、Enter は別に送る。 */
@@ -59,13 +87,13 @@ export function noticePaste(notice: string): string {
 export class NoticeScheduler {
   private readonly notified = new Set<string>();
   private firstSeenAt: number | undefined;
-  private latest: RegisterChangesResult | undefined;
+  private latest: AttachWatchResult | undefined;
 
   constructor(private readonly coalesceMs: number) {}
 
   /** 監視の結果を渡す。まだ通知していない変化があれば、まとめる時間を始める。 */
-  observe(result: RegisterChangesResult, now: number): void {
-    const keys = new Set(result.changes.map(changeKey));
+  observe(result: AttachWatchResult, now: number): void {
+    const keys = new Set(watchKeys(result));
     // 読まれた（カーソルが進んだ）変化は覚えておかなくてよい。
     for (const key of [...this.notified]) if (!keys.has(key)) this.notified.delete(key);
     const fresh = [...keys].some((key) => !this.notified.has(key));
@@ -81,12 +109,14 @@ export class NoticeScheduler {
   due(now: number): string | undefined {
     if (this.firstSeenAt === undefined || !this.latest) return undefined;
     if (now - this.firstSeenAt < this.coalesceMs) return undefined;
-    return formatRegisterChangeNotice(this.latest);
+    return "requests" in this.latest
+      ? formatRegisterRequestNotice(this.latest)
+      : formatRegisterChangeNotice(this.latest);
   }
 
   /** 注入したら呼ぶ。今の変化をすべて通知済みにする。 */
   markNotified(): void {
-    for (const change of this.latest?.changes ?? []) this.notified.add(changeKey(change));
+    for (const key of this.latest ? watchKeys(this.latest) : []) this.notified.add(key);
     this.firstSeenAt = undefined;
   }
 

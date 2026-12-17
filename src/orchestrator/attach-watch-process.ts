@@ -1,13 +1,16 @@
 // `orchestrator attach` の監視の子プロセス（PJR-WWVV）。`attach-watch.ts` が `fork` で起動し、知らせを
-// 受けるたびに register を 1 回確認して結果を返す。
-import { createRegisterChangesMonitor, type AttachMonitor } from "./attach.js";
+// 受けるたびに register を 1 回確認して結果を返す。引数は、通知する範囲（`requests`・`all`）と project。
+import { createRegisterChangesMonitor, parseNotifyMode, type AttachMonitor } from "./attach.js";
 import type { WatchReply } from "./attach-watch.js";
 
 let monitor: AttachMonitor | undefined;
 
 async function check(): Promise<WatchReply> {
   try {
-    monitor ??= createRegisterChangesMonitor(process.argv[2]);
+    monitor ??= createRegisterChangesMonitor(
+      process.argv[3],
+      parseNotifyMode(process.argv[2] ?? ""),
+    );
     return { result: await monitor.check() };
   } catch (error) {
     return { error: error instanceof Error ? error.message : String(error) };
