@@ -19,8 +19,12 @@ export type StoredGradeFinding = {
   id: string;
   severity: StoredGradeSeverity;
   rule: string;
+  /** Line of the body without frontmatter (whole file for YAML), 1-based. */
   line: number;
+  /** Text of that line when graded. */
   anchor: string;
+  /** Quote of the target found in the body. Omitted when absent or not found. */
+  quote?: string;
   /** Canonical executor wording used for carry-over matching. */
   message: string;
   /** Japanese display wording. Omitted by legacy results. */

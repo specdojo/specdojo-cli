@@ -53,6 +53,8 @@ export type GradeFindingInput = {
   message_ja?: string;
   cause?: FindingCause;
   line?: number;
+  /** Short text copied from the target line. grade apply uses it to correct `line`. */
+  quote?: string;
 };
 
 export type GradeLevelCorrection = {
