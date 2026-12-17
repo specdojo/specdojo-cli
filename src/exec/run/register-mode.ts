@@ -47,6 +47,7 @@ import {
 import { resolveRegisterPostReviewAgents } from "./register-post-review.js";
 import { resumeSingleRegisterItemWorktree } from "./register-resume.js";
 import { runSingleRegisterItemWorktree } from "./register-worktree.js";
+import { reportItemsAwaitingIntake } from "./sync-intake.js";
 import {
   configuredWorktreeBase,
   parseParallel,
@@ -96,9 +97,15 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
         .slice(0, selectionFilter.limit)
         .map((item) => item.id)
     : undefined;
-  const { ids, duplicates } = selectedIds
+  const { ids: requestedIds, duplicates } = selectedIds
     ? { ids: selectedIds, duplicates: [] }
     : parseRegisterIds(opts.register);
+  // A real run has already taken the sync branches in; a dry run only tells which items are there.
+  const awaitingIntake: ReadonlySet<string> =
+    opts.dryRun && !selectionFilter
+      ? reportItemsAwaitingIntake(projectId, requestedIds)
+      : new Set<string>();
+  const ids = requestedIds.filter((id) => !awaitingIntake.has(id));
   if (!selectionFilter) {
     for (const id of ids) {
       const target = resolveRegisterRunTarget(projectId, id);
@@ -106,14 +113,15 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
       if (reason) throw new Error(`Cannot run ${id}: ${reason}`);
     }
   }
-  const executorSelection = parseRegisterExecutorSelection(opts.executorBy, ids);
-  if (ids.length === 0) {
+  const executorSelection = parseRegisterExecutorSelection(opts.executorBy, requestedIds);
+  if (requestedIds.length === 0) {
     process.stdout.write("No matching register items.\n");
     return;
   }
   for (const duplicate of duplicates) {
     process.stdout.write(`Skipping duplicate register item id: ${duplicate}\n`);
   }
+  if (ids.length === 0) return;
   const failureMode: RegisterFailureMode = opts.onFailure
     ? (opts.onFailure as RegisterFailureMode)
     : "stop";

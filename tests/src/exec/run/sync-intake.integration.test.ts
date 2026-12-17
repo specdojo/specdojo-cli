@@ -12,7 +12,11 @@ import {
   execLifecyclePoolPath,
   execRunLockPath,
 } from "../../../../src/exec/run/lock.js";
+import { type RegisterItemSummary } from "../../../../src/exec/register.js";
+import type * as RegisterModeModule from "../../../../src/exec/run/register-mode.js";
 import { runRegisterMode } from "../../../../src/exec/run/register-mode.js";
+import { resumeSingleRegisterItemWorktree } from "../../../../src/exec/run/register-resume.js";
+import { runSingleRegisterItemWorktree } from "../../../../src/exec/run/register-worktree.js";
 import type * as ScheduleModeModule from "../../../../src/exec/run/schedule-mode.js";
 import { runBatchMode, runManualMode } from "../../../../src/exec/run/schedule-mode.js";
 import { prepareSingleTask, type PreparedTask } from "../../../../src/exec/run/schedule-prepare.js";
@@ -35,6 +39,14 @@ vi.mock(import("../../../../src/exec/run/in-place.js"), async (importOriginal) =
 vi.mock(import("../../../../src/exec/run/register-mode.js"), async (importOriginal) => ({
   ...(await importOriginal()),
   runRegisterMode: vi.fn(),
+}));
+vi.mock(import("../../../../src/exec/run/register-worktree.js"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  runSingleRegisterItemWorktree: vi.fn(),
+}));
+vi.mock(import("../../../../src/exec/run/register-resume.js"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  resumeSingleRegisterItemWorktree: vi.fn(),
 }));
 vi.mock(import("../../../../src/exec/run/schedule-mode.js"), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -201,6 +213,11 @@ const ENTRIES: Entry[] = [
     args: ["run", "--register", "PJR-AB12", "--in-place"],
     ran: probed,
   },
+  ...[[], ["--parallel", "2"], ["--join"], ["--resume"]].map((extra) => ({
+    name: ["run --register --worktree", ...extra].join(" "),
+    args: ["run", "--register", "PJR-AB12", "PJR-0001", "--worktree", ...extra],
+    ran: probed,
+  })),
   { name: "resume", args: ["resume"], ran: () => text().includes("[resume] no resumable tasks") },
   { name: "cycle", args: ["cycle"], ran: () => text().includes("[cycle] step 1/5") },
   {
@@ -302,6 +319,7 @@ describe("sync branch intake details", TIMEOUT, () => {
     ["run --auto", ["run", "--auto"]],
     ["run --task", ["run", "--task", "A-1"]],
     ["run --register --in-place", ["run", "--register", "PJR-AB12", "--in-place"]],
+    ["run --register --worktree", ["run", "--register", "PJR-AB12", "--worktree"]],
     ["resume", ["resume"]],
     ["cycle", ["cycle"]],
   ])("only prints the planned intake with %s --dry-run", async (_name, args) => {
@@ -375,17 +393,6 @@ describe("sync branch intake details", TIMEOUT, () => {
     expect(readFileSync(join(repo, PLAN), "utf8")).toContain("PJR-AB12");
   });
 
-  it("leaves the intake of a register worktree run to the run itself", async () => {
-    fixture(ENABLED);
-    publishNewTicket();
-    const before = head();
-
-    expect(await exec("run", "--register", "PJR-AB12", "--worktree")).toBe(0);
-
-    expect(started).toEqual([false]);
-    expect(head()).toBe(before);
-  });
-
   it("waits for the lifecycle lock held by another operation", async () => {
     fixture(ENABLED);
     publishNewTicket();
@@ -435,6 +442,146 @@ describe("sync branch intake details", TIMEOUT, () => {
 
     expect(head()).toBe(before);
     expect(text()).toContain("an agent must not change its checkout's HEAD");
+  });
+});
+
+// PJR-Y4QA: the real register mode looks the items up; only the run of each item is replaced.
+describe("register worktree run of an item only on the sync branch", TIMEOUT, () => {
+  const RUN = ["run", "--register", "PJR-AB12", "--worktree"];
+  let items: string[] = [];
+
+  beforeEach(async () => {
+    const { runRegisterMode: realRegisterMode } = await vi.importActual<typeof RegisterModeModule>(
+      "../../../../src/exec/run/register-mode.js",
+    );
+    vi.mocked(runRegisterMode).mockImplementation(realRegisterMode);
+    items = [];
+    const runItem = async (_context: unknown, _opts: unknown, id: string) => {
+      items.push(id);
+      return {
+        id,
+        title: id,
+        outcome: "success",
+        transition: "review",
+        commit: "committed",
+      } satisfies RegisterItemSummary;
+    };
+    vi.mocked(runSingleRegisterItemWorktree).mockImplementation(runItem);
+    vi.mocked(resumeSingleRegisterItemWorktree).mockImplementation(runItem);
+  });
+
+  it.each([
+    ["one item", RUN, ["PJR-AB12"]],
+    [
+      "several items",
+      ["run", "--register", "PJR-0001", "PJR-AB12", "--worktree"],
+      ["PJR-0001", "PJR-AB12"],
+    ],
+    [
+      "--parallel",
+      ["run", "--register", "PJR-0001", "PJR-AB12", "--worktree", "--parallel", "2"],
+      ["PJR-0001", "PJR-AB12"],
+    ],
+    ["--resume", [...RUN, "--resume"], ["PJR-AB12"]],
+    [
+      "--register-filter",
+      ["run", "--register-filter", "--register-statuses", "open", "--worktree"],
+      ["PJR-0001", "PJR-AB12"],
+    ],
+  ])("starts with %s", async (_name, args, expected) => {
+    fixture(ENABLED);
+    publishNewTicket();
+
+    expect(await exec(...args), text()).toBe(0);
+
+    expect([...items].sort()).toEqual(expected);
+  });
+
+  it("starts with the legacy register_sync branch", async () => {
+    fixture({ register_sync: { enabled: true } });
+    publishNewTicket(LEGACY_BRANCH);
+
+    expect(await exec(...RUN), text()).toBe(0);
+
+    expect(items).toEqual(["PJR-AB12"]);
+  });
+
+  it("starts with --join next to a running worktree run", async () => {
+    fixture(ENABLED);
+    publishNewTicket();
+    const lock = execRunLockPath(join(repo, "docs/sample/execution"));
+    mkdirSync(dirname(lock), { recursive: true });
+    const holder = tryAcquireLock(lock, { actor: "other-run", shareable: true })!;
+    try {
+      expect(await exec(...RUN, "--join"), text()).toBe(0);
+    } finally {
+      releaseLock(holder);
+    }
+
+    expect(items).toEqual(["PJR-AB12"]);
+  });
+
+  it("starts no item when one is missing after the intake too", async () => {
+    fixture(ENABLED);
+    publishNewTicket();
+
+    expect(await exec("run", "--register", "PJR-AB12", "PJR-ZZ99", "--worktree")).toBe(1);
+
+    expect(items).toEqual([]);
+    expect(text()).toContain(`merged sync branch ${REGISTER_BRANCH}`);
+    expect(text()).toContain("Register item not found in ");
+    expect(text()).toContain(": PJR-ZZ99");
+  });
+
+  it("stops at the lookup as before without sync", async () => {
+    fixture({});
+    publishNewTicket();
+
+    expect(await exec(...RUN)).toBe(1);
+    expect(await exec(...RUN, "--dry-run")).toBe(1);
+
+    expect(items).toEqual([]);
+    expect(text()).toContain("Register item not found in ");
+    expect(text()).not.toContain("sync branch");
+  });
+
+  it("tells with --dry-run that the intake brings the item in", async () => {
+    fixture(ENABLED);
+    publishNewTicket();
+    const before = head();
+
+    const args = ["run", "--register", "PJR-AB12", "PJR-0001", "--worktree", "--resume"];
+    expect(await exec(...args, "--dry-run"), text()).toBe(0);
+
+    expect(text()).toContain("[dry-run] would merge the sync branches");
+    expect(text()).toContain("[dry-run] register item: PJR-AB12 — New  [todo]");
+    expect(text()).toContain(`only on the sync branch ${REGISTER_BRANCH}`);
+    // The item that is already here is still checked.
+    expect(text()).toContain("PJR-0001: not resumable");
+    expect(items).toEqual([]);
+    expect(head()).toBe(before);
+    expect(existsSync(join(repo, NEW_TICKET))).toBe(false);
+    expect(git(repo, "status", "--porcelain")).toBe("");
+  });
+
+  it("stops with --dry-run when the item is on no branch", async () => {
+    fixture(ENABLED);
+    publishNewTicket();
+
+    expect(await exec("run", "--register", "PJR-ZZ99", "--worktree", "--dry-run")).toBe(1);
+
+    expect(text()).toContain("Register item not found in ");
+    expect(text()).not.toContain("only on the sync branch");
+  });
+
+  it("names the cause with --dry-run when the sync branch cannot be read", async () => {
+    fixture(ENABLED);
+    git(repo, "remote", "set-url", "origin", join(parent, "missing.git"));
+
+    expect(await exec(...RUN, "--dry-run")).toBe(1);
+
+    expect(text()).toContain("Register item not found in the current branch: PJR-AB12");
+    expect(text()).toContain(`Could not check the sync branch ${REGISTER_BRANCH}`);
   });
 });
 
