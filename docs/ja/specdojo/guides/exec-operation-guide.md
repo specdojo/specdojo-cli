@@ -696,7 +696,7 @@ git -C <worktree-path> commit -m "Archive documents approved by user"
 specdojo exec run --project <project-id> --register <PJR-ID> --worktree --resume
 ```
 
-`specdojo.config.json` の project に `repos` を宣言している場合、統合段は宣言順のプロダクトリポジトリ、最後にプロジェクトリポジトリの順で統合し、リポジトリ別の状態（`pending` / `merged` / `unchanged` / `failed`）を `pipeline-state.json` の `integrate.repos` に記録します。途中で失敗すると、統合済みのリポジトリはそのまま残し、項目を `waiting` へ戻して全リポジトリの worktree を保持します。統合段の再開では、統合先へ取り込み済みのプロダクトを merge し直さず、失敗したリポジトリから統合を続けます。統合の順序と部分状態の詳細は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] の「複数リポジトリの統合の失敗と再開」を参照してください。
+`specdojo.config.json` の project に `repos` を宣言している場合、統合段は宣言順のプロダクトリポジトリ、最後にプロジェクトリポジトリの順で統合し、リポジトリ別の状態（`pending` / `merged` / `unchanged` / `failed`）を `pipeline-state.json` の `integrate.repos` に記録します。途中で失敗すると、統合済みのリポジトリはそのまま残し、項目を `waiting` へ戻して全リポジトリの worktree を保持します。統合段の再開では、統合先へ取り込み済みのプロダクトを merge し直さず、失敗したリポジトリから統合を続けます。統合の順序と部分状態の詳細は [[specdojo:multi-repository-guide|複数リポジトリの運用ガイド]] の「複数リポジトリの統合の失敗と再開」を参照してください。
 
 再開対象は、統合ブランチと worktree にある plan・result・状態記録の run ディレクトリから、run ID の作成日時で最新のものを選びます。最新 run の記録が欠けていても、古い run へは遡りません。worktree の用意で止まった pipeline は `prepare` 段から同じ run ID で準備をやり直し、executor → 親検証 → reporter → 統合へ進みます。準備段の状態記録がない旧 run では、未完了の plan/result が揃い、executor・reporter の実行記録がない場合だけ準備から復元します。
 
