@@ -53,10 +53,38 @@ specdojo where playbook --project prj-0001
 
 ### 1.3. 安定度の区分（stable / experimental）
 
-コマンドは、約束ごとの安定度で 2 つに分けます。`--help` のコマンド一覧と各コマンドの説明の末尾に `[stable]` か `[experimental]` を付けます。表にサブコマンドの経路がないものは、親のコマンドと同じ区分です。オプションは、属するコマンドと同じ区分とし、異なるものだけを正本（`src/shared/command-stability.ts` の `optionStability`）に書いて、そのオプションの説明にも印を付けます。現在、区分が異なるオプションはありません。
+利用するリポジトリが頼る約束ごと（設定・文書の形・記録・CLI・索引・型）を、安定度で 2 つに分けます。
 
-- stable: 互換を壊す変更には、移行の道（`notice` か移行のコマンド）を付けます。
-- experimental: 運用の形がまだ動いているため、次の版で名前・オプション・出力が変わることがあります。使っても警告は出しません。
+- stable: 互換を壊す変更には、必ず移行の道（移行のお知らせ・移行のコマンド）を付けます。stable にするのは、形を機械で確かめる手段と移行の道の両方が今の実装にあるものだけです。
+- experimental: 形がまだ動いているため、次の版で名前・キー・オプション・出力が移行の道なしに変わることがあります。使っても警告は出しません。
+
+移行の道の共通の入口は、`specdojo update` の後と `doctor` が示す移行のお知らせ（「移行のお知らせ（notice）」を参照）です。記録の置き場の移行は、お知らせが案内する `node node_modules/specdojo/dist/migrations/migrate-records.js` で行います。
+
+#### 1.3.1. 約束ごとの一覧
+
+区分を個別に書いていないキーや項目は、その行の区分に従います。
+
+| 約束ごと                                                                                                                                 | 区分         | 形を確かめる手段                                                                                                       | 移行の道                                                     | 正本                                                                                      |
+| ---------------------------------------------------------------------------------------------------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| 設定 `specdojo.config.json`・`specdojo.local.config.json` の基本キー（トップレベル、project のパスキー・非パスキー。次の行のキーを除く） | stable       | `docs/specdojo/schemas/v1/specdojo-config.schema.yaml`、設定の読み込み時の検証                                         | お知らせ（例: `register-sync-removal-0-19`）                 | [[specdojo:specdojo-config-reference\|SpecDojo設定リファレンス]]                          |
+| 設定の `sync`・`run`・`repos`・`coordinator`・`coordinated_by`・`references`・`agent_members_path`・`kata_locale`                        | experimental | 同上                                                                                                                   | お知らせ（例: `legacy-agent-settings-0-19`）                 | 同上                                                                                      |
+| `.specdojo/exec-defaults.yaml`・`agent-members.yaml`                                                                                     | experimental | `exec-defaults.schema.yaml`・`agent-members.schema.yaml`                                                               | お知らせ（例: `legacy-agent-settings-0-19`）                 | [[specdojo:exec-config-guide\|exec設定ガイド]]                                            |
+| 文書の frontmatter の `specdojo.id`・`type`・`status`・`part_of`                                                                         | stable       | `common-frontmatter.schema.yaml`・`deliverable-frontmatter.schema.yaml`（`@specdojo/docs-lint` の frontmatter の検査） | schema の版の規則とお知らせ                                  | [[specdojo:schema-versioning-standard\|Schema 版管理標準]]                                |
+| 文書の種類ごとに足す frontmatter のキー                                                                                                  | experimental | 種類ごとの `*-frontmatter.schema.yaml`                                                                                 | 同上                                                         | 同上                                                                                      |
+| 登録簿の個票の frontmatter                                                                                                               | stable       | `register-item-frontmatter.schema.yaml`、`register build`                                                              | お知らせ                                                     | [[specdojo:pjr-rulebook\|プロジェクト登録簿 作成ルール]]                                  |
+| 登録簿の個票の本文の節の見出し                                                                                                           | experimental | なし                                                                                                                   | なし                                                         | 同上                                                                                      |
+| exec のイベントと登録簿の event（`v: 1`）                                                                                                | stable       | `exec-event.schema.yaml`・`register-events.schema.yaml`、`exec validate --records-only`・`register branch-check`       | 版を上げる規則、`migrate-records.js` の段、お知らせ          | [[specdojo:record-event-versioning-guide\|記録のイベントの版と移行ガイド]]                |
+| 実行記録の置き場（`execution/runs/<origin>/<item>/<run>/` の plan・result・evidence・`pipeline-state.json`）                             | stable       | `exec validate --records-only`                                                                                         | `migrate-records.js`、お知らせ `records-migration-0-15`      | [[specdojo:directory-layout-reference\|ディレクトリレイアウトリファレンス]]               |
+| 実行記録の中身（evidence・`pipeline-state.json` のキー）                                                                                 | experimental | `exec-evidence.schema.yaml`・`pipeline-state.schema.yaml`                                                              | なし                                                         | `docs/specdojo/schemas/v1/`                                                               |
+| CLI のコマンドとオプション                                                                                                               | コマンド別   | `--help` の印、コマンドの区分の表とのテスト                                                                            | お知らせ、`update`                                           | 「コマンドの区分」                                                                        |
+| `.specdojo/doc-index.json`                                                                                                               | stable       | `doc-index.schema.yaml`（`build --only index` が書く前に検査する）                                                     | `version` を上げ、`build --only index` で作り直す            | [[specdojo:docs-structure-guide\|ドキュメント構成ガイド]] の「doc-index.json の約束ごと」 |
+| 型（kata）の ID と、`kata eject` が写す相対パス                                                                                          | stable       | `rulebook-frontmatter.schema.yaml` ほか種類ごとの schema、`kata status`                                                | `kata eject`・`kata status`、お知らせ                        | [[specdojo:kata-guide\|型の活用ガイド]]                                                   |
+| 型の本文と章の構成                                                                                                                       | experimental | frontmatter の schema だけ                                                                                             | `kata status` で同梱との差を示すだけ                         | 同上                                                                                      |
+| schema の置き場 `docs/specdojo/schemas/v1/`                                                                                              | stable       | YAML の modeline と frontmatter の検査が `v1` の schema を指す                                                         | `v2` を出す規則（`v1` を 2 つ後の minor まで同梱）とお知らせ | [[specdojo:schema-versioning-standard\|Schema 版管理標準]]                                |
+
+#### 1.3.2. コマンドの区分
+
+`--help` のコマンド一覧と各コマンドの説明の末尾に `[stable]` か `[experimental]` を付けます。表にサブコマンドの経路がないものは、親のコマンドと同じ区分です。オプションは、属するコマンドと同じ区分とし、異なるものだけを正本（`src/shared/command-stability.ts` の `optionStability`）に書いて、そのオプションの説明にも印を付けます。現在、区分が異なるオプションはありません。
 
 この表は `src/shared/command-stability.ts` の `commandStability` と一致することをテストで確かめます。
 
