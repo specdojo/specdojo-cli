@@ -11,7 +11,7 @@ specdojo:
 
 SpecDojo Philosophy
 
-本書は、SpecDojo が解く中心の課題である理解の負債とその答え、SpecDojo が実践する分野 Continuous Specification Engineering（CSpE）の定義を示し、理解の負債と CSpE の定義の正本とします。あわせて、基本方針（Docs as Code / Kata・Waza・Ryu / Human & AI Readability）と、道場のメタファーとしての三者の関係、それらを構造化ドキュメントへ適用する設計・運用の原則を示します。本書は規範（must）ではなく規約の設計理由と判断原則を扱い、実行・エージェント固有の方針は各 guide、判定可能な規約は各 standard を正本とします。
+本書は、SpecDojo が解く中心の課題である理解の負債とその答え、SpecDojo が実践する分野である継続的仕様工学（Continuous Specification Engineering; CSpE）の定義を示し、理解の負債と CSpE の定義の正本とします。あわせて、基本方針（Docs as Code / Kata・Waza・Ryu / Human & AI Readability）と、道場のメタファーとしての三者の関係、それらを構造化ドキュメントへ適用する設計・運用の原則を示します。本書は規範（must）ではなく規約の設計理由と判断原則を扱い、実行・エージェント固有の方針は各 guide、判定可能な規約は各 standard を正本とします。
 
 **対象読者**
 
@@ -19,8 +19,8 @@ SpecDojo Philosophy
 
 **この文書で分かること**
 
-- 理解の負債の定義と症状、SpecDojo の答えと Continuous Specification Engineering（CSpE）・Kata・Waza・Ryu・Sustainable Participation との関係
-- CSpE の定義の文、近い概念との関係、略称の扱い
+- 理解の負債の定義と症状、SpecDojo の答えと CSpE・Kata・Waza・Ryu・Sustainable Participation との関係
+- CSpE の定義の文、近い概念との関係、名前と略称の書き方
 - 基本方針と、Kata・Waza・Ryu を分けて結び付ける理由、正本・構造化・メタデータ・規約と設定・トレーサビリティに関する設計理由と判断基準
 
 **次に読む文書**
@@ -63,7 +63,7 @@ SpecDojo は、理解の負債を増やさないための答えを次の 3 段�
 | 形にして   | 登録した項目を要求・仕様・設計・実装などの成果物につなぎ、計画・実行・結果を追える形にする |
 | 磨き続ける | 成果物を確かめ、判断と結果を記録し、改善点を次の作業につなぐ                               |
 
-この 3 段を一度で終えず、運用の間も回し続けることが、SpecDojo の実践する分野 Continuous Specification Engineering（CSpE）の営みです。CSpE の定義と略称は `分野: Continuous Specification Engineering` を正本とします。要求から実装までの各概念との関係は [[specdojo:needs-to-implementation-philosophy|要求から実装までの考え方]] を参照してください。
+この 3 段を一度で終えず、運用の間も回し続けることが、SpecDojo の実践する分野である CSpE の営みです。CSpE の定義と略称は `分野: 継続的仕様工学` を正本とします。要求から実装までの各概念との関係は [[specdojo:needs-to-implementation-philosophy|要求から実装までの考え方]] を参照してください。
 
 すでに負債がたまった成果物では、Kata に沿って次の 4 段で理解を取り戻します。各段の進め方は [[specdojo:civic-tech-starter-guide|シビックテック入門ガイド]] の `理解の負債と型` を参照してください。
 
@@ -94,28 +94,28 @@ Kata・Waza・Ryu の詳細は `道場のメタファー: Kata・Waza・Ryu` で
 | コードや AI の推測から戻した「なぜ」を事実として扱う | 分かったつもりの仕様が正本に紛れ、負債が見えにくくなる                 | 根拠で確かめていない内容は確認状態で分け、人が確定する             |
 | 仕様を一度書いて終わりにする                         | 変更のたびに文書・実装・運用が食い違い、何が正しい仕様か分からなくなる | 変化に合わせて関係を保ち続ける（CSpE）                             |
 
-## 2. 分野: Continuous Specification Engineering
+## 2. 分野: 継続的仕様工学
 
-SpecDojo が提唱し実践する分野の正式名称は Continuous Specification Engineering です。Spec道（仕様道）はその愛称であり、SpecDojo はこの分野を実践する道場です。本章は分野の定義の正本です。README、[[specdojo:specdojo-overview-guide|全体概要ガイド]]、LP は本章を参照して位置付けを書きます。
+SpecDojo が提唱し実践する分野は、継続的仕様工学（Continuous Specification Engineering; CSpE）です。正式名称は英語の Continuous Specification Engineering で、継続的仕様工学はその日本語名、Spec道（仕様道）はその愛称です。SpecDojo はこの分野を実践する道場です。本章は分野の定義の正本です。README、[[specdojo:specdojo-overview-guide|全体概要ガイド]]、LP は本章を参照して位置付けを書きます。
 
 ### 2.1. 定義
 
-- 日本語: Continuous Specification Engineering は、プロダクトの構築と運用に必要な仕様と設計を、相互に参照できる成果物の体系として整え、判断とその理由を記録し、型に沿って作成して評定で品質を確かめ、運用の間も変更に合わせて保ち続ける分野である。
+- 日本語: 継続的仕様工学（Continuous Specification Engineering; CSpE）は、プロダクトの構築と運用に必要な仕様と設計を、相互に参照できる成果物の体系として整え、判断とその理由を記録し、型に沿って作成して評定で品質を確かめ、運用の間も変更に合わせて保ち続ける分野である。
 - English: Continuous Specification Engineering is the discipline of building the specifications and designs a product needs as a system of interlinked artifacts, recording decisions and their rationale, authoring them with shared kata and verifying their quality through grading, and keeping them current throughout operation.
 
 名称の「Specification」は仕様書だけを指すように聞こえますが、範囲は定義の文に挙げた四つ（成果物の体系・判断の記録・型と評定・運用中の維持）です。「Continuous」は一度書いて終えず、運用の間も磨き続けることを表します。
 
 ### 2.2. 近い概念との関係
 
-| 概念                                | 主に扱うこと                                                                  | Continuous Specification Engineering との関係                                                                                                      |
+| 概念                                | 主に扱うこと                                                                  | CSpE との関係                                                                                                                                      |
 | ----------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | SDD（仕様駆動開発）                 | 変更ごとの仕様を起点に、AI エージェントが設計・タスク・コードを作る           | 上流にあたる。SDD が入力とする仕様と設計の体系を整え、判断の記録・評定・運用中の維持まで扱う。SDD のツールとは置き換えではなく併用する             |
 | Docs as Code                        | 文書を Git に置き、コードと同じ規律（レビュー・生成・機械検証）で管理する方法 | 手法として採る（`基本方針` の一つ）。Docs as Code は管理の方法であり、何を書き、どの型で作り、どう評定するかは本分野が扱う                         |
 | Continuous Requirements Engineering | 要求を開発と運用の間も継続して獲得・見直す研究分野                            | 「継続して保つ」考え方を共有する。対象を要求に限らず、仕様・設計・判断の記録・プロジェクト管理の成果物まで広げ、型と評定で品質を確かめる点が異なる |
 
-### 2.3. 略称の扱い
+### 2.3. 名前と略称の書き方
 
-正式な略称は CSpE です。読み方は「シー・スペック・イー（英語では see-spec-ee）」です。文書の初出では「Continuous Specification Engineering（CSpE）」と書き、以降は CSpE と略してよいものとします。日本語での愛称は Spec道 のまま残します。
+正式な略称は CSpE です。読み方は「シー・スペック・イー（英語では see-spec-ee）」です。日本語の文書の初出では「継続的仕様工学（Continuous Specification Engineering; CSpE）」と書き、2 回目以降は CSpE と書きます。日本語での愛称は Spec道 のまま残します。
 
 - CSE・CSEng・ConSE は、Computer Science and Engineering や Continuous Software Engineering と取り違えられるため避けた。
 - CSpE は Sp が入ることで、Specification（仕様）の分野だと読み取れる。
