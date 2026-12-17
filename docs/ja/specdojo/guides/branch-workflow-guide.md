@@ -287,10 +287,11 @@ git -C ../app1 push -u origin feature/prj-0001/login
 
 取り込みは手元の現在ブランチへの merge で、人の承認は要りません。GitHub の自動 merge は使いません。
 
-| 場面                                                                             | 取り込み方                                                                 |
-| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `exec run --register --worktree`（`--resume` を含む）                            | worktree を作る前（再開の前）と成功した統合の後に、runner が自動で取り込む |
-| ほかの実行（`--task`・`--auto`・`--in-place` など）、`develop` や feature の作業 | 始める前に `register branch-merge` を自分で実行する                        |
+| 場面                                                                                                     | 取り込み方                                                                                          |
+| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `exec run --register --worktree`（`--resume` を含む）                                                    | worktree を作る前（再開の前）と成功した統合の後に、runner が自動で取り込む                          |
+| in-place の `exec run --register`、`exec run --task`・`--auto`、`exec resume`・`exec cycle`・`exec plan` | 始めるときに自動で取り込む。`--loop` は次の回を始めるたびにも取り込む。失敗したら何も始めずに止まる |
+| `exec run` の `--deliverable`・`--plan`・`--job`、`develop` や feature の作業                            | 始める前に `register branch-merge` を自分で実行する                                                 |
 
 ```bash
 git branch --show-current

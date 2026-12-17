@@ -793,9 +793,12 @@ specdojo register branch-push --project prj-0001
 
 #### 5.1.2. 日々の取り込みと更新
 
-専用ブランチは develop へ一方向に取り込みます。develop（や feature）の作業の前に `specdojo register branch-merge --project <project-id>` を実行してください。取り込みの merge の commit は、通常の PR で develop へ入ります。文書サイトや `exec plan` も取り込んだ個票を読みます。
+専用ブランチは develop へ一方向に取り込みます。develop（や feature）の作業の前に `specdojo register branch-merge --project <project-id>` を実行してください。取り込みの merge の commit は、通常の PR で develop へ入ります。文書サイトも取り込んだ個票を読みます。
 
-- worktree 実行（`exec run --register --worktree`）は、worktree を作る前と成功後（post-review の前）に自動で取り込みます。in-place 実行では、最新の個票を見る前に自分で取り込みます。
+- worktree 実行（`exec run --register --worktree`）は、worktree を作る前と成功後（post-review の前）に自動で取り込みます。
+- in-place の `exec run --register`、`exec run --task`・`--auto`、`exec resume`、`exec cycle`、`exec plan` は、個票やタスクを読む前に自動で取り込みます。`--auto --loop` は次の回を始めるたびにも取り込みます。
+- 自動の取り込みに失敗したとき（衝突、staged の変更、オフラインなど）は、何も始めずに終了コード 1 で止まります。表示された原因を直し、`register branch-merge` で確かめてから、同じコマンドをもう一度実行します。
+- ほかのコマンドの範囲と、取り込みを飛ばす場合は [[specdojo:command-reference|コマンドリファレンス]] の「register branch-merge」を参照してください。
 - develop では個票・イベントと exec のイベントを直接変えないでください。`register branch-guard` を pre-commit・pre-push の hook や CI に置くと、直接の変更を止められます。`init --lefthook`・`config scaffold --lefthook` は、この検査を pre-commit の `register-branch-guard` として配ります。
 - 専用ブランチへの push は `register branch-check` で検査します。同じ scaffold が配る pre-push の入口（`tools/specdojo-pre-push.mjs`）が、専用ブランチへの push のときだけ自動で流します。CI でも同じコマンドを流せます。
 - 参照文書を register の外で書き換える改名・再採番は、専用ブランチでは書き込み前に停止するため、通常の feature と PR で扱ってください。
@@ -815,13 +818,13 @@ specdojo register branch-refresh --project prj-0001
 
 ロックは専用ブランチごとに分かれます。操作ごとに取るロックは次のとおりで、待つ間は待っているロックを表示します。
 
-| 操作                                              | 取るロック                                                         |
-| ------------------------------------------------- | ------------------------------------------------------------------ |
-| register の `--commit`、`exec run --register`     | register のブランチのロック（`register lifecycle` 枠は待ちません） |
-| schedule の claim・complete など                  | exec-events のブランチのロック                                     |
-| `register branch-push`                            | 対象のブランチのロックと共通のロック（両方を最後まで）             |
-| `register branch-merge`、run の統合の中の取り込み | `register lifecycle` 枠（fetch の間だけ共通のロックも）            |
-| 元の worktree への fetch、専用 worktree の作成    | リポジトリに 1 つの共通のロック（その間だけ）                      |
+| 操作                                                       | 取るロック                                                         |
+| ---------------------------------------------------------- | ------------------------------------------------------------------ |
+| register の `--commit`、`exec run --register`              | register のブランチのロック（`register lifecycle` 枠は待ちません） |
+| schedule の claim・complete など                           | exec-events のブランチのロック                                     |
+| `register branch-push`                                     | 対象のブランチのロックと共通のロック（両方を最後まで）             |
+| `register branch-merge`、exec の開始時と統合の中の取り込み | `register lifecycle` 枠（fetch の間だけ共通のロックも）            |
+| 元の worktree への fetch、専用 worktree の作成             | リポジトリに 1 つの共通のロック（その間だけ）                      |
 
 schedule の同期処理が busy になった場合は、処理の終了後にコマンドを再実行してください。
 

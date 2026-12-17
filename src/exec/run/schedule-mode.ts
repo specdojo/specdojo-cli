@@ -46,6 +46,7 @@ import {
   runPreparedTaskSafely,
 } from "./schedule-task.js";
 import { spawnIndexBuild, spawnRefresh, spawnScheduleBuild } from "./mode-shared.js";
+import { intakeSyncBranches } from "./sync-intake.js";
 import {
   ChangeScopeGate,
   ChangeScopeBlockedError,
@@ -397,6 +398,19 @@ export async function runBatchMode(opts: RunOpts): Promise<void> {
     schedulingPass++;
     const roundSuffix = ` (round ${schedulingPass}${maxRounds !== null ? `/${maxRounds}` : "/-"})`;
     if (loop && schedulingPass > 1) {
+      // The command takes the sync branches in before the first round; later rounds do it here
+      // (PJR-CFND). The in-process lock is already held, so no task of this run integrates now.
+      try {
+        await intakeSyncBranches({ projectId, executionPath, label: "run" });
+      } catch (error) {
+        process.stdout.write(
+          `${error instanceof Error ? error.message : String(error)}\n` +
+            "[run] sync branch intake failed — drain running tasks\n",
+        );
+        process.exitCode = 1;
+        stopNewTasks = true;
+        return [];
+      }
       // Rebuild doc-index before refresh so deliverables created by the previous round (e.g. a
       // newly authored document referenced by wikilink) are resolvable when this round's tasks
       // are prepared, instead of only becoming resolvable on a later, out-of-band index build.
