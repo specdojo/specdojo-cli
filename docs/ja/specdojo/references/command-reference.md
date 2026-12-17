@@ -1811,6 +1811,8 @@ specdojo agent run --plan <plan.md> --by <nickname> --dry-run
 
 `agent launch --provider antigravity --role <edit|review|report> -- <agy 引数>` は、役割と宣言済みの worktree から作ったセッション別の権限で `agy` を起動します。`--provider` に指定できるのは `antigravity` だけで、`--role` とともに必須です。権限の内容と `--sandbox` が動かない環境での扱いは [[specdojo:exec-config-guide|exec設定ガイド]] の「Antigravity（agy）provider」を参照してください。
 
+`--reference-dir <path>` は、読み取りだけを許すリポジトリを agy に渡します（繰り返し指定可）。渡した場所への書き込みと、`.env`・`secrets/`・鍵などの読み取りは拒みます。指定できるのは、`--project <project-id>`（省略時は `current_project`、`projects` の先頭の順）の `repos` で宣言し、作業ツリーの外にあるリポジトリのルートだけです。それ以外の場所は、`agy` を起動せずエラー（終了コード 1）で止めます。どちらのオプションも `--` より前に書きます。`grade run` は、評価者の起動コマンドが `agent launch` を通る場合にこの引数を自動で付けるため、宣言したリポジトリの文書も評価できます。
+
 ## 15. orchestrator
 
 `orchestrator launch` は、対象 project の `repos` に宣言したプロダクトリポジトリを provider CLI の許可対象に加えて、対話型オーケストレーターを起動します。`config scaffold` が追加する `orch:*` npm script はこの入口を使うため、scaffold 時点の絶対パスを `package.json` へ書き込みません。

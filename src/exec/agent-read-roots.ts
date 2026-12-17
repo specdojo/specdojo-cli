@@ -20,8 +20,8 @@ function shellQuote(value: string): string {
 
 /**
  * Launch arguments that let the agent read `dirs` while denying edits there. Returns [] for
- * providers that already read outside the workspace (codex workspace-write) or whose only flag
- * would grant writes (antigravity), and for providers without a launch flag.
+ * providers that already read outside the workspace (codex workspace-write) and for providers
+ * without a launch flag. The antigravity arguments belong to `specdojo agent launch`, not to agy.
  */
 export function agentReadOnlyRootArguments(
   provider: AgentProvider | undefined,
@@ -47,21 +47,27 @@ export function agentReadOnlyRootArguments(
         const pattern = root.replaceAll("\\", "/").replace(/[?*[\]]/g, (char) => `[${char}]`);
         return ["--add-dir", root, "--deny-tool", `write(${pattern}/**)`];
       });
+    case "antigravity":
+      return roots.flatMap((root) => ["--reference-dir", root]);
     default:
       return [];
   }
 }
 
+const AGENT_LAUNCH_PATTERN = /(^|\s)agent\s+launch(?=\s)/u;
+
 /**
  * Give the agent read-only access to `dirs` in a resolved shell command (unchanged when there are
  * none). OpenCode gets an `OPENCODE_CONFIG_CONTENT` assignment that allows the directories as
- * external directories and denies edits there; other providers get launch arguments appended.
+ * external directories and denies edits there. Antigravity gets options of `specdojo agent launch`,
+ * which must precede the `--` before the agy arguments; a command that runs agy directly has no such
+ * options and stays unchanged. Other providers get launch arguments appended.
  */
 export function withAgentReadOnlyRoots(
   command: string,
   provider: AgentProvider | undefined,
   dirs: readonly string[],
-  options: { cwd?: string; env?: NodeJS.ProcessEnv } = {},
+  options: { cwd?: string; env?: NodeJS.ProcessEnv; project?: string } = {},
 ): string {
   if (dirs.length === 0) return command;
   if (provider === "opencode") {
@@ -84,5 +90,13 @@ export function withAgentReadOnlyRoots(
   }
   const args = agentReadOnlyRootArguments(provider, dirs);
   if (args.length === 0) return command;
+  if (provider === "antigravity") {
+    // The launcher checks the directories against the repositories this project declares.
+    if (options.project !== undefined) args.push("--project", options.project);
+    return command.replace(
+      AGENT_LAUNCH_PATTERN,
+      (entry) => `${entry} ${args.map(shellQuote).join(" ")}`,
+    );
+  }
   return `${command} ${args.map(shellQuote).join(" ")}`;
 }
