@@ -25,6 +25,7 @@ import {
   classifyScreen,
   stripTerminalControls,
 } from "../../../src/orchestrator/attach-idle.js";
+import { RESUME_MESSAGE } from "../../../src/orchestrator/attach-limit.js";
 import {
   NoticeScheduler,
   formatRegisterChangeNotice,
@@ -571,6 +572,8 @@ function setup(
   options: {
     changes?: () => RegisterChangesResult;
     provider?: "claude" | "codex" | "opencode" | "copilot";
+    notify?: boolean;
+    resume?: boolean;
   } = {},
 ) {
   const pty = new FakePty();
@@ -584,7 +587,8 @@ function setup(
   };
   const exit = runOrchestratorAttach(testLaunch, {
     provider: options.provider ?? "claude",
-    notify: true,
+    notify: options.notify ?? true,
+    limitResume: { resume: options.resume ?? true },
     intervalMs: 30_000,
     coalesceMs: 60_000,
     createMonitor: () => monitor,
@@ -781,6 +785,105 @@ describe("runOrchestratorAttach", () => {
     );
     run.pty.exit(0);
     await expect(run.exit).resolves.toBe(0);
+  });
+
+  // 時計は 1970-01-01T00:00Z から始まる。リセットは 10 分後、余裕の 2 分を足して 12 分後。
+  const LIMIT_SCREEN =
+    ERASE +
+    "● Working on it.\r\n  ⎿  You've hit your 5-hour limit · resets 12:10am (UTC)\r\n" +
+    "     /upgrade to increase your usage limit.\r\n" +
+    promptBox("", "? · shift+tab to cycle");
+  const MINUTE = 60_000;
+  const hitLimit = async (options: Parameters<typeof setup>[0] = {}) => {
+    const run = setup(options);
+    await vi.advanceTimersByTimeAsync(0);
+    run.pty.emit(BUSY_SCREEN);
+    await vi.advanceTimersByTimeAsync(1_000);
+    run.pty.emit(LIMIT_SCREEN);
+    run.setChanges(result([change("PJR-0001", "new", "e1")]));
+    return run;
+  };
+
+  it("holds notices during a usage limit, then resumes once, then notifies again", async () => {
+    const run = await hitLimit();
+    await vi.advanceTimersByTimeAsync(11 * MINUTE);
+    expect(run.pty.injections()).toEqual([]);
+    run.setChanges(result([change("PJR-0001", "new", "e1"), change("PJR-0002", "new", "e2")]));
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    expect(run.pty.injections()).toEqual([noticePaste(RESUME_MESSAGE)]);
+    await vi.advanceTimersByTimeAsync(100);
+    expect(run.pty.written.at(-1)).toBe("\r");
+    run.pty.emit(BUSY_SCREEN);
+    await vi.advanceTimersByTimeAsync(5 * MINUTE);
+    expect(run.pty.injections()).toHaveLength(1);
+    run.pty.emit(IDLE_SCREEN);
+    await vi.advanceTimersByTimeAsync(5 * MINUTE);
+    expect(run.pty.injections()).toHaveLength(2);
+    expect(run.pty.injections()[1]).toContain("register に変化 2 件");
+    run.pty.exit(0);
+    await run.exit;
+  });
+
+  it("does not resume over a draft or a confirmation after the reset", async () => {
+    const run = await hitLimit();
+    await vi.advanceTimersByTimeAsync(MINUTE);
+    run.stdin.emit("data", "draft");
+    await vi.advanceTimersByTimeAsync(20 * MINUTE);
+    expect(run.pty.injections()).toEqual([]);
+    run.stdin.emit("data", "\x15");
+    run.pty.emit(CONFIRM_SCREEN);
+    await vi.advanceTimersByTimeAsync(20 * MINUTE);
+    expect(run.pty.injections()).toEqual([]);
+    run.pty.emit(LIMIT_SCREEN);
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(run.pty.injections()).toEqual([noticePaste(RESUME_MESSAGE)]);
+    run.pty.exit(0);
+    await run.exit;
+  });
+
+  it("does not resume when the session continued by itself after the reset", async () => {
+    const run = await hitLimit();
+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
+    run.pty.emit(BUSY_SCREEN);
+    await vi.advanceTimersByTimeAsync(10 * MINUTE);
+    run.pty.emit(IDLE_SCREEN);
+    await vi.advanceTimersByTimeAsync(5 * MINUTE);
+    expect(run.pty.injections()).toHaveLength(1);
+    expect(run.pty.injections()[0]).toContain("register に変化 1 件");
+    run.pty.exit(0);
+    await run.exit;
+  });
+
+  it("only notifies after the reset when the resume is turned off", async () => {
+    const run = await hitLimit({ resume: false });
+    await vi.advanceTimersByTimeAsync(11 * MINUTE);
+    expect(run.pty.injections()).toEqual([]);
+    await vi.advanceTimersByTimeAsync(2 * MINUTE);
+    expect(run.pty.injections()).toHaveLength(1);
+    expect(run.pty.injections()[0]).toContain("register に変化 1 件");
+    run.pty.exit(0);
+    await run.exit;
+  });
+
+  it("injects nothing at all without notify", async () => {
+    const run = await hitLimit({ notify: false });
+    await vi.advanceTimersByTimeAsync(20 * MINUTE);
+    expect(run.pty.injections()).toEqual([]);
+    run.pty.exit(0);
+    await run.exit;
+  });
+
+  it("still resumes when the register watch failed", async () => {
+    const run = await hitLimit({
+      changes: () => {
+        throw new Error("boom");
+      },
+    });
+    await vi.advanceTimersByTimeAsync(20 * MINUTE);
+    expect(run.stderr.write).toHaveBeenCalledTimes(1);
+    expect(run.pty.injections()).toEqual([noticePaste(RESUME_MESSAGE)]);
+    run.pty.exit(0);
+    await run.exit;
   });
 
   it.each([

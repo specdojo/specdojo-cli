@@ -110,6 +110,45 @@ function timezoneOffsetMinutes(token: string | undefined, at: Date): number | un
   return sign * (hours * 60 + minutes);
 }
 
+const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+const MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split(" ");
+// A month and day carry no year. Anything further out than this is a past date, not a reset.
+const MAX_DATED_RESET_MS = 60 * 24 * 60 * 60_000;
+
+// "resets Mon 12:00am" or "resets Dec 22, 3pm": the first such moment after the observed time.
+// The offset is read again at the candidate, because a daylight saving change can fall in between.
+function nextDatedTimeUtc(
+  observedAt: Date,
+  day: { weekday: string } | { month: string; date: number },
+  hour: number,
+  minute: number,
+  offsetAt: (at: Date) => number,
+): Date | undefined {
+  const offsetNow = offsetAt(observedAt);
+  const localNow = new Date(observedAt.getTime() + offsetNow * 60_000);
+  const year = localNow.getUTCFullYear();
+  const at = (candidateYear: number, month: number, date: number): Date => {
+    const local = Date.UTC(candidateYear, month, date, hour, minute);
+    return new Date(local - offsetAt(new Date(local - offsetNow * 60_000)) * 60_000);
+  };
+  if ("weekday" in day) {
+    const ahead = (WEEKDAYS.indexOf(day.weekday.toLowerCase()) - localNow.getUTCDay() + 7) % 7;
+    const inDays = (days: number): Date =>
+      at(year, localNow.getUTCMonth(), localNow.getUTCDate() + days);
+    const candidate = inDays(ahead);
+    return candidate > observedAt ? candidate : inDays(ahead + 7);
+  }
+  const month = MONTHS.indexOf(day.month.toLowerCase());
+  for (const candidateYear of [year, year + 1]) {
+    if (new Date(Date.UTC(candidateYear, month, day.date)).getUTCDate() !== day.date) continue;
+    const candidate = at(candidateYear, month, day.date);
+    if (candidate <= observedAt) continue;
+    const ahead = candidate.getTime() - observedAt.getTime();
+    return ahead <= MAX_DATED_RESET_MS ? candidate : undefined;
+  }
+  return undefined;
+}
+
 function nextTimeOfDayUtc(
   observedAt: Date,
   hour: number,
@@ -180,24 +219,31 @@ function parseProviderReset(output: string, observedAt: Date): Date | undefined 
     if (totalMilliseconds > 0) return new Date(observedAt.getTime() + totalMilliseconds);
   }
 
-  const timeOnly = output.match(
-    /(?:\bresets?(?:\s+at)?|\b(?:retry|try)\s+again\s+at)\s+(\d{1,2}):(\d{2})\s*(am|pm)?(?:\s*\(([^)]+)\)|\s+(UTC|GMT|JST|(?:UTC|GMT)?[+-]\d{1,2}(?::?\d{2})?))?/i,
-  );
-  if (!timeOnly) return undefined;
+  // "3:45pm", "3pm", "Mon 12:00am", "Dec 22, 3pm" or "Dec 22 at 3pm", then an optional zone.
+  const time = output.match(
+    /(?:\bresets?(?:\s+at)?|\b(?:retry|try)\s+again\s+at)\s+(?:(?:(?<weekday>sun|mon|tue|wed|thu|fri|sat)[a-z]*|(?<month>jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(?<date>\d{1,2})),?\s+(?:at\s+)?)?(?<hour>\d{1,2})(?::(?<minute>\d{2})\s*(?<meridiem>am|pm)?|\s*(?<hourMeridiem>am|pm)\b)(?:\s*\((?<zone>[^)]+)\)|\s+(?<offset>UTC|GMT|JST|(?:UTC|GMT)?[+-]\d{1,2}(?::?\d{2})?))?/i,
+  )?.groups;
+  if (!time) return undefined;
   // Provider CLIs commonly omit the timezone for a reset shown in the operator's local time
   // (for example, "try again at 1:29 AM"). In that form use the process-local offset.
-  const offset =
-    timezoneOffsetMinutes(timeOnly[4] ?? timeOnly[5], observedAt) ??
-    -observedAt.getTimezoneOffset();
-  let hour = Number.parseInt(timeOnly[1], 10);
-  const minute = Number.parseInt(timeOnly[2], 10);
-  const meridiem = timeOnly[3]?.toLowerCase();
+  const offsetAt = (at: Date): number =>
+    timezoneOffsetMinutes(time.zone ?? time.offset, at) ?? -at.getTimezoneOffset();
+  let hour = Number.parseInt(time.hour, 10);
+  const minute = Number.parseInt(time.minute ?? "0", 10);
+  const meridiem = (time.meridiem ?? time.hourMeridiem)?.toLowerCase();
   if (minute > 59 || hour > (meridiem ? 12 : 23) || hour < (meridiem ? 1 : 0)) return undefined;
   if (meridiem) {
     if (hour === 12) hour = 0;
     if (meridiem === "pm") hour += 12;
   }
-  return nextTimeOfDayUtc(observedAt, hour, minute, offset);
+  if (time.weekday) {
+    return nextDatedTimeUtc(observedAt, { weekday: time.weekday }, hour, minute, offsetAt);
+  }
+  if (time.month) {
+    const day = { month: time.month, date: Number.parseInt(time.date, 10) };
+    return nextDatedTimeUtc(observedAt, day, hour, minute, offsetAt);
+  }
+  return nextTimeOfDayUtc(observedAt, hour, minute, offsetAt(observedAt));
 }
 
 const RESUME_HINT_PATTERN = /reset|retry|try\s+again/i;
