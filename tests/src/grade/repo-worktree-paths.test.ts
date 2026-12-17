@@ -127,8 +127,24 @@ describe("read-only agent roots", () => {
     ]);
   });
 
-  it.each(["codex", "antigravity", "custom"] as const)(
-    "leaves the %s command unchanged because its only flag would grant writes",
+  it("passes the directory to the antigravity launcher before the agy arguments", () => {
+    const command =
+      'specdojo agent launch --provider antigravity --role review -- --model m -p "$(cat)"';
+
+    expect(withAgentReadOnlyRoots(command, "antigravity", [root, root], { project: "test" })).toBe(
+      `specdojo agent launch '--reference-dir' '${root}' '--project' 'test' ` +
+        '--provider antigravity --role review -- --model m -p "$(cat)"',
+    );
+    expect(withAgentReadOnlyRoots(command, "antigravity", [])).toBe(command);
+  });
+
+  it("leaves a command that runs agy directly unchanged", () => {
+    const command = 'agy --model m -p "$(cat)"';
+    expect(withAgentReadOnlyRoots(command, "antigravity", [root])).toBe(command);
+  });
+
+  it.each(["codex", "custom"] as const)(
+    "leaves the %s command unchanged because it has no read-only flag",
     (provider) => {
       expect(withAgentReadOnlyRoots("agent run", provider, [root])).toBe("agent run");
     },

@@ -16,6 +16,13 @@ export function registerAgentCommands(program: Command): void {
     .description("Launch agy with role-specific session permissions and runner-declared roots")
     .requiredOption("--provider <name>", "Provider CLI (antigravity)")
     .requiredOption("--role <role>", "Pipeline role (edit|review|report)")
+    .option(
+      "--reference-dir <path>",
+      "Declared repository the agent may read but not write (repeatable)",
+      (value: string, previous: string[]) => [...previous, value],
+      [] as string[],
+    )
+    .option("--project <projectId>", "Project whose repos bound --reference-dir")
     .argument("[providerArgs...]", "agy arguments after --")
     .action(async (providerArgs: string[], options: AgentLaunchOptions) => {
       await runAgentLaunch(providerArgs, options);

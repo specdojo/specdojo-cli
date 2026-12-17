@@ -152,7 +152,7 @@ export async function runAgentPlan(opts: {
     commandResult.command,
     member.provider,
     opts.readRoots ?? [],
-    { cwd: specdojoRootDir() },
+    { cwd: specdojoRootDir(), project: opts.project },
   );
 
   if (opts.dryRun) {

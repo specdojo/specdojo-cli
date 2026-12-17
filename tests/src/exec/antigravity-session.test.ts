@@ -196,6 +196,30 @@ describe("Antigravity session permissions", () => {
     },
   );
 
+  it.each(["edit", "review", "report"] as const)(
+    "lets %s read a reference root but not write it or read its secrets",
+    (role) => {
+      const { settings, roots } = buildAntigravitySession({
+        role,
+        cwd: "/project",
+        repoRoots: [],
+        referenceRoots: ["/product"],
+      });
+      const root = `${antigravityPermissionPath("/product")}/`;
+      expect(roots).toContain(`${resolvedSlashPath("/product")}/`);
+      expect(settings.permissions.allow).toContain(`read_file(${root})`);
+      expect(settings.permissions.allow).not.toContain(`write_file(${root})`);
+      expect(settings.permissions.deny).toEqual(
+        expect.arrayContaining([
+          `write_file(${root})`,
+          `read_file(${root}.env)`,
+          `read_file(${root}secrets/)`,
+          `read_file(${root}id_rsa)`,
+        ]),
+      );
+    },
+  );
+
   it("lets orchestrators edit protected configuration but protects secrets and Git metadata", () => {
     const { settings } = buildAntigravitySession({
       role: "orchestrator",

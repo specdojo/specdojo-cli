@@ -1152,7 +1152,7 @@ providers:
       stderr_patterns: [rate limit, "429", quota, RESOURCE_EXHAUSTED]
 ```
 
-`agent launch` は edit / review / report のプロファイルへ宣言済み worktree の権限を加え、単一の `--settings` JSON で公式 `agy` を起動します。review / report は command・MCP と書き込みを拒否するため、検証は親 runner に委ねます。`rate limit` の相対 reset 時刻も共通の limit 処理で再開時刻へ変換します。
+`agent launch` は edit / review / report のプロファイルへ宣言済み worktree の権限を加え、単一の `--settings` JSON で公式 `agy` を起動します。`grade run` の評価者として起動するときは、`repos` で宣言したリポジトリを読み取り専用（`--reference-dir`）で渡します。`agy` を直接呼ぶ独自の起動コマンドには渡らないため、宣言したリポジトリの文書を評価するときは上の形を使います。review / report は command・MCP と書き込みを拒否するため、検証は親 runner に委ねます。`rate limit` の相対 reset 時刻も共通の limit 処理で再開時刻へ変換します。
 
 Dev Container などで agy の `--sandbox` が動かない環境（`/proc` の下が覆われている、user namespace が使えない）では、`agent launch` が起動の前にそれを判定し、`--sandbox` を外して起動します。外したことと理由は標準エラーに出て、executor のログに残ります。許可ルールはそのまま効きます。外さずに止めたい場合は、環境変数 `SPECDOJO_AGY_SANDBOX_FALLBACK=fail` を設定します。
 

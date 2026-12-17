@@ -83,7 +83,7 @@ executor 向けの stage 契約は `src/exec/run/agent.ts` が plan 末尾へ付
 
 agy 1.4.12 の `--settings` は JSON またはファイルパスを取り、セッション内だけに適用する（2026-11-02 のローカル `agy --version` / `agy --help` で確認）。通常の scaffold は `settings.edit.json`、`settings.review.json`、`settings.report.json`、`settings.orchestrator.json` を `.specdojo/antigravity/` へ配置し、ユーザーのグローバル設定を書き換えない。
 
-非対話実行は `specdojo agent launch --provider antigravity --role {mode} -- <agy 引数>` を通す。同じ版の `specdojo` が PATH に必要である。runner が追加する `--add-dir` はこの入口を通り、`SPECDOJO_REPO_*` から得た task worktree と cwd に含まれる場合だけ受け付ける。対話型は `orchestrator launch --provider antigravity` が選択 project の宣言済み product repository と宣言済み外部 project を同じ生成処理へ渡す。`references` のルートは読み取りだけを許し、同じルートの `write_file` を deny する。任意の外部 repository は自動許可しない。
+非対話実行は `specdojo agent launch --provider antigravity --role {mode} -- <agy 引数>` を通す。同じ版の `specdojo` が PATH に必要である。runner が追加する `--add-dir` はこの入口を通り、`SPECDOJO_REPO_*` から得た task worktree と cwd に含まれる場合だけ受け付ける。`grade run` は `gradeAgentReadRoots` が返すリポジトリを `--reference-dir` で渡し（`src/exec/agent-read-roots.ts`）、`agent launch` は対象 project の `repos` と照合して、宣言のない場所があれば agy を起動せずに失敗する。対話型は `orchestrator launch --provider antigravity` が選択 project の宣言済み product repository と宣言済み外部 project を同じ生成処理へ渡す。`--reference-dir` と `references` のルートは読み取りだけを許し、同じルートの `write_file` を deny する。任意の外部 repository は自動許可しない。
 
 `src/exec/antigravity-session.ts` はローカルの役割プロファイル（未配置なら配布原本）に追加ルートの絶対パスと固定の制限を足し、重複を除いた単一の `--settings` JSON を渡す。ファイルを生成・保存しない。ルートの symlink は実体へ正規化し、権限構文で安全に表現できない `(`、`)`、`*` 等を含むルートは拒否する。不正な JSON・ルール配列は起動前に失敗する。
 
