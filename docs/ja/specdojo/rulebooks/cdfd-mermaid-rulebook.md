@@ -55,7 +55,7 @@ Mermaid で CDFD のプロセス・イベント・データストア・外部主
 
 ## 4. 推奨 Frontmatter 項目
 
-成果物の `rulebook` は図種別を定める主 CDFD rulebook とし、本記法を重複記載しません。記法単独では適用しません。全体概要なら `rulebook: specdojo:cdfd-overview-rulebook` とします。
+記法の型のため表を置きません。成果物の `rulebook` は図種別を定める主 CDFD rulebook とし、本記法を重複記載しません。記法単独では適用しません。全体概要なら `rulebook: specdojo:cdfd-overview-rulebook` とします。
 
 ## 5. 本文要件
 

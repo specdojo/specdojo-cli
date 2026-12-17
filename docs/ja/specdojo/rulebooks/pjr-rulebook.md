@@ -56,7 +56,7 @@ Project Register Documentation Rules
 
 ## 3. 推奨 Frontmatter 項目
 
-共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。個票の `id` は `<project-id>:pjr-XXXX-<topic>`、`status` は文書成熟度（`draft` / `ready` / `deprecated`）とする。個票には schema が定義する次の項目を置く。未定の担当、期限、完了日時、結論はプレースホルダ（`_TODO_` など）を保存せず、該当キーを省略する（期限なしだけは `due_on: null`）。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とする。
 
 | 項目              | 値                                        | 必須        | 説明                                                        |
 | ----------------- | ----------------------------------------- | ----------- | ----------------------------------------------------------- |
@@ -68,7 +68,7 @@ Project Register Documentation Rules
 | `domains`         | domain の文字列配列                       | 任意        | epic が対象とする domain。ほかの `item_type` では指定しない |
 | `item_status`     | 処理状態                                  | ○           | 登録項目の処理状態                                          |
 | `priority`        | 優先度                                    | ○           | 対応優先度                                                  |
-| `difficulty`      | 作業難易度                                | 任意        | agent 振り分け用の作業難易度                                |
+| `difficulty`      | 作業難易度                                | 任意        | agent 振り分け用の作業難易度。省略時は agent を自動で選ぶ   |
 | `owner`           | 主担当者または役割                        | 任意        | 主担当者または役割                                          |
 | `registered_at`   | 起票日時                                  | 任意        | 起票日時                                                    |
 | `due_on`          | 日付                                      | 任意        | 対応期限または判断期限                                      |
@@ -82,31 +82,6 @@ Project Register Documentation Rules
 | `target_path`     | リポジトリ相対パス                        | 任意        | カタログなしで作成する成果物のパス                          |
 | `target_rulebook` | rulebook ID                               | 任意        | 対象成果物の rulebook ID                                    |
 | `targets`         | doc id のリスト                           | 任意        | 変更対象文書の doc id リスト                                |
-
-- `status` は文書成熟度、`item_status` は処理状態であり、同じ状態軸として扱わない。
-- `difficulty` を省略した場合は agent を自動で選ぶ。
-- `epic` は track ごとの全体計画の正本であり、自身は実行しない。`track` は英小文字・数字・ハイフンの識別子とし、先頭は英小文字または数字にする。同じ project 内の epic どうしで track を重複させず、epic の `track` は削除できない。`domains` を省略した場合だけ互換用 timeline へ範囲の解決を委ね、空配列は対象なしの明示指定とする。
-- 全体計画の順序は epic 間の `depends_on`、範囲は `domains`、期間は `start_on`・着手・完了の記録と `due_on` から導く。epic 間の依存は循環させない。開始日・終了日の決め方は登録簿運用ガイドの `全体計画を確認する` に従う。
-- `block_reason` は `waiting` 中の直近の待機・失敗理由、`conclusion` は終端時の結論として用途を分ける。`block_reason` は `waiting` 以外へ遷移すると現在値から削除され、削除前の理由はイベントログに残る。
-- `derived_from` は同じ project の元項目を `PJR-XXXX`、別 project の元項目を `<project-id>:PJR-XXXX` で記録する。自己参照や存在しない項目、未設定の project は使用しない。別 project の存在確認は、その project のローカル統合ブランチを正とする。
-- `depends_on` は実行順序、`derived_from` は起票の由来を表す。両者を相互に推測・転記しない。参照書式と存在確認は `derived_from` と同じとし、存在しない ID、自己参照、project をまたぐ循環を記帳前と `register build` で拒否する。
-- すべての先行項目が `done` / `decided` のときだけ実行を許可する。`rejected` / `deferred` は依存を満たさない。依存を理由に状態を自動で `waiting` へ変更しない。
-
-### 3.1. 日時と日付の使い分け
-
-- 起票と、完了・決定・却下による終端は瞬間として記録し、`registered_at` / `completed_at` に UTC の RFC 3339・秒精度（`YYYY-MM-DDTHH:MM:SSZ`）で保存する。`deferred` は `completed_at` を持たない。
-- 予定開始日と期限は瞬間ではなくプロジェクトタイムゾーン上の暦日であるため、`start_on` と `due_on` は `YYYY-MM-DD` のまま保持する。未定の `start_on` は省略する。
-- 一覧・派生ビューの「登録日」「完了日」は、保存した日時をプロジェクトの登録日タイムゾーンへ変換して導出する表示値であり、個票へ日付として重複保存しない。
-- 日時は register コマンドが記録し、後追いの入力もタイムゾーン付きの値から UTC へ変換して保存する。
-
-### 3.2. Register event と責務境界
-
-- 保存・配布・差分レビューは Git が担うが、Git コミットを履歴再構成の正本にしない。
-- イベントファイルのルートは YAML 配列とし、イベントを古い順に追記する。項目ごとに配置し、異なる項目の並行更新で共有ログが競合しないようにする。
-- イベントの項目と action は register-events schema に従い、各イベントは遷移前後の `item_status` と直前イベント ID で前のイベントにつなぐ。
-- actor には、決定・承認した人の nickname、実行した agent、または予約 actor を記録する。`PO` などの Role code を actor にせず、`specdojo-orchestrator` で人の判断主体を代替しない。受け付ける名前は登録簿運用ガイドに従う。
-- 同じ現在値へ同じ操作を再実行した場合は、新しいイベントを追加しない。既存イベントの置換や削除で重複を解消しない。
-- `register build` は個票とイベントファイルの 1 対 1 対応、イベント ID の一意性、時刻順、直前イベント参照、遷移前後状態の連鎖、最新イベントの状態と個票の `item_status` の一致を検証する。不正なイベントを無視して一覧を生成しない。
 
 ## 4. 本文要件
 
@@ -154,6 +129,33 @@ Project Register Documentation Rules
 - 一覧の標準列は ID、ステータス、タイトル、説明、分類、優先度、担当、登録日、期限、完了日、結論、個票、`depends_on` とする。
 - タイトルは個票の H1、説明は個票本文、その他の列は個票 Frontmatter から生成する。登録日と完了日は `日時と日付の使い分け` に従って導出する。
 - 生成ビューに独自の詳細情報や手作業の修正を追加しない。修正は個票に行い、`register build` を再実行する。
+
+### 4.3. 構造化フィールドの意味と関係
+
+- 個票には「推奨 Frontmatter 項目」の表に示す、schema が定義する項目を置く。未定の担当、期限、完了日時、結論はプレースホルダ（`_TODO_` など）を保存せず、該当キーを省略する（期限なしだけは `due_on: null`）。
+- `status` は文書成熟度（`draft` / `ready` / `deprecated`）、`item_status` は処理状態であり、同じ状態軸として扱わない。
+- `epic` は track ごとの全体計画の正本であり、自身は実行しない。`track` は英小文字・数字・ハイフンの識別子とし、先頭は英小文字または数字にする。同じ project 内の epic どうしで track を重複させず、epic の `track` は削除できない。`domains` を省略した場合だけ互換用 timeline へ範囲の解決を委ね、空配列は対象なしの明示指定とする。
+- 全体計画の順序は epic 間の `depends_on`、範囲は `domains`、期間は `start_on`・着手・完了の記録と `due_on` から導く。epic 間の依存は循環させない。開始日・終了日の決め方は登録簿運用ガイドの `全体計画を確認する` に従う。
+- `block_reason` は `waiting` 中の直近の待機・失敗理由、`conclusion` は終端時の結論として用途を分ける。`block_reason` は `waiting` 以外へ遷移すると現在値から削除され、削除前の理由はイベントログに残る。
+- `derived_from` は同じ project の元項目を `PJR-XXXX`、別 project の元項目を `<project-id>:PJR-XXXX` で記録する。自己参照や存在しない項目、未設定の project は使用しない。別 project の存在確認は、その project のローカル統合ブランチを正とする。
+- `depends_on` は実行順序、`derived_from` は起票の由来を表す。両者を相互に推測・転記しない。参照書式と存在確認は `derived_from` と同じとし、存在しない ID、自己参照、project をまたぐ循環を記帳前と `register build` で拒否する。
+- すべての先行項目が `done` / `decided` のときだけ実行を許可する。`rejected` / `deferred` は依存を満たさない。依存を理由に状態を自動で `waiting` へ変更しない。
+
+### 4.4. 日時と日付の使い分け
+
+- 起票と、完了・決定・却下による終端は瞬間として記録し、`registered_at` / `completed_at` に UTC の RFC 3339・秒精度（`YYYY-MM-DDTHH:MM:SSZ`）で保存する。`deferred` は `completed_at` を持たない。
+- 予定開始日と期限は瞬間ではなくプロジェクトタイムゾーン上の暦日であるため、`start_on` と `due_on` は `YYYY-MM-DD` のまま保持する。未定の `start_on` は省略する。
+- 一覧・派生ビューの「登録日」「完了日」は、保存した日時をプロジェクトの登録日タイムゾーンへ変換して導出する表示値であり、個票へ日付として重複保存しない。
+- 日時は register コマンドが記録し、後追いの入力もタイムゾーン付きの値から UTC へ変換して保存する。
+
+### 4.5. Register event と責務境界
+
+- 保存・配布・差分レビューは Git が担うが、Git コミットを履歴再構成の正本にしない。
+- イベントファイルのルートは YAML 配列とし、イベントを古い順に追記する。項目ごとに配置し、異なる項目の並行更新で共有ログが競合しないようにする。
+- イベントの項目と action は register-events schema に従い、各イベントは遷移前後の `item_status` と直前イベント ID で前のイベントにつなぐ。
+- actor には、決定・承認した人の nickname、実行した agent、または予約 actor を記録する。`PO` などの Role code を actor にせず、`specdojo-orchestrator` で人の判断主体を代替しない。受け付ける名前は登録簿運用ガイドに従う。
+- 同じ現在値へ同じ操作を再実行した場合は、新しいイベントを追加しない。既存イベントの置換や削除で重複を解消しない。
+- `register build` は個票とイベントファイルの 1 対 1 対応、イベント ID の一意性、時刻順、直前イベント参照、遷移前後状態の連鎖、最新イベントの状態と個票の `item_status` の一致を検証する。不正なイベントを無視して一覧を生成しない。
 
 ## 5. 記述ガイド
 
