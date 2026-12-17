@@ -37,6 +37,8 @@ Kata Guide
 | sample   | 粒度・文体・表の書き方を合わせる               |
 | template | 雛形を開始点にし、プレースホルダを埋める       |
 
+SpecDojo 本体の型は、導入した npm package（`specdojo`）から参照します。リポジトリへ写す必要はありません。型の版は package の版と同じで、lockfile によって CLI と一緒に固定されます。更新するときは package の版を上げます。本体の型をリポジトリ側で直して使う場合だけ、`specdojo kata eject` で写します（「kata の付属ファイル」を参照）。写した型は package を更新しても追従しないため、`specdojo kata status` で差分を確かめます。
+
 4 種類すべてが揃っているとは限りません。整備状況に応じてどこまで参照するかは、`approach` で切り替えます。型の使い分けと `approach` の参照分担は [[specdojo:ryu-guide|流（進め方）ガイド]] の `型の活用との参照分担` を参照してください。
 
 ## 2. 型を作る・直す条件
@@ -68,7 +70,7 @@ rulebook / recipe / sample / template はすべてを機械的に作るのでは
 
 authoring は登録簿の todo として `register add` で起票し、`--approach` に進め方、`--target` に新しい kata ID、`--source` に手本（任意、繰り返し可）を指定します。起票から実行までの手順は [[specdojo:exec-operation-guide|exec運用ガイド]] の `register の todo から approach で成果物・kata を作る・直す手順` を参照してください。手本の指定形式と件数の上限、手本側の kata 参照の更新は [[specdojo:command-reference|コマンドリファレンス]] の `register` を参照してください。
 
-利用者が作る kata はリポジトリ単位の `kata_authority` を使い、`docs/ja/specdojo/{rulebooks,recipes,samples,templates}/<kata_authority>/` に置きます。たとえば `customer:payment-rulebook` の配置は `docs/ja/specdojo/rulebooks/customer/payment-rulebook.md` です。`specdojo:` は SpecDojo 本体専用であり、利用者リポジトリでは新規作成できません。これにより、同じリポジトリの複数 project で型を共有しながら、将来追加される同名の同梱 kata と衝突しません。
+利用者が作る kata の ID には、リポジトリ単位の `kata_authority` を使います。配置の規則と例は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の `型の文書のID` を参照してください。`specdojo:` は SpecDojo 本体専用であり、利用者リポジトリでは新規作成できません。これにより、同じリポジトリの複数 project で型を共有しながら、将来追加される同名の同梱 kata と衝突しません。
 
 旧 `docs/ja/kata/<種類>s/` 配置の扱いと、同梱の kata の言語（`kata_locale`）の解決順は、[[specdojo:command-reference|コマンドリファレンス]] の `kata` を参照してください。
 
@@ -308,5 +310,5 @@ R4 の主張ごとの確かめは、executor が主張 1 つを `handoff` の 1 
 - [[specdojo:ryu-guide|流（進め方）ガイド]]: `approach` の選び方、参照の共通原則、メンテナンス・review への適用
 - [[specdojo:approach-reference|approach リファレンス]]: `approach` の値ごとの参照方針と対応テンプレート
 - [[specdojo:practice-system-composition-guide|型の構成ガイド]]: 型（Kata）の 8 種の種別と役割
-- [[specdojo:prj-overview-recipe|プロジェクト概要 作成レシピ]]: rulebook / recipe / sample の役割分担の記述例
+- [[specdojo:prj-overview-recipe|プロジェクト概要 作成レシピ]]: recipe の例（問い・深掘り手順・具体化のコツ・レビュー観点）
 - [[specdojo:review-guide|レビューガイド]]: レビューの進め方と、型の活用方法

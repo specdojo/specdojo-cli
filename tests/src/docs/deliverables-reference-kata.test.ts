@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -44,22 +44,54 @@ describe("buildKataCell", () => {
     );
   });
 
-  it("shows a dash for undeclared kata and omits not-needed ones", () => {
+  it("names the missing kind for undeclared kata and omits not-needed ones", () => {
     const lookup = makeLookup({ sa: "specdojo:abc-sample", te: "not-needed" }, ENTRIES);
 
     expect(buildKataCell(DIR, RULEBOOK, lookup)).toBe(
-      "[ru](../rulebooks/abc-rulebook.md) [sa](../samples/abc-sample.md) —",
+      "[ru](../rulebooks/abc-rulebook.md) [sa](../samples/abc-sample.md) re:—",
     );
   });
 
-  it("shows a dash when the declared document does not exist", () => {
+  it("links every sample declared as an array with its own name", () => {
+    const lookup = makeLookup(
+      {
+        sa: ["specdojo:abc-incident-sample", "specdojo:abc-change-sample"],
+        te: "not-needed",
+        re: "not-needed",
+      },
+      {
+        "specdojo:abc-incident-sample": "docs/ja/specdojo/samples/abc-incident-sample.md",
+        "specdojo:abc-change-sample": "docs/ja/specdojo/samples/abc-change-sample.md",
+      },
+      ["docs/ja/specdojo/samples/abc-change-sample.md"],
+    );
+
+    expect(buildKataCell(DIR, RULEBOOK, lookup)).toBe(
+      "[ru](../rulebooks/abc-rulebook.md) [sa:incident](../samples/abc-incident-sample.md) sa:change:—",
+    );
+  });
+
+  it("keeps the plain label when the array declares a single sample", () => {
+    const lookup = makeLookup(
+      { sa: ["specdojo:abc-sample"], te: "not-needed", re: "not-needed" },
+      ENTRIES,
+    );
+
+    expect(buildKataCell(DIR, RULEBOOK, lookup)).toBe(
+      "[ru](../rulebooks/abc-rulebook.md) [sa](../samples/abc-sample.md)",
+    );
+  });
+
+  it("names the missing kind when the declared document does not exist", () => {
     const lookup = makeLookup(
       { sa: "specdojo:abc-sample", re: "specdojo:unknown-recipe" },
       ENTRIES,
       ["docs/ja/specdojo/samples/abc-sample.md"],
     );
 
-    expect(buildKataCell(DIR, RULEBOOK, lookup)).toBe("[ru](../rulebooks/abc-rulebook.md) — — —");
+    expect(buildKataCell(DIR, RULEBOOK, lookup)).toBe(
+      "[ru](../rulebooks/abc-rulebook.md) sa:— te:— re:—",
+    );
   });
 
   it("returns a dash for rows without a rulebook", () => {
@@ -82,7 +114,7 @@ describe("generateDeliverablesReference", () => {
     expect(actual.split("\n")).toEqual([
       "| ドキュメント | 目的 | 型 |",
       "| --- | --- | --- |",
-      "| [ABC](../rulebooks/abc-rulebook.md) | 目的 | [ru](../rulebooks/abc-rulebook.md) [sa](../samples/abc-sample.md) — |",
+      "| [ABC](../rulebooks/abc-rulebook.md) | 目的 | [ru](../rulebooks/abc-rulebook.md) [sa](../samples/abc-sample.md) te:— |",
       "| 生成ビュー | 目的 | — |",
     ]);
   });
@@ -106,8 +138,57 @@ describe("generateDeliverablesReference", () => {
     const actual = generateDeliverablesReference(input, REFERENCE, wiki);
 
     expect(actual.split("\n")[2]).toBe(
-      "| [[specdojo:abc-rulebook\\|ABC]] | 目的 | [ru](../rulebooks/abc-rulebook.md) — — — |",
+      "| [[specdojo:abc-rulebook\\|ABC]] | 目的 | [ru](../rulebooks/abc-rulebook.md) sa:— te:— re:— |",
     );
+  });
+});
+
+describe("syncDeliverablesReference", () => {
+  it("reads a sample array from the rulebook frontmatter", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "specdojo-test-"));
+    const write = async (file: string, content: string): Promise<void> => {
+      await mkdir(path.dirname(path.join(dir, file)), { recursive: true });
+      await writeFile(path.join(dir, file), content, "utf8");
+    };
+    const entries = {
+      "specdojo:abc-one-sample": "docs/ja/specdojo/samples/abc-one-sample.md",
+      "specdojo:abc-two-sample": "docs/ja/specdojo/samples/abc-two-sample.md",
+    };
+
+    try {
+      await write(
+        RULEBOOK,
+        [
+          "---",
+          "specdojo:",
+          "  recipe: not-needed",
+          "  sample:",
+          "    - specdojo:abc-one-sample",
+          "    - specdojo:abc-two-sample",
+          "  template: not-needed",
+          "---",
+          "",
+        ].join("\n"),
+      );
+      for (const sample of Object.values(entries)) await write(sample, "# sample\n");
+      await write(
+        REFERENCE,
+        [
+          "| ドキュメント | 型 |",
+          "| --- | --- |",
+          "| [ABC](../rulebooks/abc-rulebook.md) | — |",
+        ].join("\n"),
+      );
+
+      const actual = syncDeliverablesReference(dir, entries, { write: true });
+
+      expect(actual.changed).toBe(true);
+      expect((await readFile(path.join(dir, REFERENCE), "utf8")).split("\n")[2]).toBe(
+        "| [ABC](../rulebooks/abc-rulebook.md) | [ru](../rulebooks/abc-rulebook.md) [sa:one](../samples/abc-one-sample.md) [sa:two](../samples/abc-two-sample.md) |",
+      );
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });
 

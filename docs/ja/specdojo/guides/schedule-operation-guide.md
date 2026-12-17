@@ -50,7 +50,7 @@ run の終わり
   -> runner が書いたイベントと run の記録を記帳の commit 1件にまとめる
 ```
 
-`--loop --parallel <n>` では、最初に最大 `n` 件を起動した後、1件の agent が終了するたびに root 側の統合処理を終えて `exec refresh` を実行し、空いた枠へ次の Ready タスクを投入します。他の実行中 task の完了を待たないため、長時間 task と短時間 task が混在しても短時間 task の枠を継続利用できます。`--loop` を指定しない場合は、開始時に選択した最大 `n` 件だけを実行して終了します。
+`--loop --parallel <n>` では、最初に最大 `n` 件を起動した後、1件の agent が終了するたびに root 側の統合処理を終えて `exec refresh` を実行し、空いた枠へ次の Ready タスクを投入します。他の実行中のタスクの完了を待たないため、長時間と短時間のタスクが混在しても短時間のタスクの枠を継続利用できます。`--loop` を指定しない場合は、開始時に選択した最大 `n` 件だけを実行して終了します。
 
 critical（slack 0）のタスクが失敗すると、`--loop` の有無によらず新しいタスクの投入を止め、実行中のタスクの終了を待って終了します。Ready が残っていても終了するため、失敗を解消してから起動し直してください。
 
@@ -96,10 +96,10 @@ parallel 実行中でも、claim、checkpoint、merge、complete、`exec refresh
 
 review plan の生成前に runner が実行する grade は、再試行状態を `<execution_path>/grade/generated/runs/<grade-run-id>/pipeline/` へ run ごとに保存します。grade の agent や応答の適用が失敗しても共有の `grade/pipeline/` は変えず、別 review の統合確認を妨げません。失敗内容は review plan に渡され、評価結果の鮮度に応じた review 判定に使います。正本の評価結果・完了条件詳細の checkpoint と統合前の変更検出は引き続き行います。
 
-checkpoint 前または merge 前に停止した場合は、表示されたパスを次のように解消してから `exec resume` します。runner は別タスクや手作業の変更を自動で commit しません。
+checkpoint 前または merge 前に停止した場合は、表示されたパスの重複を解消してからやり直します。runner は別タスクや手作業の変更を自動で commit しません。解消とやり直しの方法は、停止した段で異なります。
 
-- checkpoint 前の停止: root で対象を commit するか、各パスに `git restore --staged -- <path>` を実行します。後者はファイルの内容を残して stage だけを解除します。
-- merge 前の停止: stage を解除しても重複は残るため、root で対象の変更を commit するか、作業ツリーの外へ退避します。
+- checkpoint 前の停止: root で対象を commit するか、各パスに `git restore --staged -- <path>` を実行します。後者はファイルの内容を残して stage だけを解除します。runner は claim を取り消してタスクを `todo` に戻しているため、`exec resume` では再開できません。同じ `exec run` をやり直します。`exec resume` で再開したタスクが止まった場合だけは `doing` のまま残るため、もう一度 `exec resume` します。
+- merge 前の停止: stage を解除しても重複は残るため、root で対象の変更を commit するか、作業ツリーの外へ退避します。タスクは `blocked` で worktree が残っているため、executor / reporter pipeline なら `exec resume --task <task-id>` で統合から再開し、pipeline でないタスクは `exec unblock` してから `exec resume` します。
 
 agent が成功した後、runner は commit / merge / worktree 削除へ進む前に、最新の event log から task state を再構築し、`exec complete` と同じ完了可否を検証します。task が `doing` でない場合や、実行 actor が claim actor と一致しない場合は統合を中止し、成果物を未統合のまま worktree に保持します。これにより、`exec resume --by` などで別 actor を指定しても、Schedule が `doing` のまま成果物だけが統合される状態を防ぎます。
 
@@ -129,11 +129,11 @@ git worktree add ../specdojo-edit -b <edit-branch>
 
 ### 1.4. 選択戦略
 
-`exec scheduler` と `exec run --auto` は、選択戦略を `--strategy` で切り替えます（`critical-first` 既定 / `fifo`）。
+`exec scheduler` と `exec run --auto` は、選択戦略を `--strategy`（`critical-first` / `fifo`）で切り替えます。省略時は `critical-first` です。ただし `exec scheduler` は、`--by` のメンバー定義に `scheduler_strategy` があればそれを先に使います。
 
 `fifo` は Ready になった時刻が早い順です。先行があるタスクは最後の先行の `complete`、完了から戻ったタスクは `reopen` の実行イベントを使います。両方ある場合は遅いほうを使います。同じ時刻なら `phase_suffix`、track 内の並び、ID の文字コード順（UTF-16 コード単位順）で決めます。`critical-first` の同順位の ID 比較も同じ文字コード順です。工程計算ができないときは `fifo` の順位で選びます。
 
-先行がないタスクは最初から Ready とみなし、先行の完了を待って Ready になったタスクより先に、計画の順で並べます。`reopen` で戻った場合はその時刻を使います。track に入った時刻の記録は不要で、`schedule build` と `exec refresh` は実行イベントを追加しません。`ready.json` の `fifo_rank` はこの順位の 1 始まりの番号で、未順位付けでは 0 です。
+先行がないタスクは最初から Ready とみなし、先行の完了を待って Ready になったタスクより先に、計画の順で並べます。track に入った時刻の記録は不要で、`schedule build` と `exec refresh` は実行イベントを追加しません。`ready.json` の `fifo_rank` はこの順位の 1 始まりの番号で、未順位付けでは 0 です。
 
 `exec run --auto` も `--strategy` を検証します。判定の優先順は戦略の誤り、利用する Ready 派生ビューの未作成・破損、候補なし、工程計算不能時の代替順位です。`critical-first`・`fifo` 以外を指定すると選択せず、指定可能な値を示して失敗します。
 
@@ -201,8 +201,8 @@ specdojo exec plan --project <project-id> --task <task-id>
 # 2. claim する
 specdojo exec claim --project <project-id> --task <task-id> --by <actor>
 
-# 3. 確認した plan を実行する
-specdojo exec run --project <project-id> --plan <execution_path>/runs/schedule/<task-id>/<run-id>/plan.md
+# 3. 確認した plan を実行する（パスは手順 1 の出力に出る）
+specdojo exec run --project <project-id> --plan <execution_path>/runs/schedule/<task-id>/fixed/plan.md
 
 # 4. 成功を確かめて完了を記録し、次の Ready を更新する
 specdojo exec complete --project <project-id> --task <task-id> --by <actor>
