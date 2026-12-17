@@ -78,9 +78,6 @@ flowchart TD
 
 用途別ひな型は提供していないため、本ガイドは公式生成ツールや Unity Hub で作った通常のプロジェクトを使います。
 
-- _TODO_: ひな型は LP 向け、続いて Next.js + Cloudflare 向けを整備する方針です。公開後に実物を確認し、複製・初期化・対話開始・動作確認の手順を追記します。Next.js のケースの Vercel は利用者が選んだ架空の合意例で、ひな型の提供方針とは別です。
-- _UNDECIDED_: Unity スターターの採用・提供は確定していません。利用できるようになった場合も、Git LFS、アセット管理、エディタとの役割分担を実物で確認してから手順に取り入れます。
-
 本ガイドの project ID `prj-0001` は例です。利用者の project ID に置き換えてください。コマンドは SpecDojo 側のリポジトリで実行し、`<…>` は作成済みの ID 等に置き換えます。
 
 <details>
@@ -125,6 +122,8 @@ flowchart TD
 ```bash
 npx specdojo register close --project prj-0001 --id "<PJR-ID>" --conclusion "<受け入れ結果>" --commit
 ```
+
+decision は起票だけで採択済みになりません。承認者・判断理由を個票に記録し、`register close --status decided --conclusion <結論>` で完了します（手順は [[specdojo:quick-start-guide|Quick Start ガイド]] の「実装方針を比較して決める（decision）」を参照）。
 
 <details>
 <summary>文書の schedule を作成・実行する例</summary>
@@ -188,7 +187,7 @@ human の確定タスクは [共通のレビュー手順](#review-and-finalize)�
 
 LP 作成で推奨される成果物と作成順序は次のとおりです。
 
-1. **プロジェクト定義・スコープ（[[specdojo:prj-scope-rulebook|prj-scope]] / [[specdojo:prj-charter-rulebook|prj-charter]]）**: 目的、ターゲット層、コンバージョン目標（CVR）の定義。
+1. **プロジェクト定義（[[specdojo:prj-overview-rulebook|prj-overview]] / [[specdojo:prj-scope-rulebook|prj-scope]] / [[specdojo:prj-success-criteria-and-acceptance-criteria-rulebook|prj-success-criteria-and-acceptance-criteria]]）**: 目的、ターゲット層、コンバージョン率（CVR）の目標は概要、掲載する範囲とスコープ外はスコープ、CVR を含む成功の判定基準は成功基準に書きます。
 2. **画面仕様（[[specdojo:uis-rulebook|uis]]）**: 各セクションの表示項目、操作、遷移、エラー表示、文言案、PC・スマホでの表示の違い。ワイヤーフレームは文書にせず、画面仕様とデザインシステム（[[specdojo:dss-rulebook|dss]]）から試作を作ってプロダクトのリポジトリに置きます。
 3. **システム設計・デプロイ仕様（[[specdojo:sysd-index-rulebook|sysd-index]]）**: Astro プロジェクト構成、Tailwind 設定、Cloudflare Pages デプロイ手順の正本への導線。
 4. **成果物カタログ（`dct-*.yaml`）**: 管理する文書の ID・パス・完了条件を宣言し、文書の schedule に接続する定義。
@@ -243,7 +242,7 @@ npx specdojo register add --project prj-0001 --type todo \
   --owner alice --due 2026-12-15 --by specdojo-orchestrator --commit
 ```
 
-decision は起票だけで採択済みになりません。承認者・判断理由を個票に記録し、`register close --status decided --conclusion <結論>` で完了します（手順は [[specdojo:quick-start-guide|Quick Start ガイド]] を参照）。文書の完成後、このケースの「register・schedule による進行」の合意に基づき実装用の別 todo を作ります。入力に書く文書パスは、作成済みの実際のパスに置き換えます。
+文書の完成後、このケースの「register・schedule による進行」の合意に基づき実装用の別 todo を作ります。入力に書く文書パスは、作成済みの実際のパスに置き換えます。
 
 ```bash
 npx specdojo register add --project prj-0001 --type todo \
@@ -299,11 +298,11 @@ npx specdojo exec run --project prj-0001 --register "<Heroの起票結果のPJR-
 
 Next.js アプリケーションでは、フロントエンドとバックエンドの境界を明確にするため、以下の順序で成果物を作成します。
 
-1. **システム要件・スコープ定義（[[specdojo:prj-scope-rulebook|prj-scope]]）**: 機能要件、ユーザーロール（一般・管理者など）、権限設計。
+1. **スコープと機能要件（[[specdojo:prj-scope-rulebook|prj-scope]] / [[specdojo:sf-index-rulebook|sf-index]] / [[specdojo:sf-rulebook|sf]]）**: 対象範囲とスコープ外はスコープ、機能の一覧と機能ごとの処理要件はシステム化機能に書きます。
 2. **データモデル仕様（[[specdojo:ccd-mermaid-rulebook|ccd]] / [[specdojo:cdsd-rulebook|cdsd]]）**: 業務上のエンティティ（User, Account, Item 等）の関係と、概念データストアの一覧。テーブル定義とインデックスは個別の文書にせず、Prisma スキーマと migration を正本とします。
 3. **API 仕様**: Route Handlers / Server Actions の入出力型とエラーハンドリング。内部の API はコードの定義を正本として [[specdojo:sysd-index-rulebook|sysd-index]] から辿り、外部システムとの API 連携は [[specdojo:ifx-api-rulebook|ifx-api]] で定義します。
 4. **画面仕様（[[specdojo:uis-rulebook|uis]]）**: 画面遷移、各ページの表示項目と操作、フォームの入力チェックとエラー表示。
-5. **非機能要件・セキュリティ（[[specdojo:nfr-security-safety-rulebook|nfr-security-safety]]）**: CSRF/CORS 対策、セッション管理、レート制限。
+5. **非機能要件・セキュリティ（[[specdojo:nfr-security-safety-rulebook|nfr-security-safety]]）**: ユーザーロール（一般・管理者など）ごとの権限範囲、CSRF/CORS 対策、セッション管理、レート制限。
 
 ### 3.4. register・schedule による進行
 
@@ -407,10 +406,11 @@ npx specdojo exec run --project prj-0001 --register "<APIの起票結果のPJR-I
 Unity 開発では、ロジックとエディタ設定が乖離しないよう、以下の成果物を順に整備します。
 
 1. **ゲーム概要・スコープ（[[specdojo:prj-overview-rulebook|prj-overview]] / [[specdojo:prj-scope-rulebook|prj-scope]]）**: ゲームコンセプト、ルール、対象プラットフォーム（PC / モバイル等）。
-2. **システム設計・ステート遷移仕様**: プレイヤー状態（Idle, Run, Jump, Fall）、敵ステートマシン（Patrol, Chase, Attack）、ゲームループ（Title, Playing, GameOver, StageClear）。
-3. **データモデル・パラメータ仕様**: 移動速度、ジャンプ力、敵 HP などを管理する ScriptableObject の型定義とデフォルト値。
-4. **外部インターフェース・入力仕様**: Input Actions のマッピング（Move, Jump, Pause 等）。
-5. **テスト仕様書**: Unity Test Framework（UTF）の EditMode / PlayMode テスト観点。
+2. **ゲームシステム設計書（[[specdojo:sysd-rulebook|sysd]]）**: 次の 3 点を 1 つの文書で定めます。ScriptableObject の型と既定値、Input Actions の割り当ての正本は `unity-game` のコードとアセットに置き、文書からは参照します。
+   - ステートマシン: プレイヤー状態（Idle, Run, Jump, Fall）、敵（Patrol, Chase, Attack）、ゲームループ（Title, Playing, GameOver, StageClear）
+   - パラメータ: 移動速度、ジャンプ力、敵 HP などの意味と調整の方針
+   - 入力: 操作（Move, Jump, Pause 等）と状態遷移の対応
+3. **テスト方針と契約一覧（[[specdojo:cbt-policy-rulebook|cbt-policy]] / [[specdojo:cbt-contracts-rulebook|cbt-contracts]]）**: 何をどの段で確かめるかと、Play モードで人が確かめるもの。ケースと具体値は文書に書かず、Unity Test Framework（UTF）の EditMode / PlayMode のテストコードを正本とします。
 
 ### 4.4. register・schedule による進行
 
@@ -421,7 +421,7 @@ Unity 開発では、ロジックとエディタ設定が乖離しないよう�
 - **Game Manager & UI 連動**: イベント駆動でコイン取得数やライフ残量を更新する仕組み。
 
 ```chat
-利用者: 入力仕様とプレイヤーの状態遷移を確定しました。移動とジャンプから実装してください。
+利用者: ゲームシステム設計書を確定しました。移動とジャンプから実装してください。
 
 オーケストレーター: `unity-game` の Player Controller と関連テストを対象にした todo を提案します。Scene、Prefab、入力アセットとの接続は carol さんが行う合意とし、担当 carol、期限 2027-01-31 を引き継いでよいですか？
 
@@ -451,7 +451,7 @@ npx specdojo register add --project prj-0001 --type decision \
   --owner carol --due 2027-01-31 --by specdojo-orchestrator --commit
 npx specdojo register add --project prj-0001 --type todo \
   --title "ゲームシステム設計書（ステートマシン・パラメータ定義）の作成" --topic unity-system-spec \
-  --description "状態遷移、パラメータ、入力との接続、テスト観点とエディタ確認手順を文書化する" \
+  --description "ステートマシン、パラメータ、入力と状態遷移の対応を文書化する" \
   --input "C# スクリプトと ScriptableObject の作成は AI、Scene 配置・アニメーション設定・Sprite の配置は carol がエディタで行う。未決のルールは確認する" \
   --owner carol --due 2027-01-31 --by specdojo-orchestrator --commit
 ```
@@ -462,7 +462,7 @@ npx specdojo register add --project prj-0001 --type todo \
 npx specdojo register add --project prj-0001 --type todo \
   --title "プレイヤーの移動とジャンプを実装する" --topic unity-player-controller \
   --description "unity-game の Player Controller と関連テストを作り、確定仕様に沿った状態遷移を検証する" \
-  --input "確定仕様書: <作成済みの入力・状態遷移仕様書のパス>。Scene と Prefab の接続は carol が確認する。対象パスと検証方法を完了条件に記載する" \
+  --input "確定仕様書: <作成済みのゲームシステム設計書のパス>。Scene と Prefab の接続は carol が確認する。対象パスと検証方法を完了条件に記載する" \
   --owner carol --due 2027-01-31 --by specdojo-orchestrator --commit
 npx specdojo exec run --project prj-0001 --register "<Player Controllerの起票結果のPJR-ID>" --worktree
 ```
@@ -477,16 +477,7 @@ npx specdojo exec run --project prj-0001 --register "<Player Controllerの起票
 
 ### 5.1. 計画外の課題・判断・調査を管理する（register）
 
-開発中に発生する不具合、技術的な迷い、計画外のタスクは、コードに直接手を入れる前に register へ登録します。
-
-| 種別 (`type`) | 用途                                     | 例                                             |
-| ------------- | ---------------------------------------- | ---------------------------------------------- |
-| `issue`       | 発生した不具合や課題の調査・修正         | スマホ表示でメニューが閉じない、DB接続エラー   |
-| `decision`    | 技術スタック・アーキテクチャの採択・決定 | 認証ライブラリの比較選定、ホスティング先の決定 |
-| `todo`        | 単発の作業・ドキュメント作成             | FAQ 項目の追加、ライセンス表記の更新           |
-| `question`    | 仕様や前提に関する問い合わせ・確認       | サードパーティ API の利用規約・料金制限の確認  |
-
-詳しい状態遷移や起票手順は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
+開発中に発生する不具合、技術的な迷い、仕様変更の要望、計画外のタスクは、コードに直接手を入れる前に register へ登録します。種別（`type`）の選び方、状態遷移、起票の手順は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「type の選び方」「状態遷移とコマンド」「個票の作成」を参照してください。
 
 <a id="review-and-finalize"></a>
 

@@ -82,7 +82,11 @@ specdojo exec validate --project <project-id> --records-only
 
 このほか `execution: human` を明記した result は単独で正常とします。それ以外で `plan.md`・`result.md`・`evidence.json` が欠けた run は、通常は警告、`--records-only` では `ERROR:` と終了コード 1 で報告します。生成直後の plan 単独や中断中の run も含みます。ログと checkpoint は実行段に応じた任意の記録で、退避した試行も同じ run に保持できます。
 
-run の外の plan・result・evidence・checkpoint・ログ、不正な出どころや深さは、上の例外を除き両モードでエラーにします。`exec/events/`・`exec/trials/`、規約の版、`grade/results/`・`grade/generated/`、昔の置き場の job の状態（`jobs/runs/`）、生成物、routine の失敗記録、止めた記録は独立した形式として検査から除きます。run のディレクトリの `job-run.json` は run の中の通常のファイルとして扱います。runtime lock は `git check-ignore` で確認し、追跡済みや無視されていない lock、Git で確認できない場合は両モードで終了コード 1 を返します。旧 `routines/.locks/` も設定された routine のディレクトリで検査しますが、ファイルのない lock のディレクトリは対象外です。
+run の記録の欠けのほかは、両モードで同じに扱います。
+
+- エラーにするもの: 上の例外を除く、run の外の plan・result・evidence・checkpoint・ログと、不正な出どころや深さ。
+- 独立した形式として検査から除くもの: `exec/events/`・`exec/trials/`、規約の版、`grade/results/`・`grade/generated/`、昔の置き場の job の状態（`jobs/runs/`）、Job の checkpoint の seed（`jobs/seeds/`）、生成物、routine の失敗記録、止めた記録。run のディレクトリの `job-run.json` は除かず、run の中の通常のファイルとして扱います。
+- lock: `git check-ignore` で確認し、追跡済みや無視されていない runtime lock がある場合と、Git で確認できない場合に終了コード 1 を返します。設定された routine のディレクトリの旧 `routines/.locks/` も検査します。ファイルのない lock のディレクトリは対象外です。
 
 検査は記録を書き換えず、欠けたファイルも生成しません。CI で `--records-only` を使う場合は、実行が終了して記録がそろった revision を対象にしてください。
 
@@ -178,7 +182,12 @@ plan と result の文書 ID は `<project-id>:<接頭辞>-<run ID を小文字�
 
 run のディレクトリ名（配置の `<run ID>` の段）は、run ID から先頭の項目 ID を除いた `<UTC>-<識別子>` です（例: `runs/register/PJR-ZXC8/20261130T134900Z-6fa94ebb/`、`runs/job/job-nightly-integration-tests/20261205T190000Z-21cc17f82b57/`）。項目 ID は親のディレクトリが持つため繰り返しません。項目 ID で始まらない run ID（`<UTC>-<識別子>` の形でないものを含む）は、そのままディレクトリ名にします。state・evidence の `run_id` は項目 ID を含む run ID のままで、ディレクトリから run ID を戻すときは、run の `pipeline-state.json` の `run_id` があればそれを、なければ親のディレクトリの項目 ID を補います。
 
-run ID が項目 ID と同じ固定の名前の run（`exec claim` が `execution: human` のタスクや plan のないタスクに作る result）は、ディレクトリ名を `fixed` にします（例: `runs/schedule/<タスク ID>/fixed/result.md`。PJR-XSZY）。タスク ID を繰り返さないため、長いタスク ID でも置き場の長さの目安に収まります。同じタスクを claim し直すと同じ result を使い直し、文書 ID の `<run ID を小文字にしたもの>` の部分はタスク ID を小文字にしたものです。昔の `<項目 ID>/<項目 ID>/` の run は、`fixed` がなければそのまま使い、`exec shorten-run-dirs` で `fixed` へ移せます。claim は作る result のパスが目安を超えるとき、イベントも記録も書かずに終了コード 1 で止まります。
+run ID が項目 ID と同じ固定の名前の run は、ディレクトリ名を `fixed` にします（例: `runs/schedule/<タスク ID>/fixed/result.md`。PJR-XSZY）。タスク ID を繰り返さないため、長いタスク ID でも置き場の長さの目安に収まります。文書 ID の `<run ID を小文字にしたもの>` の部分は、タスク ID を小文字にしたものです。`fixed` に入る記録は次のとおりです。
+
+- `exec plan --task` が作る plan。流し直すと同じ `plan.md` を上書きします。この plan を指す `exec claim` の result と `exec run --plan` の記録も、同じ run に入ります。
+- `exec claim` が `execution: human` のタスクや plan のないタスクに作る result。claim し直すと同じ result を使い直します。
+
+昔の `<項目 ID>/<項目 ID>/` の run は、`fixed` がなければそのまま使い、`exec shorten-run-dirs` で `fixed` へ移せます。claim は作る result のパスが目安を超えるとき、イベントも記録も書かずに終了コード 1 で止まります。
 
 この規則より前の記録は、昔の run ID のまま読めます。register の小文字の `pjr-xxxx-<UTC>-<識別子>` は移さず、再開・watch・dashboard・`exec validate --records-only` で今の記録と同じに扱います。Job の `JBR-<slug>-<ハッシュ>` の run（`runs/job/JBR-.../JBR-.../` や `attempt-<n>/`）は、移すまで元の置き場で続きを流せ、「既存記録の移行」の 1 つの入口で新しい配置へ移せます。
 
@@ -186,7 +195,12 @@ run ID が項目 ID と同じ固定の名前の run（`exec claim` が `executio
 
 `exec validate` と `exec validate --records-only` は `runs/` と `exec/events/` のファイルについてこの目安を検査し、超過を `[path-too-long]` と終了コード 1 で報告します。`--commit <rev>` でも同じ相対パスを検査します。長い schedule の新規 ID は [[specdojo:schedule-design-guide|Schedule設計ガイド]] の規則で短縮します。
 
-2026-12-01 00:00:00 UTC より前の記録は、ID と参照を保つためパス長の検査から除きます。run はディレクトリ名の日付（旧ミリ秒形式を含む）、イベントはファイル名の先頭の日付で判定します。日付のない human／job などの run は `result.md` の `started_at` を使います。日時が不明なら除外しません。この例外はパス長だけに適用し、配置や欠落の検査は続けます。`exec shorten-run-dirs --dry-run` は実行記録とイベントの合計、超過エラー数、除外した過去の超過件数も表示します。過去の長いパスは残るため、Windows で扱う際は [[specdojo:quick-start-guide|Quick Start ガイド]] の長いパスの設定も確認してください。
+2026-12-01 00:00:00 UTC より前の記録は、ID と参照を保つためパス長の検査から除きます。配置や欠落の検査は続けます。記録の日時は次のもので判定し、不明なら除外しません。
+
+- run: ディレクトリ名の日付（旧ミリ秒形式を含む）。日付のない human／job などの run は `result.md` の `started_at`。
+- イベント: ファイル名の先頭の日付。
+
+除外した件数は `exec shorten-run-dirs --dry-run` の出力で確かめられます（「run のディレクトリ名と Job の run」を参照）。過去の長いパスは残るため、Windows で扱う際は [[specdojo:quick-start-guide|Quick Start ガイド]] の長いパスの設定も確認してください。
 
 ディレクトリ名を短くする前に作られた、項目 ID を繰り返す run のディレクトリ（`<項目 ID>-<UTC>-<識別子>/`）もそのまま読めます。同じ run ID の短いディレクトリがなく、旧名のディレクトリがあれば、再開・統合・検査とも旧名のディレクトリを使います。
 
@@ -231,7 +245,7 @@ node node_modules/specdojo/dist/migrations/migrate-records.js --project <project
 
 #### 2.4.1. run のディレクトリ名と Job の run
 
-`run-dirs` 段（`exec shorten-run-dirs`）は、項目 ID を繰り返す run のディレクトリを短い名前へ移します。固定の名前の run（`<項目 ID>/<項目 ID>/`）は `<項目 ID>/fixed/` へ移します。移さなくても CLI は読めますが、パスが長いままだと Windows で clone できないことがあります。段だけを流す `exec shorten-run-dirs --dry-run` は、移す run の件数・飛ばす run・書き換える記録の件数と、runs 配下の最長のパスが何文字から何文字に縮むかを示します。
+`run-dirs` 段（`exec shorten-run-dirs`）は、項目 ID を繰り返す run のディレクトリを短い名前へ移します。移さなくても CLI は読めますが、パスが長いままだと Windows で clone できないことがあります。段だけを流す `exec shorten-run-dirs --dry-run` は、移す run の件数・飛ばす run・書き換える記録の件数と、runs 配下の最長のパスが何文字から何文字に縮むかを示します。
 
 ```text
 [dry-run] run directories: <件数> moved, <件数> skipped; reference files updated: <件数>
@@ -254,9 +268,7 @@ skipped: <run のパス> (<理由>)
 
 #### 2.4.2. 項目 ID をそのまま名前にした run
 
-run ID がタスク ID と同じ（時刻を持たない）昔の schedule の run は、`run-records` 段で `runs/schedule/<タスク ID>/<タスク ID>/` に移り、項目 ID を繰り返します。`item-named-runs` 段は、run ID の規則（`<項目 ID>-<UTC>-<識別子>`）に合わせてこのディレクトリを `<UTC>-<識別子>` へ移します（PJR-0E58）。
-
-入口から流すと、先の `run-dirs` 段がこのディレクトリを `fixed` へ移すため、この段に移すものは残りません（PJR-XSZY）。この段がすでに `<UTC>-<識別子>` へ移した run はそのまま読めます。
+run ID がタスク ID と同じ（時刻を持たない）昔の schedule の run は、`run-records` 段で `runs/schedule/<タスク ID>/<タスク ID>/` に移り、項目 ID を繰り返します。`item-named-runs` 段は、run ID の規則（`<項目 ID>-<UTC>-<識別子>`）に合わせてこのディレクトリを `<UTC>-<識別子>` へ移す段です（PJR-0E58）。今の入口でこの段に移すものがない理由は、「既存記録の移行」の段の表を参照してください。この段がすでに移した run は、次の規則の名前のまま読めます。
 
 - 時刻は `result.md` の `started_at`（無ければ `completed_at`）を秒の UTC にします。識別子は昔の名前の SHA-256 の先頭 8 桁です。乱数も時計も使わないため、`--dry-run` と本番、何度流しても同じ名前になります。
 - 対象は `register` と `schedule` の出どころです。Job の run は `run-dirs` 段が扱います。
@@ -370,24 +382,23 @@ node node_modules/specdojo/dist/migrations/migrate-records.js --dry-run
 
 ### 3.1. 生成ルール
 
-| 操作                            | plan                    | result                                                                      | 状態event                                    |
-| ------------------------------- | ----------------------- | --------------------------------------------------------------------------- | -------------------------------------------- |
-| `exec plan --task`              | 生成する                | 生成しない                                                                  | 変更しない                                   |
-| `exec plan --deliverable`       | 生成する                | 生成しない                                                                  | 変更しない                                   |
-| `exec plan --register`          | 生成する                | 生成しない                                                                  | 変更しない                                   |
-| `exec claim`                    | 生成しない              | scaffold 生成する                                                           | `claim` を記録する                           |
-| `exec run --task`               | 新しい run に生成する   | scaffold 生成し、終了コードで status 更新                                   | 変更しない                                   |
-| `exec run --task --track-state` | 新しい run に生成する   | scaffold 生成し、終了コードで status 更新                                   | `claim` / `complete` / `block` を記録する    |
-| `exec run --register`           | 新しい run に生成する   | scaffold 生成し、終了コードで status 更新                                   | 変更しない。状態は登録簿の event に記録する  |
-| `exec run --job`                | Job の run に生成する   | scaffold 生成し、終了コードで status 更新                                   | 変更しない。状態は `job-run.json` に記録する |
-| `exec run --plan`               | 既存 plan を使う        | plan と同じ run の `result.md` に scaffold 生成し、終了コードで status 更新 | 変更しない                                   |
-| `exec resume`                   | 同じ run の plan を使う | 同じ run の result を使い、終了コードで status 更新                         | `unblock` / `complete` / `block` を記録する  |
-| `exec reopen`                   | 変更しない              | 変更しない                                                                  | `reopen` を記録する                          |
-| `exec refresh`                  | 生成しない              | 生成しない                                                                  | 変更しない                                   |
+| 操作                                                                                 | plan                                          | result                                                                      | 状態event                                    |
+| ------------------------------------------------------------------------------------ | --------------------------------------------- | --------------------------------------------------------------------------- | -------------------------------------------- |
+| `exec plan --task`                                                                   | `fixed` の run に生成し、既にあれば上書きする | 生成しない                                                                  | 変更しない                                   |
+| `exec plan --deliverable`・`exec plan --register`                                    | 新しい run に生成する                         | 生成しない                                                                  | 変更しない                                   |
+| `exec claim`                                                                         | 生成しない                                    | scaffold 生成する                                                           | `claim` を記録する                           |
+| `exec run --task`・`exec run --deliverable`                                          | 新しい run に生成する                         | scaffold 生成し、終了コードで status 更新                                   | 変更しない                                   |
+| `exec run --task` に `--track-state` か `--worktree` を付けた実行、`exec run --auto` | 新しい run に生成する                         | scaffold 生成し、終了コードで status 更新                                   | `claim` / `complete` / `block` を記録する    |
+| `exec run --register`                                                                | 新しい run に生成する                         | scaffold 生成し、終了コードで status 更新                                   | 変更しない。状態は登録簿の event に記録する  |
+| `exec run --job`                                                                     | Job の run に生成する                         | scaffold 生成し、終了コードで status 更新                                   | 変更しない。状態は `job-run.json` に記録する |
+| `exec run --plan`                                                                    | 既存 plan を使う                              | plan と同じ run の `result.md` に scaffold 生成し、終了コードで status 更新 | 変更しない                                   |
+| `exec resume`                                                                        | 同じ run の plan を使う                       | 同じ run の result を使い、終了コードで status 更新                         | `unblock` / `complete` / `block` を記録する  |
+| `exec reopen`                                                                        | 変更しない                                    | 変更しない                                                                  | `reopen` を記録する                          |
+| `exec refresh`                                                                       | 生成しない                                    | 生成しない                                                                  | 変更しない                                   |
 
 登録簿の項目の再開は `exec resume` ではなく `exec run --register <PJR-ID> --worktree --resume` で行い、同じ run の plan と result を使います。
 
-`exec refresh` は state、Ready、CPM などの `generated/` 更新に専念し、plan は生成・削除しません。agent タスクの plan は `exec plan` / `exec run` でオンデマンド生成します。`execution: human` のタスクは plan を持たず、`exec claim` が生成する result を使います。
+`exec refresh` は state、Ready、CPM などの `generated/` 更新に専念し、plan は生成・削除しません。agent タスクの plan は `exec plan` / `exec run` でオンデマンド生成します。`execution: human` のタスクは plan を持たず（`exec plan` はエラーになります）、`exec claim` が生成する result を使います。
 
 ### 3.2. planテンプレート
 
@@ -438,7 +449,7 @@ exec のテンプレート（`docs/ja/specdojo/exec-templates/`）と言語共�
 - commit される規約の写しは `specdojo:<path>` のまま保存します。`cli:<path>` や `docs/<path>` で書いた既存の版は、そのまま読みます。
 - `[[specdojo:<id>]]` の wikilink は文書 ID の参照で、この記法とは別です。
 
-`execution: human` のタスクに `exec plan` を実行するとエラーになります。human の確定手順は [[specdojo:exec-human-finalize-recipe|Human Finalize 実行レシピ]]、共通規約は [[specdojo:exec-human-finalize-standard|Human Finalize 実行標準]]を正本とし、human result から参照します。
+human の確定手順は [[specdojo:exec-human-finalize-recipe|Human Finalize 実行レシピ]]、共通規約は [[specdojo:exec-human-finalize-standard|Human Finalize 実行標準]]を正本とし、human result から参照します。
 
 register のカタログなしの成果物 plan は、個票の `target_path`・`target_rulebook` または既存文書の索引と frontmatter から対象を解決します。カタログの `done_criteria` がないことを明記し、個票の完了条件と rulebook を使います。`bootstrap` は未作成 kata の ID・パスと参照宣言の指示、`finalize`・`bootstrap-finalize` は既存成果物の確認チェック表と確定対象を plan に載せます。実 agent は `status: ready` への昇格を行いません。対象と起票の条件は [[specdojo:command-reference]] を参照してください。
 
@@ -468,7 +479,6 @@ Kata の手入れ plan は成果物ごとの最新の完了済み `condense` res
 
 ### 3.3. resultテンプレート
 
-result は実行記録です。agent では plan と対になり、human では作業指示も兼ねます。`claim` または `exec run` が scaffold 生成します。
 result テンプレートも plan と同じ `docs/ja/specdojo/exec-templates/` 配下に置きます。
 
 | 条件                                                  | 代表テンプレート                           |
@@ -514,4 +524,6 @@ worktree を再利用する `exec resume` では、再開直前の worktree resu
 
 ### 4.2. 再実行
 
-完了済み task をやり直すと、次の `exec plan` / `exec run` は新しい run の plan / result を作ります。軽量の再実行と、`reopen` で完了判定を取り消してから `claim`・`run`・`complete` をやり直す手順、`reopen` の条件は [[specdojo:exec-operation-guide|exec運用ガイド]] の「完了済みタスクをtodoに戻す」「完了済みタスクの再実行」を正本とします。
+完了済み task をやり直すと、`exec run` は新しい run の plan / result を作ります。`exec plan --task` は新しい run を作らず、`fixed` の `plan.md` を上書きします。指示を書き足した plan を残す場合は、流し直す前に commit してください。
+
+軽量の再実行と、`reopen` で完了判定を取り消してから `claim`・`run`・`complete` をやり直す手順、`reopen` の条件は [[specdojo:exec-operation-guide|exec運用ガイド]] の「完了済みタスクをtodoに戻す」「完了済みタスクの再実行」を正本とします。
