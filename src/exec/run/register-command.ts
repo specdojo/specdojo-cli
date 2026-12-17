@@ -441,9 +441,10 @@ export function registerRunCommand(exec: Command): void {
         opts,
         "run",
         async () => {
-          // Read the latest tasks and tickets (PJR-CFND). Register worktree runs take the sync
-          // branches in per item, and --deliverable / --plan select nothing from them.
-          if (isAuto || hasTask || (hasRegister && !opts.worktree)) {
+          // Read the latest tasks and tickets (PJR-CFND). Register worktree runs also take the sync
+          // branches in per item, but they look the items up before that (PJR-Y4QA). --deliverable
+          // and --plan select nothing from the sync branches.
+          if (isAuto || hasTask || hasRegister) {
             await intakeSyncBranchesForRun(opts, "run");
           }
 

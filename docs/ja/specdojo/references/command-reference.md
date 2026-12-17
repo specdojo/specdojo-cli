@@ -870,16 +870,16 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 
 同期が有効な project では、次のコマンドがタスクや個票を読む前に、同じ取り込みを自動で行います。
 
-| コマンド                                                    | 取り込む時点                                        |
-| ----------------------------------------------------------- | --------------------------------------------------- |
-| `exec run --register --worktree`（`--resume` を含む）       | worktree の作成前（再開の前）と、成功した統合の後   |
-| `exec run --register`（in-place）                           | 実行の開始時                                        |
-| `exec run --task`・`exec run --auto`（`--parallel` を含む） | 実行の開始時。`--loop` ではさらに次の回を始めるたび |
-| `exec resume`・`exec cycle`・`exec plan`                    | 開始時                                              |
+| コマンド                                                    | 取り込む時点                                                             |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `exec run --register`（in-place）                           | 実行の開始時                                                             |
+| `exec run --register --worktree`（`--resume` を含む）       | 実行の開始時、項目ごとの worktree の作成前（再開の前）、成功した統合の後 |
+| `exec run --task`・`exec run --auto`（`--parallel` を含む） | 実行の開始時。`--loop` ではさらに次の回を始めるたび                      |
+| `exec resume`・`exec cycle`・`exec plan`                    | 開始時                                                                   |
 
 - 失敗したときは、agent の起動も claim もせずに終了コード 1 で止まり、原因と直し方を示します。リモートへ届かないときも同じです。`--loop` の 2 回目以降で失敗したときは、新しいタスクを始めず、実行中のタスクの終了を待って止まります。
 - 取り込みに関係しない未 commit の変更は、そのまま残します。
-- `--dry-run` は取り込まず、取り込む予定のブランチだけを示します（`exec run --register --worktree` と `exec plan` を除く）。
+- `--dry-run` は取り込まず、取り込む予定のブランチだけを示します（`exec plan` を除く）。`exec run --register <ID> --dry-run` は、手元にない項目を登録簿の専用ブランチから探し（fetch だけを行います）、あれば取り込めば見つかることを示します。その項目の agent と plan は表示しません。どちらにもない項目は `Register item not found` で止まります。
 - `exec plan` は、同じ作業ツリーで別の実行（`exec run --register --worktree` を除く）が動いている間は取り込まず、今のファイルを読みます。agent が呼び出した exec のコマンドも取り込みません。どちらも、実行中の作業ツリーの HEAD を動かさないためです。
 - `exec run` の `--deliverable`・`--plan`・`--job` と、`exec status` や `register list` などの参照のコマンドは取り込みません。最新の記帳が要るときは、先に `register branch-merge` を実行してください。
 
