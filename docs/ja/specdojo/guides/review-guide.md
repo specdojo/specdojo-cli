@@ -9,9 +9,7 @@ specdojo:
 
 Review Guide
 
-本ドキュメントは SpecDojo における review（レビュー）の進め方を定義します。
-
-review はタスクの成果を判定する作業です。成果物の品質は判定しません。成果物の品質は grade が一度だけ評価し、review はその評価結果（grade・finding）を確定済みの事実として受け取り、このタスクを完了してよいかを判断します。観点ごとに成果物を評価し直すことはしません。
+SpecDojo における review（レビュー）の進め方と、grade との分担を説明します。review は、grade が評価した成果物の品質を確定済みの事実として受け取り、このタスクを完了してよいかを判断する作業です。
 
 **対象読者**
 
@@ -43,7 +41,7 @@ grade と review は判定する対象が異なります。2 つは重複する�
 品質が低くても今回のタスクの範囲では完了してよい場合があり、品質が十分でもタスクが要求したことを行っていなければ完了できません。review はこの違いを判断します。
 
 - 同じ対象を同じ基準で 2 回評価しません。完全性・整合性・妥当性・検証可能性・追跡可能性といった成果物の品質は、grade が観点ごとに評価します。
-- review は grade の結果を事実として受け取り、観点ごとの判定を付け直したり、grade が検出済みの finding を改めて指摘したりしません。評価結果に疑義がある場合は、疑義の内容と再評価が必要な理由を改善指示に記録します。
+- review は、観点ごとの判定を付け直さず、grade が検出済みの finding を改めて指摘しません。評価結果に疑義がある場合は、疑義の内容と再評価が必要な理由を改善指示に記録します。
 - タスクの完了条件は、対象プロジェクトの成果物カタログに定義された `done_criteria` を正とします。充足の判定が評価結果にある場合は、それを事実として用います。
 
 ### 1.2. レビューの入力
@@ -76,22 +74,22 @@ review では次を入力として扱います。確認に用いる文書は rev
 | タスクの完了可否       | review（verdict）       |
 | 判断責任               | human approver          |
 
-機械検証で失敗した成果物は、review の前に修正します。grade の評価結果が最新でない場合、review は成果物を自分で評価して補わず、verdict を `grade-stale` として記録します。
+機械検証で失敗した成果物は、review の前に修正します。
 
 ### 1.4. 共通観点とプロジェクト差分
 
 レビュー観点の共通正本は [[specdojo:pm-review-viewpoints|共通レビュー観点一覧]] です。プロジェクトの `viewpoints_path` は共通正本の全量コピーではなく、次の差分だけを保持します。
 
-- `extends: specdojo:pm-review-viewpoints` で共通正本を1段だけ継承する。
-- `categories`、`coverage_types`、`severity_levels`、`verdict_definitions`、`viewpoints` は `id`、`role_viewpoint_sets` は `role` が同じ項目を全体上書きし、新しいキーを追加する。
-- `disabled` は共通項目または追加項目を解決結果から除外する。同じキーの upsert と無効化は同時に宣言できない。
-- 解決順序は「共通正本 → プロジェクト upsert → `disabled`」で固定する。多段継承は行わない。
+- `extends: specdojo:pm-review-viewpoints` で共通正本を 1 段だけ継承します。多段継承は行いません。
+- `categories`、`coverage_types`、`severity_levels`、`verdict_definitions`、`viewpoints` は `id`、`role_viewpoint_sets` は `role` が同じ項目を全体上書きし、新しいキーを追加します。
+- `disabled` は共通項目または追加項目を解決結果から除外します。同じキーの upsert と無効化は同時に宣言できません。
+- 解決順序は「共通正本 → プロジェクト upsert → `disabled`」で固定です。
 
 標準ロールは PO、PM、BA、ARC、DEV、QE、UX、OPS です。独自ロールを使うプロジェクトは、その Role code を `pm-roles.yaml` に定義したうえで、同じ role の `viewpoints` と `role_viewpoint_sets` をプロジェクト差分へ追加します。既存の全量形式は互換入力として読み込めますが、`config scaffold --viewpoints` が新規生成するのは差分形式です。
 
 ## 2. grade が評価する観点
 
-観点（viewpoint）は grade が成果物を評価するための定義です。本章は、観点がどの方向から成果物をたどり、何の型を確認するかを示します。review はこれらの観点で成果物を評価し直しません。
+観点（viewpoint）は grade が成果物を評価するための定義です。本章は、観点がどの方向から成果物をたどり、何の型を確認するかを示します。
 
 ### 2.1. 評価の基本パス
 
@@ -142,7 +140,7 @@ review では次を入力として扱います。確認に用いる文書は rev
 
 `coverage_types` は、観点が「何の型を確認するか」を表す語彙です。
 
-`coverage_types` は観点そのものではなく、評価の探索軸です。たとえば `vp-qe-omissions-consistency` は、`stakeholder`、`exception_case`、`non_functional`、`traceability` など複数の型にまたがって抜け漏れを確認します。観点定義の `coverage_types` は grade の評価で使われ、review result には記録しません。
+`coverage_types` は観点そのものではなく、評価の探索軸です。たとえば `vp-ba-requirements-completeness` は、`stakeholder`、`exception_case`、`non_functional`、`traceability` など複数の型にまたがって抜け漏れを確認します。観点定義の `coverage_types` は grade の評価で使われ、review result には記録しません。
 
 ### 2.3. 要求・要件・仕様の評価
 
@@ -158,7 +156,15 @@ review では次を入力として扱います。確認に用いる文書は rev
 
 ### 2.4. grade と共有する評価属性・rubric
 
-viewpoint は継続品質評価 `specdojo grade` の正本です。review plan は同じ観点定義から完了条件の適用を判定しますが、観点を評価し直すためではありません。各 viewpoint の `evaluation` は判定の規準がどこにあるか（`deterministic` / `referential` / `discretionary`）を宣言し、判定の実行経路を選ぶためにだけ使います。すべての viewpoint が grade の対象です。grade の対象範囲は `grade_targets` と `document_kinds` だけで決まります。旧フィールド `continuous` は削除済みで、観点定義に残っていると削除済みであることを示すエラーで読み込みに失敗します。`grade_targets` を省略した観点は kata と成果物の両方、指定した観点は列挙対象だけに適用します。`document_kinds` は rulebook ID 単位でさらに適用先を絞り、grade plan と review plan の両方が同じ宣言を使います。grade 専用の別観点 ID は作りません。
+viewpoint は継続品質評価 `specdojo grade` の正本で、すべての viewpoint が grade の対象です。review plan も同じ観点定義から完了条件の適用を判定するため、grade 専用の別観点 ID は作りません。各 viewpoint の次の属性が、判定の経路と適用先を決めます。
+
+| 属性             | 決めること                                           | 省略した場合              |
+| ---------------- | ---------------------------------------------------- | ------------------------- |
+| `evaluation`     | 判定の規準の所在。判定の実行経路を選ぶためにだけ使う | 省略できない              |
+| `grade_targets`  | 評価経路の大分類（`kata` / `deliverable`）           | kata と成果物の両方に適用 |
+| `document_kinds` | rulebook ID による文書種類の細分類                   | 全種類に適用              |
+
+`grade_targets` と `document_kinds` の両方を指定した場合は、双方を満たす文書だけを対象にします。`document_kinds` の宣言は grade plan と review plan の両方が使います。旧フィールド `continuous` は削除済みで、観点定義に残っていると読み込みがエラーになります。
 
 `evaluation` は「判定に必要な根拠がどこにあるか」ではなく、「何が正しいかを決める規準がどこにあるか」で区分します。観点を追加するときは、`check` の文言に何と比べるかが書かれているかで判定します。
 
@@ -168,43 +174,50 @@ viewpoint は継続品質評価 `specdojo grade` の正本です。review plan �
 | `referential`   | 他の文書、宣言された定義（`done_criteria` など）、または `check` 自身が書く規準 | …と矛盾していないか、`done_criteria` を満たしているか | agent へ渡す。突き合わせ先を指示する   |
 | `discretionary` | 判定者が持ち込む。文書に規準がない                                              | 必要な範囲で明示されているか、使える粒度か、分かるか  | agent へ渡す。判定の安定性は保証しない |
 
-「必要十分」「適切な粒度」のような十分性の語を含む観点でも、`check` が判定規準を書き込んでいれば `referential` です。`discretionary` の観点は、`check` に規準を書き込むことで `referential` へ移せます。`evaluation` は実行主体を表しません。grade はすべての区分の観点を判定し、review はどの区分の観点も判定し直しません。旧値 `agent` / `human` は削除済みで、読み込むと新しい値を示すエラーで失敗します。
+「必要十分」「適切な粒度」のような十分性の語を含む観点でも、`check` が判定規準を書き込んでいれば `referential` です。`discretionary` の観点は、`check` に規準を書き込むことで `referential` へ移せます。`evaluation` は実行主体を表しません。旧値 `agent` / `human` は削除済みで、読み込むと新しい値を示すエラーで失敗します。
 
-文書の種類は Frontmatter の `specdojo.rulebook` を正本とします。rulebook 文書は自身の `specdojo.id`、template 文書は `frontmatter_template.specdojo.rulebook` から種類を解決するため、同じ型に属する rulebook / recipe / sample / template / 成果物は同じ rulebook ID で判定されます。`rulebook: none`、未設定、`undecided`、`not-needed` は未分類です。未分類文書は既定で観点を適用し、`document_kinds.unclassified: exclude` を明示した観点だけ除外します。
+文書の種類は Frontmatter の `specdojo.rulebook` を正本とします。rulebook 文書は自身の `specdojo.id`、template 文書は `frontmatter_template.specdojo.rulebook` から種類を解決するため、同じ型に属する rulebook / recipe / sample / template / 成果物は同じ rulebook ID で判定されます。`rulebook: none`、未設定、`undecided`、`not-needed` は未分類です。
 
-`document_kinds.include` は列挙した種類だけへ適用し、`document_kinds.exclude` は列挙した種類を除外します。二つは同時に指定できません。宣言を省略した観点は全種類へ適用します。`grade_targets` は kata / deliverable という評価経路の大分類、`document_kinds` は rulebook ID による文書種類の細分類であり、両方を指定した場合は双方を満たす文書だけを対象にします。
+`document_kinds` の各項目は次のように働きます。
 
-`include` または `exclude` で rulebook ID を列挙した観点は、すべての rulebook について扱いを判断済みにします。列挙していない rulebook を既定の結果（`exclude` の観点では適用、`include` の観点では対象外）のままにすると判断した場合は、`document_kinds.confirmed_default` へ列挙します。`confirmed_default` は判断の記録で、適用判定は変えません。同じ rulebook を `include` / `exclude` と重ねて書くことはできません。`src/docs/viewpoint-document-kinds-check.ts` の検証は、どこにも載っていない rulebook、存在しない rulebook ID、重複した判断を観点 ID と rulebook ID の組で error として報告します。この検証は `npm test`（`npm run check` に含まれる）で実行され、`npx tsx src/docs/viewpoint-document-kinds-check.ts` で単独でも実行できます。`unclassified` だけを宣言した観点は全種類へ適用するため、検証の対象外です。
+- `include`: 列挙した種類だけへ適用します。`exclude` とは同時に指定できません。
+- `exclude`: 列挙した種類を除外します。
+- `unclassified`: 未分類文書の扱いです。既定では適用し、`unclassified: exclude` を明示した観点だけ除外します。
+- `confirmed_default`: `include` / `exclude` に載せない rulebook を、既定の結果のままにすると判断した記録です。適用判定は変えません。同じ rulebook を `include` / `exclude` と重ねて書くことはできません。
 
-`grade_rubric` の level 0-4 は category を跨いで共有し、viewpoint score を `level × 25` とします。`grade_rubric` には level ごとの `review_verdict`（level 4 が `complete`、level 3 が `complete-with-findings`、level 0-2 が `incomplete`）が定義されています。これは grade の level を review の入力にする写像であり、review はこの対応で観点を判定し直しません。写像の使い方は `grade の結果を review の入力にする規則` に示します。
+`include` または `exclude` で rulebook ID を列挙した観点は、すべての rulebook の扱いを判断済みにします。`unclassified` だけを宣言した観点は対象外です。rulebook を追加・改名したときの更新と判断漏れの検証は、[[specdojo:rulebook-authoring-standard|Rulebook 記述標準]] の `運用ルール` に従います。
 
-文書の score は、category ごとの score（観点の level 平均 × 25）を `grade_rubric.weights` の重みで加重平均した値です。重みは kata と成果物で別に持ち、どちらも 9 category すべてに重みを置きます。文書に適用される観点が 1 つもない category は、その文書の加重平均から外します。観点の category に重みがない rubric は、grade の実行時にエラーで失敗します。verdict は blocker があれば `fail`、major があるか score が `pass_score` 未満なら `needs-work`、それ以外は `pass` です。`pass_score` は level 3（軽微な課題）の score に合わせて 75 とし、major のない文書が category の数や重みに関係なく満たす下限にしています。
+文書の score と verdict は、共通正本の `grade_rubric`（現在の版は `grade-rubric-v3`）から次のように決まります。
 
-rubric は `grade-rubric-v3` です。v3 は v2 と同じ重みと `pass_score` に、機械で測る大きさの上限（`grade_rubric.size_limits`）を加えました。上限を超えた文書は `vp-arc-conciseness` の level と verdict が v2 と変わりうるため、`rubric` が `grade-rubric-v2` の結果も `grade list --rubric-outdated` で選ばれます。v1 は 4 category（architecture / consistency / quality / usability）だけで score を計算していました。v2 は 28 観点すべてと 9 category で計算するため、v1 の grade result とは score・verdict を比較できません。同じ文書でも、目的・計画・業務価値・実装・運用の観点が加わることで score が変わります。grade result の `rubric` が `grade-rubric-v1` の結果は旧基準の値として扱い、現在品質の根拠や傾向比較に使う前に `grade list --rubric-outdated` で列挙して再評価します。`--changed-only` は rubric の違いを検出しません。
+- 観点の score は `level × 25` です。level 0-4 は category を跨いで共有します。
+- 文書の score は、category ごとの score（観点の level 平均 × 25）を `weights` の重みで加重平均した値です。重みは kata と成果物で別に持ち、文書に適用される観点が 1 つもない category は加重平均から外します。
+- 文書の verdict は、blocker があれば `fail`、major があるか score が `pass_score`（75）未満なら `needs-work`、それ以外は `pass` です。75 は level 3（軽微な課題）の score に当たります。
+- 観点の category に重みがない rubric は、grade の実行時にエラーで失敗します。
+
+rubric の版が異なる grade result は、score・verdict を比較できません。旧版の結果は、現在品質の根拠や傾向比較に使う前に `grade list --rubric-outdated` で列挙して再評価します。`--changed-only` は rubric の違いを検出しません。
 
 grade は継続監視の最新スナップショット、review result は完成時の合意形成履歴です。Kata の grade は schedule strategy の approach 導出に使われますが、完成時の合意形成や最終承認を代替しません。
 
 #### 2.4.1. 成果物 grade と review result の責務境界
 
-成果物の現在品質と変更後の再評価は `grade run --target deliverable`（対象を選ぶだけなら `grade list --target deliverable`）を正とします。成果物カタログの `done_criteria` は grade plan に取り込まれ、score とは独立して条件ごとの充足を判定します。充足数・総数・未充足条件の担当 Role code・詳細参照は grade result サイドカーに置き、条件文と不足理由は成果物ごとの grade 詳細ファイルに記録します。
+成果物の現在品質と変更後の再評価は `grade run --target deliverable`（対象を選ぶだけなら `grade list --target deliverable`）を正とします。成果物カタログの `done_criteria` も、grade が score とは独立して条件ごとに充足を判定します。
 
-評価が現在内容に対するものかは、保存された `content_hash` と現在の成果物ファイル全体のハッシュが一致するかで判断します。不一致の grade と、実行後に成果物が変更された review result は、どちらも現在品質の根拠には使いません。`grade list --target deliverable --changed-only` と定期 routine は、この不一致を再評価対象として検出します。成果物カタログやメンバー定義など他の文書と突き合わせる観点は、観点定義の `comparison_sources` で突き合わせ先を宣言します。突き合わせ先の hash がサイドカーの `source_hashes` と異なる grade も、本文が変わっていなくても現在品質の根拠に使わず、`--changed-only` で再評価対象になります。
+次の結果は、現在品質の根拠に使いません。
 
-実装を根拠にする文書では、実装の変更も文書を古くします。成果物カタログの `evidence_refs`（`symbol` で範囲を絞れる）を宣言した文書は、grade が `pass` を出したときに根拠のハッシュを grade result の `evidence_baseline` に記録します。`trace stale` はこの記録と今の実装を比べ、根拠が変わった文書と、その後に根拠を変えた commit を一覧にします。一覧に出た文書は、直すなら edit と grade で、直さなくてよいなら `trace confirm` で理由を残して記録を更新します。一覧は dashboard の「Grade」の章（「根拠が変わった文書」）と夜の routine の朝報告にも出ます。`status: ready` の文書の根拠に触れる変更は、commit の hook と CI の `trace touched` が警告します（止めません）。警告は「この commit の後に、その文書を照らし直す」合図として読みます。コマンドの使い方は [[specdojo:command-reference|コマンドリファレンス]] の「trace」を参照します。
+- 保存された `content_hash` が、現在の成果物ファイル全体のハッシュと一致しない grade。
+- 本文は変わっていなくても、観点が突き合わせる他の文書（成果物カタログやメンバー定義など）が評価後に変わった grade。
+- 実行後に成果物が変更された review result。
 
-review result は特定時点に誰が何を確認し、どの合意を行ったかを残す不変の履歴です。既存 review result は削除・移行せず、最新状態の判定には利用しません。090 の review タスクと `G-*-review-pass` は人の合意形成・最終承認のゲートとして維持し、継続品質の再評価は grade が担います。これにより二つの結果を同じ最新状態として同期させる必要をなくします。
+これらの grade は `grade list --target deliverable --changed-only` で選べます。検出の仕組みと検出しない変更は [[specdojo:command-reference|コマンドリファレンス]] の「grade」を参照します。
 
-`vp-arc-single-responsibility` は、異なる主題を一つの文書へ同居させている状態を検出します。章を独立して参照・更新できるか、対象読者と利用時点が異なるか、別々の sample・recipe・template に対応するかを組み合わせて判断します。長さや対応する型の数だけでは fail にしません。複数主題の案内自体を責務とする index、catalog、overview は `document_kinds.exclude` で対象外にし、判定文へ例外を混在させません。同じ主張の反復や正本の過剰な再掲は `vp-arc-conciseness` で扱います。
+実装を根拠にする文書（成果物カタログで `evidence_refs` を宣言した文書）は、実装の変更でも古くなります。`trace stale` の一覧に出た文書は、直すなら edit と grade で、直さなくてよいなら `trace confirm` で理由を残して記録を更新します。commit の hook と CI の `trace touched` の警告は、「この commit の後に、その文書を照らし直す」合図として読みます。仕組みとコマンドの使い方は、同じリファレンスの「trace」を参照します。
 
-`vp-arc-conciseness` は、共通の正本にある運用の記述の再掲と、同じ判断の複数の章での言い直しを冗長として扱います。判断情報を失わずに削れる量が本文の約 2 割以上なら major にできます。評価結果を grade result へ反映する段（`grade run` が単段の評価の後に行う。隠しコマンドの `grade apply` も同じ処理を使う）は、LLM を使わずに次の大きさの指標を測り、grade result の `size_metrics` に記録します。文字数は本文の空白・表の区切り行・finding コメントを除いて数えます。
+review result は特定時点に誰が何を確認し、どの合意を行ったかを残す不変の履歴です。既存 review result は削除・移行せず、最新状態の判定には利用しません。Schedule の標準フローで確定の前に置く完成版レビュー（phase set `review-pass`。[[specdojo:schedule-design-guide|Schedule設計ガイド]] を参照）のタスクと gate `G-*-review-pass` は、人の合意形成・最終承認のゲートとして維持し、継続品質の再評価は grade が担います。これにより二つの結果を同じ最新状態として同期させる必要をなくします。
 
-- 宣言された sample に対する文字数の比（成果物だけ。rulebook が宣言する sample と比べる）。
-- 前回の grade の時点からの増え方（前回の結果に `size_metrics` がある場合だけ）。
-- 文書の運用・検証の章が本文に占める割合（行を含む最も深い見出しが `operations_headings` の語を含む節）。
+文書の責務と分量を扱う次の 2 つの観点は、判定の規準を [[specdojo:pm-review-viewpoints|共通レビュー観点一覧]] の `check` に置き、運用では次のように扱います。
 
-指標が `size_limits` の上限を超えると、`vp-arc-conciseness` に「大きさの指標:」で始まる finding を付け、程度に応じて minor か major にします。grade plan は指標を executor に示し、削れる箇所を行番号つきの finding で示させます。長さだけでは減点しないため、executor が削れる箇所を minor 以上の finding で示さなかった場合（上限を超えた分が判断に要る背景・制約・例外・完了条件である場合）は、指標の finding を note に下げます。上限はプロジェクトの観点定義の `grade_rubric` で変えられます。YAML の文書は測りません。
-
-分割が必要な場合、finding には独立する主題と境界候補、参照・カタログへの影響を記録します。grade はファイル作成や ID 採番を行わず、人が finding を確認して分割の採否と PJR 起票を判断します。起票後は新規ファイル、成果物カタログ、参照元、対応する sample・recipe・template の変更を通常の edit task として扱います。
+- `vp-arc-single-responsibility`: 複数主題の案内自体を責務とする index、catalog、overview は `document_kinds.exclude` で対象外にし、判定文へ例外を混在させません。grade はファイル作成や ID 採番を行わず、人が finding の境界候補を確認して分割の採否と PJR 起票を判断します。起票後は新規ファイル、成果物カタログ、参照元、対応する sample・recipe・template の変更を通常の edit task として扱います。
+- `vp-arc-conciseness`: Markdown の文書では、機械で測った大きさの指標が `grade_rubric.size_limits` の上限を超えると「大きさの指標:」で始まる finding が付きます。長さだけでは減点せず、削れる箇所が minor 以上の finding で示されなければ note に下がります。上限はプロジェクトの観点定義の `grade_rubric` で変えられます。指標の内訳は [[specdojo:command-reference|コマンドリファレンス]] の「grade」を参照します。
 
 ## 3. review plan と review result
 
@@ -238,10 +251,10 @@ review plan は「このタスクの完了可否を何に基づいて判断す�
 通常の成果物編集を行う edit plan は、観点別の自己レビューを行いません。代わりに、`done_criteria` を「完了の狙い」として素の箇条書き（観点・coverage なし）で提示し、編集者は rulebook / recipe / sample / template と「進め方」に沿って記述する中で、その狙いを満たすことを目指します。
 
 - 品質の担保は rulebook（必須項目・禁止事項）・recipe（書き方・レビュー観点・仕上げチェック）・sample・template が担います。
-- 成果物の品質と `done_criteria` の一次判定は grade、タスクの完了可否は後続の独立した review plan / review result が判断します。
+- `done_criteria` の一次判定は、後続の grade が行います。
 - maintenance 系 approach は対象と判定基準が異なるため、完了の狙いの提示は行いません。
 
-edit plan で観点別の自己レビューを行わないのは、各観点を満たそうとして成果物へ過剰な記述を挿入する副作用を避けるためです。review task では成果物を修正せず、第三者的な立場で完了可否を判断します。
+edit plan で観点別の自己レビューを行わないのは、各観点を満たそうとして成果物へ過剰な記述を挿入する副作用を避けるためです。review task では成果物を修正せず、第三者的な立場で判断します。
 
 ### 3.2. review 前段の grade
 
@@ -249,15 +262,31 @@ edit plan で観点別の自己レビューを行わないのは、各観点を�
 
 この自動 grade は同じ npm package の `grade run` を使います。開発用スクリプトの配置は不要です。選択した review agent の実体名と起動設定を引き継ぎ、対象 1 件の plan 生成・評価・サイドカー反映を実行します。成果物の grade には project の `catalog_path` が必要です。単独の実行や部品ごとの手順は [[specdojo:command-reference|CLI コマンドリファレンス]] を参照してください。
 
+評価対象と `--target` は次のように決まります。
+
 - 評価対象は成果物です。`approach` が `rulebook-maintenance` / `recipe-maintenance` / `sample-maintenance` / `template-maintenance` の場合は、見直した型そのものが評価対象になります（`--target kata`）。
-- 評価対象が型の文書（`docs/ja/specdojo/` の `rulebooks` / `recipes` / `samples` / `templates` 配下）か、成果物が `domain: kata` の成果物カタログ（`dct-kata` など）にある場合は、`approach` にかかわらず `--target kata` で評価します。review plan の「grade の対象種別」も同じ値になります。評価結果サイドカーは対象種別によらず 1 文書に 1 つのため、同じ文書を `deliverable` と `kata` で評価すると後の評価が上書きし、鮮度の確認が常に最新でないと出るためです。
-- review の段では、executor が `grade list --changed-only` による鮮度の確認を失敗として記録しても、runner はそれだけでは block にしません。鮮度は review の verdict（`grade-stale` など）で判断します。ほかの検証の失敗は block します。
-- Schedule の intent が `improve-kata` / `bootstrap-kata-set` の場合は、review の `approach` にかかわらず、代表成果物に加えて rulebook と宣言済みの sample・recipe・template も順に grade します。代表成果物が宣言済みの型と同じ文書の場合は、1 回だけ評価します。複数の sample はすべて対象です。sample が `not-needed` なら除外し、未宣言・`undecided` や `bootstrap_scope` の未解決参照は完了を保留します。型すべての最新 grade が `pass` であることを追加完了条件とし、`needs-work` / `fail` は `incomplete`、未評価・古い結果・参照未解決は `grade-stale`、読取不能は `grade-unavailable` にします。`complete-with-findings` による迂回はできません。runner も result の完了判定をこの条件で制限します。
+- 評価対象が型の文書（`docs/ja/specdojo/` の `rulebooks` / `recipes` / `samples` / `templates` 配下）か、成果物が `domain: kata` の成果物カタログ（`dct-kata` など）にある場合は、`approach` にかかわらず `--target kata` で評価します。review plan の「grade の対象種別」も同じ値になります。評価結果サイドカーは 1 文書に 1 つのため、同じ文書を `deliverable` と `kata` で評価すると後の評価が上書きし、鮮度の確認が常に最新でないと出るためです。
+
+実行と失敗時の扱いは次のとおりです。
+
 - 評価対象の `content_hash` が既存の評価結果サイドカーの `content_hash` と一致する場合は、grade を再実行せず既存の評価結果を使います。どちらの場合も評価は 1 回です。
 - grade は `grade run --path <対象文書>` で評価対象 1 件に絞って実行します。評価対象を解決できない場合と `--dry-run` の場合は実行しません。
 - grade が失敗した場合は、別の run ID で合計 3 回まで試します。それでも失敗した場合も review は止めず、実行の結果と評価結果の鮮度を review plan に示し、review が verdict（`grade-stale` / `grade-unavailable` など）として記録します。ただし runner はそのタスクを done にせず blocked にし、失敗の理由と次の操作を block の理由と result の `block_reason` に残します。
+- review の段では、executor が `grade list --changed-only` による鮮度の確認を失敗として記録しても、runner はそれだけでは block にしません。鮮度は review の verdict で判断します。ほかの検証の失敗は block します。
 - schedule の review を再開するとき（reporter や executor からの再開）も、runner は review の agent より前に grade を確かめます。worktree の評価結果サイドカーが root の最新と違う場合は、exec branch へ取り込む commit を作ります。plan の評価結果の節は前回の実行の時点のままなので、再開の時点の評価結果を agent への指示に足します。取り込みがあった reporter からの再開では、古い grade で判定した executor の結果を使い回さず、executor から流し直します。
 - 自動 grade は `--if-busy wait` で同一 project の実行終了を待ち、`--isolate-pipeline-state` で再試行状態を run 内へ分離します。同じ秒に複数の型を評価しても run ID が衝突しないよう、対象パスの識別子を含めます。
+
+Schedule の intent が `improve-kata` / `bootstrap-kata-set` の場合は、review の `approach` にかかわらず、代表成果物に加えて rulebook と宣言済みの sample・recipe・template も順に grade します。
+
+- 複数の sample はすべて対象です。sample が `not-needed` なら除外します。
+- 代表成果物が宣言済みの型と同じ文書の場合は、1 回だけ評価します。
+- 型すべての最新 grade が `pass` であることを追加完了条件とします。満たさない場合は次の表の verdict とし、`complete-with-findings` による迂回はできません。runner も result の完了判定をこの条件で制限します。
+
+| 型の grade の状態                                                               | verdict             |
+| ------------------------------------------------------------------------------- | ------------------- |
+| `needs-work` / `fail`                                                           | `incomplete`        |
+| 未評価・古い結果・参照未解決（未宣言、`undecided`、`bootstrap_scope` の未解決） | `grade-stale`       |
+| 読取不能                                                                        | `grade-unavailable` |
 
 ### 3.3. review plan の生成
 
@@ -291,7 +320,7 @@ execution/runs/schedule/T-LAUNCH-prj-overview-030/<run-id>/plan.md
 
 ### 3.5. review plan の構成
 
-review plan は Frontmatter と本文セクションで構成します。
+review plan は Frontmatter と本文セクションで構成します。`on_critical_path` はクリティカルパス上のときだけ `true` を出力し、それ以外では項目を省きます。
 
 ```yaml
 specdojo:
@@ -304,47 +333,52 @@ specdojo:
   status: ready
   project_id: <project_id>
   owner: <Role code>
-  on_critical_path: true | false
+  on_critical_path: true
+  approach: <approach>
   targets:
     - <doc-id>
 ```
 
-id の `<run-id>` は `<slug>-<UTC>-<rand>` の run ID を小文字にしたものです（[[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] の「run ID」）。review result の id も同じ run ID から作ります。
+`<run-id>` が指す値は、使う場所で異なります。規則の正本は [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] の「run ID」です。
+
+- 文書 ID（`xrp-<run-id>` / `xrr-<run-id>`）では、項目 ID を含む run ID `<項目 ID>-<UTC>-<識別子>` を小文字にしたものです。review result の id も review plan と同じ run ID から作ります。
+- パス（`runs/schedule/<task-id>/<run-id>/`）では、run ID から先頭の項目 ID を除いた `<UTC>-<識別子>` です。
 
 | セクション             | 内容                                                                                       |
 | ---------------------- | ------------------------------------------------------------------------------------------ |
 | このフェーズで行うこと | フェーズ説明。このタスクが何を求めたか                                                     |
 | 対象成果物             | 対象パス、`depends_on`、rulebook、対応する review result のパス                            |
 | 評価結果               | 評価対象、`--target`、評価結果サイドカー、runner の grade 実行結果、鮮度、評価値と finding |
-| 完了条件               | `done_criteria` を完了条件として照合する表（観点ごとに評価し直すための表ではない）         |
+| 完了条件               | `done_criteria` を完了条件として照合する表                                                 |
 | 進め方                 | `approach` に応じた確認と、参照してよい文書の範囲                                          |
 | 完了手順               | 鮮度確認、verdict の選択、review result への記入手順                                       |
 | 異常終了の条件         | review 自体を完了できない場合の扱い                                                        |
 
-判断の手順と verdict の定義は、plan に注入される共通規約の `review の判断手順` を正本とします。
+判断の手順と verdict の定義は、plan に注入される共通規約の `review の判断手順` を正本とします。plan が手元にない場合は、SpecDojo のパッケージにある `docs/ja/specdojo/exec-templates/xrp-common-conventions-template.md` で読めます。
 
 ### 3.6. review execution
 
 人または agent は review plan に従って review します。`<execution_path>/runs/schedule/<task-id>/<run-id>/result.md`（register の post-review では `runs/register/<項目 ID>/<run ID>/result.md`）は `specdojo exec claim` の時点で scaffold される（手動 claim でも `exec run` 経由の claim でも同様）ため、agent または人はそこに結果を記入します。
 
-agent に review を実行させる場合は、`exec run --plan` で executor と reporter を指定して 2 段で実行します。
+schedule のタスクを agent に review させる場合、`exec run --task <task-id>` なら、plan の生成の前に「review 前段の grade」の自動 grade が動きます。生成済みの review plan を渡す `exec run --plan` では plan を生成しないため、自動 grade は動きません。`--plan` を使う場合は、次の順に実行して評価結果を先に最新にします。
+
+1. `grade run` で評価対象を評価します。型の文書では `--target kata` にします。
+2. `exec plan` で、最新の評価結果を提示した review plan を生成します。
+3. `exec run --plan` に executor と reporter を指定し、2 段で review を実行します。
 
 ```bash
-# review を 2 段で実行する
+# 1. 評価結果を最新にする
+npx specdojo grade run --target deliverable --project <project-id> --path <対象文書> --run-id <grade-run-id>
+
+# 2. review plan を生成する
+npx specdojo exec plan --project <project-id> --task <task-id>
+
+# 3. review を 2 段で実行する
 npx specdojo exec run --project <project-id> --plan <execution_path>/runs/schedule/<task-id>/<run-id>/plan.md \
   --executor-by <executor-nickname> --reporter-by <reporter-nickname>
 ```
 
-review で `approach` に応じて何を確かめるかは、plan の `進め方` と [[specdojo:ryu-guide|流（進め方）ガイド]] に従います。
-
-実行時の原則
-
-- 最初に評価結果の鮮度を確認します。最新でなければ成果物を自分で評価して補わず、verdict を `grade-stale` とします。
-- 成果物を再評価しません。観点ごとの判定を付け直したり、評価結果の判定を自分の判断で置き換えたりしません。
-- 変更内容・plan・実行記録・完了条件・最新の finding を照合し、このタスクの範囲と完了条件を満たすかを判断します。
-- finding が残っていても、このタスクの範囲と完了条件を満たしていれば完了できます。その場合は finding が完了を妨げない理由と改善指示を残します。
-- 判断の根拠は、実際に読んで得た具体的な事実に限ります。executor の最終メッセージや result の自己申告を根拠にしません。
-- agent は最終承認、公開可否判断、説明責任を担いません。
+review で `approach` に応じて何を確かめるかは、plan の `進め方` と [[specdojo:ryu-guide|流（進め方）ガイド]] に従います。判断は、`review plan の構成` に示した共通規約の `review の判断手順` に沿って進めます。agent は最終承認、公開可否判断、説明責任を担いません。
 
 ### 3.7. review result の構成
 
@@ -356,7 +390,7 @@ specdojo:
   type: exec-result
   task_id: <task-id>
   mode: review
-  status: in_progress | complete | blocked
+  status: in_progress | complete | blocked | superseded
   project_id: <project_id>
   plan_ref: runs/schedule/<task-id>/<run-id>/plan.md
   started_at: <ISO8601>
@@ -366,29 +400,28 @@ specdojo:
     - <doc-id>
 ```
 
-| セクション            | 内容                                                                  |
-| --------------------- | --------------------------------------------------------------------- |
-| 評価結果の確認        | 鮮度確認のコマンドと出力、grade の `verdict` / `score` / finding 件数 |
-| 判断根拠              | 照合した内容と verdict を選んだ理由                                   |
-| 未充足事項・改善指示  | 未充足事項と、再計画・改善・再評価に使う改善指示                      |
-| approach に応じた確認 | `approach` に応じて確認した内容                                       |
-| decision              | `verdict`（タスク完了可否の 6 値。値の一覧は次のとおり）              |
+| セクション            | 記入する内容                                                                                                                                                  |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 評価結果の確認        | 鮮度確認で実行したコマンドと出力、grade の `verdict` / `score` / finding 件数。評価結果が最新でない、または評価不能の場合は、その事実と理由                   |
+| 判断根拠              | 照合した変更内容・plan・実行記録・完了条件（`done_criteria`）・finding と、verdict を選んだ理由。finding が残るのに完了とした場合は、それが完了を妨げない理由 |
+| 未充足事項・改善指示  | このタスクの完了に何が足りないか、次に何をすべきか。finding が残るのに完了とした場合の改善指示も書く。grade の finding は書き写さない                         |
+| approach に応じた確認 | `approach` に応じて確認した内容                                                                                                                               |
+| decision              | `verdict`（タスク完了可否の 6 値。値の一覧は次のとおり）                                                                                                      |
 
-`verdict` は `complete` / `complete-with-findings` / `incomplete` / `grade-stale` / `grade-unavailable` / `changed-during-review` のいずれかです。`pm-review-viewpoints.yaml` の `verdict_definitions` も同じ 6 値を定義します。各値を選ぶ条件は共通規約の `review の判断手順` を正本とします。verdict が `complete` 以外でも、review result を記録できた場合は正常終了します。runner は verdict に応じて再評価または再計画へ進みます。schedule のタスクでは、`grade-stale` / `grade-unavailable` / `changed-during-review` の review を done にせず blocked にします。
+`verdict` は `complete` / `complete-with-findings` / `incomplete` / `grade-stale` / `grade-unavailable` / `changed-during-review` のいずれかです。`pm-review-viewpoints.yaml` の `verdict_definitions` も同じ 6 値を定義します。各値を選ぶ条件は、`review plan の構成` に示した共通規約の表に従います。verdict が `complete` 以外でも、review result を記録できた場合は正常終了します。runner は verdict に応じて再評価または再計画へ進みます。schedule のタスクでは、`grade-stale` / `grade-unavailable` / `changed-during-review` の review を done にせず blocked にします。
 
 ### 3.8. grade の結果を review の入力にする規則
 
-grade と review は違う対象を判定します。判定の語彙は判定対象ごとに分け、同じ対象を判定する語彙だけを一つにします。
+判定の語彙は判定対象ごとに分け、同じ対象を判定する語彙だけを一つにします。
 
-| 語彙                                                                             | 判定対象               | 値                                                                                                                   |
-| -------------------------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| grade の文書 `verdict`                                                           | 成果物の品質           | `pass` / `needs-work` / `fail`                                                                                       |
-| grade の観点 level                                                               | 観点ごとの成果物の品質 | 0-4                                                                                                                  |
-| review result の `verdict`、`pm-review-viewpoints.yaml` の `verdict_definitions` | タスクの完了可否       | `complete` / `complete-with-findings` / `incomplete` / `grade-stale` / `grade-unavailable` / `changed-during-review` |
+| 語彙                                                                             | 判定対象               | 値                                 |
+| -------------------------------------------------------------------------------- | ---------------------- | ---------------------------------- |
+| grade の文書 `verdict`                                                           | 成果物の品質           | `pass` / `needs-work` / `fail`     |
+| grade の観点 level                                                               | 観点ごとの成果物の品質 | 0-4                                |
+| review result の `verdict`、`pm-review-viewpoints.yaml` の `verdict_definitions` | タスクの完了可否       | `review result の構成` に示す 6 値 |
 
-タスクの完了可否は review result の `verdict` と `verdict_definitions` の同じ 6 値だけで表します。grade の語彙は review の語彙へ統一しません。grade の結果は、次の規則で review の入力になります。
+grade の語彙は review の語彙へ統一しません。grade の結果は、次の規則で review の入力になります。
 
-- grade の結果は review にとって確定済みの事実です。review は level や grade の `verdict` を付け直しません。
 - `grade_rubric` の `review_verdict` は、観点の level が review の判断に与える起点です。level 4 は `complete`、level 3 は `complete-with-findings`、level 0-2 は `incomplete` を起点とします。
 - review は、このタスクの範囲と完了条件に関わる観点の level から最も制限の強い起点を選び、変更内容・plan・実行記録・完了条件と照合して verdict を確定します。
 - 起点と異なる verdict を選ぶ場合は、理由を判断根拠に記録します。たとえば level 2 の finding がこのタスクの範囲外で完了を妨げない場合は `complete-with-findings` を選び、その理由を記録します。起点が `complete` でも、plan または完了条件に未充足事項があれば `incomplete` とします。
@@ -404,14 +437,11 @@ review result に何をどう残し、未充足事項をどう分類し、どこ
 
 review result はタスク単位で記録します。review result は必ず review plan に対応させ、Frontmatter の `plan_ref` で参照します。
 
-- `評価結果の確認` には、鮮度確認で実行したコマンドと出力、grade の `verdict` / `score` / finding 件数を書きます。評価結果が最新でない、または評価不能の場合は、その事実と理由を書きます。
-- `判断根拠` には、照合した変更内容・plan・実行記録・完了条件・finding と、verdict を選んだ理由を書きます。
-- `未充足事項・改善指示` には、未充足事項と改善指示を書きます。grade の finding を書き写すのではなく、このタスクの完了に何が足りないか、次に何をすべきかを書きます。
-- `decision` には `verdict` を書きます。PO 判断が必要な事項は、判断根拠に明記し PJR へ接続します。
+各セクションに書く内容は `review result の構成` の表に従います。PO 判断が必要な事項は、判断根拠に明記し PJR へ接続します。
 
 ### 4.2. 未充足事項の分類
 
-未充足事項や改善指示を書くときは、次の種別で性質を示します。grade の finding を分類し直すためのものではありません。
+未充足事項や改善指示を書くときは、次の種別で性質を示します。
 
 | 種別             | 内容                                             |
 | ---------------- | ------------------------------------------------ |
@@ -447,16 +477,19 @@ review plan に従って、このタスクを完了してよいかを判断し�
 
 ### 5.2. 再計画後の再レビュー
 
+`単体レビュー` の文面に続けて、次を渡します。
+
 ```text
 前回の review result の未充足事項・改善指示が、今回の変更と最新の評価結果で解消しているかを確認してください。
-成果物を再評価せず、解消した事項、未解消の事項、新たに生じた未充足事項を根拠付きで記録してください。
+解消した事項、未解消の事項、新たに生じた未充足事項を根拠付きで記録してください。
 ```
 
 ### 5.3. 評価結果に疑義がある場合
 
+`単体レビュー` の文面に続けて、次を渡します。
+
 ```text
-評価結果の内容に疑義がある場合も、review で観点を評価し直さないでください。
-疑義の内容、対象の finding または観点、再評価が必要な理由を未充足事項・改善指示に記録してください。
+評価結果の内容に疑義がある場合は、疑義の内容、対象の finding または観点、再評価が必要な理由を未充足事項・改善指示に記録してください。
 ```
 
 ## 6. 完了と確定
@@ -467,10 +500,8 @@ review を完了と見なす条件と、成果物を `ready` へ昇格させる�
 
 review を完了とするには、次を満たします。
 
-- 評価結果の鮮度を確認したコマンドと出力が記録されています。
-- verdict が 6 値のいずれかで記録され、選んだ理由が判断根拠に書かれています。
-- 完了条件（`done_criteria`）の照合結果が判断根拠に書かれています。
-- finding が残るのに完了とした場合は、完了を妨げない理由と改善指示が記録されています。
+- `review result の構成` の表に示したすべてのセクションが、その内容で記入されています。
+- verdict が 6 値のいずれかで記録されています。
 - PO 判断が必要な事項は PJR または decision に接続されています。
 - agent が最終承認者になっていません。
 
@@ -480,7 +511,7 @@ review を完了とするには、次を満たします。
 
 - 対象成果物の review タスクが `complete` または `complete-with-findings` で完了しています。
 - `blocker` と `major` の未解決指摘が 0 件です。
-- 条件付き合格とした指摘が PO により許容または対応済みと判断されています。
+- `complete-with-findings` で完了した review に残る finding が、PO により許容または対応済みと判断されています。
 - 関連する PJR がある場合、対応方針、担当 Role code、期限が記録されています。
 - `npm run -s lint:md`、必要な YAML schema 検証、生成物再作成など、対象成果物に必要な機械検証が完了しています。
 - 最終承認、公開可否判断、説明責任を人間の `PO` が担っています。
