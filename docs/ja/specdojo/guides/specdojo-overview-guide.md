@@ -156,8 +156,10 @@ flowchart LR
 | プロダクトドキュメント   | 業務仕様、システム設計などプロダクトの現在像 | 改修のたびに更新し、継続して管理する             |
 | プロジェクトドキュメント | 目的、スコープ、変更内容、実行・判断の記録   | プロジェクトごとに作成し、完了後はアーカイブする |
 
-文書の分類、ライフサイクル、命名、ディレクトリ配置と、別リポジトリ構成の採用条件・現行実装の境界は
+文書の分類、ライフサイクル、命名、ディレクトリ配置と、別リポジトリ構成の採用条件は
 [[specdojo:docs-structure-guide|ドキュメント構成ガイド]]
+を、別リポジトリ構成での現行実装の境界は
+[[specdojo:multi-repository-guide|複数リポジトリの運用ガイド]]
 を参照してください。
 
 ## 4. 型の役割
@@ -323,6 +325,7 @@ CLI の導入は
 | planとresultの生成・保管・再実行を理解する                              | [[specdojo:plan-result-lifecycle-guide\|plan/resultライフサイクルガイド]]  |
 | projectとtaskのブランチを運用する                                       | [[specdojo:branch-workflow-guide\|ブランチワークフローガイド]]             |
 | worktreeを使って手動で隔離実行する                                      | [[specdojo:exec-worktree-guide\|exec worktree運用ガイド]]                  |
+| 複数リポジトリにまたがる変更を統合・再開・追跡する                      | [[specdojo:multi-repository-guide\|複数リポジトリの運用ガイド]]            |
 | 対話でCLI操作を進める                                                   | [[specdojo:orchestrator-operation-guide\|オーケストレーター運用ガイド]]    |
 | 任意の Dev Container や常時稼働ホストで実行環境を分離する               | [[specdojo:remote-host-development-guide\|常時稼働ホスト運用ガイド]]       |
 | プロジェクトを管理用の別リポジトリへ移す手順と安全確認を行う            | [[specdojo:project-move-guide\|プロジェクト移行ガイド]]                    |

@@ -112,7 +112,7 @@ project が解決できる場合、branch 名は project ID を含めます。�
 | `worktree remove`  | 全リポジトリの worktree が撤去できることを確かめてから、まとめて撤去する                                                               |
 | `worktree prune`   | プロダクトリポジトリに残った孤立した exec branch も対象にする                                                                          |
 
-プロダクト側を含む commit と統合は `exec run --worktree`（register 項目は `exec run --register ... --worktree`）だけが行います。統合の順序、失敗時の部分状態、再開の扱いは [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] の「複数リポジトリの worktree と統合順序」と「複数リポジトリの統合の失敗と再開」を参照してください。
+プロダクト側を含む commit と統合は `exec run --worktree`（register 項目は `exec run --register ... --worktree`）だけが行います。統合の順序、失敗時の部分状態、再開の扱いは [[specdojo:multi-repository-guide|複数リポジトリの運用ガイド]] の「複数リポジトリの worktree と統合順序」と「複数リポジトリの統合の失敗と再開」を参照してください。
 
 ## 2. 分割コマンドの詳細
 
