@@ -88,6 +88,7 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
               guide("exec設定", "exec-config-guide"),
               guide("plan/resultライフサイクル", "plan-result-lifecycle-guide"),
               guide("exec worktree運用", "exec-worktree-guide"),
+              guide("複数リポジトリの運用", "multi-repository-guide"),
               guide("ブランチワークフロー", "branch-workflow-guide"),
             ]),
             guide("プロジェクト移行", "project-move-guide"),

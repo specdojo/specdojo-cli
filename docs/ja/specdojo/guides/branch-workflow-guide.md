@@ -514,7 +514,7 @@ register の worktree 実行ごとにトピックを変える場合は、`exec r
 
 ### 10.2. merge の方式と `Refs:` による追跡
 
-プロダクト側の exec branch 上の commit と merge commit には trace key `Refs: <project-id>:<item-id>` が付き、追跡は SHA ではなくこの trace key で行います。merge の方式ごとの `Refs:` と記録した SHA の残り方、squash merge で `Refs:` を残す設定、`git log --grep` による確認は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] の「result によるトレーサビリティ」を正本とします。
+プロダクト側の exec branch 上の commit と merge commit には trace key `Refs: <project-id>:<item-id>` が付き、追跡は SHA ではなくこの trace key で行います。merge の方式ごとの `Refs:` と記録した SHA の残り方、squash merge で `Refs:` を残す設定、`git log --grep` による確認は [[specdojo:multi-repository-guide|複数リポジトリの運用ガイド]] の「result によるトレーサビリティ」を正本とします。
 
 上流へ PR を出すリポジトリでは、変更の理由を commit の本文に入れる `repos[].commit_body` と、流し直しの commit を PR の前に畳める形にする `repos[].rerun_commit` を使えます。動作と設定は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「`repos`のキー」を参照してください。
 

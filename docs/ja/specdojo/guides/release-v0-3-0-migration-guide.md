@@ -186,7 +186,7 @@ worktree の配置、commit、統合は v0.2.1 と同じです。宣言しない
 
 過去の commit の `Refs: <item-id>` は書き換えません。履歴を検索する script は、修飾形と
 修飾なしの両方を対象にします。検索の書き方は
-[[specdojo:docs-structure-guide|ドキュメント構成ガイド]] の「rebase / squash merge 後の確認」を正本とします。
+[[specdojo:multi-repository-guide|複数リポジトリの運用ガイド]] の「rebase / squash merge 後の確認」を正本とします。
 
 プロダクトリポジトリを exec の対象にする場合は、次の順で移行します。
 
@@ -206,8 +206,8 @@ worktree の配置、commit、統合は v0.2.1 と同じです。宣言しない
 5. `exec worktree prepare` などの分割コマンドで手動運用している場合は、プロダクト側の統合を
    `exec run --worktree` へ移す。分割コマンドはプロダクト側を統合しない。
 
-統合の順序、失敗時の部分状態、再開は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]]
-の「別リポジトリ構成」を参照してください。
+統合の順序、失敗時の部分状態、再開は [[specdojo:multi-repository-guide|複数リポジトリの運用ガイド]]
+を参照してください。
 
 ## 7. agent 名簿を保護設定へ移行する
 
