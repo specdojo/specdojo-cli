@@ -4,11 +4,11 @@ import { tmpdir } from "node:os";
 import { Command } from "commander";
 import { load } from "js-yaml";
 import { describe, expect, it, vi } from "vitest";
-import { registerExecCommands } from "../../../src/exec/commands.js";
 import { resolveProjectPaths } from "../../../src/exec/project.js";
+import { registerConfigCommands } from "../../../src/shared/specdojo-config.js";
 import { writeGradeRunFixture } from "../../helpers/grade-run-fixture.js";
 
-describe("exec scaffold viewpoints", () => {
+describe("config scaffold --viewpoints for exec", () => {
   it("writes the configured overlay from defaults and falls back to packaged viewpoints", async () => {
     const previous = process.cwd();
     const root = mkdtempSync(join(tmpdir(), "specdojo-scaffold-viewpoints-"));
@@ -21,11 +21,16 @@ describe("exec scaffold viewpoints", () => {
       config.projects.test.viewpoints_path = "project/review.yaml";
       writeFileSync(".specdojo/specdojo.config.json", JSON.stringify(config));
       const program = new Command();
-      registerExecCommands(program);
-      await program.parseAsync(["node", "specdojo", "exec", "scaffold", "--project", "test"]);
-      expect(stderr).toHaveBeenCalledWith(
-        expect.stringContaining("Use: specdojo config scaffold --viewpoints"),
-      );
+      registerConfigCommands(program);
+      await program.parseAsync([
+        "node",
+        "specdojo",
+        "config",
+        "scaffold",
+        "--viewpoints",
+        "--project",
+        "test",
+      ]);
       expect(load(readFileSync("project/review.yaml", "utf8"))).toMatchObject({
         extends: "specdojo:pm-review-viewpoints",
         status: "draft",
@@ -34,8 +39,16 @@ describe("exec scaffold viewpoints", () => {
       delete config.projects.test.viewpoints_path;
       writeFileSync(".specdojo/specdojo.config.json", JSON.stringify(config));
       const fallback = new Command();
-      registerExecCommands(fallback);
-      await fallback.parseAsync(["node", "specdojo", "exec", "scaffold", "--project", "test"]);
+      registerConfigCommands(fallback);
+      await fallback.parseAsync([
+        "node",
+        "specdojo",
+        "config",
+        "scaffold",
+        "--viewpoints",
+        "--project",
+        "test",
+      ]);
       expect(stdout).toHaveBeenCalledWith(
         expect.stringContaining("using specdojo:pm-review-viewpoints"),
       );

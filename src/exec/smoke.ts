@@ -91,7 +91,7 @@ export function verifySmokeEvents(
 
 export type SmokeLaunchSteps = {
   step: (name: string, description: string) => void;
-  /** True when the project publishes bookkeeping through `sync` or `register_sync`. */
+  /** True when the project publishes bookkeeping through `sync`. */
   syncEnabled: boolean;
   isDone: () => boolean;
   /** Runs register reopen; returns false when the command failed. */
@@ -114,7 +114,7 @@ const MERGE_MESSAGES = {
 } as const;
 
 /**
- * PJR-8TPF: with sync (`register_sync`) the reopen is committed to the sync branch, while exec run
+ * PJR-8TPF: with `sync` the reopen is committed to the sync branch, while exec run
  * reads the item from the current branch. Merge the sync branches between reopen and exec run so
  * the run starts from the open item. Without sync the steps are unchanged.
  */

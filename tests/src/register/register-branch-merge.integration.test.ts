@@ -9,7 +9,8 @@ import { gitEnvironment } from "../../../src/shared/git.js";
 
 const PROJECT = "sample";
 const DEVELOP = "project/sample/develop";
-const BRANCH = "project/sample/register";
+const BRANCH = "project/sample/sync/register";
+const EVENTS_BRANCH = "project/sample/sync/exec-events";
 const REGISTER = "docs/sample/controls/project-register";
 const EVENTS = "docs/sample/execution/exec/events";
 
@@ -51,7 +52,7 @@ describe("register branch one-way merge into develop", () => {
             project_register_path: "controls/project-register",
             schedule_path: "schedule",
             execution_path: "execution",
-            register_sync: sync,
+            sync,
           },
         },
       }),
@@ -62,7 +63,8 @@ describe("register branch one-way merge into develop", () => {
     git(repo, "commit", "-m", "test: initial repository");
     git(repo, "remote", "add", "origin", remote);
     git(repo, "branch", BRANCH);
-    git(repo, "push", "origin", DEVELOP, BRANCH);
+    git(repo, "branch", EVENTS_BRANCH);
+    git(repo, "push", "origin", DEVELOP, BRANCH, EVENTS_BRANCH);
     git(parent, "clone", "--branch", BRANCH, remote, peer);
     process.chdir(repo);
     stdout = [];
@@ -77,11 +79,13 @@ describe("register branch one-way merge into develop", () => {
     });
   }
 
-  function peerCommit(path: string, value: string): void {
+  function peerCommit(path: string, value: string, branch = BRANCH): void {
+    git(peer, "fetch", "origin", branch);
+    git(peer, "checkout", "-q", "-B", branch, "FETCH_HEAD");
     write(join(peer, path), value);
     git(peer, "add", "--", path);
     git(peer, "commit", "-m", `docs(register): ${path}`);
-    git(peer, "push", "origin", `HEAD:refs/heads/${BRANCH}`);
+    git(peer, "push", "origin", `HEAD:refs/heads/${branch}`);
   }
 
   function developCommit(path: string, value: string): void {
@@ -107,7 +111,7 @@ describe("register branch one-way merge into develop", () => {
     fixture();
     const base = git(repo, "rev-parse", "HEAD");
     peerCommit(`${REGISTER}/pjr-0002-first.md`, "first\n");
-    peerCommit(`${EVENTS}/2026/claim-1.json`, "{}\n");
+    peerCommit(`${EVENTS}/2026/claim-1.json`, "{}\n", EVENTS_BRANCH);
     developCommit("product.txt", "develop edit\n");
 
     await register("branch-merge");
@@ -192,7 +196,7 @@ describe("register branch one-way merge into develop", () => {
     expect(git(repo, "show", "HEAD:product.txt")).toBe("base");
   });
 
-  it("does nothing without register_sync", async () => {
+  it("does nothing without sync", async () => {
     fixture({ enabled: false });
     write(join(repo, `${REGISTER}/pjr-0001-base.md`), "edited on develop\n");
     git(repo, "add", "--", REGISTER);
@@ -201,7 +205,7 @@ describe("register branch one-way merge into develop", () => {
     await register("branch-guard", "--staged");
 
     expect(process.exitCode).toBeUndefined();
-    expect(stdout.join("")).toContain("register_sync is not enabled for sample; nothing to merge.");
-    expect(stdout.join("")).toContain("register_sync is not enabled for sample; skipped.");
+    expect(stdout.join("")).toContain("sync is not enabled for sample; nothing to merge.");
+    expect(stdout.join("")).toContain("sync is not enabled for sample; skipped.");
   });
 });

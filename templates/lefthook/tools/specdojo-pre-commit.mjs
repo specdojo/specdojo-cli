@@ -133,25 +133,17 @@ function currentBranch() {
   return result.stdout.trim() || undefined;
 }
 
-// project の登録簿の専用ブランチ（sync の branches、互換の register_sync、どちらも既定名を含む）の名前を返す。
-// sync も register_sync も有効でない project では空になる。
+// project の登録簿の専用ブランチ（sync の branches、既定名を含む）の名前を返す。
+// sync が有効でない project では空になる。
 export function syncBranchNamesOf(id, project) {
   const names = [];
-  if (project.sync?.enabled === true) {
-    for (const kind of ["register", "exec-events", "routine"]) {
-      const configured = project.sync.branches?.[kind]?.branch;
-      names.push(
-        typeof configured === "string" && configured.trim()
-          ? configured.trim()
-          : `project/${id}/sync/${kind}`,
-      );
-    }
-  } else if (project.register_sync?.enabled === true) {
-    const configured = project.register_sync.branch;
+  if (project.sync?.enabled !== true) return names;
+  for (const kind of ["register", "exec-events", "routine"]) {
+    const configured = project.sync.branches?.[kind]?.branch;
     names.push(
       typeof configured === "string" && configured.trim()
         ? configured.trim()
-        : `project/${id}/register`,
+        : `project/${id}/sync/${kind}`,
     );
   }
   return names;
@@ -161,7 +153,7 @@ function syncBranchNames() {
   return new Set(configuredProjects().flatMap(({ id, project }) => syncBranchNamesOf(id, project)));
 }
 
-// sync（または register_sync）を使う project ごとに、専用ブランチの外で個票・イベントを直接変える
+// sync を使う project ごとに、専用ブランチの外で個票・イベントを直接変える
 // commit を止める。専用ブランチの上では CLI が通す。sync を使わない project では何もしない。
 function runRegisterBranchGuard() {
   let projects;

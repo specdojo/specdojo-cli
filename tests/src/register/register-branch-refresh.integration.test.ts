@@ -10,12 +10,14 @@ import { gitEnvironment } from "../../../src/shared/git.js";
 import { mergeRegisterBranch } from "../../../src/shared/register-merge.js";
 import {
   registerBranchWorktree,
-  resolveRegisterBranchTarget,
+  resolveExecEventsBranchTarget,
 } from "../../../src/shared/register-branch.js";
 
 const PROJECT = "sample";
 const DEVELOP = "project/sample/develop";
-const BRANCH = "project/sample/register";
+// The exec-events branch keeps the bookkeeping of these tests in execution/exec/events/.
+const BRANCH = "project/sample/sync/exec-events";
+const SYNC = ["--sync", "exec-events"] as const;
 const EVENTS = "docs/sample/execution/exec/events";
 const WORKFLOW = ".github/workflows/check.yml";
 
@@ -63,7 +65,7 @@ describe("register branch-refresh", () => {
             project_register_path: "controls/project-register",
             schedule_path: "schedule",
             execution_path: "execution",
-            register_sync: { enabled: true },
+            sync: { enabled: true },
           },
         },
       }),
@@ -87,8 +89,8 @@ describe("register branch-refresh", () => {
   }
 
   function registerWorktree(): string {
-    const target = resolveRegisterBranchTarget(PROJECT);
-    if (!target) throw new Error("register_sync must be enabled in the fixture");
+    const target = resolveExecEventsBranchTarget(PROJECT);
+    if (!target) throw new Error("sync must be enabled in the fixture");
     const { worktree } = registerBranchWorktree(target);
     if (!worktree) throw new Error("register worktree must exist");
     return worktree;
@@ -106,11 +108,11 @@ describe("register branch-refresh", () => {
     });
   }
 
-  /** register のブランチを作り、記帳を 1 つ push し、develop で workflow を変えて push する。 */
+  /** 専用ブランチを作り、exec-events に記帳を 1 つ push し、develop で workflow を変えて push する。 */
   async function divergedBranches(): Promise<{ bookkeeping: string; develop: string }> {
     await run("branch-push");
     const bookkeeping = commitFile(registerWorktree(), `${EVENTS}/2026/a.json`, "{}\n");
-    await run("branch-push");
+    await run("branch-push", ...SYNC);
     const develop = commitFile(repo, WORKFLOW, "on: workflow_dispatch\n");
     git(repo, "push", "origin", DEVELOP);
     return { bookkeeping, develop };
@@ -141,7 +143,7 @@ describe("register branch-refresh", () => {
     const { develop } = await divergedBranches();
     const before = remoteTip();
 
-    await run("branch-refresh");
+    await run("branch-refresh", ...SYNC);
 
     expect(stderr.join("")).toBe("");
     expect(process.exitCode).toBeUndefined();
@@ -162,7 +164,7 @@ describe("register branch-refresh", () => {
     await divergedBranches();
     commitFile(registerWorktree(), `${EVENTS}/2026/local.json`, "{}\n");
 
-    await run("branch-refresh");
+    await run("branch-refresh", ...SYNC);
 
     expect(process.exitCode).toBeUndefined();
     expect(git(remote, "show", `${BRANCH}:${EVENTS}/2026/local.json`)).toBe("{}");
@@ -172,10 +174,10 @@ describe("register branch-refresh", () => {
   it("does nothing when the branch already contains the remote develop", async () => {
     fixture();
     await divergedBranches();
-    await run("branch-refresh");
+    await run("branch-refresh", ...SYNC);
     const tip = remoteTip();
 
-    await run("branch-refresh");
+    await run("branch-refresh", ...SYNC);
 
     expect(process.exitCode).toBeUndefined();
     expect(remoteTip()).toBe(tip);
@@ -187,7 +189,7 @@ describe("register branch-refresh", () => {
     await divergedBranches();
     const tip = remoteTip();
 
-    await run("branch-refresh", "--dry-run");
+    await run("branch-refresh", ...SYNC, "--dry-run");
 
     expect(process.exitCode).toBeUndefined();
     expect(remoteTip()).toBe(tip);
@@ -197,7 +199,7 @@ describe("register branch-refresh", () => {
   it("stops when the sync branch does not exist yet", async () => {
     fixture();
 
-    await run("branch-refresh");
+    await run("branch-refresh", ...SYNC);
 
     expect(process.exitCode).toBe(1);
     expect(stderr.join("")).toContain("does not exist yet");
@@ -208,7 +210,7 @@ describe("register branch-refresh", () => {
     fixture();
     await divergedBranches();
     const before = remoteTip();
-    await run("branch-refresh");
+    await run("branch-refresh", ...SYNC);
 
     expect(check(remoteTip(), before)).toEqual({ scope: [], shape: [] });
   });
@@ -216,7 +218,7 @@ describe("register branch-refresh", () => {
   it("still stops a commit on the sync branch that changes files outside the bookkeeping", async () => {
     fixture();
     await divergedBranches();
-    await run("branch-refresh");
+    await run("branch-refresh", ...SYNC);
     const worktree = registerWorktree();
     const before = git(worktree, "rev-parse", "HEAD");
     const direct = commitFile(worktree, WORKFLOW, "on: push\n");
@@ -259,14 +261,17 @@ describe("register branch-refresh", () => {
   it("merges back into develop with branch-merge without changes outside the bookkeeping", async () => {
     fixture();
     await divergedBranches();
-    await run("branch-refresh");
+    await run("branch-refresh", ...SYNC);
     commitFile(registerWorktree(), `${EVENTS}/2026/after.json`, "{}\n");
-    await run("branch-push");
+    await run("branch-push", ...SYNC);
     const developBefore = git(repo, "rev-parse", "HEAD");
 
     const outcome = mergeRegisterBranch(PROJECT);
 
-    expect(outcome.status === "checked" && outcome.branches[0]?.status).toBe("merged");
+    expect(
+      outcome.status === "checked" &&
+        outcome.branches.find((entry) => entry.source === BRANCH)?.status,
+    ).toBe("merged");
     expect(git(repo, "diff", "--name-only", developBefore, "HEAD").split("\n").sort()).toEqual([
       `${EVENTS}/2026/a.json`,
       `${EVENTS}/2026/after.json`,

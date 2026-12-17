@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { isAbsolute, join, resolve } from "node:path";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { listFilesRecursive, readYaml } from "./shared.js";
 import { acquirePoolSlot, releaseLock } from "./slot-lock.js";
 import {
@@ -638,25 +638,53 @@ export function defaultExecDefaultsPath(): string {
   return join(specdojoRootDir(), ".specdojo", "exec-defaults.yaml");
 }
 
-function legacyAgentConfigPath(): string {
-  return join(specdojoRootDir(), ".specdojo", "exec-agent.yaml");
-}
+/** Repo-relative path of the agent settings file read before `.specdojo/exec-defaults.yaml`. */
+export const LEGACY_AGENT_CONFIG_PATH = ".specdojo/exec-agent.yaml";
 
-function loadLegacyRateLimitPolicy(executionPath?: string): RateLimitPolicy | undefined {
-  if (!executionPath || !existsSync(executionPath)) return undefined;
-  const files = listFilesRecursive(executionPath).filter((f) =>
-    /exec-strategy-.*\.(yaml|yml)$/.test(f),
-  );
+/**
+ * Settings left where specdojo read them before 0.19.0 (PJR-0FSB): `.specdojo/exec-agent.yaml`
+ * and `rate_limit_policy` in an `exec-strategy-*.yaml` under the execution path. They are no
+ * longer read; each entry names the file and where its settings go. Empty when none is left.
+ */
+export function legacyExecConfigProblems(rootDir: string, executionPath?: string): string[] {
+  const problems: string[] = [];
+  if (existsSync(join(rootDir, ...LEGACY_AGENT_CONFIG_PATH.split("/")))) {
+    problems.push(
+      `${LEGACY_AGENT_CONFIG_PATH} is no longer read (removed in specdojo 0.19.0). Move its ` +
+        `settings into .specdojo/exec-defaults.yaml (same keys; keep the values already there ` +
+        `when both set one), then delete ${LEGACY_AGENT_CONFIG_PATH}.`,
+    );
+  }
+  if (!executionPath || !existsSync(executionPath)) return problems;
+  const files = listFilesRecursive(executionPath)
+    .filter((file) => /exec-strategy-.*\.(yaml|yml)$/.test(file))
+    .sort();
   for (const file of files) {
-    let raw: { rate_limit_policy?: RateLimitPolicy } | undefined;
+    let raw: unknown;
     try {
-      raw = readYaml(file) as { rate_limit_policy?: RateLimitPolicy };
+      raw = readYaml(file);
     } catch {
       continue;
     }
-    if (raw?.rate_limit_policy) return raw.rate_limit_policy;
+    if (raw && typeof raw === "object" && "rate_limit_policy" in raw) {
+      const shown = relative(rootDir, file).replaceAll("\\", "/") || file;
+      problems.push(
+        `${shown}: rate_limit_policy in an exec strategy is no longer read (removed in specdojo ` +
+          `0.19.0). Move it to rate_limit_policy in .specdojo/exec-defaults.yaml (keep the ` +
+          `value already there when both set one), then delete the key from the strategy.`,
+      );
+    }
   }
-  return undefined;
+  return problems;
+}
+
+function assertNoLegacyExecConfig(executionPath?: string): void {
+  const problems = legacyExecConfigProblems(specdojoRootDir(), executionPath);
+  if (problems.length === 0) return;
+  throw new Error(
+    `Agent settings were found where specdojo no longer reads them:\n` +
+      problems.map((problem) => `  - ${problem}`).join("\n"),
+  );
 }
 
 function projectParentValidationOverrides(executionPath?: string): {
@@ -704,20 +732,12 @@ export function loadExecDefaultsConfig(
   executionPath?: string,
 ): ExecDefaultsConfig {
   const path = configPath ?? defaultExecDefaultsPath();
+  // Stop rather than run on the defaults while settings sit where they are no longer read.
+  assertNoLegacyExecConfig(executionPath);
   let defaults: ExecDefaultsConfig = {};
 
   if (existsSync(path)) {
     defaults = (readYaml(path) as ExecDefaultsConfig) ?? {};
-  } else {
-    const legacyPath = legacyAgentConfigPath();
-    if (existsSync(legacyPath)) {
-      defaults = (readYaml(legacyPath) as ExecDefaultsConfig) ?? {};
-    }
-  }
-
-  if (!defaults.rate_limit_policy) {
-    const legacyPolicy = loadLegacyRateLimitPolicy(executionPath);
-    if (legacyPolicy) defaults.rate_limit_policy = legacyPolicy;
   }
 
   const overrides = projectParentValidationOverrides(executionPath);

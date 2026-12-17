@@ -32,7 +32,7 @@ export function registerBranchCommands(
       const { projectId } = resolveRegisterPaths(opts);
       const outcome = mergeRegisterBranch(projectId);
       if (outcome.status === "disabled") {
-        process.stdout.write(`register_sync is not enabled for ${projectId}; nothing to merge.\n`);
+        process.stdout.write(`sync is not enabled for ${projectId}; nothing to merge.\n`);
         return;
       }
       const messages: Record<RegisterMergeStatus, string> = {
@@ -67,7 +67,7 @@ export function registerBranchCommands(
   const guardCmd = reg
     .command("branch-guard")
     .description(
-      "Fail when register files, exec events or routine records are changed directly outside the sync branches (sync / register_sync)",
+      "Fail when register files, exec events or routine records are changed directly outside the sync branches (sync)",
     );
   addProjectOption(guardCmd);
   guardCmd.addOption(
@@ -94,7 +94,7 @@ export function registerBranchCommands(
             range ? { kind: "range", range } : { kind: "staged" },
           );
           if (result.status === "disabled") {
-            process.stdout.write(`register_sync is not enabled for ${projectId}; skipped.\n`);
+            process.stdout.write(`sync is not enabled for ${projectId}; skipped.\n`);
             continue;
           }
           if (result.violations.length === 0) {
@@ -137,7 +137,7 @@ export function registerBranchCommands(
           remoteRef: opts.remoteRef,
         });
         if (result.status === "disabled") {
-          process.stdout.write(`register_sync is not enabled for ${paths.projectId}; skipped.\n`);
+          process.stdout.write(`sync is not enabled for ${paths.projectId}; skipped.\n`);
           return;
         }
         if (result.status === "skipped") {
@@ -158,10 +158,10 @@ export function registerBranchCommands(
   const pushCmd = reg
     .command("branch-push")
     .description(
-      "Create, publish or recover the sync branches (sync / register_sync); pushes only to their configured remote and branches",
+      "Create, publish or recover the sync branches (sync); pushes only to their configured remote and branches",
     );
   addProjectOption(pushCmd);
-  // The push targets come only from sync / register_sync; no argument can point at another ref.
+  // The push targets come only from sync; no argument can point at another ref.
   pushCmd.allowExcessArguments(false);
   pushCmd.option(
     "--dry-run",

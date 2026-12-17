@@ -14,7 +14,7 @@ import {
   useRegisterPipelineE2eHooks,
 } from "./register-pipeline-e2e-fixture.js";
 
-// PJR-XQHG: 登録簿の専用ブランチ（register_sync）を有効にした project で、waiting の間に同じ
+// PJR-XQHG: 登録簿の専用ブランチ（sync）を有効にした project で、waiting の間に同じ
 // ファイルを変える別の項目が統合先へ入った後の再開を確かめる。観測 1 は再開の前の同期が実行の
 // 記録と個票で止まり、観測 2 は再開の後の統合が個票で止まった。どちらも回避の手順（記録を登録簿へ
 // 移す、統合先と同じ中身の記録を戻す）なしで統合まで通ることを確かめる。
@@ -27,7 +27,9 @@ const SHARED_EXECUTOR = SHARED_BASE.replace("first line", "executor line");
 const SHARED_OTHER = SHARED_BASE.replace("last line", "other item line");
 const SHARED_MERGED = SHARED_EXECUTOR.replace("last line", "other item line");
 const TICKET = `${REGISTER_REL}/pjr-ab12-pipeline-test.md`;
-const BRANCH = "project/test/register";
+const BRANCH = "project/test/sync/register";
+// The register pipeline publishes no exec events, so this branch stays at the base.
+const EVENTS_BRANCH = "project/test/sync/exec-events";
 const RESPONSE = "Validated executor response";
 const EARLIER = "Earlier executor response moved to the register";
 
@@ -119,7 +121,7 @@ async function prepareRegisterSync(root: string, worktreeBase: string): Promise<
       projects: {
         test: {
           ...CONFIG.projects.test,
-          register_sync: { enabled: true },
+          sync: { enabled: true },
           run: { ...CONFIG.projects.test.run, worktree_base: worktreeBase },
         },
       },
@@ -135,7 +137,8 @@ async function prepareRegisterSync(root: string, worktreeBase: string): Promise<
   git(root, "init", "--bare", remote);
   git(root, "remote", "add", "origin", remote);
   git(root, "branch", BRANCH);
-  git(root, "push", "origin", BRANCH);
+  git(root, "branch", EVENTS_BRANCH);
+  git(root, "push", "origin", BRANCH, EVENTS_BRANCH);
   return {
     root,
     remote,
@@ -211,7 +214,7 @@ function expectIntegrated(fixture: SyncFixture, output: string[]): void {
   expect(execWorktreePath(fixture.root)).toBeNull();
 }
 
-describe("exec run --register --resume with register_sync (PJR-XQHG)", () => {
+describe("exec run --register --resume with sync (PJR-XQHG)", () => {
   it.each([
     ["executor", "reporter", "during the run"],
     ["executor", "reporter", "after the wait"],

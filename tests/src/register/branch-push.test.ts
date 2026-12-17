@@ -57,7 +57,7 @@ describe("register branch-push arguments and preconditions", () => {
             base_path: "docs/sample",
             project_register_path: "controls/project-register",
             execution_path: "execution",
-            register_sync: { enabled: false },
+            sync: { enabled: false },
           },
         },
       }),
@@ -112,10 +112,10 @@ describe("register branch-push arguments and preconditions", () => {
     expect(stderr.join("")).toContain("--sync must be one of register, exec-events, routine: main");
   });
 
-  it("stops with exit code 1 and the reason when register_sync is not enabled", async () => {
+  it("stops with exit code 1 and the reason when sync is not enabled", async () => {
     await parse("--project", PROJECT);
 
     expect(process.exitCode).toBe(1);
-    expect(stderr.join("")).toContain("register_sync is not enabled for sample; nothing to push.");
+    expect(stderr.join("")).toContain("sync is not enabled for sample; nothing to push.");
   });
 });

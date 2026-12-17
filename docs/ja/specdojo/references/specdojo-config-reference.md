@@ -183,7 +183,7 @@ Claude Code・Copilot・OpenCode の編集拒否は provider のファイルツ�
 | -------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `integration_branch` | `project/<project-id>/develop` | 別 project の作業ツリーから `register add --project <project-id> --commit` で直接記帳する統合ブランチです。                                         |
 | `sync`               | `{ "enabled": false }`         | 登録簿の記帳と schedule の実行イベントを、種類ごとの専用ブランチへ同期します。詳細は「`sync` のキー」を参照してください。                           |
-| `register_sync`      | `{ "enabled": false }`         | `sync` の前の形で、両方を 1 本の専用ブランチへ同期します。`sync` と同時には書けません。詳細は「`register_sync` のキー（互換）」を参照してください。 |
+| `register_sync`      | なし（0.19.0 で廃止）          | 書くと設定の読み込みがエラーで止まります。`sync` への書き換えは「`register_sync` の廃止」を参照してください。                                       |
 | `project_context`    | `["prj-overview"]`             | edit / review plan へ常に渡す project 共通文書のローカル ID です。空配列 `[]` で無効化できます。`depends_on` や成果物の `based_on` は変更しません。 |
 | `commit_types`       | なし                           | 登録項目 type（`todo`・`issue` 等）から Conventional Commits type への対応マッピングです。                                                          |
 | `run`                | `{}`                           | agent 実行、worktree、登録日の表示に関する project 単位の設定です。                                                                                 |
@@ -225,19 +225,15 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
 
 同期範囲は、register が `project_register_path`、exec-events が `execution_path/exec/events/`、routine の報告ブランチ（`<branches.routine.branch>-reports`）が `execution_path/reports/` です。`register branch-merge`・`branch-push|branch-refresh --sync routine` と guard は報告ブランチを扱います。`branches.routine.branch` 自体は lease の取得・完了の印（`execution_path/routines/leases/`）だけを新たに送る置き場で、統合ブランチへ取り込みません。既存の routine ブランチを lease の置き場として継続し、報告ブランチは統合ブランチから別に作るため、未統合の旧 lease commit も統合履歴に入りません。
 
-routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で選びます。`false` なら lease の commit・push はありません。Job の実行・review 記録、見張りの記録、routine の失敗記録は手元へ保存し、Git に入れません。共有の状態の報告は `routine publish` で UTC の日付ごとに 1 commit へまとめます。見張り・`night-orchestrator`・`trace stale` の報告は手元の状態の報告で、`.gitignore` で外して公開しません。公開済みと同じ写しは取り込み時に片づけ、未公開の写しと衝突するときは報告の取り込みを見送ります。詳細・導入手順は [[specdojo:command-reference|コマンドリファレンス]] の `routine` を参照してください。互換の `register_sync` は lease と日次公開を持ちません。
+routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で選びます。`false` なら lease の commit・push はありません。Job の実行・review 記録、見張りの記録、routine の失敗記録は手元へ保存し、Git に入れません。共有の状態の報告は `routine publish` で UTC の日付ごとに 1 commit へまとめます。見張り・`night-orchestrator`・`trace stale` の報告は手元の状態の報告で、`.gitignore` で外して公開しません。公開済みと同じ写しは取り込み時に片づけ、未公開の写しと衝突するときは報告の取り込みを見送ります。詳細・導入手順は [[specdojo:command-reference|コマンドリファレンス]] の `routine` を参照してください。
 
 専用 worktree は既存のものを再利用し、無ければ `<worktree_base>/.sync/` の下（ローカル設定の `sync_worktree_root` があればその下）へ作成します。ロックはブランチごとに持ち、元の worktree の fetch とブランチ・worktree の作成だけを共通ロックで直列にします。設定とパスは専用ブランチ上でも解決できる状態にしてください。schedule のイベント読み取りは exec-events のブランチを更新するため通信が必要です。登録簿とイベントの初期作成・復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] に従います。
 
-### 4.2. `register_sync` のキー（互換）
+### 4.2. `register_sync` の廃止
 
-`projects.<project-id>.register_sync` は `sync` の前の形で、登録簿の記帳と schedule の実行イベントを 1 本の専用ブランチへ同期します。動作は `sync` と同じで、範囲が両方になる点と、専用 worktree の置き場の `sync/<種類>/` が `register/` になる点だけが違います。新しく有効にする project は `sync` を使ってください。`sync` と `register_sync` を同時に書くと設定の読み込みでエラーになります。
+`projects.<project-id>.register_sync` は `sync` の前の形で、登録簿の記帳と schedule の実行イベントを 1 本の専用ブランチへ同期していました。0.19.0 で廃止し、共有の設定とローカル設定のどちらに書いても設定の読み込みがエラーで止まります。エラーは置き換える `sync` の書き方と移行手順の場所を示します。`doctor` と `notice list` は設定がエラーでも原因と直し方を表示します。
 
-| キー      | 既定値                          | 役割                                                                                     |
-| --------- | ------------------------------- | ---------------------------------------------------------------------------------------- |
-| `enabled` | `false`                         | `true` なら `sync` と同じく同期します。                                                  |
-| `branch`  | `project/<project-id>/register` | 両方を記帳する Git ブランチ名です。                                                      |
-| `remote`  | `origin`                        | fetch・pull・push に使う登録済みのリモート名です。URL とオプション形式は指定できません。 |
+0.19.0 は旧ブランチ（既定 `project/<project-id>/register`）を読みません。未公開・未統合の記帳を失わないよう、移し替えは 0.18.x のうちに終えてから更新してください。手順は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「専用ブランチを `register_sync` から `sync` へ移し替える」です。`register_sync` の期間に書いた登録簿の個票とイベントは、そのまま読めます。
 
 ### 4.3. `coordinator` と `coordinated_by` のキー
 
@@ -590,10 +586,10 @@ exec worktree の中で設定を読む場合（agent が worktree で `specdojo`
 
 ### 7.1. 同期ブランチの専用 worktree の置き場
 
-`sync`・`register_sync` の専用 worktree は、既定では project の `run.worktree_base` の下の `<worktree_base>/.sync/<リポジトリの識別子>/sync/<種類>/<識別子>/worktree`（`register_sync` では `<worktree_base>/.sync/<リポジトリの識別子>/register/<識別子>/worktree`）に作ります。ローカル設定の `sync_worktree_root` を設定すると、`<worktree_base>/.sync` の代わりに `<sync_worktree_root>` の下に作ります。リポジトリの識別子は Git 共通ディレクトリのパスから作るので、同じディレクトリを複数のリポジトリで共有できます。
+`sync` の専用 worktree は、既定では project の `run.worktree_base` の下の `<worktree_base>/.sync/<リポジトリの識別子>/sync/<種類>/<識別子>/worktree` に作ります。ローカル設定の `sync_worktree_root` を設定すると、`<worktree_base>/.sync` の代わりに `<sync_worktree_root>` の下に作ります。リポジトリの識別子は Git 共通ディレクトリのパスから作るので、同じディレクトリを複数のリポジトリで共有できます。
 
 - exec の worktree は `<worktree_base>/<task-id>/` に作り、`.sync` という名前の task ID は受け付けません。exec の worktree の片付け（`exec worktree remove`・統合の後の撤去・`exec worktree prune`）は exec のブランチの worktree だけを消すため、`.sync/` の下の専用 worktree は消しません。
-- 既にブランチを checkout している worktree があれば、置き場が変わってもそれを使い続け、同じブランチを 2 か所で checkout しません。以前の既定の置き場（Git 共通ディレクトリの `specdojo/sync/<種類>/<識別子>/worktree`、`register_sync` では `specdojo/register/<識別子>/worktree`）の worktree も同じです。新しい置き場へ移す手順は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
+- 既にブランチを checkout している worktree があれば、置き場が変わってもそれを使い続け、同じブランチを 2 か所で checkout しません。以前の既定の置き場（Git 共通ディレクトリの `specdojo/sync/<種類>/<識別子>/worktree`）の worktree も同じです。新しい置き場へ移す手順は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
 
 `sync_worktree_root` の扱いは次のとおりです。
 

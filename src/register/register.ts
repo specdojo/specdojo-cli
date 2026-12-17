@@ -281,7 +281,7 @@ function addRegisterCommitOptions(cmd: Command): Command {
   return cmd
     .option(
       "--commit",
-      "Lock, rebuild views, and commit this command's changes; push when register_sync is enabled",
+      "Lock, rebuild views, and commit this command's changes; push when sync is enabled",
       false,
     )
     .option(

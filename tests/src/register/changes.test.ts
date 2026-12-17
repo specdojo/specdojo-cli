@@ -223,7 +223,7 @@ describe("computeRegisterChanges (PJR-R9MT)", () => {
 // PJR-WWVV: カーソルの commit から変わった項目だけを読んでも、全部を読んだ結果と同じになる。
 describe("reading only the register files changed since the cursor (PJR-WWVV)", () => {
   const MAIN = "main";
-  const SYNC = "project/prj-0001/register";
+  const SYNC = "project/prj-0001/sync/register";
   const REMOTE = `refs/remotes/origin/${SYNC}`;
   const REGISTER = "docs/prj-0001/project-register";
   let parent: string | undefined;
@@ -307,7 +307,7 @@ describe("reading only the register files changed since the cursor (PJR-WWVV)", 
             base_path: "docs/prj-0001",
             integration_branch: MAIN,
             project_register_path: "project-register",
-            register_sync: { enabled: true, remote: "origin" },
+            sync: { enabled: true, remote: "origin" },
           },
         },
       }),

@@ -90,11 +90,8 @@ describe("specdojo-pre-commit register-branch-guard", () => {
     expect(cliCalls(repoRoot)).toEqual([]);
   });
 
-  it.each([
-    ["sync", { sync: { enabled: true } }],
-    ["register_sync", { register_sync: { enabled: true } }],
-  ])("runs the staged guard for a project with %s", (_label, project) => {
-    const repoRoot = createRepo({ project });
+  it("runs the staged guard for a project with sync", () => {
+    const repoRoot = createRepo({ project: { sync: { enabled: true } } });
 
     const actual = runTool(repoRoot, "specdojo-pre-commit.mjs", ["register-branch-guard"]);
 

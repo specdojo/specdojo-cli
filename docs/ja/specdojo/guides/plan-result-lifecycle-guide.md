@@ -277,7 +277,7 @@ run ID がタスク ID と同じ（時刻を持たない）昔の schedule の r
 
 #### 2.4.3. 専用ブランチを有効にした project
 
-登録簿の専用ブランチ（`sync`・`register_sync`）を有効にした project では、専用ブランチの範囲のファイル（`execution/exec/events/` の exec のイベント）を統合ブランチで変えると `register-branch-guard` が commit を止めます。そのため入口は、今のブランチで段を分けます（PJR-0E58）。
+登録簿の専用ブランチ（`sync`）を有効にした project では、専用ブランチの範囲のファイル（`execution/exec/events/` の exec のイベント）を統合ブランチで変えると `register-branch-guard` が commit を止めます。そのため入口は、今のブランチで段を分けます（PJR-0E58）。
 
 - 統合ブランチ（`project/<project-id>/develop` など）では `events` 以外の段を流します。`events` 段に移すものがあれば、残っている移動を `moves` に、event の専用ブランチの名前と手順（`steps`）を `deferred` に出します。
 - event の専用ブランチの worktree では、`events` 段だけを移して stage し、ほかの段は `deferred` で統合ブランチを示します。

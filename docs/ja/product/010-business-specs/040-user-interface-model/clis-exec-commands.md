@@ -42,21 +42,23 @@ specdojo:
 
 構文・引数・オプションの正本は [[specdojo:command-reference|CLIコマンドリファレンス]] の「共通オプション」の保存先の確認と「exec」「exec worktree」とする。
 
-| 操作                     | 対象コマンド                                    | 正本リファレンス                                                 |
-| ------------------------ | ----------------------------------------------- | ---------------------------------------------------------------- |
-| 保存先・状況確認         | `where exec` / `exec status`                    | [[specdojo:command-reference#7-exec\|exec]]                      |
-| 検証・再計算             | `exec validate` / `exec refresh`                | [[specdojo:command-reference#7-exec\|exec]]                      |
-| plan の準備・削除        | `exec plan` / `exec archive --delete`           | [[specdojo:command-reference#7-exec\|exec]]                      |
-| 作業の選択・着手         | `exec scheduler` / `exec claim`                 | [[specdojo:command-reference#7-exec\|exec]]                      |
-| 実行                     | `exec run`                                      | [[specdojo:command-reference#7-exec\|exec]]                      |
-| 完了・完了訂正           | `exec complete` / `exec reopen`                 | [[specdojo:command-reference#7-exec\|exec]]                      |
-| 障害・再着手・中止       | `exec block` / `unblock` / `release` / `cancel` | [[specdojo:command-reference#7-exec\|exec]]                      |
-| 再開・連続運転           | `exec resume` / `exec cycle` / `exec slots`     | [[specdojo:command-reference#7-exec\|exec]]                      |
-| 段階的な隔離実行         | `exec worktree`                                 | [[specdojo:command-reference#9-exec-worktree\|exec worktree]]    |
-| 比較試行                 | `exec trial`                                    | [[specdojo:command-reference#71-agent比較trial\|agent比較trial]] |
-| 設定・保護設定の引き継ぎ | `exec scaffold`（非推奨）/ `exec handoff`       | [[specdojo:command-reference#7-exec\|exec]]                      |
+| 操作               | 対象コマンド                                    | 正本リファレンス                                                 |
+| ------------------ | ----------------------------------------------- | ---------------------------------------------------------------- |
+| 保存先・状況確認   | `where exec` / `exec status`                    | [[specdojo:command-reference#7-exec\|exec]]                      |
+| 検証・再計算       | `exec validate` / `exec refresh`                | [[specdojo:command-reference#7-exec\|exec]]                      |
+| plan の準備・削除  | `exec plan` / `exec archive --delete`           | [[specdojo:command-reference#7-exec\|exec]]                      |
+| 作業の選択・着手   | `exec scheduler` / `exec claim`                 | [[specdojo:command-reference#7-exec\|exec]]                      |
+| 実行               | `exec run`                                      | [[specdojo:command-reference#7-exec\|exec]]                      |
+| 完了・完了訂正     | `exec complete` / `exec reopen`                 | [[specdojo:command-reference#7-exec\|exec]]                      |
+| 障害・再着手・中止 | `exec block` / `unblock` / `release` / `cancel` | [[specdojo:command-reference#7-exec\|exec]]                      |
+| 再開・連続運転     | `exec resume` / `exec cycle` / `exec slots`     | [[specdojo:command-reference#7-exec\|exec]]                      |
+| 段階的な隔離実行   | `exec worktree`                                 | [[specdojo:command-reference#9-exec-worktree\|exec worktree]]    |
+| 比較試行           | `exec trial`                                    | [[specdojo:command-reference#71-agent比較trial\|agent比較trial]] |
+| 保護設定の引き継ぎ | `exec handoff`                                  | [[specdojo:command-reference#7-exec\|exec]]                      |
 
 実行記録は通常の run ディレクトリにそのまま残る。`exec run --archive-on-success` と `exec archive`（`--delete` なし）は非推奨で、受け付けるが無作用であることと、記録が残ることを標準エラー出力で警告する。`exec archive --delete` は従来どおり plan だけを削除し、この警告を出さない。記録の保管期間は変えない。
+
+`exec scaffold` は 0.19.0 で廃止した。何も書き込まず、置き換える `config scaffold` の指定を標準エラー出力へ示して終了コード 1 で止まる。
 
 ## 5. 入力と出力の要点
 

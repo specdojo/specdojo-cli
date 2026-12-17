@@ -6,12 +6,6 @@ import { join, resolve as pathResolve } from "node:path";
 import { validateCatalogLocalIds, validateRulebookKata } from "../catalog/build.js";
 import { resolveRegisterPaths } from "../register/core.js";
 import { loadRegisterItemDocs } from "../register/item.js";
-import { runViewpointsScaffold } from "../shared/viewpoints-scaffold.js";
-import {
-  GLOBAL_SCAFFOLD_UNSUPPORTED_MESSAGE,
-  runProviderScaffold,
-  specdojoPackageRootDir,
-} from "../shared/provider-scaffold.js";
 import {
   assertValidExecActor,
   getProjectExecutionPath,
@@ -137,12 +131,30 @@ export function printExecPaths(opts: { project?: string }): void {
   }
 }
 
-/** Point the deprecated exec scaffold entry at the config scaffold option that replaces it. */
-export function execScaffoldDeprecationMessage(provider: unknown): string {
-  const replacement = provider
-    ? `specdojo config scaffold --provider ${String(provider)}`
-    : "specdojo config scaffold --viewpoints";
-  return `WARN: exec scaffold is deprecated. Use: ${replacement}`;
+/**
+ * `exec scaffold` was removed in 0.19.0 (PJR-0FSB). The entry stays only to name the config
+ * scaffold command that replaces it, carrying over the options the old call used.
+ */
+export function execScaffoldRemovedMessage(opts: {
+  provider?: unknown;
+  project?: unknown;
+  force?: unknown;
+  dryRun?: unknown;
+}): string {
+  const args = opts.provider
+    ? ["--provider", String(opts.provider)]
+    : [
+        "--viewpoints",
+        ...(typeof opts.project === "string" && opts.project.trim()
+          ? ["--project", opts.project.trim()]
+          : []),
+      ];
+  if (opts.force) args.push("--force");
+  if (opts.dryRun) args.push("--dry-run");
+  return (
+    `exec scaffold was removed in specdojo 0.19.0 and did nothing. ` +
+    `Use: specdojo config scaffold ${args.join(" ")}`
+  );
 }
 
 export function registerExecCommands(program: Command): void {
@@ -740,50 +752,20 @@ export function registerExecCommands(program: Command): void {
   registerExecWorktreeCommands(exec);
   registerExecTrialCommands(exec);
 
-  // exec scaffold: deprecated compatibility entry for config scaffold --provider / --viewpoints
+  // exec scaffold: removed in 0.19.0; it only names the config scaffold command to use.
   const scaffoldCmd = exec
-    .command("scaffold")
-    .description(
-      "(deprecated) Use config scaffold --viewpoints or config scaffold --provider <name>",
-    );
+    .command("scaffold", { hidden: true })
+    .description("(removed) Use config scaffold --viewpoints or config scaffold --provider <name>");
   addProjectOptions(scaffoldCmd);
   scaffoldCmd.option("--force", "Overwrite existing files", false);
-  scaffoldCmd.option(
-    "--provider <name>",
-    "Copy the provider's agent/settings templates (templates/<name>) into the repository",
-  );
+  scaffoldCmd.option("--provider <name>", "Provider name passed to config scaffold");
   scaffoldCmd.option("--dry-run", "Show planned files without writing", false);
   scaffoldCmd.addOption(
     new Option("--global", "Unsupported user-level settings option").default(false).hideHelp(),
   );
-  scaffoldCmd.action(async (opts) => {
-    if (opts.global) {
-      process.stderr.write(`${GLOBAL_SCAFFOLD_UNSUPPORTED_MESSAGE}\n`);
-      process.exitCode = 1;
-      return;
-    }
-    process.stderr.write(`${execScaffoldDeprecationMessage(opts.provider)}\n`);
-    try {
-      if (opts.provider) {
-        await runProviderScaffold(String(opts.provider), {
-          packageRoot: specdojoPackageRootDir(),
-          repoRoot: specdojoRootDir(),
-          force: !!opts.force,
-          dryRun: !!opts.dryRun,
-          global: !!opts.global,
-        });
-        return;
-      }
-
-      if (opts.dryRun) {
-        process.stderr.write(
-          "WARN: exec scaffold ignores --dry-run without --provider and writes files; config scaffold --viewpoints --dry-run does not write.\n",
-        );
-      }
-      runViewpointsScaffold({ projectId: opts.project, force: !!opts.force, dryRun: false });
-    } catch (error) {
-      printCommandError(error, false);
-    }
+  scaffoldCmd.action((opts) => {
+    process.stderr.write(`${execScaffoldRemovedMessage(opts)}\n`);
+    process.exitCode = 1;
   });
 
   const statusCmd = exec.command("status").description("Show tasks filtered by state and actor");

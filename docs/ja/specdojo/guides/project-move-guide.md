@@ -76,7 +76,7 @@ SpecDojo のドキュメント ID、登録簿項目 ID（`PJR-xxxx`）、コミ�
 - 対象 project の実行中・waiting の登録項目、doing の schedule タスク、exec の worktree・ブランチを確認し、実行や定期起動を止め、未統合の変更を取り込んでいること。`git worktree list` と `git branch --list 'exec/prj-0002-*'` で残存を確認します。
 - 以下のシェル例は Bash で実行し、`../specdojo` が元リポジトリを指す配置であること。新リポジトリのディレクトリと `split-prj-0002` ブランチがまだ存在しないこと。
 - 元リポジトリで `npx specdojo project move prj-0002 --check` を実行し、`needs-cleanup` が残っていないこと（`needs-cleanup` があると終了コード 1 になります）。`check-manually` の点検は手で確かめます。点検の内容は [[specdojo:command-reference|CLI コマンドリファレンス]] の `project move` を参照してください。
-- 対象 project で `sync.enabled`（または `register_sync.enabled`）が有効な場合、専用ブランチ（`project/prj-0002/sync/register`・`project/prj-0002/sync/exec-events`・routine の日次報告の `project/prj-0002/sync/routine-reports`、`register_sync` では `project/prj-0002/register`）が取り込み済みであること。`--check` はこれらのブランチを点検しないため、手で行います。詳細は「専用ブランチの取り込み」を参照してください。
+- 対象 project で `sync.enabled` が有効な場合、専用ブランチ（`project/prj-0002/sync/register`・`project/prj-0002/sync/exec-events`・routine の日次報告の `project/prj-0002/sync/routine-reports`）が取り込み済みであること。`--check` はこれらのブランチを点検しないため、手で行います。詳細は「専用ブランチの取り込み」を参照してください。
 
 #### 2.1.1. 専用ブランチの取り込み
 
@@ -277,7 +277,7 @@ git switch -c project/prj-0002/develop
 git push -u origin project/prj-0002/develop
 ```
 
-`sync.enabled`（または `register_sync.enabled`）を写した project では、新リポジトリのリモートには専用ブランチがまだありません。統合先ブランチを送ったあと、次を実行します。
+`sync.enabled` を写した project では、新リポジトリのリモートには専用ブランチがまだありません。統合先ブランチを送ったあと、次を実行します。
 
 ```bash
 npx specdojo register branch-push --project prj-0002 --dry-run
