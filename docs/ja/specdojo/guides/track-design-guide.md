@@ -27,6 +27,7 @@ SpecDojoでは、関連する成果物の作成・更新と、それらを生み
 **次に読む文書**
 
 - 各成果物の目的・推奨ファイル名・記述規則への導線は [[specdojo:deliverables-reference|成果物リファレンス]] を参照してください。
+- トラックごとの `epic` を起票して範囲・順序・期間を全体計画に記録する手順は [[specdojo:register-operation-guide|登録簿運用ガイド]] の `track の仕事を epic と子 todo で管理する` を参照してください。
 - トラックを実行タスクへ展開する方法は [[specdojo:schedule-design-guide|Schedule設計ガイド]] を参照してください。
 
 **この文書が扱わないこと**
@@ -38,35 +39,35 @@ SpecDojoでは、関連する成果物の作成・更新と、それらを生み
 
 ## 1. 標準トラック構成
 
-| id                       | トラック               | 概要                                                                     |
-| ------------------------ | ---------------------- | ------------------------------------------------------------------------ |
-| launch                   | 立ち上げトラック       | プロジェクトの目的、範囲、前提および推進体制を定義する                   |
-| business-specs           | 業務仕様カテゴリ       | プロダクトの業務仕様を定義する。ドメイン別トラックに分割する             |
-| current-state            | 現状把握トラック       | 現行の業務・システム・運用と、その課題・制約を明らかにする               |
-| external-interface-specs | 外部I/F仕様トラック    | 外部システムとのインターフェース契約を定義する                           |
-| impact-analysis          | 影響調査トラック       | 導入・変更が業務・システム・運用へ与える影響を明らかにする               |
-| architecture             | アーキテクチャトラック | プロダクト全体の構造、実行基盤および技術選定を定義する                   |
-| system-design            | システム設計トラック   | 実装の構造、重要フローおよび横断方針を設計する                           |
-| quality-specs            | 品質仕様カテゴリ       | 品質基準、受入条件および検証方法を定義する。ドメイン別トラックに分割する |
-| migration-planning       | 移行計画トラック       | データ移行、切替、リハーサルおよび運用移管を計画する                     |
-| operations-design        | 運用設計トラック       | 恒常運用の方針、体制および手順を設計する                                 |
-| implementation           | 実装トラック           | 仕様・設計に基づき、業務・システムを実装する                             |
-| testing                  | テストトラック         | 要件・仕様・設計への適合性を検証する                                     |
-| migration                | 移行トラック           | 移行計画に基づき、本番環境へ移行する                                     |
-| operations               | 運用トラック           | 業務・システムを運用し、継続的に改善する                                 |
+| id                  | トラック               | 概要                                                                     |
+| ------------------- | ---------------------- | ------------------------------------------------------------------------ |
+| launch              | 立ち上げトラック       | プロジェクトの目的、範囲、前提および推進体制を定義する                   |
+| business-specs      | 業務仕様カテゴリ       | プロダクトの業務仕様を定義する。ドメイン別トラックに分割する             |
+| current-state       | 現状把握トラック       | 現行の業務・システム・運用と、その課題・制約を明らかにする               |
+| external-interfaces | 外部I/F仕様トラック    | 外部システムとのインターフェース契約を定義する                           |
+| impact-analysis     | 影響調査トラック       | 導入・変更が業務・システム・運用へ与える影響を明らかにする               |
+| architecture        | アーキテクチャトラック | プロダクト全体の構造、実行基盤および技術選定を定義する                   |
+| system-design       | システム設計トラック   | 実装の構造、重要フローおよび横断方針を設計する                           |
+| quality-specs       | 品質仕様カテゴリ       | 品質基準、受入条件および検証方法を定義する。ドメイン別トラックに分割する |
+| migration-planning  | 移行計画トラック       | データ移行、切替、リハーサルおよび運用移管を計画する                     |
+| operations-design   | 運用設計トラック       | 恒常運用の方針、体制および手順を設計する                                 |
+| implementation      | 実装トラック           | 仕様・設計に基づき、業務・システムを実装する                             |
+| testing             | テストトラック         | 要件・仕様・設計への適合性を検証する                                     |
+| migration           | 移行トラック           | 移行計画に基づき、本番環境へ移行する                                     |
+| operations          | 運用トラック           | 業務・システムを運用し、継続的に改善する                                 |
 
-プロダクトドキュメントは常に「現在の正」を表すため、標準トラックIDには `to-be` を付けません。変更前の状態だけはプロジェクト固有の比較基準として `current-state` で扱います。また、`specifications` はパスと機械識別子では `specs` と表記します。
+プロダクトドキュメントは常に「現在の正」を表すため、標準トラックIDには `to-be` を付けません。変更前の状態だけはプロジェクト固有の比較基準として `current-state` で扱います。また、`specifications` はパスと機械識別子では `specs` と表記します。トラックIDは Schedule のタスクIDに組み込まれるため、21文字以内で命名します（[[specdojo:schedule-design-guide|Schedule設計ガイド]] の `タスクID` を参照）。
 
 `business-specs` と `quality-specs` は、扱うドメインが多く、ドメインごとに作成ワークフローと完了判断が異なるため、単一トラックではなく**カテゴリ**として扱い、スケジュール上の実体は**ドメイン別トラック**として管理します。
 
 ### 1.1. 業務仕様・品質仕様のドメイン別トラック
 
-トラックとスケジュール戦略（`sch-strategy-<track>.yaml`）は 1 対 1 で対応します。したがってドメイン別トラックにすることで、ドメイン固有のフェーズ構成・ゲート・横断整理（`cross_deliverable_passes`）を個別に定義できます。各ドメイン別トラックの `track` id はドメイン名と一致させます。
+トラックとスケジュール戦略（`sch-strategy-<track>.yaml`）は 1 対 1 で対応します。したがってドメイン別トラックにすることで、ドメイン固有のフェーズ構成・ゲート・横断整理（`cross_deliverable_passes`）を個別に定義できます。各ドメイン別トラックの `track` id は、21文字以内であればドメイン名と一致させ、超える場合は21文字以内の短い id を付けます。
 
-| カテゴリ         | ドメイン別トラック id                                                                                     |
-| ---------------- | --------------------------------------------------------------------------------------------------------- |
-| `business-specs` | `data-flow`、`data-model`、`business-model`、`user-interface-model`、`system-functions`、`glossary`       |
-| `quality-specs`  | `business-acceptance-criteria`、`non-functional-requirements`、`system-acceptance-criteria`、`test-specs` |
+| カテゴリ         | ドメイン別トラック id                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------- |
+| `business-specs` | `data-flow`、`data-model`、`business-model`、`user-interface-model`、`system-functions`、`glossary` |
+| `quality-specs`  | `business-acceptance`、`non-functional`、`system-acceptance`、`test-specs`                          |
 
 カテゴリ内の全ドメインを必ず個別トラックにする必要はありません。規模が小さく作成ワークフローが共通なドメインは 1 トラックへまとめてもよく、分割の判断基準は `ドメインの切り方` を参照します。以降の各表では、`business-specs` と `quality-specs` はカテゴリ（その配下のドメイン別トラック全体）を指す略記として用います。
 
@@ -84,38 +85,38 @@ SpecDojoでは、関連する成果物の作成・更新と、それらを生み
 | ドメイン | 成果物カタログの管理単位               | `dct-<domain>.yaml`                             |
 | 成果物   | 個別のドキュメント・定義ファイル       | 種別ごとの rulebook（一覧は成果物リファレンス） |
 
-3層は Schedule 定義で接続します。`sch-strategy-<track>.yaml` は `track` でトラックを宣言し、`scope.catalogs` で対象とする `dct-<domain>.yaml` を指定します。catalog の `local_ids` を省略した場合は対象 kind の全成果物、指定した場合はその成果物だけをトラックの作業対象にします。成果物の定義と配置は引き続き成果物カタログが管理し、Schedule の選択によって所属ドメインは変わりません。生成の流れは [[specdojo:schedule-design-guide|Schedule設計ガイド]] を参照してください。
+3層は Schedule 定義で接続します。`sch-strategy-<track>.yaml` は `track` でトラックを宣言し、`scope.catalogs`（必要に応じて `local_ids`）で対象とする `dct-<domain>.yaml` と成果物を選択します。成果物の定義と配置は成果物カタログが管理し、Schedule の選択によって所属ドメインは変わりません。指定方法と生成の流れは [[specdojo:schedule-design-guide|Schedule設計ガイド]] の `Scheduleファイル` と `生成フロー` を参照してください。
 
 ### 2.2. トラック別の対応
 
 各トラックが対象とするドメインと成果物カテゴリの標準的な組み合わせは次のとおりです。成果物カテゴリは [[specdojo:deliverables-reference|成果物リファレンス]] の章タイトルに対応します。ドメイン名は例であり、実際の切り方はプロジェクトごとに決めます。
 
-| id                           | 想定ドメインの例                           | 主に扱う成果物カテゴリ                                       | 関与の仕方 |
-| ---------------------------- | ------------------------------------------ | ------------------------------------------------------------ | ---------- |
-| launch                       | `project-definition`、`project-management` | 立ち上げ、プロジェクト定義、プロジェクトマネジメント         | 定義する   |
-| data-flow                    | `data-flow`                                | 業務仕様（データフロー）                                     | 定義する   |
-| data-model                   | `data-model`                               | 業務仕様（データモデル）                                     | 定義する   |
-| business-model               | `business-model`                           | 業務仕様（業務モデル）                                       | 定義する   |
-| user-interface-model         | `user-interface-model`                     | 業務仕様（UIモデル）                                         | 定義する   |
-| system-functions             | `system-functions`                         | 業務仕様（システム機能）                                     | 定義する   |
-| glossary                     | `glossary`                                 | 業務仕様（用語集）                                           | 定義する   |
-| current-state                | `current-state`                            | 現状定義（必要なプロダクト成果物カテゴリのスナップショット） | 定義する   |
-| external-interface-specs     | `external-interface-specs`                 | 外部I/F仕様                                                  | 定義する   |
-| impact-analysis              | `impact-analysis`                          | 影響調査                                                     | 定義する   |
-| architecture                 | `architecture`                             | アーキテクチャ                                               | 定義する   |
-| system-design                | `system-design`                            | システム設計                                                 | 定義する   |
-| business-acceptance-criteria | `business-acceptance-criteria`             | 業務受入条件                                                 | 定義する   |
-| non-functional-requirements  | `non-functional-requirements`              | 非機能要件                                                   | 定義する   |
-| system-acceptance-criteria   | `system-acceptance-criteria`               | システム受入条件                                             | 定義する   |
-| test-specs                   | `test-specs`                               | テスト仕様                                                   | 定義する   |
-| migration-planning           | `migration-planning`                       | 移行                                                         | 定義する   |
-| operations-design            | `operations`                               | 運用                                                         | 定義する   |
-| implementation               | `system-design`                            | システム設計（SSOTである定義ファイル・コードへの導線）       | 実施する   |
-| testing                      | `test-specs`                               | テスト                                                       | 実施する   |
-| migration                    | `migration-planning`                       | 移行                                                         | 実施する   |
-| operations                   | `operations`                               | 運用                                                         | 実施する   |
+| id                   | 想定ドメインの例                           | 主に扱う成果物カテゴリ                                                           | 関与の仕方 |
+| -------------------- | ------------------------------------------ | -------------------------------------------------------------------------------- | ---------- |
+| launch               | `project-definition`、`project-management` | 立ち上げ、プロジェクト定義、プロジェクトマネジメント                             | 定義する   |
+| data-flow            | `data-flow`                                | 業務仕様（データフロー）                                                         | 定義する   |
+| data-model           | `data-model`                               | 業務仕様（データモデル）                                                         | 定義する   |
+| business-model       | `business-model`                           | 業務仕様（業務モデル）                                                           | 定義する   |
+| user-interface-model | `user-interface-model`                     | 業務仕様（ユーザーインターフェースモデル）                                       | 定義する   |
+| system-functions     | `system-functions`                         | 業務仕様（システム化機能）                                                       | 定義する   |
+| glossary             | `glossary`                                 | 業務仕様（用語集）                                                               | 定義する   |
+| current-state        | `current-state`                            | 現状（必要なプロダクト成果物カテゴリのスナップショット）                         | 定義する   |
+| external-interfaces  | `external-interface-specs`                 | 外部I/F仕様                                                                      | 定義する   |
+| impact-analysis      | `impact-analysis`                          | 影響調査                                                                         | 定義する   |
+| architecture         | `architecture`                             | アーキテクチャ                                                                   | 定義する   |
+| system-design        | `system-design`                            | システム設計                                                                     | 定義する   |
+| business-acceptance  | `business-acceptance-criteria`             | 業務受入条件                                                                     | 定義する   |
+| non-functional       | `non-functional-requirements`              | 非機能要件                                                                       | 定義する   |
+| system-acceptance    | `system-acceptance-criteria`               | システム受入条件                                                                 | 定義する   |
+| test-specs           | `test-specs`                               | テスト                                                                           | 定義する   |
+| migration-planning   | `migration-planning`                       | 移行計画                                                                         | 定義する   |
+| operations-design    | `operations`                               | 運用                                                                             | 定義する   |
+| implementation       | `system-design`                            | 実装（コーディング規約）、システム設計（SSOTである定義ファイル・コードへの導線） | 実施する   |
+| testing              | `test-specs`                               | テスト                                                                           | 実施する   |
+| migration            | `migration-planning`                       | 移行計画                                                                         | 実施する   |
+| operations           | `operations`                               | 運用                                                                             | 実施する   |
 
-`関与の仕方` は、そのトラックが成果物を書き起こすのか、既存の成果物に従って作業するのかを表します。`定義する` トラックは成果物そのものが主な産物になります。`実施する` トラックは、対応する `定義する` トラックの成果物を入力として実行し、実行記録や更新結果を残します。テストは `quality-specs` で観点・条件を定義して `testing` で実施する、移行は `migration-planning` で計画して `migration` で実行する、というように対になります。
+`関与の仕方` は、そのトラックが成果物を書き起こすのか、既存の成果物に従って作業するのかを表します。`定義する` トラックは成果物そのものが主な産物になります。`実施する` トラックは、対応する `定義する` トラックの成果物を入力として実行し、実行記録や更新結果を残します（なお、`implementation` は実装に先立つコーディング規約の定義も含みます）。テストは `quality-specs` で観点・条件を定義して `testing` で実施する、移行は `migration-planning` で計画して `migration` で実行する、というように対になります。
 
 トレーサビリティは独立トラック・独立成果物ドメインとしません。各成果物が持つID参照を正本とし、要求から仕様・テストへの対応表やカバレッジは必要に応じて派生ビューとして生成します。
 
@@ -123,33 +124,32 @@ SpecDojoでは、関連する成果物の作成・更新と、それらを生み
 
 同じ成果物カテゴリが複数のトラックに現れるため、ドメインとトラックは1対1にはなりません。切り分けでは次を目安にします。
 
-- 1つのトラックが複数のドメインを対象にしてよい。`sch-strategy-<track>.yaml` の `scope.catalogs` には複数の成果物カタログを指定できます。
-- ドメインごとに作成ワークフロー・ゲート・完了判断が異なる、または規模が大きい場合は、カテゴリを複数のドメイン別トラックに分割する。トラックとスケジュール戦略（`sch-strategy-<track>.yaml`）は 1 対 1 のため、ドメイン別トラックにするとドメイン固有のフェーズ構成・横断整理を個別に定義できます（`業務仕様・品質仕様のドメイン別トラック` を参照）。
-- 1つのドメインを複数のトラックが参照してよい。例えば業務仕様の各ドメイン別トラックで作成した成果物は、`implementation` や `testing` では入力として参照します。
-- 1つのドメインの成果物を複数トラックで分担または再修正してよい。各 strategy の `scope.catalogs[].local_ids` で作業対象を明示し、同じ成果物を複数トラックから選択する場合もあります。タスクと完了・レビュー状態は track を含む task ID ごとに独立して管理します。
-- epic でドメインを受け持ち、そのドメインのカタログ計画（`approach: catalog-planning` の todo）を `done` にしたトラック（`catalog_status: primary`）は、成果物カタログを定義・管理するトラックです。別トラックが同じ成果物を選択して修正しても、カタログの所属や定義責任は移りません。
+- 1つのトラックが複数のドメインを対象にできます。`sch-strategy-<track>.yaml` の `scope.catalogs` には複数の成果物カタログを指定できます。
+- ドメインごとに作成ワークフロー・ゲート・完了判断が異なる場合や規模が大きい場合は、カテゴリを複数のドメイン別トラックに分割します（理由は `業務仕様・品質仕様のドメイン別トラック` を参照）。
+- 1つのドメインを複数のトラックから参照できます。例えば業務仕様の各ドメイン別トラックで作成した成果物は、`implementation` や `testing` では入力として参照します。
+- 1つのドメインの成果物を複数トラックで分担または再修正できます。その場合も成果物カタログを定義・管理するトラックは1つに定め、別トラックの選択には `scope.catalogs[].local_ids` を使います（状態管理と定義責任の扱いは [[specdojo:schedule-design-guide|Schedule設計ガイド]] の `Scheduleファイル` を参照）。
 - 現状とプロダクトの現在の正で同じ成果物種別を扱う場合は、`current-state` と `product` の配置ディレクトリで区別し、同一カタログに混在させないようにします。
 - ドメインは成果物カタログの管理単位なので、担当者と完了判断がまとまる粒度で切ると、Schedule への展開が素直になります。
 
 ## 3. トラックの標準的な実行順序
 
-トラックはフェーズではないため、実行順序は開発の進め方によって変わります。ここでは代表的な2つの進め方について、どこから着手し、どこを並行させ、どこで区切るかの標準例を示します。実際の順序・日付・担当は `sch-track-<track>.yaml` が正本です。
+トラックはフェーズではないため、実行順序は開発の進め方によって変わります。ここでは代表的な2つの進め方について、どこから着手し、どこを並行させ、どこで区切るかの標準例を示します。実際のトラック間の順序と期間は登録簿の `epic`、タスク単位の順序・日付・担当は `sch-track-<track>.yaml` が正本です。
 
 進め方によらず、トラック間には次の情報の流れがあります。この表は、どのトラックの成果物を入力として使うかを示すものであり、着手順を固定するものではありません。
 
-| トラック             | 主な入力元トラック                                            | 受け取る情報                       |
-| -------------------- | ------------------------------------------------------------- | ---------------------------------- |
-| すべて               | `launch`                                                      | 対象範囲、推進体制、成果物カタログ |
-| `impact-analysis`    | `current-state`、`business-specs`、`external-interface-specs` | 現行の姿、導入・変更後の仕様       |
-| `architecture`       | `business-specs`、`external-interface-specs`                  | 業務仕様、外部との契約             |
-| `system-design`      | `business-specs`、`external-interface-specs`、`architecture`  | 業務仕様、外部との契約、全体構造   |
-| `quality-specs`      | `business-specs`、`external-interface-specs`                  | 要件・仕様                         |
-| `migration-planning` | `impact-analysis`、`system-design`                            | 影響と対応方針、移行先の設計       |
-| `operations-design`  | `system-design`                                               | 稼働後の業務・システム構成         |
-| `implementation`     | `system-design`                                               | 設計                               |
-| `testing`            | `quality-specs`、`implementation`                             | 観点・条件、検証対象               |
-| `migration`          | `migration-planning`、`testing`                               | 移行計画、検証結果                 |
-| `operations`         | `operations-design`、`migration`                              | 運用設計、移行結果                 |
+| トラック             | 主な入力元トラック                                       | 受け取る情報                       |
+| -------------------- | -------------------------------------------------------- | ---------------------------------- |
+| すべて               | `launch`                                                 | 対象範囲、推進体制、成果物カタログ |
+| `impact-analysis`    | `current-state`、`business-specs`、`external-interfaces` | 現行の姿、導入・変更後の仕様       |
+| `architecture`       | `business-specs`、`external-interfaces`                  | 業務仕様、外部との契約             |
+| `system-design`      | `business-specs`、`external-interfaces`、`architecture`  | 業務仕様、外部との契約、全体構造   |
+| `quality-specs`      | `business-specs`、`external-interfaces`                  | 要件・仕様                         |
+| `migration-planning` | `impact-analysis`、`system-design`                       | 影響と対応方針、移行先の設計       |
+| `operations-design`  | `system-design`                                          | 稼働後の業務・システム構成         |
+| `implementation`     | `system-design`                                          | 設計                               |
+| `testing`            | `quality-specs`、`implementation`                        | 観点・条件、検証対象               |
+| `migration`          | `migration-planning`、`testing`                          | 移行計画、検証結果                 |
+| `operations`         | `operations-design`、`migration`                         | 運用設計、移行結果                 |
 
 `current-state` とプロダクト仕様の各トラックの間には固定の情報の流れを置きません。現行に引きずられた仕様を避けるためプロダクト仕様を先に検討することも、現行の制約を早く把握するため `current-state` を先に調べることもできます。
 
@@ -157,19 +157,19 @@ SpecDojoでは、関連する成果物の作成・更新と、それらを生み
 
 対象範囲を小さく区切り、`business-specs` から `testing` までを1サイクルとして反復します。トラックは消えず、サイクルごとに扱う範囲だけが変わります。
 
-| 段階         | 主に動くトラック                                                               | 扱う範囲                                     |
-| ------------ | ------------------------------------------------------------------------------ | -------------------------------------------- |
-| 立ち上げ     | `launch`                                                                       | プロジェクト全体。以降のサイクルで随時見直す |
-| 各サイクル   | `current-state`、`business-specs`、`external-interface-specs`、`quality-specs` | そのサイクルで扱う範囲に限定して調査・定義   |
-| 各サイクル   | `architecture`、`system-design`、`implementation`、`testing`                   | 同じ範囲を設計・実装・検証                   |
-| リリース前   | `impact-analysis`、`migration-planning`、`operations-design`                   | 既存への影響、移行方式、運用方式             |
-| リリース以降 | `migration`、`operations`                                                      | 移行実施と恒常運用。以降のサイクルと並行する |
+| 段階         | 主に動くトラック                                                          | 扱う範囲                                                 |
+| ------------ | ------------------------------------------------------------------------- | -------------------------------------------------------- |
+| 立ち上げ     | `launch`                                                                  | プロジェクト全体。以降のサイクルで随時見直す             |
+| 各サイクル   | `current-state`、`business-specs`、`external-interfaces`、`quality-specs` | そのサイクルで扱う範囲に限定して調査・定義               |
+| 各サイクル   | `architecture`、`system-design`、`implementation`、`testing`              | 同じ範囲を設計・実装・検証                               |
+| リリース前   | `impact-analysis`、`migration-planning`、`operations-design`              | そのリリースで扱う範囲の既存への影響、移行方式、運用方式 |
+| リリース以降 | `migration`、`operations`                                                 | 移行実施と恒常運用。以降のサイクルと並行する             |
 
 進め方の要点は次のとおりです。
 
 - `launch` は最小限の範囲で先に通し、確定しない前提は `_UNDECIDED_` として残したままサイクルを始めます。
 - `quality-specs` はプロダクト仕様の各トラックと同じサイクル内で進め、受入条件を仕様と同時に定義します。後追いにすると手戻りが大きくなります。
-- `current-state` と `impact-analysis` は全体を先に調べ切らず、サイクルで扱う範囲だけを対象にします。
+- `current-state` は各サイクルで扱う範囲、`impact-analysis` はリリース前にそのリリースで変更する範囲だけを対象にし、全体を先に調べ切らないようにします。
 - 反復は Schedule 側で表現します。`sch-strategy-<track>.yaml` の `cycles` と `iterations` の意味は [[specdojo:schedule-design-guide|Schedule設計ガイド]] の `phase_setsの反復` を参照してください。
 - リリース後もプロダクト仕様以降のサイクルは続くため、`operations` は他トラックと並行して動き続けます。
 
@@ -177,17 +177,17 @@ SpecDojoでは、関連する成果物の作成・更新と、それらを生み
 
 トラックをおおむね直列に並べ、区切りに判断ゲートを置きます。同じ段階に置いたトラックは並行して進められます。
 
-| 段階           | 並行するトラック                                              | 段階末の判断材料                       |
-| -------------- | ------------------------------------------------------------- | -------------------------------------- |
-| 立ち上げ       | `launch`                                                      | 目的・範囲・体制が合意できているか     |
-| 要件・仕様     | `current-state`、`business-specs`、`external-interface-specs` | 現状とプロダクト仕様が固まったか       |
-| 影響調査       | `impact-analysis`                                             | 影響と対応方針が明確になったか         |
-| 設計           | `architecture`、`system-design`、`quality-specs`              | 実現方式と受入条件が定まったか         |
-| 移行・運用設計 | `migration-planning`、`operations-design`                     | 切替方式と運用方式が定まったか         |
-| 実装           | `implementation`                                              | 設計どおりに構築できたか               |
-| テスト         | `testing`                                                     | 受入条件を満たしたか                   |
-| 移行           | `migration`                                                   | 本番切替が完了し、判定基準を満たしたか |
-| 運用           | `operations`                                                  | 安定稼働の完了条件を満たしたか         |
+| 段階           | 並行するトラック                                         | 段階末の判断材料                       |
+| -------------- | -------------------------------------------------------- | -------------------------------------- |
+| 立ち上げ       | `launch`                                                 | 目的・範囲・体制が合意できているか     |
+| 要件・仕様     | `current-state`、`business-specs`、`external-interfaces` | 現状とプロダクト仕様が固まったか       |
+| 影響調査       | `impact-analysis`                                        | 影響と対応方針が明確になったか         |
+| 設計           | `architecture`、`system-design`、`quality-specs`         | 実現方式と受入条件が定まったか         |
+| 移行・運用設計 | `migration-planning`、`operations-design`                | 切替方式と運用方式が定まったか         |
+| 実装           | `implementation`                                         | 設計どおりに構築できたか               |
+| テスト         | `testing`                                                | 受入条件を満たしたか                   |
+| 移行           | `migration`                                              | 本番切替が完了し、判定基準を満たしたか |
+| 運用           | `operations`                                             | 安定稼働の完了条件を満たしたか         |
 
 進め方の要点は次のとおりです。
 
@@ -198,7 +198,7 @@ SpecDojoでは、関連する成果物の作成・更新と、それらを生み
 
 ### 3.3. 入力元より先に後続トラックへ着手する場合
 
-`トラック間の情報の流れ` は依存の向きであって着手順ではありません。後続トラックから先に着手し、そこで分かったことをもとに入力元トラックの成果物を後から起こす進め方も選べます。既存プロダクトを扱う場合や、実現方式の不確実性が大きい場合はこちらが現実的です。
+`トラックの標準的な実行順序` で示したトラック間の情報の流れは、依存の向きであって着手順ではありません。後続トラックから先に着手し、そこで分かったことをもとに入力元トラックの成果物を後から起こす進め方も選べます。既存プロダクトを扱う場合や、実現方式の不確実性が大きい場合はこちらが現実的です。
 
 | 状況                                       | 先に着手するトラック                               | 後から起こすトラック              |
 | ------------------------------------------ | -------------------------------------------------- | --------------------------------- |
@@ -211,5 +211,5 @@ SpecDojoでは、関連する成果物の作成・更新と、それらを生み
 
 - 後から起こす成果物も `dct-<domain>.yaml` に登録し、完了条件を持たせます。作らないと決めた場合は、その判断を記録に残します。
 - 逆順で進めた区間は、最後に入力元と後続の整合を取る作業をタスクとして明示的に置きます。どちらを正本とするか決めないまま両方を更新すると、食い違いが残ります。
-- Schedule の `depends_on` は実際の着手順に合わせて張ります。`トラック間の情報の流れ` をそのまま写すと、着手できないタスク順になります。
-- 試作や現物確認を先に行う場合、その結果は入力にすぎません。後から起こす成果物は、確認結果をそのまま写すのではなく、目指す姿として書き直せているかを確認します。
+- Schedule の `depends_on` は実際の着手順に合わせて張ります。`トラックの標準的な実行順序` の表の入力元をそのまま写すと、着手できないタスク順になります。
+- 試作や現物確認を先に行う場合、その結果は入力にすぎません。現行の姿を記録する `current-state` を除き、後から起こす成果物は確認結果をそのまま写すのではなく、目指す姿として書き直せているかを確認します。
