@@ -9,15 +9,7 @@ specdojo:
 
 Routine Operation Guide
 
-`routine` は `rtn-*.yaml` の定義に基づき、Schedule の依存グラフとは独立にタスクを定期実行する、時刻条件のトリガー層です。routine 自体は実行機構を持たず、何を実行するかは Job Definition に委ねます。Job が schedule 実行または register 実行を呼び出します。実行経路の比較は [[specdojo:exec-operation-guide|exec運用ガイド]] を参照します。
-
-routineは、既存の未完了Schedule/Register項目を探索するほか、再利用可能なJob Definitionから期間・revisionごとのjob runを生成できます。週報や変更文書の翻訳は[[sysd-job-execution|Job実行設計]]を参照してください。
-
-継続品質評価は `job-grade-kata` や `job-grade-deliverable` の Job Definition から `action.kind: job` の routine で定期起動します。Job の `task.command` は選択条件ごとの `grade list` の和集合を Run ごとに固定し、各文書の executor 実行と marker の機械変換・反映を `grade run` に任せます（PJR-R7BQ）。`grade run` は単段で評価します。Job runnerは`task.command`からその入口を直接起動してevidenceを記録し、成功後の結果判断だけを`task.analysis`のreporter agentへ委譲します。責務の切り分け基準は [[specdojo:job-definition-standard|Job定義標準]] を参照します。
-
-`grade run` は選んだ文書を単段の pipeline で通しで評価し、定期実行は `job-grade-kata` / `job-grade-deliverable` を routine から起動して行います。`grade list` / `plan` / `apply` / `validate` / `result` などの部品も個別に使えます。成果物の grade には project の `catalog_path` が必要です。1 文書の最小手順は [CLI コマンドリファレンス](../references/command-reference.md#81-npm-package-で-1-文書を評価する)を参照してください。
-
-夜間実行での routine・Job・`orchestrator night` の役割と手動実行との使い分けは [[specdojo:register-operation-guide|登録簿運用ガイド]] の「完了条件を承認して夜間 queue に入れる」を参照してください。
+`routine` は `rtn-*.yaml` の定義に基づき、Schedule の依存グラフとは独立にタスクを定期実行する、時刻条件のトリガー層です。routine 自体は実行機構を持たず、既存の未完了 Schedule / Register 項目の消化も、期間・revision ごとの新しい実行も、Job Definition などの委譲先が担います。CLI は常駐しないため、外部スケジューラ（cron / CI の scheduled workflow）から `routine run --due` を冪等に呼び出します。
 
 **対象読者**
 
@@ -25,7 +17,7 @@ routineは、既存の未完了Schedule/Register項目を探索するほか、�
 
 **この文書で分かること**
 
-- routine の定義ファイル、due 判定と実行、`action.job` による Job への委譲
+- routine の定義ファイル、due 判定と実行、`action.job` による Job への委譲、grade の定期評価
 
 **次に読む文書**
 
@@ -34,11 +26,7 @@ routineは、既存の未完了Schedule/Register項目を探索するほか、�
 
 ## 1. routineの定義
 
-resume → auto → register → grade → build のように前段の完了を待つ流れは、command Job の `task.steps` に定義し、routine からその Job を1回呼びます。各段の失敗方針・状態判定・有限の lock 待機は runner が処理するため、agent の会話再開機能を必要としません。設定例と cron 起動は [[specdojo:job-sequence-guide|順次実行 Job の例]] を参照してください。
-
-`routine` は `rtn-*.yaml` の定義に基づき、Schedule の依存グラフとは独立にタスクを定期実行します。CLI は常駐しません。外部スケジューラ（cron / CI の scheduled workflow）から `routine run --due` を冪等に呼び出す前提です。
-
-定義は `.specdojo/specdojo.config.json` の `routines_path` 配下に `rtn-<slug>.yaml` として置き、`id` はファイル名と一致させます。
+定義は `.specdojo/specdojo.config.json` の `routines_path` 配下に `rtn-<slug>.yaml` として置きます。
 
 ```yaml
 id: rtn-daily-register-sweep
@@ -54,6 +42,24 @@ action:
     statuses: open
     limit: "3"
 ```
+
+| 項目                   | 必須                      | 省略時・制約                                                                                                           |
+| ---------------------- | ------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `id`                   | ○                         | ファイル名（拡張子なし）と一致させる                                                                                   |
+| `name` / `description` | 任意                      | 表示用の文字列                                                                                                         |
+| `enabled`              | 任意                      | 省略時は有効。`false` は `--due` の対象から外れる                                                                      |
+| `interval`             | `trigger` とどちらか一方  | 正の整数と単位 `m` / `h` / `d` / `w`（例: `30m`、`6h`、`1d`、`1w`）。両方を書くと検証エラー                            |
+| `trigger`              | `interval` とどちらか一方 | `cron`（分・時・日・月・曜日の 5 項目、数字で指定）と `timezone` の両方が必須                                          |
+| `policy.missed_run`    | 任意                      | `skip` / `latest` / `all`。cron の取りこぼしの扱いで、省略時は `latest` と同じ（「既存項目の再探索と実行単位の反復」） |
+| `policy.overlap`       | 任意                      | 指定できる値は `skip` だけ                                                                                             |
+| `policy.lease`         | 任意                      | 省略時は `true`（「lease と記録の公開」）                                                                              |
+| `policy.lease_ttl`     | 任意                      | 省略時は `6h`。書式は `interval` と同じ                                                                                |
+| `action`               | ○                         | `kind: job` は `job`、`kind: specdojo` は `args` が必須。配列も書ける（「複数 action の順次実行」）                    |
+| `action.inputs`        | 任意（`kind: job` だけ）  | 値は文字列だけ。数値や真偽値も `"3"`、`"true"` のように引用符で囲む。囲まないと検証エラー                              |
+
+書式の正本は `docs/specdojo/schemas/v1/routine.schema.yaml` です。編集後は `specdojo routine validate --project <project-id>` で検証します。
+
+resume → auto → register → grade → build のように前段の完了を待つ流れは、command Job の `task.steps` に定義し、routine からその Job を1回呼びます。各段の失敗方針・状態判定・有限の lock 待機は runner が処理するため、agent の会話再開機能を必要としません。設定例と cron 起動は [[specdojo:job-sequence-guide|順次実行 Job の例]] を参照してください。
 
 ### 1.1. job run 出力の commit と review
 
@@ -161,9 +167,9 @@ action:
 }
 ```
 
-### 1.3. exec を経由しない specdojo action
+### 1.4. exec を経由しない specdojo action
 
-agent を呼ばず、読み取りと派生生成だけを行うコマンド（`build --only dashboard` など）。`dashboard build` は互換の入口として残っていますが、新しい routine には `build --only dashboard` を使います。は、`action.kind: specdojo` で specdojo のサブコマンドを直接起動できます。`exec run` を経由しないため実行ロックを取らず、grade や register の実行中でも skip されません。`args` には `exec` と `--project` を含められず、`--project` は routine が付与します。
+agent を呼ばず、読み取りと派生生成だけを行うコマンドは、`action.kind: specdojo` で specdojo のサブコマンドとして直接起動できます。`exec run` を経由しないため実行ロックを取らず、grade や register の実行中でも skip されません。`args` には `exec` と `--project` を含められず、`--project` は routine が付与します。
 
 ```yaml
 id: rtn-dashboard-refresh
@@ -179,57 +185,64 @@ action:
   args: [build, --only, dashboard]
 ```
 
-Job Definition を持たないため、job run と evidence は作られません。成功時の実行履歴は端末側の `routine-runs.jsonl` にだけ残ります。失敗時の保存先は次節の規則に従います。agent を呼ぶ処理や成果物を変更する処理には使わず、`kind: job` を使います。
+`dashboard build` は互換の入口として残っていますが、新しい routine には `build --only dashboard` を使います。agent を呼ぶ処理や成果物を変更する処理には `kind: job` を使います。
 
-#### 1.3.1. 根拠が変わった文書の朝報告
+Job Definition を持たないため、job run と evidence は作られません。実行履歴と失敗記録の保存先は「due判定と実行」に従います。
 
-`rtn-trace-stale-report` は同じ形で毎朝 6 時に `trace stale --report` を起動し、根拠（`evidence_refs`）が変わった文書の一覧を `<execution_path>/reports/trace-stale/` の朝報告に書きます。5 時の `rtn-grade-recheck` の後に置き、夜の grade の `pass` で更新した記録を反映します。定義は `enabled: false` で置いてあり、有効にするかは人が決めます。
+prj-0001 では、次の routine がこの形です。有効・停止の状態は `specdojo routine list`、その理由は各 `rtn-*.yaml` のコメントで確認します。
 
-朝報告の「根拠が変わった文書」に出た文書は、変わった根拠と commit を見て、直すなら edit と grade で、直さなくてよいなら `trace confirm <path> --reason <text> --by <name>` で記録を更新します。手順の詳細は [[specdojo:command-reference|コマンドリファレンス]] の「trace touched」を参照します。
+| routine                  | 発火（Asia/Tokyo）                                | 起動するもの                                             |
+| ------------------------ | ------------------------------------------------- | -------------------------------------------------------- |
+| `rtn-dashboard-refresh`  | 毎時 0 分                                         | dashboard の再生成                                       |
+| `rtn-exec-watch-scan`    | `interval: 30m`（`--due` を毎時呼ぶ環境では毎時） | `orchestrator watch-scan`                                |
+| `rtn-trace-stale-report` | 毎日 6 時                                         | `trace stale --report`（「根拠が変わった文書の朝報告」） |
+| `rtn-reports-publish`    | 毎日 7 時                                         | `routine publish`（「lease と記録の公開」）              |
 
-### 1.4. grade の単段評価
+見張り（`rtn-exec-watch-scan`）の記録・手当て・診断・一時停止は、[[specdojo:register-operation-guide|登録簿運用ガイド]] の「止まった実行を見張る」「止まった実行に手当てを打つ」「立ち上げたままのオーケストレーターと共存する」「判断が要る止まりの診断案」を参照します。診断の失敗・時間切れ・回数上限では routine を失敗にせず、次の見張りへ進みます。
 
-Kata と成果物の定期評価は、SpecDojo 本体リポジトリ内で executor の単段により実行します。GradeSubmission は LLM の reporter を通さず、`grade apply` が executor の marker から機械的に生成します。executor は判定根拠と finding を日本語で書き、その文が正本になります。正本の grade result を保存した後、旧結果から再掲された英語の正本など英語 finding が1件以上ある場合だけ `gemma26-translator` が日本語へ翻訳し、表示用の `message_ja` を更新します。0件なら翻訳の段を流しません。モデルには英語文だけの配列を渡し、件数、各訳文の仮名、元の文と訳文のインラインコードの多重集合の一致をコードで検証します。元にないインラインコードが増えた項目も不合格とし、不合格項目だけを1件ずつ1回再翻訳します。それでも不合格なら正本の英語を表示に使います。翻訳は判定値を変えません。`job-grade-kata` と `job-grade-deliverable` は `grade run` を起動し、条件付きの後続段は持ちません。`job-grade-kata` は `--reference-per-kind` で各文書を同じ種別の `prj-overview` 文書と比較します。`grade run` は翻訳の段を持たないため、上記の英語 finding の翻訳は定期 Job では流れません。変更済み・未評価・段未完了・旧 rubric を横断的に再評価する `rtn-grade-recheck` は `kind: all`、`changed_only: true`、`ungraded: true`、`incomplete: true`、`rubric_outdated: true`、`limit: 15` を入力します。
+#### 1.4.1. 根拠が変わった文書の朝報告
 
-成果物は `rtn-grade-deliverable-recheck` が `job-grade-deliverable` を起動します。Job は `grade run --target deliverable` を実行し、成果物カタログから変更済み・未評価・段未完了・旧 rubric の Markdown 成果物だけを最大10件選びます。評価結果は成果物の最新 grade と成果物ごとの `done_criteria` 詳細へ上書きされるため、実行ごとの review result は増やしません。
+`rtn-trace-stale-report` は、根拠（`evidence_refs`）が変わった文書の一覧を `<execution_path>/reports/trace-stale/` の朝報告に書きます。5 時の `rtn-grade-recheck` の後に置き、夜の grade の `pass` で更新した記録を反映します。
 
-`rtn-grade-deliverable-recheck` は毎日1時、`rtn-grade-recheck` は毎日5時に実行し、いずれも `missed_run: skip` とします。ただし prj-0001 では、これらを含む routine 定義をすべて `enabled: false` にしています（2026-11-28 に agent の利用上限が近いため一時的に止めた旨が定義に残っています）。以下の時刻は有効にしたときの発火時刻です。`rtn-dashboard-refresh` は `action.kind: specdojo` で毎時 `build --only dashboard` を直接起動します（exec の実行ロックを取らないため、grade や register の実行中でも並行して動きます）。`rtn-exec-watch-scan` も同じ形で 30 分ごとに `orchestrator watch-scan` を起動し、止まったものを見張りの記録と朝報告に残し、exec-defaults の `watch.remedies` で選んだ手当てだけを打ちます（[[specdojo:register-operation-guide|登録簿運用ガイド]] の「止まった実行を見張る」「止まった実行に手当てを打つ」）。`watch.diagnosis.by` を設定した場合は、判断が要る止まりの診断案も朝報告へ載せます（[[specdojo:exec-config-guide|exec設定ガイド]] の「判断が要る止まりの診断」）。診断の失敗・時間切れ・回数上限でも routine は成功として終え、次の見張りへ進みます。見張りを `orchestrator watch-pause` で止めている間は、記録も手当てもせず skip として記録します。devcontainer の cron は毎時 `routine run --due` を呼びますが、各 routine の発火時刻は routine 側の cron で決まります。コンテナ停止中の実行枠を日中へ持ち越さず、対話的な register 実行との競合を避けます。
+一覧に出た文書は、変わった根拠と commit を見て、直すなら edit と grade で、直さなくてよいなら `trace confirm <path> --reason <text> --by <name>` で記録を更新します。手順の詳細は [[specdojo:command-reference|コマンドリファレンス]] の「trace stale / trace confirm」を参照します。
 
-`changed_only: true` は、本文の変更に加えて、観点定義の `comparison_sources` で宣言した突き合わせ先（成果物カタログの自身の項目、依存先、Schedule、メンバー定義、ロール定義、RACI、組織定義）の変更も検出します。検出範囲と検出しない変更は `command-reference.md` の `grade` の説明に従います。突き合わせ先の記録（`source_hashes`）を持たない既存の評価は一度だけ変更扱いになるため、導入直後は `rtn-grade-deliverable-recheck` の選択が上限の10件に張り付きます。導入直後は該当する成果物が一度に選ばれ、記録が揃うまで数日かかります。その後は突き合わせ先を変更した日だけ、その突き合わせ先を持つ成果物が選ばれます。現在の宣言では Kata に適用される観点は突き合わせ先を持たないため、`rtn-grade-recheck` の選択は変わりません。
+### 1.5. grade の単段評価
 
-全件再評価の定期経路は持ちません。`rtn-grade-kata` は `enabled: false` のままとし、突き合わせ先の変更による評価の陳腐化は上記の `changed_only` で解消します。観点定義の変更など `changed_only` と `rubric_outdated` のどちらも検出しない変更を反映する場合は、SpecDojo 本体リポジトリでのみ `tools/grade/run-per-document.sh` を選択条件なしで手動実行します。npm package の利用者はこのスクリプトを使えません。Job の件数上限を外すと、全件を1回で評価します。
+Kata と成果物の定期評価は、次の routine が `grade run` を起動する Job へ委譲します。`grade run` の評価の流れ、選択条件の検出範囲、終了コード、再開の仕組みは [[specdojo:command-reference|コマンドリファレンス]] の `grade` を正本とし、ここでは定期実行に固有の設定だけを示します。成果物の grade には project の `catalog_path` が必要です。
 
-`rubric_outdated: true` は、grade result サイドカーの `rubric` が現在の `grade_rubric.id` と異なる文書、または `rubric` の記録がない文書を選びます（`grade list --rubric-outdated`）。ルーブリックを改めたとき（PJR-K351 の `grade-rubric-v2` など）、旧版の結果は score を新版と比べられないため評価し直します。全件を一度に評価し直すと agent の利用上限に達するため、両 routine の既存の件数上限（Kata 15 件、成果物 10 件）の範囲で、夜間の余った利用枠を使って少しずつ進めます。辞書順で上限までを選ぶため、変更済みや未評価の文書と同じ枠を分け合います。評価者は Job の必須入力 `by`（名簿の agent）で指名し、未指定なら `grade run` を起動する前に止まります。rate limit のときの代わりの評価者は `fallback_by` で指定します。手動で評価し直した結果の評価者はそのまま残します。評価し直した文書は `rubric` が現在の版になり、次回以降は選ばれません。
+| routine                         | 発火（Asia/Tokyo） | Job                     | 対象                         | `limit` | `missed_run` |
+| ------------------------------- | ------------------ | ----------------------- | ---------------------------- | ------- | ------------ |
+| `rtn-grade-deliverable-recheck` | 毎日 1 時          | `job-grade-deliverable` | カタログの Markdown 成果物   | 10      | `skip`       |
+| `rtn-grade-recheck`             | 毎日 5 時          | `job-grade-kata`        | Kata の全種別（`kind: all`） | 15      | `skip`       |
+| `rtn-grade-kata`                | 月曜 2 時          | `job-grade-kata`        | rulebook の全件              | なし    | `latest`     |
 
-旧 rubric の結果が残る件数は、次のコマンドの出力行数で数えます。0件になれば、評価し直しは完了です。1日あたり Kata 15 件、成果物 10 件を上限に進めると、残り件数をその上限で割った日数で揃います（ほかの選択条件と枠を分け合う日は延びます）。
+2 つの recheck を `missed_run: skip` とするのは、コンテナ停止中の実行枠を日中へ持ち越さず、対話的な register 実行との競合を避けるためです。
+
+- 停止中の扱い: 有効・停止の状態と理由は、各 `rtn-*.yaml` の `enabled` とコメントで確認します。
+- 評価者: Job の必須入力 `by`（名簿の agent）で指名します。既定値がないため、有効にする前に routine の `inputs` へ `by` があることを確認します。未指定なら `grade run` を起動する前に止まります。rate limit のときの代わりの評価者は `fallback_by` で指定します。
+- 選択条件: 2 つの recheck は `dependency_changed`・`rulebook_changed`・`unreviewed`・`changed_only`・`ungraded`・`incomplete`・`rubric_outdated` をすべて `"true"` にし、該当する文書の和集合を辞書順で `limit` 件まで選びます。`period` は対象期間の表示だけに使い、実行や再開の同一性には使いません。
+- 対象なし: Job の `task.precondition` が同じ条件で先に選択し、処理対象も、連続失敗の上限に達した報告だけの文書も0件なら、job run を作らず routine に `skipped` を返します。
+- 再開: 同じ job run の retry は完了済みの文書を飛ばします。失敗した文書は次の実行枠で失敗段から再試行し、既定で3回続けて失敗すると評価から外して、結果の `retry exhausted:` の行で人手の対応を求めます。
+- 結果の扱い: 完了と失敗の混在（終了コード 2）だけを `partial` として review へ進めます。review は、完了した文書が1件以上あり、失敗した文書を次回の `--incomplete` で再試行できる場合だけ `complete-with-findings` を選べます。全件失敗、rate limit、中断、未開始の文書がある Run は統合せず `waiting` にします。
+
+全件再評価の定期経路は持ちません。`rtn-grade-kata` は `enabled: false` のままとし、日々の再評価は 2 つの recheck が担います。観点定義の変更など、どの選択条件でも検出しない変更を反映する場合は、SpecDojo 本体リポジトリでのみ `tools/grade/run-per-document.sh` を選択条件なしで手動実行します。npm package の利用者はこのスクリプトを使えません。
+
+ルーブリックを改めたときは、全件を一度に評価し直すと agent の利用上限に達するため、`rubric_outdated` により夜間の件数上限の範囲で少しずつ進めます。旧 rubric の結果が残る件数は次のコマンドの出力行数で数え、0件になれば完了です。残り件数を件数上限で割った日数が目安ですが、ほかの選択条件と枠を分け合う日は延びます。
 
 ```bash
-npx tsx src/specdojo.ts grade list --target kata --project prj-0001 --rubric-outdated | wc -l
-npx tsx src/specdojo.ts grade list --target deliverable --project prj-0001 --rubric-outdated | wc -l
+specdojo grade list --target kata --project prj-0001 --rubric-outdated | wc -l
+specdojo grade list --target deliverable --project prj-0001 --rubric-outdated | wc -l
 ```
-
-両 routine では、Job の `task.precondition` が `grade list` を使って、変更済み・未評価・再試行可能な段未完了・旧 rubric の和集合、辞書順、対象種別、件数上限を先に評価します。連続失敗上限に達した文書は `grade state --exhausted` で同じ和集合に加えてから件数上限を適用し、処理対象からは外して report-only 対象にします。処理対象も report-only 対象も0件なら job run、plan、result、evidence を作らず、command と analysis reporter も起動しません。routine はこの結果を `skipped` として受け取り、`routine-state.json` の `last_run` / `last_result` と、cron の場合は `last_scheduled_for` を更新します。
-
-| 段     | agent                                  | 対象と役割                                                    |
-| ------ | -------------------------------------- | ------------------------------------------------------------- |
-| 判定   | 入力 `by` で指名した agent / `machine` | 対象文書を日本語で評価し、正本の判定を確定する                |
-| 表示化 | `gemma26-translator`                   | 英語の finding が残る場合だけ日本語へ翻訳し、表示文を付加する |
-
-Job runnerは、この入口をmaterialize済みの引数で1回起動し、コマンド、終了コード、stdout/stderrをevidenceへ記録します。コマンドが成功した場合だけanalysis reporterが、未完了の段、失敗の切り分け、verdict と score の偏りを判断します。executor（`by`）、対象種別、件数上限はJobの`inputs`から解決します。
-
-`grade run --run-id`にはjob run IDを渡すため、rate limitや中断後に同じjob runをretryすると完了済みの処理を飛ばして再開します。通常の agent / apply 失敗は `<execution_path>/grade/pipeline/` に完了段、失敗段、本文ハッシュ、連続失敗回数を保存します。次の日次実行枠でも本文ハッシュが同じなら失敗段から再開し、本文が変われば古い到達状況を使わず1段目から評価します。保存済み state の `stage_total` が現在の構成と異なる場合は、古い grade の日時にかかわらず完了扱いへ移行せず、state を削除して1段目から再評価します。rate limit は失敗回数に数えません。既定で同じ段が3回連続失敗すると再試行から外し、結果の `retry_exhausted` 行で人手対応を報告します。`period`は対象期間の表示だけに使い、実行や再開の同一性には使いません。
-
-Job Definition は `task.command` から `grade run` を起動し、終了コードを保存してそのまま Job runner へ返します。`grade run` は全件完了を0、完了文書と失敗文書の混在を2、全件失敗を1、rate limitを75で返します。grade Jobは`partial_exit_code: 2`を宣言するため、2だけが`partial`になりanalysis reporterとreviewへ進みます。Jobは0と2のどちらでも`grade run`のstdout・stderrをcommand evidenceへ記録します。reviewは、`passed`が1件以上あり、`failed`の文書と失敗段がpipeline stateへ記録され次回の`--incomplete`で再試行できる場合だけ`complete-with-findings`を選べます。全件失敗、rate limit、中断、未開始文書があるRunは統合せず`waiting`にします。
 
 ## 2. due判定と実行
 
-最終実行時刻と結果は端末側の `routine-state.json` に記録され、`interval`（`30m` / `6h` / `1d` / `1w` 形式）が経過したものを due と判定します。配列 action の場合は段別結果も同じ state に記録します。多重起動は同じ保存先の lock で防ぎます。
+最終実行時刻と結果は端末側の `routine-state.json` に記録され、`interval` が経過したもの、または `trigger.cron` の未実行の回があるものを due と判定します。配列 action の場合は段別結果も同じ state に記録します。多重起動は同じ保存先の lock で防ぎます。
 
 実行履歴は同じ保存先の `routine-runs.jsonl` へ1実行1行で追記します。各行は `routine_id`、`scheduled_for`、`started_at`、`completed_at`、`result`、`job_run_ids` を持ち、`docs/specdojo/schemas/v1/routine-run.schema.yaml` に従います。最新状態は due 判定、追記履歴は dashboard の日別実績表示に使います。
 
 保存先は `$XDG_STATE_HOME/specdojo/<repository-key>/routines/<path-key>/`、環境変数が未設定または相対パスなら `~/.local/state/specdojo/` 以下です。repository key は Git 共通ディレクトリの実パス（Git がなければリポジトリの実パス）、path key はリポジトリからの routine 定義の相対パスの SHA-256 です。linked worktree 間で共有し、別リポジトリ・別 routine ツリーを分離します。`where routine` で実際のパスを確認できます。初回の `routine list`・通常実行・dashboard 集計時に旧 `generated/` の状態と履歴をコピーし、新しいファイルがあれば上書きしません。旧ファイルは復旧用に残しますが以後は参照しません。移行前に旧版の routine プロセスを停止してください。別端末へ状態を引き継ぐ場合はこの保存先を別途コピーします。
 
-routine 自身が Git に残すのは、結果が `failure` かつ関連 job run ID が空の実行だけです。`<execution-path>/routines/failures/<routine-id>/<UTC>-<乱数>.json` に履歴と同じ項目と `run_id`（ファイル名と同じ）を書き、理由を伏せ字処理したうえで、そのファイルだけを commit します。job run があればその記録を診断に使います。成功・skip・無変更の履歴は端末側にだけ保存し、dashboard も同じ状態・履歴を参照します。lock は文書ツリー外にあり、`.gitignore` の追加設定は不要です。
+結果が `failure` で関連 job run ID が空の実行だけは、手元の診断用に `<execution-path>/routines/failures/<routine-id>/<UTC>-<乱数>.json` を残します。履歴と同じ項目と `run_id`（ファイル名と同じ）を書き、理由は伏せ字処理します。この記録は commit しないため、`config init` が示す `.gitignore` の除外に含めます。job run があればその記録を診断に使います。成功・skip・無変更の履歴は端末側にだけ保存し、dashboard も同じ状態・履歴を参照します。lock は文書ツリー外にあるため、除外の設定は不要です。
 
 単一オブジェクトの `action.kind`、配列の各要素の `kind` とも `job` と `specdojo` を受け付けます。`specdojo` は「exec を経由しない specdojo action」のとおり job run を作りません。`job` の場合、routine は `job-*.yaml` から一意な job run を生成して `exec run --job` へ委譲し、コマンド、入力の型・値域、冪等キーは Job Definition が担います。旧 `register` / `exec-auto` / `exec-resume` / `exec-cycle` kind は 2026-09-09 に廃止し、同等の command Job へ移行しました。
 
@@ -269,7 +282,7 @@ specdojo routine run --project <project-id> --id rtn-daily-register-sweep
 specdojo routine run --project <project-id> --due --dry-run
 ```
 
-各 action は委譲先へ `--if-busy skip` を渡します。同じ project の `exec run` または `exec resume` が動作中なら待機せず、次のように記録して終了します。単一の routine 実行内では再試行せず、次の `routine run --due` に委ねます。
+`kind: job` の action は、委譲先へ `--if-busy skip` を渡します（`kind: specdojo` には渡しません）。同じ project の `exec run` または `exec resume` が動作中なら待機せず、次のように記録して終了します。単一の routine 実行内では再試行せず、次の `routine run --due` に委ねます。
 
 ```text
 [routine] skipped rtn-daily-register-sweep: job action skipped
@@ -278,20 +291,20 @@ specdojo routine run --project <project-id> --due --dry-run
 
 別の run の lock による skip（busy）は済んだ回として扱いません。cron の routine は `missed_run` が `latest` または `all`（省略時を含む）なら `last_scheduled_for` を進めず、空いた次の `routine run --due` でその回を流し直します。`latest` で新しい回が既に来ていれば新しい回だけを流します。`all` で同じ実行内に後の回が残っていても、busy の回より後は流さず次に回します。interval の routine は `busy_skip_count` が正の間、interval の経過を待たずに次の回で due になります。続いた busy skip が 24 回（毎時の `routine run --due` でおよそ 1 日）を超えたら、その回を済んだ回として扱い、`last_reason` と履歴の `reason` に上限到達を残します。`missed_run: skip` の cron、Job precondition の skip、失敗の回は従来どおり流し直しません。履歴の各行には skip の内訳を `skip_reason`（`busy` / `precondition` / `lease`）で、流し直し待ちを `retry_pending: true` で、`routine run --force` で取り合いを飛ばした回を `forced: true` で残し、`routine status` で状態と直近の履歴を確認できます。
 
-`routine-state.json` の `last_result` は、実行開始時に `running` が記録され、実行完了時に `success`、`partial`、`failure`、`skipped` のいずれかへ更新されます。実行中は前回の結果や理由を残さず、`routine list` の最終実行の欄には `(running)` と表示されます（例: `2026-10-15T21:00:03Z (running)`）。実行プロセスの異常終了などにより `running` の表示が残った場合でも、次回の due 判定は `last_run` の時刻（cron の場合は `last_scheduled_for`）に基づいて判定されるため、次回の実行機会には影響しません。`partial` は完了分の統合と失敗分の再試行待ちが混在する状態であり、`routine list` では `(partial)` と表示されます。`skipped` は project busy または Job precondition の skip を表し、failure 件数や終了コードへ加算されません。内訳は `routine-state.json` の `last_skip_reason` に残ります。`routine list` では最終実行時刻の後ろに `(skipped)` と表示されます。
+`routine-state.json` の `last_result` は、実行開始時に `running` が記録され、実行完了時に `success`、`partial`、`failure`、`skipped` のいずれかへ更新されます。実行中は前回の結果や理由を残さず、`routine list` の最終実行の欄には `(running)` と表示されます（例: `2026-10-15T21:00:03Z (running)`）。実行プロセスの異常終了などにより `running` の表示が残った場合でも、次回の due 判定は `last_run` の時刻（cron の場合は `last_scheduled_for`）に基づいて判定されるため、次回の実行機会には影響しません。`partial` は完了分の統合と失敗分の再試行待ちが混在する状態であり、`routine list` では `(partial)` と表示されます。`skipped` は failure 件数や終了コードへ加算されません。内訳（履歴の `skip_reason` と同じ `busy` / `precondition` / `lease`）は `routine-state.json` の `last_skip_reason` に残ります。`routine list` では最終実行時刻の後ろに `(skipped)` と表示されます。
 
 ### 2.1. devcontainerでのcron設定
 
-このリポジトリのdevcontainerでは、`.devcontainer/specdojo-routine.cron`をcron設定のテンプレートとして管理します。コンテナ起動時に`.devcontainer/post-start.sh`がワークスペースの絶対パスを埋め込み、`/etc/cron.d/specdojo-routine`へ登録してcronを起動します。これはユーザーcrontabではないため、`crontab -l`には表示されません。
+SpecDojo を開発するプロジェクトリポジトリ（`prj-0001` を置くリポジトリ）の設定例です。本書を置く CLI のリポジトリには、次のファイルはありません。プロジェクトリポジトリの`.devcontainer/specdojo-routine.cron`をcron設定のテンプレートとして管理し、コンテナ起動時に`.devcontainer/post-start.sh`がワークスペースの絶対パスを埋め込み、`/etc/cron.d/specdojo-routine`へ登録してcronを起動します。これはユーザーcrontabではないため、`crontab -l`には表示されません。
 
-現在のテンプレートは、devcontainerが稼働している間、`prj-0001`のdueなroutineを毎時0分（Asia/Tokyo）に確認します。どの routine がどの時刻に動くかは各 `rtn-*.yaml` の cron で決まり、成果物評価は1時、Kata の再評価（`rtn-grade-recheck`）は5時、dashboard 更新は毎時です（週次の `rtn-grade-kata` は月曜2時）。
+現在のテンプレートは、devcontainerが稼働している間、dueなroutineを毎時0分（Asia/Tokyo）に確認します。対象は`.specdojo/specdojo.config.json`の`current_project`（`prj-0001`）で、どの routine がどの時刻に動くかは各 `rtn-*.yaml` で決まります。次は抜粋で、`SHELL`・`PATH` などの環境変数の行は省いています。
 
 ```cron
 TZ=Asia/Tokyo
 CRON_TZ=Asia/Tokyo
 
 */5 * * * * node /usr/bin/date -u +\%Y-\%m-\%dT\%H:\%M:\%SZ > __WORKSPACE_DIR__/logs/routine-cron-heartbeat.log
-0 * * * * node cd __WORKSPACE_DIR__ && /usr/local/bin/node dist/specdojo.js routine run --project prj-0001 --due >> logs/routine-exec-cycle.log 2>&1
+0 * * * * node cd __WORKSPACE_DIR__ && node_modules/.bin/specdojo routine run --due >> logs/routine-exec-cycle.log 2>&1
 ```
 
 登録内容と稼働状態は次のコマンドで確認します。
@@ -317,15 +330,19 @@ tail -n 100 logs/routine-exec-cycle.log
 cat logs/routine-cron-heartbeat.log
 ```
 
-`post-start.sh` は cron の起動直後の status 確認に失敗した場合、その失敗を無視せず終了します。起動後の停止は `routine-exec-cycle.log` だけでは「due 対象なし」と区別できないため、`routine-cron-heartbeat.log` の最終時刻が10分以上更新されていないことを検知条件にします。devcontainerが停止している時刻のcronは実行されません。また、外部cronの起動時刻とroutine定義の`trigger.cron`は独立した設定です。特定時刻に確実にdue判定を行う構成では、`.devcontainer/specdojo-routine.cron`と対象の`rtn-*.yaml`で時刻・タイムゾーンを一致させます。プロジェクトIDや実行時刻を変更する場合は両方を更新し、コンテナを再起動して`post-start.sh`による再登録後に上記コマンドで確認します。
+`post-start.sh` は cron の起動直後の status 確認に失敗した場合、その失敗を無視せず終了します。起動後の停止は `routine-exec-cycle.log` だけでは「due 対象なし」と区別できないため、`routine-cron-heartbeat.log` の最終時刻が10分以上更新されていないことを検知条件にします。devcontainerが停止している時刻のcronは実行されません。また、外部cronの起動時刻とroutine定義の`trigger.cron`は独立した設定です。特定時刻に確実にdue判定を行う構成では、`.devcontainer/specdojo-routine.cron`と対象の`rtn-*.yaml`で時刻・タイムゾーンを一致させます。対象の project は`current_project`で変えるか、テンプレートの`routine run`に`--project <project-id>`を加えて指定します。テンプレートを変更した場合は、コンテナを再起動して`post-start.sh`による再登録後に上記コマンドで確認します。
 
 ## 3. 実行経路への委譲
 
-routine 自体は実行機構を持たないトリガー層です。何を実行するかは `action.job` の Job Definition に委ねられ、状態追跡も Job が呼ぶ schedule 実行または register 実行の規則に従います。routine は発火結果として `last_run` と `last_result`、配列 action では `last_action_results` を記録します。
+状態追跡は、Job が呼ぶ schedule 実行または register 実行の規則に従います。routine は発火結果として `last_run` と `last_result`、配列 action では `last_action_results` を記録します。
+
+- 実行経路の比較は [[specdojo:exec-operation-guide|exec運用ガイド]] を参照してください。
+- routine と Job の責務の切り分け基準は [[specdojo:job-definition-standard|Job定義標準]]、週報や変更文書の翻訳のように期間・revision ごとの job run を作る仕組みは [[sysd-job-execution|Job実行設計]] を参照してください。
+- 夜間実行での routine・Job・`orchestrator night` の役割と手動実行との使い分けは [[specdojo:register-operation-guide|登録簿運用ガイド]] の「完了条件を承認して夜間 queue に入れる」を参照してください。
 
 ### 3.1. 既存項目の再探索と実行単位の反復
 
-次の2種類を区別します。
+次の4種類を区別します。
 
 | 種類                 | 例                                      | 現行routineでの扱い                  |
 | -------------------- | --------------------------------------- | ------------------------------------ |
