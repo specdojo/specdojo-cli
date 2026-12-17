@@ -37,7 +37,7 @@ Ryu Guide
 | `approach` にかかわらず適用する参照の共通原則                        | 本ガイド `参照の共通原則`                                                 |
 | 型メンテナンス（`*-maintenance`）の進め方                            | 本ガイド `型メンテナンスの進め方`                                         |
 | review でどこまで型に照らすか                                        | 本ガイド `review への適用`                                                |
-| kata そのものを agent の段でレビューする方法                         | [[specdojo:kata-guide\|型の活用ガイド]] の `kata を agent でレビューする` |
+| 型そのものを agent の段でレビューする方法                            | [[specdojo:kata-guide\|型の活用ガイド]] の `kata を agent でレビューする` |
 
 ## 2. 整備状況に応じた進め方（approach）
 
@@ -91,42 +91,55 @@ flowchart TD
 
 `draft` と `fully-guided` は、未作成または下書き段階の成果物を段階的に仕上げるために組み合わせて使います。基本の流れは、雛形 → 人が文脈を記入 → `draft` → `fully-guided` → `condense` → review → `finalize`（人）です。
 
-| 観点                    | `draft`（下書き）                                                              | `fully-guided`（磨き込み）                                                 |
-| ----------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
-| 目的                    | 文脈で任された調査・技術選定を行い、下書きを作成する                           | 既存の草案を型に適合させ、構造・用語・整合性を磨き込む                     |
-| 根拠のない具体化        | **任された範囲に限り解除**。外部情報（Web や公式資料）を調べて値を決めてよい   | **厳格に禁止**。宣言された文書で裏付けが取れる範囲のみ修正・補完する       |
-| 外部調査・選定          | 行う。選定した値は成果物内で「提案」として示し、出典と選定理由を result に残す | 行わない。新たな外部探索や独自選定はせず、既存記述を整理する               |
-| template の参照         | 参照する（雛形から章構成や初期記述を起こす）                                   | 参照しない（既に草案があるため型のみ参照）                                 |
-| 文脈の目印 `_CONTEXT_:` | 指示を本文へ反映したら目印を削除し、元の指示と選定内容を result に写す         | 反映・削除しない。残存している指示は未決論点（_TODO_）として result に残す |
-| 主な適用タイミング      | 成果物の新規作成時、技術スタックや方式の調査・選定を agent に委任する段        | `draft` による草案作成後、または既存成果物の改訂・品質向上を行う段         |
+| 観点                    | `draft`（下書き）                                                              | `fully-guided`（磨き込み）                                                   |
+| ----------------------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
+| 目的                    | 文脈で任された調査・技術選定を行い、下書きを作成する                           | 既存の草案を型に適合させ、構造・用語・整合性を磨き込む                       |
+| 根拠のない具体化        | **任された範囲に限り解除**。外部情報（Web や公式資料）を調べて値を決めてよい   | **厳格に禁止**。宣言された文書で裏付けが取れる範囲のみ修正・補完する         |
+| 外部調査・選定          | 行う。選定した値は成果物内で「提案」として示し、出典と選定理由を result に残す | 行わない。新たな外部探索や独自選定はせず、既存記述を整理する                 |
+| template の参照         | 参照する（雛形から章構成や初期記述を起こす）                                   | 参照しない（既に草案があるため型のみ参照）                                   |
+| 文脈の目印 `_CONTEXT_:` | 指示を本文へ反映したら目印を削除し、元の指示と選定内容を result に写す         | 反映・削除しない。残存している指示は未決論点（`_TODO_`）として result に残す |
+| 主な適用タイミング      | 成果物の新規作成時、技術スタックや方式の調査・選定を agent に委任する段        | `draft` による草案作成後、または既存成果物の改訂・品質向上を行う段           |
 
 ### 2.4. 文脈の置き場所の使い分け
 
 文脈（前提・制約・調査委任の指示）を agent に渡す場所には、成果物内の `_CONTEXT_:`、個票の `入力`（`--input`）、カタログの `brief` の 3 つがあります。それぞれの特徴と適した用途に応じて使い分けます。
 
-| 置き場所                   | 指定方法                                                                                       | 特徴と適した用途                                                                                                                                            | ライフサイクル・反映先                                                                                     |
-| -------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| 成果物内の `_CONTEXT_:`    | 成果物の対象段落の先頭に `_CONTEXT_:` と記述（文書全体なら先頭章、特定項目なら該当見出し直下） | 特定の章や構成に局所化した指示、雛形を確認しながらその場で書き込みたい前提・調査指示                                                                        | `draft` が本文反映後に削除して result に記録。`finalize` 時や `status: ready` で残っていれば lint で error |
-| 個票の `入力`（`--input`） | `register add` / `register update` の `--input <text>` で指定                                  | オーケストレーターや人との対話から得た前提、単発の制約、調査・選定の委任範囲。成果物ファイルを開かずに起票時に渡したい文脈                                  | 個票の「入力」節に記録され、register 経由の plan に前提として展開される                                    |
-| カタログの `brief`         | カタログ（`dct-*.yaml`）の成果物定義に `brief: \|` で記述                                      | プロジェクトや成果物群全体で継続して渡したい共通前提（採用技術スタック、基盤条件など）。複数成果物で YAML アンカー（`&anchor` / `*anchor`）による共有が可能 | カタログに保持され、schedule と register の両経路の plan に一貫して前提として展開される                    |
+| 置き場所                   | 指定方法                                                                                       | 特徴と適した用途                                                                                                                                            | ライフサイクル・反映先                                                                                                                                          |
+| -------------------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 成果物内の `_CONTEXT_:`    | 成果物の対象段落の先頭に `_CONTEXT_:` と記述（文書全体なら先頭章、特定項目なら該当見出し直下） | 特定の章や構成に局所化した指示、雛形を確認しながらその場で書き込みたい前提・調査指示                                                                        | `draft` が本文反映後に削除して result に記録。残っていれば `finalize` 系では人が承認せず差し戻し、`status: ready` では `lint:fm` で error                       |
+| 個票の `入力`（`--input`） | `register add` / `register update` の `--input <text>` で指定                                  | オーケストレーターや人との対話から得た前提、単発の制約、調査・選定の委任範囲。成果物ファイルを開かずに起票時に渡したい文脈                                  | 個票の「入力」節に記録され、指定時のみ register 経由の plan に前提として展開される                                                                              |
+| カタログの `brief`         | カタログ（`dct-*.yaml`）の成果物定義に `brief: \|` で記述                                      | プロジェクトや成果物群全体で継続して渡したい共通前提（採用技術スタック、基盤条件など）。複数成果物で YAML アンカー（`&anchor` / `*anchor`）による共有が可能 | カタログに保持され、指定時のみ schedule / register 両経路の `draft`（edit）と `fully-guided`（edit / review）の plan に展開される（他 `approach` には載らない） |
 
 #### 2.4.1. 文脈を渡して作成する具体例（TSD の技術選定）
 
 たとえば、技術スタック詳細定義（TSD）を「静的サイトで主流の技術スタックで書く」と指示して作成する場合、文脈の置き場所によって次のように渡します。
 
 - **カタログの `brief` で渡す場合（プロジェクト共通の前提）**:
-  Web サイト構築プロジェクトで、サイト全体の技術方針として静的サイト構成を採用することがあらかじめ決まっている場合、カタログの成果物エントリに `brief` として定義します。
+  サイト全体の技術方針として静的サイト構成が決まっている場合、カタログ（`dct-*.yaml`、構造と必須項目は [[specdojo:dct-rulebook|成果物カタログ（ドメイン別）作成ルール]] を参照）の `groups[].deliverables[]` に `brief` を定義します。
 
   ```yaml
-  specdojo:
-    id: prj-0001:cxd-specdojo
-    # ...
-    deliverables:
-      - id: tsd-frontend-site
-        name: "フロントエンド技術スタック詳細定義"
-        rulebook: specdojo:tsd-rulebook
-        brief: |
-          静的サイト構成を採用する。主流の技術スタック（Astro 等）を基本とし、ビルド性能と拡張性を重視する。
+  id: prj-0001:dct-architecture
+  type: project
+  status: draft
+  title: 成果物カタログ（アーキテクチャ）
+  rulebook: specdojo:dct-rulebook
+  project_id: prj-0001
+  domain: architecture
+  base_path: /docs/ja/projects/prj-0001/architecture
+  groups:
+    - deliverables:
+        - local_id: tsd-frontend-site
+          name: フロントエンド技術スタック詳細定義
+          kind: work
+          overview: フロントエンドの採用技術と設定方針を定義する
+          brief: |
+            静的サイト構成を採用する。主流の技術スタック（Astro 等）を基本とし、ビルド性能と拡張性を重視する。
+          path: tsd-frontend-site.md
+          rulebook: specdojo:tsd-rulebook
+          done_criteria:
+            - text: 採用技術と選定理由が確認できること
+              roles: [ARC]
+              viewpoint: vp-arc-technical-constraints
   ```
 
 - **個票の `入力`（`--input`）で渡す場合（対話からの委任指示）**:
@@ -171,29 +184,42 @@ flowchart TD
 
 ### 2.5. 参照の共通原則
 
-`approach` にかかわらず適用する原則です。
+成果物の作成・更新での参照範囲、既存記述の扱い、新規具体化の条件は次のとおりです。`freeform` を除き、plan 未宣言のプロジェクト文書は独自に探索しません。
 
-- 書き方の矛盾時の優先: `draft` / `fully-guided` は rulebook（規約）を優先し、template の章構成が食い違っても rulebook を正とします。`recipe-guided` は rulebook を参照範囲に含めないため recipe を優先します。
-- 参照範囲: `fully-guided` は宣言された文書だけを参照します。対象成果物、rulebook / 併せて適用する rulebook / recipe / sample、`depends_on` 成果物、対象成果物 frontmatter の `based_on`、`project_context`、個票の `入力`、カタログの `brief` を含み、未宣言の文書や外部の情報は探索しません。`入力` と `brief` は未指定なら plan に載りません。`draft` はこれらに template・成果物内の文脈・任された調査に必要な出典つき外部情報を加えます。`recipe-guided` および未指定では、対象成果物に紐づく型・`depends_on` 成果物・プロジェクトコンテキスト（→ [[specdojo:waza-guide|技の全体ガイド]]）に限定し、他のプロジェクト文書を独自に探索しません。`freeform` は類似実例やプロジェクト文脈を参照するため対象外です。
-- edit の実装の根拠: `draft` / `fully-guided` / `recipe-guided` は、plan に展開されたカタログの `evidence_refs` も読み取り専用で参照します。`recipe-guided` では個票の `入力` も参照します。実装は現在動作の事実、rulebook（`recipe-guided` では recipe）は書き方、`depends_on` と個票の `入力` は意図された仕様の根拠です。承認根拠のない乖離は意図された仕様を保持して result に記録し、実装から業務判断や将来方針を推測しません。実装の根拠は `targets`・変更許可範囲・commit 対象に含めません。`evidence_refs` 未指定やカタログなしだけでは異常終了しません。
-- edit の未作成の依存: 上記 3 approach の plan は、未作成の `depends_on` を wikilink ではなくインラインコードと「未作成」で示します。未作成だけでは止めず、内容を推測せず _TODO_ / _ASSUMPTION_ と不足する根拠・次のアクションを残します。review や `condense` など他 approach の参照方針は変わりません。
-- 既存記述の尊重: `fully-guided` / `recipe-guided` および未指定では既存記述を尊重し、`depends_on` の最新の決定と矛盾する箇所、および参照範囲に含む型に適合しない箇所（rulebook を参照範囲に含む `fully-guided` / 未指定では、rulebook の必須要素の欠落・禁止事項への抵触・章構成の不適合）のみ最小限を修正し、不足は加筆・補強します。型への適合は内容の全面書き換えではなく、既存記述を保持したままの章立ての移し替えと必須要素の補完として行います。あわせて、同一成果物内で重複している記述は正本を1箇所に定めて統合し、参照範囲に含む型の必須要素にも `done_criteria` にも寄与しない記述は削除します（rulebook を参照範囲に含む `fully-guided` / 未指定では rulebook の必須要素が基準）。統合・削除は既存記述の尊重の例外であり、判断根拠を result に記録することで担保します。`freeform` は対象外です。上記のいずれにも該当しない場合（完成度・整合性・読みやすさの向上など）は、それだけを理由に修正しません。rulebook が複数の構成を許容している場合（例: 領域単位・グループ単位のいずれの粒度も認める場合）、他章との見た目の整合を理由により詳細な構成へ書き換えません。
-- 根拠のない具体化の禁止: `freeform` と `draft` の文脈で任された範囲を除き、ファイルパス・コマンド・設定値など実装や設定の実態を示す記述を新たに書き加える場合、参照範囲の文書（rulebook / recipe / `depends_on` 成果物・プロジェクトコンテキスト、`fully-guided` ではさらに `based_on`・個票の `入力`・カタログの `brief`、`retrofit` と上記 3 approach の edit では `evidence_refs`）で裏付けが取れる場合に限ります。既存記述が曖昧・不完全でも、裏付けが無ければ完成度を上げる目的だけで断定的に具体化しません。`draft` では任された範囲に限って調べて値を決め、成果物に「提案」と示し、出典と選定理由を result に残します。任されていない範囲や裏付けの無い箇所は _TODO_ / _ASSUMPTION_ として論点を残します。品質上の根拠不足は grade が該当 viewpoint の level と finding で評価し、review はその評価を付け直しません。
+| `approach`      | 参照範囲                                                                                                                                                                                                                   | 既存記述の扱い                                                                     | 新規の具体化（パス・コマンド・設定値など）                                                   |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `draft`         | 対象成果物、宣言された型（template 含む）、`depends_on`、`based_on`、`project_context`、個票の `入力`、カタログの `brief`、成果物内の `_CONTEXT_:`、edit の `evidence_refs`、任された調査に必要な出典つき外部情報          | 未作成なら template を骨組みにし、既存の下書きがあれば尊重して加筆する             | 任された範囲に限り外部調査で値を決め、成果物に「提案」と示して出典・選定理由を result に残す |
+| `fully-guided`  | 対象成果物、宣言された rulebook（併せて適用する rulebook 含む）・recipe・sample、`depends_on`、`based_on`、`project_context`、個票の `入力`、カタログの `brief`、edit の `evidence_refs`（template・外部情報は参照しない） | 既存記述を尊重し、下記の修正条件・例外に当たる箇所だけ変更する                     | sample を除く参照範囲で裏付けが取れる場合に限る                                              |
+| `recipe-guided` | 対象成果物、recipe、`depends_on`、`project_context`、個票の `入力`、edit の `evidence_refs`（`brief` は展開されない）                                                                                                      | 既存記述を尊重して不足を加筆し、修正は `depends_on` の最新決定と矛盾する箇所に限る | 参照範囲で裏付けが取れる場合に限る                                                           |
+| 未指定          | 対象成果物、存在するすべての型（template 含む）、`depends_on`、`project_context`（→ [[specdojo:waza-guide\|技の全体ガイド]]）                                                                                              | `fully-guided` と同じ修正条件・例外を適用する                                      | sample・template を除く参照範囲で裏付けが取れる場合に限る                                    |
+| `freeform`      | `depends_on`、プロジェクト文脈、類似成果物の実例、必要に応じた出典つき外部情報                                                                                                                                             | `depends_on` や文脈と矛盾・陳腐化した記述を破棄し、有効な記述を活かして加筆する    | 類似実例・プロジェクト文脈・出典つき外部情報を根拠に記述する                                 |
+
+共通して適用する原則は次のとおりです。
+
+- 書き方の矛盾時の優先: `draft` / `fully-guided` / 未指定は rulebook（規約）を優先し、template の章構成が食い違っても rulebook を正とします。`recipe-guided` は rulebook を基準に含めないため recipe を優先します。
+- edit の実装の根拠と未作成の依存: `draft` / `fully-guided` / `recipe-guided` の edit は `evidence_refs` を読み取り専用で参照します（`targets`・変更範囲・commit 対象外。未指定・カタログなしでは異常終了しない）。実装は現在動作の事実、rulebook（`recipe-guided` では recipe）は書き方、`depends_on` と個票の `入力` は意図された仕様の根拠です。未承認の乖離は意図された仕様を保持して result に記録し、実装から業務判断や将来方針を推測しません。未作成の `depends_on` は plan にインラインコードと「未作成」で示し、異常終了せず `_TODO_` / `_ASSUMPTION_` と不足する根拠・次のアクションを残します。review や他 `approach` の参照方針は変わりません。
+- 既存記述の尊重（`fully-guided` / 未指定の条件と例外）:
+  - 修正する条件: `depends_on` の最新決定と明確に矛盾する箇所、および rulebook の必須要素の欠落・禁止事項への抵触・章構成の不適合だけを最小限修正し、不足を加筆・補強します。型への適合は全面書き換えではなく、既存記述を保持した章立ての移し替えと必須要素の補完で行います。
+  - 例外（統合・削除）: 同一成果物内の重複記述は正本を 1 か所に定めて統合し、rulebook の必須要素にも `done_criteria` にも寄与しない記述は削除して、判断根拠を result に記録します（`recipe-guided` は統合・削除の対象外）。
+  - 修正しない条件: 完成度・整合性・読みやすさの向上だけを理由には修正しません。rulebook が複数の構成（領域単位・グループ単位など）を許容する場合も、他章との見た目の整合を理由により詳細な構成へ書き換えません。
+- 根拠のない具体化の禁止:
+  - 裏付けの条件: 表の条件（`retrofit` は `evidence_refs` を含む）で裏付けが取れない場合、既存記述が曖昧・不完全でも、完成度向上の目的だけで断定的に具体化しません（sample は形式の参考に限る）。
+  - 未確定箇所の扱い: `draft` の委任外や裏付けの無い箇所は `_TODO_` / `_ASSUMPTION_` で論点を残します。品質上の根拠不足は grade が該当 viewpoint で評価し、review は評価を付け直しません。
 - 判断根拠の記録: 参照した文書・しなかった文書とその理由を成果物または result に残します（特に `recipe-guided` / `freeform`）。後から型を整備する材料になります。
 - 判定基準の優先: `done_criteria` と grade 結果が判定基準を示す場合はそれらを優先します。本原則は、判定基準だけでは読み取れない「どこまで参照に照らすか」を補います。
-- 前提・概要・判定基準の使い分け: カタログの `overview`（成果物の目的を1文で表す概要）、`brief`（成果物の外から継続して渡す技術スタックや制約などの前提）、`done_criteria`（成果物が満たすべき検証可能な完了条件）を明確に区別します。`brief` は schedule / register 両経路の plan に前提として展開され、未指定なら plan に載りません。複数の成果物で前提を共有する場合は YAML アンカー（`&anchor` / `*anchor`）を活用できます。前提を完了条件に混同せず、検証可能な基準だけを `done_criteria` に記載します。
+- 前提・概要・判定基準の使い分け: カタログの `overview`（目的を 1 文で表す概要）、`brief`（外から渡す共通前提。展開対象と共有方法は `文脈の置き場所の使い分け` を参照）、`done_criteria`（検証可能な完了条件）を区別し、前提を混同せず検証可能な基準だけを `done_criteria` に記載します。
 
 ### 2.6. 成果物カタログなしで進める
 
-register からの `draft`・`fully-guided`・`condense`・`recipe-guided`・`freeform`・`retrofit`・`bootstrap`・`finalize`・`bootstrap-finalize` は、カタログなしでも使えます。既存成果物は `--target <doc-id>` を文書索引で引き、frontmatter の `specdojo.rulebook` を起点に kata を辿ります。`condense` は既存成果物に限ります。新規成果物は `register add`・`register update` の `--target-path` と `--target-rulebook` にパスと rulebook ID を明示します。個票へ保存する名前は `target_path` と `target_rulebook` です。既存文書と指定が矛盾した場合は停止します。
+register からの `draft`・`fully-guided`・`condense`・`recipe-guided`・`freeform`・`retrofit`・`bootstrap`・`finalize`・`bootstrap-finalize` は、カタログなしでも使えます（`cross-deliverable-dedup` はカタログ必須）。既存成果物は文書索引と frontmatter の `specdojo.rulebook` から型を辿り、新規成果物は起票時にパスと rulebook ID を指定します。
 
-カタログの `done_criteria` はないため、個票の完了条件と rulebook を完了基準にします。`fully-guided` には `not-needed` を除く kata 一式、`recipe-guided` には recipe が必要で、不足すると起票時に停止します。`retrofit` では調べる実装のパスを個票に明記します。
+カタログの `done_criteria` はないため、個票の完了条件と rulebook を完了基準にします。`approach` ごとの条件は次のとおりです。
 
-`bootstrap` は kata の不足を許容し、パスと新規 rulebook ID、設定の `kata_authority` を必須とします。既存 rulebook は拒否します。rulebook ID の `-rulebook` より前の部分を共通の名前にして recipe・sample・template の ID を導出し、`docs/ja/specdojo/<kind>s/<kata_authority>/` の未作成候補を plan に載せます。作成した rulebook は成果物の `specdojo.rulebook` に記入します。
+- `fully-guided` には `not-needed` を除く型一式、`recipe-guided` には recipe が必要で、不足時は起票を拒否します。`condense` は既存成果物に限ります。`retrofit` は調査する実装のパスを個票に明記します。
+- `bootstrap` は型の不足を許容し、新規 rulebook ID と設定の `kata_authority` から未作成の型候補を plan に展開し、作成した rulebook を成果物の `specdojo.rulebook` に記入します。
+- `finalize` と `bootstrap-finalize` は既存文書だけを対象とし、個票の完了条件をチェック表にして、前者は成果物、後者は成果物と frontmatter から辿る型一式を人が確定します。
 
-`finalize` と `bootstrap-finalize` の対象は既存文書だけです。個票の完了条件をチェック表にし、`finalize` は成果物、`bootstrap-finalize` は成果物と frontmatter から辿る kata 一式を人が確定します。
-
-`cross-deliverable-dedup` はカタログの成果物群を対象にするため、引き続きカタログが必要です。カタログ設定済みの対象は従来の宣言を優先し、未登録の対象に限りパスと rulebook を両方明示した場合だけ上記の解決を使います。具体的な起票例は [[specdojo:quick-start-guide]]、オプションは [[specdojo:command-reference]] を参照してください。
+起票例は [[specdojo:quick-start-guide|Quick Start ガイド]]、指定オプション・保存項目・検証と解決の規則は [[specdojo:command-reference|CLIコマンドリファレンス]] の `register` を参照してください。
 
 ## 3. 型メンテナンスの進め方
 
@@ -203,15 +229,13 @@ register からの `draft`・`fully-guided`・`condense`・`recipe-guided`・`fr
 
 メンテナンスのタスクでは、対象の型を「見直す対象」として扱い、複数の成果物・review result・対象領域の慣行を根拠に妥当性を見直します。対象の型に finding がある場合は、finding の message と同じ viewpoint の判定根拠から指摘の根拠となる規範を特定し、紐づく rulebook / recipe / sample / template や執筆標準も必要な根拠として読みます。たとえば rulebook との構成不整合を指摘する finding では、成果物の有無にかかわらず rulebook を正として照合します。
 
-成果物の grade は、すべての観点の finding に原因 `cause` を付けます。原因は `document`、または Kata の種類と箇所を持つ `kata` です。Kata の箇所を根拠として示せない場合と、原因を持たない旧結果は `document` として扱います。Kata そのものの grade には原因を付けません。項目の形は [[specdojo:command-reference]] の grade の説明を参照してください。
+手入れの edit plan は、対象の型自身の指摘に加え、`成果物から届いた Kata が原因の finding` 節に、rulebook 宣言からその型を辿れる成果物の指摘を取り込みます。成果物の grade が finding に付けた原因 `cause`（形式と付与条件は [[specdojo:command-reference|CLIコマンドリファレンス]] の `grade` を参照）のうち、対象の種類と一致する型原因（`kata`）だけを選び、現在の成果物ハッシュと一致する最新サイドカーから、成果物・行・観点・内容・型の箇所を 1 件ずつ載せます。`document` の指摘と、成果物が評価後に変わった古い指摘は取り込みません。`fully-guided` の磨き込み plan は、型が原因でも成果物側の修正が必要なため、全指摘を原因付きで載せます。
 
-手入れの edit plan は、対象 Kata 自身の指摘に加え、「成果物から届いた Kata が原因の finding」節に、その Kata を rulebook 宣言から辿れる成果物の指摘を取り込みます。対象の種類と一致する原因だけを選び、現在の成果物全体のハッシュと一致する最新サイドカーから、成果物・行・観点・内容・Kata の箇所を1件ずつ載せます。`document` の指摘と、成果物が評価後に変わった古い指摘は取り込みません。`fully-guided` の磨き込み plan は、その成果物のすべての指摘を原因付きで載せます。Kata が原因でも成果物側の修正は必要です。
-
-同じ節には、宣言済みの Kata が原因の `condense` の記録も取り込みます。成果物ごとに最新の完了済み result を選び、空の記録で古い記録が復活しないようにします。出どころを `source=grade` / `source=condense` で区別し、condense は result ID と修正前の場所・種類・直し方・理由・Kata の箇所を示します。`document` の記録は取り込みません。記録形式は [[specdojo:plan-result-lifecycle-guide]] を参照してください。
+同じ節には、宣言済みの型が原因の `condense` の記録も取り込みます。成果物ごとに最新の完了済み result を選び、空の記録で古い記録が復活しないようにします。出どころを `source=grade` / `source=condense` で区別し、`condense` は result ID と修正前の場所・種類・直し方・理由・型の箇所を示します。`document` の記録は取り込みません。記録形式は [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] を参照してください。
 
 根拠の種別を一律に必須化せず、finding ごとに指摘の解消を判定できる資料を使います。成果物または review result がないことだけを理由に根拠不足とは判定しません。finding の message と判定根拠、対象の型から辿れる関連文書、該当する執筆標準、利用可能な成果物・review result・対象領域の慣行を確認しても修正内容を確定できない場合に限り、根拠不足として見送ります。見送る場合は、確認した資料、判断できなかった理由、不足している根拠、次のアクションを result に記録します。
 
-`schedule strategy generate` は `bootstrap-kata-set` の初期整備後と、`improve-kata` の `kata_target: rulebook` に、rulebook → recipe → sample → template の見直し段を生成します。他の型を直接指定した `improve-kata` はその型だけが対象です。手で strategy を組む場合は、`approach: rulebook-maintenance` のように対象を指定した phase / phase_set を記述します（[[specdojo:schedule-design-guide|Schedule設計ガイド]]）。
+`schedule strategy generate` は `bootstrap-kata-set` の初期整備後と、`improve-kata` の `kata_target: rulebook` に、rulebook → recipe → sample → template の見直し段を生成します。他の型を直接指定した `improve-kata` はその型だけが対象です。手で strategy を組む場合は、`approach: rulebook-maintenance` のように対象を指定した `phase` / `phase_set` を記述します（[[specdojo:schedule-design-guide|Schedule設計ガイド]]）。
 
 rulebook frontmatter で `not-needed` と宣言された型はメンテナンス対象ではなく、strategy へ対応する `*-maintenance` フェーズを生成しません。作成が必要になった場合は、先に要否判断の根拠と rulebook frontmatter の宣言を更新します。
 
@@ -225,7 +249,7 @@ review でも「整備状況に応じた進め方（approach）」を使いま�
 - `fully-guided`: 宣言された参照と、edit plan に展開された既存成果物の磨き込み範囲を照合します。品質上の適合性は grade 結果を使い、review が新しい level や finding を付けません。
 - `recipe-guided`: recipe と edit plan に限定して作業範囲を照合し、rulebook / sample / template を新たな判定基準として持ち込みません。
 - `freeform`: カタログの `done_criteria`、対応 schema、edit plan が示した既存の類似成果物やプロジェクト文脈を、完了条件の照合資料として使います。
-- `rulebook-maintenance` / `recipe-maintenance` / `sample-maintenance` / `template-maintenance`: 「型メンテナンスの進め方」に従い、対象の型と edit plan の完了条件を照合します。型そのものの品質評価は、review 前段の kata grade を使います。
+- `rulebook-maintenance` / `recipe-maintenance` / `sample-maintenance` / `template-maintenance`: 「型メンテナンスの進め方」に従い、対象の型と edit plan の完了条件を照合します。型そのものの品質評価は、review 前段で実行した型の grade 結果を使います。
 - `approach` に関わらず、判断根拠は対象成果物・型・plan・実行記録を実際に読んで得た具体的な観察に限ります。実行 agent（executor）の最終メッセージや result の自己申告を、そのまま、または言い換えて根拠として扱いません。対象成果物の内容と executor の報告が一致しない場合は、対象成果物側を優先して未充足事項・改善指示に記録します。
 - 判断の根拠をレビュー結果に残します。
 
