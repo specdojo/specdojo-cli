@@ -14,7 +14,7 @@ specdojo:
 
 Coordinator Orchestrator Design Guide
 
-複数の project の登録簿をまとめて読み、1 日分の実行計画を作り、利用者が承認した計画の項目にだけ autopilot を付ける統括オーケストレーター（`coordinator-orchestrator`）の設計を説明します。管理する project の宣言（`coordinator.manages`・`coordinated_by`）と `coordinator collect` は実装済みです（PJR-QYGZ）。`coordinator plan draft`・`plan approve` も実装済みです（PJR-QP49）。`register update --approval-ref`・project とリポジトリをまたぐ付与の委譲・`coordinator grant`・`coordinator.limits` も実装済みです（PJR-4H83）。統括の project を新しいリポジトリへ移せることは結合テストで確かめました（PJR-555V）。register の変化をオーケストレーターの TUI へ伝える仕組み（PJR-S7N9）は設計だけで、実装は未着手です（PJR-9SCM）。それ以外の新しく足すコマンドと設定は案で、実装に合わせて書き直します。
+複数の project の登録簿をまとめて読み、1 日分の実行計画を作り、利用者が承認した計画の項目にだけ autopilot を付ける統括オーケストレーター（`coordinator-orchestrator`）の設計を説明します。project ごとに登録簿を見て指示を出す利用者の手間を、1 日 1 回の計画の承認に減らし、実行の承認と完了の判断は人に残すための仕組みです。
 
 **対象読者**
 
@@ -22,49 +22,41 @@ Coordinator Orchestrator Design Guide
 
 **この文書で分かること**
 
-- 統括の働きの流れと各段のコマンド、全 project の open な項目の読み方、実行計画と承認の記録、autopilot を付けるときの検査と許さない操作の止め方、統括の project の置き方と新しいリポジトリへの移し方、register の変化の TUI への通知、子の todo の分け方
+- 統括の働きの流れと各段のコマンド、全 project の open な項目の読み方、実行計画と承認の記録、autopilot を付けるときの検査と許さない操作の止め方、統括の project の置き方と新しいリポジトリへの移し方、register の変化の TUI への通知、残っている作業と未決の事項
 
 **次に読む文書**
 
+- コマンドのオプション・入出力・終了コードは [[specdojo:command-reference|コマンドリファレンス]] の「coordinator」「register」「orchestrator」を参照してください。
+- 設定キーの書き方と検査は [[specdojo:specdojo-config-reference|設定リファレンス]] の「`coordinator` と `coordinated_by` のキー」を参照してください。
 - 夜間実行と autopilot の承認は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「完了条件を承認して夜間 queue に入れる」を参照してください。
-- 統括の project を別のリポジトリへ移す手順は [[specdojo:project-move-guide|プロジェクト移行ガイド]] を参照してください。
 
 ## 1. 前提と範囲
 
+この guide は設計の理由と運用の流れを扱い、コマンドと設定の仕様は上の 2 つのリファレンスを正とします。この guide に挙げる `coordinator` の各コマンド、`register changes`、`orchestrator attach` は実装済みです。残っているのは次の 3 つです。
+
+- 統括の project `prj-0000` の配置と、1 日分を通した確かめ（「子の todo の分け方の案」）。
+- 統括の起票の数と連鎖の深さの上限（「費用と起票の連鎖の上限の案」）。
+- 変化の通知の実地の確かめ（「実装の分け方の案」）。
+
 ### 1.1. 決まっていること
 
-| 決定     | 内容                                                                                                                                                                                                                                                                                                               |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| PJR-9C2B | 統括の管理は登録簿に新しい種類を足さず、統括用の project の epic・schedule（`sch-milestones.yaml`）・project をまたぐ todo で組みます。既存の種類で表せないものが出たら、種類を足す decision を起票します。                                                                                                        |
-| PJR-M9H2 | 計画の一括承認とします。許す操作は、読む・計画の案・承認された項目への autopilot（承認の記録への参照が必須）・起票・催促です。上限は 1 日 10 件です（project ごとの同時件数は夜間実行の並列数に任せます。2026-12-13 の追記）。予約名は `coordinator-orchestrator`、置き場は specdojo-specdojo の `prj-0000` です。 |
-| PJR-ERGC | 別のリポジトリから来た起票は add event の `origin_repository` で見分け、同じ ID の project を取り違えません。                                                                                                                                                                                                      |
-| PJR-5425 | 受け手のオーケストレーターは、セッションの始めと作業の区切りに受信箱（`pjr-inbox.md`）を読みます。                                                                                                                                                                                                                 |
-| PJR-S7N9 | register の変化は、`specdojo` の監視が Git の ref から検知し、PTY のラッパーが TUI へ伝えます。注入は決まった短い通知だけ・待ち受けのときだけ・読み取りのきっかけに限り、区切りでの `doctor` の確認も残します。PTY は `node-pty` を使います（2026-12-14、indie が承認）。                                          |
+| 決定     | 内容                                                                                                                                                                                                                                                                      |
+| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| PJR-9C2B | 統括の管理は登録簿に新しい種類を足さず、統括用の project の epic・schedule（`sch-milestones.yaml`）・project をまたぐ todo で組みます。既存の種類で表せないものが出たら、種類を足す decision を起票します。                                                               |
+| PJR-M9H2 | 計画の一括承認とします。許す操作は、読む・計画の案・承認された項目への autopilot（承認の記録への参照が必須）・起票・催促です。上限は「付与のときの検査」に示します。予約名は `coordinator-orchestrator`、置き場は specdojo-specdojo の `prj-0000` です。                  |
+| PJR-ERGC | 別のリポジトリから来た起票は add event の `origin_repository` で見分け、同じ ID の project を取り違えません。                                                                                                                                                             |
+| PJR-5425 | 受け手のオーケストレーターは、セッションの始めと作業の区切りに受信箱（`pjr-inbox.md`）を読みます。                                                                                                                                                                        |
+| PJR-S7N9 | register の変化は、`specdojo` の監視が Git の ref から検知し、PTY のラッパーが TUI へ伝えます。注入は決まった短い通知だけ・待ち受けのときだけ・読み取りのきっかけに限り、区切りでの `doctor` の確認も残します。PTY は `node-pty` を使います（2026-12-14、indie が承認）。 |
 
 ### 1.2. 今の実装で確かめた振る舞い
 
-設計は次の振る舞いを前提にします（PJR-PFC7 の時点の cli の `src`）。
+統括は、登録簿と夜間実行の次の振る舞いの上に作っています。
 
-| 振る舞い                                                                                                                                                                                                   | 根拠（ファイルと関数）                                                                                         |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `--autopilot approved` は todo・issue だけに付けられ、`--by`・`--reason` が event に残ります。承認の記録への参照を持つ専用の欄はありません。                                                               | `src/register/update-command.ts`（`--autopilot` の検査）、`src/register/events.ts`（`RegisterEventV1`）        |
-| 夜間実行は `autopilot: approved` の `open` の todo・issue を ID 順に選び、依存の止まりを飛ばし、`exec run --register --worktree --post-review --parallel <n>` を呼びます。対象は 1 つの project だけです。 | `src/orchestrator/night.ts`（`selectApprovedNightItems`・`runNightOrchestrator`）                              |
-| 承認範囲の外の操作が要る失敗は、`--by night-orchestrator` で元の項目を `derived_from` に持つ issue を起票します。                                                                                          | `src/orchestrator/night.ts`（`requiresDerivedApproval`・`addDerivedApprovalIssue`）                            |
-| 夜間の routine `rtn-night-approved-register` は `job-night-approved-register` を通して `orchestrator night` を呼びます。prj-0001 では `enabled: false` です。                                              | prj-0001 の `routines/rtn-night-approved-register.yaml`・`jobs/job-night-approved-register.yaml`               |
-| `--by` は名簿の人・agent と予約名（`SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`）を受け付けます。予約名は操作の種類を問わず通り、exec の記帳の `--by` でも通ります。                          | `src/shared/specdojo-members.ts`（`RESERVED_REGISTER_ACTORS`・`resolveRegisterActor`・`assertValidExecActor`） |
-| 別の project へ書けるのは `register add --project <id> --commit` だけです。`update` など他の操作は、同じリポジトリでも別のリポジトリでも拒否されます。                                                     | `src/register/cross-project.ts`（`assertCrossProjectMutationAllowed`・`resolveCrossProjectMutationTarget`）    |
-| 別のリポジトリへの起票は相手の CLI を起動して委ね、`origin_project`・`origin_repository` を渡します。相手の CLI がオプションを持つかは help で確かめます。                                                 | `src/register/external-project.ts`（`delegateExternalRegisterAdd`・`repositoryName`・`targetSupportsOption`）  |
-| `external_projects` の project の項目は、作業ツリーではなく相手のリポジトリの Git の refs（統合ブランチと sync のブランチ）から読みます。                                                                  | `src/register/derivation.ts`（`externalItemIds`）                                                              |
-| 受信箱は `origin_project` と `origin_repository` で起票元を決め、`external_projects` の別名があれば別名で表示します。                                                                                      | `src/register/inbox.ts`（`registerItemOriginProjects`・`registerOriginLabelFromConfig`）                       |
-| `project move` は点検（`--check`）だけで、移す操作は手順書で行います。                                                                                                                                     | [[specdojo:project-move-guide\|プロジェクト移行ガイド]]                                                        |
-
-この表から、統括を作るには次の 3 つが足りません。
-
-- 別の project・別のリポジトリの項目に autopilot を付ける入口（今は `add` しか書けません）。
-- 承認の記録への参照を event に残し、検査する仕組み。
-- 予約名ごとに許す操作を絞る仕組み（今は予約名ならどの操作も通ります）。
-
-3 つ目は PJR-GZHN、1 つ目と 2 つ目は PJR-4H83 で足しました（「承認つきの autopilot と許さない操作」）。
+| 振る舞い                                                                                                                                                                 | 根拠（ファイルと関数）                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| 夜間実行は 1 つの project の `autopilot: approved` の `open` の todo・issue を ID 順に選び、依存の止まりを飛ばして実行します。計画や承認の参照は、選ぶ条件に入れません。 | `src/orchestrator/night.ts`（`selectApprovedNightItems`・`runNightOrchestrator`）   |
+| 承認範囲の外の操作が要る失敗は、`--by night-orchestrator` で元の項目を `derived_from` に持つ issue を起票します。                                                        | `src/orchestrator/night.ts`（`requiresDerivedApproval`・`addDerivedApprovalIssue`） |
+| 別の project へ書けるのは、`register add` と、統括の autopilot だけの `register update` に限ります。別のリポジトリなら相手の CLI を起動して委ねます。                    | `src/register/cross-project.ts`・`src/register/external-project.ts`                 |
 
 ## 2. 統括の働きとコマンド
 
@@ -80,60 +72,34 @@ flowchart LR
   F --> A
 ```
 
-| 段           | 担い手                                  | 使うコマンド                                                                                          | 新規       |
-| ------------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------- |
-| 読む         | 統括                                    | `coordinator collect`                                                                                 | 新規       |
-| 計画の案     | 統括                                    | `coordinator plan draft`（計画の decision を `prj-0000` に起票）                                      | 新規       |
-| 承認         | 利用者                                  | `coordinator plan approve`（中で `register close` を呼ぶ）                                            | 新規       |
-| autopilot    | 統括                                    | `coordinator grant`（中で各 project の `register update --autopilot approved --approval-ref` を呼ぶ） | 新規       |
-| 実行         | 各 project の routine                   | `routine run --due` → `orchestrator night` → `exec run --register`                                    | 既存       |
-| 結果を受ける | 統括                                    | `coordinator collect`、各 project の朝報告（`execution/reports/night-orchestrator/`）                 | 新規・既存 |
-| 起票・催促   | 統括                                    | `register add --project <id> --type todo\|question\|note --from <prj-0000 の項目> --commit`           | 既存       |
-| close など   | 各 project のオーケストレーターと利用者 | `register close`・`reject`・`defer`                                                                   | 既存       |
+| 段           | 担い手                                  | 使うコマンド                                                                                          |
+| ------------ | --------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 読む         | 統括                                    | `coordinator collect`                                                                                 |
+| 計画の案     | 統括                                    | `coordinator plan draft --commit`（計画の decision を `prj-0000` に起票）                             |
+| 承認         | 利用者                                  | `coordinator plan approve --commit`（中で `register close` を呼ぶ）                                   |
+| autopilot    | 統括                                    | `coordinator grant`（中で各 project の `register update --autopilot approved --approval-ref` を呼ぶ） |
+| 実行         | 各 project の routine                   | `routine run --due` → `orchestrator night` → `exec run --register`                                    |
+| 結果を受ける | 統括                                    | `coordinator collect`、各 project の朝報告（`execution/reports/night-orchestrator/`）                 |
+| 起票・催促   | 統括                                    | `register add --project <id> --type todo\|question\|note --from <prj-0000 の項目> --commit`           |
+| close など   | 各 project のオーケストレーターと利用者 | `register close`・`reject`・`defer`                                                                   |
 
-`coordinator` は `orchestrator` の下ではなく独立したコマンドの群にします。`orchestrator` は 1 つの project の中の働きを扱い、統括は project をまたぐためです。
-
-### 2.2. 新しく足すコマンド
-
-| コマンド                   | 主なオプション                                                                                              | 出力                                                                                                                                 |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `coordinator collect`      | `--project prj-0000`、`--status open,in-progress,waiting,review`、`--format table\|json`                    | 管理する全 project の項目の一覧。JSON は「全 project の open な項目をまとめて読む」の列。読めない project は `unreadable` の行と理由 |
-| `coordinator plan draft`   | `--project prj-0000`、`--date <YYYY-MM-DD>`、`--input <file>`（統括が選んだ項目と理由の YAML）、`--dry-run` | 計画の decision（`PJR-XXXX`）を `prj-0000` に起票し、ID を出力。`--input` の項目を collect の結果と照らし、上限を超える案は拒否      |
-| `coordinator plan approve` | `--project prj-0000`、`--id <計画の PJR-ID>`、`--by <人>`、`--reason <text>`                                | 計画の表の要約値（sha256）を `--reason` の先頭に入れて `register close` し、`decided` にする。`--by` が名簿の `human` でなければ拒否 |
-| `coordinator grant`        | `--project prj-0000`、`--plan <計画の PJR-ID>`、`--dry-run`                                                 | 計画の各項目の付与の結果（`granted`・`skipped`・`refused` と理由）。付与は 1 件ずつ相手の project に commit                          |
-| `coordinator dashboard`    | `--project prj-0000`、`--today <YYYY-MM-DD>`、`--format table\|json`                                        | project（リポジトリ別）ごとの状態別の件数、期限超過・依存で停止・autopilot の項目、受信箱の件数。`collect` の結果を数え直す          |
-
-統括の本文（skill）は `collect` の JSON を読み、期限・優先度・依存・epic の `due_on`・`sch-milestones.yaml` から選んで `plan draft` の `--input` を書きます。選ぶ判断は agent に置き、検査はコマンドに置きます。
+- `plan draft` と `plan approve` には `--commit` が要ります。`grant` と相手の側は計画を作業ツリーではなく Git の refs から読むため、commit していない起票や承認は見えず、付与できません。
+- 統括の本文（skill）は `collect` の JSON を読み、期限・優先度・依存・epic の `due_on`・`sch-milestones.yaml` から選んで `plan draft` の `--input` を書きます。選ぶ判断は agent に置き、検査はコマンドに置きます。
+- project をまたいだ進み具合は `coordinator dashboard` で見ます。
+- `coordinator` は `orchestrator` の下ではなく独立したコマンドの群です。`orchestrator` は 1 つの project の中の働きを扱い、統括は project をまたぐためです。
 
 ## 3. 全 project の open な項目をまとめて読む
 
 ### 3.1. 管理する project の宣言
 
-統括の project の設定に、管理する project を 1 つの並びで書きます。並びの値は、同じリポジトリの `projects` の ID か、`external_projects` の別名です。
-
-```json
-{
-  "projects": {
-    "prj-0000": {
-      "base_path": "docs/ja/projects/prj-0000",
-      "project_register_path": "controls/project-register",
-      "coordinator": {
-        "manages": ["prj-0001", "prj-0002"]
-      }
-    }
-  }
-}
-```
-
-管理される側は `coordinated_by.project` で統括を指します（書き方は「specdojo-specdojo の中に置く」）。設定の読み込みは、`projects` の ID でも `external_projects` の別名でもない値、自分自身を指す値、`manages` の値の重複を理由とともに拒否します。
+統括の project の `coordinator.manages` に管理する project を 1 つの並びで書き、管理される側は `coordinated_by.project` で統括を指します（設定例は「specdojo-specdojo の中に置く」）。値は、同じリポジトリなら `projects` の ID、別のリポジトリなら `external_projects` の別名です。置き場の違いを値の解決だけに閉じ込め、統括を別のリポジトリへ移しても読み方を変えずに済むようにしています。
 
 ### 3.2. 同じ形で読む
 
-- `collect` は、同じリポジトリの project も `external_projects` の project も、Git の refs（統合ブランチと、`sync` を有効にした project の register のブランチのローカルとリモート追跡）から読みます。refs の選び方は `externalItemIds` と共通（`src/register/ref-snapshot.ts` の `existingRegisterRefs`）で、作業ツリーの途中の変更や、他の run の worktree の状態に左右されません。同じ項目が複数の ref にあるときは、event の記録が長い方を使います。
-- 読んだ project ごとに `(project_id, repository)` を鍵にします。表示の `repository` は `repositoryName` と同じく主の作業ツリーのディレクトリ名で、鍵の比較には主の作業ツリーの実パスを使います（ディレクトリ名が同じ別のリポジトリを取り違えないため）。
-- `manages` の 2 つの値が同じ鍵に解決されたら、何も読まずに設定の誤りとして止めます。同じ ID の別のリポジトリの project（ERGC の場合）は鍵が違うため、別の行として読みます。
-- 項目の表示の ID は `<label>:PJR-XXXX` とし、`label` は `manages` に書いた値（同じリポジトリなら project ID、別のリポジトリなら `external_projects` の別名）です。
-- 読めない project は `unreadable` の行と理由を出し、他の project を読み続けます。終了コードは、すべて読めたら 0、読めない project があれば 2、宣言の誤りは 1 です。
+`collect` は、同じリポジトリの project も別のリポジトリの project も、Git の refs から読みます。読む refs・ID の表示・読めない project の扱い・終了コードは [[specdojo:command-reference|コマンドリファレンス]] の「coordinator collect」を参照してください。この形にした理由は次のとおりです。
+
+- refs から読むと、作業ツリーの途中の変更や、他の run の worktree の状態に左右されません。refs は、ほかの読み取りと共通の `existingRegisterRefs`（`src/register/ref-snapshot.ts`）で選びます。
+- 読んだ project の鍵を `(project_id, repository)` とし、比較には主の作業ツリーの実パスを使います。同じ ID の project が別のリポジトリにある場合（PJR-ERGC）も、ディレクトリ名が同じ別のリポジトリも取り違えないためです。表示の `repository` はディレクトリ名です。
 
 ### 3.3. 出力の列
 
@@ -151,73 +117,54 @@ flowchart LR
 | `inbox`                                        | `listed`（受信箱に載っている未仕分けか）・`origins`（起票元）。`collectRegisterInboxEntries` と同じ判定（`registerInboxOrigins`） |
 | `last_event`                                   | 最後の event の `ts`・`action`・`actor`                                                                                           |
 
-JSON は、この列の行（`rows`）に加えて、project ごとの読んだ ref と commit（`projects`）を持ちます。計画の案は「入力」に、この commit を書きます。読めない project の行は `ref`（`<label>:`）・`project_id`・`repository`・`status: "unreadable"`・`reason` だけを持ちます。
+これは JSON の `rows` の列です。読めない project の行は `ref`（`<label>:`）・`project_id`・`repository`・`status: "unreadable"`・`reason` だけを持ちます。
 
 ## 4. 実行計画と承認の記録
 
 ### 4.1. 置き場と書式
 
-実行計画は `prj-0000` の `decision` の項目として表し、登録簿に新しい種類を足しません（9C2B のとおり）。
+実行計画は `prj-0000` の `decision` の項目として表し、登録簿に新しい種類を足しません（PJR-9C2B）。`plan draft` が書く章と表の列は [[specdojo:command-reference|コマンドリファレンス]] の「coordinator plan」を参照してください。
 
 | もの                     | 置き場と表し方                                                                                                |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| 実行計画                 | `prj-0000` の decision。題は「`<YYYY-MM-DD>` の実行計画」、`derived_from` は統括の epic                       |
-| 計画の項目               | decision の「決定内容」の表（列: 順・`ref`・`repository`・理由・難しさ）。`plan draft` が書きます             |
-| 計画の根拠               | decision の「入力」に、collect の実行時刻と各 project の読んだ commit を書きます                              |
+| 実行計画                 | `prj-0000` の decision。計画の項目は「決定内容」の表、計画の根拠（読んだ commit）は「入力」に残ります         |
 | 利用者の承認             | decision の `register close`（`decided`）の event。`actor` は人、`reason` の先頭は `plan-digest=sha256:<hex>` |
 | 承認の取り消し           | `register reopen` で decision を開き直します。開いている計画では付与できません                                |
-| 全体の計画とマイルストン | `prj-0000` の epic と `schedule/sch-milestones.yaml`（9C2B のとおり）                                         |
+| 全体の計画とマイルストン | `prj-0000` の epic と `schedule/sch-milestones.yaml`                                                          |
+
+計画を開き直しても、付与済みの項目の autopilot は残ります。夜間実行は計画を見ずに `autopilot: approved` の項目を選ぶため、実行も止めるときは、項目ごとに `register update --autopilot -` で取り消します（書き方は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「完了条件を承認して夜間 queue に入れる」）。
 
 decision にした理由は、承認を `decided` への遷移という既存の人の判断の記録で表せ、統括に close を許さないことと噛み合うためです。統括が計画を自分で承認すると、close を許さない線を越えるので、承認は止まります。
 
 ### 4.2. 計画の有効期間と改ざんの検出
 
-- 計画は題の日付（`run.register_date_timezone` の日付）の終わりまで有効です。期限を過ぎた計画では付与できません。
-- `plan approve` は「決定内容」の表を正規化して sha256 を計算し、close の `reason` に残します。`grant` は decided の後の表から同じ値を計算し、違えば付与を拒否します。
-- 要約値は close の event の既存の `reason` の欄に入れます。付与の側の承認の参照は、update event の専用の欄 `approval_ref` に残します（PJR-4H83）。`reason` は自由記述で人も使うため、collect の `autopilot.approval_ref` が文字列の解析に頼らないよう欄を分けました。`approval_ref` は update の event だけに置け、形は `<project>:PJR-XXXX` です（`register-events.schema.yaml`）。
+- 計画は題の日付の終わりまで有効です。期限を過ぎた計画では付与できません。
+- `plan approve` は「決定内容」の表の要約値を close の `reason` に残し、付与の側は今の表から計算し直して比べます。承認の後に表を書き換えると、付与は拒否されます。
+- 付与の側の承認の参照は、update event の専用の欄 `approval_ref` に残します（PJR-4H83）。`reason` は自由記述で人も使うため、collect の `autopilot.approval_ref` が文字列の解析に頼らないよう欄を分けました。
 
 ## 5. 承認つきの autopilot と許さない操作
 
 ### 5.1. 付与のときの検査
 
-`coordinator grant` は計画の項目ごとに、相手の project で次を呼びます。別のリポジトリなら `register add` と同じく相手の CLI に委ねます。
+`coordinator grant` は計画の項目ごとに、相手の project の `register update --autopilot approved --approval-ref` を呼びます。検査は統括の側（`grant`）と相手の側（`register update`）の両方で行います。相手の側の検査が正で、統括の側は無駄な起動を避けるための先回りです。検査の一覧・結果の区分・終了コードは [[specdojo:command-reference|コマンドリファレンス]] の「register」の承認つきの autopilot と「coordinator grant」を参照してください。
 
-```bash
-specdojo register update --project prj-0001 --id PJR-XXXX \
-  --autopilot approved --approval-ref prj-0000:PJR-YYYY \
-  --by coordinator-orchestrator --reason "plan prj-0000:PJR-YYYY" --commit
-```
+検査の分担と、その理由は次のとおりです。
 
-検査は統括の側（`grant`）と相手の側（`register update`）の両方で行います。相手の側の検査が正で、統括の側は無駄な起動を避けるための先回りです。
-
-| 検査             | 内容                                                                                                                                                                   | 拒否の場所                                       |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| 承認の参照       | `--by coordinator-orchestrator` の `--autopilot approved` には `--approval-ref` が必須。参照先が `decided`、close の主体が名簿の人、要約値が一致、期限内               | 相手の `register update`                         |
-| 計画に載っている | 対象の `ref` と `repository` が計画の表にある                                                                                                                          | 相手の `register update`                         |
-| 統括の宣言       | 相手の project の設定に `coordinated_by` があり、参照先の project がそれと同じ                                                                                         | 相手の `register update`                         |
-| 対象の状態       | todo・issue で `open`、依存が止めていない                                                                                                                              | 相手の `register update`                         |
-| 1 日 10 件       | 計画の項目が 10 件以下（`plan draft` が拒否）。管理する全 project の event のうち、その日に `coordinator-orchestrator` が `autopilot` を `approved` にした数が 10 未満 | `plan draft` と `grant`（全 project を読める側） |
-
-上限の値は統括の設定 `coordinator.limits.daily_autopilot`（既定 10）に置きます。その日は計画の日付（統括の `run.register_date_timezone`）で、数えるのは管理する全 project の refs にある event です。相手の側は自分の project の event しか読めず全体の数を確かめられないため、上限は確かめません。相手の側では上限を持たせません。統括の本文（`templates/coordinator/skills/coordinator-orchestrator/SKILL.md`）が上限を示して少なめに選ぶ、`plan draft` と `grant` が数える、の 2 段で守ります。
-
-実装での決め事は次のとおりです。
-
-- 参照の `<project>` は相手から見た統括の名前で、`coordinated_by.project` と同じ値です。別のリポジトリへ委ねるときは、統括の project ID を相手の `external_projects` のうち統括のリポジトリを指す別名へ書き換えます。別名が無ければ委ねずに止めます。
-- 相手の CLI の help に `--approval-ref` が無ければ、参照を外して渡すことはせず、警告して付与そのものを渡しません（`grant` ではその項目が `refused`、理由に相手の CLI の版）。古い CLI は承認の検査を持たないため、参照の無い `--autopilot approved` を `coordinator-orchestrator` の名で送り出す経路は作りません。
-- 計画の表の `ref` と `repository` は統括から見た値です。相手の側は統括の `manages` を解決し、自分と同じ `(project_id, repository)` の値から期待する `ref` を作って表と照らします。同じ ID の別のリポジトリの project を取り違えないのはこのためです。
-- `grant` は項目ごとに `granted`・`skipped`（すでに `approved`）・`refused` と理由を出します。拒否が無ければ終了コード 0、`refused` があれば 2、計画を使えないときは何も委ねずに 1 です。
-
-project ごとの同時件数は、付与して終わっていない項目の数では数えません。1 晩に流れる件数は夜間実行の並列数（`--parallel`）に任せます（PJR-M9H2 の決定内容の追記、2026-12-13）。
+- 1 日の上限は統括の側だけが確かめます。相手の側は自分の project の event しか読めず、全体の数を数えられないためです。上限は設定 `coordinator.limits.daily_autopilot`（既定 10）で、`plan draft` が計画の項目数を、`grant` が管理する全 project でその日に付けた数を確かめます。
+- project ごとの同時件数は検査しません。1 晩に流れる件数は夜間実行の並列数（`--parallel`）に任せます（PJR-M9H2 の 2026-12-13 の追記）。
+- 参照の `<project>` は相手から見た統括の名前（`coordinated_by.project` の値）で書きます。別のリポジトリへ委ねるときに別名へ書き換えるのは、相手が自分の宣言だけで統括の登録簿を引けるようにするためです。
+- 相手の CLI が `--approval-ref` を持たないときは、付与そのものを渡しません。古い CLI は承認の検査を持たないため、参照の無い `--autopilot approved` を `coordinator-orchestrator` の名で送り出す経路を作らないためです。
+- 計画の表の `ref` と `repository` は統括から見た値です。相手の側は統括の `manages` を解決し、自分と同じ `(project_id, repository)` の値から期待する `ref` を作って表と照らします。同じ ID の別のリポジトリの project を取り違えないためです。
 
 ### 5.2. 許さない操作を止める場所
 
-| 許さない操作             | 止める場所                                                                                                                                                       |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| close・reject・defer     | 登録簿のコマンドが、`coordinator-orchestrator` の主体に許す操作（`add` の todo・question・note、`update --autopilot approved\|-` と `--approval-ref`）以外を拒否 |
-| 承認の無い autopilot     | 相手の `register update`（「付与のときの検査」の表）                                                                                                             |
-| 成果物と src の変更      | 統括の agent の設定（書き込みを `prj-0000` の `base_path` に限る）と、exec の `--by` で `coordinator-orchestrator` を拒否（claim・実行の主体にしない）           |
-| push・リリース           | 統括の agent の設定で `git push`・`guarded-push`・`git tag`・`npm publish` を拒否。`guarded-push` は対話型オーケストレーター専用のまま                           |
-| 統括自身による計画の承認 | `plan approve` が `--by` に名簿の `human` を求め、統括の agent の設定で `plan approve`・`register close` を拒否                                                  |
+| 許さない操作             | 止める場所                                                                                                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| close・reject・defer     | 登録簿のコマンドが、許す操作（「予約名 `coordinator-orchestrator` の扱い」の表）以外を拒否。統括の project の中でも拒否する                            |
+| 承認の無い autopilot     | 相手の `register update`（「付与のときの検査」）                                                                                                       |
+| 成果物と src の変更      | 統括の agent の設定（書き込みを `prj-0000` の `base_path` に限る）と、exec の `--by` で `coordinator-orchestrator` を拒否（claim・実行の主体にしない） |
+| push・リリース           | 統括の agent の設定で `git push`・`guarded-push`・`git tag`・`npm publish` を拒否。`guarded-push` は対話型オーケストレーター専用のまま                 |
+| 統括自身による計画の承認 | `plan approve` が `--by` に名簿の `human` を求め、統括の agent の設定で `plan approve`・`register close` を拒否                                        |
 
 統括の agent の設定の案は `templates/coordinator/` にあります。claude は `claude/settings.coordinator.json`（`permissions.allow` の `Edit`・`Write` を統括の project の `base_path` に限り、`permissions.deny` で `git push`・`guarded-push`・`git tag`・`npm publish`・`register close`・`coordinator plan approve`・`exec` を拒否）、codex は `codex/coordinator.rules`（`prefix_rule` の `forbidden`）と sandbox の書き込み範囲で表します。
 
@@ -225,16 +172,18 @@ project ごとの同時件数は、付与して終わっていない項目の数
 
 ### 5.3. 予約名 `coordinator-orchestrator` の扱い
 
-- `RESERVED_REGISTER_ACTORS` に足し、登録簿の `--by` で受け付けます。受け付ける操作は「許さない操作を止める場所」の 1 行目の範囲だけです。
-- 予約名ごとに許す操作の表を持つ形にし、既存の予約名（`SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`）は今の振る舞いのまま全部を許します。
-- exec の記帳の `--by`（`assertValidExecActor`）では受け付けません。統括は実行の主体になりません。
-- 統括の project の中（`prj-0000`）では、epic・decision・todo の起票と `update`（計画の表の書き換え）を許します。close は `prj-0000` の中でも許しません。
+許す操作は対象の project で分かれ、`src/shared/specdojo-members.ts` の `RESERVED_ACTOR_PERMISSIONS` で判定します。既存の予約名には全部の操作を許します。
+
+| 対象の project     | `add` で許す種類     | `update` で許す範囲                                                                 |
+| ------------------ | -------------------- | ----------------------------------------------------------------------------------- |
+| 管理される project | todo・question・note | autopilot だけの更新（`--autopilot approved` と `--approval-ref`、`--autopilot -`） |
+| 統括の project     | epic・decision・todo | 上に加えて、epic・decision・todo の更新（計画の表の書き換えなど）                   |
 
 ## 6. 統括の project の置き方と移し方
 
 ### 6.1. specdojo-specdojo の中に置く
 
-specdojo-specdojo の `.specdojo/specdojo.config.json` に `prj-0000` を足し、管理される側に `coordinated_by` を足します。設定は保護された設定のため、人が変えます。
+specdojo-specdojo の `.specdojo/specdojo.config.json` に `prj-0000` を足し、管理される側に `coordinated_by` を足します（PJR-T9N4）。設定は保護された設定のため、人が変えます。
 
 ```json
 {
@@ -278,7 +227,7 @@ prj-0002 のリポジトリには、統括を指す別名と `coordinated_by` �
 }
 ```
 
-`coordinated_by.project` は、同じリポジトリなら project ID、別のリポジトリなら `external_projects` の別名です。相手の側は承認の参照を、この宣言から統括の登録簿の refs を引いて確かめます。
+相手の側は承認の参照を、この宣言から統括の登録簿の refs を引いて確かめます。
 
 ### 6.2. 新しいリポジトリへ移す
 
@@ -288,7 +237,7 @@ prj-0002 のリポジトリには、統括を指す別名と `coordinated_by` �
 4. specdojo-specdojo の `projects` から `prj-0000` を外し、新しいリポジトリを指す別名を `external_projects` に足します。別名の名前は移す前の `coordinated_by.project` の値（`prj-0000`）にします。`coordinated_by` は書き換えずに済み、移す前に付けた `approval_ref`（`prj-0000:PJR-XXXX`）も同じ宣言から引けます。違う名前にすると、古い参照は統括を指さなくなり、相手の側の検査が拒否します。`projects` に `prj-0000` を残したままでは同じ名前の別名を置けません。prj-0002 の側は別名の `path` だけを書き換えます。
 5. `coordinator collect --format json` の結果を移す前と比べ、`ref` と項目がそろうことを確かめます。
 
-統括の記録は `prj-0000` の中だけにあり、各 project の側には起票と autopilot の event（`approval_ref` は `coordinated_by.project` の値で書いた `<project>:PJR-XXXX`）だけが残ります。project の ID を変えないため、移した後も古い参照を同じ宣言から引けます。
+統括の記録は `prj-0000` の中だけにあり、各 project の側には起票と autopilot の event だけが残ります。
 
 ### 6.3. 移せることを確かめる結合テストの観点
 
@@ -299,9 +248,9 @@ prj-0002 のリポジトリには、統括を指す別名と `coordinated_by` �
 | 移した後の読み取り | `prj-0000` をリポジトリ C へ移し宣言を書き換えた後、`collect` の `ref` の集合が移す前と同じ                    |
 | 移した後の付与     | 移した後の計画で付与ができ、移す前に付けた項目の `approval_ref` も相手の側の検査で読める                       |
 | 宣言の誤り         | `coordinated_by` の無い project、2 つの値が同じ鍵になる `manages` は拒否する                                   |
-| 上限と承認         | 11 件目、承認の無い計画、期限切れ、要約値の不一致、人でない close の計画を拒否する                             |
+| 上限と承認         | 1 日の上限を超える項目、承認の無い計画、期限切れ、要約値の不一致、人でない close の計画を拒否する              |
 
-テストは一時ディレクトリに 3 つの Git リポジトリを作り、`register add` の別のリポジトリへの委譲のテストと同じく、相手の CLI として `dist/specdojo.js` を起動します（`tests/src/coordinator/move.integration.test.ts`、PJR-555V）。2 つのリポジトリで済む確かめは、collect（QYGZ）・計画（QP49）・付与（4H83）の結合テストに任せます。
+テストは一時ディレクトリに 3 つの Git リポジトリを作り、`register add` の別のリポジトリへの委譲のテストと同じく、相手の CLI として `dist/specdojo.js` を起動します（`tests/src/coordinator/move.integration.test.ts`、PJR-555V）。2 つのリポジトリで済む確かめは、collect（PJR-QYGZ）・計画（PJR-QP49）・付与（PJR-4H83）の結合テストに任せます。
 
 ## 7. 実行のされ方と各 project の設定
 
@@ -315,25 +264,30 @@ prj-0002 のリポジトリには、統括を指す別名と `coordinated_by` �
 
 各 project の側で有効にしておく設定は次のとおりです。
 
-- `coordinated_by` の宣言（承認の参照の検査と上限）。
+- `coordinated_by` の宣言（承認の参照の検査）。
 - 夜間の routine `rtn-night-approved-register` の `enabled: true` と、外部の cron。prj-0001 は今止めているため、有効にするかを利用者が決めます。
 - 統括を指す `external_projects` の別名（別のリポジトリの場合）と、相手の CLI の版が `--approval-ref` を持つこと。
 - `sync` を有効にした project では、統括が refs から読めるよう register のブランチが push されていること。
 
 ## 8. 費用と起票の連鎖の上限の案
 
-| 上限                | 案                                                                                                                                                                                       |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 統括の agent の起動 | 計画の案は 1 日 1 回。付与は agent を起こさない                                                                                                                                          |
-| 実行の費用          | 1 日 10 件の付与が実行の件数の上限になる。各 run の上限は既存の exec-defaults の provider の設定に従う                                                                                   |
-| 統括の起票          | 1 日 10 件（todo・question・note の合計）。`coordinator.limits.daily_issues`                                                                                                             |
-| 起票の連鎖の深さ    | 統括の項目を根とする `derived_from` の連鎖は 2 段まで（統括 → 各 project の todo → 夜間実行の派生の issue）。それより深い起票は統括に許さない。`coordinator.limits.max_derivation_depth` |
+決まっている上限は次のとおりです。
+
+- 計画の案は 1 日 1 回とします（PJR-M9H2）。付与は agent を起こしません。
+- 統括を通した実行の件数は、付与の 1 日の上限（「付与のときの検査」）に収まります。各 run の費用は exec-defaults の provider の設定に従います。
+
+_UNDECIDED_: 次の 2 つは案で、決まっていません。PJR-M9H2 は、値を統括の epic（PJR-FRTY）の中で決めるとしています。`coordinator.limits` にこの 2 つのキーは無く、書くと設定の読み込みが誤りになります。
+
+| 上限             | 案                                                                                                                                            |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| 統括の起票       | 1 日 10 件（todo・question・note の合計）                                                                                                     |
+| 起票の連鎖の深さ | 統括の項目を根とする `derived_from` の連鎖は 2 段まで（統括 → 各 project の todo → 夜間実行の派生の issue）。それより深い起票は統括に許さない |
 
 ## 9. register の変化の通知
 
 ### 9.1. 構成
 
-統括と各 project のオーケストレーターは、今はセッションの始めと作業の区切りに `doctor` や `coordinator collect` で register を読みに行きます。長いセッションの途中の変化に気づけるよう、検知と伝え方を分けた層を足します（PJR-S7N9）。
+統括と各 project のオーケストレーターは、セッションの始めと作業の区切りに `doctor` や `coordinator collect` で register を読みに行きます。それだけでは長いセッションの途中の変化に気づけないため、検知と伝え方を分けた通知の層を置いています（PJR-S7N9）。
 
 ```mermaid
 flowchart LR
@@ -351,33 +305,26 @@ flowchart LR
 | 伝え方   | `orchestrator attach` の PTY のラッパー                  | 待ち受けを見分け、決まった文面を 1 回注入する                                | ここに集める |
 | 読み取り | TUI の中のオーケストレーター                             | 通知を受けて `register changes` で中身を読み、承認済みの範囲で次の手を決める | なし         |
 
-統括（`prj-0000`）と各 project のオーケストレーターは同じコマンドを使います。違いは監視の範囲だけで、`--project` が `coordinator.manages` を持つ project なら、管理する全 project を `coordinator collect` と同じ鍵（`(project_id, repository)`）とラベルで読みます。
+統括（`prj-0000`）と各 project のオーケストレーターは同じコマンドを使います。違いは監視の範囲だけで、統括では管理する全 project を見ます。
 
 ### 9.2. コマンドの形
 
-既存の `watch`（ファイルの変化でビルド）と `orchestrator watch-scan`・`watch-pause`・`watch-resume`・`watch-status`（止まりの見張り）とは別の働きのため、`watch` の名前は使いません。
+オプションと終了コードは [[specdojo:command-reference|コマンドリファレンス]] の「orchestrator」の `orchestrator attach` と「register」の `register changes` を参照してください。コマンドの分け方は次のとおりです。
 
-| コマンド              | 引数とオプション                                                                                                                                                                | 終了の仕方                                                                                                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `orchestrator attach` | `--provider <name>`（`launch` と同じ値）、`--project <id>`、`--interval <duration>`（既定 `30s`）、`--coalesce <duration>`（既定 `60s`）、`--no-notify`、`--` の後に TUI の引数 | TUI の終了コードをそのまま返す。シグナルで終わったら `128 + シグナル番号`。TUI を起動する前の誤り（設定・引数）は 1。監視の失敗では止めず、stderr に 1 行出して通知だけを止める |
-| `register changes`    | `--project <id>`、`--format table\|json`、`--no-ack`（カーソルを進めずに見る）                                                                                                  | すべて読めたら変化の有無によらず 0（変化があれば一覧を出す）。読めない project があれば 2（`collect` と同じ）、宣言の誤りは 1                                                   |
-
-- `orchestrator attach` は、TUI の起動の組み立て（`buildOrchestratorLaunch` の宣言したリポジトリへの許可・設定の受け渡し）を `orchestrator launch` と共通にし、起動を `spawn` から PTY へ替えるだけにします。`launch` は今のまま残し、ラッパーを使わない起動の入口とします。
+- 既存の `watch`（ファイルの変化でビルド）と `orchestrator watch-scan`・`watch-pause`・`watch-resume`・`watch-status`（止まりの見張り）とは別の働きのため、`watch` の名前は使いません。
+- `orchestrator attach` は、TUI の起動の組み立て（`buildOrchestratorLaunch`）を `orchestrator launch` と共通にし、起動だけを PTY へ替えます。`launch` は、ラッパーを使わない起動の入口として残します。
 - 監視は、`attach` が起動する別のプロセス（`src/orchestrator/attach-watch-process.ts`）で、`register changes` と同じ部品（`src/register/changes.ts`）を `--interval` ごとに呼びます。確認は同期の処理のため、何秒かかっても文字と画面の中継を止めないようにします。前の確認が終わるまで次の確認は始めません。TUI が終わったら、確認の途中でもこのプロセスを終わらせます。起動できないときと途中で終わったときは、監視の失敗として扱います。
 - `register changes` は、通知を受けたオーケストレーターが中身を読むコマンドと、監視の振る舞いを手で確かめる入口を兼ねます。
 
 ### 9.3. 検知
 
-| 項目               | 決め事                                                                                                                                                                                                                                                                                                                                                                                |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 読む ref           | `existingRegisterRefs` が選ぶ ref（統合ブランチと、`sync` を有効にした project の register のブランチのローカルとリモート追跡）。作業ツリーは読まない。監視は `git fetch` をしない（リモート追跡は利用者や他のコマンドの fetch で進む）                                                                                                                                               |
-| 安い確かめ         | 間隔ごとに各 ref の commit だけを読み、カーソルと同じなら何もしない。違うときは、カーソルの commit から変わった個票と event だけを読み比べる（同じ commit を指す ref は 1 度だけ読む）。カーソルの commit が無い・履歴がつながらないときは全部を読む                                                                                                                                  |
-| 変化とみなすもの   | 新しい項目（`add` の event）、状態の遷移（`close`・`reject`・`defer`・`reopen`・`start`・`wait`・`review` の event）、受信箱の項目（`registerInboxOrigins` で新たに `listed` になった項目）、統括の対象の project（`manages` の全 project の上の 3 つ）。`update` のうち欄の書き換えだけのものは数えない                                                                              |
-| 自分の変化         | ラッパーの中で起動した `register` のコマンドは、環境変数で渡したカーソルの置き場へ、自分が commit した event を既読として書く。オーケストレーター自身の起票や遷移を通知しないため                                                                                                                                                                                                     |
-| カーソルの置き場   | Git の共通ディレクトリの下（`<git-common-dir>/specdojo/register-changes/<project_id>.json`）。worktree をまたいで 1 つ、commit されず、保護された `.specdojo/` を書かない。中身は `(project_id, repository)` と ref ごとの読んだ commit と、項目ごとの読んだ event の数と、受信箱に載っていた項目と、既読にした自分の event の ID。カーソルの無い初回は今の位置を覚えるだけで数えない |
-| 間隔の既定値       | 30 秒（`--interval`）。変化が無いか既読なら ref の commit を読むだけで、未読の変化があるときも変わった分だけを読む                                                                                                                                                                                                                                                                    |
-| まとめる時間       | 最初の変化を見つけてから 60 秒（`--coalesce`）待ち、その間の変化を 1 回の通知にまとめる。注入できるまで待つ間に増えた変化も同じ通知の件数に足す                                                                                                                                                                                                                                       |
-| カーソルを進める者 | `register changes`（`--no-ack` でないとき）。ラッパーは通知した位置を自分の中だけに持ち、同じ変化を 2 回通知しない。読まれないまま次の変化が来たら、件数を足して通知し直す                                                                                                                                                                                                            |
+変化とみなすもの・読む ref・カーソルの置き場・自分の変化の除き方は [[specdojo:command-reference|コマンドリファレンス]] の `register changes` の説明を参照してください。設計で決めたことは次のとおりです。
+
+- 間隔ごとに各 ref の commit だけを読み、カーソルと同じなら何もしません。違うときは、カーソルの commit から変わった個票と event だけを読み比べます。カーソルの commit が無いときと履歴がつながらないときは全部を読みます。短い間隔で確かめ続けても重くしないためです。
+- `git fetch` はしません。リモートの変化には、利用者や他のコマンドが fetch した後に気づきます。
+- カーソルは Git の共通ディレクトリに置きます。worktree をまたいで 1 つにでき、commit されず、保護された `.specdojo/` を書かずに済むためです。
+- 最初の変化を見つけてからまとめる時間（`--coalesce`）だけ待ち、その間の変化を 1 回の通知にまとめます。注入できるまで待つ間に増えた変化も同じ通知の件数に足します。
+- カーソルを進めるのは `register changes` だけです。ラッパーは通知した変化を自分の中だけに覚え、同じ変化を 2 回通知しません。読まれないまま次の変化が来たら、件数を足して通知し直します。
 
 ### 9.4. 通知の文面
 
@@ -404,29 +351,22 @@ flowchart LR
 
 | プロバイダー（版）                                    | 処理中             | 承認の確認（どれか）                                                    | 待ち受け                                                                                                |
 | ----------------------------------------------------- | ------------------ | ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| claude（2.1.341、`--agent` つきの待ち受けは 2.1.348） | `esc to interrupt` | `Do you want to`、番号つきの選択肢、`enter to confirm`                  | 罫線（上の罫線の右端に agent や会話の名前が付いてもよい）に挟まれた `❯` の入力欄と `shift+tab to cycle` |
+| claude（2.1.341、`--agent` つきの待ち受けは 2.1.348） | `esc to interrupt` | `Do you want to`、番号つきの選択肢、`enter to confirm`・`esc to cancel` | 罫線（上の罫線の右端に agent や会話の名前が付いてもよい）に挟まれた `❯` の入力欄と `shift+tab to cycle` |
 | codex（0.177.4）                                      | `esc to interrupt` | `Would you like to …`、番号つきの選択肢、確定と中止の案内（仮の型）     | 罫線に挟まれた `›` の入力欄と `? for shortcuts`                                                         |
 | opencode（1.19.6）                                    | `esc interrupt`    | `Permission required`、`Allow once`・`Allow always`・`Reject`（仮の型） | `┃` の枠の入力欄と下辺、その次の `tab agents` の行                                                      |
 
-_ASSUMPTION_: codex と opencode の承認の確認は録りが無いため、公開の表示から仮に置いています。opencode は応答が終わった後の画面も録れていません。どちらも「通知を通して確かめる」段で実機で確かめます。
+codex と opencode の承認の確認は録りが無く、公開のソースの表示に合わせた仮の型です。opencode は応答が終わった後の画面も録れていません。どちらも実機では未確認で、PJR-DAD0 で確かめます。それまで、この 2 つで承認の確認の途中に通知が入らないことは保証できません。避けたいときは `--no-notify` で起動します。
 
 型の決まっていないプロバイダー（`antigravity`・`copilot` と、型の当たらない新しい版）では、`attach` は TUI を PTY で包んで起動しますが注入はせず、起動のときに stderr へ「通知はこのプロバイダーに未対応」と 1 行出します。間違った見分けで承認の確認に文字を流すより、通知しない方を選びます。
 
-_ASSUMPTION_: 画面はカーソルの移動と消去を追って組み立て直した行の末尾で見分けます。この最小の模型で足りなければ、端末の画面を組み立て直す部品（`@xterm/headless` など）を足す案を、依存の追加として利用者に諮ります。
+画面は、カーソルの移動と消去を追って組み立て直した行の末尾で見分けます。この最小の模型で見分けられない画面が見つかったら、端末の画面を組み立て直す部品（`@xterm/headless` など）を依存に足す案を利用者に諮ります。
 
 ### 9.6. PTY
 
-PTY は `node-pty` を使います（2026-12-14、indie が案 A を承認。案 B の OS の `script` コマンドは採らない）。
+`node-pty` はネイティブのモジュールのため `package.json` の `optionalDependencies` に置き、入らない環境でも `specdojo` のインストールと他のコマンドを壊さないようにしています。シグナルと終了コードの扱い、`orchestrator launch` と同じ起動へ切り替える条件は、[[specdojo:command-reference|コマンドリファレンス]] の `orchestrator attach` の説明を参照してください。
 
-| 受け渡すもの      | 決め事                                                                                                                                                                                                                                                                                                                          |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 端末の大きさ      | 起動のときに `process.stdout.columns`・`rows` で PTY を作り、`SIGWINCH` ごとに `resize` する                                                                                                                                                                                                                                    |
-| 入力と出力        | 標準入力を raw モードにして PTY へそのまま渡し、PTY の出力をそのまま標準出力へ書く。ラッパーが書き足すのは注入の 1 行だけ                                                                                                                                                                                                       |
-| シグナル          | Ctrl+C などのキーは raw モードのバイトとして TUI に届く。ラッパーが受けた `SIGTERM`・`SIGHUP` は PTY の子へ同じシグナルで送る（`launch` の受け渡しと同じ）                                                                                                                                                                      |
-| 終了コード        | 子の終了コードを返す。シグナルで終わったら `128 + シグナル番号`。終わるときに raw モードを戻し、監視の間隔の時計を止める                                                                                                                                                                                                        |
-| `node-pty` が無い | `node-pty` を動的に読み込み、読めない（入っていない・ネイティブのビルドが無い）ときと、標準入力か標準出力が端末でないときは、stderr に理由を出して `orchestrator launch` と同じ起動（stdio を引き継ぐ `spawn`）で TUI をそのまま起動する。`node-pty` を読めないときは直し方も出す。通知は無く、区切りでの `doctor` の確認に頼る |
-
-`node-pty` はネイティブのモジュールのため、`package.json` の `optionalDependencies` に置き、入らない環境でも `specdojo` のインストールと他のコマンドを壊さないようにします。`package.json` への追加は、実装の todo の中で利用者の承認のもとオーケストレーターが行います（executor は `package.json` を変えません）。
+- 端末の大きさは `SIGWINCH` と標準出力の `resize` の両方で受けます。Windows では `SIGWINCH` が限られた場面でしか届かないためです。
+- 標準入力は raw モードで PTY へそのまま渡し、PTY の出力もそのまま標準出力へ書きます。ラッパーが書き足すのは注入の 1 行だけです。Ctrl+C などのキーも TUI にそのまま届きます。
 
 環境ごとの前提は次のとおりです。`specdojo doctor` は `node-pty` を読めるかを確かめ、読めないときは警告と直し方を出します（終了コードは変えません）。
 
@@ -442,27 +382,17 @@ PTY は `node-pty` を使います（2026-12-14、indie が案 A を承認。案
 
 ### 9.8. 実装の分け方の案
 
-PJR-S7N9 の子として次の順に起票します。cli の変更は `feature/coordinator` で統合します。
+監視の部品と `register changes`（PJR-R9MT）、`orchestrator attach` の claude（PJR-481X）、codex・opencode の見分け（PJR-JXH1）は実装済みです。残る作業は次の 1 つです。
 
-| 順  | タイトル                                          | 完了条件の案                                                                                                                                                                                                                                                                                                          | 依存 | 難しさ |
-| --- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ------ |
-| 1   | 監視の部品と `register changes`                   | 「検知」の表のとおりに ref から変化を数え、カーソルを Git の共通ディレクトリに置く。統括の project では `manages` の全 project を読む。自分の commit を既読にする。新規・遷移・受信箱・読めない project・カーソルの無い初回の単体テストと、2 つのリポジトリの結合テスト                                               | なし | hard   |
-| 2   | `orchestrator attach` の PTY のラッパー（claude） | 利用者の承認のもとオーケストレーターが `node-pty` を `optionalDependencies` に足す。「PTY」の表の受け渡しと、`node-pty` が無いときの `launch` への切り替え。claude の待ち受けの型を実機の画面から決め、入力中・承認の確認の途中に注入しないことを録った出力で単体テストする。統括の本文と運用メモに通知の受け方を足す | 1    | hard   |
-| 3   | codex・opencode の待ち受けの見分け                | 両者の待ち受け・承認の確認・処理中の型を実機の画面から決めて検知器の表に足し、録った出力で単体テストする。型の無いプロバイダーでは注入しないことを確かめる                                                                                                                                                            | 2    | medium |
-| 4   | 通知を通して確かめる                              | 統括と prj-0001 のオーケストレーターを `attach` で起動し、別の端末の起票・遷移・受信箱が 1 回の通知で届き、入力中には届かず、通知の後の読み取りが承認の範囲を越えないことを実地で確かめる。claude の結果を先に、codex・opencode を後に記録する                                                                        | 2・3 | medium |
+| 順  | 項目     | 残っていること                                                                                                                                                                                                          |
+| --- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4   | PJR-DAD0 | 通知を実地で通して確かめる。claude 2.1.341 では、待ち受けに届き、入力中・処理中・確認の画面の間に入らないことを確かめた。残りは codex・opencode、tmux の中での起動、`node-pty` が無いときの切り替え、人の手でのキー操作 |
 
 ## 10. 子の todo の分け方の案
 
-FRTY の子として、次の順に起票します。cli の変更は `feature/coordinator` で統合します。
+統括を作る epic PJR-FRTY の子のうち、残る作業は次の 2 つです。ほかの子は実装済みです。
 
-| 順  | タイトル                                        | 中身                                                                                                         | 依存 | 難しさ |
-| --- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ---- | ------ |
-| 1   | 予約名 `coordinator-orchestrator` と許す操作    | 予約名ごとの許す操作の表、登録簿の各コマンドでの拒否、exec の `--by` で受け付けない                          | なし | medium |
-| 2   | 管理する project の宣言と `coordinator collect` | `coordinator.manages`・`coordinated_by` の schema と検査、refs から同じ形で読む、JSON と表の出力             | なし | hard   |
-| 3   | 実行計画の decision と承認の記録                | `plan draft`・`plan approve`、決定内容の表の書式、要約値、期限                                               | 2    | medium |
-| 4   | 承認つきの autopilot の付与                     | `register update --approval-ref` と project・リポジトリをまたぐ委譲、相手の側の検査、`grant` と上限          | 1・3 | hard   |
-| 5   | 統括の本文（skill）と agent の設定              | 統括の skill、書き込みと Bash の拒否の設定、運用メモ。`templates/coordinator/` に作成済み（PJR-V6A8）        | 4    | medium |
-| 6   | 移せることの結合テスト                          | 「移せることを確かめる結合テストの観点」の表                                                                 | 2・4 | hard   |
-| 7   | `prj-0000` の初期設定と routine                 | specdojo-specdojo への `prj-0000` の配置、epic・sch-milestones、計画と付与の routine。設定は人が変える       | 5    | medium |
-| 8   | 複数の project の dashboard                     | `collect` の結果を使った project をまたぐ進み具合の表示                                                      | 2    | medium |
-| 9   | 1 日分を通して確かめる                          | 計画 → 承認 → 付与 → prj-0001 の夜間実行 → close までを実地で通す。夜間の routine を有効にするかの判断を含む | 6・7 | medium |
+| 順  | 項目     | 残っていること                                                                                                                   | 依存 |
+| --- | -------- | -------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| 7   | PJR-T9N4 | specdojo-specdojo への `prj-0000` の配置、epic・sch-milestones、計画と付与の routine。設定は人が変える                           | なし |
+| 9   | PJR-C3GF | 1 日分を通して確かめる。計画 → 承認 → 付与 → prj-0001 の夜間実行 → close までを実地で通し、夜間の routine を有効にするかを決める | 7    |
