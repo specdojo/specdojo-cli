@@ -17,7 +17,7 @@ Approach Reference
 
 **ここで引けるもの**
 
-- 値ごとの流の名前、参照方針と進め方、作る・見直す対象、対応するテンプレート、型と成果物の参照の向き
+- 値ごとの流の名前（型の新規作成と計画の作成を除く）、参照方針と進め方、作る・見直す対象、対応するテンプレート、型と成果物の参照の向き
 
 **詳細の参照先**
 
@@ -47,18 +47,19 @@ flowchart LR
   CTX -->|draft| D
   EXT["外部の情報（出典つき）"] -->|draft：任された範囲| D
   CTX -->|freeform| D
+  EXT -->|freeform| D
 ```
 
-| `approach`      | 流の名前 | 参照方針と進め方                                                                                                                                                                                                           | 対応テンプレート                                                                                                    |
-| --------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `draft`         | 下書き   | 文脈で任された範囲を調べて下書きする。型・依存成果物・`based_on`・`project_context`・個票の `入力`・カタログの `brief`・成果物内の文脈・出典つき外部情報を参照する。選定値を提案として示し、出典と選定理由を result に残す | `xep-draft-template.md`（edit）                                                                                     |
-| `fully-guided`  | 守       | 既存成果物の磨き込み専用。宣言された rulebook / recipe / sample、`depends_on`、`based_on`、`project_context`、個票の `入力`、カタログの `brief` を参照する。edit では `evidence_refs` も読む。template は読み込まない      | [edit](../exec-templates/xep-fully-guided-template.md) / [review](../exec-templates/xrp-fully-guided-template.md)   |
-| `recipe-guided` | 破       | recipe が示す構成・問い・観点を主基準にする。rulebook / sample / template が存在しても、構造・文体の基準にはしない                                                                                                         | [edit](../exec-templates/xep-recipe-guided-template.md) / [review](../exec-templates/xrp-recipe-guided-template.md) |
-| `freeform`      | 離       | 型に頼れないため、カタログの `done_criteria`、対応 schema、既存の類似成果物を根拠に構成と内容を決める。参照した根拠と未決事項を result に残す                                                                              | [edit](../exec-templates/xep-freeform-template.md) / [review](../exec-templates/xrp-freeform-template.md)           |
+| `approach`      | 流の名前 | 参照方針と進め方                                                                                                                                                                                                                                             | 対応テンプレート                                                                                                                |
+| --------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| `draft`         | 下書き   | 文脈で任された範囲を調べて下書きする。型・依存成果物・`based_on`・`project_context`・個票の `入力`・カタログの `brief`・成果物内の文脈・出典つき外部情報を参照する。edit では `evidence_refs` も読む。選定値を提案として示し、出典と選定理由を result に残す | [edit](../exec-templates/xep-draft-template.md) / [result](../exec-templates/xer-human-draft-template.md)（`execution: human`） |
+| `fully-guided`  | 守       | 既存成果物の磨き込み専用。宣言された rulebook / recipe / sample、`depends_on`、`based_on`、`project_context`、個票の `入力`、カタログの `brief` を参照する。edit では `evidence_refs` も読む。template は読み込まない                                        | [edit](../exec-templates/xep-fully-guided-template.md) / [review](../exec-templates/xrp-fully-guided-template.md)               |
+| `recipe-guided` | 破       | recipe が示す構成・問い・観点を主基準にする。rulebook / sample / template が存在しても、構造・文体の基準にはしない。edit では `evidence_refs` も読む                                                                                                         | [edit](../exec-templates/xep-recipe-guided-template.md) / [review](../exec-templates/xrp-recipe-guided-template.md)             |
+| `freeform`      | 離       | 型に頼れないため、`depends_on`、プロジェクトコンテキスト、類似成果物、出典つきの Web 情報を根拠に、カタログの `done_criteria` を満たす構成と内容を決める。参照した根拠と未決事項を result に残す                                                             | [edit](../exec-templates/xep-freeform-template.md) / [review](../exec-templates/xrp-freeform-template.md)                       |
 
 ## 2. 初期整備・実装反映・横断整理
 
-成果物と型を一式で立ち上げる場合、既存実装から成果物を補正する場合、または複数成果物の重複を整理する場合に使います。
+成果物と型を一式で立ち上げる場合、既存実装から成果物を補正する場合、1 文書内の冗長さを整理する場合、または複数成果物の重複を整理する場合に使います。
 
 ```mermaid
 flowchart LR
@@ -76,18 +77,16 @@ flowchart LR
   S --> DD --> C
 ```
 
-| `approach`                | 流の名前     | 参照方針と進め方                                                                                                                                                                  | 対応テンプレート                                                                                                                        |
-| ------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `bootstrap`               | 型起こし     | 作成条件から型の要否を判断し、成果物と必要な rulebook / recipe / sample / template を同じタスクで初期作成する。不要な3種は rulebook frontmatter へ `not-needed` と宣言する        | [edit](../exec-templates/xep-bootstrap-template.md)                                                                                     |
-| `retrofit`                | 見取り       | DCT の `evidence_refs` を読み、現在動作・意図された仕様・`done_criteria` を照合して、成果物の維持・部分反映・作り直し・新設を判断する                                             | [edit](../exec-templates/xep-retrofit-template.md) / [review](../exec-templates/xrp-retrofit-template.md)                               |
-| `condense`                | 冗長さの整理 | 1 文書内の冗長さを削る・まとめる・参照に置き換える。意味と判断に要る情報を保ち、新しい内容を足さない。磨き込みの後・review の前に置き、修正・保持の箇所と原因を result に記録する | [edit](../exec-templates/xep-condense-template.md) / [result](../exec-templates/xer-condense-template.md)                               |
-| `cross-deliverable-dedup` | 型寄せ       | scope 内の成果物から正本を選び、他文書の重複を要約・参照へ置き換える。型は変更せず、各成果物の必須情報と追跡性を維持する                                                          | [edit](../exec-templates/xep-cross-deliverable-dedup-template.md) / [result](../exec-templates/xer-cross-deliverable-dedup-template.md) |
-
-`retrofit` では、実装を現在動作（AS-IS）の根拠、既存成果物・決定記録・プロジェクトコンテキストを意図された仕様の根拠、`done_criteria` を成果物が満たすべき目的として扱います。三者が一致すれば成果物へ反映し、実装が意図された仕様と異なる場合は実装へ無条件に合わせず、乖離と修正対象候補を result に記録します。実装から確認できない目的・業務判断・将来方針は推測しません。
+| `approach`                | 流の名前     | 参照方針と進め方                                                                                                                                                                          | 対応テンプレート                                                                                                                        |
+| ------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `bootstrap`               | 型起こし     | 作成条件から型の要否を判断し、成果物と必要な rulebook / recipe / sample / template を同じタスクで初期作成する。不要な3種は rulebook frontmatter へ `not-needed` と宣言する                | [edit](../exec-templates/xep-bootstrap-template.md)                                                                                     |
+| `retrofit`                | 見取り       | DCT の `evidence_refs` を読み、現在動作・意図された仕様・`done_criteria` を照合して、成果物の維持・部分反映・作り直し・新設を判断する。根拠の位置づけと乖離の扱いは対応テンプレートに従う | [edit](../exec-templates/xep-retrofit-template.md) / [review](../exec-templates/xrp-retrofit-template.md)                               |
+| `condense`                | 冗長さの整理 | 1 文書内の冗長さを削る・まとめる・参照に置き換える。意味と判断に要る情報を保ち、新しい内容を足さない。磨き込みの後・review の前に置き、修正・保持の箇所と原因を result に記録する         | [edit](../exec-templates/xep-condense-template.md) / [result](../exec-templates/xer-condense-template.md)                               |
+| `cross-deliverable-dedup` | 型寄せ       | scope 内の成果物から正本を選び、他文書の重複を要約・参照へ置き換える。型は変更せず、各成果物の必須情報と追跡性を維持する                                                                  | [edit](../exec-templates/xep-cross-deliverable-dedup-template.md) / [result](../exec-templates/xer-cross-deliverable-dedup-template.md) |
 
 ## 3. 型の新規作成
 
-既存成果物を読み取り専用の手本として、指定した種類の kata だけを新規作成します。`--target` の先頭は新しい kata ID、後続は任意の手本成果物です。
+指定した種類の kata だけを新規作成します。`--target` に新しい kata ID、`--source` に読み取り専用の手本（0 件以上、繰り返し可）を指定します。指定方法の詳細は [[specdojo:command-reference|コマンドリファレンス]] を参照してください。
 
 | `approach`           | 作る対象 | 対応テンプレート                                             |
 | -------------------- | -------- | ------------------------------------------------------------ |
@@ -101,20 +100,6 @@ authoring は register 専用です。Schedule の成果物単位の target で�
 ## 4. 型のメンテナンス
 
 通常の成果物作業とは参照の向きを逆にし、成果物や review result を根拠として対象の型を見直します。手順と根拠の扱いは [[specdojo:ryu-guide|流（進め方）ガイド]] の `型メンテナンスの進め方` を参照してください。
-
-```mermaid
-flowchart LR
-  E["複数の成果物・<br/>review result・慣行"]
-  RB["rulebook"]
-  RC["recipe"]
-  SP["sample"]
-  TP["template"]
-
-  E -->|rulebook-maintenance| RB
-  E -->|recipe-maintenance| RC
-  E -->|sample-maintenance| SP
-  E -->|template-maintenance| TP
-```
 
 | `approach`             | 流の名前 | 見直す対象 | 対応テンプレート                                                                                                                  |
 | ---------------------- | -------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
