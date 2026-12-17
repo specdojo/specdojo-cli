@@ -55,7 +55,7 @@ CLI を直接操作する場合の代表フローは [[specdojo:waza-guide|技�
 | `orch:opencode` | OpenCode       | 配置した agent の定義の `model` |
 | `orch:copilot`  | GitHub Copilot | 起動コマンドでは指定しない      |
 
-0.4.0 以前に作った `orch:codex` は自動では削除・上書きされません。`config scaffold --provider codex` を再実行して新しいスクリプトを追加し、新しい名前で起動できることを確認してから、旧スクリプトを `package.json` から削除してください。
+旧版が作った `orch:codex`（0.4.0 以前）と `orch:terra`（0.4.5 以前。後継は `orch:luna`）は、自動では削除・上書きされません。`config scaffold --provider codex` を再実行して新しいスクリプトを追加し、新しい名前で起動できることを確認してから、旧スクリプトを `package.json` から削除してください。既存の `orch:sol` のモデルの直し方は [[specdojo:exec-config-guide|exec設定ガイド]] の「agent の名簿の 2 段構成と移行」を参照してください。
 
 用途に応じて使い分けます。
 
@@ -69,7 +69,9 @@ npm run orch:opus
 
 frontier モデルは Claude Code が `opus`、Codex が `gpt-6.1-sol` に対応します。通常運用はそれぞれ既定の `sonnet` / `gpt-6-luna` を使います。
 
-固定名の worktree を作って起動する `tools/worktree/open-agent-worktree.sh` は SpecDojo 本体（specdojo-cli）のリポジトリにだけあり、npm package には含まれません。このスクリプトで起動した場合も、project 設定と `repos[].path` は主 worktree を基準に解決します。仕組みは [[sysd-orchestrator-agent-settings|SpecDojo オーケストレーターエージェント設定]] の `npm スクリプト` を参照してください。
+登録簿の変化を対話中に知らせてほしい場合は、`specdojo orchestrator launch` の代わりに `specdojo orchestrator attach`（experimental）で起動します。引数と通知の内容は [[specdojo:command-reference|CLIコマンドリファレンス]] の `orchestrator` を参照してください。
+
+固定名の worktree を作って起動する `tools/worktree/open-agent-worktree.sh` は SpecDojo 本体（specdojo-cli）のリポジトリにだけあり、npm package には含まれません。このスクリプトで起動した場合も、project 設定と `repos[].path` は主 worktree を基準に解決します。主 worktree の解決の仕組みだけは [[sysd-orchestrator-agent-settings|SpecDojo オーケストレーターエージェント設定]] の `npm スクリプト` を参照してください。スクリプト名とモデルは、上の表を正とします。
 
 v0.10.0 から、読むだけのコードや文書は `specdojo.config.json` のトップレベルの `references` に、例として `"references": { "library": { "path": "../shared-library" } }` のように宣言します。マシンごとの置き場は `specdojo.local.config.json` の同じ別名の `path` で差し替えられ、local だけの別名も追加できます。`specdojo config show` で解決したパスと `read-only` 表示を確かめてから起動してください。参照先のパスも主 worktree が基準です。
 
@@ -83,9 +85,21 @@ v0.10.0 から、読むだけのコードや文書は `specdojo.config.json` の
 npx specdojo config scaffold --provider <name>
 ```
 
+オーケストレーターの設定は、provider ごとに次の場所へ置かれます。既にあるファイルは `--force` を付けない限り上書きしません。
+
+| provider      | 指示本文・agent の定義                                                                                       | 権限・接続の設定                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `claude`      | `.claude/agents/specdojo-orchestrator.md`                                                                    | `.specdojo/claude/settings.orchestrator.json`                                      |
+| `codex`       | `.specdojo/codex/orchestrator.md`（`orch:*` が起動時に渡す指示）、`.codex/agents/specdojo-orchestrator.toml` | `.codex/rules/specdojo.rules`（役割共通のコマンドの規則）                          |
+| `opencode`    | `.opencode/agents/specdojo-orchestrator.md`                                                                  | 権限は agent の定義の `permission`。接続とモデルはリポジトリ直下の `opencode.json` |
+| `antigravity` | `.specdojo/antigravity/orchestrator.md`（`orch:*` が起動時に渡す指示）                                       | `.specdojo/antigravity/settings.orchestrator.json`                                 |
+| `copilot`     | `.github/agents/specdojo-orchestrator.md`                                                                    | オーケストレーター専用の設定ファイルは置かない                                     |
+
+executor・reporter 用を含む配布内容の全体と、オーケストレーターが読む skill の置き場は [[specdojo:exec-config-guide|exec設定ガイド]] の「provider 設定の配布と scaffold」を参照してください。
+
 scaffold が追加する `orch:*` は `specdojo orchestrator launch` を経由します。起動時に対象 project の `repos` を解決し、宣言済みのプロダクトリポジトリ本体だけを provider の追加ルートとして許可します。`repos` が無い場合の provider コマンドは従来どおりです。npm script に追加引数を渡す場合は `npm run orch:<name> -- <引数>` とし、その引数は provider CLI へそのまま渡されます。
 
-OpenCode は起動引数に追加ルートの指定を持たないため、選択した orchestrator agent の `permission.external_directory` を実行時の inline config で上書きします。全外部ディレクトリを拒否してから宣言済みルートだけを許可し、同じルートの `permission.edit` も許可します。`edit` は起動場所からの相対パスで照合されるため、相対パスのパターンで渡します。設定ファイル自体は変更しません。
+OpenCode でも、起動時に宣言済みルートだけを許可し、設定ファイルは変更しません。許可の渡し方は [[specdojo:command-reference|CLIコマンドリファレンス]] の `orchestrator` を参照してください。
 
 分離環境が必要な場合は、追加の任意手順として `devcontainer scaffold` を利用できます。既存の `.devcontainer/` は上書きされず、provider の設定ディレクトリは名前付きボリュームへ保存されます。詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] の `devcontainer` を参照してください。
 
@@ -109,7 +123,7 @@ VS Code の各種 AI 拡張機能からオーケストレーターを利用す�
 
 ### 2.3. Antigravity（agy）を起動する
 
-[Antigravity の FAQ](https://antigravity.google/docs/faq)（2026-12-04 確認）は、利用者自身のログインで改変していない公式 CLI の `agy -p` を使い、別の harness から tool・subagent として呼ぶことを認めています。資格情報・利用権の第三者ソフト内での直接利用、runtime の改変・迂回、外部 agent loop 向けの生のモデル proxy 化、利用権の共有・プール・転売は禁止されています。
+[Antigravity の FAQ](https://antigravity.google/docs/faq)（2026-12-04 確認）に従い、改変していない公式 CLI を、利用者自身のログインで使ってください。認められる使い方と禁止事項の要約は [[sysd-antigravity-agent-settings|Antigravity CLI エージェント設定]] にあります。
 
 agy 1.4.12 以上と、同じ版の `specdojo` が PATH に必要です。利用者が公式 CLI でログインした後、リポジトリ内の設定を生成して起動します。
 
@@ -126,7 +140,13 @@ specdojo orchestrator launch --provider antigravity -- --model gemini-pro-orches
 
 非対話の executor / reporter は `specdojo agent launch --provider antigravity --role <edit|review|report> -- <agy 引数>` を使います。`init --provider antigravity --exec` は対応する member と command template も作ります。`devcontainer scaffold --provider antigravity` は公式 CLI の導入と設定の永続化を用意します。モデルは利用者自身の `agy models` で確認してください。
 
-`--global` は復元しません。user-level 設定が必要な場合は `templates/antigravity/README.md` の手動手順に従います。旧 `--dangerously-skip-permissions` と直接起動の script、および旧名の `orch:flash`・`orch:argon` は上記へ移行します。scaffold は既存 npm script を上書き・削除しないため、再実行で追加された `orch:agy`・`orch:agy-neon` の起動を確認してから旧 script を手動削除してください。
+user-level（全リポジトリ共通）の設定を生成する `--global` には対応していません。必要な場合は `node_modules/specdojo/templates/antigravity/README.md` の手動手順に従います。
+
+旧版の npm script（`agy` を直接起動するもの、`--dangerously-skip-permissions` を付けたもの、旧名の `orch:flash`・`orch:argon`）を使っている場合は、次の順に移行します。scaffold は既存の npm script を上書き・削除しません。
+
+1. `config scaffold --provider antigravity` を再実行し、`orch:agy`・`orch:agy-neon` を追加します。
+2. 追加されたスクリプトで起動できることを確かめます。
+3. 旧スクリプトを `package.json` から手で削除します。
 
 既存設定との配列マージ・優先順位、shell 経由の拒否範囲は実機で確認が必要です。無害なファイルによる役割別の検証手順と制約は [[sysd-antigravity-agent-settings|Antigravity CLI エージェント設定]] に従います。
 
@@ -191,7 +211,7 @@ push の入口は `npx specdojo guarded-push --project <id> [--repo <name>] [--b
 
 送れるブランチの範囲は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の `対話型オーケストレーターの push の範囲` を、引数と検査の詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] の `guarded-push（範囲を守る push）` を参照してください。
 
-現在の指示本文と、Claude Code・Codex・OpenCode・Antigravity の配布設定は、この入口に対応済みです。対応前の設定を使い続けている既存リポジトリに限り、利用者の承認のもと指示本文と権限設定を更新するまで、push を利用者へ引き渡してください。
+現在の指示本文と、Claude Code・Codex・OpenCode・Antigravity の配布設定は、プロジェクトリポジトリの push でこの入口に対応済みです。`--repo` を付けるプロダクトリポジトリの push は、現在の指示本文ではオーケストレーターが行わず利用者へ引き渡すため、利用者が同じ入口で実行してください。対応前の設定を使い続けている既存リポジトリに限り、利用者の承認のもと指示本文と権限設定を更新するまで、push を利用者へ引き渡してください。
 
 他の agent が claim したまま停止した task は、`exec release --by specdojo-orchestrator --force` で戻せます。CLI が claim の runner PID の終了を確認し、現在の project の run lock を検査してから解除します。動作中または判定不能の場合は拒否理由に従い、人の `--force` に引き継ぎます。`--by` に人の名前を代用しません。`--reset-worktree` と `--all-blocked` は、引き続き利用者の承認を得てから使います。判定情報のない旧 claim などの制約は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
 
@@ -199,17 +219,7 @@ push の入口は `npx specdojo guarded-push --project <id> [--repo <name>] [--b
 
 この章は SpecDojo 本体（specdojo-cli）の保守者向けです。パスとコマンドは specdojo-cli のリポジトリのもので、利用リポジトリでの操作には要りません。
 
-指示本文（システムプロンプト）の正本を1ファイルに集約し、各 agent CLI の設定はその本文を埋め込む薄いラッパーとしています。環境ごとの設定形式は非互換のため、単一のネイティブ設定ファイルを共有することはできません。リポジトリ内で使うラッパーと `config scaffold` の provider テンプレートに加え、利用者が agy を直接起動するための配布本文も同じ正本から生成します。
-
-| 役割               | パス                                       |
-| ------------------ | ------------------------------------------ |
-| 本文の正本（SSOT） | `.agents/specdojo-orchestrator.agent.md`   |
-| Claude Code        | `.claude/agents/specdojo-orchestrator.md`  |
-| GitHub Copilot     | `.github/agents/specdojo-orchestrator.md`  |
-| Codex              | `.codex/agents/specdojo-orchestrator.toml` |
-| OpenCode / Qwen    | `.opencode/agents/qwen-orchestrator.md`    |
-| OpenCode / Gemma   | `.opencode/agents/gemma-orchestrator.md`   |
-| Antigravity（agy） | `templates/antigravity/orchestrator.md`    |
+指示本文（システムプロンプト）の正本を1ファイルに集約し、各 agent CLI の設定はその本文を埋め込む薄いラッパーとしています。環境ごとの設定形式は非互換のため、単一のネイティブ設定ファイルを共有することはできません。リポジトリ内で使うラッパーと `config scaffold` の provider テンプレートに加え、利用者が agy を直接起動するための配布本文も同じ正本から生成します。正本と各ラッパーのパスは [[sysd-orchestrator-agent-settings|SpecDojo オーケストレーターエージェント設定]] の `設定ファイル構成` を参照してください。
 
 本文を変更する場合は、次の手順で全環境を同期します。
 

@@ -155,7 +155,14 @@ SpecDojo 拡張を導入すると、次の `chat` ブロックが吹き出しで
   プロジェクトの設定が見つかりました。
 ```
 
-発言の間には 1 行空け、続き行は字下げします。空行なしでも描画でき、空白・タブだけの行を含む空行は続き行の間でも読み飛ばします。空行の後の続き行も直前の発言に含まれ、空行以外の改行・字下げは維持されます。インラインコードにはバッククォートを使えます。文書サイトも同じ表示に対応し、GitHub や拡張未導入の VS Code ではコードブロックとして読めます。
+書き方の規則は次のとおりです。
+
+- 発言の間は 1 行空けます。空行がなくても描画できます。
+- 続き行は字下げします。改行と字下げは表示でも維持されます。
+- 続き行の間の空行（空白・タブだけの行を含む）は読み飛ばし、その後の続き行も直前の発言に含めます。
+- 発言の中でインラインコードを使えます。
+
+文書サイトも同じ表示に対応します。GitHub や拡張未導入の VS Code では、コードブロックとして読めます。
 
 #### 3.1.2. 編集画面とプレビューを並べて表示（推奨）
 
@@ -263,12 +270,12 @@ SpecDojo: Format Markdown Table
 
 ### 4.4. 注意事項
 
-- 標準的な GitHub Flavored Markdown の表に対応しています
+- GitHub Flavored Markdown の表のうち、セルに `\|` を含まないものに対応しています
 - 表以外の文章には影響しません
 
 ## 5. 文書 lint を導入する
 
-SpecDojo の schema と文書 lint を利用するリポジトリでは、CLI 本体と lint パッケージを開発依存へ追加します。
+`@specdojo/docs-lint` は任意のパッケージです。登録簿や exec など CLI 本体の機能には要りません。SpecDojo の文書向けの検査（frontmatter・文書構成の schema や図の構文など）を使うリポジトリだけ、CLI 本体と合わせて開発依存へ追加します。
 
 ```bash
 npm install --save-dev specdojo @specdojo/docs-lint
@@ -321,6 +328,8 @@ npx specdojo-docs-lint md-content \
 
 VitePress の文書サイトが必要なリポジトリでは、任意パッケージ `@specdojo/docs-site` を導入します。CLI 本体の `specdojo` だけを使う場合、このパッケージは不要です。
 
+ビルドには D2 CLI v0.9.0 が必要です。package 同梱の型に D2 の図があるため、利用リポジトリに D2 の図がなくても、未導入か版が違うとビルドが失敗します。先に「D2 図を書く・検査する」に従って導入してください。
+
 ```bash
 npm install --save-dev @specdojo/docs-site
 npx specdojo-docs-site build .
@@ -346,11 +355,9 @@ npx specdojo-docs-site build .
 
 ### 6.2. プロダクトのリポジトリの文書を取り込む
 
-project の `repos` でプロダクトのリポジトリを宣言している場合、`build` と `dev` は宣言したリポジトリの `docs/ja/product/` を閲覧用ツリーの `docs/ja/product/<リポジトリ名>/` へ複製し、`/ja/product/<リポジトリ名>/` で配信します。宣言の読み方・パスの解決・警告の一覧は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「文書サイトへの取り込み」を参照してください。
+project の `repos` でプロダクトのリポジトリを宣言している場合、`build` と `dev` は宣言したリポジトリの `docs/ja/product/` を閲覧用ツリーの `docs/ja/product/<リポジトリ名>/` へ複製し、`/ja/product/<リポジトリ名>/` で配信します。宣言の読み方、パスと文書 ID の解決、リポジトリが見つからないときの扱いは [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「文書サイトへの取り込み」を参照してください。
 
 - project のリポジトリ自身の `docs/ja/product/` は従来どおり `/ja/product/` に置き、取り込んだ文書とは URL を分けます。サイドバーもリポジトリごとの節（`/ja/product/<リポジトリ名>/`）に分かれます。
-- project の文書からは、取り込んだ文書の id を `[[id]]` と書けばリンクになります。project 側に同じ id がある場合に備えて、`[[<リポジトリ名>:<id>]]` の形でも引けます。
-- 宣言したリポジトリや `docs/ja/product/` が見つからないときは、警告を出してそのリポジトリだけを飛ばし、ビルドは続けます。
 - `dev` 中のプロダクト側の編集は同期しません。開発サーバを起動し直すと反映されます。
 
 公開のサイトを CI でビルドする場合は、project のリポジトリと、`repos[].path` が指す位置にプロダクトのリポジトリを checkout します。次の例は、共有の設定が `"repos": [{ "name": "app1", "path": "../app1" }]` を宣言している場合です。
@@ -375,6 +382,14 @@ jobs:
           node-version: 24
       - run: npm ci
         working-directory: project
+      # 同梱の型の D2 図を変換するため、D2 CLI v0.9.0 を PATH に置く。
+      - run: |
+          archive=d2-v0.9.0-linux-amd64.tar.gz
+          curl -fsSLO "https://github.com/d2lang/d2/releases/download/v0.9.0/$archive"
+          echo "5669ddc46b99e942cc96078f4a4e36d5e62103348f4c05179ede27802fdd87a9  $archive" | sha256sum -c -
+          tar -xzf "$archive"
+          echo "$PWD/d2-v0.9.0/bin" >> "$GITHUB_PATH"
+        working-directory: ${{ runner.temp }}
       - run: npx specdojo-docs-site build .
         working-directory: project
       - uses: actions/upload-pages-artifact@v4
@@ -420,7 +435,7 @@ architecture-beta
     right:L --> R:center
 ```
 
-Mermaid 12.0.0 の `architecture` 図では、辺にラベルを付けられません。関係の名前を示す場合はノード名へ含めるか、辺ラベルを使える `flowchart` で描きます。`architecture` 図の組み込みアイコンは `cloud`・`database`・`disk`・`internet`・`server` です。それ以外の Iconify アイコンは表示側でアイコンパックの登録が必要なため、登録していない環境では使いません。
+関係の名前を示す場合は、`left:R -[登録]-> L:center` のように辺へラベルを付けます。`architecture` 図の組み込みアイコンは `cloud`・`database`・`disk`・`internet`・`server` です。それ以外の Iconify アイコンは表示側でアイコンパックの登録が必要なため、登録していない環境では使いません。
 
 要素を格子状に並べる図には `block` 図を使えます。要素が詰まりやすいため、空けたい 1 列には `space`、複数列には `space:<列数>` を置きます。
 
@@ -434,7 +449,7 @@ block
 
 ### 7.3. D2 図を書く・検査する
 
-`d2` のコードブロックは `build` と `dev` で SVG に書き出します。D2 CLI v0.9.0 を PATH に配置してください。`specdojo-specdojo` の Dev Container はコンテナの再ビルドで導入されます。Linux で手動導入する場合は、`specdojo-cli` のルートで、版と SHA-256 を固定した `sh .devcontainer/install-d2.sh "$HOME/.local/bin"` を使えます。
+`d2` のコードブロックは `build` と `dev` で SVG に書き出します。[D2 v0.9.0 の公式リリース](https://github.com/d2lang/d2/releases/tag/v0.9.0)から、使う OS（Linux・macOS・Windows）の D2 CLI を入手して PATH に配置し、`d2 version` が `0.9.0` を示すことを確かめてください。`specdojo-specdojo` の Dev Container では、コンテナの再ビルドで導入されます。`specdojo-cli` を clone した Linux では、そのルートで `sh .devcontainer/install-d2.sh "$HOME/.local/bin"` も使えます。
 
 ````markdown
 ```d2
@@ -449,14 +464,13 @@ client -> system.api: リクエスト
 ```
 ````
 
-D2 図の扱いは次のとおりです。
+図を書くときは次の点に注意します。
 
-- 配置の既定は ELK です。
 - 図はコードブロック内で完結させ、外部ファイルの import は使いません。
-- 1 つのブロックにつきルートの図を 1 枚の SVG にします。layers・scenarios・steps の追加ページは書き出しません。
-- 生成 SVG は `.vitepress/d2/`、公開 URL はサイトの base に続く `/d2/<hash>.svg` です。SVG は生成物なので直接編集しません。
-- 生成だけを行う場合は `npx specdojo-docs-site d2 .` を使います。
+- 書き出すのはルートの図だけです。layers・scenarios・steps は使いません。
 - GitHub の Markdown 表示では図に変換されないため、文書サイトで確認します。
+
+配置の既定、SVG の出力先と公開 URL、SVG だけを生成するコマンドは、`@specdojo/docs-site` の README を参照してください。
 
 構文検査は `npx specdojo-docs-lint d2`、対象を絞る場合は `npx specdojo-docs-lint d2 '<Markdown のパスまたは glob>'` です。開始 fence の行番号とエラーを報告し、不正な図は終了コード 1 になります。D2 を含む文書がある場合、CLI が未導入・版違いでも失敗します。ブラウザは不要です。
 
@@ -464,7 +478,7 @@ D2 図の扱いは次のとおりです。
 
 ## 8. 文書の変更の履歴を調べる
 
-登録簿の記帳の commit が多いプロジェクトでは、`git log` だけでは文書の改変が埋もれます。`specdojo index history <doc-id>` を使います。
+登録簿の記帳の commit が多いプロジェクトでは、`git log` だけでは文書の改変が埋もれます。`npx specdojo index history <doc-id>` を使います。
 
 - その文書に関わる commit だけを、名前の変更をたどって新しい順に出します。
 - 各行の `Refs:` の項目 ID から、登録簿の個票へたどれます。

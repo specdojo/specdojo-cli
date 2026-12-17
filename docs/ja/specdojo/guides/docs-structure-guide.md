@@ -44,6 +44,7 @@ SpecDojoで扱うドキュメントの全体構成について、以下のガイ
 | 成果物・DCT・Schedule・execの関係 | `成果物と型の関係`〜`成果物カタログ・Schedule・実行管理の関係`              |
 | ディレクトリの命名・構成方針      | `ディレクトリ・ファイルの命名ルール` 以降                                   |
 | プロダクトと別リポジトリで運用    | `別リポジトリ構成`                                                          |
+| 同一から別リポジトリ構成へ移行    | `現行実装の境界`の末尾（Job の checkpoint の引き継ぎ）                      |
 | ファイル単位の完全な配置一覧      | [[specdojo:directory-layout-reference\|ディレクトリレイアウトリファレンス]] |
 
 ## 1. SpecDojoで扱うドキュメントの全体構成
@@ -323,10 +324,10 @@ idと対応させない場合（日本語名称を使用する場合等）は、
   例えば `controls/` と `reporting/` は `dct-project-management.yaml`
   （`domain: project-management`）が管理します。全体計画の正本は `controls/project-register/` の epic です。
   `schedule/` の計画成果物は `dct-planning.yaml`（`domain: planning`）で管理し、
-  旧 `timeline/tml-index.yaml` は非推奨の互換用ファイルとして扱います。
+  旧 `timeline/tml-index.yaml` の扱いは [[specdojo:timeline-design-guide|Timeline から epic への移行ガイド]] に従います。
   `routines/`、`controls/generated/`、各 `generated/` は CLI の入出力領域なのでカタログ管理対象外です。
 
-派生ビューは `controls/generated/`、`schedule/generated/` など横断ディレクトリの直下に置きます。要求から仕様への対応表など、トレーサビリティの派生ビューは `controls/generated/traceability/` にまとめます。旧 sch-assessment は廃止済みのため、その専用のサブディレクトリは作りません。routine の状態・履歴・lock は [[specdojo:routine-operation-guide|routine 運用ガイド]] に従って Git の外の端末側へ保存し、exec の lock は Git が無視する `execution/exec/.locks/` に置きます。
+派生ビューは `controls/generated/`、`schedule/generated/` など横断ディレクトリの直下に置きます。要求から仕様への対応表など、トレーサビリティの派生ビューは `controls/generated/traceability/` にまとめます。routine の状態・履歴・lock は [[specdojo:routine-operation-guide|routine 運用ガイド]] に従って Git の外の端末側へ保存し、exec の lock は Git が無視する `execution/exec/.locks/` に置きます。
 
 再利用可能なJob Definitionは`jobs/`へ置きます。各回のjob runの置き場は[[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]]の「記録の置き場と名前の一覧」、Jobの処理は[[sysd-job-execution|Job実行設計]]を参照してください。
 
@@ -357,7 +358,7 @@ projects/<prj-id>/
 
 ### 8.3. 公開しない旧文書の保管
 
-非推奨にした旧文書は、文書ツリーの中の `trash/` に保管します。置き場所は `docs/ja/product/trash/`（プロダクト文書）、`docs/ja/projects/<project-id>/trash/`（プロジェクト文書）、`docs/ja/specdojo/trash/`（型の文書）です。プロダクト文書とプロジェクト文書は `specdojo deliverable trash` で移します。手順は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の「`trash` ディレクトリへの移動」を参照してください。
+非推奨にした旧文書は、文書ツリーの中の `trash/` に保管します。置き場所は `docs/ja/product/trash/`（プロダクト文書）、`docs/ja/projects/<project-id>/trash/`（プロジェクト文書）、`docs/ja/specdojo/trash/`（型の文書）です。プロジェクト文書と、同じリポジトリにあるプロダクト文書は `specdojo deliverable trash` で移します。別リポジトリ構成のプロダクト文書（カタログの `path` が `<repo>:` で始まるもの）はこのコマンドで移せないため、手で移します。どちらの手順も [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の「`trash` ディレクトリへの移動」を参照してください。
 
 `trash` のパス区分を持つ文書は、次のように扱います。
 
@@ -476,7 +477,7 @@ VS Code の拡張もこの schema を契約として読みます。拡張が読�
 
 `repos` を宣言しない project（同一リポジトリ構成を含む）の worktree の配置、commit、統合は従来と変わりません。
 
-同じリポジトリの構成から別リポジトリ構成へ移すと、移す前の Job の checkpoint は古いリポジトリの revision を指したまま残ります。Job に `repo` を書いた後、その checkpoint で Run を作ろうとすると止まるため、`specdojo job checkpoint seed <job-id> --carry-from <旧リポジトリ>` で新しい側の checkpoint を記録してから再開します。旧 checkpoint から移した時点までの未処理の変更は、新しい側の基点に旧 checkpoint の `task.paths` の内容を重ねた親なしの commit として引き継ぎ、次の Run の差分に含まれます。この commit は新しい側のリポジトリの `refs/specdojo/job-checkpoints/<job-id>/<key>` だけから参照され、ブランチの履歴には入りません。手順と値の規則は [[specdojo:job-definition-standard|Job 定義標準]] を参照します。
+同一リポジトリ構成から別リポジトリ構成へ移すと、Job の checkpoint は古いリポジトリの revision を指したまま残り、次の Run の作成が止まります。Job に `repo` を書いた後、`specdojo job checkpoint seed <job-id> --carry-from <旧リポジトリ>` で新しい側の checkpoint を記録してから再開します。引数と未処理の変更の引き継ぎ方は [[specdojo:command-reference|CLI コマンドリファレンス]] の `job` を参照してください。
 
 ### 10.5. result によるトレーサビリティ
 
@@ -526,7 +527,9 @@ Refs: prj-0001:PJR-XXXX
   場合は統合後の先端を記録します。統合する変更が無かったリポジトリは `not applicable (no changes)` とします。
 - 記録と確認はプロダクト側の統合成功後、プロジェクト側の result と成果物を統合する前に行います。プロダクト側への
   統合が未完了なら PR や hash を推測で記録しません。
-- 文書のみの項目でプロダクト側の変更がない場合は、`app change: not applicable` とその理由を記録します。
+- `integration_strategy: branch-only` のプロダクトは例外で、未統合と記録したままプロジェクト側を先に統合します。
+  PR が統合された後に、最終 hash と PR 番号または URL を確認して result へ追記します。
+- 文書のみの項目でプロダクト側の変更がない場合は、`product change: not applicable` とその理由を記録します。
 - 過去の commit の `Refs: PJR-XXXX`（修飾なし）は書き換えません。検索するときは修飾形と修飾なしの両方を対象にします。
 
 #### 10.5.1. rebase / squash merge 後の確認
@@ -547,7 +550,8 @@ rebase や squash により commit hash は変わるため、統合後の commit
    ```
 
 4. 表示された最終 hash と PR 番号または URL を result へ記録します。対象 commit が表示されなければ、
-   プロジェクト側を統合せず、プロダクト側のトレースキーを是正します。
+   プロジェクト側を統合せず、プロダクト側のトレースキーを是正します。`branch-only` では
+   プロジェクト側が先に統合されているため、PR の統合後にこの確認を行い、足りない行は以後の commit で補います。
 
 修飾形を導入する前の履歴も含めて検索する場合は、修飾なしの `Refs: PJR-XXXX` も対象にします。修飾なしの ID は別のプロジェクトの同じ ID にも一致し得るため、表示された commit がどのプロジェクトの項目かを result や期間で確かめます。
 
@@ -606,12 +610,12 @@ app1-specdojo-worktrees/
 統合は次の順序で行います。
 
 1. 全リポジトリで commit 対象を commit し、`merge`・`ff` のリポジトリでは統合の可否、`branch-only` では exec worktree に未 commit の変更が無いことを事前に検査します。1つでも検査に失敗したリポジトリがあれば、どのリポジトリも統合しません。
-2. 宣言順にプロダクトを処理します。`repos[].integration_strategy` が `merge`（既定）の場合は exec branch を統合先ブランチへ merge commit で、`ff` の場合は早送りだけで統合し、`branch-only` の場合は merge せず exec branch を保持します。プロダクト側の commit と merge commit には `Refs: <project-id>:<item-id>` を付けます（register 項目の場合）。
-3. プロダクトの trace key、exec branch 名、状態、統合先の commit snapshot を、プロジェクト側の result 本文へ記録します（register 項目の場合）。`branch-only` は未統合と明示し、統合先の snapshot と PR は `not applicable` とします。
+2. 宣言順にプロダクトを処理します。`repos[].integration_strategy` が `merge`（既定）の場合は exec branch を統合先ブランチへ merge commit で、`ff` の場合は早送りだけで統合し、`branch-only` の場合は merge せず exec branch を保持します。
+3. register 項目では、commit への `Refs:` の付与と result への記録を「result によるトレーサビリティ」のとおりに行います。`branch-only` は未統合と明示し、統合先の snapshot と PR は `not applicable` とします。
 4. プロジェクトの exec branch を `app1-specdojo/` の統合先ブランチへ統合します。
 5. 処理成功後に全リポジトリの worktree を撤去します。`merge`・`ff` の exec branch とプロジェクトの exec branch は削除し、`branch-only` の exec branch は変更の有無によらず残します。
 
-ソースを先に処理することで、プロダクトの処理をプロジェクト側の統合成否から切り離します。プロジェクト側の記帳（`review` への遷移と result）は、全プロダクトが merge 済み・変更なし・`branch-only` の保持のいずれかになった後に統合先へ入ります。`review` は SpecDojo のタスク成果を確認する段階であり、プロダクト側の PR が merge 済みであることを意味しません。
+プロダクトを先に処理することで、その処理をプロジェクト側の統合成否から切り離します。プロジェクト側の記帳（`review` への遷移と result）は、全プロダクトが merge 済み・変更なし・`branch-only` の保持のいずれかになった後に統合先へ入ります。`review` は SpecDojo のタスク成果を確認する段階であり、プロダクト側の PR が merge 済みであることを意味しません。
 
 PR レビューを必須にするプロダクトは `"integration_strategy": "branch-only"` を選びます。保持された branch の push・PR 作成・片付けと、同じ項目を新規実行するときの扱いは [[specdojo:specdojo-config-reference|specdojo.config.json リファレンス]] の「`repos`のキー」を参照してください。
 
@@ -655,8 +659,8 @@ PR レビューを必須にするプロダクトは `"integration_strategy": "br
 プロダクトリポジトリで文書サイトを組み立てる場合、project の文書は手元にありません。project の文書への wikilink は project 修飾の doc id（`[[prj-0001:pjr-xxxx-topic]]`）で書き、プロダクトリポジトリの設定の `external_projects` に、プロジェクトリポジトリの `path`・`project_id`・`source_url` を project ごとに宣言します。
 
 - 修飾付きの wikilink と frontmatter の id（登録簿の個票、YAML の文書、実行記録の plan・result を含む）は、文書サイトが相手のリポジトリの URL へ置き換えます。上のメニューのプロジェクトの入口も含め、解決の規則は [[specdojo:specdojo-config-reference|specdojo.config.json リファレンス]] の「リポジトリをまたぐ wikilink」を参照してください。
-- CI でサイトを組み立てる前に、相手のリポジトリを `path` の位置に checkout し、相手で `specdojo index build` を流します。checkout していない場合、ビルドは止まらず、相手の project ごとの警告（`[external-links] skip external project ...`・`[project-nav] skip external project ...`）と、未解決の wikilink の警告を出します。リンク切れを見逃さないよう、ビルドの成功だけでなく警告も確かめます。
+- CI でサイトを組み立てる前に、相手のリポジトリを `path` の位置に checkout し、相手で `specdojo build --only index` を流します。checkout していない場合、ビルドは止まらず、相手の project ごとの警告（`[external-links] skip external project ...`・`[project-nav] skip external project ...`）と、未解決の wikilink の警告を出します。リンク切れを見逃さないよう、ビルドの成功だけでなく警告も確かめます。
 - 配る文書（`docs/<locale>/specdojo/`）から `docs/<locale>/projects/` へパスでリンクしません。
-- npm で配る package には、CLI の実装（`dist`）・型（`docs/<locale>/specdojo/`）・schema（`docs/specdojo/`）・`templates/` を入れ、project とプロダクトの文書と設定（`docs/ja/projects/`・`docs/ja/product/`・`.specdojo/`）を入れません。利用者は配布物の型だけで `init`・登録簿の記帳・型の参照を行えます。
+- npm で配る package の中身は、CLI のリポジトリの `package.json` の `files` を正本とします。CLI の実装・型・schema・`templates/` などを入れ、project とプロダクトの文書と設定（`docs/ja/projects/`・`docs/ja/product/`・`.specdojo/`）を入れません。利用者は配布物の型だけで `init`・登録簿の記帳・型の参照を行えます。
 - `templates/`（リポジトリ直下）は `init` などが利用者へ配る雛形で、`docs/<locale>/specdojo/templates/` は成果物を作る型の template です。名前は同じでも別物で、置き場を取り違えません。
 - コードは文書のツリーに置きません。CLI と `@specdojo/docs-lint` が共有するコードは、リポジトリ直下の `lib/` に置きます。
