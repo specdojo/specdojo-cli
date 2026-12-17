@@ -4,6 +4,7 @@ import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { basename, extname, join } from "node:path";
 import { dump } from "../shared/yaml.js";
 import { isYamlDocument } from "../shared/document-metadata.js";
+import { stripMarkdownCode } from "../shared/markdown-code.js";
 import {
   GRADE_PLAN_EMBEDDED_DOCUMENT_CHARACTER_LIMIT,
   agentViewpoints,
@@ -37,6 +38,9 @@ import {
   isSizeMetricMessage,
 } from "./size-metrics.js";
 
+// 本文に残った目印を機械的に検査する観点。
+const PLACEHOLDER_VIEWPOINT = "vp-qe-config-validity";
+
 export function deterministicResults(
   document: MarkdownDocument,
   definitions: ReviewViewpointsDoc,
@@ -66,11 +70,12 @@ export function deterministicResults(
         findings.push({ severity: "major", message: "本文に H1 見出しがありません。", line: 1 });
       }
     }
-    if (viewpoint.id === "vp-qe-config-validity") {
+    if (viewpoint.id === PLACEHOLDER_VIEWPOINT) {
       // kata の sample は、sample-authoring-standard が未確定事項を _ASSUMPTION_ / _UNDECIDED_ で明示するよう求めるため、_TODO_ だけを未解決とする。
       const isKata = target === "kata";
       const placeholderPattern = isKata ? /_TODO_/ : /(?:_TODO_|_ASSUMPTION_)/;
-      const placeholderLine = document.body
+      // コードの中の目印は記法の説明であり、未解決の箇所ではない。
+      const placeholderLine = stripMarkdownCode(document.body)
         .split("\n")
         .findIndex((line) => placeholderPattern.test(line));
       if (placeholderLine >= 0) {
@@ -133,11 +138,13 @@ const OBSOLETE_KATA_PLACEHOLDER_MESSAGE = "未解決の _TODO_ / _ASSUMPTION_ �
 
 // 旧い機械的な検査は kata でも _ASSUMPTION_ を major にした。その指摘を前回の指摘として渡すと
 // agent が同じ文言で再掲し続けるため、kata では渡さない。_TODO_ は現在の検査が改めて指摘する。
+// この検査自身の指摘（rule が一致するもの）は、どの対象でも grade apply が毎回付け直すため渡さない。
 function withoutObsoletePlaceholderFindings<
-  T extends { message: string; message_ja?: string | undefined },
+  T extends { rule: string; message: string; message_ja?: string | undefined },
 >(findings: readonly T[], target: string): T[] {
-  if (target !== "kata") return [...findings];
-  return findings.filter(
+  const agentFindings = findings.filter((finding) => finding.rule !== PLACEHOLDER_VIEWPOINT);
+  if (target !== "kata") return agentFindings;
+  return agentFindings.filter(
     (finding) =>
       finding.message !== OBSOLETE_KATA_PLACEHOLDER_MESSAGE &&
       finding.message_ja !== OBSOLETE_KATA_PLACEHOLDER_MESSAGE,

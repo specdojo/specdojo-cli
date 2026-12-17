@@ -210,6 +210,21 @@ describe("grade results across repositories", () => {
       viewpoints,
     });
     expect(deliverablePlan).toContain(obsolete);
+
+    // 機械的な検査が付けた指摘は grade apply が付け直すため、成果物でも渡さない。
+    const resultPath = join("execution/grade/results", documents[0].result);
+    const recorded = readFileSync(resultPath, "utf8");
+    const mechanical = recorded.replace("rule: vp-content", "rule: vp-qe-config-validity");
+    expect(mechanical).not.toBe(recorded);
+    writeFileSync(resultPath, mechanical);
+    expect(
+      renderGradePlan({
+        target: "deliverable",
+        path: documents[0].path,
+        projectId: "test",
+        viewpoints,
+      }),
+    ).not.toContain(obsolete);
   });
 
   it("uses the supplied root and handles nested repositories without matching path prefixes", () => {
