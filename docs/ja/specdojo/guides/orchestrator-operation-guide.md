@@ -71,6 +71,8 @@ frontier モデルは Claude Code が `opus`、Codex が `gpt-6.1-sol` に対応
 
 登録簿の変化を対話中に知らせてほしい場合は、`specdojo orchestrator launch` の代わりに `specdojo orchestrator attach`（experimental）で起動します。引数と通知の内容は [[specdojo:command-reference|CLIコマンドリファレンス]] の `orchestrator` を参照してください。
 
+`claude` を `attach` で起動すると、利用上限のリセットの後も止まったままのときに、再開の合図が 1 行入ります。Claude Code の標準の自動継続が先に働けば、合図は入りません。合図は承認ではなく、オーケストレーターが続けてよいのは承認済みの作業だけです。push・リリースなどは、今までどおり利用者の承認を待ちます。席を外している間に利用枠を使わせたくないときは `--no-resume-after-limit` を付けます。標準の自動継続は別の設定のため、Claude Code の側で止めてください。
+
 固定名の worktree を作って起動する `tools/worktree/open-agent-worktree.sh` は SpecDojo 本体（specdojo-cli）のリポジトリにだけあり、npm package には含まれません。このスクリプトで起動した場合も、project 設定と `repos[].path` は主 worktree を基準に解決します。主 worktree の解決の仕組みだけは [[sysd-orchestrator-agent-settings|SpecDojo オーケストレーターエージェント設定]] の `npm スクリプト` を参照してください。スクリプト名とモデルは、上の表を正とします。
 
 v0.10.0 から、読むだけのコードや文書は `specdojo.config.json` のトップレベルの `references` に、例として `"references": { "library": { "path": "../shared-library" } }` のように宣言します。マシンごとの置き場は `specdojo.local.config.json` の同じ別名の `path` で差し替えられ、local だけの別名も追加できます。`specdojo config show` で解決したパスと `read-only` 表示を確かめてから起動してください。参照先のパスも主 worktree が基準です。

@@ -462,6 +462,8 @@ export class InputTracker {
   /** 列の途中で間があいた（人のキー入力の疑いがある）。 */
   private late = false;
   private inPaste = false;
+  private keys = 0;
+  private submits = 0;
 
   push(data: string, now: number): void {
     if (
@@ -572,7 +574,10 @@ export class InputTracker {
 
   /** 列を終える。`typed` なら、仮に数えた文字を打った文字として確定する。 */
   private end(typed: boolean): void {
-    if (typed) this.typed += this.held;
+    if (typed) {
+      this.typed += this.held;
+      this.keys += this.held;
+    }
     this.held = 0;
     this.late = false;
     this.state = "none";
@@ -581,15 +586,24 @@ export class InputTracker {
   private csiKey(params: string, final: string): void {
     if (final === "~" && params === "200") this.inPaste = true;
     else if (final === "~" && params === "201") this.inPaste = false;
-    else if (final === "u" && !this.inPaste && KITTY_PLAIN_ENTER.test(params)) this.typed = 0;
+    else if (final === "u" && !this.inPaste && KITTY_PLAIN_ENTER.test(params)) {
+      this.keys += 1;
+      this.enter();
+    }
+  }
+
+  private enter(): void {
+    if (this.typed > 0) this.submits += 1;
+    this.typed = 0;
   }
 
   private key(char: string): void {
+    this.keys += 1;
     if (this.inPaste) {
       if (char !== "\r" && char !== "\n") this.typed += 1;
       return;
     }
-    if (char === "\r" || char === "\n") this.typed = 0;
+    if (char === "\r" || char === "\n") this.enter();
     else if (char === "\x7f" || char === "\b") this.typed = Math.max(0, this.typed - 1);
     else if (char === "\x03" || char === "\x15") this.typed = 0;
     else if (char.charCodeAt(0) >= 0x20) this.typed += 1;
@@ -602,6 +616,16 @@ export class InputTracker {
 
   lastInput(): number | undefined {
     return this.lastInputAt;
+  }
+
+  /** 利用者が打ったキーの数。端末の自動の応答と、矢印などのキーの列は含めない。 */
+  keyCount(): number {
+    return this.keys;
+  }
+
+  /** 打った文字を Enter で送った回数。 */
+  submitCount(): number {
+    return this.submits;
   }
 }
 
@@ -616,6 +640,14 @@ export const DEFAULT_IDLE_TIMINGS: IdleTimings = { inputQuietMs: 5000, outputQui
 
 export type IdleVerdict =
   { idle: true } | { idle: false; reason: "typing" | "input-pending" | "output" | ScreenState };
+
+/** 今の画面と、利用者の入力の数。 */
+export type DetectorView = {
+  screen: string;
+  state: ScreenState;
+  keys: number;
+  submits: number;
+};
 
 /** 3 つの条件をまとめて見分ける。出力と入力を流し込み、`check` で今が待ち受けかを返す。 */
 export class IdleDetector {
@@ -643,6 +675,16 @@ export class IdleDetector {
 
   inputData(data: string, now: number): void {
     this.input.push(data, now);
+  }
+
+  view(): DetectorView {
+    const screen = this.screen.screen();
+    return {
+      screen,
+      state: classifyScreen(this.pattern, screen),
+      keys: this.input.keyCount(),
+      submits: this.input.submitCount(),
+    };
   }
 
   check(now: number): IdleVerdict {
