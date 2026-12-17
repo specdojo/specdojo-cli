@@ -1828,12 +1828,28 @@ Claude Code、Codex、GitHub Copilot には exec と同じ追加ルート引数�
 
 `references`（v0.10.0 以降）は読み取り専用の参照先です。Claude Code・Copilot・OpenCode には参照先のファイル編集を拒否する規則を加えます。Codex は `workspace-write` の外部読み取りを使い、参照先を `--add-dir` に渡しません。exec の executor・reviewer へは追加公開しません。パス検証・権限の制約は [[specdojo:specdojo-config-reference|設定リファレンス]] の「`references`のキー」を参照してください。
 
-`orchestrator attach` は、`orchestrator launch` と同じ組み立て（対象 project の解決・宣言したリポジトリの許可・`--` の後の引数）で provider CLI を起動し、起動だけを PTY（`node-pty`）へ替えます。`--interval`（既定 `30s`）ごとに `register changes` と同じ部品で register の変化を数え、`--coalesce`（既定 `60s`）のあいだの変化を 1 回にまとめて、TUI が待ち受けのときだけ `[specdojo]` で始まる決まった 1 行を注入します。文面は件数・ラベル・確かめるコマンドだけで、項目の題・本文・主体は入れません。カーソルは進めず、進めるのは通知を受けて読む `register changes` です。`--no-notify` を付けると通知をせずに PTY で包むだけにします。
+`orchestrator attach` は、`orchestrator launch` と同じ組み立て（対象 project の解決・宣言したリポジトリの許可・`--` の後の引数）で provider CLI を起動し、起動だけを PTY（`node-pty`）へ替えます。`--interval`（既定 `30s`）ごとに `register changes` と同じ部品で register の変化を数え、`--coalesce`（既定 `60s`）のあいだの変化を 1 回にまとめて、TUI が待ち受けのときだけ `[specdojo]` で始まる決まった 1 行を注入します。文面は件数・ラベル・確かめるコマンドだけで、項目の題・本文・主体は入れません。カーソルは進めず、進めるのは通知を受けて読む `register changes` です。`--no-notify` を付けると、通知も次に述べる再開の合図も入れずに PTY で包むだけにします。
 
 ```bash
 specdojo orchestrator attach --provider claude --project prj-0001 -- \
   --agent specdojo-orchestrator
 ```
+
+`claude` では、利用上限の表示とリセットの時刻を画面から読み、上限の間は通知を止めます。リセットから 2 分たっても待ち受けのまま止まっているときだけ、次の 1 行を 1 回入れ、その後にたまった変化を 1 回の通知で知らせます。
+
+```text
+[specdojo] 利用上限がリセットされました。承認済みの範囲の作業を続けてください。
+```
+
+Claude Code には、リセットの後に自分で続ける標準の自動継続（<https://code.claude.com/docs/en/interactive-mode.md#wait-for-a-usage-limit-to-reset>）があり、そちらを優先します。合図は、24 時間より先のリセットや PC のスリープなどで標準の自動継続が働かなかったときの補いです。次のときは合図を入れません。
+
+- すでに再開している。標準の自動継続が待っている表示が出ている。
+- 入力中か、書きかけの入力がある。承認の確認や選択の画面（上限のときに開く選択のメニューを含む）が出ている。
+- リセットの時刻を読み取れない。この場合は、利用者が操作するか上限の表示が消えるまで通知も止めます。
+- 利用者が標準の自動継続を取り消した表示が出ている。
+- 利用者の入力がないまま、合図を 3 回入れた。利用者が入力すると数え直します。
+
+合図だけを止めるには `--no-resume-after-limit` を付けます。上限の間に通知を止める動きは残ります。
 
 待ち受けの見分け方は、入力中でない・出力が静か・画面が待ち受けの 3 つで、画面の型があるのは `claude`・`codex`・`opencode` です。型の無いプロバイダー（`antigravity`・`copilot`）は PTY で包んで起動しますが注入せず、起動のときに stderr へ 1 行出します。`node-pty` を読めないときと、標準入出力が端末でないときは、stderr に理由（`node-pty` を読めないときは直し方も）を出して `orchestrator launch` と同じ起動に切り替えます。端末の大きさ（`SIGWINCH`）・`SIGTERM`・`SIGHUP`・終了コードの扱いは `orchestrator launch` と同じです。監視が失敗しても TUI は止めず、stderr に 1 行出して通知だけを止めます。設計は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーター設計ガイド]] の「register の変化の通知」を参照してください。
 

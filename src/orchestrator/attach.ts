@@ -1,9 +1,9 @@
 // `specdojo orchestrator attach`（PJR-481X）。`orchestrator launch` と同じ組み立てで TUI を起動し、起動
 // だけを PTY（`node-pty`）へ替える。間隔ごとに監視の部品（`register/changes.ts`）を中継とは別のプロセス
 // （`attach-watch.ts`）で動かして register の変化を数え、待ち受けのときだけ決まった 1 行の通知を
-// bracketed paste で注入する。`node-pty` が読めないとき
-// と、標準入出力が端末でないときは `launch` と同じ起動に切り替える。設計は
-// specdojo:coordinator-orchestrator-guide の「register の変化の通知」。
+// bracketed paste で注入する。利用上限のリセットの後も止まったままのときは、再開の合図を注入する
+// （`attach-limit.ts`）。`node-pty` が読めないときと、標準入出力が端末でないときは `launch` と同じ起動に
+// 切り替える。設計は specdojo:coordinator-orchestrator-guide の「register の変化の通知」。
 import { spawn } from "node:child_process";
 import { checkRegisterChanges, type RegisterChangesResult } from "../register/changes.js";
 import {
@@ -21,6 +21,12 @@ import {
   idleScreenPattern,
   type IdleTimings,
 } from "./attach-idle.js";
+import {
+  DEFAULT_LIMIT_RESUME,
+  LIMIT_SCREEN_READERS,
+  LimitResumer,
+  type LimitResumeOptions,
+} from "./attach-limit.js";
 import { NoticeScheduler, noticePaste } from "./attach-notify.js";
 import { createWatchProcess } from "./attach-watch.js";
 import {
@@ -115,7 +121,10 @@ export interface AttachMonitor {
 
 export type AttachOptions = {
   provider: OrchestratorProvider;
+  /** false なら、通知も再開の合図も注入しない。 */
   notify: boolean;
+  /** 利用上限のリセットの後の再開の合図。省略した値は既定値。 */
+  limitResume?: Partial<LimitResumeOptions>;
   intervalMs: number;
   coalesceMs: number;
   /** 監視を作る。投げたら通知だけを止める。 */
@@ -273,10 +282,16 @@ export async function runOrchestratorAttach(
       resolveExit(signal ? 128 + signal : exitCode);
     });
 
-    if (!monitor || !detector) return;
-    const activeMonitor = monitor;
+    if (!options.notify || !detector) return;
+    const limitReader = LIMIT_SCREEN_READERS[options.provider];
+    const limits = limitReader
+      ? new LimitResumer(limitReader, { ...DEFAULT_LIMIT_RESUME, ...options.limitResume })
+      : undefined;
+    if (!monitor && !limits) return;
+    let activeMonitor = monitor;
     let checking = false;
     const watch = async (): Promise<void> => {
+      if (!activeMonitor) return;
       // 前の確認が終わるまで、次の確認を始めない。
       if (checking) return;
       checking = true;
@@ -285,8 +300,9 @@ export async function runOrchestratorAttach(
         if (!exited) scheduler.observe(result, now());
       } catch (error) {
         if (exited) return;
-        stopTimers();
+        // 通知だけを止める。再開の合図は register を読まないため続ける。
         activeMonitor.close?.();
+        activeMonitor = undefined;
         terminal.stderr.write(
           `${LABEL} register watch failed: ${errorMessage(error)}; notifications stopped\n`,
         );
@@ -294,8 +310,18 @@ export async function runOrchestratorAttach(
         checking = false;
       }
     };
+    const nextInjection = (): { text: string; resume: boolean } | undefined => {
+      const resume = limits?.due(now());
+      if (resume) return { text: resume, resume: true };
+      if (!activeMonitor || limits?.holding()) return undefined;
+      const notice = scheduler.due(now());
+      return notice ? { text: notice, resume: false } : undefined;
+    };
     const poll = (): void => {
-      if (exited || !scheduler.due(now())) {
+      if (exited) return;
+      limits?.observe(detector.view(), now());
+      const injection = nextInjection();
+      if (!injection) {
         confirmedOnce = false;
         return;
       }
@@ -309,16 +335,21 @@ export async function runOrchestratorAttach(
         return;
       }
       confirmedOnce = false;
-      const notice = scheduler.due(now());
-      if (!notice) return;
-      pty.write(noticePaste(notice));
-      scheduler.markNotified();
+      pty.write(noticePaste(injection.text));
+      if (injection.resume) {
+        limits?.markResumed(now());
+      } else {
+        scheduler.markNotified();
+        limits?.markSent();
+      }
       setTimeout(() => {
         if (!exited) pty.write("\r");
       }, options.enterDelayMs ?? 100);
     };
-    void watch();
-    timers.push(setInterval(() => void watch(), options.intervalMs));
+    if (monitor) {
+      void watch();
+      timers.push(setInterval(() => void watch(), options.intervalMs));
+    }
     timers.push(setInterval(poll, options.pollMs ?? 500));
   });
 }
@@ -403,6 +434,8 @@ export type OrchestratorAttachCommandOptions = {
   coalesce: string;
   /** commander の `--no-notify` は `notify: false` になる。 */
   notify?: boolean;
+  /** commander の `--no-resume-after-limit` は `resumeAfterLimit: false` になる。 */
+  resumeAfterLimit?: boolean;
 };
 
 /** `specdojo orchestrator attach` の本体。TUI を起動する前の誤り（設定・引数）は 1。 */
@@ -419,6 +452,7 @@ export async function runOrchestratorAttachCommand(
       notify: opts.notify !== false,
       intervalMs: parseAttachDuration("--interval", opts.interval),
       coalesceMs: parseAttachDuration("--coalesce", opts.coalesce),
+      limitResume: { resume: opts.resumeAfterLimit !== false },
       createMonitor: () => createRegisterChangesWatch(opts.project),
     };
     launch = resolveOrchestratorLaunch({ provider, providerArgs, project: opts.project });

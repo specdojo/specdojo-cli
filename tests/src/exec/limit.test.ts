@@ -220,6 +220,50 @@ describe("normalizeAgentLimit の解除時刻（PJR-NJ6J）", () => {
     expect(actual.resume_at).toBe(new Date(2026, 9, 18, 12, 15, 0).toISOString());
   });
 
+  it.each([
+    // 2026-12-17（木）14:12 JST に観測した claude の表示。
+    ["resets 3pm (Asia/Tokyo)", "2026-12-17T15:00:00+09:00"],
+    ["resets Mon 12:00am (Asia/Tokyo)", "2026-12-21T00:00:00+09:00"],
+    ["resets Thu 3:00pm (Asia/Tokyo)", "2026-12-17T15:00:00+09:00"],
+    ["resets Thu 9:00am (Asia/Tokyo)", "2026-12-24T09:00:00+09:00"],
+    ["resets Dec 22, 3pm (Asia/Tokyo)", "2026-12-22T15:00:00+09:00"],
+    ["resets Dec 22 at 3:30pm (Asia/Tokyo)", "2026-12-22T15:30:00+09:00"],
+    ["resets Jan 2, 3pm (UTC)", "2027-01-02T15:00:00Z"],
+  ])("曜日・月日つきと分の無い時刻を読む: %s", (text, expected) => {
+    const actual = normalizeAgentLimit({
+      provider: "claude",
+      output: `You've hit your weekly limit · ${text}`,
+      observedAt: new Date("2026-12-17T14:12:00+09:00"),
+    });
+
+    expect(actual.resume_at).toBe(new Date(expected).toISOString());
+  });
+
+  it("曜日つきの時刻は、夏時間の切り替えをまたいだ後の時差で読む", () => {
+    const actual = normalizeAgentLimit({
+      provider: "claude",
+      output: "You've hit your weekly limit · resets Mon 12:00am (America/New_York)",
+      observedAt: new Date("2026-10-30T12:00:00Z"),
+    });
+
+    expect(actual.resume_at).toBe("2026-11-02T05:00:00.000Z");
+  });
+
+  it.each([
+    "resets Dec 10, 3pm (UTC)",
+    "resets Feb 30, 3pm (UTC)",
+    "resets 3 items",
+    "resets soon",
+  ])("過ぎた日付・無い日付・時刻でない文言は読まない: %s", (text) => {
+    const actual = normalizeAgentLimit({
+      provider: "claude",
+      output: `You've hit your weekly limit · ${text}`,
+      observedAt: new Date("2026-12-17T05:12:00Z"),
+    });
+
+    expect(actual.resume_at).toBeUndefined();
+  });
+
   it("Antigravity の相対 Resets in を観測時刻からの経過で読む", () => {
     const observedAt = new Date("2026-10-18T10:00:00.000Z");
 

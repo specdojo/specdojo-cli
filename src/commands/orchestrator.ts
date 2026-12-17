@@ -40,7 +40,11 @@ export function registerOrchestratorCommands(program: Command): void {
     .option("--project <projectId>", "Project id in specdojo.config.json")
     .option("--interval <duration>", "How often to check the register (e.g. 30s)", "30s")
     .option("--coalesce <duration>", "How long to gather changes into one notice (e.g. 60s)", "60s")
-    .option("--no-notify", "Wrap the TUI in a PTY without register notices")
+    .option("--no-notify", "Wrap the TUI in a PTY and inject nothing")
+    .option(
+      "--no-resume-after-limit",
+      "Do not inject the one-line resume message after a usage limit resets (claude only)",
+    )
     .argument("[providerArgs...]", "Provider arguments; put them after --")
     .action(async (providerArgs: string[], opts: OrchestratorAttachCommandOptions) => {
       await runOrchestratorAttachCommand(providerArgs, opts);
