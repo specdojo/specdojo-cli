@@ -39,18 +39,18 @@ Waza Guide
 | 定期実行定義               | `rtn-*.yaml`               | `routine`      |
 | ドキュメントIDインデックス | `.specdojo/doc-index.json` | `index`        |
 
-保存先を確認するときは `specdojo where <種類> --project <id>` を使います。種類は `exec`・`catalog`・`schedule`・`timeline`・`job`・`routine`・`playbook` の7つです。たとえば `specdojo where exec --project prj-0001` で実行記録の保存先を確認できます。
+保存先を確認するときは `specdojo where <種類> --project <id>` を使います。指定できる種類と表示内容は [[specdojo:command-reference|CLIコマンドリファレンス]] の `保存先の確認（where）` を参照してください。
 
 ### 1.1. 技の名前
 
 主要な CLI 機能には、Spec道（仕様道）の道場で使う技の名前を付けています。
 
-| 技の名前 | CLI の機能 | 役割                                                                               |
-| -------- | ---------- | ---------------------------------------------------------------------------------- |
-| 記帳     | `register` | 起票から状態の遷移・決定・完了までを記録し続ける。最初の `register add` は「起票」 |
-| 実戦     | `exec`     | 型に沿って実際の成果物を作る                                                       |
-| 評定     | `grade`    | 型に照らして品質を 0〜4 で評価する                                                 |
-| 講評     | `review`   | 評定を入力に、タスクの完了を判断する                                               |
+| 技の名前 | CLI の機能                                          | 役割                                                                               |
+| -------- | --------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 記帳     | `register`                                          | 起票から状態の遷移・決定・完了までを記録し続ける。最初の `register add` は「起票」 |
+| 実戦     | `exec`                                              | 型に沿って実際の成果物を作る                                                       |
+| 評定     | `grade`                                             | 型に照らして品質を 0〜4 で評価する                                                 |
+| 講評     | `review`（`exec` で実行する段。単独のコマンドなし） | 評定を入力に、タスクの完了を判断する                                               |
 
 技の名前は表示と文書で使う呼び方です。CLI のコマンド名、オプション、設定のキーは変更しません。
 
@@ -64,20 +64,22 @@ Waza Guide
 | schedule         | 計画済みの成果物群を依存順に実行する                   | [[specdojo:schedule-operation-guide\|Schedule実行運用ガイド]]           |
 | routine          | 時刻条件で作業を定期実行する                           | [[specdojo:routine-operation-guide\|routine運用ガイド]]                 |
 | exec（実戦）     | plan に沿って作業を実行し、中断・再実行を扱う          | [[specdojo:exec-operation-guide\|exec運用ガイド]]                       |
+| grade（評定）    | 成果物の品質を評価する                                 | [[specdojo:review-guide\|レビューガイド]]                               |
+| review（講評）   | 評定を入力にタスクの完了可否を判断する                 | [[specdojo:review-guide\|レビューガイド]]                               |
 | orchestrator     | 対話で起票・設定・実行・確認を進める                   | [[specdojo:orchestrator-operation-guide\|オーケストレーター運用ガイド]] |
 
 ### 1.3. 生成系動詞の標準
 
-生成や実行を伴うコマンドは、出力の性質と副作用に応じて次の動詞を使います。
+生成や実行を伴う現行コマンドの動詞は、出力の性質と副作用によって次のように読み分けられます。
 
-| 動詞       | 用途                                                         | 再実行と上書きの原則                                         | 代表例                                                   |
-| ---------- | ------------------------------------------------------------ | ------------------------------------------------------------ | -------------------------------------------------------- |
-| `scaffold` | 人が編集する正本や設定の初期雛形を作る                       | 既存ファイルを既定で保護し、上書きは `--force` で明示する    | `catalog scaffold`、`deliverable scaffold`               |
-| `build`    | 正本から再現可能な派生物を組み立てる                         | 同じ入力から繰り返し生成でき、派生物の置換を許容する         | `build`、`build --only catalog`、`build --only schedule` |
-| `refresh`  | イベントやScheduleから変化する実行状態スナップショットを更新 | 実行履歴や正本を変更せず、現在状態を安全に再計算する         | `exec refresh`                                           |
-| `run`      | タスク、routine、agentなどの処理を実際に実行する             | 状態遷移、外部プロセス起動、成果物編集などの副作用を許容する | `exec run`、`routine run`                                |
+| 動詞       | 用途                                                         | 再実行と上書きの扱い                                      | 代表例                                                   |
+| ---------- | ------------------------------------------------------------ | --------------------------------------------------------- | -------------------------------------------------------- |
+| `scaffold` | 人が編集する正本や設定の初期雛形を作る                       | 既存ファイルを既定で保護し、上書きは `--force` で明示する | `catalog scaffold`、`deliverable scaffold`               |
+| `build`    | 正本から再現可能な派生物を組み立てる                         | 同じ入力から繰り返し生成でき、派生物を置き換える          | `build`、`build --only catalog`、`build --only schedule` |
+| `refresh`  | イベントやScheduleから変化する実行状態スナップショットを更新 | 実行履歴や正本を変更せず、現在状態を再計算する            | `exec refresh`                                           |
+| `run`      | タスク、routine、agentなどの処理を実際に実行する             | 状態遷移、外部プロセス起動、成果物編集などの副作用がある  | `exec run`、`routine run`                                |
 
-`scaffold` と `build` の違いは、生成後のファイルを人が正本として編集するか、入力から再生成できる派生物かです。`refresh` は build 可能な一般成果物ではなく、イベントを反映して時点ごとに変わる実行状態に限定します。`run` はファイル生成そのものではなく、処理の遂行を表します。
+`scaffold` と `build` の違いは、生成後のファイルを人が正本として編集するか、入力から再生成できる派生物かです。`refresh` は build 可能な一般成果物ではなく、イベントを反映して時点ごとに変わる実行状態に限られます。`run` はファイル生成そのものではなく、処理の遂行を表します。
 
 区分を絞る場合は `build --only <区分>` を使います。対応する区分・オプションと内部互換用の旧入口は [[specdojo:command-reference|CLIコマンドリファレンス]] の「watch / build」を参照してください。
 
@@ -133,7 +135,7 @@ repo-root/
 
 ## 4. プロジェクト設定
 
-`.specdojo/specdojo.config.json` は複数プロジェクトを扱うためのレジストリです。
+`.specdojo/specdojo.config.json` は複数プロジェクトを扱うためのレジストリです。全キーと既定値は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] を参照してください。
 
 ```json
 {
@@ -161,22 +163,27 @@ repo-root/
 
 `base_path` を指定すると、`catalog_path`、`schedule_path`、`execution_path` などを `base_path` からの相対パスとして書けます。`run.exec_defaults` と `run.worktree_base` はリポジトリルート相対のまま扱います。`run.exec_defaults` が指すファイルの中身（エージェント、provider、権限、リトライ）は [[specdojo:exec-config-guide|exec設定ガイド]] を参照します。
 
-`project_context` は、`depends_on` と独立して成果物の edit / review plan に渡すプロジェクト共通文書の ID リストです。省略時は `["prj-overview"]`、空配列 `[]` は opt-out を表します。project context は plan の参照範囲にだけ作用し、schedule、`based_on`、commit scope は変更しません。
+`project_context` は、edit / review plan に渡すプロジェクト共通文書を指定します。既定値と無効化の方法は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の `projectの非パスキー` を参照してください。この指定は schedule と commit の対象を変えません。
 
 ## 5. プロジェクト解決順序
 
-プロジェクトに紐づくコマンドは、次の順序で対象 project を解決します。
+プロジェクトに紐づくコマンドは、一般に次の順序で対象 project を解決します。
 
 1. `--project <id>`
 2. `SPECDOJO_PROJECT`
 3. `.specdojo/specdojo.config.json` の `current_project`
 4. `.specdojo/specdojo.config.json` の `projects` に定義された先頭 project
 
-通常は `current_project` を使います。ブランチや worktree ごとに `.specdojo/specdojo.config.json` を Git 管理すれば、`.env` のコピーは不要です。
+次のコマンドはこの順序と異なります。複数 project の構成では、別の project を読み書きしないように `--project <id>` を明示してください。
+
+- `catalog`・`deliverable`・`schedule`・`build`・`register` などは `current_project` を参照せず、`projects` の先頭を使います。
+- `job` は `projects` の先頭へフォールバックしません。
+
+ブランチや worktree ごとに `.specdojo/specdojo.config.json` を Git 管理すれば、`.env` のコピーは不要です。
 
 ## 6. 代表フロー
 
-初期設定後に成果物カタログから schedule へ展開する代表フローは次のとおりです。対話による手順は [[specdojo:quick-start-guide|Quick Startガイド]] の `発展: epic から schedule へ展開する` を参照してください。
+初期設定後に成果物カタログから schedule へ展開する代表フローは次のとおりです。対話による手順は [[specdojo:quick-start-guide|Quick Startガイド]] の `発展: epic から schedule へ展開する` を参照してください。手順 2 の `sch-strategy-launch.yaml` は、epic で範囲を決め、`scope` と `approach_rules` を宣言してから `schedule strategy generate` で作ります。作り方は同ガイドの `strategy を作成する` を参照してください。
 
 ```bash
 # 1. 成果物カタログを作成・検証する
@@ -197,7 +204,7 @@ specdojo exec refresh --project prj-0001
 specdojo exec run --project prj-0001 --auto --parallel 5
 ```
 
-全生成物をまとめて更新したい場合は `specdojo build` を使います。
+生成物をまとめて更新したい場合は `specdojo build` を使います。schedule の track はこの一括実行に含まれないため、strategy を変えたときは手順 2 のように `build --only schedule` を実行します。
 
 ```bash
 specdojo build --project prj-0001
@@ -207,25 +214,25 @@ register から成果物カタログへ移す手順は [[specdojo:quick-start-gu
 
 ### 6.1. deliverable scaffold の生成方針
 
-`catalog scaffold` は `--size` で選んだ成果物セットで `dct-*.yaml` を生成し、`deliverable scaffold` はその `dct-*.yaml` を辿って成果物ファイル本体（`prj-charter.md` など）を一括生成します。カタログ自体がサイズ別に生成済みのため、`deliverable scaffold` はプロジェクトのサイズ相当の成果物集合をまとめて材料化します。
+`catalog scaffold` は `--size` で選んだ成果物セットで `dct-*.yaml` を生成し、`deliverable scaffold` はその `dct-*.yaml` を辿って成果物ファイル本体（`prj-charter.md` など）を一括生成します。対象は `kind: work` で `path` を持つ項目だけで、`control` と `generated` の項目は生成しません。カタログ自体がサイズ別に生成済みのため、`deliverable scaffold` はプロジェクトのサイズ相当の成果物集合をまとめて材料化します。
 
 成果物ごとの生成方針は次のとおりです。
 
-| 条件                                            | 生成内容                                                                                                                                                                                                                                            |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| rulebook が template の文書 ID を宣言           | 宣言 ID の `*-template.md` / `*-template.yaml` から生成する。同じ rulebook 系統は template を共有できる。`frontmatter_template` を平坦化し、カタログから確定できる予約済み生成時プレースホルダを置換する（`_TODO_` などの記入プレースホルダは残す） |
-| `template: not-needed` / `undecided` / 項目省略 | `local_id` の命名規約では探索せず、カタログ情報から埋められる範囲で最小雛形を生成する（`id` / `type` / `status` / `rulebook` / `depends_on` 由来の `based_on` を持つ Frontmatter、`name` の H1、`overview` 本文、記入用の `_TODO_` 行）             |
-| すでにファイルが存在する                        | 上書きしない（`--force` を指定した場合のみ上書きする）                                                                                                                                                                                              |
+| 条件                                            | 生成内容                                                                                                                                                                                                                                                                                                             |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| rulebook が template の文書 ID を宣言           | 成果物の形式に合わせて、宣言 ID の `*-template.md` / `*-template.yaml` から生成する。同じ rulebook 系統は template を共有できる。Markdown は `frontmatter_template`、YAML は `metadata_template` を平坦化し、カタログから確定できる予約済み生成時プレースホルダを置換する（`_TODO_` などの記入プレースホルダは残す） |
+| `template: not-needed` / `undecided` / 項目省略 | `local_id` の命名規約では探索せず、カタログ情報から最小雛形を生成する。Markdown は Frontmatter（`id` / `type` / `status` / `rulebook` / `depends_on` 由来の `based_on`）、`name` の H1、`overview` 本文、記入用の `_TODO_` 行を持つ。YAML は `id` / `type` / `status` / `rulebook` だけを持つ                        |
+| すでにファイルが存在する                        | 上書きしない（`--force` を指定した場合のみ上書きする）                                                                                                                                                                                                                                                               |
 
 template の要否と所在は rulebook frontmatter が正本です。`local_id` と同名の template が存在しても、rulebook が文書 ID を宣言していなければ使用しません。予約済み生成時プレースホルダは `_PROJECT_ID_`、`_LOCAL_ID_`、`_DELIVERABLE_NAME_`、`_DELIVERABLE_OVERVIEW_`、`_BASED_ON_` です。
 
-`deliverable scaffold` は成果物本体を一度だけ材料化し、以後は人手で記入・編集します。そのため、冪等な再生成をまとめる `specdojo build` には含めません（`build` に含めると記入済みの本文を上書きしてしまうため）。プロジェクト初期化時に `catalog scaffold` → `catalog validate` の後で 1 回だけ実行します。
+`deliverable scaffold` は成果物本体を一度だけ材料化し、以後は人手で記入・編集します。`build` は正本から再現できる派生物を組み立てる入口なので、人が編集する成果物本体を作るこのコマンドは含めません。プロジェクト初期化時に `catalog scaffold` → `catalog validate` の後で 1 回だけ実行します。
 
 対象を特定のカタログに絞る場合は `--dct <name>` を使います。オプションの詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照します。
 
 ## 7. 定期実行と登録項目の実行
 
-register は立ち上げ時の未整理事項と進行中の計画外事項を扱い、schedule は成果物カタログから展開した計画済み作業を扱います。Jobは入力ごとに新しい反復作業のRunを生成し、routineはこれらを時刻条件で起動します。コマンドの詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] を、使い分けは [[specdojo:exec-operation-guide|exec運用ガイド]] の `実行経路の使い分け` を参照します。
+register は業務の起点・着手承認・完了判断を担う親で、schedule はその下で成果物カタログから展開した作業の途中の進み具合を担う子です。Jobは入力ごとに新しい反復作業のRunを生成し、routineはこれらを時刻条件で起動します。コマンドの詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] を、使い分けは [[specdojo:exec-operation-guide|exec運用ガイド]] の `実行経路の使い分け` を参照します。
 
 | 機能                  | 概要                                                                                                                              |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
