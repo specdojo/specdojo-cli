@@ -45,12 +45,12 @@ describe("CBT samples", () => {
     expect(document.findings.map((finding) => finding.kind)).toEqual(["undecided-source"]);
     expect(
       document.rows.filter((row) => row.frequency !== null).map((row) => row.frequency),
-    ).toEqual(["リリース前", "リリース前"]);
+    ).toEqual(["リリース前", "リリース前", "commit ごと", "停止ごと", "リリース前", "リリース前"]);
     expect(
       document.rows
         .filter((row) => isManualRow(row, "records/manual-tests/"))
         .map((row) => row.contractKey),
-    ).toEqual(["用紙切れの報告"]);
+    ).toEqual(["用紙切れの報告", "停止中の取引の転記", "新任利用者の会計の完了", "会計の習熟時間"]);
   });
 
   it("reads every row of cbt-smoke-sample", () => {
@@ -80,6 +80,12 @@ requirements:
   - path: ${samples}/bac-sample.md
   - path: ${samples}/sac-sample.md
     item_pattern: 'SAC-PERF-\\d+'
+  - path: ${samples}/nfr-security-safety-sample.md
+    item_pattern: 'nfr-sec-\\d+'
+  - path: ${samples}/nfr-availability-sample.md
+    item_pattern: 'nfr-avl-\\d+'
+  - path: ${samples}/nfr-usability-sample.md
+    item_pattern: 'nfr-usb-\\d+'
 test_files: ["no-such-directory/*.test.ts"]
 inventories: [{ path: inventory.json }]
 manual_records: records/manual-tests/
@@ -87,6 +93,8 @@ suites:
   - { name: own, stage: 自分の契約のテスト, environments: [ci], runs: reports/own/ }
   - { name: partner, stage: 相手の契約のテスト, environments: [ci], runs: reports/partner/ }
   - { name: scenario, stage: シナリオの契約のテスト, environments: [ci], runs: reports/scenario/ }
+  - { name: quality, stage: シナリオの契約のテスト, frequency: commit ごと, environments: [ci], runs: reports/quality/ }
+  - { name: operation, stage: シナリオの契約のテスト, frequency: 停止ごと, in_scope: false }
   - { name: release, stage: シナリオの契約のテスト, frequency: リリース前, in_scope: false }
   - { name: consistency, stage: 契約の整合, evidence: external }
   - { name: smoke, stage: 導通テスト, environments: [store], runs: reports/smoke/ }
@@ -136,7 +144,12 @@ out_dir: reports/cbt/
       ],
       context: {
         ...loadMatchContext(root, config),
-        manualRecordFiles: ["records/manual-tests/receipt-print-paper-out.md"],
+        manualRecordFiles: [
+          "records/manual-tests/availability/nfr-avl-004.md",
+          "records/manual-tests/receipt-print-paper-out.md",
+          "records/manual-tests/usability/nfr-usb-001.md",
+          "records/manual-tests/usability/nfr-usb-004.md",
+        ],
       },
     });
 
@@ -144,7 +157,7 @@ out_dir: reports/cbt/
     expect(result.findings.map((finding) => finding.kind)).toEqual(["undecided-source"]);
     expect(
       result.contracts.filter((match) => match.tests.length !== 1).map((match) => match.state),
-    ).toEqual(["external", "decided"]);
+    ).toEqual(["external", "decided", "out_of_scope", "out_of_scope", "out_of_scope"]);
     expect(result.journeys.map((match) => match.tests.length)).toEqual(smoke.rows.map(() => 1));
     expect(result.requirements.map((match) => [match.itemId, match.rows.length])).toEqual([
       ["BAC-01", 1],
@@ -152,6 +165,10 @@ out_dir: reports/cbt/
       ["BAC-03", 1],
       ["SAC-PERF-01", 1],
       ["SAC-PERF-02", 1],
+      ["nfr-sec-007", 1],
+      ["nfr-avl-004", 1],
+      ["nfr-usb-001", 1],
+      ["nfr-usb-004", 1],
     ]);
   });
 });
