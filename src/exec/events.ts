@@ -299,7 +299,7 @@ export function eventsPublishedToSyncBranch(projectPath: string): boolean {
 
 /**
  * Event paths that belong in an exec checkpoint. An event published through a sync branch
- * (`sync` exec-events or `register_sync`) lives in the sync worktree, often outside the repo
+ * (`sync` exec-events) lives in the sync worktree, often outside the repo
  * root, and is recorded by the sync branch itself, so the exec branch never commits it (PJR-3Z3D).
  */
 export function checkpointEventPaths(

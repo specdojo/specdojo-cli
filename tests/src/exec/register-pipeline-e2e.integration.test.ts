@@ -180,7 +180,9 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
     { timeout: 120_000 },
     async (mode, retryReporter) => {
       await withRepo(async ({ root, worktreeBase }) => {
-        const branch = "project/test/register";
+        const branch = "project/test/sync/register";
+        // The register pipeline publishes no exec events, so this branch stays at the base.
+        const eventsBranch = "project/test/sync/exec-events";
         const remote = join(worktreeBase, "remote.git");
         const failureMarker = join(worktreeBase, "fail-reporter");
         const ticket = `${REGISTER_REL}/pjr-ab12-pipeline-test.md`;
@@ -199,8 +201,8 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
             projects: {
               test: {
                 ...CONFIG.projects.test,
-                register_sync: { enabled: true },
-                // The register_sync worktree goes under <worktree_base>/.sync/; keep it in the
+                sync: { enabled: true },
+                // The sync worktrees go under <worktree_base>/.sync/; keep them in the
                 // test's temporary directory.
                 run: { ...CONFIG.projects.test.run, worktree_base: worktreeBase },
               },
@@ -230,7 +232,8 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
         git(root, "init", "--bare", remote);
         git(root, "remote", "add", "origin", remote);
         git(root, "branch", branch);
-        git(root, "push", "origin", branch);
+        git(root, "branch", eventsBranch);
+        git(root, "push", "origin", branch, eventsBranch);
         const args = [
           "run",
           "--project",

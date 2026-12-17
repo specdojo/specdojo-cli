@@ -9,7 +9,12 @@ import path from "node:path";
 import { Command } from "commander";
 import { registerRegisterCommands } from "../register/register.js";
 import { specdojoPackageRootDir, specdojoPackageVersion } from "../shared/package-paths.js";
-import { loadConfig, specdojoRootDir, type SpecDojoConfig } from "../shared/specdojo-config.js";
+import {
+  loadConfig,
+  readConfigUnvalidated,
+  specdojoRootDir,
+  type SpecDojoConfig,
+} from "../shared/specdojo-config.js";
 import { dump } from "../shared/yaml.js";
 import {
   evaluateNotices,
@@ -27,17 +32,51 @@ export function defaultNoticeSource(): NoticeSource {
   return { packageRoot: specdojoPackageRootDir(), version: specdojoPackageVersion() };
 }
 
+/**
+ * 利用リポジトリの設定を読む。検査で止まる設定（外した `register_sync` など）でも、お知らせの
+ * 評価で原因と直し方を示せるよう、検査せずに読んだ共有の設定へ切り替え、止まった理由を返す。
+ */
+export function loadConfigForNotices(repoRoot: string): {
+  config: SpecDojoConfig | null;
+  configError?: Error;
+} {
+  try {
+    return { config: loadConfig(repoRoot).config };
+  } catch (error) {
+    const config = readConfigUnvalidated(repoRoot);
+    if (!config) throw error;
+    return {
+      config,
+      configError: error instanceof Error ? error : new Error(String(error)),
+    };
+  }
+}
+
+/**
+ * 利用リポジトリの設定の project について、お知らせを評価する。設定が無ければ空。
+ * 設定が検査で止まるときも評価し、止まった理由を `configError` に返す。
+ */
+export function evaluateRepositoryNoticesWithConfig(
+  repoRoot: string,
+  source: NoticeSource,
+  projectId?: string,
+): { evaluations: NoticeEvaluation[]; configError?: Error } {
+  const notices = loadNotices(source.packageRoot);
+  const { config, configError } = loadConfigForNotices(repoRoot);
+  const evaluations =
+    notices.length === 0 || !config
+      ? []
+      : evaluateNotices(notices, noticeProjects(repoRoot, config, projectId), source.version);
+  return configError ? { evaluations, configError } : { evaluations };
+}
+
 /** 利用リポジトリの設定の project について、お知らせを評価する。設定が無ければ空。 */
 export function evaluateRepositoryNotices(
   repoRoot: string,
   source: NoticeSource,
   projectId?: string,
 ): NoticeEvaluation[] {
-  const notices = loadNotices(source.packageRoot);
-  if (notices.length === 0) return [];
-  const { config } = loadConfig(repoRoot);
-  if (!config) return [];
-  return evaluateNotices(notices, noticeProjects(repoRoot, config, projectId), source.version);
+  return evaluateRepositoryNoticesWithConfig(repoRoot, source, projectId).evaluations;
 }
 
 function resolveProjectId(config: SpecDojoConfig, requested: string | undefined): string {
@@ -160,12 +199,14 @@ export function registerNoticeCommands(program: Command): void {
     .option("--all", "Also show notices that are filed, do not apply, or are out of range", false)
     .action((opts: ListOptions) => {
       try {
-        const evaluations = evaluateRepositoryNotices(
+        const { evaluations, configError } = evaluateRepositoryNoticesWithConfig(
           specdojoRootDir(),
           defaultNoticeSource(),
           opts.project?.trim() || undefined,
         );
         process.stdout.write(formatNoticeList(evaluations, !!opts.all));
+        // 設定が検査で止まるときは、当てはまるお知らせを示したうえで原因と直し方を出し、失敗にする。
+        if (configError) printError(configError);
       } catch (error) {
         printError(error);
       }

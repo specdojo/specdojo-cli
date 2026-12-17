@@ -84,7 +84,7 @@ export function renderLefthookConfig(
       "      run: node tools/specdojo-pre-commit.mjs catalog-validate",
     );
   }
-  // Always generated: the hook entries do nothing for projects without sync / register_sync,
+  // Always generated: the hook entries do nothing for projects without sync,
   // so enabling sync later needs no regeneration.
   commands.push(
     "",

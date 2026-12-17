@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, delimiter, dirname, isAbsolute, join, resolve } from "node:path";
 import { resolveReferences } from "./reference-directories.js";
+import { removedRegisterSyncMessage } from "./register-sync-removal.js";
 import type {
   ConfigLoadResult,
   SpecDojoConfig,
@@ -328,7 +329,8 @@ export function applyLocalConfigs(
         continue;
       }
       for (const key of Object.keys(value).sort()) {
-        if (key !== "repos")
+        if (key === "register_sync") errors.push(removedRegisterSyncMessage(at, value[key]));
+        else if (key !== "repos")
           errors.push(`${at}: key "${key}" cannot be overridden (allowed: repos)`);
       }
       if (value.repos === undefined) continue;

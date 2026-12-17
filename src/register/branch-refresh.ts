@@ -147,7 +147,7 @@ export function refreshBranch(state: BranchState): RegisterBranchPushOutcome {
         `removed locally and the bookkeeping is kept.\n` +
         `${String(push.stdout ?? "")}${String(push.stderr ?? "")}`.trim() +
         `\nRerun \`specdojo register branch-refresh --project ${target.projectId}` +
-        `${target.kind === "legacy" ? "" : ` --sync ${target.kind}`}\`.`,
+        ` --sync ${target.kind}\`.`,
     );
   }
   lines.push(

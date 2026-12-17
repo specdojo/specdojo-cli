@@ -2,7 +2,7 @@
 // `<local ref> <local sha> <remote ref> <remote sha>` を読み、次を流す。
 // - `--protect-main` を付けたときだけ、refs/heads/main への push を拒む。
 // - project ごとに、push する各 commit の実行記録の配置（`exec validate --records-only --commit`）。
-// - sync（または register_sync）を使う project で、登録簿の専用ブランチへの push の検査
+// - sync を使う project で、登録簿の専用ブランチへの push の検査
 //   （`register branch-check`）。sync を使わない project では何もしない。
 // hook の入口なので Node 標準だけで動かす。specdojo の CLI が見つからなければ検査を飛ばす。
 import { existsSync } from "node:fs";

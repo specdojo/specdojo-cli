@@ -37,12 +37,7 @@ describe("renderGithubActionsWorkflow", () => {
   it("skips sync branch pushes and runs on the integration branch and pull requests", () => {
     const workflow = load(renderGithubActionsWorkflow(config)) as Workflow;
 
-    expect(workflow.on.push.branches).toEqual([
-      "**",
-      "!project/*/sync/**",
-      "!project/*/register",
-      "!custom/events",
-    ]);
+    expect(workflow.on.push.branches).toEqual(["**", "!project/*/sync/**", "!custom/events"]);
     expect(Object.keys(workflow.on)).toEqual(["push", "pull_request", "workflow_dispatch"]);
   });
 

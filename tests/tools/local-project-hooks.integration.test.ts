@@ -50,7 +50,7 @@ function fixture(project: string, multiple = true) {
                 base_path: "docs/ja/projects/secondary",
                 execution_path: "execution",
                 project_register_path: "controls/project-register",
-                register_sync: { enabled: true },
+                sync: { enabled: true },
               },
               disabled: {
                 base_path: "docs/ja/projects/disabled",
@@ -79,7 +79,7 @@ function fixture(project: string, multiple = true) {
   const syncBranches = [
     `project/${project}/sync/register`,
     `project/${project}/sync/exec-events`,
-    ...(multiple ? ["project/secondary/register"] : []),
+    ...(multiple ? ["project/secondary/sync/register", "project/secondary/sync/exec-events"] : []),
   ];
   for (const branch of syncBranches) git("branch", branch);
   git(
@@ -183,7 +183,7 @@ describe("repository hooks with local projects", () => {
       const rejected = f.push(
         "check-register-push",
         f.git("rev-parse", "HEAD"),
-        "refs/heads/project/secondary/register",
+        "refs/heads/project/secondary/sync/register",
       );
       expect(rejected.status).toBe(1);
       // The records check must not stop after a passing current project.

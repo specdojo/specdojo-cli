@@ -287,7 +287,7 @@ run の終わりの記帳 commit が先に統合先へ入れた plan・result・
 
 `exec run --register`・`--auto`・`--track`・`--task` と夜間の実行では `exec(<task-id>): <task name>` を merge commit の subject に使い、統合先の first-parent を1タスク1commitにします。merge の直前に、exec branch の途中の commit（`prepare execution`・register の `start`・成果物・統合段の state・register の `review`、wait の後の取り込みの merge）を、木を先端のまま親を統合先との merge-base にした 1 件の commit へ畳みます。統合先に入る commit は、成功した 1 回の実行で畳んだ 1 件と merge commit の 2 件です。畳んだ commit の本文には、畳んだ commit の subject を `Folded-Exec-Commits:` の行で残します。畳む前の先端は exec branch の reflog に残り、merge が失敗した場合は exec branch を畳む前の先端へ戻すため、再開は畳む前と同じ履歴で進みます。
 
-`sync.enabled: true`（または `register_sync.enabled: true`）の場合、個票・イベントと exec のイベントは専用ブランチへ書き、exec の commit から除きます。統合先には、exec の merge のほかに専用ブランチの取り込みの merge commit が増えます（commit の内訳は [[specdojo:command-reference|CLI コマンドリファレンス]] の `exec` を参照）。転送と復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] に従います。以下の個票・イベントの競合解決は専用ブランチを使わない場合の処理です。
+`sync.enabled: true` の場合、個票・イベントと exec のイベントは専用ブランチへ書き、exec の commit から除きます。統合先には、exec の merge のほかに専用ブランチの取り込みの merge commit が増えます（commit の内訳は [[specdojo:command-reference|CLI コマンドリファレンス]] の `exec` を参照）。転送と復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] に従います。以下の個票・イベントの競合解決は専用ブランチを使わない場合の処理です。
 
 register 項目の統合で競合したのが項目自身の記帳ファイル（個票・イベント・plan・result）だけの場合は、記帳ファイルを次のように解決して merge commit を作ります。`waiting` を複数回経た項目では、wait 時の同期 merge の後も統合先と exec branch の双方で記帳ファイルが変わるためです。解決後の commit は通常の `git merge` と同じく pre-commit hook を実行しません。
 
@@ -367,7 +367,7 @@ worktree の checkpoint・commit・merge などで実行する Git コマンド�
 
 分割コマンドは状態 event を更新しないため、成果物確認後に人が明示的に `complete` または `block` を実行します。
 
-`sync.enabled: true`（または `register_sync.enabled: true`）の project では、`complete` と `block` がイベントを専用ブランチへ commit・push するため、人の commit は要りません。
+`sync.enabled: true` の project では、`complete` と `block` がイベントを専用ブランチへ commit・push するため、人の commit は要りません。
 
 同期を使わない project では、人が書いたイベントは、書いた人が成果物と合わせて commit します。runner の記帳 commit（`exec run` / `exec resume` / `exec cycle` の終わり）が拾うのは、`by` が `.specdojo/agent-members.yaml` の agent のイベントだけです。
 

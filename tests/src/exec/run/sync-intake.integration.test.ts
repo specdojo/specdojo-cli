@@ -72,7 +72,6 @@ const PROJECT = "sample";
 const DEVELOP = "project/sample/develop";
 const REGISTER_BRANCH = "project/sample/sync/register";
 const EVENTS_BRANCH = "project/sample/sync/exec-events";
-const LEGACY_BRANCH = "project/sample/register";
 const REGISTER = "docs/sample/controls/project-register";
 const BASE_TICKET = `${REGISTER}/pjr-0001-base.md`;
 const NEW_TICKET = `${REGISTER}/pjr-ab12-new.md`;
@@ -158,7 +157,7 @@ function fixture(sync: Record<string, unknown>): void {
   git(repo, "add", ".");
   git(repo, "commit", "-m", "test: initial repository");
   git(repo, "remote", "add", "origin", remote);
-  const branches = [REGISTER_BRANCH, EVENTS_BRANCH, LEGACY_BRANCH];
+  const branches = [REGISTER_BRANCH, EVENTS_BRANCH];
   for (const branch of branches) git(repo, "branch", branch);
   git(repo, "push", "origin", DEVELOP, ...branches);
   process.chdir(repo);
@@ -336,16 +335,6 @@ describe("sync branch intake details", TIMEOUT, () => {
     expect(existsSync(join(repo, NEW_TICKET))).toBe(false);
   });
 
-  it("supports the legacy register_sync branch", async () => {
-    fixture({ register_sync: { enabled: true } });
-    publishNewTicket(LEGACY_BRANCH);
-
-    expect(await exec("run", "--auto")).toBe(0);
-
-    expect(started).toEqual([true]);
-    expect(text()).toContain(`merged sync branch ${LEGACY_BRANCH}`);
-  });
-
   it("stops before the run when the remote is unreachable", async () => {
     fixture(ENABLED);
     git(repo, "remote", "set-url", "origin", join(parent, "missing.git"));
@@ -495,15 +484,6 @@ describe("register worktree run of an item only on the sync branch", TIMEOUT, ()
     expect(await exec(...args), text()).toBe(0);
 
     expect([...items].sort()).toEqual(expected);
-  });
-
-  it("starts with the legacy register_sync branch", async () => {
-    fixture({ register_sync: { enabled: true } });
-    publishNewTicket(LEGACY_BRANCH);
-
-    expect(await exec(...RUN), text()).toBe(0);
-
-    expect(items).toEqual(["PJR-AB12"]);
   });
 
   it("starts with --join next to a running worktree run", async () => {

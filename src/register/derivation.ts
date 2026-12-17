@@ -106,7 +106,7 @@ function findExternalProject(
  *
  * The working tree is not read: the external checkout may be on any branch (with `path: "."` it
  * is the caller's own main checkout). The integration branch carries items already taken in; when
- * the target enables `sync` / `register_sync`, items are published on the register sync branch
+ * the target enables `sync`, items are published on the register sync branch
  * first and reach the integration branch only after intake, so that branch (local and
  * remote-tracking) is read as well and the union is used.
  */

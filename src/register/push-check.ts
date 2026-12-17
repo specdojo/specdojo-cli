@@ -163,8 +163,7 @@ export function pushCheckTarget(
   targets: readonly RegisterBranchTarget[],
   remoteRef: string | undefined,
 ): RegisterBranchTarget | undefined {
-  if (!remoteRef)
-    return targets.find((target) => target.kind === "register" || target.kind === "legacy");
+  if (!remoteRef) return targets.find((target) => target.kind === "register");
   return targets.find((target) => remoteRef === `refs/heads/${target.branch}`);
 }
 

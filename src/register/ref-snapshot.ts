@@ -22,12 +22,12 @@ import type { PjrItem } from "./item.js";
 
 /**
  * Refs that carry the project's register, in reading order: the integration branch (items already
- * taken in) and, when `sync` / `register_sync` is enabled, the register sync branch (local and
+ * taken in) and, when `sync` is enabled, the register sync branch (local and
  * remote-tracking), where items are published before intake.
  */
 export function registerRefCandidates(
   projectId: string,
-  project: Pick<SpecDojoProjectConfig, "integration_branch" | "sync" | "register_sync">,
+  project: Pick<SpecDojoProjectConfig, "integration_branch" | "sync">,
 ): string[] {
   const candidates = [`refs/heads/${resolveProjectIntegrationBranch(projectId, project)}`];
   const sync = registerSyncBranchName(projectId, project);
@@ -45,7 +45,7 @@ export function refExists(repoRoot: string, ref: string): boolean {
 export function existingRegisterRefs(
   repoRoot: string,
   projectId: string,
-  project: Pick<SpecDojoProjectConfig, "integration_branch" | "sync" | "register_sync">,
+  project: Pick<SpecDojoProjectConfig, "integration_branch" | "sync">,
 ): { refs: string[] } | { unreadable: string } {
   const candidates = registerRefCandidates(projectId, project);
   const refs = candidates.filter((ref) => refExists(repoRoot, ref));

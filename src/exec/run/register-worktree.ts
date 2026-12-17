@@ -195,7 +195,7 @@ export async function runSingleRegisterItemWorktree(
       }
     | RegisterItemSummary
   > => {
-    // PJR-1JF6・PJR-VKY2: sync（register_sync）の project では、develop の作業の前に専用の
+    // PJR-1JF6・PJR-VKY2: sync の project では、develop の作業の前に専用の
     // ブランチ（register → exec-events の順）を一方向に取り込む。未設定なら何もしない。
     // 取り込めないときは worktree を作らずに止める。
     try {

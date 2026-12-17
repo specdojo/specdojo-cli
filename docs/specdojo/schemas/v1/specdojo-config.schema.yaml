@@ -96,7 +96,7 @@ $defs:
           Opt-in synchronization through dedicated branches. The register branch carries
           register tickets and events; the exec-events branch carries execution/exec/events/;
           the routine branch carries the records routines write (execution/reports/,
-          execution/watch/, execution/routines/) and the leases of their occurrences. Cannot be set together with register_sync.
+          execution/watch/, execution/routines/) and the leases of their occurrences.
         type: object
         additionalProperties: false
         properties:
@@ -134,21 +134,9 @@ $defs:
                     $ref: "#/$defs/NonEmptyString"
       register_sync:
         description: >-
-          Legacy single-branch synchronization of register mutations and schedule events.
-          Kept for compatibility; migrate to sync.
-        type: object
-        additionalProperties: false
-        properties:
-          enabled:
-            type: boolean
-            default: false
-          branch:
-            description: Defaults to project/<project-id>/register.
-            $ref: "#/$defs/NonEmptyString"
-          remote:
-            type: string
-            pattern: "^(?!-)(?!.*[\\s:])\\S+$"
-            default: origin
+          Removed in 0.19.0. Any value is rejected; the CLI stops with the sync value that
+          replaces it and the migration steps in register-operation-guide. Use sync.
+        not: {}
       catalog_path:
         type: string
       schedule_path:

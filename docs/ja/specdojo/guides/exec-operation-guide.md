@@ -569,7 +569,7 @@ executor と reporter が成功した後の commit・merge・worktree 撤去で�
 
 ### 2.7. register統合後のreviewと自動close
 
-`sync.enabled: true`（または `register_sync.enabled: true`）の project では、runner の状態遷移と検証済みの個票編集は register の専用ブランチへ commit・push します。exec の commit には個票・イベントを含めず、成功後に専用ブランチ（register、exec-events の順）を呼び出し元へ取り込んでから post-review を始めます。転送・競合・復旧の扱いは [[specdojo:register-operation-guide|登録簿運用ガイド]] の専用ブランチの節を参照してください。未設定の場合は従来の記帳経路を使います。
+`sync.enabled: true` の project では、runner の状態遷移と検証済みの個票編集は register の専用ブランチへ commit・push します。exec の commit には個票・イベントを含めず、成功後に専用ブランチ（register、exec-events の順）を呼び出し元へ取り込んでから post-review を始めます。転送・競合・復旧の扱いは [[specdojo:register-operation-guide|登録簿運用ガイド]] の専用ブランチの節を参照してください。未設定の場合は従来の記帳経路を使います。
 
 register の worktree 実行では、`--post-review` を付けると、成果を統合した後に読み取り専用の review pipeline を実行できます。review executor は `--review-by` で変更できます。reporter は `stage_role: reporter` の候補から選び、edit pipeline で `--reporter-by` を指定している場合は同じ reporter を使います。
 
@@ -651,7 +651,7 @@ executor のプロセス結果は、親 runner 検証を始める前に `executo
 
 取り込みは次の順に進みます。
 
-1. 登録簿の専用ブランチ（`register_sync`）を有効にした project では、先に専用ブランチを統合先へ取り込みます。統合の段の個票の公開も、最新の個票を基準に 3 方向で合わせます。
+1. 登録簿の専用ブランチ（`sync`）を有効にした project では、先に専用ブランチを統合先へ取り込みます。統合の段の個票の公開も、最新の個票を基準に 3 方向で合わせます。
 2. 統合先を取り込みます。複数リポジトリの project では、宣言順に各プロダクトの統合先（`integration_branch`、未指定なら現在のブランチ）、最後にプロジェクトの統合先の順です。`pipeline-state.json` の `integrate.repos` で統合済み（`merged` / `unchanged`）のプロダクトは取り込まず、exec branch に merge commit を作りません。
 3. 取り込みの前に控えておいた、worktree の未コミットの変更を戻します。
    - executor の成果は、未追跡ファイルを含めて一時退避し、index を復元せず戻します。同じファイルでも hunk が競合しなければ、統合先と executor の変更を両方保持します。

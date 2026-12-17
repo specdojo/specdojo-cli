@@ -18,20 +18,15 @@ export interface RunGithubActionsScaffoldOptions {
 
 /** Sync branch names that are pushed only by specdojo commands (same defaults as the hooks). */
 function syncBranchNames(id: string, project: SpecDojoProjectConfig): string[] {
-  if (project.sync?.enabled) {
-    return SYNC_BRANCH_KINDS.map(
-      (kind) => project.sync?.branches?.[kind]?.branch?.trim() || `project/${id}/sync/${kind}`,
-    );
-  }
-  if (project.register_sync?.enabled) {
-    return [project.register_sync.branch?.trim() || `project/${id}/register`];
-  }
-  return [];
+  if (!project.sync?.enabled) return [];
+  return SYNC_BRANCH_KINDS.map(
+    (kind) => project.sync?.branches?.[kind]?.branch?.trim() || `project/${id}/sync/${kind}`,
+  );
 }
 
-// The wildcards cover the default names; branches renamed in the config are added one by one.
-const DEFAULT_SYNC_BRANCH_PATTERNS = ["project/*/sync/**", "project/*/register"] as const;
-const DEFAULT_SYNC_BRANCH = /^project\/[^/]+\/(?:sync\/.+|register)$/u;
+// The wildcard covers the default names; branches renamed in the config are added one by one.
+const DEFAULT_SYNC_BRANCH_PATTERNS = ["project/*/sync/**"] as const;
+const DEFAULT_SYNC_BRANCH = /^project\/[^/]+\/sync\/.+$/u;
 
 function excludedBranchPatterns(config: SpecDojoConfig): string[] {
   const custom = Object.entries(config.projects)

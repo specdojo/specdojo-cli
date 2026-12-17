@@ -672,7 +672,7 @@ PR 承認の判定条件は [[specdojo:git-branching-standard|Git ブランチ�
 
 ### 5.1. 専用ブランチへの同期（v0.10.0）
 
-[[specdojo:specdojo-config-reference|設定リファレンス]] の `projects.<project-id>.sync.enabled` を `true` にすると、`--commit` は専用 worktree で記帳・commit し、設定したリモートへ push します。記帳の専用ブランチは種類ごとに 2 本あり、登録簿の個票とイベントは `project/<project-id>/sync/register`、schedule の実行イベントは `project/<project-id>/sync/exec-events` に載せます（名前は既定値）。このほかに、`routine publish` の報告を載せる `project/<project-id>/sync/routine-reports` があります。互換の `register_sync` は両方を 1 本に載せます。`external_projects` 経由の起票では相手側を v0.10.0 以上に更新し、相手の project で同期を有効にしてください。
+[[specdojo:specdojo-config-reference|設定リファレンス]] の `projects.<project-id>.sync.enabled` を `true` にすると、`--commit` は専用 worktree で記帳・commit し、設定したリモートへ push します。記帳の専用ブランチは種類ごとに 2 本あり、登録簿の個票とイベントは `project/<project-id>/sync/register`、schedule の実行イベントは `project/<project-id>/sync/exec-events` に載せます（名前は既定値）。このほかに、`routine publish` の報告を載せる `project/<project-id>/sync/routine-reports` があります。以前の `register_sync`（両方を 1 本に載せる形）は 0.19.0 で廃止しました。移し替えは「専用ブランチを `register_sync` から `sync` へ移し替える」に従います。`external_projects` 経由の起票では相手側を v0.10.0 以上に更新し、相手の project で同期を有効にしてください。
 
 `register branch-push`・`branch-refresh`・`branch-merge`・`branch-guard`・`branch-check` の引数、検査の内容、`--dry-run` の出力は [[specdojo:command-reference|CLIコマンドリファレンス]] の「register」を正本とします。
 
@@ -759,7 +759,9 @@ schedule の claim・complete なども、`execution_path/exec/events/` のイ�
 
 `register_sync` の 1 本（`project/<project-id>/register`）から、`sync` の 2 本（`project/<project-id>/sync/register` と `project/<project-id>/sync/exec-events`）へ移す手順です。移す間に記帳が古いブランチへ入らないよう、実行中の run・queue・routine が無いときに行います。
 
-1. 実行中の run が無いことを確かめます（`exec run`・`exec queue run`・routine のプロセスが残っていないこと）。止まった同期があれば、先に `specdojo register branch-push --project <project-id>` で古いブランチへ公開します。
+`register_sync` は 0.19.0 で廃止しました。0.19.0 は設定に `register_sync` があると読み込みで止まり、古いブランチも読みません。手順 1〜5 は、古いブランチを扱える 0.18.x（0.10.0 以上）で、0.19.0 へ上げる前に終えてください。hook も入っている CLI を呼ぶため、移し終えるまで全員の CLI を 0.18.x にそろえます。0.19.0 へ上げた後で気づいたときは、`npm install -D specdojo@0.18.0` で一度戻してから同じ手順を流し、終わってから上げ直します。0.19.0 の `doctor` と `notice list` は、設定が読めなくてもこの移し替えのお知らせ（`register-sync-removal-0-19`）と読み込みのエラーを示します。
+
+1. 実行中の run が無いことを確かめます（`exec run`・`exec queue run`・routine のプロセスが残っていないこと）。次に、古いブランチへ記帳したことのある clone（利用者・環境）ごとに `specdojo register branch-push --project <project-id> --dry-run` を流し、専用 worktree に未 commit の記帳・止まった rebase・未公開の commit が無いことを確かめます。残っていれば、表示に従って commit し、`--dry-run` を外して古いブランチへ公開します。手元にだけある記帳は、ここで公開しないと 0.19.0 からは取り出せません。
 2. develop で `specdojo register branch-merge --project <project-id>` を実行し、古いブランチの記帳をすべて develop へ取り込み、取り込みの commit をリモートの develop へ入れます。develop を保護している場合は、develop から切った feature ブランチで実行し、Pull Request で develop へ入れてから手元の develop を更新します（[[specdojo:branch-workflow-guide|ブランチワークフローガイド]] の「通常の作業ツリーで開始する」）。
 3. 新しい 2 本を、取り込み済みの develop の先端から作って push します。どちらも記帳の範囲の外の commit を持たないため、検査を通ります。
 
@@ -769,8 +771,9 @@ schedule の claim・complete なども、`execution_path/exec/events/` のイ�
    git push origin project/<project-id>/sync/register project/<project-id>/sync/exec-events
    ```
 
-4. `.specdojo/specdojo.config.json` の `register_sync` を `sync` に置き換えます（`{ "enabled": true }` なら `"sync": { "enabled": true }`）。`register_sync.branch` を独自の名前にしていた場合は、`sync.branches` に種類ごとの名前を書きます。この変更も feature ブランチから develop へ入れ（保護した develop では Pull Request を使います）、手元の develop を更新します。2 つを同時には書けません。
-5. 新しい設定で `specdojo register branch-push --project <project-id> --dry-run` を流し、手順 3 で作った 2 本が「already on」になることを確かめます。3 本目の `sync/routine-reports` は「Would create branch」と出るので、`--dry-run` を外して実行し、作成します。古いブランチの専用 worktree は、`git worktree list` で場所を確かめて `git worktree remove` で外します。
-6. 古いブランチ `project/<project-id>/register` は、ほかの利用者が新しい設定に揃うまで残します。揃ったら手元とリモートから消します。CI の push の検査は、新旧のブランチ名の両方を対象にしておきます。
+4. `.specdojo/specdojo.config.json` の `register_sync` を `sync` に置き換えます（`{ "enabled": true }` なら `"sync": { "enabled": true }`）。`register_sync.branch` を独自の名前にしていた場合は、`sync.branches` に種類ごとの名前を書きます。この変更も feature ブランチから develop へ入れ（保護した develop では Pull Request を使います）、手元の develop を更新します。`register_sync` は消してください。2 つを同時には書けず、0.19.0 では `register_sync` が残っているだけで止まります。
+5. 新しい設定で `specdojo register branch-push --project <project-id> --dry-run` を流し、手順 3 で作った 2 本が「already on」になることを確かめます。3 本目の `sync/routine-reports` は「Would create branch」と出るので、`--dry-run` を外して実行し、作成します。古いブランチの専用 worktree は、`git worktree list` で場所を確かめて `git worktree remove` で外します。`git branch -r --contains origin/project/<project-id>/register` に develop が出ることも確かめます（古いブランチの記帳がすべて取り込み済み）。
+6. ここで 0.19.0 へ上げます。上げた後に `specdojo config show` が止まらないこと、`specdojo register branch-push --project <project-id> --dry-run` で 3 本とも「already on」であることを確かめます。
+7. 古いブランチ `project/<project-id>/register` は、ほかの利用者が新しい設定に揃うまで残します。揃ったら手元とリモートから消します。CI の push の検査は、新旧のブランチ名の両方を対象にしておきます。0.19.0 の `config scaffold --github-actions` が作る workflow は、古いブランチ名を同期ブランチとして push の検査から外しません。
 
 移し替えの後に、古い設定のままの利用者が古いブランチへ記帳した場合は、その commit を範囲ごとに新しいブランチへ移します。個票・イベントの commit は `sync/register` の専用 worktree で、exec のイベントの commit は `sync/exec-events` の専用 worktree で `git cherry-pick` し、`specdojo register branch-push --project <project-id> --sync <種類>` で公開します。両方の範囲を含む commit は範囲ごとに分けてから移します。新しいブランチへ develop を手で merge しないでください。develop の取り込みは `register branch-refresh` で行います。
