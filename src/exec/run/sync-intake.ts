@@ -1,6 +1,12 @@
 import { AGENT_ROLE_ENV } from "../../shared/agent-role.js";
-import { resolveSyncBranchTargets } from "../../shared/register-branch.js";
-import { mergeRegisterBranch } from "../../shared/register-merge.js";
+import { readRegisterSnapshotFromRefs } from "../../register/ref-snapshot.js";
+import { loadRegisterItems, resolveRegisterPaths } from "../../register/register.js";
+import {
+  resolveRegisterBranchTarget,
+  resolveSyncBranchTargets,
+} from "../../shared/register-branch.js";
+import { fetchSyncBranch, mergeRegisterBranch } from "../../shared/register-merge.js";
+import { unescapeMarkdownCell } from "../../shared/text.js";
 import { CrossProcessMutex, isLiveLock, readLockOwner } from "../slot-lock.js";
 import { resolveProjectPaths } from "../project.js";
 import { execLifecyclePoolPath, execRunLockPath, inheritsExecRunLock } from "./lock.js";
@@ -43,7 +49,7 @@ function isExclusiveRunElsewhere(executionPath: string): boolean {
  * Takes the sync branches in to the current branch before a command reads tasks or tickets
  * (PJR-CFND). It runs under the project's lifecycle lock, so it never overlaps an integration of a
  * worktree run. Does nothing without `sync` / `register_sync`. Throws when the intake fails; the
- * caller must then start nothing. Register worktree runs do their own intake per item.
+ * caller must then start nothing. Register worktree runs also repeat the intake per item.
  */
 export async function intakeSyncBranches(options: SyncIntakeOptions): Promise<void> {
   const { projectId, executionPath, label } = options;
@@ -109,4 +115,49 @@ export async function intakeSyncBranchesForRun(
     dryRun: opts.dryRun,
     by: opts.by,
   });
+}
+
+/**
+ * For a dry run, which does not take the sync branches in: reports the requested items that only
+ * the register sync branch has, and returns their IDs. The branch is fetched, so an item another
+ * clone published is found too, but HEAD and the working tree stay as they are. Items found
+ * nowhere are left to the caller's own lookup. Does nothing without `sync` / `register_sync`.
+ */
+export function reportItemsAwaitingIntake(
+  projectId: string,
+  requestedIds: readonly string[],
+): ReadonlySet<string> {
+  const target = resolveRegisterBranchTarget(projectId);
+  if (!target) return new Set();
+  const local = new Set(
+    loadRegisterItems(resolveRegisterPaths({ project: projectId })).map((view) => view.id),
+  );
+  const missing = new Set(requestedIds.filter((id) => !local.has(id)));
+  if (missing.size === 0) return missing;
+  let commit: string;
+  try {
+    commit = fetchSyncBranch(target);
+  } catch (error) {
+    const cause = error instanceof Error ? error.message : String(error);
+    throw new Error(
+      `Register item not found in the current branch: ${[...missing].join(", ")}\n` +
+        `Could not check the sync branch ${target.branch}: ${cause}`,
+      { cause: error },
+    );
+  }
+  const { items } = readRegisterSnapshotFromRefs(
+    target.repoRoot,
+    [commit],
+    target.registerPath,
+    missing,
+  );
+  for (const { id, item } of items) {
+    process.stdout.write(
+      `[dry-run] register item: ${id} — ${unescapeMarkdownCell(item.title)}  [${item.type}]\n` +
+        `[dry-run]   only on the sync branch ${target.branch}; the run finds it after the intake. ` +
+        `Its agents and plan are not shown here; take the branch in with ` +
+        `"specdojo register branch-merge --project ${projectId}" to see them.\n`,
+    );
+  }
+  return new Set(items.map(({ id }) => id));
 }
