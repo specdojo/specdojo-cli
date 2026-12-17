@@ -15,7 +15,7 @@ CLI Command Reference
 
 **対象範囲**
 
-- `specdojo` CLI の主要コマンド（init / config / kata / catalog / deliverable / schedule / register / exec / agent / orchestrator / grade / index / watch / build / where / routine / git / update / notice / test-docs / trace）
+- `specdojo` CLI の主要コマンド（init / config / project / doctor / kata / playbook / catalog / deliverable / schedule / register / exec / job / agent / orchestrator / coordinator / grade / index / watch / build / where / routine / devcontainer / git / guarded-push / update / notice / test-docs / trace）
 
 **ここで引けるもの**
 
@@ -58,7 +58,7 @@ specdojo where playbook --project prj-0001
 - stable: 互換を壊す変更には、移行の道（`notice` か移行のコマンド）を付けます。
 - experimental: 運用の形がまだ動いているため、次の版で名前・オプション・出力が変わることがあります。使っても警告は出しません。
 
-初期値は PJR-9KF7 の案です。確定は PJR-XFVY で行います。この表は `src/shared/command-stability.ts` の `commandStability` と一致することをテストで確かめます。
+この表は `src/shared/command-stability.ts` の `commandStability` と一致することをテストで確かめます。
 
 | コマンド              | 区分         |
 | --------------------- | ------------ |
@@ -153,7 +153,7 @@ Antigravity（`agy`）provider を復元しました。`init`・`config scaffold
 
 `--tmux` は、Dev Container を作る場合は Dev Container の tmux と常時稼働ホストで使う本体スクリプト（`.specdojo/host/devcontainer-tmux.sh`）を作り、Dev Container を作らない場合は手元で tmux のセッションを作るか入るスクリプト（`.specdojo/host/local-tmux.sh`）を作ります。最後の案内には、選んだパターンの次の手順だけを出します。
 
-`doctor` は、Node.js（`engines` の版）、Git とその `user.name`・`user.email`、agent の CLI（claude・codex・opencode・copilot のどれか）を確かめます。`--devcontainer` では Docker と Dev Container CLI（Dev Container の中では省く）、`--tmux` では tmux も確かめます。WSL で作業ツリーが `/mnt/` の下にある場合は警告します。必須のものが足りないと、入れ方を表示して終了コード 1 で終わります。あわせて、設定の各 project に当てはまる移行のお知らせ（本書の「移行のお知らせ（notice）」）を `[!!] notice <project-id>` の警告として示します。お知らせは終了コードを変えません。各 project の受信箱（`generated/pjr-inbox.md` と同じ判定）に未仕分けの項目があるときは、`[!!] inbox <project-id>` の 1 行で件数と読み方を示します。0 件の project は出さず、終了コードも変えません。
+`doctor` は、Node.js（`engines` の版）、Git とその `user.name`・`user.email`、agent の CLI（claude・codex・opencode・copilot・agy のどれか）を確かめます。`--devcontainer` では Docker と Dev Container CLI（Dev Container の中では省く）、`--tmux` では tmux も確かめます。WSL で作業ツリーが `/mnt/` の下にある場合は警告します。必須のものが足りないと、入れ方を表示して終了コード 1 で終わります。あわせて、設定の各 project に当てはまる移行のお知らせ（本書の「移行のお知らせ（notice）」）を `[!!] notice <project-id>` の警告として示します。お知らせは終了コードを変えません。各 project の受信箱（`generated/pjr-inbox.md` と同じ判定）に未仕分けの項目があるときは、`[!!] inbox <project-id>` の 1 行で件数と読み方を示します。0 件の project は出さず、終了コードも変えません。
 
 `init` が作る `.specdojo/agent-members.yaml` と `.specdojo/exec-defaults.yaml` は、選択した
 provider だけを含みます。親 runner の検証は、対応する `package.json` の npm script が存在する
@@ -191,7 +191,7 @@ exec の result の commit 前検査は markdownlint-cli が読む利用リポ�
 `.markdownlintrc` を含む）を優先し、設定がなければ上記の6規則だけをコマンド引数で無効にします。
 フォールバック用ファイルは利用リポジトリに作りません。CLI2 専用設定はこの検査では読みません。
 
-`package.json` がある場合、provider ごとのオーケストレーター起動スクリプトも追加します。Claude Code は `orch:opus`・`orch:sonnet`、Codex は `orch:sol`（`gpt-6.1-sol`）・`orch:luna`（`gpt-6-luna`）、OpenCode は `orch:opencode` です。既存のスクリプトは `--force` を付けても上書きしません。
+`package.json` がある場合、provider ごとのオーケストレーター起動スクリプトも追加します。Claude Code は `orch:opus`・`orch:sonnet`、Codex は `orch:sol`（`gpt-6.1-sol`）・`orch:luna`（`gpt-6-luna`）、Antigravity は `orch:agy`・`orch:agy-neon`、OpenCode は `orch:opencode`、GitHub Copilot は `orch:copilot` です。既存のスクリプトは `--force` を付けても上書きしません。
 
 `config scaffold --slidev` は、`@slidev/cli`・`prettier-plugin-slidev`・`prettier` の不足する
 devDependencies を表示してから `package.json` へ追加し、未作成なら `.prettierrc` と
@@ -207,18 +207,7 @@ specdojo config scaffold --slidev
 npm install
 ```
 
-既定で整形・検査設定の対象にするのは、次の Slidev 用命名の kata だけです。
-
-- `docs/ja/specdojo/samples/**/*-slidev-sample.md`
-- `docs/ja/specdojo/templates/**/*-slidev-template.md`
-
-Prettier の overrides 内で `parser: slidev` と plugin を指定します。同じパスを
-`.markdownlint-cli2.yaml` の `overrides` では Slidev 用の規則で検査し、`.markdownlintignore` では
-markdownlint-cli の対象外にします。通常の Markdown には基本設定を当てます。
-既存の `lsd-sample.md` など別名のスライドは、実際のパスを Prettier の `files`、CLI2 の `filter`、
-ignore の 3 か所にそろえて追加してください。
-markdownlint-cli2 は最初に一致した override だけを使うため Slidev 用を先頭に、Prettier は後の一致が
-優先されるため Slidev 用を末尾に置きます。CLI2 の追加例は次の形です。
+CLI2 の設定は次の形です。既存の設定へ手で統合するときもこの形に合わせます。
 
 ```yaml
 config:
@@ -236,8 +225,6 @@ overrides:
       MD032: false
 ```
 
-スライドごとの見出しレベル・H1 と、ページ区切りやページごとの frontmatter に隣接する見出し・
-コード・リストを許すため、この 5 規則を外します。ほかの規則は基本設定を引き継ぎます。
 `.prettierrc`（別拡張子や `prettier.config.*`、`package.json` の `prettier` 設定を含む）と
 `.markdownlintignore`、既存の `.markdownlint.*`・`.markdownlintrc`・`.markdownlint-cli2.*` は
 `--force` を付けても保持し、手で統合する設定例を表示します。既存の設定と競合する場合は新規設定も
@@ -245,9 +232,8 @@ overrides:
 `--lefthook --slidev` の同時指定では、新規の ignore に agent 定義とスライドの両方の除外を含めます。
 `--dry-run` は内容を表示するだけで書き込みません。指定しなければ Slidev の依存・設定は追加しません。
 
-テーマと活動固有のコンポーネント・素材は利用者が用意します。kata の sample を
-`./node_modules/.bin/slidev build <sample.md> --out "$PWD/tmp/slidev-dist"` で検証する手順と、
-テーマ・部品の配置方法は [[specdojo:kata-guide|型の活用ガイド]] の「Slidev の kata を検証する」を参照してください。
+対象になる命名、別名のスライドを足す箇所、override の順序と外す規則の理由、sample のビルド、テーマ・部品の用意は、
+[[specdojo:kata-guide|型の活用ガイド]] の「Slidev の kata を検証する」を参照してください。
 
 `config scaffold --lefthook`（`init --lefthook` も同様）は、利用リポジトリに `lefthook.yml`、
 `.markdownlintrc`、`.markdownlint-cli2.yaml`、`.markdownlintignore`、
@@ -405,13 +391,13 @@ project の `repos` に SpecDojo 本体のリポジトリ（型のディレク�
 | `catalog rewrite-repo-paths` | カタログのパスを `<repo>:<path>` へ書き換え、grade の結果を `grade/results/<repo>/` へ移す | `specdojo catalog rewrite-repo-paths --project prj-0001 --map '/docs/ja/product/=cli' --dry-run` |
 | `build --only catalog`       | `generated/dct-*.md` を生成する                                                            | `specdojo build --only catalog --project prj-0001`                                               |
 
-`catalog rewrite-repo-paths` は、リポジトリを分ける日に一度だけ流す移行の道具です（PJR-8FC9）。`--map <prefix>=<repo>[:<replacement>]`（繰り返し可）で対応表を渡します。`<repo>` は `repos` の名前で、`cli`・`vscode` は決め打ちしません。`<replacement>` を省くと接頭辞を含むパスをそのまま `<repo>:` の後ろに残し、空（`vscode:`）にすると接頭辞を取り除きます。長い接頭辞を優先します。
+`catalog rewrite-repo-paths` は、リポジトリを分ける日に一度だけ流す移行の道具です。`--map <prefix>=<repo>[:<replacement>]`（繰り返し可）で対応表を渡します。`<repo>` は `repos` の名前で、`cli`・`vscode` は決め打ちしません。`<replacement>` を省くと接頭辞を含むパスをそのまま `<repo>:` の後ろに残し、空（`vscode:`）にすると接頭辞を取り除きます。長い接頭辞を優先します。
 
 - カタログの `base_path`・`path`・`trash`・`trash_path`（`evidence_refs[].path` を含む）のうち、接頭辞に当たる値を `<repo>:<path>` へ書き換えます。コメントと書式は保ちます。対応表に当たらない値と、すでに対応表の repo で修飾された値は変えません。対応表にない `<name>:` の接頭辞は変えず、`skipped` に出します。
-- `execution/grade/results/` 直下の結果のうち、`path` が対応表に当たるものを `grade/results/<repo>/` へ移し、1 行目の `$schema=` の相対パスを 1 階層深く直します。あわせて結果の本文の `path` を、`repos` で宣言した `path` を起点にした project root からの相対パス（例: `../specdojo-cli/docs/ja/specdojo/samples/bdd-sample.yaml`）へ書き換えます。grade の読み手（`grade validate`・結果の一覧・再評価の選び方など）はこの形で照合するためです（PJR-GH64）。文書の内容のハッシュ（`content_hash`）とほかの項目は変えません。
+- `execution/grade/results/` 直下の結果のうち、`path` が対応表に当たるものを `grade/results/<repo>/` へ移し、1 行目の `$schema=` の相対パスを 1 階層深く直します。あわせて結果の本文の `path` を、`repos` で宣言した `path` を起点にした project root からの相対パス（例: `../specdojo-cli/docs/ja/specdojo/samples/bdd-sample.yaml`）へ書き換えます。grade の読み手（`grade validate`・結果の一覧・再評価の選び方など）はこの形で照合するためです。文書の内容のハッシュ（`content_hash`）とほかの項目は変えません。
 - 対応表の repo が `repos` で宣言されていない結果は、本文の `path` を作れないため移さず、`skipped` に出します。先に `repos` を宣言します。
-- `grade/results/<repo>/` に移し終えていて、本文の `path` が古い形のまま残る結果（PJR-GH64 より前の道具で移したもの）は、その場で本文の `path` だけを直します。
-- カタログの計画（`plans/dct-plan-*.yaml`）は対象外です。計画の `inputs[].path`・`template.path` は判定したときに読んだ入力の記録で、計画からカタログを作る `catalog scaffold`・`catalog plan validate` はこれらのパスを開かないため、履歴として当時の形のまま残します（PJR-GH64）。
+- `grade/results/<repo>/` に移し終えていて、本文の `path` が古い形のまま残る結果（以前の版の道具で移したもの）は、その場で本文の `path` だけを直します。
+- カタログの計画（`plans/dct-plan-*.yaml`）は対象外です。計画の `inputs[].path`・`template.path` は判定したときに読んだ入力の記録で、計画からカタログを作る `catalog scaffold`・`catalog plan validate` はこれらのパスを開かないため、履歴として当時の形のまま残します。
 - `--dry-run` は、書き換え・移動の件数と対象を JSON で出し、ファイルは変えません。`gradeResultMoves` は移す件数、`gradeResultPathRewrites` は本文の `path` を書き換える件数で、`gradeResults[]` の各要素に `pathFrom`・`pathTo` を出します。2 回目は 0 件です。移す先に同名のファイルがあるときは、何も変えずに終了コード 1 で止まります。stage と commit はしません。
 - 入口は、リポジトリ分割の一度きりの作業が `catalog` のパスを直す作業であるため、カタログを扱う `catalog` の下に置きました。記録の置き場を移す `migrate-records.js` の段は版を上げるたびに流す段であり、対応表を引数で受ける道具とは性質が違うため、段へは加えません。
 
@@ -515,9 +501,11 @@ specdojo catalog scaffold --project prj-0001 --domain data-flow --plan
 
 判定に使う data-flow 成果物が 1 件も無いドメインでは、`--input` で上流成果物を明示しない限りエラーで終了します。`trash/` へ移動した非推奨成果物は入力に含めません。既に `dct-<domain>.yaml` があるドメインでは、既存カタログを基準線として入力に記録し、差分レビューを促す警告を出します。
 
-検証では、スキーマ適合に加えて、template との対応、placeholder の解決、パターンA / パターンBの整合、`local_id` の重複、`depends_on` の解決を確認します。未解決の placeholder や根拠の無い判断はエラーになり、`open_questions` へ移すよう促されます。スキーマ単体で検証する場合は次を実行します。
+検証では、スキーマ適合に加えて、template との対応、placeholder の解決、パターンA / パターンBの整合、`local_id` の重複、`depends_on` の解決を確認します。未解決の placeholder や根拠の無い判断はエラーになり、`open_questions` へ移すよう促されます。
 
 `catalog scaffold --plan` は判定済み plan と同じ `domain` の template をすべて読み、通常の scaffold と同じ `min_size`・placeholder・`part_of`・group・base path 規則で `dct-<domain>.yaml` を生成します。物理分割 template は `dct-<domain>-<part>.yaml` のまま生成します。検証エラーや既存ファイル競合が一件でもあれば、その domain のファイルは一件も書き込みません。既存内容を変更する場合は、`--dry-run` の差分を確認してから `--force` を指定します。
+
+判定計画をスキーマ単体で検証する場合は次を実行します。
 
 ```bash
 npm run validate:schema:file -- \
@@ -622,41 +610,48 @@ specdojo schedule strategy generate \
 
 主要オプション:
 
-| オプション                   | 用途                                                                  | 対象                                             |
-| ---------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ |
-| `--input <text>`             | 個票の前提を記録（繰り返し可、update は一覧置換、`-` 単独で全削除）   | `add` / `update`                                 |
-| `--track <track>`            | epic が担う track（epic で必須、update で置換、削除不可）             | `add` / `update`                                 |
-| `--domain <domain>`          | epic の対象 domain（反復指定、update は一覧置換、`-` 単独で削除）     | `add` / `update`                                 |
-| `--start-on <YYYY-MM-DD>`    | epic の予定開始日（実在する暦日、`-` で省略・削除）                   | `add` / `update`                                 |
-| `--to <PJR-ID>`              | 移動先の PJR-ID を指定する                                            | `renumber`                                       |
-| `--registered <datetime>`    | 起票日時（タイムゾーン付き RFC 3339）。省略時は実行時刻               | `add`                                            |
-| `--completed <datetime>`     | 完了・却下日時（タイムゾーン付き RFC 3339）。省略時は実行時刻         | `close` / `reject`                               |
-| `--by <actor>`               | 名簿または予約一覧の actor を追記型 event に記録する                  | `add` / 更新 / 遷移コマンド                      |
-| `--reason <text>`            | event の理由を記録（`wait` では `block_reason` も更新）               | `add` / 更新 / 遷移コマンド                      |
-| `--origin-project <id>`      | 起票元の project を add event の `origin_project` に記録する          | `add`                                            |
-| `--origin-repository <name>` | 起票元のリポジトリを `origin_repository` に記録する                   | `add`                                            |
-| `--conclusion <text>`        | 終端時の結論を記録・更新（`update` では `-` で削除）                  | `add` / `update` / 終端コマンド                  |
-| `--block-reason <text>`      | `waiting` の理由を更新（`-` で削除）                                  | `update`                                         |
-| `--approval-ref <ref>`       | `--autopilot approved` の根拠の承認済みの計画（`<project>:PJR-XXXX`） | `update`                                         |
-| `--approach <approach>`      | 個票の進め方を指定（`update` では `-` で削除）                        | `add` / `update`                                 |
-| `--target <target>`          | 対象文書 ID を指定（繰り返し可、`update` では `-` で削除）            | `add` / `update`                                 |
-| `--target-path <path>`       | 成果物のリポジトリ相対パス（`update` は `-` で削除）                  | `add` / `update`                                 |
-| `--target-rulebook <doc-id>` | 成果物の rulebook ID（`update` は `-` で削除）                        | `add` / `update`                                 |
-| `--source <ref>`             | kata authoring の手本を指定（繰り返し可、`update` では `-` で削除）   | `add` / `update`                                 |
-| `--commit-type <type>`       | Conventional Commits の type を指定（`update` は `-` で削除）         | `add` / `update`                                 |
-| `--commit-scope <scope>`     | Conventional Commits の scope を指定（`update` は `-` で削除）        | `add` / `update`                                 |
-| `--topic <slug>`             | 個票ファイル名と文書 ID の論点部分を指定・更新する                    | `add` / `update`                                 |
-| `--section <name>`           | 差し替える個票の章の名前（見出し番号を除いた名前、繰り返し可）        | `add` / `update`                                 |
-| `--section-file <path>`      | 組になる章の本文を含む Markdown ファイルのパス（繰り返し可）          | `add` / `update`                                 |
-| `--commit`                   | 記帳・再生成・commit（同期設定が有効なら push）                       | `add` / `update` / `renumber` / 遷移             |
-| `-m, --message <message>`    | `--commit` のcommitメッセージを上書きする（繰り返し可）               | `add` / `update` / `renumber` / 遷移             |
-| `--dry-run`                  | 書き込みを行わず変更対象を表示する                                    | `add` / `update` / `renumber` / 遷移 / `migrate` |
-| `--since <date>`             | 対象コミットの開始日（`YYYY-MM-DD`、当日を含む）                      | `history`                                        |
-| `--until <date>`             | 対象コミットの終了日（`YYYY-MM-DD`、当日を含む）                      | `history`                                        |
-| `--id <PJR-ID...>`           | 出力する項目を限定する（空白・カンマ区切りで複数可）                  | `history`                                        |
-| `--status-only`              | 追加・削除・状態遷移だけを出力する                                    | `history`                                        |
-| `--limit <count>`            | 走査するコミット数の上限                                              | `history`                                        |
-| `--json`                     | イベントを JSON で出力する                                            | `history`                                        |
+| オプション                                 | 用途                                                                                                         | 対象                                             |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
+| `--input <text>`                           | 個票の前提を記録（繰り返し可、update は一覧置換、`-` 単独で全削除）                                          | `add` / `update`                                 |
+| `--difficulty <difficulty>`                | 難易度 `hard`・`medium`・`easy`（`update` では `-` で削除）。`exec run --register` の agent の振り分けに使う | `add` / `update`                                 |
+| `--from <PJR-ID>`                          | 起票の元の項目を `derived_from` に記録（繰り返し可、`update` は一覧置換、`-` で削除）                        | `add` / `update`                                 |
+| `--depends-on <PJR-ID>`                    | 先行項目を `depends_on` に記録（繰り返し可、`update` は一覧置換、`-` 単独で削除）                            | `add` / `update`                                 |
+| `--batch <file>`                           | YAML に並べた複数の項目を 1 回の記帳と 1 件の commit にまとめる                                              | `add` / `update`                                 |
+| `--track <track>`                          | epic が担う track（epic で必須、update で置換、削除不可）                                                    | `add` / `update`                                 |
+| `--domain <domain>`                        | epic の対象 domain（反復指定、update は一覧置換、`-` 単独で削除）                                            | `add` / `update`                                 |
+| `--start-on <YYYY-MM-DD>`                  | epic の予定開始日（実在する暦日、`-` で省略・削除）                                                          | `add` / `update`                                 |
+| `--to <PJR-ID>`                            | 移動先の PJR-ID を指定する                                                                                   | `renumber`                                       |
+| `--registered <datetime>`                  | 起票日時（タイムゾーン付き RFC 3339）。省略時は実行時刻                                                      | `add`                                            |
+| `--completed <datetime>`                   | 完了・却下日時（タイムゾーン付き RFC 3339）。省略時は実行時刻                                                | `close` / `reject`                               |
+| `--by <actor>`                             | 名簿または予約一覧の actor を追記型 event に記録する                                                         | `add` / 更新 / 遷移コマンド                      |
+| `--reason <text>`                          | event の理由を記録（`wait` では `block_reason` も更新）                                                      | `add` / 更新 / 遷移コマンド                      |
+| `--origin-project <id>`                    | 起票元の project を add event の `origin_project` に記録する                                                 | `add`                                            |
+| `--origin-repository <name>`               | 起票元のリポジトリを `origin_repository` に記録する                                                          | `add`                                            |
+| `--conclusion <text>`                      | 終端時の結論を記録・更新（`update` では `-` で削除）                                                         | `add` / `update` / 終端コマンド                  |
+| `--block-reason <text>`                    | `waiting` の理由を更新（`-` で削除）                                                                         | `update`                                         |
+| `--autopilot <approval>`                   | 夜間 queue での実行の承認。`approved` で付け、`-` で取り消す（todo・issue だけ）                             | `update`                                         |
+| `--approval-ref <ref>`                     | `--autopilot approved` の根拠の承認済みの計画（`<project>:PJR-XXXX`）                                        | `update`                                         |
+| `--approach <approach>`                    | 個票の進め方を指定（`update` では `-` で削除）                                                               | `add` / `update`                                 |
+| `--target <target>`                        | 対象文書 ID を指定（繰り返し可、`update` では `-` で削除）                                                   | `add` / `update`                                 |
+| `--target-path <path>`                     | 成果物のリポジトリ相対パス（`update` は `-` で削除）                                                         | `add` / `update`                                 |
+| `--target-rulebook <doc-id>`               | 成果物の rulebook ID（`update` は `-` で削除）                                                               | `add` / `update`                                 |
+| `--source <ref>`                           | kata authoring の手本を指定（繰り返し可、`update` では `-` で削除）                                          | `add` / `update`                                 |
+| `--commit-type <type>`                     | Conventional Commits の type を指定（`update` は `-` で削除）                                                | `add` / `update`                                 |
+| `--commit-scope <scope>`                   | Conventional Commits の scope を指定（`update` は `-` で削除）                                               | `add` / `update`                                 |
+| `--topic <slug>`                           | 個票ファイル名と文書 ID の論点部分を指定・更新する                                                           | `add` / `update`                                 |
+| `--section <name>`                         | 差し替える個票の章の名前（見出し番号を除いた名前、繰り返し可）                                               | `add` / `update`                                 |
+| `--section-file <path>`                    | 組になる章の本文を含む Markdown ファイルのパス（繰り返し可）                                                 | `add` / `update`                                 |
+| `--append <text>` / `--append-file <path>` | 組になる `--section` の章の末尾へ本文を足す（`--section-file` と併用不可）                                   | `update`                                         |
+| `--work-row <No>` / `--work-add <作業>`    | 「作業内容」の表の行を更新する / 末尾へ行を足す                                                              | `update`                                         |
+| `--commit`                                 | 記帳・再生成・commit（同期設定が有効なら push）                                                              | `add` / `update` / `renumber` / 遷移             |
+| `-m, --message <message>`                  | `--commit` のcommitメッセージを上書きする（繰り返し可）                                                      | `add` / `update` / `renumber` / 遷移             |
+| `--dry-run`                                | 書き込みを行わず変更対象を表示する                                                                           | `add` / `update` / `renumber` / 遷移 / `migrate` |
+| `--since <date>`                           | 対象コミットの開始日（`YYYY-MM-DD`、当日を含む）                                                             | `history`                                        |
+| `--until <date>`                           | 対象コミットの終了日（`YYYY-MM-DD`、当日を含む）                                                             | `history`                                        |
+| `--id <PJR-ID...>`                         | 出力する項目を限定する（空白・カンマ区切りで複数可）                                                         | `history`                                        |
+| `--status-only`                            | 追加・削除・状態遷移だけを出力する                                                                           | `history`                                        |
+| `--limit <count>`                          | 走査するコミット数の上限                                                                                     | `history`                                        |
+| `--json`                                   | イベントを JSON で出力する                                                                                   | `history`                                        |
 
 `register add` は個票 Frontmatter の `registered_at`（起票日時）を、`register close` / `register reject` は `completed_at`（完了・却下日時）を自動記入します。値は UTC の RFC 3339・秒精度（例: `2026-08-09T14:08:51Z`）で、OS / コンテナの `TZ` 環境変数には依存しません。`register reopen` は `completed_at` を削除します。
 
@@ -831,22 +826,6 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 
 一覧・派生ビューの「登録日」「完了日」は、保存した日時を config の `run.register_date_timezone`（IANA タイムゾーン名、既定 `UTC`）へ変換して導出する表示値です。
 
-`sync.enabled: true` の project では、`--commit` は register のブランチ（既定は `project/<project-id>/sync/register`）を別 worktree で更新して push します。別 project への起票と `external_projects` 経由の起票も対象 project の設定に従います。schedule の実行イベントは exec-events のブランチ（既定は `project/<project-id>/sync/exec-events`）へ同じ経路で同期し、読み取りもそのブランチを参照します。互換の `register_sync.enabled: true` では、両方を 1 本のブランチ（既定は `project/<project-id>/register`）へ同期します。以下、この 1 本も専用ブランチと呼びます。同期のロックは専用ブランチごとに分かれ、register のブランチへの記帳は exec-events のブランチの記帳を待ちません。専用ブランチへの `--commit` は root の作業ツリーの `register lifecycle` 枠を取らず、run の統合を待ちません。元の worktree の `FETCH_HEAD` への fetch と、ブランチ・専用 worktree の作成の間だけ、リポジトリに 1 つの共通のロックを持ちます。`register branch-push` はブランチのロックと共通のロックを最後まで持ち、`register branch-merge` は fetch の間だけ共通のロックを持ちます。non-fast-forward は `pull --rebase` 後に再 push し、最大 3 回で停止します。通信・権限・衝突などの失敗時は記帳をローカルに残し、復旧先を標準エラー出力へ表示して終了コード 1 を返します。`--commit` のない register 操作と `--dry-run --commit` は同期しません。設定は [[specdojo:specdojo-config-reference|設定リファレンス]]、初期作成・復旧は `register branch-push` と [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
-
-`register branch-merge` は、`sync`（互換の `register_sync`）のリモートブランチを register、exec-events、routine の報告ブランチ（`<branches.routine.branch>-reports`）の順に fetch し、現在のブランチへ `--no-ff` で取り込みます。lease のブランチは取り込まないため、lease commit は統合履歴と統合ブランチの push 範囲に入りません。報告ブランチは無ければ飛ばし、公開済みと同じ作業ツリーの写しを片づけてから merge します。未公開の写しと衝突するときは報告の取り込みだけを見送り（`deferred`、終了コード 0）、日次公開後に再実行します。
-
-取り込み済みのブランチ、専用ブランチ上、同期が無効な場合は何もしません。staged の変更・進行中の merge・同期範囲の未 commit 変更、detached HEAD、ブランチの範囲外の変更は終了コード 1 で止め、後の取り込みへ進みません。衝突は中止しますが、報告の衝突（add/add を含む）だけは同期側の版で解き、`Resolved conflicts with the <sync-branch> version ...` に示します。統合済みの旧 `routines/leases/`・`watch/`・`runs/job/` の記録は保持し、履歴を書き換えません。`exec run --register --worktree` も worktree の作成前に同じ取り込みを行います。lease、日次公開、導入時の未統合報告の移し方は本書の `routine` を参照してください。
-
-`register branch-guard --all-projects --staged`（または `--range <range>`）は、設定の `projects` のうち `sync.enabled` または互換の `register_sync.enabled` が `true` の project を順に検査します。`external_projects` は対象外です。`--project` との併用はできません。
-
-`register branch-guard` は、専用ブランチの外で同期するファイル（`project_register_path`、`execution_path/exec/events/`、作成済み報告ブランチの `execution_path/reports/`）を直接変えた変更を検出し、終了コード 1 で一覧を出します。`--staged` は index を（pre-commit 向け）、`--range <range>` は範囲の commit を（pre-push・CI 向け）調べます。変更は、merge で取り込んだ親が専用ブランチから受け取った内容と一致する場合だけ許します。専用ブランチ自身の commit と、develop を経由して feature に入った取り込みも許します。`--range` では、履歴に routine のブランチの取り込み（routine のブランチ自身の commit を merge の 2 つ目以降の親に持つ merge）を含まない commit、つまり routine のブランチが初めて取り込まれるより前に入った commit の、routine の範囲のファイルを違反にしません。境目は commit の時刻ではなく履歴で決めるため、routine のブランチが最初の記録を受け取った後に手で commit した記録も外れます。取り込みの後の commit の直接の変更は違反です。どれかの専用ブランチ上での `--staged` は何もせず、範囲は `register branch-check` が調べます。同期が未設定の project では検査しません。
-
-`register branch-check` は、専用ブランチへ push する commit を検査します。`--commit <commit>` は push する先端、`--base <commit>` は push 先の現在の先端（省略または全 0 のときはリモートにない commit だけ）、`--remote-ref <ref>` は更新する ref です。`--remote-ref` が指す専用ブランチの範囲で調べ、どの専用ブランチでもなければ何もしません。省略したときは register のブランチとして調べます。検査は 2 つです。1 つめは、`--base` から `--commit` までの各 commit が、そのブランチの範囲（register のブランチは `project_register_path`、exec-events のブランチは `execution_path/exec/events/`、`register_sync` の 1 本は両方）の配下の外のファイルを含まないことです。ただし、`register branch-refresh` による統合ブランチの取り込みは許します。リモートの統合ブランチ（手元の `refs/remotes/<remote>/<integration_branch>`）にある commit は調べず、2 つ目の親がそこにある merge は、2 つ目の親との差で調べます。merge で範囲の外を書き換えていれば、そのファイルを違反にします。2 つめは、register のブランチと `register_sync` の 1 本で、先端の tree の個票とイベントの形（個票とイベントの対応、event の schema、ID 一意性、状態連鎖、個票の ID とファイル名の対応）が `register build` と同じ検証に通ることです。違反は、commit とファイル、内容、直し方を標準エラー出力へ出し、終了コード 1 で止まります。同期が未設定の project では検査しません。別の project から `external_projects` で起票した commit も、同じブランチへ入るため同じ検査を通ります。pre-push の hook は `tools/check-register-push.mjs`、CI は同じコマンドを `--commit "$GITHUB_SHA" --base "<push 前の sha>" --remote-ref "$GITHUB_REF"` で流します。
-
-`register branch-push` は、`sync` の `remote` と `branches` のブランチ（`register_sync` では `remote` と `branch`）へだけ push します。push の先を変える引数はありません。`--sync <種類>`（`register` または `exec-events`）を付けるとそのブランチだけ、省くと register、exec-events の順に 1 本ずつ処理し、止まった時点で後のブランチには進みません。2 本を処理するときは、各ブランチの出力の前に `[<ブランチ名>]` の行を出します。`register_sync` の project では `--sync` にかかわらず 1 本だけを扱います。同期が有効でない project では、理由を出して終了コード 1 で止まります。ブランチが手元にもリモートにも無ければ、統合のブランチ（`integration_branch`、省略時は `project/<project-id>/develop`）のリモートの先端（`<remote>/<integration_branch>`。fetch して読む）から作って push し、手元にしかない統合のブランチの commit を含めません。リモートにだけあれば手元のブランチを作るだけ、手元にだけあればそのまま push します。専用 worktree が無ければ同期と同じ置き場（`<worktree_base>/.sync/` の下。ローカル設定の `sync_worktree_root` があればその下。[[specdojo:specdojo-config-reference|設定リファレンス]] の「同期ブランチの専用 worktree の置き場」を参照）に作ります。既存の worktree がその置き場と違うときは、`Worktree:` の行に置き場と `git worktree remove` のコマンドを添えます。両方にあるときは復旧として、止まった rebase を続け、`pull --rebase` から push までを流し直します（non-fast-forward は同期と同じく最大 3 回）。衝突が残っていればファイルと直し方を、未 commit の変更があればその一覧を出して終了コード 1 で止まります。記帳済みのファイルとローカルの commit は消しません。push の前に `register branch-check` と同じ検査を流し、違反があれば push しません。リモートに統合のブランチが無いときだけ手元の先端から作り、その旨を案内します。このときリモートに無い commit が範囲の外として止まれば、先に統合のブランチを push してください。同期と同じロックの中で動きます。`--dry-run` は、作るブランチ・push する commit の範囲・検査の結果を示すだけで何も変えず（ロックも取らず、fetch もしません）、本番と同じ案内を出します。実際の実行が止まる場合（検査の違反・衝突・未 commit）は終了コード 1 を返します。
-
-`register branch-refresh` は、リモートの統合のブランチ（`<remote>/<integration_branch>`）を専用ブランチへ `--no-ff` で merge して push します（件名は `chore(register): merge <integration_branch> into <sync-branch>`）。専用ブランチは develop へ一方向に取り込むだけのため、develop で変えた workflow や設定のファイルはこのコマンドで届けます。`--sync <種類>` と、省いたときに register、exec-events の順に 1 本ずつ処理して止まった時点で後に進まない点は `register branch-push` と同じです。専用ブランチのロックの中で、先に `register branch-push` と同じ処理で手元の記帳を公開し、統合のブランチを fetch してリモート追跡の ref（`refs/remotes/<remote>/<integration_branch>`）を更新してから merge します。すでに含んでいれば何もしません。merge の後に `register branch-check` と同じ検査を流し、違反があれば merge を手元から外して止まります。衝突したときは merge を中止し、統合のブランチで同期するファイルを直接変えたことを原因として案内します。push が拒まれたときは merge を手元から外し、再実行を促します（取り込みの merge は `pull --rebase` で平らにしません）。専用ブランチがまだ無いとき、リモートに統合のブランチが無いときは止まります。`--dry-run` は、`register branch-push --dry-run` と同じ記帳の見込みと、取り込むかどうかを示すだけで何も変えません。取り込みの後の `register branch-merge` は、手元の develop がリモートの develop を含んでいれば、記帳の差だけを取り込みます。
-
 `register history` は `events/pjr-XXXX.yaml` を読み、個票単位の追加（`added`）と変更（`updated`）を発生順に出力します。event 導入前または未移行の期間だけ Git 履歴を読み、削除（`removed`）を含む従来の履歴と統合します。event は発生日時・actor・action・reason・遷移前後状態・変更フィールドを保持するため、複数遷移を1コミットへまとめても粒度を失いません。比較対象は登録項目一覧の列と `block_reason`、`approach`、`targets`、`sources`、`target_path`、`target_rulebook`、`derived_from`、`depends_on` です。
 
 各書き込みコマンドは現在値を個票へ、event を項目別イベントファイルへ反映します。同じ現在値になる操作の再実行では event を追加しません。`register build` は個票とイベントファイルの対応、event の schema、ID 一意性、時刻順、直前イベント参照、状態連鎖、最新 event と現在値の一致を検証します。
@@ -854,6 +833,71 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 登録項目を agent に実行させるには `exec run --register` を使います（`exec` の章を参照）。
 
 `renumber` による ID 重複の復旧手順、登録の判断、type の選び方、状態遷移、個票の作成などの台帳運用は [登録簿運用ガイド](../guides/register-operation-guide.md) を参照します。
+
+### 6.1. 専用ブランチの操作
+
+`sync.enabled: true` の project では、`--commit` は現在の作業ツリーではなく登録簿の専用ブランチへ記帳して push し、schedule の実行イベントは exec-events のブランチへ同期します。互換の `register_sync.enabled: true` では、両方を 1 本のブランチへ同期します。以下、この 1 本も専用ブランチと呼びます。別 project への起票と `external_projects` 経由の起票も、対象 project の設定に従います。`--commit` のない register 操作と `--dry-run --commit` は同期しません。ブランチ名と範囲は [[specdojo:specdojo-config-reference|設定リファレンス]] の「`sync` のキー」、ロック・再 push・失敗時の復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「専用ブランチへの同期」を参照してください。
+
+| オプション           | 用途                                                                                                                                             | 対象                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| `--sync <種類>`      | `register`・`exec-events`・`routine`（報告ブランチ）の 1 本だけを処理する。省くとこの順に 1 本ずつ処理し、止まった時点で後のブランチには進まない | `branch-push` / `branch-refresh` |
+| `--dry-run`          | 何も変えず（ロックも fetch もしない）、予定と検査の結果を表示する                                                                                | `branch-push` / `branch-refresh` |
+| `--staged`           | index を調べる（pre-commit 向け）。`--range` とのどちらか一方が必須                                                                              | `branch-guard`                   |
+| `--range <range>`    | 範囲の commit を調べる（pre-push・CI 向け）                                                                                                      | `branch-guard`                   |
+| `--all-projects`     | 設定の `projects` のうち同期が有効な project を順に検査する。`external_projects` は対象外で、`--project` と併用できない                          | `branch-guard`                   |
+| `--commit <commit>`  | push する先端（必須）                                                                                                                            | `branch-check`                   |
+| `--base <commit>`    | push 先の現在の先端。省略または全 0 のときは、リモートにない commit だけを調べる                                                                 | `branch-check`                   |
+| `--remote-ref <ref>` | 更新する ref。それが指す専用ブランチの範囲で調べ、どの専用ブランチでもなければ何もしない。省略時は register のブランチ                           | `branch-check`                   |
+
+`register_sync` の project では、`--sync` に `register`・`exec-events` のどちらを指定しても 1 本のブランチを扱います。`routine` はブランチが無いため止まります。
+
+#### 6.1.1. register branch-merge
+
+`register branch-merge` は、`sync`（互換の `register_sync`）のリモートブランチを register、exec-events、routine の報告ブランチ（`<branches.routine.branch>-reports`）の順に fetch し、現在のブランチへ `--no-ff` で取り込みます。lease のブランチは取り込まないため、lease commit は統合履歴と統合ブランチの push 範囲に入りません。報告ブランチは無ければ飛ばし、公開済みと同じ作業ツリーの写しを片づけてから merge します。未公開の写しと衝突するときは報告の取り込みだけを見送り（`deferred`、終了コード 0）、日次公開後に再実行します。
+
+取り込み済みのブランチ、専用ブランチ上、同期が無効な場合は何もしません。staged の変更・進行中の merge・同期範囲の未 commit 変更、detached HEAD、ブランチの範囲外の変更は終了コード 1 で止め、後の取り込みへ進みません。衝突は中止しますが、報告の衝突（add/add を含む）だけは同期側の版で解き、`Resolved conflicts with the <sync-branch> version ...` に示します。統合済みの旧 `routines/leases/`・`watch/`・`runs/job/` の記録は保持し、履歴を書き換えません。`exec run --register --worktree` も worktree の作成前に同じ取り込みを行います。lease、日次公開、導入時の未統合報告の移し方は本書の `routine` を参照してください。
+
+#### 6.1.2. register branch-guard
+
+`register branch-guard` は、専用ブランチの外で同期するファイル（`project_register_path`、`execution_path/exec/events/`、作成済み報告ブランチの `execution_path/reports/`）を直接変えた変更を検出し、終了コード 1 で一覧を出します。変更は、merge で取り込んだ親が専用ブランチから受け取った内容と一致する場合だけ許します。専用ブランチ自身の commit と、develop を経由して feature に入った取り込みも許します。`--range` では、履歴に routine のブランチの取り込み（routine のブランチ自身の commit を merge の 2 つ目以降の親に持つ merge）を含まない commit、つまり routine のブランチが初めて取り込まれるより前に入った commit の、routine の範囲のファイルを違反にしません。境目は commit の時刻ではなく履歴で決めるため、routine のブランチが最初の記録を受け取った後に手で commit した記録も外れます。取り込みの後の commit の直接の変更は違反です。どれかの専用ブランチ上での `--staged` は何もせず、範囲は `register branch-check` が調べます。同期が未設定の project では検査しません。
+
+#### 6.1.3. register branch-check
+
+`register branch-check` は、専用ブランチへ push する commit について次の 2 つを検査します。
+
+- 範囲: `--base` から `--commit` までの各 commit が、そのブランチの範囲（register のブランチは `project_register_path`、exec-events のブランチは `execution_path/exec/events/`、routine の報告ブランチは `execution_path/reports/`、`register_sync` の 1 本は register と exec-events の両方の範囲）の外のファイルを含まないことです。ただし、`register branch-refresh` による統合ブランチの取り込みは許します。リモートの統合ブランチ（手元の `refs/remotes/<remote>/<integration_branch>`）にある commit は調べず、2 つ目の親がそこにある merge は、2 つ目の親との差で調べます。merge で範囲の外を書き換えていれば、そのファイルを違反にします。
+- 形: register のブランチと `register_sync` の 1 本で、先端の tree の個票とイベントの形（個票とイベントの対応、event の schema、ID 一意性、状態連鎖、個票の ID とファイル名の対応）が `register build` と同じ検証に通ることです。
+
+違反は、commit とファイル、内容、直し方を標準エラー出力へ出し、終了コード 1 で止まります。同期が未設定の project では検査しません。別の project から `external_projects` で起票した commit も、同じブランチへ入るため同じ検査を通ります。pre-push の hook は `tools/check-register-push.mjs`、CI は同じコマンドを `--commit "$GITHUB_SHA" --base "<push 前の sha>" --remote-ref "$GITHUB_REF"` で流します。
+
+#### 6.1.4. register branch-push
+
+`register branch-push` は、設定した `remote` の専用ブランチへだけ push します。push の先を変える引数はありません。ブランチの状態ごとの動作は次のとおりです。
+
+| 手元 | リモート | 動作                                                                                                                                                              |
+| ---- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 無い | 無い     | リモートの統合ブランチ（`integration_branch`、省略時は `project/<project-id>/develop`）の先端から作って push する。手元にしかない統合ブランチの commit は含めない |
+| 無い | ある     | 手元のブランチを作るだけで、push しない                                                                                                                           |
+| ある | 無い     | 手元のブランチをそのまま push する                                                                                                                                |
+| ある | ある     | 復旧として、止まった rebase を続け、`pull --rebase` から push までを流し直す（non-fast-forward は最大 3 回）                                                      |
+
+- 検査: push の前に `register branch-check` と同じ検査を流し、違反があれば push しません。
+- リモートに統合ブランチが無い場合: 手元の統合ブランチの先端から作り、その旨を案内します。リモートに無い commit が範囲の外として止まれば、先に統合ブランチを push してください。
+- 専用 worktree: 無ければ作ります。既存の worktree が設定の置き場と違うときは、`Worktree:` の行に置き場と `git worktree remove` のコマンドを添えます。置き場は [[specdojo:specdojo-config-reference|設定リファレンス]] の「同期ブランチの専用 worktree の置き場」を参照してください。
+- 終了コード 1 で止まる場合: 同期が無効、検査の違反、衝突、未 commit の変更です。理由か、対象のファイルと直し方を出します。記帳済みのファイルとローカルの commit は消しません。`--dry-run` も、実際の実行が止まる場合（検査の違反・衝突・未 commit）は終了コード 1 を返します。
+- 出力: `sync` の project では、各ブランチの出力の前に `[<ブランチ名>]` の行を出します。
+
+#### 6.1.5. register branch-refresh
+
+`register branch-refresh` は、リモートの統合ブランチ（`<remote>/<integration_branch>`）を専用ブランチへ `--no-ff` で merge して push します（件名は `chore(register): merge <integration_branch> into <sync-branch>`）。専用ブランチは develop へ一方向に取り込むだけのため、develop で変えた workflow や設定のファイルはこのコマンドで届けます。
+
+専用ブランチのロックの中で、先に `register branch-push` と同じ処理で手元の記帳を公開し、統合ブランチを fetch してリモート追跡の ref（`refs/remotes/<remote>/<integration_branch>`）を更新してから merge します。すでに含んでいれば何もしません。取り込みの後の `register branch-merge` は、手元の develop がリモートの develop を含んでいれば、記帳の差だけを取り込みます。
+
+次の場合は終了コード 1 で止まります。
+
+- 専用ブランチがまだ無い場合と、リモートに統合ブランチが無い場合です。routine の報告ブランチだけは、まだ無ければ飛ばします。
+- merge が衝突した場合です。merge を中止し、統合ブランチで同期するファイルを直接変えたことを原因として案内します。
+- `register branch-check` と同じ検査に違反がある場合と、push が拒まれた場合です。merge を手元から外します。push の拒否では再実行を促します（取り込みの merge は `pull --rebase` で平らにしません）。
 
 ## 7. exec
 
@@ -975,7 +1019,19 @@ schedule の `exec resume --task <task-id> --resume-from executor` は、executo
 
 agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.yaml`）へ一本化します。手動ターゲット（`--task` / `--register` など）では `--by <nickname>`、`--auto` バッチでは mode 別に `--edit-by` / `--review-by` を使い、バッチ起動は `--auto` に一本化します。解決の優先順位は「単体指定（`--by`）＞ mode 別指定（`--edit-by` / `--review-by`）＞ 自動選択」です。
 
-Schedule タスクの `agent_pipeline`（`sch-strategy-<track>.yaml` の phase 設定）と同じ executor/reporter 2段階（`stage_role: executor` が成果物を編集・検証し、`stage_role: reporter` が evidence から result を描画する）は、`--register` の既定の実行方式です。register 項目は Schedule のような per-item のパイプライン宣言を持たないため、owner・role からの agent 選択は行いません。`--executor-by <nickname>` と `--reporter-by <nickname>` を **両方セットで** 指定すると、その agent で実行します。`--by` と `--executor-by` / `--reporter-by` をいずれも指定しない場合は、`stage_role: executor`（`mode: edit` または `mode` 未指定）と `stage_role: reporter` の agent から `priority` 順に自動で選びます。`stage_role` を持たない agent（翻訳専用など）は自動選択の候補に入りません。どちらかの段に該当する agent がいない場合は、`--executor-by` / `--reporter-by` の指定を求めるエラーで実行前に止まります。複数項目では `--executor-by PJR-0001=exec-a,PJR-0002=exec-b` のような項目別指定も使用できます。項目別指定は選択した全項目を含む必要があり、対象外 ID と指定漏れは実行前にエラーになります。片方だけの指定もエラーになります。
+`--register` は、`--by` を指定しない限り、Schedule タスクの `agent_pipeline`（`sch-strategy-<track>.yaml` の phase 設定）と同じ executor/reporter 2段階で実行します。`stage_role: executor` の agent が成果物を編集・検証し、`stage_role: reporter` の agent が evidence から result を描画します。owner・role からは agent を選びません。agent は個票ごとに次の順で決まります。
+
+1. `--executor-by` / `--reporter-by` で指定した段は、その agent を使います。
+2. 個票の `difficulty` に対応する `routing` が `.specdojo/exec-defaults.yaml` にあれば、指定のない段の agent、上限時の扱い、fallback を補います。書式は [[specdojo:exec-config-guide|exec設定ガイド]] の「register の難易度別振り分け」を参照してください。
+3. どちらの段も決まらなければ、`stage_role: executor`（`mode: edit` または `mode` 未指定）と `stage_role: reporter` の agent から `priority` 順に自動で選びます。`stage_role` を持たない agent（翻訳専用など）は候補に入りません。
+
+次の場合は実行前にエラーで止まります。
+
+- 1 と 2 を合わせても片方の段しか決まらない場合です。該当する `routing` がない個票での片方だけの指定も含みます。
+- 自動選択で、どちらかの段に該当する agent がいない場合です。
+- 指定した agent の `stage_role` が段と一致しない場合です。
+
+複数項目では `--executor-by PJR-0001=exec-a,PJR-0002=exec-b` のような項目別指定も使用できます。項目別指定は選択した全項目を含む必要があり、対象外 ID と指定漏れは実行前にエラーになります。`--resume` では、指定のない段は run に記録された agent を引き継ぎます。
 
 `exec scheduler` の claim 保護と選択戦略、`--auto --loop --parallel` の枠管理は [Schedule実行運用ガイド](../guides/schedule-operation-guide.md)、`exec reopen` の実行条件は [exec運用ガイド](../guides/exec-operation-guide.md) を参照します。
 
@@ -1027,7 +1083,7 @@ specdojo exec handoff apply --project prj-0001 --register PJR-0012
 # worktree 隔離のまま複数項目を並列実行する
 specdojo exec run --project prj-0001 --register PJR-0012 PJR-0013 --worktree --parallel 2
 
-# executor/reporter パイプラインの agent を明示して実行する（両フラグをセットで指定）
+# executor/reporter パイプラインの agent を両方の段とも明示して実行する
 specdojo exec run --project prj-0001 --register PJR-0012 --executor-by claude-expert-executor --reporter-by claude-reporter --worktree
 
 # 項目ごとに executor を分け、解決結果を確認してから並列実行する
@@ -1060,15 +1116,15 @@ specdojo exec run --project prj-0001 --job job-weekly-report --input period=2026
 
 `exec handoff apply --register <PJR-ID>` は、worktree 実行が `agent-config-write` で waiting になった項目の最新 result から提案差分を読み、統合先へ適用して commit します。コマンドは差分を必ず表示し、対話では `y` / `yes`、非対話実行では `--yes` による明示確認がなければ何も変更しません。提案差分がない、切り詰められている、申し送りの対象パスと一致しない、保護対象外のパスを含む、統合先へ適用できない、対象パスに既存変更がある場合は commit 前に停止します。複数リポジトリでは `# repo: <name>` で区切られた差分を、宣言済みの各統合先へ限定 commit します。`package.json` を適用した場合は、依存定義を変更したか確認して対応する lock ファイルを再生成・commit し、その後に表示された `exec run --register ... --worktree --resume` を実行します。
 
-`--resume` は register の worktree モードで使う pipeline 実行専用オプションで、途中で止まった run を止まった段から再開します。対象 run は既存 worktree に残る最新の `pipeline-state.json` から特定し、再開段も state から決まります。executor が `running` のまま残っていれば、同じ plan/result と未コミット成果を保持した worktree 上で executor を再実行します。executor が成功済みで reporter が未完了なら、保存済みの `evidence.json` を使って reporter だけを再開します。親検証の失敗を成果物側で直す必要がある場合は `--resume-from executor` を併用すると、reporter 段から再開可能な run を executor 段へ戻せます。直前の失敗した親検証の ID と要約、または executor の block 理由は prompt の申し送りに含まれます。統合段から executor へ戻す指定、`--resume` を伴わない指定、`executor` 以外の値は拒否します。
+`--resume` は register の worktree モードの pipeline 専用で、途中で止まった最新の run を、既存 worktree と未コミット成果を保ったまま止まった段から再開します。再開する段は `pipeline-state.json` の記録で決まります。親検証の失敗を成果物側で直すときは `--resume-from executor` を併用し、reporter 段から再開可能な run を executor 段へ戻します。統合段から executor へ戻す指定、`--resume` を伴わない指定、`executor` 以外の値は拒否します。
 
-`--resume-note <text>` は、`--resume --resume-from executor` で executor へ戻すときに、再開の指示を run の plan へ足します。worktree の plan の共通規約の参照の行の前に、見出し `## 再開の指示（<日時>）` の節として指示を箇条書きで入れ、参照の行とその後ろは変えません。オプションを繰り返すと 1 つの節に並べます。指示の中の山括弧を含む語（`reporter-attempt-<n>` など）は、plan へ書くときに自動でインラインコードに囲まれます（すでにコードの書式で書かれた部分は二重に囲みません）。足した指示と日時は `pipeline-state.json` の `resume_notes` に残り、次の再開にも引き継がれます。`--resume-from executor` を伴わない指定、`--register` の ID が 1 件でない指定、`--register-filter` との併用、空の文字列は、project の解決や register の状態変更より前にエラーで止めます。worktree の plan を手で直すと、executor から戻さない通常の再開では統合の前に範囲外の変更として止まるためです。
+`--resume-note <text>` は、`--resume --resume-from executor` で戻すときに、再開の指示を run の plan へ足します。指示の中の山括弧を含む語（`reporter-attempt-<n>` など）は、自動でインラインコードに囲みます。`--resume-from executor` を伴わない指定、`--register` の ID が 1 件でない指定、`--register-filter` との併用、空の文字列は、register の状態を変える前にエラーで止めます。
 
-全再開段で、agent または親検証の起動前に統合先ブランチの最新を exec branch と worktree へ取り込みます（複数リポジトリの project ではプロダクトごとの統合先も取り込みます）。worktree の未コミット成果は未追跡ファイルを含めて一時退避し、取り込み後に index を復元せず戻すため、同一ファイルの非競合変更も両方保持できます。commit 済み変更または退避した成果の復元が競合する場合は同期 merge を巻き戻し、executor の成果を元の worktree へ戻してから、register の状態を変えずに再開を拒否します。親検証の記録が不足または失敗している場合は、現在の固定許可リストで親検証を更新してから reporter へ進みます。reporter も成功していて統合（commit → merge → worktree 撤去）だけが残っている場合は、agent を起動せずに統合段だけを再試行します。worktree や plan/result が無い、成功済み executor の evidence が欠損しているなど再開できない場合は、worktree を含め何も変更せずエラー終了します。再開可能な成果が残っている項目を `--resume` なしで再実行しようとした場合も、未統合の成果を守るために中断します。破棄して最初からやり直す場合は `--force-restart` を指定します。手順の使い分けは [exec運用ガイド](../guides/exec-operation-guide.md) を参照します。
+再開に必要な記録が足りない場合と、再開前の統合先の取り込みが競合した場合は、register の状態と worktree の成果を変えずに終了コード 1 で止まります。再開可能な成果が残っている項目を `--resume` なしで実行した場合も、未統合の成果を守るために止まります。破棄して最初からやり直す場合は `--force-restart` を指定します。段の決まり方、evidence の再利用、統合先の取り込み、状況別の扱いは [[specdojo:exec-operation-guide|exec運用ガイド]] の「register実行の再開」を参照してください。
 
-`.specdojo/exec-defaults.yaml` の `pipeline.post_integration` を設定すると、worktree 実行（register・schedule・job）の統合の commit の後に、親 runner が exec のロックを持ったまま固定の処理を流します（PJR-8KXJ）。指定できる ID は `build-dist`（`npm run build`）だけで、各要素は `{ id, paths }` です。統合の commit の差分（削除と名前の変更の前後を含む）が `paths` の glob に当たるときだけ実行します。失敗しても統合は戻さず、`dist/.specdojo-build-failed` を置いて次の `exec` を dist-freshness の判定で止めます。成功すると印を消します。結果（`passed` / `failed` / `skipped`）は run の記録の `post-integration.log`（JSON Lines）と標準出力の `[post-integration]` 行に残り、統合段の再開では記録済みの処理を繰り返しません。設定の書き方は [exec設定ガイド](../guides/exec-config-guide.md) を参照します。
+`.specdojo/exec-defaults.yaml` の `pipeline.post_integration` を設定すると、worktree 実行（register・schedule・job）の統合の commit の後に、親 runner が exec のロックを持ったまま固定の処理を流します。指定できる ID は `build-dist`（`npm run build`）だけで、各要素は `{ id, paths }` です。統合の commit の差分（削除と名前の変更の前後を含む）が `paths` の glob に当たるときだけ実行します。失敗しても統合は戻さず、`dist/.specdojo-build-failed` を置いて次の `exec` を dist-freshness の判定で止めます。成功すると印を消します。結果（`passed` / `failed` / `skipped`）は run の記録の `post-integration.log`（JSON Lines）と標準出力の `[post-integration]` 行に残り、統合段の再開では記録済みの処理を繰り返しません。設定の書き方は [exec設定ガイド](../guides/exec-config-guide.md) を参照します。
 
-`--by` を指定した場合は、従来どおり単一 agent が成果物編集と result 記入を1回の実行で完結します。`--by` を指定しない場合（`--executor-by` と `--reporter-by` を両方指定した場合、またはどちらも指定せず `stage_role` から自動選択した場合）は、`stage_role: executor` の agent が成果物を編集・検証し、その evidence（実行ログの要約・検証結果）を渡された `stage_role: reporter` の agent が result 本文を描画する2段階実行に切り替わります。`stage_role` が一致しない nickname を指定するとエラーになります。
+`--by` を指定した場合は、単一 agent が成果物編集と result 記入を1回の実行で完結します。
 
 register 実行の対応内容、状態追跡、commit の扱いは [登録簿運用ガイド](../guides/register-operation-guide.md)、実行フロー全体は [exec運用ガイド](../guides/exec-operation-guide.md) を参照します。
 
@@ -1109,9 +1165,9 @@ specdojo exec trial adopt --project prj-0001 --comparison <comparison-id> --tria
 
 `--agent`と任意の`--reporter-by`を使うと、reporterなしまたは全trial共通reporterの従来方式になります。`--pair <executor>=<reporter>...`は2組以上を指定し、executorとreporterを一組として比較します。`--pair`は`--agent` / `--reporter-by`と併用できません。比較記録の`reporter_mode`には`none` / `shared` / `paired`のいずれかを保存します。各reporterについて構造化出力の成否、形式試行回数、形式再試行回数、`evidence_blocked` / `invalid_output` / `invocation_failure` / `rate_limit`の失敗分類も保存します。`evidence_blocked` は reporter の申告ではなく、executor evidence から runner が機械判定した blocked を表します。
 
-`pipeline.parent_validations`に指定できるIDは`validate-schema`、`typecheck`、`test-unit`、`test-integration`、`lint-ts`、`lint-fm`、`lint-md`、`lint-mermaid`、`lint-d2`、`build`、`format-check`です（各IDは組み込み許可リストの固定argvへ解決されます）。`pipeline.parent_validations`はtrialにも適用され、executor成功後・reporter起動前に各worktreeで実行されます。親検証結果は`source: runner`付きでevidenceへ保存し、失敗時はtrialを`failed`にします。比較記録と`trial status`はexecutor・親検証・全体の時間を分け、executorの検証報告総数と`passed` / `failed` / `not_run` / `requires_human`、親検証の状態と件数を別々に表示します。採用前に親検証の成功、executorの未実施・未報告、sandbox 外で人が行う確認を確認してください。
+`pipeline.parent_validations`に指定できるIDと各IDの検査内容は、[[specdojo:exec-config-guide|exec設定ガイド]] の「exec-defaults」を参照してください。`pipeline.parent_validations`はtrialにも適用され、executor成功後・reporter起動前に各worktreeで実行されます。親検証結果は`source: runner`付きでevidenceへ保存し、失敗時はtrialを`failed`にします。比較記録と`trial status`はexecutor・親検証・全体の時間を分け、executorの検証報告総数と`passed` / `failed` / `not_run` / `requires_human`、親検証の状態と件数を別々に表示します。採用前に親検証の成功、executorの未実施・未報告、sandbox 外で人が行う確認を確認してください。
 
-記録先は`execution_path/exec/trials/<項目 ID>/<comparison-id>/`で、`<comparison-id>`は`<UTC>-<乱数>`の形です。`status`・`rate`・`adopt`・`discard`の`--comparison`には、`<comparison-id>`、`<項目 ID>/<comparison-id>`、PJR-4N8Z より前の旧 ID のどれかを渡します。agent選定への反映は自動化せず、人が複数比較を確認して `.specdojo/agent-members.yaml` を更新します。
+記録先は`execution_path/exec/trials/<項目 ID>/<comparison-id>/`で、`<comparison-id>`は`<UTC>-<乱数>`の形です。`status`・`rate`・`adopt`・`discard`の`--comparison`には、`<comparison-id>`、`<項目 ID>/<comparison-id>`、旧形式の ID のどれかを渡します。agent選定への反映は自動化せず、人が複数比較を確認して `.specdojo/agent-members.yaml` を更新します。
 
 ### 7.2. 統合後の runner 動作確認
 
@@ -1386,7 +1442,7 @@ specdojo grade run --target kata --worktree --run-id bps-nightly \
 
 成果物の plan は、成果物カタログの `done_criteria` を `DC-001` から順に列挙し、条件文、担当 Role code、viewpoint を executor へ渡します。executor は各条件を `satisfied` / `unsatisfied` として score とは独立に申告し、`grade apply` はその判定と不足理由を `[DONE_CRITERIA]` ブロックからそのまま GradeSubmission の `done_criteria` へ変換します。`grade apply --target deliverable` は過不足を検証し、grade result サイドカーの要約と `<execution_path>/grade/criteria/` の詳細 YAML を同時に更新します。詳細は成果物ごとに1ファイルで、再評価では同じファイルを上書きします。
 
-再評価時は、grade result サイドカーの `findings[]` から `rule`、`severity`、`line`、`anchor`、`message` を前回の指摘として plan へ含めます。`message` には表示用の `message_ja` があればそれを、なければ正本の `message` を示します。英語を正本にした旧記録は、日本語訳があれば日本語で示されます。agent は各指摘が現在も未解消かを確認し、未解消なら示された `message` を一字一句変えず（英語で示された場合も訳さず）、前回と同等以上の severity で今回の finding に含めます。`grade apply` は前回の正本 `message` と `message_ja` のどちらかに一致する finding を未解消と扱い、提出された severity が前回より軽ければ前回値へ戻し、対応する viewpoint level を severity 上限まで補正します。日本語で再掲された指摘はその日本語が新しい正本になり、英語の正本は再評価のたびに日本語へ移ります。前回の問題が解消され、別の軽微な問題だけが残る場合は、新しい finding の `message` に引き下げの根拠を含めます。前回の観点割り当てに判定を引きずられないよう各 viewpoint を現在の根拠から独立に評価し、前回指摘にない問題も検出します。前回の level、score、verdict や解消履歴は plan に引き継ぎません。`--target kata` では、旧い機械的な検査が `_ASSUMPTION_` まで major にした指摘（message が「未解決の _TODO_ / _ASSUMPTION_ が残っています。」）を前回の指摘として示しません。`vp-qe-config-validity` の機械的な検査が付けた指摘は、どの対象でも示しません。現在も残る目印は、`grade apply` の検査が改めて指摘します。適用結果は最新サイドカーへ上書きされ、成果物本文は変更しません。
+再評価時は、grade result サイドカーの `findings[]` から `rule`、`severity`、`line`、`anchor`、`message` を前回の指摘として plan へ含めます。`message` には表示用の `message_ja` があればそれを、なければ正本の `message` を示します。英語を正本にした旧記録は、日本語訳があれば日本語で示されます。agent は各指摘が現在も未解消かを確認し、未解消なら示された `message` を一字一句変えず（英語で示された場合も訳さず）、前回と同等以上の severity で今回の finding に含めます。`grade apply` は前回の正本 `message` と `message_ja` のどちらかに一致する finding を未解消と扱い、提出された severity が前回より軽ければ前回値へ戻し、対応する viewpoint level を severity 上限まで補正します。日本語で再掲された指摘はその日本語が新しい正本になり、英語の正本は再評価のたびに日本語へ移ります。前回の問題が解消され、別の軽微な問題だけが残る場合は、新しい finding の `message` に引き下げの根拠を含めます。前回の観点割り当てに判定を引きずられないよう各 viewpoint を現在の根拠から独立に評価し、前回指摘にない問題も検出します。前回の level、score、verdict や解消履歴は plan に引き継ぎません。`--target kata` では、旧い機械的な検査が `_ASSUMPTION_` まで major にした指摘（message が「未解決の `_TODO_` / `_ASSUMPTION_` が残っています。」）を前回の指摘として示しません。`vp-qe-config-validity` の機械的な検査が付けた指摘は、どの対象でも示しません。現在も残る目印は、`grade apply` の検査が改めて指摘します。適用結果は最新サイドカーへ上書きされ、成果物本文は変更しません。
 
 パス参照の executor は判定前に、plan が示す評価対象、すべての参考資料、選定された良い実例をファイル読み取りツールで全文読み、実行ログに各パスの読み取り操作を残します。埋め込みを使う executor は、plan に埋め込まれた同じ範囲だけを読みます。参考資料は成果物間整合、良い実例は章ごとの具体性・根拠の密度・過不足を比較する材料であり、どちらも評価対象にはしません。実例の表現や欠点を機械的に転用せず、rubric と viewpoint を最終的な判定基準にします。必要な資料を読み取れない場合は、内容を推測せず異常終了します。grade plan の Frontmatter と「このタスクで行うこと / 対象項目 / 進め方 / 完了手順 / 異常終了の条件」の章構成は exec plan に準拠します。`vp-qe-config-validity` の機械的な検査は、`--target deliverable` では本文の `_TODO_` / `_ASSUMPTION_` を major にしますが、`--target kata` では `_TODO_` だけを major にします。sample の標準が未確定の事項を `_ASSUMPTION_` / `_UNDECIDED_` で明示するよう求めるためです。どちらの対象でも、インラインコードとコードブロックの中の目印は記法の説明とみなし、数えません。
 
@@ -1467,7 +1523,7 @@ tools/grade/run-per-document.sh --run-id 20260928-rubric-v2 --target deliverable
   --stages 1 --rubric-outdated --limit 10
 ```
 
-`--stages 1` では stage 1 の既定を `codex-expert-executor` / 機械変換（`machine`）/ リファレンスなしとし、stage 2・3は実行しません。定期実行する `job-grade-kata` と `job-grade-deliverable` はこのスクリプトではなく `grade run` を使います（PJR-R7BQ）。
+`--stages 1` では stage 1 の既定を `codex-expert-executor` / 機械変換（`machine`）/ リファレンスなしとし、stage 2・3は実行しません。定期実行する `job-grade-kata` と `job-grade-deliverable` はこのスクリプトではなく `grade run` を使います。
 
 reporter の既定はすべての段で `machine` です。`machine` の段は reporter agent を起動せず、`grade apply --analysis-from <executor-output> --submission-out <grade-submission.json>` で executor の marker を変換して反映します。finding の severity が許す level 上限を executor の申告が超えた場合は、機械変換が level を上限まで下げ、補正前後を grade result の `level_corrections` に記録します。`grade apply` が応答を拒否した場合は、拒否された応答を `executor-output.rejected.txt`、理由を `apply-rejection.log` として段のディレクトリへ残し、executor を1回だけ再実行して変換し直します。`--stage-<n>-reporter <nickname>` で agent の nickname を指定した段だけ、従来どおり LLM reporter を起動して `--from` の忠実性照合を行い、拒否時は reporter を1回だけ再実行します。LLM reporter は書き写しの精度を比較する用途に限ります。
 
@@ -1680,13 +1736,14 @@ schedule / register / job / routine の使い分けの基準は [exec運用ガ�
 
 ## 14. agent
 
-`agent` は、保存済みの plan を指定した1つの agent へ渡し、その標準出力を取得します。agent の選択は `.specdojo/agent-members.yaml` の nickname で一意に決まるため、実行のたびに担当が変わりません。決定論的な手順を shell script や CLI 側に置き、agent には判断だけを委ねるための最小の部品です。
+`agent run` は、保存済みの plan を指定した1つの agent へ渡し、その標準出力を取得します。agent の選択は `.specdojo/agent-members.yaml` の nickname で一意に決まるため、実行のたびに担当が変わりません。決定論的な手順を shell script や CLI 側に置き、agent には判断だけを委ねるための最小の部品です。
 
-`agent` とその `run` は、`grade run`・runner・exec-defaults の command template が部品として呼ぶ内部用のコマンドです。help の一覧には表示しませんが、呼び出しは従来どおり動きます。
+`agent` のコマンドは、`grade run`・runner・exec-defaults の command template が部品として呼ぶ内部用のコマンドです。help の一覧には表示しませんが、呼び出しは従来どおり動きます。
 
-| コマンド    | 用途                                                        |
-| ----------- | ----------------------------------------------------------- |
-| `agent run` | plan を stdin で agent へ渡し、標準出力をファイルへ保存する |
+| コマンド       | 用途                                                             |
+| -------------- | ---------------------------------------------------------------- |
+| `agent run`    | plan を stdin で agent へ渡し、標準出力をファイルへ保存する      |
+| `agent launch` | Antigravity の `agy` を、pipeline の役割に合わせた権限で起動する |
 
 ```bash
 specdojo agent run --plan <plan.md> --by <nickname> --out <response.txt>
@@ -1700,6 +1757,8 @@ specdojo agent run --plan <plan.md> --by <nickname> --dry-run
 終了コードは、成功が `0`、agent の失敗が `1`、rate limit の検出が `75` です。rate limit は通常の失敗と区別する必要があります。呼び出し側は、対象を評価済みとして記録せずに中断し、後で再開できます。検出条件と cooldown は `exec run` と同じ `exec-defaults.yaml` の設定を provider ごとに解決して使います。
 
 `exec run` と違い、`agent run` は claim や result の記帳を行いません。状態遷移を伴う実行は `exec run` を使い、`agent run` は plan と応答だけを扱う用途に限定します。
+
+`agent launch --provider antigravity --role <edit|review|report> -- <agy 引数>` は、役割と宣言済みの worktree から作ったセッション別の権限で `agy` を起動します。`--provider` に指定できるのは `antigravity` だけで、`--role` とともに必須です。権限の内容と `--sandbox` が動かない環境での扱いは [[specdojo:exec-config-guide|exec設定ガイド]] の「Antigravity（agy）provider」を参照してください。
 
 ## 15. orchestrator
 
@@ -1832,7 +1891,7 @@ Job worktree 内から起動しても、子 run の worktree は主の作業ツ�
 | `devcontainer scaffold`    | `.devcontainer/` の設定ファイル群を生成する                             |
 | `devcontainer host-script` | ホストから tmux へ接続するスクリプト本体を `.specdojo/host/` に書き出す |
 
-`devcontainer scaffold` は、指定された provider の CLI と、要求された追加機能を組み込んだ `devcontainer.json` と `post-create.sh` を生成します。あわせて、常時稼働ホストへの接続と tmux セッション維持のためのサンプルスクリプト（`.devcontainer/remote-host/specdojo-tmux.sh.sample`）と接続元 SSH 設定サンプル（`.devcontainer/remote-host/ssh-config.sample`）も生成します。provider は `claude`、`codex`、`opencode` を指定できます。`--editor emacs` / `--editor vim` を指定した場合は、それぞれ Emacs 用の `emacs/init.el` / Vim 用の `vim/vimrc` も生成します。Dev Container は任意の実行環境であり、既存の Node.js 環境を置き換える必須手順ではありません。
+`devcontainer scaffold` は、指定された provider の CLI と、要求された追加機能を組み込んだ `devcontainer.json` と `post-create.sh` を生成します。あわせて、常時稼働ホストへの接続と tmux セッション維持のためのサンプルスクリプト（`.devcontainer/remote-host/specdojo-tmux.sh.sample`）と接続元 SSH 設定サンプル（`.devcontainer/remote-host/ssh-config.sample`）も生成します。provider は `claude`、`codex`、`opencode`、`antigravity` を指定できます。`--editor emacs` / `--editor vim` を指定した場合は、それぞれ Emacs 用の `emacs/init.el` / Vim 用の `vim/vimrc` も生成します。Dev Container は任意の実行環境であり、既存の Node.js 環境を置き換える必須手順ではありません。
 
 主要オプション:
 
@@ -1878,9 +1937,7 @@ npx specdojo devcontainer scaffold --workspace-name app1-workspace
 
 `.devcontainer/` が既に存在する場合は何も書き込まず、置き換える場合だけ `--force` を指定します。上書き前や初回生成前は `--dry-run` で対象ファイルを確認してください。生成設定は provider の設定ディレクトリを名前付きボリュームへ保存してコンテナ再作成後も利用できるようにし、ホストの認証情報・秘密鍵・`.env` を直接マウントしません。認証は生成したコンテナ内で利用者が必要なときに行い、自動ログインはしません。
 
-生成する `devcontainer.json` は `${localWorkspaceFolder}/..` を、ホスト側の親ディレクトリ名に合わせた `/workspaces/<親名>` へマウントし、`workspaceFolder` をその中の `${localWorkspaceFolderBasename}` へ向けます。例えば `app1-workspace/app1-specdojo` で scaffold すると、作業ディレクトリは `/workspaces/app1-workspace/app1-specdojo` です。別リポジトリ構成の `repos` と `worktree_base` はプロジェクトリポジトリの外にあるため、親ディレクトリを共有することでプロダクトリポジトリと exec の worktree をコンテナから利用できます。`post-create.sh` はマウントした親ディレクトリ配下の Git リポジトリと worktree を `safe.directory` の対象にします。親ディレクトリ内のその他のファイルもコンテナから見えるため、コンテナへ公開しないファイルは同じ親ディレクトリに置かないでください。また、`shutdownAction: "none"` を指定してエディタ切断時もコンテナを即時停止させず、バックグラウンド処理や tmux セッションを維持できるようにします。
-
-親名には英数字・`.`・`_`・`-` だけを使用できます。空白、`/`、制御文字などを含む場合は、意図しないパスへ置換せずエラーにします。必要なら `--workspace-name <name>` で有効な名前を指定してください。`specdojo init --devcontainer` でも同じオプションを指定できます。コンテナ内で作った Git worktree は作成時の絶対パスを記録するため、ホスト側の親ディレクトリ名を変えて `.devcontainer/` を作り直す場合は、`--workspace-name` に以前の名前を指定してコンテナ内のパスを保ってください。
+生成する `devcontainer.json` は、利用リポジトリの親ディレクトリを `/workspaces/<親名>` へマウントします。親ディレクトリ内のほかのファイルもコンテナから見えるため、コンテナへ公開しないファイルは同じ親ディレクトリに置かないでください。親名に使えるのは英数字・`.`・`_`・`-` だけで、ほかの文字を含む場合はエラーにします。その場合は `--workspace-name <name>` で有効な名前を指定します（`specdojo init --devcontainer` でも同じ）。マウントの理由、`safe.directory` と `shutdownAction` の設定、親名を変えて作り直すときの注意は、[[specdojo:remote-host-development-guide|常時稼働ホスト運用ガイド]] の「Dev Container を生成する（任意）」を参照してください。
 
 `codex` provider を指定した場合だけ、生成する `devcontainer.json` の `runArgs` に `--security-opt=seccomp=unconfined` を追加します。Docker の既定 seccomp profile は Codex 同梱の bubblewrap が sandbox 作成時に使う user namespace の作成を拒否するためです。この設定は devcontainer 全体の syscall filter を無効にしてコンテナの隔離を弱めますが、追加の Linux capability は付与せず、Docker が保護する `/proc` や `/sys` の system path も公開しません。`--security-opt=systempaths=unconfined` は保護範囲をさらに広げるため使用しません。
 
@@ -1890,16 +1947,20 @@ Codex 自身の sandbox は引き続き使用し、`workspace-write` で許可�
 
 名前付きボリュームは `<repository>-specdojo-*` という名前で生成します。`<repository>` は scaffold の対象ディレクトリ名を Docker volume 名に使える小文字へ正規化した値です。本体リポジトリや別の利用リポジトリとは共有せず、同じリポジトリの Dev Container を作り直した場合だけ再利用します。固定名を共有すればログインを使い回せますが、プロジェクトごとのアカウントを分けられず、`safe.directory` などのコンテナ固有 Git 設定も混在するため、分離を既定とします。volume 名は scaffold を実行した時点のディレクトリ名から決まり、生成した `devcontainer.json` に固定されます。後でディレクトリ名を変えても volume は変わりません。一方、別の場所にある同じディレクトリ名のリポジトリ（例: 別組織の `app`）を scaffold すると同じ volume 名になり、認証情報を共有します。分離したい場合は、生成後に `devcontainer.json` の `mounts` の `source` を一意な名前へ書き換えてください。
 
-保存先は次のとおりです。表の「常時」は provider の指定にかかわらず mount します。GitHub CLI の設定と認証は `recommended` / `full` preset のときだけ保存します。
+保存先は次のとおりです。「常時」は provider の指定にかかわらず mount します。`worktree_base` が親ディレクトリの外を指す場合は、警告を出して worktree を volume に置きません。worktree と `node_modules` を volume に置く理由と、依存の更新・作り直しの注意は [[specdojo:remote-host-development-guide|常時稼働ホスト運用ガイド]] の「Dev Container を生成する（任意）」を参照してください。
 
 | 対象                          | コンテナ内の保存先                 | volume 名                             | 条件                   |
 | ----------------------------- | ---------------------------------- | ------------------------------------- | ---------------------- |
 | コンテナ固有の Git 設定       | `/home/node/.config/git`           | `<repository>-specdojo-git`           | 常時                   |
+| exec の worktree              | `worktree_base` が指すディレクトリ | `<repository>-specdojo-worktrees`     | 常時                   |
+| 利用リポジトリの依存          | 利用リポジトリの `node_modules`    | `<repository>-specdojo-node-modules`  | 常時                   |
 | GitHub CLI の設定・認証       | `/home/node/.config/gh`            | `<repository>-specdojo-gh`            | `recommended` / `full` |
 | Claude Code の設定・認証      | `/home/node/.claude`               | `<repository>-specdojo-claude`        | `claude` provider      |
 | Codex の設定・認証            | `/home/node/.codex`                | `<repository>-specdojo-codex`         | `codex` provider       |
 | OpenCode の設定               | `/home/node/.config/opencode`      | `<repository>-specdojo-opencode`      | `opencode` provider    |
 | OpenCode の認証・アプリデータ | `/home/node/.local/share/opencode` | `<repository>-specdojo-opencode-data` | `opencode` provider    |
+| Antigravity の設定            | `/home/node/.config/antigravity`   | `<repository>-specdojo-antigravity`   | `antigravity` provider |
+| Antigravity の設定・認証      | `/home/node/.gemini`               | `<repository>-specdojo-gemini`        | `antigravity` provider |
 
 OpenCode の API key は `/home/node/.local/share/opencode/auth.json` に入り、設定とは別の `opencode-data` volume に残ります。`post-create.sh` は mount 先をコンテナユーザーが読み書きできる所有者へ整えます。Git 設定は volume 内の global config から、Dev Containers がホストからコピーした `~/.gitconfig` を include しますが、ホスト上のファイル自体を mount しません。
 
@@ -1907,11 +1968,9 @@ OpenCode の API key は `/home/node/.local/share/opencode/auth.json` に入り�
 
 `--editor emacs` を指定すると、端末版 Emacs、ripgrep、TypeScript・Markdown・YAML・Bash 用の LSP サーバーと `.devcontainer/emacs/init.el` を追加します。初期設定は Emacs 組み込み機能だけを使い、`C-h` の後退、UTF-8、行番号、対応する括弧、端末マウス、作業ツリー外のバックアップ・自動保存、対応ファイルでの Eglot 自動接続を設定します。
 
-post-create は `~/.emacs`、`~/.emacs.el`、`~/.emacs.d/init.el`、`~/.config/emacs/init.el` のいずれも無い場合だけ、生成したテンプレートを配置します。`~/.emacs.d` ディレクトリがあれば `~/.emacs.d/init.el` へ、なければ `~/.config/emacs/init.el` へコピーし、配置先を出力します。dotfiles が設定を先に配置した場合は上書きしません。初回のコンテナ作成前に既定値を変える場合は `.devcontainer/emacs/init.el` を編集してください。作成後は出力されたコピー先を編集します。コピー先を削除しない限り、再度 post-create を実行してもテンプレートの変更は反映されません。
+post-create は、利用者の設定が無い場合だけ雛形を配置し、dotfiles などが先に置いた設定は上書きしません。Vim の雛形（`.devcontainer/vim/vimrc`）は、`~/.vimrc` と `~/.vim/vimrc` のどちらも無い場合だけ `~/.vimrc` へコピーします。Emacs の配置条件・配置先・既定値の変え方は [[specdojo:remote-host-development-guide|常時稼働ホスト運用ガイド]] の「Dev Container を生成する（任意）」を参照してください。コピー先を削除しない限り、再度 post-create を実行しても雛形の変更は反映されません。
 
-`recommended` / `full` preset は、`gh` とその認証を保存する名前付き volume、`--editor emacs,vim --tmux` 相当のツールに加え、Git Graph、markdownlint、YAML、Prettier、remark、Markdown All in One、Code Spell Checker、EditorConfig、Error Lens、Even Better TOML の VS Code 拡張を追加します。選択した provider が Claude Code、Codex、GitHub Copilot の場合は、その provider の拡張だけも追加します。Markdown と YAML は保存時に Prettier で整形し、`docs/specdojo/schemas/v1/` の主要な schema を SpecDojo の YAML へ関連付けます。同じ拡張は `.vscode/extensions.json` の `recommendations` にも入り、既存の recommendation は保持されます。個別の `--editor`・`--tmux` と一緒に指定した場合は両方を重複なく適用します。`minimal` または preset を指定しない場合は `gh` と認証 volume を追加しません。
-
-Vim の雛形は `.devcontainer/vim/vimrc` に生成され、`~/.vimrc` と `~/.vim/vimrc` のどちらも無い場合だけ `~/.vimrc` へコピーされます。既存の Vim 設定は上書きしません。Emacs の雛形も上記と同じ上書き防止を維持します。
+`recommended` / `full` preset が追加する VS Code 拡張と、整形・schema の関連付けも同じ章を参照してください。`.vscode/extensions.json` の既存の recommendation は保持します。個別の `--editor`・`--tmux` と一緒に指定した場合は両方を重複なく適用します。
 
 ### 16.1. devcontainer host-script
 
@@ -1927,13 +1986,7 @@ npx specdojo devcontainer host-script
 | ----------- | -------------------------------------------------------- |
 | `--dry-run` | 実際にファイルを作成せず、作成予定のファイルを表示する。 |
 
-本体スクリプトの対応 OS は macOS、Linux、Windows の WSL2 です。ホスト側のスクリプト（`~/bin/specdojo-tmux.sh` など）はワークスペースのパスを渡してこの本体スクリプトを呼び出す数行のみとなり、ホスト側スクリプトの保守負担を抑えられます。
-
-- ラベル `devcontainer.local_folder` が一致する稼働中のコンテナがあれば、そのまま tmux へ入ります。
-- 停止中のコンテナがあれば `docker start` で起動してから入ります。この場合ホスト側に Node.js は不要です。
-- コンテナが存在しないときだけ `devcontainer up` を動かします。環境変数 `SPECDOJO_NODE_BIN` があればそこを `PATH` に足し、なければ利用者のログインシェル（`"$SHELL" -lic`）経由で起動します。mise を利用している場合は shims のディレクトリ（例: `~/.local/share/mise/shims`）を指定してください。
-- コンテナ内の作業ディレクトリはマウント情報から、実行ユーザーは `devcontainer.json` の `remoteUser` から求めます。求められないときは原因を stderr に出力して終了します。
-- スクリプトは実行権限（`0o755`）付きで書き出され、同じ版で複数回実行しても内容は変わりません。
+スクリプトは実行権限（`0o755`）付きで書き出され、同じ版で複数回実行しても内容は変わりません。実行すると、ラベル `devcontainer.local_folder` が一致するコンテナを探して tmux へ入り、コンテナが無いときだけ `devcontainer up` を動かします。作業ディレクトリか実行ユーザーを求められないときは、原因を stderr に出力して終了します。対応 OS、ホスト側のラッパー、`SPECDOJO_NODE_BIN` の指定は [[specdojo:remote-host-development-guide|常時稼働ホスト運用ガイド]] の「Dev Container を生成する（任意）」を参照してください。
 
 ## 17. git
 
@@ -1994,10 +2047,10 @@ CLI は人の承認を代行しません。オーケストレーターでは、[
 
 `specdojo update` は、利用リポジトリの SpecDojo の版を上げ、上げた後の手直しを案内します。次の順に進めます。
 
-1. `node_modules` に入っている `specdojo` の版と、上げる先の版を比べて示す。同じ版か、上げる先が古いときは版の更新を飛ばし、手順 4 だけを行う。
-2. 上げる先の版のパッケージを一時ディレクトリへ取り出し、その `CHANGELOG.md` から、今の版より新しく上げる先の版までの節を古い順に示す。設定ファイル（`specdojo.config.json`・`exec-defaults.yaml`・`agent-members.yaml` など）に触れる行は、手で見直す点として別に示す。設定ファイルは書き換えない。
-3. lockfile（`pnpm-lock.yaml`・`yarn.lock`・`package-lock.json`）から package manager を決めて更新する。lockfile が無いときは npm を使う。`package.json` の版の指定の形（`^`・`~`・固定）は保つ。`@specdojo/docs-lint`・`@specdojo/docs-site` は、`package.json` にあるときだけ同じ回で npm の `latest` へ上げる。
-4. `config scaffold` で配ったファイル（skill・agent 定義・rules など）を、使っている provider の分だけ、上げる先の版の原本と比べる。あわせて、`init` と `config scaffold` が設定から生成して配る `lefthook.yml`・`.github/workflows/specdojo-checks.yml`・`.devcontainer/` 配下のファイル（`devcontainer.json`・`post-create.sh` など）と、lefthook と一緒に配る hook の入口のファイル（`tools/install-lefthook.mjs`・`tools/specdojo-pre-commit.mjs`・`tools/specdojo-pre-push.mjs`・`tools/specdojo-evidence-scan.mjs`）も、利用リポジトリの設定から上げる先の版で生成し直して（入口のファイルは原本を取り出して）比べる。違うファイルと、新しい版で増えたファイルが手直しの候補になる。
+1. `node_modules` に入っている `specdojo` の版と、上げる先の版を比べて示します。同じ版か、上げる先が古いときは版の更新を飛ばし、手順 4 だけを行います。
+2. 上げる先の版のパッケージを一時ディレクトリへ取り出し、その `CHANGELOG.md` から、今の版より新しく上げる先の版までの節を古い順に示します。設定ファイル（`specdojo.config.json`・`exec-defaults.yaml`・`agent-members.yaml` など）に触れる行は、手で見直す点として別に示します。設定ファイルは書き換えません。
+3. lockfile（`pnpm-lock.yaml`・`yarn.lock`・`package-lock.json`）から package manager を決めて更新します。lockfile が無いときは npm を使います。`package.json` の版の指定の形（`^`・`~`・固定）は保ちます。`@specdojo/docs-lint`・`@specdojo/docs-site` は、`package.json` にあるときだけ同じ回で npm の `latest` へ上げます。
+4. `config scaffold` で配ったファイル（skill・agent 定義・rules など）を、使っている provider の分だけ、上げる先の版の原本と比べます。あわせて、`init` と `config scaffold` が設定から生成して配る `lefthook.yml`・`.github/workflows/specdojo-checks.yml`・`.devcontainer/` 配下のファイル（`devcontainer.json`・`post-create.sh` など）と、lefthook と一緒に配る hook の入口のファイル（`tools/install-lefthook.mjs`・`tools/specdojo-pre-commit.mjs`・`tools/specdojo-pre-push.mjs`・`tools/specdojo-evidence-scan.mjs`）も、利用リポジトリの設定から上げる先の版で生成し直して（入口のファイルは原本を取り出して）比べます。違うファイルと、新しい版で増えたファイルが手直しの候補になります。
 
 ```bash
 npx specdojo update --dry-run
