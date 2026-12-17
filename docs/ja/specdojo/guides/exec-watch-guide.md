@@ -28,7 +28,19 @@ Exec Watch Guide
 
 ## 1. 止まった実行を見張る
 
-routine から `specdojo orchestrator watch-scan` を定期に起動し、止まったものを見つけて理由の種類に分けます。routine の定義は配布物に含まれないため、`rtn-exec-watch-scan` などの ID で `routines_path` の配下へ作ります。`action` は `kind: specdojo`・`args: [orchestrator, watch-scan]`、`trigger` は `interval: 30m`、`policy` は `lease: false` にします。書式は [[specdojo:routine-operation-guide|routine運用ガイド]] の「exec を経由しない specdojo action」を参照してください。
+routine から `specdojo orchestrator watch-scan` を定期に起動し、止まったものを見つけて理由の種類に分けます。routine の定義は配布物に含まれないため、`routines_path` の配下に次のように作ります。
+
+```yaml
+id: rtn-exec-watch-scan
+interval: 30m
+policy:
+  lease: false
+action:
+  kind: specdojo
+  args: [orchestrator, watch-scan]
+```
+
+作った後は `specdojo routine validate --project <project-id>` で確かめます。書式は [[specdojo:routine-operation-guide|routine運用ガイド]] の「routineの定義」を参照してください。
 
 見張りは記録と報告を書き、exec-defaults の `watch` で選んだ種類にだけ手当てを打ちます（「止まった実行に手当てを打つ」）。選ばなければ claim・再開・release はせず、どの場合も commit はしません。cron と routine だけで動き、オーケストレーターの agent の種類に頼りません。exec の実行ロックを取らない `action.kind: specdojo` のため、夜間の run の間も止まらずに見ます。見る間隔は routine の `interval` で変えます。
 
