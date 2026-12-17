@@ -228,7 +228,14 @@ describe("grade record content", () => {
       `mono/${RESULTS}/cdfd-a.yaml`,
       gradeYaml({}, [
         { severity: "note", message: "n1" },
-        { severity: "minor", message: "m1", message_ja: "軽1", line: 5, rule: "vp-a", anchor: "x" },
+        {
+          severity: "minor",
+          message: "m1",
+          message_ja: "軽1",
+          line: 1,
+          rule: "vp-a",
+          anchor: "# A",
+        },
         { severity: "blocker", message: "b1" },
         { severity: "minor", message: "m2" },
         { severity: "major", message: "j1", line: 0 },
@@ -241,11 +248,11 @@ describe("grade record content", () => {
     expect(ja?.findings[2]).toEqual({
       severity: "minor",
       rule: "vp-a",
-      line: 5,
-      anchor: "x",
+      line: 6,
+      section: "A",
       message: "軽1",
     });
-    expect(ja?.findings[1]?.line).toBeUndefined();
+    expect(ja?.findings[1]).toEqual({ severity: "major", message: "j1" });
     const en = grades.read("cdfd-a", { ...JA_PAGE, locale: "en" });
     expect(en?.findings[2]?.message).toBe("m1");
   });
@@ -278,6 +285,128 @@ describe("grade record content", () => {
     expect(reader("mono").read("cdfd-a", JA_PAGE)?.changedAfterGrading).toBe(false);
     write(`mono/${RESULTS}/cdfd-a.yaml`, gradeYaml({ content_hash: undefined }));
     expect(reader("mono").read("cdfd-a", JA_PAGE)?.changedAfterGrading).toBe(false);
+  });
+});
+
+// opd-incident-management-sample の抜粋。採点した版と同じ行の位置（本文の 1 始まり）に置く。
+const INCIDENT_FRONTMATTER = [
+  "---",
+  "specdojo:",
+  "  id: cdfd-a",
+  "  type: operations",
+  "  status: draft",
+  "  rulebook: specdojo:opd-rulebook",
+  "  based_on: []",
+  "  supersedes: []",
+  "---",
+  "",
+].join("\n");
+const PRIORITY_HEADER =
+  "| 守る業務               | 障害の例                                             | 優先度 |";
+const CUTOVER_RULE = "| ------ | ------------------------------------ | -------- | ---------- |";
+const CUTOVER_ROW = "| P1     | 販売の記録を紙の販売控えへ切り替える | `PO`     | 期限の経過 |";
+
+function incidentLines(): string[] {
+  const placed: Record<number, string> = {
+    1: "# 駄菓子屋きぬや 販売管理システム 運用方針・設計（障害対応）",
+    17: "### 2.1. 優先度の判定",
+    19: "次の表は、優先度を決める対応を示す（具体化）。",
+    21: PRIORITY_HEADER,
+    22: "| ---------------------- | ---------------------------------------------------- | ------ |",
+    23: "| 店頭販売の記録         | 会計の画面が開かない、販売を保存できない             | P1     |",
+    34: "### 2.2. 停止・切替の判断",
+    36: "次の表は、止める・切り替える対象と判断者へ具体化する。",
+    38: "| 優先度 | 止める・切り替える対象               | 判断者   | 判断の時機 |",
+    39: CUTOVER_RULE,
+    40: CUTOVER_ROW,
+    42: "以上。",
+    44: "以上。",
+  };
+  return Array.from({ length: 44 }, (_, index) => placed[index + 1] ?? "");
+}
+
+describe("finding location in the current document", () => {
+  const content = (lines: string[]): string => `${INCIDENT_FRONTMATTER}\n${lines.join("\n")}\n`;
+
+  // incidentLines() を採点した版、current を今の版として、指摘 1 件の表示を返す。
+  function locate(
+    recorded: { line: number; anchor: string; quote?: string },
+    current: string[] = incidentLines(),
+  ) {
+    write(`mono/${DOC_PATH}`, content(current));
+    write(
+      `mono/${RESULTS}/cdfd-a.yaml`,
+      gradeYaml({ content_hash: gradeContentHash(content(incidentLines())) }, [
+        { severity: "minor", message: "m", ...recorded },
+      ]),
+    );
+    const { severity, message, ...location } = reader("mono").read("cdfd-a", JA_PAGE)!.findings[0];
+    expect([severity, message]).toEqual(["minor", "m"]);
+    return location;
+  }
+
+  it("shows the section instead of the table rule recorded for the example (line 39)", () => {
+    expect(locate({ line: 39, anchor: CUTOVER_RULE })).toEqual({
+      line: 44,
+      section: "2.2. 停止・切替の判断",
+    });
+  });
+
+  it("shows the header row recorded for the example (line 21) with its section and file line", () => {
+    expect(locate({ line: 21, anchor: PRIORITY_HEADER })).toEqual({
+      line: 31,
+      section: "2.1. 優先度の判定",
+      anchor: PRIORITY_HEADER,
+    });
+  });
+
+  it("follows a line that moved, ignoring the table padding", () => {
+    const current = ["# 題", "", "足した文。", ...incidentLines().slice(1)].map((line) =>
+      line.replace(/ +\|/g, " |"),
+    );
+    expect(locate({ line: 40, anchor: CUTOVER_ROW }, current)).toEqual({
+      line: 52,
+      section: "2.2. 停止・切替の判断",
+      anchor: "| P1 | 販売の記録を紙の販売控えへ切り替える | `PO` | 期限の経過 |",
+    });
+  });
+
+  it("marks a line that is gone and shows no line number", () => {
+    const current = incidentLines().filter((line) => line !== CUTOVER_ROW);
+    expect(locate({ line: 40, anchor: CUTOVER_ROW }, current)).toEqual({
+      isGone: true,
+      anchor: CUTOVER_ROW,
+    });
+    // 罫線の記録は、位置がずれると手がかりが無い。罫線そのものは見せない。
+    expect(locate({ line: 39, anchor: CUTOVER_RULE }, current.slice(3))).toEqual({ isGone: true });
+  });
+
+  it("takes the nearest of the same lines", () => {
+    expect(locate({ line: 42, anchor: "以上。" }).line).toBe(52);
+    expect(locate({ line: 44, anchor: "以上。" }).line).toBe(54);
+  });
+
+  it("uses the quote when the rest of the line was edited", () => {
+    const current = incidentLines().map((line) => line.replace("期限の経過", "期限の前"));
+    expect(
+      locate({ line: 40, anchor: CUTOVER_ROW, quote: "紙の販売控えへ切り替える" }, current).line,
+    ).toBe(50);
+  });
+
+  it("counts lines of a YAML document from the top of the file", () => {
+    const yaml = "# comment\nid: cdfd-a\nname: 甲\n";
+    write("mono/docs/ja/product/data/cdfd-a.yaml", yaml);
+    write("mono/docs/ja/product/data/generated/cdfd-a.md", "# generated\n");
+    write(
+      `mono/${RESULTS}/cdfd-a.yaml`,
+      gradeYaml({ path: "docs/ja/product/data/cdfd-a.yaml" }, [
+        { severity: "minor", message: "m", line: 3, anchor: "name: 甲" },
+      ]),
+    );
+    const page = { ...JA_PAGE, filePath: "docs/ja/product/data/generated/cdfd-a.md" };
+    expect(reader("mono").read("cdfd-a", page)?.findings).toEqual([
+      { severity: "minor", message: "m", line: 3, anchor: "name: 甲" },
+    ]);
   });
 });
 
@@ -414,6 +543,29 @@ describe.skipIf(process.platform === "win32" && !hasDocsSiteDependencies)(
       expect(html).toContain("Changed after grading");
       expect(html).toContain("Line 12");
       expect(html).not.toContain("採点後に変更あり");
+    });
+
+    it("shows the section with the text, or the section alone", async () => {
+      const finding = { severity: "minor", line: 44, section: "2.2. 判断", message: "m" } as const;
+      const withText = { ...finding, anchor: "| P1 |" };
+      const html = await render({ ...SUMMARY, findings: [withText, finding] });
+      expect(html).toContain("該当箇所: 2.2. 判断 › | P1 |");
+      expect(html).toMatch(/該当箇所: 2\.2\. 判断\s*<\/div>/);
+    });
+
+    it.each([
+      ["ja", "採点の後に変わった箇所", "採点時の文: 元の文", "行 "],
+      ["en", "This passage changed after grading", "Text when graded: 元の文", "Line "],
+    ] as const)("marks a passage that is gone in %s", async (locale, gone, text, line) => {
+      const html = await render({
+        ...SUMMARY,
+        locale,
+        findings: [{ severity: "minor", isGone: true, anchor: "元の文", message: "m" }],
+      });
+      expect(html).toContain(gone);
+      expect(html).toContain(text);
+      expect(html).not.toContain(line);
+      expect(html).not.toContain(locale === "ja" ? "該当箇所" : "Location");
     });
 
     it("renders nothing without a summary", async () => {

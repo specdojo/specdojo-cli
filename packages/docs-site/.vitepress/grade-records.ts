@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync, realpathSync } from "node:fs";
 import { createRequire } from "node:module";
 import * as path from "node:path";
 import type { ExternalProject } from "./external-links.js";
+import { isContentlessLine, locateFinding } from "./finding-location.js";
 import {
   PRODUCT_DOCS_RELATIVE_DIR,
   SHARED_CONFIG_RELATIVE_PATH,
@@ -64,7 +65,16 @@ function loadYamlParser(): YamlParser | undefined {
   return undefined;
 }
 
-type GradeRecordFinding = GradeSummaryFinding & { messageJa?: string };
+// line・anchor・quote は採点の時点の値。表示する位置は今の本文から探し直す。
+type GradeRecordFinding = {
+  severity: GradeSeverity;
+  rule?: string;
+  line?: number;
+  anchor?: string;
+  quote?: string;
+  message: string;
+  messageJa?: string;
+};
 
 type GradeRecord = {
   document: string;
@@ -100,6 +110,7 @@ function parseFinding(value: unknown): GradeRecordFinding {
     rule: optionalText(value.rule),
     line: typeof line === "number" && Number.isSafeInteger(line) && line > 0 ? line : undefined,
     anchor: optionalText(value.anchor),
+    quote: optionalText(value.quote),
     message: requireText(value, "message"),
     messageJa: optionalText(value.message_ja),
   };
@@ -289,22 +300,77 @@ function buildGradeRecordIndex(
   return { files, externalResultsDirectories };
 }
 
-function isChangedAfterGrading(record: GradeRecord, source: SiteDocumentSource): boolean {
-  if (record.contentHash === undefined) return false;
+type CurrentDocument = {
+  // 記録の line と同じ数え方の行（Markdown は Frontmatter とその直後の空行を除く）。
+  lines: string[];
+  // lines の前にある行の数。
+  lineOffset: number;
+  isYaml: boolean;
+  // 採点の時点と同じかどうか。記録に内容のハッシュが無いときは undefined。
+  isUnchanged?: boolean;
+};
+
+function readCurrentDocument(
+  record: GradeRecord,
+  source: SiteDocumentSource,
+): CurrentDocument | undefined {
+  let content: string;
   try {
-    return siteGradeContentHash(readFileSync(source.file, "utf8")) !== record.contentHash;
+    content = readFileSync(source.file, "utf8");
   } catch {
-    // 元のファイルを読めない文書では、変更の有無を示さない
-    return false;
+    return undefined;
   }
+  const isYaml = /\.ya?ml$/i.test(source.file);
+  // CLI の parseMarkdown（src/grade/core.ts）と同じ範囲を本文とする。
+  const head = isYaml
+    ? ""
+    : (content.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n?(?:\r?\n)*/)?.[0] ?? "");
+  return {
+    lines: content.slice(head.length).split(/\r?\n/),
+    lineOffset: head.split("\n").length - 1,
+    isYaml,
+    ...(record.contentHash !== undefined
+      ? { isUnchanged: siteGradeContentHash(content) === record.contentHash }
+      : {}),
+  };
+}
+
+// 記録した位置を今の本文から探し直す。見つからない指摘には行番号を付けず、採点の時点の文だけを渡す。
+function currentLocation(
+  finding: GradeRecordFinding,
+  document: CurrentDocument | undefined,
+): Partial<GradeSummaryFinding> {
+  if (!document || (finding.line === undefined && finding.anchor === undefined)) return {};
+  const place = locateFinding(document.lines, finding, {
+    unchanged: document.isUnchanged,
+    hasHeadings: !document.isYaml,
+  });
+  if (!place) {
+    const anchor = finding.anchor;
+    return {
+      isGone: true,
+      ...(anchor !== undefined && !isContentlessLine(anchor) ? { anchor: anchor.trim() } : {}),
+    };
+  }
+  return {
+    line: document.lineOffset + place.index + 1,
+    ...(place.section !== undefined ? { section: place.section } : {}),
+    ...(place.isHeading ? {} : { anchor: document.lines[place.index].trim() }),
+  };
 }
 
 function toSummaryFinding(
   finding: GradeRecordFinding,
+  document: CurrentDocument | undefined,
   locale: GradeSummaryLocale,
 ): GradeSummaryFinding {
-  const { message, messageJa, ...rest } = finding;
-  return { ...rest, message: locale === "ja" ? (messageJa ?? message) : message };
+  const { severity, rule, message, messageJa } = finding;
+  return {
+    severity,
+    rule,
+    ...currentLocation(finding, document),
+    message: locale === "ja" ? (messageJa ?? message) : message,
+  };
 }
 
 function toGradeSummary(
@@ -313,6 +379,7 @@ function toGradeSummary(
   locale: GradeSummaryLocale,
 ): GradeSummary {
   const rank = (finding: GradeRecordFinding): number => GRADE_SEVERITIES.indexOf(finding.severity);
+  const document = readCurrentDocument(record, source);
   return {
     locale,
     verdict: record.verdict,
@@ -320,11 +387,12 @@ function toGradeSummary(
     findingCount: record.findingCount,
     gradedAt: record.gradedAt,
     gradedBy: record.gradedBy,
-    changedAfterGrading: isChangedAfterGrading(record, source),
+    // 元のファイルか内容のハッシュを読めないときは、変更の有無を示さない。
+    changedAfterGrading: document?.isUnchanged === false,
     // sort は安定のため、同じ重さの中は記録の順のままになる。
     findings: [...record.findings]
       .sort((a, b) => rank(a) - rank(b))
-      .map((finding) => toSummaryFinding(finding, locale)),
+      .map((finding) => toSummaryFinding(finding, document, locale)),
   };
 }
 

@@ -3,7 +3,11 @@
 // 指摘の文は補間で文字としてだけ描く（v-html を使わない）。目次に混ざらないよう、見出しの要素も使わない。
 import { computed } from "vue";
 import { useData } from "vitepress";
-import { decodeGradeSummary, gradeSummaryLabels } from "./grade-summary-view";
+import {
+  decodeGradeSummary,
+  gradeFindingLocationText,
+  gradeSummaryLabels,
+} from "./grade-summary-view";
 
 const { page } = useData();
 const grade = computed(() =>
@@ -47,10 +51,11 @@ const hasFindings = computed(() => (grade.value?.findings.length ?? 0) > 0);
         <div class="grade-summary__finding-head">
           <strong class="grade-summary__severity">{{ finding.severity }}</strong>
           <span v-if="finding.line !== undefined">{{ labels.line }} {{ finding.line }}</span>
+          <span v-if="finding.isGone" class="grade-summary__changed">{{ labels.gone }}</span>
           <code v-if="finding.rule">{{ finding.rule }}</code>
         </div>
-        <div v-if="finding.anchor" class="grade-summary__anchor">
-          {{ labels.anchor }}: {{ finding.anchor }}
+        <div v-if="gradeFindingLocationText(finding, labels)" class="grade-summary__anchor">
+          {{ gradeFindingLocationText(finding, labels) }}
         </div>
         <div class="grade-summary__message">{{ finding.message }}</div>
       </li>

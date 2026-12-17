@@ -10,8 +10,14 @@ export type GradeSeverity = (typeof GRADE_SEVERITIES)[number];
 export type GradeSummaryFinding = {
   severity: GradeSeverity;
   rule?: string;
+  // 今のファイルの行番号（Frontmatter を含む）。今の本文に見つからない指摘には付けない。
   line?: number;
+  // 該当箇所を含む章の見出し。
+  section?: string;
+  // 該当箇所の今の文。isGone の指摘では、採点の時点の文。
   anchor?: string;
+  // 採点の後に変わり、今の本文に見つからない。
+  isGone?: boolean;
   // 表示する言語に合わせて選び終えた説明。
   message: string;
 };
@@ -30,16 +36,42 @@ export type GradeSummary = {
 export type GradeSummaryLabels = {
   changed: string;
   line: string;
-  anchor: string;
+  location: string;
+  gone: string;
+  gradedText: string;
 };
 
 const LABELS: Record<GradeSummaryLocale, GradeSummaryLabels> = {
-  ja: { changed: "採点後に変更あり", line: "行", anchor: "該当箇所" },
-  en: { changed: "Changed after grading", line: "Line", anchor: "Location" },
+  ja: {
+    changed: "採点後に変更あり",
+    line: "行",
+    location: "該当箇所",
+    gone: "採点の後に変わった箇所",
+    gradedText: "採点時の文",
+  },
+  en: {
+    changed: "Changed after grading",
+    line: "Line",
+    location: "Location",
+    gone: "This passage changed after grading",
+    gradedText: "Text when graded",
+  },
 };
 
 export function gradeSummaryLabels(locale: GradeSummaryLocale): GradeSummaryLabels {
   return LABELS[locale];
+}
+
+// 指摘の場所を示す 1 行。示せる場所が無い指摘では undefined。
+export function gradeFindingLocationText(
+  finding: GradeSummaryFinding,
+  labels: GradeSummaryLabels,
+): string | undefined {
+  if (finding.isGone) {
+    return finding.anchor ? `${labels.gradedText}: ${finding.anchor}` : undefined;
+  }
+  const parts = [finding.section, finding.anchor].filter(Boolean);
+  return parts.length > 0 ? `${labels.location}: ${parts.join(" › ")}` : undefined;
 }
 
 // VitePress は pageData を Vue の SFC の <script> の中へ JSON で埋め込むため、指摘の文に
