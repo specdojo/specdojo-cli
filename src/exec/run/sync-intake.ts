@@ -48,7 +48,7 @@ function isExclusiveRunElsewhere(executionPath: string): boolean {
 /**
  * Takes the sync branches in to the current branch before a command reads tasks or tickets
  * (PJR-CFND). It runs under the project's lifecycle lock, so it never overlaps an integration of a
- * worktree run. Does nothing without `sync` / `register_sync`. Throws when the intake fails; the
+ * worktree run. Does nothing without `sync`. Throws when the intake fails; the
  * caller must then start nothing. Register worktree runs also repeat the intake per item.
  */
 export async function intakeSyncBranches(options: SyncIntakeOptions): Promise<void> {
@@ -121,7 +121,7 @@ export async function intakeSyncBranchesForRun(
  * For a dry run, which does not take the sync branches in: reports the requested items that only
  * the register sync branch has, and returns their IDs. The branch is fetched, so an item another
  * clone published is found too, but HEAD and the working tree stay as they are. Items found
- * nowhere are left to the caller's own lookup. Does nothing without `sync` / `register_sync`.
+ * nowhere are left to the caller's own lookup. Does nothing without `sync`.
  */
 export function reportItemsAwaitingIntake(
   projectId: string,

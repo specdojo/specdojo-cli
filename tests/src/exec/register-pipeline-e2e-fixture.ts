@@ -821,8 +821,8 @@ export function execWorktreePath(root: string): string | null {
       .split("\n")
       .filter((line) => line.startsWith("worktree "))
       .map((line) => line.slice("worktree ".length))
-      // register_sync の専用 worktree（既定は <worktree_base>/.sync/ 配下、以前は
-      // .git/specdojo/register/ 配下）は exec の worktree ではない。
+      // sync の専用 worktree（既定は <worktree_base>/.sync/ 配下、以前は
+      // .git/specdojo/ 配下）は exec の worktree ではない。
       .find(
         (path) =>
           path !== root &&

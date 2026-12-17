@@ -52,36 +52,36 @@ describe("CLI generation verb taxonomy", () => {
     expect(visible).not.toContain("dashboard");
   });
 
-  it("offers provider setup under config while retaining the exec compatibility entry", () => {
+  it("offers provider setup under config and hides the removed exec scaffold", () => {
     const program = new Command();
     registerConfigCommands(program);
     registerExecCommands(program);
 
     expect(subcommandNames(program, "config")).toEqual(["init", "show", "scaffold"]);
-    expect(subcommandNames(program, "exec")).toContain("scaffold");
-    for (const name of ["config", "exec"]) {
-      const scaffold = program.commands
-        .find((command) => command.name() === name)!
-        .commands.find((command) => command.name() === "scaffold")!;
-      expect(scaffold.helpInformation()).not.toContain("--global");
-      expect(scaffold.helpInformation()).toContain("--provider");
-      expect(scaffold.helpInformation()).toContain("--dry-run");
-    }
+    const exec = program.commands.find((command) => command.name() === "exec")!;
+    expect(
+      exec
+        .createHelp()
+        .visibleCommands(exec)
+        .map((command) => command.name()),
+    ).not.toContain("scaffold");
+    const scaffold = program.commands
+      .find((command) => command.name() === "config")!
+      .commands.find((command) => command.name() === "scaffold")!;
+    expect(scaffold.helpInformation()).not.toContain("--global");
+    expect(scaffold.helpInformation()).toContain("--provider");
+    expect(scaffold.helpInformation()).toContain("--dry-run");
   });
 
   it.each(
-    ["config", "exec"].flatMap((command) =>
-      [
-        [],
-        ["--workspace"],
-        ...["claude", "codex", "copilot", "opencode", "antigravity"].map((provider) => [
-          "--provider",
-          provider,
-        ]),
-      ]
-        .filter((args) => command === "config" || !args.includes("--workspace"))
-        .map((args) => ({ command, args })),
-    ),
+    [
+      [],
+      ["--workspace"],
+      ...["claude", "codex", "copilot", "opencode", "antigravity"].map((provider) => [
+        "--provider",
+        provider,
+      ]),
+    ].map((args) => ({ command: "config", args })),
   )("rejects $command scaffold --global with $args before writing", async ({ command, args }) => {
     const previousCwd = process.cwd();
     const previousExitCode = process.exitCode;

@@ -11,12 +11,15 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { Command } from "commander";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { noticeDoctorChecks } from "../../../src/doctor/doctor.js";
+import { configDoctorChecks, noticeDoctorChecks } from "../../../src/doctor/doctor.js";
 import {
   applyNotices,
   evaluateRepositoryNotices,
+  evaluateRepositoryNoticesWithConfig,
   formatNoticeList,
+  registerNoticeCommands,
   type NoticeSource,
 } from "../../../src/notice/command.js";
 import { gitEnvironment } from "../../../src/shared/git.js";
@@ -187,7 +190,9 @@ describe("notice apply with legacy run records", () => {
 
     const evaluations = evaluateRepositoryNotices(repo, source, "legacy");
 
-    expect(evaluations.map(({ state }) => state)).toEqual(["filed"]);
+    expect(
+      evaluations.filter(({ notice }) => notice.id === NOTICE_ID).map(({ state }) => state),
+    ).toEqual(["filed"]);
   });
 
   it("treats a ticket fetched only into the remote-tracking sync branch as filed", () => {
@@ -205,6 +210,84 @@ describe("notice apply with legacy run records", () => {
 
     const evaluations = evaluateRepositoryNotices(repo, source, "legacy");
 
-    expect(evaluations.map(({ state }) => state)).toEqual(["filed"]);
+    expect(
+      evaluations.filter(({ notice }) => notice.id === NOTICE_ID).map(({ state }) => state),
+    ).toEqual(["filed"]);
+  });
+});
+
+describe("notices for the settings removed in 0.19.0", () => {
+  const originalCwd = process.cwd();
+  const current: NoticeSource = { packageRoot: sourceRoot, version: "0.19.0" };
+  let repo: string;
+
+  function writeConfig(projects: Record<string, unknown>): void {
+    write(join(repo, ".specdojo/specdojo.config.json"), JSON.stringify({ version: 1, projects }));
+  }
+
+  beforeEach(() => {
+    repo = mkdtempSync(join(tmpdir(), "specdojo-notice-0-19-"));
+    git(repo, "init", "-b", "main");
+    process.chdir(repo);
+  });
+
+  afterEach(() => {
+    process.chdir(originalCwd);
+    vi.restoreAllMocks();
+    process.exitCode = undefined;
+    rmSync(repo, { recursive: true, force: true });
+  });
+
+  it("shows the register_sync notice only for that project even though the config stops", () => {
+    writeConfig({
+      old: { base_path: "docs/old", register_sync: { enabled: true } },
+      fresh: { base_path: "docs/fresh", sync: { enabled: true } },
+    });
+
+    const { evaluations, configError } = evaluateRepositoryNoticesWithConfig(repo, current);
+
+    expect(formatNoticeList(evaluations, false)).toBe(
+      "old  register-sync-removal-0-19  設定の register_sync を sync へ移す  (applies; not filed yet)\n",
+    );
+    expect(configError?.message).toContain("projects.old.register_sync was removed");
+    expect(configDoctorChecks(configError)).toEqual([
+      expect.objectContaining({ name: "config", status: "missing" }),
+    ]);
+  });
+
+  it("lists the notice and the cause with notice list, and fails", async () => {
+    writeConfig({ old: { base_path: "docs/old", register_sync: { enabled: true } } });
+    const output: string[] = [];
+    vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+      output.push(String(chunk));
+      return true;
+    });
+    vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+      output.push(String(chunk));
+      return true;
+    });
+
+    const program = new Command().exitOverride();
+    registerNoticeCommands(program);
+    // The running package may still be older than the notice's range, so list every notice.
+    await program.parseAsync(["notice", "list", "--all"], { from: "user" });
+
+    const text = output.join("");
+    expect(text).toContain("old  register-sync-removal-0-19");
+    expect(text).toContain('Replace it with "sync": {"enabled":true}');
+    expect(text).toContain("register-operation-guide");
+    expect(process.exitCode).toBe(1);
+  });
+
+  it("shows the agent settings notice only while .specdojo/exec-agent.yaml exists", () => {
+    writeConfig({ app: { base_path: "docs/app" } });
+    const pending = () =>
+      evaluateRepositoryNotices(repo, current)
+        .filter(({ state }) => state === "pending")
+        .map(({ notice }) => notice.id);
+
+    expect(pending()).toEqual([]);
+    write(join(repo, ".specdojo/exec-agent.yaml"), "max_concurrency: 1\n");
+    expect(pending()).toEqual(["legacy-agent-settings-0-19"]);
   });
 });

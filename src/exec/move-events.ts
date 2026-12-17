@@ -29,7 +29,7 @@ import { readJson } from "./shared.js";
 // 乱数と連番はそのまま引き継ぐので、4 桁の乱数の名前も移せる。読む側は両方の置き場を同じ規則で
 // 並べるため、移す前後でタスクの状態と並び順は変わらない。中身は書き換えない。
 // 移動は作業ツリーの rename で、stage は stageEventMoves が行う。commit は呼び出し側が行う。
-// exec-events の専用ブランチ（`sync`・`register_sync`）を有効にした project では、統合ブランチで
+// exec-events の専用ブランチ（`sync`）を有効にした project では、統合ブランチで
 // event を移すと register-branch-guard が commit を止める。そのため専用ブランチを checkout した
 // worktree で移して stage し、そこで commit・branch-push して統合ブランチへ branch-merge で取り込む
 // （PJR-G2CC の 2 回目。記録の移行の入口の events 段と同じ扱い）。

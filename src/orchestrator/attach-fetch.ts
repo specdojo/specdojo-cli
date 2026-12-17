@@ -1,5 +1,5 @@
-// `orchestrator attach` が、ほかの人の起票に気づくために register の専用ブランチ（`sync`・`register_sync`）
-// をリモートから取る（PJR-B9YG）。中継を止めないよう、ネットワークを使う Git は非同期の子プロセスで動かす。
+// `orchestrator attach` が、ほかの人の起票に気づくために register の専用ブランチ（`sync`）を
+// リモートから取る（PJR-B9YG）。中継を止めないよう、ネットワークを使う Git は非同期の子プロセスで動かす。
 //
 // 変えるのはリモート追跡の ref（`refs/remotes/<remote>/<branch>`）だけで、作業ツリー・手元のブランチ・
 // `FETCH_HEAD` は変えない。記帳や `branch-merge` の fetch も同じ ref を更新するため、取り込みを 2 つに分ける。

@@ -1,0 +1,22 @@
+# yaml-language-server: $schema=../../docs/specdojo/schemas/v1/notice.schema.yaml
+id: legacy-agent-settings-0-19
+title: .specdojo/exec-agent.yaml の設定を exec-defaults.yaml へ移す
+versions:
+  min: "0.19.0"
+applies_when:
+  any:
+    - path_exists: ".specdojo/exec-agent.yaml"
+summary: "0.19.0 で、agent の設定の古い置き場 `.specdojo/exec-agent.yaml` を読まなくなった。ファイルが残っていると、`exec run` などは既定値で動かずにエラーで止まる。設定を `.specdojo/exec-defaults.yaml` へ移し、古いファイルを消す。"
+steps:
+  - "`.specdojo/exec-agent.yaml` のキーを `.specdojo/exec-defaults.yaml` へ写す（キーの名前と形は同じ）。`exec-defaults.yaml` に同じキーがあれば、今まで使われていた `exec-defaults.yaml` の値を残す（`exec-defaults.yaml` があるときは `exec-agent.yaml` は読まれていなかった）。"
+  - "`.specdojo/exec-agent.yaml` を消し、`.specdojo/exec-defaults.yaml` と一緒に commit する。`.specdojo/exec-defaults.yaml` は保護された設定なので、人が変える。"
+  - "exec strategy（`exec-strategy-*.yaml`）に `rate_limit_policy` を書いていた場合も同じく読まれない。`npx specdojo doctor` の `agent settings` の行に出たら、`exec-defaults.yaml` の `rate_limit_policy` へ移して strategy から消す。"
+verification:
+  - "`npx specdojo doctor` に `agent settings` の行が出ない。"
+  - "次の `exec run` が `Agent settings were found where specdojo no longer reads them` で止まらない。"
+todo:
+  title: .specdojo/exec-agent.yaml の設定を exec-defaults.yaml へ移す
+  priority: high
+  done_criteria:
+    - "移したキーと、`exec-defaults.yaml` の値を残したキーを個票の対応結果に書く。"
+    - "`.specdojo/exec-agent.yaml` を消した commit がある。"

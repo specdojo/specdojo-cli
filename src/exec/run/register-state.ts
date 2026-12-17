@@ -548,7 +548,7 @@ export function syncExecBranchAfterWait(params: {
     // The same content is already durable in the root wait commit. Releasing these working copies
     // is what lets a normal merge start; all other dirty paths remain untouched.
     // PJR-XQHG: the worktree ticket is released too. Its content is held in preservedTicket and
-    // written back below; with register_sync the ticket is not a bookkeeping path, and its dirty
+    // written back below; with a sync branch the ticket is not a bookkeeping path, and its dirty
     // copy made the merge stop ("Your local changes … would be overwritten by merge") once the
     // integration target had taken in the register branch.
     const preservedTicketRel = params.preservedTicket

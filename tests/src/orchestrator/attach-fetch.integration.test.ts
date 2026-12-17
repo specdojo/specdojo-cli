@@ -135,13 +135,6 @@ describe("orchestrator attach register fetch (PJR-B9YG)", () => {
     expect(createRegisterFetcher(repo, config!, PROJECT)).toBeUndefined();
   });
 
-  it("fetches the branch of the legacy register_sync", async () => {
-    writeProjectConfig(repo, { register_sync: { enabled: true, branch: BRANCH } });
-    const tip = colleagueAdds("PJR-PE01");
-    expect(await fetcher().fetch()).toBeUndefined();
-    expect(tracked()).toBe(tip);
-  }, 60_000);
-
   it("announces a failure once while it keeps failing, without the remote URL", async () => {
     const target = fetcher();
     const away = join(parent, "away.git");

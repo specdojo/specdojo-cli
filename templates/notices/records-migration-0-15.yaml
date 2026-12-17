@@ -36,7 +36,7 @@ steps:
   - "`node node_modules/specdojo/dist/migrations/migrate-records.js --project {project_id} --dry-run` を流し、段ごとの `moves`・`updates`・`missing`・`skipped` を確かめる。段は run-records → run-dirs → item-named-runs → events → record-layout → trial-records の順で、後の段は今の作業ツリーで見積もるため、前の段が移すと件数が変わる。"
   - "`--dry-run` を外して同じコマンドを流す。各段を移して stage まで行い、commit はしない。ある段が失敗したら、出力の `failed` と標準エラー出力に止まった段と理由が出る。原因を片付けて同じコマンドを流し直す（移し終えた段は何もしない）。"
   - "`git status --porcelain` で 2 文字目が空白でない状態が残っていないことを確かめ、commit する。"
-  - "exec-events の専用ブランチ（`sync` か `register_sync`）が有効な project では、統合ブランチで流すと events の段は移さずに `deferred` として手順を示す（統合ブランチで event を移すと `register-branch-guard` が commit を止めるため）。統合ブランチで他の段を commit した後、専用ブランチの worktree（無ければ `npx specdojo register branch-refresh --project {project_id} --sync exec-events` で用意する）で exec run を止めたまま同じ入口を流す。そこでは events の段だけが移して stage する。その worktree で commit して `npx specdojo register branch-push --project {project_id} --sync exec-events` で送り、統合ブランチで `npx specdojo register branch-merge --project {project_id}` で取り込む。"
+  - "exec-events の専用ブランチ（`sync`）が有効な project では、統合ブランチで流すと events の段は移さずに `deferred` として手順を示す（統合ブランチで event を移すと `register-branch-guard` が commit を止めるため）。統合ブランチで他の段を commit した後、専用ブランチの worktree（無ければ `npx specdojo register branch-refresh --project {project_id} --sync exec-events` で用意する）で exec run を止めたまま同じ入口を流す。そこでは events の段だけが移して stage する。その worktree で commit して `npx specdojo register branch-push --project {project_id} --sync exec-events` で送り、統合ブランチで `npx specdojo register branch-merge --project {project_id}` で取り込む。"
 verification:
   - "もう一度 `--dry-run` を流すと、どの段も `moves` と `updates` が空になり、`deferred` の段も無い。"
   - "`npx specdojo exec validate --project {project_id} --records-only` が通る。"
