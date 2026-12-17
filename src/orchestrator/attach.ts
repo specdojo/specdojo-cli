@@ -5,7 +5,7 @@
 // （`attach-limit.ts`）。`node-pty` が読めないときと、標準入出力が端末でないときは `launch` と同じ起動に
 // 切り替える。設計は specdojo:coordinator-orchestrator-guide の「register の変化の通知」。
 import { spawn } from "node:child_process";
-import { checkRegisterChanges, type RegisterChangesResult } from "../register/changes.js";
+import { checkRegisterChanges } from "../register/changes.js";
 import {
   readRegisterChangesCursor,
   REGISTER_CHANGES_CURSOR_ENV,
@@ -14,7 +14,14 @@ import {
   type RegisterChangesCursor,
   type RegisterChangesCursorProject,
 } from "../register/changes-cursor.js";
-import { loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import {
+  missingUserEmailNotice,
+  projectsWithoutUserEmail,
+  selectRegisterRequests,
+  type RegisterAuthorCache,
+} from "../register/requests.js";
+import { loadConfig, specdojoRootDir, type SpecDojoConfig } from "../shared/specdojo-config.js";
+import { createRegisterFetcher, type AttachFetcher } from "./attach-fetch.js";
 import {
   DEFAULT_IDLE_TIMINGS,
   IdleDetector,
@@ -28,7 +35,7 @@ import {
   type LimitResumeOptions,
 } from "./attach-limit.js";
 import { NoticeScheduler, noticePaste } from "./attach-notify.js";
-import { createWatchProcess } from "./attach-watch.js";
+import { createWatchProcess, type AttachWatchResult } from "./attach-watch.js";
 import {
   parseOrchestratorProvider,
   resolveOrchestratorLaunch,
@@ -114,7 +121,9 @@ interface AttachSignalProcess {
 /** 監視の部品の呼び出し口。`check` は書き込みをしない（カーソルの無い初回の位置だけを覚える）。 */
 export interface AttachMonitor {
   cursorPath?: string;
-  check(): RegisterChangesResult | Promise<RegisterChangesResult>;
+  /** TUI を起動する前に 1 回だけ出す案内の 1 行。 */
+  startupNotice?: string;
+  check(): AttachWatchResult | Promise<AttachWatchResult>;
   /** 確認の途中でもすぐに片付ける。TUI が終わったときと、通知を止めたときに呼ぶ。 */
   close?(): void;
 }
@@ -129,6 +138,10 @@ export type AttachOptions = {
   coalesceMs: number;
   /** 監視を作る。投げたら通知だけを止める。 */
   createMonitor?: () => AttachMonitor;
+  /** リモートから取る間隔（ミリ秒）。0 か省略なら取らない。 */
+  fetchIntervalMs?: number;
+  /** register の専用ブランチを取る部品を作る。取るものが無ければ undefined を返す。 */
+  createFetcher?: () => AttachFetcher | undefined;
   loadPty?: () => Promise<AttachPtySpawn>;
   terminal?: AttachTerminal;
   signalProcess?: AttachSignalProcess;
@@ -197,9 +210,21 @@ export async function runOrchestratorAttach(
   } else if (options.notify && options.createMonitor) {
     try {
       monitor = options.createMonitor();
+      if (monitor.startupNotice) terminal.stderr.write(`${LABEL} ${monitor.startupNotice}\n`);
     } catch (error) {
       terminal.stderr.write(
         `${LABEL} register watch is disabled: ${errorMessage(error)}; notifications stopped\n`,
+      );
+    }
+  }
+  let fetcher: AttachFetcher | undefined;
+  if (monitor && options.fetchIntervalMs && options.createFetcher) {
+    try {
+      fetcher = options.createFetcher();
+    } catch (error) {
+      terminal.stderr.write(
+        `${LABEL} could not prepare the register fetch: ${errorMessage(error)}; ` +
+          "notices continue with what is already fetched\n",
       );
     }
   }
@@ -273,6 +298,7 @@ export async function runOrchestratorAttach(
       if (exited) return;
       exited = true;
       stopTimers();
+      fetcher?.close();
       monitor?.close?.();
       for (const [name, handler] of signalHandlers) signalProcess.off(name, handler);
       terminal.stdout.off?.("resize", applyResize);
@@ -300,7 +326,8 @@ export async function runOrchestratorAttach(
         if (!exited) scheduler.observe(result, now());
       } catch (error) {
         if (exited) return;
-        // 通知だけを止める。再開の合図は register を読まないため続ける。
+        // 通知と取り込みだけを止める。再開の合図は register を読まないため続ける。
+        fetcher?.close();
         activeMonitor.close?.();
         activeMonitor = undefined;
         terminal.stderr.write(
@@ -309,6 +336,22 @@ export async function runOrchestratorAttach(
       } finally {
         checking = false;
       }
+    };
+    let fetching = false;
+    const fetchRemote = async (): Promise<void> => {
+      if (!fetcher || !activeMonitor || fetching || exited) return;
+      fetching = true;
+      try {
+        const notice = await fetcher.fetch();
+        if (notice && !exited) terminal.stderr.write(`${LABEL} ${notice}\n`);
+      } finally {
+        fetching = false;
+      }
+    };
+    const startWatch = (): void => {
+      if (exited) return;
+      void watch();
+      timers.push(setInterval(() => void watch(), options.intervalMs));
     };
     const nextInjection = (): { text: string; resume: boolean } | undefined => {
       const resume = limits?.due(now());
@@ -346,9 +389,12 @@ export async function runOrchestratorAttach(
         if (!exited) pty.write("\r");
       }, options.enterDelayMs ?? 100);
     };
-    if (monitor) {
-      void watch();
-      timers.push(setInterval(() => void watch(), options.intervalMs));
+    if (monitor && fetcher) {
+      // カーソルの無い初回に、すでにリモートにある項目を新しい変化と数えないよう、1 回取ってから確かめる。
+      void fetchRemote().then(startWatch);
+      timers.push(setInterval(() => void fetchRemote(), options.fetchIntervalMs));
+    } else if (monitor) {
+      startWatch();
     }
     timers.push(setInterval(poll, options.pollMs ?? 500));
   });
@@ -358,20 +404,57 @@ function cursorProjectKey(entry: RegisterChangesCursorProject): string {
   return `${entry.project_id}\n${entry.repository_key}`;
 }
 
+/** 通知する範囲。`requests` は依頼（受信箱の項目とほかの人の起票）だけ、`all` はすべての変化。 */
+export type NotifyMode = "requests" | "all";
+
+export function parseNotifyMode(value: string): NotifyMode {
+  if (value === "requests" || value === "all") return value;
+  throw new Error(`Invalid --notify: ${value}. Use requests or all`);
+}
+
+/** `--notify` を省いたときの範囲。統括の project（`coordinator.manages` を持つ）は `all`。 */
+export function defaultNotifyMode(config: SpecDojoConfig, projectId: string): NotifyMode {
+  return config.projects[projectId]?.coordinator?.manages?.length ? "all" : "requests";
+}
+
+type AttachProject = { rootDir: string; config: SpecDojoConfig; projectId: string };
+
+function resolveAttachProject(
+  projectOption: string | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+): AttachProject {
+  const rootDir = specdojoRootDir();
+  const { config, configPath } = loadConfig(rootDir);
+  if (!config) throw new Error(`No config found: ${configPath}`);
+  return { rootDir, config, projectId: resolveOrchestratorProjectId(config, projectOption, env) };
+}
+
 /**
  * `createRegisterChangesMonitor` の確認を、中継とは別のプロセスで動かす。設定の誤りは、プロセスを
- * 起動する前にここで投げる。
+ * 起動する前にここで投げる。`mode` を省くと、project の種類で決まる範囲になる。
  */
 export function createRegisterChangesWatch(
   projectOption: string | undefined,
   execArgv?: string[],
+  mode?: NotifyMode,
 ): AttachMonitor {
-  const { cursorPath } = createRegisterChangesMonitor(projectOption);
-  const watch = createWatchProcess({
-    args: projectOption === undefined ? [] : [projectOption],
-    execArgv,
-  });
-  return { cursorPath, check: () => watch.check(), close: () => watch.close() };
+  const { rootDir, config, projectId } = resolveAttachProject(projectOption);
+  const notifyMode = mode ?? defaultNotifyMode(config, projectId);
+  const unchecked =
+    notifyMode === "requests" ? projectsWithoutUserEmail(rootDir, config, projectId) : [];
+  const watch = createWatchProcess({ args: [notifyMode, projectId], execArgv });
+  return {
+    cursorPath: registerChangesCursorPath(rootDir, projectId),
+    ...(unchecked.length > 0 ? { startupNotice: missingUserEmailNotice(unchecked) } : {}),
+    check: () => watch.check(),
+    close: () => watch.close(),
+  };
+}
+
+/** `attach` が監視する project の register の専用ブランチを取る部品。`sync` が無効なら undefined。 */
+export function createAttachFetcher(projectOption: string | undefined): AttachFetcher | undefined {
+  const { rootDir, config, projectId } = resolveAttachProject(projectOption);
+  return createRegisterFetcher(rootDir, config, projectId);
 }
 
 /**
@@ -380,12 +463,11 @@ export function createRegisterChangesWatch(
  */
 export function createRegisterChangesMonitor(
   projectOption: string | undefined,
+  mode: NotifyMode,
   env: NodeJS.ProcessEnv = process.env,
 ): AttachMonitor {
-  const rootDir = specdojoRootDir();
-  const { config, configPath } = loadConfig(rootDir);
-  if (!config) throw new Error(`No config found: ${configPath}`);
-  const projectId = resolveOrchestratorProjectId(config, projectOption, env);
+  const { rootDir, config, projectId } = resolveAttachProject(projectOption, env);
+  const authors: RegisterAuthorCache = new Map();
   const cursorPath = registerChangesCursorPath(rootDir, projectId);
   const readCursor = (): RegisterChangesCursor | null => {
     try {
@@ -412,7 +494,9 @@ export function createRegisterChangesMonitor(
           acked_event_ids: fresh?.acked_event_ids ?? cursor?.acked_event_ids ?? [],
         });
       }
-      return computation.result;
+      return mode === "requests"
+        ? selectRegisterRequests({ rootDir, config, cursor, computation, authors })
+        : computation.result;
     },
   };
 }
@@ -427,13 +511,22 @@ export function parseAttachDuration(option: string, value: string): number {
   return Number(match[1]) * DURATION_UNITS[match[2]!]!;
 }
 
+/** `--fetch-interval` の値をミリ秒にする。`0` は取らないことを表す。 */
+export function parseFetchInterval(value: string): number {
+  if (/^0(?:ms|s|m|h)?$/u.test(value.trim())) return 0;
+  return parseAttachDuration("--fetch-interval", value);
+}
+
 export type OrchestratorAttachCommandOptions = {
   provider: string;
   project?: string;
   interval: string;
   coalesce: string;
-  /** commander の `--no-notify` は `notify: false` になる。 */
-  notify?: boolean;
+  fetchInterval: string;
+  /** commander の `--no-notify` は false、`--notify <値>` はその値になる。 */
+  notify?: string | false;
+  /** `--no-notify` と `--notify <値>` の両方を渡した。 */
+  notifyConflict?: boolean;
   /** commander の `--no-resume-after-limit` は `resumeAfterLimit: false` になる。 */
   resumeAfterLimit?: boolean;
 };
@@ -447,13 +540,19 @@ export async function runOrchestratorAttachCommand(
   let options: AttachOptions;
   try {
     const provider = parseOrchestratorProvider(opts.provider);
+    if (opts.notifyConflict) {
+      throw new Error("--notify and --no-notify cannot be used together; give only one of them");
+    }
+    const mode = typeof opts.notify === "string" ? parseNotifyMode(opts.notify) : undefined;
     options = {
       provider,
       notify: opts.notify !== false,
       intervalMs: parseAttachDuration("--interval", opts.interval),
       coalesceMs: parseAttachDuration("--coalesce", opts.coalesce),
       limitResume: { resume: opts.resumeAfterLimit !== false },
-      createMonitor: () => createRegisterChangesWatch(opts.project),
+      createMonitor: () => createRegisterChangesWatch(opts.project, undefined, mode),
+      fetchIntervalMs: parseFetchInterval(opts.fetchInterval),
+      createFetcher: () => createAttachFetcher(opts.project),
     };
     launch = resolveOrchestratorLaunch({ provider, providerArgs, project: opts.project });
   } catch (error) {

@@ -5,13 +5,17 @@ import { fork, type ChildProcess } from "node:child_process";
 import { extname } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { RegisterChangesResult } from "../register/changes.js";
+import type { RegisterRequestsResult } from "../register/requests.js";
+
+/** 1 回の確認の結果。`--notify requests` では依頼だけ、`all` ではすべての変化。 */
+export type AttachWatchResult = RegisterChangesResult | RegisterRequestsResult;
 
 /** 子プロセスが 1 回の確認ごとに返すもの。 */
-export type WatchReply = { result: RegisterChangesResult } | { error: string };
+export type WatchReply = { result: AttachWatchResult } | { error: string };
 
 export interface WatchProcess {
   /** 1 回確認する。前の確認が終わる前に呼ばない。起動できない・途中で終わったときは reject する。 */
-  check(): Promise<RegisterChangesResult>;
+  check(): Promise<AttachWatchResult>;
   /** 確認の途中でもすぐに子プロセスを終わらせる。途中の確認は決着しないまま捨てる。 */
   close(): void;
 }
@@ -31,8 +35,7 @@ export function createWatchProcess(options: {
   let child: ChildProcess | undefined;
   let closed = false;
   let pending:
-    | { resolve: (result: RegisterChangesResult) => void; reject: (error: Error) => void }
-    | undefined;
+    { resolve: (result: AttachWatchResult) => void; reject: (error: Error) => void } | undefined;
 
   const fail = (message: string): void => {
     pending?.reject(new Error(message));
