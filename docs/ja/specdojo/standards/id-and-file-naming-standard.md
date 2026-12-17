@@ -564,7 +564,13 @@ specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation
 
 ## 13. 主要な英語用語と日本語用語との対応
 
-要求（need）・要件（requirement）・仕様（specification）・設計（design）・実装（implementation）の意味は、[[specdojo:needs-to-implementation-philosophy|要求から実装までの考え方]] を正本とする。
+要求（need）・要件（requirement）・仕様（specification）・設計（design）・実装（implementation）の意味は、[[specdojo:needs-to-implementation-philosophy|要求から実装までの考え方]] を正本とする。ほかの用語は次の表のとおり対応させる。
+
+| 英語用語                | 日本語用語   | 意味                                       |
+| ----------------------- | ------------ | ------------------------------------------ |
+| **definition**          | **定義**     | 世界の言葉・概念（正誤や合否を判定しない） |
+| **constraint**          | **制約**     | 設計・実装に課される制限条件               |
+| **acceptance criteria** | **受入条件** | 利用者視点での合格基準                     |
 
 ## 14. ドキュメント種別とプレフィックスの対応表（更新）
 
