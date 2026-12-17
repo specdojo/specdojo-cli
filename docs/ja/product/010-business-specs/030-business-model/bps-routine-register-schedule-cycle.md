@@ -23,7 +23,7 @@ PDCA のサイクルの区切りとして定期実行の時期が到来したこ
 - 終了点: 選んだ実行機会ごとに、成功・部分成功・失敗・スキップのいずれかの結果と理由が実行状態に記録され、要求先の実行記録と対応付けられた時点
 - 対象外: プロジェクトの開始（`bes-project-started`）を起点とする運営の開始、対話型オーケストレーターによる運転の判断と対話、定期実行定義とジョブ定義の作成（[[bps-routine-required|定期実行定義]]・[[bps-routine-job-run|ジョブ定義]]）、要求先の内部（`P-02`・`P-04`・`P-07`・`P-08`・`P-09`・`P-11`）、外部スケジューラの導入方式
 
-本書は [[cdfd-overview|概念データフロー図（全体概要）]] の `P-14` と「Orchestrator による PDCA の調整」を、[[cdfd-uc-routine|概念データフロー図（定期処理・自動運転）]] が委ねる実行機会の選択・調整について具体化する。個別プロセスは [[cdfd-orchestrator|概念データフロー図（プロセスグループ別）: Orchestrator]] の「オーケストレーター（P-14）」と [[cdfd-routine|概念データフロー図（プロセスグループ別）: routine 系]] の「定期実行定義（P-05）」を正本とする。内容は現行の SpecDojo の動きから復元した。根拠は [[specdojo:routine-operation-guide|routine運用ガイド]]、[[specdojo:register-operation-guide|登録簿運用ガイド]] の夜間実行と見張りの節、[[stsd-routine-run|ステータス定義（定期処理の実行結果）]]、[[stsd-job-run|ステータス定義（job run）]]、`docs/ja/projects/prj-0001/routines/rtn-*.yaml`、`docs/ja/projects/prj-0001/jobs/job-*.yaml` である。状態の意味と遷移は STSD を正本とし、本書では再定義しない。
+本書は [[cdfd-overview|概念データフロー図（全体概要）]] の `P-14` と「Orchestrator による PDCA の調整」を、[[cdfd-uc-routine|概念データフロー図（定期処理・自動運転）]] が委ねる実行機会の選択・調整について具体化する。個別プロセスは [[cdfd-orchestrator|概念データフロー図（プロセスグループ別）: Orchestrator]] の「オーケストレーター（P-14）」と [[cdfd-routine|概念データフロー図（プロセスグループ別）: routine 系]] の「定期実行定義（P-05）」を正本とする。内容は現行の SpecDojo の動きから復元した。根拠は [[specdojo:routine-operation-guide|routine運用ガイド]]、[[specdojo:register-operation-guide|登録簿運用ガイド]] の夜間実行の節、[[specdojo:exec-watch-guide|実行の見張りガイド]]、[[stsd-routine-run|ステータス定義（定期処理の実行結果）]]、[[stsd-job-run|ステータス定義（job run）]]、`docs/ja/projects/prj-0001/routines/rtn-*.yaml`、`docs/ja/projects/prj-0001/jobs/job-*.yaml` である。状態の意味と遷移は STSD を正本とし、本書では再定義しない。
 
 ## 2. トリガー
 

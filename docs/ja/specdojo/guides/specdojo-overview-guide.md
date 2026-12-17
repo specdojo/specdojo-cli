@@ -317,6 +317,7 @@ CLI の導入は
 | scheduleタスクを自動・手動で実行する                                    | [[specdojo:schedule-operation-guide\|Schedule実行運用ガイド]]              |
 | grade と review の役割、判定語彙、評価結果の読み方を理解する            | [[specdojo:review-guide\|レビューガイド]]                                  |
 | 定期実行する                                                            | [[specdojo:routine-operation-guide\|routine運用ガイド]]                    |
+| 止まった実行を定期に見つけ、手当て・診断・報告につなげる                | [[specdojo:exec-watch-guide\|実行の見張りガイド]]                          |
 | 課題、リスク、変更要求、意思決定を管理する                              | [[specdojo:register-operation-guide\|登録簿運用ガイド]]                    |
 | エージェント、権限、exec の共通設定を変更する                           | [[specdojo:exec-config-guide\|exec設定ガイド]]                             |
 | planとresultの生成・保管・再実行を理解する                              | [[specdojo:plan-result-lifecycle-guide\|plan/resultライフサイクルガイド]]  |

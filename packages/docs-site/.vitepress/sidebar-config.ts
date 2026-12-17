@@ -75,6 +75,7 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
             guide("技の全体", "waza-guide"),
             guide("オーケストレーター運用", "orchestrator-operation-guide"),
             guide("exec運用", "exec-operation-guide"),
+            guide("実行の見張り", "exec-watch-guide"),
             guide("登録簿運用", "register-operation-guide"),
             group("Schedule設計・実行", [
               guide("トラック設計", "track-design-guide"),

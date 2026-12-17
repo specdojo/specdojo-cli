@@ -102,6 +102,6 @@ specdojo:
 
 ## 10. 復元の根拠
 
-- 対応・判断の経路: [[prj-0001:pm-communication-plan|コミュニケーション計画]] 第 2〜4 章、[[specdojo:pr-rulebook|進捗報告作成ルール]]、[[specdojo:register-operation-guide|登録簿運用ガイド]] の承認フロー・見張りの手当て・診断案。`src/exec/watch-remedy.ts`・`src/exec/watch-diagnosis.ts` は対応起動と読み取り専用の案を区別する根拠である。
+- 対応・判断の経路: [[prj-0001:pm-communication-plan|コミュニケーション計画]] 第 2〜4 章、[[specdojo:pr-rulebook|進捗報告作成ルール]]、[[specdojo:register-operation-guide|登録簿運用ガイド]] の承認フロー、[[specdojo:exec-watch-guide|実行の見張りガイド]] の手当て・診断案。`src/exec/watch-remedy.ts`・`src/exec/watch-diagnosis.ts` は対応起動と読み取り専用の案を区別する根拠である。
 - 実績: [[prj-0001:watch-scan-report-20261128|2026-11-28 の見張り朝報告]] の理由・次の手・対象外・手当て・診断案。[[prj-0001:night-orchestrator-report-20261127t150000000z|2026-11-27 の夜間実行報告]] は承認済み対象がなく実行を見送った記録であり、「処理なし」と完了の区別に用いた。
 - 会議情報の責務: [[cdsd-sharing|活用と共有のデータストア]] は人間が確定する報告・議事録と更新責務を定義する。実装と実績が不足する部分は第 9 章に留保し、`SF-VIEW-01` に会議・エスカレーション自動化があるとは扱わない。
