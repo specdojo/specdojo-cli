@@ -78,6 +78,7 @@ import {
   type PreparedTask,
 } from "./schedule-prepare.js";
 import { runPreparedTask } from "./schedule-task.js";
+import { intakeSyncBranchesForRun } from "./sync-intake.js";
 import { withTrailingRunRecords } from "./trailing-records.js";
 import { branchOwnedRunRecordPaths } from "../trailing-records.js";
 import { EXEC_STOP_EXIT_CODE } from "../stop-request.js";
@@ -344,9 +345,10 @@ export function registerCycleCommand(exec: Command): void {
 
   cmd.action(async (opts: RunOpts) => {
     try {
-      await withProjectExecRunLock(opts, "cycle", () =>
-        withTrailingRunRecords(opts, "cycle", () => runCycleMode(opts)),
-      );
+      await withProjectExecRunLock(opts, "cycle", async () => {
+        await intakeSyncBranchesForRun(opts, "cycle");
+        await withTrailingRunRecords(opts, "cycle", () => runCycleMode(opts));
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       process.stdout.write(message + "\n");
@@ -1034,9 +1036,10 @@ export function registerResumeCommand(exec: Command): void {
         process.exitCode = 1;
         return;
       }
-      await withProjectExecRunLock(opts, "resume", () =>
-        withTrailingRunRecords(opts, "resume", () => runResumeMode(opts)),
-      );
+      await withProjectExecRunLock(opts, "resume", async () => {
+        await intakeSyncBranchesForRun(opts, "resume");
+        await withTrailingRunRecords(opts, "resume", () => runResumeMode(opts));
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       process.stdout.write(message + "\n");

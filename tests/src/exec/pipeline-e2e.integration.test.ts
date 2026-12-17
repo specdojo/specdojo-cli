@@ -1,9 +1,10 @@
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { basename, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { readAllEventFiles } from "../../../src/exec/events.js";
 import { recordPathForRead } from "../../../src/exec/run-records.js";
+import { AGENT_ROLE_ENV } from "../../../src/shared/agent-role.js";
 import {
   RAW_LOG_MARKER,
   git,
@@ -405,11 +406,18 @@ describe(
   () => {
     const LOCAL_CONFIG = ".specdojo/specdojo.local.config.json";
     const TASK = "T-TEST-doc-010";
+    const EVENTS_DIR = "execution/exec/events";
     let fixture: PipelineFixture | undefined;
     let outside: string | undefined;
 
+    // agent の中からテストを流しても、runner として始めの取り込みをする。
+    beforeEach(() => {
+      vi.stubEnv(AGENT_ROLE_ENV, undefined);
+    });
+
     afterEach(async () => {
       await removePipelineFixture(fixture, outside);
+      vi.unstubAllEnvs();
       outside = undefined;
       fixture = undefined;
     }, PIPELINE_TEST_TIMEOUT_MS);
@@ -483,12 +491,53 @@ describe(
       ];
     }
 
-    function expectEventsOnlyOnSyncBranch(current: PipelineFixture, syncRoot: string): void {
+    function expectEventsWrittenToSyncWorktree(current: PipelineFixture, syncRoot: string): void {
       const events = syncedTaskEvents(current);
       expect(events.length).toBeGreaterThan(0);
       for (const event of events) expect(event.path.startsWith(`${syncRoot}/`)).toBe(true);
+    }
+
+    function expectEventsOnlyOnSyncBranch(current: PipelineFixture, syncRoot: string): void {
+      expectEventsWrittenToSyncWorktree(current, syncRoot);
       // exec ブランチの統合は、リポジトリの側へイベントを持ち込まない。
-      expect(git(current.repo, "ls-files", "--", "execution/exec/events")).toBe("");
+      expect(git(current.repo, "ls-files", "--", EVENTS_DIR)).toBe("");
+    }
+
+    // PJR-CFND: exec resume は始めに sync ブランチを取り込むため、中断前のイベントはリポジトリの側に
+    // 入る。入口は取り込みの commit だけで、exec ブランチの統合はイベントを持ち込まない。
+    function expectEventsOnlyFromSyncIntake(
+      current: PipelineFixture,
+      syncRoot: string,
+      takenIn: string[],
+    ): void {
+      expectEventsWrittenToSyncWorktree(current, syncRoot);
+      const { repo } = current;
+      const lines = (output: string): string[] => output.split("\n").filter(Boolean);
+      expect(
+        lines(git(repo, "ls-files", "--", EVENTS_DIR))
+          .map((path) => basename(path))
+          .sort(),
+      ).toEqual(
+        syncedTaskEvents(current)
+          .filter((event) => takenIn.includes(event.type))
+          .map((event) => basename(event.path))
+          .sort(),
+      );
+
+      const branch = git(repo, "branch", "--show-current");
+      const intake = `chore(register): merge project/test/sync/exec-events into ${branch}`;
+      const eventLog = ["--full-history", "--pretty=%s", "HEAD", "--", EVENTS_DIR];
+      expect(lines(git(repo, "log", "--first-parent", ...eventLog))).toEqual([intake]);
+
+      const integration = lastIntegrationCommit(repo);
+      expect(git(repo, "log", "-1", "--pretty=%s", integration)).toMatch(
+        /^exec\(T-TEST-doc-010\): /,
+      );
+      const execCommits = `${integration}^1..${integration}^2`;
+      expect(lines(git(repo, "rev-list", execCommits)).length).toBeGreaterThan(0);
+      expect(git(repo, "log", "--full-history", "--pretty=%s", execCommits, "--", EVENTS_DIR)).toBe(
+        "",
+      );
     }
 
     it("runs a task from claim through integration without checkpointing the synced claim", async () => {
@@ -544,7 +593,7 @@ describe(
           .map((event) => event.type)
           .sort(),
       ).toEqual(["block", "claim", "complete", "unblock"]);
-      expectEventsOnlyOnSyncBranch(current, syncRoot);
+      expectEventsOnlyFromSyncIntake(current, syncRoot, ["block", "claim"]);
     });
   },
 );

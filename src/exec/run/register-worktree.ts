@@ -1,7 +1,7 @@
 import { registerGradeResultPaths } from "./register-grade-scope.js";
 import { unescapeMarkdownCell } from "../../shared/text.js";
 import { readPlanFile } from "../../shared/plan-conventions.js";
-import { mergeRegisterBranch } from "../../shared/register-merge.js";
+import { mergeSyncBranchesWithReport } from "./sync-intake.js";
 import { executorStageResumeHint } from "../evidence.js";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -199,14 +199,7 @@ export async function runSingleRegisterItemWorktree(
     // ブランチ（register → exec-events の順）を一方向に取り込む。未設定なら何もしない。
     // 取り込めないときは worktree を作らずに止める。
     try {
-      const intake = mergeRegisterBranch(projectId);
-      for (const entry of intake.status === "checked" ? intake.branches : []) {
-        if (entry.status === "merged") {
-          process.stdout.write(
-            `  [run] merged sync branch ${entry.source}: ${entry.commit.slice(0, 12)}\n`,
-          );
-        }
-      }
+      mergeSyncBranchesWithReport(projectId, "run");
     } catch (error) {
       const message = `register branch merge failed: ${error instanceof Error ? error.message : String(error)}`;
       process.stderr.write(`${message}\n`);
