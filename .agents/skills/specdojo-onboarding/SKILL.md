@@ -25,7 +25,7 @@ npx specdojo register build --project <project-id>
 
 次を読み、すでに決まっている項目を把握する。ここでは利用者に質問しない。
 
-- `npx specdojo config show` の内容（`current_project`・`projects`・`repos`・`catalog_path`・`external_projects`・`sync`・`register_sync`）
+- `npx specdojo config show` の内容（`current_project`・`projects`・`repos`・`catalog_path`・`external_projects`・`sync`）
 - 登録簿の一覧の起票の数と、開いている `todo` の内容（コードの変更を含むか）
 - `.specdojo/specdojo.local.config.json` があるか
 - `npx specdojo doctor` の出力。`[!!] notice <project-id>` の行（版を上げた後の移行のお知らせ）があれば、手順 2 の前に、`npx specdojo notice apply --project <project-id> --dry-run` で示す起票の中身を添えて、todo として起票するかを聞く。承認を得てから `--dry-run` を外して `--commit` で起票する。
