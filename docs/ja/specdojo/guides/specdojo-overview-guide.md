@@ -32,7 +32,7 @@ SpecDojo に関わるすべての読者の入口となる文書であり、個�
 
 ## 1. SpecDojoとは
 
-SpecDojo は、Continuous Specification Engineering（CSpE）を実践する道場です。愛称は Spec道（仕様道）です。CSpE の定義と近い概念との関係は [[specdojo:specdojo-philosophy|SpecDojo の考え方]] の `分野: Continuous Specification Engineering` を正本とします。
+SpecDojo は、継続的仕様工学（Continuous Specification Engineering; CSpE）を実践する道場です。愛称は Spec道（仕様道）です。CSpE の定義と近い概念との関係は [[specdojo:specdojo-philosophy|SpecDojo の考え方]] の `分野: 継続的仕様工学` を正本とします。
 
 プロダクトの構築・改修に必要な情報を、単発の説明資料ではなく、相互に参照できる構造化された成果物として管理します。
 人が内容と判断理由を理解でき、AI とツールが成果物を作成・検証・更新できる状態を目指します。
