@@ -39,7 +39,6 @@ export const commandStability: Readonly<Record<string, CommandStability>> = {
   // PTY で包む起動と通知の注入。端末ごとの確かめが残るため（PJR-QSYP）。
   "orchestrator attach": "experimental",
   coordinator: "experimental",
-  "night-orchestrator": "experimental",
   agent: "experimental",
   git: "experimental",
   "guarded-push": "experimental",
