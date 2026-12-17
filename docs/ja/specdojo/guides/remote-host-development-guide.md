@@ -14,10 +14,11 @@ agent の実行を止めずに開発を続けるため、常時稼働するホ�
 **対象読者**
 
 - `routine` の定期実行や長時間の `exec run` を、作業端末の状態に依存せず継続したい開発者
+- SpecDojo 本体の開発者（「生成した Dev Container をホストで実地確認する」だけ）
 
 **この文書で分かること**
 
-- なぜ常時稼働ホストが要るか、どの部分がどの機能に対応するか、切断と再接続の扱い
+- なぜ常時稼働ホストが要るか、どの部分がどの機能に対応するか、コンテナへの接続、切断と再接続の扱い、cron による定期実行
 
 **次に読む文書**
 
@@ -34,7 +35,7 @@ SpecDojo は自律実行を前提とします。次の 2 つが作業端末の�
 
 ノート PC で作業する場合、蓋を閉じる、スリープする、移動する、といった操作で実行が止まります。作業端末とは別に、**動き続けるホストで実行する**構成にすると、この依存が切れます。
 
-`exec run --worktree` は worktree を保持するため、中断しても `--resume` で再開できます。既定では再開の操作を人が行うため、夜間の `routine` では翌朝まで止まります。exec-defaults の `watch.remedies` で選んだ種類だけは、見張り（routine `rtn-exec-watch-scan`）が再開を自動で打ちます。詳しくは [[specdojo:register-operation-guide|register運用ガイド]] の「止まった実行に手当てを打つ」を参照してください。
+`exec run --worktree` は worktree を保持するため、中断しても再開できます（コマンドは「切断された実行の扱い」を参照）。既定では再開の操作を人が行うため、夜間の `routine` では翌朝まで止まります。exec-defaults の `watch.remedies` で選んだ種類だけは、見張り（routine `rtn-exec-watch-scan`）が再開を自動で打ちます。詳しくは [[specdojo:register-operation-guide|登録簿運用ガイド]] の「止まった実行に手当てを打つ」を参照してください。
 
 ## 2. 構成の要素
 
@@ -51,26 +52,28 @@ SpecDojo は自律実行を前提とします。次の 2 つが作業端末の�
 
 ### 2.1. Dev Container を生成する（任意）
 
-導入前の前提は `npx specdojo doctor --devcontainer --tmux` で確かめられます。Docker、Dev Container CLI、tmux が足りなければ、入れ方を表示して終了コード 1 で終わります。詳細は [[specdojo:command-reference|コマンドリファレンス]] の `doctor` を参照してください。
+導入前の前提は、ホストで `npx specdojo doctor --devcontainer` を実行して確かめます。Dev Container CLI の不足は警告として出ますが、コンテナを端末から起動する本書の構成では必要です。tmux はコンテナの中で使うため、ホストへの導入は要りません。詳細は [[specdojo:command-reference|コマンドリファレンス]] の `doctor` を参照してください。
 
-利用リポジトリに `.devcontainer/` がない場合は、指定した provider の CLI を含む最小構成を生成できます。まず dry-run で対象を確認します。
+#### 2.1.1. preset と provider を選ぶ
+
+利用リポジトリに `.devcontainer/` がない場合は、dry-run で対象を確認してから生成します。`--provider` には、実際に使う provider をカンマ区切りで指定します。
 
 ```bash
-npx specdojo devcontainer scaffold --provider claude,codex --preset recommended --dry-run
-npx specdojo devcontainer scaffold --provider claude,codex --preset recommended
+npx specdojo devcontainer scaffold --provider claude --preset recommended --dry-run
+npx specdojo devcontainer scaffold --provider claude --preset recommended
 ```
 
-用途に合わせて、provider とは別に次の preset を選びます。
+本書の構成では、次の基準で選びます。preset の内容、全オプション、既存の `.devcontainer/` の置き換え、認証情報の保存先は [[specdojo:command-reference|コマンドリファレンス]] の `devcontainer` を参照してください。
 
-| preset        | 内容                                                                                                                                                 |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `minimal`     | 選んだ provider の CLI と SpecDojo の動作に必要な最小構成。preset を省略した場合と同じ。                                                             |
-| `recommended` | `minimal` に GitHub CLI（`gh`）、端末版 Emacs と Vim、tmux、SpecDojo の文書作業向け VS Code 拡張・設定を追加する。                                   |
-| `full`        | `recommended` に ripgrep、fd、fzf、yq、shellcheck、shfmt、Ollama 接続、cron を追加する。fd は `fd-find` package から `fd` コマンドとして利用できる。 |
+| 目的                                     | 指定                                                                 |
+| ---------------------------------------- | -------------------------------------------------------------------- |
+| コンテナ内の tmux でセッションを維持する | `--preset recommended`、または `--preset minimal` に `--tmux` を足す |
+| さらにコンテナ内の cron で定期実行する   | `--preset full`、または上の指定に `--cron` を足す                    |
 
-`recommended` / `full` のエディタ設定は既存設定を上書きしません。VS Code 拡張は Git Graph、markdownlint、YAML、Prettier、remark、Markdown All in One、Code Spell Checker、EditorConfig、Error Lens、Even Better TOML で、選択した provider の拡張もその provider の分だけ追加します。Markdown と YAML は保存時に Prettier で整形し、主要な SpecDojo YAML を `docs/specdojo/schemas/v1/` の schema へ関連付けます。同じ拡張は `.vscode/extensions.json` の recommendation にも追加されます。
+- **codex を含める場合**: コンテナ全体の syscall の制限（seccomp）が外れ、隔離が弱まります。外部から到達できるホストでは、必要なときだけ含めてください。理由と範囲も同じ `devcontainer` の章にあります。
+- **GitHub へのログイン**: 必要なときだけ、コンテナ内で `gh auth login` を実行します。認証は名前付き volume に残り、同じ利用者で動く agent からも見えます。このため配布する agent 権限は `git push` と `gh` の書き込みを拒否します。役割と provider ごとの違いは [[specdojo:exec-config-guide|exec設定ガイド]] の「provider 別の権限設定」を参照してください。
 
-既存の `.devcontainer/` は通常実行では上書きしません。置き換える場合だけ `--force` を指定します。生成設定は provider の設定ディレクトリを名前付きボリュームへ保存し、ホストの認証情報・秘密鍵・`.env` は既定でマウントしません。GitHub へのログインは自動では行わないため、利用者が必要なときだけコンテナ内で `gh auth login` を実行します。認証は同じリポジトリのコンテナを作り直しても名前付き volume に残りますが、同じ利用者で動く agent からも見えます。このため配布する agent 権限では `git push` と `gh` の書き込みを拒否します。pipeline executor・review executor・reporter は読み取りを含む全 `gh` を拒否し、対話型オーケストレーターは役割別設定を持てる Claude Code と OpenCode でだけ `gh pr view`・`gh run view` などの読み取りを許可します。Codex は権限が役割共通のため全 `gh` を拒否します。preset に個別の `--ollama`・`--cron`・`--tmux`・`--editor` を加えることもできます。本書の構成図のようにホスト側の tmux でコンテナ自体を包む場合、tmux を含めない `minimal` も選べます。
+#### 2.1.2. マウントと volume の注意
 
 生成する `devcontainer.json` は、利用リポジトリ単体ではなく、その親ディレクトリをホスト側と同じ名前の `/workspaces/<親名>` へマウントします。例えば `app1-workspace/app1-specdojo` の作業ディレクトリは `/workspaces/app1-workspace/app1-specdojo` です。別リポジトリ構成では `repos` の参照先（例: `../app1`）と `worktree_base`（例: `../app1-specdojo-worktrees`）が利用リポジトリの外にあるためです。これらの Git リポジトリと worktree は `safe.directory` の対象になります。一方、同じ親ディレクトリに置いたその他のファイルもコンテナから見えるため、秘密情報などコンテナへ公開しないファイルは別の場所へ置いてください。
 
@@ -81,32 +84,53 @@ npx specdojo devcontainer scaffold --provider claude,codex --preset recommended
 - volume の中身は、ホストから直接 `specdojo` を動かすときには使われません。ホストではホストの `worktree_base` と `node_modules` を使います。
 - `worktree_base` を後から変えた場合や、volume を持たない以前の生成物を使っている場合は、`devcontainer scaffold --force` で作り直すか、`devcontainer.json` の `mounts` と `post-create.sh` の `WORKTREE_DIR` を合わせて直します。コンテナの作り直しの前に、ホストの `worktree_base` の下にある未統合の worktree を統合・撤去しておきます。volume の置き場を mount すると、コンテナからはホストの同じディレクトリの中身が見えなくなるためです。
 
-親名に空白や `/` などがある場合は scaffold が停止するため、`--workspace-name <name>` で英数字・`.`・`_`・`-` だけの名前を指定します。また、コンテナ内で作成した Git worktree は絶対パスを記録します。ホスト側の親ディレクトリ名を変えて `.devcontainer/` を作り直す場合は、`--workspace-name` に以前の名前を指定し、コンテナ内のパスを維持してください。
+コンテナ内で作成した Git worktree は絶対パスを記録します。ホスト側の親ディレクトリ名を変えて `.devcontainer/` を作り直す場合は、`--workspace-name` に以前の名前を指定し、コンテナ内のパスを維持してください。
 
-端末版 Emacs と TypeScript・Markdown・YAML・Bash の LSP 環境を追加する場合は `--editor emacs` を指定します。
+#### 2.1.3. エディタ・tmux・コンテナの既定の設定
 
-```bash
-npx specdojo devcontainer scaffold --provider claude,codex --editor emacs
-```
+`recommended` / `full` は、次の VS Code 拡張と設定を追加します。既存の設定は上書きしません。
 
-生成される `.devcontainer/emacs/init.el` は、`~/.emacs`、`~/.emacs.el`、`~/.emacs.d/init.el`、`~/.config/emacs/init.el` のいずれも無い場合だけコピーされます。空の `~/.emacs.d` があればその中の `init.el` へ、なければ `~/.config/emacs/init.el` へ配置し、配置先を出力します。初回作成前の既定値は生成されたテンプレートで変更でき、作成後は出力されたコピー先を編集します。dotfiles が設定を配置していれば上書きされません。
+- 拡張: Git Graph、markdownlint、YAML、Prettier、remark、Markdown All in One、Code Spell Checker、EditorConfig、Error Lens、Even Better TOML と、選択した provider の拡張。`full` は Slidev も加えます。同じ拡張を `.vscode/extensions.json` の recommendation にも追加します。
+- 設定: Markdown と YAML を保存時に Prettier で整形し、主要な SpecDojo YAML を `docs/specdojo/schemas/v1/` の schema へ関連付けます。
 
-tmux を含める構成（`--tmux`、または preset に `recommended` 以上を指定）では、マウス操作（`set -g mouse on`）、クリップボード（`set -g set-clipboard on`）、256 色（`set -g default-terminal "tmux-256color"` と `set -as terminal-overrides ',*:Tc'`）を設定した `.devcontainer/tmux.conf` を生成します。コンテナ作成時に `post-create.sh` がこのファイルを `~/.tmux.conf` へシンボリックリンク（`ln -sfn`）します。利用者が既に独自の `~/.tmux.conf`（シンボリックリンクでない通常ファイル）を持っている場合は上書きせず、既存の設定を保護します。また、tmux を含めない構成では `tmux.conf` もリンク処理も生成されません。
+Emacs を含める構成（`--editor emacs`、または `recommended` 以上）で生成される `.devcontainer/emacs/init.el` は、`~/.emacs`、`~/.emacs.el`、`~/.emacs.d/init.el`、`~/.config/emacs/init.el` のいずれも無い場合だけコピーされます。`~/.emacs.d` があればその中の `init.el` へ、なければ `~/.config/emacs/init.el` へ配置し、配置先を出力します。初回作成前の既定値は生成されたテンプレートで変更でき、作成後は出力されたコピー先を編集します。
 
-scaffold は、常時稼働ホストへの接続と tmux セッションの維持に使えるサンプルを `.devcontainer/remote-host/` に生成します。
-
-- `specdojo-tmux.sh.sample`: 常時稼働ホストの `~/bin/specdojo-tmux.sh` などへコピーし、実行権限（`chmod +x`）を付与して使います。workspace のパスを渡して、SpecDojo が配布する本体スクリプト（`.specdojo/host/devcontainer-tmux.sh`）を呼び出す数行のラッパーです。本体スクリプトは `npx specdojo devcontainer host-script` で workspace へ書き出せます。
-- `ssh-config.sample`: 接続元端末の `~/.ssh/config` へ追加して使います。ホストへの通常接続エイリアスと、`RemoteCommand` と `RequestTTY force` で `specdojo-tmux.sh` を直接呼び出すエイリアス（`Host <host>-tmux`）を含みます。通常の接続（稼働中または停止中のコンテナ）では Node.js は不要（Docker のみ使用）です。コンテナ未作成時のみ Dev Container CLI が起動されます。
-
-本体スクリプト（`devcontainer-tmux.sh`）の対応 OS は macOS、Linux、Windows の WSL2 です。稼働中のコンテナがあればそのまま tmux へ入り、停止中のコンテナがあれば `docker start` で起動してから接続するため、通常の接続ではホスト側に Node.js は不要です。コンテナが存在しないときだけ `devcontainer up` を動かします。Dev Container CLI の場所は環境変数 `SPECDOJO_NODE_BIN` で上書きでき、mise を使う場合は shims のディレクトリ（例: `~/.local/share/mise/shims`）を設定します。指定がない場合は利用者のログインシェル（`"$SHELL" -lic`）経由で起動します。コンテナ内の作業ディレクトリはマウント情報から、実行ユーザーは `devcontainer.json` の `remoteUser` から自動で求めます。
-
-`devcontainer.json` の `appPort` や `forwardPorts` で開発サーバなどの公開ポートを設定している場合は、接続用エイリアスに `LocalForward` の行が含まれます。開発サーバのポートを増やしたときは、`~/.ssh/config` の tmux 接続用エイリアスにも `LocalForward <ポート> 127.0.0.1:<ポート>` を追加してください。
+tmux を含める構成（`--tmux`、または `recommended` 以上）では、マウス操作（`set -g mouse on`）、クリップボード（`set -g set-clipboard on`）、256 色（`set -g default-terminal "tmux-256color"` と `set -as terminal-overrides ',*:Tc'`）を設定した `.devcontainer/tmux.conf` を生成します。コンテナ作成時に `post-create.sh` がこのファイルを `~/.tmux.conf` へシンボリックリンク（`ln -sfn`）します。利用者が既に独自の `~/.tmux.conf`（シンボリックリンクでない通常ファイル）を持っている場合は上書きせず、既存の設定を保護します。
 
 生成される `devcontainer.json` は `remoteEnv` で `/home/node/.local/bin`（利用者が別の場合は `/home/<remoteUser>/.local/bin`）を `PATH` の先頭に追加するため、コンテナ作成後に開く端末や VS Code のターミナルでも `~/.local/bin` に入った Claude Code などの CLI がそのまま利用できます。また、`shutdownAction: "none"` を設定しているため、VS Code などのクライアントを切断したりウィンドウを閉じたりしてもコンテナが停止せず、tmux セッションやバックグラウンド処理を維持できます。
 
+#### 2.1.4. ホストを経由してコンテナへ接続する
+
+作業端末からコンテナ内の tmux へ直接入れるようにします。使うのは、scaffold が `.devcontainer/remote-host/` に生成するサンプルと、`host-script` が書き出す本体スクリプトです。対応するホストの OS は macOS、Linux、Windows の WSL2 です。
+
+1. 利用リポジトリで本体スクリプト（`.specdojo/host/devcontainer-tmux.sh`）を書き出します。ホスト以外で生成した場合は、`.devcontainer/` とともに commit し、常時稼働ホストの利用リポジトリへ取り込みます。
+
+   ```bash
+   npx specdojo devcontainer host-script
+   ```
+
+2. 常時稼働ホストの利用リポジトリで、本体スクリプトを呼び出すラッパーをコピーし、実行権限を付けます。コピーした `~/bin/specdojo-tmux.sh` の `workspace_dir` の既定値は、利用リポジトリの実際のパスへ書き換えます。
+
+   ```bash
+   mkdir -p ~/bin
+   cp .devcontainer/remote-host/specdojo-tmux.sh.sample ~/bin/specdojo-tmux.sh
+   chmod +x ~/bin/specdojo-tmux.sh
+   ```
+
+3. 作業端末の `~/.ssh/config` へ `.devcontainer/remote-host/ssh-config.sample` の内容を追加し、`<host>` と `<user>` を置き換えます。ホストへの通常の接続用と、tmux へ直接入る `<host>-tmux` の 2 つのエイリアスが入ります。
+4. 作業端末から接続します。コンテナ内の tmux セッション `specdojo` が開けば完了です。
+
+   ```bash
+   ssh <host>-tmux
+   ```
+
+本体スクリプトは、稼働中のコンテナにはそのまま入り、停止中なら `docker start` で起こします。どちらの場合もホスト側に Node.js は要りません。コンテナが無いときだけ、Dev Container CLI の `devcontainer up` を利用者のログインシェル（`"$SHELL" -lic`）経由で動かします。CLI が見つからない場合は、CLI と Node.js があるディレクトリをホスト側の環境変数 `SPECDOJO_NODE_BIN` に設定します。mise では shims のディレクトリ（例: `~/.local/share/mise/shims`）です。
+
+コンテナ内の作業ディレクトリはマウント情報から、実行ユーザーは `devcontainer.json` の `remoteUser` から自動で求めます。開発サーバなどのポートの転送は「入れ子のリモート接続でポート転送が届かない」を参照してください。
+
 ### 2.2. 生成した Dev Container をホストで実地確認する
 
-この節は SpecDojo 本体のリポジトリの開発者向けです（利用リポジトリには `tools/e2e/` がありません）。SpecDojo 本体の開発者は、Docker daemon と Dev Container CLI を利用できる Mac のホストで、次の E2E を実行できます。ホストとコンテナで `node_modules` を共有しているため `tsx` は使えません。スクリプトは Node の標準ライブラリだけを使っており、Node 22.18 以上（型を外して直接動かせる版）が必要です。
+この節は SpecDojo 本体のリポジトリの開発者向けです（利用リポジトリには `tools/e2e/` がありません）。Docker daemon と Dev Container CLI を利用できる Mac のホストで、次の E2E を実行できます。ホストとコンテナで `node_modules` を共有しているため `tsx` は使えません。スクリプトは Node の標準ライブラリだけを使っており、Node 22.18 以上（型を外して直接動かせる版）が必要です。
 
 ```bash
 node tools/e2e/devcontainer-host-e2e.ts
@@ -132,29 +156,36 @@ npm install --global @devcontainers/cli
 作業端末（任意の場所）
   └─ SSH（Tailscale などの到達手段）
        └─ 常時稼働ホスト
-            └─ tmux セッション
-                 └─ devcontainer
-                      └─ specdojo exec run / routine
+            └─ devcontainer
+                 ├─ tmux セッション
+                 │    └─ specdojo exec run（手動の実行）
+                 └─ cron
+                      └─ specdojo routine run --due（定期実行）
 ```
 
-要点は、**SpecDojo の実行を tmux セッションの中で開始する**ことです。SSH が切れても tmux のセッションは残り、再接続して同じ状態へ戻れます。
+要点は、**手動の実行をコンテナ内の tmux セッションの中で開始する**ことです。SSH が切れても tmux のセッションは残り、再接続して同じ状態へ戻れます。本書の手順と配布スクリプトは、tmux をコンテナ内だけで動かす前提です。ホスト側の tmux からさらに入ると二重になるため、重ねないでください。
 
 ## 4. 切断と再接続
 
 ### 4.1. セッションへ入る
 
-接続のたびに新規作成せず、既存があればそれへ入ります。
+作業端末から、「ホストを経由してコンテナへ接続する」で用意したエイリアスで入ります。再接続も同じコマンドです。
+
+```bash
+ssh <host>-tmux
+```
+
+エディタの統合ターミナルなど、すでにコンテナの中にいる場合は、次のコマンドで同じセッションへ入ります。`-A` は「あれば attach、なければ作成」です。
 
 ```bash
 tmux new-session -A -s specdojo
 ```
 
-`-A` は「あれば attach、なければ作成」です。セッション名を固定すると、複数端末から同じ場所へ戻れます。
-
 ### 4.2. 実行はセッションの中で始める
 
+コンテナ内の tmux セッションに入ってから実行します。
+
 ```bash
-tmux new-session -A -s specdojo
 npx specdojo exec run --project <project-id> --register <PJR-XXXX> --worktree
 ```
 
@@ -164,13 +195,14 @@ npx specdojo exec run --project <project-id> --register <PJR-XXXX> --worktree
 
 再接続しても、実行中だった処理が自動で再開されるわけではありません。
 
-| 対象                       | 再開方法                                                     |
-| -------------------------- | ------------------------------------------------------------ |
-| `exec run --worktree`      | `exec run --register <id> --resume --worktree`               |
-| agent CLI の対話セッション | CLI ごとの再開機能（会話履歴は各 CLI が保持する）            |
-| `routine`                  | 次の起動時刻を待つか、`routine run --id <id>` で明示実行する |
+| 対象                                         | 再開方法                                                                            |
+| -------------------------------------------- | ----------------------------------------------------------------------------------- |
+| 登録簿の項目（`exec run --register`）        | `exec run --project <project-id> --register <PJR-XXXX> --worktree --resume`         |
+| schedule のタスク（`--auto`・`--task` など） | `exec resume --project <project-id> --task <task-id>`                               |
+| agent CLI の対話セッション                   | CLI ごとの再開機能（会話履歴は各 CLI が保持する）                                   |
+| `routine`                                    | 次の起動時刻を待つか、`routine run --project <project-id> --id <id>` で明示実行する |
 
-`exec run` は worktree と pipeline の状態を保持するため、executor が完了していれば reporter 段だけを再開できます。
+登録簿の項目と schedule のタスクは、worktree モードで実行していれば worktree と pipeline の状態が残ります。executor が完了していれば、reporter 段から再開できます。再開できる条件は [[specdojo:exec-operation-guide|exec運用ガイド]] の「中断・訂正・再実行」を参照してください。
 
 ### 4.4. セッションが消える場合
 
@@ -182,17 +214,62 @@ npx specdojo exec run --project <project-id> --register <PJR-XXXX> --worktree
 | エディタの再接続         | 残る            |
 | コンテナの再起動・再作成 | **消える**      |
 
-コンテナを作り直す前に、実行中の処理がないことを確認します。
+コンテナを作り直す前に、実行中の処理がないことを確認します。定期実行の戻し方は「コンテナの再起動・再作成の後に戻す」を参照してください。
 
 ## 5. 定期実行
 
-`routine` はホスト側で動き続ける必要があります。cron を使う場合、実行環境の中で cron を動かし、コンテナ停止時に定期実行も止まることを前提にします。
+`routine` の CLI は常駐しないため、コンテナ内の cron から `routine run --due` を呼びます。コンテナが止まっている間は定期実行も止まります。取りこぼした実行枠（`missed_run`）と重複起動（`overlap`）の扱いは routine 定義で指定します。定義の書き方は [[specdojo:routine-operation-guide|routine運用ガイド]] を参照してください。
 
-```cron
-0 * * * * cd /path/to/project && npx specdojo routine run --due >> /var/log/specdojo-routine.log 2>&1
+### 5.1. cron を登録する
+
+cron を含む構成（`--cron`、または `--preset full`）で生成したコンテナの中で、一般利用者（`node`）のまま登録します。
+
+1. 登録内容を `.devcontainer/specdojo-routine.crontab` として保存します。scaffold は生成しないため、手で作ります。`<親名>` と `<リポジトリ名>` は実際の名前に置き換えます。
+
+   ```cron
+   PATH=/home/node/.local/bin:/usr/local/bin:/usr/bin:/bin
+   GIT_CONFIG_GLOBAL=/home/node/.config/git/config
+   CLAUDE_CONFIG_DIR=/home/node/.claude
+
+   0 * * * * cd /workspaces/<親名>/<リポジトリ名> && npx specdojo routine run --due >> logs/specdojo-routine.log 2>&1
+   ```
+
+   cron のジョブには端末の環境変数が渡りません。`npx` と agent の CLI が見つかる `PATH` と、`devcontainer.json` の `containerEnv` にある変数をここに書きます。`CLAUDE_CONFIG_DIR` は claude を使う場合だけ要ります。
+
+2. 利用リポジトリの最上位でログの置き場を作り、登録して cron を起動します。`logs/` は `.gitignore` に加えます。`/var/log` は一般利用者では書き込めず、ログを開けないと `routine run` も起動しないため使いません。
+
+   ```bash
+   mkdir -p logs
+   crontab .devcontainer/specdojo-routine.crontab
+   sudo service cron start
+   ```
+
+この手順は利用者の crontab を使うため、実行ユーザーの欄がありません。`crontab <ファイル>` は既存の登録を置き換えるので、ほかの登録がある場合は同じファイルにまとめます。routine運用ガイドの「devcontainerでのcron設定」は、SpecDojo のリポジトリ自身が使う `/etc/cron.d` 形式（実行ユーザーの欄がある）の例です。両方には登録しないでください。
+
+### 5.2. 動いていることを確かめる
+
+```bash
+# cron が動いているか
+sudo service cron status
+
+# 登録内容
+crontab -l
+
+# 今の時点で実行対象になる routine（実行も記録もしない）
+npx specdojo routine run --due --dry-run
+
+# 次の毎時 0 分を過ぎた後の出力（初回の実行前はファイルがない）
+tail -n 100 logs/specdojo-routine.log
 ```
 
-設定の詳細は [[specdojo:routine-operation-guide|routine運用ガイド]] を参照してください。取りこぼした実行枠の扱い（`missed_run`）と重複起動の扱い（`overlap`）は routine 定義で指定します。
+### 5.3. コンテナの再起動・再作成の後に戻す
+
+生成した構成が cron を起動するのは、VS Code などがコンテナへ接続したとき（`postAttachCommand`）です。接続用の本体スクリプトが停止中のコンテナを `docker start` で起こした場合は、tmux に入れても cron は止まったままです。コンテナ内で次の操作をし、「動いていることを確かめる」の手順で確認します。
+
+| 起きたこと       | コンテナ内で行う操作                                     |
+| ---------------- | -------------------------------------------------------- |
+| コンテナの再起動 | `sudo service cron start` を実行する                     |
+| コンテナの再作成 | 登録も消えるため、「cron を登録する」の手順 2 をやり直す |
 
 ## 6. 既知の制限
 
@@ -204,15 +281,13 @@ npx specdojo exec run --project <project-id> --register <PJR-XXXX> --worktree
 
 ```text
 # ~/.ssh/config
-Host <ホスト名>
+Host <host>-tmux
   LocalForward 5173 127.0.0.1:5173
 ```
 
-`LocalForward` は 1 行につき 1 ポートを転送します。開発サーバを複数使う場合は、公開したポートごとに 1 行ずつ書きます。`LocalForward` はその設定を持つ SSH 接続にだけ有効です。tmux セッションへ直接入る接続用のエントリを別に作っている場合は、そちら側へ設定します。この方式は SSH 接続が張られている間有効で、エディタの起動有無に依存しません。
+`LocalForward` は 1 行につき 1 ポートを転送し、その設定を持つ SSH 接続にだけ有効です。`devcontainer.json` に `appPort` や `forwardPorts` の設定がある場合、`ssh-config.sample` の `<host>-tmux` にはその行が入ります。後からポートを増やしたときは、公開したポートごとに 1 行ずつ手で追加します。この方式は SSH 接続が張られている間有効で、エディタの起動有無に依存しません。
 
 ### 6.2. 実行環境の起動に失敗する
-
-新方式では、稼働中または停止中のコンテナへの接続は Docker コマンドのみで行うためホスト側に Node.js は不要です。コンテナが存在しない初回起動時のみ、`devcontainer up` を動かします。
 
 SSH 経由の非対話シェル（`RemoteCommand` など）では、ログインシェルや対話端末で読み込まれる `~/.zshrc` などの `PATH` の設定が読み込まれず、Docker や起動用コマンドが見つからない場合があります。本体スクリプトは、最初に Docker を呼ぶ前に次の順序で実行ファイルを探します。
 
@@ -240,13 +315,13 @@ Docker が見つからない場合は、探索した場所と OS ごとの対処
 コンテナ未作成時の Dev Container CLI の探索は、接続元から次を実行して確認します。
 
 ```bash
-ssh <ホスト名> 'command -v devcontainer'
+ssh <host> 'command -v devcontainer'
 ```
 
-`devcontainer` が見つからない場合は、ホスト側の環境変数 `SPECDOJO_NODE_BIN` に Dev Container CLI や Node.js の bin ディレクトリを設定してください。mise を使う場合は shims のディレクトリ（例: `~/.local/share/mise/shims`）を指定します。詳細な `PATH` を確認する場合は次を実行します。
+見つからない場合の `SPECDOJO_NODE_BIN` の設定は「ホストを経由してコンテナへ接続する」を参照してください。詳細な `PATH` を確認する場合は次を実行します。
 
 ```bash
-ssh <ホスト名> 'printf "PATH=%s\n" "$PATH"; command -v node || true; command -v devcontainer || true'
+ssh <host> 'printf "PATH=%s\n" "$PATH"; command -v node || true; command -v devcontainer || true'
 ```
 
 ### 6.3. コンテナ内の端末で ~/.local/bin の CLI が見つからない
