@@ -1,3 +1,4 @@
+import { stripMarkdownCode } from "../shared/markdown-code.js";
 import {
   TICKET_HEADING,
   WORK_TABLE_NOTE_HEADERS,
@@ -19,7 +20,7 @@ export function splitTableRow(line: string): string[] {
 
 // インラインコードの `_TODO_` は記法の説明であり、未記入の目印ではない。
 function hasTodoMarker(cell: string): boolean {
-  return cell.replace(/`[^`]*`/g, "").includes("_TODO_");
+  return stripMarkdownCode(cell).includes("_TODO_");
 }
 
 export function isSeparatorRow(cells: string[]): boolean {
