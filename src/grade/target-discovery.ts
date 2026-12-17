@@ -20,8 +20,11 @@ import {
   loadGradePipelineStates,
 } from "./pipeline-state.js";
 import {
+  AUTHORING_STANDARD_SOURCE_KEY,
+  authoringStandardSourceHash,
   comparisonSourceKeys,
   createGradeSourceContext,
+  documentType,
   currentSourceHashes,
   dependencySourceKeys,
   gradedComparisonSources,
@@ -72,6 +75,14 @@ export function discoverGradeTargets(
   const hasKata = (opts.kata?.length ?? 0) > 0;
   if (opts.target !== "kata" && hasKata) throw new Error("--kata is only valid for kata");
   if (opts.paths?.length && hasKata) throw new Error("Use either --path or --kata");
+  if (opts.target !== "deliverable" && opts.docTypes !== undefined && opts.docTypes.length > 0)
+    throw new Error("--doc-type is only valid for deliverable");
+  if (opts.target !== "deliverable" && opts.standardChanged)
+    throw new Error("--standard-changed is only valid for deliverable");
+  const docTypes = new Set((opts.docTypes ?? []).map((type) => type.trim()).filter(Boolean));
+  // カタログから自動で選ぶときは、SpecDojo のメタ情報を持たない文書（例: カタログに載せた
+  // `.github/instructions/*.md`）を警告して飛ばし、残りを選ぶ。--path で明示した文書は止める。
+  const enumeratedDeliverables = opts.target === "deliverable" && !opts.paths?.length && !hasKata;
   let candidates: string[];
   if (opts.paths && opts.paths.length > 0) {
     candidates = opts.paths.map((path) => resolveSafeMarkdownPath(path, rootDir, opts.project));
@@ -124,7 +135,7 @@ export function discoverGradeTargets(
     .filter((path) => !isGeneratedGradeTarget(path, rootDir))
     .filter((path) => !isTrashedGradeTarget(path, rootDir))
     .filter((path) => {
-      if (!isYamlDocument(path)) return true;
+      if (!isYamlDocument(path) && !enumeratedDeliverables) return true;
       try {
         parseGradeDocument(readFileSync(path, "utf8"), relativePathFromRoot(path, rootDir));
         return true;
@@ -135,7 +146,15 @@ export function discoverGradeTargets(
     })
     .sort();
   if (unique.length === 0 && !opts.paths?.length && !hasKata) throw noTargetsError(opts.target);
+  const typed =
+    docTypes.size === 0
+      ? unique
+      : unique.filter((path) => {
+          const metadata = gradeDocumentMetadata(path, rootDir);
+          return docTypes.has(documentType(metadata)) && !isDeprecated(metadata);
+        });
   if (
+    !opts.standardChanged &&
     !opts.changedOnly &&
     !opts.dependencyChanged &&
     !opts.rulebookChanged &&
@@ -147,7 +166,7 @@ export function discoverGradeTargets(
     !opts.incomplete &&
     !opts.rubricOutdated
   ) {
-    return unique;
+    return typed;
   }
   const pipelineStates = opts.incomplete
     ? loadGradePipelineStates(opts.project, rootDir)
@@ -203,7 +222,7 @@ export function discoverGradeTargets(
     return undefined;
   }
 
-  return unique.filter((path) => {
+  return typed.filter((path) => {
     const rel = relativePathFromRoot(path, rootDir);
     const content = readFileSync(path, "utf8");
     const document = parseGradeDocument(content, rel);
@@ -254,8 +273,18 @@ export function discoverGradeTargets(
     }
 
     if (result === undefined) {
-      if (opts.dependencyChanged || opts.rulebookChanged) return false;
+      if (opts.dependencyChanged || opts.rulebookChanged || opts.standardChanged) return false;
       return true;
+    }
+
+    // 書き方の標準の内容が、評価の時点の記録（source_hashes の authoring-standard）と違う文書を選ぶ。
+    // 記録の無い結果（記録を始める前の評価）は鮮度を保証できないため変更として扱う。
+    if (opts.standardChanged) {
+      if (isDeprecated(document.data.specdojo)) return false;
+      const metadata = isRecord(document.data.specdojo) ? document.data.specdojo : {};
+      const current = authoringStandardSourceHash(path, metadata, sourceContext);
+      if (current === undefined) return false;
+      if (result.source_hashes?.[AUTHORING_STANDARD_SOURCE_KEY] === current) return false;
     }
 
     const docDate = new Date(result.graded_at).getTime();
@@ -291,6 +320,18 @@ export function discoverGradeTargets(
 
     return true;
   });
+}
+
+function gradeDocumentMetadata(path: string, rootDir: string): Record<string, unknown> {
+  const document = parseGradeDocument(
+    readFileSync(path, "utf8"),
+    relativePathFromRoot(path, rootDir),
+  );
+  return isRecord(document.data.specdojo) ? document.data.specdojo : {};
+}
+
+function isDeprecated(metadata: unknown): boolean {
+  return isRecord(metadata) && metadata.status === "deprecated";
 }
 
 function currentGradeRubricId(viewpoints: ReviewViewpointsDoc | undefined): string {
@@ -378,13 +419,21 @@ function matchesParsedGradeTargetFilters(
     filters.dependencyChanged ||
     filters.rulebookChanged ||
     filters.unreviewed ||
-    filters.rubricOutdated
+    filters.rubricOutdated ||
+    filters.standardChanged
   ) {
     throw new Error(
-      "dependencyChanged, rulebookChanged, unreviewed, rubricOutdated cannot be evaluated individually without context",
+      "dependencyChanged, rulebookChanged, unreviewed, rubricOutdated, standardChanged cannot be evaluated individually without context",
     );
   }
   const specdojo = document.data.specdojo as Record<string, unknown>;
+  const docTypes = (filters.docTypes ?? []).map((type) => type.trim()).filter(Boolean);
+  if (
+    docTypes.length > 0 &&
+    (!docTypes.includes(documentType(specdojo)) || isDeprecated(specdojo))
+  ) {
+    return false;
+  }
   const grade = isRecord(specdojo.grade) ? specdojo.grade : undefined;
   if (filters.incomplete && !incomplete) return false;
   if (filters.ungraded && grade !== undefined) return false;
