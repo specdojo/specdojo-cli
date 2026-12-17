@@ -9,15 +9,15 @@ specdojo:
 
 Exec Configuration Guide
 
-SpecDojo のエージェント実行は、`sch-strategy-<track>.yaml` の phase に作業要件を定義し、`.specdojo/agent-members.yaml` のエージェント定義から実行者を選択します。人間の名簿は project ごとの `pm-members.yaml`、レートリミットなどの共通実行ポリシーは `exec-defaults.yaml` に分離します。
+SpecDojo の agent 実行は、`sch-strategy-<track>.yaml` の phase に作業要件を定義し、`.specdojo/agent-members.yaml` の agent 定義から実行者を選択します。人間の名簿は project ごとの `pm-members.yaml`、レートリミットなどの共通実行ポリシーは `exec-defaults.yaml` に分離します。
 
 **対象読者**
 
-- エージェント選択、provider、権限、リトライなどの exec 設定を設計・変更する運用者
+- agent の選択、provider、権限、リトライなどの exec 設定を設計・変更する運用者
 
 **この文書で分かること**
 
-- Schedule・メンバー・exec 共通設定の責務分担、エージェント解決、権限設定、設定変更手順
+- Schedule・メンバー・exec 共通設定の責務分担、agent の解決、権限設定、設定変更手順
 
 **次に読む文書**
 
@@ -25,13 +25,14 @@ SpecDojo のエージェント実行は、`sch-strategy-<track>.yaml` の phase 
 
 初回設定では、すべての章を読む必要はありません。
 
-| 目的                                   | 読む章                                                                                           |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| agentを1件動かす                       | `設定ファイルの分担`、`phase の実行要件`、`エージェントの定義`、`provider 設定の配布と scaffold` |
-| rate limit・並列数を調整する           | `実行フロー`、`exec-defaults`                                                                    |
-| executor / reporter pipelineを構成する | `executor / reporter pipeline の構成`                                                            |
-| 無人実行の権限境界を確認する           | `agent 権限とプロンプトインジェクション対策`                                                     |
-| 既存設定を変更する                     | `変更手順`                                                                                       |
+| 目的                                     | 読む章                                                                                                            |
+| ---------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| agentを1件動かす                         | `設定ファイルの分担`、`phase の実行要件`、`エージェントの定義`、`exec-defaults`、`provider 設定の配布と scaffold` |
+| rate limit・並列数・時間の上限を調整する | `実行フロー`、`run 全体の設定`、`provider ごとの設定`                                                             |
+| 親検証を選ぶ                             | `project ごとの親検証の追加と除外`、`親検証の設定`                                                                |
+| executor / reporter pipelineを構成する   | `executor / reporter pipeline の構成`                                                                             |
+| 無人実行の権限境界を確認する             | `agent 権限とプロンプトインジェクション対策`                                                                      |
+| 既存設定を変更する                       | `変更手順`                                                                                                        |
 
 ## 1. 設定ファイルの分担
 
@@ -167,7 +168,9 @@ phase の by-name agent や `--executor-by` / `--reporter-by` で指名した ag
 
 手動 CLI の busy 時既定は `--if-busy fail` です。必要に応じて `wait` または `skip` を明示します。routine は待機で cron worker を占有しないよう常に `--if-busy skip` を渡し、再試行は次回の cron tick に委ねます。
 
-自動選択で rate limit を検知したら、まず待機なしで次の優先順 agent に切り替えて再実行します（次候補は別アカウント/プロバイダ想定）。全候補が rate limit の場合のみ `rate_limit_policy.on_critical.retry` の wait+backoff で再パスを行い、`max_attempts` 回（初回パスを 1 回目として数える）まで繰り返します。phase の `agent` で指名した場合は候補がその1件に固定されるため、別 agent へは切り替えません。この再試行は critical / non-critical を問わず全タスクに適用します。
+自動選択で rate limit を検知したら、まず待機なしで次の優先順 agent に切り替えて再実行します（次候補は別アカウント/プロバイダ想定）。全候補が rate limit の場合のみ `rate_limit_policy.on_critical.retry` の wait+backoff で再パスを行い、`max_attempts` 回（初回パスを 1 回目として数える）まで繰り返します。この再試行は critical / non-critical を問わず全タスクに適用します。
+
+phase の `agent` や CLI で agent を指名した場合は、候補がその 1 件に固定され、上の切り替えと再パスは行いません。既定（`stop`）では停止し、`wait` または `fallback` を選んだ場合だけ、「エージェントの定義」に示した `--on-rate-limit` の動作に従います。
 
 `rate_limit_policy.on_non_critical.action: skip` は既存 schema との互換用の必須項目で、実行時には参照しません。設定しても非クリティカルタスクをスキップしません。既存の設定ではこの項目を残してください。provider 別の `rate_limit_policy` にも同じ扱いを適用します。
 
@@ -243,6 +246,10 @@ rate_limit_policy:
     on_exhausted: block
 ```
 
+`wait` の待機中は、同一 worktree と register / pipeline の状態を別 run から保護するため project の実行ロックを保持します。register worktree の `--join` 実行は共有枠の範囲で引き続き動作できます。wait / fallback の再開時刻と切替元・切替先は pipeline state と executor evidence に記録されます。
+
+### 5.1. project ごとの親検証の追加と除外
+
 複数 project が同じ `exec-defaults.yaml` を参照し、一部の project だけに親検証を足す場合は、`.specdojo/specdojo.config.json` の `projects.<id>.run.parent_validations` を使います。この配列は共有 defaults の `pipeline.parent_validations` を置き換えず、その後ろへ指定順に追加されます。
 
 ```json
@@ -297,9 +304,7 @@ rate_limit_policy:
 
 除外の要素も ID または `{ id, repo }` です。ID だけなら `repo: project` と同じで、同じ ID のプロダクトリポジトリ向け検証は除外しません。除外先は共有一覧に存在する ID と実行先の組に限り、project の追加一覧からは除外しません。未知の ID、不正な要素、共有一覧に存在しない組の除外、除外一覧内または最終一覧内の組の重複は、agent 起動前に設定エラーになります。除外前の共有一覧自体も検証するため、除外で不正な共有設定を隠すことはできません。除外した組を追加一覧で末尾に戻すことはできます。
 
-`wait` の待機中は、同一 worktree と register / pipeline の状態を別 run から保護するため project の実行ロックを保持します。register worktree の `--join` 実行は共有枠の範囲で引き続き動作できます。wait / fallback の再開時刻と切替元・切替先は pipeline state と executor evidence に記録されます。
-
-### 5.1. register の難易度別振り分け
+### 5.2. register の難易度別振り分け
 
 `routing` は、個票の `difficulty`（`hard` / `medium` / `easy`）ごとに register pipeline の executor・reporter と、指名した agent が rate limit になったときの扱いを定義します。
 
@@ -333,19 +338,40 @@ routing:
 
 `specdojo init --exec` は、選択した provider の member に合わせて 3 段階の表を生成します。provider を複数選んだ場合は、後続 provider の executor / reporter を fallback の例にも使います。
 
-`connection_error_detection` は、provider API やローカル LLM へ接続できない失敗を `rate_limit_detection` と同じ終了コード・出力パターンの仕組みで検出します。`--fallback-executor-by` / `--fallback-reporter-by` または `rate_limit_policy.pinned` の対応する fallback があれば、`--on-rate-limit` の値とは独立して代替 agent へ1回だけ切り替えます。fallback が無い場合は通常の agent 失敗として停止します。接続エラーでは同じ agent の `wait` は行いません。切替原因は pipeline state・executor evidence・result に記録されます。文言は provider ごとに異なるため、`providers.<provider>.connection_error_detection` へ置くことを推奨します。
+#### 5.2.1. register の実行場所
 
-`test-integration` は組み込み許可リストで `npm run test:integration` へ解決されます。設定や executor evidence に command・引数を書くことはできません。未知 ID、重複 ID は agent 起動前の設定エラーになります。親 runner は `shell: false` の固定 argv で実行し、現時点で許可される ID は `validate-schema`、`typecheck`、`test-unit`、`test-integration`、`lint-ts`、`lint-fm`、`lint-md`、`lint-fm-changed`、`lint-md-changed`、`test-docs`、`lint-mermaid`、`lint-d2`、`build`、`format-check` の 14 個です。正本は `src/exec/parent-validation.ts` の `ParentValidationId` です。
+`run.register_execution` は、`exec run --register` の既定の実行場所です。`worktree` または `in-place` を指定します。省略時は既存リポジトリとの互換性のため `in-place` です。CLI の `--worktree` / `--in-place` は設定を上書きし、同時指定はエラーになります。
 
-`typecheck`（`npm run typecheck`）は Vitest と異なり型検査を行うため、executor が残した TypeScript の型エラーを検出します。Vitest は型検査を行わないため、`typecheck` を親検証に含めないと型エラーは test-unit を通過して統合時の pre-commit hook で初めて失敗するため、既定では `test-unit` の前に置いて早めに止めます（PJR-W66B）。
+#### 5.2.2. 統合後の review と自動 close
 
-`lint-ts`（`npm run lint:ts`）、`lint-fm`（`npm run lint:fm`）、`lint-md`（`npm run lint:md`）は、executor が残した ESLint・frontmatter・Markdown の lint エラーを agent の段階で検出します。指定しない場合、これらのエラーは統合後の `npm run check` まで持ち越されます（PJR-K1Z5）。
+`run.register_post_review` は、register の worktree 統合後に読み取り専用 review pipeline を実行し、todo / issue を verdict に応じて自動 close または `waiting` へ遷移するかを指定する boolean です。既定は `false` です。CLI の `--post-review` でもその run だけ有効にできます。review executor の既定は `claude-expert-review-executor` で、`--review-by` が優先されます。詳しい判定と、runner 自身を変更した項目を自動 close しない規則は [[specdojo:exec-operation-guide|exec運用ガイド]] を参照してください。
 
-`lint-mermaid`（`npm run lint:mermaid`）は、Markdown の Mermaid の図の構文エラーを統合前に検出します。markdownlint と remark は図の中身を検査しないため、図の構文エラーは `docs:build` まで分かりません。利用するリポジトリに `lint:mermaid` script と、検査に使う Mermaid の依存が必要です。
+### 5.3. 親検証の設定
 
-`lint-d2`（`npm run lint:d2`）は D2 の構文を検査します。利用するリポジトリに `lint:d2` script（本リポジトリの実装は `node tools/lint-d2.mjs`）、docs-site の依存、および PATH 上に D2 CLI v0.9.0 が必要です。`pipeline.parent_validations` に `lint-d2` を追加して有効にします。CLI の未導入・版違いは未検査として失敗します。
+親検証は、executor の sandbox の外で親 runner が実行する検証です。executor の成功後・reporter の起動前に、`pipeline.parent_validations` に並べた ID の検証を実行します。
 
-`build`（`npm run build`）と `format-check`（`npm run format:check`）は、別リポジトリ構成でプロダクトリポジトリのビルド確認とコード整形確認を親 runner で実行するために使います。agent の sandbox 内で npm を実行できない環境でも、統合前にビルドと整形の検査を自動化できます（PJR-NS8Y）。
+#### 5.3.1. 指定できる ID
+
+ID は組み込みの許可リストで固定のコマンドへ解決され、親 runner が `shell: false` の固定 argv で実行します。設定や executor evidence に command・引数を書くことはできません。未知の ID と重複した ID は、agent 起動前の設定エラーになります。許可される ID は次の 14 個で、正本は `src/exec/parent-validation.ts` の `ParentValidationId` です。
+
+| ID                 | コマンド                   | 検査の内容と前提                                                                                                                                            |
+| ------------------ | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `validate-schema`  | `npm run validate:schema`  | schema 検証                                                                                                                                                 |
+| `typecheck`        | `npm run typecheck`        | TypeScript の型検査。Vitest は型検査を行わない。指定しないと、型エラーは統合時の pre-commit hook まで見つからない。早めに止めるため、`test-unit` の前に置く |
+| `test-unit`        | `npm run test:unit`        | 単体テスト                                                                                                                                                  |
+| `test-integration` | `npm run test:integration` | 統合テスト                                                                                                                                                  |
+| `test-docs`        | `npm run test:docs`        | `docs/ja/specdojo/**`・`docs/specdojo/**` の実際の文書を読むテストだけ                                                                                      |
+| `lint-ts`          | `npm run lint:ts`          | ESLint。`lint-fm`・`lint-md` と同じく、指定しないとエラーは統合後の `npm run check` まで持ち越される                                                        |
+| `lint-fm`          | `npm run lint:fm`          | frontmatter の lint                                                                                                                                         |
+| `lint-md`          | `npm run lint:md`          | Markdown の lint                                                                                                                                            |
+| `lint-fm-changed`  | `npm run lint:fm:changed`  | 作業ツリーで変えた Markdown だけの frontmatter の lint                                                                                                      |
+| `lint-md-changed`  | `npm run lint:md:changed`  | 作業ツリーで変えた Markdown だけの lint                                                                                                                     |
+| `lint-mermaid`     | `npm run lint:mermaid`     | Mermaid の図の構文。markdownlint と remark は図の中身を検査しない。検査に使う Mermaid の依存が必要                                                          |
+| `lint-d2`          | `npm run lint:d2`          | D2 の構文。docs-site の依存と、PATH 上の D2 CLI v0.9.0 が必要。CLI の未導入・版違いは未検査として失敗する                                                   |
+| `build`            | `npm run build`            | ビルドの確認。agent の sandbox 内で npm を実行できない環境でも、統合前に確かめられる                                                                        |
+| `format-check`     | `npm run format:check`     | コード整形の確認。用途は `build` と同じ                                                                                                                     |
+
+#### 5.3.2. 検証を実行するリポジトリ
 
 `specdojo.config.json` の project に `repos` を宣言した別リポジトリ構成では、`pipeline.parent_validations` の要素に `{ id, repo }` を書き、検証を実行するリポジトリを割り当てられます（PJR-V96B）。ID だけの要素はプロジェクトリポジトリで実行します。`repo` には、プロジェクトリポジトリを表す `project` か、`repos` で宣言したプロダクトリポジトリの名前を書きます。
 
@@ -360,12 +386,14 @@ pipeline:
 ```
 
 - 親 runner は、割り当てたリポジトリの task worktree（`<worktree_base>/<task-id>/<repo>/`）を `cwd` にして検証を実行します。そのリポジトリに変更が無くても省略しません。統合先の破損を検出するためです。
-- evidence の runner 検証には `repo` を記録します。記録するのは、task がプロダクトリポジトリを持つ場合か、要素が `{ id, repo }` の場合です。`repos` を持たない project で ID だけを書いた場合、evidence と実行場所は従来と同じです。
-- executor がプロダクトリポジトリの検証を `not_run` または `not_applicable` として報告するときは、`npm --prefix <repo> run <script>`、`<repo>:<path>`、または `$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}` のように対象リポジトリをコマンドへ含めます。runner はコマンドとリポジトリの組で照合し、同じリポジトリに割り当てた同一コマンドの親検証が成功した場合だけ、executor の報告を無視して親検証を正とします。別のプロダクトリポジトリや project リポジトリでの成功は代用しません。
+- evidence の親検証の結果には `repo` を記録します。記録するのは、task がプロダクトリポジトリを持つ場合か、要素が `{ id, repo }` の場合です。`repos` を持たない project で ID だけを書いた場合、evidence と実行場所は従来と同じです。
+- executor がプロダクトリポジトリの検証を `not_run` または `not_applicable` として報告するときは、`npm --prefix <repo> run <script>`、`<repo>:<path>`、または `$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}` のように対象リポジトリをコマンドへ含めます。runner はコマンドとリポジトリの組で照合し、別のリポジトリでの成功は代用しません（「検証結果の判定」を参照）。
 - ログと block 理由では、プロダクトリポジトリの検証を `<repo>:<id>`（例: `app2:test-unit`）と表示します。
 - task の worktree が無いリポジトリへ割り当てた検証は、コマンドを起動せずに `failed` になります。`repos` に無い名前を書いた場合も同じです。
 - 同じ `id` と `repo` の組の重複、`id`・`repo` 以外のキー、`repo` の無いオブジェクトは、agent 起動前の設定エラーになります。
 - 実行するコマンドは、どのリポジトリでも ID ごとの固定 argv です（例: `test-unit` は `npm run test:unit`）。リポジトリ別に command や npm script 名を指定する手段は設けません。プロダクトリポジトリの npm script 名が異なる場合は、プロダクト側の `package.json` に許可リストと同じ名前の script（`test:unit` など）を用意してください。用意できない検証は、そのリポジトリへ割り当てないでください。script が無いまま割り当てると、`npm run` が失敗して親検証は `failed` になります。
+
+#### 5.3.3. 変更に応じた検証の選び方
 
 要素に `paths` を書くと、変更の種類で検証を選べます（PJR-T01P）。親 runner は executor が変えたファイルを `paths` の glob（`**`・`*`・`?`・`{a,b}`、割り当てたリポジトリからの相対）と照らし、合うファイルが無ければ検証を流さず `not_applicable` として記録します。`not_applicable` は失敗として扱わず、executor が同じ検証を `not_run` と報告していても block しません。次の場合は `paths` があっても流します。
 
@@ -386,8 +414,8 @@ pipeline:
 
 文書だけを変えた run の検証は、次の ID で軽くできます（PJR-50RQ）。
 
-- `lint-md-changed`（`npm run lint:md:changed`）と `lint-fm-changed`（`npm run lint:fm:changed`）は、作業ツリーで変えた Markdown だけに lint を流します。範囲は統合の commit の hook と同じです。変更が無ければ何もせず成功します。設定や lint の規則のファイルを変えた run では、`paths` を付けた全体の `lint-md` / `lint-fm` も併せて流します。
-- `test-docs`（`npm run test:docs`）は、`docs/ja/specdojo/**`・`docs/specdojo/**` の実際の文書を読むテストだけを流します。`test-unit` と `test-integration` の `paths` から文書を外し、文書だけの変更ではこの検証を流します。
+- `lint-md-changed` と `lint-fm-changed` の範囲は、統合の commit の hook と同じです。変更が無ければ何もせず成功します。設定や lint の規則のファイルを変えた run では、`paths` を付けた全体の `lint-md` / `lint-fm` も併せて流します。
+- `test-docs` を使う場合は、`test-unit` と `test-integration` の `paths` から文書を外し、文書だけの変更ではこの検証を流します。
 
 ```yaml
 pipeline:
@@ -419,7 +447,9 @@ pipeline:
 
 `related: true` は統合の前の確認を速くするためのもので、全件の代わりにはなりません。全件を流す時機（夜間・リリースの前）と失敗したときの直し方は、[[specdojo:exec-operation-guide|exec運用ガイド]] の「executor / reporter pipelineの実行と復旧」を正本とします。
 
-`pipeline.commit_hook_skips` は、runner の統合の commit で流し直さない Git hook（lefthook のコマンド名）を宣言します。`covered_by` に並べた親の検証がその run ですべて `passed` のときだけ、commit を `LEFTHOOK_EXCLUDE` 付きで実行します。`not_applicable` や失敗した検証は代わりにならないため、その場合は hook を流します。人が手で commit するときの hook は変わりません。
+### 5.4. 統合と result の作成の設定
+
+`pipeline.commit_hook_skips` は、runner の統合の commit で流し直さない Git hook（lefthook のコマンド名）を宣言します。`covered_by` に並べた親検証がその run ですべて `passed` のときだけ、commit を `LEFTHOOK_EXCLUDE` 付きで実行します。`not_applicable` や失敗した検証は代わりにならないため、その場合は hook を流します。人が手で commit するときの hook は変わりません。
 
 ```yaml
 pipeline:
@@ -428,13 +458,20 @@ pipeline:
     - { hook: test, covered_by: [test-unit, test-integration] }
 ```
 
+`pipeline.post_integration` は、worktree 実行の統合の commit の後に親 runner が流す処理を `{ id, paths }` で指定します。ID は固定の許可リストで、現在は `build-dist`（`npm run build`）だけです。未知の ID、`paths` の欠落・空・空文字、`command` / `args` / `repo` などの余分な項目、ID の重複は設定の読み込みで拒否します。処理は統合の commit の差分が `paths` に当たるときだけ、exec のロックを持ったまま流すため、同時に流れる run の統合と重なりません。失敗しても統合は戻さず、`dist/.specdojo-build-failed` を置いて次の `exec` を dist-freshness の判定で止めます。結果は run の記録の `post-integration.log` に `passed` / `failed` / `skipped`（`paths` に当たらない）として残ります。
+
+```yaml
+pipeline:
+  post_integration:
+    - id: build-dist
+      paths: ["src/**", "tsconfig*.json"]
+```
+
 `pipeline.mechanical_result` を `true` にすると、edit result を reporter の agent を起動せずに runner が作ります。対象は、結果が完了で executor が `final_message` を返した edit だけです。実施内容は `final_message` の各行で、進め方には runner が作ったことを書きます。review、block、描画の失敗は従来どおり reporter が書きます。既定は `false` です。
 
-`run.register_execution` は、`exec run --register` の既定の実行場所です。`worktree` または `in-place` を指定します。省略時は既存リポジトリとの互換性のため `in-place` です。CLI の `--worktree` / `--in-place` は設定を上書きし、同時指定はエラーになります。
+### 5.5. run 全体の設定
 
 `run.grade_execution` は、`grade run` の既定の実行場所です。`run.register_execution` と同じく `worktree` または `in-place` を指定し、省略時は従来どおり `in-place` です。CLI の `--worktree` / `--in-place` が設定を上書きします。`worktree` では、結果を専用の worktree のブランチへ commit し、run の最後に現在のブランチへ 1 回で取り込むため、流している間も作業ツリーが clean のまま保たれます。exec の worktree の中で動く入口（review 前の grade、`job-grade-kata`・`job-grade-deliverable`）は `--in-place` を明示しており、この設定に影響されません。取り込みの詳細は [[specdojo:command-reference|CLI コマンドリファレンス]] の `grade run` を参照してください。
-
-`run.register_post_review` は、register の worktree 統合後に読み取り専用 review pipeline を実行し、todo / issue を verdict に応じて自動 close または `waiting` へ遷移するかを指定する boolean です。既定は `false` です。CLI の `--post-review` でもその run だけ有効にできます。review executor の既定は `claude-expert-review-executor` で、`--review-by` が優先されます。詳しい判定と、runner 自身を変更した項目を自動 close しない規則は [[specdojo:exec-operation-guide|exec運用ガイド]] を参照してください。
 
 `run.max_concurrent_runs` は、同じ project で同時に動かせる `exec run` プロセスの数の上限です。最初の run と、register の worktree 実行へ `--join` で合流する run の合計で数えます。正の整数だけを指定でき、省略時や不正な値の場合は `4` です。`1` を指定すると `--join` は無効になります。現在の使用数は `exec slots --project <project-id>` で確認できます。
 
@@ -443,6 +480,8 @@ pipeline:
 `pipeline.parent_validation_concurrency` は、1 つの `exec run` プロセスの中で親検証を同時に実行できる項目数の上限です。正の整数だけを指定でき、省略時は `1` です。`--parallel` で複数項目を並行実行しても、親検証は項目単位で 1 本ずつ直列に実行されます。vitest は検証ごとに複数の worker を起動するため、検証が重なるとコンテナの負荷で成果物と無関係なタイムアウトが起きます。これを防ぐための既定値です（PJR-3HHW）。制限の対象は親検証だけで、executor と reporter は `--parallel` のとおり並行に動きます。空きを待つ項目は `Waiting for parent validation slot: <項目> (<検証 ID>); running: <実行中の項目>` をログへ出力し、枠を得たときに `Parent validation slot acquired: <項目>` を出力します。
 
 この直列化は、同じ `exec run` プロセス内の全経路に適用されます。対象は executor 成功後の検証、reporter 再開前の検証の再実行、`exec trial` の検証です。同じ project の `exec run` は `exec-run.lock` によって run 全体で排他されるため、通常は別プロセスの検証が重なることはありません。register の worktree 実行へ `--join` で合流した run どうしは並行して動くため、`exec-run.lock` または合流の枠を取得したプロセスは、同じ上限の枠を `exec/.locks/parent-validation/` にも取得します。これにより、合流した run を跨いでも親検証は `parent_validation_concurrency` 本までに抑えられます（PJR-4HBG）。別プロセスの枠を待つ項目は `Waiting for parent validation slot held by another exec run: <項目> (<検証 ID>)` をログへ出力します。枠は heartbeat 付きのロックで、プロセスが異常終了した場合は heartbeat が止まってから 30 秒で stale とみなされ、後続の run が奪取します。このため、解放漏れで無関係な run が止まり続けることはありません。別 project の run を同時に起動した場合は、ロックの配置が異なるため、互いの検証が重なり得ます。executor が sandbox 内で実行する検証は runner の管理外です。このため、vitest を使う `test-unit` / `test-integration` は `parent_validations` へ寄せ、executor には実行させません。
+
+### 5.6. provider ごとの設定
 
 provider ごとに挙動が異なる設定は `providers.<provider>` に置きます。各キーは対応するグローバル値を完全に置き換え、未指定のキーはグローバル値にフォールバックします。`<provider>` は `.specdojo/agent-members.yaml` の member の `provider` に対応します。指定できるキーは次のとおりです。
 
@@ -485,6 +524,8 @@ providers:
 
 Claude Code と OpenCode は、member の identity と `--agent` で選ぶ役割定義を分けます。実体 member の `model` は `{model}` へ、`command_params` の `agent` は `{agent}` へ展開し、同じ役割ファイルを複数モデルで共有します。edit / review / report は `by_mode`、expert や grade のように mode だけで一意に決まらない役割は `by_proficiency` または `by_nickname` で `agent` を上書きします。
 
+`connection_error_detection` は、provider API やローカル LLM へ接続できない失敗を `rate_limit_detection` と同じ終了コード・出力パターンの仕組みで検出します。`--fallback-executor-by` / `--fallback-reporter-by` または `rate_limit_policy.pinned` の対応する fallback があれば、`--on-rate-limit` の値とは独立して代替 agent へ1回だけ切り替えます。fallback が無い場合は通常の agent 失敗として停止します。接続エラーでは同じ agent の `wait` は行いません。切替原因は pipeline state・executor evidence・result に記録されます。文言は provider ごとに異なるため、`providers.<provider>.connection_error_detection` へ置くことを推奨します。
+
 `max_concurrency` は、同一ホストの単一モデルを共有する provider（例: ローカル Ollama の `opencode`）が複数同時起動でメモリ競合・モデルロード待ちにより不安定になるのを防ぐために使います。グローバルな `--parallel` を下げずに、その provider だけを直列化できます。register の並列 pipeline では executor と reporter の各 stage が個別に枠を取得するため、別 provider の executor を並列化しつつ、同一 provider の reporter だけを直列化できます。
 
 ```yaml
@@ -503,7 +544,7 @@ providers:
     agent_timeout_seconds: 7200
 ```
 
-### 5.2. 見張りの手当て
+### 5.7. 見張りの手当て
 
 `watch` は、`orchestrator watch-scan` が分けた止まりの種類ごとに打つ手当てを選びます。どの手当ても既定は `none` で、`watch` を書かなければ見張りは記録と報告だけを行います。判断が要るもの・中断・分けられなかったものには、設定に関係なく手を打ちません。手当ての動きと記録は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「止まった実行に手当てを打つ」を正本とします。
 
@@ -530,14 +571,14 @@ watch:
 | `remedies.usage_limit.fallback_*_by`       | 代わりの executor・reporter の nickname。`fallback` では少なくとも一方が要る。`wait` で書くと、長い上限のときだけ替える |
 | `remedies.usage_limit.switch_after`        | `wait` で解除の時刻がこれより先なら、claim を取り消して代わりの agent で流し直す。既定 `12h`                            |
 | `remedies.usage_limit.unknown_resume_wait` | 解除の時刻が読めないとき、止まった時刻からこれだけ待つ。既定 `1h`                                                       |
-| `remedies.load_timeout.action`             | `rerun` は止まった段から再開し、失敗した親の検証を流し直す                                                              |
+| `remedies.load_timeout.action`             | `rerun` は止まった段から再開し、失敗した親検証を流し直す                                                                |
 | `remedies.needs_target_sync.action`        | `sync` は worktree を統合先に同期してから再開する                                                                       |
 | `max_attempts`                             | 同じ対象に `attempt_window` の間に打つ手当ての上限。達したら手当てを止める。既定 `3`                                    |
 | `attempt_window`                           | 回数を数える期間。既定 `24h`                                                                                            |
 
 期間は `<正の整数><m|h|d>` で書きます。不正な値は `exec run` などが exec-defaults を読む時点でエラーになります。
 
-### 5.3. 判断が要る止まりの診断
+### 5.8. 判断が要る止まりの診断
 
 `watch.diagnosis.by` に読み取り専用の診断用 member（`mode: review`）を指定すると、`needs_decision` の止まりについて診断と次の手の案を依頼します。省略時は起動しません。起動コマンドは通常の名簿と provider の `command_template`・`command_params`（または member の `command`）から解決します。
 
@@ -669,62 +710,103 @@ specdojo exec run --project <project-id> --task <task-id> \
 
 ### 6.3. evidence とログの引き渡し方針
 
-executor の出力は、そのまま reporter へ渡さずに run 単位の evidence へ整形して保存します。保存先は `<execution_path>/runs/<出どころ>/<項目 ID>/<run ID>/` です。
+executor の出力は、そのまま reporter へ渡さずに run 単位の evidence へ整形して保存します。保存先とファイルごとの内容は、[[specdojo:exec-operation-guide|exec運用ガイド]] の「executor / reporter pipelineの実行と復旧」を正本とします。失敗した親検証の stdout / stderr は、同じディレクトリの `parent-validation-attempt-<n>-<id>.log` に残ります。
 
-| ファイル                                                              | 内容                                                                                                    |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `evidence.json`                                                       | stage の実行結果、変更ファイル一覧、diff サマリ、検証結果、最終メッセージ、申し送り、失敗理由、ログ参照 |
-| `executor.log`                                                        | executor の標準出力・標準エラーの抜粋（人が調査するための参照先）                                       |
-| `reporter-attempt-<n>.stdout.log` / `reporter-attempt-<n>.stderr.log` | 失敗した reporter の形式試行ごとの stdout / stderr（秘匿処理後の生出力）                                |
-| `parent-validation-attempt-<n>-<id>.log`                              | 失敗した親検証の stdout / stderr（秘匿処理後の出力）                                                    |
-| `pipeline-state.json`                                                 | executor / reporter の状態・actor・試行回数・成果物参照                                                 |
-
-引き渡しの方針は次のとおりです。
+#### 6.3.1. reporter へ渡す情報
 
 - reporter へ渡すのは、plan と `evidence.json` の内容と出力 JSON Schema だけです。ログ本文・生 diff は渡しません。runner の判定は reporter 専用の `runner_context` で渡します。`runner_managed_attempt_changes` は executor の試行中に実際に変わった runner 管理記録のパスと状態で、reporter は executor の最終メッセージがその変更に触れたのに `changed_files` にないという理由だけで確認を求めません。`mechanically_not_applicable` は runner が適用外と確定した検証で、reporter は同じ検証の実行を申し送りで求めません。
 - ログは `evidence.json` の `log_refs` に参照（パス・バイト数・切り詰めの有無）としてだけ現れます。ログ本文を読むのは人です。
+
+#### 6.3.2. ログの保存と秘匿
+
+- executor と reporter の stderr は、終了コードによらず実行の記録に残します。executor の stderr は stdout と合わせて `executor.log` に、成功した reporter の stderr は空でない回だけ `reporter-attempt-<n>.stderr.log` に、evidence と同じ秘匿処理と大きさの上限を適用して保存します。
 - 保存前に上限を適用します。`executor.log` は全体で 64KiB、失敗した reporter のログは stdout / stderr の各ファイルを 64KiB とします。失敗した親検証は stdout / stderr をそれぞれ 1MiB まで取得し、両方を 1 つのログへ保存します。1MiB を超えたストリームは先頭と末尾を残して中間を省略します。最終メッセージと diff サマリは各 4,000 文字、検証結果は 50 件、変更ファイルは 1,000 件までです。超過分を切り詰めた事実は `log_refs.truncated` に残します。
 - 保存前に秘匿値を伏せ字化します。対象は `Bearer`、OpenAI・Anthropic・GitHub（fine-grained を含む）・AWS・Google・Slack のキーやトークン、JWT、秘密鍵の PEM ブロック全体、URL の認証情報、`api_key` / `access_token` / `password` などの名前付きの値です。evidence と executor / reporter のログに適用します。
 - reporter が非ゼロ終了または形式エラーで失敗した場合、同じ reporter stage 内の各形式試行を `reporter-attempt-<n>.stdout.log` と `reporter-attempt-<n>.stderr.log` に保存します。同じ run を resume して再度失敗した場合は、直近の失敗内容でこれらのファイルと `log_refs` を置き換えます。
 - 親検証は失敗時だけ出力を保存し、成功時は要約だけを記録します。失敗ログは `parent-validation-output` として `log_refs` から参照します。同じ run の resume や統合段の再検証では attempt 番号を増やして新しいログを追加し、以前の失敗ログを上書きしません。親検証の要約は 1,000 文字以内で先頭と末尾を残すため、末尾に出る失敗ケース名と件数を evidence から確認できます。
 - evidence ディレクトリは Git の管理対象です。成功して統合された run のログは履歴に残り、失敗中の worktree では未コミットのまま保持されます。`--force-restart` などで worktree を破棄すると未コミットログも失われるため、必要な調査を先に行います。既知パターンは保存前に秘匿しますが、未知形式の秘密が残る可能性を考慮し、ログを外部共有する前に内容を確認します。
+
+#### 6.3.3. executor の報告
+
 - executor が構造化した最終報告を返す場合は、標準出力に `<specdojo_executor_evidence>` タグで JSON（`final_message`・`validations`・省略可能な `completion_status`・`handoff`）を出します。`validations[].status` は `passed` / `failed` / `not_run` / `not_applicable` / `requires_human` のいずれかです。`not_applicable` はリポジトリが検査の適用条件を満たさない場合に使い、`reason` へ理由を必ず記録します。`requires_human` は、実 agent CLI の起動、利用枠や課金を伴う操作、認証情報やホスト側の操作など、agent の sandbox から実行できない確認だけに使います。実行できるが省略した検証には使わず、`not_run` として記録します。タグが無い場合は標準出力の残りを最終メッセージとして扱います。
-- `pipeline.parent_validations` に指定できる ID は「exec-defaults」の章に挙げた 14 個です。親 runner は executor の成功後・reporter の起動前に、指定順で固定 argv の検証を実行します。
-- `pipeline.post_integration` は、worktree 実行の統合の commit の後に親 runner が流す処理を `{ id, paths }` で指定します。ID は固定の許可リストで、現在は `build-dist`（`npm run build`）だけです。未知の ID、`paths` の欠落・空・空文字、`command` / `args` / `repo` などの余分な項目、ID の重複は設定の読み込みで拒否します。処理は統合の commit の差分が `paths` に当たるときだけ、exec のロックを持ったまま流すため、同時に流れる run の統合と重なりません。失敗しても統合は戻さず、`dist/.specdojo-build-failed` を置いて次の `exec` を dist-freshness の判定で止めます。結果は run の記録の `post-integration.log` に `passed` / `failed` / `skipped`（`paths` に当たらない）として残ります。
 
-  ```yaml
-  pipeline:
-    post_integration:
-      - id: build-dist
-        paths: ["src/**", "tsconfig*.json"]
-  ```
+#### 6.3.4. 検証結果の判定
 
-- executor prompt には設定済み ID と対応コマンドを明示します。executor はそのコマンドや対象限定版を sandbox 内で実行せず、executor evidence の validations にも含めなくてよいものとします。親 runner の結果は `source: runner` と許可リスト `id` 付きで同じ `validations` 配列へ保存します。executor が同じ検査を `not_run` または `not_applicable` として含めた場合も、同じリポジトリで実行された親 runner の結果を正とします。これにより sandbox 内で成立しない検証を親へ移した場合も二重実行せず、executor の重複報告で run を止めません。
-- result の `changed_files` のパスは evidence の `changes` から、execution の evidence、project register とその派生ビュー、当該 result という runner 管理記録を除いて runner が機械生成します。除外後の変更一覧だけを reporter へ渡し、edit の変更説明は evidence のパスと対にして受け取ります。runner はパスで突き合わせるため、説明の順序は問いません。説明が不足したパスには Git の変更メタデータ（追加・変更・削除・名前の変更、行数）を記録し、変更ファイルが多い場合（50 件超）はディレクトリごとに集約して記録します。evidence にないパスの説明は捨てます。`outcome` と `block_reason` は stage の状態・終了コード・保護機構が保存した理由・executor / 親 runner の検証から機械生成します。reporter の JSON Schema は文章項目と対応づけ用のパスだけを受け付け、いずれかの検証が failed または `not_run` なら、reporter の文章にかかわらず機械判定は blocked です。ただし、executor が `not_run` または `not_applicable` と記録したコマンドを、親 runner が同じリポジトリで同じコマンドとして実行し成功していれば、親 runner の結果を正として executor の報告を無視します。さらに、`npm run <name>` に対応する script がない、`npx <package>` の package が `dependencies` / `devDependencies` にない、検査の対象となる種類の変更ファイルがない、または SpecDojo サブコマンドの設定上の適用条件を満たさないことを runner が機械的に確定できる場合、その `not_run` は block せず、edit result の申し送りへ「適用外の検証（runner の判定）」として追記します。変更ファイル種別で判定する対応は共通規約の検査表を正本とし、`validate:schema:file` は `*.yaml` / `*.yml`、Prettier は `*.md` / `*.ts` / `*.js` / `*.json` / `*.yaml` / `*.yml`、markdownlint は `*.md`、`validate:history-links`（`specdojo-docs-lint history-links` を含む）は履歴蓄積ファイル（`pjr-*.md`（`pjr-index.md` を除く）、または executor 自身が変更した `execution/runs/<origin>/<item>/<run>/` 配下の `plan.md`・`result.md` や旧来の `exec/plans/**/*.md`・`exec/results/**/*.md`）の変更がある場合だけ適用対象とします。変更範囲の判定では、runner が生成・更新する `exec/` 配下（`plans/`・`results/`・`evidence/`・`events/`・`.locks/`）を executor の変更ファイルから除外し、rename は変更前後の両方を見て、プロダクトリポジトリのコマンドはそのリポジトリの変更だけで判定します。`typecheck` など、この対応に含まれない検査の判定は変更しません。SpecDojo の起動形は `specdojo <subcommand>`、`npx specdojo <subcommand>`、ソース／配布済み CLI の直接起動を認識し、`catalog validate`（`npm run validate:catalog` および `tools/catalog-validate-if-configured.mjs` を含む）は対象 project の `catalog_path` で判定します。対象 project は、コマンドの `--project <id>`、run の対象 project（runner が execution path に一致する project を設定から特定したもの）、`current_project` の順に決めます。別の project が `catalog_path` を持っていても、run の対象 project に `catalog_path` がなければ適用外です。対象 project に `catalog_path` があっても、executor の変更（runner が書く `exec/` 配下などの runner 管理記録を除き、rename は変更前後の両方を見ます）が `docs/ja/projects/` 配下に及ばない run では、plan の共通規約の検証表と同じく適用外とし、executor の `not_applicable` も受理します。変更が及ぶ run では従来どおり適用対象です。また、`<repo>:<path>` を引数に含むコマンド、`--prefix <repo>` 付きのコマンド、または `$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}` を含むコマンドは、対象 project が `repos` で宣言したそのプロダクトリポジトリの `package.json` で script と依存を判定します（`--prefix` はリポジトリ名か設定の `path` と一致するものを対象にします）。設定が読めない、対象 project を特定できない、または適用条件を未定義のサブコマンドは機械的な救済をせず、通常の `not_run` として扱います。executor の failed は親 runner の成功や適用外判定で打ち消しません。`npm run check` のように npm script を `&&` でつないだだけの合成コマンドを executor が `not_run` とした場合は、対象リポジトリの `package.json` の script を展開し、構成する各コマンドが同じリポジトリの親検証か executor 自身の検証で通っていれば満たされたものとして扱います。`npm test` は、`npm run test:unit` と `npm run test:integration` の両方が通っていれば満たされたものとします。構成するコマンドの script の中身と同じコマンドを executor が直接実行して通した場合も満たします（`tsx` の起動の書き方の違いはそろえて比べます）。任意のシェルを含む script は展開しません。理由付きの `not_applicable` は block の理由にせず、runner が edit result の申し送りへ「適用外の検証: `<コマンド>`（<理由>）」として機械的に追記します。ただし、理由がない場合、変更ファイル種別を含む適用条件を満たした `npm run <name>` の script が存在する場合、または同条件を満たした `npx <package>` の package が `dependencies` / `devDependencies` に存在する場合は誤申告として blocked にします。SpecDojo サブコマンドは package の有無だけでは反証せず、既知の適用条件を設定から判定します。適用条件が未定義なら理由付きの agent の申告に従います。`specdojo index build`（`npx specdojo index build`・`node --import tsx src/specdojo.ts index build` などの起動形を含みます）は runner が担う検証です。出力先の `.specdojo/doc-index.json` は agent が書き込めず、index は worktree の準備と統合の前に runner が再生成するため、executor への指示では実行も記録もしないよう伝えます。executor が `not_run` / `not_applicable` と記録しても block の理由にせず、`not_run` の場合は edit result の申し送りへ「runner が担う検証: `<コマンド>`（<理由>）」として追記します。runner の再生成が失敗した場合は worktree の準備で run が止まるか、runner の検証の失敗として block するため、満たしたものとは扱いません。executor の failed は救済せず、ほかの SpecDojo サブコマンドの `not_run` の扱いも変えません。executor の `requires_human` は block の理由にせず、runner が edit result の申し送りへ「人の確認が必要: `<コマンド>`（<要約>）」として機械的に追記します。項目は review へ進み、人が確認してから close します。
+executor prompt には、親検証に設定済みの ID と対応コマンドを明示します。executor はそのコマンドや対象限定版を sandbox 内で実行せず、validations にも含めなくてよいものとします。親検証の結果は、`source: runner` と許可リストの `id` を付けて同じ `validations` 配列へ保存します。
+
+親検証が 1 件でも `failed` なら、run は blocked です。edit の executor が記録した検証は次の表で判定し、1 件でも blocked に当たれば run は blocked です。
+
+| executor の記録              | 条件                                                                                | 判定                                                                                                                                                                                            |
+| ---------------------------- | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `failed`                     | なし                                                                                | blocked。親検証の成功や適用外の判定では打ち消さない                                                                                                                                             |
+| `requires_human`             | なし                                                                                | block しない。申し送りへ「人の確認が必要」としてコマンドと要約を追記する。項目は review へ進み、人が確認してから close する                                                                     |
+| `not_run` / `not_applicable` | 同じリポジトリの同じコマンドの親検証が成功した、または `paths` により流されなかった | 満たす。親検証の結果を正とする                                                                                                                                                                  |
+| `not_run` / `not_applicable` | `specdojo index build`（起動形を問わない）                                          | 満たす。`.specdojo/doc-index.json` は agent が書き込めず、runner が worktree の準備と統合の前に再生成する（失敗すれば run は止まる）。`not_run` は申し送りへ「runner が担う検証」として追記する |
+| `not_run`                    | 合成コマンドで、構成する各コマンドが通っている                                      | 満たす                                                                                                                                                                                          |
+| `not_run`                    | runner が適用外と確定できる                                                         | block しない。申し送りへ「適用外の検証（runner の判定）」として追記する                                                                                                                         |
+| `not_run`                    | 上のどれにも当たらない                                                              | blocked                                                                                                                                                                                         |
+| `not_applicable`             | 理由があり、適用されると runner が確定できない                                      | block しない。申し送りへ「適用外の検証」としてコマンドと理由を追記する                                                                                                                          |
+| `not_applicable`             | 理由がない、または適用されると runner が確定できる                                  | 誤申告として blocked                                                                                                                                                                            |
+
+review は verdict で完了を判断するため、executor の `not_run` と `not_applicable` を block の理由にしません。
+
+runner が適用外と確定する条件は次のとおりです。`typecheck` など、変更の種類の条件がない検査は、script の有無だけで判定します。
+
+| コマンド                                                                                                     | 適用外と確定する条件                                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run <name>`・`npm test`                                                                                 | 対応する script がない。`npm init` が作る仮の `test` script は、ないものとみなす                                                                                               |
+| `npx <package>`                                                                                              | package が `dependencies` / `devDependencies` にない                                                                                                                           |
+| `npm run validate:schema:file`                                                                               | `*.yaml` / `*.yml` の変更がない。schema 検査を飛ばす印のある YAML は数えない                                                                                                   |
+| Prettier                                                                                                     | `*.md` / `*.ts` / `*.js` / `*.json` / `*.yaml` / `*.yml` の変更がない                                                                                                          |
+| markdownlint                                                                                                 | `*.md` の変更がない                                                                                                                                                            |
+| `validate:history-links`（`specdojo-docs-lint history-links` を含む）                                        | 履歴蓄積ファイルの変更がない。対象は個票（`pjr-index.md` を除く `pjr-*.md`）と、executor 自身が変更した `plan.md`・`result.md`（旧来の `exec/plans/`・`exec/results/` を含む） |
+| `specdojo catalog validate`（`npm run validate:catalog`、`tools/catalog-validate-if-configured.mjs` を含む） | 対象 project に `catalog_path` がない、または変更が `docs/ja/projects/` 配下に及ばない                                                                                         |
+
+判定に使う範囲は次のとおりに決めます。
+
+- 変更の範囲: runner が生成・更新する `exec/` 配下などの管理記録を除きます。rename は変更前後の両方を見ます。プロダクトリポジトリのコマンドは、そのリポジトリの変更だけで判定します。
+- 対象リポジトリ: `<repo>:<path>` の引数、`--prefix <repo>`（リポジトリ名か設定の `path`）、`$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}` のどれかを含むコマンドは、対象 project の `repos` で宣言したそのリポジトリの `package.json` で判定します。
+- 対象 project: コマンドの `--project <id>`、run の対象 project、`current_project` の順に決めます。
+- SpecDojo のサブコマンド: `specdojo`、`npx specdojo`、ソースまたは配布済み CLI の直接起動を同じものとして扱います。package の有無では判定しません。
+- 確定できない場合: 設定が読めない、対象 project を特定できない、または適用条件が未定義のサブコマンドは、適用の有無を確定しません。`not_run` は blocked になり、理由付きの `not_applicable` は executor の申告に従います。
+
+合成コマンドは、`npm run check` のように npm script を `&&` でつないだだけの script です。対象リポジトリの `package.json` から展開し、構成する各コマンドが同じリポジトリの親検証か executor 自身の検証で通っていれば満たします。`npm test` は、`npm run test:unit` と `npm run test:integration` の両方で満たします。構成するコマンドの script の中身を executor が直接実行して通した場合も満たします（`tsx` の起動の書き方の違いはそろえて比べます）。任意のシェルを含む script は展開しません。
+
+#### 6.3.5. 未完了として止める条件
+
 - `completion_status` は作業の完了状態を示す省略可能な欄で、値は `complete` / `incomplete` です。欄のない既存の報告は `complete` として扱います。値が指定されていてこの 2 値に合わない場合は、安全側に倒して `incomplete` として保存します。executor は計画の作業を終えられなかった場合、`incomplete` とし、理由を `final_message`、残作業を `handoff` に書きます。終了コード 0 や親検証の成功では未完了の申告を上書きしません。`exec run --register` は親検証・reporter を起動する前に停止し、項目を `waiting` にして、秘匿処理・文字数制限を適用した `final_message` の要旨を `block_reason` に記録します。worktree 実行では変更と evidence を残し、統合しません。pipeline の executor は `blocked`、evidence の `stage.status` と `exit_code` は実際のプロセス結果のままとします。`--resume --resume-from executor`（または `--resume`）で再開でき、前回の理由と `handoff`、途中の変更を executor に引き継ぎます。完了を申告し直し、必要な検証を通過してから review・統合へ進みます。
 - approach が報告に求める項目は、runner が reporter の起動前に検査します。現在の対象は `condense` の edit が求める `condense_records` で、欠けている、または形式が正しくない場合は reporter の失敗にせず executor の段の失敗とします。evidence を `completion_status: incomplete` とし、理由と再開の操作（schedule は `exec resume --task <id> --resume-from executor`、register は `exec run --register <id> --worktree --resume --resume-from executor`、agent を替える場合は `--executor-by`）を `block_reason` と result に残します。pipeline の executor は `blocked` です。再開は executor の段から始まり、reporter だけを同じ evidence で流し直しません。この検査より前に記録され、reporter の段で止まった run も、reporter の再開時に同じ検査で executor の段へ戻します。
 - edit の executor が `complete` と報告しても、runner は次のどちらかに当たる場合は成功とせず、同じく evidence を `completion_status: incomplete`、pipeline の executor を `blocked` にして、register の項目を `waiting` にします。1 つ目は、プロダクトリポジトリを対象にする項目（plan の `targets`・個票の `target_path` / `targets` に `<repo>:<path>` がある、または approach の無い plan の本文が `<repo>:<path>` を参照する）なのに、そのプロダクトの worktree に未 commit の変更も exec branch の commit も無い場合です。`block_reason` は `no product changes in <repo>` で始まり、runner の要約と `exec status` の末尾の `warnings (no product changes):` に出ます。2 つ目は、executor の出力（報告のタグの中を除く）にツールの権限による拒否（opencode の permission rule の `deny`、Claude Code の `Permission to use ... has been denied` など）がある場合です。シェルの `Permission denied` は対象にしません。プロダクトを対象にしない項目は、プロダクトに変更が無くても従来どおり進みます。
 - edit の executor が終了コード 0 で終わっても、この試行で変更したファイルが無く、`final_message` も空の場合は、何もしなかった実行として成功とせず、同じく evidence を `completion_status: incomplete`、pipeline の executor を `blocked` にして、register の項目を `waiting` にします。`block_reason` は `executor produced no changes and no output` で始まり、provider が「出力が無い」ことを示す既知の stderr（agy の `no output produced` など）があればその行を含めます。変更が無くても、`final_message` で変える必要が無かったと報告した場合は従来どおり reporter へ進みます。
-- executor と reporter の stderr は、終了コードによらず実行の記録に残します。executor の stderr は stdout と合わせて `executor.log` に、成功した reporter の stderr は空でない回だけ `reporter-attempt-<n>.stderr.log` に、evidence と同じ秘匿処理と大きさの上限を適用して保存します。
+
+#### 6.3.6. 申し送りと result の作成
+
 - `handoff` は executor が申し送る判断の理由、保護された設定の変更案、次のアクションなどの文字列配列です。先頭 100 件、各 4,000 文字までを秘匿処理して evidence に保存し、空文字列や文字列以外の要素は除外します。省略した既存の報告・evidence も有効です。reporter にはこの欄も渡し、edit result の「申し送り」には runner が reporter の補足と合わせて機械的に転記します。同一の文字列は重複させず、reporter が省略しても executor の記録は残します。register の完了条件が result への記録を求める場合、pipeline の executor は個票の対応結果と報告の `handoff` の両方に書きます。close の前には個票の対応結果と result の両方を確認します。
 - reporter の出力は JSON Schema で厳格に検証します。形式不正のときは同じ plan と evidence のまま reporter だけを最大 3 回再実行し、executor は再実行しません。
-- reporter stage の再開では、現在の設定 ID と一致する親検証が保存済み evidence にそろっている場合だけ executor evidence を再利用します。`{ id, repo }` を使う場合は、ID とリポジトリの組が一致することを求めます。再実行時も同じ割り当てで、各リポジトリの worktree を `cwd` にします。保存済みの親検証がすべて成功していれば再実行しません。`failed` / `not_run` があれば、親 runner が現在の worktree で固定許可リストの親検証を再実行し、同じ ID の結果を evidence 上で置換してから reporter へ渡します。過去の親検証ログは置換せず、新しい失敗ログだけを追加します。executor 由来の検証は再実行・置換しません。設定 ID が変わった、または結果が欠けている場合、Schedule 実行は新しい executor run としてやり直し、register 実行は明示的な再実行を促して再開を拒否します。
 - result の frontmatter は runner が scaffold した内容を保ち、本文は検証済みの reporter 文章と evidence 由来の事実を組み合わせて runner が描画します。reporter はファイルを書きません。
+- result の `changed_files` のパスは、evidence の `changes` から runner 管理記録（execution の evidence、project register とその派生ビュー、当該 result）を除いて runner が機械生成します。
+- edit の変更説明は、除外後の変更一覧のパスと対にして reporter から受け取ります。runner はパスで突き合わせるため、説明の順序は問いません。一覧にないパスの説明は捨てます。説明が不足したパスには Git の変更メタデータ（追加・変更・削除・名前の変更、行数）を記録し、変更ファイルが多い場合（50 件超）はディレクトリごとに集約します。
+- `outcome` と `block_reason` は、stage の状態・終了コード・保護機構が保存した理由・検証結果の判定から機械生成します。reporter の JSON Schema は文章項目と対応づけ用のパスだけを受け付けるため、reporter の文章では判定は変わりません。
+
+#### 6.3.7. reporter の再開と親検証
+
+- reporter stage の再開では、現在の設定 ID と一致する親検証が保存済み evidence にそろっている場合だけ executor evidence を再利用します。`{ id, repo }` を使う場合は、ID とリポジトリの組が一致することを求めます。再実行時も同じ割り当てで、各リポジトリの worktree を `cwd` にします。保存済みの親検証がすべて成功していれば再実行しません。`failed` / `not_run` があれば、親 runner が現在の worktree で固定許可リストの親検証を再実行し、同じ ID の結果を evidence 上で置換してから reporter へ渡します。過去の親検証ログは置換せず、新しい失敗ログだけを追加します。executor 由来の検証は再実行・置換しません。設定 ID が変わった、または結果が欠けている場合、Schedule 実行は新しい executor run としてやり直し、register 実行は明示的な再実行を促して再開を拒否します。
 
 ## 7. provider 設定の配布と scaffold
 
 agent が exec 実行時に読み込む provider 固有の設定（agent 定義・permission 設定）は、npm package 内の `templates/<provider>/` を配布原本とし、利用プロジェクトへコピーして使います。worktree 実行はコミット済み内容から worktree を作るため、コピーした設定は必ずコミットします。
 
-配置規則は provider 名から機械的に決まります（`agents/` 配下 → `.<provider>/agents/`、`rules/` 配下 → `.<provider>/rules/`、`skills/` 配下 → `.<provider>/skills/`、`opencode.json` → リポジトリ直下の `opencode.json`、それ以外のファイル → `.specdojo/<provider>/`、`README.md` はコピーしません）。provider ごとの配布内容は次のとおりです。
+配置規則は provider 名から機械的に決まります（`agents/` 配下 → `.<provider>/agents/`、`rules/` 配下 → `.<provider>/rules/`、`skills/` 配下 → `.<provider>/skills/`、`opencode.json` → リポジトリ直下の `opencode.json`、それ以外のファイル → `.specdojo/<provider>/`、`README.md` はコピーしません）。例外は Copilot のオーケストレーターの定義で、探索先の `.github/agents/` へ置きます。provider ごとの配布内容は次のとおりです。
 
-| provider | 配布内容                                                                                                                                              | 配置先                                 |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| claude   | `agents/*.md`（役割ごとの agent 定義）、`settings.edit.json` / `settings.orchestrator.json` / `settings.review.json` / `settings.report.json`         | `.claude/agents/`、`.specdojo/claude/` |
-| codex    | `agents/*.toml`（親 Codex が spawn する subagent 定義）、`rules/*.rules`（command rule）                                                              | `.codex/agents/`、`.codex/rules/`      |
-| opencode | `agents/*.md`（permission frontmatter 込みの agent 定義）、`opencode.json`（Ollama 接続・モデル設定）                                                 | `.opencode/agents/`、`opencode.json`   |
-| copilot  | `agent-members-snippet.yaml`（agent 定義）と `exec-defaults-snippet.yaml`（`providers.copilot` の command template・rate limit 検出）の参照スニペット | `.specdojo/copilot/`                   |
+| provider    | 配布内容                                                                                                                                                                                                      | 配置先                                                |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| claude      | `agents/*.md`（役割ごとの agent 定義）、`settings.edit.json` / `settings.orchestrator.json` / `settings.review.json` / `settings.report.json`                                                                 | `.claude/agents/`、`.specdojo/claude/`                |
+| codex       | `agents/*.toml`（親 Codex が spawn する subagent 定義）、`rules/*.rules`（command rule）、`orchestrator.md`（オーケストレーターへの起動時の指示）                                                             | `.codex/agents/`、`.codex/rules/`、`.specdojo/codex/` |
+| opencode    | `agents/*.md`（permission frontmatter 込みの agent 定義）、`opencode.json`（Ollama 接続・モデル設定）                                                                                                         | `.opencode/agents/`、`opencode.json`                  |
+| copilot     | `agent-members-snippet.yaml`（agent 定義）と `exec-defaults-snippet.yaml`（`providers.copilot` の command template・rate limit 検出）の参照スニペット、`specdojo-orchestrator.md`（オーケストレーターの定義） | `.specdojo/copilot/`、`.github/agents/`               |
+| antigravity | `settings.edit.json` / `settings.orchestrator.json` / `settings.review.json` / `settings.report.json`、`orchestrator.md`、`agent-members-snippet.yaml` と `exec-defaults-snippet.yaml`                        | `.specdojo/antigravity/`                              |
 
-4 つの provider には、オーケストレーターが場面ごとに読む skill も配ります。`specdojo-exec-in-session`（会話の中で登録簿の項目を実装する）、`specdojo-exec-recover`（止まった run を再開する）、`specdojo-close-check`（close の前に確かめる）、`specdojo-onboarding`（導入直後に設定を整える）、`specdojo-criteria-writing`（完了条件を書く）の 5 つです。正本 `templates/agent-skills/<name>/SKILL.md` を `.agents/skills/<name>/SKILL.md` へ置きます。Codex・OpenCode・Copilot は `.agents/skills` を読むため、正本だけを置きます。Claude Code は `.claude/skills` だけを読むため、正本を読ませるラッパー `templates/claude/skills/<name>/SKILL.md` を `.claude/skills/<name>/SKILL.md` へ併せて置きます。どちらも、既にあるファイルは `--force` なしでは上書きしません。
+上の 5 つの provider には、オーケストレーターが場面ごとに読む skill も配ります。`specdojo-exec-in-session`（会話の中で登録簿の項目を実装する）、`specdojo-exec-recover`（止まった run を再開する）、`specdojo-close-check`（close の前に確かめる）、`specdojo-onboarding`（導入直後に設定を整える）、`specdojo-criteria-writing`（完了条件を書く）の 5 つです。正本 `templates/agent-skills/<name>/SKILL.md` を `.agents/skills/<name>/SKILL.md` へ置きます。Claude Code 以外の provider には、正本だけを置きます。Claude Code は `.claude/skills` だけを読むため、正本を読ませるラッパー `templates/claude/skills/<name>/SKILL.md` を `.claude/skills/<name>/SKILL.md` へ併せて置きます。どちらも、既にあるファイルは `--force` なしでは上書きしません。
 
 導入手順と手動設定（`.codex/config.toml` や接続先 URL の調整、Modelfile によるローカル派生タグの作成など）は各 `templates/<provider>/README.md` を参照します。
 
@@ -754,7 +836,7 @@ specdojo config scaffold --provider claude
 - 配置先に同名ファイルが存在する場合は上書きせず `Skipped (already exists):` を出力します。`--force` 指定時のみ上書きします。ファイルごとに `Written:` / `Skipped:` を 1 行ずつ出力します（既存の scaffold 系コマンドの出力形式に合わせます）。
 - `--dry-run` 指定時は書き込みを行わず、コピー予定のファイル一覧を表示します。
 - 生成先はリポジトリ内です。どの provider も利用者の設定（user-level）の生成には対応していません。
-- コピー完了後、次の 2 点を案内メッセージとして出力します。配置ファイルのコミットが必要であること（worktree 実行の前提）、および `.specdojo/exec-defaults.yaml` の `providers.claude.command_template` に `--settings` の指定が必要であること。
+- コピー完了後、次の 3 点を案内メッセージとして出力します。配置ファイルをコミットすること（worktree 実行の前提）、選んだ provider の `command_template` を `.specdojo/exec-defaults.yaml` に定義すること、member を `.specdojo/agent-members.yaml` に定義すること。
 - `settings.*.json` の `Edit(...)` / `Write(...)` パスパターンの調整は利用者に委ねます。scaffold は `.specdojo/specdojo.config.json` のパス設定に基づく書き換えを行いません（テンプレートを事実上の推奨レイアウト前提で配布します）。
 - 将来 provider を追加する場合は `templates/<provider>/` を追加し、`package.json` の `files` に含めます。repository 内へのコピーは provider 名からディレクトリを解決します。
 
@@ -835,7 +917,7 @@ providers:
 
 opencode の executor は `templates/opencode/agents/opencode-executor.md` の `permission.bash` に無いコマンドを拒みます。配布する定義は、読み取り系の git、`npm run`・`npm test`、`npx prettier`・`npx markdownlint`・`npx markdownlint-cli2`・`npx eslint`・`npx tsc`・`npx vitest`・`npx ajv`・`npx specdojo`、`specdojo` に加え、`docs/`・`src/`・`tests/` の下に限った `git rm` を許します。`git rm -r`・`-f`・`--force`、`git push`、`rm -rf`、`gh` は許しません。
 
-リポジトリごとに違う検証コマンドは、`providers.opencode.allow_commands` に claude と同じ `Bash(<command> *)` の形で書きます。edit mode の起動コマンドの前に、起動するエージェントの `permission.bash` へ allow 規則を入れた環境変数 `OPENCODE_CONFIG_CONTENT` として足されるため、`.opencode/agents/` を当て直しても残ります。規則は定義の `"*": deny` より後ろに並び、足したコマンドだけが通ります。global の `OPENCODE_PERMISSION` は定義の `"*": deny` より前に並んで効かないため使いません。追加ディレクトリの許可（`OPENCODE_CONFIG_CONTENT`）とは 1 つの値に混ぜて保ちます。review・report mode には足しません。
+リポジトリごとに違う検証コマンドは、`providers.opencode.allow_commands` に claude と同じ `Bash(<command> *)` の形で書きます。edit mode の起動コマンドの前に、起動する agent の `permission.bash` へ allow 規則を入れた環境変数 `OPENCODE_CONFIG_CONTENT` として足されるため、`.opencode/agents/` を当て直しても残ります。規則は定義の `"*": deny` より後ろに並び、足したコマンドだけが通ります。global の `OPENCODE_PERMISSION` は定義の `"*": deny` より前に並んで効かないため使いません。追加ディレクトリの許可（`OPENCODE_CONFIG_CONTENT`）とは 1 つの値に混ぜて保ちます。review・report mode には足しません。
 
 ```yaml
 providers:
@@ -863,19 +945,9 @@ provider によらず、exec の実行構造そのものが次の境界を提供
 
 ### 8.2. provider 別の権限設定
 
-**claude** は `provider 設定の配布と scaffold` のとおり、pipeline のロール別 `--settings` でパス単位に制限します。executor・review executor・reporter は `git push` と全 `gh` を deny します。対話型オーケストレーターの npm script は専用の `settings.orchestrator.json` を読み込み、保護設定を含む編集を妨げず、`git push` と `gh` の書き込みだけを deny して読み取りを allow します。`--permission-mode bypassPermissions` は使わず、`.claude/settings.json` の `disableBypassPermissionsMode: "disable"` で起動自体を拒否します。
+**claude** は、pipeline のロール別 `--settings` でパス単位に制限します。executor・review executor・reporter は `git push` と全 `gh` を deny します。対話型オーケストレーター専用の設定と `bypassPermissions` の扱いは、「provider 設定の配布と scaffold」を参照してください。
 
-**codex** はパス単位の permission 機構を持たず、sandbox（`read-only` / `workspace-write` / `danger-full-access`）の粒度で制御します。review でも result の記入が必要なため `read-only` にはできず、edit / review とも `workspace-write` を使います。command template には次を明示します。
-
-```yaml
-providers:
-  codex:
-    command_template: 'codex exec --ephemeral --sandbox workspace-write -c approval_policy="never" -c sandbox_workspace_write.network_access=false --model {model} -c model_reasoning_effort="{effort}"'
-    command_params:
-      by_proficiency:
-        normal: { effort: medium }
-        expert: { effort: high }
-```
+**codex** はパス単位の permission 機構を持たず、sandbox（`read-only` / `workspace-write` / `danger-full-access`）の粒度で制御します。単一 agent フローの review では agent が result を記入するため、`read-only` にはせず、edit / review とも `workspace-write` を使います。pipeline の review executor と reporter は result を書きません。`command_template` の例は「provider ごとの設定」にあり、権限に関わる指定の意味は次のとおりです。
 
 - `--sandbox workspace-write`: 書き込みを worktree（cwd 配下）と一時ディレクトリに限定します。`danger-full-access` は claude の bypassPermissions に相当するため使いません。
 - `-c sandbox_workspace_write.network_access=false`: sandbox 内からの直接のネットワークアクセスを遮断します。デフォルトでも無効ですが、設定変更で意図せず解放されないよう command に固定します。`web_search` はモデル側ツールとして sandbox の外で動作するため、この設定の影響を受けません。
@@ -901,7 +973,7 @@ Codex の project-local rule は役割共通であり、同じリポジトリの
 providers:
   copilot:
     command_template: >-
-      copilot -p "$(cat)" --no-color --no-ask-user
+      copilot -p "$(cat)" --no-color --no-ask-user --model auto
       --sync-session=off --disable-builtin-mcps
       --allow-tool write
       --allow-tool 'shell(git status)' --allow-tool 'shell(git status:*)'
@@ -921,7 +993,7 @@ providers:
 
 - `--allow-all` / `--yolo` / `--allow-all-tools` / `--allow-all-paths` / 環境変数 `COPILOT_ALLOW_ALL` は使いません（claude の bypassPermissions 相当）。
 - ファイルアクセスはデフォルトで cwd（= worktree）配下 + 一時ディレクトリに制限されます。`--allow-all-paths` を使わないことで codex の `workspace-write` 相当の境界になります。
-- `write` はパス単位に絞れない（worktree 全域に書ける）ため、review agent でも `write` を許可して result を記入させ、変更の境界は commit 許可リストで作ります。
+- `write` はパス単位に絞れない（worktree 全域に書ける）ため、review でも `write` を許可し（単一 agent フローの review agent は result を記入します）、変更の境界は commit 許可リストで作ります。
 - shell は `--allow-tool 'shell(...)'` の許可リストです。読み取り系・検証系のみ列挙し、`--deny-tool` で `git add` / `git commit` / `git push` / `git reset` と `guarded-push` の入口を明示 deny します（deny 優先の保険です。許可リストの追記で誤って開くことを防ぎます）。末尾に `:*` のない `shell(<command>)` は引数付きのコマンドに当たらないことがあるため、allow・deny とも素の形と `:*` 付きの形を並べます。`:*` はコマンドの先頭部分に空白が続く形に当たり、引数のない素のコマンドに当たるかは公式の説明にないためです。
 - 外部送信面を閉じます: 組み込み GitHub MCP server は issue / PR 作成などの外部アクションを持つため `--disable-builtin-mcps` で無効化します。セッション履歴の同期は `--sync-session=off` で止めます。遠隔操作は `-p` の起動では有効にできないため、起動引数を置きません（`--no-remote` は廃止され、`--no-remote-export` は `--sync-session=off` に改名されました）。URL アクセスはデフォルト確認制のため `--allow-url` を追加しません（`web_search` capability を持たせる場合のみ、必要ドメインを個別に allow します）。
 - `-p` は引数必須のため、stdin で渡される plan は `-p "$(cat)"` で受けます。`--no-ask-user` で質問ツールを無効化し、無人実行で停止しないようにします。
@@ -955,7 +1027,7 @@ commit 許可リストだけでは、register 由来の除外リスト方式や�
 
 - `package.json`、`lefthook.yml` / `.lefthook.yml`
 - `node_modules/**`
-- `.specdojo/**`（ただし既知の生成物 `.specdojo/doc-index.json` は除く）。この中の `agent-members.yaml` は agent の identity・起動上書き・選択属性を含むため、agent が自身や他の agent の定義を書き換えられないようにする
+- `.specdojo/**`。この中の `agent-members.yaml` は agent の identity・起動上書き・選択属性を含むため、agent が自身や他の agent の定義を書き換えられないようにする
 - `.agents/rules/**`、`.agents/skills/**`
 - `.claude/**`、`.codex/**`、`.opencode/**`、`.github/agents/**`
 - `AGENTS.md`、`CLAUDE.md`、`GEMINI.md`
@@ -964,7 +1036,13 @@ commit 許可リストだけでは、register 由来の除外リスト方式や�
 
 runner は agent の各試行前後でファイル内容を比較し、差分があれば親検証と reporter を起動せず block します。worktree の commit 前には Git status と exec branch の commit 済み差分を再検査するため、register の除外リスト方式や agent 自身による commit があっても merge されません。違反時は `agent-config-write:` と対象パスを標準エラーへ出力します。この定義は `exec-defaults.yaml` や member 設定から解除・拡張できません。
 
-保護対象の候補はパスの固定定義で分類し、実際に block する対象は `agentProtectedConfigPaths()` で確定します。`.specdojo/doc-index.json` は `index build` が再生成し commit しない既知の生成物なので、リポジトリの ignore 規則にも一致する場合だけ除外します。判定には `git check-ignore --no-index` を使い、過去に追跡されていた worktree でも生成物として扱います。任意の ignore 対象を除外すると、agent が `.gitignore` と新規設定を同時に作って回避できるため、除外は既知の生成物の固定リストに限定します。Git による判定が失敗した場合や ignore 規則から外れた場合は除外せず、保護側へ倒します。agent 前後の snapshot と commit 前の再検査はこの判定を共有します。`pm-members.yaml` は schema により人間だけを受け付ける通常成果物なので、この保護対象には含めません。
+上の禁止対象のうち次の既知の生成物は、リポジトリの ignore 規則にも一致する場合だけ除外します。一覧の正本は `src/exec/agent-protected-config.ts` の `GENERATED_PATHS` と `GENERATED_DIRECTORY_PREFIXES` です。
+
+- `.specdojo/doc-index.json`（`index build` が再生成する）
+- `.claude/settings.local.json`、`.claude/worktrees/**`
+- `.opencode/` の `.gitignore`・`package.json`・`package-lock.json`・`bun.lock`・`node_modules/**`（opencode が起動時に作る）
+
+任意の ignore 対象を除外すると、agent が `.gitignore` と新規設定を同時に作って回避できるため、除外は固定の一覧に限定します。`.specdojo/specdojo.local.config.json` は ignore 済みでも設定なので保護します。判定には `git check-ignore --no-index` を使い、過去に追跡されていた worktree でも生成物として扱います。Git による判定が失敗した場合は、設定として働かない `.specdojo/doc-index.json` だけを除外し、ほかは保護側へ倒します。実際に block する対象は `agentProtectedConfigPaths()` で確定し、agent 前後の snapshot と commit 前の再検査はこの判定を共有します。`pm-members.yaml` は schema により人間だけを受け付ける通常成果物なので、この保護対象には含めません。
 
 agentと親検証の子プロセスを起動する際は、`gitEnvironment()`で`GIT_DIR`、`GIT_WORK_TREE`、`GIT_COMMON_DIR`、index・object・replace関連のrepository固有環境変数を除去します。除去対象は`src/shared/git-environment.ts`の`GIT_LOCAL_ENV_VARS`を正本とします。Vitestの全3設定も共通setupを使ってtest module読込前に同じ変数をworkerから除去するため、Git hook経由で`npm test`が起動されても、テストfixtureはcwdの一時repositoryを参照し、linked worktreeのgitdirや共有configを参照しません。
 
@@ -1003,7 +1081,41 @@ executor / reporter pipelineのexecutor promptは、commitとrepository設定を
 
 `approach: rulebook-maintenance` のような進め方の違いも phase に直接定義します。型メンテナンスを通常成果物作業に暗黙で混ぜず、必要な phase として明示します。
 
-## Antigravity（agy）provider
+変更した後は、次の順に確かめてからコミットします。worktree 実行はコミット済みの内容を読むため、確かめる前にコミットすると誤った設定で run が始まります。
+
+1. `.specdojo/agent-members.yaml` または `.specdojo/exec-defaults.yaml` を変えた場合は、schema で検査します（`@specdojo/docs-lint` の導入が必要です）。`valid` と表示され、終了コード 0 で終われば合格です。
+
+   ```sh
+   npx specdojo-docs-lint yaml-schema --data .specdojo/agent-members.yaml \
+     --schema docs/specdojo/schemas/v1/agent-members.schema.yaml
+   npx specdojo-docs-lint yaml-schema --data .specdojo/exec-defaults.yaml \
+     --schema docs/specdojo/schemas/v1/exec-defaults.schema.yaml
+   ```
+
+2. phase を変えた場合は、track を作り直して検証します。どちらも終了コード 0 で終われば合格です。
+
+   ```sh
+   specdojo build --only schedule --project <project-id> --track <track> --force
+   specdojo exec validate --project <project-id>
+   ```
+
+3. どの変更でも、影響するタスクを `--dry-run` で解決します。登録簿の項目は、`--task` の代わりに `--register <PJR-ID>` を指定します。agent は起動しません。表示された executor・reporter が意図した実体で、起動コマンドの model・effort・権限の指定が意図どおりなら合格です。
+
+   ```sh
+   specdojo exec run --project <project-id> --task <task-id> --dry-run
+   ```
+
+合格しない場合はコミットせず、次の表に従って直し、手順 1 からやり直します。
+
+| 出力                                           | 直すところ                                                                      |
+| ---------------------------------------------- | ------------------------------------------------------------------------------- |
+| schema の検査のエラー                          | 示された項目の名前・型・値                                                      |
+| `was not found uniquely in agent-members.yaml` | phase の `agent` の nickname、または名簿の member・`aliases`                    |
+| `must have stage_role: ...`                    | 段に合う `stage_role` の member を指名する                                      |
+| `No agent found` / `Agent command not found`   | phase の要件を満たす有効な member の有無と、その provider の `command_template` |
+| `Cannot resolve {...}`                         | テンプレートの変数に当たる member の属性、または `command_params`               |
+
+## 10. Antigravity（agy）provider
 
 `config scaffold --provider antigravity` は役割別設定とスニペットをリポジトリへ配置します。`init --provider antigravity --exec` は名簿と次の起動設定も用意します。`--global` は対応しません。
 
