@@ -449,7 +449,7 @@ specdojo exec refresh --project <project-id>
 
 後続 task も完了済みの場合は、依存グラフの下流から順に `reopen` します。後続 task が `doing` / `blocked` の場合は、先に同じ試行を完了させるか、`exec release` で `todo` に戻します。これにより、完了していない依存先を前提に後続 task が進行・完了している状態を防ぎます。
 
-`reopen` は過去 run の plan・result、成果物、Git 履歴を変更・削除しません。完了済み plan は同じ run ディレクトリに残り、次の `exec plan` / `exec run` で新しい run を生成します。同じ run の続きは `exec resume` で再開します。
+`reopen` は過去 run の plan・result、成果物、Git 履歴を変更・削除しません。完了済み plan は同じ run ディレクトリに残り、次の `exec run` が新しい run を作ります。`exec plan --task` は新しい run を作らず、固定の名前の run（`fixed`）の plan を上書きします。同じ run の続きは `exec resume` で再開します。
 
 `todo` に戻した後、Schedule の進捗として再度記録するには `claim`、`run`、`complete` を明示的に行います。
 

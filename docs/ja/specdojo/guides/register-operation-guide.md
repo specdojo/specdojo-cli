@@ -296,9 +296,31 @@ specdojo register add \
 
 個票を作成後、タイトル・説明・構造化フィールドを変更する場合も個票を正本として扱います。生成一覧へ直接追記・修正しません。
 
+項目の主題が変わり、個票名の topic が実態と合わなくなった場合も、個票を直接移動せず `register update --topic` を使います。まず dry-run で、個票の移動先と旧文書 ID を参照している更新対象を確認します。
+
+```bash
+specdojo register update \
+  --project <project-id> \
+  --id PJR-0005 \
+  --topic inventory-cancellation \
+  --reason "取消処理へ主題を変更" \
+  --dry-run
+
+specdojo register update \
+  --project <project-id> \
+  --id PJR-0005 \
+  --topic inventory-cancellation \
+  --reason "取消処理へ主題を変更"
+```
+
+- topic は英小文字・数字を単一ハイフンで区切った slug にします。
+- 個票ファイル名と Frontmatter の文書 ID、`docs/ja` 配下の旧文書 ID 参照を一括更新し、一覧・派生ビューを再生成します。
+- 変更先ファイルが既に存在する場合は、どのファイルも書き換えずに停止します。
+- event は `action: update` とし、`changes` の `id` に変更前後の文書 ID を残します。
+
 ### 2.3. 完了時の記録
 
-`close` / `reject` / `defer` するときは、完了日時と結論を残します。結論は「何をどう判断したか」が 1 文で分かる形にします。
+`close` / `reject` するときは完了日時と結論を、`defer` するときは結論だけを残します。結論は「何をどう判断したか」が 1 文で分かる形にします。
 
 ```bash
 specdojo register close \
@@ -334,29 +356,7 @@ specdojo register update \
   --conclusion "取消処理で在庫数を戻すよう修正"
 ```
 
-項目の主題が変わり、個票名の topic が実態と合わなくなった場合も、個票を直接移動せず `register update --topic` を使います。まず dry-run で、個票の移動先と旧文書 ID を参照している更新対象を確認します。
-
-```bash
-specdojo register update \
-  --project <project-id> \
-  --id PJR-0005 \
-  --topic inventory-cancellation \
-  --reason "取消処理へ主題を変更" \
-  --dry-run
-
-specdojo register update \
-  --project <project-id> \
-  --id PJR-0005 \
-  --topic inventory-cancellation \
-  --reason "取消処理へ主題を変更"
-```
-
-- topic は英小文字・数字を単一ハイフンで区切った slug にします。
-- 個票ファイル名と Frontmatter の文書 ID、`docs/ja` 配下の旧文書 ID 参照を一括更新し、一覧・派生ビューを再生成します。
-- 変更先ファイルが既に存在する場合は、どのファイルも書き換えずに停止します。
-- event は `action: update` とし、`changes` の `id` に変更前後の文書 ID を残します。
-
-### 2.4. 派生ビューの扱い
+### 2.4. 先行項目を設定する
 
 起票の由来は `derived_from`、実行前に完了しているべき先行項目は `depends_on` に記録します。由来だけでは実行順序を制限しません。
 
@@ -369,6 +369,8 @@ specdojo register update --id PJR-EF56 --depends-on -
 `--depends-on` は反復指定でき、update では一覧を置き換えます。先行項目がすべて `done` / `decided` になるまで後続は実行されず、`rejected` / `deferred` でも進みません。同じ queue 内の先行項目を待って自動で選び直すこともないため、先行の完了後に次の sweep・夜間実行で後続を選びます。書式、検証、経路ごとの止まり方は [[specdojo:command-reference|CLIコマンドリファレンス]] の「register」を参照してください。
 
 一覧の `depends_on` 列で先行項目を確認でき、`generated/pjr-dependent-items.md` では先行項目から後続項目を逆引きできます。
+
+### 2.5. 派生ビューの扱い
 
 登録項目一覧と派生ビューは、個票を入力として `build --only register` で生成します。
 
@@ -390,7 +392,7 @@ specdojo build --only register --project <project-id>
 
 派生ビューの見出し（`台帳ビュー`、`リスク登録簿` など）や再生成注記は、各派生ビューの雛形（`pjr-views-by-status-template.md`、`pjr-views-by-priority-template.md`、`pjr-views-by-owner-template.md`、`pm-<name>-template.md`）が持つため、そちらを修正して再生成します。
 
-### 2.5. 台帳の変更を追う
+### 2.6. 台帳の変更を追う
 
 個票 Frontmatter が正本になったため、台帳全体の変更を1ファイル（旧 `pjr-index.md`）の差分で追うことはできません。台帳の変化は、目的別に次の手段で追います。
 
@@ -438,7 +440,7 @@ specdojo register history --project <project-id> --since 2026-08-01 --json
 - 分離前の CLI は `events/` を読まないため、ロールバック時も項目別ログを削除せず、分離対応版の CLI を再適用して履歴を維持します。
 - 個票へ移行する前（`pjr-index.md` の表が正本だった期間）の履歴は、削除済みの一覧ファイルの履歴に残ります。`git log -p --follow -- <登録簿ディレクトリ>/pjr-index.md` で参照します。
 
-### 2.6. 承認フローと承認者
+### 2.7. 承認フローと承認者
 
 承認を要する type（`change-request` / `decision` / `risk` / `question` / `issue`）について、承認の種類・状態遷移・承認方式・承認者を次のとおり運用します。
 
@@ -461,8 +463,7 @@ specdojo register history --project <project-id> --since 2026-08-01 --json
 
 - 承認方式は既定 commit とし、PR を強制するのは `develop → main` 昇格 / `change-request` 承認 / 不可逆・高リスク・framework schema 破壊的変更（`todo` / `issue` / `decision` の一部）の 3 ケースに限定します。判定条件は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の `承認ゲートと PR 強制条件` を正本とします。
 - 承認者ロール（RACI の A）は pm-raci と整合させ、`change-request` は変更承認権限者（PO/CCB）、`decision` / `question` は当該領域の意思決定者・回答権限者を割り当てます。
-- PR 強制ケースの承認者強制は `main` / `develop` の branch protection と `CODEOWNERS` で担保します（設定は [[specdojo:branch-workflow-guide|ブランチワークフローガイド]] の「CODEOWNERS と branch protection を設定する」）。作成者自身の approve は承認に数えず、merge 後に承認者・承認日・承認対象・証跡（PR URL・merge SHA）を個票の承認節へ書き戻します。commit ベースの承認は `decision` / `question` 個票の承認節（決定者・決定日 / 回答者・回答日）で承認者と承認日を残します。
-- PR 承認を併用する具体的な運用手順は `PO 留保事項の PR 承認運用` を参照します。
+- commit ベースの承認は、`decision` / `question` 個票の承認節（決定者・決定日 / 回答者・回答日）で承認者と承認日を残します。PR 承認の手順、承認者の強制、証跡の書き戻しは `PO 留保事項の PR 承認運用` を参照します。
 
 ## 3. agent実行・定期実行との連携
 
@@ -511,11 +512,11 @@ specdojo exec run --project <project-id> --register PJR-0012 PJR-0013 --worktree
 
 夜間実行の層と呼び出しの関係は次のとおりです。
 
-| 層                   | 役割と呼び出し                                                                                                             |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| routine              | いつ実行するかを定め、定期起動時に Job を呼ぶ。                                                                            |
-| Job                  | 何を実行するかと記録・commit・review・統合を扱う。`job-night-approved-register` のコマンドは `orchestrator night` を呼ぶ。 |
-| `orchestrator night` | 承認済みの登録項目を選んで実行し、朝報告を書く。Job を介さず手動でも起動できる。                                           |
+| 層                   | 役割と呼び出し                                                                                                                     |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| routine              | いつ実行するかを定め、定期起動時に Job を呼びます。                                                                                |
+| Job                  | 何を実行するかと記録・commit・review・統合を扱います。`job-night-approved-register` のコマンドは `orchestrator night` を呼びます。 |
+| `orchestrator night` | 承認済みの登録項目を選んで実行し、朝報告を書きます。Job を介さず手動でも起動できます。                                             |
 
 手で一晩流す場合、承認済み項目の選択と朝報告が必要なら `orchestrator night`、実行したい段を自分で指定して順に予約するなら `exec queue` を使います。`exec queue` は許可されたコマンドの段を順に実行し、停止した段から再開できます。定期的に実行する場合は routine を使います。予約の手順は [[specdojo:exec-operation-guide|exec運用ガイド]] を参照してください。
 
@@ -534,7 +535,7 @@ specdojo register update --project <project-id> --id PJR-0012 \
 
 夜間実行は `specdojo orchestrator night` が担います。worktree 隔離、post-review、自動 close / `waiting` への復帰を必須とし、件数、並列数、連続失敗停止、rate limit 時の fallback をオプションで制限します。承認範囲外の操作が必要になった失敗は、元項目を `derived_from` に持つ issue として起票します。結果は `execution/reports/night-orchestrator/` の朝報告 1 文書へ集約します。
 
-親の検証は変えたファイルに関係する統合テストだけを流すため、毎晩 4 時の routine `rtn-nightly-integration-tests` が統合テストの全件を流し、結果を `execution/reports/nightly-integration-tests/` の朝報告へ残します。失敗した朝は、報告の失敗テストの表から登録簿へ項目を起票して直します。
+親の検証で `test-integration` に `related: true` を設定した project では、変えたファイルに関係する統合テストだけが流れます。その取りこぼしを補うには、`orchestrator integration-tests` で全件を流す Job と routine を作り、結果を `execution/reports/nightly-integration-tests/` の朝報告へ残します。定義は配布物に含まれません（組み方は [[specdojo:command-reference|コマンドリファレンス]] の「orchestrator」を参照してください）。失敗した朝は、報告の失敗テストの表から登録簿へ項目を起票して直します。
 
 朝報告は `type: project`・`status: draft`・`rulebook: none` の管理文書として生成し、番号付きの「1. 集計」「2. 実行結果」を記録します。Job の review 前に、通常の成果物と同じ frontmatter・Markdown 検査の対象になります。
 
@@ -583,7 +584,9 @@ policy:
 
 ### 3.3. 止まった実行を見張る
 
-routine `rtn-exec-watch-scan` が 30 分ごとに `specdojo orchestrator watch-scan` を起動し、止まったものを見つけて理由の種類に分けます。見張りは記録と報告を書き、exec-defaults の `watch` で選んだ種類にだけ手当てを打ちます（「止まった実行に手当てを打つ」）。選ばなければ claim・再開・release はせず、どの場合も commit はしません。cron と routine だけで動き、オーケストレーターの agent の種類に頼りません。exec の実行ロックを取らない `action.kind: specdojo` のため、夜間の run の間も止まらずに見ます。見る間隔は routine の `interval` で変えます。
+routine から `specdojo orchestrator watch-scan` を定期に起動し、止まったものを見つけて理由の種類に分けます。routine の定義は配布物に含まれないため、`rtn-exec-watch-scan` などの ID で `routines_path` の配下へ作ります。`action` は `kind: specdojo`・`args: [orchestrator, watch-scan]`、`trigger` は `interval: 30m`、`policy` は `lease: false` にします。書式は [[specdojo:routine-operation-guide|routine運用ガイド]] の「exec を経由しない specdojo action」を参照してください。
+
+見張りは記録と報告を書き、exec-defaults の `watch` で選んだ種類にだけ手当てを打ちます（「止まった実行に手当てを打つ」）。選ばなければ claim・再開・release はせず、どの場合も commit はしません。cron と routine だけで動き、オーケストレーターの agent の種類に頼りません。exec の実行ロックを取らない `action.kind: specdojo` のため、夜間の run の間も止まらずに見ます。見る間隔は routine の `interval` で変えます。
 
 見る対象は次のとおりです。`--stale-after`（既定 `2h`）は、実行ロックがないときに実行中の状態を中断と見なすまでの時間です。
 
@@ -604,7 +607,7 @@ routine `rtn-exec-watch-scan` が 30 分ごとに `specdojo orchestrator watch-s
 | `interrupted`            | `stale_doing`・`stale_in-progress`・`stale_running`                                                                          | 実行ロックがなく更新が古い                                                             |
 | `unknown`                | `unknown`                                                                                                                    | どの規則にも当たらない                                                                 |
 
-見つけたことは `execution/watch/events/<UTC>-<乱数>[-<連番>].json` に 1 件 1 ファイルの JSON で足していきます（PJR-NKM7 より前の `execution/watch/watch-events.jsonl` の行も、その前の記録として読みます）。同じ止まりは、対象の種類・ID・状態・状態に入った時刻を合わせた `key` で見分け、開いている間は足し直しません。止まりが見えなくなった回に `cleared` の行を 1 行足します。新しい event で同じ対象がまた止まれば、別の `key` として足します。
+見つけたことは `execution/watch/events/<UTC>-<乱数>[-<連番>].json` に 1 件 1 ファイルの JSON で足していきます（旧形式の `execution/watch/watch-events.jsonl` の行も、その前の記録として読みます）。同じ止まりは、対象の種類・ID・状態・状態に入った時刻を合わせた `key` で見分け、開いている間は足し直しません。止まりが見えなくなった回に `cleared` の行を 1 行足します。新しい event で同じ対象がまた止まれば、別の `key` として足します。
 
 | 項目          | 内容                                                                                                                                                                                                                          |
 | ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -622,7 +625,7 @@ routine `rtn-exec-watch-scan` が 30 分ごとに `specdojo orchestrator watch-s
 | `by`          | 書いた主体。`watch-scan`、停止と再開は止めた・再開した主体                                                                                                                                                                    |
 | `reason`      | 停止と再開の理由（`paused`・`resumed` で指定したときのみ）                                                                                                                                                                    |
 
-朝報告は、夜間実行の朝報告と同じ `execution/reports/` の下の `watch-scan/watch-scan-<その日の始まりの UTC>.md`（例: 時間帯が `Asia/Tokyo` の 2026-12-06 は `watch-scan-20261205T150000Z.md`）に、登録簿の日付と同じ時間帯の 1 日 1 文書として毎回書き直します。「1. 集計」に種類ごとの件数、「2. 止まっているもの」に種類ごとの対象・状態・理由・根拠・次にすべきこと・最初に見つけた時刻、「3. 見張りの対象外」に触らなかった対象と理由、「4. 手当て」にこの日に打った手当て・止めた手当て・上限の解除を待っているもの、「5. この日に解けたもの」、「6. 読めなかった記録」を載せます。朝は判断が要るものと手当てを止めたものから読み、次にすべきことに従って再開・手直しの起票・close を決めます。見張りの記録は手元に保存して Git に入れません。報告は `routine publish` で 1 日 1 回まとめて公開し、`register branch-merge` で取り込みます（[[specdojo:command-reference|コマンドリファレンス]] の `routine`）。
+朝報告は、夜間実行の朝報告と同じ `execution/reports/` の下の `watch-scan/watch-scan-<その日の始まりの UTC>.md`（例: 時間帯が `Asia/Tokyo` の 2026-12-06 は `watch-scan-20261205T150000Z.md`）に、登録簿の日付と同じ時間帯の 1 日 1 文書として毎回書き直します。「1. 集計」に種類ごとの件数、「2. 止まっているもの」に種類ごとの対象・状態・理由・根拠・次にすべきこと・最初に見つけた時刻、「3. 見張りの対象外」に触らなかった対象と理由、「4. 手当て」にこの日に打った手当て・止めた手当て・上限の解除を待っているもの、「5. この日に解けたもの」、「6. 読めなかった記録」を載せます。朝は判断が要るものと手当てを止めたものから読み、次にすべきことに従って再開・手直しの起票・close を決めます。見張りの記録と朝報告は clone ごとの手元の状態なので、Git に入れず、`routine publish` でも公開しません（[[specdojo:routine-operation-guide|routine運用ガイド]] の「lease と記録の公開」）。
 
 ### 3.4. 止まった実行に手当てを打つ
 
@@ -682,9 +685,16 @@ exec-defaults の `watch.remedies` で手当てを選んだ種類だけ、見張
 
 playbook（`where playbook` の出力先）と、止まった理由・根拠・次にすべきことを標準入力で渡します。agent は診断・根拠・次の手の案・人が決める点を標準出力に返し、見張りが朝報告の「7. agent の診断案」へ引用として転記します。claim・再開・release・commit・設定変更・登録簿への記帳は行いません。報告の再描画では既存の診断節を保持し、agent の起動前にも保存済みの案と今回の「診断中」を書きます。報告は一時ファイルから置き換えるため、書き込み途中で中断しても直前の報告が残ります。
 
-起動前に `execution/watch/diagnoses/<止まりの鍵の SHA-256>.json` を排他的に作り、鍵・対象・晩の日付・担当・起動時刻・状態・案を記録します。診断用の別ロックで同時起動を防ぎ、ロックを取れない回は待たずに保存済みの記録を報告します。ロックの心拍が 30 秒途絶えると次の見張りが取得し直せます。取得後に残っている `running` は、前の持ち主の診断が終了または中断した記録として `interrupted` へ変えます。PID の再利用に影響されず、所有者の情報が無い既存の記録も扱えます。
+診断の記録は、止まりごとに `execution/watch/diagnoses/<止まりの鍵の SHA-256>.json` へ残ります。記録の状態ごとの扱いは次のとおりです。
 
-初回が `interrupted` の止まりは 1 回だけ再診断でき、`<止まりの鍵の SHA-256>.retry.json` に別の起動記録を残します。初回と再診断は、それぞれ起動した晩の上限に数えます。上限に達していれば次の晩まで待ちます。再診断も中断した場合は、人が記録を確認してください。成功・失敗・時間切れには再依頼せず、同じ鍵では初回と再診断の計 2 回を超えて起動しません。記録を消すと重複防止と回数の根拠が失われるため、運用中は保持してください。
+| 状態                | 次に起きること                                                                                                      | 人がすること                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `running`           | 診断中です。ほかの見張りは待たずに保存済みの記録を報告します。途中で切れていれば次の見張りが `interrupted` にします | 待ちます                                   |
+| `proposed`          | 案を朝報告に載せます。同じ止まりには再依頼しません                                                                  | 案を読んで次の手を決めます                 |
+| `failed`・`timeout` | 同じ止まりには再依頼しません                                                                                        | 止まりの根拠を自分で読み、次の手を決めます |
+| `interrupted`       | 初回だけ 1 回再診断し、`<止まりの鍵の SHA-256>.retry.json` に記録します                                             | 再診断も中断したら、記録を確認して決めます |
+
+初回と再診断は、それぞれ起動した晩の上限に数え、上限に達していれば次の晩まで待ちます。記録を消すと重複防止と回数の根拠が失われるため、運用中は保持してください。
 
 当晩に試みた診断と、現在も止まっている対象の過去の案は、朝報告を書き直しても引き継ぎます。回数の上限・設定不備・playbook 不在は報告と標準エラーへ残し、診断だけを見送ります。`--no-diagnosis` は設定があっても起動を止めますが、中断した記録の状態と報告は更新します。`--dry-run` と全体の見張り停止では記録も起動も行いません。`--no-remedy` は決まった手当てだけを止めるため、診断も止める場合は両方を付けます。
 
@@ -695,7 +705,7 @@ playbook（`where playbook` の出力先）と、止まった理由・根拠・�
 人がしばらく開かない project には、受け手の agent を非対話で起こして仕分けだけをさせる任意の手段として、`orchestrator inbox-triage` と routine があります。
 
 ```bash
-specdojo register build                                          # generated/pjr-inbox.md を作る
+specdojo build --only register                                   # generated/pjr-inbox.md を作る
 specdojo orchestrator inbox-triage --dry-run                     # 今回仕分ける項目を見る
 specdojo orchestrator inbox-triage --by <review-agent> --max-items 3
 ```
@@ -720,7 +730,7 @@ ID 重複の復旧と PO 留保事項の承認運用など、通常運用から�
 
 ### 4.1. PJR-ID 重複の検知と復旧
 
-`register add` は既存個票の ID を避けてランダムに採番します。並行起票、rebase、cherry-pick などで重複が混入した場合は、個票の検証と `build --only register` が検出します。
+並行起票、rebase、cherry-pick などで重複が混入した場合は、個票の検証と `build --only register` が検出します。
 
 重複は検証で必ず落ちます。次の検証は VSCode のリアルタイム検証と CI の両方で機能します。
 
@@ -743,7 +753,7 @@ specdojo register renumber --project <project-id> --id PJR-0137 --to PJR-0140
 
 - 個票ファイル名・個票 Frontmatter の `id`・他文書からの参照リンク・exec plan / result の `targets` を同時に付け替え、一覧・派生ビューを再生成します。
 - 移動先 ID が既に使われている場合は何も書き換えずにエラー終了するため、部分適用は残りません。
-- 付け替え後は派生ビューも再生成されます。移動先 ID は任意の未使用 ID を選べます。自動採番は既存 ID を避けて再抽選するため、以後の採番と衝突する心配はありません。
+- 移動先 ID は任意の未使用 ID を選べます。以後の自動採番とは衝突しません（「PJR-ID の採番」を参照）。
 
 ### 4.2. PO 留保事項の PR 承認運用
 
@@ -774,7 +784,7 @@ PR 承認の判定条件は [[specdojo:git-branching-standard|Git ブランチ�
 
 ### 5.1. 専用ブランチへの同期（v0.10.0）
 
-[[specdojo:specdojo-config-reference|設定リファレンス]] の `projects.<project-id>.sync.enabled` を `true` にすると、`--commit` は専用 worktree で記帳・commit し、設定したリモートへ push します。記帳の専用ブランチは種類ごとに 2 本あり、登録簿の個票とイベントは `project/<project-id>/sync/register`、schedule の実行イベントは `project/<project-id>/sync/exec-events` に載せます（名前は既定値）。互換の `register_sync` は両方を 1 本に載せます。`external_projects` 経由の起票では相手側を v0.10.0 以上に更新し、相手の project で同期を有効にしてください。
+[[specdojo:specdojo-config-reference|設定リファレンス]] の `projects.<project-id>.sync.enabled` を `true` にすると、`--commit` は専用 worktree で記帳・commit し、設定したリモートへ push します。記帳の専用ブランチは種類ごとに 2 本あり、登録簿の個票とイベントは `project/<project-id>/sync/register`、schedule の実行イベントは `project/<project-id>/sync/exec-events` に載せます（名前は既定値）。このほかに、`routine publish` の報告を載せる `project/<project-id>/sync/routine-reports` があります。互換の `register_sync` は両方を 1 本に載せます。`external_projects` 経由の起票では相手側を v0.10.0 以上に更新し、相手の project で同期を有効にしてください。
 
 `register branch-push`・`branch-refresh`・`branch-merge`・`branch-guard`・`branch-check` の引数、検査の内容、`--dry-run` の出力は [[specdojo:command-reference|CLIコマンドリファレンス]] の「register」を正本とします。
 
@@ -847,6 +857,8 @@ schedule の claim・complete なども、`execution_path/exec/events/` のイ�
 
 #### 5.1.5. 同期の失敗から復旧する
 
+ほかの push に先を越されて拒否されたときは、`pull --rebase` して push し直します。push は最初の 1 回を含めて最大 3 回で、それでも拒否されれば失敗として止まります。権限や通信などほかの理由で拒否されたときは、再試行せずに止まります。
+
 失敗すると終了コード 1 で原因・worktree・ブランチ・復旧手順を表示します。記帳済みファイルやローカル commit は削除しません。次の順に復旧してください。
 
 1. 通信・権限を直します。衝突で止まった場合は、表示された worktree で衝突したファイルを直して `git add` します。rebase を取り消す場合は `git rebase --abort` で元のローカル commit に戻れます。
@@ -860,7 +872,7 @@ schedule の claim・complete なども、`execution_path/exec/events/` のイ�
 `register_sync` の 1 本（`project/<project-id>/register`）から、`sync` の 2 本（`project/<project-id>/sync/register` と `project/<project-id>/sync/exec-events`）へ移す手順です。移す間に記帳が古いブランチへ入らないよう、実行中の run・queue・routine が無いときに行います。
 
 1. 実行中の run が無いことを確かめます（`exec run`・`exec queue run`・routine のプロセスが残っていないこと）。止まった同期があれば、先に `specdojo register branch-push --project <project-id>` で古いブランチへ公開します。
-2. develop で `specdojo register branch-merge --project <project-id>` を実行し、古いブランチの記帳をすべて develop へ取り込みます。取り込みの commit をリモートの develop へ入れます。
+2. develop で `specdojo register branch-merge --project <project-id>` を実行し、古いブランチの記帳をすべて develop へ取り込み、取り込みの commit をリモートの develop へ入れます。develop を保護している場合は、develop から切った feature ブランチで実行し、Pull Request で develop へ入れてから手元の develop を更新します（[[specdojo:branch-workflow-guide|ブランチワークフローガイド]] の「通常の作業ツリーで開始する」）。
 3. 新しい 2 本を、取り込み済みの develop の先端から作って push します。どちらも記帳の範囲の外の commit を持たないため、検査を通ります。
 
    ```bash
@@ -869,8 +881,8 @@ schedule の claim・complete なども、`execution_path/exec/events/` のイ�
    git push origin project/<project-id>/sync/register project/<project-id>/sync/exec-events
    ```
 
-4. `.specdojo/specdojo.config.json` の `register_sync` を `sync` に置き換えます（`{ "enabled": true }` なら `"sync": { "enabled": true }`）。`register_sync.branch` を独自の名前にしていた場合は、`sync.branches` に種類ごとの名前を書きます。この変更は feature ブランチで develop へ入れます。2 つを同時には書けません。
-5. 新しい設定で `specdojo register branch-push --project <project-id> --dry-run` を流し、2 本とも「already on」になることを確かめます。古いブランチの専用 worktree（Git 共通ディレクトリの `specdojo/register/<識別子>/worktree`）は `git worktree remove` で外します。
+4. `.specdojo/specdojo.config.json` の `register_sync` を `sync` に置き換えます（`{ "enabled": true }` なら `"sync": { "enabled": true }`）。`register_sync.branch` を独自の名前にしていた場合は、`sync.branches` に種類ごとの名前を書きます。この変更も feature ブランチから develop へ入れ（保護した develop では Pull Request を使います）、手元の develop を更新します。2 つを同時には書けません。
+5. 新しい設定で `specdojo register branch-push --project <project-id> --dry-run` を流し、手順 3 で作った 2 本が「already on」になることを確かめます。3 本目の `sync/routine-reports` は「Would create branch」と出るので、`--dry-run` を外して実行し、作成します。古いブランチの専用 worktree は、`git worktree list` で場所を確かめて `git worktree remove` で外します。
 6. 古いブランチ `project/<project-id>/register` は、ほかの利用者が新しい設定に揃うまで残します。揃ったら手元とリモートから消します。CI の push の検査は、新旧のブランチ名の両方を対象にしておきます。
 
 移し替えの後に、古い設定のままの利用者が古いブランチへ記帳した場合は、その commit を範囲ごとに新しいブランチへ移します。個票・イベントの commit は `sync/register` の専用 worktree で、exec のイベントの commit は `sync/exec-events` の専用 worktree で `git cherry-pick` し、`specdojo register branch-push --project <project-id> --sync <種類>` で公開します。両方の範囲を含む commit は範囲ごとに分けてから移します。新しいブランチへ develop を手で merge しないでください。develop の取り込みは `register branch-refresh` で行います。

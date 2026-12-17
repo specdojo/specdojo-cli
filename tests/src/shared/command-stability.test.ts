@@ -39,6 +39,19 @@ describe("command stability", () => {
     expect(unclassified).toEqual([]);
   });
 
+  it("lists only commands that exist in the CLI", () => {
+    const program = createProgram();
+    const missing = Object.keys(commandStability).filter((commandPath) => {
+      let current: Command | undefined = program;
+      for (const name of commandPath.split(" ")) {
+        current = current?.commands.find((command) => command.name() === name);
+      }
+      return current === undefined;
+    });
+
+    expect(missing).toEqual([]);
+  });
+
   it("keeps the command reference table identical to the source table", () => {
     const actual = readReferenceTable();
 
