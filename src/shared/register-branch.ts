@@ -4,7 +4,10 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import {
   acquirePoolSlotSync,
   CrossProcessMutex,
+  delay,
+  LOCK_POLL_MS,
   releaseLock,
+  tryAcquirePoolSlot,
   type LockHandle,
   type SyncWaitOptions,
 } from "./cross-process-lock.js";
@@ -64,10 +67,13 @@ function validatedBranch(repoRoot: string, setting: string, branch: string): str
 
 /**
  * Every sync branch of the project in intake order (register, exec-events, then routine), or an
- * empty array when neither `sync` nor `register_sync` is enabled.
+ * empty array when neither `sync` nor `register_sync` is enabled. `repoRoot` selects a repository
+ * other than the current one.
  */
-export function resolveSyncBranchTargets(projectId: string): RegisterBranchTarget[] {
-  const repoRoot = specdojoRootDir();
+export function resolveSyncBranchTargets(
+  projectId: string,
+  repoRoot: string = specdojoRootDir(),
+): RegisterBranchTarget[] {
   const { config } = loadConfig(repoRoot);
   const project = config?.projects[projectId];
   const sync = project?.sync?.enabled ? project.sync : undefined;
@@ -163,8 +169,11 @@ export function resolveRoutineLeaseTarget(projectId: string): RegisterBranchTarg
 }
 
 /** The branch that carries register tickets and events, or undefined when sync is disabled. */
-export function resolveRegisterBranchTarget(projectId: string): RegisterBranchTarget | undefined {
-  return resolveSyncBranchTargets(projectId).find(
+export function resolveRegisterBranchTarget(
+  projectId: string,
+  repoRoot?: string,
+): RegisterBranchTarget | undefined {
+  return resolveSyncBranchTargets(projectId, repoRoot).find(
     (target) => target.kind === "register" || target.kind === "legacy",
   );
 }
@@ -372,6 +381,45 @@ export async function inRegisterBranchLock<T>(
   return branchMutex(target, storage.pool).runExclusive(() =>
     metadataMutex(storage.metadataPool).runExclusive(async () => operation()),
   );
+}
+
+/**
+ * Runs the short `operation` under the branch lock and the repository lock, so it cannot move a
+ * remote-tracking ref in the middle of a writer's fetch or pull. Returns false without running it
+ * when the locks stay busy for `timeoutMs` or `cancelled` becomes true. Never prints (the caller
+ * may share the terminal with a TUI), and never holds one lock while waiting for the other, so it
+ * does not block the writers.
+ */
+export async function tryInRegisterBranchLocks(
+  target: RegisterBranchTarget,
+  timeoutMs: number,
+  operation: () => Promise<void>,
+  cancelled: () => boolean = () => false,
+): Promise<boolean> {
+  const storage = branchStorage(target);
+  const owner = { actor: "SpecDojo", label: "register fetch" };
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    if (cancelled()) return false;
+    const branch = tryAcquirePoolSlot(storage.pool, 1, owner);
+    if (branch) {
+      try {
+        const metadata = tryAcquirePoolSlot(storage.metadataPool, 1, owner);
+        if (metadata) {
+          try {
+            await operation();
+            return true;
+          } finally {
+            releaseLock(metadata);
+          }
+        }
+      } finally {
+        releaseLock(branch);
+      }
+    }
+    if (Date.now() >= deadline) return false;
+    await delay(LOCK_POLL_MS);
+  }
 }
 
 function worktreeForBranch(target: RegisterBranchTarget): string | undefined {

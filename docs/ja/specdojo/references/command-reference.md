@@ -710,12 +710,15 @@ type は `epic` / `todo` / `question` / `risk` / `issue` / `change-request` / `d
 
 project 間の受信箱: `register add --project <別の project>` は、起票した側の project を add event の `origin_project` に自動で残します（`--origin-project <id>` で明示も可。受け手自身の ID は残しません）。外部の project への起票では、相手の SpecDojo が 0.17.0 以上のときだけ渡し、古い相手には渡さずに警告します。相手が別のリポジトリなら、起票元のリポジトリの名前も `origin_repository` に残します（`--origin-repository <name>` で明示も可）。`origin_repository` のある起票は、受け手と同じ ID の project からでも起票元として残ります。相手の CLI が `--origin-repository` を持たないときは、警告して渡しません。`register build` は、`origin_project` か、`derived_from` が別の project の項目（`<project>:PJR-XXXX`）を指す `open` の項目のうち、`triage` event の無いものを `generated/pjr-inbox.md` に起票の古い順で表示します。`register triage --id <ID> --note <text> [--priority-proposal high|medium|low] [--created <ID>:question|handoff] --by <actor>` は、個票の `入力` 節へ仕分けの 1 行（優先度の案・理由・起票した項目）を足し、`triage` event を残します。状態・`priority`・autopilot は変えません。受信箱に無い項目（よそから来ていない・`open` でない・仕分け済み）は終了コード 1 で拒否します。別 project の `--project` は指定できず、受け手の作業場所で実行します。agent を起こす仕分けは「orchestrator」の `orchestrator inbox-triage` を参照してください。
 
-`register changes --project <id> [--format table|json] [--no-ack]` は、前に読んだ位置（カーソル）より後の登録簿の変化を数えて一覧にします。数えるのは、新しい項目（`add` の event）、状態の遷移（`start`・`wait`・`review`・`close`・`reject`・`defer`・`reopen` の event と、状態を変える `update`）、受信箱に新たに載った項目です。欄の書き換えだけの `update`・`triage` などは数えません。作業ツリーではなく、`coordinator collect` と同じ Git の refs（統合ブランチと、`sync`・`register_sync` を有効にした project の register のブランチのローカルとリモート追跡）から読み、`git fetch` はしません。ref の commit がカーソルと同じ project は event を読みません。`--project` が `coordinator.manages` を持つ統括の project なら、管理する全 project を `coordinator collect` と同じ鍵（`(project_id, repository)`）とラベル（`<label>:PJR-XXXX`）で読みます。
+`register changes --project <id> [--format table|json] [--only requests] [--no-ack]` は、前に読んだ位置（カーソル）より後の登録簿の変化を数えて一覧にします。数えるのは、新しい項目（`add` の event）、状態の遷移（`start`・`wait`・`review`・`close`・`reject`・`defer`・`reopen` の event と、状態を変える `update`）、受信箱に新たに載った項目です。欄の書き換えだけの `update`・`triage` などは数えません。作業ツリーではなく、`coordinator collect` と同じ Git の refs（統合ブランチと、`sync`・`register_sync` を有効にした project の register のブランチのローカルとリモート追跡）から読み、`git fetch` はしません。ref の commit がカーソルと同じ project は event を読みません。`--project` が `coordinator.manages` を持つ統括の project なら、管理する全 project を `coordinator collect` と同じ鍵（`(project_id, repository)`）とラベル（`<label>:PJR-XXXX`）で読みます。
 
 - カーソルは `<git-common-dir>/specdojo/register-changes/<project_id>.json` に置き、worktree をまたいで 1 つです。commit されず、`.specdojo/` には書きません。カーソルが無い初回と、カーソルに位置の無い project は、今の位置を覚えるだけで変化を数えません。
 - `--no-ack` を付けなければ、読んだ位置までカーソルを進めます。`--no-ack` は変化を見るだけで、カーソルを書きません。
 - 環境変数 `SPECDOJO_REGISTER_CHANGES_CURSOR` にカーソルのファイルのパスを渡すと、`--commit` 付きの `register` のコマンドは自分が commit した event をそのカーソルに既読として書きます。`register changes` はそれらを数えません（オーケストレーター自身の起票や遷移を通知しないため）。
 - 終了コードは、すべて読めたら変化の有無によらず 0、読めない project があれば 2（理由を `unreadable` として出し、その project のカーソルの位置は残す）、宣言や引数の誤りは 1 です。JSON は `counts`（`total`・`new`・`transition`・`inbox`）・`projects`（project ごとの状態と読んだ ref の commit）・`changes`（変化ごとの `ref`・`kind`・event）を持ちます。
+- `--only requests` は、依頼だけを一覧にし、ほかの変化は件数だけを 1 行で示します。依頼は、受信箱に新しく載った項目（ほかの project からの起票）と、同じ project へほかの人が新しく起票した項目です。`source` の列が、受信箱（`inbox from <起票元>`）かほかの人の起票（`other author`）かを示します。両方に当てはまる項目は 1 件で、件数は `inbox` に数えます。カーソルは一覧に出さなかった変化の分も進むため、後で見たいときは `--no-ack` を付けます。
+- ほかの人の起票は、個票を足した commit の作成者（author）のメールが、手元の Git の `user.email` と違うことで見分けます。自分の手元で動く agent の起票は自分の起票とみなします。自分でも別のメールで commit すれば（ホスティングの画面での編集など）、ほかの人とみなします。`user.email` が無いときは、stderr に 1 行案内して受信箱の項目だけを数えます。メールと名前は、出力にもカーソルにも残しません。
+- `--only requests` の JSON は `only`・`counts`（`total`・`inbox`・`other_author`）・`other_changes`（`total`・`new`・`transition`）・`projects`（`author_check` は、ほかの人の起票を見分けられたか）・`requests`（項目ごとの `ref`・`sources`・`origins` など）を持ちます。
 - 設計は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーターのガイド]] の「register の変化の通知」を参照してください。
 
 `item_type: note` の `open` は継続して更新できる記録を表します。使い終わった note は `register close --id <id> --conclusion <text>` で `done` にします。`--conclusion` は必須で、移した先または古くなった理由を書きます。`--status` を省いた場合も `done` になり、`decided` など他の状態や結論の省略は終了コード 1 で拒否します。`register reject` / `register defer` も終了コード 1 で拒否し、使い終わった note は close で done にするよう案内します。`register build` の状態別一覧では done の note は open の一覧から外れ、必要になれば `register reopen` で `open` に戻せます。対応・回答・判断が必要な場合は `todo` / `question` / `decision` など目的に合う別の `item_type` で起票します。本文の追記や修正には `register update` を使用できます。
@@ -1830,12 +1833,27 @@ Claude Code、Codex、GitHub Copilot には exec と同じ追加ルート引数�
 
 `references`（v0.10.0 以降）は読み取り専用の参照先です。Claude Code・Copilot・OpenCode には参照先のファイル編集を拒否する規則を加えます。Codex は `workspace-write` の外部読み取りを使い、参照先を `--add-dir` に渡しません。exec の executor・reviewer へは追加公開しません。パス検証・権限の制約は [[specdojo:specdojo-config-reference|設定リファレンス]] の「`references`のキー」を参照してください。
 
-`orchestrator attach` は、`orchestrator launch` と同じ組み立て（対象 project の解決・宣言したリポジトリの許可・`--` の後の引数）で provider CLI を起動し、起動だけを PTY（`node-pty`）へ替えます。`--interval`（既定 `30s`）ごとに `register changes` と同じ部品で register の変化を数え、`--coalesce`（既定 `60s`）のあいだの変化を 1 回にまとめて、TUI が待ち受けのときだけ `[specdojo]` で始まる決まった 1 行を注入します。文面は件数・ラベル・確かめるコマンドだけで、項目の題・本文・主体は入れません。カーソルは進めず、進めるのは通知を受けて読む `register changes` です。`--no-notify` を付けると、通知も次に述べる再開の合図も入れずに PTY で包むだけにします。
+`orchestrator attach` は、`orchestrator launch` と同じ組み立て（対象 project の解決・宣言したリポジトリの許可・`--` の後の引数）で provider CLI を起動し、起動だけを PTY（`node-pty`）へ替えます。`--interval`（既定 `30s`）ごとに `register changes` と同じ部品で register の変化を数え、`--coalesce`（既定 `60s`）のあいだの変化を 1 回にまとめて、TUI が待ち受けのときだけ `[specdojo]` で始まる決まった 1 行を注入します。文面は件数・ラベル・確かめるコマンドだけで、項目の題・本文・主体は入れません。カーソルは進めず、進めるのは通知を受けて読む `register changes` です。`--no-notify` を付けると、通知も後に述べる再開の合図も入れず、リモートからも取らずに、PTY で包むだけにします。
 
 ```bash
 specdojo orchestrator attach --provider claude --project prj-0001 -- \
   --agent specdojo-orchestrator
 ```
+
+通知する範囲は `--notify <requests|all>` で選びます。
+
+| 値         | 通知する変化                                                                                                 | 省いたときの既定                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| `requests` | 依頼（受信箱に新しく載った項目と、ほかの人の起票）だけ。見分け方は `register changes --only requests` と同じ | 通常の project                                     |
+| `all`      | `register changes` が数えるすべての変化                                                                      | 統括の project（`coordinator.manages` を持つもの） |
+
+`requests` では、依頼ではない変化（自分の記帳や、ほかの人の着手・完了など）だけのときは何も入れず、`--coalesce` も依頼を見つけてから数えます。ほかの値と、`--no-notify` と `--notify` の両方を渡したときは、TUI を起動せずに終了コード 1 で止まります。
+
+ほかの人の起票に気づけるよう、起動のときと `--fetch-interval`（既定 `5m`、`0` で取らない）ごとに、登録簿を載せる専用ブランチ（`sync`、互換の `register_sync`）をリモートから取ります。統括の project では、管理する各 project の専用ブランチを取ります。`sync` が無効な project では取りません。
+
+- 更新するのはリモート追跡の ref だけです。作業ツリー・手元のブランチ・`FETCH_HEAD` は変えません。記帳や取り込みと重なったときは、その終わりを待ってから ref を進めます。
+- 認証の入力は端末に求めません。1 回の上限は 60 秒です。認証が要るリモートでは、credential helper や ssh-agent など、入力の要らない方法を用意してください。
+- 失敗しても TUI と通知は止めず、手元にある分で確かめ続けます。案内は、続けて失敗する間に stderr へ 1 回だけ出します。
 
 `claude` では、利用上限の表示とリセットの時刻を画面から読み、上限の間は通知を止めます。リセットから 2 分たっても待ち受けのまま止まっているときだけ、次の 1 行を 1 回入れ、その後にたまった変化を 1 回の通知で知らせます。
 

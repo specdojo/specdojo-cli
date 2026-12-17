@@ -407,6 +407,37 @@ function tableCell(value: string): string {
   return value.replace(/\s+/g, " ").trim() || "-";
 }
 
+/** 列の幅をそろえた表の行（1 行目が見出し）。 */
+export function renderRegisterTable(header: string[], cells: string[][]): string[] {
+  const rows = cells.map((row) => row.map(tableCell));
+  const widths = header.map((name, column) =>
+    Math.max(name.length, ...rows.map((row) => row[column].length)),
+  );
+  const render = (row: string[]): string =>
+    row
+      .map((cell, column) => (column === row.length - 1 ? cell : cell.padEnd(widths[column])))
+      .join("  ")
+      .trimEnd();
+  return [render(header), ...rows.map(render)];
+}
+
+/** 表の後に続く行。読めない project の理由と、カーソルを進めなかったこと。 */
+export function registerTableFooter(result: {
+  acked: boolean;
+  projects: readonly Pick<RegisterChangesProject, "label" | "repository" | "status" | "reason">[];
+}): string[] {
+  const lines: string[] = [];
+  const unreadable = result.projects.filter((project) => project.status === "unreadable");
+  if (unreadable.length > 0) {
+    lines.push("");
+    for (const project of unreadable) {
+      lines.push(`unreadable: ${project.label} (${project.repository}): ${project.reason ?? ""}`);
+    }
+  }
+  if (!result.acked) lines.push("", "The cursor was not advanced (--no-ack).");
+  return lines;
+}
+
 const KIND_LABELS: Record<RegisterChangeKind, string> = {
   new: "new",
   transition: "transition",
@@ -429,37 +460,20 @@ export function formatRegisterChangesTable(result: RegisterChangesResult): strin
   }
   if (result.changes.length > 0) {
     const header = ["ref", "repository", "kind", "change", "status", "actor", "ts", "title"];
-    const rows = result.changes.map((change) =>
-      [
-        change.ref,
-        change.repository,
-        KIND_LABELS[change.kind],
-        change.event
-          ? `${change.event.action} ${change.event.from_status ?? "-"}->${change.event.to_status}`
-          : `from ${change.origins.join(",")}`,
-        change.status,
-        change.event?.actor ?? "-",
-        change.event?.ts ?? "-",
-        change.title,
-      ].map(tableCell),
-    );
-    const widths = header.map((name, column) =>
-      Math.max(name.length, ...rows.map((row) => row[column].length)),
-    );
-    const render = (cells: string[]): string =>
-      cells
-        .map((cell, column) => (column === cells.length - 1 ? cell : cell.padEnd(widths[column])))
-        .join("  ")
-        .trimEnd();
-    lines.push("", render(header), ...rows.map(render));
+    const rows = result.changes.map((change) => [
+      change.ref,
+      change.repository,
+      KIND_LABELS[change.kind],
+      change.event
+        ? `${change.event.action} ${change.event.from_status ?? "-"}->${change.event.to_status}`
+        : `from ${change.origins.join(",")}`,
+      change.status,
+      change.event?.actor ?? "-",
+      change.event?.ts ?? "-",
+      change.title,
+    ]);
+    lines.push("", ...renderRegisterTable(header, rows));
   }
-  const unreadable = result.projects.filter((project) => project.status === "unreadable");
-  if (unreadable.length > 0) {
-    lines.push("");
-    for (const project of unreadable) {
-      lines.push(`unreadable: ${project.label} (${project.repository}): ${project.reason ?? ""}`);
-    }
-  }
-  if (!result.acked) lines.push("", "The cursor was not advanced (--no-ack).");
+  lines.push(...registerTableFooter(result));
   return `${lines.join("\n")}\n`;
 }

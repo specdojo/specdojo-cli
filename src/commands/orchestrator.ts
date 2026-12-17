@@ -31,8 +31,17 @@ export function registerOrchestratorCommands(program: Command): void {
       await runOrchestratorLaunchCommand(providerArgs, opts);
     });
 
+  // commander は `--notify <値>` と `--no-notify` を同じ値に入れ、後の指定で上書きするため、両方を
+  // 渡したことを別に覚える。
+  const notifyGiven = { mode: false, off: false };
   orchestrator
     .command("attach")
+    .on("option:notify", () => {
+      notifyGiven.mode = true;
+    })
+    .on("option:no-notify", () => {
+      notifyGiven.off = true;
+    })
     .description(
       "Launch a provider CLI like launch inside a PTY and inject a one-line notice when the register changes",
     )
@@ -40,13 +49,26 @@ export function registerOrchestratorCommands(program: Command): void {
     .option("--project <projectId>", "Project id in specdojo.config.json")
     .option("--interval <duration>", "How often to check the register (e.g. 30s)", "30s")
     .option("--coalesce <duration>", "How long to gather changes into one notice (e.g. 60s)", "60s")
-    .option("--no-notify", "Wrap the TUI in a PTY and inject nothing")
+    .option(
+      "--notify <kind>",
+      "What to notify: requests (new inbox items and items added by other people) or all " +
+        "(default: all for a coordinator project, requests otherwise)",
+    )
+    .option(
+      "--fetch-interval <duration>",
+      "How often to fetch the register sync branch from the remote (0 disables it)",
+      "5m",
+    )
+    .option("--no-notify", "Wrap the TUI in a PTY, inject nothing and fetch nothing")
     .option(
       "--no-resume-after-limit",
       "Do not inject the one-line resume message after a usage limit resets (claude only)",
     )
     .argument("[providerArgs...]", "Provider arguments; put them after --")
     .action(async (providerArgs: string[], opts: OrchestratorAttachCommandOptions) => {
-      await runOrchestratorAttachCommand(providerArgs, opts);
+      await runOrchestratorAttachCommand(providerArgs, {
+        ...opts,
+        notifyConflict: notifyGiven.mode && notifyGiven.off,
+      });
     });
 }
