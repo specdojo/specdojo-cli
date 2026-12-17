@@ -83,7 +83,6 @@ specdojo where playbook --project prj-0001
 | `guarded-push`        | experimental |
 | `index`               | experimental |
 | `job`                 | experimental |
-| `night-orchestrator`  | experimental |
 | `notice`              | experimental |
 | `orchestrator`        | experimental |
 | `orchestrator attach` | experimental |
@@ -343,7 +342,7 @@ specdojo project move prj-0002 --check --json
 
 ### 2.1. kata
 
-`kata` は、利用リポジトリで作成・上書きした型（Kata）と npm package から参照中の型を確認・取得します。対象種別は rulebook / standard / recipe / sample / template です。同じ正準パスにファイルがある場合は利用リポジトリ側を優先します。`kata_authority` の kata は `docs/ja/specdojo/<種類>s/<kata_authority>/` から解決し、`kata list` と `kata show` にも表示します。0.4.4 のあいだは旧 `docs/ja/kata/<種類>s/` も読み、新配置への移動案内を標準エラーへ出します。新旧に同じ ID があれば新配置を優先します。
+`kata` は、利用リポジトリで作成・上書きした型（Kata）と npm package から参照中の型を確認・取得します。対象種別は rulebook / standard / recipe / sample / template です。同じ正準パスにファイルがある場合は利用リポジトリ側を優先します。`kata_authority` の kata は `docs/ja/specdojo/<種類>s/<kata_authority>/` から解決し、`kata list` と `kata show` にも表示します。旧 `docs/ja/kata/<種類>s/` も読み、新配置への移動案内を標準エラーへ出します。新旧に同じ ID があれば新配置を優先します。
 
 rulebook / standard / recipe / sample / template は、設定の `kata_locale` で選んだ言語の variant（`docs/<locale>/specdojo/<種類>s/`）を先に探し、無ければ `ja` に戻ります。解決順は「利用リポジトリの選んだ言語 → 利用リポジトリの `ja` → package の選んだ言語 → package の `ja`」で、eject した利用リポジトリの kata が package より優先される順は変わりません。exec plan などが示す rulebook・recipe・sample・template のパスも同じ順で解決します。`kata eject` と `kata install` は解決した言語の置き場所へコピーします。`kata list` の最後の `LOCALE` 列は解決した文書の言語を示し、英語を選んで日本語へ戻った文書は `ja (fallback)` と表示します。登録簿の個票・一覧・派生ビューの template は、個票の節を日本語の見出しで読み書きするため、`kata_locale` に関わらず `ja` を使います。
 
@@ -399,7 +398,6 @@ project の `repos` に SpecDojo 本体のリポジトリ（型のディレク�
 - `grade/results/<repo>/` に移し終えていて、本文の `path` が古い形のまま残る結果（以前の版の道具で移したもの）は、その場で本文の `path` だけを直します。
 - カタログの計画（`plans/dct-plan-*.yaml`）は対象外です。計画の `inputs[].path`・`template.path` は判定したときに読んだ入力の記録で、計画からカタログを作る `catalog scaffold`・`catalog plan validate` はこれらのパスを開かないため、履歴として当時の形のまま残します。
 - `--dry-run` は、書き換え・移動の件数と対象を JSON で出し、ファイルは変えません。`gradeResultMoves` は移す件数、`gradeResultPathRewrites` は本文の `path` を書き換える件数で、`gradeResults[]` の各要素に `pathFrom`・`pathTo` を出します。2 回目は 0 件です。移す先に同名のファイルがあるときは、何も変えずに終了コード 1 で止まります。stage と commit はしません。
-- 入口は、リポジトリ分割の一度きりの作業が `catalog` のパスを直す作業であるため、カタログを扱う `catalog` の下に置きました。記録の置き場を移す `migrate-records.js` の段は版を上げるたびに流す段であり、対応表を引数で受ける道具とは性質が違うため、段へは加えません。
 
 `deliverable` はカタログが指す、人が編集する成果物ファイル本体を扱います。
 
@@ -610,48 +608,55 @@ specdojo schedule strategy generate \
 
 主要オプション:
 
-| オプション                                 | 用途                                                                                                         | 対象                                             |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
-| `--input <text>`                           | 個票の前提を記録（繰り返し可、update は一覧置換、`-` 単独で全削除）                                          | `add` / `update`                                 |
-| `--difficulty <difficulty>`                | 難易度 `hard`・`medium`・`easy`（`update` では `-` で削除）。`exec run --register` の agent の振り分けに使う | `add` / `update`                                 |
-| `--from <PJR-ID>`                          | 起票の元の項目を `derived_from` に記録（繰り返し可、`update` は一覧置換、`-` で削除）                        | `add` / `update`                                 |
-| `--depends-on <PJR-ID>`                    | 先行項目を `depends_on` に記録（繰り返し可、`update` は一覧置換、`-` 単独で削除）                            | `add` / `update`                                 |
-| `--batch <file>`                           | YAML に並べた複数の項目を 1 回の記帳と 1 件の commit にまとめる                                              | `add` / `update`                                 |
-| `--track <track>`                          | epic が担う track（epic で必須、update で置換、削除不可）                                                    | `add` / `update`                                 |
-| `--domain <domain>`                        | epic の対象 domain（反復指定、update は一覧置換、`-` 単独で削除）                                            | `add` / `update`                                 |
-| `--start-on <YYYY-MM-DD>`                  | epic の予定開始日（実在する暦日、`-` で省略・削除）                                                          | `add` / `update`                                 |
-| `--to <PJR-ID>`                            | 移動先の PJR-ID を指定する                                                                                   | `renumber`                                       |
-| `--registered <datetime>`                  | 起票日時（タイムゾーン付き RFC 3339）。省略時は実行時刻                                                      | `add`                                            |
-| `--completed <datetime>`                   | 完了・却下日時（タイムゾーン付き RFC 3339）。省略時は実行時刻                                                | `close` / `reject`                               |
-| `--by <actor>`                             | 名簿または予約一覧の actor を追記型 event に記録する                                                         | `add` / 更新 / 遷移コマンド                      |
-| `--reason <text>`                          | event の理由を記録（`wait` では `block_reason` も更新）                                                      | `add` / 更新 / 遷移コマンド                      |
-| `--origin-project <id>`                    | 起票元の project を add event の `origin_project` に記録する                                                 | `add`                                            |
-| `--origin-repository <name>`               | 起票元のリポジトリを `origin_repository` に記録する                                                          | `add`                                            |
-| `--conclusion <text>`                      | 終端時の結論を記録・更新（`update` では `-` で削除）                                                         | `add` / `update` / 終端コマンド                  |
-| `--block-reason <text>`                    | `waiting` の理由を更新（`-` で削除）                                                                         | `update`                                         |
-| `--autopilot <approval>`                   | 夜間 queue での実行の承認。`approved` で付け、`-` で取り消す（todo・issue だけ）                             | `update`                                         |
-| `--approval-ref <ref>`                     | `--autopilot approved` の根拠の承認済みの計画（`<project>:PJR-XXXX`）                                        | `update`                                         |
-| `--approach <approach>`                    | 個票の進め方を指定（`update` では `-` で削除）                                                               | `add` / `update`                                 |
-| `--target <target>`                        | 対象文書 ID を指定（繰り返し可、`update` では `-` で削除）                                                   | `add` / `update`                                 |
-| `--target-path <path>`                     | 成果物のリポジトリ相対パス（`update` は `-` で削除）                                                         | `add` / `update`                                 |
-| `--target-rulebook <doc-id>`               | 成果物の rulebook ID（`update` は `-` で削除）                                                               | `add` / `update`                                 |
-| `--source <ref>`                           | kata authoring の手本を指定（繰り返し可、`update` では `-` で削除）                                          | `add` / `update`                                 |
-| `--commit-type <type>`                     | Conventional Commits の type を指定（`update` は `-` で削除）                                                | `add` / `update`                                 |
-| `--commit-scope <scope>`                   | Conventional Commits の scope を指定（`update` は `-` で削除）                                               | `add` / `update`                                 |
-| `--topic <slug>`                           | 個票ファイル名と文書 ID の論点部分を指定・更新する                                                           | `add` / `update`                                 |
-| `--section <name>`                         | 差し替える個票の章の名前（見出し番号を除いた名前、繰り返し可）                                               | `add` / `update`                                 |
-| `--section-file <path>`                    | 組になる章の本文を含む Markdown ファイルのパス（繰り返し可）                                                 | `add` / `update`                                 |
-| `--append <text>` / `--append-file <path>` | 組になる `--section` の章の末尾へ本文を足す（`--section-file` と併用不可）                                   | `update`                                         |
-| `--work-row <No>` / `--work-add <作業>`    | 「作業内容」の表の行を更新する / 末尾へ行を足す                                                              | `update`                                         |
-| `--commit`                                 | 記帳・再生成・commit（同期設定が有効なら push）                                                              | `add` / `update` / `renumber` / 遷移             |
-| `-m, --message <message>`                  | `--commit` のcommitメッセージを上書きする（繰り返し可）                                                      | `add` / `update` / `renumber` / 遷移             |
-| `--dry-run`                                | 書き込みを行わず変更対象を表示する                                                                           | `add` / `update` / `renumber` / 遷移 / `migrate` |
-| `--since <date>`                           | 対象コミットの開始日（`YYYY-MM-DD`、当日を含む）                                                             | `history`                                        |
-| `--until <date>`                           | 対象コミットの終了日（`YYYY-MM-DD`、当日を含む）                                                             | `history`                                        |
-| `--id <PJR-ID...>`                         | 出力する項目を限定する（空白・カンマ区切りで複数可）                                                         | `history`                                        |
-| `--status-only`                            | 追加・削除・状態遷移だけを出力する                                                                           | `history`                                        |
-| `--limit <count>`                          | 走査するコミット数の上限                                                                                     | `history`                                        |
-| `--json`                                   | イベントを JSON で出力する                                                                                   | `history`                                        |
+| オプション                                 | 用途                                                                                                         | 対象                                 |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| `--type <type>`                            | 項目の分類（必須）。指定できる値は後述                                                                       | `add`                                |
+| `--title <text>`                           | 項目のタイトル（`add` では必須）                                                                             | `add` / `update`                     |
+| `--description <text>`                     | 内容・背景（`add` の既定は `_TODO_`）                                                                        | `add` / `update`                     |
+| `--priority <priority>`                    | 優先度 `high`・`medium`・`low`（`add` の既定は `medium`）                                                    | `add` / `update`                     |
+| `--owner <role>`                           | 担当（`add` の既定は `_TODO_`）                                                                              | `add` / `update`                     |
+| `--due <date>`                             | 期限。`YYYY-MM-DD`・`-`（なし）・`_TODO_`（`add` の既定は `_TODO_`）                                         | `add` / `update`                     |
+| `--status <status>`                        | `add` は起票時の処理状態（既定 `open`）、`close` は `done`・`decided`（省略時は type から決まる）            | `add` / `close`                      |
+| `--input <text>`                           | 個票の前提を記録（繰り返し可、update は一覧置換、`-` 単独で全削除）                                          | `add` / `update`                     |
+| `--difficulty <difficulty>`                | 難易度 `hard`・`medium`・`easy`（`update` では `-` で削除）。`exec run --register` の agent の振り分けに使う | `add` / `update`                     |
+| `--from <PJR-ID>`                          | 起票の元の項目を `derived_from` に記録（繰り返し可、`update` は一覧置換、`-` で削除）                        | `add` / `update`                     |
+| `--depends-on <PJR-ID>`                    | 先行項目を `depends_on` に記録（繰り返し可、`update` は一覧置換、`-` 単独で削除）                            | `add` / `update`                     |
+| `--batch <file>`                           | YAML に並べた複数の項目を 1 回の記帳と 1 件の commit にまとめる                                              | `add` / `update`                     |
+| `--track <track>`                          | epic が担う track（epic で必須、update で置換、削除不可）                                                    | `add` / `update`                     |
+| `--domain <domain>`                        | epic の対象 domain（反復指定、update は一覧置換、`-` 単独で削除）                                            | `add` / `update`                     |
+| `--start-on <YYYY-MM-DD>`                  | epic の予定開始日（実在する暦日、`-` で省略・削除）                                                          | `add` / `update`                     |
+| `--to <PJR-ID>`                            | 移動先の PJR-ID を指定する                                                                                   | `renumber`                           |
+| `--registered <datetime>`                  | 起票日時（タイムゾーン付き RFC 3339）。省略時は実行時刻                                                      | `add`                                |
+| `--completed <datetime>`                   | 完了・却下日時（タイムゾーン付き RFC 3339）。省略時は実行時刻                                                | `close` / `reject`                   |
+| `--by <actor>`                             | 名簿または予約一覧の actor を追記型 event に記録する                                                         | `add` / 更新 / 遷移コマンド          |
+| `--reason <text>`                          | event の理由を記録（`wait` では `block_reason` も更新）                                                      | `add` / 更新 / 遷移コマンド          |
+| `--origin-project <id>`                    | 起票元の project を add event の `origin_project` に記録する                                                 | `add`                                |
+| `--origin-repository <name>`               | 起票元のリポジトリを `origin_repository` に記録する                                                          | `add`                                |
+| `--conclusion <text>`                      | 終端時の結論を記録・更新（`update` では `-` で削除）                                                         | `add` / `update` / 終端コマンド      |
+| `--block-reason <text>`                    | `waiting` の理由を更新（`-` で削除）                                                                         | `update`                             |
+| `--autopilot <approval>`                   | 夜間 queue での実行の承認。`approved` で付け、`-` で取り消す（todo・issue だけ）                             | `update`                             |
+| `--approval-ref <ref>`                     | `--autopilot approved` の根拠の承認済みの計画（`<project>:PJR-XXXX`）                                        | `update`                             |
+| `--approach <approach>`                    | 個票の進め方を指定（`update` では `-` で削除）                                                               | `add` / `update`                     |
+| `--target <target>`                        | 対象文書 ID を指定（繰り返し可、`update` では `-` で削除）                                                   | `add` / `update`                     |
+| `--target-path <path>`                     | 成果物のリポジトリ相対パス（`update` は `-` で削除）                                                         | `add` / `update`                     |
+| `--target-rulebook <doc-id>`               | 成果物の rulebook ID（`update` は `-` で削除）                                                               | `add` / `update`                     |
+| `--source <ref>`                           | kata authoring の手本を指定（繰り返し可、`update` では `-` で削除）                                          | `add` / `update`                     |
+| `--commit-type <type>`                     | Conventional Commits の type を指定（`update` は `-` で削除）                                                | `add` / `update`                     |
+| `--commit-scope <scope>`                   | Conventional Commits の scope を指定（`update` は `-` で削除）                                               | `add` / `update`                     |
+| `--topic <slug>`                           | 個票ファイル名と文書 ID の論点部分を指定・更新する                                                           | `add` / `update`                     |
+| `--section <name>`                         | 差し替える個票の章の名前（見出し番号を除いた名前、繰り返し可）                                               | `add` / `update`                     |
+| `--section-file <path>`                    | 組になる章の本文を含む Markdown ファイルのパス（繰り返し可）                                                 | `add` / `update`                     |
+| `--append <text>` / `--append-file <path>` | 組になる `--section` の章の末尾へ本文を足す（`--section-file` と併用不可）                                   | `update`                             |
+| `--work-row <No>` / `--work-add <作業>`    | 「作業内容」の表の行を更新する / 末尾へ行を足す                                                              | `update`                             |
+| `--commit`                                 | 記帳・再生成・commit（同期設定が有効なら push）                                                              | `add` / `update` / `renumber` / 遷移 |
+| `-m, --message <message>`                  | `--commit` のcommitメッセージを上書きする（繰り返し可）                                                      | `add` / `update` / `renumber` / 遷移 |
+| `--dry-run`                                | 書き込みを行わず変更対象を表示する                                                                           | `add` / `update` / `renumber` / 遷移 |
+| `--since <date>`                           | 対象コミットの開始日（`YYYY-MM-DD`、当日を含む）                                                             | `history`                            |
+| `--until <date>`                           | 対象コミットの終了日（`YYYY-MM-DD`、当日を含む）                                                             | `history`                            |
+| `--id <PJR-ID...>`                         | 出力する項目を限定する（空白・カンマ区切りで複数可）                                                         | `history`                            |
+| `--status-only`                            | 追加・削除・状態遷移だけを出力する                                                                           | `history`                            |
+| `--limit <count>`                          | 走査するコミット数の上限                                                                                     | `history`                            |
+| `--json`                                   | イベントを JSON で出力する                                                                                   | `history`                            |
 
 `register add` は個票 Frontmatter の `registered_at`（起票日時）を、`register close` / `register reject` は `completed_at`（完了・却下日時）を自動記入します。値は UTC の RFC 3339・秒精度（例: `2026-08-09T14:08:51Z`）で、OS / コンテナの `TZ` 環境変数には依存しません。`register reopen` は `completed_at` を削除します。
 
@@ -670,9 +675,9 @@ specdojo schedule strategy generate \
 
 `--input <text>` は、対話で得た前提・制約・委任範囲を個票本文の `入力` 節へ指定順に記録します。`update` で未指定なら保持し、指定すれば一覧を置換します。追記するときは既存分も含めて再指定し、`--input -` 単独で全削除します。add での `-`、空文字、削除と他の値の混在は拒否します。既存個票に節がなければ更新時に追加します。event の `input` は変更前後の JSON 配列を保持し、空は `-` で表します。register から生成する plan は approach の有無によらず、入力がある場合だけ完了条件とは別の「個票の入力（前提）」へ載せます。
 
-`--commit-type <type>` と `--commit-scope <scope>` は、個票 Frontmatter の `commit_type` と `commit_scope` に Conventional Commits の type と scope を記録します。`update` では未指定なら保持し、`-` で削除します。`commit_type` に指定できる値は Conventional Commits の type（`feat`・`fix`・`docs`・`refactor`・`test`・`chore`・`perf`・`build`・`ci`・`style`・`revert`）です。`commit_scope` は英小文字・数字・ハイフン（`^[a-z0-9][a-z0-9-]*$`）を指定します。個票で `commit_type` を指定しなかった場合は、項目の type から既定の対応（`issue` は `fix`、`todo`・`change-request` は `feat`、`decision`・`note`・`handoff`・`question`・`risk` は `docs`、`epic` は `feat`、未知の type は `chore`）またはプロジェクト・リポジトリの設定により決定されます。
+`--commit-type <type>` と `--commit-scope <scope>` は、個票 Frontmatter の `commit_type` と `commit_scope` に Conventional Commits の type と scope を記録します。`update` では未指定なら保持し、`-` で削除します。`commit_type` に指定できる値は Conventional Commits の type（`feat`・`fix`・`docs`・`refactor`・`test`・`chore`・`perf`・`build`・`ci`・`style`・`revert`）です。`commit_scope` は英小文字・数字・ハイフン（`^[a-z0-9][a-z0-9-]*$`）を指定します。register の worktree 実行は、解決した値をプロダクトリポジトリの作業ブランチ名と commit・merge のメッセージのテンプレートにある `{type}`・`{scope}` へ入れます。SpecDojo の記録のリポジトリの記帳には使いません。
 
-既定値は個票へ書き込まず、共通関数で利用時に解決します。優先順位と設定例は [[specdojo:specdojo-config-reference|設定リファレンス]] を参照してください。この段階では exec の commit メッセージやブランチ名には反映しません。
+`commit_type` を省いた項目の type は利用時に設定と既定対応から解決し、個票へは書き込みません。優先順位・既定対応・テンプレートの書き方は [[specdojo:specdojo-config-reference|設定リファレンス]] の「`repos`のキー」を参照してください。
 
 `--approach` を指定する場合、通常は `--target` が 1 件だけ必須です。成果物を作成・修正する approach の対象は、成果物カタログを優先して doc id を解決します。カタログがなくても、既存文書は文書索引と frontmatter から、新規文書は明示したパスと rulebook から解決できます。kata maintenance の対象は文書索引で解決し、approach に対応する kata 種別との一致も書き込み前に検証します。kata authoring は `--target` を新しい kata ID、`--source` を 0 件以上の読み取り専用の手本とします。2 個目以降の `--target` を手本として扱う旧入力は非推奨です。この版では `--source` と同じ手本として受け付け、標準エラーに `--source` への置き換え例を出します。
 
@@ -695,7 +700,13 @@ specdojo exec run --project prj-0001 --register <PJR-ID> --worktree
 - カタログなしの plan は、カタログの `done_criteria` がないことを明示し、個票の完了条件と rulebook を使います。`retrofit` の実装調査入力は個票にパスを明記します。
 - カタログ設定済みで対象が未登録の場合、パスと rulebook を両方明示した場合だけカタログなしと同じ解決を使います。未指定なら従来のエラーで停止します。カタログにある対象ではカタログの宣言を優先します。
 
-`register add --type epic --track <track>` は track ごとの仕事を起票します。type は `epic` / `todo` / `question` / `risk` / `issue` / `change-request` / `decision` / `note` / `handoff` です。`handoff` は `open` と `done` だけを使い、`register close` で `done` にします。`start` / `wait` / `review` / `reject` / `defer` は、個票と event を書く前にエラー終了します。`register build` は `generated/pjr-handoffs.md` に受け取り待ちと受け取り済みの handoff を表示します。epic は todo と同じ状態を使い、通常終端は `done`、例外終端は `rejected` / `deferred` です。track は Frontmatter の `track` に保存し、`update --track` で置換します。英小文字・数字・ハイフン（先頭は英小文字か数字）の識別子が必須で、削除やほかの type への指定は拒否します。旧 timeline への登録は不要です。add・update・build は epic どうしの track 重複を拒否し、build は依存循環も検出します。任意の `domains` は反復可能な `--domain` で指定し、ほかの type への指定は拒否します。子 todo は `register add --type todo --from <epic-id>` で関連付けます。`register build` は `generated/pjr-epic-items.md` に epic ごとの直接の子項目と状態を表示し、別 project の子を project 修飾 ID で識別します。子のない epic も表示し、孫の再帰表示や epic の自動 close は行いません。完了は子項目と schedule を材料に人が判断します。
+type は `epic` / `todo` / `question` / `risk` / `issue` / `change-request` / `decision` / `note` / `handoff` です。type ごとの違いは次のとおりです。
+
+- `handoff` は `open` と `done` だけを使い、`register close` で `done` にします。`start` / `wait` / `review` / `reject` / `defer` は、個票と event を書く前にエラー終了します。`register build` は `generated/pjr-handoffs.md` に受け取り待ちと受け取り済みの handoff を表示します。
+- `epic` は track ごとの仕事を `register add --type epic --track <track>` で起票します。todo と同じ状態を使い、通常終端は `done`、例外終端は `rejected` / `deferred` です。旧 timeline への登録は不要です。
+- epic の track は Frontmatter の `track` に保存し、`update --track` で置換します。英小文字・数字・ハイフン（先頭は英小文字か数字）の識別子が必須で、削除やほかの type への指定は拒否します。add・update・build は epic どうしの track 重複を拒否し、build は依存循環も検出します。
+- epic の任意の `domains` は反復可能な `--domain` で指定し、ほかの type への指定は拒否します。
+- epic の子 todo は `register add --type todo --from <epic-id>` で関連付けます。`register build` は `generated/pjr-epic-items.md` に epic ごとの直接の子項目と状態を表示し、別 project の子を project 修飾 ID で識別します。子のない epic も表示し、孫の再帰表示や epic の自動 close は行いません。完了は子項目と schedule を材料に人が判断します。
 
 project 間の受信箱: `register add --project <別の project>` は、起票した側の project を add event の `origin_project` に自動で残します（`--origin-project <id>` で明示も可。受け手自身の ID は残しません）。外部の project への起票では、相手の SpecDojo が 0.17.0 以上のときだけ渡し、古い相手には渡さずに警告します。相手が別のリポジトリなら、起票元のリポジトリの名前も `origin_repository` に残します（`--origin-repository <name>` で明示も可）。`origin_repository` のある起票は、受け手と同じ ID の project からでも起票元として残ります。相手の CLI が `--origin-repository` を持たないときは、警告して渡しません。`register build` は、`origin_project` か、`derived_from` が別の project の項目（`<project>:PJR-XXXX`）を指す `open` の項目のうち、`triage` event の無いものを `generated/pjr-inbox.md` に起票の古い順で表示します。`register triage --id <ID> --note <text> [--priority-proposal high|medium|low] [--created <ID>:question|handoff] --by <actor>` は、個票の `入力` 節へ仕分けの 1 行（優先度の案・理由・起票した項目）を足し、`triage` event を残します。状態・`priority`・autopilot は変えません。受信箱に無い項目（よそから来ていない・`open` でない・仕分け済み）は終了コード 1 で拒否します。別 project の `--project` は指定できず、受け手の作業場所で実行します。agent を起こす仕分けは「orchestrator」の `orchestrator inbox-triage` を参照してください。
 
@@ -836,7 +847,7 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 
 ### 6.1. 専用ブランチの操作
 
-`sync.enabled: true` の project では、`--commit` は現在の作業ツリーではなく登録簿の専用ブランチへ記帳して push し、schedule の実行イベントは exec-events のブランチへ同期します。互換の `register_sync.enabled: true` では、両方を 1 本のブランチへ同期します。以下、この 1 本も専用ブランチと呼びます。別 project への起票と `external_projects` 経由の起票も、対象 project の設定に従います。`--commit` のない register 操作と `--dry-run --commit` は同期しません。ブランチ名と範囲は [[specdojo:specdojo-config-reference|設定リファレンス]] の「`sync` のキー」、ロック・再 push・失敗時の復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「専用ブランチへの同期」を参照してください。
+`sync.enabled: true` の project では、`--commit` は現在の作業ツリーではなく登録簿の専用ブランチへ記帳して push し、schedule の実行イベントは exec-events のブランチへ同期します。互換の `register_sync.enabled: true` では、両方を 1 本のブランチへ同期します。以下、この 1 本も専用ブランチと呼びます。別 project への起票と `external_projects` 経由の起票も、対象 project の設定に従います。`--commit` のない register 操作と `--dry-run --commit` は同期しません。ブランチ名と範囲は [[specdojo:specdojo-config-reference|設定リファレンス]] の「`sync` のキー」、ロックは [[specdojo:register-operation-guide|登録簿運用ガイド]] の「専用ブランチへの同期」、再 push の上限と失敗時の復旧は同じガイドの「同期の失敗から復旧する」を参照してください。
 
 | オプション           | 用途                                                                                                                                             | 対象                             |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
@@ -894,7 +905,7 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 | 無い | 無い     | リモートの統合ブランチ（`integration_branch`、省略時は `project/<project-id>/develop`）の先端から作って push する。手元にしかない統合ブランチの commit は含めない |
 | 無い | ある     | 手元のブランチを作るだけで、push しない                                                                                                                           |
 | ある | 無い     | 手元のブランチをそのまま push する                                                                                                                                |
-| ある | ある     | 復旧として、止まった rebase を続け、`pull --rebase` から push までを流し直す（non-fast-forward は最大 3 回）                                                      |
+| ある | ある     | 復旧として、止まった rebase を続け、`pull --rebase` から push までを流し直す（再 push の上限は登録簿運用ガイドの「同期の失敗から復旧する」を参照）                |
 
 - 検査: push の前に `register branch-check` と同じ検査を流し、違反があれば push しません。
 - リモートに統合ブランチが無い場合: 手元の統合ブランチの先端から作り、その旨を案内します。リモートに無い commit が範囲の外として止まれば、先に統合ブランチを push してください。
@@ -918,31 +929,33 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 
 `exec` は schedule に基づいたタスクの実行、状態追跡、plan/result 生成、worktree 隔離実行を扱います。
 
-| コマンド                | 用途                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | 例                                                                                                      |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `where exec`            | execution 関連パスを表示する                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `specdojo where exec --project prj-0001`                                                                |
-| `exec validate`         | schedule・event・実行記録の配置と lock の Git 除外を検証する（`--records-only` は配置と exec のイベントの schema・ファイル名のみ、`--schedule-only` は schedule・event のみ。併用不可）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `specdojo exec validate --project prj-0001`                                                             |
-| `exec refresh`          | state、Ready、CPM、gantt-chart を再計算する                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `specdojo exec refresh --project prj-0001`                                                              |
-| `exec claim`            | タスクを `doing` にする。`execution: human` のタスクと plan のないタスクには result を `runs/<出どころ>/<項目 ID>/fixed/result.md` に作り、claim し直すと同じ result を使い直す。作る result のパスがリポジトリのルートから 160 文字を超えるときは、イベントも記録も書かずに終了コード 1 で止まる                                                                                                                                                                                                                                                                                                                                                                                | `specdojo exec claim --project prj-0001 --task <task-id> --by agent-1`                                  |
-| `exec complete`         | タスクを `done` にする（actor の `doing` が1件なら `--task` 省略可）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `specdojo exec complete --project prj-0001 --by agent-1`                                                |
-| `exec reopen`           | 誤って完了したタスクを `done` から `todo` に戻す                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | `specdojo exec reopen --project prj-0001 --task <task-id> --by indie --msg "completion criteria unmet"` |
-| `exec block`            | タスクを `blocked` にする                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        | `specdojo exec block --project prj-0001 --task <task-id> --by agent-1 --msg "waiting"`                  |
-| `exec unblock`          | `blocked` を `doing` に戻す                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | `specdojo exec unblock --project prj-0001 --task <task-id> --by agent-1 --msg "resume"`                 |
-| `exec release`          | `doing` / `blocked` を `todo` に戻す                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `specdojo exec release --project prj-0001 --task <task-id> --by agent-1`                                |
-| `exec cancel`           | `todo` を `cancelled` にする                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `specdojo exec cancel --project prj-0001 --task <task-id> --by agent-1 --msg "scope removed"`           |
-| `exec run`              | plan を生成してエージェントを実行する                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `specdojo exec run --project prj-0001 --task <task-id>`                                                 |
-| `exec handoff`          | block された保護設定の提案差分を確認し、統合先へ適用して commit する                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | `specdojo exec handoff apply --project prj-0001 --register PJR-0012`                                    |
-| `exec resume`           | `doing`、reporter・統合段で停止した task、または due な利用制限延期 task を既存 worktree で再開する                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `specdojo exec resume --project prj-0001 --due`                                                         |
-| `exec cycle`            | 延期 task 再開・doc-index 再構築・古い track の再生成・状態再計算・`--auto` loop を単一ロック内で順次実行する                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `specdojo exec cycle --project prj-0001 --loop`                                                         |
-| `exec status`           | 実行状態を表示する                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `specdojo exec status --project prj-0001 --state blocked`                                               |
-| `exec queue`            | grade・`exec run`・統合の後の処理を混ぜた順番を予約し、順に流す（「実行の予約（exec queue）」を参照）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            | `specdojo exec queue add 20261206-nightly --project prj-0001 --step "exec run --register PJR-XXXX"`     |
-| `exec stop`             | 走っている `exec run --auto`・`exec cycle`・予約の列・`grade run` を、走っているタスクを終えてから止める（「走っている run を区切りで止める（exec stop）」を参照）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `specdojo exec stop --project prj-0001 --msg "exec-defaults を変える"`                                  |
-| `exec watch`            | 見張りの記録に指定した種類のイベントが新しく足されるまで待ち、内容を出して終わる（「見張りのイベントを待つ（exec watch）」を参照）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | `specdojo exec watch --project prj-0001 --event stalled --timeout 2h`                                   |
-| `exec scaffold`         | 非推奨。`config scaffold --viewpoints` または `config scaffold --provider <name>` へ移行する                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | `specdojo config scaffold --viewpoints --project prj-0001`                                              |
-| `exec plan`             | plan だけを生成する                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              | `specdojo exec plan --project prj-0001 --task <task-id>`                                                |
-| `exec archive`          | `--delete` で plan を削除する。保存操作（`--delete` なし）は非推奨・無作用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | `specdojo exec archive --project prj-0001 --task <task-id> --delete`                                    |
-| `exec shorten-run-dirs` | 項目 ID を繰り返す run のディレクトリを `<UTC>-<rand>` へ（固定の名前の run の `<項目 ID>/<項目 ID>/` は `<項目 ID>/fixed/` へ）移し、記録の中のパスを書き換える。専用ブランチの範囲（exec のイベント）は書き換えず、読むときに読み替える（`--dry-run` で件数と最長のパスを示す）。版を上げたときは記録の移行の入口 `migrate-records.js` の段として流す。exec-events の専用ブランチを有効にした project では、専用ブランチの worktree で移して stage する（worktree が無ければ `register branch-push --sync exec-events` を示して終了コード 1）。その worktree で commit し、`register branch-push --sync exec-events` で送り、統合ブランチで `register branch-merge` で取り込む | `specdojo exec shorten-run-dirs --project prj-0001 --dry-run`                                           |
-| `exec move-events`      | `exec/events/` の直下の昔の名前のイベントを `exec/events/<task_id>/<UTC>-<rand>.json` へ移し、移した元と先を stage する（commit はしない）。`--dry-run` で移す元と先、移さないファイルと理由を示す。版を上げたときは記録の移行の入口 `migrate-records.js` の段として流す。exec-events の専用ブランチを有効にした project では、専用ブランチの worktree で移して stage する（worktree が無ければ `register branch-push --sync exec-events` を示して終了コード 1）。その worktree で commit し、`register branch-push --sync exec-events` で送り、統合ブランチで `register branch-merge` で取り込む                                                                                | `specdojo exec move-events --project prj-0001 --dry-run`                                                |
+| コマンド                | 用途                                                                                                                                                                                                                                                                                              | 例                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `where exec`            | execution 関連パスを表示する                                                                                                                                                                                                                                                                      | `specdojo where exec --project prj-0001`                                                                |
+| `exec validate`         | schedule・event・実行記録の配置と lock の Git 除外を検証する（`--records-only` は配置と exec のイベントの schema・ファイル名のみ、`--schedule-only` は schedule・event のみ。併用不可）                                                                                                           | `specdojo exec validate --project prj-0001`                                                             |
+| `exec refresh`          | state、Ready、CPM、gantt-chart を再計算する                                                                                                                                                                                                                                                       | `specdojo exec refresh --project prj-0001`                                                              |
+| `exec claim`            | タスクを `doing` にする。`execution: human` のタスクと plan のないタスクには result を `runs/<出どころ>/<項目 ID>/fixed/result.md` に作り、claim し直すと同じ result を使い直す。作る result のパスがリポジトリのルートから 160 文字を超えるときは、イベントも記録も書かずに終了コード 1 で止まる | `specdojo exec claim --project prj-0001 --task <task-id> --by agent-1`                                  |
+| `exec complete`         | タスクを `done` にする（actor の `doing` が1件なら `--task` 省略可）                                                                                                                                                                                                                              | `specdojo exec complete --project prj-0001 --by agent-1`                                                |
+| `exec reopen`           | 誤って完了したタスクを `done` から `todo` に戻す                                                                                                                                                                                                                                                  | `specdojo exec reopen --project prj-0001 --task <task-id> --by indie --msg "completion criteria unmet"` |
+| `exec block`            | タスクを `blocked` にする                                                                                                                                                                                                                                                                         | `specdojo exec block --project prj-0001 --task <task-id> --by agent-1 --msg "waiting"`                  |
+| `exec unblock`          | `blocked` を `doing` に戻す                                                                                                                                                                                                                                                                       | `specdojo exec unblock --project prj-0001 --task <task-id> --by agent-1 --msg "resume"`                 |
+| `exec release`          | `doing` / `blocked` を `todo` に戻す                                                                                                                                                                                                                                                              | `specdojo exec release --project prj-0001 --task <task-id> --by agent-1`                                |
+| `exec cancel`           | `todo` を `cancelled` にする                                                                                                                                                                                                                                                                      | `specdojo exec cancel --project prj-0001 --task <task-id> --by agent-1 --msg "scope removed"`           |
+| `exec run`              | plan を生成してエージェントを実行する                                                                                                                                                                                                                                                             | `specdojo exec run --project prj-0001 --task <task-id>`                                                 |
+| `exec handoff`          | block された保護設定の提案差分を確認し、統合先へ適用して commit する                                                                                                                                                                                                                              | `specdojo exec handoff apply --project prj-0001 --register PJR-0012`                                    |
+| `exec resume`           | `doing`、reporter・統合段で停止した task、または due な利用制限延期 task を既存 worktree で再開する                                                                                                                                                                                               | `specdojo exec resume --project prj-0001 --due`                                                         |
+| `exec cycle`            | 延期 task 再開・doc-index 再構築・古い track の再生成・状態再計算・`--auto` loop を単一ロック内で順次実行する                                                                                                                                                                                     | `specdojo exec cycle --project prj-0001 --loop`                                                         |
+| `exec status`           | 実行状態を表示する                                                                                                                                                                                                                                                                                | `specdojo exec status --project prj-0001 --state blocked`                                               |
+| `exec queue`            | grade・`exec run`・統合の後の処理を混ぜた順番を予約し、順に流す（「実行の予約（exec queue）」を参照）                                                                                                                                                                                             | `specdojo exec queue add 20261206-nightly --project prj-0001 --step "exec run --register PJR-XXXX"`     |
+| `exec stop`             | 走っている `exec run --auto`・`exec cycle`・予約の列を、走っているタスクや段を終えてから止める。`grade run` は評価中の agent を中断し、終わった評価を取り込んで止める（「走っている run を区切りで止める（exec stop）」を参照）                                                                   | `specdojo exec stop --project prj-0001 --msg "exec-defaults を変える"`                                  |
+| `exec watch`            | 見張りの記録に指定した種類のイベントが新しく足されるまで待ち、内容を出して終わる（「見張りのイベントを待つ（exec watch）」を参照）                                                                                                                                                                | `specdojo exec watch --project prj-0001 --event stalled --timeout 2h`                                   |
+| `exec scaffold`         | 非推奨。`config scaffold --viewpoints` または `config scaffold --provider <name>` へ移行する                                                                                                                                                                                                      | `specdojo config scaffold --viewpoints --project prj-0001`                                              |
+| `exec plan`             | plan だけを生成する                                                                                                                                                                                                                                                                               | `specdojo exec plan --project prj-0001 --task <task-id>`                                                |
+| `exec archive`          | `--delete` で plan を削除する。保存操作（`--delete` なし）は非推奨・無作用                                                                                                                                                                                                                        | `specdojo exec archive --project prj-0001 --task <task-id> --delete`                                    |
+| `exec shorten-run-dirs` | 項目 ID を繰り返す旧い run のディレクトリ名を短い形へ移し、記録の中のパスを書き換える（`--dry-run` で件数と最長のパスを示す）                                                                                                                                                                     | `specdojo exec shorten-run-dirs --project prj-0001 --dry-run`                                           |
+| `exec move-events`      | `exec/events/` の直下にある昔の名前のイベントを `exec/events/<task_id>/` へ移し、stage する（commit はしない。`--dry-run` で移す元と先を示す）                                                                                                                                                    | `specdojo exec move-events --project prj-0001 --dry-run`                                                |
+
+`exec shorten-run-dirs` と `exec move-events` は、版を上げたときに記録の移行の入口 `migrate-records.js` の段として流します。専用ブランチを有効にした project での手順は [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] の「既存記録の移行」、イベントの名前の規則は [[specdojo:record-event-versioning-guide|記録のイベントの版と移行ガイド]] を参照してください。
 
 カタログの成果物を対象にする plan（`exec plan --task`・`exec run` の schedule のタスク）は、`local_id` がカタログで見つからない場合、plan を書かずに終了コード 1 で停止します。`repos` で宣言したリポジトリの成果物（カタログのパスが `<repo>:<path>`）は、plan と result の `targets` を `<repo>:<path>` にし、evidence と commit も同じリポジトリで扱います（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の `repos` を参照）。
 
@@ -974,7 +987,7 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 
 schedule の `exec resume` は `--task` を省略すると、`doing` と pipeline の状態参照を持つ reporter・統合段の `blocked` task を選び、`--parallel` の上限で再開します。executor 段の `blocked` task は自動選択せず、個別に指定します。`--due` は期限に達した利用制限延期 task のみを選びます。
 
-schedule の `exec resume --task <task-id> --resume-from executor` は、executor が `succeeded` で reporter が未完了、または統合段（commit・検査・merge）で止まった pipeline、あるいは approach の必須項目（`condense_records` など）を欠いた報告として runner が executor の段で止めた pipeline を、既存 worktree・変更・同じ run を引き継いで executor → reporter → 統合の順に再実行します。対象状態は reporter 段・統合段・executor 段の `blocked` または中断した `doing` で、executor の試行回数を増やし、`blocked` からの状態遷移は `unblock` イベントへ記録します。統合段から戻す場合は、executor を起動する前に統合先（project は root の現在ブランチ）を exec branch と worktree へ取り込みます。統合が成功済みの run、一部のリポジトリを統合済みの run、exec branch が merge 済みの run、worktree が merge の途中の run、executor 未成功、pipeline 以外、`executor` 以外の値は拒否します。`--task` は必須で、`--due` とは併用できません。worktree の `<execution_path>/runs/schedule/<task-id>/<run-id>/plan.md` を編集してから再開すると、その plan を使います。変更理由と再開の経緯を報告の `handoff` へ記載するよう plan に指示し、再開後の result の申し送りを確認してください。手順は [[specdojo:exec-operation-guide|exec運用ガイド]] の「blockedタスクの復帰」を参照してください。
+schedule の `exec resume --task <task-id> --resume-from executor` は、executor が成功した後の段で止まった pipeline などを、既存 worktree・変更・同じ run を引き継いで executor → reporter → 統合の順に再実行します。`--task` は必須で、`--due` とは併用できず、`executor` 以外の値は拒否します。対象の状態、拒否の条件、plan を編集してから再開する手順は [[specdojo:exec-operation-guide|exec運用ガイド]] の「blockedタスクの復帰」を参照してください。
 
 `config scaffold --viewpoints --project <project-id>` は、対象 project の `viewpoints_path` へ `extends: specdojo:pm-review-viewpoints` を持つ空の差分ファイルを生成します。共通正本は [[specdojo:pm-review-viewpoints|共通レビュー観点一覧]] であり、scaffold 時点の全量コピーは作りません。そのため、共通側の更新は次回の review plan 生成時に継承 project へ反映されます。既存ファイルは既定で保持し、`--force` の指定時だけ差分雛形で置き換えます。`--dry-run` は書き込まず、予定のパスだけを表示します。`--project` を省いた場合は `SPECDOJO_PROJECT`、`current_project`、先頭の project の順に選びます。`viewpoints_path` のない project では何も生成せず、同梱の共通観点を使う旨を表示します。
 
@@ -982,10 +995,10 @@ schedule の `exec resume --task <task-id> --resume-from executor` は、executo
 
 状態イベントの `--msg` は、イベント種別によって必須・省略可が分かれます。
 
-| コマンド                                               | `--msg` | 省略時に記録される固定メッセージ                                                  |
-| ------------------------------------------------------ | ------- | --------------------------------------------------------------------------------- |
-| `claim` / `complete` / `release` / `link` / `estimate` | 省略可  | `claim task` / `complete task` / `release task` / `link refs` / `update estimate` |
-| `note` / `block` / `unblock` / `reopen` / `cancel`     | 必須    | -（内容・理由・再開根拠をメッセージ自体が表すため）                               |
+| コマンド                                  | `--msg` | 省略時に記録される固定メッセージ                |
+| ----------------------------------------- | ------- | ----------------------------------------------- |
+| `claim` / `complete` / `release`          | 省略可  | `claim task` / `complete task` / `release task` |
+| `block` / `unblock` / `reopen` / `cancel` | 必須    | -（理由・再開根拠をメッセージ自体が表すため）   |
 
 主要オプション:
 
@@ -1001,9 +1014,12 @@ schedule の `exec resume --task <task-id> --resume-from executor` は、executo
 | `--track <track>`                       | `--auto` の選択を 1 つの track に限定する。存在しない track は claim 前にエラー。省略時は全 track が対象 | `run --auto`（`--parallel` / `--loop` / `--dry-run` と併用可能）                                    |
 | `--parallel <n>`                        | 同時に走らせる agent 数の上限を指定する                                                                  | `run --auto` / register の worktree モード                                                          |
 | `--unknown-scope <parallel\|serialize>` | 推定できない変更範囲の扱い。既定は `parallel`。重複が分かる項目はどちらでも統合後まで順番待ちにする      | `run --auto` / register の worktree モード                                                          |
-| `--worktree`                            | worktree に隔離して実行する                                                                              | `run --task` / `run --register`                                                                     |
+| `--worktree`                            | worktree に隔離して実行する                                                                              | `run --task` / `run --register` / `run --job`                                                       |
 | `--in-place`                            | register 項目を現在の作業ツリーで実行する（`run.register_execution` を上書き）                           | `run --register`                                                                                    |
 | `--track-state`                         | claim / complete の状態イベントを記録する                                                                | `run --task`                                                                                        |
+| `--reset-worktree`                      | 解除した task の exec worktree とブランチを、未 commit・未統合の変更ごと破棄する                         | `release`                                                                                           |
+| `--all-blocked`                         | project のすべての `blocked` task を `todo` へ戻す（`--task` は無視）                                    | `release`                                                                                           |
+| `--take-over`                           | 解除と同時に claim の持ち主になる（人の actor だけ）                                                     | `unblock`                                                                                           |
 | `--archive-on-success`                  | 非推奨・無作用。指定しなくても実行記録は通常の run ディレクトリに残る                                    | `run`                                                                                               |
 | `--register <PJR-ID>`                   | 登録簿の項目を実行する（空白・カンマ区切りで複数可。場所の既定は `run.register_execution`）              | `run` / `plan`                                                                                      |
 | `--register-filter`                     | 登録簿項目を type / priority / status / limit の条件で決定論的に選ぶ                                     | `run`                                                                                               |
@@ -1176,11 +1192,11 @@ specdojo exec trial rate --project prj-0001 --comparison <comparison-id> --trial
 specdojo exec trial adopt --project prj-0001 --comparison <comparison-id> --trial agent-a
 ```
 
-`run`はplan frontmatterの`task_id` / `mode` / `project_id`を要求します。`--base`はworktreeの起点となるcommit-ishで、省略時は従来どおりHEADです。指定値は完全なcommitへ解決され、実行開始時のHEAD（完了済み作業の参照結果）、baseがHEADの祖先か、plan内で参照されたリポジトリ相対パスが起点ツリーに存在するかという互換性確認とともに比較記録へ保存されます。plan自体が起点に存在しなくても、指定した現在のplan内容を全trialへ共通で渡します。
+`run` は plan frontmatter の `task_id` / `mode` / `project_id` を要求します。`--base` は worktree の起点となる commit-ish で、省略時は HEAD です。plan 自体が起点に存在しなくても、指定した現在の plan 内容を全 trial へ共通で渡します。
 
-`--agent`と任意の`--reporter-by`を使うと、reporterなしまたは全trial共通reporterの従来方式になります。`--pair <executor>=<reporter>...`は2組以上を指定し、executorとreporterを一組として比較します。`--pair`は`--agent` / `--reporter-by`と併用できません。比較記録の`reporter_mode`には`none` / `shared` / `paired`のいずれかを保存します。各reporterについて構造化出力の成否、形式試行回数、形式再試行回数、`evidence_blocked` / `invalid_output` / `invocation_failure` / `rate_limit`の失敗分類も保存します。`evidence_blocked` は reporter の申告ではなく、executor evidence から runner が機械判定した blocked を表します。
+`--agent` と任意の `--reporter-by` では、reporter なしまたは全 trial 共通の reporter で比較します。`--pair <executor>=<reporter>...` は 2 組以上を指定し、executor と reporter を一組として比較します。`--pair` は `--agent` / `--reporter-by` と併用できません。reporter の失敗分類のうち `evidence_blocked` は、reporter の申告ではなく、executor evidence から runner が機械判定した blocked を表します。
 
-`pipeline.parent_validations`に指定できるIDと各IDの検査内容は、[[specdojo:exec-config-guide|exec設定ガイド]] の「exec-defaults」を参照してください。`pipeline.parent_validations`はtrialにも適用され、executor成功後・reporter起動前に各worktreeで実行されます。親検証結果は`source: runner`付きでevidenceへ保存し、失敗時はtrialを`failed`にします。比較記録と`trial status`はexecutor・親検証・全体の時間を分け、executorの検証報告総数と`passed` / `failed` / `not_run` / `requires_human`、親検証の状態と件数を別々に表示します。採用前に親検証の成功、executorの未実施・未報告、sandbox 外で人が行う確認を確認してください。
+`--base` の互換性確認、比較記録の項目、親検証の扱い、採用前の確認は [[specdojo:exec-operation-guide|exec運用ガイド]] の「同一planによるagent比較」を参照してください。`pipeline.parent_validations` に指定できる ID と検査内容は [[specdojo:exec-config-guide|exec設定ガイド]] の「exec-defaults」にあります。
 
 記録先は`execution_path/exec/trials/<項目 ID>/<comparison-id>/`で、`<comparison-id>`は`<UTC>-<乱数>`の形です。`status`・`rate`・`adopt`・`discard`の`--comparison`には、`<comparison-id>`、`<項目 ID>/<comparison-id>`、旧形式の ID のどれかを渡します。agent選定への反映は自動化せず、人が複数比較を確認して `.specdojo/agent-members.yaml` を更新します。
 
@@ -1189,8 +1205,8 @@ specdojo exec trial adopt --project prj-0001 --comparison <comparison-id> --tria
 `exec smoke` は、統合済み項目の確認を、project 固有の動作確認用個票で一括実行します。
 
 ```bash
-specdojo exec smoke --project prj-0001 --register PJR-JSEY \
-  --targets PJR-8NB8 --executor-by claude-executor --reporter-by gemma26-reporter
+specdojo exec smoke --project prj-0001 --register PJR-AB12 \
+  --targets PJR-CD34 --executor-by claude-executor --reporter-by gemma26-reporter
 ```
 
 | オプション                 | 内容                                                                |
@@ -1204,7 +1220,7 @@ specdojo exec smoke --project prj-0001 --register PJR-JSEY \
 | `--worktree-base <path>`   | exec run へ渡す worktree の基準ディレクトリ                         |
 | `--dry-run`                | 入力を検証して手順を表示。書き込み・commit・agent 起動は行わない    |
 
-確認用個票の本文に、次のような対象一覧を 1 か所用意してください。空の一覧も使えます。既存の JSEY の `（PJR-XXXX・PJR-YYYY）のうち` という書式にも対応します。
+確認用個票の本文に、次のような対象一覧を 1 か所用意してください。空の一覧も使えます。`（PJR-XXXX・PJR-YYYY）のうち` という書式も読みます。
 
 ```markdown
 <!-- specdojo:smoke-targets -->
@@ -1311,7 +1327,9 @@ specdojo exec watch --project prj-0001 --event stalled,cleared --state waiting,d
 
 ## 8. grade
 
-`grade` は kata（rulebook / recipe / sample / template）または成果物を、review と同じ共通 viewpoint・category rubric で継続評価します。agent に直接ファイル探索やスコア計算をさせず、plan 生成と反映を分離します。guide・philosophy・standard・reference は `--target deliverable --path <document.md>` で評価します。これらはカタログにも Kata の置き場にもないため、自動探索では選ばれず、`--path` で明示します。
+`grade` は kata（rulebook / recipe / sample / template）または成果物を、review と同じ共通 viewpoint・category rubric で継続評価します。agent に直接ファイル探索やスコア計算をさせず、plan 生成と反映を分離します。
+
+評価できるのは Markdown と YAML（`.yaml`・`.yml`）の文書です。YAML は、ルートか `x-spec-meta` に `id`・`type`・`status`・`rulebook` を持つものを評価し、持たないものは警告して飛ばします。JSON などほかの形式を `--path` で指定するとエラーにします。guide・philosophy・standard・reference は `--target deliverable --path <document.md>` で評価します。これらはカタログにも Kata の置き場にもないため、自動探索では選ばれず、`--path` で明示します。
 
 評価結果の正本は YAML サイドカーに保存します。本リポジトリの文書は `<execution_path>/grade/results/<文書 ID>.yaml`、`project.repos` に宣言したリポジトリの文書は `<execution_path>/grade/results/<repo 名>/<文書 ID>.yaml` です。ファイル名では ID の `:` を `.` に置き換え、`<repo 名>` には `repos[].name`（`--source <repo>:<path>` と同じ名前）を使います。同じ ID の文書が別のリポジトリにあっても、保存先と前回結果の読み込みを分離します。`grade plan`、`apply`、`run` の再開、結果表示・検証・翻訳、dashboard はこの配置を使います。カタログの成果物が `<repo>:<path>` の場合も、探索した文書をそのリポジトリで読み、結果は同じリポジトリ別の保存先に記録します。`--path` も `<repo>:<path>` を受け付けます。本リポジトリの既存結果は従来の場所で読み取れます。旧配置の直下に保存されたプロダクトリポジトリの結果は自動では流用せず、再評価してリポジトリ別の結果を作成します。
 
@@ -1345,7 +1363,7 @@ specdojo grade run --target kata --run-id mixed-graders --parallel 5 \
 | `grade translation-plan` | 英語の正本の finding から日本語表示用の翻訳 plan を作る        |
 | `grade localize`         | 訳文を件別検証し、合格した finding の `message_ja` を更新する  |
 | `grade validate`         | サイドカーの内容ハッシュと finding 件数を検証する              |
-| `grade result`           | 保存済み grade result を Markdown 文書のパスで表示する         |
+| `grade result`           | 保存済み grade result を文書のパスで表示する                   |
 | `grade state`            | 文書ごとの pipeline state を表示・記録する（`--exhausted`）    |
 
 ```bash
@@ -1373,6 +1391,8 @@ specdojo grade apply --target kata --path <document.md> \
 specdojo grade validate --target kata --project prj-0001
 ```
 
+### 8.1. 評価の実行と再開（grade run）
+
 `grade run` の `--run-id` は必須です。選択文書と完了状況を `execution_path/grade/generated/runs/<run-id>/run.json` へ保存し、同じ引数での再実行では完了済み文書を再適用しません。選択は初回に固定するため、`--changed-only` で実行中に文書が選択から外れても再開できます。対象内容、観点、完了条件、突き合わせ先、引数が変わった場合や保存済み結果が置き換わった場合は、新しい run ID を使います。再開時は `--by` を変えずに `--parallel` だけを変更できます（評価役の指定数以上に限ります）。`--work-dir` で保存先を変更できます。`--limit` は初回の選択件数を制限します。
 
 `--isolate-pipeline-state` は、文書別の再試行状態を共有の `<execution_path>/grade/pipeline/` から run 保存先の `pipeline/` へ分離します。`--work-dir` を併用すればその配下になります。再開判定では共有 state を使わず、連続失敗回数と再試行上限も run 内だけで管理し、共有 state の更新・削除は行いません。同じ引数と run ID なら失敗段から再開し、成功後は自分の state だけを削除します。Schedule の review 前の grade はこのオプションを常に指定し、他 run の checkpoint を失敗状態の更新で変更しません。分離した状態は `grade state --exhausted` や `grade list --incomplete` の共有状態一覧には含めません。正本の評価結果と完了条件詳細の保存先、および project 単位の grade 排他制御は変わりません。
@@ -1388,6 +1408,8 @@ specdojo grade validate --target kata --project prj-0001
 ```bash
 specdojo grade run --target deliverable --project prj-0001 --path <document.md> --run-id quality-check --commit
 ```
+
+### 8.2. 実行場所と中断
 
 `grade run` の実行場所は、`exec run --register` と同じく `--worktree` / `--in-place` で選びます。どちらも付けないときは `.specdojo/exec-defaults.yaml` の `run.grade_execution`（`worktree` / `in-place`）に従い、未設定時は従来どおり `in-place` です。同時指定はエラーになります。`--dry-run` は選んだ実行場所を `[dry-run] execution=<mode>` で表示し、worktree を作りません。
 
@@ -1417,18 +1439,20 @@ specdojo grade run --target kata --worktree --run-id bps-nightly \
 
 ネイティブ経路は `--stages 1` と機械 reporter を扱います。`--reference` と `--embed-documents` は plan に反映し、`--kind` は kata の `rulebook` / `recipe` / `sample` / `template` / `all`（既定）を選びます。失敗した文書と理由は run 記録に残し、終了コード 1 を返します。`--max-stage-failures`（既定 3）に達するまでは未完了段を再開できます。`grade run` は翻訳の段を持ちません。finding は日本語の正本で書かれるため通常は翻訳が要らず、旧結果の英語の正本が再掲された場合だけ、必要に応じて `translation-plan` / `localize` で表示用の `message_ja` を作ります。開発用シェルの実験的な 3 段構成は CLI の対象外です。
 
-宣言済み `project.repos` 配下の Markdown は、プロジェクトリポジトリから `../product/docs/document.md` のように指定できます。宣言外のリポジトリや symlink による範囲外への参照は拒否します。
+### 8.3. 対象の選択
+
+宣言済み `project.repos` 配下の文書は、プロジェクトリポジトリから `../product/docs/document.md` のように指定できます。宣言外のリポジトリや symlink による範囲外への参照は拒否します。
 
 `--kata <name>` は `--target kata` 専用で、繰り返し指定できます。指定するのは型の名前（rulebook の接頭辞。`pjr`・`sld` など）で、完全に一致するものだけを選びます。途中までの文字列による前方一致はしません。指定した型ごとに、対応する rulebook と sample の組を 1 回の実行で順に評価します。`--kind` を一緒に指定すると、その種類（`rulebook` / `recipe` / `sample` / `template`）だけを評価し、`all` は 4 種類すべてを評価します。recipe と template は rulebook の frontmatter 宣言（なければ `<名前>-recipe` などのファイル名）で解決し、型に無い種類（`not-needed` など）は評価せず、標準エラーにその旨を出します。存在しない型の名前は実行前にまとめてエラーにします。1 つの型の失敗や rate limit で残りの型をスキップせず、終了時に型ごとの結果（完了・失敗・未実行）を一覧表示します。完了と失敗が混在すると終了コード 2、rate limit に当たった場合は終了コード 75 を返します。`--path` とは併用できません。
 
-`--target` は `kata` または `deliverable` です。`--path` は繰り返し指定でき、明示した Markdown 文書だけを対象にします。ただし、パス要素に `generated` を含む生成文書と `trash` を含む退避済み文書は自動探索から除外し、`--path` で明示した場合も入力エラーとして拒否します。`--changed-only` は grade result サイドカーの `content_hash` と現在の成果物ファイル全体の SHA-256 を比較します。`grade apply` はサイドカーだけを更新するため、評価結果の書き込み自体で成果物が変更扱いになることはありません。
+`--target` は `kata` または `deliverable` です。`--path` は繰り返し指定でき、明示した文書だけを対象にします。ただし、パス要素に `generated` を含む生成文書と `trash` を含む退避済み文書は自動探索から除外し、`--path` で明示した場合も入力エラーとして拒否します。`--changed-only` は grade result サイドカーの `content_hash` と現在の成果物ファイル全体の SHA-256 を比較します。`grade apply` はサイドカーだけを更新するため、評価結果の書き込み自体で成果物が変更扱いになることはありません。
 
 `--changed-only` は、対象文書の本文が変わった文書に加えて、突き合わせ先が変わった文書も選びます。突き合わせ先は、対象文書に適用される継続評価の観点が `comparison_sources` で宣言したものです。`grade apply` は評価時点の突き合わせ先の SHA-256 をサイドカーの `source_hashes` へ記録し、`--changed-only` は記録と現在の値が 1 つでも異なる文書を選びます。宣言できる突き合わせ先と、`source_hashes` のキーは次のとおりです。
 
 | `comparison_sources` の値 | `source_hashes` のキー   | hash の対象                                           |
 | ------------------------- | ------------------------ | ----------------------------------------------------- |
 | `catalog-entry`           | `catalog-entry`          | 成果物カタログのうち対象文書自身の項目                |
-| `dependencies`            | `dependency:<local_id>`  | `depends_on` のうちカタログの Markdown 成果物への依存 |
+| `dependencies`            | `dependency:<local_id>`  | `depends_on` のうちカタログの評価できる成果物への依存 |
 | `schedule`                | `schedule`               | `schedule_path` 配下のファイル（`generated` を除く）  |
 | `members`                 | `members`                | `members_path` のファイル                             |
 | `roles`                   | `roles`                  | `roles_path` のファイル                               |
@@ -1450,6 +1474,8 @@ specdojo grade run --target kata --worktree --run-id bps-nightly \
 保存済みの判定結果では、`--verdict <pass|needs-work|fail>` で最新 verdict、`--min-score <score>` で総合 score が指定値以上、`--max-findings <count>` で全 severity の finding 合計が指定件数以下の文書に絞れます。score は 0 から 100 の整数で指定します。`--ungraded` は grade result サイドカーが存在しない文書だけ、`--incomplete` は同じ本文に対する設定済み段数の評価が未完了で連続失敗上限に達していない文書だけを選びます。`--unreviewed` は schedule タスクが割り当てられていない文書のうち、未評価または grade result サイドカーの `content_hash` が現在の内容と一致しない文書だけを選びます。複数の選択条件は AND で適用され、`--path` や `--changed-only` とも併用できます。保存済み grade を前提とする `--verdict`、`--min-score`、`--max-findings` のいずれかと `--ungraded` の併用は入力エラーです。`grade list` はこの選択規則を plan の生成や文書更新なしで利用するための機械可読な入口で、標準出力にはリポジトリ相対パスだけを辞書順で出力します。定期再評価の呼び出し側は変更済み、未評価、段未完了、旧 rubric を別々に列挙して和集合を取ります。
 
 段の到達状況は `<execution_path>/grade/pipeline/` の文書別 JSON に保存します。`stage_completed`、`stage_failed`、`stage_total`、`consecutive_failures`、`max_failures` から再開段と上限到達を判定し、`content_hash` が現在本文と異なる古い state は再開に使いません。`grade state --target <target> --project <id> --path <document>` は現在本文に有効な state を JSON で返し、`--exhausted` は上限到達文書のパスを返します。state の更新は文書単位の実行 script が担い、pipeline 完了時にファイルを削除します。
+
+### 8.4. 評価の plan と反映
 
 `grade plan` は対象ごとに executor plan と reporter plan の2ファイルを生成し、既定では `<execution_path>/grade/generated/plans/<target>/` へ保存します。`generated/` 配下は再生成可能な派生生成物の置き場で、git 管理と文書索引の対象外です。`--out <directory>` で保存先を変更できます。ファイル名は対象パスから決定され、同じ対象の再生成は同じファイルを上書きするため履歴を増やしません。executor plan は評価対象を1件だけリポジトリ相対パスで示し、Kata の `rulebook` / `recipe` / `sample` / `template` 参照と逆参照から解決した対応文書も参考資料のパスとして列挙します。評価対象の `specdojo.type` が `guide` / `philosophy` / `standard` / `reference` の場合は、利用リポジトリの `docs/ja/specdojo/standards/<type>-authoring-standard.md` を参考資料に加え、章構成・記述・Frontmatter・禁止事項の物差しとして使うよう executor に指示します。標準そのものを評価する場合は自身を加えません。利用リポジトリに標準がない場合は加えません。`--random-reference` を指定した場合は、同じ種別で `status: ready` の別文書から良い実例を1件無作為に選び、記載水準を比較するリファレンスとして記録します。Kata は同じ rulebook / recipe / sample / template 種別、成果物は同じ `specdojo.type` を候補範囲とします。実例は評価対象ではなく、`ready` も品質保証ではありません。再生成のたびに候補集合から選び直すため、同じ対象の plan でも実例だけが変わることがあります。`--random-reference` も `--reference` も指定しなければリファレンスは付けません。reporter plan は対象の固定 facts と GradeSubmission テンプレートだけを持ち、評価資料は持ちません。既定の pipeline は reporter plan を使わず、LLM reporter を明示指定して書き写しの精度を比較する場合にだけ使います。
 
@@ -1486,7 +1512,11 @@ finding の任意項目 `cause` は原因を表します。成果物の grade pl
 
 `kind` は `rulebook` / `recipe` / `sample` / `template` のいずれかで、`location` は空にできません。原因のない旧結果は `document` として扱います。原因は冗長さに限らず全観点で付け、score・verdict・severity による level 上限・前の指摘の引き継ぎ・日本語訳には影響しません。reporter 経由でも原因の追加・省略・変更を検査します。手入れの edit plan は、宣言された該当 Kata が原因の指摘を、成果物が評価後に変わっていない最新サイドカーから展開します。`fully-guided` の plan は原因を添えてすべての指摘を残します。運用は [[specdojo:ryu-guide]] の「型メンテナンスの進め方」を参照してください。
 
-### 8.1. npm package で 1 文書を評価する
+`apply` は level 3 以下に finding を要求し、`blocker` は level 0、`major` は最大 level 2、`minor` は最大 level 3 に制限します。executor marker の機械変換では上限超過を下方向だけに補正します。手書きの GradeSubmission は補正せず検証エラーにします。category score は viewpoint score（`level × 25`）の平均、総合 score は対象種別ごとの重み付き平均です。verdict は `blocker` があれば `fail`、`major` があるか総合 score が現行 rubric の `pass_score`（`grade-rubric-v3` では 75）未満なら `needs-work`、それ以外を `pass` とします。
+
+`apply` は Markdown の文書の大きさを LLM を使わずに測り、grade result の `size_metrics` に記録します。記録するのは本文の文字数（空白・表の区切り行・finding コメントを除く）、成果物が宣言した sample との比、前回の grade の時点からの増え方、文書の運用・検証の章の割合です。前回の結果に `size_metrics` がない場合は増え方を記録しません。指標が `grade_rubric.size_limits` の上限を超えると `vp-arc-conciseness` に finding を付けます。executor が同じ観点で削れる箇所を minor 以上の finding で示さなかった場合、指標の finding は note になり減点しません。`size_metrics` を持たない旧い結果もそのまま読み込めます。
+
+### 8.5. npm package で 1 文書を評価する
 
 通常は `grade run --path <document.md>` で評価します。この節は、内部用のコマンドを部品として組み合わせる場合の手順です。部品だけで 1 文書を評価する最小手順は、plan の生成、executor agent の実行、marker の反映です。先に `.specdojo/agent-members.yaml` と agent の実行設定を用意してください。`grade plan` の出力に表示された executor plan のパスを `<executor-plan.md>` に指定し、同じ executor nickname を `agent run` と `grade apply` の `--by` に渡します。
 
@@ -1510,9 +1540,9 @@ npx specdojo grade validate --target deliverable --project <project-id>
 
 成果物を扱うこの例では project の `catalog_path` が必要です。Kata を評価する場合は、各コマンドの `--target deliverable` を `--target kata` に置き換えます。複数文書の列挙、再試行、翻訳、途中状態の管理は利用者側で組み合わせる必要があります。
 
-### 8.2. SpecDojo 本体リポジトリの文書単位 grade pipeline
+### 8.6. SpecDojo 本体リポジトリの文書単位 grade pipeline
 
-この節は npm package の利用手順ではなく、SpecDojo 本体リポジトリを保守する開発者向けです。`tools/grade/run-per-document.sh` は npm package の `files` に含まれないため、公開物の利用者は実行できません。本体リポジトリで文書ごとに grade pipeline を実行する場合は、リポジトリルートからこのスクリプトを実行します。既定の `--stages 1` は codex 単段、`--stages 3` は互換用の従来構成です。`--target kata` では `--kind` に `rulebook` / `recipe` / `sample` / `template` のいずれか、または `all` を指定します。`--target deliverable` では成果物カタログの Markdown 成果物を対象にし、`--kind` は使いません。`--path` を繰り返すと明示した文書だけを処理できます。`--embed-documents` を指定すると、各段の `grade plan` に同名のオプションを渡します。選択値は Run state に保存するため、同じ `run-id` の再開時に切り替えることはできません。`--changed-only`、`--dependency-changed`、`--rulebook-changed`、`--unreviewed`、`--ungraded`、`--incomplete`、`--rubric-outdated` は `grade list` の選択結果を利用し、複数指定時は各結果の和集合を処理します。いずれも指定しない場合だけ、対象範囲の全件を処理します。既定 target は `kata`、既定 kind は `rulebook` です。
+この節は npm package の利用手順ではなく、SpecDojo 本体リポジトリを保守する開発者向けです。`tools/grade/run-per-document.sh` は npm package の `files` に含まれないため、公開物の利用者は実行できません。本体リポジトリで文書ごとに grade pipeline を実行する場合は、リポジトリルートからこのスクリプトを実行します。既定の `--stages 1` は codex 単段、`--stages 3` は互換用の従来構成です。`--target kata` では `--kind` に `rulebook` / `recipe` / `sample` / `template` のいずれか、または `all` を指定します。`--target deliverable` では成果物カタログの成果物を対象にし、`--kind` は使いません。`--path` を繰り返すと明示した文書だけを処理できます。`--embed-documents` を指定すると、各段の `grade plan` に同名のオプションを渡します。選択値は Run state に保存するため、同じ `run-id` の再開時に切り替えることはできません。`--changed-only`、`--dependency-changed`、`--rulebook-changed`、`--unreviewed`、`--ungraded`、`--incomplete`、`--rubric-outdated` は `grade list` の選択結果を利用し、複数指定時は各結果の和集合を処理します。いずれも指定しない場合だけ、対象範囲の全件を処理します。既定 target は `kata`、既定 kind は `rulebook` です。
 
 ```bash
 # 対象と agent / reference の確認だけを行う
@@ -1560,12 +1590,6 @@ exit "$grade_status"
 ```
 
 各段の status、所要秒数、verdict、score、finding 件数、executor、reporter、reference、連続失敗回数は同ディレクトリの `results.tsv` で確認できます。通常の agent / apply 失敗はその段で文書処理を止め、成功済みの前段を残して次回同じ段から再試行します。既定の連続失敗上限は3回で、`--max-stage-failures` で変更できます。上限到達文書は処理対象から外れますが、`retry_exhausted` 行として `results.tsv` に含め、reporter が人手対応を促せるようにします。
-
-`apply` は level 3 以下に finding を要求し、`blocker` は level 0、`major` は最大 level 2、`minor` は最大 level 3 に制限します。executor marker の機械変換では上限超過を下方向だけに補正します。手書きの GradeSubmission は補正せず検証エラーにします。category score は viewpoint score（`level × 25`）の平均、総合 score は対象種別ごとの重み付き平均です。verdict は `blocker` があれば `fail`、`major` があるか総合 score が現行 rubric の `pass_score`（`grade-rubric-v3` では 75）未満なら `needs-work`、それ以外を `pass` とします。
-
-`apply` は Markdown の文書の大きさを LLM を使わずに測り、grade result の `size_metrics` に記録します。記録するのは本文の文字数（空白・表の区切り行・finding コメントを除く）、成果物が宣言した sample との比、前回の grade の時点からの増え方、文書の運用・検証の章の割合です。前回の結果に `size_metrics` がない場合は増え方を記録しません。指標が `grade_rubric.size_limits` の上限を超えると `vp-arc-conciseness` に finding を付けます。executor が同じ観点で削れる箇所を minor 以上の finding で示さなかった場合、指標の finding は note になり減点しません。`size_metrics` を持たない旧い結果もそのまま読み込めます。
-
-現行の評価対象は Markdown です。評価結果は成果物本文へ書き込まず grade result サイドカーへ保存します。YAML / JSON の kata・成果物は Markdown と同じ Frontmatter・内容ハッシュの契約を持たないため、`--path` で指定した場合は書き込まずエラーにします。
 
 ## 9. exec worktree
 
@@ -1620,12 +1644,12 @@ specdojo exec worktree prune --project prj-0001
 
 `index lookup <id>` は、索引に無い ID を project の `repos` で宣言したリポジトリの `docs/` から探し、`<repo>:<path>` で返します（`--project <id>` で project を選びます）。修飾しない ID が 2 つ以上のリポジトリにある場合は曖昧として誤りにし、`<repo>:<id>` で書くよう案内します。手元に無いリポジトリを `<repo>:<id>` で指した場合も誤りです。
 
-`index history <id>` は、doc id の文書について `git log --follow` で名前の変更をたどり、commit の日付・短縮 hash・subject・commit の文の `Refs:` にある登録簿の項目 ID（例 `PJR-TTVM`）を新しい順に出します。名前を変えた commit には変更前のパスも出します。登録簿の記帳の commit（`start`・`review`・`close` などの状態遷移、応答の公開、`chore(register)` の専用ブランチからの merge）は既定で除き、`--include-register` で含めます。`--limit <n>` で件数を絞り、`--json` で機械可読の出力にします。履歴は git から都度作り、生成物は保存しません。ID が索引に無ければ終了コード 1 です。
+`index history <id>` は、doc id の文書について `git log --follow` で名前の変更をたどり、commit の日付・短縮 hash・subject・commit の文の `Refs:` にある登録簿の項目 ID（例 `PJR-AB12`）を新しい順に出します。名前を変えた commit には変更前のパスも出します。登録簿の記帳の commit（`start`・`review`・`close` などの状態遷移、応答の公開、`chore(register)` の専用ブランチからの merge）は既定で除き、`--include-register` で含めます。`--limit <n>` で件数を絞り、`--json` で機械可読の出力にします。履歴は git から都度作り、生成物は保存しません。ID が索引に無ければ終了コード 1 です。
 
 `index stale-translations` は翻訳の `specdojo.translated_from.source_hash` と正本（`docs/<locale>/` の同じパス、`locale` の既定は `ja`）の現在のファイル全体の SHA-256 を比べます。翻訳時に `sha256sum <正本のパス>` で求めた値と翻訳日 `date`（引用符付き `YYYY-MM-DD`）を記録してください。frontmatter も含むため grade の `content_hash` と同じ範囲です。古い場合は `git log -p --since=<翻訳日> -- <正本のパス>` で変更を確認できます。未コミットの変更は `git diff -- <正本のパス>` でも確認してください。
 
-- `missing-translated-from`: 有効な `source_hash` または `date` がない。旧形式の `commit` のみの場合も、翻訳内容を確認してから記録を更新する
-- `source-missing`: 正本のファイルがない
+- `missing-translated-from`: 有効な `source_hash` または `date` がありません。旧形式の `commit` のみの場合も、翻訳内容を確認してから記録を更新します。
+- `source-missing`: 正本のファイルがありません。
 
 既定では一覧を出すだけで終了コード 0 の警告です。`--strict` を付けると、新しい翻訳以外が 1 件でもあれば終了コード 1 にします。翻訳の自動書き換えや直しの起票は行いません。
 
@@ -1683,7 +1707,7 @@ Job の最上位に `repo: <name>` を書くと、`projects.<id>.repos` で宣�
 
 `job checkpoint seed <job-id>` は、checkpoint から Git の revision を読む入力（`from_checkpoint` と `git_revision: true`）のキーを、調べるリポジトリの `--revision`（既定 `HEAD`）に設定した checkpoint を `<execution-path>/jobs/seeds/` に記録します。`--carry-from <path>` を付けると、そのリポジトリにある今の checkpoint の revision（または `--carry-revision`）から、`--path`（省略時は `task.paths` の宣言したリポジトリの部分）の内容を取り出し、基点の tree に重ねた親なしの commit を調べるリポジトリに作ります。その commit を checkpoint にするため、次の Run の差分は旧 checkpoint から移した時点までの未処理の変更と、その後の変更を合わせたものになります。commit は `refs/specdojo/job-checkpoints/<job-id>/<key>` から参照し、ブランチ・index・作業ツリーは変えません。`--dry-run` は記録も commit も作らずに内容を表示します。
 
-`exec run --job`の`--input <key=value...>`はJob入力を指定し、`--scheduled-at`はroutineやCIが論理実行枠を渡す場合に使います。入力定義の `enum` は string / integer / boolean の値、または list の各要素を制限し、integer の `minimum` / `maximum` は値域を制限します。command template では `{{project_id}}` で解決済みプロジェクトIDを、`{{specdojo}}` で現在のrunnerと同じCLI entryを、`{{job_run_id}}` で確定済みjob run IDを参照できます。`job_run_id`は`run.idempotency_key`では参照できません。同じidempotency keyの完了済みRunは再実行せず、失敗済みRunは同じRun IDの次attemptとして実行します。job runは現在in-place実行に対応し、`--worktree`との併用は未対応です。
+`exec run --job`の`--input <key=value...>`はJob入力を指定し、`--scheduled-at`はroutineやCIが論理実行枠を渡す場合に使います。入力定義の `enum` は string / integer / boolean の値、または list の各要素を制限し、integer の `minimum` / `maximum` は値域を制限します。command template では `{{project_id}}` で解決済みプロジェクトIDを、`{{specdojo}}` で現在のrunnerと同じCLI entryを、`{{job_run_id}}` で確定済みjob run IDを参照できます。`job_run_id`は`run.idempotency_key`では参照できません。同じidempotency keyの完了済みRunは再実行せず、失敗済みRunは同じRun IDの次attemptとして実行します。job run は既定で現在の作業ツリーで実行します。`--worktree` を付けるか Job が `task.review` を宣言していれば、worktree で実行して commit し、review の verdict が受理された場合だけ統合します。
 
 委譲先のagentは`task.agent.executor`（および必要なら`task.agent.reporter`）にnicknameで指名します。両方を指名したRunはexecutor→reporterの2段で実行し、resultはreporterが書きます。`--by`は単一agent実行としての差し替え、`--executor-by` / `--reporter-by`は段ごとの差し替えとして、いずれも指名より優先します。`job validate`はnicknameの書式だけを検査するため、実在確認は`--dry-run`で行います。責務境界と記述規約は [Job定義標準](../standards/job-definition-standard.md) を参照します。
 
@@ -1893,7 +1917,7 @@ specdojo orchestrator inbox-triage --project prj-0001 --by <review-agent> --max-
 
 すべて仕分けたときは終了コード 0、拒否・失敗した項目があるときは 2、コマンド自体の異常は 1 を返します。拒否・失敗した項目は受信箱に残ります。別の仕分けが走っている間は何もせずに終わります。routine の例は配布物の `templates/routines/rtn-orchestrator-inbox-triage.yaml`（`action.kind: specdojo`、既定 `enabled: false`）です。
 
-routine `rtn-nightly-integration-tests`（毎晩 4 時）が `job-nightly-integration-tests` を起動します。job は `task.steps` と `lock_wait_seconds` を使い、実行中の run がプロジェクト実行ロックを持つ間は最大 3 時間待ちます。時間切れは失敗ではなく延期として記録されます。任意のシェルのコマンドを流せる routine の action は用意していません。
+`orchestrator integration-tests` を定期に流すときは、`task.steps` でこのコマンドを呼ぶ Job を定義し、routine から起動します。任意のシェルのコマンドを流せる routine の action は用意していません。ロック待ちの上限（`task.lock_wait_seconds`）は [[specdojo:job-definition-standard|Job定義標準]]、routine の書き方は [[specdojo:routine-operation-guide|routine運用ガイド]] を参照してください。
 
 Job worktree 内から起動しても、子 run の worktree は主の作業ツリーから起動した場合と同じ場所へ作られます。子の plan・result・実行記録は Job のブランチへ統合されます。Job の worktree 再起動用の内部印と Git の repository 固有環境変数は子の処理へ引き継がれません。配置の指定方法は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] を参照してください。
 
@@ -2515,9 +2539,9 @@ context:
 
 出力先に、以前の形で手で書いた章（「目的と適用範囲」「ギャップと対応方針」「変更履歴と更新ルール」。`_TODO_` の仮置きだけの章は除く）が残っていると、書き込まずに終了コード 2 で止まり、残っている章と移す先を標準エラー出力に示します。`--check` でも同じです。次の順に移します。
 
-1. 目的は設定の `purpose`、対象外とその理由は `out_of_scope` に書く。`draft` 以外の `status` を残すなら、設定の `status` に書く。
-2. 対応方針（直し方・担当・期限）は登録簿の項目に書く。変更履歴は Git に残るため移さない。
-3. 前の文書から、示された章を消して流し直す。
+1. 目的は設定の `purpose`、対象外とその理由は `out_of_scope` に書きます。`draft` 以外の `status` を残すなら、設定の `status` に書きます。
+2. 対応方針（直し方・担当・期限）は登録簿の項目に書きます。変更履歴は Git に残るため移しません。
+3. 前の文書から、示された章を消して流し直します。
 
 | 種別                  | 検出するもの                                                          | 既定で止める |
 | --------------------- | --------------------------------------------------------------------- | ------------ |
@@ -2695,7 +2719,6 @@ specdojo coordinator dashboard --project prj-0000 --today 2026-12-14 --format js
 - 行は `manages` の値（`label`）ごとです。同じ ID の project が別のリポジトリにあっても、`repository` を変えた別の行になります。
 - 列は、`open`・`in-progress`・`waiting`・`review` の件数、期限（`due_on`）が基準日より前の項目（期限超過）、依存で止まっている項目、autopilot が `approved` の項目、受信箱に載っている未仕分けの件数です。項目の列は件数と ref を併記します。
 - 読めない project は理由を行に出し、標準エラー出力にも警告を出します。終了コードは `collect` と同じで、すべて読めたときは 0、読めない project があったときは 2、誤りは 1 です。
-- 既存の `dashboard build` は 1 つの project の schedule・register の生成物を作るもので、リポジトリをまたぐ読み方を持たないため広げず、`collect` の読み方を使う別のコマンドにしました。
 
 ## 22. 関連ガイド
 
