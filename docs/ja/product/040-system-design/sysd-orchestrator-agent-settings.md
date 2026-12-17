@@ -103,34 +103,34 @@ agy の対話用ラッパーは provider ではなく、利用者が直接起動
 
 ### 6.1. npm スクリプト
 
-`package.json` に対話起動用の npm スクリプトを `orch:` 接頭辞で用意する。Claude / Codex はモデル別に用意し、`:work` 付きは固定 worktree で起動する。
+対話起動用の npm スクリプトは `orch:` 接頭辞で用意する。利用リポジトリの `package.json` へは、`config scaffold` と `init` が、選んだ provider のスクリプトだけを追加する。既存の同名のスクリプトは `--force` でも上書きせず、`package.json` がなければ追加しない。SpecDojo 本体の開発では、プロジェクトリポジトリ（specdojo-specdojo）の `package.json` に手で書いたスクリプトを使う。CLI のリポジトリ（specdojo-cli）には `orch:` のスクリプトを置かない。
 
-| スクリプト          | CLI・モデル            | worktree                                        |
-| ------------------- | ---------------------- | ----------------------------------------------- |
-| `orch:sonnet`       | Claude Code / `sonnet` | なし                                            |
-| `orch:sonnet:work`  | Claude Code / `sonnet` | `../worktrees/claude-work`（無ければ自動作成）  |
-| `orch:opus`         | Claude Code / `opus`   | なし                                            |
-| `orch:opus:work`    | Claude Code / `opus`   | `../worktrees/claude-work`（無ければ自動作成）  |
-| `orch:luna`         | Codex / `gpt-6-luna`   | なし                                            |
-| `orch:luna:work`    | Codex / `gpt-6-luna`   | `../worktrees/codex-work`（無ければ自動作成）   |
-| `orch:sol`          | Codex / `gpt-6.1-sol`  | なし                                            |
-| `orch:sol:work`     | Codex / `gpt-6.1-sol`  | `../worktrees/codex-work`（無ければ自動作成）   |
-| `orch:copilot`      | GitHub Copilot         | なし                                            |
-| `orch:copilot:work` | GitHub Copilot         | `../worktrees/copilot-work`（無ければ自動作成） |
-| `orch:qwen`         | OpenCode / Qwen 3.8    | なし                                            |
-| `orch:qwen:work`    | OpenCode / Qwen 3.8    | `../worktrees/qwen-work`（無ければ自動作成）    |
-| `orch:gemma`        | OpenCode / Gemma 4     | なし                                            |
-| `orch:gemma:work`   | OpenCode / Gemma 4     | `../worktrees/gemma-work`（無ければ自動作成）   |
+| スクリプト         | CLI・モデル                                   | `config scaffold` が追加 | 本体のプロジェクトリポジトリ |
+| ------------------ | --------------------------------------------- | ------------------------ | ---------------------------- |
+| `orch:opus`        | Claude Code / `opus`                          | あり                     | あり                         |
+| `orch:opus:attach` | Claude Code / `opus`（`orchestrator attach`） | なし                     | あり                         |
+| `orch:sonnet`      | Claude Code / `sonnet`                        | あり                     | なし                         |
+| `orch:sol`         | Codex / `gpt-6.1-sol`                         | あり                     | あり                         |
+| `orch:luna`        | Codex / `gpt-6-luna`                          | あり                     | なし                         |
+| `orch:agy`         | Antigravity / `gemini-pro-orchestrator`       | あり                     | あり                         |
+| `orch:agy-neon`    | Antigravity / `gemini-pro-orchestrator-neon`  | あり                     | なし                         |
+| `orch:opencode`    | OpenCode / 配置した agent の定義の `model`    | あり                     | なし                         |
+| `orch:copilot`     | GitHub Copilot / 起動コマンドでは指定しない   | あり                     | あり                         |
+
+固定 worktree で起動する `:work` 付きのスクリプトは、どちらのリポジトリにも scaffold にもない。固定 worktree で起動するときは、CLI のリポジトリだけにある `tools/worktree/open-agent-worktree.sh <name> <command>...` を直接使い、`<command>` に `specdojo orchestrator launch` を渡す。
 
 起動方式の要点は次のとおりとする。
 
-- Claude Code は `--agent specdojo-orchestrator --model <model>` で起動する。orchestrator の承認フローを維持するため `--permission-mode acceptEdits` は付けない。
-- Codex は対話 TUI に agent 選択フラグが無いため、SSOT 本文（`.agents/specdojo-orchestrator.agent.md`）を初期プロンプトとして渡し、`-m <model>` でモデルを指定する。承認・sandbox は `.codex/config.toml` の設定に従う。
-- OpenCode は `--agent qwen-orchestrator` または `--agent gemma-orchestrator` で起動し、モデルは各 agent の frontmatter で固定する。
-- `:work` は全 CLI で `tools/worktree/open-agent-worktree.sh <name> <command>...` を使用し、その worktree 内から `specdojo orchestrator launch` を起動する。このスクリプトはブランチ `worktree/<name>` と配置 `../worktrees/<name>` を対応させ、未作成なら `git worktree add` で作成し、既存の場合は実際のブランチとの一致を検証してから agent を起動する。
+- `orch:opus:attach` だけは `specdojo orchestrator attach` を、ほかは `specdojo orchestrator launch` を入口とする。
+- Claude Code は `--agent specdojo-orchestrator --model <model>` で起動する。orchestrator の承認フローを維持するため `--permission-mode acceptEdits` は付けない。scaffold のスクリプトだけは `--settings .specdojo/claude/settings.orchestrator.json` も渡す。
+- Codex は対話 TUI に agent 選択フラグが無いため、指示本文を初期プロンプトとして渡し、`-m <model>` でモデルを指定する。承認・sandbox は Codex の設定（本体では `.codex/config.toml`）に従う。
+- Antigravity は `-i` で指示本文を渡し、`--model` でモデルを指定する。
+- Codex と Antigravity に渡す指示本文は、scaffold のスクリプトでは `.specdojo/<provider>/orchestrator.md`、本体のプロジェクトリポジトリでは SSOT 本文（`.agents/specdojo-orchestrator.agent.md`）とする。
+- OpenCode と GitHub Copilot は `--agent specdojo-orchestrator` で起動する。
+- `open-agent-worktree.sh` はブランチ `worktree/<name>` と配置 `../worktrees/<name>` を対応させ、未作成なら `git worktree add` で作成し、既存の場合は実際のブランチとの一致を検証してから、その worktree 内で agent を起動する。
 - 固定 worktree 内での launch は provider の `cwd` を固定 worktree に保つ。一方、設定と `repos[].path` は主 worktree を基準に解決する。`open-agent-worktree.sh` は主 worktree を内部用の `SPECDOJO_ORCHESTRATOR_CONFIG_ROOT` で launch に渡し、launch は provider を起動する前にこの環境変数を除去する。これにより、agent が後から実行する `specdojo` コマンドは固定 worktree を通常のリポジトリルートとして扱う。
 - Claude Code の `--worktree` はブランチを `worktree-<name>`、配置を `.claude/worktrees/<name>` に固定し、他の CLI と命名・配置を統一できないため使用しない。
-- frontier モデルは Claude が `opus`、Codex が `gpt-6.1-sol` に対応する。通常運用はそれぞれ既定の `sonnet` / `gpt-6-luna` を使う。
+- frontier モデルは Claude が `opus`、Codex が `gpt-6.1-sol` に対応する。利用リポジトリの通常運用はそれぞれ既定の `sonnet` / `gpt-6-luna` を使う。
 
 ## 7. 保守
 
