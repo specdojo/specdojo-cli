@@ -100,6 +100,6 @@ specdojo:
 ## 10. 復元の根拠
 
 - 集計表示: `src/dashboard/dashboard.ts` の対象解決、人の対応事項、Schedule・登録簿・grade の集計と生成処理、`src/dashboard/dashboard-timeline.ts`。[[specdojo:command-reference|CLI コマンドリファレンス]] の dashboard / timeline / build。表示は派生物であり、正本間の完全な整合検査ではない。
-- 停滞検知: [[specdojo:register-operation-guide|登録簿運用ガイド]] の「止まった実行を見張る」、`src/exec/watch-scan.ts`・`src/exec/watch-scan-classify.ts`。[[prj-0001:watch-scan-report-20261128|2026-11-28 の朝報告]] では対象・理由・根拠・次にすることが確認できる。検知と実際の再開は別の処理である。
+- 停滞検知: [[specdojo:exec-watch-guide|実行の見張りガイド]] の「止まった実行を見張る」、`src/exec/watch-scan.ts`・`src/exec/watch-scan-classify.ts`。[[prj-0001:watch-scan-report-20261128|2026-11-28 の朝報告]] では対象・理由・根拠・次にすることが確認できる。検知と実際の再開は別の処理である。
 - 期間報告: [[bds-progress-report|週次進捗報告の帳票仕様]]、`docs/ja/projects/prj-0001/jobs/job-weekly-report.yaml`・`routines/rtn-weekly-report.yaml`。帳票仕様の要求と、有効化済みの運用実績を区別する。
 - 機能との対応: [[sf-index|システム化機能一覧]] の `SF-VIEW-01` に対応する集計。見張りの位置づけは第 9 章で扱う。

@@ -35,7 +35,7 @@ SpecDojo は自律実行を前提とします。次の 2 つが作業端末の�
 
 ノート PC で作業する場合、蓋を閉じる、スリープする、移動する、といった操作で実行が止まります。作業端末とは別に、**動き続けるホストで実行する**構成にすると、この依存が切れます。
 
-`exec run --worktree` は worktree を保持するため、中断しても再開できます（コマンドは「切断された実行の扱い」を参照）。既定では再開の操作を人が行うため、夜間の `routine` では翌朝まで止まります。exec-defaults の `watch.remedies` で選んだ種類だけは、見張り（routine `rtn-exec-watch-scan`）が再開を自動で打ちます。詳しくは [[specdojo:register-operation-guide|登録簿運用ガイド]] の「止まった実行に手当てを打つ」を参照してください。
+`exec run --worktree` は worktree を保持するため、中断しても再開できます（コマンドは「切断された実行の扱い」を参照）。既定では再開の操作を人が行うため、夜間の `routine` では翌朝まで止まります。exec-defaults の `watch.remedies` で選んだ種類だけは、見張り（routine `rtn-exec-watch-scan`）が再開を自動で打ちます。詳しくは [[specdojo:exec-watch-guide|実行の見張りガイド]] の「止まった実行に手当てを打つ」を参照してください。
 
 ## 2. 構成の要素
 
