@@ -99,7 +99,7 @@ specdojo サブコマンドと引数へマッピング（必要なら --help で
 
 利用リポジトリへ `config scaffold` が追加する npm script は `specdojo orchestrator launch` を入口とする。入口は対象 project を共通の解決順序で選び、`repos` に宣言したプロダクトリポジトリ本体だけを provider の許可対象へ加えてから CLI を起動する。Claude Code、Codex、GitHub Copilot の引数規則は exec の追加ルートと共通化する。OpenCode は選択 agent の `permission.external_directory` を起動時の inline config で「全拒否、宣言済みルートだけ許可」にし、同じルートの `permission.edit` も許可する。永続設定や agent 定義は変更しない。
 
-agy の対話用ラッパーは provider ではなく、利用者が直接起動するときの指示として使う。SpecDojo から agy を起動する経路と scaffold の選択肢は復元せず、追加ルートや権限の実行時生成も行わない。`.agents/rules/` の規則ラッパーは保護された設定として利用者の承認後に配置する。
+agy も `orchestrator launch --provider antigravity` を入口とする。対話用ラッパー・役割別の権限設定・npm script は `config scaffold --provider antigravity` で配置する。追加ルートの権限は起動時に生成する（`保守` を参照）。`.agents/rules/` の規則ラッパーは保護された設定として利用者の承認後に配置する。
 
 ### 6.1. npm スクリプト
 
