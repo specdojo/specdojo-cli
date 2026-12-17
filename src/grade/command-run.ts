@@ -70,10 +70,14 @@ export function registerGradeRunCommand(grade: Command, runtime?: GradeAgentRunt
           throw new Error("Use either --by or --stage-1-executor");
         if (options.worktree && options.inPlace)
           throw new Error("Specify either --worktree or --in-place, not both");
-        const { worktree, inPlace, ...rest } = options;
+        const { worktree, inPlace, docType, standardChanged, ...rest } = options;
         await runGrade(
           {
             ...rest,
+            // 指定のないときは run の要求（再開の照合）へ含めない。この版より前に始めた run を
+            // 同じ --run-id で再開できるようにする。
+            ...(docType.length > 0 ? { docTypes: docType } : {}),
+            ...(standardChanged ? { standardChanged: true } : {}),
             execution: worktree ? "worktree" : inPlace ? "in-place" : undefined,
             target: requireTarget(options.target),
             paths: options.path,

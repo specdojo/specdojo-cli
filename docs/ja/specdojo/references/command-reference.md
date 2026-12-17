@@ -1329,7 +1329,7 @@ specdojo exec watch --project prj-0001 --event stalled,cleared --state waiting,d
 
 `grade` は kata（rulebook / recipe / sample / template）または成果物を、review と同じ共通 viewpoint・category rubric で継続評価します。agent に直接ファイル探索やスコア計算をさせず、plan 生成と反映を分離します。
 
-評価できるのは Markdown と YAML（`.yaml`・`.yml`）の文書です。YAML は、ルートか `x-spec-meta` に `id`・`type`・`status`・`rulebook` を持つものを評価し、持たないものは警告して飛ばします。JSON などほかの形式を `--path` で指定するとエラーにします。guide・philosophy・standard・reference は `--target deliverable --path <document.md>` で評価します。これらはカタログにも Kata の置き場にもないため、自動探索では選ばれず、`--path` で明示します。
+評価できるのは Markdown と YAML（`.yaml`・`.yml`）の文書です。YAML は、ルートか `x-spec-meta` に `id`・`type`・`status`・`rulebook` を持つものを評価し、持たないものは警告して飛ばします。JSON などほかの形式を `--path` で指定するとエラーにします。guide・philosophy・standard・reference は `--target deliverable` で評価します。成果物カタログに載せれば自動探索で選ばれ、`--doc-type` で種類ごとにまとめて選べます（「対象の選択」を参照）。
 
 評価結果の正本は YAML サイドカーに保存します。本リポジトリの文書は `<execution_path>/grade/results/<文書 ID>.yaml`、`project.repos` に宣言したリポジトリの文書は `<execution_path>/grade/results/<repo 名>/<文書 ID>.yaml` です。ファイル名では ID の `:` を `.` に置き換え、`<repo 名>` には `repos[].name`（`--source <repo>:<path>` と同じ名前）を使います。同じ ID の文書が別のリポジトリにあっても、保存先と前回結果の読み込みを分離します。`grade plan`、`apply`、`run` の再開、結果表示・検証・翻訳、dashboard はこの配置を使います。カタログの成果物が `<repo>:<path>` の場合も、探索した文書をそのリポジトリで読み、結果は同じリポジトリ別の保存先に記録します。`--path` も `<repo>:<path>` を受け付けます。本リポジトリの既存結果は従来の場所で読み取れます。旧配置の直下に保存されたプロダクトリポジトリの結果は自動では流用せず、再評価してリポジトリ別の結果を作成します。
 
@@ -1340,7 +1340,7 @@ specdojo exec watch --project prj-0001 --event stalled,cleared --state waiting,d
 | `grade list` | 選択した文書のパスを1行1件で出力し、plan は保存しない |
 | `grade run`  | 文書ごとに評価と反映を実行し、同じ run を再開する     |
 
-`grade list`・`grade run` などの対象選択は、`--path`・`--kata` を指定せずにカタログ（`--target deliverable`）または `docs/ja/specdojo/` の型（`--target kata`）から探した対象が 0 件の場合、終了コード 1 で停止します。カタログのパスが解決しない、宣言したリポジトリが手元に無いなどの設定の誤りを、評価する文書が無い成功と区別するためです。`--changed-only` などの絞り込みで 0 件になる場合は従来どおり成功です。
+`grade list`・`grade run` などの対象選択は、`--path`・`--kata` を指定せずにカタログ（`--target deliverable`）または `docs/ja/specdojo/` の型（`--target kata`）から探した対象が 0 件の場合、終了コード 1 で停止します。カタログのパスが解決しない、宣言したリポジトリが手元に無いなどの設定の誤りを、評価する文書が無い成功と区別するためです。`--changed-only` などの絞り込みで 0 件になる場合は従来どおり成功です。カタログから探すときは、SpecDojo のメタ情報（frontmatter の `specdojo:`）を持たない文書（カタログに載せた `.github/instructions/*.md` など）を `grade: skipped <path>: ...` と標準エラーに出して飛ばし、残りを選びます。`--path` で明示した場合は従来どおりエラーで止まります。
 
 `--parallel <n>` は同時に評価する文書数の上限です。`--by <nickname>` を繰り返すと、指定順に worker へ評価役を割り当て、空いた worker が次の未完了文書を受け取ります。同じ nickname の繰り返しで枠数を指定できます。`--parallel` を省くと `--by` の指定数（指定がなければ 1）を使います。`--parallel` が指定数より大きい場合は評価役の並びを繰り返して割り当て、小さい場合は開始前にエラーにします。評価役未指定時は自動選択した評価役を各 worker に割り当てます。たとえば次は claude 3・codex 1・agy 1 の 5 枠です（nickname は実際の名簿に合わせます）。
 
@@ -1383,6 +1383,11 @@ specdojo grade plan --target kata --verdict pass --min-score 96 --max-findings 1
 specdojo grade plan --target kata --ungraded --project prj-0001
 specdojo grade list --target deliverable --changed-only --project prj-0001
 specdojo grade plan --target deliverable --changed-only --project prj-0001
+# guide などのうち本文が変わったものと未評価のものを、最大 10 件評価する
+specdojo grade run --target deliverable --project prj-0001 --run-id framework-docs \
+  --doc-type guide,standard,reference,philosophy --changed-only --limit 10
+# 書き方の標準が変わった guide などを数える
+specdojo grade list --target deliverable --standard-changed --project prj-0001 | wc -l
 # 現在の rubric 以外で付けた結果が残る文書を数える
 specdojo grade list --target kata --rubric-outdated --project prj-0001 | wc -l
 # executor の最終応答の marker を GradeSubmission へ機械変換して反映する
@@ -1462,12 +1467,16 @@ specdojo grade run --target kata --worktree --run-id bps-nightly \
 
 - 観点の `check` や `comparison_sources` に宣言していない文書の変更。
 - 評価に使うルーブリックや観点定義そのものの変更。rulebook の変更は `--rulebook-changed`、ルーブリックの版の変更は `--rubric-outdated` が扱います。
-- 書き方の標準（`<type>-authoring-standard.md`）の変更。guide などは `rulebook` を宣言しないため、`--rulebook-changed` も選びません。
+- 書き方の標準（`<type>-authoring-standard.md`）の変更。guide などは `rulebook` を宣言しないため、`--rulebook-changed` も選びません。`--standard-changed` が扱います。
 - 生成物（`generated`）の変更。生成物は生成元の変更として検出します。
 
 `source_hashes` を持たないサイドカー（突き合わせ先の記録を導入する前の評価）は、突き合わせ先を宣言した観点が適用される場合に変更扱いとなり、次回の `--changed-only` で一度だけ選ばれます。
 
 `--dependency-changed` は成果物だけを対象に、`depends_on` 先の現在の内容が `source_hashes` の `dependency:<local_id>` と異なる文書を選びます。依存先の評価日時は判定に使わないため、依存先を再評価しただけでは選びません。`grade apply` は突き合わせ先の宣言に関係なく、成果物の依存先の hash を記録します。
+
+`--doc-type <type>` は成果物だけを対象に、`specdojo.type` が指定した種類の文書だけを選びます。繰り返しかカンマ区切りで複数を指定でき、`status: deprecated` の文書は選びません。ほかの選択条件と AND で組み合わせ、たとえば `--doc-type guide,standard,reference,philosophy --changed-only` は、これらの種類のうち本文が変わった文書と評価の記録のない文書を、1 件ずつ `--path` で並べずに選びます。
+
+`--standard-changed` は成果物だけを対象に、guide・philosophy・standard・reference のうち、評価の後に書き方の標準（利用リポジトリ、なければ宣言した本体のリポジトリの `docs/ja/specdojo/standards/<type>-authoring-standard.md`）の内容が変わった文書を選びます。`grade apply` はこれらの種類の文書で、評価の時点の標準の SHA-256 をサイドカーの `source_hashes` の `authoring-standard` に記録します。記録のない結果（記録を始める前の評価）は鮮度を確かめられないため、初回は変更として選びます。評価の記録のない文書、非推奨の文書、標準そのもの（自身の変更は `--changed-only` が扱います）は選びません。`--changed-only` の判定には使いません。
 
 `--rubric-outdated` は、grade result サイドカーの `rubric` が、解決済みの観点定義にある `grade_rubric.id`（既定は `grade-rubric-v3`）と異なる文書を選びます。`rubric` が空の結果は、どの版で付けたか確かめられないため旧版として選びます。サイドカーがない文書は選ばず、`--ungraded` が扱います。そのため `--ungraded` との併用は入力エラーです。版の異なる結果は category と観点の構成が違い、score を比べられません。ルーブリックを改めたときは、この条件で旧版の結果を列挙して評価し直します。`grade list --rubric-outdated` の出力行数が、旧版の結果が残る文書の件数です。観点定義に `grade_rubric.id` がない場合は入力エラーとして終了します。
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, beforeEach, afterEach } from "vitest";
+import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -350,6 +350,171 @@ describe("grade triggers", () => {
           rootDir,
         ),
       ).toThrow(/--ungraded cannot be combined with --rubric-outdated/);
+    });
+  });
+
+  describe("framework documents selected by type (PJR-BAYZ)", () => {
+    const controlsPath = (name: string) =>
+      join(rootDir, `docs/ja/projects/prj-0001/controls/${name}.md`);
+    const standardPath = () =>
+      join(rootDir, "docs/ja/specdojo/standards/guide-authoring-standard.md");
+
+    function writeDocument(localId: string, type: string, status = "draft"): void {
+      writeFileSync(
+        controlsPath(localId),
+        `---\nspecdojo:\n  id: prj-0001:${localId}\n  type: ${type}\n  status: ${status}\n---\n\n# ${localId}\n`,
+      );
+    }
+
+    beforeEach(() => {
+      writeFileSync(
+        join(rootDir, "docs/ja/projects/prj-0001/010-deliverables-catalog/dct-test.yaml"),
+        [
+          "version: 1",
+          "project_id: prj-0001",
+          "base_path: docs/ja/projects/prj-0001/controls",
+          "groups:",
+          "  - id: g1",
+          "    deliverables:",
+          ...["doc-a", "guide-a", "guide-b", "guide-old", "standard-a", "instructions"].flatMap(
+            (localId) => [`      - local_id: ${localId}`, `        path: ${localId}.md`],
+          ),
+          "",
+        ].join("\n"),
+      );
+      writeDocument("guide-a", "guide");
+      writeDocument("guide-b", "guide");
+      writeDocument("guide-old", "guide", "deprecated");
+      writeDocument("standard-a", "standard");
+      // カタログに載せた、SpecDojo のメタ情報を持たない文書（typescript.instructions.md など）。
+      writeFileSync(controlsPath("instructions"), "---\napplyTo: '**/*.ts'\n---\n\n# Rules\n");
+      mkdirSync(join(rootDir, "docs/ja/specdojo/standards"), { recursive: true });
+      writeFileSync(
+        standardPath(),
+        "---\nspecdojo:\n  id: specdojo:guide-authoring-standard\n  type: standard\n---\n\n# v1\n",
+      );
+    });
+
+    async function recordGuideGrade(localId: string, withSourceHashes = true): Promise<void> {
+      await writeDeliverableResult(localId, {
+        contentHash: deliverableHash(localId),
+        ...(withSourceHashes
+          ? {
+              sourceHashes: resolveGradeSourceHashes(
+                { path: controlsPath(localId), target: "deliverable", project: "prj-0001" },
+                rootDir,
+              ),
+            }
+          : {}),
+      });
+    }
+
+    it("skips a catalog document without SpecDojo metadata with a warning", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      try {
+        const all = discoverGradeTargets({ target: "deliverable", project: "prj-0001" }, rootDir);
+        const changed = discoverGradeTargets(
+          { target: "deliverable", project: "prj-0001", changedOnly: true },
+          rootDir,
+        );
+
+        expect(all).not.toContain(controlsPath("instructions"));
+        expect(all).toContain(controlsPath("guide-a"));
+        expect(changed).toContain(controlsPath("guide-a"));
+        expect(warn).toHaveBeenCalledWith(
+          expect.stringMatching(/^grade: skipped .*instructions\.md: frontmatter must contain/),
+        );
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    it("still stops on a document without SpecDojo metadata named with --path", () => {
+      expect(() =>
+        discoverGradeTargets(
+          {
+            target: "deliverable",
+            project: "prj-0001",
+            paths: [controlsPath("instructions")],
+            changedOnly: true,
+          },
+          rootDir,
+        ),
+      ).toThrow(/frontmatter must contain a specdojo mapping/);
+    });
+
+    it("selects changed and ungraded documents of the given types, excluding deprecated ones", async () => {
+      await recordGuideGrade("guide-b");
+      await writeDeliverableResult("standard-a", { contentHash: "stale" });
+
+      const targets = discoverGradeTargets(
+        {
+          target: "deliverable",
+          project: "prj-0001",
+          docTypes: ["guide", "standard", "reference", "philosophy"],
+          changedOnly: true,
+        },
+        rootDir,
+      );
+
+      expect(targets).toEqual([controlsPath("guide-a"), controlsPath("standard-a")]);
+    });
+
+    it("selects every non-deprecated document of the given types without other filters", () => {
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      const targets = discoverGradeTargets(
+        { target: "deliverable", project: "prj-0001", docTypes: ["guide"] },
+        rootDir,
+      );
+      vi.restoreAllMocks();
+
+      expect(targets).toEqual([controlsPath("guide-a"), controlsPath("guide-b")]);
+    });
+
+    it("rejects --doc-type and --standard-changed for kata", () => {
+      expect(() =>
+        discoverGradeTargets({ target: "kata", project: "prj-0001", docTypes: ["guide"] }, rootDir),
+      ).toThrow(/--doc-type is only valid for deliverable/);
+      expect(() =>
+        discoverGradeTargets(
+          { target: "kata", project: "prj-0001", standardChanged: true },
+          rootDir,
+        ),
+      ).toThrow(/--standard-changed is only valid for deliverable/);
+    });
+
+    it("records the hash of the authoring standard for a guide", () => {
+      const hashes = resolveGradeSourceHashes(
+        { path: controlsPath("guide-a"), target: "deliverable", project: "prj-0001" },
+        rootDir,
+      );
+
+      expect(hashes["authoring-standard"]).toBe(
+        gradeContentHash(readFileSync(standardPath(), "utf8")),
+      );
+      expect(
+        resolveGradeSourceHashes(
+          { path: docAPath(), target: "deliverable", project: "prj-0001" },
+          rootDir,
+        ),
+      ).not.toHaveProperty("authoring-standard");
+    });
+
+    it("selects graded documents whose authoring standard changed", async () => {
+      await recordGuideGrade("guide-a");
+      await recordGuideGrade("guide-b", false);
+      const standardChanged = () =>
+        discoverGradeTargets(
+          { target: "deliverable", project: "prj-0001", standardChanged: true },
+          rootDir,
+        );
+
+      // 記録の無い結果は変更扱い。未評価の文書と標準を持たない種類は選ばない。
+      expect(standardChanged()).toEqual([controlsPath("guide-b")]);
+
+      writeFileSync(standardPath(), `${readFileSync(standardPath(), "utf8")}\nchanged\n`);
+
+      expect(standardChanged()).toEqual([controlsPath("guide-a"), controlsPath("guide-b")]);
     });
   });
 

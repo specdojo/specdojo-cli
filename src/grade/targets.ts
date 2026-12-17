@@ -273,23 +273,41 @@ export function resolveGradeReferencePathsFromCatalog(
 }
 
 // Kata 以外の文書の種類は、rulebook ではなく種類ごとの書き方の標準を物差しにする（PJR-100S）。
-const AUTHORING_STANDARD_DOCUMENT_TYPES = new Set(["guide", "philosophy", "standard", "reference"]);
+export const AUTHORING_STANDARD_DOCUMENT_TYPES: ReadonlySet<string> = new Set([
+  "guide",
+  "philosophy",
+  "standard",
+  "reference",
+]);
 
-// plan の参考資料は利用リポジトリと宣言した本体のリポジトリの中に限られるため、
-// どちらにも標準が無い場合（npm 同梱だけの場合）は付けない。
+/** `specdojo.type` of a document, or "" when it has none. */
+export function documentType(metadata: Record<string, unknown>): string {
+  return typeof metadata.type === "string" ? metadata.type.trim() : "";
+}
+
+// 文書の種類の書き方の標準（`<type>-authoring-standard.md`）。利用リポジトリ、宣言した本体の
+// リポジトリの順に探す。plan の参考資料はこの 2 つの中に限られるため、どちらにも標準が無い場合
+// （npm 同梱だけの場合）は undefined を返す。標準を持たない種類も undefined である。
+export function authoringStandardPath(
+  metadata: Record<string, unknown>,
+  rootDir: string,
+  project?: string,
+): string | undefined {
+  const type = documentType(metadata);
+  if (!AUTHORING_STANDARD_DOCUMENT_TYPES.has(type)) return undefined;
+  const workingRoot = gradeWorkingKataRoot(rootDir, project);
+  const relativePath = `docs/ja/specdojo/standards/${type}-authoring-standard.md`;
+  return [rootDir, ...(workingRoot ? [workingRoot] : [])]
+    .map((base) => join(base, relativePath))
+    .find((candidate) => existsSync(candidate));
+}
+
 function authoringStandardReferencePath(
   metadata: Record<string, unknown>,
   target: string,
   project?: string,
 ): string | undefined {
-  const type = typeof metadata.type === "string" ? metadata.type.trim() : "";
-  if (!AUTHORING_STANDARD_DOCUMENT_TYPES.has(type)) return undefined;
-  const rootDir = specdojoRootDir();
-  const workingRoot = gradeWorkingKataRoot(rootDir, project);
-  const relativePath = `docs/ja/specdojo/standards/${type}-authoring-standard.md`;
-  const path = [rootDir, ...(workingRoot ? [workingRoot] : [])]
-    .map((base) => join(base, relativePath))
-    .find((candidate) => existsSync(candidate));
+  const path = authoringStandardPath(metadata, specdojoRootDir(), project);
   if (!path || path === target) return undefined;
   return path;
 }
@@ -756,8 +774,28 @@ export function currentSourceHashes(
   return hashes;
 }
 
+/** `source_hashes` key of the authoring standard that guides and similar documents are graded against. */
+export const AUTHORING_STANDARD_SOURCE_KEY = "authoring-standard";
+
+/**
+ * Hash of the document type's authoring standard, or undefined when the document is not of a
+ * type that has one, or is that standard itself (its own change is the content change).
+ * A missing standard hashes as absent so that adding it later counts as a change.
+ */
+export function authoringStandardSourceHash(
+  documentPath: string,
+  metadata: Record<string, unknown>,
+  context: GradeSourceContext,
+): string | undefined {
+  if (!AUTHORING_STANDARD_DOCUMENT_TYPES.has(documentType(metadata))) return undefined;
+  const path = authoringStandardPath(metadata, context.rootDir, context.projectOption);
+  if (path === documentPath) return undefined;
+  return hashSourceFile(path);
+}
+
 // grade result へ記録する突き合わせ先の hash。宣言された突き合わせ先に加え、成果物では
-// --dependency-changed が使う depends_on 先を、観点の宣言に関係なく記録する。
+// --dependency-changed が使う depends_on 先を、guide などでは --standard-changed が使う書き方の
+// 標準を、観点の宣言に関係なく記録する。
 export function gradeSourceHashes(
   documentPath: string,
   document: MarkdownDocument,
@@ -774,7 +812,18 @@ export function gradeSourceHashes(
     ),
     ...(target === "deliverable" ? dependencySourceKeys(documentPath, context) : []),
   ];
-  return currentSourceHashes(keys, documentPath, context);
+  const hashes = currentSourceHashes(keys, documentPath, context);
+  const standard =
+    target === "deliverable"
+      ? authoringStandardSourceHash(documentPath, metadata, context)
+      : undefined;
+  if (standard === undefined) return hashes;
+  const merged: Record<string, string> = { ...hashes, [AUTHORING_STANDARD_SOURCE_KEY]: standard };
+  return Object.fromEntries(
+    Object.keys(merged)
+      .sort()
+      .map((key) => [key, merged[key]!]),
+  );
 }
 
 /** Current hashes of the comparison sources and dependencies that grade apply records for a document. */
