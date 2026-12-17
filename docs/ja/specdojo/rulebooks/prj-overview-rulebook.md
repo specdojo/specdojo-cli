@@ -52,7 +52,7 @@ Project Overview Documentation Rulebook
 
 ## 4. 推奨 Frontmatter 項目
 
-共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。項目はすべて `specdojo:` 名前空間配下に置きます。
+共通の項目（`id`・`type`・`status` など）の型・許可値・必須は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] と `deliverable-frontmatter.schema.yaml` を正本とします。
 
 | 項目         | 値                                 | 必須 | 説明                                                                                                                             |
 | ------------ | ---------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -60,11 +60,6 @@ Project Overview Documentation Rulebook
 | `rulebook`   | `specdojo:prj-overview-rulebook`   | ○    | 本 rulebook の ID を宣言する                                                                                                     |
 | `based_on`   | 既存の経営方針・制度資料・過去 DEC | 任意 | 根拠として直接参照するものがある場合のみ列挙する                                                                                 |
 | `supersedes` | 旧文書 ID                          | 任意 | 置き換え関係。中心仮説や実現したいことを根本から作り直す場合だけ新文書を作成して旧文書 ID を指定し、旧文書を `deprecated` にする |
-
-- 作成・更新後は `npm run lint:fm` と `npm run lint:md` を実行し、エラーが 0 件であることを確認します。`lint:fm` は `type` が本 rulebook の `deliverable_type`（`project`）と一致するかも照合します。
-- 仮説・期待効果・前提条件の見直しは同一文書の改訂とします。手順と担当 Role code は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「文書の改訂・廃止とライフサイクル変更管理」に従い、置き換えの判断は PO、波及更新の起票は PM が担います。
-- 本書を改訂したら、参照している `prj-stakeholder-register`・`prj-charter`・`prj-scope`・`prj-success-criteria-and-acceptance-criteria` の要約・参照が改訂後の内容と矛盾しないかを確かめます。
-- 本 rulebook の本文要件や期待効果の時間軸を改訂した場合は、`prj-overview-template`・`prj-overview-sample`・`prj-overview-recipe` と、本 rulebook に従う既存プロジェクトの `prj-overview` を追従させます。
 
 ## 5. 本文要件
 
@@ -150,6 +145,14 @@ Project Overview Documentation Rulebook
 - 受入条件、完了定義、GO / Not GO 判断など確定管理する成功判定の値は `prj-success-criteria-and-acceptance-criteria` 側で管理し、本書では期待効果と初期仮説に留めます。
 - 詳細な対象範囲や対象外は `prj-scope` 側で管理します。
 - 同一情報を両文書に重複記載する場合は、本文を複製せず、要約 + 参照リンクで整合を保ちます。
+
+### 6.10. メタ情報の確認と改訂の追従
+
+- Frontmatter の項目はすべて `specdojo:` 名前空間配下に置きます。
+- 作成・更新後は `npm run lint:fm` と `npm run lint:md` を実行し、エラーが 0 件であることを確認します。`lint:fm` は `type` が本 rulebook の `deliverable_type`（`project`）と一致するかも照合します。
+- 仮説・期待効果・前提条件の見直しは同一文書の改訂とします。手順と担当 Role code は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「文書の改訂・廃止とライフサイクル変更管理」に従い、置き換えの判断は PO、波及更新の起票は PM が担います。
+- 本書を改訂したら、参照している `prj-stakeholder-register`・`prj-charter`・`prj-scope`・`prj-success-criteria-and-acceptance-criteria` の要約・参照が改訂後の内容と矛盾しないかを確かめます。
+- 本 rulebook の本文要件や期待効果の時間軸を改訂した場合は、`prj-overview-template`・`prj-overview-sample`・`prj-overview-recipe` と、本 rulebook に従う既存プロジェクトの `prj-overview` を追従させます。
 
 ## 7. 禁止事項
 

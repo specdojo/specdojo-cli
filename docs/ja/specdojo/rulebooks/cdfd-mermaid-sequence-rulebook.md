@@ -39,7 +39,7 @@ Mermaid の `sequenceDiagram` で、プロセスグループ別 CDFD とユー�
 
 ## 4. 推奨 Frontmatter 項目
 
-成果物の `rulebook` はプロセスグループ別なら `specdojo:cdfd-rulebook`、ユースケース別なら `specdojo:cdfd-uc-rulebook` とし、本記法を重複記載しません。記法単独では適用しません。
+記法の型のため表を置きません。成果物の `rulebook` はプロセスグループ別なら `specdojo:cdfd-rulebook`、ユースケース別なら `specdojo:cdfd-uc-rulebook` とし、本記法を重複記載しません。記法単独では適用しません。
 
 ## 5. 本文要件
 
