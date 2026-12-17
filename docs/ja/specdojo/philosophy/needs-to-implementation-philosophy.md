@@ -21,7 +21,7 @@ Needs to Implementation Philosophy
 
 **この文書で分かること**
 
-- 理解の負債と Continuous Specification Engineering（CSpE）から見た、要求から実装までのつながりの意味
+- 理解の負債と継続的仕様工学（Continuous Specification Engineering; CSpE）から見た、要求から実装までのつながりの意味
 - 各概念の目的と対象、Why・What・How の関係、概念ごとの代表的なアンチパターン
 
 **次に読む文書**
@@ -41,7 +41,7 @@ Needs to Implementation Philosophy
 
 ## 1. 理解の負債と要求から実装までのつながり
 
-SpecDojo が解く中心の課題は理解の負債です。定義と症状は [[specdojo:specdojo-philosophy|SpecDojo の考え方]] の `SpecDojo が解く課題: 理解の負債` を正本とします。本章では、要求から実装までの概念から見た理解の負債と、Continuous Specification Engineering（CSpE）との関係を示します。
+SpecDojo が解く中心の課題は理解の負債です。定義と症状は [[specdojo:specdojo-philosophy|SpecDojo の考え方]] の `SpecDojo が解く課題: 理解の負債` を正本とします。本章では、要求から実装までの概念から見た理解の負債と、CSpE との関係を示します。
 
 ### 1.1. つながりが切れると理解の負債になる
 
@@ -51,7 +51,7 @@ SpecDojo が解く中心の課題は理解の負債です。定義と症状は [
 
 ### 1.2. 一度きりの文書化から、継続的な理解の維持へ
 
-要求・要件・仕様・設計・実装を一度書きそろえても、変更が続けば関係はずれていきます。CSpE（定義は [[specdojo:specdojo-philosophy|SpecDojo の考え方]] の `分野: Continuous Specification Engineering`）は、成果物の体系を運用の間も変更に合わせて保ち続けます。要求から実装までについては、このずれを変更のたびに直し、関係を保ち続けることに当たります。
+要求・要件・仕様・設計・実装を一度書きそろえても、変更が続けば関係はずれていきます。CSpE（定義は [[specdojo:specdojo-philosophy|SpecDojo の考え方]] の `分野: 継続的仕様工学`）は、成果物の体系を運用の間も変更に合わせて保ち続けます。要求から実装までについては、このずれを変更のたびに直し、関係を保ち続けることに当たります。
 
 | 観点         | 一度きりの文書化                         | CSpE（継続的な理解の維持）                                     |
 | ------------ | ---------------------------------------- | -------------------------------------------------------------- |
