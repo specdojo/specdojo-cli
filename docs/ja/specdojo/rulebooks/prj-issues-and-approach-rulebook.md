@@ -63,21 +63,6 @@ flowchart LR
 | `rulebook` | `specdojo:prj-issues-and-approach-rulebook` | ○    | 本 rulebook の ID を宣言します                                          |
 | `based_on` | 直接の根拠とした文書の ID                   | 任意 | 概要・スコープ・前提・制約・依存関係の ID を記載します（なければ `[]`） |
 
-```yaml
----
-specdojo:
-  id: prj-0001:prj-issues-and-approach
-  type: project
-  status: draft
-  rulebook: specdojo:prj-issues-and-approach-rulebook
-  based_on:
-    - prj-0001:prj-overview
-    - prj-0001:prj-scope
-    - prj-0001:prj-assumptions-constraints-dependencies
-  supersedes: []
----
-```
-
 ## 5. 本文要件
 
 見出しの骨組みは Frontmatter の `template` を正本とし、次の順序で配置します。

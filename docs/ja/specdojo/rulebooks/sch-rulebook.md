@@ -68,9 +68,23 @@ Schedule は「いつ・誰が・どの順で作業するか」を定義する�
 - `sch-strategy` の `phase_gates` / `group_milestones` から生成されるマイルストーンも同形式とする。
 - プロジェクト完了マイルストーンは `settings.finish_milestone_id` で参照する。
 
-## 4. 本文要件
+## 4. 推奨 Frontmatter 項目
 
-Schedule は Markdown の章構成を持たない YAML 成果物であり、ルートキー・必須キー・型は次の schema を正本とする。キー一覧は本書に複製しない。
+独立 YAML のため、メタデータは `specdojo:` 名前空間を使わずルートに置く。共通の項目（`id`・`type`・`status` など）の意味は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]]、型・許可値・必須は「本文要件」の表に示すファイルごとの schema を正本とする。
+
+| 項目         | 値                                | 必須                   | 説明                                                  |
+| ------------ | --------------------------------- | ---------------------- | ----------------------------------------------------- |
+| `type`       | `project`                         | ○                      | 文書種別                                              |
+| `rulebook`   | `specdojo:sch-rulebook`           | ○                      | 4 種類のどのファイルにも本 rulebook の ID を宣言する  |
+| `kind`       | 「本文要件」の表の kind           | ○                      | ファイルの種類を表す                                  |
+| `title`      | 文書名                            | ○                      | 生成する表示ページの見出しになる                      |
+| `version`    | 1 以上の整数                      | ○（strategy を除く）   | データの版。strategy には置かない                     |
+| `project_id` | プロジェクト ID（例: `prj-0001`） | ○（milestones・track） | 対象プロジェクト。defaults・strategy には置かない     |
+| `track`      | 管理トラックの識別子              | ○（track・strategy）   | 対象の管理トラック。milestones・defaults には置かない |
+
+## 5. 本文要件
+
+Schedule は Markdown の章構成を持たない YAML 成果物であり、ルートキー・必須キー・型は次の schema を正本とする。メタデータ以外のキー一覧は本書に複製しない。
 
 | ファイル                    | kind         | schema                                                |
 | --------------------------- | ------------ | ----------------------------------------------------- |
@@ -79,34 +93,33 @@ Schedule は Markdown の章構成を持たない YAML 成果物であり、ル�
 | `sch-track-<track>.yaml`    | `track`      | `docs/specdojo/schemas/v1/sch-track.schema.yaml`      |
 | `sch-strategy-<track>.yaml` | `strategy`   | `docs/specdojo/schemas/v1/sch-strategy.schema.yaml`   |
 
-- 各ファイルのメタ情報には `rulebook: specdojo:sch-rulebook` を宣言する。
 - 互換性を壊す schema 変更（required 追加、型変更、制約強化など）を行う場合は版を上げ、既存の全 Schedule ファイルへの影響を確認する。
 
-## 5. 記述ガイド
+## 6. 記述ガイド
 
 schema で機械検証できない記述規範だけを定める。設計の考え方（フェーズ設計、反復、タスク粒度、依存関係、トラックへ展開する情報）は [[specdojo:schedule-design-guide]] を参照する。
 
-### 5.1. 成果物カタログとタスクの対応
+### 6.1. 成果物カタログとタスクの対応
 
 - 1 成果物エントリ = 原則 1 タスクとする。レビュー・承認・外部待ちなど実行管理上の理由がある場合のみ分割できる。
 - 複数成果物の正本選択など、単一成果物へ分割すると同じ作業を複製する横断処理は、`cross_deliverable_passes` で成果物群につき一つのタスクとして定義する。
 - タスク名（`name`）は成果物の `local_id` を含む動詞句とし、カタログとの追跡可能性を保つ（例: 「ルールブックをレビューする」）。
 - `create` / `modify` / `review` / `approve` などの action はタスク名で表現し、成果物カタログの `done_criteria` には書かない（カタログは WHAT / DONE、Schedule は HOW / WHEN を扱う）。
 
-### 5.2. depends_on と duration_days
+### 6.2. depends_on と duration_days
 
 - 前提のないタスク・マイルストーンも `depends_on: []` と明示する。
 - `depends_on` には同一ファイル内の ID だけでなく、`sch-milestones.yaml` や他の `sch-track-<track>.yaml` の ID も参照できる。整合性（ID 存在確認・循環参照検出）はツールが検証する。
 - `duration_days` は稼働日ベースで小数可、ゼロ不可（ゼロ期間は Milestone を使う）。
 - カレンダーと開始日は `sch-defaults.yaml` に集約し、個別ファイルでは `calendar` で差分のみ上書きする。
 
-### 5.3. execution と owner
+### 6.3. execution と owner
 
 - `execution` は `agent`（既定）または `human` とする。最終承認・公開可否判断など agent に委ねられないフェーズ・タスクは `human` を明示する。
 - `owner` には `pm-roles.yaml` に定義された Role code のみを使用する。
 - 成果物作成・更新タスクの `owner` は、その成果物の主たる実作業責任を担う Role code とする。RACI がある場合は `R` と一致させ、承認責任 `A` やレビュー担当 `C` を代用しない。
 
-### 5.4. strategy の記述
+### 6.4. strategy の記述
 
 - `scope.catalogs` は絶対パスで記載し、`include_kinds: [work]` で `kind: control` / `generated` を除外する。catalog 内の一部だけを対象にする場合は、その catalog の `local_ids` に存在する成果物 ID を重複なく指定する。`local_ids` の省略時は対象 kind の全成果物を選択する。
 - `approach_rules` と `owner_rules` は、scope で選択された全 `kind: work` の `local_id` を重複なく網羅し、選択外の `local_id` を含めない。
@@ -115,7 +128,7 @@ schema で機械検証できない記述規範だけを定める。設計の考�
 - `cross_deliverable_passes` は完了済みの `after_gate` と後続の `before_phase_set` の間に置き、scope を `catalogs` / `groups` / `local_ids` で明示する。
 - レビュー担当ロールは各成果物の `done_criteria` から取得されるため、strategy に重複して記載しない。
 
-### 5.5. intent と grade からの strategy 生成
+### 6.5. intent と grade からの strategy 生成
 
 - `schedule strategy generate --track <track>` は、既存 strategy の `scope.catalogs` と catalog ごとの `local_ids` を優先し、新規 track では Timeline の `domains` から物理分割を含む DCT を解決する。scope は `include_kinds: [work]` 固定とし、既存の `local_ids` がある場合は選択部分集合だけを生成対象にする。
 - `approach_rules` は scope の全 work 成果物を重複なく網羅し、8 種の intent を成果物別に宣言する。`improve-kata` は `kata_target`、`bootstrap-kata-set` と `confirm-with-kata-set` は `bootstrap_scope` も宣言する。
@@ -128,7 +141,7 @@ schema で機械検証できない記述規範だけを定める。設計の考�
 - `cross-deliverable-dedup` が複数成果物に必要と判定された場合は、前段 gate と `refine-pass` の間に一つの `cross_deliverable_passes` を生成する。対象が一件だけ、前段 author フェーズがない、または pass owner が解決できない場合は停止する。
 - 書き込み前に選択した `local_ids` の実在、選択部分集合に対する intent と owner の網羅性、都度収集した facts、Kata grade、strategy schema、project ID、参照、全 strategy の milestone ID、`schedule build --dry-run` 相当を検証する。既存ファイルは `--force` なしで上書きせず、同じ入力の再実行では不要な差分を生じさせない。
 
-## 6. 禁止事項
+## 7. 禁止事項
 
 | 禁止事項                                                                                                     | 理由                                                    |
 | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
