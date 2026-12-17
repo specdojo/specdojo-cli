@@ -119,4 +119,35 @@ describe("vp-qe-config-validity placeholder check", () => {
     expect(result?.findings ?? []).toHaveLength(1);
     expect(result?.findings?.[0]?.severity).toBe("major");
   });
+
+  const flaggedLines = (body: string, target: "deliverable" | "kata"): (string | undefined)[] => {
+    const document = parseGradeDocument(
+      `---\nspecdojo:\n  id: test:doc\n  type: standard\n  status: draft\n---\n${body}`,
+      "doc.md",
+    );
+    const [result] = deterministicResults(document, definitions, target);
+    const lines = document.body.split("\n");
+    return (result?.findings ?? []).map((finding) => lines[(finding.line ?? 0) - 1]);
+  };
+
+  describe.each(["deliverable", "kata"] as const)("markers in code for %s", (target) => {
+    it.each([
+      ["inline code", "目印は `_TODO_` / `_ASSUMPTION_` と書く。"],
+      ["a fenced block", "```md\n- _TODO_: 例\n\n- _ASSUMPTION_: 例\n```"],
+    ])("ignores markers in %s", (_label, body) => {
+      expect(flaggedLines(body, target)).toEqual([]);
+    });
+
+    it("reports the original line of the marker outside code", () => {
+      const body =
+        "`_TODO_` の説明\n\n```md\n_TODO_\n```\n\n`複数行の\n_TODO_`\n\n- `_TODO_` の欄: _TODO_\n";
+      expect(flaggedLines(body, target)).toEqual(["- `_TODO_` の欄: _TODO_"]);
+    });
+
+    it("still flags a marker after an unclosed backtick", () => {
+      expect(flaggedLines("閉じていない ` の後の _TODO_\n\n別の段落の `code`", target)).toEqual([
+        "閉じていない ` の後の _TODO_",
+      ]);
+    });
+  });
 });
