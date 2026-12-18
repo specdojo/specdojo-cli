@@ -29,6 +29,7 @@ import { recordPathForRead, runEvidencePath, runLogPath, taskRecordPaths } from 
 import { qualifyTaskId } from "../shared.js";
 import {
   assertCommitScope,
+  CommitTargetsMissingError,
   commitTargetPaths,
   commitWorktreeChangesAsync,
   isExecBranchMergedIntoCurrent,
@@ -437,6 +438,8 @@ async function integrateRegisterWorktreeRun(
           error: message,
         });
         if (error instanceof UncommittedChangesError) throw error;
+        // PJR-6HDC: 入らなかったファイルの一覧を block_reason に残すため、包まずに渡す。
+        if (error instanceof CommitTargetsMissingError) throw error;
         throw new RepoIntegrationError({
           repo,
           cause: message,
@@ -551,9 +554,11 @@ async function integrateRegisterWorktreeRun(
         rebuildRootRegisterViews(projectId, item.id);
         return blockedInReview(error, "integrate failed");
       }
+      const listsFiles =
+        error instanceof UncommittedChangesError || error instanceof CommitTargetsMissingError;
       const reason = sanitizeRegisterConclusion(
         `integrate failed: ${error instanceof Error ? error.message : String(error)}`,
-        error instanceof UncommittedChangesError ? 4000 : undefined,
+        listsFiles ? 4000 : undefined,
       );
       const integrateFailedAt = new Date().toISOString();
       recordIntegrateStage(params.pipelineStatePath, integrateFailedAt, () => ({
@@ -563,7 +568,7 @@ async function integrateRegisterWorktreeRun(
       await updateResultStatus(worktreeResultPath, "blocked", completedAt, reason);
       process.stdout.write(`  Blocked: ${item.id} (worktree kept: ${worktree.path})\n`);
       const scopeError = error instanceof UncommittedChangesError;
-      const summary = waitSummary(reason, scopeError ? 4000 : undefined);
+      const summary = waitSummary(reason, listsFiles ? 4000 : undefined);
       return {
         ...summary,
         commit: "incomplete",

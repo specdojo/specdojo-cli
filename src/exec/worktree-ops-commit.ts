@@ -882,6 +882,81 @@ export function zeroSeparatedPaths(repoRoot: string, args: string[]): string[] {
   return gitOutput(repoRoot, args).split("\0").filter(Boolean);
 }
 
+// commit の前の HEAD。統合の commit に commit 対象が入ったかを後で比べる基準にする（PJR-6HDC）。
+export function commitBaseRevision(repoRoot: string): string {
+  return gitOutput(repoRoot, ["rev-parse", "--verify", "HEAD^{commit}"]).trim();
+}
+
+/**
+ * commit-targets のうち、`baseCommit` から今の HEAD までの差分に現れないもの。commit の hook
+ * （正本から写しを作り直す生成など）が変更を戻すと、commit は成功しても対象が入らない。
+ */
+export function commitTargetsMissingFromCommit(
+  repoRoot: string,
+  baseCommit: string,
+  paths: readonly string[],
+): string[] {
+  if (paths.length === 0) return [];
+  const committed = new Set(
+    zeroSeparatedPaths(repoRoot, [
+      "--literal-pathspecs",
+      "diff",
+      "--no-renames",
+      "--name-only",
+      "-z",
+      baseCommit,
+      "HEAD",
+      "--",
+      ...paths,
+    ]),
+  );
+  return [...new Set(paths)].filter((path) => !committed.has(path));
+}
+
+/** commit-targets の一部または全部が統合の commit に入らなかったことを表す（PJR-6HDC）。 */
+export class CommitTargetsMissingError extends Error {
+  readonly files: readonly string[];
+  readonly empty: boolean;
+
+  constructor(params: { repo?: string; files: readonly string[]; empty: boolean }) {
+    // This message becomes the result's block_reason; retain every missing path.
+    const prefix = params.repo ? `${params.repo}: ` : "";
+    super(
+      `${prefix}${params.files.length} commit-target changes are not in the commit` +
+        `${params.empty ? " (the commit is empty)" : ""}; files=${params.files.join(", ")}; ` +
+        `likely reverted by a commit hook (e.g. a generator that rebuilds copies from their source); ` +
+        `edit the source instead of the copy`,
+    );
+    this.name = "CommitTargetsMissingError";
+    this.files = params.files;
+    this.empty = params.empty;
+  }
+}
+
+/** 統合の commit の後に、commit-targets がすべて `baseCommit` からの差分に入ったことを確かめる。 */
+export function assertCommitTargetsCommitted(
+  repoRoot: string,
+  baseCommit: string,
+  paths: readonly string[],
+  options: { repo?: string; failureLogPath?: string } = {},
+): void {
+  const missing = commitTargetsMissingFromCommit(repoRoot, baseCommit, paths);
+  if (missing.length === 0) return;
+  const error = new CommitTargetsMissingError({
+    repo: options.repo,
+    files: missing,
+    empty: missing.length === new Set(paths).size,
+  });
+  process.stdout.write(`commit-targets missing from the commit: ${error.message}\n`);
+  appendGitFailureLog(options.failureLogPath, [
+    `=== ${new Date().toISOString()} commit-targets missing from the commit ===`,
+    `base: ${baseCommit}`,
+    error.message,
+    "",
+  ]);
+  throw error;
+}
+
 export function rootDirtyPaths(repoRoot: string): Set<string> {
   return new Set([
     ...zeroSeparatedPaths(repoRoot, ["diff", "--no-renames", "--name-only", "-z"]),
@@ -1001,6 +1076,7 @@ export function commitWorktreeChanges(
 ): CommitWorktreeChangesOutcome {
   const prepared = prepareWorktreeCommit(params);
   if ("outcome" in prepared) return prepared.outcome;
+  const baseCommit = commitBaseRevision(params.worktree.path);
   const commit = gitResult(
     params.worktree.path,
     prepared.commitArgs,
@@ -1015,6 +1091,9 @@ export function commitWorktreeChanges(
     params.failureLogPath,
   );
   assertCommitScope(params.context, params.worktree, params.taskId, params);
+  assertCommitTargetsCommitted(params.worktree.path, baseCommit, prepared.paths, {
+    failureLogPath: params.failureLogPath,
+  });
   return { targets: prepared.paths, committed: true };
 }
 
@@ -1025,6 +1104,7 @@ export async function commitWorktreeChangesAsync(
 ): Promise<CommitWorktreeChangesOutcome> {
   const prepared = prepareWorktreeCommit(params);
   if ("outcome" in prepared) return prepared.outcome;
+  const baseCommit = commitBaseRevision(params.worktree.path);
   const commit = await gitResultAsync(
     params.worktree.path,
     prepared.commitArgs,
@@ -1039,6 +1119,9 @@ export async function commitWorktreeChangesAsync(
     params.failureLogPath,
   );
   assertCommitScope(params.context, params.worktree, params.taskId, params);
+  assertCommitTargetsCommitted(params.worktree.path, baseCommit, prepared.paths, {
+    failureLogPath: params.failureLogPath,
+  });
   return { targets: prepared.paths, committed: true };
 }
 
