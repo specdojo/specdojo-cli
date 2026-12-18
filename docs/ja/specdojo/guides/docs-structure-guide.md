@@ -131,7 +131,7 @@ flowchart TB
 ```mermaid
 flowchart TB
   subgraph Project[プロジェクト]
-  direction TB
+  direction LR
     subgraph Needs[要求]
       direction LR
       OBJ["目的・狙い<br>🧭"]
@@ -140,6 +140,7 @@ flowchart TB
       OBJ ~~~ SCP ~~~ CS
     end
     PM["プロジェクトマネジメント<br>🧭 / ⚙️"]
+    Needs ~~~ PM
   end
 
   subgraph D2M[開発〜移行]
