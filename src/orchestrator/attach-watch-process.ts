@@ -2,11 +2,15 @@
 // 受けるたびに register を 1 回確認して結果を返す。引数は、通知する範囲（`requests`・`all`）と project。
 import { createRegisterChangesMonitor, parseNotifyMode, type AttachMonitor } from "./attach.js";
 import type { WatchReply } from "./attach-watch.js";
+import { createAttachVersionProbe } from "./attach-version.js";
 
+const versionUpdate = createAttachVersionProbe();
 let monitor: AttachMonitor | undefined;
 
 async function check(): Promise<WatchReply> {
   try {
+    const update = versionUpdate();
+    if (update) return { update };
     monitor ??= createRegisterChangesMonitor(
       process.argv[3],
       parseNotifyMode(process.argv[2] ?? ""),
