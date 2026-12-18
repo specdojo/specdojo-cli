@@ -1122,7 +1122,9 @@ describe("runOrchestratorAttach with the watch in another process", () => {
   });
   afterEach(() => {
     process.chdir(originalCwd);
-    rmSync(dir, { recursive: true, force: true });
+    // close() は子を SIGKILL で止めるが、終わるのを待たない。Windows では子が一時フォルダを
+    // 使っている間は消せず EBUSY になるため、子が終わるまでやり直す。
+    rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
   });
 
   /** 同期の処理で `blockMs` だけ止まってから結果を返す子。確認のたびに自分の pid を記録する。 */
