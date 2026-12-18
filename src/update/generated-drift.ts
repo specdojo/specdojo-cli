@@ -10,7 +10,8 @@ import {
 import { renderGithubActionsWorkflow } from "../shared/github-actions-scaffold.js";
 import { LEFTHOOK_TOOL_FILES, renderLefthookConfig } from "../shared/lefthook-scaffold.js";
 import { loadConfig, type SpecDojoConfig } from "../shared/specdojo-config.js";
-import type { DriftCandidate, DriftOrigin } from "./scaffold-drift.js";
+import type { DistributedFiles } from "../shared/distributed-files.js";
+import { classifyCopy, type DriftCandidate } from "./scaffold-drift.js";
 
 // init と config scaffold が設定から組み立てて配る lefthook.yml・workflow・devcontainer を、
 // 新しい版の描画結果と比べる。原本のファイルは無く、利用リポジトリの設定から生成する。
@@ -196,20 +197,18 @@ function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function classify(previous: string | undefined, current: string): DriftOrigin {
-  if (previous === undefined) return "unknown";
-  return previous === current ? "stale" : "modified";
-}
-
 /**
  * 設定から生成して配るファイルのうち、利用リポジトリが使っているものを新しい版の描画と比べる。
  * previousRoot は今の版。渡すと、今の版の描画と比べて手で直したかを分け、今の版にもあったのに
- * 無いファイルは利用者が消したものとみなして候補にしない。
+ * 無いファイルは利用者が消したものとみなして候補にしない。record（配った写しの記録）があれば、
+ * 由来はそれを正とする。distributed を渡すと、比べたファイルの新しい版の中身を入れる。
  */
 export async function collectGeneratedDriftCandidates(opts: {
   repoRoot: string;
   nextRoot: string;
   previousRoot?: string;
+  record?: DistributedFiles;
+  distributed?: Map<string, string>;
 }): Promise<GeneratedDriftResult> {
   const candidates: DriftCandidate[] = [];
   const skipped: SkippedGenerated[] = [];
@@ -248,9 +247,10 @@ export async function collectGeneratedDriftCandidates(opts: {
     for (const [relPath, nextContent] of [...next].sort(([a], [b]) => a.localeCompare(b))) {
       const destinationPath = path.join(opts.repoRoot, ...relPath.split("/"));
       const entry = { sourcePath: "", destinationPath, destinationRelPath: relPath };
+      opts.distributed?.set(relPath, nextContent);
       if (!existsSync(destinationPath)) {
         // 今の版の描画にもあるのに無いファイルは、利用者が消したものとして扱う。
-        if (!previous || previous.has(relPath)) continue;
+        if (!previous || previous.has(relPath) || opts.record?.files[relPath]) continue;
         candidates.push({
           provider: group,
           kind: "missing",
@@ -266,9 +266,7 @@ export async function collectGeneratedDriftCandidates(opts: {
       candidates.push({
         provider: group,
         kind: "changed",
-        origin: previous?.has(relPath)
-          ? classify(previous.get(relPath), currentContent)
-          : "unknown",
+        origin: classifyCopy(relPath, previous?.get(relPath), currentContent, opts.record),
         entry,
         currentContent,
         nextContent,

@@ -12,6 +12,7 @@ import {
   runProviderScaffold,
   specdojoPackageRootDir,
 } from "../../../src/shared/provider-scaffold.js";
+import { hashContent, readDistributedFiles } from "../../../src/shared/distributed-files.js";
 import {
   PROTECTED_DIRECTORY_PREFIXES,
   PROTECTED_EXACT_PATHS,
@@ -937,6 +938,59 @@ describe("runProviderScaffold", () => {
       const opencodeJson = JSON.parse(await readFile(path.join(repoRoot, "opencode.json"), "utf8"));
       expect(opencodeJson).toEqual({ custom: "preserved" });
     } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("records the distributed files and existing copies identical to the source", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "specdojo-test-"));
+    try {
+      const packageRoot = path.join(dir, "pkg");
+      const repoRoot = path.join(dir, "repo");
+      await makeClaudeTemplateFixture(packageRoot);
+      await writeFile(
+        path.join(packageRoot, "package.json"),
+        JSON.stringify({ name: "specdojo", version: "0.19.0" }),
+        "utf8",
+      );
+      vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+      const plan = await buildProviderScaffoldPlan({ packageRoot, repoRoot, provider: "claude" });
+      const [edited, ...rest] = plan.entries;
+      // 1 つは手を加えた既存の写し。記録しない。
+      await mkdir(path.dirname(edited.destinationPath), { recursive: true });
+      await writeFile(edited.destinationPath, "my edit\n", "utf8");
+
+      await runProviderScaffold("claude", { packageRoot, repoRoot, force: false, dryRun: false });
+
+      const record = readDistributedFiles(repoRoot);
+      expect(Object.keys(record.files).sort()).toEqual(
+        rest.map((entry) => entry.destinationRelPath).sort(),
+      );
+      const first = rest[0];
+      expect(record.files[first.destinationRelPath]).toEqual({
+        sha256: hashContent(await readFile(first.sourcePath)),
+        specdojo_version: "0.19.0",
+      });
+    } finally {
+      vi.restoreAllMocks();
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("does not record anything on dryRun", async () => {
+    const dir = await mkdtemp(path.join(tmpdir(), "specdojo-test-"));
+    try {
+      const packageRoot = path.join(dir, "pkg");
+      const repoRoot = path.join(dir, "repo");
+      await makeClaudeTemplateFixture(packageRoot);
+      await mkdir(repoRoot, { recursive: true });
+      vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+
+      await runProviderScaffold("claude", { packageRoot, repoRoot, force: false, dryRun: true });
+
+      expect(existsSync(path.join(repoRoot, ".specdojo", "distributed-files.json"))).toBe(false);
+    } finally {
+      vi.restoreAllMocks();
       await rm(dir, { recursive: true, force: true });
     }
   });

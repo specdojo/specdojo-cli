@@ -4,7 +4,9 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { noticeDoctorChecks } from "../../../src/doctor/doctor.js";
 import {
+  beforeUpdateNotices,
   evaluateNoticeCondition,
+  formatBeforeUpdateNotices,
   evaluateNotices,
   expandNoticeText,
   formatPendingNotices,
@@ -329,5 +331,60 @@ describe("formatPendingNotices / noticeDoctorChecks", () => {
 
   it("returns an empty report when nothing applies", () => {
     expect(formatPendingNotices([])).toBe("");
+  });
+});
+
+describe("beforeUpdateNotices / formatBeforeUpdateNotices", () => {
+  const beforeUpdate: Notice = {
+    ...notice,
+    id: "settings-move",
+    title: "設定の古いキーを移す",
+    versions: { min: "0.19.0" },
+    before_update: true,
+    applies_when: { any: [{ config_key_present: "register_sync" }] },
+    summary: "`projects.{project_id}.register_sync` が残っている。",
+  };
+  const legacy = { register_sync: { enabled: true } } as unknown as Partial<
+    NoticeProject["project"]
+  >;
+
+  it("marks the bundled register_sync notice as one to finish before updating", () => {
+    const notices = loadNotices(repositoryRoot);
+
+    expect(notices.find((item) => item.id === "register-sync-removal-0-19")?.before_update).toBe(
+      true,
+    );
+    expect(
+      notices.find((item) => item.id === "legacy-agent-settings-0-19")?.before_update,
+    ).toBeUndefined();
+  });
+
+  it("returns a notice that enters its range at the target version and still applies", () => {
+    const found = beforeUpdateNotices(
+      [beforeUpdate, notice],
+      [project(legacy)],
+      "0.18.0",
+      "0.19.0",
+    );
+
+    expect(found.map((item) => item.notice.id)).toEqual(["settings-move"]);
+    const text = formatBeforeUpdateNotices(found, "0.18.0", "0.19.0");
+    expect(text).toContain("Migrations to finish with specdojo 0.18.0 before installing 0.19.0:");
+    expect(text).toContain("== prj-0001: settings-move — 設定の古いキーを移す");
+    expect(text).toContain("`projects.prj-0001.register_sync` が残っている。");
+    expect(text).toContain("  1. `--project prj-0001 --dry-run` を流す。");
+    expect(text).toContain("  - `exec validate --project prj-0001 --records-only` が通る。");
+  });
+
+  it("ignores notices that do not apply, are already in range, or are not before_update", () => {
+    const applies = [project(legacy)];
+
+    expect(beforeUpdateNotices([beforeUpdate], [project()], "0.18.0", "0.19.0")).toEqual([]);
+    expect(beforeUpdateNotices([beforeUpdate], applies, "0.19.0", "0.19.1")).toEqual([]);
+    expect(beforeUpdateNotices([beforeUpdate], applies, "0.17.0", "0.18.0")).toEqual([]);
+    expect(
+      beforeUpdateNotices([{ ...beforeUpdate, before_update: false }], applies, "0.18.0", "0.19.0"),
+    ).toEqual([]);
+    expect(formatBeforeUpdateNotices([], "0.18.0", "0.19.0")).toBe("");
   });
 });
