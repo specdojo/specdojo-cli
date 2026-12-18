@@ -137,6 +137,7 @@ flowchart TB
       OBJ["目的・狙い<br>🧭"]
       SCP["スコープ<br>🧭"]
       CS["課題と対策<br>🧭"]
+      OBJ ~~~ SCP ~~~ CS
     end
     PM["プロジェクトマネジメント<br>🧭 / ⚙️"]
   end
