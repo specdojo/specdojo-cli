@@ -57,7 +57,7 @@ describe("CLI generation verb taxonomy", () => {
     registerConfigCommands(program);
     registerExecCommands(program);
 
-    expect(subcommandNames(program, "config")).toEqual(["init", "show", "scaffold"]);
+    expect(subcommandNames(program, "config")).toEqual(["init", "show", "set-user", "scaffold"]);
     const exec = program.commands.find((command) => command.name() === "exec")!;
     expect(
       exec

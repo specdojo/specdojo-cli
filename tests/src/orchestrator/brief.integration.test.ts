@@ -1,0 +1,210 @@
+import { spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { Command } from "commander";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { registerOrchestratorBriefCommand } from "../../../src/commands/orchestrator-brief.js";
+import type { BriefReport } from "../../../src/orchestrator/brief.js";
+import { registerRegisterCommands } from "../../../src/register/register.js";
+import { gitEnvironment } from "../../../src/shared/git.js";
+import { buildValidator, formatErrors } from "../../helpers/schema.js";
+
+// PJR-EW25: 空のリポジトリから、設定・統合ブランチ・登録簿の項目を順に足し、
+// `orchestrator brief` の段階が 0→1→2→3 と進むことを CLI の経路で確かめる。
+// あわせて、brief が作業ツリー・ブランチを変えないことを各段で確かめる。
+
+const PROJECT = "sample";
+const DEVELOP = `project/${PROJECT}/develop`;
+const validate = buildValidator("docs/specdojo/schemas/v1/orchestrator-brief.schema.yaml");
+
+function git(cwd: string, ...args: string[]): string {
+  const result = spawnSync("git", args, { cwd, encoding: "utf8", env: gitEnvironment() });
+  if (result.status !== 0) throw new Error(`${args.join(" ")}: ${result.stdout}\n${result.stderr}`);
+  return result.stdout.trimEnd();
+}
+
+function write(path: string, value: string): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, value);
+}
+
+describe("orchestrator brief from an empty repository", () => {
+  const originalCwd = process.cwd();
+  const sourceRoot = resolve(originalCwd);
+  const originalProject = process.env.SPECDOJO_PROJECT;
+  let parent: string | undefined;
+
+  afterEach(() => {
+    process.chdir(originalCwd);
+    if (parent) rmSync(parent, { recursive: true, force: true });
+    parent = undefined;
+    if (originalProject === undefined) delete process.env.SPECDOJO_PROJECT;
+    else process.env.SPECDOJO_PROJECT = originalProject;
+    process.exitCode = undefined;
+    vi.restoreAllMocks();
+  });
+
+  function snapshot(repo: string): string {
+    return [
+      git(repo, "status", "--porcelain", "--ignored", "--untracked-files=all"),
+      git(repo, "for-each-ref", "--format=%(refname) %(objectname)"),
+    ].join("\n--\n");
+  }
+
+  async function brief(repo: string, format: "json" | "text" = "json"): Promise<string> {
+    const before = snapshot(repo);
+    const stdout: string[] = [];
+    vi.spyOn(process.stdout, "write").mockImplementation((chunk: string | Uint8Array) => {
+      stdout.push(typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8"));
+      return true;
+    });
+    vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    const program = new Command().exitOverride();
+    registerOrchestratorBriefCommand(program.command("orchestrator"));
+    await program.parseAsync(["orchestrator", "brief", "--format", format], { from: "user" });
+    vi.restoreAllMocks();
+    expect(process.exitCode ?? 0).toBe(0);
+    expect(snapshot(repo)).toBe(before);
+    return stdout.join("");
+  }
+
+  async function briefJson(repo: string): Promise<BriefReport> {
+    const report = JSON.parse(await brief(repo)) as BriefReport;
+    expect(validate(report), formatErrors(validate.errors)).toBe(true);
+    return report;
+  }
+
+  async function register(...args: string[]): Promise<void> {
+    vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    const program = new Command().exitOverride();
+    registerRegisterCommands(program);
+    await program.parseAsync(["register", ...args], { from: "user" });
+    vi.restoreAllMocks();
+    expect(process.exitCode ?? 0).toBe(0);
+  }
+
+  it("advances from stage 0 to 3 as the config, branch and first item are added", async () => {
+    delete process.env.SPECDOJO_PROJECT;
+    parent = mkdtempSync(join(tmpdir(), "specdojo-brief-"));
+    const repo = join(parent, "repo");
+    mkdirSync(repo);
+    git(repo, "init", "-b", "main");
+    write(join(repo, ".gitignore"), "**/generated/\n**/exec/.locks/\nnode_modules/\n");
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "test: initial repository");
+    process.chdir(repo);
+
+    // 段階 0: 設定が無い。
+    const stage0 = await briefJson(repo);
+    expect(stage0.stage).toMatchObject({ number: 0, key: "unconfigured" });
+    expect(stage0.project).toBeNull();
+    expect(stage0.next.command).toBe("npx specdojo init --project <project-id> --name <name>");
+    expect(await brief(repo, "text")).toContain("stage: 0 unconfigured");
+
+    // 段階 1: 設定に project があるが、統合ブランチが無い。
+    write(
+      join(repo, ".specdojo/specdojo.config.json"),
+      `${JSON.stringify({
+        version: 1,
+        current_project: PROJECT,
+        projects: {
+          [PROJECT]: {
+            base_path: "docs/sample",
+            project_register_path: "controls/project-register",
+            execution_path: "execution",
+          },
+        },
+      })}\n`,
+    );
+    cpSync(
+      join(sourceRoot, "docs/ja/specdojo/templates"),
+      join(repo, "docs/ja/specdojo/templates"),
+      { recursive: true },
+    );
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "test: add config");
+    const stage1 = await briefJson(repo);
+    expect(stage1.project).toBe(PROJECT);
+    expect(stage1.stage).toMatchObject({ number: 1, key: "no-branch" });
+    expect(stage1.next.command).toBe(`git branch ${DEVELOP}`);
+
+    // 段階 2: 統合ブランチができたが、登録簿が無い・空。
+    git(repo, "switch", "-c", DEVELOP);
+    const stage2 = await briefJson(repo);
+    expect(stage2.stage).toMatchObject({ number: 2, key: "empty-register" });
+    expect(stage2.next.command).toBe(`npx specdojo register scaffold --project ${PROJECT}`);
+
+    await register("scaffold", "--project", PROJECT);
+    const stage2Scaffolded = await briefJson(repo);
+    expect(stage2Scaffolded.stage.number).toBe(2);
+    expect(stage2Scaffolded.next.command).toContain(
+      `npx specdojo register add --project ${PROJECT}`,
+    );
+
+    // 段階 3: 最初の項目を起票した。
+    await register("add", "--project", PROJECT, "--type", "todo", "--title", "最初の作業");
+    const stage3 = await briefJson(repo);
+    expect(stage3.stage).toMatchObject({ number: 3, key: "operating" });
+    // 手元の設定にニックネームが無いため、注意の先頭が次の一手になる。
+    expect(stage3.cautions.map((caution) => caution.kind)).toContain("missing-nickname");
+    expect(stage3.next).toMatchObject({ source: "caution", kind: stage3.cautions[0]!.kind });
+    // `register changes` のカーソル（Git 共通ディレクトリの下）も作らない。
+    expect(existsSync(join(repo, ".git", "specdojo", "register-changes"))).toBe(false);
+  });
+
+  it("treats a remote-tracking integration branch as present", async () => {
+    delete process.env.SPECDOJO_PROJECT;
+    parent = mkdtempSync(join(tmpdir(), "specdojo-brief-remote-"));
+    const repo = join(parent, "repo");
+    const remote = join(parent, "remote.git");
+    mkdirSync(repo);
+    git(parent, "init", "--bare", remote);
+    git(repo, "init", "-b", "main");
+    write(
+      join(repo, ".specdojo/specdojo.config.json"),
+      `${JSON.stringify({ version: 1, projects: { [PROJECT]: { base_path: "docs/sample" } } })}\n`,
+    );
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "test: initial repository");
+    git(repo, "remote", "add", "origin", remote);
+    git(repo, "push", "origin", `main:${DEVELOP}`);
+    git(repo, "fetch", "origin");
+    process.chdir(repo);
+
+    const report = await briefJson(repo);
+
+    // ブランチはリモート追跡にだけあり、登録簿は未設定のため段階 2。
+    expect(report.stage).toMatchObject({ number: 2, key: "empty-register" });
+    expect(report.next.message).toContain("project_register_path");
+  });
+
+  it("returns stage 0 with the error caution when the config cannot be loaded", async () => {
+    delete process.env.SPECDOJO_PROJECT;
+    parent = mkdtempSync(join(tmpdir(), "specdojo-brief-broken-"));
+    const repo = join(parent, "repo");
+    mkdirSync(repo);
+    git(repo, "init", "-b", DEVELOP);
+    write(
+      join(repo, ".specdojo/specdojo.config.json"),
+      `${JSON.stringify({
+        version: 1,
+        projects: { [PROJECT]: { register_sync: { enabled: true } } },
+      })}\n`,
+    );
+    git(repo, "add", ".");
+    git(repo, "commit", "-m", "test: legacy config");
+    process.chdir(repo);
+
+    const report = await briefJson(repo);
+
+    expect(report.stage.number).toBe(0);
+    expect(report.cautions[0]).toMatchObject({
+      kind: "config-error",
+      command: "npx specdojo doctor",
+    });
+    expect(report.cautions[0]!.message).toContain("register_sync");
+    expect(report.next.command).toBe("npx specdojo doctor");
+  });
+});

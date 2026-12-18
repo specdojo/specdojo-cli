@@ -3,6 +3,7 @@ import { type Command, Option } from "commander";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { formatConfigShow } from "./local-config.js";
+import { setLocalUserNickname } from "./local-user-config.js";
 import { ensureMarkdownlintConfig } from "./markdownlint-config.js";
 import {
   GLOBAL_SCAFFOLD_UNSUPPORTED_MESSAGE,
@@ -69,6 +70,35 @@ function writeGitignoreForConfig(config: SpecDojoConfig, dryRun: boolean): void 
   process.stdout.write(formatGitignoreReport(result, dryRun));
   const attributes = ensureGitattributes(specdojoRootDir(), { dryRun });
   process.stdout.write(formatGitattributesReport(attributes, dryRun));
+}
+
+// `config set-user`（PJR-EW25）: 手元の設定に使う人のニックネームを書く。
+function registerConfigSetUserCommand(cfg: Command): void {
+  cfg
+    .command("set-user")
+    .description(
+      "Record who uses this checkout (user.nickname) in the main working tree's .specdojo/specdojo.local.config.json",
+    )
+    .requiredOption(
+      "--nickname <name>",
+      "Nickname or alias of a human or agent in the member rosters",
+    )
+    .option("--dry-run", "Show the file to change without writing", false)
+    .action((opts: { nickname: string; dryRun?: boolean }) => {
+      try {
+        const result = setLocalUserNickname(specdojoRootDir(), opts.nickname, {
+          dryRun: !!opts.dryRun,
+        });
+        const verb = opts.dryRun ? "Would set (dry-run)" : "Set";
+        process.stdout.write(
+          `${verb}: user.nickname = ${result.nickname} in ${result.path}` +
+            `${result.created ? " (new file)" : ""}\n`,
+        );
+      } catch (error) {
+        process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+        process.exitCode = 1;
+      }
+    });
 }
 
 export function registerConfigCommands(program: Command): void {
@@ -151,6 +181,8 @@ export function registerConfigCommands(program: Command): void {
         process.exitCode = 1;
       }
     });
+
+  registerConfigSetUserCommand(cfg);
 
   cfg
     .command("scaffold")

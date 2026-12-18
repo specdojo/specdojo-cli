@@ -19,13 +19,20 @@ import {
   applyLocalConfigs,
   readLocalConfigs,
   repositoryIdentityRoot,
+  rosterNicknames,
+  unknownUserNicknameMessage,
+  type LocalConfigApplication,
   type LocalConfigFileSource,
   type LocalConfigOrigin,
   type LocalConfigOverride,
 } from "./local-config.js";
 import { getProjectRepos } from "./specdojo-project-paths.js";
 import { removedRegisterSyncMessage } from "./register-sync-removal.js";
-import { assertProtectedAgentMembersPath } from "./specdojo-members.js";
+import {
+  assertProtectedAgentMembersPath,
+  loadMemberRoster,
+  type MemberRoster,
+} from "./specdojo-members.js";
 import {
   validateCoordinatorDeclarations,
   type SpecDojoCoordinatedByConfig,
@@ -358,7 +365,25 @@ export type ConfigLoadResult = {
   syncWorktreeRoot?: string;
   /** Origin of `syncWorktreeRoot`, when set. */
   syncWorktreeRootOrigin?: LocalConfigOrigin;
+  /** Nickname of the person using this checkout, from the local config's `user.nickname`. */
+  userNickname?: string;
 };
+
+/**
+ * Nicknames and aliases of every project's member roster in `config`. A roster that cannot be
+ * read is skipped here; the commands that use it report the error.
+ */
+export function configRosterNicknames(rootDir: string, config: SpecDojoConfig): Set<string> {
+  const rosters: Array<MemberRoster | null> = [];
+  for (const project of Object.values(config.projects)) {
+    try {
+      rosters.push(loadMemberRoster(rootDir, project));
+    } catch {
+      // 読めない名簿は、それを使うコマンドが誤りを示す。
+    }
+  }
+  return rosterNicknames(rosters);
+}
 
 export function specdojoRootDir(startDir: string = process.cwd()): string {
   const current = resolve(startDir);
@@ -930,7 +955,7 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
   // The local config layers are read after the shared one and may change only allowlisted keys
   // (PJR-NC9R, PJR-QX7H). The merged result goes through the same validation as the shared config.
   const localLayers = readLocalConfigs(rootDir);
-  const applied =
+  const applied: LocalConfigApplication =
     localLayers.length > 0
       ? applyLocalConfigs(parsed, localLayers, REPO_KEYS)
       : { config: parsed, overrides: [], overrideOrigins: [] };
@@ -964,11 +989,17 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
       coordinatorScope,
     ),
   );
+  // `user.nickname` は名簿の人・agent の nickname か別名でなければならない（PJR-EW25）。
+  const nicknameError =
+    applied.userNickname !== undefined
+      ? unknownUserNicknameMessage(applied.userNickname, configRosterNicknames(rootDir, effective))
+      : undefined;
   const configErrors = [
     ...repoErrors,
     ...externalProjectErrors,
     ...coordinatorErrors,
     ...validateReferences(rootDir, effective),
+    ...(nicknameError ? [nicknameError] : []),
   ];
   if (configErrors.length > 0) {
     const localNote = localDescription ? ` with local overrides from ${localDescription}` : "";
@@ -995,6 +1026,7 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
               syncWorktreeRootOrigin: applied.syncWorktreeRootOrigin,
             }
           : {}),
+        ...(applied.userNickname !== undefined ? { userNickname: applied.userNickname } : {}),
       }
     : { configPath, config: parsed };
 }
