@@ -81,7 +81,7 @@ function registerConfigSetUserCommand(cfg: Command): void {
     )
     .requiredOption(
       "--nickname <name>",
-      "Nickname or alias of a human or agent in the member rosters",
+      "Nickname or alias of a human member in the member roster (members_path)",
     )
     .option("--dry-run", "Show the file to change without writing", false)
     .action((opts: { nickname: string; dryRun?: boolean }) => {

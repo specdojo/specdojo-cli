@@ -1,7 +1,11 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   BRIEF_CAUTION_KINDS,
   briefCautions,
+  collectBriefFacts,
   decideBrief,
   decideBriefStage,
   emptyBriefFacts,
@@ -29,6 +33,7 @@ function operating(overrides: Partial<BriefFacts> = {}): BriefFacts {
     integrationBranch: "project/prj-0001/develop",
     branchExists: true,
     registerConfigured: true,
+    registerIndexPath: "docs/ja/projects/prj-0001/controls/project-register/generated/pjr-index.md",
     registerScaffolded: true,
     registerItemCount: 3,
     distributedFiles: { count: 0, unchanged: 0, edited: 0, unknown: 0 },
@@ -212,7 +217,7 @@ describe("briefCautions", () => {
       "npx specdojo register close --project prj-0001 --id PJR-HAND --by <nickname>",
       "npx specdojo register build --project prj-0001",
       "npx specdojo notice apply --project prj-0001 --dry-run",
-      "npx specdojo register build --project prj-0001",
+      "docs/ja/projects/prj-0001/controls/project-register/generated/pjr-index.md",
       "npx specdojo register build --project prj-0001",
       "npx specdojo update --files-only --apply-unmodified",
       "npx specdojo config show --project prj-0001",
@@ -245,8 +250,119 @@ describe("briefCautions", () => {
     });
   });
 
+  it("points review cautions at generated/pjr-index.md instead of register build", () => {
+    const [withPath] = briefCautions(
+      operating({
+        review: [{ id: "PJR-REVW", title: "確認待ち" }],
+      }),
+    );
+    expect(withPath).toMatchObject({
+      kind: "review",
+      command: "docs/ja/projects/prj-0001/controls/project-register/generated/pjr-index.md",
+    });
+    expect(withPath!.command).not.toContain("register build");
+
+    const [fallback] = briefCautions(
+      operating({
+        registerIndexPath: undefined,
+        review: [{ id: "PJR-REVW", title: "確認待ち" }],
+      }),
+    );
+    expect(fallback).toMatchObject({
+      kind: "review",
+      command: "generated/pjr-index.md",
+    });
+  });
+
   it("emits nothing for zero counts and empty lists", () => {
     expect(briefCautions(operating())).toEqual([]);
+  });
+});
+
+describe("collectBriefFacts nickname check", () => {
+  it("rejects an agent nickname in local config and reports only human nicknames", async () => {
+    const parent = mkdtempSync(join(tmpdir(), "specdojo-brief-nick-"));
+    try {
+      const root = join(parent, "repo");
+      mkdirSync(join(root, ".git"), { recursive: true });
+      mkdirSync(join(root, ".specdojo"), { recursive: true });
+      mkdirSync(join(root, "docs/ja/projects/prj-0001/030-project-management"), {
+        recursive: true,
+      });
+      writeFileSync(
+        join(root, ".specdojo/specdojo.config.json"),
+        `${JSON.stringify({
+          version: 1,
+          current_project: "prj-0001",
+          projects: {
+            "prj-0001": {
+              base_path: "docs/ja/projects/prj-0001",
+              members_path: "030-project-management/pm-members.yaml",
+            },
+          },
+        })}\n`,
+        "utf8",
+      );
+      writeFileSync(
+        join(root, "docs/ja/projects/prj-0001/030-project-management/pm-members.yaml"),
+        [
+          "id: prj-0001:pm-members",
+          "type: project",
+          "status: draft",
+          "title: Members",
+          "rulebook: specdojo:pm-members-rulebook",
+          "version: 1",
+          "project_id: prj-0001",
+          "members:",
+          "  - nickname: indie",
+          "    display_name: Indie",
+          "    email: null",
+          "    roles: [PO]",
+          "    type: human",
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+      writeFileSync(
+        join(root, ".specdojo/agent-members.yaml"),
+        [
+          "version: 1",
+          "members:",
+          "  - nickname: claude-edit",
+          "    display_name: Claude",
+          "    email: null",
+          "    roles: [DEV]",
+          "    type: agent",
+          "    provider: claude",
+          "    capabilities: []",
+          "    proficiency: normal",
+          "    priority: 1",
+          "    mode: edit",
+          "    command: claude -p",
+          "",
+        ].join("\n"),
+        "utf8",
+      );
+      writeFileSync(
+        join(root, ".specdojo/specdojo.local.config.json"),
+        `${JSON.stringify({ version: 1, user: { nickname: "claude-edit" } })}\n`,
+        "utf8",
+      );
+
+      const facts = await collectBriefFacts({ rootDir: root });
+      const report = decideBrief(facts);
+
+      expect(facts.nickname).toBeUndefined();
+      expect(report.stage.number).toBe(0);
+      expect(report.cautions.map((caution) => caution.kind)).toContain("config-error");
+      expect(report.cautions.map((caution) => caution.kind)).toContain("missing-nickname");
+      const configError = report.cautions.find((caution) => caution.kind === "config-error")!;
+      expect(configError.message).toContain("human member roster (members_path): indie");
+      expect(configError.message.split(": ").at(-1)).not.toContain("claude-edit");
+      expectValid(report);
+    } finally {
+      rmSync(parent, { recursive: true, force: true });
+    }
   });
 });
 

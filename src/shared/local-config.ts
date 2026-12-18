@@ -575,19 +575,43 @@ export function readLocalUserNickname(
 }
 
 /**
- * Nicknames and aliases a local `user.nickname` may name: the human and agent members of every
- * roster that can be read. Errors in one roster are left to the commands that use it.
+ * Nicknames and aliases a local `user.nickname` may name: only human members from `members_path`
+ * (and any aliases that resolve to a human member). Agent members and agent aliases from
+ * `agent-members.yaml` are excluded.
  */
 export function rosterNicknames(rosters: ReadonlyArray<MemberRoster | null>): Set<string> {
   const names = new Set<string>();
   for (const roster of rosters) {
-    for (const member of roster?.members ?? []) names.add(member.nickname);
-    for (const alias of roster?.aliases ?? []) names.add(alias.nickname);
+    if (!roster) continue;
+    const humans = new Set<string>();
+    for (const member of roster.members) {
+      if (member.type === "human") {
+        humans.add(member.nickname);
+        names.add(member.nickname);
+      }
+    }
+    const aliases = new Map(
+      (roster.aliases ?? []).map((alias) => [alias.nickname, alias.alias_of] as const),
+    );
+    for (const aliasName of aliases.keys()) {
+      const seen = new Set<string>();
+      let current: string | undefined = aliasName;
+      while (current && !seen.has(current)) {
+        seen.add(current);
+        const target = aliases.get(current);
+        if (!target) break;
+        if (humans.has(target)) {
+          names.add(aliasName);
+          break;
+        }
+        current = target;
+      }
+    }
   }
   return names;
 }
 
-/** Error message for a `user.nickname` that is not in the rosters, or undefined when it is. */
+/** Error message for a `user.nickname` that is not in the human member roster, or undefined when it is. */
 export function unknownUserNicknameMessage(
   nickname: string,
   names: ReadonlySet<string>,
@@ -595,9 +619,9 @@ export function unknownUserNicknameMessage(
   if (names.has(nickname)) return undefined;
   const known = [...names].sort();
   return (
-    `${USER_KEY}.nickname "${nickname}" is not a nickname or alias in the member rosters ` +
-    `(members_path, agent_members_path)` +
-    (known.length > 0 ? `: ${known.join(", ")}` : "; no roster defines any member")
+    `${USER_KEY}.nickname "${nickname}" is not a nickname or alias in the human member roster ` +
+    `(members_path)` +
+    (known.length > 0 ? `: ${known.join(", ")}` : "; no human member is defined in members_path")
   );
 }
 

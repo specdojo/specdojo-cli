@@ -16,6 +16,7 @@ import { gitResult } from "../shared/git.js";
 import { readLocalUserNickname } from "../shared/local-config.js";
 import { specdojoPackageRootDir } from "../shared/package-paths.js";
 import {
+  configRosterNicknames,
   DEFAULT_AGENT_MEMBERS_PATH,
   getProjectRegisterPath,
   loadConfig,
@@ -95,6 +96,8 @@ export type BriefFacts = {
   branchExists?: boolean;
   /** `project_register_path` を設定しているか。 */
   registerConfigured?: boolean;
+  /** 登録簿の一覧ファイル（`generated/pjr-index.md`）のリポジトリ相対パス。 */
+  registerIndexPath?: string;
   /** 登録簿のディレクトリがあるか（`register scaffold` 済みか）。 */
   registerScaffolded?: boolean;
   registerItemCount?: number;
@@ -202,10 +205,11 @@ export function briefCautions(facts: BriefFacts): BriefCaution[] {
     });
   }
   if (facts.review.length > 0) {
+    const indexPath = facts.registerIndexPath ?? "generated/pjr-index.md";
     cautions.push({
       kind: "review",
       message: `${facts.review.length} item(s) in review: ${itemList(facts.review)}`,
-      command: `npx specdojo register build --project ${project}`,
+      command: indexPath,
       count: facts.review.length,
       items: facts.review,
     });
@@ -405,6 +409,12 @@ export async function collectBriefFacts(
   if (config) {
     facts.projectIds = Object.keys(config.projects);
     Object.assign(facts, selectProject(config, opts.project));
+    if (
+      facts.nickname !== undefined &&
+      !configRosterNicknames(rootDir, config).has(facts.nickname)
+    ) {
+      facts.nickname = undefined;
+    }
   }
 
   try {
@@ -449,8 +459,10 @@ export async function collectBriefFacts(
   const agentMembers = config.agent_members_path?.trim() || DEFAULT_AGENT_MEMBERS_PATH;
   if (!existsSync(resolve(rootDir, agentMembers))) facts.missingExecSettings.push(agentMembers);
 
-  facts.registerConfigured = getProjectRegisterPath(project) !== undefined;
-  if (!facts.registerConfigured) return facts;
+  const registerPath = getProjectRegisterPath(project);
+  facts.registerConfigured = registerPath !== undefined;
+  if (!registerPath) return facts;
+  facts.registerIndexPath = `${registerPath.replaceAll("\\", "/").replace(/\/+$/u, "")}/generated/pjr-index.md`;
   try {
     const paths = resolveRegisterPaths({ project: projectId });
     facts.registerScaffolded = existsSync(paths.projectRegisterPath);

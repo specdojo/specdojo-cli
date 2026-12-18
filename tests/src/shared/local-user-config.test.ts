@@ -2,7 +2,11 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { formatConfigShow, readLocalUserNickname } from "../../../src/shared/local-config.js";
+import {
+  formatConfigShow,
+  readLocalUserNickname,
+  rosterNicknames,
+} from "../../../src/shared/local-config.js";
 import { setLocalUserNickname } from "../../../src/shared/local-user-config.js";
 import { loadConfig } from "../../../src/shared/specdojo-config.js";
 
@@ -52,6 +56,11 @@ beforeEach(() => {
       "    email: null",
       "    roles: [PO]",
       "    type: human",
+      "  - nickname: hanako",
+      "    display_name: Hanako",
+      "    email: null",
+      "    roles: [DEV]",
+      "    type: human",
       "",
     ].join("\n"),
     "utf8",
@@ -96,18 +105,68 @@ describe("local config user.nickname", () => {
     expect(readLocalUserNickname(root)).toBe("indie");
   });
 
-  it("accepts an agent nickname or alias", () => {
-    writeJson(localPath(root), { version: 1, user: { nickname: "claude" } });
+  it("rejects an agent nickname or agent alias and lists only human nicknames", () => {
+    for (const agentName of ["claude-edit", "claude"]) {
+      writeJson(localPath(root), { version: 1, user: { nickname: agentName } });
 
-    expect(loadConfig(root).userNickname).toBe("claude");
+      let message = "";
+      try {
+        loadConfig(root);
+      } catch (error) {
+        message = error instanceof Error ? error.message : String(error);
+      }
+      expect(message).toContain(
+        `user.nickname "${agentName}" is not a nickname or alias in the human member roster (members_path): hanako, indie`,
+      );
+      expect(message).not.toContain("agent_members_path");
+      expect(message.split(": ").at(-1)).not.toContain("claude");
+    }
   });
 
-  it("rejects a nickname that is not in the rosters", () => {
+  it("collects only human nicknames and human aliases from rosters", () => {
+    const names = rosterNicknames([
+      {
+        version: 1,
+        members: [
+          {
+            nickname: "indie",
+            display_name: "Indie",
+            email: null,
+            roles: ["PO"],
+            type: "human",
+          },
+          {
+            nickname: "claude-edit",
+            display_name: "Claude",
+            email: null,
+            roles: ["DEV"],
+            type: "agent",
+          },
+        ],
+        aliases: [
+          { nickname: "indie-alias", alias_of: "indie" },
+          { nickname: "claude", alias_of: "claude-edit" },
+        ],
+      },
+    ]);
+
+    expect([...names].sort()).toEqual(["indie", "indie-alias"]);
+  });
+
+  it("rejects a nickname that is not in the human roster and lists only humans", () => {
     writeJson(localPath(root), { version: 1, user: { nickname: "stranger" } });
 
-    expect(() => loadConfig(root)).toThrow(
-      /user\.nickname "stranger" is not a nickname or alias in the member rosters/,
+    let message = "";
+    try {
+      loadConfig(root);
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+    expect(message).toContain(
+      'user.nickname "stranger" is not a nickname or alias in the human member roster (members_path): hanako, indie',
     );
+    expect(message).not.toContain("claude-edit");
+    expect(message).not.toContain("claude");
     // brief は検査せずに読む。
     expect(readLocalUserNickname(root)).toBe("stranger");
   });
@@ -156,17 +215,32 @@ describe("setLocalUserNickname (config set-user)", () => {
       user: { nickname: "stranger" },
     });
 
-    setLocalUserNickname(root, "claude");
+    setLocalUserNickname(root, "hanako");
 
     expect(JSON.parse(readFileSync(localPath(root), "utf8"))).toEqual({
       version: 1,
       sync_worktree_root: join(parent, "fast"),
-      user: { nickname: "claude" },
+      user: { nickname: "hanako" },
     });
   });
 
+  it("refuses an agent nickname or alias without writing and lists only humans", () => {
+    for (const agentName of ["claude-edit", "claude"]) {
+      let message = "";
+      try {
+        setLocalUserNickname(root, agentName);
+      } catch (error) {
+        message = error instanceof Error ? error.message : String(error);
+      }
+      expect(message).toBe(
+        `user.nickname "${agentName}" is not a nickname or alias in the human member roster (members_path): hanako, indie`,
+      );
+      expect(() => readFileSync(localPath(root), "utf8")).toThrow();
+    }
+  });
+
   it("refuses a nickname outside the rosters without writing", () => {
-    expect(() => setLocalUserNickname(root, "stranger")).toThrow(/not a nickname or alias/);
+    expect(() => setLocalUserNickname(root, "stranger")).toThrow(/human member roster/);
     expect(() => readFileSync(localPath(root), "utf8")).toThrow();
   });
 
