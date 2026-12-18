@@ -1,0 +1,107 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: SpecDojo Orchestrator Brief
+description: >-
+  Output of `specdojo orchestrator brief --format json`: the project's stage, the cautions to
+  look at, and one recommended next step. The command only reads; it does not change files,
+  branches or the `register changes` cursor.
+type: object
+additionalProperties: false
+required: [version, project, stage, cautions, next]
+properties:
+  version:
+    description: Format version of this output.
+    const: 1
+  project:
+    description: Target project ID, or null when no project is resolved (stage 0).
+    type: [string, "null"]
+  stage:
+    description: The first stage that matches, checked from 0 to 3.
+    type: object
+    additionalProperties: false
+    required: [number, key, label]
+    properties:
+      number:
+        type: integer
+        enum: [0, 1, 2, 3]
+      key:
+        type: string
+        enum: [unconfigured, no-branch, empty-register, operating]
+      label:
+        type: string
+        minLength: 1
+    allOf:
+      - if: { properties: { number: { const: 0 } } }
+        then: { properties: { key: { const: unconfigured } } }
+      - if: { properties: { number: { const: 1 } } }
+        then: { properties: { key: { const: no-branch } } }
+      - if: { properties: { number: { const: 2 } } }
+        then: { properties: { key: { const: empty-register } } }
+      - if: { properties: { number: { const: 3 } } }
+        then: { properties: { key: { const: operating } } }
+  cautions:
+    description: Cautions listed apart from the stage, in the order of `kind` below.
+    type: array
+    items:
+      $ref: "#/$defs/caution"
+  next:
+    description: >-
+      One recommended next step. At stages 0 to 2 it advances the stage; at stage 3 it is the
+      first caution, or reading `register changes` when there is none.
+    type: object
+    additionalProperties: false
+    required: [source, message, command]
+    properties:
+      source:
+        type: string
+        enum: [stage, caution]
+      kind:
+        $ref: "#/$defs/cautionKind"
+      message:
+        type: string
+        minLength: 1
+      command:
+        type: string
+        minLength: 1
+$defs:
+  cautionKind:
+    type: string
+    enum:
+      - config-error
+      - missing-nickname
+      - open-handoff
+      - inbox
+      - notice
+      - review
+      - waiting
+      - distributed-files
+      - missing-repo
+      - missing-exec-settings
+  caution:
+    type: object
+    additionalProperties: false
+    required: [kind, message, command]
+    properties:
+      kind:
+        $ref: "#/$defs/cautionKind"
+      message:
+        type: string
+        minLength: 1
+      command:
+        description: The one command recommended for this caution.
+        type: string
+        minLength: 1
+      count:
+        type: integer
+        minimum: 1
+      items:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [id, title]
+          properties:
+            id:
+              type: string
+              minLength: 1
+            title:
+              type: string

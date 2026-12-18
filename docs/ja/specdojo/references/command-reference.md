@@ -127,15 +127,16 @@ specdojo where playbook --project prj-0001
 
 ## 2. init / config / project
 
-| コマンド          | 用途                                                                                                                | 例                                        |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `init`            | project から agent 実行までを質問式で初期設定する                                                                   | `specdojo init`                           |
-| `config init`     | `specdojo.config.json` と `.gitignore` を個別に用意する                                                             | `specdojo config init`                    |
-| `config show`     | 有効な `repos`、`references` と、ローカル設定に由来する値を表示する                                                 | `specdojo config show --project prj-0001` |
-| `config scaffold` | provider、レビュー観点の差分、VS Code ワークスペース、Git hook、GitHub Actions の workflow、Slidev を個別に配置する | `specdojo config scaffold --slidev`       |
-| `project list`    | 登録済み project を表示する                                                                                         | `specdojo project list`                   |
-| `doctor`          | 使う環境のパターンに合わせて導入の前提を確かめる                                                                    | `specdojo doctor --tmux`                  |
-| `project move`    | 別リポジトリへ移す前に、読むだけの点検をする                                                                        | `specdojo project move prj-0002 --check`  |
+| コマンド          | 用途                                                                                                                | 例                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `init`            | project から agent 実行までを質問式で初期設定する                                                                   | `specdojo init`                             |
+| `config init`     | `specdojo.config.json` と `.gitignore` を個別に用意する                                                             | `specdojo config init`                      |
+| `config show`     | 有効な `repos`、`references` と、ローカル設定に由来する値を表示する                                                 | `specdojo config show --project prj-0001`   |
+| `config set-user` | ローカル設定に、このチェックアウトを使う人のニックネーム（`user.nickname`）を書く                                   | `specdojo config set-user --nickname indie` |
+| `config scaffold` | provider、レビュー観点の差分、VS Code ワークスペース、Git hook、GitHub Actions の workflow、Slidev を個別に配置する | `specdojo config scaffold --slidev`         |
+| `project list`    | 登録済み project を表示する                                                                                         | `specdojo project list`                     |
+| `doctor`          | 使う環境のパターンに合わせて導入の前提を確かめる                                                                    | `specdojo doctor --tmux`                    |
+| `project move`    | 別リポジトリへ移す前に、読むだけの点検をする                                                                        | `specdojo project move prj-0002 --check`    |
 
 `init` は対話できる端末で、project ID と名前、kata の言語（`Kata language (ja / en) [ja]:`）、register、人の nickname と表示名、複数指定可能な
 provider、exec、Dev Container、tmux、Git hook、Slidev の順に質問します。Dev Container を選んだ場合だけ、続けて `minimal` / `recommended` / `full` の preset を質問します（既定は `recommended`）。Git hook は既定では作りません。Slidev の質問は `full` を選んだ場合だけ既定が「はい」、それ以外は「いいえ」です。成果物カタログは対話では質問せず、`--catalog <size>` を
@@ -202,7 +203,9 @@ provider 設定、登録簿作成の順に次のコマンドを案内します�
 書き込まず、予定の内容だけを表示します。`config scaffold` の `--provider` には
 `claude`、`codex`、`copilot`、`opencode`、`antigravity` を指定でき、`--dry-run` と `--force` も利用できます。どの provider でも、配る skill（`specdojo-exec-in-session`・`specdojo-exec-recover`・`specdojo-close-check`・`specdojo-onboarding`・`specdojo-criteria-writing`）の正本を `.agents/skills/<name>/SKILL.md` へ置きます。`.agents/skills` を読まない Claude Code には、正本を読ませるラッパーを `.claude/skills/<name>/SKILL.md` へ置きます。既にあるファイルは `--force` なしでは上書きしません。生成先はリポジトリ内で、利用者の設定（user-level）の生成には対応していません。
 
-`config show` は、`specdojo.config.json` とローカル設定 `.specdojo/specdojo.local.config.json` のパス、ローカルで上書きした項目、project ごとの `repos` を表示します。各リポジトリには `shared`（共有の設定）、`local; shared: <path>`（パスの差し替え）、`local; added`（ローカルで追加）のいずれかを付けます。`references` は別名・設定パス・解決した実パス・`read-only`・設定の由来を表示します。`--project <id>` で project を絞っても、全 project 共通の参照先は表示します。ローカル設定の許可キーと優先順位は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「ローカル設定」を参照してください。
+`config show` は、`specdojo.config.json` とローカル設定 `.specdojo/specdojo.local.config.json` のパス、ローカルで上書きした項目、project ごとの `repos` を表示します。各リポジトリには `shared`（共有の設定）、`local; shared: <path>`（パスの差し替え）、`local; added`（ローカルで追加）のいずれかを付けます。`references` は別名・設定パス・解決した実パス・`read-only`・設定の由来を表示します。`--project <id>` で project を絞っても、全 project 共通の参照先は表示します。ローカル設定に `user.nickname` があれば `local-user: nickname = <nickname>` を表示します。ローカル設定の許可キーと優先順位は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「ローカル設定」を参照してください。
+
+`config set-user --nickname <name>` は、主の作業ツリーの `.specdojo/specdojo.local.config.json` に `user.nickname` を書きます。ファイルが無ければ作り、ほかのキーは残します。名前は、設定の各 project の人の名簿（`members_path`）と agent の名簿（`agent_members_path`）にある nickname か別名でなければならず、無い名前は書かずに終了コード 1 で終わります。名簿は検査せずに読んだ共有の設定から引くため、ローカル設定に誤った名前が残っていても書き換えられます。`--dry-run` は書かずに対象のファイルを表示します。オーケストレーターは起動時に `orchestrator brief` でこの値の有無を見て、無ければ名簿のどなたかを聞き、答えをこのコマンドで覚えます。
 
 通常の `init` と `config init` は、markdownlint の設定がなければリポジトリ直下に
 `.markdownlint.yaml` を作成します。SpecDojo の文書規約に合わせて MD013（行長）、MD024（見出しの重複）、
@@ -1961,6 +1964,67 @@ specdojo orchestrator watch-status --project prj-0001
 | `--id <ids>`      | 対象のタスク・register 項目・列の ID（繰り返しか `,` 区切り）。省略すると見張り全体 |
 | `--by <actor>`    | 止める・再開する主体。名簿の人と agent、予約 actor。既定は `specdojo-orchestrator`  |
 | `--reason <text>` | 理由。印と記録に残す                                                                |
+
+`orchestrator brief` は、オーケストレーターが起動時に読む、プロジェクトの段階と注意と勧める次の一手を返します。設定・統合ブランチ・登録簿・handoff・受信箱・移行のお知らせ・配った写し・手元の設定を読むだけで、ファイル・ブランチ・`register changes` のカーソルを変えません。設定が読めないとき（外した `register_sync` が残るなど）も止まらず、段階 0 と誤りの注意を返して終了コード 0 で終わります。対象の project は `--project`・`SPECDOJO_PROJECT`・設定の `current_project`・設定の先頭の順に決めます。
+
+```bash
+specdojo orchestrator brief --project prj-0001
+specdojo orchestrator brief --project prj-0001 --format json
+```
+
+| オプション              | 内容                                      |
+| ----------------------- | ----------------------------------------- |
+| `--project <id>`        | 対象の project                            |
+| `--format <text\|json>` | 出力の形。既定は `text`（人が読む行の形） |
+
+段階は次の 4 つで、上から順に最初に当たるものを返します。
+
+| 番号 | `key`            | 当たる条件                                                                                                         | 次の一手                                                                            |
+| ---- | ---------------- | ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| 0    | `unconfigured`   | 設定ファイルが無い、`projects` が空、設定が読めない、指定した project が設定に無い                                 | `init`（project の ID と名前を聞く）、`doctor`（読めないとき）、`project list` など |
+| 1    | `no-branch`      | 対象 project の統合ブランチ（`integration_branch`、既定 `project/<id>/develop`）がローカルにもリモート追跡にも無い | `git branch <統合ブランチ>`                                                         |
+| 2    | `empty-register` | 登録簿に項目が 1 件も無い（`project_register_path` が無い・登録簿のディレクトリが無い場合を含む）                  | `register scaffold`、作ってあれば最初の項目の `register add`                        |
+| 3    | `operating`      | 上のどれでもない                                                                                                   | 注意の先頭のコマンド。注意が無ければ `register changes`                             |
+
+注意は段階とは別に、次の順で並べ、それぞれに勧めるコマンドを 1 つ付けます。
+
+| `kind`                  | 当たる条件                                                                                                 | 勧めるコマンド                                                             |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `config-error`          | 設定（ローカル設定を含む）が検査で止まる                                                                   | `doctor`                                                                   |
+| `missing-nickname`      | 手元の設定に `user.nickname` が無い                                                                        | `config set-user --nickname <nickname>`                                    |
+| `open-handoff`          | `open` の handoff がある                                                                                   | 先頭の handoff の `register close`（読んだ後に受け取った主体で閉じる）     |
+| `inbox`                 | 受信箱（`generated/pjr-inbox.md` と同じ判定）に未仕分けの項目がある                                        | `register build`                                                           |
+| `notice`                | 対象 project に当てはまる移行のお知らせがある（お知らせごとに 1 件）                                       | `notice apply --dry-run`                                                   |
+| `review`                | `review` の項目がある                                                                                      | `register build`                                                           |
+| `waiting`               | `waiting` の項目がある                                                                                     | `register build`                                                           |
+| `distributed-files`     | 配った写しが入っている版の原本と違う（`doctor` の `distributed files` と同じ判定）                         | `update --files-only`（手を加えていない写しがあれば `--apply-unmodified`） |
+| `missing-repo`          | `repos` に宣言したプロダクトのリポジトリの `path` が無い（リポジトリごとに 1 件）                          | `config show`                                                              |
+| `missing-exec-settings` | agent の実行の設定（`run.exec_defaults`、既定 `.specdojo/exec-defaults.yaml`・`agent_members_path`）が無い | `init --exec --provider <name>`                                            |
+
+`--format json` の形は `docs/specdojo/schemas/v1/orchestrator-brief.schema.yaml` が正本です。`version`（`1`）、`project`（対象の project、決まらなければ `null`）、`stage`（`number`・`key`・`label`）、`cautions`（`kind`・`message`・`command`、件数のある注意は `count`、項目を指す注意は `items` の `id`・`title`）、`next`（`source` が `stage` か `caution`、注意から選んだときは `kind`、`message`・`command`）を持ちます。
+
+```json
+{
+  "version": 1,
+  "project": "prj-0001",
+  "stage": { "number": 3, "key": "operating", "label": "operating" },
+  "cautions": [
+    {
+      "kind": "open-handoff",
+      "message": "1 open handoff(s) to read and close: PJR-XXXX",
+      "command": "npx specdojo register close --project prj-0001 --id PJR-XXXX --by indie",
+      "count": 1,
+      "items": [{ "id": "PJR-XXXX", "title": "オーケストレーターの引き継ぎ" }]
+    }
+  ],
+  "next": {
+    "source": "caution",
+    "kind": "open-handoff",
+    "message": "1 open handoff(s) to read and close: PJR-XXXX",
+    "command": "npx specdojo register close --project prj-0001 --id PJR-XXXX --by indie"
+  }
+}
+```
 
 `orchestrator handoff` は、セッションや LLM を切り替えるときの引き継ぎを `handoff` の個票として起票します。「進行中」の章は、流している `exec queue` の列（`running`・`pending`）と前回の handoff の起票より後（handoff がなければ直近 24 時間）に止まった列、exec run のロックを持つ実行中の run、`in-progress`・`review`・`waiting` の register 項目から組み立てます。それより前に止まった列は件数だけを 1 行で示します。「判断待ち」の章には、開いている `question` と `waiting` の項目への参照を入れます。引き継ぎ元と先・有効な承認の範囲・注意点の章は `_TODO_` のまま残すため、起票した後に手で書きます。
 
