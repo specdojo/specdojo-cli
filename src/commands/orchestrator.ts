@@ -61,6 +61,10 @@ export function registerOrchestratorCommands(program: Command): void {
       "How often to fetch the register sync branch from the remote (0 disables it)",
       "5m",
     )
+    .option(
+      "--restart-on-update",
+      "Restart the idle agent with --continue after a specdojo update (claude|opencode)",
+    )
     .option("--no-notify", "Wrap the TUI in a PTY, inject nothing and fetch nothing")
     .option(
       "--no-resume-after-limit",

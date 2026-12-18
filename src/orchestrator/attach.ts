@@ -132,6 +132,7 @@ export type AttachOptions = {
   provider: OrchestratorProvider;
   /** false なら、通知も再開の合図も注入しない。 */
   notify: boolean;
+  restartOnUpdate?: boolean;
   /** 利用上限のリセットの後の再開の合図。省略した値は既定値。 */
   limitResume?: Partial<LimitResumeOptions>;
   intervalMs: number;
@@ -231,16 +232,18 @@ export async function runOrchestratorAttach(
   const env = { ...launch.env };
   if (monitor?.cursorPath) env[REGISTER_CHANGES_CURSOR_ENV] = monitor.cursorPath;
 
-  const pty = ptySpawn(launch.command, launch.args, {
-    name: env.TERM?.trim() || "xterm-256color",
-    cols: terminal.stdout.columns || 80,
-    rows: terminal.stdout.rows || 24,
-    cwd: launch.cwd,
-    env: stringEnv(env),
-  });
+  const spawnAgent = (args: string[]): AttachPty =>
+    ptySpawn(launch.command, args, {
+      name: env.TERM?.trim() || "xterm-256color",
+      cols: terminal.stdout.columns || 80,
+      rows: terminal.stdout.rows || 24,
+      cwd: launch.cwd,
+      env: stringEnv(env),
+    });
+  let pty = spawnAgent(launch.args);
 
   return await new Promise<number>((resolveExit) => {
-    const detector = pattern
+    let detector = pattern
       ? new IdleDetector(
           pattern,
           options.idleTimings ?? DEFAULT_IDLE_TIMINGS,
@@ -252,6 +255,9 @@ export async function runOrchestratorAttach(
     const signalHandlers: Array<[NodeJS.Signals, () => void]> = [];
     let exited = false;
     let confirmedOnce = false;
+    const updateNotices: string[] = [];
+    let restartPending = false;
+    let restarting = false;
 
     const stopTimers = (): void => {
       for (const timer of timers.splice(0)) clearInterval(timer);
@@ -263,10 +269,13 @@ export async function runOrchestratorAttach(
       pty.write(text);
     };
 
-    pty.onData((data) => {
-      detector?.output(data, now());
-      terminal.stdout.write(data);
-    });
+    const bindData = (): void => {
+      pty.onData((data) => {
+        detector?.output(data, now());
+        terminal.stdout.write(data);
+      });
+    };
+    bindData();
 
     const addSignalHandler = (signal: NodeJS.Signals, handler: () => void): void => {
       signalHandlers.push([signal, handler]);
@@ -274,7 +283,12 @@ export async function runOrchestratorAttach(
     };
     addSignalHandler("SIGINT", () => undefined);
     addSignalHandler("SIGQUIT", () => undefined);
-    for (const signal of FORWARDED_SIGNALS) addSignalHandler(signal, () => pty.kill(signal));
+    for (const signal of FORWARDED_SIGNALS)
+      addSignalHandler(signal, () => {
+        restarting = false;
+        restartPending = false;
+        pty.kill(signal);
+      });
     // 同じ変更で `SIGWINCH` と `resize` の両方が来ても、同じ大きさへの更新は冪等。
     let appliedSize = `${terminal.stdout.columns || 80}x${terminal.stdout.rows || 24}`;
     const applyResize = (): void => {
@@ -294,19 +308,43 @@ export async function runOrchestratorAttach(
     terminal.stdin.on("data", onInput);
     terminal.stdin.resume();
 
-    pty.onExit(({ exitCode, signal }) => {
-      if (exited) return;
-      exited = true;
-      stopTimers();
-      fetcher?.close();
-      monitor?.close?.();
-      for (const [name, handler] of signalHandlers) signalProcess.off(name, handler);
-      terminal.stdout.off?.("resize", applyResize);
-      terminal.stdin.off("data", onInput);
-      terminal.stdin.setRawMode?.(false);
-      terminal.stdin.pause();
-      resolveExit(signal ? 128 + signal : exitCode);
-    });
+    const bindExit = (): void => {
+      pty.onExit(({ exitCode, signal }) => {
+        if (exited) return;
+        if (restarting) {
+          restarting = false;
+          detector = pattern
+            ? new IdleDetector(
+                pattern,
+                options.idleTimings ?? DEFAULT_IDLE_TIMINGS,
+                terminal.stdout.rows || 24,
+              )
+            : undefined;
+          try {
+            pty = spawnAgent(
+              launch.args.includes("--continue") ? launch.args : [...launch.args, "--continue"],
+            );
+            bindData();
+            bindExit();
+            return;
+          } catch (error) {
+            terminal.stderr.write(`${LABEL} agent restart failed: ${errorMessage(error)}\n`);
+            exitCode = 1;
+          }
+        }
+        exited = true;
+        stopTimers();
+        fetcher?.close();
+        monitor?.close?.();
+        for (const [name, handler] of signalHandlers) signalProcess.off(name, handler);
+        terminal.stdout.off?.("resize", applyResize);
+        terminal.stdin.off("data", onInput);
+        terminal.stdin.setRawMode?.(false);
+        terminal.stdin.pause();
+        resolveExit(signal ? 128 + signal : exitCode);
+      });
+    };
+    bindExit();
 
     if (!options.notify || !detector) return;
     const limitReader = LIMIT_SCREEN_READERS[options.provider];
@@ -323,7 +361,17 @@ export async function runOrchestratorAttach(
       checking = true;
       try {
         const result = await activeMonitor.check();
-        if (!exited) scheduler.observe(result, now());
+        if (!exited) {
+          if (result.versionUpdate) {
+            const { before, after } = result.versionUpdate;
+            const safe = (value: string): string => value.replace(/[^\w.+-]/gu, "");
+            updateNotices.push(
+              `[specdojo] specdojo ${safe(before)} → ${safe(after)}（同じ版番号ならビルド更新）。監視を更新しました。本文（agent の指示）は会話を始め直すまで古いままです。`,
+            );
+            restartPending ||= options.restartOnUpdate === true;
+          }
+          scheduler.observe(result, now());
+        }
       } catch (error) {
         if (exited) return;
         // 通知と取り込みだけを止める。再開の合図は register を読まないため続ける。
@@ -353,22 +401,25 @@ export async function runOrchestratorAttach(
       void watch();
       timers.push(setInterval(() => void watch(), options.intervalMs));
     };
-    const nextInjection = (): { text: string; resume: boolean } | undefined => {
+    const nextInjection = (): { text: string; resume: boolean; update?: boolean } | undefined => {
       const resume = limits?.due(now());
       if (resume) return { text: resume, resume: true };
+      if (limits?.holding()) return undefined;
+      if (updateNotices[0]) return { text: updateNotices[0], resume: false, update: true };
       if (!activeMonitor || limits?.holding()) return undefined;
       const notice = scheduler.due(now());
       return notice ? { text: notice, resume: false } : undefined;
     };
     const poll = (): void => {
-      if (exited) return;
-      limits?.observe(detector.view(), now());
+      const currentDetector = detector;
+      if (exited || restarting || !currentDetector) return;
+      limits?.observe(currentDetector.view(), now());
       const injection = nextInjection();
       if (!injection) {
         confirmedOnce = false;
         return;
       }
-      if (!detector.check(now()).idle) {
+      if (!currentDetector.check(now()).idle) {
         confirmedOnce = false;
         return;
       }
@@ -378,15 +429,24 @@ export async function runOrchestratorAttach(
         return;
       }
       confirmedOnce = false;
+      if (restartPending && injection.update) {
+        restartPending = false;
+        restarting = true;
+        pty.kill("SIGTERM");
+        return;
+      }
       pty.write(noticePaste(injection.text));
-      if (injection.resume) {
+      if (injection.update) {
+        updateNotices.shift();
+      } else if (injection.resume) {
         limits?.markResumed(now());
       } else {
         scheduler.markNotified();
         limits?.markSent();
       }
+      const injectedPty = pty;
       setTimeout(() => {
-        if (!exited) pty.write("\r");
+        if (!exited && pty === injectedPty) pty.write("\r");
       }, options.enterDelayMs ?? 100);
     };
     if (monitor && fetcher) {
@@ -529,6 +589,7 @@ export type OrchestratorAttachCommandOptions = {
   notifyConflict?: boolean;
   /** commander の `--no-resume-after-limit` は `resumeAfterLimit: false` になる。 */
   resumeAfterLimit?: boolean;
+  restartOnUpdate?: boolean;
 };
 
 /** `specdojo orchestrator attach` の本体。TUI を起動する前の誤り（設定・引数）は 1。 */
@@ -543,9 +604,13 @@ export async function runOrchestratorAttachCommand(
     if (opts.notifyConflict) {
       throw new Error("--notify and --no-notify cannot be used together; give only one of them");
     }
+    if (opts.restartOnUpdate && provider !== "claude" && provider !== "opencode") {
+      throw new Error("--restart-on-update requires claude or opencode (--continue support)");
+    }
     const mode = typeof opts.notify === "string" ? parseNotifyMode(opts.notify) : undefined;
     options = {
       provider,
+      restartOnUpdate: opts.restartOnUpdate,
       notify: opts.notify !== false,
       intervalMs: parseAttachDuration("--interval", opts.interval),
       coalesceMs: parseAttachDuration("--coalesce", opts.coalesce),

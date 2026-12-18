@@ -686,6 +686,7 @@ function setup(
     provider?: "claude" | "codex" | "opencode" | "copilot";
     notify?: boolean;
     resume?: boolean;
+    restartOnUpdate?: boolean;
     startupNotice?: string;
     fetchIntervalMs?: number;
     createFetcher?: () => AttachFetcher | undefined;
@@ -705,6 +706,7 @@ function setup(
   const exit = runOrchestratorAttach(testLaunch, {
     provider: options.provider ?? "claude",
     notify: options.notify ?? true,
+    restartOnUpdate: options.restartOnUpdate,
     limitResume: { resume: options.resume ?? true },
     intervalMs: 30_000,
     coalesceMs: 60_000,
@@ -740,6 +742,49 @@ describe("runOrchestratorAttach", () => {
   afterEach(() => {
     vi.useRealTimers();
   });
+
+  it.each([false, true])(
+    "notifies an update once and restarts only with the option (%s), at idle",
+    async (restartOnUpdate) => {
+      const run = setup({ restartOnUpdate });
+      await vi.advanceTimersByTimeAsync(0);
+      run.pty.emit(BUSY_SCREEN);
+      run.setChanges({
+        ...result([]),
+        versionUpdate: { before: "0.18.0", after: "0.19.0", modulePath: "/new/watch.js" },
+      });
+      await vi.advanceTimersByTimeAsync(30_000);
+      run.setChanges(result([]));
+      expect(run.pty.killed).toEqual([]);
+      expect(run.pty.injections()).toEqual([]);
+      run.pty.emit(IDLE_SCREEN);
+      await vi.advanceTimersByTimeAsync(10_000);
+      if (restartOnUpdate) {
+        expect(run.pty.killed).toEqual(["SIGTERM"]);
+        run.pty.exit(0, 15);
+        expect(run.ptySpawn).toHaveBeenLastCalledWith(
+          "claude",
+          [...testLaunch.args, "--continue"],
+          expect.objectContaining({
+            env: expect.objectContaining({
+              [REGISTER_CHANGES_CURSOR_ENV]: "/repo/.git/specdojo/register-changes/prj-0001.json",
+            }),
+          }),
+        );
+        run.pty.emit(IDLE_SCREEN);
+        await vi.advanceTimersByTimeAsync(10_000);
+      } else {
+        expect(run.ptySpawn).toHaveBeenCalledTimes(1);
+      }
+      expect(run.pty.injections()).toHaveLength(1);
+      expect(run.pty.injections()[0]).toContain("0.18.0 → 0.19.0");
+      expect(run.pty.injections()[0]).toContain("会話を始め直すまで古いまま");
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(run.pty.injections()).toHaveLength(1);
+      run.pty.exit(0);
+      await run.exit;
+    },
+  );
 
   it("starts the TUI in a PTY with the terminal size and the cursor path, and relays I/O", async () => {
     const run = setup();
@@ -1286,6 +1331,15 @@ describe("runOrchestratorAttach with the watch in another process", () => {
       expect((await monitor.check()).projects[0]).toMatchObject({ status: "unchanged" });
     } finally {
       monitor.close?.();
+    }
+    // 更新で監視のプロセスを替えても、既読位置を初期化しない。
+    const savedCursor = readFileSync(monitor.cursorPath!, "utf8");
+    const replacement = createRegisterChangesWatch("prj-0001", ["--import", tsx]);
+    try {
+      expect((await replacement.check()).projects[0]).toMatchObject({ status: "unchanged" });
+      expect(readFileSync(replacement.cursorPath!, "utf8")).toBe(savedCursor);
+    } finally {
+      replacement.close?.();
     }
     expect(() => createRegisterChangesWatch("prj-0009")).toThrow("prj-0009");
   }, 60_000);
