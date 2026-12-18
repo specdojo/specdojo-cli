@@ -205,7 +205,7 @@ provider 設定、登録簿作成の順に次のコマンドを案内します�
 
 `config show` は、`specdojo.config.json` とローカル設定 `.specdojo/specdojo.local.config.json` のパス、ローカルで上書きした項目、project ごとの `repos` を表示します。各リポジトリには `shared`（共有の設定）、`local; shared: <path>`（パスの差し替え）、`local; added`（ローカルで追加）のいずれかを付けます。`references` は別名・設定パス・解決した実パス・`read-only`・設定の由来を表示します。`--project <id>` で project を絞っても、全 project 共通の参照先は表示します。ローカル設定に `user.nickname` があれば `local-user: nickname = <nickname>` を表示します。ローカル設定の許可キーと優先順位は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「ローカル設定」を参照してください。
 
-`config set-user --nickname <name>` は、主の作業ツリーの `.specdojo/specdojo.local.config.json` に `user.nickname` を書きます。ファイルが無ければ作り、ほかのキーは残します。名前は、設定の各 project の人の名簿（`members_path`）と agent の名簿（`agent_members_path`）にある nickname か別名でなければならず、無い名前は書かずに終了コード 1 で終わります。名簿は検査せずに読んだ共有の設定から引くため、ローカル設定に誤った名前が残っていても書き換えられます。`--dry-run` は書かずに対象のファイルを表示します。オーケストレーターは起動時に `orchestrator brief` でこの値の有無を見て、無ければ名簿のどなたかを聞き、答えをこのコマンドで覚えます。
+`config set-user --nickname <name>` は、主の作業ツリーの `.specdojo/specdojo.local.config.json` に `user.nickname` を書きます。ファイルが無ければ作り、ほかのキーは残します。名前は、設定の各 project の人の名簿（`members_path`）にある nickname か別名でなければならず、agent の名簿（`agent-members.yaml`）の nickname を含む該当しない名前は書かずに終了コード 1 で終わります（誤りの文には人の nickname だけを示します）。名簿は検査せずに読んだ共有の設定から引くため、ローカル設定に誤った名前が残っていても書き換えられます。`--dry-run` は書かずに対象のファイルを表示します。オーケストレーターは起動時に `orchestrator brief` でこの値の有無を見て、無ければ名簿のどなたかを聞き、答えをこのコマンドで覚えます。
 
 通常の `init` と `config init` は、markdownlint の設定がなければリポジトリ直下に
 `.markdownlint.yaml` を作成します。SpecDojo の文書規約に合わせて MD013（行長）、MD024（見出しの重複）、
@@ -1995,7 +1995,7 @@ specdojo orchestrator brief --project prj-0001 --format json
 | `open-handoff`          | `open` の handoff がある                                                                                   | 先頭の handoff の `register close`（読んだ後に受け取った主体で閉じる）     |
 | `inbox`                 | 受信箱（`generated/pjr-inbox.md` と同じ判定）に未仕分けの項目がある                                        | `register build`                                                           |
 | `notice`                | 対象 project に当てはまる移行のお知らせがある（お知らせごとに 1 件）                                       | `notice apply --dry-run`                                                   |
-| `review`                | `review` の項目がある                                                                                      | `register build`                                                           |
+| `review`                | `review` の項目がある                                                                                      | 一覧のファイル（`<project_register_path>/generated/pjr-index.md`）         |
 | `waiting`               | `waiting` の項目がある                                                                                     | `register build`                                                           |
 | `distributed-files`     | 配った写しが入っている版の原本と違う（`doctor` の `distributed files` と同じ判定）                         | `update --files-only`（手を加えていない写しがあれば `--apply-unmodified`） |
 | `missing-repo`          | `repos` に宣言したプロダクトのリポジトリの `path` が無い（リポジトリごとに 1 件）                          | `config show`                                                              |

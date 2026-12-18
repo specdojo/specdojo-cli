@@ -370,8 +370,8 @@ export type ConfigLoadResult = {
 };
 
 /**
- * Nicknames and aliases of every project's member roster in `config`. A roster that cannot be
- * read is skipped here; the commands that use it report the error.
+ * Human nicknames and aliases of every project's member roster (`members_path`) in `config`.
+ * A roster that cannot be read is skipped here; the commands that use it report the error.
  */
 export function configRosterNicknames(rootDir: string, config: SpecDojoConfig): Set<string> {
   const rosters: Array<MemberRoster | null> = [];
@@ -989,7 +989,7 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
       coordinatorScope,
     ),
   );
-  // `user.nickname` は名簿の人・agent の nickname か別名でなければならない（PJR-EW25）。
+  // `user.nickname` は人の名簿（`members_path`）の nickname か別名でなければならない（PJR-EW25）。
   const nicknameError =
     applied.userNickname !== undefined
       ? unknownUserNicknameMessage(applied.userNickname, configRosterNicknames(rootDir, effective))
