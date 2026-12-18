@@ -1,9 +1,11 @@
+import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { gitEnvironment } from "../../src/shared/git-environment.js";
 
 type Wrapper = { path: string; format: "markdown" | "toml" | "raw" };
 type SkillCopy = { source: string; path: string };
@@ -18,6 +20,13 @@ type RunValidateOrchestratorSync = (options: {
   report: (message: string) => void;
   confirm: (message: string) => void;
 }) => number;
+type RunGenerateOrchestratorWrappers = (options: {
+  rootDir: string;
+  report?: (message: string) => void;
+  confirm?: (message: string) => void;
+  stage?: boolean;
+  stagePaths?: (rootDir: string, paths: string[]) => void;
+}) => number;
 
 let orchestratorSource: string;
 let orchestratorWrappers: Wrapper[];
@@ -25,6 +34,7 @@ let listSkillCopies: (rootDir: string) => SkillCopy[];
 let generateOrchestratorWrappers: (rootDir: string) => string[];
 let validateOrchestratorSync: ValidateOrchestratorSync;
 let runValidateOrchestratorSync: RunValidateOrchestratorSync;
+let runGenerateOrchestratorWrappers: RunGenerateOrchestratorWrappers;
 const temporaryDirectories: string[] = [];
 
 beforeAll(async () => {
@@ -44,8 +54,10 @@ beforeAll(async () => {
   const generatorUrl = pathToFileURL(path.resolve("tools/generate-orchestrator-wrappers.mjs")).href;
   const generatorModule = (await import(generatorUrl)) as {
     generateOrchestratorWrappers: (rootDir: string) => string[];
+    runGenerateOrchestratorWrappers: RunGenerateOrchestratorWrappers;
   };
   generateOrchestratorWrappers = generatorModule.generateOrchestratorWrappers;
+  runGenerateOrchestratorWrappers = generatorModule.runGenerateOrchestratorWrappers;
 });
 
 afterEach(async () => {
@@ -320,5 +332,53 @@ describe("tools/validate-orchestrator-sync.mjs", () => {
 
     expect(updated).toEqual(FIXTURE_SKILL_COPIES.map((copy) => copy.path));
     expect(validateOrchestratorSync(fixture.rootDir)).toEqual([]);
+  });
+
+  // PJR-6HDC: lefthook の stage_fixed は stage 済みのファイルしか足し直さないため、正本だけを
+  // stage した commit に、作り直した写しが入らなかった。--stage で写しも stage する。
+  it("--stage では作り直した写しを stage し、指定が無ければ stage しない", async () => {
+    const fixture = await createFixture(undefined, false);
+    execFileSync("git", ["init", "-q"], { cwd: fixture.rootDir, env: gitEnvironment() });
+    const staged = () =>
+      execFileSync("git", ["diff", "--cached", "--name-only"], {
+        cwd: fixture.rootDir,
+        env: gitEnvironment(),
+        encoding: "utf8",
+      })
+        .split("\n")
+        .filter(Boolean);
+
+    expect(
+      runGenerateOrchestratorWrappers({ rootDir: fixture.rootDir, confirm: () => undefined }),
+    ).toBe(0);
+    expect(staged()).toEqual([]);
+
+    for (const copy of FIXTURE_SKILL_COPIES) fixture.write(copy.path, "# stale copy\n");
+    expect(
+      runGenerateOrchestratorWrappers({
+        rootDir: fixture.rootDir,
+        confirm: () => undefined,
+        stage: true,
+      }),
+    ).toBe(0);
+    expect(staged()).toEqual(FIXTURE_SKILL_COPIES.map((copy) => copy.path).sort());
+  });
+
+  it("--stage で git add に失敗すると終了コード1を返す", async () => {
+    const fixture = await createFixture(undefined, false);
+    const errors: string[] = [];
+
+    const exitCode = runGenerateOrchestratorWrappers({
+      rootDir: fixture.rootDir,
+      report: (message) => errors.push(message),
+      confirm: () => undefined,
+      stage: true,
+      stagePaths: () => {
+        throw new Error("git add failed: not a git repository");
+      },
+    });
+
+    expect(exitCode).toBe(1);
+    expect(errors.join("")).toContain("git add failed");
   });
 });

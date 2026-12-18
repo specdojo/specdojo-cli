@@ -9,6 +9,8 @@ import { productIntegrationTarget } from "./task-repos.js";
 import {
   abortMerge,
   assertCommitScope,
+  assertCommitTargetsCommitted,
+  commitBaseRevision,
   UncommittedChangesError,
   commitTargetPaths,
   isExecBranchMergedIntoCurrent,
@@ -187,6 +189,7 @@ export function commitProductWorktree(
         formatGitResultFailure(stagedArgs, staged),
     );
   }
+  const baseCommit = commitBaseRevision(product.path);
   const commit = gitResult(product.path, ["commit", "-m", params.message, "--", ...targets]);
   if (commit.status !== 0) {
     // hook が失敗すると stage が残る。範囲を限った reset で後続の検査を誤らせない。
@@ -209,6 +212,11 @@ export function commitProductWorktree(
     undefined,
     params.failureLogPath,
   );
+  // PJR-6HDC: hook が変更を戻すと commit は成功しても対象が入らない。success にせず止める。
+  assertCommitTargetsCommitted(product.path, baseCommit, targets, {
+    repo: product.name,
+    failureLogPath: params.failureLogPath,
+  });
   return { repo: product.name, targets, outOfScope, committed: true, rootNewFiles };
 }
 
