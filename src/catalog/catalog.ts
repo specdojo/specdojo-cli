@@ -68,6 +68,7 @@ function resolveCatalogProject(opts: {
   const projectId =
     opts.project?.trim() ||
     process.env.SPECDOJO_PROJECT?.trim() ||
+    config?.current_project ||
     (config ? Object.keys(config.projects)[0] : "");
   return config?.projects[projectId ?? ""];
 }
