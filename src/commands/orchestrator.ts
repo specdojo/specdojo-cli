@@ -9,6 +9,7 @@ import { registerOrchestratorHandoffCommand } from "./orchestrator-handoff.js";
 import { registerNightlyIntegrationTestsCommand } from "./nightly-integration-tests.js";
 import { registerWatchScanCommand } from "./watch-scan.js";
 import { registerInboxTriageCommand } from "./orchestrator-inbox-triage.js";
+import { registerOrchestratorBriefCommand } from "./orchestrator-brief.js";
 
 export function registerOrchestratorCommands(program: Command): void {
   const orchestrator = program
@@ -20,6 +21,7 @@ export function registerOrchestratorCommands(program: Command): void {
   registerNightlyIntegrationTestsCommand(orchestrator);
   registerWatchScanCommand(orchestrator);
   registerInboxTriageCommand(orchestrator);
+  registerOrchestratorBriefCommand(orchestrator);
 
   orchestrator
     .command("launch")
