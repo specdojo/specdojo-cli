@@ -418,6 +418,8 @@ project の `repos` に SpecDojo 本体のリポジトリ（型のディレク�
 | `catalog rewrite-repo-paths` | カタログのパスを `<repo>:<path>` へ書き換え、grade の結果を `grade/results/<repo>/` へ移す | `specdojo catalog rewrite-repo-paths --project prj-0001 --map '/docs/ja/product/=cli' --dry-run` |
 | `build --only catalog`       | `generated/dct-*.md` を生成する                                                            | `specdojo build --only catalog --project prj-0001`                                               |
 
+`catalog validate` は、各成果物の `done_criteria[].viewpoint` を project の観点定義（`viewpoints_path` の継承を解決した結果。未設定なら共通の観点定義）と突き合わせます。観点定義に無い観点はエラーにし、ファイル・`local_id`・観点 ID を表示します。成果物として採点する項目で `grade_targets` が `deliverable` を含まない観点（例: `grade_targets: [kata]` の `vp-qe-kata-conformance`）も、成果物の採点で使えないためエラーにします。`grade_targets` を省いた観点は通します。型の置き場（`docs/ja/specdojo/` の `rulebooks`・`recipes`・`samples`・`templates`）と `trash` の項目は成果物として採点しないため、観点の存在だけを確かめます。`viewpoints_path` を指定していてファイルが無い project では、観点の検査を飛ばして警告を 1 件出します。
+
 `catalog rewrite-repo-paths` は、リポジトリを分ける日に一度だけ流す移行の道具です。`--map <prefix>=<repo>[:<replacement>]`（繰り返し可）で対応表を渡します。`<repo>` は `repos` の名前で、`cli`・`vscode` は決め打ちしません。`<replacement>` を省くと接頭辞を含むパスをそのまま `<repo>:` の後ろに残し、空（`vscode:`）にすると接頭辞を取り除きます。長い接頭辞を優先します。
 
 - カタログの `base_path`・`path`・`trash`・`trash_path`（`evidence_refs[].path` を含む）のうち、接頭辞に当たる値を `<repo>:<path>` へ書き換えます。コメントと書式は保ちます。対応表に当たらない値と、すでに対応表の repo で修飾された値は変えません。対応表にない `<name>:` の接頭辞は変えず、`skipped` に出します。
