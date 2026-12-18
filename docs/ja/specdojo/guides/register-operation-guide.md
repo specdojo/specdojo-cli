@@ -370,6 +370,8 @@ specdojo register update --id PJR-EF56 --depends-on -
 
 一覧の `depends_on` 列で先行項目を確認でき、`generated/pjr-dependent-items.md` では先行項目から後続項目を逆引きできます。
 
+別 project の項目（`<project-id>:PJR-XXXX`）は、その project の統合ブランチと登録簿の専用ブランチから探すため、取り込み前の項目も指せます。`--from`・`--depends-on` での起票と更新では、見つからない項目を拒否して打ち間違いを止めます。`register build` では、別 project の項目が見つからない・読めないときは `WARN:` を出して一覧の作成を続けるため、相手の project の取り込みや push の遅れで自分の一覧や文書サイトのビルドが止まりません。同じ project の項目が無いとき、設定に無い project を指すとき（打ち間違いか設定の誤り）は、これまでどおりエラーです。
+
 ### 2.5. 派生ビューの扱い
 
 登録項目一覧と派生ビューは、個票を入力として `build --only register` で生成します。

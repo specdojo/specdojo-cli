@@ -12,7 +12,7 @@ import {
 } from "../shared/specdojo-config.js";
 import {
   dependencyBlockReason,
-  integrationBranchItemsLoader,
+  registerRefsItemsLoader,
   type RegisterProjectItemsLoader,
 } from "../register/dependency.js";
 import { parseRegisterItemRef } from "../register/derivation.js";
@@ -329,9 +329,7 @@ function itemRows(
   statuses: ReadonlySet<string>,
 ): CoordinatorItemRow[] {
   const local = new Map(read.snapshot.items.map((entry) => [entry.id, entry.item]));
-  const loadOther = memoizedLoader(
-    integrationBranchItemsLoader(read.repoRoot, () => read.repoConfig),
-  );
+  const loadOther = memoizedLoader(registerRefsItemsLoader(read.repoRoot, () => read.repoConfig));
   const originLabel = registerOriginLabelFromConfig(read.repoRoot, read.repoConfig);
   return read.snapshot.items
     .filter((entry) => statuses.has(entry.item.status))

@@ -184,7 +184,7 @@ describe("derived_from to an external project", () => {
     expect(stderrText).not.toContain("cannot verify derived_from");
   });
 
-  it("rejects an item ID that the external register does not have", async () => {
+  it("rejects in add but warns in build for an ID the external register lacks", async () => {
     fixture = await createFixture();
 
     await addDerivedItem("PJR-DRV2", "prj-0001:PJR-ZZZZ");
@@ -200,10 +200,13 @@ describe("derived_from to an external project", () => {
       "utf8",
     );
     stderrText = "";
+    // PJR-HWRM: building the views only warns about another project's item it cannot find.
     await runRegister(["build", "--project", "prj-0002"]);
-    expect(process.exitCode).toBe(1);
-    expect(stderrText).toContain("Invalid register item files");
-    expect(stderrText).toContain("Derived-from item not found: prj-0001:PJR-ZZZZ");
+    expect(process.exitCode).toBeUndefined();
+    expect(stderrText).not.toContain("Invalid register item files");
+    expect(stderrText).toContain(
+      "WARN: PJR-DRV1: derived_from item not found: prj-0001:PJR-ZZZZ (searched configured project prj-0001)",
+    );
   });
 
   it("warns and still builds when the external repository is not on this machine", async () => {

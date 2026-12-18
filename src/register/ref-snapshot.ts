@@ -1,6 +1,6 @@
 // 登録簿を Git の refs から読む（PJR-QYGZ）。作業ツリーは読まないため、途中の変更や別の run の
-// worktree の状態に左右されない。`externalItemIds`（derived_from の検査）と `coordinator collect`
-// が同じ refs の選び方を使う。
+// worktree の状態に左右されない。derived_from・depends_on の他の project の検査（PJR-HWRM）と
+// `coordinator collect` が同じ refs の選び方を使う。
 import { spawnSync } from "node:child_process";
 import { posix } from "node:path";
 import { gitEnvironment, gitOutput, gitResult, GIT_OUTPUT_MAX_BUFFER } from "../shared/git.js";
