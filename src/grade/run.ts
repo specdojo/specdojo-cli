@@ -5,7 +5,11 @@ import type { GradeAgentRuntime, GradeExecution, GradeStopSummary } from "../sha
 import { gitResult } from "../shared/git.js";
 import { getProjectExecutionPath, specdojoRootDir } from "../shared/specdojo-config.js";
 import { delay, LOCK_POLL_MS, tryAcquireLock, releaseLock } from "../shared/cross-process-lock.js";
-import { applyGradeSubmission, buildGradeSubmissionFromAnalysis } from "./apply.js";
+import {
+  applyGradeSubmission,
+  buildGradeSubmissionFromAnalysis,
+  gradeAnalysisParseFailure,
+} from "./apply.js";
 import { type GradeTarget, type GradeTargetFilters } from "./core.js";
 import {
   gradePipelineStatePath,
@@ -74,7 +78,12 @@ type DocumentRun = {
   resultHash?: string;
   appliedAt?: string;
   commitPaths?: string[];
+  /** Reruns after unreadable agent output, with the first line of each parse error. */
+  retries?: { reason: string; actor: string; at: string }[];
 };
+
+/** Reruns of one document after its agent output could not be read (PJR-3AZS). */
+export const GRADE_PARSE_RETRY_LIMIT = 1;
 type RunState = { version: 1; request: string; documents: DocumentRun[] };
 
 /**
@@ -583,6 +592,7 @@ async function runGradeUnlocked(
         document.actor = lane.actor;
         document.status = "pending";
         delete document.error;
+        delete document.retries;
         writeState(statePath, state);
         return plan;
       });
@@ -600,60 +610,91 @@ async function runGradeUnlocked(
           ...(control ? { signal: control.signal } : {}),
           ...(readRoots.length > 0 ? { readRoots } : {}),
         });
-      let { execution, actor: actualActor } = await execute();
-      if (
-        !execution?.aborted &&
-        !control?.stopReason() &&
-        execution?.result === "rate_limit" &&
-        fallbackActor !== undefined &&
-        lane.actor !== fallbackActor
-      ) {
-        // Only this worker switches; the other workers keep their assigned graders.
-        process.stdout.write(
-          `grade run: rate limit on ${actualActor}; switching to fallback ${fallbackActor}\n`,
-        );
-        lane.actor = fallbackActor;
-        document.actor = lane.actor;
-        writeState(statePath, state);
-        ({ execution, actor: actualActor } = await execute());
-      }
-      document.actor = actualActor;
-      if (!execution) throw new Error("Agent returned no execution result");
-      if (execution.aborted) {
-        // Interrupted mid-evaluation: keep no result, and grade it from the start on resume.
-        document.status = "pending";
-        writeState(statePath, state);
-        stopped = control?.stopReason() ?? "agent aborted";
-        process.stdout.write(`grade run: stopped while grading ${document.path}\n`);
-        return;
-      }
-      if (execution.result === "rate_limit") {
-        // A rate limit is not a document failure: keep the stage retryable in this run id.
-        document.status = "pending";
-        writeState(statePath, state);
-        rateLimited = true;
-        rateLimitedActor = actualActor;
-        return;
-      }
-      writeFileSync(join(stageDirectory, "executor-output.txt"), execution.stdout, "utf8");
-      if (execution.result !== "success")
-        throw new Error(
-          `agent ${actualActor}: ${execution.result} exit=${execution.exitCode ?? "null"}`,
-        );
-      const apply = async () => {
-        // Check again after acquiring the lifecycle lock: integration may have changed the subject
-        // while grade waited. Never publish an evaluation for the previous subject revision.
-        assertCurrentContext(document, reference);
-        const converted = buildGradeSubmissionFromAnalysis({
+      const outputPath = join(stageDirectory, "executor-output.txt");
+      let retried = 0;
+      let actualActor: string;
+      let converted: ReturnType<typeof buildGradeSubmissionFromAnalysis>;
+      for (;;) {
+        let { execution, actor } = await execute();
+        if (
+          !execution?.aborted &&
+          !control?.stopReason() &&
+          execution?.result === "rate_limit" &&
+          fallbackActor !== undefined &&
+          lane.actor !== fallbackActor
+        ) {
+          // Only this worker switches; the other workers keep their assigned graders.
+          process.stdout.write(
+            `grade run: rate limit on ${actor}; switching to fallback ${fallbackActor}\n`,
+          );
+          lane.actor = fallbackActor;
+          document.actor = lane.actor;
+          writeState(statePath, state);
+          ({ execution, actor } = await execute());
+        }
+        actualActor = actor;
+        document.actor = actualActor;
+        if (!execution) throw new Error("Agent returned no execution result");
+        if (execution.aborted) {
+          // Interrupted mid-evaluation: keep no result, and grade it from the start on resume.
+          document.status = "pending";
+          writeState(statePath, state);
+          stopped = control?.stopReason() ?? "agent aborted";
+          process.stdout.write(`grade run: stopped while grading ${document.path}\n`);
+          return;
+        }
+        if (execution.result === "rate_limit") {
+          // A rate limit is not a document failure: keep the stage retryable in this run id.
+          document.status = "pending";
+          writeState(statePath, state);
+          rateLimited = true;
+          rateLimitedActor = actualActor;
+          return;
+        }
+        writeFileSync(outputPath, execution.stdout, "utf8");
+        // Agent failures (time-out, launch failure) are not retried here: rerunning repeats them.
+        if (execution.result !== "success")
+          throw new Error(
+            `agent ${actualActor}: ${execution.result} exit=${execution.exitCode ?? "null"}`,
+          );
+        // Conversion only reads the output; the publish below rechecks the subject under the lock.
+        converted = buildGradeSubmissionFromAnalysis({
           executorOutput: execution.stdout,
           viewpoints,
           target: opts.target,
           expectedPath: document.path,
           doneCriteria: criteria?.get(document.path),
         });
+        // Only an unreadable output (a format slip) is rerun; rubric mistakes would repeat.
+        const reason = gradeAnalysisParseFailure(converted.issues);
+        if (!reason || retried >= GRADE_PARSE_RETRY_LIMIT) break;
+        retried += 1;
+        renameSync(outputPath, join(stageDirectory, `executor-output.attempt-${retried}.txt`));
+        document.retries = [
+          ...(document.retries ?? []),
+          { reason, actor: actualActor, at: new Date().toISOString() },
+        ];
+        writeState(statePath, state);
+        process.stdout.write(
+          `grade run: retry ${document.path} (${retried}/${GRADE_PARSE_RETRY_LIMIT}) after unreadable output from ${actualActor}: ${reason}\n`,
+        );
+        stopped ??= control?.stopReason();
+        if (stopped) {
+          document.status = "pending";
+          writeState(statePath, state);
+          return;
+        }
+      }
+      const apply = async () => {
+        // Check again after acquiring the lifecycle lock: integration may have changed the subject
+        // while grade waited. Never publish an evaluation for the previous subject revision.
+        assertCurrentContext(document, reference);
         if (!converted.submission)
           throw new Error(
-            converted.issues.map((issue) => `${issue.path}: ${issue.message}`).join("\n"),
+            [
+              ...(retried > 0 ? [`unreadable output after ${retried} retry:`] : []),
+              ...converted.issues.map((issue) => `${issue.path}: ${issue.message}`),
+            ].join("\n"),
           );
         document.appliedAt = new Date().toISOString();
         const application = {

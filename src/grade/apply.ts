@@ -395,6 +395,16 @@ function convertGradeExecutorOutput(opts: GradeExecutorConversionOptions): Grade
   return { analysis, submission, issues: [] };
 }
 
+/**
+ * The first line of an unreadable executor output (`$analysis` marker errors), or undefined.
+ * Only the parser reports the bare `$analysis` path; rubric and done_criteria issues
+ * (`$analysis.<path>`) come from readable output and would repeat on a rerun (PJR-3AZS).
+ */
+export function gradeAnalysisParseFailure(issues: GradeValidationIssue[]): string | undefined {
+  const issue = issues.find((item) => item.path === "$analysis");
+  return issue?.message.split("\n")[0];
+}
+
 // executor の分析から GradeSubmission を生成する。LLM の reporter を通さずに grade を記録する
 // 既定の経路で使う。拒否時は issues を返し、呼び出し側は executor を再実行する。
 export function buildGradeSubmissionFromAnalysis(opts: GradeExecutorConversionOptions): {
