@@ -1,4 +1,9 @@
 import path from "node:path";
+import {
+  DISTRIBUTED_FILES_PATH,
+  packageVersionAt,
+  recordMatchingDistributedFiles,
+} from "./distributed-files.js";
 import { writeScaffoldFile } from "./lefthook-scaffold.js";
 import {
   SYNC_BRANCH_KINDS,
@@ -107,6 +112,28 @@ export async function runGithubActionsScaffold(
     opts,
   );
   if (!opts.dryRun) {
+    // update が手を加えたかを見分けられるよう、配った中身を記録する（PJR-YZEV）。
+    const recorded = await recordMatchingDistributedFiles(
+      opts.repoRoot,
+      [
+        {
+          relPath: GITHUB_ACTIONS_WORKFLOW_PATH,
+          content: renderGithubActionsWorkflow(opts.config),
+        },
+        {
+          relPath: "tools/specdojo-evidence-scan.mjs",
+          sourcePath: path.join(
+            opts.packageRoot,
+            "templates",
+            "lefthook",
+            "tools",
+            "specdojo-evidence-scan.mjs",
+          ),
+        },
+      ],
+      packageVersionAt(opts.packageRoot),
+    );
+    if (recorded) process.stdout.write(`Recorded: ${DISTRIBUTED_FILES_PATH}\n`);
     process.stdout.write(
       "Next steps:\n" +
         `  1. Commit ${GITHUB_ACTIONS_WORKFLOW_PATH}, tools/specdojo-evidence-scan.mjs and package-lock.json (npm ci needs it).\n` +

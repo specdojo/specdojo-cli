@@ -2,6 +2,12 @@ import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import {
+  DISTRIBUTED_FILES_PATH,
+  readDistributedFiles,
+  recordDistributedFiles,
+  recordMatchingDistributedFiles,
+} from "../shared/distributed-files.js";
 import { directoryLinkType } from "../shared/platform-spawn.js";
 import {
   buildInstallCommands,
@@ -43,6 +49,18 @@ export interface UpdateOptions {
   interactive: boolean;
   /** --to の相対パスの基準。省くと repoRoot。 */
   cwd?: string;
+  /** --files-only。版を上げず、npm にも問い合わせず、入っている版で配ったファイルだけを確かめる。 */
+  filesOnly?: boolean;
+  /** --apply-unmodified。配ったまま手を加えていない写し（`stale`）は聞かずに更新する。 */
+  applyUnmodified?: boolean;
+}
+
+/** 古い版のうちに済ませる移行が当てはまり、新しい版を入れる前に止まったこと（PJR-YZEV）。 */
+export class UpdateStoppedError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "UpdateStoppedError";
+  }
 }
 
 export interface PackageSource {
@@ -68,6 +86,12 @@ export interface UpdateDeps {
    * 当てはまるものの一覧を返す。無ければ空文字。省くと示さない（PJR-XDAY）。
    */
   reportNotices?(packageRoot: string, version: string): string;
+  /**
+   * 上げる先の版（packageRoot・targetVersion）の移行のお知らせのうち、今の版のうちに済ませる
+   * もの（`before_update`）で利用リポジトリに当てはまるものの手順を返す。無ければ空文字。
+   * 空でなければ、新しい版を入れる前に止まる（PJR-YZEV）。
+   */
+  checkBeforeUpdate?(packageRoot: string, currentVersion: string, targetVersion: string): string;
 }
 
 export interface UpdateOutcome {
@@ -79,6 +103,8 @@ export interface UpdateOutcome {
   skipped: SkippedGenerated[];
   applied: string[];
   changedFiles: string[];
+  /** 配った写しの記録（`.specdojo/distributed-files.json`）を書いたか。 */
+  recorded: boolean;
 }
 
 const MAX_DIFF_LINES = 200;
@@ -136,14 +162,15 @@ function writeChangelog(deps: UpdateDeps, sections: readonly ChangelogSection[])
   for (const section of sections) deps.write(`${section.body}\n\n`);
 }
 
-function writeConfigNotes(deps: UpdateDeps, sections: readonly ChangelogSection[]): void {
+function writeConfigNotes(deps: UpdateDeps, sections: readonly ChangelogSection[]): boolean {
   const lines = changelogLinesMentioning(sections, CONFIG_CHANGELOG_TERMS);
-  if (lines.length === 0) return;
+  if (lines.length === 0) return false;
   deps.write(
     "Settings to review by hand (specdojo update does not rewrite configuration files):\n",
   );
   for (const line of lines) deps.write(`  [${line.version}] ${line.text}\n`);
   deps.write("\n");
+  return true;
 }
 
 async function companionTargets(
@@ -180,7 +207,7 @@ function originLabel(candidate: DriftCandidate): string {
   }
   switch (candidate.origin) {
     case "stale":
-      return "unchanged copy of the previous version";
+      return "unchanged since it was distributed";
     case "modified":
       return "edited locally; applying overwrites your edits";
     default:
@@ -228,6 +255,11 @@ function writeCandidateList(deps: UpdateDeps, candidates: readonly DriftCandidat
   const groups = [...new Set(candidates.map((candidate) => candidate.provider))].sort();
   deps.write("To update them:\n");
   deps.write("  - Run specdojo update in a terminal to review each file and choose.\n");
+  if (candidates.some((candidate) => candidate.origin === "stale")) {
+    deps.write(
+      "  - Or update only the unchanged copies without asking: npx specdojo update --files-only --apply-unmodified\n",
+    );
+  }
   for (const group of groups) {
     const command = GENERATED_COMMANDS[group] ?? `config scaffold --provider ${group} --force`;
     deps.write(
@@ -244,15 +276,61 @@ function writeSkipped(deps: UpdateDeps, skipped: readonly SkippedGenerated[]): v
   }
 }
 
-function writeNotices(deps: UpdateDeps, packageRoot: string, version: string): void {
-  if (!deps.reportNotices) return;
+/** 当てはまるお知らせを示し、示したかを返す。 */
+function writeNotices(deps: UpdateDeps, packageRoot: string, version: string): boolean {
+  if (!deps.reportNotices) return false;
   try {
     const report = deps.reportNotices(packageRoot, version);
-    if (report) deps.write(`\n${report}`);
+    if (!report) return false;
+    deps.write(`\n${report}`);
+    return true;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     deps.write(`WARN: cannot evaluate migration notices: ${message}\n`);
+    return false;
   }
+}
+
+/**
+ * 今の版のうちに済ませる移行が当てはまれば、手順と戻し方を示して止まる（PJR-YZEV）。
+ * 何も入れていない段で止めるため、戻すのは別の手段で新しい版を入れてしまったときだけ。
+ */
+function stopBeforeInstallIfNeeded(
+  options: UpdateOptions,
+  deps: UpdateDeps,
+  args: {
+    nextRoot: string;
+    currentVersion: string;
+    targetVersion: string;
+    rollback: InstallCommand[];
+  },
+): void {
+  if (!deps.checkBeforeUpdate) return;
+  let report: string;
+  try {
+    report = deps.checkBeforeUpdate(args.nextRoot, args.currentVersion, args.targetVersion);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new UpdateStoppedError(
+      `Cannot evaluate the migrations to finish before installing ${args.targetVersion}: ${message}`,
+    );
+  }
+  if (!report) return;
+  deps.write(`\n${report}\n`);
+  deps.write(
+    `${options.dryRun ? "[dry-run] " : ""}Stopped before installing ${args.targetVersion}; nothing was installed and specdojo stays at ${args.currentVersion}.\n`,
+  );
+  deps.write(
+    "Finish the steps above with the installed version, then run npx specdojo update again (it continues once the notices no longer apply).\n",
+  );
+  if (args.rollback.length > 0) {
+    deps.write(
+      `If you already installed ${args.targetVersion} another way, go back first: ${args.rollback.map(formatCommand).join(" && ")}\n`,
+    );
+  }
+  throw new UpdateStoppedError(
+    `specdojo update stopped before installing ${args.targetVersion}: migrations must be finished with ${args.currentVersion} first.`,
+  );
 }
 
 type Choice = "apply" | "skip" | "all";
@@ -271,6 +349,28 @@ async function askChoice(deps: UpdateDeps): Promise<Choice> {
     if (answer === "a" || answer === "all") return "all";
     deps.write("Answer y, n, or a.\n");
   }
+}
+
+/** 配ったまま手を加えていない写しを聞かずに更新する（--apply-unmodified）。 */
+async function applyUnmodifiedCandidates(
+  deps: UpdateDeps,
+  candidates: readonly DriftCandidate[],
+  dryRun: boolean,
+): Promise<string[]> {
+  const applied: string[] = [];
+  for (const candidate of candidates) {
+    if (candidate.origin !== "stale") continue;
+    if (dryRun) {
+      deps.write(
+        `[dry-run] would apply (unchanged since distributed): ${candidate.entry.destinationRelPath}\n`,
+      );
+      continue;
+    }
+    await applyDriftCandidate(candidate);
+    applied.push(candidate.entry.destinationRelPath);
+    deps.write(`Applied (unchanged since distributed): ${candidate.entry.destinationRelPath}\n`);
+  }
+  return applied;
 }
 
 async function reviewCandidatesInteractively(
@@ -331,6 +431,55 @@ function writeSummary(deps: UpdateDeps, dryRun: boolean, changedFiles: readonly 
   );
 }
 
+interface NextStepFacts {
+  dryRun: boolean;
+  updated: boolean;
+  targetVersion: string;
+  noticesShown: boolean;
+  configNotesShown: boolean;
+  candidates: readonly DriftCandidate[];
+  applied: readonly string[];
+  skipped: readonly SkippedGenerated[];
+}
+
+/** 更新の後にすべきことを、まとめて示す（PJR-YZEV）。 */
+function writeNextSteps(deps: UpdateDeps, facts: NextStepFacts): void {
+  const steps: string[] = [];
+  const prefix = facts.dryRun ? "After running without --dry-run, " : "";
+  if (facts.updated) {
+    steps.push(
+      `${prefix}restart the orchestrator and any running exec run, exec queue run, or routine processes so that they use specdojo ${facts.targetVersion}.`,
+    );
+  }
+  if (facts.noticesShown) {
+    steps.push(
+      "File the migration notices listed above as todo items: run the notice apply command shown there with --dry-run, then without it.",
+    );
+  }
+  if (facts.configNotesShown) {
+    steps.push('Review the settings listed under "Settings to review by hand".');
+  }
+  const applied = new Set(facts.applied);
+  const remaining = facts.candidates.filter(
+    (candidate) => !applied.has(candidate.entry.destinationRelPath),
+  );
+  if (facts.candidates.length === 0) {
+    steps.push(`Distributed files: all match specdojo ${facts.targetVersion}.`);
+  } else {
+    const unchanged = remaining.filter((candidate) => candidate.origin === "stale").length;
+    const edited = remaining.filter((candidate) => candidate.origin === "modified").length;
+    const unknown = remaining.length - unchanged - edited;
+    steps.push(
+      `Distributed files: ${applied.size} updated, ${remaining.length} left as they are (${unchanged} unchanged since distributed, ${edited} edited locally, ${unknown} new or of unknown origin). Review them later with: npx specdojo update --files-only`,
+    );
+  }
+  if (facts.skipped.length > 0) {
+    steps.push(`Compare ${facts.skipped.length} distributed file(s) by hand (listed above).`);
+  }
+  deps.write("\nNext steps:\n");
+  steps.forEach((step, index) => deps.write(`  ${index + 1}. ${step}\n`));
+}
+
 /** specdojo update の本体。 */
 export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promise<UpdateOutcome> {
   const packageJsonPath = path.join(options.repoRoot, "package.json");
@@ -349,7 +498,12 @@ export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promi
     );
   }
 
-  const target = await resolveTarget(options, deps);
+  if (options.filesOnly && options.to) {
+    throw new Error("--files-only cannot be combined with --to");
+  }
+  const target: ResolvedTarget = options.filesOnly
+    ? { version: currentVersion, label: "installed; --files-only" }
+    : await resolveTarget(options, deps);
   deps.write(`specdojo: ${currentVersion} (installed) -> ${target.version} (${target.label})\n`);
   const comparison = compareVersions(target.version, currentVersion);
   const updated = comparison > 0;
@@ -361,11 +515,14 @@ export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promi
     let sections: ChangelogSection[] = [];
     let commands: InstallCommand[] = [];
     let previousSources: Map<string, string> | undefined;
+    let configNotesShown = false;
     if (!updated) {
       deps.write(
-        comparison === 0
-          ? "Already at the target version; skipping the version update.\n\n"
-          : "The target version is older than the installed one; skipping the version update.\n\n",
+        options.filesOnly
+          ? "Checking the distributed files without changing the version.\n\n"
+          : comparison === 0
+            ? "Already at the target version; skipping the version update.\n\n"
+            : "The target version is older than the installed one; skipping the version update.\n\n",
       );
     } else {
       // 更新の前に新しい版のパッケージを取り出し、その CHANGELOG と原本を使う。
@@ -394,7 +551,16 @@ export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promi
       } else {
         deps.write("WARN: CHANGELOG.md is not in the new package.\n\n");
       }
-      writeConfigNotes(deps, sections);
+      configNotesShown = writeConfigNotes(deps, sections);
+      // 新しい版を入れる前に、今の版のうちに済ませる移行が当てはまらないかを確かめる（PJR-YZEV）。
+      stopBeforeInstallIfNeeded(options, deps, {
+        nextRoot,
+        currentVersion,
+        targetVersion: target.version,
+        rollback: buildInstallCommands(detectPackageManager(options.repoRoot).manager, [
+          { dependency, version: currentVersion },
+        ]),
+      });
     }
 
     const providers = await detectProvidersInUse({
@@ -402,11 +568,16 @@ export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promi
       repoRoot: options.repoRoot,
     });
     const manager = detectPackageManager(options.repoRoot);
+    const record = readDistributedFiles(options.repoRoot);
+    // 比べたファイルの新しい版の中身。終わりに、同じ中身の写しを記録する。
+    const distributed = new Map<string, string>();
     // 更新で今の版の dist が置き換わるため、今の版の描画は更新の前に済ませる。
     const generated = await collectGeneratedDriftCandidates({
       repoRoot: options.repoRoot,
       nextRoot,
       previousRoot: updated ? currentRoot : undefined,
+      record,
+      distributed,
     });
     if (updated) {
       previousSources = await snapshotScaffoldSources({
@@ -438,28 +609,73 @@ export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promi
       repoRoot: options.repoRoot,
       providers,
       previousSources,
+      record,
+      distributed,
     });
     const candidates = [...providerCandidates, ...generated.candidates];
     const skipped = generated.skipped;
     let applied: string[] = [];
     if (candidates.length === 0) {
       deps.write("Distributed files match the new version.\n");
-    } else if (options.dryRun || !options.interactive || !deps.isInteractiveTerminal) {
-      writeCandidateList(deps, candidates);
     } else {
-      applied = await reviewCandidatesInteractively(deps, candidates, sections);
+      if (options.applyUnmodified) {
+        applied = await applyUnmodifiedCandidates(deps, candidates, options.dryRun);
+      }
+      const rest = candidates.filter(
+        (candidate) => !applied.includes(candidate.entry.destinationRelPath),
+      );
+      const listOnly = options.dryRun || !options.interactive || !deps.isInteractiveTerminal;
+      if (rest.length > 0 && listOnly) writeCandidateList(deps, rest);
+      if (rest.length > 0 && !listOnly) {
+        applied.push(...(await reviewCandidatesInteractively(deps, rest, sections)));
+      }
     }
 
     writeSkipped(deps, skipped);
-    writeNotices(deps, nextRoot, updated ? target.version : currentVersion);
+    const noticesShown = writeNotices(deps, nextRoot, updated ? target.version : currentVersion);
+
+    // 配った写しの記録を更新する（PJR-YZEV）。新しい版と同じ中身の写しは上げる先の版で記録し、
+    // 記録が無く今の版の原本のまま（stale）と分かった写しは今の版で記録する。
+    let recorded = false;
+    if (!options.dryRun) {
+      const staleKept = candidates
+        .filter(
+          (candidate) =>
+            candidate.origin === "stale" &&
+            candidate.kind === "changed" &&
+            !applied.includes(candidate.entry.destinationRelPath) &&
+            !record.files[candidate.entry.destinationRelPath],
+        )
+        .map((candidate) => candidate.entry.destinationRelPath);
+      recorded = await recordDistributedFiles(options.repoRoot, staleKept, currentVersion);
+      recorded =
+        (await recordMatchingDistributedFiles(
+          options.repoRoot,
+          [...distributed].map(([relPath, content]) => ({ relPath, content })),
+          target.version,
+        )) || recorded;
+    }
 
     // lockfile の無いリポジトリでも、更新で lockfile ができることがあるため改めて調べる。
     const lockfileAfter = detectPackageManager(options.repoRoot).lockfile;
-    const changedFiles =
-      updated && !options.dryRun
-        ? ["package.json", ...(lockfileAfter ? [lockfileAfter] : []), ...applied]
-        : applied;
+    const changedFiles = [
+      ...(updated && !options.dryRun
+        ? ["package.json", ...(lockfileAfter ? [lockfileAfter] : [])]
+        : []),
+      ...applied,
+      ...(recorded ? [DISTRIBUTED_FILES_PATH] : []),
+    ];
     writeSummary(deps, options.dryRun, changedFiles);
+    writeNextSteps(deps, {
+      dryRun: options.dryRun,
+      updated,
+      targetVersion: target.version,
+      noticesShown,
+      configNotesShown,
+      candidates,
+      applied,
+      skipped,
+    });
     return {
       currentVersion,
       targetVersion: target.version,
@@ -469,6 +685,7 @@ export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promi
       skipped,
       applied,
       changedFiles,
+      recorded,
     };
   } finally {
     if (temporaryDir) await rm(temporaryDir, { recursive: true, force: true });

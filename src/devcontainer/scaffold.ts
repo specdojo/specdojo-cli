@@ -1,6 +1,11 @@
 import { existsSync } from "node:fs";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import * as path from "node:path";
+import {
+  DISTRIBUTED_FILES_PATH,
+  packageVersionAt,
+  recordMatchingDistributedFiles,
+} from "../shared/distributed-files.js";
 
 export interface RunDevcontainerScaffoldOptions {
   packageRoot: string;
@@ -671,6 +676,26 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
   }
   process.stdout.write(`Written: .devcontainer/remote-host/specdojo-tmux.sh.sample\n`);
   process.stdout.write(`Written: .devcontainer/remote-host/ssh-config.sample\n`);
+
+  // update が手を加えたかを見分けられるよう、配った中身を記録する（PJR-YZEV）。
+  // `.vscode/extensions.json` は利用者の内容と混ぜて書くため記録しない。
+  const distributed: Array<[string, string | undefined]> = [
+    [".devcontainer/devcontainer.json", JSON.stringify(devcontainer, null, 2) + "\n"],
+    [".devcontainer/post-create.sh", postCreateScript],
+    [".devcontainer/tmux.conf", tmuxConfTemplate],
+    [".devcontainer/emacs/init.el", emacsInitTemplate],
+    [".devcontainer/vim/vimrc", vimrcTemplate],
+    [".devcontainer/remote-host/specdojo-tmux.sh.sample", specdojoTmuxScript],
+    [".devcontainer/remote-host/ssh-config.sample", sshConfigScript],
+  ];
+  const recorded = await recordMatchingDistributedFiles(
+    repoRoot,
+    distributed
+      .filter((item): item is [string, string] => item[1] !== undefined)
+      .map(([relPath, content]) => ({ relPath, content })),
+    packageVersionAt(opts.packageRoot),
+  );
+  if (recorded) process.stdout.write(`Recorded: ${DISTRIBUTED_FILES_PATH}\n`);
 
   process.stdout.write(
     "Next steps:\n" +

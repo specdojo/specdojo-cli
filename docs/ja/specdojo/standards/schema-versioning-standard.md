@@ -73,6 +73,7 @@ Schema Versioning Standard
 - `applies_when` には、`v1` を参照しうるファイルがあることを、置き場や名前の条件（`dir_has_files`・`files_match` など）で書く。条件はファイルの中身を判定できないため、`v1` の参照が実際に残っているかは `steps` で確かめさせる。
 - `versions.min` は `v2` を同梱する版、`versions.below` は `v1` の同梱をやめる版にする。やめる版が決まるまでは `versions.below` を書かず、`v1` を同梱する間はお知らせを打ち切らない。
 - `steps` は、対象と件数を確かめる手順（移行の道具は `--dry-run`）、書き替え、確認の順に書く。`verification` には移行後に通す検査（`validate:schema`・`exec validate`・lint）を書く。
+- 新しい版を入れると古い版でしかできない手順が残るとき（新しい版が設定を読めなくなるなど）は、お知らせに `before_update: true` を付ける。`specdojo update` は、このお知らせが当てはまる間は新しい版を入れる前に止まり、手順を示す。
 - `specdojo update` と `specdojo doctor` は該当するお知らせを示すだけで、移行の道具を実行しない。
 
 ## 4. 禁止事項

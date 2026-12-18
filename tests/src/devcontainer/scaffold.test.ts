@@ -120,7 +120,11 @@ describe("runDevcontainerScaffold", () => {
       dryRun: false,
     });
 
-    expect(writeFileMock).toHaveBeenCalledTimes(4);
+    // 配った写しの記録（.specdojo/distributed-files.json）の書き込みは数えない。
+    const scaffolded = writeFileMock.mock.calls
+      .map((call) => String(call[0]))
+      .filter((target) => !target.endsWith("distributed-files.json"));
+    expect(scaffolded).toHaveLength(4);
   });
 
   it("should only report planned files in dry-run mode", async () => {

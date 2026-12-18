@@ -1,6 +1,6 @@
 import { createInterface } from "node:readline/promises";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
-import { evaluateRepositoryNotices } from "../notice/command.js";
+import { describeBeforeUpdateNotices, evaluateRepositoryNotices } from "../notice/command.js";
 import { formatPendingNotices } from "../notice/notice.js";
 import { runUpdate } from "./run.js";
 import {
@@ -15,6 +15,8 @@ export interface UpdateCommandOptions {
   to?: string;
   dryRun?: boolean;
   interactive?: boolean;
+  filesOnly?: boolean;
+  applyUnmodified?: boolean;
 }
 
 /** `specdojo update` の本体。端末で対話できるときだけ質問し、更新の手順を流す。 */
@@ -33,6 +35,8 @@ export async function runUpdateCommand(opts: UpdateCommandOptions): Promise<void
         dryRun: !!opts.dryRun,
         interactive: opts.interactive !== false,
         cwd: process.cwd(),
+        filesOnly: !!opts.filesOnly,
+        applyUnmodified: !!opts.applyUnmodified,
       },
       {
         write: (text) => process.stdout.write(text),
@@ -44,6 +48,8 @@ export async function runUpdateCommand(opts: UpdateCommandOptions): Promise<void
         isInteractiveTerminal: readline !== undefined,
         reportNotices: (packageRoot, version) =>
           formatPendingNotices(evaluateRepositoryNotices(repoRoot, { packageRoot, version })),
+        checkBeforeUpdate: (packageRoot, currentVersion, targetVersion) =>
+          describeBeforeUpdateNotices(repoRoot, packageRoot, currentVersion, targetVersion),
       },
     );
   } catch (error) {

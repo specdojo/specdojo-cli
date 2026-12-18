@@ -47,6 +47,11 @@ export type Notice = {
   id: string;
   title: string;
   versions: { min: string; below?: string };
+  /**
+   * 古い版のうちに済ませる移行（PJR-YZEV）。`specdojo update` は、この印のあるお知らせが
+   * 上げる先の版で範囲に入り、利用リポジトリに当てはまるとき、新しい版を入れる前に止まる。
+   */
+  before_update?: boolean;
   applies_when: NoticeConditionGroup;
   summary: string;
   steps: string[];
@@ -409,6 +414,54 @@ export function formatPendingNotices(evaluations: readonly NoticeEvaluation[]): 
   lines.push("To file them as todo items in the project's register:");
   for (const projectId of projectIds) {
     lines.push(`  npx specdojo notice apply --project ${projectId} --dry-run`);
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+/** `specdojo update` を入れる前に止める、古い版のうちに済ませる移行。 */
+export type BeforeUpdateNotice = { project: NoticeProject; notice: Notice };
+
+/**
+ * `before_update` のお知らせのうち、今の版では範囲の外で上げる先の版で範囲に入り、project に
+ * 当てはまるものを返す（PJR-YZEV）。起票済みでも、当てはまる（移行を終えていない）うちは返す。
+ * 今の版で既に範囲に入るお知らせは、上げる前に止めても直らないため返さない。
+ */
+export function beforeUpdateNotices(
+  notices: readonly Notice[],
+  projects: readonly NoticeProject[],
+  currentVersion: string,
+  targetVersion: string,
+): BeforeUpdateNotice[] {
+  const found: BeforeUpdateNotice[] = [];
+  for (const project of projects) {
+    for (const notice of notices) {
+      if (!notice.before_update) continue;
+      if (!noticeVersionApplies(notice, targetVersion)) continue;
+      if (noticeVersionApplies(notice, currentVersion)) continue;
+      if (noticeConditionsApply(notice, project)) found.push({ project, notice });
+    }
+  }
+  return found;
+}
+
+/** update が止まるときに示す、移行の手順と確かめ方。無ければ空文字。 */
+export function formatBeforeUpdateNotices(
+  found: readonly BeforeUpdateNotice[],
+  currentVersion: string,
+  targetVersion: string,
+): string {
+  if (found.length === 0) return "";
+  const lines = [
+    `Migrations to finish with specdojo ${currentVersion} before installing ${targetVersion}:`,
+  ];
+  for (const { project, notice } of found) {
+    const expand = (text: string) => singleLine(expandForDisplay(text, project));
+    lines.push("", `== ${project.projectId}: ${notice.id} — ${expand(notice.title)}`);
+    lines.push(expand(notice.summary));
+    lines.push("Steps:");
+    notice.steps.forEach((step, index) => lines.push(`  ${index + 1}. ${expand(step)}`));
+    lines.push("Verify:");
+    for (const line of notice.verification) lines.push(`  - ${expand(line)}`);
   }
   return `${lines.join("\n")}\n`;
 }
