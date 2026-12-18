@@ -24,6 +24,10 @@ export type GradeTargetFilters = {
   ungraded?: boolean;
   incomplete?: boolean;
   rubricOutdated?: boolean;
+  /** Deliverable only: select documents whose `specdojo.type` is one of these (not deprecated). */
+  docTypes?: string[];
+  /** Deliverable only: select graded documents whose type's authoring standard changed. */
+  standardChanged?: boolean;
 };
 
 export type GradePipelineState = {

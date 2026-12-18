@@ -38,6 +38,8 @@ export function registerGradePlanCommands(grade: Command): void {
           ungraded: options.ungraded,
           incomplete: options.incomplete,
           rubricOutdated: options.rubricOutdated,
+          docTypes: options.docType,
+          standardChanged: options.standardChanged,
         });
         for (const path of paths) process.stdout.write(`${workingRelativePath(path)}\n`);
       } catch (error) {
@@ -81,6 +83,8 @@ export function registerGradePlanCommands(grade: Command): void {
           ungraded: options.ungraded,
           incomplete: options.incomplete,
           rubricOutdated: options.rubricOutdated,
+          docTypes: options.docType,
+          standardChanged: options.standardChanged,
         });
         if (options.reference && options.randomReference) {
           throw new Error("--reference and --random-reference cannot be combined");

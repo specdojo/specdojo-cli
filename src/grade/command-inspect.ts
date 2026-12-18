@@ -39,6 +39,8 @@ export function registerGradeInspectionCommands(grade: Command): void {
         ungraded: options.ungraded,
         incomplete: options.incomplete,
         rubricOutdated: options.rubricOutdated,
+        docTypes: options.docType,
+        standardChanged: options.standardChanged,
       });
       const errors = paths.flatMap((path) =>
         validateGradeResultForDocument({ path, target, project: options.project }),

@@ -113,6 +113,8 @@ export function registerGradeApplyCommands(grade: Command): void {
             ungraded: options.ungraded,
             incomplete: options.incomplete,
             rubricOutdated: options.rubricOutdated,
+            docTypes: options.docType,
+            standardChanged: options.standardChanged,
           }).map((path) => repoRelativePath(path)),
         );
         const doneCriteriaByPath =
@@ -248,6 +250,8 @@ export function registerGradeApplyCommands(grade: Command): void {
           ungraded: options.ungraded,
           incomplete: options.incomplete,
           rubricOutdated: options.rubricOutdated,
+          docTypes: options.docType,
+          standardChanged: options.standardChanged,
         });
         if (selected.length !== 1) {
           throw new Error("grade translation-plan requires exactly one selected --path");
@@ -310,6 +314,8 @@ export function registerGradeApplyCommands(grade: Command): void {
           ungraded: options.ungraded,
           incomplete: options.incomplete,
           rubricOutdated: options.rubricOutdated,
+          docTypes: options.docType,
+          standardChanged: options.standardChanged,
         });
         if (selected.length !== 1) {
           throw new Error("grade localize requires exactly one selected --path");
