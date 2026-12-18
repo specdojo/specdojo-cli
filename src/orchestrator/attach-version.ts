@@ -1,6 +1,6 @@
 // 監視の子だけで呼ぶ。require のキャッシュを使わず、現在のパッケージとビルドを毎回確認する。
 import { readFileSync, realpathSync, statSync } from "node:fs";
-import { delimiter, dirname, extname, join } from "node:path";
+import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export type AttachVersion = { version: string; fingerprint: string; modulePath: string };
@@ -31,37 +31,10 @@ export function readAttachVersion(packagePath: string, extension = ".js"): Attac
   };
 }
 
-/** Node の module キャッシュを経由せず、ローカル依存、PATH の順で実体を探す。 */
-export function resolveAttachPackage(
-  cwd = process.cwd(),
-  path = process.env.PATH ?? "",
-): string | undefined {
-  for (let directory = cwd; ; directory = dirname(directory)) {
-    const candidate = join(directory, "node_modules/specdojo/package.json");
-    try {
-      return realpathSync(candidate);
-    } catch {
-      /* 次の階層へ */
-    }
-    if (dirname(directory) === directory) break;
-  }
-  for (const directory of path.split(delimiter)) {
-    try {
-      const binary = realpathSync(join(directory, "specdojo"));
-      const candidate = join(dirname(binary), "../package.json");
-      if (JSON.parse(readFileSync(candidate, "utf8")).name === "specdojo") return candidate;
-    } catch {
-      /* 次の PATH へ */
-    }
-  }
-  return undefined;
-}
-
 export function createAttachVersionProbe(
   options: {
     packagePath?: string;
     extension?: string;
-    resolvePackage?: () => string | undefined;
   } = {},
 ): () => AttachVersionUpdate | undefined {
   const ownPackage =
@@ -70,12 +43,8 @@ export function createAttachVersionProbe(
   const baseline = readAttachVersion(ownPackage, extension);
   return () => {
     try {
-      const packagePath = options.resolvePackage
-        ? options.resolvePackage()
-        : extension === ".ts"
-          ? ownPackage
-          : resolveAttachPackage();
-      const current = readAttachVersion(packagePath ?? ownPackage, extension);
+      // 起動元の同じパッケージだけを読む。cwd の依存や PATH の別 install は対象外。
+      const current = readAttachVersion(ownPackage, extension);
       return current.fingerprint === baseline.fingerprint
         ? undefined
         : {
