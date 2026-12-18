@@ -24,6 +24,12 @@ import {
 import { isBundledPackagePath } from "../shared/package-paths.js";
 import { symbolPathProblem, symbolProblem } from "../shared/evidence-hash.js";
 import {
+  doneCriterionViewpointProblem,
+  isDeliverableGradedPath,
+  type CatalogViewpoints,
+} from "./viewpoints-check.js";
+import { resolveBasePath, resolveDeliverablePath } from "./paths.js";
+import {
   buildMarkdown,
   isRecord,
   isDctTemplateCatalog,
@@ -644,12 +650,15 @@ function validateEvidenceRefs(
 // When knownLocalIds is provided, depends_on references are resolved against the
 // whole catalog (all dct-*.yaml of the project), so cross-file dependencies do
 // not warn. When omitted, resolution falls back to same-file local_ids only.
+// When viewpoints is provided, each done_criteria[].viewpoint must exist there and be usable
+// for grading a deliverable; when omitted, viewpoints are not checked.
 export function validateDctDoc(
   doc: DctDoc,
   filePath: string,
   knownLocalIds?: Set<string>,
   repoRoot?: string,
   repoContext?: Pick<RepoResolverContext, "repos" | "externalProjects">,
+  viewpoints?: CatalogViewpoints,
 ): DctValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -687,9 +696,13 @@ export function validateDctDoc(
   }
   checkCatalogPath(doc.base_path, "base_path");
 
-  function collectIds(sections: DctSection[]): void {
+  function collectIds(sections: DctSection[], parentBase: string): void {
     for (const section of sections) {
       checkCatalogPath(section.base_path, "base_path");
+      const sectionBase = resolveBasePath(
+        parentBase,
+        typeof section.base_path === "string" ? section.base_path : undefined,
+      );
       if (section.deliverables) {
         for (const item of section.deliverables) {
           checkCatalogPath(item.path, `${item.local_id}: path`);
@@ -743,16 +756,37 @@ export function validateDctDoc(
               errors.push(`${filePath}: ${item.local_id}: kind:work requires done_criteria`);
             }
           }
+          if (viewpoints && Array.isArray(item.done_criteria)) {
+            const gradedAsDeliverable = isDeliverableGradedPath(
+              resolveDeliverablePath(
+                sectionBase,
+                typeof item.path === "string" ? item.path : undefined,
+              ),
+            );
+            for (const criterion of item.done_criteria) {
+              const viewpointId = criterion?.viewpoint;
+              if (typeof viewpointId !== "string" || viewpointId.trim() === "") continue;
+              const problem = doneCriterionViewpointProblem(
+                viewpointId,
+                viewpoints,
+                gradedAsDeliverable,
+              );
+              if (problem) errors.push(`${filePath}: ${item.local_id}: ${problem}`);
+            }
+          }
           if (item.evidence_refs !== undefined) {
             validateEvidenceRefs(item, filePath, errors, warnings, repoRoot, repoContext);
           }
         }
       }
-      if (section.groups) collectIds(section.groups);
+      if (section.groups) collectIds(section.groups, sectionBase);
     }
   }
 
-  collectIds(groups);
+  collectIds(
+    groups,
+    resolveBasePath("", typeof doc.base_path === "string" ? doc.base_path : undefined),
+  );
 
   const depLookup = knownLocalIds ?? localIds;
   const depScope = knownLocalIds ? "catalog" : "this file";

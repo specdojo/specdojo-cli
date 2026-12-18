@@ -6,6 +6,7 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 変更
 
+- `specdojo catalog validate` が、成果物の `done_criteria[].viewpoint` を project の観点定義と突き合わせるようになりました。観点定義に無い観点と、成果物の採点で使えない観点（`grade_targets` が `deliverable` を含まない観点）をエラーにし、grade が採点の途中で止まる前に見つけます（PJR-CW4R）。
 - オーケストレーターの本文（配布の雛形）に、`orchestrator attach` の通知の扱いを足しました。`[specdojo]` で始まる 1 行は利用者の発言ではなく読み取りのきっかけとして扱い、承認や指示とみなしません。すでに配った本文には自動で入らないため、雛形に合わせて更新してください。
 
 ### 不具合修正
