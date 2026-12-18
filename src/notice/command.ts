@@ -17,7 +17,9 @@ import {
 } from "../shared/specdojo-config.js";
 import { dump } from "../shared/yaml.js";
 import {
+  beforeUpdateNotices,
   evaluateNotices,
+  formatBeforeUpdateNotices,
   loadNotices,
   noticeBatchItem,
   noticeProjects,
@@ -77,6 +79,28 @@ export function evaluateRepositoryNotices(
   projectId?: string,
 ): NoticeEvaluation[] {
   return evaluateRepositoryNoticesWithConfig(repoRoot, source, projectId).evaluations;
+}
+
+/**
+ * 上げる先の版（packageRoot・targetVersion）のお知らせのうち、今の版のうちに済ませる移行
+ * （`before_update`）で利用リポジトリの project に当てはまるものを示す文を返す。無ければ空文字
+ * （PJR-YZEV）。設定が検査で止まるときも、検査せずに読んだ設定で判定する。
+ */
+export function describeBeforeUpdateNotices(
+  repoRoot: string,
+  packageRoot: string,
+  currentVersion: string,
+  targetVersion: string,
+): string {
+  const notices = loadNotices(packageRoot);
+  if (!notices.some((notice) => notice.before_update)) return "";
+  const { config } = loadConfigForNotices(repoRoot);
+  if (!config) return "";
+  return formatBeforeUpdateNotices(
+    beforeUpdateNotices(notices, noticeProjects(repoRoot, config), currentVersion, targetVersion),
+    currentVersion,
+    targetVersion,
+  );
 }
 
 function resolveProjectId(config: SpecDojoConfig, requested: string | undefined): string {

@@ -16,6 +16,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { configDoctorChecks, noticeDoctorChecks } from "../../../src/doctor/doctor.js";
 import {
   applyNotices,
+  describeBeforeUpdateNotices,
   evaluateRepositoryNotices,
   evaluateRepositoryNoticesWithConfig,
   formatNoticeList,
@@ -253,6 +254,27 @@ describe("notices for the settings removed in 0.19.0", () => {
     expect(configDoctorChecks(configError)).toEqual([
       expect.objectContaining({ name: "config", status: "missing" }),
     ]);
+  });
+
+  it("describes the register_sync migration to finish before installing 0.19.0", () => {
+    writeConfig({
+      old: { base_path: "docs/old", register_sync: { enabled: true } },
+      fresh: { base_path: "docs/fresh", sync: { enabled: true } },
+    });
+
+    const text = describeBeforeUpdateNotices(repo, sourceRoot, "0.18.0", "0.19.0");
+
+    expect(text).toContain("Migrations to finish with specdojo 0.18.0 before installing 0.19.0:");
+    expect(text).toContain(
+      "== old: register-sync-removal-0-19 — 設定の register_sync を sync へ移す",
+    );
+    expect(text).toContain("npx specdojo register branch-merge --project old");
+    expect(text).not.toContain("== fresh:");
+    // 0.19.0 から上げるとき、移し終えたとき、agent の設定（入れた後に移せる）では止めない。
+    expect(describeBeforeUpdateNotices(repo, sourceRoot, "0.19.0", "0.19.1")).toBe("");
+    write(join(repo, ".specdojo/exec-agent.yaml"), "max_concurrency: 1\n");
+    writeConfig({ old: { base_path: "docs/old", sync: { enabled: true } } });
+    expect(describeBeforeUpdateNotices(repo, sourceRoot, "0.18.0", "0.19.0")).toBe("");
   });
 
   it("lists the notice and the cause with notice list, and fails", async () => {

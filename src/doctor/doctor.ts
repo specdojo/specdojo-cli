@@ -16,7 +16,12 @@ import {
 } from "../notice/command.js";
 import { pendingNotices, type NoticeEvaluation } from "../notice/notice.js";
 import { loadNodePty, NODE_PTY_FIX_HINT } from "../orchestrator/attach.js";
+import { specdojoPackageRootDir, specdojoPackageVersion } from "../shared/package-paths.js";
 import { platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
+import {
+  distributedFilesStatus,
+  type DistributedFilesStatus,
+} from "../update/distributed-status.js";
 import { collectRegisterInboxEntries, REGISTER_INBOX_VIEW } from "../register/inbox.js";
 import { loadRegisterItems, resolveRegisterPaths } from "../register/register.js";
 import {
@@ -319,6 +324,43 @@ function collectInboxChecks(): DoctorCheck[] {
 }
 
 /**
+ * 配った写し（skill・agent 定義・lefthook.yml など）が、入っている版の原本と違えば 1 行で知らせる
+ * （PJR-YZEV）。前提の不足ではないため、終了コードは変えない。違いが無ければ出さない。
+ */
+export function distributedFilesDoctorChecks(
+  status: Pick<DistributedFilesStatus, "candidates" | "unchanged" | "edited" | "unknown">,
+  version: string,
+): DoctorCheck[] {
+  if (status.candidates.length === 0) return [];
+  return [
+    {
+      name: "distributed files",
+      status: "warn",
+      detail: `${status.candidates.length} file(s) differ from specdojo ${version} (${status.unchanged} unchanged since distributed, ${status.edited} edited locally, ${status.unknown} of unknown origin)`,
+      hint:
+        status.unchanged > 0
+          ? "npx specdojo update --files-only --apply-unmodified updates the unchanged copies; npx specdojo update --files-only reviews each file"
+          : "npx specdojo update --files-only reviews each file",
+    },
+  ];
+}
+
+async function collectDistributedFilesChecks(): Promise<DoctorCheck[]> {
+  try {
+    const status = await distributedFilesStatus(specdojoRootDir(), specdojoPackageRootDir());
+    return distributedFilesDoctorChecks(status, specdojoPackageVersion());
+  } catch (error) {
+    return [
+      {
+        name: "distributed files",
+        status: "warn",
+        detail: `cannot compare distributed files: ${error instanceof Error ? error.message : String(error)}`,
+      },
+    ];
+  }
+}
+
+/**
  * `orchestrator attach` の通知に要る `node-pty` を読めるか確かめる（PJR-V01A）。
  * `optionalDependencies` のため、読めなくても警告にとどめ、終了コードは変えない。
  */
@@ -362,6 +404,7 @@ export async function runDoctorCommand(options: DoctorOptions): Promise<void> {
     await nodePtyDoctorCheck(),
     ...collectConfigChecks(),
     ...collectNoticeChecks(),
+    ...(await collectDistributedFilesChecks()),
     ...collectInboxChecks(),
   ];
   process.stdout.write(formatDoctorReport(checks));

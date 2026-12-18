@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { InstallCommand } from "../../../src/update/package-manager.js";
-import { runUpdate, type UpdateDeps } from "../../../src/update/run.js";
+import { hashContent, readDistributedFiles } from "../../../src/shared/distributed-files.js";
+import { runUpdate, UpdateStoppedError, type UpdateDeps } from "../../../src/update/run.js";
 import { writeFiles, writePackage } from "./update-fixture.js";
 
 const NEW_CHANGELOG = [
@@ -157,8 +158,95 @@ describe("runUpdate", () => {
       },
       { command: "npm", args: ["install", "--save-dev", "specdojo@^0.9.2"] },
     ]);
-    expect(outcome.changedFiles).toEqual(["package.json", "package-lock.json"]);
+    expect(outcome.changedFiles).toEqual([
+      "package.json",
+      "package-lock.json",
+      ".specdojo/distributed-files.json",
+    ]);
     expect(deps.output.join("")).toContain("commit them yourself");
+    // 前の版の原本のままの写しは、前の版として記録する。
+    const record = readDistributedFiles(repoRoot);
+    expect(record.files[".claude/rules/markdown.md"]).toEqual({
+      sha256: hashContent("rules v1\n"),
+      specdojo_version: "0.9.1",
+    });
+  });
+
+  it("records applied files with the new version", async () => {
+    const deps = fakeDeps(["a"]);
+
+    await runUpdate({ repoRoot, dryRun: false, interactive: true }, deps);
+
+    const record = readDistributedFiles(repoRoot);
+    expect(record.files[".claude/rules/markdown.md"]).toEqual({
+      sha256: hashContent("rules v2\n"),
+      specdojo_version: "0.9.2",
+    });
+    expect(record.files[".agents/skills/specdojo-exec-in-session/SKILL.md"]?.specdojo_version).toBe(
+      "0.9.2",
+    );
+  });
+
+  it("shows the next steps after the update", async () => {
+    const deps = fakeDeps(["n", "n", "n"], {
+      reportNotices: () => "Migration notices that apply to your projects:\n  - prj-0001: x\n",
+    });
+
+    await runUpdate({ repoRoot, dryRun: false, interactive: true }, deps);
+
+    const nextSteps = deps.output.join("").split("Next steps:")[1] ?? "";
+    expect(nextSteps).toContain("restart the orchestrator");
+    expect(nextSteps).toContain("specdojo 0.9.2");
+    expect(nextSteps).toContain("File the migration notices listed above");
+    expect(nextSteps).toContain('Review the settings listed under "Settings to review by hand"');
+    expect(nextSteps).toContain(
+      "Distributed files: 0 updated, 3 left as they are (2 unchanged since distributed, 0 edited locally, 1 new or of unknown origin)",
+    );
+  });
+
+  it("stops before installing when a migration must be finished with the installed version", async () => {
+    const calls: string[][] = [];
+    const deps = fakeDeps([], {
+      checkBeforeUpdate: (packageRoot, currentVersion, targetVersion) => {
+        const manifest = JSON.parse(
+          readFileSync(path.join(packageRoot, "package.json"), "utf8"),
+        ) as { version: string };
+        calls.push([manifest.version, currentVersion, targetVersion]);
+        return "Migrations to finish with specdojo 0.9.1 before installing 0.9.2:\n== prj-0001: x\n";
+      },
+    });
+    const before = await repoFile("package.json");
+
+    await expect(
+      runUpdate({ repoRoot, dryRun: false, interactive: true }, deps),
+    ).rejects.toBeInstanceOf(UpdateStoppedError);
+
+    expect(calls).toEqual([["0.9.2", "0.9.1", "0.9.2"]]);
+    expect(deps.commands).toEqual([]);
+    expect(await repoFile("package.json")).toBe(before);
+    const output = deps.output.join("");
+    expect(output).toContain("Migrations to finish with specdojo 0.9.1 before installing 0.9.2:");
+    expect(output).toContain(
+      "Stopped before installing 0.9.2; nothing was installed and specdojo stays at 0.9.1.",
+    );
+    expect(output).toContain("go back first: npm install --save-dev specdojo@^0.9.1");
+  });
+
+  it("stops at the same place in a dry run", async () => {
+    const deps = fakeDeps([], { checkBeforeUpdate: () => "Migrations to finish\n" });
+
+    await expect(runUpdate({ repoRoot, dryRun: true, interactive: true }, deps)).rejects.toThrow(
+      /stopped before installing 0\.9\.2/u,
+    );
+    expect(deps.output.join("")).toContain("[dry-run] Stopped before installing 0.9.2");
+  });
+
+  it("continues when no migration has to be finished first", async () => {
+    const deps = fakeDeps(["n", "n", "n"], { checkBeforeUpdate: () => "" });
+
+    const outcome = await runUpdate({ repoRoot, dryRun: false, interactive: true }, deps);
+
+    expect(outcome.updated).toBe(true);
   });
 
   it("applies, skips, and applies all remaining files as answered", async () => {
@@ -255,6 +343,118 @@ describe("runUpdate", () => {
     expect(outcome.candidates.map((candidate) => candidate.entry.destinationRelPath)).toEqual([
       ".claude/rules/markdown.md",
     ]);
+  });
+
+  describe("--files-only", () => {
+    beforeEach(async () => {
+      // 入っている版（0.9.1）の原本より古い写しが残り、配ったときの記録がある。
+      await writeFiles(repoRoot, {
+        ".claude/agents/specdojo-orchestrator.md": "agent v0\n",
+        ".claude/rules/markdown.md": "rules v0 with my edit\n",
+        ".specdojo/distributed-files.json": `${JSON.stringify({
+          version: 1,
+          files: {
+            ".claude/agents/specdojo-orchestrator.md": {
+              sha256: hashContent("agent v0\n"),
+              specdojo_version: "0.9.0",
+            },
+            ".claude/rules/markdown.md": {
+              sha256: hashContent("rules v0\n"),
+              specdojo_version: "0.9.0",
+            },
+          },
+        })}\n`,
+      });
+    });
+
+    it("tells unchanged and edited copies apart by the record without asking npm", async () => {
+      const deps = fakeDeps([], {
+        resolveRegistryVersion: () => Promise.reject(new Error("must not ask npm")),
+        isInteractiveTerminal: false,
+      });
+
+      const outcome = await runUpdate(
+        { repoRoot, dryRun: false, interactive: true, filesOnly: true },
+        deps,
+      );
+
+      expect(outcome.updated).toBe(false);
+      expect(deps.commands).toEqual([]);
+      expect(
+        outcome.candidates.map((candidate) => [
+          candidate.entry.destinationRelPath,
+          candidate.origin,
+        ]),
+      ).toEqual([
+        [".claude/agents/specdojo-orchestrator.md", "stale"],
+        [".claude/rules/markdown.md", "modified"],
+      ]);
+      expect(deps.output.join("")).toContain("npx specdojo update --files-only --apply-unmodified");
+    });
+
+    it("updates only the unchanged copies with --apply-unmodified", async () => {
+      const deps = fakeDeps([], { isInteractiveTerminal: false });
+
+      const outcome = await runUpdate(
+        { repoRoot, dryRun: false, interactive: true, filesOnly: true, applyUnmodified: true },
+        deps,
+      );
+
+      expect(outcome.applied).toEqual([".claude/agents/specdojo-orchestrator.md"]);
+      expect(await repoFile(".claude/agents/specdojo-orchestrator.md")).toBe("agent v1\n");
+      expect(await repoFile(".claude/rules/markdown.md")).toBe("rules v0 with my edit\n");
+      expect(outcome.changedFiles).toEqual([
+        ".claude/agents/specdojo-orchestrator.md",
+        ".specdojo/distributed-files.json",
+      ]);
+      const record = readDistributedFiles(repoRoot);
+      expect(record.files[".claude/agents/specdojo-orchestrator.md"]).toEqual({
+        sha256: hashContent("agent v1\n"),
+        specdojo_version: "0.9.1",
+      });
+      expect(record.files[".claude/rules/markdown.md"]?.specdojo_version).toBe("0.9.0");
+    });
+
+    it("only shows what it would apply in a dry run", async () => {
+      const deps = fakeDeps([], { isInteractiveTerminal: false });
+
+      const outcome = await runUpdate(
+        { repoRoot, dryRun: true, interactive: true, filesOnly: true, applyUnmodified: true },
+        deps,
+      );
+
+      expect(outcome.applied).toEqual([]);
+      expect(outcome.recorded).toBe(false);
+      expect(await repoFile(".claude/agents/specdojo-orchestrator.md")).toBe("agent v0\n");
+      expect(deps.output.join("")).toContain(
+        "[dry-run] would apply (unchanged since distributed): .claude/agents/specdojo-orchestrator.md",
+      );
+    });
+
+    it("keeps the unknown origin for copies without a record", async () => {
+      await rm(path.join(repoRoot, ".specdojo/distributed-files.json"));
+      const deps = fakeDeps([], { isInteractiveTerminal: false });
+
+      const outcome = await runUpdate(
+        { repoRoot, dryRun: false, interactive: true, filesOnly: true, applyUnmodified: true },
+        deps,
+      );
+
+      expect(outcome.candidates.map((candidate) => candidate.origin)).toEqual([
+        "unknown",
+        "unknown",
+      ]);
+      expect(outcome.applied).toEqual([]);
+    });
+
+    it("cannot be combined with --to", async () => {
+      await expect(
+        runUpdate(
+          { repoRoot, to: "0.9.2", dryRun: true, interactive: true, filesOnly: true },
+          fakeDeps(),
+        ),
+      ).rejects.toThrow("--files-only cannot be combined with --to");
+    });
   });
 
   it("installs from a tarball path given to --to", async () => {

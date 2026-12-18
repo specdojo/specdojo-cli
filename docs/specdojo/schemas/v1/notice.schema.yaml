@@ -30,6 +30,13 @@ properties:
         description: First version that no longer shows the notice (exclusive).
         type: string
         pattern: "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+  before_update:
+    description: >-
+      The migration must be finished with an older version. When the notice enters its version
+      range at the target version (and not at the installed one) and applies to a project,
+      `specdojo update` stops before installing the target version and shows the steps.
+      It stops even after the notice is filed, as long as the conditions still apply.
+    type: boolean
   applies_when:
     $ref: "#/$defs/conditionGroup"
   summary:

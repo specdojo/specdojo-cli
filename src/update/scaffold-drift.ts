@@ -6,6 +6,7 @@ import {
   listProviderTemplates,
   type ProviderScaffoldEntry,
 } from "../shared/provider-scaffold.js";
+import { type DistributedFiles, recordedOrigin } from "../shared/distributed-files.js";
 
 // config scaffold で配ったファイルが、新しい版の配る原本と違わないかを調べる。
 
@@ -69,7 +70,18 @@ export async function snapshotScaffoldSources(opts: {
   return snapshot;
 }
 
-function classifyChanged(previous: string | undefined, current: string): DriftOrigin {
+/**
+ * 写しの由来を決める。配った写しの記録（`.specdojo/distributed-files.json`）があればそれを正とし、
+ * 無ければ今の版の原本（previous）と比べる。どちらも無ければ `unknown`（PJR-YZEV）。
+ */
+export function classifyCopy(
+  relPath: string,
+  previous: string | undefined,
+  current: string,
+  record: DistributedFiles | undefined,
+): DriftOrigin {
+  const recorded = record ? recordedOrigin(record, relPath, current) : undefined;
+  if (recorded) return recorded === "unmodified" ? "stale" : "modified";
   if (previous === undefined) return "unknown";
   return previous === current ? "stale" : "modified";
 }
@@ -77,13 +89,16 @@ function classifyChanged(previous: string | undefined, current: string): DriftOr
 /**
  * provider ごとの原本と利用リポジトリの写しを比べ、違うファイルと無いファイルを返す。
  * previousSources は今の版の原本。渡したときは、今の版にもあったのに無いファイルを利用者が
- * 消したものとみなして候補にしない。
+ * 消したものとみなして候補にしない。record に記録のあるファイルが無いときも同じく候補にしない。
+ * distributed を渡すと、比べたすべてのファイルの新しい版の中身を入れる（記録の更新に使う）。
  */
 export async function collectDriftCandidates(opts: {
   packageRoot: string;
   repoRoot: string;
   providers: readonly string[];
   previousSources?: ReadonlyMap<string, string>;
+  record?: DistributedFiles;
+  distributed?: Map<string, string>;
 }): Promise<DriftCandidate[]> {
   const candidates: DriftCandidate[] = [];
   const seen = new Set<string>();
@@ -100,9 +115,11 @@ export async function collectDriftCandidates(opts: {
       seen.add(entry.destinationRelPath);
       if (path.resolve(entry.sourcePath) === path.resolve(entry.destinationPath)) continue;
       const nextContent = await readFile(entry.sourcePath, "utf8");
+      opts.distributed?.set(entry.destinationRelPath, nextContent);
       const previous = opts.previousSources?.get(entry.destinationRelPath);
       if (!existsSync(entry.destinationPath)) {
         if (opts.previousSources && previous !== undefined) continue;
+        if (opts.record?.files[entry.destinationRelPath]) continue;
         const origin: DriftOrigin = opts.previousSources ? "new-file" : "unknown";
         candidates.push({
           provider,
@@ -119,7 +136,7 @@ export async function collectDriftCandidates(opts: {
       candidates.push({
         provider,
         kind: "changed",
-        origin: classifyChanged(previous, currentContent),
+        origin: classifyCopy(entry.destinationRelPath, previous, currentContent, opts.record),
         entry,
         currentContent,
         nextContent,
