@@ -531,19 +531,74 @@ describe("native grade run", () => {
     expect(executePlan).toHaveBeenCalledTimes(1);
   });
 
-  it("records malformed analysis failures without creating a grade", async () => {
-    executePlan.mockResolvedValueOnce({
+  describe("unreadable agent output (PJR-3AZS)", () => {
+    const output = (stdout: string) => ({
       actor: "actual-grader",
       command: "test",
-      execution: { result: "success", exitCode: 0, stdout: "invalid analysis", stderr: "" },
+      execution: { result: "success" as const, exitCode: 0, stdout, stderr: "" },
     });
-    await expect(grade(options)).rejects.toThrow(/grade run incomplete/);
-    expect(
-      readGradeResultForDocument({ documentPath: GRADE_RUN_DOCUMENT, project: "test" }),
-    ).toBeUndefined();
-    expect(
-      readGradePipelineState({ target: "kata", project: "test", path: GRADE_RUN_DOCUMENT }),
-    ).toMatchObject({ stage_failed: 1 });
+    const statePath = "execution/grade/generated/runs/native-test/run.json";
+    const stageDirectory = "execution/grade/generated/runs/native-test/1/stage-1";
+    const unreadable = "[END VIEWPOINT]\n";
+
+    it("reruns the document once and records the retry and its reason", async () => {
+      executePlan.mockResolvedValueOnce(output(unreadable));
+      const log = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+      try {
+        const result = await grade(options);
+        expect(result.documents[0]).toMatchObject({
+          status: "complete",
+          retries: [{ reason: "line 1: unexpected END VIEWPOINT marker", actor: "actual-grader" }],
+        });
+        expect(log.mock.calls.map(([line]) => String(line)).join("")).toContain(
+          `grade run: retry ${GRADE_RUN_DOCUMENT} (1/1) after unreadable output from actual-grader: line 1: unexpected END VIEWPOINT marker`,
+        );
+      } finally {
+        log.mockRestore();
+      }
+      expect(executePlan).toHaveBeenCalledTimes(2);
+      expect(JSON.parse(readFileSync(statePath, "utf8")).documents[0].retries).toHaveLength(1);
+      expect(readFileSync(`${stageDirectory}/executor-output.attempt-1.txt`, "utf8")).toBe(
+        unreadable,
+      );
+      expect(readFileSync(`${stageDirectory}/executor-output.txt`, "utf8")).toBe(GRADE_RUN_MARKERS);
+      expect(
+        readGradeResultForDocument({ documentPath: GRADE_RUN_DOCUMENT, project: "test" }),
+      ).toMatchObject({ verdict: "pass" });
+    });
+
+    it("counts a failure without creating a grade when the rerun is unreadable too", async () => {
+      executePlan.mockResolvedValue(output("invalid analysis"));
+      await expect(grade(options)).rejects.toThrow(
+        /grade run incomplete[\s\S]*unreadable output after 1 retry:\n\$analysis: No VIEWPOINT markers/,
+      );
+      expect(executePlan).toHaveBeenCalledTimes(2);
+      expect(
+        readGradeResultForDocument({ documentPath: GRADE_RUN_DOCUMENT, project: "test" }),
+      ).toBeUndefined();
+      expect(
+        readGradePipelineState({ target: "kata", project: "test", path: GRADE_RUN_DOCUMENT }),
+      ).toMatchObject({ stage_failed: 1, consecutive_failures: 1 });
+    });
+
+    it("does not rerun readable output with a rubric mistake", async () => {
+      executePlan.mockResolvedValueOnce(
+        output("[VIEWPOINT vp-unknown]\nLEVEL: 4\nVerified.\n[END VIEWPOINT]\n"),
+      );
+      await expect(grade(options)).rejects.toThrow(/unknown or non-applicable viewpoint/);
+      expect(executePlan).toHaveBeenCalledTimes(1);
+      expect(JSON.parse(readFileSync(statePath, "utf8")).documents[0].retries).toBeUndefined();
+    });
+
+    it("does not rerun agent failures", async () => {
+      executePlan.mockResolvedValueOnce({
+        actor: "actual-grader",
+        command: "test",
+        execution: { result: "failure", exitCode: 1, stdout: unreadable, stderr: "boom" },
+      });
+      await expect(grade(options)).rejects.toThrow(/agent actual-grader: failure exit=1/);
+      expect(executePlan).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("isolates retry limits and completion from shared and other run state", async () => {
@@ -569,22 +624,29 @@ describe("native grade run", () => {
       stage_failed: 1,
       consecutive_failures: 1,
     });
-    executePlan.mockResolvedValueOnce({
+    const invalid = {
       actor: "actual-grader",
       command: "test",
-      execution: { result: "success", exitCode: 0, stdout: "invalid analysis", stderr: "" },
-    });
+      execution: {
+        result: "success" as const,
+        exitCode: 0,
+        stdout: "invalid analysis",
+        stderr: "",
+      },
+    };
+    // The unreadable output is rerun once within the same run and still counts as one failure.
+    executePlan.mockResolvedValueOnce(invalid).mockResolvedValueOnce(invalid);
     await expect(grade(request)).rejects.toThrow(/grade run incomplete/);
     expect(readGradePipelineState({ ...subject, directory })).toMatchObject({
       consecutive_failures: 2,
     });
     await expect(grade(request)).rejects.toThrow(/stage failure limit reached/);
-    expect(executePlan).toHaveBeenCalledTimes(2);
+    expect(executePlan).toHaveBeenCalledTimes(3);
     // A new review run starts independently, even for the same document.
     await grade({ ...options, runId: "another-review", isolatePipelineState: true });
     expect(readGradePipelineState(subject)).toEqual(shared);
     expect(readGradePipelineState({ ...subject, directory })?.consecutive_failures).toBe(2);
-    expect(executePlan).toHaveBeenCalledTimes(3);
+    expect(executePlan).toHaveBeenCalledTimes(4);
   });
 
   it("removes only its private failure state when an isolated run resumes successfully", async () => {

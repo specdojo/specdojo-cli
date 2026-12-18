@@ -64,6 +64,22 @@ afterEach(() => {
 });
 
 describe("parallel grade workers", () => {
+  it("reruns an unreadable output in its own worker without stopping the others (PJR-3AZS)", async () => {
+    const unreadable = new Set([paths[0]]);
+    executePlan.mockImplementation(async ({ nickname, planPath }) => {
+      const subject = paths.find((path) => readFileSync(planPath, "utf8").includes(path));
+      if (subject && unreadable.delete(subject))
+        return { ...success(nickname), execution: { ...success(nickname).execution, stdout: "" } };
+      return success(nickname);
+    });
+    const result = await runGrade(request(), runtime);
+    expect(result.documents.every((document) => document.status === "complete")).toBe(true);
+    expect(result.documents.filter((document) => document.retries)).toEqual([
+      expect.objectContaining({ path: paths[0], retries: [expect.anything()] }),
+    ]);
+    expect(executePlan).toHaveBeenCalledTimes(paths.length + 1);
+  });
+
   it("preserves one-at-a-time evaluation when neither parallelism nor a grader pool is specified", async () => {
     let active = 0;
     let peak = 0;
