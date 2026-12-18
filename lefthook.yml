@@ -8,7 +8,7 @@ pre-commit:
     git-lock-warning:
       run: "[ -f dist/specdojo.js ] && node dist/specdojo.js git --all-projects --warn-unlocked || true"
 
-    # register_sync を有効にしたため、develop などで個票・イベントを直接変える commit を止める。
+    # 登録簿の同期（`sync`）を有効にしたため、develop などで個票・イベントを直接変える commit を止める。
     # 登録簿の専用ブランチの上では通す。hook の入口を devDependency に頼らせないため dist を使い、無ければ何もしない。
     register-branch-guard:
       glob: "docs/ja/projects/*/{controls/project-register,execution/exec/events}/**"
