@@ -63,9 +63,9 @@ Schema Versioning Standard
 - Markdown は、`.remarkrc.yaml` の `schemaRules`（frontmatter）と `remark-md-content` の `schemas`（本文構成）で、移行する文書の glob を `v2` の schema へ付け替える。`schemaRules` は最初に一致した規則だけを使うため、旧文書が残る間は、限定的な `v2` の glob を先に置く。
 - VS Code 用の設定（`devcontainer` の scaffold が書く `yaml.schemas`）と、`$ref` で他の schema を指す schema も同じ版へ揃える。
 - SpecDojo 本体では、`src/`・`packages/docs-lint/src/`・`templates/` にある schema のパスの直書き（読み込む schema と、生成する YAML の modeline）と、`package.json` の `validate:schema:*` も対象にする。`"schemas", "v1"` のようにパスを分けて組み立てる箇所も探す。
-- 利用者側の書き替えは、機械的に直せるものは配布物の `dist/migrations/` に置く移行の道具で行い、できないものは移行のお知らせの `steps` に書く。道具は利用者が自分で流す。
+- 利用者側の書き替えは、機械的に直せるものは配布物の `dist/migrations/` に置く移行の道具で行い、できないものは移行のお知らせの `steps` に書く。実行可能な段はお知らせの `run` に、設定のキー操作は `edit_config` に、人が行う段は `manual` に書き、更新の道具 `@specdojo/update` が計画として扱えるようにする。
 
-### 3.5. 移行のお知らせと `specdojo update`
+### 3.5. 移行のお知らせと更新の道具
 
 お知らせの項目と条件の形は [notice.schema.yaml](../../../specdojo/schemas/v1/notice.schema.yaml)、表示と起票の動きは [[specdojo:command-reference|CLIコマンドリファレンス]] の `移行のお知らせ（notice）` を正本とする。
 
@@ -73,8 +73,9 @@ Schema Versioning Standard
 - `applies_when` には、`v1` を参照しうるファイルがあることを、置き場や名前の条件（`dir_has_files`・`files_match` など）で書く。条件はファイルの中身を判定できないため、`v1` の参照が実際に残っているかは `steps` で確かめさせる。
 - `versions.min` は `v2` を同梱する版、`versions.below` は `v1` の同梱をやめる版にする。やめる版が決まるまでは `versions.below` を書かず、`v1` を同梱する間はお知らせを打ち切らない。
 - `steps` は、対象と件数を確かめる手順（移行の道具は `--dry-run`）、書き替え、確認の順に書く。`verification` には移行後に通す検査（`validate:schema`・`exec validate`・lint）を書く。
-- 新しい版を入れると古い版でしかできない手順が残るとき（新しい版が設定を読めなくなるなど）は、お知らせに `before_update: true` を付ける。`specdojo update` は、このお知らせが当てはまる間は新しい版を入れる前に止まり、手順を示す。
-- `specdojo update` と `specdojo doctor` は該当するお知らせを示すだけで、移行の道具を実行しない。
+- 新しい版を入れると古い版でしかできない手順が残るときは、`run` に `when: before_install` と `version: installed` を指定する。設定の書き換えは `edit_config`、新しい版で流す段は `when: after_install` と `version: target`、人が行う作業は `manual` として、実行順を明示する。
+- `@specdojo/update` は計画を示して確認後に段を流す。`--dry-run` は表示だけ、`--yes` は確認を省くが人が行う段では止まる。文字列の段は手作業として扱い、`before_update: true` がある場合は導入前、それ以外は導入後に示す。
+- 0.18.x 以前からの更新は `npx @specdojo/update` を使う。0.19.0 以降の `specdojo update` は道具へ委譲する。`notice list`・`notice apply`・`doctor` は表示・起票を担い、移行のコマンドは実行しない。
 
 ## 4. 禁止事項
 
