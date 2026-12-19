@@ -1715,7 +1715,7 @@ specdojo exec worktree prune --project prj-0001
 | `build`               | 設定に応じた生成物を順に再生成する          | `specdojo build --project prj-0001`                |
 | `build --only <区分>` | 指定した区分だけを生成する                  | `specdojo build --only catalog --project prj-0001` |
 
-`build` は `exec refresh` → catalog → register → yaml-pages → dashboard → index の順に、設定された段を実行します。`--project` を省略した場合、register は登録簿を持つ全 project を対象にします。`--only` で選んだ区分では、その段だけを実行し、前提となる生成物を自動生成しません。失敗すると後続の段を止め、終了コード 1 を返します。
+`build` は `exec refresh` → catalog → register → yaml-pages → dashboard → index の順に、設定された段を実行します。`--project` を省略した場合、register は登録簿を持つ全 project を対象にします。ただし、今の作業ツリーに `project_register_path` のフォルダがない project は、register 段の省略を理由とともに 1 行で表示して続行します（`--only register`・`--dry-run`・`--skip-fresh` でも同様）。`--project <id>` を明示した場合は、フォルダがなければ `register scaffold` を案内し、終了コード 1 で停止します。`--only` で選んだ区分では、その段だけを実行し、前提となる生成物を自動生成しません。失敗すると後続の段を止め、終了コード 1 を返します。
 
 | `--only` の区分 | 生成内容                                     | 固有オプション                                                                       |
 | --------------- | -------------------------------------------- | ------------------------------------------------------------------------------------ |
