@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { formatNoticeList } from "../../../src/notice/command.js";
 import { noticeDoctorChecks } from "../../../src/doctor/doctor.js";
 import {
   beforeUpdateNotices,
@@ -162,6 +163,44 @@ describe("noticeStepText", () => {
     expect(noticeStepText({ when: "after_install", manual: "commit する。" })).toBe(
       "[入れた後・人が行う] commit する。",
     );
+  });
+
+  it("keeps mixed step forms readable in list, apply, and doctor", () => {
+    const mixed: Notice = {
+      ...notice,
+      steps: [
+        "手で確かめる。",
+        {
+          when: "before_install",
+          version: "installed",
+          run: ["register", "build", "--project", "{project_id}"],
+        },
+        { when: "before_install", edit_config: [{ move: { from: "old.key", to: "new.key" } }] },
+        { when: "after_install", manual: "commit を確かめる。" },
+      ],
+    };
+    write("docs/prj-0001/execution/exec/plans/a.md", "plan\n");
+    const evaluations = evaluateNotices([mixed], [project()], "0.14.0");
+    expect(formatNoticeList(evaluations, false)).toContain("sample-move");
+    expect(noticeDoctorChecks(evaluations)).toEqual([
+      expect.objectContaining({ detail: "sample-move: 古い置き場を移す", status: "warn" }),
+    ]);
+    const sections = noticeBatchItem(mixed, project(), "0.14.0").sections as Record<string, string>;
+    const rendered = formatBeforeUpdateNotices(
+      [{ project: project(), notice: mixed }],
+      "0.13.0",
+      "0.14.0",
+    );
+    for (const text of [
+      "手で確かめる。",
+      "npx specdojo register build --project prj-0001",
+      "`old.key` → `new.key`",
+      "commit を確かめる。",
+    ]) {
+      expect(sections["作業内容"]).toContain(text);
+      expect(rendered).toContain(text);
+    }
+    expect(sections["作業内容"]).not.toContain("[object Object]");
   });
 
   it("reads the bundled register_sync notice in the step form", () => {

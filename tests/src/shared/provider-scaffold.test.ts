@@ -102,6 +102,7 @@ const DISTRIBUTED_SKILLS = [
   "specdojo-criteria-writing",
   "specdojo-exec-in-session",
   "specdojo-exec-recover",
+  "specdojo-joining",
   "specdojo-onboarding",
 ];
 

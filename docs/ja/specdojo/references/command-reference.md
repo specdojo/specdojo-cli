@@ -2240,67 +2240,48 @@ CLI は人の承認を代行しません。オーケストレーターでは、[
 
 ## 18. update
 
-`specdojo update` は、利用リポジトリの SpecDojo の版を上げ、上げた後の手直しを案内します。次の順に進めます。
+`specdojo update` は `npx --yes @specdojo/update@latest` に引数をそのまま渡します。更新の手順は独立した道具の最新版が担います。`--files-only` を付けたときだけ本体で配った写しを確かめます。
 
-1. `node_modules` に入っている `specdojo` の版と、上げる先の版を比べて示します。同じ版か、上げる先が古いとき、`--files-only` のときは版の更新を飛ばし、手順 5 から行います。
-2. 上げる先の版のパッケージを一時ディレクトリへ取り出し、その `CHANGELOG.md` から、今の版より新しく上げる先の版までの節を古い順に示します。設定ファイル（`specdojo.config.json`・`exec-defaults.yaml`・`agent-members.yaml` など）に触れる行は、手で見直す点として別に示します。設定ファイルは書き換えません。
-3. 上げる先の版の移行のお知らせのうち、古い版のうちに済ませるもの（`before_update: true`）が設定の project に当てはまるときは、新しい版を入れずに止まります（「入れる前の移行の確かめ」）。
-4. lockfile（`pnpm-lock.yaml`・`yarn.lock`・`package-lock.json`）から package manager を決めて更新します。lockfile が無いときは npm を使います。`package.json` の版の指定の形（`^`・`~`・固定）は保ちます。`@specdojo/docs-lint`・`@specdojo/docs-site` は、`package.json` にあるときだけ同じ回で npm の `latest` へ上げます。
-5. `config scaffold` で配ったファイル（skill・agent 定義・rules など）を、使っている provider の分だけ、上げる先の版の原本と比べます。あわせて、`init` と `config scaffold` が設定から生成して配る `lefthook.yml`・`.github/workflows/specdojo-checks.yml`・`.devcontainer/` 配下のファイル（`devcontainer.json`・`post-create.sh` など）と、lefthook と一緒に配る hook の入口のファイル（`tools/install-lefthook.mjs`・`tools/specdojo-pre-commit.mjs`・`tools/specdojo-pre-push.mjs`・`tools/specdojo-evidence-scan.mjs`）も、利用リポジトリの設定から上げる先の版で生成し直して（入口のファイルは原本を取り出して）比べます。違うファイルと、新しい版で増えたファイルが手直しの候補になります。
-6. 上げる先の版の移行のお知らせのうち、設定の project に当てはまるものを示し（「移行のお知らせ（notice）」）、最後に更新の後にすべきことを `Next steps:` としてまとめて示します。
+0.18.x 以前から上げる最初の 1 回は、道具を直接呼んでください。古い版の `specdojo update` は道具へ委譲しません。
 
 ```bash
+npx @specdojo/update --dry-run
+npx @specdojo/update
+# 0.19.0 以降
 npx specdojo update --dry-run
-npx specdojo update
-npx specdojo update --to 0.10.0
-npx specdojo update --to ../specdojo-0.10.0.tgz --no-interactive
+npx specdojo update --to 0.19.0 --yes
+npx specdojo update --to ../specdojo-0.19.0.tgz
+```
+
+| 道具へ渡すオプション | 用途                                                    |
+| -------------------- | ------------------------------------------------------- |
+| `--to <spec>`        | 上げる先の版・dist-tag・tarball のパス。既定は `latest` |
+| `--dry-run`          | 計画だけを示し、コマンドの実行も書き換えもしない        |
+| `--yes`, `-y`        | 計画を流す確認を省く。人が行う段では止まる              |
+| `--done <id>`        | 済ませた人が行う段を指定する。繰り返し指定できる        |
+
+道具は版の比較、CHANGELOG の表示、お知らせに基づく計画の提示と確認を行い、入れる前の段（古い版のコマンド・人が行う作業）、設定の書き換え、導入、入れた後の段、配った写しの確かめの順に進めます。package manager は lockfile から決め、版指定の形を保ちます。宣言済みの `@specdojo/docs-lint`・`@specdojo/docs-site` も更新します。`git commit`・`git push` は行いません。
+
+終了コードは道具の値（0: 完了、1: 失敗、2: 人が行う段や確認待ちで停止）を返します。ネットワーク障害などで道具を取得・起動できないときは、理由と手で流すコマンドを示して終了コード 1 で止まります。
+
+### 18.1. 配った写しだけを確かめる
+
+```bash
 npx specdojo update --files-only
+npx specdojo update --files-only --dry-run --no-interactive
 npx specdojo update --files-only --apply-unmodified
 ```
 
-`update` を持たない版（0.9.2 まで）が入っているリポジトリでは、`npx specdojo update` が `unknown command 'update'` で止まります。この版から上げる最初の 1 回は、`update` を持つ版を npx に取りに行かせて呼びます。2 回目からは `npx specdojo update` で呼べます。
+この処理は npm に問い合わせず、入っている版の原本と配布物を比べます。`--to` とは併用できません。
 
-```bash
-npx specdojo@latest update
-npx specdojo@<版> update
-```
-
-| オプション           | 用途                                                                                                                     |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `--to <spec>`        | 上げる先の版・範囲・tag、または tarball のパス。省くと npm の `latest`                                                   |
-| `--dry-run`          | 何も書き換えず、実行するはずの更新のコマンドと手直しの候補を示す                                                         |
-| `--no-interactive`   | 手直しを聞かず、候補と、配布物ごとの上書きコマンド（`config scaffold --provider <name> --force` など）の案内だけを出す   |
-| `--files-only`       | 版を上げず、npm にも問い合わせず、入っている版の原本と配ったファイルだけを比べる。`--to` とは併用できない                |
-| `--apply-unmodified` | 配ったまま手を加えていない写しは聞かずに更新する。手を加えた写しと由来の分からない写しは、これまでどおり聞くか一覧に出す |
-
-- 手直しは候補ごとに、差分と関係する `CHANGELOG.md` の行を示し、`y`（適用する）・`n`（飛ばす）・`a`（残り全部に適用する）を聞きます。何も入力しないときは飛ばします。手を加えた写しは、そのことを示してから聞きます。
-- stdin が TTY でないときと `--no-interactive` のときは、何も書き換えず一覧だけを出します。`--apply-unmodified` を付けたときだけ、手を加えていない写しを書き換えます。手を加えた写しを聞かずに上書きするオプションはありません。
-- 前の版にもあったのに利用リポジトリに無いファイルと、配った写しの記録にあるのに無いファイルは、利用者が消したものとして候補にしません。
-- `lefthook.yml`・workflow・`.devcontainer/` は、そのファイル（`.devcontainer/` は `devcontainer.json`）が利用リポジトリにあるときだけ比べます。原本のファイルが無く設定から生成するため、`.specdojo/specdojo.config.json` と既存のファイルから生成の条件（`lefthook.yml` の `--protect-main`、`.devcontainer/` の preset・provider・editor・tmux など）を読み取って、前の版と上げる先の版のそれぞれで生成し、今のファイルと比べます。配った写しの記録が無いときは、前の版の生成結果のままなら「手で直していない」、違えば「手で直した」として分け、手で直したものは尋ねても既定では上書きしません。
-- 生成の条件を読み取れない配布物（設定ファイルが無い、`devcontainer.json` を読めないなど）は比べず、理由を付けて「比べなかった配布物」として示します。
-- `.vscode/extensions.json` は利用者の内容と混ぜて書くため、比べません。
-- tarball から入れると、`package.json` には版の範囲ではなく tarball のパスが記録されます。
-- `git commit` と `git push` はしません。終わりに変わったファイルの一覧を示すので、確かめてから commit してください。
-- `Next steps:` には、当てはまるものだけを並べます。版を上げたときはオーケストレーターと動いている `exec run`・`exec queue run`・routine を再起動すること、移行のお知らせが出たときは `notice apply` で todo として起票すること、手で見直す設定があるときはその見直し、配ったファイルの確かめの結果（更新した数、残した数と由来ごとの内訳）、比べなかった配布物があるときは手で比べることです。
-
-### 18.1. 入れる前の移行の確かめ
-
-移行のお知らせに `before_update: true` が付いていると、`update` は新しい版を入れる前にそのお知らせを評価します。上げる先の版でお知らせの版の範囲に入り（今の版では範囲の外）、設定の project に当てはまるときは、お知らせの説明・手順・確かめ方を project ごとに示し、何も入れずに終了コード 1 で止まります。`--dry-run` でも同じ所で止まります。
-
-- 起票済みでも、当てはまる（移行を終えていない）間は止まります。手順を終えて当てはまらなくなると、もう一度の `npx specdojo update` が先へ進みます。
-- 何も入れていないため、戻す作業は要りません。別の手段で既に新しい版を入れていたときに戻すコマンド（例: `npm install --save-dev specdojo@^0.18.0`）を、止まったときに示します。
-- 設定が検査で止まるとき（`register_sync` が残っているなど）も、検査せずに読んだ設定で判定します。
-- 確かめるのは、動いている `update` です。`before_update` を知らない版（0.18.0 まで）の `update` は確かめません。0.18.0 から上げるときは、`npx specdojo@0.19.0 update --dry-run` のように上げる先の版の `update` を npx で呼ぶと、入れる前に確かめられます。
-
-| お知らせの ID                | `before_update` | 理由                                                                                                                             |
-| ---------------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `register-sync-removal-0-19` | `true`          | 古いブランチの記帳の取り込み（`register branch-push`・`register branch-merge`）は `register_sync` を読める 0.18.x でしかできない |
-| `legacy-agent-settings-0-19` | 付けない        | 設定を `.specdojo/exec-defaults.yaml` へ移す作業は 0.19.0 を入れた後でもでき、`doctor` の `agent settings` の行が案内する        |
-| `records-migration-0-15`     | 付けない        | 移行の道具（`migrate-records.js`）は新しい版に入っている                                                                         |
+- 対象は使用中の provider の agent 定義・skill・rules と、既存の `lefthook.yml`・workflow・`.devcontainer/` および hook の入口です。生成する配布物は利用リポジトリの設定を使い、条件を読めないものは理由を示して比較を省きます。利用者の内容と混ぜる `.vscode/extensions.json` は比べません。
+- 対話では差分を示し、`y`（適用）・`n`（省略）・`a`（残りすべて適用）を聞きます。既定は省略です。TTY でないときと `--no-interactive` は一覧を示します。
+- `--apply-unmodified` は記録上、配ったままの写しだけを聞かずに更新します。手を加えた写しと由来の分からない写しは対話か一覧に残します。`--dry-run` は記録を含め何も書き換えません。
+- 最後に変更ファイル、配布物の残りと由来の内訳、手で比べる対象、該当する移行のお知らせを示します。
 
 ### 18.2. 配った写しの記録
 
-`init`・`config scaffold`（`--provider`・`--lefthook`・`--github-actions`）・`devcontainer scaffold`・`update` は、配ったファイルのパスと中身の SHA-256 と配った版を `.specdojo/distributed-files.json` に記録します。記録はリポジトリに commit し、別の clone でも同じ判定になるようにします。
+`init`・`config scaffold`（`--provider`・`--lefthook`・`--github-actions`）・`devcontainer scaffold`・`update --files-only` は、配ったファイルのパスと中身の SHA-256 と配った版を `.specdojo/distributed-files.json` に記録します。記録はリポジトリに commit し、別の clone でも同じ判定になるようにします。
 
 ```json
 {
@@ -2316,7 +2297,7 @@ npx specdojo@<版> update
 
 - 記録するのは、配ったファイルと、配る中身と同じ中身の既存のファイルだけです。配る中身と違う既存のファイルは、手を加えたかが分からないため記録しません。`.vscode/extensions.json` は利用者の内容と混ぜて書くため記録しません。
 - `update` と `doctor` は、今の中身が記録のハッシュと同じなら「配ったまま手を加えていない写し」、違えば「手を加えた写し」とします。記録は、前の版の原本との比べ方より優先します。このため、同じ版のまま（`--files-only`）でも見分けられます。
-- 記録の無いファイルは、これまでどおり、版を上げるときは前の版の原本と比べ、同じ版では由来の分からない写し（`unknown`）として扱います。記録の無い既存のリポジトリは、次の `update` で記録を作ります。上げる先の版と同じ中身の写しは上げる先の版で、前の版の原本のままと分かった写しは前の版で記録します。
+- 版を上げる前の写しの記録は更新の道具が扱い、最後の `update --files-only` が新しい版と同じ中身の写しを記録します。`--files-only` だけで比べる場合、記録の無い差分は由来の分からない写し（`unknown`）として扱います。
 - 中身が同じまま書き直しても、記録の版は最初に配った版のまま変えません。
 
 ### 18.3. 移行のお知らせ（notice）
