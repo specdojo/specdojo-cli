@@ -1,0 +1,33 @@
+{
+  "name": "@specdojo/update",
+  "version": "0.1.0",
+  "description": "Updates SpecDojo in a repository: plans and runs the migrations of the target version, then installs it.",
+  "license": "MIT",
+  "author": "naoji3x",
+  "private": false,
+  "type": "module",
+  "bin": {
+    "specdojo-update": "bin/specdojo-update.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/specdojo/specdojo-cli.git",
+    "directory": "packages/update"
+  },
+  "homepage": "https://github.com/specdojo/specdojo-cli/tree/develop/packages/update#readme",
+  "bugs": {
+    "url": "https://github.com/specdojo/specdojo-cli/issues"
+  },
+  "engines": {
+    "node": ">=22.17"
+  },
+  "dependencies": {
+    "js-yaml": "^5.4.3"
+  }
+}

@@ -4,6 +4,7 @@
 /node_modules
 /packages/docs-site/node_modules/
 /packages/docs-lint/node_modules/
+/packages/update/node_modules/
 /packages/docs-lint/.tsbuild/
 
 # testing

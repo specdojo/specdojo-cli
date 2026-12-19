@@ -4,7 +4,10 @@ description: >-
   A migration notice shipped in the npm package under templates/notices/<id>.yaml.
   `specdojo doctor` and `specdojo update` show the notices that apply to each project, and
   `specdojo notice apply` files them as todo items in the project's register.
-  Conditions are declarative only; a notice never runs a command in the user's environment.
+  Conditions are declarative only. Only the updater `@specdojo/update` carries out steps, and only
+  after showing the plan and getting confirmation: a `run` step runs a specdojo subcommand (never a
+  shell), an `edit_config` step applies the listed key operations, and a `manual` step is shown
+  and never run.
 type: object
 additionalProperties: false
 required: [id, title, versions, applies_when, summary, steps, verification, todo]
@@ -36,6 +39,8 @@ properties:
       range at the target version (and not at the installed one) and applies to a project,
       `specdojo update` stops before installing the target version and shows the steps.
       It stops even after the notice is filed, as long as the conditions still apply.
+      @specdojo/update runs the notice's `before_install` steps with the installed version instead,
+      and stops when the installed version is already in the notice's range.
     type: boolean
   applies_when:
     $ref: "#/$defs/conditionGroup"
@@ -44,12 +49,19 @@ properties:
     type: string
     minLength: 1
   steps:
-    description: What to do. Becomes the work table of the filed ticket.
+    description: >-
+      What to do, in order. Becomes the work table of the filed ticket. A string is a `manual`
+      step (the form before @specdojo/update): it runs before installing when the notice is
+      `before_update`, and after installing otherwise. @specdojo/update runs the steps of all
+      notices in phases: `before_install` run and manual steps, then the `edit_config` steps, then
+      the install, then the `after_install` steps.
     type: array
     minItems: 1
     items:
-      type: string
-      minLength: 1
+      oneOf:
+        - type: string
+          minLength: 1
+        - $ref: "#/$defs/step"
   verification:
     description: How to confirm completion. Appended to the completion criteria of the filed ticket.
     type: array
@@ -78,6 +90,122 @@ properties:
           type: string
           minLength: 1
 $defs:
+  step:
+    description: >-
+      One step of the migration. `when` is the phase (`before_install` runs with the installed
+      version, before the new one is installed; `after_install` runs after it). `version` names the
+      specdojo version a `run` step runs with: `installed` for `before_install` and `target` for
+      `after_install`. Each step has exactly one of `run`, `edit_config` and `manual`. Text and
+      arguments may use `{project_id}`, `{base_path}`, `{execution_path}` and
+      `{project_register_path}`.
+    type: object
+    additionalProperties: false
+    required: [when]
+    properties:
+      when:
+        enum: [before_install, after_install]
+      version:
+        enum: [installed, target]
+      description:
+        description: What the step does. Shown in the plan and in the filed ticket.
+        type: string
+        minLength: 1
+      run:
+        description: >-
+          Arguments of a specdojo subcommand, run with the specdojo of `version` in the repository
+          (for example [register, branch-merge, --project, "{project_id}"]). Never run through a
+          shell. Write steps that can be run again: a stopped update runs the steps again.
+        type: array
+        minItems: 1
+        items:
+          type: string
+          minLength: 1
+      edit_config:
+        description: >-
+          Operations on the project's entry in .specdojo/specdojo.config.json, applied in order
+          to the whole file in memory and written once when every operation succeeds. Runs after
+          every `before_install` run and manual step, right before installing.
+        type: array
+        minItems: 1
+        items:
+          $ref: "#/$defs/configOperation"
+      manual:
+        description: >-
+          A step a person does (agreeing on a time with others, creating and pushing branches).
+          Shown and never run; the update stops before it until it is confirmed as done.
+        type: string
+        minLength: 1
+    oneOf:
+      - required: [run]
+      - required: [edit_config]
+      - required: [manual]
+    allOf:
+      - if:
+          required: [run]
+        then:
+          required: [version]
+      - if:
+          required: [edit_config]
+        then:
+          properties:
+            when:
+              const: before_install
+          not:
+            required: [version]
+      - if:
+          required: [version]
+          properties:
+            when:
+              const: before_install
+        then:
+          properties:
+            version:
+              const: installed
+      - if:
+          required: [version]
+          properties:
+            when:
+              const: after_install
+        then:
+          properties:
+            version:
+              const: target
+  configOperation:
+    description: >-
+      One operation on a key of the project's entry. `move` and `copy` skip a missing source and
+      stop when the destination holds a different value; missing parent objects are created.
+      `delete` removes the key if present. `require_missing` stops the whole edit (nothing is
+      written) when the key is present, with `message` telling what to do by hand.
+    type: object
+    minProperties: 1
+    maxProperties: 1
+    additionalProperties: false
+    properties:
+      move:
+        $ref: "#/$defs/keyPair"
+      copy:
+        $ref: "#/$defs/keyPair"
+      delete:
+        $ref: "#/$defs/configKey"
+      require_missing:
+        type: object
+        additionalProperties: false
+        required: [key, message]
+        properties:
+          key:
+            $ref: "#/$defs/configKey"
+          message:
+            type: string
+            minLength: 1
+  keyPair:
+    type: object
+    additionalProperties: false
+    required: [from, to]
+    properties:
+      from:
+        $ref: "#/$defs/configKey"
+      to:
+        $ref: "#/$defs/configKey"
   repoPath:
     description: >-
       Repository-relative path with `/` separators. `{base_path}`, `{execution_path}`,
