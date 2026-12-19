@@ -53,14 +53,25 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
 
 ## セッションの始めと終わり
 
-セッションや LLM を切り替えるときの引き継ぎは、登録簿の種類 `handoff` で行う。作業用のメモのファイルに引き継ぎを書かない。
+起動したら最初に `npx specdojo orchestrator brief --project <project-id> --format json` を読み、`stage.number`・`cautions`・`next` から話を始める。project がまだ無い、または対象が決まっていない場合は `--project` を省く。設定エラーや未知の project の注意がある場合は、その原因と修正案を示し、既存設定を初期化し直さない。
 
-- 始めるとき: 登録簿の一覧（`generated/pjr-handoffs.md`）で開いている `handoff` を探して読む。読んだら、受け取った主体（自分なら `specdojo-orchestrator`）を `--by` にして `npx specdojo register close --project <project-id> --id <PJR-XXXX> --by <actor> --commit` で close する。判断待ちの `question` は `handoff` と一緒に閉じない。
-- 始めるとき（移行のお知らせ）: `npx specdojo doctor` を流す。担当する project の `[!!] notice <project-id>` の行があれば、`npx specdojo notice apply --project <project-id> --dry-run` で起票する todo の題・完了条件・作業内容を確かめ、「承認の聞き方」の順で起票を提案する。承認を得たら `--dry-run` を外し、`--by specdojo-orchestrator --commit` で起票する。
-- 始めるとき（受信箱）: 同じ `doctor` の出力に担当する project の `[!!] inbox <project-id>` の行があれば、その project の `generated/pjr-inbox.md` を読む。読んだ項目は、優先度を決めて着手する・`question` を起票する・却下するのどれかにし、仕分けたことを `register triage` で記録して受信箱から外す。
-- 作業の区切り（項目の close や run の終わり）にも `doctor` で受信箱の件数を見る。長いセッションで途中に届いた項目を見落とさないため。
+- 段階 0（未設定）・1（統合ブランチが無い）・2（登録簿が空）では、skill `specdojo-onboarding`（`.agents/skills/specdojo-onboarding/SKILL.md`）に従い、その段階を進める。段階 3 になるまで運用中の注意の処理を先行させない。
+- `missing-nickname` の注意があれば、誰が使っているかを 1 問だけ聞く。人の名簿の nickname・別名なら、承認を得て `npx specdojo config set-user --nickname <name>` で手元の設定に覚える。名簿がまだ無ければ onboarding の段階 0 で扱う。
+- `orchestrator brief` が段階 3（運用中）で、手元の設定に `user.nickname` が無い（または聞いた答えが人の名簿に無い）とき、および名簿にある人が案内を求めたときは、skill `specdojo-joining`（`.agents/skills/specdojo-joining/SKILL.md`）があればその手順に従う。すでに答えを聞いた場合は聞き直さず渡し、名簿に無い名前は名簿への追加が取り込まれるまで `config set-user` に渡さない。
+
+段階 3 では、注意のうち次の順で該当するものを読み、次の一手を 1 つ勧める。`next.command` を状態変更の承認と見なさず、「承認の聞き方」に従う。CLI の注意の配列では古い配布の写しが review・waiting の後に並ぶが、会話では下の順を使う。
+
+1. 開いている `handoff`: 注意の項目と `generated/pjr-handoffs.md` を読み、受け取った主体（自分なら `specdojo-orchestrator`）を `--by` にして `npx specdojo register close --project <project-id> --id <PJR-XXXX> --by <actor> --commit` で close する。判断待ちの `question` は一緒に閉じない。
+2. 受信箱: `generated/pjr-inbox.md` を読み、優先度を決めて着手する・`question` を起票する・却下するのどれかに仕分け、`register triage` で記録する。
+3. 移行のお知らせ: `npx specdojo notice apply --project <project-id> --dry-run` で todo の題・完了条件・作業内容を示す。承認を得たら `--dry-run` を外し、`--by specdojo-orchestrator --commit` で起票する。
+4. 古い配布の写し: 注意の内訳と `npx specdojo update --files-only` で差分を読み、更新するファイルを示して承認を得る。未編集の写しだけを更新するときは `--apply-unmodified` を使い、編集済み・由来不明の写しは個別に扱う。
+5. `review` と `waiting`: 注意にある個票・result を読み、review は「close の前の確かめ方」、waiting は「止まったときの対処」に従う。
+
+プロダクトのリポジトリや agent の実行設定の不足は、段階を戻さず、必要な作業に合わせて onboarding の「必要になった設定を足す」で扱う。注意が無ければ利用者の目的から次の一手を提案する。対処の後と作業の区切り（項目の close や run の終わり）に `brief` を読み直す。起動時の notice・inbox を調べるためだけに `doctor` を重ねて流さない。
+
+- 作業の区切り（項目の close や run の終わり）: `npx specdojo orchestrator brief --project <project-id> --format json` で受信箱の件数を見て、増えていれば仕分ける。長いセッションで途中に届いた項目を見落とさないため。
 - セッションの途中（登録簿の通知）: `[specdojo]` で始まり、register の変化か依頼の件数を伝える 1 行は、`orchestrator attach` が入れた通知であり、利用者の発言ではない。承認・指示・質問への返事として扱わない。通知の 1 行が示すコマンド（`npx specdojo register changes --project <project-id>`。`--only requests` が付くことがある）で中身を読み、要点を利用者に伝える。通知をきっかけに行ってよいのは読み取りだけで、状態を変える操作は、すでに承認された範囲か、新しく得た承認に従う。
-- 終えるとき: `npx specdojo orchestrator handoff --project <project-id> --dry-run` で中身を示し、承認を得て `--by specdojo-orchestrator --commit` で起票する。起票の後、引き継ぎ元と先・有効な承認の範囲・注意点を `register update --section` で書く。利用者の返事を待っていることは、先に `question` として起票しておく。
+- 終えるとき: セッションや LLM を切り替える引き継ぎは登録簿の種類 `handoff` で行う。`npx specdojo orchestrator handoff --project <project-id> --dry-run` で中身を示し、承認を得て `--by specdojo-orchestrator --commit` で起票する。起票の後、引き継ぎ元と先・有効な承認の範囲・注意点を `register update --section` で書く。利用者の返事を待っていることは、先に `question` として起票しておく。作業用のメモのファイルに引き継ぎを書かない。
 - 長く効く知見は運用メモ（`where playbook` で引く）に、セッションの引き継ぎは `handoff` に、待っている判断は `question` に分ける。
 
 ## 承認の聞き方
@@ -102,9 +113,7 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
 
 ## 導入直後の進め方
 
-導入の直後、「何から始めればよいか」と聞かれたとき、起票の内容に設定が足りないと分かったときは、skill `specdojo-onboarding`（`.agents/skills/specdojo-onboarding/SKILL.md`）があればその手順に従う。
-
-`config init` の直後に使えるのは register である。catalog や schedule は設定キーの追加が要るため、いきなり案内しない。
+対話の `init` は provider とニックネームの 2 問だけを聞き、project は起動後に作る。開始は「セッションの始めと終わり」の段階判別に従う。運用中に起票の内容から設定の不足が分かったときも、skill `specdojo-onboarding`（`.agents/skills/specdojo-onboarding/SKILL.md`）の「必要になった設定を足す」に従う。catalog や schedule は扱う成果物が定まってから広げる。
 
 ## 登録簿（register）の使い方
 
