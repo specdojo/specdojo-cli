@@ -1999,6 +1999,8 @@ specdojo orchestrator brief --project prj-0001 --format json
 | `missing-repo`          | `repos` に宣言したプロダクトのリポジトリの `path` が無い（リポジトリごとに 1 件）                          | `config show`                                                              |
 | `missing-exec-settings` | agent の実行の設定（`run.exec_defaults`、既定 `.specdojo/exec-defaults.yaml`・`agent_members_path`）が無い | `init --exec --provider <name>`                                            |
 
+`user.nickname` は、人の名簿（`members_path`）がまだ無い間は保存済みの値を使い、`missing-nickname` にしません。名簿が存在する場合は、人の nickname・別名と照合します。
+
 `--format json` の形は `docs/specdojo/schemas/v1/orchestrator-brief.schema.yaml` が正本です。`version`（`1`）、`project`（対象の project、決まらなければ `null`）、`stage`（`number`・`key`・`label`）、`cautions`（`kind`・`message`・`command`、件数のある注意は `count`、項目を指す注意は `items` の `id`・`title`）、`next`（`source` が `stage` か `caution`、注意から選んだときは `kind`、`message`・`command`）を持ちます。
 
 ```json

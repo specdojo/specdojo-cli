@@ -5,10 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { load } from "js-yaml";
 import { Command } from "commander";
 import { registerInitCommand } from "../../../src/commands/init.js";
+import { registerConfigCommands } from "../../../src/commands/config.js";
 import { collectInitAnswers, runInit, type InitPrompter } from "../../../src/init/init.js";
 import { loadExecDefaultsConfig, resolveMemberCommand } from "../../../src/exec/agent-config.js";
 import {
   loadMemberRoster,
+  loadConfig,
   resolveAgentMember,
   type SpecDojoConfig,
 } from "../../../src/shared/specdojo-config.js";
@@ -31,6 +33,38 @@ function createRepo(prefix: string): string {
   );
   return repo;
 }
+
+it("config init creates the first human member from the saved local nickname", async () => {
+  const repo = createRepo("specdojo-init-saved-user-");
+  try {
+    process.chdir(repo);
+    vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    mkdirSync(join(repo, ".specdojo"));
+    writeFileSync(
+      join(repo, ".specdojo/specdojo.config.json"),
+      JSON.stringify({ version: 1, projects: {} }),
+    );
+    writeFileSync(
+      join(repo, ".specdojo/specdojo.local.config.json"),
+      JSON.stringify({ version: 1, user: { nickname: "alice" } }),
+    );
+    const program = new Command();
+    registerConfigCommands(program);
+    await program.parseAsync(["config", "init", "--project", "prj-1234", "--name", "Example"], {
+      from: "user",
+    });
+
+    const loaded = loadConfig(repo);
+    const roster = loadMemberRoster(repo, loaded.config!.projects["prj-1234"]);
+    expect(roster?.members).toEqual([
+      expect.objectContaining({ nickname: "alice", type: "human" }),
+    ]);
+    expect(loaded.userNickname).toBe("alice");
+  } finally {
+    process.chdir(originalCwd);
+    rmSync(repo, { recursive: true, force: true });
+  }
+});
 
 describe("specdojo init environment patterns", () => {
   it.each([
