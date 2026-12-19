@@ -4,7 +4,10 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import {
   acquirePoolSlotSync,
   CrossProcessMutex,
+  delay,
+  LOCK_POLL_MS,
   releaseLock,
+  tryAcquirePoolSlot,
   type LockHandle,
   type SyncWaitOptions,
 } from "./cross-process-lock.js";
@@ -22,14 +25,13 @@ import {
 import { resolveWorktreeBase, SYNC_WORKTREE_DIRNAME } from "./worktree-base.js";
 
 /**
- * A dedicated branch that publishes bookkeeping. `kind` is `legacy` for `register_sync`, where
- * one branch carries both the register and the schedule events; `scope` lists the repo-relative
- * directories the branch may change.
+ * A dedicated branch that publishes bookkeeping. `scope` lists the repo-relative directories the
+ * branch may change.
  */
 export type RegisterBranchTarget = {
   repoRoot: string;
   projectId: string;
-  kind: SyncBranchKind | "legacy";
+  kind: SyncBranchKind;
   branch: string;
   remote: string;
   registerPath: string;
@@ -39,19 +41,16 @@ export type RegisterBranchTarget = {
 
 /**
  * Name and remote of the branch that carries the project's register tickets, or undefined when
- * neither `sync` nor `register_sync` is enabled. Pure: does not consult Git or validate names.
+ * `sync` is not enabled. Pure: does not consult Git or validate names.
  */
 export function registerSyncBranchName(
   projectId: string,
-  project: Pick<SpecDojoProjectConfig, "sync" | "register_sync">,
+  project: Pick<SpecDojoProjectConfig, "sync">,
 ): { branch: string; remote: string } | undefined {
   const sync = project.sync?.enabled ? project.sync : undefined;
-  const legacy = project.register_sync?.enabled ? project.register_sync : undefined;
-  if (!sync && !legacy) return undefined;
-  const remote = (sync ?? legacy)?.remote?.trim() || "origin";
-  const branch = sync
-    ? sync.branches?.register?.branch?.trim() || `project/${projectId}/sync/register`
-    : legacy?.branch?.trim() || `project/${projectId}/register`;
+  if (!sync) return undefined;
+  const remote = sync.remote?.trim() || "origin";
+  const branch = sync.branches?.register?.branch?.trim() || `project/${projectId}/sync/register`;
   return { branch, remote };
 }
 
@@ -64,22 +63,23 @@ function validatedBranch(repoRoot: string, setting: string, branch: string): str
 
 /**
  * Every sync branch of the project in intake order (register, exec-events, then routine), or an
- * empty array when neither `sync` nor `register_sync` is enabled.
+ * empty array when `sync` is not enabled. `repoRoot` selects a repository other than the current
+ * one.
  */
-export function resolveSyncBranchTargets(projectId: string): RegisterBranchTarget[] {
-  const repoRoot = specdojoRootDir();
+export function resolveSyncBranchTargets(
+  projectId: string,
+  repoRoot: string = specdojoRootDir(),
+): RegisterBranchTarget[] {
   const { config } = loadConfig(repoRoot);
   const project = config?.projects[projectId];
   const sync = project?.sync?.enabled ? project.sync : undefined;
-  const legacy = project?.register_sync?.enabled ? project.register_sync : undefined;
-  if (!project || (!sync && !legacy)) return [];
-  const setting = sync ? "sync" : "register_sync";
-  const remote = (sync ?? legacy)?.remote?.trim() || "origin";
+  if (!project || !sync) return [];
+  const remote = sync.remote?.trim() || "origin";
   // Only named remotes are accepted; never treat the setting as a URL or a Git option.
-  if (!/^(?!-)[^\s:]+$/.test(remote)) throw new Error(`Invalid ${setting}.remote: ${remote}`);
+  if (!/^(?!-)[^\s:]+$/.test(remote)) throw new Error(`Invalid sync.remote: ${remote}`);
   if (!gitOutput(repoRoot, ["remote"]).trim().split(/\r?\n/).includes(remote)) {
     throw new Error(
-      `Register remote ${remote} is not configured; add a named remote before enabling ${setting}.`,
+      `Register remote ${remote} is not configured; add a named remote before enabling sync.`,
     );
   }
   const registerSetting = getProjectRegisterPath(project);
@@ -91,17 +91,6 @@ export function resolveSyncBranchTargets(projectId: string): RegisterBranchTarge
   );
   const base = { repoRoot, projectId, remote, registerPath, eventsPath };
   const routineScope = routineRecordScope(repoRoot, getProjectExecutionPath(project));
-  if (!sync) {
-    const branch = registerSyncBranchName(projectId, project)!.branch;
-    return [
-      {
-        ...base,
-        kind: "legacy",
-        branch: validatedBranch(repoRoot, "register_sync.branch", branch),
-        scope: [registerPath, eventsPath],
-      },
-    ];
-  }
   const targets = SYNC_BRANCH_KINDS.map((kind): RegisterBranchTarget => {
     const configured = validatedBranch(
       repoRoot,
@@ -163,28 +152,24 @@ export function resolveRoutineLeaseTarget(projectId: string): RegisterBranchTarg
 }
 
 /** The branch that carries register tickets and events, or undefined when sync is disabled. */
-export function resolveRegisterBranchTarget(projectId: string): RegisterBranchTarget | undefined {
-  return resolveSyncBranchTargets(projectId).find(
-    (target) => target.kind === "register" || target.kind === "legacy",
-  );
+export function resolveRegisterBranchTarget(
+  projectId: string,
+  repoRoot?: string,
+): RegisterBranchTarget | undefined {
+  return resolveSyncBranchTargets(projectId, repoRoot).find((target) => target.kind === "register");
 }
 
 /** The branch that carries `execution/exec/events/`, or undefined when sync is disabled. */
 export function resolveExecEventsBranchTarget(projectId: string): RegisterBranchTarget | undefined {
-  return resolveSyncBranchTargets(projectId).find(
-    (target) => target.kind === "exec-events" || target.kind === "legacy",
-  );
+  return resolveSyncBranchTargets(projectId).find((target) => target.kind === "exec-events");
 }
 
-/**
- * The branch that carries daily routine reports, or undefined when `sync` is disabled.
- * The legacy `register_sync` has no routine branch; routines then write in the working tree.
- */
+/** The branch that carries daily routine reports, or undefined when `sync` is disabled. */
 export function resolveRoutineBranchTarget(projectId: string): RegisterBranchTarget | undefined {
   return resolveSyncBranchTargets(projectId).find((target) => target.kind === "routine");
 }
 
-/** The sync branch selected by kind; `legacy` targets answer for register and exec-events. */
+/** The sync branch selected by kind. */
 export function resolveSyncBranchTarget(
   projectId: string,
   kind: SyncBranchKind,
@@ -238,9 +223,8 @@ function branchStoragePaths(target: RegisterBranchTarget): {
     gitOutput(target.repoRoot, ["rev-parse", "--git-common-dir"]).trim(),
   );
   const key = createHash("sha256").update(target.branch).digest("hex").slice(0, 16);
-  // Legacy register_sync keeps its original place; sync branches live under specdojo/sync/<kind>.
-  const branchPath =
-    target.kind === "legacy" ? join("register", key) : join("sync", target.kind, key);
+  // Sync branches live under specdojo/sync/<kind>.
+  const branchPath = join("sync", target.kind, key);
   const storage = join(commonDir, "specdojo", branchPath);
   // Each branch has its own lock, so a register write no longer waits for the exec-events writes
   // of a run's integration (PJR-8AT2). The repository-wide lock is kept only for the short steps
@@ -372,6 +356,45 @@ export async function inRegisterBranchLock<T>(
   return branchMutex(target, storage.pool).runExclusive(() =>
     metadataMutex(storage.metadataPool).runExclusive(async () => operation()),
   );
+}
+
+/**
+ * Runs the short `operation` under the branch lock and the repository lock, so it cannot move a
+ * remote-tracking ref in the middle of a writer's fetch or pull. Returns false without running it
+ * when the locks stay busy for `timeoutMs` or `cancelled` becomes true. Never prints (the caller
+ * may share the terminal with a TUI), and never holds one lock while waiting for the other, so it
+ * does not block the writers.
+ */
+export async function tryInRegisterBranchLocks(
+  target: RegisterBranchTarget,
+  timeoutMs: number,
+  operation: () => Promise<void>,
+  cancelled: () => boolean = () => false,
+): Promise<boolean> {
+  const storage = branchStorage(target);
+  const owner = { actor: "SpecDojo", label: "register fetch" };
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    if (cancelled()) return false;
+    const branch = tryAcquirePoolSlot(storage.pool, 1, owner);
+    if (branch) {
+      try {
+        const metadata = tryAcquirePoolSlot(storage.metadataPool, 1, owner);
+        if (metadata) {
+          try {
+            await operation();
+            return true;
+          } finally {
+            releaseLock(metadata);
+          }
+        }
+      } finally {
+        releaseLock(branch);
+      }
+    }
+    if (Date.now() >= deadline) return false;
+    await delay(LOCK_POLL_MS);
+  }
 }
 
 function worktreeForBranch(target: RegisterBranchTarget): string | undefined {
@@ -538,8 +561,7 @@ export function pushRegisterBranch(
 
 /** The `register branch-push` command that publishes or recovers exactly this sync branch. */
 export function branchPushCommand(target: RegisterBranchTarget): string {
-  const sync = target.kind === "legacy" ? "" : ` --sync ${target.kind}`;
-  return `specdojo register branch-push --project ${target.projectId}${sync}`;
+  return `specdojo register branch-push --project ${target.projectId} --sync ${target.kind}`;
 }
 
 function recoveryError(target: RegisterBranchTarget, worktree: string, error: unknown): Error {

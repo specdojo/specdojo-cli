@@ -76,6 +76,8 @@ flowchart TD
 - プロダクトの接続先・統合方法・worktree の準備方法を合意し、利用者が承認した設定を SpecDojo 側の `develop` へ commit してから exec を開始します。設定を変更する手順は Quick Start と [[specdojo:specdojo-config-reference|設定リファレンス]] に従います。
 - 利用する agent と、プロダクトで実行できる検証・依存導入・ビルド手順を確認します。未導入のテストや CI は、準備作業を合意してから追加します。
 
+用途別ひな型は提供していないため、本ガイドは公式生成ツールや Unity Hub で作った通常のプロジェクトを使います。
+
 本ガイドの project ID `prj-0001` は例です。利用者の project ID に置き換えてください。コマンドは SpecDojo 側のリポジトリで実行し、`<…>` は作成済みの ID 等に置き換えます。
 
 <details>
@@ -108,12 +110,20 @@ flowchart TD
 
 各ケースでは、まず register に相談から生じた判断・調査・文書作成を記録します。継続的に管理する文書が増えたら、成果物カタログ（`dct-*.yaml`）に文書の ID・パス・完了条件を宣言し、strategy から schedule に展開します。仕様書が `ready` になっただけでは、Hero や API の実装タスクは生成されません。
 
-- **文書作成の経路**: カタログと `sch-strategy-<track>.yaml` を準備し、`build --only schedule --track <track>` で文書の作成・レビュー・確定を計画します。既に register で作成した文書の todo と同じ作業を重複して実行しないよう、対象と進捗を整理します。
+- **文書作成の経路**: 起点は track の epic です。子 todo の `catalog-planning` でカタログを、`strategy-planning` で `sch-strategy-<track>.yaml` を作ってから、`build --only schedule --track <track>` で文書の作成・レビュー・確定を計画します（手順は [[specdojo:quick-start-guide|Quick Start ガイド]] の「発展: epic から schedule へ展開する」）。既に register で作成した文書の todo と同じ作業を重複して実行しないよう、対象と進捗を整理します。
 - **実装の経路**: 確定した文書を入力に、宣言済みのプロダクトリポジトリの変更範囲・完了条件・検証方法を持つ todo を register に起票し、その採番結果を指定して実行します。
 
-成果物文書の ID は各文書の frontmatter を正本とします。`dct-*.yaml` はカタログのファイル名であり、UI 仕様書やデータモデル仕様書そのものの ID ではありません。以下に挙げる未作成文書の名前は作成候補です。
+各ケースの成果物一覧に添えた `uis` などは型の ID の接頭辞です。型の目的と内容は [[specdojo:deliverables-reference|成果物リファレンス]] で確認します。成果物文書の ID は各文書の frontmatter を正本とします。`dct-*.yaml` はカタログのファイル名であり、画面仕様やデータモデル仕様そのものの ID ではありません。以下に挙げる未作成文書の名前は作成候補です。
 
 起票後は、個票の完了条件に対象パス、受け入れ条件、実行する検証を具体化し、文書の参照先と担当・期限を確認してから実行します。依存する判断や準備が未完了なら先に解消します。
+
+実行した todo は `review` になります。差分・検証記録と成果物を確認して受け入れたら、次のコマンドで完了してから後続の todo へ進みます。
+
+```bash
+npx specdojo register close --project prj-0001 --id "<PJR-ID>" --conclusion "<受け入れ結果>" --commit
+```
+
+decision は起票だけで採択済みになりません。承認者・判断理由を個票に記録し、`register close --status decided --conclusion <結論>` で完了します（手順は [[specdojo:quick-start-guide|Quick Start ガイド]] の「実装方針を比較して決める（decision）」を参照）。
 
 <details>
 <summary>文書の schedule を作成・実行する例</summary>
@@ -167,7 +177,7 @@ human の確定タスクは [共通のレビュー手順](#review-and-finalize)�
 
 オーケストレーター: 承知しました。以下の内容で登録簿へ起票してよろしいでしょうか？
   - **decision**: `Astro + Tailwind CSS と Cloudflare Pages による LP 構成の採択`（担当: alice, 期限: 2026-12-15）
-  - **todo**: `プロジェクト定義書と LP 画面仕様書の作成`（担当: alice, 期限: 2026-12-15）
+  - **todo**: `プロジェクト定義書と LP の画面仕様の作成`（担当: alice, 期限: 2026-12-15）
   承認いただければ、起票コマンドを実行します。
 
 利用者: はい、承認します。実行してください。
@@ -177,23 +187,23 @@ human の確定タスクは [共通のレビュー手順](#review-and-finalize)�
 
 LP 作成で推奨される成果物と作成順序は次のとおりです。
 
-1. **プロジェクト定義・スコープ（`prj-scope` / `prj-charter`）**: 目的、ターゲット層、コンバージョン目標（CVR）の定義。
-2. **UI 仕様書**: 各セクションのワイヤーフレーム、文言案、レスポンシブ表示（PC/スマホ）仕様。
-3. **システム設計・デプロイ仕様**: Astro プロジェクト構成、Tailwind 設定、Cloudflare Pages デプロイ手順。
+1. **プロジェクト定義（[[specdojo:prj-overview-rulebook|prj-overview]] / [[specdojo:prj-scope-rulebook|prj-scope]] / [[specdojo:prj-success-criteria-and-acceptance-criteria-rulebook|prj-success-criteria-and-acceptance-criteria]]）**: 目的、ターゲット層、コンバージョン率（CVR）の目標は概要、掲載する範囲とスコープ外はスコープ、CVR を含む成功の判定基準は成功基準に書きます。
+2. **画面仕様（[[specdojo:uis-rulebook|uis]]）**: 各セクションの表示項目、操作、遷移、エラー表示、文言案、PC・スマホでの表示の違い。ワイヤーフレームは文書にせず、画面仕様とデザインシステム（[[specdojo:dss-rulebook|dss]]）から試作を作ってプロダクトのリポジトリに置きます。
+3. **システム設計・デプロイ仕様（[[specdojo:sysd-index-rulebook|sysd-index]]）**: Astro プロジェクト構成、Tailwind 設定、Cloudflare Pages デプロイ手順の正本への導線。
 4. **成果物カタログ（`dct-*.yaml`）**: 管理する文書の ID・パス・完了条件を宣言し、文書の schedule に接続する定義。
 
 ### 2.4. register・schedule による進行
 
-[文書と実装の進行経路](#document-and-product-flow)に沿って、UI 仕様書等を register または文書の schedule で作成・レビューします。フォームは送信先、個人情報の扱い、成功・失敗時の表示を確認し、未決なら question / decision に残します。
+[文書と実装の進行経路](#document-and-product-flow)に沿って、画面仕様などを register または文書の schedule で作成・レビューします。フォームは送信先、個人情報の扱い、成功・失敗時の表示を確認し、未決なら question / decision に残します。
 
 ```chat
-利用者: 画面仕様書を確定しました。コンポーネントの実装を進めてください。
+利用者: 画面仕様を確定しました。コンポーネントの実装を進めてください。
 
-オーケストレーター: 確定した仕様書と、接続済みの `lp-site` を確認します。まず Hero の文言と PC・スマホ表示を実装する todo を提案します。対象は Hero のコンポーネントと関連スタイル、完了条件は仕様どおりの表示と合意済みの検証の成功です。フォームは送信方式の決定後に別の todo にします。担当 alice、期限 2026-12-15 を引き継いでよいですか？
+オーケストレーター: 確定した画面仕様と、接続済みの `lp-site` を確認します。まず Hero の文言と PC・スマホ表示を実装する todo を提案します。対象は Hero のコンポーネントと関連スタイル、完了条件は画面仕様どおりの表示と合意済みの検証の成功です。フォームは送信方式の決定後に別の todo にします。担当 alice、期限 2026-12-15 を引き継いでよいですか？
 
 利用者: はい。その範囲で起票し、worktree で実行してください。
 
-オーケストレーター: 起票結果の PJR-ID を指定して実行します。executor が実装・検証結果を報告し、runner が設定済みの親検証と commit・統合を担当します。統合先は承認済み設定に従います。完了後に差分・検証記録とプレビューを確認していただきます。
+オーケストレーター: 起票結果の PJR-ID を指定して実行します。完了後に差分・検証記録とプレビューを確認していただきます。
 ```
 
 #### 2.4.1. 実行後の確認対話
@@ -203,13 +213,13 @@ LP 作成で推奨される成果物と作成順序は次のとおりです。
 
 利用者: スマホでは見出しが長すぎます。文言を短くしてから、残りのセクションへ進めてください。
 
-オーケストレーター: 文言の修正案と対象仕様書への反映を提案し、合意した変更を記録して再検証します。受け入れ確認後に次の todo へ進みます。
+オーケストレーター: 文言の修正案と画面仕様への反映を提案し、合意した変更を記録して再検証します。受け入れを確認できたら todo を `register close` で完了し、次の todo へ進みます。
 ```
 
 ### 2.5. 完成確認と変更・運用への流れ
 
 - **手元での確認**: プロダクトで用意したプレビュー手順（`dev` script があれば `npm run dev`）で PC・スマートフォンの表示、フォームの入力検証・送信結果を確認します。公開は利用者が内容と公開先を確認してから行います。
-- **変更の管理**: コピー文言の変更やデザイン調整の要望が出た場合は、勝手にコードを直さず `register add --type todo` で起票して履歴を残します。
+- **変更の管理**: コピー文言の変更やデザイン調整の要望が出た場合は、勝手にコードを直さず起票して履歴を残します。採否が未決の要望は `register add --type change-request`、実施が確定した作業は `register add --type todo` にします。
 - **運用の自動化**: デッドリンクの検査やライブラリのセキュリティ更新は、[[specdojo:routine-operation-guide|routine 運用ガイド]] に従って必要な検査ジョブと外部スケジューラを用意します。共通の変更管理・レビューは 「[プロダクト開発に共通する運用と品質管理](#common-operations)」を参照してください。
 
 ### 2.6. コマンドと設定差分（折りたたみ）
@@ -217,38 +227,34 @@ LP 作成で推奨される成果物と作成順序は次のとおりです。
 <details>
 <summary>LP プロジェクトのコマンドと設定例を展開する</summary>
 
-[共通の準備](#common-setup)を終えた後、2.2 の合意を記録する例です。
+[共通の準備](#common-setup)を終えた後、このケースの「最初の相談と確認・判断事項」の合意を記録する例です。
 
 ```bash
 npx specdojo register add --project prj-0001 --type decision \
-  --title "LP の構成と公開先を決める" --topic lp-stack \
+  --title "Astro + Tailwind CSS と Cloudflare Pages による LP 構成の採択" --topic lp-stack \
   --description "Astro と Tailwind CSS、Cloudflare Pages を使う構成の採否と理由を記録する" \
   --input "Hero、特徴3つ、料金、FAQ、問い合わせを掲載する。送信方式は別途確認する" \
   --owner alice --due 2026-12-15 --by specdojo-orchestrator --commit
 npx specdojo register add --project prj-0001 --type todo \
-  --title "LP 画面仕様書とスコープを作る" --topic lp-ui-spec \
+  --title "プロジェクト定義書と LP の画面仕様の作成" --topic lp-ui-spec \
   --description "対象読者、訴求、PC・スマホの画面構成と受け入れ条件を文書化する" \
   --input "合意した LP 構成を前提にする。フォーム送信先と個人情報の扱いは確認して記録する" \
   --owner alice --due 2026-12-15 --by specdojo-orchestrator --commit
 ```
 
-decision は起票だけで採択済みになりません。承認者・判断理由を個票に記録し、`register close --status decided --conclusion <結論>` で完了します（手順は [[specdojo:quick-start-guide|Quick Start ガイド]] を参照）。文書の完成後、2.4 の合意に基づき実装用の別 todo を作ります。入力に書く文書パスは、作成済みの実際のパスに置き換えます。
+文書の完成後、このケースの「register・schedule による進行」の合意に基づき実装用の別 todo を作ります。入力に書く文書パスは、作成済みの実際のパスに置き換えます。
 
 ```bash
 npx specdojo register add --project prj-0001 --type todo \
   --title "Hero セクションを実装する" --topic lp-hero \
   --description "lp-site の Hero と関連スタイルを変更し、確定仕様どおりの文言と PC・スマホ表示を検証する" \
-  --input "確定仕様書: <作成済みのLP画面仕様書のパス>。変更対象は lp-site。実行できる検証は個票の完了条件に列挙する" \
+  --input "確定仕様書: <作成済みのLP画面仕様のパス>。変更対象は lp-site。実行できる検証は個票の完了条件に列挙する" \
   --owner alice --due 2026-12-15 --by specdojo-orchestrator --commit
 # 起票された個票の完了条件・対象パス・検証方法を確認してから実行する
 npx specdojo exec run --project prj-0001 --register "<Heroの起票結果のPJR-ID>" --worktree
 ```
 
 </details>
-
-### 2.7. 用途別ひな型について
-
-LP 向けの用途別ひな型を先に整備する方針です。本ガイドは、利用可能なスターターを前提とせず、公式生成ツールで作ったプロダクトと SpecDojo を接続する手順を示しています。ひな型の公開後に実物を確認し、複製・初期化・対話開始・動作確認の手順を追記します。
 
 <a id="case-nextjs"></a>
 
@@ -282,7 +288,7 @@ LP 向けの用途別ひな型を先に整備する方針です。本ガイド�
 オーケストレーター: ありがとうございます。内容を整理しました。
   以下の起票を行ってよろしいでしょうか？
   - **decision**: `NextAuth.js + Prisma (PostgreSQL) による認証・DB 基盤の採択`（担当: bob, 期限: 2026-12-31）
-  - **todo**: `データモデル設計書（CCD/CDSD）と API インターフェース仕様書の作成`（担当: bob, 期限: 2026-12-31）
+  - **todo**: `データモデル仕様（CCD/CDSD）と API 仕様の作成`（担当: bob, 期限: 2026-12-31）
   承認をいただければ起票します。
 
 利用者: はい、承認します。
@@ -292,11 +298,11 @@ LP 向けの用途別ひな型を先に整備する方針です。本ガイド�
 
 Next.js アプリケーションでは、フロントエンドとバックエンドの境界を明確にするため、以下の順序で成果物を作成します。
 
-1. **システム要件・スコープ定義（`prj-scope`）**: 機能要件、ユーザーロール（一般・管理者など）、権限設計。
-2. **データモデル仕様書（CCD / CDSD）**: エンティティ（User, Account, Item 等）の関連、テーブル定義、インデックス。
-3. **外部インターフェース・API 仕様書**: Route Handlers / Server Actions の入出力型、エラーハンドリング。
-4. **UI 仕様書**: 画面遷移図、各ページのコンポーネント構造、フォームバリデーション。
-5. **非機能要件・セキュリティ設計書**: CSRF/CORS 対策、セッション管理、レート制限。
+1. **スコープと機能要件（[[specdojo:prj-scope-rulebook|prj-scope]] / [[specdojo:sf-index-rulebook|sf-index]] / [[specdojo:sf-rulebook|sf]]）**: 対象範囲とスコープ外はスコープ、機能の一覧と機能ごとの処理要件はシステム化機能に書きます。
+2. **データモデル仕様（[[specdojo:ccd-mermaid-rulebook|ccd]] / [[specdojo:cdsd-rulebook|cdsd]]）**: 業務上のエンティティ（User, Account, Item 等）の関係と、概念データストアの一覧。テーブル定義とインデックスは個別の文書にせず、Prisma スキーマと migration を正本とします。
+3. **API 仕様**: Route Handlers / Server Actions の入出力型とエラーハンドリング。内部の API はコードの定義を正本として [[specdojo:sysd-index-rulebook|sysd-index]] から辿り、外部システムとの API 連携は [[specdojo:ifx-api-rulebook|ifx-api]] で定義します。
+4. **画面仕様（[[specdojo:uis-rulebook|uis]]）**: 画面遷移、各ページの表示項目と操作、フォームの入力チェックとエラー表示。
+5. **非機能要件・セキュリティ（[[specdojo:nfr-security-safety-rulebook|nfr-security-safety]]）**: ユーザーロール（一般・管理者など）ごとの権限範囲、CSRF/CORS 対策、セッション管理、レート制限。
 
 ### 3.4. register・schedule による進行
 
@@ -313,7 +319,7 @@ Next.js アプリケーションでは、フロントエンドとバックエン
 
 利用者: はい。その範囲で起票して実行してください。
 
-オーケストレーター: 採番された todo を `exec run --register` の対象にし、worktree で実行します。`typecheck` やテストは、プロダクト側に script・依存関係・DB 等が用意され、実行設定に組み込まれているものを実行します。未準備の検証は完了扱いにせず、準備方法を記録します。
+オーケストレーター: 採番された todo を `exec run --register` の対象にし、worktree で実行します。開発 DB が未準備などで実行できない検証は完了扱いにせず、準備方法を記録します。
 ```
 
 ### 3.5. 完成確認と変更・運用への流れ
@@ -327,37 +333,33 @@ Next.js アプリケーションでは、フロントエンドとバックエン
 <details>
 <summary>Next.js プロジェクトのコマンドと設定例を展開する</summary>
 
-3.2 の合意を一度だけ起票する例です。Next.js 等の生成と追加パッケージの導入は、採用バージョンの公式手順で行い、[共通の準備](#common-setup)を済ませておきます。
+このケースの「最初の相談と確認・判断事項」の合意を一度だけ起票する例です。Next.js 等の生成と追加パッケージの導入は、採用バージョンの公式手順で行い、[共通の準備](#common-setup)を済ませておきます。
 
 ```bash
 npx specdojo register add --project prj-0001 --type decision \
-  --title "Web サービスの認証と DB 基盤を決める" --topic saas-auth-db \
+  --title "NextAuth.js + Prisma (PostgreSQL) による認証・DB 基盤の採択" --topic saas-auth-db \
   --description "NextAuth.js、Prisma と PostgreSQL、Vercel の採否・構成と選定理由を記録する" \
   --input "ユーザー登録、プロジェクト一覧・作成、アイテム CRUD を提供するという合意例" \
   --owner bob --due 2026-12-31 --by specdojo-orchestrator --commit
 npx specdojo register add --project prj-0001 --type todo \
-  --title "データモデルと API の仕様書を作る" --topic saas-data-api-spec \
+  --title "データモデル仕様（CCD/CDSD）と API 仕様の作成" --topic saas-data-api-spec \
   --description "エンティティ、所有権・権限、API の入出力と失敗時の挙動を文書化する" \
-  --input "3.2 で合意した機能を対象に、未決事項を確認する。UI と非機能仕様の後続作業も整理する" \
+  --input "ユーザー登録・ログイン、プロジェクト一覧と作成、アイテムの CRUD 管理を対象に、未決事項を確認する。画面仕様と非機能要件の後続作業も整理する" \
   --owner bob --due 2026-12-31 --by specdojo-orchestrator --commit
 ```
 
-文書の確認後、3.4 の合意範囲を実装 todo に記録します。
+文書の確認後、このケースの「register・schedule による進行」の合意範囲を実装 todo に記録します。
 
 ```bash
 npx specdojo register add --project prj-0001 --type todo \
   --title "プロジェクト一覧 API を実装する" --topic saas-project-list-api \
   --description "saas-app の一覧 API と権限検査を実装し、準備済みの開発 DB で正常系とアクセス拒否を検証する" \
-  --input "確定仕様書: <作成済みのデータモデルとAPI仕様書のパス>。本番 DB は変更しない。実行する検証と対象パスを完了条件に明記する" \
+  --input "確定仕様書: <作成済みのデータモデル仕様と API 定義のパス>。本番 DB は変更しない。実行する検証と対象パスを完了条件に明記する" \
   --owner bob --due 2026-12-31 --by specdojo-orchestrator --commit
 npx specdojo exec run --project prj-0001 --register "<APIの起票結果のPJR-ID>" --worktree
 ```
 
 </details>
-
-### 3.7. 用途別ひな型について
-
-用途別ひな型は LP に続いて Next.js + Cloudflare を整備する方針です。3.2 の Vercel は利用者が選んだ架空の合意例であり、ひな型の提供方針とは分けて考えます。現在の手順は公式生成ツールと個別設定を使います。ひな型の公開後に、実際の生成・追加設定・SpecDojo 設定を確認し、複製・初期化と動作確認を追記します。
 
 <a id="case-unity"></a>
 
@@ -403,11 +405,12 @@ npx specdojo exec run --project prj-0001 --register "<APIの起票結果のPJR-I
 
 Unity 開発では、ロジックとエディタ設定が乖離しないよう、以下の成果物を順に整備します。
 
-1. **ゲーム概要・スコープ（`prj-overview` / `prj-scope`）**: ゲームコンセプト、ルール、対象プラットフォーム（PC / モバイル等）。
-2. **システム設計・ステート遷移仕様**: プレイヤー状態（Idle, Run, Jump, Fall）、敵ステートマシン（Patrol, Chase, Attack）、ゲームループ（Title, Playing, GameOver, StageClear）。
-3. **データモデル・パラメータ仕様**: 移動速度、ジャンプ力、敵 HP などを管理する ScriptableObject の型定義とデフォルト値。
-4. **外部インターフェース・入力仕様**: Input Actions のマッピング（Move, Jump, Pause 等）。
-5. **テスト仕様書**: Unity Test Framework（UTF）の EditMode / PlayMode テスト観点。
+1. **ゲーム概要・スコープ（[[specdojo:prj-overview-rulebook|prj-overview]] / [[specdojo:prj-scope-rulebook|prj-scope]]）**: ゲームコンセプト、ルール、対象プラットフォーム（PC / モバイル等）。
+2. **ゲームシステム設計書（[[specdojo:sysd-rulebook|sysd]]）**: 次の 3 点を 1 つの文書で定めます。ScriptableObject の型と既定値、Input Actions の割り当ての正本は `unity-game` のコードとアセットに置き、文書からは参照します。
+   - ステートマシン: プレイヤー状態（Idle, Run, Jump, Fall）、敵（Patrol, Chase, Attack）、ゲームループ（Title, Playing, GameOver, StageClear）
+   - パラメータ: 移動速度、ジャンプ力、敵 HP などの意味と調整の方針
+   - 入力: 操作（Move, Jump, Pause 等）と状態遷移の対応
+3. **テスト方針と契約一覧（[[specdojo:cbt-policy-rulebook|cbt-policy]] / [[specdojo:cbt-contracts-rulebook|cbt-contracts]]）**: 何をどの段で確かめるかと、Play モードで人が確かめるもの。ケースと具体値は文書に書かず、Unity Test Framework（UTF）の EditMode / PlayMode のテストコードを正本とします。
 
 ### 4.4. register・schedule による進行
 
@@ -418,13 +421,13 @@ Unity 開発では、ロジックとエディタ設定が乖離しないよう�
 - **Game Manager & UI 連動**: イベント駆動でコイン取得数やライフ残量を更新する仕組み。
 
 ```chat
-利用者: 入力仕様とプレイヤーの状態遷移を確定しました。移動とジャンプから実装してください。
+利用者: ゲームシステム設計書を確定しました。移動とジャンプから実装してください。
 
 オーケストレーター: `unity-game` の Player Controller と関連テストを対象にした todo を提案します。Scene、Prefab、入力アセットとの接続は carol さんが行う合意とし、担当 carol、期限 2027-01-31 を引き継いでよいですか？
 
 利用者: はい。スクリプトの実装を起票して実行してください。エディタで接続して確認します。
 
-オーケストレーター: 採番された todo を指定して worktree で実行します。executor は C# と関連テストを編集し、用意された検証を実行します。Unity のライセンスやバッチ実行環境が必要な検査、Play モードの操作確認は実行可能な環境で行い、未確認の項目を結果に残します。runner が commit と承認済み設定に沿った統合を行います。
+オーケストレーター: 採番された todo を指定して worktree で実行します。Unity のライセンスやバッチ実行環境が必要な検査、Play モードの操作確認は実行可能な環境で行い、未確認の項目を結果に残します。
 ```
 
 ### 4.5. 完成確認と変更・運用への流れ
@@ -442,33 +445,29 @@ Unity Hub で作成したプロジェクトに `.gitignore` と必要な LFS 対
 
 ```bash
 npx specdojo register add --project prj-0001 --type decision \
-  --title "入力方式と AI・人間の作業境界を決める" --topic unity-input-roles \
+  --title "Input System 採用と AI・人間作業境界の合意" --topic unity-input-roles \
   --description "Input System 採用と、C#・データ定義を AI、Scene 等のエディタ作業を人が担う分担を記録する" \
   --input "Unity 2022.3 LTS で 2D 横スクロールの移動・ジャンプ・踏みつけ・コイン収集を試作するという合意例" \
   --owner carol --due 2027-01-31 --by specdojo-orchestrator --commit
 npx specdojo register add --project prj-0001 --type todo \
-  --title "ゲームシステム設計書を作る" --topic unity-system-spec \
-  --description "状態遷移、パラメータ、入力との接続、テスト観点とエディタ確認手順を文書化する" \
-  --input "AI とエディタ作業の境界は 4.2 の合意に従う。未決のルールは確認する" \
+  --title "ゲームシステム設計書（ステートマシン・パラメータ定義）の作成" --topic unity-system-spec \
+  --description "ステートマシン、パラメータ、入力と状態遷移の対応を文書化する" \
+  --input "C# スクリプトと ScriptableObject の作成は AI、Scene 配置・アニメーション設定・Sprite の配置は carol がエディタで行う。未決のルールは確認する" \
   --owner carol --due 2027-01-31 --by specdojo-orchestrator --commit
 ```
 
-4.4 の合意後に、スクリプト実装用の todo を起票します。
+このケースの「register・schedule による進行」の合意後に、スクリプト実装用の todo を起票します。
 
 ```bash
 npx specdojo register add --project prj-0001 --type todo \
   --title "プレイヤーの移動とジャンプを実装する" --topic unity-player-controller \
   --description "unity-game の Player Controller と関連テストを作り、確定仕様に沿った状態遷移を検証する" \
-  --input "確定仕様書: <作成済みの入力・状態遷移仕様書のパス>。Scene と Prefab の接続は carol が確認する。対象パスと検証方法を完了条件に記載する" \
+  --input "確定仕様書: <作成済みのゲームシステム設計書のパス>。Scene と Prefab の接続は carol が確認する。対象パスと検証方法を完了条件に記載する" \
   --owner carol --due 2027-01-31 --by specdojo-orchestrator --commit
 npx specdojo exec run --project prj-0001 --register "<Player Controllerの起票結果のPJR-ID>" --worktree
 ```
 
 </details>
-
-### 4.7. 用途別ひな型について
-
-Unity スターターの採用・提供は確定していません。本ケースは Unity Hub で作成した通常のプロジェクトを使います。用途別ひな型が利用可能になった場合も、Git LFS、アセット管理、エディタとの役割分担を実物で確認してから手順に取り入れます。
 
 <a id="common-operations"></a>
 
@@ -478,16 +477,7 @@ Unity スターターの採用・提供は確定していません。本ケー�
 
 ### 5.1. 計画外の課題・判断・調査を管理する（register）
 
-開発中に発生する不具合、技術的な迷い、計画外のタスクは、コードに直接手を入れる前に register へ登録します。
-
-| 種別 (`type`) | 用途                                     | 例                                             |
-| ------------- | ---------------------------------------- | ---------------------------------------------- |
-| `issue`       | 発生した不具合や課題の調査・修正         | スマホ表示でメニューが閉じない、DB接続エラー   |
-| `decision`    | 技術スタック・アーキテクチャの採択・決定 | 認証ライブラリの比較選定、ホスティング先の決定 |
-| `todo`        | 単発の作業・ドキュメント作成             | FAQ 項目の追加、ライセンス表記の更新           |
-| `question`    | 仕様や前提に関する問い合わせ・確認       | サードパーティ API の利用規約・料金制限の確認  |
-
-詳しい状態遷移や起票手順は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
+開発中に発生する不具合、技術的な迷い、仕様変更の要望、計画外のタスクは、コードに直接手を入れる前に register へ登録します。種別（`type`）の選び方、状態遷移、起票の手順は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「type の選び方」「状態遷移とコマンド」「個票の作成」を参照してください。
 
 <a id="review-and-finalize"></a>
 
@@ -507,7 +497,7 @@ AI エージェントに実装作業を委譲する際は、作業中の手元�
 
 - タスクごとに専用のブランチと独立したディレクトリが作成されます。
 - executor は成果物の編集・検証を担当し、runner が設定済みの親検証と commit・統合を行います。実行できる検証は、各リポジトリに script・依存関係・実行環境が準備されたものに限ります。
-- 統合先と方法は承認済みの設定に従います。`branch-only` なら作業ブランチを保持し、PR レビューへ渡します。失敗時は結果と残された worktree を確認して修正・再開します。
+- 統合先と方法は承認済みの設定に従います。`branch-only` なら作業ブランチを保持し、PR レビューへ渡します（[[specdojo:specdojo-config-reference|設定リファレンス]] の「`repos`のキー」を参照）。失敗時は結果と残された worktree を確認して修正・再開します。
 
 詳細は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] を参照してください。
 
@@ -525,6 +515,6 @@ AI エージェントに実装作業を委譲する際は、作業中の手元�
 複数のプロジェクト（例: `prj-0001` と `prj-0002`）や、複数の機能開発ブランチを同時に進める場合は、ブランチ運用のルールを統一します。
 
 - **統合軸の分離**: SpecDojo 側の project の統合軸と、`repos` に宣言した各プロダクトの統合先を区別し、タスクごとの作業ブランチを隔離します。
-- **競合の防止**: 共有ファイル（CHANGELOG や設定ファイル）の衝突を避けるため、実行の列（キュー）を整えて順次マージします。
+- **競合の防止**: 共有ファイル（CHANGELOG や設定ファイル）の衝突を避けるため、実行の列（`exec queue`）に予約して順に流し、統合します（[[specdojo:command-reference|CLI コマンドリファレンス]] の「実行の予約（exec queue）」を参照）。
 
 詳細は [[specdojo:branch-workflow-guide|ブランチワークフローガイド]] を参照してください。

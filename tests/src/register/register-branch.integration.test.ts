@@ -26,7 +26,8 @@ import {
 } from "../../../src/shared/register-branch.js";
 
 const PROJECT = "sample";
-const BRANCH = "project/sample/register";
+const BRANCH = "project/sample/sync/register";
+const EVENTS_BRANCH = "project/sample/sync/exec-events";
 const REGISTER = "docs/sample/controls/project-register";
 const EVENTS = "docs/sample/execution/exec/events";
 
@@ -104,7 +105,7 @@ describe("register branch synchronization", () => {
             project_register_path: "controls/project-register",
             schedule_path: "schedule",
             execution_path: "execution",
-            register_sync: sync,
+            sync,
             ...(repos === undefined ? {} : { repos }),
           },
         },
@@ -121,7 +122,8 @@ describe("register branch synchronization", () => {
     git(repo, "commit", "-m", "test: initial repository");
     git(repo, "remote", "add", "origin", remote);
     git(repo, "branch", BRANCH);
-    git(repo, "push", "origin", "project/sample/develop", BRANCH);
+    git(repo, "branch", EVENTS_BRANCH);
+    git(repo, "push", "origin", "project/sample/develop", BRANCH, EVENTS_BRANCH);
     git(parent, "clone", "--branch", BRANCH, remote, peer);
     process.chdir(repo);
     vi.spyOn(process.stdout, "write").mockReturnValue(true);
@@ -255,7 +257,7 @@ describe("register branch synchronization", () => {
     expect(updated).not.toContain("- 起票時の作業内容");
   });
 
-  it("keeps the legacy current-branch commit when disabled", async () => {
+  it("keeps the current-branch commit when sync is disabled", async () => {
     fixture({ enabled: false });
     const remoteHead = git(remote, "rev-parse", BRANCH);
     await add("PJR-AB12", "local-item");
@@ -485,7 +487,11 @@ fi
   });
 
   it("honors a custom branch and named remote, creating a local branch from the remote", async () => {
-    fixture({ enabled: true, branch: "bookkeeping/sample", remote: "team" });
+    fixture({
+      enabled: true,
+      remote: "team",
+      branches: { register: { branch: "bookkeeping/sample" } },
+    });
     git(repo, "remote", "rename", "origin", "team");
     git(repo, "push", "team", "HEAD:refs/heads/bookkeeping/sample");
     await add("PJR-AB12", "custom-target");
@@ -515,7 +521,7 @@ fi
   });
 
   it("stops with initialization guidance before writing if the remote branch is absent", async () => {
-    fixture({ enabled: true, branch: "bookkeeping/missing" });
+    fixture({ enabled: true, branches: { register: { branch: "bookkeeping/missing" } } });
     const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
     await add("PJR-AB12", "missing-branch");
     expect(process.exitCode).toBe(1);
@@ -573,7 +579,7 @@ fi
     expect(git(remote, "rev-parse", BRANCH)).toBe(head);
   });
 
-  it("pushes schedule claim/complete events and reads state from the register branch", () => {
+  it("pushes schedule claim/complete events and reads state from the exec-events branch", () => {
     fixture();
     const head = git(repo, "rev-parse", "HEAD");
     const schedule = join(repo, "docs/sample/schedule");
@@ -584,14 +590,16 @@ fi
       "claim",
       "complete",
     ]);
-    const published = git(remote, "ls-tree", "-r", "--name-only", BRANCH, EVENTS).split("\n");
+    const published = git(remote, "ls-tree", "-r", "--name-only", EVENTS_BRANCH, EVENTS).split(
+      "\n",
+    );
     expect(published).toHaveLength(2);
     // PJR-G2CC: events live in the task directory without `by` and `type` in the name.
     expect(
       published.every((path) => /^[^\n]*\/T-001\/20261123T\d{6}Z-[0-9a-f]{8}\.json$/.test(path)),
     ).toBe(true);
     expect(
-      git(remote, "show", `${BRANCH}:${EVENTS}/T-001/${complete.split("/").at(-1)}`),
+      git(remote, "show", `${EVENTS_BRANCH}:${EVENTS}/T-001/${complete.split("/").at(-1)}`),
     ).toContain('"type": "complete"');
     expect(git(repo, "rev-parse", "HEAD")).toBe(head);
     expect(existsSync(join(repo, EVENTS))).toBe(false);
@@ -621,7 +629,9 @@ fi
 
     expect(Date.now() - startedAt).toBeGreaterThanOrEqual(1_000);
     expect(existsSync(slot)).toBe(false);
-    expect(git(remote, "ls-tree", "-r", "--name-only", BRANCH, EVENTS).split("\n")).toHaveLength(1);
+    expect(
+      git(remote, "ls-tree", "-r", "--name-only", EVENTS_BRANCH, EVENTS).split("\n"),
+    ).toHaveLength(1);
     await new Promise((resolveExit) => {
       if (releaser.exitCode !== null) resolveExit(undefined);
       else releaser.once("exit", resolveExit);
@@ -640,7 +650,7 @@ fi
     const operation = vi.fn();
 
     expect(() => inRegisterBranchSync(target, operation, { timeoutMs: 300, pollMs: 50 })).toThrow(
-      /Register branch project\/sample\/register is still busy after waiting 0\.[3-9]s \(limit 0\.3s\)/,
+      /Register branch project\/sample\/sync\/register is still busy after waiting 0\.[3-9]s \(limit 0\.3s\)/,
     );
     expect(operation).not.toHaveBeenCalled();
   });
@@ -660,19 +670,19 @@ fi
     const target = resolveRegisterBranchTarget(PROJECT)!;
     await inRegisterBranch(target, async (worktree) => {
       // Both clones start at the same remote commit; peer pushes after our pull, before our push.
-      write(join(worktree, EVENTS, "local.json"), JSON.stringify(event("note")));
-      git(worktree, "add", EVENTS);
-      git(worktree, "commit", "-m", "test: local event");
-      write(join(peer, EVENTS, "peer.json"), JSON.stringify(event("note", "agent-2")));
-      git(peer, "add", EVENTS);
-      git(peer, "commit", "-m", "test: peer event");
+      write(join(worktree, REGISTER, "local.md"), "local\n");
+      git(worktree, "add", REGISTER);
+      git(worktree, "commit", "-m", "test: local record");
+      write(join(peer, REGISTER, "peer.md"), "peer\n");
+      git(peer, "add", REGISTER);
+      git(peer, "commit", "-m", "test: peer record");
       git(peer, "push", "origin", BRANCH);
       pushRegisterBranch(target, worktree);
       expect(git(worktree, "status", "--porcelain")).toBe("");
     });
-    const files = git(remote, "ls-tree", "-r", "--name-only", BRANCH, EVENTS);
-    expect(files).toContain("local.json");
-    expect(files).toContain("peer.json");
+    const files = git(remote, "ls-tree", "-r", "--name-only", BRANCH, REGISTER);
+    expect(files).toContain("local.md");
+    expect(files).toContain("peer.md");
     expect(git(repo, "rev-parse", BRANCH)).toBe(git(remote, "rev-parse", BRANCH));
   });
 
@@ -709,19 +719,19 @@ fi
     await expect(
       inRegisterBranch(target, async (worktree) => {
         retained = worktree;
-        write(join(worktree, EVENTS, "conflict.json"), "local\n");
-        git(worktree, "add", EVENTS);
+        write(join(worktree, REGISTER, "conflict.md"), "local\n");
+        git(worktree, "add", REGISTER);
         git(worktree, "commit", "-m", "test: local conflicting record");
-        write(join(peer, EVENTS, "conflict.json"), "remote\n");
-        git(peer, "add", EVENTS);
+        write(join(peer, REGISTER, "conflict.md"), "remote\n");
+        git(peer, "add", REGISTER);
         git(peer, "commit", "-m", "test: remote conflicting record");
         git(peer, "push", "origin", BRANCH);
         pushRegisterBranch(target, worktree);
       }),
     ).rejects.toThrow("git rebase --continue");
-    expect(readFileSync(join(retained, EVENTS, "conflict.json"), "utf8")).toContain("local");
-    expect(git(retained, "show", `ORIG_HEAD:${EVENTS}/conflict.json`)).toBe("local");
-    expect(git(remote, "show", `${BRANCH}:${EVENTS}/conflict.json`)).toBe("remote");
+    expect(readFileSync(join(retained, REGISTER, "conflict.md"), "utf8")).toContain("local");
+    expect(git(retained, "show", `ORIG_HEAD:${REGISTER}/conflict.md`)).toBe("local");
+    expect(git(remote, "show", `${BRANCH}:${REGISTER}/conflict.md`)).toBe("remote");
   });
 
   it("uses an external project's configured register branch via its CLI", async () => {

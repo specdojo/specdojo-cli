@@ -1,6 +1,7 @@
 import { Command } from "commander";
 import { specdojoPackageVersion } from "../shared/package-paths.js";
-import { registerConfigCommands, registerProjectCommands } from "../shared/specdojo-config.js";
+import { registerProjectCommands } from "../shared/specdojo-config.js";
+import { registerConfigCommands } from "./config.js";
 import { applyStabilityLabels } from "../shared/command-stability.js";
 import { registerExecCommands } from "../exec/exec.js";
 import { registerCatalogCommands } from "../catalog/catalog.js";
@@ -19,7 +20,8 @@ import { registerYamlPagesCommands } from "../docs/yaml-pages-command.js";
 import { registerDashboardCommands } from "../dashboard/dashboard.js";
 import { registerGradeCommand } from "../grade/grade.js";
 import { registerAgentCommands } from "./agent.js";
-import { resolveGradingPlanActor, runAgentPlan } from "../exec/agent-plan.js";
+import { resolveGradingPlanActor } from "../exec/agent-plan.js";
+import { runGradeAgent } from "../exec/grade-agent.js";
 import {
   createGradeWorktreeRuntime,
   resolveGradeExecutionSetting,
@@ -66,7 +68,7 @@ export function createProgram(): Command {
   registerDashboardCommands(program);
   registerGradeCommand(program, {
     resolveActor: resolveGradingPlanActor,
-    executePlan: runAgentPlan,
+    executePlan: runGradeAgent,
     resolveExecution: resolveGradeExecutionSetting,
     worktree: createGradeWorktreeRuntime(),
     watchStop: watchGradeStop,

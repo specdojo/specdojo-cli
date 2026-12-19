@@ -30,7 +30,7 @@ export { RUN_RECORD_PATH_BUDGET } from "./record-path-budget.js";
 // 新しい run ID を導き、`runs/job/<Job の定義の ID>/<UTC>-<hash>/` へ移して状態の JSON も改名する（PJR-HXZ9）。
 // 移動は作業ツリーの rename で、Git の index は変えない。stage と commit は呼び出し側が行う。
 // rename なので、git の管理外のファイル（.gitignore で除いたログなど）も run と一緒に移る。
-// 専用ブランチ（sync・register_sync）を有効にした project では、専用ブランチの範囲のファイル
+// 専用ブランチ（sync）を有効にした project では、専用ブランチの範囲のファイル
 // （exec のイベント）を書き換えない。イベントは追記だけの記録で統合先では commit できないため、
 // 古い置き場を指す参照は読む側（resolveRunRecordRef）で新しい置き場へ読み替える。
 

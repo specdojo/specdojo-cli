@@ -1,0 +1,47 @@
+# yaml-language-server: $schema=../../docs/specdojo/schemas/v1/notice.schema.yaml
+id: register-sync-removal-0-19
+title: 設定の register_sync を sync へ移す
+versions:
+  min: "0.19.0"
+# 取り込みの段は register_sync を読める 0.19.0 より前の版でしかできないため、update は入れる前に止める。
+before_update: true
+applies_when:
+  any:
+    - config_key_present: register_sync
+summary: "0.19.0 で `register_sync` を外した。`projects.{project_id}.register_sync` が残っていると、設定の読み込みがエラーで止まる。古い専用ブランチ（既定 `project/{project_id}/register`）の記帳を統合ブランチへすべて取り込んでから、`sync` の 2 本のブランチへ移す。取り込みの段は `register_sync` を読める 0.19.0 より前の版で行う。"
+# 段は @specdojo/update が流す（PJR-370Y）。取り込みは今の版、設定の書き換えは入れる直前、確かめは新しい版で流す。
+# 時刻合わせ・push・ブランチの作成は人が行う段（manual）で、update はその前で止まる。
+steps:
+  - when: before_install
+    manual: "`register_sync` を読めるのは 0.19.0 より前の版だけなので、移し終えるまで 0.19.0 より前の版のまま進める（既に 0.19.0 を入れていたら `npm install -D specdojo@0.18.0` で戻す）。同じ project を扱う全員（人・CI・別の clone）が、設定を書き換えるまで古い設定のまま記帳しないよう、移す時刻をそろえる。`exec run`・`exec queue run`・routine のプロセスが残っていないことを確かめ、各 clone で `npx specdojo register branch-push --project {project_id} --dry-run` を流す。push する commit や worktree に残った記帳が出たら、`--dry-run` を外して古いブランチへ公開する（未送信の記帳を失わないため）。"
+  - when: before_install
+    version: installed
+    description: "統合ブランチで、古いブランチの記帳をすべて取り込む。"
+    run: [register, branch-merge, --project, "{project_id}"]
+  - when: before_install
+    manual: "取り込んだ統合ブランチをリモートへ入れる（保護した統合ブランチでは feature ブランチと Pull Request を使う）。取り込み済みの統合ブランチの先端から `project/{project_id}/sync/register` と `project/{project_id}/sync/exec-events` を作って push する（登録簿運用ガイドの「専用ブランチを register_sync から sync へ移し替える」の手順 3）。独自の `register_sync.branch` を使っていたら、`.specdojo/specdojo.config.json` の `sync.branches.register.branch` と `sync.branches.exec-events.branch` に新しいブランチの名前を書き、`register_sync.branch` を消しておく。手元の設定（`.specdojo/specdojo.local.config.json`）に `register_sync` があれば、同じく `sync` へ直す。"
+  - when: before_install
+    description: '`.specdojo/specdojo.config.json` の `register_sync` を `sync` に置き換える（`enabled` と `remote` を写す。`{ "enabled": true }` なら `"sync": { "enabled": true }`）。'
+    edit_config:
+      - require_missing:
+          key: register_sync.branch
+          message: "register_sync.branch has no single replacement. Name the new branches in sync.branches.register.branch and sync.branches.exec-events.branch, remove register_sync.branch, then run the update again."
+      - move: { from: register_sync.enabled, to: sync.enabled }
+      - move: { from: register_sync.remote, to: sync.remote }
+      - delete: register_sync
+  - when: after_install
+    version: target
+    description: "`sync` の 2 本のブランチが already on になることを確かめる。"
+    run: [register, branch-push, --project, "{project_id}", --dry-run]
+  - when: after_install
+    manual: "書き換えた設定と package.json・lockfile を統合ブランチへ入れ、全員が取り込む。`sync/routine-reports` は `npx specdojo register branch-push --project {project_id}`（`--dry-run` なし）で作る。古いブランチの専用 worktree は `git worktree remove` で外す。古いブランチ `project/{project_id}/register` は全員が新しい設定にそろうまで残し、そろったら消す。後から古いブランチへ入った記帳は、ガイドの手順どおり範囲ごとに新しいブランチへ cherry-pick する。"
+verification:
+  - "`npx specdojo config show --project {project_id}` がエラーにならない。"
+  - "`git fetch origin` の後、`git branch -r --contains origin/project/{project_id}/register` にリモートの統合ブランチ（既定 `origin/project/{project_id}/develop`）が含まれる。古いブランチにだけある記帳が無い。"
+  - "`npx specdojo register branch-push --project {project_id} --dry-run` が 3 本とも already on を示す。"
+todo:
+  title: 設定の register_sync を sync へ移す
+  priority: high
+  done_criteria:
+    - "手順 2 の `--dry-run` の結果（push した commit の有無）と、手順 3 の取り込みの commit を個票の対応結果に書く。"
+    - "`register_sync` を消した設定を統合ブランチへ commit する。"

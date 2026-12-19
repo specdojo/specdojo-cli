@@ -1,0 +1,99 @@
+{
+  "config": {
+    "argv": [
+      "/usr/local/bin/node",
+      "/work/app/node_modules/.bin/playwright",
+      "test",
+      "-c",
+      "broken.config.ts",
+      "--list",
+      "--reporter=json"
+    ],
+    "configFile": "/work/app/broken.config.ts",
+    "rootDir": "/work/app/tests/broken",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {},
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/work/app/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "id": "",
+        "name": "",
+        "testDir": "/work/app/tests/broken",
+        "testIgnore": [],
+        "testMatch": ["**/*.@(spec|test).?(c|m)[jt]s?(x)"],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/work/app/test-results",
+        "repeatEach": 1,
+        "retries": 0,
+        "metadata": {},
+        "name": "",
+        "testDir": "/work/app/tests/broken",
+        "snapshotDir": "/work/app/tests/broken",
+        "testIgnore": [],
+        "testMatch": "**/*.@(spec|test).?(c|m)[jt]s?(x)",
+        "timeout": 30000,
+        "use": {},
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": ""
+      }
+    ],
+    "quiet": false,
+    "reporter": [["json"]],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.0",
+    "workers": 8,
+    "webServer": null
+  },
+  "suites": [],
+  "errors": [
+    {
+      "message": "Error: Cannot find module './missing-module'\nRequire stack:\n- /work/app/tests/broken/broken.test.ts\n- /work/app/node_modules/playwright/lib/common/index.js\n- /work/app/node_modules/playwright/lib/program.js\n- /work/app/node_modules/@playwright/test/cli.js",
+      "stack": "Error: Cannot find module './missing-module'\nRequire stack:\n- /work/app/tests/broken/broken.test.ts\n- /work/app/node_modules/playwright/lib/common/index.js\n- /work/app/node_modules/playwright/lib/program.js\n- /work/app/node_modules/@playwright/test/cli.js\n    at Object.<anonymous> (/work/app/tests/broken/broken.test.ts:2:1)",
+      "location": {
+        "file": "/work/app/tests/broken/broken.test.ts",
+        "column": 1,
+        "line": 2
+      },
+      "snippet": "\u001b[90m   at \u001b[39mbroken.test.ts:2\n\n \u001b[90m 1 |\u001b[39m \u001b[36mimport\u001b[39m { test } \u001b[36mfrom\u001b[39m \u001b[32m\"@playwright/test\"\u001b[39m\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 2 |\u001b[39m \u001b[36mimport\u001b[39m \u001b[32m\"./missing-module\"\u001b[39m\u001b[33m;\u001b[39m\n \u001b[90m   |\u001b[39m \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 3 |\u001b[39m test(\u001b[32m\"読み込めない\"\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m\n \u001b[90m 4 |\u001b[39m"
+    },
+    {
+      "message": "Error: No tests found",
+      "stack": "Error: No tests found"
+    }
+  ],
+  "stats": {
+    "startTime": "2026-12-16T13:06:41.558Z",
+    "duration": 11.067999999999984,
+    "expected": 0,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  }
+}

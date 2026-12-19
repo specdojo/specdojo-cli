@@ -5,7 +5,11 @@ import type { GradeAgentRuntime, GradeExecution, GradeStopSummary } from "../sha
 import { gitResult } from "../shared/git.js";
 import { getProjectExecutionPath, specdojoRootDir } from "../shared/specdojo-config.js";
 import { delay, LOCK_POLL_MS, tryAcquireLock, releaseLock } from "../shared/cross-process-lock.js";
-import { applyGradeSubmission, buildGradeSubmissionFromAnalysis } from "./apply.js";
+import {
+  applyGradeSubmission,
+  buildGradeSubmissionFromAnalysis,
+  gradeAnalysisParseFailure,
+} from "./apply.js";
 import { type GradeTarget, type GradeTargetFilters } from "./core.js";
 import {
   gradePipelineStatePath,
@@ -31,6 +35,7 @@ import {
   resolveProject,
   resolveSafeMarkdownPath,
   resolveSafeRepositoryPath,
+  workingRelativePath,
 } from "./targets.js";
 
 export type GradeRunOptions = GradeTargetFilters & {
@@ -40,8 +45,10 @@ export type GradeRunOptions = GradeTargetFilters & {
   kata?: string[];
   kind?: string;
   runId: string;
-  by?: string;
-  /** Grader that takes over the remaining documents when `by` hits a rate limit. */
+  by?: string | string[];
+  /** Maximum evaluation workers; repeated by entries assign workers in order. */
+  parallel?: number;
+  /** Grader that takes over a worker when its primary grader hits a rate limit. */
   fallbackBy?: string;
   workDir?: string;
   isolatePipelineState?: boolean;
@@ -71,7 +78,12 @@ type DocumentRun = {
   resultHash?: string;
   appliedAt?: string;
   commitPaths?: string[];
+  /** Reruns after unreadable agent output, with the first line of each parse error. */
+  retries?: { reason: string; actor: string; at: string }[];
 };
+
+/** Reruns of one document after its agent output could not be read (PJR-3AZS). */
+export const GRADE_PARSE_RETRY_LIMIT = 1;
 type RunState = { version: 1; request: string; documents: DocumentRun[] };
 
 /**
@@ -131,6 +143,7 @@ function perKindReference(documentPath: string): string | undefined {
 // The execution location does not change what is graded: a run id resumes in either mode.
 const REQUEST_EXCLUDED_OPTIONS = new Set([
   "dryRun",
+  "parallel",
   "ifBusy",
   "commit",
   "execution",
@@ -211,7 +224,7 @@ export async function runGrade(
     "grade lock",
   );
   mkdirSync(dirname(lockPath), { recursive: true });
-  const owner = { actor: opts.by ?? "grade", label: opts.runId };
+  const owner = { actor: [opts.by ?? "grade"].flat().join(","), label: opts.runId };
   let lock = tryAcquireLock(lockPath, owner);
   if (!lock && opts.ifBusy === "wait") {
     process.stdout.write("grade run is busy for this project; waiting for the active run\n");
@@ -253,8 +266,13 @@ async function runGradeUnlocked(
   runtime: GradeAgentRuntime,
   requestOptionsSource: GradeRunOptions = opts,
   control?: GradeRunInterruption,
+  capacityExecutionPath?: string,
 ): Promise<{ documents: DocumentRun[] }> {
   if (!RUN_ID_PATTERN.test(opts.runId)) throw new Error("Invalid --run-id");
+  const parallel = opts.parallel ?? (Array.isArray(opts.by) ? opts.by.length : 1);
+  if (!Number.isSafeInteger(parallel) || parallel < 1) throw new Error("Invalid --parallel");
+  if (Array.isArray(opts.by) && opts.by.length > parallel)
+    throw new Error("--parallel must be at least the number of --by entries");
   const kind = opts.kind ?? "all";
   if (!["all", "rulebook", "recipe", "sample", "template"].includes(kind))
     throw new Error("Invalid --kind");
@@ -366,8 +384,11 @@ async function runGradeUnlocked(
       opts.referencePerKind ? perKindReference(document.path) : opts.reference,
     ]),
   );
+  // document.path は記録の path であり、worktree からは開けないことがある（PJR-QQRN）。
+  const documentFile = (document: DocumentRun): string =>
+    resolveSafeMarkdownPath(document.path, specdojoRootDir(), projectId);
   const assertCurrentContext = (document: DocumentRun, reference: string | undefined) => {
-    const path = resolveSafeMarkdownPath(document.path, specdojoRootDir(), projectId);
+    const path = documentFile(document);
     const fingerprint = digest({
       content: gradeContentHash(readFileSync(path, "utf8")),
       reference: referenceHash(reference, projectId),
@@ -383,7 +404,7 @@ async function runGradeUnlocked(
   };
   // Validate all subjects before starting any agent or writing run files.
   for (const document of state.documents) {
-    const path = resolveSafeMarkdownPath(document.path, specdojoRootDir(), projectId);
+    const path = documentFile(document);
     const fingerprint = digest({
       content: gradeContentHash(readFileSync(path, "utf8")),
       reference: referenceHash(references.get(document.path), projectId),
@@ -401,7 +422,7 @@ async function runGradeUnlocked(
     document.fingerprint = fingerprint;
     if (document.status === "complete" || document.appliedAt) {
       const result = readGradeResultForDocument({
-        documentPath: document.path,
+        documentPath: documentFile(document),
         project: projectId,
       });
       // The canonical result is written after the criteria detail. Recover the narrow
@@ -426,22 +447,28 @@ async function runGradeUnlocked(
     }
   }
   if (state.documents.length === 0) return { documents: [] };
-  const actor = state.documents.some((document) => document.status !== "complete")
-    ? runtime.resolveActor({ ...opts, execDefaultsPath })
-    : undefined;
+  const hasPending = state.documents.some((document) => document.status !== "complete");
+  const requestedActors = Array.isArray(opts.by) ? opts.by : [opts.by];
+  if (requestedActors.length === 0 || requestedActors.some((by) => by !== undefined && !by.trim()))
+    throw new Error("Invalid --by; expected a nickname");
+  const actors = hasPending
+    ? requestedActors.map((by) => runtime.resolveActor({ ...opts, by, execDefaultsPath }))
+    : [];
+  const actor = actors[0];
   let fallbackActor: string | undefined;
   if (opts.fallbackBy !== undefined) {
     if (!opts.fallbackBy.trim()) throw new Error("Invalid --fallback-by; expected a nickname");
-    if (actor !== undefined) {
+    if (hasPending) {
       fallbackActor = runtime.resolveActor({ ...opts, by: opts.fallbackBy, execDefaultsPath });
-      if (fallbackActor === actor)
-        throw new Error(`--fallback-by must differ from the primary grader: ${actor}`);
+      if (actors.includes(fallbackActor))
+        throw new Error(`--fallback-by must differ from the primary graders: ${fallbackActor}`);
     }
   }
   if (opts.dryRun) {
-    for (const document of state.documents)
+    process.stdout.write(`[dry-run] parallel=${parallel} graders=${actors.join(",")}\n`);
+    for (const [index, document] of state.documents.entries())
       process.stdout.write(
-        `[dry-run] ${document.path} actor=${actor ?? document.actor}${fallbackActor ? ` fallback=${fallbackActor}` : ""} status=${document.status}\n`,
+        `[dry-run] ${document.path} actor=${actors[index % actors.length] ?? document.actor}${fallbackActor ? ` fallback=${fallbackActor}` : ""} status=${document.status}\n`,
       );
     return { documents: state.documents };
   }
@@ -463,12 +490,22 @@ async function runGradeUnlocked(
     control ? control.critical(section) : section();
   let rateLimited = false;
   let rateLimitedActor: string | undefined;
-  let currentActor = actor;
+  // Every result write and commit shares this queue, including runs without --commit.
+  let writes: Promise<unknown> = Promise.resolve();
+  const serial = <T>(section: () => Promise<T>): Promise<T> => {
+    const pending = writes.then(section);
+    writes = pending.catch(() => undefined);
+    return pending;
+  };
   // Documents of declared repositories and their dependencies live outside the working tree.
   const readRoots = gradeAgentReadRoots(projectId);
-  for (const [index, document] of state.documents.entries()) {
+  const gradeDocument = async (
+    index: number,
+    document: DocumentRun,
+    lane: { actor: string },
+  ): Promise<void> => {
     const reference = references.get(document.path);
-    const pipelinePath = repoRelativePath(
+    const pipelinePath = workingRelativePath(
       gradePipelineStatePath(document.path, projectId, specdojoRootDir(), pipelineStateDirectory),
     );
     const completePipeline = () =>
@@ -485,147 +522,179 @@ async function runGradeUnlocked(
       });
     if (document.status === "complete") {
       if (opts.commit) {
-        await critical(() =>
-          lifecycle.runExclusive(async () => {
-            assertCurrentContext(document, reference);
-            const result = readGradeResultForDocument({
-              documentPath: document.path,
-              project: projectId,
-            });
-            if (!result || digest(result) !== document.resultHash)
-              throw new Error(
-                `${document.path}: completed grade was replaced or removed; use a new --run-id`,
-              );
-            // Include older run records whose pending paths only listed the sidecars.
-            document.commitPaths = [...new Set([...(document.commitPaths ?? []), pipelinePath])];
-            writeState(statePath, state);
-            completePipeline();
-            await commitGradePaths(specdojoRootDir(), document.commitPaths, opts.runId);
-            delete document.commitPaths;
-            writeState(statePath, state);
-          }),
+        await serial(() =>
+          critical(() =>
+            lifecycle.runExclusive(async () => {
+              assertCurrentContext(document, reference);
+              const result = readGradeResultForDocument({
+                documentPath: documentFile(document),
+                project: projectId,
+              });
+              if (!result || digest(result) !== document.resultHash)
+                throw new Error(
+                  `${document.path}: completed grade was replaced or removed; use a new --run-id`,
+                );
+              // Include older run records whose pending paths only listed the sidecars.
+              document.commitPaths = [...new Set([...(document.commitPaths ?? []), pipelinePath])];
+              writeState(statePath, state);
+              completePipeline();
+              await commitGradePaths(specdojoRootDir(), document.commitPaths, opts.runId);
+              delete document.commitPaths;
+              writeState(statePath, state);
+            }),
+          ),
         );
-      } else completePipeline();
+      } else await serial(async () => completePipeline());
       process.stdout.write(`resumed complete: ${document.path}\n`);
-      continue;
+      return;
     }
     stopped ??= control?.stopReason();
-    if (stopped) continue;
-    const prior = readGradePipelineState({
-      directory: pipelineStateDirectory,
-      target: opts.target,
-      project: projectId,
-      path: document.path,
-    });
-    if (prior && prior.stage_total === 1 && prior.consecutive_failures >= prior.max_failures) {
-      failures.push(`${document.path}: stage failure limit reached`);
-      continue;
-    }
-    // The native runner has one stage. Old experimental three-stage retries cannot be reused.
-    if (prior && prior.stage_total !== 1)
-      recordGradePipelineStage({
-        directory: pipelineStateDirectory,
-        target: opts.target,
-        project: projectId,
-        path: document.path,
-        runId: opts.runId,
-        stage: 1,
-        stageTotal: 1,
-        maxFailures,
-        status: "complete",
-      });
+    if (stopped || (rateLimited && !documentsByKata)) return;
     const stageDirectory = join(directory, String(index + 1), "stage-1");
     try {
-      const [plan] = writeGradePlans({
-        target: opts.target,
-        paths: [document.path],
-        referenceExampleCandidates: [],
-        referenceExampleOverride: reference,
-        viewpoints,
-        projectId,
-        outputDirectory: stageDirectory,
-        embedDocuments: opts.embedDocuments,
-        doneCriteriaByPath: criteria,
+      const plan = await serial(async () => {
+        stopped ??= control?.stopReason();
+        if (stopped || (rateLimited && !documentsByKata)) return undefined;
+        const prior = readGradePipelineState({
+          directory: pipelineStateDirectory,
+          target: opts.target,
+          project: projectId,
+          path: document.path,
+        });
+        if (prior && prior.stage_total === 1 && prior.consecutive_failures >= prior.max_failures) {
+          failures.push(`${document.path}: stage failure limit reached`);
+          return undefined;
+        }
+        // The native runner has one stage. Old experimental three-stage retries cannot be reused.
+        if (prior && prior.stage_total !== 1)
+          recordGradePipelineStage({
+            directory: pipelineStateDirectory,
+            target: opts.target,
+            project: projectId,
+            path: document.path,
+            runId: opts.runId,
+            stage: 1,
+            stageTotal: 1,
+            maxFailures,
+            status: "complete",
+          });
+        const [plan] = writeGradePlans({
+          target: opts.target,
+          paths: [document.path],
+          referenceExampleCandidates: [],
+          referenceExampleOverride: reference,
+          viewpoints,
+          projectId,
+          outputDirectory: stageDirectory,
+          embedDocuments: opts.embedDocuments,
+          doneCriteriaByPath: criteria,
+        });
+        document.actor = lane.actor;
+        document.status = "pending";
+        delete document.error;
+        delete document.retries;
+        writeState(statePath, state);
+        return plan;
       });
-      document.actor = currentActor;
-      document.status = "pending";
-      delete document.error;
-      writeState(statePath, state);
+      if (!plan) return;
+      stopped ??= control?.stopReason();
+      if (stopped) return;
       const execute = () =>
         runtime.executePlan({
           planPath: resolve(specdojoRootDir(), plan.path),
-          nickname: currentActor!,
+          nickname: lane.actor,
           project: projectId,
           execDefaultsPath,
+          capacityExecutionPath: capacityExecutionPath ?? resolve(specdojoRootDir(), executionPath),
           quiet: true,
           ...(control ? { signal: control.signal } : {}),
           ...(readRoots.length > 0 ? { readRoots } : {}),
         });
-      let { execution, actor: actualActor } = await execute();
-      if (
-        !execution?.aborted &&
-        execution?.result === "rate_limit" &&
-        fallbackActor !== undefined &&
-        currentActor !== fallbackActor
-      ) {
-        // Same run id: the rest of the documents continue with the fallback grader.
-        process.stdout.write(
-          `grade run: rate limit on ${actualActor}; switching to fallback ${fallbackActor}\n`,
-        );
-        currentActor = fallbackActor;
-        document.actor = currentActor;
-        writeState(statePath, state);
-        ({ execution, actor: actualActor } = await execute());
-      }
-      document.actor = actualActor;
-      if (!execution) throw new Error("Agent returned no execution result");
-      if (execution.aborted) {
-        // Interrupted mid-evaluation: keep no result, and grade it from the start on resume.
-        document.status = "pending";
-        writeState(statePath, state);
-        stopped = control?.stopReason() ?? "agent aborted";
-        process.stdout.write(`grade run: stopped while grading ${document.path}\n`);
-        continue;
-      }
-      if (execution.result === "rate_limit") {
-        // A rate limit is not a document failure: keep the stage retryable in this run id.
-        document.status = "pending";
-        writeState(statePath, state);
-        if (documentsByKata) {
+      const outputPath = join(stageDirectory, "executor-output.txt");
+      let retried = 0;
+      let actualActor: string;
+      let converted: ReturnType<typeof buildGradeSubmissionFromAnalysis>;
+      for (;;) {
+        let { execution, actor } = await execute();
+        if (
+          !execution?.aborted &&
+          !control?.stopReason() &&
+          execution?.result === "rate_limit" &&
+          fallbackActor !== undefined &&
+          lane.actor !== fallbackActor
+        ) {
+          // Only this worker switches; the other workers keep their assigned graders.
+          process.stdout.write(
+            `grade run: rate limit on ${actor}; switching to fallback ${fallbackActor}\n`,
+          );
+          lane.actor = fallbackActor;
+          document.actor = lane.actor;
+          writeState(statePath, state);
+          ({ execution, actor } = await execute());
+        }
+        actualActor = actor;
+        document.actor = actualActor;
+        if (!execution) throw new Error("Agent returned no execution result");
+        if (execution.aborted) {
+          // Interrupted mid-evaluation: keep no result, and grade it from the start on resume.
+          document.status = "pending";
+          writeState(statePath, state);
+          stopped = control?.stopReason() ?? "agent aborted";
+          process.stdout.write(`grade run: stopped while grading ${document.path}\n`);
+          return;
+        }
+        if (execution.result === "rate_limit") {
+          // A rate limit is not a document failure: keep the stage retryable in this run id.
+          document.status = "pending";
+          writeState(statePath, state);
           rateLimited = true;
           rateLimitedActor = actualActor;
-          continue;
+          return;
         }
-        const unstarted = state.documents
-          .filter((item) => item.status !== "complete")
-          .map((item) => item.path);
-        throw new GradeRunIncompleteError(
-          [
-            `grade run stopped by rate limit: agent=${actualActor} run_id=${opts.runId}; rerun with the same --run-id to resume`,
-            ...unstarted.map((path) => `grade run remaining: ${path}`),
-          ].join("\n"),
-          GRADE_RUN_RATE_LIMIT_EXIT_CODE,
-        );
-      }
-      writeFileSync(join(stageDirectory, "executor-output.txt"), execution.stdout, "utf8");
-      if (execution.result !== "success")
-        throw new Error(
-          `agent ${actualActor}: ${execution.result} exit=${execution.exitCode ?? "null"}`,
-        );
-      const apply = async () => {
-        // Check again after acquiring the lifecycle lock: integration may have changed the subject
-        // while grade waited. Never publish an evaluation for the previous subject revision.
-        assertCurrentContext(document, reference);
-        const converted = buildGradeSubmissionFromAnalysis({
+        writeFileSync(outputPath, execution.stdout, "utf8");
+        // Agent failures (time-out, launch failure) are not retried here: rerunning repeats them.
+        if (execution.result !== "success")
+          throw new Error(
+            `agent ${actualActor}: ${execution.result} exit=${execution.exitCode ?? "null"}`,
+          );
+        // Conversion only reads the output; the publish below rechecks the subject under the lock.
+        converted = buildGradeSubmissionFromAnalysis({
           executorOutput: execution.stdout,
           viewpoints,
           target: opts.target,
           expectedPath: document.path,
           doneCriteria: criteria?.get(document.path),
         });
+        // Only an unreadable output (a format slip) is rerun; rubric mistakes would repeat.
+        const reason = gradeAnalysisParseFailure(converted.issues);
+        if (!reason || retried >= GRADE_PARSE_RETRY_LIMIT) break;
+        retried += 1;
+        renameSync(outputPath, join(stageDirectory, `executor-output.attempt-${retried}.txt`));
+        document.retries = [
+          ...(document.retries ?? []),
+          { reason, actor: actualActor, at: new Date().toISOString() },
+        ];
+        writeState(statePath, state);
+        process.stdout.write(
+          `grade run: retry ${document.path} (${retried}/${GRADE_PARSE_RETRY_LIMIT}) after unreadable output from ${actualActor}: ${reason}\n`,
+        );
+        stopped ??= control?.stopReason();
+        if (stopped) {
+          document.status = "pending";
+          writeState(statePath, state);
+          return;
+        }
+      }
+      const apply = async () => {
+        // Check again after acquiring the lifecycle lock: integration may have changed the subject
+        // while grade waited. Never publish an evaluation for the previous subject revision.
+        assertCurrentContext(document, reference);
         if (!converted.submission)
           throw new Error(
-            converted.issues.map((issue) => `${issue.path}: ${issue.message}`).join("\n"),
+            [
+              ...(retried > 0 ? [`unreadable output after ${retried} retry:`] : []),
+              ...converted.issues.map((issue) => `${issue.path}: ${issue.message}`),
+            ].join("\n"),
           );
         document.appliedAt = new Date().toISOString();
         const application = {
@@ -643,7 +712,12 @@ async function runGradeUnlocked(
         };
         // Persist sidecars and this document's state deletion before applying them, so an
         // interruption cannot strand an output or deletion outside the resumed commit.
-        const changed = await applyGradeSubmission({ ...application, dryRun: true });
+        const changed = await applyGradeSubmission({
+          ...application,
+          dryRun: true,
+          // The apply below reports the same notes.
+          onLocationNote: () => undefined,
+        });
         document.commitPaths = [
           ...new Set([...(document.commitPaths ?? []), ...changed, pipelinePath]),
         ];
@@ -655,7 +729,7 @@ async function runGradeUnlocked(
           delete document.commitPaths;
         }
         const result = readGradeResultForDocument({
-          documentPath: document.path,
+          documentPath: documentFile(document),
           project: projectId,
         });
         if (!result) throw new Error("grade result missing after apply");
@@ -666,26 +740,49 @@ async function runGradeUnlocked(
           `graded: ${document.path} actor=${actualActor} verdict=${result.verdict} score=${result.score} findings=${gradeFindingCount(result)}\n`,
         );
       };
-      await critical(() => (opts.commit ? lifecycle.runExclusive(apply) : apply()));
+      await serial(() => critical(() => (opts.commit ? lifecycle.runExclusive(apply) : apply())));
     } catch (error) {
       if (error instanceof GradeRunIncompleteError) throw error;
-      document.status = "failed";
-      document.error = error instanceof Error ? error.message : String(error);
-      writeState(statePath, state);
-      recordGradePipelineStage({
-        directory: pipelineStateDirectory,
-        target: opts.target,
-        project: projectId,
-        path: document.path,
-        runId: opts.runId,
-        stage: 1,
-        stageTotal: 1,
-        maxFailures,
-        status: "failed",
+      await serial(async () => {
+        document.status = "failed";
+        document.error = error instanceof Error ? error.message : String(error);
+        writeState(statePath, state);
+        recordGradePipelineStage({
+          directory: pipelineStateDirectory,
+          target: opts.target,
+          project: projectId,
+          path: document.path,
+          runId: opts.runId,
+          stage: 1,
+          stageTotal: 1,
+          maxFailures,
+          status: "failed",
+        });
+        failures.push(`${document.path}: ${document.error}`);
       });
-      failures.push(`${document.path}: ${document.error}`);
     }
-  }
+  };
+  let nextDocument = 0;
+  let fatal: unknown;
+  const worker = async (lane: { actor: string }) => {
+    try {
+      while (nextDocument < state.documents.length && !fatal) {
+        const index = nextDocument++;
+        await gradeDocument(index, state.documents[index]!, lane);
+      }
+    } catch (error) {
+      fatal = error;
+      throw error;
+    }
+  };
+  const workers = await Promise.allSettled(
+    Array.from({ length: Math.min(parallel, state.documents.length) }, (_, index) =>
+      worker({ actor: actors[index % actors.length] ?? "grade" }),
+    ),
+  );
+  const rejected = workers.find((result) => result.status === "rejected");
+  if (rejected?.status === "rejected") throw rejected.reason;
+  stopped ??= control?.stopReason();
   if (documentsByKata && documentsByKata.size > 0) {
     process.stdout.write("kata results:\n");
     for (const [name, docs] of documentsByKata) {
@@ -835,7 +932,13 @@ async function runGradeInWorktree(
   setGradeRecordRoot({ worktree: worktree.path, origin: repoRoot });
   try {
     try {
-      outcome = await runGradeUnlocked(worktreeOptions, runtime, opts, control);
+      outcome = await runGradeUnlocked(
+        worktreeOptions,
+        runtime,
+        opts,
+        control,
+        resolve(repoRoot, getProjectExecutionPath(project)),
+      );
     } catch (error) {
       failure = error;
     }
@@ -843,7 +946,7 @@ async function runGradeInWorktree(
     const failedPipelinePaths = readRunDocuments(join(worktreeRunDirectory, "run.json"))
       .filter((document) => document.status === "failed")
       .map((document) =>
-        repoRelativePath(
+        workingRelativePath(
           gradePipelineStatePath(
             document.path,
             projectId,

@@ -194,7 +194,7 @@ function extractIdFromMarkdown(content: string): string | undefined {
 
 // ---- YAML top-level id -------------------------------------------------
 
-function extractTopLevelId(parsed: unknown): string | undefined {
+export function extractTopLevelId(parsed: unknown): string | undefined {
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
   const record = parsed as Record<string, unknown>;
   const id = record["id"];

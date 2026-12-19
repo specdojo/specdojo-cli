@@ -1,5 +1,5 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join } from "node:path";
 import { type Command } from "commander";
 import { extractJsonArrayText } from "../shared/agent-response.js";
 import {
@@ -15,6 +15,7 @@ import {
   requireTarget,
 } from "./command-shared.js";
 import type { GradeSubmission } from "./core.js";
+import { resolveRecordPath } from "./record-root.js";
 import { discoverGradeTargets } from "./target-discovery.js";
 import {
   applyGradeFindingTranslations,
@@ -112,7 +113,9 @@ export function registerGradeApplyCommands(grade: Command): void {
             ungraded: options.ungraded,
             incomplete: options.incomplete,
             rubricOutdated: options.rubricOutdated,
-          }).map(repoRelativePath),
+            docTypes: options.docType,
+            standardChanged: options.standardChanged,
+          }).map((path) => repoRelativePath(path)),
         );
         const doneCriteriaByPath =
           target === "deliverable"
@@ -195,7 +198,7 @@ export function registerGradeApplyCommands(grade: Command): void {
           );
         }
         for (const document of submission.documents)
-          if (!selected.has(repoRelativePath(resolve(specdojoRootDir(), document.path))))
+          if (!selected.has(repoRelativePath(resolveRecordPath(document.path, specdojoRootDir()))))
             throw new Error(`${document.path}: not selected by the current grade filters`);
         const changed = await applyGradeSubmission({
           submission,
@@ -247,7 +250,9 @@ export function registerGradeApplyCommands(grade: Command): void {
           ungraded: options.ungraded,
           incomplete: options.incomplete,
           rubricOutdated: options.rubricOutdated,
-        }).map(repoRelativePath);
+          docTypes: options.docType,
+          standardChanged: options.standardChanged,
+        });
         if (selected.length !== 1) {
           throw new Error("grade translation-plan requires exactly one selected --path");
         }
@@ -255,10 +260,10 @@ export function registerGradeApplyCommands(grade: Command): void {
           documentPath: selected[0],
           project: options.project,
         });
-        if (!result) throw new Error(`${selected[0]}: grade result not found`);
+        if (!result) throw new Error(`${repoRelativePath(selected[0])}: grade result not found`);
         if (result.target !== target) {
           throw new Error(
-            `${selected[0]}: grade result target=${result.target}, expected=${target}`,
+            `${repoRelativePath(selected[0])}: grade result target=${result.target}, expected=${target}`,
           );
         }
         const output = resolveSafeRepositoryPath(options.out, "--out");
@@ -309,7 +314,9 @@ export function registerGradeApplyCommands(grade: Command): void {
           ungraded: options.ungraded,
           incomplete: options.incomplete,
           rubricOutdated: options.rubricOutdated,
-        }).map(repoRelativePath);
+          docTypes: options.docType,
+          standardChanged: options.standardChanged,
+        });
         if (selected.length !== 1) {
           throw new Error("grade localize requires exactly one selected --path");
         }
@@ -318,10 +325,10 @@ export function registerGradeApplyCommands(grade: Command): void {
           project: options.project,
         });
         const result = readGradeResult(resultPath);
-        if (!result) throw new Error(`${selected[0]}: grade result not found`);
+        if (!result) throw new Error(`${repoRelativePath(selected[0])}: grade result not found`);
         if (result.target !== target) {
           throw new Error(
-            `${selected[0]}: grade result target=${result.target}, expected=${target}`,
+            `${repoRelativePath(selected[0])}: grade result target=${result.target}, expected=${target}`,
           );
         }
         let translations: unknown;

@@ -61,6 +61,7 @@ describe("GradeRunInterruption", () => {
     const { signals, interruption } = setup(stopWatch);
 
     expect(interruption.stopReason()).toBe("exec stop (grade run night): pause");
+    expect(interruption.signal.aborted).toBe(true);
     interruption.dispose();
 
     expect(signals.listenerCount("SIGTERM")).toBe(0);

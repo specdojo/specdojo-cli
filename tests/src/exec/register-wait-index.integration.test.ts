@@ -13,7 +13,8 @@ import { mergeRegisterBranch } from "../../../src/shared/register-merge.js";
 // だけ入るため、本来の index に整形前の evidence.json が残り、次の register branch-merge を止めた。
 
 const PROJECT = "sample";
-const BRANCH = "project/sample/register";
+const BRANCH = "project/sample/sync/register";
+const EVENTS_BRANCH = "project/sample/sync/exec-events";
 const EVIDENCE =
   "docs/sample/execution/runs/register/PJR-AB12/20261205T000000Z-abcdef01/evidence.json";
 const UNFORMATTED = `{\n  "selected_tests": [\n    "a",\n    "b"\n  ]\n}\n`;
@@ -65,7 +66,7 @@ describe("runner records committed after a parent validation failure", () => {
             project_register_path: "controls/project-register",
             schedule_path: "schedule",
             execution_path: "execution",
-            ...(registerSync ? { register_sync: { enabled: true } } : {}),
+            ...(registerSync ? { sync: { enabled: true } } : {}),
           },
         },
       }),
@@ -76,7 +77,8 @@ describe("runner records committed after a parent validation failure", () => {
     git(repo, "commit", "-m", "test: initial repository");
     git(repo, "remote", "add", "origin", remote);
     git(repo, "branch", BRANCH);
-    git(repo, "push", "origin", "project/sample/develop", BRANCH);
+    git(repo, "branch", EVENTS_BRANCH);
+    git(repo, "push", "origin", "project/sample/develop", BRANCH, EVENTS_BRANCH);
     const hook = join(repo, ".git/hooks/pre-commit");
     write(hook, PRE_COMMIT_HOOK);
     chmodSync(hook, 0o755);
@@ -163,9 +165,14 @@ describe("runner records committed after a parent validation failure", () => {
 
     const outcome = mergeRegisterBranch(PROJECT);
 
+    const develop = "project/sample/develop";
     expect(outcome).toEqual({
       status: "checked",
-      branches: [{ status: "up-to-date", source: BRANCH, branch: "project/sample/develop" }],
+      branches: [
+        { status: "up-to-date", source: BRANCH, branch: develop },
+        { status: "up-to-date", source: EVENTS_BRANCH, branch: develop },
+        { status: "absent", source: "project/sample/sync/routine-reports", branch: develop },
+      ],
     });
     expect(git(repo, "status", "--porcelain")).toBe("");
     expect(stderr).toHaveBeenCalledWith(expect.stringContaining(EVIDENCE));

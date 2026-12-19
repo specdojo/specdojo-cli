@@ -16,10 +16,13 @@ const KATA_KEYS = [
 
 type KataKey = (typeof KATA_KEYS)[number]["key"];
 
+/** 型の宣言。sample は複数の ID を配列で宣言できる。 */
+export type KataDeclaration = string | string[];
+
 export interface KataDeclarations {
-  sa?: string;
-  te?: string;
-  re?: string;
+  sa?: KataDeclaration;
+  te?: KataDeclaration;
+  re?: KataDeclaration;
 }
 
 export interface KataLookup {
@@ -40,8 +43,19 @@ function joinCells(cells: string[]): string {
   return `| ${cells.join(" | ")} |`;
 }
 
-function declared(value: unknown): string | undefined {
+function declared(value: unknown): KataDeclaration | undefined {
+  if (Array.isArray(value)) {
+    const ids = value.filter((id): id is string => typeof id === "string" && id.trim() !== "");
+    return ids.length > 0 ? ids.map((id) => id.trim()) : undefined;
+  }
   return typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
+}
+
+/** 複数の型を見分ける名前。ID から文書の接頭辞と種類の接尾辞を除く（`opr-incident-sample` → `incident`）。 */
+function kataVariantName(id: string, rulebookRelPath: string): string {
+  const localId = id.slice(id.lastIndexOf(":") + 1).replace(/-(?:sample|template|recipe)$/, "");
+  const prefix = `${posix.basename(rulebookRelPath).replace(/-rulebook\.md$/, "")}-`;
+  return localId.startsWith(prefix) ? localId.slice(prefix.length) : localId;
 }
 
 /** rulebook の frontmatter 宣言から、型の列の中身を作る。 */
@@ -56,8 +70,11 @@ export function buildKataCell(
   const link = (label: string, target: string): string =>
     `[${label}](${posix.normalize(relative(referenceDir, target).replace(/\\/g, "/"))})`;
 
-  parts.push(lookup.exists(rulebookRelPath) ? link("ru", rulebookRelPath) : DASH);
-  const values: Record<Exclude<KataKey, "ru">, string | undefined> = {
+  // どの型が無いかを行だけで読めるよう、未整備の記号に種類を添える。
+  const missing = (label: string): string => `${label}:${DASH}`;
+
+  parts.push(lookup.exists(rulebookRelPath) ? link("ru", rulebookRelPath) : missing("ru"));
+  const values: Record<Exclude<KataKey, "ru">, KataDeclaration | undefined> = {
     sa: declared(declarations?.sa),
     te: declared(declarations?.te),
     re: declared(declarations?.re),
@@ -66,8 +83,13 @@ export function buildKataCell(
     if (key === "ru") continue;
     const value = values[key];
     if (value === "not-needed") continue;
-    const target = value ? lookup.resolveId(value) : undefined;
-    parts.push(target && lookup.exists(target) ? link(label, target) : DASH);
+    const ids = Array.isArray(value) ? value : [value];
+    for (const id of ids) {
+      const name =
+        id && ids.length > 1 ? `${label}:${kataVariantName(id, rulebookRelPath)}` : label;
+      const target = id ? lookup.resolveId(id) : undefined;
+      parts.push(target && lookup.exists(target) ? link(name, target) : missing(name));
+    }
   }
   return parts.join(" ");
 }

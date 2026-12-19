@@ -71,24 +71,37 @@ function playwrightTestResult(test: Record<string, unknown>): TestResult {
   }
 }
 
-// プロジェクト（ブラウザなど）ごとの結果を 1 件にまとめる。1 つでも失敗があれば失敗とする。
-function aggregateResults(results: TestResult[]): TestResult {
-  const executed = results.filter((result) => result !== "not-run");
-  if (executed.length === 0) return "not-run";
-  if (executed.includes("failed")) return "failed";
-  if (executed.includes("flaky")) return "flaky";
-  if (executed.every((result) => result === "skipped")) return "skipped";
-  return "passed";
+// Playwright の test.status のうち、結果へ対応づけられる値。そのほかは旧形式では `passed` になる。
+const PLAYWRIGHT_KNOWN_STATUSES = new Set(["expected", "unexpected", "flaky", "skipped"]);
+
+// project（ブラウザなど）ごとの 1 件の結果。旧形式はこれを 1 件にまとめる。
+export interface PlaywrightProjectResult {
+  project: string | null;
+  // レポートの config.projects の `id` と結ぶ ID。無ければ null。
+  projectId: string | null;
+  // この project のテストの tag（spec の tag と annotation）と状態。
+  tags: string[];
+  testState: TestState;
+  // レポートの test.status のそのままの値。
+  status: string | null;
+  // status が結果へ対応づけられる値か。実行していないものは true。
+  knownStatus: boolean;
+  result: TestResult;
+  // 実行の回数（再実行を含む）。
+  attempts: number;
 }
 
-function playwrightSpecRecord(
+interface PlaywrightDeclaration {
+  tags: string[];
+  state: TestState;
+  stateReason: string | null;
+}
+
+// spec と、そのうちの tests（project ごと）から、tag と状態を読む。
+function playwrightDeclaration(
   spec: Record<string, unknown>,
-  describes: string[],
-  file: string,
-  source: ReportSource,
-  order: number,
-): TestRecord {
-  const tests = asArray(spec.tests).filter(isRecord);
+  tests: Record<string, unknown>[],
+): PlaywrightDeclaration {
   const annotations = tests.flatMap((test) => [
     ...readAnnotations(test.annotations),
     ...asArray(test.results)
@@ -114,6 +127,50 @@ function playwrightSpecRecord(
   if (state === "active" && tests.some((test) => asString(test.expectedStatus) === "skipped")) {
     state = "skip";
   }
+  return { tags: [...new Set(tags)], state, stateReason };
+}
+
+function playwrightProjectResult(
+  spec: Record<string, unknown>,
+  test: Record<string, unknown>,
+): PlaywrightProjectResult {
+  const status = asString(test.status);
+  const attempts = asArray(test.results).length;
+  const declaration = playwrightDeclaration(spec, [test]);
+  return {
+    project: asString(test.projectName),
+    projectId: asString(test.projectId),
+    tags: declaration.tags,
+    testState: declaration.state,
+    status,
+    knownStatus: attempts === 0 || (status !== null && PLAYWRIGHT_KNOWN_STATUSES.has(status)),
+    result: playwrightTestResult(test),
+    attempts,
+  };
+}
+
+// プロジェクト（ブラウザなど）ごとの結果を 1 件にまとめる。1 つでも失敗があれば失敗とする。
+function aggregateResults(results: TestResult[]): TestResult {
+  const executed = results.filter((result) => result !== "not-run");
+  if (executed.length === 0) return "not-run";
+  if (executed.includes("failed")) return "failed";
+  if (executed.includes("flaky")) return "flaky";
+  if (executed.every((result) => result === "skipped")) return "skipped";
+  return "passed";
+}
+
+function playwrightSpecRecord(
+  spec: Record<string, unknown>,
+  describes: string[],
+  file: string,
+  source: ReportSource,
+  order: number,
+  projectResults: PlaywrightProjectResult[],
+): TestRecord {
+  const { tags, state, stateReason } = playwrightDeclaration(
+    spec,
+    asArray(spec.tests).filter(isRecord),
+  );
   const title = asString(spec.title) ?? "";
   return {
     file: reportFilePath(source.pathPrefix, asString(spec.file) ?? file),
@@ -122,15 +179,24 @@ function playwrightSpecRecord(
     describe: describes[0] ?? null,
     line: asNumber(spec.line),
     order,
-    tags: [...new Set(tags)],
+    tags,
     state,
     stateReason,
-    result: aggregateResults(tests.map(playwrightTestResult)),
+    result: aggregateResults(projectResults.map((entry) => entry.result)),
   };
 }
 
-// Playwright の JSON レポーターの出力を読む。最上位の suite はテストコードのファイルに当たる。
-export function parsePlaywrightReport(text: string, source: ReportSource): TestRecord[] {
+// Playwright の spec 1 件。`record` は旧形式と同じく project をまとめた結果、`projects` はまとめる前の結果。
+export interface PlaywrightSpecEntry {
+  record: TestRecord;
+  // レポートの spec の ID。無ければ null。
+  specId: string | null;
+  projects: PlaywrightProjectResult[];
+}
+
+// Playwright の JSON レポーターの出力を、project をまとめる前の結果とともに読む。
+// 最上位の suite はテストコードのファイルに当たる。
+export function readPlaywrightSpecs(text: string, source: ReportSource): PlaywrightSpecEntry[] {
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
@@ -140,10 +206,17 @@ export function parsePlaywrightReport(text: string, source: ReportSource): TestR
   if (!isRecord(parsed) || !Array.isArray(parsed.suites)) {
     throw new Error(`${source.path}: Playwright JSON report must have a suites array`);
   }
-  const records: TestRecord[] = [];
+  const entries: PlaywrightSpecEntry[] = [];
   const walk = (suite: Record<string, unknown>, describes: string[], file: string): void => {
     for (const spec of asArray(suite.specs).filter(isRecord)) {
-      records.push(playwrightSpecRecord(spec, describes, file, source, records.length));
+      const projects = asArray(spec.tests)
+        .filter(isRecord)
+        .map((test) => playwrightProjectResult(spec, test));
+      entries.push({
+        record: playwrightSpecRecord(spec, describes, file, source, entries.length, projects),
+        specId: asString(spec.id),
+        projects,
+      });
     }
     for (const child of asArray(suite.suites).filter(isRecord)) {
       walk(child, [...describes, asString(child.title) ?? ""], file);
@@ -152,7 +225,12 @@ export function parsePlaywrightReport(text: string, source: ReportSource): TestR
   for (const fileSuite of parsed.suites.filter(isRecord)) {
     walk(fileSuite, [], asString(fileSuite.file) ?? asString(fileSuite.title) ?? "");
   }
-  return records;
+  return entries;
+}
+
+// Playwright の JSON レポーターの出力を読む（旧形式）。project ごとの結果は 1 件にまとめる。
+export function parsePlaywrightReport(text: string, source: ReportSource): TestRecord[] {
+  return readPlaywrightSpecs(text, source).map((entry) => entry.record);
 }
 
 function findChildren(element: XmlElement, name: string): XmlElement[] {
@@ -213,14 +291,25 @@ function junitCaseRecord(
   };
 }
 
+// JUnit XML の testcase 1 件。`name` と `suiteName` は、レポートの値のまま（分けず、tag も除かない）。
+export interface JunitCaseEntry {
+  record: TestRecord;
+  name: string;
+  suiteName: string | null;
+}
+
 // JUnit XML を読む。testsuite の入れ子を辿り、testcase ごとに 1 件とする。
-export function parseJunitReport(text: string, source: ReportSource): TestRecord[] {
+export function readJunitCases(text: string, source: ReportSource): JunitCaseEntry[] {
   const root = parseXml(text, source.path);
-  const records: TestRecord[] = [];
+  const entries: JunitCaseEntry[] = [];
   const walk = (element: XmlElement, suite: XmlElement | null): void => {
     for (const child of element.children) {
       if (child.name === "testcase") {
-        records.push(junitCaseRecord(child, suite, source, records.length));
+        entries.push({
+          record: junitCaseRecord(child, suite, source, entries.length),
+          name: child.attributes.name ?? "",
+          suiteName: suite?.attributes.name ?? null,
+        });
       } else if (child.name === "testsuite" || child.name === "testsuites") {
         walk(child, child.name === "testsuite" ? child : suite);
       }
@@ -230,13 +319,54 @@ export function parseJunitReport(text: string, source: ReportSource): TestRecord
   if (!root.children.some((child) => child.name === "testsuites" || child.name === "testsuite")) {
     throw new Error(`${source.path}: JUnit XML report must have a testsuites or testsuite element`);
   }
-  return records;
+  return entries;
+}
+
+// JUnit XML を読む（旧形式）。
+export function parseJunitReport(text: string, source: ReportSource): TestRecord[] {
+  return readJunitCases(text, source).map((entry) => entry.record);
 }
 
 export function parseReport(text: string, source: ReportSource): TestRecord[] {
   return source.format === "playwright"
     ? parsePlaywrightReport(text, source)
     : parseJunitReport(text, source);
+}
+
+function countTestcases(element: XmlElement): number {
+  return element.children.reduce(
+    (count, child) =>
+      count +
+      (child.name === "testcase"
+        ? 1
+        : child.name === "testsuite" || child.name === "testsuites"
+          ? countTestcases(child)
+          : 0),
+    0,
+  );
+}
+
+// JUnit XML の `tests` 属性と、実際の testcase の数が違う要素を返す（旧形式は使わない）。
+// 書きかけのレポートや、道具が件数だけ数えて testcase を出さないレポートを見分けるため。
+export function junitCountMismatches(text: string, source: ReportSource): string[] {
+  const root = parseXml(text, source.path);
+  const mismatches: string[] = [];
+  const walk = (element: XmlElement): void => {
+    for (const child of element.children) {
+      if (child.name !== "testsuite" && child.name !== "testsuites") continue;
+      const declared = Number.parseInt(child.attributes.tests ?? "", 10);
+      const actual = countTestcases(child);
+      if (Number.isFinite(declared) && declared !== actual) {
+        const name = child.attributes.name ?? "";
+        mismatches.push(
+          `${source.path}: ${child.name}${name.length > 0 ? ` ${name}` : ""} declares tests="${declared}" but has ${actual} testcase elements`,
+        );
+      }
+      walk(child);
+    }
+  };
+  walk(root);
+  return mismatches;
 }
 
 function recordKey(record: TestRecord): string {

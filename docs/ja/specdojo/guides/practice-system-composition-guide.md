@@ -24,36 +24,25 @@ Kata Composition Guide
 
 **次に読む文書**
 
-- `approach` に応じた rulebook / recipe / sample / template の参照方法は [[specdojo:ryu-guide|流（進め方）ガイド]] を参照してください。
+- `approach` に応じた rulebook / recipe / sample / template の参照方法は [[specdojo:approach-reference|approach リファレンス]] を参照してください。
 - 文書の分類・ライフサイクル・配置は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] を参照してください。
 
 ## 1. ガイドの担当と型の識別
 
 型・技・流の関連ガイドは次のように担当を分けます。
 
-| 正本・ガイド                                         | 担当                                                       |
-| ---------------------------------------------------- | ---------------------------------------------------------- |
-| [[specdojo:specdojo-overview-guide\|全体概要ガイド]] | 型・型の適用・技・流の語の定義と SpecDojo の全体像         |
-| 本ガイド                                             | 型の 8 種の構成・役割・関係・成果物への紐付け              |
-| [[specdojo:kata-guide\|型の活用ガイド]]              | 型を適用するときの 4 種の使い分けと、型を作る・直す条件    |
-| [[specdojo:ryu-guide\|流（進め方）ガイド]]           | `approach` の選び方・一覧と、メンテナンス・review への適用 |
-| [[specdojo:waza-guide\|技の全体ガイド]]              | CLI の全体像と技ごとの操作ガイドへの案内                   |
+| 正本・ガイド                                           | 担当                                                    |
+| ------------------------------------------------------ | ------------------------------------------------------- |
+| [[specdojo:specdojo-overview-guide\|全体概要ガイド]]   | 型・型の適用・技・流の語の定義と SpecDojo の全体像      |
+| 本ガイド                                               | 型の 8 種の構成・役割・関係・成果物への紐付け           |
+| [[specdojo:kata-guide\|型の活用ガイド]]                | 型を適用するときの 4 種の使い分けと、型を作る・直す条件 |
+| [[specdojo:ryu-guide\|流（進め方）ガイド]]             | `approach` の選び方と、メンテナンス・review への適用    |
+| [[specdojo:approach-reference\|approach リファレンス]] | `approach` の値ごとの参照方針と対応テンプレートの一覧   |
+| [[specdojo:waza-guide\|技の全体ガイド]]                | CLI の全体像と技ごとの操作ガイドへの案内                |
 
-npm package が所有する型の文書は、package ごとの authority を ID に付けます。SpecDojo core は `specdojo:`、業界固有の variant package は `construction-dojo:` などを使用します。authority は論理IDにだけ含め、ファイル名には含めません。利用プロジェクトへコピーした標準文書を override する場合は同じ完全IDを維持し、独自文書を追加する場合は別IDを付けます。
+型の文書は、所有元を表す authority を ID に付けて識別します（SpecDojo core は `specdojo:`）。authority の規則とファイルの配置は [[specdojo:id-and-file-naming-standard|ドキュメントIDおよびファイル命名標準]] の `型の文書のID` を参照してください。
 
-配置は SpecDojo core が `docs/ja/specdojo/<種類>s/<local-id>.<拡張子>`、それ以外が `docs/ja/specdojo/<種類>s/<authority>/<local-id>.<拡張子>` です。利用者リポジトリと variant package は同じ authority サブディレクトリ形式を使うため、育てた kata を ID とパスを変えずに package へ移せます。
-
-### 1.1. npm package からの参照と eject
-
-SpecDojo core の rulebook / standard / recipe / sample / template は、npm package に同梱されたものを既定で参照します。プロジェクト固有の変更が必要な文書だけを利用リポジトリの同じ相対パスへ eject し、同じ完全 ID を維持して上書きします。
-
-文書 ID のインデックスは、利用リポジトリの `docs/` と、resolver が返す package ルート配下の上記 5 種別のディレクトリを別スコープとして走査します。同一スコープ内で同じ ID が複数のファイルにあればエラーです。利用リポジトリと package の間で同じ ID がある場合は正常な override として利用リポジトリ側を採用します。どちらにも存在しない ID は未解決のままです。
-
-旧 `docs/ja/kata/<種類>s/` も移行互換として読みます。旧配置を見つけた場合は authority サブディレクトリへの移動を案内し、新旧に同じ ID がある場合は新配置を優先して警告します。
-
-上記の `docs/ja/specdojo/` は既定の言語 `ja` の配置です。設定の `kata_locale` で `en` を選ぶと `docs/en/specdojo/` の同じ ID・同じ相対パスの文書を先に探し、無ければ `ja` に戻ります。詳細は [[specdojo:specdojo-config-reference|設定リファレンス]] を参照してください。
-
-package の探索では `node_modules` 全体を再帰走査せず、resolver が返した SpecDojo package の対象ディレクトリだけを読みます。この解決結果は CLI の wikilink とカタログ検証に使います。VitePress で package 側文書を配信するためのステージングは、docs サイトのビルド責務として別に扱います。
+配置の形式は利用者リポジトリと variant package で共通です。ただし現行の CLI は、`specdojo:` 以外の authority を持つ package 側の文書を ID のインデックスに含めません。利用者の kata を variant package へ移しても、移した先の文書は ID で解決できません。
 
 ## 2. 種別と役割
 
@@ -70,7 +59,7 @@ package の探索では `node_modules` 全体を再帰走査せず、resolver �
 | guide      | 全体像や操作をどう理解すればよいか       | 複数の概念や一連の操作を理解                   |
 | reference  | 特定の項目・コマンド・成果物は何か       | 一覧・比較・値を参照する                       |
 
-template は記述する部分を _TODO_ などのプレースホルダとして配置した雛形で、内容が埋まった完成例である sample と役割を分担します。
+template は記述する部分を `_TODO_` などのプレースホルダとして配置した雛形で、内容が埋まった完成例である sample と役割を分担します。
 
 sample は成果物として成り立つ完成例であり、template の `type: template` と異なり、見本にする成果物の type を持ちます。`type` と sample の識別の原則は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] を正本とします。
 
@@ -111,9 +100,18 @@ flowchart TB
 
 `deliverable scaffold` は成果物の `rulebook` を辿り、その frontmatter の `template` が宣言する文書 ID から雛形を解決します。成果物の `local_id` と template ファイル名を一致させる必要はなく、同じ rulebook 系統の複数成果物が 1 つの template を共有できます。`template: not-needed`、`template: undecided`、項目省略は template を適用せず、カタログ情報による最小雛形へ退避します。
 
-## 4. 関連ドキュメント
+## 4. npm package からの参照と eject
 
-- [[specdojo:specdojo-overview-guide|全体概要ガイド]]: 成果物・型・技を含む SpecDojo 全体像
-- [[specdojo:ryu-guide|流（進め方）ガイド]]: `approach` に応じた型の参照方法
-- [[specdojo:docs-structure-guide|ドキュメント構成ガイド]]: 文書の分類、命名、ディレクトリ配置
-- [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]]: 各種別の Frontmatter 規約
+SpecDojo core の rulebook / standard / recipe / sample / template は、npm package に同梱されたものを既定で参照します。プロジェクト固有の変更が必要な文書だけを `specdojo kata eject --id <id>` で利用リポジトリの同じ相対パスへコピーし、同じ完全 ID を維持して上書きします。コピーされる範囲は [[specdojo:kata-guide|型の活用ガイド]] の `kata の付属ファイル` を参照してください。eject した文書は同梱版より常に優先されるため、package を更新しても、その変更は自動では反映されません。
+
+文書 ID のインデックスは、次の順に優先して ID を解決します。2 と 3 で対象になるのは、上記 5 種別のディレクトリにある `specdojo:` の文書です。
+
+1. 利用リポジトリの `docs/`
+2. `repos` に宣言した SpecDojo 本体のリポジトリ（作業版）
+3. SpecDojo CLI が場所を特定した導入済み package
+
+1 から 3 のそれぞれの中で、同じ ID が複数のファイルにあればエラーです（言語別の文書を除きます）。1 から 3 の間で同じ ID がある場合は正常な上書きで、順が先の文書を採用します。どこにも存在しない ID は未解決のままです。重複の有無は `specdojo build --only index`、eject した文書と package の差は `specdojo kata status` で確かめます。
+
+旧配置 `docs/ja/kata/` の扱いは [[specdojo:kata-guide|型の活用ガイド]] の `型を作る・直す条件` を参照してください。同じ ID が新旧の両方にある場合、kata の解決と一覧では新配置を使いますが、インデックスの作成は重複 ID のエラーになるため、旧ファイルを削除してください。
+
+上記の `docs/ja/specdojo/` は既定の言語 `ja` の配置です。言語の切り替え（`kata_locale`）と解決順は [[specdojo:specdojo-config-reference|設定リファレンス]] を参照してください。

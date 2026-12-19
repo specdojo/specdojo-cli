@@ -32,7 +32,7 @@ SpecDojo に関わるすべての読者の入口となる文書であり、個�
 
 ## 1. SpecDojoとは
 
-SpecDojo は、Continuous Specification Engineering（CSpE）を実践する道場です。愛称は Spec道（仕様道）です。CSpE の定義と近い概念との関係は [[specdojo:specdojo-philosophy|SpecDojo の考え方]] の `分野: Continuous Specification Engineering` を正本とします。
+SpecDojo は、継続的仕様工学（Continuous Specification Engineering; CSpE）を実践する道場です。愛称は Spec道（仕様道）です。CSpE の定義と近い概念との関係は [[specdojo:specdojo-philosophy|SpecDojo の考え方]] の `分野: 継続的仕様工学` を正本とします。
 
 プロダクトの構築・改修に必要な情報を、単発の説明資料ではなく、相互に参照できる構造化された成果物として管理します。
 人が内容と判断理由を理解でき、AI とツールが成果物を作成・検証・更新できる状態を目指します。
@@ -104,7 +104,7 @@ SpecDojo では、文書をプロジェクトを定義・実行・検証する�
 | Kata・Waza・Ryu（型・技・流） | 成果物の作り方を支える型を整え、技で回し、流を選んで進める。語の定義は本書の `型の役割` を参照           |
 | Human & AI Readability        | 人が判断理由を理解でき、AI とツールが解析・生成・検証できる構造にする                                    |
 
-Waza（技）のうち、`register` を「記帳」、`exec` を「実戦」、`grade` を「評定」、`review` を「講評」と呼びます。これらは表示と文書で使う名前であり、CLI のコマンド名は変わりません。Ryu（流）の名前と `approach` の対応は [[specdojo:ryu-guide|流（進め方）ガイド]] を参照してください。
+Waza（技）のうち、`register` を「記帳」、`exec` を「実戦」、`grade` を「評定」、`review` を「講評」と呼びます。これらは表示と文書で使う名前であり、CLI のコマンド名は変わりません。Ryu（流）の名前と `approach` の対応は [[specdojo:approach-reference|approach リファレンス]] を参照してください。
 
 SpecDojo の文書は、説明・判断・方針を記述する Markdown と、人が管理する構造化データを記述する YAML、ツール連携・実行記録・生成物を記述する JSON を使い分けます。
 文書やデータを識別・管理できるように、形式に応じたメタデータを埋め込みます。
@@ -121,17 +121,17 @@ SpecDojo の文書は、説明・判断・方針を記述する Markdown と、�
 [[specdojo:specdojo-philosophy|SpecDojo の考え方]]
 を参照してください。
 
-## 3. SpecDojo Unitと二種類の文書
+## 3. プロジェクトリポジトリと二種類の文書
 
-SpecDojo は、1つのプロジェクトリポジトリ（1つの `docs/` ルート）にまとめるプロジェクトドキュメントと型（Kata）を、**SpecDojo Unit** という管理境界として扱います。文書 ID は Unit の中で一意にし、SpecDojo CLI は Unit を単位に動きます。
+SpecDojo は、プロダクトリポジトリと分けたプロジェクトリポジトリ（`<app>-specdojo`）で、プロジェクトドキュメントと型（Kata）をまとめて管理します。SpecDojo CLI はプロジェクトリポジトリで動き、文書 ID はその `docs/` ルートの中で一意にします。
 
-Unit とプロダクトは 1 対 1 ではありません。1つの Unit に複数の project を置き、各 project が `.specdojo/specdojo.config.json` の `repos` で、変更するプロダクトリポジトリを宣言します。同じプロダクトを複数の project から管理することも、別のプロダクトを管理する project を足すこともできます。
+プロジェクトリポジトリとプロダクトは 1 対 1 ではありません。1つのプロジェクトリポジトリに複数の project を置き、各 project が `.specdojo/specdojo.config.json` の `repos` で、変更するプロダクトリポジトリを宣言します。同じプロダクトを複数の project から管理することも、別のプロダクトを管理する project を足すこともできます。
 
 次の図は、既定の別リポジトリ構成の例です。prj-0001 と prj-0002 が `app1` を、prj-0003 が `app1-lp` を管理します。
 
 ```mermaid
 flowchart LR
-  subgraph U["SpecDojo Unit：プロジェクトリポジトリ app1-specdojo/"]
+  subgraph U["プロジェクトリポジトリ app1-specdojo/"]
     P1["prj-0001<br/>プロジェクトドキュメント"]
     P2["prj-0002<br/>プロジェクトドキュメント"]
     P3["prj-0003<br/>プロジェクトドキュメント"]
@@ -149,15 +149,17 @@ flowchart LR
   P3 -->|repos で宣言して変更| LD
 ```
 
-プロダクトドキュメントは実装と同じ revision で改訂するため、各プロダクトリポジトリに置きます。登録簿・計画・実行記録などのプロジェクトドキュメントと型はプロジェクトリポジトリに置き、記帳 commit や実行記録をプロダクトの履歴から分離します。`repos` で宣言したリポジトリは、exec の worktree 実行でリポジトリごとに統合します。成果物と実装が常に同じ変更として動く場合に限り、**同一リポジトリ構成**を選び、プロダクトドキュメントも Unit の `docs/` ルートに置きます。
+プロダクトドキュメントは実装と同じ revision で改訂するため、各プロダクトリポジトリに置きます。登録簿・計画・実行記録などのプロジェクトドキュメントと型はプロジェクトリポジトリに置き、記帳 commit や実行記録をプロダクトの履歴から分離します。`repos` で宣言したリポジトリは、exec の worktree 実行でリポジトリごとに統合します。成果物と実装が常に同じ変更として動く場合に限り、**同一リポジトリ構成**を選び、プロダクトドキュメントも同じリポジトリの `docs/` ルートに置きます。
 
 | 分類                     | 表すもの                                     | ライフサイクル                                   |
 | ------------------------ | -------------------------------------------- | ------------------------------------------------ |
 | プロダクトドキュメント   | 業務仕様、システム設計などプロダクトの現在像 | 改修のたびに更新し、継続して管理する             |
 | プロジェクトドキュメント | 目的、スコープ、変更内容、実行・判断の記録   | プロジェクトごとに作成し、完了後はアーカイブする |
 
-文書の分類、ライフサイクル、命名、ディレクトリ配置と、別リポジトリ構成の採用条件・現行実装の境界は
+文書の分類、ライフサイクル、命名、ディレクトリ配置と、別リポジトリ構成の採用条件は
 [[specdojo:docs-structure-guide|ドキュメント構成ガイド]]
+を、別リポジトリ構成での現行実装の境界は
+[[specdojo:multi-repository-guide|複数リポジトリの運用ガイド]]
 を参照してください。
 
 ## 4. 型の役割
@@ -173,7 +175,7 @@ flowchart LR
 
 型の 8 種の役割・関係・成果物への紐付けは [[specdojo:practice-system-composition-guide|型の構成ガイド]]、型を適用するときの 4 種の使い分けと作る・直す条件は [[specdojo:kata-guide|型の活用ガイド]] を参照してください。philosophy / standard は全体に効く前提・共通規約として踏まえ、guide / reference は横断的な理解と参照に使います。
 
-流によって型をどこまで基準にするかを選び、技で実行します。流の選び方と一覧は [[specdojo:ryu-guide|流（進め方）ガイド]]、CLI の全体像と技ごとの操作ガイドへの案内は [[specdojo:waza-guide|技の全体ガイド]] を参照してください。
+流によって型をどこまで基準にするかを選び、技で実行します。流の選び方は [[specdojo:ryu-guide|流（進め方）ガイド]]、`approach` の一覧は [[specdojo:approach-reference|approach リファレンス]]、CLI の全体像と技ごとの操作ガイドへの案内は [[specdojo:waza-guide|技の全体ガイド]] を参照してください。
 
 ## 5. プロジェクトの基本的な流れ
 
@@ -242,9 +244,9 @@ schedule で一気に作る流れは次のとおりです。
 
 A 列はいずれも、runner が確定して commit し、次の周回の起点にする点でそろっています。C 列は、誰が確かめるかの違いとして読めます。どの行でも、タスクの流（`approach`）が型をどこまで基準にするかを決めます。
 
-register が業務の起点・着手承認・完了判断を持ち、途中の進み具合は schedule が持ちます。両者は親子の階層関係として連携し、成果物カタログの成果物をトラック・実行フェーズ（またはパス）・タスクへ展開し、plan の生成、実行、result の記録という流れで作業状態と結果を記録します。成果物カタログ・Schedule・実行管理（dct/sch/exec）の詳細な関係と図解は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] の `成果物カタログ・Schedule・実行管理の関係` を参照してください。
+register が業務の起点・着手承認・完了判断を持ち、途中の進み具合は schedule が持ちます。両者は親子の階層関係として連携し、成果物カタログの成果物をトラック・実行フェーズ（またはパス）・タスクへ展開し、plan の生成、実行、result の記録という流れで作業状態と結果を記録します。
 
-成果物カタログと Schedule の関係、タスク設計は
+成果物カタログと Schedule の関係（`内容分類軸と実行管理軸`）、タスク設計は
 [[specdojo:schedule-design-guide|Schedule設計ガイド]]、
 schedule実行の運用は
 [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]]、
@@ -295,6 +297,8 @@ CLI の導入は
 | 成果物の種類、目的、主な内容を調べる                               | [[specdojo:deliverables-reference\|成果物リファレンス]]         |
 | トラックの構成と実行順序を設計する                                 | [[specdojo:track-design-guide\|トラック設計ガイド]]             |
 | rulebook / recipe / sample / template を使い分ける                 | [[specdojo:kata-guide\|型の活用ガイド]]                         |
+| 目的と型の整備状況に合う流（`approach`）を選ぶ                     | [[specdojo:ryu-guide\|流（進め方）ガイド]]                      |
+| `approach` の値ごとの参照方針と対応テンプレートを調べる            | [[specdojo:approach-reference\|approach リファレンス]]          |
 | 小さなシビックテックのチームで最初に使う型の組と、残す順番を決める | [[specdojo:civic-tech-starter-guide\|シビックテック入門ガイド]] |
 
 ### 8.3. 成果物の作成を計画する
@@ -315,11 +319,13 @@ CLI の導入は
 | scheduleタスクを自動・手動で実行する                                    | [[specdojo:schedule-operation-guide\|Schedule実行運用ガイド]]              |
 | grade と review の役割、判定語彙、評価結果の読み方を理解する            | [[specdojo:review-guide\|レビューガイド]]                                  |
 | 定期実行する                                                            | [[specdojo:routine-operation-guide\|routine運用ガイド]]                    |
+| 止まった実行を定期に見つけ、手当て・診断・報告につなげる                | [[specdojo:exec-watch-guide\|実行の見張りガイド]]                          |
 | 課題、リスク、変更要求、意思決定を管理する                              | [[specdojo:register-operation-guide\|登録簿運用ガイド]]                    |
 | エージェント、権限、exec の共通設定を変更する                           | [[specdojo:exec-config-guide\|exec設定ガイド]]                             |
 | planとresultの生成・保管・再実行を理解する                              | [[specdojo:plan-result-lifecycle-guide\|plan/resultライフサイクルガイド]]  |
 | projectとtaskのブランチを運用する                                       | [[specdojo:branch-workflow-guide\|ブランチワークフローガイド]]             |
 | worktreeを使って手動で隔離実行する                                      | [[specdojo:exec-worktree-guide\|exec worktree運用ガイド]]                  |
+| 複数リポジトリにまたがる変更を統合・再開・追跡する                      | [[specdojo:multi-repository-guide\|複数リポジトリの運用ガイド]]            |
 | 対話でCLI操作を進める                                                   | [[specdojo:orchestrator-operation-guide\|オーケストレーター運用ガイド]]    |
 | 任意の Dev Container や常時稼働ホストで実行環境を分離する               | [[specdojo:remote-host-development-guide\|常時稼働ホスト運用ガイド]]       |
 | プロジェクトを管理用の別リポジトリへ移す手順と安全確認を行う            | [[specdojo:project-move-guide\|プロジェクト移行ガイド]]                    |

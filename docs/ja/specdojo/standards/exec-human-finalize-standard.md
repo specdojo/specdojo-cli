@@ -14,63 +14,64 @@ Human Finalize Execution Standard
 ## 1. 目的・適用範囲
 
 - `execution: human` かつ `approach: finalize` または `bootstrap-finalize` のタスクに適用します。
-- human タスクの作業指示と確認記録を result に一元化し、plan との二重管理を防ぎます。
 - human が確定する文書の対象範囲、検証、`ready` 昇格、差し戻しの判定基準を統一します。
+- 実施手順は [[specdojo:exec-human-finalize-recipe|Human Finalize 実行レシピ]] が担い、本標準は result の記録と判定が満たす条件を定めます。
 
 ## 2. 基本方針
 
-- human タスクでは plan を生成せず、claim 時に生成する result を作業と記録の正本とします。
-- commit 対象は checkpoint 済み result frontmatter の `targets` から導出します。
-- `done_criteria` の確認、確定対象、確定判断、備考は一つの result に記録します。
+- human タスクでは plan を生成せず、claim 時に生成する一つの result を作業指示と確認記録の正本とします。plan との二重管理を防ぐためです。
+- commit 対象は checkpoint 済み result の frontmatter から導出します。`targets` 以外に許可する範囲は [[specdojo:exec-config-guide|exec設定ガイド]] の「commit 対象の許可リスト」を正本とします。
+- 承認は、「対象範囲と確定の判定基準」の該当する判定対象がすべて承認できる条件を満たす場合に限ります。
 
 ## 3. Result の規範
 
 ### 3.1. Frontmatter
 
-| 項目        | 必須 | 規範                                                            |
-| ----------- | ---- | --------------------------------------------------------------- |
-| `execution` | ○    | `human` とする                                                  |
-| `task_id`   | ○    | claim した schedule task ID と一致させる                        |
-| `mode`      | ○    | task の mode と一致させる                                       |
-| `approach`  | ○    | `finalize` または `bootstrap-finalize` とする                   |
-| `targets`   | ○    | 主成果物を先頭にし、確定対象となる型を続ける                    |
-| `plan_ref`  | -    | human task では plan が存在しないため記載しない                 |
-| `status`    | ○    | claim 時は `in_progress`、完了結果に応じて lifecycle が更新する |
+必須項目と値の制約は [exec-result-frontmatter.schema.yaml](../../../specdojo/schemas/v1/exec-result-frontmatter.schema.yaml) を正本とします。次の表は、human finalize に固有の規範だけを示します。
+
+| 項目                | 規範                                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `execution`         | `human` とする                                                                                                |
+| `task_id` と `mode` | claim した schedule task と一致させる                                                                         |
+| `approach`          | `finalize` または `bootstrap-finalize` とする                                                                 |
+| `targets`           | 主成果物を先頭にし、確定対象となる型を続ける                                                                  |
+| `status`            | claim が `in_progress` に設定する。`exec complete` と `exec block` はイベントだけを記録し、この値を更新しない |
 
 ### 3.2. 本文
 
 - 「確認チェックリスト」には catalog の全 `done_criteria` を重複なく展開します。
-- 「確認チェックリスト」には、確定対象の本文に未反映の `_CONTEXT_:` が残っていないことを含めます。残っていれば承認せず、理由を result に記録して `draft` へ差し戻します。
+- 「確認チェックリスト」には、確定対象の本文に未反映の `_CONTEXT_:` が残っていないことを含めます。残っている場合の扱いは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「文脈の目印」に従います。
 - 「確定対象」には `targets` から解決した実在文書を列挙し、確認と `ready` 昇格後にチェックします。
-- 「確定判断」は承認または差し戻しのどちらかを実値で記録し、プレースホルダを残しません。
+- 「確定判断」は承認または差し戻しのどちらかを実値で記録します。
 - `bootstrap-finalize` では型の種別別確認を追加し、対象に存在しない種別の行は削除します。
 
 ## 4. 対象範囲と確定の判定基準
 
-| 判定対象        | 承認できる条件                                          | 差し戻す条件                                       |
-| --------------- | ------------------------------------------------------- | -------------------------------------------------- |
-| `done_criteria` | 全項目について完成版の充足を確認した                    | 未充足または確認不能の項目が一つ以上ある           |
-| 確定対象        | `targets` の全対象を確認し、必要な `ready` 昇格を終えた | 対象解決不能、未確認、未昇格が一つ以上ある         |
-| 型              | 対象種別の確認が完了し、成果物との整合が取れている      | 再利用性の劣化または成果物との不整合がある         |
-| 検証            | 対象形式に必要な整形、静的検査、schema 検証が成功した   | 必要な検証が未実施またはエラーのままである         |
-| result 記録     | チェック、判断、必要な備考が実際の結果で埋まっている    | プレースホルダ、未記入、判断とチェックの矛盾がある |
+| 判定対象                        | 承認できる条件                                                                                                                 | 差し戻す条件                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| `done_criteria`                 | 全項目について完成版の充足を確認した                                                                                           | 未充足または確認不能の項目が一つ以上ある             |
+| 確定対象                        | `targets` の全対象を確認し、必要な `ready` 昇格を終えた                                                                        | 対象解決不能、未確認、未昇格が一つ以上ある           |
+| 型（`bootstrap-finalize` のみ） | result の「型の確認」の該当項目をすべて満たしている                                                                            | 「型の確認」の該当項目に満たさないものが一つ以上ある |
+| 検証                            | 整形と、[[specdojo:document-metadata-standard\|ドキュメントメタ情報標準]] の「バリデーション」が対象形式に定める検証が成功した | 必要な検証が未実施またはエラーのままである           |
+| result 記録                     | チェック、判断、必要な備考が実際の結果で埋まっている                                                                           | プレースホルダ、未記入、判断とチェックの矛盾がある   |
 
 ## 5. 文書状態と記法
 
 - 承認する場合は、確定対象の frontmatter `status` を `ready` に更新します。
 - 差し戻す場合は未確定対象を `ready` に昇格させず、理由と次の行動を result に記録します。
-- 既存文書への参照は `[[id|title]]` とし、表セル内では `[[id\|title]]` と記載します。
+- 確定判断が差し戻しでも、`exec complete` を記録するとタスクは完了になり、後続タスクの依存が充足します。
+- 差し戻した後に claim し直すと、同じ result を使い直します。本文と `targets` は前回の内容のまま残り、catalog から展開し直されません。
+- result に書き足す既存文書への参照は `[[id|title]]` とし、表セル内では `[[id\|title]]` と記載します。claim が「確定対象」に生成するパスの表記は対象外です。
 - 存在しない文書は wikilink にせず、ID またはファイル名をバッククォートで仮置きします。
 
 ## 6. 禁止事項
 
-- human task 用 plan を生成または作業の正本として維持しません。result との二重管理を生むためです。
+- 確定対象を task ID や過去の plan から推測しません。result の `targets` と食い違う文書を確定するおそれがあるためです。
 - `targets` に含まれない文書を、根拠なく commit または `ready` 昇格の対象へ追加しません。
-- 未確認のチェック項目、`_TODO_`、空の確定判断を残したまま承認しません。
 - agent 実行を human 確定の代替にしません。`ready` 昇格は human の判断ゲートだからです。
 
 ## 7. 運用・見直しルール
 
-- result の項目を変更するときは、exec result schema、human result template、commit scope 解決を同時に確認します。
+- result の項目を変更するときは、「Frontmatter」に示す schema、result のテンプレート（[finalize](../exec-templates/xer-human-finalize-template.md)、[bootstrap-finalize](../exec-templates/xer-human-bootstrap-finalize-template.md)）、「基本方針」に示す commit 対象の許可範囲を同時に確認します。
 - `done_criteria` の展開規則を変更するときは、catalog と finalize result の対応が一対一か検証します。
-- human と agent の実行境界を変更するときは、`ready` 昇格ガードと脅威モデルの記述を見直します。
+- human と agent の実行境界を変更するときは、[[specdojo:exec-config-guide|exec設定ガイド]] の「agent 権限とプロンプトインジェクション対策」にある `ready` 昇格の制限とリスクの前提を見直します。

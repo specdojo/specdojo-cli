@@ -1,6 +1,11 @@
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import {
+  DISTRIBUTED_FILES_PATH,
+  packageVersionAt,
+  recordMatchingDistributedFiles,
+} from "./distributed-files.js";
 import { writeMarkdownlintConfigs } from "./markdownlint-scaffold.js";
 import type { SpecDojoConfig } from "./specdojo-config.js";
 
@@ -84,7 +89,7 @@ export function renderLefthookConfig(
       "      run: node tools/specdojo-pre-commit.mjs catalog-validate",
     );
   }
-  // Always generated: the hook entries do nothing for projects without sync / register_sync,
+  // Always generated: the hook entries do nothing for projects without sync,
   // so enabling sync later needs no regeneration.
   commands.push(
     "",
@@ -276,6 +281,22 @@ export async function runLefthookScaffold(opts: RunLefthookScaffoldOptions): Pro
   }
   await updatePackageJson(opts);
   if (!opts.dryRun) {
+    // update が手を加えたかを見分けられるよう、配った中身を記録する（PJR-YZEV）。
+    const recorded = await recordMatchingDistributedFiles(
+      opts.repoRoot,
+      [
+        {
+          relPath: "lefthook.yml",
+          content: renderLefthookConfig(opts.config, { protectMain: opts.protectMain }),
+        },
+        ...LEFTHOOK_TOOL_FILES.map((filename) => ({
+          relPath: `tools/${filename}`,
+          sourcePath: path.join(templateTools, filename),
+        })),
+      ],
+      packageVersionAt(opts.packageRoot),
+    );
+    if (recorded) process.stdout.write(`Recorded: ${DISTRIBUTED_FILES_PATH}\n`);
     process.stdout.write(
       "Next steps:\n" +
         "  1. Run npm install and review the package.json additions shown above.\n" +

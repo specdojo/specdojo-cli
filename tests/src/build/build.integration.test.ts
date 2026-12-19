@@ -89,6 +89,53 @@ function runBuild(cwd: string): SpawnSyncReturns<string> {
 
 describe("specdojo build without --project", () => {
   it(
+    "continues past a project whose documents live on another branch",
+    { timeout: 120_000 },
+    () => {
+      const root = createTwoProjectFixture();
+      const configPath = join(root, ".specdojo", "specdojo.config.json");
+      const config = JSON.parse(readFileSync(configPath, "utf8"));
+      // 先頭の project を文書なしにし、exec・catalog・dashboard も欠落を許容することを確認する。
+      config.projects = {
+        "prj-0000": {
+          base_path: "docs/ja/projects/prj-0000",
+          project_register_path: REGISTER_REL,
+          schedule_path: "schedule",
+          execution_path: "execution",
+          catalog_path: "catalog",
+        },
+        ...config.projects,
+      };
+      writeFileSync(configPath, JSON.stringify(config), "utf8");
+
+      const result = runBuild(root);
+
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout).toContain("skip: register build (prj-0000)");
+      expect(result.stdout).toContain("all steps completed");
+      for (const id of PROJECT_IDS) {
+        expect(existsSync(generatedRegisterIndex(root, id))).toBe(true);
+      }
+      expect(existsSync(registerDir(root, "prj-0000"))).toBe(false);
+    },
+  );
+
+  it(
+    "fails with scaffold guidance for an explicitly selected absent register",
+    { timeout: 120_000 },
+    () => {
+      const root = createTwoProjectFixture();
+      rmSync(registerDir(root, "prj-0001"), { recursive: true });
+
+      const result = runCli(root, ["build", "--project", "prj-0001"]);
+
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain("specdojo register scaffold --project prj-0001");
+      expect(result.stdout).not.toContain("all steps completed");
+    },
+  );
+
+  it(
     "builds immediately after init creates a small catalog with empty domains",
     { timeout: 120_000 },
     () => {

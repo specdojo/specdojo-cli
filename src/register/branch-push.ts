@@ -157,13 +157,13 @@ export function loadState(projectId: string, timeZone: string, kind: SyncBranchK
   if (!target) {
     if (kind === "routine") {
       throw new Error(
-        `sync is not enabled for ${projectId}, so it has no routine branch (register_sync has ` +
-          `none). Set projects.${projectId}.sync.enabled to true first.`,
+        `sync is not enabled for ${projectId}, so it has no routine branch. ` +
+          `Set projects.${projectId}.sync.enabled to true first.`,
       );
     }
     throw new Error(
-      `register_sync is not enabled for ${projectId}; nothing to push. ` +
-        `Set projects.${projectId}.register_sync.enabled to true first.`,
+      `sync is not enabled for ${projectId}; nothing to push. ` +
+        `Set projects.${projectId}.sync.enabled to true first.`,
     );
   }
   const { config } = loadConfig(target.repoRoot);
@@ -475,7 +475,7 @@ export function syncBranch(state: BranchState): RegisterBranchPushOutcome {
 }
 
 /**
- * `register branch-push`（PJR-M120）。push の先は `sync`（`register_sync`）の remote と、
+ * `register branch-push`（PJR-M120）。push の先は `sync` の remote と、
  * `kind`（既定は register）の専用ブランチだけ。初回の作成と push、リモートにだけあるブランチの
  * 取り込み、止まった同期の復旧を受け持つ。
  */
@@ -506,8 +506,7 @@ export type SyncBranchAction = (
 
 /**
  * `sync` を省くと専用ブランチを register → exec-events → routine の順に 1 本ずつ処理し、止まった時点で
- * 後のブランチには進まない（PJR-VKY2）。`register_sync`（1 本）の project では `sync` の指定に
- * かかわらずそのブランチだけを扱う。
+ * 後のブランチには進まない（PJR-VKY2）。
  */
 export async function forEachSyncBranch(
   projectId: string,
@@ -519,7 +518,7 @@ export async function forEachSyncBranch(
   const kinds: SyncBranchKind[] = options.sync
     ? [options.sync]
     : targets.length > 1
-      ? targets.flatMap((target) => (target.kind === "legacy" ? [] : [target.kind]))
+      ? targets.map((target) => target.kind)
       : ["register"];
   const outcomes: RegisterBranchPushOutcome[] = [];
   for (const kind of kinds) {

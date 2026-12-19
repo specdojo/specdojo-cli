@@ -2,6 +2,8 @@ import { createInterface } from "node:readline/promises";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
+import { LOCAL_CONFIG_RELATIVE_PATH, readLocalUserNickname } from "../shared/local-config.js";
+import { setLocalUserNickname } from "../shared/local-user-config.js";
 import { warnDeprecated } from "../shared/deprecation.js";
 import { dump, load } from "../shared/yaml.js";
 import { runScaffold, type ProjectSize } from "../catalog/scaffold.js";
@@ -14,6 +16,7 @@ import { runSlidevScaffold, SLIDEV_KATA_PATTERNS } from "../shared/slidev-scaffo
 import { generateDerivedViewFiles, type RegisterPaths } from "../register/register.js";
 import {
   defaultWorktreeBase,
+  readConfigUnvalidated,
   projectGitignoreLayout,
   specdojoRootDir,
   type AgentAlias,
@@ -87,6 +90,7 @@ export type InitOptions = {
 };
 
 export type InitAnswers = {
+  orchestratorOnly?: boolean;
   projectId: string;
   projectName: string;
   kataLocale: KataLocale;
@@ -240,7 +244,38 @@ async function promptUntilValid<T>(
 export async function collectInitAnswers(
   options: InitOptions,
   prompter?: InitPrompter,
+  quiet = false,
 ): Promise<InitAnswers> {
+  if (prompter && !options.project && !options.yes) {
+    try {
+      const providerDefault = options.provider?.trim() || DEFAULTS.providers.join(",");
+      const providers = await promptUntilValid(
+        prompter,
+        `Orchestrator providers (${PROVIDERS.join(", ")}) [${providerDefault}]: `,
+        (answer) => {
+          const selected = parseProviders(answer.trim() || providerDefault);
+          if (!selected.length) throw new Error("Select at least one orchestrator provider");
+          return selected;
+        },
+      );
+      const nicknameDefault = options.nickname?.trim() || DEFAULTS.nickname;
+      const nickname = await promptUntilValid(
+        prompter,
+        `Your nickname [${nicknameDefault}]: `,
+        (answer) => validateNickname(answer.trim() || nicknameDefault),
+      );
+      return {
+        ...(await collectInitAnswers(
+          { ...options, provider: providers.join(","), nickname },
+          undefined,
+          true,
+        )),
+        orchestratorOnly: true,
+      };
+    } finally {
+      prompter.close();
+    }
+  }
   if (!prompter) {
     const devcontainer = !!options.devcontainer;
     const explicitPreset = parseDevcontainerPresetOption(options.devcontainerPreset);
@@ -281,7 +316,7 @@ export async function collectInitAnswers(
       ["devcontainer-preset=recommended", devcontainer && options.devcontainerPreset === undefined],
       [`tmux=${answers.tmux ? "yes" : "no"}`, options.tmux === undefined],
     ] as const) {
-      if (used) process.stdout.write(`Using default: ${label}\n`);
+      if (used && !quiet) process.stdout.write(`Using default: ${label}\n`);
     }
     return answers;
   }
@@ -782,49 +817,87 @@ function scaffoldCatalog(
 
 export async function runInit(
   options: InitOptions,
-  deps?: { prompter?: InitPrompter },
+  deps?: { prompter?: InitPrompter; completeBootstrap?: boolean },
 ): Promise<void> {
   const repoRoot = specdojoRootDir();
   if (resolve(repoRoot) === resolve(tmpdir())) {
     throw new Error("Refusing to initialize specdojo directly under temporary directory root.");
   }
   const packageRoot = specdojoPackageRootDir();
-  const interactive = !options.yes && !!process.stdin.isTTY && !process.env.CI;
+  const interactive = !options.yes && !options.project && !!process.stdin.isTTY && !process.env.CI;
   const prompter =
     deps?.prompter ??
     (interactive ? createInterface({ input: process.stdin, output: process.stdout }) : undefined);
-  const answers = await collectInitAnswers(options, prompter);
+  const answers = await collectInitAnswers(
+    deps?.completeBootstrap
+      ? { ...options, nickname: options.nickname ?? readLocalUserNickname(repoRoot) }
+      : options,
+    prompter,
+  );
   if (options.protectMain && !answers.lefthook) {
     throw new Error("--protect-main requires lefthook (--lefthook or answering yes)");
   }
-  const config = buildConfig(answers, repoRoot);
+  const config: SpecDojoConfig = answers.orchestratorOnly
+    ? { version: 1, projects: {} }
+    : buildConfig(answers, repoRoot);
   const dryRun = !!options.dryRun;
 
-  const wroteConfig = writeNewFile(
-    repoRoot,
-    ".specdojo/specdojo.config.json",
-    `${JSON.stringify(config, null, 2)}\n`,
-    dryRun,
-  );
+  const existing = deps?.completeBootstrap ? readConfigUnvalidated(repoRoot) : undefined;
+  if (existing && Object.keys(existing.projects).length > 0) {
+    throw new Error(
+      "config init --project requires an unconfigured repository (projects must be empty)",
+    );
+  }
+  const completingBootstrap = !!existing && !!deps?.completeBootstrap;
+  if (completingBootstrap) {
+    process.stdout.write(
+      dryRun
+        ? "[dry-run] would update: .specdojo/specdojo.config.json\n"
+        : "Updated: .specdojo/specdojo.config.json\n",
+    );
+  }
+  if (completingBootstrap && !dryRun) {
+    writeFileSync(
+      join(repoRoot, ".specdojo/specdojo.config.json"),
+      `${JSON.stringify({ ...existing, ...config }, null, 2)}\n`,
+      "utf8",
+    );
+  }
+  const wroteConfig =
+    completingBootstrap ||
+    writeNewFile(
+      repoRoot,
+      ".specdojo/specdojo.config.json",
+      `${JSON.stringify(config, null, 2)}\n`,
+      dryRun,
+    );
   const gitignore = ensureGitignore(
     repoRoot,
-    gitignorePatternsForLayouts([projectGitignoreLayout(config.projects[answers.projectId])]),
+    gitignorePatternsForLayouts(Object.values(config.projects).map(projectGitignoreLayout)),
     { dryRun },
   );
   process.stdout.write(formatGitignoreReport(gitignore, dryRun));
   process.stdout.write(
     formatGitattributesReport(ensureGitattributes(repoRoot, { dryRun }), dryRun),
   );
-  writeNewFile(
-    repoRoot,
-    join(
-      config.projects[answers.projectId].base_path as string,
-      "030-project-management/pm-members.yaml",
-    ),
-    humanRoster(answers),
-    dryRun,
-  );
-  scaffoldRegister(repoRoot, config, answers, dryRun);
+  if (!answers.orchestratorOnly) {
+    writeNewFile(
+      repoRoot,
+      join(
+        config.projects[answers.projectId].base_path as string,
+        "030-project-management/pm-members.yaml",
+      ),
+      humanRoster(answers),
+      dryRun,
+    );
+    scaffoldRegister(repoRoot, config, answers, dryRun);
+  } else if (wroteConfig) {
+    if (dryRun) {
+      process.stdout.write(`[dry-run] would write: ${LOCAL_CONFIG_RELATIVE_PATH}\n`);
+    } else {
+      setLocalUserNickname(repoRoot, answers.nickname, { allowUnconfigured: true });
+    }
+  }
 
   for (const provider of answers.providers) {
     await runProviderScaffold(provider, {
@@ -838,7 +911,7 @@ export async function runInit(
   const execAgents = answers.exec
     ? writeExecConfiguration(repoRoot, packageRoot, answers.providers, dryRun)
     : undefined;
-  scaffoldCatalog(repoRoot, packageRoot, config, answers, dryRun);
+  if (!answers.orchestratorOnly) scaffoldCatalog(repoRoot, packageRoot, config, answers, dryRun);
   if (answers.devcontainer) {
     await runDevcontainerScaffold({
       packageRoot,
@@ -890,6 +963,12 @@ export async function runInit(
         : firstProvider === "antigravity"
           ? "orch:agy"
           : `orch:${firstProvider}`;
+  if (answers.orchestratorOnly) {
+    process.stdout.write(
+      `Next steps:\n  1. Run npm run ${script}.\n  2. The orchestrator starts configuration from stage 0 of orchestrator brief (project ID and name, then other settings as needed).\n`,
+    );
+    return;
+  }
   process.stdout.write(
     "Next steps:\n" +
       (firstProvider

@@ -21,6 +21,7 @@ import {
   type ExecRunLockSharing,
   type RunOpts,
 } from "./shared.js";
+import { intakeSyncBranchesForRun } from "./sync-intake.js";
 import { withTrailingRunRecords } from "./trailing-records.js";
 import { parseUnknownScopePolicy } from "./change-scope.js";
 import { warnDeprecated } from "../../shared/deprecation.js";
@@ -440,6 +441,13 @@ export function registerRunCommand(exec: Command): void {
         opts,
         "run",
         async () => {
+          // Read the latest tasks and tickets (PJR-CFND). Register worktree runs also take the sync
+          // branches in per item, but they look the items up before that (PJR-Y4QA). --deliverable
+          // and --plan select nothing from the sync branches.
+          if (isAuto || hasTask || hasRegister) {
+            await intakeSyncBranchesForRun(opts, "run");
+          }
+
           // Register-item run: use the configured location or an explicit CLI override, with state tracked
           // via register transitions (start → review / waiting) instead of exec events.
           if (hasRegister) {

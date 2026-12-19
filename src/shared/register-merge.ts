@@ -231,7 +231,8 @@ function mergeOneBranch(target: RegisterBranchTarget, branch: string): RegisterB
   return mergeFetched(target, branch, remoteHead);
 }
 
-function fetchSyncBranch(target: RegisterBranchTarget): string {
+/** Fetches the published head of a sync branch into FETCH_HEAD; no branch or file changes. */
+export function fetchSyncBranch(target: RegisterBranchTarget): string {
   // The branch writers fetch into the same FETCH_HEAD under the repository lock (PJR-8AT2).
   return withSyncRepositoryLockSync(target, () => {
     gitOutput(target.repoRoot, ["fetch", "--", target.remote, `refs/heads/${target.branch}`]);

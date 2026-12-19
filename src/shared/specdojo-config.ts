@@ -19,12 +19,20 @@ import {
   applyLocalConfigs,
   readLocalConfigs,
   repositoryIdentityRoot,
+  rosterNicknames,
+  unknownUserNicknameMessage,
+  type LocalConfigApplication,
   type LocalConfigFileSource,
   type LocalConfigOrigin,
   type LocalConfigOverride,
 } from "./local-config.js";
-import { getProjectRepos } from "./specdojo-project-paths.js";
-import { assertProtectedAgentMembersPath } from "./specdojo-members.js";
+import { getProjectMembersPath, getProjectRepos } from "./specdojo-project-paths.js";
+import { removedRegisterSyncMessage } from "./register-sync-removal.js";
+import {
+  assertProtectedAgentMembersPath,
+  loadMemberRoster,
+  type MemberRoster,
+} from "./specdojo-members.js";
 import {
   validateCoordinatorDeclarations,
   type SpecDojoCoordinatedByConfig,
@@ -117,21 +125,13 @@ export type SpecDojoProjectConfig = {
    * Opt-in synchronization through dedicated branches under `project/<id>/sync/` (PJR-VKY2).
    * `branches.register` carries register tickets and events; `branches.exec-events` carries
    * `execution/exec/events/`; `branches.routine` names the unmerged occurrence lease store,
-   * and its `-reports` sibling carries daily report snapshots (PJR-EKTN). Mutually exclusive with the legacy `register_sync`.
+   * and its `-reports` sibling carries daily report snapshots (PJR-EKTN). The single-branch
+   * `register_sync` that preceded it was removed in 0.19.0 and stops config loading (PJR-0FSB).
    */
   sync?: {
     enabled?: boolean;
     remote?: string;
     branches?: Partial<Record<SyncBranchKind, { branch?: string }>>;
-  };
-  /**
-   * Legacy single-branch synchronization: register mutations and schedule events share one
-   * branch (default `project/<id>/register`). Kept for compatibility; migrate to `sync`.
-   */
-  register_sync?: {
-    enabled?: boolean;
-    branch?: string;
-    remote?: string;
   };
   catalog_path?: string;
   schedule_path?: string;
@@ -365,7 +365,33 @@ export type ConfigLoadResult = {
   syncWorktreeRoot?: string;
   /** Origin of `syncWorktreeRoot`, when set. */
   syncWorktreeRootOrigin?: LocalConfigOrigin;
+  /** Nickname of the person using this checkout, from the local config's `user.nickname`. */
+  userNickname?: string;
 };
+
+/** Whether a human roster exists yet. An existing empty or unreadable roster still needs validation. */
+export function configHasMemberRoster(rootDir: string, config: SpecDojoConfig): boolean {
+  return Object.values(config.projects).some((project) => {
+    const path = getProjectMembersPath(project);
+    return path !== undefined && existsSync(resolve(rootDir, path));
+  });
+}
+
+/**
+ * Human nicknames and aliases of every project's member roster (`members_path`) in `config`.
+ * A roster that cannot be read is skipped here; the commands that use it report the error.
+ */
+export function configRosterNicknames(rootDir: string, config: SpecDojoConfig): Set<string> {
+  const rosters: Array<MemberRoster | null> = [];
+  for (const project of Object.values(config.projects)) {
+    try {
+      rosters.push(loadMemberRoster(rootDir, project));
+    } catch {
+      // 読めない名簿は、それを使うコマンドが誤りを示す。
+    }
+  }
+  return rosterNicknames(rosters);
+}
 
 export function specdojoRootDir(startDir: string = process.cwd()): string {
   const current = resolve(startDir);
@@ -838,9 +864,9 @@ function isValidSyncConfig(sync: unknown): boolean {
   );
 }
 
-/** True when the project publishes bookkeeping through `sync` or the legacy `register_sync`. */
+/** True when the project publishes bookkeeping through `sync`. */
 export function isProjectSyncEnabled(project: SpecDojoProjectConfig | undefined): boolean {
-  return Boolean(project?.sync?.enabled || project?.register_sync?.enabled);
+  return Boolean(project?.sync?.enabled);
 }
 
 function isValidProjectConfig(project: unknown): project is SpecDojoProjectConfig {
@@ -851,7 +877,6 @@ function isValidProjectConfig(project: unknown): project is SpecDojoProjectConfi
     execution_path?: unknown;
     integration_branch?: unknown;
     project_context?: unknown;
-    register_sync?: unknown;
     sync?: unknown;
   };
   // 省略は既定値へ解決するため許容する。ただし指定したうえでの空文字は、設定漏れと
@@ -859,20 +884,7 @@ function isValidProjectConfig(project: unknown): project is SpecDojoProjectConfi
   if (!isOmittedOrNonEmptyString(candidate.schedule_path)) return false;
   if (!isOmittedOrNonEmptyString(candidate.execution_path)) return false;
   if (!isOmittedOrNonEmptyString(candidate.integration_branch)) return false;
-  if (candidate.sync !== undefined) {
-    if (candidate.register_sync !== undefined) return false;
-    if (!isValidSyncConfig(candidate.sync)) return false;
-  }
-  if (candidate.register_sync !== undefined) {
-    const sync = candidate.register_sync;
-    if (!isRecord(sync)) return false;
-    if (Object.keys(sync).some((key) => !["enabled", "branch", "remote"].includes(key)))
-      return false;
-    if (sync.enabled !== undefined && typeof sync.enabled !== "boolean") return false;
-    if (!isOmittedOrNonEmptyString(sync.branch) || !isOmittedOrNonEmptyString(sync.remote))
-      return false;
-    if (typeof sync.remote === "string" && !/^(?!-)[^\s:]+$/.test(sync.remote)) return false;
-  }
+  if (candidate.sync !== undefined && !isValidSyncConfig(candidate.sync)) return false;
   if (
     candidate.project_context !== undefined &&
     (!Array.isArray(candidate.project_context) ||
@@ -924,16 +936,24 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
   }
 
   for (const [projectId, project] of Object.entries(parsed.projects)) {
+    const legacyRegisterSync = isRecord(project)
+      ? (project as Record<string, unknown>).register_sync
+      : undefined;
+    if (legacyRegisterSync !== undefined) {
+      throw new Error(
+        `Invalid .specdojo/specdojo.config.json: ` +
+          removedRegisterSyncMessage(`projects.${projectId}`, legacyRegisterSync),
+      );
+    }
     if (project?.timeline_path !== undefined)
       warnDeprecated("timeline_path", "Use register epics and dashboard build.");
     if (!isValidProjectConfig(project)) {
       throw new Error(
         `Invalid .specdojo/specdojo.config.json: projects.${projectId} must omit ` +
           `schedule_path/execution_path/integration_branch or set them to non-empty strings, ` +
-          `project_context must be a string[] when present, register_sync must contain only ` +
-          `enabled (boolean), branch and remote (non-empty strings), and sync must contain only ` +
+          `project_context must be a string[] when present, and sync must contain only ` +
           `enabled (boolean), remote (non-empty string) and branches.{register,exec-events,routine}.branch` +
-          `(non-empty strings); sync and register_sync cannot be set together`,
+          `(non-empty strings)`,
       );
     }
   }
@@ -943,7 +963,7 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
   // The local config layers are read after the shared one and may change only allowlisted keys
   // (PJR-NC9R, PJR-QX7H). The merged result goes through the same validation as the shared config.
   const localLayers = readLocalConfigs(rootDir);
-  const applied =
+  const applied: LocalConfigApplication =
     localLayers.length > 0
       ? applyLocalConfigs(parsed, localLayers, REPO_KEYS)
       : { config: parsed, overrides: [], overrideOrigins: [] };
@@ -977,11 +997,17 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
       coordinatorScope,
     ),
   );
+  // 名簿がまだ無い間は init で保存した名前を使い、名簿ができたら人の nickname・別名と照合する。
+  const nicknameError =
+    applied.userNickname !== undefined && configHasMemberRoster(rootDir, effective)
+      ? unknownUserNicknameMessage(applied.userNickname, configRosterNicknames(rootDir, effective))
+      : undefined;
   const configErrors = [
     ...repoErrors,
     ...externalProjectErrors,
     ...coordinatorErrors,
     ...validateReferences(rootDir, effective),
+    ...(nicknameError ? [nicknameError] : []),
   ];
   if (configErrors.length > 0) {
     const localNote = localDescription ? ` with local overrides from ${localDescription}` : "";
@@ -1008,8 +1034,31 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
               syncWorktreeRootOrigin: applied.syncWorktreeRootOrigin,
             }
           : {}),
+        ...(applied.userNickname !== undefined ? { userNickname: applied.userNickname } : {}),
       }
     : { configPath, config: parsed };
+}
+
+/**
+ * The shared config read without validation or local overrides, for diagnostics (`doctor`,
+ * `notice list`) that still point at the cause and the fix when `loadConfig` stops on an error
+ * such as the removed `register_sync`. Null when the file is missing or is not a config object.
+ */
+export function readConfigUnvalidated(
+  configRootDir: string = specdojoRootDir(),
+): SpecDojoConfig | null {
+  const configPath = defaultConfigPath(configRootDir);
+  if (!existsSync(configPath)) return null;
+  try {
+    const parsed = JSON.parse(readFileSync(configPath, "utf8")) as unknown;
+    if (!isRecord(parsed) || !isRecord(parsed.projects)) return null;
+    const projects = Object.fromEntries(
+      Object.entries(parsed.projects).filter(([, project]) => isRecord(project)),
+    ) as Record<string, SpecDojoProjectConfig>;
+    return { ...(parsed as unknown as SpecDojoConfig), projects };
+  } catch {
+    return null;
+  }
 }
 
 export function writeConfig(config: SpecDojoConfig): void {

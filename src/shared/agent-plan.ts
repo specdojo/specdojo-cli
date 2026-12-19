@@ -32,8 +32,10 @@ export type GradeAgentRuntime = {
     nickname: string;
     project?: string;
     execDefaultsPath?: string;
+    /** Original project's execution directory; provider slots stay shared after a worktree chdir. */
+    capacityExecutionPath?: string;
     quiet?: boolean;
-    /** Aborted on SIGINT / SIGTERM; the agent is stopped and the execution marked `aborted`. */
+    /** Aborted on exec stop / SIGINT / SIGTERM; the execution is marked `aborted`. */
     signal?: AbortSignal;
     /**
      * Roots of declared repositories outside the working directory. The grader reads the

@@ -125,5 +125,16 @@ export function addGradeSelectionOptions(command: Command): Command {
       "--rubric-outdated",
       "Select graded documents whose stored result was not graded with the current rubric",
       false,
+    )
+    .option(
+      "--doc-type <type>",
+      "Deliverable only: select documents whose specdojo.type matches (repeatable or comma-separated, e.g. guide,standard); deprecated documents are excluded",
+      collectKataOption,
+      [],
+    )
+    .option(
+      "--standard-changed",
+      "Deliverable only: select graded guide, philosophy, standard, and reference documents whose <type>-authoring-standard changed since their grade",
+      false,
     );
 }

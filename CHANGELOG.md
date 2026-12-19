@@ -4,6 +4,99 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-19
+
+### 移行の注意
+
+- **0.18.x から上げるときは `npx @specdojo/update` を流してください。** 先に `npx @specdojo/update --dry-run` で計画を確かめられます。0.18.x の `specdojo update` は新しい形の移行の段を読めず、入れる前に止まります。古い設定（`register_sync` など）を読む移行を済ませてから新しい版を入れるには、この呼び方が必要です。0.19.0 以降は `npx specdojo update` で同じ道具を呼べます（PJR-PWQJ・PJR-370Y）。
+- `register_sync` を使っている project は、0.19.0 を入れる前に専用ブランチを `sync` へ移し替える必要があります。`@specdojo/update` がこの手順を計画に入れ、0.18.x のうちに流します。手で行うときは、登録簿運用ガイドの「専用ブランチを register_sync から sync へ移し替える」に従ってください（PJR-0FSB）。
+
+### 破壊的変更
+
+- `register_sync` を廃止しました。共有の設定・手元の設定のどちらにあっても、設定の読み込みが `sync` への書き換え方と移行の手順の場所を示すエラーで止まります。0.19.0 は古いブランチ `project/<project-id>/register` を読みません。移行: 0.19.0 へ上げる前に、0.18.x のまま (1) 実行中の run を止め、古いブランチへ記帳した各 clone で `specdojo register branch-push --project <project-id> --dry-run` を流して未公開の記帳を公開する、(2) 統合ブランチで `specdojo register branch-merge --project <project-id>` を流す、(3) 統合ブランチの先端から `project/<project-id>/sync/register` と `project/<project-id>/sync/exec-events` を作って push する、(4) 設定の `register_sync` を `sync` に置き換える、(5) `register branch-push` で `sync/routine-reports` を作る。そのうえで 0.19.0 に上げます。上げた後に気づいたときは `npm install -D specdojo@0.18.0` で一度戻して同じ手順を流してください（PJR-0FSB）。
+- 旧設定の置き場（`.specdojo/exec-agent.yaml`、`exec-strategy-*.yaml` の `rate_limit_policy`）を読まなくなりました。残っていると exec は既定値で動かずに移す先を示して止まります。移行: 値を `.specdojo/exec-defaults.yaml` へ移し、古いファイルまたはキーを消してください（PJR-0FSB）。
+- `exec scaffold` を廃止しました。何も書かず、代わりの `specdojo config scaffold --provider <name>` または `specdojo config scaffold --viewpoints` を示して終了コード 1 で止まります（PJR-0FSB）。
+- 対話の `specdojo init` を、オーケストレーターの provider とニックネームの 2 問にしました。project は起動後の会話で設定します。`config init --project <id> --name <name>` で、保存済みのニックネームから最初の project・人の名簿・登録簿を作れます。オプションによる一括の設定は今までどおり使えます（PJR-MENW）。
+
+### 追加
+
+- 更新の道具 `@specdojo/update`（コマンド `specdojo-update`）を足しました。`npx @specdojo/update@latest` で、上げる先の版の移行のお知らせから移行の計画を作って示し、確認してから「入れる前の段（今の版）→ 設定の書き換え → 新しい版を入れる → 入れた後の段（新しい版）→ 配った写しの確かめ」の順に流します。古い版のうちに済ませるお知らせ（`before_update: true`）が当てはまるときは、新しい版を入れる前に流します。`--dry-run` で計画だけを示し、`--yes` で確認を省きます。人が行う段は流さずに止まり、済ませた後に `--done` で流し直します。途中で失敗したときは、流した段と戻し方を示して終了コード 1 で止まります。終わりに、再起動・お知らせの起票・配った写しの確かめの結果など、更新の後にすべきことを `Next steps:` としてまとめて示します（PJR-370Y・PJR-YZEV）。
+- `init`・`config scaffold`・`devcontainer scaffold`・`update` が、配ったファイルのハッシュと版を `.specdojo/distributed-files.json` に記録するようになりました。`update` と `doctor` は、同じ版のままでも、配ったまま手を加えていない写しと手を加えた写しを見分けます。記録はリポジトリに commit してください（PJR-YZEV）。
+- `specdojo update --files-only` で、版を上げずに配ったファイルだけを確かめられます。`--apply-unmodified` を付けると、手を加えていない写しは聞かずに更新します（PJR-YZEV）。
+- `specdojo doctor` が、入っている版の原本と違う写しがあると `[!!] distributed files` の 1 行で知らせます（PJR-YZEV）。
+- `specdojo orchestrator brief`（experimental）を足しました。設定・統合ブランチ・登録簿・handoff・受信箱・移行のお知らせ・配った写し・手元の設定を読み、プロジェクトの段階（未設定・統合ブランチが無い・登録簿が空・運用中）と注意、勧める次の一手を返します。`--format json` の形は `docs/specdojo/schemas/v1/orchestrator-brief.schema.yaml` です。読むだけで、ファイル・ブランチ・`register changes` のカーソルを変えず、設定が読めないときも段階 0 と誤りの注意を返します。人の名簿がまだ無い間は、保存済みの `user.nickname` を使います（PJR-EW25・PJR-MENW）。
+- 手元の設定 `.specdojo/specdojo.local.config.json` に、このチェックアウトを使う人のニックネーム `user.nickname` を足しました。人の名簿（`members_path`）の nickname か別名でなければエラーにします。`specdojo config set-user --nickname <name>` で書けます（PJR-EW25）。
+- 後から参加した人を案内する配布の skill `specdojo-joining` を足しました。設定の `project_context`・開いている `epic`・最近 2 週間の `decision` による概要、目的別の読む文書（最大 3 件）、Contribute の候補（担当未定の `easy`・`medium` の `todo`、未決の `question`、`review` 待ちから最大 5 件）、`pm-members.yaml` と `config set-user` への登録から最初の 1 件の着手までを案内します。`init` と `config scaffold --provider <name>` で配られます（PJR-847G）。
+- `specdojo test-docs`（experimental）で、Contract-Based Testing の派生レポートを作れるようにしました。契約一覧（`cbt-contracts`）と導通テストの道筋（`cbt-smoke`）・要求を、テストの収集一覧・実行レポートと突き合わせ、契約のテスト漏れ、表にないテスト、要求の tag の誤りなどを示します。`test-docs collect` が vitest と Playwright のテストの一覧を集め、`test-docs stamp` がレポートごとに環境・commit・CI の run を記録し、`kind: cbt-report` の設定の `test-docs generate` が `cbt-report.json` と `cbt-report.md` を書きます。再実行や CI のやり直しで通ったテストは合格に数えず、`flaky` と示します。終了コードは、検査に通れば 0（テストの失敗は変えません）、診断か `--check` の差分があれば 1、検査できなければ 2 です。設定と CI の手順の例は、コマンドリファレンスの `test-docs` にあります（PJR-M6VJ・PJR-DZ5Q・PJR-ANCB・PJR-FSSB・PJR-XJ16）。
+- `grade run` に `--parallel <n>` と `--by <nickname>` の繰り返しを足し、1 つの run 内で複数の評価役へ文書を振り分けて評価できるようにしました。provider ごとの `max_concurrency` を守って空き枠を待ち、結果反映と commit は直列に行います。`--fallback-by` は rate limit に達した worker ごとに切り替わります。`exec stop`・SIGINT・SIGTERM は評価中の agent と空き枠待ちを中断し、完了済み結果を残して同じ `--run-id` で未完了分だけ再開できます（PJR-NBS8）。
+- `grade list`・`grade run` などに `--doc-type <type>` を足しました。guide・standard などを種類でまとめて選べます（非推奨の文書は選びません）。`--standard-changed` で、書き方の標準（`<type>-authoring-standard.md`）の変更後に、その種類の文書を採点し直す対象として選べます。`grade apply` は `source_hashes` に `authoring-standard` を記録します（PJR-BAYZ）。
+- grade の結果の指摘に、任意の項目 `quote` を足しました。以前の記録はそのまま読めます（PJR-CP3B）。
+- `agent launch` に `--reference-dir <path>` と `--project <project-id>` を足しました。宣言していない場所を渡すと、起動せずエラーで止まります（PJR-0EY5）。
+- `orchestrator attach`（claude）が、利用上限のリセットの後も止まったままのセッションへ、承認済みの作業を続ける合図を 1 行入れるようにしました。Claude Code の標準の自動継続が先に働けば入れません。上限の間は登録簿の変化の通知を止め、リセットの後にまとめて知らせます。合図は `--no-resume-after-limit` で止められます（PJR-265F）。
+- `orchestrator attach` が、起動元の specdojo パッケージの版の更新（同じ版番号でのビルドの更新を含む）を監視の間隔で見つけ、既読のカーソルと会話を保って監視を新しい版で起動し直すようにしました。待ち受けに、更新の前後の版と指示の本文を更新する条件を 1 回知らせます。Claude・OpenCode では `--restart-on-update` で、待ち受けのときだけ agent を `--continue` で起動し直せます（PJR-30PQ）。
+- `register changes --only requests` で、依頼だけを一覧にし、ほかの変化は件数だけを示します（PJR-B9YG）。
+- CLI コマンドリファレンスの「安定度の区分」に、利用者のリポジトリが頼る約束ごと（設定・frontmatter・登録簿・記録のイベント・実行記録の置き場・CLI・`doc-index.json`・型・schema の置き場）の一覧を足しました。約束ごとごとに stable / experimental の区分、形を確かめる手段、移行の道、正本の場所を示します。stable は、互換を壊す変更に必ず移行の道を付けるという意味です。exec のイベント・登録簿の event と `.specdojo/doc-index.json` は stable としました（PJR-8A9P）。
+
+### 非推奨
+
+- `kind` のない設定の `specdojo test-docs generate`（工程別の試験の文書と `trc-requirements-to-tests` の生成）を非推奨にしました。生成のたびに標準エラーへ案内を出します。出力・診断・終了コードは変わりません。0.21.0 以降の版で外す予定です。`kind: cbt-report` の設定へ切り替えてください。生成した文書に手で書いたケースと対応方針は、自動で移しも消しもしません（PJR-XJ16）。
+
+### 変更
+
+- `specdojo update` は、更新の道具 `@specdojo/update` の最新版へ引数を渡して呼ぶようになりました。配った写しだけを確かめる `--files-only` は本体で動きます（PJR-PWQJ）。
+- `specdojo update` の配ったファイルの確かめで、手を加えていない写しを「unchanged since it was distributed」と示すようにしました（記録が無いときは前の版の原本と比べる、今までの見分け方を保ちます）（PJR-YZEV）。
+- 移行のお知らせの段（`steps`）に、流す時・流す版と、specdojo のサブコマンド（`run`）・設定のキーの付け替え（`edit_config`）・人が行う段（`manual`）を書けるようにしました。これまでの文字列の段は人が行う段として読みます。移行のお知らせの schema に `before_update` を足しました。`register-sync-removal-0-19` は、記帳の取り込みと設定の書き換えを `@specdojo/update` が流す形にしました（PJR-370Y・PJR-YZEV）。
+- `doctor` と `notice list` は、設定が読み込みで止まるときも、当てはまる移行のお知らせと読み込みのエラー（原因と直し方）を示します。移行のお知らせ `register-sync-removal-0-19`・`legacy-agent-settings-0-19` を足しました（PJR-0FSB）。
+- `config scaffold --github-actions` が作る workflow は、`project/*/register` を同期ブランチとして push の検査から外さなくなりました（PJR-0FSB）。
+- sync（互換の `register_sync`）が有効な project で、`exec run` の `--task`・`--auto`・in-place の `--register`、`exec resume`、`exec cycle`、`exec plan` が、始める前に sync ブランチを現在のブランチへ自動で取り込みます。`--loop` は回ごとに取り込みます。staged の変更・衝突・detached HEAD・オフラインなどで取り込めないときは、何も始めずに終了コード 1 で止まります。`--dry-run` は予定だけを表示します（PJR-CFND）。
+- `orchestrator attach`: 通知の既定を、通常の project では「依頼」（受信箱に新しく載ったほかの project からの起票と、同じ project へほかの人が起票した項目）だけにしました。統括の project（`coordinator.manages` を持つ）は今までどおりすべての変化を通知します。今までの通知に戻すには `--notify all` を付けます。ほかの人の起票は、個票を足した commit の作成者のメールと手元の Git の `user.email` を比べて見分けます（PJR-B9YG）。
+- `orchestrator attach`: 登録簿の専用ブランチ（`sync`）を、起動のときと `--fetch-interval`（既定 5m、0 で取らない）ごとにリモートから取ります。更新するのはリモート追跡の ref だけで、認証の入力を端末に求めません。`--no-notify` では取りません（PJR-B9YG）。
+- 利用上限の通知のリセットの時刻で、曜日つき（`resets Mon 12:00am`）・月日つき（`resets Dec 22, 3pm`）・分の無い時刻（`resets 3pm`）を読むようにしました。`exec run` も週次の上限の再開の時刻を記録します（PJR-265F）。
+- `grade run` で agent の出力が読み取れなかった（`$analysis` の marker の誤りなど）とき、その文書だけを 1 回やり直すようにしました。やり直したことと最初の崩れの 1 行は、ログと `run.json` の `retries` に残ります。観点の誤りや agent の失敗・rate limit はやり直しません（PJR-3AZS）。
+- 採点の plan は、対象そのものの行と短い引用（`QUOTE`）を求め、`grade apply` は引用を本文と照合して行を直します。再評価の plan は、前回の指摘の今の位置を示します（PJR-CP3B）。
+- `specdojo trace specs` は、要求から仕様へのトレース（`trc-requirements-to-specs`）の全体を、要求文書・仕様の文書・設定だけから生成します。前の版の章と `status` は引き継ぎません。目的は設定の `purpose`、対象外とその理由は `out_of_scope`、状態は `status`（既定は `draft`）に書きます。「ギャップと対応方針」は、充足していない要求の理由を示す「ギャップ」に変わり、「変更履歴と更新ルール」はなくなりました。出力先に手で書いた章が残っているときは、書き込まずに終了コード 2 で止まり、移す先を示します。`trc-requirements-to-specs` の rulebook と sample も、手で書く章のない形に改めました（PJR-9195）。
+- 影響調査（`imp-business`・`imp-data`・`imp-interface`・`imp-operations`）を、変更要求ごとに作れるようにしました。個別の変更要求の影響調査は `050-impact-analysis/pjr-xxxx-<topic>/` に `imp-business-pjr-xxxx.md` の形で置き、文書 ID は `<project-id>:imp-business-pjr-xxxx` とします。プロジェクト全体の影響調査の置き場と名前は変わりません。`based_on` に書く個票の ID は、topic まで含む形（`<project-id>:pjr-xxxx-<topic>`）に改めました。影響調査を文書に分ける目安は `pjr-rulebook` に足し、成果物カタログの雛形 `dct-impact-analysis-template.yaml` には変更要求ごとの影響調査の行 `imp-change-request` を足しています。既存の project は、必要ならこの行をカタログに写してください（PJR-JHND）。
+- 影響調査（I/F）の rulebook（`imp-interface-rulebook`）で、契約互換性・障害波及・連携先調整の 3 観点それぞれに、高・中・低の条件を定めました。既存の互換性を保つが連携先の改修が要る場合と、連携は続くが誤った値が波及する場合の判定も示しています。3 観点の最大値を影響度とする規則は変わりません。影響調査（I/F）の手本の影響度の条件も rulebook に合わせました（PJR-B8JN・PJR-B4EN）。
+- テストの型（`cbt-policy`・`cbt-contracts`・`cbt-test-code`）に、セキュリティ・可用性・操作性の契約の例、稼働率のように運用中に測る契約とリリース前の関門の分け方、性能のテストを書く手順を足しました。契約の整合性と非機能要件（機密性・安全性、可用性、操作性）の手本を、契約一覧の手本に足したサービスの品質の行に合わせました。非機能要件の索引の手本では、契約一覧に行がある要件とまだない要件を分けました（PJR-7SKF・PJR-1WZS・PJR-B4EN）。
+- 可用性と機密性・安全性の非機能要件の手本で、測定・検証の章から運用手順の再掲と繰り返しを除き、要件ごとの記録先と測り方を読み取りやすくしました（PJR-FZ2B）。
+- Contract-Based Testing・非機能要件・運用手順の型を、採点（grade）の指摘で手直ししました。規則の意味は変えていません（PJR-EQ46・PJR-592Z・PJR-4JYK・PJR-CANX）。
+- rulebook の「推奨 Frontmatter 項目」の章の形を、rulebook 記述標準にそろえました。`pjr`・`pm-plan`・`prj-overview` の表以外の規則を本文要件・記述ガイドへ移し、`mm`・`pr`・`sch`・`dct-index` と C4 の Mermaid 記法の型 3 件に章を足しています。規則の内容は変えていません（PJR-RSPH）。
+- スケジュール作成ルール（`sch-rulebook`）から strategy 生成の仕組みの再掲を外し、Schedule 設計ガイドへの参照に置き換えました。作成者が宣言する規則の意味は変えていません（PJR-1A84）。
+- edit の plan の共通規約に、生成された写しは直さず正本を直すことを足しました（PJR-6HDC）。
+- 配布の skill `specdojo-exec-recover` に、古いテストで親の検証が落ちたときと `grade run` の出力が崩れたときの再開の仕方を、`specdojo-criteria-writing` に、例外・参照の直し・図の確かめ方を完了条件に書くことを、`specdojo-close-check` に、図を描いて確かめることと、採点のある project では採点し直してから close することを足しました（PJR-FDW3）。
+- オーケストレーターの本文とオンボーディングの skill を、起動時に `orchestrator brief` で段階と注意を読む形にしました。project の作成・統合ブランチの準備・最初の起票を順に案内し、運用中は引き継ぎ・受信箱・移行のお知らせ・古い配布の写し・review と waiting を扱い、利用者のニックネームの確認から `specdojo-joining` の案内へつなぎます。すでに配った本文には自動で入らないため、`npx specdojo update --files-only` で更新してください（PJR-2QDY）。
+- オーケストレーターの本文（配布の雛形）に、`orchestrator attach` の通知の扱いを足しました。`[specdojo]` で始まる 1 行は利用者の発言ではなく読み取りのきっかけとして扱い、承認や指示とみなしません。
+- オーケストレーターの本文に、`guarded-push --repo` でのプロダクトリポジトリへの push と、複数人で運用するときの条件を書きました（PJR-B371）。
+- `specdojo catalog validate` が、成果物の `done_criteria[].viewpoint` を project の観点定義と突き合わせるようになりました。観点定義に無い観点と、成果物の採点で使えない観点（`grade_targets` が `deliverable` を含まない観点）をエラーにし、grade が採点の途中で止まる前に見つけます（PJR-CW4R）。
+- `README.md` と `README.ja.md` を、概要・始め方・詳しい文書への入口に絞って書き直しました。始め方を specdojo.org と Quick Start ガイドの題材（`landing-page` に FAQ を加える）にそろえ、初期設定の commit の手順を足しました。テンプレートリポジトリとしての導入と v0.3.0 移行ガイドの案内は外しました（PJR-V7BE）。
+- `README.md`・`README.ja.md`・`CONTRIBUTING.md`・`.github/PULL_REQUEST_TEMPLATE.md` に、外部からの貢献は Issue だけを受け付け、Pull Request は今は受け付けていない方針とその理由を書きました（PJR-3288）。
+- 「SpecDojo の考え方」で、SpecDojo が実践する分野 Continuous Specification Engineering（CSpE）の日本語名を「継続的仕様工学」と定めました。日本語の文書の初出は「継続的仕様工学（Continuous Specification Engineering; CSpE）」と書き、2 回目以降は CSpE と書きます。正式名称（英語）・略称・愛称の Spec道と、分野の定義の意味は変わりません（PJR-RZ44）。
+- 全体概要ガイドの構成の章（「プロジェクトリポジトリと二種類の文書」に改題）と「プロジェクトの基本的な流れ」を今の仕組みに合わせました。「SpecDojo Unit」という言葉をやめ、プロダクトリポジトリと分けたプロジェクトリポジトリ（`<app>-specdojo`）に複数の project を置き、各 project が `repos` でプロダクトリポジトリを宣言する形で説明します（ドキュメント構成ガイド・ID とファイル命名の標準・ブランチの標準・ディレクトリレイアウトのリファレンスも同じ言い方に修正。ID が一意である範囲は変えていません）。流れを「登録簿の項目を 1 件ずつ回す」と「epic・カタログ・strategy・schedule で一気に作る」の 2 系統に改めました。ドキュメント構成ガイドから「成果物カタログ・Schedule・実行管理の関係」の章を外し、内容分類軸と実行管理軸の説明を Schedule 設計ガイドへ移しました。あわせて流（Ryu）の導出と型の 4 種・8 種の関係を SpecDojo の考え方とそろえました（PJR-R6XC）。
+- 文書サイトのガイドのメニューを「型で作る」「流を選ぶ」「技で回す」に分け、流（進め方）ガイドを「流を選ぶ」に置きました。`approach` の値ごとの流の名前・参照方針・対応テンプレートの一覧は、新しい「approach リファレンス」（`specdojo:approach-reference`）へ移しました。流のガイドの ID と、`approach` の値・動きは変わりません（PJR-MJBS）。
+- 複数リポジトリの運用ガイド（`multi-repository-guide`）を新しく置き、ドキュメント構成ガイドの「別リポジトリ構成」から、現行実装の境界、`Refs:` と result による追跡、worktree と統合の順序、統合の失敗と再開を移しました。規則と手順は変わりません（PJR-KXR4）。
+- 止まった実行の見張り・手当て・診断案の説明を、登録簿運用ガイドから新しい「実行の見張りガイド」（`exec-watch-guide`）へ分けました。動作は変わりません（PJR-3WRM）。
+- 要求から仕様・テストへの対応表が手で作る成果物ではなく生成するビューであることを成果物リファレンスに明記し、推奨の置き場を `controls/generated/traceability/` に揃えました。コマンドリファレンスの `trace specs` の設定の例と、`trc-requirements-to-specs` の rulebook の置き場・文書 ID の説明も合わせています。出力先は今までどおり設定の `out` で変えられ、コマンドの動作は変わりません（PJR-3T94）。
+- Git ブランチ運用標準とブランチワークフローガイドを、保護の例外を置かない方式にそろえました。複数人で運用する統合ブランチと `main` は、直接の push の禁止・作成者以外の承認・検査の合格をサーバー側で強制します。`exec` の成果は `develop` から切った feature の上で実行し、Pull Request で統合します。専用の GitHub App や service account を bypass actor にする手順は廃止しました。設定済みの場合は bypass の登録を外してください。プロダクトリポジトリの `develop` 1 本は推奨とし、プロダクト側の決まりがあればそれに従います（PJR-EK56）。
+- ガイドの説明を実装に合わせて直しました。文書サイトのビルドには D2 CLI v0.9.0 が要ること、登録簿の項目の実行では commit 対象を `targets` の許可リストで絞らないこと、worktree の統合先（単独運用は `develop`、複数人の運用は feature）、オーケストレーターの設定の provider ごとの置き場、`exec plan --task` が `runs/schedule/<タスク ID>/fixed/plan.md` を上書きすること、自動実行が checkpoint の前に止まったときは `exec resume` ではなく `exec run` をやり直すこと、`exec scheduler` はメンバー定義の `scheduler_strategy` を先に使うこと、`exec stop --grade` と `exec stop --queue` は評価中の文書の終わりを待たずに agent を中断することを書いています（PJR-CT65・PJR-6A5C・PJR-B99P）。
+- コマンドリファレンスから削除済みのコマンドの記載を除き、`commit_type`・`commit_scope`、Job の `--worktree`、`grade` が評価する文書の種類の説明を実装に合わせました。登録簿運用ガイドの、見張りの朝報告の公開、報告の専用ブランチ、`register_sync` から `sync` への移し替え、push し直しの上限の説明を直しました。コマンドの安定度の一覧から、存在しない `night-orchestrator` を除きました。コマンドの動作は変わりません（PJR-4SRV）。
+
+### 不具合修正
+
+- `exec run` の統合で、commit の hook が変更を戻して commit の対象のファイルが commit に入らなかったとき（commit が空になったときを含む）、success にせず `waiting` で止め、`block_reason` に入らなかったファイルと hook が戻した見込みであることを書くようにしました（PJR-6HDC・PJR-E360）。
+- 全体の `specdojo build` で、今の作業ツリーに登録簿のフォルダが無い project は、理由を示して飛ばし、ほかの生成を続けるようにしました。`--project` を指定したときは今までどおり scaffold を案内して止まります（PJR-21C5）。
+- sync（互換の `register_sync`）が有効な project で、起票した直後の項目を `exec run --register <id> --worktree` で実行すると `Register item not found` で止まる不具合を直しました。項目を探す前に sync ブランチを取り込みます。取り込めないときは、何も始めずに終了コード 1 で止まります。`--dry-run` は取り込まず、専用ブランチにだけある項目を、取り込めば見つかるものとして示します（PJR-Y4QA）。
+- `grade run --worktree` で、プロダクトリポジトリの文書を採点できなくなっていた不具合（0.17.0 から）を直しました。grader に渡す文書・rulebook・sample のパスと、採点の後の結果の読み取りが worktree から辿れず、すべて失敗していました。記録に残すパスは変わりません（PJR-QQRN）。
+- `grade run` の評価者に Antigravity（`agy`）を指定したとき、`repos` で宣言したリポジトリの文書を読めずに評価が止まる不具合を直しました。宣言したリポジトリだけを読み取り専用で渡します（PJR-0EY5）。
+- `--target deliverable` の自動の選び方が、カタログにある SpecDojo のメタ情報を持たない文書 1 件で止まらず、警告して飛ばすようにしました（PJR-BAYZ）。
+- 採点の指摘が、対象の直前の行や表の罫線を該当箇所として記録していた不具合を直しました（PJR-CP3B）。
+- `@specdojo/docs-site`: 文書の前に出す採点の指摘の場所を、今の本文から探し直して、章の見出しとファイルの行番号で示します。見つからない指摘は「採点の後に変わった箇所」と示し、行番号を出しません（PJR-CP3B）。
+- 文書サイトで、製品と project のリポジトリを分けた構成のときに grade の要約が出ない不具合を直しました。`external_projects` に宣言した project の記録も読み、文書の `document` と `path` が一致するものだけを出します。要約は折りたたみになり、開くと指摘の重さ・行・該当箇所・説明を見られます。採点の後に変わった文書には「採点後に変更あり」と示します（PJR-GDS0）。
+- `specdojo grade` の機械的な検査（`vp-qe-config-validity`）が、インラインコードとコードブロックの中の `_TODO_`・`_ASSUMPTION_` まで未解決の目印と数え、記法を説明する文書に major を付ける不具合を直しました。過去の採点に残るこの検査の指摘は、再評価の plan に前回の指摘として示しません。`register close` の `_TODO_` の判定も同じ処理にそろえ、閉じていないバッククォートの後ろに残る目印を見落とさないようにしました（PJR-DXPV）。
+- `specdojo build --only index` が更新する成果物リファレンスの「型」の列に、rulebook が配列で宣言した sample が出ず、未整備の `—` になっていた不具合を直しました。複数の sample は `sa:<名前>` のリンクで並びます。未整備の型は `te:—` のように種類を添えて示します（PJR-6A5C）。
+- `specdojo register build` が、`derived_from`・`depends_on` の別の project の項目が見つからないだけでエラーで止まり、文書サイトのビルドが止まる不具合を直しました。同じリポジトリの別の project の項目も、統合ブランチに加えて登録簿の専用ブランチ（ローカルと remote-tracking）から探し、一覧の作成では、設定にある別の project の見つからない・読めない項目を `WARN:` にとどめます。設定に無い project（`external_projects` にも無いもの）は打ち間違いか設定の誤りとして、一覧の作成でもこれまでどおりエラーにします。`register add` / `update` の `--from`・`--depends-on` はこれまでどおり拒否します（PJR-HWRM）。
+- `specdojo orchestrator attach` で claude を `--agent` つきで起動したときや、会話に名前を付けたときに、`register` の変化の通知が入らない不具合を直しました。入力欄の上の罫線に名前が付いた画面も待ち受けと見分け、tmux などの端末が自動で返す応答を、打った文字に数えないようにしました（PJR-D639）。
+- 登録簿の項目が多い project で `specdojo orchestrator attach` を使うと、まだ読んでいない `register` の変化があるあいだ、文字の入力と画面のスクロールが繰り返し止まる不具合を直しました。変化の確認を別のプロセスで行い、確認の途中でも入力と画面が止まらないようにしました。`register changes` と `attach` の確認は、前に読んだ後に変わった項目だけを読むため、短い時間で終わります（PJR-WWVV）。
+
 ## [0.18.0] - 2026-12-15
 
 ### 追加

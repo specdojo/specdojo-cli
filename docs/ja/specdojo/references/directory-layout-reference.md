@@ -11,7 +11,7 @@ specdojo:
 
 Directory Layout Reference
 
-SpecDojo Unit のプロジェクトドキュメントとプロダクトドキュメントの標準ディレクトリ構成を、ファイル単位で一覧します。
+プロジェクトリポジトリのプロジェクトドキュメントと型、プロダクトリポジトリのプロダクトドキュメントの標準ディレクトリ構成を、ファイル単位で一覧します。
 
 **対象範囲**
 
@@ -26,13 +26,14 @@ SpecDojo Unit のプロジェクトドキュメントとプロダクトドキュ
 **詳細の参照先**
 
 - 分類・ライフサイクル・命名規約・構成方針（なぜこの配置か）は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] を正本とします。実行記録の配置は [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] を参照してください。本リファレンスは配置の一覧に徹します。
+- ディレクトリ名のプレフィックス番号や横断ディレクトリの扱いは、ドキュメント構成ガイドの `ディレクトリ・ファイルの命名ルール` と `プロジェクトドキュメントの構成` を参照してください。
 - 各成果物の目的・推奨ファイル名は [成果物リファレンス](deliverables-reference.md)、CLI 視点のリポジトリ構成は [[specdojo:waza-guide|技の全体ガイド]] を参照してください。
 
-本リファレンスのツリーは代表例です。ディレクトリ名のプレフィックス番号や横断ディレクトリの扱いなどの方針は [ドキュメント構成ガイド](../guides/docs-structure-guide.md) の `ディレクトリ・ファイルの命名ルール` と `プロジェクトドキュメントの構成` を参照してください。実際のパスは `.specdojo/specdojo.config.json` の project 設定で変更できます。
+本リファレンスのツリーは代表例です。実際のパスは `.specdojo/specdojo.config.json` の project 設定で変更できます。
 
 ## 1. 既定のリポジトリ構成
 
-利用プロジェクトでは別リポジトリ構成を既定とし、プロダクトの内容と同じ revision が必要な文書と、SpecDojo の運用記録を別リポジトリに置きます。`app1-specdojo/` は、登録簿・計画・実行記録などのプロジェクトドキュメントを置く **プロジェクトリポジトリ**です。1つのプロジェクトリポジトリに、複数のプロジェクトを格納できます。
+別リポジトリ構成（既定）の配置例です。構成の選び方とプロジェクトリポジトリの定義は、ドキュメント構成ガイドの `構成の選び方` と `別リポジトリ構成` を参照してください。
 
 ```text
 app1-workspace/
@@ -50,146 +51,178 @@ app1-workspace/
 └── app1-specdojo-worktrees/         # task 単位の worktree 置き場（config init がリポジトリ名から設定）
 ```
 
-以下のツリーは各リポジトリ内の配置を個別に示します。成果物と実装が常に同じ変更として動く同一リポジトリ構成を選ぶ場合は、両方のツリーを1つのリポジトリの `docs/ja/` 配下へ置けます。
+以下のツリーは各リポジトリ内の配置を個別に示します。同一リポジトリ構成では、両方のツリーを1つのリポジトリの `docs/ja/` 配下に置きます。
 
 ## 2. プロジェクトドキュメントの構成
+
+### 2.1. 型（Kata）
 
 ```text
 docs/
 ├── ja/                                           # 多言語化対応（将来: en/ など）
-│   ├── specdojo/
-│   │   ├── philosophy/                       # 規約の前提となる方針・概念
-│   │   ├── guides/                           # ドキュメント作成ガイド
-│   │   ├── references/                       # 一覧・比較のためのリファレンス
-│   │   ├── standards/                            # 共通標準・メタ規約
-│   │   ├── rulebooks/                            # ドキュメント記述規約
-│   │   ├── recipes/                              # 成果物ごとの作成手順
-│   │   ├── samples/                              # 成果物の完成例
-│   │   ├── templates/                            # rulebook が宣言する成果物テンプレート
-│   │   ├── exec-templates/                       # plan/result 生成用の内部テンプレート
-│   │   ├── schemas/                              # 言語固有の文書構造スキーマ
-│   │
-│   ├── projects/
-│   │   ├── prj-0001/                             # プロジェクト（ID）
-│   │   │   ├── 010-deliverables-catalog/         # 成果物カタログ
-│   │   │   │   ├── dct-index.yaml                # 成果物カタログ索引の宣言（正本）
-│   │   │   │   ├── dct-project-definition.yaml   # プロジェクト定義の成果物カタログ（正本）
-│   │   │   │   ├── dct-project-management.yaml   # プロジェクトマネジメントの成果物カタログ（正本）
-│   │   │   │   ├── plans/                        # agent判定結果（正本・カタログ生成の入力）
-│   │   │   │   │   └── dct-plan-data-flow.yaml
-│   │   │   │   └── generated/                    # 正本から生成される補助一覧
-│   │   │   │       ├── dct-index.md
-│   │   │   │       ├── dct-project-definition.md
-│   │   │   │       └── dct-project-management.md
-│   │   │   │
-│   │   │   ├── 020-project-definition/           # プロジェクト定義
-│   │   │   │   ├── prj-overview.md               # プロジェクト概要
-│   │   │   │   ├── prj-stakeholder-register.md   # ステークホルダー登録簿
-│   │   │   │   ├── prj-charter.md                # プロジェクト憲章
-│   │   │   │   ├── prj-scope.md                  # プロジェクトスコープ
-│   │   │   │   ├── prj-success-criteria-and-acceptance-criteria.md # 成功基準と受入条件
-│   │   │   │   ├── prj-issues-and-approach.md    # プロジェクト課題と解決アプローチ
-│   │   │   │   ├── prj-assumptions-constraints-dependencies.md # 前提・制約・依存関係
-│   │   │   │   └── prj-comparison-of-alternatives.md # 代替案の比較
-│   │   │   │
-│   │   │   ├── 030-project-management/           # プロジェクトマネジメント
-│   │   │   │   ├── pm-plan.md                    # プロジェクト管理計画
-│   │   │   │   ├── pm-communication-plan.md      # コミュニケーション計画
-│   │   │   │   ├── pm-quality-management-plan.md # 品質管理計画
-│   │   │   │   ├── pm-review-viewpoints.yaml     # レビュー観点
-│   │   │   │   ├── pm-organization.md            # 組織とロールの定義
-│   │   │   │   ├── pm-roles.yaml                 # ロール定義
-│   │   │   │   ├── pm-members.yaml               # 人間のメンバー定義
-│   │   │   │   └── pm-raci.md                    # 組織体制とRACI
-│   │   │   │
-│   │   │   ├── 040-current-state/                # 現状（必要な成果物だけを配置）
-│   │   │   │   └── 010-business-specs/          # 現行の業務仕様（例）
-│   │   │   │
-│   │   │   ├── 050-impact-analysis/              # 影響調査
-│   │   │   │   ├── imp-business.md               # 業務影響
-│   │   │   │   ├── imp-data.md                   # データ影響
-│   │   │   │   ├── imp-interface.md              # インターフェース影響
-│   │   │   │   └── imp-operations.md             # 運用影響
-│   │   │   │
-│   │   │   ├── 060-migration-planning/           # 移行計画
-│   │   │   │   ├── mip-index.md                  # 移行計画
-│   │   │   │   ├── dmd-index.md                  # データ移行設計
-│   │   │   │   ├── mtp-index.md                  # 移行テスト計画（リハーサル計画）
-│   │   │   │   ├── cop-index.md                  # カットオーバー計画（本番切替手順）
-│   │   │   │   └── otp-index.md                  # 運用切替計画（ハイパーケア含む）
-│   │   │   │
-│   │   │   ├── ...                               # 050- 以降の成果物ドメイン
-│   │   │   │
-│   │   │   ├── controls/                         # 管理台帳・管理ビュー（全ドメイン横断）
-│   │   │   │   ├── project-register/             # 統合管理台帳（正本）
-│   │   │   │   │   ├── pjr-0001-auth.md          # 登録項目（認証）
-│   │   │   │   │   ├── pjr-0002-payment.md       # 登録項目（決済）
-│   │   │   │   │   ├── events/                   # 項目別の監査イベントログ
-│   │   │   │   │   │   ├── pjr-0001.yaml         # PJR-0001 のイベント配列
-│   │   │   │   │   │   └── pjr-0002.yaml         # PJR-0002 のイベント配列
-│   │   │   │   │   └── generated/                # 正本から生成される補助一覧
-│   │   │   │   │       ├── pjr-index.md              # プロジェクト登録台帳・文書IDの解決先
-│   │   │   │   │       ├── pjr-views-by-status.md    # 台帳ビュー（状態別）
-│   │   │   │   │       ├── pjr-views-by-priority.md  # 台帳ビュー（優先度別）
-│   │   │   │   │       └── pjr-views-by-owner.md     # 台帳ビュー（担当者別）
-│   │   │   │   │
-│   │   │   │   ├── reviews/                      # レビュー結果 ※成果物カタログ管理対象外
-│   │   │   │   │
-│   │   │   │   └── generated/                    # type別の派生管理ビュー
-│   │   │   │       ├── pm-risk-register.md       # type=risk の抽出ビュー
-│   │   │   │       ├── pm-issue-log.md           # type=issue の抽出ビュー
-│   │   │   │       ├── pm-change-request-log.md  # type=change-request の抽出ビュー
-│   │   │   │       ├── pm-decision-log.md        # type=decision の抽出ビュー
-│   │   │   │       └── traceability/             # ID参照から生成する任意のトレースビュー
-│   │   │   │
-│   │   │   ├── schedule/                         # Schedule
-│   │   │   │   ├── sch-milestones.yaml           # マイルストーン定義
-│   │   │   │   ├── sch-defaults.yaml             # 共通デフォルト設定
-│   │   │   │   ├── sch-track-<track>.yaml        # トラックごとのSchedule定義
-│   │   │   │   └── sch-strategy-<track>.yaml     # intent とトラックごとのタスク生成戦略
-│   │   │   │
-│   │   │   ├── routines/                         # 定期実行ルーチン ※成果物カタログ管理対象外
-│   │   │   │   └── rtn-<name>.yaml               # ルーチン定義
-│   │   │   │
-│   │   │   ├── jobs/                             # 再利用可能なJob Definition ※成果物カタログ管理対象外
-│   │   │   │   └── job-<name>.yaml               # Job定義
-│   │   │   │
-│   │   │   ├── execution/                        # 実行管理 ※成果物カタログ管理対象外
-│   │   │   │   ├── runs/                         # 実行記録（1 run = 1 ディレクトリ）
-│   │   │   │   │   └── <出どころ>/<項目 ID>/<run ID>/ # 出どころは register / schedule / job。<run ID> の段は <UTC>-<rand>
-│   │   │   │   │       ├── plan.md               # 実行プラン
-│   │   │   │   │       ├── result.md             # 実行結果
-│   │   │   │   │       ├── evidence.json         # 検証の証跡
-│   │   │   │   │       ├── pipeline-state.json   # pipeline の再開state
-│   │   │   │   │       └── executor.log          # 段ごとのログ（reporter.log など）
-│   │   │   │   ├── conventions/                  # plan へ展開した共通規約の版
-│   │   │   │   ├── exec/                         # タスク実行ワークスペース
-│   │   │   │   │   ├── events/                   # イベントログ
-│   │   │   │   │   └── .locks/                   # 実行ロック
-│   │   │   │   ├── jobs/                         # job run履歴と派生state
-│   │   │   │   │   ├── runs/                    # 入力・task・attempt・結果
-│   │   │   │   │   └── generated/               # checkpoint派生ビュー
-│   │   │   │   ├── grade/                        # 継続品質評価（最新状態）
-│   │   │   │   │   ├── results/                  # 文書別のgrade resultサイドカー
-│   │   │   │   │   ├── criteria/                 # 成果物別のdone_criteria判定詳細
-│   │   │   │   │   ├── pipeline/                 # 文書別pipelineの再開state
-│   │   │   │   │   └── generated/                # 再生成可能な派生物（git管理外）
-│   │   │   │   │       └── plans/                # 1文書単位の評価plan
-│   │   │   │   │           ├── kata/             # Kata評価plan
-│   │   │   │   │           └── deliverable/      # 成果物評価plan
-│   │   │   │   └── generated/                    # 自動生成成果物
-│   │   │   │
-│   │   │   └── reporting/                        # レポート
-│   │   │       ├── progress-reports/             # 進捗報告
-│   │   │       │   ├── pr-2026-03-01-01.md       # 進捗報告
-│   │   │       │   └── pr-2026-03-08-01.md       # 進捗報告
-│   │   │       └── meeting-minutes/              # 議事録
-│   │   │           ├── mm-2026-03-01-01.md       # 議事録
-│   │   │           └── mm-2026-03-08-01.md       # 議事録
-│   │   │
-│   │   └── prj-0002/ ...                         # 他プロジェクト
-│
+│   └── specdojo/
+│       ├── philosophy/                           # 規約の前提となる方針・概念
+│       ├── guides/                               # ドキュメント作成ガイド
+│       ├── references/                           # 一覧・比較のためのリファレンス
+│       ├── standards/                            # 共通標準・メタ規約
+│       ├── rulebooks/                            # ドキュメント記述規約
+│       ├── recipes/                              # 成果物ごとの作成手順
+│       ├── samples/                              # 成果物の完成例
+│       ├── templates/                            # rulebook が宣言する成果物テンプレート
+│       ├── exec-templates/                       # plan/result 生成用の内部テンプレート
+│       ├── defaults/                             # CLI が読む既定の定義（レビュー観点）
+│       ├── schemas/                              # 言語固有の文書構造スキーマ
+│       └── trash/                                # 公開しない旧文書の保管
 └── en/                                           # 将来の英語ドキュメント用ディレクトリ
+```
+
+### 2.2. 成果物ドメイン
+
+```text
+docs/ja/projects/
+├── prj-0001/                                 # プロジェクト（ID）
+│   ├── 010-deliverables-catalog/             # 成果物カタログ
+│   │   ├── dct-index.yaml                    # 成果物カタログ索引の宣言（正本）
+│   │   ├── dct-project-definition.yaml       # プロジェクト定義の成果物カタログ（正本）
+│   │   ├── dct-project-management.yaml       # プロジェクトマネジメントの成果物カタログ（正本）
+│   │   ├── plans/                            # agent判定結果（正本・カタログ生成の入力）
+│   │   │   └── dct-plan-data-flow.yaml
+│   │   └── generated/                        # 正本から生成される補助一覧
+│   │       ├── dct-index.md
+│   │       ├── dct-project-definition.md
+│   │       └── dct-project-management.md
+│   │
+│   ├── 020-project-definition/               # プロジェクト定義
+│   │   ├── prj-overview.md                   # プロジェクト概要
+│   │   ├── prj-stakeholder-register.md       # ステークホルダー登録簿
+│   │   ├── prj-charter.md                    # プロジェクト憲章
+│   │   ├── prj-scope.md                      # プロジェクトスコープ
+│   │   ├── prj-success-criteria-and-acceptance-criteria.md # 成功基準と受入条件
+│   │   ├── prj-issues-and-approach.md        # プロジェクト課題と解決アプローチ
+│   │   ├── prj-assumptions-constraints-dependencies.md # 前提・制約・依存関係
+│   │   └── prj-comparison-of-alternatives.md # 代替案の比較
+│   │
+│   ├── 030-project-management/               # プロジェクトマネジメント
+│   │   ├── pm-plan.md                        # プロジェクト管理計画
+│   │   ├── pm-communication-plan.md          # コミュニケーション計画
+│   │   ├── pm-quality-management-plan.md     # 品質管理計画
+│   │   ├── pm-review-viewpoints.yaml         # レビュー観点
+│   │   ├── pm-organization.md                # 組織とロールの定義
+│   │   ├── pm-roles.yaml                     # ロール定義
+│   │   ├── pm-members.yaml                   # 人間のメンバー定義
+│   │   └── pm-raci.md                        # 組織体制とRACI
+│   │
+│   ├── 040-current-state/                    # 現状（必要な成果物だけを配置）
+│   │   └── 010-business-specs/               # 現行の業務仕様（例）
+│   │
+│   ├── 050-impact-analysis/                  # 影響調査
+│   │   ├── imp-business.md                   # 業務影響（直下の4件はプロジェクト全体の導入・変更）
+│   │   ├── imp-data.md                       # データ影響
+│   │   ├── imp-interface.md                  # インターフェース影響
+│   │   ├── imp-operations.md                 # 運用影響
+│   │   └── pjr-xxxx-<topic>/                 # 個別の変更要求の影響調査（要るものだけを配置）
+│   │       └── imp-business-pjr-xxxx.md      # 業務影響（例）
+│   │
+│   ├── 060-migration-planning/               # 移行計画
+│   │   ├── mip-index.md                      # 移行計画
+│   │   ├── dmd-index.md                      # データ移行設計
+│   │   ├── mtp-index.md                      # 移行テスト計画（リハーサル計画）
+│   │   ├── cop-index.md                      # カットオーバー計画（本番切替手順）
+│   │   └── otp-index.md                      # 運用切替計画（ハイパーケア含む）
+│   │
+│   ├── ...                                   # 070- 以降の成果物ドメイン
+│   │
+│   └── trash/                                # 公開しない旧文書の保管
+│
+└── prj-0002/ ...                             # 他プロジェクト
+```
+
+### 2.3. 管理台帳・管理ビュー
+
+```text
+docs/ja/projects/<project-id>/
+└── controls/                             # 管理台帳・管理ビュー（全ドメイン横断）
+    ├── project-register/                 # 統合管理台帳（正本）
+    │   ├── pjr-0001-auth.md              # 登録項目（認証）
+    │   ├── pjr-0002-payment.md           # 登録項目（決済）
+    │   ├── events/                       # 項目別の監査イベントログ
+    │   │   ├── pjr-0001.yaml             # PJR-0001 のイベント配列
+    │   │   └── pjr-0002.yaml             # PJR-0002 のイベント配列
+    │   └── generated/                    # 正本から生成される補助一覧
+    │       ├── pjr-index.md              # プロジェクト登録台帳・文書IDの解決先
+    │       ├── pjr-views-by-status.md    # 台帳ビュー（状態別）
+    │       ├── pjr-views-by-priority.md  # 台帳ビュー（優先度別）
+    │       └── pjr-views-by-owner.md     # 台帳ビュー（担当者別）
+    │
+    ├── reviews/                          # レビュー結果 ※成果物カタログ管理対象外
+    │
+    └── generated/                        # type別の派生管理ビュー
+        ├── pm-risk-register.md           # type=risk の抽出ビュー
+        ├── pm-issue-log.md               # type=issue の抽出ビュー
+        ├── pm-change-request-log.md      # type=change-request の抽出ビュー
+        ├── pm-decision-log.md            # type=decision の抽出ビュー
+        └── traceability/                 # ID参照から生成する任意のトレースビュー
+```
+
+### 2.4. Schedule・定期実行・Job の定義
+
+```text
+docs/ja/projects/<project-id>/
+├── schedule/                             # Schedule
+│   ├── sch-milestones.yaml               # マイルストーン定義
+│   ├── sch-defaults.yaml                 # 共通デフォルト設定
+│   ├── sch-track-<track>.yaml            # トラックごとのSchedule定義
+│   └── sch-strategy-<track>.yaml         # intent とトラックごとのタスク生成戦略
+│
+├── routines/                             # 定期実行ルーチン ※成果物カタログ管理対象外
+│   └── rtn-<name>.yaml                   # ルーチン定義
+│
+└── jobs/                                 # 再利用可能なJob Definition ※成果物カタログ管理対象外
+    └── job-<name>.yaml                   # Job定義
+```
+
+### 2.5. 実行管理
+
+```text
+docs/ja/projects/<project-id>/
+└── execution/                            # 実行管理 ※成果物カタログ管理対象外
+    ├── runs/                             # 実行記録（1 run = 1 ディレクトリ）
+    │   └── <出どころ>/<項目 ID>/<run ID>/ # 出どころは register / schedule / job。<run ID> の段は <UTC>-<rand>
+    │       ├── plan.md                   # 実行プラン
+    │       ├── result.md                 # 実行結果
+    │       ├── evidence.json             # 検証の証跡
+    │       ├── pipeline-state.json       # pipeline の再開state
+    │       ├── job-run.json              # Job の run の状態（出どころが job の run）
+    │       └── executor.log              # 段ごとのログ（reporter.log など）
+    ├── conventions/                      # plan へ展開した共通規約の版
+    ├── exec/                             # タスク実行ワークスペース
+    │   ├── events/                       # イベントログ
+    │   └── .locks/                       # 実行ロック
+    ├── jobs/                             # Job の checkpoint の記録と派生state
+    │   ├── seeds/                        # 人が記録した checkpoint
+    │   └── generated/                    # checkpoint派生ビュー
+    ├── grade/                            # 継続品質評価（最新状態）
+    │   ├── results/                      # 文書別のgrade resultサイドカー
+    │   ├── criteria/                     # 成果物別のdone_criteria判定詳細
+    │   ├── pipeline/                     # 文書別pipelineの再開state
+    │   └── generated/                    # 再生成可能な派生物（git管理外）
+    │       └── plans/                    # 1文書単位の評価plan
+    │           ├── kata/                 # Kata評価plan
+    │           └── deliverable/          # 成果物評価plan
+    └── generated/                        # 自動生成成果物
+```
+
+### 2.6. レポート
+
+```text
+docs/ja/projects/<project-id>/
+└── reporting/                            # レポート
+    ├── progress-reports/                 # 進捗報告
+    │   ├── pr-2026-03-01-01.md           # 進捗報告
+    │   └── pr-2026-03-08-01.md           # 進捗報告
+    └── meeting-minutes/                  # 議事録
+        ├── mm-2026-03-01-01.md           # 議事録
+        └── mm-2026-03-08-01.md           # 議事録
 ```
 
 ## 3. プロダクトドキュメントの構成
@@ -202,7 +235,7 @@ docs/
 │       │   ├── 010-data-flow/                    # データフロー
 │       │   │   └── cdfd-sales.md                 # 概念データフロー図（プロセスグループ別の例：販売）
 │       │   ├── 020-data-model/                   # データモデル
-│       │   │   ├── bdd-sales-management.md       # 業務データ辞書（例：販売管理）
+│       │   │   ├── bdd-sales-management.yaml     # 業務データ辞書（例：販売管理）
 │       │   │   ├── cdsd-sales-management.md      # 概念データストア定義（例：販売管理）
 │       │   │   ├── sld-sales-management.md       # 保管場所定義（例：倉庫・店舗）
 │       │   │   ├── stsd-product-lifecycle.md     # ステータス定義（状態一覧・状態遷移図の例：商品ライフサイクル）
@@ -220,7 +253,7 @@ docs/
 │       │   │   ├── sf-index.md                   # システム化機能一覧（全体構成）
 │       │   │   └── sf-order-entry.md             # システム化機能（個別）（例：受注入力）
 │       │   └── 060-glossary/                     # 用語集
-│       │       └── gl-sales-management.md        # 用語集（例：販売管理）
+│       │       └── gl-sales-management.yaml      # 用語集（例：販売管理）
 │       │
 │       ├── 020-external-interface-specs/         # 外部I/F仕様
 │       │   ├── ifx-index.yaml                    # 外部システムI/F一覧
@@ -241,7 +274,7 @@ docs/
 │       │   ├── sysd-index.md                     # 全体構成（リンク集）
 │       │   ├── sysd-critical-flows.md            # 重要フロー
 │       │   ├── sysd-cross-cutting-policy.md      # 横断ルール
-│       │   └── dss-common.md                    # GUI デザインシステム
+│       │   └── dss-common.md                     # GUI デザインシステム
 │       │
 │       ├── 050-business-acceptance-criteria/     # 業務受入条件
 │       │   └── bac-sales-order.md                # 業務受入条件（例：受注）
@@ -267,12 +300,14 @@ docs/
 │       │   ├── cbt-smoke.md                      # 導通テスト
 │       │   └── cbt-test-code.md                  # テストの実装
 │       │
-│       └── 090-operations/                       # 運用
-│           ├── opd-index.md                      # 運用方針・設計
-│           ├── opd-monitoring.md                 # 運用方針・設計（監視）（例：アラート運用）
-│           ├── opr-index.md                      # 運用手順（例：全体手順）
-│           ├── opr-incident.md                   # 運用手順（障害対応）（例：P1対応）
-│           └── opr-backup-restore.md             # 運用手順（バックアップ・リストア）（例：復旧演習）
+│       ├── 090-operations/                       # 運用
+│       │   ├── opd-index.md                      # 運用方針・設計
+│       │   ├── opd-monitoring.md                 # 運用方針・設計（監視）（例：アラート運用）
+│       │   ├── opr-index.md                      # 運用手順（例：全体手順）
+│       │   ├── opr-incident.md                   # 運用手順（障害対応）（例：P1対応）
+│       │   └── opr-backup-restore.md             # 運用手順（バックアップ・リストア）（例：復旧演習）
+│       │
+│       └── trash/                                # 公開しない旧文書の保管
 │
 └── en/                                           # 将来の英語ドキュメント用ディレクトリ
 ```

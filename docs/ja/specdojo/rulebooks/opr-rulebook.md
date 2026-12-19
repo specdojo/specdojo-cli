@@ -6,7 +6,6 @@ specdojo:
   status: draft
   target_format: markdown
   sample:
-    - specdojo:opr-sample
     - specdojo:opr-access-control-sample
     - specdojo:opr-backup-restore-sample
     - specdojo:opr-batch-sample

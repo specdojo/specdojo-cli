@@ -2,14 +2,18 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { formatNoticeList } from "../../../src/notice/command.js";
 import { noticeDoctorChecks } from "../../../src/doctor/doctor.js";
 import {
+  beforeUpdateNotices,
   evaluateNoticeCondition,
+  formatBeforeUpdateNotices,
   evaluateNotices,
   expandNoticeText,
   formatPendingNotices,
   loadNotices,
   noticeBatchItem,
+  noticeStepText,
   noticeVersionApplies,
   type Notice,
   type NoticeProject,
@@ -132,6 +136,91 @@ describe("loadNotices", () => {
     );
 
     expect(() => loadNotices(dir)).toThrow(/id "sample" must match the file name/u);
+  });
+});
+
+describe("noticeStepText", () => {
+  it("shows string steps as they are and step objects with their phase", () => {
+    expect(noticeStepText("手で移す。")).toBe("手で移す。");
+    expect(
+      noticeStepText({
+        when: "before_install",
+        version: "installed",
+        description: "取り込む。",
+        run: ["register", "branch-merge", "--project", "{project_id}"],
+      }),
+    ).toBe(
+      "[入れる前・今の版] 取り込む。 `npx specdojo register branch-merge --project {project_id}` を流す。",
+    );
+    expect(
+      noticeStepText({
+        when: "before_install",
+        edit_config: [{ move: { from: "a", to: "b" } }, { delete: "c" }],
+      }),
+    ).toBe(
+      "[設定の書き換え] （`.specdojo/specdojo.config.json` の project の設定: `a` → `b`、`c` を消す）",
+    );
+    expect(noticeStepText({ when: "after_install", manual: "commit する。" })).toBe(
+      "[入れた後・人が行う] commit する。",
+    );
+  });
+
+  it("keeps mixed step forms readable in list, apply, and doctor", () => {
+    const mixed: Notice = {
+      ...notice,
+      steps: [
+        "手で確かめる。",
+        {
+          when: "before_install",
+          version: "installed",
+          run: ["register", "build", "--project", "{project_id}"],
+        },
+        { when: "before_install", edit_config: [{ move: { from: "old.key", to: "new.key" } }] },
+        { when: "after_install", manual: "commit を確かめる。" },
+      ],
+    };
+    write("docs/prj-0001/execution/exec/plans/a.md", "plan\n");
+    const evaluations = evaluateNotices([mixed], [project()], "0.14.0");
+    expect(formatNoticeList(evaluations, false)).toContain("sample-move");
+    expect(noticeDoctorChecks(evaluations)).toEqual([
+      expect.objectContaining({ detail: "sample-move: 古い置き場を移す", status: "warn" }),
+    ]);
+    const sections = noticeBatchItem(mixed, project(), "0.14.0").sections as Record<string, string>;
+    const rendered = formatBeforeUpdateNotices(
+      [{ project: project(), notice: mixed }],
+      "0.13.0",
+      "0.14.0",
+    );
+    for (const text of [
+      "手で確かめる。",
+      "npx specdojo register build --project prj-0001",
+      "`old.key` → `new.key`",
+      "commit を確かめる。",
+    ]) {
+      expect(sections["作業内容"]).toContain(text);
+      expect(rendered).toContain(text);
+    }
+    expect(sections["作業内容"]).not.toContain("[object Object]");
+  });
+
+  it("reads the bundled register_sync notice in the step form", () => {
+    const registerSync = loadNotices(repositoryRoot).find(
+      (item) => item.id === "register-sync-removal-0-19",
+    );
+
+    expect(
+      registerSync?.steps.map((step) => (typeof step === "string" ? "text" : step.when)),
+    ).toEqual([
+      "before_install",
+      "before_install",
+      "before_install",
+      "before_install",
+      "after_install",
+      "after_install",
+    ]);
+    expect(registerSync?.steps.map(noticeStepText).join("\n")).toContain(
+      "`npx specdojo register branch-merge --project {project_id}` を流す。",
+    );
   });
 });
 
@@ -329,5 +418,60 @@ describe("formatPendingNotices / noticeDoctorChecks", () => {
 
   it("returns an empty report when nothing applies", () => {
     expect(formatPendingNotices([])).toBe("");
+  });
+});
+
+describe("beforeUpdateNotices / formatBeforeUpdateNotices", () => {
+  const beforeUpdate: Notice = {
+    ...notice,
+    id: "settings-move",
+    title: "設定の古いキーを移す",
+    versions: { min: "0.19.0" },
+    before_update: true,
+    applies_when: { any: [{ config_key_present: "register_sync" }] },
+    summary: "`projects.{project_id}.register_sync` が残っている。",
+  };
+  const legacy = { register_sync: { enabled: true } } as unknown as Partial<
+    NoticeProject["project"]
+  >;
+
+  it("marks the bundled register_sync notice as one to finish before updating", () => {
+    const notices = loadNotices(repositoryRoot);
+
+    expect(notices.find((item) => item.id === "register-sync-removal-0-19")?.before_update).toBe(
+      true,
+    );
+    expect(
+      notices.find((item) => item.id === "legacy-agent-settings-0-19")?.before_update,
+    ).toBeUndefined();
+  });
+
+  it("returns a notice that enters its range at the target version and still applies", () => {
+    const found = beforeUpdateNotices(
+      [beforeUpdate, notice],
+      [project(legacy)],
+      "0.18.0",
+      "0.19.0",
+    );
+
+    expect(found.map((item) => item.notice.id)).toEqual(["settings-move"]);
+    const text = formatBeforeUpdateNotices(found, "0.18.0", "0.19.0");
+    expect(text).toContain("Migrations to finish with specdojo 0.18.0 before installing 0.19.0:");
+    expect(text).toContain("== prj-0001: settings-move — 設定の古いキーを移す");
+    expect(text).toContain("`projects.prj-0001.register_sync` が残っている。");
+    expect(text).toContain("  1. `--project prj-0001 --dry-run` を流す。");
+    expect(text).toContain("  - `exec validate --project prj-0001 --records-only` が通る。");
+  });
+
+  it("ignores notices that do not apply, are already in range, or are not before_update", () => {
+    const applies = [project(legacy)];
+
+    expect(beforeUpdateNotices([beforeUpdate], [project()], "0.18.0", "0.19.0")).toEqual([]);
+    expect(beforeUpdateNotices([beforeUpdate], applies, "0.19.0", "0.19.1")).toEqual([]);
+    expect(beforeUpdateNotices([beforeUpdate], applies, "0.17.0", "0.18.0")).toEqual([]);
+    expect(
+      beforeUpdateNotices([{ ...beforeUpdate, before_update: false }], applies, "0.18.0", "0.19.0"),
+    ).toEqual([]);
+    expect(formatBeforeUpdateNotices([], "0.18.0", "0.19.0")).toBe("");
   });
 });

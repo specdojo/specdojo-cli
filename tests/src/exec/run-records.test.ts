@@ -82,7 +82,7 @@ describe("run record layout", () => {
     expect(() => runRecordPaths("execution", "schedule", "task", "..")).toThrow();
   });
 
-  it.each(["plan-result-lifecycle-guide", "docs-structure-guide"])(
+  it.each(["plan-result-lifecycle-guide"])(
     "keeps the full %s layout tree aligned with the path module",
     (guide) => {
       const content = readFileSync(`docs/ja/specdojo/guides/${guide}.md`, "utf8");

@@ -13,7 +13,7 @@
 // （missing・skipped）を示す。本番は各段を移して stage まで行い、commit はしない。ある段が
 // 失敗したらそこで止まり、止まった段を示す。
 //
-// exec-events の専用ブランチ（`sync` か `register_sync`）を有効にした project では、event の移動を
+// exec-events の専用ブランチ（`sync`）を有効にした project では、event の移動を
 // 統合ブランチで commit すると register-branch-guard が止める（PJR-G2CC の 2 回目と同じ扱い）。
 // そのため統合ブランチでは events の段を移さずに手順を示し（deferred）、専用ブランチの worktree で
 // 流したときは events の段だけを行う。専用ブランチで commit・branch-push し、統合ブランチへ
@@ -132,20 +132,17 @@ function syncedEventsPrefix(
   execution: string,
 ): string | undefined {
   const { project } = context;
-  if (!project.sync?.enabled && !project.register_sync?.enabled) return undefined;
+  if (!project.sync?.enabled) return undefined;
   return `${posix(relative(context.repoRoot, join(execution, "exec", "events")))}/`;
 }
 
 function execEventsBranch(context: RecordsMigrationContext): string | undefined {
   const { project, projectId } = context;
-  if (project.sync?.enabled)
-    return (
-      project.sync.branches?.["exec-events"]?.branch?.trim() ||
-      `project/${projectId}/sync/exec-events`
-    );
-  if (project.register_sync?.enabled)
-    return project.register_sync.branch?.trim() || `project/${projectId}/register`;
-  return undefined;
+  if (!project.sync?.enabled) return undefined;
+  return (
+    project.sync.branches?.["exec-events"]?.branch?.trim() ||
+    `project/${projectId}/sync/exec-events`
+  );
 }
 
 function currentBranch(repoRoot: string): string | undefined {

@@ -1,6 +1,8 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, delimiter, dirname, isAbsolute, join, resolve } from "node:path";
 import { resolveReferences } from "./reference-directories.js";
+import { removedRegisterSyncMessage } from "./register-sync-removal.js";
+import type { MemberRoster } from "./specdojo-members.js";
 import type {
   ConfigLoadResult,
   SpecDojoConfig,
@@ -64,6 +66,8 @@ export type LocalConfigApplication = {
   /** Absolute directory for the sync branches' dedicated worktrees (PJR-P05C), when set. */
   syncWorktreeRoot?: string;
   syncWorktreeRootOrigin?: LocalConfigOrigin;
+  /** Nickname of the person using this checkout (`user.nickname`, PJR-EW25), when set. */
+  userNickname?: string;
 };
 
 /**
@@ -72,12 +76,20 @@ export type LocalConfigApplication = {
  */
 export const SYNC_WORKTREE_ROOT_KEY = "sync_worktree_root";
 
+/**
+ * Local-only key naming the person who uses this checkout (`user.nickname`, PJR-EW25). The
+ * orchestrator reads it at startup to tell a first-time participant from a known member.
+ */
+export const USER_KEY = "user";
+const USER_KEYS: readonly string[] = ["nickname"];
+
 const LOCAL_TOP_LEVEL_KEYS: readonly string[] = [
   "version",
   "projects",
   "external_projects",
   "references",
   SYNC_WORKTREE_ROOT_KEY,
+  USER_KEY,
 ];
 
 function readTextFileOrNull(path: string): string | null {
@@ -282,6 +294,7 @@ export function applyLocalConfigs(
   const recorded: Array<{ override: LocalConfigOverride; origin: LocalConfigOrigin }> = [];
   let effectiveSyncRoot: string | undefined;
   let effectiveSyncOrigin: LocalConfigOrigin | undefined;
+  let effectiveNickname: string | undefined;
 
   for (const layer of layers) {
     const { path: localPath, value: local, source } = layer;
@@ -313,6 +326,7 @@ export function applyLocalConfigs(
         errors.push(`${SYNC_WORKTREE_ROOT_KEY} must be an absolute directory path`);
       }
     }
+    const nickname = localUserNicknameErrors(local[USER_KEY], source, errors);
     const localProjects = local.projects ?? {};
     if (!isRecord(localProjects)) errors.push("projects must be an object");
 
@@ -328,7 +342,8 @@ export function applyLocalConfigs(
         continue;
       }
       for (const key of Object.keys(value).sort()) {
-        if (key !== "repos")
+        if (key === "register_sync") errors.push(removedRegisterSyncMessage(at, value[key]));
+        else if (key !== "repos")
           errors.push(`${at}: key "${key}" cannot be overridden (allowed: repos)`);
       }
       if (value.repos === undefined) continue;
@@ -483,6 +498,7 @@ export function applyLocalConfigs(
       effectiveSyncRoot = resolve(syncWorktreeRoot.trim());
       effectiveSyncOrigin = source;
     }
+    if (nickname !== undefined) effectiveNickname = nickname;
   }
 
   const config: SpecDojoConfig = localExternalApplied
@@ -491,15 +507,122 @@ export function applyLocalConfigs(
   if (localReferencesApplied) config.references = references;
   const overrides = recorded.map((item) => item.override);
   const overrideOrigins = recorded.map((item) => item.origin);
-  return effectiveSyncRoot !== undefined
-    ? {
-        config,
-        overrides,
-        overrideOrigins,
-        syncWorktreeRoot: effectiveSyncRoot,
-        syncWorktreeRootOrigin: effectiveSyncOrigin,
+  return {
+    config,
+    overrides,
+    overrideOrigins,
+    ...(effectiveSyncRoot !== undefined
+      ? { syncWorktreeRoot: effectiveSyncRoot, syncWorktreeRootOrigin: effectiveSyncOrigin }
+      : {}),
+    ...(effectiveNickname !== undefined ? { userNickname: effectiveNickname } : {}),
+  };
+}
+
+/**
+ * Check `user` of one local config layer and return its nickname. Like `sync_worktree_root`, it
+ * belongs to the person using the main working tree, so a linked worktree's own file may not set it.
+ */
+function localUserNicknameErrors(
+  user: unknown,
+  source: LocalConfigOrigin,
+  errors: string[],
+): string | undefined {
+  if (user === undefined) return undefined;
+  if (source === "worktree") {
+    errors.push(
+      `${USER_KEY} can only be set in the main working tree's ${LOCAL_CONFIG_RELATIVE_PATH}`,
+    );
+    return undefined;
+  }
+  if (!isRecord(user)) {
+    errors.push(`${USER_KEY} must be an object with nickname`);
+    return undefined;
+  }
+  for (const key of Object.keys(user).sort()) {
+    if (!USER_KEYS.includes(key)) {
+      errors.push(`${USER_KEY}: unknown key "${key}" (allowed: ${USER_KEYS.join(", ")})`);
+    }
+  }
+  const nickname = user.nickname;
+  if (typeof nickname !== "string" || nickname.trim().length === 0) {
+    errors.push(`${USER_KEY}.nickname must be a non-empty string`);
+    return undefined;
+  }
+  return nickname.trim();
+}
+
+/**
+ * Nickname in the local config that applies to `rootDir`, read without validation for diagnostics
+ * (`orchestrator brief`) that must not stop on an invalid config. Undefined when absent or unreadable.
+ */
+export function readLocalUserNickname(
+  rootDir: string,
+  env: NodeJS.ProcessEnv = process.env,
+): string | undefined {
+  let nickname: string | undefined;
+  try {
+    for (const layer of readLocalConfigs(rootDir, env)) {
+      if (layer.source === "worktree" || !isRecord(layer.value)) continue;
+      const user = layer.value[USER_KEY];
+      if (isRecord(user) && typeof user.nickname === "string" && user.nickname.trim()) {
+        nickname = user.nickname.trim();
       }
-    : { config, overrides, overrideOrigins };
+    }
+  } catch {
+    return undefined;
+  }
+  return nickname;
+}
+
+/**
+ * Nicknames and aliases a local `user.nickname` may name: only human members from `members_path`
+ * (and any aliases that resolve to a human member). Agent members and agent aliases from
+ * `agent-members.yaml` are excluded.
+ */
+export function rosterNicknames(rosters: ReadonlyArray<MemberRoster | null>): Set<string> {
+  const names = new Set<string>();
+  for (const roster of rosters) {
+    if (!roster) continue;
+    const humans = new Set<string>();
+    for (const member of roster.members) {
+      if (member.type === "human") {
+        humans.add(member.nickname);
+        names.add(member.nickname);
+      }
+    }
+    const aliases = new Map(
+      (roster.aliases ?? []).map((alias) => [alias.nickname, alias.alias_of] as const),
+    );
+    for (const aliasName of aliases.keys()) {
+      const seen = new Set<string>();
+      let current: string | undefined = aliasName;
+      while (current && !seen.has(current)) {
+        seen.add(current);
+        const target = aliases.get(current);
+        if (!target) break;
+        if (humans.has(target)) {
+          names.add(aliasName);
+          break;
+        }
+        current = target;
+      }
+    }
+  }
+  return names;
+}
+
+/** Error message for a `user.nickname` that is not in the human member roster, or undefined when it is. */
+export function unknownUserNicknameMessage(
+  nickname: string,
+  names: ReadonlySet<string>,
+): string | undefined {
+  if (names.has(nickname)) return undefined;
+  const known = [...names].sort();
+  return (
+    `${USER_KEY}.nickname "${nickname}" is not a nickname or alias in the human member roster ` +
+    `(members_path)` +
+    (known.length > 0 ? `: ${known.join(", ")}` : "; no human member is defined in members_path")
+  );
 }
 
 /**
@@ -639,6 +762,7 @@ export function formatLocalConfigLines(result: ConfigLoadResult, projectId?: str
     ...(result.syncWorktreeRoot
       ? [`local-override: ${SYNC_WORKTREE_ROOT_KEY} = ${result.syncWorktreeRoot} (${syncLabel})`]
       : []),
+    ...(result.userNickname ? [`local-user: nickname = ${result.userNickname}`] : []),
   ];
 }
 

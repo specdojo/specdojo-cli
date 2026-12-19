@@ -1,3 +1,5 @@
+import { existsSync, realpathSync } from "node:fs";
+import { resolve } from "node:path";
 import { antigravityRole, antigravitySessionArguments } from "../exec/antigravity-session.js";
 import {
   probeAntigravitySandbox,
@@ -9,10 +11,16 @@ import {
   runAgentPlan,
   writeAgentOutput,
 } from "../exec/agent-plan.js";
+import { gradeAgentReadRoots } from "../grade/targets.js";
 import { runOrchestratorLaunch } from "../orchestrator/launch.js";
 
 /** `specdojo agent launch` に渡されたオプション。 */
-export type AgentLaunchOptions = { provider: string; role: string };
+export type AgentLaunchOptions = {
+  provider: string;
+  role: string;
+  referenceDir?: string[];
+  project?: string;
+};
 
 /** `specdojo agent run` に渡されたオプション。 */
 export type AgentRunOptions = {
@@ -24,6 +32,22 @@ export type AgentRunOptions = {
   dryRun?: boolean;
 };
 
+function realRoot(path: string): string {
+  const absolute = resolve(path);
+  return existsSync(absolute) ? realpathSync(absolute) : absolute;
+}
+
+/** `--reference-dir` を、対象 project の `repos` で宣言したリポジトリのルートだけに限る。 */
+function declaredReferenceRoots(dirs: readonly string[], project: string | undefined): string[] {
+  if (dirs.length === 0) return [];
+  const declared = new Set(gradeAgentReadRoots(project).map(realRoot));
+  return dirs.map((dir) => {
+    const root = realRoot(dir);
+    if (!declared.has(root)) throw new Error(`Undeclared --reference-dir: ${dir}`);
+    return root;
+  });
+}
+
 /** `specdojo agent launch` の本体。pipeline の役割に合わせた権限で agy を起動する。 */
 export async function runAgentLaunch(
   providerArgs: string[],
@@ -34,6 +58,7 @@ export async function runAgentLaunch(
       throw new Error("agent launch requires antigravity and a pipeline role (edit|review|report)");
     }
     const cwd = process.cwd();
+    const referenceRoots = declaredReferenceRoots(options.referenceDir ?? [], options.project);
     const sandbox = resolveAntigravitySandboxArguments(providerArgs, {
       env: process.env,
       probe: () => probeAntigravitySandbox(),
@@ -43,6 +68,7 @@ export async function runAgentLaunch(
       role: antigravityRole(options.role),
       cwd,
       repoRoots: productRootsFromEnvironment(process.env).map((repo) => repo.path),
+      referenceRoots,
       providerArgs: sandbox.args,
     });
     process.exitCode = await runOrchestratorLaunch({

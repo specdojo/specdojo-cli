@@ -1,6 +1,11 @@
 import { existsSync } from "node:fs";
 import { copyFile, mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import {
+  DISTRIBUTED_FILES_PATH,
+  packageVersionAt,
+  recordMatchingDistributedFiles,
+} from "./distributed-files.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -37,7 +42,7 @@ export const ORCHESTRATOR_NPM_SCRIPTS: Record<string, Record<string, string>> = 
   },
 };
 
-// config scaffold --provider <name> と互換入口 exec scaffold --provider <name> の実体。
+// config scaffold --provider <name> の実体。
 // npm package 内の templates/<provider>/ を配布原本として、利用リポジトリへコピーする。
 // repository 内の配置規則は provider 名から機械的に決まる。
 //   templates/<provider>/agents/**        -> .<provider>/agents/**   （--agent の自動発見位置）
@@ -212,7 +217,29 @@ export async function applyProviderScaffoldPlan(
 }
 
 /**
- * config scaffold と従来の exec scaffold で共有する provider 設定の配置処理。
+ * 配ったファイルと、配る原本と同じ中身の既存のファイルを `.specdojo/distributed-files.json` に
+ * 記録する（PJR-YZEV）。原本と違う既存のファイルは、手を加えたかが分からないため記録しない。
+ */
+async function recordProviderScaffold(
+  plan: ProviderScaffoldPlan,
+  opts: Pick<RunProviderScaffoldOptions, "packageRoot" | "repoRoot">,
+): Promise<void> {
+  const expected = plan.entries
+    .filter((entry) => path.resolve(entry.sourcePath) !== path.resolve(entry.destinationPath))
+    .map((entry) => ({ relPath: entry.destinationRelPath, sourcePath: entry.sourcePath }));
+  if (
+    await recordMatchingDistributedFiles(
+      opts.repoRoot,
+      expected,
+      packageVersionAt(opts.packageRoot),
+    )
+  ) {
+    process.stdout.write(`Recorded: ${DISTRIBUTED_FILES_PATH}\n`);
+  }
+}
+
+/**
+ * config scaffold の provider 設定の配置処理。
  * package root と利用リポジトリ root は呼び出し側で解決し、このモジュールはコピーと
  * 利用者向け出力だけを担う。
  */
@@ -251,6 +278,7 @@ export async function runProviderScaffold(
         process.stdout.write(`Skipped (already exists): ${entry.destinationRelPath}\n`);
       }
     }
+    await recordProviderScaffold(plan, opts);
   }
 
   const scriptsToAdd = ORCHESTRATOR_NPM_SCRIPTS[provider];

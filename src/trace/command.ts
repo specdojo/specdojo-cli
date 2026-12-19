@@ -2,6 +2,7 @@ import { relative } from "node:path";
 import { type Command } from "commander";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { DEFAULT_SPEC_FAIL_ON, SPEC_FINDING_KINDS, generateSpecTrace } from "./specs-generate.js";
+import { HandwrittenSectionsError } from "./specs-handwritten.js";
 import type { SpecFindingKind } from "./specs-types.js";
 import { formatTraceStaleReport, selectProjectId, traceConfirm, traceStale } from "./stale.js";
 import { writeTraceStaleReport } from "./stale-report.js";
@@ -31,7 +32,7 @@ export function registerTraceCommands(program: Command): void {
   group
     .command("specs")
     .description(
-      "Generate the requirements-to-specs trace from relations.satisfies and @req item references in spec documents",
+      "Generate the requirements-to-specs trace from relations.satisfies and @req item references in spec documents (exit 2 without writing when the output still has handwritten sections)",
     )
     .requiredOption("--config <path>", "Generator config (YAML), relative to the current directory")
     .option("--check", "Do not write; exit 1 when the generated document is out of date", false)
@@ -60,7 +61,7 @@ export function registerTraceCommands(program: Command): void {
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         process.stderr.write(`trace specs: ${message}\n`);
-        process.exitCode = 1;
+        process.exitCode = error instanceof HandwrittenSectionsError ? 2 : 1;
       }
     });
 

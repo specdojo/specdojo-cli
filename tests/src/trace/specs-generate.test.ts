@@ -1,10 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { Command } from "commander";
+import { registerTraceCommands } from "../../../src/trace/command.js";
 import { readSpecDocument } from "../../../src/trace/specs-analyze.js";
 import { parseSpecTraceConfig } from "../../../src/trace/specs-config.js";
 import { DEFAULT_SPEC_FAIL_ON, generateSpecTrace } from "../../../src/trace/specs-generate.js";
+import { HandwrittenSectionsError } from "../../../src/trace/specs-handwritten.js";
 
 const bacDocument = `---
 specdojo:
@@ -211,24 +214,159 @@ describe("generateSpecTrace", () => {
     expect(outcome.failing).toEqual([]);
   });
 
-  it("keeps the handwritten sections and reports no change on --check after regeneration", async () => {
+  const outFile = () => path.join(root, "out", "trc-requirements-to-specs.md");
+
+  async function writeOut(content: string): Promise<void> {
+    await mkdir(path.dirname(outFile()), { recursive: true });
+    await writeFile(outFile(), content, "utf8");
+  }
+
+  function legacyDocument(purpose: string, gaps: string, history = ""): string {
+    return `---\nspecdojo:\n  id: trc-requirements-to-specs\n  type: project\n  status: ready\n---\n\n# トレース\n\n## 1. 目的と適用範囲\n\n${purpose}\n\n## 5. ギャップと対応方針\n\n${gaps}\n${history}`;
+  }
+
+  const legacyPurpose = "_TODO_: 対象の要求群・仕様群と対象外（理由付き）を書く。";
+  const legacyGaps = `| 対象 | ギャップ | 直す生成元の成果物と直し方 | 解消の判定条件 |
+| --- | --- | --- | --- |
+| \`bac-sales BAC-03\` | 対応する仕様がない | _TODO_: 直す仕様または要求の文書と直し方を書く | _TODO_: 再生成で解消と判定できる条件を書く |`;
+
+  it("generates the same document with and without a previous version", async () => {
     await writeStandardSpecs();
-    await run();
-    const outPath = path.join(root, "out", "trc-requirements-to-specs.md");
-    const generated = await readFile(outPath, "utf8");
-    const edited = generated
-      .replace(
-        "_TODO_: 対象の要求群・仕様群と対象外（理由付き）を書く。",
+    const { content: fresh } = await run();
+
+    const regenerated = await run(true);
+    await writeFile(outFile(), fresh.replace("status: draft", "status: ready"), "utf8");
+    const overEdited = await run();
+    await writeFile(
+      path.join(root, "trace.yaml"),
+      `${configText}purpose: 販売の要求を確かめる。\n`,
+    );
+    const overOlderPurpose = await run();
+    await rm(outFile());
+    const afterRemoval = await run();
+
+    expect(regenerated.changed).toBe(false);
+    expect(overEdited.content).toBe(fresh);
+    expect(overOlderPurpose.content).not.toBe(fresh);
+    expect(afterRemoval.content).toBe(overOlderPurpose.content);
+  });
+
+  it("writes the purpose, the out-of-scope table and the status from the config", async () => {
+    await writeStandardSpecs();
+    await writeFile(
+      path.join(root, "trace.yaml"),
+      `${configText}status: ready\npurpose: |\n  初期リリースの販売の要求を対象とする。\n\n  仕様レビューで使う。\nout_of_scope:\n  - target: 次期リリースの分析\n    reason: 要求が固まっていないため\n`,
+      "utf8",
+    );
+
+    const { content } = await run();
+
+    expect(content).toContain("\n  status: ready\n");
+    expect(content).toContain(
+      "\n初期リリースの販売の要求を対象とする。\n\n仕様レビューで使う。\n\n対象外は次のとおり。\n",
+    );
+    expect(content).toMatch(/\| 次期リリースの分析 +\| 要求が固まっていないため +\|/);
+  });
+
+  it("writes default sentences without _TODO_ when the config has no purpose", async () => {
+    await writeStandardSpecs();
+
+    const { content } = await run();
+
+    expect(content).toContain("\n  status: draft\n");
+    expect(content).toContain(
+      "要求文書（`bac-sales`）の要求と、仕様の抽出範囲（`specs`）にある仕様の対応を示す。",
+    );
+    expect(content).toContain("対象外の指定はない。母集団に入れていない要求項目は");
+    expect(content).not.toContain("_TODO_");
+  });
+
+  it("lists the reasons of every unsatisfied requirement", async () => {
+    await writeStandardSpecs();
+    await writeSpec(
+      "sf-stock.md",
+      spec("specdojo:sf-stock", "draft", ["bac-sales"], "`@req:bac-sales:BAC-02`"),
+    );
+
+    const { content } = await run();
+    const gaps = content.slice(content.indexOf("## 5. ギャップ\n"));
+
+    expect(gaps).toMatch(
+      /\| `bac-sales BAC-01` \| `一部充足` \| `bes-stock-allocation` に未決事項が 1 件残る +\|/,
+    );
+    expect(gaps).toMatch(
+      /\| `bac-sales BAC-02` \| `一部充足` \| `sf-stock` が `ready` でない（`draft`）、`bes-stock-allocation` に未決事項が 1 件残る +\|/,
+    );
+    expect(gaps).toMatch(/\| `bac-sales BAC-03` \| `未着手` +\| 対応する仕様がない +\|/);
+    expect(gaps).toContain(
+      "直し方・担当・期限は本書に書かず、プロジェクト登録簿の項目で管理する。",
+    );
+    expect(content).not.toContain("変更履歴と更新ルール");
+  });
+
+  it.each([false, true])(
+    "stops without writing when handwritten sections remain (check: %s)",
+    async (check) => {
+      await writeStandardSpecs();
+      const previous = legacyDocument(
         "初期リリースの販売の要求を対象とする。",
-      )
-      .replace("status: draft", "status: ready");
-    await writeFile(outPath, edited, "utf8");
+        legacyGaps.replace(/_TODO_: 直す[^|]*\|/, "`bes-audit-log` に追記する |"),
+        "\n## 6. 変更履歴と更新ルール\n\n- 2026-05-08 初回\n",
+      );
+      await writeOut(previous);
 
-    const outcome = await run(true);
+      const error: unknown = await run(check).catch((cause: unknown) => cause);
 
-    expect(outcome.changed).toBe(false);
-    expect(outcome.content).toContain("初期リリースの販売の要求を対象とする。");
-    expect(outcome.content).toContain("status: ready");
+      expect(error).toBeInstanceOf(HandwrittenSectionsError);
+      const { message } = error as Error;
+      expect(message).toMatch(/「目的と適用範囲」.*`purpose`.*`out_of_scope`/);
+      expect(message).toMatch(/「ギャップと対応方針」.*登録簿/);
+      expect(message).toMatch(/「変更履歴と更新ルール」.*Git/);
+      expect(message).toMatch(/`status`（`ready`）/);
+      expect(message).toContain("章を消して流し直す");
+      expect(await readFile(outFile(), "utf8")).toBe(previous);
+    },
+  );
+
+  it("names only the sections that still have handwritten content", async () => {
+    await writeStandardSpecs();
+    await writeOut(legacyDocument("初期リリースの販売の要求を対象とする。", legacyGaps));
+
+    await expect(run()).rejects.toThrow(/^(?=[\s\S]*「目的と適用範囲」)(?![\s\S]*「ギャップと)/);
+  });
+
+  it.each([
+    ["the gap skeleton", legacyGaps],
+    ["no gaps", "なし"],
+  ])("overwrites a previous version that only has placeholders (%s)", async (_name, gaps) => {
+    await writeStandardSpecs();
+    await writeOut(legacyDocument(legacyPurpose, gaps));
+
+    const overLegacy = await run();
+    await rm(outFile());
+
+    expect(overLegacy.content).toBe((await run()).content);
+  });
+
+  it("exits 2 with the guidance on stderr from the command", async () => {
+    await writeStandardSpecs();
+    await writeOut(legacyDocument("初期リリースの販売の要求を対象とする。", "なし"));
+    const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    vi.spyOn(process, "cwd").mockReturnValue(root);
+    const previousExitCode = process.exitCode;
+    try {
+      const program = new Command();
+      registerTraceCommands(program);
+      await program.parseAsync(["trace", "specs", "--config", "trace.yaml", "--check"], {
+        from: "user",
+      });
+
+      expect(process.exitCode).toBe(2);
+      expect(stderr.mock.calls.join("")).toContain("「目的と適用範囲」");
+    } finally {
+      process.exitCode = previousExitCode;
+      vi.restoreAllMocks();
+    }
   });
 
   it("reports an outdated document on --check without writing it", async () => {
@@ -269,5 +407,14 @@ describe("parseSpecTraceConfig", () => {
     expect(() =>
       parseSpecTraceConfig("requirements:\n  - path: a.md\nout: b.md\n", "trace.yaml"),
     ).toThrow(/trace\.yaml: specs: must be a non-empty list/);
+  });
+
+  it("rejects an unknown status and an out-of-scope entry without a reason", () => {
+    expect(() => parseSpecTraceConfig(`${configText}status: done\n`, "trace.yaml")).toThrow(
+      /trace\.yaml: status: must be one of draft, ready, deprecated/,
+    );
+    expect(() =>
+      parseSpecTraceConfig(`${configText}out_of_scope:\n  - target: 分析\n`, "trace.yaml"),
+    ).toThrow(/out_of_scope\[0\]\.reason: is required/);
   });
 });

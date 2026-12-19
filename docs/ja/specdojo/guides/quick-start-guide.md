@@ -118,24 +118,18 @@ npx specdojo init
 git add . && git commit -m "chore: initialize SpecDojo project"
 ```
 
-対話式 `init` では、最小構成で以下のように答えます（`[]` 内は既定値で、Enter で採用されます）。
+対話式 `init` で聞くのは provider とニックネームの 2 問だけです（`[]` 内は既定値）。
 
 ```text
-Project ID [prj-0001]:                              <- Enter（prj-0001）
-Project name [My Project]: LP サイト改善プロジェクト <- プロジェクト名を入力
-Kata language (ja / en) [ja]:                       <- Enter（日本語）
-Create a project register? [Y/n]:                   <- Enter（登録簿を作る）
-Your nickname [owner]: owner                        <- あなたのニックネーム
-Your display name [Project Owner]: サイト責任者      <- 表示名
-Orchestrator providers (...) [codex]: claude        <- 利用する AI ツールを選ぶ
-Delegate work to agents (exec)? [y/N]: y            <- y（AI への作業委譲を有効化）
-Create a Dev Container? [y/N]: n                    <- Enter（手元環境で進める）
-Keep agent sessions running with tmux (macOS / WSL / Linux)? [y/N]: n <- Enter（tmux を使わない）
-Create Git hooks with lefthook? [y/N]: n            <- Enter（初期設定では作らない）
-Set up Slidev for kata? [y/N]: n                    <- Enter（作らない）
+Orchestrator providers (...) [codex]: claude
+Your nickname [owner]: owner
 ```
 
-型（kata）の言語と Slidev は、`--kata-locale`・`--slidev` でも指定できます（`npx specdojo init --help`）。
+この時点では project・登録簿・名簿を作りません。共有の設定の `projects` は空で、ニックネームは Git 管理外の `.specdojo/specdojo.local.config.json` の `user.nickname` に保存します。選んだ provider のオーケストレーター本文・skill と起動スクリプトを配置します。
+
+オーケストレーターを起動すると、`orchestrator brief` の段階 0 から project の ID と名前を聞き、`npx specdojo config init --project prj-0001 --name "LP サイト改善プロジェクト"` で設定・登録簿・人の名簿を作ります。人の名簿には保存済みのニックネームを使います。agent への委譲や開発環境は、その後の会話で必要に応じて設定します。
+
+一括で設定する場合は、従来どおり `npx specdojo init --yes --project prj-0001 --name "LP サイト改善プロジェクト" --provider claude --exec` を使えます。`--project` または `--yes` は質問せず project を作り、`--catalog`・`--devcontainer`・`--lefthook`・`--kata-locale`・`--slidev` などの指定も使えます。
 
 Git hook を作ると、commit の前に文書の整形・検査と実行記録の認証情報の検査を、push の前に実行記録の配置の検査を流します。main への push を拒む検査は `--protect-main` を付けたときだけ足します。GitHub Actions の workflow は質問せず、`--github-actions` を付けたときだけ作ります。後から足す場合は `npx specdojo config scaffold --lefthook` と `npx specdojo config scaffold --github-actions` を使います。詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] の `config scaffold` を参照してください。
 
@@ -154,11 +148,11 @@ provider に応じて `npm run orch:sonnet`、`npm run orch:sol`、`npm run orch
 ```chat
 あなた: SpecDojo の導入ができました。このプロジェクトを進めたいです。
 
-オーケストレーター: SpecDojo の初期化を確認しました。登録簿（controls/project-register/）と名簿設定（projects.prj-0001.members_path が指す docs/ja/projects/prj-0001/030-project-management/pm-members.yaml）が準備されています。
-  まずは隣にあるプロダクトリポジトリ（../landing-page）を管理対象リポジトリとして接続し、安全に開発を進めるための Git flow ブランチ運用ルールを設定することをお勧めします。
-  進めてよろしいですか？
+オーケストレーター: orchestrator brief は段階 0（未設定）です。project の ID と名前を教えてください。
 
-あなた: はい、進めてください。
+あなた: prj-0001、LP サイト改善プロジェクトです。
+
+オーケストレーター: 保存済みのニックネーム owner で人の名簿と登録簿を作ります。その後、プロダクトリポジトリとブランチの設定を進めます。
 ```
 
 #### 得られる結果と確認先
@@ -167,7 +161,9 @@ provider に応じて `npm run orch:sonnet`、`npm run orch:sol`、`npm run orch
 - `package.json` に `orch:<provider>` スクリプトが追加されます。
 - オーケストレーターが対話可能になります。
 
-SpecDojo の版を上げるときは、`npm install` ではなく `npx specdojo update` を使います。版の比較、その間の `CHANGELOG.md` の表示、lockfile に合わせた package manager での更新、`config scaffold` や `init` で配ったファイル（agent 定義・skill に加え、`lefthook.yml`・GitHub の workflow・`.devcontainer/`）の差分の確かめと対話での手直しを 1 回で行います。先に `npx specdojo update --dry-run` で、するはずのことを確かめられます。`update` を持たない版（0.9.2 まで）では `npx specdojo update` が `unknown command 'update'` で止まるため、そこから上げる最初の 1 回は `npx specdojo@latest update`（版を指定する場合は `npx specdojo@<版> update`）で呼びます。詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] の `update` を参照してください。版を上げた後は、`update` の終わりと `npx specdojo doctor` に、その project に当てはまる移行のお知らせが出ます。出たら `npx specdojo notice apply --project <project-id> --dry-run` で起票の中身を確かめ、`--dry-run` を外して自分の登録簿へ todo として起票します（同じお知らせは 2 回は起票しません）。
+SpecDojo の版を上げるときは、まず `npx @specdojo/update --dry-run` で計画を確かめ、`npx @specdojo/update` で流します。道具は移行のお知らせを読み、古い版で行う段、設定の書き換え、導入、新しい版で行う段、配った写しの確かめを順に進めます。人が行う作業では止まって案内します。0.18.x 以前から上げる最初の 1 回はこの呼び方を使ってください。0.19.0 以降の `npx specdojo update` は同じ道具の最新版へ引数を渡します。
+
+版を上げずに配ったファイルだけを確かめるときは `npx specdojo update --files-only` を使います。配ったまま手を加えていない写しは `--apply-unmodified` で聞かずに更新できます。更新後は案内に従って動いているオーケストレーターなどを再起動し、`npx specdojo doctor` で残る移行を確かめてください。お知らせは `npx specdojo notice apply --project <project-id> --dry-run` で起票内容を確認してから、`--dry-run` を外して todo にできます。詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] の `update` を参照してください。
 
 #### 折りたたんだコマンドと設定差分
 
@@ -204,7 +200,7 @@ landing-page-specdojo/
 
 ### 1.2. 使う環境のパターン
 
-`init` では、Dev Container を使うかと、tmux でセッションを保つかを選びます。組み合わせは次の 7 つです。必要な道具の導入と doctor による確認は、冒頭の「前提」を参照してください。
+Dev Container と tmux は起動後の会話で設定します。一括設定では `init --yes` に以下のオプションを付けます。組み合わせは次の 7 つです。必要な道具の導入と doctor による確認は、冒頭の「前提」を参照してください。
 
 | パターン              | `init` の答え・オプション                            | 作られるもの・入り方                                                                                                                                           |
 | --------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -219,7 +215,7 @@ landing-page-specdojo/
 どのパターンでも、最初の 10 分の目標は「最初の todo を起票し、agent に 1 件流す」ことです。
 
 ```bash
-npx specdojo init --tmux            # 対話で答えてもよい
+npx specdojo init --tmux            # 起動後の会話でも設定できる
 bash .specdojo/host/local-tmux.sh   # tmux のパターンだけ。抜けるときは Ctrl-b d
 npm run orch:opus                   # オーケストレーターに「最初の todo を起票して流して」と頼む
 ```
@@ -928,8 +924,8 @@ npx specdojo exec refresh --project prj-0001
 #### 前提
 
 - `exec refresh` 後に実際の Ready タスクがあること。task ID と成果物の配置先は生成結果で確認します。
-- agent の名簿（`.specdojo/agent-members.yaml`）に executor と reporter の agent が居ること。居ないと `exec run --auto` は「No agents found」で実行に進みません。名簿は `init` で `Delegate work to agents (exec)?` に `y` と答えたとき（`--yes` で流す場合は `--exec --provider claude` のように provider を渡したとき）に、選んだ provider の agent で作られます。`init --yes` だけでは作られません。
-- `init` を後から流し直すと、既にあるファイル（`.specdojo/specdojo.config.json` など）は「Skipped (already exists)」で書き換えません。先に `npx specdojo init --exec --provider claude --dry-run` で書かれるファイルを確かめます。オプションは `npx specdojo init --help` で確かめます。
+- agent の名簿（`.specdojo/agent-members.yaml`）に executor と reporter の agent が居ること。居ないと `exec run --auto` は「No agents found」で実行に進みません。名簿は `init --yes --exec --provider claude` のように一括で設定したときに、選んだ provider の agent で作られます。`init --yes` だけでは作られません。
+- `init` を後から流し直すと、既にあるファイル（`.specdojo/specdojo.config.json` など）は「Skipped (already exists)」で書き換えません。先に `npx specdojo init --yes --exec --provider claude --dry-run` で書かれるファイルを確かめます。オプションは `npx specdojo init --help` で確かめます。
 
 #### 具体的対話
 

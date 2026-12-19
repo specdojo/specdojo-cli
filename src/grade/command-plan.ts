@@ -4,9 +4,9 @@ import { discoverGradeTargets } from "./target-discovery.js";
 import { writeGradePlans } from "./plan.js";
 import {
   loadViewpoints,
-  repoRelativePath,
   resolveDeliverableDoneCriteria,
   resolveProject,
+  workingRelativePath,
 } from "./targets.js";
 import { getProjectExecutionPath } from "../shared/specdojo-config.js";
 import {
@@ -38,8 +38,10 @@ export function registerGradePlanCommands(grade: Command): void {
           ungraded: options.ungraded,
           incomplete: options.incomplete,
           rubricOutdated: options.rubricOutdated,
+          docTypes: options.docType,
+          standardChanged: options.standardChanged,
         });
-        for (const path of paths) process.stdout.write(`${repoRelativePath(path)}\n`);
+        for (const path of paths) process.stdout.write(`${workingRelativePath(path)}\n`);
       } catch (error) {
         commandError(error);
       }
@@ -81,6 +83,8 @@ export function registerGradePlanCommands(grade: Command): void {
           ungraded: options.ungraded,
           incomplete: options.incomplete,
           rubricOutdated: options.rubricOutdated,
+          docTypes: options.docType,
+          standardChanged: options.standardChanged,
         });
         if (options.reference && options.randomReference) {
           throw new Error("--reference and --random-reference cannot be combined");

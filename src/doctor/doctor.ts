@@ -6,14 +6,30 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { resolve } from "node:path";
+import { legacyExecConfigProblems } from "../exec/agent-config.js";
 import { detectHostOs, hostOsLabel, type HostOs } from "../init/environment.js";
-import { defaultNoticeSource, evaluateRepositoryNotices } from "../notice/command.js";
+import {
+  defaultNoticeSource,
+  evaluateRepositoryNotices,
+  loadConfigForNotices,
+} from "../notice/command.js";
 import { pendingNotices, type NoticeEvaluation } from "../notice/notice.js";
 import { loadNodePty, NODE_PTY_FIX_HINT } from "../orchestrator/attach.js";
+import { specdojoPackageRootDir, specdojoPackageVersion } from "../shared/package-paths.js";
 import { platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
+import {
+  distributedFilesStatus,
+  type DistributedFilesStatus,
+} from "../update/distributed-status.js";
 import { collectRegisterInboxEntries, REGISTER_INBOX_VIEW } from "../register/inbox.js";
 import { loadRegisterItems, resolveRegisterPaths } from "../register/register.js";
-import { loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import {
+  getProjectExecutionPath,
+  loadConfig,
+  specdojoRootDir,
+  type SpecDojoConfig,
+} from "../shared/specdojo-config.js";
 
 export type CheckStatus = "ok" | "missing" | "warn" | "info";
 
@@ -210,6 +226,55 @@ export function noticeDoctorChecks(evaluations: readonly NoticeEvaluation[]): Do
   }));
 }
 
+/**
+ * 設定が検査で止まるとき（0.19.0 で外した `register_sync` など）に、原因と直し方を示す
+ * （PJR-0FSB）。他の検査は止めず、欠けた前提として終了コードを 1 にする。
+ */
+export function configDoctorChecks(configError: Error | undefined): DoctorCheck[] {
+  if (!configError) return [];
+  return [
+    {
+      name: "config",
+      status: "missing",
+      detail: "cannot load .specdojo/specdojo.config.json",
+      hint: configError.message.replace(/\n/gu, "\n         "),
+    },
+  ];
+}
+
+/**
+ * 0.19.0 で読まなくなった置き場に残る agent の設定（`.specdojo/exec-agent.yaml`、exec strategy の
+ * `rate_limit_policy`）を、移す先とともに示す（PJR-0FSB）。exec run はこの設定があると止まる。
+ */
+export function legacyExecConfigDoctorChecks(
+  repoRoot: string,
+  config: SpecDojoConfig | null,
+): DoctorCheck[] {
+  const executionPaths = Object.values(config?.projects ?? {}).map((project) =>
+    resolve(repoRoot, getProjectExecutionPath(project)),
+  );
+  const problems = new Set(legacyExecConfigProblems(repoRoot));
+  for (const executionPath of executionPaths) {
+    for (const problem of legacyExecConfigProblems(repoRoot, executionPath)) problems.add(problem);
+  }
+  return [...problems].map((problem) => ({
+    name: "agent settings",
+    status: "missing",
+    detail: "settings left where specdojo no longer reads them",
+    hint: problem,
+  }));
+}
+
+function collectConfigChecks(): DoctorCheck[] {
+  const repoRoot = specdojoRootDir();
+  try {
+    const { config, configError } = loadConfigForNotices(repoRoot);
+    return [...configDoctorChecks(configError), ...legacyExecConfigDoctorChecks(repoRoot, config)];
+  } catch (error) {
+    return configDoctorChecks(error instanceof Error ? error : new Error(String(error)));
+  }
+}
+
 function collectNoticeChecks(): DoctorCheck[] {
   try {
     return noticeDoctorChecks(evaluateRepositoryNotices(specdojoRootDir(), defaultNoticeSource()));
@@ -259,6 +324,43 @@ function collectInboxChecks(): DoctorCheck[] {
 }
 
 /**
+ * 配った写し（skill・agent 定義・lefthook.yml など）が、入っている版の原本と違えば 1 行で知らせる
+ * （PJR-YZEV）。前提の不足ではないため、終了コードは変えない。違いが無ければ出さない。
+ */
+export function distributedFilesDoctorChecks(
+  status: Pick<DistributedFilesStatus, "candidates" | "unchanged" | "edited" | "unknown">,
+  version: string,
+): DoctorCheck[] {
+  if (status.candidates.length === 0) return [];
+  return [
+    {
+      name: "distributed files",
+      status: "warn",
+      detail: `${status.candidates.length} file(s) differ from specdojo ${version} (${status.unchanged} unchanged since distributed, ${status.edited} edited locally, ${status.unknown} of unknown origin)`,
+      hint:
+        status.unchanged > 0
+          ? "npx specdojo update --files-only --apply-unmodified updates the unchanged copies; npx specdojo update --files-only reviews each file"
+          : "npx specdojo update --files-only reviews each file",
+    },
+  ];
+}
+
+async function collectDistributedFilesChecks(): Promise<DoctorCheck[]> {
+  try {
+    const status = await distributedFilesStatus(specdojoRootDir(), specdojoPackageRootDir());
+    return distributedFilesDoctorChecks(status, specdojoPackageVersion());
+  } catch (error) {
+    return [
+      {
+        name: "distributed files",
+        status: "warn",
+        detail: `cannot compare distributed files: ${error instanceof Error ? error.message : String(error)}`,
+      },
+    ];
+  }
+}
+
+/**
  * `orchestrator attach` の通知に要る `node-pty` を読めるか確かめる（PJR-V01A）。
  * `optionalDependencies` のため、読めなくても警告にとどめ、終了コードは変えない。
  */
@@ -300,7 +402,9 @@ export async function runDoctorCommand(options: DoctorOptions): Promise<void> {
   const checks = [
     ...runDoctorChecks(options, defaultDoctorContext()),
     await nodePtyDoctorCheck(),
+    ...collectConfigChecks(),
     ...collectNoticeChecks(),
+    ...(await collectDistributedFilesChecks()),
     ...collectInboxChecks(),
   ];
   process.stdout.write(formatDoctorReport(checks));

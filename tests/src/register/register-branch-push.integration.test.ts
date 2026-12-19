@@ -8,12 +8,15 @@ import { registerRegisterCommands } from "../../../src/register/register.js";
 import { gitEnvironment } from "../../../src/shared/git.js";
 import {
   registerBranchWorktree,
+  resolveExecEventsBranchTarget,
   resolveRegisterBranchTarget,
 } from "../../../src/shared/register-branch.js";
 
 const PROJECT = "sample";
 const DEVELOP = "project/sample/develop";
-const BRANCH = "project/sample/register";
+// Most cases publish exec events, so they use the exec-events branch; the shape check uses register.
+const BRANCH = "project/sample/sync/exec-events";
+const REGISTER_BRANCH = "project/sample/sync/register";
 const REGISTER = "docs/sample/controls/project-register";
 const EVENTS = "docs/sample/execution/exec/events";
 
@@ -71,7 +74,7 @@ describe("register branch-push", () => {
             project_register_path: "controls/project-register",
             schedule_path: "schedule",
             execution_path: "execution",
-            register_sync: { enabled: true },
+            sync: { enabled: true },
           },
         },
       }),
@@ -94,7 +97,7 @@ describe("register branch-push", () => {
     });
   }
 
-  /** 別の利用者の clone から register のブランチへ commit を push する。 */
+  /** 別の利用者の clone から exec-events のブランチへ commit を push する。 */
   function peerCommit(path: string, value: string): string {
     const peer = join(parent, "peer");
     if (!existsSync(peer)) git(parent, "clone", "--branch", BRANCH, remote, peer);
@@ -105,23 +108,28 @@ describe("register branch-push", () => {
   }
 
   function registerWorktree(): string {
-    const target = resolveRegisterBranchTarget(PROJECT);
-    if (!target) throw new Error("register_sync must be enabled in the fixture");
+    const target = resolveExecEventsBranchTarget(PROJECT);
+    if (!target) throw new Error("sync must be enabled in the fixture");
     const { worktree } = registerBranchWorktree(target);
     if (!worktree) throw new Error("register worktree must exist");
     return worktree;
   }
 
-  function remoteTip(): string {
-    return git(remote, "rev-parse", `refs/heads/${BRANCH}`);
+  function remoteTip(branch: string = BRANCH): string {
+    return git(remote, "rev-parse", `refs/heads/${branch}`);
   }
 
-  async function branchPush(...args: string[]): Promise<void> {
+  async function pushSync(kind: string, ...args: string[]): Promise<void> {
     const program = new Command().exitOverride();
     registerRegisterCommands(program);
-    await program.parseAsync(["register", "branch-push", "--project", PROJECT, ...args], {
-      from: "user",
-    });
+    await program.parseAsync(
+      ["register", "branch-push", "--project", PROJECT, "--sync", kind, ...args],
+      { from: "user" },
+    );
+  }
+
+  function branchPush(...args: string[]): Promise<void> {
+    return pushSync("exec-events", ...args);
   }
 
   afterEach(() => {
@@ -236,16 +244,17 @@ describe("register branch-push", () => {
 
   it("does not push a ticket whose register event is missing", async () => {
     fixture();
-    await branchPush();
-    const worktree = registerWorktree();
+    await pushSync("register");
+    const { worktree } = registerBranchWorktree(resolveRegisterBranchTarget(PROJECT)!);
+    if (!worktree) throw new Error("register worktree must exist");
     commitFile(worktree, `${REGISTER}/pjr-ab12-first.md`, TICKET);
-    const before = remoteTip();
+    const before = remoteTip(REGISTER_BRANCH);
 
-    await branchPush();
+    await pushSync("register");
 
     expect(process.exitCode).toBe(1);
     expect(stderr.join("")).toContain("個票とイベントの形の違反");
-    expect(remoteTip()).toBe(before);
+    expect(remoteTip(REGISTER_BRANCH)).toBe(before);
   });
 
   it("creates the branch from the remote integration tip when the local one is ahead", async () => {
@@ -318,7 +327,7 @@ describe("register branch-push", () => {
     expect(output).toContain(
       `Would create branch ${BRANCH} from origin/${DEVELOP} (${develop.slice(0, 12)})`,
     );
-    expect(output).toContain("Would push to origin/project/sample/register");
+    expect(output).toContain(`Would push to origin/${BRANCH}`);
     expect(output).toContain("Checks: passed.");
     expect(git(repo, "branch", "--list", BRANCH)).toBe("");
     expect(git(remote, "branch", "--list", BRANCH)).toBe("");

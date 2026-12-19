@@ -1,0 +1,67 @@
+import { rowKey } from "./placement.js";
+import {
+  locationText,
+  nameKey,
+  placementSpans,
+  readDocumentId,
+  readPlacement,
+  readSectionRows,
+} from "./table.js";
+import type { CbtFinding, JourneyRow, SmokeDocument } from "./types.js";
+
+const JOURNEY_SECTION = "道筋";
+const JOURNEY_COLUMNS = [
+  "道筋",
+  "通る部品と相手",
+  "観測点",
+  "根拠の契約",
+  "テストの置き場",
+] as const;
+
+function journeyFindings(rows: readonly JourneyRow[]): CbtFinding[] {
+  const first = new Map<string, JourneyRow>();
+  return rows.flatMap((row): CbtFinding[] => {
+    if (row.describe === null) {
+      return [
+        {
+          kind: "journey-name-missing",
+          message: `テストの置き場 ${row.placement.path} has no top-level describe name (second code span)`,
+          at: row.at,
+        },
+      ];
+    }
+    const key = rowKey(row.placement, row.describe);
+    const existing = first.get(key);
+    if (existing === undefined) {
+      first.set(key, row);
+      return [];
+    }
+    return [
+      {
+        kind: "ambiguous-contract",
+        message: `journey ${row.describe} at ${row.placement.path} is also at ${locationText(existing.at)}`,
+        at: row.at,
+      },
+    ];
+  });
+}
+
+// 導通テストの道筋の表（cbt-smoke）を読む。1 つ目のコードスパンを置き場、2 つ目を最上位の `describe` とする。
+export function readSmokeDocument(content: string, path: string): SmokeDocument {
+  const documentId = readDocumentId(content, path);
+  const rows = readSectionRows(content, path, JOURNEY_SECTION, JOURNEY_COLUMNS, {
+    bySubsection: false,
+  }).map(({ cells, at }): JourneyRow => {
+    const context = locationText(at);
+    const spans = placementSpans(cells["テストの置き場"], context, 2);
+    return {
+      documentId,
+      journey: cells["道筋"],
+      basis: cells["根拠の契約"],
+      placement: readPlacement(spans[0], context),
+      describe: spans.length > 1 ? nameKey(spans[1]) : null,
+      at,
+    };
+  });
+  return { path, documentId, rows, findings: journeyFindings(rows) };
+}

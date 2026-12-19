@@ -9,212 +9,87 @@ specdojo:
 
 Document ID and File Naming Standard
 
+SpecDojo の文書の ID、ファイル名、ID による参照、一意性の範囲について、命名規則と相互の関係を定める。
+
 ## 1. 目的
 
-本ルールは、SpecDojo におけるドキュメント間の参照性・可読性・機械処理性・長期運用性を確保するために、
-
-- **ドキュメントID**
-- **ファイル名**
-- **ID参照**
-- **SpecDojo Unit 内での一意性**
-
-の命名規則と両者の関係を明確に定義することを目的とする。
-
-本ルールにより、以下を同時に満たすことを目指す。
+次を同時に満たすことを目的とする。
 
 - 人間が見て意味を推測できること
 - 機械（lint / CI / 生成AI）が安定して扱えること
 - 構造変更や文書分割に耐えられること
 - プロジェクトが複数存在してもID衝突を避けられること
-- モノレポ構成でも、SpecDojo Unit 単位で管理できること
+- 1つのリポジトリにまとめる構成でも、リポジトリを分ける構成でも、`docs/` ルート単位で管理できること
+
+### 1.1. 適用範囲
+
+| 区分   | 文書                                                                                                  | 適用する規則                                                                                      |
+| ------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| 対象   | プロダクト文書、プロジェクト文書、型の文書（Markdown と、メタ情報に `id` を持つ YAML データファイル） | 本書のすべて                                                                                      |
+| 対象外 | plan・result など、コマンドがファイル名を決める実行記録                                               | ID とファイル名は生成するコマンドに従う                                                           |
+| 対象外 | コーディング規約など、読み込む側の仕組みがファイル名を決める文書                                      | ファイル名は対応する rulebook（例: [[specdojo:cdr-rulebook\|コーディング規約 作成ルール]]）に従う |
+| 対象外 | `id` を持たないファイル（ソースコード、設定、生成処理の内部テンプレートなど）                         | 本書の規則を適用しない                                                                            |
 
 ## 2. 基本方針
 
-### 2.1. SpecDojo Unit と ID の一意性
+### 2.1. ID が一意である範囲
 
-SpecDojo では、1つの `docs/` ルートを **SpecDojo Unit** として扱う。
+ドキュメントIDは、原則として **1つの `docs/` ルートの中で一意** にする。`docs/` ルートは、`specdojo index build` が doc index を作るときに走査する範囲である。
 
-SpecDojo Unit は、プロジェクトドキュメントと型（Kata）をまとめる管理単位である。別リポジトリ構成ではプロジェクトリポジトリの `docs/` ルートが Unit になり、1つの Unit に複数のプロジェクトを置ける。Unit とプロダクトは 1 対 1 ではなく、各プロジェクトが `repos` で変更するプロダクトリポジトリを宣言する。構成の正本は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] とする。
+別リポジトリ構成では、プロダクトリポジトリと分けたプロジェクトリポジトリ（`<app>-specdojo`）の `docs/` ルートに、プロジェクトドキュメントと型（Kata）をまとめて置き、複数のプロジェクトを置ける。プロダクトドキュメントは各プロダクトリポジトリの `docs/` ルートに置き、そのルートの中で一意にする。プロジェクトリポジトリとプロダクトは 1 対 1 ではなく、各プロジェクトが `repos` で変更するプロダクトリポジトリを宣言する。構成の正本は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] とする。
 
 例:
 
 ```text
-repo/docs/
-repo/apps/product-a/docs/
-repo/apps/product-b/docs/
+app1-specdojo/docs/   # プロジェクトドキュメントと型
+app1/docs/            # app1 のプロダクトドキュメント
+app1-lp/docs/         # app1-lp のプロダクトドキュメント
 ```
 
-ドキュメントIDは、原則として **SpecDojo Unit 内で一意** にする。
+複数の `docs/` ルートを横断して扱う場合は、必要に応じてルートを表す名前とドキュメントIDの組み合わせで識別する。
 
-npm package が所有する型（Kata）の文書は、利用プロジェクトの成果物と同じ Unit に展開しても所有元を識別できるよう、package ごとに定めた authority を ID の namespace として持つ。SpecDojo core の authority は `specdojo` とする。
+- プロジェクト文書と型の文書は、ID 自身が namespace（`<project-id>:`・`<authority>:`）を持つため、ほかのリポジトリからも同じ ID で識別できる。
+- プロダクト文書は、`repos` で宣言したリポジトリの名前を付けた `<repo>:<document-id>` で識別する。修飾しない ID が2つ以上のリポジトリにある場合は曖昧として扱う。解決の規則は [[specdojo:specdojo-config-reference|specdojo.config.json リファレンス]] の「`repos`のキー」を正本とする。
 
-Kata の配置は authority と対応させる。SpecDojo core は `docs/ja/specdojo/<種類>s/<local-id>.<拡張子>`、それ以外の authority は `docs/ja/specdojo/<種類>s/<authority>/<local-id>.<拡張子>` とする。authority はファイル名には含めず、利用者リポジトリと variant package でも同じ配置を使う。
-
-複数の SpecDojo Unit を横断して扱う場合は、必要に応じて Unit ID とドキュメントIDの組み合わせで識別する。
-
-```text
-<unit-id>/<document-id>
-```
-
-ただし、通常のドキュメント内では Unit ID をIDに含めない。
+ただし、通常のドキュメント内ではリポジトリの名前をIDに含めない。
 
 ### 2.2. IDとファイル名の役割分離
 
-- **ドキュメントID**
-  - 文書の意味的・論理的な識別子
-  - 参照・トレース・整合性検証の軸
-  - 原則として変更しない
-
-- **ファイル名**
-  - 人間が扱いやすい表示・管理上の名前
-  - 配置や構成変更に応じて変更可能
-  - 原則としてドキュメントIDのローカルID部分と一致させる
-
-機械判別・参照・トレースは ID を正とし、ファイル名そのものには依存しない。
-
-ただし運用上の既定として、**ファイル名はドキュメントIDのローカルID部分と一致**させる。
+- **ドキュメントID**: 文書の意味的・論理的な識別子。参照・トレース・整合性検証・機械判別は ID を正とする。
+- **ファイル名**: 人間が扱いやすい表示・管理上の名前。機械判別をファイル名に依存させない。
 
 ### 2.3. IDの不変性・ファイル名の可変性
 
-- ドキュメントIDは一意かつ原則変更不可
-- ファイル名は表示改善・構成変更のために変更可
-- ファイル名を変更しても、frontmatter の `id` は変更しない
-- ID変更が必要な場合は、新IDを作成し、旧IDとの関係を `supersedes` で表現する
+- ドキュメントIDは原則として変更しない。変更が必要な場合は `IDの変更・置換ルール` に従う。
+- ファイル名は表示改善・構成変更のために変更してよい。ファイル名を変更しても `id` は変更しない。
 
 ### 2.4. 多言語文書のID方針（言語スコープ）
 
 多言語で同一文書を展開する場合、翻訳は同じ論理文書の言語違いであるため、ドキュメントIDは言語をまたいで同一（言語中立）とする。IDに言語を含めない。
 
 - 同一論理IDの言語variant: `docs/ja/<path>.md` とその翻訳 `docs/en/<path>.md` は、同じ `id` を持つ。翻訳のために新しいIDを振らない。
-- 一意性の粒度: IDは「SpecDojo Unit 内、かつ同一言語サブツリー内」で一意とする。言語をまたぐ同一IDは同一論理文書の variant として扱い、衝突とみなさない。同一言語サブツリー内での重複はエラーとする。
+- 一意性の粒度: IDは「同じ `docs/` ルートの中、かつ同一言語サブツリー内」で一意とする。言語をまたぐ同一IDは同一論理文書の variant として扱い、衝突とみなさない。同一言語サブツリー内での重複はエラーとする。
 - 言語サブツリー: `docs/` 直下のロケールディレクトリ（例: `docs/ja/`、`docs/en/`）を言語スコープとする。ロケール集合は `.specdojo/index-config.yaml` の `locales` で宣言する。
-- 言語中立文書: ロケールディレクトリに属さない配下（例: `docs/specdojo/` 配下のスキーマ）は言語中立として Unit 全体で一意とする。言語中立IDと言語別IDに同一IDを用いてはならない。
+- 言語中立文書: ロケールディレクトリに属さない配下（例: `docs/specdojo/` 配下のスキーマ）は言語中立として `docs/` ルート全体で一意とする。言語中立IDと言語別IDに同一IDを用いてはならない。
 - 参照とID解決: 参照は言語を書かず `[[id]]` で行う。ID解決は参照元ファイルの言語と同一言語の variant を優先し、無ければ既定言語へフォールバックする。これにより翻訳時に本文中の参照を書き換える必要がない。
 - 翻訳元の版: 日本語を正本とし、翻訳の `specdojo.translated_from` に正本の `locale`、翻訳時の正本ファイル全体の SHA-256 `source_hash`、翻訳日 `date`（`YYYY-MM-DD`）を書く。正本には書かない。旧形式の `commit` だけでは鮮度を判定できない。
-- `locales` 未宣言時: 言語スコープは無効となり、ID は Unit 全体で一意（従来動作）に扱う。
+- `locales` 未宣言時: 言語スコープは無効となり、ID は `docs/` ルート全体で一意（従来動作）に扱う。
 
 ## 3. クイックサマリー（要点）
 
-### 3.1. ドキュメントID
+| 文書の種類       | ID の形式                 | ID の例                                                    |
+| ---------------- | ------------------------- | ---------------------------------------------------------- |
+| プロダクト文書   | `<local-id>`              | `bdd-sales-management`、`sysd-index`                       |
+| プロジェクト文書 | `<project-id>:<local-id>` | `prj-0001:prj-overview`                                    |
+| 型の文書         | `<authority>:<local-id>`  | `specdojo:track-design-guide`、`customer:payment-rulebook` |
 
-#### 3.1.1. プロダクト文書
+形式の詳細は `ドキュメントIDの命名ルール`、参照の書き方は `ID参照ルール`、ファイル名は `ファイル命名ルール` を正本とする。
 
-プロダクト文書は、SpecDojo Unit 内で一意なローカルIDを使用する。
+## 4. ドキュメントIDの命名ルール
 
-```text
-<local-id>
-```
+### 4.1. IDの種類
 
-例:
-
-```text
-bdd-sales-management
-ifx-index
-sysd-index
-```
-
-#### 3.1.2. プロジェクト文書
-
-プロジェクト文書は、同一 SpecDojo Unit 内に複数プロジェクトが存在するため、プロジェクトIDを namespace として持つ。
-
-```text
-<project-id>:<local-id>
-```
-
-例:
-
-```text
-prj-0001:prj-overview
-prj-0001:prj-charter
-prj-0001:sch-track-project-definition
-```
-
-#### 3.1.3. 型の文書
-
-npm package が所有する philosophy / standard / rulebook / recipe / sample / template / guide / reference は、authority を namespace として持つ。
-
-```text
-<authority>:<local-id>
-```
-
-例:
-
-```text
-specdojo:document-metadata-standard
-specdojo:prj-overview-rulebook
-specdojo:track-design-guide
-```
-
-authority は論理的な所有元であり、ファイル名には含めない。SpecDojo core をローカルへコピーして明示的に override する場合も、同じ論理文書として同じ完全 ID を維持する。
-
-`specdojo:` の文書は種類ディレクトリの直下へ置き、ほかの authority の文書は同じ種類ディレクトリの authority サブディレクトリへ置く。たとえば `customer:payment-rulebook` は `docs/ja/specdojo/rulebooks/customer/payment-rulebook.md` に置く。
-
-#### 3.1.4. local-id の形式
-
-`<local-id>` は次の形式を基本とする。
-
-```text
-<prefix>-<term>
-<prefix>-<kind>-<term>
-```
-
-- `<prefix>`: ドキュメント種別
-- `<kind>`: prefixを拡張する固定カテゴリ
-- `<term>`: 内容を表す名詞句
-
-例:
-
-```text
-bdd-sales-management
-br-discount
-ifx-api-inventory
-prj-overview
-dct-project-definition
-```
-
-### 3.2. 使用可能文字
-
-#### 3.2.1. local-id
-
-`local-id` には以下を使用する。
-
-- 英小文字 `a-z`
-- 数字 `0-9`
-- ハイフン `-`
-
-```text
-^[a-z0-9][a-z0-9-]*$
-```
-
-#### 3.2.2. project-id
-
-`project-id` は以下を使用する。
-
-```text
-prj-<number>
-```
-
-例:
-
-```text
-prj-0001
-prj-0002
-```
-
-#### 3.2.3. namespace付きID
-
-プロジェクト文書とpackage所有の型の文書は、namespace と `local-id` をコロンで連結する。
-
-```text
-<namespace>:<local-id>
-```
-
-例:
-
-```text
-prj-0001:prj-overview
-specdojo:track-design-guide
-```
+ID の種類は `クイックサマリー（要点）` の表の3種類とする。プロジェクト文書と型の文書は、namespace（`project-id` または authority）と `local-id` をコロンで連結する。
 
 YAML frontmatter では、コロンを含むIDはクォートで囲む。
 
@@ -222,127 +97,51 @@ YAML frontmatter では、コロンを含むIDはクォートで囲む。
 id: "prj-0001:prj-overview"
 ```
 
-### 3.3. ファイル名
-
-- 既定推奨は `ファイル名 = local-id`
-- プロジェクト文書でも型の文書でも、ファイル名には namespace を含めない
-- namespace はID上の論理的な所有元を表し、配置先ディレクトリと対応させる
-
-例:
-
-| 種別             | ドキュメントID                          | ファイル名                          |
-| ---------------- | --------------------------------------- | ----------------------------------- |
-| プロダクト文書   | `bdd-sales-management`                  | `bdd-sales-management.md`           |
-| プロダクト文書   | `sysd-index`                            | `sysd-index.md`                     |
-| プロジェクト文書 | `prj-0001:prj-overview`                 | `prj-overview.md`                   |
-| プロジェクト文書 | `prj-0001:prj-charter`                  | `prj-charter.md`                    |
-| プロジェクト文書 | `prj-0001:sch-track-project-definition` | `sch-track-project-definition.yaml` |
-
-### 3.4. 参照ルール
-
-- frontmatter の `id` は正規IDを使用する
-- プロジェクト文書の正規IDは `<project-id>:<local-id>` とする
-- 同一プロジェクト内の参照では、`<project-id>:` を省略したローカル参照を許可する
-- 他プロジェクトの文書を参照する場合は、完全なIDを使用する
-- プロダクト文書を参照する場合は、ローカルIDをそのまま使用する
-- 生成物・検証結果では、省略参照を解決した正規IDを出力する
-
-例:
-
-```yaml
----
-specdojo:
-  id: "prj-0001:prj-charter"
-  based_on:
-    - "prj-overview" # prj-0001:prj-overview として解決
-    - "sysd-index" # プロダクト文書ID
----
-```
-
----
-
-<details>
-<summary>詳細ルール</summary>
-
-## 4. ドキュメントIDの命名ルール
-
-### 4.1. IDの種類
-
-SpecDojo のドキュメントIDには、次の3種類がある。
-
-| 種類                | 形式                      | 用途                       |
-| ------------------- | ------------------------- | -------------------------- |
-| ローカルID          | `<local-id>`              | プロダクト文書             |
-| プロジェクトID      | `<project-id>:<local-id>` | プロジェクト文書           |
-| authority付き実践ID | `<authority>:<local-id>`  | package が所有する型の文書 |
-
 ### 4.2. プロダクト文書のID
 
-プロダクト文書は、SpecDojo Unit 内で一意なローカルIDを使用する。
+プロダクト文書は、`docs/` ルートの中で一意な `local-id` をそのまま ID とし、`product:` のような namespace を付けない。
 
-```text
-<local-id>
-```
-
-例:
-
-```text
-bdd-sales-management
-bdd-common
-sf-product-register
-br-discount
-```
-
-プロダクト文書には `product:` のような namespace を付けない。
-
-理由は、プロダクト文書を置く `docs/ja/product/` が1つのプロダクトに対応するためである。別リポジトリ構成ではプロダクトリポジトリごとに置き、同一リポジトリ構成では Unit が扱うプロダクトは1つである。
+理由は、プロダクト文書を置く `docs/ja/product/` が1つのプロダクトに対応するためである。別リポジトリ構成ではプロダクトリポジトリごとに置き、同一リポジトリ構成ではリポジトリが扱うプロダクトは1つである。
 
 ### 4.3. プロジェクト文書のID
 
-プロジェクト文書は、プロジェクトIDを namespace として持つ。
+プロジェクト文書は、`project-id` を namespace として持つ。同じプロジェクトリポジトリの `docs/` ルートに複数プロジェクトが存在し、同じ `local-id` が繰り返し使われるためである（例: `prj-0001:prj-overview` と `prj-0002:prj-overview`）。
+
+`project-id` は `prj-` に4桁以上の数字を続ける（`prj-0001` は適合、`prj-1` は不適合）。
 
 ```text
-<project-id>:<local-id>
-```
-
-例:
-
-```text
-prj-0001:prj-overview
-prj-0001:prj-charter
-prj-0001:dct-index
-prj-0001:sch-track-project-definition
-```
-
-プロジェクト文書で namespace を付ける理由は、同一 SpecDojo Unit 内に複数プロジェクトが存在し、同じローカルIDが繰り返し使われるためである。
-
-例:
-
-```text
-prj-0001:prj-overview
-prj-0002:prj-overview
+^prj-[0-9]{4,}$
 ```
 
 ### 4.4. 型の文書のID
 
-package が所有する型の文書は、package ごとに定めた authority を namespace として持つ。authority と local-id は英小文字、数字、ハイフンで構成し、`prj-` で始まる authority はプロジェクトIDとの混同を避けるため使用しない。
+package が所有する型（Kata）の文書は、package ごとに定めた authority を namespace として持つ。利用プロジェクトの成果物と同じ `docs/` ルートに展開しても、所有元を識別できるようにするためである。
 
-```text
-specdojo:<local-id>
-```
+- SpecDojo core の authority は `specdojo` とする。
+- authority は英小文字、数字、ハイフンで構成する。`prj-` で始まる authority は、`project-id` との混同を避けるため使用しない。
+- authority は論理的な所有元であり、ファイル名には含めない。
+- SpecDojo core の文書をローカルへコピーして明示的に override する場合も、同じ論理文書として同じ完全IDを維持する。
+- package のバージョンは ID に含めず、npm package version と lockfile で管理する。
 
-ファイル名は local-id と一致させる。例えば `specdojo:track-design-guide` のファイル名は `track-design-guide.md` とする。package のバージョンは ID に含めず、npm package version と lockfile で管理する。
+配置は authority と対応させる。利用者リポジトリと variant package でも同じ配置を使う。
+
+| authority  | 配置                                                       | 例                                                                                      |
+| ---------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `specdojo` | `docs/ja/specdojo/<種類>s/<local-id>.<拡張子>`             | `specdojo:track-design-guide` → `docs/ja/specdojo/guides/track-design-guide.md`         |
+| それ以外   | `docs/ja/specdojo/<種類>s/<authority>/<local-id>.<拡張子>` | `customer:payment-rulebook` → `docs/ja/specdojo/rulebooks/customer/payment-rulebook.md` |
 
 ### 4.5. local-id の基本構造
+
+成果物文書の `local-id` は次の形式を基本とする。型の文書は `型の文書のlocal-id` に従う。
 
 ```text
 <prefix>-<term>
 <prefix>-<kind>-<term>
 ```
 
-- `prefix`: ドキュメント種別を表す固定語
-- `kind`: prefixを拡張する固定カテゴリ
-- `term`: 内容を表す名詞句
+- `<prefix>`: ドキュメント種別を表す固定語
+- `<kind>`: prefixを拡張する固定カテゴリ
+- `<term>`: 内容を表す名詞句
 
 例:
 
@@ -353,6 +152,12 @@ ifx-api-inventory
 ifx-msg-stock-changed
 prj-overview
 dct-project-definition
+```
+
+`local-id` に使用できる文字は、型の文書も含めて、英小文字、数字、ハイフンとする。
+
+```text
+^[a-z0-9][a-z0-9-]*$
 ```
 
 ### 4.6. kind の命名原則
@@ -434,7 +239,7 @@ IDには、次の情報を含めない。
 
 ### 4.10. 型の文書のlocal-id
 
-`docs/ja/specdojo/` 配下のフレームワーク文書（guide、standard、reference、rulebook、recipe、sample、template）は、成果物文書の `<prefix>-<term>` とは逆に、主題語の後ろへ文書種別のサフィックスを置く。
+`docs/ja/specdojo/` 配下の型の文書は、成果物文書の `<prefix>-<term>` とは逆に、主題語の後ろへ文書種別のサフィックスを置く。
 
 ```text
 <subject>-<type-suffix>
@@ -443,9 +248,9 @@ IDには、次の情報を含めない。
 - `<subject>`: 文書の主題を表す名詞句
 - `<type-suffix>`: `guide`、`standard`、`reference`、`philosophy`、`rulebook`、`recipe`、`sample`、`template`
 
-sample の種類の判定は `id` の local-id の末尾 `-sample` で行います。`type` は見本にする成果物の type とします（正本: [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]]）。この規則は利用者の authority の sample にも適用します。
+sample の種類の判定は `id` の local-id の末尾 `-sample` で行う。`type` は見本にする成果物の type とする（正本: [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]]）。この規則は利用者の authority の sample にも適用する。
 
-- package の所有元は `specdojo:` のような authority で表し、local-id に `specdojo-` のような所属接頭辞を重ねない。
+- package の所有元は authority で表し、local-id に `specdojo-` のような所属接頭辞を重ねない。
 - ただし SpecDojo 自体を主題とする文書は、主題語として `specdojo` を用いる。
 
 OK:
@@ -468,104 +273,64 @@ specdojo-exec-operation-guide
 
 ### 5.1. 正規IDとローカル参照
 
-SpecDojo では、frontmatter の `id` には正規IDを使用する。
+正規IDは、`クイックサマリー（要点）` の形式どおりの、省略のない ID である。
 
-一方、参照フィールドでは、同一プロジェクト内に限りプロジェクト文書のローカル参照を許可する。package所有の型の文書は、所有元を曖昧にしないため常に authority 付き完全IDで参照する。
+| 書く場所                                    | 書き方                                                                                               |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 文書自身の `id`                             | 正規IDを書く                                                                                         |
+| 本文の wikilink（`[[id]]`）                 | 参照先の正規IDを書く。同一プロジェクト内でも `<project-id>:` を省略しない                            |
+| メタ情報の参照フィールド（`based_on` など） | 参照先の正規IDを書く。同一プロジェクトの文書に限り、`<project-id>:` を省略したローカル参照を許可する |
 
-#### 5.1.1. 正規ID
-
-```yaml
-id: "prj-0001:prj-charter"
-```
-
-#### 5.1.2. ローカル参照
-
-```yaml
-based_on:
-  - "prj-overview"
-```
-
-この場合、参照元が `prj-0001` に属していれば、次のIDとして解決する。
-
-```text
-prj-0001:prj-overview
-```
-
-### 5.2. 参照解決ルール
-
-| 参照値                        | 参照元          | 解決結果                      |
-| ----------------------------- | --------------- | ----------------------------- |
-| `prj-overview`                | `prj-0001` 配下 | `prj-0001:prj-overview`       |
-| `prj-0002:prj-overview`       | 任意            | `prj-0002:prj-overview`       |
-| `specdojo:track-design-guide` | 任意            | `specdojo:track-design-guide` |
-| `sysd-index`                  | 任意            | `sysd-index`                  |
-| `bdd-common`                  | 任意            | `bdd-common`                  |
-
-多言語文書では、解決は参照元ファイルの言語と同一言語の variant を優先し、無ければ既定言語へフォールバックする。詳細は `多言語文書のID方針（言語スコープ）` を参照する。
-
-### 5.3. 同一プロジェクト内の参照
-
-同一プロジェクト内の参照では、`<project-id>:` を省略してよい。
-
-例:
+型の文書は、所有元を曖昧にしないため、どの場所でも authority 付きの正規IDで参照する。
 
 ```yaml
 ---
 specdojo:
   id: "prj-0001:prj-charter"
   based_on:
-    - "prj-overview"
+    - "prj-overview" # 同一プロジェクト: prj-0001:prj-overview として解決
+    - "prj-0002:prj-overview" # 他プロジェクト: 省略できない
+    - "sysd-index" # プロダクト文書: namespace を持たない
 ---
 ```
 
-### 5.4. 他プロジェクトへの参照
+### 5.2. 参照解決ルール
 
-他プロジェクトの文書を参照する場合は、完全なIDを使用する。
+`based_on` の値は次のとおり解決する。
 
-```yaml
-based_on:
-  - "prj-0002:prj-overview"
-```
+- コロンを含む値は、その ID の文書だけを探す。
+- コロンを含まない値は、次の順に探し、最初に一致したものに解決する。
+  1. 参照元のプロジェクトの成果物カタログにある同じ `local_id` の成果物
+  2. 参照元のプロジェクトの文書（`<project-id>:<参照値>`）
+  3. 参照値と同じ ID の文書（プロダクト文書）
+- どれにも一致しない値は、`specdojo catalog validate` がエラーにする。
 
-### 5.5. プロダクト文書への参照
+| 参照値                        | 参照元          | 解決結果                                                                        |
+| ----------------------------- | --------------- | ------------------------------------------------------------------------------- |
+| `prj-overview`                | `prj-0001` 配下 | `prj-0001:prj-overview`                                                         |
+| `prj-0002:prj-overview`       | 任意            | `prj-0002:prj-overview`                                                         |
+| `specdojo:track-design-guide` | 任意            | `specdojo:track-design-guide`                                                   |
+| `sysd-index`                  | `prj-0001` 配下 | `prj-0001` に同名がなければプロダクト文書の `sysd-index`                        |
+| `cdfd-sales`                  | `prj-0001` 配下 | `prj-0001` に現状定義の `cdfd-sales` があれば `prj-0001:cdfd-sales`（警告なし） |
 
-プロダクト文書は namespace を持たないため、そのままローカルIDで参照する。
+プロジェクトに同名の文書がある場合、`based_on` からプロダクト文書の側を指す書き方はない。プロダクト文書の側を示すときは、本文に wikilink（例: `[[cdfd-sales]]`）を書く。
 
-```yaml
-based_on:
-  - "bdd-sales-management"
-  - "sysd-index"
-```
+多言語文書の解決は `多言語文書のID方針（言語スコープ）` に従う。
 
-### 5.6. 生成物・検証結果での参照
+### 5.3. 生成物・検証結果での参照
 
-生成物や検証結果では、省略参照を解決した正規IDを出力する。
-
-人が記述する参照:
-
-```yaml
-based_on:
-  - "prj-overview"
-```
-
-生成物・検証結果での正規化後:
-
-```yaml
-based_on:
-  - "prj-0001:prj-overview"
-```
+生成物や検証結果では、省略参照を解決した正規IDを出力する。例えば、人が `prj-overview` と書いた参照は `prj-0001:prj-overview` と出力する。
 
 ## 6. ファイル命名ルール
 
 ### 6.1. 基本方針
 
-- ファイル名は人間向けだが、既定はドキュメントIDのローカルIDと同名を推奨する
-- 1ファイルは1ドキュメントIDと対応させる
-- IDはfrontmatterに保持する
-- ファイル名には namespace を含めない
-- 日本語ファイル名を使用してよいが、例外運用とする
+- 成果物文書のファイル名は、`local-id` と一致させることを既定とし、推奨する。想定する例外は `日本語ファイル名の例外運用` と `連番プレフィックス（任意）` とする。
+- 型の文書のファイル名は、`local-id` と一致させる。
+- ファイル名には namespace を含めない。
+- 1ファイルは1ドキュメントIDと対応させる。
 
-パスと機械識別子では `specifications` を `specs` と表記します。これは標準用語として認める限定的な短縮であり、`requirements`、`criteria`、`architecture`、`interface`、`operations` は短縮しません。文書タイトルと英語名称では `Specifications` を使用します。
+パスと機械識別子では `specifications` を `specs` と表記する。これは標準用語として認める限定的な短縮であり、`requirements`、`criteria`、`architecture`、`interface`、`operations` は短縮しない。文書タイトルと英語名称では `Specifications` を使用する。
 
 ```text
 business-specs
@@ -573,7 +338,7 @@ external-interface-specs
 test-specs
 ```
 
-`business-specifications`、`external-if-specs`、`test-specifications` のように完全形と別の短縮を混在させません。
+`business-specifications`、`external-if-specs`、`test-specifications` のように完全形と別の短縮を混在させない。
 
 ### 6.2. ファイル名の基本構成（推奨）
 
@@ -587,15 +352,13 @@ test-specs
 | 種別             | ドキュメントID                          | 既定のファイル名                    |
 | ---------------- | --------------------------------------- | ----------------------------------- |
 | プロダクト文書   | `sysd-index`                            | `sysd-index.md`                     |
-| プロダクト文書   | `bdd-common`                            | `bdd-common.md`                     |
 | プロジェクト文書 | `prj-0001:prj-overview`                 | `prj-overview.md`                   |
-| プロジェクト文書 | `prj-0001:prj-charter`                  | `prj-charter.md`                    |
 | 成果物カタログ   | `prj-0001:dct-index`                    | `generated/dct-index.md`            |
 | プロジェクト文書 | `prj-0001:sch-track-project-definition` | `sch-track-project-definition.yaml` |
 
 ### 6.3. namespace とディレクトリの関係
 
-プロジェクト文書の namespace は、ファイル名ではなくディレクトリで表現する。
+プロジェクト文書の namespace は、ファイル名ではなくディレクトリで表現する。型の文書の配置は `型の文書のID` に従う。
 
 例:
 
@@ -614,8 +377,6 @@ specdojo:
 ---
 ```
 
-ファイル名に `prj-0001:` は含めない。
-
 NG:
 
 ```text
@@ -631,31 +392,9 @@ prj-0001:prj-overview.md
 - 非エンジニア向け共有
 - 可読性を最優先する成果物
 
-日本語ファイル名を使用する場合でも、frontmatter の `id` を正とする。
-
-例:
-
-```yaml
----
-specdojo:
-  id: "prj-0001:prj-overview"
----
-```
-
-ファイル名:
-
-```text
-プロジェクト概要.md
-```
+日本語ファイル名を使用する場合も、frontmatter の `id` は必ず保持する。例えば `プロジェクト概要.md` の `id` は `prj-0001:prj-overview` のままとする。
 
 ### 6.5. suffix 表記ルール（ファイル名）
-
-既定運用では、local-idをそのままファイル名として使用する。
-
-```text
-xxx-index.md
-xxx-common.md
-```
 
 日本語ファイル名運用では、次を推奨する。
 
@@ -694,58 +433,51 @@ id: "prj-0001:010-prj-overview"
 
 ## 7. IDとファイル名の対応ルール
 
-- すべてのドキュメントは frontmatter またはメタ情報として `id` を保持する
-- Markdown文書は frontmatter に `id` を持つ
-- YAML文書はトップレベルに `id` を持つ
-- ファイル名変更時も ID は不変とする
-- 参照・リンク・トレースは ID を正とする
-- 機械判別は ID に基づいて行い、ファイル名には依存しない
-- 既定としては `ファイル名 = local-id` を推奨する
+すべての対象文書は、メタ情報として `id` を保持する。置き場所は形式で分かれ、[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] を正本とする。
+
+| 形式                                         | `id` の置き場所              |
+| -------------------------------------------- | ---------------------------- |
+| Markdown                                     | frontmatter の `specdojo.id` |
+| 独立 YAML データファイル                     | トップレベルの `id`          |
+| OpenAPI / AsyncAPI 形式の YAML（`ifx-*` 等） | `x-spec-meta` の `id`        |
 
 ## 8. 参照構造ルール
 
-| 種別          | 構造的参照                         |
-| ------------- | ---------------------------------- |
-| index         | index ⇄ 下位（term）               |
-| common        | 他 → common（構造親子なし）        |
-| project       | 同一プロジェクト内はローカル参照可 |
-| cross-project | 完全ID参照必須                     |
+| 種別   | 構造的参照                  |
+| ------ | --------------------------- |
+| index  | index ⇄ 下位（term）        |
+| common | 他 → common（構造親子なし） |
 
 運用ルール:
 
-- 系列の入口は `-index` に集約する
-- `-index` は関連ドキュメントへの導線を必ず持つ
 - 個別文書は、必要に応じて `-index` を参照して共通方針・全体基準の重複を避ける
-- 同一プロジェクト内の参照はローカルIDでよい
-- 他プロジェクトへの参照は `<project-id>:<local-id>` を使用する
 - 作成時の根拠は `based_on`、要求・仕様・テスト・実装の意味付き関係は `relations.satisfies` / `relations.verifies` / `relations.implements` を使用する
 - トレース表はID参照から導出する派生ビューとし、独立した手編集のSSOTにしない
 
 ## 9. IDの変更・置換ルール
 
-- IDは原則変更不可
-- 変更が必要な場合は、新IDを作成し、旧IDとの関係を `supersedes` に記載する
+- IDは原則変更不可とする。変更が必要な場合は、新IDを作成し、旧IDとの関係を `supersedes` に記載する
 - ID変更後も、既存参照の移行が完了するまで旧IDとの関係を追跡可能にする
-- 呼び方や置き場所を変えたいだけか、文書を作り直したいかで 9.1（経路A）と 9.2（経路B）を使い分ける
+- 呼び方や置き場所を変えたいだけなら `経路A: ファイル名のみの変更（表示改善・構成変更）`、文書を作り直したいなら `経路B: 新IDへの切替（文書の再定義・分割・統合）` に従う
 
 例:
 
 ```yaml
 supersedes:
-  - "prj-0001:api-order-get-v1"
+  - "ifx-api-inventory"
 ```
 
 ### 9.1. 経路A: ファイル名のみの変更（表示改善・構成変更）
 
 用語や置き場所を変えたいだけで、文書としての同一性が変わらない場合に使う。`id`（成果物カタログでは `local_id`）を変更しないため、Schedule のタスクIDにも影響しない、最も影響範囲が小さい経路である。
 
-1. `id`（成果物カタログのエントリなら `local_id`）は変更しない（2.3 参照）。
+1. `id`（成果物カタログのエントリなら `local_id`）は変更しない。
 2. ファイルは `git mv` でリネームし、履歴を保持する。
 3. 成果物カタログ（`dct-*.yaml`）の該当エントリは `path` だけを新しいファイル名に更新し、`local_id` は変更しない。
 4. Schedule（`sch-strategy-<track>.yaml` / `sch-track-<track>.yaml`）は変更不要（`local_id` が不変のため、タスクIDも変わらない）。
 5. wikilink は `[[id|新しい表示名]]` の表示名部分だけを更新する（id 自体は変わらないためリンク解決は保たれる）。
-6. sidebar 設定（`packages/docs-site/.vitepress/sidebar-config.ts` の `PRODUCT_FILE_MENU` / `PROJECTS_FILE_MENU`）のキーを新しいファイル名（拡張子なし）に更新し、表示名も合わせる。
-7. `specdojo index build` → `specdojo catalog validate` → `npm run lint:md` → `npm run docs:build` の順で解決を確認する。
+6. SpecDojo 本体リポジトリだけで行う: sidebar 設定（`packages/docs-site/.vitepress/sidebar-config.ts` の `PRODUCT_FILE_MENU` / `PROJECTS_FILE_MENU`）のキーを新しいファイル名（拡張子なし）に更新し、表示名も合わせる。
+7. `変更後の確認` を行う。
 
 ### 9.2. 経路B: 新IDへの切替（文書の再定義・分割・統合）
 
@@ -754,10 +486,11 @@ supersedes:
 1. 旧IDの成果物カタログエントリ（`local_id` / `path` / `done_criteria` など）は削除せず維持する。すでに Schedule に焼き込まれた過去のタスクIDの参照整合性を保つため。
 2. 新しい `local_id` で成果物カタログへ新規エントリを追加し、新しいファイルを正本にする。
 3. 新ファイルの frontmatter に `supersedes: [<旧id>]` を設定する。
-4. 旧ファイルは `status: deprecated` にし、新IDへの移行を示す最小限の内容（H1 と移行先への案内）へ縮小する。物理配置を `trash` ディレクトリへ移す場合は 9.3 の手順を使う。
-5. 旧IDの実績を新 `local_id` へ引き継ぐ場合は、Schedule 戦略（`sch-strategy-<track>.yaml`）の `initial_state.completed_deliverables` に新 `local_id` を登録する。これにより新 `local_id` はフルフェーズのタスクチェーンを再生成せず、完了済みを示す単一の軽量タスクだけが生成される（フィールド定義は `sch-strategy.schema.yaml` の `initial_state`、運用の考え方は schedule-design-guide.md を参照）。
+4. 旧ファイルは `status: deprecated` にし、新IDへの移行を示す最小限の内容（H1 と移行先への案内）へ縮小する。物理配置を移す場合は「`trash` ディレクトリへの移動」の手順を使う。
+5. 旧IDの実績を新 `local_id` へ引き継ぐ場合は、Schedule 戦略（`sch-strategy-<track>.yaml`）の `initial_state.completed_deliverables` に新 `local_id` を登録する。これにより新 `local_id` はフルフェーズのタスクチェーンを再生成せず、完了済みを示す単一の軽量タスクだけが生成される（フィールド定義は `sch-strategy.schema.yaml` の `initial_state`、運用の考え方は [[specdojo:schedule-design-guide|Schedule設計ガイド]] を参照）。
 6. 旧IDを参照している既存の wikilink・成果物カタログの `depends_on` は、順次新IDへ更新する。旧IDのまま残しても Schedule 上は解決できるが、今後の主参照は新IDに揃えるのが望ましい。
-7. `specdojo schedule build --track <track> --force` → `specdojo exec refresh` → `specdojo catalog validate` の順で整合性を確認する。
+7. Schedule でタスク化している場合は、`specdojo build --only schedule --track <track> --force` → `specdojo exec refresh` の順で再生成する。
+8. `変更後の確認` を行う。
 
 ### 9.3. `trash` ディレクトリへの移動
 
@@ -766,13 +499,28 @@ supersedes:
 - 置き場所は `docs/ja/product/trash/`（プロダクト文書）または `docs/ja/projects/<project-id>/trash/`（プロジェクト文書）とする。連番プレフィックスは付けない。
 - 移動には専用コマンド `specdojo deliverable trash --project <project-id> --local-id <local-id>` を使う。`--dry-run` で移動計画だけ確認できる。
 - このコマンドは、成果物カタログ（`dct-*.yaml`）中の該当エントリを検出し、`git mv` でファイルを移動したうえで、そのエントリの `path` フィールドだけを新しい絶対パスへ書き換える（`local_id` は変更しないため、他のフィールドや YAML 中のコメント・整形はそのまま残る）。
-- `status` の変更はコマンドの対象外である。`status: deprecated` への変更は 9.2 の手順（または該当文書の finalize/確定手順）で別途行う。コマンドは `specdojo.status` が `deprecated` でない場合に警告を出すのみで、値は書き換えない。
+- `status` の変更はコマンドの対象外である。`status: deprecated` への変更は経路B の手順（または該当文書の finalize/確定手順）で別途行う。コマンドは `specdojo.status` が `deprecated` でない場合に警告を出すのみで、値は書き換えない。
 - 対応先が `docs/ja/product/**` でも `docs/ja/projects/<project-id>/**` でもない場合はエラーで終了する（対象外の配置）。
+- カタログの `path` が `<repo>:docs/ja/product/...` の形の文書（別リポジトリ構成のプロダクト文書）も、エラーで終了する。対象のリポジトリで `docs/ja/product/trash/` へ `git mv` し、カタログの `path` を移動先の `<repo>:` 付きのパスに更新する。
 
 ```sh
 specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation --dry-run
 specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation
 ```
+
+### 9.4. 変更後の確認
+
+どの経路でも、次の順に実行し、期待する結果になることを確認する。
+
+| 順  | コマンド                      | 実行するリポジトリ             | 期待する結果                                                          |
+| --- | ----------------------------- | ------------------------------ | --------------------------------------------------------------------- |
+| 1   | `specdojo build --only index` | すべて                         | ID の重複エラーがない                                                 |
+| 2   | `specdojo catalog validate`   | 成果物カタログを持つリポジトリ | `path`・`depends_on`・`based_on` のエラーがない                       |
+| 3   | `npm run lint:md`             | 同名の script を持つリポジトリ | Markdown の記法のエラーがない                                         |
+| 4   | `npm run lint:fm`             | 同名の script を持つリポジトリ | Frontmatter のエラーがない                                            |
+| 5   | `npm run docs:build`          | SpecDojo 本体リポジトリだけ    | ビルドが成功し、変更した文書への `unresolved wikilink` の警告が出ない |
+
+経路B では、旧IDの wikilink（`[[<旧id>`）を検索し、意図して残す参照だけが残っていることも確認する。
 
 ## 10. NGパターン
 
@@ -793,26 +541,12 @@ specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation
 
 ## 11. 運用指針
 
-- 迷ったら「これは何についての文書か？」を名詞で考える
-- プロダクト文書はローカルIDを使う
-- プロジェクト文書は `<project-id>:<local-id>` を使う
-- package 所有の型の文書は `<authority>:<local-id>` を使い、SpecDojo core は `specdojo:` とする
-- 同一プロジェクト内の参照では `<project-id>:` を省略してよい
-- 他プロジェクトへの参照では完全IDを使う
-- 入口は `-index`、横断定義は `-common` を使う
-- IDは設計資産、ファイル名は表示資産として扱う
-- lint / CI / 生成AI は ID を正として扱う
-- 新規作成時は原則として `ファイル名 = local-id` を採用する
-- 既存文書は段階的に移行する
-- 日本語ファイル名は例外として許可するが、frontmatter の `id` は必ず保持する
-
-</details>
-
----
+- 命名に迷ったら「これは何についての文書か？」を名詞で考える。
+- 本書の規則に合わない既存文書は、段階的に移行する。
 
 ## 12. 用語の対応表
 
-日本語の用語と英語の予約語・用語は以下のように対応させてください。
+日本語の用語と英語の予約語は、次の表のとおり対応させる。
 
 ### 12.1. 予約語と日本語名称との対応（更新）
 
@@ -827,18 +561,17 @@ specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation
 
 ## 13. 主要な英語用語と日本語用語との対応
 
-| 英語用語                | 日本語用語   | 意味                                               |
-| ----------------------- | ------------ | -------------------------------------------------- |
-| **need**                | **要求**     | ユーザー・業務の目的・欲求・困りごと               |
-| **requirement**         | **要件**     | システムとして満たすべき条件                       |
-| **specification**       | **仕様**     | システムに守らせるルール（テストで合否判定できる） |
-| **design**              | **設計**     | 構造・方式・構成としてどう実現するか               |
-| **implementation**      | **実装**     | コード・設定としての実現                           |
-| **definition**          | **定義**     | 世界の言葉・概念（正誤や合否を判定しない）         |
-| **constraint**          | **制約**     | 設計・実装に課される制限条件                       |
-| **acceptance criteria** | **受入条件** | 利用者視点での合格基準                             |
+要求（need）・要件（requirement）・仕様（specification）・設計（design）・実装（implementation）の意味は、[[specdojo:needs-to-implementation-philosophy|要求から実装までの考え方]] を正本とする。ほかの用語は次の表のとおり対応させる。
+
+| 英語用語                | 日本語用語   | 意味                                       |
+| ----------------------- | ------------ | ------------------------------------------ |
+| **definition**          | **定義**     | 世界の言葉・概念（正誤や合否を判定しない） |
+| **constraint**          | **制約**     | 設計・実装に課される制限条件               |
+| **acceptance criteria** | **受入条件** | 利用者視点での合格基準                     |
 
 ## 14. ドキュメント種別とプレフィックスの対応表（更新）
+
+表は主な種別を示し、すべての種別を網羅しない。表にない種別の prefix と、文書を分割するときの命名は、対応する rulebook の `ファイル命名・ID規則` を正本とする。
 
 ### 14.1. プロジェクト関係ドキュメント
 
@@ -855,7 +588,7 @@ specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation
 | 前提・制約・依存 | Assumptions, Constraints, and Dependencies | prj- | prj-assumptions-constraints-dependencies | prj-0001:prj-assumptions-constraints-dependencies |
 | 代替案の比較 | Comparison of Alternatives | prj- | prj-comparison-of-alternatives | prj-0001:prj-comparison-of-alternatives |
 | 現状定義 | Current State Definition | - | cdfd-sales | prj-0001:cdfd-sales |
-| 影響調査 | Impact Analysis | imp- | imp-business | prj-0001:imp-business |
+| 影響調査 | Impact Analysis | imp- | imp-business, imp-business-pjr-0001 | prj-0001:imp-business, prj-0001:imp-business-pjr-0001 |
 | プロジェクトマネジメント計画 | Project Management Plan | pm- | pm-plan | prj-0001:pm-plan |
 | スケジュール | Schedule | sch- | sch-milestones, sch-defaults, sch-track-project-definition, sch-strategy-project-definition | prj-0001:sch-track-project-definition |
 | トラック順序計画 | Timeline | tml- | tml-index | prj-0001:tml-index |
@@ -870,8 +603,21 @@ specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation
 | 進捗レポート | Progress Report | pr- | pr-2026-03-01-01 | prj-0001:pr-2026-03-01-01 |
 | 議事録 | Meeting Minutes | mm- | mm-2026-03-01-01 | prj-0001:mm-2026-03-01-01 |
 | 体制・RACI | Organization and RACI | pm- | pm-organization | prj-0001:pm-organization |
+| トレーサビリティ（要求→仕様） | Requirements Traceability (Requirements to Specs) | trc- | trc-requirements-to-specs | prj-0001:trc-requirements-to-specs |
 
 現状定義は専用prefixを設けず、`040-current-state/` 配下に必要なプロダクト文書を同じ local-id で配置する。
+
+影響調査は、影響を調べる場面で置き場と名前を分ける。`<area>` は `business`・`data`・`interface`・`operations` のいずれかとし、置き場は `docs/ja/projects/<project-id>/` からの相対パスで示す。
+
+<!-- prettier-ignore -->
+| 場面 | 置き場 | ファイル名 | 文書ID | 追補文書の文書ID |
+| --- | --- | --- | --- | --- |
+| プロジェクト全体の導入・変更 | `050-impact-analysis/` の直下 | `imp-<area>.md` | `<project-id>:imp-<area>` | `<project-id>:imp-<area>-<term>` |
+| 個別の変更要求 | `050-impact-analysis/pjr-xxxx-<topic>/` | `imp-<area>-pjr-xxxx.md` | `<project-id>:imp-<area>-pjr-xxxx` | `<project-id>:imp-<area>-pjr-xxxx-<term>` |
+
+- `pjr-xxxx-<topic>` は、変更要求の個票のファイル名から拡張子を除いた名前とする。文書IDとファイル名には、後から変わり得る `<topic>` を含めない。
+- プロジェクト全体の追補文書の `<term>` は `pjr-` で始めない。
+- 変更要求の個票を参照するときは、topic まで含む正式なID（`<project-id>:pjr-xxxx-<topic>`）を使う。topic のない `pjr-xxxx` は文書の索引で解決できない。
 
 ### 14.2. プロダクト関係ドキュメント
 

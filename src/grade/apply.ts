@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
-import { toRecordPath } from "./record-root.js";
+import { dirname, join, relative, sep } from "node:path";
+import { resolveRecordPath, toRecordPath } from "./record-root.js";
 import { dump } from "../shared/yaml.js";
 import { formatWithPrettier } from "../shared/markdown-format.js";
 import { extractJsonText } from "../shared/agent-response.js";
@@ -55,6 +55,7 @@ import {
   repoRelativePath,
   resolveSafeMarkdownPath,
   resolveSafeRepositoryPath,
+  workingRelativePath,
 } from "./targets.js";
 import type { ReviewViewpointsDoc } from "../review/types.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
@@ -63,6 +64,7 @@ import type { EvidenceBaseline } from "../shared/grade-result.js";
 import { repoResolverContextForProject } from "../shared/repo-resolver.js";
 import { resolveSpecdojoPath } from "../docs/template-resolution.js";
 import { findingCause, isFindingCause } from "../shared/finding-cause.js";
+import { findQuoteLine, nearestContentLine } from "../shared/finding-location.js";
 import { combineSizeFindings, documentSizeMetrics } from "./size-metrics.js";
 
 export function normalizeGradeExecutorLine(line: string): string {
@@ -74,7 +76,7 @@ export function normalizeGradeExecutorLine(line: string): string {
   const wrappedLevel = normalized.match(/^\*\*(LEVEL:\s*[0-4])\*\*\s*$/);
   if (wrappedLevel) return wrappedLevel[1];
   normalized = normalized.replace(
-    /^\*\*(LEVEL|CAUSE|FINDING(?:\s+[a-z]+)?(?:\s+line=[0-9]+)?|DC-[0-9]{3,})(:?)\*\*(:?)/,
+    /^\*\*(LEVEL|CAUSE|QUOTE|FINDING(?:\s+[a-z]+)?(?:\s+line=[0-9]+)?|DC-[0-9]{3,})(:?)\*\*(:?)/,
     (_match, head: string, innerColon: string, outerColon: string) =>
       `${head}${innerColon}${outerColon}`,
   );
@@ -156,6 +158,13 @@ export function parseGradeExecutorAnalysis(raw: string): GradeExecutorAnalysis {
       finding.cause = cause;
       continue;
     }
+    // 引用は場所の手がかりにすぎないため、書き方の誤りで評価全体を拒否せず、読めるものだけを使う。
+    const quote = line.match(/^QUOTE:\s*(\S.*?)\s*$/);
+    if (quote) {
+      const finding = current.findings.at(-1);
+      if (finding && finding.quote === undefined) finding.quote = quote[1];
+      continue;
+    }
     const level = line.match(/^LEVEL:\s*([0-4])\s*$/);
     if (level) {
       if (current.level !== undefined) {
@@ -207,6 +216,7 @@ function findingFidelityKey(finding: GradeFindingInput): string {
   return JSON.stringify({
     severity: finding.severity,
     line: finding.line ?? null,
+    quote: finding.quote ?? null,
     message: normalizeFindingMessageForFidelity(finding.message),
     cause: finding.cause === undefined ? null : findingCause(finding),
   });
@@ -256,6 +266,11 @@ function findingDifferenceMessage(
   if (declared.line !== reported.line) {
     differences.push(
       `line executor=${declared.line ?? "none"} reporter=${reported.line ?? "none"}`,
+    );
+  }
+  if (declared.quote !== reported.quote) {
+    differences.push(
+      `quote executor=${JSON.stringify(declared.quote ?? null)} reporter=${JSON.stringify(reported.quote ?? null)}`,
     );
   }
   if (
@@ -378,6 +393,16 @@ function convertGradeExecutorOutput(opts: GradeExecutorConversionOptions): Grade
   ).map((issue) => ({ path: `$analysis.${issue.path}`, message: issue.message }));
   if (issues.length > 0) return { issues };
   return { analysis, submission, issues: [] };
+}
+
+/**
+ * The first line of an unreadable executor output (`$analysis` marker errors), or undefined.
+ * Only the parser reports the bare `$analysis` path; rubric and done_criteria issues
+ * (`$analysis.<path>`) come from readable output and would repeat on a rerun (PJR-3AZS).
+ */
+export function gradeAnalysisParseFailure(issues: GradeValidationIssue[]): string | undefined {
+  const issue = issues.find((item) => item.path === "$analysis");
+  return issue?.message.split("\n")[0];
 }
 
 // executor の分析から GradeSubmission を生成する。LLM の reporter を通さずに grade を記録する
@@ -578,7 +603,7 @@ export function validateGradeSubmission(
     if (paths.has(document.path))
       issues.push({ path: where, message: `duplicate path: ${document.path}` });
     paths.add(document.path);
-    const absoluteDocumentPath = resolve(specdojoRootDir(), document.path);
+    const absoluteDocumentPath = resolveRecordPath(document.path, specdojoRootDir());
     const normalizedDocumentPath = repoRelativePath(absoluteDocumentPath);
     const metadata = existsSync(absoluteDocumentPath)
       ? (parseGradeDocument(readFileSync(absoluteDocumentPath, "utf8"), normalizedDocumentPath).data
@@ -674,6 +699,12 @@ export function validateGradeSubmission(
           issues.push({
             path: `${resultPath}.findings[${findingIndex}].line`,
             message: "line must be a positive integer",
+          });
+        }
+        if (finding.quote !== undefined && typeof finding.quote !== "string") {
+          issues.push({
+            path: `${resultPath}.findings[${findingIndex}].quote`,
+            message: "quote must be a string when present",
           });
         }
       }
@@ -791,6 +822,39 @@ function gradeEvidenceBaseline(
   }
 }
 
+// agent が引用に付けがちな飾り（埋め込み本文の行番号、囲みの記号、末尾の省略記号）を外した候補。
+// 本文にそのままあるものを優先するため、元の引用を先に試す。
+function quoteCandidates(quote: string): string[] {
+  const raw = quote.trim();
+  const unnumbered = raw.replace(/^[0-9]+ \| /, "");
+  const unwrapped = unnumbered.replace(/^(?:`(.*)`|"(.*)"|「(.*)」)$/, "$1$2$3").trim();
+  const complete = unwrapped.replace(/(?:…|\.{3})$/, "").trim();
+  return [...new Set([raw, unnumbered, unwrapped, complete])];
+}
+
+// 記録する位置を決める。引用が本文にあればその行を対象とし、なければ申告の行を使う。
+// 空行・表の罫線・コードの囲みは場所の手がかりにならないため、近くの内容のある行へ移す。
+function resolveFindingLocation(
+  lines: readonly string[],
+  finding: GradeFindingInput,
+): { line: number; anchor: string; quote?: string; isQuoteMissing: boolean } {
+  const declared = Math.min(lines.length, Math.max(1, finding.line ?? 1));
+  const candidates = finding.quote?.trim() ? quoteCandidates(finding.quote) : [];
+  for (const quote of candidates) {
+    const index = findQuoteLine(lines, quote, declared);
+    if (index !== undefined) {
+      return { line: index + 1, anchor: lines[index].trim(), quote, isQuoteMissing: false };
+    }
+  }
+  const index = nearestContentLine(lines, declared - 1) ?? 0;
+  return {
+    line: index + 1,
+    anchor: lines[index].trim(),
+    isQuoteMissing: candidates.length > 0,
+  };
+}
+
+/** 変更したファイルを、作業ディレクトリから数えた path で返す（そのまま commit の対象になる）。 */
 export async function applyGradeSubmission(opts: {
   submission: GradeSubmission;
   viewpoints: ReviewViewpointsDoc;
@@ -805,7 +869,14 @@ export async function applyGradeSubmission(opts: {
   project?: string;
   /** grade run id recorded in the evidence baseline of a pass. */
   runId?: string;
+  /** Receives notes about finding quotes missing from the body. Defaults to a stderr warning. */
+  onLocationNote?: (note: string) => void;
 }): Promise<string[]> {
+  const noteLocation =
+    opts.onLocationNote ??
+    ((note: string) => {
+      process.stderr.write(`warning: ${note}\n`);
+    });
   const issues = validateGradeSubmission(opts.submission, opts.viewpoints, opts.target, {
     doneCriteriaByPath: opts.doneCriteriaByPath,
   });
@@ -885,13 +956,19 @@ export async function applyGradeSubmission(opts: {
             } while (usedIds.has(id));
           }
           usedIds.add(id);
-          const line = Math.max(1, finding.line ?? 1);
+          const location = resolveFindingLocation(bodyLines, finding);
+          if (location.isQuoteMissing) {
+            noteLocation(
+              `${rel}: ${id} (${viewpoint.id}): quote not found in the document; kept the declared line (recorded line=${location.line}): ${JSON.stringify(finding.quote)}`,
+            );
+          }
           return {
             id,
             severity: finding.severity,
             rule: viewpoint.id,
-            line,
-            anchor: bodyLines[Math.min(bodyLines.length, line) - 1]?.trim() ?? "",
+            line: location.line,
+            anchor: location.anchor,
+            ...(location.quote !== undefined ? { quote: location.quote } : {}),
             message: sanitizeCommentText(finding.message),
             message_ja: sanitizeCommentText(finding.message_ja ?? finding.message),
             ...(finding.cause !== undefined ? { cause: finding.cause } : {}),
@@ -958,7 +1035,7 @@ export async function applyGradeSubmission(opts: {
         };
         const rendered = await renderDoneCriteriaDetail(detail, detailPath);
         if (!existsSync(detailPath) || readFileSync(detailPath, "utf8") !== rendered) {
-          changed.push(repoRelativePath(detailPath));
+          changed.push(workingRelativePath(detailPath));
           if (!opts.dryRun) {
             mkdirSync(dirname(detailPath), { recursive: true });
             writeFileSync(detailPath, rendered, "utf8");
@@ -966,7 +1043,7 @@ export async function applyGradeSubmission(opts: {
         }
       }
       if (await writeGradeResult(resultPath, result, opts.dryRun)) {
-        changed.push(repoRelativePath(resultPath));
+        changed.push(workingRelativePath(resultPath));
       }
       continue;
     }
@@ -995,7 +1072,7 @@ export async function applyGradeSubmission(opts: {
     // 存在しない参照だけが成果物へ残る状態を避ける。
     if (graded.detail && detailPath) {
       const rendered = await renderDoneCriteriaDetail(graded.detail, detailPath);
-      const detailRel = repoRelativePath(detailPath);
+      const detailRel = workingRelativePath(detailPath);
       if (!existsSync(detailPath) || readFileSync(detailPath, "utf8") !== rendered) {
         changed.push(detailRel);
         if (!opts.dryRun) {
@@ -1005,7 +1082,7 @@ export async function applyGradeSubmission(opts: {
       }
     }
     if (graded.content !== current) {
-      changed.push(rel);
+      changed.push(workingRelativePath(absolute));
       if (!opts.dryRun) writeFileSync(absolute, graded.content, "utf8");
     }
   }

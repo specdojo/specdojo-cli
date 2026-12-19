@@ -14,7 +14,7 @@ import {
 } from "./pipeline-state.js";
 import { validateGradeResultForDocument } from "./markdown.js";
 import { readGradeResultForDocument } from "./result.js";
-import { repoRelativePath, resolveSafeMarkdownPath } from "./targets.js";
+import { resolveSafeMarkdownPath } from "./targets.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 
 export function registerGradeInspectionCommands(grade: Command): void {
@@ -39,6 +39,8 @@ export function registerGradeInspectionCommands(grade: Command): void {
         ungraded: options.ungraded,
         incomplete: options.incomplete,
         rubricOutdated: options.rubricOutdated,
+        docTypes: options.docType,
+        standardChanged: options.standardChanged,
       });
       const errors = paths.flatMap((path) =>
         validateGradeResultForDocument({ path, target, project: options.project }),
@@ -59,8 +61,10 @@ export function registerGradeInspectionCommands(grade: Command): void {
     .action((options) => {
       try {
         const absolute = resolveSafeMarkdownPath(options.path, specdojoRootDir(), options.project);
-        const rel = repoRelativePath(absolute);
-        const result = readGradeResultForDocument({ documentPath: rel, project: options.project });
+        const result = readGradeResultForDocument({
+          documentPath: absolute,
+          project: options.project,
+        });
         if (result) process.stdout.write(`${JSON.stringify(result)}\n`);
       } catch (error) {
         commandError(error);

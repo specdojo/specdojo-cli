@@ -8,6 +8,7 @@
 // 増やす場合は、先に頭だけを持つファイルを作ってから対象一覧へ加える。頭の内容は provider
 // ごとに異なり機械的に導けないため、このスクリプトでは生成しない。
 
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -77,10 +78,28 @@ export function generateOrchestratorWrappers(rootDir = process.cwd()) {
   return updated;
 }
 
+// 作り直した写しを stage する（PJR-6HDC）。lefthook の stage_fixed は stage 済みのファイルだけを
+// 足し直すため、正本だけを stage した commit では写しが commit に入らない。pre-commit の中では
+// git が渡す GIT_INDEX_FILE（pathspec commit の一時 index）へ足すため、環境変数はそのまま渡す。
+export function stageUpdatedPaths(rootDir, paths, run = spawnSync) {
+  if (paths.length === 0) return;
+  const result = run("git", ["add", "-A", "--", ...paths], {
+    cwd: rootDir,
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  if (result.error || result.status !== 0) {
+    const detail = result.error?.message ?? (result.stderr || `exit ${result.status}`);
+    throw new Error(`git add failed: ${String(detail).trim()}`);
+  }
+}
+
 export function runGenerateOrchestratorWrappers({
   rootDir = process.cwd(),
   report = (message) => process.stderr.write(message),
   confirm = (message) => process.stdout.write(message),
+  stage = false,
+  stagePaths = stageUpdatedPaths,
 } = {}) {
   try {
     const updated = generateOrchestratorWrappers(rootDir);
@@ -91,6 +110,10 @@ export function runGenerateOrchestratorWrappers({
       return 0;
     }
     for (const path of updated) confirm(`orchestrator body sync: updated ${path}\n`);
+    if (stage) {
+      stagePaths(rootDir, updated);
+      confirm(`orchestrator body sync: staged ${updated.length} updated files\n`);
+    }
     return 0;
   } catch (error) {
     report(`orchestrator body sync: ERROR ${error instanceof Error ? error.message : error}\n`);
@@ -102,5 +125,7 @@ const isEntryPoint =
   process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 
 if (isEntryPoint) {
-  process.exitCode = runGenerateOrchestratorWrappers();
+  process.exitCode = runGenerateOrchestratorWrappers({
+    stage: process.argv.slice(2).includes("--stage"),
+  });
 }

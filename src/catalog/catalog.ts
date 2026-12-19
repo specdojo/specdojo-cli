@@ -31,6 +31,7 @@ import {
 } from "./rewrite-repo-paths.js";
 import { deriveProjectId, runScaffold, type ProjectSize } from "./scaffold.js";
 import { isDctCatalogFileName, type DctDoc } from "./types.js";
+import { loadCatalogViewpoints } from "./viewpoints-check.js";
 import {
   buildPlanSkeleton,
   DCT_PLAN_SCHEMA_PATH,
@@ -60,6 +61,18 @@ function readSizeFromDeclaration(catalogPath: string): ProjectSize | null {
   return size === "small" || size === "medium" || size === "large" ? size : null;
 }
 
+function resolveCatalogProject(opts: {
+  project?: string;
+}): NonNullable<ReturnType<typeof loadConfig>["config"]>["projects"][string] | undefined {
+  const { config } = loadConfig();
+  const projectId =
+    opts.project?.trim() ||
+    process.env.SPECDOJO_PROJECT?.trim() ||
+    config?.current_project ||
+    (config ? Object.keys(config.projects)[0] : "");
+  return config?.projects[projectId ?? ""];
+}
+
 /**
  * Repositories a catalog of the selected project may name in `<repo>:<path>` (evidence_refs,
  * base_path, path). Projects without `repos` get an empty list, so single-repository catalogs
@@ -70,11 +83,7 @@ export function resolveCatalogRepoContext(opts: { project?: string }): {
   externalProjects: NonNullable<ReturnType<typeof loadConfig>["config"]>["external_projects"];
 } {
   const { config } = loadConfig();
-  const projectId =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    (config ? Object.keys(config.projects)[0] : "");
-  const project = config?.projects[projectId ?? ""];
+  const project = resolveCatalogProject(opts);
   return {
     repos: project ? getProjectRepos(project) : [],
     externalProjects: config?.external_projects,
@@ -425,13 +434,25 @@ export function registerCatalogCommands(program: Command): void {
       const knownLocalIds = collectCatalogLocalIds(catalogPath);
       const repoRoot = specdojoRootDir();
       const repoContext = resolveCatalogRepoContext(opts);
+      const { viewpoints, warning: viewpointsWarning } = loadCatalogViewpoints(
+        resolveCatalogProject(opts),
+        repoRoot,
+      );
+      if (viewpointsWarning) process.stdout.write(`WARN:  ${viewpointsWarning}\n`);
       let allOk = true;
       for (const f of files) {
         const filePath = `${catalogPath}/${f}`;
         try {
           const raw = readFileSync(filePath, "utf8");
           const doc = load(raw) as DctDoc;
-          const result = validateDctDoc(doc, filePath, knownLocalIds, repoRoot, repoContext);
+          const result = validateDctDoc(
+            doc,
+            filePath,
+            knownLocalIds,
+            repoRoot,
+            repoContext,
+            viewpoints,
+          );
           for (const err of result.errors) {
             process.stdout.write(`ERROR: ${err}\n`);
           }

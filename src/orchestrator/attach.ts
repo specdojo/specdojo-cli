@@ -1,10 +1,11 @@
 // `specdojo orchestrator attach`（PJR-481X）。`orchestrator launch` と同じ組み立てで TUI を起動し、起動
-// だけを PTY（`node-pty`）へ替える。間隔ごとに監視の部品（`register/changes.ts`）で register の変化を
-// 数え、待ち受けのときだけ決まった 1 行の通知を bracketed paste で注入する。`node-pty` が読めないとき
-// と、標準入出力が端末でないときは `launch` と同じ起動に切り替える。設計は
-// specdojo:coordinator-orchestrator-guide の「register の変化の通知」。
+// だけを PTY（`node-pty`）へ替える。間隔ごとに監視の部品（`register/changes.ts`）を中継とは別のプロセス
+// （`attach-watch.ts`）で動かして register の変化を数え、待ち受けのときだけ決まった 1 行の通知を
+// bracketed paste で注入する。利用上限のリセットの後も止まったままのときは、再開の合図を注入する
+// （`attach-limit.ts`）。`node-pty` が読めないときと、標準入出力が端末でないときは `launch` と同じ起動に
+// 切り替える。設計は specdojo:coordinator-orchestrator-guide の「register の変化の通知」。
 import { spawn } from "node:child_process";
-import { checkRegisterChanges, type RegisterChangesResult } from "../register/changes.js";
+import { checkRegisterChanges } from "../register/changes.js";
 import {
   readRegisterChangesCursor,
   REGISTER_CHANGES_CURSOR_ENV,
@@ -13,14 +14,28 @@ import {
   type RegisterChangesCursor,
   type RegisterChangesCursorProject,
 } from "../register/changes-cursor.js";
-import { loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import {
+  missingUserEmailNotice,
+  projectsWithoutUserEmail,
+  selectRegisterRequests,
+  type RegisterAuthorCache,
+} from "../register/requests.js";
+import { loadConfig, specdojoRootDir, type SpecDojoConfig } from "../shared/specdojo-config.js";
+import { createRegisterFetcher, type AttachFetcher } from "./attach-fetch.js";
 import {
   DEFAULT_IDLE_TIMINGS,
   IdleDetector,
   idleScreenPattern,
   type IdleTimings,
 } from "./attach-idle.js";
+import {
+  DEFAULT_LIMIT_RESUME,
+  LIMIT_SCREEN_READERS,
+  LimitResumer,
+  type LimitResumeOptions,
+} from "./attach-limit.js";
 import { NoticeScheduler, noticePaste } from "./attach-notify.js";
+import { createWatchProcess, type AttachWatchResult } from "./attach-watch.js";
 import {
   parseOrchestratorProvider,
   resolveOrchestratorLaunch,
@@ -106,16 +121,28 @@ interface AttachSignalProcess {
 /** 監視の部品の呼び出し口。`check` は書き込みをしない（カーソルの無い初回の位置だけを覚える）。 */
 export interface AttachMonitor {
   cursorPath?: string;
-  check(): RegisterChangesResult;
+  /** TUI を起動する前に 1 回だけ出す案内の 1 行。 */
+  startupNotice?: string;
+  check(): AttachWatchResult | Promise<AttachWatchResult>;
+  /** 確認の途中でもすぐに片付ける。TUI が終わったときと、通知を止めたときに呼ぶ。 */
+  close?(): void;
 }
 
 export type AttachOptions = {
   provider: OrchestratorProvider;
+  /** false なら、通知も再開の合図も注入しない。 */
   notify: boolean;
+  restartOnUpdate?: boolean;
+  /** 利用上限のリセットの後の再開の合図。省略した値は既定値。 */
+  limitResume?: Partial<LimitResumeOptions>;
   intervalMs: number;
   coalesceMs: number;
   /** 監視を作る。投げたら通知だけを止める。 */
   createMonitor?: () => AttachMonitor;
+  /** リモートから取る間隔（ミリ秒）。0 か省略なら取らない。 */
+  fetchIntervalMs?: number;
+  /** register の専用ブランチを取る部品を作る。取るものが無ければ undefined を返す。 */
+  createFetcher?: () => AttachFetcher | undefined;
   loadPty?: () => Promise<AttachPtySpawn>;
   terminal?: AttachTerminal;
   signalProcess?: AttachSignalProcess;
@@ -184,25 +211,39 @@ export async function runOrchestratorAttach(
   } else if (options.notify && options.createMonitor) {
     try {
       monitor = options.createMonitor();
+      if (monitor.startupNotice) terminal.stderr.write(`${LABEL} ${monitor.startupNotice}\n`);
     } catch (error) {
       terminal.stderr.write(
         `${LABEL} register watch is disabled: ${errorMessage(error)}; notifications stopped\n`,
       );
     }
   }
+  let fetcher: AttachFetcher | undefined;
+  if (monitor && options.fetchIntervalMs && options.createFetcher) {
+    try {
+      fetcher = options.createFetcher();
+    } catch (error) {
+      terminal.stderr.write(
+        `${LABEL} could not prepare the register fetch: ${errorMessage(error)}; ` +
+          "notices continue with what is already fetched\n",
+      );
+    }
+  }
   const env = { ...launch.env };
   if (monitor?.cursorPath) env[REGISTER_CHANGES_CURSOR_ENV] = monitor.cursorPath;
 
-  const pty = ptySpawn(launch.command, launch.args, {
-    name: env.TERM?.trim() || "xterm-256color",
-    cols: terminal.stdout.columns || 80,
-    rows: terminal.stdout.rows || 24,
-    cwd: launch.cwd,
-    env: stringEnv(env),
-  });
+  const spawnAgent = (args: string[]): AttachPty =>
+    ptySpawn(launch.command, args, {
+      name: env.TERM?.trim() || "xterm-256color",
+      cols: terminal.stdout.columns || 80,
+      rows: terminal.stdout.rows || 24,
+      cwd: launch.cwd,
+      env: stringEnv(env),
+    });
+  let pty = spawnAgent(launch.args);
 
   return await new Promise<number>((resolveExit) => {
-    const detector = pattern
+    let detector = pattern
       ? new IdleDetector(
           pattern,
           options.idleTimings ?? DEFAULT_IDLE_TIMINGS,
@@ -214,6 +255,9 @@ export async function runOrchestratorAttach(
     const signalHandlers: Array<[NodeJS.Signals, () => void]> = [];
     let exited = false;
     let confirmedOnce = false;
+    const updateNotices: string[] = [];
+    let restartPending = false;
+    let restarting = false;
 
     const stopTimers = (): void => {
       for (const timer of timers.splice(0)) clearInterval(timer);
@@ -225,10 +269,13 @@ export async function runOrchestratorAttach(
       pty.write(text);
     };
 
-    pty.onData((data) => {
-      detector?.output(data, now());
-      terminal.stdout.write(data);
-    });
+    const bindData = (): void => {
+      pty.onData((data) => {
+        detector?.output(data, now());
+        terminal.stdout.write(data);
+      });
+    };
+    bindData();
 
     const addSignalHandler = (signal: NodeJS.Signals, handler: () => void): void => {
       signalHandlers.push([signal, handler]);
@@ -236,7 +283,12 @@ export async function runOrchestratorAttach(
     };
     addSignalHandler("SIGINT", () => undefined);
     addSignalHandler("SIGQUIT", () => undefined);
-    for (const signal of FORWARDED_SIGNALS) addSignalHandler(signal, () => pty.kill(signal));
+    for (const signal of FORWARDED_SIGNALS)
+      addSignalHandler(signal, () => {
+        restarting = false;
+        restartPending = false;
+        pty.kill(signal);
+      });
     // 同じ変更で `SIGWINCH` と `resize` の両方が来ても、同じ大きさへの更新は冪等。
     let appliedSize = `${terminal.stdout.columns || 80}x${terminal.stdout.rows || 24}`;
     const applyResize = (): void => {
@@ -256,36 +308,118 @@ export async function runOrchestratorAttach(
     terminal.stdin.on("data", onInput);
     terminal.stdin.resume();
 
-    pty.onExit(({ exitCode, signal }) => {
-      if (exited) return;
-      exited = true;
-      stopTimers();
-      for (const [name, handler] of signalHandlers) signalProcess.off(name, handler);
-      terminal.stdout.off?.("resize", applyResize);
-      terminal.stdin.off("data", onInput);
-      terminal.stdin.setRawMode?.(false);
-      terminal.stdin.pause();
-      resolveExit(signal ? 128 + signal : exitCode);
-    });
-
-    if (!monitor || !detector) return;
-    const activeMonitor = monitor;
-    const watch = (): void => {
-      try {
-        scheduler.observe(activeMonitor.check(), now());
-      } catch (error) {
+    const bindExit = (): void => {
+      pty.onExit(({ exitCode, signal }) => {
+        if (exited) return;
+        if (restarting) {
+          restarting = false;
+          detector = pattern
+            ? new IdleDetector(
+                pattern,
+                options.idleTimings ?? DEFAULT_IDLE_TIMINGS,
+                terminal.stdout.rows || 24,
+              )
+            : undefined;
+          try {
+            pty = spawnAgent(
+              launch.args.includes("--continue") ? launch.args : [...launch.args, "--continue"],
+            );
+            bindData();
+            bindExit();
+            return;
+          } catch (error) {
+            terminal.stderr.write(`${LABEL} agent restart failed: ${errorMessage(error)}\n`);
+            exitCode = 1;
+          }
+        }
+        exited = true;
         stopTimers();
+        fetcher?.close();
+        monitor?.close?.();
+        for (const [name, handler] of signalHandlers) signalProcess.off(name, handler);
+        terminal.stdout.off?.("resize", applyResize);
+        terminal.stdin.off("data", onInput);
+        terminal.stdin.setRawMode?.(false);
+        terminal.stdin.pause();
+        resolveExit(signal ? 128 + signal : exitCode);
+      });
+    };
+    bindExit();
+
+    if (!options.notify || !detector) return;
+    const limitReader = LIMIT_SCREEN_READERS[options.provider];
+    const limits = limitReader
+      ? new LimitResumer(limitReader, { ...DEFAULT_LIMIT_RESUME, ...options.limitResume })
+      : undefined;
+    if (!monitor && !limits) return;
+    let activeMonitor = monitor;
+    let checking = false;
+    const watch = async (): Promise<void> => {
+      if (!activeMonitor) return;
+      // 前の確認が終わるまで、次の確認を始めない。
+      if (checking) return;
+      checking = true;
+      try {
+        const result = await activeMonitor.check();
+        if (!exited) {
+          if (result.versionUpdate) {
+            const { before, after } = result.versionUpdate;
+            const safe = (value: string): string => value.replace(/[^\w.+-]/gu, "");
+            updateNotices.push(
+              `[specdojo] specdojo ${safe(before)} → ${safe(after)}（同じ版番号ならビルド更新）。監視を更新しました。本文（agent の指示）は会話を始め直すまで古いままです。`,
+            );
+            restartPending ||= options.restartOnUpdate === true;
+          }
+          scheduler.observe(result, now());
+        }
+      } catch (error) {
+        if (exited) return;
+        // 通知と取り込みだけを止める。再開の合図は register を読まないため続ける。
+        fetcher?.close();
+        activeMonitor.close?.();
+        activeMonitor = undefined;
         terminal.stderr.write(
           `${LABEL} register watch failed: ${errorMessage(error)}; notifications stopped\n`,
         );
+      } finally {
+        checking = false;
       }
     };
+    let fetching = false;
+    const fetchRemote = async (): Promise<void> => {
+      if (!fetcher || !activeMonitor || fetching || exited) return;
+      fetching = true;
+      try {
+        const notice = await fetcher.fetch();
+        if (notice && !exited) terminal.stderr.write(`${LABEL} ${notice}\n`);
+      } finally {
+        fetching = false;
+      }
+    };
+    const startWatch = (): void => {
+      if (exited) return;
+      void watch();
+      timers.push(setInterval(() => void watch(), options.intervalMs));
+    };
+    const nextInjection = (): { text: string; resume: boolean; update?: boolean } | undefined => {
+      const resume = limits?.due(now());
+      if (resume) return { text: resume, resume: true };
+      if (limits?.holding()) return undefined;
+      if (updateNotices[0]) return { text: updateNotices[0], resume: false, update: true };
+      if (!activeMonitor || limits?.holding()) return undefined;
+      const notice = scheduler.due(now());
+      return notice ? { text: notice, resume: false } : undefined;
+    };
     const poll = (): void => {
-      if (exited || !scheduler.due(now())) {
+      const currentDetector = detector;
+      if (exited || restarting || !currentDetector) return;
+      limits?.observe(currentDetector.view(), now());
+      const injection = nextInjection();
+      if (!injection) {
         confirmedOnce = false;
         return;
       }
-      if (!detector.check(now()).idle) {
+      if (!currentDetector.check(now()).idle) {
         confirmedOnce = false;
         return;
       }
@@ -295,16 +429,33 @@ export async function runOrchestratorAttach(
         return;
       }
       confirmedOnce = false;
-      const notice = scheduler.due(now());
-      if (!notice) return;
-      pty.write(noticePaste(notice));
-      scheduler.markNotified();
+      if (restartPending && injection.update) {
+        restartPending = false;
+        restarting = true;
+        pty.kill("SIGTERM");
+        return;
+      }
+      pty.write(noticePaste(injection.text));
+      if (injection.update) {
+        updateNotices.shift();
+      } else if (injection.resume) {
+        limits?.markResumed(now());
+      } else {
+        scheduler.markNotified();
+        limits?.markSent();
+      }
+      const injectedPty = pty;
       setTimeout(() => {
-        if (!exited) pty.write("\r");
+        if (!exited && pty === injectedPty) pty.write("\r");
       }, options.enterDelayMs ?? 100);
     };
-    watch();
-    timers.push(setInterval(watch, options.intervalMs));
+    if (monitor && fetcher) {
+      // カーソルの無い初回に、すでにリモートにある項目を新しい変化と数えないよう、1 回取ってから確かめる。
+      void fetchRemote().then(startWatch);
+      timers.push(setInterval(() => void fetchRemote(), options.fetchIntervalMs));
+    } else if (monitor) {
+      startWatch();
+    }
     timers.push(setInterval(poll, options.pollMs ?? 500));
   });
 }
@@ -313,18 +464,70 @@ function cursorProjectKey(entry: RegisterChangesCursorProject): string {
   return `${entry.project_id}\n${entry.repository_key}`;
 }
 
+/** 通知する範囲。`requests` は依頼（受信箱の項目とほかの人の起票）だけ、`all` はすべての変化。 */
+export type NotifyMode = "requests" | "all";
+
+export function parseNotifyMode(value: string): NotifyMode {
+  if (value === "requests" || value === "all") return value;
+  throw new Error(`Invalid --notify: ${value}. Use requests or all`);
+}
+
+/** `--notify` を省いたときの範囲。統括の project（`coordinator.manages` を持つ）は `all`。 */
+export function defaultNotifyMode(config: SpecDojoConfig, projectId: string): NotifyMode {
+  return config.projects[projectId]?.coordinator?.manages?.length ? "all" : "requests";
+}
+
+type AttachProject = { rootDir: string; config: SpecDojoConfig; projectId: string };
+
+function resolveAttachProject(
+  projectOption: string | undefined,
+  env: NodeJS.ProcessEnv = process.env,
+): AttachProject {
+  const rootDir = specdojoRootDir();
+  const { config, configPath } = loadConfig(rootDir);
+  if (!config) throw new Error(`No config found: ${configPath}`);
+  return { rootDir, config, projectId: resolveOrchestratorProjectId(config, projectOption, env) };
+}
+
 /**
- * 監視の部品をラッパーの中から呼ぶ。カーソルを進めるのは `register changes` だけで、ここでは
+ * `createRegisterChangesMonitor` の確認を、中継とは別のプロセスで動かす。設定の誤りは、プロセスを
+ * 起動する前にここで投げる。`mode` を省くと、project の種類で決まる範囲になる。
+ */
+export function createRegisterChangesWatch(
+  projectOption: string | undefined,
+  execArgv?: string[],
+  mode?: NotifyMode,
+): AttachMonitor {
+  const { rootDir, config, projectId } = resolveAttachProject(projectOption);
+  const notifyMode = mode ?? defaultNotifyMode(config, projectId);
+  const unchecked =
+    notifyMode === "requests" ? projectsWithoutUserEmail(rootDir, config, projectId) : [];
+  const watch = createWatchProcess({ args: [notifyMode, projectId], execArgv });
+  return {
+    cursorPath: registerChangesCursorPath(rootDir, projectId),
+    ...(unchecked.length > 0 ? { startupNotice: missingUserEmailNotice(unchecked) } : {}),
+    check: () => watch.check(),
+    close: () => watch.close(),
+  };
+}
+
+/** `attach` が監視する project の register の専用ブランチを取る部品。`sync` が無効なら undefined。 */
+export function createAttachFetcher(projectOption: string | undefined): AttachFetcher | undefined {
+  const { rootDir, config, projectId } = resolveAttachProject(projectOption);
+  return createRegisterFetcher(rootDir, config, projectId);
+}
+
+/**
+ * 監視の部品を呼ぶ（監視のプロセスの中で動く）。カーソルを進めるのは `register changes` だけで、ここでは
  * カーソルに位置の無い project の今の位置だけを書き足す（初回は覚えるだけで数えない）。
  */
 export function createRegisterChangesMonitor(
   projectOption: string | undefined,
+  mode: NotifyMode,
   env: NodeJS.ProcessEnv = process.env,
 ): AttachMonitor {
-  const rootDir = specdojoRootDir();
-  const { config, configPath } = loadConfig(rootDir);
-  if (!config) throw new Error(`No config found: ${configPath}`);
-  const projectId = resolveOrchestratorProjectId(config, projectOption, env);
+  const { rootDir, config, projectId } = resolveAttachProject(projectOption, env);
+  const authors: RegisterAuthorCache = new Map();
   const cursorPath = registerChangesCursorPath(rootDir, projectId);
   const readCursor = (): RegisterChangesCursor | null => {
     try {
@@ -351,7 +554,9 @@ export function createRegisterChangesMonitor(
           acked_event_ids: fresh?.acked_event_ids ?? cursor?.acked_event_ids ?? [],
         });
       }
-      return computation.result;
+      return mode === "requests"
+        ? selectRegisterRequests({ rootDir, config, cursor, computation, authors })
+        : computation.result;
     },
   };
 }
@@ -366,13 +571,25 @@ export function parseAttachDuration(option: string, value: string): number {
   return Number(match[1]) * DURATION_UNITS[match[2]!]!;
 }
 
+/** `--fetch-interval` の値をミリ秒にする。`0` は取らないことを表す。 */
+export function parseFetchInterval(value: string): number {
+  if (/^0(?:ms|s|m|h)?$/u.test(value.trim())) return 0;
+  return parseAttachDuration("--fetch-interval", value);
+}
+
 export type OrchestratorAttachCommandOptions = {
   provider: string;
   project?: string;
   interval: string;
   coalesce: string;
-  /** commander の `--no-notify` は `notify: false` になる。 */
-  notify?: boolean;
+  fetchInterval: string;
+  /** commander の `--no-notify` は false、`--notify <値>` はその値になる。 */
+  notify?: string | false;
+  /** `--no-notify` と `--notify <値>` の両方を渡した。 */
+  notifyConflict?: boolean;
+  /** commander の `--no-resume-after-limit` は `resumeAfterLimit: false` になる。 */
+  resumeAfterLimit?: boolean;
+  restartOnUpdate?: boolean;
 };
 
 /** `specdojo orchestrator attach` の本体。TUI を起動する前の誤り（設定・引数）は 1。 */
@@ -384,12 +601,23 @@ export async function runOrchestratorAttachCommand(
   let options: AttachOptions;
   try {
     const provider = parseOrchestratorProvider(opts.provider);
+    if (opts.notifyConflict) {
+      throw new Error("--notify and --no-notify cannot be used together; give only one of them");
+    }
+    if (opts.restartOnUpdate && provider !== "claude" && provider !== "opencode") {
+      throw new Error("--restart-on-update requires claude or opencode (--continue support)");
+    }
+    const mode = typeof opts.notify === "string" ? parseNotifyMode(opts.notify) : undefined;
     options = {
       provider,
+      restartOnUpdate: opts.restartOnUpdate,
       notify: opts.notify !== false,
       intervalMs: parseAttachDuration("--interval", opts.interval),
       coalesceMs: parseAttachDuration("--coalesce", opts.coalesce),
-      createMonitor: () => createRegisterChangesMonitor(opts.project),
+      limitResume: { resume: opts.resumeAfterLimit !== false },
+      createMonitor: () => createRegisterChangesWatch(opts.project, undefined, mode),
+      fetchIntervalMs: parseFetchInterval(opts.fetchInterval),
+      createFetcher: () => createAttachFetcher(opts.project),
     };
     launch = resolveOrchestratorLaunch({ provider, providerArgs, project: opts.project });
   } catch (error) {

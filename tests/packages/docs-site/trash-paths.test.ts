@@ -22,6 +22,7 @@ describe("trashed documents on the docs site", () => {
   it.each([
     "docs/ja/product/trash/cdfd-action.md",
     "docs/ja/specdojo/trash/opd-sample.md",
+    "docs/ja/specdojo/trash/opr-sample.md",
     "docs/ja/projects/prj-0001/trash/generated/tml-index.md",
     "/ja/product/trash/cdfd-action",
   ])("treats %s as trashed", (path) => {

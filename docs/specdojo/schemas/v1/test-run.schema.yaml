@@ -1,0 +1,70 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+title: SpecDojo test run record
+description: What was run for one test report (suite, environment, code version, CI run), read by the CBT report (kind cbt-report).
+type: object
+additionalProperties: false
+required:
+  - format
+  - version
+  - suite
+  - environment
+  - commit
+  - dirty
+  - run_id
+  - attempt
+  - started_at
+  - report
+properties:
+  format:
+    const: specdojo-test-run
+  version:
+    const: 1
+  suite:
+    description: Suite name in the report config.
+    type: string
+    minLength: 1
+  environment:
+    type: string
+    minLength: 1
+  commit:
+    description: Full commit ID of the tested code. For smoke tests, the commit the deployed version points to.
+    type: string
+    pattern: "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"
+  dirty:
+    type: boolean
+  deployed_version:
+    description: Deployed version such as a tag. Used by smoke tests only.
+    type: [string, "null"]
+    minLength: 1
+  run_id:
+    description: CI run ID.
+    type: string
+    minLength: 1
+  attempt:
+    description: Attempt number of the CI run, starting at 1.
+    type: integer
+    minimum: 1
+  shard:
+    description: Shard as index/total (for example 2/4); null or absent when the run is not split.
+    type: [string, "null"]
+    pattern: "^[1-9][0-9]*/[1-9][0-9]*$"
+  started_at:
+    type: string
+    pattern: '^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$'
+  report:
+    type: object
+    additionalProperties: false
+    required: [path, format, sha256]
+    properties:
+      path:
+        description: Report file path, relative to the directory of this record.
+        type: string
+        pattern: '^(?!/)(?![A-Za-z]:)[^\\]+$'
+      format:
+        enum: [junit, playwright]
+      path_prefix:
+        description: Prefix added to test file paths in the report.
+        type: string
+      sha256:
+        type: string
+        pattern: "^[0-9a-f]{64}$"

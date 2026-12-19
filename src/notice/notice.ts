@@ -43,13 +43,40 @@ export type NoticeCondition = {
 
 export type NoticeConditionGroup = { all?: NoticeCondition[]; any?: NoticeCondition[] };
 
+/** `edit_config` の 1 つの操作（キーは project の設定の中の `.` 区切り）。 */
+export type NoticeConfigOperation =
+  | { move: { from: string; to: string } }
+  | { copy: { from: string; to: string } }
+  | { delete: string }
+  | { require_missing: { key: string; message: string } };
+
+/**
+ * 移行の 1 段（PJR-370Y）。流すのは `@specdojo/update` だけで、本体は示すだけ。
+ * 文字列の段は人が行う段（`manual`）として読む（後方互換）。
+ */
+export type NoticeStep =
+  | string
+  | {
+      when: "before_install" | "after_install";
+      version?: "installed" | "target";
+      description?: string;
+      run?: string[];
+      edit_config?: NoticeConfigOperation[];
+      manual?: string;
+    };
+
 export type Notice = {
   id: string;
   title: string;
   versions: { min: string; below?: string };
+  /**
+   * 古い版のうちに済ませる移行（PJR-YZEV）。`specdojo update` は、この印のあるお知らせが
+   * 上げる先の版で範囲に入り、利用リポジトリに当てはまるとき、新しい版を入れる前に止まる。
+   */
+  before_update?: boolean;
   applies_when: NoticeConditionGroup;
   summary: string;
-  steps: string[];
+  steps: NoticeStep[];
   verification: string[];
   todo: {
     title: string;
@@ -413,6 +440,86 @@ export function formatPendingNotices(evaluations: readonly NoticeEvaluation[]): 
   return `${lines.join("\n")}\n`;
 }
 
+/** `specdojo update` を入れる前に止める、古い版のうちに済ませる移行。 */
+export type BeforeUpdateNotice = { project: NoticeProject; notice: Notice };
+
+/**
+ * `before_update` のお知らせのうち、今の版では範囲の外で上げる先の版で範囲に入り、project に
+ * 当てはまるものを返す（PJR-YZEV）。起票済みでも、当てはまる（移行を終えていない）うちは返す。
+ * 今の版で既に範囲に入るお知らせは、上げる前に止めても直らないため返さない。
+ */
+export function beforeUpdateNotices(
+  notices: readonly Notice[],
+  projects: readonly NoticeProject[],
+  currentVersion: string,
+  targetVersion: string,
+): BeforeUpdateNotice[] {
+  const found: BeforeUpdateNotice[] = [];
+  for (const project of projects) {
+    for (const notice of notices) {
+      if (!notice.before_update) continue;
+      if (!noticeVersionApplies(notice, targetVersion)) continue;
+      if (noticeVersionApplies(notice, currentVersion)) continue;
+      if (noticeConditionsApply(notice, project)) found.push({ project, notice });
+    }
+  }
+  return found;
+}
+
+/** update が止まるときに示す、移行の手順と確かめ方。無ければ空文字。 */
+export function formatBeforeUpdateNotices(
+  found: readonly BeforeUpdateNotice[],
+  currentVersion: string,
+  targetVersion: string,
+): string {
+  if (found.length === 0) return "";
+  const lines = [
+    `Migrations to finish with specdojo ${currentVersion} before installing ${targetVersion}:`,
+  ];
+  for (const { project, notice } of found) {
+    const expand = (text: string) => singleLine(expandForDisplay(text, project));
+    lines.push("", `== ${project.projectId}: ${notice.id} — ${expand(notice.title)}`);
+    lines.push(expand(notice.summary));
+    lines.push("Steps:");
+    notice.steps.forEach((step, index) =>
+      lines.push(`  ${index + 1}. ${expand(noticeStepText(step))}`),
+    );
+    lines.push("Verify:");
+    for (const line of notice.verification) lines.push(`  - ${expand(line)}`);
+  }
+  return `${lines.join("\n")}\n`;
+}
+
+const STEP_PHASE_LABEL: Record<"before_install" | "after_install", string> = {
+  before_install: "入れる前・今の版",
+  after_install: "入れた後・新しい版",
+};
+
+function configOperationText(operation: NoticeConfigOperation): string {
+  if ("move" in operation) return `\`${operation.move.from}\` → \`${operation.move.to}\``;
+  if ("copy" in operation) return `\`${operation.copy.from}\` を \`${operation.copy.to}\` へ写す`;
+  if ("delete" in operation) return `\`${operation.delete}\` を消す`;
+  return `\`${operation.require_missing.key}\` があれば止まる`;
+}
+
+/**
+ * 段を示す文にする（PJR-370Y）。文字列の段はそのまま、`run` は流すコマンド、`edit_config` は
+ * 設定の書き換え、`manual` は人が行うことを、流す時を添えて返す。置き換え（`{project_id}` など）は
+ * 呼び出し側で行う。
+ */
+export function noticeStepText(step: NoticeStep): string {
+  if (typeof step === "string") return step;
+  const phase = STEP_PHASE_LABEL[step.when];
+  const description = step.description ? `${step.description} ` : "";
+  if (step.run) {
+    return `[${phase}] ${description}\`npx specdojo ${step.run.join(" ")}\` を流す。`;
+  }
+  if (step.edit_config) {
+    return `[設定の書き換え] ${description}（\`.specdojo/specdojo.config.json\` の project の設定: ${step.edit_config.map(configOperationText).join("、")}）`;
+  }
+  return `[${step.when === "before_install" ? "入れる前" : "入れた後"}・人が行う] ${step.manual ?? ""}`;
+}
+
 function tableCell(text: string): string {
   return text.replace(/\s+/gu, " ").trim().replaceAll("|", "\\|");
 }
@@ -432,7 +539,7 @@ export function noticeBatchItem(
     (line) => `- ${singleLine(expand(line))}`,
   );
   const rows = notice.steps.map(
-    (step, index) => `| ${index + 1} | ${tableCell(expand(step))} | - | open | - |`,
+    (step, index) => `| ${index + 1} | ${tableCell(expand(noticeStepText(step)))} | - | open | - |`,
   );
   return {
     type: "todo",

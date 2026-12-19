@@ -14,6 +14,7 @@ Orchestrator Operation Guide
 **対象読者**
 
 - `specdojo` のプロジェクト実行管理（登録・計画・実行・状況確認）を、CLI を直接叩く代わりに対話で進めたい利用者
+- オーケストレーターの指示本文・skill の配布原本を変更する SpecDojo 本体の保守者（`設定ファイルの構成` だけが対象）
 
 **この文書で分かること**
 
@@ -22,7 +23,7 @@ Orchestrator Operation Guide
 **次に読む文書**
 
 - タスク実行の運用は [[specdojo:exec-operation-guide|exec運用ガイド]]、登録簿の運用は [[specdojo:register-operation-guide|登録簿運用ガイド]]、コマンド詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
-- 夜間・見張りの運用（`orchestrator night`・`watch-*` など）は [[specdojo:register-operation-guide|登録簿運用ガイド]] と [[specdojo:command-reference|コマンドリファレンス]] を参照してください。
+- 夜間の運用（`orchestrator night`）は [[specdojo:register-operation-guide|登録簿運用ガイド]]、見張りの運用（`watch-*`）は [[specdojo:exec-watch-guide|実行の見張りガイド]] を参照してください。
 
 ## 1. オーケストレーターの位置づけ
 
@@ -41,28 +42,20 @@ CLI を直接操作する場合の代表フローは [[specdojo:waza-guide|技�
 
 ## 2. 起動方法
 
-`package.json` に、対話起動用の npm スクリプトを `orch:` 接頭辞で用意しています。Claude Code / Codex はモデル別に用意し、`:work` 付きは固定 worktree で起動します。
+最初に `利用リポジトリへ設定を配置する` の手順で、provider の設定と npm script を配置してください。配置すると、選んだ provider に応じて `package.json` に次の npm script が加わります。
 
-| スクリプト          | CLI・モデル            | worktree                                        |
-| ------------------- | ---------------------- | ----------------------------------------------- |
-| `orch:sonnet`       | Claude Code / `sonnet` | なし                                            |
-| `orch:sonnet:work`  | Claude Code / `sonnet` | `../worktrees/claude-work`（無ければ自動作成）  |
-| `orch:opus`         | Claude Code / `opus`   | なし                                            |
-| `orch:opus:work`    | Claude Code / `opus`   | `../worktrees/claude-work`（無ければ自動作成）  |
-| `orch:luna`         | Codex / `gpt-6-luna`   | なし                                            |
-| `orch:luna:work`    | Codex / `gpt-6-luna`   | `../worktrees/codex-work`（無ければ自動作成）   |
-| `orch:sol`          | Codex / `gpt-6.1-sol`  | なし                                            |
-| `orch:sol:work`     | Codex / `gpt-6.1-sol`  | `../worktrees/codex-work`（無ければ自動作成）   |
-| `orch:copilot`      | GitHub Copilot         | なし                                            |
-| `orch:copilot:work` | GitHub Copilot         | `../worktrees/copilot-work`（無ければ自動作成） |
-| `orch:qwen`         | OpenCode / Qwen 3.8    | なし                                            |
-| `orch:qwen:work`    | OpenCode / Qwen 3.8    | `../worktrees/qwen-work`（無ければ自動作成）    |
-| `orch:gemma`        | OpenCode / Gemma 4     | なし                                            |
-| `orch:gemma:work`   | OpenCode / Gemma 4     | `../worktrees/gemma-work`（無ければ自動作成）   |
+| スクリプト      | CLI            | モデル                          |
+| --------------- | -------------- | ------------------------------- |
+| `orch:sonnet`   | Claude Code    | `sonnet`                        |
+| `orch:opus`     | Claude Code    | `opus`                          |
+| `orch:luna`     | Codex          | `gpt-6-luna`                    |
+| `orch:sol`      | Codex          | `gpt-6.1-sol`                   |
+| `orch:agy`      | Antigravity    | `gemini-pro-orchestrator`       |
+| `orch:agy-neon` | Antigravity    | `gemini-pro-orchestrator-neon`  |
+| `orch:opencode` | OpenCode       | 配置した agent の定義の `model` |
+| `orch:copilot`  | GitHub Copilot | 起動コマンドでは指定しない      |
 
-`specdojo init` と `config scaffold` が利用者の `package.json` へ追加するスクリプトは、Claude Code が `orch:opus`・`orch:sonnet`、Codex が `orch:sol`（`gpt-6.1-sol`）・`orch:luna`（`gpt-6-luna`）、Antigravity が `orch:agy`（`gemini-pro-orchestrator`）・`orch:agy-neon`（`gemini-pro-orchestrator-neon`）、OpenCode が `orch:opencode` です。Codex と Antigravity のスクリプトは、名前に対応するモデルを起動コマンドで明示します。
-
-0.4.0 以前に作った `orch:codex` は自動では削除・上書きされません。`config scaffold --provider codex` を再実行して新しいスクリプトを追加し、新しい名前で起動できることを確認してから、旧スクリプトを `package.json` から削除してください。
+旧版が作った `orch:codex`（0.4.0 以前）と `orch:terra`（0.4.5 以前。後継は `orch:luna`）は、自動では削除・上書きされません。`config scaffold --provider codex` を再実行して新しいスクリプトを追加し、新しい名前で起動できることを確認してから、旧スクリプトを `package.json` から削除してください。既存の `orch:sol` のモデルの直し方は [[specdojo:exec-config-guide|exec設定ガイド]] の「agent の名簿の 2 段構成と移行」を参照してください。
 
 用途に応じて使い分けます。
 
@@ -72,16 +65,15 @@ npm run orch:sonnet
 
 # 込み入った判断が必要なときは frontier モデル
 npm run orch:opus
-
-# 変更を隔離したいときは worktree で起動
-npm run orch:sonnet:work
 ```
 
 frontier モデルは Claude Code が `opus`、Codex が `gpt-6.1-sol` に対応します。通常運用はそれぞれ既定の `sonnet` / `gpt-6-luna` を使います。
 
-worktree 付きは、全 CLI で `tools/worktree/open-agent-worktree.sh` を通して固定名の worktree を使い、そこから `specdojo orchestrator launch` を起動します。無ければ起動時に作成します。ブランチは `worktree/<name>`、配置は `../worktrees/<name>` です。既存 worktree のブランチが一致しない場合は agent を起動しません。Claude Code の `--worktree` はブランチ名と配置を他の CLI に揃えられないため使用しません。
+登録簿の変化を対話中に知らせてほしい場合は、`specdojo orchestrator launch` の代わりに `specdojo orchestrator attach`（experimental）で起動します。通常の project では、ほかの project とほかの人からの起票だけを知らせます。自分の記帳や、ほかの人の着手・完了も知らせてほしいときは `--notify all` を付けます。ほかの人の起票は、手元の Git の `user.email` と commit の作成者のメールを比べて見分けるため、`user.email` を設定しておいてください。登録簿の `sync` が有効なら、専用ブランチを 5 分ごとにリモートから取ります。引数と通知の内容は [[specdojo:command-reference|CLIコマンドリファレンス]] の `orchestrator` を参照してください。
 
-固定 worktree から起動しても、project 設定と `repos[].path` は主 worktree を基準に解決します。provider の作業ディレクトリは固定 worktree のままです。この受け渡しに使う内部用の `SPECDOJO_ORCHESTRATOR_CONFIG_ROOT` は provider 起動前に除去されるため、対話中に実行する別の `specdojo` コマンドへは引き継がれません。
+`claude` を `attach` で起動すると、利用上限のリセットの後も止まったままのときに、再開の合図が 1 行入ります。Claude Code の標準の自動継続が先に働けば、合図は入りません。合図は承認ではなく、オーケストレーターが続けてよいのは承認済みの作業だけです。push・リリースなどは、今までどおり利用者の承認を待ちます。席を外している間に利用枠を使わせたくないときは `--no-resume-after-limit` を付けます。標準の自動継続は別の設定のため、Claude Code の側で止めてください。
+
+固定名の worktree を作って起動する `tools/worktree/open-agent-worktree.sh` は SpecDojo 本体（specdojo-cli）のリポジトリにだけあり、npm package には含まれません。このスクリプトで起動した場合も、project 設定と `repos[].path` は主 worktree を基準に解決します。主 worktree の解決の仕組みだけは [[sysd-orchestrator-agent-settings|SpecDojo オーケストレーターエージェント設定]] の `npm スクリプト` を参照してください。スクリプト名とモデルは、上の表を正とします。
 
 v0.10.0 から、読むだけのコードや文書は `specdojo.config.json` のトップレベルの `references` に、例として `"references": { "library": { "path": "../shared-library" } }` のように宣言します。マシンごとの置き場は `specdojo.local.config.json` の同じ別名の `path` で差し替えられ、local だけの別名も追加できます。`specdojo config show` で解決したパスと `read-only` 表示を確かめてから起動してください。参照先のパスも主 worktree が基準です。
 
@@ -89,15 +81,27 @@ v0.10.0 から、読むだけのコードや文書は `specdojo.config.json` の
 
 ### 2.1. 利用リポジトリへ設定を配置する
 
-npm package から利用する場合は、起動前に provider の設定と npm script を利用リポジトリへ配置します。
+次のコマンドで、provider の設定と npm script を利用リポジトリへ配置します。`specdojo init` で provider を選んだ場合は配置済みです。
 
 ```bash
 npx specdojo config scaffold --provider <name>
 ```
 
+オーケストレーターの設定は、provider ごとに次の場所へ置かれます。既にあるファイルは `--force` を付けない限り上書きしません。
+
+| provider      | 指示本文・agent の定義                                                                                       | 権限・接続の設定                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `claude`      | `.claude/agents/specdojo-orchestrator.md`                                                                    | `.specdojo/claude/settings.orchestrator.json`                                      |
+| `codex`       | `.specdojo/codex/orchestrator.md`（`orch:*` が起動時に渡す指示）、`.codex/agents/specdojo-orchestrator.toml` | `.codex/rules/specdojo.rules`（役割共通のコマンドの規則）                          |
+| `opencode`    | `.opencode/agents/specdojo-orchestrator.md`                                                                  | 権限は agent の定義の `permission`。接続とモデルはリポジトリ直下の `opencode.json` |
+| `antigravity` | `.specdojo/antigravity/orchestrator.md`（`orch:*` が起動時に渡す指示）                                       | `.specdojo/antigravity/settings.orchestrator.json`                                 |
+| `copilot`     | `.github/agents/specdojo-orchestrator.md`                                                                    | オーケストレーター専用の設定ファイルは置かない                                     |
+
+executor・reporter 用を含む配布内容の全体と、オーケストレーターが読む skill の置き場は [[specdojo:exec-config-guide|exec設定ガイド]] の「provider 設定の配布と scaffold」を参照してください。
+
 scaffold が追加する `orch:*` は `specdojo orchestrator launch` を経由します。起動時に対象 project の `repos` を解決し、宣言済みのプロダクトリポジトリ本体だけを provider の追加ルートとして許可します。`repos` が無い場合の provider コマンドは従来どおりです。npm script に追加引数を渡す場合は `npm run orch:<name> -- <引数>` とし、その引数は provider CLI へそのまま渡されます。
 
-OpenCode は起動引数に追加ルートの指定を持たないため、選択した orchestrator agent の `permission.external_directory` を実行時の inline config で上書きします。全外部ディレクトリを拒否してから宣言済みルートだけを許可し、同じルートの `permission.edit` も許可します。`edit` は起動場所からの相対パスで照合されるため、相対パスのパターンで渡します。設定ファイル自体は変更しません。
+OpenCode でも、起動時に宣言済みルートだけを許可し、設定ファイルは変更しません。許可の渡し方は [[specdojo:command-reference|CLIコマンドリファレンス]] の `orchestrator` を参照してください。
 
 分離環境が必要な場合は、追加の任意手順として `devcontainer scaffold` を利用できます。既存の `.devcontainer/` は上書きされず、provider の設定ディレクトリは名前付きボリュームへ保存されます。詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] の `devcontainer` を参照してください。
 
@@ -117,13 +121,13 @@ VS Code の各種 AI 拡張機能からオーケストレーターを利用す�
   ```
 
 - **Codex 拡張**:
-  Codex の VS Code 拡張（`Codex – OpenAI's coding agent`）で名前付きの agent の定義を選ぶ仕組みは、公式の文書では確かめられていません（2026-10 時点で未確認）。そのため、会話開始時に SSOT である `.agents/specdojo-orchestrator.agent.md` の本文を最初の指示（プロンプト）として渡して対話を開始します。
+  Codex の VS Code 拡張（`Codex – OpenAI's coding agent`）で名前付きの agent の定義を選ぶ仕組みは、公式の文書では確かめられていません（2026-10 時点で未確認）。そのため、会話開始時に、`config scaffold --provider codex` が配置する `.specdojo/codex/orchestrator.md` の本文を最初の指示（プロンプト）として渡して対話を開始します。
 
 ### 2.3. Antigravity（agy）を起動する
 
-[Antigravity の FAQ](https://antigravity.google/docs/faq)（2026-12-04 確認）は、利用者自身のログインで改変していない公式 CLI の `agy -p` を使い、別の harness から tool・subagent として呼ぶことを認めています。資格情報・利用権の第三者ソフト内での直接利用、runtime の改変・迂回、外部 agent loop 向けの生のモデル proxy 化、利用権の共有・プール・転売は禁止されています。
+[Antigravity の FAQ](https://antigravity.google/docs/faq)（2026-12-04 確認）に従い、改変していない公式 CLI を、利用者自身のログインで使ってください。認められる使い方と禁止事項の要約は [[sysd-antigravity-agent-settings|Antigravity CLI エージェント設定]] にあります。
 
-利用者が公式 CLI でログインした後、リポジトリ内の設定を生成して起動します。
+agy 1.4.12 以上と、同じ版の `specdojo` が PATH に必要です。利用者が公式 CLI でログインした後、リポジトリ内の設定を生成して起動します。
 
 ```bash
 npx specdojo config scaffold --provider antigravity --dry-run
@@ -138,7 +142,13 @@ specdojo orchestrator launch --provider antigravity -- --model gemini-pro-orches
 
 非対話の executor / reporter は `specdojo agent launch --provider antigravity --role <edit|review|report> -- <agy 引数>` を使います。`init --provider antigravity --exec` は対応する member と command template も作ります。`devcontainer scaffold --provider antigravity` は公式 CLI の導入と設定の永続化を用意します。モデルは利用者自身の `agy models` で確認してください。
 
-`--global` は復元しません。user-level 設定が必要な場合は `templates/antigravity/README.md` の手動手順に従います。旧 `--dangerously-skip-permissions` と直接起動の script、および旧名の `orch:flash`・`orch:argon` は上記へ移行します。scaffold は既存 npm script を上書き・削除しないため、再実行で追加された `orch:agy`・`orch:agy-neon` の起動を確認してから旧 script を手動削除してください。
+user-level（全リポジトリ共通）の設定を生成する `--global` には対応していません。必要な場合は `node_modules/specdojo/templates/antigravity/README.md` の手動手順に従います。
+
+旧版の npm script（`agy` を直接起動するもの、`--dangerously-skip-permissions` を付けたもの、旧名の `orch:flash`・`orch:argon`）を使っている場合は、次の順に移行します。scaffold は既存の npm script を上書き・削除しません。
+
+1. `config scaffold --provider antigravity` を再実行し、`orch:agy`・`orch:agy-neon` を追加します。
+2. 追加されたスクリプトで起動できることを確かめます。
+3. 旧スクリプトを `package.json` から手で削除します。
 
 既存設定との配列マージ・優先順位、shell 経由の拒否範囲は実機で確認が必要です。無害なファイルによる役割別の検証手順と制約は [[sysd-antigravity-agent-settings|Antigravity CLI エージェント設定]] に従います。
 
@@ -148,37 +158,39 @@ specdojo orchestrator launch --provider antigravity -- --model gemini-pro-orches
 
 1. 要望から「対象プロジェクト」「やりたいこと（登録・計画・実行・状況確認）」を特定します。曖昧な場合は質問で絞り込みます。
 2. 対応する `specdojo` サブコマンドと引数へマッピングします。必要なら該当コマンドの `--help` を先に確認します。
-3. 実行予定のコマンドを、目的と影響範囲（生成・更新されるファイル）とともに提示します。
-4. 状態を変える操作は承認を得てから実行します。影響が大きい場合は、先に `--dry-run` を提案します。
+3. 何をするか、中身、影響（変わるファイルと commit の先）を日本語で示します。コマンドは既定では見せず、利用者が求めたときや、うまく動かなかったときに示します。
+4. 状態を変える操作（起票・close・`exec run` など）は承認を得てから実行します。影響が大きい場合は、先に `--dry-run` を提案します。
 5. 実行後は結果（生成物・イベント・次の作業）を要約し、必要なら検証コマンド（`specdojo exec validate` など）を案内・実行します。
 
 読み取り・状況確認のみのコマンド（`--help` / `list` / `status` / `where` / `validate` / `--dry-run`）は、説明の上でそのまま実行します。
 
-対象 project は、`--project <id>` → 環境変数 `SPECDOJO_PROJECT` → `specdojo.config.json` の `current_project` → `projects` 先頭、の順で解決します（[[specdojo:waza-guide|技の全体ガイド]] の `プロジェクト解決順序` を参照）。会話で対象を特定できない場合は確認します。
+「推奨で」「進めて」のように方針を任せた場合は、任された範囲（起票、`exec run`、完了条件を確かめた項目の close など）を毎回の承認なしに続けて行い、まとめて報告します。push・リリース・外部の設定・保護された設定・手順の例外・履歴の書き換え・推奨が好みに依る判断は、任せた場合も承認を求めます。
+
+対象 project の決まり方は [[specdojo:waza-guide|技の全体ガイド]] の `プロジェクト解決順序` を参照してください。会話で対象を特定できない場合は確認します。
 
 ### 3.1. plan モードと register の使い分け
 
 Claude Code などの AI ツールが備える plan モード（計画モード）と、`specdojo` のプロジェクト登録簿（register）は、目的とライフサイクルが異なります。オーケストレーターとの対話では、両者の役割を理解して適切に使い分けることが重要です。
 
-#### plan モードと register の性質の違い
+#### 3.1.1. plan モードと register の性質の違い
 
-Claude Code の plan モードで作成される plan は、会話の中でアイデアを整理し、作業手順の当たりをつけるための「使い捨ての下書き（ドラフト）」です。既定では `~/.claude/plans/` 配下にランダムな名前で保存され、古いファイルは一定期間（約 30 日）で自動削除される一時的な性質を持ちます（Claude Code では `plansDirectory` 設定で保存先を変更できます）。これは Claude Code に限らず、他の AI ツール（Codex、OpenCode など）が提供する一時的な plan 機能や計画モードにも共通する特徴です。
+plan モードで作成される plan は、会話の中でアイデアを整理し、作業手順の当たりをつけるための「使い捨ての下書き（ドラフト）」です。Claude Code では既定で `~/.claude/plans/` 配下に保存され、`plansDirectory` 設定で保存先を変更できます。Codex や OpenCode など、他の AI ツールの計画モードも同じ位置づけです。
 
-一方、`specdojo` のプロジェクト登録簿（register）は、プロジェクト進行中の意思決定、課題、作業を体系的に記録・追跡する「リポジトリの正本台帳」です（詳細は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください）。
+一方、register は、プロジェクト進行中の意思決定、課題、作業を体系的に記録・追跡する「リポジトリの正本台帳」です（詳細は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください）。
 
 両者の違いを次の観点で対比します。
 
-| 観点                      | plan モードの plan（会話の下書き）                                 | プロジェクト登録簿（register）                                                                                                                                                              |
-| :------------------------ | :----------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **識別**                  | ランダムな名前（UUID 等）。会話外や後からの参照は困難              | `PJR-<id>` の恒久的な ID。コミットログや他文書から `Refs:` で追跡可能                                                                                                                       |
-| **種類**                  | 種別の区別なし（Markdown の自由記述）                              | 明確な種別区分（`decision`・`todo`・`issue`・`question`・`risk`・`note` など）                                                                                                              |
-| **状態の遷移とイベント**  | 状態管理なし（会話終了や時間経過とともに消去）                     | 明示的な状態遷移（`open` → `in-progress` → `review` → `done` / `decided` 等。詳細は [[specdojo:register-operation-guide\|登録簿運用ガイド]]）と `events/pjr-<id>.yaml` による変更履歴の追跡 |
-| **exec・commit との接続** | exec の plan / result や Git コミットとの体系的な紐付けなし        | `specdojo exec` の plan / result への接続（[[specdojo:exec-operation-guide\|exec運用ガイド]] 参照）、統合コミットとの紐付け                                                                 |
-| **意思決定の記録**        | 決定内容や合意の経緯が会話ログに埋もれて散逸する                   | `decision` による決定者・決定日・承認方式（合意・レビュー・委任等）の確実な記録                                                                                                             |
-| **履歴の永続性**          | 既定で一時ディレクトリに保存され、一定期間（約 30 日）で削除される | リポジトリ内の個票（`pjr-<id>-<topic>.md`）として Git 履歴とともに永続管理                                                                                                                  |
-| **一覧での見渡し**        | 会話横断での俯瞰や残課題の一覧化は困難                             | 生成される一覧（`generated/pjr-index.md`）や派生ビューにより、全体の状況や残課題を一覧で見渡し可能                                                                                          |
+| 観点                      | plan モードの plan（会話の下書き）                          | プロジェクト登録簿（register）                                                                                                                                                              |
+| :------------------------ | :---------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **識別**                  | ランダムな名前（UUID 等）。会話外や後からの参照は困難       | `PJR-<id>` の恒久的な ID。コミットログや他文書から `Refs:` で追跡可能                                                                                                                       |
+| **種類**                  | 種別の区別なし（Markdown の自由記述）                       | 明確な種別区分（`decision`・`todo`・`issue`・`question`・`risk`・`note` など）                                                                                                              |
+| **状態の遷移とイベント**  | 状態管理なし                                                | 明示的な状態遷移（`open` → `in-progress` → `review` → `done` / `decided` 等。詳細は [[specdojo:register-operation-guide\|登録簿運用ガイド]]）と `events/pjr-<id>.yaml` による変更履歴の追跡 |
+| **exec・commit との接続** | exec の plan / result や Git コミットとの体系的な紐付けなし | `specdojo exec` の plan / result への接続（[[specdojo:exec-operation-guide\|exec運用ガイド]] 参照）、統合コミットとの紐付け                                                                 |
+| **意思決定の記録**        | 決定内容や合意の経緯が会話ログに埋もれて散逸する            | `decision` による決定者・決定日・承認方式（合意・レビュー・委任等）の確実な記録                                                                                                             |
+| **履歴の永続性**          | 一定期間（Claude Code の既定は約 30 日）で自動削除される    | リポジトリ内の個票（`pjr-<id>-<topic>.md`）として Git 履歴とともに永続管理                                                                                                                  |
+| **一覧での見渡し**        | 会話横断での俯瞰や残課題の一覧化は困難                      | 生成される一覧（`generated/pjr-index.md`）や派生ビューにより、全体の状況や残課題を一覧で見渡し可能                                                                                          |
 
-#### 運用の流れ
+#### 3.1.2. 運用の流れ
 
 オーケストレーターと対話しながら進める場合、次のように plan モードから register へ情報を昇格させる運用を推奨します。
 
@@ -189,34 +201,27 @@ Claude Code の plan モードで作成される plan は、会話の中でア�
 
 ## 4. 安全と権限
 
-オーケストレーターは、状態やファイルを変える操作を承認なしに実行しません。CLI 側の権限機構でも同じ方針を多重に担保します。
+状態やファイルを変える操作の承認は `対話の進め方` に従い、CLI 側の権限機構でも多重に担保します。
 
-- 破壊的変更や直接の `git push` は行いません。`git commit` は明示的に依頼した場合のみ行います。
+- 破壊的変更や直接の `git push` は行いません。
+- `git commit` は、register の状態遷移や worktree の統合など runner 相当の記帳なら承認なしに行います。自分で書いた変更（実装・設定・規範文書など）は、対象ファイルと commit メッセージを示し、承認を得てから commit します。任された範囲の小さな直しは、feature ブランチへ聞かずに commit して報告します。`main` では commit しません。
 - 認証情報・秘密鍵・`.env` / `secrets/` は読み込みません。
 - 会話で確定していないプロジェクト事実（担当・期日・結論など）を勝手に埋めません。
 - Codex は `approval_policy` により状態変更時に承認を求めます。OpenCode は読み取り系の `specdojo` のみ許可し、その他の `specdojo` 実行は都度確認します。
 
-影響の大きい操作（`specdojo exec run` など、エージェントを起動して成果物を生成・更新するもの）は、対象と実行範囲を提示して承認を得てから実行します。
+push の入口は `npx specdojo guarded-push --project <id> [--repo <name>] [--branch <branch>] [--remote <name>]` です。まず同じ引数に `--dry-run` を付けてブランチ・remote・commit の範囲と件数を提示し、その送信ごとに承認を得て通常実行します。承認後にブランチの先端や送信先・範囲が変わった場合は、表示と承認をやり直します。`git push` の deny と executor・reporter の禁止は維持します。
 
-push の入口は `npx specdojo guarded-push --project <id> [--repo <name>] [--branch <branch>] [--remote <name>]` です。オーケストレーターが使うには、利用者の承認のもと指示本文と各環境の権限設定を更新し、この入口だけを毎回の承認対象にします。`git push` の deny と executor・reporter の禁止は維持します。反映前は従来どおり push を利用者へ引き渡してください。
+送れるブランチの範囲は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の `対話型オーケストレーターの push の範囲` を、引数と検査の詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] の `guarded-push（範囲を守る push）` を参照してください。
 
-反映後は、まず同じ引数に `--dry-run` を付けてブランチ・remote・commit の範囲と件数を提示し、その送信ごとに承認を得て通常実行します。対象は project の統合ブランチ（`develop` または `project/<id>/develop`）と `feature/<id>/*`、`--repo` で宣言したプロダクトリポジトリを指したときはその統合ブランチ・`feature/<id>/*`・`feature/<topic>`・`hotfix/*` と、宣言した公開用のブランチ（`repos[].preview_branch`、統合ブランチの先端を fast-forward で送る）だけです（[[specdojo:git-branching-standard|Git ブランチ運用標準]] の「対話型オーケストレーターの push の範囲」）。承認後にブランチの先端や送信先・範囲が変わった場合は、表示と承認をやり直します。force・タグ・main・同期専用ブランチをこの入口で送ることはできません。同期専用ブランチは従来どおり `register branch-push` などに任せます。検査時の fetch、排他、環境変数による拒否の境界は [[specdojo:command-reference|コマンドリファレンス]] の guarded-push 節を参照してください。
+現在の指示本文と、Claude Code・Codex・OpenCode・Antigravity の配布設定は、プロジェクトリポジトリの push と、`--repo` を付けるプロダクトリポジトリの push の両方で、この入口に対応済みです。対応前の設定を使い続けている既存リポジトリに限り、利用者の承認のもと指示本文と権限設定を更新するまで、push を利用者へ引き渡してください。
 
 他の agent が claim したまま停止した task は、`exec release --by specdojo-orchestrator --force` で戻せます。CLI が claim の runner PID の終了を確認し、現在の project の run lock を検査してから解除します。動作中または判定不能の場合は拒否理由に従い、人の `--force` に引き継ぎます。`--by` に人の名前を代用しません。`--reset-worktree` と `--all-blocked` は、引き続き利用者の承認を得てから使います。判定情報のない旧 claim などの制約は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
 
 ## 5. 設定ファイルの構成
 
-指示本文（システムプロンプト）の正本を1ファイルに集約し、各 agent CLI の設定はその本文を埋め込む薄いラッパーとしています。環境ごとの設定形式は非互換のため、単一のネイティブ設定ファイルを共有することはできません。リポジトリ内で使うラッパーと `config scaffold` の provider テンプレートに加え、利用者が agy を直接起動するための配布本文も同じ正本から生成します。
+この章は SpecDojo 本体（specdojo-cli）の保守者向けです。パスとコマンドは specdojo-cli のリポジトリのもので、利用リポジトリでの操作には要りません。
 
-| 役割               | パス                                       |
-| ------------------ | ------------------------------------------ |
-| 本文の正本（SSOT） | `.agents/specdojo-orchestrator.agent.md`   |
-| Claude Code        | `.claude/agents/specdojo-orchestrator.md`  |
-| GitHub Copilot     | `.github/agents/specdojo-orchestrator.md`  |
-| Codex              | `.codex/agents/specdojo-orchestrator.toml` |
-| OpenCode / Qwen    | `.opencode/agents/qwen-orchestrator.md`    |
-| OpenCode / Gemma   | `.opencode/agents/gemma-orchestrator.md`   |
-| Antigravity（agy） | `templates/antigravity/orchestrator.md`    |
+指示本文（システムプロンプト）の正本を1ファイルに集約し、各 agent CLI の設定はその本文を埋め込む薄いラッパーとしています。環境ごとの設定形式は非互換のため、単一のネイティブ設定ファイルを共有することはできません。リポジトリ内で使うラッパーと `config scaffold` の provider テンプレートに加え、利用者が agy を直接起動するための配布本文も同じ正本から生成します。正本と各ラッパーのパスは [[sysd-orchestrator-agent-settings|SpecDojo オーケストレーターエージェント設定]] の `設定ファイル構成` を参照してください。
 
 本文を変更する場合は、次の手順で全環境を同期します。
 

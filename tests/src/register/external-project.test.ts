@@ -383,7 +383,26 @@ describe("delegateExternalRegisterAdd preconditions", () => {
     expect(run).not.toHaveBeenCalled();
   });
 
-  it("requires a sync-capable target CLI when the external project enables register_sync", () => {
+  it("requires a sync-capable target CLI when the external project enables sync", () => {
+    const source = createFixture();
+    const target = join(source, "../target");
+    mkdirSync(join(target, ".specdojo"), { recursive: true });
+    writeFileSync(
+      join(target, ".specdojo/specdojo.config.json"),
+      JSON.stringify({
+        version: 1,
+        projects: { target: { sync: { enabled: true } } },
+      }),
+    );
+    const oldRun = successfulRun("0.9.2");
+    expect(() => delegateExternalRegisterAdd(baseOptions, oldRun)).toThrow("0.10.0 or newer");
+    expect(oldRun).toHaveBeenCalledTimes(1);
+    const currentRun = successfulRun("0.10.0");
+    expect(delegateExternalRegisterAdd(baseOptions, currentRun)).toBe(true);
+    expect(currentRun).toHaveBeenCalledTimes(2);
+  });
+
+  it("stops with the migration guidance when the external project still sets register_sync", () => {
     const source = createFixture();
     const target = join(source, "../target");
     mkdirSync(join(target, ".specdojo"), { recursive: true });
@@ -394,12 +413,10 @@ describe("delegateExternalRegisterAdd preconditions", () => {
         projects: { target: { register_sync: { enabled: true } } },
       }),
     );
-    const oldRun = successfulRun("0.9.2");
-    expect(() => delegateExternalRegisterAdd(baseOptions, oldRun)).toThrow("0.10.0 or newer");
-    expect(oldRun).toHaveBeenCalledTimes(1);
-    const currentRun = successfulRun("0.10.0");
-    expect(delegateExternalRegisterAdd(baseOptions, currentRun)).toBe(true);
-    expect(currentRun).toHaveBeenCalledTimes(2);
+    const run = successfulRun("0.10.0");
+    expect(() => delegateExternalRegisterAdd(baseOptions, run)).toThrow(
+      "projects.target.register_sync was removed in specdojo 0.19.0",
+    );
   });
 
   it("uses Node and the self repository's dist entrypoint for version inspection and add", () => {

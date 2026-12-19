@@ -534,7 +534,7 @@ export function delegateExternalRegisterAdd(
     !versionAtLeast(version, MINIMUM_EXTERNAL_REGISTER_SYNC_VERSION)
   ) {
     throw new Error(
-      `External project ${alias} enables sync (register_sync) but uses SpecDojo ${version}; ` +
+      `External project ${alias} enables sync but uses SpecDojo ${version}; ` +
         `${MINIMUM_EXTERNAL_REGISTER_SYNC_VERSION} or newer is required to avoid writing to develop.`,
     );
   }

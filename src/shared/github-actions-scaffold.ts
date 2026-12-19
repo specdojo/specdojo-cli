@@ -1,4 +1,9 @@
 import path from "node:path";
+import {
+  DISTRIBUTED_FILES_PATH,
+  packageVersionAt,
+  recordMatchingDistributedFiles,
+} from "./distributed-files.js";
 import { writeScaffoldFile } from "./lefthook-scaffold.js";
 import {
   SYNC_BRANCH_KINDS,
@@ -18,20 +23,15 @@ export interface RunGithubActionsScaffoldOptions {
 
 /** Sync branch names that are pushed only by specdojo commands (same defaults as the hooks). */
 function syncBranchNames(id: string, project: SpecDojoProjectConfig): string[] {
-  if (project.sync?.enabled) {
-    return SYNC_BRANCH_KINDS.map(
-      (kind) => project.sync?.branches?.[kind]?.branch?.trim() || `project/${id}/sync/${kind}`,
-    );
-  }
-  if (project.register_sync?.enabled) {
-    return [project.register_sync.branch?.trim() || `project/${id}/register`];
-  }
-  return [];
+  if (!project.sync?.enabled) return [];
+  return SYNC_BRANCH_KINDS.map(
+    (kind) => project.sync?.branches?.[kind]?.branch?.trim() || `project/${id}/sync/${kind}`,
+  );
 }
 
-// The wildcards cover the default names; branches renamed in the config are added one by one.
-const DEFAULT_SYNC_BRANCH_PATTERNS = ["project/*/sync/**", "project/*/register"] as const;
-const DEFAULT_SYNC_BRANCH = /^project\/[^/]+\/(?:sync\/.+|register)$/u;
+// The wildcard covers the default names; branches renamed in the config are added one by one.
+const DEFAULT_SYNC_BRANCH_PATTERNS = ["project/*/sync/**"] as const;
+const DEFAULT_SYNC_BRANCH = /^project\/[^/]+\/sync\/.+$/u;
 
 function excludedBranchPatterns(config: SpecDojoConfig): string[] {
   const custom = Object.entries(config.projects)
@@ -112,6 +112,28 @@ export async function runGithubActionsScaffold(
     opts,
   );
   if (!opts.dryRun) {
+    // update が手を加えたかを見分けられるよう、配った中身を記録する（PJR-YZEV）。
+    const recorded = await recordMatchingDistributedFiles(
+      opts.repoRoot,
+      [
+        {
+          relPath: GITHUB_ACTIONS_WORKFLOW_PATH,
+          content: renderGithubActionsWorkflow(opts.config),
+        },
+        {
+          relPath: "tools/specdojo-evidence-scan.mjs",
+          sourcePath: path.join(
+            opts.packageRoot,
+            "templates",
+            "lefthook",
+            "tools",
+            "specdojo-evidence-scan.mjs",
+          ),
+        },
+      ],
+      packageVersionAt(opts.packageRoot),
+    );
+    if (recorded) process.stdout.write(`Recorded: ${DISTRIBUTED_FILES_PATH}\n`);
     process.stdout.write(
       "Next steps:\n" +
         `  1. Commit ${GITHUB_ACTIONS_WORKFLOW_PATH}, tools/specdojo-evidence-scan.mjs and package-lock.json (npm ci needs it).\n` +

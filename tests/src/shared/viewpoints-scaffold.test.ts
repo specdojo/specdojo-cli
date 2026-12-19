@@ -72,14 +72,11 @@ afterEach(() => {
 });
 
 describe("config scaffold --viewpoints", () => {
-  it("writes the same files as exec scaffold without --provider", async () => {
+  it("writes the overlay at the configured viewpoints_path", async () => {
     const viaConfig = makeRepo("project/review.yaml");
-    const viaExec = makeRepo("project/review.yaml");
 
     await runIn(viaConfig, ["config", "scaffold", "--viewpoints", "--project", "test"]);
-    await runIn(viaExec, ["exec", "scaffold", "--project", "test"]);
 
-    expect(snapshotFiles(viaConfig)).toEqual(snapshotFiles(viaExec));
     expect(load(readFileSync(join(viaConfig, "project", "review.yaml"), "utf8"))).toMatchObject({
       id: "test:pm-review-viewpoints",
       extends: "specdojo:pm-review-viewpoints",
@@ -131,39 +128,26 @@ describe("config scaffold --viewpoints", () => {
   });
 });
 
-describe("exec scaffold deprecation", () => {
-  it("warns with config scaffold --viewpoints when --provider is omitted", async () => {
+describe("removed exec scaffold (0.19.0)", () => {
+  it.each([
+    [["--project", "test"], "specdojo config scaffold --viewpoints --project test"],
+    [
+      ["--project", "test", "--force", "--dry-run"],
+      "specdojo config scaffold --viewpoints --project test --force --dry-run",
+    ],
+    [["--provider", "claude"], "specdojo config scaffold --provider claude"],
+    [["--provider", "codex", "--force"], "specdojo config scaffold --provider codex --force"],
+  ])("writes nothing and stops with the replacement for %j", async (args, replacement) => {
     const root = makeRepo("project/review.yaml");
+    const before = snapshotFiles(root);
 
-    await runIn(root, ["exec", "scaffold", "--project", "test"]);
+    await runIn(root, ["exec", "scaffold", ...args]);
 
+    expect(process.exitCode).toBe(1);
     expect(stderr.join("")).toContain(
-      "WARN: exec scaffold is deprecated. Use: specdojo config scaffold --viewpoints",
+      `exec scaffold was removed in specdojo 0.19.0 and did nothing. Use: ${replacement}`,
     );
+    expect(snapshotFiles(root)).toEqual(before);
+    expect(existsSync(join(root, "project", "review.yaml"))).toBe(false);
   });
-
-  it("still writes without --provider under --dry-run and warns about the difference", async () => {
-    const root = makeRepo("project/review.yaml");
-
-    await runIn(root, ["exec", "scaffold", "--project", "test", "--dry-run"]);
-
-    expect(existsSync(join(root, "project", "review.yaml"))).toBe(true);
-    expect(stderr.join("")).toContain("config scaffold --viewpoints --dry-run does not write");
-  });
-
-  it.each(["claude", "codex", "copilot", "opencode"])(
-    "writes the same %s provider files as config scaffold --provider and warns",
-    async (provider) => {
-      const viaConfig = makeRepo("project/review.yaml");
-      const viaExec = makeRepo("project/review.yaml");
-
-      await runIn(viaConfig, ["config", "scaffold", "--provider", provider]);
-      await runIn(viaExec, ["exec", "scaffold", "--provider", provider]);
-
-      expect(snapshotFiles(viaExec)).toEqual(snapshotFiles(viaConfig));
-      expect(stderr.join("")).toContain(
-        `WARN: exec scaffold is deprecated. Use: specdojo config scaffold --provider ${provider}`,
-      );
-    },
-  );
 });

@@ -4,50 +4,62 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { isProjectSyncEnabled, loadConfig } from "../../../src/shared/specdojo-config.js";
 
-describe("project register_sync configuration", () => {
+describe("removed register_sync configuration (0.19.0)", () => {
   let root: string;
 
-  function config(sync: unknown): ReturnType<typeof loadConfig> {
+  function write(name: string, value: unknown): void {
+    writeFileSync(join(root, ".specdojo", name), JSON.stringify(value));
+  }
+
+  function setup(project: Record<string, unknown>): void {
     root = mkdtempSync(join(tmpdir(), "specdojo-register-sync-config-"));
     mkdirSync(join(root, ".specdojo"));
-    writeFileSync(
-      join(root, ".specdojo/specdojo.config.json"),
-      JSON.stringify({
-        version: 1,
-        projects: { example: { register_sync: sync } },
-      }),
-    );
-    return loadConfig(root);
+    write("specdojo.config.json", { version: 1, projects: { example: project } });
   }
 
   afterEach(() => {
     if (root) rmSync(root, { recursive: true, force: true });
   });
 
-  it.each([
-    undefined,
-    {},
-    { enabled: false },
-    { enabled: true },
-    { enabled: true, branch: "bookkeeping/example", remote: "team" },
-  ])("accepts optional synchronization settings %j", (sync) => {
-    expect(config(sync).config?.projects.example.register_sync).toEqual(sync);
+  it.each([{}, { enabled: false }, { enabled: true }, null, "origin", { unknown: true }])(
+    "stops loading the shared config with the migration guidance for %j",
+    (sync) => {
+      setup({ register_sync: sync });
+      expect(() => loadConfig(root)).toThrow(
+        /projects\.example\.register_sync was removed in specdojo 0\.19\.0\. Replace it with "sync": .*register-operation-guide/su,
+      );
+    },
+  );
+
+  it("names the sync value that replaces enabled and remote", () => {
+    setup({ register_sync: { enabled: true, remote: "team" } });
+    expect(() => loadConfig(root)).toThrow(
+      'Replace it with "sync": {"enabled":true,"remote":"team"}.',
+    );
   });
 
-  it.each([
-    null,
-    [],
-    true,
-    "origin",
-    { enabled: "true" },
-    { enabled: null },
-    { branch: " " },
-    { remote: "" },
-    { remote: "--all" },
-    { remote: "https://example.invalid" },
-    { unknown: true },
-  ])("rejects malformed synchronization settings %j", (sync) => {
-    expect(() => config(sync)).toThrow("register_sync");
+  it("points a custom register_sync.branch at the per-kind sync branches", () => {
+    setup({ register_sync: { enabled: true, branch: "bookkeeping/example" } });
+    expect(() => loadConfig(root)).toThrow(
+      'register_sync.branch ("bookkeeping/example") has no single replacement: name the branches ' +
+        "in sync.branches.register.branch and sync.branches.exec-events.branch instead.",
+    );
+  });
+
+  it("stops even when sync is set next to it", () => {
+    setup({ sync: { enabled: true }, register_sync: { enabled: true } });
+    expect(() => loadConfig(root)).toThrow("register_sync was removed");
+  });
+
+  it("stops loading the local config with the same guidance", () => {
+    setup({});
+    write("specdojo.local.config.json", {
+      version: 1,
+      projects: { example: { register_sync: { enabled: true } } },
+    });
+    expect(() => loadConfig(root)).toThrow(
+      /specdojo\.local\.config\.json.*projects\.example\.register_sync was removed in specdojo 0\.19\.0\. Replace it with "sync": \{"enabled":true\}.*register-operation-guide/su,
+    );
   });
 });
 
@@ -95,15 +107,8 @@ describe("project sync configuration", () => {
     expect(() => config({ sync })).toThrow("sync must contain only");
   });
 
-  it("rejects sync and register_sync set together", () => {
-    expect(() => config({ sync: { enabled: true }, register_sync: { enabled: true } })).toThrow(
-      "sync and register_sync cannot be set together",
-    );
-  });
-
-  it("treats either key as enabling synchronization", () => {
+  it("treats only sync.enabled as enabling synchronization", () => {
     expect(isProjectSyncEnabled({ sync: { enabled: true } })).toBe(true);
-    expect(isProjectSyncEnabled({ register_sync: { enabled: true } })).toBe(true);
     expect(isProjectSyncEnabled({ sync: { enabled: false } })).toBe(false);
     expect(isProjectSyncEnabled(undefined)).toBe(false);
   });

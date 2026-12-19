@@ -23,7 +23,7 @@ Schedule の役割、`sch-strategy` から `sch-track` への展開、タスク�
 
 **次に読む文書**
 
-- 実行手順は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]]、exec 設定は [[specdojo:exec-config-guide|exec設定ガイド]]、`approach` による型の参照方針は [[specdojo:ryu-guide|流（進め方）ガイド]] を参照してください。
+- 実行手順は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]]、exec 設定は [[specdojo:exec-config-guide|exec設定ガイド]]、`approach` の選び方は [[specdojo:ryu-guide|流（進め方）ガイド]]、値ごとの型の参照方針は [[specdojo:approach-reference|approach リファレンス]] を参照してください。
 
 ## 1. Scheduleの基本
 
@@ -72,7 +72,25 @@ flowchart LR
 - 成果物カタログ: [[specdojo:dct-rulebook|成果物カタログ（ドメイン別）作成ルール]]
 - Schedule: [[specdojo:sch-rulebook|スケジュール作成ルール]]
 
-### 1.2. Scheduleファイル
+### 1.2. 内容分類軸と実行管理軸
+
+成果物とその実行管理は、次の2つの軸で整理できます。
+
+```text
+[内容分類軸]（時間を含まない・静的）
+  ドメイン（成果物の領域毎のまとまり）
+    └─ 成果物 ──(概念体系: 要求/要件/仕様/設計/実装)
+
+[実行管理軸]（時間・順序を含む・動的）
+  スケジュール
+    └─ トラック（対象成果物スコープを決める）
+        └─ 実行フェーズ / パス（作業段階のテンプレート、または横断処理）
+            └─ タスク（成果物×フェーズ の実行アトム）
+```
+
+内容分類軸は成果物カタログが持つ成果物の性質の静的な分類で、実行順序を固定しません。実行管理軸は Schedule が持つ、成果物をいつ・どの単位でまとめて進めるかの動的な管理構造です。要求・要件・仕様・設計・実装の違いは [[specdojo:needs-to-implementation-philosophy|要求から実装までの考え方]] を参照してください。
+
+### 1.3. Scheduleファイル
 
 Schedule は用途別に4種類のファイルで管理します。
 
@@ -295,7 +313,7 @@ phase_sets:
 | `proficiency`  | 必要な習熟度を示す。`frontier` は明示要求時だけ自動選択の候補になる |
 | `agent`        | executor / reporter を nickname で指名する                          |
 
-`approach` の値ごとの意味と、rulebook / recipe / sample / template の参照方針は [[specdojo:ryu-guide|流（進め方）ガイド]] を参照します。エージェント選択の詳細は [[specdojo:exec-config-guide|exec設定ガイド]] を参照します。
+`approach` の値ごとの意味と、rulebook / recipe / sample / template の参照方針は [[specdojo:approach-reference|approach リファレンス]] を参照します。エージェント選択の詳細は [[specdojo:exec-config-guide|exec設定ガイド]] を参照します。
 
 ### 3.2. executor / reporter pipeline
 
@@ -384,7 +402,7 @@ phase や owner rule に書く `approach` は、タスクの目的と型が使�
 - owner は明示オプション、既存 strategy、既定 owner の順に解決します。DCT の `done_criteria.roles` はレビュー観点なので、主担当へ流用しません。
 - generator は書き込み前に `schedule build --dry-run` 相当を実行します。全 strategy の project ID、参照、schema、milestone ID に問題があれば既存ファイルを上書きしません。
 
-コマンドの使い方は [[specdojo:command-reference|CLIコマンドリファレンス]] の `schedule strategy（決定論的な strategy 生成）`、`approach` ごとの進め方は [[specdojo:ryu-guide|流（進め方）ガイド]] を参照します。
+コマンドの使い方は [[specdojo:command-reference|CLIコマンドリファレンス]] の `schedule strategy（決定論的な strategy 生成）`、`approach` ごとの進め方は [[specdojo:approach-reference|approach リファレンス]] を参照します。
 
 ### 3.6. 人の文脈から始める `draft` profile
 

@@ -39,7 +39,7 @@ _OWNER_ROLE_VIEWPOINTS_
 
 rulebook / sample / template は未成熟と判断されているため、存在しても構造・文体・粒度の必須基準としては扱わない。書き方について recipe の指示が他の文書と矛盾する場合は recipe を優先する。
 
-本タスクの実行に必要な recipe-guided の参照方針は、このセクションで完結する。approach 全体の定義（他 approach との対比や review への適用）を確認したい場合のみ、参考として [[specdojo:ryu-guide]] を参照する。
+本タスクの実行に必要な recipe-guided の参照方針は、このセクションで完結する。確認したい場合のみ参考として、approach 全体の定義（他 approach との対比）は [[specdojo:approach-reference]]、review への適用は [[specdojo:ryu-guide]] を参照する。
 
 ### 実装エビデンスと未作成の依存
 

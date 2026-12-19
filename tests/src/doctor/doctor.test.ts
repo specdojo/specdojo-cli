@@ -1,5 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { hashContent } from "../../../src/shared/distributed-files.js";
+import { distributedFilesStatus } from "../../../src/update/distributed-status.js";
+import { writeFiles, writePackage } from "../update/update-fixture.js";
 import {
+  distributedFilesDoctorChecks,
   formatDoctorReport,
   nodePtyDoctorCheck,
   runDoctorChecks,
@@ -134,5 +141,65 @@ describe("formatDoctorReport", () => {
     expect(report).toContain("[NG] tmux");
     expect(report).toContain("-> sudo apt install tmux");
     expect(report).toContain("1 required prerequisite(s) are missing.");
+  });
+});
+
+describe("distributedFilesDoctorChecks", () => {
+  let dir = "";
+
+  afterEach(async () => {
+    if (dir) await rm(dir, { recursive: true, force: true });
+    dir = "";
+  });
+
+  it("reports nothing when the distributed files match", () => {
+    expect(
+      distributedFilesDoctorChecks(
+        { candidates: [], unchanged: 0, edited: 0, unknown: 0 },
+        "0.19.0",
+      ),
+    ).toEqual([]);
+  });
+
+  it("warns in one line with the counts by origin", async () => {
+    dir = await mkdtemp(path.join(tmpdir(), "specdojo-doctor-"));
+    const packageRoot = await writePackage(path.join(dir, "pkg"), "0.19.0", {
+      "claude/agents/specdojo-orchestrator.md": "agent v2\n",
+      "claude/rules/markdown.md": "rules v2\n",
+      "agent-skills/specdojo-onboarding/SKILL.md": "onboarding v2\n",
+    });
+    const repoRoot = path.join(dir, "repo");
+    await writeFiles(repoRoot, {
+      ".claude/agents/specdojo-orchestrator.md": "agent v1\n",
+      ".claude/rules/markdown.md": "rules v1 edited\n",
+      ".agents/skills/specdojo-onboarding/SKILL.md": "onboarding v1\n",
+      ".specdojo/distributed-files.json": `${JSON.stringify({
+        version: 1,
+        files: {
+          ".claude/agents/specdojo-orchestrator.md": {
+            sha256: hashContent("agent v1\n"),
+            specdojo_version: "0.18.0",
+          },
+          ".claude/rules/markdown.md": {
+            sha256: hashContent("rules v1\n"),
+            specdojo_version: "0.18.0",
+          },
+        },
+      })}\n`,
+    });
+
+    const status = await distributedFilesStatus(repoRoot, packageRoot);
+    const checks = distributedFilesDoctorChecks(status, "0.19.0");
+
+    expect(checks).toEqual([
+      {
+        name: "distributed files",
+        status: "warn",
+        detail:
+          "3 file(s) differ from specdojo 0.19.0 (1 unchanged since distributed, 1 edited locally, 1 of unknown origin)",
+        hint: "npx specdojo update --files-only --apply-unmodified updates the unchanged copies; npx specdojo update --files-only reviews each file",
+      },
+    ]);
+    expect(formatDoctorReport(checks)).toContain("All required prerequisites are in place.");
   });
 });

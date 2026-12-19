@@ -174,7 +174,7 @@ terms:
     englishName: approach
     aliases: [流（進め方）, 進め方, Ryu, 流]
     definition: 作業の目的と型の利用可能性に応じて、成果物を作成・更新・レビューする手順の方針。
-    notes: 戦略の段や段ごとの上書きの `approach` に対応し、plan の進め方を選ぶ。intent と保存済みの型の評価結果などから導出する。値ごとの意味は進め方ガイド、許容値は戦略 schema が参照する `Approach` を正本とする。
+    notes: 戦略の段や段ごとの上書きの `approach` に対応し、plan の進め方を選ぶ。intent と保存済みの型の評価結果などから導出する。値ごとの意味は approach リファレンス、許容値は戦略 schema が参照する `Approach` を正本とする。
     category: tm-planning
     relatedTerms: [tm-task-intent, tm-phase, tm-cross-deliverable-pass]
-    source: "`docs/specdojo/schemas/v1/sch-strategy.schema.yaml` の `Phase.approach`・`owner_rules`、[[specdojo:ryu-guide|流（進め方）ガイド]]"
+    source: "`docs/specdojo/schemas/v1/sch-strategy.schema.yaml` の `Phase.approach`・`owner_rules`、[[specdojo:approach-reference|approach リファレンス]]"

@@ -69,6 +69,11 @@ async function withRegister<T>(fn: (directory: string) => T | Promise<T>): Promi
           project_register_path: "other",
           integration_branch: "project/prj-other/develop",
         },
+        "prj-sync": {
+          project_register_path: "sync",
+          integration_branch: "project/prj-sync/develop",
+          sync: { enabled: true },
+        },
       },
     }),
   );
@@ -169,22 +174,87 @@ describe("register execution dependencies", () => {
       expect(registerDependencyBlockReason(paths, current)).toBeUndefined();
       expect(gitOutput).toHaveBeenCalledWith(expect.any(String), [
         "show",
-        `${branch}:other/pjr-cd34-test.md`,
+        `refs/heads/${branch}:other/pjr-cd34-test.md`,
       ]);
       external = ticket("PJR-CD34", "open", ["prj-test:PJR-AB12"], "prj-other");
       expect(() => validateRegisterDependencies(paths)).toThrow("depends_on cycle");
     }));
 
-  it("blocks when a configured predecessor project has no local integration branch", () =>
+  it("blocks when a configured predecessor project has no register ref, but build only warns", () =>
     withRegister((dir) => {
       writeFileSync(
         join(dir, "pjr-ab12-test.md"),
         ticket("PJR-AB12", "open", ["prj-other:PJR-CD34"]),
       );
       vi.mocked(gitResult).mockReturnValue({ status: 1 } as ReturnType<typeof gitResult>);
-      expect(() =>
-        validateRegisterDependencies(resolveRegisterPaths({ project: "prj-test" })),
-      ).toThrow("integration branch does not exist locally");
+      const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+      const paths = resolveRegisterPaths({ project: "prj-test" });
+      expect(() => validateRegisterDependencies(paths)).toThrow(
+        "depends_on: cannot read project prj-other: none of refs/heads/project/prj-other/develop exists",
+      );
+      expect(validateRegisterDependencyDocs(paths)).toEqual([]);
+      expect(stderr.mock.calls.flat().join("")).toContain(
+        "WARN: cannot verify depends_on prj-test:PJR-AB12: depends_on: cannot read project prj-other",
+      );
+    }));
+
+  // PJR-HWRM: items are published on the register sync branch before they reach the integration
+  // branch, so another project's item is looked up in both.
+  it("finds another project's item that is only on its register sync branch", () =>
+    withRegister((dir) => {
+      writeFileSync(
+        join(dir, "pjr-ab12-test.md"),
+        ticket("PJR-AB12", "open", ["prj-sync:PJR-CD34"]),
+      );
+      const syncRef = "refs/heads/project/prj-sync/sync/register";
+      vi.mocked(gitResult).mockReturnValue({ status: 0 } as ReturnType<typeof gitResult>);
+      vi.mocked(gitOutput).mockImplementation((_root, args) => {
+        if (args[0] === "ls-tree") return args[3] === syncRef ? "sync/pjr-cd34-test.md" : "";
+        return ticket("PJR-CD34", "done", [], "prj-sync");
+      });
+      const paths = resolveRegisterPaths({ project: "prj-test" });
+      expect(() => validateRegisterDependencies(paths)).not.toThrow();
+      expect(validateRegisterDependencyDocs(paths)).toEqual([]);
+      expect(gitOutput).toHaveBeenCalledWith(expect.any(String), [
+        "show",
+        `${syncRef}:sync/pjr-cd34-test.md`,
+      ]);
+    }));
+
+  it("warns in build but rejects in add/update when another project's item is nowhere", () =>
+    withRegister((dir) => {
+      writeFileSync(
+        join(dir, "pjr-ab12-test.md"),
+        ticket("PJR-AB12", "open", ["prj-sync:PJR-ZZ99"]),
+      );
+      vi.mocked(gitResult).mockReturnValue({ status: 0 } as ReturnType<typeof gitResult>);
+      vi.mocked(gitOutput).mockReturnValue("");
+      const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+      const paths = resolveRegisterPaths({ project: "prj-test" });
+      expect(() => validateRegisterDependencies(paths)).toThrow(
+        "Depends-on item not found: prj-sync:PJR-ZZ99",
+      );
+      expect(validateRegisterDependencyDocs(paths)).toEqual([]);
+      expect(stderr.mock.calls.flat().join("")).toContain(
+        "WARN: cannot verify depends_on prj-test:PJR-AB12: Depends-on item not found: prj-sync:PJR-ZZ99",
+      );
+    }));
+
+  it("keeps a project that is not configured as a build error, while a configured one only warns", () =>
+    withRegister((dir) => {
+      writeFileSync(
+        join(dir, "pjr-ab12-test.md"),
+        ticket("PJR-AB12", "open", ["prj-sync:PJR-ZZ99", "prj-typo:PJR-CD34"]),
+      );
+      vi.mocked(gitResult).mockReturnValue({ status: 0 } as ReturnType<typeof gitResult>);
+      vi.mocked(gitOutput).mockReturnValue("");
+      const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+      const errors = validateRegisterDependencyDocs(resolveRegisterPaths({ project: "prj-test" }));
+      expect(errors).toHaveLength(1);
+      expect(errors[0]).toContain("depends_on: unknown project prj-typo");
+      expect(stderr.mock.calls.flat().join("")).toContain(
+        "WARN: cannot verify depends_on prj-test:PJR-AB12: Depends-on item not found: prj-sync:PJR-ZZ99",
+      );
     }));
 
   it.each([runSingleRegisterItem, runSingleRegisterItemWorktree, resumeSingleRegisterItemWorktree])(

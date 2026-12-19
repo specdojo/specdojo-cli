@@ -1,7 +1,7 @@
 // register の変化を数える監視の部品（PJR-R9MT）。Git の ref から、カーソルより後の変化（新しい項目・
 // 状態の遷移・受信箱の項目）を数える。作業ツリーは読まず、`git fetch` もしない。ref の commit が
-// カーソルと同じ project は event を読まない。統括の project（`coordinator.manages` を持つ）では、
-// 管理する全 project を `coordinator collect` と同じ鍵（`(project_id, repository)`）とラベルで読む。
+// カーソルと同じ project は event を読まず、動いた project もカーソルの commit から変わった項目だけを読む
+// （差分で読めないときは全部）。統括の project（`coordinator.manages` を持つ）では、管理する全 project を `coordinator collect` と同じ鍵（`(project_id, repository)`）とラベルで読む。
 // `register changes` と `orchestrator attach` の監視が同じ部品を使う。設計は
 // specdojo:coordinator-orchestrator-guide の「register の変化の通知」。
 import {
@@ -15,7 +15,7 @@ import type { RegisterChangesCursor, RegisterChangesCursorProject } from "./chan
 import type { RegisterEventV1 } from "./events.js";
 import { realRepositoryRoot, repositoryName } from "./external-project.js";
 import { registerInboxOrigins, registerOriginLabelFromConfig } from "./inbox.js";
-import { readRegisterSnapshotFromRefs } from "./ref-snapshot.js";
+import { diffRegisterSnapshotRefs, readRegisterSnapshotFromRefs } from "./ref-snapshot.js";
 
 /** 状態の遷移として数える event の action。 */
 export const REGISTER_TRANSITION_ACTIONS: ReadonlySet<string> = new Set([
@@ -98,10 +98,21 @@ export type RegisterChangesItem = {
   inboxOrigins: string[] | undefined;
 };
 
-/** 1 つの project の読み方。ref の commit を先に返し、項目は要るときだけ読む。 */
+/** カーソルの位置から個票も event も変わっていない項目。中身は読まず、カーソルの値を引き継ぐ。 */
+export type RegisterChangesUnchangedItem = { id: string; unchanged: true };
+
+/**
+ * 1 つの project の読み方。ref の commit を先に返し、項目は要るときだけ読む。`items` にカーソルの位置を
+ * 渡すと、変わっていない項目を読まずに `unchanged` で返してよい。渡さなければ全部を読む。
+ */
 export type RegisterChangesProjectRead =
   | { unreadable: string }
-  | { refs: { ref: string; commit: string }[]; items: () => RegisterChangesItem[] };
+  | {
+      refs: { ref: string; commit: string }[];
+      items: (
+        previous?: RegisterChangesCursorProject,
+      ) => (RegisterChangesItem | RegisterChangesUnchangedItem)[];
+    };
 
 export type RegisterChangesComputation = {
   result: RegisterChangesResult;
@@ -198,9 +209,9 @@ export function computeRegisterChanges(opts: {
       continue;
     }
 
-    let items: RegisterChangesItem[];
+    let items: (RegisterChangesItem | RegisterChangesUnchangedItem)[];
     try {
-      items = read.items();
+      items = read.items(previous);
     } catch (error) {
       projects.push({
         ...summary,
@@ -215,7 +226,13 @@ export function computeRegisterChanges(opts: {
     const counts = zeroCounts();
     const nextItems: Record<string, number> = {};
     const nextInbox: string[] = [];
+    const previousInbox = new Set(previous?.inbox ?? []);
     for (const item of items) {
+      if ("unchanged" in item) {
+        nextItems[item.id] = previous?.items[item.id] ?? 0;
+        if (previousInbox.has(item.id)) nextInbox.push(item.id);
+        continue;
+      }
       nextItems[item.id] = item.events.length;
       if (item.inboxOrigins) nextInbox.push(item.id);
       if (!previous) continue;
@@ -253,7 +270,7 @@ export function computeRegisterChanges(opts: {
         const kind = registerChangeKindOfEvent(event);
         if (kind) change(kind, event);
       }
-      if (item.inboxOrigins && !previous.inbox.includes(item.id)) {
+      if (item.inboxOrigins && !previousInbox.has(item.id)) {
         // 自分が起票した項目は、相手の受信箱に載っても自分の変化として数えない。
         const add = item.events.find((event) => event.action === "add");
         if (!add || !acked.has(add.id)) change("inbox", null, item.inboxOrigins);
@@ -335,21 +352,33 @@ export function readRegisterChangesProject(
     }));
     return {
       refs,
-      items: () => {
-        // 比べた commit と同じ内容を読むため、ref ではなく読んだ commit から読む。
+      items: (previous) => {
+        const { repoRoot, registerPath } = resolved;
+        const diff =
+          previous && diffRegisterSnapshotRefs(repoRoot, previous.refs, refs, registerPath);
+        // カーソルに event の数が無い項目は、引き継ぐ値が無いため読む。
+        const toRead =
+          diff && new Set(diff.ids.filter((id) => diff.changed.has(id) || !(id in previous.items)));
+        // 比べた commit と同じ内容を読むため、ref ではなく読んだ commit から読む。同じ commit は 1 度だけ。
         const snapshot = readRegisterSnapshotFromRefs(
-          resolved.repoRoot,
-          refs.map((entry) => entry.commit),
-          resolved.registerPath,
+          repoRoot,
+          [...new Set(refs.map((entry) => entry.commit))],
+          registerPath,
+          toRead,
         );
-        const originLabel = registerOriginLabelFromConfig(resolved.repoRoot, resolved.repoConfig);
-        return snapshot.items.map(({ id, item, events }) => ({
+        const originLabel = registerOriginLabelFromConfig(repoRoot, resolved.repoConfig);
+        const items = snapshot.items.map(({ id, item, events }) => ({
           id,
           title: item.title,
           status: item.status,
           events,
           inboxOrigins: registerInboxOrigins(item, events, managed.projectId, originLabel),
         }));
+        if (!diff || !toRead) return items;
+        const readById = new Map(items.map((item) => [item.id, item]));
+        return diff.ids.flatMap((id) =>
+          toRead.has(id) ? (readById.get(id) ?? []) : { id, unchanged: true as const },
+        );
       },
     };
   } catch (error) {
@@ -378,6 +407,37 @@ function tableCell(value: string): string {
   return value.replace(/\s+/g, " ").trim() || "-";
 }
 
+/** 列の幅をそろえた表の行（1 行目が見出し）。 */
+export function renderRegisterTable(header: string[], cells: string[][]): string[] {
+  const rows = cells.map((row) => row.map(tableCell));
+  const widths = header.map((name, column) =>
+    Math.max(name.length, ...rows.map((row) => row[column].length)),
+  );
+  const render = (row: string[]): string =>
+    row
+      .map((cell, column) => (column === row.length - 1 ? cell : cell.padEnd(widths[column])))
+      .join("  ")
+      .trimEnd();
+  return [render(header), ...rows.map(render)];
+}
+
+/** 表の後に続く行。読めない project の理由と、カーソルを進めなかったこと。 */
+export function registerTableFooter(result: {
+  acked: boolean;
+  projects: readonly Pick<RegisterChangesProject, "label" | "repository" | "status" | "reason">[];
+}): string[] {
+  const lines: string[] = [];
+  const unreadable = result.projects.filter((project) => project.status === "unreadable");
+  if (unreadable.length > 0) {
+    lines.push("");
+    for (const project of unreadable) {
+      lines.push(`unreadable: ${project.label} (${project.repository}): ${project.reason ?? ""}`);
+    }
+  }
+  if (!result.acked) lines.push("", "The cursor was not advanced (--no-ack).");
+  return lines;
+}
+
 const KIND_LABELS: Record<RegisterChangeKind, string> = {
   new: "new",
   transition: "transition",
@@ -400,37 +460,20 @@ export function formatRegisterChangesTable(result: RegisterChangesResult): strin
   }
   if (result.changes.length > 0) {
     const header = ["ref", "repository", "kind", "change", "status", "actor", "ts", "title"];
-    const rows = result.changes.map((change) =>
-      [
-        change.ref,
-        change.repository,
-        KIND_LABELS[change.kind],
-        change.event
-          ? `${change.event.action} ${change.event.from_status ?? "-"}->${change.event.to_status}`
-          : `from ${change.origins.join(",")}`,
-        change.status,
-        change.event?.actor ?? "-",
-        change.event?.ts ?? "-",
-        change.title,
-      ].map(tableCell),
-    );
-    const widths = header.map((name, column) =>
-      Math.max(name.length, ...rows.map((row) => row[column].length)),
-    );
-    const render = (cells: string[]): string =>
-      cells
-        .map((cell, column) => (column === cells.length - 1 ? cell : cell.padEnd(widths[column])))
-        .join("  ")
-        .trimEnd();
-    lines.push("", render(header), ...rows.map(render));
+    const rows = result.changes.map((change) => [
+      change.ref,
+      change.repository,
+      KIND_LABELS[change.kind],
+      change.event
+        ? `${change.event.action} ${change.event.from_status ?? "-"}->${change.event.to_status}`
+        : `from ${change.origins.join(",")}`,
+      change.status,
+      change.event?.actor ?? "-",
+      change.event?.ts ?? "-",
+      change.title,
+    ]);
+    lines.push("", ...renderRegisterTable(header, rows));
   }
-  const unreadable = result.projects.filter((project) => project.status === "unreadable");
-  if (unreadable.length > 0) {
-    lines.push("");
-    for (const project of unreadable) {
-      lines.push(`unreadable: ${project.label} (${project.repository}): ${project.reason ?? ""}`);
-    }
-  }
-  if (!result.acked) lines.push("", "The cursor was not advanced (--no-ack).");
+  lines.push(...registerTableFooter(result));
   return `${lines.join("\n")}\n`;
 }

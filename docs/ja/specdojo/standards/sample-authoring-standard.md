@@ -9,15 +9,15 @@ specdojo:
 
 Sample Authoring Standard
 
-`docs/ja/specdojo/samples/` 直下と `docs/ja/specdojo/samples/<authority>/` 配下の各 `*-sample.(md|yaml|json)` が従うべき構成・記述ルール・禁止事項・運用ルールを定義します。Frontmatter（メタ情報）の規約は [document-metadata-standard.md](document-metadata-standard.md) を正本とし、本書では扱いません。
+`docs/ja/specdojo/samples/` 直下と `docs/ja/specdojo/samples/<authority>/` 配下の各 `*-sample.(md|yaml|json)` が従うべき構成・記述ルール・禁止事項・運用ルールを定義します。Frontmatter（メタ情報）は sample に固有の点だけを扱います。
 
 ## 1. 適用範囲
 
 - 対象: `docs/ja/specdojo/samples/` 直下と `docs/ja/specdojo/samples/<authority>/` 配下のすべての `*-sample.(md|yaml|json)`
 - 目的: sample の構成・記述品質を統一し、粒度・文体・表の書き方を確認できる完成最小例を提供する
-- 一次根拠: 対応する `docs/ja/specdojo/rulebooks/` 直下または `docs/ja/specdojo/rulebooks/<authority>/` 配下の rulebook
+- 一次根拠: 対応する `docs/ja/specdojo/rulebooks/` 直下または `docs/ja/specdojo/rulebooks/<authority>/` 配下の rulebook。rulebook の Frontmatter の `template` が完全 ID を宣言する場合は、その template も見出し順・表・記入欄の骨組みの正本として使う
 - Frontmatter 規約の正本: [document-metadata-standard.md](document-metadata-standard.md)
-- ファイル名・ID 規則: [docs-structure-guide.md](../guides/docs-structure-guide.md)
+- ファイル名・ID 規則: [[specdojo:id-and-file-naming-standard|ドキュメントIDおよびファイル命名標準]] の `型の文書のlocal-id`
 
 ## 2. サンプル群の目的
 
@@ -26,7 +26,7 @@ sample は個別ドキュメントの書式例であると同時に、同じプ�
 - rulebook の必須要素を満たす最小例を提示し、抽象的な規約を具体的な記述へ変換する。
 - 複数の sample で背景、用語、登場人物、制約、数値目標を共有し、成果物間のトレーサビリティを読み取れるようにする。
 - 小規模で理解しやすい題材を使い、ドキュメント種別ごとの役割と粒度の違いを学べるようにする。
-- サンプルのために過度な機能や登場人物を追加せず、対象ドキュメントの説明に必要な範囲へ記述を限定する。
+- 対応 rulebook の必須項目、または採用した任意章の説明に使わない機能や登場人物は追加しない。
 
 sample は実在プロジェクトの記録ではありません。記載値は学習・例示のための仮定を含みますが、同じ仮定を複数文書で使用する場合は値と意味を統一します。
 
@@ -75,7 +75,7 @@ sample は実在プロジェクトの記録ではありません。記載値は�
 - 店舗の運用体制を大きく変えず、現行の販売手順に近い操作を優先する。
 - 初期リリースは店頭販売、在庫、つけ管理を対象とし、EC、本格会計、仕入れ先とのシステム連携は対象外とする。
 - 店主が最終的な業務判断を行い、システムは記録と確認を支援する。
-- リリース日程、費用上限、オフライン時の運用など未確定の事項は、対象成果物で _UNDECIDED_: または _ASSUMPTION_: として明示する。
+- リリース日程、費用上限、オフライン時の運用など未確定の事項は、対象成果物で `_UNDECIDED_:` または `_ASSUMPTION_:` として明示する。
 
 ### 3.6. 共通登場人物
 
@@ -93,7 +93,7 @@ sample は実在プロジェクトの記録ではありません。記載値は�
 | 金森鉄子   | 60   | 女   | 店舗運営アドバイザー | 店舗運用、引継ぎ、障害時対応、継続運用の観点から助言する         | `operations-advisor`         | 金森金物店の店主。しっかり者で面倒見がよく、算野家を支援する               |
 | 春野さくら | 24   | 女   | 家族利用者代表       | 家族による店番や、子どもにも分かりやすい利用方法の観点を提供する | `family-user-representative` | 創太のいとこ。保育士で明るく優しい性格を持ち、子どもたちから親しまれている |
 
-人物名はこの共通人物台帳と物語文書だけで管理し、`docs/ja/specdojo/samples/` 直下または `docs/ja/specdojo/samples/<authority>/` 配下の sample には記載しません。各 sample では対象成果物に関係する人物だけを、次の識別方法で記述します。
+人物名はこの共通人物台帳と物語文書（例: [[specdojo:needs-to-implementation-philosophy|要求から実装までの考え方]]）だけで管理し、`docs/ja/specdojo/samples/` 直下または `docs/ja/specdojo/samples/<authority>/` 配下の sample の本文・表・ID には記載しません。各 sample では対象成果物に関係する人物だけを、次の識別方法で記述します。
 
 - 本文、表の表示名、ステークホルダー名には「店主代表」「開発担当」「利用者代表」などの役割名を使用する。
 - Member や実行主体の安定識別子が必要な項目には、表に定義した役割ベースの `nickname` を使用する。
@@ -105,26 +105,22 @@ sample は実在プロジェクトの記録ではありません。記載値は�
 
 - ファイル名は `<prefix>-sample.md` / `<prefix>-sample.yaml` / `<prefix>-sample.json` とし、対応 rulebook の `target_format` に合わせる。
 - `target_format` が未記載の場合は markdown を対象とみなす。
-- [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従い、`type` は見本にする成果物の type とする。sample であることは `id` とファイル名の `-sample` で表す。
-- Markdown の場合、H1 はファイル内で 1 つだけとし、`id` / `type` / `status` / `rulebook` を含む Frontmatter を先頭に置く。
+- [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `成果物の必須項目` を満たし、`type` は見本にする成果物の type とする。sample であることは `id` とファイル名の `-sample` で表す。
+- Markdown の場合、Frontmatter を先頭に置き、H1 はファイル内で 1 つだけとする。
 - YAML / JSON の場合、対応 rulebook が定める先頭メタ項目・ルートキー・必須キーを満たす。
 
 ## 5. 構成の原則
 
-- 章構成・必須表は対応 rulebook の `本文構成（標準テンプレ）` に従い、sample 独自の章立てを作らない。
+- 必須の章・表は対応 rulebook の `本文要件` に従う。template を宣言する系統では、見出し順と表の形を template に合わせる。sample 独自の章立てを作らない。
 - Markdown の見出しは `##` から開始し、章番号は 1 始まりの連番、末尾に `.` を付ける。
-- 必須章をすべて満たしつつ、最小の記述量で完成例として成立させる。
-- 任意章は、完成例として理解を助ける場合に限り含める。
+- 必須章はすべて置き、任意章は完成例として理解を助ける場合に限り含める。
 
 ## 6. 記述ガイド
 
-- sample は対応 rulebook を一次根拠とし、必須要件を満たす最小記述例に再構成する。
-- rulebook の本文を丸写しせず、完成した記述例として書き下す。
 - 用語は参照元の rulebook と整合させ、命名ゆれを持ち込まない。
 - 業務文脈は `共通サンプル文脈` に統一する。前提が不足する場合は同文脈で合理的に仮定し、複数文書へ影響する仮定は本書へ反映する。
-- 対象人物は人物名で記載せず、`共通登場人物` に定義した役割名、役割ベースの `nickname`、または Role code で記述する。
 - 本文に、その文書を作る・確かめる・承認する役割の割り当て（例:「ARC が構成案を担当し、BA が確認する」）や、承認の範囲・留保・差し戻しなどの進み具合を書かない。承認と留保は登録簿の個票で追う。RACI・体制・利用者の接点・業務の担当など、文書の中身として役割を扱う場合は対象外とする。
-- 曖昧語を避け、粒度・文体・表の書き方が手本になる判定可能な記述にする。
+- 「適切に」「十分に」などの曖昧語だけで終わらせず、読み手が判定できる記述にする。
 - リンクはファイルがある場合に記載し、ない場合はバッククォートで仮置きする。
 - 表の前に、何と何の対応を示す表か、または何を確かめて何を満たせば受け入れるかを 1 文で書く。
 - 表の列名と観点は、読み手が中身を推測しなくて済む言葉にする。隣の仕様の用語をそのまま見出しにしない。
@@ -138,25 +134,23 @@ sample は実在プロジェクトの記録ではありません。記載値は�
 ## 7. 内容充実化（薄いドキュメント防止）
 
 - 各必須章に、対応 rulebook が要求する具体項目をすべて埋める。
-- 「適切に」「十分に」などの抽象語だけで終わらせず、判断可能な記述にする。
 - 表が要求される章では、カラムを埋めた実例を 1 行以上示す。
 - 数値・指標を扱う章では、測定方法や判定の前提が読み取れるようにする。
-- ただし、実装依存の詳細（SQL 全文、具体クラス名、詳細 API 設計）には踏み込まない。
 
 ## 8. 禁止事項
 
-- 章番号なし見出し（例: `## 基本情報`）を使用しない（Markdown の場合）。
-- 章番号末尾の `.` を省略しない。
-- 共通の業務文脈以外の業種題材を混在させない。
-- sample の本文、表、ID、nickname に共通登場人物の人物名、人物名由来の識別子、愛称を使用しない。
-- rulebook の本文をそのまま複製しない。
-- デッドリンクを記載しない。
-- sample 本文に実装詳細（SQL 全文、具体クラス名、詳細 API 設計）を書かない。
-- sample 本文に、文書の役割の割り当てや承認の進み具合を書かない（`記述ガイド` 参照）。
-- 対応 rulebook の禁止事項に抵触する記述を含めない。
+見出しと章番号は `構成の原則`、人物名は `共通登場人物`、業務文脈・役割と承認の記載・リンクは `記述ガイド` に示す。
+
+| 禁止事項                                                                   | 理由                                                     |
+| -------------------------------------------------------------------------- | -------------------------------------------------------- |
+| rulebook の本文をそのまま複製する                                          | 規約の二重管理になり、完成した記述例にもならないため     |
+| sample 本文に実装依存の詳細（SQL 全文、具体クラス名、詳細 API 設計）を書く | 成果物の書き方の手本と実装が混ざり、保守が難しくなるため |
+| 対応 rulebook の禁止事項に抵触する記述を含める                             | 手本を参照して作る成果物に、同じ違反が広がるため         |
 
 ## 9. 運用ルール
 
-- 対応 rulebook の本文構成が変わった場合は、sample の章構成と必須表を追従させる。
-- `共通サンプル文脈` が更新された場合は、関連する既存 sample、`.github/instructions/sample.instructions.md`、`upsert-sample` Skill との整合を確認する。
+- 対応 rulebook の `本文要件` または template の骨組みが変わった場合は、sample の章構成と必須表を追従させる。
+- `共通サンプル文脈` が更新された場合は、関連する既存 sample、`.github/instructions/sample.instructions.md` との整合を確認する。
+- sample を追加・改名した場合は、対応 rulebook の Frontmatter の `sample` 宣言を更新する（書き方は [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]] の `Frontmatter 規約` に従う）。
+- 作成・変更後は、Markdown なら `npm run lint:md` と `npm run lint:fm`、YAML なら `npm run validate:schema:yaml` を実行する。JSON の検証は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `バリデーション`、Markdown の作成後の確認項目は `.github/instructions/sample.instructions.md` の `最終チェック` に従う。
 - 表は必要に応じて `SpecDojo: Format Markdown Table` コマンドで揃える。

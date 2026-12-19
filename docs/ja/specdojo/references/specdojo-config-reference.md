@@ -183,7 +183,7 @@ Claude Code・Copilot・OpenCode の編集拒否は provider のファイルツ�
 | -------------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `integration_branch` | `project/<project-id>/develop` | 別 project の作業ツリーから `register add --project <project-id> --commit` で直接記帳する統合ブランチです。                                         |
 | `sync`               | `{ "enabled": false }`         | 登録簿の記帳と schedule の実行イベントを、種類ごとの専用ブランチへ同期します。詳細は「`sync` のキー」を参照してください。                           |
-| `register_sync`      | `{ "enabled": false }`         | `sync` の前の形で、両方を 1 本の専用ブランチへ同期します。`sync` と同時には書けません。詳細は「`register_sync` のキー（互換）」を参照してください。 |
+| `register_sync`      | なし（0.19.0 で廃止）          | 書くと設定の読み込みがエラーで止まります。`sync` への書き換えは「`register_sync` の廃止」を参照してください。                                       |
 | `project_context`    | `["prj-overview"]`             | edit / review plan へ常に渡す project 共通文書のローカル ID です。空配列 `[]` で無効化できます。`depends_on` や成果物の `based_on` は変更しません。 |
 | `commit_types`       | なし                           | 登録項目 type（`todo`・`issue` 等）から Conventional Commits type への対応マッピングです。                                                          |
 | `run`                | `{}`                           | agent 実行、worktree、登録日の表示に関する project 単位の設定です。                                                                                 |
@@ -225,19 +225,15 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
 
 同期範囲は、register が `project_register_path`、exec-events が `execution_path/exec/events/`、routine の報告ブランチ（`<branches.routine.branch>-reports`）が `execution_path/reports/` です。`register branch-merge`・`branch-push|branch-refresh --sync routine` と guard は報告ブランチを扱います。`branches.routine.branch` 自体は lease の取得・完了の印（`execution_path/routines/leases/`）だけを新たに送る置き場で、統合ブランチへ取り込みません。既存の routine ブランチを lease の置き場として継続し、報告ブランチは統合ブランチから別に作るため、未統合の旧 lease commit も統合履歴に入りません。
 
-routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で選びます。`false` なら lease の commit・push はありません。Job の実行・review 記録、見張りの記録、routine の失敗記録は手元へ保存し、Git に入れません。共有の状態の報告は `routine publish` で UTC の日付ごとに 1 commit へまとめます。見張り・`night-orchestrator`・`trace stale` の報告は手元の状態の報告で、`.gitignore` で外して公開しません。公開済みと同じ写しは取り込み時に片づけ、未公開の写しと衝突するときは報告の取り込みを見送ります。詳細・導入手順は [[specdojo:command-reference|コマンドリファレンス]] の `routine` を参照してください。互換の `register_sync` は lease と日次公開を持ちません。
+routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で選びます。`false` なら lease の commit・push はありません。Job の実行・review 記録、見張りの記録、routine の失敗記録は手元へ保存し、Git に入れません。共有の状態の報告は `routine publish` で UTC の日付ごとに 1 commit へまとめます。見張り・`night-orchestrator`・`trace stale` の報告は手元の状態の報告で、`.gitignore` で外して公開しません。公開済みと同じ写しは取り込み時に片づけ、未公開の写しと衝突するときは報告の取り込みを見送ります。詳細・導入手順は [[specdojo:command-reference|コマンドリファレンス]] の `routine` を参照してください。
 
 専用 worktree は既存のものを再利用し、無ければ `<worktree_base>/.sync/` の下（ローカル設定の `sync_worktree_root` があればその下）へ作成します。ロックはブランチごとに持ち、元の worktree の fetch とブランチ・worktree の作成だけを共通ロックで直列にします。設定とパスは専用ブランチ上でも解決できる状態にしてください。schedule のイベント読み取りは exec-events のブランチを更新するため通信が必要です。登録簿とイベントの初期作成・復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] に従います。
 
-### 4.2. `register_sync` のキー（互換）
+### 4.2. `register_sync` の廃止
 
-`projects.<project-id>.register_sync` は `sync` の前の形で、登録簿の記帳と schedule の実行イベントを 1 本の専用ブランチへ同期します。動作は `sync` と同じで、範囲が両方になる点と、専用 worktree の置き場の `sync/<種類>/` が `register/` になる点だけが違います。新しく有効にする project は `sync` を使ってください。`sync` と `register_sync` を同時に書くと設定の読み込みでエラーになります。
+`projects.<project-id>.register_sync` は `sync` の前の形で、登録簿の記帳と schedule の実行イベントを 1 本の専用ブランチへ同期していました。0.19.0 で廃止し、共有の設定とローカル設定のどちらに書いても設定の読み込みがエラーで止まります。エラーは置き換える `sync` の書き方と移行手順の場所を示します。`doctor` と `notice list` は設定がエラーでも原因と直し方を表示します。
 
-| キー      | 既定値                          | 役割                                                                                     |
-| --------- | ------------------------------- | ---------------------------------------------------------------------------------------- |
-| `enabled` | `false`                         | `true` なら `sync` と同じく同期します。                                                  |
-| `branch`  | `project/<project-id>/register` | 両方を記帳する Git ブランチ名です。                                                      |
-| `remote`  | `origin`                        | fetch・pull・push に使う登録済みのリモート名です。URL とオプション形式は指定できません。 |
+0.19.0 は旧ブランチ（既定 `project/<project-id>/register`）を読みません。未公開・未統合の記帳を失わないよう、移し替えは 0.18.x のうちに終えてから更新してください。手順は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「専用ブランチを `register_sync` から `sync` へ移し替える」です。`register_sync` の期間に書いた登録簿の個票とイベントは、そのまま読めます。
 
 ### 4.3. `coordinator` と `coordinated_by` のキー
 
@@ -506,7 +502,7 @@ OpenCode は起動引数に追加ルートの指定を持たないため、runne
 
 agent 実行の前後で行う保護設定（`package.json`、CI 設定など）と Git 状態（HEAD・ローカル設定）の検査は、プロダクト worktree にも同じ一覧で行います。evidence の変更ファイルは、プロダクト側を `<name>:<path>` で記録します。
 
-プロダクトリポジトリの変更は、`exec run --worktree` の統合段で runner がリポジトリごとに commit し、宣言順にプロダクトの設定方式を処理し、最後にプロジェクトを統合します。統合の順序、失敗時の部分状態、再開は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] の「複数リポジトリの worktree と統合順序」と「複数リポジトリの統合の失敗と再開」を参照してください。`exec worktree commit` はプロダクト側を統合しないため、プロダクト worktree に未 commit の変更か exec branch の commit が残るタスクは、プロジェクト側の commit の前に停止します。撤去は、全リポジトリの worktree が撤去できることを確かめてからまとめて行います。
+プロダクトリポジトリの変更は、`exec run --worktree` の統合段で runner がリポジトリごとに commit し、宣言順にプロダクトの設定方式を処理し、最後にプロジェクトを統合します。統合の順序、失敗時の部分状態、再開は [[specdojo:multi-repository-guide|複数リポジトリの運用ガイド]] の「複数リポジトリの worktree と統合順序」と「複数リポジトリの統合の失敗と再開」を参照してください。`exec worktree commit` はプロダクト側を統合しないため、プロダクト worktree に未 commit の変更か exec branch の commit が残るタスクは、プロジェクト側の commit の前に停止します。撤去は、全リポジトリの worktree が撤去できることを確かめてからまとめて行います。
 
 exec worktree の中で設定を読む場合（agent が worktree で `specdojo` を実行する場合など）、`path` の代わりに同じタスクの `<worktree_base>/<task-id>/<name>/` へ解決します。
 
@@ -546,15 +542,16 @@ exec worktree の中で設定を読む場合（agent が worktree で `specdojo`
 
 `.specdojo/specdojo.local.config.json` は、git で管理しない環境ごとの設定です。`specdojo.config.json` を読んだ後に読み、許可したキーだけを上書きします。`config init` は `.gitignore` にこのファイルを足します。
 
-| 許可するキー                            | 扱い                                                                                                                                                                                            |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`                               | `1` 固定です。                                                                                                                                                                                  |
-| `projects.<project-id>.repos[]`（既存） | 共有の設定と同じ `name` の要素は、`path` だけを差し替えます。`name`・`path` 以外のキーはエラーです。                                                                                            |
-| `projects.<project-id>.repos[]`（追加） | 共有の設定に無い `name` の要素は、ローカルのリポジトリとして末尾に足します。キーは `repos` のキーと同じです。                                                                                   |
-| `external_projects.<alias>`（既存）     | 共有の設定に同じ別名があるときだけ、その `path` を差し替えます。`project_id` は共有から引き継ぎ、ローカルで書き換えられません。                                                                 |
-| `external_projects.<alias>`（追加）     | 共有の設定に無い別名は、新規の外部 project として足します。`path` と `project_id` の両方を local に書きます。                                                                                   |
-| `references.<alias>`（既存・追加）      | 同じ別名の `path` を差し替え、共有に無い別名は追加します。許可するキーは `path` だけです。                                                                                                      |
-| `sync_worktree_root`（ローカルだけ）    | 同期ブランチの専用 worktree を置くディレクトリの絶対パスです。主の作業ツリーのファイル（および `SPECDOJO_LOCAL_CONFIG`）だけで受け付け、共有の設定や linked worktree のファイルには書けません。 |
+| 許可するキー                            | 扱い                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`                               | `1` 固定です。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `projects.<project-id>.repos[]`（既存） | 共有の設定と同じ `name` の要素は、`path` だけを差し替えます。`name`・`path` 以外のキーはエラーです。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `projects.<project-id>.repos[]`（追加） | 共有の設定に無い `name` の要素は、ローカルのリポジトリとして末尾に足します。キーは `repos` のキーと同じです。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `external_projects.<alias>`（既存）     | 共有の設定に同じ別名があるときだけ、その `path` を差し替えます。`project_id` は共有から引き継ぎ、ローカルで書き換えられません。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `external_projects.<alias>`（追加）     | 共有の設定に無い別名は、新規の外部 project として足します。`path` と `project_id` の両方を local に書きます。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `references.<alias>`（既存・追加）      | 同じ別名の `path` を差し替え、共有に無い別名は追加します。許可するキーは `path` だけです。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `sync_worktree_root`（ローカルだけ）    | 同期ブランチの専用 worktree を置くディレクトリの絶対パスです。主の作業ツリーのファイル（および `SPECDOJO_LOCAL_CONFIG`）だけで受け付け、共有の設定や linked worktree のファイルには書けません。                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `user.nickname`（ローカルだけ）         | このチェックアウトを使う人のニックネームです。人の名簿（`members_path`）が存在する設定では、その nickname・別名でなければエラーです（agent の名簿の nickname は受け付けません）。対話の `init` は project を作らずニックネームを先に保存するため、設定の読み込みと `orchestrator brief` は、名簿がまだ無い間（`projects` が空、`members_path` が未設定、または名簿ファイルが無い場合）は照合を省き、保存済みの名前を使います。初期保存時も照合を省きます。`sync_worktree_root` と同じく主の作業ツリーのファイル（および `SPECDOJO_LOCAL_CONFIG`）だけで受け付けます。`config set-user --nickname <name>` で書き、`orchestrator brief` が起動時に有無を見ます。 |
 
 上書きの後の `repos`・`external_projects`・`references` は、共有の設定と同じ検証を受けます。共有の設定に無い project、許可していないキー、型の誤りは、ローカル設定のファイルとキーを示してエラーにします。ローカルで足したリポジトリも `repos` で宣言したリポジトリとして扱い、`<name>:<path>` の解決、プロダクト worktree の作成、commit の許可範囲の対象になります。ローカルで足した外部 project も共有一体となり、`register add --project <別名> --commit` や `orchestrator launch` が引けます。
 
@@ -590,10 +587,10 @@ exec worktree の中で設定を読む場合（agent が worktree で `specdojo`
 
 ### 7.1. 同期ブランチの専用 worktree の置き場
 
-`sync`・`register_sync` の専用 worktree は、既定では project の `run.worktree_base` の下の `<worktree_base>/.sync/<リポジトリの識別子>/sync/<種類>/<識別子>/worktree`（`register_sync` では `<worktree_base>/.sync/<リポジトリの識別子>/register/<識別子>/worktree`）に作ります。ローカル設定の `sync_worktree_root` を設定すると、`<worktree_base>/.sync` の代わりに `<sync_worktree_root>` の下に作ります。リポジトリの識別子は Git 共通ディレクトリのパスから作るので、同じディレクトリを複数のリポジトリで共有できます。
+`sync` の専用 worktree は、既定では project の `run.worktree_base` の下の `<worktree_base>/.sync/<リポジトリの識別子>/sync/<種類>/<識別子>/worktree` に作ります。ローカル設定の `sync_worktree_root` を設定すると、`<worktree_base>/.sync` の代わりに `<sync_worktree_root>` の下に作ります。リポジトリの識別子は Git 共通ディレクトリのパスから作るので、同じディレクトリを複数のリポジトリで共有できます。
 
 - exec の worktree は `<worktree_base>/<task-id>/` に作り、`.sync` という名前の task ID は受け付けません。exec の worktree の片付け（`exec worktree remove`・統合の後の撤去・`exec worktree prune`）は exec のブランチの worktree だけを消すため、`.sync/` の下の専用 worktree は消しません。
-- 既にブランチを checkout している worktree があれば、置き場が変わってもそれを使い続け、同じブランチを 2 か所で checkout しません。以前の既定の置き場（Git 共通ディレクトリの `specdojo/sync/<種類>/<識別子>/worktree`、`register_sync` では `specdojo/register/<識別子>/worktree`）の worktree も同じです。新しい置き場へ移す手順は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
+- 既にブランチを checkout している worktree があれば、置き場が変わってもそれを使い続け、同じブランチを 2 か所で checkout しません。以前の既定の置き場（Git 共通ディレクトリの `specdojo/sync/<種類>/<識別子>/worktree`）の worktree も同じです。新しい置き場へ移す手順は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
 
 `sync_worktree_root` の扱いは次のとおりです。
 

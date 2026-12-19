@@ -16,8 +16,7 @@ import {
   type PjrItem,
 } from "./item.js";
 import type { RegisterItemView, RegisterPaths } from "./command-types.js";
-import { resolveProjectIntegrationBranch } from "./cross-project.js";
-import { existingRegisterRefs, refExists } from "./ref-snapshot.js";
+import { existingRegisterRefs } from "./ref-snapshot.js";
 
 const QUALIFIED_REGISTER_ITEM_REF_RE = /^([a-z][a-z0-9-]*):(PJR-[0-9ABCDEFGHJKMNPQRSTVWXYZ]{4})$/;
 
@@ -106,7 +105,7 @@ function findExternalProject(
  *
  * The working tree is not read: the external checkout may be on any branch (with `path: "."` it
  * is the caller's own main checkout). The integration branch carries items already taken in; when
- * the target enables `sync` / `register_sync`, items are published on the register sync branch
+ * the target enables `sync`, items are published on the register sync branch
  * first and reach the integration branch only after intake, so that branch (local and
  * remote-tracking) is read as well and the union is used.
  */
@@ -134,6 +133,12 @@ function externalItemIds(
   }
 }
 
+/**
+ * Item IDs of a project configured in this repository. The current project is read from the working
+ * tree. Another project is read from Git refs, like `externalItemIds`: its integration branch and,
+ * when it enables `sync`, the register sync branch (local and remote-tracking), merged. Items are
+ * published on the sync branch before they reach the integration branch (PJR-HWRM).
+ */
 function configuredItemIds(
   config: SpecDojoConfig,
   projectId: string,
@@ -153,18 +158,21 @@ function configuredItemIds(
   }
   if (projectId !== currentProjectId) {
     const repoRoot = specdojoRootDir();
-    const branch = resolveProjectIntegrationBranch(projectId, project);
-    if (!refExists(repoRoot, `refs/heads/${branch}`)) {
-      throw new Error(
-        `Cannot verify derived_from item in project ${projectId}: ` +
-          `integration branch does not exist locally: ${branch}`,
-      );
-    }
-    return itemIdsInRefs(repoRoot, [branch], registerPath);
+    const found = existingRegisterRefs(repoRoot, projectId, project);
+    if ("unreadable" in found) return { unverifiable: found.unreadable };
+    return itemIdsInRefs(repoRoot, found.refs, registerPath);
   }
   const absolutePath = resolve(specdojoRootDir(), registerPath);
   return new Set(loadRegisterItemDocs(absolutePath).map((doc) => doc.id));
 }
+
+/**
+ * `strict` (`register add` / `register update` `--from`) rejects an item that cannot be found, so a
+ * typo stops at registration. `build` (rebuilding the views) only warns about another project's
+ * item that cannot be found or read, so the state of another project does not stop this project's
+ * register; an item of the same project that cannot be found is still an error.
+ */
+type DerivedFromMode = "strict" | "build";
 
 function validateDerivedFromWithConfig(
   opts: {
@@ -174,6 +182,7 @@ function validateDerivedFromWithConfig(
   },
   config: SpecDojoConfig,
   idsByProject: Map<string, ProjectItemIds>,
+  mode: DerivedFromMode,
 ): void {
   for (const ref of opts.derivedFrom) {
     const parsed = parseRegisterItemRef(ref, opts.projectId);
@@ -189,13 +198,26 @@ function validateDerivedFromWithConfig(
       idsByProject.set(parsed.projectId, ids);
     }
     if (!(ids instanceof Set)) {
+      const external = config.projects[parsed.projectId] === undefined;
+      if (mode === "strict" && !external) {
+        throw new Error(
+          `Cannot verify derived_from item in project ${parsed.projectId}: ${ids.unverifiable}`,
+        );
+      }
       process.stderr.write(
         `WARN: ${opts.itemId}: cannot verify derived_from ${ref} ` +
-          `in external project ${parsed.projectId}: ${ids.unverifiable}\n`,
+          `in ${external ? "external " : ""}project ${parsed.projectId}: ${ids.unverifiable}\n`,
       );
       continue;
     }
     if (!ids.has(parsed.itemId)) {
+      if (mode === "build" && parsed.projectId !== opts.projectId) {
+        process.stderr.write(
+          `WARN: ${opts.itemId}: derived_from item not found: ${ref} ` +
+            `(searched configured project ${parsed.projectId})\n`,
+        );
+        continue;
+      }
       throw new Error(
         `Derived-from item not found: ${ref} (searched configured project ${parsed.projectId})`,
       );
@@ -211,7 +233,12 @@ export function validateDerivedFrom(opts: {
   if (!opts.derivedFrom) return;
   const { config } = loadConfig();
   if (!config) throw new Error("register commands require specdojo.config.json");
-  validateDerivedFromWithConfig({ ...opts, derivedFrom: opts.derivedFrom }, config, new Map());
+  validateDerivedFromWithConfig(
+    { ...opts, derivedFrom: opts.derivedFrom },
+    config,
+    new Map(),
+    "strict",
+  );
 }
 
 export function validateDerivedFromDocs(paths: RegisterPaths): string[] {
@@ -241,6 +268,7 @@ export function validateDerivedFromDocs(paths: RegisterPaths): string[] {
         },
         config,
         idsByProject,
+        "build",
       );
     } catch (error) {
       errors.push(`${doc.filename}: ${error instanceof Error ? error.message : String(error)}`);

@@ -76,12 +76,6 @@ describe("specdojo-pre-commit register sync branch skip", () => {
     expect(runHook(repoRoot, "register-build").stdout).toContain("skipped register-build");
   });
 
-  it("skips on the legacy register_sync branch", () => {
-    const repoRoot = createRepo("project/prj-0001/register", { register_sync: { enabled: true } });
-
-    expect(runHook(repoRoot, "catalog-validate").stdout).toContain("skipped catalog-validate");
-  });
-
   it.each(["develop", "feature/prj-0001/x"])("still runs the checks on %s", (branch) => {
     const repoRoot = createRepo(branch, { sync: { enabled: true } });
 

@@ -51,14 +51,14 @@ flowchart TD
   C --> D["3. 設定の写しと動作点検<br/>specdojo.config.json 等を配置・点検"]
   D --> E["取り返しのつかない操作の確認<br/>元リポジトリから対象を削除"]
   E --> F["4. 外部起票の宣言<br/>external_projects で相互参照を設定"]
-  F --> G["5. 文書サイトからの除外<br/>元サイトのサイドバー・リンク点検"]
+  F --> G["5. 文書サイトからの除外<br/>元リポジトリのサイドバー・リンク点検"]
 ```
 
 ### 1.3. ID と commit Refs の継続性
 
 SpecDojo のドキュメント ID、登録簿項目 ID（`PJR-xxxx`）、コミットメッセージ末尾の `Refs: <project-id>:<ID>` は、プロジェクト ID（`prj-0002`）を変更しなければ、別リポジトリへ移した後もそのまま使い続けられます。
 
-移行時はプロジェクト ID を維持します。ただし、`git subtree split` が作るコミットの SHA は元のコミットと異なります。SHA を直接指すリンクの参照先として元リポジトリを残し、移行元の先端 SHA と切り出した先端 SHA を移行記録に残してください。
+移行時はプロジェクト ID を維持します。ただし、`git subtree split` が作るコミットの SHA は元のコミットと異なります。SHA を直接指すリンクの参照先として元リポジトリを残し、元リポジトリの先端 SHA と切り出した先端 SHA を移行記録に残してください。
 
 ### 1.4. 安全原則と取り返しのつかない操作の防止
 
@@ -76,17 +76,11 @@ SpecDojo のドキュメント ID、登録簿項目 ID（`PJR-xxxx`）、コミ�
 - 対象 project の実行中・waiting の登録項目、doing の schedule タスク、exec の worktree・ブランチを確認し、実行や定期起動を止め、未統合の変更を取り込んでいること。`git worktree list` と `git branch --list 'exec/prj-0002-*'` で残存を確認します。
 - 以下のシェル例は Bash で実行し、`../specdojo` が元リポジトリを指す配置であること。新リポジトリのディレクトリと `split-prj-0002` ブランチがまだ存在しないこと。
 - 元リポジトリで `npx specdojo project move prj-0002 --check` を実行し、`needs-cleanup` が残っていないこと（`needs-cleanup` があると終了コード 1 になります）。`check-manually` の点検は手で確かめます。点検の内容は [[specdojo:command-reference|CLI コマンドリファレンス]] の `project move` を参照してください。
-- 対象 project で `sync.enabled`（または `register_sync.enabled`）が有効な場合、専用ブランチ（`project/prj-0002/sync/register`・`project/prj-0002/sync/exec-events`、`register_sync` では `project/prj-0002/register`）が取り込み済みであること。`--check` はこのブランチを点検しないため、手で行います。詳細は「2.1.1. 専用ブランチの取り込み」を参照してください。
-- 万一に備え、元リポジトリで移行前の状態にバックアップタグを作成していること。
-
-```bash
-git tag backup-prj-0002-before-move
-git rev-parse HEAD
-```
+- 対象 project で `sync.enabled` が有効な場合、専用ブランチ（`project/prj-0002/sync/register`・`project/prj-0002/sync/exec-events`・routine の日次報告の `project/prj-0002/sync/routine-reports`）が取り込み済みであること。`--check` はこれらのブランチを点検しないため、手で行います。詳細は「専用ブランチの取り込み」を参照してください。
 
 #### 2.1.1. 専用ブランチの取り込み
 
-`git subtree split` が切り出すのは、実行中のブランチ（例: `main`）の履歴だけです。専用ブランチにだけある記帳（個票・イベント）は切り出されないため、先に取り込みます。対象ブランチで次を実行し、register、exec-events の順に取り込まれたことを確認します。
+`git subtree split` が切り出すのは、実行中のブランチ（例: `main`）の履歴だけです。専用ブランチにだけある記帳（個票・イベント）は切り出されないため、先に取り込みます。routine を使う project では、未公開の報告を先に `routine publish` で公開します。対象ブランチで次を実行し、register、exec-events、routine の報告の順に取り込まれたことを確認します（報告ブランチが無ければ飛ばされます。`deferred` と表示された場合は公開後に再実行します）。
 
 ```bash
 git status --short
@@ -100,9 +94,11 @@ git log --oneline -3
 
 #### 2.2.1. 元リポジトリで履歴を切り出す
 
-対象 `base_path` の履歴を新しい一時ブランチ（`split-prj-0002`）へ抽出します。
+専用ブランチの取り込みを対象ブランチへ反映したあと、万一に備えてバックアップタグを作り、対象 `base_path` の履歴を新しい一時ブランチ（`split-prj-0002`）へ抽出します。
 
 ```bash
+git tag backup-prj-0002-before-move
+git rev-parse HEAD
 git subtree split --prefix=docs/ja/projects/prj-0002 -b split-prj-0002
 git rev-parse split-prj-0002
 ```
@@ -168,13 +164,13 @@ npm init -y
 
 #### 3.2.2. SpecDojo の版を固定する
 
-移行元で利用している版を指定します。`<版>` は移行元の版（例: `npx specdojo --version` の出力）に置き換えます。
+元リポジトリで利用している版を指定します。`<版>` は元リポジトリの版（例: `npx specdojo --version` の出力）に置き換えます。
 
 ```bash
 npm install --save-dev --save-exact specdojo@<版>
 ```
 
-`package.json` の値が `^` や `~` を含まないことを確認し、`package-lock.json` とともに管理します。以後の再現には `npm ci` を使います。`specdojo:` の Kata は npm パッケージから解決されるため、旧リポジトリの同梱 Kata をコピーしません。`npx specdojo kata list --kind rulebook` の `SOURCE` が `node_modules` を指すことと、`npx specdojo kata show specdojo:pjr-rulebook` で本文を取得できることを確認します。独自の Kata がある場合は別途移し、既存の authority と ID を維持します。
+`package.json` の値が `^` や `~` を含まないことを確認し、`package-lock.json` とともに管理します。以後の再現には `npm ci` を使います。`specdojo:` の Kata は npm パッケージから解決されるため、元リポジトリの同梱 Kata をコピーしません。`npx specdojo kata list --kind rulebook` の `SOURCE` が `node_modules` を指すことと、`npx specdojo kata show specdojo:pjr-rulebook` で本文を取得できることを確認します。独自の Kata がある場合は別途移し、既存の authority と ID を維持します。
 
 #### 3.2.3. CLI のスクリプトを追加する
 
@@ -212,7 +208,7 @@ npm install --save-dev --save-exact specdojo@<版>
 元リポジトリから `docs/ja/projects/prj-0002` や設定を削除する前に、必ず新リポジトリ側で設定の認識と登録簿の読み込みができることを点検します。
 
 > [!IMPORTANT]
-> 削除の前に、元リポジトリで `npx specdojo project move prj-0002 --check` を再実行し、`needs-cleanup` が無いことを確認します。この点検はファイル・Git の refs・登録簿を書き換えません。移すこと自体は自動化されていないため、移す操作は本ガイドの手順で行います。専用ブランチは点検の対象外なので、手順 1 の「専用ブランチの取り込み」を終えていることを別に確認します。
+> 削除の前に、元リポジトリで `npx specdojo project move prj-0002 --check` を再実行し、`needs-cleanup` が無いことを確認し、手順 1 の「専用ブランチの取り込み」を終えていることも確認します。
 
 ### 4.3. 実行するコマンド
 
@@ -224,7 +220,7 @@ npm install --save-dev --save-exact specdojo@<版>
 mkdir -p .specdojo
 ```
 
-元の `.specdojo/specdojo.config.json` の `projects.prj-0002` を、新しい `.specdojo/specdojo.config.json` に写し、`current_project` を `prj-0002` にします。以下は構成例です。実際には移行元の任意キーを含めて保持してください。
+元リポジトリの `.specdojo/specdojo.config.json` の `projects.prj-0002` を、新しい `.specdojo/specdojo.config.json` に写し、`current_project` を `prj-0002` にします。以下は構成例です。実際には元リポジトリの任意キーを含めて保持してください。
 
 ```json
 {
@@ -252,7 +248,13 @@ mkdir -p .specdojo
 }
 ```
 
-元リポジトリから、`agent_members_path`（既定 `.specdojo/agent-members.yaml`）、`run.exec_defaults` のファイル、Markdown の検査設定を写します。project 配下の人間の名簿は手順 1 に含まれます。agent の別名と owner の解決を確認し、`repos[].path`・`run.*` のリポジトリルート基準のパス、統合先ブランチ、provider のコマンド、親検証の npm scripts を新しい配置へ合わせます。元の設定をそのまま使って存在しない検査やパスを指さないようにしてください。
+元リポジトリから、`agent_members_path`（既定 `.specdojo/agent-members.yaml`）、`run.exec_defaults` のファイル、Markdown の検査設定を写します。project 配下の人間の名簿は手順 1 に含まれます。agent の別名と owner の解決を確認し、`repos[].path`・`run.*` のリポジトリルート基準のパス、統合先ブランチ、provider のコマンド、親検証の npm scripts を新しい配置へ合わせます。元リポジトリの設定をそのまま使って存在しない検査やパスを指さないようにしてください。
+
+あわせて、`run.exec_defaults` の `command_template` が参照する provider の設定（agent 定義と permission 設定）を用意します。元リポジトリで手を加えた定義はそのファイルを写し、手を加えていなければ、次のコマンドを provider ごとに実行して作ります（例は claude）。配置先は [[specdojo:exec-config-guide|exec設定ガイド]] の「provider 設定の配布と scaffold」を参照してください。
+
+```bash
+npx specdojo config scaffold --provider claude
+```
 
 `node_modules/` と生成物を commit に含めないため、配置した設定を使って除外ルールを確認・補完します。
 
@@ -264,9 +266,18 @@ git add .specdojo package.json package-lock.json .gitignore
 git commit -m "chore(prj-0002): configure specdojo settings and defaults"
 ```
 
-検査設定や独自 Kata を移した場合は、それらも確認して個別に追加します。
+provider の定義（claude の `.claude/agents/` など `.specdojo/` の外に置くファイル）、検査設定、独自 Kata は、内容を確認して個別に追加し、commit します。
 
-`sync.enabled`（または `register_sync.enabled`）を写した project では、新リポジトリのリモートには専用ブランチがまだありません。設定を含む commit を新リポジトリの統合先ブランチごとリモートへ入れたあと、次を実行します。
+続いて、新リポジトリのリモートを登録し、統合先ブランチを作って送ります。次は統合先ブランチが既定の `project/prj-0002/develop` の例です。詳細は [[specdojo:branch-workflow-guide|ブランチワークフローガイド]] の「project developを準備する」を参照してください。
+
+```bash
+git remote add origin <新リポジトリのURL>
+git push -u origin main
+git switch -c project/prj-0002/develop
+git push -u origin project/prj-0002/develop
+```
+
+`sync.enabled` を写した project では、新リポジトリのリモートには専用ブランチがまだありません。統合先ブランチを送ったあと、次を実行します。
 
 ```bash
 npx specdojo register branch-push --project prj-0002 --dry-run
@@ -277,12 +288,12 @@ npx specdojo register branch-push --project prj-0002
 
 #### 4.3.2. 点検後に元から外す
 
-「4.4. 確かめ方」の新リポジトリ側の点検がすべて通ってから実施します。
+本章の「確かめ方」の新リポジトリ側の点検がすべて通ってから実施します。
 
 元リポジトリ（`specdojo`）で:
 
 - `.specdojo/specdojo.config.json` の `projects` から `prj-0002` の定義を削除します（もし `current_project` が `prj-0002` を指していれば残る project ID へ変更します）。
-- 名簿や exec-defaults のうち、移行した project 専用で他に参照がない項目・ファイルを外します。他の project と共有する定義は残します。定期起動の設定も新しい管理先へ切り替えます。
+- 名簿や exec-defaults のうち、移行した project 専用で他に参照がない項目・ファイルを外します。他の project と共有する定義は残します。定期起動の設定も新リポジトリへ切り替えます。
 - 元リポジトリの Git から `docs/ja/projects/prj-0002` を削除してコミットします。
 
 ```bash
@@ -297,8 +308,9 @@ git commit -m "chore(prj-0002): remove project files moved to separate repositor
 
 - 新リポジトリで `npx specdojo doctor` と `npx specdojo project list` を実行し、`prj-0002` の配置が正しく認識されることを確認します。
 - `sync` を有効にした project では、`npx specdojo register branch-push --project prj-0002 --dry-run` が失敗せず、専用ブランチの状態を示すことを確認します。
-- `npx specdojo register history --project prj-0002 --limit 10` で既存 event を読めることを確認します。登録簿の個票・event の件数と ID、実行記録を元のコピーと照合します。
+- `npx specdojo register history --project prj-0002 --limit 10` で既存 event を読めることを確認します。登録簿の個票・event の件数と ID、実行記録を元リポジトリのコピーと照合します。
 - `npx specdojo build --only register --project prj-0002` と `npx specdojo build --only dashboard --project prj-0002` を実行し、一覧とダッシュボードが生成されることを確認します。これらは生成物を書き込む検証です。
+- 新リポジトリで `open` の項目を 1 件指定して `npx specdojo exec run --project prj-0002 --register <PJR-ID> --dry-run`（schedule のタスクでは `--register <PJR-ID>` の代わりに `--task <task-id>`）を実行し、executor・reporter と起動コマンドが解決できることを確認します。agent は起動しないため、表示されたコマンドが参照する定義・設定ファイル（claude では `--agent` の定義と `--settings` のファイル）が新リポジトリにあることも確かめます。
 - 元から外した後、元リポジトリで `npx specdojo project list` と `git status` を確認し、残る project が認識され、削除対象が意図どおりであることを確認します。
 
 ### 4.5. 戻し方
@@ -320,6 +332,8 @@ git commit -m "chore(prj-0002): remove project files moved to separate repositor
 
 元リポジトリの `.specdojo/specdojo.config.json` のトップレベルへ次のキーを追加します。以下の JSON は既存の `projects` を保持して追加する部分だけを示します。
 
+`source_url` は、相手の文書への wikilink を文書サイトで相手のリポジトリの URL へ置き換えるための基点です。相手の既定のブランチのファイル表示の URL を書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「リポジトリをまたぐ wikilink」）。
+
 ```json
 {
   "external_projects": {
@@ -336,8 +350,6 @@ git commit -m "chore(prj-0002): remove project files moved to separate repositor
 
 新リポジトリの `.specdojo/specdojo.config.json` のトップレベルへ追加します。
 
-`source_url` は、相手の文書への wikilink を文書サイトで相手のリポジトリの URL へ置き換えるための基点です。相手の既定のブランチのファイル表示の URL を書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の「リポジトリをまたぐ wikilink」）。
-
 ```json
 {
   "external_projects": {
@@ -350,6 +362,10 @@ git commit -m "chore(prj-0002): remove project files moved to separate repositor
 }
 ```
 
+#### 5.2.3. ほかのリポジトリの宣言を書き換える
+
+移した project を `external_projects` で参照しているほかのリポジトリがあれば、その別名の `path` と `source_url` を新リポジトリへ書き換えます。別名と `project_id` は変えません。
+
 ### 5.3. 確かめ方
 
 設定の変更を各リポジトリで確認・commit し、双方の作業ツリーがクリーンで、project の統合先ブランチが存在することを確認します。元リポジトリ側で、書き込みをしない起票確認を行います。外部起票には `--commit` が必須ですが、`--dry-run` を併用すると書き込み・commit を行いません。
@@ -358,7 +374,7 @@ git commit -m "chore(prj-0002): remove project files moved to separate repositor
 npx specdojo register add --project specdojo-lp --type note --title "外部起票の接続テスト" --topic external-move-check --commit --dry-run
 ```
 
-新リポジトリ側でも `--project specdojo-core` で同じ確認を行います。出力の project ID と個票の配置先が相手を指し、双方の `git status --short` が変わらないことを確認します。`--dry-run` を外すと相手側で commit されるため、試験チケットの追加・削除を点検手段にしません。相手が SpecDojo 本体の場合は npm 依存の CLI がなくても `dist/specdojo.js` から起動できるため、元で `npm run build` を済ませます。
+新リポジトリ側でも `--project specdojo-core` で同じ確認を行います。出力の project ID と個票の配置先が相手を指し、双方の `git status --short` が変わらないことを確認します。`--dry-run` を外すと相手側で commit されるため、試験チケットの追加・削除を点検手段にしません。相手が SpecDojo 本体の場合は npm 依存の CLI がなくても `dist/specdojo.js` から起動できるため、元リポジトリで `npm run build` を済ませます。
 
 ### 5.4. 戻し方
 
@@ -371,16 +387,17 @@ npx specdojo register add --project specdojo-lp --type note --title "外部起�
 ### 6.1. 前提
 
 - 元リポジトリから `docs/ja/projects/prj-0002` の削除が完了していること。
+- 元リポジトリに文書サイトがあること。無ければ手順 5 は読み飛ばします。以下は SpecDojo 本体の構成（`packages/docs-site`、`npm run docs:build`・`docs:dev`）の例です。構成が違うリポジトリでは、そのサイトの設定ファイルとコマンドに読み替えます（`@specdojo/docs-site` を導入した場合は `npx specdojo-docs-site build .`・`dev .`）。
 
 ### 6.2. 実行するコマンドと確認
 
 #### 6.2.1. サイドバーを確認する
 
-このリポジトリの文書サイトは `docs/ja/projects/` 配下からサイドバーを生成するため、ディレクトリ削除で表示対象から外れます。固定メニュー（`sidebar-config.ts` や `config.mts`）、トップページ、生成済みページにも参照があれば取り除きます。
+元リポジトリの文書サイトは `docs/ja/projects/` 配下からサイドバーを生成するため、ディレクトリ削除で表示対象から外れます。固定メニュー（`sidebar-config.ts` や `config.mts`）、トップページ、生成済みページにも参照があれば取り除きます。
 
 #### 6.2.2. 双方向のリンクを点検する
 
-元の文書から `prj-0002` への参照と、移した文書から元に残った文書への参照の両方を点検します。`[[prj-0002:...]]` のような project 修飾の doc id の wikilink は書き換えません。手順4で `source_url` を宣言していれば、文書サイトは相手のリポジトリの URL へ置き換えます。点検するのは、`/projects/prj-0002/` のような相対パスのリンクと、文書サイトで解決できずに `[[...]]` のまま表示される wikilink です。後者は、相手のリポジトリを `path` の位置に checkout し、相手の doc id が実在することを確かめます。
+元リポジトリの文書から `prj-0002` への参照と、移した文書から元リポジトリに残った文書への参照の両方を点検します。`[[prj-0002:...]]` のような project 修飾の doc id の wikilink は書き換えません。手順4で `source_url` を宣言していれば、文書サイトは相手のリポジトリの URL へ置き換えます。点検するのは、`/projects/prj-0002/` のような相対パスのリンクと、文書サイトで解決できずに `[[...]]` のまま表示される wikilink です。後者は、相手のリポジトリを `path` の位置に checkout し、相手の doc id が実在することを確かめます。
 
 ```bash
 # 元リポジトリで実行（終了コード 1 は一致なし）
@@ -400,7 +417,6 @@ npm run docs:build
 ### 6.3. 確かめ方
 
 - `npm run docs:dev` でローカルサーバーを起動し、ブラウザでサイドバーから `prj-0002` が除外されていることを確認します。
-- `npm run docs:build` がエラー終了せず正常に完了することを確認します。
 
 ### 6.4. 戻し方
 
