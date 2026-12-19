@@ -127,7 +127,7 @@ export function buildInstallCommands(
   });
 }
 
-export function formatCommand(command: InstallCommand): string {
+export function formatCommand(command: { command: string; args: readonly string[] }): string {
   return [command.command, ...command.args]
     .map((part) => (/^[\w@^~./:=-]+$/u.test(part) ? part : `'${part.replaceAll("'", `'\\''`)}'`))
     .join(" ");
