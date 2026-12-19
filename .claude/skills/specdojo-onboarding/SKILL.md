@@ -1,6 +1,6 @@
 ---
 name: specdojo-onboarding
-description: SpecDojo を導入した直後や、登録簿の起票の内容に設定が足りないと分かったときに、登録簿と設定の状況を読み、プロダクトのリポジトリとそのブランチの流れなどを利用者に 1 問ずつ聞いて `.specdojo/specdojo.config.json` を整える手順。`config init` の直後、「何から始めればよいか」と聞かれたとき、コードの変更を含む todo があるのに `repos` が無いときに使う。
+description: orchestrator brief の段階 0〜2 に合わせ、project の作成、統合ブランチの準備、最初の起票を 1 問ずつ案内する。段階 3 では注意の扱いを本文へ返し、必要になった設定だけを補う。
 ---
 
 # SpecDojo の導入と設定を整える
