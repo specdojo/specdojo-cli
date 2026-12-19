@@ -1,4 +1,4 @@
-import { mkdirSync, existsSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Command } from "commander";
 import type { ReadyTaskView, StateSnapshot } from "../exec/types.js";
@@ -23,18 +23,10 @@ import {
   type RegisterItemView,
   type RegisterPaths,
 } from "../register/register.js";
-import {
-  loadTimelineIndex,
-  buildTimeline,
-  renderCatalogScaffoldMarkdown,
-} from "./timeline-build.js";
+import { buildTimeline, renderCatalogScaffoldMarkdown } from "./timeline-build.js";
 import { loadEpicSchedules, type EpicSchedule } from "./epic-plan.js";
 import { resolveRegisterDateTimeZone } from "../register/date.js";
-import {
-  buildTimelineGanttSvg,
-  computeTimelineTrackSchedules,
-  resolveDashboardCalendar,
-} from "./dashboard-timeline.js";
+import { resolveDashboardCalendar } from "./dashboard-timeline.js";
 import {
   aggregateRoutines,
   buildDailyRoutineRows,
@@ -140,7 +132,7 @@ export function resolveDashboardPaths(opts: { project?: string }): DashboardPath
   };
 }
 
-export { buildTimelineGanttSvg, computeTimelineTrackSchedules, resolveDashboardCalendar };
+export { resolveDashboardCalendar };
 export type { TimelineTrackSchedule } from "./dashboard-timeline.js";
 
 // The action-required rows, register candidates, and their links live in action-required.ts.
@@ -725,11 +717,6 @@ function renderAggregationSection(paths: DashboardPaths, views: RegisterItemView
   lines.push("");
   lines.push(...renderRegisterSectionContent(views));
 
-  lines.push("### 全体計画ガントチャート");
-  lines.push("");
-  lines.push("![全体計画ガントチャート](./dashboard-timeline-gantt.svg)");
-  lines.push("");
-
   lines.push(":::");
   lines.push("");
   return lines;
@@ -837,30 +824,9 @@ export function writeDashboard(paths: DashboardPaths): {
   writeFileSync(recordsPath, recordsMarkdown + "\n", "utf8");
   generatedFiles.push(toArtifactPath(recordsPath));
 
-  const { schedule: epicSchedule, plannedStartDate: epicStart } = dashboardEpicPlan(paths);
-  const indexPath = join(paths.timelinePath, "tml-index.yaml");
-  if (epicSchedule.length > 0 || existsSync(indexPath)) {
-    let svg: string;
-    if (epicSchedule.length > 0) {
-      svg = buildTimelineGanttSvg(
-        epicSchedule,
-        epicStart,
-        "全体計画（epic）",
-        "登録簿の予定開始日・着手記録・先行 epic と、完了日時・期限から算出。日付の逆転がある期間は未定。",
-      );
-    } else {
-      const { index, errors } = loadTimelineIndex(indexPath);
-      if (errors.length) throw new Error(errors.join("; "));
-      const { schedule, plannedStartDate } = computeTimelineTrackSchedules(
-        index,
-        resolveDashboardCalendar(paths.schedulePath ?? paths.timelinePath),
-      );
-      svg = buildTimelineGanttSvg(schedule, plannedStartDate);
-    }
-    const svgPath = join(paths.executionGeneratedPath, "dashboard-timeline-gantt.svg");
-    writeFileSync(svgPath, svg + "\n", "utf8");
-    generatedFiles.push(toArtifactPath(svgPath));
-  }
+  // 前の版が作った全体計画ガントチャートの図は、文書サイトに残さないよう消す。
+  rmSync(join(paths.executionGeneratedPath, "dashboard-timeline-gantt.svg"), { force: true });
+
   const catalogPlan = buildTimeline({
     timelinePath: paths.timelinePath,
     catalogPath: paths.catalogPath ?? null,
@@ -885,12 +851,9 @@ export function buildDashboard(opts: { project?: string }): DashboardBuildResult
 
 // build-command ステップで使う出力先の解決を公開する。
 export function dashboardOutputFiles(paths: DashboardPaths): string[] {
-  return [
-    "dashboard.md",
-    EXEC_RECORDS_FILE,
-    "dashboard-timeline-gantt.svg",
-    "catalog-scaffold.md",
-  ].map((name) => toArtifactPath(join(paths.executionGeneratedPath, name)));
+  return ["dashboard.md", EXEC_RECORDS_FILE, "catalog-scaffold.md"].map((name) =>
+    toArtifactPath(join(paths.executionGeneratedPath, name)),
+  );
 }
 
 // ================================

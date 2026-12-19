@@ -3,7 +3,6 @@ import { computeEpicSchedules } from "../../../src/dashboard/epic-plan.js";
 import { orderEpics } from "../../../src/register/epic.js";
 import type { PjrItem } from "../../../src/register/item.js";
 import { defaultScheduleCalendar } from "../../../src/shared/schedule-index.js";
-import { buildTimelineGanttSvg } from "../../../src/dashboard/dashboard-timeline.js";
 
 function epic(id: string, extra: Partial<PjrItem> = {}): PjrItem {
   return {
@@ -56,9 +55,6 @@ describe("epic overall plan", () => {
         estimateDays: 5,
       });
       expect(result.plannedStartDate).toBe("2026-01-05");
-      expect(buildTimelineGanttSvg(result.schedule, result.plannedStartDate)).toContain(
-        'width="120" height="12" rx="3"',
-      );
     },
   );
 
@@ -84,9 +80,6 @@ describe("epic overall plan", () => {
       endDate: "2026-01-16",
       estimateDays: 5,
     });
-    expect(buildTimelineGanttSvg(result.schedule, result.plannedStartDate)).toContain(
-      'width="210" height="12" rx="3"',
-    );
   });
 
   it("does not infer an epic's start from registration or child todo events", () => {
@@ -123,9 +116,6 @@ describe("epic overall plan", () => {
       endDate: "2026-01-20",
       estimateDays: 2,
     });
-    expect(buildTimelineGanttSvg(result.schedule, result.plannedStartDate)).toContain(
-      "手始め日未定",
-    );
   });
 
   it.each(["open", "in-progress", "waiting", "review", "done"])(
