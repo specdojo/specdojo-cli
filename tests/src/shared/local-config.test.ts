@@ -467,6 +467,47 @@ describe("loadConfig layering in a linked worktree", () => {
   });
 });
 
+describe("loadConfig with an inherited local config naming an undeclared project", () => {
+  const extraProject = {
+    version: 1,
+    projects: { "prj-0009": { repos: [{ name: "lp", path: "../tools" }] } },
+  };
+
+  function writeOtherSharedConfig(dir: string): void {
+    writeJson(join(dir, ".specdojo", "specdojo.config.json"), {
+      version: 1,
+      current_project: "prj-0002",
+      projects: { "prj-0002": { base_path: "docs/ja/projects/prj-0002" } },
+    });
+  }
+
+  it("skips the undeclared project in a linked worktree", () => {
+    writeLocal(root, extraProject);
+    const worktree = makeLinkedWorktree("prj-wt");
+    writeOtherSharedConfig(worktree);
+
+    const result = loadConfig(worktree);
+
+    if (!result.config) throw new Error("config is null");
+    expect(result.config.projects["prj-0009"]).toBeUndefined();
+    expect(Object.keys(result.config.projects)).toEqual(["prj-0002"]);
+  });
+
+  it("rejects the same local config in the main working tree", () => {
+    writeLocal(root, extraProject);
+
+    expect(() => loadConfig(root)).toThrow(/projects\.prj-0009: project is not declared/);
+  });
+
+  it("rejects an undeclared project in the linked worktree's own local config", () => {
+    const worktree = makeLinkedWorktree("prj-wt");
+    writeOtherSharedConfig(worktree);
+    writeLocal(worktree, extraProject);
+
+    expect(() => loadConfig(worktree)).toThrow(/projects\.prj-0009: project is not declared/);
+  });
+});
+
 describe("loadConfig with a local sync_worktree_root", () => {
   it("returns the absolute root without recording a repository override", () => {
     const fast = join(parent, "fast");
