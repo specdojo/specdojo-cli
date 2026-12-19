@@ -22,6 +22,12 @@ PO が新しいプロジェクトを立ち上げたことを受け、導入条�
 - 終了点: 初期の稼働構成が Git に記録され、選んだ provider のオーケストレーターから、provider なしの場合は実施者が直接、最初の起票へ進める時点。
 - 対象外: provider の組・agent 委譲・成果物カタログ・事前確認の条件付きの構成と既存構成の保護は [[bps-init-optional|初期セットアップ・条件付きプロセス]]、開発環境そのもの（Dev Container・tmux・Git hook・main 保護・CI・Slidev の構成）は上位 CDFD の適用範囲に従い両 BPS で扱わない。初期化後の構成変更と版の更新は `P-12`、最初の起票は `P-02`、成果物カタログの整備は `P-03` に委ねる。
 
+### 対話の入口と一括設定
+
+対話の `init` は provider と人のニックネームだけを確定し、project の無い共有設定、手元の `user.nickname`、provider の本文・skill を配置する。名簿が無いため、この初期保存時は照合しない。起動案内からオーケストレーターへ渡し、`orchestrator brief` の段階 0 で project の ID と名前を確定する。`config init --project <id> --name <name>` は、保存済みのニックネームで人の名簿を作り、登録簿と project の設定を初期化する。以降の必須プロセスはこの設定までを含む。
+
+以下の初期化の一括実行は `init --yes` または `init --project <id>` の経路に適用する。開発環境や agent 委譲などは、対話の入口では質問せず、起動後の会話で必要に応じて追加する。一括設定のオプションと既存ファイルの保護は維持する。
+
 ### 1.1. 復元の根拠
 
 2026-12-01 時点の `src/commands/init.ts`（質問・検証・書き込みの順序）、`src/shared/provider-scaffold.ts`（provider 雛形と起動入口）、`src/shared/specdojo-gitignore.ts`（除外規則）と、[[specdojo:quick-start-guide|Quick Start ガイド]] の「導入とオーケストレーターの起動」、[[specdojo:practice-system-composition-guide|型の構成ガイド]]（同梱 Kata の既定参照）を照合した。以下、各ガイドに書かれた操作の形式は [[specdojo:command-reference|CLIコマンドリファレンス]] を正本とする。

@@ -6,7 +6,7 @@ export function registerInitCommand(program: Command): void {
   program
     .command("init")
     .description(
-      "Interactively configure a project, orchestrator providers, and optional agent execution",
+      "Choose orchestrator providers and your nickname; use --yes or --project for full setup",
     )
     .option("--yes", "Use defaults without prompting", false)
     .option("--project <id>", "Project ID (default: prj-0001)")

@@ -16,6 +16,7 @@ import { gitResult } from "../shared/git.js";
 import { readLocalUserNickname } from "../shared/local-config.js";
 import { specdojoPackageRootDir } from "../shared/package-paths.js";
 import {
+  configHasMemberRoster,
   configRosterNicknames,
   DEFAULT_AGENT_MEMBERS_PATH,
   getProjectRegisterPath,
@@ -281,8 +282,8 @@ function stageNext(stage: BriefStageKey, facts: BriefFacts): BriefNext | undefin
       return {
         source: "stage",
         message:
-          "the config has no project; ask for the project ID and name and add it under projects",
-        command: "npx specdojo config show",
+          "the config has no project; ask for the project ID and name, then create the first project",
+        command: "npx specdojo config init --project <project-id> --name <name>",
       };
     case "no-branch":
       return {
@@ -411,6 +412,7 @@ export async function collectBriefFacts(
     Object.assign(facts, selectProject(config, opts.project));
     if (
       facts.nickname !== undefined &&
+      configHasMemberRoster(rootDir, config) &&
       !configRosterNicknames(rootDir, config).has(facts.nickname)
     ) {
       facts.nickname = undefined;
