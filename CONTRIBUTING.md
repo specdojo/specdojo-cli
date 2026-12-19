@@ -1,17 +1,47 @@
 # CONTRIBUTING
 
+## 1. 貢献の方針
+
+このリポジトリでは、外からの貢献は [Issue](https://github.com/specdojo/specdojo-cli/issues) のみを受け付けており、Pull Request は今は受け付けていません。
+
+### 1.1. Issue で受けるもの
+
+- 不具合の報告、困りごと、機能や文書の要望、変更の提案を受け付けています。
+- 失敗する最小の例や修正案がある場合も、Pull Request ではなく Issue に記載してください。
+
+### 1.2. Issue の書き方
+
+次の情報があると確認と対応が早くなります（GitHub の Issue テンプレートも利用できます）。
+
+- 環境（OS、Node.js の版、`specdojo` の版、使っている AI agent など）
+- 再現の手順、または失敗する最小の例
+- 期待した動きと、実際の動き（エラーメッセージがあればそのまま）
+- 要望や変更の提案の場合は、解決したい課題と案
+
+### 1.3. Pull Request を受け付けていない理由
+
+SpecDojo が配るものは、利用者のリポジトリで AI agent の動きを決める指示（本文・skill・hook・権限の設定など）です。一文の変更でも秘密情報の読み取りや意図しない push を引き起こしうるため、外からの変更を安全に確かめる負担が大きいことが理由です。
+
+また、Issue として受けた内容を登録簿で管理して進めることで、完了条件と検証の記録を一貫して残せます。今後、方針を見直して小さな修正から受け付ける可能性はあります。
+
+### 1.4. セキュリティの報告
+
+セキュリティ上の脆弱性は、公開の Issue・Discussion・Pull Request には書かず、[SECURITY.md](SECURITY.md) に従って GitHub の非公開の脆弱性報告（[Security タブ](https://github.com/specdojo/specdojo-cli/security) の "Report a vulnerability"）から報告してください。日本語での報告も受け付けます。
+
+## 2. 開発環境の概要
+
 開発環境（Dev Container）は、隣の `specdojo-specdojo` リポジトリにあります。`specdojo-specdojo`・`specdojo-cli`・`specdojo-vscode` を同じ親のディレクトリに並べて clone し、`specdojo-specdojo` を VS Code の Dev Container で開きます。このリポジトリだけで開発する場合は、Node.js 22.17 以上で `npm ci`（`packages/docs-lint`・`packages/docs-site` でも）を流し、図の検査には d2（`.devcontainer/install-d2.sh`）と Chromium を用意します。下の Dev Container の節は、`specdojo-specdojo` で開いた環境の説明です。
 
 このリポジトリでは、**devcontainer の起動は VS Code で行い**、日常的なターミナル作業は **`docker exec -it` で起動済みコンテナに入る**運用を前提にします。
 
-## 1. この運用にする理由
+## 3. この運用にする理由
 
 - VS Code では **`Dev Containers: Reopen in Container`** を使うことで、`.devcontainer/devcontainer.json` に沿った正しい開発環境で開けます。
 - GitHub Copilot Chat も、**実行中のコンテナにアタッチ**するより、**Reopen in Container** のほうが安定しやすいです。
 - 日常のシェル作業は `docker exec -it` で十分です。
 - `devcontainer CLI` は便利ですが、このリポジトリの日常運用では必須ではありません。
 
-## 2. 前提
+## 4. 前提
 
 以下がインストールされていることを前提とします。
 
@@ -20,25 +50,25 @@
 - Dev Containers 拡張機能
 - GitHub Copilot / GitHub Copilot Chat（必要な場合）
 
-## 3. Quick Start
+## 5. Quick Start
 
-### 3.1. 起動
+### 5.1. 起動
 
 - VS Code でリポジトリを開く
 - **`Dev Containers: Reopen in Container`** を実行する
 
-### 3.2. 日常のシェル作業
+### 5.2. 日常のシェル作業
 
 - ローカル端末から **`npm run dc:bash`** でコンテナに入る
 
-### 3.3. Copilot Chat
+### 5.3. Copilot Chat
 
 - VS Code 上の Copilot Chat を使う
 - **`Attach to Running Container` は基本的に使わない**
 
-## 4. いつもの使い方
+## 6. いつもの使い方
 
-### 4.1. VS Code で devcontainer を起動する
+### 6.1. VS Code で devcontainer を起動する
 
 1. このリポジトリを VS Code で開く
 2. コマンドパレットを開く
@@ -46,7 +76,7 @@
 
 初回は build に少し時間がかかることがあります。
 
-### 4.2. 起動中のコンテナ名を確認する
+### 6.2. 起動中のコンテナ名を確認する
 
 ローカル端末で以下を実行します。
 
@@ -70,7 +100,7 @@ awesome_app_devcontainer   vsc-awesome-app-123456   Up 2 hours
 
 なお、`npm run dc:name` を使うと、**このリポジトリの devcontainer に該当するコンテナ名だけ**が得られます。
 
-### 4.3. コンテナの中に入る
+### 6.3. コンテナの中に入る
 
 ```bash
 npm run dc:bash
@@ -88,7 +118,7 @@ docker exec -it <container_name> bash
 docker exec -it awesome_app_devcontainer bash
 ```
 
-### 4.4. 残った VS Code Server のプロセスを掃除する
+### 6.4. 残った VS Code Server のプロセスを掃除する
 
 `devcontainer.json` は `"shutdownAction": "none"` でコンテナを生かし続けるため、VS Code の再接続や更新のたびに旧 server や親を失った extension host がコンテナ内に残り、メモリを圧迫することがあります。`"init": true` で PID 1 を init にして孤児プロセスを回収し、接続時（`postAttachCommand`）に残骸を自動で停止します。
 
@@ -103,19 +133,19 @@ npm run vscode:kill-stale  # 最新 commit 以外の server と孤児プロセ�
 
 `init` の変更はコンテナの rebuild（`Dev Containers: Rebuild Container`）後に有効になります。
 
-### 4.5. AI CLI の設定の永続化
+### 6.5. AI CLI の設定の永続化
 
 Claude Code の設定ファイルは `CLAUDE_CONFIG_DIR=/home/node/.claude` により、名前付きボリューム `specdojo-claude` に置かれます（`~/.claude/.claude.json`）。以前は `~/.claude.json` を別ボリューム `specdojo-claude-state` への symlink にしていましたが、`.devcontainer/prepare-agent-dirs.sh` が起動時に旧ファイルの内容を一度だけ写して symlink を外すため、rebuild 後も手作業は不要です。rebuild 後に `docker volume rm specdojo-claude-state` で旧ボリュームを削除できます。cron から起動する routine には `.devcontainer/specdojo-routine.cron` で同じ `CLAUDE_CONFIG_DIR` を渡しています。
 
 Antigravity CLI（`agy`）は `post-create.sh` が `~/.local/bin` に導入し、`~/.config/antigravity`（`config.toml`）と `~/.gemini`（OAuth トークン `antigravity-cli/antigravity-oauth-token`、会話履歴、`mcp_config.json`、skills 用の `config/`）を名前付きボリューム（`specdojo-antigravity` / `specdojo-gemini`）で永続化します。コンテナ内では資格情報はキーリングではなく `~/.gemini` 配下のファイルに保存されるため（2026-09-21 に確認）、`ANTIGRAVITY_API_KEY` を渡す必要はありません。
 
-### 4.6. 配布コードの依存パッケージ
+### 6.6. 配布コードの依存パッケージ
 
 npm パッケージとして配布される `src/` 由来のコードが実行時に読み込む外部パッケージは、ルートの `package.json` の `dependencies` または `peerDependencies` に宣言します。開発環境にだけ導入される `devDependencies` へ置くと、公開パッケージを導入した利用者の環境では読み込めません。Node.js 標準モジュールは `node:` 付きで読み込みます。
 
 型だけの import は実行時依存に含みません。テストや `tools/` だけが使うパッケージは、従来どおり `devDependencies` に置けます。`src/` に外部パッケージの import を追加した場合は、`npm run check` で依存宣言の検査まで通ることを確認してください。
 
-### 4.7. 本体の checkout で CLI を起動する
+### 6.7. 本体の checkout で CLI を起動する
 
 SpecDojo 本体の checkout とその worktree では、対象 checkout のルートで次を実行します。依存が未導入なら先に `npm ci` を実行してください。
 
@@ -131,7 +161,7 @@ npm start -- where playbook --project prj-0001
 
 build した変更の確認には、対象機能が変わる読み取りコマンドを同じ checkout から実行します。起動先だけを調べる場合は、`src/specdojo.ts` の CLI 説明へ一時的な識別文字列を加え、build 後の `npm start -- --help` に現れることを確かめられます。確認後は変更を戻して再度 build し、識別文字列が消えることまで確認します。
 
-## 5. npm への公開
+## 7. npm への公開
 
 `main` への昇格と公開は別の操作です。昇格しただけでは何も公開されません。公開とサイトの更新は、`main` 上の commit に付けたタグの push で GitHub Actions が起動し、Trusted Publishing（OIDC）で npm へ登録します。ただし**そのままでは公開されません**。staged publishing を使っており、公開は maintainer の承認が要ります。
 
@@ -143,7 +173,7 @@ build した変更の確認には、対象機能が変わる読み取りコマ�
 
 各 workflow は、タグが `main` 上の commit を指すこと、タグの版が対象の `package.json` の版と一致することを確かめ、満たさなければ失敗します。手動実行（workflow_dispatch）でも、`main` 上の commit であることは確かめます。
 
-### 5.1. 手順
+### 7.1. 手順
 
 version は `develop` 上で上げます。`npm version` が作るタグは `develop` の commit を指すため、`--no-git-tag-version` を付けてタグを作らせません。`main` への直接 push は `protect-main` hook が禁止するため、Pull Request で昇格します。
 
@@ -170,7 +200,7 @@ git tag -a v<version> origin/main -m "v<version>"
 git push origin v<version>
 ```
 
-### 5.2. 承認して公開する
+### 7.2. 承認して公開する
 
 workflow が成功すると、その版は staged 状態で登録されます。**利用者にはまだ届きません。** 承認は 2FA が要るため、人が行います。
 
@@ -186,7 +216,7 @@ npm stage reject <stage-id>     # 取りやめる
 
 `@specdojo/docs-lint` と `@specdojo/docs-site` も同じ手順です。それぞれ `docs-lint-v<version>`、`docs-site-v<version>` のタグで起動します。
 
-### 5.3. 注意
+### 7.3. 注意
 
 - **workflow の success は公開を意味しません。** 承認するまで `npm view <package> version` は前の版を返します。
 - サイト（`deploy.yml`）は `v<version>` のタグで更新されるため、npm の承認より先に新しい版の文書が公開されます。タグの push から承認までの間を空けないでください。
@@ -194,9 +224,9 @@ npm stage reject <stage-id>     # 取りやめる
 - staged 版も公開版と同じ版番号空間を使います。`0.3.0` を staged にしたら、同じ `0.3.0` で publish し直せません。取りやめる場合は `npm stage reject` します。
 - 承認前に修正が必要になった場合は、reject してから版を上げ直します。タグも新しい版で付け直します。
 
-## 6. 推奨しない使い方
+## 8. 推奨しない使い方
 
-### 6.1. 実行中のコンテナに VS Code で直接アタッチする
+### 8.1. 実行中のコンテナに VS Code で直接アタッチする
 
 **`Dev Containers: Attach to Running Container...`** は、このリポジトリの日常運用では推奨しません。
 
@@ -206,7 +236,7 @@ npm stage reject <stage-id>     # 取りやめる
 - Copilot Chat の警告や互換性問題が出やすい
 - 拡張機能の実行場所が変わり、挙動が不安定になることがある
 
-### 6.2. VS Code を2つ開いて同じディレクトリを同時に編集する
+### 8.2. VS Code を2つ開いて同じディレクトリを同時に編集する
 
 同じコンテナを使う場合でも、**同じディレクトリを2つの VS Code ウィンドウで同時に開く**運用は避けてください。
 

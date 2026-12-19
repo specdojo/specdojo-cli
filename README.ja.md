@@ -95,4 +95,4 @@ Node.js 22.17 以上、npm、Git、使う AI agent の CLI を用意します。
 
 ## ライセンスとフィードバック
 
-[MIT ライセンス](https://github.com/specdojo/specdojo-cli/blob/main/LICENSE) で公開しています。[Issue](https://github.com/specdojo/specdojo-cli/issues) と Pull Request を歓迎します。
+[MIT ライセンス](https://github.com/specdojo/specdojo-cli/blob/main/LICENSE) で公開しています。[Issue](https://github.com/specdojo/specdojo-cli/issues) を歓迎します。SpecDojo が配るものは agent への指示であり、外部からの変更を確かめる負担が大きいため、Pull Request は今は受け付けていません。変更の提案は Issue でお願いします（詳しくは [CONTRIBUTING.md](https://github.com/specdojo/specdojo-cli/blob/main/CONTRIBUTING.md) を参照してください）。

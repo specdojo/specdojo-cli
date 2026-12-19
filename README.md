@@ -95,4 +95,4 @@ The details live on the documentation site. The [English edition](https://docs.s
 
 ## License and feedback
 
-SpecDojo is released under the [MIT License](https://github.com/specdojo/specdojo-cli/blob/main/LICENSE). [Issues](https://github.com/specdojo/specdojo-cli/issues) and pull requests are welcome.
+SpecDojo is released under the [MIT License](https://github.com/specdojo/specdojo-cli/blob/main/LICENSE). [Issues](https://github.com/specdojo/specdojo-cli/issues) are welcome. Because SpecDojo distributes instructions for AI agents and reviewing external changes carries a high verification burden, we are not accepting pull requests at this time. Please submit change proposals through an issue (see [CONTRIBUTING.md](https://github.com/specdojo/specdojo-cli/blob/main/CONTRIBUTING.md) for details).
