@@ -12,6 +12,7 @@ import {
   formatPendingNotices,
   loadNotices,
   noticeBatchItem,
+  noticeStepText,
   noticeVersionApplies,
   type Notice,
   type NoticeProject,
@@ -134,6 +135,53 @@ describe("loadNotices", () => {
     );
 
     expect(() => loadNotices(dir)).toThrow(/id "sample" must match the file name/u);
+  });
+});
+
+describe("noticeStepText", () => {
+  it("shows string steps as they are and step objects with their phase", () => {
+    expect(noticeStepText("手で移す。")).toBe("手で移す。");
+    expect(
+      noticeStepText({
+        when: "before_install",
+        version: "installed",
+        description: "取り込む。",
+        run: ["register", "branch-merge", "--project", "{project_id}"],
+      }),
+    ).toBe(
+      "[入れる前・今の版] 取り込む。 `npx specdojo register branch-merge --project {project_id}` を流す。",
+    );
+    expect(
+      noticeStepText({
+        when: "before_install",
+        edit_config: [{ move: { from: "a", to: "b" } }, { delete: "c" }],
+      }),
+    ).toBe(
+      "[設定の書き換え] （`.specdojo/specdojo.config.json` の project の設定: `a` → `b`、`c` を消す）",
+    );
+    expect(noticeStepText({ when: "after_install", manual: "commit する。" })).toBe(
+      "[入れた後・人が行う] commit する。",
+    );
+  });
+
+  it("reads the bundled register_sync notice in the step form", () => {
+    const registerSync = loadNotices(repositoryRoot).find(
+      (item) => item.id === "register-sync-removal-0-19",
+    );
+
+    expect(
+      registerSync?.steps.map((step) => (typeof step === "string" ? "text" : step.when)),
+    ).toEqual([
+      "before_install",
+      "before_install",
+      "before_install",
+      "before_install",
+      "after_install",
+      "after_install",
+    ]);
+    expect(registerSync?.steps.map(noticeStepText).join("\n")).toContain(
+      "`npx specdojo register branch-merge --project {project_id}` を流す。",
+    );
   });
 });
 
