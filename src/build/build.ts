@@ -1,7 +1,13 @@
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { warnDeprecated } from "../shared/deprecation.js";
-import { loadConfig, loadEnv, specdojoRootDir } from "../shared/specdojo-config.js";
+import {
+  getProjectRegisterPath,
+  loadConfig,
+  loadEnv,
+  specdojoRootDir,
+} from "../shared/specdojo-config.js";
 import type { SpecDojoConfig, SpecDojoProjectConfig } from "../shared/specdojo-config.js";
 import { spawnInvocation } from "../shared/platform-spawn.js";
 import { selfRunArgs } from "../shared/spawn-self.js";
@@ -244,9 +250,6 @@ export function runBuildCommand(opts: BuildCommandOptions): void {
     process.env.SPECDOJO_PROJECT?.trim() ||
     (config ? Object.keys(config.projects)[0] : undefined);
 
-  // Suppress unused variable warning — baseDir is kept for symmetry with other commands
-  void baseDir;
-
   const project: SpecDojoProjectConfig | undefined =
     config && projectId ? config.projects[projectId] : undefined;
 
@@ -257,10 +260,20 @@ export function runBuildCommand(opts: BuildCommandOptions): void {
   }
 
   const projectArgs = projectId ? ["--project", projectId] : [];
-  const registerProjectIds = resolveRegisterProjectIds(config, projectId, !!opts.project?.trim());
+  const isProjectExplicit = !!opts.project?.trim();
+  const configuredRegisterIds = resolveRegisterProjectIds(config, projectId, isProjectExplicit);
+  const registerProjectIds = configuredRegisterIds.filter((id) => {
+    if (isProjectExplicit || (scope !== "all" && scope !== "register")) return true;
+    const registerPath = getProjectRegisterPath(config!.projects[id])!;
+    if (existsSync(path.resolve(baseDir, registerPath))) return true;
+    log(`skip: register build (${id}) — project register directory not found: ${registerPath}`);
+    return false;
+  });
   const steps = resolveSteps(scope, projectArgs, project, registerProjectIds, opts);
 
   if (steps.length === 0) {
+    // 全登録簿が別ブランチにある場合も、明示指定のない register 一括生成は成功とする。
+    if (scope === "register" && configuredRegisterIds.length > 0 && !isProjectExplicit) return;
     logError(
       `No applicable steps for scope "${scope}". ` +
         `Check that required paths are configured in specdojo.config.json.`,
