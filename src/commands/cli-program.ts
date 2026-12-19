@@ -1,6 +1,7 @@
 import { Command } from "commander";
 import { specdojoPackageVersion } from "../shared/package-paths.js";
-import { registerConfigCommands, registerProjectCommands } from "../shared/specdojo-config.js";
+import { registerProjectCommands } from "../shared/specdojo-config.js";
+import { registerConfigCommands } from "./config.js";
 import { applyStabilityLabels } from "../shared/command-stability.js";
 import { registerExecCommands } from "../exec/exec.js";
 import { registerCatalogCommands } from "../catalog/catalog.js";

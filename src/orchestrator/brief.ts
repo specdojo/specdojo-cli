@@ -281,8 +281,8 @@ function stageNext(stage: BriefStageKey, facts: BriefFacts): BriefNext | undefin
       return {
         source: "stage",
         message:
-          "the config has no project; ask for the project ID and name and add it under projects",
-        command: "npx specdojo config show",
+          "the config has no project; ask for the project ID and name, then create the first project",
+        command: "npx specdojo config init --project <project-id> --name <name>",
       };
     case "no-branch":
       return {

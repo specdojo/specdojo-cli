@@ -101,7 +101,17 @@ function registerConfigSetUserCommand(cfg: Command): void {
     });
 }
 
-export function registerConfigCommands(program: Command): void {
+export type ConfigInitProjectOptions = {
+  dryRun?: boolean;
+  project?: string;
+  name?: string;
+  nickname?: string;
+};
+
+export function registerConfigCommands(
+  program: Command,
+  initializeProject?: (options: ConfigInitProjectOptions) => Promise<void>,
+): void {
   const cfg = program
     .command("config")
     .description("Config helpers (.specdojo/specdojo.config.json)");
@@ -117,55 +127,66 @@ export function registerConfigCommands(program: Command): void {
       "Show the planned config, .gitignore, .gitattributes and markdownlint settings without writing",
       false,
     )
-    .action((opts: { dryRun?: boolean }) => {
-      const rootDir = specdojoRootDir();
-      if (resolve(rootDir) === resolve(tmpdir())) {
-        throw new Error(
-          "Refusing to initialize specdojo configuration directly under temporary directory root.",
-        );
-      }
-      const dryRun = !!opts.dryRun;
-      const { configPath, config } = loadConfig(rootDir);
-      ensureMarkdownlintConfig(rootDir, dryRun);
-      if (config) {
-        process.stdout.write(`Already exists: ${configPath}\n`);
-        writeGitignoreForConfig(config, dryRun);
-        return;
-      }
-      const worktreeBase = defaultWorktreeBase();
-      const template: SpecDojoConfig = {
-        version: 1,
-        current_project: "prj-0001",
-        projects: {
-          "prj-0001": {
-            base_path: "docs/ja/projects/prj-0001",
-            project_register_path: "controls/project-register",
-            project_context: ["prj-overview"],
-            run: {
-              worktree_base: worktreeBase,
+    .option("--project <id>", "Create the first project after orchestrator-only init")
+    .option("--name <name>", "Project name")
+    .option("--nickname <nickname>", "Human nickname (defaults to local user.nickname)")
+    .action(
+      async (opts: { dryRun?: boolean; project?: string; name?: string; nickname?: string }) => {
+        if (opts.project) {
+          if (!initializeProject)
+            throw new Error("Project initialization requires CLI command wiring");
+          await initializeProject(opts);
+          return;
+        }
+        const rootDir = specdojoRootDir();
+        if (resolve(rootDir) === resolve(tmpdir())) {
+          throw new Error(
+            "Refusing to initialize specdojo configuration directly under temporary directory root.",
+          );
+        }
+        const dryRun = !!opts.dryRun;
+        const { configPath, config } = loadConfig(rootDir);
+        ensureMarkdownlintConfig(rootDir, dryRun);
+        if (config) {
+          process.stdout.write(`Already exists: ${configPath}\n`);
+          writeGitignoreForConfig(config, dryRun);
+          return;
+        }
+        const worktreeBase = defaultWorktreeBase();
+        const template: SpecDojoConfig = {
+          version: 1,
+          current_project: "prj-0001",
+          projects: {
+            "prj-0001": {
+              base_path: "docs/ja/projects/prj-0001",
+              project_register_path: "controls/project-register",
+              project_context: ["prj-overview"],
+              run: {
+                worktree_base: worktreeBase,
+              },
             },
           },
-        },
-      };
-      if (dryRun) {
-        process.stdout.write(`Would create (dry-run): ${configPath}\n`);
-      } else {
-        writeConfig(template);
-        process.stdout.write(`Created: ${configPath}\n`);
-      }
-      writeGitignoreForConfig(template, dryRun);
-      if (dryRun) return;
-      process.stdout.write(
-        "Next steps:\n" +
-          "  1. Keep this repository beside the product repository as app1-specdojo/.\n" +
-          `  2. Review the project ID and paths; worktrees default to ${worktreeBase}.\n` +
-          "  3. Optional agent setup: npx specdojo config scaffold --provider <name>\n" +
-          "  4. Create a register: npx specdojo register scaffold --project prj-0001\n" +
-          `  5. Before using catalog or schedule, add the required paths: ${SPECDOJO_CONFIG_REFERENCE_URL}\n` +
-          '  6. To let tasks change the product repository, declare it under "repos" ' +
-          '(e.g. { "name": "app1", "path": "../app1" }) and write targets/paths as app1:<path>.\n',
-      );
-    });
+        };
+        if (dryRun) {
+          process.stdout.write(`Would create (dry-run): ${configPath}\n`);
+        } else {
+          writeConfig(template);
+          process.stdout.write(`Created: ${configPath}\n`);
+        }
+        writeGitignoreForConfig(template, dryRun);
+        if (dryRun) return;
+        process.stdout.write(
+          "Next steps:\n" +
+            "  1. Keep this repository beside the product repository as app1-specdojo/.\n" +
+            `  2. Review the project ID and paths; worktrees default to ${worktreeBase}.\n` +
+            "  3. Optional agent setup: npx specdojo config scaffold --provider <name>\n" +
+            "  4. Create a register: npx specdojo register scaffold --project prj-0001\n" +
+            `  5. Before using catalog or schedule, add the required paths: ${SPECDOJO_CONFIG_REFERENCE_URL}\n` +
+            '  6. To let tasks change the product repository, declare it under "repos" ' +
+            '(e.g. { "name": "app1", "path": "../app1" }) and write targets/paths as app1:<path>.\n',
+        );
+      },
+    );
 
   cfg
     .command("show")
