@@ -26,7 +26,7 @@ import {
   type LocalConfigOrigin,
   type LocalConfigOverride,
 } from "./local-config.js";
-import { getProjectRepos } from "./specdojo-project-paths.js";
+import { getProjectMembersPath, getProjectRepos } from "./specdojo-project-paths.js";
 import { removedRegisterSyncMessage } from "./register-sync-removal.js";
 import {
   assertProtectedAgentMembersPath,
@@ -368,6 +368,14 @@ export type ConfigLoadResult = {
   /** Nickname of the person using this checkout, from the local config's `user.nickname`. */
   userNickname?: string;
 };
+
+/** Whether a human roster exists yet. An existing empty or unreadable roster still needs validation. */
+export function configHasMemberRoster(rootDir: string, config: SpecDojoConfig): boolean {
+  return Object.values(config.projects).some((project) => {
+    const path = getProjectMembersPath(project);
+    return path !== undefined && existsSync(resolve(rootDir, path));
+  });
+}
 
 /**
  * Human nicknames and aliases of every project's member roster (`members_path`) in `config`.
@@ -989,9 +997,9 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
       coordinatorScope,
     ),
   );
-  // `user.nickname` は人の名簿（`members_path`）の nickname か別名でなければならない（PJR-EW25）。
+  // 名簿がまだ無い間は init で保存した名前を使い、名簿ができたら人の nickname・別名と照合する。
   const nicknameError =
-    applied.userNickname !== undefined && Object.keys(effective.projects).length > 0
+    applied.userNickname !== undefined && configHasMemberRoster(rootDir, effective)
       ? unknownUserNicknameMessage(applied.userNickname, configRosterNicknames(rootDir, effective))
       : undefined;
   const configErrors = [

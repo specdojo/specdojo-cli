@@ -1,7 +1,9 @@
+import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { gitEnvironment } from "../../../src/shared/git.js";
 import {
   BRIEF_CAUTION_KINDS,
   briefCautions,
@@ -282,6 +284,55 @@ describe("briefCautions", () => {
 });
 
 describe("collectBriefFacts nickname check", () => {
+  it.each(["no-config", "no-project", "no-members-path", "missing-file"])(
+    "keeps the saved nickname before a human roster exists (%s)",
+    async (state) => {
+      const root = mkdtempSync(join(tmpdir(), "specdojo-brief-no-roster-"));
+      try {
+        // 空の .git だけではブランチ確認が not-a-repository の再試行（計17秒）に入る。
+        // commit の無い有効なリポジトリで、段階1のブランチ確認まで通す。
+        const init = spawnSync("git", ["init", "-b", "main"], {
+          cwd: root,
+          encoding: "utf8",
+          env: gitEnvironment(),
+        });
+        expect(init.status, init.stderr).toBe(0);
+        mkdirSync(join(root, ".specdojo"));
+        if (state !== "no-config") {
+          writeFileSync(
+            join(root, ".specdojo/specdojo.config.json"),
+            JSON.stringify({
+              version: 1,
+              projects:
+                state === "no-project"
+                  ? {}
+                  : {
+                      "prj-0001": {
+                        base_path: "docs/ja/projects/prj-0001",
+                        ...(state === "missing-file" ? { members_path: "pm-members.yaml" } : {}),
+                      },
+                    },
+            }),
+          );
+        }
+        writeFileSync(
+          join(root, ".specdojo/specdojo.local.config.json"),
+          JSON.stringify({ version: 1, user: { nickname: "alice" } }),
+        );
+
+        const facts = await collectBriefFacts({ rootDir: root });
+        const report = decideBrief(facts);
+        expect(facts.nickname).toBe("alice");
+        expect(report.stage.number).toBe(state === "no-config" || state === "no-project" ? 0 : 1);
+        expect(report.cautions.map((caution) => caution.kind)).not.toContain("missing-nickname");
+        expect(report.cautions.map((caution) => caution.kind)).not.toContain("config-error");
+        expectValid(report);
+      } finally {
+        rmSync(root, { recursive: true, force: true });
+      }
+    },
+  );
+
   it("rejects an agent nickname in local config and reports only human nicknames", async () => {
     const parent = mkdtempSync(join(tmpdir(), "specdojo-brief-nick-"));
     try {

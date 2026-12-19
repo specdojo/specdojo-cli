@@ -16,6 +16,7 @@ import { gitResult } from "../shared/git.js";
 import { readLocalUserNickname } from "../shared/local-config.js";
 import { specdojoPackageRootDir } from "../shared/package-paths.js";
 import {
+  configHasMemberRoster,
   configRosterNicknames,
   DEFAULT_AGENT_MEMBERS_PATH,
   getProjectRegisterPath,
@@ -411,6 +412,7 @@ export async function collectBriefFacts(
     Object.assign(facts, selectProject(config, opts.project));
     if (
       facts.nickname !== undefined &&
+      configHasMemberRoster(rootDir, config) &&
       !configRosterNicknames(rootDir, config).has(facts.nickname)
     ) {
       facts.nickname = undefined;

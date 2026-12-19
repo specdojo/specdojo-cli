@@ -46,7 +46,11 @@ it.each(["interactive", "yes", "project"])(
       expect(existsSync(join(dir, ".agents/skills/specdojo-onboarding/SKILL.md"))).toBe(true);
       expect(output.join("")).toContain("Run npm run orch:sol");
       expect(output.join("")).toContain("stage 0 of orchestrator brief");
-      expect(JSON.parse(await runOrchestratorBrief({ format: "json" })).stage.number).toBe(0);
+      const brief = JSON.parse(await runOrchestratorBrief({ format: "json" }));
+      expect(brief.stage.number).toBe(0);
+      expect(brief.cautions).not.toContainEqual(
+        expect.objectContaining({ kind: "missing-nickname" }),
+      );
       const dryProgram = new Command();
       registerConfigCommands(dryProgram);
       const before = readFileSync(join(dir, ".specdojo/specdojo.config.json"), "utf8");

@@ -95,6 +95,16 @@ afterEach(() => {
 });
 
 describe("local config user.nickname", () => {
+  it("still rejects unknown nicknames when the human roster exists but is empty", () => {
+    writeFileSync(
+      join(root, "docs/ja/projects/prj-0001/030-project-management/pm-members.yaml"),
+      "version: 1\nmembers: []\n",
+    );
+    writeJson(localPath(root), { version: 1, user: { nickname: "alice" } });
+
+    expect(() => loadConfig(root)).toThrow(/user\.nickname "alice" is not a nickname or alias/);
+  });
+
   it("accepts a human nickname and shows it in config show", () => {
     writeJson(localPath(root), { version: 1, user: { nickname: "indie" } });
 
