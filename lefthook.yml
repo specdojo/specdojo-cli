@@ -45,9 +45,11 @@ pre-commit:
     # parallel:true で format（prettier）と同時に走るため、検査だけだと「整形前の本文で
     # 比較して通り、整形後の SSOT との差分が commit へ入る」順序事故が起きるからである。
     # 生成は冪等で、prettier が整形しない .toml 側のずれもここで吸収する。
+    # --stage は作り直した写しを stage する。stage_fixed は stage 済みのファイルしか足し直さず、
+    # 正本だけを stage した commit で写しが入らないため（PJR-E360・PJR-6HDC）。
     orchestrator-sync:
       glob: "{.agents/specdojo-orchestrator.agent.md,.claude/agents/specdojo-orchestrator.md,.github/agents/specdojo-orchestrator.md,.codex/agents/specdojo-orchestrator.toml,.opencode/agents/gemma-orchestrator.md,.opencode/agents/qwen-orchestrator.md,templates/*/agents/specdojo-orchestrator.*,.agents/skills/**,.claude/skills/**,templates/agent-skills/**,templates/claude/skills/**}"
-      run: npm run orchestrator:sync
+      run: npm run orchestrator:sync -- --stage
       stage_fixed: true
 
     # tsc -b は staged 単位で実行できないため、プロジェクト全体を型チェックする。
