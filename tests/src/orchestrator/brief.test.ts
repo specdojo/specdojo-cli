@@ -120,10 +120,12 @@ describe("decideBrief next step", () => {
     expectValid(report);
   });
 
-  it("stage 0 with empty projects shows the config", () => {
+  it("stage 0 with empty projects creates the first project", () => {
     const report = decideBrief({ ...emptyBriefFacts(), configFound: true });
 
-    expect(report.next.command).toBe("npx specdojo config show");
+    expect(report.next.command).toBe(
+      "npx specdojo config init --project <project-id> --name <name>",
+    );
     expectValid(report);
   });
 

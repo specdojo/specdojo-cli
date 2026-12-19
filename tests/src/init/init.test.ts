@@ -70,6 +70,43 @@ describe("specdojo init environment patterns", () => {
 });
 
 describe("specdojo init", () => {
+  it("asks only provider and nickname in that order", async () => {
+    const question = vi.fn().mockResolvedValueOnce("claude,codex").mockResolvedValueOnce("alice");
+    const close = vi.fn();
+    vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    await expect(collectInitAnswers({}, { question, close })).resolves.toMatchObject({
+      orchestratorOnly: true,
+      providers: ["claude", "codex"],
+      nickname: "alice",
+    });
+    expect(question).toHaveBeenCalledTimes(2);
+    expect(question.mock.calls[0][0]).toMatch(/^Orchestrator providers/);
+    expect(question.mock.calls[1][0]).toMatch(/^Your nickname/);
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it("retries invalid providers and nicknames without asking other questions", async () => {
+    const question = vi
+      .fn()
+      .mockResolvedValueOnce("unknown")
+      .mockResolvedValueOnce("none")
+      .mockResolvedValueOnce("codex")
+      .mockResolvedValueOnce("Alice!")
+      .mockResolvedValueOnce("alice");
+    vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    await expect(collectInitAnswers({}, { question, close() {} })).resolves.toMatchObject({
+      nickname: "alice",
+    });
+    expect(question.mock.calls.map(([prompt]) => String(prompt).split(" ")[0])).toEqual([
+      "Orchestrator",
+      "Orchestrator",
+      "Orchestrator",
+      "Your",
+      "Your",
+    ]);
+  });
+
   it("creates minimal markdownlint settings without lefthook and preserves them on rerun", async () => {
     const repo = createRepo("specdojo-init-markdownlint-");
     vi.spyOn(process.stdout, "write").mockImplementation(() => true);
@@ -113,7 +150,9 @@ describe("specdojo init", () => {
         },
         close() {},
       };
-      await expect(collectInitAnswers({}, prompter)).resolves.toMatchObject({ slidev: expected });
+      await expect(collectInitAnswers({ project: "prj-0001" }, prompter)).resolves.toMatchObject({
+        slidev: expected,
+      });
       expect(prompts.at(-1)).toBe(`Set up Slidev for kata? [${defaultPrompt}]: `);
     },
   );
@@ -191,7 +230,7 @@ describe("specdojo init", () => {
       },
     };
 
-    await expect(collectInitAnswers({}, prompter)).resolves.toEqual({
+    await expect(collectInitAnswers({ project: "prj-0001" }, prompter)).resolves.toEqual({
       projectId: "prj-1234",
       projectName: "Example Project",
       kataLocale: "ja",
@@ -237,7 +276,9 @@ describe("specdojo init", () => {
       },
     };
 
-    await expect(collectInitAnswers({ catalog: "small" }, prompter)).resolves.toEqual({
+    await expect(
+      collectInitAnswers({ project: "prj-0001", catalog: "small" }, prompter),
+    ).resolves.toEqual({
       projectId: "prj-1234",
       projectName: "Example Project",
       kataLocale: "ja",
@@ -268,7 +309,7 @@ describe("specdojo init", () => {
       close() {},
     };
 
-    await expect(collectInitAnswers({}, prompter)).resolves.toMatchObject({
+    await expect(collectInitAnswers({ project: "prj-0001" }, prompter)).resolves.toMatchObject({
       devcontainer: true,
       devcontainerPreset: "recommended",
       tmux: true,
@@ -320,7 +361,7 @@ describe("specdojo init", () => {
       close() {},
     };
 
-    await expect(collectInitAnswers({}, prompter)).resolves.toMatchObject({
+    await expect(collectInitAnswers({ project: "prj-0001" }, prompter)).resolves.toMatchObject({
       devcontainer: true,
       devcontainerPreset: "full",
     });
@@ -366,7 +407,7 @@ describe("specdojo init", () => {
       },
     };
 
-    await expect(collectInitAnswers({}, prompter)).resolves.toEqual({
+    await expect(collectInitAnswers({ project: "prj-0001" }, prompter)).resolves.toEqual({
       projectId: "prj-1234",
       projectName: "Example Project",
       kataLocale: "en",

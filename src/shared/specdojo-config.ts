@@ -991,7 +991,7 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
   );
   // `user.nickname` は人の名簿（`members_path`）の nickname か別名でなければならない（PJR-EW25）。
   const nicknameError =
-    applied.userNickname !== undefined
+    applied.userNickname !== undefined && Object.keys(effective.projects).length > 0
       ? unknownUserNicknameMessage(applied.userNickname, configRosterNicknames(rootDir, effective))
       : undefined;
   const configErrors = [

@@ -25,7 +25,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function setLocalUserNickname(
   rootDir: string,
   nickname: string,
-  options: { dryRun?: boolean } = {},
+  options: { dryRun?: boolean; allowUnconfigured?: boolean } = {},
 ): SetLocalUserResult {
   const value = nickname.trim();
   if (!value) throw new Error("--nickname must be a non-empty string");
@@ -36,7 +36,9 @@ export function setLocalUserNickname(
       `No config found: ${join(mainRoot, ".specdojo", "specdojo.config.json")}. Run specdojo init first.`,
     );
   }
-  const message = unknownUserNicknameMessage(value, configRosterNicknames(mainRoot, config));
+  const message = !(options.allowUnconfigured && Object.keys(config.projects).length === 0)
+    ? unknownUserNicknameMessage(value, configRosterNicknames(mainRoot, config))
+    : undefined;
   if (message) throw new Error(message);
 
   const path = join(mainRoot, LOCAL_CONFIG_RELATIVE_PATH);
