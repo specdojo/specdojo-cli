@@ -601,7 +601,7 @@ specdojo schedule strategy generate \
 
 ## 5. timeline（非推奨）
 
-`tml-index.yaml`・`timeline_path` は非推奨であり、`timeline build` と `timeline where` は 0.10.0 で削除しました。全体計画は epic で管理し、`dashboard build` で `execution/generated/` に表とガント、未作成カタログを生成します。保存先確認には `specdojo where timeline` を使用します。epic のない track は全体計画に出しません。期間と範囲の扱いは [[specdojo:register-operation-guide|登録簿運用ガイド]]、移行手順は [[specdojo:timeline-design-guide|Timeline からの移行ガイド]] を参照してください。
+`tml-index.yaml`・`timeline_path` は非推奨であり、`timeline build` と `timeline where` は 0.10.0 で削除しました。全体計画は epic で管理し、`dashboard build` で `execution/generated/` に表と未作成カタログを生成します。保存先確認には `specdojo where timeline` を使用します。epic のない track は全体計画に出しません。期間と範囲の扱いは [[specdojo:register-operation-guide|登録簿運用ガイド]]、移行手順は [[specdojo:timeline-design-guide|Timeline からの移行ガイド]] を参照してください。
 
 | コマンド                 | 用途                                             | 例                                                   |
 | ------------------------ | ------------------------------------------------ | ---------------------------------------------------- |
@@ -1722,7 +1722,7 @@ specdojo exec worktree prune --project prj-0001
 | `catalog`       | カタログの Markdown ビュー                   | なし                                                                                 |
 | `schedule`      | strategy から track YAML と milestone を生成 | `--track <track>`（必須）、`--force`（既存 track の上書き）                          |
 | `register`      | 登録簿の一覧・派生ビュー                     | `--register-scope register\|controls\|all`（既定 `all`）                             |
-| `dashboard`     | dashboard・全体計画ガント・未作成カタログ    | なし                                                                                 |
+| `dashboard`     | dashboard・未作成カタログ                    | なし                                                                                 |
 | `yaml-pages`    | YAML の表示ページ                            | `--root <path>`（既定 `docs`）                                                       |
 | `index`         | 文書 ID インデックス                         | `--root <path>`（既定 `docs`）、`--output <path>`（既定 `.specdojo/doc-index.json`） |
 | `exec`          | `exec refresh` による実行状態の再計算        | なし                                                                                 |
@@ -1733,7 +1733,7 @@ schedule は track の明示と上書きの判断が必要なため、一括 `bu
 
 `build --skip-fresh` は既定の段のうち、前回 `--skip-fresh` で成功した時から入力が変わった段だけを実行します。`docs:dev` の前段の `specdojo-docs-site generate --skip-if-fresh` が使います。段ごとの入力ファイルのパス・サイズ・更新時刻、CLI の実装、`.specdojo/` の設定、`SPECDOJO_*` 環境変数、依存する前段の判定から鍵を作り、`node_modules/.cache/specdojo/build-steps.json` に記録した鍵と比べます。`generated/` の生成物は入力に数えません。exec・register・dashboard は日付が変わっても作り直します。記録した出力が欠けた段、依存する前段を作り直す段、`repos` があり入力を repo の中で数えられない場合は作り直します。既定の段は `external_projects` の別リポジトリを読まないため、`external_projects` があっても判定します。`--only` とは併用できません。`--skip-fresh` を付けない `build` は従来どおり全段を実行します。
 
-`build --only dashboard --project <id>` は `execution/generated/dashboard.md`、全体計画ガントチャート SVG、未作成カタログを再生成します。ダッシュボードは人の対応が要るもの（review、判断待ち、waiting、human タスク。表は種別・項目・内容・次にすることの列で、内容は登録簿の項目では個票のタイトル、schedule の task では対象の文書の名前を、task 定義の成果物名、成果物カタログのファイル名、`local_id` の順に選び、どれもなければ task 名、`-` とする。task 名は「次にすること」と重なるときは出さない）、おすすめの登録項目（先行項目充足済み上位 10 件）、実行中の epic（開始日・終了日・稼働日数、段ごとの進捗と次に流せるタスク）を先頭に表示し、終わった epic（開始日・終了日・稼働日数一覧）、routine 定義一覧、Grade 全体表、全体の集計（Schedule 進捗・登録簿集計・ガントチャート）を `::: details` で折りたたみ表示します。各項目には文書サイトで開ける相対リンクを付与し、項目がない章は「ありません」を表示します。
+`build --only dashboard --project <id>` は `execution/generated/dashboard.md`、未作成カタログを再生成します。ダッシュボードは人の対応が要るもの（review、判断待ち、waiting、human タスク。表は種別・項目・内容・次にすることの列で、内容は登録簿の項目では個票のタイトル、schedule の task では対象の文書の名前を、task 定義の成果物名、成果物カタログのファイル名、`local_id` の順に選び、どれもなければ task 名、`-` とする。task 名は「次にすること」と重なるときは出さない）、おすすめの登録項目（先行項目充足済み上位 10 件）、実行中の epic（開始日・終了日・稼働日数、段ごとの進捗と次に流せるタスク）を先頭に表示し、終わった epic（開始日・終了日・稼働日数一覧）、routine 定義一覧、Grade 全体表、全体の集計（Schedule 進捗・登録簿集計）を `::: details` で折りたたみ表示します。各項目には文書サイトで開ける相対リンクを付与し、項目がない章は「ありません」を表示します。
 
 watch の `--scope` は `exec`、`catalog`、`register`、`index`、`all` を指定します。
 

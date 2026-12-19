@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdirSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { resolveTrackDomains } from "../../../src/register/track-domains.js";
@@ -132,20 +132,22 @@ describe("track domain resolution", () => {
     })!;
     writeFileSync(join(root, "register/events/pjr-ab12.yaml"), dump([event]));
     const output = join(root, "execution/generated");
+    // 前の版が作った図が残っていれば、ダッシュボードを作るときに消える。
+    mkdirSync(output, { recursive: true });
+    writeFileSync(join(output, "dashboard-timeline-gantt.svg"), "<svg/>\n");
     const result = writeDashboard({
       ...options(),
       projectPath: root,
       executionGeneratedPath: output,
     });
-    expect(result.generatedFiles).toHaveLength(4);
-    expect(result.markdown).toContain("全体計画ガントチャート");
+    expect(result.generatedFiles).toHaveLength(3);
+    expect(result.markdown).not.toContain("全体計画ガントチャート");
+    expect(result.markdown).not.toContain("dashboard-timeline-gantt.svg");
     expect(result.markdown).toContain("PJR-AB12");
     expect(result.markdown).toContain("- 開始日: 2026-01-05");
     expect(result.markdown).toContain("- 終了日: 未定");
     expect(result.markdown).toContain("- 稼働日数: -");
-    expect(readFileSync(join(output, "dashboard-timeline-gantt.svg"), "utf8")).toContain(
-      "<polygon",
-    );
+    expect(existsSync(join(output, "dashboard-timeline-gantt.svg"))).toBe(false);
     expect(readFileSync(join(output, "catalog-scaffold.md"), "utf8")).toContain("`epic`");
     expect(readFileSync(ticketPath, "utf8")).toBe(after);
   });
@@ -156,18 +158,16 @@ describe("track domain resolution", () => {
       startDate: "2026-01-05",
       endDate: "2026-01-09",
       estimateDays: "5",
-      planned: true,
     },
     {
       start: "2026-01-16",
       startDate: "未定",
       endDate: "未定",
       estimateDays: "-",
-      planned: false,
     },
   ])(
     "dashboard loads planned epic dates without start events ($start)",
-    ({ start, startDate, endDate, estimateDays, planned }) => {
+    ({ start, startDate, endDate, estimateDays }) => {
       writeEpic(["epic"], { start_on: start, due_on: "2026-01-09" });
       rmSync(join(root, "timeline/tml-index.yaml"));
       const ticketPath = join(root, "register/pjr-ab12-demo.md");
@@ -182,9 +182,7 @@ describe("track domain resolution", () => {
       expect(result.markdown).toContain(`- 開始日: ${startDate}`);
       expect(result.markdown).toContain(`- 終了日: ${endDate}`);
       expect(result.markdown).toContain(`- 稼働日数: ${estimateDays}`);
-      const svg = readFileSync(join(output, "dashboard-timeline-gantt.svg"), "utf8");
-      if (planned) expect(svg).toContain('width="120" height="12" rx="3"');
-      else expect(svg).toContain("開始日未定 / 終了日 未定");
+      expect(existsSync(join(output, "dashboard-timeline-gantt.svg"))).toBe(false);
       expect(readFileSync(ticketPath, "utf8")).toBe(before);
     },
   );

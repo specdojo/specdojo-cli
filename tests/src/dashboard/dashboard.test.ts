@@ -11,9 +11,7 @@ import {
   collectExecRecords,
   collapseFrequentRoutineRows,
   formatZonedDateTime,
-  buildTimelineGanttSvg,
   computeRoutineDue,
-  computeTimelineTrackSchedules,
   dashboardOutputFiles,
   latestExecBlockReasons,
   latestRegisterWaitReason,
@@ -21,14 +19,12 @@ import {
   sanitizeDashboardCell,
   type DashboardRegisterCandidate,
   type DashboardPaths,
-  type TimelineTrackSchedule,
 } from "../../../src/dashboard/dashboard.js";
 import {
   addWorkingDaysToDate,
   countWorkingDaysBetween,
 } from "../../../src/exec/schedule/calendar.js";
 import type { ScheduleCalendar } from "../../../src/exec/types.js";
-import type { TimelineIndex, TimelineTrackPlan } from "../../../src/dashboard/timeline-build.js";
 import type { RoutineDoc } from "../../../src/routine/routine.js";
 import type { RegisterItemView } from "../../../src/register/register.js";
 
@@ -87,183 +83,6 @@ describe("countWorkingDaysBetween", () => {
     // 月〜金の間に火（01-06）を休日にする。稼働日は水・木・金 → 0.5 相当ではなく 3。
     // here we count working days strictly between 01-05(Mon) and 01-09(Fri): Tue(holiday),Wed,Thu = 2
     expect(countWorkingDaysBetween("2026-01-05", "2026-01-09", cal)).toBe(2);
-  });
-});
-
-// ---- computeTimelineTrackSchedules -------------------------------------------
-
-function makeTrackPlan(overrides: Partial<TimelineTrackPlan> = {}): TimelineTrackPlan {
-  return {
-    track: "t",
-    domains: ["d"],
-    catalog_status: "draft",
-    order: 1,
-    depends_on: [],
-    ...overrides,
-  };
-}
-
-// wave1 は推定日数なしの lead track（launch）。wave2/wave3 で日付伝播と chaining を検証。
-function makeIndex(overrides: Partial<TimelineIndex> = {}): TimelineIndex {
-  return {
-    id: "tml-prj-x",
-    project_id: "prj-0001",
-    status: "draft",
-    planned_start_date: "2026-01-05",
-    tracks: [
-      // wave1: 推定日数なし → cursor は plan 開始日を保持。
-      makeTrackPlan({
-        track: "launch",
-        order: 1,
-        catalog_status: "primary",
-        depends_on: [],
-      }),
-      // wave2: launch に依存。推定日数ありで予定終了が算出される。
-      makeTrackPlan({
-        track: "alpha",
-        order: 2,
-        catalog_status: "draft",
-        catalog_duration_estimate_days: 3,
-        parallel_group: "grp-a",
-        depends_on: ["launch"],
-      }),
-      // wave3: alpha に依存。直前 wave の最遅完了の翌稼働日へ着手。
-      makeTrackPlan({
-        track: "gamma",
-        order: 3,
-        catalog_status: "draft",
-        catalog_duration_estimate_days: 2,
-        depends_on: ["alpha"],
-      }),
-    ],
-    ...overrides,
-  };
-}
-
-describe("computeTimelineTrackSchedules", () => {
-  it("计划開始日を起点に wave ごとの予定を開始/終了日へ展開する", () => {
-    const cal = makeCalendar();
-    const index = makeIndex();
-    const { schedule, plannedStartDate } = computeTimelineTrackSchedules(index, cal);
-
-    expect(plannedStartDate).toBe("2026-01-05");
-    expect(schedule.map((r) => r.track)).toEqual(["launch", "alpha", "gamma"]);
-
-    const launch = schedule.find((r) => r.track === "launch")!;
-    const alpha = schedule.find((r) => r.track === "alpha")!;
-    const gamma = schedule.find((r) => r.track === "gamma")!;
-
-    // launch は推定日数なし → 着手点は plan 開始日、終了日は未定。
-    expect(launch.startDate).toBe("2026-01-05");
-    expect(launch.endDate).toBeUndefined();
-    expect(launch.wave).toBe(1);
-    expect(launch.estimateDays).toBeUndefined();
-
-    // 直前 wave（launch, 推定日数なし）でも cursor は plan 開始日を保持 → alpha も 01-05 から着手。
-    expect(alpha.startDate).toBe("2026-01-05");
-    expect(alpha.endDate).toBe("2026-01-08"); // 01-05 + 3 稼働日（火・水・木）
-    expect(alpha.wave).toBe(2);
-
-    // gamma は alpha の終了(01-08)の翌稼働日(金 01-09)から着手、+2 稼働日で 翌月水 → 01-13?
-    // addWorkingDaysToDate("2026-01-09", 2) = 火 01-13。
-    expect(gamma.startDate).toBe("2026-01-09");
-    expect(gamma.endDate).toBe("2026-01-13");
-    expect(gamma.wave).toBe(3);
-  });
-
-  it("予定終了日の無い wave では次 wave へ着手点が伝播する（cursor 受け継ぎ）", () => {
-    const cal = makeCalendar();
-    // launch(推定なし) のみの wave1。wave2 も推定なし → plan 開始日を保持したまま。
-    const index = makeIndex({
-      tracks: [
-        makeTrackPlan({ track: "launch", order: 1 }),
-        makeTrackPlan({ track: "beta", order: 2, depends_on: ["launch"] }),
-      ],
-    });
-    const { schedule } = computeTimelineTrackSchedules(index, cal);
-    const launch = schedule.find((r) => r.track === "launch")!;
-    const beta = schedule.find((r) => r.track === "beta")!;
-    expect(launch.startDate).toBe("2026-01-05");
-    expect(beta.startDate).toBe("2026-01-05"); // 推定なしでも着手点は plan 開始日へ伝播
-    expect(beta.endDate).toBeUndefined();
-  });
-
-  it("planned_start_date が未設定なら日付は算出されない", () => {
-    const cal = makeCalendar();
-    const index = makeIndex({ planned_start_date: undefined });
-    const { schedule, plannedStartDate } = computeTimelineTrackSchedules(index, cal);
-    expect(plannedStartDate).toBeUndefined();
-    for (const row of schedule) expect(row.startDate).toBeUndefined();
-  });
-
-  it("休日が入ると予定終了日が後ろにずれる", () => {
-    const cal = makeCalendar({ holidays: new Set(["2026-01-07"]) }); // 水を休日に
-    const index = makeIndex({
-      planned_start_date: "2026-01-05",
-      tracks: [makeTrackPlan({ track: "launch", order: 1, catalog_duration_estimate_days: 3 })],
-    });
-    const { schedule } = computeTimelineTrackSchedules(index, cal);
-    // 01-05 + 3 稼働日（火・木・金、水は休日）= 金 01-09
-    expect(schedule[0].endDate).toBe("2026-01-09");
-  });
-});
-
-// ---- buildTimelineGanttSvg ---------------------------------------------------
-
-function makeRow(overrides: Partial<TimelineTrackSchedule> = {}): TimelineTrackSchedule {
-  return {
-    track: "x",
-    order: 1,
-    domains: ["d"],
-    status: "draft",
-    depends_on: [],
-    wave: 1,
-    ...overrides,
-  };
-}
-
-describe("buildTimelineGanttSvg", () => {
-  it("バーと開始点 diamond・トラック名・軸キャプションを描画する", () => {
-    const schedule: TimelineTrackSchedule[] = [
-      makeRow({ track: "alpha", startDate: "2026-01-05", endDate: "2026-01-08", status: "draft" }),
-      makeRow({
-        track: "launch",
-        startDate: "2026-01-05",
-        status: "primary", // 終了日のない開始点
-      }),
-    ];
-    const svg = buildTimelineGanttSvg(schedule, "2026-01-05");
-
-    expect(svg).toContain("<svg");
-    expect(svg).toContain('role="img"');
-    expect(svg).toContain('aria-label="トラック計画ガントチャート"');
-    // 横軸は日付である旨のキャプション。
-    expect(svg).toContain("横軸は日付");
-    // 予定開始/終了の両方を持つトラックはバー（rect）として描画。
-    expect(svg).toContain("<rect");
-    // 開始日のみのトラックは diamond（polygon）マーカー。
-    expect(svg).toContain("<polygon");
-    // 各トラック名がラベルとして表示される。
-    expect(svg).toContain(">alpha</text>");
-    expect(svg).toContain(">launch</text>");
-  });
-
-  it("planned_start_date が未設定なら no-data メッセージを返す", () => {
-    const schedule: TimelineTrackSchedule[] = [makeRow({ track: "alpha" })];
-    const svg = buildTimelineGanttSvg(schedule, undefined);
-    expect(svg).toContain('role="img"');
-    expect(svg).toContain("開始日を確定できる項目がありません");
-    // 背景 rect は存在するが、工程バーと開始点マーカーは描画されない。
-    expect(svg).not.toContain('rx="3"');
-    expect(svg).not.toContain("<polygon");
-  });
-
-  it("予定開始日の全無効なら no-data を返す", () => {
-    const schedule: TimelineTrackSchedule[] = [makeRow({ track: "alpha", startDate: undefined })];
-    const svg = buildTimelineGanttSvg(schedule, "2026-01-05");
-    expect(svg).toContain('role="img"');
-    expect(svg).not.toContain('rx="3"');
-    expect(svg).not.toContain("<polygon");
   });
 });
 
@@ -598,7 +417,7 @@ describe("daily briefing", () => {
 // ---- dashboardOutputFiles ----------------------------------------------------
 
 describe("dashboardOutputFiles", () => {
-  it("dashboard.md・実行記録一覧・Gantt SVG・カタログ検出の 4 件を返す", () => {
+  it("dashboard.md・実行記録一覧・カタログ検出の 3 件を返す", () => {
     const paths: DashboardPaths = {
       projectId: "prj-0001",
       projectPath: "docs/ja/projects/prj-0001",
@@ -606,10 +425,10 @@ describe("dashboardOutputFiles", () => {
       executionGeneratedPath: "docs/ja/projects/prj-0001/execution/generated",
     };
     const files = dashboardOutputFiles(paths);
-    expect(files).toHaveLength(4);
+    expect(files).toHaveLength(3);
     expect(files.some((f) => f.endsWith("dashboard.md"))).toBe(true);
     expect(files.some((f) => f.endsWith("exec-records.md"))).toBe(true);
-    expect(files.some((f) => f.endsWith("dashboard-timeline-gantt.svg"))).toBe(true);
+    expect(files.some((f) => f.endsWith("dashboard-timeline-gantt.svg"))).toBe(false);
   });
 });
 
