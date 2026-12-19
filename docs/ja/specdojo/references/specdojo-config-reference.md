@@ -583,6 +583,8 @@ exec worktree の中で設定を読む場合（agent が worktree で `specdojo`
 2. linked worktree では、環境変数 `SPECDOJO_LOCAL_CONFIG` があれば最優先で使い、その worktree と主の作業ツリーのファイルは読みません（絶対パス、複数重ねる場合は OS のパス区切り文字で左から順に連結、`none` でローカル設定なし）。runner はタスク用の worktree の子のプロセス（build・agent・job）へ、起動した作業ツリーで実際に効いている設定を `SPECDOJO_LOCAL_CONFIG` で渡すため、タスク用の worktree の中に置かれたファイルは読まれません。
 3. linked worktree で環境変数が無ければ、主の作業ツリーの `.specdojo/specdojo.local.config.json` を読んだ上に、その worktree の `.specdojo/specdojo.local.config.json` を重ねて読み、差し替えたキーだけを上書きします。worktree にファイルが無ければ主の作業ツリーのファイルだけを読みます。
 
+主の作業ツリーから引き継いだ手元設定の `projects` に、その worktree の共有設定が宣言していない project があるときは、誤りにせずその project の分だけを読み飛ばします（共有設定にある project は検査します）。主の作業ツリー自身で読む手元設定、worktree の中の手元設定、`SPECDOJO_LOCAL_CONFIG` で渡した手元設定は、宣言の無い project を誤りにします。
+
 ローカル設定はタスク用の worktree へコピーしません。agent の保護対象（`.specdojo/` 配下）に含まれ、executor が書き換えると統合の前に止まります。`config show` と `where exec` は、主の作業ツリー、または worktree にファイルが無く環境変数も無い場合は `local-config: <パス>` と `local` を表示し、worktree のファイルを読んだ場合または `SPECDOJO_LOCAL_CONFIG` を使った場合は、読んだファイルごとに `(main)`・`(worktree)`・`(env)` を付け、差し替えた各キーの出どころを `local: main`・`local: worktree`・`local: env` として表示します。`exec run` の executor evidence の `local_config_overrides` には、差し替えた `repos`（`path`・`added`）、`external_projects`（`external-path`・`external-added`）、`references`（`reference-path`・`reference-added`）を記録します。`sync_worktree_root` は `config show` に表示し、`local_config_overrides` には記録しません。
 
 ### 7.1. 同期ブランチの専用 worktree の置き場

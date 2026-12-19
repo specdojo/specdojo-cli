@@ -57,6 +57,11 @@ export type LocalConfigLayer = {
   path: string;
   value: unknown;
   source: LocalConfigOrigin;
+  /**
+   * True when a linked worktree inherited the main working tree's local config. Projects the
+   * worktree's shared config does not declare are skipped instead of rejected.
+   */
+  inherited?: boolean;
 };
 
 export type LocalConfigApplication = {
@@ -297,7 +302,7 @@ export function applyLocalConfigs(
   let effectiveNickname: string | undefined;
 
   for (const layer of layers) {
-    const { path: localPath, value: local, source } = layer;
+    const { path: localPath, value: local, source, inherited } = layer;
     const errors: string[] = [];
     const fail = (): never => {
       throw new Error(
@@ -334,6 +339,7 @@ export function applyLocalConfigs(
       const at = `projects.${projectId}`;
       const sharedProject = shared.projects[projectId];
       if (!sharedProject) {
+        if (inherited) continue;
         errors.push(`${at}: project is not declared in .specdojo/specdojo.config.json`);
         continue;
       }
@@ -658,10 +664,12 @@ export function readLocalConfigs(
       });
     }
   }
+  const linked = isLinkedWorktree(root);
   return resolveLocalConfigFiles(root, env).map(({ path, source }) => ({
     path,
     value: parseLocalConfigJson(path),
     source,
+    ...(linked && source === "main" ? { inherited: true } : {}),
   }));
 }
 
