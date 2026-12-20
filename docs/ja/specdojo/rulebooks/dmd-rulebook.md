@@ -4,9 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: data
   status: draft
-  recipe: undecided
+  recipe: specdojo:dmd-recipe
   sample: specdojo:dmd-sample
-  template: undecided
+  template: specdojo:dmd-template
 ---
 
 # データ移行設計 作成ルール
