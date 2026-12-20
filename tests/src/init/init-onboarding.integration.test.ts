@@ -1,9 +1,15 @@
-import { mkdtempSync, readFileSync, existsSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
 import { Command } from "commander";
 import { load } from "js-yaml";
+import {
+  evaluateRepositoryNotices,
+  defaultNoticeSource,
+  registerNoticeCommands,
+} from "../../../src/notice/command.js";
+import { noticeDoctorChecks } from "../../../src/doctor/doctor.js";
 import { runInit } from "../../../src/init/init.js";
 import { registerConfigCommands } from "../../../src/commands/config.js";
 import { loadConfig } from "../../../src/shared/specdojo-config.js";
@@ -98,4 +104,39 @@ it("keeps orchestrator-only dry runs free of writes", async () => {
   );
   expect(existsSync(join(dir, ".specdojo"))).toBe(false);
   expect(existsSync(join(dir, "package.json"))).toBe(false);
+});
+
+it("shows the modeline notice in brief, doctor and list only after a relative modeline is added", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "specdojo-init-modeline-"));
+  dirs.push(dir);
+  process.chdir(dir);
+  const output: string[] = [];
+  vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+    output.push(String(chunk));
+    return true;
+  });
+  await runInit({ yes: true, provider: "claude" });
+  const id = "yaml-modeline-schema-url-0-19";
+  const base = join(dir, "docs/ja/projects/prj-0001");
+  expect(existsSync(join(dir, "docs/specdojo/schemas/v1"))).toBe(false);
+  // init itself writes published URL modelines.
+  expect(readFileSync(join(base, "030-project-management/pm-members.yaml"), "utf8")).toContain(
+    "$schema=https://docs.specdojo.org/schemas/v1/",
+  );
+  for (const relative of [false, true]) {
+    if (relative)
+      writeFileSync(
+        join(base, "legacy.yaml"),
+        "# yaml-language-server: $schema=../../specdojo/schemas/v1/notice.schema.yaml\nx: 1\n",
+      );
+    const brief = await runOrchestratorBrief({ format: "json" });
+    expect(brief.includes(id)).toBe(relative);
+    const checks = noticeDoctorChecks(evaluateRepositoryNotices(dir, defaultNoticeSource()));
+    expect(checks.some(({ detail }) => detail.includes(id))).toBe(relative);
+    output.length = 0;
+    const program = new Command().exitOverride();
+    registerNoticeCommands(program);
+    await program.parseAsync(["notice", "list"], { from: "user" });
+    expect(output.join("").includes(id)).toBe(relative);
+  }
 });

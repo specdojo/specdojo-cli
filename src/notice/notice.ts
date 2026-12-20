@@ -37,6 +37,7 @@ export type NoticeCondition = {
   dir_has_files?: string;
   dir_has_direct_files?: string;
   files_match?: string;
+  files_contain?: { glob: string; pattern: string };
   config_key_present?: string;
   config_key_missing?: string;
 };
@@ -155,7 +156,20 @@ export function loadNotices(packageRoot: string): Notice[] {
       problems.push(`${filePath}: id "${notice.id}" must match the file name`);
       continue;
     }
-    notices.push(notice);
+    const conditions = notice.applies_when.all ?? notice.applies_when.any ?? [];
+    let validPatterns = true;
+    for (const condition of conditions) {
+      if (!condition.files_contain) continue;
+      try {
+        new RegExp(condition.files_contain.pattern, "u");
+      } catch {
+        problems.push(
+          `${filePath}: /applies_when files_contain pattern must be a JavaScript regular expression`,
+        );
+        validPatterns = false;
+      }
+    }
+    if (validPatterns) notices.push(notice);
   }
   if (problems.length > 0) {
     throw new Error(`Invalid migration notice definitions:\n  ${problems.join("\n  ")}`);
@@ -280,6 +294,28 @@ function splitGlob(template: string): { base: string; segments: string[] } {
   return { base: parts.slice(0, first).join("/") || ".", segments: parts.slice(first) };
 }
 
+/** 内容を読む条件は repository root から辿り、秘密や symlink を除外する。 */
+function matchingContent(directory: string, segments: readonly string[], pattern: RegExp): boolean {
+  if (!segments.length || !existsSync(directory) || !lstatSync(directory).isDirectory())
+    return false;
+  const [head, ...rest] = segments as [string, ...string[]];
+  if (head === "**" && matchingContent(directory, rest, pattern)) return true;
+  const matcher = head === "**" ? undefined : globSegmentPattern(head);
+  return readdirSync(directory, { withFileTypes: true }).some((entry) => {
+    if (
+      [".git", "node_modules", "secrets"].includes(entry.name) ||
+      entry.name === ".env" ||
+      entry.name.startsWith(".env.")
+    )
+      return false;
+    if (matcher && !matcher.test(entry.name)) return false;
+    const target = path.join(directory, entry.name);
+    if (entry.isDirectory())
+      return matchingContent(target, head === "**" ? segments : rest, pattern);
+    return rest.length === 0 && entry.isFile() && pattern.test(readFileSync(target, "utf8"));
+  });
+}
+
 function hasConfigKey(project: SpecDojoProjectConfig, key: string): boolean {
   let current: unknown = project;
   for (const part of key.split(".")) {
@@ -298,6 +334,17 @@ export function evaluateNoticeCondition(
   }
   if (condition.config_key_missing !== undefined) {
     return !hasConfigKey(project.project, condition.config_key_missing);
+  }
+  if (condition.files_contain !== undefined) {
+    const expanded = expandNoticeText(condition.files_contain.glob, project);
+    if (expanded === undefined) return false;
+    resolveConditionPath(expanded, project);
+    const segments = expanded.split("/").filter((part) => part && part !== ".");
+    return matchingContent(
+      path.resolve(project.repoRoot),
+      segments,
+      new RegExp(condition.files_contain.pattern, "u"),
+    );
   }
   if (condition.files_match !== undefined) {
     const { base, segments } = splitGlob(condition.files_match);

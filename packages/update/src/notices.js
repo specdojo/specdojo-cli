@@ -21,6 +21,7 @@ const CONDITION_KEYS = [
   "dir_has_files",
   "dir_has_direct_files",
   "files_match",
+  "files_contain",
   "config_key_present",
   "config_key_missing",
 ];
@@ -117,7 +118,23 @@ function conditionGroupProblem(group) {
     }
     const [key, value] = /** @type {[string, unknown]} */ (Object.entries(condition)[0]);
     if (!CONDITION_KEYS.includes(key)) return `unknown condition ${key}`;
-    if (!isText(value)) return `${key} needs a value`;
+    if (key === "files_contain") {
+      if (
+        !isRecord(value) ||
+        Object.keys(value).some((name) => !["glob", "pattern"].includes(name)) ||
+        !isText(value.glob) ||
+        !isText(value.pattern)
+      ) {
+        return "files_contain needs glob and pattern";
+      }
+      if (/(^\/|^[A-Za-z]:|(^|\/)\.\.(\/|$))/u.test(value.glob))
+        return "files_contain glob must be repository-relative";
+      try {
+        new RegExp(value.pattern, "u");
+      } catch {
+        return "files_contain pattern must be a JavaScript regular expression";
+      }
+    } else if (!isText(value)) return `${key} needs a value`;
   }
   return undefined;
 }
@@ -403,8 +420,31 @@ export function getConfigValue(object, key) {
   return current;
 }
 
+/** 内容を読む条件は repository root から辿り、秘密や symlink を除外する。 */
+/** @param {string} directory @param {readonly string[]} segments @param {RegExp} pattern @returns {boolean} */
+function matchingContent(directory, segments, pattern) {
+  if (!segments.length || !existsSync(directory) || !lstatSync(directory).isDirectory())
+    return false;
+  const [head = "", ...rest] = segments;
+  if (head === "**" && matchingContent(directory, rest, pattern)) return true;
+  const matcher = head === "**" ? undefined : globSegmentPattern(head);
+  return readdirSync(directory, { withFileTypes: true }).some((entry) => {
+    if (
+      [".git", "node_modules", "secrets"].includes(entry.name) ||
+      entry.name === ".env" ||
+      entry.name.startsWith(".env.")
+    )
+      return false;
+    if (matcher && !matcher.test(entry.name)) return false;
+    const target = path.join(directory, entry.name);
+    if (entry.isDirectory())
+      return matchingContent(target, head === "**" ? segments : rest, pattern);
+    return rest.length === 0 && entry.isFile() && pattern.test(readFileSync(target, "utf8"));
+  });
+}
+
 /**
- * @param {Record<string, string>} condition
+ * @param {import("./notices.d.ts").NoticeCondition} condition
  * @param {import("./notices.d.ts").NoticeProject} project
  */
 export function evaluateCondition(condition, project) {
@@ -413,6 +453,17 @@ export function evaluateCondition(condition, project) {
   }
   if (condition.config_key_missing !== undefined) {
     return getConfigValue(project.project, condition.config_key_missing) === undefined;
+  }
+  if (condition.files_contain !== undefined) {
+    const expanded = expandNoticeText(condition.files_contain.glob, project);
+    if (expanded === undefined) return false;
+    resolveConditionPath(expanded, project);
+    const segments = expanded.split("/").filter((part) => part && part !== ".");
+    return matchingContent(
+      path.resolve(project.repoRoot),
+      segments,
+      new RegExp(condition.files_contain.pattern, "u"),
+    );
   }
   if (condition.files_match !== undefined) {
     const { base, segments } = splitGlob(condition.files_match);

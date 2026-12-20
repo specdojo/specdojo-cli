@@ -183,3 +183,29 @@ describe("conditions and placeholders", () => {
     );
   });
 });
+
+describe("files_contain validation", () => {
+  it.each([
+    {},
+    { glob: "**/*" },
+    { glob: "**/*", pattern: "" },
+    { glob: "../outside", pattern: "x" },
+    { glob: "/outside", pattern: "x" },
+    { glob: "**/*", pattern: "[" },
+    { glob: "**/*", pattern: "x", command: "x" },
+  ])("rejects malformed content conditions: %j", (files_contain) => {
+    expect(
+      noticeProblems({ ...legacy, applies_when: { any: [{ files_contain }] } }).join(" "),
+    ).toContain("files_contain");
+  });
+  it("accepts a content condition", () => {
+    expect(
+      noticeProblems({
+        ...legacy,
+        applies_when: {
+          any: [{ files_contain: { glob: "{base_path}/**/*.yaml", pattern: "^#" } }],
+        },
+      }),
+    ).toEqual([]);
+  });
+});
