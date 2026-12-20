@@ -73,29 +73,45 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
           "技で回す",
           [
             guide("技の全体", "waza-guide"),
-            guide("オーケストレーター運用", "orchestrator-operation-guide"),
-            guide("exec運用", "exec-operation-guide"),
-            guide("実行の見張り", "exec-watch-guide"),
-            guide("登録簿運用", "register-operation-guide"),
-            group("Schedule設計・実行", [
-              guide("トラック設計", "track-design-guide"),
-              guide("Schedule設計", "schedule-design-guide"),
-              guide("Schedule実行運用", "schedule-operation-guide"),
+            group("オーケストレーター", [
+              guide("オーケストレーター運用", "orchestrator-operation-guide"),
+              // experimental の機能は、command-reference の安定度の区分に合わせて表示名へ付ける。
+              guide("統括オーケストレーター設計（experimental）", "coordinator-orchestrator-guide"),
             ]),
-            guide("routine運用", "routine-operation-guide"),
-            guide("常時稼働ホスト運用", "remote-host-development-guide"),
-            group("exec共通", [
+            group("登録簿", [
+              guide("登録簿運用", "register-operation-guide"),
+              guide("プロジェクト移行", "project-move-guide"),
+              guide("記録のイベントの版と移行", "record-event-versioning-guide"),
+            ]),
+            group("exec", [
+              guide("exec運用", "exec-operation-guide"),
+              guide("実行の見張り", "exec-watch-guide"),
               guide("exec設定", "exec-config-guide"),
               guide("plan/resultライフサイクル", "plan-result-lifecycle-guide"),
               guide("exec worktree運用", "exec-worktree-guide"),
               guide("複数リポジトリの運用", "multi-repository-guide"),
               guide("ブランチワークフロー", "branch-workflow-guide"),
             ]),
-            guide("プロジェクト移行", "project-move-guide"),
+            group("Schedule設計・実行", [
+              guide("トラック設計", "track-design-guide"),
+              guide("Schedule設計", "schedule-design-guide"),
+              guide("Schedule実行運用", "schedule-operation-guide"),
+            ]),
+            group("定期実行・常時稼働", [
+              guide("routine運用", "routine-operation-guide"),
+              guide("順次実行 Job の例", "job-sequence-guide"),
+              guide("常時稼働ホスト運用", "remote-host-development-guide"),
+            ]),
           ],
           false,
         ),
-        group("付録", [guide("ドキュメント編集", "docs-editing-guide")]),
+        group("付録", [
+          guide("ドキュメント編集", "docs-editing-guide"),
+          group("旧（deprecated）", [
+            guide("v0.3.0 移行", "release-v0-3-0-migration-guide"),
+            guide("Timeline から epic への移行", "timeline-design-guide"),
+          ]),
+        ]),
       ],
     },
     {
@@ -135,6 +151,10 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
         standard("ガイド記述", "guide-authoring-standard"),
         standard("リファレンス記述", "reference-authoring-standard"),
         standard("標準記述", "standard-authoring-standard"),
+        standard("考え方記述", "philosophy-authoring-standard"),
+        standard("Schema版管理", "schema-versioning-standard"),
+        standard("Job定義", "job-definition-standard"),
+        standard("Human Finalize実行", "exec-human-finalize-standard"),
         standard("人・組織定義", "people-and-organization-definition-standard"),
         group("旧（deprecated）", [standard("テスト文書スコープ", "test-document-scope-standard")]),
       ],
