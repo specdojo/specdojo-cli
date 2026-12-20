@@ -35,6 +35,11 @@ import {
 } from "../../../src/orchestrator/attach-idle.js";
 import { RESUME_MESSAGE } from "../../../src/orchestrator/attach-limit.js";
 import {
+  AttachStatusRecorder,
+  attachStatusPathFromCursor,
+  type AttachStatusFile,
+} from "../../../src/orchestrator/attach-status.js";
+import {
   NoticeScheduler,
   formatRegisterChangeNotice,
   formatRegisterRequestNotice,
@@ -613,6 +618,84 @@ describe("attach --notify requests (PJR-B9YG)", () => {
   });
 });
 
+describe("attach-status (PJR-CYD9)", () => {
+  const base = { pid: 42, provider: "claude", patternVerifiedVersion: "2.1.348" };
+  function memoryIo() {
+    const writes: Array<[number, AttachStatusFile]> = [];
+    let clock = 0;
+    return {
+      writes,
+      at: (ms: number) => {
+        clock = ms;
+      },
+      io: {
+        write: (_path: string, content: string) => {
+          writes.push([clock, JSON.parse(content) as AttachStatusFile]);
+        },
+        remove: vi.fn(),
+      },
+    };
+  }
+
+  it("places the file next to the register cursor", () => {
+    expect(attachStatusPathFromCursor("/repo/.git/specdojo/register-changes/prj-0001.json")).toBe(
+      "/repo/.git/specdojo/orchestrator-attach/prj-0001.json",
+    );
+  });
+
+  it("writes on a change of reason and otherwise only at the heartbeat", () => {
+    const memory = memoryIo();
+    const recorder = new AttachStatusRecorder("/s.json", base, 0, undefined, memory.io, 30_000);
+    expect(memory.writes).toHaveLength(1);
+    memory.at(1_000);
+    recorder.observe(1_000, { kind: "notice", reason: "unknown", screen: "a\nb" });
+    memory.at(1_500);
+    recorder.observe(1_500, { kind: "notice", reason: "unknown", screen: "a\nc" });
+    expect(memory.writes).toHaveLength(2);
+    expect(memory.writes[1]![1].waiting).toMatchObject({
+      kind: "notice",
+      reason: "unknown",
+      since: new Date(1_000).toISOString(),
+      screen: ["a", "b"],
+    });
+    memory.at(31_000);
+    recorder.observe(31_000, { kind: "notice", reason: "unknown", screen: "a\nc" });
+    expect(memory.writes).toHaveLength(3);
+    expect(memory.writes[2]![1].waiting?.screen).toEqual(["a", "c"]);
+    memory.at(32_000);
+    recorder.observe(32_000, { kind: "notice", reason: "typing", screen: "draft" });
+    expect(memory.writes[3]![1].waiting).toMatchObject({
+      since: new Date(1_000).toISOString(),
+      reason: "typing",
+      reason_since: new Date(32_000).toISOString(),
+      screen: null,
+    });
+    recorder.close();
+    expect(memory.io.remove).toHaveBeenCalledWith("/s.json");
+  });
+
+  it("keeps attach running when the file cannot be written, and reports once", () => {
+    const onError = vi.fn();
+    const recorder = new AttachStatusRecorder(
+      "/s.json",
+      base,
+      0,
+      onError,
+      {
+        write: () => {
+          throw new Error("EACCES");
+        },
+        remove: () => undefined,
+      },
+      0,
+    );
+    recorder.checked(1);
+    recorder.injected(2);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledWith("EACCES");
+  });
+});
+
 describe("parseAttachDuration", () => {
   it("parses durations and rejects others", () => {
     expect(parseAttachDuration("--interval", "30s")).toBe(30_000);
@@ -688,6 +771,7 @@ function setup(
     resume?: boolean;
     restartOnUpdate?: boolean;
     startupNotice?: string;
+    statusPath?: string;
     fetchIntervalMs?: number;
     createFetcher?: () => AttachFetcher | undefined;
   } = {},
@@ -700,6 +784,7 @@ function setup(
   const check = vi.fn(() => options.changes?.() ?? current);
   const monitor: AttachMonitor = {
     cursorPath: "/repo/.git/specdojo/register-changes/prj-0001.json",
+    statusPath: options.statusPath,
     startupNotice: options.startupNotice,
     check,
   };
@@ -950,6 +1035,95 @@ describe("runOrchestratorAttach", () => {
     );
     run.pty.exit(0);
     await expect(run.exit).resolves.toBe(0);
+  });
+
+  describe("status file (PJR-CYD9)", () => {
+    let dir: string;
+    let statusPath: string;
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), "specdojo-attach-status-"));
+      statusPath = join(dir, "orchestrator-attach", "prj-0001.json");
+    });
+    afterEach(() => {
+      rmSync(dir, { recursive: true, force: true });
+    });
+    const readStatus = (): AttachStatusFile =>
+      JSON.parse(readFileSync(statusPath, "utf8")) as AttachStatusFile;
+
+    it("records why a due notice is not injected, then the injection, and removes the file at exit", async () => {
+      const run = setup({ statusPath });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(readStatus()).toMatchObject({
+        version: 1,
+        pid: process.pid,
+        provider: "claude",
+        pattern_verified_version: claude.verifiedVersion,
+        watch: { state: "running", last_check_at: new Date(0).toISOString(), error: null },
+        waiting: null,
+        last_injected_at: null,
+      });
+
+      // 処理中の画面のまま、まとめる時間を過ぎる。画面の末尾を理由とともに残す。
+      run.pty.emit(BUSY_SCREEN);
+      run.setChanges(result([change("PJR-0001", "new", "e1")]));
+      await vi.advanceTimersByTimeAsync(30_000 + 60_000 + 1_000);
+      expect(run.pty.injections()).toEqual([]);
+      const busy = readStatus().waiting!;
+      expect(busy).toMatchObject({ kind: "notice", reason: "busy" });
+      expect(busy.screen?.join("\n")).toContain("esc to interrupt");
+
+      // 理由が同じ間は、間隔ごとにだけ書き直す。待ち始めた時刻は変えない。
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(readStatus().waiting).toMatchObject({
+        since: busy.since,
+        reason_since: busy.reason_since,
+      });
+      expect(Date.parse(readStatus().updated_at)).toBeGreaterThan(Date.parse(busy.reason_since));
+
+      // 書きかけの入力は理由だけを残し、画面（下書きが映る）は残さない。
+      run.pty.emit(TYPED_SCREEN);
+      run.stdin.emit("data", "draft");
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(readStatus().waiting).toMatchObject({
+        kind: "notice",
+        since: busy.since,
+        reason: "input-pending",
+        screen: null,
+      });
+
+      run.stdin.emit("data", "\x15");
+      run.pty.emit(IDLE_SCREEN);
+      await vi.advanceTimersByTimeAsync(8_000);
+      expect(run.pty.injections()).toHaveLength(1);
+      expect(readStatus()).toMatchObject({ waiting: null });
+      expect(readStatus().last_injected_at).not.toBeNull();
+
+      run.pty.exit(0);
+      await run.exit;
+      expect(existsSync(statusPath)).toBe(false);
+    });
+
+    it("records that the watch stopped, with the error", async () => {
+      const run = setup({
+        statusPath,
+        changes: () => {
+          throw new Error("boom");
+        },
+      });
+      await vi.advanceTimersByTimeAsync(0);
+      expect(readStatus().watch).toEqual({ state: "stopped", last_check_at: null, error: "boom" });
+      run.pty.exit(0);
+      await run.exit;
+    });
+
+    it("records a notice held during a usage limit", async () => {
+      const run = await hitLimit({ statusPath });
+      await vi.advanceTimersByTimeAsync(3 * MINUTE);
+      expect(run.pty.injections()).toEqual([]);
+      expect(readStatus().waiting).toMatchObject({ kind: "notice", reason: "limit", screen: null });
+      run.pty.exit(0);
+      await run.exit;
+    });
   });
 
   it("injects nothing while only other changes arrive, then notifies a request", async () => {
@@ -1328,6 +1502,10 @@ describe("runOrchestratorAttach with the watch in another process", () => {
         initialized: true,
       });
       expect(readFileSync(monitor.cursorPath!, "utf8")).toContain('"refs/heads/main"');
+      // 状態のファイルは既読のカーソルと同じ Git の共通ディレクトリに並べる（PJR-CYD9）。
+      expect(monitor.statusPath).toBe(
+        join(monitor.cursorPath!, "..", "..", "orchestrator-attach", "prj-0001.json"),
+      );
       expect((await monitor.check()).projects[0]).toMatchObject({ status: "unchanged" });
     } finally {
       monitor.close?.();

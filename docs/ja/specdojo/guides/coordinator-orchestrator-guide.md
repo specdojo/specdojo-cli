@@ -370,6 +370,14 @@ codex と opencode の承認の確認は録りが無く、公開のソースの�
 
 画面は、カーソルの移動と消去を追って組み立て直した行の末尾で見分けます。この最小の模型で見分けられない画面が見つかったら、端末の画面を組み立て直す部品（`@xterm/headless` など）を依存に足す案を利用者に諮ります。
 
+#### 9.5.1. 注入を待つ理由の記録
+
+attach の誤りは端末の標準エラーにしか出ず、注入を待っている理由はどこにも出ません。通知が届かないまま続いても、TUI の中のオーケストレーターからは気づけません（PJR-CYD9）。そこで attach は、監視の状態と注入を待つ理由を、既読のカーソルと同じ Git の共通ディレクトリの `specdojo/orchestrator-attach/<project-id>.json` に書きます（`src/orchestrator/attach-status.ts`）。項目と読み方は [[specdojo:command-reference|コマンドリファレンス]] の `orchestrator attach` の説明を参照してください。設計で決めたことは次のとおりです。
+
+- 書くのは監視の確認の終わり、理由が変わったとき、注入したときと、30 秒ごとです。`updated_at` が古ければ attach が止まっていると分かります。attach が終わったらファイルを消します。
+- 画面の末尾は、理由が画面の見分け（`output`・`busy`・`confirm`・`unknown`）のときだけ残します。型が新しい版の画面と合わないことを、端末を見ずに確かめるためです。入力中の理由では利用者の下書きが映るため残しません。
+- ファイルは commit されず、権限は持ち主だけが読める `0600` です。書けなくても注入は止めず、案内を stderr へ 1 回だけ出します。
+
 ### 9.6. PTY
 
 `node-pty` はネイティブのモジュールのため `package.json` の `optionalDependencies` に置き、入らない環境でも `specdojo` のインストールと他のコマンドを壊さないようにしています。シグナルと終了コードの扱い、`orchestrator launch` と同じ起動へ切り替える条件は、[[specdojo:command-reference|コマンドリファレンス]] の `orchestrator attach` の説明を参照してください。
