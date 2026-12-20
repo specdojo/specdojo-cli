@@ -131,7 +131,9 @@ Your nickname [owner]: owner
 
 AI に作業を任せる前には、例えば次のようにオーケストレーターが提案します。
 
-> オーケストレーター: agent の名簿と `exec-defaults.yaml` を追加するため、`npx specdojo init --exec --provider claude --project prj-0001` を実行しましょう。`exec run` が `agent nickname not found in agent-members.yaml` で止まる場合にも、この設定を確認します。
+```chat
+オーケストレーター: agent の名簿と `exec-defaults.yaml` を追加するため、`npx specdojo init --exec --provider claude --project prj-0001` を実行しましょう。`exec run` が `agent nickname not found in agent-members.yaml` で止まる場合にも、この設定を確認します。
+```
 
 一般形は `npx specdojo init --exec --provider <name> --project <project-id>` です。`config scaffold --provider` は provider の設定ファイルを置きますが、agent の名簿は作りません。
 
