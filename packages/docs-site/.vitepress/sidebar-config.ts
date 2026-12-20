@@ -29,6 +29,10 @@ const philosophy = (text: string, id: string): SidebarItem => ({
   text,
   link: specdojoLink("philosophy", id),
 });
+const sample = (text: string, id: string): SidebarItem => ({
+  text,
+  link: specdojoLink("samples", id),
+});
 const group = (text: string, items: SidebarItem[], collapsed = true): SidebarItem => ({
   text,
   collapsed,
@@ -65,6 +69,37 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
             guide("型の構成", "practice-system-composition-guide"),
             guide("型の活用", "kata-guide"),
             guide("レビュー", "review-guide"),
+            group("通しの例: きぬやの会計", [
+              sample("概要", "kinuya-accounting-prj-overview-sample"),
+              sample("スコープ", "kinuya-accounting-prj-scope-sample"),
+              sample(
+                "成功基準と受入条件",
+                "kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample",
+              ),
+              sample("CDFD（全体概要）", "kinuya-accounting-cdfd-overview-sample"),
+              sample("CDFD（会計）", "kinuya-accounting-cdfd-sample"),
+              group("日次仕訳", [
+                sample("業務ルール", "kinuya-accounting-br-daily-sample"),
+                sample("業務プロセス", "kinuya-accounting-bps-daily-sample"),
+                sample("業務イベント", "kinuya-accounting-bes-daily-sample"),
+              ]),
+              group("月次締め", [
+                sample("業務ルール", "kinuya-accounting-br-monthly-sample"),
+                sample("業務プロセス", "kinuya-accounting-bps-monthly-sample"),
+                sample("業務イベント", "kinuya-accounting-bes-monthly-sample"),
+              ]),
+              group("年度決算", [
+                sample("業務ルール", "kinuya-accounting-br-annual-sample"),
+                sample("業務プロセス", "kinuya-accounting-bps-annual-sample"),
+                sample("業務イベント", "kinuya-accounting-bes-annual-sample"),
+              ]),
+              group("税理士向け月次出力", [
+                sample("業務ルール", "kinuya-accounting-br-export-sample"),
+                sample("業務プロセス", "kinuya-accounting-bps-export-sample"),
+                sample("業務イベント", "kinuya-accounting-bes-export-sample"),
+              ]),
+              sample("業務受入条件", "kinuya-accounting-bac-sample"),
+            ]),
           ],
           false,
         ),
