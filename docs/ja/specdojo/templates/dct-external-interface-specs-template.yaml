@@ -85,6 +85,9 @@ groups:
           - text: ファイル連携テスト設計に活用できること
             roles: [QE]
             viewpoint: vp-qe-verifiability
+          - text: ファイル連携実装の基礎として参照できること
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
 
       - local_id: ifx-msg-_TERM_
         min_size: medium
