@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { gitEnvironment } from "../../../src/shared/git-environment.js";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -72,4 +74,23 @@ it("rewrites sibling CLI and worktree references, without editing embedded examp
       `# yaml-language-server: $schema=https://docs.specdojo.org/schemas/v1/grade-result.schema.yaml\n${body}`,
     );
   }
+});
+
+it("migrates only tracked files in a Git worktree", () => {
+  const dir = root();
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: dir, env: gitEnvironment() });
+  git("init", "-q");
+  mkdirSync(join(dir, "tmp"));
+  const before =
+    "# yaml-language-server: $schema=../../specdojo/schemas/v1/job.schema.yaml\nkey: value\n";
+  writeFileSync(join(dir, ".gitignore"), "tmp/\n");
+  for (const name of ["tracked.yaml", "untracked.yaml", "tmp/ignored.yaml"])
+    writeFileSync(join(dir, name), before);
+  git("add", "tracked.yaml");
+  expect(migrateSchemaModelines(dir)).toEqual(["tracked.yaml"]);
+  expect(readFileSync(join(dir, "tracked.yaml"), "utf8")).toBe(before);
+  expect(migrateSchemaModelines(dir, false)).toEqual(["tracked.yaml"]);
+  expect(readFileSync(join(dir, "tracked.yaml"), "utf8")).not.toBe(before);
+  for (const name of ["untracked.yaml", "tmp/ignored.yaml"])
+    expect(readFileSync(join(dir, name), "utf8")).toBe(before);
 });
