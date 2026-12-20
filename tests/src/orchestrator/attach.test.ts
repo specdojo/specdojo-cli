@@ -837,7 +837,12 @@ describe("runOrchestratorAttach", () => {
       run.pty.emit(BUSY_SCREEN);
       run.setChanges({
         ...result([]),
-        versionUpdate: { before: "0.18.0", after: "0.19.0", modulePath: "/new/watch.js" },
+        versionUpdate: {
+          before: "0.18.0",
+          after: "0.19.0",
+          modulePath: "/new/watch.js",
+          fingerprint: "build-1",
+        },
       });
       await vi.advanceTimersByTimeAsync(30_000);
       run.setChanges(result([]));
@@ -867,6 +872,56 @@ describe("runOrchestratorAttach", () => {
       expect(run.pty.injections()[0]).toContain("会話を始め直すまで古いまま");
       await vi.advanceTimersByTimeAsync(60_000);
       expect(run.pty.injections()).toHaveLength(1);
+      run.pty.exit(0);
+      await run.exit;
+    },
+  );
+
+  it.each([false, true])(
+    "coalesces pending builds and ignores repeated updates (%s)",
+    async (restartOnUpdate) => {
+      const run = setup({ restartOnUpdate });
+      await vi.advanceTimersByTimeAsync(0);
+      run.pty.emit(BUSY_SCREEN);
+      const update = (before: string, after: string, fingerprint: string) => ({
+        ...result([]),
+        versionUpdate: { before, after, fingerprint, modulePath: "/new/watch.js" },
+      });
+      run.setChanges(update("0.19.0", "0.19.0", "rebuilt"));
+      await vi.advanceTimersByTimeAsync(90_000);
+      run.setChanges(update("0.19.0", "0.19.1", "version-1"));
+      await vi.advanceTimersByTimeAsync(90_000);
+      run.setChanges(update("0.19.1", "0.19.2", "version-2"));
+      await vi.advanceTimersByTimeAsync(90_000);
+      expect(run.pty.injections()).toEqual([]);
+      run.pty.emit(IDLE_SCREEN);
+      await vi.advanceTimersByTimeAsync(10_000);
+      if (restartOnUpdate) {
+        expect(run.pty.killed).toEqual(["SIGTERM"]);
+        run.pty.exit(0, 15);
+        run.pty.emit(IDLE_SCREEN);
+        await vi.advanceTimersByTimeAsync(10_000);
+      }
+      expect(run.pty.injections()).toHaveLength(1);
+      expect(run.pty.injections()[0]).toContain("0.19.0 → 0.19.2");
+      // 同じ更新が送られ続けても、通知済みのものを再び積まない。
+      await vi.advanceTimersByTimeAsync(90_000);
+      run.pty.emit(IDLE_SCREEN);
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(run.pty.injections()).toHaveLength(1);
+      expect(run.ptySpawn).toHaveBeenCalledTimes(restartOnUpdate ? 2 : 1);
+      // 版番号が同じでも、別の指紋なら新たなビルド更新として知らせる。
+      run.setChanges(update("0.19.2", "0.19.2", "rebuilt-again"));
+      await vi.advanceTimersByTimeAsync(30_000);
+      run.pty.emit(IDLE_SCREEN);
+      await vi.advanceTimersByTimeAsync(10_000);
+      if (restartOnUpdate) {
+        run.pty.exit(0, 15);
+        run.pty.emit(IDLE_SCREEN);
+        await vi.advanceTimersByTimeAsync(10_000);
+      }
+      expect(run.pty.injections()).toHaveLength(2);
+      expect(run.pty.injections()[1]).toContain("0.19.2 → 0.19.2");
       run.pty.exit(0);
       await run.exit;
     },

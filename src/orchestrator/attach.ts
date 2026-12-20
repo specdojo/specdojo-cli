@@ -36,6 +36,7 @@ import {
 } from "./attach-limit.js";
 import { NoticeScheduler, noticePaste } from "./attach-notify.js";
 import { AttachStatusRecorder, attachStatusPathFromCursor } from "./attach-status.js";
+import type { AttachVersionUpdate } from "./attach-version.js";
 import { createWatchProcess, type AttachWatchResult } from "./attach-watch.js";
 import {
   parseOrchestratorProvider,
@@ -259,7 +260,8 @@ export async function runOrchestratorAttach(
     let exited = false;
     let confirmedOnce = false;
     let status: AttachStatusRecorder | undefined;
-    const updateNotices: string[] = [];
+    let pendingUpdate: AttachVersionUpdate | undefined;
+    let lastUpdateFingerprint: string | undefined;
     let restartPending = false;
     let restarting = false;
 
@@ -380,12 +382,11 @@ export async function runOrchestratorAttach(
       try {
         const result = await activeMonitor.check();
         if (!exited) {
-          if (result.versionUpdate) {
-            const { before, after } = result.versionUpdate;
-            const safe = (value: string): string => value.replace(/[^\w.+-]/gu, "");
-            updateNotices.push(
-              `[specdojo] specdojo ${safe(before)} → ${safe(after)}（同じ版番号ならビルド更新）。監視を更新しました。本文（agent の指示）は会話を始め直すまで古いままです。`,
-            );
+          const update = result.versionUpdate;
+          if (update && update.fingerprint !== lastUpdateFingerprint) {
+            // 待ち受けまでの更新は、最初の版から最新のビルドまでの 1 件にまとめる。
+            pendingUpdate = { ...update, before: pendingUpdate?.before ?? update.before };
+            lastUpdateFingerprint = update.fingerprint;
             restartPending ||= options.restartOnUpdate === true;
           }
           scheduler.observe(result, now());
@@ -425,7 +426,14 @@ export async function runOrchestratorAttach(
       const resume = limits?.due(now());
       if (resume) return { text: resume, resume: true };
       if (limits?.holding()) return undefined;
-      if (updateNotices[0]) return { text: updateNotices[0], resume: false, update: true };
+      if (pendingUpdate) {
+        const safe = (value: string): string => value.replace(/[^\w.+-]/gu, "");
+        return {
+          text: `[specdojo] specdojo ${safe(pendingUpdate.before)} → ${safe(pendingUpdate.after)}（同じ版番号ならビルド更新）。監視を更新しました。本文（agent の指示）は会話を始め直すまで古いままです。`,
+          resume: false,
+          update: true,
+        };
+      }
       if (!activeMonitor || limits?.holding()) return undefined;
       const notice = scheduler.due(now());
       return notice ? { text: notice, resume: false } : undefined;
@@ -440,11 +448,11 @@ export async function runOrchestratorAttach(
         // 利用上限の間に止めている通知も、待っている理由として残す。
         const held =
           limits?.holding() &&
-          (updateNotices.length > 0 || (activeMonitor && scheduler.due(now()) !== undefined));
+          (pendingUpdate !== undefined || (activeMonitor && scheduler.due(now()) !== undefined));
         status?.observe(
           now(),
           held
-            ? { kind: updateNotices.length > 0 ? "update" : "notice", reason: "limit" }
+            ? { kind: pendingUpdate !== undefined ? "update" : "notice", reason: "limit" }
             : undefined,
         );
         return;
@@ -475,7 +483,7 @@ export async function runOrchestratorAttach(
       pty.write(noticePaste(injection.text));
       status?.injected(now());
       if (injection.update) {
-        updateNotices.shift();
+        pendingUpdate = undefined;
       } else if (injection.resume) {
         limits?.markResumed(now());
       } else {

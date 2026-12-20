@@ -58,7 +58,7 @@ export function createWatchProcess(options: {
       if (closed || child !== started) return;
       const reply = message as WatchReply;
       if ("update" in reply) {
-        update = reply.update;
+        update = { ...reply.update, before: update?.before ?? reply.update.before };
         modulePath = update.modulePath;
         child = undefined;
         started.kill("SIGKILL");
