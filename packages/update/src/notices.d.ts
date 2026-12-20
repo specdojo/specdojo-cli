@@ -13,9 +13,20 @@ export interface NormalizedStep {
   manual?: string;
 }
 
+export type NoticeCondition = {
+  path_exists?: string;
+  path_missing?: string;
+  dir_has_files?: string;
+  dir_has_direct_files?: string;
+  files_match?: string;
+  files_contain?: { glob: string; pattern: string };
+  config_key_present?: string;
+  config_key_missing?: string;
+};
+
 export type ConditionGroup = {
-  all?: Record<string, string>[];
-  any?: Record<string, string>[];
+  all?: NoticeCondition[];
+  any?: NoticeCondition[];
 };
 
 export interface RawNotice {
@@ -55,8 +66,5 @@ export function configProjects(
 ): NoticeProject[];
 export function expandNoticeText(text: string, project: NoticeProject): string | undefined;
 export function getConfigValue(object: unknown, key: string): unknown;
-export function evaluateCondition(
-  condition: Record<string, string>,
-  project: NoticeProject,
-): boolean;
+export function evaluateCondition(condition: NoticeCondition, project: NoticeProject): boolean;
 export function noticeConditionsApply(notice: Notice, project: NoticeProject): boolean;
