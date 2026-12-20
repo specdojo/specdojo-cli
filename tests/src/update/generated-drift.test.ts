@@ -85,6 +85,30 @@ describe("collectGeneratedDriftCandidates", () => {
     expect(actual.skipped).toEqual([]);
   });
 
+  it("compares a devcontainer with comments and trailing commas", async () => {
+    await writeDevcontainer(oldRoot);
+    const file = path.join(repoRoot, ".devcontainer/devcontainer.json");
+    const json = await readFile(file, "utf8");
+    await writeFile(file, json.replace("{", "{\n  // local comment").replace(/\}\s*$/u, ",\n}\n"));
+    const actual = await collectGeneratedDriftCandidates({ repoRoot, nextRoot: newRoot });
+    expect(actual.skipped).toEqual([]);
+    expect(
+      actual.candidates.some(
+        (c) => c.entry.destinationRelPath === ".devcontainer/devcontainer.json",
+      ),
+    ).toBe(true);
+  });
+
+  it("reports the location and manual comparison guidance for invalid JSONC", async () => {
+    await writeDevcontainer(oldRoot);
+    await writeFile(path.join(repoRoot, ".devcontainer/devcontainer.json"), '{\n "name": ,\n}');
+    const actual = await collectGeneratedDriftCandidates({ repoRoot, nextRoot: newRoot });
+    expect(actual.skipped).toHaveLength(1);
+    expect(actual.skipped[0].reason).toContain("line 2, column");
+    expect(actual.skipped[0].reason).toContain("templates/devcontainer/devcontainer.json");
+    expect(actual.skipped[0].reason).toContain("compare");
+  });
+
   it("marks a file equal to the previous version as unedited", async () => {
     await writeDevcontainer(oldRoot);
 
