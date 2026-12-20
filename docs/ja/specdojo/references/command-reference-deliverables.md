@@ -233,7 +233,7 @@ specdojo schedule strategy generate \
 | コマンド                    | 用途                                                                                                             | 例                                                      |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | `build --only index`        | `.specdojo/doc-index.json` を生成する（書く前に `doc-index.schema.yaml` で検査し、通らない形は書かずに失敗する） | `specdojo build --only index`                           |
-| `index kata-column --check` | 成果物リファレンスの「型」の列の鮮度を検査する                                                                   | `specdojo index kata-column --check`                    |
+| `index kata-column --check` | 成果物リファレンスの「型」の列の鮮度と、ready の rulebook が引く型の status を検査する                           | `specdojo index kata-column --check`                    |
 | `index lookup`              | ID からパスを返す                                                                                                | `specdojo index lookup specdojo:prj-overview-rulebook`  |
 | `index replace`             | `[[id]]` を Markdown リンクまたは path に展開する                                                                | `specdojo index replace --format path <plan-path>`      |
 | `index stale-translations`  | 正本より古くなった翻訳を一覧にする                                                                               | `specdojo index stale-translations`                     |
@@ -242,6 +242,12 @@ specdojo schedule strategy generate \
 ### 4.1. build --only index
 
 `build --only index` は索引と合わせて、成果物リファレンス（`docs/ja/specdojo/references/deliverables-reference.md`）の「型」の列を rulebook の frontmatter から更新します。`index kata-column --check` は列を書き換えず、古ければ終了コード 1 で `build --only index` の実行を案内します（`npm run check:kata-column`）。`--check` なしの `index kata-column` は従来どおり列を書き込みますが非推奨で、標準エラーへ警告を出します。
+
+`index kata-column` は、`ready` の rulebook の `recipe`・`sample`・`template` が `ready` でない型を指す組も標準エラーへ警告します。終了コードは変えません。`deprecated` などの `ready` でない rulebook と、`not-needed`・`undecided` の欄は対象外です。
+
+```text
+Warning: ready rulebook specdojo:tsd-rulebook references sample specdojo:tsd-sample (status: draft)
+```
 
 ### 4.2. index lookup
 
