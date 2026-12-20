@@ -62,6 +62,8 @@ describe("runDevcontainerScaffold", () => {
             mounts: ["source=specdojo-git,target=/home/node/.config/git,type=volume"],
             containerEnv: {},
             postCreateCommand: "bash .devcontainer/post-create.sh",
+            postStartCommand: "bash .devcontainer/post-start.sh",
+            postAttachCommand: "bash .devcontainer/kill-stale-vscode.sh",
           }),
         );
       }
@@ -124,7 +126,7 @@ describe("runDevcontainerScaffold", () => {
     const scaffolded = writeFileMock.mock.calls
       .map((call) => String(call[0]))
       .filter((target) => !target.endsWith("distributed-files.json"));
-    expect(scaffolded).toHaveLength(4);
+    expect(scaffolded).toHaveLength(7);
   });
 
   it("should only report planned files in dry-run mode", async () => {
@@ -170,7 +172,7 @@ describe("runDevcontainerScaffold", () => {
       dryRun: false,
     });
 
-    expect(writeFileMock).toHaveBeenCalledTimes(4);
+    expect(writeFileMock).toHaveBeenCalledTimes(7);
     const jsonCall = findWriteCall("devcontainer.json");
     const json = JSON.parse(String(jsonCall[1]));
     expect(json.workspaceMount).toBe(
@@ -420,7 +422,7 @@ describe("runDevcontainerScaffold", () => {
       );
       expect(json.containerEnv.OLLAMA_BASE_URL !== undefined).toBe(ollama);
       expect(json.containerEnv.LOCAL_OPENAI_BASE_URL !== undefined).toBe(ollama);
-      expect(json.postAttachCommand === "sudo service cron start").toBe(cron);
+      expect(json.postAttachCommand.includes("ensure-cron.sh")).toBe(cron);
       expect(
         json.mounts.includes("source=repo-specdojo-gh,target=/home/node/.config/gh,type=volume"),
       ).toBe(recommended);
@@ -488,11 +490,7 @@ describe("runDevcontainerScaffold", () => {
     expect(script).toContain('SAFE_DIRECTORY_SCOPE="${WORKSPACE_PARENT}/*"');
     expect(script).toContain('"$WORKSPACE_DIR" "$SAFE_DIRECTORY_SCOPE"');
     expect(script).toContain('git config --global --add safe.directory "$SAFE_DIRECTORY_SCOPE"');
-    expect(script).toContain('"${HOME}/.local"');
-    expect(script).toContain('"${HOME}/.local/share"');
-    expect(script).toContain('"${HOME}/.config"');
-    expect(script).toContain('sudo chown "$(id -u):$(id -g)" "$parent"');
-    expect(script).toContain('sudo chown -R "$(id -u):$(id -g)" "$dir"');
+    expect(script).toContain('bash "${SCRIPT_DIR}/prepare-agent-dirs.sh"');
     expect(script).toContain('mkdir -p "${HOME}/.local/bin"');
     expect(script).toContain('export PATH="${HOME}/.local/bin:${PATH}"');
   });
@@ -517,6 +515,8 @@ describe("runDevcontainerScaffold", () => {
             mounts: [],
             containerEnv: {},
             postCreateCommand: "bash .devcontainer/post-create.sh",
+            postStartCommand: "bash .devcontainer/post-start.sh",
+            postAttachCommand: "bash .devcontainer/kill-stale-vscode.sh",
           }),
         );
       }
@@ -540,12 +540,7 @@ describe("runDevcontainerScaffold", () => {
     });
 
     const script = String(findWriteCall("post-create.sh")[1]);
-    expect(script).toMatch(
-      /for parent in \\\s+"[^"]*\.local" \\\s+"[^"]*\.local\/share" \\\s+"[^"]*\.config"; do\s+if \[ -d "\$parent" \]; then\s+sudo chown "\$\(id -u\):\$\(id -g\)" "\$parent"/,
-    );
-    expect(script).toMatch(
-      /for dir in \\\s+"[^"]*\.config\/git"[\s\S]*sudo chown -R "\$\(id -u\):\$\(id -g\)" "\$dir"/,
-    );
+    expect(script).toContain('bash "${SCRIPT_DIR}/prepare-agent-dirs.sh"');
     expect(script).toContain('mkdir -p "${HOME}/.local/bin"');
     expect(script).toContain('export PATH="${HOME}/.local/bin:${PATH}"');
 
@@ -576,7 +571,9 @@ describe("runDevcontainerScaffold", () => {
     expect(
       json.features["ghcr.io/rocker-org/devcontainer-features/apt-packages:1"].packages,
     ).toContain("cron");
-    expect(json.postAttachCommand).toBe("sudo service cron start");
+    expect(json.postAttachCommand).toBe(
+      "bash .devcontainer/ensure-cron.sh && bash .devcontainer/kill-stale-vscode.sh",
+    );
   });
 
   it("should generate tmux.conf and post-create.sh linking logic when tmux is requested", async () => {
@@ -607,13 +604,9 @@ describe("runDevcontainerScaffold", () => {
     expect(script).toContain('[ ! -e "$HOME/.tmux.conf" ] || [ -L "$HOME/.tmux.conf" ]');
     expect(script).toContain('ln -sfn "${SCRIPT_DIR}/tmux.conf" "$HOME/.tmux.conf"');
 
-    // post-start.sh and postStartCommand must not be added
-    expect(writeFileMock.mock.calls.some(([file]) => String(file).endsWith("post-start.sh"))).toBe(
-      false,
-    );
-    const jsonCall = findWriteCall("devcontainer.json");
-    const json = JSON.parse(String(jsonCall[1]));
-    expect(json).not.toHaveProperty("postStartCommand");
+    expect(findWriteCall("post-start.sh")).toBeDefined();
+    const json = JSON.parse(String(findWriteCall("devcontainer.json")[1]));
+    expect(json.postStartCommand).toBe("bash .devcontainer/post-start.sh");
   });
 
   it("should not generate tmux.conf or linking logic when tmux is not requested", async () => {
@@ -886,7 +879,7 @@ describe("runDevcontainerScaffold", () => {
       dryRun: false,
     });
 
-    expect(writeFileMock).toHaveBeenCalledTimes(5);
+    expect(writeFileMock).toHaveBeenCalledTimes(8);
     const jsonCall = findWriteCall("devcontainer.json");
     const json = JSON.parse(String(jsonCall[1]));
     const aptPackages =

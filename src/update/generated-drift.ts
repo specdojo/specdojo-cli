@@ -116,6 +116,7 @@ async function inferDevcontainerOptions(
     hasMount("/home/node/.claude") ? "claude" : "",
     hasMount("/home/node/.codex") ? "codex" : "",
     hasMount("/home/node/.config/opencode") ? "opencode" : "",
+    hasMount("/home/node/.config/antigravity") ? "antigravity" : "",
   ].filter((name) => name !== "");
   const features = isRecord(parsed.features) ? parsed.features : {};
   const apt = features["ghcr.io/rocker-org/devcontainer-features/apt-packages:1"];
@@ -146,6 +147,10 @@ function devcontainerFileMap(files: DevcontainerFiles): RenderedFiles {
   const map: RenderedFiles = new Map([
     [DEVCONTAINER_JSON_PATH, `${JSON.stringify(files.devcontainer, null, 2)}\n`],
     [".devcontainer/post-create.sh", files.postCreateScript],
+    ...Object.entries(files.lifecycleScripts ?? {}).map(([name, content]): [string, string] => [
+      `.devcontainer/${name}`,
+      content,
+    ]),
     [".devcontainer/remote-host/specdojo-tmux.sh.sample", files.specdojoTmuxScript],
     [".devcontainer/remote-host/ssh-config.sample", files.sshConfigScript],
   ]);
