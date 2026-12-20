@@ -59,27 +59,27 @@ CLI Command Reference: Exec
 | `claim` / `complete` / `release`          | 省略可  | `claim task` / `complete task` / `release task` |
 | `block` / `unblock` / `reopen` / `cancel` | 必須    | -（理由・再開根拠をメッセージ自体が表すため）   |
 
-### exec plan
+### 1.1. exec plan
 
-#### 何をするか
+#### 1.1.1. 何をするか
 
 Schedule のタスク、カタログの成果物、登録簿の項目を対象に plan を生成します。
 
-#### 書式と主なオプション
+#### 1.1.2. 書式と主なオプション
 
 `Usage: specdojo exec plan [options]`
 
-#### 詳しい動き
+#### 1.1.3. 詳しい動き
 
 カタログの成果物を対象にする plan（`exec plan --task`・`exec run` の schedule のタスク）は、`local_id` がカタログで見つからない場合、plan を書かずに終了コード 1 で停止します。`repos` で宣言したリポジトリの成果物（カタログのパスが `<repo>:<path>`）は、plan と result の `targets` を `<repo>:<path>` にし、evidence と commit も同じリポジトリで扱います（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] の `repos` を参照）。
 
-### exec run
+### 1.2. exec run
 
-#### 何をするか
+#### 1.2.1. 何をするか
 
 plan を生成して agent を実行します。Schedule のタスク、登録簿の項目、保存済みの plan、カタログの成果物、Job を対象にできます。
 
-#### 書式と主なオプション
+#### 1.2.2. 書式と主なオプション
 
 `Usage: specdojo exec run [options]`
 
@@ -123,7 +123,7 @@ plan を生成して agent を実行します。Schedule のタスク、登録�
 | `--fallback-reporter-by <name>`         | rate limit の `fallback` または接続不能時に reporter 段を1回だけ引き継ぐ agent                           | `run` / `resume`                                                                                    |
 | `--due`                                 | 再開時刻を迎えた利用制限延期 task を対象にする                                                           | `resume`                                                                                            |
 
-#### 例
+#### 1.2.3. 例
 
 代表的な `exec run`:
 
@@ -192,7 +192,7 @@ specdojo exec run --project prj-0001 --register PJR-0012 --worktree --resume --r
 specdojo exec run --project prj-0001 --job job-weekly-report --input period=2026-W32
 ```
 
-#### 詳しい動き
+#### 1.2.4. 詳しい動き
 
 変更範囲の予約では、本文の `docs/`・`src/`・`./` のような広すぎる語を警告して除外します。範囲が空なら `--unknown-scope` に従います。全体を予約する明示的な `targets` / `target_path` や glob は維持し、予約前に広い範囲であることを警告します。準備失敗時は新たに取得した予約を解放し、再実行前からある未統合予約は保持します。schedule の自動選択では同じ run 内の待ち合わせを保ち、run 終了時に解放します。次の予約判定では、未着手（schedule の `todo`、register の `open`）で exec worktree と予約 lock のない古い予約を回収します。詳しい推定・回収規則は [[specdojo:exec-operation-guide|exec運用ガイド]] の「変更範囲が重なる項目の順番待ち」を参照します。
 
@@ -244,13 +244,13 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 
 register 実行の対応内容、状態追跡、commit の扱いは [登録簿運用ガイド](../guides/register-operation-guide.md)、実行フロー全体は [exec運用ガイド](../guides/exec-operation-guide.md) を参照します。
 
-### exec queue
+### 1.3. exec queue
 
-#### 何をするか
+#### 1.3.1. 何をするか
 
 `exec queue` は、grade・`exec run`（register・schedule）・統合の後の処理を混ぜた順番を予約ファイルに残し、runner が前の段の終わりを待って順に流します。予約は `<execution_path>/queues/<queue-id>.json` に残り、orchestrator のセッションが終わっても消えません。Git の管理下にあるため、記帳の commit と同じく利用者か orchestrator が commit します。
 
-#### 書式と主なオプション
+#### 1.3.2. 書式と主なオプション
 
 `Usage: specdojo exec queue [options] [command]`
 
@@ -261,7 +261,7 @@ register 実行の対応内容、状態追跡、commit の扱いは [登録簿�
 | `exec queue status [queue-id]`               | 予約の一覧、または 1 件の各段の状態・終了コード・理由を表示する |
 | `exec queue cancel <queue-id> --msg <text>`  | 予約を取り消す。流れている予約は次の段を始める前に止まる        |
 
-#### 例
+#### 1.3.3. 例
 
 ```bash
 specdojo exec queue add 20261206-nightly --project prj-0001 \
@@ -272,7 +272,7 @@ specdojo exec queue run 20261206-nightly --project prj-0001
 specdojo exec queue status 20261206-nightly --project prj-0001
 ```
 
-#### 詳しい動き
+#### 1.3.4. 詳しい動き
 
 新しい予約の ID は `<YYYYMMDD>-<topic>`（例: `20261206-nightly`）にします。日付を頭に置くと、`queues/` のファイルが作った日の順に並びます。`exec queue add` は形に合わない ID でも予約を作り、日付を頭に付けた ID を標準エラーで案内します。既存の予約の ID はそのまま使えます。
 
@@ -289,13 +289,13 @@ runner は自分が起動した子プロセスの終了を待ってから次の�
 
 `exec queue cancel` は流れている段を止めません。走っている段を区切りまで流してから止め、後で同じ予約を続けるときは `exec stop --queue <queue-id>` を使います（「exec stop」を参照）。
 
-### job
+### 1.4. job
 
-#### 何をするか
+#### 1.4.1. 何をするか
 
 `job`は再利用可能な`job-*.yaml`と、その定義からmaterializeされたjob runを扱います。実行自体は`exec run --job`を使います。
 
-#### 書式と主なオプション
+#### 1.4.2. 書式と主なオプション
 
 `Usage: specdojo job [options] [command]`
 
@@ -307,42 +307,42 @@ runner は自分が起動した子プロセスの終了を待ってから次の�
 | `job checkpoint seed` | 調べるリポジトリの checkpoint を記録する               | `specdojo job checkpoint seed job-translate-updated-docs --project prj-0001 --carry-from ../specdojo` |
 | `where job`           | Job Definition・Run・stateのパスを表示する             | `specdojo where job --project prj-0001`                                                               |
 
-#### 詳しい動き
+#### 1.4.3. 詳しい動き
 
 Job の最上位に `repo: <name>` を書くと、`projects.<id>.repos` で宣言したそのリポジトリを調べます。`resolve: git_head` と `git_revision: true` の入力はそのリポジトリの Git で解決し、template では `{{repo}}`（名前）と `{{repo_root}}`（ルートの絶対パス）を参照できます。Run JSON と checkpoint はリポジトリを `repo` に記録し、Job の `repo` と最新の checkpoint のリポジトリが違う場合は Run を作らずに止まります。
 
-### job checkpoint seed
+### 1.5. job checkpoint seed
 
-#### 何をするか
+#### 1.5.1. 何をするか
 
 調べるリポジトリの Git revision を checkpoint として記録します。
 
-#### 書式と主なオプション
+#### 1.5.2. 書式と主なオプション
 
 `Usage: specdojo job checkpoint seed [options] <jobId>`
 
-#### 詳しい動き
+#### 1.5.3. 詳しい動き
 
 `job checkpoint seed <job-id>` は、checkpoint から Git の revision を読む入力（`from_checkpoint` と `git_revision: true`）のキーを、調べるリポジトリの `--revision`（既定 `HEAD`）に設定した checkpoint を `<execution-path>/jobs/seeds/` に記録します。`--carry-from <path>` を付けると、そのリポジトリにある今の checkpoint の revision（または `--carry-revision`）から、`--path`（省略時は `task.paths` の宣言したリポジトリの部分）の内容を取り出し、基点の tree に重ねた親なしの commit を調べるリポジトリに作ります。その commit を checkpoint にするため、次の Run の差分は旧 checkpoint から移した時点までの未処理の変更と、その後の変更を合わせたものになります。commit は `refs/specdojo/job-checkpoints/<job-id>/<key>` から参照し、ブランチ・index・作業ツリーは変えません。`--dry-run` は記録も commit も作らずに内容を表示します。
 
-### exec run --job
+### 1.6. exec run --job
 
-#### 何をするか
+#### 1.6.1. 何をするか
 
 Job Definition の入力を解決し、Job を実行します。
 
-#### 書式と主なオプション
+#### 1.6.2. 書式と主なオプション
 
 `Usage: specdojo exec run [options]`
 
-#### 例
+#### 1.6.3. 例
 
 ```bash
 # 解決された runner command / analysis reporter を確認する（実行しない）
 specdojo exec run --job job-grade-kata --project prj-0001 --input period=2026-W37 --dry-run
 ```
 
-#### 詳しい動き
+#### 1.6.4. 詳しい動き
 
 複数の exec・grade・検査を順次実行するには、command Job の `task.command` の代わりに `task.steps` を指定し、同じ `exec run --job` で起動します。各段に `on_failure: stop|continue`（既定 stop）と任意の状態ファイル判定 `completion` を指定できます。`task.lock_wait_seconds`（既定 3600 秒）は project lock の待機上限で、この Job の外側の `--if-busy` より優先します。段の結果は Run JSON の `attempts[].steps` に残り、失敗を含めば終了コード 1、延期だけなら 75、全段成功なら 0 です。retry は同じ実行枠の新 attempt で先頭から実行します。書式は [[specdojo:job-definition-standard|Job 定義標準]]、定義と cron 起動は [[specdojo:job-sequence-guide|順次実行 Job の例]] を参照してください。
 
@@ -352,13 +352,13 @@ specdojo exec run --job job-grade-kata --project prj-0001 --input period=2026-W3
 
 `task.mode: command`では、materialize済みの`task.command`をrunnerが直接実行します。終了コード、標準出力、標準エラーはcommand evidenceへ記録され、終了コードが0以外ならagentを起動せずRunをfailedにします。stdout / stderr はredact・64 KiB上限付きログへの参照と同じbounded内容がevidence本体にも入り、判断が必要なJobでは成功時に`task.analysis.agent`へ渡されます。analysis reporterは参照先ログや作業ツリーを追加で読まず、このevidence本体から判断します。commandのrunner実行を`--by` / `--executor-by`でagent実行へ差し替えることはできません。analysis agentだけは`--reporter-by`で差し替えられます。
 
-### routine
+### 1.7. routine
 
-#### 何をするか
+#### 1.7.1. 何をするか
 
 `routine` は `rtn-*.yaml` の定義に基づき、schedule の依存グラフとは独立にタスクを定期実行します。CLI は常駐せず、外部スケジューラ（cron / CI の scheduled workflow）から `routine run --due` を冪等に呼び出します。
 
-#### 書式と主なオプション
+#### 1.7.2. 書式と主なオプション
 
 `Usage: specdojo routine [options] [command]`
 
@@ -380,21 +380,21 @@ specdojo exec run --job job-grade-kata --project prj-0001 --input period=2026-W3
 | `--dry-run` | 実行も `last_run` 記録も行わず、対象を表示する  |
 | `--force`   | sync/routine の取り合いを飛ばして実行する       |
 
-#### 詳しい動き
+#### 1.7.3. 詳しい動き
 
 schedule / register / job / routine の使い分けの基準は [exec運用ガイド](../guides/exec-operation-guide.md) の `実行経路の使い分け` を参照します。
 
-### routine run
+### 1.8. routine run
 
-#### 何をするか
+#### 1.8.1. 何をするか
 
 due な routine、または指定した routine を実行します。
 
-#### 書式と主なオプション
+#### 1.8.2. 書式と主なオプション
 
 `Usage: specdojo routine run [options]`
 
-#### 例
+#### 1.8.3. 例
 
 ```bash
 # due な routine をまとめて実行する（cron / CI から呼ぶ想定）
@@ -407,7 +407,7 @@ specdojo routine run --project prj-0001 --id rtn-daily-register-sweep
 specdojo routine run --project prj-0001 --due --dry-run
 ```
 
-#### 詳しい動き
+#### 1.8.4. 詳しい動き
 
 `action` は単一オブジェクト、または先頭から順に実行する1件以上の配列を受け付けます。単一オブジェクトの `action.kind`、配列の各要素の `kind` は `job` または `specdojo` を受け付けます。`job` は実行内容と入力検証を参照先の Job Definition に委ね、`exec run --job` 経由で実行ロックに従います。`specdojo` は `args` に書いた specdojo サブコマンド（例: `[dashboard, build]`）へ `--project` を付けて直接起動し、実行ロックを取りません（agent を呼ばない読み取り・派生生成専用。`exec` と `--project` は `args` に書けません）。`register` / `exec-auto` / `exec-resume` / `exec-cycle` の旧 kind は廃止済みです。定義ファイルの配置、`interval`または`trigger.cron`の書式、複数 action の失敗方針、due判定は [routine運用ガイド](../guides/routine-operation-guide.md) を参照します。
 
@@ -422,17 +422,17 @@ specdojo routine run --project prj-0001 --due --dry-run
 
 Job の実行・review 記録（`runs/job/`）、見張りの events・diagnoses・制御記録（`watch/`）、routine の失敗記録は作業ツリーへ保存し、Git に入れません。読み返し・`exec watch`・Job の idempotency と checkpoint はこの手元の記録を読みます。review 付き Job は成果物だけを commit・review し、受理した実行の記録を呼び出し元へ写してから worktree を撤去します。新しい clone へは記録を共有しないため、clone 間の二重実行防止には routine の lease を使います。
 
-### routine publish
+### 1.9. routine publish
 
-#### 何をするか
+#### 1.9.1. 何をするか
 
 手元の未公開の共有状態の報告を UTC 日付ごとにまとめて公開します。
 
-#### 書式と主なオプション
+#### 1.9.2. 書式と主なオプション
 
 `Usage: specdojo routine publish [options]`
 
-#### 詳しい動き
+#### 1.9.3. 詳しい動き
 
 報告は `routine publish --project <id> [--date YYYY-MM-DD]` が、手元の `reports/` の未公開ファイルのうち、共有の状態の報告だけをまとめて commit・push します。見張り・`night-orchestrator`・`trace stale --report` の報告は手元の状態の報告で、`.gitignore`（`config init` の既定の除外）で外すため、git status に出ず公開されません。すでに追跡している報告は `register branch-guard` の範囲のため index から外さず、追跡を続けます。日付は UTC の当日が既定で、報告本文の対象日とは別の公開枠です。外部スケジューラから夜間処理の最後などに 1 日 1 回呼びます。
 
@@ -443,13 +443,13 @@ Job の実行・review 記録（`runs/job/`）、見張りの events・diagnoses
 
 ## 2. 止める・見張る・再開する
 
-### exec stop
+### 2.1. exec stop
 
-#### 何をするか
+#### 2.1.1. 何をするか
 
 `exec stop` は、走っている `exec run --auto`（`--loop` を含む）・`exec cycle` に、新しいタスクを claim せず、走っているタスクを統合（reporter と記帳を含む）まで終えてから抜けるよう指示します。設定の変更・feature ブランチの統合・dist の作り直しを、タスクを途中で切らずに区切りで行うために使います。SIGTERM で止めた場合と違い、`exec resume` での手当ては要りません。
 
-#### 書式と主なオプション
+#### 2.1.2. 書式と主なオプション
 
 `Usage: specdojo exec stop [options]`
 
@@ -461,7 +461,7 @@ Job の実行・review 記録（`runs/job/`）、見張りの events・diagnoses
 | `exec stop --grade <run-id> --msg <text>`                                        | `--run-id <run-id>` で流している `grade run` に指示を出す（[[specdojo:command-reference-grade\|CLIコマンドリファレンス（grade）]] の「grade」の `grade run` の中断の説明を参照） |
 | `exec stop --cancel [--track <track> \| --queue <queue-id> \| --grade <run-id>]` | 指示を取り消す。まだ抜けていない run は、次のタスクが終わった区切りから claim を再開する                                                                                         |
 
-#### 例
+#### 2.1.3. 例
 
 ```bash
 specdojo exec stop --project prj-0001 --msg "exec-defaults の providers を変える"
@@ -473,7 +473,7 @@ specdojo exec stop --project prj-0001 --queue nightly --msg "feature を統合�
 specdojo exec queue run nightly --project prj-0001
 ```
 
-#### 詳しい動き
+#### 2.1.4. 詳しい動き
 
 - 指示は `exec/.locks/stop-requests/` に置かれ、run は各タスクが終わるたび（と、タスクを準備する前）に読みます。指示を見た run は `[run] stop requested ...` を出し、走っているタスクが終わるのを待ちます。
 - 止まった run は、止めた記録を `<execution_path>/exec/stops/<対象>/<UTC>-<乱数>.json`（対象・理由・指示と停止の時刻）に残し、`[run] stopped by exec stop ...` を出して終了コード 76 で終わります。先に失敗したタスクがあっても終了コードは 76 で、タスクの失敗記録は残ります。`exec cycle` は要約に `auto=stopped` を出し、同じく 76 で終わります。記録は run の終わりの記帳の commit に含めます。
@@ -482,13 +482,13 @@ specdojo exec queue run nightly --project prj-0001
 - 走っている auto run（予約の列なら列の runner）がない対象への指示は `Nothing to stop: ...` で、同じ対象への二重の指示は `A stop request ... already exists` で拒否し、どちらも終了コード 1 で終わります。指示のない対象の `--cancel` も `No stop request for ...` で終了コード 1 です。
 - `exec-defaults` は run の起動時に 1 度だけ読まれます。設定を変えたら、止まった run の後に新しく起動し直してください。
 
-### exec watch
+### 2.2. exec watch
 
-#### 何をするか
+#### 2.2.1. 何をするか
 
 `exec watch` は、見張り（`orchestrator watch-scan`）の記録 `execution/watch/events/`（昔の `execution/watch/watch-events.jsonl` も）を読み、指定した種類のイベントが新しく足されるまで待ちます。当たった行を出して終了コード 0 で終わります。記録を読むだけで、記録・状態・worktree を変えません。待ち始めた後に足された行だけを見るため、前に起きたイベントも拾う場合は `--since` を付けます。イベントは見張りが動いた回に足されるため、待つ時間の細かさは見張りの間隔で決まります。見張りの記録は [[specdojo:exec-watch-guide|実行の見張りガイド]] の「止まった実行を見張る」、オーケストレーターの使い方は同じガイドの「立ち上げたままのオーケストレーターと共存する」に従います。
 
-#### 書式と主なオプション
+#### 2.2.2. 書式と主なオプション
 
 `Usage: specdojo exec watch [options]`
 
@@ -503,7 +503,7 @@ specdojo exec queue run nightly --project prj-0001
 | `--interval <duration>`   | 記録を読む間隔。既定は `5s`                                                                                                                                                                                         |
 | `--json`                  | 当たった行を記録の JSON のまま出す                                                                                                                                                                                  |
 
-#### 例
+#### 2.2.3. 例
 
 ```bash
 # 止まったものか、終わったものが出るまで待つ（後ろで流して終わりの通知で起きる）
@@ -512,69 +512,69 @@ specdojo exec watch --project prj-0001 --event stalled,cleared --timeout 8h
 specdojo exec watch --project prj-0001 --event stalled,cleared --state waiting,done --target PJR-XXXX --timeout 2h
 ```
 
-#### 終了コードと安定度
+#### 2.2.4. 終了コードと安定度
 
 当たった行は標準出力、待ち始めと上限の知らせは標準エラー出力に出します。引数の誤りなどの異常は終了コード 1 です。
 
-### exec resume
+### 2.3. exec resume
 
-#### 何をするか
+#### 2.3.1. 何をするか
 
 既存の run と worktree を引き継ぎ、中断した Schedule のタスクを再開します。
 
-#### 書式と主なオプション
+#### 2.3.2. 書式と主なオプション
 
 `Usage: specdojo exec resume [options]`
 
-#### 詳しい動き
+#### 2.3.3. 詳しい動き
 
 schedule の `exec resume` は `--task` を省略すると、`doing` と pipeline の状態参照を持つ reporter・統合段の `blocked` task を選び、`--parallel` の上限で再開します。executor 段の `blocked` task は自動選択せず、個別に指定します。`--due` は期限に達した利用制限延期 task のみを選びます。
 
 schedule の `exec resume --task <task-id> --resume-from executor` は、executor が成功した後の段で止まった pipeline などを、既存 worktree・変更・同じ run を引き継いで executor → reporter → 統合の順に再実行します。`--task` は必須で、`--due` とは併用できず、`executor` 以外の値は拒否します。対象の状態、拒否の条件、plan を編集してから再開する手順は [[specdojo:exec-operation-guide|exec運用ガイド]] の「blockedタスクの復帰」を参照してください。
 
-### exec release
+### 2.4. exec release
 
-#### 何をするか
+#### 2.4.1. 何をするか
 
 claim されたタスクを `todo` に戻します。
 
-#### 書式と主なオプション
+#### 2.4.2. 書式と主なオプション
 
 `Usage: specdojo exec release [options]`
 
-#### 詳しい動き
+#### 2.4.3. 詳しい動き
 
 他の actor の claim に対する `--force` は人に限ります。ただし `exec release --by specdojo-orchestrator --force` は、claim に記録された runner PID の終了を CLI が確認できる場合にも使えます。現在の project の run lock に生存 PID がある場合は task と PID を示して拒否し、PID・lock の記録不足や読み取り失敗などで判定できない場合も理由を示して拒否します。その場合は人が `--force` で解除できます。旧 claim や runner を伴わない手動 claim には判定情報がないため、この例外を使えません。
 
 解除時は run lock を取得して新規実行・再開との競合を防ぎます。終了した run の lock がまだ新しい場合は、既存の stale 判定を満たすまで拒否します。成功した release event の `meta.release_stopped_claim_run` に確認した PID と lock token、`meta.release_claim_owner` に元の所有者を記録します。`--all-blocked` でも task ごとに同じ条件を確認します。`--reset-worktree` と `--all-blocked` をオーケストレーターが使う場合は、利用者の承認を得る運用を続けます。
 
-### exec handoff
+### 2.5. exec handoff
 
-#### 何をするか
+#### 2.5.1. 何をするか
 
 保護設定のために止まった worktree 実行の提案差分を確認し、統合先へ適用します。
 
-#### 書式と主なオプション
+#### 2.5.2. 書式と主なオプション
 
 `Usage: specdojo exec handoff [options] [command]`
 
-#### 詳しい動き
+#### 2.5.3. 詳しい動き
 
 `exec handoff apply --register <PJR-ID>` は、worktree 実行が `agent-config-write` で waiting になった項目の最新 result から提案差分を読み、統合先へ適用して commit します。コマンドは差分を必ず表示し、対話では `y` / `yes`、非対話実行では `--yes` による明示確認がなければ何も変更しません。提案差分がない、切り詰められている、申し送りの対象パスと一致しない、保護対象外のパスを含む、統合先へ適用できない、対象パスに既存変更がある場合は commit 前に停止します。複数リポジトリでは `# repo: <name>` で区切られた差分を、宣言済みの各統合先へ限定 commit します。`package.json` を適用した場合は、依存定義を変更したか確認して対応する lock ファイルを再生成・commit し、その後に表示された `exec run --register ... --worktree --resume` を実行します。
 
 ## 3. 確かめる
 
-### exec validate
+### 3.1. exec validate
 
-#### 何をするか
+#### 3.1.1. 何をするか
 
 Schedule・event・実行記録の配置と lock の Git 除外を検証します。
 
-#### 書式と主なオプション
+#### 3.1.2. 書式と主なオプション
 
 `Usage: specdojo exec validate [options]`
 
-#### 詳しい動き
+#### 3.1.3. 詳しい動き
 
 `exec validate --all-projects --records-only` は、設定の `projects` を順に検査し、いずれかに違反があれば終了コード 1 を返します。`--commit <rev>` も指定できます。`external_projects` は対象外で、`--project` との併用はできません。
 
@@ -586,13 +586,13 @@ Schedule・event・実行記録の配置と lock の Git 除外を検証しま�
 
 今の `sch-*.yaml` に無いタスクの古いイベントは、状態を作るときに読み飛ばし、イベントの件数・タスクの数・タスクの例を数件だけ示す 1 行の警告にまとめます。1 件ずつの一覧は `specdojo exec validate --list-historical-events` で出します。
 
-### exec trial
+### 3.2. exec trial
 
-#### 何をするか
+#### 3.2.1. 何をするか
 
 `exec trial`は、同一タスクの既存planを複数agentへ同じ内容で渡し、agent名を含む独立worktreeとbranchで試行します。Schedule eventとregister状態は変更しません。
 
-#### 書式と主なオプション
+#### 3.2.2. 書式と主なオプション
 
 `Usage: specdojo exec trial [options] [command]`
 
@@ -604,7 +604,7 @@ Schedule・event・実行記録の配置と lock の Git 除外を検証しま�
 | `adopt`      | 成功trialを現在branchへmergeし、残りのworktree/branchを破棄する |
 | `discard`    | 成果を採用せず全worktree/branchを破棄し、比較記録だけを残す     |
 
-#### 例
+#### 3.2.3. 例
 
 ```bash
 specdojo exec trial run \
@@ -627,7 +627,7 @@ specdojo exec trial rate --project prj-0001 --comparison <comparison-id> --trial
 specdojo exec trial adopt --project prj-0001 --comparison <comparison-id> --trial agent-a
 ```
 
-#### 詳しい動き
+#### 3.2.4. 詳しい動き
 
 `run` は plan frontmatter の `task_id` / `mode` / `project_id` を要求します。`--base` は worktree の起点となる commit-ish で、省略時は HEAD です。plan 自体が起点に存在しなくても、指定した現在の plan 内容を全 trial へ共通で渡します。
 
@@ -637,13 +637,13 @@ specdojo exec trial adopt --project prj-0001 --comparison <comparison-id> --tria
 
 記録先は`execution_path/exec/trials/<項目 ID>/<comparison-id>/`で、`<comparison-id>`は`<UTC>-<乱数>`の形です。`status`・`rate`・`adopt`・`discard`の`--comparison`には、`<comparison-id>`、`<項目 ID>/<comparison-id>`、旧形式の ID のどれかを渡します。agent選定への反映は自動化せず、人が複数比較を確認して `.specdojo/agent-members.yaml` を更新します。
 
-### exec smoke
+### 3.3. exec smoke
 
-#### 何をするか
+#### 3.3.1. 何をするか
 
 `exec smoke` は、統合済み項目の確認を、project 固有の動作確認用個票で一括実行します。
 
-#### 書式と主なオプション
+#### 3.3.2. 書式と主なオプション
 
 `Usage: specdojo exec smoke [options]`
 
@@ -658,14 +658,14 @@ specdojo exec trial adopt --project prj-0001 --comparison <comparison-id> --tria
 | `--worktree-base <path>`   | exec run へ渡す worktree の基準ディレクトリ                         |
 | `--dry-run`                | 入力を検証して手順を表示。書き込み・commit・agent 起動は行わない    |
 
-#### 例
+#### 3.3.3. 例
 
 ```bash
 specdojo exec smoke --project prj-0001 --register PJR-AB12 \
   --targets PJR-CD34 --executor-by claude-executor --reporter-by gemma26-reporter
 ```
 
-#### 詳しい動き
+#### 3.3.4. 詳しい動き
 
 確認用個票の本文に、次のような対象一覧を 1 か所用意してください。空の一覧も使えます。`（PJR-XXXX・PJR-YYYY）のうち` という書式も読みます。
 
@@ -680,7 +680,7 @@ PJR-XXXX・PJR-YYYY
 
 取り込みの段（`[smoke:merge]`）は、`sync` が有効な project だけで動きます。reopen は専用ブランチへ commit され、`exec run` は現在のブランチの個票を読むため、`register branch-merge` と同じ処理で専用ブランチを現在のブランチへ取り込んでから `exec run` を始めます。無効な project ではこの段を飛ばし、`--dry-run` にも表示しません。取り込めないときは `exec run` を始めずに止まります。
 
-#### 終了コードと安定度
+#### 3.3.5. 終了コードと安定度
 
 成功時は終了コード 0 と、対象 ID・実体 actor・start / review event ID を表示します。actor は alias の解決先となる executor nickname と両 event で一致する必要があります。レートリミットは `stop` を指定して実行します。失敗時は終了コード 1 と `[smoke:preflight|targets|reopen|merge|run|verify]`、理由を出力し、それ以降の段を実行しません。途中の記帳 commit は残ります。waiting / in-progress になった確認用個票は、run の記録を調べ、通常の `exec run --resume` などで解決してから再実行してください。
 
@@ -688,13 +688,13 @@ close は人が各項目の完了条件を確認して `register close --commit`
 
 ## 4. 記録と作業場所の保守
 
-### exec worktree
+### 4.1. exec worktree
 
-#### 何をするか
+#### 4.1.1. 何をするか
 
 `exec worktree` は、claim 済みタスクを段階ごとに確認しながら隔離実行するための分割コマンドです。
 
-#### 書式と主なオプション
+#### 4.1.2. 書式と主なオプション
 
 `Usage: specdojo exec worktree [options] [command]`
 
@@ -708,7 +708,7 @@ close は人が各項目の完了条件を確認して `register close --commit`
 | `remove`     | 統合済み task worktree を削除する                                             |
 | `prune`      | worktree のない exec ブランチを監査し、現在の HEAD に統合済みのものだけを削除 |
 
-#### 例
+#### 4.1.3. 例
 
 ```bash
 specdojo exec worktree prepare --project prj-0001 --task <task-id>
@@ -724,85 +724,85 @@ specdojo exec worktree prune --project prj-0001 --dry-run
 specdojo exec worktree prune --project prj-0001
 ```
 
-#### 詳しい動き
+#### 4.1.4. 詳しい動き
 
 詳細な安全条件は [exec worktree運用ガイド](../guides/exec-worktree-guide.md) を参照します。
 
-### exec worktree prepare
+### 4.2. exec worktree prepare
 
-#### 何をするか
+#### 4.2.1. 何をするか
 
 claim 済みタスクの checkpoint と隔離用の worktree を準備します。
 
-#### 書式と主なオプション
+#### 4.2.2. 書式と主なオプション
 
 `Usage: specdojo exec worktree prepare [options]`
 
-#### 詳しい動き
+#### 4.2.3. 詳しい動き
 
 `prepare` は root と tracked `package-lock.json` を持つ独立 package で `npm ci` を実行し、task worktree 内に書き込み可能な `node_modules` を準備します。過去の共有シンボリックリンクがある場合は、リンク先を変更せず実体ディレクトリへ置き換えます。install に失敗した場合、agent は起動されず task worktree が保持されます。
 
-### exec worktree prune
+### 4.3. exec worktree prune
 
-#### 何をするか
+#### 4.3.1. 何をするか
 
 worktree のない孤立した exec ブランチを監査し、統合済みのものを削除します。
 
-#### 書式と主なオプション
+#### 4.3.2. 書式と主なオプション
 
 `Usage: specdojo exec worktree prune [options]`
 
-#### 詳しい動き
+#### 4.3.3. 詳しい動き
 
 `prune` は登録済み worktree が使うブランチを対象外にし、孤立していても未統合のブランチは `kept (not merged)` として保持します。削除には `git branch -d` 相当だけを使います。
 
-### exec archive
+### 4.4. exec archive
 
-#### 何をするか
+#### 4.4.1. 何をするか
 
 実行記録の plan を削除します。`--delete` を付けない呼び出しは無作用です。
 
-#### 書式と主なオプション
+#### 4.4.2. 書式と主なオプション
 
 `Usage: specdojo exec archive [options]`
 
-#### 詳しい動き
+#### 4.4.3. 詳しい動き
 
 `exec archive`（`--delete` なし）と `exec run --archive-on-success` は、無作用であることと、指定しなくても実行記録が通常の run ディレクトリに残ることを標準エラー出力で警告します。引数の受け付けと既存の処理結果は維持します。`exec archive --delete` は警告なしで plan だけを削除し、result は残ります。記録の保管期間は変わりません。
 
-### exec shorten-run-dirs
+### 4.5. exec shorten-run-dirs
 
-#### 何をするか
+#### 4.5.1. 何をするか
 
 項目 ID を繰り返す旧い run のディレクトリ名を短い形へ移します。
 
-#### 書式と主なオプション
+#### 4.5.2. 書式と主なオプション
 
 `Usage: specdojo exec shorten-run-dirs [options]`
 
-#### 詳しい動き
+#### 4.5.3. 詳しい動き
 
 `exec shorten-run-dirs` と `exec move-events` は、版を上げたときに記録の移行の入口 `migrate-records.js` の段として流します。専用ブランチを有効にした project での手順は [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] の「既存記録の移行」、イベントの名前の規則は [[specdojo:record-event-versioning-guide|記録のイベントの版と移行ガイド]] を参照してください。
 
-### exec move-events
+### 4.6. exec move-events
 
-#### 何をするか
+#### 4.6.1. 何をするか
 
 昔の名前の exec イベントを task ごとのディレクトリへ移し、stage します。
 
-#### 書式と主なオプション
+#### 4.6.2. 書式と主なオプション
 
 `Usage: specdojo exec move-events [options]`
 
 ## 5. 非推奨・内部
 
-### agent
+### 5.1. agent
 
-#### 何をするか
+#### 5.1.1. 何をするか
 
 `agent` のコマンドは、`grade run`・runner・exec-defaults の command template が部品として呼ぶ内部用のコマンドです。help の一覧には表示しませんが、呼び出しは従来どおり動きます。
 
-#### 書式と主なオプション
+#### 5.1.2. 書式と主なオプション
 
 `Usage: specdojo agent [options] [command]`
 
@@ -811,24 +811,24 @@ worktree のない孤立した exec ブランチを監査し、統合済みの�
 | `agent run`    | plan を stdin で agent へ渡し、標準出力をファイルへ保存する      |
 | `agent launch` | Antigravity の `agy` を、pipeline の役割に合わせた権限で起動する |
 
-### agent run
+### 5.2. agent run
 
-#### 何をするか
+#### 5.2.1. 何をするか
 
 `agent run` は、保存済みの plan を指定した1つの agent へ渡し、その標準出力を取得します。agent の選択は `.specdojo/agent-members.yaml` の nickname で一意に決まるため、実行のたびに担当が変わりません。決定論的な手順を shell script や CLI 側に置き、agent には判断だけを委ねるための最小の部品です。
 
-#### 書式と主なオプション
+#### 5.2.2. 書式と主なオプション
 
 `Usage: specdojo agent run [options]`
 
-#### 例
+#### 5.2.3. 例
 
 ```bash
 specdojo agent run --plan <plan.md> --by <nickname> --out <response.txt>
 specdojo agent run --plan <plan.md> --by <nickname> --dry-run
 ```
 
-#### 詳しい動き
+#### 5.2.4. 詳しい動き
 
 `--plan` は agent へ標準入力で渡すファイルです。存在しない場合と内容が空の場合は、空のプロンプトを送らずにエラーにします。`--by` は `.specdojo/agent-members.yaml` の agent nickname で、重複、`type: agent` 以外、`disabled: true` の member は拒否します。`capabilities` や `proficiency` による間接的な絞り込みは行わないため、候補が複数になって担当が揺れることがありません。
 
@@ -836,37 +836,37 @@ specdojo agent run --plan <plan.md> --by <nickname> --dry-run
 
 `exec run` と違い、`agent run` は claim や result の記帳を行いません。状態遷移を伴う実行は `exec run` を使い、`agent run` は plan と応答だけを扱う用途に限定します。
 
-#### 終了コードと安定度
+#### 5.2.5. 終了コードと安定度
 
 終了コードは、成功が `0`、agent の失敗が `1`、rate limit の検出が `75` です。rate limit は通常の失敗と区別する必要があります。呼び出し側は、対象を評価済みとして記録せずに中断し、後で再開できます。検出条件と cooldown は `exec run` と同じ `exec-defaults.yaml` の設定を provider ごとに解決して使います。
 
-### agent launch
+### 5.3. agent launch
 
-#### 何をするか
+#### 5.3.1. 何をするか
 
 pipeline の役割と宣言済みの worktree に合わせた権限で、Antigravity の `agy` を起動します。
 
-#### 書式と主なオプション
+#### 5.3.2. 書式と主なオプション
 
 `Usage: specdojo agent launch [options] [providerArgs...]`
 
-#### 詳しい動き
+#### 5.3.3. 詳しい動き
 
 `agent launch --provider antigravity --role <edit|review|report> -- <agy 引数>` は、役割と宣言済みの worktree から作ったセッション別の権限で `agy` を起動します。`--provider` に指定できるのは `antigravity` だけで、`--role` とともに必須です。権限の内容と `--sandbox` が動かない環境での扱いは [[specdojo:exec-config-guide|exec設定ガイド]] の「Antigravity（agy）provider」を参照してください。
 
 `--reference-dir <path>` は、読み取りだけを許すリポジトリを agy に渡します（繰り返し指定可）。渡した場所への書き込みと、`.env`・`secrets/`・鍵などの読み取りは拒みます。指定できるのは、`--project <project-id>`（省略時は `current_project`、`projects` の先頭の順）の `repos` で宣言し、作業ツリーの外にあるリポジトリのルートだけです。それ以外の場所は、`agy` を起動せずエラー（終了コード 1）で止めます。どちらのオプションも `--` より前に書きます。`grade run` は、評価者の起動コマンドが `agent launch` を通る場合にこの引数を自動で付けるため、宣言したリポジトリの文書も評価できます。
 
-### exec scaffold
+### 5.4. exec scaffold
 
-#### 何をするか
+#### 5.4.1. 何をするか
 
 `config scaffold` へ移行するための非推奨の互換入口です。
 
-#### 書式と主なオプション
+#### 5.4.2. 書式と主なオプション
 
 `Usage: specdojo exec scaffold [options]`
 
-#### 詳しい動き
+#### 5.4.3. 詳しい動き
 
 `config scaffold --viewpoints --project <project-id>` は、対象 project の `viewpoints_path` へ `extends: specdojo:pm-review-viewpoints` を持つ空の差分ファイルを生成します。共通正本は [[specdojo:pm-review-viewpoints|共通レビュー観点一覧]] であり、scaffold 時点の全量コピーは作りません。そのため、共通側の更新は次回の review plan 生成時に継承 project へ反映されます。既存ファイルは既定で保持し、`--force` の指定時だけ差分雛形で置き換えます。`--dry-run` は書き込まず、予定のパスだけを表示します。`--project` を省いた場合は `SPECDOJO_PROJECT`、`current_project`、先頭の project の順に選びます。`viewpoints_path` のない project では何も生成せず、同梱の共通観点を使う旨を表示します。
 

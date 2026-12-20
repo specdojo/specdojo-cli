@@ -42,19 +42,19 @@ specdojo:
 
 構文・引数・オプションの正本は [[specdojo:command-reference|CLIコマンドリファレンス]] の「共通オプション」の保存先の確認と、[[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「実行する」「記録と作業場所の保守」とする。
 
-| 操作               | 対象コマンド                                    | 正本リファレンス                                                 |
-| ------------------ | ----------------------------------------------- | ---------------------------------------------------------------- |
-| 保存先・状況確認   | `where exec` / `exec status`                    | [[specdojo:command-reference-exec#_1-実行する\|実行する]]        |
-| 検証・再計算       | `exec validate` / `exec refresh`                | [[specdojo:command-reference-exec#_1-実行する\|実行する]]        |
-| plan の準備・削除  | `exec plan` / `exec archive --delete`           | [[specdojo:command-reference-exec#_1-実行する\|実行する]]        |
-| 作業の選択・着手   | `exec scheduler` / `exec claim`                 | [[specdojo:command-reference-exec#_1-実行する\|実行する]]        |
-| 実行               | `exec run`                                      | [[specdojo:command-reference-exec#exec-run\|exec run]]           |
-| 完了・完了訂正     | `exec complete` / `exec reopen`                 | [[specdojo:command-reference-exec#_1-実行する\|実行する]]        |
-| 障害・再着手・中止 | `exec block` / `unblock` / `release` / `cancel` | [[specdojo:command-reference-exec#_1-実行する\|実行する]]        |
-| 再開・連続運転     | `exec resume` / `exec cycle` / `exec slots`     | [[specdojo:command-reference-exec#_1-実行する\|実行する]]        |
-| 段階的な隔離実行   | `exec worktree`                                 | [[specdojo:command-reference-exec#exec-worktree\|exec worktree]] |
-| 比較試行           | `exec trial`                                    | [[specdojo:command-reference-exec#exec-trial\|exec trial]]       |
-| 保護設定の引き継ぎ | `exec handoff`                                  | [[specdojo:command-reference-exec#exec-handoff\|exec handoff]]   |
+| 操作               | 対象コマンド                                    | 正本リファレンス                                                      |
+| ------------------ | ----------------------------------------------- | --------------------------------------------------------------------- |
+| 保存先・状況確認   | `where exec` / `exec status`                    | [[specdojo:command-reference-exec#_1-実行する\|実行する]]             |
+| 検証・再計算       | `exec validate` / `exec refresh`                | [[specdojo:command-reference-exec#_1-実行する\|実行する]]             |
+| plan の準備・削除  | `exec plan` / `exec archive --delete`           | [[specdojo:command-reference-exec#_1-実行する\|実行する]]             |
+| 作業の選択・着手   | `exec scheduler` / `exec claim`                 | [[specdojo:command-reference-exec#_1-実行する\|実行する]]             |
+| 実行               | `exec run`                                      | [[specdojo:command-reference-exec#_1-2-exec-run\|exec run]]           |
+| 完了・完了訂正     | `exec complete` / `exec reopen`                 | [[specdojo:command-reference-exec#_1-実行する\|実行する]]             |
+| 障害・再着手・中止 | `exec block` / `unblock` / `release` / `cancel` | [[specdojo:command-reference-exec#_1-実行する\|実行する]]             |
+| 再開・連続運転     | `exec resume` / `exec cycle` / `exec slots`     | [[specdojo:command-reference-exec#_1-実行する\|実行する]]             |
+| 段階的な隔離実行   | `exec worktree`                                 | [[specdojo:command-reference-exec#_4-1-exec-worktree\|exec worktree]] |
+| 比較試行           | `exec trial`                                    | [[specdojo:command-reference-exec#_3-2-exec-trial\|exec trial]]       |
+| 保護設定の引き継ぎ | `exec handoff`                                  | [[specdojo:command-reference-exec#_2-5-exec-handoff\|exec handoff]]   |
 
 実行記録は通常の run ディレクトリにそのまま残る。`exec run --archive-on-success` と `exec archive`（`--delete` なし）は非推奨で、受け付けるが無作用であることと、記録が残ることを標準エラー出力で警告する。`exec archive --delete` は従来どおり plan だけを削除し、この警告を出さない。記録の保管期間は変えない。
 
@@ -84,7 +84,7 @@ specdojo:
 | 標準出力             | コマンド入口で扱う失敗メッセージ                                                                             | 失敗の原因を確認し、非 `0` の終了コードと併せて次の対応を判断する                                                   | [[specdojo:command-reference-exec#_1-実行する\|実行する]]                                                                                                                                            |
 | 作る／変えるファイル | plan、result、evidence、段の状態・ログ、対象成果物                                                           | 指示、実施内容、検証結果、次の担当への引き継ぎを残す                                                                | [[specdojo:plan-result-lifecycle-guide\|plan/resultライフサイクルガイド]]、`exec-plan-frontmatter.schema.yaml`、`exec-result-frontmatter.schema.yaml`、`exec-evidence.schema.yaml`                   |
 | 作る／変えるファイル | 状態 event、登録簿の状態、job run 履歴、再生成する state・Ready・CPM・gantt-chart                            | 状態変更の根拠と進捗を共有する。`status` は schedule の event から状態を確認し、派生表示の更新には `refresh` を使う | [[sysd-cross-cutting-policy\|システム設計横断ルール]]、[[specdojo:schedule-operation-guide\|Schedule実行運用ガイド]]、[[specdojo:pjr-rulebook\|プロジェクト登録簿作成ルール]]、`job-run.schema.yaml` |
-| 作る／変えるファイル | レビュー観点の差分雛形、provider 設定、比較試行の記録                                                        | 実行環境の準備と比較結果を保存する                                                                                  | [[specdojo:exec-config-guide\|exec設定ガイド]]、[[specdojo:command-reference-exec#exec-trial\|exec trial]]                                                                                           |
+| 作る／変えるファイル | レビュー観点の差分雛形、provider 設定、比較試行の記録                                                        | 実行環境の準備と比較結果を保存する                                                                                  | [[specdojo:exec-config-guide\|exec設定ガイド]]、[[specdojo:command-reference-exec#_3-2-exec-trial\|exec trial]]                                                                                      |
 | 外部コマンドの起動   | agent への作業指示、Git への隔離・commit・統合操作、検証コマンド                                             | 指示に基づく処理を実行し、成果を共有先へ引き渡す                                                                    | [[specdojo:exec-worktree-guide\|exec worktree運用ガイド]]。外部 agent の連携契約は `ifx-cmd-ai-provider-cli`（未作成）                                                                               |
 
 ## 6. 終了コードとエラー表示・利用者の次の手
