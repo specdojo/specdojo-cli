@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Command } from "commander";
@@ -610,12 +618,18 @@ describe("kata_locale resolution", () => {
     return absolutePath;
   }
 
+  let configTouch = 0;
   function useKataLocale(value: unknown): void {
-    writeAt(
+    const configPath = writeAt(
       repositoryRoot,
       ".specdojo/specdojo.config.json",
       JSON.stringify({ version: 1, kata_authority: "customer", kata_locale: value, projects: {} }),
     );
+    // readKataLocale は mtime と size で読み直しを省く。ja と en は同じ大きさで、Windows では
+    // 続けて書くと mtime が同じになり古い値が返るため、書くたびに別の時刻を付ける。
+    configTouch += 1;
+    const touchedAt = new Date(Date.UTC(2026, 0, 1, 0, 0, configTouch));
+    utimesSync(configPath, touchedAt, touchedAt);
   }
 
   const roots = (): { repositoryRoot: string; packageRoot: string } => ({
