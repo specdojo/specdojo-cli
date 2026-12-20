@@ -110,7 +110,7 @@ exec のイベントと登録簿の event は、同じ手順で版を上げま�
 ### 3.4. 移行のお知らせ
 
 - お知らせは版ごとに 1 件とし、その版で移す記録の条件をまとめます（前例は 0.15.0 の `templates/notices/records-migration-0-15.yaml`）。`versions.min` に書き始めた版、`versions.below` に読み替えを外す版を置きます。
-- `applies_when` は宣言的な条件しか書けず、ファイルの中の `v` は判定できません。条件は、ディレクトリの下のどこかにファイルがある（`dir_has_files`）、ディレクトリの直下にファイルがある（`dir_has_direct_files`）、名前の形に合うファイルがある（`files_match`、`*`・`?`・`[...]` と `**` の glob）、パスの有無、設定のキーの有無から選び、移し終えた project には当てはまらない形にします。
+- `applies_when` は宣言的な条件しか書けず、正規表現でファイルの内容を判定できます。条件は、ディレクトリの下のどこかにファイルがある（`dir_has_files`）、ディレクトリの直下にファイルがある（`dir_has_direct_files`）、名前の形に合うファイルがある（`files_match`、`*`・`?`・`[...]` と `**` の glob）、内容が正規表現に合うファイルがある（`files_contain`）、パスの有無、設定のキーの有無から選び、移し終えた project には当てはまらない形にします。
 - `steps` に入口の `--dry-run` と本実行と、同じ project を扱う全員の CLI の版をそろえる注意を、`verification` に「もう一度 `--dry-run` を流すと、どの段も書き換える件数が 0」と「`npx specdojo exec validate --project {project_id} --records-only` が通る」を書きます。
 
 ## 4. 別のリポジトリへ移す前後の照合

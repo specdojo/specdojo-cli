@@ -6,7 +6,9 @@ versions:
 applies_when:
   all:
     - path_missing: "docs/specdojo/schemas/v1"
-    - files_match: "{base_path}/**/*.yaml"
+    - files_contain:
+        glob: "{base_path}/**/*.yaml"
+        pattern: '^(?:#[^\r\n]*(?:\r?\n|\r)|[^\S\r\n]*(?:\r?\n|\r))*#[^\S\r\n]*yaml-language-server:[^\S\r\n]*\$schema=(?:[\w.-]+/)*specdojo/schemas/v1/[\w-]+\.schema\.yaml(?:\s|$)'
 summary: "利用者の YAML の相対 modeline を docs.specdojo.org の schema URL へ移す。CLI は導入済みの schema で検証する。"
 steps:
   - "node node_modules/specdojo/dist/migrations/migrate-schema-modelines.js --dry-run で対象と件数を確認する。独自 schema と YAML 本文は変えない。"

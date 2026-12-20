@@ -240,6 +240,17 @@ $defs:
           A regular file matches the glob. `*`, `?` and `[...]` match within one path segment
           and `**` matches any number of directories. Symbolic links are not followed.
         $ref: "#/$defs/repoPath"
+      files_contain:
+        description: A regular file matching the glob contains a match for the JavaScript regular expression. Symlinks and secret paths are excluded.
+        type: object
+        additionalProperties: false
+        required: [glob, pattern]
+        properties:
+          glob:
+            $ref: "#/$defs/repoPath"
+          pattern:
+            type: string
+            minLength: 1
       config_key_present:
         $ref: "#/$defs/configKey"
       config_key_missing:
