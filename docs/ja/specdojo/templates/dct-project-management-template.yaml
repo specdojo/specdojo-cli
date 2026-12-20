@@ -234,32 +234,23 @@ groups:
     base_path: controls/project-register/generated
     min_size: medium
     deliverables:
-      - local_id: pjr-open-items
-        name: 未完了項目一覧
-        kind: generated
-        depends_on:
-          - pjr-index
-          - pjr-entry
-        overview: プロジェクト登録簿の未完了項目を一覧化
-        path: pjr-open-items.md
-
-      - local_id: pjr-by-owner
+      - local_id: pjr-views-by-owner
         name: 担当者別一覧
         kind: generated
         depends_on:
           - pjr-index
           - pjr-entry
         overview: プロジェクト登録簿の担当者別項目を一覧化
-        path: pjr-by-owner.md
+        path: pjr-views-by-owner.md
 
-      - local_id: pjr-by-priority
+      - local_id: pjr-views-by-priority
         name: 優先度別一覧
         kind: generated
         depends_on:
           - pjr-index
           - pjr-entry
         overview: プロジェクト登録簿の優先度別項目を一覧化
-        path: pjr-by-priority.md
+        path: pjr-views-by-priority.md
 
       - local_id: pjr-views-by-status
         name: 状態別一覧
