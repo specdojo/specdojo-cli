@@ -5,7 +5,7 @@ specdojo:
   deliverable_type: project
   status: draft
   target_format: markdown
-  recipe: undecided
+  recipe: not-needed
   sample: specdojo:pm-orchestrator-playbook-sample
   template: specdojo:pm-orchestrator-playbook-template
 ---

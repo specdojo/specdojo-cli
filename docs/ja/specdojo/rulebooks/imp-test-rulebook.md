@@ -4,9 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: project
   status: deprecated
-  recipe: undecided
+  recipe: not-needed
   sample: specdojo:imp-test-sample
-  template: undecided
+  template: not-needed
 ---
 
 # 影響調査（テスト）作成ルール
