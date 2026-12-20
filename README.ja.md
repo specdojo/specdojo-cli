@@ -37,10 +37,11 @@ Node.js 22.17 以上、npm、Git、使う AI agent の CLI を用意します。
    npm install --save-dev specdojo
    ```
 
-2. **初期設定する。** 質問に答えます。provider は `claude`、agent への作業委譲（exec）は `y` を選びます。終わったら初期設定を commit します。
+2. **初期設定する。** provider に `claude`、ニックネームに任意の名前を答えます。続けて exec を有効にし、初期設定を commit します。
 
    ```sh
    npx specdojo init
+   npx specdojo init --exec --provider claude --project prj-0001
    git add .
    git commit -m "chore: initialize SpecDojo project"
    ```
@@ -80,7 +81,7 @@ Node.js 22.17 以上、npm、Git、使う AI agent の CLI を用意します。
      --conclusion "FAQ セクションを追加し、手元で表示を確かめた" --commit
    ```
 
-版を上げるときは `npx specdojo update` を使います。変更点は [CHANGELOG](https://github.com/specdojo/specdojo-cli/blob/main/CHANGELOG.md) にあります。
+版を上げるときは `npx @specdojo/update --dry-run` で計画を確かめ、`npx @specdojo/update` を実行します。配ったファイルだけを確かめるには `npx specdojo update --files-only` を使います。変更点は [CHANGELOG](https://github.com/specdojo/specdojo-cli/blob/main/CHANGELOG.md) にあります。
 
 ## 詳しい文書
 
