@@ -638,8 +638,9 @@ describe("attach-status (PJR-CYD9)", () => {
   }
 
   it("places the file next to the register cursor", () => {
+    // 実装は OS の区切りで組み立てるため、期待も join で作る（Windows では区切りが \\ になる）。
     expect(attachStatusPathFromCursor("/repo/.git/specdojo/register-changes/prj-0001.json")).toBe(
-      "/repo/.git/specdojo/orchestrator-attach/prj-0001.json",
+      join("/repo/.git/specdojo", "orchestrator-attach", "prj-0001.json"),
     );
   });
 
