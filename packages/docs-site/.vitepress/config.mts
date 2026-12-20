@@ -1,3 +1,4 @@
+import { publishSchemaAssets } from "./schema-assets";
 import { defineConfigWithTheme, type DefaultTheme } from "vitepress";
 import { generateSidebar } from "vitepress-sidebar";
 import {
@@ -1179,6 +1180,11 @@ export default defineConfigWithTheme<SpecDojoThemeConfig>({
   },
 
   buildEnd() {
+    publishSchemaAssets(
+      WORKSPACE_ROOT,
+      path.join(WORKSPACE_ROOT, ".vitepress", "dist"),
+      siteChannel.channel,
+    );
     gradeSummaries.warnIfNothingFound();
   },
 

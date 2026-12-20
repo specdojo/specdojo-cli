@@ -1,9 +1,10 @@
+import { schemaModelineRef } from "../shared/schema-modeline.js";
 // Register の現在値は個票 frontmatter、変更履歴は events/pjr-XXXX.yaml が正本である。
 // イベントは項目ごとの YAML 配列へ古い順に追記し、個票本文の変更と監査履歴の差分を分離する。
 
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { dump, load } from "../shared/yaml.js";
 import {
   CELL_NONE,
@@ -18,9 +19,7 @@ import { isUtcIsoSeconds, nowUtcIsoSeconds } from "../shared/time.js";
 export const REGISTER_EVENTS_DIRNAME = "events";
 const REGISTER_EVENTS_SCHEMA_RELATIVE = "docs/specdojo/schemas/v1/register-events.schema.yaml";
 
-// event ファイルの置き場から schema への相対パスで modeline を作る。リポジトリのルートは
-// 上位の `.git` で決め、ソースのリポジトリは docs/specdojo/、導入したリポジトリは
-// node_modules/specdojo/docs/specdojo/ を指す（symlink でも実体へは解決しない）。
+// 上位の `.git` でルートを確認し、ソースでは相対パス、利用リポジトリでは公開 URL を使う。
 export function registerEventsSchemaModeline(eventPath: string): string | undefined {
   const absolute = resolve(eventPath);
   let root: string | undefined;
@@ -32,10 +31,7 @@ export function registerEventsSchemaModeline(eventPath: string): string | undefi
     if (dirname(dir) === dir) break;
   }
   if (!root) return undefined;
-  const schemaPath = existsSync(join(root, REGISTER_EVENTS_SCHEMA_RELATIVE))
-    ? join(root, REGISTER_EVENTS_SCHEMA_RELATIVE)
-    : join(root, "node_modules", "specdojo", REGISTER_EVENTS_SCHEMA_RELATIVE);
-  const ref = relative(dirname(absolute), schemaPath).split(sep).join("/");
+  const ref = schemaModelineRef(absolute, REGISTER_EVENTS_SCHEMA_RELATIVE);
   return `# yaml-language-server: $schema=${ref}`;
 }
 

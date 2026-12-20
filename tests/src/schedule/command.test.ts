@@ -1,7 +1,7 @@
 import { Command } from "commander";
 import { mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { dump, load } from "../../../src/shared/yaml.js";
 import { describe, expect, it } from "vitest";
 import { buildScheduleTrack } from "../../../src/schedule/build.js";
@@ -309,14 +309,13 @@ describe("schedule output schema modeline", () => {
       updateMilestonesFile(dir, "prj-test", rebuilt.milestones, false);
       const updated = readFileSync(join(dir, "sch-milestones.yaml"), "utf8");
 
-      const schemaPath = resolve("docs/specdojo/schemas/v1/sch-milestones.schema.yaml");
       const firstLine = (content: string): string => content.split("\n")[0] ?? "";
       const schemaRef = firstLine(updated).replace("# yaml-language-server: $schema=", "");
       expect(firstLine(created)).toBe(firstLine(updated));
       expect(firstLine(updated)).toMatch(
         /^# yaml-language-server: \$schema=\S+sch-milestones\.schema\.yaml$/,
       );
-      expect(resolve(dirname(join(dir, "sch-milestones.yaml")), schemaRef)).toBe(schemaPath);
+      expect(schemaRef).toBe("https://docs.specdojo.org/schemas/v1/sch-milestones.schema.yaml");
       expect(updated.match(/yaml-language-server/g)).toHaveLength(1);
     } finally {
       rmSync(dir, { recursive: true, force: true });

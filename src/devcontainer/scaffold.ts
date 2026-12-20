@@ -125,18 +125,21 @@ const RECOMMENDED_VSCODE_SETTINGS = {
     "editor.formatOnSave": true,
   },
   "yaml.schemas": {
-    "./docs/specdojo/schemas/v1/agent-members.schema.yaml": ".specdojo/agent-members.yaml",
-    "./docs/specdojo/schemas/v1/exec-defaults.schema.yaml": ".specdojo/exec-defaults.yaml",
-    "./docs/specdojo/schemas/v1/job.schema.yaml": "docs/**/jobs/*.yaml",
-    "./docs/specdojo/schemas/v1/pm-members.schema.yaml": "docs/**/pm-members.yaml",
-    "./docs/specdojo/schemas/v1/pm-review-viewpoints.schema.yaml":
+    "https://docs.specdojo.org/schemas/v1/agent-members.schema.yaml":
+      ".specdojo/agent-members.yaml",
+    "https://docs.specdojo.org/schemas/v1/exec-defaults.schema.yaml":
+      ".specdojo/exec-defaults.yaml",
+    "https://docs.specdojo.org/schemas/v1/job.schema.yaml": "docs/**/jobs/*.yaml",
+    "https://docs.specdojo.org/schemas/v1/pm-members.schema.yaml": "docs/**/pm-members.yaml",
+    "https://docs.specdojo.org/schemas/v1/pm-review-viewpoints.schema.yaml":
       "docs/**/pm-review-viewpoints.yaml",
-    "./docs/specdojo/schemas/v1/pm-roles.schema.yaml": "docs/**/pm-roles.yaml",
-    "./docs/specdojo/schemas/v1/routine.schema.yaml": "docs/**/routines/*.yaml",
-    "./docs/specdojo/schemas/v1/sch-defaults.schema.yaml": "docs/**/sch-defaults.yaml",
-    "./docs/specdojo/schemas/v1/sch-milestones.schema.yaml": "docs/**/sch-milestones.yaml",
-    "./docs/specdojo/schemas/v1/sch-strategy.schema.yaml": "docs/**/sch-strategy-*.yaml",
-    "./docs/specdojo/schemas/v1/sch-track.schema.yaml": "docs/**/sch-track-*.yaml",
+    "https://docs.specdojo.org/schemas/v1/pm-roles.schema.yaml": "docs/**/pm-roles.yaml",
+    "https://docs.specdojo.org/schemas/v1/routine.schema.yaml": "docs/**/routines/*.yaml",
+    "https://docs.specdojo.org/schemas/v1/sch-defaults.schema.yaml": "docs/**/sch-defaults.yaml",
+    "https://docs.specdojo.org/schemas/v1/sch-milestones.schema.yaml":
+      "docs/**/sch-milestones.yaml",
+    "https://docs.specdojo.org/schemas/v1/sch-strategy.schema.yaml": "docs/**/sch-strategy-*.yaml",
+    "https://docs.specdojo.org/schemas/v1/sch-track.schema.yaml": "docs/**/sch-track-*.yaml",
   },
 } as const;
 

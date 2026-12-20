@@ -1,3 +1,5 @@
+import Ajv2020Module from "ajv/dist/2020.js";
+import { load } from "../../../src/shared/yaml.js";
 import { describe, expect, it, beforeEach, afterEach, vi } from "vitest";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,6 +16,13 @@ import {
 import { writeGradeResult } from "../../../src/grade/result.js";
 import { tmpdir } from "node:os";
 import { randomBytes } from "node:crypto";
+
+const sourceHashSchema = (
+  load(readFileSync("docs/specdojo/schemas/v1/grade-result.schema.yaml", "utf8")) as {
+    properties: { source_hashes: object };
+  }
+).properties.source_hashes;
+const validateSourceHashes = new Ajv2020Module.default({ strict: false }).compile(sourceHashSchema);
 
 describe("grade triggers", () => {
   let rootDir: string;
@@ -205,6 +214,35 @@ describe("grade triggers", () => {
         ].join("\n"),
       );
       writeFileSync(membersPath(), "members: []\n");
+    });
+
+    it("accepts every comparison and dependency key written by the CLI", () => {
+      const viewpointsPath = join(
+        rootDir,
+        "docs/ja/projects/prj-0001/030-project-management/pm-review-viewpoints.yaml",
+      );
+      writeFileSync(
+        viewpointsPath,
+        readFileSync(viewpointsPath, "utf8").replace(
+          "[catalog-entry, dependencies, members]",
+          "[catalog-entry, dependencies, schedule, members, roles, deliverable:doc-c]",
+        ),
+      );
+      const hashes = resolveGradeSourceHashes(
+        { path: docAPath(), target: "deliverable", project: "prj-0001" },
+        rootDir,
+      );
+      expect(Object.keys(hashes).sort()).toEqual([
+        "catalog-entry",
+        "deliverable:doc-c",
+        "dependency:doc-b",
+        "members",
+        "roles",
+        "schedule",
+      ]);
+      expect(validateSourceHashes(hashes), JSON.stringify(validateSourceHashes.errors)).toBe(true);
+      expect(validateSourceHashes({ "unknown-source": "a".repeat(64) })).toBe(false);
+      expect(validateSourceHashes({ schedule: "invalid" })).toBe(false);
     });
 
     const catalogPath = () =>
@@ -489,6 +527,7 @@ describe("grade triggers", () => {
         rootDir,
       );
 
+      expect(validateSourceHashes(hashes), JSON.stringify(validateSourceHashes.errors)).toBe(true);
       expect(hashes["authoring-standard"]).toBe(
         gradeContentHash(readFileSync(standardPath(), "utf8")),
       );

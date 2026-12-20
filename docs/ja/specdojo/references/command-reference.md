@@ -65,6 +65,8 @@ stable のコマンドが互換を約束する範囲は、コマンドの経路�
 
 #### 1.3.1. 約束ごとの一覧
 
+`v1` の更新は互換を保つ変更（省略できるキーの追加など）に限ります。cli のリポジトリの modeline は相対パス、利用者のリポジトリは公開 URL を使います。開発中に追加したキーはリリースまで VS Code に警告が出ることを受け入れ、検査は手元の CLI の schema で行います。schema は next に公開せず、npm のリリースと文書サイトの stable の公開を同時に行います。
+
 区分を個別に書いていないキーや項目は、その行の区分に従います。
 
 | 約束ごと                                                                                                                                 | 区分         | 形を確かめる手段                                                                                                                  | 移行の道                                                             | 正本                                                                                      |
@@ -84,7 +86,7 @@ stable のコマンドが互換を約束する範囲は、コマンドの経路�
 | `.specdojo/doc-index.json`                                                                                                               | stable       | `doc-index.schema.yaml`（`build --only index` が書く前に検査する）                                                                | `version` を上げ、`build --only index` で作り直す                    | [[specdojo:docs-structure-guide\|ドキュメント構成ガイド]] の「doc-index.json の約束ごと」 |
 | 型（kata）の ID と、`kata eject` が写す相対パス                                                                                          | stable       | `rulebook-frontmatter.schema.yaml` ほか種類ごとの schema、`kata status`                                                           | `kata eject`・`kata status`、お知らせ                                | [[specdojo:kata-guide\|型の活用ガイド]]                                                   |
 | 型の本文と章の構成                                                                                                                       | experimental | frontmatter の schema だけ                                                                                                        | `kata status` で同梱との差を示すだけ                                 | 同上                                                                                      |
-| schema の置き場 `docs/specdojo/schemas/v1/`                                                                                              | stable       | YAML の modeline と frontmatter の検査が `v1` の schema を指す                                                                    | `v2` を出す規則（`v1` を 2 つ後の minor まで同梱）とお知らせ         | [[specdojo:schema-versioning-standard\|Schema 版管理標準]]                                |
+| schema の置き場 `docs/specdojo/schemas/v1/`                                                                                              | stable       | 利用者の modeline は `https://docs.specdojo.org/schemas/v1/<name>.schema.yaml`、CLI は導入済みの schema で検査                    | `v2` を出す規則（`v1` を 2 つ後の minor まで同梱）とお知らせ         | [[specdojo:schema-versioning-standard\|Schema 版管理標準]]                                |
 
 #### 1.3.2. コマンドの区分
 
