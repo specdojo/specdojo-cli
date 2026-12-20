@@ -4,9 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: test
   status: deprecated
-  recipe: undecided
+  recipe: not-needed
   sample: specdojo:etc-index-sample
-  template: undecided
+  template: not-needed
 ---
 
 # 外部結合テストカタログ概要 作成ルール

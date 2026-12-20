@@ -4,9 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: test
   status: deprecated
-  recipe: undecided
+  recipe: not-needed
   sample: specdojo:tsp-index-sample
-  template: undecided
+  template: not-needed
 ---
 
 # テスト戦略・方針 作成ルール

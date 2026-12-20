@@ -4,9 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: project
   status: draft
-  recipe: undecided
+  recipe: not-needed
   sample: specdojo:mip-index-sample
-  template: undecided
+  template: not-needed
 ---
 
 # 移行計画 作成ルール

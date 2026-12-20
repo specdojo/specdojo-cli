@@ -4,9 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: test
   status: deprecated
-  recipe: undecided
+  recipe: not-needed
   sample: specdojo:atc-sample
-  template: undecided
+  template: not-needed
 ---
 
 # 受入テストカタログ 対象別 作成ルール

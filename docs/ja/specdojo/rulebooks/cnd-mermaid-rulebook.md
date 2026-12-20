@@ -5,9 +5,9 @@ specdojo:
   deliverable_type: architecture
   status: draft
   target_format: markdown
-  recipe: undecided
+  recipe: specdojo:cnd-recipe
   sample: specdojo:cnd-sample
-  template: undecided
+  template: specdojo:cnd-template
   based_on:
     - specdojo:rulebook-authoring-standard
 ---
