@@ -102,11 +102,7 @@ CLI Command Reference: Register
 
 一覧・派生ビューの「登録日」「完了日」は、保存した日時を config の `run.register_date_timezone`（IANA タイムゾーン名、既定 `UTC`）へ変換して導出する表示値です。
 
-各書き込みコマンドは現在値を個票へ、event を項目別イベントファイルへ反映します。同じ現在値になる操作の再実行では event を追加しません。`register build` は個票とイベントファイルの対応、event の schema、ID 一意性、時刻順、直前イベント参照、状態連鎖、最新 event と現在値の一致を検証します。
-
 登録項目を agent に実行させるには `exec run --register` を使います（`exec` の章を参照）。
-
-`renumber` による ID 重複の復旧手順、登録の判断、type の選び方、状態遷移、個票の作成などの台帳運用は [登録簿運用ガイド](../guides/register-operation-guide.md) を参照します。
 
 ### 1.1. register add
 
@@ -373,6 +369,28 @@ project 間の受信箱: `register add --project <別の project>` は、起票�
 - 専用ブランチがまだ無い場合と、リモートに統合ブランチが無い場合です。routine の報告ブランチだけは、まだ無ければ飛ばします。
 - merge が衝突した場合です。merge を中止し、統合ブランチで同期するファイルを直接変えたことを原因として案内します。
 - `register branch-check` と同じ検査に違反がある場合と、push が拒まれた場合です。merge を手元から外します。push の拒否では再実行を促します（取り込みの merge は `pull --rebase` で平らにしません）。
+
+### 1.8. register scaffold
+
+```sh
+specdojo register scaffold --project prj-0001
+```
+
+### 1.9. register views
+
+各書き込みコマンドは現在値を個票へ、event を項目別イベントファイルへ反映します。同じ現在値になる操作の再実行では event を追加しません。`register build` は個票とイベントファイルの対応、event の schema、ID 一意性、時刻順、直前イベント参照、状態連鎖、最新 event と現在値の一致を検証します。
+
+```sh
+specdojo build --only register --project prj-0001
+```
+
+### 1.10. register renumber
+
+`renumber` による ID 重複の復旧手順、登録の判断、type の選び方、状態遷移、個票の作成などの台帳運用は [登録簿運用ガイド](../guides/register-operation-guide.md) を参照します。
+
+```sh
+specdojo register renumber --project prj-0001 --id PJR-0137 --to PJR-0140
+```
 
 ## 2. 関連ガイド
 
