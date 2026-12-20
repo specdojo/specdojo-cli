@@ -191,7 +191,7 @@ groups:
         kind: work
         depends_on:
           - pm-organization
-        overview: 成果物・プロセスごとの責任分担マトリクスを定義（中規模以上）
+        overview: 成果物・プロセスごとの責任分担マトリクスを定義
         path: pm-raci.md
         rulebook: specdojo:pm-raci-rulebook
         done_criteria:
@@ -261,14 +261,14 @@ groups:
         overview: プロジェクト登録簿の優先度別項目を一覧化
         path: pjr-by-priority.md
 
-      - local_id: pjr-by-status
+      - local_id: pjr-views-by-status
         name: 状態別一覧
         kind: generated
         depends_on:
           - pjr-index
           - pjr-entry
         overview: プロジェクト登録簿の状態別項目を一覧化
-        path: pjr-by-status.md
+        path: pjr-views-by-status.md
 
   # ── 管理ビュー (medium+) ──────────────────────────────────────────────────
   - name: 管理ビュー
@@ -314,23 +314,11 @@ groups:
       - local_id: sch-milestones # small+
         name: マイルストーン定義
         kind: generated
-        depends_on: []
+        depends_on:
+          - sch-strategy-launch
         overview: プロジェクト全体のマイルストーンを定義
         path: sch-milestones.yaml
         rulebook: specdojo:sch-rulebook
-        done_criteria:
-          - text: プロジェクト全体のマイルストーンを承認できること
-            roles: [PO]
-            viewpoint: vp-po-decision-readiness
-          - text: ビジネスマイルストーンが含まれていること
-            roles: [BA]
-            viewpoint: vp-ba-business-value
-          - text: 技術マイルストーンが含まれていること
-            roles: [ARC]
-            viewpoint: vp-arc-technical-constraints
-          - text: 品質ゲートが含まれていること
-            roles: [QE]
-            viewpoint: vp-qe-verifiability
 
       - local_id: sch-defaults
         min_size: medium
@@ -358,23 +346,11 @@ groups:
         min_size: medium
         name: Launch スケジュール定義
         kind: generated
-        depends_on: []
+        depends_on:
+          - sch-strategy-launch
         overview: Launch フェーズの詳細スケジュールを定義
         path: sch-track-launch.yaml
         rulebook: specdojo:sch-rulebook
-        done_criteria:
-          - text: Launch フェーズのタスク・マイルストーン計画を承認できること
-            roles: [PO]
-            viewpoint: vp-po-decision-readiness
-          - text: ビジネスタスクの順序・依存関係が確認できること
-            roles: [BA]
-            viewpoint: vp-ba-business-value
-          - text: 技術タスクのスコープと順序が確認できること
-            roles: [ARC]
-            viewpoint: vp-arc-technical-constraints
-          - text: 品質ゲート・レビュータスクが含まれていること
-            roles: [QE]
-            viewpoint: vp-qe-verifiability
 
       - local_id: sch-strategy-launch
         min_size: medium

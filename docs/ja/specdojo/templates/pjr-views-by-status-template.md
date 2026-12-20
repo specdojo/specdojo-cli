@@ -15,7 +15,7 @@ specdojo:
 
 # 台帳ビュー（状態別）
 
-> このファイルは各 `pjr-XXXX-<topic>.md`（個票）から生成された派生ビューです。正本は個票の Frontmatter であり、このファイルは再生成可能です。
+> 個票（`pjr-XXXX-<topic>.md`）から `register build` で生成した派生ビューです。直接編集せず、個票の Frontmatter・H1・本文を直して再生成します。
 
 ## 1. 状態別
 
