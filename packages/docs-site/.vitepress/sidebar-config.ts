@@ -75,6 +75,7 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
             guide("技の全体", "waza-guide"),
             group("オーケストレーター", [
               guide("オーケストレーター運用", "orchestrator-operation-guide"),
+              guide("skill の活用", "orchestrator-skill-guide"),
               // experimental の機能は、command-reference の安定度の区分に合わせて表示名へ付ける。
               guide("統括オーケストレーター設計（experimental）", "coordinator-orchestrator-guide"),
             ]),
