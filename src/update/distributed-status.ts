@@ -39,7 +39,7 @@ export async function distributedFilesStatus(
   });
   // 無い写しは、利用者が消したものと見分けられないため数えない（違う写しだけを知らせる）。
   const candidates = [...providerCandidates, ...generated.candidates].filter(
-    (candidate) => candidate.kind === "changed",
+    (candidate) => candidate.kind === "changed" || candidate.reviewReason !== undefined,
   );
   const unchanged = candidates.filter((candidate) => candidate.origin === "stale").length;
   const edited = candidates.filter((candidate) => candidate.origin === "modified").length;

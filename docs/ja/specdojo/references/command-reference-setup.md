@@ -247,7 +247,7 @@ specdojo config scaffold --workspace --force
 
 ### 1.6. doctor
 
-`doctor` は、Node.js（`engines` の版）、Git とその `user.name`・`user.email`、agent の CLI（claude・codex・opencode・copilot・agy のどれか）を確かめます。`--devcontainer` では Docker と Dev Container CLI（Dev Container の中では省く）、`--tmux` では tmux も確かめます。WSL で作業ツリーが `/mnt/` の下にある場合は警告します。必須のものが足りないと、入れ方を表示して終了コード 1 で終わります。あわせて、設定の各 project に当てはまる移行のお知らせ（本書の「移行のお知らせ（notice）」）を `[!!] notice <project-id>` の警告として示します。お知らせは終了コードを変えません。配ったファイル（skill・agent 定義・`lefthook.yml` など）が入っている版の原本と違うときは、`[!!] distributed files` の 1 行で、違う数と由来ごとの内訳（配ったまま手を加えていない・手を加えた・由来の分からない。本書の「配った写しの記録」）と、`npx specdojo update --files-only`（手を加えていない写しがあれば `--apply-unmodified` も）を示します。無いファイルは数えず、終了コードも変えません。各 project の受信箱（`generated/pjr-inbox.md` と同じ判定）に未仕分けの項目があるときは、`[!!] inbox <project-id>` の 1 行で件数と読み方を示します。0 件の project は出さず、終了コードも変えません。
+`doctor` は、Node.js（`engines` の版）、Git とその `user.name`・`user.email`、agent の CLI（claude・codex・opencode・copilot・agy のどれか）を確かめます。`--devcontainer` では Docker と Dev Container CLI（Dev Container の中では省く）、`--tmux` では tmux も確かめます。WSL で作業ツリーが `/mnt/` の下にある場合は警告します。必須のものが足りないと、入れ方を表示して終了コード 1 で終わります。あわせて、設定の各 project に当てはまる移行のお知らせ（本書の「移行のお知らせ（notice）」）を `[!!] notice <project-id>` の警告として示します。お知らせは終了コードを変えません。配ったファイル（skill・agent 定義・`lefthook.yml` など）が入っている版の原本と違うときは、`[!!] distributed files` の 1 行で、違う数と由来ごとの内訳（配ったまま手を加えていない・手を加えた・由来の分からない。本書の「配った写しの記録」）と、`npx specdojo update --files-only`（手を加えていない写しがあれば `--apply-unmodified` も）を示します。無いファイルは通常数えませんが、残す判断の後で原本や手元が変わったものは理由と見直し方を添えて知らせます（本書の「意図して残す差分」）。終了コードは変えません。各 project の受信箱（`generated/pjr-inbox.md` と同じ判定）に未仕分けの項目があるときは、`[!!] inbox <project-id>` の 1 行で件数と読み方を示します。0 件の project は出さず、終了コードも変えません。
 
 ### 1.7. project move
 
@@ -346,8 +346,8 @@ npx specdojo update --files-only --apply-unmodified
 この処理は npm に問い合わせず、入っている版の原本と配布物を比べます。`--to` とは併用できません。
 
 - 対象は使用中の provider の agent 定義・skill・rules と、既存の `lefthook.yml`・workflow・`.devcontainer/` および hook の入口です。生成する配布物は利用リポジトリの設定を使い、条件を読めないものは理由を示して比較を省きます。利用者の内容と混ぜる `.vscode/extensions.json` は比べません。
-- 対話では差分を示し、`y`（適用）・`n`（省略）・`a`（残りすべて適用）を聞きます。既定は省略です。TTY でないときと `--no-interactive` は一覧を示します。
-- `--apply-unmodified` は記録上、配ったままの写しだけを聞かずに更新します。手を加えた写しと由来の分からない写しは対話か一覧に残します。`--dry-run` は記録を含め何も書き換えません。
+- 対話では差分を示し、`y`（適用）・`n`（省略）・`a`（残りすべて適用）・`k`（手元を残す／追加しない）を聞きます。`k` では空でない理由を入力します。`n` は今回だけ省略し、判断を記録しません。既定は省略です。TTY でないときと `--no-interactive` は一覧を示します。
+- `--apply-unmodified` は、残す判断の見直し対象を自動上書きせず、記録上、配ったままの写しだけを聞かずに更新します。手を加えた写しと由来の分からない写しは対話か一覧に残します。`--dry-run` は記録を含め何も書き換えません。
 - 最後に変更ファイル、配布物の残りと由来の内訳、手で比べる対象、該当する移行のお知らせを示します。
 
 ### 2.2. 配った写しの記録
@@ -370,6 +370,16 @@ npx specdojo update --files-only --apply-unmodified
 - `update` と `doctor` は、今の中身が記録のハッシュと同じなら「配ったまま手を加えていない写し」、違えば「手を加えた写し」とします。記録は、前の版の原本との比べ方より優先します。このため、同じ版のまま（`--files-only`）でも見分けられます。
 - 版を上げる前の写しの記録は更新の道具が扱い、最後の `update --files-only` が新しい版と同じ中身の写しを記録します。`--files-only` だけで比べる場合、記録の無い差分は由来の分からない写し（`unknown`）として扱います。
 - 中身が同じまま書き直しても、記録の版は最初に配った版のまま変えません。
+
+#### 意図して残す差分
+
+`npx specdojo update --files-only` の対話で `k` を選び、理由（例: 「共有の agent 定義を使う」）を入力します。無いファイルにも同じ選択で「追加しない」と記録できます。JSON を手で編集する必要はありません。
+
+判断は `version: 1` の省略可能なトップレベルの `retained` に、パスごとの `local_sha256`（無い場合は `null`）・`source_sha256`・`specdojo_version`・`reason` として保存します。配布時の `files` とは別に記録するため、残した手直しを未編集の写しとは扱いません。
+
+原本と手元が記録時のままなら、`doctor` と `update --files-only` は差分や未追加の候補に数えません。原本または手元が変わる（削除・追加を含む）と、記録した理由と `npx specdojo update --files-only` での見直しを示します。版番号だけが変わっても原本が同じなら知らせません。見直しでは `y` で原本を適用して判断を解除するか、`k` で理由と hash を記録し直します。`--dry-run` と非対話の一覧表示では判断を記録しません。
+
+従来の `version: 1` の記録も読めます。旧版 CLI は追加の `retained` を無視して従来どおり読み込みますが、差分を抑制せず、記録を書き直すと判断が失われる場合があります。判断を保存する操作には対応版を使ってください。
 
 ### 2.3. 移行のお知らせ（notice）
 
