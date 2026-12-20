@@ -6,7 +6,7 @@ specdojo:
   status: draft
   target_format: markdown
   recipe: not-needed
-  sample: undecided
+  sample: not-needed
   template: not-needed
   based_on:
     - specdojo:rulebook-authoring-standard

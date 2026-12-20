@@ -4,9 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: draft
-  recipe: undecided
+  recipe: not-needed
   sample: specdojo:nfr-performance-sample
-  template: undecided
+  template: not-needed
 ---
 
 # 非機能要件 / 性能 作成ルール

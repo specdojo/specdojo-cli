@@ -4,9 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: operations
   status: draft
-  recipe: undecided
+  recipe: not-needed
   sample: specdojo:otp-index-sample
-  template: undecided
+  template: not-needed
 ---
 
 # 運用切替計画（ハイパーケア含む） 作成ルール
