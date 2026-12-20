@@ -86,7 +86,11 @@ function parseYamlSchemaModeline(content: string): YamlSchemaModelineInfo {
 
 function resolveModelineSchemaPath(yamlRepoPath: string, schemaRef: string): string {
   const yamlDir = dirname(resolve(yamlRepoPath));
-  return resolveSpecdojoAssetPath(resolve(yamlDir, schemaRef));
+  return resolveSpecdojoAssetPath(
+    /^https:\/\/docs\.specdojo\.org\/schemas\/v1\/[\w-]+\.schema\.yaml$/.test(schemaRef)
+      ? schemaRef.replace("https://docs.specdojo.org/schemas/v1/", "docs/specdojo/schemas/v1/")
+      : resolve(yamlDir, schemaRef),
+  );
 }
 
 function parseArgs(argv: string[]): CliArgs {

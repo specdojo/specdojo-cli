@@ -20,15 +20,21 @@ based_on:
 # 検証: npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/ifx-cmd.schema.yaml --data docs/ja/product/020-external-interface-specs/ifx-cmd-github-cli.yaml
 #
 # PATH-07 の論点（ifd-specdojo の GitHub 接続の経路・認証・失敗後の保持範囲）の整理:
-# 1. 経路: 直接接続か gh 経由か。現行の SpecDojo は gh も git のリモート操作も呼ばない。
-#    共有は利用者または対話型オーケストレーターが gh（読み取り）と git（人の手の push）で行う。
+# 1. 経路: 共有は利用者または対話型オーケストレーターが gh（読み取り）と git（人の手の push）で行う。
 #    SpecDojo が push・fetch を自動実行するか、その担当を git と gh のどちらにするかは _UNDECIDED_。
-# 2. 認証: gh のログイン状態（cli_profile）を使う。SpecDojo は認証値を注入しない。保管は
-#    devcontainer の named volume。agent には共有された認証を使わせない（git push・gh の deny）。
+# 2. 認証: gh のログイン状態（cli_profile）を使い、agent には使わせない。
 #    トークン種別・権限範囲（スコープ）の標準は _UNDECIDED_。
 # 3. 失敗後の保持範囲: gh と git push の失敗は、ローカルの履歴・作業ツリー・worktree を変更しない。
-#    ローカル履歴（ifx-cmd-git-cli）とリモートの状態を分け、受付結果が不明なときは共有完了扱いにせず、
-#    リモート状態を gh の読み取りで照合してから再実行する。重複する共有操作を先行させない。
+#    受付結果が不明なときは共有完了扱いにせず、リモート状態を gh の読み取りで照合してから再実行する。
+#
+# 未決事項の解消（ready にする条件）。判断者は PO、確認は ARC・DEV・QE、進行は PM。
+# - 共有方式・認証スコープの決定（ARC が選択肢と影響を整理 → PO が承認）。自動共有を加えるときは、
+#   gh・git の呼び出し実装、exec 設定、ifx-cmd-git-cli への影響を DEV が洗い出す。追跡は PJR-CJMN。
+# - timeout_seconds・max_parallel は SpecDojo が gh を起動しない現行では設定する場所がない。
+#   起動の実装を決める時に ARC が値を決め、QE が未認証・権限不足・接続失敗・対象なしの期待結果を
+#   起動テストへ反映する。それまで自動実行は行わず、人が中断・照合する。
+# - 終了コードの公式表との照合は DEV が行い、結果を本書の exit_codes へ反映する。
+# - 未決の記号は _UNDECIDED_ に統一する。改訂時の問い合わせ先は ARC。
 
 command:
   executable: gh（PATH から解決する）

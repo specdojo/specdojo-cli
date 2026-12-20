@@ -1,0 +1,23 @@
+# yaml-language-server: $schema=../../docs/specdojo/schemas/v1/notice.schema.yaml
+id: yaml-modeline-schema-url-0-19
+title: YAML の schema modeline を公開 URL に移す
+versions:
+  min: "0.19.0"
+applies_when:
+  all:
+    - path_missing: "docs/specdojo/schemas/v1"
+    - files_contain:
+        glob: "{base_path}/**/*.yaml"
+        pattern: '^(?:#[^\r\n]*(?:\r?\n|\r)|[^\S\r\n]*(?:\r?\n|\r))*#[^\S\r\n]*yaml-language-server:[^\S\r\n]*\$schema=(?:[\w.-]+/)*specdojo/schemas/v1/[\w-]+\.schema\.yaml(?:\s|$)'
+summary: "利用者の YAML の相対 modeline を docs.specdojo.org の schema URL へ移す。CLI は導入済みの schema で検証する。"
+steps:
+  - "node node_modules/specdojo/dist/migrations/migrate-schema-modelines.js --dry-run で対象と件数を確認する。独自 schema と YAML 本文は変えない。"
+  - "node node_modules/specdojo/dist/migrations/migrate-schema-modelines.js を実行し、差分を確認して commit する。保護された設定を含むため人が行う。"
+verification:
+  - "node node_modules/specdojo/dist/migrations/migrate-schema-modelines.js --dry-run の変更件数が 0。"
+  - "npx specdojo-docs-lint yaml-schema --modeline が通る。"
+todo:
+  title: YAML の schema modeline を公開 URL に移す
+  priority: medium
+  done_criteria:
+    - "modeline が URL になり、導入済み CLI の schema 検査が通る。"

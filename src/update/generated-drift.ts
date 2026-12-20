@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { parse, printParseErrorCode, type ParseError } from "jsonc-parser";
 import {
   renderDevcontainerFiles,
   type DevcontainerFiles,
@@ -10,7 +11,7 @@ import {
 import { renderGithubActionsWorkflow } from "../shared/github-actions-scaffold.js";
 import { LEFTHOOK_TOOL_FILES, renderLefthookConfig } from "../shared/lefthook-scaffold.js";
 import { loadConfig, type SpecDojoConfig } from "../shared/specdojo-config.js";
-import type { DistributedFiles } from "../shared/distributed-files.js";
+import { retainedReview, type DistributedFiles } from "../shared/distributed-files.js";
 import { classifyCopy, type DriftCandidate } from "./scaffold-drift.js";
 
 // init と config scaffold が設定から組み立てて配る lefthook.yml・workflow・devcontainer を、
@@ -94,9 +95,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 async function inferDevcontainerOptions(
   repoRoot: string,
 ): Promise<Omit<RenderDevcontainerOptions, "packageRoot">> {
-  const parsed: unknown = JSON.parse(
-    await readFile(path.join(repoRoot, ...DEVCONTAINER_JSON_PATH.split("/")), "utf8"),
-  );
+  const content = await readFile(path.join(repoRoot, ...DEVCONTAINER_JSON_PATH.split("/")), "utf8");
+  const errors: ParseError[] = [];
+  const parsed: unknown = parse(content, errors, { allowTrailingComma: true });
+  if (errors.length > 0) {
+    const error = errors[0];
+    const before = content.slice(0, error.offset).split(/\r\n|\r|\n/u);
+    throw new Error(
+      `JSONC ${printParseErrorCode(error.error)} at line ${before.length}, column ${before[before.length - 1].length + 1}; compare .devcontainer/devcontainer.json manually with the installed package template templates/devcontainer/devcontainer.json, accounting for scaffold options`,
+    );
+  }
   if (!isRecord(parsed)) throw new Error("devcontainer.json is not an object");
   const mounts = Array.isArray(parsed.mounts)
     ? parsed.mounts.filter((mount): mount is string => typeof mount === "string")
@@ -108,6 +116,7 @@ async function inferDevcontainerOptions(
     hasMount("/home/node/.claude") ? "claude" : "",
     hasMount("/home/node/.codex") ? "codex" : "",
     hasMount("/home/node/.config/opencode") ? "opencode" : "",
+    hasMount("/home/node/.config/antigravity") ? "antigravity" : "",
   ].filter((name) => name !== "");
   const features = isRecord(parsed.features) ? parsed.features : {};
   const apt = features["ghcr.io/rocker-org/devcontainer-features/apt-packages:1"];
@@ -138,6 +147,10 @@ function devcontainerFileMap(files: DevcontainerFiles): RenderedFiles {
   const map: RenderedFiles = new Map([
     [DEVCONTAINER_JSON_PATH, `${JSON.stringify(files.devcontainer, null, 2)}\n`],
     [".devcontainer/post-create.sh", files.postCreateScript],
+    ...Object.entries(files.lifecycleScripts ?? {}).map(([name, content]): [string, string] => [
+      `.devcontainer/${name}`,
+      content,
+    ]),
     [".devcontainer/remote-host/specdojo-tmux.sh.sample", files.specdojoTmuxScript],
     [".devcontainer/remote-host/ssh-config.sample", files.sshConfigScript],
   ]);
@@ -228,7 +241,11 @@ export async function collectGeneratedDriftCandidates(opts: {
     try {
       next = await renderGroup(group, await loadRenderers(opts.nextRoot), opts.nextRoot, context);
     } catch (error) {
-      skipped.push({ group, path: marker, reason: configError ?? errorText(error) });
+      skipped.push({
+        group,
+        path: marker,
+        reason: group === "devcontainer" ? errorText(error) : (configError ?? errorText(error)),
+      });
       continue;
     }
     let previous: RenderedFiles | undefined;
@@ -248,7 +265,24 @@ export async function collectGeneratedDriftCandidates(opts: {
       const destinationPath = path.join(opts.repoRoot, ...relPath.split("/"));
       const entry = { sourcePath: "", destinationPath, destinationRelPath: relPath };
       opts.distributed?.set(relPath, nextContent);
-      if (!existsSync(destinationPath)) {
+      const retainedCurrent = existsSync(destinationPath)
+        ? await readFile(destinationPath, "utf8")
+        : undefined;
+      const reviewReason = retainedReview(opts.record, relPath, retainedCurrent, nextContent);
+      if (reviewReason === "") continue;
+      if (reviewReason) {
+        candidates.push({
+          provider: group,
+          kind: retainedCurrent === undefined ? "missing" : "changed",
+          origin: "modified",
+          entry,
+          currentContent: retainedCurrent,
+          nextContent,
+          reviewReason,
+        });
+        continue;
+      }
+      if (retainedCurrent === undefined) {
         // 今の版の描画にもあるのに無いファイルは、利用者が消したものとして扱う。
         if (!previous || previous.has(relPath) || opts.record?.files[relPath]) continue;
         candidates.push({
@@ -261,7 +295,7 @@ export async function collectGeneratedDriftCandidates(opts: {
         });
         continue;
       }
-      const currentContent = await readFile(destinationPath, "utf8");
+      const currentContent = retainedCurrent;
       if (currentContent === nextContent) continue;
       candidates.push({
         provider: group,

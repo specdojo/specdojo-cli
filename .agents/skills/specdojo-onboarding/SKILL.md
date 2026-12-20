@@ -5,7 +5,7 @@ description: orchestrator brief の段階 0〜2 に合わせ、project の作成
 
 # SpecDojo の導入と設定を整える
 
-対話の `init` は provider とニックネームだけを聞き、project は作らない。一括設定のオプションを使った場合も、済んだ準備は聞き直さない。設定キーは `docs/ja/specdojo/references/specdojo-config-reference.md`、操作は `docs/ja/specdojo/references/command-reference.md` を正とする。
+対話の `init` は provider とニックネームだけを聞き、project は作らない。一括設定のオプションを使った場合も、済んだ準備は聞き直さない。設定キーは `docs/ja/specdojo/references/specdojo-config-reference.md`、操作は `docs/ja/specdojo/references/command-reference.md`（コマンドの一覧から群ごとのファイルへ進む）を正とする。
 
 ## 段階を読む
 
@@ -15,7 +15,7 @@ description: orchestrator brief の段階 0〜2 に合わせ、project の作成
 
 ## 段階 0: project を作る
 
-1. project の ID、名前を順に聞く。複数の既存 project があるなら対象を選び、既存の project を作り直さない。
+1. 段階の番号や「未設定」などの内部の言い方を使わず、次の 4 点を 1 つの返しで伝え、ID を確かめてから名前を聞く。このリポジトリに、まだ project の初期設定が無いこと。ID は `prj-` に 4 桁以上の数字を続けた形で、お勧めは `prj-0001` であること。名前は日本語の分かりやすい名前でよいこと。ID は記録に入るため後から変えられないこと、名前は `.specdojo/specdojo.config.json` の `name` で変えられること。複数の既存 project があるなら対象を選び、既存の project を作り直さない。
 2. 保存済みの `user.nickname` を使う。無ければニックネームを 1 問だけ聞き、次の project 作成のコマンドに `--nickname <nickname>` を添える。名簿がまだ無い間、`config set-user` は使わない。project 作成時に最初の人と手元の名前を保存する。名簿がある場合は人の nickname・別名を使う。
 3. `npx specdojo config init --project <project-id> --name "<name>" --dry-run` で差分を示し、承認後に `--dry-run` を外す。PJR-MENW の既存コマンドで設定・登録簿・人の名簿を作る。保存済みニックネームで最初の人を登録するため、別の名前を推測しない。`--force` で既存設定を上書きしない。
 4. `npx specdojo config show --project <project-id>` と `brief` で対象と段階を確かめる。ローカル設定は commit しない。

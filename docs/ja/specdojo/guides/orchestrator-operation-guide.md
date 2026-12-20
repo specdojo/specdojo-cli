@@ -69,7 +69,7 @@ npm run orch:opus
 
 frontier モデルは Claude Code が `opus`、Codex が `gpt-6.1-sol` に対応します。通常運用はそれぞれ既定の `sonnet` / `gpt-6-luna` を使います。
 
-登録簿の変化を対話中に知らせてほしい場合は、`specdojo orchestrator launch` の代わりに `specdojo orchestrator attach`（experimental）で起動します。通常の project では、ほかの project とほかの人からの起票だけを知らせます。自分の記帳や、ほかの人の着手・完了も知らせてほしいときは `--notify all` を付けます。ほかの人の起票は、手元の Git の `user.email` と commit の作成者のメールを比べて見分けるため、`user.email` を設定しておいてください。登録簿の `sync` が有効なら、専用ブランチを 5 分ごとにリモートから取ります。引数と通知の内容は [[specdojo:command-reference|CLIコマンドリファレンス]] の `orchestrator` を参照してください。
+登録簿の変化を対話中に知らせてほしい場合は、`specdojo orchestrator launch` の代わりに `specdojo orchestrator attach`（experimental）で起動します。通常の project では、ほかの project とほかの人からの起票だけを知らせます。自分の記帳や、ほかの人の着手・完了も知らせてほしいときは `--notify all` を付けます。ほかの人の起票は、手元の Git の `user.email` と commit の作成者のメールを比べて見分けるため、`user.email` を設定しておいてください。登録簿の `sync` が有効なら、専用ブランチを 5 分ごとにリモートから取ります。引数と通知の内容は [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の `orchestrator` を参照してください。
 
 `claude` を `attach` で起動すると、利用上限のリセットの後も止まったままのときに、再開の合図が 1 行入ります。Claude Code の標準の自動継続が先に働けば、合図は入りません。合図は承認ではなく、オーケストレーターが続けてよいのは承認済みの作業だけです。push・リリースなどは、今までどおり利用者の承認を待ちます。席を外している間に利用枠を使わせたくないときは `--no-resume-after-limit` を付けます。標準の自動継続は別の設定のため、Claude Code の側で止めてください。
 
@@ -101,9 +101,9 @@ executor・reporter 用を含む配布内容の全体と、オーケストレー
 
 scaffold が追加する `orch:*` は `specdojo orchestrator launch` を経由します。起動時に対象 project の `repos` を解決し、宣言済みのプロダクトリポジトリ本体だけを provider の追加ルートとして許可します。`repos` が無い場合の provider コマンドは従来どおりです。npm script に追加引数を渡す場合は `npm run orch:<name> -- <引数>` とし、その引数は provider CLI へそのまま渡されます。
 
-OpenCode でも、起動時に宣言済みルートだけを許可し、設定ファイルは変更しません。許可の渡し方は [[specdojo:command-reference|CLIコマンドリファレンス]] の `orchestrator` を参照してください。
+OpenCode でも、起動時に宣言済みルートだけを許可し、設定ファイルは変更しません。許可の渡し方は [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の `orchestrator` を参照してください。
 
-分離環境が必要な場合は、追加の任意手順として `devcontainer scaffold` を利用できます。既存の `.devcontainer/` は上書きされず、provider の設定ディレクトリは名前付きボリュームへ保存されます。詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] の `devcontainer` を参照してください。
+分離環境が必要な場合は、追加の任意手順として `devcontainer scaffold` を利用できます。既存の `.devcontainer/` は上書きされず、provider の設定ディレクトリは名前付きボリュームへ保存されます。詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `devcontainer` を参照してください。
 
 ### 2.2. VS Code から使う
 
@@ -211,11 +211,11 @@ plan モードで作成される plan は、会話の中でアイデアを整理
 
 push の入口は `npx specdojo guarded-push --project <id> [--repo <name>] [--branch <branch>] [--remote <name>]` です。まず同じ引数に `--dry-run` を付けてブランチ・remote・commit の範囲と件数を提示し、その送信ごとに承認を得て通常実行します。承認後にブランチの先端や送信先・範囲が変わった場合は、表示と承認をやり直します。`git push` の deny と executor・reporter の禁止は維持します。
 
-送れるブランチの範囲は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の `対話型オーケストレーターの push の範囲` を、引数と検査の詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] の `guarded-push（範囲を守る push）` を参照してください。
+送れるブランチの範囲は [[specdojo:git-branching-standard|Git ブランチ運用標準]] の `対話型オーケストレーターの push の範囲` を、引数と検査の詳細は [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の `guarded-push（範囲を守る push）` を参照してください。
 
 現在の指示本文と、Claude Code・Codex・OpenCode・Antigravity の配布設定は、プロジェクトリポジトリの push と、`--repo` を付けるプロダクトリポジトリの push の両方で、この入口に対応済みです。対応前の設定を使い続けている既存リポジトリに限り、利用者の承認のもと指示本文と権限設定を更新するまで、push を利用者へ引き渡してください。
 
-他の agent が claim したまま停止した task は、`exec release --by specdojo-orchestrator --force` で戻せます。CLI が claim の runner PID の終了を確認し、現在の project の run lock を検査してから解除します。動作中または判定不能の場合は拒否理由に従い、人の `--force` に引き継ぎます。`--by` に人の名前を代用しません。`--reset-worktree` と `--all-blocked` は、引き続き利用者の承認を得てから使います。判定情報のない旧 claim などの制約は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
+他の agent が claim したまま停止した task は、`exec release --by specdojo-orchestrator --force` で戻せます。CLI が claim の runner PID の終了を確認し、現在の project の run lock を検査してから解除します。動作中または判定不能の場合は拒否理由に従い、人の `--force` に引き継ぎます。`--by` に人の名前を代用しません。`--reset-worktree` と `--all-blocked` は、引き続き利用者の承認を得てから使います。判定情報のない旧 claim などの制約は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] を参照してください。
 
 ## 5. 設定ファイルの構成
 

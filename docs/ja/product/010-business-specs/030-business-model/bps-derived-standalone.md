@@ -100,4 +100,4 @@ specdojo:
 | _UNDECIDED_: サイト生成（`S-04`）と変更監視の通知集約（`S-02`）は、CDFD の `P-10-01`・`P-10-02` の主要入出力にない。全体概要はサイトビルド出力をデータストア「派生ビュー・索引」に含める | `S-02`、`S-04`           | `S-02` を `P-10-01`、`S-04` を `P-10-02` に対応付ける。CDFD の `P-10-02` の主要出力にサイトを足すかを ARC が決める |
 | _UNDECIDED_: 要求の重なりと実際の閲覧の証跡は未確定                                                                                                                                      | トリガー、`S-05`、終了点 | 同文書第 9 章に従う。監視内の通知集約を業務イベントの一意性と同一視しない                                          |
 
-復元根拠: [[specdojo:command-reference|CLI コマンドリファレンス]] の「watch / build」、`src/commands/watch.ts`、`src/commands/build.ts`、`packages/docs-site/bin/specdojo-docs-site.js`、`packages/docs-site/README.md`。サイト生成と SpecDojo の一括生成は別の入口である。`package.json` の `docs:dev`・`docs:build` は両者を順に呼ぶが、それをすべての個別起動の前提にはしない。
+復元根拠: [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の「watch / build」、`src/commands/watch.ts`、`src/commands/build.ts`、`packages/docs-site/bin/specdojo-docs-site.js`、`packages/docs-site/README.md`。サイト生成と SpecDojo の一括生成は別の入口である。`package.json` の `docs:dev`・`docs:build` は両者を順に呼ぶが、それをすべての個別起動の前提にはしない。

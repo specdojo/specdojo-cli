@@ -10,6 +10,8 @@ import {
   readDistributedFiles,
   recordDistributedFiles,
   recordedOrigin,
+  retainDistributedFile,
+  retainedReview,
   recordMatchingDistributedFiles,
 } from "../../../src/shared/distributed-files.js";
 import { classifyCopy } from "../../../src/update/scaffold-drift.js";
@@ -120,5 +122,43 @@ describe("readDistributedFiles / recordedOrigin / classifyCopy", () => {
     await writeFiles(repoRoot, { "package.json": '{"version":"0.19.0"}' });
     expect(packageVersionAt(repoRoot)).toBe("0.19.0");
     expect(packageVersionAt(path.join(repoRoot, "none"))).toBe("unknown");
+  });
+});
+
+describe("retained decisions", () => {
+  it("preserves decisions while recording unrelated copies and clears them when explicitly distributed", async () => {
+    await writeFiles(repoRoot, { "a.md": "local", "b.md": "b" });
+    await retainDistributedFile(repoRoot, "a.md", "local", "source", "0.19.0", "shared");
+    await recordDistributedFiles(repoRoot, ["b.md"], "0.20.0");
+    expect(retainedReview(readDistributedFiles(repoRoot), "a.md", "local", "source")).toBe("");
+    expect(
+      await retainDistributedFile(repoRoot, "a.md", "local", "source", "0.19.0", "shared"),
+    ).toBe(false);
+    await recordDistributedFiles(repoRoot, ["a.md"], "0.20.0");
+    expect(readDistributedFiles(repoRoot).retained).toBeUndefined();
+  });
+
+  it("ignores malformed decisions without losing legacy distribution records", async () => {
+    await writeFiles(repoRoot, {
+      [DISTRIBUTED_FILES_PATH]: JSON.stringify({
+        version: 1,
+        files: { "a.md": { sha256: hashContent("a"), specdojo_version: "0.18.0" } },
+        retained: {
+          "a.md": {
+            local_sha256: null,
+            source_sha256: "broken",
+            reason: "ignored",
+            specdojo_version: "0.19.0",
+          },
+        },
+      }),
+    });
+    expect(readDistributedFiles(repoRoot)).toEqual({
+      version: 1,
+      files: { "a.md": { sha256: hashContent("a"), specdojo_version: "0.18.0" } },
+    });
+    await expect(
+      retainDistributedFile(repoRoot, "a.md", "a", "source", "0.19.0", " "),
+    ).rejects.toThrow("reason");
   });
 });

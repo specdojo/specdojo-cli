@@ -102,7 +102,7 @@ specdojo register add --project customer --type todo \
   --from customer:PJR-AB12 --commit
 ```
 
-相手のリポジトリには SpecDojo 0.4.2 以上を入れておきます。SpecDojo 自身のリポジトリへ起票する場合は、相手で先に `npm install` と `npm run build` を実行します。起票の前に止まる条件と相手の CLI の選び方は、[[specdojo:command-reference|CLIコマンドリファレンス]] の「register」を参照してください。
+相手のリポジトリには SpecDojo 0.4.2 以上を入れておきます。SpecDojo 自身のリポジトリへ起票する場合は、相手で先に `npm install` と `npm run build` を実行します。起票の前に止まる条件と相手の CLI の選び方は、[[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register add」を参照してください。
 
 相手のリポジトリに呼び出し元と同じ ID の project がある場合（たとえば両方に `prj-0001` がある場合）は、`--from`・`--depends-on` を次のように書き分けます。
 
@@ -113,7 +113,7 @@ specdojo register add --project customer --type todo \
 
 タイトルが日本語の場合は、内容を表す英語の `--topic` を小文字・ハイフン区切りで指定します。省略して `item` や日本語タイトル中の英単語だけが topic になった場合、`register add` は作成を続けたうえで警告します。警告後も、`register update --topic` で個票名と文書 ID を変更できます。成果物や kata（型）を作成・修正する todo では、`--approach <approach> --target <doc-id>` を指定して進め方と対象を宣言できます（詳細は [[specdojo:exec-operation-guide|exec運用ガイド]] の「register の todo から approach で成果物・kata を作る・直す手順」を参照してください）。
 
-複数の項目を起票・更新するときは、項目を 1 件ずつ記帳せず `--batch <file>`（YAML）で 1 回の記帳と 1 件の commit にまとめます。起票と更新のたびに commit が増えず、履歴が記帳で埋まりません。1 件でも検査に落ちた場合はどの項目も書きません。書式は [[specdojo:command-reference|コマンドリファレンス]] の `register add --batch` を参照してください。
+複数の項目を起票・更新するときは、項目を 1 件ずつ記帳せず `--batch <file>`（YAML）で 1 回の記帳と 1 件の commit にまとめます。起票と更新のたびに commit が増えず、履歴が記帳で埋まりません。1 件でも検査に落ちた場合はどの項目も書きません。書式は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の `register add --batch` を参照してください。
 
 対話で確かめた前提・制約・調査を任せる範囲は、`--input <text>` を繰り返して個票本文の `入力` 節へ記録します。完了条件は別に記載します。
 
@@ -124,7 +124,7 @@ specdojo register add --project prj-0001 --type todo \
   --input "認証方式の調査と選定を任せる"
 ```
 
-`register update --input` は一覧を置き換えるため、追記するときも既存分を含めてすべて指定します。入力は register 経由の plan に「個票の入力（前提）」として完了条件とは別に載ります。削除の書き方と検証は [[specdojo:command-reference|CLIコマンドリファレンス]] の「register」を参照してください。
+`register update --input` は一覧を置き換えるため、追記するときも既存分を含めてすべて指定します。入力は register 経由の plan に「個票の入力（前提）」として完了条件とは別に載ります。削除の書き方と検証は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register add」を参照してください。
 
 `--priority` は次の目安で付けます（省略時は `medium`）。
 
@@ -167,7 +167,7 @@ specdojo build --only register
 specdojo build --only dashboard
 ```
 
-`PJR-AB12` は作成した epic の ID に置き換えます。`--track`・`--domain`・`--start-on` の必須・省略・削除・検証は [[specdojo:command-reference|CLIコマンドリファレンス]] の「register」を参照してください。
+`PJR-AB12` は作成した epic の ID に置き換えます。`--track`・`--domain`・`--start-on` の必須・省略・削除・検証は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register add」を参照してください。
 
 domain の一部だけを対象にする場合は個票の範囲の章に境界を書き、strategy の `scope.catalogs[].local_ids` で限定します。strategy と未作成カタログの範囲は既存 strategy の scope、epic の `domains`、互換用 timeline の順で解決し、空の scope や `domains: []` も明示指定として扱います。
 
@@ -265,7 +265,7 @@ specdojo register close \
 - 対象の個票・event に未 commit の変更があると、書き込み前に停止します。先に commit してから記帳します。対象以外の未 commit 変更や staged の変更はそのまま残ります。
 - 1 項目の commit が失敗・中断したときは、記帳した本文が作業ツリーに残ります。初回 commit の後（hook の整形を取り込む amend など）で止まった場合は commit も残るため、本文と HEAD の差分を確認してから再実行してください。
 
-枠の待ち方、commit の対象、既定の件名と `-m` の書き方、`--dry-run` との併用は [[specdojo:command-reference|CLIコマンドリファレンス]] の「register」を参照してください。
+枠の待ち方、commit の対象、既定の件名と `-m` の書き方、`--dry-run` との併用は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register」を参照してください。
 
 #### 2.1.1. actor の指定
 
@@ -276,7 +276,7 @@ specdojo register close \
 - SpecDojo の機械的な記帳: `SpecDojo`
 - 対話型オーケストレーター自身の操作: `specdojo-orchestrator`
 - 夜間 runner の操作: `night-orchestrator`
-- 統括オーケストレーターの操作: `coordinator-orchestrator`（許す操作が絞られ、`exec` の `--by` では使えません。範囲は [[specdojo:command-reference|CLIコマンドリファレンス]] の「register」を参照してください）
+- 統括オーケストレーターの操作: `coordinator-orchestrator`（許す操作が絞られ、`exec` の `--by` では使えません。範囲は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register」を参照してください）
 
 `PO`・`DEV` などの Role code は責任区分であり、actor ではありません。利用者の決定や承認をオーケストレーターが代行記帳するときも、`specdojo-orchestrator` ではなく、事前に確認した利用者本人の nickname を渡します。`--by` を省略した場合の `SpecDojo` は CLI/runner の既定値であり、人の決定や承認を表すためには使いません。
 
@@ -366,7 +366,7 @@ specdojo register update --id PJR-EF56 --depends-on PJR-AB12
 specdojo register update --id PJR-EF56 --depends-on -
 ```
 
-`--depends-on` は反復指定でき、update では一覧を置き換えます。先行項目がすべて `done` / `decided` になるまで後続は実行されず、`rejected` / `deferred` でも進みません。同じ queue 内の先行項目を待って自動で選び直すこともないため、先行の完了後に次の sweep・夜間実行で後続を選びます。書式、検証、経路ごとの止まり方は [[specdojo:command-reference|CLIコマンドリファレンス]] の「register」を参照してください。
+`--depends-on` は反復指定でき、update では一覧を置き換えます。先行項目がすべて `done` / `decided` になるまで後続は実行されず、`rejected` / `deferred` でも進みません。同じ queue 内の先行項目を待って自動で選び直すこともないため、先行の完了後に次の sweep・夜間実行で後続を選びます。書式、検証、経路ごとの止まり方は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register add」を参照してください。
 
 一覧の `depends_on` 列で先行項目を確認でき、`generated/pjr-dependent-items.md` では先行項目から後続項目を逆引きできます。
 
@@ -405,7 +405,7 @@ specdojo build --only register --project <project-id>
 | 変更の妥当性をレビューする     | pull request の個票 Frontmatter 差分 | PR の Files changed で `project-register/pjr-*.md` の Frontmatter を確認する |
 | 1つの項目の経緯を追う          | `register history` の ID 指定        | `specdojo register history --project <project-id> --id <PJR-ID>`             |
 
-`register history` は `events/pjr-XXXX.yaml` の追記型 event から項目単位の変更を古い順に再構成します。event 導入前または event 未移行の個票だけは Git 履歴へフォールバックします。比較する項目は [[specdojo:command-reference|CLIコマンドリファレンス]] の「register」を参照してください。登録日・完了日は保存された日時を `run.register_date_timezone` の暦日へ変換した表示値で比較します。
+`register history` は `events/pjr-XXXX.yaml` の追記型 event から項目単位の変更を古い順に再構成します。event 導入前または event 未移行の個票だけは Git 履歴へフォールバックします。比較する項目は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register history」を参照してください。登録日・完了日は保存された日時を `run.register_date_timezone` の暦日へ変換した表示値で比較します。
 
 ```bash
 # 期間を指定して台帳の変化を一覧する
@@ -537,7 +537,7 @@ specdojo register update --project <project-id> --id PJR-0012 \
 
 夜間実行は `specdojo orchestrator night` が担います。worktree 隔離、post-review、自動 close / `waiting` への復帰を必須とし、件数、並列数、連続失敗停止、rate limit 時の fallback をオプションで制限します。承認範囲外の操作が必要になった失敗は、元項目を `derived_from` に持つ issue として起票します。結果は `execution/reports/night-orchestrator/` の朝報告 1 文書へ集約します。
 
-親の検証で `test-integration` に `related: true` を設定した project では、変えたファイルに関係する統合テストだけが流れます。その取りこぼしを補うには、`orchestrator integration-tests` で全件を流す Job と routine を作り、結果を `execution/reports/nightly-integration-tests/` の朝報告へ残します。定義は配布物に含まれません（組み方は [[specdojo:command-reference|コマンドリファレンス]] の「orchestrator」を参照してください）。失敗した朝は、報告の失敗テストの表から登録簿へ項目を起票して直します。
+親の検証で `test-integration` に `related: true` を設定した project では、変えたファイルに関係する統合テストだけが流れます。その取りこぼしを補うには、`orchestrator integration-tests` で全件を流す Job と routine を作り、結果を `execution/reports/nightly-integration-tests/` の朝報告へ残します。定義は配布物に含まれません（組み方は [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の「orchestrator」を参照してください）。失敗した朝は、報告の失敗テストの表から登録簿へ項目を起票して直します。
 
 朝報告は `type: project`・`status: draft`・`rulebook: none` の管理文書として生成し、番号付きの「1. 集計」「2. 実行結果」を記録します。Job の review 前に、通常の成果物と同じ frontmatter・Markdown 検査の対象になります。
 
@@ -610,7 +610,7 @@ specdojo orchestrator inbox-triage --by <review-agent> --max-items 3
 - 手で仕分けた場合も、`register triage` で記録すると受信箱から外れます。状態・`priority`・autopilot は変わりません。
 - 仕分けの後、優先度の案を採るか、autopilot を付けるか、close するかは人が決めます。起票された question・handoff は通常の項目として扱います。
 
-オプション、終了コード、起票元の記録に要る版は [[specdojo:command-reference|CLIコマンドリファレンス]] の「register」と「orchestrator」を参照してください。
+オプション、終了コード、起票元の記録に要る版は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register triage」と [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の「orchestrator」を参照してください。
 
 定期実行は、人がしばらく開かない project 向けの任意の手段です。例は SpecDojo の配布物の `templates/routines/rtn-orchestrator-inbox-triage.yaml` にあります。`action.kind: specdojo` で毎朝 `orchestrator inbox-triage` を起こす定義で、既定は `enabled: false` です。使う project の routines ディレクトリへ写し、`--by` を名簿の読み取り専用の agent に置き換えてから、有効にするかを人が決めます。agent の利用枠を使うため、`--max-items` で 1 回の件数を抑えます。
 
@@ -676,7 +676,7 @@ PR 承認の判定条件は [[specdojo:git-branching-standard|Git ブランチ�
 
 [[specdojo:specdojo-config-reference|設定リファレンス]] の `projects.<project-id>.sync.enabled` を `true` にすると、`--commit` は専用 worktree で記帳・commit し、設定したリモートへ push します。記帳の専用ブランチは種類ごとに 2 本あり、登録簿の個票とイベントは `project/<project-id>/sync/register`、schedule の実行イベントは `project/<project-id>/sync/exec-events` に載せます（名前は既定値）。このほかに、`routine publish` の報告を載せる `project/<project-id>/sync/routine-reports` があります。以前の `register_sync`（両方を 1 本に載せる形）は 0.19.0 で廃止しました。移し替えは「専用ブランチを `register_sync` から `sync` へ移し替える」に従います。`external_projects` 経由の起票では相手側を v0.10.0 以上に更新し、相手の project で同期を有効にしてください。
 
-`register branch-push`・`branch-refresh`・`branch-merge`・`branch-guard`・`branch-check` の引数、検査の内容、`--dry-run` の出力は [[specdojo:command-reference|CLIコマンドリファレンス]] の「register」を正本とします。
+`register branch-push`・`branch-refresh`・`branch-merge`・`branch-guard`・`branch-check` の引数、検査の内容、`--dry-run` の出力は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「専用ブランチの操作」を正本とします。
 
 #### 5.1.1. 同期を導入する
 
@@ -698,7 +698,7 @@ specdojo register branch-push --project prj-0001
 - `exec run --register`、`exec run --task`・`--auto`、`exec resume`、`exec cycle`、`exec plan` は、個票やタスクを読む前に自動で取り込みます。`--auto --loop` は次の回を始めるたびにも取り込みます。起票した直後の項目も、先に `register branch-merge` を流さずに実行できます。
 - worktree 実行（`exec run --register --worktree`）は、さらに項目ごとの worktree を作る前（再開の前）と成功後（post-review の前）にも取り込みます。
 - 自動の取り込みに失敗したとき（衝突、staged の変更、オフラインなど）は、何も始めずに終了コード 1 で止まります。表示された原因を直し、`register branch-merge` で確かめてから、同じコマンドをもう一度実行します。
-- ほかのコマンドの範囲と、取り込みを飛ばす場合は [[specdojo:command-reference|コマンドリファレンス]] の「register branch-merge」を参照してください。
+- ほかのコマンドの範囲と、取り込みを飛ばす場合は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register branch-merge」を参照してください。
 - develop では個票・イベントと exec のイベントを直接変えないでください。`register branch-guard` を pre-commit・pre-push の hook や CI に置くと、直接の変更を止められます。`init --lefthook`・`config scaffold --lefthook` は、この検査を pre-commit の `register-branch-guard` として配ります。
 - 専用ブランチへの push は `register branch-check` で検査します。同じ scaffold が配る pre-push の入口（`tools/specdojo-pre-push.mjs`）が、専用ブランチへの push のときだけ自動で流します。CI でも同じコマンドを流せます。
 - 参照文書を register の外で書き換える改名・再採番は、専用ブランチでは書き込み前に停止するため、通常の feature と PR で扱ってください。

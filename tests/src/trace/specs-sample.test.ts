@@ -56,10 +56,10 @@ describe("trc-requirements-to-specs-sample", () => {
 
   it("matches the document generated from the config example in the command reference", async () => {
     const reference = await readFile(
-      path.join(docsRoot, "references", "command-reference.md"),
+      path.join(docsRoot, "references", "command-reference-deliverables.md"),
       "utf8",
     );
-    const section = reference.slice(reference.indexOf("### 20.1. trace specs"));
+    const section = reference.slice(reference.indexOf("### 6.1. trace specs"));
     const config = /```yaml\r?\n([\s\S]*?)```/.exec(section)?.[1] ?? "";
     await write(configPath, config);
     await write("docs/ja/specs/req-2026-r1.md", requirementDocument);

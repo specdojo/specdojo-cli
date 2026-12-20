@@ -4,9 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: draft
-  recipe: undecided
+  recipe: not-needed
   sample: specdojo:nfr-reliability-sample
-  template: undecided
+  template: not-needed
 ---
 
 # 非機能要件 / 信頼性 作成ルール

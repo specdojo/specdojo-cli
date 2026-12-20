@@ -67,10 +67,10 @@ Schema Versioning Standard
 
 ### 3.5. 移行のお知らせと更新の道具
 
-お知らせの項目と条件の形は [notice.schema.yaml](../../../specdojo/schemas/v1/notice.schema.yaml)、表示と起票の動きは [[specdojo:command-reference|CLIコマンドリファレンス]] の `移行のお知らせ（notice）` を正本とする。
+お知らせの項目と条件の形は [notice.schema.yaml](../../../specdojo/schemas/v1/notice.schema.yaml)、表示と起票の動きは [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `移行のお知らせ（notice）` を正本とする。
 
 - 版を上げるときは、`templates/notices/<id>.yaml` に移行のお知らせを必ず足す（must）。
-- `applies_when` には、`v1` を参照しうるファイルがあることを、置き場や名前の条件（`dir_has_files`・`files_match` など）で書く。条件はファイルの中身を判定できないため、`v1` の参照が実際に残っているかは `steps` で確かめさせる。
+- `applies_when` には、`v1` を参照しうるファイルがあることを、置き場や名前の条件（`dir_has_files`・`files_match` など）で書く。内容の条件を使わない場合は、`v1` の参照が実際に残っているかは `steps` で確かめさせる。
 - `versions.min` は `v2` を同梱する版、`versions.below` は `v1` の同梱をやめる版にする。やめる版が決まるまでは `versions.below` を書かず、`v1` を同梱する間はお知らせを打ち切らない。
 - `steps` は、対象と件数を確かめる手順（移行の道具は `--dry-run`）、書き替え、確認の順に書く。`verification` には移行後に通す検査（`validate:schema`・`exec validate`・lint）を書く。
 - 新しい版を入れると古い版でしかできない手順が残るときは、`run` に `when: before_install` と `version: installed` を指定する。設定の書き換えは `edit_config`、新しい版で流す段は `when: after_install` と `version: target`、人が行う作業は `manual` として、実行順を明示する。

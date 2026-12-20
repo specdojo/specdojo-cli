@@ -151,7 +151,7 @@ State the facts that required registration, constraints, and action or decision 
 
 When execution discovers a problem or follow-up requiring another item, always record the origin in `derived_from`. Use the same relationship for todos from decisions; do not duplicate follow-up destinations in decision prose or rewrite legacy prose just for migration.
 
-Declare known document IDs in `targets` for executor coverage checks. Omit when unknown or not fixed. An explicit `approach` requires exactly one target. Resolve it through the catalog first; a new uncataloged document requires both `target_path` and `target_rulebook`. A `*-maintenance` target must be a kata ID of the corresponding type. Reject unresolvable IDs or type mismatches. See the [[specdojo:ryu-guide|Practice Guide]] and [[specdojo:command-reference|CLI Command Reference]] for resolution without a catalog.
+Declare known document IDs in `targets` for executor coverage checks. Omit when unknown or not fixed. An explicit `approach` requires exactly one target. Resolve it through the catalog first; a new uncataloged document requires both `target_path` and `target_rulebook`. A `*-maintenance` target must be a kata ID of the corresponding type. Reject unresolvable IDs or type mismatches. See the [[specdojo:ryu-guide|Practice Guide]] and [[specdojo:command-reference-register|CLI Command Reference: Register (Japanese)]] for resolution without a catalog.
 
 ### 5.2. Structured fields and generation
 

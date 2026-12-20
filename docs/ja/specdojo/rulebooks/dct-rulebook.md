@@ -164,7 +164,7 @@ flowchart LR
 - `path` は先頭スラッシュなしのリポジトリルート相対パスとする。`catalog validate` が存在と同一成果物内の重複を検証する。
 - `path` は責務単位に限定し、`src`・`tools`・`docs`・リポジトリルートのような広い範囲を指定しない。状態遷移・判定・検証の本体を含むファイルを参照し、入口が re-export だけなら転送先をたどる（`catalog validate` は re-export だけのファイルを警告する）。
 - 大きなファイルの一部だけが根拠なら `symbol` で絞る。書けるのは、トップレベルの関数・クラス・interface・type・enum・変数・export の名前（既定の export は `default`）と、クラス・interface のメンバー（`Class.member`）である。同じファイルを `symbol` 違いで並べてよい。`catalog validate` は、宣言の無い `symbol`、転送（re-export）だけの `symbol`、ディレクトリや TypeScript・JavaScript 以外のファイルの `symbol` をエラーにする。それ以外のファイルはファイル全体を根拠にする。
-- `evidence_refs` は、文書を照らした版の記録（baseline）と `trace stale` の比較の単位でもある。根拠を広く取るほど、文書に関係しない変更で一覧に出る。使い方は [[specdojo:command-reference|コマンドリファレンス]] の「trace」を参照する。
+- `evidence_refs` は、文書を照らした版の記録（baseline）と `trace stale` の比較の単位でもある。根拠を広く取るほど、文書に関係しない変更で一覧に出る。使い方は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の「trace」を参照する。
 - `purpose` はファイル名の言い換えではなく、入出力・状態遷移・例外など、その参照から何を確認するかを記載する。
 - 実装エビデンスは読み取り専用であり、plan の `targets`、worktree の変更許可範囲、commit 許可リストへ追加しない。
 
@@ -205,7 +205,7 @@ flowchart LR
 
 ### 6.12. 成果物カタログ判定計画（`dct-plan-<domain>.yaml`）
 
-判定計画は上流成果物から必要な成果物インスタンスを agent が判定した結果であり、カタログとは別の `work` 成果物である。構造は `docs/specdojo/schemas/v1/dct-plan.schema.yaml`、コマンドの構文は [[specdojo:command-reference|コマンドリファレンス]] の「catalog / deliverable」を正本とし、本節はカタログとの境界だけを定める。
+判定計画は上流成果物から必要な成果物インスタンスを agent が判定した結果であり、カタログとは別の `work` 成果物である。構造は `docs/specdojo/schemas/v1/dct-plan.schema.yaml`、コマンドの構文は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の「catalog / deliverable」を正本とし、本節はカタログとの境界だけを定める。
 
 - 配置先はカタログディレクトリ配下の `plans/` とし、`dct-*.yaml` と同じ階層に置かない。`generated/` と異なりバージョン管理対象の正本である。
 - 書くのは必要な成果物インスタンス・placeholder 値・採用しない候補・未確定事項・判定根拠・確度に限り、`groups`・`base_path`・`done_criteria` などのカタログ構造を複製しない。
@@ -222,7 +222,7 @@ flowchart LR
 
 ### 6.14. 編集後の検査
 
-カタログを編集したら次の検査をすべて通し、失敗時は該当箇所を直して再実行する。コマンドの構文は [[specdojo:command-reference|コマンドリファレンス]] の「catalog / deliverable」を参照する。
+カタログを編集したら次の検査をすべて通し、失敗時は該当箇所を直して再実行する。コマンドの構文は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の「catalog / deliverable」を参照する。
 
 | 検査                   | 確認内容                                                                                             | 通過の条件                             |
 | ---------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------- |

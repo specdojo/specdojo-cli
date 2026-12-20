@@ -34,6 +34,12 @@ async function writeDevcontainer(packageRoot: string, edit?: (text: string) => s
   });
   await writeFiles(repoRoot, {
     ".devcontainer/devcontainer.json": `${JSON.stringify(files.devcontainer, null, 2)}\n`,
+    ...Object.fromEntries(
+      Object.entries(files.lifecycleScripts ?? {}).map(([name, content]) => [
+        `.devcontainer/${name}`,
+        content,
+      ]),
+    ),
     [POST_CREATE]: edit ? edit(files.postCreateScript) : files.postCreateScript,
     ".devcontainer/remote-host/specdojo-tmux.sh.sample": files.specdojoTmuxScript,
     ".devcontainer/remote-host/ssh-config.sample": files.sshConfigScript,
@@ -50,6 +56,9 @@ beforeEach(async () => {
   for (const relPath of [
     "devcontainer/devcontainer.json",
     "devcontainer/post-create.sh",
+    ...["prepare-agent-dirs.sh", "post-start.sh", "kill-stale-vscode.sh", "ensure-cron.sh"].map(
+      (name) => `devcontainer/${name}`,
+    ),
     "devcontainer/remote-host/specdojo-tmux.sh.sample",
     ...LEFTHOOK_TOOL_FILES.map((filename) => `lefthook/tools/${filename}`),
   ]) {
@@ -83,6 +92,40 @@ describe("collectGeneratedDriftCandidates", () => {
 
     expect(actual.candidates).toEqual([]);
     expect(actual.skipped).toEqual([]);
+  });
+
+  it("compares lifecycle scripts during files-only updates", async () => {
+    await writeDevcontainer(oldRoot);
+    const template = path.join(newRoot, "templates/devcontainer/post-start.sh");
+    await writeFile(template, `${await readFile(template, "utf8")}# updated startup\n`);
+    const actual = await collectGeneratedDriftCandidates({ repoRoot, nextRoot: newRoot });
+    expect(
+      actual.candidates.some((c) => c.entry.destinationRelPath === ".devcontainer/post-start.sh"),
+    ).toBe(true);
+  });
+
+  it("compares a devcontainer with comments and trailing commas", async () => {
+    await writeDevcontainer(oldRoot);
+    const file = path.join(repoRoot, ".devcontainer/devcontainer.json");
+    const json = await readFile(file, "utf8");
+    await writeFile(file, json.replace("{", "{\n  // local comment").replace(/\}\s*$/u, ",\n}\n"));
+    const actual = await collectGeneratedDriftCandidates({ repoRoot, nextRoot: newRoot });
+    expect(actual.skipped).toEqual([]);
+    expect(
+      actual.candidates.some(
+        (c) => c.entry.destinationRelPath === ".devcontainer/devcontainer.json",
+      ),
+    ).toBe(true);
+  });
+
+  it("reports the location and manual comparison guidance for invalid JSONC", async () => {
+    await writeDevcontainer(oldRoot);
+    await writeFile(path.join(repoRoot, ".devcontainer/devcontainer.json"), '{\n "name": ,\n}');
+    const actual = await collectGeneratedDriftCandidates({ repoRoot, nextRoot: newRoot });
+    expect(actual.skipped).toHaveLength(1);
+    expect(actual.skipped[0].reason).toContain("line 2, column");
+    expect(actual.skipped[0].reason).toContain("templates/devcontainer/devcontainer.json");
+    expect(actual.skipped[0].reason).toContain("compare");
   });
 
   it("marks a file equal to the previous version as unedited", async () => {

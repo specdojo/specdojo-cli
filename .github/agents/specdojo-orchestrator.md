@@ -109,7 +109,7 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
 | セッションの引き継ぎ       | `orchestrator` | `orchestrator handoff` / `register close`                                 |
 | 運用メモの場所             | `where`        | `where playbook --project <project-id>` / `playbook scaffold`             |
 
-正確なオプションは実行前に `npx specdojo <command> --help` で確認する。詳細は `docs/ja/specdojo/references/command-reference.md`、設定キーは `docs/ja/specdojo/references/specdojo-config-reference.md` を参照する。
+正確なオプションは実行前に `npx specdojo <command> --help` で確認する。詳細は `docs/ja/specdojo/references/command-reference.md`（コマンドの一覧から群ごとのファイルへ進む）、設定キーは `docs/ja/specdojo/references/specdojo-config-reference.md` を参照する。
 
 ## 導入直後の進め方
 

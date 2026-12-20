@@ -4,9 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: operations
   status: draft
-  recipe: undecided
+  recipe: not-needed
   sample: specdojo:cop-index-sample
-  template: undecided
+  template: not-needed
 ---
 
 # カットオーバー計画（本番切替手順） 作成ルール

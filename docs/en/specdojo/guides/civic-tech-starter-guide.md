@@ -183,7 +183,7 @@ Orchestrator: I filed todo PJR-JK12. I will have an agent create it with `exec r
 You: Please start.
 ```
 
-The orchestrator uses the commands for filing and execution. See `register add` and `exec run` in the [[specdojo:command-reference|CLI Command Reference]] for details.
+The orchestrator uses the commands for filing and execution. See `register add` in the [[specdojo:command-reference-register|CLI Command Reference: Register (Japanese)]] and `exec run` in the [[specdojo:command-reference-exec|CLI Command Reference: Exec (Japanese)]] for details.
 
 ### 4.4. Creating several kata together
 

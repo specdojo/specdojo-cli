@@ -1,3 +1,4 @@
+import { schemaModelineRef, rewriteSchemaModeline } from "../shared/schema-modeline.js";
 // Deterministic strategy generator: turns the deliverable catalogs (DCT), the track plan
 // (Timeline), intent declarations, current facts/grades and the standard strategy profiles into
 // sch-strategy-<track>.yaml. Approach selection and all generated schedule structures are decided
@@ -14,7 +15,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, relative, resolve, sep } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { dump, load as loadYaml } from "../shared/yaml.js";
 import { resolveSpecdojoPath } from "../docs/template-resolution.js";
 import Ajv2020Module from "ajv/dist/2020.js";
@@ -218,21 +219,17 @@ function findSchemaModeline(content: string): string | undefined {
 }
 
 // validate:schema は modeline から schema を解決するため、modeline の無い strategy は検証で失敗する。
-// 書き出す内容に modeline が無ければ、既存ファイルの modeline を保ち、無ければ schema への相対参照を作る。
+// modeline は既存の独自参照を保ち、同梱 schema は出力先に応じて相対パスか公開 URL に揃える。
 export function withStrategySchemaModeline(opts: {
   path: string;
   content: string;
   current: string;
   repoRoot?: string;
 }): string {
-  if (findSchemaModeline(opts.content)) return opts.content;
+  if (findSchemaModeline(opts.content)) return rewriteSchemaModeline(opts.content, opts.path);
   const existing = findSchemaModeline(opts.current);
-  if (existing) return `${existing}\n${opts.content}`;
-  const schemaPath = resolveSpecdojoPath(
-    SCH_STRATEGY_SCHEMA_PATH,
-    opts.repoRoot ? { repositoryRoot: opts.repoRoot } : {},
-  );
-  const schemaRef = relative(dirname(opts.path), schemaPath).split(sep).join("/");
+  if (existing) return rewriteSchemaModeline(`${existing}\n${opts.content}`, opts.path);
+  const schemaRef = schemaModelineRef(opts.path, SCH_STRATEGY_SCHEMA_PATH);
   return `# yaml-language-server: $schema=${schemaRef}\n${opts.content}`;
 }
 

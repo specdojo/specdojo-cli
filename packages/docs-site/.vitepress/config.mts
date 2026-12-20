@@ -1,3 +1,4 @@
+import { publishSchemaAssets } from "./schema-assets";
 import { defineConfigWithTheme, type DefaultTheme } from "vitepress";
 import { generateSidebar } from "vitepress-sidebar";
 import {
@@ -65,6 +66,12 @@ import {
 } from "./external-links";
 import { createGradeSummaryReader, createSiteDocumentSourceResolver } from "./grade-records";
 import { encodeGradeSummary } from "./theme/grade-summary-view";
+import {
+  DOC_STATUS_MEANING,
+  docStatusMeaningHref,
+  readDocStatus,
+  type DocStatus,
+} from "./theme/doc-status-view";
 import { buildProjectNavItem } from "./project-nav";
 import * as path from "path";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -262,6 +269,24 @@ function collectFrontmatterDocLinks(
   for (const value of Object.values(frontmatter)) visit(value, 1);
 
   return links;
+}
+
+// 型・標準・ガイドのページの status と、その意味の節へのリンク（PJR-N351）。
+// 説明の文書が自ページなら節のアンカーだけ、解決できなければリンクを付けない。
+function collectDocStatus(
+  frontmatter: Record<string, unknown>,
+  currentRelPath: string,
+): DocStatus | undefined {
+  const read = readDocStatus(frontmatter, currentRelPath);
+  if (!read) return undefined;
+  const meaningDocId = DOC_STATUS_MEANING.docId;
+  const isMeaningPage = getSpecdojoDocId(frontmatter) === meaningDocId;
+  const documentHref = isMeaningPage
+    ? ""
+    : collectFrontmatterDocLinks({ meaningDocId }, currentRelPath)[meaningDocId];
+  return documentHref === undefined
+    ? read
+    : { ...read, meaningHref: docStatusMeaningHref(documentHref) };
 }
 
 function getSpecdojoDocId(frontmatter: Record<string, unknown> | undefined): string | undefined {
@@ -1144,15 +1169,22 @@ export default defineConfigWithTheme<SpecDojoThemeConfig>({
           locale: pageData.relativePath.startsWith("ja/") ? "ja" : "en",
         })
       : undefined;
-    if (Object.keys(frontmatterDocLinks).length > 0 || gradeSummary) {
+    const docStatus = collectDocStatus(pageData.frontmatter, pageData.relativePath);
+    if (Object.keys(frontmatterDocLinks).length > 0 || gradeSummary || docStatus) {
       return {
         ...(Object.keys(frontmatterDocLinks).length > 0 ? { frontmatterDocLinks } : {}),
         ...(gradeSummary ? { gradeSummary: encodeGradeSummary(gradeSummary) } : {}),
+        ...(docStatus ? { docStatus } : {}),
       };
     }
   },
 
   buildEnd() {
+    publishSchemaAssets(
+      WORKSPACE_ROOT,
+      path.join(WORKSPACE_ROOT, ".vitepress", "dist"),
+      siteChannel.channel,
+    );
     gradeSummaries.warnIfNothingFound();
   },
 

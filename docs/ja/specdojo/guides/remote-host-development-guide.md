@@ -52,7 +52,7 @@ SpecDojo は自律実行を前提とします。次の 2 つが作業端末の�
 
 ### 2.1. Dev Container を生成する（任意）
 
-導入前の前提は、ホストで `npx specdojo doctor --devcontainer` を実行して確かめます。Dev Container CLI の不足は警告として出ますが、コンテナを端末から起動する本書の構成では必要です。tmux はコンテナの中で使うため、ホストへの導入は要りません。詳細は [[specdojo:command-reference|コマンドリファレンス]] の `doctor` を参照してください。
+導入前の前提は、ホストで `npx specdojo doctor --devcontainer` を実行して確かめます。Dev Container CLI の不足は警告として出ますが、コンテナを端末から起動する本書の構成では必要です。tmux はコンテナの中で使うため、ホストへの導入は要りません。詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `doctor` を参照してください。
 
 #### 2.1.1. preset と provider を選ぶ
 
@@ -63,7 +63,7 @@ npx specdojo devcontainer scaffold --provider claude --preset recommended --dry-
 npx specdojo devcontainer scaffold --provider claude --preset recommended
 ```
 
-本書の構成では、次の基準で選びます。preset の内容、全オプション、既存の `.devcontainer/` の置き換え、認証情報の保存先は [[specdojo:command-reference|コマンドリファレンス]] の `devcontainer` を参照してください。
+本書の構成では、次の基準で選びます。preset の内容、全オプション、既存の `.devcontainer/` の置き換え、認証情報の保存先は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `devcontainer` を参照してください。
 
 | 目的                                     | 指定                                                                 |
 | ---------------------------------------- | -------------------------------------------------------------------- |
@@ -96,6 +96,10 @@ npx specdojo devcontainer scaffold --provider claude --preset recommended
 Emacs を含める構成（`--editor emacs`、または `recommended` 以上）で生成される `.devcontainer/emacs/init.el` は、`~/.emacs`、`~/.emacs.el`、`~/.emacs.d/init.el`、`~/.config/emacs/init.el` のいずれも無い場合だけコピーされます。`~/.emacs.d` があればその中の `init.el` へ、なければ `~/.config/emacs/init.el` へ配置し、配置先を出力します。初回作成前の既定値は生成されたテンプレートで変更でき、作成後は出力されたコピー先を編集します。
 
 tmux を含める構成（`--tmux`、または `recommended` 以上）では、マウス操作（`set -g mouse on`）、クリップボード（`set -g set-clipboard on`）、256 色（`set -g default-terminal "tmux-256color"` と `set -as terminal-overrides ',*:Tc'`）を設定した `.devcontainer/tmux.conf` を生成します。コンテナ作成時に `post-create.sh` がこのファイルを `~/.tmux.conf` へシンボリックリンク（`ln -sfn`）します。利用者が既に独自の `~/.tmux.conf`（シンボリックリンクでない通常ファイル）を持っている場合は上書きせず、既存の設定を保護します。
+
+毎回の起動時には `post-start.sh` が Git・agent の設定 volume の作成・所有者・権限と、ホスト Git 設定の include を整えます。接続時には、接続中のプロセスを残して VS Code Server の残骸を整理し、cron を含む構成なら未起動のサービスを開始します。停止候補は `bash .devcontainer/kill-stale-vscode.sh --dry-run`、全体の一覧は `--list` で確認できます。接続状態の確認ができない環境では停止を見送ります。
+
+文書サイトは `appPort` で 5173 を公開します。`npm run docs:dev` を起動し、作業端末では SSH サンプルの `LocalForward 5173 127.0.0.1:5173` を使って閲覧できます。`runArgs` には `host.docker.internal` をホストの gateway へ解決する設定も入ります。動作の詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `devcontainer scaffold` を参照してください。
 
 生成される `devcontainer.json` は `remoteEnv` で `/home/node/.local/bin`（利用者が別の場合は `/home/<remoteUser>/.local/bin`）を `PATH` の先頭に追加するため、コンテナ作成後に開く端末や VS Code のターミナルでも `~/.local/bin` に入った Claude Code などの CLI がそのまま利用できます。また、`shutdownAction: "none"` を設定しているため、VS Code などのクライアントを切断したりウィンドウを閉じたりしてもコンテナが停止せず、tmux セッションやバックグラウンド処理を維持できます。
 

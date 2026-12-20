@@ -515,6 +515,6 @@ AI エージェントに実装作業を委譲する際は、作業中の手元�
 複数のプロジェクト（例: `prj-0001` と `prj-0002`）や、複数の機能開発ブランチを同時に進める場合は、ブランチ運用のルールを統一します。
 
 - **統合軸の分離**: SpecDojo 側の project の統合軸と、`repos` に宣言した各プロダクトの統合先を区別し、タスクごとの作業ブランチを隔離します。
-- **競合の防止**: 共有ファイル（CHANGELOG や設定ファイル）の衝突を避けるため、実行の列（`exec queue`）に予約して順に流し、統合します（[[specdojo:command-reference|CLI コマンドリファレンス]] の「実行の予約（exec queue）」を参照）。
+- **競合の防止**: 共有ファイル（CHANGELOG や設定ファイル）の衝突を避けるため、実行の列（`exec queue`）に予約して順に流し、統合します（[[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「exec queue」を参照）。
 
 詳細は [[specdojo:branch-workflow-guide|ブランチワークフローガイド]] を参照してください。

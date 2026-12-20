@@ -584,6 +584,11 @@ describe("specdojo init", () => {
         mode: "review",
         proficiency: "expert",
       });
+      for (const name of ["agent-members", "exec-defaults"]) {
+        expect(readFileSync(join(repo, `.specdojo/${name}.yaml`), "utf8").split("\n")[0]).toBe(
+          `# yaml-language-server: $schema=https://docs.specdojo.org/schemas/v1/${name}.schema.yaml`,
+        );
+      }
       const rosterFile = load(readFileSync(join(repo, ".specdojo/agent-members.yaml"), "utf8")) as {
         members: Array<{ nickname: string; model?: string }>;
       };

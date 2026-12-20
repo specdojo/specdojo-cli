@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../specdojo/schemas/v1/pm-members.schema.yaml
 id: specdojo:pm-members-sample
 type: project
-status: draft
+status: ready
 title: "メンバー定義: 駄菓子屋きぬや 販売管理システム"
 rulebook: specdojo:pm-members-rulebook
 based_on:
@@ -35,7 +35,7 @@ members:
     scheduler_strategy: fifo
     note: 管理・業務確認・開発を兼務する。利用者の確認と QE の照合を受け、作業記録と判断記録を分ける。作業は放課後と週末に限る。
   - nickname: peer-reviewer
-    display_name: 同行レビュー担当
+    display_name: 第三者レビュー担当
     email: null
     roles: [QE]
     type: human
@@ -58,5 +58,5 @@ members:
 
 rules:
   - 表示名は役割名だけとし、個人名・学校名・勤務先を書かない。
-  - 未成年の member（開発担当・同行レビュー担当）は email を null のままとし、連絡は店主代表を通す。
+  - 未成年の member（開発担当・第三者レビュー担当）は email を null のままとし、連絡は店主代表を通す。
   - 交代・離脱時は既存の member を消さずに残し、note に交代日と引き継ぎ先の nickname を書いて、後任は新しい nickname で追加する。

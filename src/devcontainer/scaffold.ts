@@ -125,18 +125,21 @@ const RECOMMENDED_VSCODE_SETTINGS = {
     "editor.formatOnSave": true,
   },
   "yaml.schemas": {
-    "./docs/specdojo/schemas/v1/agent-members.schema.yaml": ".specdojo/agent-members.yaml",
-    "./docs/specdojo/schemas/v1/exec-defaults.schema.yaml": ".specdojo/exec-defaults.yaml",
-    "./docs/specdojo/schemas/v1/job.schema.yaml": "docs/**/jobs/*.yaml",
-    "./docs/specdojo/schemas/v1/pm-members.schema.yaml": "docs/**/pm-members.yaml",
-    "./docs/specdojo/schemas/v1/pm-review-viewpoints.schema.yaml":
+    "https://docs.specdojo.org/schemas/v1/agent-members.schema.yaml":
+      ".specdojo/agent-members.yaml",
+    "https://docs.specdojo.org/schemas/v1/exec-defaults.schema.yaml":
+      ".specdojo/exec-defaults.yaml",
+    "https://docs.specdojo.org/schemas/v1/job.schema.yaml": "docs/**/jobs/*.yaml",
+    "https://docs.specdojo.org/schemas/v1/pm-members.schema.yaml": "docs/**/pm-members.yaml",
+    "https://docs.specdojo.org/schemas/v1/pm-review-viewpoints.schema.yaml":
       "docs/**/pm-review-viewpoints.yaml",
-    "./docs/specdojo/schemas/v1/pm-roles.schema.yaml": "docs/**/pm-roles.yaml",
-    "./docs/specdojo/schemas/v1/routine.schema.yaml": "docs/**/routines/*.yaml",
-    "./docs/specdojo/schemas/v1/sch-defaults.schema.yaml": "docs/**/sch-defaults.yaml",
-    "./docs/specdojo/schemas/v1/sch-milestones.schema.yaml": "docs/**/sch-milestones.yaml",
-    "./docs/specdojo/schemas/v1/sch-strategy.schema.yaml": "docs/**/sch-strategy-*.yaml",
-    "./docs/specdojo/schemas/v1/sch-track.schema.yaml": "docs/**/sch-track-*.yaml",
+    "https://docs.specdojo.org/schemas/v1/pm-roles.schema.yaml": "docs/**/pm-roles.yaml",
+    "https://docs.specdojo.org/schemas/v1/routine.schema.yaml": "docs/**/routines/*.yaml",
+    "https://docs.specdojo.org/schemas/v1/sch-defaults.schema.yaml": "docs/**/sch-defaults.yaml",
+    "https://docs.specdojo.org/schemas/v1/sch-milestones.schema.yaml":
+      "docs/**/sch-milestones.yaml",
+    "https://docs.specdojo.org/schemas/v1/sch-strategy.schema.yaml": "docs/**/sch-strategy-*.yaml",
+    "https://docs.specdojo.org/schemas/v1/sch-track.schema.yaml": "docs/**/sch-track-*.yaml",
   },
 } as const;
 
@@ -266,6 +269,7 @@ export function generateSshConfigSample(ports: number[]): string {
 export interface DevcontainerFiles {
   devcontainer: Record<string, unknown>;
   postCreateScript: string;
+  lifecycleScripts?: Record<string, string>;
   tmuxConfTemplate?: string;
   emacsInitTemplate?: string;
   vimrcTemplate?: string;
@@ -367,7 +371,8 @@ fi`);
   }
   if (effectiveCron) {
     aptPackages.push("cron");
-    devcontainer.postAttachCommand = "sudo service cron start";
+    devcontainer.postAttachCommand =
+      "bash .devcontainer/ensure-cron.sh && bash .devcontainer/kill-stale-vscode.sh";
   }
 
   const knownEditors = new Set(["emacs", "vim"]);
@@ -570,12 +575,32 @@ fi`);
     PATH: remotePath,
   };
 
+  const lifecycleScripts: Record<string, string> = {};
+  for (const name of [
+    "prepare-agent-dirs.sh",
+    "post-start.sh",
+    "kill-stale-vscode.sh",
+    ...(effectiveCron ? ["ensure-cron.sh"] : []),
+  ]) {
+    lifecycleScripts[name] = await readFile(path.join(templateDir, name), "utf8");
+  }
+  const agentDirs = devcontainer.mounts
+    .map((mount: string) => /target=(\/home\/node\/[^,]+)/.exec(mount)?.[1])
+    .filter((dir: string | undefined): dir is string => dir !== undefined)
+    .map((dir: string) => `  "${dir.replace("/home/node", "${HOME}")}"`)
+    .join("\n");
+  lifecycleScripts["prepare-agent-dirs.sh"] = lifecycleScripts["prepare-agent-dirs.sh"].replace(
+    "__SPECDOJO_AGENT_DIRS__",
+    agentDirs,
+  );
+
   const publishedPorts = extractPublishedPorts(devcontainer);
   const sshConfigScript = generateSshConfigSample(publishedPorts);
 
   return {
     devcontainer,
     postCreateScript,
+    lifecycleScripts,
     tmuxConfTemplate,
     emacsInitTemplate,
     vimrcTemplate,
@@ -598,6 +623,7 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
   }
   const {
     postCreateScript,
+    lifecycleScripts,
     devcontainer,
     tmuxConfTemplate,
     emacsInitTemplate,
@@ -608,6 +634,8 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
   } = await renderDevcontainerFiles(opts);
 
   if (dryRun) {
+    for (const name of Object.keys(lifecycleScripts ?? {}))
+      process.stdout.write(`[dry-run] would write: .devcontainer/${name}\n`);
     process.stdout.write(`[dry-run] would write: .devcontainer/devcontainer.json\n`);
     process.stdout.write(`[dry-run] would write: .devcontainer/post-create.sh\n`);
     if (tmuxConfTemplate !== undefined) {
@@ -636,6 +664,10 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
     "utf8",
   );
   await writeFile(path.join(devcontainerDir, "post-create.sh"), postCreateScript, "utf8");
+  for (const [name, content] of Object.entries(lifecycleScripts ?? {})) {
+    await writeFile(path.join(devcontainerDir, name), content, "utf8");
+    process.stdout.write(`Written: .devcontainer/${name}\n`);
+  }
   if (tmuxConfTemplate !== undefined) {
     await writeFile(path.join(devcontainerDir, "tmux.conf"), tmuxConfTemplate, "utf8");
   }
@@ -682,6 +714,10 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
   const distributed: Array<[string, string | undefined]> = [
     [".devcontainer/devcontainer.json", JSON.stringify(devcontainer, null, 2) + "\n"],
     [".devcontainer/post-create.sh", postCreateScript],
+    ...Object.entries(lifecycleScripts ?? {}).map(([name, content]): [string, string] => [
+      `.devcontainer/${name}`,
+      content,
+    ]),
     [".devcontainer/tmux.conf", tmuxConfTemplate],
     [".devcontainer/emacs/init.el", emacsInitTemplate],
     [".devcontainer/vim/vimrc", vimrcTemplate],

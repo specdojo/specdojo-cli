@@ -74,17 +74,18 @@ Timeline・Schedule・成果物カタログは、決める時点と粒度が異�
 - `track` は `sch-strategy-<track>.yaml` / `sch-track-<track>.yaml` の `<track>` と同じ識別子を使う。まだ Schedule が存在しないトラックでも、将来使う予定の識別子を先に決めて記載する。
 - `track` の値は [[specdojo:track-design-guide]] の標準トラック構成に定義された id を優先して使い、プロジェクト固有のトラックを足す場合だけ新しい id を定義する。
 - `domains` には、そのトラックが対象とする `dct-<domain>.yaml` の `domain` 値を配列で記載する。1 トラックが複数ドメインを対象にしてよい。
-- 英小文字・数字・ハイフンで構成する（パターン: `^[a-z0-9][a-z0-9-]*$`）。
+- `track` と `domains` の各値は、英小文字・数字・ハイフンで構成する（パターン: `^[a-z0-9][a-z0-9-]*$`）。
 
 ## 4. 本文要件
 
-Timeline は Markdown の章構成を持たない YAML 成果物であり、ルートキー・必須キー・型は次の schema を正本とする。キー一覧は本書に複製しない。
+Timeline は Markdown の章構成を持たない YAML 成果物であり、ルートキー・必須キー・型は次の schema を正本とする。キーの型・制約は本書に複製せず、schema で表せない適用規則だけを次に定める。検証は `npm run validate:schema:yaml` で行い、エラーなしを期待結果とする。
 
 | ファイル         | schema                                           |
 | ---------------- | ------------------------------------------------ |
 | `tml-index.yaml` | `docs/specdojo/schemas/v1/tml-index.schema.yaml` |
 
-- ルートには `id` / `type` / `status` / `title` / `rulebook` / `version` / `project_id` / `tracks` を必須で置く。
+- ルートには `id` / `type` / `status` / `title` / `rulebook` / `version` / `project_id` / `tracks` を必須で置き、`notes`（ファイル全体の補足）を任意とする。
+- `planned_start_date`（`YYYY-MM-DD`）は任意で、ダッシュボードの Timeline Gantt の日付起点になる。各トラックの開始・終了は、この日付と `catalog_duration_estimate_days` から Schedule のカレンダーで導出する。省略時は起点の日付を持たない。
 - `tracks[]` の各要素には `track` / `domains` / `catalog_status` / `order` / `depends_on` を必須で置き、`catalog_duration_estimate_days` / `parallel_group` / `note` は任意とする。
 - 互換性を壊す schema 変更（required 追加、型変更、制約強化など）を行う場合は `version` を上げ、既存の全 `tml-index.yaml` への影響を確認する。
 
@@ -102,6 +103,7 @@ schema で機械検証できない記述規範だけを定める。トラック�
 | `draft`       | `dct-<domain>.yaml` は存在するが、エントリ・完了条件が未確定で追加変更が続く |
 | `primary`     | カタログが SSOT として確定し、`schedule build` の入力として使える状態にある  |
 
+- `domains` が複数のトラックは、全ドメインのうち最も進んでいない状態（`not_started` < `draft` < `primary`）を採用する。
 - `not_started` のトラックは `dashboard build` が `catalog scaffold` の対象候補として扱う。
 - `primary` へ上げる判断は人間が行う。トラックの実行開始（`sch-strategy-<track>.yaml` の作成）は `primary` 到達後を原則とする。
 
@@ -136,6 +138,7 @@ schema で機械検証できない記述規範だけを定める。トラック�
 | `depends_on` を省略する（前提なしでも `[]` と明示する）                      | -                                                         |
 | `tracks[]` に定義されていない track id を `depends_on` に書く                | -                                                         |
 | `depends_on` の向きと `order` の大小を矛盾させる                             | -                                                         |
+| `tracks[]` に同じ `track` 値の要素を複数定義する                             | `depends_on` と Schedule の参照先が一意に決まらないため   |
 | `sch-milestones.yaml` のマイルストーンを `tml-index.yaml` に複製する         | 両者は決める時点と生成方向が逆で、併存し置き換えないため  |
 | プロジェクトごとに `tml-index.yaml` を複数置く、またはトラック単位へ分割する | -                                                         |
 | `dashboard build` の生成物を直接編集する                                     | -                                                         |

@@ -158,6 +158,18 @@ specdojo:
 _CONTEXT_: 静的サイトに適した技術を調べ、候補と選定理由を提案する。
 ```
 
+### 2.5. status の意味
+
+`status` は、その文書にどこまで頼ってよいかを表す。文書サイトは型（rulebook・recipe・sample・template）と標準・ガイドのページの冒頭にこの値を出し、この節へ案内する。
+
+| 値           | 意味                                                             | 頼ってよい範囲                                                                     |
+| ------------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `draft`      | 人が内容を確認して確定していない。生成コマンドは新規作成時に書く | 下書きとして読む。確定前のため、使う前に内容を確かめる                             |
+| `ready`      | 人が内容を確認して確定した。生成物では運用に使える状態を表す     | 現行の内容として使ってよい                                                         |
+| `deprecated` | 運用を終え、移行期間のために残している                           | 新規または有効な文書の `based_on` や参照先にしない。冒頭に書かれた後継・代替へ移る |
+
+- `ready` への昇格と `deprecated` への移行は人が判断する。成果物の `kind` ごとの意味の重みは「成果物の値制約」、廃止の手順は「文書の改訂・廃止とライフサイクル変更管理」を正本とする。
+
 ## 3. 独立 YAML データファイルのメタ情報
 
 独立 YAML データファイルは Frontmatter を持たないため、ファイル先頭のトップレベル項目でメタ情報を表す。
@@ -263,7 +275,7 @@ JSON は用途によって責務と必要な識別情報が異なるため、Mar
 
 成果物種別によって追加項目を使用できる場合があります。正確な許可項目と型は成果物スキーマを正本とします。
 
-`translated_from` は型の文書の翻訳にも使います。書き方は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の `多言語文書のID方針（言語スコープ）`、翻訳の鮮度の確認は [[specdojo:command-reference|コマンドリファレンス]] の `index stale-translations` を参照してください。
+`translated_from` は型の文書の翻訳にも使います。書き方は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の `多言語文書のID方針（言語スコープ）`、翻訳の鮮度の確認は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の `index stale-translations` を参照してください。
 
 ### 6.1. 型付き参照（`relations`）
 
@@ -302,7 +314,7 @@ specdojo:
 - 評価の対象は Markdown と、`id`・`type`・`status`・`rulebook` をトップレベルまたは `x-spec-meta` に持つ YAML とする。メタ情報が欠けた YAML と JSON は対象にならない。
 - `findings[].line` は、Markdown では Frontmatter を除く本文、YAML ではファイル全体での行番号（1 始まり）を表す。編集で行がずれた場合は `anchor` で照合する。
 
-サイドカーの項目と型は `grade-result.schema.yaml`、完了条件の判定の詳細は `grade-done-criteria.schema.yaml` を正本とします。保存先のファイル名、再評価、完了条件、翻訳、level の補正の動作は [[specdojo:command-reference|コマンドリファレンス]] の `grade` を参照してください。
+サイドカーの項目と型は `grade-result.schema.yaml`、完了条件の判定の詳細は `grade-done-criteria.schema.yaml` を正本とします。保存先のファイル名、再評価、完了条件、翻訳、level の補正の動作は [[specdojo:command-reference-grade|CLIコマンドリファレンス（grade）]] の `grade` を参照してください。
 
 ### 6.3. 文書の改訂・廃止とライフサイクル変更管理（`supersedes` と `deprecated`）
 

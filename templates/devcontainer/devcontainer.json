@@ -24,5 +24,14 @@
     "vscode": {
       "extensions": []
     }
-  }
+  },
+  "postStartCommand": "bash .devcontainer/post-start.sh",
+  "postAttachCommand": "bash .devcontainer/kill-stale-vscode.sh",
+  "appPort": [5173],
+  "portsAttributes": {
+    "5173": {
+      "label": "SpecDojo docs"
+    }
+  },
+  "runArgs": ["--add-host=host.docker.internal:host-gateway"]
 }

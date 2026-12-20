@@ -33,7 +33,7 @@ SpecDojo v0.2.1 から v0.3.0 へ更新するときに、利用者側の設定�
 - 変更の一覧は、リポジトリ直下（npm package にも同梱）の `CHANGELOG.md` を参照してください。
 - 現行の grade と review の分担は [[specdojo:review-guide|レビューガイド]] を参照してください。
 - overlay の規則は同ガイド、kata の参照状態は
-  [[specdojo:command-reference|CLIコマンドリファレンス]]を参照してください。
+  [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]]の `kata` を参照してください。
 
 ## 1. 更新前に確認する
 

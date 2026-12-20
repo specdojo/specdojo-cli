@@ -2,7 +2,13 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { hashContent, readDistributedFiles } from "../../../src/shared/distributed-files.js";
+import {
+  hashContent,
+  readDistributedFiles,
+  retainDistributedFile,
+} from "../../../src/shared/distributed-files.js";
+import { distributedFilesStatus } from "../../../src/update/distributed-status.js";
+import { distributedFilesDoctorChecks } from "../../../src/doctor/doctor.js";
 import { runUpdate, type UpdateDeps } from "../../../src/update/run.js";
 import { writeFiles, writePackage } from "./update-fixture.js";
 
@@ -103,6 +109,53 @@ describe("runUpdate", () => {
       expect(deps.output.join("")).toContain("npx specdojo update --files-only --apply-unmodified");
     });
 
+    it("compares JSONC devcontainer in a files-only dry run", async () => {
+      const templates: Record<string, string> = {};
+      for (const file of [
+        "devcontainer.json",
+        "post-create.sh",
+        "prepare-agent-dirs.sh",
+        "post-start.sh",
+        "kill-stale-vscode.sh",
+        "remote-host/specdojo-tmux.sh.sample",
+      ]) {
+        templates[`node_modules/specdojo/templates/devcontainer/${file}`] = await readFile(
+          path.join(process.cwd(), "templates/devcontainer", file),
+          "utf8",
+        );
+      }
+      await writeFiles(repoRoot, {
+        ...templates,
+        ".devcontainer/devcontainer.json": '{\n // comment\n "name": "workspace",\n}\n',
+      });
+      const deps = fakeDeps([], { isInteractiveTerminal: false });
+      const outcome = await runUpdate(
+        { repoRoot, dryRun: true, interactive: true, filesOnly: true },
+        deps,
+      );
+      expect(outcome.skipped.some((item) => item.path === ".devcontainer/devcontainer.json")).toBe(
+        false,
+      );
+      expect(
+        outcome.candidates.some(
+          (item) => item.entry.destinationRelPath === ".devcontainer/devcontainer.json",
+        ),
+      ).toBe(true);
+      expect(deps.output.join("")).not.toContain("not compared");
+    });
+
+    it("reports the position and manual comparison guidance for invalid JSONC", async () => {
+      await writeFiles(repoRoot, { ".devcontainer/devcontainer.json": '{\n "name": ,\n}' });
+      const deps = fakeDeps([], { isInteractiveTerminal: false });
+      await runUpdate({ repoRoot, dryRun: true, interactive: true, filesOnly: true }, deps);
+      const output = deps.output.join("");
+      expect(output).toContain("not compared");
+      expect(output).toContain(".devcontainer/devcontainer.json (devcontainer)");
+      expect(output).toContain("line 2, column 10");
+      expect(output).toContain("compare .devcontainer/devcontainer.json manually");
+      expect(output).toContain("templates/devcontainer/devcontainer.json");
+    });
+
     it("updates only the unchanged copies with --apply-unmodified", async () => {
       const deps = fakeDeps([], { isInteractiveTerminal: false });
 
@@ -194,7 +247,7 @@ describe("runUpdate", () => {
         deps,
       );
       expect(deps.questions).toHaveLength(2);
-      expect(deps.output.join("")).toContain("Answer y, n, or a.");
+      expect(deps.output.join("")).toContain("Answer y, n, a, or k.");
       expect(outcome.applied).toEqual([
         ".claude/agents/specdojo-orchestrator.md",
         ".claude/rules/markdown.md",
@@ -206,6 +259,143 @@ describe("runUpdate", () => {
         expect(record.files[relPath]?.sha256).toBe(hashContent(await repoFile(relPath)));
         expect(record.files[relPath]?.specdojo_version).toBe("0.9.1");
       }
+    });
+
+    it("retains local edits and absent files with reasons, and reviews changed decisions", async () => {
+      const packageRoot = path.join(repoRoot, "node_modules/specdojo");
+      const missing = ".claude/rules/new.md";
+      await writeFiles(packageRoot, { "templates/claude/rules/new.md": "new rule\n" });
+      // 順番: agent、markdown、new。空の理由は受け付けない。
+      const deps = fakeDeps(["k", "", "shared agent", "k", "shared rules", "k", "unused rule"]);
+      const outcome = await runUpdate({ repoRoot, dryRun: false, interactive: true }, deps);
+      expect(outcome.applied).toEqual([]);
+      expect(outcome.recorded).toBe(true);
+      expect(outcome.changedFiles).toEqual([".specdojo/distributed-files.json"]);
+      expect(deps.output.join("")).toContain("3 retained, 0 left");
+      expect(deps.output.join("")).toContain("A non-empty reason is required");
+      expect(readDistributedFiles(repoRoot).retained?.[missing]).toMatchObject({
+        local_sha256: null,
+        source_sha256: hashContent("new rule\n"),
+        specdojo_version: "0.9.1",
+        reason: "unused rule",
+      });
+      expect((await distributedFilesStatus(repoRoot, packageRoot)).candidates).toEqual([]);
+      const repeated = await runUpdate({ repoRoot, dryRun: false, interactive: false }, fakeDeps());
+      expect(repeated.candidates).toEqual([]);
+      expect(repeated.recorded).toBe(false);
+
+      await writeFiles(packageRoot, { "templates/claude/rules/new.md": "new rule v2\n" });
+      await writeFiles(repoRoot, { ".claude/rules/markdown.md": "another local edit\n" });
+      const status = await distributedFilesStatus(repoRoot, packageRoot);
+      expect(status.candidates).toHaveLength(2);
+      expect(status.edited).toBe(2);
+      const detail = distributedFilesDoctorChecks(status, "0.9.1")[0].detail;
+      expect(detail).toContain("source changed");
+      expect(detail).toContain("local file changed");
+      expect(detail).toContain("unused rule");
+      expect(detail).toContain("shared rules");
+      expect(detail).toContain("update --files-only");
+      const dryDeps = fakeDeps();
+      const dry = await runUpdate(
+        { repoRoot, dryRun: true, interactive: true, applyUnmodified: true },
+        dryDeps,
+      );
+      expect(dry.candidates).toHaveLength(2);
+      expect(dryDeps.questions).toEqual([]);
+      expect(dry.recorded).toBe(false);
+      const reviewed = await runUpdate(
+        { repoRoot, dryRun: false, interactive: true, applyUnmodified: true },
+        fakeDeps(["k", "revised local rules", "y"]),
+      );
+      expect(reviewed.applied).toEqual([missing]);
+      expect(readDistributedFiles(repoRoot).retained?.[missing]).toBeUndefined();
+      expect(await repoFile(missing)).toBe("new rule v2\n");
+      expect((await distributedFilesStatus(repoRoot, packageRoot)).candidates).toEqual([]);
+    });
+
+    it("reports a deleted retained copy and an added previously absent copy", async () => {
+      const packageRoot = path.join(repoRoot, "node_modules/specdojo");
+      const agent = ".claude/agents/specdojo-orchestrator.md";
+      const absent = ".claude/rules/optional.md";
+      await retainDistributedFile(repoRoot, agent, "agent v0\n", "agent v1\n", "0.9.1", "shared");
+      await writeFiles(packageRoot, { "templates/claude/rules/optional.md": "optional\n" });
+      await retainDistributedFile(repoRoot, absent, undefined, "optional\n", "0.9.1", "unused");
+      await rm(path.join(repoRoot, agent));
+      await writeFiles(repoRoot, { [absent]: "added locally\n" });
+      const candidates = (await distributedFilesStatus(repoRoot, packageRoot)).candidates;
+      expect(
+        candidates.find((item) => item.entry.destinationRelPath === agent)?.reviewReason,
+      ).toContain("local file changed");
+      expect(
+        candidates.find((item) => item.entry.destinationRelPath === absent)?.reviewReason,
+      ).toContain("local file changed");
+    });
+
+    it("does not silently accept a changed source that now matches the retained copy", async () => {
+      const relPath = ".claude/rules/markdown.md";
+      await retainDistributedFile(
+        repoRoot,
+        relPath,
+        "rules v0 with my edit\n",
+        "old source\n",
+        "0.9.0",
+        "shared",
+      );
+      await writeFiles(repoRoot, {
+        "node_modules/specdojo/templates/claude/rules/markdown.md": "rules v0 with my edit\n",
+      });
+      const outcome = await runUpdate({ repoRoot, dryRun: false, interactive: false }, fakeDeps());
+      expect(
+        outcome.candidates.find((item) => item.entry.destinationRelPath === relPath)?.reviewReason,
+      ).toContain("source changed");
+      expect(readDistributedFiles(repoRoot).retained?.[relPath]?.source_sha256).toBe(
+        hashContent("old source\n"),
+      );
+    });
+
+    it("keeps generated files under the same retention rules", async () => {
+      await writeFiles(repoRoot, {
+        ".specdojo/specdojo.config.json": '{"version":1,"projects":{}}\n',
+        "lefthook.yml": "# local hooks\n",
+      });
+      const first = await runUpdate({ repoRoot, dryRun: true, interactive: false }, fakeDeps());
+      const hooks = first.candidates.find(
+        (item) => item.entry.destinationRelPath === "lefthook.yml",
+      )!;
+      await retainDistributedFile(
+        repoRoot,
+        "lefthook.yml",
+        hooks.currentContent,
+        hooks.nextContent,
+        "0.9.1",
+        "shared hooks",
+      );
+      const second = await runUpdate({ repoRoot, dryRun: false, interactive: false }, fakeDeps());
+      expect(
+        second.candidates.some((item) => item.entry.destinationRelPath === "lefthook.yml"),
+      ).toBe(false);
+      await writeFiles(repoRoot, { "lefthook.yml": "# changed local hooks\n" });
+      const third = await runUpdate({ repoRoot, dryRun: true, interactive: false }, fakeDeps());
+      expect(
+        third.candidates.find((item) => item.entry.destinationRelPath === "lefthook.yml")
+          ?.reviewReason,
+      ).toContain("shared hooks");
+    });
+
+    it("continues reviewing absent provider files after all local provider markers are gone", async () => {
+      const packageRoot = path.join(repoRoot, "node_modules/specdojo");
+      const agent = ".claude/agents/specdojo-orchestrator.md";
+      const rules = ".claude/rules/markdown.md";
+      await rm(path.join(repoRoot, ".claude"), { recursive: true });
+      await retainDistributedFile(repoRoot, agent, undefined, "agent v1\n", "0.9.0", "no agents");
+      await retainDistributedFile(repoRoot, rules, undefined, "rules v1\n", "0.9.0", "no rules");
+      expect((await distributedFilesStatus(repoRoot, packageRoot)).candidates).toEqual([]);
+      await writeFiles(packageRoot, {
+        "templates/claude/agents/specdojo-orchestrator.md": "agent v2\n",
+      });
+      const status = await distributedFilesStatus(repoRoot, packageRoot);
+      expect(status.candidates).toHaveLength(1);
+      expect(status.candidates[0].reviewReason).toContain("no agents");
     });
 
     it("cannot be combined with --to", async () => {

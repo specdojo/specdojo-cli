@@ -350,7 +350,7 @@ phase_sets:
 - 通常は `stage_role` と実行要件に一致する member を実行時に自動選択します。provider の利用枠を phase ごとに計画する場合は、phase の `agent.executor` / `agent.reporter` に `.specdojo/agent-members.yaml` の nickname を指定します。
 - `agent` と `agent_pipeline` は併用できます。`--executor-by` / `--reporter-by`、成果物単位に指名を上書きする `owner_rules[].phase_overrides[].agent`、phase の `agent`、stage の `capabilities` / `proficiency` による自動選択の順で解決します。ready の作り直し・タスクの表示・実行のどれでも同じ順で、strategy を持つトラックでは、トラックへ展開した `agent` を使いません（トラックへ展開する情報を参照）。
 - by-name の agent が rate limit になった場合は別 agent へ自動フォールバックせず、タスクを待機状態にします。再開時も同じ agent を使い、緊急の差し替えだけを CLI の stage override で行います。
-- 登録簿の項目（`exec run --register`）は per-item のパイプライン宣言を持たないため、`agent_pipeline` の YAML 定義は使いません。代わりに `--executor-by <nickname>` と `--reporter-by <nickname>` を両方指定すると、同じ executor/reporter 2段階（evidence の受け渡し・result 描画を含む）で実行します。詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] の `exec run` を参照します。
+- 登録簿の項目（`exec run --register`）は per-item のパイプライン宣言を持たないため、`agent_pipeline` の YAML 定義は使いません。代わりに `--executor-by <nickname>` と `--reporter-by <nickname>` を両方指定すると、同じ executor/reporter 2段階（evidence の受け渡し・result 描画を含む）で実行します。詳細は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の `exec run` を参照します。
 
 ### 3.3. `bootstrap` と `retrofit` のフェーズ順序
 
@@ -402,7 +402,7 @@ phase や owner rule に書く `approach` は、タスクの目的と型が使�
 - owner は明示オプション、既存 strategy、既定 owner の順に解決します。DCT の `done_criteria.roles` はレビュー観点なので、主担当へ流用しません。
 - generator は書き込み前に `schedule build --dry-run` 相当を実行します。全 strategy の project ID、参照、schema、milestone ID に問題があれば既存ファイルを上書きしません。
 
-コマンドの使い方は [[specdojo:command-reference|CLIコマンドリファレンス]] の `schedule strategy（決定論的な strategy 生成）`、`approach` ごとの進め方は [[specdojo:approach-reference|approach リファレンス]] を参照します。
+コマンドの使い方は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の `schedule strategy（決定論的な strategy 生成）`、`approach` ごとの進め方は [[specdojo:approach-reference|approach リファレンス]] を参照します。
 
 ### 3.6. 人の文脈から始める `draft` profile
 

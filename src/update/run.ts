@@ -4,6 +4,8 @@ import path from "node:path";
 import {
   DISTRIBUTED_FILES_PATH,
   readDistributedFiles,
+  retainDistributedFile,
+  recordDistributedFiles,
   recordMatchingDistributedFiles,
 } from "../shared/distributed-files.js";
 import {
@@ -79,6 +81,7 @@ function installedRoot(repoRoot: string, name: string): string {
 }
 
 function originLabel(candidate: DriftCandidate): string {
+  if (candidate.reviewReason) return candidate.reviewReason;
   if (candidate.kind === "missing") {
     return candidate.origin === "new-file" ? "new in this version" : "not in this repository";
   }
@@ -158,12 +161,14 @@ function writeNotices(deps: UpdateDeps, packageRoot: string, version: string): b
   }
 }
 
-type Choice = "apply" | "skip" | "all";
+type Choice = "apply" | "skip" | "all" | "retain";
 
 async function askChoice(deps: UpdateDeps): Promise<Choice> {
   for (;;) {
     const answer = (
-      await deps.ask("Apply this change? [y] apply / [n] skip / [a] apply all remaining: ")
+      await deps.ask(
+        "Apply this change? [y] apply / [n] skip / [a] apply all remaining / [k] retain local or leave absent: ",
+      )
     )
       .trim()
       .toLowerCase();
@@ -171,8 +176,9 @@ async function askChoice(deps: UpdateDeps): Promise<Choice> {
     if (answer === "" || answer === "n" || answer === "no" || answer === "s" || answer === "skip") {
       return "skip";
     }
+    if (answer === "k" || answer === "keep" || answer === "retain") return "retain";
     if (answer === "a" || answer === "all") return "all";
-    deps.write("Answer y, n, or a.\n");
+    deps.write("Answer y, n, a, or k.\n");
   }
 }
 
@@ -200,13 +206,38 @@ async function applyUnmodifiedCandidates(
 async function reviewCandidatesInteractively(
   deps: UpdateDeps,
   candidates: readonly DriftCandidate[],
-): Promise<string[]> {
+  repoRoot: string,
+  version: string,
+): Promise<{ applied: string[]; retained: string[]; recorded: boolean }> {
   const applied: string[] = [];
+  const retained: string[] = [];
+  let recorded = false;
   let applyAll = false;
   for (const candidate of candidates) {
     writeCandidateDetail(deps, candidate);
     const choice = applyAll ? "apply" : await askChoice(deps);
     if (choice === "all") applyAll = true;
+    if (choice === "retain") {
+      let reason = "";
+      while (!reason) {
+        reason = (
+          await deps.ask("Reason for retaining the local file (or leaving it absent): ")
+        ).trim();
+        if (!reason) deps.write("A non-empty reason is required.\n");
+      }
+      const changed = await retainDistributedFile(
+        repoRoot,
+        candidate.entry.destinationRelPath,
+        candidate.currentContent,
+        candidate.nextContent,
+        version,
+        reason,
+      );
+      recorded = changed || recorded;
+      retained.push(candidate.entry.destinationRelPath);
+      deps.write(`Retained: ${candidate.entry.destinationRelPath} (${reason})\n`);
+      continue;
+    }
     if (choice === "skip") {
       deps.write(`Skipped: ${candidate.entry.destinationRelPath}\n`);
       continue;
@@ -215,7 +246,7 @@ async function reviewCandidatesInteractively(
     applied.push(candidate.entry.destinationRelPath);
     deps.write(`Applied: ${candidate.entry.destinationRelPath}\n`);
   }
-  return applied;
+  return { applied, retained, recorded };
 }
 
 function writeSummary(deps: UpdateDeps, dryRun: boolean, changedFiles: readonly string[]): void {
@@ -239,6 +270,7 @@ interface NextStepFacts {
   noticesShown: boolean;
   candidates: readonly DriftCandidate[];
   applied: readonly string[];
+  retained: readonly string[];
   skipped: readonly SkippedGenerated[];
 }
 
@@ -252,16 +284,18 @@ function writeNextSteps(deps: UpdateDeps, facts: NextStepFacts): void {
   }
   const applied = new Set(facts.applied);
   const remaining = facts.candidates.filter(
-    (candidate) => !applied.has(candidate.entry.destinationRelPath),
+    (candidate) =>
+      !applied.has(candidate.entry.destinationRelPath) &&
+      !facts.retained.includes(candidate.entry.destinationRelPath),
   );
   if (facts.candidates.length === 0) {
-    steps.push(`Distributed files: all match specdojo ${facts.targetVersion}.`);
+    steps.push(`Distributed files: no review needed for specdojo ${facts.targetVersion}.`);
   } else {
     const unchanged = remaining.filter((candidate) => candidate.origin === "stale").length;
     const edited = remaining.filter((candidate) => candidate.origin === "modified").length;
     const unknown = remaining.length - unchanged - edited;
     steps.push(
-      `Distributed files: ${applied.size} updated, ${remaining.length} left as they are (${unchanged} unchanged since distributed, ${edited} edited locally, ${unknown} new or of unknown origin). Review them later with: npx specdojo update --files-only`,
+      `Distributed files: ${applied.size} updated, ${facts.retained.length} retained, ${remaining.length} left as they are (${unchanged} unchanged since distributed, ${edited} edited locally, ${unknown} new or of unknown origin). Review them later with: npx specdojo update --files-only`,
     );
   }
   if (facts.skipped.length > 0) {
@@ -323,8 +357,10 @@ export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promi
   const candidates = [...providerCandidates, ...generated.candidates];
   const skipped = generated.skipped;
   let applied: string[] = [];
+  let retained: string[] = [];
+  let retainedRecorded = false;
   if (candidates.length === 0) {
-    deps.write("Distributed files match the installed version.\n");
+    deps.write("No distributed files need review against the installed version.\n");
   } else {
     if (options.applyUnmodified) {
       applied = await applyUnmodifiedCandidates(deps, candidates, options.dryRun);
@@ -335,7 +371,15 @@ export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promi
     const listOnly = options.dryRun || !options.interactive || !deps.isInteractiveTerminal;
     if (rest.length > 0 && listOnly) writeCandidateList(deps, rest);
     if (rest.length > 0 && !listOnly) {
-      applied.push(...(await reviewCandidatesInteractively(deps, rest)));
+      const reviewed = await reviewCandidatesInteractively(
+        deps,
+        rest,
+        options.repoRoot,
+        currentVersion,
+      );
+      applied.push(...reviewed.applied);
+      retained = reviewed.retained;
+      retainedRecorded = reviewed.recorded;
     }
   }
 
@@ -343,7 +387,9 @@ export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promi
   const noticesShown = writeNotices(deps, nextRoot, currentVersion);
 
   // 入っている版と一致した写しの記録を更新する。
-  const recorded =
+  const appliedRecorded =
+    !options.dryRun && (await recordDistributedFiles(options.repoRoot, applied, currentVersion));
+  const matchingRecorded =
     !options.dryRun &&
     (await recordMatchingDistributedFiles(
       options.repoRoot,
@@ -351,6 +397,7 @@ export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promi
       currentVersion,
     ));
 
+  const recorded = retainedRecorded || appliedRecorded || matchingRecorded;
   const changedFiles = [...applied, ...(recorded ? [DISTRIBUTED_FILES_PATH] : [])];
   writeSummary(deps, options.dryRun, changedFiles);
   writeNextSteps(deps, {
@@ -358,6 +405,7 @@ export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promi
     noticesShown,
     candidates,
     applied,
+    retained,
     skipped,
   });
   return {

@@ -4,9 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: project
   status: draft
-  recipe: undecided
+  recipe: not-needed
   sample: specdojo:imp-business-sample
-  template: undecided
+  template: not-needed
 ---
 
 # 影響調査（業務）作成ルール

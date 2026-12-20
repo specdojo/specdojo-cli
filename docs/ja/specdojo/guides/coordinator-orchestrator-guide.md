@@ -26,7 +26,7 @@ Coordinator Orchestrator Design Guide
 
 **次に読む文書**
 
-- コマンドのオプション・入出力・終了コードは [[specdojo:command-reference|コマンドリファレンス]] の「coordinator」「register」「orchestrator」を参照してください。
+- コマンドのオプション・入出力・終了コードは [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の「coordinator」「orchestrator」と、[[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register」を参照してください。
 - 設定キーの書き方と検査は [[specdojo:specdojo-config-reference|設定リファレンス]] の「`coordinator` と `coordinated_by` のキー」を参照してください。
 - 夜間実行と autopilot の承認は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「完了条件を承認して夜間 queue に入れる」を参照してください。
 
@@ -96,7 +96,7 @@ flowchart LR
 
 ### 3.2. 同じ形で読む
 
-`collect` は、同じリポジトリの project も別のリポジトリの project も、Git の refs から読みます。読む refs・ID の表示・読めない project の扱い・終了コードは [[specdojo:command-reference|コマンドリファレンス]] の「coordinator collect」を参照してください。この形にした理由は次のとおりです。
+`collect` は、同じリポジトリの project も別のリポジトリの project も、Git の refs から読みます。読む refs・ID の表示・読めない project の扱い・終了コードは [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の「coordinator collect」を参照してください。この形にした理由は次のとおりです。
 
 - refs から読むと、作業ツリーの途中の変更や、他の run の worktree の状態に左右されません。refs は、ほかの読み取りと共通の `existingRegisterRefs`（`src/register/ref-snapshot.ts`）で選びます。
 - 読んだ project の鍵を `(project_id, repository)` とし、比較には主の作業ツリーの実パスを使います。同じ ID の project が別のリポジトリにある場合（PJR-ERGC）も、ディレクトリ名が同じ別のリポジトリも取り違えないためです。表示の `repository` はディレクトリ名です。
@@ -123,7 +123,7 @@ flowchart LR
 
 ### 4.1. 置き場と書式
 
-実行計画は `prj-0000` の `decision` の項目として表し、登録簿に新しい種類を足しません（PJR-9C2B）。`plan draft` が書く章と表の列は [[specdojo:command-reference|コマンドリファレンス]] の「coordinator plan」を参照してください。
+実行計画は `prj-0000` の `decision` の項目として表し、登録簿に新しい種類を足しません（PJR-9C2B）。`plan draft` が書く章と表の列は [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の「coordinator plan」を参照してください。
 
 | もの                     | 置き場と表し方                                                                                                |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------- |
@@ -146,7 +146,7 @@ decision にした理由は、承認を `decided` への遷移という既存の
 
 ### 5.1. 付与のときの検査
 
-`coordinator grant` は計画の項目ごとに、相手の project の `register update --autopilot approved --approval-ref` を呼びます。検査は統括の側（`grant`）と相手の側（`register update`）の両方で行います。相手の側の検査が正で、統括の側は無駄な起動を避けるための先回りです。検査の一覧・結果の区分・終了コードは [[specdojo:command-reference|コマンドリファレンス]] の「register」の承認つきの autopilot と「coordinator grant」を参照してください。
+`coordinator grant` は計画の項目ごとに、相手の project の `register update --autopilot approved --approval-ref` を呼びます。検査は統括の側（`grant`）と相手の側（`register update`）の両方で行います。相手の側の検査が正で、統括の側は無駄な起動を避けるための先回りです。検査の一覧・結果の区分・終了コードは [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register update」の承認つきの autopilot と [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の「coordinator grant」を参照してください。
 
 検査の分担と、その理由は次のとおりです。
 
@@ -309,7 +309,7 @@ flowchart LR
 
 ### 9.2. コマンドの形
 
-オプションと終了コードは [[specdojo:command-reference|コマンドリファレンス]] の「orchestrator」の `orchestrator attach` と「register」の `register changes` を参照してください。コマンドの分け方は次のとおりです。
+オプションと終了コードは [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の「orchestrator」の `orchestrator attach` と [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register changes」の `register changes` を参照してください。コマンドの分け方は次のとおりです。
 
 - 既存の `watch`（ファイルの変化でビルド）と `orchestrator watch-scan`・`watch-pause`・`watch-resume`・`watch-status`（止まりの見張り）とは別の働きのため、`watch` の名前は使いません。
 - `orchestrator attach` は、TUI の起動の組み立て（`buildOrchestratorLaunch`）を `orchestrator launch` と共通にし、起動だけを PTY へ替えます。`launch` は、ラッパーを使わない起動の入口として残します。
@@ -318,7 +318,7 @@ flowchart LR
 
 ### 9.3. 検知
 
-変化とみなすもの・読む ref・カーソルの置き場・自分の変化の除き方は [[specdojo:command-reference|コマンドリファレンス]] の `register changes` の説明を参照してください。設計で決めたことは次のとおりです。
+変化とみなすもの・読む ref・カーソルの置き場・自分の変化の除き方は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の `register changes` の説明を参照してください。設計で決めたことは次のとおりです。
 
 - 間隔ごとに各 ref の commit だけを読み、カーソルと同じなら何もしません。違うときは、カーソルの commit から変わった個票と event だけを読み比べます。カーソルの commit が無いときと履歴がつながらないときは全部を読みます。短い間隔で確かめ続けても重くしないためです。
 - 監視の部品と `register changes` は `git fetch` をしません。ほかの人の起票はリモートにしか無いことがあるため、`attach` が登録簿の専用ブランチだけを `--fetch-interval` ごとに取ります（`src/orchestrator/attach-fetch.ts`）。
@@ -370,9 +370,17 @@ codex と opencode の承認の確認は録りが無く、公開のソースの�
 
 画面は、カーソルの移動と消去を追って組み立て直した行の末尾で見分けます。この最小の模型で見分けられない画面が見つかったら、端末の画面を組み立て直す部品（`@xterm/headless` など）を依存に足す案を利用者に諮ります。
 
+#### 9.5.1. 注入を待つ理由の記録
+
+attach の誤りは端末の標準エラーにしか出ず、注入を待っている理由はどこにも出ません。通知が届かないまま続いても、TUI の中のオーケストレーターからは気づけません（PJR-CYD9）。そこで attach は、監視の状態と注入を待つ理由を、既読のカーソルと同じ Git の共通ディレクトリの `specdojo/orchestrator-attach/<project-id>.json` に書きます（`src/orchestrator/attach-status.ts`）。項目と読み方は [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の `orchestrator attach` の説明を参照してください。設計で決めたことは次のとおりです。
+
+- 書くのは監視の確認の終わり、理由が変わったとき、注入したときと、30 秒ごとです。`updated_at` が古ければ attach が止まっていると分かります。attach が終わったらファイルを消します。
+- 画面の末尾は、理由が画面の見分け（`output`・`busy`・`confirm`・`unknown`）のときだけ残します。型が新しい版の画面と合わないことを、端末を見ずに確かめるためです。入力中の理由では利用者の下書きが映るため残しません。
+- ファイルは commit されず、権限は持ち主だけが読める `0600` です。書けなくても注入は止めず、案内を stderr へ 1 回だけ出します。
+
 ### 9.6. PTY
 
-`node-pty` はネイティブのモジュールのため `package.json` の `optionalDependencies` に置き、入らない環境でも `specdojo` のインストールと他のコマンドを壊さないようにしています。シグナルと終了コードの扱い、`orchestrator launch` と同じ起動へ切り替える条件は、[[specdojo:command-reference|コマンドリファレンス]] の `orchestrator attach` の説明を参照してください。
+`node-pty` はネイティブのモジュールのため `package.json` の `optionalDependencies` に置き、入らない環境でも `specdojo` のインストールと他のコマンドを壊さないようにしています。シグナルと終了コードの扱い、`orchestrator launch` と同じ起動へ切り替える条件は、[[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の `orchestrator attach` の説明を参照してください。
 
 - 端末の大きさは `SIGWINCH` と標準出力の `resize` の両方で受けます。Windows では `SIGWINCH` が限られた場面でしか届かないためです。
 - 標準入力は raw モードで PTY へそのまま渡し、PTY の出力もそのまま標準出力へ書きます。ラッパーが書き足すのは注入の 1 行だけです。Ctrl+C などのキーも TUI にそのまま届きます。
@@ -399,7 +407,7 @@ codex と opencode の承認の確認は録りが無く、公開のソースの�
 
 ### 9.9. 利用上限のリセットの後の再開
 
-合図の文面・入れない条件・オプションは [[specdojo:command-reference|コマンドリファレンス]] の `orchestrator attach` の説明を参照してください。実装は `src/orchestrator/attach-limit.ts` です。設計で決めたことは次のとおりです。
+合図の文面・入れない条件・オプションは [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の `orchestrator attach` の説明を参照してください。実装は `src/orchestrator/attach-limit.ts` です。設計で決めたことは次のとおりです。
 
 - 上限の表示は文言だけでなく置かれた場所で見分けます。会話の欄では入力欄のすぐ上にある `⎿` の行だけ、入力欄の下では標準の自動継続の行だけを読みます。`⎿` の行でも、ツールの呼び出しのすぐ下はツールの出力とみなします。
 - `⎿` の付き方は実機の録りで確かめていません。違っていれば検出されず、合図を入れない側に倒れます。

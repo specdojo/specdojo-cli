@@ -35,6 +35,7 @@ import {
   type LimitResumeOptions,
 } from "./attach-limit.js";
 import { NoticeScheduler, noticePaste } from "./attach-notify.js";
+import { AttachStatusRecorder, attachStatusPathFromCursor } from "./attach-status.js";
 import { createWatchProcess, type AttachWatchResult } from "./attach-watch.js";
 import {
   parseOrchestratorProvider,
@@ -121,6 +122,8 @@ interface AttachSignalProcess {
 /** 監視の部品の呼び出し口。`check` は書き込みをしない（カーソルの無い初回の位置だけを覚える）。 */
 export interface AttachMonitor {
   cursorPath?: string;
+  /** 監視の状態と注入を待つ理由を書くファイル（`attach-status.ts`）。省けば書かない。 */
+  statusPath?: string;
   /** TUI を起動する前に 1 回だけ出す案内の 1 行。 */
   startupNotice?: string;
   check(): AttachWatchResult | Promise<AttachWatchResult>;
@@ -255,6 +258,7 @@ export async function runOrchestratorAttach(
     const signalHandlers: Array<[NodeJS.Signals, () => void]> = [];
     let exited = false;
     let confirmedOnce = false;
+    let status: AttachStatusRecorder | undefined;
     const updateNotices: string[] = [];
     let restartPending = false;
     let restarting = false;
@@ -336,6 +340,7 @@ export async function runOrchestratorAttach(
         stopTimers();
         fetcher?.close();
         monitor?.close?.();
+        status?.close();
         for (const [name, handler] of signalHandlers) signalProcess.off(name, handler);
         terminal.stdout.off?.("resize", applyResize);
         terminal.stdin.off("data", onInput);
@@ -352,6 +357,19 @@ export async function runOrchestratorAttach(
       ? new LimitResumer(limitReader, { ...DEFAULT_LIMIT_RESUME, ...options.limitResume })
       : undefined;
     if (!monitor && !limits) return;
+    if (monitor?.statusPath) {
+      status = new AttachStatusRecorder(
+        monitor.statusPath,
+        {
+          pid: process.pid,
+          provider: options.provider,
+          patternVerifiedVersion: pattern?.verifiedVersion,
+        },
+        now(),
+        (message) =>
+          terminal.stderr.write(`${LABEL} could not write the attach status: ${message}\n`),
+      );
+    }
     let activeMonitor = monitor;
     let checking = false;
     const watch = async (): Promise<void> => {
@@ -371,6 +389,7 @@ export async function runOrchestratorAttach(
             restartPending ||= options.restartOnUpdate === true;
           }
           scheduler.observe(result, now());
+          status?.checked(now());
         }
       } catch (error) {
         if (exited) return;
@@ -378,6 +397,7 @@ export async function runOrchestratorAttach(
         fetcher?.close();
         activeMonitor.close?.();
         activeMonitor = undefined;
+        status?.watchStopped(now(), errorMessage(error));
         terminal.stderr.write(
           `${LABEL} register watch failed: ${errorMessage(error)}; notifications stopped\n`,
         );
@@ -417,10 +437,27 @@ export async function runOrchestratorAttach(
       const injection = nextInjection();
       if (!injection) {
         confirmedOnce = false;
+        // 利用上限の間に止めている通知も、待っている理由として残す。
+        const held =
+          limits?.holding() &&
+          (updateNotices.length > 0 || (activeMonitor && scheduler.due(now()) !== undefined));
+        status?.observe(
+          now(),
+          held
+            ? { kind: updateNotices.length > 0 ? "update" : "notice", reason: "limit" }
+            : undefined,
+        );
         return;
       }
-      if (!currentDetector.check(now()).idle) {
+      const kind = injection.resume ? "resume" : injection.update ? "update" : "notice";
+      const verdict = currentDetector.check(now());
+      if (!verdict.idle) {
         confirmedOnce = false;
+        status?.observe(now(), {
+          kind,
+          reason: verdict.reason,
+          screen: currentDetector.view().screen,
+        });
         return;
       }
       // 注入の直前にもう一度確かめる（続けて 2 回の確かめで待ち受けのときだけ注入する）。
@@ -436,6 +473,7 @@ export async function runOrchestratorAttach(
         return;
       }
       pty.write(noticePaste(injection.text));
+      status?.injected(now());
       if (injection.update) {
         updateNotices.shift();
       } else if (injection.resume) {
@@ -503,8 +541,10 @@ export function createRegisterChangesWatch(
   const unchecked =
     notifyMode === "requests" ? projectsWithoutUserEmail(rootDir, config, projectId) : [];
   const watch = createWatchProcess({ args: [notifyMode, projectId], execArgv });
+  const cursorPath = registerChangesCursorPath(rootDir, projectId);
   return {
-    cursorPath: registerChangesCursorPath(rootDir, projectId),
+    cursorPath,
+    statusPath: attachStatusPathFromCursor(cursorPath),
     ...(unchecked.length > 0 ? { startupNotice: missingUserEmailNotice(unchecked) } : {}),
     check: () => watch.check(),
     close: () => watch.close(),

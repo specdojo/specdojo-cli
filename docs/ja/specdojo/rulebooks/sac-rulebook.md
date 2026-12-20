@@ -4,9 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: requirement
   status: draft
-  recipe: undecided
+  recipe: specdojo:sac-recipe
   sample: specdojo:sac-sample
-  template: undecided
+  template: specdojo:sac-template
 ---
 
 # システム受入条件仕様（SAC）作成ルール
@@ -57,7 +57,7 @@ SAC は、システムを受け入れてよいかを判断する場面と、下�
 
 ## 5. 本文要件
 
-template 未整備のため、各 SAC は次の章を順に置きます。見出しは Markdown 規約に従い連番を付けます。
+各 SAC は次の章を順に置きます。見出しは Markdown 規約に従い連番を付けます。
 
 | 章                 | 必須 | 成立条件                                                                                 |
 | ------------------ | ---- | ---------------------------------------------------------------------------------------- |

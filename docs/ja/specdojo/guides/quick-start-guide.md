@@ -129,9 +129,17 @@ Your nickname [owner]: owner
 
 オーケストレーターを起動すると、`orchestrator brief` の段階 0 から project の ID と名前を聞き、`npx specdojo config init --project prj-0001 --name "LP サイト改善プロジェクト"` で設定・登録簿・人の名簿を作ります。人の名簿には保存済みのニックネームを使います。agent への委譲や開発環境は、その後の会話で必要に応じて設定します。
 
+AI に作業を任せる前には、例えば次のようにオーケストレーターが提案します。
+
+```chat
+オーケストレーター: agent の名簿と `exec-defaults.yaml` を追加するため、`npx specdojo init --exec --provider claude --project prj-0001` を実行しましょう。`exec run` が `agent nickname not found in agent-members.yaml` で止まる場合にも、この設定を確認します。
+```
+
+一般形は `npx specdojo init --exec --provider <name> --project <project-id>` です。`config scaffold --provider` は provider の設定ファイルを置きますが、agent の名簿は作りません。
+
 一括で設定する場合は、従来どおり `npx specdojo init --yes --project prj-0001 --name "LP サイト改善プロジェクト" --provider claude --exec` を使えます。`--project` または `--yes` は質問せず project を作り、`--catalog`・`--devcontainer`・`--lefthook`・`--kata-locale`・`--slidev` などの指定も使えます。
 
-Git hook を作ると、commit の前に文書の整形・検査と実行記録の認証情報の検査を、push の前に実行記録の配置の検査を流します。main への push を拒む検査は `--protect-main` を付けたときだけ足します。GitHub Actions の workflow は質問せず、`--github-actions` を付けたときだけ作ります。後から足す場合は `npx specdojo config scaffold --lefthook` と `npx specdojo config scaffold --github-actions` を使います。詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] の `config scaffold` を参照してください。
+Git hook を作ると、commit の前に文書の整形・検査と実行記録の認証情報の検査を、push の前に実行記録の配置の検査を流します。main への push を拒む検査は `--protect-main` を付けたときだけ足します。GitHub Actions の workflow は質問せず、`--github-actions` を付けたときだけ作ります。後から足す場合は `npx specdojo config scaffold --lefthook` と `npx specdojo config scaffold --github-actions` を使います。詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `config scaffold` を参照してください。
 
 初期化が完了すると、選んだ provider のオーケストレーター起動スクリプトが案内されます。次のコマンドでオーケストレーターを起動します。
 
@@ -148,12 +156,18 @@ provider に応じて `npm run orch:sonnet`、`npm run orch:sol`、`npm run orch
 ```chat
 あなた: SpecDojo の導入ができました。このプロジェクトを進めたいです。
 
-オーケストレーター: orchestrator brief は段階 0（未設定）です。project の ID と名前を教えてください。
+オーケストレーター: このリポジトリには、まだプロジェクトの初期設定がありません。プロジェクト ID は `prj-` に 4 桁以上の数字を続けた形で、お勧めは `prj-0001` です。名前は日本語の分かりやすい名前で大丈夫です。ID は記録に入るため後から変えず、名前は後から設定で変更できます。ID は `prj-0001` でよいですか？
 
-あなた: prj-0001、LP サイト改善プロジェクトです。
+あなた: はい。
+
+オーケストレーター: プロジェクトの名前を教えてください。
+
+あなた: LP サイト改善プロジェクトです。
 
 オーケストレーター: 保存済みのニックネーム owner で人の名簿と登録簿を作ります。その後、プロダクトリポジトリとブランチの設定を進めます。
 ```
+
+プロジェクト名は `.specdojo/specdojo.config.json` の project の `name` を書き換えて変更できます。名前を変更するコマンドと、ID を変更する手段はありません。
 
 #### 得られる結果と確認先
 
@@ -163,7 +177,7 @@ provider に応じて `npm run orch:sonnet`、`npm run orch:sol`、`npm run orch
 
 SpecDojo の版を上げるときは、まず `npx @specdojo/update --dry-run` で計画を確かめ、`npx @specdojo/update` で流します。道具は移行のお知らせを読み、古い版で行う段、設定の書き換え、導入、新しい版で行う段、配った写しの確かめを順に進めます。人が行う作業では止まって案内します。0.18.x 以前から上げる最初の 1 回はこの呼び方を使ってください。0.19.0 以降の `npx specdojo update` は同じ道具の最新版へ引数を渡します。
 
-版を上げずに配ったファイルだけを確かめるときは `npx specdojo update --files-only` を使います。配ったまま手を加えていない写しは `--apply-unmodified` で聞かずに更新できます。更新後は案内に従って動いているオーケストレーターなどを再起動し、`npx specdojo doctor` で残る移行を確かめてください。お知らせは `npx specdojo notice apply --project <project-id> --dry-run` で起票内容を確認してから、`--dry-run` を外して todo にできます。詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] の `update` を参照してください。
+版を上げずに配ったファイルだけを確かめるときは `npx specdojo update --files-only` を使います。配ったまま手を加えていない写しは `--apply-unmodified` で聞かずに更新できます。更新後は案内に従って動いているオーケストレーターなどを再起動し、`npx specdojo doctor` で残る移行を確かめてください。お知らせは `npx specdojo notice apply --project <project-id> --dry-run` で起票内容を確認してから、`--dry-run` を外して todo にできます。詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `update` を参照してください。
 
 #### 折りたたんだコマンドと設定差分
 

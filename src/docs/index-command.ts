@@ -20,6 +20,11 @@ import {
   syncDeliverablesReference,
 } from "./deliverables-reference-kata.js";
 import { checkTranslationStaleness, formatTranslationStaleness } from "./translation-staleness.js";
+import {
+  createFileKataMaturityLookup,
+  findImmatureKata,
+  formatKataMaturityWarning,
+} from "./kata-maturity.js";
 
 // 型の列の書き込みは index build の段に含まれるため、--check なしの実行は非推奨として案内する。
 export const KATA_COLUMN_WRITE_DEPRECATION =
@@ -79,6 +84,10 @@ export function registerIndexCommands(program: Command): void {
         const repoRoot = specdojoRootDir();
         const entries = collectDocIndexEntries(resolve(repoRoot, opts.root), repoRoot);
         const result = syncDeliverablesReference(repoRoot, entries, { write: !opts.check });
+        // ready の rulebook が ready でない型を引く組は、知らせるだけで終了コードを変えない（PJR-7W4A）。
+        for (const warning of findImmatureKata(createFileKataMaturityLookup(repoRoot, entries))) {
+          process.stderr.write(`${formatKataMaturityWarning(warning)}\n`);
+        }
         if (result.missing) {
           process.stdout.write(`Not found (skipped): ${result.path}\n`);
         } else if (opts.check && result.changed) {

@@ -49,14 +49,14 @@
 #
 # 異常時の利用者の次の手:
 # - 取引未開始（sales add / total / complete / cancel で current-tx.json がない）: 空の状態ファイルを作らず exit code 2 で停止。店番担当が sales start で始め直す。
-# - 未解決の控えがある（sales start で pending / unknown / rejected の控えがある）: 新規取引を始めず exit code 3 で停止。店主代表と DEV が data/sales/ の控えを本部受付と照合して解決する。
+# - 未解決の控えがある（sales start で pending / unknown / rejected の控えがある）: 新規取引を始めず exit code 3 で停止。店主代表（PO）と開発担当（DEV）が data/sales/ の控えを本部受付と照合して解決する。
 # - 取引の二重開始（current-tx.json が既にある）: 店番担当が sales total で既存明細を確認し、open なら続けるか取り消し、payment_requested なら店主代表が本部受付と控えを照合する。
 # - 破損・保存失敗（malformed / io_error）: ファイル削除や強制再実行を禁止し、本部受付の有無を照合してから回復手段を選ぶ。受付済みなら控えのみ回復し、未受付時のみ再登録する。
 
 x-spec-meta:
   id: specdojo:ifx-file-sample
   type: api
-  status: draft
+  status: ready
   title: 駄菓子屋きぬや 取引状態・販売実績控えファイル連携仕様
   rulebook: specdojo:ifx-file-rulebook
   based_on:

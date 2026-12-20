@@ -1,6 +1,7 @@
+import { schemaModelineRef } from "../shared/schema-modeline.js";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, sep } from "node:path";
+import { dirname, join } from "node:path";
 import { resolveRecordPath, toRecordPath } from "./record-root.js";
 import { dump } from "../shared/yaml.js";
 import { formatWithPrettier } from "../shared/markdown-format.js";
@@ -62,7 +63,6 @@ import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { buildEvidenceBaseline } from "../shared/evidence-baseline.js";
 import type { EvidenceBaseline } from "../shared/grade-result.js";
 import { repoResolverContextForProject } from "../shared/repo-resolver.js";
-import { resolveSpecdojoPath } from "../docs/template-resolution.js";
 import { findingCause, isFindingCause } from "../shared/finding-cause.js";
 import { findQuoteLine, nearestContentLine } from "../shared/finding-location.js";
 import { combineSizeFindings, documentSizeMetrics } from "./size-metrics.js";
@@ -778,12 +778,7 @@ export async function renderDoneCriteriaDetail(
   detail: GradeDoneCriteriaDetail,
   detailPath: string,
 ): Promise<string> {
-  const schemaRef = relative(
-    dirname(toRecordPath(detailPath)),
-    toRecordPath(resolveSpecdojoPath(DONE_CRITERIA_SCHEMA)),
-  )
-    .split(sep)
-    .join("/");
+  const schemaRef = schemaModelineRef(toRecordPath(detailPath), DONE_CRITERIA_SCHEMA);
   // grade の結果と同じく、commit hook の prettier と同じ中身で書く（PJR-E338）。
   const rendered = `# yaml-language-server: $schema=${schemaRef}\n${dump(detail, { lineWidth: 120, noRefs: true, quoteStyle: "double" })}`;
   return formatWithPrettier(rendered, detailPath);

@@ -5,9 +5,9 @@ specdojo:
   deliverable_type: architecture
   status: draft
   target_format: markdown
-  recipe: undecided
+  recipe: specdojo:cpd-recipe
   sample: specdojo:cpd-sample
-  template: undecided
+  template: specdojo:cpd-template
   based_on:
     - specdojo:rulebook-authoring-standard
 ---
