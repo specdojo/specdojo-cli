@@ -1,0 +1,309 @@
+---
+specdojo:
+  id: specdojo:command-reference-grade
+  type: reference
+  status: draft
+  part_of:
+    - specdojo:command-reference
+---
+
+# CLIコマンドリファレンス（grade）
+
+CLI Command Reference: Grade
+
+`grade` の用途、代表例、主要オプションを説明します。共通オプション、安定度の区分、ほかのコマンドの置き場は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照します。
+
+## 1. grade
+
+`grade` は kata（rulebook / recipe / sample / template）または成果物を、review と同じ共通 viewpoint・category rubric で継続評価します。agent に直接ファイル探索やスコア計算をさせず、plan 生成と反映を分離します。
+
+評価できるのは Markdown と YAML（`.yaml`・`.yml`）の文書です。YAML は、ルートか `x-spec-meta` に `id`・`type`・`status`・`rulebook` を持つものを評価し、持たないものは警告して飛ばします。JSON などほかの形式を `--path` で指定するとエラーにします。guide・philosophy・standard・reference は `--target deliverable` で評価します。成果物カタログに載せれば自動探索で選ばれ、`--doc-type` で種類ごとにまとめて選べます（「対象の選択」を参照）。
+
+評価結果の正本は YAML サイドカーに保存します。本リポジトリの文書は `<execution_path>/grade/results/<文書 ID>.yaml`、`project.repos` に宣言したリポジトリの文書は `<execution_path>/grade/results/<repo 名>/<文書 ID>.yaml` です。ファイル名では ID の `:` を `.` に置き換え、`<repo 名>` には `repos[].name`（`--source <repo>:<path>` と同じ名前）を使います。同じ ID の文書が別のリポジトリにあっても、保存先と前回結果の読み込みを分離します。`grade plan`、`apply`、`run` の再開、結果表示・検証・翻訳、dashboard はこの配置を使います。カタログの成果物が `<repo>:<path>` の場合も、探索した文書をそのリポジトリで読み、結果は同じリポジトリ別の保存先に記録します。`--path` も `<repo>:<path>` を受け付けます。本リポジトリの既存結果は従来の場所で読み取れます。旧配置の直下に保存されたプロダクトリポジトリの結果は自動では流用せず、再評価してリポジトリ別の結果を作成します。
+
+`grade run` は npm package から利用でき、`list` と同じ対象選択、文書ごとの plan 生成、agent 実行、marker の機械変換と `apply` を単段で実行します。成果物を `--target deliverable` で評価するには、対象 project に `catalog_path` を設定する必要があります。`viewpoints_path` 未設定時は同梱の `specdojo:pm-review-viewpoints` を使います。
+
+| コマンド     | 用途                                                  |
+| ------------ | ----------------------------------------------------- |
+| `grade list` | 選択した文書のパスを1行1件で出力し、plan は保存しない |
+| `grade run`  | 文書ごとに評価と反映を実行し、同じ run を再開する     |
+
+`grade list`・`grade run` などの対象選択は、`--path`・`--kata` を指定せずにカタログ（`--target deliverable`）または `docs/ja/specdojo/` の型（`--target kata`）から探した対象が 0 件の場合、終了コード 1 で停止します。カタログのパスが解決しない、宣言したリポジトリが手元に無いなどの設定の誤りを、評価する文書が無い成功と区別するためです。`--changed-only` などの絞り込みで 0 件になる場合は従来どおり成功です。カタログから探すときは、SpecDojo のメタ情報（frontmatter の `specdojo:`）を持たない文書（カタログに載せた `.github/instructions/*.md` など）を `grade: skipped <path>: ...` と標準エラーに出して飛ばし、残りを選びます。`--path` で明示した場合は従来どおりエラーで止まります。
+
+`--parallel <n>` は同時に評価する文書数の上限です。`--by <nickname>` を繰り返すと、指定順に worker へ評価役を割り当て、空いた worker が次の未完了文書を受け取ります。同じ nickname の繰り返しで枠数を指定できます。`--parallel` を省くと `--by` の指定数（指定がなければ 1）を使います。`--parallel` が指定数より大きい場合は評価役の並びを繰り返して割り当て、小さい場合は開始前にエラーにします。評価役未指定時は自動選択した評価役を各 worker に割り当てます。たとえば次は claude 3・codex 1・agy 1 の 5 枠です（nickname は実際の名簿に合わせます）。
+
+```bash
+specdojo grade run --target kata --run-id mixed-graders --parallel 5 \
+  --by claude-grader --by claude-grader --by claude-grader \
+  --by codex-grader --by agy-grader
+```
+
+並べるのは agent の評価です。結果・完了条件・再試行状態の反映と commit は直列に行い、project の `grade/generated/run.lock` は run 全体を保護します。別の run は引き続き busy になり、`--if-busy wait` で待てます。`.specdojo/exec-defaults.yaml` の `providers.<provider>.max_concurrency` は nickname をまたいで適用し、上限を超える worker は空き枠を待ちます。fallback の評価役にも同じ上限を適用します。たとえば agy の上限が 1 のとき、agy を 2 枠指定しても同時には 1 件だけ評価します。上限の設定を変更する必要はありません。
+
+`grade run` は、完了した文書と失敗した文書が混在すると終了コード 2、完了した文書がなく失敗した場合は 1 で終わります。agent が rate limit を返した場合は、新しい文書の評価を止め、評価中の他の文書の結果を取り込んでから終了コード 75 で止まり、同じ `--run-id` の再実行で再開します。`--fallback-by <nickname>` を指定すると、`--by`（未指定時は自動選択）の評価者が rate limit になった時点で、同じ run ID のまま、その worker の当該文書と以後の文書を代わりの評価者で続けます。他の worker の評価役は変わりません。代わりの評価者は有効な executor の member で、指定したすべての元の評価者と異なる必要があり、違反や不明な nickname はエラーです。代わりの評価者も rate limit になった場合は、新しい評価を止め、評価中の他の文書の結果を取り込んで終了コード 75 で止めます。`--kata` を指定した run は従来どおり他の文書の評価を続け、最後に 75 を返します。どの評価者が評価したかは、grade の結果の `graded_by` と run 記録（`run.json`）の文書ごとの `actor` に残ります。`exec-defaults.yaml` からの既定は引かず、明示指定のみです。`--target kata --reference-per-kind` は、各文書を同じ種別の `prj-overview-<種別>` 文書と比較します（`--reference` とは併用できません）。定期の job（`job-grade-kata`・`job-grade-deliverable`）はこの経路で評価します。
+
+次のコマンドは `grade run`・runner・job・orchestrator が部品として呼ぶ内部用のコマンドです。help の一覧には表示しませんが、呼び出しは従来どおり動きます。
+
+| コマンド                 | 用途                                                           |
+| ------------------------ | -------------------------------------------------------------- |
+| `grade plan`             | 1文書ごとに executor / reporter の評価 plan を保存する         |
+| `grade apply`            | executor の申告を GradeSubmission へ機械変換して正本を反映する |
+| `grade translation-plan` | 英語の正本の finding から日本語表示用の翻訳 plan を作る        |
+| `grade localize`         | 訳文を件別検証し、合格した finding の `message_ja` を更新する  |
+| `grade validate`         | サイドカーの内容ハッシュと finding 件数を検証する              |
+| `grade result`           | 保存済み grade result を文書のパスで表示する                   |
+| `grade state`            | 文書ごとの pipeline state を表示・記録する（`--exhausted`）    |
+
+```bash
+specdojo grade run --target kata --kind rulebook --run-id quality-check --dry-run
+specdojo grade run --target kata --path <document.md> --run-id quality-check --by <executor-nickname>
+# rate limit のときに代わりの評価者へ切り替える
+specdojo grade run --target kata --path <document.md> --run-id quality-check --by <executor-nickname> --fallback-by <fallback-nickname>
+# 型の名前の一覧を指定し、rulebook と sample の組をまとめて順に評価する
+specdojo grade run --target kata --kata pjr --kata sld --run-id kata-batch
+# 同じコマンドを再実行すると完了済み文書を飛ばし、未完了文書から再開する
+specdojo grade run --target deliverable --project prj-0001 --changed-only --run-id deliverable-check
+specdojo grade plan --target kata --changed-only --project prj-0001
+# 評価対象・参考資料・比較リファレンスを plan へ埋め込む
+specdojo grade plan --target kata --changed-only --embed-documents --project prj-0001
+specdojo grade list --target kata --changed-only --project prj-0001
+specdojo grade plan --target kata --verdict pass --min-score 96 --max-findings 1 --project prj-0001
+specdojo grade plan --target kata --ungraded --project prj-0001
+specdojo grade list --target deliverable --changed-only --project prj-0001
+specdojo grade plan --target deliverable --changed-only --project prj-0001
+# guide などのうち本文が変わったものと未評価のものを、最大 10 件評価する
+specdojo grade run --target deliverable --project prj-0001 --run-id framework-docs \
+  --doc-type guide,standard,reference,philosophy --changed-only --limit 10
+# 書き方の標準が変わった guide などを数える
+specdojo grade list --target deliverable --standard-changed --project prj-0001 | wc -l
+# 現在の rubric 以外で付けた結果が残る文書を数える
+specdojo grade list --target kata --rubric-outdated --project prj-0001 | wc -l
+# executor の最終応答の marker を GradeSubmission へ機械変換して反映する
+specdojo grade apply --target kata --path <document.md> \
+  --analysis-from <executor-output.txt> --by <executor-nickname>
+specdojo grade validate --target kata --project prj-0001
+```
+
+### 1.1. 評価の実行と再開（grade run）
+
+`grade run` の `--run-id` は必須です。選択文書と完了状況を `execution_path/grade/generated/runs/<run-id>/run.json` へ保存し、同じ引数での再実行では完了済み文書を再適用しません。選択は初回に固定するため、`--changed-only` で実行中に文書が選択から外れても再開できます。対象内容、観点、完了条件、突き合わせ先、引数が変わった場合や保存済み結果が置き換わった場合は、新しい run ID を使います。再開時は `--by` を変えずに `--parallel` だけを変更できます（評価役の指定数以上に限ります）。`--work-dir` で保存先を変更できます。`--limit` は初回の選択件数を制限します。
+
+`--isolate-pipeline-state` は、文書別の再試行状態を共有の `<execution_path>/grade/pipeline/` から run 保存先の `pipeline/` へ分離します。`--work-dir` を併用すればその配下になります。再開判定では共有 state を使わず、連続失敗回数と再試行上限も run 内だけで管理し、共有 state の更新・削除は行いません。同じ引数と run ID なら失敗段から再開し、成功後は自分の state だけを削除します。Schedule の review 前の grade はこのオプションを常に指定し、他 run の checkpoint を失敗状態の更新で変更しません。分離した状態は `grade state --exhausted` や `grade list --incomplete` の共有状態一覧には含めません。正本の評価結果と完了条件詳細の保存先、および project 単位の grade 排他制御は変わりません。
+
+`--by` を省略すると、名簿の有効な review executor を既存の priority 規則で選びます。該当しなければ旧形式の review agent を選びます。別名で指定してもサイドカーの `graded_by` と run 記録には実体名を残します。`--exec-defaults` で起動設定を引き継げます。旧 `--stage-1-executor` は `--by` の非推奨の別名です。この版では受け付け、標準エラーに `--by` への置き換え例を出します。両方を指定するとエラーで止まります。`--dry-run` は選択と actor を表示し、agent の起動とファイル更新を行いません。同一 project の grade 実行は排他制御します。
+
+`--if-busy fail|wait` は同一 project の grade が実行中の場合の動作を指定します。省略時と `fail` は即時エラー、`wait` は既存 run の lock 解放を待って実行します。待機方針は同じ run ID の再開条件に含めません。Schedule の review 前の grade は `wait` を指定します。
+
+`--commit` は、文書ごとに今回書いた結果と criteria、および完了時に削除したその文書の追跡済み pipeline JSON を同じ commit に含めます。追跡されていない JSON の削除は commit 対象になりません。評価 agent の実行後に登録簿の記帳・run の統合と同じ project の lifecycle 枠を取り、取得待ちの間に評価対象が変わっていないことを確認してから反映・commit・hook の完了まで保持します。別の文書の pipeline JSON や、ほかの stage 済み変更は commit に含めません。省略時は従来どおり作業ツリーへの反映だけです。同じ run ID の再開時にも追加でき、未 commit の結果と削除を評価し直さず記録します。hook などで commit が失敗した場合は、書いた結果と criteria を作業ツリーに残し、今回の stage を外して、同じ run ID で再開できます。生成された plan・応答や、残っている再試行 state はこの commit に含めません。`--dry-run` との併用では commit も行いません。
+
+件名は `chore(grade): record <run-id>` です。Conventional Commits の `chore` type を使うため、利用先で commitlint の標準設定（`@commitlint/config-conventional`）を使っている場合も、独自の `grade` type を追加する必要はありません。
+
+```bash
+specdojo grade run --target deliverable --project prj-0001 --path <document.md> --run-id quality-check --commit
+```
+
+### 1.2. 実行場所と中断
+
+`grade run` の実行場所は、`exec run --register` と同じく `--worktree` / `--in-place` で選びます。どちらも付けないときは `.specdojo/exec-defaults.yaml` の `run.grade_execution`（`worktree` / `in-place`）に従い、未設定時は従来どおり `in-place` です。同時指定はエラーになります。`--dry-run` は選んだ実行場所を `[dry-run] execution=<mode>` で表示し、worktree を作りません。
+
+worktree のときは、現在のブランチから `exec/<project-id>-grade-<run-id>` の worktree を `run.worktree_base` 配下に作り（同じ run ID の再開では残っている worktree を使います）、その中で評価します。`--commit` の有無にかかわらず、文書ごとの結果・criteria・pipeline の記録を worktree のブランチへ commit します。commit しないと worktree を消したときに結果が失われるためです。run の最後に、ブランチの commit を 1 件に畳んで現在のブランチへ 1 回で取り込みます。件名は `chore(grade): record <run-id> (<件数> documents)` で、本文に評価した文書の一覧（20 件を超える分は件数だけ）を書きます。現在のブランチが worktree を作った時点から進んでいなければ fast-forward、進んでいれば同じメッセージの `--no-ff` merge です。流している間、現在の作業ツリーには Git の管理外の run 記録（`run.json` など）と lock 以外を書きません。
+
+途中で止まった場合（agent の失敗・連続失敗の上限・rate limit・中断の合図）も、済んだ文書の分を取り込んでから元の終了コードで止まり、失敗した文書の pipeline の記録も同じ取り込みに含めます。取り込みの後は worktree とブランチを消し、run 記録を現在の作業ツリーに写すため、同じ `--run-id` の再実行で残りから再開できます。統合先で同じ結果が先に変わっていて取り込めない場合や、process が強制終了された場合は、取り込まずに worktree を残します。前者は残した worktree とブランチ、片付けのコマンド（`git worktree remove --force <path> && git branch -D <branch>`）を標準エラーに出して終了コード 1 で止まります。原因を解いてから同じ `--run-id` で再実行すると、残した worktree から取り込みます。
+
+`grade run` は、worktree・in-place のどちらでも、`exec stop`・SIGINT・SIGTERM を受けると新しい文書の評価を止め、評価中のすべての agent と provider の空き枠待ちを中断します。終わった評価の結果は直列に反映・統合してから終了コード 76 で止まります。残りと評価途中の文書は同じ `--run-id` の再実行で続け、完了済み文書は評価し直しません。
+
+| 合図                                     | 走っている評価                                                                      |
+| ---------------------------------------- | ----------------------------------------------------------------------------------- |
+| `exec stop --grade <run-id> --msg ...`   | 評価中の agent と空き枠待ちを中断し、完了した結果を取り込む                         |
+| `exec stop --queue <queue-id> --msg ...` | 同上。予約の列の段として流れているときに届く                                        |
+| SIGINT・SIGTERM（1 回目）                | agent の process group を止め、その文書は結果を残さず、再開のときに最初から評価する |
+| SIGINT・SIGTERM（2 回目）                | 直ちに 130・143 で終わる。取り込みの途中なら、取り込みを終えてから終わる            |
+
+- 止まった理由と済んだ文書の数は、worktree では取り込みの commit の本文（`Stopped by <理由>` と `Graded <n>, remaining <m>`）に書きます。in-place では `<execution_path>/exec/stops/<日時>-grade-<run-id>.json`（`stopped_by: grade-run`・`graded_documents`・`remaining_documents`）に残します。予約の列への指示は列の runner が記録します。
+- project 全体（`exec stop --msg`）と `--track` の指示は `exec run --auto`・`exec cycle` 向けで、`grade run` は止めません。
+
+夜の列で複数の文書を評価するときは、文書ごとに `grade run` を並べず、`--path` を繰り返して 1 回の run で流します。
+
+```bash
+specdojo grade run --target kata --worktree --run-id bps-nightly \
+  --path docs/ja/specdojo/rulebooks/bps-rulebook.md \
+  --path docs/ja/specdojo/samples/bps-sample.md
+```
+
+ネイティブ経路は `--stages 1` と機械 reporter を扱います。`--reference` と `--embed-documents` は plan に反映し、`--kind` は kata の `rulebook` / `recipe` / `sample` / `template` / `all`（既定）を選びます。失敗した文書と理由は run 記録に残し、終了コード 1 を返します。agent の出力が読み取れなかった（`$analysis` の marker の誤りなど、出力の形の崩れ）ときは、その文書だけを同じ評価者でその場で 1 回やり直します。回数は 1 回に固定で、設定はありません。やり直したことと最初の崩れの 1 行は、ログ（`grade run: retry <path> (1/1) after unreadable output from <actor>: <reason>`）と run 記録の文書ごとの `retries` に残り、最初の出力は段のディレクトリの `executor-output.attempt-1.txt` に残ります。やり直しても読み取れなければ、1 回の失敗として数えます。読み取れた出力の観点の誤り（`unknown or non-applicable viewpoint` など）、agent の失敗・時間切れ・rate limit はやり直しません。`--worktree`・`--in-place` のどちらでも同じで、`--parallel` ではその worker だけがやり直し、ほかの文書の評価は続きます。`--max-stage-failures`（既定 3）に達するまでは未完了段を再開できます。`grade run` は翻訳の段を持ちません。finding は日本語の正本で書かれるため通常は翻訳が要らず、旧結果の英語の正本が再掲された場合だけ、必要に応じて `translation-plan` / `localize` で表示用の `message_ja` を作ります。開発用シェルの実験的な 3 段構成は CLI の対象外です。
+
+### 1.3. 対象の選択
+
+宣言済み `project.repos` 配下の文書は、プロジェクトリポジトリから `../product/docs/document.md` のように指定できます。宣言外のリポジトリや symlink による範囲外への参照は拒否します。
+
+`--kata <name>` は `--target kata` 専用で、繰り返し指定できます。指定するのは型の名前（rulebook の接頭辞。`pjr`・`sld` など）で、完全に一致するものだけを選びます。途中までの文字列による前方一致はしません。指定した型ごとに、対応する rulebook と sample の組を 1 回の実行で順に評価します。`--kind` を一緒に指定すると、その種類（`rulebook` / `recipe` / `sample` / `template`）だけを評価し、`all` は 4 種類すべてを評価します。recipe と template は rulebook の frontmatter 宣言（なければ `<名前>-recipe` などのファイル名）で解決し、型に無い種類（`not-needed` など）は評価せず、標準エラーにその旨を出します。存在しない型の名前は実行前にまとめてエラーにします。1 つの型の失敗や rate limit で残りの型をスキップせず、終了時に型ごとの結果（完了・失敗・未実行）を一覧表示します。完了と失敗が混在すると終了コード 2、rate limit に当たった場合は終了コード 75 を返します。`--path` とは併用できません。
+
+`--target` は `kata` または `deliverable` です。`--path` は繰り返し指定でき、明示した文書だけを対象にします。ただし、パス要素に `generated` を含む生成文書と `trash` を含む退避済み文書は自動探索から除外し、`--path` で明示した場合も入力エラーとして拒否します。`--changed-only` は grade result サイドカーの `content_hash` と現在の成果物ファイル全体の SHA-256 を比較します。`grade apply` はサイドカーだけを更新するため、評価結果の書き込み自体で成果物が変更扱いになることはありません。
+
+`--changed-only` は、対象文書の本文が変わった文書に加えて、突き合わせ先が変わった文書も選びます。突き合わせ先は、対象文書に適用される継続評価の観点が `comparison_sources` で宣言したものです。`grade apply` は評価時点の突き合わせ先の SHA-256 をサイドカーの `source_hashes` へ記録し、`--changed-only` は記録と現在の値が 1 つでも異なる文書を選びます。宣言できる突き合わせ先と、`source_hashes` のキーは次のとおりです。
+
+| `comparison_sources` の値 | `source_hashes` のキー   | hash の対象                                           |
+| ------------------------- | ------------------------ | ----------------------------------------------------- |
+| `catalog-entry`           | `catalog-entry`          | 成果物カタログのうち対象文書自身の項目                |
+| `dependencies`            | `dependency:<local_id>`  | `depends_on` のうちカタログの評価できる成果物への依存 |
+| `schedule`                | `schedule`               | `schedule_path` 配下のファイル（`generated` を除く）  |
+| `members`                 | `members`                | `members_path` のファイル                             |
+| `roles`                   | `roles`                  | `roles_path` のファイル                               |
+| `deliverable:<local_id>`  | `deliverable:<local_id>` | 指定したカタログ成果物のファイル                      |
+
+`--changed-only` が検出しないものは次のとおりです。これらの変更で評価を更新する場合は、`--path` で対象を明示するか、フィルタなしの全件再評価を実行します。
+
+- 観点の `check` や `comparison_sources` に宣言していない文書の変更。
+- 評価に使うルーブリックや観点定義そのものの変更。rulebook の変更は `--rulebook-changed`、ルーブリックの版の変更は `--rubric-outdated` が扱います。
+- 書き方の標準（`<type>-authoring-standard.md`）の変更。guide などは `rulebook` を宣言しないため、`--rulebook-changed` も選びません。`--standard-changed` が扱います。
+- 生成物（`generated`）の変更。生成物は生成元の変更として検出します。
+
+`source_hashes` を持たないサイドカー（突き合わせ先の記録を導入する前の評価）は、突き合わせ先を宣言した観点が適用される場合に変更扱いとなり、次回の `--changed-only` で一度だけ選ばれます。
+
+`--dependency-changed` は成果物だけを対象に、`depends_on` 先の現在の内容が `source_hashes` の `dependency:<local_id>` と異なる文書を選びます。依存先の評価日時は判定に使わないため、依存先を再評価しただけでは選びません。`grade apply` は突き合わせ先の宣言に関係なく、成果物の依存先の hash を記録します。
+
+`--doc-type <type>` は成果物だけを対象に、`specdojo.type` が指定した種類の文書だけを選びます。繰り返しかカンマ区切りで複数を指定でき、`status: deprecated` の文書は選びません。ほかの選択条件と AND で組み合わせ、たとえば `--doc-type guide,standard,reference,philosophy --changed-only` は、これらの種類のうち本文が変わった文書と評価の記録のない文書を、1 件ずつ `--path` で並べずに選びます。
+
+`--standard-changed` は成果物だけを対象に、guide・philosophy・standard・reference のうち、評価の後に書き方の標準（利用リポジトリ、なければ宣言した本体のリポジトリの `docs/ja/specdojo/standards/<type>-authoring-standard.md`）の内容が変わった文書を選びます。`grade apply` はこれらの種類の文書で、評価の時点の標準の SHA-256 をサイドカーの `source_hashes` の `authoring-standard` に記録します。記録のない結果（記録を始める前の評価）は鮮度を確かめられないため、初回は変更として選びます。評価の記録のない文書、非推奨の文書、標準そのもの（自身の変更は `--changed-only` が扱います）は選びません。`--changed-only` の判定には使いません。
+
+`--rubric-outdated` は、grade result サイドカーの `rubric` が、解決済みの観点定義にある `grade_rubric.id`（既定は `grade-rubric-v3`）と異なる文書を選びます。`rubric` が空の結果は、どの版で付けたか確かめられないため旧版として選びます。サイドカーがない文書は選ばず、`--ungraded` が扱います。そのため `--ungraded` との併用は入力エラーです。版の異なる結果は category と観点の構成が違い、score を比べられません。ルーブリックを改めたときは、この条件で旧版の結果を列挙して評価し直します。`grade list --rubric-outdated` の出力行数が、旧版の結果が残る文書の件数です。観点定義に `grade_rubric.id` がない場合は入力エラーとして終了します。
+
+保存済みの判定結果では、`--verdict <pass|needs-work|fail>` で最新 verdict、`--min-score <score>` で総合 score が指定値以上、`--max-findings <count>` で全 severity の finding 合計が指定件数以下の文書に絞れます。score は 0 から 100 の整数で指定します。`--ungraded` は grade result サイドカーが存在しない文書だけ、`--incomplete` は同じ本文に対する設定済み段数の評価が未完了で連続失敗上限に達していない文書だけを選びます。`--unreviewed` は schedule タスクが割り当てられていない文書のうち、未評価または grade result サイドカーの `content_hash` が現在の内容と一致しない文書だけを選びます。複数の選択条件は AND で適用され、`--path` や `--changed-only` とも併用できます。保存済み grade を前提とする `--verdict`、`--min-score`、`--max-findings` のいずれかと `--ungraded` の併用は入力エラーです。`grade list` はこの選択規則を plan の生成や文書更新なしで利用するための機械可読な入口で、標準出力にはリポジトリ相対パスだけを辞書順で出力します。定期再評価の呼び出し側は変更済み、未評価、段未完了、旧 rubric を別々に列挙して和集合を取ります。
+
+段の到達状況は `<execution_path>/grade/pipeline/` の文書別 JSON に保存します。`stage_completed`、`stage_failed`、`stage_total`、`consecutive_failures`、`max_failures` から再開段と上限到達を判定し、`content_hash` が現在本文と異なる古い state は再開に使いません。`grade state --target <target> --project <id> --path <document>` は現在本文に有効な state を JSON で返し、`--exhausted` は上限到達文書のパスを返します。state の更新は文書単位の実行 script が担い、pipeline 完了時にファイルを削除します。
+
+### 1.4. 評価の plan と反映
+
+`grade plan` は対象ごとに executor plan と reporter plan の2ファイルを生成し、既定では `<execution_path>/grade/generated/plans/<target>/` へ保存します。`generated/` 配下は再生成可能な派生生成物の置き場で、git 管理と文書索引の対象外です。`--out <directory>` で保存先を変更できます。ファイル名は対象パスから決定され、同じ対象の再生成は同じファイルを上書きするため履歴を増やしません。executor plan は評価対象を1件だけリポジトリ相対パスで示し、Kata の `rulebook` / `recipe` / `sample` / `template` 参照と逆参照から解決した対応文書も参考資料のパスとして列挙します。評価対象の `specdojo.type` が `guide` / `philosophy` / `standard` / `reference` の場合は、利用リポジトリの `docs/ja/specdojo/standards/<type>-authoring-standard.md` を参考資料に加え、章構成・記述・Frontmatter・禁止事項の物差しとして使うよう executor に指示します。標準そのものを評価する場合は自身を加えません。利用リポジトリに標準がない場合は加えません。`--random-reference` を指定した場合は、同じ種別で `status: ready` の別文書から良い実例を1件無作為に選び、記載水準を比較するリファレンスとして記録します。Kata は同じ rulebook / recipe / sample / template 種別、成果物は同じ `specdojo.type` を候補範囲とします。実例は評価対象ではなく、`ready` も品質保証ではありません。再生成のたびに候補集合から選び直すため、同じ対象の plan でも実例だけが変わることがあります。`--random-reference` も `--reference` も指定しなければリファレンスは付けません。reporter plan は対象の固定 facts と GradeSubmission テンプレートだけを持ち、評価資料は持ちません。既定の pipeline は reporter plan を使わず、LLM reporter を明示指定して書き写しの精度を比較する場合にだけ使います。
+
+既定では対象・参考資料・実例の本文を plan に埋め込みません。`--embed-documents` を指定した場合だけ、executor plan の「埋め込み資料」へ plan 生成時点の内容を格納します。Markdown の Frontmatter は行番号の対象外として本文と分離し、本文には Frontmatter を除く1始まりの行番号を付けます。この番号は finding の `line` と同じ基準で、通常は H1 が1行目です。埋め込み部分の上限は100,000文字です。評価対象・参考資料・実例を行番号付きで描画した合計が上限を超える場合は、CLI が警告し、当該 plan だけをパス参照へフォールバックします。上限内では、executor にファイル読み取りツールと検索ツールを使わず、埋め込み資料だけで判定するよう指示します。埋め込みは plan のサイズ増加と対象更新時の陳腐化を伴うため、既定値はパス参照のままです。
+
+成果物の plan は、成果物カタログの `done_criteria` を `DC-001` から順に列挙し、条件文、担当 Role code、viewpoint を executor へ渡します。executor は各条件を `satisfied` / `unsatisfied` として score とは独立に申告し、`grade apply` はその判定と不足理由を `[DONE_CRITERIA]` ブロックからそのまま GradeSubmission の `done_criteria` へ変換します。`grade apply --target deliverable` は過不足を検証し、grade result サイドカーの要約と `<execution_path>/grade/criteria/` の詳細 YAML を同時に更新します。詳細は成果物ごとに1ファイルで、再評価では同じファイルを上書きします。
+
+再評価時は、grade result サイドカーの `findings[]` から `rule`、`severity`、`line`、`anchor`、`message` を前回の指摘として plan へ含めます。`line` と `anchor` は、記録した文を今の本文から探し直した位置です。見つからない指摘は `line` を示さず、`location: changed-after-previous-grade` と前回の時点の文（`previous_anchor`）を示します。`message` には表示用の `message_ja` があればそれを、なければ正本の `message` を示します。英語を正本にした旧記録は、日本語訳があれば日本語で示されます。agent は各指摘が現在も未解消かを確認し、未解消なら示された `message` を一字一句変えず（英語で示された場合も訳さず）、前回と同等以上の severity で今回の finding に含めます。`grade apply` は前回の正本 `message` と `message_ja` のどちらかに一致する finding を未解消と扱い、提出された severity が前回より軽ければ前回値へ戻し、対応する viewpoint level を severity 上限まで補正します。日本語で再掲された指摘はその日本語が新しい正本になり、英語の正本は再評価のたびに日本語へ移ります。前回の問題が解消され、別の軽微な問題だけが残る場合は、新しい finding の `message` に引き下げの根拠を含めます。前回の観点割り当てに判定を引きずられないよう各 viewpoint を現在の根拠から独立に評価し、前回指摘にない問題も検出します。前回の level、score、verdict や解消履歴は plan に引き継ぎません。`--target kata` では、旧い機械的な検査が `_ASSUMPTION_` まで major にした指摘（message が「未解決の `_TODO_` / `_ASSUMPTION_` が残っています。」）を前回の指摘として示しません。`vp-qe-config-validity` の機械的な検査が付けた指摘は、どの対象でも示しません。現在も残る目印は、`grade apply` の検査が改めて指摘します。適用結果は最新サイドカーへ上書きされ、成果物本文は変更しません。
+
+パス参照の executor は判定前に、plan が示す評価対象、すべての参考資料、選定された良い実例をファイル読み取りツールで全文読み、実行ログに各パスの読み取り操作を残します。埋め込みを使う executor は、plan に埋め込まれた同じ範囲だけを読みます。参考資料は成果物間整合、良い実例は章ごとの具体性・根拠の密度・過不足を比較する材料であり、どちらも評価対象にはしません。実例の表現や欠点を機械的に転用せず、rubric と viewpoint を最終的な判定基準にします。必要な資料を読み取れない場合は、内容を推測せず異常終了します。grade plan の Frontmatter と「このタスクで行うこと / 対象項目 / 進め方 / 完了手順 / 異常終了の条件」の章構成は exec plan に準拠します。`vp-qe-config-validity` の機械的な検査は、`--target deliverable` では本文の `_TODO_` / `_ASSUMPTION_` を major にしますが、`--target kata` では `_TODO_` だけを major にします。sample の標準が未確定の事項を `_ASSUMPTION_` / `_UNDECIDED_` で明示するよう求めるためです。どちらの対象でも、インラインコードとコードブロックの中の目印は記法の説明とみなし、数えません。
+
+executor plan は JSON 契約を持ちません。各 viewpoint を `[VIEWPOINT <id>]` と `[END VIEWPOINT]` で囲み、`LEVEL: <0-4>` と、必要な `FINDING <severity> line=<line>: <message>` を申告します。判定根拠と新しい finding の `message` は日本語で記述し、固有名詞・識別子・引用は原文を保ってよいとします。marker 間の根拠と検討過程は自由記述です。この軽量な申告形式により、JSON を安定して生成できない agent でも分析を完了できます。
+
+finding の `line` は、指摘の対象そのものの行です（対象の直前の行ではありません）。Markdown では Frontmatter とその直後の空行を除く本文の 1 始まり、YAML では元のファイルの 1 始まりで数えます。対象の行がない欠落の指摘は足すべき章の見出し（YAML では親のキー）の行、文書全体の指摘は H1（YAML では文書の `id`）の行を示します。
+
+`FINDING` の次の行には、対象の行から写した短い引用を `QUOTE: <引用>` で申告します。引用は任意で、ない応答も受理します。`grade apply` は引用を本文と照合し、次のとおり記録の `line` と `anchor`（その行の文）を決めます。
+
+| 引用の照合の結果           | 記録する位置                                                                  |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| 1 行だけにある             | その行。申告の `line` とずれていれば直す                                      |
+| 複数の行にある             | 申告の `line` に最も近い行                                                    |
+| 本文にない、または引用なし | 申告の `line`。引用が本文にない場合は標準エラー出力へ警告し、引用を記録しない |
+
+申告の `line` が空行・表の罫線・コードの囲みのときは、同じ章の後ろにある最も近い内容のある行、なければ手前の内容のある行（章の見出しを含む）を記録します。照合できた引用は任意の項目 `quote` に残します。`quote` のない以前の記録もそのまま読めます。
+
+`grade apply --analysis-from <executor-output>` を `--from` なしで実行すると、executor の最終応答の marker を解析して GradeSubmission を機械的に生成し、既存の GradeSubmission 検証を通してから反映します。LLM の reporter は起動しません。severity、line、引用、message、done_criteria の status と reason は申告のまま写し、level だけは severity 上限を超える場合に下方向へ補正します。書き写しの誤りや JSON の構文破損は起こりません。`--submission-out <path>` を指定すると、生成した GradeSubmission をリポジトリ内のパスへ保存します（`--dry-run` では保存しません）。判定主体は executor なので、`--by <executor-nickname>` が `.specdojo/agent-members.yaml` に存在する nickname を検証してサイドカーの `graded_by` へ記録します。
+
+executor の応答が契約を満たさない場合は、従来の忠実性検証と同じ parse と検証の条件で拒否し、理由を `$analysis` で始まるパスとともにエラーへ示します。拒否する条件は、`VIEWPOINT` / `END VIEWPOINT` / `DONE_CRITERIA` の欠落・入れ子・重複、`LEVEL` の欠落・重複・書式不正、`FINDING` の書式不正、適用されない viewpoint や viewpoint の欠落・重複、level 3 以下で finding がないこと、done_criteria の欠落・重複・未知の ID、および不足内容のない `unsatisfied` です。severity 上限だけは拒否せず level を下げます。拒否された応答は変換し直しても結果が変わらないため、再試行は executor の再実行で行います。
+
+marker 行の書式の軽微な揺れは、正規化して受理します。対象は、行頭の空白、ブロッククオート `>`、リスト記号（`-` / `*` / `+` と空白）、および marker・`LEVEL`・`FINDING`・`QUOTE`・`CAUSE`・`DC-NNN` の見出し部分を囲む `**` です。executor が Markdown として整形しても判定内容は同じであり、拒否して再実行する費用に見合わないためです。message と reason の本文は正規化せず、`**` などの装飾も含めてそのまま記録します。文中に埋もれた `FINDING` は申告とみなしません。行頭以外の位置を許すと、根拠の説明に現れた語を申告と誤認するためです。
+
+`--from <grade-result.json>` を併用すると、LLM reporter が返した JSON を executor marker と機械照合し、不一致、欠落、追加を拒否してから反映します。reporter の書き写しの精度を比較・検証するための経路です。
+
+finding の忠実性照合では、message に限り、Unicode の正準等価（NFC）、連続・前後の空白、句読点周辺の空白、および `、。！？：；`（全角の `，．` を含む）と対応する ASCII 句読点を正規化します。これは reporter が内容を保ったまま起こす表記差だけを許容する境界です。英字の大小、英数字の全角・半角、括弧・ダッシュ、単語や文の言い換えは正規化しません。severity、line、引用は常に完全一致が必要です。拒否時は、変更された severity、line、引用、正規化後も異なる message の原文をエラーへ示します。
+
+移行期間中は `--analysis-from` を省略し `--from` だけを指定する従来の1段構成も受理します。既存の保存済み plan や GradeSubmission を適用するための互換経路であり、新しく生成した plan では `--analysis-from` を指定します。旧 GradeSubmission の `graded_by` も入力互換性のため受理しますが、記録には使いません。
+
+複数対象は、指定した並列数で executor plan を処理し、executor 応答を保存してから直列に `grade apply --path <document> --analysis-from <executor-output>` 相当の処理で反映します。`grade run` がこの連携を担い、後続文書が失敗しても適用済みの grade を保持します。部品ごとに実行する場合は、`agent run` で起動した応答の保存と受け渡しを呼び出し側が担います。保存済み executor plan は `exec trial` などで同じ入力を複数 agent へ渡す用途にも利用できます。
+
+finding の任意項目 `cause` は原因を表します。成果物の grade plan は、各 finding の `QUOTE` の次の行に `CAUSE: <JSON>` を1行で申告させ、`grade apply` はその JSON を finding の `cause` へ保存します。Kata そのものの grade では申告しません。原因の共通定義は `src/shared/finding-cause.ts` の `FindingCause` と `docs/specdojo/schemas/v1/finding-cause.schema.yaml` であり、edit の記録でも再利用できます。
+
+| 原因     | `cause` の形                                                                   | 判定根拠                                                     |
+| -------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| この文書 | `{"type":"document"}`                                                          | Kata の問題箇所を示せない場合も含む                          |
+| Kata     | `{"type":"kata","kind":"recipe","location":"## 2. 深掘りの問い、3行目の引用"}` | 宣言された Kata の見出し・行・引用で原因箇所を示せる場合だけ |
+
+`kind` は `rulebook` / `recipe` / `sample` / `template` のいずれかで、`location` は空にできません。原因のない旧結果は `document` として扱います。原因は冗長さに限らず全観点で付け、score・verdict・severity による level 上限・前の指摘の引き継ぎ・日本語訳には影響しません。reporter 経由でも原因の追加・省略・変更を検査します。手入れの edit plan は、宣言された該当 Kata が原因の指摘を、成果物が評価後に変わっていない最新サイドカーから展開します。`fully-guided` の plan は原因を添えてすべての指摘を残します。運用は [[specdojo:ryu-guide]] の「型メンテナンスの進め方」を参照してください。
+
+`apply` は level 3 以下に finding を要求し、`blocker` は level 0、`major` は最大 level 2、`minor` は最大 level 3 に制限します。executor marker の機械変換では上限超過を下方向だけに補正します。手書きの GradeSubmission は補正せず検証エラーにします。category score は viewpoint score（`level × 25`）の平均、総合 score は対象種別ごとの重み付き平均です。verdict は `blocker` があれば `fail`、`major` があるか総合 score が現行 rubric の `pass_score`（`grade-rubric-v3` では 75）未満なら `needs-work`、それ以外を `pass` とします。
+
+`apply` は Markdown の文書の大きさを LLM を使わずに測り、grade result の `size_metrics` に記録します。記録するのは本文の文字数（空白・表の区切り行・finding コメントを除く）、成果物が宣言した sample との比、前回の grade の時点からの増え方、文書の運用・検証の章の割合です。前回の結果に `size_metrics` がない場合は増え方を記録しません。指標が `grade_rubric.size_limits` の上限を超えると `vp-arc-conciseness` に finding を付けます。executor が同じ観点で削れる箇所を minor 以上の finding で示さなかった場合、指標の finding は note になり減点しません。`size_metrics` を持たない旧い結果もそのまま読み込めます。
+
+### 1.5. npm package で 1 文書を評価する
+
+通常は `grade run --path <document.md>` で評価します。この節は、内部用のコマンドを部品として組み合わせる場合の手順です。部品だけで 1 文書を評価する最小手順は、plan の生成、executor agent の実行、marker の反映です。先に `.specdojo/agent-members.yaml` と agent の実行設定を用意してください。`grade plan` の出力に表示された executor plan のパスを `<executor-plan.md>` に指定し、同じ executor nickname を `agent run` と `grade apply` の `--by` に渡します。
+
+```bash
+# 1. 1 文書だけを対象に executor plan を生成する
+npx specdojo grade plan --target deliverable --project <project-id> \
+  --path <document.md>
+
+# 2. 表示された executor plan を agent に渡し、marker を含む最終応答を保存する
+npx specdojo agent run --project <project-id> --plan <executor-plan.md> \
+  --by <executor-nickname> --out <executor-output.txt>
+
+# 3. marker を GradeSubmission へ機械変換して grade result に反映する
+npx specdojo grade apply --target deliverable --project <project-id> \
+  --path <document.md> --analysis-from <executor-output.txt> \
+  --by <executor-nickname>
+
+# 4. 保存結果の内容ハッシュと finding 件数を検証する
+npx specdojo grade validate --target deliverable --project <project-id>
+```
+
+成果物を扱うこの例では project の `catalog_path` が必要です。Kata を評価する場合は、各コマンドの `--target deliverable` を `--target kata` に置き換えます。複数文書の列挙、再試行、翻訳、途中状態の管理は利用者側で組み合わせる必要があります。
+
+### 1.6. SpecDojo 本体リポジトリの文書単位 grade pipeline
+
+この節は npm package の利用手順ではなく、SpecDojo 本体リポジトリを保守する開発者向けです。`tools/grade/run-per-document.sh` は npm package の `files` に含まれないため、公開物の利用者は実行できません。本体リポジトリで文書ごとに grade pipeline を実行する場合は、リポジトリルートからこのスクリプトを実行します。既定の `--stages 1` は codex 単段、`--stages 3` は互換用の従来構成です。`--target kata` では `--kind` に `rulebook` / `recipe` / `sample` / `template` のいずれか、または `all` を指定します。`--target deliverable` では成果物カタログの成果物を対象にし、`--kind` は使いません。`--path` を繰り返すと明示した文書だけを処理できます。`--embed-documents` を指定すると、各段の `grade plan` に同名のオプションを渡します。選択値は Run state に保存するため、同じ `run-id` の再開時に切り替えることはできません。`--changed-only`、`--dependency-changed`、`--rulebook-changed`、`--unreviewed`、`--ungraded`、`--incomplete`、`--rubric-outdated` は `grade list` の選択結果を利用し、複数指定時は各結果の和集合を処理します。いずれも指定しない場合だけ、対象範囲の全件を処理します。既定 target は `kata`、既定 kind は `rulebook` です。
+
+```bash
+# 対象と agent / reference の確認だけを行う
+tools/grade/run-per-document.sh --run-id 20260901-rulebooks --limit 3 --dry-run
+
+# rulebook を codex 単段で評価する。同じ run-id で再実行すると中断箇所から再開する
+tools/grade/run-per-document.sh --run-id 20260901-rulebooks --stages 1 --kind rulebook
+
+# 評価対象と参考資料を plan に埋め込み、埋め込み資料だけで評価する
+tools/grade/run-per-document.sh --run-id 20261004-embedded --stages 1 --kind rulebook \
+  --embed-documents
+
+# 変更済み、未評価、段未完了、または旧 rubric の4種別を最大15件再評価する
+tools/grade/run-per-document.sh --run-id 20260908-recheck --kind all \
+  --stages 1 --changed-only --ungraded --incomplete --rubric-outdated --limit 15
+
+# 変更済み、未評価、段未完了、または旧 rubric の成果物を最大10件再評価する
+tools/grade/run-per-document.sh --run-id 20260912-deliverables --target deliverable \
+  --stages 1 --changed-only --ungraded --incomplete --rubric-outdated --limit 10
+
+# 旧 rubric で評価された成果物を最大10件評価し直す
+tools/grade/run-per-document.sh --run-id 20260928-rubric-v2 --target deliverable \
+  --stages 1 --rubric-outdated --limit 10
+```
+
+`--stages 1` では stage 1 の既定を `codex-expert-executor` / 機械変換（`machine`）/ リファレンスなしとし、stage 2・3は実行しません。定期実行する `job-grade-kata` と `job-grade-deliverable` はこのスクリプトではなく `grade run` を使います。
+
+reporter の既定はすべての段で `machine` です。`machine` の段は reporter agent を起動せず、`grade apply --analysis-from <executor-output> --submission-out <grade-submission.json>` で executor の marker を変換して反映します。finding の severity が許す level 上限を executor の申告が超えた場合は、機械変換が level を上限まで下げ、補正前後を grade result の `level_corrections` に記録します。`grade apply` が応答を拒否した場合は、拒否された応答を `executor-output.rejected.txt`、理由を `apply-rejection.log` として段のディレクトリへ残し、executor を1回だけ再実行して変換し直します。`--stage-<n>-reporter <nickname>` で agent の nickname を指定した段だけ、従来どおり LLM reporter を起動して `--from` の忠実性照合を行い、拒否時は reporter を1回だけ再実行します。LLM reporter は書き写しの精度を比較する用途に限ります。
+
+正本の grade result を保存した後、script は `grade translation-plan` で英語 finding の文だけからなる配列を作ります。finding は日本語の正本で書かれるため、英語 finding は旧結果から再掲された英語の正本などに限られます。0件なら翻訳の段（翻訳 agent と `grade localize`）を流しません。1件以上ある場合だけ既定の `gemma26-translator`（`--translation-by` で変更可）へ渡します。plan は、同じ件数・同じ順序の訳文だけの JSON 文字列配列を返し、元のインラインコードを一字一句変えず、元にないインラインコードやバッククォートを加えないよう求めます。インラインコード以外の英語の語句は、固有名詞・識別子を除いて日本語へ訳します。
+
+`grade localize` は件数が一致しなければ全項目を不合格とします。件数が一致する場合は、各要素が空でない文字列であること、平仮名または片仮名を含むこと、元の文と訳文のインラインコードの多重集合が一致することを検証し、合格項目だけを `message_ja` へ反映します。元のインラインコードが欠けた項目は `missing-inline-code`、元にないインラインコードが増えた項目は `extra-inline-code` で不合格にします。必須の `--rejections-out <path>` には、不合格項目の 0 始まりの `translation_index`、finding ID、理由を JSON で出力します。script はこの index ごとに `grade translation-plan --translation-index <index>` と `grade localize --translation-index <index>` を使って1回だけ再翻訳し、再び不合格なら正本の `message` を表示用にも保存します。翻訳 agent や JSON の失敗も同じフォールバックに入り、翻訳段階は viewpoint、level、severity、line、score、verdict を変更しません。
+
+互換用の `--stages 3` では、各段の executor と reporter を個別に指定できます。1段目の比較リファレンスは `--kind` に応じて `docs/ja/specdojo/<種別ディレクトリ>/prj-overview-<kind>.md` を既定とします。たとえば `--kind recipe` では `docs/ja/specdojo/recipes/prj-overview-recipe.md` です。対応する既定文書が存在しない場合は警告し、1段目もリファレンスなしで続行します。`--stage-1-reference` の明示指定は既定値より優先しますが、選択した種別のディレクトリにある `prj-overview` 系 Markdown だけを受理し、異なる種別や `none` は入力エラーとします。2段目はリファレンスなし、3段目は `codex-expert-executor` によるリファレンスなしの確認が既定です。2段目が `pass`、score 96以上、finding 1件以下の3条件をすべて満たす場合だけ3段目を実行します。解決した構成は `--dry-run` の `stage=<n>` 行で確認できます。
+
+Run 内の実行 state は既定で `logs/grade/runs/per-document/<run-id>/documents/` に文書・段ごとに保存し、保存先を変える場合は `--work-dir` で指定します。初回に選択した文書は同じ Run の `selection.txt` へ固定し、再開時に grade の更新で選択結果が変わっても、未完了の段を同じ対象で継続します。Run をまたぐ到達状況は前述の文書別 JSON に保存し、新しい Run は `stage_failed`、または `stage_completed + 1` から再開します。保存済み state の `stage_total` が今回の段数と異なる場合は、古い評価を完了済みへ移行せず state を削除し、現在の構成で1段目から再評価します。`content_hash` が現在本文と異なる state は `grade state` が返さないため、このリセット処理の対象になりません。`logs/` へ plan を置くのは、段ごとの plan が同じ文書 ID を持ち、`docs/` 配下では `index build` が重複 ID で失敗するためです。agent が rate limit を返した場合は終了コード75で中断し、その段を失敗回数には数えません。同じ引数と `--run-id` で再実行すると、完了済みの段を再適用せず未完了の段から続行します。設定が保存済み Run state と異なる場合は、別条件の結果を混在させず、新しい `--run-id` を要求します。
+
+正常終了では、選択件数と訪問件数を照合した後に `grade pipeline complete:` の集計行を出します。集計行へ到達しない終了は、rate limit、signal、失敗したコマンド、処理中の文書、未着手文書を標準エラーへ出し、0以外で終了します。出力を `tail` などへパイプする場合、パイプの既定終了コードは末尾コマンドのものになるため、Bash の `pipefail` と `PIPESTATUS` で grade 側の終了コードを保存してください。
+
+```bash
+set -o pipefail
+tools/grade/run-per-document.sh --run-id 20260901-rulebooks --kind rulebook | tail -20
+grade_status=${PIPESTATUS[0]}
+exit "$grade_status"
+```
+
+各段の status、所要秒数、verdict、score、finding 件数、executor、reporter、reference、連続失敗回数は同ディレクトリの `results.tsv` で確認できます。通常の agent / apply 失敗はその段で文書処理を止め、成功済みの前段を残して次回同じ段から再試行します。既定の連続失敗上限は3回で、`--max-stage-failures` で変更できます。上限到達文書は処理対象から外れますが、`retry_exhausted` 行として `results.tsv` に含め、reporter が人手対応を促せるようにします。
+
+## 2. 関連ガイド
+
+| 詳細                     | 参照先                                                    |
+| ------------------------ | --------------------------------------------------------- |
+| exec運用（経路の選び方） | [exec運用ガイド](../guides/exec-operation-guide.md)       |
+| routine運用              | [routine運用ガイド](../guides/routine-operation-guide.md) |
+| エージェント設定         | [exec設定ガイド](../guides/exec-config-guide.md)          |

@@ -362,7 +362,7 @@ node node_modules/specdojo/dist/migrations/migrate-records.js --dry-run
 
 #### 2.4.7. リポジトリを分けるときのカタログと grade の結果
 
-リポジトリを分ける日は、版を上げる移行とは別に、カタログのプロダクト文書のパスと grade の結果の置き場を `catalog rewrite-repo-paths` で一度に直します（PJR-8FC9）。`repos` の宣言、`--map` の書き方、`--dry-run` の見方、対象外の記録は [[specdojo:command-reference|CLIコマンドリファレンス]] の「catalog / deliverable」を参照してください。流した後は、`specdojo catalog validate --project <project-id>` が通ることを確かめてから commit します。
+リポジトリを分ける日は、版を上げる移行とは別に、カタログのプロダクト文書のパスと grade の結果の置き場を `catalog rewrite-repo-paths` で一度に直します（PJR-8FC9）。`repos` の宣言、`--map` の書き方、`--dry-run` の見方、対象外の記録は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の「catalog / deliverable」を参照してください。流した後は、`specdojo catalog validate --project <project-id>` が通ることを確かめてから commit します。
 
 ### 2.5. deliverable指定の解決
 
@@ -451,7 +451,7 @@ exec のテンプレート（`docs/ja/specdojo/exec-templates/`）と言語共�
 
 human の確定手順は [[specdojo:exec-human-finalize-recipe|Human Finalize 実行レシピ]]、共通規約は [[specdojo:exec-human-finalize-standard|Human Finalize 実行標準]]を正本とし、human result から参照します。
 
-register のカタログなしの成果物 plan は、個票の `target_path`・`target_rulebook` または既存文書の索引と frontmatter から対象を解決します。カタログの `done_criteria` がないことを明記し、個票の完了条件と rulebook を使います。`bootstrap` は未作成 kata の ID・パスと参照宣言の指示、`finalize`・`bootstrap-finalize` は既存成果物の確認チェック表と確定対象を plan に載せます。実 agent は `status: ready` への昇格を行いません。対象と起票の条件は [[specdojo:command-reference]] を参照してください。
+register のカタログなしの成果物 plan は、個票の `target_path`・`target_rulebook` または既存文書の索引と frontmatter から対象を解決します。カタログの `done_criteria` がないことを明記し、個票の完了条件と rulebook を使います。`bootstrap` は未作成 kata の ID・パスと参照宣言の指示、`finalize`・`bootstrap-finalize` は既存成果物の確認チェック表と確定対象を plan に載せます。実 agent は `status: ready` への昇格を行いません。対象と起票の条件は [[specdojo:command-reference-register]] を参照してください。
 
 `approach: retrofit` では、対象成果物の DCT エントリに宣言された `evidence_refs` を edit / review plan の「実装エビデンス」へ展開します。カタログ経由で `evidence_refs` がない場合は plan 生成をエラーにします。カタログなしでは実装の調査パスを個票に明記して調査入力とします。実装エビデンスは調査入力であり、frontmatter の `targets` には追加しません。実行者は実際に参照したパス、抽出した現在動作、成果物との一致・乖離、未確認範囲を result に記録します。
 

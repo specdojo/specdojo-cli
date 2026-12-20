@@ -219,7 +219,7 @@ register からの `draft`・`fully-guided`・`condense`・`recipe-guided`・`fr
 - `bootstrap` は型の不足を許容し、新規 rulebook ID と設定の `kata_authority` から未作成の型候補を plan に展開し、作成した rulebook を成果物の `specdojo.rulebook` に記入します。
 - `finalize` と `bootstrap-finalize` は既存文書だけを対象とし、個票の完了条件をチェック表にして、前者は成果物、後者は成果物と frontmatter から辿る型一式を人が確定します。
 
-起票例は [[specdojo:quick-start-guide|Quick Start ガイド]]、指定オプション・保存項目・検証と解決の規則は [[specdojo:command-reference|CLIコマンドリファレンス]] の `register` を参照してください。
+起票例は [[specdojo:quick-start-guide|Quick Start ガイド]]、指定オプション・保存項目・検証と解決の規則は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の `register` を参照してください。
 
 ## 3. 型メンテナンスの進め方
 
@@ -229,7 +229,7 @@ register からの `draft`・`fully-guided`・`condense`・`recipe-guided`・`fr
 
 メンテナンスのタスクでは、対象の型を「見直す対象」として扱い、複数の成果物・review result・対象領域の慣行を根拠に妥当性を見直します。対象の型に finding がある場合は、finding の message と同じ viewpoint の判定根拠から指摘の根拠となる規範を特定し、紐づく rulebook / recipe / sample / template や執筆標準も必要な根拠として読みます。たとえば rulebook との構成不整合を指摘する finding では、成果物の有無にかかわらず rulebook を正として照合します。
 
-手入れの edit plan は、対象の型自身の指摘に加え、`成果物から届いた Kata が原因の finding` 節に、rulebook 宣言からその型を辿れる成果物の指摘を取り込みます。成果物の grade が finding に付けた原因 `cause`（形式と付与条件は [[specdojo:command-reference|CLIコマンドリファレンス]] の `grade` を参照）のうち、対象の種類と一致する型原因（`kata`）だけを選び、現在の成果物ハッシュと一致する最新サイドカーから、成果物・行・観点・内容・型の箇所を 1 件ずつ載せます。`document` の指摘と、成果物が評価後に変わった古い指摘は取り込みません。`fully-guided` の磨き込み plan は、型が原因でも成果物側の修正が必要なため、全指摘を原因付きで載せます。
+手入れの edit plan は、対象の型自身の指摘に加え、`成果物から届いた Kata が原因の finding` 節に、rulebook 宣言からその型を辿れる成果物の指摘を取り込みます。成果物の grade が finding に付けた原因 `cause`（形式と付与条件は [[specdojo:command-reference-grade|CLIコマンドリファレンス（grade）]] の `grade` を参照）のうち、対象の種類と一致する型原因（`kata`）だけを選び、現在の成果物ハッシュと一致する最新サイドカーから、成果物・行・観点・内容・型の箇所を 1 件ずつ載せます。`document` の指摘と、成果物が評価後に変わった古い指摘は取り込みません。`fully-guided` の磨き込み plan は、型が原因でも成果物側の修正が必要なため、全指摘を原因付きで載せます。
 
 同じ節には、宣言済みの型が原因の `condense` の記録も取り込みます。成果物ごとに最新の完了済み result を選び、空の記録で古い記録が復活しないようにします。出どころを `source=grade` / `source=condense` で区別し、`condense` は result ID と修正前の場所・種類・直し方・理由・型の箇所を示します。`document` の記録は取り込みません。記録形式は [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] を参照してください。
 
