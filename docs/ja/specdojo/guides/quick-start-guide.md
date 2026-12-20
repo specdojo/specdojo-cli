@@ -129,6 +129,14 @@ Your nickname [owner]: owner
 
 オーケストレーターを起動すると、`orchestrator brief` の段階 0 から project の ID と名前を聞き、`npx specdojo config init --project prj-0001 --name "LP サイト改善プロジェクト"` で設定・登録簿・人の名簿を作ります。人の名簿には保存済みのニックネームを使います。agent への委譲や開発環境は、その後の会話で必要に応じて設定します。
 
+AI に作業を任せる前には、例えば次のようにオーケストレーターが提案します。
+
+```chat
+オーケストレーター: agent の名簿と `exec-defaults.yaml` を追加するため、`npx specdojo init --exec --provider claude --project prj-0001` を実行しましょう。`exec run` が `agent nickname not found in agent-members.yaml` で止まる場合にも、この設定を確認します。
+```
+
+一般形は `npx specdojo init --exec --provider <name> --project <project-id>` です。`config scaffold --provider` は provider の設定ファイルを置きますが、agent の名簿は作りません。
+
 一括で設定する場合は、従来どおり `npx specdojo init --yes --project prj-0001 --name "LP サイト改善プロジェクト" --provider claude --exec` を使えます。`--project` または `--yes` は質問せず project を作り、`--catalog`・`--devcontainer`・`--lefthook`・`--kata-locale`・`--slidev` などの指定も使えます。
 
 Git hook を作ると、commit の前に文書の整形・検査と実行記録の認証情報の検査を、push の前に実行記録の配置の検査を流します。main への push を拒む検査は `--protect-main` を付けたときだけ足します。GitHub Actions の workflow は質問せず、`--github-actions` を付けたときだけ作ります。後から足す場合は `npx specdojo config scaffold --lefthook` と `npx specdojo config scaffold --github-actions` を使います。詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `config scaffold` を参照してください。
