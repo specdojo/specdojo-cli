@@ -901,7 +901,7 @@ specdojo register add \
 
 - 成果物を対象に `rulebook-maintenance` などの kata 保守 approach を指定した場合、または kata 文書を対象に `fully-guided` などの成果物作成 approach を指定した場合は、種別の不一致として拒否されます。
 - 対象が次の条件で解決できない場合もエラーになります。
-  - 成果物: カタログを設定した project では、カタログで解決します。カタログにない文書には `--target-path` と `--target-rulebook` の両方が必要です。カタログのない project では、既存文書は文書索引と frontmatter から解決し、新規文書には同じ 2 つの指定が必要です。カタログなしで使える approach などの詳細は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register」を参照してください。
+  - 成果物: カタログを設定した project では、カタログで解決します。カタログにない文書には `--target-path` と `--target-rulebook` の両方が必要です。カタログのない project では、既存文書は文書索引と frontmatter から解決し、新規文書には同じ 2 つの指定が必要です。カタログなしで使える approach などの詳細は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register add」を参照してください。
   - 既存の kata（`*-maintenance`）: 文書索引で解決します。
   - 新しい kata（`*-authoring`）: 未作成の ID を受け付けます。既存の ID を指定した場合と、`--source` の手本が見つからない場合はエラーになります。
 - `approach` を指定しながら `--target` が省略されている場合や、複数件指定されている場合もエラーになります。
