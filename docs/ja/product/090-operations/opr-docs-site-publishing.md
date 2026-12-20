@@ -187,6 +187,10 @@ projects.specdojo.org は、`SPECDOJO_DOCS_SCOPE` を持つ `@specdojo/docs-site
 - 組み立てを前の状態に戻す（オーケストレーター）: 直前に通った commit・タグで手動で実行する。docs.specdojo.org の stable はタグで決まるため、`gh workflow run deploy.yml --repo specdojo/specdojo-cli` を流し直す。projects.specdojo.org は統合ブランチの先頭を組み立てるため、原因の commit を `git revert` で戻す変更を入れて push する（利用者の承認を得る）。
 - 公開そのものを止める: 「障害対応手順」の「公開を止める」。
 
+### 8.8. schema の公開とリリース
+
+npm の公開と同じリリース作業で、同じタグの文書サイトの stable を公開する。ビルドの `schemas/v1/` に schema 一式（相対 `$ref` の参照先を含む）があることを確認し、公開後に `https://docs.specdojo.org/schemas/v1/pm-members.schema.yaml` が取得できることを確かめる。next には schema を公開しない。公開の操作は利用者が行う。
+
 ## 9. アカウント付与・剥奪手順
 
 本書の範囲外。2 つのサイトは閲覧の認証を持たず、閲覧の認証は PJR-PST5 で扱う。GitHub の設定の権限は organization の権限の運用に従う。

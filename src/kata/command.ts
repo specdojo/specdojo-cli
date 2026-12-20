@@ -1,4 +1,12 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import { rewriteSchemaModeline } from "../shared/schema-modeline.js";
+import {
+  writeFileSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+} from "node:fs";
 import { basename, dirname, extname, join, relative, resolve } from "node:path";
 import { type Command, Option } from "commander";
 import { warnDeprecated } from "../shared/deprecation.js";
@@ -524,7 +532,13 @@ function copyBundledResource(
 
   if (action !== "skip" && !options.dryRun) {
     mkdirSync(dirname(resource.destinationPath), { recursive: true });
-    copyFileSync(resource.sourcePath, resource.destinationPath);
+    if (/\.ya?ml$/.test(resource.destinationPath)) {
+      writeFileSync(
+        resource.destinationPath,
+        rewriteSchemaModeline(readFileSync(resource.sourcePath, "utf8"), resource.destinationPath),
+        "utf8",
+      );
+    } else copyFileSync(resource.sourcePath, resource.destinationPath);
   }
   return {
     id: resource.id,

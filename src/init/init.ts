@@ -1,3 +1,4 @@
+import { rewriteSchemaModeline, schemaModelineRef } from "../shared/schema-modeline.js";
 import { createInterface } from "node:readline/promises";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -467,7 +468,20 @@ function writeNewFile(
     return true;
   }
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, content, "utf8");
+  const schemaNames: Record<string, string> = {
+    "agent-members.yaml": "agent-members",
+    "exec-defaults.yaml": "exec-defaults",
+    "pm-members.yaml": "pm-members",
+    "pm-roles.yaml": "pm-roles",
+  };
+  const schemaName = schemaNames[relPath.split("/").at(-1)!];
+  if (schemaName && !content.includes("yaml-language-server:"))
+    content = `# yaml-language-server: $schema=${schemaModelineRef(path, `docs/specdojo/schemas/v1/${schemaName}.schema.yaml`)}\n${content}`;
+  writeFileSync(
+    path,
+    /\.ya?ml$/.test(path) ? rewriteSchemaModeline(content, path) : content,
+    "utf8",
+  );
   process.stdout.write(`Created: ${relPath}\n`);
   return true;
 }

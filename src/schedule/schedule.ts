@@ -1,5 +1,6 @@
+import { schemaModelineRef } from "../shared/schema-modeline.js";
 import { type Command } from "commander";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { join, resolve } from "node:path";
 import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { dump } from "../shared/yaml.js";
 import {
@@ -22,7 +23,6 @@ import {
   type GeneratedTask,
 } from "./build.js";
 import { readYaml } from "../shared/fs.js";
-import { resolveSpecdojoPath } from "../docs/template-resolution.js";
 import { generateStrategy, writeStrategyFile } from "./strategy-generate.js";
 import { buildScheduleIndex } from "../shared/schedule-index.js";
 import { legacyScheduleTaskId, scheduleTaskKey } from "../shared/schedule-task-id.js";
@@ -171,9 +171,7 @@ const MILESTONES_SCHEMA = "docs/specdojo/schemas/v1/sch-milestones.schema.yaml";
  * 解決するため、yaml.dump の結果だけを書き出すと再生成のたびに検証対象から外れる。
  */
 export function withSchemaModeline(outFile: string, schemaPath: string, body: string): string {
-  const schemaRef = relative(dirname(outFile), resolveSpecdojoPath(schemaPath))
-    .split(sep)
-    .join("/");
+  const schemaRef = schemaModelineRef(outFile, schemaPath);
   return `# yaml-language-server: $schema=${schemaRef}\n${body}`;
 }
 

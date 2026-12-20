@@ -958,7 +958,7 @@ describe("runDevcontainerScaffold", () => {
       "editor.formatOnSave": true,
     });
     expect(json.customizations.vscode.settings["yaml.schemas"]).toHaveProperty(
-      "./docs/specdojo/schemas/v1/exec-defaults.schema.yaml",
+      "https://docs.specdojo.org/schemas/v1/exec-defaults.schema.yaml",
       ".specdojo/exec-defaults.yaml",
     );
 
