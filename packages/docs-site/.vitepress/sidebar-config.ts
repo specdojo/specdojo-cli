@@ -39,6 +39,51 @@ const group = (text: string, items: SidebarItem[], collapsed = true): SidebarIte
   items,
 });
 
+// 通しの例の sample は、型ごとの場所から外して「サンプル」の先頭の群にまとめる。
+const SCENARIO_SAMPLE_PREFIXES = ["kinuya-accounting-"];
+const isScenarioSample = (item: SidebarItem): boolean =>
+  SCENARIO_SAMPLE_PREFIXES.some((prefix) => item.link?.includes(`/samples/${prefix}`) ?? false);
+const withoutScenarioSamples = (items: SidebarItem[]): SidebarItem[] =>
+  items.flatMap((item) => {
+    if (isScenarioSample(item)) return [];
+    if (!item.items) return [item];
+    const children = withoutScenarioSamples(item.items);
+    return children.length || item.link ? [{ ...item, items: children }] : [];
+  });
+const scenarioSamples = (): SidebarItem[] => [
+  group("通しの例: きぬやの会計", [
+    sample("概要", "kinuya-accounting-prj-overview-sample"),
+    sample("スコープ", "kinuya-accounting-prj-scope-sample"),
+    sample(
+      "成功基準と受入条件",
+      "kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample",
+    ),
+    sample("CDFD（全体概要）", "kinuya-accounting-cdfd-overview-sample"),
+    sample("CDFD（会計）", "kinuya-accounting-cdfd-sample"),
+    group("日次仕訳", [
+      sample("業務ルール", "kinuya-accounting-br-daily-sample"),
+      sample("業務プロセス", "kinuya-accounting-bps-daily-sample"),
+      sample("業務イベント", "kinuya-accounting-bes-daily-sample"),
+    ]),
+    group("月次締め", [
+      sample("業務ルール", "kinuya-accounting-br-monthly-sample"),
+      sample("業務プロセス", "kinuya-accounting-bps-monthly-sample"),
+      sample("業務イベント", "kinuya-accounting-bes-monthly-sample"),
+    ]),
+    group("年度決算", [
+      sample("業務ルール", "kinuya-accounting-br-annual-sample"),
+      sample("業務プロセス", "kinuya-accounting-bps-annual-sample"),
+      sample("業務イベント", "kinuya-accounting-bes-annual-sample"),
+    ]),
+    group("税理士向け月次出力", [
+      sample("業務ルール", "kinuya-accounting-br-export-sample"),
+      sample("業務プロセス", "kinuya-accounting-bps-export-sample"),
+      sample("業務イベント", "kinuya-accounting-bes-export-sample"),
+    ]),
+    sample("業務受入条件", "kinuya-accounting-bac-sample"),
+  ]),
+];
+
 // サイドバーの表示名は対象ページの H1 に揃える。guide と philosophy はグループ配下で
 // 種別が自明なため接尾辞（「ガイド」「の考え方」）を落とし、reference は H1 をそのまま使う。
 // クリック前後でタイトルが変わらないようにするため、H1 を変更したらここも合わせて更新する。
@@ -69,37 +114,6 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
             guide("型の構成", "practice-system-composition-guide"),
             guide("型の活用", "kata-guide"),
             guide("レビュー", "review-guide"),
-            group("通しの例: きぬやの会計", [
-              sample("概要", "kinuya-accounting-prj-overview-sample"),
-              sample("スコープ", "kinuya-accounting-prj-scope-sample"),
-              sample(
-                "成功基準と受入条件",
-                "kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample",
-              ),
-              sample("CDFD（全体概要）", "kinuya-accounting-cdfd-overview-sample"),
-              sample("CDFD（会計）", "kinuya-accounting-cdfd-sample"),
-              group("日次仕訳", [
-                sample("業務ルール", "kinuya-accounting-br-daily-sample"),
-                sample("業務プロセス", "kinuya-accounting-bps-daily-sample"),
-                sample("業務イベント", "kinuya-accounting-bes-daily-sample"),
-              ]),
-              group("月次締め", [
-                sample("業務ルール", "kinuya-accounting-br-monthly-sample"),
-                sample("業務プロセス", "kinuya-accounting-bps-monthly-sample"),
-                sample("業務イベント", "kinuya-accounting-bes-monthly-sample"),
-              ]),
-              group("年度決算", [
-                sample("業務ルール", "kinuya-accounting-br-annual-sample"),
-                sample("業務プロセス", "kinuya-accounting-bps-annual-sample"),
-                sample("業務イベント", "kinuya-accounting-bes-annual-sample"),
-              ]),
-              group("税理士向け月次出力", [
-                sample("業務ルール", "kinuya-accounting-br-export-sample"),
-                sample("業務プロセス", "kinuya-accounting-bps-export-sample"),
-                sample("業務イベント", "kinuya-accounting-bes-export-sample"),
-              ]),
-              sample("業務受入条件", "kinuya-accounting-bac-sample"),
-            ]),
           ],
           false,
         ),
@@ -181,7 +195,11 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
       ],
     },
     { text: "レシピ", collapsed: true, items: kata.recipes },
-    { text: "サンプル", collapsed: true, items: kata.samples },
+    {
+      text: "サンプル",
+      collapsed: true,
+      items: [...scenarioSamples(), ...withoutScenarioSamples(kata.samples)],
+    },
     { text: "テンプレート", collapsed: true, items: kata.templates },
     {
       text: "標準",
