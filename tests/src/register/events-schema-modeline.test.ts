@@ -53,18 +53,11 @@ describe("registerEventsSchemaModeline", () => {
     expect(existsSync(target)).toBe(true);
   });
 
-  it("points at node_modules/specdojo in an installed repository", () => {
-    const { root, eventPath } = makeRepo("installed");
-    const target = schemaOf(registerEventsSchemaModeline(eventPath), eventPath);
-    expect(target).toBe(join(root, "node_modules/specdojo", SCHEMA));
-    expect(existsSync(target)).toBe(true);
-  });
-
-  it("keeps the node_modules path when it is a symlink", () => {
-    const { root, eventPath } = makeRepo("linked");
-    const modeline = registerEventsSchemaModeline(eventPath);
-    expect(modeline).toContain("node_modules/specdojo/docs/specdojo");
-    expect(schemaOf(modeline, eventPath)).toBe(join(root, "node_modules/specdojo", SCHEMA));
+  it.each(["installed", "linked"] as const)("uses the public URL in a %s repository", (kind) => {
+    const { eventPath } = makeRepo(kind);
+    expect(registerEventsSchemaModeline(eventPath)).toBe(
+      "# yaml-language-server: $schema=https://docs.specdojo.org/schemas/v1/register-events.schema.yaml",
+    );
   });
 
   it("rewrites the first line of an existing event file on append", () => {

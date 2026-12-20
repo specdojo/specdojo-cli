@@ -78,16 +78,18 @@ properties:
 
   base_path:
     type: string
-    pattern: "^/[^\\s]+$"
+    pattern: "^(?:/|[a-z0-9-]+:)[^\\s]+$"
     description: >
-      Absolute repo-root path this catalog's group paths are resolved against.
-      Must start with "/". Use the project root so that groups can span both the
+      Repository-root path this catalog's group paths are resolved against.
+      Must start with "/" or "<repo>:" where the repository name matches [a-z0-9-]+.
+      Use the project root so that groups can span both the
       numbered deliverable tree and the project-wide directories (controls,
       schedule, reporting): "/docs/ja/projects/prj-0001". The domain a catalog
       classifies is declared by `domain`, not by this path.
       Convention (applies to all base_path and path fields in this schema):
-        leading "/"  → absolute from repo root
-        no leading "/" → relative, joined onto the nearest ancestor's resolved base_path.
+        "<repo>:" → anchored at the named repository root
+        leading "/"  → absolute from project repo root
+        no anchor → relative, joined onto the nearest ancestor's resolved base_path.
 
   groups:
     type: array
@@ -219,8 +221,9 @@ $defs:
         description: >
           Directory for deliverables in this group. Corresponds to 配置先 in
           the Markdown catalog. Follow the leading-slash convention:
-            leading "/" → absolute from repo root
-            no leading "/" → relative, joined onto the nearest ancestor's resolved base_path.
+            "<repo>:" → anchored at the named repository root ([a-z0-9-]+)
+            leading "/" → absolute from project repo root
+            no anchor → relative, joined onto the nearest ancestor's resolved base_path.
 
       note:
         type: string
@@ -336,8 +339,9 @@ $defs:
         description: >
           File path for this deliverable. Required for kind: work.
           Follow the leading-slash convention:
-            leading "/" → absolute from repo root
-            no leading "/" → relative, joined onto the nearest ancestor group's resolved base_path.
+            "<repo>:" → anchored at the named repository root ([a-z0-9-]+)
+            leading "/" → absolute from project repo root
+            no anchor → relative, joined onto the nearest ancestor group's resolved base_path.
 
       rulebook:
         type: string

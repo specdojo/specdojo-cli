@@ -2146,7 +2146,7 @@ DC-002: unsatisfied: 承認時点の記載がない。
       expect(detailPath).toMatch(/[\\/]criteria[\\/]example-doc-[0-9a-f]{10}-done-criteria\.yaml$/);
       const detail = readFileSync(detailPath, "utf8");
       expect(detail).toMatch(
-        /^# yaml-language-server: \$schema=(?:\.\.\/)+docs\/specdojo\/schemas\/v1\/grade-done-criteria\.schema\.yaml\n/,
+        /^# yaml-language-server: \$schema=\.\.\/\.\.\/\.\.\/docs\/specdojo\/schemas\/v1\/grade-done-criteria\.schema\.yaml\n/,
       );
       expect(load(detail.split("\n").slice(1).join("\n"))).toMatchObject({
         id: "prj-0001:example-doc-grade-criteria",
@@ -2189,6 +2189,9 @@ DC-002: unsatisfied: 承認時点の記載がない。
       );
       const config = await resolveConfig(detailPath);
 
+      expect(rendered).toMatch(
+        /^# yaml-language-server: \$schema=https:\/\/docs\.specdojo\.org\/schemas\/v1\/grade-done-criteria\.schema\.yaml\n/,
+      );
       expect(await format(rendered, { ...(config ?? {}), filepath: detailPath })).toBe(rendered);
       expect(rendered).toContain(`reason: '${reason}'`);
     } finally {

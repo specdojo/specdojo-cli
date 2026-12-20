@@ -1,3 +1,4 @@
+import { publishedSchemaPath } from "../shared/schema-modeline.js";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 
@@ -50,6 +51,8 @@ export function resolveModelineSchemaPath(
   yamlRepoPath: string,
   schemaRef: string,
 ): string {
+  const published = publishedSchemaPath(schemaRef);
+  if (published) return published;
   const yamlDir = dirname(join(repoRoot, yamlRepoPath));
   const absSchemaPath = isAbsolute(schemaRef) ? schemaRef : resolve(yamlDir, schemaRef);
   return relative(repoRoot, absSchemaPath).replace(/\\/g, "/");
