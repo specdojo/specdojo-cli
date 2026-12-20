@@ -2,7 +2,7 @@
  * CLI のコマンドの形（オプション・位置引数・別名）のスナップショットのテスト（PJR-YD67）。
  *
  * スナップショット `command-shape.snapshot.json` は commander の木から作る。説明などの
- * 人向けの表示は約束しないため持たない。区分だけの変更では作り直さない。
+ * 人向けの表示は約束しないため持たない。区分も記録するため、区分を変えたときも作り直す。
  *
  * 更新の手順: コマンドやオプションを足した・experimental のコマンドを変えたときは
  * 「matches the snapshot」が落ちる。次のコマンド 1 つで作り直し、差分を確かめて commit する。
@@ -65,20 +65,6 @@ function currentShapes(): CommandShapeSnapshot {
   }
 }
 
-/** 区分の記録は、正本から経路が消えたときの互換判定用。形の比較では既存の記録を保つ。 */
-function withRecordedStability(
-  current: CommandShapeSnapshot,
-  baseline: CommandShapeSnapshot,
-): CommandShapeSnapshot {
-  const recorded = new Map(baseline.commands.map((command) => [command.path, command]));
-  return {
-    commands: current.commands.map((command) => {
-      const before = recorded.get(command.path);
-      return before ? { ...command, stability: before.stability } : command;
-    }),
-  };
-}
-
 describe("command shape snapshot", () => {
   it("keeps stable commands compatible with the snapshot", () => {
     const breaking = findBreakingChanges(readSnapshot(), currentShapes());
@@ -92,35 +78,7 @@ describe("command shape snapshot", () => {
 
     // stable の互換を壊す形では、-u でもスナップショットを書き換えない。
     if (!allowBreaking) expect(findBreakingChanges(baseline, current)).toEqual([]);
-    await expect(
-      await formatSnapshot(withRecordedStability(current, baseline)),
-    ).toMatchFileSnapshot(snapshotPath);
-  });
-});
-
-describe("withRecordedStability", () => {
-  it("ignores classification changes while preserving shape changes and new commands", () => {
-    const baseline: CommandShapeSnapshot = {
-      commands: [
-        { path: "tool", stability: "experimental", aliases: [], arguments: [], options: [] },
-      ],
-    };
-    const current: CommandShapeSnapshot = {
-      commands: [
-        { ...baseline.commands[0]!, stability: "stable", aliases: ["t"] },
-        { path: "new", stability: "stable", aliases: [], arguments: [], options: [] },
-      ],
-    };
-
-    expect(withRecordedStability(current, baseline).commands).toEqual([
-      { ...baseline.commands[0]!, aliases: ["t"] },
-      current.commands[1],
-    ]);
-    expect(current.commands[0]!.stability).toBe("stable");
-    // 互換判定は記録した区分によらず、今の正本で昇格した経路にも適用する。
-    expect(findBreakingChanges(baseline, { commands: [] }, { tool: "stable" }, {})).toEqual([
-      "`tool`: command removed or renamed",
-    ]);
+    await expect(await formatSnapshot(current)).toMatchFileSnapshot(snapshotPath);
   });
 });
 

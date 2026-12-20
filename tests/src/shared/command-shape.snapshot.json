@@ -516,13 +516,7 @@
       ],
       "stability": "stable"
     },
-    {
-      "path": "config",
-      "aliases": [],
-      "arguments": [],
-      "options": [],
-      "stability": "experimental"
-    },
+    { "path": "config", "aliases": [], "arguments": [], "options": [], "stability": "stable" },
     {
       "path": "config init",
       "aliases": [],
@@ -565,7 +559,7 @@
           "valueName": "id"
         }
       ],
-      "stability": "experimental"
+      "stability": "stable"
     },
     {
       "path": "config scaffold",
@@ -672,7 +666,7 @@
           "default": false
         }
       ],
-      "stability": "experimental"
+      "stability": "stable"
     },
     {
       "path": "config set-user",
@@ -698,7 +692,7 @@
           "valueName": "name"
         }
       ],
-      "stability": "experimental"
+      "stability": "stable"
     },
     {
       "path": "config show",
@@ -715,7 +709,7 @@
           "valueName": "projectId"
         }
       ],
-      "stability": "experimental"
+      "stability": "stable"
     },
     {
       "path": "coordinator",
@@ -1257,7 +1251,7 @@
           "default": false
         }
       ],
-      "stability": "experimental"
+      "stability": "stable"
     },
     { "path": "exec", "aliases": [], "arguments": [], "options": [], "stability": "experimental" },
     {
@@ -2069,7 +2063,7 @@
           "valueName": "track"
         }
       ],
-      "stability": "experimental"
+      "stability": "stable"
     },
     {
       "path": "exec queue",
@@ -3366,7 +3360,7 @@
           "default": "doing"
         }
       ],
-      "stability": "experimental"
+      "stability": "stable"
     },
     {
       "path": "exec stop",
@@ -3891,7 +3885,7 @@
           "default": false
         }
       ],
-      "stability": "experimental"
+      "stability": "stable"
     },
     {
       "path": "exec watch",
@@ -10047,7 +10041,7 @@
           "valueName": "projectId"
         }
       ],
-      "stability": "experimental"
+      "stability": "stable"
     },
     {
       "path": "yaml-pages",
