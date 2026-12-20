@@ -40,21 +40,21 @@ specdojo:
 
 ## 4. 操作とコマンド参照
 
-構文・引数・オプションの正本は [[specdojo:command-reference|CLIコマンドリファレンス]] の「共通オプション」の保存先の確認と、[[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「exec」「exec worktree」とする。
+構文・引数・オプションの正本は [[specdojo:command-reference|CLIコマンドリファレンス]] の「共通オプション」の保存先の確認と、[[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「実行する」「記録と作業場所の保守」とする。
 
-| 操作               | 対象コマンド                                    | 正本リファレンス                                                   |
-| ------------------ | ----------------------------------------------- | ------------------------------------------------------------------ |
-| 保存先・状況確認   | `where exec` / `exec status`                    | [[specdojo:command-reference-exec#1-exec\|exec]]                   |
-| 検証・再計算       | `exec validate` / `exec refresh`                | [[specdojo:command-reference-exec#1-exec\|exec]]                   |
-| plan の準備・削除  | `exec plan` / `exec archive --delete`           | [[specdojo:command-reference-exec#1-exec\|exec]]                   |
-| 作業の選択・着手   | `exec scheduler` / `exec claim`                 | [[specdojo:command-reference-exec#1-exec\|exec]]                   |
-| 実行               | `exec run`                                      | [[specdojo:command-reference-exec#1-exec\|exec]]                   |
-| 完了・完了訂正     | `exec complete` / `exec reopen`                 | [[specdojo:command-reference-exec#1-exec\|exec]]                   |
-| 障害・再着手・中止 | `exec block` / `unblock` / `release` / `cancel` | [[specdojo:command-reference-exec#1-exec\|exec]]                   |
-| 再開・連続運転     | `exec resume` / `exec cycle` / `exec slots`     | [[specdojo:command-reference-exec#1-exec\|exec]]                   |
-| 段階的な隔離実行   | `exec worktree`                                 | [[specdojo:command-reference-exec#2-exec-worktree\|exec worktree]] |
-| 比較試行           | `exec trial`                                    | [[specdojo:command-reference-exec#110-exec-trial\|exec trial]]     |
-| 保護設定の引き継ぎ | `exec handoff`                                  | [[specdojo:command-reference-exec#1-exec\|exec]]                   |
+| 操作               | 対象コマンド                                    | 正本リファレンス                                                 |
+| ------------------ | ----------------------------------------------- | ---------------------------------------------------------------- |
+| 保存先・状況確認   | `where exec` / `exec status`                    | [[specdojo:command-reference-exec#_1-実行する\|実行する]]        |
+| 検証・再計算       | `exec validate` / `exec refresh`                | [[specdojo:command-reference-exec#_1-実行する\|実行する]]        |
+| plan の準備・削除  | `exec plan` / `exec archive --delete`           | [[specdojo:command-reference-exec#_1-実行する\|実行する]]        |
+| 作業の選択・着手   | `exec scheduler` / `exec claim`                 | [[specdojo:command-reference-exec#_1-実行する\|実行する]]        |
+| 実行               | `exec run`                                      | [[specdojo:command-reference-exec#exec-run\|exec run]]           |
+| 完了・完了訂正     | `exec complete` / `exec reopen`                 | [[specdojo:command-reference-exec#_1-実行する\|実行する]]        |
+| 障害・再着手・中止 | `exec block` / `unblock` / `release` / `cancel` | [[specdojo:command-reference-exec#_1-実行する\|実行する]]        |
+| 再開・連続運転     | `exec resume` / `exec cycle` / `exec slots`     | [[specdojo:command-reference-exec#_1-実行する\|実行する]]        |
+| 段階的な隔離実行   | `exec worktree`                                 | [[specdojo:command-reference-exec#exec-worktree\|exec worktree]] |
+| 比較試行           | `exec trial`                                    | [[specdojo:command-reference-exec#exec-trial\|exec trial]]       |
+| 保護設定の引き継ぎ | `exec handoff`                                  | [[specdojo:command-reference-exec#exec-handoff\|exec handoff]]   |
 
 実行記録は通常の run ディレクトリにそのまま残る。`exec run --archive-on-success` と `exec archive`（`--delete` なし）は非推奨で、受け付けるが無作用であることと、記録が残ることを標準エラー出力で警告する。`exec archive --delete` は従来どおり plan だけを削除し、この警告を出さない。記録の保管期間は変えない。
 
@@ -72,19 +72,19 @@ specdojo:
 | ファイル               | Job Definition と実行ごとの入力（`run`）                               | 反復可能な作業の内容と今回の実行単位を確定する | [[specdojo:exec-operation-guide\|exec運用ガイド]]、`job.schema.yaml`、`job-run.schema.yaml`                                                                               | 定義や入力が不正なら「指定不足・競合」「対象・担当の不整合」として修正する                                           |
 | ファイル               | 人・agent の名簿、実行設定、レビュー観点                               | 操作権限と編集・レビューの担当を選ぶ           | [[specdojo:pm-members-rulebook\|メンバー定義ルール]]、[[specdojo:exec-config-guide\|exec設定ガイド]]、`agent-members.schema.yaml`                                         | 共通観点を使う設定では差分ファイルなしでも進む。actor や実行条件を満たせなければ「対象・担当の不整合」として停止する |
 | ファイル               | plan、result、evidence、段の状態、残存 worktree（実行・再開）          | 作業範囲と既存成果、再開する段を引き継ぐ       | [[specdojo:plan-result-lifecycle-guide\|plan/resultライフサイクルガイド]]、`pipeline-state.schema.yaml`、`exec-evidence.schema.yaml`                                      | 初回は経路に応じて生成する。再開時の必須記録の欠落は「再開条件不足」として停止する                                   |
-| 対話での入力           | 対象 ID、actor、理由、差分適用の確認                                   | 操作対象と判断責任、変更の意思を明示する       | [[specdojo:command-reference-exec#1-exec\|exec]]                                                                                                                          | 対象選択や理由の不足は「指定不足・競合」として修正する。handoff の適用確認がなければ変更しない                       |
+| 対話での入力           | 対象 ID、actor、理由、差分適用の確認                                   | 操作対象と判断責任、変更の意思を明示する       | [[specdojo:command-reference-exec#_1-実行する\|実行する]]                                                                                                                 | 対象選択や理由の不足は「指定不足・競合」として修正する。handoff の適用確認がなければ変更しない                       |
 | 外部コマンドの実行結果 | agent の応答・終了状態、Git・検証の結果（実行・統合）                  | 成果と完了可否、再開すべき段を判断する         | [[specdojo:exec-operation-guide\|exec運用ガイド]]、[[specdojo:exec-worktree-guide\|exec worktree運用ガイド]]。外部 agent の連携契約は `ifx-cmd-ai-provider-cli`（未作成） | 「外部処理失敗・利用制限」「検証・統合失敗」として理由を記録し、保存済み成果を確認して回復する                       |
 
 ### 5.2. 出力情報
 
 | 種類                 | 対象・主な利用操作                                                                                           | 役割                                                                                                                | 正本の参照                                                                                                                                                                                           |
 | -------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 標準出力             | `where` のパス、`status` の task・名称・最終操作 actor・日時、scheduler の選択結果／対象なし                 | 保存先と次に着手・回復する作業を確認する                                                                            | [[specdojo:command-reference-exec#1-exec\|exec]]                                                                                                                                                     |
-| 標準出力             | `OK:`・`WARN:`・`ERROR:` の検証結果、`Generated:`・`Written:`・`Skipped`・`Archived:`・`Deleted:` の処理結果 | 診断と生成・保持・削除の結果を確認する。検証の `ERROR:` も標準出力に現れる                                          | [[specdojo:command-reference-exec#1-exec\|exec]]                                                                                                                                                     |
-| 標準出力             | コマンド入口で扱う失敗メッセージ                                                                             | 失敗の原因を確認し、非 `0` の終了コードと併せて次の対応を判断する                                                   | [[specdojo:command-reference-exec#1-exec\|exec]]                                                                                                                                                     |
+| 標準出力             | `where` のパス、`status` の task・名称・最終操作 actor・日時、scheduler の選択結果／対象なし                 | 保存先と次に着手・回復する作業を確認する                                                                            | [[specdojo:command-reference-exec#_1-実行する\|実行する]]                                                                                                                                            |
+| 標準出力             | `OK:`・`WARN:`・`ERROR:` の検証結果、`Generated:`・`Written:`・`Skipped`・`Archived:`・`Deleted:` の処理結果 | 診断と生成・保持・削除の結果を確認する。検証の `ERROR:` も標準出力に現れる                                          | [[specdojo:command-reference-exec#_1-実行する\|実行する]]                                                                                                                                            |
+| 標準出力             | コマンド入口で扱う失敗メッセージ                                                                             | 失敗の原因を確認し、非 `0` の終了コードと併せて次の対応を判断する                                                   | [[specdojo:command-reference-exec#_1-実行する\|実行する]]                                                                                                                                            |
 | 作る／変えるファイル | plan、result、evidence、段の状態・ログ、対象成果物                                                           | 指示、実施内容、検証結果、次の担当への引き継ぎを残す                                                                | [[specdojo:plan-result-lifecycle-guide\|plan/resultライフサイクルガイド]]、`exec-plan-frontmatter.schema.yaml`、`exec-result-frontmatter.schema.yaml`、`exec-evidence.schema.yaml`                   |
 | 作る／変えるファイル | 状態 event、登録簿の状態、job run 履歴、再生成する state・Ready・CPM・gantt-chart                            | 状態変更の根拠と進捗を共有する。`status` は schedule の event から状態を確認し、派生表示の更新には `refresh` を使う | [[sysd-cross-cutting-policy\|システム設計横断ルール]]、[[specdojo:schedule-operation-guide\|Schedule実行運用ガイド]]、[[specdojo:pjr-rulebook\|プロジェクト登録簿作成ルール]]、`job-run.schema.yaml` |
-| 作る／変えるファイル | レビュー観点の差分雛形、provider 設定、比較試行の記録                                                        | 実行環境の準備と比較結果を保存する                                                                                  | [[specdojo:exec-config-guide\|exec設定ガイド]]、[[specdojo:command-reference-exec#110-exec-trial\|exec trial]]                                                                                       |
+| 作る／変えるファイル | レビュー観点の差分雛形、provider 設定、比較試行の記録                                                        | 実行環境の準備と比較結果を保存する                                                                                  | [[specdojo:exec-config-guide\|exec設定ガイド]]、[[specdojo:command-reference-exec#exec-trial\|exec trial]]                                                                                           |
 | 外部コマンドの起動   | agent への作業指示、Git への隔離・commit・統合操作、検証コマンド                                             | 指示に基づく処理を実行し、成果を共有先へ引き渡す                                                                    | [[specdojo:exec-worktree-guide\|exec worktree運用ガイド]]。外部 agent の連携契約は `ifx-cmd-ai-provider-cli`（未作成）                                                                               |
 
 ## 6. 終了コードとエラー表示・利用者の次の手
