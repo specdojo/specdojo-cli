@@ -219,7 +219,7 @@ register からの `draft`・`fully-guided`・`condense`・`recipe-guided`・`fr
 - `bootstrap` は型の不足を許容し、新規 rulebook ID と設定の `kata_authority` から未作成の型候補を plan に展開し、作成した rulebook を成果物の `specdojo.rulebook` に記入します。
 - `finalize` と `bootstrap-finalize` は既存文書だけを対象とし、個票の完了条件をチェック表にして、前者は成果物、後者は成果物と frontmatter から辿る型一式を人が確定します。
 
-起票例は [[specdojo:quick-start-guide|Quick Start ガイド]]、指定オプション・保存項目・検証と解決の規則は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の `register` を参照してください。
+起票例は [[specdojo:quick-start-guide|Quick Start ガイド]]、指定オプション・保存項目・検証と解決の規則は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の `register add` を参照してください。
 
 ## 3. 型メンテナンスの進め方
 

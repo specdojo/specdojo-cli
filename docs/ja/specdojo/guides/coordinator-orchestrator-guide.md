@@ -146,7 +146,7 @@ decision にした理由は、承認を `decided` への遷移という既存の
 
 ### 5.1. 付与のときの検査
 
-`coordinator grant` は計画の項目ごとに、相手の project の `register update --autopilot approved --approval-ref` を呼びます。検査は統括の側（`grant`）と相手の側（`register update`）の両方で行います。相手の側の検査が正で、統括の側は無駄な起動を避けるための先回りです。検査の一覧・結果の区分・終了コードは [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register」の承認つきの autopilot と [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の「coordinator grant」を参照してください。
+`coordinator grant` は計画の項目ごとに、相手の project の `register update --autopilot approved --approval-ref` を呼びます。検査は統括の側（`grant`）と相手の側（`register update`）の両方で行います。相手の側の検査が正で、統括の側は無駄な起動を避けるための先回りです。検査の一覧・結果の区分・終了コードは [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register update」の承認つきの autopilot と [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の「coordinator grant」を参照してください。
 
 検査の分担と、その理由は次のとおりです。
 
@@ -309,7 +309,7 @@ flowchart LR
 
 ### 9.2. コマンドの形
 
-オプションと終了コードは [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の「orchestrator」の `orchestrator attach` と [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register」の `register changes` を参照してください。コマンドの分け方は次のとおりです。
+オプションと終了コードは [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の「orchestrator」の `orchestrator attach` と [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register changes」の `register changes` を参照してください。コマンドの分け方は次のとおりです。
 
 - 既存の `watch`（ファイルの変化でビルド）と `orchestrator watch-scan`・`watch-pause`・`watch-resume`・`watch-status`（止まりの見張り）とは別の働きのため、`watch` の名前は使いません。
 - `orchestrator attach` は、TUI の起動の組み立て（`buildOrchestratorLaunch`）を `orchestrator launch` と共通にし、起動だけを PTY へ替えます。`launch` は、ラッパーを使わない起動の入口として残します。

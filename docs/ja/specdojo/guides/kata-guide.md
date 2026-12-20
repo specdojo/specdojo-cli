@@ -68,7 +68,7 @@ rulebook / recipe / sample / template はすべてを機械的に作るのでは
 - 成果物と型を一組で初めて作る場合は `bootstrap` を使います。
 - 型だけを作る場合（既存の成果物から再利用できる型を起こす場合と、手本なしで作る場合）は、`rulebook-authoring` / `recipe-authoring` / `sample-authoring` / `template-authoring` を使います。
 
-authoring は登録簿の todo として `register add` で起票し、`--approach` に進め方、`--target` に新しい kata ID、`--source` に手本（任意、繰り返し可）を指定します。起票から実行までの手順は [[specdojo:exec-operation-guide|exec運用ガイド]] の `register の todo から approach で成果物・kata を作る・直す手順` を参照してください。手本の指定形式と件数の上限、手本側の kata 参照の更新は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の `register` を参照してください。
+authoring は登録簿の todo として `register add` で起票し、`--approach` に進め方、`--target` に新しい kata ID、`--source` に手本（任意、繰り返し可）を指定します。起票から実行までの手順は [[specdojo:exec-operation-guide|exec運用ガイド]] の `register の todo から approach で成果物・kata を作る・直す手順` を参照してください。手本の指定形式と件数の上限、手本側の kata 参照の更新は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の `register add` を参照してください。
 
 利用者が作る kata の ID には、リポジトリ単位の `kata_authority` を使います。配置の規則と例は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の `型の文書のID` を参照してください。`specdojo:` は SpecDojo 本体専用であり、利用者リポジトリでは新規作成できません。これにより、同じリポジトリの複数 project で型を共有しながら、将来追加される同名の同梱 kata と衝突しません。
 

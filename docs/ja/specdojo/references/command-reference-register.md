@@ -40,8 +40,6 @@ CLI Command Reference: Register
 | `register branch-push`    | 専用ブランチを作成・push・復旧する             | `specdojo register branch-push --project prj-0001`                          |
 | `register branch-refresh` | 統合ブランチを専用ブランチへ取り込む           | `specdojo register branch-refresh --project prj-0001`                       |
 
-`register add` は ID を省略すると自動採番し、現在の project では現在の作業ツリーに type 別の個票を作成します。別 project を `--project` で指定して `--commit` を付けると、対象 project の統合ブランチを開いている worktree、または CLI が作る一時 worktree で起票・再生成・commit を完了します。ID は乱数部分を持ち、曖昧文字（`I` / `L` / `O` / `U`）を除いた英大文字+数字の 32 文字セットによる 4 桁（例: `PJR-4B7K`）です。個票 Frontmatter が分類、処理状態、優先度、担当、日付、結論の正本であり、`register build` は個票から一覧と派生ビューを生成します。`register` 系コマンドはすべて、成功時の通常出力を標準出力へ、エラーメッセージを標準エラー出力へ書きます。
-
 主要オプション:
 
 | オプション                                 | 用途                                                                                                         | 対象                                 |
@@ -96,18 +94,25 @@ CLI Command Reference: Register
 
 `register add` は個票 Frontmatter の `registered_at`（起票日時）を、`register close` / `register reject` は `completed_at`（完了・却下日時）を自動記入します。値は UTC の RFC 3339・秒精度（例: `2026-08-09T14:08:51Z`）で、OS / コンテナの `TZ` 環境変数には依存しません。`register reopen` は `completed_at` を削除します。
 
-`--start-on` は epic の `start_on` に予定開始日を記録します。epic 以外への指定や不正な日付は記帳前に拒否します。`update` で未指定なら保持し、`-` で削除します。`start_on` が `due_on` より後でも記録は保持しますが、`register build` は警告し、全体計画の期間を未定として扱います。開始日の優先順位は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
-
 `register` の `--by` は、project の `pm-members.yaml` にある人の nickname、`.specdojo/agent-members.yaml` にある agent の nickname または alias、予約 actor の `SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`・`coordinator-orchestrator` だけを受け付けます。`coordinator-orchestrator` は許す操作が絞られ、他の project への `add`（todo・question・note）、`update` の `--autopilot approved` と `--autopilot -`（と `--approval-ref`）だけの更新、統括の project（設定に `coordinator` を持つ project）の中の epic・decision・todo の `add` と `update` だけを通します。close・reject・defer・reopen などは記帳の前に終了コード 1 で拒否します。他の予約 actor は全部の操作を許します。agent alias は実体名で event に記録し、未知の値は書き込み前に拒否します。省略時は `SpecDojo` です。決定・承認では `PO` などの Role code や予約 actor ではなく、本人の nickname を指定します。
 
-承認つきの autopilot: `register update --autopilot approved --approval-ref <project>:PJR-XXXX` は、統括の承認済みの実行計画（`coordinator plan approve` で `decided` にした decision）を根拠に autopilot を付け、参照を update event の `approval_ref` に残します。`--by coordinator-orchestrator` で `--autopilot approved` を付けるときは必須です。`--approval-ref` は `--autopilot approved`・`--by`・`--reason`・commit の指定とだけ組み合わせられます。`<project>` は対象の project から見た統括で、設定の `coordinated_by.project` と同じ値（同じリポジトリなら project ID、別のリポジトリなら `external_projects` の別名）でなければなりません。記帳の前に次を確かめ、どれかに当たれば理由をまとめて終了コード 1 で拒否します。
+`--registered` / `--completed` にはタイムゾーン付きの RFC 3339 値（`2026-08-09T14:08:51Z` または `2026-08-09T23:08:51+09:00`）を指定し、保存時に UTC へ正規化します。タイムゾーンを含まない値は解釈が実行環境に依存するため受け付けません。期限（`--due`）は瞬間ではなく暦日のため `YYYY-MM-DD` のままです。
 
-- 対象が todo・issue で `open`、依存が止めていない。
-- 対象の project の設定に `coordinated_by` があり、参照の `<project>` がそれと同じ。
-- 参照先が計画の decision で `decided`、close の主体が統括の project の名簿の人、`--reason` の先頭の要約値が今の「決定内容」の表と一致、題の日付の終わりまでの期限内。
-- 計画の表に、統括から見た対象の `ref`（`<manages の値>:PJR-XXXX`）と `repository` の行がある。同じ ID の別のリポジトリの project は、リポジトリが違うため取り違えません。
+記帳系コマンドの `--commit` は、register の worktree 実行と同じ project の `register lifecycle` 枠を取得してから、記帳、`register build` 相当の検証・派生ビュー再生成、pathspec を限定した commit を行います。commit 対象はコマンドが新たに変更した個票・event・参照文書だけで、開始前からあるほかの変更を含めません。対象個票・event・参照文書に開始前の未 commit 変更がある場合は、既存差分との混在を避けるため記帳前に停止します。既定件名は `docs(register PJR-XXXX): <command> <title>` で、`-m` / `--message` により上書きできます。`git commit -m` と同じく `-m` は繰り返せ、各値を空行で区切った段落にします（1 つ目が件名、2 つ目以降が本文）。commit が hook などで失敗した場合は、原因と記帳済みで未 commit のファイルを標準エラー出力へ書き、終了コード 1 で終わります。commit の hook が整形して stage したファイルは、commit の後に index から HEAD へ戻し、staged のまま残しません。schedule の task の統合も同じ枠を取るため、記帳の commit の途中に始まった統合は、記帳の staged のファイルで失敗せずに commit の終わりを待ちます。`--dry-run --commit` は変更予定だけを表示し、枠の取得と commit は行いません。`--commit` では、項目ごとの書き込みのたびに派生ビューを作り直さず、commit の前の 1 回の再生成にまとめます。この再生成の検証と派生ビューは、個票の読み込みを 1 回で共有します。
 
-参照先の計画は、`coordinated_by` の宣言から統括の登録簿の Git の refs（統合ブランチと register のブランチ）を引いて読みます。同じリポジトリでも別のリポジトリでも同じ形です。`--project` で別の project を指す `update` は、`--by coordinator-orchestrator` の autopilot だけの更新（`--commit` 必須）に限って受け付けます。同じリポジトリなら対象の統合ブランチで記帳し、別のリポジトリ（`external_projects` の別名）なら `register add` と同じく相手の CLI に委ねます。参照の `<project>` は相手の `external_projects` のうち呼び出し元のリポジトリの統括を指す別名へ書き換えて渡し、その別名が無ければ止めます。相手の CLI が `--approval-ref` を持たないときは、警告して付与そのものを渡さず、終了コード 1 にします（`coordinator grant` ではその項目が `refused`）。ほかの `update` は今までどおり拒否します。
+一覧・派生ビューの「登録日」「完了日」は、保存した日時を config の `run.register_date_timezone`（IANA タイムゾーン名、既定 `UTC`）へ変換して導出する表示値です。
+
+各書き込みコマンドは現在値を個票へ、event を項目別イベントファイルへ反映します。同じ現在値になる操作の再実行では event を追加しません。`register build` は個票とイベントファイルの対応、event の schema、ID 一意性、時刻順、直前イベント参照、状態連鎖、最新 event と現在値の一致を検証します。
+
+登録項目を agent に実行させるには `exec run --register` を使います（`exec` の章を参照）。
+
+`renumber` による ID 重複の復旧手順、登録の判断、type の選び方、状態遷移、個票の作成などの台帳運用は [登録簿運用ガイド](../guides/register-operation-guide.md) を参照します。
+
+### 1.1. register add
+
+`register add` は ID を省略すると自動採番し、現在の project では現在の作業ツリーに type 別の個票を作成します。別 project を `--project` で指定して `--commit` を付けると、対象 project の統合ブランチを開いている worktree、または CLI が作る一時 worktree で起票・再生成・commit を完了します。ID は乱数部分を持ち、曖昧文字（`I` / `L` / `O` / `U`）を除いた英大文字+数字の 32 文字セットによる 4 桁（例: `PJR-4B7K`）です。個票 Frontmatter が分類、処理状態、優先度、担当、日付、結論の正本であり、`register build` は個票から一覧と派生ビューを生成します。`register` 系コマンドはすべて、成功時の通常出力を標準出力へ、エラーメッセージを標準エラー出力へ書きます。
+
+`--start-on` は epic の `start_on` に予定開始日を記録します。epic 以外への指定や不正な日付は記帳前に拒否します。`update` で未指定なら保持し、`-` で削除します。`start_on` が `due_on` より後でも記録は保持しますが、`register build` は警告し、全体計画の期間を未定として扱います。開始日の優先順位は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
 
 `--input <text>` は、対話で得た前提・制約・委任範囲を個票本文の `入力` 節へ指定順に記録します。`update` で未指定なら保持し、指定すれば一覧を置換します。追記するときは既存分も含めて再指定し、`--input -` 単独で全削除します。add での `-`、空文字、削除と他の値の混在は拒否します。既存個票に節がなければ更新時に追加します。event の `input` は変更前後の JSON 配列を保持し、空は `-` で表します。register から生成する plan は approach の有無によらず、入力がある場合だけ完了条件とは別の「個票の入力（前提）」へ載せます。
 
@@ -144,45 +149,6 @@ type は `epic` / `todo` / `question` / `risk` / `issue` / `change-request` / `d
 - epic の任意の `domains` は反復可能な `--domain` で指定し、ほかの type への指定は拒否します。
 - epic の子 todo は `register add --type todo --from <epic-id>` で関連付けます。`register build` は `generated/pjr-epic-items.md` に epic ごとの直接の子項目と状態を表示し、別 project の子を project 修飾 ID で識別します。子のない epic も表示し、孫の再帰表示や epic の自動 close は行いません。完了は子項目と schedule を材料に人が判断します。
 
-project 間の受信箱: `register add --project <別の project>` は、起票した側の project を add event の `origin_project` に自動で残します（`--origin-project <id>` で明示も可。受け手自身の ID は残しません）。外部の project への起票では、相手の SpecDojo が 0.17.0 以上のときだけ渡し、古い相手には渡さずに警告します。相手が別のリポジトリなら、起票元のリポジトリの名前も `origin_repository` に残します（`--origin-repository <name>` で明示も可）。`origin_repository` のある起票は、受け手と同じ ID の project からでも起票元として残ります。相手の CLI が `--origin-repository` を持たないときは、警告して渡しません。`register build` は、`origin_project` か、`derived_from` が別の project の項目（`<project>:PJR-XXXX`）を指す `open` の項目のうち、`triage` event の無いものを `generated/pjr-inbox.md` に起票の古い順で表示します。`register triage --id <ID> --note <text> [--priority-proposal high|medium|low] [--created <ID>:question|handoff] --by <actor>` は、個票の `入力` 節へ仕分けの 1 行（優先度の案・理由・起票した項目）を足し、`triage` event を残します。状態・`priority`・autopilot は変えません。受信箱に無い項目（よそから来ていない・`open` でない・仕分け済み）は終了コード 1 で拒否します。別 project の `--project` は指定できず、受け手の作業場所で実行します。agent を起こす仕分けは [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の「orchestrator」の `orchestrator inbox-triage` を参照してください。
-
-`register changes --project <id> [--format table|json] [--only requests] [--no-ack]` は、前に読んだ位置（カーソル）より後の登録簿の変化を数えて一覧にします。数えるのは、新しい項目（`add` の event）、状態の遷移（`start`・`wait`・`review`・`close`・`reject`・`defer`・`reopen` の event と、状態を変える `update`）、受信箱に新たに載った項目です。欄の書き換えだけの `update`・`triage` などは数えません。作業ツリーではなく、`coordinator collect` と同じ Git の refs（統合ブランチと、`sync` を有効にした project の register のブランチのローカルとリモート追跡）から読み、`git fetch` はしません。ref の commit がカーソルと同じ project は event を読みません。`--project` が `coordinator.manages` を持つ統括の project なら、管理する全 project を `coordinator collect` と同じ鍵（`(project_id, repository)`）とラベル（`<label>:PJR-XXXX`）で読みます。
-
-- カーソルは `<git-common-dir>/specdojo/register-changes/<project_id>.json` に置き、worktree をまたいで 1 つです。commit されず、`.specdojo/` には書きません。カーソルが無い初回と、カーソルに位置の無い project は、今の位置を覚えるだけで変化を数えません。
-- `--no-ack` を付けなければ、読んだ位置までカーソルを進めます。`--no-ack` は変化を見るだけで、カーソルを書きません。
-- 環境変数 `SPECDOJO_REGISTER_CHANGES_CURSOR` にカーソルのファイルのパスを渡すと、`--commit` 付きの `register` のコマンドは自分が commit した event をそのカーソルに既読として書きます。`register changes` はそれらを数えません（オーケストレーター自身の起票や遷移を通知しないため）。
-- 終了コードは、すべて読めたら変化の有無によらず 0、読めない project があれば 2（理由を `unreadable` として出し、その project のカーソルの位置は残す）、宣言や引数の誤りは 1 です。JSON は `counts`（`total`・`new`・`transition`・`inbox`）・`projects`（project ごとの状態と読んだ ref の commit）・`changes`（変化ごとの `ref`・`kind`・event）を持ちます。
-- `--only requests` は、依頼だけを一覧にし、ほかの変化は件数だけを 1 行で示します。依頼は、受信箱に新しく載った項目（ほかの project からの起票）と、同じ project へほかの人が新しく起票した項目です。`source` の列が、受信箱（`inbox from <起票元>`）かほかの人の起票（`other author`）かを示します。両方に当てはまる項目は 1 件で、件数は `inbox` に数えます。カーソルは一覧に出さなかった変化の分も進むため、後で見たいときは `--no-ack` を付けます。
-- ほかの人の起票は、個票を足した commit の作成者（author）のメールが、手元の Git の `user.email` と違うことで見分けます。自分の手元で動く agent の起票は自分の起票とみなします。自分でも別のメールで commit すれば（ホスティングの画面での編集など）、ほかの人とみなします。`user.email` が無いときは、stderr に 1 行案内して受信箱の項目だけを数えます。メールと名前は、出力にもカーソルにも残しません。
-- `--only requests` の JSON は `only`・`counts`（`total`・`inbox`・`other_author`）・`other_changes`（`total`・`new`・`transition`）・`projects`（`author_check` は、ほかの人の起票を見分けられたか）・`requests`（項目ごとの `ref`・`sources`・`origins` など）を持ちます。
-- 設計は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーターのガイド]] の「register の変化の通知」を参照してください。
-
-`item_type: note` の `open` は継続して更新できる記録を表します。使い終わった note は `register close --id <id> --conclusion <text>` で `done` にします。`--conclusion` は必須で、移した先または古くなった理由を書きます。`--status` を省いた場合も `done` になり、`decided` など他の状態や結論の省略は終了コード 1 で拒否します。`register reject` / `register defer` も終了コード 1 で拒否し、使い終わった note は close で done にするよう案内します。`register build` の状態別一覧では done の note は open の一覧から外れ、必要になれば `register reopen` で `open` に戻せます。対応・回答・判断が必要な場合は `todo` / `question` / `decision` など目的に合う別の `item_type` で起票します。本文の追記や修正には `register update` を使用できます。
-
-`--registered` / `--completed` にはタイムゾーン付きの RFC 3339 値（`2026-08-09T14:08:51Z` または `2026-08-09T23:08:51+09:00`）を指定し、保存時に UTC へ正規化します。タイムゾーンを含まない値は解釈が実行環境に依存するため受け付けません。期限（`--due`）は瞬間ではなく暦日のため `YYYY-MM-DD` のままです。
-
-`register update --topic <slug>` は個票のファイル名と Frontmatter の文書 ID を同時に変更し、`docs/ja` 配下の旧文書 ID 参照を更新してから生成ビューを再生成します。変更は `action: update` の event に文書 ID の変更として記録されます。形式は英小文字・数字・単一ハイフン区切りに限り、変更先ファイルが存在する場合は書き込み前に停止します。
-
-`register update --section <章の名前> --section-file <path>` は、個票の 1 つの章の本文を指定した Markdown ファイルの内容で差し替えます。章は見出しの番号を除いた名前（`完了条件`、`作業内容` など）で指定します。指定した章の見出し行（`## 3. 完了条件` など）はそのまま残し、次の同じ深さ（またはそれより浅い）見出しまでの本文だけを置き換えます。ほかの章や Frontmatter は変更しません。章の本文には、章より 1 段深い小節の見出し（`###`）を含められます。章の見出し（`##` 以浅）や `####` 以深の見出しを含むファイルは拒みます。個票に存在しない章名、読み込めないファイル、または `###` 以外の Markdown 見出しを含むファイルを指定した場合はエラーになり、個票は変更されません。変更は `action: update` の event に `field: section` として記録され、`--commit` と併用した場合は変更された個票とイベントファイルのみが commit されます。
-
-`register update` は、個票の「作業内容」の表の行と章の末尾への追記も扱えます。表の列は見出しの名前（`No`・`作業`・`担当`・`状態`・`メモ`。英語の個票は `Work item`・`Owner`・`State`・`Notes`）で探すため、列の並びが違っても使えます。セルの中の `\|` は列の区切りとして扱いません。
-
-- `--work-row <No>` は指した行を更新します。列は `--work-title`・`--work-owner`・`--work-status`・`--work-memo` で指定し、少なくとも 1 つが必要です。
-- `--work-add <作業>` は表の末尾へ行を足します。No は既存の最大の No の次で、`--work-owner`・`--work-status`（既定は `open`）・`--work-memo`（既定は `-`）を同時に指定できます。
-- `--section <章の名前> --append <text>`（または `--append-file <path>`）は、章の本文を消さずに末尾へ段落を足します。`--section-file`（丸ごとの差し替え）とは同時に指定できません。
-- 指した行・列・章が無いとき、`--work-row` と `--work-add` を同時に指定したとき、`--topic` と同時に指定したときは、個票を書き換えずにエラーで止まります。
-- 書き換えた表は列幅をそろえて書き、ほかの行と章は変えません。`--dry-run` は変わる行を `-`/`+` で示して書きません。変えた行や追記した章は、`action: update` の event に `field: section`（`作業内容 row 1: 状態`、`対応結果 appended` など）として記録され、`register history` で読めます。
-- `--batch` の項目では、`work_rows`（`no` と `title`・`owner`・`status`・`memo`）、`work_adds`（`title` と `owner`・`status`・`memo`）、`appends`（章の名前から追記する本文への対応）で同じ指定ができます。
-
-```sh
-specdojo register update --project prj-0001 --id PJR-AB12 \
-  --work-row 1 --work-status done --work-memo "実装済み"
-specdojo register update --project prj-0001 --id PJR-AB12 \
-  --work-add "確かめ" --work-owner specdojo-orchestrator
-specdojo register update --project prj-0001 --id PJR-AB12 \
-  --section 対応結果 --append-file tmp/result-note.md
-```
-
 `register add --batch <file>` と `register update --batch <file>` は、複数の項目を 1 回の記帳（ロックと `register build`）と 1 件の commit にまとめます。`<file>` は YAML で、`items` に項目を並べます。書式は次のとおりで、schema に合わない場合は全件分の不備をまとめて報告して何も書きません。
 
 - 共通のキー: `title`、`description`、`topic`、`priority`、`difficulty`、`owner`、`due`、`start_on`、`track`、`domain`、`approach`、`target`、`source`、`target_path`、`target_rulebook`、`commit_type`、`commit_scope`、`from`、`depends_on`、`input`、`id`。`domain`・`target`・`source`・`from`・`depends_on`・`input` は文字列の配列です。
@@ -214,23 +180,6 @@ items:
 ```bash
 specdojo register add --project prj-0001 --batch tmp/items.yaml --commit \
   -m "docs(register): add {id}" -m "Refs: {id}"
-```
-
-`--section` と `--section-file` はどちらも繰り返し指定でき、指定した順に組にして複数の章を 1 回の記帳（1 件の event と 1 回の commit）で差し替えます。event には本文が変わった章ごとに `field: section` を指定順に記録します。数が合わない場合、同じ章を 2 回指定した場合、いずれかの組が上記のエラーに当たる場合は、どの章も書き込まずにエラーになります。
-
-```bash
-# 完了条件の章本文をファイルから差し替える
-specdojo register update --project prj-0001 --id PJR-AB12 \
-  --section 完了条件 --section-file tmp/new-criteria.md
-
-# 作業内容の章本文を差し替えてコミットする
-specdojo register update --project prj-0001 --id PJR-AB12 \
-  --section 作業内容 --section-file tmp/new-tasks.md --commit
-
-# 作業内容と対応結果の章を 1 回の記帳で差し替えてコミットする
-specdojo register update --project prj-0001 --id PJR-AB12 \
-  --section 作業内容 --section-file tmp/new-tasks.md \
-  --section 対応結果 --section-file tmp/new-results.md --commit
 ```
 
 `register add` でも `--section` と `--section-file` を指定でき、template から作った個票の章を起票と同時に埋めます。どちらも繰り返し指定でき、指定した順に組にします。数が合わない場合や、template にない章名・読み込めないファイル・Markdown 見出しを含むファイルを指定した場合は、個票を作らずにエラーになります。外部 project への `register add` では使えません。
@@ -266,25 +215,88 @@ specdojo register add --project prj-0001 --type todo --from PJR-AB12 \
 
 kata authoring は register 専用です。Schedule の task は対象成果物を起点にするため、「新しい kata ID + 0 件以上の手本」という target 契約を損なわずに表現できません。strategy の phase に指定した場合は plan 生成時に停止します。
 
-記帳系コマンドの `--commit` は、register の worktree 実行と同じ project の `register lifecycle` 枠を取得してから、記帳、`register build` 相当の検証・派生ビュー再生成、pathspec を限定した commit を行います。commit 対象はコマンドが新たに変更した個票・event・参照文書だけで、開始前からあるほかの変更を含めません。対象個票・event・参照文書に開始前の未 commit 変更がある場合は、既存差分との混在を避けるため記帳前に停止します。既定件名は `docs(register PJR-XXXX): <command> <title>` で、`-m` / `--message` により上書きできます。`git commit -m` と同じく `-m` は繰り返せ、各値を空行で区切った段落にします（1 つ目が件名、2 つ目以降が本文）。commit が hook などで失敗した場合は、原因と記帳済みで未 commit のファイルを標準エラー出力へ書き、終了コード 1 で終わります。commit の hook が整形して stage したファイルは、commit の後に index から HEAD へ戻し、staged のまま残しません。schedule の task の統合も同じ枠を取るため、記帳の commit の途中に始まった統合は、記帳の staged のファイルで失敗せずに commit の終わりを待ちます。`--dry-run --commit` は変更予定だけを表示し、枠の取得と commit は行いません。`--commit` では、項目ごとの書き込みのたびに派生ビューを作り直さず、commit の前の 1 回の再生成にまとめます。この再生成の検証と派生ビューは、個票の読み込みを 1 回で共有します。
-
-状態遷移の `close`・`reject`・`defer`・`reopen`・`start`・`wait`・`review` は、`--id` の繰り返しまたはカンマ区切り（`--id PJR-AAAA,PJR-BBBB`）で複数の項目を受け取ります。ほかのオプションは全項目に同じ値を使い、同じ ID を 2 回指定すると書き込まずに終了コード 1 で止まります。`--commit` では全項目を 1 回の commit（同期を有効にした project では 1 回の push）に入れ、既定の件名は `docs(register): <command> PJR-AAAA, PJR-BBBB`、本文は 1 行ずつ `- <ID>: <title>` です。`-m` の `{id}` はカンマで区切った ID の並びに置き換えます。どれかの項目の検証・書き込み・再生成が失敗した場合は、書き込んだ個票と event を HEAD へ戻し、どの項目も commit せずに終了コード 1 で止まります。`--commit` が無い場合は指定の順に書き、最初の失敗で止まります。`wait` の旧 `--conclusion` は `--reason` の非推奨の別名です。この版では受け付け、標準エラーに `--reason` への置き換え例を出します。`close` などの終端コマンドの `--conclusion` は正規の指定です。
-
 別 project への `register add` は `--commit` が必須です。対象 project の登録簿に未 commit 変更がある場合、または統合ブランチがローカルに存在しない場合は、何も書き込まず終了コード 1 で停止します。元の worktree とブランチは変更しません。`close`、`reject` など別 project の状態遷移は受け付けず、対象 project の worktree での実行を案内します。
 
 別リポジトリへの起票も `--commit` が必須です。起動する CLI は相手の `node_modules/.bin/specdojo` を優先します。これがなく、相手の `package.json` の `name` が `specdojo` の場合は、呼び出し元と同じ Node.js で `node <相手>/dist/specdojo.js` を起動します。SpecDojo 自身の clone では、先に `npm install` と `npm run build` を実行してください。`dist/specdojo.js` がない場合は `npm run build` を案内して停止します。相手のリポジトリ、起動する CLI、0.4.2 以上の版のいずれかを確認できない場合は、相手を変更せず停止します。相手の起票が失敗した場合は相手の標準出力・標準エラー出力と終了コードをそのまま引き継ぎ、push は行いません。外部 project の `close` などの状態遷移は委譲しないため、案内された相手のリポジトリで実行してください。
 
-一覧・派生ビューの「登録日」「完了日」は、保存した日時を config の `run.register_date_timezone`（IANA タイムゾーン名、既定 `UTC`）へ変換して導出する表示値です。
+### 1.2. register update
+
+承認つきの autopilot: `register update --autopilot approved --approval-ref <project>:PJR-XXXX` は、統括の承認済みの実行計画（`coordinator plan approve` で `decided` にした decision）を根拠に autopilot を付け、参照を update event の `approval_ref` に残します。`--by coordinator-orchestrator` で `--autopilot approved` を付けるときは必須です。`--approval-ref` は `--autopilot approved`・`--by`・`--reason`・commit の指定とだけ組み合わせられます。`<project>` は対象の project から見た統括で、設定の `coordinated_by.project` と同じ値（同じリポジトリなら project ID、別のリポジトリなら `external_projects` の別名）でなければなりません。記帳の前に次を確かめ、どれかに当たれば理由をまとめて終了コード 1 で拒否します。
+
+- 対象が todo・issue で `open`、依存が止めていない。
+- 対象の project の設定に `coordinated_by` があり、参照の `<project>` がそれと同じ。
+- 参照先が計画の decision で `decided`、close の主体が統括の project の名簿の人、`--reason` の先頭の要約値が今の「決定内容」の表と一致、題の日付の終わりまでの期限内。
+- 計画の表に、統括から見た対象の `ref`（`<manages の値>:PJR-XXXX`）と `repository` の行がある。同じ ID の別のリポジトリの project は、リポジトリが違うため取り違えません。
+
+参照先の計画は、`coordinated_by` の宣言から統括の登録簿の Git の refs（統合ブランチと register のブランチ）を引いて読みます。同じリポジトリでも別のリポジトリでも同じ形です。`--project` で別の project を指す `update` は、`--by coordinator-orchestrator` の autopilot だけの更新（`--commit` 必須）に限って受け付けます。同じリポジトリなら対象の統合ブランチで記帳し、別のリポジトリ（`external_projects` の別名）なら `register add` と同じく相手の CLI に委ねます。参照の `<project>` は相手の `external_projects` のうち呼び出し元のリポジトリの統括を指す別名へ書き換えて渡し、その別名が無ければ止めます。相手の CLI が `--approval-ref` を持たないときは、警告して付与そのものを渡さず、終了コード 1 にします（`coordinator grant` ではその項目が `refused`）。ほかの `update` は今までどおり拒否します。
+
+`register update --topic <slug>` は個票のファイル名と Frontmatter の文書 ID を同時に変更し、`docs/ja` 配下の旧文書 ID 参照を更新してから生成ビューを再生成します。変更は `action: update` の event に文書 ID の変更として記録されます。形式は英小文字・数字・単一ハイフン区切りに限り、変更先ファイルが存在する場合は書き込み前に停止します。
+
+`register update --section <章の名前> --section-file <path>` は、個票の 1 つの章の本文を指定した Markdown ファイルの内容で差し替えます。章は見出しの番号を除いた名前（`完了条件`、`作業内容` など）で指定します。指定した章の見出し行（`## 3. 完了条件` など）はそのまま残し、次の同じ深さ（またはそれより浅い）見出しまでの本文だけを置き換えます。ほかの章や Frontmatter は変更しません。章の本文には、章より 1 段深い小節の見出し（`###`）を含められます。章の見出し（`##` 以浅）や `####` 以深の見出しを含むファイルは拒みます。個票に存在しない章名、読み込めないファイル、または `###` 以外の Markdown 見出しを含むファイルを指定した場合はエラーになり、個票は変更されません。変更は `action: update` の event に `field: section` として記録され、`--commit` と併用した場合は変更された個票とイベントファイルのみが commit されます。
+
+`register update` は、個票の「作業内容」の表の行と章の末尾への追記も扱えます。表の列は見出しの名前（`No`・`作業`・`担当`・`状態`・`メモ`。英語の個票は `Work item`・`Owner`・`State`・`Notes`）で探すため、列の並びが違っても使えます。セルの中の `\|` は列の区切りとして扱いません。
+
+- `--work-row <No>` は指した行を更新します。列は `--work-title`・`--work-owner`・`--work-status`・`--work-memo` で指定し、少なくとも 1 つが必要です。
+- `--work-add <作業>` は表の末尾へ行を足します。No は既存の最大の No の次で、`--work-owner`・`--work-status`（既定は `open`）・`--work-memo`（既定は `-`）を同時に指定できます。
+- `--section <章の名前> --append <text>`（または `--append-file <path>`）は、章の本文を消さずに末尾へ段落を足します。`--section-file`（丸ごとの差し替え）とは同時に指定できません。
+- 指した行・列・章が無いとき、`--work-row` と `--work-add` を同時に指定したとき、`--topic` と同時に指定したときは、個票を書き換えずにエラーで止まります。
+- 書き換えた表は列幅をそろえて書き、ほかの行と章は変えません。`--dry-run` は変わる行を `-`/`+` で示して書きません。変えた行や追記した章は、`action: update` の event に `field: section`（`作業内容 row 1: 状態`、`対応結果 appended` など）として記録され、`register history` で読めます。
+- `--batch` の項目では、`work_rows`（`no` と `title`・`owner`・`status`・`memo`）、`work_adds`（`title` と `owner`・`status`・`memo`）、`appends`（章の名前から追記する本文への対応）で同じ指定ができます。
+
+```sh
+specdojo register update --project prj-0001 --id PJR-AB12 \
+  --work-row 1 --work-status done --work-memo "実装済み"
+specdojo register update --project prj-0001 --id PJR-AB12 \
+  --work-add "確かめ" --work-owner specdojo-orchestrator
+specdojo register update --project prj-0001 --id PJR-AB12 \
+  --section 対応結果 --append-file tmp/result-note.md
+```
+
+`--section` と `--section-file` はどちらも繰り返し指定でき、指定した順に組にして複数の章を 1 回の記帳（1 件の event と 1 回の commit）で差し替えます。event には本文が変わった章ごとに `field: section` を指定順に記録します。数が合わない場合、同じ章を 2 回指定した場合、いずれかの組が上記のエラーに当たる場合は、どの章も書き込まずにエラーになります。
+
+```bash
+# 完了条件の章本文をファイルから差し替える
+specdojo register update --project prj-0001 --id PJR-AB12 \
+  --section 完了条件 --section-file tmp/new-criteria.md
+
+# 作業内容の章本文を差し替えてコミットする
+specdojo register update --project prj-0001 --id PJR-AB12 \
+  --section 作業内容 --section-file tmp/new-tasks.md --commit
+
+# 作業内容と対応結果の章を 1 回の記帳で差し替えてコミットする
+specdojo register update --project prj-0001 --id PJR-AB12 \
+  --section 作業内容 --section-file tmp/new-tasks.md \
+  --section 対応結果 --section-file tmp/new-results.md --commit
+```
+
+### 1.3. register start / wait / review / close / reject / defer / reopen
+
+`item_type: note` の `open` は継続して更新できる記録を表します。使い終わった note は `register close --id <id> --conclusion <text>` で `done` にします。`--conclusion` は必須で、移した先または古くなった理由を書きます。`--status` を省いた場合も `done` になり、`decided` など他の状態や結論の省略は終了コード 1 で拒否します。`register reject` / `register defer` も終了コード 1 で拒否し、使い終わった note は close で done にするよう案内します。`register build` の状態別一覧では done の note は open の一覧から外れ、必要になれば `register reopen` で `open` に戻せます。対応・回答・判断が必要な場合は `todo` / `question` / `decision` など目的に合う別の `item_type` で起票します。本文の追記や修正には `register update` を使用できます。
+
+状態遷移の `close`・`reject`・`defer`・`reopen`・`start`・`wait`・`review` は、`--id` の繰り返しまたはカンマ区切り（`--id PJR-AAAA,PJR-BBBB`）で複数の項目を受け取ります。ほかのオプションは全項目に同じ値を使い、同じ ID を 2 回指定すると書き込まずに終了コード 1 で止まります。`--commit` では全項目を 1 回の commit（同期を有効にした project では 1 回の push）に入れ、既定の件名は `docs(register): <command> PJR-AAAA, PJR-BBBB`、本文は 1 行ずつ `- <ID>: <title>` です。`-m` の `{id}` はカンマで区切った ID の並びに置き換えます。どれかの項目の検証・書き込み・再生成が失敗した場合は、書き込んだ個票と event を HEAD へ戻し、どの項目も commit せずに終了コード 1 で止まります。`--commit` が無い場合は指定の順に書き、最初の失敗で止まります。`wait` の旧 `--conclusion` は `--reason` の非推奨の別名です。この版では受け付け、標準エラーに `--reason` への置き換え例を出します。`close` などの終端コマンドの `--conclusion` は正規の指定です。
+
+### 1.4. register triage
+
+project 間の受信箱: `register add --project <別の project>` は、起票した側の project を add event の `origin_project` に自動で残します（`--origin-project <id>` で明示も可。受け手自身の ID は残しません）。外部の project への起票では、相手の SpecDojo が 0.17.0 以上のときだけ渡し、古い相手には渡さずに警告します。相手が別のリポジトリなら、起票元のリポジトリの名前も `origin_repository` に残します（`--origin-repository <name>` で明示も可）。`origin_repository` のある起票は、受け手と同じ ID の project からでも起票元として残ります。相手の CLI が `--origin-repository` を持たないときは、警告して渡しません。`register build` は、`origin_project` か、`derived_from` が別の project の項目（`<project>:PJR-XXXX`）を指す `open` の項目のうち、`triage` event の無いものを `generated/pjr-inbox.md` に起票の古い順で表示します。`register triage --id <ID> --note <text> [--priority-proposal high|medium|low] [--created <ID>:question|handoff] --by <actor>` は、個票の `入力` 節へ仕分けの 1 行（優先度の案・理由・起票した項目）を足し、`triage` event を残します。状態・`priority`・autopilot は変えません。受信箱に無い項目（よそから来ていない・`open` でない・仕分け済み）は終了コード 1 で拒否します。別 project の `--project` は指定できず、受け手の作業場所で実行します。agent を起こす仕分けは [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の「orchestrator」の `orchestrator inbox-triage` を参照してください。
+
+### 1.5. register changes
+
+`register changes --project <id> [--format table|json] [--only requests] [--no-ack]` は、前に読んだ位置（カーソル）より後の登録簿の変化を数えて一覧にします。数えるのは、新しい項目（`add` の event）、状態の遷移（`start`・`wait`・`review`・`close`・`reject`・`defer`・`reopen` の event と、状態を変える `update`）、受信箱に新たに載った項目です。欄の書き換えだけの `update`・`triage` などは数えません。作業ツリーではなく、`coordinator collect` と同じ Git の refs（統合ブランチと、`sync` を有効にした project の register のブランチのローカルとリモート追跡）から読み、`git fetch` はしません。ref の commit がカーソルと同じ project は event を読みません。`--project` が `coordinator.manages` を持つ統括の project なら、管理する全 project を `coordinator collect` と同じ鍵（`(project_id, repository)`）とラベル（`<label>:PJR-XXXX`）で読みます。
+
+- カーソルは `<git-common-dir>/specdojo/register-changes/<project_id>.json` に置き、worktree をまたいで 1 つです。commit されず、`.specdojo/` には書きません。カーソルが無い初回と、カーソルに位置の無い project は、今の位置を覚えるだけで変化を数えません。
+- `--no-ack` を付けなければ、読んだ位置までカーソルを進めます。`--no-ack` は変化を見るだけで、カーソルを書きません。
+- 環境変数 `SPECDOJO_REGISTER_CHANGES_CURSOR` にカーソルのファイルのパスを渡すと、`--commit` 付きの `register` のコマンドは自分が commit した event をそのカーソルに既読として書きます。`register changes` はそれらを数えません（オーケストレーター自身の起票や遷移を通知しないため）。
+- 終了コードは、すべて読めたら変化の有無によらず 0、読めない project があれば 2（理由を `unreadable` として出し、その project のカーソルの位置は残す）、宣言や引数の誤りは 1 です。JSON は `counts`（`total`・`new`・`transition`・`inbox`）・`projects`（project ごとの状態と読んだ ref の commit）・`changes`（変化ごとの `ref`・`kind`・event）を持ちます。
+- `--only requests` は、依頼だけを一覧にし、ほかの変化は件数だけを 1 行で示します。依頼は、受信箱に新しく載った項目（ほかの project からの起票）と、同じ project へほかの人が新しく起票した項目です。`source` の列が、受信箱（`inbox from <起票元>`）かほかの人の起票（`other author`）かを示します。両方に当てはまる項目は 1 件で、件数は `inbox` に数えます。カーソルは一覧に出さなかった変化の分も進むため、後で見たいときは `--no-ack` を付けます。
+- ほかの人の起票は、個票を足した commit の作成者（author）のメールが、手元の Git の `user.email` と違うことで見分けます。自分の手元で動く agent の起票は自分の起票とみなします。自分でも別のメールで commit すれば（ホスティングの画面での編集など）、ほかの人とみなします。`user.email` が無いときは、stderr に 1 行案内して受信箱の項目だけを数えます。メールと名前は、出力にもカーソルにも残しません。
+- `--only requests` の JSON は `only`・`counts`（`total`・`inbox`・`other_author`）・`other_changes`（`total`・`new`・`transition`）・`projects`（`author_check` は、ほかの人の起票を見分けられたか）・`requests`（項目ごとの `ref`・`sources`・`origins` など）を持ちます。
+- 設計は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーターのガイド]] の「register の変化の通知」を参照してください。
+
+### 1.6. register history
 
 `register history` は `events/pjr-XXXX.yaml` を読み、個票単位の追加（`added`）と変更（`updated`）を発生順に出力します。event 導入前または未移行の期間だけ Git 履歴を読み、削除（`removed`）を含む従来の履歴と統合します。event は発生日時・actor・action・reason・遷移前後状態・変更フィールドを保持するため、複数遷移を1コミットへまとめても粒度を失いません。比較対象は登録項目一覧の列と `block_reason`、`approach`、`targets`、`sources`、`target_path`、`target_rulebook`、`derived_from`、`depends_on` です。
 
-各書き込みコマンドは現在値を個票へ、event を項目別イベントファイルへ反映します。同じ現在値になる操作の再実行では event を追加しません。`register build` は個票とイベントファイルの対応、event の schema、ID 一意性、時刻順、直前イベント参照、状態連鎖、最新 event と現在値の一致を検証します。
-
-登録項目を agent に実行させるには `exec run --register` を使います（`exec` の章を参照）。
-
-`renumber` による ID 重複の復旧手順、登録の判断、type の選び方、状態遷移、個票の作成などの台帳運用は [登録簿運用ガイド](../guides/register-operation-guide.md) を参照します。
-
-### 1.1. 専用ブランチの操作
+### 1.7. 専用ブランチの操作
 
 `sync.enabled: true` の project では、`--commit` は現在の作業ツリーではなく登録簿の専用ブランチへ記帳して push し、schedule の実行イベントは exec-events のブランチへ同期します。0.19.0 で廃止した `register_sync` を設定に残していると、設定の読み込みが移行手順を示すエラーで止まります（[[specdojo:specdojo-config-reference|設定リファレンス]] の「`register_sync` の廃止」）。別 project への起票と `external_projects` 経由の起票も、対象 project の設定に従います。`--commit` のない register 操作と `--dry-run --commit` は同期しません。ブランチ名と範囲は [[specdojo:specdojo-config-reference|設定リファレンス]] の「`sync` のキー」、ロックは [[specdojo:register-operation-guide|登録簿運用ガイド]] の「専用ブランチへの同期」、再 push の上限と失敗時の復旧は同じガイドの「同期の失敗から復旧する」を参照してください。
 
@@ -299,7 +311,7 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 | `--base <commit>`    | push 先の現在の先端。省略または全 0 のときは、リモートにない commit だけを調べる                                                                 | `branch-check`                   |
 | `--remote-ref <ref>` | 更新する ref。それが指す専用ブランチの範囲で調べ、どの専用ブランチでもなければ何もしない。省略時は register のブランチ                           | `branch-check`                   |
 
-#### 1.1.1. register branch-merge
+#### 1.7.1. register branch-merge
 
 `register branch-merge` は、`sync` のリモートブランチを register、exec-events、routine の報告ブランチ（`<branches.routine.branch>-reports`）の順に fetch し、現在のブランチへ `--no-ff` で取り込みます。lease のブランチは取り込まないため、lease commit は統合履歴と統合ブランチの push 範囲に入りません。報告ブランチは無ければ飛ばし、公開済みと同じ作業ツリーの写しを片づけてから merge します。未公開の写しと衝突するときは報告の取り込みだけを見送り（`deferred`、終了コード 0）、日次公開後に再実行します。
 
@@ -320,11 +332,11 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 - `exec plan` は、同じ作業ツリーで別の実行（`exec run --register --worktree` を除く）が動いている間は取り込まず、今のファイルを読みます。agent が呼び出した exec のコマンドも取り込みません。どちらも、実行中の作業ツリーの HEAD を動かさないためです。
 - `exec run` の `--deliverable`・`--plan`・`--job` と、`exec status` や `register list` などの参照のコマンドは取り込みません。最新の記帳が要るときは、先に `register branch-merge` を実行してください。
 
-#### 1.1.2. register branch-guard
+#### 1.7.2. register branch-guard
 
 `register branch-guard` は、専用ブランチの外で同期するファイル（`project_register_path`、`execution_path/exec/events/`、作成済み報告ブランチの `execution_path/reports/`）を直接変えた変更を検出し、終了コード 1 で一覧を出します。変更は、merge で取り込んだ親が専用ブランチから受け取った内容と一致する場合だけ許します。専用ブランチ自身の commit と、develop を経由して feature に入った取り込みも許します。`--range` では、履歴に routine のブランチの取り込み（routine のブランチ自身の commit を merge の 2 つ目以降の親に持つ merge）を含まない commit、つまり routine のブランチが初めて取り込まれるより前に入った commit の、routine の範囲のファイルを違反にしません。境目は commit の時刻ではなく履歴で決めるため、routine のブランチが最初の記録を受け取った後に手で commit した記録も外れます。取り込みの後の commit の直接の変更は違反です。どれかの専用ブランチ上での `--staged` は何もせず、範囲は `register branch-check` が調べます。同期が未設定の project では検査しません。
 
-#### 1.1.3. register branch-check
+#### 1.7.3. register branch-check
 
 `register branch-check` は、専用ブランチへ push する commit について次の 2 つを検査します。
 
@@ -333,7 +345,7 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 
 違反は、commit とファイル、内容、直し方を標準エラー出力へ出し、終了コード 1 で止まります。同期が未設定の project では検査しません。別の project から `external_projects` で起票した commit も、同じブランチへ入るため同じ検査を通ります。pre-push の hook は `tools/check-register-push.mjs`、CI は同じコマンドを `--commit "$GITHUB_SHA" --base "<push 前の sha>" --remote-ref "$GITHUB_REF"` で流します。
 
-#### 1.1.4. register branch-push
+#### 1.7.4. register branch-push
 
 `register branch-push` は、設定した `remote` の専用ブランチへだけ push します。push の先を変える引数はありません。ブランチの状態ごとの動作は次のとおりです。
 
@@ -350,7 +362,7 @@ kata authoring は register 専用です。Schedule の task は対象成果物�
 - 終了コード 1 で止まる場合: 同期が無効、検査の違反、衝突、未 commit の変更です。理由か、対象のファイルと直し方を出します。記帳済みのファイルとローカルの commit は消しません。`--dry-run` も、実際の実行が止まる場合（検査の違反・衝突・未 commit）は終了コード 1 を返します。
 - 出力: `sync` の project では、各ブランチの出力の前に `[<ブランチ名>]` の行を出します。
 
-#### 1.1.5. register branch-refresh
+#### 1.7.5. register branch-refresh
 
 `register branch-refresh` は、リモートの統合ブランチ（`<remote>/<integration_branch>`）を専用ブランチへ `--no-ff` で merge して push します（件名は `chore(register): merge <integration_branch> into <sync-branch>`）。専用ブランチは develop へ一方向に取り込むだけのため、develop で変えた workflow や設定のファイルはこのコマンドで届けます。
 
