@@ -31,9 +31,17 @@ export interface DistributedFileRecord {
   specdojo_version: string;
 }
 
+export interface RetainedFileRecord {
+  local_sha256: string | null;
+  source_sha256: string;
+  specdojo_version: string;
+  reason: string;
+}
+
 export interface DistributedFiles {
   version: 1;
   files: Record<string, DistributedFileRecord>;
+  retained?: Record<string, RetainedFileRecord>;
 }
 
 /** 配った写しの由来。記録が無ければ undefined。 */
@@ -49,6 +57,10 @@ function toBuffer(content: string | Buffer): Buffer {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validHash(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{64}$/u.test(value);
 }
 
 function emptyRecord(): DistributedFiles {
@@ -77,7 +89,27 @@ export function readDistributedFiles(repoRoot: string): DistributedFiles {
       files[relPath] = { sha256: value.sha256, specdojo_version: value.specdojo_version };
     }
   }
-  return { version: 1, files };
+  const retained: Record<string, RetainedFileRecord> = {};
+  if (isRecord(parsed.retained)) {
+    for (const [relPath, value] of Object.entries(parsed.retained)) {
+      if (
+        isRecord(value) &&
+        (value.local_sha256 === null || validHash(value.local_sha256)) &&
+        validHash(value.source_sha256) &&
+        typeof value.specdojo_version === "string" &&
+        typeof value.reason === "string" &&
+        value.reason.trim() !== ""
+      ) {
+        retained[relPath] = {
+          local_sha256: value.local_sha256 as string | null,
+          source_sha256: value.source_sha256 as string,
+          specdojo_version: value.specdojo_version,
+          reason: value.reason,
+        };
+      }
+    }
+  }
+  return { version: 1, files, ...(Object.keys(retained).length ? { retained } : {}) };
 }
 
 /** 今の中身が、記録した配ったときの中身のままか。記録が無ければ undefined。 */
@@ -112,7 +144,10 @@ function serialize(record: DistributedFiles): string {
     const entry = record.files[relPath] as DistributedFileRecord;
     files[relPath] = { sha256: entry.sha256, specdojo_version: entry.specdojo_version };
   }
-  return `${JSON.stringify({ version: 1, files }, null, 2)}\n`;
+  const retained = Object.fromEntries(
+    Object.entries(record.retained ?? {}).sort(([a], [b]) => a.localeCompare(b)),
+  );
+  return `${JSON.stringify({ version: 1, files, ...(Object.keys(retained).length ? { retained } : {}) }, null, 2)}\n`;
 }
 
 /**
@@ -131,6 +166,7 @@ export async function recordDistributedFiles(
     const filePath = path.join(repoRoot, ...relPath.split("/"));
     if (!existsSync(filePath)) continue;
     const sha256 = hashContent(await readFile(filePath));
+    if (record.retained) delete record.retained[relPath];
     const current = record.files[relPath];
     // 中身が同じなら、最初に配った版の記録を残す（同じ中身を書き直すたびに変えない）。
     if (current?.sha256 === sha256) continue;
@@ -154,7 +190,9 @@ export async function recordMatchingDistributedFiles(
   specdojoVersion: string,
 ): Promise<boolean> {
   const matching: string[] = [];
+  const record = readDistributedFiles(repoRoot);
   for (const item of expected) {
+    if (record.retained?.[item.relPath]) continue;
     const filePath = path.join(repoRoot, ...item.relPath.split("/"));
     if (!existsSync(filePath)) continue;
     const distributed =
@@ -169,4 +207,46 @@ export async function recordMatchingDistributedFiles(
     }
   }
   return recordDistributedFiles(repoRoot, matching, specdojoVersion);
+}
+
+/** 意図した差分は配布時の hash と分ける。古い CLI は追加キーを無視できる。 */
+export async function retainDistributedFile(
+  repoRoot: string,
+  relPath: string,
+  localContent: string | undefined,
+  sourceContent: string,
+  specdojoVersion: string,
+  reason: string,
+): Promise<boolean> {
+  if (!reason.trim()) throw new Error("A reason is required to retain a distributed file");
+  const record = readDistributedFiles(repoRoot);
+  const before = serialize(record);
+  record.retained ??= {};
+  record.retained[relPath] = {
+    local_sha256: localContent === undefined ? null : hashContent(localContent),
+    source_sha256: hashContent(sourceContent),
+    specdojo_version: specdojoVersion,
+    reason: reason.trim(),
+  };
+  const after = serialize(record);
+  if (before === after) return false;
+  const filePath = path.join(repoRoot, DISTRIBUTED_FILES_PATH);
+  await mkdir(path.dirname(filePath), { recursive: true });
+  await writeFile(filePath, after, "utf8");
+  return true;
+}
+
+/** undefined: 判断なし、空文字: 判断が有効、それ以外: 見直す理由。 */
+export function retainedReview(
+  record: DistributedFiles | undefined,
+  relPath: string,
+  current: string | undefined,
+  source: string,
+): string | undefined {
+  const entry = record?.retained?.[relPath];
+  if (!entry) return undefined;
+  const sourceChanged = entry.source_sha256 !== hashContent(source);
+  const localChanged = entry.local_sha256 !== (current === undefined ? null : hashContent(current));
+  if (!sourceChanged && !localChanged) return "";
+  return `retained decision needs review (${[sourceChanged ? "source changed" : "", localChanged ? "local file changed" : ""].filter(Boolean).join(", ")}); reason: ${entry.reason}; review with npx specdojo update --files-only (y: apply, k: retain with a reason)`;
 }

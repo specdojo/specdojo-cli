@@ -10,7 +10,7 @@ import {
 import { renderGithubActionsWorkflow } from "../shared/github-actions-scaffold.js";
 import { LEFTHOOK_TOOL_FILES, renderLefthookConfig } from "../shared/lefthook-scaffold.js";
 import { loadConfig, type SpecDojoConfig } from "../shared/specdojo-config.js";
-import type { DistributedFiles } from "../shared/distributed-files.js";
+import { retainedReview, type DistributedFiles } from "../shared/distributed-files.js";
 import { classifyCopy, type DriftCandidate } from "./scaffold-drift.js";
 
 // init と config scaffold が設定から組み立てて配る lefthook.yml・workflow・devcontainer を、
@@ -248,7 +248,24 @@ export async function collectGeneratedDriftCandidates(opts: {
       const destinationPath = path.join(opts.repoRoot, ...relPath.split("/"));
       const entry = { sourcePath: "", destinationPath, destinationRelPath: relPath };
       opts.distributed?.set(relPath, nextContent);
-      if (!existsSync(destinationPath)) {
+      const retainedCurrent = existsSync(destinationPath)
+        ? await readFile(destinationPath, "utf8")
+        : undefined;
+      const reviewReason = retainedReview(opts.record, relPath, retainedCurrent, nextContent);
+      if (reviewReason === "") continue;
+      if (reviewReason) {
+        candidates.push({
+          provider: group,
+          kind: retainedCurrent === undefined ? "missing" : "changed",
+          origin: "modified",
+          entry,
+          currentContent: retainedCurrent,
+          nextContent,
+          reviewReason,
+        });
+        continue;
+      }
+      if (retainedCurrent === undefined) {
         // 今の版の描画にもあるのに無いファイルは、利用者が消したものとして扱う。
         if (!previous || previous.has(relPath) || opts.record?.files[relPath]) continue;
         candidates.push({
@@ -261,7 +278,7 @@ export async function collectGeneratedDriftCandidates(opts: {
         });
         continue;
       }
-      const currentContent = await readFile(destinationPath, "utf8");
+      const currentContent = retainedCurrent;
       if (currentContent === nextContent) continue;
       candidates.push({
         provider: group,

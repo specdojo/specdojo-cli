@@ -336,7 +336,10 @@ export function distributedFilesDoctorChecks(
     {
       name: "distributed files",
       status: "warn",
-      detail: `${status.candidates.length} file(s) differ from specdojo ${version} (${status.unchanged} unchanged since distributed, ${status.edited} edited locally, ${status.unknown} of unknown origin)`,
+      detail: `${status.candidates.length} file(s) differ from specdojo ${version} (${status.unchanged} unchanged since distributed, ${status.edited} edited locally, ${status.unknown} of unknown origin)${status.candidates
+        .filter((candidate) => candidate.reviewReason)
+        .map((candidate) => `; ${candidate.entry.destinationRelPath}: ${candidate.reviewReason}`)
+        .join("")}`,
       hint:
         status.unchanged > 0
           ? "npx specdojo update --files-only --apply-unmodified updates the unchanged copies; npx specdojo update --files-only reviews each file"
