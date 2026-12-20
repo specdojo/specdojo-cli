@@ -97,7 +97,7 @@ Emacs を含める構成（`--editor emacs`、または `recommended` 以上）�
 
 tmux を含める構成（`--tmux`、または `recommended` 以上）では、マウス操作（`set -g mouse on`）、クリップボード（`set -g set-clipboard on`）、256 色（`set -g default-terminal "tmux-256color"` と `set -as terminal-overrides ',*:Tc'`）を設定した `.devcontainer/tmux.conf` を生成します。コンテナ作成時に `post-create.sh` がこのファイルを `~/.tmux.conf` へシンボリックリンク（`ln -sfn`）します。利用者が既に独自の `~/.tmux.conf`（シンボリックリンクでない通常ファイル）を持っている場合は上書きせず、既存の設定を保護します。
 
-毎回の起動時には `post-start.sh` が Git・agent の設定 volume の作成・所有者・権限と、ホスト Git 設定の include を整えます。接続時には、接続中のプロセスを残して VS Code Server の残骸を整理し、cron を含む構成なら未起動のサービスを開始します。停止候補は `bash .devcontainer/kill-stale-vscode.sh --dry-run`、全体の一覧は `--list` で確認できます。接続状態の確認ができない環境では停止を見送ります。
+毎回の起動時には `post-start.sh` が Git・agent の設定 volume の作成・所有者・権限と、ホスト Git 設定の include を整えます。接続時には、接続中のプロセスを残して VS Code Server の残骸を整理し、cron を含む構成なら未起動のサービスを開始します。既定では旧 server と既知の拡張ホスト・file watcher だけを停止し、ptyHost とターミナル配下の実行、拡張ディレクトリから起動した CLI は保護対象として表示します。停止候補と保護対象は `bash .devcontainer/kill-stale-vscode.sh --dry-run`、全体の一覧は `--list` で確認できます。ターミナル・CLI を含めて停止する場合だけ `--include-terminals` を付けます（`--dry-run` と併用可）。接続状態の確認ができない環境では停止を見送ります。
 
 文書サイトは `appPort` で 5173 を公開します。`npm run docs:dev` を起動し、作業端末では SSH サンプルの `LocalForward 5173 127.0.0.1:5173` を使って閲覧できます。`runArgs` には `host.docker.internal` をホストの gateway へ解決する設定も入ります。動作の詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `devcontainer scaffold` を参照してください。
 
