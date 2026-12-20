@@ -371,7 +371,7 @@ DSS の成果物は `docs/ja/product/040-system-design/` へ置きます。画�
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [システム受入条件](../rulebooks/sac-rulebook.md) | System Acceptance Criteria | `sac-<term>` | システム全体としての合格基準を定義する | 機能・非機能・障害・移行などの受け入れ条件 | [ru](../rulebooks/sac-rulebook.md) [sa](../samples/sac-sample.md) te:— re:— |
+| [システム受入条件](../rulebooks/sac-rulebook.md) | System Acceptance Criteria | `sac-<term>` | システム全体としての合格基準を定義する | 機能・非機能・障害・移行などの受け入れ条件 | [ru](../rulebooks/sac-rulebook.md) [sa](../samples/sac-sample.md) [te](../templates/sac-template.md) [re](../recipes/sac-recipe.md) |
 
 ### 2.9. テスト
 
