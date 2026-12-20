@@ -1,7 +1,11 @@
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import * as fs from "node:fs";
+import type * as FsModule from "node:fs";
+import { evaluateCondition as evaluateUpdaterCondition } from "../../../packages/update/src/notices.js";
+import { rewriteSchemaModeline } from "../../../src/shared/schema-modeline.js";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatNoticeList } from "../../../src/notice/command.js";
 import { noticeDoctorChecks } from "../../../src/doctor/doctor.js";
 import {
@@ -18,6 +22,11 @@ import {
   type Notice,
   type NoticeProject,
 } from "../../../src/notice/notice.js";
+
+vi.mock("node:fs", async (importOriginal) => {
+  const actual = await importOriginal<typeof FsModule>();
+  return { ...actual, readFileSync: vi.fn(actual.readFileSync) };
+});
 
 const repositoryRoot = path.resolve(import.meta.dirname, "../../..");
 
@@ -79,6 +88,26 @@ describe("loadNotices", () => {
     expect(migration?.steps.join("\n")).toContain(
       "node node_modules/specdojo/dist/migrations/migrate-records.js --project {project_id} --dry-run",
     );
+  });
+
+  it.each([
+    {},
+    { glob: "**/*" },
+    { glob: "**/*", pattern: "" },
+    { glob: "../outside", pattern: "x" },
+    { glob: "/outside", pattern: "x" },
+    { glob: "**/*", pattern: "[" },
+    { glob: "**/*", pattern: "x", command: "x" },
+  ])("rejects an invalid files_contain definition: %j", (files_contain) => {
+    write("docs/specdojo/schemas/v1/notice.schema.yaml", readSchema());
+    write(
+      "templates/notices/sample-move.yaml",
+      JSON.stringify({
+        ...notice,
+        applies_when: { any: [{ files_contain }] },
+      }),
+    );
+    expect(() => loadNotices(dir)).toThrow(/applies_when/u);
   });
 
   it("returns no notices when the package has no notices directory", () => {
@@ -473,5 +502,107 @@ describe("beforeUpdateNotices / formatBeforeUpdateNotices", () => {
       beforeUpdateNotices([{ ...beforeUpdate, before_update: false }], applies, "0.18.0", "0.19.0"),
     ).toEqual([]);
     expect(formatBeforeUpdateNotices([], "0.18.0", "0.19.0")).toBe("");
+  });
+});
+
+describe.each([
+  ["CLI", evaluateNoticeCondition],
+  ["updater", evaluateUpdaterCondition],
+] as const)("files_contain (%s)", (_name, evaluate) => {
+  it("matches content with placeholders, segment globs and recursive globs", () => {
+    const condition = {
+      files_contain: { glob: "{base_path}/**/a[0-9]?.yaml", pattern: "^needle$" },
+    };
+    write("docs/prj-0001/a12.yaml", "other");
+    expect(evaluate(condition, project())).toBe(false);
+    write("docs/prj-0001/nested/a34.yaml", "needle");
+    expect(evaluate(condition, project())).toBe(true);
+    expect(
+      evaluate(
+        { files_contain: { glob: "{project_register_path}/*", pattern: "x" } },
+        project({ project_register_path: undefined }),
+      ),
+    ).toBe(false);
+    expect(() =>
+      evaluate({ files_contain: { glob: "../outside/*", pattern: "x" } }, project()),
+    ).toThrow(/outside the repository/u);
+  });
+
+  it.each([".git", "node_modules", "secrets", ".env", ".env.local"])(
+    "never reads excluded path %s, even when explicitly selected",
+    (excluded) => {
+      // These are synthetic fixtures, never user secrets.
+      const relative = `docs/prj-0001/${excluded}/a.yaml`;
+      write(relative, "needle");
+      const read = vi.mocked(fs.readFileSync);
+      read.mockClear();
+      try {
+        for (const glob of ["{base_path}/**/*", relative]) {
+          expect(evaluate({ files_contain: { glob, pattern: "needle" } }, project())).toBe(false);
+        }
+        expect(read).not.toHaveBeenCalled();
+      } finally {
+        read.mockClear();
+      }
+    },
+  );
+
+  it.each([".env", ".env.local"])("never reads excluded file %s", (name) => {
+    write(`docs/prj-0001/${name}`, "needle");
+    const read = vi.mocked(fs.readFileSync);
+    read.mockClear();
+    try {
+      expect(
+        evaluate({ files_contain: { glob: `{base_path}/${name}`, pattern: "needle" } }, project()),
+      ).toBe(false);
+      expect(read).not.toHaveBeenCalled();
+    } finally {
+      read.mockClear();
+    }
+  });
+
+  it("never reads symlink files or directories, including a fixed prefix", () => {
+    write("outside/a.yaml", "needle");
+    mkdirSync(path.join(dir, "docs/prj-0001"), { recursive: true });
+    symlinkSync(path.join(dir, "outside"), path.join(dir, "docs/prj-0001/linked"), "dir");
+    symlinkSync(path.join(dir, "outside/a.yaml"), path.join(dir, "docs/prj-0001/a.yaml"));
+    const read = vi.mocked(fs.readFileSync);
+    read.mockClear();
+    try {
+      for (const glob of [
+        "{base_path}/**/*.yaml",
+        "{base_path}/linked/*.yaml",
+        "{base_path}/a.yaml",
+      ]) {
+        expect(evaluate({ files_contain: { glob, pattern: "needle" } }, project())).toBe(false);
+      }
+      expect(read).not.toHaveBeenCalled();
+    } finally {
+      read.mockClear();
+    }
+  });
+});
+
+describe("modeline migration notice", () => {
+  it.each([
+    "# yaml-language-server: $schema=../../specdojo/schemas/v1/notice.schema.yaml\nx: 1\n",
+    "# comment\r\n\r\n# yaml-language-server: $schema=docs/specdojo/schemas/v1/notice.schema.yaml\r\nx: 1",
+    "\n# yaml-language-server: $schema=./specdojo/schemas/v1/a-b.schema.yaml\n",
+    "# yaml-language-server: $schema=https://docs.specdojo.org/schemas/v1/notice.schema.yaml\nx: 1",
+    "x: |\n# yaml-language-server: $schema=docs/specdojo/schemas/v1/notice.schema.yaml\n",
+    "# yaml-language-server: $schema=custom.schema.yaml\n",
+    "# yaml-language-server:\n$schema=docs/specdojo/schemas/v1/notice.schema.yaml\n",
+    "# yaml-language-server: $schema=docs/specdojo/schemas/v1/notice.schema.yaml.bak\n",
+  ])("matches exactly the relative leading modelines rewritten by migration: %s", (content) => {
+    const migration = loadNotices(repositoryRoot).find(
+      ({ id }) => id === "yaml-modeline-schema-url-0-19",
+    )!;
+    const condition = migration.applies_when.all!.find((condition) => condition.files_contain)!;
+    write("docs/prj-0001/a.yaml", content);
+    const expected =
+      !content.includes("https://") &&
+      rewriteSchemaModeline(content, path.join(dir, "docs/prj-0001/a.yaml")) !== content;
+    expect(evaluateNoticeCondition(condition, project())).toBe(expected);
+    expect(evaluateUpdaterCondition(condition, project())).toBe(expected);
   });
 });
