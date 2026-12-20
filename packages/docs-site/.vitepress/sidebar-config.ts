@@ -118,6 +118,7 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
       text: "リファレンス",
       collapsed: false,
       items: [
+        reference("オーケストレーターの skill リファレンス", "skill-reference"),
         reference("成果物リファレンス", "deliverables-reference"),
         reference("approach リファレンス", "approach-reference"),
         reference("ディレクトリレイアウトリファレンス", "directory-layout-reference"),
