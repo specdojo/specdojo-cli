@@ -109,6 +109,50 @@ describe("runUpdate", () => {
       expect(deps.output.join("")).toContain("npx specdojo update --files-only --apply-unmodified");
     });
 
+    it("compares JSONC devcontainer in a files-only dry run", async () => {
+      const templates: Record<string, string> = {};
+      for (const file of [
+        "devcontainer.json",
+        "post-create.sh",
+        "remote-host/specdojo-tmux.sh.sample",
+      ]) {
+        templates[`node_modules/specdojo/templates/devcontainer/${file}`] = await readFile(
+          path.join(process.cwd(), "templates/devcontainer", file),
+          "utf8",
+        );
+      }
+      await writeFiles(repoRoot, {
+        ...templates,
+        ".devcontainer/devcontainer.json": '{\n // comment\n "name": "workspace",\n}\n',
+      });
+      const deps = fakeDeps([], { isInteractiveTerminal: false });
+      const outcome = await runUpdate(
+        { repoRoot, dryRun: true, interactive: true, filesOnly: true },
+        deps,
+      );
+      expect(outcome.skipped.some((item) => item.path === ".devcontainer/devcontainer.json")).toBe(
+        false,
+      );
+      expect(
+        outcome.candidates.some(
+          (item) => item.entry.destinationRelPath === ".devcontainer/devcontainer.json",
+        ),
+      ).toBe(true);
+      expect(deps.output.join("")).not.toContain("not compared");
+    });
+
+    it("reports the position and manual comparison guidance for invalid JSONC", async () => {
+      await writeFiles(repoRoot, { ".devcontainer/devcontainer.json": '{\n "name": ,\n}' });
+      const deps = fakeDeps([], { isInteractiveTerminal: false });
+      await runUpdate({ repoRoot, dryRun: true, interactive: true, filesOnly: true }, deps);
+      const output = deps.output.join("");
+      expect(output).toContain("not compared");
+      expect(output).toContain(".devcontainer/devcontainer.json (devcontainer)");
+      expect(output).toContain("line 2, column 10");
+      expect(output).toContain("compare .devcontainer/devcontainer.json manually");
+      expect(output).toContain("templates/devcontainer/devcontainer.json");
+    });
+
     it("updates only the unchanged copies with --apply-unmodified", async () => {
       const deps = fakeDeps([], { isInteractiveTerminal: false });
 
