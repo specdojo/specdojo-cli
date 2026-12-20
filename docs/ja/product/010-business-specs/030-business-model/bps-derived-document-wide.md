@@ -102,4 +102,4 @@ specdojo:
 | --------------------------------------------------- | ------------------------ | --------------------------------------------------------------- |
 | _UNDECIDED_: 要求の重なりと実際の閲覧の証跡は未確定 | トリガー、`S-04`、終了点 | 同文書第 9 章の範囲で扱い、閲覧済み・イベント一意性を保証しない |
 
-復元根拠: [[specdojo:command-reference|CLI コマンドリファレンス]] の「index」「watch / build」、[[specdojo:exec-operation-guide|exec 運用ガイド]]、`src/docs/yaml-pages.ts`、`src/docs/yaml-pages-command.ts`、`src/docs/doc-index.ts`、`src/docs/index-command.ts`、`src/exec/worktree-yaml-pages.ts`。親検証前の再生成は [[prj-0001:pjr-tf6f-lint-generated-yaml-pages|PJR-TF6F]] と [[prj-0001:xer-pjr-tf6f-20261122t080311z-36b64d00|その実行結果]] でも照合した。
+復元根拠: [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の「index」「watch / build」、[[specdojo:exec-operation-guide|exec 運用ガイド]]、`src/docs/yaml-pages.ts`、`src/docs/yaml-pages-command.ts`、`src/docs/doc-index.ts`、`src/docs/index-command.ts`、`src/exec/worktree-yaml-pages.ts`。親検証前の再生成は [[prj-0001:pjr-tf6f-lint-generated-yaml-pages|PJR-TF6F]] と [[prj-0001:xer-pjr-tf6f-20261122t080311z-36b64d00|その実行結果]] でも照合した。

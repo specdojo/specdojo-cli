@@ -189,7 +189,7 @@ SpecDojo の導入（`init`）とオーケストレーターの起動が済ん�
 あなた: 始めてください。
 ```
 
-起票と実行のコマンドはオーケストレーターが使います。詳細は [[specdojo:command-reference|CLI コマンドリファレンス]] の `register add` と `exec run` を参照してください。
+起票と実行のコマンドはオーケストレーターが使います。詳細は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の `register add` と [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の `exec run` を参照してください。
 
 ### 4.4. まとめて作るとき
 

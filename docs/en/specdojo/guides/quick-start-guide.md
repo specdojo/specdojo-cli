@@ -141,7 +141,7 @@ Set up Slidev for kata? [y/N]: n                    <- Enter (do not set it up)
 
 You can also set the kata language and Slidev with `--kata-locale` and `--slidev` (see `npx specdojo init --help`).
 
-If you create Git hooks, they format and check documents and check run records for credentials before each commit, and check where run records are placed before each push. The check that rejects pushes to main is added only when you pass `--protect-main`. The GitHub Actions workflow is not asked about; it is created only when you pass `--github-actions`. To add them later, use `npx specdojo config scaffold --lefthook` and `npx specdojo config scaffold --github-actions`. For details, see `config scaffold` in the [[specdojo:command-reference|CLI Command Reference (Japanese)]].
+If you create Git hooks, they format and check documents and check run records for credentials before each commit, and check where run records are placed before each push. The check that rejects pushes to main is added only when you pass `--protect-main`. The GitHub Actions workflow is not asked about; it is created only when you pass `--github-actions`. To add them later, use `npx specdojo config scaffold --lefthook` and `npx specdojo config scaffold --github-actions`. For details, see `config scaffold` in the [[specdojo:command-reference-setup|CLI Command Reference: Setup and Configuration (Japanese)]].
 
 When initialization finishes, it shows the orchestrator start script for the provider you chose. Start the orchestrator with:
 
@@ -171,7 +171,7 @@ You: Yes, please go ahead.
 - `orch:<provider>` scripts are added to `package.json`.
 - You can now talk to the orchestrator.
 
-To upgrade SpecDojo, use `npx specdojo update` instead of `npm install`. In one run it compares versions, shows the `CHANGELOG.md` entries in between, updates with the package manager that matches your lockfile, and checks the files distributed by `config scaffold` and `init` (agent definitions and skills, plus `lefthook.yml`, the GitHub workflows, and `.devcontainer/`) for differences, fixing them interactively. Run `npx specdojo update --dry-run` first to see what it would do. Versions without `update` (up to 0.9.2) stop with `unknown command 'update'`, so for the first upgrade from such a version, call `npx specdojo@latest update` (or `npx specdojo@<version> update` to pick a version). For details, see `update` in the [[specdojo:command-reference|CLI Command Reference (Japanese)]].
+To upgrade SpecDojo, use `npx specdojo update` instead of `npm install`. In one run it compares versions, shows the `CHANGELOG.md` entries in between, updates with the package manager that matches your lockfile, and checks the files distributed by `config scaffold` and `init` (agent definitions and skills, plus `lefthook.yml`, the GitHub workflows, and `.devcontainer/`) for differences, fixing them interactively. Run `npx specdojo update --dry-run` first to see what it would do. Versions without `update` (up to 0.9.2) stop with `unknown command 'update'`, so for the first upgrade from such a version, call `npx specdojo@latest update` (or `npx specdojo@<version> update` to pick a version). For details, see `update` in the [[specdojo:command-reference-setup|CLI Command Reference: Setup and Configuration (Japanese)]].
 
 #### Collapsed commands and configuration diffs
 

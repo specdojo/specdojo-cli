@@ -26,7 +26,7 @@ exec のイベントと登録簿の event について、形の正本と検査�
 **次に読む文書**
 
 - イベントの保存粒度と状態遷移は [[specdojo:exec-operation-guide|exec運用ガイド]]、登録簿の event は [[specdojo:register-operation-guide|登録簿運用ガイド]] を参照してください。
-- 移行のお知らせの定義とコマンドは [[specdojo:command-reference|CLIコマンドリファレンス]] の `移行のお知らせ（notice）` を参照してください。
+- 移行のお知らせの定義とコマンドは [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `移行のお知らせ（notice）` を参照してください。
 
 ## 1. 対象の記録と形の正本
 

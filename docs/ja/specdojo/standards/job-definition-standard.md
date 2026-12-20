@@ -127,7 +127,7 @@ Job Definition Standard
 - プロダクトがプロジェクトリポジトリと別のリポジトリにある場合、そのリポジトリを調べる Job は最上位の `repo` に `projects.<id>.repos` で宣言した名前を書く。リポジトリのパスを command や description に直接書かない。
 - `repo` を書いた Job では、`resolve: git_head` と `git_revision: true` の入力はそのリポジトリの Git で解決する。宣言のない名前、手元に無いリポジトリは Run を作る前に誤りにする。`repo` を書かない Job で `{{repo}}` を参照しても誤りにする。
 - Run は調べたリポジトリを `repo` に記録し、checkpoint はそのリポジトリに属する。Job の `repo` と最新の checkpoint のリポジトリが違う場合、Run を作らずに止める。古い revision を別のリポジトリで読み替えたり、入力の既定値から始め直したりして未処理の分を落とさないためである。
-- リポジトリを移した Job は `specdojo job checkpoint seed` で新しい checkpoint を記録してから再開する。移す前の checkpoint から未処理の分を引き継ぐ場合は `--carry-from` を付ける。引数と動作は [[specdojo:command-reference|CLI コマンドリファレンス]] の `job` を参照する。
+- リポジトリを移した Job は `specdojo job checkpoint seed` で新しい checkpoint を記録してから再開する。移す前の checkpoint から未処理の分を引き継ぐ場合は `--carry-from` を付ける。引数と動作は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の `job` を参照する。
 - 定期の grade の Job は、`grade list` が出すパス（宣言したリポジトリの文書は `../<repo>/...`）をそのまま `--path` に渡す。種別などでパスを絞る場合は、利用リポジトリのパスと `../<repo>/` で始まるパスの両方を通す。
 
 ## 4. 値制約・判定基準

@@ -68,7 +68,7 @@ Multi-Repository Operation Guide
 
 `repos` を宣言しない project（同一リポジトリ構成を含む）の worktree の配置、commit、統合は従来と変わりません。
 
-同一リポジトリ構成から別リポジトリ構成へ移すと、Job の checkpoint は古いリポジトリの revision を指したまま残り、次の Run の作成が止まります。Job に `repo` を書いた後、`specdojo job checkpoint seed <job-id> --carry-from <旧リポジトリ>` で新しい側の checkpoint を記録してから再開します。引数と未処理の変更の引き継ぎ方は [[specdojo:command-reference|CLI コマンドリファレンス]] の `job` を参照してください。
+同一リポジトリ構成から別リポジトリ構成へ移すと、Job の checkpoint は古いリポジトリの revision を指したまま残り、次の Run の作成が止まります。Job に `repo` を書いた後、`specdojo job checkpoint seed <job-id> --carry-from <旧リポジトリ>` で新しい側の checkpoint を記録してから再開します。引数と未処理の変更の引き継ぎ方は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の `job` を参照してください。
 
 ## 2. result によるトレーサビリティ
 

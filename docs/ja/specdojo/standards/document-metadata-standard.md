@@ -263,7 +263,7 @@ JSON は用途によって責務と必要な識別情報が異なるため、Mar
 
 成果物種別によって追加項目を使用できる場合があります。正確な許可項目と型は成果物スキーマを正本とします。
 
-`translated_from` は型の文書の翻訳にも使います。書き方は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の `多言語文書のID方針（言語スコープ）`、翻訳の鮮度の確認は [[specdojo:command-reference|コマンドリファレンス]] の `index stale-translations` を参照してください。
+`translated_from` は型の文書の翻訳にも使います。書き方は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の `多言語文書のID方針（言語スコープ）`、翻訳の鮮度の確認は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の `index stale-translations` を参照してください。
 
 ### 6.1. 型付き参照（`relations`）
 
@@ -302,7 +302,7 @@ specdojo:
 - 評価の対象は Markdown と、`id`・`type`・`status`・`rulebook` をトップレベルまたは `x-spec-meta` に持つ YAML とする。メタ情報が欠けた YAML と JSON は対象にならない。
 - `findings[].line` は、Markdown では Frontmatter を除く本文、YAML ではファイル全体での行番号（1 始まり）を表す。編集で行がずれた場合は `anchor` で照合する。
 
-サイドカーの項目と型は `grade-result.schema.yaml`、完了条件の判定の詳細は `grade-done-criteria.schema.yaml` を正本とします。保存先のファイル名、再評価、完了条件、翻訳、level の補正の動作は [[specdojo:command-reference|コマンドリファレンス]] の `grade` を参照してください。
+サイドカーの項目と型は `grade-result.schema.yaml`、完了条件の判定の詳細は `grade-done-criteria.schema.yaml` を正本とします。保存先のファイル名、再評価、完了条件、翻訳、level の補正の動作は [[specdojo:command-reference-grade|CLIコマンドリファレンス（grade）]] の `grade` を参照してください。
 
 ### 6.3. 文書の改訂・廃止とライフサイクル変更管理（`supersedes` と `deprecated`）
 

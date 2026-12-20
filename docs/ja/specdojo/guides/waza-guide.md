@@ -81,7 +81,7 @@ Waza Guide
 
 `scaffold` と `build` の違いは、生成後のファイルを人が正本として編集するか、入力から再生成できる派生物かです。`refresh` は build 可能な一般成果物ではなく、イベントを反映して時点ごとに変わる実行状態に限られます。`run` はファイル生成そのものではなく、処理の遂行を表します。
 
-区分を絞る場合は `build --only <区分>` を使います。対応する区分・オプションと内部互換用の旧入口は [[specdojo:command-reference|CLIコマンドリファレンス]] の「watch / build」を参照してください。
+区分を絞る場合は `build --only <区分>` を使います。対応する区分・オプションと内部互換用の旧入口は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の「watch / build」を参照してください。
 
 ## 2. 標準ディレクトリ構成
 
@@ -228,7 +228,7 @@ template の要否と所在は rulebook frontmatter が正本です。`local_id`
 
 `deliverable scaffold` は成果物本体を一度だけ材料化し、以後は人手で記入・編集します。`build` は正本から再現できる派生物を組み立てる入口なので、人が編集する成果物本体を作るこのコマンドは含めません。プロジェクト初期化時に `catalog scaffold` → `catalog validate` の後で 1 回だけ実行します。
 
-対象を特定のカタログに絞る場合は `--dct <name>` を使います。オプションの詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照します。
+対象を特定のカタログに絞る場合は `--dct <name>` を使います。オプションの詳細は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] を参照します。
 
 ## 7. 定期実行と登録項目の実行
 

@@ -131,7 +131,7 @@ Your nickname [owner]: owner
 
 一括で設定する場合は、従来どおり `npx specdojo init --yes --project prj-0001 --name "LP サイト改善プロジェクト" --provider claude --exec` を使えます。`--project` または `--yes` は質問せず project を作り、`--catalog`・`--devcontainer`・`--lefthook`・`--kata-locale`・`--slidev` などの指定も使えます。
 
-Git hook を作ると、commit の前に文書の整形・検査と実行記録の認証情報の検査を、push の前に実行記録の配置の検査を流します。main への push を拒む検査は `--protect-main` を付けたときだけ足します。GitHub Actions の workflow は質問せず、`--github-actions` を付けたときだけ作ります。後から足す場合は `npx specdojo config scaffold --lefthook` と `npx specdojo config scaffold --github-actions` を使います。詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] の `config scaffold` を参照してください。
+Git hook を作ると、commit の前に文書の整形・検査と実行記録の認証情報の検査を、push の前に実行記録の配置の検査を流します。main への push を拒む検査は `--protect-main` を付けたときだけ足します。GitHub Actions の workflow は質問せず、`--github-actions` を付けたときだけ作ります。後から足す場合は `npx specdojo config scaffold --lefthook` と `npx specdojo config scaffold --github-actions` を使います。詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `config scaffold` を参照してください。
 
 初期化が完了すると、選んだ provider のオーケストレーター起動スクリプトが案内されます。次のコマンドでオーケストレーターを起動します。
 
@@ -163,7 +163,7 @@ provider に応じて `npm run orch:sonnet`、`npm run orch:sol`、`npm run orch
 
 SpecDojo の版を上げるときは、まず `npx @specdojo/update --dry-run` で計画を確かめ、`npx @specdojo/update` で流します。道具は移行のお知らせを読み、古い版で行う段、設定の書き換え、導入、新しい版で行う段、配った写しの確かめを順に進めます。人が行う作業では止まって案内します。0.18.x 以前から上げる最初の 1 回はこの呼び方を使ってください。0.19.0 以降の `npx specdojo update` は同じ道具の最新版へ引数を渡します。
 
-版を上げずに配ったファイルだけを確かめるときは `npx specdojo update --files-only` を使います。配ったまま手を加えていない写しは `--apply-unmodified` で聞かずに更新できます。更新後は案内に従って動いているオーケストレーターなどを再起動し、`npx specdojo doctor` で残る移行を確かめてください。お知らせは `npx specdojo notice apply --project <project-id> --dry-run` で起票内容を確認してから、`--dry-run` を外して todo にできます。詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] の `update` を参照してください。
+版を上げずに配ったファイルだけを確かめるときは `npx specdojo update --files-only` を使います。配ったまま手を加えていない写しは `--apply-unmodified` で聞かずに更新できます。更新後は案内に従って動いているオーケストレーターなどを再起動し、`npx specdojo doctor` で残る移行を確かめてください。お知らせは `npx specdojo notice apply --project <project-id> --dry-run` で起票内容を確認してから、`--dry-run` を外して todo にできます。詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `update` を参照してください。
 
 #### 折りたたんだコマンドと設定差分
 

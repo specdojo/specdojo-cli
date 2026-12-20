@@ -64,7 +64,7 @@ Requirements Traceability (Requirements to Specs) Rulebook
 
 ### 5.1. 生成の手段
 
-`specdojo trace specs --config <path>` で生成し、`--check` で生成元との差が無いことを確かめます。設定の項目と、以前の形で手で書いた章が残る文書の移し方は、[[specdojo:command-reference|CLIコマンドリファレンス]] の `trace specs` に従います。コマンドは次の順に処理します。
+`specdojo trace specs --config <path>` で生成し、`--check` で生成元との差が無いことを確かめます。設定の項目と、以前の形で手で書いた章が残る文書の移し方は、[[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の `trace specs` に従います。コマンドは次の順に処理します。
 
 1. 母集団を決める: 設定の要求文書から、見出しの先頭と表の先頭列にある項目 ID を列挙する。設定の `items` で母集団を絞った場合、残りの項目は存在するが母集団外として扱う。
 2. 仕様を抽出する: 設定の抽出範囲（ファイルまたはディレクトリ、id の正規表現）にある、frontmatter に `specdojo.id` を持つ文書を仕様とし、`relations.satisfies`・`status`・本文の `@req:` の項目 ID・未決事項（`_UNDECIDED_`・`_TODO_`）の件数を読む。

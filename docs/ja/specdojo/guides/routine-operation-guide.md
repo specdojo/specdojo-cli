@@ -125,7 +125,7 @@ routine の報告は、次の 2 つに分けて扱います。
 
 すでに追跡している手元の状態の報告は、登録簿の守り（`register branch-guard`）の範囲のため統合ブランチで index から外せず、追跡を続けます。新しい報告だけが、除外によって手元に残ります。
 
-共有の状態の報告を集める clone で、夜間処理の最後などに `specdojo routine publish --project <project-id>` を 1 日 1 回呼び、その後 `register branch-merge` で報告だけを取り込みます。UTC 日付の同じ公開枠では追加 commit を作らず、後から増えた報告は次の日に回します。ブランチ名・通信失敗時の扱い・既存記録の移行は [[specdojo:command-reference|コマンドリファレンス]] の `routine` を正本とします。
+共有の状態の報告を集める clone で、夜間処理の最後などに `specdojo routine publish --project <project-id>` を 1 日 1 回呼び、その後 `register branch-merge` で報告だけを取り込みます。UTC 日付の同じ公開枠では追加 commit を作らず、後から増えた報告は次の日に回します。ブランチ名・通信失敗時の扱い・既存記録の移行は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の `routine` を正本とします。
 
 ### 1.3. 複数 action の順次実行
 
@@ -204,11 +204,11 @@ prj-0001 では、次の routine がこの形です。有効・停止の状態�
 
 `rtn-trace-stale-report` は、根拠（`evidence_refs`）が変わった文書の一覧を `<execution_path>/reports/trace-stale/` の朝報告に書きます。5 時の `rtn-grade-recheck` の後に置き、夜の grade の `pass` で更新した記録を反映します。
 
-一覧に出た文書は、変わった根拠と commit を見て、直すなら edit と grade で、直さなくてよいなら `trace confirm <path> --reason <text> --by <name>` で記録を更新します。手順の詳細は [[specdojo:command-reference|コマンドリファレンス]] の「trace stale / trace confirm」を参照します。
+一覧に出た文書は、変わった根拠と commit を見て、直すなら edit と grade で、直さなくてよいなら `trace confirm <path> --reason <text> --by <name>` で記録を更新します。手順の詳細は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の「trace stale / trace confirm」を参照します。
 
 ### 1.5. grade の単段評価
 
-Kata と成果物の定期評価は、次の routine が `grade run` を起動する Job へ委譲します。`grade run` の評価の流れ、選択条件の検出範囲、終了コード、再開の仕組みは [[specdojo:command-reference|コマンドリファレンス]] の `grade` を正本とし、ここでは定期実行に固有の設定だけを示します。成果物の grade には project の `catalog_path` が必要です。
+Kata と成果物の定期評価は、次の routine が `grade run` を起動する Job へ委譲します。`grade run` の評価の流れ、選択条件の検出範囲、終了コード、再開の仕組みは [[specdojo:command-reference-grade|CLIコマンドリファレンス（grade）]] の `grade` を正本とし、ここでは定期実行に固有の設定だけを示します。成果物の grade には project の `catalog_path` が必要です。
 
 | routine                         | 発火（Asia/Tokyo） | Job                     | 対象                         | `limit` | `missed_run` |
 | ------------------------------- | ------------------ | ----------------------- | ---------------------------- | ------- | ------------ |

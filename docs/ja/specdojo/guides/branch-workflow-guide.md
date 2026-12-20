@@ -69,7 +69,7 @@ main
 - プロダクトリポジトリのブランチ: 上記に `--repo <name>` を足します。`feature/<topic>` と `hotfix/*` も送れます。`repos[].preview_branch` を宣言していれば、統合ブランチの先端をその公開用のブランチへ送れます。
 - 登録簿などの同期専用ブランチ: `specdojo register branch-push`。
 
-先に `--dry-run` で送るブランチ・remote・commit の範囲と件数を示し、送るたびに利用者の承認を得ます。詳細は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] と [[specdojo:command-reference|CLI コマンドリファレンス]] の guarded-push 節を参照してください。
+先に `--dry-run` で送るブランチ・remote・commit の範囲と件数を示し、送るたびに利用者の承認を得ます。詳細は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] と [[specdojo:command-reference-orchestrator|CLIコマンドリファレンス（オーケストレーター）]] の guarded-push 節を参照してください。
 
 ## 2. project developを準備する
 
