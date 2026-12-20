@@ -97,7 +97,7 @@ npx specdojo config scaffold --provider <name>
 | `antigravity` | `.specdojo/antigravity/orchestrator.md`（`orch:*` が起動時に渡す指示）                                       | `.specdojo/antigravity/settings.orchestrator.json`                                 |
 | `copilot`     | `.github/agents/specdojo-orchestrator.md`                                                                    | オーケストレーター専用の設定ファイルは置かない                                     |
 
-executor・reporter 用を含む配布内容の全体と、オーケストレーターが読む skill の置き場は [[specdojo:exec-config-guide|exec設定ガイド]] の「provider 設定の配布と scaffold」を参照してください。
+オーケストレーターが読む skill の一覧は [[specdojo:skill-reference|オーケストレーターの skill リファレンス]] を参照してください。executor・reporter 用を含む配布内容の全体と、skill の置き場は [[specdojo:exec-config-guide|exec設定ガイド]] の「provider 設定の配布と scaffold」を参照してください。
 
 scaffold が追加する `orch:*` は `specdojo orchestrator launch` を経由します。起動時に対象 project の `repos` を解決し、宣言済みのプロダクトリポジトリ本体だけを provider の追加ルートとして許可します。`repos` が無い場合の provider コマンドは従来どおりです。npm script に追加引数を渡す場合は `npm run orch:<name> -- <引数>` とし、その引数は provider CLI へそのまま渡されます。
 
