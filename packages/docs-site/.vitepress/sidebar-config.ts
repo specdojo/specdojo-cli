@@ -59,26 +59,29 @@ const scenarioSamples = (): SidebarItem[] => [
       "kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample",
     ),
     sample("CDFD（全体概要）", "kinuya-accounting-cdfd-overview-sample"),
-    sample("CDFD（会計）", "kinuya-accounting-cdfd-sample"),
-    group("日次仕訳", [
-      sample("業務ルール", "kinuya-accounting-br-daily-sample"),
-      sample("業務プロセス", "kinuya-accounting-bps-daily-sample"),
-      sample("業務イベント", "kinuya-accounting-bes-daily-sample"),
+    sample("CDFD（橋渡し）", "kinuya-accounting-cdfd-bridge-sample"),
+    sample("CDFD（移行）", "kinuya-accounting-cdfd-migration-sample"),
+    group("月次の仕訳ファイル", [
+      sample("業務ルール（仕訳への変換）", "kinuya-accounting-br-journal-mapping-sample"),
+      sample(
+        "業務ルール（取り込みに含める仕訳）",
+        "kinuya-accounting-br-monthly-import-content-sample",
+      ),
+      sample("業務プロセス", "kinuya-accounting-bps-monthly-journal-file-sample"),
+      sample("業務イベント", "kinuya-accounting-bes-journal-file-issued-sample"),
     ]),
-    group("月次締め", [
-      sample("業務ルール", "kinuya-accounting-br-monthly-sample"),
-      sample("業務プロセス", "kinuya-accounting-bps-monthly-sample"),
-      sample("業務イベント", "kinuya-accounting-bes-monthly-sample"),
+    group("取り込みの照合", [
+      sample("業務プロセス", "kinuya-accounting-bps-import-reconciliation-sample"),
+      sample("業務イベント", "kinuya-accounting-bes-import-reconciled-sample"),
     ]),
-    group("年度決算", [
-      sample("業務ルール", "kinuya-accounting-br-annual-sample"),
-      sample("業務プロセス", "kinuya-accounting-bps-annual-sample"),
-      sample("業務イベント", "kinuya-accounting-bes-annual-sample"),
+    group("税理士への月次の確認資料", [
+      sample("業務ルール", "kinuya-accounting-br-receivable-check-sample"),
+      sample("業務プロセス", "kinuya-accounting-bps-advisor-report-sample"),
+      sample("業務イベント", "kinuya-accounting-bes-advisor-report-sent-sample"),
     ]),
-    group("税理士向け月次出力", [
-      sample("業務ルール", "kinuya-accounting-br-export-sample"),
-      sample("業務プロセス", "kinuya-accounting-bps-export-sample"),
-      sample("業務イベント", "kinuya-accounting-bes-export-sample"),
+    group("開始残高の移行", [
+      sample("業務プロセス", "kinuya-accounting-bps-opening-balance-sample"),
+      sample("データ移行設計", "kinuya-accounting-dmd-opening-balance-sample"),
     ]),
     sample("業務受入条件", "kinuya-accounting-bac-sample"),
   ]),
