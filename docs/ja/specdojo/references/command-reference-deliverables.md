@@ -25,24 +25,6 @@ CLI Command Reference: Deliverables and Planning
 | `catalog rewrite-repo-paths` | カタログのパスを `<repo>:<path>` へ書き換え、grade の結果を `grade/results/<repo>/` へ移す | `specdojo catalog rewrite-repo-paths --project prj-0001 --map '/docs/ja/product/=cli' --dry-run` |
 | `build --only catalog`       | `generated/dct-*.md` を生成する                                                            | `specdojo build --only catalog --project prj-0001`                                               |
 
-`catalog validate` は、各成果物の `done_criteria[].viewpoint` を project の観点定義（`viewpoints_path` の継承を解決した結果。未設定なら共通の観点定義）と突き合わせます。観点定義に無い観点はエラーにし、ファイル・`local_id`・観点 ID を表示します。成果物として採点する項目で `grade_targets` が `deliverable` を含まない観点（例: `grade_targets: [kata]` の `vp-qe-kata-conformance`）も、成果物の採点で使えないためエラーにします。`grade_targets` を省いた観点は通します。型の置き場（`docs/ja/specdojo/` の `rulebooks`・`recipes`・`samples`・`templates`）と `trash` の項目は成果物として採点しないため、観点の存在だけを確かめます。`viewpoints_path` を指定していてファイルが無い project では、観点の検査を飛ばして警告を 1 件出します。
-
-`catalog rewrite-repo-paths` は、リポジトリを分ける日に一度だけ流す移行の道具です。`--map <prefix>=<repo>[:<replacement>]`（繰り返し可）で対応表を渡します。`<repo>` は `repos` の名前で、`cli`・`vscode` は決め打ちしません。`<replacement>` を省くと接頭辞を含むパスをそのまま `<repo>:` の後ろに残し、空（`vscode:`）にすると接頭辞を取り除きます。長い接頭辞を優先します。
-
-- カタログの `base_path`・`path`・`trash`・`trash_path`（`evidence_refs[].path` を含む）のうち、接頭辞に当たる値を `<repo>:<path>` へ書き換えます。コメントと書式は保ちます。対応表に当たらない値と、すでに対応表の repo で修飾された値は変えません。対応表にない `<name>:` の接頭辞は変えず、`skipped` に出します。
-- `execution/grade/results/` 直下の結果のうち、`path` が対応表に当たるものを `grade/results/<repo>/` へ移し、1 行目の `$schema=` の相対パスを 1 階層深く直します。あわせて結果の本文の `path` を、`repos` で宣言した `path` を起点にした project root からの相対パス（例: `../specdojo-cli/docs/ja/specdojo/samples/bdd-sample.yaml`）へ書き換えます。grade の読み手（`grade validate`・結果の一覧・再評価の選び方など）はこの形で照合するためです。文書の内容のハッシュ（`content_hash`）とほかの項目は変えません。
-- 対応表の repo が `repos` で宣言されていない結果は、本文の `path` を作れないため移さず、`skipped` に出します。先に `repos` を宣言します。
-- `grade/results/<repo>/` に移し終えていて、本文の `path` が古い形のまま残る結果（以前の版の道具で移したもの）は、その場で本文の `path` だけを直します。
-- カタログの計画（`plans/dct-plan-*.yaml`）は対象外です。計画の `inputs[].path`・`template.path` は判定したときに読んだ入力の記録で、計画からカタログを作る `catalog scaffold`・`catalog plan validate` はこれらのパスを開かないため、履歴として当時の形のまま残します。
-- `--dry-run` は、書き換え・移動の件数と対象を JSON で出し、ファイルは変えません。`gradeResultMoves` は移す件数、`gradeResultPathRewrites` は本文の `path` を書き換える件数で、`gradeResults[]` の各要素に `pathFrom`・`pathTo` を出します。2 回目は 0 件です。移す先に同名のファイルがあるときは、何も変えずに終了コード 1 で止まります。stage と commit はしません。
-
-`deliverable` はカタログが指す、人が編集する成果物ファイル本体を扱います。
-
-| コマンド               | 用途                                                                    | 例                                                                          |
-| ---------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `deliverable scaffold` | `dct-*.yaml` が指す成果物ファイル本体を生成する                         | `specdojo deliverable scaffold --project prj-0001`                          |
-| `deliverable trash`    | 非推奨化した成果物ファイルを `trash` ディレクトリへ移動する（idは不変） | `specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation` |
-
 主要オプション:
 
 | オプション                     | 用途                                                                               |
@@ -59,6 +41,8 @@ CLI Command Reference: Deliverables and Planning
 | `--target-rulebook <rulebook>` | カタログにない成果物の rulebook 文書 ID（`--target` と `--target-path` と併用）    |
 | `--force`                      | 既存ファイルを上書きする                                                           |
 
+### 1.1. catalog scaffold
+
 `catalog scaffold`は、`--domain`を省略すると従来どおりすべてのDCT templateを対象にします。指定した場合は、ファイル名ではなくtemplate内の`domain`が一致するものだけを生成します。存在しないdomainを指定した場合は、部分的な生成を行わずエラーで終了します。
 
 `--var`はtemplate内の文字列に含まれる`_NAME_`を置換します。`local_id`、`path`、`depends_on`、名称、概要、注記も同じ値で展開されます。`PROJECT_ID`は予約済みであり、project IDの上書きには`--project-id`を使用します。変数指定後もplaceholderが残る成果物は従来どおり生成対象から除外し、除外した`local_id`を警告します。
@@ -72,6 +56,30 @@ specdojo catalog scaffold \
   --var TERM=specdojo \
   --var DOMAIN=specdojo
 ```
+
+### 1.2. catalog validate
+
+`catalog validate` は、各成果物の `done_criteria[].viewpoint` を project の観点定義（`viewpoints_path` の継承を解決した結果。未設定なら共通の観点定義）と突き合わせます。観点定義に無い観点はエラーにし、ファイル・`local_id`・観点 ID を表示します。成果物として採点する項目で `grade_targets` が `deliverable` を含まない観点（例: `grade_targets: [kata]` の `vp-qe-kata-conformance`）も、成果物の採点で使えないためエラーにします。`grade_targets` を省いた観点は通します。型の置き場（`docs/ja/specdojo/` の `rulebooks`・`recipes`・`samples`・`templates`）と `trash` の項目は成果物として採点しないため、観点の存在だけを確かめます。`viewpoints_path` を指定していてファイルが無い project では、観点の検査を飛ばして警告を 1 件出します。
+
+### 1.3. catalog rewrite-repo-paths
+
+`catalog rewrite-repo-paths` は、リポジトリを分ける日に一度だけ流す移行の道具です。`--map <prefix>=<repo>[:<replacement>]`（繰り返し可）で対応表を渡します。`<repo>` は `repos` の名前で、`cli`・`vscode` は決め打ちしません。`<replacement>` を省くと接頭辞を含むパスをそのまま `<repo>:` の後ろに残し、空（`vscode:`）にすると接頭辞を取り除きます。長い接頭辞を優先します。
+
+- カタログの `base_path`・`path`・`trash`・`trash_path`（`evidence_refs[].path` を含む）のうち、接頭辞に当たる値を `<repo>:<path>` へ書き換えます。コメントと書式は保ちます。対応表に当たらない値と、すでに対応表の repo で修飾された値は変えません。対応表にない `<name>:` の接頭辞は変えず、`skipped` に出します。
+- `execution/grade/results/` 直下の結果のうち、`path` が対応表に当たるものを `grade/results/<repo>/` へ移し、1 行目の `$schema=` の相対パスを 1 階層深く直します。あわせて結果の本文の `path` を、`repos` で宣言した `path` を起点にした project root からの相対パス（例: `../specdojo-cli/docs/ja/specdojo/samples/bdd-sample.yaml`）へ書き換えます。grade の読み手（`grade validate`・結果の一覧・再評価の選び方など）はこの形で照合するためです。文書の内容のハッシュ（`content_hash`）とほかの項目は変えません。
+- 対応表の repo が `repos` で宣言されていない結果は、本文の `path` を作れないため移さず、`skipped` に出します。先に `repos` を宣言します。
+- `grade/results/<repo>/` に移し終えていて、本文の `path` が古い形のまま残る結果（以前の版の道具で移したもの）は、その場で本文の `path` だけを直します。
+- カタログの計画（`plans/dct-plan-*.yaml`）は対象外です。計画の `inputs[].path`・`template.path` は判定したときに読んだ入力の記録で、計画からカタログを作る `catalog scaffold`・`catalog plan validate` はこれらのパスを開かないため、履歴として当時の形のまま残します。
+- `--dry-run` は、書き換え・移動の件数と対象を JSON で出し、ファイルは変えません。`gradeResultMoves` は移す件数、`gradeResultPathRewrites` は本文の `path` を書き換える件数で、`gradeResults[]` の各要素に `pathFrom`・`pathTo` を出します。2 回目は 0 件です。移す先に同名のファイルがあるときは、何も変えずに終了コード 1 で止まります。stage と commit はしません。
+
+### 1.4. deliverable
+
+`deliverable` はカタログが指す、人が編集する成果物ファイル本体を扱います。
+
+| コマンド               | 用途                                                                    | 例                                                                          |
+| ---------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `deliverable scaffold` | `dct-*.yaml` が指す成果物ファイル本体を生成する                         | `specdojo deliverable scaffold --project prj-0001`                          |
+| `deliverable trash`    | 非推奨化した成果物ファイルを `trash` ディレクトリへ移動する（idは不変） | `specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation` |
 
 `--dct <name>` で対象を特定の `dct-*.yaml` に絞れます。`name` は `dct-` プレフィックスや `.yaml` の有無を問わず、ドメイン名（例: `project-definition`）でも一致します。カンマ区切りまたは複数回指定で複数のカタログを対象にできます。指定名に一致する `dct-*.yaml` がない場合はエラーで終了します。
 
@@ -100,7 +108,7 @@ specdojo deliverable scaffold --project prj-0001 --target my-spec \
 
 `deliverable scaffold` の生成方針と `specdojo build` に含めない理由は [[specdojo:waza-guide|技の全体ガイド]] の `deliverable scaffold の生成方針`、生成系動詞の使い分けは同ガイドの `生成系動詞の標準`、成果物カタログから Schedule への展開は [Schedule設計ガイド](../guides/schedule-design-guide.md) の `成果物カタログとの責務分担` を参照します。
 
-### 1.1. catalog plan（成果物インスタンスの判定）
+### 1.5. catalog plan（成果物インスタンスの判定）
 
 `catalog plan` は、data-flow 等の上流成果物からどの成果物インスタンスが必要かを agent が判定した結果（`dct-plan-<domain>.yaml`）を扱います。判定結果はカタログディレクトリ配下の `plans/` に保存し、後続の決定論的ジェネレーターの入力にします。
 
@@ -157,6 +165,8 @@ npm run validate:schema:file -- \
 | `build --only schedule` | strategy から track schedule を生成する | `specdojo build --only schedule --project prj-0001 --track launch --force` |
 | `where schedule`        | schedule 関連パスを表示する             | `specdojo where schedule --project prj-0001`                               |
 
+### 2.1. build --only schedule
+
 主要オプション:
 
 | オプション        | 用途                                         |
@@ -169,7 +179,7 @@ npm run validate:schema:file -- \
 
 Schedule設計の詳細は [Schedule設計ガイド](../guides/schedule-design-guide.md) を参照します。
 
-### 2.1. schedule strategy（決定論的な strategy 生成）
+### 2.2. schedule strategy（決定論的な strategy 生成）
 
 `schedule strategy generate` は、DCT、epic、strategy の `approach_rules`、Kata の保存済み grade、標準 strategy profile から `sch-strategy-<track>.yaml` を生成します。grade の記録が無い配布物の Kata（eject していないもの）は利用可能とみなし、`WARN:` に示します。範囲は既存 strategy の scope、対象 track の epic の `domains`、互換用 `tml-index.yaml` の順に解決します。先に strategy へ scope と成果物別 intent を宣言してください。
 
@@ -229,11 +239,19 @@ specdojo schedule strategy generate \
 | `index stale-translations`  | 正本より古くなった翻訳を一覧にする                                                                               | `specdojo index stale-translations`                     |
 | `index history`             | doc id から文書の変更の履歴を出す                                                                                | `specdojo index history specdojo:prj-overview-rulebook` |
 
+### 4.1. build --only index
+
 `build --only index` は索引と合わせて、成果物リファレンス（`docs/ja/specdojo/references/deliverables-reference.md`）の「型」の列を rulebook の frontmatter から更新します。`index kata-column --check` は列を書き換えず、古ければ終了コード 1 で `build --only index` の実行を案内します（`npm run check:kata-column`）。`--check` なしの `index kata-column` は従来どおり列を書き込みますが非推奨で、標準エラーへ警告を出します。
+
+### 4.2. index lookup
 
 `index lookup <id>` は、索引に無い ID を project の `repos` で宣言したリポジトリの `docs/` から探し、`<repo>:<path>` で返します（`--project <id>` で project を選びます）。修飾しない ID が 2 つ以上のリポジトリにある場合は曖昧として誤りにし、`<repo>:<id>` で書くよう案内します。手元に無いリポジトリを `<repo>:<id>` で指した場合も誤りです。
 
+### 4.3. index history
+
 `index history <id>` は、doc id の文書について `git log --follow` で名前の変更をたどり、commit の日付・短縮 hash・subject・commit の文の `Refs:` にある登録簿の項目 ID（例 `PJR-AB12`）を新しい順に出します。名前を変えた commit には変更前のパスも出します。登録簿の記帳の commit（`start`・`review`・`close` などの状態遷移、応答の公開、`chore(register)` の専用ブランチからの merge）は既定で除き、`--include-register` で含めます。`--limit <n>` で件数を絞り、`--json` で機械可読の出力にします。履歴は git から都度作り、生成物は保存しません。ID が索引に無ければ終了コード 1 です。
+
+### 4.4. index stale-translations
 
 `index stale-translations` は翻訳の `specdojo.translated_from.source_hash` と正本（`docs/<locale>/` の同じパス、`locale` の既定は `ja`）の現在のファイル全体の SHA-256 を比べます。翻訳時に `sha256sum <正本のパス>` で求めた値と翻訳日 `date`（引用符付き `YYYY-MM-DD`）を記録してください。frontmatter も含むため grade の `content_hash` と同じ範囲です。古い場合は `git log -p --since=<翻訳日> -- <正本のパス>` で変更を確認できます。未コミットの変更は `git diff -- <正本のパス>` でも確認してください。
 
@@ -241,6 +259,8 @@ specdojo schedule strategy generate \
 - `source-missing`: 正本のファイルがありません。
 
 既定では一覧を出すだけで終了コード 0 の警告です。`--strict` を付けると、新しい翻訳以外が 1 件でもあれば終了コード 1 にします。翻訳の自動書き換えや直しの起票は行いません。
+
+### 4.5. index replace
 
 `exec run` は agent に plan を渡す直前に `index replace --format path --missing keep` 相当の処理を行います。
 
@@ -251,6 +271,8 @@ specdojo schedule strategy generate \
 | `watch`               | ファイル変更を監視して対象 build を実行する | `specdojo watch --project prj-0001 --scope exec`   |
 | `build`               | 設定に応じた生成物を順に再生成する          | `specdojo build --project prj-0001`                |
 | `build --only <区分>` | 指定した区分だけを生成する                  | `specdojo build --only catalog --project prj-0001` |
+
+### 5.1. build
 
 `build` は `exec refresh` → catalog → register → yaml-pages → dashboard → index の順に、設定された段を実行します。`--project` を省略した場合、register は登録簿を持つ全 project を対象にします。ただし、今の作業ツリーに `project_register_path` のフォルダがない project は、register 段の省略を理由とともに 1 行で表示して続行します（`--only register`・`--dry-run`・`--skip-fresh` でも同様）。`--project <id>` を明示した場合は、フォルダがなければ `register scaffold` を案内し、終了コード 1 で停止します。`--only` で選んだ区分では、その段だけを実行し、前提となる生成物を自動生成しません。失敗すると後続の段を止め、終了コード 1 を返します。
 
@@ -270,11 +292,15 @@ schedule は track の明示と上書きの判断が必要なため、一括 `bu
 
 `build --skip-fresh` は既定の段のうち、前回 `--skip-fresh` で成功した時から入力が変わった段だけを実行します。`docs:dev` の前段の `specdojo-docs-site generate --skip-if-fresh` が使います。段ごとの入力ファイルのパス・サイズ・更新時刻、CLI の実装、`.specdojo/` の設定、`SPECDOJO_*` 環境変数、依存する前段の判定から鍵を作り、`node_modules/.cache/specdojo/build-steps.json` に記録した鍵と比べます。`generated/` の生成物は入力に数えません。exec・register・dashboard は日付が変わっても作り直します。記録した出力が欠けた段、依存する前段を作り直す段、`repos` があり入力を repo の中で数えられない場合は作り直します。既定の段は `external_projects` の別リポジトリを読まないため、`external_projects` があっても判定します。`--only` とは併用できません。`--skip-fresh` を付けない `build` は従来どおり全段を実行します。
 
+### 5.2. build --only dashboard
+
 `build --only dashboard --project <id>` は `execution/generated/dashboard.md`、未作成カタログを再生成します。ダッシュボードは人の対応が要るもの（review、判断待ち、waiting、human タスク。表は種別・項目・内容・次にすることの列で、内容は登録簿の項目では個票のタイトル、schedule の task では対象の文書の名前を、task 定義の成果物名、成果物カタログのファイル名、`local_id` の順に選び、どれもなければ task 名、`-` とする。task 名は「次にすること」と重なるときは出さない）、おすすめの登録項目（先行項目充足済み上位 10 件）、実行中の epic（開始日・終了日・稼働日数、段ごとの進捗と次に流せるタスク）を先頭に表示し、終わった epic（開始日・終了日・稼働日数一覧）、routine 定義一覧、Grade 全体表、全体の集計（Schedule 進捗・登録簿集計）を `::: details` で折りたたみ表示します。各項目には文書サイトで開ける相対リンクを付与し、項目がない章は「ありません」を表示します。
+
+### 5.3. watch
 
 watch の `--scope` は `exec`、`catalog`、`register`、`index`、`all` を指定します。
 
-### 5.1. 内部互換用の build 入口
+### 5.4. 内部互換用の build 入口
 
 `index build`・`catalog build`・`schedule build`・`register build`・`dashboard build`・`yaml-pages build` は、hook・job・routine・watch・runner と既存スクリプト用に引数・動作を維持します。ヘルプのコマンド一覧には表示せず、利用者は `build --only <区分>` を使います。内部入口の `--help` は引き続き表示できます。`register build --scope <scope>` は `build --only register --register-scope <scope>` に対応します。内部入口の `--dry-run` は従来どおりで、root の `build --dry-run` の実行予定表示とは異なります。
 
