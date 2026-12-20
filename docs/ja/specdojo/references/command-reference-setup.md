@@ -439,7 +439,7 @@ npx specdojo notice apply --project prj-0001 --commit
 | `--provider <names>`      | `claude,codex` のようにカンマ区切りで provider を指定する。   |
 | `--editor <names>`        | `emacs,vim` のようにエディタと初期設定を追加する。            |
 | `--ollama`                | Ollama への接続設定（環境変数）を追加する。                   |
-| `--cron`                  | cron をインストールし、起動時にサービスを開始する。           |
+| `--cron`                  | cron をインストールし、接続時にサービスの稼働を確かめる。     |
 | `--tmux`                  | tmux をインストールする。                                     |
 | `--workspace-name <name>` | Dev Container 内で使う親ディレクトリ名を上書きする。          |
 | `--force`                 | `.devcontainer/` が既に存在する場合に上書きする。             |
@@ -481,7 +481,7 @@ npx specdojo devcontainer scaffold --workspace-name app1-workspace
 
 また、ベースイメージ `mcr.microsoft.com/devcontainers/typescript-node:22` にはシステムの bubblewrap が含まれています。Codex は PATH 上の `bwrap` を同梱版より優先しますが、システム版では Docker が保護する `/proc` の mount に失敗したときに Codex の回避処理が働かず、sandbox を開始できません（`bwrap: Can't mount proc on /proc: Operation not permitted` で止まります。システム版のエラー文が Codex の想定する `/newroot/proc` と異なるためです）。このため `codex` provider の post-create 処理は、`bubblewrap` package が導入済みの場合に限って削除し、Codex 同梱の bwrap を使わせます。削除に失敗した場合は警告を表示して残りの post-create 処理を続けます。
 
-Codex 自身の sandbox は引き続き使用し、`workspace-write` で許可範囲外への書き込みが拒否されることを確認してください。`codex` 以外の provider だけを指定した場合は、bubblewrap の削除処理と `runArgs` を追加せず、Docker の既定 seccomp profile を維持します。
+Codex 自身の sandbox は引き続き使用し、`workspace-write` で許可範囲外への書き込みが拒否されることを確認してください。`codex` 以外の provider だけを指定した場合は、bubblewrap の削除処理と seccomp の変更を追加せず、Docker の既定 seccomp profile を維持します。
 
 名前付きボリュームは `<repository>-specdojo-*` という名前で生成します。`<repository>` は scaffold の対象ディレクトリ名を Docker volume 名に使える小文字へ正規化した値です。本体リポジトリや別の利用リポジトリとは共有せず、同じリポジトリの Dev Container を作り直した場合だけ再利用します。固定名を共有すればログインを使い回せますが、プロジェクトごとのアカウントを分けられず、`safe.directory` などのコンテナ固有 Git 設定も混在するため、分離を既定とします。volume 名は scaffold を実行した時点のディレクトリ名から決まり、生成した `devcontainer.json` に固定されます。後でディレクトリ名を変えても volume は変わりません。一方、別の場所にある同じディレクトリ名のリポジトリ（例: 別組織の `app`）を scaffold すると同じ volume 名になり、認証情報を共有します。分離したい場合は、生成後に `devcontainer.json` の `mounts` の `source` を一意な名前へ書き換えてください。
 
@@ -500,7 +500,13 @@ Codex 自身の sandbox は引き続き使用し、`workspace-write` で許可�
 | Antigravity の設定            | `/home/node/.config/antigravity`   | `<repository>-specdojo-antigravity`   | `antigravity` provider |
 | Antigravity の設定・認証      | `/home/node/.gemini`               | `<repository>-specdojo-gemini`        | `antigravity` provider |
 
-OpenCode の API key は `/home/node/.local/share/opencode/auth.json` に入り、設定とは別の `opencode-data` volume に残ります。`post-create.sh` は mount 先をコンテナユーザーが読み書きできる所有者へ整えます。Git 設定は volume 内の global config から、Dev Containers がホストからコピーした `~/.gitconfig` を include しますが、ホスト上のファイル自体を mount しません。
+OpenCode の API key は `/home/node/.local/share/opencode/auth.json` に入り、設定とは別の `opencode-data` volume に残ります。
+
+`post-create.sh` と毎回の起動時の `post-start.sh` は、共通の `prepare-agent-dirs.sh` を呼びます。選んだ構成で volume にする Git・agent の設定ディレクトリを作り、所有者をコンテナユーザー、権限を 700 に整えます。global Git config は 600 にし、Dev Containers がコピーした `~/.gitconfig` の include は重複なく先頭へ加えます。ホスト上のファイル自体は mount しません。
+
+接続時の `postAttachCommand` は `kill-stale-vscode.sh` で旧 VS Code Server と親を失った関連プロセスを整理します。最新の server と接続中のプロセスツリーは残し、接続状態を調べられない場合は停止を見送ります。手動で `bash .devcontainer/kill-stale-vscode.sh --list`（一覧）または `--dry-run`（停止候補）も使えます。cron を含む構成だけ `ensure-cron.sh` も生成し、接続時に未起動なら開始します。cron が未導入なら何もしません。
+
+文書サイト用に `appPort: [5173]` と `portsAttributes` のラベルを設定します。`npm run docs:dev` の既定ポートに対応し、SSH 設定サンプルにも `LocalForward 5173 127.0.0.1:5173` を出力します。コンテナからホストへ接続するため、全構成の `runArgs` に `--add-host=host.docker.internal:host-gateway` を含めます。追加スクリプトも配布記録と `update --files-only` の比較対象です。
 
 エディタや shell の個人設定は既定では scaffold の出力へ埋め込みません。VS Code の Dev Containers を実行する側の User Settings に `dotfiles.repository`、必要に応じて `dotfiles.targetPath` と `dotfiles.installCommand` を設定すると、コンテナ作成時に dotfiles が自動導入されます。個人のリポジトリ URL は生成される `devcontainer.json` へ記録されません。
 

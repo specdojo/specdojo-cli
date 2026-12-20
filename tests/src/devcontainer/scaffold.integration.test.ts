@@ -42,6 +42,19 @@ async function createScaffoldFixture(
   const repo = join(root, "workspace", "repo");
   mkdirSync(home, { recursive: true });
   mkdirSync(repo, { recursive: true });
+  for (const dir of [
+    ".config/git",
+    ".claude",
+    ".codex",
+    ".config/opencode",
+    ".local/share/opencode",
+    ".config/gh",
+    ".config/antigravity",
+    ".gemini",
+  ]) {
+    mkdirSync(join(home, dir), { recursive: true });
+  }
+  writeFileSync(join(home, ".config/git/config"), "");
 
   await runDevcontainerScaffold({
     packageRoot: PACKAGE_ROOT,
@@ -96,7 +109,7 @@ function runScript(
   return spawnSync("/bin/bash", [script], {
     cwd,
     encoding: "utf8",
-    env,
+    env: { ...env, GIT_CONFIG_GLOBAL: join(env.HOME, ".config/git/config") },
   });
 }
 
@@ -448,10 +461,16 @@ exit 0`,
     expect(calls).not.toContain("npm\tinstall\t--no-audit\t--no-fund");
   });
 
-  it("passes bash syntax checks for both generated scripts", async () => {
+  it("passes bash syntax checks for generated lifecycle scripts and helpers", async () => {
     const fixture = await createScaffoldFixture(["claude", "codex", "opencode"], "full");
 
-    for (const script of [fixture.postCreateScript, fixture.tmuxScript]) {
+    for (const script of [
+      fixture.postCreateScript,
+      fixture.tmuxScript,
+      ...["post-start.sh", "prepare-agent-dirs.sh", "ensure-cron.sh", "kill-stale-vscode.sh"].map(
+        (name) => join(fixture.repo, ".devcontainer", name),
+      ),
+    ]) {
       const result = spawnSync("/bin/bash", ["-n", script], { encoding: "utf8" });
       expect(result.status, `${script}: ${result.stderr}`).toBe(0);
     }
@@ -463,14 +482,144 @@ exit 0`,
     }).status === 0;
 
   it.skipIf(!shellcheckAvailable)(
-    "passes shellcheck for both generated scripts when shellcheck is installed",
+    "passes shellcheck for generated lifecycle scripts and helpers when installed",
     async () => {
       const fixture = await createScaffoldFixture(["claude", "codex", "opencode"], "full");
 
-      for (const script of [fixture.postCreateScript, fixture.tmuxScript]) {
+      for (const script of [
+        fixture.postCreateScript,
+        fixture.tmuxScript,
+        ...["post-start.sh", "prepare-agent-dirs.sh", "ensure-cron.sh", "kill-stale-vscode.sh"].map(
+          (name) => join(fixture.repo, ".devcontainer", name),
+        ),
+      ]) {
         const result = spawnSync("shellcheck", [script], { encoding: "utf8" });
         expect(result.status, `${script}: ${result.stdout}${result.stderr}`).toBe(0);
       }
     },
   );
+});
+
+describe("devcontainer lifecycle", () => {
+  it.each(["minimal", "recommended", "full"])(
+    "generates lifecycle files and selected configuration directories for %s",
+    async (preset) => {
+      const fixture = await createScaffoldFixture(
+        ["claude", "codex", "opencode", "antigravity"],
+        preset,
+      );
+      const json = JSON.parse(
+        readFileSync(join(fixture.repo, ".devcontainer/devcontainer.json"), "utf8"),
+      );
+      expect(json.postStartCommand).toBe("bash .devcontainer/post-start.sh");
+      expect(json.postAttachCommand).toContain("kill-stale-vscode.sh");
+      expect(json.postAttachCommand.includes("ensure-cron.sh")).toBe(preset === "full");
+      expect(existsSync(join(fixture.repo, ".devcontainer/ensure-cron.sh"))).toBe(
+        preset === "full",
+      );
+      expect(json.appPort).toEqual([5173]);
+      expect(json.portsAttributes["5173"].label).toBe("SpecDojo docs");
+      expect(json.runArgs).toEqual(
+        expect.arrayContaining([
+          "--add-host=host.docker.internal:host-gateway",
+          "--security-opt=seccomp=unconfined",
+        ]),
+      );
+      expect(
+        readFileSync(join(fixture.repo, ".devcontainer/remote-host/ssh-config.sample"), "utf8"),
+      ).toContain("LocalForward 5173 127.0.0.1:5173");
+      const prepare = readFileSync(
+        join(fixture.repo, ".devcontainer/prepare-agent-dirs.sh"),
+        "utf8",
+      );
+      for (const mount of json.mounts as string[]) {
+        const target = /target=(\/home\/node\/[^,]+)/.exec(mount)?.[1];
+        if (target) expect(prepare).toContain(`"${target.replace("/home/node", "${HOME}")}"`);
+      }
+      expect(prepare).not.toContain("__SPECDOJO_AGENT_DIRS__");
+      const manifest = readFileSync(join(fixture.repo, ".specdojo/distributed-files.json"), "utf8");
+      for (const name of ["post-start.sh", "prepare-agent-dirs.sh", "kill-stale-vscode.sh"])
+        expect(manifest).toContain(`.devcontainer/${name}`);
+    },
+  );
+
+  it("prepares only selected configuration volumes and includes host Git settings once", async () => {
+    const fixture = await createScaffoldFixture(["codex"]);
+    const fakeBin = join(fixture.root, "fake-bin");
+    mkdirSync(fakeBin);
+    writeExecutable(join(fakeBin, "sudo"), '#!/bin/bash\nexec "$@"\n');
+    const prepare = readFileSync(join(fixture.repo, ".devcontainer/prepare-agent-dirs.sh"), "utf8");
+    expect(prepare).toContain('"${HOME}/.codex"');
+    expect(prepare).not.toContain('"${HOME}/.claude"');
+    expect(prepare).not.toContain('"${HOME}/.config/gh"');
+    const script = join(fixture.repo, ".devcontainer/post-start.sh");
+    for (let i = 0; i < 2; i++) {
+      const result = runScript(script, fixture.repo, {
+        HOME: fixture.home,
+        PATH: `${fakeBin}:${REMOTE_COMMAND_PATH}`,
+      });
+      expect(result.status, result.stderr).toBe(0);
+    }
+    const config = readFileSync(join(fixture.home, ".config/git/config"), "utf8");
+    expect(config.match(/\[include\]/g)).toHaveLength(1);
+    expect(config).toContain(`${fixture.home}/.gitconfig`);
+  });
+
+  it("starts cron only when installed and stopped", async () => {
+    const fixture = await createScaffoldFixture([], "full");
+    const fakeBin = join(fixture.root, "fake-bin");
+    mkdirSync(fakeBin);
+    const script = join(fixture.repo, ".devcontainer/ensure-cron.sh");
+    const absent = spawnSync("/bin/bash", [script], { encoding: "utf8", env: { PATH: fakeBin } });
+    expect(absent.status, absent.stderr).toBe(0);
+    expect(absent.stdout).toContain("not installed");
+    writeExecutable(join(fakeBin, "cron"), "#!/bin/bash\nexit 0\n");
+    writeExecutable(
+      join(fakeBin, "sudo"),
+      '#!/bin/bash\nif [ "$3" = status ]; then exit "$CRON_STATUS"; fi\necho started\n',
+    );
+    for (const status of ["0", "1"]) {
+      const result = spawnSync("/bin/bash", [script], {
+        encoding: "utf8",
+        env: { PATH: fakeBin, CRON_STATUS: status },
+      });
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout.includes("started")).toBe(status === "1");
+    }
+  });
+
+  it("keeps connected old servers and the newest server, and lists only idle leftovers in dry-run", async () => {
+    const fixture = await createScaffoldFixture();
+    const fakeBin = join(fixture.root, "fake-bin");
+    mkdirSync(fakeBin);
+    const oldServer = `/vscode/vscode-server/bin/linux-x64/${"a".repeat(40)}/out/server-main.js`;
+    const newServer = `/vscode/vscode-server/bin/linux-x64/${"b".repeat(40)}/out/server-main.js`;
+    writeExecutable(
+      join(fakeBin, "ps"),
+      `#!/bin/bash\nprintf '%s\\n' '100 1 900 1024 node ${oldServer}' '101 100 800 1024 extension' '200 1 100 1024 node ${newServer}' '300 1 900 1024 unrelated' '400 1 900 1024 vscode-server orphan'`,
+    );
+    writeExecutable(
+      join(fakeBin, "ss"),
+      '#!/bin/bash\nif [ "${CONNECTED:-}" = yes ]; then echo "users:((node,pid=101,fd=5))"; fi\n',
+    );
+    const script = join(fixture.repo, ".devcontainer/kill-stale-vscode.sh");
+    for (const connected of ["yes", "no"]) {
+      const result = spawnSync("/bin/bash", [script, "--dry-run"], {
+        encoding: "utf8",
+        env: { PATH: `${fakeBin}:${REMOTE_COMMAND_PATH}`, CONNECTED: connected },
+      });
+      expect(result.status, result.stderr).toBe(0);
+      expect(result.stdout.includes("stale-server")).toBe(connected === "no");
+      expect(result.stdout).toContain("orphan");
+      expect(result.stdout).not.toContain(newServer);
+      expect(result.stdout).not.toContain("unrelated");
+    }
+    const list = spawnSync("/bin/bash", [script, "--list"], {
+      encoding: "utf8",
+      env: { PATH: `${fakeBin}:${REMOTE_COMMAND_PATH}` },
+    });
+    expect(list.status, list.stderr).toBe(0);
+    expect(list.stdout).toContain("PID");
+    expect(list.stdout).not.toContain("unrelated");
+  });
 });
