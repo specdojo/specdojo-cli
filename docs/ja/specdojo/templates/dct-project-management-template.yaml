@@ -261,14 +261,14 @@ groups:
         overview: プロジェクト登録簿の優先度別項目を一覧化
         path: pjr-by-priority.md
 
-      - local_id: pjr-by-status
+      - local_id: pjr-views-by-status
         name: 状態別一覧
         kind: generated
         depends_on:
           - pjr-index
           - pjr-entry
         overview: プロジェクト登録簿の状態別項目を一覧化
-        path: pjr-by-status.md
+        path: pjr-views-by-status.md
 
   # ── 管理ビュー (medium+) ──────────────────────────────────────────────────
   - name: 管理ビュー
