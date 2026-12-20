@@ -2,7 +2,10 @@ import { mkdtempSync, mkdirSync, writeFileSync, rmSync, symlinkSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, it, vi } from "vitest";
-import { createAttachVersionProbe } from "../../../src/orchestrator/attach-version.js";
+import {
+  createAttachVersionProbe,
+  readAttachVersion,
+} from "../../../src/orchestrator/attach-version.js";
 
 const directories: string[] = [];
 afterEach(() => {
@@ -44,10 +47,10 @@ it("ignores other installs in cwd node_modules and PATH, including link replacem
   for (let i = 0; i < 3; i++) expect(probe()).toBeUndefined();
 });
 it.each(["dist/specdojo.js", "dist/orchestrator/attach-watch-process.js", "package.json"])(
-  "reports own %s update once across watch restarts",
+  "reports own %s update once before and after watch restarts",
   (file) => {
     const own = installation("0.19.0");
-    let probe = probeFor(own);
+    const probe = probeFor(own);
     expect(probe()).toBeUndefined();
     const versionChange = file === "package.json";
     writeFileSync(
@@ -57,19 +60,20 @@ it.each(["dist/specdojo.js", "dist/orchestrator/attach-watch-process.js", "packa
         : "// rebuilt with the same package version",
     );
     const updates = [];
-    // 更新を受けた親が子を差し替え、新しい子が起動時の指紋を取り直す流れ。
+    // 子の差し替え前に繰り返し確認しても通知は増えない。
     for (let i = 0; i < 3; i++) {
       const update = probe();
       if (update) {
         updates.push(update);
-        probe = probeFor(own);
       }
     }
+    expect(probeFor(own)()).toBeUndefined();
     expect(updates).toEqual([
       {
         before: "0.19.0",
         after: versionChange ? "0.20.0" : "0.19.0",
         modulePath: join(own, "dist/orchestrator/attach-watch-process.js"),
+        fingerprint: readAttachVersion(join(own, "package.json")).fingerprint,
       },
     ]);
   },
@@ -82,4 +86,21 @@ it("keeps watching the own package through an incomplete rebuild", () => {
   writeFileSync(join(own, "dist/specdojo.js"), "// rebuilt and ready");
   expect(probe()).toMatchObject({ before: "0.19.0", after: "0.19.0" });
   expect(probeFor(own)()).toBeUndefined();
+});
+
+it("advances the baseline for successive rebuilds and version changes", () => {
+  const own = installation("0.19.0");
+  const probe = probeFor(own);
+  writeFileSync(join(own, "dist/specdojo.js"), "// first rebuild");
+  const first = probe();
+  expect(first).toMatchObject({ before: "0.19.0", after: "0.19.0" });
+  expect(probe()).toBeUndefined();
+  writeFileSync(join(own, "package.json"), JSON.stringify({ version: "0.19.1" }));
+  const second = probe();
+  expect(second).toMatchObject({ before: "0.19.0", after: "0.19.1" });
+  expect(second?.fingerprint).not.toBe(first?.fingerprint);
+  expect(probe()).toBeUndefined();
+  writeFileSync(join(own, "package.json"), JSON.stringify({ version: "0.19.2" }));
+  expect(probe()).toMatchObject({ before: "0.19.1", after: "0.19.2" });
+  expect(probe()).toBeUndefined();
 });
