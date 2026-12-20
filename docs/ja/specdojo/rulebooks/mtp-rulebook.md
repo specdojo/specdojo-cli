@@ -4,9 +4,9 @@ specdojo:
   type: rulebook
   deliverable_type: test
   status: draft
-  recipe: undecided
+  recipe: specdojo:mtp-recipe
   sample: specdojo:mtp-sample
-  template: undecided
+  template: specdojo:mtp-template
 ---
 
 # 移行テスト計画 作成ルール
