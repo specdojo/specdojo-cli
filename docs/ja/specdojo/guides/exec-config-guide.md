@@ -465,7 +465,7 @@ pipeline:
 
 ### 5.5. run 全体の設定
 
-`run.grade_execution` は、`grade run` の既定の実行場所です。`run.register_execution` と同じく `worktree` または `in-place` を指定し、省略時は従来どおり `in-place` です。CLI の `--worktree` / `--in-place` が設定を上書きします。`worktree` では、結果を専用の worktree のブランチへ commit し、run の最後に現在のブランチへ 1 回で取り込むため、流している間も作業ツリーが clean のまま保たれます。exec の worktree の中で動く入口（review 前の grade、`job-grade-kata`・`job-grade-deliverable`）は `--in-place` を明示しており、この設定に影響されません。取り込みの詳細は [[specdojo:command-reference|CLI コマンドリファレンス]] の `grade run` を参照してください。
+`run.grade_execution` は、`grade run` の既定の実行場所です。`run.register_execution` と同じく `worktree` または `in-place` を指定し、省略時は従来どおり `in-place` です。CLI の `--worktree` / `--in-place` が設定を上書きします。`worktree` では、結果を専用の worktree のブランチへ commit し、run の最後に現在のブランチへ 1 回で取り込むため、流している間も作業ツリーが clean のまま保たれます。exec の worktree の中で動く入口（review 前の grade、`job-grade-kata`・`job-grade-deliverable`）は `--in-place` を明示しており、この設定に影響されません。取り込みの詳細は [[specdojo:command-reference-grade|CLIコマンドリファレンス（grade）]] の `grade run` を参照してください。
 
 `run.max_concurrent_runs` は、同じ project で同時に動かせる `exec run` プロセスの数の上限です。最初の run と、register の worktree 実行へ `--join` で合流する run の合計で数えます。正の整数だけを指定でき、省略時や不正な値の場合は `4` です。`1` を指定すると `--join` は無効になります。現在の使用数は `exec slots --project <project-id>` で確認できます。
 

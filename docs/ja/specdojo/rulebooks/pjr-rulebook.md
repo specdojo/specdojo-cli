@@ -167,7 +167,7 @@ Project Register Documentation Rules
 - 結果・結論には、完了を判定した根拠と後続対応を記載する。
 - 実行中に問題や後続作業を見つけて別の登録項目を起票するときは、起票元を `derived_from` に必ず記録する。decision から todo を起票する場合も同じ関係を使い、decision 本文へ追跡先を重複記載しない。既存本文の追跡先は移行のために書き換えない。
 - 確実に変更する対象文書が分かっている場合は、その文書 ID を `targets` へ宣言する。`targets` は agent 実行時の変更網羅検証（target coverage）に使う。未知の場合や対象を固定しない場合は省略する。
-- `approach` を宣言する場合、`targets` は 1 件だけ必須とする。成果物の対象はカタログを優先して解決し、カタログにない新規文書は `target_path` と `target_rulebook` を両方記録する。`*-maintenance` の対象は名前に対応する種別の kata の doc id とする。解決できない ID や、`approach` と種別が合わない対象は使用しない。approach ごとのカタログなしでの解決と拒否の条件は [[specdojo:ryu-guide|流（進め方）ガイド]] の `成果物カタログなしで進める` と [[specdojo:command-reference|CLIコマンドリファレンス]] に従う。
+- `approach` を宣言する場合、`targets` は 1 件だけ必須とする。成果物の対象はカタログを優先して解決し、カタログにない新規文書は `target_path` と `target_rulebook` を両方記録する。`*-maintenance` の対象は名前に対応する種別の kata の doc id とする。解決できない ID や、`approach` と種別が合わない対象は使用しない。approach ごとのカタログなしでの解決と拒否の条件は [[specdojo:ryu-guide|流（進め方）ガイド]] の `成果物カタログなしで進める` と [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] に従う。
 
 ### 5.2. 構造化フィールドと生成
 

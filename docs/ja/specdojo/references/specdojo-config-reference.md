@@ -34,7 +34,7 @@ SpecDojo Configuration Reference
 MD013・MD024・MD033・MD036・MD041・MD060 を無効にし、日本語の長い行や SpecDojo の文書構成を許容します。
 既存設定は上書きしません。既存リポジトリでは `config init --dry-run` で確認してから再実行すると追加できます。
 exec の result の commit 前検査にも、利用リポジトリに設定がないときは同じ基本規則が適用されます。
-設定の優先順位と hook / CLI2 の配置は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
+設定の優先順位と hook / CLI2 の配置は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] を参照してください。
 
 ```json
 {
@@ -225,7 +225,7 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
 
 同期範囲は、register が `project_register_path`、exec-events が `execution_path/exec/events/`、routine の報告ブランチ（`<branches.routine.branch>-reports`）が `execution_path/reports/` です。`register branch-merge`・`branch-push|branch-refresh --sync routine` と guard は報告ブランチを扱います。`branches.routine.branch` 自体は lease の取得・完了の印（`execution_path/routines/leases/`）だけを新たに送る置き場で、統合ブランチへ取り込みません。既存の routine ブランチを lease の置き場として継続し、報告ブランチは統合ブランチから別に作るため、未統合の旧 lease commit も統合履歴に入りません。
 
-routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で選びます。`false` なら lease の commit・push はありません。Job の実行・review 記録、見張りの記録、routine の失敗記録は手元へ保存し、Git に入れません。共有の状態の報告は `routine publish` で UTC の日付ごとに 1 commit へまとめます。見張り・`night-orchestrator`・`trace stale` の報告は手元の状態の報告で、`.gitignore` で外して公開しません。公開済みと同じ写しは取り込み時に片づけ、未公開の写しと衝突するときは報告の取り込みを見送ります。詳細・導入手順は [[specdojo:command-reference|コマンドリファレンス]] の `routine` を参照してください。
+routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で選びます。`false` なら lease の commit・push はありません。Job の実行・review 記録、見張りの記録、routine の失敗記録は手元へ保存し、Git に入れません。共有の状態の報告は `routine publish` で UTC の日付ごとに 1 commit へまとめます。見張り・`night-orchestrator`・`trace stale` の報告は手元の状態の報告で、`.gitignore` で外して公開しません。公開済みと同じ写しは取り込み時に片づけ、未公開の写しと衝突するときは報告の取り込みを見送ります。詳細・導入手順は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の `routine` を参照してください。
 
 専用 worktree は既存のものを再利用し、無ければ `<worktree_base>/.sync/` の下（ローカル設定の `sync_worktree_root` があればその下）へ作成します。ロックはブランチごとに持ち、元の worktree の fetch とブランチ・worktree の作成だけを共通ロックで直列にします。設定とパスは専用ブランチ上でも解決できる状態にしてください。schedule のイベント読み取りは exec-events のブランチを更新するため通信が必要です。登録簿とイベントの初期作成・復旧は [[specdojo:register-operation-guide|登録簿運用ガイド]] に従います。
 
@@ -345,9 +345,9 @@ routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で�
 | `commit_body_instructions` | 任意 | なし                           | 本文の言語や書き方の決まりです。executor への指示に足します。`commit_body` が `true` のときだけ指定できます。                        |
 | `rerun_commit`             | 任意 | `numbered`                     | 同じ項目を流し直したときの commit の形です。`numbered` は 1 行目に `(run N)` を付け、`fixup` は `fixup!` の commit にします。        |
 
-register の worktree 実行では、`exec run --integration-branch <repo>=<branch>` により `integration_branch` を run ごとに上書きできます。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。指定方法、ローカルブランチの検査、並列実行と再開時の扱いは [[specdojo:command-reference]] を参照してください。
+register の worktree 実行では、`exec run --integration-branch <repo>=<branch>` により `integration_branch` を run ごとに上書きできます。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。指定方法、ローカルブランチの検査、並列実行と再開時の扱いは [[specdojo:command-reference-exec]] を参照してください。
 
-`preview_branch` は、文書サイトの開発中の版のように、統合ブランチの内容をそのまま公開するブランチを宣言します。宣言したリポジトリでだけ、`specdojo guarded-push --repo <name> --branch <preview_branch>` が統合ブランチ（`integration_branch`、省略時は `develop`）の先端を送ります。送り方と表示は [[specdojo:command-reference]] の `guarded-push` を参照してください。統合ブランチと同じ名前、`main`・`master`・`develop`・`HEAD`、`main/`・`master/`・`develop/`・`release/`・`exec/`・`feature/`・`hotfix/`・`project/`・`refs/`・`tags/` で始まる名前、Git のブランチ名として不正な名前は宣言できません。
+`preview_branch` は、文書サイトの開発中の版のように、統合ブランチの内容をそのまま公開するブランチを宣言します。宣言したリポジトリでだけ、`specdojo guarded-push --repo <name> --branch <preview_branch>` が統合ブランチ（`integration_branch`、省略時は `develop`）の先端を送ります。送り方と表示は [[specdojo:command-reference-orchestrator]] の `guarded-push` を参照してください。統合ブランチと同じ名前、`main`・`master`・`develop`・`HEAD`、`main/`・`master/`・`develop/`・`release/`・`exec/`・`feature/`・`hotfix/`・`project/`・`refs/`・`tags/` で始まる名前、Git のブランチ名として不正な名前は宣言できません。
 
 `commit_types` は項目の type ごとに既定の commit type を上書きします。値は個票の `commit_type` と同じ 11 種類（`feat`・`fix`・`docs`・`refactor`・`test`・`chore`・`perf`・`build`・`ci`・`style`・`revert`）です。空文字や一覧外の値は設定読み込み時にエラーになります。未指定のキーは「個票の `commit_type` → `repos[].commit_types` → `projects.<project-id>.commit_types` → 既定対応」の順に解決します。`commit_scope` は個票で指定した場合だけ使います。
 

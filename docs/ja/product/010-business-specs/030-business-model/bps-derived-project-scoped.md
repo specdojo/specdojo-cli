@@ -102,4 +102,4 @@ specdojo:
 
 2 件の留保は P-10 の 3 BPS に共通し、引継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] 第 6.3 節に従う。担当と照合先は [[prj-0001:pjr-epys-bps-derived|PJR-EPYS]] 第 5 章を参照する。
 
-復元根拠: [[specdojo:command-reference|CLI コマンドリファレンス]] の「watch / build」、`src/commands/build.ts`、`src/commands/build-freshness.ts`、`src/catalog/build.ts`、`src/register/maintenance-commands.ts`。
+復元根拠: [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の「watch / build」、`src/commands/build.ts`、`src/commands/build-freshness.ts`、`src/catalog/build.ts`、`src/register/maintenance-commands.ts`。

@@ -86,7 +86,7 @@ flowchart LR
 
 ## 3. 型の新規作成
 
-指定した種類の kata だけを新規作成します。`--target` に新しい kata ID、`--source` に読み取り専用の手本（0 件以上、繰り返し可）を指定します。指定方法の詳細は [[specdojo:command-reference|コマンドリファレンス]] を参照してください。
+指定した種類の kata だけを新規作成します。`--target` に新しい kata ID、`--source` に読み取り専用の手本（0 件以上、繰り返し可）を指定します。指定方法の詳細は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] を参照してください。
 
 | `approach`           | 作る対象 | 対応テンプレート                                             |
 | -------------------- | -------- | ------------------------------------------------------------ |
@@ -143,4 +143,4 @@ flowchart LR
 | `catalog-planning`  | カタログ（`catalog_path` が必要）                             | [edit](../exec-templates/xep-catalog-planning-template.md)  |
 | `strategy-planning` | track の strategy（`catalog_path` と `schedule_path` が必要） | [edit](../exec-templates/xep-strategy-planning-template.md) |
 
-指定方法と plan に展開される完了条件は [[specdojo:command-reference|コマンドリファレンス]]、register での進め方は [[specdojo:exec-operation-guide|exec運用ガイド]]、strategy の生成は [[specdojo:schedule-design-guide|Schedule設計ガイド]] を参照してください。
+指定方法と plan に展開される完了条件は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]]、register での進め方は [[specdojo:exec-operation-guide|exec運用ガイド]]、strategy の生成は [[specdojo:schedule-design-guide|Schedule設計ガイド]] を参照してください。

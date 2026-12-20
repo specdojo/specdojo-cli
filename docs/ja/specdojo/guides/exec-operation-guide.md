@@ -91,7 +91,7 @@ register 実行は exec events を記録しないため、schedule の Ready・C
 | 同じplanで複数agentを比較する                         | `exec trial run`                      | なし            | agent別  |
 | grade・`exec run`・build を混ぜた順番を予約して流す   | `exec queue add` -> `exec queue run`  | 予約ファイル    | 段に依存 |
 
-順番の予約は `<execution_path>/queues/<queue-id>.json` に残り、`exec queue status` と `exec status` の末尾の `queues:` で中身・進み具合・止まった段と理由を確かめます。schedule のタスクの再開（`exec resume --task <task-id>`）も段に置けます。流れている列を区切りで止めて後で続けるときは `exec stop --queue <queue-id>` を使います（「走っている自動実行を区切りで止める」を参照）。`exec queue status` の出力を `head` で切っても EPIPE で落ちません。段の書式と失敗時の扱いは [[specdojo:command-reference|コマンドリファレンス]] の「実行の予約（exec queue）」を参照してください。
+順番の予約は `<execution_path>/queues/<queue-id>.json` に残り、`exec queue status` と `exec status` の末尾の `queues:` で中身・進み具合・止まった段と理由を確かめます。schedule のタスクの再開（`exec resume --task <task-id>`）も段に置けます。流れている列を区切りで止めて後で続けるときは `exec stop --queue <queue-id>` を使います（「走っている自動実行を区切りで止める」を参照）。`exec queue status` の出力を `head` で切っても EPIPE で落ちません。段の書式と失敗時の扱いは [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「実行の予約（exec queue）」を参照してください。
 
 #### 1.3.1. commit・統合時の作業ツリーの扱い
 
@@ -101,7 +101,7 @@ worktree の checkpoint 作成時に root の index に staged 変更がある�
 
 grade の結果・完了条件・未完了段のサイドカー（`execution_path/grade/results/`、`criteria/`、`pipeline/`）の未コミット変更も checkpoint に含めます。worktree は分岐前の評価結果を読み取り、更新したサイドカーを統合します。分岐後に root で同じサイドカーが更新された場合は、古い評価で上書きしないよう統合を止めます。両側の評価対象と内容を照合してから再開してください。
 
-register・schedule の worktree 統合は、merge 対象と重ならない root の変更を commit に含めず、stage 済み・未 stage の内容を保持します。run と並べて grade を流し、結果と criteria も記録する場合は `grade run --commit` を指定します。作業ツリーに grade の結果を書きたくない場合は `grade run --worktree`（または `run.grade_execution: worktree`）で、専用の worktree で評価して最後に 1 回で取り込みます。夜の列で複数の文書を評価するときは、文書ごとに段を並べず、`--path` を繰り返した 1 回の `grade run --worktree` にします。評価の実行中は統合を待たせず、反映と commit の区間だけ登録簿の記帳・統合と同じ lifecycle の枠を取ります。同じサイドカーの更新が重なる場合は、上記の照合が必要です。詳しくは [[specdojo:command-reference|コマンドリファレンス]] の「grade」を参照してください。
+register・schedule の worktree 統合は、merge 対象と重ならない root の変更を commit に含めず、stage 済み・未 stage の内容を保持します。run と並べて grade を流し、結果と criteria も記録する場合は `grade run --commit` を指定します。作業ツリーに grade の結果を書きたくない場合は `grade run --worktree`（または `run.grade_execution: worktree`）で、専用の worktree で評価して最後に 1 回で取り込みます。夜の列で複数の文書を評価するときは、文書ごとに段を並べず、`--path` を繰り返した 1 回の `grade run --worktree` にします。評価の実行中は統合を待たせず、反映と commit の区間だけ登録簿の記帳・統合と同じ lifecycle の枠を取ります。同じサイドカーの更新が重なる場合は、上記の照合が必要です。詳しくは [[specdojo:command-reference-grade|CLIコマンドリファレンス（grade）]] の「grade」を参照してください。
 
 schedule の review 前の評価は、同じ package の `grade run` を起動します。最新の評価結果は再利用し、必要な評価では選択済み review agent の実体名と起動設定を引き継ぎます。開発用スクリプトの配置は不要です。失敗時は対象文書と理由を review plan に示し、review が評価結果の鮮度・利用可否を判断します。`viewpoints_path` がない project では同梱の `specdojo:pm-review-viewpoints` を参照し、固有の差分が必要なら設定したパスへ `config scaffold --viewpoints --project <id>` で雛形を生成します。
 
@@ -411,7 +411,7 @@ specdojo exec release \
 
 `--reset-worktree` は未commitの result や成果物変更を破棄します。内容を確認したい場合は、先に [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の `status` を使います。
 
-他の actor が claim した task を戻す場合、人は `--force` を使えます。`specdojo-orchestrator` も、claim に記録された runner PID の終了を CLI が確認できる場合に限って `--force` を使えます。実行中の run や判定情報のない旧 claim、読めない lock がある場合は拒否されます。拒否理由を確認し、人の `--force` に引き継ぎます。詳細な判定条件とイベント記録は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
+他の actor が claim した task を戻す場合、人は `--force` を使えます。`specdojo-orchestrator` も、claim に記録された runner PID の終了を CLI が確認できる場合に限って `--force` を使えます。実行中の run や判定情報のない旧 claim、読めない lock がある場合は拒否されます。拒否理由を確認し、人の `--force` に引き継ぎます。詳細な判定条件とイベント記録は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] を参照してください。
 
 #### 2.2.1. 人が unblock するときの続行と引き取り
 
@@ -741,9 +741,9 @@ specdojo exec status --project prj-0001
 specdojo exec queue run nightly --project prj-0001
 ```
 
-run は新しいタスクを claim せず、走っているタスクを統合と記帳まで終えてから抜けます。抜ける前なら `exec stop --cancel` で取り消せ、run はそのまま続きます。指示の対象・表示・終了コードの詳細は [[specdojo:command-reference|コマンドリファレンス]] の「走っている run を区切りで止める（exec stop）」を参照してください。
+run は新しいタスクを claim せず、走っているタスクを統合と記帳まで終えてから抜けます。抜ける前なら `exec stop --cancel` で取り消せ、run はそのまま続きます。指示の対象・表示・終了コードの詳細は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「走っている run を区切りで止める（exec stop）」を参照してください。
 
-単独で流している `grade run` は、project 全体の指示では止まりません。`exec stop --grade <run-id>` で止めます（予約の列の段なら `--queue` で止まります）。どちらも評価中の agent の終わりは待たずに中断し、評価を終えた文書の分を取り込んで終了コード 76 で抜けます。中断した文書の結果は残らず、同じ `--run-id` の再実行で、中断した文書と残りの文書を評価します。Ctrl-C（SIGINT）か SIGTERM でも同じように止まります。2 回目の Ctrl-C か SIGTERM は取り込みを待たずに抜けますが（取り込みの途中を除く）、その場合も同じ `--run-id` の再実行で取り込みと再開ができます。詳細は [[specdojo:command-reference|コマンドリファレンス]] の「grade」を参照してください。
+単独で流している `grade run` は、project 全体の指示では止まりません。`exec stop --grade <run-id>` で止めます（予約の列の段なら `--queue` で止まります）。どちらも評価中の agent の終わりは待たずに中断し、評価を終えた文書の分を取り込んで終了コード 76 で抜けます。中断した文書の結果は残らず、同じ `--run-id` の再実行で、中断した文書と残りの文書を評価します。Ctrl-C（SIGINT）か SIGTERM でも同じように止まります。2 回目の Ctrl-C か SIGTERM は取り込みを待たずに抜けますが（取り込みの途中を除く）、その場合も同じ `--run-id` の再実行で取り込みと再開ができます。詳細は [[specdojo:command-reference-grade|CLIコマンドリファレンス（grade）]] の「grade」を参照してください。
 
 ## 3. humanタスクの実行
 
@@ -901,7 +901,7 @@ specdojo register add \
 
 - 成果物を対象に `rulebook-maintenance` などの kata 保守 approach を指定した場合、または kata 文書を対象に `fully-guided` などの成果物作成 approach を指定した場合は、種別の不一致として拒否されます。
 - 対象が次の条件で解決できない場合もエラーになります。
-  - 成果物: カタログを設定した project では、カタログで解決します。カタログにない文書には `--target-path` と `--target-rulebook` の両方が必要です。カタログのない project では、既存文書は文書索引と frontmatter から解決し、新規文書には同じ 2 つの指定が必要です。カタログなしで使える approach などの詳細は [[specdojo:command-reference|コマンドリファレンス]] の「register」を参照してください。
+  - 成果物: カタログを設定した project では、カタログで解決します。カタログにない文書には `--target-path` と `--target-rulebook` の両方が必要です。カタログのない project では、既存文書は文書索引と frontmatter から解決し、新規文書には同じ 2 つの指定が必要です。カタログなしで使える approach などの詳細は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register」を参照してください。
   - 既存の kata（`*-maintenance`）: 文書索引で解決します。
   - 新しい kata（`*-authoring`）: 未作成の ID を受け付けます。既存の ID を指定した場合と、`--source` の手本が見つからない場合はエラーになります。
 - `approach` を指定しながら `--target` が省略されている場合や、複数件指定されている場合もエラーになります。
@@ -1027,4 +1027,4 @@ specdojo register add \
 3. **人間による確定（finalize）**:
    人が成果物を確認し、`done_criteria` を満たしていること、未反映の `_CONTEXT_:` が残っていないことをチェックします。問題がなければ `status` を `ready` へ昇格し、個票を close します。
 
-夜間や自動でまとめて実行する場合は、`exec queue` でこれらを 1 本の列に予約して順に流します（[[specdojo:command-reference|コマンドリファレンス]] の「実行の予約（exec queue）」）。先行タスクが成功して統合されることで、後続タスクがその成果物を引き継いで実行されます。
+夜間や自動でまとめて実行する場合は、`exec queue` でこれらを 1 本の列に予約して順に流します（[[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「実行の予約（exec queue）」）。先行タスクが成功して統合されることで、後続タスクがその成果物を引き継いで実行されます。

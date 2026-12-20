@@ -142,7 +142,7 @@ schedule task を主対象とする。登録簿項目と job run は共通の実
 
 | 参照先ドキュメント                                                        | 種類           | 参照目的・内容                                                   |
 | ------------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------- |
-| [[specdojo:command-reference\|CLIコマンドリファレンス]]                   | コマンド仕様   | タスク実行・再開等の起動構文、オプション、終了コード             |
+| [[specdojo:command-reference-exec\|CLIコマンドリファレンス（exec）]]      | コマンド仕様   | タスク実行・再開等の起動構文、オプション、終了コード             |
 | [[specdojo:exec-operation-guide\|exec運用ガイド]]                         | 運用手順書     | 実行経路の選択、human task の運用、pipeline 停止時の一時回復手順 |
 | [[specdojo:exec-worktree-guide\|exec worktree運用ガイド]]                 | 運用手順書     | 隔離 worktree の作成・差分確認・統合競合時の手動回復手順         |
 | [[specdojo:exec-config-guide\|exec設定ガイド]]                            | 構成ガイド     | agent 割当、親検証バッチ、同時実行数・タイムアウト値の設定方法   |

@@ -67,7 +67,7 @@ Schema Versioning Standard
 
 ### 3.5. 移行のお知らせと更新の道具
 
-お知らせの項目と条件の形は [notice.schema.yaml](../../../specdojo/schemas/v1/notice.schema.yaml)、表示と起票の動きは [[specdojo:command-reference|CLIコマンドリファレンス]] の `移行のお知らせ（notice）` を正本とする。
+お知らせの項目と条件の形は [notice.schema.yaml](../../../specdojo/schemas/v1/notice.schema.yaml)、表示と起票の動きは [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `移行のお知らせ（notice）` を正本とする。
 
 - 版を上げるときは、`templates/notices/<id>.yaml` に移行のお知らせを必ず足す（must）。
 - `applies_when` には、`v1` を参照しうるファイルがあることを、置き場や名前の条件（`dir_has_files`・`files_match` など）で書く。条件はファイルの中身を判定できないため、`v1` の参照が実際に残っているかは `steps` で確かめさせる。

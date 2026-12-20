@@ -123,6 +123,15 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
         reference("ディレクトリレイアウトリファレンス", "directory-layout-reference"),
         reference("SpecDojo設定リファレンス", "specdojo-config-reference"),
         reference("CLIコマンドリファレンス", "command-reference"),
+        reference("CLIコマンドリファレンス（導入と設定）", "command-reference-setup"),
+        reference("CLIコマンドリファレンス（成果物と計画）", "command-reference-deliverables"),
+        reference("CLIコマンドリファレンス（register）", "command-reference-register"),
+        reference("CLIコマンドリファレンス（exec）", "command-reference-exec"),
+        reference("CLIコマンドリファレンス（grade）", "command-reference-grade"),
+        reference(
+          "CLIコマンドリファレンス（オーケストレーター）",
+          "command-reference-orchestrator",
+        ),
       ],
     },
     {

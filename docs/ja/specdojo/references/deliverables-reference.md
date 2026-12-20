@@ -20,7 +20,7 @@ SpecDojo で扱う成果物の種類、目的、推奨ファイル名、主な�
 **ここで引けるもの**
 
 - 成果物の名称、英語名称、推奨ファイル名、目的、主な内容と、記述規則の正本である rulebook への導線
-- ドキュメント名は rulebook へのリンクです。`型` 列は rulebook の frontmatter の宣言から生成し、整備済みの型を文書へのリンクで示します。凡例は ru＝rulebook、sa＝sample、te＝template、re＝recipe です。複数ある型は `sa:<名前>` と分けて示し、未整備の型は `te:—` のように種類を添え、不要と宣言した型は表示しません。`—` だけの行には rulebook がありません。`型` 列の更新（`specdojo build --only index`）と鮮度の検査（`specdojo index kata-column --check`）は [[specdojo:command-reference|CLIコマンドリファレンス]] の `index` を参照してください。
+- ドキュメント名は rulebook へのリンクです。`型` 列は rulebook の frontmatter の宣言から生成し、整備済みの型を文書へのリンクで示します。凡例は ru＝rulebook、sa＝sample、te＝template、re＝recipe です。複数ある型は `sa:<名前>` と分けて示し、未整備の型は `te:—` のように種類を添え、不要と宣言した型は表示しません。`—` だけの行には rulebook がありません。`型` 列の更新（`specdojo build --only index`）と鮮度の検査（`specdojo index kata-column --check`）は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の `index` を参照してください。
 - 推奨ファイル名に拡張子がないものは、Markdown（`.md`）の文書です。
 
 **詳細の参照先**
@@ -90,8 +90,8 @@ SpecDojo で扱う成果物の種類、目的、推奨ファイル名、主な�
 
 トレーサビリティは独立した成果物カテゴリとしません。要求から仕様・テストへの対応表は手で作る成果物ではなく、各成果物のIDと型付き参照、テストコードの tag を正本として生成する派生ビューです。必要なプロジェクトだけが生成し、置き場はプロジェクト直下の `controls/generated/traceability/` を推奨します。
 
-- 要求→仕様: `specdojo trace specs` で、対応表と未充足項目を生成します。設定の書き方は [CLIコマンドリファレンス](command-reference.md) の `trace specs`、対応の書き方と文書の ID は [トレーサビリティ（要求→仕様）作成ルール](../rulebooks/trc-requirements-to-specs-rulebook.md) に従います。
-- 要求→テスト: Contract-Based Testing の型で扱います。要求の tag の書き方は [テストの実装](../rulebooks/cbt-test-code-rulebook.md)、対応の確かめ方は [契約の整合性の確認](../rulebooks/cbt-consistency-rulebook.md) に従います。契約・要求とテストの結果を突き合わせた派生レポートは、`kind: cbt-report` の設定の `specdojo test-docs generate` で CI の run ごとに作ります（[コマンドリファレンス](command-reference.md) の `test-docs`）。`kind` のない設定で生成する文書は非推奨の型に従うため、新しい対応表には使いません。
+- 要求→仕様: `specdojo trace specs` で、対応表と未充足項目を生成します。設定の書き方は [CLIコマンドリファレンス（成果物と計画）](command-reference-deliverables.md) の `trace specs`、対応の書き方と文書の ID は [トレーサビリティ（要求→仕様）作成ルール](../rulebooks/trc-requirements-to-specs-rulebook.md) に従います。
+- 要求→テスト: Contract-Based Testing の型で扱います。要求の tag の書き方は [テストの実装](../rulebooks/cbt-test-code-rulebook.md)、対応の確かめ方は [契約の整合性の確認](../rulebooks/cbt-consistency-rulebook.md) に従います。契約・要求とテストの結果を突き合わせた派生レポートは、`kind: cbt-report` の設定の `specdojo test-docs generate` で CI の run ごとに作ります（[CLIコマンドリファレンス（成果物と計画）](command-reference-deliverables.md) の `test-docs`）。`kind` のない設定で生成する文書は非推奨の型に従うため、新しい対応表には使いません。
 
 ### 1.6. 移行計画
 

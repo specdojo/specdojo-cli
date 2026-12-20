@@ -47,7 +47,7 @@ export async function writeMarkdownlintConfigs(opts: {
       `Kept existing markdownlint config: ${legacyConfigs.join(", ")}.\n` +
         "Migrate its rules to .markdownlintrc (JSON starting with {, without a leading comment), " +
         "then remove the old .markdownlint.* config, including any in parent directories. " +
-        "Merge the CLI2 configuration above manually; see docs/ja/specdojo/references/command-reference.md.\n",
+        "Merge the CLI2 configuration above manually; see docs/ja/specdojo/references/command-reference-setup.md.\n",
     );
   }
 

@@ -208,7 +208,7 @@ grade は継続監視の最新スナップショット、review result は完成
 - 本文は変わっていなくても、観点が突き合わせる他の文書（成果物カタログやメンバー定義など）が評価後に変わった grade。
 - 実行後に成果物が変更された review result。
 
-これらの grade は `grade list --target deliverable --changed-only` で選べます。検出の仕組みと検出しない変更は [[specdojo:command-reference|コマンドリファレンス]] の「grade」を参照します。
+これらの grade は `grade list --target deliverable --changed-only` で選べます。検出の仕組みと検出しない変更は [[specdojo:command-reference-grade|CLIコマンドリファレンス（grade）]] の「grade」を参照します。
 
 実装を根拠にする文書（成果物カタログで `evidence_refs` を宣言した文書）は、実装の変更でも古くなります。`trace stale` の一覧に出た文書は、直すなら edit と grade で、直さなくてよいなら `trace confirm` で理由を残して記録を更新します。commit の hook と CI の `trace touched` の警告は、「この commit の後に、その文書を照らし直す」合図として読みます。仕組みとコマンドの使い方は、同じリファレンスの「trace」を参照します。
 
@@ -217,7 +217,7 @@ review result は特定時点に誰が何を確認し、どの合意を行った
 文書の責務と分量を扱う次の 2 つの観点は、判定の規準を [[specdojo:pm-review-viewpoints|共通レビュー観点一覧]] の `check` に置き、運用では次のように扱います。
 
 - `vp-arc-single-responsibility`: 複数主題の案内自体を責務とする index、catalog、overview は `document_kinds.exclude` で対象外にし、判定文へ例外を混在させません。grade はファイル作成や ID 採番を行わず、人が finding の境界候補を確認して分割の採否と PJR 起票を判断します。起票後は新規ファイル、成果物カタログ、参照元、対応する sample・recipe・template の変更を通常の edit task として扱います。
-- `vp-arc-conciseness`: Markdown の文書では、機械で測った大きさの指標が `grade_rubric.size_limits` の上限を超えると「大きさの指標:」で始まる finding が付きます。長さだけでは減点せず、削れる箇所が minor 以上の finding で示されなければ note に下がります。上限はプロジェクトの観点定義の `grade_rubric` で変えられます。指標の内訳は [[specdojo:command-reference|コマンドリファレンス]] の「grade」を参照します。
+- `vp-arc-conciseness`: Markdown の文書では、機械で測った大きさの指標が `grade_rubric.size_limits` の上限を超えると「大きさの指標:」で始まる finding が付きます。長さだけでは減点せず、削れる箇所が minor 以上の finding で示されなければ note に下がります。上限はプロジェクトの観点定義の `grade_rubric` で変えられます。指標の内訳は [[specdojo:command-reference-grade|CLIコマンドリファレンス（grade）]] の「grade」を参照します。
 
 ## 3. review plan と review result
 
@@ -260,7 +260,7 @@ edit plan で観点別の自己レビューを行わないのは、各観点を�
 
 `specdojo exec run` は、`mode: review` のタスクの plan を生成する前に、runner 自身が評価対象へ grade を実行します。executor（review を行う agent）には grade を実行させません。評価の独立性を保つためです。
 
-この自動 grade は同じ npm package の `grade run` を使います。開発用スクリプトの配置は不要です。選択した review agent の実体名と起動設定を引き継ぎ、対象 1 件の plan 生成・評価・サイドカー反映を実行します。成果物の grade には project の `catalog_path` が必要です。単独の実行や部品ごとの手順は [[specdojo:command-reference|CLI コマンドリファレンス]] を参照してください。
+この自動 grade は同じ npm package の `grade run` を使います。開発用スクリプトの配置は不要です。選択した review agent の実体名と起動設定を引き継ぎ、対象 1 件の plan 生成・評価・サイドカー反映を実行します。成果物の grade には project の `catalog_path` が必要です。単独の実行や部品ごとの手順は [[specdojo:command-reference-grade|CLIコマンドリファレンス（grade）]] を参照してください。
 
 評価対象と `--target` は次のように決まります。
 

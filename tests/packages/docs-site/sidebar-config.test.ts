@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -41,5 +41,19 @@ describe("specdojo sidebar guide and reference menus", () => {
     const file = path.join(specdojoDir, "references", "approach-reference.md");
     expect(existsSync(file)).toBe(true);
     expect(item?.text).toBe(readFileSync(file, "utf8").match(/^# (.+)$/m)?.[1]);
+  });
+
+  it("lists the command reference entry and every group file with its H1", () => {
+    const files = readdirSync(path.join(specdojoDir, "references"))
+      .filter((name) => /^command-reference(-[a-z]+)?\.md$/.test(name))
+      .map((name) => name.replace(/\.md$/, ""));
+    expect(files.length).toBeGreaterThan(1);
+    for (const id of files) {
+      const item = itemsOf("リファレンス").find(
+        ({ link }) => link === `/ja/specdojo/references/${id}`,
+      );
+      const file = path.join(specdojoDir, "references", `${id}.md`);
+      expect(item?.text).toBe(readFileSync(file, "utf8").match(/^# (.+)$/m)?.[1]);
+    }
   });
 });
