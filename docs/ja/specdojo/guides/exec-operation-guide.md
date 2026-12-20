@@ -91,7 +91,7 @@ register 実行は exec events を記録しないため、schedule の Ready・C
 | 同じplanで複数agentを比較する                         | `exec trial run`                      | なし            | agent別  |
 | grade・`exec run`・build を混ぜた順番を予約して流す   | `exec queue add` -> `exec queue run`  | 予約ファイル    | 段に依存 |
 
-順番の予約は `<execution_path>/queues/<queue-id>.json` に残り、`exec queue status` と `exec status` の末尾の `queues:` で中身・進み具合・止まった段と理由を確かめます。schedule のタスクの再開（`exec resume --task <task-id>`）も段に置けます。流れている列を区切りで止めて後で続けるときは `exec stop --queue <queue-id>` を使います（「走っている自動実行を区切りで止める」を参照）。`exec queue status` の出力を `head` で切っても EPIPE で落ちません。段の書式と失敗時の扱いは [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「実行の予約（exec queue）」を参照してください。
+順番の予約は `<execution_path>/queues/<queue-id>.json` に残り、`exec queue status` と `exec status` の末尾の `queues:` で中身・進み具合・止まった段と理由を確かめます。schedule のタスクの再開（`exec resume --task <task-id>`）も段に置けます。流れている列を区切りで止めて後で続けるときは `exec stop --queue <queue-id>` を使います（「走っている自動実行を区切りで止める」を参照）。`exec queue status` の出力を `head` で切っても EPIPE で落ちません。段の書式と失敗時の扱いは [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「exec queue」を参照してください。
 
 #### 1.3.1. commit・統合時の作業ツリーの扱い
 
@@ -741,7 +741,7 @@ specdojo exec status --project prj-0001
 specdojo exec queue run nightly --project prj-0001
 ```
 
-run は新しいタスクを claim せず、走っているタスクを統合と記帳まで終えてから抜けます。抜ける前なら `exec stop --cancel` で取り消せ、run はそのまま続きます。指示の対象・表示・終了コードの詳細は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「走っている run を区切りで止める（exec stop）」を参照してください。
+run は新しいタスクを claim せず、走っているタスクを統合と記帳まで終えてから抜けます。抜ける前なら `exec stop --cancel` で取り消せ、run はそのまま続きます。指示の対象・表示・終了コードの詳細は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「exec stop」を参照してください。
 
 単独で流している `grade run` は、project 全体の指示では止まりません。`exec stop --grade <run-id>` で止めます（予約の列の段なら `--queue` で止まります）。どちらも評価中の agent の終わりは待たずに中断し、評価を終えた文書の分を取り込んで終了コード 76 で抜けます。中断した文書の結果は残らず、同じ `--run-id` の再実行で、中断した文書と残りの文書を評価します。Ctrl-C（SIGINT）か SIGTERM でも同じように止まります。2 回目の Ctrl-C か SIGTERM は取り込みを待たずに抜けますが（取り込みの途中を除く）、その場合も同じ `--run-id` の再実行で取り込みと再開ができます。詳細は [[specdojo:command-reference-grade|CLIコマンドリファレンス（grade）]] の「grade」を参照してください。
 
@@ -1027,4 +1027,4 @@ specdojo register add \
 3. **人間による確定（finalize）**:
    人が成果物を確認し、`done_criteria` を満たしていること、未反映の `_CONTEXT_:` が残っていないことをチェックします。問題がなければ `status` を `ready` へ昇格し、個票を close します。
 
-夜間や自動でまとめて実行する場合は、`exec queue` でこれらを 1 本の列に予約して順に流します（[[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「実行の予約（exec queue）」）。先行タスクが成功して統合されることで、後続タスクがその成果物を引き継いで実行されます。
+夜間や自動でまとめて実行する場合は、`exec queue` でこれらを 1 本の列に予約して順に流します（[[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] の「exec queue」）。先行タスクが成功して統合されることで、後続タスクがその成果物を引き継いで実行されます。
