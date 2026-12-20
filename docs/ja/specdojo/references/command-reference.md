@@ -1916,6 +1916,30 @@ Claude Code には、リセットの後に自分で続ける標準の自動継�
 
 合図だけを止めるには `--no-resume-after-limit` を付けます。上限の間に通知を止める動きは残ります。
 
+通知を入れる間は、監視の状態と、注入を待っている理由を、Git の共通ディレクトリ（`git rev-parse --git-common-dir`）の `specdojo/orchestrator-attach/<project-id>.json` に書きます。監視の確認の終わり・理由の変化・注入のときと、30 秒ごとに書き直し、attach が終わったら消します。通知が届かないときは、このファイルを読んで理由を確かめます。
+
+| 項目                       | 中身                                                                                                                                                                 |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pid`・`provider`          | attach のプロセスと provider                                                                                                                                         |
+| `pattern_verified_version` | 待ち受けの見分けの型を確かめた provider の版。動いている provider の版と違うと、待ち受けを見分けられないことがある                                                   |
+| `updated_at`               | 最後に書いた時刻。30 秒より古ければ attach は止まっている                                                                                                            |
+| `watch`                    | 監視の状態（`running`・`stopped`）、最後の確認の時刻（`last_check_at`）、止まった理由（`error`）                                                                     |
+| `waiting`                  | 注入を待っているもの（`kind`: `notice`・`update`・`resume`）、待ち始めた時刻（`since`）、今の理由（`reason`）とその始まり（`reason_since`）。待っていなければ `null` |
+| `waiting.screen`           | 理由が `output`・`busy`・`confirm`・`unknown` のときの、見分けに使った画面の末尾の行。ほかの理由では `null`                                                          |
+| `last_injected_at`         | 最後に注入した時刻                                                                                                                                                   |
+
+`reason` は次のどれかです。
+
+| `reason`        | 意味                                                                                        |
+| --------------- | ------------------------------------------------------------------------------------------- |
+| `typing`        | 最後のキー入力から 5 秒たっていない                                                         |
+| `input-pending` | 入力欄に打った文字が送られずに残っている                                                    |
+| `output`        | TUI の出力が 2 秒止まっていない                                                             |
+| `busy`          | 画面が処理中の型に当たる                                                                    |
+| `confirm`       | 画面が承認の確認の型に当たる                                                                |
+| `unknown`       | 画面が待ち受けの型に当たらない。`waiting.screen` と型を比べ、型が版に合っているかを確かめる |
+| `limit`         | 利用上限の間で、通知を止めている                                                            |
+
 待ち受けの見分け方は、入力中でない・出力が静か・画面が待ち受けの 3 つで、画面の型があるのは `claude`・`codex`・`opencode` です。型の無いプロバイダー（`antigravity`・`copilot`）は PTY で包んで起動しますが注入せず、起動のときに stderr へ 1 行出します。`node-pty` を読めないときと、標準入出力が端末でないときは、stderr に理由（`node-pty` を読めないときは直し方も）を出して `orchestrator launch` と同じ起動に切り替えます。端末の大きさ（`SIGWINCH`）・`SIGTERM`・`SIGHUP`・終了コードの扱いは `orchestrator launch` と同じです。監視が失敗しても TUI は止めず、stderr に 1 行出して通知だけを止めます。設計は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーター設計ガイド]] の「register の変化の通知」を参照してください。
 
 `orchestrator night` は `autopilot: approved` の付いた `open` todo・issue だけを夜間 queue として実行します。
