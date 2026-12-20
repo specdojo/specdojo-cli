@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../specdojo/schemas/v1/pm-members.schema.yaml
 id: specdojo:pm-members-sample
 type: project
-status: draft
+status: ready
 title: "メンバー定義: 駄菓子屋きぬや 販売管理システム"
 rulebook: specdojo:pm-members-rulebook
 based_on:

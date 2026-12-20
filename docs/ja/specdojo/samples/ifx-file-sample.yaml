@@ -56,7 +56,7 @@
 x-spec-meta:
   id: specdojo:ifx-file-sample
   type: api
-  status: draft
+  status: ready
   title: 駄菓子屋きぬや 取引状態・販売実績控えファイル連携仕様
   rulebook: specdojo:ifx-file-rulebook
   based_on:
