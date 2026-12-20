@@ -513,6 +513,10 @@ describe("devcontainer lifecycle", () => {
       );
       expect(json.postStartCommand).toBe("bash .devcontainer/post-start.sh");
       expect(json.postAttachCommand).toContain("kill-stale-vscode.sh");
+      expect(json.postAttachCommand).not.toContain("--include-terminals");
+      expect(readFileSync(join(fixture.repo, ".devcontainer/kill-stale-vscode.sh"), "utf8")).toBe(
+        readFileSync(join(PACKAGE_ROOT, "templates/devcontainer/kill-stale-vscode.sh"), "utf8"),
+      );
       expect(json.postAttachCommand.includes("ensure-cron.sh")).toBe(preset === "full");
       expect(existsSync(join(fixture.repo, ".devcontainer/ensure-cron.sh"))).toBe(
         preset === "full",

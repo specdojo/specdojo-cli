@@ -1,26 +1,36 @@
 #!/usr/bin/env bash
 # devcontainer 内に残った VS Code Server の残骸プロセスを一覧・停止する。
 #
-# 対象は次の 2 種類に限定し、稼働中の接続は落とさない。
-#   1. 最新 commit 以外の server-main.js（VS Code 更新後に残る旧 server）とその子孫
-#   2. 親を失って PID 1 の子になった vscode-server 系プロセス（extension host、language server など）
+# 既定では旧 server と既知の拡張ホスト・file watcher だけを停止する。
+# ptyHost とその子孫、拡張の CLI・不明なプロセスは表示だけにする。
+# 接続中のツリーと、接続状態を調べられない場合は停止を見送る。
 #
 # 使い方:
-#   kill-stale-vscode.sh            残骸を停止する
-#   kill-stale-vscode.sh --dry-run  停止対象を表示するだけ
-#   kill-stale-vscode.sh --list     vscode-server 系プロセスをすべて表示する
+#   kill-stale-vscode.sh                      安全な範囲の残骸を停止する
+#   kill-stale-vscode.sh --include-terminals  ターミナル・CLI も含めて停止する
+#   kill-stale-vscode.sh --dry-run            停止対象・保護対象を表示するだけ
+#   kill-stale-vscode.sh --list               vscode-server 系の全体を表示する
+# --include-terminals は --dry-run と併用できる。
 set -euo pipefail
 
 mode="kill"
-case "${1:-}" in
---dry-run) mode="dry-run" ;;
---list) mode="list" ;;
-"") ;;
-*)
-  echo "usage: $0 [--dry-run|--list]" >&2
-  exit 2
-  ;;
-esac
+include_terminals=false
+for arg in "$@"; do
+  case "$arg" in
+  --dry-run|--list)
+    if [ "$mode" != "kill" ]; then
+      echo "--dry-run and --list cannot be combined or repeated" >&2
+      exit 2
+    fi
+    mode="${arg#--}"
+    ;;
+  --include-terminals) include_terminals=true ;;
+  *)
+    echo "usage: $0 [--dry-run|--list] [--include-terminals]" >&2
+    exit 2
+    ;;
+  esac
+done
 
 # pid ppid etimes rss args を 1 行ずつ読み込む
 snapshot="$(ps -u "$(id -u)" -o pid=,ppid=,etimes=,rss=,args= --no-headers)"
@@ -84,6 +94,30 @@ collect_descendants() {
     collect_descendants "$child"
   done
 }
+# Never stop a ptyHost: closing its PTYs can signal the shell even if we do
+# not send that shell a signal ourselves. Protect extension CLIs and their trees too.
+declare -A protected=()
+while read -r pid ppid etimes rss args; do
+  [ -z "${pid:-}" ] && continue
+  case "$args" in
+  *--type=ptyHost* | */extensions/*)
+    targets=()
+    targets["$pid"]="protected"
+    collect_descendants "$pid"
+    for target in "${!targets[@]}"; do protected["$target"]=1; done
+    ;;
+  esac
+done <<<"$snapshot"
+
+is_server_process() {
+  is_vscode "$1" || return 1
+  # Allow only VS Code's own entrypoints, never arbitrary descendants.
+  local entry='(^|[[:space:]])[^[:space:]]*/out/server-main\.js([[:space:]]|$)'
+  local fork='(^|[[:space:]])[^[:space:]]*/out/bootstrap-fork([[:space:]]|$)'
+  local role='(^|[[:space:]])--type=(extensionHost|fileWatcher)([[:space:]]|$)'
+  [[ "$1" =~ $entry ]] || { [[ "$1" =~ $fork ]] && [[ "$1" =~ $role ]]; }
+}
+
 # Keep old servers with established client connections, including connections owned by descendants.
 # If socket inspection is unavailable, leave old servers alone.
 declare -A approved=()
@@ -125,9 +159,25 @@ while read -r pid ppid etimes rss args; do
   fi
 done <<<"$snapshot"
 targets=()
-for target in "${!approved[@]}"; do
-  targets["$target"]="${approved[$target]}"
-done
+declare -A display_only=()
+while read -r pid ppid etimes rss args; do
+  [ -z "${pid:-}" ] && continue
+  [ -n "${approved[$pid]:-}" ] || continue
+  if "$include_terminals" || { [ -z "${protected[$pid]:-}" ] && is_server_process "$args"; }; then
+    targets["$pid"]="${approved[$pid]}"
+  else
+    display_only["$pid"]="protected"
+  fi
+done <<<"$snapshot"
+
+if [ "${#display_only[@]}" -gt 0 ]; then
+  echo "kill-stale-vscode: protected processes (display only; use --include-terminals to stop)"
+  while read -r pid ppid etimes rss args; do
+    [ -z "${pid:-}" ] && continue
+    [ -n "${display_only[$pid]:-}" ] || continue
+    print_row "$pid" "$ppid" "$etimes" "$rss" "[protected] $args"
+  done <<<"$snapshot"
+fi
 
 if [ "${#targets[@]}" -eq 0 ]; then
   echo "kill-stale-vscode: no stale processes (latest server: ${latest_commit:0:8})"
