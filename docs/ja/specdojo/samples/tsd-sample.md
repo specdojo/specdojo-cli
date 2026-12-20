@@ -2,7 +2,7 @@
 specdojo:
   id: specdojo:tsd-sample
   type: architecture
-  status: draft
+  status: ready
   rulebook: specdojo:tsd-rulebook
   part_of:
     - specdojo:tsd-index-sample
