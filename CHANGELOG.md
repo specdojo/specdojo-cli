@@ -4,6 +4,41 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.19.1] - 2026-12-20
+
+### 移行の注意
+
+- **YAML の schema の modeline を、文書サイトの URL（`https://docs.specdojo.org/schemas/v1/...`）に移してください。** 利用者のリポジトリには schema のファイルが無いため、これまでの相対パスの modeline では、エディタが schema を読めませんでした。先に `node node_modules/specdojo/dist/migrations/migrate-schema-modelines.js --dry-run` で対象と件数を確かめ、`--dry-run` を外して書き換え、差分を確かめて commit します。独自の schema の modeline と YAML の本文は変えません。移行のお知らせ `yaml-modeline-schema-url-0-19` が `doctor` と `notice` に出ます（PJR-2SHA）。
+
+### 追加
+
+- `update --files-only` で、手を加えた配布ファイルや足さないと決めたファイルを、理由付きで「残す」と記録できるようにしました（対話の選択肢 `k`。記録は `.specdojo/distributed-files.json` の `retained`）。`doctor` と `update` は、原本か手元のファイルが変わったときだけ、記録した理由と見直し方を知らせます（PJR-DEDE）。
+- `specdojo index kata-column` が、ready の rulebook の recipe・sample・template が ready でない型を指す組を、標準エラーへ警告するようにしました。終了コードは変わりません（PJR-7W4A）。
+- `orchestrator attach` が、見張りの状態と、通知を入れられずに待っている理由（入力中・処理中・承認の確認・待ち受けと見分けられない画面・利用上限）を、Git の共通ディレクトリの `specdojo/orchestrator-attach/<project-id>.json` に書くようにしました。通知が届かないときは、端末を見ずにこのファイルで理由を確かめられます（PJR-CYD9）。
+- 文書サイトの型（rulebook・recipe・sample・template）と標準・ガイドのページの冒頭に、文書の status（ready・draft・deprecated）と、その意味の説明へのリンクを出すようにしました（PJR-N351）。
+- 型を足しました。データ移行設計（対象別）の `dmd-recipe`・`dmd-template`（PJR-89BF）、システム受入条件仕様の `sac-recipe`・`sac-template`（PJR-W2Q3）、移行テスト計画の `mtp-recipe`・`mtp-template`（PJR-72KS）です。
+- 文書サイトの stable の版に、schema を `https://docs.specdojo.org/schemas/v1/` として公開するようにしました。npm の公開と同じリリースで文書サイトも公開します（PJR-2SHA）。
+
+### 変更
+
+- `config`（`init`・`show`・`set-user`・`scaffold`）、`exec status`・`exec validate`・`exec plan`、`where`、`doctor` を stable にしました。stable のコマンドが約束するのは、コマンドの経路・オプション・位置引数・終了コードです。人向けの表示と `--json` の出力は experimental のまま、ファイルの出力は各形式の区分に従います（PJR-B4PG）。
+- ダッシュボードから全体計画のガントチャートを外しました。epic の期間は epic の表で、track ごとの予定は schedule のガントで見ます。`dashboard` は experimental です（PJR-6CEY）。
+- CLI のコマンドリファレンスを、入口（`command-reference`）とコマンドの群ごとの 6 ファイル（導入と設定・成果物と計画・register・exec・grade・オーケストレーター）に分け、各章にサブコマンドごとの見出しを立てました。入口の「コマンドの一覧」から、説明のあるファイルへ進めます。配布するオーケストレーターの本文と onboarding の skill も、入口から群ごとのファイルへ進むと案内します（PJR-GQHB・PJR-YGB8・PJR-NEF5・PJR-JF1H・PJR-GKBY）。
+- プロジェクト管理の成果物カタログの template で、登録簿の状態別などのビューの ID を、`register build` が作るファイルの名前（`pjr-views-by-status` など）に揃えました（PJR-VJ1Z）。
+- recipe・template が undecided だった rulebook の欄を、not-needed または既存の型への参照に確定しました（PJR-GRWW）。
+- stsd の rulebook・template・recipe で、未決の論点を書く章の名前を「未決事項」に揃えました（旧「今後の検討メモ」）（PJR-VWC5）。
+- grade の指摘に合わせて型を直しました。非推奨の rulebook（utc・cstd・trc-requirements-to-tests・tsp-index）と tml・bdd・sf-index の記述（PJR-D1AV）、リスク登録簿・コミュニケーション計画の sample と human finalize の recipe（PJR-E3SC）です。
+- 文書サイトのメニューに、統括オーケストレーター設計・順次実行 Job の例・記録のイベントの版と移行の guide 3 件と、考え方記述・Schema 版管理・Job 定義・Human Finalize 実行の standard 4 件を載せました。「技で回す」は、オーケストレーター・登録簿・exec・Schedule・定期実行の群に分けました（PJR-8QPR）。
+- onboarding の段階 0 で、project ID の形式と名前の付け方を、初めての利用者に分かる言い方で案内するようにしました（PJR-13WN）。
+- Quick Start に、AI の実行設定（agent の名簿と `exec-defaults.yaml`）を後から足すコマンド `init --exec --provider <name> --project <project-id>` と、それを提案する場面を書きました（PJR-A8VH）。
+
+### 不具合修正
+
+- linked worktree が主の作業ツリーから引き継いだ手元設定に、その worktree の共有設定が宣言していない project があると、設定の読み込みが止まる問題を直しました。その project の分だけを読み飛ばします（PJR-01H2）。
+- `update --files-only` が、コメントや末尾のカンマを含む `.devcontainer/devcontainer.json` を JSONC として読み、原本と比べるようにしました。これまでは「比べられない」と出ていました。JSONC としても読めないときは、位置と手で比べる方法を示します。`jsonc-parser` を直接の依存に足しました（PJR-3Y2J）。
+- 利用者のリポジトリで、生成する YAML（init・schedule・grade の結果・登録簿のイベントなど）の modeline が、schema に辿り着けない相対パスになっていた問題を直しました。schema のファイルが無いリポジトリでは URL を書き、CLI の検証は導入した版の schema で行います（PJR-2SHA）。
+- schema を、今の CLI の書き方に合わせました。成果物カタログの `base_path` が `<repo>:<path>` の形を、grade の結果の `source_hashes` が `authoring-standard` のキーを受け付けます（PJR-2SHA）。
+
 ## [0.19.0] - 2026-12-19
 
 ### 移行の注意
