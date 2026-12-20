@@ -8,7 +8,8 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ### 移行の注意
 
-- **YAML の schema の modeline を、文書サイトの URL（`https://docs.specdojo.org/schemas/v1/...`）に移してください。** 利用者のリポジトリには schema のファイルが無いため、これまでの相対パスの modeline では、エディタが schema を読めませんでした。先に `node node_modules/specdojo/dist/migrations/migrate-schema-modelines.js --dry-run` で対象と件数を確かめ、`--dry-run` を外して書き換え、差分を確かめて commit します。独自の schema の modeline と YAML の本文は変えません。移行のお知らせ `yaml-modeline-schema-url-0-19` が `doctor` と `notice` に出ます（PJR-2SHA）。
+- **YAML の schema の modeline を、文書サイトの URL（`https://docs.specdojo.org/schemas/v1/...`）に移してください。** 利用者のリポジトリには schema のファイルが無いため、これまでの相対パスの modeline では、エディタが schema を読めませんでした。先に `node node_modules/specdojo/dist/migrations/migrate-schema-modelines.js --dry-run` で対象と件数を確かめ、`--dry-run` を外して書き換え、差分を確かめて commit します。独自の schema の modeline と YAML の本文は変えません。移行のお知らせ `yaml-modeline-schema-url-0-19` は、相対の modeline が残るリポジトリでだけ `doctor` と `notice` に出ます（PJR-2SHA・PJR-1EEZ）。
+- **`@specdojo/update` を 0.1.1 にしてから上げてください。** 0.1.1 は新しいお知らせの条件を読めます。`npx @specdojo/update@latest` を使っていれば、自動で 0.1.1 になります。
 
 ### 追加
 
@@ -17,6 +18,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - `orchestrator attach` が、見張りの状態と、通知を入れられずに待っている理由（入力中・処理中・承認の確認・待ち受けと見分けられない画面・利用上限）を、Git の共通ディレクトリの `specdojo/orchestrator-attach/<project-id>.json` に書くようにしました。通知が届かないときは、端末を見ずにこのファイルで理由を確かめられます（PJR-CYD9）。
 - 文書サイトの型（rulebook・recipe・sample・template）と標準・ガイドのページの冒頭に、文書の status（ready・draft・deprecated）と、その意味の説明へのリンクを出すようにしました（PJR-N351）。
 - 型を足しました。データ移行設計（対象別）の `dmd-recipe`・`dmd-template`（PJR-89BF）、システム受入条件仕様の `sac-recipe`・`sac-template`（PJR-W2Q3）、移行テスト計画の `mtp-recipe`・`mtp-template`（PJR-72KS）です。
+- 移行のお知らせの条件に `files_contain`（glob に合うファイルのうち、どれかの中身が正規表現に合う）を足しました。symlink は辿らず、`node_modules`・`.git` と秘密のファイルは読みません。`@specdojo/update` 0.1.1 も同じ条件を読みます（PJR-1EEZ）。
 - 文書サイトの stable の版に、schema を `https://docs.specdojo.org/schemas/v1/` として公開するようにしました。npm の公開と同じリリースで文書サイトも公開します（PJR-2SHA）。
 
 ### 変更
@@ -25,6 +27,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - ダッシュボードから全体計画のガントチャートを外しました。epic の期間は epic の表で、track ごとの予定は schedule のガントで見ます。`dashboard` は experimental です（PJR-6CEY）。
 - CLI のコマンドリファレンスを、入口（`command-reference`）とコマンドの群ごとの 6 ファイル（導入と設定・成果物と計画・register・exec・grade・オーケストレーター）に分け、各章にサブコマンドごとの見出しを立てました。入口の「コマンドの一覧」から、説明のあるファイルへ進めます。配布するオーケストレーターの本文と onboarding の skill も、入口から群ごとのファイルへ進むと案内します（PJR-GQHB・PJR-YGB8・PJR-NEF5・PJR-JF1H・PJR-GKBY）。
 - プロジェクト管理の成果物カタログの template で、登録簿の状態別などのビューの ID を、`register build` が作るファイルの名前（`pjr-views-by-status` など）に揃えました（PJR-VJ1Z）。
+- `devcontainer scaffold` の雛形に、起動のたびに agent と git の設定の置き場を整える処理（ホストの `~/.gitconfig` の読み込みを含む）、接続のたびに cron が動いているかを確かめる処理（`--cron` のとき）と古い VS Code Server の残骸を止める処理、文書サイトの 5173 番のポートの公開、ホストへの接続（`host.docker.internal`）を足しました。足したスクリプトも `update --files-only` の比較の対象です（PJR-12WY）。
 - recipe・template が undecided だった rulebook の欄を、not-needed または既存の型への参照に確定しました（PJR-GRWW）。
 - stsd の rulebook・template・recipe で、未決の論点を書く章の名前を「未決事項」に揃えました（旧「今後の検討メモ」）（PJR-VWC5）。
 - grade の指摘に合わせて型を直しました。非推奨の rulebook（utc・cstd・trc-requirements-to-tests・tsp-index）と tml・bdd・sf-index の記述（PJR-D1AV）、リスク登録簿・コミュニケーション計画の sample と human finalize の recipe（PJR-E3SC）です。
