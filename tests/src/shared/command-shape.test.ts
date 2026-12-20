@@ -2,7 +2,7 @@
  * CLI のコマンドの形（オプション・位置引数・別名）のスナップショットのテスト（PJR-YD67）。
  *
  * スナップショット `command-shape.snapshot.json` は commander の木から作る。説明などの
- * 人向けの表示は約束しないため持たない。
+ * 人向けの表示は約束しないため持たない。区分も記録するため、区分を変えたときも作り直す。
  *
  * 更新の手順: コマンドやオプションを足した・experimental のコマンドを変えたときは
  * 「matches the snapshot」が落ちる。次のコマンド 1 つで作り直し、差分を確かめて commit する。
@@ -74,9 +74,10 @@ describe("command shape snapshot", () => {
 
   it("matches the snapshot of every command", async () => {
     const current = currentShapes();
+    const baseline = readSnapshot();
 
     // stable の互換を壊す形では、-u でもスナップショットを書き換えない。
-    if (!allowBreaking) expect(findBreakingChanges(readSnapshot(), current)).toEqual([]);
+    if (!allowBreaking) expect(findBreakingChanges(baseline, current)).toEqual([]);
     await expect(await formatSnapshot(current)).toMatchFileSnapshot(snapshotPath);
   });
 });

@@ -60,16 +60,16 @@ describe("command stability", () => {
 
   it("shows the label in the top-level help and in the command's own help", () => {
     const program = createProgram();
-    const register = program.commands.find((command) => command.name() === "register")!;
-    const exec = program.commands.find((command) => command.name() === "exec")!;
-
-    expect(register.description()).toMatch(/\[stable\]$/);
-    expect(exec.description()).toMatch(/\[experimental\]$/);
+    for (const [commandPath, stability] of Object.entries(commandStability)) {
+      let command = program;
+      for (const name of commandPath.split(" ")) {
+        command = command.commands.find((child) => child.name() === name)!;
+      }
+      expect(command.description()).toMatch(new RegExp(`\\[${stability}\\]$`));
+      expect(command.helpInformation()).toContain(`[${stability}]`);
+    }
     expect(program.helpInformation()).toContain("[stable]");
     expect(program.helpInformation()).toContain("[experimental]");
-    expect(exec.commands.find((command) => command.name() === "run")?.description()).toMatch(
-      /\[stable\]$/,
-    );
   });
 
   it("does not label a command twice", () => {
@@ -83,9 +83,15 @@ describe("command stability", () => {
   });
 
   it("inherits the nearest parent's stability for subcommands", () => {
-    expect(resolveCommandStability("exec status")).toBe("experimental");
+    expect(resolveCommandStability("exec watch")).toBe("experimental");
     expect(resolveCommandStability("exec run")).toBe("stable");
     expect(resolveCommandStability("register add")).toBe("stable");
+    for (const name of ["init", "show", "set-user", "scaffold"]) {
+      expect(resolveCommandStability(`config ${name}`)).toBe("stable");
+    }
+    for (const name of ["status", "validate", "plan"]) {
+      expect(resolveCommandStability(`exec ${name}`)).toBe("stable");
+    }
     expect(resolveCommandStability("unknown")).toBeUndefined();
   });
 
