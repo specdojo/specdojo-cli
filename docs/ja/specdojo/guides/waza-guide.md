@@ -24,6 +24,8 @@ Waza Guide
 - 初期設定から1タスクの完了まで試す場合は [[specdojo:quick-start-guide|Quick Startガイド]] を参照してください。
 - 計画設計は [[specdojo:schedule-design-guide|Schedule設計ガイド]]、コマンド詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
 
+- skill を使う場面と変更手順は [[specdojo:orchestrator-skill-guide|オーケストレーターの skill 活用ガイド]] を参照してください。
+
 ## 1. CLIの役割
 
 `specdojo` は Git リポジトリ内でプロジェクト実行管理を行う CLI です。主に次のファイル群を扱います。
