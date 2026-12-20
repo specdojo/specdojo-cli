@@ -6,7 +6,12 @@ import {
   listProviderTemplates,
   type ProviderScaffoldEntry,
 } from "../shared/provider-scaffold.js";
-import { type DistributedFiles, recordedOrigin } from "../shared/distributed-files.js";
+import {
+  type DistributedFiles,
+  recordedOrigin,
+  readDistributedFiles,
+  retainedReview,
+} from "../shared/distributed-files.js";
 
 // config scaffold で配ったファイルが、新しい版の配る原本と違わないかを調べる。
 
@@ -23,6 +28,7 @@ export type DriftKind = "changed" | "missing";
 export type DriftOrigin = "stale" | "modified" | "new-file" | "unknown";
 
 export interface DriftCandidate {
+  reviewReason?: string;
   provider: string;
   kind: DriftKind;
   origin: DriftOrigin;
@@ -33,18 +39,20 @@ export interface DriftCandidate {
   nextContent: string;
 }
 
-/** 原本のうち、provider に固有の写し（共有の skill 以外）が 1 つでもある provider を使っているとみなす。 */
+/** provider 固有の写し（共有 skill 以外）、または残す判断があれば比較対象とする。 */
 export async function detectProvidersInUse(opts: {
   packageRoot: string;
   repoRoot: string;
 }): Promise<string[]> {
   const providers: string[] = [];
+  const record = readDistributedFiles(opts.repoRoot);
   for (const provider of await listProviderTemplates(opts.packageRoot)) {
     const plan = await buildProviderScaffoldPlan({ ...opts, provider });
     const used = plan.entries.some(
       (entry) =>
         !entry.destinationRelPath.startsWith(SHARED_SKILL_PREFIX) &&
-        existsSync(entry.destinationPath),
+        (existsSync(entry.destinationPath) ||
+          record.retained?.[entry.destinationRelPath] !== undefined),
     );
     if (used) providers.push(provider);
   }
@@ -117,7 +125,29 @@ export async function collectDriftCandidates(opts: {
       const nextContent = await readFile(entry.sourcePath, "utf8");
       opts.distributed?.set(entry.destinationRelPath, nextContent);
       const previous = opts.previousSources?.get(entry.destinationRelPath);
-      if (!existsSync(entry.destinationPath)) {
+      const retainedCurrent = existsSync(entry.destinationPath)
+        ? await readFile(entry.destinationPath, "utf8")
+        : undefined;
+      const reviewReason = retainedReview(
+        opts.record,
+        entry.destinationRelPath,
+        retainedCurrent,
+        nextContent,
+      );
+      if (reviewReason === "") continue;
+      if (reviewReason) {
+        candidates.push({
+          provider,
+          kind: retainedCurrent === undefined ? "missing" : "changed",
+          origin: "modified",
+          entry,
+          currentContent: retainedCurrent,
+          nextContent,
+          reviewReason,
+        });
+        continue;
+      }
+      if (retainedCurrent === undefined) {
         if (opts.previousSources && previous !== undefined) continue;
         if (opts.record?.files[entry.destinationRelPath]) continue;
         const origin: DriftOrigin = opts.previousSources ? "new-file" : "unknown";
@@ -131,7 +161,7 @@ export async function collectDriftCandidates(opts: {
         });
         continue;
       }
-      const currentContent = await readFile(entry.destinationPath, "utf8");
+      const currentContent = retainedCurrent;
       if (currentContent === nextContent) continue;
       candidates.push({
         provider,
