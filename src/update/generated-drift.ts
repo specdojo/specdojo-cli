@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { parse, printParseErrorCode, type ParseError } from "jsonc-parser";
 import {
   renderDevcontainerFiles,
   type DevcontainerFiles,
@@ -94,9 +95,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 async function inferDevcontainerOptions(
   repoRoot: string,
 ): Promise<Omit<RenderDevcontainerOptions, "packageRoot">> {
-  const parsed: unknown = JSON.parse(
-    await readFile(path.join(repoRoot, ...DEVCONTAINER_JSON_PATH.split("/")), "utf8"),
-  );
+  const content = await readFile(path.join(repoRoot, ...DEVCONTAINER_JSON_PATH.split("/")), "utf8");
+  const errors: ParseError[] = [];
+  const parsed: unknown = parse(content, errors, { allowTrailingComma: true });
+  if (errors.length > 0) {
+    const error = errors[0];
+    const before = content.slice(0, error.offset).split(/\r\n|\r|\n/u);
+    throw new Error(
+      `JSONC ${printParseErrorCode(error.error)} at line ${before.length}, column ${before[before.length - 1].length + 1}; compare .devcontainer/devcontainer.json manually with the installed package template templates/devcontainer/devcontainer.json, accounting for scaffold options`,
+    );
+  }
   if (!isRecord(parsed)) throw new Error("devcontainer.json is not an object");
   const mounts = Array.isArray(parsed.mounts)
     ? parsed.mounts.filter((mount): mount is string => typeof mount === "string")
@@ -228,7 +236,11 @@ export async function collectGeneratedDriftCandidates(opts: {
     try {
       next = await renderGroup(group, await loadRenderers(opts.nextRoot), opts.nextRoot, context);
     } catch (error) {
-      skipped.push({ group, path: marker, reason: configError ?? errorText(error) });
+      skipped.push({
+        group,
+        path: marker,
+        reason: group === "devcontainer" ? errorText(error) : (configError ?? errorText(error)),
+      });
       continue;
     }
     let previous: RenderedFiles | undefined;
