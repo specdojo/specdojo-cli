@@ -27,7 +27,12 @@ it("replaces the watch with the same arguments and leaves the cursor intact; rep
     execArgv: [],
   });
   const pending = watch.check();
-  const update = { before: "0.18.0", after: "0.19.0", modulePath: "/new/watch.js" };
+  const update = {
+    before: "0.18.0",
+    after: "0.19.0",
+    modulePath: "/new/watch.js",
+    fingerprint: "build-1",
+  };
   old.emit("message", { update });
   expect(old.kill).toHaveBeenCalledWith("SIGKILL");
   expect(fork).toHaveBeenLastCalledWith(
@@ -47,4 +52,41 @@ it("replaces the watch with the same arguments and leaves the cursor intact; rep
   await expect(again).resolves.toEqual(result);
   watch.close();
   expect(next.kill).toHaveBeenCalledWith("SIGKILL");
+});
+
+it("keeps the first version and latest fingerprint across consecutive watch replacements", async () => {
+  const old = child();
+  const middle = child();
+  const latest = child();
+  fork.mockReturnValueOnce(old).mockReturnValueOnce(middle).mockReturnValueOnce(latest);
+  const watch = createWatchProcess({ args: ["all", "prj-0001"], modulePath: "/old/watch.js" });
+  const pending = watch.check();
+  old.emit("message", {
+    update: {
+      before: "0.19.0",
+      after: "0.19.1",
+      fingerprint: "build-1",
+      modulePath: "/middle/watch.js",
+    },
+  });
+  const update = {
+    before: "0.19.1",
+    after: "0.19.2",
+    fingerprint: "build-2",
+    modulePath: "/latest/watch.js",
+  };
+  middle.emit("message", { update });
+  // 古い子の遅延返信で最新の更新を上書きしない。
+  old.emit("message", { update: { ...update, fingerprint: "stale" } });
+  const result = { project: "prj-0001", counts: { total: 0 }, changes: [] };
+  latest.emit("message", { result });
+  await expect(pending).resolves.toEqual({
+    ...result,
+    versionUpdate: { ...update, before: "0.19.0" },
+  });
+  expect(fork).toHaveBeenCalledTimes(3);
+  const again = watch.check();
+  latest.emit("message", { result });
+  await expect(again).resolves.toEqual(result);
+  watch.close();
 });
