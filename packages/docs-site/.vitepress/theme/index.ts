@@ -4,6 +4,7 @@ import { h } from "vue";
 import SidebarToggle from "./SidebarToggle.vue";
 import FrontmatterTable from "./FrontmatterTable.vue";
 import GradeSummary from "./GradeSummary.vue";
+import DocStatus from "./DocStatus.vue";
 import NextChannelBanner from "./NextChannelBanner.vue";
 import "./custom.css";
 
@@ -13,7 +14,7 @@ export default {
     h(DefaultTheme.Layout, null, {
       "layout-top": () => h(NextChannelBanner),
       "nav-bar-title-after": () => h(SidebarToggle),
-      "doc-before": () => h("div", [h(GradeSummary), h(FrontmatterTable)]),
+      "doc-before": () => h("div", [h(DocStatus), h(GradeSummary), h(FrontmatterTable)]),
     }),
   enhanceApp({ router }: { router: Router }) {
     if (typeof window === "undefined") return;
