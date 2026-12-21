@@ -1,0 +1,107 @@
+$ catalog build
+Generated: <root>/docs/ja/projects/prj-0001/catalog/generated/dct-cart.md
+Generated: <root>/docs/ja/projects/prj-0001/catalog/generated/dct-data-flow.md
+Generated: <root>/docs/ja/projects/prj-0001/catalog/generated/dct-index.md
+exit 0
+
+===== dct-cart.md
+---
+specdojo:
+  id: prj-0001:dct-cart
+  type: project
+  status: draft
+  rulebook: specdojo:dct-rulebook
+---
+
+# 成果物カタログ: cart
+
+- project-id: `prj-0001`
+- ドメイン: `cart`
+
+## 1. Group
+
+<!-- prettier-ignore -->
+| local-id | 成果物名 | 種別 | 根拠 | 概要 |
+| --- | --- | --- | --- | --- |
+| `base` | Name base | work | - | About base |
+| `other` | Name other | work | - | About other |
+| `cart` | Name cart | work | `base` | About cart |
+| `absent` | Name absent | work | - | About absent |
+| `remote` | Name remote | work | - | About remote |
+
+**`base`** の完了条件:
+
+- Covers totals
+
+**`other`** の完了条件:
+
+- Covers totals
+
+**`cart`** の完了条件:
+
+- Covers totals
+
+**`absent`** の完了条件:
+
+- Covers totals
+
+**`remote`** の完了条件:
+
+- Covers totals
+
+===== dct-data-flow.md
+---
+specdojo:
+  id: prj-0001:dct-data-flow
+  type: project
+  status: draft
+  rulebook: specdojo:dct-rulebook
+---
+
+# 成果物カタログ: data-flow
+
+- project-id: `prj-0001`
+- ドメイン: `data-flow`
+
+## 1. Group
+
+<!-- prettier-ignore -->
+| local-id | 成果物名 | 種別 | 根拠 | 概要 |
+| --- | --- | --- | --- | --- |
+| `cdfd-cart` | Name cdfd-cart | work | - | About cdfd-cart |
+
+**`cdfd-cart`** の完了条件:
+
+- Covers totals
+
+===== dct-index.md
+---
+specdojo:
+  id: prj-0001:dct-index
+  type: project
+  status: draft
+  rulebook: specdojo:dct-index-rulebook
+---
+
+# 成果物カタログ
+
+Project Deliverables Catalog
+
+> このファイルは `dct-index.yaml` と各 `dct-*.yaml` から生成された一覧ビューです。直接編集した内容は、次回の `specdojo catalog build` で失われます。
+
+ドメイン別成果物カタログへの参照起点です。
+
+## 1. 索引の正本と参照先
+
+- 分類・表示順・表示名・概要の正本は `dct-index.yaml` です。記述規約は [[specdojo:dct-index-rulebook|成果物カタログ索引の作成ルール]] に従います。
+- 個別成果物の定義の正本は `dct-<domain>.yaml` です。次の一覧から、各ドメインの生成ビューへ進めます。
+
+## 2. 成果物カタログ一覧
+
+### 2.1. Business
+
+<!-- prettier-ignore -->
+| ドメイン | 名称 | 成果物カタログ | 概要 |
+| --- | --- | --- | --- |
+| `cart` | The cart | [dct-cart](./dct-cart.md) | About cart |
+| `data-flow` | The data-flow | [dct-data-flow](./dct-data-flow.md) | About data-flow |

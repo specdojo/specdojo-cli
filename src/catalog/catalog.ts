@@ -3,7 +3,9 @@ import { join, relative, resolve } from "node:path";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { load } from "../shared/yaml.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import {
+  getOutputLocale,
   getProjectCatalogPath,
   getProjectRepos,
   loadConfig,
@@ -50,6 +52,7 @@ import {
   type LoadedTemplateForDomain,
 } from "./plan.js";
 import { renderPlanPrompt } from "./plan-prompt.js";
+import { catalogTranslator } from "./messages/index.js";
 import { generateCatalogsFromPlan, writeGeneratedCatalogs } from "./plan-generate.js";
 import {
   resolveSpecdojoReferencePathIfExists,
@@ -255,8 +258,9 @@ function runPlanScaffold(opts: {
   projectIdOption?: string;
   force: boolean;
   dryRun: boolean;
+  locale: OutputLocale;
 }): void {
-  const { catalogPath, templatesPath, size, force, dryRun } = opts;
+  const { catalogPath, templatesPath, size, force, dryRun, locale } = opts;
   const repoRoot = specdojoRootDir();
   const projectId = deriveProjectIdOrThrow(catalogPath, { project: opts.projectIdOption });
 
@@ -304,11 +308,12 @@ function runPlanScaffold(opts: {
       size,
       plan,
       repoContext: resolveCatalogRepoContext({ project: projectId }),
+      locale,
     });
     for (const warning of warnings) process.stdout.write(`WARN:  ${warning}\n`);
     for (const err of errors) process.stdout.write(`ERROR: ${err}\n`);
     if (errors.length > 0) {
-      process.stdout.write(`Not written (${domain}): 検証エラーのため書き込みを中止した。\n`);
+      process.stdout.write(`${catalogTranslator(locale)("generate.notWritten", { domain })}\n`);
       allOk = false;
       continue;
     }
@@ -434,6 +439,7 @@ export function registerCatalogCommands(program: Command): void {
       const knownLocalIds = collectCatalogLocalIds(catalogPath);
       const repoRoot = specdojoRootDir();
       const repoContext = resolveCatalogRepoContext(opts);
+      const locale = getOutputLocale(loadConfig().config);
       const { viewpoints, warning: viewpointsWarning } = loadCatalogViewpoints(
         resolveCatalogProject(opts),
         repoRoot,
@@ -452,6 +458,7 @@ export function registerCatalogCommands(program: Command): void {
             repoRoot,
             repoContext,
             viewpoints,
+            locale,
           );
           for (const err of result.errors) {
             process.stdout.write(`ERROR: ${err}\n`);
@@ -478,7 +485,7 @@ export function registerCatalogCommands(program: Command): void {
       const knownIds = new Set(
         Object.keys(collectDocIndexEntries(resolve(repoRoot, "docs"), repoRoot)),
       );
-      const basedOnResult = validateBasedOn(catalogPath, repoRoot, knownIds, repoContext);
+      const basedOnResult = validateBasedOn(catalogPath, repoRoot, knownIds, repoContext, locale);
       for (const err of basedOnResult.errors) {
         process.stdout.write(`ERROR: ${err}\n`);
       }
@@ -535,6 +542,7 @@ export function registerCatalogCommands(program: Command): void {
       const { generated, errors } = buildCatalog(catalogPath, {
         repoRoot: specdojoRootDir(),
         repoContext: resolveCatalogRepoContext(opts),
+        locale: getOutputLocale(loadConfig().config),
       });
 
       for (const err of errors) {
@@ -604,11 +612,9 @@ export function registerCatalogCommands(program: Command): void {
       const templatesPath = resolveTemplatesPath();
 
       if (opts.plan) {
+        const locale = getOutputLocale(loadConfig().config);
         if ((opts.var as string[]).length > 0) {
-          throw new Error(
-            `--var は --plan と併用できない。placeholder の値は dct-plan-<domain>.yaml の variables ` +
-              `（根拠付き）を正本にする。`,
-          );
+          throw new Error(catalogTranslator(locale)("generate.varWithPlan"));
         }
         runPlanScaffold({
           catalogPath,
@@ -618,6 +624,7 @@ export function registerCatalogCommands(program: Command): void {
           projectIdOption: opts.projectId as string | undefined,
           force: !!opts.force,
           dryRun: !!opts.dryRun,
+          locale,
         });
         return;
       }
@@ -697,7 +704,9 @@ function registerCatalogPlanCommands(cat: Command): void {
         }
       } else {
         const projectId = deriveProjectIdOrThrow(catalogPath, opts);
+        const locale = getOutputLocale(loadConfig().config);
         const resolution = resolvePlanInputs({
+          locale,
           catalogPath,
           repoRoot,
           domain,
@@ -718,6 +727,7 @@ function registerCatalogPlanCommands(cat: Command): void {
           domain,
           template: { id: template.template.id, path: template.relPath },
           inputs: resolution.inputs,
+          locale,
         });
       }
 
@@ -781,6 +791,7 @@ function registerCatalogPlanCommands(cat: Command): void {
       const repoRoot = specdojoRootDir();
       const projectId = deriveProjectIdOrThrow(catalogPath, opts);
 
+      // agent への指示文に入るため、入力の注記は日本語のままにする（PJR-BRCG）。
       const resolution = resolvePlanInputs({
         catalogPath,
         repoRoot,

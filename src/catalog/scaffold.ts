@@ -37,7 +37,7 @@ export type ScaffoldPlanOverlay = {
   /** Filled during scaffolding: template entries skipped by the min_size filter. */
   sizeBlocked: Set<string>;
   /** Filled during scaffolding: fields that still hold a placeholder after expansion. */
-  unresolved: string[];
+  unresolved: { localId: string; field: string; value: string }[];
 };
 
 type LoadedTemplate = {
@@ -157,7 +157,7 @@ function materializeInstance(
     ...dependsOn.map((id, index) => [`depends_on[${index}]`, id] as const),
   ] as Array<[string, string]>) {
     if (isPatternId(value)) {
-      overlay.unresolved.push(`${instance.local_id}: ${field} '${value}' に未解決の placeholder`);
+      overlay.unresolved.push({ localId: instance.local_id, field, value });
     }
   }
 

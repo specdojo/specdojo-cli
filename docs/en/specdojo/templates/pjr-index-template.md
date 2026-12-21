@@ -44,6 +44,7 @@ The following auxiliary lists are generated from tickets. Each `pjr-XXXX-<topic>
 - [[_PROJECT_ID_:pjr-dependent-items|Register execution dependencies]]
 - [[_PROJECT_ID_:pjr-epic-items|Children by epic]]
 - [[_PROJECT_ID_:pjr-handoffs|Handoffs]]
+- [[_PROJECT_ID_:pjr-inbox|Inbox (untriaged items from other projects)]]
 
 ### 2.2. Controls-wide management views
 

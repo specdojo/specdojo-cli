@@ -301,6 +301,30 @@ describe("Section utility functions", () => {
     });
   });
 
+  describe("replaceTicketSection with a section name in the other language", () => {
+    it("英語の章の名前で日本語の個票の章を見つける", () => {
+      const result = replaceTicketSection(buildSampleTicket(), "Completion criteria", "- 新");
+
+      expect(result.content).toContain("## 3. 完了条件\n\n- 新\n\n## 4. 作業内容");
+    });
+
+    it("日本語の章の名前で英語の個票の章を見つける", () => {
+      const ticket = "# T\n\n## 1. Overview\n\nold\n\n## 2. Results\n\nnext\n";
+
+      const result = replaceTicketSection(ticket, "概要", "new");
+
+      expect(result.content).toBe("# T\n\n## 1. Overview\n\nnew\n\n## 2. Results\n\nnext\n");
+    });
+
+    it("指定した名前そのものの章があれば、ほかの言語の章より優先する", () => {
+      const ticket = "# T\n\n## 1. 概要\n\nja\n\n## 2. Overview\n\nen\n";
+
+      const result = replaceTicketSection(ticket, "Overview", "new");
+
+      expect(result.content).toBe("# T\n\n## 1. 概要\n\nja\n\n## 2. Overview\n\nnew\n");
+    });
+  });
+
   describe("replaceTicketSection", () => {
     const originalTicket = buildSampleTicket();
 

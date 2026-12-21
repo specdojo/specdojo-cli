@@ -1,5 +1,6 @@
 import type { Command } from "commander";
 import type { Approach } from "../shared/agent-types.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import type { RegisterEventAction } from "./events.js";
 import type { PjrItem, RegisterDifficulty, RegisterItemFieldUpdates } from "./item.js";
 
@@ -11,6 +12,8 @@ export type RegisterPaths = {
   generatedPath: string;
   controlsGeneratedPath: string;
   registerDateTimeZone: string;
+  /** 一覧・派生ビューと画面の文の言語（`output_locale`、既定は日本語）。 */
+  locale?: OutputLocale;
 };
 
 export type RegisterItemView = {

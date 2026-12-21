@@ -14,6 +14,8 @@ import type { ValidateFunction } from "ajv";
 import { collectResolvedDeliverables, loadCatalogDocs } from "./build.js";
 import { isTrashedPath, resolveBasePath } from "./paths.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { catalogTranslator } from "./messages/index.js";
 import {
   repoResolverContextForProject,
   resolveCatalogFilePath,
@@ -276,6 +278,8 @@ export function resolvePlanInputs(opts: {
   extraInputs?: string[];
   // Declared repositories for `<repo>:<path>` data-flow documents; defaults to the config.
   repoContext?: RepoResolverContext;
+  // Language of the note recorded for an existing catalog.
+  locale?: OutputLocale;
 }): PlanInputResolution {
   const { catalogPath, repoRoot, domain } = opts;
   let repoContext = opts.repoContext;
@@ -323,7 +327,7 @@ export function resolvePlanInputs(opts: {
       kind: "existing-catalog",
       ...(doc.id ? { id: doc.id } : {}),
       path: toRepoRelative(filePath, repoRoot),
-      note: "既存カタログ。既存 local_id を落とす場合は exclusions に理由を残す",
+      note: catalogTranslator(opts.locale)("plan.existingCatalog"),
     });
     warnings.push(
       `domain '${domain}' already has a catalog: ${toRepoRelative(filePath, repoRoot)}. ` +
@@ -358,13 +362,15 @@ export function buildPlanSkeleton(opts: {
   domain: string;
   template: { id: string; path: string };
   inputs: DctPlanInput[];
+  locale?: OutputLocale;
 }): DctPlan {
   const { projectId, domain, template, inputs } = opts;
+  const t = catalogTranslator(opts.locale);
   return {
     id: `${projectId}:dct-plan-${domain}`,
     type: "project",
     status: "draft",
-    title: `成果物カタログ判定計画（${domain}）`,
+    title: t("plan.title", { domain }),
     rulebook: "none",
     schema_version: DCT_PLAN_SCHEMA_VERSION,
     project_id: projectId,
@@ -379,10 +385,12 @@ export function buildPlanSkeleton(opts: {
     open_questions: [
       {
         topic: domain,
-        question: `domain '${domain}' の成果物インスタンスを判定する`,
+        question: t("plan.question", { domain }),
         blocking: true,
-        reason: "agent 判定が未実施のため、成果物インスタンスが未確定",
-        next_action: `specdojo catalog plan prompt --domain ${domain} の指示で agent 判定を行う`,
+        reason: t("plan.reason"),
+        next_action: t("plan.nextAction", {
+          command: `specdojo catalog plan prompt --domain ${domain}`,
+        }),
       },
     ],
     confidence: "low",

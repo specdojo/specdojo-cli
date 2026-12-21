@@ -11,7 +11,8 @@ import {
   resolveSyncBranchTargets,
   type RegisterBranchTarget,
 } from "../shared/register-branch.js";
-import { loadConfig, type SyncBranchKind } from "../shared/specdojo-config.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { getOutputLocale, loadConfig, type SyncBranchKind } from "../shared/specdojo-config.js";
 import { resolveProjectIntegrationBranch } from "./cross-project.js";
 import { checkRegisterPush, formatRegisterPushReport } from "./push-check.js";
 
@@ -36,6 +37,7 @@ export type BranchState = {
   remoteTip: string | undefined;
   worktree: string | undefined;
   fallback: string;
+  locale: OutputLocale;
 };
 
 export function short(commit: string): string {
@@ -107,7 +109,7 @@ export function assertCheckPassed(state: BranchState, check: PushCheck, hint?: s
   if (!hasViolations(check)) return;
   throw new Error(
     `Register push checks failed; nothing was pushed to ${state.target.remote}/${state.target.branch}.\n` +
-      formatRegisterPushReport(state.target, check) +
+      formatRegisterPushReport(state.target, check, state.locale) +
       (hint ? `\n${hint}` : ""),
   );
 }
@@ -117,11 +119,12 @@ export function checkLines(
   check: PushCheck,
   target: Pick<RegisterBranchTarget, "registerPath" | "scope" | "branch">,
   hint?: string,
+  locale?: OutputLocale,
 ): string[] {
   if (!hasViolations(check)) return ["Checks: passed."];
   return [
     "Checks: failed; the push would stop.",
-    formatRegisterPushReport(target, check),
+    formatRegisterPushReport(target, check, locale),
     ...(hint ? [hint] : []),
   ];
 }
@@ -177,6 +180,7 @@ export function loadState(projectId: string, timeZone: string, kind: SyncBranchK
     remoteTip: remoteBranchTip(target),
     worktree,
     fallback,
+    locale: getOutputLocale(config),
   };
 }
 
@@ -298,7 +302,7 @@ export function describeDryRun(state: BranchState): RegisterBranchPushOutcome {
     lines.push(
       `Would push to ${target.remote}/${target.branch}: ` +
         describeRange(state, base.commit, base.remoteTip),
-      ...checkLines(check, target, INITIAL_CHECK_HINT),
+      ...checkLines(check, target, INITIAL_CHECK_HINT, state.locale),
     );
     return { action: "create", lines, wouldStop: hasViolations(check) };
   }
@@ -335,7 +339,7 @@ export function describeDryRun(state: BranchState): RegisterBranchPushOutcome {
     const check = runCheck(state, localTip);
     lines.push(
       `Would push the local branch to new ${target.remote}/${target.branch}: ${describeRange(state, localTip)}`,
-      ...checkLines(check, target, INITIAL_CHECK_HINT),
+      ...checkLines(check, target, INITIAL_CHECK_HINT, state.locale),
     );
     return { action: "publish", lines, wouldStop: wouldStop || hasViolations(check) };
   }
@@ -345,7 +349,7 @@ export function describeDryRun(state: BranchState): RegisterBranchPushOutcome {
       `${target.remote}/${target.branch} (${short(state.remoteTip)}) has commits not fetched yet; ` +
         "would pull --rebase before pushing.",
       `Would push: ${describeRange(state, localTip)} before the rebase`,
-      ...checkLines(check, target),
+      ...checkLines(check, target, undefined, state.locale),
     );
     return { action: "sync", lines, wouldStop: wouldStop || hasViolations(check) };
   }
@@ -358,7 +362,7 @@ export function describeDryRun(state: BranchState): RegisterBranchPushOutcome {
     lines.push(`Would pull --rebase onto ${target.remote}/${target.branch} before pushing.`);
   }
   lines.push(`Would push: ${describeRange(state, localTip, state.remoteTip)}`);
-  lines.push(...checkLines(check, target));
+  lines.push(...checkLines(check, target, undefined, state.locale));
   return { action: "sync", lines, wouldStop: wouldStop || hasViolations(check) };
 }
 

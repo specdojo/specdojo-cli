@@ -1,0 +1,15 @@
+$ catalog validate
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: base: done_criteria viewpoint not defined: vp-content
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: other: done_criteria viewpoint not defined: vp-content
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: cart: done_criteria viewpoint not defined: vp-content
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: absent: done_criteria viewpoint not defined: vp-content
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: remote: done_criteria viewpoint not defined: vp-content
+WARN:  <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: cart: evidence_refs path contains only re-exports: src/index.ts; reference the implementation body
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-data-flow.yaml: cdfd-cart: done_criteria viewpoint not defined: vp-content
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: cart: based_on refers to the document itself
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: cart: based_on 'other' (prj-0001:other) is not in the transitive closure of depends_on (a basis document must be a preceding deliverable)
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: cart: cannot resolve based_on 'unknown-doc' (it matches neither a deliverable in the project nor a global ID)
+WARN:  <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: absent: document whose based_on is checked was not found (docs/work/absent.md)
+WARN:  <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: remote: cannot resolve the repository of the document whose based_on is checked (app:docs/remote.md): repository "app" is not available locally (resolved to <tmp>/missing-app-checkout). Clone it, or fix the path under repos in the SpecDojo configuration
+OK: dct-index.yaml
+exit 1

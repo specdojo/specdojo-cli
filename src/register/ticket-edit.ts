@@ -1,3 +1,5 @@
+import type { OutputLocale } from "../shared/output-locale.js";
+import { registerTranslator } from "./messages/index.js";
 import { replaceTicketSection } from "./section.js";
 import { formatTable } from "./table-format.js";
 import {
@@ -18,7 +20,6 @@ export type SectionAppend = { name: string; content: string };
 export type TicketEdits = { work?: WorkEdit; appends?: readonly SectionAppend[] };
 
 const COLUMN_KEYS = ["title", "owner", "status", "memo"] as const;
-const SECTION_LABEL = "作業内容";
 
 function cleanCell(key: string, value: string | undefined): string | undefined {
   if (value === undefined) return undefined;
@@ -121,13 +122,18 @@ const ROW_COLUMNS: { key: (typeof COLUMN_KEYS)[number]; names: readonly string[]
 /**
  * 「作業内容」の表の行を更新・追加する。指した行・列が無い、表が読めないときは何も書かずにエラーにする。
  */
-export function applyWorkEdit(content: string, rawEdit: WorkEdit): TicketEditResult {
+export function applyWorkEdit(
+  content: string,
+  rawEdit: WorkEdit,
+  locale?: OutputLocale,
+): TicketEditResult {
+  const sectionLabel = registerTranslator(locale)("work.section");
   const edit = validateWorkEdit(rawEdit);
   const location = locateWorkTable(content);
-  if (!location) throw new Error(`Table in section "${SECTION_LABEL}" not found in ticket`);
+  if (!location) throw new Error(`Table in section "${sectionLabel}" not found in ticket`);
   const [header, separator, ...bodyRows] = location.lines.map(splitTableRow);
   if (!header || !separator || !isSeparatorRow(separator)) {
-    throw new Error(`Table in section "${SECTION_LABEL}" has no header and separator rows`);
+    throw new Error(`Table in section "${sectionLabel}" has no header and separator rows`);
   }
   const noIndex = columnIndex(header, WORK_TABLE_NO_HEADERS);
   const indexOf = (key: (typeof COLUMN_KEYS)[number]): number =>
@@ -137,7 +143,7 @@ export function applyWorkEdit(content: string, rawEdit: WorkEdit): TicketEditRes
   const changes: string[] = [];
 
   for (const update of edit.rows) {
-    if (noIndex < 0) throw new Error(`Column "No" not found in the "${SECTION_LABEL}" table`);
+    if (noIndex < 0) throw new Error(`Column "No" not found in the "${sectionLabel}" table`);
     const matches = rows.filter((cells) => cells[noIndex] === update.no);
     if (matches.length === 0) throw new Error(`Work row ${update.no} not found in the table`);
     if (matches.length > 1) throw new Error(`Work row ${update.no} is ambiguous in the table`);
@@ -148,7 +154,7 @@ export function applyWorkEdit(content: string, rawEdit: WorkEdit): TicketEditRes
       if (value === undefined) continue;
       const index = indexOf(key);
       if (index < 0) {
-        throw new Error(`Column for ${key} not found in the "${SECTION_LABEL}" table`);
+        throw new Error(`Column for ${key} not found in the "${sectionLabel}" table`);
       }
       if (target[index] !== value) {
         target[index] = value;
@@ -156,15 +162,15 @@ export function applyWorkEdit(content: string, rawEdit: WorkEdit): TicketEditRes
       }
     }
     if (changedColumns.length > 0) {
-      changes.push(`${SECTION_LABEL} row ${update.no}: ${changedColumns.join(", ")}`);
+      changes.push(`${sectionLabel} row ${update.no}: ${changedColumns.join(", ")}`);
     }
   }
 
   for (const add of edit.adds) {
-    if (noIndex < 0) throw new Error(`Column "No" not found in the "${SECTION_LABEL}" table`);
+    if (noIndex < 0) throw new Error(`Column "No" not found in the "${sectionLabel}" table`);
     const titleIndex = indexOf("title");
     if (titleIndex < 0)
-      throw new Error(`Column for title not found in the "${SECTION_LABEL}" table`);
+      throw new Error(`Column for title not found in the "${sectionLabel}" table`);
     const numbers = rows.map((cells) => Number.parseInt(cells[noIndex] ?? "", 10));
     const next = Math.max(0, ...numbers.filter((value) => Number.isFinite(value))) + 1;
     const cells = header.map(() => "-");
@@ -176,14 +182,14 @@ export function applyWorkEdit(content: string, rawEdit: WorkEdit): TicketEditRes
       const index = indexOf(key);
       if (index < 0) {
         if (add[key] !== undefined) {
-          throw new Error(`Column for ${key} not found in the "${SECTION_LABEL}" table`);
+          throw new Error(`Column for ${key} not found in the "${sectionLabel}" table`);
         }
         continue;
       }
       cells[index] = value;
     }
     rows.push(cells);
-    changes.push(`${SECTION_LABEL} row ${next} added`);
+    changes.push(`${sectionLabel} row ${next} added`);
   }
 
   if (changes.length === 0) return { content, changes, diff: [] };
@@ -219,12 +225,16 @@ export function appendToTicketSection(
 }
 
 /** 表の編集、続けて節への追記を、指定順に適用する。 */
-export function applyTicketEdits(content: string, edits: TicketEdits): TicketEditResult {
+export function applyTicketEdits(
+  content: string,
+  edits: TicketEdits,
+  locale?: OutputLocale,
+): TicketEditResult {
   let current = content;
   const changes: string[] = [];
   const diff: string[] = [];
   if (edits.work) {
-    const result = applyWorkEdit(current, edits.work);
+    const result = applyWorkEdit(current, edits.work, locale);
     current = result.content;
     changes.push(...result.changes);
     diff.push(...result.diff);

@@ -1,0 +1,315 @@
+$ register build --project prj-0001
+Generated: <root>/controls/project-register/generated/pjr-index.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-status.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-priority.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-owner.md
+Generated: <root>/controls/project-register/generated/pjr-derived-items.md
+Generated: <root>/controls/project-register/generated/pjr-dependent-items.md
+Generated: <root>/controls/project-register/generated/pjr-epic-items.md
+Generated: <root>/controls/project-register/generated/pjr-handoffs.md
+Generated: <root>/controls/project-register/generated/pjr-inbox.md
+Generated: <root>/controls/generated/pm-risk-register.md
+Generated: <root>/controls/generated/pm-issue-log.md
+Generated: <root>/controls/generated/pm-change-request-log.md
+Generated: <root>/controls/generated/pm-decision-log.md
+exit 0
+
+===== pjr-dependent-items.md
+---
+specdojo:
+  id: prj-0001:pjr-dependent-items
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# Register execution dependencies
+
+> This view is generated from ticket `depends_on`. Ticket frontmatter is authoritative; this file can be regenerated.
+
+## 1. Trace predecessors to successors
+
+<!-- prettier-ignore -->
+| Predecessor | Successor | Type | State | Title |
+| --- | --- | --- | --- | --- |
+
+===== pjr-derived-items.md
+---
+specdojo:
+  id: prj-0001:pjr-derived-items
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# Register item derivations
+
+> This view is generated from ticket `derived_from`. Ticket frontmatter is authoritative; this file can be regenerated.
+
+## 1. Trace origins to derived items
+
+<!-- prettier-ignore -->
+| Source item | Derived item | Type | State | Title |
+| --- | --- | --- | --- | --- |
+
+===== pjr-epic-items.md
+---
+specdojo:
+  id: prj-0001:pjr-epic-items
+  type: project
+  status: draft
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# Children by epic
+
+> Direct child items and current states are generated from ticket `derived_from`. Ticket frontmatter is authoritative. Child completion alone does not automatically close an epic.
+
+## 1. By epic
+
+None
+
+===== pjr-handoffs.md
+---
+specdojo:
+  id: prj-0001:pjr-handoffs
+  type: project
+  status: draft
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# Handoffs
+
+> This list is generated from tickets with `item_type: handoff`. Ticket frontmatter is authoritative. After reading a pending handoff, close it with the receiver as `--by`.
+
+## 1. Awaiting receipt
+
+None
+
+## 2. Received
+
+None
+
+===== pjr-inbox.md
+---
+specdojo:
+  id: prj-0001:pjr-inbox
+  type: project
+  status: draft
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# Inbox (untriaged items from other projects)
+
+> This list shows the open items filed from another project that this project has not triaged yet. Tickets and events are authoritative. The origin comes from `origin_project` in the add event and from items of another project in `derived_from`. An item leaves this list when you record its triage with `register triage`.
+
+## 1. Untriaged
+
+None
+
+===== pjr-index.md
+---
+specdojo:
+  id: prj-0001:pjr-index
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+---
+
+# Project Register
+
+> This index is generated from individual `pjr-XXXX-<topic>.md` tickets. Ticket frontmatter is authoritative; manual edits here are lost on the next `specdojo register build`.
+
+This is the project register for `prj-0001`.
+
+It lists todos, questions, risks, issues, change requests, decisions, notes, and other items arising during the project.
+
+Follow [[specdojo:pjr-rulebook|Project Register Rulebook]] for writing rules and field, type, state, and priority definitions.
+See [[specdojo:register-operation-guide|Register Operation Guide]] for filing decisions, transitions, and ticket creation.
+
+## 1. Register items
+
+<!-- prettier-ignore -->
+| ID | State | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+## 2. Derived views
+
+The following auxiliary lists are generated from tickets. Each `pjr-XXXX-<topic>.md` is authoritative; derived views follow those sources.
+
+### 2.1. Auxiliary register views
+
+- [[pjr-views-by-status|Register view by state]]
+- [[pjr-views-by-priority|Register view by priority]]
+- [[pjr-views-by-owner|Register view by owner]]
+- [[pjr-derived-items|Register item derivations]]
+- [[prj-0001:pjr-dependent-items|Register execution dependencies]]
+- [[prj-0001:pjr-epic-items|Children by epic]]
+- [[prj-0001:pjr-handoffs|Handoffs]]
+- [[prj-0001:pjr-inbox|Inbox (untriaged items from other projects)]]
+
+### 2.2. Controls-wide management views
+
+- [[pm-risk-register|Risk register]]
+- [[pm-issue-log|Issue log]]
+- [[pm-change-request-log|Change request log]]
+- [[pm-decision-log|Decision log]]
+
+===== pjr-views-by-owner.md
+---
+specdojo:
+  id: prj-0001:pjr-views-by-owner
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# Register view by owner
+
+> This view is generated from individual `pjr-XXXX-<topic>.md` tickets. Ticket frontmatter is authoritative; this file can be regenerated.
+
+## 1. By owner
+
+None
+
+===== pjr-views-by-priority.md
+---
+specdojo:
+  id: prj-0001:pjr-views-by-priority
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# Register view by priority
+
+> This view is generated from individual `pjr-XXXX-<topic>.md` tickets. Ticket frontmatter is authoritative; this file can be regenerated.
+
+## 1. By priority
+
+### 1.1. high
+
+<!-- prettier-ignore -->
+| ID | State | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+### 1.2. medium
+
+<!-- prettier-ignore -->
+| ID | State | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+### 1.3. low
+
+<!-- prettier-ignore -->
+| ID | State | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+===== pjr-views-by-status.md
+---
+specdojo:
+  id: prj-0001:pjr-views-by-status
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# Register view by state
+
+> This view is generated from individual `pjr-XXXX-<topic>.md` tickets. Ticket frontmatter is authoritative; this file can be regenerated.
+
+## 1. By state
+
+None
+
+===== pm-change-request-log.md
+---
+specdojo:
+  id: prj-0001:pm-change-request-log
+  type: project
+  status: ready
+  part_of:
+    - prj-0001:pjr-index
+  rulebook: specdojo:pjr-rulebook
+---
+
+# Change request log
+
+> This view is generated from individual `pjr-XXXX-<topic>.md` tickets. Ticket frontmatter is authoritative; this file can be regenerated.
+
+<!-- prettier-ignore -->
+| ID | State | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+===== pm-decision-log.md
+---
+specdojo:
+  id: prj-0001:pm-decision-log
+  type: project
+  status: ready
+  part_of:
+    - prj-0001:pjr-index
+  rulebook: specdojo:pjr-rulebook
+---
+
+# Decision log
+
+> This view is generated by `register build` from `pjr-XXXX-<topic>.md` tickets. Do not edit this file directly; correct the frontmatter, H1, or body of the ticket and generate it again.
+
+<!-- prettier-ignore -->
+| ID | State | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+===== pm-issue-log.md
+---
+specdojo:
+  id: prj-0001:pm-issue-log
+  type: project
+  status: ready
+  part_of:
+    - prj-0001:pjr-index
+  rulebook: specdojo:pjr-rulebook
+---
+
+# Issue log
+
+> This view is generated by `register build` from the `pjr-XXXX-<topic>.md` tickets with `item_type: issue`. Ticket frontmatter is authoritative. Do not edit this file directly; correct the ticket and run `register build` again.
+
+<!-- prettier-ignore -->
+| ID | State | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+===== pm-risk-register.md
+---
+specdojo:
+  id: prj-0001:pm-risk-register
+  type: project
+  status: ready
+  part_of:
+    - prj-0001:pjr-index
+  rulebook: specdojo:pjr-rulebook
+---
+
+# Risk register
+
+> This view is generated from individual `pjr-XXXX-<topic>.md` tickets. Ticket frontmatter is authoritative; this file can be regenerated.
+
+<!-- prettier-ignore -->
+| ID | State | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
