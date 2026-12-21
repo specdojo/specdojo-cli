@@ -143,6 +143,8 @@ if (command === "--help" || command === "-h") {
       path.join(packageRoot, "src", "markdownlint-rule-no-chinese-glyphs.cjs"),
       "-r",
       path.join(packageRoot, "src", "markdownlint-rule-no-trailing-attribute-braces.cjs"),
+      "-r",
+      path.join(packageRoot, "src", "markdownlint-rule-no-unbalanced-html-tags.cjs"),
     );
   } else if (command === "remark") {
     if (!args.includes("--silently-ignore")) {

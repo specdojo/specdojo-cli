@@ -6,6 +6,7 @@ import { TEST_GIT_ENVIRONMENT, TEST_GIT_SETUP_FILE } from "./tests/helpers/git-e
 // Windows の CI（onboarding の windows-git-bash）は docs-site の依存を入れないため、入っていない
 // Windows では外す。Linux では従来どおり流し、依存が無ければ失敗させる（PJR-03EC）。
 const DOCS_SITE_DEPENDENT_TESTS = [
+  "tests/packages/docs-lint/markdownlint-rule-no-unbalanced-html-tags.test.ts",
   "tests/packages/docs-site/chat.test.ts",
   "tests/packages/docs-site/gen-mermaid-svg.test.ts",
   "tests/tools/lint-mermaid.test.ts",

@@ -533,7 +533,7 @@ specdojo exec run --project <project-id> --plan <execution_path>/runs/<出どこ
 
 agent ログは人が調査するための参照先で、reporter には渡りません。reporter が受け取るのは plan、runner 管理記録を除いた `evidence.json` の変更一覧、文章項目と対応づけ用パスだけの出力スキーマです。result の変更パス・`outcome`・`block_reason` は runner が evidence から機械生成し、executor または親 runner の検証に failed / `not_run` があれば blocked です。`not_run`・`not_applicable`・`requires_human` の判定（親 runner の結果で満たす場合、適用外と確定する条件、申し送りへの追記）と reporter に渡す情報は、[[specdojo:exec-config-guide|exec設定ガイド]] の「evidence とログの引き渡し方針」を正本とします。変更ファイルの種類による適用条件は共通規約の検査表に従います。
 
-runner は、形式の検査を通った reporter の出力から result を描画し、書き込む前に統合の前の検査（`Result Markdown notation violation before commit`）と同じ markdownlint の規則で検査します。規則はリポジトリの markdownlint の設定、なければ SpecDojo の既定です。リポジトリに `packages/docs-lint` の独自の規則（中国語の字体の MD061、文書サイトが属性と読む行末の `{...}` の MD062）があれば、`lint:md` と同じくそれも加えます。違反があれば、描画した行・規則・内容を示して reporter に書き直させます。書き直しは出力形式エラーの再実行と同じ枠（最大3回）で数え、上限まで直らなければ reporter を `failed` にし、違反の行と規則を理由に残します。markdownlint がない環境では、統合の前の検査と同じくこの検査を省きます。
+runner は、形式の検査を通った reporter の出力から result を描画し、書き込む前に統合の前の検査（`Result Markdown notation violation before commit`）と同じ markdownlint の規則で検査します。規則はリポジトリの markdownlint の設定、なければ SpecDojo の既定です。リポジトリに `packages/docs-lint` か、導入した `@specdojo/docs-lint` の独自の規則（中国語の字体の MD061、文書サイトが属性と読む行末の `{...}` の MD062、文書サイトの組み立てを止めるタグの MD063）があれば、`lint:md` と同じくそれも加えます。違反があれば、描画した行・規則・内容を示して reporter に書き直させます。書き直しは出力形式エラーの再実行と同じ枠（最大3回）で数え、上限まで直らなければ reporter を `failed` にし、違反の行と規則を理由に残します。markdownlint がない環境では、統合の前の検査と同じくこの検査を省きます。
 
 失敗理由の要約だけでは原因が分からない場合は、記録済み `evidence.json` の `log_refs` から stdout / stderr を個別に確認します。ログは Git 管理対象の evidence ディレクトリにありますが、失敗中の worktree では未コミットのため、`--force-restart` などで破棄する前に確認します（詳細は [[specdojo:exec-config-guide|exec設定ガイド]] の `evidence とログの引き渡し方針`）。
 

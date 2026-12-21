@@ -282,8 +282,18 @@ function runCommand(command, files) {
     }
     case "markdownlint": {
       const targetFiles = filterFiles(files.filter(isMarkdownFile), ".markdownlintignore");
-      return targetFiles.length === 0
-        ? 0
+      if (targetFiles.length === 0) return 0;
+      // docs-lint があれば lint:md と同じ独自の規則（文書サイトの組み立てを止める書き方など）も加える。
+      const docsLint = join(
+        toolRoot(),
+        "node_modules",
+        "@specdojo",
+        "docs-lint",
+        "bin",
+        "specdojo-docs-lint.js",
+      );
+      return existsSync(docsLint)
+        ? runNode(docsLint, ["markdownlint", "--", ...targetFiles])
         : runNode(join(toolRoot(), "node_modules", "markdownlint-cli", "markdownlint.js"), [
             "--",
             ...targetFiles,
