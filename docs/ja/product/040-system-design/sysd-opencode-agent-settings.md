@@ -18,7 +18,17 @@ SpecDojo CLI と OpenCode を組み合わせ、Ollama のローカルLLMでマ�
 
 共通の責務分担、実行フロー、割り当て、失敗処理、worktree は [エージェント共通設定](sysd-agent-settings.md) に従う。本書では OpenCode と Ollama 固有の設定だけを定義する。
 
-本設計では OpenCode の標準の接続先を、ホスト側 Ollama の `ollama-local` とする。API key と外部クラウドLLMを必要としないため、入力を外部へ送れない作業に使える一方、Ollama の稼働状態、モデルロード時間、メモリ容量が制約になる。本体のプロジェクトは grade などの試行用に oMLX の `omlx` も定義するが、配布原本には含めない。
+本設計では OpenCode の標準の接続先を、ホスト側 Ollama の `ollama-local` とする。API key と外部クラウドLLMを必要としないため、次の条件をそろえれば、入力を外部へ送れない作業に使える。一方、Ollama の稼働状態、モデルロード時間、メモリ容量が制約になる。本体のプロジェクトは grade などの試行用に oMLX の `omlx` も定義するが、配布原本には含めない。
+
+入力を外部へ送れない作業では、既定のままだと自動選択や利用制限・接続不能の切り替えで外部 provider が選ばれ、executor は Web 検索・取得もできる。次をすべて満たしてから実行する。
+
+| 条件                       | 設定                                                                                                                                               | 合格の確認                                                                        |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| 両段をローカルに固定する   | `--executor-by` と `--reporter-by` の両方に、`model` がローカル provider の OpenCode member を指名する                                             | `specdojo exec run … --dry-run` の両段の `--model` が `ollama-local/` で始まる    |
+| 他 provider へ切り替えない | `--on-rate-limit stop` を付け、fallback の flag を付けない。`rate_limit_policy.pinned` と `routing` に外部 provider の fallback agent を設定しない | `.specdojo/exec-defaults.yaml` の fallback の指定に外部 provider の member がない |
+| Web へ送らない             | 使う agent 定義の `websearch` と `webfetch` を `deny` にする（配布原本の executor と review executor は `allow`）                                  | `opencode debug agent <name>` で両方が `deny` と表示される                        |
+
+permission は通信そのものを遮断しない。許可した `npm run` などのコマンドが外部へ通信しうるため、送信を確実に防ぐ必要がある場合は、実行環境のネットワークで外向きの通信を止める。
 
 OpenCode は Qwen 3.8 と Gemma 4 を実体 member で使い分ける。ただし全 agent は同じ `opencode` provider を使い、`max_concurrency: 1` により同時実行を1件へ制限して、異なるモデルの同時ロードを防ぐ。
 
@@ -243,7 +253,7 @@ providers:
         - "model is loading"
     connection_error_detection: # 接続できない失敗は制限と分けて検出する
       stderr_patterns: ["Cannot connect to API", "ECONNREFUSED", "connection refused"]
-    rate_limit_policy:
+    rate_limit_policy: # 本体のプロジェクトの追加（配布原本にはない）
       on_critical:
         action: try_next
         retry:
@@ -254,7 +264,7 @@ providers:
         on_exhausted: block
 ```
 
-同一ホストの資源を共有するため、別 opencode member への `try_next` では復旧しにくい。主な復旧手段は待機後の再試行であり、初回待機をモデル再ロード/メモリ解放にかかる時間に合わせて長めに取る。`max_attempts: 3` は初回を含むため、待機は 120 秒と 240 秒の 2 回になる。グローバルの `rate limit` / `429` パターンは Ollama の主たる失敗要因と一致しないため、上書きで OpenCode 固有のシグナルに置き換える。誤検出範囲を確認してから stderr pattern を追加・調整する。
+同一ホストの資源を共有するため、別 opencode member への `try_next` では復旧しにくい。主な復旧手段は待機後の再試行であり、初回待機をモデル再ロード/メモリ解放にかかる時間に合わせて長めに取る。`max_attempts: 3` は初回を含むため、待機は 120 秒と 240 秒の 2 回になる。配布原本 `templates/init-exec-defaults.yaml` は OpenCode の `rate_limit_policy` を持たず、導入先はグローバル既定（初回 60 秒・倍率 3、待機は 60 秒と 180 秒）で動く。モデルの再ロードが間に合わない場合は、上の上書きを足す。グローバルの `rate limit` / `429` パターンは Ollama の主たる失敗要因と一致しないため、上書きで OpenCode 固有のシグナルに置き換える。誤検出範囲を確認してから stderr pattern を追加・調整する。
 
 ローカル Ollama を provider とする本構成では、アカウントベースの limit という考え方が他 provider と根本的に異なる。クラウド provider のような rate limit（秒〜分で回復）、session limit（5時間枠など）、quota（週次・月次の利用枠）は存在しない。失敗要因はローカル資源で、回復までの長さは秒〜分とみて待機後に再試行する。kind への正規化は `src/exec/limit.ts` を正とする。
 
@@ -307,7 +317,12 @@ worktree のライフサイクル、配置、ブランチ名、イベントフ�
 
 ## 12. 現状差分と導入順序
 
-実体・別名の 2 段の名簿と、`{agent}`・`--model {model}` の command template は、本体のプロジェクトと配布原本へ適用済みである。残る差分は、本体の `opencode.json` が配布しないモデル（「使用モデル」の表）と異なる既定の `model` を持つことである。`enabled_providers` による制限はどちらにも入れていない。
+実体・別名の 2 段の名簿と、`{agent}`・`--model {model}` の command template は、本体のプロジェクトと配布原本へ適用済みである。残る差分は、本体だけが次を持つことである。
+
+- `opencode.json`: 配布しないモデル（「使用モデル」の表）と、異なる既定の `model`。
+- `.specdojo/exec-defaults.yaml` の `providers.opencode`: `rate_limit_policy`、`by_nickname` の割当、`agent_timeout_seconds`。
+
+`enabled_providers` による制限はどちらにも入れていない。
 
 新しく導入するプロジェクトは次の順で確かめ、期待結果を満たさなければ次へ進まない。
 
@@ -327,12 +342,14 @@ worktree のライフサイクル、配置、ブランチ名、イベントフ�
 
 ## 14. 検証観点・関連文書
 
-| 観点               | 検証先・期待結果                                                                                                |
-| ------------------ | --------------------------------------------------------------------------------------------------------------- |
-| permission         | `tests/src/exec/opencode-permissions.test.ts`。役割ごとの許可・拒否が定義どおりになる                           |
-| 許可コマンドの追加 | `tests/src/exec/agent-config-allow-commands.test.ts`。`allow_commands` が edit だけに加わる                     |
-| 起動コマンド       | `tests/src/exec/agent-config-command.test.ts`。実体の `model` と `mode` ごとの agent が展開される               |
-| 制限の検出         | `tests/src/exec/limit.test.ts`。通常の失敗を制限と扱わず、kind を読み取る                                       |
-| 配布               | `tests/src/shared/provider-scaffold.test.ts`。agent 定義と `opencode.json` を配置し、既存ファイルを上書きしない |
+| 観点                   | 検証先・期待結果                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| executor の権限        | `tests/src/exec/agent-config-allow-commands.test.ts`。配布原本の許可コマンドがあり、`git push`・`rm -rf`・`gh` を拒む。`allow_commands` は edit だけに加わる |
+| review executor の権限 | `tests/src/shared/provider-scaffold.test.ts`。配布原本が `git push` と `gh` を拒む                                                                           |
+| 編集の禁止             | 自動テストはない。`opencode debug agent <name>` で、review executor と reporter の `edit` が `deny` と表示される                                             |
+| 追加リポジトリの権限   | `tests/src/exec/opencode-permissions.test.ts`。追加ルートのパターンを作り、不正な継承設定を拒む                                                              |
+| 起動コマンド           | `tests/src/exec/agent-config-command.test.ts`。実体の `model` と `mode` ごとの agent が展開される                                                            |
+| 制限の検出             | `tests/src/exec/limit.test.ts`。通常の失敗を制限と扱わず、kind を読み取る                                                                                    |
+| 配布                   | `tests/src/shared/provider-scaffold.test.ts`。agent 定義と `opencode.json` を配置し、既存ファイルを上書きしない                                              |
 
 全体の所在は [[sysd-index|システム設計索引]]、失敗と再開の順序は [[sysd-critical-flows|システム設計重要フロー]]、許可コマンドの一覧は [[specdojo:exec-config-guide|exec設定ガイド]]、CLI の更新は [[opr-agent-cli-update|外部エージェントCLI更新]] を参照する。

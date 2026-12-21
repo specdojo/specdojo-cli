@@ -49,16 +49,16 @@ provider 共通の保護は `scp-SEC-002`（親が実行する設定の差分検
 
 ### 3.1. 1 段の所要時間を減らす処理
 
-pipeline の 1 段（worktree の準備、executor、親の検証、reporter、統合）のうち、結果を変えずに省ける処理を次のように省く（PJR-T01P）。どれも設定が無ければ従来どおり動く。
+pipeline の 1 段（worktree の準備、executor、親の検証、reporter、統合）のうち、結果を変えずに省ける処理を次のように省く（PJR-T01P）。設定で選ぶ処理は、設定が無ければ従来どおり動く。省く・省かない条件は [[specdojo:exec-config-guide|exec設定ガイド]] の「変更に応じた検証の選び方」と「統合と result の作成の設定」を正本とする。
 
-| 処理            | 省き方                                                                                                                                   | 省かない条件                                                                                                                          |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| 親の検証        | `pipeline.parent_validations` の要素に `paths` を書いた検証は、executor が変えたファイルが合わなければ流さず `not_applicable` を記録する | `paths` が無い、変更一覧が無いか上限で切れた、統合先を取り込んだ後の再検証                                                            |
-| 統合の commit   | `pipeline.commit_hook_skips` の hook を、`covered_by` の親の検証がすべて `passed` のときだけ `LEFTHOOK_EXCLUDE` で外す                   | 親の検証が `not_applicable`・失敗・未記録、手動の commit、別のリポジトリの検証、検証の後に内容が変わったプロダクトリポジトリの commit |
-| reporter        | `pipeline.mechanical_result` が `true` のとき、edit result を executor の報告と証跡から runner が作る                                    | review、完了でない結果、`final_message` が空、描画の失敗                                                                              |
-| worktree の準備 | `npm ci` を `--prefer-offline --no-audit --no-fund` で流す                                                                               | なし（lock が同じなら入る依存は同じ）                                                                                                 |
+| 処理            | 省略の方針                                                          | 設定                                                |
+| --------------- | ------------------------------------------------------------------- | --------------------------------------------------- |
+| 親の検証        | 変更の種類に合わない検証を流さず、テストは変更に関係するものへ絞る  | `pipeline.parent_validations` の `paths`・`related` |
+| 統合の commit   | 合格した親の検証と重なる hook を外す                                | `pipeline.commit_hook_skips`                        |
+| reporter        | 完了した edit の result を、executor の報告と証跡から runner が作る | `pipeline.mechanical_result`                        |
+| worktree の準備 | `npm ci` を `--prefer-offline --no-audit --no-fund` で流す          | なし（lock が同じなら入る依存は同じ）               |
 
-統合の commit で hook を外してよいのは、親の検証が同じ worktree の同じ変更に対して同じ検査を流し、その結果が evidence に `source: runner`・`passed` として残っているからである。親の検証の後に変わるのは、reporter・runner が書く result・個票・event と、hook（`stage_fixed`）による整形だけで、型や振る舞いは変わらない。根拠の evidence を読めない場合と、ファイルを書き換える整形の hook は外さない。
+統合の commit で hook を外してよいのは、親の検証が同じ worktree の同じ変更に対して対応する検査を流し、その結果が evidence に `source: runner`・`passed` として残っているからである。ただし `related: true` の検証は、関係するテストだけに絞った `passed` でも hook を外す根拠になり、その run では全件のテストが流れない。全件か絞ったかは evidence の `test_selection` に残る。全件を流す時機（夜間・リリースの前）は [[specdojo:exec-operation-guide|exec運用ガイド]] の「executor / reporter pipelineの実行と復旧」に従う。親の検証の後に変わるのは、reporter・runner が書く result・個票・event と、hook（`stage_fixed`）による整形だけで、型や振る舞いは変わらない。根拠の evidence を読めない場合と、ファイルを書き換える整形の hook は外さない。
 
 プロダクトリポジトリの commit でも同じ設定を使い、`covered_by` のラベルのリポジトリと commit 先が一致する要素だけを効かせる（PJR-C7XK）。プロダクトには runner が書く記録が入らないため、内容が変わらないことを厳密に確かめる。runner は親の検証を始める前に、worktree の内容（`HEAD` の tree と未 commit のファイル）の指紋を、プロダクトの検証の `content_fingerprint` として evidence に記録し、commit の直前に計算し直して一致したときだけ hook を外す。統合の段の再試行で統合先を取り込んだ場合や、指紋の無い古い evidence では外さない。
 
