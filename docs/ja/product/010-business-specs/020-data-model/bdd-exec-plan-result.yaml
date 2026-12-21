@@ -11,7 +11,7 @@ entities:
     physical_name: exec_plan
     description: >-
       run（task を 1 回実行した単位）の指示の正本。成果物カタログの完了条件、登録簿の個票、grade の指摘から run の開始時に生成し、開始後は書き換えない。
-      指示を変える場合は plan を作り直して別の run とする。本文は executor が作業範囲と完了条件を確かめるための Markdown で、下記は Frontmatter の `specdojo` 配下の項目の意味を注釈する。
+      指示を変える場合は plan を作り直して別の run とする。本文は executor が作業範囲と完了条件を確かめるための Markdown で、下記は Frontmatter の `specdojo` 配下のうち、schema だけでは業務上の意味を読み取れない項目を注釈する。
       配置は実行記録の `runs/<origin>/<item>/<run>/plan.md` で、同じ run の実行結果・実施根拠記録と同じディレクトリに置く。
       正本区分・更新責務は [[cdsd-execution|概念データストア定義（プロジェクト実行）]] に従う。
       根拠: schema `docs/specdojo/schemas/v1/exec-plan-frontmatter.schema.yaml`、型 `src/exec/types.ts`（`ExecPlanMeta`）、配置 `src/shared/run-records.ts`、生成 `src/exec/plans-generation.ts`・`src/exec/plans-storage.ts`。
@@ -30,8 +30,9 @@ entities:
       - logical_name: 対象タスク識別子
         physical_name: task_id
         description: plan を生成した task。実行イベントの対象タスク識別子と一致する。
-      - logical_name: 作業区分
+      - logical_name: 作業モード
         physical_name: mode
+        glossary_term_id: tm-task-mode
         description: 成果物を変える作業か、確かめるだけの作業かの区分。
         allowed_values_detailed:
           - value: edit
@@ -44,9 +45,10 @@ entities:
         allowed_values_detailed:
           - value: ready
             label: 生成済みで実行に使える
-      - logical_name: タスク出自
+      - logical_name: タスク起点
         physical_name: origin
-        description: task がどこから生じたか。出自によって対象成果物を持つかが変わる。
+        glossary_term_id: tm-task-origin
+        description: task がどこから生じたか。起点によって対象成果物を持つかが変わる。
         allowed_values_detailed:
           - value: schedule
             label: 成果物カタログ由来の Schedule の task。対象成果物を必ず持つ
@@ -71,7 +73,7 @@ entities:
     description: >-
       run の結果の記録。plan の Frontmatter から雛形を作り、executor の終了後に reporter と runner が実施根拠記録を根拠に記入する。executor は記入しない。
       人の作業（`execution: human`）は plan を作らず、result だけで記録する。完了の判断は人が行い、記入内容から成果物の文書成熟度を変えない。
-      本文は実施内容・変更ファイル・申し送り・検証結果を持ち、下記は Frontmatter の `specdojo` 配下の項目の意味を注釈する。配置は実行計画と同じ run のディレクトリの `result.md`。
+      本文は実施内容・変更ファイル・申し送り・検証結果を持ち、下記は実行計画と同じ基準で選んだ、result に固有の項目を注釈する。配置は同じ run のディレクトリの `result.md`。正本区分・更新責務も実行計画と同じ文書に従う。
       根拠: schema `docs/specdojo/schemas/v1/exec-result-frontmatter.schema.yaml`、型 `src/exec/types.ts`（`ExecResultMeta`）、雛形と記入の検証 `src/exec/results.ts`、配置 `src/shared/run-records.ts`。
       _UNDECIDED_: 実行計画と同じく、schema の説明の配置（`exec/results/<task-id>-result.md`）と実装の配置が食い違う。
     schema_ref: docs/specdojo/schemas/v1/exec-result-frontmatter.schema.yaml#/properties/specdojo
@@ -115,4 +117,6 @@ entities:
         description: 試行が終わりの状態に達した時点。置き換えられた試行では、置き換えた run の開始時点を入れる。
       - logical_name: 中断理由
         physical_name: block_reason
-        description: 試行が中断で終わったときの理由。中断の実行イベントと同じ文言を残し、再開の判断に使う。
+        description: >-
+          試行が中断で終わったときの理由。中断の実行イベントと同じ文言を残し、再開の判断に使う。
+          _UNDECIDED_: 型 `ExecResultMeta` と記入処理（`src/exec/results.ts`）は持つが、schema には項目の定義がない（追加の項目として検証は通り、値の型は検査されない）。schema へ足すかは判断が要る。
