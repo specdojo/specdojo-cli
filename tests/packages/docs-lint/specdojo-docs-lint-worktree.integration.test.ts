@@ -38,6 +38,7 @@ function createCheckout(): string {
   for (const rule of [
     "markdownlint-rule-no-chinese-glyphs.cjs",
     "markdownlint-rule-no-trailing-attribute-braces.cjs",
+    "markdownlint-rule-no-unbalanced-html-tags.cjs",
   ]) {
     cpSync(join(sourceRoot, "src", rule), join(lintRoot, "src", rule));
   }
@@ -91,6 +92,20 @@ describe("specdojo-docs-lint dependency discovery", () => {
     expect(rejected.stderr).toContain("input.md:3");
     expect(rejected.stderr).toContain("MD001");
     expect(existsSync(join(worktree, "node_modules"))).toBe(false);
+  });
+
+  it("reads HTML as the docs site does from a linked worktree without node_modules", () => {
+    const { main, worktree } = createLinkedWorktree();
+    symlinkSync(resolve("node_modules"), join(main, "node_modules"), "junction");
+    // Only the docs site reads the first line as an HTML block, where backticks are not code.
+    writeFileSync(join(worktree, "input.md"), "# A\n\n<Foo>x `<bar>` y</Foo>\n", "utf8");
+
+    const actual = runLint(worktree);
+
+    expect(actual.status).toBe(1);
+    expect(actual.stderr).toContain("input.md:3");
+    expect(actual.stderr).toContain("MD063");
+    expect(actual.stderr).toContain("`<bar>`");
   });
 
   it.each(["markdownlint", "remark"])("falls back to the main checkout for %s", (command) => {

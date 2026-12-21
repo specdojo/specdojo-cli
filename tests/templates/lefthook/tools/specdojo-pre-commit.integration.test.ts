@@ -144,6 +144,24 @@ describe("specdojo-pre-commit tool root", () => {
     expect(actual.stdout).not.toContain("MAIN");
   });
 
+  it("runs markdownlint through docs-lint when it is installed", () => {
+    const { mainRoot, worktreeRoot } = createMainAndWorktree();
+    createFakeMarkdownlint(mainRoot, "PLAIN");
+    const bin = join(mainRoot, "node_modules/@specdojo/docs-lint/bin");
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(
+      join(bin, "specdojo-docs-lint.js"),
+      `console.log("DOCS-LINT args=" + process.argv.slice(2).join(","));\nprocess.exit(1);\n`,
+      "utf8",
+    );
+
+    const actual = runMarkdownlint(worktreeRoot);
+
+    expect(actual.status).toBe(1);
+    expect(actual.stdout).toContain("DOCS-LINT args=markdownlint,--,a.md");
+    expect(actual.stdout).not.toContain("PLAIN");
+  });
+
   it("skips with a one-line message when neither worktree has node_modules", () => {
     const { worktreeRoot } = createMainAndWorktree();
 

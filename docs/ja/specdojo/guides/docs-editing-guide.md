@@ -283,6 +283,8 @@ npm install --save-dev specdojo @specdojo/docs-lint
 
 `@specdojo/docs-lint` の検査は 2 系統に分かれます。Markdown の記法は `markdownlint` サブコマンド（`specdojo-cli` の `npm run lint:md`）、frontmatter と文書構成の schema 検査は remark（`remark` サブコマンド。`specdojo-cli` の `npm run lint:fm`）が受け持ちます。schema 検査は remark のプラグインでしか動かないため、文書の frontmatter や構成を検査したい場合は remark の設定が要ります。
 
+`markdownlint` サブコマンドは、文書サイトの組み立てを止めるタグも `MD063` として示します。地の文に `<name>` のような語をそのまま書くと、閉じていない HTML のタグと読まれ、サイト全体の組み立てが失敗します。示された行の語をコードの書式で囲んでください。HTML のタグとして書いた場合は、開始と閉じをそろえます。`config scaffold --lefthook` で作った pre-commit も、`@specdojo/docs-lint` があれば同じ検査を staged の Markdown に流します。
+
 リポジトリルートの `.remarkrc.yaml` では、remark プラグインを公開 export から参照します。次の例は、山括弧プレースホルダ、文書構成 schema、frontmatter schema を検査する構成です。
 
 ```yaml
