@@ -92,13 +92,17 @@ SpecDojo の project management 配下と worktree の共通構成は親設計�
 
 ### 5.3. 使用モデル
 
-`opencode.json` に定義したモデルのうち、`.specdojo/agent-members.yaml` の実体 member が `model` で選んだものを使う。標準の割当は次のとおりである。
+`opencode.json` に定義したモデルのうち、`.specdojo/agent-members.yaml` の実体 member が `model` で選んだものを使う。「配布」は配布原本の `opencode.json` にもあるもので、ほかは本体のプロジェクトだけが持つ。
 
-| モデルID                   | 用途                       | 実体の例                                  |
-| -------------------------- | -------------------------- | ----------------------------------------- |
-| `qwen3.8:27b-mlx-work-64k` | 汎用作業・コード寄りタスク | `qwen-*`                                  |
-| `gemma4:31b-mlx-work-64k`  | 文書作成・編集・レビュー   | `gemma-executor`、`gemma-review-executor` |
-| `gemma4:26b-mlx-work-64k`  | 構造化結果の作成・翻訳     | `gemma-reporter`                          |
+| provider       | モデルID                   | 配布 | 用途                       | 実体の例                                                                                               |
+| -------------- | -------------------------- | ---- | -------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `ollama-local` | `qwen3.8:27b-mlx-work-64k` | ○    | 汎用作業・コード寄りタスク | `qwen-*`                                                                                               |
+| `ollama-local` | `gemma4:31b-mlx-work-64k`  | ○    | 文書作成・編集・レビュー   | `gemma-executor`、`gemma-review-executor`。本体では `gemma-reporter` も                                |
+| `ollama-local` | `gemma4:26b-mlx-work-64k`  | ○    | 構造化結果の作成・翻訳     | 配布の名簿では `gemma-reporter`。本体では `gemma26-executor`、`gemma26-reporter`、`gemma26-translator` |
+| `ollama-local` | `gemma4:26b-mlx-work-128k` | -    | 64k との比較               | `gemma26-128k-executor`                                                                                |
+| `ollama-local` | `gemma4:e4b-mlx`           | -    | 定義だけ                   | なし                                                                                                   |
+| `omlx`         | `ornith-1.5-35b`           | -    | 評価用                     | `ornith-executor`、`ornith-expert-executor`、`ornith-reporter`（いずれも無効）                         |
+| `omlx`         | `qwen3.6-35b-a3b`          | -    | 評価用                     | `qwen36-expert-executor`（無効）                                                                       |
 
 ### 5.4. 追加設定方針
 
@@ -303,7 +307,7 @@ worktree のライフサイクル、配置、ブランチ名、イベントフ�
 
 ## 12. 現状差分と導入順序
 
-実体・別名の 2 段の名簿と、`{agent}`・`--model {model}` の command template は、本体のプロジェクトと配布原本へ適用済みである。残る差分は、本体の `opencode.json` が `omlx` を持ち `enabled_providers` で制限していないことだけである。
+実体・別名の 2 段の名簿と、`{agent}`・`--model {model}` の command template は、本体のプロジェクトと配布原本へ適用済みである。残る差分は、本体の `opencode.json` が配布しないモデル（「使用モデル」の表）と異なる既定の `model` を持つことである。`enabled_providers` による制限はどちらにも入れていない。
 
 新しく導入するプロジェクトは次の順で確かめ、期待結果を満たさなければ次へ進まない。
 
