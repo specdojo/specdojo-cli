@@ -56,15 +56,15 @@ SpecDojo の実装・運用に共通する制約と受入条件の正本であ�
 
 ### 2.1. 適合確認の順序と時機
 
-現時点の各規則の実装済み・未実装の照合結果は未取得である。既存規則を残すことや検証先が存在することを適合済みと数えない。以下の確認群で全 Rule ID を覆い、実装済み・不足・非該当と証跡を記録し、判定した後に残作業を計画へ展開する。実作業の進捗正本は Schedule / PJR とする。
+規則ごとの実装状況の判定と根拠は [[prj-0001:pjr-39ab-sysd-cross-cutting-policy-conformance|PJR-39AB]]（2026-11-22 完了）にあり、下表の「実装状況」はその要約である。既存規則を残すことや検証先が存在することを適合済みと数えない。照合後の変更は同じ確認群で判定し直し、残作業を計画へ展開する。実作業の進捗正本は Schedule / PJR とする。
 
-| 確認群        | Rule ID                                               | 現状                            | 依存・確認タイミング                       |
-| ------------- | ----------------------------------------------------- | ------------------------------- | ------------------------------------------ |
-| V1 責務・保護 | EXE-001〜002、SEL-001、GIT-001〜004、SEC-001〜002     | 既存規定・実装適合未照合        | 全変更の起動・統合前。最初に保護境界を確認 |
-| V2 設定       | CFG-001〜003                                          | CFG-003 を補強・適合未照合      | V1 後、provider 起動前と設定変更時         |
-| V3 失敗・回復 | ERR-001、IDM-001、TIM-001、RET-001〜003、STA-001〜002 | 規定補強・上限等は Q1 / Q2 待ち | V2 後、再実行・自動再開の受入前            |
-| V4 観測       | LOG-001、TRC-001                                      | 規定追加・通知等は Q3 待ち      | V3 の失敗注入時と公開前                    |
-| V5 境界       | MOD-001                                               | 規定追加・適合未照合            | 機能追加・import 変更時、公開前            |
+| 確認群        | Rule ID                                               | 実装状況                                                         | 依存・確認タイミング                       |
+| ------------- | ----------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------ |
+| V1 責務・保護 | EXE-001〜002、SEL-001、GIT-001〜004、SEC-001〜002     | SEC-001 は不明、ほかは実装済み                                   | 全変更の起動・統合前。最初に保護境界を確認 |
+| V2 設定       | CFG-001〜003                                          | CFG-001 は実装済み、CFG-003 は一部、CFG-002 は不明               | V1 後、provider 起動前と設定変更時         |
+| V3 失敗・回復 | ERR-001、IDM-001、TIM-001、RET-001〜003、STA-001〜002 | RET-002・TIM-001 は一部、ERR-001・IDM-001 は不明、ほかは実装済み | V2 後、再実行・自動再開の受入前            |
+| V4 観測       | LOG-001、TRC-001                                      | LOG-001 は一部、TRC-001 は不明。通知等は Q3 待ち                 | V3 の失敗注入時と公開前                    |
+| V5 境界       | MOD-001                                               | 実装済み                                                         | 機能追加・import 変更時、公開前            |
 
 表内の短縮 ID は `scp-` を補って読む。Q1〜Q4 の判断待ちは「未決事項と公開前確認」で管理する。
 
@@ -149,7 +149,7 @@ SpecDojo の実装・運用に共通する制約と受入条件の正本であ�
 - **Rule（MUST）**: provider や register の実行計画で解決される criticality に応じて、`on_non_critical` / `on_critical` の policy を選び、retry・fallback・block の条件と上限を確定する。正常時は `skip`、critical 時は候補順で `try_next` し、candidate が尽きたら `block` する。再試行には冪等性または途中状態の照合、有限の attempt・待機上限を要求し、quota exhausted は自動 retry しない。設定・条件が確認できない経路を自動化の受入済みとしない。
 - **Rationale（意図）**: 利用枠と参加者の待機負荷を制限し、不明な途中状態への重複実行を防ぐ。
 - **Scope（適用範囲）**: provider 障害後の retry / fallback / block。
-- **Enforcement（検証）**: 次表の入力別期待結果を V3 で確認する。signal 対応、attempt・backoff 上限値、候補順、`on_exhausted: block` までの判定は Q1 の照合まで保留する。
+- **Enforcement（検証）**: 次表の入力別期待結果を V3 で確認する。signal 対応、attempt・backoff 上限値、候補順、`on_exhausted: block` までの判定は Q1 の判断まで保留する。
 - **Exception（例外）**: 保護違反、内容競合、冪等性不明は自動再試行の例外許可で回避しない。
 - **References（参照）**: [[sysd-index|設計索引]] の設定正本・変更の入口、[[sysd-critical-flows|重要フロー]]。
 
@@ -221,10 +221,10 @@ SpecDojo の実装・運用に共通する制約と受入条件の正本であ�
 
 ### 3.16. scp-SEC-002: 親実行設定の agent 書き込み禁止
 
-- **Rule（MUST NOT）**: agent 実行中に `package.json`、lefthook 設定、`.specdojo/**`、commitlint 設定、CI 設定を変更し、その変更後の内容で親検証、commit、merge を行わない。
+- **Rule（MUST NOT）**: agent 実行中に `package.json`、`node_modules/**`、lefthook・commitlint・CI の設定、`.specdojo/**`、agent の指示・設定ディレクトリ（`.agents/rules/`・`.claude/` 等）、root の指示ファイル（`AGENTS.md` 等）を変更し、その変更後の内容で親検証、commit、merge を行わない。
 - **Rationale（意図）**: sandbox 外の親 runner や Git hook が実行するコマンドを agent に差し替えさせず、固定 argv と許可 ID の安全境界を維持する。
 - **Scope（適用範囲）**: provider を問わない agent executor / reporter の in-place・worktree・register 実行。
-- **Enforcement（検証）**: CLI の固定パス定義を用い、agent 起動前後の差分を親検証前に検査する。worktree 統合時は未 commit 差分と exec branch 上の commit 済み差分を再検査し、違反パスを標準エラーへ出力して block する。
+- **Enforcement（検証）**: 保護パスの全件と除外は下記の実装の固定定義を正とし、agent 起動前後の差分を親検証前に検査する。worktree 統合時は未 commit 差分と exec branch 上の commit 済み差分を再検査し、違反パスを標準エラーへ出力して block する。
 - **Exception（例外）**: agent 向け解除設定は設けない。必要な変更は result の申し送りへ記録し、人間または対話型 orchestrator が agent 実行外で内容を確認して適用する。
 - **References（参照）**: [[sysd-index|設計索引]] の保護設定・変更の入口、`src/exec/agent-protected-config.ts`、`src/exec/worktree-ops.ts`。
 
@@ -244,14 +244,14 @@ SpecDojo の実装・運用に共通する制約と受入条件の正本であ�
 - **Scope（適用範囲）**: task、register、Job / Routine の再実行と文書生成。Job の論理実行キー・checkpoint の詳細は個別設計へ委ねる。
 - **Enforcement（検証）**: V3 で同一処理の重複起動、途中失敗からの再開、統合済み処理への再開、生成の再実行を確認する。二重の完了反映や過去証跡の消失がなく、失敗時の状態を照合できることを合格条件とする。
 - **Exception（例外）**: 重複排除を保証できない操作は、差分・外部状態を人間が確認するまで自動再送の受入を保留する。
-- **References（参照）**: [[sysd-index|設計索引]] の保存・移行・Job 正本、[[sysd-job-execution|Job 実行設計]]、[[specdojo:exec-operation-guide|exec 運用ガイド]]。
+- **References（参照）**: [[sysd-index|設計索引]] の保存・移行・Job 正本、[[sysd-job-execution|Job 実行設計]]、[[specdojo:exec-operation-guide|exec運用ガイド]]。
 
 ### 3.19. scp-TIM-001: タイムアウトと打切り
 
 - **Rule（MUST）**: 外部プロセス・検証・待機には、適用する時間上限の正本と単位、打切り対象、部分成果と再開条件を対応させる。時間切れを成功や未変更とみなさず、子プロセスの終了と保存状態を確認する。
 - **Rationale（意図）**: 無期限の占有と、打切り後の遅延書込み・二重実行を防ぐ。
 - **Scope（適用範囲）**: provider CLI、command Job、親検証、Git 一時競合、Routine 起動からの実行。常駐 API の応答時間は非該当。
-- **Enforcement（検証）**: V3 で上限直前・到達時・終了不能な子プロセスを確認し、時間切れでは成功・統合・完了を進めず、部分出力と停止理由を保持することを要求する。設定キー・値・単位と強制終了の猶予は Q2 の照合待ちであり、実装保証は保留する。
+- **Enforcement（検証）**: V3 で上限直前・到達時・終了不能な子プロセスを確認し、時間切れでは成功・統合・完了を進めず、部分出力と停止理由を保持することを要求する。経路別の設定キー・値・猶予は Q2 に示す照合結果を参照し、残る論点が決まるまで受入を保留する。
 - **Exception（例外）**: 上限を確認できない経路を便宜的な固定値で埋めない。手動停止・状態照合の手順を確認するまでその経路の無人運転の受入を保留する。
 - **References（参照）**: [[sysd-index|設計索引]] の設定・外部連携・Job 正本と「未決事項と公開前確認」の Q2。
 
@@ -286,7 +286,7 @@ SpecDojo の実装・運用に共通する制約と受入条件の正本であ�
 
 - **Rule（MUST）**: CLI の公開入口、各機能、共通処理、文書生成・サイト、拡張の責務を区別し、実行時 import を依存宣言と一致させる。状態遷移・排他・統合を agent や表示生成へ委譲しない（EXE-001）。生成された索引・状態表示を正本として直接編集しない。
 - **Rationale（意図）**: 表示や provider の変更が状態・統合の責務を侵食することを防ぐ。
-- **Scope（適用範囲）**: `src/`、`packages/docs-site/`、`packages/vscode-specdojo/` と生成経路。未定義の domain / application 層を実在する構成として導入しない。
+- **Scope（適用範囲）**: `src/`、`packages/`、別リポジトリの VS Code 拡張（`specdojo-vscode`）と生成経路。未定義の domain / application 層を実在する構成として導入しない。
 - **Enforcement（検証）**: V5 で機能配置・呼出し境界をレビューし、`npm run check:src-imports`・型検査を通す。公開入口の変更はコマンド登録・実行経路の回帰、表示変更は正本に状態変更が逆流しないことを確認する。
 - **Exception（例外）**: 新しい依存方向が必要なら設計索引と変更影響を更新し、境界変更を decision として扱う。
 - **References（参照）**: [[sysd-index|設計索引]] のモジュール境界・変更の入口。詳細の配置・禁止 import は実装と静的検査設定を正とする。
@@ -312,27 +312,27 @@ SpecDojo の実装・運用に共通する制約と受入条件の正本であ�
 
 ### 5.1. 正本と運用への入口
 
-| 対象                        | 参照                                                                                                                                                                    | 用途・状態                                                        |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| 全規則                      | [[sysd-index\|設計索引]]                                                                                                                                                | 実装・schema・設定・生成物・検査コマンドの所在を確認              |
-| EXE / SEL / CFG / RET / SEC | [[sysd-agent-settings\|agent 実行設計 hub]]、[[ifx-cmd-ai-provider-cli\|AI CLI 連携契約]]、[[opr-agent-cli-update\|外部 CLI 更新手順]]                                  | provider 別起動・認証・更新の詳細へ進む                           |
-| STA / GIT / IDM             | [[stsd-task-execution\|タスク状態遷移]]、[[cdfd-uc-register\|登録簿フロー]]、[[cdfd-uc-schedule\|Schedule フロー]]、[[specdojo:exec-worktree-guide\|Worktree ガイド]]   | 現行の状態・統合契約へ進む                                        |
-| ERR / IDM / TIM / LOG / TRC | [[sysd-job-execution\|Job 設計]]、[[sysd-critical-flows\|重要フロー]]、[[specdojo:exec-operation-guide\|exec 運用]]、[[specdojo:routine-operation-guide\|Routine 運用]] | 失敗・保存・再開経路の確認                                        |
-| NFR                         | `nfr-index`（未作成）、[[prj-0001:dct-non-functional-requirements\|非機能要件カタログ]]                                                                                 | Q1 / Q2 の上限・Q3 の運用目標を接続する                           |
-| OPD / OPR                   | `opd-index`、`opd-access-management`、`opr-index`、`opr-incident-response`（未作成）、[[prj-0001:dct-operations\|運用カタログ]]                                         | Q3 の通知・権限・一次対応を接続する。当面は上記の運用ガイドを使用 |
-| DEC / PJR                   | [[prj-0001:pjr-index\|登録簿索引]]、[[prj-0001:pm-decision-log\|決定ログ]]                                                                                              | 専用 DEC の代わりに登録簿の decision を正とする                   |
+| 対象                        | 参照                                                                                                                                                                                   | 用途・状態                                                        |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| 全規則                      | [[sysd-index\|設計索引]]                                                                                                                                                               | 実装・schema・設定・生成物・検査コマンドの所在を確認              |
+| EXE / SEL / CFG / RET / SEC | [[sysd-agent-settings\|agent 実行設計 hub]]、[[ifx-cmd-ai-provider-cli\|AI CLI 連携契約]]、[[opr-agent-cli-update\|外部 CLI 更新手順]]                                                 | provider 別起動・認証・更新の詳細へ進む                           |
+| STA / GIT / IDM             | [[stsd-task-execution\|状態遷移仕様（タスク実行）]]、[[cdfd-uc-register\|登録簿フロー]]、[[cdfd-uc-schedule\|Schedule フロー]]、[[specdojo:exec-worktree-guide\|Worktree ガイド]]      | 現行の状態・統合契約へ進む                                        |
+| ERR / IDM / TIM / LOG / TRC | [[sysd-job-execution\|Job 実行設計]]、[[sysd-critical-flows\|重要フロー]]、[[specdojo:exec-operation-guide\|exec運用ガイド]]、[[specdojo:routine-operation-guide\|定期処理運用ガイド]] | 失敗・保存・再開経路の確認                                        |
+| NFR                         | `nfr-index`（未作成）、[[prj-0001:dct-non-functional-requirements\|非機能要件カタログ]]                                                                                                | Q1 / Q2 の上限・Q3 の運用目標を接続する                           |
+| OPD / OPR                   | `opd-index`、`opd-access-management`、`opr-index`、`opr-incident-response`（未作成）、[[prj-0001:dct-operations\|運用カタログ]]                                                        | Q3 の通知・権限・一次対応を接続する。当面は上記の運用ガイドを使用 |
+| DEC / PJR                   | [[prj-0001:pjr-index\|登録簿索引]]、[[prj-0001:pm-decision-log\|決定ログ]]                                                                                                             | 専用 DEC の代わりに登録簿の decision を正とする                   |
 
 ### 5.2. 変更影響と再検証
 
 Rule 変更時は、まず本文で Rule ID・Rationale・Scope・Enforcement を更新し、実装・schema・設定・生成物に影響がある場合は、関連導線表の「参照」列を実在する wikilink か未作成のバッククォート表記で揃える。以下は将来の変更時の手順であり、本タスクでの実行済み証跡ではない。検証はリポジトリルートで行い、単体・統合各 script の該当ケースが全件成功し、規則詳細の期待結果を満たすことを要求する。
 
-| 確認群 | 更新・追従する対象                                                                     | 検証コマンド・対象                                                                                                                                                                                                                                                  |
-| ------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| V1     | agent・worktree・保護実装を更新。CLI 互換性と統合順序は関連仕様にも反映                | `npm run test:unit`、`npm run test:integration`。`tests/src/exec/agent-config.test.ts`、`agent-protected-config.test.ts`、`agent-git-state.integration.test.ts`、`worktree*.integration.test.ts`                                                                    |
-| V2     | 設定実装・schema・設定リファレンスを同期。廃止キーは移行案内を準備                     | `npm run validate:schema`、`npm run typecheck`、`npm run test:unit`。`tests/src/shared/specdojo-config*.test.ts`                                                                                                                                                    |
-| V3     | 状態・移行・再開実装と証跡 schema を同期。保存形式変更時は既存形式の移行と再実行を確認 | `npm run validate:schema`、`npm run test:unit`、`npm run test:integration`。`tests/src/exec/` の失敗・再開、`tests/src/register/migration.test.ts`、`tests/src/exec/migrate-records.test.ts`、`tests/src/job/job.test.ts`。Q1 / Q2 の境界ケースは定義後に対象を確定 |
-| V4     | 失敗保持・秘匿化・運用設定を更新。監査の保存先と通知先変更は運用導線へ反映             | `npm run validate:schema`、`npm run test:unit`。`tests/src/routine/storage.test.ts` の失敗保存・秘匿化、`tests/src/grade/`。相関・通知は Q3 の受入証跡を別途確認                                                                                                    |
-| V5     | 機能配置・依存宣言・CLI 仕様を同期                                                     | `npm run check:src-imports`、`npm run typecheck`、`npm run lint:ts`、単体・統合テスト。`tests/src/commands/` と `tests/src/exec/cycle.integration.test.ts`                                                                                                          |
+| 確認群 | 更新・追従する対象                                                                     | 検証コマンド・対象                                                                                                                                                                                         |
+| ------ | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| V1     | agent・worktree・保護実装を更新。CLI 互換性と統合順序は関連仕様にも反映                | `npm run test:unit`、`npm run test:integration`。`tests/src/exec/agent-config.test.ts`、`agent-protected-config.test.ts`、`agent-git-state.integration.test.ts`、`worktree*.integration.test.ts`           |
+| V2     | 設定実装・schema・設定リファレンスを同期。廃止キーは移行案内を準備                     | `npm run validate:schema`、`npm run typecheck`、`npm run test:unit`。`tests/src/shared/specdojo-config*.test.ts`                                                                                           |
+| V3     | 状態・移行・再開実装と証跡 schema を同期。保存形式変更時は既存形式の移行と再実行を確認 | `npm run validate:schema`、`npm run test:unit`、`npm run test:integration`。`tests/src/exec/` の失敗・再開、`tests/src/migrations/`、`tests/src/job/job.test.ts`。Q1 / Q2 の境界ケースは定義後に対象を確定 |
+| V4     | 失敗保持・秘匿化・運用設定を更新。監査の保存先と通知先変更は運用導線へ反映             | `npm run validate:schema`、`npm run test:unit`。`tests/src/routine/storage.test.ts` の失敗保存・秘匿化、`tests/src/grade/`。相関・通知は Q3 の受入証跡を別途確認                                           |
+| V5     | 機能配置・依存宣言・CLI 仕様を同期                                                     | `npm run check:src-imports`、`npm run typecheck`、`npm run lint:ts`、単体・統合テスト。`tests/src/commands/` と `tests/src/exec/cycle.integration.test.ts`                                                 |
 
 全群で保存契約や文書 ID が変わる場合は、[[sysd-index|設計索引]] の「自動生成物」「変更の入口」に従い、カタログ・Schedule、生成処理と表示、参照元を追従させる。生成物は元の定義から再生成する。後方互換性を失う変更は移行手順・回帰対象を decision として扱う。
 
@@ -340,14 +340,14 @@ Rule 変更時は、まず本文で Rule ID・Rationale・Scope・Enforcement �
 
 ### 6.1. 判断待ちと後続への影響
 
-次表は今回の参照範囲では確定できない事項である。Q ID は本書内の論点 ID であり、PJR や Schedule の発行済み ID ではない。各項目は期限付きの留保として扱う。Q1・Q2・Q4 は PJR-39AB で照合を追い、Q3 は非機能要件と運用方針・手順の整備に回す。
+次表は今回の参照範囲では確定できない事項である。Q ID は本書内の論点 ID であり、PJR や Schedule の発行済み ID ではない。各項目は期限付きの留保として扱う。Q1・Q2・Q4 の照合は [[prj-0001:pjr-39ab-sysd-cross-cutting-policy-conformance|PJR-39AB]] で終え、残る論点だけを留保とする。Q3 は非機能要件と運用方針・手順の整備に回す。
 
-| ID・作成対象                                                                                           | 判断期限                                        | 影響・当面の扱い                                                                                                                    | 次アクションと解消条件                                                                                                                                                         |
-| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Q1: RET-002 の criticality / signal / attempt / backoff / 上限到達時処置、`nfr-index`                  | retry / fallback の変更着手前・無人実行の受入前 | 数値境界の合否は判断不能。自動制御の受入を保留。留保（追跡先は PJR-39AB）                                                           | `.specdojo/exec-defaults.yaml` と設定正本の対応を確認し、キー・単位・回数の数え方・入力別動作と実在する回帰対象を特定。issue / 必要なら change を起票し、decision と本書を接続 |
-| Q2: TIM-001 の経路別 timeout・終了猶予・子プロセス停止、`nfr-index`                                    | 時間制御の実装着手前・対象経路の無人運転受入前  | timeout の設定変更と境界の合否を確定できない。留保を承認（2026-11-15。追跡先は PJR-39AB）                                           | 各実行経路の設定キー・値・単位、打切りと保存の現在動作を照合。issue と確認タスクを登録し、境界・停止・回復ケースの証跡を確認                                                   |
-| Q3: `opd-index`、`opd-access-management`、`opr-index`、`opr-incident-response`、`nfr-index` の観測目標 | 公開判断前、通知・削除・権限変更の着手前        | 確認間隔・通知先・閾値・保持期間が未確定。観測規則は定義したが運用の適合は未確認。留保（追跡先は 非機能要件と運用方針・手順の整備） | カタログ登録先は設計索引と同じ。起票・Schedule 接続を行い、相関の限界、失敗検知、一次対応、秘匿化・保持を具体化する。解消または期限付き留保を判断する                          |
-| Q4: CFG-003 の項目別優先順・反映時点、全規則の実装状況                                                 | 各規則の変更着手前、全件は公開前                | 実装済み・未実装を未照合。設定項目の全階層を本書から一意に確定できない。留保を承認（2026-11-15。追跡先は PJR-39AB）                 | 「適合確認の順序と時機」の手順で照合し、不足の作業 ID・依存・実行時機を Schedule / PJR に接続                                                                                  |
+| ID・作成対象                                                                                           | 判断期限                                        | 影響・当面の扱い                                                                                                                    | 次アクションと解消条件                                                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------ | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Q1: RET-002 の criticality / signal / attempt / backoff / 上限到達時処置、`nfr-index`                  | retry / fallback の変更着手前・無人実行の受入前 | 数値境界の合否は判断不能。自動制御の受入を保留。留保                                                                                | 照合の結果、実装は `on_non_critical` を読まず、criticality によらず `on_critical.retry` を使う。規則を実装へ合わせるか切替えを実装するかを decision で決め、本書へ接続                                |
+| Q2: TIM-001 の経路別 timeout・終了猶予・子プロセス停止、`nfr-index`                                    | 時間制御の実装着手前・対象経路の無人運転受入前  | 境界の合否を確定できない。留保を承認（2026-11-15）                                                                                  | 照合時に無かった provider CLI の上限は `providers.<provider>.agent_timeout_seconds` として実装済み。残る Routine 起動の上限と、経路ごとに違う終了猶予の扱いを決め、境界・停止・回復ケースの証跡を確認 |
+| Q3: `opd-index`、`opd-access-management`、`opr-index`、`opr-incident-response`、`nfr-index` の観測目標 | 公開判断前、通知・削除・権限変更の着手前        | 確認間隔・通知先・閾値・保持期間が未確定。観測規則は定義したが運用の適合は未確認。留保（追跡先は 非機能要件と運用方針・手順の整備） | カタログ登録先は設計索引と同じ。起票・Schedule 接続を行い、相関の限界、失敗検知、一次対応、秘匿化・保持を具体化する。解消または期限付き留保を判断する                                                 |
+| Q4: CFG-003 の項目別優先順・反映時点、全規則の実装状況                                                 | 各規則の変更着手前、全件は公開前                | 環境変数の優先順と、実行中の設定変更の反映時点が未確定。留保を承認（2026-11-15）                                                    | 「適合確認の順序と時機」で不明・一部とした規則を個別に照合し、不足の作業 ID・依存・実行時機を Schedule / PJR に接続                                                                                   |
 
 ### 6.2. 公開・昇格の判断条件
 
