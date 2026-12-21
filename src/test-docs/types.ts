@@ -89,7 +89,8 @@ export interface CatalogConfig {
 export interface TraceConfig {
   out: string;
   id: string;
-  title: string;
+  // 省くと null（書き出す文書の言語の、既定の題名にする）。
+  title: string | null;
   basedOn: string[];
   levels: string[];
   context: Array<[string, string]>;

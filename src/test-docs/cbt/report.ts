@@ -2,13 +2,13 @@
 // （PJR-6FRM の段 5）。生成日時・絶対パス・失敗の文面は入れない。並びは、契約と道筋は文書の順、
 // テストはファイル・行・名前の順、結果は環境・回の順とする。
 
+import { testDocsTranslator, type TestDocsTranslator } from "../messages/index.js";
 import type { CbtEvaluation } from "./evaluate.js";
 import type { CbtRowBinding, CbtRowState } from "./match.js";
 import type { CbtTestResult, ResultCounts, RowResults, TestOutcome } from "./results.js";
 import { shardLabel } from "./run-record.js";
 import {
   CBT_FINDING_KINDS,
-  SMOKE_STAGE,
   type CbtFindingKind,
   type ContractLayer,
   type ContractSide,
@@ -250,9 +250,11 @@ export function buildCbtReport(
   options: {
     failOn: readonly CbtFindingKind[];
     documentCommit: (path: string) => string | null;
+    t?: TestDocsTranslator;
   },
 ): CbtReport {
   const { config, inputs } = evaluation;
+  const t = options.t ?? testDocsTranslator();
   // 指定の順や重なりで出力が変わらないようにする。
   const failOn = CBT_FINDING_KINDS.filter((kind) => options.failOn.includes(kind));
   const findings = evaluation.findings.map(({ kind, message, at }) => ({
@@ -310,11 +312,13 @@ export function buildCbtReport(
     }),
     journeys: evaluation.journeys.map((match): ReportJourney => {
       const { row } = match;
+      // 段は道筋の表に書かない。契約の行と同じく、入力に書かれた名前（結んだ suites の段）を残す。
+      const suite = config.suites.find((entry) => entry.name === match.suite);
       return {
         journey: row.journey,
         describe: row.describe,
         at: row.at,
-        stage: SMOKE_STAGE,
+        stage: suite?.stage ?? t("stage.smoke"),
         placement: row.placement.path,
         ...rowResults(match),
       };

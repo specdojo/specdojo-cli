@@ -177,9 +177,19 @@ properties:
         at:
           $ref: "#/$defs/location"
         side:
-          enum: [自分, 相手]
+          description: As written in the contracts document, in Japanese or English.
+          enum: [自分, 相手, Own, Counterpart]
         layer:
-          enum: [構文, 振る舞い, 同期, サービスの品質]
+          description: As written in the contracts document, in Japanese or English.
+          enum:
+            - 構文
+            - 振る舞い
+            - 同期
+            - サービスの品質
+            - Syntax
+            - Behavior
+            - Synchronization
+            - Quality of service
         source:
           type: object
           additionalProperties: false

@@ -1,0 +1,107 @@
+no contract section
+test-docs generate: docs/contracts.md: has no H2 section Contract list
+exit 2
+
+contract section twice
+test-docs generate: docs/contracts.md:29: H2 section Contract list appears more than once
+exit 2
+
+table before the first H3
+test-docs generate: docs/contracts.md:18: table in Contract list must be under an H3 section
+exit 2
+
+section without a table
+test-docs generate: docs/smoke.md:8: section Journeys has no table
+exit 2
+
+no column
+test-docs generate: docs/contracts.md:19: table has no Stage column
+exit 2
+
+column twice
+test-docs generate: docs/contracts.md:19: table has more than one Stage column
+exit 2
+
+empty cell
+test-docs generate: docs/contracts.md:21: Stage is empty
+exit 2
+
+unknown side
+test-docs generate: docs/contracts.md:21: Own or counterpart must be one of Own, Counterpart (got both)
+exit 2
+
+unknown layer
+test-docs generate: docs/contracts.md:21: Layer must be one of Syntax, Behavior, Synchronization, Quality of service (got speed)
+exit 2
+
+stage with two parentheses
+test-docs generate: docs/contracts.md:21: Stage must be <stage> or <stage> (<frequency>) (got Own (a) (b))
+exit 2
+
+source without a document
+test-docs generate: docs/contracts.md:21: Source of truth needs a wikilink or a code span for the document (got the API)
+exit 2
+
+two test locations
+test-docs generate: docs/contracts.md:21: Test location must have one code span (got 2)
+exit 2
+
+absolute test location
+test-docs generate: docs/contracts.md:21: Test location must be one relative file or directory (got /tests/)
+exit 2
+
+unknown treatment
+test-docs generate: docs/contracts.md:13: Treatment must be one of Population, Excluded (got maybe)
+exit 2
+
+requirement document without a link
+test-docs generate: docs/contracts.md:13: Requirement document needs a wikilink or a code span for the document
+exit 2
+
+excluded without a reason
+test-docs generate: docs/contracts.md:13: Reason is required for Excluded
+exit 2
+
+range of items
+test-docs generate: docs/contracts.md:13: Items must be All or code spans separated by , (got `BAC-03` to `BAC-04`)
+exit 2
+
+all items and another row
+test-docs generate: docs/contracts.md:13: test:bac-checkout is listed as All and also in another row
+exit 2
+
+no population table
+test-docs generate: docs/contracts.md: Overview has no population table (Requirement document, Items, Treatment, Reason), but requirements are configured
+exit 2
+
+unknown requirement document
+test-docs generate: docs/contracts.md:13: Requirement document test:bac-missing is not a requirement document in cbt.yaml; add its path to requirements (the population table uses the whole specdojo.id)
+exit 2
+
+unknown item
+test-docs generate: docs/contracts.md:13: Item BAC-08 is not in docs/bac.md
+exit 2
+
+population in the config
+test-docs generate: cbt.yaml: requirements[0].population: is not used here; write the population in the table of the contracts document (Overview)
+exit 2
+
+same stage and frequency twice
+test-docs generate: cbt.yaml: suites[2]: duplicate stage and frequency Partner tests (nightly)
+exit 2
+
+smoke stage without smoke
+test-docs generate: cbt.yaml: suites[4].stage: stage Smoke tests needs smoke in the config
+exit 2
+
+location under internal tests
+test-docs generate: docs/contracts.md:21: Test location tests/own/ overlaps internal_tests tests/own/
+exit 2
+
+manual record directory
+test-docs generate: docs/contracts.md:25: Test location records/manual/ is under manual_records and must be one record file
+exit 2
+
+smoke run without a version
+test-docs generate: reports/smoke/store.run.json: deployed_version is required for Smoke tests
+exit 2

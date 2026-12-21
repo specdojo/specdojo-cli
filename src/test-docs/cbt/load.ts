@@ -3,8 +3,9 @@ import path from "node:path";
 import { matchesTestPath } from "../paths.js";
 import { indexRequirementDocuments, readRequirementDocument } from "../requirements.js";
 import type { RequirementDocument } from "../types.js";
+import type { TestDocsTranslator } from "../messages/index.js";
 import { parseCbtReportConfig } from "./config.js";
-import { readContractsDocument } from "./contracts.js";
+import { missingPopulationMessage, readContractsDocument } from "./contracts.js";
 import { asInputError, cbtFail, CbtInputError } from "./errors.js";
 import { parseTestInventory } from "./inventory.js";
 import { isManualRow } from "./placement.js";
@@ -67,6 +68,7 @@ function checkPlacements(
   config: CbtReportConfig,
   contracts: ContractsDocument,
   smoke: SmokeDocument | null,
+  t: TestDocsTranslator,
 ): void {
   const { internalTests, manualRecords } = config;
   if (internalTests !== null) {
@@ -75,7 +77,7 @@ function checkPlacements(
       if (matchesTestPath(placement, internalTests) || matchesTestPath(internalTests, placement)) {
         cbtFail(
           locationText(row.at),
-          `テストの置き場 ${placement} overlaps internal_tests ${internalTests}`,
+          `${t("column.testLocation")} ${placement} overlaps internal_tests ${internalTests}`,
         );
       }
     }
@@ -84,7 +86,7 @@ function checkPlacements(
     if (isManualRow(row, manualRecords) && row.placement.kind === "directory") {
       cbtFail(
         locationText(row.at),
-        `テストの置き場 ${row.placement.path} is under manual_records and must be one record file`,
+        `${t("column.testLocation")} ${row.placement.path} is under manual_records and must be one record file`,
       );
     }
   }
@@ -92,24 +94,26 @@ function checkPlacements(
 
 // CBT 向けの設定と、設定が指す入力を読む。
 // 実行の記録とレポートは、版を確かめながら runs.ts で読む。
-export async function loadCbtInputs(root: string, configPath: string): Promise<CbtInputs> {
+export async function loadCbtInputs(
+  root: string,
+  configPath: string,
+  t: TestDocsTranslator,
+): Promise<CbtInputs> {
   const sha256 = new Map<string, string>();
   const readText = inputReader(root, sha256);
-  const config = parseCbtReportConfig(await readText(configPath, "config"), configPath);
+  const config = parseCbtReportConfig(await readText(configPath, "config"), configPath, t);
   const contracts = readContractsDocument(
     await readText(config.contracts, "contracts document"),
     config.contracts,
+    t,
   );
   const smoke =
     config.smoke === null
       ? null
-      : readSmokeDocument(await readText(config.smoke, "smoke document"), config.smoke);
-  checkPlacements(config, contracts, smoke);
+      : readSmokeDocument(await readText(config.smoke, "smoke document"), config.smoke, t);
+  checkPlacements(config, contracts, smoke, t);
   if (config.requirements.length > 0 && contracts.population === null) {
-    cbtFail(
-      config.contracts,
-      "概要 has no population table (要求の文書, 項目, 扱い, 理由), but requirements are configured",
-    );
+    cbtFail(config.contracts, missingPopulationMessage(t));
   }
   const requirements = await loadRequirements(readText, config);
   const inventories: TestInventory[] = [];
