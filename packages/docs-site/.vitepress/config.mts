@@ -73,6 +73,7 @@ import {
   type DocStatus,
 } from "./theme/doc-status-view";
 import { buildProjectNavItem } from "./project-nav";
+import { isYamlViewerPage } from "./yaml-viewer-page";
 import * as path from "path";
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 
@@ -575,14 +576,12 @@ const readProjectsMenuTextFromMarkdown = (link: string): string | undefined => {
 // 成果物カタログの物理分割ファイル（dct-<domain>-<part>.yaml）は yaml-pages build が
 // 表示用ページを生成する。内容は統合ビュー（dct-<domain>.md）に含まれるため、サイドバーへ
 // 並べると同じ成果物が二重に見える。リンクされたときの受け皿としてページ自体は残し、
-// 一覧からだけ外す。判定は yaml-pages が本文へ入れる注記で行う。
-const YAML_VIEWER_PAGE_NOTE = "から生成された表示用ページです";
-
+// 一覧からだけ外す。判定は yaml-pages が本文へ入れる生成の目印で行う。
 const isCatalogYamlViewerPage = (link?: string): boolean => {
   if (!link || !isDeliverablesCatalogLink(link)) return false;
   const filePath = docsPathFromLink(link);
   if (!filePath || !existsSync(filePath)) return false;
-  return readFileSync(filePath, "utf8").includes(YAML_VIEWER_PAGE_NOTE);
+  return isYamlViewerPage(readFileSync(filePath, "utf8"));
 };
 
 const DELIVERABLES_CATALOG_SEGMENT = "010-deliverables-catalog";

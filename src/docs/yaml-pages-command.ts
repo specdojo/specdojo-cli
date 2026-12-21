@@ -1,6 +1,11 @@
 import { type Command } from "commander";
 import { resolve } from "node:path";
-import { loadEnv, specdojoRootDir } from "../shared/specdojo-config.js";
+import {
+  getOutputLocale,
+  loadConfig,
+  loadEnv,
+  specdojoRootDir,
+} from "../shared/specdojo-config.js";
 import { buildYamlPages } from "./yaml-pages.js";
 
 function printCommandError(error: unknown): void {
@@ -23,7 +28,8 @@ export function registerYamlPagesCommands(program: Command): void {
         loadEnv();
         const repoRoot = specdojoRootDir();
         const rootDir = resolve(repoRoot, opts.root as string);
-        const result = buildYamlPages(rootDir, repoRoot);
+        const locale = getOutputLocale(loadConfig(repoRoot).config);
+        const result = buildYamlPages(rootDir, repoRoot, locale);
         process.stdout.write(
           `Generated YAML pages: ${result.written.length} written, ` +
             `${result.unchanged.length} unchanged, ${result.skippedForeign.length} skipped\n`,

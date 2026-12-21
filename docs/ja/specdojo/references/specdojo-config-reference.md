@@ -81,6 +81,7 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
 
 - `en` で英語になるのは、いまは次のものです。ほかの文は日本語のまま出ます。
   - `build --only dashboard` が作る 3 つの文書（`dashboard.md`・`exec-records.md`・`catalog-scaffold.md`）
+  - `build --only yaml-pages` が作る YAML の表示ページの見出し・表の列・注記。YAML の中身は訳しません。
   - `trace specs` が作る対応表と検査の表示、`trace stale --report` が書く朝報告。対応表は `build` では作り直されないため、切り替えた後に `trace specs` を流します。
 - 登録簿の件名や task 名など、project のデータは訳しません。ID・設定のキー・コマンド名・状態の値も、どちらの言語でも同じです。
 - 日付（`YYYY-MM-DD`）・時刻・数の書き方は、どちらの言語でも同じです。

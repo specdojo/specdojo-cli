@@ -292,6 +292,8 @@ Warning: ready rulebook specdojo:tsd-rulebook references sample specdojo:tsd-sam
 | `index`         | 文書 ID インデックス                         | `--root <path>`（既定 `docs`）、`--output <path>`（既定 `.specdojo/doc-index.json`） |
 | `exec`          | `exec refresh` による実行状態の再計算        | なし                                                                                 |
 
+YAML の表示ページの見出し・表の列・注記は、設定の `output_locale` で選んだ言語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。
+
 schedule は track の明示と上書きの判断が必要なため、一括 `build` に含めません。`specdojo build --only schedule --project prj-0001 --track launch --force` で生成し、実行状態も更新する場合は続けて `exec refresh` を実行します。
 
 `--dry-run` は全区分で子コマンドの実行予定だけを表示し、ファイルを書き込みません。固有オプションは対応する `--only` と組み合わせます。旧 `build --scope <区分>` と `--scope all` は非推奨です。この版では受け付け、標準エラーに置き換え例を出します。`--scope <区分>` は `--only <区分>` に置き換え、`--scope all` は指定を省いてください。`--only` と `--scope` は併用できません。

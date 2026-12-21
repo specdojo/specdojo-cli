@@ -1,3 +1,5 @@
+import type { DocsTranslator } from "./messages/index.js";
+
 export type YamlRecord = Record<string, unknown>;
 
 export function isRecord(value: unknown): value is YamlRecord {
@@ -70,11 +72,11 @@ export function recordTable(items: YamlRecord[], columns: Column[]): string {
   );
 }
 
-export function properties(value: unknown, columns?: Column[]): string {
+export function properties(t: DocsTranslator, value: unknown, columns?: Column[]): string {
   const entries = isRecord(value) ? value : {};
   const selected = columns ?? Object.keys(entries).map((key): Column => [key, code(key)]);
   return table(
-    ["項目", "内容"],
+    [t("column.item"), t("column.content")],
     selected.map(([key, label]) => [label, valueText(entries[key])]),
   );
 }
@@ -82,11 +84,14 @@ export function properties(value: unknown, columns?: Column[]): string {
 export class TableBody {
   private sections: string[] = [];
 
+  constructor(private readonly t: DocsTranslator) {}
+
   section(title: string, body: string): void {
     this.sections.push(`## ${this.sections.length + 1}. ${title}\n\n${body}`);
   }
 
   render(): string {
-    return [...this.sections, `## ${this.sections.length + 1}. YAML の正本\n`].join("\n\n");
+    const sourceHeading = `## ${this.sections.length + 1}. ${this.t("page.sourceHeading")}\n`;
+    return [...this.sections, sourceHeading].join("\n\n");
   }
 }
