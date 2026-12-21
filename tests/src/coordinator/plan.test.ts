@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import markdownIt from "markdown-it";
 import type {
   CoordinatorCollectResult,
   CoordinatorItemRow,
@@ -177,6 +178,20 @@ describe("plan table, digest and validity (PJR-QP49)", () => {
     expect(table.split("\n")[0]).toBe("| 順 | ref | repository | 理由 | 難しさ |");
     expect(table).toContain("a \\| b");
     expect(parsePlanTable(table)).toEqual(rows);
+  });
+
+  it("preserves backslashes before pipes in the displayed and parsed plan", () => {
+    const renderer = markdownIt();
+    for (let count = 0; count <= 4; count++) {
+      const reason = `a${"\\".repeat(count)}|b C:\\work\\`;
+      const input = [{ ...rows[0], reason }];
+      const table = renderPlanTable(input);
+      expect(parsePlanTable(table)).toEqual(input);
+      const tokens = renderer.parse(table, {});
+      expect(tokens.filter((token) => token.type === "td_open")).toHaveLength(5);
+      expect(renderer.render(table)).toContain(`<td>${renderer.utils.escapeHtml(reason)}</td>`);
+      expect(computePlanDigest(parsePlanTable(table))).toBe(computePlanDigest(input));
+    }
   });
 
   it("keeps the digest through table reformatting and changes it with any value", () => {
