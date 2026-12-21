@@ -79,7 +79,7 @@ async function apply(
     project: "test",
     gradedBy: "actual-grader",
     resultsDirectory: "execution/grade/results",
-    onLocationNote: (note) => notes.push(note),
+    onNote: (note) => notes.push(note),
   });
   const result = readGradeResultForDocument({ documentPath: "document.md", project: "test" })!;
   expect(validateResult(result), JSON.stringify(validateResult.errors)).toBe(true);
@@ -195,7 +195,7 @@ describe("grade plan finding location", () => {
     expect(renderGradeReporterPlan(options())).toContain("finding の `quote` に一字一句コピー");
   });
 
-  it("shows the current line of a previous finding that moved", async () => {
+  it("shows the current line of a previous finding that moved, without its text", async () => {
     await apply(12);
     writeDocument(BODY.replace("## 1. Table", "Added.\n\n## 1. Table"));
     expect(priorFindings()).toEqual([
@@ -203,7 +203,6 @@ describe("grade plan finding location", () => {
         severity: "minor",
         rule: "vp-content",
         line: 14,
-        anchor: "Only here.",
         message: "例を足す。",
       },
     ]);

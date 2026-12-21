@@ -38,6 +38,15 @@ export type StoredGradeLevelCorrection = {
   corrected_level: number;
 };
 
+export type GradePreviousFindingCounts = {
+  /** Previous findings shown to the grader; 0 when graded without them. */
+  shown: number;
+  /** Findings of this grade with the wording of a shown one, including the dropped ones. */
+  restated: number;
+  /** Restated findings left out because no quote was found in the current document. */
+  dropped: number;
+};
+
 export type GradeResult = {
   version: 1;
   document: string;
@@ -56,6 +65,8 @@ export type GradeResult = {
   viewpoints: Record<string, { level: number; score: number }>;
   finding_counts: Record<StoredGradeSeverity, number>;
   findings: StoredGradeFinding[];
+  /** Handling of the previous findings. Omitted when the previous grade had none to show. */
+  previous_findings?: GradePreviousFindingCounts;
   level_corrections?: StoredGradeLevelCorrection[];
   done_criteria?: Record<string, unknown>;
   /** Size metrics measured without an LLM. Omitted by results recorded before PJR-2Q0G. */

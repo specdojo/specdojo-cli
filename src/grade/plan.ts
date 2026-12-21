@@ -38,14 +38,8 @@ import {
 } from "./targets.js";
 import { viewpointAppliesToDocument } from "../review/plan.js";
 import type { ReviewViewpointsDoc } from "../review/types.js";
-import {
-  SIZE_METRICS_VIEWPOINT,
-  documentSizeMetrics,
-  isSizeMetricMessage,
-} from "./size-metrics.js";
-
-// 本文に残った目印を機械的に検査する観点。
-const PLACEHOLDER_VIEWPOINT = "vp-qe-config-validity";
+import { SIZE_METRICS_VIEWPOINT, documentSizeMetrics } from "./size-metrics.js";
+import { PLACEHOLDER_VIEWPOINT, previousAgentFindings } from "./previous-findings.js";
 
 export function deterministicResults(
   document: MarkdownDocument,
@@ -140,25 +134,9 @@ function sizeMetricsPlanLines(size: ReturnType<typeof documentSizeMetrics>): str
   ];
 }
 
-const OBSOLETE_KATA_PLACEHOLDER_MESSAGE = "未解決の _TODO_ / _ASSUMPTION_ が残っています。";
-
-// 旧い機械的な検査は kata でも _ASSUMPTION_ を major にした。その指摘を前回の指摘として渡すと
-// agent が同じ文言で再掲し続けるため、kata では渡さない。_TODO_ は現在の検査が改めて指摘する。
-// この検査自身の指摘（rule が一致するもの）は、どの対象でも grade apply が毎回付け直すため渡さない。
-function withoutObsoletePlaceholderFindings<
-  T extends { rule: string; message: string; message_ja?: string | undefined },
->(findings: readonly T[], target: string): T[] {
-  const agentFindings = findings.filter((finding) => finding.rule !== PLACEHOLDER_VIEWPOINT);
-  if (target !== "kata") return agentFindings;
-  return agentFindings.filter(
-    (finding) =>
-      finding.message !== OBSOLETE_KATA_PLACEHOLDER_MESSAGE &&
-      finding.message_ja !== OBSOLETE_KATA_PLACEHOLDER_MESSAGE,
-  );
-}
-
 // 前回の指摘の位置を今の本文で探し直す。行番号は今の本文のものだけを示し、見つからない指摘は、
-// 採点の後に変わった箇所であることと、採点の時点の文を示す。
+// 採点の後に変わった箇所であることと、採点の時点の文を示す。見つかった行の文は示さない。示すと、
+// 採点者が本文を読まずに QUOTE へ写せて、引用が根拠にならなくなる（PJR-BQXF）。
 function priorFindingFacts(
   finding: StoredGradeFinding,
   document: MarkdownDocument,
@@ -174,7 +152,7 @@ function priorFindingFacts(
     severity,
     rule,
     ...(place
-      ? { line: place.index + 1, anchor: lines[place.index].trim() }
+      ? { line: place.index + 1 }
       : { location: "changed-after-previous-grade", previous_anchor: anchor }),
     message: message_ja ?? message,
   };
@@ -228,6 +206,8 @@ type RenderGradePlanOptions = {
   maxEmbeddedDocumentCharacters?: number;
   /** 前回結果の読み取り元。省略時は project の execution/grade/results を使う。 */
   resultsDirectory?: string;
+  /** 前回の指摘を示さず、初めての評価と同じ plan にする。 */
+  withoutPreviousFindings?: boolean;
 };
 
 type GradePlanEmbedding = {
@@ -369,11 +349,9 @@ function renderGradePlanWithEmbedding(opts: RenderGradePlanOptions): {
       resultsDirectory: opts.resultsDirectory,
     }),
   );
-  // 大きさの指標の finding は grade apply が測り直して付けるため、前回の指摘として再掲させない。
-  const priorFindings = withoutObsoletePlaceholderFindings(
-    previousResult?.findings ?? [],
-    opts.target,
-  ).filter((finding) => !isSizeMetricMessage(finding.message));
+  const priorFindings = opts.withoutPreviousFindings
+    ? []
+    : previousAgentFindings(previousResult, opts.target);
   const sizeLines = viewpoints.some((viewpoint) => viewpoint.id === SIZE_METRICS_VIEWPOINT)
     ? sizeMetricsPlanLines(
         documentSizeMetrics({
@@ -507,7 +485,10 @@ function renderGradePlanWithEmbedding(opts: RenderGradePlanOptions): {
           '   - 各 finding の `QUOTE` の次の行に `CAUSE: <JSON>` を1行で記す。原因は `{"type":"document"}`、または `{"type":"kata","kind":"rulebook|recipe|sample|template","location":"Kata 内の見出し・行・引用箇所"}` とする（kind は1種類を選ぶ）。冗長さに限らず全 viewpoint で原因を判断する。成果物が宣言した rulebook とそこから辿る Kata を根拠とし、Kata の問題箇所を実際に読んで location に示せる場合だけ kata とする。資料にない・箇所を示せない場合は document とする。原因は点数・判定・前の指摘の引き継ぎを変えない。',
         ]
       : ["   - Kata そのものの grade では原因を付けず、`CAUSE` 行を出力しない。"]),
-    "7. 前回の指摘を対象の現在内容と照合し、解消済みか確認する。未解消なら「前回の指摘」に示した message を一字一句変えずに今回の finding に含め（英語で示された場合も訳さずそのまま再掲する）、severity は前回と同等以上を指定する。前回の指摘の `line` と `anchor` は今の本文での位置である。`location` が `changed-after-previous-grade` の指摘は、前回の評価の後に該当箇所が変わっており、`previous_anchor` は前回の時点の文である。再掲する指摘にも、手順6に従って今の対象の行と引用を示す。前回の rule は前回評価時の分類として扱い、各 viewpoint は現在の根拠から独立に評価する。前回の問題が解消され、別の軽微な問題だけが残るため severity を引き下げる場合は、その根拠を新しい finding の message に含める。",
+    "7. 前回の指摘を1件ずつ対象の現在内容と照合し、解消済みか確認する。未解消なら「前回の指摘」に示した message を一字一句変えずに今回の finding に含め（英語で示された場合も訳さずそのまま再掲する）、severity は前回と同等以上を指定する。前回の指摘の `line` は今の本文での位置であり、その行の文は示していない。`location` が `changed-after-previous-grade` の指摘は、前回の評価の後に該当箇所が変わっており、`previous_anchor` は前回の時点の文で、今の本文の引用には使えない。",
+    "   - 再掲する指摘には、手順6に従って今の対象の行と、その行から写した `QUOTE` を必ず示す。`QUOTE` がない再掲と、引用が今の本文にない再掲は、`grade apply` が今回の結果から外す。",
+    "   - 今の本文のどこに問題があるかを示せない指摘は再掲しない。解消済みのほか、前回の指摘が誤りで本文に当てはまらない場合もある。",
+    "   - 前回の rule は前回評価時の分類として扱い、各 viewpoint は現在の根拠から独立に評価する。前回の問題が解消され、別の軽微な問題だけが残るため severity を引き下げる場合は、その根拠を新しい finding の message に含める。",
     "8. 前回の指摘の確認だけで終了せず、前回の指摘にない問題もすべての viewpoint で独立して検出する。",
     ...(doneCriteria.length > 0
       ? [
@@ -760,6 +741,7 @@ export function writeGradePlans(opts: {
   random?: () => number;
   // リポジトリ相対パスをキーにした done_criteria 定義。deliverable の plan だけが使う。
   doneCriteriaByPath?: ReadonlyMap<string, GradeDoneCriterion[]>;
+  withoutPreviousFindings?: boolean;
 }): {
   path: string;
   changed: boolean;
@@ -802,6 +784,7 @@ export function writeGradePlans(opts: {
       projectId: opts.projectId,
       doneCriteria,
       embedDocuments: opts.embedDocuments,
+      withoutPreviousFindings: opts.withoutPreviousFindings,
     });
     const content = rendered.content;
     const reporterContent = renderGradeReporterPlan({
