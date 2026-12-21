@@ -10,49 +10,43 @@ specdojo:
 
 # 概念データフロー図（全体概要）: きぬや会計の橋渡し
 
-きぬや会計の橋渡しは、販売管理の日次の締めの結果をクラウド会計サービスへ月ごとに渡す業務と、手書きの帳面からの移行を扱う。
+きぬや会計の橋渡しは、販売管理の日次の締めの結果を、月ごとにクラウド会計サービスの帳簿へ渡し、一致を確かめる業務を扱う。
 
 ## 1. 目的
 
-きぬや会計の橋渡しの全体像として、橋渡しと移行の二つのグループと、それらが読み書きする勘定科目対応表・取り込み記録などのデータ、販売管理・クラウド会計サービス・税理士との受け渡しの関係を示す。
+きぬや会計の橋渡しの全体像として、毎月くり返す四つの領域と、それらが読み書きする勘定科目対応表・取り込み記録などのデータ、販売管理・クラウド会計サービス・後継の税理士との受け渡しの関係を示す。
 
 ## 2. 適用範囲
 
-- 対象は、2026 年 12 月の移行の準備から、毎月の締めの結果をクラウド会計サービスへ取り込んで照合するまでの、きぬやの店主の業務とする。販売管理・クラウド会計サービス・税理士の業務は外部主体として受け渡しだけを示す。
-- 本書が扱うのは、プロセス領域の分割と、領域間・データストア間の受け渡しまでである。各領域の内部（仕訳の作成の順序、照合の分岐、取り込み状態を変える処理と起点イベント、例外時の扱い）は対象外とし、プロセスグループ別 CDFD で詳細化する。状態の定義と遷移の正本はステータス定義（Status Definition: STSD）とする。
-- 取り込み記録や移行の記録の一覧・検索は、独立した業務フローに含めず、各領域を支える操作として扱う。
+- 対象は、2027 年 1 月分以降の毎月、月の最終営業日の日次の締めが確定してから、後継の税理士へ月次の確認資料を知らせるまでの、きぬやの店主の業務とする。取り込みを妨げる勘定科目対応表の不足を直す業務を含む。
+- 対象外は、一度きりの帳簿の移行（[[specdojo:kinuya-accounting-mip-index-sample|移行計画]]）、販売管理・クラウド会計サービス・後継の税理士の内部の業務、領域内部の手順・分岐・例外時の扱い（橋渡しの CDFD）、取り込み状態の定義と遷移（ステータス定義（Status Definition: STSD）の `stsd-closing-import`）とする。
+- 取り込み記録の一覧・検索は、独立した業務フローに含めず、各領域を支える操作として扱う。
 - 業務の中で AI Agent は使わない。判断の分担は [[specdojo:kinuya-accounting-prj-overview-sample|プロジェクト概要]] の前提条件に従う。
 
 ## 3. プロセス領域
 
-業務は 4 のプロセス領域を 2 のプロセスグループにまとめる。領域の定義は本書の表、受け渡しは本書の図、領域内部はプロセスグループ別 CDFD を正本とする。P-04 は変更 CH-01（[[specdojo:kinuya-accounting-prj-scope-sample|スコープ]] の「スコープ変更方針」で記録）で足した領域で、取り込み記録を入力に照合に続けて行うため、橋渡しグループに入れる。
+4 のプロセス領域を、1 のプロセスグループ「橋渡し」にまとめる。どの領域も店主が月次の取り込みのために行い、同じ締めと取り込み記録を引き継ぐためである。領域の定義は次の表、受け渡しは「概念データフロー（概要）」の図、内部は橋渡しの CDFD を正本とする。領域 ID は、領域を足したり外したりしても振り直さず、番号の並びに意味を持たせない。
 
-### 3.1. 橋渡し（P-01〜P-02、P-04）
+### 3.1. 橋渡し（P-01〜P-02、P-04〜P-05）
 
 <!-- prettier-ignore -->
 | 領域 ID | プロセス領域 | 業務目的 | 主な担当 | 起点イベント |
 | --- | --- | --- | --- | --- |
-| `P-01` | 月次の仕訳ファイルの作成 | 対象月の締めの結果と訂正を、二重に登録されない取り込み形式の仕訳にそろえる | 店主 | 月の最終営業日の日次の締めが確定した |
+| `P-01` | 月次の仕訳ファイルの作成 | 対象月の売上・つけ・仕入・現金過不足を、打ち直さず、二重に登録されない取り込み形式の仕訳にそろえる | 店主 | 月の最終営業日の日次の締めが確定した |
 | `P-02` | 取り込みの照合 | クラウド会計サービスに登録された仕訳がファイルと一致し、取り込み済みの締めが分かる状態を保つ | 店主 | 月次の仕訳ファイルが確定した |
-| `P-04` | 税理士への月次の確認資料 | 後継の税理士が、帳簿を開かずに月ごとの取り込みの結果とつけ残高の一致を確かめられるようにする | 店主 | 月次の取り込みを照合した |
-
-### 3.2. 移行（P-03）
-
-<!-- prettier-ignore -->
-| 領域 ID | プロセス領域 | 業務目的 | 主な担当 | 起点イベント |
-| --- | --- | --- | --- | --- |
-| `P-03` | 帳簿の移行 | 勘定科目と 2027 年 1 月 1 日の開始残高をクラウド会計サービスにそろえ、帳簿を 1 月から途切れずに始める | 店主 | 後継の税理士から勘定科目と税区分の案を受け取った |
+| `P-04` | 税理士への月次の確認資料 | 後継の税理士が、帳簿を開かずに月ごとの取り込みの結果とつけ残高の一致を確かめ、差を月のうちに見つけられる | 店主 | 月次の取り込みを照合した |
+| `P-05` | 勘定科目対応表の見直し | 締めの区分のすべてが、後継の税理士の確かめた勘定科目と税区分に対応する状態を保つ | 店主 | 対応の無い区分か科目が見つかった |
 
 ## 4. データストア
 
-マスタ・構成データは店主が承認して直す基準情報、トランザクションデータは毎月の取り込みと移行で増える記録である。販売管理の日次の締めの結果とつけ残高、クラウド会計サービスの仕訳帳は外部主体の中にあり、データストアに含めない。
+マスタ・構成データは店主が承認して直す基準情報、トランザクションデータは毎月の取り込みで増える記録である。販売管理の日次の締めの結果とつけ残高、クラウド会計サービスの仕訳帳は外部主体の中にあり、含めない。
 
 ### 4.1. マスタ・構成データ
 
 <!-- prettier-ignore -->
 | データストア | 主な内容 |
 | --- | --- |
-| 勘定科目対応表 | 締めの区分（現金売上・つけ売上・つけの入金・現金過不足）と開始残高の科目ごとの、クラウド会計サービスの勘定科目・補助科目・税区分。後継の税理士の確認日 |
+| 勘定科目対応表 | 締めの区分（現金売上・つけ売上・つけの入金・仕入・現金過不足）と開始残高の科目ごとの、クラウド会計サービスの勘定科目・補助科目・税区分。後継の税理士の確認日 |
 | 営業日の暦 | 月ごとの営業日と休業日（定休日・臨時休業） |
 
 ### 4.2. トランザクションデータ
@@ -62,15 +56,13 @@ specdojo:
 | --- | --- |
 | 月次の仕訳ファイル | 対象月の取り込み形式の仕訳と、件数・借方合計・貸方合計。生成元は日次の締めの結果と取り込み記録 |
 | 取り込み記録 | ファイルごとの照合結果と、締め（締め日と締めの版）ごとの照合済み・二重の登録・未登録の別 |
-| 手書きの帳面 | 2026 年までの現金出納帳・売上帳・経費帳。移行元として読むだけで、2027 年からは付けない |
-| 移行の記録 | 開始残高の科目ごとの移行元の値・入力した値・照合結果 |
 | 月次の確認資料 | 対象月の件数・合計、訂正と打ち消しの一覧、つけ残高の照合結果、知らせた日。生成元は取り込み記録とつけ残高の照合 |
 
 ## 5. 概念データフロー（概要）
 
-プロセスグループ方式を採用し、橋渡しと移行の二つの代表ノードと、データストア・外部主体の受け渡しを 1 図で示す。業務のまとまりの囲みは使わない。
+プロセスグループ方式を採用する。グループが一つのため、代表ノード「橋渡し」と、データストア・外部主体との受け渡しを 1 図で示す。
 
-橋渡しと移行の受け渡し
+橋渡しと外部主体・データの受け渡し
 
 ```d2
 direction: down
@@ -82,15 +74,6 @@ classes: {
       border-radius: 8
       fill: "#fff3e0"
       stroke: "#ef6c00"
-      font-color: "#000000"
-    }
-  }
-  process_migration: {
-    shape: rectangle
-    style: {
-      border-radius: 8
-      fill: "#e3f2fd"
-      stroke: "#1565c0"
       font-color: "#000000"
     }
   }
@@ -124,12 +107,6 @@ classes: {
       stroke-width: 2
     }
   }
-  flow_migration: {
-    style: {
-      stroke: "#1565c0"
-      stroke-width: 2
-    }
-  }
   flow_actor: {
     style: {
       stroke: "#607d8b"
@@ -140,69 +117,65 @@ classes: {
     style: {
       stroke: "#78909c"
       stroke-width: 1
+    }
+  }
+  review_flow: {
+    style: {
+      stroke: "#ef6c00"
+      stroke-width: 2
+      stroke-dash: 5
     }
   }
 }
 
 sales_mgmt: "🏪 販売管理" { class: actor }
 next_advisor: "🧑‍💼 後継の税理士" { class: actor }
-prev_advisor: "🧑‍💼 今の税理士" { class: actor }
 calendar: "📅 営業日の暦" { class: store_master }
 account_map: "📐 勘定科目対応表" { class: store_master }
-bridge: "🔁 橋渡し\nP-01〜P-02、P-04" { class: process_bridge }
-migration: "📦 移行\nP-03" { class: process_migration }
-handwritten_books: "📒 手書きの帳面" { class: store_transaction }
+bridge: "🔁 橋渡し\nP-01〜P-02、P-04〜P-05" { class: process_bridge }
 journal_file: "📄 月次の仕訳ファイル" { class: store_transaction }
 import_log: "📒 取り込み記録" { class: store_transaction }
 advisor_report: "📄 月次の確認資料" { class: store_transaction }
-migration_log: "📒 移行の記録" { class: store_transaction }
 cloud: "☁️ クラウド会計サービス" { class: actor }
 
 sales_mgmt -> bridge: "日次の締めの結果と月末のつけ残高" { class: flow_actor }
 calendar -> bridge: "営業日" { class: read_flow }
 account_map -> bridge: "勘定科目の対応" { class: read_flow }
+account_map <- bridge: "対応の見直しと確認日" { class: review_flow }
+next_advisor -> bridge: "対応の確認結果" { class: flow_actor }
+next_advisor <- bridge: "対応の確認の依頼" { class: flow_bridge }
+next_advisor <- bridge: "確認資料の知らせ" { class: flow_bridge }
 bridge -> journal_file: "月次の仕訳" { class: flow_bridge }
-bridge -> cloud: "仕訳の取り込みファイル" { class: flow_bridge }
-cloud -> bridge: "登録された件数・合計と売掛金の残高" { class: flow_actor }
 bridge -> import_log: "照合結果と照合済みの締め" { class: flow_bridge }
 bridge -> advisor_report: "月次の確認資料" { class: flow_bridge }
-next_advisor <- bridge: "確認資料の知らせ" { class: flow_bridge }
-bridge -> migration: "対応の無い区分" { class: flow_bridge }
-next_advisor -> migration: "勘定科目と税区分の案と確認結果" { class: flow_actor }
-next_advisor <- migration: "対応表の確認の依頼" { class: flow_migration }
-migration -> account_map: "勘定科目の対応と確認日" { class: flow_migration }
-sales_mgmt -> migration: "年末の現金有高とつけ残高" { class: flow_actor }
-prev_advisor -> migration: "2026 年分の決算の商品残高" { class: flow_actor }
-handwritten_books -> migration: "年末の普通預金・買掛金" { class: read_flow }
-migration -> cloud: "勘定科目と開始残高" { class: flow_migration }
-migration -> migration_log: "開始残高の照合結果" { class: flow_migration }
+bridge -> cloud: "仕訳の取り込みファイル" { class: flow_bridge }
+bridge -> cloud: "追加する勘定科目" { class: flow_bridge }
+cloud -> bridge: "登録された件数・合計と売掛金の残高" { class: flow_actor }
 ```
 
-販売管理の締めの結果は橋渡しを通ってだけクラウド会計サービスへ入る。勘定科目対応表は移行が書き、橋渡しが読む。凡例は「凡例（本プロダクト共通）」に従い、使用線種は `flow_bridge`・`flow_migration`・`flow_actor`・`read_flow` である。物の流れは対象外とし、主要入力の省略は無い。
+販売管理の締めの結果は、橋渡しを通ってだけクラウド会計サービスへ入る。記号は「凡例（本プロダクト共通）」に従い、使用線種は `flow_bridge`・`flow_actor`・`read_flow`・`review_flow` である。物の流れは対象外とし、担当である店主からの入力は省く。
 
 ## 6. 詳細 CDFD 一覧
 
-領域の内部は次のプロセスグループ別 CDFD で定める。状態定義の正本は「適用範囲」に示した。
-
 ### 6.1. プロセスグループ別 CDFD
+
+本書は橋渡しと外との境界を、次の CDFD はグループの中のプロセス・順序・例外を定める。
 
 <!-- prettier-ignore -->
 | プロセスグループ | 含む領域 | プロセスグループ別 CDFD |
 | --- | --- | --- |
-| 橋渡し | `P-01`〜`P-02`、`P-04` | [[specdojo:kinuya-accounting-cdfd-bridge-sample\|概念データフロー図（橋渡し）]] |
-| 移行 | `P-03` | [[specdojo:kinuya-accounting-cdfd-migration-sample\|概念データフロー図（移行）]] |
+| 橋渡し | `P-01`〜`P-02`、`P-04`〜`P-05` | [[specdojo:kinuya-accounting-cdfd-bridge-sample\|概念データフロー図（橋渡し）]] |
 
 ### 6.2. ユースケース別 CDFD
 
-橋渡しと移行は、勘定科目対応表と対応の無い区分の受け渡しで関わるだけで、グループを横断する順序と引き渡し条件を持つ業務は無い。このため、ユースケース別 CDFD は置かない。
+グループが一つで、グループを横断する業務が無いため置かない。
 
 ## 7. 凡例（本プロダクト共通）
 
-本プロダクトの全 CDFD が参照する、ノードの形状と、プロセスグループへの色の割り当て、絵文字を示す。
+記法は D2 とする。図の種類ごとに次の記法ルールに従い、形状と色は両方の図に共通とする。
 
-記法は D2 とし、描き方は [[specdojo:cdfd-d2-rulebook|D2 記法ルール]] に従う。全体概要は `direction: down` の図、プロセスグループ別 CDFD は D2 の `sequence_diagram`（描いた例は [[specdojo:kinuya-accounting-cdfd-bridge-sample|橋渡しの CDFD]]）とする。全体概要の線は実行順や毎回の通過を意味せず、更新の線は更新前の参照を含む。シーケンス図では、上からの並びと番号が順序を、⚡ 付きの点線が起点イベントを表す。
-
-起点イベントは領域表に置き、全体概要の図から省く。業務のまとまりの囲みと物理保管は使わないため、見本から外す。
+- 全体概要: [[specdojo:cdfd-d2-rulebook|D2 記法ルール]]。線は実行順や毎回の通過を意味せず、更新の線は更新前の参照を含む。
+- プロセスグループ別 CDFD: [[specdojo:cdfd-d2-sequence-rulebook|D2 シーケンス図記法ルール]]。上からの並びと番号が順序を表す。
 
 ```d2
 direction: down
@@ -214,23 +187,6 @@ classes: {
       border-radius: 8
       fill: "#fff3e0"
       stroke: "#ef6c00"
-      font-color: "#000000"
-    }
-  }
-  process_migration: {
-    shape: rectangle
-    style: {
-      border-radius: 8
-      fill: "#e3f2fd"
-      stroke: "#1565c0"
-      font-color: "#000000"
-    }
-  }
-  event: {
-    shape: hexagon
-    style: {
-      fill: "#fffde7"
-      stroke: "#f9a825"
       font-color: "#000000"
     }
   }
@@ -274,6 +230,13 @@ classes: {
     style: {
       stroke: "#78909c"
       stroke-width: 1
+    }
+  }
+  review_flow: {
+    style: {
+      stroke: "#ef6c00"
+      stroke-width: 2
+      stroke-dash: 5
     }
   }
   event_flow: {
@@ -286,34 +249,37 @@ classes: {
 }
 
 actor_node: "🧑‍💼 外部主体" { class: actor }
-event_node: "⚡ 起点イベント" { class: event }
-bridge_node: "🔁 プロセス（橋渡しの色）" { class: process_bridge }
-migration_node: "📦 プロセス（移行の色）" { class: process_migration }
 master_store: "📐 マスタ・構成データ" { class: store_master }
+bridge_node: "🔁 プロセス（橋渡し）" { class: process_bridge }
 transaction_store: "📒 トランザクションデータ" { class: store_transaction }
 
 actor_node -> bridge_node: "外部主体の情報" { class: flow_actor }
-event_node -> bridge_node: "起点のイベント" { class: event_flow }
-bridge_node -> transaction_store: "情報（出たグループの色）" { class: flow_bridge }
-master_store -> migration_node: "データストアから読む" { class: read_flow }
+actor_node -> bridge_node: "1. ⚡ 起点イベント" { class: event_flow }
+master_store -> bridge_node: "データストアから読む" { class: read_flow }
+master_store <- bridge_node: "基準情報の見直し" { class: review_flow }
+bridge_node -> transaction_store: "プロセスの情報" { class: flow_bridge }
 ```
 
 <!-- prettier-ignore -->
-| 概念 | 形状・線 | class と色（塗り / 線） | 絵文字例 |
-| --- | --- | --- | --- |
-| プロセス（橋渡し） | 角丸四角形（`style.border-radius: 8`） | `process_bridge`、橙（`#fff3e0` / `#ef6c00`） | 🔁、プロセスは業務内容が伝わる絵文字 |
-| プロセス（移行） | 角丸四角形（`style.border-radius: 8`） | `process_migration`、青（`#e3f2fd` / `#1565c0`） | 📦、プロセスは業務内容が伝わる絵文字 |
-| 起点イベント | 六角形（`shape: hexagon`） | `event`、黄（`#fffde7` / `#f9a825`） | ⚡ |
-| データストア（マスタ・構成データ） | 円柱（`shape: cylinder`） | `store_master`、薄い緑（`#e8f5e9` / `#43a047`） | 📐、📅 |
-| データストア（トランザクションデータ） | 円柱（`shape: cylinder`） | `store_transaction`、中間の緑（`#c8e6c9` / `#2e7d32`） | 📒、📄 |
-| 外部主体 | 四角形（`shape: rectangle`） | `actor`、グレー（`#f5f7fa` / `#607d8b`） | 🏪、☁️、🧑‍💼 |
-| 情報の流れ | ラベル付きの線（太さ 2） | 出たグループの `flow_<group>`、外部主体からは `flow_actor`（`#607d8b`） | — |
-| データストアから読む線 | データストアからプロセスへ向かう、ラベル付きの細線（太さ 1） | `read_flow`（`#78909c`） | — |
-| 起点イベントの線 | プロセスグループ別で起動するプロセスへの点線（太さ 2）。名前の先頭に番号と ⚡ | `event_flow`（`#f9a825`） | ⚡ |
+| 概念 | 形状・線 | class と色（塗り / 線） | 使う図 | 絵文字例 |
+| --- | --- | --- | --- | --- |
+| プロセス（橋渡し） | 角丸四角形 | `process_bridge`、橙（`#fff3e0` / `#ef6c00`） | 両方 | 🔁。個々のプロセスは業務内容が伝わる絵文字 |
+| データストア（マスタ・構成データ） | 円柱 | `store_master`、薄い緑（`#e8f5e9` / `#43a047`） | 両方 | 📐、📅 |
+| データストア（トランザクションデータ） | 円柱 | `store_transaction`、中間の緑（`#c8e6c9` / `#2e7d32`） | 両方 | 📒、📄 |
+| 外部主体 | 四角形 | `actor`、グレー（`#f5f7fa` / `#607d8b`） | 両方 | 🏪、☁️、🧑‍💼 |
+| プロセスから出る情報の線 | 太さ 2 の実線 | `flow_bridge`、橙（`#ef6c00`） | 両方 | — |
+| 外部主体から出る情報の線 | 太さ 2 の実線 | `flow_actor`、グレー（`#607d8b`） | 両方 | — |
+| データストアから読む線 | 太さ 1 の実線 | `read_flow`、薄いグレー（`#78909c`） | 両方 | — |
+| 基準情報の見直しの線 | 太さ 2 の点線 | `review_flow`、橙（`#ef6c00`） | 両方 | — |
+| 起点イベントの線 | 太さ 2 の点線 | `event_flow`、黄（`#f9a825`） | プロセスグループ別 | ⚡ |
+
+業務のまとまりの囲み・物理保管・物の流れの線は、本プロダクトの図で使わない。
 
 ## 8. 未決事項
 
-| 論点                                                                                    | 影響                                                                                  |
-| --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| _UNDECIDED_: 取り込み状態の定義と遷移。正本にする STSD（`stsd-closing-import`）は未作成 | 橋渡しの CDFD の「状態遷移の参照」の参照先。領域の分割と本書の図は変わらない          |
-| _UNDECIDED_: 免税事業者の取引に付ける税区分                                             | 勘定科目対応表の税区分の値と、橋渡しの 1 月分の開始。領域の分割と本書の図は変わらない |
+どちらも領域の分割と本書の図を変えない。2027 年 1 月分の取り込みの前までに決める。
+
+| 論点                                                                          | 影響                                                                                           |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| _UNDECIDED_: 取り込み状態の定義と遷移。`stsd-closing-import` は未作成である   | 橋渡しの CDFD の「状態遷移の参照」。作るまで、締めの状態は取り込み記録の照合結果の別で見分ける |
+| _UNDECIDED_: 免税事業者の取引に付ける税区分。後継の税理士が移行の準備で決める | 勘定科目対応表の税区分の値。決まるまで P-01 は仕訳を作れない                                   |
