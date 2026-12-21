@@ -1,14 +1,18 @@
 // Dashboard lines for documents whose evidence changed since they were checked (PJR-3D3D).
 import { traceStale, type TraceStaleReport } from "../trace/stale.js";
-import { sanitizeDashboardCell } from "./shared.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { dashboardTranslator } from "./messages/index.js";
+import { dashboardTableRow, sanitizeDashboardCell } from "./shared.js";
 
 /** Lines of the subsection; `report` is injectable for tests, otherwise trace stale runs. */
 export function renderTraceStaleLines(opts: {
   rootDir?: string;
   projectId: string;
   report?: TraceStaleReport;
+  locale?: OutputLocale;
 }): string[] {
-  const lines = ["### 根拠が変わった文書", ""];
+  const t = dashboardTranslator(opts.locale);
+  const lines = [`### ${t("traceStale.heading")}`, ""];
   let report = opts.report;
   if (!report) {
     if (!opts.rootDir) return [];
@@ -18,18 +22,32 @@ export function renderTraceStaleLines(opts: {
       // A project without catalog_path has no evidence to compare; the section is omitted.
       const message = error instanceof Error ? error.message : String(error);
       if (/no catalog_path/u.test(message)) return [];
-      lines.push(`- 取得できなかった: \`${sanitizeDashboardCell(message).replace(/`/gu, "'")}\``);
+      lines.push(
+        `- ${t("traceStale.unavailable")}: \`${sanitizeDashboardCell(message).replace(/`/gu, "'")}\``,
+      );
       lines.push("");
       return lines;
     }
   }
-  lines.push(
-    `- 件数: 根拠が変わった ${report.stale.length}、照らした ${report.checked}、記録なし ${report.noBaseline.length}、比べられない ${report.unavailable.length}`,
-    `- 確かめ方: \`specdojo trace stale --project ${opts.projectId}\`。毎晩の一覧は \`execution/reports/trace-stale/\` の朝報告に出る`,
-    "",
-  );
+  const counts = t("traceStale.counts", {
+    stale: report.stale.length,
+    checked: report.checked,
+    noBaseline: report.noBaseline.length,
+    unavailable: report.unavailable.length,
+  });
+  const howToCheck = t("traceStale.howToCheck", {
+    command: `specdojo trace stale --project ${opts.projectId}`,
+  });
+  lines.push(`- ${counts}`, `- ${howToCheck}`, "");
   if (report.stale.length === 0) return lines;
-  lines.push("| 成果物 | 記録の時刻 | 手段 | 変わった根拠 |");
+  lines.push(
+    dashboardTableRow([
+      t("column.deliverable"),
+      t("column.recordedAt"),
+      t("column.method"),
+      t("column.changedEvidence"),
+    ]),
+  );
   lines.push("| --- | --- | --- | ---: |");
   for (const document of report.stale) {
     lines.push(

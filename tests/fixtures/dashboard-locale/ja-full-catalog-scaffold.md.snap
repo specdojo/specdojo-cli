@@ -1,0 +1,11 @@
+# 成果物カタログ作成の準備
+
+- project_id: `test`
+- targets: `2`
+
+既存 strategy の scope、epic の domains、互換用 `tml-index.yaml` の順で対象を解決し、`dct-<domain>.yaml` が未作成のものを列挙します。
+
+| track | domain | 生成先 | 実行コマンド |
+| --- | --- | --- | --- |
+| `demo` | `missing` | `<root>/catalog/dct-missing.yaml` | `specdojo catalog scaffold --domain missing` |
+| `later` | `missing-too` | `<root>/catalog/dct-missing-too.yaml` | `specdojo catalog scaffold --domain missing-too` |

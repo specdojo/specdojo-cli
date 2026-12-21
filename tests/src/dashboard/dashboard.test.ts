@@ -255,8 +255,8 @@ describe("daily briefing", () => {
     );
 
     expect(rows.map((row) => [row.day, row.scheduledFor, row.result])).toEqual([
-      ["昨日", "2026-09-18T20:00:00.000Z", "success"],
-      ["本日", "2026-09-19T20:00:00.000Z", "未実行"],
+      ["yesterday", "2026-09-18T20:00:00.000Z", "success"],
+      ["today", "2026-09-19T20:00:00.000Z", "not-run"],
     ]);
   });
 
@@ -275,8 +275,8 @@ describe("daily briefing", () => {
     );
 
     expect(rows.map((row) => [row.scheduledFor, row.result])).toEqual([
-      ["2026-09-19T21:00:00.000Z", "未実行"],
-      ["2026-09-20T09:00:00.000Z", "予定"],
+      ["2026-09-19T21:00:00.000Z", "not-run"],
+      ["2026-09-20T09:00:00.000Z", "scheduled"],
     ]);
   });
 

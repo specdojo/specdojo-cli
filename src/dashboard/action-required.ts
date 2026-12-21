@@ -31,6 +31,7 @@ import { type ScheduleNode } from "../shared/schedule-index.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { load } from "../shared/yaml.js";
 import type { DashboardPaths } from "./dashboard.js";
+import { dashboardTranslator } from "./messages/index.js";
 import { sanitizeDashboardCell } from "./shared.js";
 
 const EXECUTABLE_REGISTER_TYPES = new Set(["todo", "issue", "change-request", "question", "risk"]);
@@ -273,6 +274,7 @@ export function aggregateActionRequired(
   views: RegisterItemView[],
   catalogDocMap: Map<string, string>,
 ): DashboardActionRequiredRow[] {
+  const t = dashboardTranslator(paths.locale);
   const rows: DashboardActionRequiredRow[] = [];
   const registerPath =
     paths.registerPath ?? join(paths.projectPath, "controls", "project-register");
@@ -284,7 +286,7 @@ export function aggregateActionRequired(
       id: view.id,
       link: formatTicketLink(view, paths.executionGeneratedPath),
       content: view.item.title || "-",
-      nextAction: "close の確認待ち",
+      nextAction: t("actionRequired.confirmClose"),
     });
   }
 
@@ -298,7 +300,7 @@ export function aggregateActionRequired(
       link: formatTicketLink(view, paths.executionGeneratedPath),
       content: view.item.title || "-",
       nextAction:
-        view.item.type === "decision" ? "意思決定を行い状態を更新" : "回答・判断を行い状態を更新",
+        view.item.type === "decision" ? t("actionRequired.decide") : t("actionRequired.answer"),
     });
   }
 
@@ -311,8 +313,8 @@ export function aggregateActionRequired(
       link: formatTicketLink(view, paths.executionGeneratedPath),
       content: view.item.title || "-",
       nextAction: waitReason
-        ? `待機理由を解消: ${sanitizeDashboardCell(waitReason)}`
-        : "待機理由の解消",
+        ? t("actionRequired.resolveWaitReason", { reason: sanitizeDashboardCell(waitReason) })
+        : t("actionRequired.resolveWait"),
     });
   }
 
@@ -332,8 +334,8 @@ export function aggregateActionRequired(
           if (task.execution === "human") {
             humanTaskIds.add(task.id);
             const nextAction = task.name
-              ? `${sanitizeDashboardCell(task.name)}を実施`
-              : "人手による作業を実施";
+              ? t("actionRequired.performTask", { task: sanitizeDashboardCell(task.name) })
+              : t("actionRequired.performManualWork");
             rows.push({
               kind: "human",
               id: task.id,
@@ -365,8 +367,10 @@ export function aggregateActionRequired(
           ) {
             const nextAction =
               taskState.state === "blocked"
-                ? `ブロッキング原因を解消: ${sanitizeDashboardCell(taskState.last_msg ?? "-")}`
-                : "作業の継続・完了";
+                ? t("actionRequired.resolveBlocker", {
+                    reason: sanitizeDashboardCell(taskState.last_msg ?? "-"),
+                  })
+                : t("actionRequired.continueWork");
             rows.push({
               kind: taskState.state === "blocked" ? "blocked" : "human",
               id: taskId,

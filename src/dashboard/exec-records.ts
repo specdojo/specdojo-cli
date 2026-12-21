@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { dirname, relative } from "node:path";
 import { executionRecordLink, listRunRecords } from "../exec/run-records.js";
 import { load } from "../shared/yaml.js";
-import { sanitizeDashboardCell } from "./shared.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { dashboardTranslator } from "./messages/index.js";
+import { dashboardTableRow, sanitizeDashboardCell } from "./shared.js";
 
 export const EXEC_RECORDS_FILE = "exec-records.md";
 
@@ -85,24 +87,31 @@ function execRecordLink(dir: "plans" | "results", file: string | undefined, labe
     : "-";
 }
 
-export function buildExecRecordsMarkdown(projectId: string, rows: ExecRecordRow[]): string {
+export function buildExecRecordsMarkdown(
+  projectId: string,
+  rows: ExecRecordRow[],
+  locale?: OutputLocale,
+): string {
+  const t = dashboardTranslator(locale);
   const lines: string[] = [
-    "# 実行記録一覧",
+    `# ${t("execRecords.title")}`,
     "",
     `- project_id: \`${projectId}\``,
-    `- 再生成: \`specdojo dashboard build --project ${projectId}\``,
+    `- ${t("common.regenerate")}: \`specdojo dashboard build --project ${projectId}\``,
     "",
-    "> このページは `specdojo dashboard build` が生成した派生ビューです。正本は `execution/runs/`配下の plan / result であり、このページを手編集しても次回のビルドで失われます。実行記録はサイドバーに載せないため、このページから辿ります。",
+    `> ${t("execRecords.banner", { command: "specdojo dashboard build" })}`,
     "",
   ];
 
   if (rows.length === 0) {
-    lines.push("- 実行記録はまだありません。");
+    lines.push(`- ${t("execRecords.none")}`);
     return lines.join("\n");
   }
 
-  lines.push(`- 件数: ${rows.length}`, "");
-  lines.push("| 開始日時 | task | mode | status | plan | result |");
+  lines.push(`- ${t("common.count")}: ${rows.length}`, "");
+  lines.push(
+    dashboardTableRow([t("column.startedAt"), "task", "mode", "status", "plan", "result"]),
+  );
   lines.push("| --- | --- | --- | --- | --- | --- |");
   for (const row of rows) {
     const task = row.taskId ? `\`${sanitizeDashboardCell(row.taskId)}\`` : "-";
