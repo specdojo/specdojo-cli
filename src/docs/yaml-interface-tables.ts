@@ -1,3 +1,4 @@
+import type { DocsTranslator } from "./messages/index.js";
 import {
   isRecord,
   properties,
@@ -10,38 +11,44 @@ import {
   type YamlRecord,
 } from "./yaml-table-shared.js";
 
-export function renderCommand(doc: YamlRecord): string {
-  const body = new TableBody();
+export function renderCommand(doc: YamlRecord, t: DocsTranslator): string {
+  const body = new TableBody(t);
   body.section(
-    "コマンド",
-    properties(doc.command, [
-      ["executable", "実行ファイル"],
-      ["subcommands", "サブコマンド"],
-      ["purpose", "目的"],
-      ["reference", "仕様の参照先"],
-      ["version_constraint", "バージョン制約"],
-      ["shell", "シェル経由"],
+    t("command.heading"),
+    properties(t, doc.command, [
+      ["executable", t("command.executable")],
+      ["subcommands", t("command.subcommands")],
+      ["purpose", t("command.purpose")],
+      ["reference", t("command.reference")],
+      ["version_constraint", t("command.versionConstraint")],
+      ["shell", t("command.shell")],
     ]),
   );
   if (Array.isArray(doc.arguments))
     body.section(
-      "引数",
+      t("command.argumentsHeading"),
       recordTable(records(doc.arguments), [
-        ["name", "名称"],
-        ["kind", "種別"],
-        ["position", "位置"],
-        ["required", "必須"],
-        ["value_type", "値の型"],
-        ["value_source", "値の供給元"],
-        ["description", "説明"],
-        ["example", "例"],
+        ["name", t("column.name")],
+        ["kind", t("column.kind")],
+        ["position", t("command.position")],
+        ["required", t("command.required")],
+        ["value_type", t("command.valueType")],
+        ["value_source", t("command.valueSource")],
+        ["description", t("column.description")],
+        ["example", t("column.example")],
       ]),
     );
   const streams = isRecord(doc.streams) ? doc.streams : {};
   body.section(
-    "標準入出力",
+    t("command.streamsHeading"),
     table(
-      ["ストリーム", "モード", "形式", "文字コード", "契約"],
+      [
+        t("command.stream"),
+        t("command.mode"),
+        t("column.format"),
+        t("column.encoding"),
+        t("column.contract"),
+      ],
       Object.entries(streams).map(([name, stream]) => {
         const item = isRecord(stream) ? stream : {};
         return [name, ...[item.mode, item.format, item.encoding, item.description].map(valueText)];
@@ -50,104 +57,107 @@ export function renderCommand(doc: YamlRecord): string {
   );
   const files = isRecord(doc.files) ? doc.files : {};
   for (const [key, title] of [
-    ["inputs", "入力ファイル"],
-    ["outputs", "出力ファイル"],
+    ["inputs", t("command.inputFilesHeading")],
+    ["outputs", t("command.outputFilesHeading")],
   ]) {
     if (Array.isArray(files[key]))
       body.section(
         title,
         recordTable(records(files[key]), [
-          ["path", "パス"],
-          ["format", "形式"],
-          ["encoding", "文字コード"],
-          ["description", "契約"],
+          ["path", t("column.path")],
+          ["format", t("column.format")],
+          ["encoding", t("column.encoding")],
+          ["description", t("column.contract")],
         ]),
       );
   }
   body.section(
-    "終了コード",
+    t("command.exitCodesHeading"),
     recordTable(records(doc.exit_codes), [
-      ["code", "コード"],
-      ["meaning", "意味・判定条件"],
-      ["category", "分類"],
-      ["retryable", "再試行可否"],
+      ["code", t("command.exitCode")],
+      ["meaning", t("command.exitCodeMeaning")],
+      ["category", t("column.category")],
+      ["retryable", t("command.retryable")],
     ]),
   );
   for (const [key, title] of [
-    ["authentication", "認証"],
-    ["execution", "実行制御"],
-    ["error_handling", "異常時の扱い"],
+    ["authentication", t("command.authenticationHeading")],
+    ["execution", t("command.executionHeading")],
+    ["error_handling", t("command.errorHandlingHeading")],
   ])
-    body.section(title, properties(doc[key]));
-  body.section("副作用", table(["内容"], [[valueText(doc.side_effects)]]));
+    body.section(title, properties(t, doc[key]));
+  body.section(
+    t("command.sideEffectsHeading"),
+    table([t("column.content")], [[valueText(doc.side_effects)]]),
+  );
   return body.render();
 }
 
 // IFX-FILE には専用 schema がないため、ifx-file-rulebook と正本の契約単位に沿って示す。
-export function renderFileInterface(doc: YamlRecord): string {
-  const body = new TableBody();
+export function renderFileInterface(doc: YamlRecord, t: DocsTranslator): string {
+  const body = new TableBody(t);
   body.section(
-    "連携の概要",
-    properties(doc, [
-      ["source", "連携元"],
-      ["target", "連携先"],
-      ["direction", "向き"],
-      ["format", "形式"],
-      ["timing", "タイミング"],
+    t("file.overviewHeading"),
+    properties(t, doc, [
+      ["source", t("column.source")],
+      ["target", t("column.target")],
+      ["direction", t("column.direction")],
+      ["format", t("column.format")],
+      ["timing", t("column.timing")],
     ]),
   );
   body.section(
-    "受け渡すファイル",
+    t("file.filesHeading"),
     recordTable(records(doc.files), [
-      ["name", "名称"],
-      ["location", "配置"],
-      ["description", "説明"],
-      ["writer", "書き手"],
-      ["reader", "読み手"],
-      ["format", "形式"],
+      ["name", t("column.name")],
+      ["location", t("file.location")],
+      ["description", t("column.description")],
+      ["writer", t("file.writer")],
+      ["reader", t("file.reader")],
+      ["format", t("column.format")],
     ]),
   );
   for (const file of records(doc.files)) {
     body.section(
-      `ファイル契約: ${code(String(file.name))}`,
-      properties(file, [
-        ["naming_rule", "命名規則"],
-        ["encoding", "文字コード"],
-        ["schema_ref", "正本の型"],
-        ["required_fields", "必須項目"],
+      t("file.contractHeading", { file: code(String(file.name)) }),
+      properties(t, file, [
+        ["naming_rule", t("file.namingRule")],
+        ["encoding", t("column.encoding")],
+        ["schema_ref", t("file.schemaRef")],
+        ["required_fields", t("file.requiredFields")],
       ]),
     );
   }
   for (const [key, title] of [
-    ["transport", "配送・書き込み"],
-    ["schema", "データ契約"],
-    ["error_handling", "異常時の扱い"],
+    ["transport", t("file.transportHeading")],
+    ["schema", t("file.schemaHeading")],
+    ["error_handling", t("file.errorHandlingHeading")],
   ])
-    body.section(title, properties(doc[key]));
+    body.section(title, properties(t, doc[key]));
   const verification = isRecord(doc.verification) ? doc.verification : {};
   body.section(
-    "検証方法",
-    properties(verification, [
-      ["procedure", "手順"],
-      ["file_checks", "ファイルごとの確認"],
+    t("file.verificationHeading"),
+    properties(t, verification, [
+      ["procedure", t("file.procedure")],
+      ["file_checks", t("file.fileChecks")],
     ]),
   );
   body.section(
-    "検証ケース",
+    t("file.casesHeading"),
     recordTable(records(verification.cases), [
-      ["id", "ケース ID"],
-      ["viewpoint", "観点"],
-      ["expected", "期待結果"],
+      ["id", t("file.caseId")],
+      ["viewpoint", t("column.viewpoint")],
+      ["expected", t("file.expected")],
     ]),
   );
   body.section(
-    "未決事項",
+    t("file.openDecisionsHeading"),
     recordTable(records(doc.open_decisions), [
-      ["id", "ID"],
-      ["topic", "論点"],
-      ["impact", "影響"],
-      ["owner", "担当"],
-      ["next_action", "次の対応"],
+      ["id", t("column.id")],
+      ["topic", t("file.topic")],
+      ["impact", t("file.impact")],
+      ["owner", t("column.owner")],
+      ["next_action", t("file.nextAction")],
     ]),
   );
   return body.render();

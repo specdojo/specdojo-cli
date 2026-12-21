@@ -14,6 +14,8 @@ import type {
   DctSection,
   DctTemplateDoc,
 } from "../../../src/catalog/types.js";
+import { catalogRenderText } from "../../../src/docs/catalog-text.js";
+import { docsTranslator } from "../../../src/docs/messages/index.js";
 
 function makeDoc(overrides: Partial<DctDoc> = {}): DctDoc {
   return {
@@ -98,7 +100,7 @@ describe("isDctTemplateCatalog", () => {
 
 describe("renderCatalogTemplateBody", () => {
   it("成果物表と完了条件を描画し、YAML コードブロックを含まない", () => {
-    const body = renderCatalogTemplateBody(makeTemplateDoc());
+    const body = renderCatalogTemplateBody(makeTemplateDoc(), catalogRenderText(docsTranslator()));
 
     expect(body).toContain("## 1. C4");
     expect(body).toContain("| local-id | 成果物名 | 種別 | 根拠 | 概要 |");
@@ -108,7 +110,7 @@ describe("renderCatalogTemplateBody", () => {
   });
 
   it("frontmatter や H1 を含まず本文セクションのみ返す", () => {
-    const body = renderCatalogTemplateBody(makeTemplateDoc());
+    const body = renderCatalogTemplateBody(makeTemplateDoc(), catalogRenderText(docsTranslator()));
 
     expect(body.startsWith("## 1.")).toBe(true);
     expect(body).not.toMatch(/^---/); // frontmatter フェンスを含まない

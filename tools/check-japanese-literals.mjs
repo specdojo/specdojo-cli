@@ -9,7 +9,7 @@ const MODULE_PATH = fileURLToPath(import.meta.url);
 const DEFAULT_REPOSITORY_ROOT = path.resolve(path.dirname(MODULE_PATH), "..");
 
 // 文の表へ移し終えたパス（フォルダかファイル）。移し終えるたびに 1 行足す。
-export const MIGRATED_PATHS = ["src/dashboard", "src/trace"];
+export const MIGRATED_PATHS = ["src/dashboard", "src/docs", "src/trace"];
 
 // 対象から外すパスと理由。agent への指示の文は英語化の対象外（PJR-BRCG）で、
 // ファイルやフォルダがまるごと指示の文ならここへ書く。一部だけなら、その文か、それを含む宣言の

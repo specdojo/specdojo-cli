@@ -59,14 +59,26 @@ function formatDependsOn(deps: string[] | undefined): string {
   return deps.map((d) => `\`${d}\``).join(", ");
 }
 
-export function renderTable(deliverables: DctDeliverableItem[]): string[] {
+/** 出力の言語で変わる固定の文。 */
+export type CatalogRenderText = {
+  instanceIdPattern: string;
+  name: string;
+  kind: string;
+  basis: string;
+  overview: string;
+  location: (path: string) => string;
+  doneCriteriaOf: (deliverable: string) => string;
+};
+
+export function renderTable(deliverables: DctDeliverableItem[], text: CatalogRenderText): string[] {
   const lines: string[] = ["<!-- prettier-ignore -->"];
   const hasInstanceIdPattern = deliverables.some((item) => item.instance_id_pattern);
+  const columns = `${text.name} | ${text.kind} | ${text.basis} | ${text.overview}`;
   if (hasInstanceIdPattern) {
-    lines.push("| local-id | 実体IDパターン | 成果物名 | 種別 | 根拠 | 概要 |");
+    lines.push(`| local-id | ${text.instanceIdPattern} | ${columns} |`);
     lines.push("| --- | --- | --- | --- | --- | --- |");
   } else {
-    lines.push("| local-id | 成果物名 | 種別 | 根拠 | 概要 |");
+    lines.push(`| local-id | ${columns} |`);
     lines.push("| --- | --- | --- | --- | --- |");
   }
   for (const item of deliverables) {
@@ -84,12 +96,15 @@ export function renderTable(deliverables: DctDeliverableItem[]): string[] {
   return lines;
 }
 
-export function renderDoneCriteria(deliverables: DctDeliverableItem[]): string[] {
+export function renderDoneCriteria(
+  deliverables: DctDeliverableItem[],
+  text: CatalogRenderText,
+): string[] {
   const lines: string[] = [];
   for (const item of deliverables) {
     if (item.kind !== "work" || !item.done_criteria || item.done_criteria.length === 0) continue;
     lines.push("");
-    lines.push(`**\`${item.local_id}\`** の完了条件:`);
+    lines.push(text.doneCriteriaOf(`**\`${item.local_id}\`**`));
     lines.push("");
     for (const criterion of item.done_criteria) {
       lines.push(`- ${criterion.text}`);
@@ -103,6 +118,7 @@ export function renderSections(
   parentBase: string,
   depth: number,
   prefix: number[],
+  text: CatalogRenderText,
 ): string[] {
   const lines: string[] = [];
   const hashes = "#".repeat(depth + 1);
@@ -115,7 +131,7 @@ export function renderSections(
       // Unnamed section: output content without heading
       if (section.base_path) {
         lines.push("");
-        lines.push(`- 配置先: \`${sectionBase}\``);
+        lines.push(`- ${text.location(`\`${sectionBase}\``)}`);
       }
       if (section.note) {
         lines.push("");
@@ -123,11 +139,11 @@ export function renderSections(
       }
       if (section.deliverables && section.deliverables.length > 0) {
         lines.push("");
-        lines.push(...renderTable(section.deliverables));
-        lines.push(...renderDoneCriteria(section.deliverables));
+        lines.push(...renderTable(section.deliverables, text));
+        lines.push(...renderDoneCriteria(section.deliverables, text));
       }
       if (section.groups && section.groups.length > 0) {
-        lines.push(...renderSections(section.groups, sectionBase, depth, prefix));
+        lines.push(...renderSections(section.groups, sectionBase, depth, prefix, text));
       }
       continue;
     }
@@ -141,7 +157,7 @@ export function renderSections(
 
     if (section.base_path) {
       lines.push("");
-      lines.push(`- 配置先: \`${sectionBase}\``);
+      lines.push(`- ${text.location(`\`${sectionBase}\``)}`);
     }
 
     if (section.note) {
@@ -151,12 +167,12 @@ export function renderSections(
 
     if (section.deliverables && section.deliverables.length > 0) {
       lines.push("");
-      lines.push(...renderTable(section.deliverables));
-      lines.push(...renderDoneCriteria(section.deliverables));
+      lines.push(...renderTable(section.deliverables, text));
+      lines.push(...renderDoneCriteria(section.deliverables, text));
     }
 
     if (section.groups && section.groups.length > 0) {
-      lines.push(...renderSections(section.groups, sectionBase, depth + 1, nums));
+      lines.push(...renderSections(section.groups, sectionBase, depth + 1, nums, text));
     }
   }
 
@@ -185,7 +201,7 @@ export function isDctTemplateCatalog(
 // dct テンプレートの本文（成果物表＋完了条件）を描画する。frontmatter・H1・注記は
 // 呼び出し側（yaml-pages 表示ページ）が付与するため、ここでは本文セクションのみ返す。
 // インスタンス（buildMarkdown）と同じ renderSections を共用し、表現を一致させる。
-export function renderCatalogTemplateBody(doc: DctTemplateDoc): string {
+export function renderCatalogTemplateBody(doc: DctTemplateDoc, text: CatalogRenderText): string {
   const topBase = resolveBasePath("", doc.base_path);
-  return renderSections(doc.groups, topBase, 1, []).join("\n").trim();
+  return renderSections(doc.groups, topBase, 1, [], text).join("\n").trim();
 }

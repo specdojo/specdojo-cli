@@ -1,6 +1,8 @@
 import type { DctDoc } from "./types.js";
 import { resolveBasePath } from "./paths.js";
+import { catalogRenderText } from "../docs/catalog-text.js";
 import { buildSpecdojoFrontmatter } from "../docs/frontmatter-namespace.js";
+import { docsTranslator } from "../docs/messages/index.js";
 import {
   isRecord,
   isDctTemplateCatalog,
@@ -37,7 +39,8 @@ export function buildMarkdown(doc: DctDoc): string {
   lines.push(`- ドメイン: \`${doc.domain}\``);
 
   const topBase = resolveBasePath("", doc.base_path);
-  lines.push(...renderSections(doc.groups, topBase, 1, []));
+  // catalog build の見出しは日本語の固定の文のままなので、表も日本語にそろえる。
+  lines.push(...renderSections(doc.groups, topBase, 1, [], catalogRenderText(docsTranslator())));
   lines.push("");
 
   return lines.join("\n");
