@@ -16,6 +16,11 @@ import {
   resolveSyncBranchTargets,
 } from "../../shared/register-branch.js";
 import { gitOutput, gitResult, repoRelative, worktreeStatusPaths } from "../../shared/git.js";
+import {
+  CommitRollback,
+  gitOutputWithHookFailure,
+  rollBackFailedCommit,
+} from "../../shared/commit-rollback.js";
 import { ensureSyncWorktreeRegisterIndexes } from "../../register/sync-worktree-index.js";
 import { stabilizeCommitTargets } from "../worktree-ops.js";
 
@@ -67,19 +72,33 @@ export async function publishRegisterTicket(
       rmSync(scratch, { recursive: true, force: true });
     }
     if (merged !== current) {
-      writeFileSync(destination, merged, "utf8");
-      ensureSyncWorktreeRegisterIndexes(worktree);
-      gitOutput(worktree, ["add", "--", path]);
-      gitOutput(worktree, [
-        "commit",
-        "-m",
-        `exec(register): publish response for ${basename(path)}`,
-        "--",
-        path,
-      ]);
-      stabilizeCommitTargets(worktree, () =>
-        worktreeStatusPaths(worktree).filter((changed) => changed === path),
-      );
+      // The edit stays in the source worktree, so a failed commit is undone here; otherwise it
+      // would stop every later register write and run (PJR-HPF7).
+      const rollback = new CommitRollback(worktree);
+      rollback.capture([path]);
+      try {
+        writeFileSync(destination, merged, "utf8");
+        ensureSyncWorktreeRegisterIndexes(worktree);
+        gitOutput(worktree, ["add", "--", path]);
+        rollback.beforeCommit();
+        gitOutputWithHookFailure(worktree, [
+          "commit",
+          "-m",
+          `exec(register): publish response for ${basename(path)}`,
+          "--",
+          path,
+        ]);
+        rollback.afterCommit();
+        stabilizeCommitTargets(worktree, () =>
+          worktreeStatusPaths(worktree).filter((changed) => changed === path),
+        );
+      } catch (error) {
+        throw rollBackFailedCommit(
+          rollback,
+          `Register commit failed for the response in ${path}`,
+          error,
+        );
+      }
     }
     pushRegisterBranch(target, worktree);
   });

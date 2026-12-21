@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import {
   chmodSync,
   cpSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -148,7 +149,7 @@ describe("register --commit", () => {
   );
 
   it.each(["SIGINT", "SIGTERM", "SIGHUP"])(
-    "%s で中断しても自分の新規ファイルの stage を戻し、既存の index と本文を残す",
+    "%s で中断しても自分の新規ファイルを消し、既存の index と利用者の変更を残す",
     async (signal) => {
       vi.spyOn(process.stdout, "write").mockReturnValue(true);
       root = await createRepository();
@@ -186,8 +187,7 @@ await program.parseAsync(["register", "add", "--type", "todo", "--title", "Inter
         `${REGISTER_REL}/pjr-cd34-interrupt.md`,
         `${REGISTER_REL}/events/pjr-cd34.yaml`,
       ]) {
-        expect(git(root, "status", "--porcelain", "--", path)).toBe(`?? ${path}`);
-        expect(readFileSync(join(root, path), "utf8")).toContain("Interrupted");
+        expect(existsSync(join(root, path))).toBe(false);
       }
     },
   );
@@ -259,7 +259,7 @@ await program.parseAsync(["register", "add", "--type", "todo", "--title", "Inter
   );
 
   it.each(["pre-commit", "commit-msg"])(
-    "%s が失敗してもコマンドの stage だけを戻し、本文と既存の index を残す",
+    "%s が失敗したらコマンドの変更だけを戻し、利用者の先の編集と index を残す",
     async (hook) => {
       vi.spyOn(process.stdout, "write").mockReturnValue(true);
       const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
@@ -278,17 +278,24 @@ await program.parseAsync(["register", "add", "--type", "todo", "--title", "Inter
       expect(process.exitCode).toBe(1);
       expect(stderr.mock.calls.flat().join("")).toContain("intentional hook failure");
       expect(stderr.mock.calls.flat().join("")).toContain(
-        "The register changes were written but not committed:",
+        "The register changes were rolled back; nothing was committed.",
       );
       expect(git(root, "rev-parse", "HEAD")).toBe(headBefore);
       expect(git(root, "diff", "--cached", "--binary")).toBe(stagedBefore);
       expect(readFileSync(join(root, "notes.md"), "utf8")).toBe("unstaged by user\n");
       expect(
         readFileSync(join(root, REGISTER_REL, "pjr-ab12-lifecycle-commit.md"), "utf8"),
-      ).toContain("owner: DEV");
-      expect(readFileSync(join(root, REGISTER_REL, "events/pjr-ab12.yaml"), "utf8")).toContain(
-        "DEV",
+      ).not.toContain("owner: DEV");
+      expect(git(root, "status", "--porcelain", "--", REGISTER_REL)).toBe("");
+      // 原因を直せば、同じコマンドがそのまま通る。
+      rmSync(hookPath);
+      process.exitCode = undefined;
+      await runRegister(["update", "--id", "PJR-AB12", "--owner", "DEV", "--commit"]);
+      expect(process.exitCode).toBeUndefined();
+      expect(git(root, "show", `HEAD:${REGISTER_REL}/pjr-ab12-lifecycle-commit.md`)).toContain(
+        "owner: DEV",
       );
+      expect(git(root, "diff", "--cached", "--binary")).toBe(stagedBefore);
     },
   );
 
@@ -312,7 +319,7 @@ await program.parseAsync(["register", "add", "--type", "todo", "--title", "Inter
     // stdout 由来の失敗理由がエラー（stderr 出力）に含まれること。
     expect(stderr.mock.calls.flat().join("")).toContain("body-max-line-length");
     expect(stderr.mock.calls.flat().join("")).toContain(
-      "The register changes were written but not committed:",
+      "The register changes were rolled back; nothing was committed.",
     );
     // 元の stage と作業ツリーは壊れないこと。
     expect(git(root, "rev-parse", "HEAD")).toBe(headBefore);
@@ -358,22 +365,43 @@ await program.parseAsync(["register", "add", "--type", "todo", "--title", "Inter
       await runRegister(["update", "--id", "PJR-AB12", "--owner", "DEV", "--commit"]);
 
       expect(process.exitCode).toBe(rejectAmend ? 1 : undefined);
+      if (rejectAmend) {
+        // 途中の commit も取り消し、記帳の前の状態へ戻す（PJR-HPF7）。
+        expect(git(root, "rev-list", "--count", "HEAD")).toBe("1");
+        expect(git(root, "status", "--porcelain", "--", REGISTER_REL)).toBe("");
+        expect(git(root, "diff", "--cached", "--binary")).toBe(stagedBefore);
+        return;
+      }
       expect(git(root, "rev-list", "--count", "HEAD")).toBe("2");
       expect(git(root, "show", "--name-only", "--format=", "HEAD").split("\n").sort()).toEqual([
         `${REGISTER_REL}/events/pjr-ab12.yaml`,
         `${REGISTER_REL}/pjr-ab12-lifecycle-commit.md`,
       ]);
       expect(git(root, "diff", "--cached", "--binary")).toBe(stagedBefore);
-      expect(
-        git(root, "show", `HEAD:${REGISTER_REL}/pjr-ab12-lifecycle-commit.md`).includes(
-          "Hook formatted.",
-        ),
-      ).toBe(!rejectAmend);
+      expect(git(root, "show", `HEAD:${REGISTER_REL}/pjr-ab12-lifecycle-commit.md`)).toContain(
+        "Hook formatted.",
+      );
       expect(
         readFileSync(join(root, REGISTER_REL, "pjr-ab12-lifecycle-commit.md"), "utf8"),
       ).toContain("Hook formatted.");
     },
   );
+
+  it("対象の個票に利用者の編集があるときは、ファイルと直し方を示して書かずに止まる", async () => {
+    vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    root = await createRepository();
+    const ticket = `${REGISTER_REL}/pjr-ab12-lifecycle-commit.md`;
+    const edited = `${readFileSync(join(root, ticket), "utf8")}\n利用者の編集\n`;
+    writeFileSync(join(root, ticket), edited, "utf8");
+
+    await runRegister(["update", "--id", "PJR-AB12", "--owner", "DEV", "--commit"]);
+
+    expect(process.exitCode).toBe(1);
+    expect(stderr.mock.calls.flat().join("")).toContain(ticket);
+    expect(stderr.mock.calls.flat().join("")).toContain("Commit or discard these changes");
+    expect(readFileSync(join(root, ticket), "utf8")).toBe(edited);
+  });
 
   it("-m を 2 つ付けると件名と複数行の本文を段落にして、個票と event だけを commit する", async () => {
     vi.spyOn(process.stdout, "write").mockReturnValue(true);

@@ -11,8 +11,12 @@ export interface ReleasePackageDefinition {
   workflowFile: string;
   workflowName: string;
   required: boolean;
+  /** 承認の順番。小さい組が npm の latest に反映されてから次の組を承認する。 */
+  approvalGroup: number;
 }
 
+export const NPM_CLI_ARGS: readonly string[];
+export const MAX_TAGS_PER_PUSH: number;
 export const RELEASE_PACKAGES: readonly ReleasePackageDefinition[];
 
 export interface ParsedArgs {
@@ -85,6 +89,14 @@ export interface PublishDeps {
   readFile?: (filePath: string) => string;
   fileExists?: (filePath: string) => boolean;
   confirm?: (message: string) => Promise<boolean>;
+  /** 端末の入出力をつないで起動する（npm の login と承認）。 */
+  runInteractive?: (
+    command: string,
+    args: string[],
+    options?: { cwd?: string },
+  ) => { status: number };
+  /** 標準入出力が端末か。端末でなければ承認を起動せず、コマンドを表示して待つ。 */
+  isInteractive?: () => boolean;
   sleep?: (ms: number) => Promise<void>;
   log?: (message: string) => void;
   warn?: (message: string) => void;
@@ -130,6 +142,10 @@ export function resolveReleasePackages(input: {
   mergeCommit?: string | null;
   targetVersion: string;
 }): ResolvedReleasePackage[];
+export function groupByApprovalOrder<T extends { approvalGroup: number }>(
+  packages: readonly T[],
+): T[][];
+export function chunkTags(tags: readonly string[]): string[][];
 export function isNonBlockingCheck(check: PrCheck): boolean;
 export function evaluatePrChecks(checks: PrCheck[]): PrChecksEvaluation;
 /** gh pr view --json statusCheckRollup の要素を PrCheck の形にする（gh 2.46 でも使える）。 */

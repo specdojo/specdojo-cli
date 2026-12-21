@@ -3,8 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import {
   classifyWorktreeChanges,
   checksFromStatusRollup,
+  chunkTags,
   evaluatePrChecks,
   extractStageId,
+  groupByApprovalOrder,
   isNonBlockingCheck,
   main,
   parseArgs,
@@ -46,6 +48,7 @@ function makeReadFile(versions: {
   specdojo?: string;
   docsSite?: string;
   docsLint?: string;
+  update?: string;
 }): (filePath: string) => string {
   const map: Record<string, string> = {
     ".specdojo/specdojo.config.json": JSON.stringify({
@@ -62,6 +65,10 @@ function makeReadFile(versions: {
     "packages/docs-lint/package.json": JSON.stringify({
       name: "@specdojo/docs-lint",
       version: versions.docsLint ?? "0.7.0",
+    }),
+    "packages/update/package.json": JSON.stringify({
+      name: "@specdojo/update",
+      version: versions.update ?? "0.1.1",
     }),
   };
   return (filePath: string) => {
@@ -189,6 +196,7 @@ describe("tools/release/publish.mjs pure helpers", () => {
       ["v0.13.0", "aaaaaaa"],
       ["docs-site-v0.9.0", "aaaaaaa"],
       ["docs-lint-v0.6.0", "aaaaaaa"],
+      ["update-v0.1.1", "aaaaaaa"],
     ]);
 
     const preMerge = resolveReleasePackages({
@@ -196,6 +204,7 @@ describe("tools/release/publish.mjs pure helpers", () => {
         specdojo: "0.14.0",
         "@specdojo/docs-site": "0.9.0",
         "@specdojo/docs-lint": "0.7.0",
+        "@specdojo/update": "0.1.1",
       },
       remoteTags,
       mergeCommit: null,
@@ -205,6 +214,7 @@ describe("tools/release/publish.mjs pure helpers", () => {
     expect(
       preMerge.map((p) => ({ name: p.name, include: p.include, tagState: p.tagState })),
     ).toEqual([
+      { name: "@specdojo/update", include: false, tagState: "at-other-commit" },
       { name: "specdojo", include: true, tagState: "missing" },
       { name: "@specdojo/docs-site", include: false, tagState: "at-other-commit" },
       { name: "@specdojo/docs-lint", include: true, tagState: "missing" },
@@ -219,6 +229,7 @@ describe("tools/release/publish.mjs pure helpers", () => {
         specdojo: "0.14.0",
         "@specdojo/docs-site": "0.9.0",
         "@specdojo/docs-lint": "0.7.0",
+        "@specdojo/update": "0.1.1",
       },
       remoteTags: resumedTags,
       mergeCommit: "bbbbbbb",
@@ -228,6 +239,7 @@ describe("tools/release/publish.mjs pure helpers", () => {
     expect(
       resumed.map((p) => ({ name: p.name, include: p.include, tagState: p.tagState })),
     ).toEqual([
+      { name: "@specdojo/update", include: false, tagState: "at-other-commit" },
       { name: "specdojo", include: true, tagState: "at-merge-commit" },
       { name: "@specdojo/docs-site", include: false, tagState: "at-other-commit" },
       { name: "@specdojo/docs-lint", include: true, tagState: "at-merge-commit" },
@@ -239,6 +251,7 @@ describe("tools/release/publish.mjs pure helpers", () => {
           specdojo: "0.13.0",
           "@specdojo/docs-site": "0.9.0",
           "@specdojo/docs-lint": "0.6.0",
+          "@specdojo/update": "0.1.1",
         },
         remoteTags,
         targetVersion: "0.14.0",
@@ -251,6 +264,7 @@ describe("tools/release/publish.mjs pure helpers", () => {
           specdojo: "0.13.0",
           "@specdojo/docs-site": "0.9.0",
           "@specdojo/docs-lint": "0.6.0",
+          "@specdojo/update": "0.1.1",
         },
         remoteTags,
         mergeCommit: "ccccccc",
@@ -404,6 +418,7 @@ describe("tools/release/publish.mjs orchestration", () => {
             "1111111\trefs/tags/v0.13.0",
             "1111111\trefs/tags/docs-site-v0.9.0",
             "1111111\trefs/tags/docs-lint-v0.6.0",
+            "1111111\trefs/tags/update-v0.1.1",
           ].join("\n"),
           stderr: "",
         };
@@ -487,11 +502,11 @@ describe("tools/release/publish.mjs orchestration", () => {
       }
       if (key === "npm view specdojo dist-tags.latest") {
         npmSpecdojoPoll += 1;
-        return { status: 0, stdout: npmSpecdojoPoll >= 2 ? "0.14.0\n" : "0.13.0\n", stderr: "" };
+        return { status: 0, stdout: npmSpecdojoPoll >= 3 ? "0.14.0\n" : "0.13.0\n", stderr: "" };
       }
       if (key === "npm view @specdojo/docs-lint dist-tags.latest") {
         npmDocsLintPoll += 1;
-        return { status: 0, stdout: npmDocsLintPoll >= 2 ? "0.7.0\n" : "0.6.0\n", stderr: "" };
+        return { status: 0, stdout: npmDocsLintPoll >= 3 ? "0.7.0\n" : "0.6.0\n", stderr: "" };
       }
       if (command === "gh" && args[0] === "run" && args[1] === "list") {
         const wf = args[args.indexOf("--workflow") + 1];
@@ -570,6 +585,7 @@ describe("tools/release/publish.mjs orchestration", () => {
         execCommand,
         readFile: makeReadFile({ specdojo: "0.14.0", docsSite: "0.9.0", docsLint: "0.7.0" }),
         fileExists: () => true,
+        isInteractive: () => false,
         sleep: async () => {},
         log: (msg) => logs.push(msg),
         warn: (msg) => logs.push(msg),
@@ -581,7 +597,10 @@ describe("tools/release/publish.mjs orchestration", () => {
     expect(result.prNumber).toBe(51);
     expect(result.mergeCommit).toBe("9999999");
     expect(result.targetPackages.map((p) => p.tag)).toEqual(["v0.14.0", "docs-lint-v0.7.0"]);
-    expect(result.skippedPackages.map((p) => p.name)).toEqual(["@specdojo/docs-site"]);
+    expect(result.skippedPackages.map((p) => p.name)).toEqual([
+      "@specdojo/update",
+      "@specdojo/docs-site",
+    ]);
     expect(result.stageIds).toEqual({
       specdojo: "stage-specdojo-0140",
       "@specdojo/docs-lint": "stage-docslint-070",
@@ -612,7 +631,8 @@ describe("tools/release/publish.mjs orchestration", () => {
       if (key === "git ls-remote --tags origin") {
         return {
           status: 0,
-          stdout: "1111111\trefs/tags/docs-site-v0.9.0\n1111111\trefs/tags/docs-lint-v0.6.0\n",
+          stdout:
+            "1111111\trefs/tags/docs-site-v0.9.0\n1111111\trefs/tags/docs-lint-v0.6.0\n1111111\trefs/tags/update-v0.1.1\n",
           stderr: "",
         };
       }
@@ -670,6 +690,7 @@ describe("tools/release/publish.mjs orchestration", () => {
             "8888888\trefs/tags/v0.14.0",
             "1111111\trefs/tags/docs-site-v0.9.0",
             "1111111\trefs/tags/docs-lint-v0.6.0",
+            "1111111\trefs/tags/update-v0.1.1",
           ].join("\n"),
           stderr: "",
         };
@@ -884,6 +905,286 @@ describe("tools/release/publish.mjs orchestration", () => {
     const res = await main(["--help"], { log: (msg) => logs.push(msg) });
     expect(res).toEqual({ help: true });
     expect(logs.join("\n")).toContain("tools/release/publish.mjs");
+  });
+});
+
+describe("tools/release/publish.mjs npm approval", () => {
+  const MERGE_COMMIT = "9999999";
+  const PACKAGES = {
+    "@specdojo/update": { version: "0.2.0", tag: "update-v0.2.0", workflow: "publish-update.yml" },
+    specdojo: { version: "0.20.0", tag: "v0.20.0", workflow: "publish-specdojo.yml" },
+    "@specdojo/docs-site": {
+      version: "0.10.0",
+      tag: "docs-site-v0.10.0",
+      workflow: "publish-docs-site.yml",
+    },
+    "@specdojo/docs-lint": {
+      version: "0.8.0",
+      tag: "docs-lint-v0.8.0",
+      workflow: "publish-docs-lint.yml",
+    },
+  } as const;
+  type PackageName = keyof typeof PACKAGES;
+  const NAMES = Object.keys(PACKAGES) as PackageName[];
+  const NPM_CLI = "npx -y npm@^11.15.0";
+  const stageOf = (name: PackageName) => `stage-${PACKAGES[name].tag}`;
+  const approveOf = (name: PackageName) => `${NPM_CLI} stage approve ${stageOf(name)}`;
+
+  interface ScenarioInit {
+    published?: PackageName[];
+    tagsPushed?: boolean;
+    noStageId?: boolean;
+    loggedIn?: boolean;
+    loginStatus?: number;
+    approveStatus?: number;
+    interactive?: boolean;
+  }
+
+  /** PR の merge まで済んだ状態から始める。承認した package は、2 回目の照会で latest に反映される。 */
+  function makeScenario(init: ScenarioInit = {}) {
+    const events: string[] = [];
+    const pushes: string[] = [];
+    const logs: string[] = [];
+    const published = new Set<PackageName>(init.published ?? []);
+    const pending = new Map<PackageName, number>();
+    let loggedIn = init.loggedIn ?? true;
+
+    const ok = (stdout: string): ExecCommandResult => ({ status: 0, stdout, stderr: "" });
+    const runOf = (databaseId: number, headBranch: string) => ({
+      databaseId,
+      status: "completed",
+      conclusion: "success",
+      headBranch,
+      headSha: MERGE_COMMIT,
+      url: `https://example/runs/${databaseId}`,
+    });
+
+    const execCommand = (command: string, args: string[]): ExecCommandResult => {
+      const key = `${command} ${args.join(" ")}`;
+      if (key === "git rev-parse --abbrev-ref HEAD") return ok("develop\n");
+      if (key.startsWith("git status")) return ok("");
+      if (key.startsWith("git ls-remote")) {
+        if (init.tagsPushed === false) return ok("");
+        return ok(
+          NAMES.map((name) => `${MERGE_COMMIT}\trefs/tags/${PACKAGES[name].tag}`).join("\n"),
+        );
+      }
+      if (key.startsWith("git rev-parse --verify")) return { status: 1, stdout: "", stderr: "" };
+      if (key.startsWith("git fetch") || key.startsWith("git tag")) return ok("");
+      if (key.startsWith("git push")) {
+        pushes.push(key);
+        return ok("");
+      }
+      if (key.startsWith("gh pr list")) {
+        return ok(
+          JSON.stringify([
+            {
+              number: 60,
+              url: "https://example/pull/60",
+              state: "MERGED",
+              title: "release: v0.20.0",
+              mergeCommit: { oid: MERGE_COMMIT },
+            },
+          ]),
+        );
+      }
+      if (command === "npm" && args[2] === "dist-tags.latest") {
+        const name = args[1] as PackageName;
+        const left = pending.get(name);
+        if (left === 0) {
+          pending.delete(name);
+          published.add(name);
+          events.push(`latest ${name}`);
+        } else if (left !== undefined) {
+          pending.set(name, left - 1);
+        }
+        return ok(published.has(name) ? `${PACKAGES[name].version}\n` : "0.0.1\n");
+      }
+      if (command === "npm") return ok("https://slsa.dev/provenance/v1\n");
+      if (key.startsWith("gh run list")) {
+        const workflow = args[args.indexOf("--workflow") + 1];
+        const index = NAMES.findIndex((name) => PACKAGES[name].workflow === workflow);
+        return ok(
+          JSON.stringify([
+            index < 0 ? runOf(99, PACKAGES.specdojo.tag) : runOf(index, PACKAGES[NAMES[index]].tag),
+          ]),
+        );
+      }
+      if (key.startsWith("gh run view")) {
+        return ok(
+          init.noStageId ? "no id\n" : `staged with id ${stageOf(NAMES[Number(args[2])])}\n`,
+        );
+      }
+      if (key === `${NPM_CLI} whoami`) {
+        return loggedIn ? ok("someone\n") : { status: 1, stdout: "", stderr: "ENEEDAUTH" };
+      }
+      throw new Error(`unexpected command: ${key}`);
+    };
+
+    const runInteractive = vi.fn((command: string, args: string[]) => {
+      const key = `${command} ${args.join(" ")}`;
+      events.push(key);
+      if (key === `${NPM_CLI} login`) {
+        const status = init.loginStatus ?? 0;
+        loggedIn = status === 0;
+        return { status };
+      }
+      const status = init.approveStatus ?? 0;
+      const name = NAMES.find((candidate) => key === approveOf(candidate));
+      if (!name) throw new Error(`unexpected interactive command: ${key}`);
+      if (status === 0) pending.set(name, 1);
+      return { status };
+    });
+
+    const deps: PublishDeps = {
+      cwd: "/repo",
+      execCommand,
+      runInteractive,
+      isInteractive: () => init.interactive ?? true,
+      readFile: makeReadFile({
+        specdojo: "0.20.0",
+        docsSite: "0.10.0",
+        docsLint: "0.8.0",
+        update: "0.2.0",
+      }),
+      sleep: async () => {},
+      log: (msg) => logs.push(msg),
+      warn: (msg) => logs.push(msg),
+      pollIntervalMs: 0,
+      maxPollAttempts: 3,
+    };
+    const publish = (extra: PublishDeps = {}, dryRun = false) =>
+      runPublish(
+        { version: "0.20.0", body: null, yes: true, dryRun, help: false },
+        { ...deps, ...extra },
+      );
+    const approvals = () => events.filter((event) => event.includes(" stage approve "));
+    return { events, pushes, logs, published, runInteractive, publish, approvals };
+  }
+
+  it("includes @specdojo/update when its tag is missing and puts it in the first group", () => {
+    const resolved = resolveReleasePackages({
+      packageVersions: Object.fromEntries(NAMES.map((name) => [name, PACKAGES[name].version])),
+      remoteTags: new Map([["update-v0.1.1", "aaaaaaa"]]),
+      targetVersion: "0.20.0",
+    });
+    expect(resolved.find((pkg) => pkg.name === "@specdojo/update")).toMatchObject({
+      include: true,
+      tag: "update-v0.2.0",
+      workflowFile: "publish-update.yml",
+    });
+    expect(groupByApprovalOrder([...resolved].reverse()).map((g) => g.map((p) => p.name))).toEqual([
+      ["@specdojo/update"],
+      ["@specdojo/docs-lint", "@specdojo/docs-site", "specdojo"],
+    ]);
+  });
+
+  it("splits the tag push so that GitHub still creates push events for four packages", async () => {
+    expect(chunkTags([])).toEqual([]);
+    const scenario = makeScenario({ tagsPushed: false });
+    await scenario.publish();
+    expect(scenario.pushes).toEqual([
+      "git push origin update-v0.2.0 v0.20.0 docs-site-v0.10.0",
+      "git push origin docs-lint-v0.8.0",
+    ]);
+  });
+
+  it("approves the others only after @specdojo/update is reflected in latest", async () => {
+    const scenario = makeScenario();
+    await scenario.publish();
+    expect(scenario.events).toEqual([
+      approveOf("@specdojo/update"),
+      "latest @specdojo/update",
+      approveOf("specdojo"),
+      approveOf("@specdojo/docs-site"),
+      approveOf("@specdojo/docs-lint"),
+      "latest specdojo",
+      "latest @specdojo/docs-site",
+      "latest @specdojo/docs-lint",
+    ]);
+  });
+
+  it("logs in once on the same terminal before the first approval", async () => {
+    const scenario = makeScenario({ loggedIn: false });
+    await scenario.publish();
+    expect(scenario.events[0]).toBe(`${NPM_CLI} login`);
+    expect(scenario.events.filter((event) => event.endsWith(" login"))).toHaveLength(1);
+    expect(scenario.approvals()).toHaveLength(4);
+  });
+
+  const fallbackCases: [string, ScenarioInit, RegExp, number][] = [
+    ["the approval fails", { approveStatus: 1 }, /exit code 1/, 4],
+    ["login fails", { loggedIn: false, loginStatus: 1 }, /login できませんでした/, 0],
+    ["it is not on a terminal", { interactive: false }, /端末ではありません/, 0],
+    ["the stage id is unknown", { noStageId: true }, /stage-id を取得できていません/, 0],
+  ];
+  it.each(fallbackCases)(
+    "shows the command and continues after an approval elsewhere when %s",
+    async (_label, init, reason, approvalCount) => {
+      const scenario = makeScenario(init);
+      // 反映を待っている package が、別の端末で承認されたことにする。
+      const sleep = async () => {
+        const waiting = scenario.logs.filter((line) => line.includes("npm 反映待ち")).at(-1) ?? "";
+        for (const name of NAMES) {
+          if (waiting.includes(`${name}@${PACKAGES[name].version}`)) scenario.published.add(name);
+        }
+      };
+      const result = await scenario.publish({ sleep });
+      expect(result.pagesRun?.databaseId).toBe(99);
+      const text = scenario.logs.join("\n");
+      expect(text).toMatch(reason);
+      expect(text).toContain(
+        init.noStageId ? `${NPM_CLI} stage approve <stage-id>` : approveOf("@specdojo/update"),
+      );
+      expect(scenario.approvals()).toHaveLength(approvalCount);
+      expect(scenario.events.filter((event) => event.endsWith(" login"))).toHaveLength(
+        init.loginStatus ? 1 : 0,
+      );
+    },
+  );
+
+  it("does not move on to specdojo while @specdojo/update is not reflected", async () => {
+    const scenario = makeScenario({ approveStatus: 1 });
+    await expect(scenario.publish()).rejects.toThrow(/未反映: @specdojo\/update@0\.2\.0）.*再開/);
+    expect(scenario.events).toEqual([approveOf("@specdojo/update")]);
+  });
+
+  it("does not approve published packages again on resume", async () => {
+    const scenario = makeScenario({ published: ["@specdojo/update"] });
+    await scenario.publish();
+    expect(scenario.approvals()).toEqual([
+      approveOf("specdojo"),
+      approveOf("@specdojo/docs-site"),
+      approveOf("@specdojo/docs-lint"),
+    ]);
+
+    scenario.runInteractive.mockClear();
+    await scenario.publish();
+    expect(scenario.runInteractive).not.toHaveBeenCalled();
+  });
+
+  it("skips a package approved elsewhere while waiting for the first group", async () => {
+    const scenario = makeScenario();
+    await scenario.publish({
+      sleep: async () => {
+        scenario.published.add("specdojo");
+      },
+    });
+    expect(scenario.approvals()).toEqual([
+      approveOf("@specdojo/update"),
+      approveOf("@specdojo/docs-site"),
+      approveOf("@specdojo/docs-lint"),
+    ]);
+  });
+
+  it("only shows the approval order in --dry-run mode", async () => {
+    const scenario = makeScenario({ loggedIn: false, tagsPushed: false });
+    await scenario.publish({}, true);
+    expect(scenario.runInteractive).not.toHaveBeenCalled();
+    expect(scenario.pushes).toEqual([]);
+    expect(scenario.logs.join("\n")).toContain(
+      "承認の順番: @specdojo/update@0.2.0 → specdojo@0.20.0, @specdojo/docs-site@0.10.0, @specdojo/docs-lint@0.8.0",
+    );
   });
 });
 

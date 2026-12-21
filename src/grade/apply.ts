@@ -64,7 +64,13 @@ import { buildEvidenceBaseline } from "../shared/evidence-baseline.js";
 import type { EvidenceBaseline } from "../shared/grade-result.js";
 import { repoResolverContextForProject } from "../shared/repo-resolver.js";
 import { findingCause, isFindingCause } from "../shared/finding-cause.js";
-import { findQuoteLine, nearestContentLine } from "../shared/finding-location.js";
+import { nearestContentLine } from "../shared/finding-location.js";
+import {
+  dropUngroundedRestatements,
+  locateFindingQuote,
+  previousAgentFindings,
+  restatedFindingNotes,
+} from "./previous-findings.js";
 import { combineSizeFindings, documentSizeMetrics } from "./size-metrics.js";
 
 export function normalizeGradeExecutorLine(line: string): string {
@@ -817,35 +823,27 @@ function gradeEvidenceBaseline(
   }
 }
 
-// agent が引用に付けがちな飾り（埋め込み本文の行番号、囲みの記号、末尾の省略記号）を外した候補。
-// 本文にそのままあるものを優先するため、元の引用を先に試す。
-function quoteCandidates(quote: string): string[] {
-  const raw = quote.trim();
-  const unnumbered = raw.replace(/^[0-9]+ \| /, "");
-  const unwrapped = unnumbered.replace(/^(?:`(.*)`|"(.*)"|「(.*)」)$/, "$1$2$3").trim();
-  const complete = unwrapped.replace(/(?:…|\.{3})$/, "").trim();
-  return [...new Set([raw, unnumbered, unwrapped, complete])];
-}
-
 // 記録する位置を決める。引用が本文にあればその行を対象とし、なければ申告の行を使う。
 // 空行・表の罫線・コードの囲みは場所の手がかりにならないため、近くの内容のある行へ移す。
 function resolveFindingLocation(
   lines: readonly string[],
   finding: GradeFindingInput,
 ): { line: number; anchor: string; quote?: string; isQuoteMissing: boolean } {
-  const declared = Math.min(lines.length, Math.max(1, finding.line ?? 1));
-  const candidates = finding.quote?.trim() ? quoteCandidates(finding.quote) : [];
-  for (const quote of candidates) {
-    const index = findQuoteLine(lines, quote, declared);
-    if (index !== undefined) {
-      return { line: index + 1, anchor: lines[index].trim(), quote, isQuoteMissing: false };
-    }
+  const quoted = locateFindingQuote(lines, finding);
+  if (quoted) {
+    return {
+      line: quoted.index + 1,
+      anchor: lines[quoted.index].trim(),
+      quote: quoted.quote,
+      isQuoteMissing: false,
+    };
   }
+  const declared = Math.min(lines.length, Math.max(1, finding.line ?? 1));
   const index = nearestContentLine(lines, declared - 1) ?? 0;
   return {
     line: index + 1,
     anchor: lines[index].trim(),
-    isQuoteMissing: candidates.length > 0,
+    isQuoteMissing: Boolean(finding.quote?.trim()),
   };
 }
 
@@ -864,13 +862,21 @@ export async function applyGradeSubmission(opts: {
   project?: string;
   /** grade run id recorded in the evidence baseline of a pass. */
   runId?: string;
-  /** Receives notes about finding quotes missing from the body. Defaults to a stderr warning. */
-  onLocationNote?: (note: string) => void;
+  /**
+   * The grader was not shown the previous findings, so a finding with the same wording is an
+   * independent one: neither its severity nor its evidence is checked against the previous grade.
+   */
+  withoutPreviousFindings?: boolean;
+  /**
+   * Receives notes about finding quotes missing from the body and about restated previous
+   * findings. Defaults to a stderr warning.
+   */
+  onNote?: (note: string) => void;
 }): Promise<string[]> {
-  const noteLocation =
-    opts.onLocationNote ??
-    ((note: string) => {
-      process.stderr.write(`warning: ${note}\n`);
+  const note =
+    opts.onNote ??
+    ((text: string) => {
+      process.stderr.write(`warning: ${text}\n`);
     });
   const issues = validateGradeSubmission(opts.submission, opts.viewpoints, opts.target, {
     doneCriteriaByPath: opts.doneCriteriaByPath,
@@ -902,15 +908,30 @@ export async function applyGradeSubmission(opts: {
       });
       const previous = readGradeResult(resultPath);
       const document = parseGradeDocument(current, rel);
-      const agentResults = preserveStoredFindingSeverities(previous, input.viewpoints);
+      const bodyLines = document.body.split(/\r?\n/);
+      const storedAgentFindings = previousAgentFindings(previous, opts.target);
+      const shownFindings = opts.withoutPreviousFindings ? [] : storedAgentFindings;
+      const checked = dropUngroundedRestatements({
+        previousFindings: shownFindings,
+        viewpoints: input.viewpoints,
+        levelCorrections: input.level_corrections ?? [],
+        lines: bodyLines,
+      });
+      for (const text of restatedFindingNotes(
+        checked,
+        previous?.content_hash !== gradeContentHash(current),
+      )) {
+        note(`${rel}: ${text}`);
+      }
+      const agentResults = preserveStoredFindingSeverities(
+        opts.withoutPreviousFindings ? undefined : previous,
+        checked.viewpoints,
+      );
       const correctionByViewpoint = new Map(
-        (input.level_corrections ?? []).map((correction) => [
-          correction.viewpoint,
-          { ...correction },
-        ]),
+        checked.levelCorrections.map((correction) => [correction.viewpoint, { ...correction }]),
       );
       for (const [index, result] of agentResults.entries()) {
-        const submitted = input.viewpoints[index];
+        const submitted = checked.viewpoints[index];
         if (submitted && result.level < submitted.level) {
           const existing = correctionByViewpoint.get(result.id);
           correctionByViewpoint.set(result.id, {
@@ -940,7 +961,6 @@ export async function applyGradeSubmission(opts: {
       const gradedAt = (opts.now ?? new Date()).toISOString();
       const usedIds = new Set<string>();
       let sequence = 0;
-      const bodyLines = document.body.split(/\r?\n/);
       const findings: StoredGradeFinding[] = evaluated.viewpoints.flatMap((viewpoint) =>
         (viewpoint.findings ?? []).map((finding) => {
           let id = finding.id?.trim();
@@ -953,7 +973,7 @@ export async function applyGradeSubmission(opts: {
           usedIds.add(id);
           const location = resolveFindingLocation(bodyLines, finding);
           if (location.isQuoteMissing) {
-            noteLocation(
+            note(
               `${rel}: ${id} (${viewpoint.id}): quote not found in the document; kept the declared line (recorded line=${location.line}): ${JSON.stringify(finding.quote)}`,
             );
           }
@@ -999,6 +1019,15 @@ export async function applyGradeSubmission(opts: {
         viewpoints: summary.viewpoints,
         finding_counts: summary.findings,
         findings,
+        ...(storedAgentFindings.length > 0
+          ? {
+              previous_findings: {
+                shown: shownFindings.length,
+                restated: checked.restated,
+                dropped: checked.dropped.length,
+              },
+            }
+          : {}),
         ...(levelCorrections.length > 0 ? { level_corrections: levelCorrections } : {}),
         ...(criteriaResults && definitions && detailRef
           ? { done_criteria: summarizeDoneCriteria(definitions, criteriaResults, detailRef) }

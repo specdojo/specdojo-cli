@@ -207,6 +207,7 @@ agent への指示の文は対象に含めません。ファイルやフォル�
 | `v<version>`           | `publish-specdojo.yml`、`deploy.yml` | `specdojo` と GitHub Pages のサイト |
 | `docs-lint-v<version>` | `publish-docs-lint.yml`              | `@specdojo/docs-lint`               |
 | `docs-site-v<version>` | `publish-docs-site.yml`              | `@specdojo/docs-site`               |
+| `update-v<version>`    | `publish-update.yml`                 | `@specdojo/update`                  |
 
 各 workflow は、タグが `main` 上の commit を指すこと、タグの版が対象の `package.json` の版と一致することを確かめ、満たさなければ失敗します。手動実行（workflow_dispatch）でも、`main` 上の commit であることは確かめます。
 
@@ -215,6 +216,18 @@ agent への指示の文は対象に含めません。ファイルやフォル�
 version は `develop` 上で上げます。`npm version` が作るタグは `develop` の commit を指すため、`--no-git-tag-version` を付けてタグを作らせません。`main` への直接 push は `protect-main` hook が禁止するため、Pull Request で昇格します。
 
 次のコマンドは、このリポジトリの統合ブランチ `develop` で書いています。リリースの道具 `tools/release/publish.mjs` は、現在のブランチが `develop` か `project/<id>/develop`（`<id>` は `.specdojo/specdojo.config.json` の `projects` にある ID）なら統合ブランチとして受け付けます。ほかの名前のブランチから出す場合は `--develop-branch <ブランチ>` で指定します。
+
+版を上げた commit を `develop` へ push した後は、次の 1 つのコマンドで、PR の作成から CI の待機・merge・タグの push・npm の承認・公開後の確認までが進みます。先に `--dry-run` を付けると、公開の対象と承認の順番を変更なしで確かめられます。
+
+```sh
+node tools/release/publish.mjs --version <version> --body <PR本文ファイル>
+```
+
+- `specdojo` 以外の package は、版を上げてタグがまだ無いときだけ公開の対象になります。
+- 途中で止まった場合は、同じコマンドを流すと続きから再開します。
+- `--yes` は段ごとの確認だけを省き、npm の 2FA は省きません。
+
+版の更新と、手で進める場合の手順は次のとおりです。
 
 ```sh
 git switch develop
@@ -237,9 +250,15 @@ git tag -a v<version> origin/main -m "v<version>"
 git push origin v<version>
 ```
 
+1 回の push に載せるタグは 3 つまでにします。4 つ以上をまとめて push すると GitHub が push のイベントを作らず、公開の workflow が起動しません（`publish.mjs` は分けて push します）。
+
 ### 7.2. 承認して公開する
 
 workflow が成功すると、その版は staged 状態で登録されます。**利用者にはまだ届きません。** 承認は 2FA が要るため、人が行います。
+
+`publish.mjs` は package ごとに `npx -y npm@^11.15.0 stage approve <stage-id>` を同じ端末で起動します。利用者は 2FA の操作だけを行い、npm に login していなければ先に起動される login も行います。`@specdojo/update` が対象のときは先に承認し、npm の `latest` に反映されてからほかの package の承認へ進みます。`specdojo update` が `npx @specdojo/update@latest` を呼ぶためです。
+
+端末でない環境で流したとき、stage-id が取れないとき、承認に失敗したときは、承認のコマンドを表示して `latest` への反映を待ちます。別の端末か npmjs.com で承認すると続きへ進みます。手で承認する場合や中身を検査する場合は、次のコマンドを使います（`npm stage` には npm 11.15.0 以上が必要です）。
 
 ```sh
 npm stage list specdojo         # 保留中の一覧と stage-id
@@ -251,7 +270,7 @@ npm stage reject <stage-id>     # 取りやめる
 
 `npm stage download` で公開前に実物を検査できます。agent が編集した成果物を配る以上、この確認の機会を残すために staged publishing を選んでいます。
 
-`@specdojo/docs-lint` と `@specdojo/docs-site` も同じ手順です。それぞれ `docs-lint-v<version>`、`docs-site-v<version>` のタグで起動します。
+`@specdojo/docs-lint`、`@specdojo/docs-site`、`@specdojo/update` も同じ手順です。それぞれ `docs-lint-v<version>`、`docs-site-v<version>`、`update-v<version>` のタグで起動します。
 
 ### 7.3. 注意
 

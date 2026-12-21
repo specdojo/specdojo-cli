@@ -263,7 +263,8 @@ specdojo register close \
 
 - 同じ種類の状態遷移を複数の項目へまとめるときは、`--id PJR-0005,PJR-0006` のように指定します。`--commit` を付けると 1 件の commit にまとまり、1 件でも失敗すればどの項目も記帳しません。
 - 対象の個票・event に未 commit の変更があると、書き込み前に停止します。先に commit してから記帳します。対象以外の未 commit 変更や staged の変更はそのまま残ります。
-- 1 項目の commit が失敗・中断したときは、記帳した本文が作業ツリーに残ります。初回 commit の後（hook の整形を取り込む amend など）で止まった場合は commit も残るため、本文と HEAD の差分を確認してから再実行してください。
+- commit が hook（markdownlint など）で失敗・中断したときは、そのコマンドの変更だけを始める前へ戻します。同期を有効にした project の専用 worktree でも同じで、ほかの記帳や `exec run` は止まりません。表示された指摘（ファイル・行・規則）に従って渡す内容を直し、同じコマンドをもう一度実行してください。
+- 「could not be rolled back」と出たときは、戻せずに止まっています。表示されたファイルを直して commit するか、不要な変更を捨ててから再実行してください。
 
 枠の待ち方、commit の対象、既定の件名と `-m` の書き方、`--dry-run` との併用は [[specdojo:command-reference-register|CLIコマンドリファレンス（register）]] の「register」を参照してください。
 
@@ -749,10 +750,12 @@ schedule の claim・complete なども、`execution_path/exec/events/` のイ�
 
 ほかの push に先を越されて拒否されたときは、`pull --rebase` して push し直します。push は最初の 1 回を含めて最大 3 回で、それでも拒否されれば失敗として止まります。権限や通信などほかの理由で拒否されたときは、再試行せずに止まります。
 
-失敗すると終了コード 1 で原因・worktree・ブランチ・復旧手順を表示します。記帳済みファイルやローカル commit は削除しません。次の順に復旧してください。
+commit が hook で失敗し、変更を戻せたとき（「The register changes were rolled back」）は、復旧は要りません。原因を直して同じコマンドを再実行します。
+
+それ以外の失敗では、終了コード 1 で原因・worktree・ブランチ・復旧手順を表示します。記帳済みファイルやローカル commit は削除しません。次の順に復旧してください。
 
 1. 通信・権限を直します。衝突で止まった場合は、表示された worktree で衝突したファイルを直して `git add` します。rebase を取り消す場合は `git rebase --abort` で元のローカル commit に戻れます。
-2. 未 commit の記帳があれば、表示された worktree で内容を確認して commit します。並行 claim で停止した場合は、採用する claim を確認し、未公開の重複 claim を解消します。
+2. 未 commit の記帳があれば、表示された worktree で内容を確認し、commit するか不要な変更を捨てます。並行 claim で停止した場合は、採用する claim を確認し、未公開の重複 claim を解消します。
 3. `specdojo register branch-push --project <project-id>`（表示に `--sync <種類>` があればそれも付ける）で共有します。止まった rebase を続け、`pull --rebase` から push までを流し直します。衝突が残っていれば、ファイルと直し方を出して終了コード 1 で止まります。失敗した `add` を push の代わりに再実行しないでください。
 
 未解消の記帳がある間は後続の同期を停止します。復旧後、worktree が clean でローカル HEAD がリモートに含まれることを次の同期が確認し、再開します。

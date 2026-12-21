@@ -44,6 +44,11 @@ export type EvidenceValidation = {
    * for validations that always run the full suite.
    */
   test_selection?: EvidenceTestSelection;
+  /**
+   * PJR-C7XK: content of the product worktree when the runner started its validations. The
+   * integration commit skips a covered hook only while the content is the same.
+   */
+  content_fingerprint?: string;
 };
 
 export type EvidenceTestSelection = {

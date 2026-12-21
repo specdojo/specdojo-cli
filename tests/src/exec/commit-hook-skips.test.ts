@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  commitHookSkipsForRepo,
   integrationCommitHookExclusions,
   lefthookExcludeEnvironment,
   resolveCommitHookSkips,
@@ -32,6 +33,37 @@ describe("resolveCommitHookSkips", () => {
     expect(() =>
       resolveCommitHookSkips([{ hook: "test", covered_by: [] }], parentValidations),
     ).toThrow(/covered_by must be a non-empty array/);
+  });
+
+  it("accepts the same hook once per repository", () => {
+    const entries = [
+      { id: "typecheck", repo: "cli" },
+      { id: "test-unit", repo: "cli" },
+      { id: "typecheck", repo: "vscode" },
+    ];
+    const cli = { hook: "typecheck", covered_by: ["cli:typecheck"] };
+    const vscode = { hook: "typecheck", covered_by: ["vscode:typecheck"] };
+
+    expect(resolveCommitHookSkips([cli, vscode], entries)).toEqual([cli, vscode]);
+    expect(() =>
+      resolveCommitHookSkips(
+        [cli, { hook: "typecheck", covered_by: ["cli:test-unit"] }, vscode],
+        entries,
+      ),
+    ).toThrow(/duplicate hook typecheck \(cli\)/);
+  });
+});
+
+describe("commitHookSkipsForRepo", () => {
+  it("selects the entries covered only by validations of the repository", () => {
+    const project = { hook: "test", covered_by: ["test-unit", "test-integration"] };
+    const cli = { hook: "test", covered_by: ["cli:test-unit", "cli:test-integration"] };
+    const mixed = { hook: "typecheck", covered_by: ["typecheck", "cli:typecheck"] };
+    const skips = [project, cli, mixed];
+
+    expect(commitHookSkipsForRepo(skips, "project")).toEqual([project]);
+    expect(commitHookSkipsForRepo(skips, "cli")).toEqual([cli]);
+    expect(commitHookSkipsForRepo(skips, "vscode")).toEqual([]);
   });
 });
 
