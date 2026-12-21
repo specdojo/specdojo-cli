@@ -269,6 +269,25 @@ specdojo-waza-guide
 specdojo-exec-operation-guide
 ```
 
+### 4.11. 一つの題材で通しの文書を作るときのID
+
+一つの業務や題材について、概要・業務仕様・受入条件などを続けて作るときは、文書ごとに namespace と対象の語（`<term>`）を次のとおり決める。
+
+namespace は、文書の種類や題材ではなく置き場で選ぶ。同じ題材の文書の間で namespace が違ってよい。
+
+| 置き場                             | namespace      | 例（題材は会計の橋渡し）                               |
+| ---------------------------------- | -------------- | ------------------------------------------------------ |
+| `docs/ja/product/` の配下          | 付けない       | `br-journal-mapping`、`bac-accounting-bridge`          |
+| `docs/ja/projects/<project-id>/`   | `<project-id>` | `prj-0001:prj-scope`、`prj-0001:dmd-opening-balance`   |
+| `docs/ja/specdojo/samples/` の配下 | authority      | `specdojo:kinuya-accounting-br-journal-mapping-sample` |
+
+対象の語は次のとおりとする。
+
+- 同じ型の文書が複数あるときは、それぞれが扱う判断・流れ・出来事・データの違いを表す語にする（例: `br-journal-mapping` と `br-receivable-check`）。題材の名前だけの語や連番（例: `br-accounting-1`）では区別しない。
+- 対象の語の付け方が対応する rulebook にあるときは、それに従う。
+
+通しの sample の `local-id` は `<題材>-<成果物の local-id>-sample` とし、題材の語を一式でそろえる。題材の中にその型の文書が一つしかないときは、対象の語を省いてよい（例: `kinuya-accounting-bac-sample`）。
+
 ## 5. ID参照ルール
 
 ### 5.1. 正規IDとローカル参照
