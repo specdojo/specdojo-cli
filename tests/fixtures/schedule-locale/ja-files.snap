@@ -1,0 +1,589 @@
+--- schedule/sch-strategy-demo.yaml
+# yaml-language-server: $schema=../docs/specdojo/schemas/v1/sch-strategy.schema.yaml
+kind: strategy
+id: test:sch-strategy-demo
+type: project
+status: draft
+title: スケジュール戦略（demo）
+rulebook: specdojo:sch-rulebook
+track: demo
+scope:
+  catalogs:
+    - id: test:dct-demo
+      path: /catalog/dct-demo.yaml
+  include_kinds:
+    - work
+approach_rules:
+  - local_ids:
+      - representative
+    intent: bootstrap-kata-set
+    bootstrap_scope:
+      - rulebook
+      - recipe
+      - sample
+      - template
+  - local_ids:
+      - ordinary
+      - finished
+    intent: author-deliverable
+phase_sets:
+  bootstrap-pass:
+    - id: bootstrap
+      name: 代表成果物・型の初期整備
+      execution: agent
+      mode: edit
+      approach: bootstrap
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: expert
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "005"
+      duration_days: 0.5
+      description: >
+        型の作成条件から要否を判断し、代表成果物と必要な rulebook / recipe / sample / template を同じタスクで初期整備する。不要な3種は rulebook frontmatter へ
+        not-needed と宣言し、必要な一式の構造・用語・粒度を整合させる。代表が既存なら型との整合に必要な範囲だけ直し、業務判断は確定しない。判断できない前提は推測せず result に残す。
+
+
+        [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
+        の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
+        は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
+        に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+  freeform-pass:
+    - id: draft
+      name: 草案作成（基準なし）
+      execution: agent
+      mode: edit
+      approach: freeform
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: expert
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "020"
+      duration_days: 0.5
+      description: |
+        基準にできる型が無い状態で草案を作成する。成果物カタログの done_criteria、対応 schema、既存の類似成果物を根拠にし、参考にした文書と決めきれなかった論点を result に明示する。
+  rulebook-maintenance-pass:
+    - id: rulebook-maintenance
+      name: rulebook の見直し
+      execution: agent
+      mode: edit
+      approach: rulebook-maintenance
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: expert
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "040"
+      duration_days: 0.5
+      description: >
+        代表成果物の実績から rulebook の規則・判断基準を見直す。後続の段で recipe・sample・template を同期する。成果物本体はこの段で変更しない。実行時に対象が not-needed
+        なら変更せず、その旨を result に記録して完了する。
+
+
+        [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
+        の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
+        は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
+        に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+  recipe-maintenance-pass:
+    - id: recipe-maintenance
+      name: recipe の見直し
+      execution: agent
+      mode: edit
+      approach: recipe-maintenance
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: expert
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "045"
+      duration_days: 0.5
+      description: >
+        改訂した rulebook に沿って recipe を同期する。問いと作成手順に責務を絞り、rulebook の規則を再定義しない。成果物本体はこの段で変更しない。実行時に対象が not-needed なら変更せず、その旨を
+        result に記録して完了する。
+
+
+        [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
+        の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
+        は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
+        に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+  sample-maintenance-pass:
+    - id: sample-maintenance
+      name: sample の見直し
+      execution: agent
+      mode: edit
+      approach: sample-maintenance
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: expert
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "050"
+      duration_days: 0.5
+      description: >
+        改訂した rulebook に沿って sample を完成例として手入れする。共通サンプル文脈を用い、代表成果物を単純に複写せず、判断に要る場面・例外を拾う。成果物本体はこの段で変更しない。実行時に対象が
+        not-needed なら変更せず、その旨を result に記録して完了する。
+
+
+        [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
+        の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
+        は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
+        に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+  template-maintenance-pass:
+    - id: template-maintenance
+      name: template の見直し
+      execution: agent
+      mode: edit
+      approach: template-maintenance
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: expert
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "060"
+      duration_days: 0.5
+      description: >
+        改訂した rulebook に沿って template を同期する。骨組みに責務を絞り、必須の章・項目・表の列名を整合させ、説明や完成例を転載しない。成果物本体はこの段で変更しない。実行時に対象が not-needed
+        なら変更せず、その旨を result に記録して完了する。
+
+
+        [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
+        の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
+        は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
+        に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+  refine-pass:
+    - id: refine
+      name: 磨き込み・整合性確認
+      execution: agent
+      mode: edit
+      approach: fully-guided
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: normal
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "070"
+      duration_days: 0.25
+      description: |
+        整備済みの型と先行・隣接成果物を参照し、既存の草案を保守的に磨き込む。責務境界と depends_on に沿った情報の受け渡しを確認し、不足や不整合だけを最小限修正して done_criteria を満たす状態へ整える。
+  condense-pass:
+    - id: condense
+      name: 冗長さの整理
+      execution: agent
+      mode: edit
+      approach: condense
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: normal
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "080"
+      duration_days: 0.25
+      description: |
+        1 文書の冗長さを削る・まとめる・参照に置き換える。判断に要る背景・制約・例外・完了条件と意味を保ち、新しい内容を足さず、修正・保持した箇所と原因を result に記録する。
+  review-pass:
+    - id: review
+      name: 完成版レビュー
+      execution: agent
+      mode: review
+      approach: fully-guided
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: normal
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "090"
+      duration_days: 0.25
+      description: |
+        完成版を変更せず、型と done_criteria、先行成果物との整合を照合する。判定結果と修正対象候補を根拠付きで review result に記録する。
+  retrofit-review-pass:
+    - id: review
+      name: 完成版レビュー（実装照合）
+      execution: agent
+      mode: review
+      approach: retrofit
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: normal
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "090"
+      duration_days: 0.25
+      description: |
+        完成版を変更せず、evidence_refs が示す現在動作、意図された仕様、done_criteria を照合する。実装との一致・乖離・未確認範囲を判定し、根拠と修正対象候補を review result に記録する。
+  finalize-pass:
+    - id: finalize
+      name: 完成版確定
+      execution: human
+      mode: edit
+      approach: finalize
+      task_suffix: "140"
+      duration_days: 0.125
+      description: >
+        担当ロールがレビュー結果と done_criteria を最終確認し、成果物を完成版として確定する。bootstrap 対象では、同じタスクで整備した rulebook / recipe / sample /
+        template もあわせて確認する。
+default_phase_sets:
+  - phase_set: freeform-pass
+  - phase_set: refine-pass
+  - phase_set: condense-pass
+  - phase_set: review-pass
+  - phase_set: finalize-pass
+owner_rules:
+  - local_ids:
+      - representative
+    owner: DEV
+    phase_sets:
+      - phase_set: bootstrap-pass
+      - phase_set: rulebook-maintenance-pass
+      - phase_set: recipe-maintenance-pass
+      - phase_set: sample-maintenance-pass
+      - phase_set: template-maintenance-pass
+      - phase_set: refine-pass
+      - phase_set: condense-pass
+      - phase_set: retrofit-review-pass
+      - phase_set: finalize-pass
+    phase_overrides:
+      - phase: finalize
+        approach: bootstrap-finalize
+  - local_ids:
+      - finished
+      - ordinary
+    owner: DEV
+phase_gates:
+  - id: G-DEMO-first-pass
+    name: 初回パス完了
+    artifact_name: demo
+    after_phase_sets:
+      - bootstrap-pass
+      - freeform-pass
+      - rulebook-maintenance-pass
+      - recipe-maintenance-pass
+      - sample-maintenance-pass
+      - template-maintenance-pass
+    owner: PO
+    scope:
+      catalogs:
+        - test:dct-demo
+  - id: G-DEMO-refine-pass
+    name: 磨き込み完了
+    artifact_name: demo
+    after_phase_sets:
+      - refine-pass
+    owner: PO
+    scope:
+      catalogs:
+        - test:dct-demo
+  - id: G-DEMO-review-pass
+    name: レビュー完了
+    artifact_name: demo
+    after_phase_sets:
+      - review-pass
+      - retrofit-review-pass
+    owner: PO
+    scope:
+      catalogs:
+        - test:dct-demo
+cross_domain_dependencies:
+  - dependent: finished
+    requires: representative
+    note: 代表成果物の初期整備（bootstrap）で整った型を前提にする
+  - dependent: ordinary
+    requires: representative
+    note: 代表成果物の初期整備（bootstrap）で整った型を前提にする
+group_milestones:
+  - catalog_id: test:dct-demo
+    milestone:
+      id: M-DEMO-demo
+      name: ドメイン完了
+      artifact_name: demo
+      owner: PO
+initial_state:
+  completed_deliverables:
+    - local_id: finished
+      completed_on: "2026-12-01"
+      by: DEV
+
+--- schedule/sch-track-demo.yaml
+# yaml-language-server: $schema=../docs/specdojo/schemas/v1/sch-track.schema.yaml
+kind: track
+id: test:sch-track-demo
+type: project
+status: draft
+title: スケジュールトラック（demo）
+rulebook: specdojo:sch-rulebook
+version: 1
+project_id: test
+track: demo
+settings: {}
+tasks:
+  - local_id: representative
+    phase_suffix: "005"
+    phase_set: bootstrap-pass
+    phase_id: bootstrap
+    name: 代表成果物・型の初期整備
+    duration_days: 0.5
+    depends_on: []
+    owner: DEV
+    description: >
+      型の作成条件から要否を判断し、代表成果物と必要な rulebook / recipe / sample / template を同じタスクで初期整備する。不要な3種は rulebook frontmatter へ
+      not-needed と宣言し、必要な一式の構造・用語・粒度を整合させる。代表が既存なら型との整合に必要な範囲だけ直し、業務判断は確定しない。判断できない前提は推測せず result に残す。
+
+
+      [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
+      の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
+      は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
+      に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+    id: T-DEMO-representative-005
+  - local_id: representative
+    phase_suffix: "040"
+    phase_set: rulebook-maintenance-pass
+    phase_id: rulebook-maintenance
+    name: rulebook の見直し
+    duration_days: 0.5
+    depends_on:
+      - T-DEMO-representative-005
+    owner: DEV
+    description: >
+      代表成果物の実績から rulebook の規則・判断基準を見直す。後続の段で recipe・sample・template を同期する。成果物本体はこの段で変更しない。実行時に対象が not-needed なら変更せず、その旨を
+      result に記録して完了する。
+
+
+      [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
+      の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
+      は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
+      に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+    id: T-DEMO-representative-040
+  - local_id: representative
+    phase_suffix: "045"
+    phase_set: recipe-maintenance-pass
+    phase_id: recipe-maintenance
+    name: recipe の見直し
+    duration_days: 0.5
+    depends_on:
+      - T-DEMO-representative-040
+    owner: DEV
+    description: >
+      改訂した rulebook に沿って recipe を同期する。問いと作成手順に責務を絞り、rulebook の規則を再定義しない。成果物本体はこの段で変更しない。実行時に対象が not-needed なら変更せず、その旨を
+      result に記録して完了する。
+
+
+      [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
+      の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
+      は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
+      に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+    id: T-DEMO-representative-045
+  - local_id: representative
+    phase_suffix: "050"
+    phase_set: sample-maintenance-pass
+    phase_id: sample-maintenance
+    name: sample の見直し
+    duration_days: 0.5
+    depends_on:
+      - T-DEMO-representative-045
+    owner: DEV
+    description: >
+      改訂した rulebook に沿って sample を完成例として手入れする。共通サンプル文脈を用い、代表成果物を単純に複写せず、判断に要る場面・例外を拾う。成果物本体はこの段で変更しない。実行時に対象が not-needed
+      なら変更せず、その旨を result に記録して完了する。
+
+
+      [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
+      の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
+      は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
+      に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+    id: T-DEMO-representative-050
+  - local_id: representative
+    phase_suffix: "060"
+    phase_set: template-maintenance-pass
+    phase_id: template-maintenance
+    name: template の見直し
+    duration_days: 0.5
+    depends_on:
+      - T-DEMO-representative-050
+    owner: DEV
+    description: >
+      改訂した rulebook に沿って template を同期する。骨組みに責務を絞り、必須の章・項目・表の列名を整合させ、説明や完成例を転載しない。成果物本体はこの段で変更しない。実行時に対象が not-needed
+      なら変更せず、その旨を result に記録して完了する。
+
+
+      [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
+      の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
+      は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
+      に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+    id: T-DEMO-representative-060
+  - local_id: representative
+    phase_suffix: "070"
+    phase_set: refine-pass
+    phase_id: refine
+    name: 磨き込み・整合性確認
+    duration_days: 0.25
+    depends_on:
+      - T-DEMO-representative-060
+      - G-DEMO-first-pass
+    owner: DEV
+    description: |
+      整備済みの型と先行・隣接成果物を参照し、既存の草案を保守的に磨き込む。責務境界と depends_on に沿った情報の受け渡しを確認し、不足や不整合だけを最小限修正して done_criteria を満たす状態へ整える。
+    id: T-DEMO-representative-070
+  - local_id: representative
+    phase_suffix: "080"
+    phase_set: condense-pass
+    phase_id: condense
+    name: 冗長さの整理
+    duration_days: 0.25
+    depends_on:
+      - T-DEMO-representative-070
+      - G-DEMO-refine-pass
+    owner: DEV
+    description: |
+      1 文書の冗長さを削る・まとめる・参照に置き換える。判断に要る背景・制約・例外・完了条件と意味を保ち、新しい内容を足さず、修正・保持した箇所と原因を result に記録する。
+    id: T-DEMO-representative-080
+  - local_id: representative
+    phase_suffix: "090"
+    phase_set: retrofit-review-pass
+    phase_id: review
+    name: 完成版レビュー（実装照合）
+    duration_days: 0.25
+    depends_on:
+      - T-DEMO-representative-080
+    owner: DEV
+    description: |
+      完成版を変更せず、evidence_refs が示す現在動作、意図された仕様、done_criteria を照合する。実装との一致・乖離・未確認範囲を判定し、根拠と修正対象候補を review result に記録する。
+    id: T-DEMO-representative-090
+  - local_id: representative
+    phase_suffix: "140"
+    phase_set: finalize-pass
+    phase_id: finalize
+    name: 完成版確定
+    duration_days: 0.125
+    depends_on:
+      - T-DEMO-representative-090
+      - G-DEMO-review-pass
+    owner: DEV
+    description: >
+      担当ロールがレビュー結果と done_criteria を最終確認し、成果物を完成版として確定する。bootstrap 対象では、同じタスクで整備した rulebook / recipe / sample / template
+      もあわせて確認する。
+    id: T-DEMO-representative-140
+  - local_id: ordinary
+    phase_suffix: "020"
+    phase_set: freeform-pass
+    phase_id: draft
+    name: 草案作成（基準なし）
+    duration_days: 0.5
+    depends_on:
+      - T-DEMO-representative-060
+    owner: DEV
+    description: |
+      基準にできる型が無い状態で草案を作成する。成果物カタログの done_criteria、対応 schema、既存の類似成果物を根拠にし、参考にした文書と決めきれなかった論点を result に明示する。
+    id: T-DEMO-ordinary-020
+  - local_id: ordinary
+    phase_suffix: "070"
+    phase_set: refine-pass
+    phase_id: refine
+    name: 磨き込み・整合性確認
+    duration_days: 0.25
+    depends_on:
+      - T-DEMO-ordinary-020
+      - G-DEMO-first-pass
+    owner: DEV
+    description: |
+      整備済みの型と先行・隣接成果物を参照し、既存の草案を保守的に磨き込む。責務境界と depends_on に沿った情報の受け渡しを確認し、不足や不整合だけを最小限修正して done_criteria を満たす状態へ整える。
+    id: T-DEMO-ordinary-070
+  - local_id: ordinary
+    phase_suffix: "080"
+    phase_set: condense-pass
+    phase_id: condense
+    name: 冗長さの整理
+    duration_days: 0.25
+    depends_on:
+      - T-DEMO-ordinary-070
+      - G-DEMO-refine-pass
+    owner: DEV
+    description: |
+      1 文書の冗長さを削る・まとめる・参照に置き換える。判断に要る背景・制約・例外・完了条件と意味を保ち、新しい内容を足さず、修正・保持した箇所と原因を result に記録する。
+    id: T-DEMO-ordinary-080
+  - local_id: ordinary
+    phase_suffix: "090"
+    phase_set: review-pass
+    phase_id: review
+    name: 完成版レビュー
+    duration_days: 0.25
+    depends_on:
+      - T-DEMO-ordinary-080
+    owner: DEV
+    description: |
+      完成版を変更せず、型と done_criteria、先行成果物との整合を照合する。判定結果と修正対象候補を根拠付きで review result に記録する。
+    id: T-DEMO-ordinary-090
+  - local_id: ordinary
+    phase_suffix: "140"
+    phase_set: finalize-pass
+    phase_id: finalize
+    name: 完成版確定
+    duration_days: 0.125
+    depends_on:
+      - T-DEMO-ordinary-090
+      - G-DEMO-review-pass
+    owner: DEV
+    description: >
+      担当ロールがレビュー結果と done_criteria を最終確認し、成果物を完成版として確定する。bootstrap 対象では、同じタスクで整備した rulebook / recipe / sample / template
+      もあわせて確認する。
+    id: T-DEMO-ordinary-140
+  - local_id: finished
+    phase_suffix: "000"
+    name: 完了済み
+    duration_days: 0.001
+    depends_on:
+      - T-DEMO-representative-060
+    owner: DEV
+    tags:
+      - initial-complete
+    id: T-DEMO-finished-000
+
+--- schedule/sch-milestones.yaml
+# yaml-language-server: $schema=../docs/specdojo/schemas/v1/sch-milestones.schema.yaml
+kind: milestones
+id: test:sch-milestones
+type: project
+status: draft
+version: 1
+project_id: test
+settings: {}
+milestones:
+  - id: G-DEMO-first-pass
+    name: 初回パス完了
+    artifact_name: demo
+    depends_on:
+      - T-DEMO-representative-060
+      - T-DEMO-ordinary-020
+    owner: PO
+  - id: G-DEMO-refine-pass
+    name: 磨き込み完了
+    artifact_name: demo
+    depends_on:
+      - T-DEMO-representative-070
+      - T-DEMO-ordinary-070
+    owner: PO
+  - id: G-DEMO-review-pass
+    name: レビュー完了
+    artifact_name: demo
+    depends_on:
+      - T-DEMO-representative-090
+      - T-DEMO-ordinary-090
+    owner: PO
+  - id: M-DEMO-demo
+    name: ドメイン完了
+    artifact_name: demo
+    depends_on:
+      - T-DEMO-representative-140
+      - T-DEMO-ordinary-140
+      - T-DEMO-finished-000
+    owner: PO

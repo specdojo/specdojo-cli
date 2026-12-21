@@ -4,13 +4,19 @@
 // the same phase ids, task suffixes, durations, modes and execution kinds.
 
 import type { Approach, Proficiency } from "../shared/agent-types.js";
+import {
+  scheduleTranslator,
+  type PhaseNameKey,
+  type ScheduleTranslator,
+} from "./messages/index.js";
 
 export type PhaseExecution = "agent" | "human";
 export type PhaseMode = "edit" | "review";
 
 export type StrategyPhaseDefinition = {
   id: string;
-  name: string;
+  /** Key of the display name in the message tables. */
+  nameKey: PhaseNameKey;
   task_suffix: string;
   duration_days: number;
   execution: PhaseExecution;
@@ -18,6 +24,7 @@ export type StrategyPhaseDefinition = {
   approach: Approach;
   /** Omitted for human phases; agent phases always run the executor/reporter pipeline. */
   pipeline?: { executor: Proficiency; reporter: Proficiency };
+  /** Instructions for the agent (or the person) of the phase; written in Japanese (PJR-BRCG). */
   description: string;
 };
 
@@ -44,6 +51,7 @@ const EXPERT_PIPELINE = { executor: "expert", reporter: "normal" } as const;
 const NORMAL_PIPELINE = { executor: "normal", reporter: "normal" } as const;
 
 // Shared authoring policy from the hand-maintained Kata strategies (T88P / kata-wave-1).
+// i18n-exempt: agent への指示の文（PJR-BRCG）。
 const KATA_AUTHORING_POLICY =
   "[[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、" +
   "rulebook に完成例の章を置かず sample へ外出しする。Markdown の第2〜第4階層の見出しに階層ごとの連番を付け、" +
@@ -52,6 +60,7 @@ const KATA_AUTHORING_POLICY =
   "recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result に残す。" +
   "実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。";
 
+// i18n-exempt: agent への指示の文（PJR-BRCG）。
 const MAINTENANCE_DETAILS = {
   rulebook:
     "代表成果物の実績から rulebook の規則・判断基準を見直す。後続の段で recipe・sample・template を同期する。",
@@ -70,13 +79,14 @@ function maintenancePhase(
 ): StrategyPhaseDefinition {
   return {
     id: `${kind}-maintenance`,
-    name: `${kind} の見直し`,
+    nameKey: `phase.${kind}Maintenance`,
     task_suffix: { rulebook: "040", recipe: "045", sample: "050", template: "060" }[kind],
     duration_days: 0.5,
     execution: "agent",
     mode: "edit",
     approach: `${kind}-maintenance` as Approach,
     pipeline: EXPERT_PIPELINE,
+    // i18n-exempt: agent への指示の文（PJR-BRCG）。
     description:
       MAINTENANCE_DETAILS[kind] +
       "成果物本体はこの段で変更しない。実行時に対象が not-needed なら変更せず、その旨を result に記録して完了する。\n\n" +
@@ -85,11 +95,12 @@ function maintenancePhase(
 }
 
 // Named phase sets. Keys are the phase_set names written into the generated strategy.
+// i18n-exempt: 日本語は `description`（agent への指示の文、PJR-BRCG）だけ。名前は `nameKey` で表から引く。
 export const STRATEGY_PHASE_SETS: Record<string, StrategyPhaseDefinition[]> = {
   "bootstrap-pass": [
     {
       id: "bootstrap",
-      name: "代表成果物・型の初期整備",
+      nameKey: "phase.bootstrap",
       task_suffix: "005",
       duration_days: 0.5,
       execution: "agent",
@@ -107,7 +118,7 @@ export const STRATEGY_PHASE_SETS: Record<string, StrategyPhaseDefinition[]> = {
   "retrofit-pass": [
     {
       id: "retrofit",
-      name: "実装調査・草案反映",
+      nameKey: "phase.retrofit",
       task_suffix: "010",
       duration_days: 0.5,
       execution: "agent",
@@ -123,7 +134,7 @@ export const STRATEGY_PHASE_SETS: Record<string, StrategyPhaseDefinition[]> = {
   "context-pass": [
     {
       id: "context",
-      name: "雛形作成・文脈の記入",
+      nameKey: "phase.context",
       task_suffix: "010",
       duration_days: 0.25,
       execution: "human",
@@ -138,7 +149,7 @@ export const STRATEGY_PHASE_SETS: Record<string, StrategyPhaseDefinition[]> = {
   "guided-pass": [
     {
       id: "draft",
-      name: "草案作成（型に沿う）",
+      nameKey: "phase.draftGuided",
       task_suffix: "020",
       duration_days: 0.5,
       execution: "agent",
@@ -153,7 +164,7 @@ export const STRATEGY_PHASE_SETS: Record<string, StrategyPhaseDefinition[]> = {
   "recipe-guided-pass": [
     {
       id: "draft",
-      name: "草案作成（recipe 主導）",
+      nameKey: "phase.draftRecipe",
       task_suffix: "020",
       duration_days: 0.5,
       execution: "agent",
@@ -168,7 +179,7 @@ export const STRATEGY_PHASE_SETS: Record<string, StrategyPhaseDefinition[]> = {
   "freeform-pass": [
     {
       id: "draft",
-      name: "草案作成（基準なし）",
+      nameKey: "phase.draftFreeform",
       task_suffix: "020",
       duration_days: 0.5,
       execution: "agent",
@@ -187,7 +198,7 @@ export const STRATEGY_PHASE_SETS: Record<string, StrategyPhaseDefinition[]> = {
   "refine-pass": [
     {
       id: "refine",
-      name: "磨き込み・整合性確認",
+      nameKey: "phase.refine",
       task_suffix: "070",
       duration_days: 0.25,
       execution: "agent",
@@ -202,7 +213,7 @@ export const STRATEGY_PHASE_SETS: Record<string, StrategyPhaseDefinition[]> = {
   "condense-pass": [
     {
       id: "condense",
-      name: "冗長さの整理",
+      nameKey: "phase.condense",
       task_suffix: "080",
       duration_days: 0.25,
       execution: "agent",
@@ -217,7 +228,7 @@ export const STRATEGY_PHASE_SETS: Record<string, StrategyPhaseDefinition[]> = {
   "review-pass": [
     {
       id: "review",
-      name: "完成版レビュー",
+      nameKey: "phase.review",
       task_suffix: "090",
       duration_days: 0.25,
       execution: "agent",
@@ -232,7 +243,7 @@ export const STRATEGY_PHASE_SETS: Record<string, StrategyPhaseDefinition[]> = {
   "retrofit-review-pass": [
     {
       id: "review",
-      name: "完成版レビュー（実装照合）",
+      nameKey: "phase.reviewRetrofit",
       task_suffix: "090",
       duration_days: 0.25,
       execution: "agent",
@@ -247,7 +258,7 @@ export const STRATEGY_PHASE_SETS: Record<string, StrategyPhaseDefinition[]> = {
   "finalize-pass": [
     {
       id: "finalize",
-      name: "完成版確定",
+      nameKey: "phase.finalize",
       task_suffix: "140",
       duration_days: 0.125,
       execution: "human",
@@ -417,10 +428,13 @@ export function profileFor(approach: Approach): StrategyProfile {
 }
 
 // Serializable phase entry for sch-strategy.schema.yaml.
-export function renderPhase(phase: StrategyPhaseDefinition): Record<string, unknown> {
+export function renderPhase(
+  phase: StrategyPhaseDefinition,
+  t: ScheduleTranslator = scheduleTranslator(),
+): Record<string, unknown> {
   return {
     id: phase.id,
-    name: phase.name,
+    name: t(phase.nameKey),
     execution: phase.execution,
     mode: phase.mode,
     approach: phase.approach,

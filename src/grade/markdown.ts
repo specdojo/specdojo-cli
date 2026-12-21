@@ -21,6 +21,7 @@ import { applicableDoneCriteria, deterministicResults } from "./plan.js";
 import { readGradeResultForDocument, validateGradeResult } from "./result.js";
 import { assertRubric, repoRelativePath, resolveSafeMarkdownPath } from "./targets.js";
 import type { GradeRubric, ReviewViewpointsDoc } from "../review/types.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 
 export function scoreDocument(
@@ -108,6 +109,7 @@ type GradeMarkdownOptions = {
   reference?: string;
   now?: Date;
   doneCriteria?: GradeDoneCriteriaContext;
+  locale?: OutputLocale;
 };
 
 export function gradeMarkdownDocument(opts: GradeMarkdownOptions): {
@@ -119,7 +121,10 @@ export function gradeMarkdownDocument(opts: GradeMarkdownOptions): {
   const agentResults = preservePreviousFindingSeverities(document.body, opts.input.viewpoints);
   const evaluated = {
     ...opts.input,
-    viewpoints: [...agentResults, ...deterministicResults(document, opts.viewpoints, opts.target)],
+    viewpoints: [
+      ...agentResults,
+      ...deterministicResults(document, opts.viewpoints, opts.target, opts.locale),
+    ],
   };
   const rubric = assertRubric(opts.viewpoints);
   const summary = scoreDocument(evaluated, rubric, opts.viewpoints, opts.target);

@@ -13,7 +13,9 @@ export const MIGRATED_PATHS = [
   "src/catalog",
   "src/dashboard",
   "src/docs",
+  "src/grade",
   "src/register",
+  "src/schedule",
   "src/test-docs",
   "src/trace",
 ];

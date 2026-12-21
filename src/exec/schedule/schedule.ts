@@ -59,6 +59,7 @@ import {
   resolveTaskProficiency,
 } from "../strategy.js";
 import { buildScheduleTrack } from "../../schedule/build.js";
+import { inEveryLocale } from "../../schedule/messages/index.js";
 import { specdojoRootDir } from "../../shared/specdojo-config.js";
 
 export type StaleGeneratedTrack = {
@@ -181,6 +182,7 @@ export function findEditedGeneratedTracks(
     if (match) trackFiles.set(match[1], file);
   }
 
+  const completedTaskNames = inEveryLocale((t) => t("track.completedTask"));
   const edited: EditedGeneratedTrack[] = [];
   for (const strategyFile of files) {
     const match = basename(strategyFile).match(/^sch-strategy-(.+)\.yaml$/);
@@ -204,8 +206,16 @@ export function findEditedGeneratedTracks(
     const savedByKey = new Map(
       asRecordList(actualDoc.tasks).map((task) => [scheduleTaskKey(task), task]),
     );
-    const expectedTasks = generated.tasks.map((task) => {
-      const saved = savedByKey.get(scheduleTaskKey(task));
+    const expectedTasks = generated.tasks.map((generatedTask) => {
+      const saved = savedByKey.get(scheduleTaskKey(generatedTask));
+      // The track may have been built under another output_locale. Only the name of a completed
+      // task depends on the language; the other names come from the strategy.
+      const task =
+        completedTaskNames.includes(generatedTask.name) &&
+        typeof saved?.name === "string" &&
+        completedTaskNames.includes(saved.name)
+          ? { ...generatedTask, name: saved.name }
+          : generatedTask;
       // A rebuild now persists implicit legacy IDs. Their omission in the saved YAML is
       // only a representation difference; retain all other fields for edit detection.
       if (saved && saved.id === undefined && task.id === legacyScheduleTaskId(track, task)) {

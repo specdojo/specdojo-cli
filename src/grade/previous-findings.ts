@@ -13,6 +13,8 @@ import { findQuoteLine } from "../shared/finding-location.js";
 
 // 本文に残った目印を機械的に検査する観点。
 export const PLACEHOLDER_VIEWPOINT = "vp-qe-config-validity";
+// i18n-exempt: kata の旧い記録を読み取るための文。kata では英語の表を持つ前に使わなくなったため、
+// 英語の記録はない。
 const OBSOLETE_KATA_PLACEHOLDER_MESSAGE = "未解決の _TODO_ / _ASSUMPTION_ が残っています。";
 
 // 前回と同じ文が多いときの警告の境目。2026-12-01〜21 の記録で、本文を直した後の再採点のうち
@@ -43,6 +45,7 @@ export function previousAgentFindings(
 
 // agent が引用に付けがちな飾り（埋め込み本文の行番号、囲みの記号、末尾の省略記号）を外した候補。
 // 本文にそのままあるものを優先するため、元の引用を先に試す。
+// i18n-exempt: agent の出力の囲みの記号を読み取る形で、画面にも文書にも出さない。
 function quoteCandidates(quote: string): string[] {
   const raw = quote.trim();
   const unnumbered = raw.replace(/^[0-9]+ \| /, "");

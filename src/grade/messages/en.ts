@@ -1,0 +1,22 @@
+// grade の英語の文の表。訳語は用語集の englishName と docs/en の文書にそろえる。
+import type { TranslatedMessages } from "../../shared/messages.js";
+import type { ja } from "./ja.js";
+
+export const en = {
+  "structure.yamlMetadataMissing": "The YAML metadata {key} is not set.",
+  "structure.frontmatterMissing": "specdojo.{key} is not set in the frontmatter.",
+  "structure.headingMissing": "The body has no H1 heading.",
+  "placeholder.unresolved": "Unresolved {markers} remains.",
+
+  "size.messagePrefix": "Size metrics:",
+  "size.sampleRatio":
+    "the body is {ratio} times the declared sample ({sample}) ({characters} characters; the sample has {sampleCharacters}), over the limit (minor {minor} times, major {major} times). Remove, merge, or replace with references the text that repeats authoritative sources or restates the same decision.",
+  "size.growthRatio":
+    "the body has grown to {ratio} times its size at the previous grade ({previousCharacters} characters then, {characters} now), over the limit (minor {minor} times, major {major} times). Check whether the added text restates existing decisions or repeats authoritative sources, and remove it, merge it, or replace it with references.",
+  "size.operationsRatio":
+    "sections on operating and verifying the document take up {ratio} of the body ({characters} characters), over the limit (minor {minor}, major {major}). Replace with references to the authoritative sources the operating rules repeated from common ones (such as the document metadata standard) and the document quality checks placed in the business verification.",
+
+  "run.kataComplete": "complete",
+  "run.kataPending": "pending",
+  "run.kataFailed": "failed",
+} as const satisfies TranslatedMessages<typeof ja>;

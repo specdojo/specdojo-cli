@@ -35,11 +35,14 @@ import {
   resolveSafeRepositoryPath,
 } from "./targets.js";
 import {
+  getOutputLocale,
   getProjectExecutionPath,
+  loadConfig,
   loadMemberRoster,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
 
+// i18n-exempt: 日本語への翻訳を頼む、agent への指示の文（PJR-BRCG）。
 export function renderGradeFindingTranslationPlan(
   result: GradeResult,
   translationIndex?: number,
@@ -211,6 +214,7 @@ export function registerGradeApplyCommands(grade: Command): void {
           criteriaDirectory: join(getProjectExecutionPath(project), "grade", "criteria"),
           resultsDirectory: join(getProjectExecutionPath(project), "grade", "results"),
           project: options.project,
+          locale: getOutputLocale(loadConfig().config),
         });
         for (const path of changed)
           process.stdout.write(`${options.dryRun ? "would update" : "updated"}: ${path}\n`);

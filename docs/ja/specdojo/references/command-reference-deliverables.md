@@ -167,6 +167,8 @@ npm run validate:schema:file -- \
 | `build --only schedule` | strategy から track schedule を生成する | `specdojo build --only schedule --project prj-0001 --track launch --force` |
 | `where schedule`        | schedule 関連パスを表示する             | `specdojo where schedule --project prj-0001`                               |
 
+設定の `output_locale` を `en` にすると、生成する strategy と track の題名・段や節目の名前・注記と、画面のエラーと警告を英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。段の `description` は agent への指示のため、どの設定でも日本語です。track の段や節目の名前は strategy から写すため、言語を切り替えたら `schedule strategy generate --force` で strategy を作り直してから track を生成します。手で書いた題名と注記は、作り直しても変えません。
+
 ### 2.1. build --only schedule
 
 主要オプション:
