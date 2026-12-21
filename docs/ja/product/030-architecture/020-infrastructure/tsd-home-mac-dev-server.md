@@ -86,6 +86,8 @@ LLM API は原則として Host Mac の `localhost` に閉じる。devcontainer 
 
 Tailscale SSH 機能そのものは、macOS では利用条件が標準の Tailscale アプリ構成と異なる場合がある。そのため本構成では、macOS の Remote Login を有効化し、Tailscale を安全なネットワーク経路として使う。
 
+Host Mac と接続元のアプリ（Tailscale、Docker Desktop、VS Code、Amphetamine、Dev Container CLI）は、導入時の最新版を使い、版を固定しない。更新は各アプリの更新機能か Homebrew・npm で行い、更新後に「初期セットアップの確認」をやり直す。devcontainer の中は、Feature の版だけを `.devcontainer/devcontainer-lock.json` で固定する。agent CLI の更新は [[opr-agent-cli-update]]、CLI の実装・テスト・CI の技術は [[tsd-index]] に従う。
+
 ## 4. セットアップ
 
 以下を上から順に実施する。接続元・接続先の両方が Tailscale に参加してから SSH を設定・確認する。
@@ -93,8 +95,8 @@ Tailscale SSH 機能そのものは、macOS では利用条件が標準の Tails
 1. 接続先 Mac を常時稼働の開発サーバとして準備する（4.1〜4.5）。
 2. 接続元端末を準備する。Windows は 4.6、Mac は 4.7 だけを実施する。
 3. SSH 鍵認証と必要に応じた local forwarding を設定する（4.8）。
-4. VS Code Remote SSH から devcontainer を起動する（4.9〜4.10）。
-5. devcontainer と tmux の初期設定を確認する（4.9〜4.11）。SpecDojo と tmux の日常運用は [[tsd-home-mac-dev-server-usage|自宅 MacBook Pro 開発サーバ運用ガイド]] に従う。
+4. 接続先 Mac に Docker Desktop とリポジトリを用意し、VS Code Remote SSH から devcontainer を起動する（4.9〜4.10）。
+5. tmux の初期設定を行う（4.11）。SpecDojo と tmux の日常運用は [[tsd-home-mac-dev-server-usage|自宅 MacBook Pro 開発サーバ運用ガイド]] に従う。
 
 ### 4.1. 接続先 Mac に Tailscale を導入する
 
@@ -265,7 +267,7 @@ Add-WindowsCapability -Online -Name OpenSSH.Client~~~~0.0.1.0
 ssh -V
 ```
 
-鍵認証の設定は 4.8.1〜4.8.6 に従う。秘密鍵や passphrase はリポジトリ、VS Code 設定、tmux の scrollback に記録しない。
+鍵認証の設定は 4.8.1〜4.8.3 に従う。4.8.4〜4.8.5 は任意である。秘密鍵や passphrase はリポジトリ、VS Code 設定、tmux の scrollback に記録しない。
 
 ### 4.7. 接続元が Mac の場合
 
@@ -473,7 +475,7 @@ curl http://localhost:11434/v1/models
 
 ### 4.9. VS Code Remote SSH と Dev Containers
 
-接続元端末に VS Code の Remote - SSH 拡張と Dev Containers 拡張を入れ、`home-mbp` host に接続する。クライアント側に Docker は不要であり、Docker Desktop は Host Mac 上で動かす。
+先に 4.9.1 で、Host Mac に Docker Desktop とリポジトリを用意する。
 
 VS Code Server を Host Mac で手動起動・常駐設定する必要はない。`Remote-SSH: Connect to Host...` の初回接続時に、接続元の VS Code が対応する VS Code Server を Mac 側のユーザーディレクトリへ自動導入して起動する。VS Code を更新した場合も、次回接続時に必要な Server 版へ自動更新される。
 
@@ -501,7 +503,25 @@ VS Code Remote SSH は SSH 設定を利用するため、`~/.ssh/config` の設�
 | devcontainer 内                        | `http://host.docker.internal:11434/v1` |
 | 接続元端末（local forwarding 使用時）  | `http://localhost:11434/v1`            |
 
-#### 4.9.1. 日常運用への引継ぎ
+#### 4.9.1. Host Mac に Docker Desktop とリポジトリを用意する
+
+初回起動では画面の操作が要るため、1〜2 は Host Mac の本体で行う。
+
+1. [Docker Desktop の公式手順](https://docs.docker.com/desktop/setup/install/mac-install/)で Apple silicon 版を導入して起動し、利用規約を確認して同意する。
+2. Docker Desktop の Settings で、サインイン時の自動起動（`Start Docker Desktop when you sign in to your computer`）を有効にし、Resources のメモリを 12GB 以上、CPU を 4 以上にする。この値は `.devcontainer/devcontainer.json` の `hostRequirements` に合わせる。8GB では文書サイトの build がメモリ不足で止まる。
+3. Host Mac のターミナルで `docker info` がエラーなく終わることを確認する。
+4. 2 つのリポジトリを同じ親ディレクトリに clone する。devcontainer は親ディレクトリごと mount し、作成時に隣の `specdojo-cli` を build するため、どちらも必要である。
+
+   ```bash
+   mkdir -p ~/workspaces/specdojo-workspace
+   cd ~/workspaces/specdojo-workspace
+   git clone https://github.com/specdojo/specdojo-specdojo.git
+   git clone https://github.com/specdojo/specdojo-cli.git
+   ```
+
+5. `specdojo-vscode` や `specdojo-lp` など、ほかのリポジトリも編集する場合は、devcontainer を作る前に同じ場所へ clone する。ないリポジトリは、作成時の依存の導入から外れるだけである。
+
+#### 4.9.2. 日常運用への引継ぎ
 
 VS Code 接続断後の復帰、tmux session の維持、SpecDojo と agent CLI の実行は、[[tsd-home-mac-dev-server-usage|自宅 MacBook Pro 開発サーバ運用ガイド]] を参照する。
 
@@ -509,33 +529,24 @@ VS Code 接続断後の復帰、tmux session の維持、SpecDojo と agent CLI 
 
 本リポジトリの `.devcontainer/devcontainer.json` を devcontainer 設定の正本とする。現在の構成では、次を devcontainer 内に用意する。
 
-| 設定                               | 内容                                                                                                                          | 用途                                                                     |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `remoteUser`                       | `node`                                                                                                                        | agent CLI と開発コマンドの実行ユーザー                                   |
-| `workspaceMount`                   | `source=${localWorkspaceFolder}/..`                                                                                           | 各リポジトリを含む親ディレクトリをコンテナへ bind mount                  |
-| `shutdownAction`                   | `none`                                                                                                                        | VS Code 切断時もコンテナを即停止しない                                   |
-| `features.copilot-cli`             | GitHub Copilot CLI                                                                                                            | `copilot` コマンドを devcontainer 内に用意                               |
-| `features.apt-packages`            | `tmux` などの補助 CLI                                                                                                         | 長時間実行、ログ確認、shell 整備                                         |
-| `Dockerfile`                       | Neovim、Emacs、LSP、tree-sitter CLI、C コンパイラ、lazygit、git-delta                                                         | Neovim / Emacs で共通の編集・解析ツールを用意                            |
-| `postCreateCommand`                | `.devcontainer/post-create.sh` で SpecDojo CLI の build / npm link と Claude Code / Codex / OpenCode / Antigravity CLI を導入 | agent CLI を devcontainer 内に用意                                       |
-| `mounts`                           | agent CLI の設定、エディタのデータ、worktree、`node_modules` などを named volume 化                                           | 認証状態とエディタの package / plugin / grammar / cache を再作成後も保持 |
-| `containerEnv`                     | `OLLAMA_BASE_URL` / `LOCAL_OPENAI_BASE_URL`                                                                                   | devcontainer から Host Mac の LLM API へ接続                             |
-| `customizations.vscode.extensions` | Claude Code / ChatGPT / GitHub Copilot / GitHub Copilot Chat 等                                                               | VS Code 側の補助機能                                                     |
+| 設定                               | 内容                                                                                                                          | 用途                                                                                  |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `remoteUser`                       | `node`                                                                                                                        | agent CLI と開発コマンドの実行ユーザー                                                |
+| `workspaceMount`                   | `source=${localWorkspaceFolder}/..`                                                                                           | 各リポジトリを含む親ディレクトリをコンテナへ bind mount                               |
+| `hostRequirements`                 | 4 CPU、メモリ 12GB、ストレージ 32GB                                                                                           | Docker Desktop の割り当ての下限                                                       |
+| `appPort`                          | 5173、4321                                                                                                                    | 開発サーバのポートを固定で公開する。使い方は [[tsd-home-mac-dev-server-usage]] を参照 |
+| `shutdownAction`                   | `none`                                                                                                                        | VS Code 切断時もコンテナを即停止しない                                                |
+| `features.copilot-cli`             | GitHub Copilot CLI                                                                                                            | `copilot` コマンドを devcontainer 内に用意                                            |
+| `features.apt-packages`            | `tmux` などの補助 CLI                                                                                                         | 長時間実行、ログ確認、shell 整備                                                      |
+| `Dockerfile`                       | Neovim、Emacs、LSP、tree-sitter CLI、C コンパイラ、lazygit、git-delta                                                         | Neovim / Emacs で共通の編集・解析ツールを用意                                         |
+| `postCreateCommand`                | `.devcontainer/post-create.sh` で SpecDojo CLI の build / npm link と Claude Code / Codex / OpenCode / Antigravity CLI を導入 | agent CLI を devcontainer 内に用意                                                    |
+| `mounts`                           | agent CLI の設定、エディタのデータ、worktree、`node_modules` などを named volume 化                                           | 認証状態とエディタの package / plugin / grammar / cache を再作成後も保持              |
+| `containerEnv`                     | `OLLAMA_BASE_URL` / `LOCAL_OPENAI_BASE_URL`                                                                                   | devcontainer から Host Mac の LLM API へ接続                                          |
+| `customizations.vscode.extensions` | Claude Code / ChatGPT / GitHub Copilot / GitHub Copilot Chat 等                                                               | VS Code 側の補助機能                                                                  |
 
 codex の sandbox は、codex に同梱された bubblewrap を使う。`Dockerfile` ではシステムの `bubblewrap` パッケージを入れない。codex は PATH 上の `bwrap` を優先し、見つからない場合に同梱版を使う。システムの bubblewrap 0.12.0 を使うと、Docker が `/proc` の一部をマスクしているため `/proc` の mount に失敗し、codex が mount なしの方式へ切り替えられずに起動できない（openai/codex#44329）。`runArgs` に `--security-opt=systempaths=unconfined` を加えても回避できるが、コンテナの隔離を弱めるため使わない。
 
 認証情報は `.devcontainer/devcontainer.json` へ書かず、各 CLI のログイン結果を named volume に保持する。API key を使う場合も、個人の shell profile、1回限りの export、または Docker / VS Code の secret 注入に留め、リポジトリへ保存しない。
-
-ローカル LLM は Ollama を前提とし、`OLLAMA_BASE_URL` と `LOCAL_OPENAI_BASE_URL` は Host Mac 側 Ollama を参照する。
-
-```jsonc
-{
-  "containerEnv": {
-    "OLLAMA_BASE_URL": "http://host.docker.internal:11434",
-    "LOCAL_OPENAI_BASE_URL": "http://host.docker.internal:11434/v1",
-  },
-}
-```
 
 #### 4.10.1. 設定と認証情報の保存先
 
@@ -571,7 +582,7 @@ named volume にある認証情報は秘密情報として扱い、volume の ex
 
 #### 4.10.2. エディタ設定を dotfiles から導入する
 
-Emacs と Neovim の設定はイメージや `.devcontainer/devcontainer.json` に含めず、利用者の dotfiles リポジトリからコンテナ作成時に導入する。Host Mac の設定ディレクトリは bind mount しないため、Host Mac に対象ディレクトリがなくても devcontainer を起動できる。
+Emacs と Neovim の設定はイメージや `.devcontainer/devcontainer.json` に含めず、利用者の dotfiles リポジトリからコンテナ作成時に導入する。Host Mac の設定ディレクトリは bind mount しないため、Host Mac に対象ディレクトリがなくても devcontainer を起動できる。Emacs の init ファイルがコンテナに 1 つもない場合だけ、`.devcontainer/post-create.sh` が SpecDojo の既定の `init.el` を置く。
 
 dotfiles リポジトリは、例えば次の構成にする。
 
@@ -657,7 +668,10 @@ tree-sitter --version
 typescript-language-server --version
 lazygit --version
 delta --version
+specdojo --version
 ```
+
+agent CLI は installer が失敗しても作成が続くため、[[opr-agent-cli-update]] の「実行中devcontainerの更新」の表のコマンドで、使う CLI の版が表示されることを確かめる。表示されない CLI は、同じ表の導入元の手段で入れ直す。
 
 続いて、dotfiles を導入した状態で次を確認する。
 
@@ -746,6 +760,8 @@ tmux new-session -A -s specdojo
 
 ## 5. 初期セットアップの確認
 
+Tailscale、Docker Desktop、Ollama はログイン時に起動する。FileVault が有効な Mac を再起動したときは、先に本体でロックを解除してログインする。それまでは遠隔から接続できない。
+
 Mac の再起動後、次の順で確認する。期待結果と違う場合は、右端の「トラブルシュート」の節へ進む。
 
 | 確認する場所          | 操作                                                                          | 期待結果                                     | 違う場合                        |
@@ -757,7 +773,7 @@ Mac の再起動後、次の順で確認する。期待結果と違う場合は�
 | devcontainer terminal | `git status`                                                                  | リポジトリの状態が表示される                 | devcontainer が開けない         |
 | devcontainer terminal | `curl http://host.docker.internal:11434/v1/models`（ローカル LLM を使う場合） | モデル一覧の JSON が返る                     | LLM API に接続できない          |
 
-tmux、SpecDojo、agent CLI の運用確認は [[tsd-home-mac-dev-server-usage|自宅 MacBook Pro 開発サーバ運用ガイド]] に従う。
+tmux helper での接続、SpecDojo、agent CLI の確認は [[tsd-home-mac-dev-server-usage|自宅 MacBook Pro 開発サーバ運用ガイド]] の「動作確認」に従う。
 
 ## 6. セキュリティ方針
 
@@ -798,7 +814,7 @@ Mac 側で Docker Desktop が起動していることを確認する。接続元
 
 VS Code の接続順序は、Remote SSH で Mac に入ってから Dev Containers で reopen する。ローカル端末で直接 devcontainer を開くと、Mac 上の Docker Desktop ではなく手元端末の Docker を使おうとする。
 
-tmux helper による devcontainer の自動起動、または tmux session への再接続が失敗する場合は、[[tsd-home-mac-dev-server-usage|自宅 MacBook Pro 開発サーバ運用ガイド]] の 6 章を参照する。
+tmux helper による devcontainer の自動起動、または tmux session への再接続が失敗する場合は、[[tsd-home-mac-dev-server-usage|自宅 MacBook Pro 開発サーバ運用ガイド]] の「運用時のトラブルシュート」を参照する。
 
 ### 7.4. Windows から SSH できない
 

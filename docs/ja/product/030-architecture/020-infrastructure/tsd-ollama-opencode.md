@@ -71,7 +71,7 @@ opencode では、`opencode.json` の custom provider を使って接続先を�
 }
 ```
 
-expert agent は同じモデルタグに `reasoningEffort: high` を指定して thinking を有効化する。
+expert 用の agent 定義は、同じモデルタグに `reasoningEffort: high` を指定して thinking を有効化する。ただし遅くなるだけで中身が良くならなかったため、これを使う member は名簿で無効にしている（[[prj-0001:pjr-0zas-local-llm-consolidation]]）。
 
 ## 5. 接続確認
 
@@ -106,11 +106,13 @@ opencode run --model ollama-local/gemma4:e4b-mlx "短く疎通確認してくだ
 
 ### 6.1. model 名の整合
 
-`opencode.json` の `models` キーは、`ollama list` に出るモデル名と一致させる。一致しない場合は Chat Completions リクエストがエラーになる。モデルの名前を替えるときは、`opencode.json`、`.specdojo/agent-members.yaml` の `model`、[[sysd-opencode-agent-settings]] を合わせて更新する。
+`opencode.json` の `models` キーは、`ollama list` に出るモデル名と一致させる。一致しない場合は Chat Completions リクエストがエラーになる。モデルの名前を替えるときは、`opencode.json`、`.specdojo/agent-members.yaml` の `model`、`.opencode/agents/` の定義のうち `model` を持つもの（orchestrator と translator）、[[sysd-opencode-agent-settings]] を合わせて更新する。
 
-### 6.2. 重い実装用モデルへの切り替え
+### 6.2. モデルの使い分けと同時実行
 
-同一の `opencode` provider では `max_concurrency: 1` を維持し、Qwen と Gemma が同時にロードされないようにする。モデル別 agent は名前で明示して選択し、thinking 用の派生モデルタグは作成しない。
+作業ごとのモデルは [[tsd-ollama]] の「Ollamaモデルの選定」に従い、member の名前で選ぶ。thinking 用の派生モデルタグは作成しない。
+
+`.specdojo/exec-defaults.yaml` の `opencode` の `max_concurrency: 1` を維持し、Qwen と Gemma が同時に推論しないようにする。使い終えたモデルは保持時間の間メモリに残るため、続けて別のモデルを使うと 2 つがロードされた状態になる。上限と保持時間は [[tsd-ollama]] の「メモリ安定化設定」を正とする。
 
 ### 6.3. 疎通確認は短い非 stream リクエストから始める
 
