@@ -1,6 +1,5 @@
 import { type Command } from "commander";
-import { rmSync } from "node:fs";
-import { relative, resolve, sep } from "node:path";
+import { relative, sep } from "node:path";
 import { setImmediate } from "node:timers/promises";
 import { CrossProcessMutex } from "../shared/cross-process-lock.js";
 import {
@@ -9,12 +8,14 @@ import {
   repoRelative,
   restoreIndexAfterPathspecCommit,
   stageCommitTargets,
-  unstageCommitTargets,
   worktreeStatusPaths,
-  GitCommandError,
-  formatGitCommandFailure,
-  describeGitProcessFailure,
 } from "../shared/git.js";
+import {
+  CommitRollback,
+  CommitRolledBackError,
+  gitOutputWithHookFailure,
+  rollBackFailedCommit,
+} from "../shared/commit-rollback.js";
 import { inlineCodeAnglePlaceholders } from "../shared/text.js";
 import type { Approach } from "../shared/agent-types.js";
 import {
@@ -317,23 +318,6 @@ export function registerCommitMessageFromParagraphs(
 const REGISTER_COMMIT_SUBJECT_MAX_LENGTH = 100;
 const REGISTER_COMMIT_STABILIZATION_ATTEMPTS = 3;
 
-// 失敗の commit で gitOutput が投げる GitCommandError は stderr のみ公開し、commitlint 等が stdout
-// へ出す理由を取りこぼす。gitResult を直接使い stdout と stderr の両方を formatGitCommandFailure
-// （内部で要約）に渡し、原因を含む GitCommandError を投げるローカルラッパー。成功時は文字を返す。
-function gitOutputCapturingFailure(repoRoot: string, args: string[]): string {
-  const result = gitResult(repoRoot, args);
-  if (result.status !== 0 || result.error) {
-    const stdout = typeof result.stdout === "string" ? result.stdout : "";
-    const stderr = typeof result.stderr === "string" ? result.stderr : "";
-    throw new GitCommandError(
-      formatGitCommandFailure(args, `${stdout}\n${stderr}`, describeGitProcessFailure(result)),
-      args,
-      `${stdout}\n${stderr}`,
-    );
-  }
-  return typeof result.stdout === "string" ? result.stdout : "";
-}
-
 function truncateCommitLine(line: string): string {
   if (line.length <= REGISTER_COMMIT_SUBJECT_MAX_LENGTH) return line;
   return `${line.slice(0, REGISTER_COMMIT_SUBJECT_MAX_LENGTH - 1)}…`;
@@ -390,6 +374,18 @@ function rebuildRegisterViewsFromSnapshot(paths: RegisterPaths): void {
   writeDerivedViews(paths, "all");
 }
 
+// 派生ビューは非追跡で、戻した記帳の内容を表示し続ける。作り直せなくても個票は戻っているので警告に留める。
+function rebuildViewsAfterRollback(paths: RegisterPaths): void {
+  try {
+    rebuildRegisterViews(paths);
+  } catch (error) {
+    process.stderr.write(
+      `warning: could not rebuild register views after the rollback; run specdojo register build: ` +
+        `${error instanceof Error ? error.message : String(error)}\n`,
+    );
+  }
+}
+
 function isGeneratedRegisterPath(repoRoot: string, paths: RegisterPaths, path: string): boolean {
   const normalized = path.replaceAll("\\", "/");
   const generatedPrefixes = [paths.generatedPath, paths.controlsGeneratedPath].map(
@@ -407,9 +403,10 @@ async function commitRegisterMutation(
   command: string,
   results: readonly RegisterMutationResult[],
   preexisting: ReadonlySet<string>,
-  targets: ReadonlySet<string>,
+  rollback: CommitRollback,
   message?: readonly string[],
 ): Promise<void> {
+  const targets = new Set(rollback.paths);
   // Only declared targets are committed, so the status is limited to them (PJR-00EK).
   const changed = worktreeStatusPaths(repoRoot, [...targets]).filter(
     (path) =>
@@ -439,7 +436,6 @@ async function commitRegisterMutation(
     if (interrupted)
       throw new Error(`Register commit interrupted by ${interrupted}; staged changes rolled back.`);
   };
-  let committed = false;
   try {
     stageCommitTargets(repoRoot, changed);
     await checkInterruption();
@@ -454,15 +450,9 @@ async function commitRegisterMutation(
       registerCommitMessageFromParagraphs(message, ids) ??
       defaultRegisterCommitMessage(command, results);
     // --only は初回・amend とも指定し、開始前からある staged 変更を混ぜない。
-    gitOutputCapturingFailure(repoRoot, [
-      "commit",
-      "--only",
-      "-m",
-      commitMessage,
-      "--",
-      ...changed,
-    ]);
-    committed = true;
+    rollback.beforeCommit();
+    gitOutputWithHookFailure(repoRoot, ["commit", "--only", "-m", commitMessage, "--", ...changed]);
+    rollback.afterCommit();
     // hook の整形は一時 index にだけ入る。HEAD と一致した対象を index でも HEAD へ戻し、
     // 整形前の内容を staged のまま残さない（PJR-Y3XS）。
     restoreIndexAfterPathspecCommit(repoRoot, changed);
@@ -480,7 +470,14 @@ async function commitRegisterMutation(
       }
       stageCommitTargets(repoRoot, remaining);
       await checkInterruption();
-      gitOutput(repoRoot, ["commit", "--only", "--amend", "--no-edit", "--", ...remaining]);
+      gitOutputWithHookFailure(repoRoot, [
+        "commit",
+        "--only",
+        "--amend",
+        "--no-edit",
+        "--",
+        ...remaining,
+      ]);
       restoreIndexAfterPathspecCommit(repoRoot, remaining);
       await checkInterruption();
     }
@@ -499,20 +496,12 @@ async function commitRegisterMutation(
         remaining.map((path) => `  ${path}`).join("\n"),
     );
   } catch (error) {
-    // changed は開始前に clean だった対象だけ。本文を残して、自分の stage だけを戻す。
-    unstageCommitTargets(repoRoot, changed);
+    // 書きかけを残すと、次の記帳と exec run の始めの記帳が止まる（PJR-HPF7）。amend の失敗や
+    // 中断も同じく、このコマンドの commit とファイルだけを始める前へ戻す。
+    const failure = rollBackFailedCommit(rollback, `Register commit failed for ${ids}`, error);
+    if (failure instanceof CommitRolledBackError) rebuildViewsAfterRollback(paths);
     await setImmediate();
-    if (committed) throw error;
-    // gitOutputCapturingFailure は commitlint 等が stdout へ出す理由を stderr と併せて
-    // GitCommandError.message に含めるため、そのまま原因として使える。
-    const cause = error instanceof Error ? error.message : String(error);
-    // 記帳は作業ツリーに残り commit だけが無い。最後の行に結果が出るよう、原因の後に状態を書く。
-    throw new Error(
-      `Register commit failed for ${ids}: ${cause}\n` +
-        `The register changes were written but not committed:\n` +
-        changed.map((path) => `  ${path}`).join("\n"),
-      { cause: error },
-    );
+    throw failure;
   } finally {
     signals.forEach((signal, index) => process.removeListener(signal, handlers[index]!));
   }
@@ -541,21 +530,6 @@ export async function runRegisterMutationInCurrentWorktree(
       process.chdir(originalDirectory);
     }
   });
-}
-
-// 宣言済みの commit の対象を HEAD へ戻す。対象は書く前に clean だと確かめているため、
-// HEAD にあるものは取り出し直し、HEAD に無いもの（新しい個票・イベント）は消す。
-function restoreCommitTargets(repoRoot: string, targets: ReadonlySet<string>): void {
-  if (targets.size === 0) return;
-  const tracked = new Set(
-    gitOutput(repoRoot, ["ls-tree", "-r", "-z", "--name-only", "HEAD", "--", ...targets])
-      .split("\0")
-      .filter(Boolean),
-  );
-  if (tracked.size > 0) gitOutput(repoRoot, ["checkout", "HEAD", "--", ...tracked]);
-  for (const target of targets) {
-    if (!tracked.has(target)) rmSync(resolve(repoRoot, target), { force: true });
-  }
 }
 
 // The lifecycle lock serializes writes to the root worktree with exec runs. A sync branch write
@@ -607,7 +581,7 @@ async function runRegisterMutationLocally(
     // the sync path reuses that scan instead of repeating it. Changes left outside the commit
     // targets are still caught by the full scan before the push (PJR-00EK).
     const preexisting = new Set(syncTarget ? [] : worktreeStatusPaths(repoRoot));
-    const commitTargets = new Set<string>();
+    const rollback = new CommitRollback(repoRoot);
     if (requireCleanRegister) {
       const registerPrefix = `${repoRelative(repoRoot, paths.projectRegisterPath)}/`;
       const dirtyRegisterPaths = [...preexisting].filter(
@@ -616,7 +590,8 @@ async function runRegisterMutationLocally(
       if (dirtyRegisterPaths.length > 0) {
         throw new Error(
           `Cannot add to project ${paths.projectId} because its register has uncommitted changes:\n` +
-            dirtyRegisterPaths.map((path) => `  ${path}`).join("\n"),
+            dirtyRegisterPaths.map((path) => `  ${path}`).join("\n") +
+            `\nCommit or discard these changes in ${repoRoot}, then run the command again.`,
         );
       }
     }
@@ -628,12 +603,13 @@ async function runRegisterMutationLocally(
       if (syncTarget) assertRegisterBranchPaths(syncTarget, relativeTargets);
       const overlapping = relativeTargets.filter((target) => preexisting.has(target));
       if (overlapping.length === 0) {
-        relativeTargets.forEach((target) => commitTargets.add(target));
+        rollback.capture(relativeTargets);
         return;
       }
       throw new Error(
         `Cannot use --commit because register targets already have uncommitted changes:\n` +
-          overlapping.map((path) => `  ${path}`).join("\n"),
+          overlapping.map((path) => `  ${path}`).join("\n") +
+          `\nCommit or discard these changes in ${repoRoot}, then run the command again.`,
       );
     };
     const results: RegisterMutationResult[] = [];
@@ -645,7 +621,7 @@ async function runRegisterMutationLocally(
       rebuildRegisterViews(paths);
     } catch (error) {
       // One failed item writes none of them: the batch shares one commit (PJR-8AT2).
-      restoreCommitTargets(repoRoot, commitTargets);
+      rollback.restoreFiles();
       if (list.length === 1) throw error;
       const cause = error instanceof Error ? error.message : String(error);
       throw new Error(`Register ${command} wrote none of the ${list.length} items: ${cause}`, {
@@ -658,7 +634,7 @@ async function runRegisterMutationLocally(
       command,
       results,
       preexisting,
-      commitTargets,
+      rollback,
       opts.message,
     );
   });
