@@ -5397,6 +5397,14 @@
           "valueName": "verdict"
         },
         {
+          "flags": "--without-previous-findings",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--without-previous-findings"
+        },
+        {
           "flags": "--work-dir <directory>",
           "value": "required",
           "variadic": false,

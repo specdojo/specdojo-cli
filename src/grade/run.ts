@@ -58,6 +58,8 @@ export type GradeRunOptions = GradeTargetFilters & {
   /** Kata only: compare each document with the same-kind prj-overview document. */
   referencePerKind?: boolean;
   embedDocuments?: boolean;
+  /** Grade independently: neither show nor carry over the findings of the previous grade. */
+  withoutPreviousFindings?: boolean;
   maxStageFailures?: number;
   limit?: number;
   dryRun?: boolean;
@@ -588,6 +590,7 @@ async function runGradeUnlocked(
           outputDirectory: stageDirectory,
           embedDocuments: opts.embedDocuments,
           doneCriteriaByPath: criteria,
+          withoutPreviousFindings: opts.withoutPreviousFindings,
         });
         document.actor = lane.actor;
         document.status = "pending";
@@ -709,6 +712,7 @@ async function runGradeUnlocked(
           project: projectId,
           runId: opts.runId,
           now: new Date(document.appliedAt),
+          withoutPreviousFindings: opts.withoutPreviousFindings,
         };
         // Persist sidecars and this document's state deletion before applying them, so an
         // interruption cannot strand an output or deletion outside the resumed commit.
@@ -716,7 +720,7 @@ async function runGradeUnlocked(
           ...application,
           dryRun: true,
           // The apply below reports the same notes.
-          onLocationNote: () => undefined,
+          onNote: () => undefined,
         });
         document.commitPaths = [
           ...new Set([...(document.commitPaths ?? []), ...changed, pipelinePath]),

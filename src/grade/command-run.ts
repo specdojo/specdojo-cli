@@ -48,6 +48,11 @@ export function registerGradeRunCommand(grade: Command, runtime?: GradeAgentRunt
       false,
     )
     .option("--embed-documents", "Embed target and reference contents", false)
+    // 既定値を持たせない。持たせると、この版より前に始めた run を再開できなくなる。
+    .option(
+      "--without-previous-findings",
+      "Grade independently without showing the findings of the previous grade",
+    )
     .option("--max-stage-failures <count>", "Consecutive failure limit", requirePositiveInteger, 3)
     .option("--limit <count>", "Maximum number of documents", requirePositiveInteger)
     .option("--exec-defaults <path>", "Override exec-defaults.yaml")

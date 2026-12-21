@@ -139,7 +139,29 @@ specdojo grade run --target deliverable --project prj-0001 --run-id framework-do
 specdojo grade run --target deliverable --project prj-0001 --path <document.md> --run-id quality-check --commit
 ```
 
-#### 1.3.2. 実行場所と中断
+#### 1.3.2. 前回の指摘の扱い
+
+再評価では、前回の指摘を plan で示し、残っているものを同じ文で再掲させます（示す内容は「grade plan」を参照）。`grade run` は、再掲された指摘を次のように確かめます。
+
+| 再掲の状態                                 | 扱い                                                                   |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| `QUOTE` の引用が今の本文にある             | 同じ文で引き継ぎ、前回の severity より軽くしない                       |
+| `QUOTE` がない、または引用が今の本文にない | 今回の結果に入れない。外した指摘ごとの理由と件数を標準エラーに警告する |
+| 指摘の 9 割以上（5 件以上のとき）が再掲    | 標準エラーに警告する。指摘・verdict・score は変えない                  |
+
+- 行番号だけの再掲は、本文を読んだかを確かめられないため、根拠のない再掲として外します。前回にない新しい指摘は、引用がなくても外しません。
+- 指摘を外した観点の level は、外した指摘が下げていた分だけ、残った指摘の severity 上限まで戻します。指摘が残らなければ level 4 です。外した件数が多い結果は、`pass` でもそのまま信じず、別の評価者で評価し直してください。
+- 確かめられるのは引用が本文にあることまでです。引用した行と指摘の中身が合うかは判定しないため、警告が出たときは本文と照らします。
+- 件数は grade result の `previous_findings` に残ります。`shown` は示した前回の指摘、`restated` は同じ文の再掲（外したものを含む）、`dropped` は外した再掲の件数です。前回に示す指摘がなければ記録しません。
+
+`--without-previous-findings` は、前回の指摘を示さずに評価します。前回の誤った指摘を引きずっていると疑うときや、評価者を変えて独立に見直すときに使います。plan は初めての評価と同じになり、たまたま同じ文の指摘が出ても severity の引き継ぎ・根拠の確認・警告をしません（`shown` は 0）。付けて始めた run は、再開のときも付けます。
+
+```bash
+specdojo grade run --target kata --path <document.md> --run-id independent-check \
+  --by <executor-nickname> --without-previous-findings
+```
+
+#### 1.3.3. 実行場所と中断
 
 `grade run` の実行場所は、`exec run --register` と同じく `--worktree` / `--in-place` で選びます。どちらも付けないときは `.specdojo/exec-defaults.yaml` の `run.grade_execution`（`worktree` / `in-place`）に従い、未設定時は従来どおり `in-place` です。同時指定はエラーになります。`--dry-run` は選んだ実行場所を `[dry-run] execution=<mode>` で表示し、worktree を作りません。
 
@@ -177,7 +199,7 @@ specdojo grade run --target kata --worktree --run-id bps-nightly \
 
 成果物の plan は、成果物カタログの `done_criteria` を `DC-001` から順に列挙し、条件文、担当 Role code、viewpoint を executor へ渡します。executor は各条件を `satisfied` / `unsatisfied` として score とは独立に申告し、`grade apply` はその判定と不足理由を `[DONE_CRITERIA]` ブロックからそのまま GradeSubmission の `done_criteria` へ変換します。`grade apply --target deliverable` は過不足を検証し、grade result サイドカーの要約と `<execution_path>/grade/criteria/` の詳細 YAML を同時に更新します。詳細は成果物ごとに1ファイルで、再評価では同じファイルを上書きします。
 
-再評価時は、grade result サイドカーの `findings[]` から `rule`、`severity`、`line`、`anchor`、`message` を前回の指摘として plan へ含めます。`line` と `anchor` は、記録した文を今の本文から探し直した位置です。見つからない指摘は `line` を示さず、`location: changed-after-previous-grade` と前回の時点の文（`previous_anchor`）を示します。`message` には表示用の `message_ja` があればそれを、なければ正本の `message` を示します。英語を正本にした旧記録は、日本語訳があれば日本語で示されます。agent は各指摘が現在も未解消かを確認し、未解消なら示された `message` を一字一句変えず（英語で示された場合も訳さず）、前回と同等以上の severity で今回の finding に含めます。`grade apply` は前回の正本 `message` と `message_ja` のどちらかに一致する finding を未解消と扱い、提出された severity が前回より軽ければ前回値へ戻し、対応する viewpoint level を severity 上限まで補正します。日本語で再掲された指摘はその日本語が新しい正本になり、英語の正本は再評価のたびに日本語へ移ります。前回の問題が解消され、別の軽微な問題だけが残る場合は、新しい finding の `message` に引き下げの根拠を含めます。前回の観点割り当てに判定を引きずられないよう各 viewpoint を現在の根拠から独立に評価し、前回指摘にない問題も検出します。前回の level、score、verdict や解消履歴は plan に引き継ぎません。`--target kata` では、旧い機械的な検査が `_ASSUMPTION_` まで major にした指摘（message が「未解決の `_TODO_` / `_ASSUMPTION_` が残っています。」）を前回の指摘として示しません。`vp-qe-config-validity` の機械的な検査が付けた指摘は、どの対象でも示しません。現在も残る目印は、`grade apply` の検査が改めて指摘します。適用結果は最新サイドカーへ上書きされ、成果物本文は変更しません。
+再評価時は、grade result サイドカーの `findings[]` から `rule`、`severity`、`line`、`message` を前回の指摘として plan へ含めます。`line` は、記録した文を今の本文から探し直した位置です。その行の文は示しません。示すと、本文を読まずに引用へ写せるためです。見つからない指摘は `line` を示さず、`location: changed-after-previous-grade` と前回の時点の文（`previous_anchor`）を示します。`message` には表示用の `message_ja` があればそれを、なければ正本の `message` を示します。英語を正本にした旧記録は、日本語訳があれば日本語で示されます。agent は各指摘が現在も未解消かを確認し、未解消なら示された `message` を一字一句変えず（英語で示された場合も訳さず）、前回と同等以上の severity と、今の本文からの `QUOTE` を付けて今回の finding に含めます。本文に根拠のない再掲の扱いは「前回の指摘の扱い」を参照してください。`grade apply` は前回の正本 `message` と `message_ja` のどちらかに一致する finding を未解消と扱い、提出された severity が前回より軽ければ前回値へ戻し、対応する viewpoint level を severity 上限まで補正します。日本語で再掲された指摘はその日本語が新しい正本になり、英語の正本は再評価のたびに日本語へ移ります。前回の問題が解消され、別の軽微な問題だけが残る場合は、新しい finding の `message` に引き下げの根拠を含めます。前回の観点割り当てに判定を引きずられないよう各 viewpoint を現在の根拠から独立に評価し、前回指摘にない問題も検出します。前回の level、score、verdict や解消履歴は plan に引き継ぎません。`--target kata` では、旧い機械的な検査が `_ASSUMPTION_` まで major にした指摘（message が「未解決の `_TODO_` / `_ASSUMPTION_` が残っています。」）を前回の指摘として示しません。`vp-qe-config-validity` の機械的な検査が付けた指摘は、どの対象でも示しません。現在も残る目印は、`grade apply` の検査が改めて指摘します。適用結果は最新サイドカーへ上書きされ、成果物本文は変更しません。
 
 パス参照の executor は判定前に、plan が示す評価対象、すべての参考資料、選定された良い実例をファイル読み取りツールで全文読み、実行ログに各パスの読み取り操作を残します。埋め込みを使う executor は、plan に埋め込まれた同じ範囲だけを読みます。参考資料は成果物間整合、良い実例は章ごとの具体性・根拠の密度・過不足を比較する材料であり、どちらも評価対象にはしません。実例の表現や欠点を機械的に転用せず、rubric と viewpoint を最終的な判定基準にします。必要な資料を読み取れない場合は、内容を推測せず異常終了します。grade plan の Frontmatter と「このタスクで行うこと / 対象項目 / 進め方 / 完了手順 / 異常終了の条件」の章構成は exec plan に準拠します。`vp-qe-config-validity` の機械的な検査は、`--target deliverable` では本文の `_TODO_` / `_ASSUMPTION_` を major にしますが、`--target kata` では `_TODO_` だけを major にします。sample の標準が未確定の事項を `_ASSUMPTION_` / `_UNDECIDED_` で明示するよう求めるためです。どちらの対象でも、インラインコードとコードブロックの中の目印は記法の説明とみなし、数えません。
 
@@ -196,7 +218,7 @@ specdojo grade plan --target deliverable --changed-only --project prj-0001
 
 ### 1.5. grade apply
 
-`FINDING` の次の行には、対象の行から写した短い引用を `QUOTE: <引用>` で申告します。引用は任意で、ない応答も受理します。`grade apply` は引用を本文と照合し、次のとおり記録の `line` と `anchor`（その行の文）を決めます。
+`FINDING` の次の行には、対象の行から写した短い引用を `QUOTE: <引用>` で申告します。引用は任意で、ない応答も受理します。ただし、前回の指摘の再掲は、引用がなければ結果に入れません。`grade apply` は引用を本文と照合し、次のとおり記録の `line` と `anchor`（その行の文）を決めます。
 
 | 引用の照合の結果           | 記録する位置                                                                  |
 | -------------------------- | ----------------------------------------------------------------------------- |
