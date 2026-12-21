@@ -443,6 +443,7 @@ export async function runOrchestratorAttach(
       if (exited || restarting || !currentDetector) return;
       limits?.observe(currentDetector.view(), now());
       const injection = nextInjection();
+      if (limits) status?.setLimits(limits.record());
       if (!injection) {
         confirmedOnce = false;
         // 利用上限の間に止めている通知も、待っている理由として残す。
@@ -461,6 +462,10 @@ export async function runOrchestratorAttach(
       const verdict = currentDetector.check(now());
       if (!verdict.idle) {
         confirmedOnce = false;
+        if (limits && injection.resume) {
+          limits.markBlocked(verdict.reason, now());
+          status?.setLimits(limits.record());
+        }
         status?.observe(now(), {
           kind,
           reason: verdict.reason,
@@ -481,7 +486,6 @@ export async function runOrchestratorAttach(
         return;
       }
       pty.write(noticePaste(injection.text));
-      status?.injected(now());
       if (injection.update) {
         pendingUpdate = undefined;
       } else if (injection.resume) {
@@ -490,6 +494,8 @@ export async function runOrchestratorAttach(
         scheduler.markNotified();
         limits?.markSent();
       }
+      if (limits) status?.setLimits(limits.record());
+      status?.injected(now());
       const injectedPty = pty;
       setTimeout(() => {
         if (!exited && pty === injectedPty) pty.write("\r");
