@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -122,7 +122,8 @@ async function prepareTwoRepos(root: string, worktreeBase: string): Promise<TwoR
     defaultsPath,
     readFileSync(defaultsPath, "utf8").replace(
       "    - test-integration\n",
-      "    - test-integration\n    - id: test-unit\n      repo: core\n",
+      "    - test-integration\n    - id: test-unit\n      repo: core\n" +
+        "  commit_hook_skips:\n    - hook: test\n      covered_by: [core:test-unit]\n",
     ),
     "utf8",
   );
@@ -183,6 +184,15 @@ async function prepareTwoRepos(root: string, worktreeBase: string): Promise<TwoR
   };
 }
 
+// commit のたびに LEFTHOOK_EXCLUDE の値を控える pre-commit hook。
+function recordCommitHook(repoRoot: string): string {
+  const log = join(repoRoot, ".git", "hook.log");
+  const hook = join(repoRoot, ".git", "hooks", "pre-commit");
+  writeFileSync(hook, `#!/bin/sh\necho "exclude=$LEFTHOOK_EXCLUDE" >> '${log}'\n`, "utf8");
+  chmodSync(hook, 0o755);
+  return log;
+}
+
 function captureOutput(): string[] {
   const output: string[] = [];
   for (const stream of [process.stdout, process.stderr]) {
@@ -222,9 +232,16 @@ describe("exec run --register across a project repository and a product reposito
         const output = captureOutput();
         try {
           const coreBefore = git(fixture.core, "rev-parse", "develop");
+          const coreHookLog = recordCommitHook(fixture.core);
           const allowMerge = rejectMergeCommit(root);
           await runExec(fixture.args("exec-multi-repo"));
           allowMerge();
+
+          // PJR-C7XK: `core` への commit は、`core:test-unit` が通っているので test の hook を外す。
+          expect(readFileSync(coreHookLog, "utf8")).toBe("exclude=test\n");
+          expect(output.join("")).toContain(
+            "core: commit hooks skipped (covered by passed parent validations): test\n",
+          );
 
           // プロダクトは先に統合され、プロジェクトの統合だけが止まる。
           expect(process.exitCode, output.join("")).toBe(1);

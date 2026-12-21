@@ -298,7 +298,11 @@ $defs:
         description: >
           Git hook commands (lefthook command names) that the runner's integration commit skips
           through `LEFTHOOK_EXCLUDE` when every parent validation in `covered_by` was recorded as
-          passed for the run. Manual commits are not affected.
+          passed for the run. The labels also select the repository: `<repo>:<id>` covers the
+          commit to that product repository, `<id>` the commit to the project repository, and an
+          entry that mixes repositories skips nothing. The hooks of a product commit are kept when
+          its content changed after the validations. The same hook may be listed once per
+          repository. Manual commits are not affected.
         items:
           type: object
           additionalProperties: false

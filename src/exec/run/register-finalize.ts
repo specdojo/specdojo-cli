@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { type PjrItem, type RegisterPaths } from "../../register/register.js";
 import { loadConfig } from "../../shared/specdojo-config.js";
-import { integrationCommitSkipHooks } from "../commit-hook-skips.js";
+import { integrationCommitSkipHooks, productCommitHooks } from "../commit-hook-skips.js";
 import { readPipelineState, recordedRunCommitBodies } from "../pipeline-state.js";
 import { integratedCommitRange, runPostIntegration } from "../post-integration.js";
 import { appendGitFailureLog } from "../../shared/git.js";
@@ -408,6 +408,13 @@ async function integrateRegisterWorktreeRun(
           scopeLogPath,
           failureLogPath: integrateLogPath(params.pipelineStatePath),
           resultPath: worktreeResultPath,
+          resolveHooks: (product) =>
+            productCommitHooks({
+              pipeline: context.execDefaults.pipeline,
+              worktreePath: worktree.path,
+              pipelineStatePath: params.pipelineStatePath,
+              product,
+            }),
         });
         const productRootNewFiles = productOutcomes.flatMap((outcome) =>
           outcome.rootNewFiles.map((path) => `${outcome.repo}:${path}`),

@@ -40,9 +40,11 @@ import {
   branchExists,
   dirtyPaths,
   gitText,
+  isProductExcludedPath,
   mergeInProgress,
   zeroSeparated,
 } from "./repo-integration-git.js";
+import { lefthookExcludeEnvironment, type ProductCommitHooks } from "./commit-hook-skips.js";
 
 export { PROJECT_REPO_NAME } from "./repo-integration-git.js";
 
@@ -55,16 +57,6 @@ export { PROJECT_REPO_NAME } from "./repo-integration-git.js";
 
 const DEFAULT_LOCK_TIMEOUT_MS = 10_000;
 const DEFAULT_LOCK_STALE_MS = 300_000;
-
-// プロダクト側でも生成物として再生成されるため commit 対象にしないパス。
-const PRODUCT_EXCLUDED_PATHS: ReadonlySet<string> = new Set([".specdojo/doc-index.json"]);
-
-export function isProductExcludedPath(path: string): boolean {
-  const normalized = path.replaceAll("\\", "/");
-  if (PRODUCT_EXCLUDED_PATHS.has(normalized)) return true;
-  if (normalized === "tmp" || normalized.startsWith("tmp/")) return true;
-  return false;
-}
 
 // ── commit 対象の算出と commit ─────────────────────────────────────────────
 
@@ -152,7 +144,13 @@ export type ProductCommitOutcome = {
 /** Commit the commit targets of one product worktree onto its exec branch. */
 export function commitProductWorktree(
   product: ProductWorktree,
-  params: { message: string; targetPaths?: readonly string[]; failureLogPath?: string },
+  params: {
+    message: string;
+    targetPaths?: readonly string[];
+    failureLogPath?: string;
+    // 流し直さない hook（PJR-C7XK）。commit の直前の内容で判断するため関数で受ける。
+    resolveHooks?: () => ProductCommitHooks;
+  },
 ): ProductCommitOutcome {
   const targetPaths = params.targetPaths ?? [];
   const { targets, outOfScope } = partitionProductCommitTargets(product, targetPaths);
@@ -190,7 +188,25 @@ export function commitProductWorktree(
     );
   }
   const baseCommit = commitBaseRevision(product.path);
-  const commit = gitResult(product.path, ["commit", "-m", params.message, "--", ...targets]);
+  const hooks = params.resolveHooks?.();
+  if (hooks?.skipped.length) {
+    process.stdout.write(
+      `${product.name}: commit hooks skipped (covered by passed parent validations): ` +
+        `${hooks.skipped.join(", ")}\n`,
+    );
+  }
+  if (hooks?.kept.length) {
+    process.stdout.write(
+      `${product.name}: commit hooks kept (content differs from what the parent validations ` +
+        `checked): ${hooks.kept.join(", ")}\n`,
+    );
+  }
+  const commit = gitResult(
+    product.path,
+    ["commit", "-m", params.message, "--", ...targets],
+    undefined,
+    lefthookExcludeEnvironment(hooks?.skipped ?? []),
+  );
   if (commit.status !== 0) {
     // hook が失敗すると stage が残る。範囲を限った reset で後続の検査を誤らせない。
     gitResult(product.path, ["reset", "--quiet", "--", ...targets]);
@@ -232,7 +248,9 @@ export function commitProductWorktrees(params: {
   scopeLogPath?: string;
   failureLogPath?: string;
   resultPath?: string;
+  resolveHooks?: (product: ProductWorktree) => ProductCommitHooks;
 }): ProductCommitOutcome[] {
+  const { resolveHooks } = params;
   const products = params.worktree.repos ?? [];
   if (products.length === 0) return [];
   const targetPaths = productTargetPaths(params.targets ?? [], products);
@@ -243,6 +261,7 @@ export function commitProductWorktrees(params: {
       message: typeof params.message === "function" ? params.message(product) : params.message,
       targetPaths: targetPaths.get(product.name),
       failureLogPath: params.failureLogPath,
+      ...(resolveHooks ? { resolveHooks: () => resolveHooks(product) } : {}),
     });
     if (outcome.targets.length > 0) {
       process.stdout.write(
