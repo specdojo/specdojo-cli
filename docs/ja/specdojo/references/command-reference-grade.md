@@ -197,7 +197,7 @@ specdojo grade run --target kata --worktree --run-id bps-nightly \
 
 既定では対象・参考資料・実例の本文を plan に埋め込みません。`--embed-documents` を指定した場合だけ、executor plan の「埋め込み資料」へ plan 生成時点の内容を格納します。Markdown の Frontmatter は行番号の対象外として本文と分離し、本文には Frontmatter を除く1始まりの行番号を付けます。この番号は finding の `line` と同じ基準で、通常は H1 が1行目です。埋め込み部分の上限は100,000文字です。評価対象・参考資料・実例を行番号付きで描画した合計が上限を超える場合は、CLI が警告し、当該 plan だけをパス参照へフォールバックします。上限内では、executor にファイル読み取りツールと検索ツールを使わず、埋め込み資料だけで判定するよう指示します。埋め込みは plan のサイズ増加と対象更新時の陳腐化を伴うため、既定値はパス参照のままです。
 
-成果物の plan は、成果物カタログの `done_criteria` を `DC-001` から順に列挙し、条件文、担当 Role code、viewpoint を executor へ渡します。executor は各条件を `satisfied` / `unsatisfied` として score とは独立に申告し、`grade apply` はその判定と不足理由を `[DONE_CRITERIA]` ブロックからそのまま GradeSubmission の `done_criteria` へ変換します。`grade apply --target deliverable` は過不足を検証し、grade result サイドカーの要約と `<execution_path>/grade/criteria/` の詳細 YAML を同時に更新します。詳細は成果物ごとに1ファイルで、再評価では同じファイルを上書きします。
+成果物の plan は、成果物カタログの `done_criteria` を `DC-001` から順に列挙し、条件文、担当 Role code、viewpoint を executor へ渡します。executor は各条件を `satisfied` / `unsatisfied` として score とは独立に申告し、`grade apply` はその判定と不足理由を `[DONE_CRITERIA]` ブロックからそのまま GradeSubmission の `done_criteria` へ変換します。`grade apply --target deliverable` は過不足を検証し、grade result サイドカーの要約と `<execution_path>/grade/criteria/` の詳細 YAML を同時に更新します。詳細は成果物ごとに1ファイルで、再評価では同じファイルを上書きします。文書を移した後は「文書の場所が変わったとき」のとおり扱います。
 
 再評価時は、grade result サイドカーの `findings[]` から `rule`、`severity`、`line`、`message` を前回の指摘として plan へ含めます。`line` は、記録した文を今の本文から探し直した位置です。その行の文は示しません。示すと、本文を読まずに引用へ写せるためです。見つからない指摘は `line` を示さず、`location: changed-after-previous-grade` と前回の時点の文（`previous_anchor`）を示します。`message` には表示用の `message_ja` があればそれを、なければ正本の `message` を示します。英語を正本にした旧記録は、日本語訳があれば日本語で示されます。agent は各指摘が現在も未解消かを確認し、未解消なら示された `message` を一字一句変えず（英語で示された場合も訳さず）、前回と同等以上の severity と、今の本文からの `QUOTE` を付けて今回の finding に含めます。本文に根拠のない再掲の扱いは「前回の指摘の扱い」を参照してください。`grade apply` は前回の正本 `message` と `message_ja` のどちらかに一致する finding を未解消と扱い、提出された severity が前回より軽ければ前回値へ戻し、対応する viewpoint level を severity 上限まで補正します。日本語で再掲された指摘はその日本語が新しい正本になり、英語の正本は再評価のたびに日本語へ移ります。前回の問題が解消され、別の軽微な問題だけが残る場合は、新しい finding の `message` に引き下げの根拠を含めます。前回の観点割り当てに判定を引きずられないよう各 viewpoint を現在の根拠から独立に評価し、前回指摘にない問題も検出します。前回の level、score、verdict や解消履歴は plan に引き継ぎません。`--target kata` では、旧い機械的な検査が `_ASSUMPTION_` まで major にした指摘（message が「未解決の `_TODO_` / `_ASSUMPTION_` が残っています。」）を前回の指摘として示しません。`vp-qe-config-validity` の機械的な検査が付けた指摘は、どの対象でも示しません。現在も残る目印は、`grade apply` の検査が改めて指摘します。適用結果は最新サイドカーへ上書きされ、成果物本文は変更しません。
 
@@ -260,6 +260,24 @@ finding の任意項目 `cause` は原因を表します。成果物の grade pl
 specdojo grade apply --target kata --path <document.md> \
   --analysis-from <executor-output.txt> --by <executor-nickname>
 ```
+
+#### 1.5.1. 文書の場所が変わったとき
+
+文書を別の場所へ移してから評価すると、同じ文書の前の場所の記録を消し、新しい場所の記録だけを残します。同じ文書かどうかは文書の ID で見分けます。`grade run` の `--commit` と `--worktree` では、削除も新しい記録と同じ commit に入ります。
+
+| 記録                                | 消す記録                                                                                                                                     |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| 完了条件の詳細（`grade/criteria/`） | 同じ文書 ID で、記録した場所に文書がなくなったもの                                                                                           |
+| 評価結果（`grade/results/`）        | 同上。リポジトリをまたいで移したときだけ残る。前の結果の指摘は引き継がない                                                                   |
+| 段の到達状況（`grade/pipeline/`）   | 同上。評価が完了したときに消す（失敗では消さない）。`document_id` のない以前の記録は、内容のハッシュが今の文書と同じ場合だけ同じ文書とみなす |
+
+次の場合は、別の文書の記録とみなして消さず、上書きもしません。
+
+- 同じ ID の文書が、記録した場所に今もある場合（別のリポジトリや別の言語の文書など）。このとき新しく書く完了条件の詳細の `id` は、重ならないように `<文書 ID>-grade-criteria` ではなくパスから作ります。
+- 記録した場所のリポジトリが手元になく、文書の有無を確かめられない場合。`id` の扱いは同じです。
+- 書き込み先の完了条件の詳細が、違う ID の文書のものである場合。新しい詳細は、パスと文書 ID から作った別の名前で書きます。
+
+文書に ID がないときは、評価結果を保存できないためエラーで止まり、どの記録も変えません。評価していない文書の古い記録は消しません。
 
 ### 1.6. grade validate
 
