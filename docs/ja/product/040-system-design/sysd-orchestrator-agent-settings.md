@@ -16,12 +16,12 @@ specdojo:
 
 ## 1. 設計方針
 
-`specdojo-orchestrator` は、利用者との対話を通じて SpecDojo のプロジェクト実行管理コマンドを代行する司令塔エージェントである。
+`specdojo-orchestrator` は、利用者との対話を通じて SpecDojo のプロジェクト実行管理コマンドを代行する司令塔エージェントである。利用者がコマンドを逐語で組み立てずに済み、状態を変える前に対象と影響を確かめて承認できるようにする。範囲が plan で決まった作業は、オーケストレーター自身では行わず `specdojo exec run` へ委ねる。
 
 - **対話駆動**: 会話から「対象プロジェクト」「やりたいこと（登録・計画・実行・状況確認）」を特定し、対応する `specdojo` サブコマンドへ落とし込む。
 - **提案 → 承認 → 実行**: 状態やファイルを変える操作は、実行するコマンドを提示して利用者の承認を得てから実行する。読み取り・状況確認のみのコマンド（`--help` / `list` / `status` / `where` / `validate` / `--dry-run`）は説明の上で実行してよい。
 - **1本文・環境別ラッパー**: 指示本文（システムプロンプト）を単一の正本（SSOT）に集約し、各 agent CLI 設定へ同一本文を埋め込む（`設定ファイル構成` を参照）。
-- **安全既定**: 破壊的変更や `git push` を行わない。認証情報・秘密鍵・`.env` / `secrets/` を読み込まない。会話で確定していないプロジェクト事実を捏造しない。
+- **安全既定**: 破壊的変更や直接の `git push` を行わない。push は、送るたびに利用者の承認を得る `specdojo guarded-push` だけとする。認証情報・秘密鍵・`.env` / `secrets/` を読み込まない。会話で確定していないプロジェクト事実を捏造しない。
 
 SpecDojo が起動する agent CLI は共通設定と同じ5系統（Claude Code / Codex / GitHub Copilot / OpenCode / Antigravity）である。個別 CLI の認証・provider・非対話起動の詳細は共通設定の各子設計に従う。
 
@@ -39,7 +39,7 @@ SpecDojo が起動する agent CLI は共通設定と同じ5系統（Claude Code
 | ---------------- | ------------------------------- | ----------------------------------- |
 | 起動             | `specdojo exec run` から非対話  | 利用者との対話                      |
 | 入力             | 標準入力で渡される1件の plan    | 会話（自由入力）                    |
-| 実行対象         | 成果物または result の編集      | `specdojo` サブコマンドの実行       |
+| 実行対象         | 成果物の編集・検証、レビュー    | `specdojo` サブコマンドの実行       |
 | claim / complete | 実行しない                      | `specdojo` コマンドとして実行しうる |
 | 対象 CLI         | 1 CLI（子設計ごと）             | 同一本文を各 CLI で利用             |
 
@@ -89,7 +89,7 @@ specdojo サブコマンドと引数へマッピング（必要なら --help で
 共通の禁止事項は次のとおりとする。
 
 - 状態変更・ファイル生成を伴うコマンドを、承認なしに実行すること。
-- `git push` や履歴を書き換える破壊的操作を行うこと。
+- 直接の `git push` や履歴を書き換える破壊的操作を行うこと。
 - 認証情報・秘密・`.env` / `secrets/` の読み取り。
 - 会話で確定していないプロジェクト事実（担当・期日・結論など）を勝手に埋めること。
 
@@ -134,9 +134,19 @@ agy も `orchestrator launch --provider antigravity` を入口とする。対話
 
 ## 7. 保守
 
-- 本文を変更する場合は SSOT（`.agents/specdojo-orchestrator.agent.md`）を編集し、全ラッパー本文（OpenCode の Qwen / Gemma を含む）を同期する。ラッパー本文が SSOT とバイト一致していることを確認する。
-- 同期後は `npm run lint:orchestrator-sync` を実行する。この検証は Markdown ラッパーの frontmatter と Codex の `developer_instructions` を除いた本文を抽出し、SSOT とバイト単位で比較する。対象ファイルの変更時には pre-commit hook からも自動実行する。
-- Markdown ラッパー（Claude / Copilot / OpenCode）は pre-commit の Markdown 整形（prettier）で表の列幅が整形されうる。整形後の本文を Codex の TOML にも反映し、全ラッパーを再検証する。
+- 本文を変更する場合は SSOT（`.agents/specdojo-orchestrator.agent.md`）を整形してから編集を終え、`npm run orchestrator:sync` で全ラッパー・配布原本（`templates/`）・配布する skill の写しへ反映する。写しは手で直さない。対象の一覧は `tools/validate-orchestrator-sync.mjs` を正とする。
+- 同期の結果は `npm run lint:orchestrator-sync` で確かめる。各ラッパーから本文だけを取り出し、SSOT とバイト単位で比較する。対象ファイルを変えた commit では、pre-commit hook が同期して stage まで行う。
 - モデル・権限・provider の変更は本文ではなく各ラッパーの frontmatter / TOML 側で行い、共通設定の各子設計と整合させる。
 
 Antigravity は `orchestrator launch --provider antigravity` が宣言済みルートの権限をセッション内に生成する。`references` は読み取り専用とし、user-level 設定は変更しない。詳細は [[sysd-antigravity-agent-settings|Antigravity CLI エージェント設定]] に従う。
+
+## 8. 検証観点・関連文書
+
+| 観点          | 検証先・期待結果                                                                                                            |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| 本文の一致    | `npm run lint:orchestrator-sync`、`tests/tools/validate-orchestrator-sync.test.ts`。SSOT との差と写しの欠落・残りを検出する |
+| 起動と権限    | `tests/src/orchestrator/launch.test.ts`。宣言済みルートだけを書き込み可能にし、`references` は読み取り専用にする            |
+| 固定 worktree | `tests/tools/open-agent-worktree.integration.test.ts`。ブランチと配置の対応を確かめてから起動する                           |
+| 配布          | `tests/src/shared/provider-scaffold.test.ts`。ラッパーと npm script を配置し、既存の同名を上書きしない                      |
+
+承認の取り方、失敗した操作の確認、再開は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] と [[specdojo:exec-operation-guide|exec運用ガイド]]、全体の所在は [[sysd-index|システム設計索引]] を参照する。

@@ -11,12 +11,12 @@ based_on:
   - opr-agent-cli-update
 
 # 未決事項は登録簿で追跡する。
-# ready 昇格前に、時間制約と schema の設定参照表現は解決するか、人間が延期理由・運用条件を承認する。
+# 残る論点は、設定で決まる上限を schema で表せない値（時間・並列数・試行回数）の表し方である。
 # 判断・延期の記録先は
 # [[prj-0001:pjr-h90h-ifx-cmd-ai-provider-cli-refine-confirmed-kata|PJR-H90H]] の対応結果とする。
 # 検証: npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/ifx-cmd.schema.yaml --data docs/ja/product/020-external-interface-specs/ifx-cmd-ai-provider-cli.yaml
-# 起動・失敗分類・報告解析の検証入口は exec設定ガイド 6.3 の親検証（test-unit / test-integration）、
-# テスト配置の入口は [[sysd-agent-settings|エージェント実行・共通設計]] の「検証観点・関連文書」を参照する。
+# 起動・失敗分類・報告解析の検証入口は exec設定ガイドの「親検証の設定」（test-unit / test-integration）、
+# 時間の上限は tests/src/exec/run/agent-timeout.test.ts と agent-timeout.integration.test.ts、テスト配置の入口は [[sysd-agent-settings|エージェント実行・共通設計]] の「検証観点・関連文書」を参照する。
 
 command:
   executable: providers.<provider>.command_template の先頭要素から解決する（member の command による上書きは reference を参照）
@@ -96,7 +96,7 @@ exit_codes:
     retryable: true
   - code: 1
     meaning: >-
-      上記以外の非ゼロ終了（agent 自身の block、異常終了、プロセス起動失敗）。
+      上記以外の非ゼロ終了（agent 自身の block、異常終了、プロセス起動失敗）と、起動時間の上限による停止。
       認証失敗の専用検出はなく、この汎用失敗として停止し、利用者が診断を確認する。
       保護対象設定や Git 状態の変更もこの扱いとする
     category: permanent_failure
@@ -120,8 +120,8 @@ authentication:
 
 execution:
   working_directory: task worktree のルート（in-place 実行時は repository_root）
-  # 値は schema の都合で未決の目印のまま置く。延期とする（追跡先は
-  # PJR-39AB の Q2）。理由・現在動作は error_handling.timeout_action にまとめる。
+  # 上限は .specdojo/exec-defaults.yaml の providers.<provider>.agent_timeout_seconds を正本とする。
+  # schema で設定参照を表せないため、値は未決の目印のまま置く。動作は error_handling.timeout_action を参照する。
   timeout_seconds: _UNDECIDED_
   network_required: true
   # 並列数は固定せず、.specdojo/exec-defaults.yaml の run.max_concurrent_runs と
@@ -150,11 +150,10 @@ error_handling:
     # 自動選択の再パス待機方式。待機時間・倍率は同じ起動設定の retry を参照する。
     backoff: exponential
   timeout_action: >-
-    起動時間の上限を設けるか、また上限到達時に子プロセスを終了するか、
-    不完全出力をどう扱うかは未決定。延期とする（追跡先は PJR-39AB の Q2）。現在は終了まで待ち続け、worktree を保持して実行枠や
-    適用対象の provider 枠を占有し続け得る。時間制約と終了・出力処置を決め、
-    枠占有を許容する運用条件と実行計画への影響を追跡する。方針、または延期と
-    待機中の監視・停止の判断を記録する（追跡先は先頭コメント参照）。
+    上限に達すると、起動した CLI をプロセスグループごと終了させ、理由を付けて block にする。
+    利用制限・接続失敗の検出には掛けず、別の agent への切替も自動再試行もしない。worktree の変更は保持する。
+    上限を設定しない provider では終了まで待ち続け、実行枠を占有し得る。終了の猶予などの詳細は
+    [[specdojo:exec-config-guide|exec設定ガイド]] の「provider ごとの設定」を参照する。
   malformed_output_action: >-
     最後の evidence タグ内 JSON を解析できない場合は、タグ欠落時と同じく構造化報告を空として扱う。
     解析の正本は src/exec/evidence.ts の parseExecutorReport とする。

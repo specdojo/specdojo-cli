@@ -13,11 +13,12 @@ specdojo:
     - sysd-claude-agent-settings
     - sysd-codex-agent-settings
     - sysd-github-copilot-agent-settings
+    - sysd-antigravity-agent-settings
 ---
 
 # 自宅 MacBook Pro 開発サーバ運用ガイド
 
-[[tsd-home-mac-dev-server|自宅 MacBook Pro 開発サーバ技術スタック定義]] で構築した接続基盤を使い、devcontainer 内で tmux、SpecDojo、agent CLI を運用するための手順を定義する。
+[[tsd-home-mac-dev-server|自宅 MacBook Pro 開発サーバ技術スタック定義]] で構築した接続基盤を使い、devcontainer 内で tmux、SpecDojo、agent CLI を運用するための手順を定義する。長時間の処理を devcontainer 内の tmux に置くのは、SSH や VS Code の切断で処理を失わず、どの端末からも同じ作業へ戻るためである。
 
 ## 1. 前提と責務
 
@@ -49,13 +50,7 @@ tmux の導入、`.tmux.conf`、接続先 Mac の helper、SSH alias は、[[tsd
 tmux new-session -A -s specdojo
 ```
 
-`-s specdojo` は session 名を `specdojo` に指定する。`-A` は同名の session があれば attach し、なければ新規作成する。そのため、再接続時も同じコマンドを使える。
-
-既存セッションへ戻る。
-
-```bash
-tmux attach -t specdojo
-```
+`-A` は同名の session があれば attach し、なければ新規作成する。そのため、再接続時も同じコマンドを使える。
 
 セッション一覧を見る。
 
@@ -63,7 +58,7 @@ tmux attach -t specdojo
 tmux ls
 ```
 
-`specdojo exec run --loop` は tmux 内で実行する。
+`specdojo exec run --auto --loop` は tmux 内で実行する。
 
 ```bash
 tmux new -s specdojo-exec
@@ -103,7 +98,7 @@ tmux を detach するときは、session 内で `Ctrl-b`、続けて `d` を入
    ssh -t home-mbp ~/bin/specdojo-tmux
    ```
 
-2. 初回は helper が devcontainer を起動し、container 内で `tmux new-session -A -s specdojo` を実行する。既存 session がある場合はそのまま attach されるため、必要なコマンドを開始または状態を確認する。
+2. helper は、停止中の devcontainer があれば起動し、なければ作成して、container 内で `tmux new-session -A -s specdojo` を実行する。既存 session がある場合はそのまま attach されるため、必要なコマンドを開始または状態を確認する。
 
    ```bash
    specdojo exec run --auto --loop --parallel 3
@@ -160,12 +155,10 @@ Host Mac 上の `host-mac` と devcontainer 内の `specdojo` は実行場所も
 
 `.devcontainer/devcontainer.json` は、開発サーバの固定ポートを `appPort` で公開している。
 
-| ポート | 用途                                                | 起動例                                                                       |
-| ------ | --------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 5173   | VitePress（本リポジトリの文書）                     | `npm run docs:dev`                                                           |
-| 5174   | VitePress（別 checkout の文書を並べて見る場合など） | `npm --prefix packages/docs-site run docs:dev -- --host 0.0.0.0 --port 5174` |
-| 5175   | VitePress（予備）                                   | 5174 と同じ形で `--port 5175` を指定する                                     |
-| 4321   | Astro（`specdojo-lp` のランディングページ）         | `../specdojo-lp` で `npm run dev -- --host`                                  |
+| ポート | 用途                                        | 起動例                                      |
+| ------ | ------------------------------------------- | ------------------------------------------- |
+| 5173   | VitePress（文書サイト）                     | `../specdojo-cli` で `npm run docs:dev`     |
+| 4321   | Astro（`specdojo-lp` のランディングページ） | `../specdojo-lp` で `npm run dev -- --host` |
 
 `appPort` は Docker レベルでコンテナ起動時に固定的にポートを公開するため、コマンドを起動した terminal の種類（devcontainer 内 tmux か VS Code 統合 terminal か）に依存しない。初回適用時または設定変更後は VS Code で Dev Container を rebuild する。
 
@@ -173,7 +166,7 @@ devcontainer 内の tmux session で開発サーバを起動する。
 
 ```bash
 tmux new-session -A -s specdojo
-npm run docs:dev
+npm --prefix ../specdojo-cli run docs:dev
 ```
 
 `docs:dev` は `0.0.0.0:5173` で待ち受ける。
@@ -196,8 +189,6 @@ Host home-mbp-tmux
   RequestTTY force
   RemoteCommand ~/bin/specdojo-tmux
   LocalForward 5173 127.0.0.1:5173
-  LocalForward 5174 127.0.0.1:5174
-  LocalForward 5175 127.0.0.1:5175
   LocalForward 4321 127.0.0.1:4321
 ```
 
@@ -227,6 +218,7 @@ agent の責務分担、`.specdojo/agent-members.yaml`、実行コマンド、�
 - [[sysd-claude-agent-settings|Claude Code エージェント設定]]
 - [[sysd-codex-agent-settings|Codex エージェント設定]]
 - [[sysd-github-copilot-agent-settings|GitHub Copilot エージェント設定]]
+- [[sysd-antigravity-agent-settings|Antigravity エージェント設定]]
 - [[tsd-ollama|Ollama 構成]]
 
 ## 6. 運用時のトラブルシュート
@@ -235,13 +227,9 @@ agent の責務分担、`.specdojo/agent-members.yaml`、実行コマンド、�
 
 `ssh home-mbp-tmux` による自動起動が失敗する場合は、接続先 Mac で `devcontainer --version` と `docker info` を確認する。どちらかが失敗する場合は、それぞれ Dev Container CLI の導入または Docker Desktop の起動を先に行う。
 
-通常 terminal では `devcontainer --version` が成功するのに helper では `Dev Container CLI is not installed` と表示される場合は、接続元から次を実行して非対話 SSH の `PATH` を確認する。
+通常 terminal では `devcontainer --version` が成功するのに helper からは CLI が見つからない場合は、通常 terminal で `dirname "$(command -v devcontainer)"` を実行し、`~/bin/specdojo-tmux` の `exec` の前に `export SPECDOJO_NODE_BIN="<表示されたディレクトリ>"` を足す。Node.js も同じディレクトリにあることを確認する。
 
-```bash
-ssh home-mbp 'printf "PATH=%s\\n" "$PATH"; command -v node || true; command -v devcontainer || true'
-```
-
-その後、`~/bin/specdojo-tmux` の `node_bin_dir` を接続先 Mac の通常 terminal で確認した Node.js と Dev Container CLI の共通ディレクトリへ変更する。両者が同じディレクトリにない場合は、使用する Node.js 環境の `npm install -g @devcontainers/cli` を実行し直してから確認する。`devcontainer.json was not found` と表示された場合は、`workspace_dir` をリポジトリの配置先に合わせる。
+`Workspace directory not found` または `devcontainer.json was not found` と表示された場合は、`workspace_dir` をリポジトリの配置先に合わせる。
 
 ### 6.2. tmux session に戻れない
 

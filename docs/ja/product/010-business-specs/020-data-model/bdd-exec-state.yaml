@@ -7,11 +7,11 @@ rulebook: specdojo:bdd-rulebook
 owners: [BA]
 
 entities:
-  - logical_name: 実行状態
+  - logical_name: タスク実行状態
     physical_name: exec_current_state
     description: >-
-      task ごとの現在の状態と、それを決めた直前の event の要約。実行イベントを日時順に畳み込んで判定のたびに再構成する派生情報であり、直接編集しない。
-      訂正は実行イベントの追記で行う（[[bdd-exec-event|業務データ辞書（実行イベント）]]）。
+      task ごとの現在の状態と、それを決めた直前の event の要約。event を日時順に畳み込んで判定のたびに再構成する派生情報であり、直接編集しない。
+      訂正は event の追記で行う（[[bdd-exec-event|業務データ辞書（実行イベント）]]）。
       状態の意味・遷移条件・導出状態の着手可能（Ready）は [[stsd-task-execution|ステータス定義（タスク実行）]] を正本とする。
       生成して保存した state・Ready・CPM・timeline の一式は再生成の時点を持つ別の派生情報であり、[[cdsd-sharing|概念データストア定義（活用と共有）]] で扱う。本書のエンティティは判定に使う構造の意味を定める。
       キーの `task_id` は実行状態の一覧（`StateSnapshot.tasks`）のキーであり、型の項目ではない。
@@ -58,7 +58,8 @@ entities:
     physical_name: cpm_node
     description: >-
       スケジュールの task・マイルストーン・ゲートごとに、依存と所要日数から求めた最早・最遅の開始と終了、余裕日数。
-      クリティカルパス（余裕日数が 0 の連なり）の判定と、Ready の task の並べ替えに使う。実行状態と同じくスケジュールと event からの派生情報であり、直接編集しない。
+      クリティカルパス（余裕日数が 0 の連なり）の判定と、Ready の task の並べ替え（[[br-task-selection-strategy|タスク選択戦略]]）に使う。実行状態と同じくスケジュールと event からの派生情報であり、直接編集しない。
+      日付ではなく、プロジェクト開始日を 0 とする稼働日の数で表す。計算結果の一式（`CpmResult`）と着手候補の表示（`ReadyTaskView`）はこのノードから導くため、別のエンティティにしない。
       JSON Schema はなく、TypeScript 型を正本とする。根拠: 型 `src/exec/types.ts`（`CpmNode`・`CpmResult`・`ReadyTaskView`）、算出 `src/exec/schedule/cpm.ts`。
     type_ref: src/exec/types.ts#CpmNode
     related_terms: [tm-schedule, tm-milestone, tm-phase-gate, tm-planning-dependency]
@@ -76,10 +77,22 @@ entities:
             label: 次の段階へ進む関門
       - logical_name: 所要日数
         physical_name: duration_days
-        description: 日程計算に使う作業日数の見込み。
+        description: 日程計算に使う稼働日数の見込み。小数を許す。task は 0 より大きく、マイルストーン・ゲートは 0 とする。
+      - logical_name: 最早開始
+        physical_name: es
+        description: 先行依存の最早終了のうち最も遅いもの。所属する track の開始日より早くはならない。
+      - logical_name: 最早終了
+        physical_name: ef
+        description: 最早開始に所要日数を足した値。
+      - logical_name: 最遅開始
+        physical_name: ls
+        description: 最遅終了から所要日数を引いた値。
+      - logical_name: 最遅終了
+        physical_name: lf
+        description: 後続の最遅開始のうち最も早いもの。後続がなければ全体の所要日数とする。
       - logical_name: 余裕日数
         physical_name: slack
-        description: 全体の完了を遅らせずに遅らせられる日数。0 の task はクリティカルパス上にあり、plan にもその旨が引き継がれる。
+        description: 全体の完了を遅らせずに遅らせられる稼働日数（最遅開始と最早開始の差）。0 の task はクリティカルパス上にあり、plan にもその旨が引き継がれる。
       - logical_name: 先行依存
         physical_name: depends_on
-        description: このノードの着手前に充足している必要があるノード。着手可能（Ready）の判定と日程計算の両方に使う。
+        description: このノードの着手前に充足している必要があるノード。着手可能（Ready）の判定と日程計算の両方に使う。循環があると日程を計算できず、エラーで止まる。

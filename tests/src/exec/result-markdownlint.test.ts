@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { ExecEvidence } from "../../../src/exec/evidence.js";
@@ -153,6 +153,29 @@ describe("lintResultMarkdown", () => {
     );
 
     expect(issues).toEqual([]);
+  });
+
+  it("applies the docs-lint rules installed as a package in the user's repository", async () => {
+    const userRoot = mkdtempSync(join(tmpdir(), "specdojo-result-lint-user-"));
+    try {
+      cpSync(
+        join(repoRoot, "packages/docs-lint/src"),
+        join(userRoot, "node_modules/@specdojo/docs-lint/src"),
+        { recursive: true },
+      );
+
+      const issues = await lintResultMarkdown(
+        userRoot,
+        join(userRoot, "result.md"),
+        "# 結果\n\n成果物は <repo>: の形で書く。\n",
+      );
+
+      expect(issues?.map(({ lineNumber, rule }) => [lineNumber, rule])).toEqual([
+        [3, "MD063/no-unbalanced-html-tags"],
+      ]);
+    } finally {
+      rmSync(userRoot, { recursive: true, force: true });
+    }
   });
 });
 

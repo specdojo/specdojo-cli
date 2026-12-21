@@ -16,7 +16,7 @@ docs.specdojo.org（製品の文書）と projects.specdojo.org（project の文
 
 ## 1. 位置づけ
 
-2 つのサイトの配置・公開の対象・wikilink の向き先は [[ifd-specdojo|インフラ構成図（SpecDojo実行環境）]] の文書配信ゾーンを正とする。workflow の段・公開のきっかけ・公開した後の確かめ・止まったときの切り分けは [[opr-docs-site-publishing|運用手順: 文書のサイトの公開]] を正とする。本書は、その手前にある基盤（ドメイン・DNS・Pages）の構成と設定値だけを扱う。
+2 つのサイトの配置・公開の対象・wikilink の向き先は [[ifd-specdojo|インフラ構成図（SpecDojo実行環境）]] の文書配信ゾーンを正とする。workflow の段・公開のきっかけ・公開した後の確かめ・止まったときの切り分けは [[opr-docs-site-publishing|運用手順: 文書のサイトの公開]] を正とする。本書は、その手前にある基盤（ドメイン・DNS・Pages）の構成と設定値だけを扱う。外部サービスだけで成り立つため、ライブラリの選定は無い。
 
 対象範囲:
 
@@ -95,7 +95,7 @@ Cloudflare は名前の解決だけを受け持ち（DNS only）、HTTPS の証�
 
 ## 5. 初期の準備
 
-上から順に行う。既に済んでいる段（docs.specdojo.org の公開まで）は、確かめだけを行って次へ進む。
+上から順に行う。2 つのサイトは公開済み（projects.specdojo.org は PJR-56GF で 2026-12-11 に公開）で、残る段は「GitHub の verified domain を足す」である。済んだ段は確かめだけを行う。
 
 ### 5.1. onamae.com のネームサーバーを Cloudflare へ向ける（利用者）
 
@@ -141,9 +141,13 @@ dig +short NS specdojo.org
 dig +short docs.specdojo.org
 dig +short projects.specdojo.org
 dig +short TXT _github-pages-challenge-specdojo.specdojo.org
-curl -sI http://projects.specdojo.org/ | head -n 5
-curl -sI https://projects.specdojo.org/ | head -n 5
-gh api repos/specdojo/specdojo-specdojo/pages --jq '{cname, https_enforced, status: .https_certificate.state}'
+for site in docs projects; do
+  curl -sI "http://$site.specdojo.org/" | head -n 5
+  curl -sI "https://$site.specdojo.org/" | head -n 5
+done
+for repo in specdojo-cli specdojo-specdojo; do
+  gh api "repos/specdojo/$repo/pages" --jq '{cname, https_enforced, status: .https_certificate.state}'
+done
 ```
 
 | 確認対象        | 期待結果                                                                                  | 失敗時の確認先                                         |
@@ -186,15 +190,13 @@ gh api repos/specdojo/specdojo-specdojo/pages --jq '{cname, https_enforced, stat
 
 ## 10. 未決事項
 
-2026-12-11 時点。解消するまで、本書は `draft` のままとする。
+2026-12-11 の確かめと PJR-56GF の完了の記録に基づく。解消するまで、本書は `draft` のままとする。
 
 | 事項                                                          | 影響                                                                  | 担当 | 次の作業                                                                      |
 | ------------------------------------------------------------- | --------------------------------------------------------------------- | ---- | ----------------------------------------------------------------------------- |
 | verified domain の TXT が公開の DNS に無く、Verified か未確認 | 独自ドメインを他のアカウントに取られうる                              | PM   | Settings → Pages で確かめ、無ければ「GitHub の verified domain を足す」で足す |
-| `projects.specdojo.org` の CNAME が無い                       | projects.specdojo.org を公開できない（PJR-56GF）                      | PM   | PJR-56GF の公開に合わせ「サイトごとの CNAME を足す」で足す                    |
-| ライセンス・版の方針が未決                                    | 利用条件と Action の版の扱いが不定                                    | PM   | 利用条件を確かめ、版を固定するか決める                                        |
+| ライセンス・版の方針が未決（Action は今メジャー版で参照）     | 利用条件と Action の版の扱いが不定                                    | PM   | 利用条件を確かめ、版を固定するか決める                                        |
 | CI/CD・テスト環境の参照が未決                                 | 設定を試す環境が無い（workflow は [[opr-docs-site-publishing]] が正） | PM   | 「動作確認」で足りるか、検証環境が要るか決める                                |
-| ライブラリ選定の参照は無い                                    | 外部サービスだけで、ライブラリは使わない                              | PM   | 使う場合に選定の文書を `based_on` へ足す                                      |
 
 ## 11. 参照
 

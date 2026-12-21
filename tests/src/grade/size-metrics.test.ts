@@ -4,11 +4,13 @@ import { dirname, join } from "node:path";
 import { dump } from "js-yaml";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { applyGradeSubmission } from "../../../src/grade/apply.js";
-import { levelCapForFindings } from "../../../src/grade/core.js";
+import { parseMarkdown, levelCapForFindings } from "../../../src/grade/core.js";
 import { renderGradePlan } from "../../../src/grade/plan.js";
 import {
   combineSizeFindings,
   countSizeCharacters,
+  documentSizeMetrics,
+  resolveBodyHeadings,
   measureOperationsCharacters,
   measureSizeMetrics,
   sizeLimitFindings,
@@ -84,6 +86,87 @@ describe("measureOperationsCharacters", () => {
         ].join("\n"),
       ),
     );
+  });
+});
+
+describe("rulebook body chapters", () => {
+  const originalCwd = process.cwd();
+  let directory: string;
+  const metadata = { rulebook: "specdojo:body-rulebook" };
+  const body = [
+    "# 文書",
+    "## 9. 受入条件",
+    "条件".repeat(300),
+    "## 10. 文書品質の検証",
+    "検査".repeat(300),
+    "## 11. 見直し条件",
+    "見直す",
+    "## 12. 承認",
+    "承認する",
+    "## 13. 受入条件の補足",
+    "別の節",
+    "## 14. 受入条件",
+    "### 14.1. 文書の検証",
+    "検査する",
+  ].join("\n");
+
+  beforeEach(() => {
+    directory = mkdtempSync(join(tmpdir(), "specdojo-body-headings-"));
+    for (const kind of ["rulebooks", "templates"]) {
+      mkdirSync(join(directory, "docs/ja/specdojo", kind), { recursive: true });
+    }
+    writeFileSync(
+      join(directory, "docs/ja/specdojo/rulebooks/body-rulebook.md"),
+      "---\nspecdojo:\n  template: specdojo:body-template\n---\n# Rulebook\n",
+    );
+    writeFileSync(
+      join(directory, "docs/ja/specdojo/templates/body-template.md"),
+      "---\nspecdojo:\n  type: template\n---\n# Template\n## 1. 受入条件\n## 2. 文書品質の検証\n## 3. 見直し条件\n## 4. 承認\n```text\n## 5. 受入条件の補足\n```\n",
+    );
+    process.chdir(directory);
+  });
+  afterEach(() => {
+    process.chdir(originalCwd);
+    rmSync(directory, { recursive: true, force: true });
+  });
+
+  it.each(["kata", "deliverable"] as const)(
+    "excludes core acceptance chapters in %s but preserves document operations",
+    (target) => {
+      const document = parseMarkdown(
+        `---\nspecdojo:\n  type: project\n  rulebook: specdojo:body-rulebook\n---\n${body}`,
+        "document.md",
+      );
+      const result = documentSizeMetrics({
+        document,
+        target,
+        limits: defaultLimits,
+      })!;
+      const old = measureOperationsCharacters(body, defaultLimits.operations_headings!);
+      expect(resolveBodyHeadings(metadata)).toEqual(["受入条件"]);
+      expect(result.metrics.operations_characters).toBe(
+        old -
+          countSizeCharacters("## 9. 受入条件\n" + "条件".repeat(300)) -
+          countSizeCharacters("## 14. 受入条件"),
+      );
+      expect(result.metrics.operations_characters).toBeGreaterThan(600);
+    },
+  );
+
+  it("preserves the old count without a rulebook or with an unresolved template", () => {
+    for (const data of [{}, { rulebook: "none" }, { rulebook: "specdojo:missing-rulebook" }]) {
+      expect(resolveBodyHeadings(data)).toEqual([]);
+      const document = parseMarkdown(`---\n${dump({ specdojo: data })}---\n${body}`, "document.md");
+      expect(
+        documentSizeMetrics({ document, target: "deliverable", limits: defaultLimits })!.metrics
+          .operations_characters,
+      ).toBe(measureOperationsCharacters(body, defaultLimits.operations_headings!));
+    }
+    writeFileSync(
+      join(directory, "docs/ja/specdojo/rulebooks/body-rulebook.md"),
+      "---\nspecdojo:\n  template: specdojo:missing-template\n---\n# Rulebook\n",
+    );
+    expect(resolveBodyHeadings(metadata)).toEqual([]);
   });
 });
 

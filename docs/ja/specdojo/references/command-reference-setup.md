@@ -165,7 +165,8 @@ overrides:
 `.markdownlintrc`、`.markdownlint-cli2.yaml`、`.markdownlintignore`、
 依存なしで起動できる `tools/install-lefthook.mjs`・`tools/specdojo-pre-commit.mjs`・
 `tools/specdojo-pre-push.mjs`・`tools/specdojo-evidence-scan.mjs` を生成します。pre-commit では staged の Markdown と YAML だけを
-Prettier で整形し、staged の Markdown だけを markdownlint で検査します。
+Prettier で整形し、staged の Markdown だけを markdownlint で検査します。`@specdojo/docs-lint` があれば、
+文書サイトの組み立てを止めるタグ（MD063）など、`specdojo-docs-lint markdownlint` の独自の規則も加えます。
 また、`.specdojo/specdojo.config.json` の `project_register_path` 配下に staged の変更がある project では
 `specdojo register build`、`catalog_path` 配下に変更がある project では `specdojo catalog validate` を
 実行します。ただし登録簿の専用ブランチ（`sync` の `branches`。既定名を含む）への commit では、CLI が commit の前に検査を済ませているため、この 2 つを飛ばして 1 行の案内を出します。設定を読めない場合や detached HEAD では飛ばしません。`catalog_path` がない構成には catalog の command を生成せず、テストは hook に含めません。

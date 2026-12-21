@@ -151,6 +151,7 @@ Project Overview Documentation Rulebook
 - Frontmatter の項目はすべて `specdojo:` 名前空間配下に置きます。
 - 作成・更新後は `npm run lint:fm` と `npm run lint:md` を実行し、エラーが 0 件であることを確認します。`lint:fm` は `type` が本 rulebook の `deliverable_type`（`project`）と一致するかも照合します。
 - 仮説・期待効果・前提条件の見直しは同一文書の改訂とします。手順と担当 Role code は [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「文書の改訂・廃止とライフサイクル変更管理」に従い、置き換えの判断は PO、波及更新の起票は PM が担います。
+- 途中の変更で本書の内容が変わるときは、本文を変更後の内容に直し、変更の経緯や一覧は置きません。変更の記録は [[specdojo:prj-scope-rulebook|プロジェクトスコープ 作成ルール]] の「スコープ変更方針」が定める記録先に残します。
 - 本書を改訂したら、参照している `prj-stakeholder-register`・`prj-charter`・`prj-scope`・`prj-success-criteria-and-acceptance-criteria` の要約・参照が改訂後の内容と矛盾しないかを確かめます。
 - 本 rulebook の本文要件や期待効果の時間軸を改訂した場合は、`prj-overview-template`・`prj-overview-sample`・`prj-overview-recipe` と、本 rulebook に従う既存プロジェクトの `prj-overview` を追従させます。
 

@@ -18,12 +18,6 @@ specdojo:
 
 oMLX は OpenAI 互換の `/v1/*` API を提供する。SpecDojo の opencode 連携では、`opencode.json` の custom provider 方式で OpenAI 互換 API に接続する。Ollama への接続（[[tsd-ollama-opencode]]）と同じ方式であり、両方の provider を併存させられる。
 
-本書の対象は次のとおり。
-
-- opencode から oMLX の Ornith-1.5 35B または Qwen3.6 35B-A3B を利用したい
-- 2 つの opencode agent から同じモデルを並列に使いたい
-- 既存の Claude、Codex、Ollama などの provider を残したまま、oMLX を追加したい
-
 ## 2. 前提条件
 
 事前に [[tsd-omlx]] の手順で、次が完了していることを前提とする。
@@ -54,7 +48,7 @@ API key は `opencode.json` に直接書かない。opencode の credential stor
 
 ### 4.2. 設定例
 
-プロジェクトの `opencode.json` の `provider` に、次を追加する。既存の設定へ merge する。
+プロジェクトの `opencode.json` の `provider` に、次を追加する。既存の設定へ merge する。値を変えるときは `opencode.json` を正とし、この例と [[tsd-omlx]] の「モデル設定」を合わせる。
 
 ```jsonc
 {
@@ -186,7 +180,7 @@ oMLX
   Qwen3.6 35B-A3B 4bit
 ```
 
-次に、tool call を伴う短い依頼で動作を確かめる。
+次に、`test` script を持つリポジトリ（`specdojo-cli` など）の worktree で、tool call を伴う短い依頼をして動作を確かめる。
 
 1. ファイルの読み取り: 「このリポジトリの package.json を読んで、npm test で実行されるコマンドだけ答えてください。」
 2. shell の実行: 「npm test を実行してください。失敗した場合は原因だけ報告し、まだファイルは修正しないでください。」
@@ -213,22 +207,13 @@ opencode
 
 ## 7. 使い分け
 
-| 担当                | 向いている作業                                                                                                                                                            |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ornith（oMLX）      | 既存コードの調査、小～中規模の実装、テストの修正、lint の修正、仕様 Markdown とコードの同期、単純なリファクタ、速度を優先する並列タスク                                   |
-| Qwen3.6（oMLX）     | repository-level reasoning、tool call を伴う agentic coding、長めの文脈を使う実装、Ornith との品質比較                                                                    |
-| Claude Code / Codex | 大規模な設計判断、複数の仕様にまたがる高度な整合性の判断、難しい根本原因の解析、大規模なリファクタの最終レビュー、セキュリティに関わる変更、ローカル LLM の結果のレビュー |
+| 担当                | 向いている作業                                                                                                                                                          |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ornith（oMLX）      | 既存コードの調査、小～中規模の実装、テストの修正、lint の修正、仕様 Markdown とコードの同期、単純なリファクタ、速度を優先する並列タスク                                 |
+| Qwen3.6（oMLX）     | repository-level reasoning、tool call を伴う agentic coding、長めの文脈を使う実装、Ornith との品質比較                                                                  |
+| Claude Code / Codex | 大規模な設計の検討、複数の仕様にまたがる高度な整合性の確認、難しい根本原因の解析、大規模なリファクタのレビュー、セキュリティに関わる変更、ローカル LLM の結果のレビュー |
 
-```text
-Claude / Codex
-      │
-      ├─ 難しい設計・レビュー
-      │
-      └─ Orchestrator
-              │
-              ├─ local agent A
-              └─ local agent B
-```
+どの担当の出力も判断の材料であり、採否と承認は人が行う。
 
 ## 8. Qwen3.8との比較
 
@@ -240,7 +225,7 @@ Claude / Codex
 2. 既存のテストの失敗の原因を調べ、最小の変更で直す。
 3. 3～5 ファイルにまたがる小規模な機能を追加し、テストとドキュメントまで完了する。
 
-比較する項目は、総時間、Prompt / Prefill、Generation、thinking の量、tool call の回数、テストの成功、修正漏れ、不要な変更、人間が修正にかけた時間とする。最も重視する指標は、人間が最終的に作業を完了するまでの総時間である。
+比較する項目は、総時間、Prompt / Prefill、Generation、thinking の量、tool call の回数と失敗、テストの成功と再実行の回数、修正漏れ、不要な変更、人間が修正にかけた時間とする。tokens/sec だけで判断しない。最も重視する指標は、人間が最終的に作業を完了するまでの総時間である。
 
 Qwen3.6 は thinking を有効にし、Thinking Budget を設定しない。同じ Qwen 系の Ornith では、grade の計測で thinking を有効にすると約3倍遅くなり、判定の質と出力形式の安定性も上がらなかった（[[prj-0001:pjr-vqb5-agent-grade-comparison]]）。agentic coding の比較では thinking の量と総時間を必ず記録する。grade など厳密な出力形式を求める用途に Qwen3.6 を使う場合は、計測してから採否を決める。
 
@@ -252,7 +237,7 @@ Qwen3.6 は thinking を有効にし、Thinking Budget を設定しない。同�
 
 ### 9.2. API key の管理
 
-API key は opencode の credential store に保存する。Mac ホストでは oMLX が `~/.omlx/settings.json` に永続化するため、このファイルや API key を `opencode.json`、Git、またはリポジトリ内のファイルに書かない。
+API key は opencode の credential store に保存する。Mac ホストでは oMLX が `~/.omlx/settings.json` に永続化するため、このファイルや API key を `opencode.json`、Git、またはリポジトリ内のファイルに書かない。Mac ホスト側の API key を替えたときは、「接続方式」の手順で `/connect` から入れ直す。
 
 ### 9.3. oMLX の起動確認
 

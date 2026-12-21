@@ -83,15 +83,23 @@ function oneLine(value: string): string {
 }
 
 function escapeCell(value: string): string {
-  return oneLine(value).replace(/\|/g, "\\|");
+  return oneLine(value).replace(/[\\|]/g, "\\$&");
 }
 
 function splitRow(line: string): string[] {
   const text = line.trim().replace(/^\|/, "").replace(/\|$/, "");
-  return text
-    .replace(/\\\|/g, "\u0000")
-    .split("|")
-    .map((cell) => cell.replace(/\u0000/g, "|").trim());
+  const cells = [""];
+  for (let index = 0; index < text.length; index++) {
+    const character = text[index];
+    if (character === "\\" && (text[index + 1] === "\\" || text[index + 1] === "|")) {
+      cells[cells.length - 1] += text[++index];
+    } else if (character === "|") {
+      cells.push("");
+    } else {
+      cells[cells.length - 1] += character;
+    }
+  }
+  return cells.map((cell) => cell.trim());
 }
 
 /** 決定内容の表（Markdown）を書く。列は `順・ref・repository・理由・難しさ`。 */
