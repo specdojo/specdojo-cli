@@ -1,6 +1,8 @@
-import { spawnSync, type spawn } from "node:child_process";
+import type * as ChildProcessModule from "node:child_process";
+import { spawnSync, type ChildProcess, type ForkOptions, type spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { rm } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -58,6 +60,47 @@ import type {
 } from "../../../src/register/requests.js";
 import { gitEnvironment } from "../../../src/shared/git.js";
 import type { SpecDojoConfig } from "../../../src/shared/specdojo-config.js";
+
+// 監視の子の終わりを後片付けで待てるよう、`fork` した子を終わるまで記録する（PJR-1KTS）。標準エラー出力だけを
+// パイプに替える。子の `tsx` が起動する esbuild もこれを引き継ぐため、パイプは孫も終わってから閉じる。
+// `close()` が IPC を自分で切ると子の `close` は届かないため、`exit` とパイプの終わりの両方を待つ。
+const { watchChildren } = vi.hoisted(() => ({ watchChildren: new Set<ChildProcess>() }));
+vi.mock("node:child_process", async (importOriginal) => {
+  const original = await importOriginal<typeof ChildProcessModule>();
+  return {
+    ...original,
+    fork: (modulePath: string, args: string[], options: ForkOptions): ChildProcess => {
+      const child = original.fork(modulePath, args, {
+        ...options,
+        stdio: ["ignore", "ignore", "pipe", "ipc"],
+      });
+      const stderr = child.stderr!.resume();
+      watchChildren.add(child);
+      void Promise.all([
+        new Promise((resolve) => child.once("exit", resolve)),
+        new Promise((resolve) => stderr.once("close", resolve)),
+      ]).then(() => watchChildren.delete(child));
+      return child;
+    },
+  };
+});
+
+/** 記録した子と孫がすべて終わるまで待つ。`limitMs` を超えたら、残ったものを止め、それを示して失敗する。 */
+async function waitForWatchChildren(limitMs: number): Promise<void> {
+  const deadline = performance.now() + limitMs;
+  while (watchChildren.size > 0 && performance.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  if (watchChildren.size === 0) return;
+  const left = [...watchChildren].map((child) => {
+    const exited = child.exitCode !== null || child.signalCode !== null;
+    child.kill("SIGKILL");
+    child.stderr?.destroy();
+    const state = exited ? "exited, but a process it started is still running" : "still running";
+    return `pid ${child.pid} (${state}): ${child.spawnargs.join(" ")}`;
+  });
+  throw new Error(`watch processes did not end within ${limitMs} ms:\n${left.join("\n")}`);
+}
 
 const claude = IDLE_SCREEN_PATTERNS.claude!;
 
@@ -1416,12 +1459,20 @@ describe("runOrchestratorAttach with the watch in another process", () => {
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "specdojo-attach-watch-"));
   });
-  afterEach(() => {
+  afterEach(async () => {
     process.chdir(originalCwd);
-    // close() は子を SIGKILL で止めるが、終わるのを待たない。Windows では子が一時フォルダを
-    // 使っている間は消せず EBUSY になるため、子が終わるまでやり直す。
-    rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
-  });
+    // close() は子を SIGKILL で止めるが、終わるのを待たない。Windows では子や孫が一時フォルダを
+    // 作業フォルダにしている間は消せず EBUSY になるため、すべて終わってから消す。
+    const remove = () => rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    try {
+      await waitForWatchChildren(15_000);
+    } catch (error) {
+      // 消せない誤りで、残った子の知らせを隠さない。
+      await remove().catch(() => undefined);
+      throw error;
+    }
+    await remove();
+  }, 30_000);
 
   /** 同期の処理で `blockMs` だけ止まってから結果を返す子。確認のたびに自分の pid を記録する。 */
   function slowChild(blockMs: number): { modulePath: string; pids: () => number[] } {
@@ -1515,6 +1566,44 @@ describe("runOrchestratorAttach with the watch in another process", () => {
     await vi.waitFor(() => expect(alive(pid)).toBe(false), { timeout: 5_000 });
     expect(performance.now() - started).toBeLessThan(5_000);
     expect(run.stderr.write).not.toHaveBeenCalled();
+  }, 30_000);
+
+  it("names the watch process that is left when the cleanup reaches its limit", async () => {
+    const child = slowChild(60_000);
+    const watch = createWatchProcess({ args: [], modulePath: child.modulePath, execArgv: [] });
+    void watch.check();
+    await vi.waitFor(() => expect(child.pids()).toHaveLength(1), { timeout: 10_000 });
+    const [pid] = child.pids();
+    await expect(waitForWatchChildren(50)).rejects.toThrow(`pid ${pid} (still running)`);
+    watch.close();
+  }, 30_000);
+
+  it("waits for a process started by the watch process", async () => {
+    const modulePath = join(dir, "parent.cjs");
+    const grandchildPath = join(dir, "grandchild.cjs");
+    const ended = join(dir, "ended.txt");
+    // 孫は esbuild と同じく標準エラー出力を引き継ぎ、子が止められた後もしばらく残る。
+    writeFileSync(
+      grandchildPath,
+      `setTimeout(() => require("node:fs").writeFileSync(${JSON.stringify(ended)}, ""), 1500);`,
+    );
+    writeFileSync(
+      modulePath,
+      `process.on("message", () => {
+        require("node:child_process")
+          .spawn(process.execPath, [${JSON.stringify(grandchildPath)}], {
+            stdio: ["ignore", "ignore", "inherit"],
+            cwd: ${JSON.stringify(dir)},
+          })
+          .on("spawn", () => process.send({ error: "started" }));
+      });`,
+    );
+    const watch = createWatchProcess({ args: [], modulePath, execArgv: [] });
+    await expect(watch.check()).rejects.toThrow("started");
+    watch.close();
+    expect(existsSync(ended)).toBe(false);
+    await waitForWatchChildren(10_000);
+    expect(existsSync(ended)).toBe(true);
   }, 30_000);
 
   const FAILURES: Array<[string, string | undefined, RegExp]> = [
