@@ -18,9 +18,9 @@ SpecDojo CLI と OpenCode を組み合わせ、Ollama のローカルLLMでマ�
 
 共通の責務分担、実行フロー、割り当て、失敗処理、worktree は [エージェント共通設定](sysd-agent-settings.md) に従う。本書では OpenCode と Ollama 固有の設定だけを定義する。
 
-本設計では OpenCode の provider を `ollama-local` に限定する。API key と外部クラウドLLMを必要としない一方、ホスト側 Ollama の稼働状態、モデルロード時間、メモリ容量が制約になる。
+本設計では OpenCode の標準の接続先を、ホスト側 Ollama の `ollama-local` とする。API key と外部クラウドLLMを必要としないため、入力を外部へ送れない作業に使える一方、Ollama の稼働状態、モデルロード時間、メモリ容量が制約になる。本体のプロジェクトは grade などの試行用に oMLX の `omlx` も定義するが、配布原本には含めない。
 
-OpenCode は Qwen 3.8 と Gemma 4 を用途別 agent として使い分ける。ただし全 agent は同じ `opencode` provider を使い、`max_concurrency: 1` により同時実行を1件へ制限して、異なるモデルの同時ロードを防ぐ。
+OpenCode は Qwen 3.8 と Gemma 4 を実体 member で使い分ける。ただし全 agent は同じ `opencode` provider を使い、`max_concurrency: 1` により同時実行を1件へ制限して、異なるモデルの同時ロードを防ぐ。
 
 コンテキスト長は 64k とする。fully-guided の磨き込みタスクは rulebook / recipe と `depends_on` 成果物、対象成果物をまとめて読み込むため、32k では作業セットが収まらず agent がツール呼び出しに至らないまま終了（result 未記入のまま exit 0）する事象が確認された。64k にして作業セットに余裕を持たせる。ただし KV キャッシュは 32k 比でおおよそ倍のメモリを消費するため、ホスト側 Ollama の空きメモリを前提として確認する。
 
@@ -28,8 +28,8 @@ OpenCode は Qwen 3.8 と Gemma 4 を用途別 agent として使い分ける。
 - **provider とモデル一覧は `opencode.json`**: 実際に利用可能なローカルモデルをプロジェクト設定として共有する。
 - **agent 定義は `.opencode/agents/*.md`**: 役割ごとの primary / subagent、permission、最小限の実行契約を定義する。モデルは member の `model` を起動時の `--model` へ渡し、タスク固有の指示は edit / review plan を正本とする。
 - **共通ルールは project root の `AGENTS.md` を基本とする**: `.opencode/AGENTS.md` を使う場合は `opencode.json` の `instructions` に明示する。
-- **permission を安全境界とする**: edit agent は必要な編集操作を許可し、review agent は result ファイル以外の編集を禁止する。
-- **モデルと役割を分離する**: Qwen は汎用・コード寄り、Gemma は文書作成・レビュー寄りに使うが、モデルは実体 member で選び、agent 定義は役割で選ぶ。通常 agent は `reasoningEffort: none`、expert agent は `reasoningEffort: high` とし、thinking 用の派生タグは作らない。
+- **permission を安全境界とする**: edit agent は必要な編集操作だけを許可し、review executor と reporter は編集を全面禁止する。
+- **モデルと役割を分離する**: Qwen は汎用・コード寄り、Gemma は文書作成・レビュー寄りに使うが、モデルは実体 member で選び、agent 定義は役割で選ぶ。expert agent は `reasoningEffort: high` を指定し、通常の役割定義では指定しない。thinking 用の派生タグは作らない。
 - **limit 情報は provider 非依存に共通化しない**: OpenCode 自身の session limit を前提にせず、失敗要因は Ollama のロード待ち、メモリ不足、接続タイムアウトを主として扱う。
 
 ## 2. 責務分担
@@ -42,8 +42,8 @@ OpenCode は Qwen 3.8 と Gemma 4 を用途別 agent として使い分ける。
 specdojo exec run
    → providers.opencode の command template から解決した opencode run --agent <role> --model <model> を起動
    → plan を標準入力で渡す
-   → OpenCode agent が成果物または result を編集
-   → OpenCode CLI の終了状態を共通フローへ返す
+   → executor が成果物を編集・検証する（review は読み取りと検証だけ）
+   → 親 runner の検証後、reporter が構造化結果を返し、runner が result へ反映する
 ```
 
 edit / review の選択と終了後の状態遷移は親設計に従う。
@@ -60,7 +60,8 @@ repo-root/
 │     ├─ opencode-executor.md          # pipeline executor（edit）
 │     ├─ opencode-review-executor.md   # pipeline executor（review）
 │     ├─ opencode-reporter.md          # pipeline reporter
-│     └─ opencode-*.md                 # expert・grade・translator の役割定義
+│     ├─ specdojo-orchestrator.md      # 対話型オーケストレーター
+│     └─ ...                           # expert・grade・translator（「エージェント一覧」を参照）
 ```
 
 OpenCode の設定は複数箇所からマージされる。主な優先順は remote config、global config、`OPENCODE_CONFIG`、project root の `opencode.json`、`.opencode/`、`OPENCODE_CONFIG_CONTENT` の順で、後の設定が競合キーを上書きする。
@@ -77,6 +78,8 @@ SpecDojo の project management 配下と worktree の共通構成は親設計�
 
 ### 5.2. provider 設計
 
+標準の `ollama-local` は次のとおりとする。`model` は本体のプロジェクトの値で、配布原本は `ollama-local/gemma4:31b-mlx-work-64k` とする。
+
 | 項目     | 設定値                                  | 意図                                         |
 | -------- | --------------------------------------- | -------------------------------------------- |
 | provider | `ollama-local`                          | 外部 provider と区別するプロジェクト内識別子 |
@@ -89,13 +92,13 @@ SpecDojo の project management 配下と worktree の共通構成は親設計�
 
 ### 5.3. 使用モデル
 
-`opencode.json` には Qwen 3.8 と Gemma 4 のモデルを定義し、`.specdojo/agent-members.yaml` の実体 member が各モデルを明示的に選ぶ。provider 単位の同時実行上限は1である。
+`opencode.json` に定義したモデルのうち、`.specdojo/agent-members.yaml` の実体 member が `model` で選んだものを使う。標準の割当は次のとおりである。
 
-| モデルID                   | 用途                           | member 例 | 注意点                          |
-| -------------------------- | ------------------------------ | --------- | ------------------------------- |
-| `qwen3.8:27b-mlx-work-64k` | 汎用作業・コード寄りタスク     | `qwen-*`  | expert は thinking を有効化する |
-| `gemma4:31b-mlx-work-64k`  | 文書作成・編集・レビュー       | `gemma-*` | expert は thinking を有効化する |
-| `gemma4:e4b-mlx`           | 軽作業（短い要約・分類・整形） | -         | 選択肢。軽量だが用途を限定する  |
+| モデルID                   | 用途                       | 実体の例                                  |
+| -------------------------- | -------------------------- | ----------------------------------------- |
+| `qwen3.8:27b-mlx-work-64k` | 汎用作業・コード寄りタスク | `qwen-*`                                  |
+| `gemma4:31b-mlx-work-64k`  | 文書作成・編集・レビュー   | `gemma-executor`、`gemma-review-executor` |
+| `gemma4:26b-mlx-work-64k`  | 構造化結果の作成・翻訳     | `gemma-reporter`                          |
 
 ### 5.4. 追加設定方針
 
@@ -114,7 +117,6 @@ OpenCode 固有ルールを `.opencode/AGENTS.md` に分離する場合は、`op
 - 言語、命名、Markdown frontmatter の規則
 - 変更前に読むべき設計書と既存パターン
 - 渡された plan だけを実行する SpecDojo ワークフロー
-- result ファイルへの done criteria 記録
 - `.env`、secrets、破壊的操作、`git push` の禁止
 
 モデルは agent member、permission は agent 定義、SpecDojo exec の具体的な処理手順は edit / review plan に置く。`AGENTS.md` や agent 定義へタスク固有の手順を重複記載しない。
@@ -123,7 +125,7 @@ OpenCode 固有ルールを `.opencode/AGENTS.md` に分離する場合は、`op
 
 OpenCode の project agent は `.opencode/agents/<name>.md` に定義する。ファイル名が `--agent` で指定する agent 名になる。YAML frontmatter に agent 設定、本文にシステムプロンプトを記述する。
 
-本文は、標準入力で渡された plan に従うこと、agent 自身で claim / complete / reopen / block を行わないこと、事実を捏造しないことだけを定める。対象成果物、owner 観点、result の記入方法、検証、正常・異常終了条件は plan に記載する。
+本文は、標準入力で渡された plan に従うこと、agent 自身で claim / complete / reopen / block を行わないこと、事実を捏造しないことだけを定める。対象成果物、owner 観点、検証、正常・異常終了条件は plan に記載する。
 
 ### 7.1. frontmatter フィールド
 
@@ -150,7 +152,7 @@ pipeline executor（edit）は executor plan に従って成果物の編集と�
 
 - `.env` と `secrets` の読み取りを禁止する。
 - Edit ツールは文書成果物の `docs/**`、実装成果物の `src/**`、自動テストの `tests/**` だけを許可し、`docs/ja/projects/**/execution/exec/results/**` は deny する。
-- `git push`、`git reset --hard`、`git clean`、`rm` を禁止する。
+- bash は deny を基点とする許可リストとし、`git reset --hard`・`git clean` など未列挙のコマンドを拒む。`git push`、`rm -rf`、全 `gh` は明示して deny する。差分に残る削除のため、`docs/`・`src/`・`tests/` 配下の `git rm` だけを許可する。
 - Web 検索と検索結果の参照を許可し、外部ディレクトリとsubagentの利用を禁止する。
 - agent 自身による claim、complete、reopen、block を禁止する。
 
@@ -163,7 +165,7 @@ pipeline executor（review）は review plan の各観点に従って成果物�
 主な安全境界は次のとおり。
 
 - `edit` を全面禁止する（成果物・result のいずれも変更しない）。
-- bash は Git の参照系コマンド、Markdown lint、`specdojo exec validate` だけを許可する。
+- bash は Git の参照系コマンド、Markdown・frontmatter の lint、schema の検査、`specdojo exec validate` だけを許可する。
 - `.env` と `secrets` の読み取りを禁止する。Web 検索と検索結果の参照を許可し、外部ディレクトリとsubagentの利用を禁止する。
 - 全基準を確認できない場合は pass または approve と判定しない。
 
@@ -173,27 +175,30 @@ pipeline reporter は標準入力で渡された plan、executor evidence、出�
 
 実際のファイル: `.opencode/agents/opencode-reporter.md`。
 
-対話型オーケストレーターは pipeline role と別の `.opencode/agents/specdojo-orchestrator.md` を使うため、`permission.edit` と `permission.bash` を分離する。利用者の承認後に `.specdojo/` や `package.json` なども変更できるよう、orchestrator の `edit` はリポジトリ全体で allow する。executor・review executor は読み取りを含む全 `gh` を deny するが、オーケストレーターは `gh pr view`・`gh pr list`・`gh run list`・`gh run view`・`gh release view` などの読み取りだけを allow する。`git push`、`gh api`、PR・release・repository などの書き込みサブコマンドは明示 deny し、未列挙の `gh` は deny 基点の許可リストにより拒否する。
+対話型オーケストレーターは pipeline role と別の `.opencode/agents/specdojo-orchestrator.md` を使うため、`permission.edit` と `permission.bash` を分離する。利用者の承認後に `.specdojo/` や `package.json` なども変更できるよう、orchestrator の `edit` はリポジトリ全体で allow する。`gh` は `gh pr view` などの読み取りだけを allow し、`git push`、`gh api`、書き込みサブコマンドは明示 deny する。操作の境界は [オーケストレーターエージェント設定](sysd-orchestrator-agent-settings.md) を正とする。
 
 ### 7.5. エージェント一覧
 
-| ファイル名                           | `--agent` 指定名                  | mode      | モデル指定  | 用途                           |
-| ------------------------------------ | --------------------------------- | --------- | ----------- | ------------------------------ |
-| `opencode-executor.md`               | `opencode-executor`               | `primary` | CLI         | 通常 executor（edit）          |
-| `opencode-expert-executor.md`        | `opencode-expert-executor`        | `primary` | CLI         | expert executor（edit）        |
-| `opencode-grade-executor.md`         | `opencode-grade-executor`         | `primary` | CLI         | grade 用 executor              |
-| `opencode-review-executor.md`        | `opencode-review-executor`        | `primary` | CLI         | 通常 executor（review）        |
-| `opencode-expert-review-executor.md` | `opencode-expert-review-executor` | `primary` | CLI         | expert executor（review）      |
-| `opencode-reporter.md`               | `opencode-reporter`               | `primary` | CLI         | reporter                       |
-| `gemma26-translator.md`              | `gemma26-translator`              | `primary` | frontmatter | grade finding の翻訳           |
-| `qwen-orchestrator.md`               | `qwen-orchestrator`               | `primary` | frontmatter | Qwen 対話型オーケストレーター  |
-| `gemma-orchestrator.md`              | `gemma-orchestrator`              | `primary` | frontmatter | Gemma 対話型オーケストレーター |
+`--agent` にはファイル名から `.md` を除いた名前を指定する。`mode` はすべて `primary` とする。「配布」は `templates/opencode/agents/` に原本があるもので、ほかは本体のプロジェクトだけが持つ。
+
+| ファイル名                           | モデル指定  | 配布 | 用途                           |
+| ------------------------------------ | ----------- | ---- | ------------------------------ |
+| `opencode-executor.md`               | CLI         | ○    | 通常 executor（edit）          |
+| `opencode-review-executor.md`        | CLI         | ○    | 通常 executor（review）        |
+| `opencode-reporter.md`               | CLI         | ○    | reporter                       |
+| `opencode-expert-executor.md`        | CLI         | -    | expert executor（edit）        |
+| `opencode-expert-review-executor.md` | CLI         | -    | expert executor（review）      |
+| `opencode-grade-executor.md`         | CLI         | -    | grade 用 executor              |
+| `gemma26-translator.md`              | frontmatter | -    | grade finding の翻訳           |
+| `specdojo-orchestrator.md`           | frontmatter | ○    | 対話型オーケストレーター       |
+| `qwen-orchestrator.md`               | frontmatter | -    | Qwen 対話型オーケストレーター  |
+| `gemma-orchestrator.md`              | frontmatter | -    | Gemma 対話型オーケストレーター |
 
 ## 8. エージェント割り当て設定
 
 ### 8.1. `.specdojo/agent-members.yaml`
 
-起動コマンドは親設計の `起動コマンドの解決` に従い、`.specdojo/exec-defaults.yaml` の `providers.opencode.command_template` で定義する。`{agent}` は `command_params` から役割ファイルを選び、`{model}` は実体 member のモデルを渡すため、member の nickname と agent 定義のファイル名は一致させない。
+起動コマンドは [[sysd-cross-cutting-policy|システム設計横断ルール]] の `scp-CFG-001` に従い、`.specdojo/exec-defaults.yaml` の `providers.opencode.command_template` で定義する。`{agent}` は `command_params` から役割ファイルを選び、`{model}` は実体 member のモデルを渡すため、member の nickname と agent 定義のファイル名は一致させない。
 
 ```yaml
 providers:
@@ -204,52 +209,16 @@ providers:
         edit: { agent: opencode-executor }
         review: { agent: opencode-review-executor }
         report: { agent: opencode-reporter }
-      by_proficiency:
-        expert: { agent: opencode-expert-executor }
-      by_nickname:
-        qwen-expert-review-executor: { agent: opencode-expert-review-executor }
+      by_nickname: # 本体のプロジェクトの追加（抜粋）
+        gemma-expert-executor: { agent: opencode-expert-executor }
         gemma-expert-review-executor: { agent: opencode-expert-review-executor }
-        ornith-expert-executor: { agent: opencode-grade-executor }
-        qwen36-expert-executor: { agent: opencode-grade-executor }
 ```
 
-同じ変数は `by_nickname` が最優先なので、edit の expert、review の expert、grade、translator のように `mode` と `proficiency` だけでは一意に決まらない役割を明示できる。実体・別名への移行時は、新しい実体 nickname に合わせて `by_nickname` のキーも更新する。
+同じ変数は `by_nickname`、`by_proficiency`、`by_mode` の順に優先される。expert の割当を `by_proficiency` に書くと edit と review を区別できないため、`mode` と `proficiency` だけでは決まらない役割は、実体の nickname をキーに `by_nickname` で明示する。
 
-`.specdojo/agent-members.yaml` の member は選択属性だけを持ち、`command` を書かない。
+`.specdojo/agent-members.yaml` の member は `model` と選択属性を持ち、`command` を書かない。配布する名簿は `gemma-*` と `qwen-*` の executor・review-executor・reporter を実体とし、従来の `opencode-executor`・`opencode-review-executor`・`opencode-reporter` を `gemma-*` の別名にする。属性の全文は `templates/init-agent-members.yaml` を正とする。
 
-```yaml
-members:
-  - nickname: opencode-executor
-    type: agent
-    provider: opencode
-    mode: edit
-    stage_role: executor
-    proficiency: normal
-    priority: 1
-    capabilities: [web_search]
-    scheduler_strategy: critical-first
-
-  - nickname: opencode-review-executor
-    type: agent
-    provider: opencode
-    mode: review
-    stage_role: executor
-    proficiency: normal
-    priority: 1
-    capabilities: [web_search]
-    scheduler_strategy: fifo
-
-  - nickname: opencode-reporter
-    type: agent
-    provider: opencode
-    stage_role: reporter
-    proficiency: normal
-    priority: 1
-    capabilities: []
-    scheduler_strategy: fifo
-```
-
-OpenCode の executor（edit / review）は `websearch` と `webfetch` を利用できるため、`capabilities: [web_search]` とする。reporter は渡された evidence だけを扱うため capability を持たせない。normal taskでは、Web検索の要否にかかわらず `priority: 1` によりOpenCodeを最初の候補とする。各 OpenCode member のモデルは実体 member の `model` で選ぶ。
+OpenCode の executor（edit / review）は `websearch` と `webfetch` を利用できるため、`capabilities: [web_search]` とする。reporter は渡された evidence だけを扱うため capability を持たせない。配布する `priority` は 3 で、codex（1）と claude（2）が適合する間はその後の候補になる。個票の `difficulty` と `routing` で担当を決める場合は、routing の指名が優先する。
 
 ### 8.2. `sch-strategy-<track>.yaml`
 
@@ -266,12 +235,11 @@ providers:
       exit_codes: [] # ローカル実行では exit 1 は実失敗。stderr で判定する
       stderr_patterns:
         - "timeout"
-        - "connection refused"
         - "out of memory"
         - "model is loading"
+    connection_error_detection: # 接続できない失敗は制限と分けて検出する
+      stderr_patterns: ["Cannot connect to API", "ECONNREFUSED", "connection refused"]
     rate_limit_policy:
-      on_non_critical:
-        action: skip
       on_critical:
         action: try_next
         retry:
@@ -282,16 +250,17 @@ providers:
         on_exhausted: block
 ```
 
-同一ホスト・単一モデルを共有するため、別 opencode member への `try_next` では復旧しない。復旧手段は wait+backoff の再試行であり、初回待機をモデル再ロード/メモリ解放にかかる時間に合わせて長めに取る。グローバルの `rate limit` / `429` パターンは Ollama の主たる失敗要因と一致しないため、上書きで OpenCode 固有のシグナルに置き換える。誤検出範囲を確認してから stderr pattern を追加・調整する。
+同一ホストの資源を共有するため、別 opencode member への `try_next` では復旧しにくい。主な復旧手段は待機後の再試行であり、初回待機をモデル再ロード/メモリ解放にかかる時間に合わせて長めに取る。`max_attempts: 3` は初回を含むため、待機は 120 秒と 240 秒の 2 回になる。グローバルの `rate limit` / `429` パターンは Ollama の主たる失敗要因と一致しないため、上書きで OpenCode 固有のシグナルに置き換える。誤検出範囲を確認してから stderr pattern を追加・調整する。
 
-ローカル Ollama を provider とする本構成では、アカウントベースの limit という考え方が他 provider と根本的に異なる。クラウド provider のような rate limit（秒〜分で回復）、session limit（5時間枠など）、quota（週次・月次の利用枠）は存在しない。失敗要因はローカル資源で、すべて reset horizon が秒〜分の `transient_failure` として wait+retry で扱う。共通モデルへの写像は親設計の limit 表に従う。
+ローカル Ollama を provider とする本構成では、アカウントベースの limit という考え方が他 provider と根本的に異なる。クラウド provider のような rate limit（秒〜分で回復）、session limit（5時間枠など）、quota（週次・月次の利用枠）は存在しない。失敗要因はローカル資源で、回復までの長さは秒〜分とみて待機後に再試行する。kind への正規化は `src/exec/limit.ts` を正とする。
 
-| 失敗要因           | 概要                                      | `provider_signal.kind` | 扱い                                   |
-| ------------------ | ----------------------------------------- | ---------------------- | -------------------------------------- |
-| モデルロード待ち   | 初回ロードやアンロード後の再ロード        | `timeout`              | `transient_failure`。wait+retry        |
-| メモリ不足         | KV キャッシュ等でホストの空きメモリが不足 | `oom`                  | `transient_failure`。wait+retry        |
-| 接続タイムアウト   | ホスト側 Ollama への接続不可・応答遅延    | `timeout`              | `transient_failure`。wait+retry        |
-| コンテキスト長超過 | 作業セットが設定コンテキスト長を超える    | `fatal_failure`        | run 内回復不可。block して設計を見直す |
+| 失敗要因           | 概要                                      | kind         | 扱い                                                      |
+| ------------------ | ----------------------------------------- | ------------ | --------------------------------------------------------- |
+| モデルロード待ち   | 初回ロードやアンロード後の再ロード        | `rate_limit` | `model is loading` は専用の kind を持たない。待機・再試行 |
+| メモリ不足         | KV キャッシュ等でホストの空きメモリが不足 | `oom`        | 一時的な失敗として待機・再試行                            |
+| 応答タイムアウト   | ホスト側 Ollama の応答遅延                | `timeout`    | 一時的な失敗として待機・再試行                            |
+| 接続不可           | Ollama の停止・名前解決の失敗             | -            | `connection_error_detection` で制限と分ける               |
+| コンテキスト長超過 | 作業セットが設定コンテキスト長を超える    | -            | 通常の失敗として block し、入力か文脈長を見直す           |
 
 OpenCode は provider 抽象化層であるため、quota 残量、session limit、reset 時刻のような利用枠情報を OpenCode 共通仕様として前提にしない。必要なら OpenCode 自体の event 出力とは別に、接続先 provider 固有の診断方法を採用する。
 
@@ -306,14 +275,6 @@ OpenCode は provider 抽象化層であるため、quota 残量、session limit
 `opencode run [message..]` は非対話実行用コマンドである。`--agent` で primary agent、`--model` で一時的なモデル、`--format json` で raw JSON event 出力を指定できる。
 
 `opencode stats` と `session list --format json` により、利用済み token や cost、session 一覧の観測はできる。ただしこれらは履歴統計であり、次のリクエストで利用できる残量や rate limit reset を保証する API ではない。
-
-```bash
-opencode run \
-  --agent opencode-executor \
-  --model ollama-local/qwen3.8:27b-mlx-work-64k \
-  --format json \
-  "SpecDojo plan を実行してください"
-```
 
 `--dangerously-skip-permissions` は明示的に deny していない permission を自動承認するため、SpecDojo の通常運用では使用しない。必要な操作は agent 定義の `permission` で allow / deny を明確にする。
 
@@ -342,15 +303,16 @@ worktree のライフサイクル、配置、ブランチ名、イベントフ�
 
 ## 12. 現状差分と導入順序
 
-| 項目                           | 現状                                           | 対応                                                    |
-| ------------------------------ | ---------------------------------------------- | ------------------------------------------------------- |
-| `opencode.json`                | provider・3モデル・デフォルトモデルを定義済み  | 必要に応じて `instructions` と provider 制限を追加      |
-| `AGENTS.md`                    | project root に共通ルールを定義済み            | OpenCode 固有指示を追加する場合だけ別ファイルを参照     |
-| `.opencode/agents/*.md`        | 役割ごとの agent を定義済み                    | `opencode debug agent <name>` で認識を確認              |
-| `.specdojo/agent-members.yaml` | 旧 nickname の1段名簿                          | PJR-8MPY で実体・別名の2段構成へ移行                    |
-| `exec-defaults.yaml`           | `{nickname}` を `--agent` に渡す旧テンプレート | PJR-8MPY で `{agent}` と `--model {model}` へ切り替える |
+実体・別名の 2 段の名簿と、`{agent}`・`--model {model}` の command template は、本体のプロジェクトと配布原本へ適用済みである。残る差分は、本体の `opencode.json` が `omlx` を持ち `enabled_providers` で制限していないことだけである。
 
-導入確認は agent 認識確認、`exec-defaults.yaml` の command template 更新、単一タスク実行、並列実行の順で行う。
+新しく導入するプロジェクトは次の順で確かめ、期待結果を満たさなければ次へ進まない。
+
+| 順  | 確認                                           | 期待結果                                                     |
+| --- | ---------------------------------------------- | ------------------------------------------------------------ |
+| 1   | `opencode debug agent <name>`                  | 役割の定義と permission が読み込まれる                       |
+| 2   | `specdojo exec run --task <task-id> --dry-run` | 意図した実体・`--agent`・`--model` が表示される              |
+| 3   | 単一タスクの実行                               | executor・親検証・reporter の証跡が残り、保護違反がない      |
+| 4   | 複数タスクの実行                               | `max_concurrency: 1` により OpenCode の起動が 1 件ずつになる |
 
 ## 13. 公式仕様参照
 
@@ -358,3 +320,15 @@ worktree のライフサイクル、配置、ブランチ名、イベントフ�
 - [OpenCode Agents](https://opencode.ai/docs/agents/)
 - [OpenCode Rules](https://opencode.ai/docs/rules/)
 - [OpenCode CLI](https://opencode.ai/docs/cli/)
+
+## 14. 検証観点・関連文書
+
+| 観点               | 検証先・期待結果                                                                                                |
+| ------------------ | --------------------------------------------------------------------------------------------------------------- |
+| permission         | `tests/src/exec/opencode-permissions.test.ts`。役割ごとの許可・拒否が定義どおりになる                           |
+| 許可コマンドの追加 | `tests/src/exec/agent-config-allow-commands.test.ts`。`allow_commands` が edit だけに加わる                     |
+| 起動コマンド       | `tests/src/exec/agent-config-command.test.ts`。実体の `model` と `mode` ごとの agent が展開される               |
+| 制限の検出         | `tests/src/exec/limit.test.ts`。通常の失敗を制限と扱わず、kind を読み取る                                       |
+| 配布               | `tests/src/shared/provider-scaffold.test.ts`。agent 定義と `opencode.json` を配置し、既存ファイルを上書きしない |
+
+全体の所在は [[sysd-index|システム設計索引]]、失敗と再開の順序は [[sysd-critical-flows|システム設計重要フロー]]、許可コマンドの一覧は [[specdojo:exec-config-guide|exec設定ガイド]]、CLI の更新は [[opr-agent-cli-update|外部エージェントCLI更新]] を参照する。
