@@ -60,7 +60,6 @@ const scenarioSamples = (): SidebarItem[] => [
     ),
     sample("CDFD（全体概要）", "kinuya-accounting-cdfd-overview-sample"),
     sample("CDFD（橋渡し）", "kinuya-accounting-cdfd-bridge-sample"),
-    sample("CDFD（移行）", "kinuya-accounting-cdfd-migration-sample"),
     group("月次の仕訳ファイル", [
       sample("業務ルール（仕訳への変換）", "kinuya-accounting-br-journal-mapping-sample"),
       sample(
@@ -79,8 +78,8 @@ const scenarioSamples = (): SidebarItem[] => [
       sample("業務プロセス", "kinuya-accounting-bps-advisor-report-sample"),
       sample("業務イベント", "kinuya-accounting-bes-advisor-report-sent-sample"),
     ]),
-    group("開始残高の移行", [
-      sample("業務プロセス", "kinuya-accounting-bps-opening-balance-sample"),
+    group("帳簿の移行", [
+      sample("移行計画", "kinuya-accounting-mip-index-sample"),
       sample("データ移行設計", "kinuya-accounting-dmd-opening-balance-sample"),
     ]),
     sample("業務受入条件", "kinuya-accounting-bac-sample"),
