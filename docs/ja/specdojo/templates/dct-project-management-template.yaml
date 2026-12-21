@@ -165,11 +165,11 @@ groups:
         depends_on:
           - pm-organization
           - pm-roles
-        overview: yaml で実行主体（人間・agent）と担当ロールリスト（roles）を定義
+        overview: yaml で人間のメンバーと担当ロールリスト（roles）を定義（agent は .specdojo/agent-members.yaml で定義）
         path: pm-members.yaml
         rulebook: specdojo:pm-members-rulebook
         done_criteria:
-          - text: 実行主体（人間・agent）と担当ロールリスト（roles）を承認できること
+          - text: 人間のメンバーと担当ロールリスト（roles）を承認できること
             roles: [PO]
             viewpoint: vp-po-purpose-alignment
           - text: PM ロールを担う member または兼務設定が確認できること
