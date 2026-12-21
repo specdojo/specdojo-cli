@@ -71,6 +71,7 @@ import {
   type RegisterRunContext,
 } from "./register-core.js";
 import { prepareRegisterForceRestart } from "./register-restart.js";
+import { keepInterruptedRunRecords, supersededRunRecordPaths } from "./superseded-records.js";
 import { registerWaitSummary } from "./register-state.js";
 import { appendScopeWaitNotes } from "./change-scope.js";
 import { appendResumeNotesToPlan, nextResumeNotes } from "./resume-notes.js";
@@ -255,13 +256,24 @@ export async function runSingleRegisterItemWorktree(
       };
     }
 
-    if (!preparation && opts.forceRestart) {
-      await prepareRegisterForceRestart({
-        repoRoot,
-        executionPath,
-        taskId: item.id,
-        worktreePath: findExecWorktree(repoRoot, worktreeTaskId)?.path,
-      });
+    if (!preparation) {
+      const staleWorktreePath = findExecWorktree(repoRoot, worktreeTaskId)?.path;
+      if (staleWorktreePath) {
+        keepInterruptedRunRecords({
+          repoRoot,
+          executionPath,
+          taskId: item.id,
+          worktreePath: staleWorktreePath,
+        });
+      }
+      if (opts.forceRestart) {
+        await prepareRegisterForceRestart({
+          repoRoot,
+          executionPath,
+          taskId: item.id,
+          worktreePath: staleWorktreePath,
+        });
+      }
     }
     const discarded = preparation
       ? null
@@ -315,6 +327,8 @@ export async function runSingleRegisterItemWorktree(
             : {}),
         });
     const resultScaffold = readResultFrontmatterSnapshot(resultPath);
+    // 置き換えた run は result だけでなく plan・状態の記録もそろえて commit する（PJR-1V39）。
+    const supersededRecords = supersededRunRecordPaths(repoRoot, supersededPaths);
 
     process.stdout.write(
       `Register item: ${item.id} — ${unescapeMarkdownCell(item.title)}  [${item.type}]\n`,
@@ -331,7 +345,7 @@ export async function runSingleRegisterItemWorktree(
       resultPath,
       worktreeStatusPaths(repoRoot),
       ticketPath,
-      supersededPaths,
+      supersededRecords,
     );
     const checkpointPaths = [
       ...checkpointRel.map((rel) => resolve(repoRoot, rel)),
