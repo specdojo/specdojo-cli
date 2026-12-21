@@ -1,6 +1,6 @@
 import { relative } from "node:path";
 import { type Command } from "commander";
-import { specdojoRootDir } from "../shared/specdojo-config.js";
+import { getOutputLocale, loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
 import { DEFAULT_SPEC_FAIL_ON, SPEC_FINDING_KINDS, generateSpecTrace } from "./specs-generate.js";
 import { HandwrittenSectionsError } from "./specs-handwritten.js";
 import type { SpecFindingKind } from "./specs-types.js";
@@ -48,6 +48,7 @@ export function registerTraceCommands(program: Command): void {
           configPath: opts.config,
           check: opts.check,
           failOn: parseFailOn(opts.failOn),
+          locale: getOutputLocale(loadConfig().config),
         });
         const status = !outcome.changed ? "unchanged" : opts.check ? "outdated" : "wrote";
         process.stdout.write(`${status}: ${outcome.path}\n`);
@@ -97,7 +98,8 @@ export function registerTraceCommands(program: Command): void {
           );
           if (opts.report) {
             const projectId = selectProjectId(rootDir, opts.project);
-            const path = writeTraceStaleReport({ rootDir, projectId, report });
+            const locale = getOutputLocale(loadConfig(rootDir).config);
+            const path = writeTraceStaleReport({ rootDir, projectId, report, locale });
             process.stderr.write(`[trace-stale] morning report: ${relative(rootDir, path)}\n`);
           }
           if (opts.failOnStale && report.stale.length > 0) process.exitCode = 1;

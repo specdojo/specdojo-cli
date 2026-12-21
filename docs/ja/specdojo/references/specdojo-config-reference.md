@@ -79,7 +79,9 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
 
 `output_locale` は、CLI が作る文書の見出し・表の列・説明の文の言語を、リポジトリ全体で選びます。`kata_locale` とは独立していて、`kata_locale` だけを `en` にしても CLI の出力は `ja` のままです。環境変数とコマンドのオプションはありません。切り替えた後は `specdojo build` で生成物を作り直してください。`ja` と `en` 以外の値は設定の読み込みでエラーになります。
 
-- `en` で英語になるのは、いまは `build --only dashboard` が作る 3 つの文書（`dashboard.md`・`exec-records.md`・`catalog-scaffold.md`）です。ほかの文は日本語のまま出ます。
+- `en` で英語になるのは、いまは次のものです。ほかの文は日本語のまま出ます。
+  - `build --only dashboard` が作る 3 つの文書（`dashboard.md`・`exec-records.md`・`catalog-scaffold.md`）
+  - `trace specs` が作る対応表と検査の表示、`trace stale --report` が書く朝報告。対応表は `build` では作り直されないため、切り替えた後に `trace specs` を流します。
 - 登録簿の件名や task 名など、project のデータは訳しません。ID・設定のキー・コマンド名・状態の値も、どちらの言語でも同じです。
 - 日付（`YYYY-MM-DD`）・時刻・数の書き方は、どちらの言語でも同じです。
 

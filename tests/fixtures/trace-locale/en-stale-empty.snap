@@ -1,0 +1,17 @@
+---
+specdojo:
+  id: test:trace-stale-report-20261203t000000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Documents whose evidence changed: 2026-12-03
+
+- Created at: `2026-12-03T00:00:00.000Z`
+- Command: `specdojo trace stale --project test --report`
+- Count: checked 0, evidence changed 0, no baseline 0, not created 0, not comparable 0
+
+## 1. Documents whose evidence changed
+
+- None

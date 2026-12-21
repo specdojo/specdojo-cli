@@ -33,7 +33,7 @@ function forms(message: string | PluralMessage): string[] {
 
 describe("message tables", () => {
   it("covers the features that have a Japanese table", () => {
-    expect(features).toContain("dashboard");
+    expect(features).toEqual(expect.arrayContaining(["dashboard", "trace"]));
   });
 
   describe.each(features)("%s", (feature) => {

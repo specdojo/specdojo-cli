@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { Command } from "commander";
 import { registerTraceCommands } from "../../../src/trace/command.js";
+import { traceTranslator } from "../../../src/trace/messages/index.js";
 import { readSpecDocument } from "../../../src/trace/specs-analyze.js";
 import { parseSpecTraceConfig } from "../../../src/trace/specs-config.js";
 import { DEFAULT_SPEC_FAIL_ON, generateSpecTrace } from "../../../src/trace/specs-generate.js";
@@ -116,16 +117,16 @@ describe("generateSpecTrace", () => {
       {
         item: "BAC-01",
         specs: ["bes-stock-allocation", "sf-pos-checkout"],
-        status: "一部充足",
+        status: "partial",
         gaps: ["`bes-stock-allocation` に未決事項が 1 件残る"],
       },
       {
         item: "BAC-02",
         specs: ["bes-stock-allocation"],
-        status: "一部充足",
+        status: "partial",
         gaps: ["`bes-stock-allocation` に未決事項が 1 件残る"],
       },
-      { item: "BAC-03", specs: [], status: "未着手", gaps: ["対応する仕様がない"] },
+      { item: "BAC-03", specs: [], status: "not-started", gaps: ["対応する仕様がない"] },
     ]);
   });
 
@@ -210,7 +211,11 @@ describe("generateSpecTrace", () => {
 
     const outcome = await run();
 
-    expect(outcome.view.rows.map((row) => row.status)).toEqual(["充足", "充足", "充足"]);
+    expect(outcome.view.rows.map((row) => row.status)).toEqual([
+      "satisfied",
+      "satisfied",
+      "satisfied",
+    ]);
     expect(outcome.failing).toEqual([]);
   });
 
@@ -403,18 +408,20 @@ describe("readSpecDocument", () => {
 });
 
 describe("parseSpecTraceConfig", () => {
+  const parse = (text: string) => parseSpecTraceConfig(text, "trace.yaml", traceTranslator());
+
   it("rejects a config without specs", () => {
-    expect(() =>
-      parseSpecTraceConfig("requirements:\n  - path: a.md\nout: b.md\n", "trace.yaml"),
-    ).toThrow(/trace\.yaml: specs: must be a non-empty list/);
+    expect(() => parse("requirements:\n  - path: a.md\nout: b.md\n")).toThrow(
+      /trace\.yaml: specs: must be a non-empty list/,
+    );
   });
 
   it("rejects an unknown status and an out-of-scope entry without a reason", () => {
-    expect(() => parseSpecTraceConfig(`${configText}status: done\n`, "trace.yaml")).toThrow(
+    expect(() => parse(`${configText}status: done\n`)).toThrow(
       /trace\.yaml: status: must be one of draft, ready, deprecated/,
     );
-    expect(() =>
-      parseSpecTraceConfig(`${configText}out_of_scope:\n  - target: 分析\n`, "trace.yaml"),
-    ).toThrow(/out_of_scope\[0\]\.reason: is required/);
+    expect(() => parse(`${configText}out_of_scope:\n  - target: 分析\n`)).toThrow(
+      /out_of_scope\[0\]\.reason: is required/,
+    );
   });
 });

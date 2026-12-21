@@ -1,0 +1,25 @@
+---
+specdojo:
+  id: test:trace-stale-report-20261203t000000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# 根拠が変わった文書 朝報告 2026-12-03
+
+- 作成: `2026-12-03T00:00:00.000Z`
+- コマンド: `specdojo trace stale --project test --report`
+- 件数: 照らした 2、根拠が変わった 1、記録なし 1、未作成 1、比べられない 1
+
+## 1. 根拠が変わった文書
+
+- `docs/cart.md`（`cart`）: 記録 `2026-12-01T00:00:00.000Z`（`grade`）
+  - changed: `src/cart.ts` (`total`) `abc1234`
+  - removed: `src/old.ts`
+
+文書を直して grade するか、直さなくてよいときは `specdojo trace confirm <path> --reason <text> --by <name>` で記録を更新する。
+
+## 2. 比べられない文書
+
+- `docs/c.md`: `x 'y' missing`
