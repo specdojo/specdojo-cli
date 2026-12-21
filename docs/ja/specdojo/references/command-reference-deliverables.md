@@ -373,6 +373,7 @@ context:
 - 項目に数えるのは、要求文書を `relations.satisfies` で宣言し、本文に `@req:` を書いた組です。項目 ID が ID 参照の形に合う要求文書では、`relations.satisfies` に項目 ID を直接書いた仕様もその項目に数えます。
 - 充足状況は、対応仕様がすべて `ready` で、本文に `_UNDECIDED_`・`_TODO_` が残っていなければ `充足` です。「ギャップ」の章には、`充足` でない要求とその理由を出します。
 - 出力は prettier で整形します。
+- 設定の `output_locale` を `en` にすると、章・表の列・充足状況・ギャップの文・`title` の既定・検査の表示を英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。要求の要約や設定の `purpose` などは訳しません。片方の言語で作った対応表を、もう片方の設定で作り直せます。
 
 出力先に、以前の形で手で書いた章（「目的と適用範囲」「ギャップと対応方針」「変更履歴と更新ルール」。`_TODO_` の仮置きだけの章は除く）が残っていると、書き込まずに終了コード 2 で止まり、残っている章と移す先を標準エラー出力に示します。`--check` でも同じです。次の順に移します。
 
@@ -427,6 +428,8 @@ baseline は文書の grade の結果（`<execution_path>/grade/results/` の YA
 | `--verbose`       | baseline の無い文書も一覧にする                                                          |
 | `--fail-on-stale` | 根拠が変わった文書があれば終了コード 1 にする                                            |
 | `--report`        | 一覧を朝報告として `<execution_path>/reports/trace-stale/trace-stale-<時刻>.md` にも書く |
+
+朝報告は、設定の `output_locale` で選んだ言語で書きます。画面の一覧と JSON は、どの設定でも同じです。
 
 `trace confirm` は `--reason <text>`（理由）と `--by <name>`（確認した人）が必須です。`--project <id>` も使えます。
 

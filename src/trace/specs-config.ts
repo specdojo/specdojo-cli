@@ -1,6 +1,7 @@
 import { isRecord } from "../shared/catalog-render.js";
 import { load } from "../shared/yaml.js";
 import { readRequirementSource } from "../test-docs/config.js";
+import type { TraceTranslator } from "./messages/index.js";
 import type {
   OutOfScope,
   SpecSource,
@@ -82,7 +83,11 @@ function readSpecSource(value: unknown, context: string): SpecSource {
 }
 
 // 要求→仕様のトレースの生成の設定（YAML）を読む。設定の中のパスは現在のディレクトリからの相対パス。
-export function parseSpecTraceConfig(text: string, configPath: string): SpecTraceConfig {
+export function parseSpecTraceConfig(
+  text: string,
+  configPath: string,
+  t: TraceTranslator,
+): SpecTraceConfig {
   let parsed: unknown;
   try {
     parsed = load(text);
@@ -105,7 +110,7 @@ export function parseSpecTraceConfig(text: string, configPath: string): SpecTrac
     specs: specs.map((entry, index) => readSpecSource(entry, `${configPath}: specs[${index}]`)),
     out: requiredString(parsed.out, `${configPath}: out`),
     id: optionalString(parsed.id, `${configPath}: id`) ?? "trc-requirements-to-specs",
-    title: optionalString(parsed.title, `${configPath}: title`) ?? "トレーサビリティ（要求→仕様）",
+    title: optionalString(parsed.title, `${configPath}: title`) ?? t("specs.title"),
     status: readStatus(parsed.status, `${configPath}: status`),
     purpose: optionalString(parsed.purpose, `${configPath}: purpose`)?.trim() || null,
     outOfScope: readOutOfScope(parsed.out_of_scope, `${configPath}: out_of_scope`),

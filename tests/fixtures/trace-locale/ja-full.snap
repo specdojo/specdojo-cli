@@ -1,0 +1,86 @@
+wrote: out/trace.md
+error [unknown-id] `bes-audit` の `relations.satisfies` が存在しない要求 `bac-missing` を指す (common/bes-audit.md)
+error [unknown-id] `bes-audit` の本文の `@req:bac-sales:BAC-09` が存在しない要求を指す (common/bes-audit.md)
+warning [document-only] `bes-audit` は要求文書 `bac-sales` を宣言したが、本文に項目 ID（`@req:bac-sales:<項目ID>`）を書いていない (common/bes-audit.md)
+warning [unmapped-spec] `bes-audit` がどの母集団の要求項目にも対応しない (common/bes-audit.md)
+warning [document-only] `sf-document-only` は要求文書 `bac-sales` を宣言したが、本文に項目 ID（`@req:bac-sales:<項目ID>`）を書いていない (specs/sf-document-only.md)
+warning [unmapped-spec] `sf-document-only` がどの母集団の要求項目にも対応しない (specs/sf-document-only.md)
+warning [unmapped-spec] `sf-empty` がどの母集団の要求項目にも対応しない (specs/sf-empty.md)
+warning [out-of-population] `sf-outside` が母集団外の要求 `bac-sales BAC-04` を指す (specs/sf-outside.md)
+warning [unmapped-spec] `sf-outside` がどの母集団の要求項目にも対応しない (specs/sf-outside.md)
+warning [undeclared-relation] `sf-undeclared` の本文の `@req:bac-sales:BAC-01` の要求文書 `bac-sales` が `relations.satisfies` にない（対応に数えない） (specs/sf-undeclared.md)
+warning [unmapped-spec] `sf-undeclared` がどの母集団の要求項目にも対応しない (specs/sf-undeclared.md)
+error [unsatisfied] 要求 `bac-sales BAC-03` に対応する仕様がない (req/bac-sales.md)
+exit 1
+
+---
+specdojo:
+  id: trc-requirements-to-specs
+  type: project
+  status: draft
+  rulebook: specdojo:trc-requirements-to-specs-rulebook
+  based_on:
+    - test:bac-sales
+    - test:bes-return
+    - test:bes-stock
+    - test:sf-checkout
+---
+
+# トレーサビリティ（要求→仕様）
+
+## 1. 目的と適用範囲
+
+本書は `specdojo trace specs` が要求文書・仕様の文書・生成の設定から作る。手で直さず、生成元を直して生成し直す。
+
+要求文書（`bac-sales`）の要求と、仕様の抽出範囲（`specs`（id が `^(sf|bes)-` に合うもの）、`common/bes-audit.md`）にある仕様の対応を示す。仕様のない要求と、どの要求にも対応しない仕様を見つけるために使う。
+
+対象外の指定はない。母集団に入れていない要求項目は「トレース対象の前提」に示す。
+
+## 2. トレース対象の前提
+
+| 項目               | 内容                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| 要求の母集団       | `bac-sales`（3 件）。計 3 件                                                                     |
+| 母集団外の要求項目 | `bac-sales BAC-04`                                                                               |
+| 仕様の抽出範囲     | `specs`（id が `^(sf\|bes)-` に合うもの）、`common/bes-audit.md`。8 件                           |
+| トレース単位       | 1 要求項目に 0 件以上の仕様（1:N）。1 つの仕様は複数の要求項目を充足できる                       |
+| 対応の書き方       | 仕様の frontmatter の `relations.satisfies` に要求文書の ID、本文に `@req:<要求文書ID>:<項目ID>` |
+| Source version     | `main` at `7c41e9d`                                                                              |
+| 生成の手段         | `specdojo trace specs --config trace.yaml`                                                       |
+
+## 3. トレースマトリクス
+
+| 要求ID             | 要求要約                    | 対応仕様ID             | 充足状況   | ギャップ                                                              | 備考                                         |
+| ------------------ | --------------------------- | ---------------------- | ---------- | --------------------------------------------------------------------- | -------------------------------------------- |
+| `bac-sales BAC-01` | Complete a cash sale        | bes-stock, sf-checkout | `一部充足` | `bes-stock` に未決事項が 2 件残る                                     | `bes-stock`: `draft`、`sf-checkout`: `ready` |
+| `bac-sales BAC-02` | Reject a sale without stock | bes-return, bes-stock  | `一部充足` | `bes-return` に未決事項が 1 件残る、`bes-stock` に未決事項が 2 件残る | `bes-return`: `ready`、`bes-stock`: `draft`  |
+| `bac-sales BAC-03` | Keep the audit trail        | なし                   | `未着手`   | 対応する仕様がない                                                    | -                                            |
+
+| 仕様ID           | `relations.satisfies` の宣言 | ギャップ                                                  |
+| ---------------- | ---------------------------- | --------------------------------------------------------- |
+| bes-audit        | `bac-sales`, `bac-missing`   | 本文に充足する要求の項目 ID を書いていない（`bac-sales`） |
+| sf-document-only | `bac-sales`                  | 本文に充足する要求の項目 ID を書いていない（`bac-sales`） |
+| sf-empty         | 空                           | `relations.satisfies` が空で、どの要求を充足するか不明    |
+| sf-outside       | `bac-sales`                  | 宣言した要求が母集団の要求項目に対応しない                |
+| sf-undeclared    | 空                           | `relations.satisfies` が空で、どの要求を充足するか不明    |
+
+## 4. 充足状況サマリ
+
+| 充足状況   | 件数 |
+| ---------- | ---- |
+| `未着手`   | 1    |
+| `一部充足` | 2    |
+| `充足`     | 0    |
+| 合計       | 3    |
+
+どの要求項目にも対応しない仕様は 5 件であり、充足状況ごとの件数に含めない。
+
+## 5. ギャップ
+
+| 要求ID             | 充足状況   | 理由                                                                                                            |
+| ------------------ | ---------- | --------------------------------------------------------------------------------------------------------------- |
+| `bac-sales BAC-01` | `一部充足` | `bes-stock` が `ready` でない（`draft`）、`bes-stock` に未決事項が 2 件残る                                     |
+| `bac-sales BAC-02` | `一部充足` | `bes-stock` が `ready` でない（`draft`）、`bes-return` に未決事項が 1 件残る、`bes-stock` に未決事項が 2 件残る |
+| `bac-sales BAC-03` | `未着手`   | 対応する仕様がない                                                                                              |
+
+直し方・担当・期限は本書に書かず、プロジェクト登録簿の項目で管理する。

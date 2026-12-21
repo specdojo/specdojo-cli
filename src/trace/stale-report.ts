@@ -2,8 +2,10 @@
 // evidence changed since they were last checked, next to the other morning reports.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { reportStamp } from "../shared/record-names.js";
 import { getProjectExecutionPath, loadConfig } from "../shared/specdojo-config.js";
+import { traceTranslator } from "./messages/index.js";
 import type { TraceStaleReport } from "./stale.js";
 
 function evidenceLine(evidence: TraceStaleReport["stale"][number]["evidence"][number]): string {
@@ -21,8 +23,19 @@ export function renderTraceStaleMarkdown(opts: {
   generatedAt: string;
   /** Stripped from messages so a committed report does not carry the checkout location. */
   rootDir?: string;
+  /** Language of the fixed text (`output_locale`); `ja` when omitted. */
+  locale?: OutputLocale;
 }): string {
   const { report } = opts;
+  const t = traceTranslator(opts.locale);
+  const command = `specdojo trace stale --project ${opts.projectId} --report`;
+  const counts = t("staleReport.counts", {
+    checked: report.checked,
+    stale: report.stale.length,
+    noBaseline: report.noBaseline.length,
+    notCreated: report.notCreated.length,
+    unavailable: report.unavailable.length,
+  });
   const stamp = reportStamp(opts.generatedAt);
   const lines = [
     "---",
@@ -33,32 +46,35 @@ export function renderTraceStaleMarkdown(opts: {
     "  rulebook: none",
     "---",
     "",
-    `# 根拠が変わった文書 朝報告 ${opts.generatedAt.slice(0, 10)}`,
+    `# ${t("staleReport.title", { date: opts.generatedAt.slice(0, 10) })}`,
     "",
-    `- 作成: \`${opts.generatedAt}\``,
-    `- コマンド: \`specdojo trace stale --project ${opts.projectId} --report\``,
-    `- 件数: 照らした ${report.checked}、根拠が変わった ${report.stale.length}、記録なし ${report.noBaseline.length}、未作成 ${report.notCreated.length}、比べられない ${report.unavailable.length}`,
+    `- ${t("staleReport.createdAt", { time: opts.generatedAt })}`,
+    `- ${t("staleReport.command", { command })}`,
+    `- ${counts}`,
     "",
-    "## 1. 根拠が変わった文書",
+    `## 1. ${t("staleReport.staleHeading")}`,
     "",
   ];
   if (report.stale.length === 0) {
-    lines.push("- ありません", "");
+    lines.push(`- ${t("staleReport.none")}`, "");
   } else {
     for (const document of report.stale) {
-      lines.push(
-        `- \`${document.path}\`（\`${document.localId}\`）: 記録 \`${document.baseline.recorded_at}\`（\`${document.baseline.method}\`）`,
-      );
+      const summary = t("staleReport.document", {
+        path: document.path,
+        id: document.localId,
+        recordedAt: document.baseline.recorded_at,
+        method: document.baseline.method,
+      });
+      lines.push(`- ${summary}`);
       for (const evidence of document.evidence) lines.push(`  - ${evidenceLine(evidence)}`);
     }
-    lines.push(
-      "",
-      "文書を直して grade するか、直さなくてよいときは `specdojo trace confirm <path> --reason <text> --by <name>` で記録を更新する。",
-      "",
-    );
+    const nextStep = t("staleReport.nextStep", {
+      command: "specdojo trace confirm <path> --reason <text> --by <name>",
+    });
+    lines.push("", nextStep, "");
   }
   if (report.unavailable.length > 0) {
-    lines.push("## 2. 比べられない文書", "");
+    lines.push(`## 2. ${t("staleReport.unavailableHeading")}`, "");
     for (const entry of report.unavailable) {
       // Messages may hold `<repo>:<path>`; inline code keeps them from reading as HTML.
       const message = (
@@ -79,6 +95,7 @@ export function writeTraceStaleReport(opts: {
   projectId: string;
   report: TraceStaleReport;
   now?: Date;
+  locale?: OutputLocale;
 }): string {
   const project = loadConfig(opts.rootDir).config?.projects[opts.projectId];
   if (!project) throw new Error(`Unknown project: ${opts.projectId}`);
@@ -93,6 +110,7 @@ export function writeTraceStaleReport(opts: {
       report: opts.report,
       generatedAt,
       rootDir: opts.rootDir,
+      ...(opts.locale ? { locale: opts.locale } : {}),
     }),
     "utf8",
   );
