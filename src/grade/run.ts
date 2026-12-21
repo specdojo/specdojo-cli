@@ -15,6 +15,7 @@ import {
   gradePipelineStatePath,
   readGradePipelineState,
   recordGradePipelineStage,
+  supersededGradePipelineStatePaths,
 } from "./pipeline-state.js";
 import { writeGradePlans } from "./plan.js";
 import { setGradeRecordRoot } from "./record-root.js";
@@ -510,6 +511,15 @@ async function runGradeUnlocked(
     const pipelinePath = workingRelativePath(
       gradePipelineStatePath(document.path, projectId, specdojoRootDir(), pipelineStateDirectory),
     );
+    // Completion also removes the states left at a previous path, so their deletion is committed.
+    const pipelinePaths = (): string[] => [
+      pipelinePath,
+      ...supersededGradePipelineStatePaths({
+        directory: pipelineStateDirectory,
+        project: projectId,
+        path: document.path,
+      }).map(workingRelativePath),
+    ];
     const completePipeline = () =>
       recordGradePipelineStage({
         directory: pipelineStateDirectory,
@@ -537,7 +547,9 @@ async function runGradeUnlocked(
                   `${document.path}: completed grade was replaced or removed; use a new --run-id`,
                 );
               // Include older run records whose pending paths only listed the sidecars.
-              document.commitPaths = [...new Set([...(document.commitPaths ?? []), pipelinePath])];
+              document.commitPaths = [
+                ...new Set([...(document.commitPaths ?? []), ...pipelinePaths()]),
+              ];
               writeState(statePath, state);
               completePipeline();
               await commitGradePaths(specdojoRootDir(), document.commitPaths, opts.runId);
@@ -568,18 +580,12 @@ async function runGradeUnlocked(
           return undefined;
         }
         // The native runner has one stage. Old experimental three-stage retries cannot be reused.
-        if (prior && prior.stage_total !== 1)
-          recordGradePipelineStage({
-            directory: pipelineStateDirectory,
-            target: opts.target,
-            project: projectId,
-            path: document.path,
-            runId: opts.runId,
-            stage: 1,
-            stageTotal: 1,
-            maxFailures,
-            status: "complete",
-          });
+        if (prior && prior.stage_total !== 1) {
+          document.commitPaths = [
+            ...new Set([...(document.commitPaths ?? []), ...pipelinePaths()]),
+          ];
+          completePipeline();
+        }
         const [plan] = writeGradePlans({
           target: opts.target,
           paths: [document.path],
@@ -723,7 +729,7 @@ async function runGradeUnlocked(
           onNote: () => undefined,
         });
         document.commitPaths = [
-          ...new Set([...(document.commitPaths ?? []), ...changed, pipelinePath]),
+          ...new Set([...(document.commitPaths ?? []), ...changed, ...pipelinePaths()]),
         ];
         writeState(statePath, state);
         await applyGradeSubmission(application);
