@@ -5,6 +5,7 @@
 import { mkdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import type { IdleVerdict } from "./attach-idle.js";
+import type { LimitRecord } from "./attach-limit-record.js";
 
 export const ATTACH_STATUS_VERSION = 1;
 
@@ -47,7 +48,7 @@ export type AttachStatusFile = {
     screen: string[] | null;
   } | null;
   last_injected_at: string | null;
-};
+} & LimitRecord;
 
 /** 状態のファイルの場所。既読のカーソル（`<共通ディレクトリ>/specdojo/register-changes/`）と並べる。 */
 export function attachStatusPathFromCursor(cursorPath: string): string {
@@ -88,6 +89,7 @@ export class AttachStatusRecorder {
     | undefined;
   private screen: string[] | null = null;
   private lastInjectedAt: number | undefined;
+  private limits: LimitRecord = { usage_limit: null, unread_limit_screens: [] };
   private lastKey: string | undefined;
   private lastWrittenAt: number | undefined;
   private failed = false;
@@ -147,6 +149,11 @@ export class AttachStatusRecorder {
     this.flush(now);
   }
 
+  /** 利用上限の記録を渡す。次の `observe` か `injected` で書く。 */
+  setLimits(limits: LimitRecord): void {
+    this.limits = limits;
+  }
+
   /** 注入した。 */
   injected(now: number): void {
     this.lastInjectedAt = now;
@@ -184,19 +191,23 @@ export class AttachStatusRecorder {
           }
         : null,
       last_injected_at: this.lastInjectedAt === undefined ? null : iso(this.lastInjectedAt),
+      ...this.limits,
     };
   }
 
   /**
-   * 画面と `updated_at` を除いた中身が変わったとき（監視の確認の終わりを含む）と、前に書いてから
-   * `heartbeatMs` たったときに書く。
+   * 画面・`updated_at`・上限の記録の最後の時刻を除いた中身が変わったとき（監視の確認の終わりを含む）と、
+   * 前に書いてから `heartbeatMs` たったときに書く。
    */
   private flush(now: number): void {
+    const { usage_limit: limit, unread_limit_screens: unread } = this.limits;
     const key = JSON.stringify([
       this.watch,
       this.waiting?.kind,
       this.waiting?.reason,
       this.lastInjectedAt,
+      limit && [limit.detected_at, limit.ended_at, limit.not_resumed.map(({ reason }) => reason)],
+      unread.map((entry) => entry.first_seen_at),
     ]);
     if (
       key === this.lastKey &&
