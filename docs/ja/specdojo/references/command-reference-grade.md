@@ -38,6 +38,8 @@ CLI Command Reference: Grade
 | `grade result`           | 保存済み grade result を文書のパスで表示する                   |
 | `grade state`            | 文書ごとの pipeline state を表示・記録する（`--exhausted`）    |
 
+設定の `output_locale` を `en` にすると、CLI が付ける指摘（構造の検査、`_TODO_` などの残り、大きさの指標）の文と、`grade run --kata` の結果の一覧を英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。サイドカーの項目名と値の形は変わりません。採点者への指示（plan）はどの設定でも日本語で、採点者が書く指摘の文は `output_locale` では切り替わりません。すでにある結果の文は、次に採点したときに切り替わります。大きさの指標の指摘は、どちらの言語で書いた記録でも前回の結果として読みます。
+
 ### 1.1. 対象の選択
 
 `grade list`・`grade run` などの対象選択は、`--path`・`--kata` を指定せずにカタログ（`--target deliverable`）または `docs/ja/specdojo/` の型（`--target kata`）から探した対象が 0 件の場合、終了コード 1 で停止します。カタログのパスが解決しない、宣言したリポジトリが手元に無いなどの設定の誤りを、評価する文書が無い成功と区別するためです。`--changed-only` などの絞り込みで 0 件になる場合は従来どおり成功です。カタログから探すときは、SpecDojo のメタ情報（frontmatter の `specdojo:`）を持たない文書（カタログに載せた `.github/instructions/*.md` など）を `grade: skipped <path>: ...` と標準エラーに出して飛ばし、残りを選びます。`--path` で明示した場合は従来どおりエラーで止まります。

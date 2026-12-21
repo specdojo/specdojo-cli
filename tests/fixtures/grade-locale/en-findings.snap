@@ -1,0 +1,21 @@
+kata/markdown vp-arc-document-structure major 1: specdojo.id is not set in the frontmatter.
+kata/markdown vp-arc-document-structure major 1: specdojo.type is not set in the frontmatter.
+kata/markdown vp-arc-document-structure major 1: specdojo.status is not set in the frontmatter.
+kata/markdown vp-arc-document-structure major 1: The body has no H1 heading.
+kata/markdown vp-qe-config-validity major 1: Unresolved _TODO_ remains.
+kata/yaml vp-arc-document-structure major 1: The YAML metadata id is not set.
+kata/yaml vp-arc-document-structure major 1: The YAML metadata type is not set.
+kata/yaml vp-arc-document-structure major 1: The YAML metadata status is not set.
+kata/yaml vp-qe-config-validity major 5: Unresolved _TODO_ remains.
+deliverable/markdown vp-arc-document-structure major 1: specdojo.id is not set in the frontmatter.
+deliverable/markdown vp-arc-document-structure major 1: specdojo.type is not set in the frontmatter.
+deliverable/markdown vp-arc-document-structure major 1: specdojo.status is not set in the frontmatter.
+deliverable/markdown vp-arc-document-structure major 1: The body has no H1 heading.
+deliverable/markdown vp-qe-config-validity major 1: Unresolved _TODO_ / _ASSUMPTION_ remains.
+deliverable/yaml vp-arc-document-structure major 1: The YAML metadata id is not set.
+deliverable/yaml vp-arc-document-structure major 1: The YAML metadata type is not set.
+deliverable/yaml vp-arc-document-structure major 1: The YAML metadata status is not set.
+deliverable/yaml vp-qe-config-validity major 5: Unresolved _TODO_ / _ASSUMPTION_ remains.
+major: Size metrics: the body is 2.06 times the declared sample (specdojo:example-sample) (12,345 characters; the sample has 6,000), over the limit (minor 1.5 times, major 2 times). Remove, merge, or replace with references the text that repeats authoritative sources or restates the same decision.
+minor: Size metrics: the body has grown to 1.37 times its size at the previous grade (9,000 characters then, 12,345 now), over the limit (minor 1.2 times, major 1.5 times). Check whether the added text restates existing decisions or repeats authoritative sources, and remove it, merge it, or replace it with references.
+major: Size metrics: sections on operating and verifying the document take up 41% of the body (5,000 characters), over the limit (minor 20%, major 40%). Replace with references to the authoritative sources the operating rules repeated from common ones (such as the document metadata standard) and the document quality checks placed in the business verification.

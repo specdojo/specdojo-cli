@@ -9,7 +9,9 @@ import {
 } from "./core.js";
 import type { GradeSizeLimits, GradeSizeThreshold } from "../review/types.js";
 import type { GradeResult, GradeSizeMetrics } from "../shared/grade-result.js";
+import { OUTPUT_LOCALES, type OutputLocale } from "../shared/output-locale.js";
 import { resolveSpecdojoPathIfExists } from "../shared/template-resolution.js";
+import { gradeTranslator } from "./messages/index.js";
 
 // 機械で測る大きさの指標（PJR-2Q0G）。LLM を使わず、本文の空白を除いた文字数から
 // 宣言された sample との比・前回の grade からの増え方・文書の運用と検証の章の割合を求める。
@@ -76,12 +78,14 @@ export function measureOperationsCharacters(
 }
 
 // 章番号と空白だけを無視し、部分一致による過剰な除外を避ける。
+// i18n-exempt: 文書の見出しを読み取る形で、画面にも文書にも出さない。
 function normalizeHeading(heading: string): string {
   return heading.replace(/^\d+(?:\.\d+)*[.．]?\s*/, "").replace(/\s+/gu, "");
 }
 
 // template にあっても、文書のライフサイクルや文書品質を扱う節は引き続き数える。
 // 型別の例外ではなく、全型に共通の文書運用の語を用いる。
+// i18n-exempt: 型の見出しを読み取る語で、変えると採点の計算が変わる。
 const DOCUMENT_OPERATIONS_RE =
   /見直し|改訂|廃止|変更管理|変更影響|確認事項|未決事項|承認|公開|文書.*(?:検証|検査|品質)|(?:検証|検査|品質).*文書/;
 
@@ -218,8 +222,11 @@ const percent = (value: number): string => `${Math.round(value * 100)}%`;
 export function sizeLimitFindings(
   metrics: GradeSizeMetrics,
   limits: GradeSizeLimits | undefined,
+  locale?: OutputLocale,
 ): GradeFindingInput[] {
   if (!limits) return [];
+  const t = gradeTranslator(locale);
+  const prefix = t("size.messagePrefix");
   const findings: GradeFindingInput[] = [];
   const sampleLimit = limits.sample_ratio;
   if (sampleLimit && metrics.sample_ratio !== undefined && metrics.sample_characters) {
@@ -231,7 +238,14 @@ export function sizeLimitFindings(
       findings.push({
         severity,
         line: 1,
-        message: `大きさの指標: 本文が宣言された sample（${metrics.sample}）の ${metrics.sample_ratio} 倍（${metrics.characters.toLocaleString("en-US")} 字、sample は ${metrics.sample_characters.toLocaleString("en-US")} 字）で、上限（minor ${sampleLimit.minor} 倍・major ${sampleLimit.major} 倍）を超えています。正本の再掲や同じ判断の言い直しを削る・まとめる・参照に置き換えてください。`,
+        message: `${prefix} ${t("size.sampleRatio", {
+          sample: String(metrics.sample),
+          ratio: metrics.sample_ratio,
+          characters: metrics.characters.toLocaleString("en-US"),
+          sampleCharacters: metrics.sample_characters.toLocaleString("en-US"),
+          minor: sampleLimit.minor,
+          major: sampleLimit.major,
+        })}`,
       });
     }
   }
@@ -245,7 +259,13 @@ export function sizeLimitFindings(
       findings.push({
         severity,
         line: 1,
-        message: `大きさの指標: 本文が前回の grade の時点（${metrics.previous_characters.toLocaleString("en-US")} 字）から ${metrics.growth_ratio} 倍（${metrics.characters.toLocaleString("en-US")} 字）に増え、上限（minor ${growthLimit.minor} 倍・major ${growthLimit.major} 倍）を超えています。手直しで足した記述が既存の判断の言い直しや正本の再掲になっていないか確かめ、削る・まとめる・参照に置き換えてください。`,
+        message: `${prefix} ${t("size.growthRatio", {
+          previousCharacters: metrics.previous_characters.toLocaleString("en-US"),
+          ratio: metrics.growth_ratio,
+          characters: metrics.characters.toLocaleString("en-US"),
+          minor: growthLimit.minor,
+          major: growthLimit.major,
+        })}`,
       });
     }
   }
@@ -256,7 +276,12 @@ export function sizeLimitFindings(
       findings.push({
         severity,
         line: 1,
-        message: `大きさの指標: 文書の運用・検証の章が本文の ${percent(metrics.operations_ratio)}（${(metrics.operations_characters ?? 0).toLocaleString("en-US")} 字）を占め、上限（minor ${percent(operationsLimit.minor)}・major ${percent(operationsLimit.major)}）を超えています。共通の正本（ドキュメントメタ情報標準など）にある運用の記述の再掲と、文書の品質の検査を業務の検証に入れた記述を、正本への参照に置き換えてください。`,
+        message: `${prefix} ${t("size.operationsRatio", {
+          ratio: percent(metrics.operations_ratio),
+          characters: (metrics.operations_characters ?? 0).toLocaleString("en-US"),
+          minor: percent(operationsLimit.minor),
+          major: percent(operationsLimit.major),
+        })}`,
       });
     }
   }
@@ -292,8 +317,11 @@ export function combineSizeFindings<
   });
 }
 
+// 前回の結果は別の言語の設定で記録されていることがあるため、どの言語の文も受け付ける。
 export function isSizeMetricMessage(message: string): boolean {
-  return message.startsWith("大きさの指標:");
+  return OUTPUT_LOCALES.some((locale) =>
+    message.startsWith(gradeTranslator(locale)("size.messagePrefix")),
+  );
 }
 
 // grade plan と grade apply が同じ指標を使うための入口。YAML の文書は章の構造と sample の
@@ -304,6 +332,7 @@ export function documentSizeMetrics(opts: {
   target: GradeTarget;
   limits?: GradeSizeLimits;
   previous?: GradeResult;
+  locale?: OutputLocale;
 }): { metrics: GradeSizeMetrics; findings: GradeFindingInput[] } | undefined {
   if (opts.document.format === "yaml") return undefined;
   const metadata = isRecord(opts.document.data.specdojo) ? opts.document.data.specdojo : {};
@@ -318,7 +347,7 @@ export function documentSizeMetrics(opts: {
     sample: sampleId && characters !== undefined ? { id: sampleId, characters } : undefined,
     previousCharacters: opts.previous?.size_metrics?.characters,
   });
-  return { metrics, findings: sizeLimitFindings(metrics, opts.limits) };
+  return { metrics, findings: sizeLimitFindings(metrics, opts.limits, opts.locale) };
 }
 
 function sampleDocumentId(path: string): string | undefined {

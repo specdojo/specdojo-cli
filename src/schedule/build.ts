@@ -9,7 +9,9 @@ import {
 } from "../shared/schedule-task-id.js";
 import type { DctDoc, DctSection } from "../catalog/types.js";
 import type { AgentAssignment } from "../shared/agent-types.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { resolveAgentMember, type MemberRoster } from "../shared/specdojo-config.js";
+import { scheduleTranslator } from "./messages/index.js";
 import {
   expandPhaseSetSelection,
   normalizePhaseSetSelection,
@@ -358,7 +360,9 @@ export function buildScheduleTrack(
   baseDir: string,
   roster?: MemberRoster | null,
   allocateIds = true,
+  locale?: OutputLocale,
 ): BuildResult {
+  const t = scheduleTranslator(locale);
   const errors: string[] = [];
   const warnings: string[] = [];
 
@@ -568,7 +572,7 @@ export function buildScheduleTrack(
       taskMap.set(taskId, {
         local_id: d.local_id,
         phase_suffix: "000",
-        name: "完了済み",
+        name: t("track.completedTask"),
         duration_days: 0.001,
         depends_on: [...firstDeps],
         owner,

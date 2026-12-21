@@ -1,0 +1,10 @@
+ERROR: cannot resolve the scope of track 'gone'. Prepare the domains of an epic and dct-<domain>.yaml, or define scope.catalogs in the existing strategy first.
+WARN: timeline: there is no dct-*.yaml for domain 'gone' of track 'gone' (excluded from the scope).
+ERROR: <root>/catalog/dct-broken.yaml: cannot be included in the scope because its id / domain cannot be read.
+ERROR: scope.catalogs: local_ids of /catalog/dct-demo.yaml must be a non-empty string array.
+ERROR: scope.catalogs: catalog not found: /catalog/dct-missing.yaml
+ERROR: /catalog/dct-empty.yaml: groups is missing.
+ERROR: test:dct-demo: 'absent' in scope.local_ids does not exist in the catalog.
+ERROR: owner 'GHOST' does not exist in pm-roles.yaml (one).
+ERROR: cannot determine the owner role of these deliverables: two, three. Specify it with --owner <local_id>=<ROLE> or --default-owner <ROLE> (done_criteria.roles are review viewpoints, not owners).
+WARN: --owner outside refers to a deliverable outside the scope (ignored).

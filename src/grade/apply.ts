@@ -59,6 +59,7 @@ import {
   workingRelativePath,
 } from "./targets.js";
 import type { ReviewViewpointsDoc } from "../review/types.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { buildEvidenceBaseline } from "../shared/evidence-baseline.js";
 import type { EvidenceBaseline } from "../shared/grade-result.js";
@@ -121,6 +122,7 @@ export function parseGradeExecutorAnalysis(raw: string): GradeExecutorAnalysis {
     }
     if (inDoneCriteria) {
       if (line.trim() === "") continue;
+      // i18n-exempt: agent の出力を読み取る形。全角のコロンも受け付ける。
       const criterion = line.match(
         /^(DC-[0-9]{3,}):\s*(satisfied|unsatisfied)(?:\s*[:：]\s*(\S.*?))?\s*$/,
       );
@@ -204,6 +206,7 @@ export function parseGradeExecutorAnalysis(raw: string): GradeExecutorAnalysis {
   return { viewpoints, ...(doneCriteria !== undefined ? { doneCriteria } : {}) };
 }
 
+// i18n-exempt: agent の出力の句読点を読み取る形で、画面にも文書にも出さない。
 function normalizeFindingMessageForFidelity(message: string): string {
   return message
     .normalize("NFC")
@@ -867,6 +870,8 @@ export async function applyGradeSubmission(opts: {
    * independent one: neither its severity nor its evidence is checked against the previous grade.
    */
   withoutPreviousFindings?: boolean;
+  /** Language of the findings the CLI adds; the findings of the grader are recorded as written. */
+  locale?: OutputLocale;
   /**
    * Receives notes about finding quotes missing from the body and about restated previous
    * findings. Defaults to a stderr warning.
@@ -949,12 +954,13 @@ export async function applyGradeSubmission(opts: {
         target: opts.target,
         limits: rubric.size_limits,
         previous,
+        locale: opts.locale,
       });
       const evaluated = {
         ...input,
         viewpoints: [
           ...combineSizeFindings(agentResults, size?.findings ?? [], levelCapForFindings),
-          ...deterministicResults(document, opts.viewpoints, opts.target),
+          ...deterministicResults(document, opts.viewpoints, opts.target, opts.locale),
         ],
       };
       const summary = scoreDocument(evaluated, rubric, opts.viewpoints, opts.target);
@@ -1081,6 +1087,7 @@ export async function applyGradeSubmission(opts: {
       gradedBy: opts.gradedBy,
       reference: opts.reference,
       now: opts.now,
+      locale: opts.locale,
       doneCriteria:
         definitions && detailPath
           ? {

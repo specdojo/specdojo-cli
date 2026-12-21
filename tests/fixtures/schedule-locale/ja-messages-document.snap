@@ -1,0 +1,9 @@
+ERROR: one: recipe は not-needed と宣言されているため recipe-maintenance を生成しない。
+ERROR: orphan: owner が解決できていない。
+ERROR: owner_rules が空になる。判定済みの成果物が 1 件も無い。
+ERROR: cross-deliverable-dedup と判定された成果物が 1 件しかない (one)。横断タスクは 2 件以上の成果物を対象にする。判定を見直す。
+ERROR: phase gate の owner を決定できない。--gate-owner <ROLE> または --default-owner <ROLE> で明示する。
+ERROR: cross-deliverable-dedup を配置する前段フェーズが無い。対象 track に author フェーズ（bootstrap / retrofit / draft）を持つ成果物が必要。
+ERROR: 横断タスクの主担当を決定できない（対象成果物の owner が DEV, PO）。--owner demo-dedup=<ROLE> で明示する。
+ERROR: group milestone の owner を決定できない。--milestone-owner <ROLE> または --default-owner <ROLE> で明示する。
+WARN: bootstrap 順序: representative が author に依存しているため、逆向きの待ち合わせは生成しない。

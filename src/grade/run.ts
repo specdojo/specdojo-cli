@@ -3,7 +3,12 @@ import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync 
 import { dirname, join, relative, resolve } from "node:path";
 import type { GradeAgentRuntime, GradeExecution, GradeStopSummary } from "../shared/agent-plan.js";
 import { gitResult } from "../shared/git.js";
-import { getProjectExecutionPath, specdojoRootDir } from "../shared/specdojo-config.js";
+import {
+  getOutputLocale,
+  getProjectExecutionPath,
+  loadConfig,
+  specdojoRootDir,
+} from "../shared/specdojo-config.js";
 import { delay, LOCK_POLL_MS, tryAcquireLock, releaseLock } from "../shared/cross-process-lock.js";
 import {
   applyGradeSubmission,
@@ -24,6 +29,7 @@ import { CrossProcessMutex } from "../shared/cross-process-lock.js";
 import { registerLifecyclePoolPath } from "../register/lifecycle-lock.js";
 import { commitGradePaths } from "./commit.js";
 import { GRADE_RUN_STOP_EXIT_CODE, GradeRunInterruption } from "./interruption.js";
+import { gradeTranslator } from "./messages/index.js";
 import {
   gradeAgentReadRoots,
   loadViewpoints,
@@ -314,6 +320,9 @@ async function runGradeUnlocked(
     throw new Error("Use either --reference or --reference-per-kind");
   const { id: projectId, project } = resolveProject(opts.project);
   const viewpoints = loadViewpoints(projectId);
+  // Kept out of the run options: they are hashed for resume, and a run must resume after the
+  // output language changes.
+  const locale = getOutputLocale(loadConfig(specdojoRootDir()).config);
   const executionPath = getProjectExecutionPath(project);
   const execDefaultsPath = gradeExecDefaultsPath(opts, project);
   const directory = gradeRunDirectory(opts, project);
@@ -713,6 +722,7 @@ async function runGradeUnlocked(
           runId: opts.runId,
           now: new Date(document.appliedAt),
           withoutPreviousFindings: opts.withoutPreviousFindings,
+          locale,
         };
         // Persist sidecars and this document's state deletion before applying them, so an
         // interruption cannot strand an output or deletion outside the resumed commit.
@@ -788,6 +798,7 @@ async function runGradeUnlocked(
   if (rejected?.status === "rejected") throw rejected.reason;
   stopped ??= control?.stopReason();
   if (documentsByKata && documentsByKata.size > 0) {
+    const t = gradeTranslator(locale);
     process.stdout.write("kata results:\n");
     for (const [name, docs] of documentsByKata) {
       const statuses = docs.map((docPath) => {
@@ -795,16 +806,10 @@ async function runGradeUnlocked(
         const doc = state.documents.find((item) => item.path === repoPath);
         return doc?.status ?? "pending";
       });
-      let verdictJa = "未実行";
-      let verdictEn = "pending";
-      if (statuses.every((s) => s === "complete")) {
-        verdictJa = "完了";
-        verdictEn = "complete";
-      } else if (statuses.some((s) => s === "failed")) {
-        verdictJa = "失敗";
-        verdictEn = "failed";
-      }
-      process.stdout.write(`  ${name}: ${verdictJa} (${verdictEn})\n`);
+      let outcome = t("run.kataPending");
+      if (statuses.every((s) => s === "complete")) outcome = t("run.kataComplete");
+      else if (statuses.some((s) => s === "failed")) outcome = t("run.kataFailed");
+      process.stdout.write(`  ${name}: ${outcome}\n`);
     }
   }
   if (stopped) {

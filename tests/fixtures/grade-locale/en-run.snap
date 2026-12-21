@@ -1,0 +1,76 @@
+graded: docs/ja/specdojo/rulebooks/example-rulebook.md actor=actual-grader verdict=needs-work score=63 findings=4
+
+# yaml-language-server: $schema=https://docs.specdojo.org/schemas/v1/grade-result.schema.yaml
+version: 1
+document: test:example-rulebook
+path: docs/ja/specdojo/rulebooks/example-rulebook.md
+target: kata
+rubric: grade-rubric-v1
+verdict: needs-work
+score: 63
+graded_at: <time>
+graded_by: actual-grader
+content_hash: 3cdeb8bf47092c16712699b567acb6369ee6e0ab73c5eac19ad601ad6941295d
+categories:
+  quality:
+    score: 63
+viewpoints:
+  vp-content:
+    level: 4
+    score: 100
+  vp-arc-conciseness:
+    level: 2
+    score: 50
+  vp-arc-document-structure:
+    level: 2
+    score: 50
+  vp-qe-config-validity:
+    level: 2
+    score: 50
+finding_counts:
+  blocker: 0
+  major: 3
+  minor: 1
+  note: 0
+findings:
+  - id: F001
+    severity: minor
+    rule: vp-arc-conciseness
+    line: 5
+    anchor: Keep the release notes current. Review them every week and archive the old ones.
+    quote: Keep the release notes current.
+    message: The second paragraph repeats the first one.
+    message_ja: The second paragraph repeats the first one.
+  - id: F002
+    severity: major
+    rule: vp-arc-conciseness
+    line: 1
+    anchor: Keep the release notes current. _TODO_ add an owner.
+    message: >-
+      Size metrics: sections on operating and verifying the document take up 64% of the body (77 characters), over the
+      limit (minor 20%, major 40%). Replace with references to the authoritative sources the operating rules repeated
+      from common ones (such as the document metadata standard) and the document quality checks placed in the business
+      verification.
+    message_ja: >-
+      Size metrics: sections on operating and verifying the document take up 64% of the body (77 characters), over the
+      limit (minor 20%, major 40%). Replace with references to the authoritative sources the operating rules repeated
+      from common ones (such as the document metadata standard) and the document quality checks placed in the business
+      verification.
+  - id: F003
+    severity: major
+    rule: vp-arc-document-structure
+    line: 1
+    anchor: Keep the release notes current. _TODO_ add an owner.
+    message: The body has no H1 heading.
+    message_ja: The body has no H1 heading.
+  - id: F004
+    severity: major
+    rule: vp-qe-config-validity
+    line: 1
+    anchor: Keep the release notes current. _TODO_ add an owner.
+    message: Unresolved _TODO_ remains.
+    message_ja: Unresolved _TODO_ remains.
+size_metrics:
+  characters: 121
+  operations_characters: 77
+  operations_ratio: 0.64

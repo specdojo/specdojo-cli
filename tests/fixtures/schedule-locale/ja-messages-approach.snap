@@ -1,0 +1,28 @@
+improve-kata: undecided: improve-kata には kata_target が必要
+improve-kata: recipe-maintenance: recipe を改善する
+improve-kata: undecided: recipe は not-needed
+confirm-deliverable: finalize: 成果物を人間が確定する
+confirm-with-kata-set: undecided: confirm-with-kata-set には bootstrap_scope が必要
+confirm-with-kata-set: bootstrap-finalize: 成果物と Kata 一式を人間が確定する
+deduplicate-across-deliverables: cross-deliverable-dedup: 成果物群の重複を整理する
+reflect-implementation: undecided: 解決済み evidence_refs がない
+reflect-implementation: retrofit: 解決済み実装エビデンスを反映する
+bootstrap-kata-set: undecided: bootstrap-kata-set には bootstrap_scope が必要
+bootstrap-kata-set: undecided: bootstrap_scope はすべて利用可能
+bootstrap-kata-set: undecided: bootstrap_scope に not-needed が含まれる
+bootstrap-kata-set: bootstrap: Kata 一式を初期整備する（成果物実在: true）
+author-deliverable: undecided: grade がない Kata: rulebook, recipe, sample, template
+author-deliverable: fully-guided: 必要な Kata がすべて利用可能
+author-deliverable: recipe-guided: recipe が利用可能
+author-deliverable: freeform: 利用可能な recipe がない
+draft-with-context: draft: 人が雛形へ文脈を記入してから下書きする
+draft-with-context: undecided: draft-with-context には必要な Kata がすべて利用可能であることが必要
+ERROR: approach_rules: local_id 'bundled' が重複している
+ERROR: approach_rules: scope にない local_id 'outside'
+ERROR: undeclared: approach_rules に intent 宣言がない
+ERROR: broken: rulebook の宣言先が存在しない
+ERROR: broken: recipe の宣言先が存在しない
+ERROR: broken: sample の宣言先が存在しない
+ERROR: broken: template の宣言先が存在しない
+ERROR: ungraded: approach を導出できない (grade がない Kata: rulebook, recipe, sample, template)
+WARN: bundled: approach fully-guided (必要な Kata がすべて利用可能 / grade の記録が無い配布物の Kata を usable とみなした: rulebook, recipe, sample, template)

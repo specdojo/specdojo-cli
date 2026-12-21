@@ -1,0 +1,19 @@
+ERROR: project id 'test' of the generated strategy does not match 'elsewhere'.
+ERROR: Milestone ID 'G-DEMO-first-pass' is duplicated in sch-strategy-demo.yaml and sch-strategy-other.yaml.
+ERROR: Milestone ID 'G-DEMO-refine-pass' is duplicated in sch-strategy-demo.yaml and sch-strategy-other.yaml.
+ERROR: Milestone ID 'G-DEMO-review-pass' is duplicated in sch-strategy-demo.yaml and sch-strategy-other.yaml.
+ERROR: Milestone ID 'M-DEMO-demo' is duplicated in sch-strategy-demo.yaml and sch-strategy-other.yaml.
+ERROR: roles_path not found: absent-roles.yaml
+ERROR: local_id 'ordinary' is duplicated in test:dct-demo and test:dct-other.
+ERROR: finished: no intent is declared in approach_rules
+ERROR: ordinary: no intent is declared in approach_rules
+ERROR: representative: no intent is declared in approach_rules
+ERROR: representative: no strategy profile was selected.
+ERROR: ordinary: no strategy profile was selected.
+ERROR: finished: no strategy profile was selected.
+ERROR: gate owner 'GHOST' does not exist in pm-roles.yaml.
+ERROR: owner_rules would be empty. No deliverable has a decided approach.
+ERROR: sch-strategy-demo.yaml/approach_rules: must NOT have fewer than 1 items
+ERROR: sch-strategy-demo.yaml/phase_sets: must NOT have fewer than 1 properties
+ERROR: sch-strategy-demo.yaml/owner_rules: must NOT have fewer than 1 items
+WARN: Duplicate local_id in scope (kept first): ordinary

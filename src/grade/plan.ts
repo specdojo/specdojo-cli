@@ -38,6 +38,8 @@ import {
 } from "./targets.js";
 import { viewpointAppliesToDocument } from "../review/plan.js";
 import type { ReviewViewpointsDoc } from "../review/types.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { gradeTranslator } from "./messages/index.js";
 import { SIZE_METRICS_VIEWPOINT, documentSizeMetrics } from "./size-metrics.js";
 import { PLACEHOLDER_VIEWPOINT, previousAgentFindings } from "./previous-findings.js";
 
@@ -45,7 +47,9 @@ export function deterministicResults(
   document: MarkdownDocument,
   definitions: ReviewViewpointsDoc,
   target: GradeTarget,
+  locale?: OutputLocale,
 ): GradeViewpointInput[] {
+  const t = gradeTranslator(locale);
   const results: GradeViewpointInput[] = [];
   const metadata = document.data.specdojo as Record<string, unknown>;
   for (const viewpoint of gradedViewpoints(definitions, target, metadata).filter(
@@ -60,14 +64,14 @@ export function deterministicResults(
             severity: "major",
             message:
               document.format === "yaml"
-                ? `YAML のメタ情報 ${key} が未設定です。`
-                : `Frontmatter の specdojo.${key} が未設定です。`,
+                ? t("structure.yamlMetadataMissing", { key })
+                : t("structure.frontmatterMissing", { key }),
             line: 1,
           });
         }
       }
       if (document.format !== "yaml" && !/^#\s+\S/m.test(document.body)) {
-        findings.push({ severity: "major", message: "本文に H1 見出しがありません。", line: 1 });
+        findings.push({ severity: "major", message: t("structure.headingMissing"), line: 1 });
       }
     }
     if (viewpoint.id === PLACEHOLDER_VIEWPOINT) {
@@ -81,9 +85,9 @@ export function deterministicResults(
       if (placeholderLine >= 0) {
         findings.push({
           severity: "major",
-          message: isKata
-            ? "未解決の _TODO_ が残っています。"
-            : "未解決の _TODO_ / _ASSUMPTION_ が残っています。",
+          message: t("placeholder.unresolved", {
+            markers: isKata ? "_TODO_" : "_TODO_ / _ASSUMPTION_",
+          }),
           line: placeholderLine + 1,
         });
       }
@@ -97,6 +101,7 @@ export function deterministicResults(
 // 小節番号は done_criteria の小節の有無で決まるため、見出しは組み立て時に置き換える。
 const SIZE_METRICS_HEADING_PLACEHOLDER = "__SPECDOJO_GRADE_SIZE_METRICS_HEADING__";
 
+// i18n-exempt: 採点者への指示の文（PJR-BRCG）。
 function sizeMetricsPlanLines(size: ReturnType<typeof documentSizeMetrics>): string[] {
   if (!size) return [];
   const { metrics, findings } = size;
@@ -158,6 +163,7 @@ function priorFindingFacts(
   };
 }
 
+// i18n-exempt: 採点者への指示の文（PJR-BRCG）。
 function doneCriteriaPlanLines(
   doneCriteria: readonly GradeDoneCriterion[],
   definitions: ReviewViewpointsDoc,
@@ -244,6 +250,7 @@ function embeddedDocumentPath(path: string, projectId: string | undefined): stri
   }
 }
 
+// i18n-exempt: 採点者への指示の文（PJR-BRCG）。
 function renderEmbeddedGradeDocument(
   path: string,
   roles: readonly string[],
@@ -282,6 +289,7 @@ function renderEmbeddedGradeDocument(
   return lines;
 }
 
+// i18n-exempt: 採点者への指示の文（PJR-BRCG）。
 function gradePlanEmbedding(opts: {
   requested: boolean;
   targetPath: string;
@@ -323,6 +331,7 @@ function gradePlanEmbedding(opts: {
   };
 }
 
+// i18n-exempt: 採点者への指示の文（PJR-BRCG）。
 function renderGradePlanWithEmbedding(opts: RenderGradePlanOptions): {
   content: string;
   embedding: GradePlanEmbedding;
@@ -596,6 +605,7 @@ export function renderGradePlan(opts: RenderGradePlanOptions): string {
   return renderGradePlanWithEmbedding(opts).content;
 }
 
+// i18n-exempt: reporter への指示の文（PJR-BRCG）。
 export function renderGradeReporterPlan(opts: {
   target: GradeTarget;
   path: string;
