@@ -593,6 +593,8 @@ review executor は、個票の完了条件、edit plan/result、executor eviden
 | すべて       | `incomplete`、review 失敗、未対応の verdict                 | `waiting`                            |
 | すべて       | 完了の verdict だが、個票の「作業内容」の表が実績に合わない | `waiting`                            |
 
+post-review をやり直すと、前の未完了の post-review の `result.md` は `superseded` になり、未 commit の記録とともに、やり直した post-review の記帳の commit に入ります。
+
 「作業内容」の表の検査は、完了の verdict のほかの行より優先します。`_TODO_` が残る行、または状態が `done` でなく理由が「メモ」にない行があると、実績に合わないと判定します。
 
 SpecDojo package 自身の `src/`・`tools/`・`package.json`・lock file を変更した項目は、統合済みでも実行中の親プロセスが新しい runner コードを読み直せません。この場合、verdict が完了でも自動 close せず `review` に残します。新しいプロセスで実際の `exec run` を smoke test し、人が close してください。
