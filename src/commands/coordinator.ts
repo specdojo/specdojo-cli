@@ -14,7 +14,7 @@ import {
   runCoordinatorGrant,
   type CoordinatorGrantOptions,
 } from "../coordinator/grant.js";
-import { loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import { getOutputLocale, loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
 import { registerCoordinatorPlanCommands } from "./coordinator-plan.js";
 
 export type CoordinatorCollectOptions = {
@@ -76,7 +76,7 @@ export function runCoordinatorDashboard(opts: CoordinatorDashboardOptions): numb
   process.stdout.write(
     format === "json"
       ? `${JSON.stringify(dashboard, null, 2)}\n`
-      : formatCoordinatorDashboard(dashboard),
+      : formatCoordinatorDashboard(dashboard, getOutputLocale(config)),
   );
   const unreadable = dashboard.projects.filter((project) => project.status === "unreadable");
   for (const project of unreadable) {

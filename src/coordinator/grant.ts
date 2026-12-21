@@ -5,7 +5,7 @@
 import { resolveRegisterDateTimeZone, timestampFromDateInTimeZone } from "../register/date.js";
 import { VALID_STATUSES } from "../register/item.js";
 import { resolveCoordinatorLimits } from "../shared/coordinator-config.js";
-import { loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import { getOutputLocale, loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
 import { COORDINATOR_REGISTER_ACTOR } from "../shared/specdojo-members.js";
 import { checkApprovedPlan, readCoordinatorItem } from "./approval.js";
 import {
@@ -117,7 +117,13 @@ export async function runCoordinatorGrant(
   const now = opts.now ?? new Date();
   const planRef = `${opts.project}:${opts.plan}`;
   const location = { repoRoot: rootDir, config, projectId: opts.project };
-  const plan = checkApprovedPlan(location, readCoordinatorItem(location, opts.plan), planRef, now);
+  const plan = checkApprovedPlan(
+    location,
+    readCoordinatorItem(location, opts.plan),
+    planRef,
+    now,
+    getOutputLocale(config),
+  );
   if (!plan.ok) throw new Error(`Cannot grant from ${planRef}: ${plan.reason}`);
 
   const limit = resolveCoordinatorLimits(coordinator.coordinator).daily_autopilot;

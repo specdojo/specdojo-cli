@@ -1,0 +1,20 @@
+統括 prj-0000（2026-12-13T00:00:00Z、期限の基準日 2026-12-13）
+
+| project | repository | open | in-progress | waiting | review | 期限超過 | 依存で停止 | autopilot | 受信箱 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| prj-0001 | hub | 1 | 2 | 3 | 4 | 2（prj-0001:PJR-AAAA, prj-0001:PJR-BBBB） | 1（prj-0001:PJR-CCCC） | - | 5 |
+| gone | gone | - | - | - | - | - | - | - | unreadable: missing \| repo |
+
+2026-12-13 の実行計画
+| 順 | ref | repository | 理由 | 難しさ |
+| --- | --- | --- | --- | --- |
+| 1 | prj-0001:PJR-AAAA | hub | a \| b | hard |
+| 2 | prj-0001:PJR-BBBB | hub | c | - |
+
+`coordinator collect` の実行時刻: 2026-12-13T07:00:00Z
+prj-0001（hub）の読んだ commit: `refs/heads/main` `abc1234`, `refs/heads/sync` `def5678`
+empty（hub）の読んだ commit: なし
+gone（gone）は読めなかった: no refs
+The "決定内容" section has no plan table
+The plan table header must be: 順 | ref | repository | 理由 | 難しさ (got: a | b)
+The ticket has no "決定内容" section

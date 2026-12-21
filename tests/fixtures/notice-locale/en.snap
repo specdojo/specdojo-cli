@@ -1,0 +1,34 @@
+type: todo
+title: Move the old directory
+topic: notice-sample-move
+description: Records remain for prj-0001.
+priority: medium
+input:
+  - Filed from the specdojo 0.14.0 migration notice `notice:sample-move` (this marker keeps the same notice from being filed twice)
+sections:
+  Completion criteria: |
+    - Commit the result.
+    - `exec validate --project prj-0001` passes.
+  Work items: |
+    | No  | Work | Owner | State | Notes |
+    | --- | ---- | ---- | ---- | ---- |
+    | 1 | Check a \| b. | - | open | - |
+    | 2 | [Before installing, current version] Take the branch in. Run `npx specdojo register branch-merge --project prj-0001`. | - | open | - |
+    | 3 | [After installing, new version] Run `npx specdojo register build`. | - | open | - |
+    | 4 | [Config change] Rewrite the settings. (project settings in `.specdojo/specdojo.config.json`: stop if `new.key` exists, `old.key` → `new.key`, copy `a.key` to `b.key`, delete `c.key`) | - | open | - |
+    | 5 | [Before installing, done by a person] Commit the change. | - | open | - |
+    | 6 | [After installing, done by a person] Restart the agent. | - | open | - |
+
+Migrations to finish with specdojo 0.13.0 before installing 0.14.0:
+
+== prj-0001: sample-move — Move the old directory
+Records remain for prj-0001.
+Steps:
+  1. Check a | b.
+  2. [Before installing, current version] Take the branch in. Run `npx specdojo register branch-merge --project prj-0001`.
+  3. [After installing, new version] Run `npx specdojo register build`.
+  4. [Config change] Rewrite the settings. (project settings in `.specdojo/specdojo.config.json`: stop if `new.key` exists, `old.key` → `new.key`, copy `a.key` to `b.key`, delete `c.key`)
+  5. [Before installing, done by a person] Commit the change.
+  6. [After installing, done by a person] Restart the agent.
+Verify:
+  - `exec validate --project prj-0001` passes.

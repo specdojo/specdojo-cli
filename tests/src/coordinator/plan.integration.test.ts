@@ -309,6 +309,69 @@ describe("coordinator plan draft and approve (PJR-QP49)", () => {
     });
   });
 
+  it("files, finds and approves a plan across output_locale settings (PJR-G8NX)", async () => {
+    const repo = await setup();
+    const date = todayUtc();
+    const configPath = join(repo, ".specdojo/specdojo.config.json");
+    const original = readFileSync(configPath, "utf8");
+    const setLocale = (locale: "ja" | "en"): void =>
+      writeFileSync(
+        configPath,
+        JSON.stringify({ ...(JSON.parse(original) as object), output_locale: locale }),
+      );
+    const input = planInput(repo, [{ ref: "prj-0001:PJR-AAA1", reason: "needed first" }]);
+    const draft = ["plan", "draft", "--project", "prj-0000", "--date", date, "--input", input];
+
+    setLocale("en");
+    expect(
+      await coordinator([...draft, "--commit"]),
+      stderr.mock.calls.flat().join(""),
+    ).toBeUndefined();
+
+    const dir = registerDir(repo);
+    const name = readdirSync(dir).find(
+      (entry) =>
+        /^pjr-[0-9a-z]{4}-.*\.md$/.test(entry) &&
+        readFileSync(join(dir, entry), "utf8").includes(`Execution plan for ${date}`),
+    );
+    expect(name).toBeDefined();
+    const ticketPath = join(dir, name!);
+    const ticket = readFileSync(ticketPath, "utf8");
+    const id = `PJR-${name!.slice(4, 8).toUpperCase()}`;
+    expect(ticket).toContain("`coordinator collect` ran at: ");
+    expect(ticket).toMatch(/\| Order \| ref +\| repository +\| Reason +\| Difficulty \|/);
+    expect(parsePlanTable(extractPlanSection(ticket))).toMatchObject([
+      { order: 1, ref: "prj-0001:PJR-AAA1", reason: "needed first", difficulty: "hard" },
+    ]);
+
+    // 日本語の設定へ戻しても、同じ日の計画として見つけ、承認できる。
+    setLocale("ja");
+    stderr.mockClear();
+    expect(await coordinator(draft)).toBe(1);
+    expect(stderr.mock.calls.flat().join("")).toContain(`A plan for ${date} already exists: ${id}`);
+    const approve = ["--project", "prj-0000", "--id", id, "--by", "po", "--reason", "ok"];
+    expect(
+      await coordinator(["plan", "approve", ...approve, "--commit"]),
+      stderr.mock.calls.flat().join(""),
+    ).toBeUndefined();
+    const close = readRegisterEventsFromContent(
+      readFileSync(registerEventFilePath(dir, id), "utf8"),
+      registerEventFilePath(dir, id),
+    ).at(-1);
+    expect(verifyPlanDigest(readFileSync(ticketPath, "utf8"), close?.reason ?? "")).toMatchObject({
+      ok: true,
+    });
+
+    // 画面の表も、設定の言語で書く。
+    setLocale("en");
+    const out = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    out.mockClear();
+    expect(await coordinator(["dashboard", "--project", "prj-0000"])).toBe(0);
+    const shown = out.mock.calls.flat().join("");
+    expect(shown).toContain("| overdue | blocked by dependency | autopilot | inbox |");
+    expect(shown).not.toMatch(/[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/u);
+  });
+
   it("refuses drafts that collect cannot support, and writes nothing", async () => {
     const repo = await setup();
     const date = todayUtc();

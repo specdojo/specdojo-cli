@@ -42,6 +42,9 @@ import {
   parseKataLocaleOption,
   type KataLocale,
 } from "../shared/kata-locale.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { artifactNameFromCatalogTitle } from "../schedule/strategy-generate-scope.js";
+import { initTranslator, type InitTranslator } from "./messages/index.js";
 import { runDevcontainerHostScript } from "../devcontainer/host-script.js";
 import {
   detectHostOs,
@@ -123,12 +126,17 @@ const DEFAULTS = {
   providers: ["codex"] as InitProvider[],
 } as const;
 
-function parseBoolean(answer: string, defaultValue: boolean): boolean {
+// i18n-exempt: 利用者の答えとして受ける語。設定の言語によらず両方の言語を受け、出力しない。
+const YES_ANSWERS: readonly string[] = ["y", "yes", "true", "1", "はい"];
+// i18n-exempt: 利用者の答えとして受ける語。設定の言語によらず両方の言語を受け、出力しない。
+const NO_ANSWERS: readonly string[] = ["n", "no", "false", "0", "いいえ"];
+
+function parseBoolean(answer: string, defaultValue: boolean, locale?: OutputLocale): boolean {
   const normalized = answer.trim().toLowerCase();
   if (!normalized) return defaultValue;
-  if (["y", "yes", "true", "1", "はい"].includes(normalized)) return true;
-  if (["n", "no", "false", "0", "いいえ"].includes(normalized)) return false;
-  throw new Error(`yes/no で答えてください: ${answer}`);
+  if (YES_ANSWERS.includes(normalized)) return true;
+  if (NO_ANSWERS.includes(normalized)) return false;
+  throw new Error(initTranslator(locale)("prompt.yesNo", { answer }));
 }
 
 function parseProviders(value: string | undefined): InitProvider[] {
@@ -247,6 +255,7 @@ export async function collectInitAnswers(
   options: InitOptions,
   prompter?: InitPrompter,
   quiet = false,
+  locale?: OutputLocale,
 ): Promise<InitAnswers> {
   if (prompter && !options.project && !options.yes) {
     try {
@@ -323,6 +332,8 @@ export async function collectInitAnswers(
     return answers;
   }
 
+  const parseYesNo = (answer: string, defaultValue: boolean): boolean =>
+    parseBoolean(answer, defaultValue, locale);
   try {
     const projectDefault = options.project?.trim() || DEFAULTS.projectId;
     const nameDefault = options.name?.trim() || DEFAULTS.projectName;
@@ -354,7 +365,7 @@ export async function collectInitAnswers(
     const register = await promptUntilValid(
       prompter,
       `Create a project register? [${registerDefault ? "Y/n" : "y/N"}]: `,
-      (answer) => parseBoolean(answer, registerDefault),
+      (answer) => parseYesNo(answer, registerDefault),
     );
     const nickname = await promptUntilValid(
       prompter,
@@ -372,7 +383,7 @@ export async function collectInitAnswers(
     const exec = await promptUntilValid(
       prompter,
       `Delegate work to agents (exec)? [${execDefault ? "Y/n" : "y/N"}]: `,
-      (answer) => parseBoolean(answer, execDefault),
+      (answer) => parseYesNo(answer, execDefault),
     );
     if (exec && providers.length === 0) {
       process.stderr.write("--exec requires at least one --provider\n");
@@ -384,7 +395,7 @@ export async function collectInitAnswers(
     const devcontainer = await promptUntilValid(
       prompter,
       `Create a Dev Container? [${devcontainerDefault ? "Y/n" : "y/N"}]: `,
-      (answer) => parseBoolean(answer, devcontainerDefault),
+      (answer) => parseYesNo(answer, devcontainerDefault),
     );
     const devcontainerPreset =
       devcontainer && options.devcontainerPreset === undefined
@@ -398,18 +409,18 @@ export async function collectInitAnswers(
     const tmux = await promptUntilValid(
       prompter,
       `Keep agent sessions running with tmux (${devcontainer ? "Dev Container" : "macOS / WSL / Linux"})? [${tmuxDefault ? "Y/n" : "y/N"}]: `,
-      (answer) => parseBoolean(answer, tmuxDefault),
+      (answer) => parseYesNo(answer, tmuxDefault),
     );
     const lefthook = await promptUntilValid(
       prompter,
       `Create Git hooks with lefthook? [${lefthookDefault ? "Y/n" : "y/N"}]: `,
-      (answer) => parseBoolean(answer, lefthookDefault),
+      (answer) => parseYesNo(answer, lefthookDefault),
     );
     const slidevDefault = options.slidev ?? (devcontainer && devcontainerPreset === "full");
     const slidev = await promptUntilValid(
       prompter,
       `Set up Slidev for kata? [${slidevDefault ? "Y/n" : "y/N"}]: `,
-      (answer) => parseBoolean(answer, slidevDefault),
+      (answer) => parseYesNo(answer, slidevDefault),
     );
     return validateAnswers({
       projectId,
@@ -487,13 +498,13 @@ function writeNewFile(
   return true;
 }
 
-function humanRoster(answers: InitAnswers): string {
+function humanRoster(answers: InitAnswers, t: InitTranslator): string {
   return dump(
     {
       id: `${answers.projectId}:pm-members`,
       type: "project",
       status: "draft",
-      title: `${answers.projectName} メンバー名簿`,
+      title: t("members.title", { project: answers.projectName }),
       rulebook: "specdojo:pm-members-rulebook",
       version: 1,
       project_id: answers.projectId,
@@ -724,6 +735,7 @@ function scaffoldRegister(
   repoRoot: string,
   config: SpecDojoConfig,
   answers: InitAnswers,
+  locale: OutputLocale,
   dryRun: boolean,
 ): void {
   if (!answers.register) return;
@@ -738,11 +750,16 @@ function scaffoldRegister(
     generatedPath: join(registerPath, "generated"),
     controlsGeneratedPath: join(repoRoot, basePath, "controls/generated"),
     registerDateTimeZone: "UTC",
-    locale: getOutputLocale(config),
+    locale,
   };
   for (const view of generateDerivedViewFiles(paths, "all")) {
     writeNewFile(repoRoot, relative(repoRoot, view.path), view.content, dryRun);
   }
+}
+
+/** 成果物カタログの題名から領域の表示名を取る。題名は日本語と英語のどちらの形でも読む。 */
+export function catalogDomainName(doc: { domain: string; title?: string }): string {
+  return artifactNameFromCatalogTitle(doc.title) ?? (doc.title || doc.domain);
 }
 
 function catalogTemplateEntries(
@@ -760,7 +777,7 @@ function catalogTemplateEntries(
       return {
         file,
         domain: doc.domain,
-        name: doc.title?.replace(/^成果物カタログ（|）$/g, "") || doc.domain,
+        name: catalogDomainName(doc),
       };
     });
 }
@@ -770,6 +787,7 @@ function scaffoldCatalog(
   packageRoot: string,
   config: SpecDojoConfig,
   answers: InitAnswers,
+  t: InitTranslator,
   dryRun: boolean,
 ): void {
   if (!answers.catalog) return;
@@ -786,17 +804,17 @@ function scaffoldCatalog(
         id: `${answers.projectId}:dct-index`,
         type: "project",
         status: "draft",
-        title: `${answers.projectName} 成果物カタログ`,
+        title: t("catalog.title", { project: answers.projectName }),
         rulebook: "specdojo:dct-index-rulebook",
         project_id: answers.projectId,
         size: answers.catalog,
         groups: [
           {
-            name: "成果物",
+            name: t("catalog.group"),
             domains: domains.map(({ domain, name }) => ({
               domain,
               name,
-              overview: `${name}の成果物を管理する。`,
+              overview: t("catalog.overview", { name }),
             })),
           },
         ],
@@ -840,6 +858,9 @@ export async function runInit(
     throw new Error("Refusing to initialize specdojo directly under temporary directory root.");
   }
   const packageRoot = specdojoPackageRootDir();
+  // 設定がすでにあるリポジトリでは、init が書く文書もその設定の言語にそろえる。
+  const locale = getOutputLocale(readConfigUnvalidated(repoRoot));
+  const t = initTranslator(locale);
   const interactive = !options.yes && !options.project && !!process.stdin.isTTY && !process.env.CI;
   const prompter =
     deps?.prompter ??
@@ -849,6 +870,8 @@ export async function runInit(
       ? { ...options, nickname: options.nickname ?? readLocalUserNickname(repoRoot) }
       : options,
     prompter,
+    false,
+    locale,
   );
   if (options.protectMain && !answers.lefthook) {
     throw new Error("--protect-main requires lefthook (--lefthook or answering yes)");
@@ -903,10 +926,10 @@ export async function runInit(
         config.projects[answers.projectId].base_path as string,
         "030-project-management/pm-members.yaml",
       ),
-      humanRoster(answers),
+      humanRoster(answers, t),
       dryRun,
     );
-    scaffoldRegister(repoRoot, config, answers, dryRun);
+    scaffoldRegister(repoRoot, config, answers, locale, dryRun);
   } else if (wroteConfig) {
     if (dryRun) {
       process.stdout.write(`[dry-run] would write: ${LOCAL_CONFIG_RELATIVE_PATH}\n`);
@@ -927,7 +950,7 @@ export async function runInit(
   const execAgents = answers.exec
     ? writeExecConfiguration(repoRoot, packageRoot, answers.providers, dryRun)
     : undefined;
-  if (!answers.orchestratorOnly) scaffoldCatalog(repoRoot, packageRoot, config, answers, dryRun);
+  if (!answers.orchestratorOnly) scaffoldCatalog(repoRoot, packageRoot, config, answers, t, dryRun);
   if (answers.devcontainer) {
     await runDevcontainerScaffold({
       packageRoot,

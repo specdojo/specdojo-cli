@@ -15,6 +15,7 @@ const TICKET_SECTION_NAMES: readonly (readonly string[])[] = [
   ["入力", "Inputs", "Input"],
   ["完了条件", "Completion criteria"],
   ["作業内容", "Work items"],
+  ["決定内容", "Decision"],
   ["対応結果", "Results"],
   ["関連ドキュメント", "Related documents"],
 ];

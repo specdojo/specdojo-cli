@@ -10,14 +10,30 @@ const DEFAULT_REPOSITORY_ROOT = path.resolve(path.dirname(MODULE_PATH), "..");
 
 // 文の表へ移し終えたパス（フォルダかファイル）。移し終えるたびに 1 行足す。
 export const MIGRATED_PATHS = [
+  "src/agent",
+  "src/build",
   "src/catalog",
+  "src/coordinator",
   "src/dashboard",
+  "src/deliverable",
   "src/docs",
+  "src/doctor",
+  "src/git",
   "src/grade",
+  "src/init",
+  "src/job",
+  "src/kata",
+  "src/notice",
+  "src/project",
   "src/register",
+  "src/review",
+  "src/routine",
   "src/schedule",
+  "src/specdojo.ts",
   "src/test-docs",
   "src/trace",
+  "src/update",
+  "src/watch",
 ];
 
 // 対象から外すパスと理由。agent への指示の文は英語化の対象外（PJR-BRCG）で、

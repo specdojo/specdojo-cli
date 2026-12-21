@@ -168,6 +168,25 @@ describe("notice apply with legacy run records", () => {
     expect(noticeDoctorChecks(evaluateRepositoryNotices(repo, source))).toEqual([]);
   });
 
+  it("files the notice with English fixed text when output_locale is en", async () => {
+    setup();
+    const configPath = join(repo, ".specdojo/specdojo.config.json");
+    const config = JSON.parse(readFileSync(configPath, "utf8")) as object;
+    write(configPath, JSON.stringify({ ...config, output_locale: "en" }));
+
+    await applyNotices(repo, source, { project: "legacy" });
+
+    const [ticket] = tickets();
+    const content = readFileSync(join(repo, LEGACY_REGISTER, ticket as string), "utf8");
+    expect(content).toContain(
+      `Filed from the specdojo 0.15.0 migration notice \`notice:${NOTICE_ID}\``,
+    );
+    // 日本語の雛形の章へ、英語の列の表を入れる。雛形の仮の行は残さない。
+    expect(content).toMatch(/## \d+\. 作業内容\n\n\| No +\| Work +\| Owner \| State \| Notes \|/u);
+    expect(content).toMatch(/## \d+\. 完了条件\n\n- (?!_TODO_)/u);
+    expect(await applyNotices(repo, source, { project: "legacy" })).toEqual([]);
+  });
+
   it("files nothing for a project the notice does not apply to", async () => {
     setup();
 
