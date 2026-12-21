@@ -98,7 +98,7 @@ SpecDojo で扱う成果物の種類、目的、推奨ファイル名、主な�
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [移行計画](../rulebooks/mip-index-rulebook.md) | Migration Plan | `mip-index` | 変更対象の移行方針と全体計画を定義し、切替リスクを管理する | 移行範囲、移行方式、体制、スケジュール、リスクと対策 | [ru](../rulebooks/mip-index-rulebook.md) [sa](../samples/mip-index-sample.md) |
+| [移行計画](../rulebooks/mip-index-rulebook.md) | Migration Plan | `mip-index` | 変更対象の移行方針と全体計画を定義し、切替リスクを管理する | 移行範囲、移行方式、体制、スケジュール、リスクと対策 | [ru](../rulebooks/mip-index-rulebook.md) [sa](../samples/mip-index-sample.md) [te](../templates/mip-index-template.md) [re](../recipes/mip-index-recipe.md) |
 | [[specdojo:dmd-index-rulebook\|データ移行設計（全体構成）]] | Data Migration Design Index | `dmd-index` | データ移行の共通方針・`run_id` 規約・検証方針を定義し、対象別設計へ導く | 移行対象範囲、抽出方式、`run_id`・冪等性規約、共通検証方針、対象別導線 | [ru](../rulebooks/dmd-index-rulebook.md) [sa](../samples/dmd-index-sample.md) |
 | [[specdojo:dmd-rulebook\|データ移行設計（対象別）]] | Data Migration Design | `dmd-<term>` | データ領域・データセットごとの旧→新移行と整合性検証を定義する | 移行対象データ、抽出・除外条件、変換・マッピング、検証基準、ロールバック方針 | [ru](../rulebooks/dmd-rulebook.md) [sa](../samples/dmd-sample.md) [te](../templates/dmd-template.md) [re](../recipes/dmd-recipe.md) |
 | [移行テスト計画（リハーサル計画）](../rulebooks/mtp-rulebook.md) | Migration Test Plan | `mtp-index`, `mtp-<term>` | 移行リハーサルの実施計画を定義し、切替前に妥当性を検証する | テスト範囲、シナリオ、環境、判定基準、是正計画 | [ru](../rulebooks/mtp-rulebook.md) [sa](../samples/mtp-sample.md) [te](../templates/mtp-template.md) [re](../recipes/mtp-recipe.md) |
