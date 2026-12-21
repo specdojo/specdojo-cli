@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -11,7 +11,27 @@ export const DEFAULT_REMOTE = "origin";
 export const PAGES_WORKFLOW_FILE = "deploy.yml";
 export const PAGES_WORKFLOW_NAME = "Deploy VitePress site to GitHub Pages";
 
+/** `npm stage` は 11.15.0 からあるため、手元の npm の版によらず npx で起動する。 */
+export const NPM_CLI_ARGS = ["-y", "npm@^11.15.0"];
+
+/** GitHub は 1 回の push のタグが 3 つを超えると push のイベントを作らず、公開の workflow が起動しない。 */
+export const MAX_TAGS_PER_PUSH = 3;
+
+/**
+ * 公開の対象。承認は approvalGroup の小さい組から進め、組の全 package が npm の latest に
+ * 反映されてから次の組へ進む。specdojo の `update` は `npx @specdojo/update@latest` を呼ぶため、
+ * @specdojo/update を先に公開する。
+ */
 export const RELEASE_PACKAGES = [
+  {
+    name: "@specdojo/update",
+    packageJsonPath: "packages/update/package.json",
+    tagPrefix: "update-v",
+    workflowFile: "publish-update.yml",
+    workflowName: "Publish @specdojo/update to npm",
+    required: false,
+    approvalGroup: 1,
+  },
   {
     name: "specdojo",
     packageJsonPath: "package.json",
@@ -19,6 +39,7 @@ export const RELEASE_PACKAGES = [
     workflowFile: "publish-specdojo.yml",
     workflowName: "Publish specdojo to npm",
     required: true,
+    approvalGroup: 2,
   },
   {
     name: "@specdojo/docs-site",
@@ -27,6 +48,7 @@ export const RELEASE_PACKAGES = [
     workflowFile: "publish-docs-site.yml",
     workflowName: "Publish @specdojo/docs-site to npm",
     required: false,
+    approvalGroup: 2,
   },
   {
     name: "@specdojo/docs-lint",
@@ -35,6 +57,7 @@ export const RELEASE_PACKAGES = [
     workflowFile: "publish-docs-lint.yml",
     workflowName: "Publish @specdojo/docs-lint to npm",
     required: false,
+    approvalGroup: 2,
   },
 ];
 
@@ -46,7 +69,7 @@ export function formatUsage() {
     "使い方: node tools/release/publish.mjs --version <版> [--body <PR本文ファイル>] [--develop-branch <ブランチ>] [--yes] [--dry-run] [--help]",
     "",
     "specdojo のリリースの PR 作成から公開後の確認までを順に進めます。",
-    "npm の公開承認（npm stage approve）は 2FA が必要なため利用者が手動で行います。",
+    "npm の公開承認（npm stage approve）も同じ端末で起動します。利用者は npm の login と 2FA の操作だけを行います。",
     "途中で止まった場合は、同じコマンドをそのまま再実行すると済んだ段を飛ばして再開できます。",
     "",
     "オプション:",
@@ -55,7 +78,7 @@ export function formatUsage() {
     "  --develop-branch <ブランチ>",
     "                    PR の head にする統合ブランチ。省略時は現在のブランチが develop か",
     "                    project/<id>/develop（<id> は .specdojo/specdojo.config.json の projects）なら受け付ける",
-    "  --yes, -y         各段の実行前確認を省略する",
+    "  --yes, -y         各段の実行前確認を省略する（npm の 2FA は省略しない）",
     "  --dry-run         GitHub・npm 等の状態を読み取り、実行予定を表示する（変更しない）",
     "  --help, -h        このヘルプを表示する",
     "",
@@ -66,7 +89,9 @@ export function formatUsage() {
     "  4. merge commit での PR マージ（gh pr merge --merge）",
     "  5. main の merge commit への軽量タグ作成と push（版を上げた package のみ）",
     "  6. 公開 workflow の完了待機とログからの stage-id 抽出・表示",
-    "  7. 利用者による 2FA 承認後、npm の latest が新しい版になるまで待機",
+    "  7. npm の承認の起動と、latest が新しい版になるまでの待機",
+    "     @specdojo/update が対象なら先に承認し、latest に反映されてからほかの package を承認する。",
+    "     端末でない、stage-id が取れない、承認に失敗した場合は、承認コマンドを表示して反映を待つ",
     "  8. npm provenance と GitHub Pages deploy の結果を検証",
   ].join("\n");
 }
@@ -453,6 +478,15 @@ export function defaultExecCommand(command, args, { cwd, allowFailure = false } 
   }
 }
 
+/**
+ * 端末の入出力をつないでコマンドを起動する。login と 2FA の入力は子プロセスが直接受け取り、
+ * このスクリプトは読まず、残さない。
+ */
+export function defaultRunInteractive(command, args, { cwd } = {}) {
+  const result = spawnSync(command, args, { cwd, stdio: "inherit" });
+  return { status: result.status ?? 1 };
+}
+
 export async function defaultConfirm(message) {
   // 端末でない標準入力（エディタの埋め込みのシェルなど）では答えを受け取れず、黙って中断になる。
   if (!process.stdin.isTTY) {
@@ -538,6 +572,32 @@ function queryNpmLatest(pkgName, execCommand, cwd) {
   return latest || null;
 }
 
+function formatNpmCli(args) {
+  return ["npx", ...NPM_CLI_ARGS, ...args].join(" ");
+}
+
+function formatPackageList(packages) {
+  return packages.map((pkg) => `${pkg.name}@${pkg.version}`).join(", ");
+}
+
+/** 対象の package を、承認する順の組に分ける。 */
+export function groupByApprovalOrder(packages) {
+  const groups = new Map();
+  for (const pkg of packages) {
+    groups.set(pkg.approvalGroup, [...(groups.get(pkg.approvalGroup) ?? []), pkg]);
+  }
+  return [...groups.entries()].sort(([a], [b]) => a - b).map(([, members]) => members);
+}
+
+/** GitHub が push のイベントを作る数までにタグを分ける。 */
+export function chunkTags(tags) {
+  const chunks = [];
+  for (let i = 0; i < tags.length; i += MAX_TAGS_PER_PUSH) {
+    chunks.push(tags.slice(i, i + MAX_TAGS_PER_PUSH));
+  }
+  return chunks;
+}
+
 function findMatchingPrs(prs, targetTitle) {
   const openPr = prs.find((pr) => String(pr?.state ?? "").toUpperCase() === "OPEN") ?? null;
   const mergedPr =
@@ -555,6 +615,9 @@ export async function runPublish(options, deps = {}) {
   const readFile = deps.readFile ?? ((filePath) => readFileSync(filePath, "utf8"));
   const fileExists = deps.fileExists ?? existsSync;
   const confirm = deps.confirm ?? defaultConfirm;
+  const runInteractive = deps.runInteractive ?? defaultRunInteractive;
+  const isInteractive =
+    deps.isInteractive ?? (() => Boolean(process.stdin.isTTY && process.stdout.isTTY));
   const sleep = deps.sleep ?? defaultSleep;
   const log = deps.log ?? ((msg) => console.log(msg));
   const warn = deps.warn ?? ((msg) => console.warn(msg));
@@ -811,7 +874,9 @@ export async function runPublish(options, deps = {}) {
       for (const tag of tagsToPush) {
         log(`  [dry-run] ${formatCommand("git", ["tag", tag, commitRef])}`);
       }
-      log(`  [dry-run] ${formatCommand("git", ["push", remote, ...tagsToPush])}`);
+      for (const tags of chunkTags(tagsToPush)) {
+        log(`  [dry-run] ${formatCommand("git", ["push", remote, ...tags])}`);
+      }
     } else {
       await askProceed(
         `merge commit（${mergeCommit}）にタグ ${tagsToPush.join(", ")} を作成して ${remote} へ push しますか？`,
@@ -833,7 +898,9 @@ export async function runPublish(options, deps = {}) {
           execCommand("git", ["tag", tag, mergeCommit], { cwd });
         }
       }
-      execCommand("git", ["push", remote, ...tagsToPush], { cwd });
+      for (const tags of chunkTags(tagsToPush)) {
+        execCommand("git", ["push", remote, ...tags], { cwd });
+      }
       log(`  タグを push しました: ${tagsToPush.join(", ")}`);
     }
   }
@@ -930,49 +997,98 @@ export async function runPublish(options, deps = {}) {
       log(`  [stage] ${pkg.name}@${pkg.version}（run: ${completedRun.url}）`);
       if (stageId) {
         log(`    stage-id: ${stageId}`);
-        log(`    承認コマンド: npx -y npm@^11.15.0 stage approve ${stageId}`);
       } else {
         warn(
-          `    ログから stage-id を自動抽出できませんでした。npx -y npm@^11.15.0 stage list ${pkg.name} で確認してください。`,
+          `    ログから stage-id を自動抽出できませんでした。${formatNpmCli(["stage", "list", pkg.name])} で確認してください。`,
         );
       }
     }
   }
 
-  // --- 段 7: 承認されて npm の latest が新しい版になるのを待つ ---
-  log("[7/8] npm 公開の承認待ち（latest 反映確認）");
+  // --- 段 7: 承認を起動し、npm の latest が新しい版になるのを待つ ---
+  log("[7/8] npm 公開の承認と latest への反映の確認");
+  const approvalGroups = groupByApprovalOrder(unpublishedPackages);
+  let loginAttempted = false;
+
+  const isPublished = (pkg) => queryNpmLatest(pkg.name, execCommand, cwd) === pkg.version;
+
+  const ensureNpmLogin = () => {
+    const whoami = execCommand("npx", [...NPM_CLI_ARGS, "whoami"], { cwd, allowFailure: true });
+    if (whoami.status === 0) return true;
+    if (loginAttempted) return false;
+    loginAttempted = true;
+    log("  npm に login していないため、この端末で login します。");
+    return runInteractive("npx", [...NPM_CLI_ARGS, "login"], { cwd }).status === 0;
+  };
+
+  /** 承認を起動する。起動しない・失敗した場合は、その理由を返す。 */
+  const launchApproval = (pkg) => {
+    const stageId = stageIds.get(pkg.name);
+    if (!stageId) return "stage-id を取得できていません";
+    if (!isInteractive()) return "標準入出力が端末ではありません";
+    if (!ensureNpmLogin()) return "npm に login できませんでした";
+    log(`  ${pkg.name}@${pkg.version} を承認します。2FA の操作を行ってください。`);
+    const { status } = runInteractive("npx", [...NPM_CLI_ARGS, "stage", "approve", stageId], {
+      cwd,
+    });
+    return status === 0 ? null : `承認のコマンドが失敗しました（exit code ${status}）`;
+  };
+
   if (unpublishedPackages.length === 0) {
     log("  対象 package はすべて npm に反映済みのためスキップします。");
-  } else if (dryRun) {
-    for (const pkg of unpublishedPackages) {
-      log(
-        `  [dry-run] ${formatCommand("npm", ["view", pkg.name, "dist-tags.latest"])}（${pkg.version} になるまで待機）`,
-      );
-    }
   } else {
-    log(
-      "  別端末または npmjs.com で 2FA 承認（npx -y npm@^11.15.0 stage approve <stage-id>）を行ってください。",
-    );
-    await askProceed("npm の latest が新しい版に更新されるまで待機しますか？");
-    const remaining = new Map(unpublishedPackages.map((pkg) => [pkg.name, pkg]));
-    for (let attempt = 1; attempt <= maxPollAttempts && remaining.size > 0; attempt += 1) {
-      for (const [name, pkg] of [...remaining.entries()]) {
-        const latest = queryNpmLatest(name, execCommand, cwd);
-        if (latest === pkg.version) {
-          log(`  [ok] ${name}@${pkg.version} が npm の latest に反映されました。`);
-          remaining.delete(name);
-        }
+    log(`  承認の順番: ${approvalGroups.map(formatPackageList).join(" → ")}`);
+    await askProceed("npm の承認へ進み、latest が新しい版に更新されるまで待機しますか？");
+  }
+  for (const group of approvalGroups) {
+    if (dryRun) {
+      for (const pkg of group) {
+        log(`  [dry-run] ${formatNpmCli(["stage", "approve", "<stage-id>"])}（${pkg.name}）`);
       }
-      if (remaining.size > 0) {
-        const waiting = [...remaining.values()].map((p) => `${p.name}@${p.version}`).join(", ");
-        log(`  npm 反映待ち: ${waiting} ... (${attempt}/${maxPollAttempts})`);
+      for (const pkg of group) {
+        log(
+          `  [dry-run] ${formatCommand("npm", ["view", pkg.name, "dist-tags.latest"])}（${pkg.version} になるまで待機）`,
+        );
+      }
+      continue;
+    }
+
+    let remaining = [];
+    for (const pkg of group) {
+      // workflow やほかの package の承認を待つ間に、npmjs.com などで先に承認されることがある。
+      if (isPublished(pkg)) {
+        log(`  [ok] ${pkg.name}@${pkg.version} は npm の latest に反映済みです。`);
+        continue;
+      }
+      remaining.push(pkg);
+      const failure = launchApproval(pkg);
+      if (failure) {
+        const stageId = stageIds.get(pkg.name);
+        warn(
+          [
+            `  ${pkg.name}@${pkg.version} の承認をスクリプトから完了できませんでした: ${failure}`,
+            "  別の端末または npmjs.com で 2FA を通して承認してください（承認済みなら操作は不要です）。反映を待って続けます。",
+            `    ${formatNpmCli(["login"])}`,
+            ...(stageId ? [] : [`    ${formatNpmCli(["stage", "list", pkg.name])}`]),
+            `    ${formatNpmCli(["stage", "approve", stageId ?? "<stage-id>"])}`,
+          ].join("\n"),
+        );
+      }
+    }
+    for (let attempt = 1; attempt <= maxPollAttempts && remaining.length > 0; attempt += 1) {
+      remaining = remaining.filter((pkg) => {
+        if (!isPublished(pkg)) return true;
+        log(`  [ok] ${pkg.name}@${pkg.version} が npm の latest に反映されました。`);
+        return false;
+      });
+      if (remaining.length > 0) {
+        log(`  npm 反映待ち: ${formatPackageList(remaining)} ... (${attempt}/${maxPollAttempts})`);
         await sleep(pollIntervalMs);
       }
     }
-    if (remaining.size > 0) {
-      const waiting = [...remaining.values()].map((p) => `${p.name}@${p.version}`).join(", ");
+    if (remaining.length > 0) {
       throw new Error(
-        `npm の反映待ちがタイムアウトしました（未反映: ${waiting}）。承認後に同じコマンドで再開できます。`,
+        `npm の反映待ちがタイムアウトしました（未反映: ${formatPackageList(remaining)}）。同じコマンドで再開できます。`,
       );
     }
   }
