@@ -98,11 +98,15 @@ function warnIncomplete(repoRoot: string, resultPath: string, missing: string): 
  * are already committed and unchanged are not listed, so runs recorded by a wait commit keep their
  * previous commit scope. A run that cannot be recorded with its plan is reported and left out,
  * unless its result is already committed.
+ *
+ * `includeLogs` also lists the other files of the run directory, for callers whose own commit
+ * records the whole directory (post-review).
  */
 export function supersededRunRecordPaths(
   repoRoot: string,
   supersededResults: readonly string[],
   at: string = new Date().toISOString(),
+  options: { includeLogs?: boolean } = {},
 ): string[] {
   const selected: string[] = [];
   for (const resultPath of supersededResults) {
@@ -133,7 +137,12 @@ export function supersededRunRecordPaths(
       .map((path) => resolve(repoRoot, path))
       // A locally deleted record must not turn into a committed deletion.
       .filter((path) => existsSync(path))
-      .filter((path) => dirname(path) !== resolve(directory) || RECORD_NAMES.has(basename(path)));
+      .filter(
+        (path) =>
+          options.includeLogs ||
+          dirname(path) !== resolve(directory) ||
+          RECORD_NAMES.has(basename(path)),
+      );
     const statePath = uncommitted.find((path) => basename(path) === "pipeline-state.json");
     let unusableState: string | undefined;
     if (statePath) {
