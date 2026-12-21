@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { gitOutput, gitResultAsync, repoRelative, worktreeStatusPaths } from "../../shared/git.js";
 import { runItemDirectory } from "../run-records.js";
@@ -54,6 +54,13 @@ export async function prepareRegisterForceRestart(input: {
         );
         if (!trackedSet.has(ref) || paths.includes(ref)) lost.add(ref);
       }
+    }
+    // A record whose identical copy stays on the integration target is not lost (PJR-1V39).
+    for (const ref of [...lost]) {
+      const kept = join(repoRoot, ref);
+      const discarded = join(worktreePath, ref);
+      if (paths.includes(ref) || !existsSync(kept) || !existsSync(discarded)) continue;
+      if (readFileSync(kept).equals(readFileSync(discarded))) lost.delete(ref);
     }
     if (lost.size > 0) {
       process.stderr.write(
