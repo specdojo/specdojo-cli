@@ -3,6 +3,13 @@ import { load } from "../shared/yaml.js";
 import { cbtFail } from "./cbt/errors.js";
 import { CBT_REPORT_KIND, configKindOf } from "./config-kind.js";
 import { codeSpans, parseTables, wikilinkIds, type MarkdownTable } from "./markdown.js";
+import {
+  isLabel,
+  labelsOf,
+  testDocsTranslator,
+  type TestDocsLabel,
+  type TestDocsTranslator,
+} from "./messages/index.js";
 import { parseRequirementKey } from "./tags.js";
 import type {
   CatalogConfig,
@@ -140,13 +147,45 @@ function findTargetTable(tables: MarkdownTable[]): MarkdownTable | null {
     tables.find(
       (table) =>
         (table.header[0] ?? "").includes("<term>") &&
-        table.header.some((cell) => cell.includes("テストコードの場所")),
+        columnIndex(table.header, "column.testPaths") >= 0,
     ) ?? null
   );
 }
 
-function columnIndex(header: string[], label: string): number {
-  return header.findIndex((cell) => cell.includes(label));
+// 対象の表は人が書くため、どの言語の列の名前でも読む。
+function columnIndex(header: string[], key: TestDocsLabel): number {
+  return (
+    labelsOf(key)
+      .map((label) => header.findIndex((cell) => cell.includes(label)))
+      .find((index) => index >= 0) ?? -1
+  );
+}
+
+const OVERVIEW_COLUMNS = [
+  "column.requirementItems",
+  "column.testPaths",
+  "column.supportingSpecs",
+  "column.displayName",
+] as const;
+
+// 概要へ写す列の名前。名前の決まった列は、書き出す文書の言語にする。
+function overviewLabel(label: string, t: TestDocsTranslator): string {
+  const key = OVERVIEW_COLUMNS.find((column) => isLabel(label, column));
+  return key === undefined ? label : t(key);
+}
+
+// 概要に写さない列（分割の判断・括った理由）。
+// i18n-exempt: 人が書く表の列を見分ける語。出力しない。
+const DECISION_COLUMN = /判断|理由/;
+const ENGLISH_DECISION_COLUMN = /decision|reason/i;
+
+// 日本語の表では英語の語を見ない（今まで写していた列を落とさないため）。
+function isDecisionColumn(label: string, header: string[]): boolean {
+  const [japanese] = labelsOf("column.testPaths");
+  return (
+    DECISION_COLUMN.test(label) ||
+    (ENGLISH_DECISION_COLUMN.test(label) && !header.some((cell) => cell.includes(japanese)))
+  );
 }
 
 // カタログ概要（`<level>-index`）の対象の表から対象を読む。分割の判断・括った理由の列は概要に写さない。
@@ -154,17 +193,18 @@ export function readIndexTargets(
   content: string,
   level: string,
   indexPath: string,
+  t: TestDocsTranslator = testDocsTranslator(),
 ): TargetConfig[] {
   const table = findTargetTable(parseTables(content));
   if (table === null)
-    fail(indexPath, "target table with a テストコードの場所 column was not found");
-  const requirementColumn = columnIndex(table.header, "確かめる要求項目");
-  const pathColumn = columnIndex(table.header, "テストコードの場所");
-  const specColumn = columnIndex(table.header, "根拠仕様");
-  const titleColumn = columnIndex(table.header, "表示名");
+    fail(indexPath, `target table with a ${t("column.testPaths")} column was not found`);
+  const requirementColumn = columnIndex(table.header, "column.requirementItems");
+  const pathColumn = columnIndex(table.header, "column.testPaths");
+  const specColumn = columnIndex(table.header, "column.supportingSpecs");
+  const titleColumn = columnIndex(table.header, "column.displayName");
   const overviewColumns = table.header
     .map((label, index) => ({ label, index }))
-    .filter(({ label, index }) => index > 0 && !/判断|理由/.test(label));
+    .filter(({ label, index }) => index > 0 && !isDecisionColumn(label, table.header));
   return table.rows.map((row) => {
     const name = codeSpans(row[0] ?? "")[0] ?? (row[0] ?? "").trim();
     const prefix = `${level}-`;
@@ -175,7 +215,7 @@ export function readIndexTargets(
       term,
       id: `${prefix}${term}`,
       title: titleColumn >= 0 && cell(titleColumn).length > 0 ? cell(titleColumn) : term,
-      overview: overviewColumns.map(({ label, index }) => [label, cell(index)]),
+      overview: overviewColumns.map(({ label, index }) => [overviewLabel(label, t), cell(index)]),
       requirements: parseRequirementCell(cell(requirementColumn)),
       testPaths: codeSpans(cell(pathColumn)),
       basedOn: [...new Set(specIds)],
@@ -250,7 +290,7 @@ function readTrace(value: unknown, context: string): TraceConfig | null {
   return {
     out: requiredString(value.out, `${context}.out`),
     id: optionalString(value.id, `${context}.id`) ?? "trc-requirements-to-tests",
-    title: optionalString(value.title, `${context}.title`) ?? "トレーサビリティ（要求→テスト）",
+    title: optionalString(value.title, `${context}.title`),
     basedOn: stringList(value.based_on, `${context}.based_on`),
     levels: stringList(value.levels, `${context}.levels`),
     context: pairList(value.context, `${context}.context`),
@@ -310,6 +350,7 @@ export function parseTestDocsConfig(text: string, configPath: string): RawTestDo
 export function resolveTestDocsConfig(
   raw: RawTestDocsConfig,
   indexContents: Map<string, string>,
+  t: TestDocsTranslator,
 ): TestDocsConfig {
   return {
     configPath: raw.configPath,
@@ -321,7 +362,7 @@ export function resolveTestDocsConfig(
       const fromIndex =
         catalog.indexPath === null || indexContent === undefined
           ? []
-          : readIndexTargets(indexContent, catalog.level, catalog.indexPath);
+          : readIndexTargets(indexContent, catalog.level, catalog.indexPath, t);
       return { ...catalog, targets: mergeTargets(fromIndex, overrides, catalog.level) };
     }),
   };

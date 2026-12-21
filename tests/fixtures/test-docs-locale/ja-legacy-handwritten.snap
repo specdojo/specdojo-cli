@@ -1,0 +1,335 @@
+WARN: a test-docs generate config without kind is deprecated and will be removed in 0.21.0 or later. Write a config with kind: cbt-report (command reference, test-docs). Manual cases in the generated documents are not moved or deleted; move them yourself.
+wrote: docs/atc/atc-cash-sale.md
+wrote: docs/atc/atc-empty.md
+wrote: docs/utc/utc-checkout.md
+wrote: docs/perf/perf-load.md
+wrote: docs/trace.md
+warning [out-of-population] 「fails」（`tests/acceptance/sale.spec.ts`） refers to @req:bac-sales:BAC-04 outside the population (docs/atc/atc-cash-sale.md)
+error [unknown-id] 「points nowhere」（`tests/acceptance/sale.spec.ts`） refers to unknown ID @req:bac-sales:BAC-09 (docs/atc/atc-cash-sale.md)
+error [unknown-id] `manual-030` refers to unknown ID @req:bac-sales:BAC-09 (docs/atc/atc-cash-sale.md)
+warning [out-of-population] `manual-040` refers to @req:bac-sales:BAC-04 outside the population (docs/atc/atc-cash-sale.md)
+error [unknown-id] target atc-cash-sale assigns unknown ID @req:bac-sales:BAC-08 (docs/atc-index.md)
+warning [unassigned-in-term] 「fails」（`tests/acceptance/sale.spec.ts`） refers to @req:bac-sales:BAC-04, which is not assigned to atc-cash-sale (docs/atc/atc-cash-sale.md)
+warning [unassigned-in-term] 「not assigned」（`tests/acceptance/sale.spec.ts`） refers to @req:bac-sales:BAC-03, which is not assigned to atc-cash-sale (docs/atc/atc-cash-sale.md)
+warning [unassigned-in-term] `manual-040` refers to @req:bac-sales:BAC-04, which is not assigned to atc-cash-sale (docs/atc/atc-cash-sale.md)
+warning [missing-in-term] atc-cash-sale has no active test or manual case for @req:bac-sales:BAC-08 (docs/atc/atc-cash-sale.md)
+error [unknown-id] target utc-checkout assigns unknown ID @req:bac-sales:BAC-09 (docs/utc/utc-checkout.md)
+warning [missing-in-term] perf-load has no active test or manual case for @req:bac-sales:BAC-05 (docs/perf/perf-load.md)
+warning [unmapped-test] 「x」（`tests/other/b.test.ts`） is not under any test path of the utc targets (test-docs.yaml)
+exit 1
+
+===== docs/atc/atc-cash-sale.md
+---
+specdojo:
+  id: atc-cash-sale
+  type: test
+  status: draft
+  rulebook: specdojo:atc-rulebook
+  based_on:
+    - atc-index
+    - test:sf-checkout
+  relations:
+    verifies:
+      - test:bac-sales
+---
+
+# 受入テストカタログ: Cash sale
+
+## 1. 概要（`cash-sale`）
+
+`docs/atc-index.md` の対象の表の `atc-cash-sale` の行から生成した。
+
+| 項目               | 内容                                             |
+| ------------------ | ------------------------------------------------ |
+| Outcome            | Sold                                             |
+| 確かめる要求項目   | `bac-sales BAC-01`、`BAC-02`、`BAC-05`、`BAC-08` |
+| テストコードの場所 | `tests/acceptance/`                              |
+| 根拠仕様           | [[test:sf-checkout]]                             |
+| 表示名             | Cash sale                                        |
+
+## 2. 生成の前提
+
+| 項目       | 内容                                                  |
+| ---------- | ----------------------------------------------------- |
+| Release    | `v1.0.0`                                              |
+| レポート   | `reports/at.json`（Playwright の JSON レポーター）    |
+| 生成の手段 | `specdojo test-docs generate --config test-docs.yaml` |
+
+## 3. テストの一覧
+
+| 観点     | テスト名        | 要求               | 優先度 | 状態                          | 結果      | テストコード                    |
+| -------- | --------------- | ------------------ | ------ | ----------------------------- | --------- | ------------------------------- |
+| -        | has no describe | -                  | 未設定 | 有効                          | `passed`  | `tests/acceptance/sale.spec.ts` |
+| Checkout | sells two items | `bac-sales BAC-01` | `p0`   | 有効                          | `passed`  | `tests/acceptance/sale.spec.ts` |
+| Checkout | fails           | `bac-sales BAC-04` | `p1`   | 有効                          | `failed`  | `tests/acceptance/sale.spec.ts` |
+| Checkout | points nowhere  | `bac-sales BAC-09` | `p9`   | 有効                          | `flaky`   | `tests/acceptance/sale.spec.ts` |
+| Checkout | not assigned    | `bac-sales BAC-03` | 未設定 | 有効                          | `未実行`  | `tests/acceptance/sale.spec.ts` |
+| Checkout | waits           | `bac-sales BAC-02` | `p2`   | `fixme`（Printer is missing） | `skipped` | `tests/acceptance/sale.spec.ts` |
+
+## 4. 実行結果のサマリ
+
+| 優先度 | `passed` | `failed` | `skipped` | `flaky` | `未実行` | `未実施` | `判定保留` | 合計 |
+| ------ | -------- | -------- | --------- | ------- | -------- | -------- | ---------- | ---- |
+| `P0`   | 1        | 0        | 0         | 0       | 0        | 1        | 0          | 2    |
+| `P1`   | 1        | 1        | 0         | 0       | 0        | 0        | 1          | 3    |
+| `P2`   | 0        | 0        | 1         | 0       | 0        | 0        | 0          | 1    |
+| 未設定 | 1        | 1        | 0         | 1       | 1        | 0        | 0          | 4    |
+
+合計は自動化したテスト6件と自動化しないテストのケース4件の10件である。検査で見つけたテストと要求項目は次のとおり。
+
+- `failed`・`flaky`: 「fails」（`tests/acceptance/sale.spec.ts`）、「points nowhere」（`tests/acceptance/sale.spec.ts`）
+- `未実行`: 「not assigned」（`tests/acceptance/sale.spec.ts`）
+- `skip`・`fixme`・`todo`: 「waits」（`tests/acceptance/sale.spec.ts`）
+- 観点のないテスト: 「has no describe」（`tests/acceptance/sale.spec.ts`）
+- 優先度が未設定のテスト: 「has no describe」（`tests/acceptance/sale.spec.ts`）、「not assigned」（`tests/acceptance/sale.spec.ts`）
+- 存在しない要求の ID: 「points nowhere」（`tests/acceptance/sale.spec.ts`） の `@req:bac-sales:BAC-09`、`manual-030` の `@req:bac-sales:BAC-09`、対象の表の `bac-sales BAC-08`
+- 母集団外の要求: 「fails」（`tests/acceptance/sale.spec.ts`） の `@req:bac-sales:BAC-04`、`manual-040` の `@req:bac-sales:BAC-04`
+- 本 term に割り当てていない要求: 「fails」（`tests/acceptance/sale.spec.ts`） の `@req:bac-sales:BAC-04`、「not assigned」（`tests/acceptance/sale.spec.ts`） の `@req:bac-sales:BAC-03`、`manual-040` の `@req:bac-sales:BAC-04`
+- 割り当てた要求項目のうちテストがないもの: `bac-sales BAC-08`
+- 自動化しないテストのケースの `未実施`・`判定保留`: `manual-010`、`manual-020`
+
+## 5. 自動化しないテストのケース
+
+| `case_id`    | Why            | 要求                                             | 優先度 | 結果     |
+| ------------ | -------------- | ------------------------------------------------ | ------ | -------- |
+| `manual-010` | Needs a person | `@req:bac-sales:BAC-05`                          | `P0`   | `未実施` |
+| `manual-020` | Needs a person | `@req:bac-sales:BAC-02`                          | `P1`   | 判定保留 |
+| `manual-030` | Needs a person | `@req:bac-sales:BAC-01`、`@req:bac-sales:BAC-09` | `P1`   | `passed` |
+| `manual-040` | Needs a person | `@req:bac-sales:BAC-04`                          | -      | `failed` |
+
+===== docs/atc/atc-empty.md
+---
+specdojo:
+  id: atc-empty
+  type: test
+  status: draft
+  rulebook: specdojo:atc-rulebook
+  based_on:
+    - atc-index
+---
+
+# 受入テストカタログ: Empty
+
+## 1. 概要（`empty`）
+
+`docs/atc-index.md` の対象の表の `atc-empty` の行から生成した。
+
+| 項目               | 内容           |
+| ------------------ | -------------- |
+| Outcome            | Nothing        |
+| 確かめる要求項目   | -              |
+| テストコードの場所 | `tests/empty/` |
+| 根拠仕様           | -              |
+| 表示名             | Empty          |
+
+## 2. 生成の前提
+
+| 項目       | 内容                                                  |
+| ---------- | ----------------------------------------------------- |
+| Release    | `v1.0.0`                                              |
+| レポート   | `reports/at.json`（Playwright の JSON レポーター）    |
+| 生成の手段 | `specdojo test-docs generate --config test-docs.yaml` |
+
+## 3. テストの一覧
+
+なし
+
+## 4. 実行結果のサマリ
+
+| 優先度 | `passed` | `failed` | `skipped` | `flaky` | `未実行` | `未実施` | `判定保留` | 合計 |
+| ------ | -------- | -------- | --------- | ------- | -------- | -------- | ---------- | ---- |
+| `P0`   | 0        | 0        | 0         | 0       | 0        | 0        | 0          | 0    |
+| `P1`   | 0        | 0        | 0         | 0       | 0        | 0        | 0          | 0    |
+| `P2`   | 0        | 0        | 0         | 0       | 0        | 0        | 0          | 0    |
+
+合計は自動化したテスト0件と自動化しないテストのケース0件の0件である。検査で見つけたテストと要求項目は次のとおり。
+
+- `failed`・`flaky`: なし
+- `未実行`: なし
+- `skip`・`fixme`・`todo`: なし
+- 観点のないテスト: なし
+- 優先度が未設定のテスト: なし
+- 存在しない要求の ID: なし
+- 母集団外の要求: なし
+- 本 term に割り当てていない要求: なし
+- 割り当てた要求項目のうちテストがないもの: なし
+- 自動化しないテストのケースの `未実施`・`判定保留`: なし
+
+## 5. 自動化しないテストのケース
+
+なし
+
+===== docs/utc/utc-checkout.md
+---
+specdojo:
+  id: utc-checkout
+  type: test
+  status: draft
+  rulebook: specdojo:utc-rulebook
+---
+
+# 単体テストカタログ: Checkout
+
+## 1. 概要（`checkout`）
+
+設定 `test-docs.yaml` の対象 `checkout` から生成した。
+
+| 項目               | 内容               |
+| ------------------ | ------------------ |
+| 確かめる要求項目   | `bac-sales BAC-09` |
+| テストコードの場所 | `tests/unit/`      |
+
+## 2. 生成の前提
+
+| 項目       | 内容                                                  |
+| ---------- | ----------------------------------------------------- |
+| レポート   | `reports/unit.xml`（JUnit XML）                       |
+| 生成の手段 | `specdojo test-docs generate --config test-docs.yaml` |
+
+## 3. テストの一覧
+
+| 観点  | テスト名 | 状態   | 結果      | テストコード           |
+| ----- | -------- | ------ | --------- | ---------------------- |
+| Total | adds     | 有効   | `passed`  | `tests/unit/a.test.ts` |
+| Total | waits    | `skip` | `skipped` | `tests/unit/a.test.ts` |
+
+## 4. 実行結果のサマリ
+
+| 区分                       | `passed` | `failed` | `skipped` | `flaky` | `未実行` | `未実施` | `判定保留` | 合計 |
+| -------------------------- | -------- | -------- | --------- | ------- | -------- | -------- | ---------- | ---- |
+| 自動化したテスト           | 1        | 0        | 1         | 0       | 0        | 0        | 0          | 2    |
+| 自動化しないテストのケース | 0        | 0        | 0         | 0       | 0        | 0        | 0          | 0    |
+
+合計は自動化したテスト2件と自動化しないテストのケース0件の2件である。検査で見つけたテストと要求項目は次のとおり。
+
+- `failed`・`flaky`: なし
+- `未実行`: なし
+- `skip`・`fixme`・`todo`: 「waits」（`tests/unit/a.test.ts`）
+- 観点のないテスト: なし
+- 存在しない要求の ID: 対象の表の `bac-sales BAC-09`
+- 自動化しないテストのケースの `未実施`・`判定保留`: なし
+
+## 5. 自動化しないテストのケース
+
+なし
+
+===== docs/perf/perf-load.md
+---
+specdojo:
+  id: perf-load
+  type: test
+  status: draft
+  rulebook: specdojo:perf-rulebook
+---
+
+# perf テストカタログ: load
+
+## 1. 概要（`load`）
+
+設定 `test-docs.yaml` の対象 `load` から生成した。
+
+| 項目               | 内容               |
+| ------------------ | ------------------ |
+| 確かめる要求項目   | `bac-sales BAC-05` |
+| テストコードの場所 | なし               |
+
+## 2. 生成の前提
+
+| 項目       | 内容                                                  |
+| ---------- | ----------------------------------------------------- |
+| レポート   | なし                                                  |
+| 生成の手段 | `specdojo test-docs generate --config test-docs.yaml` |
+
+## 3. テストの一覧
+
+なし
+
+## 4. 実行結果のサマリ
+
+| 優先度 | `passed` | `failed` | `skipped` | `flaky` | `未実行` | `未実施` | `判定保留` | 合計 |
+| ------ | -------- | -------- | --------- | ------- | -------- | -------- | ---------- | ---- |
+| `P0`   | 0        | 0        | 0         | 0       | 0        | 0        | 0          | 0    |
+| `P1`   | 0        | 0        | 0         | 0       | 0        | 0        | 0          | 0    |
+| `P2`   | 0        | 0        | 0         | 0       | 0        | 0        | 0          | 0    |
+
+合計は自動化したテスト0件と自動化しないテストのケース0件の0件である。検査で見つけたテストと要求項目は次のとおり。
+
+- `failed`・`flaky`: なし
+- `未実行`: なし
+- `skip`・`fixme`・`todo`: なし
+- 観点のないテスト: なし
+- 優先度が未設定のテスト: なし
+- 存在しない要求の ID: なし
+- 母集団外の要求: なし
+- 本 term に割り当てていない要求: なし
+- 割り当てた要求項目のうちテストがないもの: `bac-sales BAC-05`
+- 自動化しないテストのケースの `未実施`・`判定保留`: なし
+
+## 5. 自動化しないテストのケース
+
+なし
+
+===== docs/trace.md
+---
+specdojo:
+  id: trc-requirements-to-tests
+  type: project
+  status: draft
+  rulebook: specdojo:trc-requirements-to-tests-rulebook
+  based_on:
+    - test:bac-sales
+---
+
+# トレーサビリティ（要求→テスト）
+
+## 1. 目的と適用範囲
+
+Sales only.
+
+## 2. トレース対象の前提
+
+| 項目               | 内容                                                  |
+| ------------------ | ----------------------------------------------------- |
+| 要求の母集団       | `bac-sales`（4 件）。計 4 件                          |
+| 母集団外の要求項目 | `bac-sales BAC-04`                                    |
+| 走査した段         | 受入、perf                                            |
+| tag の書式         | `@req:<要求文書ID>:<項目ID>`                          |
+| レポート           | `reports/at.json`（Playwright の JSON レポーター）    |
+| 生成の手段         | `specdojo test-docs generate --config test-docs.yaml` |
+
+## 3. トレースマトリクス
+
+| 要求ID             | 要求要約                    | 確かめる段 | 対応テスト                                                                                      | 充足状況   | ギャップ                   | 備考                      |
+| ------------------ | --------------------------- | ---------- | ----------------------------------------------------------------------------------------------- | ---------- | -------------------------- | ------------------------- |
+| `bac-sales BAC-01` | Complete a cash sale        | 受入       | 受入: `tests/acceptance/sale.spec.ts` の「sells two items」、受入: `manual-030`（自動化しない） | `充足`     | なし                       | 受入: 有効、受入: 有効    |
+| `bac-sales BAC-02` | Reject a sale without stock | 受入       | 受入: `tests/acceptance/sale.spec.ts` の「waits」、受入: `manual-020`（自動化しない）           | `充足`     | なし                       | 受入: `fixme`、受入: 有効 |
+| `bac-sales BAC-03` | Keep the audit trail        | 未割り当て | 受入: `tests/acceptance/sale.spec.ts` の「not assigned」                                        | `一部充足` | 確かめる段の割り当てがない | 受入: 有効                |
+| `bac-sales BAC-05` | Return goods                | 受入・perf | 受入: `manual-010`（自動化しない）                                                              | `一部充足` | perfのテストがない         | 受入: 有効                |
+
+| 参照ID                  | テスト                                                      | 種別          | ギャップ                           |
+| ----------------------- | ----------------------------------------------------------- | ------------- | ---------------------------------- |
+| `@req:bac-sales:BAC-04` | 受入: 「fails」（`tests/acceptance/sale.spec.ts`）          | 母集団外      | 母集団に入れるか、tag を外す       |
+| `@req:bac-sales:BAC-09` | 受入: 「points nowhere」（`tests/acceptance/sale.spec.ts`） | 存在しない ID | tag を直すか、要求文書に項目を戻す |
+| `@req:bac-sales:BAC-09` | 受入: `manual-030`                                          | 存在しない ID | tag を直すか、要求文書に項目を戻す |
+| `@req:bac-sales:BAC-04` | 受入: `manual-040`                                          | 母集団外      | 母集団に入れるか、tag を外す       |
+
+## 4. 充足状況サマリ
+
+| 充足状況   | 件数 |
+| ---------- | ---- |
+| `未着手`   | 0    |
+| `一部充足` | 2    |
+| `充足`     | 2    |
+| 合計       | 4    |
+
+検査で見つけた参照は、存在しない ID が 2 件、母集団外が 2 件である。
+
+## 5. ギャップと対応方針
+
+| 要求ID             | ギャップ     | 対応方針                      | 解消の判定条件 |
+| ------------------ | ------------ | ----------------------------- | -------------- |
+| `bac-sales BAC-03` | Not assigned | Assign it to acceptance tests | It is assigned |
+
+## 6. 変更履歴と更新ルール
+
+- First version

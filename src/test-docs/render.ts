@@ -4,14 +4,16 @@ import {
 } from "../shared/frontmatter-namespace.js";
 import { dump } from "../shared/yaml.js";
 import {
-  MANUAL_SECTION_TITLE,
+  isKnownLevel,
+  previousSection,
   stageLabel,
   testLabel,
   type TermView,
   type TraceRow,
   type TraceView,
 } from "./analyze.js";
-import { extractSection } from "./markdown.js";
+import { parseTables } from "./markdown.js";
+import { labelsOf, type TestDocsLabel, type TestDocsTranslator } from "./messages/index.js";
 import { isRequirementTag, parseRequirementTag, priorityOf } from "./tags.js";
 import type {
   Finding,
@@ -25,15 +27,22 @@ import type {
 
 export const GENERATOR_COMMAND = "specdojo test-docs generate";
 
-const CATALOG_LABELS: Record<string, string> = {
-  atc: "受入テストカタログ",
-  stc: "総合テストカタログ",
-  etc: "外部結合テストカタログ",
-  itc: "内部結合テストカタログ",
-  utc: "単体テストカタログ",
-};
+const RESULT_COLUMNS = [
+  "passed",
+  "failed",
+  "skipped",
+  "flaky",
+  "not-run",
+  "not-performed",
+  "pending",
+] as const;
+type ResultColumn = (typeof RESULT_COLUMNS)[number];
 
-const RESULT_COLUMNS = ["passed", "failed", "skipped", "flaky", "未実行", "未実施", "判定保留"];
+function resultLabel(result: ResultColumn, t: TestDocsTranslator): string {
+  return result === "not-run" || result === "not-performed" || result === "pending"
+    ? t(`result.${result}`)
+    : result;
+}
 
 // 表のセルへ入れる。エスケープされていない `|` だけを `\|` にし、改行は空白にする。
 function cell(text: string): string {
@@ -63,70 +72,71 @@ function previousStatus(existing: string | undefined): string {
   return typeof status === "string" ? status : "draft";
 }
 
-function reportLabel(report: ReportSource): string {
-  const format = report.format === "playwright" ? "Playwright の JSON レポーター" : "JUnit XML";
-  return `${code(report.path)}（${format}）`;
+// 前の版の節が、どれかの言語の生成の文のままか。整形による改行の違いは無視する。
+function isGeneratedText(section: string, key: TestDocsLabel): boolean {
+  const compact = (text: string): string => text.replace(/\s+/g, "");
+  return labelsOf(key).some((text) => compact(text) === compact(section));
 }
 
-function requirementText(test: TestRecord): string {
+function reportLabel(report: ReportSource, t: TestDocsTranslator): string {
+  return t(`report.${report.format}`, { path: code(report.path) });
+}
+
+function requirementText(test: TestRecord, t: TestDocsTranslator): string {
   const refs = test.tags.filter(isRequirementTag).map((tag) => {
     const ref = parseRequirementTag(tag);
     return code(ref === null ? tag : `${ref.docId} ${ref.itemId}`);
   });
-  return refs.length === 0 ? "-" : refs.join("、");
+  return refs.length === 0 ? "-" : refs.join(t("common.listSeparator"));
 }
 
-function stateText(test: TestRecord): string {
-  if (test.state === "active") return "有効";
-  return test.stateReason ? `${code(test.state)}（${test.stateReason}）` : code(test.state);
+function stateText(test: TestRecord, t: TestDocsTranslator): string {
+  if (test.state === "active") return t("state.active");
+  const state = code(test.state);
+  return test.stateReason ? t("state.withReason", { state, reason: test.stateReason }) : state;
 }
 
-function resultText(test: TestRecord): string {
-  return test.result === "not-run" ? "`未実行`" : code(test.result);
-}
-
-function testRows(view: TermView): string[][] {
+function testRows(view: TermView, t: TestDocsTranslator): string[][] {
   return view.tests.map((test) => {
     const priority = priorityOf(test.tags);
     const common = [test.describe ?? "-", test.title];
-    const tail = [stateText(test), resultText(test), code(test.file)];
+    const tail = [stateText(test, t), code(resultLabel(test.result, t)), code(test.file)];
     if (!view.catalog.traceable) return [...common, ...tail];
     return [
       ...common,
-      requirementText(test),
-      priority ? code(priority.toLowerCase()) : "未設定",
+      requirementText(test, t),
+      priority ? code(priority.toLowerCase()) : t("term.priorityUnset"),
       ...tail,
     ];
   });
 }
 
-function autoResultColumn(test: TestRecord): string {
-  return test.result === "not-run" ? "未実行" : test.result;
+function manualResultColumn(manual: ManualCase): ResultColumn {
+  return manual.result === "unknown" ? "not-performed" : manual.result;
 }
 
-function manualResultColumn(manual: ManualCase): string {
-  if (manual.result === "passed" || manual.result === "failed") return manual.result;
-  return manual.result === "pending" ? "判定保留" : "未実施";
-}
-
-function countRow(label: string, columns: string[]): string[] {
+function countRow(label: string, columns: ResultColumn[]): string[] {
   const counts = RESULT_COLUMNS.map((column) => columns.filter((entry) => entry === column).length);
   return [label, ...counts.map(String), String(columns.length)];
 }
 
-function summaryTable(view: TermView): string {
-  const header = ["区分", ...RESULT_COLUMNS.map(code), "合計"];
+function summaryTable(view: TermView, t: TestDocsTranslator): string {
+  const header = [
+    t(view.catalog.traceable ? "column.priority" : "column.category"),
+    ...RESULT_COLUMNS.map((column) => code(resultLabel(column, t))),
+    t("column.total"),
+  ];
   if (!view.catalog.traceable) {
     return table(header, [
-      countRow("自動化したテスト", view.tests.map(autoResultColumn)),
-      countRow("自動化しないテストのケース", view.manualCases.map(manualResultColumn)),
+      countRow(
+        t("term.automatedTests"),
+        view.tests.map((test) => test.result),
+      ),
+      countRow(t("term.manualCases"), view.manualCases.map(manualResultColumn)),
     ]);
   }
-  const entries = [
-    ...view.tests.map((test) => ({
-      priority: priorityOf(test.tags),
-      column: autoResultColumn(test),
-    })),
+  const entries: Array<{ priority: string | null; column: ResultColumn }> = [
+    ...view.tests.map((test) => ({ priority: priorityOf(test.tags), column: test.result })),
     ...view.manualCases.map((manual) => ({
       priority: manual.priority,
       column: manualResultColumn(manual),
@@ -145,25 +155,28 @@ function summaryTable(view: TermView): string {
   if (unset.length > 0)
     rows.push(
       countRow(
-        "未設定",
+        t("term.priorityUnset"),
         unset.map((entry) => entry.column),
       ),
     );
-  header[0] = "優先度";
   return table(header, rows);
 }
 
-function listOrNone(items: string[]): string {
-  return items.length === 0 ? "なし" : items.join("、");
+function listOrNone(items: string[], t: TestDocsTranslator): string {
+  return items.length === 0 ? t("common.none") : items.join(t("common.listSeparator"));
 }
 
 function findingMessages(findings: Finding[], kind: FindingKind): string[] {
   return findings.filter((finding) => finding.kind === kind).map((finding) => finding.detail);
 }
 
-function summaryBullets(view: TermView): string[] {
+function summaryBullets(view: TermView, t: TestDocsTranslator): string[] {
   const labels = (filter: (test: TestRecord) => boolean): string =>
-    listOrNone(view.tests.filter(filter).map(testLabel));
+    listOrNone(
+      view.tests.filter(filter).map((test) => testLabel(test, t)),
+      t,
+    );
+  const found = (kind: FindingKind): string => listOrNone(findingMessages(view.findings, kind), t);
   const manualOpen = view.manualCases
     .filter(
       (manual) =>
@@ -173,35 +186,37 @@ function summaryBullets(view: TermView): string[] {
     )
     .map((manual) => code(manual.caseId));
   const bullets = [
-    `\`failed\`・\`flaky\`: ${labels((test) => test.result === "failed" || test.result === "flaky")}`,
-    `\`未実行\`: ${labels((test) => test.result === "not-run")}`,
-    `\`skip\`・\`fixme\`・\`todo\`: ${labels((test) => test.state !== "active")}`,
-    `観点のないテスト: ${labels((test) => test.describe === null)}`,
+    t("term.failed", {
+      tests: labels((test) => test.result === "failed" || test.result === "flaky"),
+    }),
+    t("term.notRun", { tests: labels((test) => test.result === "not-run") }),
+    t("term.inactive", { tests: labels((test) => test.state !== "active") }),
+    t("term.noViewpoint", { tests: labels((test) => test.describe === null) }),
   ];
   if (view.catalog.traceable) {
     bullets.push(
-      `優先度が未設定のテスト: ${labels((test) => priorityOf(test.tags) === null)}`,
-      `存在しない要求の ID: ${listOrNone(findingMessages(view.findings, "unknown-id"))}`,
-      `母集団外の要求: ${listOrNone(findingMessages(view.findings, "out-of-population"))}`,
-      `本 term に割り当てていない要求: ${listOrNone(findingMessages(view.findings, "unassigned-in-term"))}`,
-      `割り当てた要求項目のうちテストがないもの: ${listOrNone(findingMessages(view.findings, "missing-in-term"))}`,
+      t("term.noPriority", { tests: labels((test) => priorityOf(test.tags) === null) }),
+      t("term.unknownIds", { items: found("unknown-id") }),
+      t("term.outOfPopulation", { items: found("out-of-population") }),
+      t("term.unassigned", { items: found("unassigned-in-term") }),
+      t("term.missing", { items: found("missing-in-term") }),
     );
   } else if (findingMessages(view.findings, "unknown-id").length > 0) {
-    bullets.push(
-      `存在しない要求の ID: ${listOrNone(findingMessages(view.findings, "unknown-id"))}`,
-    );
+    bullets.push(t("term.unknownIds", { items: found("unknown-id") }));
   }
-  bullets.push(`自動化しないテストのケースの \`未実施\`・\`判定保留\`: ${listOrNone(manualOpen)}`);
+  bullets.push(t("term.manualOpen", { cases: listOrNone(manualOpen, t) }));
   return bullets.map((bullet) => `- ${bullet}`);
 }
 
-function overviewRows(view: TermView): string[][] {
+function overviewRows(view: TermView, t: TestDocsTranslator): string[][] {
   if (view.target.overview.length > 0)
     return view.target.overview.map(([label, value]) => [label, value]);
   const refs = view.target.requirements.map((ref) => code(`${ref.docId} ${ref.itemId}`));
   const rows: string[][] = [];
-  if (refs.length > 0) rows.push(["確かめる要求項目", refs.join("、")]);
-  rows.push(["テストコードの場所", listOrNone(view.target.testPaths.map(code))]);
+  if (refs.length > 0) {
+    rows.push([t("column.requirementItems"), refs.join(t("common.listSeparator"))]);
+  }
+  rows.push([t("column.testPaths"), listOrNone(view.target.testPaths.map(code), t)]);
   return rows;
 }
 
@@ -209,11 +224,13 @@ function generationRows(
   context: Array<[string, string]>,
   reports: ReportSource[],
   config: TestDocsConfig,
+  t: TestDocsTranslator,
 ): string[][] {
+  const reportLabels = reports.map((report) => reportLabel(report, t));
   return [
     ...context.map(([label, value]) => [label, value]),
-    ["レポート", listOrNone(reports.map(reportLabel))],
-    ["生成の手段", code(`${GENERATOR_COMMAND} --config ${config.configPath}`)],
+    [t("column.report"), listOrNone(reportLabels, t)],
+    [t("term.generatedBy"), code(`${GENERATOR_COMMAND} --config ${config.configPath}`)],
   ];
 }
 
@@ -221,6 +238,7 @@ export function renderTermDocument(
   view: TermView,
   config: TestDocsConfig,
   existing: string | undefined,
+  t: TestDocsTranslator,
 ): string {
   const { catalog, target } = view;
   const fields: Record<string, unknown> = {
@@ -232,76 +250,119 @@ export function renderTermDocument(
   const basedOn = [...new Set([...catalog.basedOn, ...target.basedOn])];
   if (basedOn.length > 0) fields.based_on = basedOn;
   if (catalog.traceable && view.verifies.length > 0) fields.relations = { verifies: view.verifies };
+  const catalogTitle = isKnownLevel(catalog.level)
+    ? t(`catalog.${catalog.level}`)
+    : t("catalog.other", { level: catalog.level });
   const source =
     catalog.indexPath === null
-      ? `設定 ${code(config.configPath)} の対象 ${code(target.term)} から生成した。`
-      : `${code(catalog.indexPath)} の対象の表の ${code(target.id)} の行から生成した。`;
-  const listHeader = catalog.traceable
-    ? ["観点", "テスト名", "要求", "優先度", "状態", "結果", "テストコード"]
-    : ["観点", "テスト名", "状態", "結果", "テストコード"];
+      ? t("term.fromConfig", { config: code(config.configPath), target: code(target.term) })
+      : t("term.fromIndex", { index: code(catalog.indexPath), target: code(target.id) });
+  const itemHeader = [t("column.item"), t("column.content")];
+  const listHeader = [
+    t("column.viewpoint"),
+    t("column.testName"),
+    ...(catalog.traceable ? [t("column.requirement"), t("column.priority")] : []),
+    t("column.state"),
+    t("column.result"),
+    t("column.testCode"),
+  ];
+  const none = t("common.none");
+  // 人が書いた表は、書かれた言語のまま引き継ぐ。
   const manual =
-    view.manualSection !== null && view.manualSection.length > 0 ? view.manualSection : "なし";
+    view.manualSection && !isGeneratedText(view.manualSection, "common.none")
+      ? view.manualSection
+      : none;
   return [
     frontmatter(fields),
     "",
-    `# ${CATALOG_LABELS[catalog.level] ?? `${catalog.level} テストカタログ`}: ${target.title}`,
+    `# ${catalogTitle}: ${target.title}`,
     "",
-    `## 1. 概要（\`${target.term}\`）`,
+    `## 1. ${t("term.overview", { term: code(target.term) })}`,
     "",
     source,
     "",
-    table(["項目", "内容"], overviewRows(view)),
+    table(itemHeader, overviewRows(view, t)),
     "",
-    "## 2. 生成の前提",
+    `## 2. ${t("term.premises")}`,
     "",
-    table(["項目", "内容"], generationRows(catalog.context, catalog.reports, config)),
+    table(itemHeader, generationRows(catalog.context, catalog.reports, config, t)),
     "",
-    "## 3. テストの一覧",
+    `## 3. ${t("term.tests")}`,
     "",
-    view.tests.length === 0 ? "なし" : table(listHeader, testRows(view)),
+    view.tests.length === 0 ? none : table(listHeader, testRows(view, t)),
     "",
-    "## 4. 実行結果のサマリ",
+    `## 4. ${t("term.summary")}`,
     "",
-    summaryTable(view),
+    summaryTable(view, t),
     "",
-    `合計は自動化したテスト${view.tests.length}件と自動化しないテストのケース${view.manualCases.length}件の${view.tests.length + view.manualCases.length}件である。検査で見つけたテストと要求項目は次のとおり。`,
+    t("term.total", {
+      automated: view.tests.length,
+      manual: view.manualCases.length,
+      count: view.tests.length + view.manualCases.length,
+    }),
     "",
-    ...summaryBullets(view),
+    ...summaryBullets(view, t),
     "",
-    `## 5. ${MANUAL_SECTION_TITLE}`,
+    `## 5. ${t("term.manualCases")}`,
     "",
     manual,
     "",
   ].join("\n");
 }
 
-const TRACE_HANDWRITTEN = ["目的と適用範囲", "ギャップと対応方針", "変更履歴と更新ルール"];
-
-function matrixRow(row: TraceRow): string[] {
+function matrixRow(row: TraceRow, t: TestDocsTranslator): string[] {
+  const testLabels = row.tests.map((test) => test.label);
   return [
     code(`${row.item.docId} ${row.item.itemId}`),
     row.item.summary,
-    row.levels.length === 0 ? "未割り当て" : row.levels.map(stageLabel).join("・"),
-    row.tests.length === 0 ? "なし" : row.tests.map((test) => test.label).join("、"),
-    code(row.status),
-    row.gaps.length === 0 ? "なし" : row.gaps.join("、"),
+    row.levels.length === 0
+      ? t("trace.unassigned")
+      : row.levels.map((level) => stageLabel(level, t)).join(t("common.levelSeparator")),
+    listOrNone(testLabels, t),
+    code(t(`status.${row.status}`)),
+    listOrNone(row.gaps, t),
     row.tests.length === 0
       ? "-"
-      : row.tests.map((test) => `${stageLabel(test.level)}: ${test.stateLabel}`).join("、"),
+      : row.tests
+          .map((test) => `${stageLabel(test.level, t)}: ${test.stateLabel}`)
+          .join(t("common.listSeparator")),
   ];
 }
 
-function defaultGapSection(trace: TraceView): string {
+const GAP_COLUMNS = [
+  "column.requirementId",
+  "column.gap",
+  "column.response",
+  "column.resolution",
+] as const;
+
+function defaultGapSection(trace: TraceView, t: TestDocsTranslator): string {
   const gaps = trace.rows.filter((row) => row.gaps.length > 0);
-  if (gaps.length === 0) return "なし";
+  if (gaps.length === 0) return t("common.none");
   return table(
-    ["要求ID", "ギャップ", "対応方針", "解消の判定条件"],
+    GAP_COLUMNS.map((column) => t(column)),
     gaps.map((row) => [
       code(`${row.item.docId} ${row.item.itemId}`),
-      row.gaps.join("、"),
-      "_TODO_: 直すテストコードまたは要求文書を書く",
-      "_TODO_: 再生成で解消と判定できる条件を書く",
+      row.gaps.join(t("common.listSeparator")),
+      t("trace.responsePlaceholder"),
+      t("trace.resolutionPlaceholder"),
     ]),
+  );
+}
+
+// 別の言語で生成したまま、誰も書き込んでいないギャップの章か。書き込みがあれば、そのまま引き継ぐ。
+function isUntouchedGapSection(section: string, t: TestDocsTranslator): boolean {
+  if (isGeneratedText(section, "common.none")) return true;
+  const lines = section.split(/\r?\n/);
+  if (lines.some((line) => line.trim().length > 0 && !line.startsWith("|"))) return false;
+  const [gaps] = parseTables(section);
+  if (gaps === undefined) return false;
+  // 今の言語の表は、前の版のまま残す（作り直しても、書く人の知らないうちに行を変えない）。
+  if (gaps.header.join("|") === GAP_COLUMNS.map((column) => t(column)).join("|")) return false;
+  return gaps.rows.every(
+    (row) =>
+      isGeneratedText(row[2] ?? "", "trace.responsePlaceholder") &&
+      isGeneratedText(row[3] ?? "", "trace.resolutionPlaceholder"),
   );
 }
 
@@ -310,6 +371,7 @@ export function renderTraceDocument(
   config: TestDocsConfig,
   documents: RequirementDocument[],
   existing: string | undefined,
+  t: TestDocsTranslator,
 ): string {
   const traceConfig = config.trace!;
   const population = documents.filter((document) => document.population);
@@ -318,12 +380,12 @@ export function renderTraceDocument(
       .filter((item) => !item.population)
       .map((item) => `${document.docId} ${item.itemId}`),
   );
-  const preserved = new Map(
-    TRACE_HANDWRITTEN.map((title) => [
-      title,
-      existing === undefined ? null : extractSection(existing, title),
-    ]),
-  );
+  // 人が書いた章は、書かれた言語のまま引き継ぐ。
+  const previous = (title: TestDocsLabel): string =>
+    existing === undefined ? "" : (previousSection(existing, title) ?? "");
+  const purpose = previous("trace.purpose");
+  const gaps = previous("trace.gaps");
+  const history = previous("trace.history");
   const fields: Record<string, unknown> = {
     id: traceConfig.id,
     type: "project",
@@ -336,72 +398,93 @@ export function renderTraceDocument(
   const reports = config.catalogs
     .filter((catalog) => trace.levels.includes(catalog.level))
     .flatMap((catalog) => catalog.reports);
+  const populationDocuments = population.map((document) =>
+    t("trace.populationDocument", {
+      document: code(document.docId),
+      count: document.items.filter((item) => item.population).length,
+    }),
+  );
+  const levels = trace.levels.map((level) => stageLabel(level, t));
   const premises: string[][] = [
     [
-      "要求の母集団",
-      `${population.map((document) => `${code(document.docId)}（${document.items.filter((item) => item.population).length} 件）`).join("、")}。計 ${trace.rows.length} 件`,
+      t("trace.population"),
+      t("trace.populationTotal", {
+        documents: populationDocuments.join(t("common.listSeparator")),
+        count: trace.rows.length,
+      }),
     ],
-    ["母集団外の要求項目", listOrNone(outside.map(code))],
-    ["走査した段", listOrNone(trace.levels.map(stageLabel))],
-    ["tag の書式", code("@req:<要求文書ID>:<項目ID>")],
-    ...generationRows(traceConfig.context, reports, config),
+    [t("trace.outside"), listOrNone(outside.map(code), t)],
+    [t("trace.levels"), listOrNone(levels, t)],
+    [t("trace.tagFormat"), code(t("trace.tagFormatValue"))],
+    ...generationRows(traceConfig.context, reports, config, t),
   ];
-  const statuses = ["未着手", "一部充足", "充足"] as const;
+  const statuses = ["not-started", "partial", "satisfied"] as const;
   const counts = statuses.map((status) => [
-    code(status),
+    code(t(`status.${status}`)),
     String(trace.rows.filter((row) => row.status === status).length),
   ]);
-  const unknownCount = trace.references.filter(
-    (reference) => reference.kind === "存在しない ID",
-  ).length;
+  const unknownCount = trace.references.filter((reference) => reference.kind === "unknown").length;
   const sections: string[] = [
     frontmatter(fields),
     "",
-    `# ${traceConfig.title}`,
+    `# ${traceConfig.title ?? t("trace.title")}`,
     "",
-    "## 1. 目的と適用範囲",
+    `## 1. ${t("trace.purpose")}`,
     "",
-    preserved.get("目的と適用範囲") || "_TODO_: 対象の要求群・テスト群と対象外（理由付き）を書く。",
+    purpose === "" || isGeneratedText(purpose, "trace.purposePlaceholder")
+      ? t("trace.purposePlaceholder")
+      : purpose,
     "",
-    "## 2. トレース対象の前提",
+    `## 2. ${t("trace.premises")}`,
     "",
-    table(["項目", "内容"], premises),
+    table([t("column.item"), t("column.content")], premises),
     "",
-    "## 3. トレースマトリクス",
+    `## 3. ${t("trace.matrix")}`,
     "",
     trace.rows.length === 0
-      ? "なし"
+      ? t("common.none")
       : table(
-          ["要求ID", "要求要約", "確かめる段", "対応テスト", "充足状況", "ギャップ", "備考"],
-          trace.rows.map(matrixRow),
+          [
+            t("column.requirementId"),
+            t("column.requirementSummary"),
+            t("column.stagesToVerify"),
+            t("column.coveringTests"),
+            t("column.coverage"),
+            t("column.gap"),
+            t("column.notes"),
+          ],
+          trace.rows.map((row) => matrixRow(row, t)),
         ),
     "",
     trace.references.length === 0
-      ? "検査で見つけた母集団外・存在しない ID の参照: なし"
+      ? t("trace.noReferences")
       : table(
-          ["参照ID", "テスト", "種別", "ギャップ"],
+          [t("column.reference"), t("column.test"), t("column.kind"), t("column.gap")],
           trace.references.map((reference) => [
             code(reference.reference),
             reference.test,
-            reference.kind,
-            reference.kind === "存在しない ID"
-              ? "tag を直すか、要求文書に項目を戻す"
-              : "母集団に入れるか、tag を外す",
+            t(`trace.reference.${reference.kind}`),
+            t(`trace.fix.${reference.kind}`),
           ]),
         ),
     "",
-    "## 4. 充足状況サマリ",
+    `## 4. ${t("trace.summary")}`,
     "",
-    table(["充足状況", "件数"], [...counts, ["合計", String(trace.rows.length)]]),
+    table(
+      [t("column.coverage"), t("column.count")],
+      [...counts, [t("column.total"), String(trace.rows.length)]],
+    ),
     "",
-    `検査で見つけた参照は、存在しない ID が ${unknownCount} 件、母集団外が ${trace.references.length - unknownCount} 件である。`,
+    t("trace.referenceCounts", {
+      unknown: unknownCount,
+      outside: trace.references.length - unknownCount,
+    }),
     "",
-    "## 5. ギャップと対応方針",
+    `## 5. ${t("trace.gaps")}`,
     "",
-    preserved.get("ギャップと対応方針") || defaultGapSection(trace),
+    gaps === "" || isUntouchedGapSection(gaps, t) ? defaultGapSection(trace, t) : gaps,
     "",
   ];
-  const history = preserved.get("変更履歴と更新ルール");
-  if (history) sections.push("## 6. 変更履歴と更新ルール", "", history, "");
+  if (history) sections.push(`## 6. ${t("trace.history")}`, "", history, "");
   return sections.join("\n");
 }

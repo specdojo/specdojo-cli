@@ -1,4 +1,12 @@
 import { codeSpans, parseTables, wikilinkIds } from "../markdown.js";
+import {
+  isLabel,
+  labelsOf,
+  testDocsTranslator,
+  type LabelText,
+  type TestDocsLabel,
+  type TestDocsTranslator,
+} from "../messages/index.js";
 import { cbtFail } from "./errors.js";
 import { rowKey } from "./placement.js";
 import {
@@ -19,38 +27,42 @@ import {
   type ContractSource,
   type ContractsDocument,
   type PopulationRow,
-  type PopulationTreatment,
 } from "./types.js";
 
-const CONTRACT_SECTION = "契約一覧";
 const CONTRACT_COLUMNS = [
-  "契約",
-  "自分か相手か",
-  "階層",
-  "正本",
-  "確かめること",
-  "段",
-  "テストの置き場",
+  "column.contract",
+  "column.side",
+  "column.layer",
+  "column.source",
+  "column.verifies",
+  "column.stage",
+  "column.testLocation",
 ] as const;
 
-const POPULATION_SECTION = "概要";
-const POPULATION_COLUMNS = ["要求の文書", "項目", "扱い", "理由"] as const;
-const POPULATION_TREATMENTS: readonly PopulationTreatment[] = ["母集団", "外す"];
-const ALL_ITEMS = "すべて";
+const POPULATION_COLUMNS = [
+  "column.requirementDocument",
+  "column.items",
+  "column.treatment",
+  "column.reason",
+] as const;
+const POPULATION_TREATMENTS = ["treatment.population", "treatment.excluded"] as const;
 
 const UNDECIDED = "_UNDECIDED_";
 
-function oneOf<T extends string>(
+// 決まった値のセルを読む。値は、文書に書かれた言語のまま返す。
+function oneOf<K extends TestDocsLabel>(
   cell: string,
-  values: readonly T[],
+  keys: readonly K[],
   context: string,
-  column: string,
-): T {
+  column: TestDocsLabel,
+  t: TestDocsTranslator,
+): LabelText<K> {
   const value = nameKey(cell);
-  return (
-    values.find((entry) => entry === value) ??
-    cbtFail(context, `${column} must be one of ${values.join(", ")} (got ${cell})`)
-  );
+  if (!keys.some((key) => isLabel(value, key))) {
+    const values = keys.map((key: TestDocsLabel) => t(key)).join(", ");
+    cbtFail(context, `${t(column)} must be one of ${values} (got ${cell})`);
+  }
+  return value as LabelText<K>;
 }
 
 interface StageCell {
@@ -58,21 +70,36 @@ interface StageCell {
   frequency: string | null;
 }
 
-// 「段」のセルを、括弧の前の段と、中の頻度に分ける。
-export function parseStage(cell: string, context: string): StageCell {
+// 「段」のセルを、括弧の前の段と、中の頻度に分ける。括弧は全角でも半角でもよい。
+export function parseStage(
+  cell: string,
+  context: string,
+  t: TestDocsTranslator = testDocsTranslator(),
+): StageCell {
+  // i18n-exempt: 段と頻度を分ける括弧の記号。
   const match = /^([^（()）]+)(?:[（(]([^（()）]+)[)）])?$/.exec(nameKey(cell));
-  if (!match) cbtFail(context, `段 must be <stage> or <stage>（<frequency>） (got ${cell})`);
+  if (!match) {
+    const form = t("stage.withFrequency", { stage: "<stage>", frequency: "<frequency>" });
+    cbtFail(context, `${t("column.stage")} must be <stage> or ${form} (got ${cell})`);
+  }
   return { stage: match[1].trim(), frequency: match[2]?.trim() ?? null };
 }
 
 // 文書は wikilink の ID、なければ先頭のコードスパン。残りを箇所とする。
-export function parseContractSource(cell: string, context: string): ContractSource {
+export function parseContractSource(
+  cell: string,
+  context: string,
+  t: TestDocsTranslator = testDocsTranslator(),
+): ContractSource {
   const undecided = cell.includes(UNDECIDED);
   const linked = wikilinkIds(cell)[0];
   const document = linked ?? codeSpans(cell)[0] ?? null;
   if (document === null) {
     if (!undecided) {
-      cbtFail(context, `正本 needs a wikilink or a code span for the document (got ${cell})`);
+      cbtFail(
+        context,
+        `${t("column.source")} needs a wikilink or a code span for the document (got ${cell})`,
+      );
     }
     return { document, location: cell, undecided };
   }
@@ -83,47 +110,54 @@ export function parseContractSource(cell: string, context: string): ContractSour
 function readContractRow(
   row: SectionRow<(typeof CONTRACT_COLUMNS)[number]>,
   documentId: string,
+  t: TestDocsTranslator,
 ): ContractRow {
   const { cells, at } = row;
   const context = locationText(at);
-  const { stage, frequency } = parseStage(cells["段"], context);
-  const [placement] = placementSpans(cells["テストの置き場"], context, 1);
+  const { stage, frequency } = parseStage(cells["column.stage"], context, t);
+  const [placement] = placementSpans(cells["column.testLocation"], context, 1, t);
   return {
     documentId,
     interface: row.subsection,
-    contract: cells["契約"],
-    contractKey: nameKey(cells["契約"]),
-    side: oneOf(cells["自分か相手か"], CONTRACT_SIDES, context, "自分か相手か"),
-    layer: oneOf(cells["階層"], CONTRACT_LAYERS, context, "階層"),
-    source: parseContractSource(cells["正本"], context),
-    verifies: cells["確かめること"],
+    contract: cells["column.contract"],
+    contractKey: nameKey(cells["column.contract"]),
+    side: oneOf(cells["column.side"], CONTRACT_SIDES, context, "column.side", t),
+    layer: oneOf(cells["column.layer"], CONTRACT_LAYERS, context, "column.layer", t),
+    source: parseContractSource(cells["column.source"], context, t),
+    verifies: cells["column.verifies"],
     stage,
     frequency,
-    placement: readPlacement(placement, context),
+    placement: readPlacement(placement, context, t),
     at,
   };
 }
 
-function populationItemIds(cell: string, context: string): string[] | null {
-  if (nameKey(cell) === ALL_ITEMS) return null;
+function populationItemIds(cell: string, context: string, t: TestDocsTranslator): string[] | null {
+  if (isLabel(nameKey(cell), "items.all")) return null;
   const items = codeSpans(cell);
-  const rest = cell.replace(/`[^`]+`/g, "").replace(/[、\s]/g, "");
-  // 範囲（`〜`）などで略した項目を読み落とさないよう、コードスパンと `、` 以外を認めない。
-  if (items.length === 0 || rest.length > 0 || items.includes(ALL_ITEMS)) {
-    cbtFail(context, `項目 must be ${ALL_ITEMS} or code spans separated by 、 (got ${cell})`);
+  // 範囲（`〜`）などで略した項目を読み落とさないよう、コードスパンと区切りの記号以外を認めない。
+  const separators = new Set(labelsOf("common.listSeparator").map((label) => label.trim()));
+  const rest = [...cell.replace(/`[^`]+`/g, "").replace(/\s/g, "")].filter(
+    (character) => !separators.has(character),
+  );
+  if (items.length === 0 || rest.length > 0 || items.some((item) => isLabel(item, "items.all"))) {
+    cbtFail(
+      context,
+      `${t("column.items")} must be ${t("items.all")} or code spans separated by ${t("common.listSeparator").trim()} (got ${cell})`,
+    );
   }
   return items;
 }
 
 // どの項目も、母集団か外すかのどちらか一方に 1 回だけ入る。
-function rejectRepeatedItems(rows: readonly PopulationRow[]): void {
+function rejectRepeatedItems(rows: readonly PopulationRow[], t: TestDocsTranslator): void {
   const listed = new Map<string, Set<string>>();
   const whole = new Set<string>();
   for (const row of rows) {
     const context = locationText(row.at);
     const items = listed.get(row.document);
     if (whole.has(row.document) || (row.items === null && items !== undefined)) {
-      cbtFail(context, `${row.document} is listed as ${ALL_ITEMS} and also in another row`);
+      cbtFail(context, `${row.document} is listed as ${t("items.all")} and also in another row`);
     }
     if (row.items === null) {
       whole.add(row.document);
@@ -140,35 +174,60 @@ function rejectRepeatedItems(rows: readonly PopulationRow[]): void {
 
 // 「概要」の検査の母集団の表（K-08）を読む。表がなければ null。
 // 文書は frontmatter の `specdojo.id` そのまま（tag に書く短縮 ID ではない）で持つ。
-export function readPopulation(content: string, path: string): PopulationRow[] | null {
+export function readPopulation(
+  content: string,
+  path: string,
+  t: TestDocsTranslator = testDocsTranslator(),
+): PopulationRow[] | null {
   const tables = parseTables(content).filter(
     (table) =>
-      table.section === POPULATION_SECTION &&
-      table.header.some((label) => ["要求の文書", "扱い"].includes(nameKey(label))),
+      isLabel(table.section, "section.population") &&
+      table.header.some((label) =>
+        (["column.requirementDocument", "column.treatment"] as const).some((column) =>
+          isLabel(nameKey(label), column),
+        ),
+      ),
   );
   if (tables.length === 0) return null;
   if (tables.length > 1) {
     cbtFail(`${path}:${tables[1].line}`, "the population table appears more than once");
   }
-  const rows = readTableRows(tables[0], path, POPULATION_COLUMNS).map(
+  const rows = readTableRows(tables[0], path, POPULATION_COLUMNS, t).map(
     ({ cells, at }): PopulationRow => {
       const context = locationText(at);
-      const cell = cells["要求の文書"];
+      const cell = cells["column.requirementDocument"];
       const document = wikilinkIds(cell)[0] ?? codeSpans(cell)[0];
       if (document === undefined) {
-        cbtFail(context, "要求の文書 needs a wikilink or a code span for the document");
+        cbtFail(
+          context,
+          `${t("column.requirementDocument")} needs a wikilink or a code span for the document`,
+        );
       }
-      const treatment = oneOf(cells["扱い"], POPULATION_TREATMENTS, context, "扱い");
-      const reason = cells["理由"];
-      if (treatment === "外す" && reason === "-") cbtFail(context, "理由 is required for 外す");
-      return { document, items: populationItemIds(cells["項目"], context), treatment, reason, at };
+      const treatment = isLabel(
+        oneOf(cells["column.treatment"], POPULATION_TREATMENTS, context, "column.treatment", t),
+        "treatment.excluded",
+      )
+        ? "excluded"
+        : "population";
+      const reason = cells["column.reason"];
+      if (treatment === "excluded" && reason === "-") {
+        cbtFail(context, `${t("column.reason")} is required for ${t("treatment.excluded")}`);
+      }
+      const items = populationItemIds(cells["column.items"], context, t);
+      return { document, items, treatment, reason, at };
     },
   );
-  rejectRepeatedItems(rows);
+  rejectRepeatedItems(rows, t);
   return rows;
 }
 
-function contractFindings(rows: readonly ContractRow[]): CbtFinding[] {
+// 要求があるのに、検査の母集団の表がないときの誤り。
+export function missingPopulationMessage(t: TestDocsTranslator): string {
+  const columns = POPULATION_COLUMNS.map((column) => t(column)).join(", ");
+  return `${t("section.population")} has no population table (${columns}), but requirements are configured`;
+}
+
+function contractFindings(rows: readonly ContractRow[], t: TestDocsTranslator): CbtFinding[] {
   const first = new Map<string, ContractRow>();
   return rows.flatMap((row) => {
     const findings: CbtFinding[] = [];
@@ -186,7 +245,7 @@ function contractFindings(rows: readonly ContractRow[]): CbtFinding[] {
     if (row.source.undecided) {
       findings.push({
         kind: "undecided-source",
-        message: `contract ${row.contractKey} has an undecided 正本`,
+        message: `contract ${row.contractKey} has an undecided ${t("column.source")}`,
         at: row.at,
       });
     }
@@ -195,16 +254,21 @@ function contractFindings(rows: readonly ContractRow[]): CbtFinding[] {
 }
 
 // 契約一覧（cbt-contracts）を読む。同じ正本の複数行はまとめずに残す。
-export function readContractsDocument(content: string, path: string): ContractsDocument {
+export function readContractsDocument(
+  content: string,
+  path: string,
+  t: TestDocsTranslator = testDocsTranslator(),
+): ContractsDocument {
   const documentId = readDocumentId(content, path);
-  const rows = readSectionRows(content, path, CONTRACT_SECTION, CONTRACT_COLUMNS, {
+  const rows = readSectionRows(content, path, "section.contracts", CONTRACT_COLUMNS, {
     bySubsection: true,
-  }).map((row) => readContractRow(row, documentId));
+    t,
+  }).map((row) => readContractRow(row, documentId, t));
   return {
     path,
     documentId,
-    population: readPopulation(content, path),
+    population: readPopulation(content, path, t),
     rows,
-    findings: contractFindings(rows),
+    findings: contractFindings(rows, t),
   };
 }

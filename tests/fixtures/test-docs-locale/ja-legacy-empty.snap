@@ -1,0 +1,107 @@
+WARN: a test-docs generate config without kind is deprecated and will be removed in 0.21.0 or later. Write a config with kind: cbt-report (command reference, test-docs). Manual cases in the generated documents are not moved or deleted; move them yourself.
+wrote: docs/stc/stc-none.md
+wrote: docs/trace.md
+exit 0
+
+===== docs/stc/stc-none.md
+---
+specdojo:
+  id: stc-none
+  type: test
+  status: draft
+  rulebook: specdojo:stc-rulebook
+---
+
+# 総合テストカタログ: none
+
+## 1. 概要（`none`）
+
+設定 `test-docs.yaml` の対象 `none` から生成した。
+
+| 項目               | 内容 |
+| ------------------ | ---- |
+| テストコードの場所 | なし |
+
+## 2. 生成の前提
+
+| 項目       | 内容                                                  |
+| ---------- | ----------------------------------------------------- |
+| レポート   | なし                                                  |
+| 生成の手段 | `specdojo test-docs generate --config test-docs.yaml` |
+
+## 3. テストの一覧
+
+なし
+
+## 4. 実行結果のサマリ
+
+| 優先度 | `passed` | `failed` | `skipped` | `flaky` | `未実行` | `未実施` | `判定保留` | 合計 |
+| ------ | -------- | -------- | --------- | ------- | -------- | -------- | ---------- | ---- |
+| `P0`   | 0        | 0        | 0         | 0       | 0        | 0        | 0          | 0    |
+| `P1`   | 0        | 0        | 0         | 0       | 0        | 0        | 0          | 0    |
+| `P2`   | 0        | 0        | 0         | 0       | 0        | 0        | 0          | 0    |
+
+合計は自動化したテスト0件と自動化しないテストのケース0件の0件である。検査で見つけたテストと要求項目は次のとおり。
+
+- `failed`・`flaky`: なし
+- `未実行`: なし
+- `skip`・`fixme`・`todo`: なし
+- 観点のないテスト: なし
+- 優先度が未設定のテスト: なし
+- 存在しない要求の ID: なし
+- 母集団外の要求: なし
+- 本 term に割り当てていない要求: なし
+- 割り当てた要求項目のうちテストがないもの: なし
+- 自動化しないテストのケースの `未実施`・`判定保留`: なし
+
+## 5. 自動化しないテストのケース
+
+なし
+
+===== docs/trace.md
+---
+specdojo:
+  id: trc-requirements-to-tests
+  type: project
+  status: draft
+  rulebook: specdojo:trc-requirements-to-tests-rulebook
+  based_on: []
+---
+
+# トレーサビリティ（要求→テスト）
+
+## 1. 目的と適用範囲
+
+_TODO_: 対象の要求群・テスト群と対象外（理由付き）を書く。
+
+## 2. トレース対象の前提
+
+| 項目               | 内容                                                  |
+| ------------------ | ----------------------------------------------------- |
+| 要求の母集団       | 。計 0 件                                             |
+| 母集団外の要求項目 | なし                                                  |
+| 走査した段         | 総合                                                  |
+| tag の書式         | `@req:<要求文書ID>:<項目ID>`                          |
+| レポート           | なし                                                  |
+| 生成の手段         | `specdojo test-docs generate --config test-docs.yaml` |
+
+## 3. トレースマトリクス
+
+なし
+
+検査で見つけた母集団外・存在しない ID の参照: なし
+
+## 4. 充足状況サマリ
+
+| 充足状況   | 件数 |
+| ---------- | ---- |
+| `未着手`   | 0    |
+| `一部充足` | 0    |
+| `充足`     | 0    |
+| 合計       | 0    |
+
+検査で見つけた参照は、存在しない ID が 0 件、母集団外が 0 件である。
+
+## 5. ギャップと対応方針
+
+なし

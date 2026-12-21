@@ -1,37 +1,26 @@
 // CBT 向けの派生レポートの Markdown の表示。`cbt-report.json` の内容だけから描く（PJR-6FRM の段 5）。
 
-import type { CbtRowState } from "./match.js";
+import {
+  isLabel,
+  testDocsTranslator,
+  type TestDocsLabel,
+  type TestDocsTranslator,
+} from "../messages/index.js";
 import {
   REPORT_RESULTS,
   type CbtReport,
   type ReportContract,
   type ReportCounts,
-  type ReportDocumentRole,
   type ReportJourney,
   type ReportTest,
   type ReportTestRef,
 } from "./report.js";
-import type { FindingLocation } from "./types.js";
+import { stageLabel } from "./stage.js";
+import { CONTRACT_LAYERS, CONTRACT_SIDES, type FindingLocation } from "./types.js";
 
 // 本機能の出力であることの印。上書きしてよいファイルを、これで見分ける。
 export const CBT_REPORT_MARKDOWN_MARKER =
   "<!-- specdojo-cbt-report: generated from cbt-report.json; do not edit -->";
-
-const DOCUMENT_ROLES: Record<ReportDocumentRole, string> = {
-  contracts: "契約一覧",
-  smoke: "導通テスト",
-  requirements: "要求",
-};
-
-const ROW_STATES: Record<CbtRowState, string> = {
-  decided: "確定",
-  undecided: "正本が未確定（合格に数えない）",
-  out_of_scope: "この run の対象外",
-  external: "別の検査",
-  no_suite: "結ぶ `suites` なし",
-};
-
-const MISSING_COMMIT = "なし（未 commit の変更があるか、Git の管理外）";
 
 function oneLine(text: string): string {
   return text.replace(/\s+/g, " ").trim();
@@ -63,8 +52,8 @@ function copied(cell: string): string {
   return oneLine(cell).replace(/(?<!\\)\|/g, "\\|");
 }
 
-function table(header: string[], rows: string[][]): string {
-  if (rows.length === 0) return "なし";
+function table(header: string[], rows: string[][], t: TestDocsTranslator): string {
+  if (rows.length === 0) return t("common.none");
   return [
     `| ${header.join(" | ")} |`,
     `| ${header.map(() => "---").join(" | ")} |`,
@@ -81,50 +70,78 @@ function testName(test: ReportTestRef): string {
   return plain(`${test.title_path.join(" > ")}${project}`);
 }
 
-// 0 件の結果は省く。
-function countsText(counts: ReportCounts): string {
-  const shown = REPORT_RESULTS.filter((result) => counts[result] > 0);
-  return shown.length === 0
-    ? "テストなし"
-    : shown.map((result) => `${code(result)} ${counts[result]}`).join("、");
+function yesNo(value: boolean, t: TestDocsTranslator): string {
+  return t(value ? "common.yes" : "common.no");
 }
 
-function premiseSection({ inputs }: CbtReport): string[] {
+// 契約一覧に書かれた決まった値を、出力の言語の名前にそろえる。
+function fixedValue(value: string, keys: readonly TestDocsLabel[], t: TestDocsTranslator): string {
+  const key = keys.find((candidate) => isLabel(value, candidate));
+  return key === undefined ? value : t(key);
+}
+
+// 0 件の結果は省く。
+function countsText(counts: ReportCounts, t: TestDocsTranslator): string {
+  const shown = REPORT_RESULTS.filter((result) => counts[result] > 0);
+  return shown.length === 0
+    ? t("cbt.noTests")
+    : shown.map((result) => `${code(result)} ${counts[result]}`).join(t("common.listSeparator"));
+}
+
+function premiseSection({ inputs }: CbtReport, t: TestDocsTranslator): string[] {
   return [
-    "## 1. 生成の前提",
+    `## 1. ${t("cbt.premises")}`,
     "",
-    `- テストしたコードの commit: ${code(inputs.commit)}`,
-    `- 設定: ${code(inputs.config.path)}（SHA-256 ${code(inputs.config.sha256)}）`,
+    `- ${t("cbt.commit", { commit: code(inputs.commit) })}`,
+    `- ${t("cbt.config", { path: code(inputs.config.path), sha256: code(inputs.config.sha256) })}`,
     "",
-    "### 1.1. 入力の文書",
+    `### 1.1. ${t("cbt.documents")}`,
     "",
     table(
-      ["種類", "文書", "パス", "文書の commit", "SHA-256"],
+      [
+        t("column.documentRole"),
+        t("column.document"),
+        t("column.path"),
+        t("column.documentCommit"),
+        "SHA-256",
+      ],
       inputs.documents.map((document) => [
-        DOCUMENT_ROLES[document.role],
+        t(`cbt.role.${document.role}`),
         code(document.id),
         code(document.path),
-        document.commit === null ? MISSING_COMMIT : code(document.commit),
+        document.commit === null ? t("cbt.noCommit") : code(document.commit),
         code(document.sha256),
       ]),
+      t,
     ),
     "",
-    "### 1.2. テストの収集一覧",
+    `### 1.2. ${t("cbt.inventories")}`,
     "",
     table(
-      ["パス", "道具", "テストの件数", "SHA-256"],
+      [t("column.path"), t("column.tool"), t("column.testCount"), "SHA-256"],
       inputs.inventories.map((inventory) => [
         code(inventory.path),
         plain(`${inventory.tool.name} ${inventory.tool.version}`),
         String(inventory.tests),
         code(inventory.sha256),
       ]),
+      t,
     ),
     "",
-    "### 1.3. 実行の記録",
+    `### 1.3. ${t("cbt.runs")}`,
     "",
     table(
-      ["記録", "`suite`", "環境", "run", "回", "分割", "開始日時", "配置した版", "レポート"],
+      [
+        t("column.record"),
+        "`suite`",
+        t("column.environment"),
+        "run",
+        t("column.attempt"),
+        t("column.shard"),
+        t("column.startedAt"),
+        t("column.deployedVersion"),
+        t("column.report"),
+      ],
       inputs.runs.map((run) => [
         code(run.path),
         code(run.suite),
@@ -136,77 +153,110 @@ function premiseSection({ inputs }: CbtReport): string[] {
         run.deployed_version === null ? "-" : code(run.deployed_version),
         code(run.report.path),
       ]),
+      t,
     ),
   ];
 }
 
-function passedText(rows: ReadonlyArray<ReportContract | ReportJourney>): string {
+function passedCounts(rows: ReadonlyArray<ReportContract | ReportJourney>) {
   const counted = rows.filter((row) => row.counted);
-  return `結果を示す ${counted.length} 行のうち ${counted.filter((row) => row.all_passed).length} 行（全 ${rows.length} 行）`;
+  return {
+    counted: counted.length,
+    passed: counted.filter((row) => row.all_passed).length,
+    total: rows.length,
+  };
 }
 
-function summarySection({ check, results, contracts, journeys }: CbtReport): string[] {
+function summarySection(
+  { check, results, contracts, journeys }: CbtReport,
+  t: TestDocsTranslator,
+): string[] {
   const failing = check.findings.filter((finding) => finding.failing).length;
   const records = contracts.flatMap((row) => row.record ?? []);
   const recorded = records.filter((record) => record.exists).length;
+  const status = code(check.status);
+  const others = check.findings.length - failing;
+  const kinds =
+    check.fail_on.length === 0
+      ? t("common.none")
+      : check.fail_on.map(code).join(t("common.listSeparator"));
   return [
-    "## 2. 検査と結果の要約",
+    `## 2. ${t("cbt.summary")}`,
     "",
-    "検査の成否とテストの結果は別のものである。テストの失敗は検査を失敗にせず、関門の合否は、ここではなくテスト方針の条件で決める。",
+    t("cbt.summaryNotice"),
     "",
-    "### 2.1. 検査",
+    `### 2.1. ${t("cbt.check")}`,
     "",
-    `- 検査: ${code(check.status)}（失敗にする診断 ${failing} 件、ほかの診断 ${check.findings.length - failing} 件）`,
-    `- 失敗にする種別: ${check.fail_on.length === 0 ? "なし" : check.fail_on.map(code).join("、")}`,
+    `- ${t("cbt.checkStatus", { status, failing, others })}`,
+    `- ${t("cbt.failOn", { kinds })}`,
     "",
-    "### 2.2. テストの結果",
+    `### 2.2. ${t("cbt.testResults")}`,
     "",
     table(
-      ["結果", "件数"],
+      [t("column.result"), t("column.count")],
       REPORT_RESULTS.map((result) => [code(result), String(results[result])]),
+      t,
     ),
     "",
-    "- 件数は、結果を示す契約と道筋の行の、テストと環境の組で数える。どの行にも結ばれないテストは入らない。",
-    `- すべて合格した契約: ${passedText(contracts)}`,
-    `- すべて合格した道筋: ${passedText(journeys)}`,
-    `- 人が行うテストの記録: 記録あり ${recorded} 行、記録なし ${records.length - recorded} 行。記録の中の合否は読んでいないため、合格に数えない。`,
+    `- ${t("cbt.countNotice")}`,
+    `- ${t("cbt.passedContracts", passedCounts(contracts))}`,
+    `- ${t("cbt.passedJourneys", passedCounts(journeys))}`,
+    `- ${t("cbt.manualRecords", { recorded, missing: records.length - recorded })}`,
   ];
 }
 
-function recordText(row: ReportContract): string {
-  if (row.record === null) return "";
-  const exists = row.record.exists ? "記録あり" : "記録なし";
-  return `。人が行うテストの記録: ${exists}（合否は読んでいない）`;
+function contractState(row: ReportContract, t: TestDocsTranslator): string {
+  const state = t(`cbt.state.${row.state}`);
+  if (row.record === null) return state;
+  return t(row.record.exists ? "cbt.recordExists" : "cbt.recordMissing", { state });
 }
 
-function resultCells(row: ReportContract | ReportJourney): string[] {
-  if (!row.counted) return ["-", "数えない"];
+function resultCells(row: ReportContract | ReportJourney, t: TestDocsTranslator): string[] {
+  if (!row.counted) return ["-", t("cbt.notCounted")];
   const environments = row.environments.map(
-    ({ environment, counts }) => `${code(environment)}: ${countsText(counts)}`,
+    ({ environment, counts }) => `${code(environment)}: ${countsText(counts, t)}`,
   );
-  const unbound = row.unbound_failure_files.map(code).join("、");
-  const passed = row.all_passed ? "はい" : "いいえ";
+  const files = row.unbound_failure_files.map(code).join(t("common.listSeparator"));
+  const passed = yesNo(row.all_passed, t);
   return [
-    environments.join("。"),
-    unbound === "" ? passed : `${passed}（テストに結べない失敗がある: ${unbound}）`,
+    environments.join(t("common.sentenceSeparator")),
+    files === "" ? passed : t("cbt.unboundFailures", { passed, files }),
   ];
 }
 
-function roundsText(rounds: ReportTest["environments"][number]["rounds"]): string {
+function roundsText(
+  rounds: ReportTest["environments"][number]["rounds"],
+  t: TestDocsTranslator,
+): string {
   return rounds
     .map((round) => {
       const sources = round.sources.map((source) => {
         const position = source.testcase === null ? source.spec : `testcase ${source.testcase}`;
-        const shard = source.shard === null ? "" : `、分割 ${source.shard}`;
-        return `${code(source.report)}${position === null ? "" : ` の ${code(position)}`}${shard}`;
+        const report = code(source.report);
+        const placed =
+          position === null
+            ? report
+            : t("cbt.sourcePosition", { report, position: code(position) });
+        return source.shard === null
+          ? placed
+          : t("cbt.sourceShard", { source: placed, shard: source.shard });
       });
-      const detail = sources.length === 0 ? "" : `（${sources.join("。")}）`;
-      return `run ${code(round.run_id)} の ${round.attempt} 回目 ${code(round.result)}${detail}`;
+      const values = {
+        run: code(round.run_id),
+        attempt: round.attempt,
+        result: code(round.result),
+      };
+      return sources.length === 0
+        ? t("cbt.round", values)
+        : t("cbt.roundWithSources", {
+            ...values,
+            sources: sources.join(t("common.sentenceSeparator")),
+          });
     })
-    .join("、");
+    .join(t("common.listSeparator"));
 }
 
-function testRows(label: string, tests: readonly ReportTest[]): string[][] {
+function testRows(label: string, tests: readonly ReportTest[], t: TestDocsTranslator): string[][] {
   return tests.flatMap((test) => {
     const cells = [label, testName(test), location({ path: test.file, line: test.line })];
     return test.environments.length === 0
@@ -215,144 +265,182 @@ function testRows(label: string, tests: readonly ReportTest[]): string[][] {
           ...cells,
           code(environment),
           code(result),
-          roundsText(rounds),
+          roundsText(rounds, t),
         ]);
   });
 }
 
-const TEST_HEADER = ["テスト", "場所", "環境", "結果", "回ごとの結果とレポートの位置"];
+function testHeader(t: TestDocsTranslator): string[] {
+  return [
+    t("column.test"),
+    t("column.location"),
+    t("column.environment"),
+    t("column.result"),
+    t("column.rounds"),
+  ];
+}
 
-function contractSourceText({ source }: ReportContract): string {
+function contractSourceText({ source }: ReportContract, t: TestDocsTranslator): string {
   const parts = [
     source.document === null ? "" : code(source.document),
     copied(source.location),
     source.location === "" || source.undecided || source.checked_items.length > 0
       ? ""
-      : "（箇所は未検査）",
+      : t("cbt.locationNotChecked"),
   ];
   return parts.filter((part) => part !== "").join(" ");
 }
 
-function contractSection({ contracts }: CbtReport): string[] {
+function contractSection({ contracts }: CbtReport, t: TestDocsTranslator): string[] {
   return [
-    "## 3. 契約から結果",
+    `## 3. ${t("cbt.contracts")}`,
     "",
-    "### 3.1. 契約ごとの結果",
+    `### 3.1. ${t("cbt.contractResults")}`,
     "",
     table(
       [
-        "接点",
-        "契約",
-        "自分か相手か",
-        "階層",
-        "正本",
-        "段",
-        "テストの置き場",
-        "状態",
-        "環境ごとの結果",
-        "すべて合格",
+        t("column.interface"),
+        t("column.contract"),
+        t("column.side"),
+        t("column.layer"),
+        t("column.source"),
+        t("column.stage"),
+        t("column.testLocation"),
+        t("column.state"),
+        t("column.environmentResults"),
+        t("column.allPassed"),
       ],
       contracts.map((row) => [
         plain(row.interface),
         plain(row.contract),
-        row.side,
-        row.layer,
-        contractSourceText(row),
-        plain(row.frequency === null ? row.stage : `${row.stage}（${row.frequency}）`),
+        fixedValue(row.side, CONTRACT_SIDES, t),
+        fixedValue(row.layer, CONTRACT_LAYERS, t),
+        contractSourceText(row, t),
+        plain(stageLabel(row.stage, row.frequency, t)),
         code(row.placement),
-        `${ROW_STATES[row.state]}${recordText(row)}`,
-        ...resultCells(row),
+        contractState(row, t),
+        ...resultCells(row, t),
       ]),
+      t,
     ),
     "",
-    "### 3.2. 契約のテスト",
+    `### 3.2. ${t("cbt.contractTests")}`,
     "",
     table(
-      ["契約", ...TEST_HEADER],
-      contracts.flatMap((row) => testRows(plain(row.contract), row.tests)),
+      [t("column.contract"), ...testHeader(t)],
+      contracts.flatMap((row) => testRows(plain(row.contract), row.tests, t)),
+      t,
     ),
   ];
 }
 
-function journeySection({ journeys }: CbtReport): string[] {
+function journeySection({ journeys }: CbtReport, t: TestDocsTranslator): string[] {
   return [
-    "## 4. 導通テストから結果",
+    `## 4. ${t("cbt.journeys")}`,
     "",
-    "### 4.1. 道筋ごとの結果",
+    `### 4.1. ${t("cbt.journeyResults")}`,
     "",
     table(
-      ["道筋", "最上位の `describe`", "テストの置き場", "状態", "環境ごとの結果", "すべて合格"],
+      [
+        t("column.journey"),
+        t("column.topDescribe"),
+        t("column.testLocation"),
+        t("column.state"),
+        t("column.environmentResults"),
+        t("column.allPassed"),
+      ],
       journeys.map((row) => [
         copied(row.journey),
         row.describe === null ? "-" : plain(row.describe),
         code(row.placement),
-        ROW_STATES[row.state],
-        ...resultCells(row),
+        t(`cbt.state.${row.state}`),
+        ...resultCells(row, t),
       ]),
+      t,
     ),
     "",
-    "### 4.2. 道筋のテスト",
+    `### 4.2. ${t("cbt.journeyTests")}`,
     "",
     table(
-      ["道筋", ...TEST_HEADER],
-      journeys.flatMap((row) => testRows(copied(row.journey), row.tests)),
+      [t("column.journey"), ...testHeader(t)],
+      journeys.flatMap((row) => testRows(copied(row.journey), row.tests, t)),
+      t,
     ),
   ];
 }
 
-function requirementSection({ requirements }: CbtReport): string[] {
+function requirementSection({ requirements }: CbtReport, t: TestDocsTranslator): string[] {
+  const listed = (entries: string[]): string =>
+    entries.join(t("common.listSeparator")) || t("common.none");
   return [
-    "## 5. 要求からシナリオ",
+    `## 5. ${t("cbt.requirements")}`,
     "",
     table(
-      ["要求", "要約", "シナリオの契約", "要求の tag を持つテスト"],
+      [
+        t("column.requirement"),
+        t("column.summary"),
+        t("column.scenarioContracts"),
+        t("column.taggedTests"),
+      ],
       requirements.map((requirement) => [
         code(`${requirement.document} ${requirement.item}`),
         copied(requirement.summary),
-        requirement.contracts
-          .map(({ contract, at }) => `${plain(contract)}（${location(at)}）`)
-          .join("、") || "なし",
-        requirement.tests
-          .map((test) => `${testName(test)}（${location({ path: test.file, line: test.line })}）`)
-          .join("、") || "なし",
+        listed(
+          requirement.contracts.map(({ contract, at }) =>
+            t("common.nameAt", { name: plain(contract), location: location(at) }),
+          ),
+        ),
+        listed(
+          requirement.tests.map((test) =>
+            t("common.nameAt", {
+              name: testName(test),
+              location: location({ path: test.file, line: test.line }),
+            }),
+          ),
+        ),
       ]),
+      t,
     ),
   ];
 }
 
-function findingSection({ check }: CbtReport): string[] {
+function findingSection({ check }: CbtReport, t: TestDocsTranslator): string[] {
   return [
-    "## 6. 診断",
+    `## 6. ${t("cbt.findings")}`,
     "",
     table(
-      ["種別", "失敗にする", "内容", "直す入力"],
+      [t("column.kind"), t("column.failing"), t("column.content"), t("column.inputToFix")],
       check.findings.map((finding) => [
         code(finding.kind),
-        finding.failing ? "はい" : "いいえ",
+        yesNo(finding.failing, t),
         plain(finding.message),
         location(finding.at),
       ]),
+      t,
     ),
   ];
 }
 
-export function renderCbtReportMarkdown(report: CbtReport): string {
+export function renderCbtReportMarkdown(
+  report: CbtReport,
+  t: TestDocsTranslator = testDocsTranslator(),
+): string {
   return [
     CBT_REPORT_MARKDOWN_MARKER,
     "",
-    "# Contract-Based Testing の派生レポート",
+    `# ${t("cbt.title")}`,
     "",
-    ...premiseSection(report),
+    ...premiseSection(report, t),
     "",
-    ...summarySection(report),
+    ...summarySection(report, t),
     "",
-    ...contractSection(report),
+    ...contractSection(report, t),
     "",
-    ...journeySection(report),
+    ...journeySection(report, t),
     "",
-    ...requirementSection(report),
+    ...requirementSection(report, t),
     "",
-    ...findingSection(report),
+    ...findingSection(report, t),
     "",
   ].join("\n");
 }

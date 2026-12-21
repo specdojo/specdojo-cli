@@ -6,8 +6,16 @@ import {
   withoutFencedCode,
   type MarkdownTable,
 } from "../markdown.js";
+import {
+  firstByLabel,
+  labelsOf,
+  type TestDocsLabel,
+  type TestDocsTranslator,
+} from "../messages/index.js";
 import { cbtFail } from "./errors.js";
 import type { SourceLocation, TestPlacement } from "./types.js";
+
+// 人が書く表は、設定の言語によらず、どの言語の節・列の名前でも読む。誤りの文では設定の言語の名前を示す。
 
 export function locationText(at: SourceLocation): string {
   return `${at.path}:${at.line}`;
@@ -27,7 +35,7 @@ export function readDocumentId(content: string, path: string): string {
   return id;
 }
 
-export interface SectionRow<Column extends string> {
+export interface SectionRow<Column extends TestDocsLabel> {
   // 表の直前の H3。
   subsection: string;
   cells: Record<Column, string>;
@@ -40,12 +48,21 @@ interface SectionRange {
   end: number;
 }
 
-function sectionRange(content: string, path: string, section: string): SectionRange {
+function sectionRange(
+  content: string,
+  path: string,
+  section: TestDocsLabel,
+  t: TestDocsTranslator,
+): SectionRange {
   const headings = parseHeadings(content).filter((heading) => heading.level === 2);
-  const matches = headings.filter((heading) => heading.text === section);
-  if (matches.length === 0) cbtFail(path, `has no H2 section ${section}`);
+  const matches =
+    firstByLabel(section, (label) => {
+      const named = headings.filter((heading) => heading.text === label);
+      return named.length > 0 ? named : undefined;
+    }) ?? [];
+  if (matches.length === 0) cbtFail(path, `has no H2 section ${t(section)}`);
   if (matches.length > 1) {
-    cbtFail(`${path}:${matches[1].line}`, `H2 section ${section} appears more than once`);
+    cbtFail(`${path}:${matches[1].line}`, `H2 section ${t(section)} appears more than once`);
   }
   const start = matches[0].line;
   const next = headings.find((heading) => heading.line > start);
@@ -71,26 +88,32 @@ function rejectStrayRows(
   });
 }
 
-export function readTableRows<Column extends string>(
+export function readTableRows<Column extends TestDocsLabel>(
   table: MarkdownTable,
   path: string,
   columns: readonly Column[],
+  t: TestDocsTranslator,
 ): SectionRow<Column>[] {
   const header = table.header.map(nameKey);
-  for (const column of columns) {
-    const count = header.filter((label) => label === column).length;
-    if (count === 0) cbtFail(`${path}:${table.line}`, `table has no ${column} column`);
-    if (count > 1) cbtFail(`${path}:${table.line}`, `table has more than one ${column} column`);
-  }
+  const located = columns.map((column) => {
+    const key: TestDocsLabel = column;
+    const name = t(key);
+    const label = labelsOf(key).find((candidate) => header.includes(candidate));
+    if (label === undefined) cbtFail(`${path}:${table.line}`, `table has no ${name} column`);
+    if (header.filter((entry) => entry === label).length > 1) {
+      cbtFail(`${path}:${table.line}`, `table has more than one ${name} column`);
+    }
+    return { column, name, index: header.indexOf(label) };
+  });
   if (table.rows.length === 0) cbtFail(`${path}:${table.line}`, "table has no rows");
   return table.rows.map((row, index) => {
     const at = { path, line: table.rowLines[index] };
     if (row.length !== header.length) {
       cbtFail(locationText(at), `row has ${row.length} cells but the header has ${header.length}`);
     }
-    const entries = columns.map((column) => {
-      const cell = row[header.indexOf(column)];
-      if (cell.length === 0) cbtFail(locationText(at), `${column} is empty`);
+    const entries = located.map(({ column, name, index: position }) => {
+      const cell = row[position];
+      if (cell.length === 0) cbtFail(locationText(at), `${name} is empty`);
       return [column, cell];
     });
     return {
@@ -103,14 +126,15 @@ export function readTableRows<Column extends string>(
 
 // H2 の節にある表を、見出しの名前で列を探して読む。列の位置には頼らない。
 // 節・表・列がない、セルの数が合わないときは、直す行を示して止める。
-export function readSectionRows<Column extends string>(
+export function readSectionRows<Column extends TestDocsLabel>(
   content: string,
   path: string,
-  section: string,
+  section: TestDocsLabel,
   columns: readonly Column[],
-  options: { bySubsection: boolean },
+  options: { bySubsection: boolean; t: TestDocsTranslator },
 ): SectionRow<Column>[] {
-  const range = sectionRange(content, path, section);
+  const { t } = options;
+  const range = sectionRange(content, path, section, t);
   const tables = parseTables(content).filter(
     (table) => table.line > range.start && table.line < range.end,
   );
@@ -123,29 +147,37 @@ export function readSectionRows<Column extends string>(
       }
     }
   }
-  if (tables.length === 0) cbtFail(`${path}:${range.start}`, `section ${section} has no table`);
+  if (tables.length === 0) cbtFail(`${path}:${range.start}`, `section ${t(section)} has no table`);
   return tables.flatMap((table) => {
     if (options.bySubsection && table.subsection.length === 0) {
-      cbtFail(`${path}:${table.line}`, `table in ${section} must be under an H3 section`);
+      cbtFail(`${path}:${table.line}`, `table in ${t(section)} must be under an H3 section`);
     }
-    return readTableRows(table, path, columns);
+    return readTableRows(table, path, columns, t);
   });
 }
 
-export function readPlacement(span: string, context: string): TestPlacement {
+export function readPlacement(span: string, context: string, t: TestDocsTranslator): TestPlacement {
   if (/^(?:\/|[A-Za-z]:|~)|\\|[*?{}]|\s|(?:^|\/)\.\.(?:\/|$)/.test(span)) {
-    cbtFail(context, `テストの置き場 must be one relative file or directory (got ${span})`);
+    cbtFail(
+      context,
+      `${t("column.testLocation")} must be one relative file or directory (got ${span})`,
+    );
   }
   const path = span.replace(/^\.\//, "");
   return { path, kind: path.endsWith("/") ? "directory" : "path" };
 }
 
 // 「テストの置き場」のセルのコードスパンを、数を確かめて返す。
-export function placementSpans(cell: string, context: string, max: number): string[] {
+export function placementSpans(
+  cell: string,
+  context: string,
+  max: number,
+  t: TestDocsTranslator,
+): string[] {
   const spans = codeSpans(cell);
   if (spans.length === 0 || spans.length > max) {
     const expected = max === 1 ? "one code span" : `1 to ${max} code spans`;
-    cbtFail(context, `テストの置き場 must have ${expected} (got ${spans.length})`);
+    cbtFail(context, `${t("column.testLocation")} must have ${expected} (got ${spans.length})`);
   }
   return spans;
 }

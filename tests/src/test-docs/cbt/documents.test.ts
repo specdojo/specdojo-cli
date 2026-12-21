@@ -124,9 +124,9 @@ describe("readContractsDocument", () => {
     expect(
       readContracts(contracts).population?.map((row) => [row.document, row.items, row.treatment]),
     ).toEqual([
-      ["prj-0001:bac-checkout", ["BAC-01", "BAC-02"], "母集団"],
-      ["prj-0001:bac-checkout", ["BAC-03"], "外す"],
-      ["prj-0001:sac-checkout", null, "母集団"],
+      ["prj-0001:bac-checkout", ["BAC-01", "BAC-02"], "population"],
+      ["prj-0001:bac-checkout", ["BAC-03"], "excluded"],
+      ["prj-0001:sac-checkout", null, "population"],
     ]);
   });
 

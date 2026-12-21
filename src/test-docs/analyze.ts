@@ -1,4 +1,10 @@
 import { codeSpans, extractSection, parseTables } from "./markdown.js";
+import {
+  firstByLabel,
+  labelsOf,
+  type TestDocsLabel,
+  type TestDocsTranslator,
+} from "./messages/index.js";
 import { matchesTestPath } from "./paths.js";
 import { indexRequirementDocuments, populationItems } from "./requirements.js";
 import { isRequirementTag, parseRequirementTag, requirementKey, uniqueSorted } from "./tags.js";
@@ -14,18 +20,15 @@ import type {
   TestRecord,
 } from "./types.js";
 
-export const MANUAL_SECTION_TITLE = "自動化しないテストのケース";
+// 名前の決まっている段。ほかの `level` は、設定に書いた値のまま示す。
+const KNOWN_LEVELS = ["atc", "stc", "etc", "itc", "utc"] as const;
 
-const STAGE_LABELS: Record<string, string> = {
-  atc: "受入",
-  stc: "総合",
-  etc: "外部結合",
-  itc: "内部結合",
-  utc: "単体",
-};
+export function isKnownLevel(level: string): level is (typeof KNOWN_LEVELS)[number] {
+  return (KNOWN_LEVELS as readonly string[]).includes(level);
+}
 
-export function stageLabel(level: string): string {
-  return STAGE_LABELS[level] ?? level;
+export function stageLabel(level: string, t: TestDocsTranslator): string {
+  return isKnownLevel(level) ? t(`level.${level}`) : level;
 }
 
 export interface TermView {
@@ -48,7 +51,7 @@ export interface TraceTest {
   stateLabel: string;
 }
 
-export type TraceStatus = "未着手" | "一部充足" | "充足";
+export type TraceStatus = "not-started" | "partial" | "satisfied";
 
 export interface TraceRow {
   item: RequirementItem;
@@ -61,7 +64,7 @@ export interface TraceRow {
 export interface TraceReference {
   reference: string;
   test: string;
-  kind: "存在しない ID" | "母集団外";
+  kind: "unknown" | "out-of-population";
 }
 
 export interface TraceView {
@@ -83,6 +86,7 @@ export interface AnalysisInput {
   records: Map<string, TestRecord[]>;
   // 出力先のパスごとの、前の版の内容。
   existing: Map<string, string>;
+  t: TestDocsTranslator;
 }
 
 export function termOutPath(catalog: CatalogConfig, target: TargetConfig): string {
@@ -90,8 +94,8 @@ export function termOutPath(catalog: CatalogConfig, target: TargetConfig): strin
   return `${catalog.outDir.replace(/\/+$/, "")}/${base}.md`;
 }
 
-export function testLabel(test: TestRecord): string {
-  return `「${test.title}」（\`${test.file}\`）`;
+export function testLabel(test: TestRecord, t: TestDocsTranslator): string {
+  return t("test.label", { title: test.title, file: `\`${test.file}\`` });
 }
 
 function pathIndex(file: string, testPaths: string[]): number {
@@ -117,13 +121,24 @@ export function orderTests(tests: TestRecord[], testPaths: string[]): TestRecord
   return [...groups.values()].flat();
 }
 
+// 日本語の語は、セルのどこにあってもよい。ほかの言語の語は、補足の文の中の語（`passed` の後の pending
+// など）と取り違えないよう、セルの先頭にあるときだけ読む。
+function saysResult(cell: string, key: "result.pending" | "result.not-performed"): boolean {
+  const [japanese, ...others] = labelsOf(key);
+  const text = cell.replace(/`/g, "").trim().toLowerCase();
+  return cell.includes(japanese) || others.some((label) => text.startsWith(label));
+}
+
 function manualResult(cell: string): ManualCase["result"] {
-  if (cell.includes("判定保留")) return "pending";
-  if (cell.includes("未実施")) return "not-performed";
+  if (saysResult(cell, "result.pending")) return "pending";
+  if (saysResult(cell, "result.not-performed")) return "not-performed";
   if (/\bfailed\b/.test(cell)) return "failed";
   if (/\bpassed\b/.test(cell)) return "passed";
   return "unknown";
 }
+
+// i18n-exempt: セルの中の tag の区切りの記号。
+const REQUIREMENT_TAGS = /@req:[^\s`、,]+/g;
 
 // 手で書いた「自動化しないテストのケース」の表を読む。表が無い（`なし` など）ときは空。
 export function readManualCases(section: string | null): ManualCase[] {
@@ -132,18 +147,20 @@ export function readManualCases(section: string | null): ManualCase[] {
   if (table === undefined) return [];
   const column = (label: string): number =>
     table.header.findIndex((cell) => cell.replace(/`/g, "").includes(label));
+  const columnOf = (key: TestDocsLabel): number =>
+    labelsOf(key)
+      .map(column)
+      .find((index) => index >= 0) ?? -1;
   const idColumn = column("case_id");
-  const requirementColumn = column("要求");
-  const priorityColumn = column("優先度");
-  const resultColumn = column("結果");
+  const requirementColumn = columnOf("column.requirement");
+  const priorityColumn = columnOf("column.priority");
+  const resultColumn = columnOf("column.result");
   return table.rows.map((row) => {
     const cell = (index: number): string => (index >= 0 ? (row[index] ?? "") : "");
     const priority = /P\d/.exec(cell(priorityColumn));
     return {
       caseId: codeSpans(cell(idColumn))[0] ?? cell(idColumn),
-      requirements: [...cell(requirementColumn).matchAll(/@req:[^\s`、,]+/g)].map(
-        (match) => match[0],
-      ),
+      requirements: cell(requirementColumn).match(REQUIREMENT_TAGS) ?? [],
       priority: priority ? priority[0] : null,
       result: manualResult(cell(resultColumn)),
     };
@@ -184,10 +201,11 @@ function referenceFindings(
   subject: string,
   location: string,
   index: RequirementIndex,
+  t: TestDocsTranslator,
 ): Finding[] {
   return tags.flatMap((tag): Finding[] => {
     const kind = classifyReference(parseRequirementTag(tag), index);
-    const detail = `${subject} の \`${tag}\``;
+    const detail = t("test.reference", { subject, tag: `\`${tag}\`` });
     if (kind === "unknown") {
       return [
         { kind: "unknown-id", message: `${subject} refers to unknown ID ${tag}`, detail, location },
@@ -207,15 +225,17 @@ function referenceFindings(
   });
 }
 
-function termFindings(view: TermView, index: RequirementIndex): Finding[] {
+function termFindings(view: TermView, index: RequirementIndex, t: TestDocsTranslator): Finding[] {
   const location = view.outPath;
   const findings: Finding[] = [];
   for (const test of view.tests) {
-    findings.push(...referenceFindings(requirementTags(test), testLabel(test), location, index));
+    findings.push(
+      ...referenceFindings(requirementTags(test), testLabel(test, t), location, index, t),
+    );
   }
   for (const manual of view.manualCases) {
     findings.push(
-      ...referenceFindings(manual.requirements, `\`${manual.caseId}\``, location, index),
+      ...referenceFindings(manual.requirements, `\`${manual.caseId}\``, location, index, t),
     );
   }
   for (const ref of view.target.requirements) {
@@ -223,7 +243,7 @@ function termFindings(view: TermView, index: RequirementIndex): Finding[] {
       findings.push({
         kind: "unknown-id",
         message: `target ${view.target.id} assigns unknown ID @req:${requirementKey(ref)}`,
-        detail: `対象の表の \`${ref.docId} ${ref.itemId}\``,
+        detail: t("test.targetReference", { requirement: `\`${ref.docId} ${ref.itemId}\`` }),
         location: view.catalog.indexPath ?? location,
       });
     }
@@ -241,14 +261,14 @@ function termFindings(view: TermView, index: RequirementIndex): Finding[] {
         findings.push({
           kind: "unassigned-in-term",
           message: `${subject} refers to ${tag}, which is not assigned to ${view.target.id}`,
-          detail: `${subject} の \`${tag}\``,
+          detail: t("test.reference", { subject, tag: `\`${tag}\`` }),
           location,
         });
       }
     }
   };
   for (const test of view.tests) {
-    collect(requirementTags(test), testLabel(test), test.state === "active");
+    collect(requirementTags(test), testLabel(test, t), test.state === "active");
   }
   for (const manual of view.manualCases) collect(manual.requirements, `\`${manual.caseId}\``, true);
   for (const key of assigned) {
@@ -277,6 +297,11 @@ function verifiesOf(view: TermView, index: RequirementIndex): string[] {
   return uniqueSorted(ids);
 }
 
+// 前の版の節。設定と違う言語で書かれていても見つける。
+export function previousSection(existing: string, title: TestDocsLabel): string | null {
+  return firstByLabel(title, (label) => extractSection(existing, label) ?? undefined) ?? null;
+}
+
 function buildTermViews(input: AnalysisInput, index: RequirementIndex): TermView[] {
   const views: TermView[] = [];
   for (const catalog of input.config.catalogs) {
@@ -285,7 +310,7 @@ function buildTermViews(input: AnalysisInput, index: RequirementIndex): TermView
       const outPath = termOutPath(catalog, target);
       const existing = input.existing.get(outPath);
       const manualSection =
-        existing === undefined ? null : extractSection(existing, MANUAL_SECTION_TITLE);
+        existing === undefined ? null : previousSection(existing, "term.manualCases");
       const tests = orderTests(
         records.filter((record) => pathIndex(record.file, target.testPaths) >= 0),
         target.testPaths,
@@ -301,7 +326,7 @@ function buildTermViews(input: AnalysisInput, index: RequirementIndex): TermView
         findings: [],
       };
       view.verifies = verifiesOf(view, index);
-      view.findings = termFindings(view, index);
+      view.findings = termFindings(view, index, input.t);
       views.push(view);
     }
   }
@@ -316,18 +341,23 @@ function unmappedFindings(input: AnalysisInput): Finding[] {
       )
       .map((record): Finding => ({
         kind: "unmapped-test",
-        message: `${testLabel(record)} is not under any test path of the ${catalog.level} targets`,
-        detail: testLabel(record),
+        message: `${testLabel(record, input.t)} is not under any test path of the ${catalog.level} targets`,
+        detail: testLabel(record, input.t),
         location: catalog.indexPath ?? input.config.configPath,
       })),
   );
 }
 
-function stateLabel(isActive: boolean, state: string): string {
-  return isActive ? "有効" : `\`${state}\``;
+function stateLabel(isActive: boolean, state: string, t: TestDocsTranslator): string {
+  return isActive ? t("state.active") : `\`${state}\``;
 }
 
-function traceTestsFor(key: string, views: TermView[], levels: string[]): TraceTest[] {
+function traceTestsFor(
+  key: string,
+  views: TermView[],
+  levels: string[],
+  t: TestDocsTranslator,
+): TraceTest[] {
   const tests: TraceTest[] = [];
   for (const view of views) {
     const level = view.catalog.level;
@@ -340,25 +370,37 @@ function traceTestsFor(key: string, views: TermView[], levels: string[]): TraceT
       if (!requirementTags(test).some(refersTo)) continue;
       tests.push({
         level,
-        label: `${stageLabel(level)}: \`${test.file}\` の「${test.title}」`,
+        label: t("trace.test", {
+          level: stageLabel(level, t),
+          file: `\`${test.file}\``,
+          title: test.title,
+        }),
         isActive: test.state === "active",
-        stateLabel: stateLabel(test.state === "active", test.state),
+        stateLabel: stateLabel(test.state === "active", test.state, t),
       });
     }
     for (const manual of view.manualCases) {
       if (!manual.requirements.some(refersTo)) continue;
       tests.push({
         level,
-        label: `${stageLabel(level)}: \`${manual.caseId}\`（自動化しない）`,
+        label: t("trace.manualCase", {
+          level: stageLabel(level, t),
+          caseId: `\`${manual.caseId}\``,
+        }),
         isActive: true,
-        stateLabel: "有効",
+        stateLabel: t("state.active"),
       });
     }
   }
   return tests;
 }
 
-function traceRow(item: RequirementItem, views: TermView[], levels: string[]): TraceRow {
+function traceRow(
+  item: RequirementItem,
+  views: TermView[],
+  levels: string[],
+  t: TestDocsTranslator,
+): TraceRow {
   const key = requirementKey(item);
   const assignedLevels = levels.filter((level) =>
     views.some(
@@ -367,20 +409,23 @@ function traceRow(item: RequirementItem, views: TermView[], levels: string[]): T
         view.target.requirements.some((ref) => requirementKey(ref) === key),
     ),
   );
-  const tests = traceTestsFor(key, views, levels);
+  const tests = traceTestsFor(key, views, levels, t);
   const gaps: string[] = [];
-  if (assignedLevels.length === 0) gaps.push("確かめる段の割り当てがない");
-  if (tests.length === 0) gaps.push("対応テストがない");
+  if (assignedLevels.length === 0) gaps.push(t("gap.noLevel"));
+  if (tests.length === 0) gaps.push(t("gap.noTest"));
   for (const level of assignedLevels) {
+    const label = stageLabel(level, t);
     const atLevel = tests.filter((test) => test.level === level);
-    if (tests.length > 0 && atLevel.length === 0) gaps.push(`${stageLabel(level)}のテストがない`);
+    if (tests.length > 0 && atLevel.length === 0) {
+      gaps.push(t("gap.noTestAtLevel", { level: label }));
+    }
     const inactive = atLevel.filter((test) => !test.isActive);
     if (atLevel.length > 0 && inactive.length === atLevel.length) {
-      gaps.push(`${stageLabel(level)}のテストが有効でない（${inactive[0].stateLabel}）`);
+      gaps.push(t("gap.inactiveAtLevel", { level: label, state: inactive[0].stateLabel }));
     }
   }
   const status: TraceStatus =
-    tests.length === 0 ? "未着手" : gaps.length === 0 ? "充足" : "一部充足";
+    tests.length === 0 ? "not-started" : gaps.length === 0 ? "satisfied" : "partial";
   return { item, levels: assignedLevels, tests, status, gaps };
 }
 
@@ -388,6 +433,7 @@ function traceReferences(
   views: TermView[],
   levels: string[],
   index: RequirementIndex,
+  t: TestDocsTranslator,
 ): TraceReference[] {
   const references: TraceReference[] = [];
   for (const view of views) {
@@ -396,18 +442,15 @@ function traceReferences(
       for (const tag of tags) {
         const kind = classifyReference(parseRequirementTag(tag), index);
         if (kind === "known") continue;
-        references.push({
-          reference: tag,
-          test: subject,
-          kind: kind === "unknown" ? "存在しない ID" : "母集団外",
-        });
+        references.push({ reference: tag, test: subject, kind });
       }
     };
+    const level = stageLabel(view.catalog.level, t);
     for (const test of view.tests) {
-      add(requirementTags(test), `${stageLabel(view.catalog.level)}: ${testLabel(test)}`);
+      add(requirementTags(test), `${level}: ${testLabel(test, t)}`);
     }
     for (const manual of view.manualCases) {
-      add(manual.requirements, `${stageLabel(view.catalog.level)}: \`${manual.caseId}\``);
+      add(manual.requirements, `${level}: \`${manual.caseId}\``);
     }
   }
   return references;
@@ -423,10 +466,11 @@ function untestedFindings(
   documents: RequirementDocument[],
   views: TermView[],
   location: string,
+  t: TestDocsTranslator,
 ): Finding[] {
   const levels = [...new Set(views.map((view) => view.catalog.level))];
   return populationItems(documents)
-    .filter((item) => traceTestsFor(requirementKey(item), views, levels).length === 0)
+    .filter((item) => traceTestsFor(requirementKey(item), views, levels, t).length === 0)
     .map((item): Finding => ({
       kind: "untested",
       message: `requirement @req:${requirementKey(item)} has no test`,
@@ -445,9 +489,9 @@ export function analyzeTestDocs(input: AnalysisInput): Analysis {
       : {
           levels,
           rows: populationItems(input.requirementDocuments).map((item) =>
-            traceRow(item, terms, levels),
+            traceRow(item, terms, levels, input.t),
           ),
-          references: traceReferences(terms, levels, index),
+          references: traceReferences(terms, levels, index, input.t),
         };
   const findings = [
     ...terms.flatMap((view) => view.findings),
@@ -456,6 +500,7 @@ export function analyzeTestDocs(input: AnalysisInput): Analysis {
       input.requirementDocuments,
       terms,
       input.config.trace?.out ?? input.config.configPath,
+      input.t,
     ),
   ];
   return { terms, trace, findings };

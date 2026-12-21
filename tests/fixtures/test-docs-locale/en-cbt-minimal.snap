@@ -1,0 +1,181 @@
+output: wrote (reports/cbt/cbt-report.json, reports/cbt/cbt-report.md)
+check: pass (errors 0, warnings 0)
+results: passed 0, failed 0, skipped 0, flaky 0, retry_unknown 0, not_run 0
+exit 0
+
+===== reports/cbt/cbt-report.md
+<!-- specdojo-cbt-report: generated from cbt-report.json; do not edit -->
+
+# Contract-Based Testing report
+
+## 1. Generation premises
+
+- Commit of the tested code: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`
+- Config: `cbt.yaml` (SHA-256 `8a62c1ddadb7b5ed06040ab5ec286f2c52a1d5b605b6363a08199448917c11be`)
+
+### 1.1. Input documents
+
+| Type | Document | Path | Document commit | SHA-256 |
+| --- | --- | --- | --- | --- |
+| Contract list | `test:cbt-contracts` | `docs/contracts.md` | None (uncommitted changes, or not in Git) | `75395f13553fec7094c8bc3b6c362124d9ac274006a534dc15d8c2d7e19c788a` |
+
+### 1.2. Test inventories
+
+| Path | Tool | Number of tests | SHA-256 |
+| --- | --- | --- | --- |
+| `reports/inventory.json` | vitest 5.1.2 | 1 | `73e9096068568615e4708eaea1884e37a97973f4ea1ef517943ebc1053454f0a` |
+
+### 1.3. Run records
+
+None
+
+## 2. Check and result summary
+
+The check and the test results are separate. A failed test does not fail the check, and the gate decision follows the conditions in the test policy, not this report.
+
+### 2.1. Check
+
+- Check: `pass` (findings that fail it: 0, other findings: 0)
+- Kinds that fail the check: `unknown-source`, `unknown-id`, `contract-untested`, `journey-untested`, `unlisted-test`, `misplaced-test`, `ambiguous-contract`, `journey-name-missing`, `no-suite`, `duplicate-test`, `duplicate-result`, `uncollected-file`, `uncollected-test`, `missing-attempt`, `run-error`, `requirement-untested`, `req-tag-misplaced`
+
+### 2.2. Test results
+
+| Result | Count |
+| --- | --- |
+| `passed` | 0 |
+| `failed` | 0 |
+| `skipped` | 0 |
+| `flaky` | 0 |
+| `retry_unknown` | 0 |
+| `not_run` | 0 |
+
+- Each count is the number of test and environment pairs in the contract and journey rows that show results. Tests that match no row are not included.
+- Contracts with all tests passed: 0 of 0 rows that show results (total rows: 1)
+- Journeys with all tests passed: 0 of 0 rows that show results (total rows: 0)
+- Rows verified by a manual test: with a record 0, without a record 0. The outcome in the record is not read, so these rows are not counted as passed.
+
+## 3. Contracts to results
+
+### 3.1. Results by contract
+
+| Interface | Contract | Own or counterpart | Layer | Source of truth | Stage | Test location | State | Results by environment | All passed |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| API | Types | Own | Syntax | `test:ifx-api` | Type check | `tests/types/` | Verified by another check | - | Not counted |
+
+### 3.2. Tests of the contracts
+
+None
+
+## 4. Smoke tests to results
+
+### 4.1. Results by journey
+
+None
+
+### 4.2. Tests of the journeys
+
+None
+
+## 5. Requirements to scenarios
+
+None
+
+## 6. Findings
+
+None
+
+===== reports/cbt/cbt-report.json
+{
+  "format": "specdojo-cbt-report",
+  "version": 1,
+  "inputs": {
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "config": {
+      "path": "cbt.yaml",
+      "sha256": "8a62c1ddadb7b5ed06040ab5ec286f2c52a1d5b605b6363a08199448917c11be"
+    },
+    "documents": [
+      {
+        "role": "contracts",
+        "path": "docs/contracts.md",
+        "id": "test:cbt-contracts",
+        "sha256": "75395f13553fec7094c8bc3b6c362124d9ac274006a534dc15d8c2d7e19c788a",
+        "commit": null
+      }
+    ],
+    "inventories": [
+      {
+        "path": "reports/inventory.json",
+        "sha256": "73e9096068568615e4708eaea1884e37a97973f4ea1ef517943ebc1053454f0a",
+        "tool": {
+          "name": "vitest",
+          "version": "5.1.2"
+        },
+        "tests": 1
+      }
+    ],
+    "runs": []
+  },
+  "check": {
+    "status": "pass",
+    "fail_on": [
+      "unknown-source",
+      "unknown-id",
+      "contract-untested",
+      "journey-untested",
+      "unlisted-test",
+      "misplaced-test",
+      "ambiguous-contract",
+      "journey-name-missing",
+      "no-suite",
+      "duplicate-test",
+      "duplicate-result",
+      "uncollected-file",
+      "uncollected-test",
+      "missing-attempt",
+      "run-error",
+      "requirement-untested",
+      "req-tag-misplaced"
+    ],
+    "findings": []
+  },
+  "results": {
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0,
+    "flaky": 0,
+    "retry_unknown": 0,
+    "not_run": 0
+  },
+  "contracts": [
+    {
+      "interface": "API",
+      "contract": "Types",
+      "at": {
+        "path": "docs/contracts.md",
+        "line": 14
+      },
+      "side": "Own",
+      "layer": "Syntax",
+      "source": {
+        "document": "test:ifx-api",
+        "location": "",
+        "undecided": false,
+        "checked_items": []
+      },
+      "stage": "Type check",
+      "frequency": null,
+      "placement": "tests/types/",
+      "record": null,
+      "suite": "types",
+      "state": "external",
+      "counted": false,
+      "environments": [],
+      "unbound_failure_files": [],
+      "all_passed": false,
+      "tests": []
+    }
+  ],
+  "journeys": [],
+  "requirements": []
+}

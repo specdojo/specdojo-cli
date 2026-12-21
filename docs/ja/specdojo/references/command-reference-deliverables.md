@@ -596,6 +596,26 @@ results: passed 12, failed 1, skipped 0, flaky 0, retry_unknown 0, not_run 0
 - 道筋の行は、`frequency` のない `導通テスト` の `suites` とだけ結びます。
 - `--check` は `--fail-on` の値と、文書のあるリポジトリの commit も比べます。出力を作ったときと同じ引数で、同じ版に対して流します。
 
+#### 7.1.1. 出力の言語と、入力の表の名前
+
+設定の `output_locale` を `en` にすると、`cbt-report.md` の見出し・表の列・説明の文と、診断やエラーに出る節・列・値の名前を英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。契約名・テスト名・要求の要約などは訳しません。
+
+契約一覧と道筋の表は、`output_locale` の値によらず、次のどちらの名前でも読みます。決まった段の名前は、設定ファイルの `suites[].stage` と契約一覧で言語が違っていても同じ段とみなします。ほかの段の名前と `frequency` は、書いたとおりに比べます。
+
+| 種類                 | 日本語                                                                         | 英語                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| 節                   | `概要`・`契約一覧`・`道筋`                                                     | `Overview`・`Contract list`・`Journeys`                                                                  |
+| 母集団の表の列       | `要求の文書`・`項目`・`扱い`・`理由`                                           | `Requirement document`・`Items`・`Treatment`・`Reason`                                                   |
+| 「扱い」の値         | `母集団`・`外す`                                                               | `Population`・`Excluded`                                                                                 |
+| 「項目」の値         | `すべて`、またはコードスパンを `、` で区切る                                   | `All`、またはコードスパンを `,` で区切る                                                                 |
+| 契約一覧の列         | `契約`・`自分か相手か`・`階層`・`正本`・`確かめること`・`段`・`テストの置き場` | `Contract`・`Own or counterpart`・`Layer`・`Source of truth`・`What to verify`・`Stage`・`Test location` |
+| 「自分か相手か」の値 | `自分`・`相手`                                                                 | `Own`・`Counterpart`                                                                                     |
+| 「階層」の値         | `構文`・`振る舞い`・`同期`・`サービスの品質`                                   | `Syntax`・`Behavior`・`Synchronization`・`Quality of service`                                            |
+| 決まった段           | `導通テスト`・`シナリオの契約のテスト`                                         | `Smoke tests`・`Scenario contract tests`                                                                 |
+| 道筋の表の列         | `道筋`・`通る部品と相手`・`観測点`・`根拠の契約`・`テストの置き場`             | `Journey`・`Components and counterparts`・`Observation points`・`Supporting contracts`・`Test location`  |
+
+`cbt-report.json` のキーと結果・状態・診断の種別の値は、どの設定でも同じです。`side`・`layer`・`stage` には、契約一覧と設定ファイルに書いたとおりの言語の値が入ります。結ぶ `suites` のない道筋の `stage` と診断の `message` は、`output_locale` の言語で書きます。
+
 ### 7.2. test-docs collect
 
 ```bash
@@ -764,6 +784,7 @@ trace:
 - テストは、対象の表の `テストコードの場所` の下にあるファイルの記載順に並べ、同じ観点（最上位の describe）の行を続けます。レポートに結果のないテスト（`playwright test --list --reporter=json` のレポートなど）は `未実行` にします。複数のレポートを並べると、同じテストは後のレポートの結果で埋めます。
 - 手で書く部分は前の版の文書から引き継ぎます。対象別の文書は「自動化しないテストのケース」の章を、トレースの表は「目的と適用範囲」「ギャップと対応方針」「変更履歴と更新ルール」の章を残します。自動化しないケースの表の `case_id`・要求・優先度・結果の列は、サマリの件数、`relations.verifies`、トレースの表に数えます。生成した章を手で直すと、次の生成で消えます。
 - frontmatter の `status` は前の版の値を残し、新しく作る文書は `draft` にします。出力は prettier で整形します。
+- 設定の `output_locale` を `en` にすると、生成する章・表の列・結果の説明を英語で書きます。対象の表の列は `Requirement items to verify`・`Test code location`・`Supporting specs`・`Display name` の名前でも読みます。片方の言語で作った文書を、もう片方の設定で作り直せます。手で書いた章と表は訳さず、そのまま引き継ぎます。
 
 検査の種別は次のとおりです。生成した文書のサマリにも、該当するテストと要求項目を示します。
 
