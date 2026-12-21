@@ -26,6 +26,8 @@ Data Migration Design Documentation Rules
 
 `mip-index` の対象・成功条件・停止許容時間を受ける。個別設計は `dmd-<term>`、リハーサル・証跡設計は `mtp-*`、当日手順は `cop-*` が担う。
 
+小さな移行では、本書を作らずに `dmd-<term>` だけで済ませられる。条件は [[specdojo:mip-index-rulebook|移行計画 作成ルール]] の「下流の成果物を作らない移行」に従う。
+
 ## 3. ファイル命名・ID規則
 
 命名と配置は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] に従う。
