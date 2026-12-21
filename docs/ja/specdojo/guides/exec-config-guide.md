@@ -450,7 +450,16 @@ pipeline:
   commit_hook_skips:
     - { hook: typecheck, covered_by: [typecheck] }
     - { hook: test, covered_by: [test-unit, test-integration] }
+    - { hook: test, covered_by: ["cli:test-unit", "cli:test-integration"] }
 ```
+
+どのリポジトリの hook を外すかは、`covered_by` のラベルで決まります。
+
+- `<id>` だけを並べた要素は project のリポジトリへの commit に、`<repo>:<id>` だけを並べた要素はそのプロダクトリポジトリへの commit に効きます。`cli:test-unit` の結果でほかのリポジトリの hook は外れません。
+- 複数のリポジトリのラベルを混ぜた要素は、どの commit でも hook を外しません。同じ名前の hook を複数のリポジトリで外すときは、上の例のようにリポジトリごとに要素を分けます。
+- プロダクトリポジトリの commit では、親検証を始めたときと commit するときの内容（`HEAD` と未 commit の変更）が同じときだけ外します。再開で統合先を取り込んだ後など、内容が変わっていれば hook を流します。
+
+外した hook は `commit hooks skipped (covered by passed parent validations): ...`、内容が変わったため外さなかった hook は `commit hooks kept (...)` としてログに出ます。プロダクトリポジトリの行は `<repo>:` で始まります。
 
 `pipeline.post_integration` は、worktree 実行の統合の commit の後に親 runner が流す処理を `{ id, paths }` で指定します。ID は固定の許可リストで、現在は `build-dist`（`npm run build`）だけです。未知の ID、`paths` の欠落・空・空文字、`command` / `args` / `repo` などの余分な項目、ID の重複は設定の読み込みで拒否します。処理は統合の commit の差分が `paths` に当たるときだけ、exec のロックを持ったまま流すため、同時に流れる run の統合と重なりません。失敗しても統合は戻さず、`dist/.specdojo-build-failed` を置いて次の `exec` を dist-freshness の判定で止めます。結果は run の記録の `post-integration.log` に `passed` / `failed` / `skipped`（`paths` に当たらない）として残ります。
 

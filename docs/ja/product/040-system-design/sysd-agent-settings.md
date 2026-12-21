@@ -51,14 +51,16 @@ agent起動時は親プロセスの`GIT_DIR`、`GIT_WORK_TREE`その他のreposi
 
 pipeline の 1 段（worktree の準備、executor、親の検証、reporter、統合）のうち、結果を変えずに省ける処理を次のように省く（PJR-T01P）。どれも設定が無ければ従来どおり動く。
 
-| 処理            | 省き方                                                                                                                                   | 省かない条件                                                                            |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| 親の検証        | `pipeline.parent_validations` の要素に `paths` を書いた検証は、executor が変えたファイルが合わなければ流さず `not_applicable` を記録する | `paths` が無い、変更一覧が無いか上限で切れた、統合先を取り込んだ後の再検証              |
-| 統合の commit   | `pipeline.commit_hook_skips` の hook を、`covered_by` の親の検証がすべて `passed` のときだけ `LEFTHOOK_EXCLUDE` で外す                   | 親の検証が `not_applicable`・失敗・未記録、手動の commit、プロダクトリポジトリの commit |
-| reporter        | `pipeline.mechanical_result` が `true` のとき、edit result を executor の報告と証跡から runner が作る                                    | review、完了でない結果、`final_message` が空、描画の失敗                                |
-| worktree の準備 | `npm ci` を `--prefer-offline --no-audit --no-fund` で流す                                                                               | なし（lock が同じなら入る依存は同じ）                                                   |
+| 処理            | 省き方                                                                                                                                   | 省かない条件                                                                                                                          |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 親の検証        | `pipeline.parent_validations` の要素に `paths` を書いた検証は、executor が変えたファイルが合わなければ流さず `not_applicable` を記録する | `paths` が無い、変更一覧が無いか上限で切れた、統合先を取り込んだ後の再検証                                                            |
+| 統合の commit   | `pipeline.commit_hook_skips` の hook を、`covered_by` の親の検証がすべて `passed` のときだけ `LEFTHOOK_EXCLUDE` で外す                   | 親の検証が `not_applicable`・失敗・未記録、手動の commit、別のリポジトリの検証、検証の後に内容が変わったプロダクトリポジトリの commit |
+| reporter        | `pipeline.mechanical_result` が `true` のとき、edit result を executor の報告と証跡から runner が作る                                    | review、完了でない結果、`final_message` が空、描画の失敗                                                                              |
+| worktree の準備 | `npm ci` を `--prefer-offline --no-audit --no-fund` で流す                                                                               | なし（lock が同じなら入る依存は同じ）                                                                                                 |
 
 統合の commit で hook を外してよいのは、親の検証が同じ worktree の同じ変更に対して同じ検査を流し、その結果が evidence に `source: runner`・`passed` として残っているからである。親の検証の後に変わるのは、reporter・runner が書く result・個票・event と、hook（`stage_fixed`）による整形だけで、型や振る舞いは変わらない。根拠の evidence は run の pipeline state の executor の `artifact_ref` から読み、読めない場合は hook を外さない。整形の hook はファイルを書き換えるため外さない。人が手で commit するときの hook は変えない。
+
+プロダクトリポジトリの commit でも同じ設定を使い、`covered_by` のラベルのリポジトリと commit 先が一致する要素だけを効かせる（PJR-C7XK）。プロダクトには runner が書く記録が入らないため、内容が変わらないことを厳密に確かめる。runner は親の検証を始める前に、worktree の内容（`HEAD` の tree と未 commit のファイル）の指紋を、プロダクトの検証の `content_fingerprint` として evidence に記録し、commit の直前に計算し直して一致したときだけ hook を外す。統合の段の再試行で統合先を取り込んだ場合や、指紋の無い古い evidence では外さない。
 
 reporter なしで作る result の項目は次のとおりで、要約や判断が要る review の verdict、block の説明は従来どおり reporter が書く。pipeline state の reporter の actor には、register の遷移と再開で実行者として使うため割り当てた reporter を記録し、runner が書いたことは result の「進め方」とログに残す。
 

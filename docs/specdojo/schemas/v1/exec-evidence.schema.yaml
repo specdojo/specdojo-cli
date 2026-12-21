@@ -162,6 +162,14 @@ properties:
               items:
                 type: string
                 minLength: 1
+        content_fingerprint:
+          type: string
+          pattern: "^[a-f0-9]{64}$"
+          description: >
+            Recorded by the runner for a validation of a product repository: fingerprint of the
+            worktree content (tree at HEAD and uncommitted files) when the validations started. The
+            integration commit skips the hooks in `pipeline.commit_hook_skips` only while the
+            content is the same.
       allOf:
         - if:
             required: [source]

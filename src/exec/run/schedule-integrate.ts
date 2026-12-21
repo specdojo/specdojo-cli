@@ -1,6 +1,6 @@
 import { relative, sep } from "node:path";
 import { type ExecDefaultsConfig } from "../agent-config.js";
-import { integrationCommitSkipHooks } from "../commit-hook-skips.js";
+import { integrationCommitSkipHooks, productCommitHooks } from "../commit-hook-skips.js";
 import { integratedCommitRange, runPostIntegration } from "../post-integration.js";
 import { integratedRepoNames, type PipelineState } from "../pipeline-state.js";
 import {
@@ -143,6 +143,13 @@ export async function commitTaskWorktrees(params: {
       scopeLogPath: integrateLogPath(pipelineStatePath),
       failureLogPath: integrateLogPath(pipelineStatePath),
       resultPath: worktreeResultPath,
+      resolveHooks: (product) =>
+        productCommitHooks({
+          pipeline: execDefaults.pipeline,
+          worktreePath: prepared.worktree.path,
+          pipelineStatePath,
+          product,
+        }),
     });
     const productRootNewFiles = productOutcomes.flatMap((outcome) =>
       outcome.rootNewFiles.map((path) => `${outcome.repo}:${path}`),
