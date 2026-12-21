@@ -16,9 +16,9 @@ SpecDojo CLI と GitHub Copilot CLI / Copilot cloud agent を組み合わせて�
 
 共通の責務分担、実行フロー、割り当て、失敗処理、worktree は [エージェント共通設定](sysd-agent-settings.md) に従う。本書では GitHub Copilot 固有の設定だけを定義する。
 
-GitHub Copilot は GitHub アカウント、Copilot CLI、GitHub.com の cloud agent、Copilot code review、リポジトリ custom instructions を組み合わせて利用できる。SpecDojo の自動実行では Copilot CLI の非対話実行を使用し、GitHub.com 上の cloud agent / code review でも同じリポジトリ指示を参照できるようにする。
+GitHub Copilot は GitHub アカウント、Copilot CLI、GitHub.com の cloud agent、Copilot code review、リポジトリ custom instructions を組み合わせて利用できる。SpecDojo の自動実行では Copilot CLI の非対話実行を使用し、GitHub.com 上の cloud agent / code review でも同じリポジトリ指示を参照できるようにする。exec で使うのは、Web 検索が要らず、モデルの選択を Copilot に任せてよいタスクとする。Web 検索やモデルの指定が要るタスクは [Claude Code](sysd-claude-agent-settings.md) や [Codex](sysd-codex-agent-settings.md) を、入力を外部へ送れない作業は [OpenCode](sysd-opencode-agent-settings.md) のローカルモデルを使う。
 
-- **非対話実行は `copilot -p`**: TUI を起動せず、タスクプロンプトを渡して応答後に終了する。`-p` は引数必須のため、標準入力の plan は `-p "$(cat)"` で受ける。`--no-ask-user` を指定し、追加質問を待たずに自動実行する。
+- **非対話実行は `copilot -p`**: TUI を起動せず、タスクプロンプトを渡して応答後に終了する。`--no-ask-user` を指定し、追加質問を待たずに自動実行する。
 - **モデルは自動選択に任せる**: 無人実行の command template は `--model auto` とし、member に `model` を持たせない。
 - **usage と quota は分けて扱う**: JSONL、`/usage`、OTel で usage / cost / AIU は観測できるが、premium request の残量や reset 時刻を共通 API として前提にしない。
 - **リポジトリ共通指示は `.github/copilot-instructions.md`**: Copilot Chat、Copilot CLI、cloud agent、code review が共有するプロジェクト概要、検証コマンド、安全規則を定義する。
@@ -36,7 +36,7 @@ GitHub Copilot は GitHub アカウント、Copilot CLI、GitHub.com の cloud a
 ```text
 specdojo exec run
    -> providers.copilot の command template から解決した copilot -p "$(cat)" ... を起動
-   -> plan を標準入力で渡す（-p は引数必須のため "$(cat)" で受ける）
+   -> plan を標準入力で渡す
    -> executor が成果物を編集・検証する（review は読み取りと検証だけ）
    -> 親 runner の検証後、reporter が構造化結果を返し、runner が result へ反映する
 ```
@@ -246,7 +246,7 @@ specdojo exec run --executor-by copilot-executor --reporter-by copilot-reporter 
 
 Copilot CLI には `/usage` と OpenTelemetry monitoring があり、token usage、cost、AIU、session shutdown 時の集計値を観測できる。これらは実績値の可観測性として扱い、残り quota や premium request 残数の真値とは分離する。
 
-`specdojo exec run` との統合では、plan は標準入力で渡され、引数必須の `-p` は `"$(cat)"` で受ける。plan 全体が引用済みの単一引数になるため、YAML frontmatter の `---` がコマンドラインオプションとして誤認されない。
+「起動コマンドの設計」の渡し方では plan 全体が引用済みの単一引数になるため、YAML frontmatter の `---` がコマンドラインオプションとして誤認されない。
 
 非対話実行では新しい承認要求や質問に応答できない。必要な操作が許可範囲を超える場合は、許可を広げて再実行せず非0で終了し、runner に block 判断を戻す。
 
@@ -270,6 +270,12 @@ worktree のライフサイクル、配置、ブランチ名、イベントフ�
 | 無効化           | `tests/src/exec/agent-config-command.test.ts`。`disabled` の member を名前指定でも候補切り替えでも起動しない |
 | 段の指定         | `tests/src/exec/run/resolve-command.test.ts`。`--by` での段の取り違えを拒む                                  |
 | 配布             | `tests/src/shared/provider-scaffold.test.ts`。スニペットと orchestrator を配置し、既存ファイルを上書きしない |
-| 有効化の前の確認 | `specdojo exec run --task <task-id> --dry-run` で起動引数を確かめ、最初のタスクで権限のログを確認する        |
+| 有効化の前の確認 | 次の手順。`disabled: true` のままでは dry-run もコマンドの解決で止まり、起動引数を確かめられない             |
+
+有効化は次の順で確かめ、期待結果を満たさなければ `disabled: true` に戻す。
+
+1. feature ブランチの `.specdojo/agent-members.yaml` で、使う executor と reporter の `disabled` を外す。
+2. `specdojo exec run --executor-by copilot-executor --reporter-by copilot-reporter --task <task-id> --dry-run` を流す。両段の起動引数が `.specdojo/exec-defaults.yaml` の `--allow-tool` / `--deny-tool` と一致し、`--allow-all` 系と `--allow-url` がなければ合格とする。
+3. 影響の小さい 1 タスクを `--worktree` で実行する。許可していない操作が実行されたログがなく、runner の保護設定・Git 状態の検査を通り、親検証・reporter・統合まで進めば合格とする。
 
 全体の所在は [[sysd-index|システム設計索引]]、失敗と再開の順序は [[sysd-critical-flows|システム設計重要フロー]]、CLI の更新は [[opr-agent-cli-update|外部エージェントCLI更新]] を参照する。

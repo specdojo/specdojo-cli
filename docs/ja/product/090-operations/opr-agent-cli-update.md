@@ -36,8 +36,20 @@ devcontainer内のClaude Code、Codex、GitHub Copilot CLI、Antigravity CLI、O
 更新後に起動できない場合は、新規agent実行を停止し、「実行中devcontainerの更新」の表で導入元を確認する。実行中の会話やtaskを更新途中から再開しない。
 
 - 1つのCLIだけが起動しない: 導入元の手段で入れ直す。
-- 最新版そのものの不具合: 作成時の導入は最新版を取るため、コンテナ再作成では前の版へ戻らない。記録した更新前の版を導入元の手段で指定して入れ直し、直るまで再作成しない。
+- 最新版そのものの不具合: 作成時の導入は最新版を取るため、コンテナ再作成では前の版へ戻らない。次の表で、記録した更新前の版を指定して入れ直し、直るまで再作成しない。
 - Copilot CLIのFeature更新で壊れた: `devcontainer-lock.json`の差分を取り消して再作成する。
+
+`<version>`は、実施記録の更新前の版（例: `1.2.3`）に置き換える。
+
+| CLI                | 前の版へ戻す操作                                                                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code        | `curl -fsSL https://claude.ai/install.sh \| bash -s <version>`                                                                                                            |
+| Codex              | `curl -fsSL https://chatgpt.com/codex/install.sh \| CODEX_NON_INTERACTIVE=1 sh -s -- --release <version>`。npmで入れた場合は`sudo npm install -g @openai/codex@<version>` |
+| GitHub Copilot CLI | `curl -fsSL https://gh.io/copilot-install \| sudo VERSION="v<version>" bash`                                                                                              |
+| Antigravity CLI    | 公式インストーラーに版の指定がなく、戻せない（2026-12-22確認）。修正版が出るまで、ほかのproviderのagentを使う                                                             |
+| OpenCode           | `sudo npm install -g opencode-ai@<version>`                                                                                                                               |
+
+戻した後は「実行中devcontainerの更新」の「版の確認」で、指定した版が表示され起動できることを確かめる。Claude Codeは起動時に自動更新するため、直るまで環境変数`DISABLE_AUTOUPDATER=1`を付けて起動する。
 
 ## 5. アラート対応手順（確認→暫定対応→恒久対応）
 
