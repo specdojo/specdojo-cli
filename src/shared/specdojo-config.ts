@@ -347,8 +347,10 @@ export function getKataLocale(config: SpecDojoConfig | null): KataLocale {
   return config?.kata_locale ?? DEFAULT_KATA_LOCALE;
 }
 
+/** `readConfigUnvalidated` で読んだ設定も受けるため、知らない言語は既定の言語とみなす。 */
 export function getOutputLocale(config: SpecDojoConfig | null): OutputLocale {
-  return config?.output_locale ?? DEFAULT_OUTPUT_LOCALE;
+  const locale: unknown = config?.output_locale;
+  return isOutputLocale(locale) ? locale : DEFAULT_OUTPUT_LOCALE;
 }
 
 export function isSpecdojoSourceRepository(rootDir: string = specdojoRootDir()): boolean {

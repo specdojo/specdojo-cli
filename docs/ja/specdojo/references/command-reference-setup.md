@@ -408,7 +408,7 @@ npx specdojo notice apply --project prj-0001 --commit
 - お知らせの定義は、ID・題・対象の版の範囲（`versions.min` 以上、`versions.below` 未満）・当てはまるかの判定（`applies_when`）・すること（`steps`）・完了の確かめ方（`verification`）・起票する todo の題と完了条件の雛形（`todo`）からなります。
 - 判定は宣言的な条件だけで書きます。`path_exists`・`path_missing`・`dir_has_files`（下のどこかにファイルが 1 つ以上ある）・`dir_has_direct_files`（直下にファイルがある）・`files_match`（名前の形に合うファイルがある。区切りごとの `*`・`?`・`[...]` と、任意の深さの `**`）・`files_contain`（`glob` に合うファイルの内容を `pattern` の JavaScript 正規表現（`u` フラグ）で判定。symlink・`node_modules`・`.git`・`secrets/`・`.env`・`.env.*` は除外）・`config_key_present`・`config_key_missing`（設定の project の項目）を `all` か `any` で組みます。パスでは `{base_path}`・`{execution_path}`・`{project_register_path}`・`{project_id}` を project の値へ置き換えます。リポジトリの外を指すパスと symlink は辿りません。任意のコマンドを流す判定はありません。
 - 起票した個票の「入力」に `` `notice:<id>` `` の印を残します。この印が登録簿の個票（同期を使う project ではローカルの同期ブランチと、`git fetch` で取り込んだその追跡ブランチの登録簿も）にあるお知らせは、起票済みとして示さず、2 回は起票しません。判定に当てはまらなくなった（移行を終えた）お知らせも示しません。
-- 起票は `register add --batch` の 1 回の記帳で行い、概要・完了条件（`todo.done_criteria` と `verification`）・作業内容の表（`steps`）を埋めます。
+- 起票は `register add --batch` の 1 回の記帳で行い、概要・完了条件（`todo.done_criteria` と `verification`）・作業内容の表（`steps`）を埋めます。CLI が付ける文と表の列は、設定の `output_locale` で選んだ言語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。お知らせの本文は訳しません。
 - 設定が読み込みで止まるとき（0.19.0 で廃止した `register_sync` が残っているなど）も、`notice list` と `doctor` は検証前の設定でお知らせを判定して示し、続けて読み込みのエラー（原因と直し方）を出して終了コード 1 で終わります。`notice apply` は設定を読めないと起票できないため、先に設定を直します。
 
 - `before_update: true` のお知らせは、`update` が新しい版を入れる前にも評価します（本書の「入れる前の移行の確かめ」）。

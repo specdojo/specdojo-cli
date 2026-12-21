@@ -6,6 +6,8 @@ import { gitEnvironment } from "../shared/git-environment.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
 import { repoResolverContextForProject, resolveCatalogFilePath } from "../shared/repo-resolver.js";
 import { fileURLToPath } from "node:url";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { reviewTranslator } from "./messages/index.js";
 import type { GradeResult } from "../shared/grade-result.js";
 import {
   gradeContentHash,
@@ -72,9 +74,11 @@ export function reviewGradeFreshness(opts: {
   subjectPath: string;
   projectId: string;
   rootDir: string;
+  locale?: OutputLocale;
 }): ReviewGradeFreshness {
   const { subjectPath, projectId, rootDir } = opts;
-  if (!subjectPath) return { state: "unresolved", reason: "評価対象のパスを解決できない" };
+  const t = reviewTranslator(opts.locale);
+  if (!subjectPath) return { state: "unresolved", reason: t("grade.unresolvedPath") };
   // 宣言したリポジトリの評価対象（`<repo>:<path>`）はそのリポジトリの中で読み、評価結果は
   // プロジェクト側の保存先から引く（PJR-WAXV）。
   let absolute: string;
@@ -86,7 +90,7 @@ export function reviewGradeFreshness(opts: {
     return { state: "unresolved", reason: errorMessage(error) };
   }
   if (!existsSync(absolute)) {
-    return { state: "unresolved", reason: `評価対象が存在しない: ${subjectPath}` };
+    return { state: "unresolved", reason: t("grade.missingSubject", { path: subjectPath }) };
   }
   let sidecarPath: string;
   let content: string;
@@ -116,14 +120,17 @@ export function reviewGradeFreshness(opts: {
 export function decideReviewGradeAction(opts: {
   freshness: ReviewGradeFreshness;
   dryRun: boolean;
+  locale?: OutputLocale;
 }): ReviewGradeAction {
   const { freshness, dryRun } = opts;
   if (freshness.state === "fresh") return { run: false, outcome: { action: "skipped" } };
   if (freshness.state === "unresolved") {
     return { run: false, outcome: { action: "not-run", detail: freshness.reason } };
   }
-  if (dryRun)
-    return { run: false, outcome: { action: "not-run", detail: "dry-run のため実行しない" } };
+  if (dryRun) {
+    const detail = reviewTranslator(opts.locale)("grade.dryRun");
+    return { run: false, outcome: { action: "not-run", detail } };
+  }
   return { run: true };
 }
 
@@ -218,11 +225,14 @@ export async function ensureReviewGrade(opts: {
   by?: string;
   execDefaultsPath?: string;
   maxAttempts?: number;
+  /** Language of the reasons shown on the screen when the grade does not run. */
+  locale?: OutputLocale;
 }): Promise<ReviewGradeOutcome> {
   const freshness = reviewGradeFreshness({
     subjectPath: opts.subjectPath,
     projectId: opts.projectId,
     rootDir: opts.repoRoot,
+    locale: opts.locale,
   });
   const decision = decideReviewGradeAction({
     freshness:
@@ -230,6 +240,7 @@ export async function ensureReviewGrade(opts: {
         ? { ...freshness, state: "stale" }
         : freshness,
     dryRun: opts.dryRun,
+    locale: opts.locale,
   });
   if (!decision.run) return decision.outcome;
 
@@ -286,6 +297,7 @@ async function invokeReviewGrade(
   }
 }
 
+// i18n-exempt: review plan の本文に入る、agent への指示の文。
 function outcomeLine(outcome: ReviewGradeOutcome | undefined): string | undefined {
   if (!outcome) return undefined;
   switch (outcome.action) {
@@ -300,6 +312,7 @@ function outcomeLine(outcome: ReviewGradeOutcome | undefined): string | undefine
   }
 }
 
+// i18n-exempt: review plan の本文に入る、agent への指示の文。
 function freshnessLine(freshness: ReviewGradeFreshness): string {
   switch (freshness.state) {
     case "fresh":
@@ -319,6 +332,7 @@ function inlineText(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
+// i18n-exempt: review plan の本文に入る、agent への指示の文。
 function gradeResultLines(result: GradeResult): string[] {
   const counts = result.finding_counts;
   const lines = [
@@ -356,6 +370,7 @@ function gradeResultLines(result: GradeResult): string[] {
  * Render the grade result presented in a review plan. The wording states facts that grade has
  * already settled; it does not ask the reviewer to re-evaluate viewpoints or to raise findings
  * again. Every viewpoint in the result is listed regardless of its evaluation class.
+ * i18n-exempt: review plan の本文に入る、agent への指示の文。
  */
 export function renderReviewGradeSummary(
   freshness: ReviewGradeFreshness,

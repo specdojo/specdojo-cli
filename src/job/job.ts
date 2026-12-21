@@ -440,6 +440,7 @@ export async function generateJobPlan(
     _JOB_NAME_: definition.name,
     _RUN_ID_: record.run_id,
     _SCHEDULED_AT_: record.scheduled_at,
+    // i18n-exempt: Job の plan の本文に入る、agent への指示の文。
     _JOB_DESCRIPTION_:
       commandTask?.analysis?.description ??
       (commandTask
@@ -447,6 +448,7 @@ export async function generateJobPlan(
         : isJobAgentTask(record.task)
           ? record.task.description
           : ""),
+    // i18n-exempt: Job の plan の本文に入る、agent への指示の文。
     _JOB_EXECUTION_: commandTask
       ? [
           "### 3.1. 決定論的コマンド",
@@ -491,6 +493,7 @@ function jobReviewPlanFrontmatter(
     "type: exec-plan",
     "rulebook: none",
     `task_id: ${record.run_id}-review`,
+    // i18n-exempt: agent に渡す review plan の名前。
     `name: ${JSON.stringify(`${definition.name} の実行結果レビュー`)}`,
     "mode: review",
     "status: ready",
@@ -526,6 +529,7 @@ export async function generateJobReviewPlan(
     _BASE_COMMIT_: opts.baseCommit,
     _OUTPUT_COMMIT_: opts.outputCommit,
     _JOB_DESCRIPTION_: definition.description ?? "-",
+    // i18n-exempt: Job の review plan の本文に入る、agent への指示の文。
     _ANALYSIS_DESCRIPTION_: isJobCommandTask(record.task)
       ? (record.task.analysis?.description ?? "コマンドの終了結果と出力を確認する。")
       : record.task.description,

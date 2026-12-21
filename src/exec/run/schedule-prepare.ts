@@ -8,6 +8,7 @@ import {
   reviewGradeFreshness,
   type ReviewGradeOutcome,
 } from "../../review/grade.js";
+import { reviewTranslator } from "../../review/messages/index.js";
 import { findDeliverableInfo, reviewGradeSummaryText } from "../plans-core.js";
 import {
   enforceKataReviewVerdict,
@@ -15,6 +16,8 @@ import {
   scheduleKataReviewSubjects,
 } from "../review-kata.js";
 import {
+  getOutputLocale,
+  loadConfig,
   type AgentProvider,
   type MemberRoster,
   type ProjectMember,
@@ -177,6 +180,7 @@ export async function gradeBeforeReviewPlan(params: {
 }): Promise<ReviewGradeOutcome | undefined> {
   const { task, projectId } = params;
   if ((task.mode ?? "edit") !== "review" || !projectId) return undefined;
+  const locale = getOutputLocale(loadConfig(params.repoRoot).config);
   const subject = reviewGradeSubject(params.catalogPath ?? "", task, projectId);
   if (!subject) {
     process.stdout.write("  [grade] skipped: grade subject is not resolvable\n");
@@ -193,8 +197,9 @@ export async function gradeBeforeReviewPlan(params: {
         dryRun: params.dryRun,
         by: params.by,
         execDefaultsPath: params.execDefaultsPath,
+        locale,
       })
-    : { action: "not-run", detail: "評価対象のパスを解決できない" };
+    : { action: "not-run", detail: reviewTranslator(locale)("grade.unresolvedPath") };
   const deliverable =
     task.local_id && params.catalogPath
       ? findDeliverableInfo(params.catalogPath, task.local_id)
@@ -211,6 +216,7 @@ export async function gradeBeforeReviewPlan(params: {
       dryRun: params.dryRun,
       by: params.by,
       execDefaultsPath: params.execDefaultsPath,
+      locale,
     });
     if (kataOutcome.action === "failed" || kataOutcome.action === "not-run") {
       process.stdout.write(`  [grade] ${kata.label}: ${kataOutcome.detail}\n`);

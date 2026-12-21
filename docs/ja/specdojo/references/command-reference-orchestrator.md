@@ -337,6 +337,7 @@ items:
 - 次の案は、何も書かずに理由をまとめて出して終了コード 1 で拒否します: collect に無い項目、`open` でない項目、依存が止めている項目、todo・issue でない項目、同じ項目の重複、項目が 0 件または上限を超える案、実在しない日付、同じ日付の計画（`open` か `decided`）がすでにある場合。
 - 計画の上限は統括の設定 `coordinator.limits.daily_autopilot`（既定 10）です。project ごとの同時件数では数えず、夜間実行の並列数（`--parallel`）に任せます。
 - `--dry-run` は検査を行い、起票する内容を出力して、何も書きません。
+- 設定の `output_locale` を `en` にすると、題は `Execution plan for <YYYY-MM-DD>`、表の列は `Order`・`ref`・`repository`・`Reason`・`Difficulty` になり、「入力」の文も英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。個票の章の見出しは日本語の雛形のままです。`draft`・`approve`・`grant`・`register update --approval-ref` は、設定によらずどちらの言語の計画も読み、要約値は表の言語では変わりません。
 
 `approve` の振る舞いは次のとおりです。
 
@@ -382,7 +383,7 @@ specdojo coordinator dashboard --project prj-0000 --today 2026-12-14 --format js
 | `--format <table\|json>` | 出力の形。`table` は Markdown の表（既定）、`json` は同じ数え方の構造化値 |
 
 - 行は `manages` の値（`label`）ごとです。同じ ID の project が別のリポジトリにあっても、`repository` を変えた別の行になります。
-- 列は、`open`・`in-progress`・`waiting`・`review` の件数、期限（`due_on`）が基準日より前の項目（期限超過）、依存で止まっている項目、autopilot が `approved` の項目、受信箱に載っている未仕分けの件数です。項目の列は件数と ref を併記します。
+- 列は、`open`・`in-progress`・`waiting`・`review` の件数、期限（`due_on`）が基準日より前の項目（期限超過）、依存で止まっている項目、autopilot が `approved` の項目、受信箱に載っている未仕分けの件数です。項目の列は件数と ref を併記します。表の見出しと列は、設定の `output_locale` で選んだ言語で書きます。`json` はどの設定でも同じです。
 - 読めない project は理由を行に出し、標準エラー出力にも警告を出します。終了コードは `collect` と同じで、すべて読めたときは 0、読めない project があったときは 2、誤りは 1 です。
 
 ## 3. git
