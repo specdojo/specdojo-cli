@@ -297,6 +297,7 @@ export function resolveRegisterDeliverableTarget(
         local_id: opts.targetId.split(":").pop()!,
         name: opts.targetId,
         kind: "work",
+        // i18n-exempt: exec plan に載る、agent への指示の文（PJR-BRCG）。
         overview: "個票の概要・完了条件を参照する。",
         path,
         rulebook,

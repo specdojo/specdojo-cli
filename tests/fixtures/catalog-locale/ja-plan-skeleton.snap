@@ -1,0 +1,36 @@
+$ catalog plan scaffold --domain data-flow
+WARN:  domain 'data-flow' already has a catalog: docs/ja/projects/prj-0001/catalog/dct-data-flow.yaml. Treat it as a baseline and review the diff before regenerating.
+WARN:  dct-plan-data-flow.yaml: blocking open question (data-flow): domain 'data-flow' の成果物インスタンスを判定する. Catalog generation stops until it is answered.
+WARN:  dct-plan-data-flow.yaml: no deliverables planned yet (skeleton state).
+WARN:  dct-plan-data-flow.yaml: overall confidence is low; review the plan before generation.
+Created: <root>/docs/ja/projects/prj-0001/catalog/plans/dct-plan-data-flow.yaml
+exit 0
+
+id: prj-0001:dct-plan-data-flow
+type: project
+status: draft
+title: 成果物カタログ判定計画（data-flow）
+rulebook: none
+schema_version: 1
+project_id: prj-0001
+domain: data-flow
+template:
+  id: specdojo:dct-data-flow-template
+  path: docs/ja/specdojo/templates/dct-data-flow-template.yaml
+inputs:
+  - kind: data-flow
+    path: docs/work/cdfd-cart.md
+  - kind: existing-catalog
+    id: prj-0001:dct-data-flow
+    path: docs/ja/projects/prj-0001/catalog/dct-data-flow.yaml
+    note: 既存カタログ。既存 local_id を落とす場合は exclusions に理由を残す
+iteration_pattern: pattern-a
+deliverables: []
+exclusions: []
+open_questions:
+  - topic: data-flow
+    question: domain 'data-flow' の成果物インスタンスを判定する
+    blocking: true
+    reason: agent 判定が未実施のため、成果物インスタンスが未確定
+    next_action: specdojo catalog plan prompt --domain data-flow の指示で agent 判定を行う
+confidence: low

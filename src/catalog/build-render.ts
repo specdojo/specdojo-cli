@@ -3,6 +3,8 @@ import { resolveBasePath } from "./paths.js";
 import { catalogRenderText } from "../docs/catalog-text.js";
 import { buildSpecdojoFrontmatter } from "../docs/frontmatter-namespace.js";
 import { docsTranslator } from "../docs/messages/index.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
+import { catalogTranslator } from "./messages/index.js";
 import {
   isRecord,
   isDctTemplateCatalog,
@@ -28,19 +30,21 @@ function buildFrontmatter(doc: DctDoc): string[] {
   return buildSpecdojoFrontmatter(inner).split("\n");
 }
 
-export function buildMarkdown(doc: DctDoc): string {
+export function buildMarkdown(doc: DctDoc, locale: OutputLocale = DEFAULT_OUTPUT_LOCALE): string {
+  const t = catalogTranslator(locale);
   const lines: string[] = [];
 
   lines.push(...buildFrontmatter(doc));
   lines.push("");
-  lines.push(`# 成果物カタログ: ${doc.domain}`);
+  lines.push(`# ${t("document.title", { domain: doc.domain })}`);
   lines.push("");
   lines.push(`- project-id: \`${doc.project_id}\``);
-  lines.push(`- ドメイン: \`${doc.domain}\``);
+  lines.push(`- ${t("document.domain", { domain: doc.domain })}`);
 
   const topBase = resolveBasePath("", doc.base_path);
-  // catalog build の見出しは日本語の固定の文のままなので、表も日本語にそろえる。
-  lines.push(...renderSections(doc.groups, topBase, 1, [], catalogRenderText(docsTranslator())));
+  lines.push(
+    ...renderSections(doc.groups, topBase, 1, [], catalogRenderText(docsTranslator(locale))),
+  );
   lines.push("");
 
   return lines.join("\n");

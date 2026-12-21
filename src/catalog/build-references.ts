@@ -10,6 +10,8 @@ import type {
   DctValidationResult,
 } from "./types.js";
 import { isDctCatalogFileName } from "./types.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
+import { catalogTranslator, type CatalogTranslator } from "./messages/index.js";
 import { readSpecdojoNamespace } from "../docs/frontmatter-namespace.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
 import { resolveRepoPathValue, type RepoResolverContext } from "../shared/repo-resolver.js";
@@ -157,6 +159,7 @@ function locateDocument(
   resolvedDocPath: string,
   rootDir: string,
   repoContext: Pick<RepoResolverContext, "repos" | "externalProjects"> | undefined,
+  t: CatalogTranslator,
 ): DocumentLocation {
   if (!isRepoQualifiedPath(resolvedDocPath)) {
     return { kind: "file", path: join(rootDir, resolvedDocPath) };
@@ -172,9 +175,7 @@ function locateDocument(
       const repoName = location.identity.kind === "repo" ? location.identity.name : resolvedDocPath;
       return {
         kind: "unresolvable",
-        reason:
-          `リポジトリ "${repoName}" が手元にありません（${location.root} に解決）。` +
-          "clone するか、SpecDojo の設定の repos の path を直してください",
+        reason: t("basedOn.missingCheckout", { repo: repoName, root: location.root }),
       };
     }
     return { kind: "file", path: location.absolutePath };
@@ -200,7 +201,9 @@ export function validateBasedOn(
   rootDir: string,
   knownIds: Set<string>,
   repoContext?: Pick<RepoResolverContext, "repos" | "externalProjects">,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): DctValidationResult {
+  const t = catalogTranslator(locale);
   const errors: string[] = [];
   const warnings: string[] = [];
 
@@ -209,18 +212,17 @@ export function validateBasedOn(
   for (const node of nodes.values()) {
     if (node.kind !== "work" || !node.resolvedDocPath) continue;
 
-    const location = locateDocument(node.resolvedDocPath, rootDir, repoContext);
+    const where = `${node.filePath}: ${node.localId}`;
+    const path = node.resolvedDocPath;
+    const location = locateDocument(path, rootDir, repoContext, t);
     if (location.kind === "unresolvable") {
-      warnings.push(
-        `${node.filePath}: ${node.localId}: based_on を検証する文書のリポジトリを解決できません (${node.resolvedDocPath}): ${location.reason}`,
-      );
+      const { reason } = location;
+      warnings.push(`${where}: ${t("basedOn.unresolvedRepository", { path, reason })}`);
       continue;
     }
     const doc = readBasedOn(location.path);
     if (doc === null) {
-      warnings.push(
-        `${node.filePath}: ${node.localId}: based_on を検証する文書が見つかりません (${node.resolvedDocPath})`,
-      );
+      warnings.push(`${where}: ${t("basedOn.documentNotFound", { path })}`);
       continue;
     }
     if (isForeignNamespaceDocument(doc.id, node.projectId)) continue;
@@ -231,21 +233,17 @@ export function validateBasedOn(
       const resolution = resolveReference(ref, node.projectId, nodes, knownIds);
 
       if (resolution.kind === "unresolved") {
-        errors.push(
-          `${node.filePath}: ${node.localId}: based_on '${ref}' を解決できません（プロジェクト内 deliverable にもグローバル ID にも一致しません）`,
-        );
+        errors.push(`${where}: ${t("basedOn.unresolved", { ref })}`);
         continue;
       }
       if (resolution.kind === "external") continue; // 他プロジェクト/グローバル参照は閉包検査の対象外
 
       if (resolution.fullId === node.fullId) {
-        errors.push(`${node.filePath}: ${node.localId}: based_on が自分自身を参照しています`);
+        errors.push(`${where}: ${t("basedOn.self")}`);
         continue;
       }
       if (!closure.has(resolution.fullId)) {
-        errors.push(
-          `${node.filePath}: ${node.localId}: based_on '${ref}' (${resolution.fullId}) が depends_on の推移閉包に含まれていません（根拠ドキュメントは先行成果物である必要があります）`,
-        );
+        errors.push(`${where}: ${t("basedOn.outsideClosure", { ref, id: resolution.fullId })}`);
       }
     }
   }

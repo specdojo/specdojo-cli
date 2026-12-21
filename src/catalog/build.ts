@@ -21,6 +21,8 @@ import {
   resolveRepoPathValue,
   type RepoResolverContext,
 } from "../shared/repo-resolver.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
+import { catalogTranslator } from "./messages/index.js";
 import { isBundledPackagePath } from "../shared/package-paths.js";
 import { symbolPathProblem, symbolProblem } from "../shared/evidence-hash.js";
 import {
@@ -527,7 +529,9 @@ function validateEvidenceRefs(
   warnings: string[],
   repoRoot: string | undefined,
   repoContext: Pick<RepoResolverContext, "repos" | "externalProjects"> | undefined,
+  locale: OutputLocale,
 ): void {
+  const t = catalogTranslator(locale);
   if (!Array.isArray(item.evidence_refs) || item.evidence_refs.length === 0) {
     errors.push(`${filePath}: ${item.local_id}: evidence_refs must be a non-empty array`);
   } else {
@@ -635,7 +639,7 @@ function validateEvidenceRefs(
         }
       } else if (evidenceAbsolute && isReExportOnlyFile(evidenceAbsolute)) {
         warnings.push(
-          `${filePath}: ${item.local_id}: evidence_refs path contains only re-exports (re-export だけ): ${evidencePath}; reference the implementation body`,
+          `${filePath}: ${item.local_id}: ${t("validate.reExportOnly", { path: evidencePath })}`,
         );
       }
       if (typeof rawRef.purpose !== "string" || rawRef.purpose.trim().length === 0) {
@@ -659,6 +663,7 @@ export function validateDctDoc(
   repoRoot?: string,
   repoContext?: Pick<RepoResolverContext, "repos" | "externalProjects">,
   viewpoints?: CatalogViewpoints,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): DctValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -775,7 +780,7 @@ export function validateDctDoc(
             }
           }
           if (item.evidence_refs !== undefined) {
-            validateEvidenceRefs(item, filePath, errors, warnings, repoRoot, repoContext);
+            validateEvidenceRefs(item, filePath, errors, warnings, repoRoot, repoContext, locale);
           }
         }
       }
@@ -979,7 +984,13 @@ function injectDctIndexSlot(content: string, tables: string): string {
   return content.replace(marker, tables);
 }
 
-export function buildDctIndexMarkdown(doc: DctIndexDoc, templateRaw: string): string {
+export function buildDctIndexMarkdown(
+  doc: DctIndexDoc,
+  templateRaw: string,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
+): string {
+  const t = catalogTranslator(locale);
+  const columns = [t("column.domain"), t("column.name"), t("column.catalog"), t("column.overview")];
   const template = flattenTemplateFrontmatter(templateRaw)
     .replaceAll("_PROJECT_ID_", doc.project_id)
     .replaceAll("_STATUS_", doc.status);
@@ -998,7 +1009,7 @@ export function buildDctIndexMarkdown(doc: DctIndexDoc, templateRaw: string): st
         heading,
         "",
         "<!-- prettier-ignore -->",
-        "| ドメイン | 名称 | 成果物カタログ | 概要 |",
+        `| ${columns.join(" | ")} |`,
         "| --- | --- | --- | --- |",
         ...rows,
         "",
@@ -1015,8 +1026,11 @@ export function buildCatalog(
   options: {
     repoRoot?: string;
     repoContext?: Pick<RepoResolverContext, "repos" | "externalProjects">;
+    /** 作る文書の固定の文と、索引の雛形の言語。 */
+    locale?: OutputLocale;
   } = {},
 ): { generated: string[]; errors: string[] } {
+  const locale = options.locale ?? DEFAULT_OUTPUT_LOCALE;
   const outputDir = join(catalogPath, "generated");
   mkdirSync(outputDir, { recursive: true });
 
@@ -1046,6 +1060,8 @@ export function buildCatalog(
       knownLocalIds,
       options.repoRoot,
       options.repoContext,
+      undefined,
+      locale,
     );
     if (!validation.ok) {
       errors.push(...validation.errors);
@@ -1064,7 +1080,7 @@ export function buildCatalog(
       continue;
     }
     try {
-      const md = buildMarkdown(catalog.doc);
+      const md = buildMarkdown(catalog.doc, locale);
       const outPath = join(outputDir, `dct-${catalog.domain}.md`);
       writeFileSync(outPath, md, "utf8");
       generated.push(outPath);
@@ -1081,12 +1097,14 @@ export function buildCatalog(
     } else {
       try {
         const index = loadDctIndex(catalogPath) as DctIndexDoc;
+        // 索引の雛形は表の見出しと言語をそろえるため、`kata_locale` ではなく出力の言語で選ぶ。
         const templatePath = resolveSpecdojoPath(
           `docs/ja/specdojo/templates/${DCT_INDEX_TEMPLATE}`,
+          { kataLocale: locale },
         );
         if (!existsSync(templatePath)) throw new Error(`Template not found: ${templatePath}`);
         const outputPath = join(outputDir, "dct-index.md");
-        const markdown = buildDctIndexMarkdown(index, readFileSync(templatePath, "utf8"));
+        const markdown = buildDctIndexMarkdown(index, readFileSync(templatePath, "utf8"), locale);
         writeFileSync(outputPath, markdown, "utf8");
         generated.push(outputPath);
       } catch (error) {

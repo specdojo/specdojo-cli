@@ -8,7 +8,9 @@ import {
   resolveSyncBranchTargets,
   type RegisterBranchTarget,
 } from "../shared/register-branch.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { loadConfig } from "../shared/specdojo-config.js";
+import { registerTranslator } from "./messages/index.js";
 import { resolveProjectIntegrationBranch } from "./cross-project.js";
 import { validateRegisterEventDocs } from "./events.js";
 import { validateRegisterItemDocs } from "./item.js";
@@ -197,22 +199,26 @@ export function checkRegisterPush(
 export function formatRegisterPushReport(
   target: Pick<RegisterBranchTarget, "registerPath" | "scope" | "branch">,
   result: { scopeViolations: readonly string[]; shapeViolations: readonly string[] },
+  locale?: OutputLocale,
 ): string {
+  const t = registerTranslator(locale);
+  const { branch } = target;
   const lines: string[] = [];
   if (result.scopeViolations.length) {
+    const scope = target.scope.map((prefix) => `${prefix}/`).join(t("push.scopeSeparator"));
     lines.push(
-      `${target.branch} の範囲の外のファイルを含む commit があります（<commit>: <path>）:`,
+      t("push.scopeHeading", { branch }),
       ...result.scopeViolations.map((violation) => `  ${violation}`),
-      `直し方: ${target.branch} には ${target.scope.map((prefix) => `${prefix}/`).join(" と ")} の配下だけを含められます。`,
-      "  該当ファイルを commit から外し（git rebase -i で分ける）、feature ブランチと PR で develop へ入れてください。",
+      t("push.scopeFix", { branch, scope }),
+      `  ${t("push.scopeFixDetail")}`,
     );
   }
   if (result.shapeViolations.length) {
     lines.push(
-      `個票とイベントの形の違反があります（${target.registerPath}/ 配下の <file>: <内容>）:`,
+      t("push.shapeHeading", { path: target.registerPath }),
       ...result.shapeViolations.map((violation) => `  ${violation}`),
-      "直し方: 個票を手で編集せず `specdojo register update|start|...` で遷移し、event を追記し直してください。",
-      "  event の欠落・不一致は、該当 PJR-ID の events/pjr-XXXX.yaml と個票の item_status をそろえます。",
+      t("push.shapeFix"),
+      `  ${t("push.shapeFixDetail")}`,
     );
   }
   return lines.join("\n");

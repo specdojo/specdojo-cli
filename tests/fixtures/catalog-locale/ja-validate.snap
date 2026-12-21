@@ -1,0 +1,15 @@
+$ catalog validate
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: base: done_criteria viewpoint not defined: vp-content
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: other: done_criteria viewpoint not defined: vp-content
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: cart: done_criteria viewpoint not defined: vp-content
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: absent: done_criteria viewpoint not defined: vp-content
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: remote: done_criteria viewpoint not defined: vp-content
+WARN:  <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: cart: evidence_refs path contains only re-exports (re-export だけ): src/index.ts; reference the implementation body
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-data-flow.yaml: cdfd-cart: done_criteria viewpoint not defined: vp-content
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: cart: based_on が自分自身を参照しています
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: cart: based_on 'other' (prj-0001:other) が depends_on の推移閉包に含まれていません（根拠ドキュメントは先行成果物である必要があります）
+ERROR: <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: cart: based_on 'unknown-doc' を解決できません（プロジェクト内 deliverable にもグローバル ID にも一致しません）
+WARN:  <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: absent: based_on を検証する文書が見つかりません (docs/work/absent.md)
+WARN:  <root>/docs/ja/projects/prj-0001/catalog/dct-cart.yaml: remote: based_on を検証する文書のリポジトリを解決できません (app:docs/remote.md): リポジトリ "app" が手元にありません（<tmp>/missing-app-checkout に解決）。clone するか、SpecDojo の設定の repos の path を直してください
+OK: dct-index.yaml
+exit 1

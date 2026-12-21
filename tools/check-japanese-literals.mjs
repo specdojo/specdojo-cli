@@ -9,12 +9,24 @@ const MODULE_PATH = fileURLToPath(import.meta.url);
 const DEFAULT_REPOSITORY_ROOT = path.resolve(path.dirname(MODULE_PATH), "..");
 
 // 文の表へ移し終えたパス（フォルダかファイル）。移し終えるたびに 1 行足す。
-export const MIGRATED_PATHS = ["src/dashboard", "src/docs", "src/test-docs", "src/trace"];
+export const MIGRATED_PATHS = [
+  "src/catalog",
+  "src/dashboard",
+  "src/docs",
+  "src/register",
+  "src/test-docs",
+  "src/trace",
+];
 
 // 対象から外すパスと理由。agent への指示の文は英語化の対象外（PJR-BRCG）で、
 // ファイルやフォルダがまるごと指示の文ならここへ書く。一部だけなら、その文か、それを含む宣言の
 // 直前のコメントに `i18n-exempt: <理由>` と書く。
-export const EXEMPT_PATHS = [];
+export const EXEMPT_PATHS = [
+  {
+    path: "src/catalog/plan-prompt.ts",
+    reason: "`catalog plan prompt` が出す、agent への指示の文だけのファイル。",
+  },
+];
 
 const JAPANESE_RE = /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/u;
 const EXEMPT_COMMENT_RE = /i18n-exempt:\s*\S/u;

@@ -1,0 +1,36 @@
+$ catalog plan scaffold --domain data-flow
+WARN:  domain 'data-flow' already has a catalog: docs/ja/projects/prj-0001/catalog/dct-data-flow.yaml. Treat it as a baseline and review the diff before regenerating.
+WARN:  dct-plan-data-flow.yaml: blocking open question (data-flow): Decide the deliverable instances of domain 'data-flow'. Catalog generation stops until it is answered.
+WARN:  dct-plan-data-flow.yaml: no deliverables planned yet (skeleton state).
+WARN:  dct-plan-data-flow.yaml: overall confidence is low; review the plan before generation.
+Created: <root>/docs/ja/projects/prj-0001/catalog/plans/dct-plan-data-flow.yaml
+exit 0
+
+id: prj-0001:dct-plan-data-flow
+type: project
+status: draft
+title: Deliverables Catalog Decision Plan (data-flow)
+rulebook: none
+schema_version: 1
+project_id: prj-0001
+domain: data-flow
+template:
+  id: specdojo:dct-data-flow-template
+  path: docs/ja/specdojo/templates/dct-data-flow-template.yaml
+inputs:
+  - kind: data-flow
+    path: docs/work/cdfd-cart.md
+  - kind: existing-catalog
+    id: prj-0001:dct-data-flow
+    path: docs/ja/projects/prj-0001/catalog/dct-data-flow.yaml
+    note: Existing catalog. When you drop an existing local_id, record the reason in exclusions
+iteration_pattern: pattern-a
+deliverables: []
+exclusions: []
+open_questions:
+  - topic: data-flow
+    question: Decide the deliverable instances of domain 'data-flow'
+    blocking: true
+    reason: The agent has not made its decision yet, so the deliverable instances are open
+    next_action: Have an agent decide by following the instructions from specdojo catalog plan prompt --domain data-flow
+confidence: low

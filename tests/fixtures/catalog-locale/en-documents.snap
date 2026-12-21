@@ -1,0 +1,105 @@
+$ catalog build
+Generated: <root>/docs/ja/projects/prj-0001/catalog/generated/dct-cart.md
+Generated: <root>/docs/ja/projects/prj-0001/catalog/generated/dct-data-flow.md
+Generated: <root>/docs/ja/projects/prj-0001/catalog/generated/dct-index.md
+exit 0
+
+===== dct-cart.md
+---
+specdojo:
+  id: prj-0001:dct-cart
+  type: project
+  status: draft
+  rulebook: specdojo:dct-rulebook
+---
+
+# Deliverables Catalog: cart
+
+- project-id: `prj-0001`
+- Domain: `cart`
+
+## 1. Group
+
+<!-- prettier-ignore -->
+| local-id | Deliverable | Kind | Based on | Overview |
+| --- | --- | --- | --- | --- |
+| `base` | Name base | work | - | About base |
+| `other` | Name other | work | - | About other |
+| `cart` | Name cart | work | `base` | About cart |
+| `absent` | Name absent | work | - | About absent |
+| `remote` | Name remote | work | - | About remote |
+
+Done criteria of **`base`**:
+
+- Covers totals
+
+Done criteria of **`other`**:
+
+- Covers totals
+
+Done criteria of **`cart`**:
+
+- Covers totals
+
+Done criteria of **`absent`**:
+
+- Covers totals
+
+Done criteria of **`remote`**:
+
+- Covers totals
+
+===== dct-data-flow.md
+---
+specdojo:
+  id: prj-0001:dct-data-flow
+  type: project
+  status: draft
+  rulebook: specdojo:dct-rulebook
+---
+
+# Deliverables Catalog: data-flow
+
+- project-id: `prj-0001`
+- Domain: `data-flow`
+
+## 1. Group
+
+<!-- prettier-ignore -->
+| local-id | Deliverable | Kind | Based on | Overview |
+| --- | --- | --- | --- | --- |
+| `cdfd-cart` | Name cdfd-cart | work | - | About cdfd-cart |
+
+Done criteria of **`cdfd-cart`**:
+
+- Covers totals
+
+===== dct-index.md
+---
+specdojo:
+  id: prj-0001:dct-index
+  type: project
+  status: draft
+  rulebook: specdojo:dct-index-rulebook
+---
+
+# Deliverables Catalog
+
+> This index is generated from `dct-index.yaml` and the `dct-*.yaml` files. Manual edits here are lost on the next `specdojo catalog build`.
+
+This is the starting point for the deliverables catalogs of each domain.
+
+## 1. Authoritative sources and references
+
+- `dct-index.yaml` is authoritative for grouping, display order, display names, and overviews. Follow [[specdojo:dct-index-rulebook|Deliverables Catalog Index Rulebook]] for writing rules.
+- `dct-<domain>.yaml` is authoritative for the definition of each deliverable. Use the list below to open the generated view of each domain.
+
+## 2. Deliverables catalogs
+
+### 2.1. Business
+
+<!-- prettier-ignore -->
+| Domain | Name | Deliverables catalog | Overview |
+| --- | --- | --- | --- |
+| `cart` | The cart | [dct-cart](./dct-cart.md) | About cart |
+| `data-flow` | The data-flow | [dct-data-flow](./dct-data-flow.md) | About data-flow |

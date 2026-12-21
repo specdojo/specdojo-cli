@@ -1,0 +1,17 @@
+$ deliverable scaffold --target prj-0001:absent
+Created: docs/work/absent.md
+exit 0
+
+---
+specdojo:
+  id: prj-0001:absent
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Name absent
+
+About absent
+
+_TODO_: 本文を記述する

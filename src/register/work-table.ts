@@ -1,4 +1,6 @@
 import { stripMarkdownCode } from "../shared/markdown-code.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { registerTranslator } from "./messages/index.js";
 import {
   TICKET_HEADING,
   WORK_TABLE_NOTE_HEADERS,
@@ -73,7 +75,8 @@ function workTableLines(content: string): string[] {
 
 // 状態が done でない行は、メモに残した理由があれば通す。理由のない行と、どの列であれ
 // `_TODO_` の目印が残る行を問題として返す。表や状態の列がない個票は検査の対象外とする。
-export function registerWorkTableIssues(content: string): string[] {
+export function registerWorkTableIssues(content: string, locale?: OutputLocale): string[] {
+  const t = registerTranslator(locale);
   const [header, separator, ...rows] = workTableLines(content).map(splitTableRow);
   if (!header || !separator || !isSeparatorRow(separator)) return [];
   const stateIndex = header.findIndex((cell) => WORK_TABLE_STATE_HEADERS.includes(cell));
@@ -89,13 +92,14 @@ export function registerWorkTableIssues(content: string): string[] {
     if (state === DONE_STATE) return [];
     const note = noteIndex >= 0 ? (cells[noteIndex] ?? "") : "";
     if (!PLACEHOLDER_CELLS.has(note)) return [];
-    return [`${label} is "${state || "-"}" without a reason in メモ`];
+    return [t("work.noReason", { row: label, state: state || "-" })];
   });
 }
 
-export function registerWorkTableIssueMessage(id: string, issues: readonly string[]): string {
-  return (
-    `the 作業内容 table of ${id} does not match the work done: ${issues.join("; ")}. ` +
-    `Set each row to done, or write why it remains in メモ.`
-  );
+export function registerWorkTableIssueMessage(
+  id: string,
+  issues: readonly string[],
+  locale?: OutputLocale,
+): string {
+  return registerTranslator(locale)("work.mismatch", { id, issues: issues.join("; ") });
 }

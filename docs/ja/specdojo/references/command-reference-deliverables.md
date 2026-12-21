@@ -41,6 +41,8 @@ CLI Command Reference: Deliverables and Planning
 | `--target-rulebook <rulebook>` | カタログにない成果物の rulebook 文書 ID（`--target` と `--target-path` と併用）    |
 | `--force`                      | 既存ファイルを上書きする                                                           |
 
+設定の `output_locale` を `en` にすると、`generated/dct-*.md` と索引の見出し・表の列・説明、`catalog` の画面の表示とエラーを英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。カタログに書いた名称や概要は訳しません。`catalog plan prompt` が出す agent への指示は、どの設定でも日本語です。
+
 ### 1.1. catalog scaffold
 
 `catalog scaffold`は、`--domain`を省略すると従来どおりすべてのDCT templateを対象にします。指定した場合は、ファイル名ではなくtemplate内の`domain`が一致するものだけを生成します。存在しないdomainを指定した場合は、部分的な生成を行わずエラーで終了します。

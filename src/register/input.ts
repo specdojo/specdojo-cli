@@ -27,6 +27,7 @@ function headingTitle(body: string, node: HeadingNode): string {
 }
 
 // 本文の見出しだけを探す。コード例・引用内の「入力」は節として扱わない。
+// i18n-exempt: 個票の「入力」の章を日本語・英語のどちらの見出しでも読み戻す正規表現。出力しない。
 function findInputSection(content: string) {
   const prefix = content.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/)?.[0] ?? "";
   const body = content.slice(prefix.length);
@@ -95,6 +96,7 @@ export function registerInputMarkdown(inputs: readonly string[]): string {
     .join("\n");
 }
 
+// i18n-exempt: 足す章の見出しは、日本語版だけを使う個票の雛形に合わせる（雛形の英語版は PJR-CYHR）。
 export function setRegisterInput(content: string, inputs: readonly string[]): string {
   const existingSection = findInputSection(content);
   const text = inputs.length > 0 ? registerInputMarkdown(inputs) : "-";
@@ -194,6 +196,7 @@ export function setRegisterInput(content: string, inputs: readonly string[]): st
   return `${prefix}${head}${inputSectionText}${updatedTail}`;
 }
 
+// i18n-exempt: exec plan に載る、agent への指示の文（PJR-BRCG）。
 export function registerInputSection(inputs: readonly string[] | undefined): string {
   return inputs?.length
     ? `## 個票の入力（前提）\n\n次の入力を作業の前提として参照する。完了条件は別節に従う。\n\n${registerInputMarkdown(inputs)}\n`

@@ -1,0 +1,417 @@
+$ register build --project prj-0001
+Generated: <root>/controls/project-register/generated/pjr-index.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-status.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-priority.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-owner.md
+Generated: <root>/controls/project-register/generated/pjr-derived-items.md
+Generated: <root>/controls/project-register/generated/pjr-dependent-items.md
+Generated: <root>/controls/project-register/generated/pjr-epic-items.md
+Generated: <root>/controls/project-register/generated/pjr-handoffs.md
+Generated: <root>/controls/project-register/generated/pjr-inbox.md
+Generated: <root>/controls/generated/pm-risk-register.md
+Generated: <root>/controls/generated/pm-issue-log.md
+Generated: <root>/controls/generated/pm-change-request-log.md
+Generated: <root>/controls/generated/pm-decision-log.md
+exit 0
+
+===== pjr-dependent-items.md
+---
+specdojo:
+  id: prj-0001:pjr-dependent-items
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# 登録項目の実行依存
+
+> このファイルは個票の `depends_on` から生成された派生ビューです。正本は個票の Frontmatter であり、このファイルは再生成可能です。
+
+## 1. 先行項目から後続項目を辿る
+
+<!-- prettier-ignore -->
+| 先行項目 | 後続項目 | 分類 | ステータス | タイトル |
+| --- | --- | --- | --- | --- |
+| [PJR-WRK1](../pjr-wrk1-topic.md) | [PJR-WRK2](../pjr-wrk2-topic.md) | todo | open | Work without a table |
+
+===== pjr-derived-items.md
+---
+specdojo:
+  id: prj-0001:pjr-derived-items
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# 登録項目の派生関係
+
+> このファイルは個票の `derived_from` から生成された派生ビューです。正本は個票の Frontmatter であり、このファイルは再生成可能です。
+
+## 1. 元の項目から派生先を辿る
+
+<!-- prettier-ignore -->
+| 元の項目 | 派生先 | 分類 | ステータス | タイトル |
+| --- | --- | --- | --- | --- |
+| [PJR-EP01](../pjr-ep01-topic.md) | [PJR-CH01](../pjr-ch01-topic.md) | todo | open | Child |
+
+===== pjr-epic-items.md
+---
+specdojo:
+  id: prj-0001:pjr-epic-items
+  type: project
+  status: draft
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# epic ごとの子項目
+
+> 個票の `derived_from` から生成した直接の子項目と現在の状態です。正本は個票の Frontmatter です。子の完了だけでは epic を自動 close しません。
+
+## 1. epic 別の一覧
+
+### 1.1. [PJR-EP01](../pjr-ep01-topic.md) Epic
+
+track: demo / ステータス: open
+
+<!-- prettier-ignore -->
+| 子項目 | 分類 | ステータス | タイトル |
+| --- | --- | --- | --- |
+| [PJR-CH01](../pjr-ch01-topic.md) | todo | open | Child |
+
+### 1.2. [PJR-EP02](../pjr-ep02-topic.md) Epic without children
+
+track: later / ステータス: open
+
+子項目なし
+
+===== pjr-handoffs.md
+---
+specdojo:
+  id: prj-0001:pjr-handoffs
+  type: project
+  status: draft
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# 引き継ぎ（handoff）の一覧
+
+> 個票の `item_type: handoff` から生成した引き継ぎの一覧です。正本は個票の Frontmatter です。受け取り待ちの handoff を読んだら、受け取った主体を `--by` にして `register close` します。
+
+## 1. 受け取り待ち
+
+<!-- prettier-ignore -->
+| ID | ステータス | タイトル | 説明 | 分類 | 優先度 | 担当 | 登録日 | 期限 | 完了日 | 結論 | 個票 | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-HND1 | open | Pending handoff | About hnd1. | handoff | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-hnd1-topic](../pjr-hnd1-topic.md) | - |
+
+## 2. 受け取り済み
+
+該当なし
+
+===== pjr-inbox.md
+---
+specdojo:
+  id: prj-0001:pjr-inbox
+  type: project
+  status: draft
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# 受信箱（よそから来た未仕分けの項目）
+
+> 別の project から起票された open の項目のうち、この project でまだ仕分けていないものの一覧です。正本は個票と event です。起票元は add event の `origin_project` と、`derived_from` が指す別の project の項目から求めます。`register triage` で仕分けを記録すると一覧から外れます。
+
+## 1. 未仕分け
+
+<!-- prettier-ignore -->
+| ID | 起票元 | 分類 | 優先度 | 担当 | 登録日 | タイトル |
+| --- | --- | --- | --- | --- | --- | --- |
+| [PJR-FRN1](../pjr-frn1-topic.md) | prj-0002 | todo | medium | DEV | 2026-09-01 | From another project |
+
+===== pjr-index.md
+---
+specdojo:
+  id: prj-0001:pjr-index
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+---
+
+# プロジェクト登録簿
+
+Project Register
+
+> このファイルは各 `pjr-XXXX-<topic>.md`（個票）から生成された一覧ビューです。正本は個票の Frontmatter であり、このファイルを手編集しても次回の `specdojo register build` で失われます。
+
+この文書は、prj-0001 プロジェクトのプロジェクト登録簿です。
+
+プロジェクト進行中に発生する TODO、要確認事項、リスク、課題、変更要求、決定事項、備忘などの管理対象を一覧化します。
+
+記載ルール、項目定義、type / status / priority の定義は [[specdojo:pjr-rulebook]] に従います。
+登録の判断、状態遷移、個票の作成などの使い方は [[specdojo:register-operation-guide]] を参照します。
+
+## 1. 登録項目一覧
+
+<!-- prettier-ignore -->
+| ID | ステータス | タイトル | 説明 | 分類 | 優先度 | 担当 | 登録日 | 期限 | 完了日 | 結論 | 個票 | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-CH01 | open | Child | About ch01. | todo | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ch01-topic](../pjr-ch01-topic.md) | - |
+| PJR-CHG1 | open | Change | About chg1. | change-request | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-chg1-topic](../pjr-chg1-topic.md) | - |
+| PJR-DEC1 | decided | Decision | About dec1. | decision | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-dec1-topic](../pjr-dec1-topic.md) | - |
+| PJR-DEF1 | open | Issue | About def1. | issue | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-def1-topic](../pjr-def1-topic.md) | - |
+| PJR-EP01 | open | Epic | About ep01. | epic | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ep01-topic](../pjr-ep01-topic.md) | - |
+| PJR-EP02 | open | Epic without children | About ep02. | epic | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ep02-topic](../pjr-ep02-topic.md) | - |
+| PJR-FRN1 | open | From another project | About frn1. | todo | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-frn1-topic](../pjr-frn1-topic.md) | - |
+| PJR-HND1 | open | Pending handoff | About hnd1. | handoff | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-hnd1-topic](../pjr-hnd1-topic.md) | - |
+| PJR-QST1 | waiting | Question | About qst1. | question | medium | PO | 2026-09-01 | \_TODO\_ | - | - | [pjr-qst1-topic](../pjr-qst1-topic.md) | - |
+| PJR-RSK1 | open | Risk | About rsk1. | risk | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-rsk1-topic](../pjr-rsk1-topic.md) | - |
+| PJR-WRK1 | open | Work with a table | About wrk1. | todo | high | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-wrk1-topic](../pjr-wrk1-topic.md) | - |
+| PJR-WRK2 | open | Work without a table | About wrk2. | todo | medium | DEV | 2026-09-01 | 2026-09-30 | - | - | [pjr-wrk2-topic](../pjr-wrk2-topic.md) | PJR-WRK1 |
+
+## 2. 派生ビュー
+
+以下のファイルは、個票から生成される補助一覧です。
+正本は各 `pjr-XXXX-<topic>.md` とし、派生ビューは正本の内容に従属します。
+
+### 2.1. 登録簿内の補助一覧
+
+- [[pjr-views-by-status|台帳ビュー（状態別）]]
+- [[pjr-views-by-priority|台帳ビュー（優先度別）]]
+- [[pjr-views-by-owner|台帳ビュー（担当者別）]]
+- [[pjr-derived-items|登録項目の派生関係]]
+- [[prj-0001:pjr-dependent-items|登録項目の実行依存]]
+- [[prj-0001:pjr-epic-items|epic ごとの子項目]]
+- [[prj-0001:pjr-handoffs|引き継ぎ（handoff）の一覧]]
+- [[prj-0001:pjr-inbox|受信箱（よそから来た未仕分けの項目）]]
+
+### 2.2. controls 全体の派生管理ビュー
+
+- [[pm-risk-register|リスク登録簿]]
+- [[pm-issue-log|課題ログ]]
+- [[pm-change-request-log|変更要求ログ]]
+- [[pm-decision-log|決定記録]]
+
+===== pjr-views-by-owner.md
+---
+specdojo:
+  id: prj-0001:pjr-views-by-owner
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# 台帳ビュー（担当者別）
+
+> このファイルは各 `pjr-XXXX-<topic>.md`（個票）から生成された派生ビューです。正本は個票の Frontmatter であり、このファイルは再生成可能です。
+
+## 1. 担当者別
+
+### 1.1. DEV
+
+<!-- prettier-ignore -->
+| ID | ステータス | タイトル | 説明 | 分類 | 優先度 | 担当 | 登録日 | 期限 | 完了日 | 結論 | 個票 | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-CH01 | open | Child | About ch01. | todo | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ch01-topic](../pjr-ch01-topic.md) | - |
+| PJR-CHG1 | open | Change | About chg1. | change-request | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-chg1-topic](../pjr-chg1-topic.md) | - |
+| PJR-DEC1 | decided | Decision | About dec1. | decision | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-dec1-topic](../pjr-dec1-topic.md) | - |
+| PJR-DEF1 | open | Issue | About def1. | issue | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-def1-topic](../pjr-def1-topic.md) | - |
+| PJR-EP01 | open | Epic | About ep01. | epic | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ep01-topic](../pjr-ep01-topic.md) | - |
+| PJR-EP02 | open | Epic without children | About ep02. | epic | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ep02-topic](../pjr-ep02-topic.md) | - |
+| PJR-FRN1 | open | From another project | About frn1. | todo | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-frn1-topic](../pjr-frn1-topic.md) | - |
+| PJR-HND1 | open | Pending handoff | About hnd1. | handoff | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-hnd1-topic](../pjr-hnd1-topic.md) | - |
+| PJR-RSK1 | open | Risk | About rsk1. | risk | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-rsk1-topic](../pjr-rsk1-topic.md) | - |
+| PJR-WRK1 | open | Work with a table | About wrk1. | todo | high | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-wrk1-topic](../pjr-wrk1-topic.md) | - |
+| PJR-WRK2 | open | Work without a table | About wrk2. | todo | medium | DEV | 2026-09-01 | 2026-09-30 | - | - | [pjr-wrk2-topic](../pjr-wrk2-topic.md) | PJR-WRK1 |
+
+### 1.2. PO
+
+<!-- prettier-ignore -->
+| ID | ステータス | タイトル | 説明 | 分類 | 優先度 | 担当 | 登録日 | 期限 | 完了日 | 結論 | 個票 | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-QST1 | waiting | Question | About qst1. | question | medium | PO | 2026-09-01 | \_TODO\_ | - | - | [pjr-qst1-topic](../pjr-qst1-topic.md) | - |
+
+===== pjr-views-by-priority.md
+---
+specdojo:
+  id: prj-0001:pjr-views-by-priority
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# 台帳ビュー（優先度別）
+
+> このファイルは各 `pjr-XXXX-<topic>.md`（個票）から生成された派生ビューです。正本は個票の Frontmatter であり、このファイルは再生成可能です。
+
+## 1. 優先度別
+
+### 1.1. high
+
+<!-- prettier-ignore -->
+| ID | ステータス | タイトル | 説明 | 分類 | 優先度 | 担当 | 登録日 | 期限 | 完了日 | 結論 | 個票 | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-WRK1 | open | Work with a table | About wrk1. | todo | high | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-wrk1-topic](../pjr-wrk1-topic.md) | - |
+
+### 1.2. medium
+
+<!-- prettier-ignore -->
+| ID | ステータス | タイトル | 説明 | 分類 | 優先度 | 担当 | 登録日 | 期限 | 完了日 | 結論 | 個票 | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-CH01 | open | Child | About ch01. | todo | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ch01-topic](../pjr-ch01-topic.md) | - |
+| PJR-CHG1 | open | Change | About chg1. | change-request | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-chg1-topic](../pjr-chg1-topic.md) | - |
+| PJR-DEC1 | decided | Decision | About dec1. | decision | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-dec1-topic](../pjr-dec1-topic.md) | - |
+| PJR-DEF1 | open | Issue | About def1. | issue | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-def1-topic](../pjr-def1-topic.md) | - |
+| PJR-EP01 | open | Epic | About ep01. | epic | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ep01-topic](../pjr-ep01-topic.md) | - |
+| PJR-EP02 | open | Epic without children | About ep02. | epic | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ep02-topic](../pjr-ep02-topic.md) | - |
+| PJR-FRN1 | open | From another project | About frn1. | todo | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-frn1-topic](../pjr-frn1-topic.md) | - |
+| PJR-HND1 | open | Pending handoff | About hnd1. | handoff | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-hnd1-topic](../pjr-hnd1-topic.md) | - |
+| PJR-QST1 | waiting | Question | About qst1. | question | medium | PO | 2026-09-01 | \_TODO\_ | - | - | [pjr-qst1-topic](../pjr-qst1-topic.md) | - |
+| PJR-RSK1 | open | Risk | About rsk1. | risk | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-rsk1-topic](../pjr-rsk1-topic.md) | - |
+| PJR-WRK2 | open | Work without a table | About wrk2. | todo | medium | DEV | 2026-09-01 | 2026-09-30 | - | - | [pjr-wrk2-topic](../pjr-wrk2-topic.md) | PJR-WRK1 |
+
+### 1.3. low
+
+<!-- prettier-ignore -->
+| ID | ステータス | タイトル | 説明 | 分類 | 優先度 | 担当 | 登録日 | 期限 | 完了日 | 結論 | 個票 | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+===== pjr-views-by-status.md
+---
+specdojo:
+  id: prj-0001:pjr-views-by-status
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# 台帳ビュー（状態別）
+
+> 個票（`pjr-XXXX-<topic>.md`）から `register build` で生成した派生ビューです。直接編集せず、個票の Frontmatter・H1・本文を直して再生成します。
+
+## 1. 状態別
+
+### 1.1. open
+
+<!-- prettier-ignore -->
+| ID | ステータス | タイトル | 説明 | 分類 | 優先度 | 担当 | 登録日 | 期限 | 完了日 | 結論 | 個票 | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-CH01 | open | Child | About ch01. | todo | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ch01-topic](../pjr-ch01-topic.md) | - |
+| PJR-CHG1 | open | Change | About chg1. | change-request | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-chg1-topic](../pjr-chg1-topic.md) | - |
+| PJR-DEF1 | open | Issue | About def1. | issue | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-def1-topic](../pjr-def1-topic.md) | - |
+| PJR-EP01 | open | Epic | About ep01. | epic | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ep01-topic](../pjr-ep01-topic.md) | - |
+| PJR-EP02 | open | Epic without children | About ep02. | epic | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ep02-topic](../pjr-ep02-topic.md) | - |
+| PJR-FRN1 | open | From another project | About frn1. | todo | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-frn1-topic](../pjr-frn1-topic.md) | - |
+| PJR-HND1 | open | Pending handoff | About hnd1. | handoff | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-hnd1-topic](../pjr-hnd1-topic.md) | - |
+| PJR-RSK1 | open | Risk | About rsk1. | risk | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-rsk1-topic](../pjr-rsk1-topic.md) | - |
+| PJR-WRK1 | open | Work with a table | About wrk1. | todo | high | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-wrk1-topic](../pjr-wrk1-topic.md) | - |
+| PJR-WRK2 | open | Work without a table | About wrk2. | todo | medium | DEV | 2026-09-01 | 2026-09-30 | - | - | [pjr-wrk2-topic](../pjr-wrk2-topic.md) | PJR-WRK1 |
+
+### 1.2. waiting
+
+<!-- prettier-ignore -->
+| ID | ステータス | タイトル | 説明 | 分類 | 優先度 | 担当 | 登録日 | 期限 | 完了日 | 結論 | 個票 | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-QST1 | waiting | Question | About qst1. | question | medium | PO | 2026-09-01 | \_TODO\_ | - | - | [pjr-qst1-topic](../pjr-qst1-topic.md) | - |
+
+### 1.3. decided
+
+<!-- prettier-ignore -->
+| ID | ステータス | タイトル | 説明 | 分類 | 優先度 | 担当 | 登録日 | 期限 | 完了日 | 結論 | 個票 | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-DEC1 | decided | Decision | About dec1. | decision | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-dec1-topic](../pjr-dec1-topic.md) | - |
+
+===== pm-change-request-log.md
+---
+specdojo:
+  id: prj-0001:pm-change-request-log
+  type: project
+  status: ready
+  part_of:
+    - prj-0001:pjr-index
+  rulebook: specdojo:pjr-rulebook
+---
+
+# 変更要求ログ
+
+> このファイルは各 `pjr-XXXX-<topic>.md`（個票）から生成された派生ビューです。正本は個票の Frontmatter であり、このファイルは再生成可能です。
+
+<!-- prettier-ignore -->
+| ID | ステータス | タイトル | 説明 | 分類 | 優先度 | 担当 | 登録日 | 期限 | 完了日 | 結論 | 個票 | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-CHG1 | open | Change | About chg1. | change-request | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-chg1-topic](../project-register/pjr-chg1-topic.md) | - |
+
+===== pm-decision-log.md
+---
+specdojo:
+  id: prj-0001:pm-decision-log
+  type: project
+  status: ready
+  part_of:
+    - prj-0001:pjr-index
+  rulebook: specdojo:pjr-rulebook
+---
+
+# 決定記録
+
+> 個票（`pjr-XXXX-<topic>.md`）から `register build` で生成した派生ビューです。直接編集せず、個票の Frontmatter・H1・本文を直して再生成します。
+
+<!-- prettier-ignore -->
+| ID | ステータス | タイトル | 説明 | 分類 | 優先度 | 担当 | 登録日 | 期限 | 完了日 | 結論 | 個票 | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-DEC1 | decided | Decision | About dec1. | decision | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-dec1-topic](../project-register/pjr-dec1-topic.md) | - |
+
+===== pm-issue-log.md
+---
+specdojo:
+  id: prj-0001:pm-issue-log
+  type: project
+  status: ready
+  part_of:
+    - prj-0001:pjr-index
+  rulebook: specdojo:pjr-rulebook
+---
+
+# 課題ログ
+
+> このファイルは `item_type: issue` の各 `pjr-XXXX-<topic>.md`（個票）から `register build` で生成された派生ビューです。正本は個票の Frontmatter です。直接編集せず、個票を直して `register build` で再生成してください。
+
+<!-- prettier-ignore -->
+| ID | ステータス | タイトル | 説明 | 分類 | 優先度 | 担当 | 登録日 | 期限 | 完了日 | 結論 | 個票 | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-DEF1 | open | Issue | About def1. | issue | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-def1-topic](../project-register/pjr-def1-topic.md) | - |
+
+===== pm-risk-register.md
+---
+specdojo:
+  id: prj-0001:pm-risk-register
+  type: project
+  status: ready
+  part_of:
+    - prj-0001:pjr-index
+  rulebook: specdojo:pjr-rulebook
+---
+
+# リスク登録簿
+
+> このファイルは各 `pjr-XXXX-<topic>.md`（個票）から生成された派生ビューです。正本は個票の Frontmatter であり、このファイルは再生成可能です。
+
+<!-- prettier-ignore -->
+| ID | ステータス | タイトル | 説明 | 分類 | 優先度 | 担当 | 登録日 | 期限 | 完了日 | 結論 | 個票 | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-RSK1 | open | Risk | About rsk1. | risk | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-rsk1-topic](../project-register/pjr-rsk1-topic.md) | - |

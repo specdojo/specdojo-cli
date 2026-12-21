@@ -1,0 +1,26 @@
+$ catalog scaffold --plan --domain flow
+WARN:  dct-plan-flow.yaml: deliverables[1] (flow-one): template_local_id 'flow-_TERM_' still carries a placeholder; pattern-b uses it only as the derivation source.
+WARN:  dct-plan-flow.yaml: blocking open question (TERM): Which?. Catalog generation stops until it is answered.
+WARN:  dct-plan-flow.yaml: blocking open question (NAME): Name?. Catalog generation stops until it is answered.
+WARN:  dct-plan-flow.yaml: overall confidence is low; review the plan before generation.
+WARN:  exclusions: template_local_id 'unknown' does not exist in the templates (ignored).
+ERROR: dct-plan-flow.yaml: blocking open_questions remain (TERM): Which? / next: Ask
+ERROR: dct-plan-flow.yaml: blocking open_questions remain (NAME): Name?
+ERROR: template_local_id 'doubled' is defined in both dct-flow-a-template.yaml and dct-flow-b-template.yaml. Do not repeat a local_id across physically split templates.
+ERROR: dct-plan-flow.yaml: deliverables[2] (nowhere): template_local_id 'nowhere' is not defined in specdojo:dct-flow-a-template.
+ERROR: nowhere: template_local_id 'nowhere' does not exist in the templates of domain 'flow'.
+ERROR: wrong-kind: kind 'control' does not match kind 'work' of template entry 'wrong-kind'.
+ERROR: dct-flow-a-template.yaml: flow-one: unresolved placeholder in path 'flow-_OTHER_.md'
+ERROR: dct-flow-a-template.yaml: min_size excludes template_local_id 'big' at size 'small', but the plan requires an instance. Raise the size or remove it from the plan.
+ERROR: big: template entry 'big' is not generated, so the instance could not be written (check min_size and the section conditions).
+ERROR: wrong-kind: template entry 'wrong-kind' is not generated, so the instance could not be written (check min_size and the section conditions).
+ERROR: dct-flow-a.yaml: template entry 'fixed' has no explicit decision in deliverables or exclusions of the plan. Record it in deliverables to adopt it, or in exclusions to exclude it.
+ERROR: local_id 'fixed' already exists in the catalog of another domain. Make it unique within the project.
+ERROR: dct-flow-a.yaml: template entry 'doubled' has no explicit decision in deliverables or exclusions of the plan. Record it in deliverables to adopt it, or in exclusions to exclude it.
+ERROR: local_id 'doubled' is duplicated in dct-flow-a.yaml and dct-flow-b.yaml.
+Not written (flow): stopped because of validation errors.
+exit 1
+
+$ catalog scaffold --plan --var TERM=x
+--var cannot be combined with --plan. The placeholder values come from variables (with evidence) in dct-plan-<domain>.yaml.
+exit 1

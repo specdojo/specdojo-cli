@@ -512,14 +512,20 @@ export async function runRegisterPostReview(params: {
     changedPathsBetween(context.repoRoot, params.baseCommit, params.outputCommit),
   );
   const workTableIssues = existsSync(params.ticketPath)
-    ? registerWorkTableIssues(readFileSync(params.ticketPath, "utf8"))
+    ? registerWorkTableIssues(readFileSync(params.ticketPath, "utf8"), registerPaths.locale)
     : [];
   const disposition = registerPostReviewDisposition({
     itemType: item.type,
     verdict,
     runnerImplementationChanged,
     ...(workTableIssues.length > 0
-      ? { workTableIssue: registerWorkTableIssueMessage(item.id, workTableIssues) }
+      ? {
+          workTableIssue: registerWorkTableIssueMessage(
+            item.id,
+            workTableIssues,
+            registerPaths.locale,
+          ),
+        }
       : {}),
   });
   const rationale = sanitizeRegisterConclusion(

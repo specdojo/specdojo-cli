@@ -35,7 +35,9 @@ import {
   type PjrItem,
 } from "./item.js";
 import type { RegisterAddFields } from "./command-types.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import {
+  getOutputLocale,
   getProjectExecutionPath,
   getProjectRegisterPath,
   loadConfig,
@@ -62,6 +64,8 @@ export type RegisterPaths = {
   controlsGeneratedPath: string;
   // 登録日・完了日を導出する IANA タイムゾーン（run.register_date_timezone、既定 UTC）。
   registerDateTimeZone: string;
+  // 一覧・派生ビューと画面の文の言語（`output_locale`、既定は日本語）。
+  locale?: OutputLocale;
 };
 
 // 個票（登録項目の正本）を1件指す解決結果。ticketPath が無い項目は、まだ個票へ
@@ -180,10 +184,9 @@ export const REGISTER_SECTION_RE = /^## 1\.\s/;
 // 一覧の言語は template 側の差し替えだけで切り替えられる。
 export const REGISTER_INDEX_TEMPLATE = "pjr-index-template.md";
 
-// 登録簿の template は kata_locale に関わらず日本語版を使う。個票の「入力」「完了条件」
-// 「作業内容」などの節は日本語の見出しで読み書きしており、英語版の個票では入力の差し込みが
-// 重複し、作業内容の表の検査が黙って外れるため（PJR-3R7V）。一覧と派生ビューも個票と
-// 同じ言語に揃える。英語の見出しへ対応したら、この固定を外す。
+// 個票の template は kata_locale と output_locale に関わらず日本語版を使う（PJR-3R7V）。
+// 個票の雛形の言語の切り替えは、文書の型の英語版（PJR-CYHR）で扱う。
+// 一覧と派生ビューは項目を増やさず作り直すだけなので、output_locale に従う（PJR-67T3）。
 export const REGISTER_TEMPLATE_ROOTS = { kataLocale: "ja" } as const;
 
 // ================================
@@ -229,6 +232,7 @@ export function resolveRegisterPaths(opts: { project?: string }): RegisterPaths 
     generatedPath: join(absRegisterPath, "generated"),
     controlsGeneratedPath: join(dirname(absRegisterPath), "generated"),
     registerDateTimeZone: resolveRegisterDateTimeZone(config, projectId),
+    locale: getOutputLocale(config),
   };
 }
 

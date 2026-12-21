@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import { formatMarkdownTables } from "./table-format.js";
+import { ticketSectionAliases } from "./ticket-headings.js";
 import type { Heading, Root, RootContent } from "mdast";
 
 type HeadingNode = Heading & {
@@ -112,20 +113,22 @@ export function replaceTicketSection(
   const tree = unified().use(remarkParse).parse(body);
   const nodes = tree.children;
 
+  const findHeading = (names: readonly string[], depth?: number): number =>
+    nodes.findIndex(
+      (node) =>
+        isHeadingNode(node) &&
+        (depth === undefined || node.depth === depth) &&
+        names.includes(stripSectionNumber(headingTitle(body, node))),
+    );
+
   // まず H2 見出し（個票の章の標準）から探す
-  let headingIndex = nodes.findIndex(
-    (node) =>
-      isHeadingNode(node) &&
-      node.depth === 2 &&
-      stripSectionNumber(headingTitle(body, node)) === targetName,
-  );
+  let headingIndex = findHeading([targetName], 2);
 
   // H2 にない場合は任意の見出しから探す
-  if (headingIndex < 0) {
-    headingIndex = nodes.findIndex(
-      (node) => isHeadingNode(node) && stripSectionNumber(headingTitle(body, node)) === targetName,
-    );
-  }
+  if (headingIndex < 0) headingIndex = findHeading([targetName]);
+
+  // 指定の名前の見出しがなければ、同じ章を指すほかの言語の名前で探す
+  if (headingIndex < 0) headingIndex = findHeading(ticketSectionAliases(targetName), 2);
 
   if (headingIndex < 0) {
     throw new Error(`Section "${targetName}" not found in ticket`);

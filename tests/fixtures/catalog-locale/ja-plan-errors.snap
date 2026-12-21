@@ -1,0 +1,26 @@
+$ catalog scaffold --plan --domain flow
+WARN:  dct-plan-flow.yaml: deliverables[1] (flow-one): template_local_id 'flow-_TERM_' still carries a placeholder; pattern-b uses it only as the derivation source.
+WARN:  dct-plan-flow.yaml: blocking open question (TERM): Which?. Catalog generation stops until it is answered.
+WARN:  dct-plan-flow.yaml: blocking open question (NAME): Name?. Catalog generation stops until it is answered.
+WARN:  dct-plan-flow.yaml: overall confidence is low; review the plan before generation.
+WARN:  exclusions: template_local_id 'unknown' はテンプレートに存在しない（無視する）。
+ERROR: dct-plan-flow.yaml: 未確定の blocking な open_questions がある (TERM): Which? / next: Ask
+ERROR: dct-plan-flow.yaml: 未確定の blocking な open_questions がある (NAME): Name?
+ERROR: template_local_id 'doubled' が dct-flow-a-template.yaml と dct-flow-b-template.yaml の両方に定義されている。物理分割したテンプレート間で local_id を重複させない。
+ERROR: dct-plan-flow.yaml: deliverables[2] (nowhere): template_local_id 'nowhere' is not defined in specdojo:dct-flow-a-template.
+ERROR: nowhere: template_local_id 'nowhere' が domain 'flow' のテンプレートに存在しない。
+ERROR: wrong-kind: kind 'control' がテンプレート項目 'wrong-kind' の kind 'work' と一致しない。
+ERROR: dct-flow-a-template.yaml: flow-one: path 'flow-_OTHER_.md' に未解決の placeholder
+ERROR: dct-flow-a-template.yaml: template_local_id 'big' は min_size により size 'small' の対象外だが plan がインスタンスを要求している。size を上げるか plan から外す。
+ERROR: big: テンプレート項目 'big' が生成対象に含まれず、インスタンスを出力できなかった（min_size / セクション条件を確認する）。
+ERROR: wrong-kind: テンプレート項目 'wrong-kind' が生成対象に含まれず、インスタンスを出力できなかった（min_size / セクション条件を確認する）。
+ERROR: dct-flow-a.yaml: template entry 'fixed' が plan の deliverables / exclusions で明示的に判定されていない。採用する場合は deliverables、除外する場合は exclusions に記録する。
+ERROR: local_id 'fixed' は別ドメインのカタログに既に存在する。プロジェクト内で一意にする。
+ERROR: dct-flow-a.yaml: template entry 'doubled' が plan の deliverables / exclusions で明示的に判定されていない。採用する場合は deliverables、除外する場合は exclusions に記録する。
+ERROR: local_id 'doubled' が dct-flow-a.yaml と dct-flow-b.yaml で重複している。
+Not written (flow): 検証エラーのため書き込みを中止した。
+exit 1
+
+$ catalog scaffold --plan --var TERM=x
+--var は --plan と併用できない。placeholder の値は dct-plan-<domain>.yaml の variables （根拠付き）を正本にする。
+exit 1

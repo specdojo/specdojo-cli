@@ -17,6 +17,7 @@ import { runSlidevScaffold, SLIDEV_KATA_PATTERNS } from "../shared/slidev-scaffo
 import { generateDerivedViewFiles, type RegisterPaths } from "../register/register.js";
 import {
   defaultWorktreeBase,
+  getOutputLocale,
   readConfigUnvalidated,
   projectGitignoreLayout,
   specdojoRootDir,
@@ -737,6 +738,7 @@ function scaffoldRegister(
     generatedPath: join(registerPath, "generated"),
     controlsGeneratedPath: join(repoRoot, basePath, "controls/generated"),
     registerDateTimeZone: "UTC",
+    locale: getOutputLocale(config),
   };
   for (const view of generateDerivedViewFiles(paths, "all")) {
     writeNewFile(repoRoot, relative(repoRoot, view.path), view.content, dryRun);
