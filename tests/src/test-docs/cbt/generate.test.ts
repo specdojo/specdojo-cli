@@ -3,6 +3,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Command } from "commander";
+import markdownIt from "markdown-it";
+import { unified } from "unified";
+import remarkParse from "remark-parse";
+import remarkGfm from "remark-gfm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatTestInventory } from "../../../../src/test-docs/cbt/inventory.js";
 import { parseJsonInput } from "../../../../src/test-docs/cbt/json-input.js";
@@ -228,6 +232,38 @@ afterEach(() => {
 });
 
 describe("test-docs generate with kind: cbt-report", () => {
+  it("keeps code values and columns through GFM table and inline parsing", async () => {
+    await generate();
+    const report = readReport();
+    const parser = unified().use(remarkParse).use(remarkGfm);
+    const renderer = markdownIt({ html: true });
+    const values = ["normal/path.ts", "a|b", "`", "``", "a`|b", "<script>&amp;", "\\", "a\\`b"];
+    for (let count = 1; count <= 4; count++) {
+      values.push(
+        `a${"\\".repeat(count)}|b`,
+        `\`${"\\".repeat(count)}|\``,
+        `a|b${"\\".repeat(count)}`,
+      );
+    }
+    for (const value of values) {
+      report.inputs.documents[0].path = value;
+      const markdown = renderCbtReportMarkdown(report);
+      const table = parser.parse(markdown).children.find((node) => node.type === "table");
+      expect(table?.children[1].children, value).toHaveLength(5);
+      const escaped = renderer.utils.escapeHtml(value);
+      const html = renderer
+        .render(markdown)
+        .replace(/&#(\d+);/g, (_match, number: string) =>
+          renderer.utils.escapeHtml(String.fromCodePoint(Number(number))),
+        );
+      expect(html, value).toContain(`<td><code>${escaped}</code></td>`);
+    }
+    report.inputs.documents[0].path = "normal/path.ts";
+    expect(renderCbtReportMarkdown(report)).toContain("`normal/path.ts`");
+    report.inputs.documents[0].path = "a|b";
+    expect(renderCbtReportMarkdown(report)).toContain("`a\\|b`");
+  });
+
   it("writes the JSON and the Markdown rendered only from it", async () => {
     expect(await generate()).toBe(0);
     expect(stderr).toBe("");

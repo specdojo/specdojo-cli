@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import markdownIt from "markdown-it";
 import type {
   CoordinatorCollectResult,
   CoordinatorItemRow,
@@ -109,5 +110,23 @@ describe("coordinator dashboard (PJR-J38E)", () => {
     expect(lines[5]).toBe("| other | other | 1 | 0 | 0 | 0 | - | - | - | 0 |");
     expect(lines[6]).toContain("unreadable: missing \\| repo");
     expect(lines[6].split(/(?<!\\)\|/).length).toBe(lines[2].split("|").length);
+  });
+
+  it("preserves backslashes before pipes in unreadable reasons", () => {
+    const renderer = markdownIt();
+    for (let count = 0; count <= 4; count++) {
+      const reason = `missing ${"\\".repeat(count)}| repo C:\\work\\`;
+      const changed = {
+        ...dashboard,
+        projects: dashboard.projects.map((project) =>
+          project.label === "gone" ? { ...project, reason } : project,
+        ),
+      };
+      const markdown = formatCoordinatorDashboard(changed);
+      expect(renderer.render(markdown)).toContain(renderer.utils.escapeHtml(reason));
+      expect(renderer.parse(markdown, {}).filter((token) => token.type === "td_open")).toHaveLength(
+        30,
+      );
+    }
   });
 });
