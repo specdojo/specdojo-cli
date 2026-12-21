@@ -1180,6 +1180,27 @@ describe("runOrchestratorAttach", () => {
       run.pty.exit(0);
       await run.exit;
     });
+
+    it("records the limit, why the resume waited, and the resume (PJR-F1WQ)", async () => {
+      const run = await hitLimit({ statusPath });
+      await vi.advanceTimersByTimeAsync(3 * MINUTE);
+      expect(readStatus().usage_limit).toMatchObject({
+        reset_at: new Date(10 * MINUTE).toISOString(),
+        not_resumed: [{ reason: "before-reset" }],
+        resumed_at: null,
+      });
+      run.stdin.emit("data", "draft");
+      await vi.advanceTimersByTimeAsync(10 * MINUTE);
+      expect(run.pty.injections()).toEqual([]);
+      expect(readStatus().usage_limit?.not_resumed.at(-1)?.reason).toBe("input-pending");
+      run.stdin.emit("data", "\x15");
+      await vi.advanceTimersByTimeAsync(8_000);
+      expect(run.pty.injections()[0]).toBe(noticePaste(RESUME_MESSAGE));
+      expect(readStatus().usage_limit).toMatchObject({ ended_by: "resumed" });
+      expect(readStatus().usage_limit?.resumed_at).toBe(readStatus().last_injected_at);
+      run.pty.exit(0);
+      await run.exit;
+    });
   });
 
   it("injects nothing while only other changes arrive, then notifies a request", async () => {
