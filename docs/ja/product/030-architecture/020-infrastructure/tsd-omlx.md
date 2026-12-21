@@ -38,11 +38,13 @@ opencode からの接続設定は [[tsd-omlx-opencode]] で定義する。
 
 ## 2. モデルの選定
 
-| 用途                         | 採用モデル                              | 補足                                                          |
-| ---------------------------- | --------------------------------------- | ------------------------------------------------------------- |
-| 並列の agent 作業            | `mlx-works/Ornith-1.5-35B-A3B-oQ4e-mtp` | 約 35B total / 約 3B active の MoE。oQ4e mixed-precision 4bit |
-| agentic coding の比較運用    | `mlx-community/Qwen3.6-35B-A3B-4bit`    | 約 35B total / 約 3B active の MoE。MLX 4bit、約 20.4GB       |
-| 最終判断・難しい設計レビュー | Claude Code / Codex                     | ローカル LLM の結果を必要に応じて補完する                     |
+| 用途                      | 採用モデル                              | 補足                                                          |
+| ------------------------- | --------------------------------------- | ------------------------------------------------------------- |
+| 並列の agent 作業         | `mlx-works/Ornith-1.5-35B-A3B-oQ4e-mtp` | 約 35B total / 約 3B active の MoE。oQ4e mixed-precision 4bit |
+| agentic coding の比較運用 | `mlx-community/Qwen3.6-35B-A3B-4bit`    | 約 35B total / 約 3B active の MoE。MLX 4bit、約 20.4GB       |
+| 難しい設計レビュー        | Claude Code / Codex                     | ローカル LLM の結果を必要に応じて補完する                     |
+
+どのモデルの出力も判断の材料であり、採否と承認は人が行う。
 
 `mlx-works/Ornith-1.5-35B-A3B-oQ4e-mtp` を選ぶ理由は次のとおり。
 
@@ -63,6 +65,8 @@ GitHub Releases から最新の macOS アプリを取得して Applications へ�
 2. アプリが管理するサーバーを起動する。
 3. `mlx-works/Ornith-1.5-35B-A3B-oQ4e-mtp` を検索し、ダウンロードする。
 4. `mlx-community/Qwen3.6-35B-A3B-4bit` を検索し、比較用モデルとしてダウンロードする。
+
+自動アップデートで版が変わるため、本書は版を固定しない。更新後は「devcontainerからの接続」の確認と、「モデル設定」の値が残っていることの確認をやり直す。
 
 初回設定後は oMLX がメニューバーに常駐する。メニューバーの oMLX アイコンを開き、サーバーが起動していることを確認する。
 
@@ -363,11 +367,11 @@ swap が継続的に大きく増える場合は、次の順で調整する。
 
 最初の数日は、`M3 Max 64GB向けの初期設定` の値（Ornith は context 64K / thinking OFF、Qwen3.6 は context 128K / thinking ON、2 並列、Lightning MTP と TurboQuant KV は OFF）のまま固定する。
 
-この状態で、Ollama の Qwen3.8（[[tsd-ollama]]）と同じ実タスクを比べる。成功・失敗、総処理時間、tool call の失敗回数、テストの再実行回数、修正漏れ、不要な変更、最終的な diff の品質を記録する。tokens/sec だけで判断しない。比較の方法は [[tsd-omlx-opencode]] で定義する。
+この状態で、Ollama の Qwen3.8（[[tsd-ollama]]）と同じ実タスクを比べる。比較の方法と記録する項目は [[tsd-omlx-opencode]] の「Qwen3.8との比較」で定義する。
 
 ### 8.2. フェーズ2：Lightning MTP
 
-安定性を確認できたら、Lightning MTP を ON にして同じタスクを再実行する。生成速度、tool call の精度、重複生成、reasoning の破綻、JSON や tool の引数の破損、テストの成功率を確認し、品質が落ちなければ ON を採用する。問題が出れば OFF に戻す。
+安定性を確認できたら、Lightning MTP を ON にして同じタスクを再実行する。フェーズ1の項目に加えて重複生成、reasoning の破綻、JSON や tool の引数の破損を確認し、品質が落ちなければ ON を採用する。問題が出れば OFF に戻す。
 
 ### 8.3. フェーズ3：context の拡張
 

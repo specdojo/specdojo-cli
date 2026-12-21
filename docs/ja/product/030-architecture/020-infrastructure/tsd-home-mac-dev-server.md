@@ -13,11 +13,12 @@ specdojo:
     - sysd-claude-agent-settings
     - sysd-codex-agent-settings
     - sysd-github-copilot-agent-settings
+    - sysd-antigravity-agent-settings
 ---
 
 # 自宅 MacBook Pro 開発サーバ技術スタック定義
 
-MacBook Pro を自宅用の常時起動開発サーバとして利用し、Mac 上の devcontainer を主作業環境にして、ローカル LLM、SSH、VS Code Remote SSH、SpecDojo agent 実行の接続先にするための構成を定義する。本構成は個人または小規模開発用途を対象とし、インターネットへ SSH や LLM API を直接公開しない。
+MacBook Pro を自宅用の常時起動開発サーバとして利用し、Mac 上の devcontainer を主作業環境にして、ローカル LLM、SSH、VS Code Remote SSH、SpecDojo agent 実行の接続先にするための構成を定義する。本構成は個人または小規模開発用途を対象とし、インターネットへ SSH や LLM API を直接公開しない。本書では、この MacBook Pro を文脈により「Host Mac」「接続先 Mac」「母艦」とも呼ぶ。
 
 ## 1. 位置付け
 
@@ -32,7 +33,7 @@ MacBook Pro を自宅用の常時起動開発サーバとして利用し、Mac �
 - VS Code Remote SSH と Dev Containers によるリモート開発接続
 - tmux による devcontainer 内の長時間実行セッション維持
 - devcontainer 内からの `specdojo exec run`
-- devcontainer 内の OpenCode / Claude Code / Codex / GitHub Copilot CLI 利用
+- devcontainer 内の OpenCode / Claude Code / Codex / GitHub Copilot CLI / Antigravity CLI 利用
 - Ollama API への安全な到達方法
 
 対象外:
@@ -57,7 +58,7 @@ Home MacBook Pro
   ├─ Docker Desktop
   ├─ devcontainer
   │  ├─ specdojo CLI
-  │  ├─ opencode / claude / codex / copilot
+  │  ├─ opencode / claude / codex / copilot / agy
   │  ├─ tmux
   │  └─ VS Code extensions
   ├─ Ollama      : 127.0.0.1:11434 or host.docker.internal:11434
@@ -70,18 +71,18 @@ LLM API は原則として Host Mac の `localhost` に閉じる。devcontainer 
 
 ## 3. 採用設定
 
-| 領域           | 採用技術 / 設定                                     | 方針                                                                                 |
-| -------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| 常時起動       | Amphetamine                                         | 電源接続中に system sleep を抑止する。display sleep は許可してよい                   |
-| 閉域接続       | Tailscale                                           | tailnet 内の MagicDNS 名または Tailscale IP で Mac に到達する                        |
-| SSH            | macOS Remote Login                                  | Tailscale SSH 機能ではなく、macOS 標準 sshd を tailnet 経由で使う                    |
-| エディタ       | VS Code Remote SSH + Dev Containers                 | SSH 接続先の Mac 上で VS Code Server と devcontainer を起動する                      |
-| 作業環境       | `.devcontainer/devcontainer.json`                   | agent CLI、VS Code 拡張、認証用 named volume を定義する                              |
-| 端末セッション | tmux                                                | devcontainer 内の長時間実行、切断復帰、ログ確認を安定させる                          |
-| SpecDojo 実行  | `specdojo exec run`                                 | devcontainer 内から agent CLI を非対話起動する                                       |
-| Agent CLI      | OpenCode / Claude Code / Codex / GitHub Copilot CLI | `.specdojo/agent-members.yaml` の member として選択属性を管理する                    |
-| LLM Serving    | Ollama                                              | [[tsd-ollama]] の起動方式に従い、devcontainer から `host.docker.internal` で接続する |
-| 外部公開       | なし                                                | ルータのポート開放、Tailscale Funnel、Tailscale Serve は使わない                     |
+| 領域           | 採用技術 / 設定                                                       | 方針                                                                                 |
+| -------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 常時起動       | Amphetamine                                                           | 電源接続中に system sleep を抑止する。display sleep は許可してよい                   |
+| 閉域接続       | Tailscale                                                             | tailnet 内の MagicDNS 名または Tailscale IP で Mac に到達する                        |
+| SSH            | macOS Remote Login                                                    | Tailscale SSH 機能ではなく、macOS 標準 sshd を tailnet 経由で使う                    |
+| エディタ       | VS Code Remote SSH + Dev Containers                                   | SSH 接続先の Mac 上で VS Code Server と devcontainer を起動する                      |
+| 作業環境       | `.devcontainer/devcontainer.json`                                     | agent CLI、VS Code 拡張、認証用 named volume を定義する                              |
+| 端末セッション | tmux                                                                  | devcontainer 内の長時間実行、切断復帰、ログ確認を安定させる                          |
+| SpecDojo 実行  | `specdojo exec run`                                                   | devcontainer 内から agent CLI を非対話起動する                                       |
+| Agent CLI      | OpenCode / Claude Code / Codex / GitHub Copilot CLI / Antigravity CLI | `.specdojo/agent-members.yaml` の member として選択属性を管理する                    |
+| LLM Serving    | Ollama                                                                | [[tsd-ollama]] の起動方式に従い、devcontainer から `host.docker.internal` で接続する |
+| 外部公開       | なし                                                                  | ルータのポート開放、Tailscale Funnel、Tailscale Serve は使わない                     |
 
 Tailscale SSH 機能そのものは、macOS では利用条件が標準の Tailscale アプリ構成と異なる場合がある。そのため本構成では、macOS の Remote Login を有効化し、Tailscale を安全なネットワーク経路として使う。
 
@@ -188,7 +189,7 @@ Amphetamine はログイン時に起動し、MacBook Pro が電源接続中の�
 
 開発サーバ構成での共通方針:
 
-- LLM runtime は launchd / LaunchAgent で起動する
+- LLM runtime は Ollama.app の常駐で起動する。LaunchAgent は環境変数の設定だけに使う
 - API は Host Mac 側の `localhost` bind を基本とする
 - devcontainer からの利用は `host.docker.internal` に限定する
 - 外部端末からの直接利用は必要時だけ SSH local forwarding に限定する
@@ -486,7 +487,7 @@ VS Code Server を Host Mac で手動起動・常駐設定する必要はない�
 推奨ディレクトリ:
 
 ```text
-~/workspaces/specdojo-workspace/specdojo
+~/workspaces/specdojo-workspace/specdojo-specdojo
 ~/workspaces/<project-name>
 ```
 
@@ -511,13 +512,13 @@ VS Code 接続断後の復帰、tmux session の維持、SpecDojo と agent CLI 
 | 設定                               | 内容                                                                                                                          | 用途                                                                     |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | `remoteUser`                       | `node`                                                                                                                        | agent CLI と開発コマンドの実行ユーザー                                   |
-| `workspaceMount`                   | `source=${localWorkspaceFolder}/..`                                                                                           | worktree を含む親ディレクトリをコンテナへ bind mount                     |
+| `workspaceMount`                   | `source=${localWorkspaceFolder}/..`                                                                                           | 各リポジトリを含む親ディレクトリをコンテナへ bind mount                  |
 | `shutdownAction`                   | `none`                                                                                                                        | VS Code 切断時もコンテナを即停止しない                                   |
 | `features.copilot-cli`             | GitHub Copilot CLI                                                                                                            | `copilot` コマンドを devcontainer 内に用意                               |
 | `features.apt-packages`            | `tmux` などの補助 CLI                                                                                                         | 長時間実行、ログ確認、shell 整備                                         |
 | `Dockerfile`                       | Neovim、Emacs、LSP、tree-sitter CLI、C コンパイラ、lazygit、git-delta                                                         | Neovim / Emacs で共通の編集・解析ツールを用意                            |
 | `postCreateCommand`                | `.devcontainer/post-create.sh` で SpecDojo CLI の build / npm link と Claude Code / Codex / OpenCode / Antigravity CLI を導入 | agent CLI を devcontainer 内に用意                                       |
-| `mounts`                           | agent CLI の設定と `.local/share/emacs` / `.local/share/nvim` を named volume 化                                              | 認証状態とエディタの package / plugin / grammar / cache を再作成後も保持 |
+| `mounts`                           | agent CLI の設定、エディタのデータ、worktree、`node_modules` などを named volume 化                                           | 認証状態とエディタの package / plugin / grammar / cache を再作成後も保持 |
 | `containerEnv`                     | `OLLAMA_BASE_URL` / `LOCAL_OPENAI_BASE_URL`                                                                                   | devcontainer から Host Mac の LLM API へ接続                             |
 | `customizations.vscode.extensions` | Claude Code / ChatGPT / GitHub Copilot / GitHub Copilot Chat 等                                                               | VS Code 側の補助機能                                                     |
 
@@ -540,30 +541,31 @@ codex の sandbox は、codex に同梱された bubblewrap を使う。`Dockerf
 
 次の表を devcontainer の設定・認証情報の保存先の正本とする。「named volume」は `.devcontainer/devcontainer.json` の `mounts` で明示した Docker volume であり、Dev Container の rebuild / recreate 後も残る。ただし、volume 自体を削除した場合は復元されない。「コンテナ内のみ」は recreate で消えるため、image build、Feature、Dev Containers の dotfiles、または lifecycle command で作り直す。
 
-| 対象                                                 | 保存先                                                                                           | 分類                                                                        | rebuild / recreate 後の作業                                                                                                         |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| 作業ツリー                                           | `/workspaces/specdojo-workspace`                                                                 | 母艦と共有（`workspaceMount` の bind mount）                                | 母艦のファイルをそのまま再利用する。再設定は不要                                                                                    |
-| 母艦の Git 設定                                      | `/home/node/.gitconfig`                                                                          | 母艦から Dev Containers がコピー                                            | Dev Containers によるコピーを再実行する。設定変更は母艦側を正とする                                                                 |
-| コンテナ固有の Git 設定                              | `/home/node/.config/git/config`（`specdojo-git`）                                                | named volume                                                                | 再設定は不要。`.devcontainer/prepare-agent-dirs.sh` が母艦からコピーされた `/home/node/.gitconfig` の include と権限を補修する      |
-| Claude Code の設定・認証・履歴                       | `/home/node/.claude`（`specdojo-claude`）                                                        | named volume                                                                | 再ログインは不要。volume を削除した場合だけ再設定する                                                                               |
-| Codex の設定・認証・履歴                             | `/home/node/.codex`（`specdojo-codex`）                                                          | named volume                                                                | 再ログインは不要。volume を削除した場合だけ再設定する                                                                               |
-| GitHub Copilot CLI の設定・認証                      | `/home/node/.copilot`（`specdojo-copilot`）                                                      | named volume                                                                | 再ログインは不要。volume を削除した場合だけ再設定する                                                                               |
-| Gemini CLI の設定・認証                              | `/home/node/.gemini`（`specdojo-gemini`）                                                        | named volume                                                                | 再ログインは不要。volume を削除した場合だけ再設定する                                                                               |
-| OpenCode の設定                                      | `/home/node/.config/opencode`（`specdojo-opencode`）                                             | named volume                                                                | 再設定は不要。volume を削除した場合だけ再設定する                                                                                   |
-| OpenCode の認証・アプリデータ                        | `/home/node/.local/share/opencode`（`specdojo-opencode-data`）。API key は `auth.json`           | named volume                                                                | 再ログインは不要。volume を削除した場合だけ API key を再登録する                                                                    |
-| Antigravity CLI の設定・認証                         | `/home/node/.config/antigravity`（`specdojo-antigravity`）                                       | named volume                                                                | 再ログインは不要。volume を削除した場合だけ再設定する                                                                               |
-| GitHub CLI の設定・認証                              | `/home/node/.config/gh`（`specdojo-gh`）                                                         | named volume                                                                | 再ログインは不要。volume を削除した場合だけ再設定する                                                                               |
-| Emacs の package・native compile・tree-sitter データ | `/home/node/.local/share/emacs`（`specdojo-emacs-data`）                                         | named volume                                                                | データは残る。設定ファイルは dotfiles から再導入する                                                                                |
-| Neovim の plugin・parser データ                      | `/home/node/.local/share/nvim`（`specdojo-nvim-data`）                                           | named volume                                                                | データは残る。設定ファイルは dotfiles から再導入する                                                                                |
-| 個人のエディタ設定                                   | `~/dotfiles`、`~/.emacs.d`、`~/.config/nvim`                                                     | コンテナ内のみ。Dev Containers が dotfiles リポジトリから取得してリンク     | Dev Containers の dotfiles 導入を再実行する。自動導入されない場合は 4.10.2 の `install.sh` を実行する                               |
-| 利用者の shell profile                               | `~/.bashrc`、`~/.profile` など                                                                   | コンテナ内のみ                                                              | 個人設定は dotfiles から再導入する。一時的に `export` した API key は再入力し、profile やリポジトリへ固定保存しない                 |
-| Claude Code / Codex / Antigravity の実行ファイル     | `/home/node/.local/bin` と各 installer のコンテナ内データ                                        | コンテナ内のみ                                                              | `.devcontainer/post-create.sh` が再導入する。installer が失敗した CLI だけ同 script の表示に従って手動で再導入する                  |
-| OpenCode / SpecDojo などの実行ファイル               | npm global 領域、image、Feature                                                                  | コンテナ内のみ                                                              | image build、Feature、`.devcontainer/post-create.sh` が再導入または再リンクする                                                     |
-| tmux 設定と session                                  | `~/.tmux.conf` は作業ツリー内 `.devcontainer/tmux.conf` への symlink。session はコンテナメモリ内 | 設定元は母艦と共有、symlink と session はコンテナ内のみ                     | `.devcontainer/post-start.sh` が symlink を再作成する。session と実行中プロセスは復元されない                                       |
-| SpecDojo routine の cron 設定                        | `/etc/cron.d/specdojo-routine`                                                                   | コンテナ内のみ。作業ツリー内 `.devcontainer/specdojo-routine.cron` から生成 | `.devcontainer/post-start.sh` が再生成して cron を起動する。`postAttachCommand` も停止時に再起動する                                |
-| VS Code 拡張                                         | Dev Containers が管理する VS Code Server 側の領域                                                | Dev Containers 管理                                                         | `customizations.vscode.extensions` から再導入する。個別に追加した拡張は必要に応じて再導入する                                       |
-| oMLX の設定・API key・モデル                         | 母艦の `~/.omlx/settings.json`、`~/.omlx/models`                                                 | 母艦のみ                                                                    | devcontainer 側へのコピーは不要。`http://host.docker.internal:8000/v1` で参照し、API key は OpenCode の credential store に登録する |
-| Ollama のモデル・ログ                                | 母艦の `~/.ollama`                                                                               | 母艦のみ                                                                    | devcontainer 側へのコピーは不要。`http://host.docker.internal:11434` で参照する                                                     |
+| 対象                                                                       | 保存先                                                                                           | 分類                                                                        | rebuild / recreate 後の作業                                                                                                         |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 作業ツリー                                                                 | `/workspaces/specdojo-workspace`                                                                 | 母艦と共有（`workspaceMount` の bind mount）                                | 母艦のファイルをそのまま再利用する。再設定は不要                                                                                    |
+| exec の worktree、各リポジトリの `node_modules`、文書サイトの `.vitepress` | 作業ツリー内（`specdojo-worktrees`、`specdojo-*-nm-*`、`specdojo-cli-vitepress`）                | named volume                                                                | 母艦の同じ場所とは別の実体である。未統合の worktree を残したまま volume を削除しない                                                |
+| 母艦の Git 設定                                                            | `/home/node/.gitconfig`                                                                          | 母艦から Dev Containers がコピー                                            | Dev Containers によるコピーを再実行する。設定変更は母艦側を正とする                                                                 |
+| コンテナ固有の Git 設定                                                    | `/home/node/.config/git/config`（`specdojo-git`）                                                | named volume                                                                | 再設定は不要。`.devcontainer/prepare-agent-dirs.sh` が母艦からコピーされた `/home/node/.gitconfig` の include と権限を補修する      |
+| Claude Code の設定・認証・履歴                                             | `/home/node/.claude`（`specdojo-claude`）                                                        | named volume                                                                | 再ログインは不要。volume を削除した場合だけ再設定する                                                                               |
+| Codex の設定・認証・履歴                                                   | `/home/node/.codex`（`specdojo-codex`）                                                          | named volume                                                                | 再ログインは不要。volume を削除した場合だけ再設定する                                                                               |
+| GitHub Copilot CLI の設定・認証                                            | `/home/node/.copilot`（`specdojo-copilot`）                                                      | named volume                                                                | 再ログインは不要。volume を削除した場合だけ再設定する                                                                               |
+| Gemini CLI の設定・認証                                                    | `/home/node/.gemini`（`specdojo-gemini`）                                                        | named volume                                                                | 再ログインは不要。volume を削除した場合だけ再設定する                                                                               |
+| OpenCode の設定                                                            | `/home/node/.config/opencode`（`specdojo-opencode`）                                             | named volume                                                                | 再設定は不要。volume を削除した場合だけ再設定する                                                                                   |
+| OpenCode の認証・アプリデータ                                              | `/home/node/.local/share/opencode`（`specdojo-opencode-data`）。API key は `auth.json`           | named volume                                                                | 再ログインは不要。volume を削除した場合だけ API key を再登録する                                                                    |
+| Antigravity CLI の設定・認証                                               | `/home/node/.config/antigravity`（`specdojo-antigravity`）                                       | named volume                                                                | 再ログインは不要。volume を削除した場合だけ再設定する                                                                               |
+| GitHub CLI の設定・認証                                                    | `/home/node/.config/gh`（`specdojo-gh`）                                                         | named volume                                                                | 再ログインは不要。volume を削除した場合だけ再設定する                                                                               |
+| Emacs の package・native compile・tree-sitter データ                       | `/home/node/.local/share/emacs`（`specdojo-emacs-data`）                                         | named volume                                                                | データは残る。設定ファイルは dotfiles から再導入する                                                                                |
+| Neovim の plugin・parser データ                                            | `/home/node/.local/share/nvim`（`specdojo-nvim-data`）                                           | named volume                                                                | データは残る。設定ファイルは dotfiles から再導入する                                                                                |
+| 個人のエディタ設定                                                         | `~/dotfiles`、`~/.emacs.d`、`~/.config/nvim`                                                     | コンテナ内のみ。Dev Containers が dotfiles リポジトリから取得してリンク     | Dev Containers の dotfiles 導入を再実行する。自動導入されない場合は 4.10.2 の `install.sh` を実行する                               |
+| 利用者の shell profile                                                     | `~/.bashrc`、`~/.profile` など                                                                   | コンテナ内のみ                                                              | 個人設定は dotfiles から再導入する。一時的に `export` した API key は再入力し、profile やリポジトリへ固定保存しない                 |
+| Claude Code / Codex / Antigravity の実行ファイル                           | `/home/node/.local/bin` と各 installer のコンテナ内データ                                        | コンテナ内のみ                                                              | `.devcontainer/post-create.sh` が再導入する。installer が失敗した CLI だけ同 script の表示に従って手動で再導入する                  |
+| OpenCode / SpecDojo などの実行ファイル                                     | npm global 領域、image、Feature                                                                  | コンテナ内のみ                                                              | image build、Feature、`.devcontainer/post-create.sh` が再導入または再リンクする                                                     |
+| tmux 設定と session                                                        | `~/.tmux.conf` は作業ツリー内 `.devcontainer/tmux.conf` への symlink。session はコンテナメモリ内 | 設定元は母艦と共有、symlink と session はコンテナ内のみ                     | `.devcontainer/post-start.sh` が symlink を再作成する。session と実行中プロセスは復元されない                                       |
+| SpecDojo routine の cron 設定                                              | `/etc/cron.d/specdojo-routine`                                                                   | コンテナ内のみ。作業ツリー内 `.devcontainer/specdojo-routine.cron` から生成 | `.devcontainer/post-start.sh` が再生成して cron を起動する。`postAttachCommand` も停止時に再起動する                                |
+| VS Code 拡張                                                               | Dev Containers が管理する VS Code Server 側の領域                                                | Dev Containers 管理                                                         | `customizations.vscode.extensions` から再導入する。個別に追加した拡張は必要に応じて再導入する                                       |
+| oMLX の設定・API key・モデル                                               | 母艦の `~/.omlx/settings.json`、`~/.omlx/models`                                                 | 母艦のみ                                                                    | devcontainer 側へのコピーは不要。`http://host.docker.internal:8000/v1` で参照し、API key は OpenCode の credential store に登録する |
+| Ollama のモデル・ログ                                                      | 母艦の `~/.ollama`                                                                               | 母艦のみ                                                                    | devcontainer 側へのコピーは不要。`http://host.docker.internal:11434` で参照する                                                     |
 
 named volume にある認証情報は秘密情報として扱い、volume の export や共有を運用上の復元手段にしない。volume を削除した場合は各 CLI でログインし直す。母艦にだけ置く oMLX と Ollama の詳細は、それぞれ [[tsd-omlx]]、[[tsd-omlx-opencode]]、[[tsd-ollama]] を参照する。
 
@@ -672,16 +674,7 @@ devcontainer 内の tmux は、4.10 の `features.apt-packages` で導入する�
 tmux -V
 ```
 
-推奨 `.tmux.conf` は個人設定として `/home/node/.tmux.conf` に置く。リポジトリへ共通設定として置く場合も、prefix やキーバインドなど個人差が大きい項目は強制しない。
-
-最小例:
-
-```text
-set -g history-limit 50000
-set -g mouse on
-set -g status-interval 5
-setw -g mode-keys vi
-```
+`~/.tmux.conf` は、`.devcontainer/post-start.sh` が `.devcontainer/tmux.conf` への symlink として起動のたびに作り直す。マウス操作、クリップボード、色の共通設定はこのファイルを正とする。
 
 Host Mac 側でも Docker Desktop、Tailscale、Ollama の状態確認に tmux を使う場合は、Homebrew で導入する。
 
@@ -691,97 +684,32 @@ brew install tmux
 
 #### 4.11.1. 接続先 Mac の tmux attach helper
 
-Windows Terminal や別の Mac の terminal から devcontainer 内 tmux へ直接入るため、接続先 Mac に `~/bin/specdojo-tmux` を置く。helper は起動中の `vsc-specdojo` image を持つ container を探し、見つからない場合は `devcontainer up` で devcontainer を起動してから、container 内で `tmux new-session -A` を実行する。
+Windows Terminal や別の Mac の terminal から devcontainer 内 tmux へ直接入るため、接続先 Mac に `~/bin/specdojo-tmux` を置く（`~/bin` がなければ作る）。処理の本体は SpecDojo が配布する `.specdojo/host/devcontainer-tmux.sh` であり、helper はリポジトリのパスを渡して呼び出すだけにする。
 
-この自動起動には、接続先 Mac に Dev Container CLI が必要である。接続先 Mac の terminal で一度だけインストールして確認する。
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+workspace_dir="$HOME/workspaces/specdojo-workspace/specdojo-specdojo"
+exec bash "$workspace_dir/.specdojo/host/devcontainer-tmux.sh" "$workspace_dir"
+```
+
+保存後に実行権限を付ける。リポジトリを別の場所に置いた場合は `workspace_dir` を変更する。
+
+```bash
+chmod +x ~/bin/specdojo-tmux
+```
+
+本体は、対象リポジトリの devcontainer を探し、停止中なら起動し、コンテナがないときだけ `devcontainer up` で作成してから、`specdojo` session に attach する。Docker Desktop の GUI は起動しないため、先に起動しておく。コンテナの作成には Dev Container CLI が必要なので、接続先 Mac の terminal で一度だけ導入する。
 
 ```bash
 npm install -g @devcontainers/cli
 devcontainer --version
 ```
 
-VS Code の Command Palette から `Dev Containers: Install devcontainer CLI` を実行して導入してもよい。Docker Desktop は helper 実行前に起動済みでなければならない。helper から Docker Desktop の GUI 起動は行わない。
-
-`ssh` の `RemoteCommand` は非対話実行のため、Mac の通常 terminal で読み込まれる `.zshrc` の Node.js バージョン管理ツール設定が反映されないことがある。その場合、`devcontainer` はインストール済みでも helper から見つからない。接続先 Mac の通常 terminal で、Node.js と Dev Container CLI が同じディレクトリにあることを確認する。
-
-```bash
-dirname "$(command -v node)"
-dirname "$(command -v devcontainer)"
-```
-
-Homebrew の Node.js では通常どちらも `/opt/homebrew/bin`（Intel Mac では `/usr/local/bin`）になる。nvm、fnm、mise などを使う場合は、表示された version 固有の共通ディレクトリを次の helper の `node_bin_dir` に設定する。Dev Container CLI はその Node.js 環境の `npm install -g @devcontainers/cli` で導入し、`node_bin_dir` に置かれることを前提とする。`ssh -t` は TTY を割り当てるだけであり、この `PATH` の問題を解決しない。
-
-`~/bin` がない場合は作成する。
-
-```bash
-mkdir -p ~/bin
-```
-
-`~/bin/specdojo-tmux`:
-
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
-
-container_workspace_dir="/workspaces/specdojo-workspace/specdojo"
-workspace_dir="$HOME$container_workspace_dir"
-
-# Mac の通常 terminal で確認した実際のディレクトリへ置き換える。
-# Homebrew の例: node_bin_dir="/opt/homebrew/bin"
-# nvm の例: node_bin_dir="$HOME/.nvm/versions/node/v22.0.0/bin"
-# mise の例: node_bin_dir="$HOME/.local/share/mise/installs/node/24/bin"
-# node と Dev Container CLI は同じ node_bin_dir にあることを前提とする。
-node_bin_dir="/absolute/path/to/node/bin"
-export PATH="$node_bin_dir:/opt/homebrew/bin:/usr/local/bin:$PATH"
-
-find_container() {
-  docker ps --format '{{.Names}}\t{{.Image}}' | awk '$2 ~ /^vsc-specdojo/ {print $1; exit}'
-}
-
-if [ ! -f "$workspace_dir/.devcontainer/devcontainer.json" ]; then
-  echo "devcontainer.json was not found: $workspace_dir" >&2
-  echo "Set workspace_dir to the SpecDojo repository path." >&2
-  exit 1
-fi
-
-if ! command -v devcontainer >/dev/null 2>&1; then
-  echo "Dev Container CLI is not installed. Run: npm install -g @devcontainers/cli" >&2
-  exit 1
-fi
-
-if ! docker info >/dev/null 2>&1; then
-  echo "Docker Desktop is not running on the Host Mac." >&2
-  exit 1
-fi
-
-container_name="$(find_container)"
-
-if [ -z "$container_name" ]; then
-  echo "Starting the SpecDojo devcontainer..." >&2
-  devcontainer up --workspace-folder "$workspace_dir"
-  container_name="$(find_container)"
-fi
-
-if [ -z "$container_name" ]; then
-  echo "The SpecDojo devcontainer did not start." >&2
-  exit 1
-fi
-
-exec docker exec -it --detach-keys="ctrl-]" -w "$container_workspace_dir" "$container_name" tmux new-session -A -s specdojo
-```
-
-実行権限を付ける。
-
-```bash
-chmod +x ~/bin/specdojo-tmux
-```
-
-- `container_workspace_dir` は devcontainer 内の `/workspaces/specdojo-workspace/specdojo` を前提にし、`workspace_dir` はそのパスに `$HOME` を付けて Host Mac 側の `~/workspaces/specdojo-workspace/specdojo` としている。
-- リポジトリを別の場所に置いた場合は、`container_workspace_dir` を実際のコンテナ内パスに変更し、Host Mac 側のパスが `$HOME$container_workspace_dir` と一致しないときは `workspace_dir` を実際のパスへ直接設定する。
-- `node_bin_dir` は、上記の確認結果で Node.js と Dev Container CLI が共通して置かれているディレクトリに変更する。
-- `--detach-keys="ctrl-]"` は Docker の標準 detach キーである `Ctrl-P Ctrl-Q` を変更し、container 内の bash や tmux で `Ctrl-P` を1回で使えるようにする。
-- Docker から切断する場合は `Ctrl-]` を入力する。tmux session を新規作成する場合は `container_workspace_dir` で開始する。
-- 既存 session に attach する場合は、session 内で最後にいたディレクトリを維持する。初回起動や devcontainer 再作成時は image build、Feature 導入、lifecycle command の実行に時間がかかることがある。
+- Docker から切断する場合は `Ctrl-]` を入力する。標準の `Ctrl-P Ctrl-Q` から変更し、container 内の bash や tmux で `Ctrl-P` を1回で使えるようにしている。
+- 既存 session に attach する場合は、session 内で最後にいたディレクトリを維持する。
+- 本体の書き出しと、Dev Container CLI が見つからないときの `SPECDOJO_NODE_BIN` の設定は [[specdojo:remote-host-development-guide]] を参照する。
 
 helper の作成後は、4.11.2 の手順で terminal から tmux session に接続する。
 
@@ -818,20 +746,18 @@ tmux new-session -A -s specdojo
 
 ## 5. 初期セットアップの確認
 
-Mac の再起動後、次の順で確認する。
+Mac の再起動後、次の順で確認する。期待結果と違う場合は、右端の「トラブルシュート」の節へ進む。
 
-```bash
-tailscale status
-ssh <mac-login-user>@home-mbp
-```
+| 確認する場所          | 操作                                                                          | 期待結果                                     | 違う場合                        |
+| --------------------- | ----------------------------------------------------------------------------- | -------------------------------------------- | ------------------------------- |
+| 接続元端末            | `tailscale status`                                                            | `home-mbp` が online で表示される            | MagicDNS 名で SSH できない      |
+| 接続元端末            | `ssh home-mbp`                                                                | Mac のパスワードを求められずにログインできる | Windows / Mac から SSH できない |
+| 接続先 Mac            | `pmset -g assertions`                                                         | system sleep を抑止する assertion がある     | Mac が sleep して SSH が切れる  |
+| VS Code               | `home-mbp` へ接続し、`Dev Containers: Reopen in Container` を実行する         | 左下が `Dev Container: specdojo` になる      | devcontainer が開けない         |
+| devcontainer terminal | `git status`                                                                  | リポジトリの状態が表示される                 | devcontainer が開けない         |
+| devcontainer terminal | `curl http://host.docker.internal:11434/v1/models`（ローカル LLM を使う場合） | モデル一覧の JSON が返る                     | LLM API に接続できない          |
 
-Mac 側では sleep 抑止状態を確認する。
-
-```bash
-pmset -g assertions
-```
-
-VS Code からは `Remote-SSH: Connect to Host...` で `home-mbp` に接続し、`Dev Containers: Reopen in Container` 後に devcontainer terminal で `pwd`、`git status`、devcontainer 内から Host Mac の LLM API へ到達できることを確認する。tmux、SpecDojo、agent CLI の運用確認は [[tsd-home-mac-dev-server-usage|自宅 MacBook Pro 開発サーバ運用ガイド]] に従う。
+tmux、SpecDojo、agent CLI の運用確認は [[tsd-home-mac-dev-server-usage|自宅 MacBook Pro 開発サーバ運用ガイド]] に従う。
 
 ## 6. セキュリティ方針
 
@@ -921,6 +847,7 @@ mv ~/Documents/<project-name> ~/workspaces/
 - [[sysd-claude-agent-settings]]
 - [[sysd-codex-agent-settings]]
 - [[sysd-github-copilot-agent-settings]]
+- [[sysd-antigravity-agent-settings]]
 - [Tailscale SSH](https://tailscale.com/docs/features/tailscale-ssh)
 - [Tailscale MagicDNS](https://tailscale.com/docs/features/magicdns)
 - [Apple: Allow a remote computer to access your Mac](https://support.apple.com/guide/mac-help/allow-a-remote-computer-to-access-your-mac-mchlp1066/mac)
