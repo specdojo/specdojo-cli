@@ -16,7 +16,7 @@ specdojo:
 
 docs.specdojo.org（製品の文書）と projects.specdojo.org（project の文書）の 2 つのサイトを GitHub Actions で組み立てて GitHub Pages へ公開し、公開した後に確かめる手順である。2 つのサイトの配置・公開の対象・wikilink の向き先は [[ifd-specdojo|インフラ構成図（SpecDojo実行環境）]] の文書配信ゾーンを正とし、本書はその運用を具体化する。`opr-index` は未作成のため、証跡と承認の共通規約は本書の中で定める。
 
-projects.specdojo.org の workflow（`specdojo-specdojo` の `.github/workflows/publish-project-docs.yml`）は、2026-12-10 の時点で反映前の案である。反映するまで、そのサイトの手順は反映の手順（「運用変更作業」の「projects.specdojo.org を始める」）から行う。
+2 つのサイトはどちらも公開済みである（projects.specdojo.org は 2026-12-11 に公開した。PJR-56GF）。
 
 ## 2. 手順適用範囲・前提
 
@@ -31,13 +31,13 @@ projects.specdojo.org の workflow（`specdojo-specdojo` の `.github/workflows/
 
 2 つのサイトの違いは次のとおり。
 
-| 項目           | docs.specdojo.org                                                                                            | projects.specdojo.org                                                                                              |
-| -------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| 組み立てる場所 | specdojo-cli                                                                                                 | specdojo-specdojo                                                                                                  |
-| 公開のきっかけ | `v*` のタグの push（stable）、`site/next` への push（`/next/`）、手動                                        | `project/prj-0001/develop` への push、1 日 1 回の定期（03:30 JST）、手動                                           |
-| 載せるもの     | SpecDojo の文書（kata・guide・reference）と製品の文書（specdojo-cli・specdojo-lp）。project の文書は載せない | prj-0001 と prj-0002 の `docs/ja/projects/` だけ                                                                   |
-| docs-site      | specdojo-cli の `packages/docs-site`                                                                         | 案 B の間は隣に取り出した specdojo-cli（develop）の `packages/docs-site`。次の版の公開の後は `@specdojo/docs-site` |
-| `concurrency`  | `pages`                                                                                                      | `pages-projects`                                                                                                   |
+| 項目           | docs.specdojo.org                                                                                            | projects.specdojo.org                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| 組み立てる場所 | specdojo-cli                                                                                                 | specdojo-specdojo                                                             |
+| 公開のきっかけ | `v*` のタグの push（stable）、`site/next` への push（`/next/`）、手動                                        | `project/prj-0001/develop` への push、1 日 1 回の定期（03:30 JST）、手動      |
+| 載せるもの     | SpecDojo の文書（kata・guide・reference）と製品の文書（specdojo-cli・specdojo-lp）。project の文書は載せない | prj-0001 と prj-0002 の `docs/ja/projects/` だけ                              |
+| docs-site      | specdojo-cli の `packages/docs-site`                                                                         | specdojo-specdojo の `package.json` が指す npm の公開版 `@specdojo/docs-site` |
+| `concurrency`  | `pages`                                                                                                      | `pages-projects`                                                              |
 
 担い手の略記: 「利用者」は利用者、「オーケストレーター」は prj-0001 の対話型オーケストレーターを指す。
 
@@ -122,16 +122,18 @@ docs.specdojo.org の段（stable と next を別の worktree で組み立てて
 
 ### 8.3. projects.specdojo.org を始める
 
-1. オーケストレーター: workflow の案（PJR-56GF の対応結果）を `project/prj-0001/develop` の `.github/workflows/publish-project-docs.yml` へ入れる。定期の組み立ても動かすなら、同じファイルを既定のブランチにも置く（schedule は既定のブランチの workflow で動き、checkout の `ref` で develop を組み立てる）。手元の組み立てで生成物を外すため、`.gitignore` に `/.vitepress/dist/`・`/.vitepress/cache/`・`/.vitepress/mermaid/`・`/.vitepress/d2/`・`/.vitepress/kata-staging/` を足す。push は `npx specdojo guarded-push --project prj-0001` で、利用者の承認を得て行う。
+2026-12-11 に終えている。公開を作り直すとき（リポジトリを移すなど）は、次の順に行う。
+
+1. オーケストレーター: `.github/workflows/publish-project-docs.yml` を `project/prj-0001/develop` に置く。定期の組み立ても動かすなら、同じファイルを既定のブランチにも置く（schedule は既定のブランチの workflow で動き、checkout の `ref` で develop を組み立てる）。push は `npx specdojo guarded-push --project prj-0001` で、利用者の承認を得て行う。
 2. 利用者: 「GitHub の設定と DNS の設定」の「サイトを足す」の 2 を行う。
 3. オーケストレーター: `gh workflow run publish-project-docs.yml --repo specdojo/specdojo-specdojo` で手動で実行し、「公開した後の確かめ」を行う。
-4. オーケストレーター: docs.specdojo.org の上のメニューの「プロジェクト」の入口を projects.specdojo.org の prj-overview へ向け直す（PJR-2TQS。`deploy.yml` の `SPECDOJO_DOCS_PROJECT_SITE_URL`）。
+4. オーケストレーター: docs.specdojo.org の上のメニューの「プロジェクト」の入口が projects.specdojo.org の prj-overview を指すことを確かめる（`deploy.yml` の `SPECDOJO_DOCS_PROJECT_SITE_URL`）。
 
 ### 8.4. GitHub の設定と DNS の設定
 
 基盤（onamae.com・Cloudflare・GitHub Pages）の構成、設定値、初期の準備の手順、反映の確かめは [[tsd-docs-site-hosting|文書のサイトの公開基盤 技術スタック定義]] を正とする。本書では、サイトを足す・ドメインを替えるときの変更の流れだけを定める。
 
-サイトを足す（例: projects.specdojo.org）:
+サイトを足す:
 
 1. オーケストレーター: 足すサイトの名前・組み立てるリポジトリ・配置してよい ref を項目の対応結果に書き、利用者の承認を得る。
 2. 利用者: [[tsd-docs-site-hosting|文書のサイトの公開基盤 技術スタック定義]] の「初期の準備」のうち、Cloudflare の CNAME と GitHub Pages の段を行う（ネームサーバーと verified domain は済んでいれば確かめだけ）。
@@ -144,16 +146,15 @@ docs.specdojo.org の段（stable と next を別の worktree で組み立てて
 2. オーケストレーター: 新しい名前で「動作確認」と「公開した後の確かめ」を行い、文書の中の古い URL（docs-site の `SPECDOJO_DOCS_PRODUCT_SITE_URL`・`SPECDOJO_DOCS_PROJECT_SITE_URL` など）を替える項目を起こす。
 3. 利用者: 古い名前の CNAME を消す。転送を残すかは利用者が決める。
 
-### 8.5. docs-site の版の切り替え（案 B から公開版へ）
+### 8.5. docs-site の版の切り替え
 
-projects.specdojo.org は、`SPECDOJO_DOCS_SCOPE` を持つ `@specdojo/docs-site` の版が npm に出るまで、隣の specdojo-cli（develop）の `packages/docs-site` で組み立てる（案 B）。公開版が出た後に次の順で切り替える。
+projects.specdojo.org は、2026-12-12 から npm の公開版の `@specdojo/docs-site` で組み立てる（PJR-KCVA）。docs-site の変更をこのサイトへ反映するときは、次の順で版を上げる。
 
 1. 利用者: specdojo-cli で `docs-site-v<版>` のタグの push（`publish-docs-site.yml`）を承認し、npm に公開する。
 2. オーケストレーター: specdojo-specdojo の `project/prj-0001/develop` で `npm install --save-dev @specdojo/docs-site@^<版>` を流す。
-3. オーケストレーター: workflow の「Install the docs-site of specdojo-cli (develop)」の段を消し、組み立ての行を `npx --no-install specdojo-docs-site build .` に替える。D2 の導入は隣の specdojo-cli の `.devcontainer/install-d2.sh` を使い続ける。
-4. オーケストレーター: 利用者の承認を得て push し、手動で実行して「公開した後の確かめ」を行う。未解決の wikilink の件数が切り替えの前と同じであることを確かめる。
+3. オーケストレーター: 利用者の承認を得て push し、その push で動く組み立ての後に「公開した後の確かめ」を行う。
 
-戻すときは、3 の workflow の変更を戻して push する。
+戻すときは、2 の `package.json` と `package-lock.json` の変更を戻して push する。D2 の導入だけは npm の版によらず、隣の specdojo-cli（develop）の `.devcontainer/install-d2.sh` を使う。
 
 ### 8.6. 公開した後の確かめ
 
