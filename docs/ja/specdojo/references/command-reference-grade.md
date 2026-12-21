@@ -253,6 +253,8 @@ finding の任意項目 `cause` は原因を表します。成果物の grade pl
 
 `apply` は Markdown の文書の大きさを LLM を使わずに測り、grade result の `size_metrics` に記録します。記録するのは本文の文字数（空白・表の区切り行・finding コメントを除く）、成果物が宣言した sample との比、前回の grade の時点からの増え方、文書の運用・検証の章の割合です。前回の結果に `size_metrics` がない場合は増え方を記録しません。指標が `grade_rubric.size_limits` の上限を超えると `vp-arc-conciseness` に finding を付けます。executor が同じ観点で削れる箇所を minor 以上の finding で示さなかった場合、指標の finding は note になり減点しません。`size_metrics` を持たない旧い結果もそのまま読み込めます。
 
+運用・検証の章の集計では、文書が宣言する rulebook の `template` から本体の見出しを取得し、章番号と空白を除いて一致する節を除外します。たとえば成功基準と受入条件の「受入条件」は数えません。template にあっても、見直し・改訂・廃止・変更管理・変更影響・確認事項・未決事項・承認・公開、または文書の検証・検査・品質を表す見出しは従来どおり数えます。各行は最も深い見出しで判定するため、本体の下に追加した文書の検証節も集計対象です。rulebook または template を解決できない場合は従来の見出し語による集計を保ちます。しきい値と過去の採点記録は変更しません。
+
 ```bash
 # executor の最終応答の marker を GradeSubmission へ機械変換して反映する
 specdojo grade apply --target kata --path <document.md> \
