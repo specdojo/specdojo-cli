@@ -46,8 +46,12 @@ function sizeLines(body: string): SizeLine[] {
 // 各行を、その行を含む最も深い見出しの節に割り当て、その見出しの文言が operations_headings の
 // いずれかを含む行を、文書の運用・検証の章として数える。親の章名に「検証」を含んでも、
 // 隣接仕様との対応のように別の主題の小節は数えない。H1（文書のタイトル）の直下は対象にしない。
-// コードフェンス内の `#` は見出しとみなさない。
-export function measureOperationsCharacters(body: string, headings: readonly string[]): number {
+// bodyHeadings に一致する本体の節を除外する。コードフェンス内の `#` は見出しとみなさない。
+export function measureOperationsCharacters(
+  body: string,
+  headings: readonly string[],
+  bodyHeadings: readonly string[] = [],
+): number {
   if (headings.length === 0) return 0;
   let total = 0;
   let isOperations = false;
@@ -62,11 +66,55 @@ export function measureOperationsCharacters(body: string, headings: readonly str
     const heading = fence === undefined && !fenceMatch ? line.text.match(HEADING_RE) : null;
     if (heading) {
       isOperations =
-        heading[1].length >= 2 && headings.some((keyword) => heading[2].includes(keyword));
+        heading[1].length >= 2 &&
+        headings.some((keyword) => heading[2].includes(keyword)) &&
+        !bodyHeadings.includes(normalizeHeading(heading[2]));
     }
     if (isOperations) total += line.characters;
   }
   return total;
+}
+
+// 章番号と空白だけを無視し、部分一致による過剰な除外を避ける。
+function normalizeHeading(heading: string): string {
+  return heading.replace(/^\d+(?:\.\d+)*[.．]?\s*/, "").replace(/\s+/gu, "");
+}
+
+// template にあっても、文書のライフサイクルや文書品質を扱う節は引き続き数える。
+// 型別の例外ではなく、全型に共通の文書運用の語を用いる。
+const DOCUMENT_OPERATIONS_RE =
+  /見直し|改訂|廃止|変更管理|変更影響|確認事項|未決事項|承認|公開|文書.*(?:検証|検査|品質)|(?:検証|検査|品質).*文書/;
+
+export function resolveBodyHeadings(metadata: Record<string, unknown>): string[] {
+  const rulebookId = firstSpecdojoId(metadata.rulebook);
+  const rulebookPath = rulebookId ? kataPath("rulebooks", rulebookId) : undefined;
+  if (!rulebookPath) return [];
+  try {
+    const rulebook = parseMarkdown(readFileSync(rulebookPath, "utf8"), rulebookPath);
+    const templateId = firstSpecdojoId(
+      (rulebook.data.specdojo as Record<string, unknown>).template,
+    );
+    const templatePath = templateId ? kataPath("templates", templateId) : undefined;
+    if (!templatePath) return [];
+    const template = parseMarkdown(readFileSync(templatePath, "utf8"), templatePath);
+    let fence: string | undefined;
+    return template.body.split(/\r?\n/).flatMap((line) => {
+      const marker = line.match(FENCE_RE)?.[1][0];
+      if (marker) {
+        if (!fence) fence = marker;
+        else if (fence === marker) fence = undefined;
+        return [];
+      }
+      const heading = !fence ? line.match(HEADING_RE) : null;
+      if (!heading || heading[1].length < 2 || DOCUMENT_OPERATIONS_RE.test(heading[2])) {
+        return [];
+      }
+      return [normalizeHeading(heading[2])];
+    });
+  } catch {
+    // rulebook/template が無い・壊れている場合は従来の集計を保つ。
+    return [];
+  }
 }
 
 // 成果物が宣言した rulebook の sample を、id から解決する。sample の id はファイル名ベース
@@ -100,7 +148,10 @@ function firstSpecdojoId(value: unknown): string | undefined {
   return undefined;
 }
 
-function kataPath(kind: "samples" | "rulebooks", localId: string): string | undefined {
+function kataPath(
+  kind: "samples" | "rulebooks" | "templates",
+  localId: string,
+): string | undefined {
   return resolveSpecdojoPathIfExists(`docs/ja/specdojo/${kind}/${localId}.md`);
 }
 
@@ -122,11 +173,13 @@ export function measureSizeMetrics(opts: {
   limits?: GradeSizeLimits;
   sample?: { id: string; characters: number };
   previousCharacters?: number;
+  bodyHeadings?: readonly string[];
 }): GradeSizeMetrics {
   const characters = countSizeCharacters(opts.body);
   const operationsCharacters = measureOperationsCharacters(
     opts.body,
     opts.limits?.operations_headings ?? [],
+    opts.bodyHeadings,
   );
   return {
     characters,
@@ -260,6 +313,7 @@ export function documentSizeMetrics(opts: {
   const characters = samplePath ? sampleCharacters(samplePath) : undefined;
   const metrics = measureSizeMetrics({
     body: opts.document.body,
+    bodyHeadings: resolveBodyHeadings(metadata),
     limits: opts.limits,
     sample: sampleId && characters !== undefined ? { id: sampleId, characters } : undefined,
     previousCharacters: opts.previous?.size_metrics?.characters,
