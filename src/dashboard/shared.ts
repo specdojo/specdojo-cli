@@ -2,6 +2,10 @@ import { escapeMarkdownTableCell, stripTerminalControlSequences } from "../share
 
 const MAX_DASHBOARD_CELL_LENGTH = 200;
 
+export function dashboardTableRow(cells: readonly string[]): string {
+  return `| ${cells.join(" | ")} |`;
+}
+
 // dashboard の表へは event や subprocess 由来の文字列も入る。表へ埋める直前に
 // ターミナル制御シーケンスと改行類を除き、列区切りをエスケープして長さを制限する。
 export function sanitizeDashboardCell(text: string): string {

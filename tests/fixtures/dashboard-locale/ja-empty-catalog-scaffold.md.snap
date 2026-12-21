@@ -1,0 +1,8 @@
+# 成果物カタログ作成の準備
+
+- project_id: `test`
+- targets: `0`
+
+既存 strategy の scope、epic の domains、互換用 `tml-index.yaml` の順で対象を解決し、`dct-<domain>.yaml` が未作成のものを列挙します。
+
+未作成の成果物カタログはありません。

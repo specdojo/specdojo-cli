@@ -1,0 +1,8 @@
+# 実行記録一覧
+
+- project_id: `test`
+- 再生成: `specdojo dashboard build --project test`
+
+> このページは `specdojo dashboard build` が生成した派生ビューです。正本は `execution/runs/`配下の plan / result であり、このページを手編集しても次回のビルドで失われます。実行記録はサイドバーに載せないため、このページから辿ります。
+
+- 実行記録はまだありません。

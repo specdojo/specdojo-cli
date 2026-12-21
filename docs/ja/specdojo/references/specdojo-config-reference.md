@@ -66,6 +66,7 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
 | `agent_members_path` | 任意 | `.specdojo/agent-members.yaml`         | 全 project が共有する保護済み agent 定義です。`.specdojo/` 配下の YAML だけを指定できます。                          |
 | `kata_authority`     | 任意 | リポジトリのディレクトリ名             | 利用者が新しく作る kata のリポジトリ単位の authority です。英小文字・数字・ハイフンで指定します。                    |
 | `kata_locale`        | 任意 | `ja`                                   | SpecDojo の kata（rulebook・standard・recipe・sample・template）の言語です。`ja` か `en` を指定します。              |
+| `output_locale`      | 任意 | `ja`                                   | CLI が作る文と文書の言語です。`ja` か `en` を指定します。英語になる範囲は後述します。                                |
 | `projects`           | 必須 | なし                                   | project ID をキー、project 設定を値とするオブジェクトです。複数 project を1ファイルで扱えます。                      |
 | `external_projects`  | 任意 | なし                                   | 別リポジトリの project をローカルの別名で宣言します。`register add`・`orchestrator launch`・文書サイトが使用します。 |
 | `references`         | 任意 | なし                                   | 読むだけのディレクトリを別名で宣言します。`orchestrator launch` が使用します。                                       |
@@ -74,7 +75,13 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
 
 `kata_authority` は project ごとではなくリポジトリ全体で共有します。省略時は元リポジトリのディレクトリ名を小文字・ハイフン形式へ正規化した値です。worktree でも元リポジトリの名前を使います。利用者の kata は `docs/ja/specdojo/<種類>s/<kata_authority>/` 配下に置かれ、この authority の ID だけを利用者リポジトリから解決します。値は英小文字から始め、英小文字・数字・ハイフンだけを使います。project ID と区別するため `prj-` で始めず、SpecDojo 本体専用の `specdojo` も使いません。0.4.4 のあいだは旧 `docs/ja/kata/` も移行元として読みます。
 
-`kata_locale` もリポジトリ全体で共有します。kata の解決では選んだ言語の variant（`docs/<locale>/specdojo/` 配下の同じ id・同じ相対パスの文書）を先に探し、無ければ `ja` に戻ります。eject した利用リポジトリの kata が package 同梱より優先される順は変わりません。CLI の出力、オーケストレーターの案内、project の文書の置き場所（`docs/ja/projects/`）の言語は切り替えません。登録簿の template も、個票の節を日本語の見出しで扱うため `ja` を使います。`ja` と `en` 以外の値は設定の読み込みと kata の解決でエラーになります。`init` は project 名の後に言語を質問し、非対話では `--kata-locale <ja|en>` で指定します。
+`kata_locale` もリポジトリ全体で共有します。kata の解決では選んだ言語の variant（`docs/<locale>/specdojo/` 配下の同じ id・同じ相対パスの文書）を先に探し、無ければ `ja` に戻ります。eject した利用リポジトリの kata が package 同梱より優先される順は変わりません。CLI の出力（次の `output_locale` で選びます）、オーケストレーターの案内、project の文書の置き場所（`docs/ja/projects/`）の言語は切り替えません。登録簿の template も、個票の節を日本語の見出しで扱うため `ja` を使います。`ja` と `en` 以外の値は設定の読み込みと kata の解決でエラーになります。`init` は project 名の後に言語を質問し、非対話では `--kata-locale <ja|en>` で指定します。
+
+`output_locale` は、CLI が作る文書の見出し・表の列・説明の文の言語を、リポジトリ全体で選びます。`kata_locale` とは独立していて、`kata_locale` だけを `en` にしても CLI の出力は `ja` のままです。環境変数とコマンドのオプションはありません。切り替えた後は `specdojo build` で生成物を作り直してください。`ja` と `en` 以外の値は設定の読み込みでエラーになります。
+
+- `en` で英語になるのは、いまは `build --only dashboard` が作る 3 つの文書（`dashboard.md`・`exec-records.md`・`catalog-scaffold.md`）です。ほかの文は日本語のまま出ます。
+- 登録簿の件名や task 名など、project のデータは訳しません。ID・設定のキー・コマンド名・状態の値も、どちらの言語でも同じです。
+- 日付（`YYYY-MM-DD`）・時刻・数の書き方は、どちらの言語でも同じです。
 
 ### 2.1. `external_projects`のキー
 

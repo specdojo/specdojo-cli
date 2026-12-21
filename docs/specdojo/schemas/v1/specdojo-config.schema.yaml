@@ -29,6 +29,13 @@ properties:
     type: string
     enum: [ja, en]
     default: ja
+  output_locale:
+    description: >-
+      Language of the text and documents the CLI writes. Independent of kata_locale. Text that has
+      not been translated yet stays in Japanese.
+    type: string
+    enum: [ja, en]
+    default: ja
   projects:
     type: object
     additionalProperties:

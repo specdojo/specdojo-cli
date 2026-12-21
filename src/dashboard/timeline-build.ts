@@ -8,6 +8,9 @@ import {
   type TimelineIndex,
   type TimelineTrackPlan,
 } from "../shared/timeline-index.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { dashboardTranslator } from "./messages/index.js";
+import { dashboardTableRow } from "./shared.js";
 
 export { collectCatalogFilesByDomain, loadTimelineIndex };
 export type { CatalogStatus, TimelineIndex, TimelineTrackPlan };
@@ -193,25 +196,27 @@ export function buildTimeline(opts: {
   };
 }
 
-export function renderCatalogScaffoldMarkdown(result: TimelineBuildResult): string {
+export function renderCatalogScaffoldMarkdown(
+  result: TimelineBuildResult,
+  locale?: OutputLocale,
+): string {
+  const t = dashboardTranslator(locale);
   const lines: string[] = [];
-  lines.push(`# 成果物カタログ作成の準備`);
+  lines.push(`# ${t("catalogScaffold.title")}`);
   lines.push("");
   lines.push(`- project_id: \`${result.projectId}\``);
   lines.push(`- targets: \`${result.scaffolds.length}\``);
   lines.push("");
-  lines.push(
-    `既存 strategy の scope、epic の domains、互換用 \`tml-index.yaml\` の順で対象を解決し、\`dct-<domain>.yaml\` が未作成のものを列挙します。`,
-  );
+  lines.push(t("catalogScaffold.description"));
   lines.push("");
 
   if (result.scaffolds.length === 0) {
-    lines.push(`未作成の成果物カタログはありません。`);
+    lines.push(t("catalogScaffold.none"));
     lines.push("");
     return lines.join("\n");
   }
 
-  lines.push(`| track | domain | 生成先 | 実行コマンド |`);
+  lines.push(dashboardTableRow(["track", "domain", t("column.outputPath"), t("column.command")]));
   lines.push(`| --- | --- | --- | --- |`);
   for (const scaffold of result.scaffolds) {
     lines.push(

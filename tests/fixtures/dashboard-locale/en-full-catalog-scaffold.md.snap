@@ -1,0 +1,11 @@
+# Deliverable catalogs to create
+
+- project_id: `test`
+- targets: `2`
+
+Targets are resolved in this order: the scope of an existing strategy, the domains of an epic, and the legacy `tml-index.yaml`. The list shows the domains whose `dct-<domain>.yaml` does not exist yet.
+
+| track | domain | Output path | Command |
+| --- | --- | --- | --- |
+| `demo` | `missing` | `<root>/catalog/dct-missing.yaml` | `specdojo catalog scaffold --domain missing` |
+| `later` | `missing-too` | `<root>/catalog/dct-missing-too.yaml` | `specdojo catalog scaffold --domain missing-too` |

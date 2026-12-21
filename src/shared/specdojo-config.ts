@@ -16,6 +16,12 @@ import {
   type KataLocale,
 } from "./kata-locale.js";
 import {
+  DEFAULT_OUTPUT_LOCALE,
+  invalidOutputLocaleMessage,
+  isOutputLocale,
+  type OutputLocale,
+} from "./output-locale.js";
+import {
   applyLocalConfigs,
   readLocalConfigs,
   repositoryIdentityRoot,
@@ -301,6 +307,8 @@ export type SpecDojoConfig = {
   kata_authority?: string;
   /** Language of the kata resolved from SpecDojo (`ja` when omitted). */
   kata_locale?: KataLocale;
+  /** Language of the text and documents the CLI writes (`ja` when omitted). */
+  output_locale?: OutputLocale;
   /** Repository-wide protected agent registry. Must stay under .specdojo/. */
   agent_members_path?: string;
   projects: Record<string, SpecDojoProjectConfig>;
@@ -337,6 +345,10 @@ export function getKataAuthority(
 
 export function getKataLocale(config: SpecDojoConfig | null): KataLocale {
   return config?.kata_locale ?? DEFAULT_KATA_LOCALE;
+}
+
+export function getOutputLocale(config: SpecDojoConfig | null): OutputLocale {
+  return config?.output_locale ?? DEFAULT_OUTPUT_LOCALE;
 }
 
 export function isSpecdojoSourceRepository(rootDir: string = specdojoRootDir()): boolean {
@@ -933,6 +945,12 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
 
   if (parsed.kata_locale !== undefined && !isKataLocale(parsed.kata_locale)) {
     throw new Error(invalidKataLocaleMessage(parsed.kata_locale, ".specdojo/specdojo.config.json"));
+  }
+
+  if (parsed.output_locale !== undefined && !isOutputLocale(parsed.output_locale)) {
+    throw new Error(
+      invalidOutputLocaleMessage(parsed.output_locale, ".specdojo/specdojo.config.json"),
+    );
   }
 
   for (const [projectId, project] of Object.entries(parsed.projects)) {

@@ -1,0 +1,171 @@
+# プロジェクトダッシュボード
+
+- project_id: `test`
+- generated_at: `2026-09-20T03:00:00`
+- 再生成: `specdojo dashboard build --project test`
+
+> このページは `specdojo dashboard build` が生成した派生ビューです。正本は Schedule / epic を含む登録簿個票・event / exec event / routine 定義（rtn-*.yaml）と端末側の状態・履歴（routine-state.json・routine-runs.jsonl）であり、このページを手編集しても次回のビルドで失われます。
+
+## 1. 人の対応が要るもの
+
+| 種別 | 項目 | 内容 | 次にすること |
+| --- | --- | --- | --- |
+| `review` | [PJR-REV1](../../register/pjr-rev1-topic.md) | Check the cart | close の確認待ち |
+| `decision` | [PJR-DEC1](../../register/pjr-dec1-topic.md) | Choose a store | 意思決定を行い状態を更新 |
+| `question` | [PJR-QST1](../../register/pjr-qst1-topic.md) | Ask the owner | 回答・判断を行い状態を更新 |
+| `waiting` | [PJR-WAT1](../../register/pjr-wat1-topic.md) | Wait with a reason | 待機理由を解消: needs \\\| access |
+| `waiting` | [PJR-WAT2](../../register/pjr-wat2-topic.md) | Wait without a reason | 待機理由の解消 |
+| `human` | `T-DEMO-total-010` | total | Draftを実施 |
+| `human` | `T-DEMO-stock-020` | stock | 人手による作業を実施 |
+| `human` | `T-DEMO-pay-010` | pay | 作業の継続・完了 |
+| `blocked` | `T-DEMO-ship-010` | ship | ブロッキング原因を解消: no \\\| address |
+
+## 2. おすすめの登録項目
+
+| 順位 | id | type | title | 期日 | 優先度 | 関連 open PJR | 登録日時 | 理由 |
+| ---: | --- | --- | --- | --- | --- | ---: | --- | --- |
+| 1 | [PJR-DAY2](../../register/pjr-day2-topic.md) | `todo` | Overdue by three days | 2026-09-17 | `medium` | 0 | 2026-09-01T00:00:00Z | 期日超過 3日、優先度 medium、関連 open PJR 0件 |
+| 2 | [PJR-DAY1](../../register/pjr-day1-topic.md) | `todo` | Overdue by one day | 2026-09-19 | `medium` | 0 | 2026-09-01T00:00:00Z | 期日超過 1日、優先度 medium、関連 open PJR 0件 |
+| 3 | [PJR-DAY3](../../register/pjr-day3-topic.md) | `todo` | Due in five days | 2026-09-25 | `high` | 0 | 2026-09-01T00:00:00Z | 期日まで 5日、優先度 high、関連 open PJR 0件 |
+| 4 | [PJR-DAY4](../../register/pjr-day4-topic.md) | `todo` | No due date | _TODO_ | `medium` | 0 | 2026-09-01T00:00:00Z | 期日なし、優先度 medium、関連 open PJR 0件 |
+| 5 | [PJR-QST1](../../register/pjr-qst1-topic.md) | `question` | Ask the owner | _TODO_ | `medium` | 0 | 2026-09-01T00:00:00Z | 期日なし、優先度 medium、関連 open PJR 0件 |
+
+## 3. 実行中の epic
+
+### [PJR-EP01](../../register/pjr-ep01-topic.md) Active epic
+
+- track: `demo`
+- 開始日: 2026-09-14
+- 終了日: 2026-09-18
+- 稼働日数: 5
+- 段ごとの進捗: Draft 1/2, 作業 0/1
+- 次に流せるタスク:
+  - `T-DEMO-total-010`
+  - `T-DEMO-stock-020`
+- 子の項目:
+  - [PJR-CH01](../../register/pjr-ch01-topic.md) (`in-progress`): Open child
+
+::: details 完了した子項目（1件）
+
+- [PJR-CH02](../../register/pjr-ch02-topic.md) (`done`): Closed child
+
+:::
+
+### [PJR-EP02](../../register/pjr-ep02-topic.md) Epic without a schedule
+
+- track: `later`
+- 開始日: 未定
+- 終了日: 未定
+- 稼働日数: -
+- 段ごとの進捗: schedule 未登録
+- 次に流せるタスク: なし
+- 子の項目: なし
+
+### [PJR-EP03](../../register/pjr-ep03-topic.md) Epic with closed children
+
+- track: `closed-children`
+- 開始日: 未定
+- 終了日: 未定
+- 稼働日数: -
+- 段ごとの進捗: schedule 未登録
+- 次に流せるタスク: なし
+- 子の項目:
+  - （未完了の項目はありません）
+
+::: details 完了した子項目（1件）
+
+- [PJR-CH03](../../register/pjr-ch03-topic.md) (`done`): Only child
+
+:::
+
+## 4. 終わった epic
+
+::: details 終わった epic の一覧（2件）
+
+| id | title | track | 開始日 | 終了日 | 稼働日数 |
+| --- | --- | --- | --- | --- | ---: |
+| [PJR-EP04](../../register/pjr-ep04-topic.md) | Finished epic | `finished` | 2026-09-07 | 2026-09-11 | 5 |
+| [PJR-EP05](../../register/pjr-ep05-topic.md) | Finished epic without dates | `unknown-dates` | 未定 | 2026-09-12 | - |
+
+:::
+
+## 5. routine
+
+### 直近 24 時間に失敗した routine
+
+| routine | 実行時刻 | 結果 | job run |
+| --- | --- | --- | --- |
+| `rtn-nightly` | 2026-09-19T14:00:02Z | `failure` | `JBR-1` |
+
+- 次に動くもの: `rtn-nightly`（予定: 09-20 23:00）
+
+::: details routine 定義一覧（1件）
+
+| id | name | enabled | 間隔 / cron | kind | 最終実行 / 結果 | due |
+| --- | --- | --- | --- | --- | --- | :---: |
+| `rtn-nightly` | Nightly check | enabled | `cron: 0 23 * * *` | `job` | - | due |
+
+:::
+
+## 6. Grade
+
+- verdict 別件数: `pass=1`
+
+### 根拠が変わった文書
+
+- 件数: 根拠が変わった 0、照らした 0、記録なし 1、比べられない 0
+- 確かめ方: `specdojo trace stale --project test`。毎晩の一覧は `execution/reports/trace-stale/` の朝報告に出る
+
+### 点の低い 5 件
+
+| 成果物 | 対象 | verdict | score | findings |
+| --- | --- | --- | ---: | ---: |
+| `test:cart` | `deliverable` | `pass` | 95 | 0 |
+
+::: details 全体の表（1件）
+
+| 成果物 | 対象 | verdict | score | findings |
+| --- | --- | --- | ---: | ---: |
+| `test:cart` | `deliverable` | `pass` | 95 | 0 |
+
+:::
+
+## 7. 全体の集計
+
+::: details 全体の集計
+
+### Schedule 進捗
+
+- 進捗率（done＋doing×0.5）: `50.0%`
+- 状態別: `todo=0, doing=1, blocked=1, done=1, cancelled=0`
+
+- 詳細ガントチャート: [`execution/generated/gantt-chart.md`](./gantt-chart.md)
+![Scheduleガントチャート](./gantt-chart.svg)
+
+### 登録簿状況
+
+- 総件数: `17`
+
+#### 状態別
+
+| 状態 | 件数 |
+| --- | ---: |
+| `open` | 8 |
+| `in-progress` | 2 |
+| `waiting` | 2 |
+| `review` | 1 |
+| `done` | 3 |
+| `rejected` | 1 |
+
+#### 優先度別
+
+| 優先度 | 件数 |
+| --- | ---: |
+| `high` | 1 |
+| `medium` | 16 |
+
+:::
+
+## 8. 実行記録
+
+- [実行記録一覧](./exec-records.md)（plan 1 件、result 1 件）

@@ -11,6 +11,7 @@ import {
   getProjectRoutinesPath,
   getProjectSchedulePath,
   getProjectTimelinePath,
+  getOutputLocale,
   loadConfig,
   loadEnv,
   specdojoRootDir,
@@ -34,7 +35,9 @@ import {
   zonedDateKey,
 } from "./routines.js";
 import { buildExecRecordsMarkdown, collectExecRecords, EXEC_RECORDS_FILE } from "./exec-records.js";
-import { sanitizeDashboardCell } from "./shared.js";
+import { dashboardTranslator, type DashboardTranslator } from "./messages/index.js";
+import { dashboardTableRow, sanitizeDashboardCell } from "./shared.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { gradeFindingCount, parseGradeResult, type GradeResult } from "../grade/result.js";
 import { taskBelongsToTrack } from "../shared/schedule-task-id.js";
 import { buildScheduleIndex } from "../exec/schedule/schedule.js";
@@ -57,12 +60,10 @@ import {
 // Types
 // ================================
 
-function generatedBanner(command: string): string {
-  return `> このページは \`${command}\` が生成した派生ビューです。正本は Schedule / epic を含む登録簿個票・event / exec event / routine 定義（rtn-*.yaml）と端末側の状態・履歴（routine-state.json・routine-runs.jsonl）であり、このページを手編集しても次回のビルドで失われます。`;
-}
-
 export type DashboardPaths = {
   projectId: string;
+  /** Language of the fixed text (`output_locale`); `ja` when omitted. */
+  locale?: OutputLocale;
   projectPath: string;
   schedulePath?: string;
   timelinePath: string;
@@ -108,10 +109,12 @@ function resolveProjectConfig(opts: { project?: string }): {
 
 export function resolveDashboardPaths(opts: { project?: string }): DashboardPaths {
   const { projectId, project } = resolveProjectConfig(opts);
+  const { config } = loadConfig();
   const baseDir = specdojoRootDir();
 
   return {
     projectId,
+    locale: getOutputLocale(config),
     projectPath: join(baseDir, project.base_path ?? ""),
     catalogPath: getProjectCatalogPath(project)
       ? join(baseDir, getProjectCatalogPath(project)!)
@@ -120,7 +123,7 @@ export function resolveDashboardPaths(opts: { project?: string }): DashboardPath
     registerPath: getProjectRegisterPath(project)
       ? join(baseDir, getProjectRegisterPath(project)!)
       : undefined,
-    registerDateTimeZone: resolveRegisterDateTimeZone(loadConfig().config, projectId),
+    registerDateTimeZone: resolveRegisterDateTimeZone(config, projectId),
     schedulePath: join(baseDir, getProjectSchedulePath(project)),
     executionGeneratedPath: join(join(baseDir, getProjectExecutionPath(project)), "generated"),
     timelinePath: join(baseDir, getProjectTimelinePath(project)),
@@ -180,6 +183,7 @@ const STATUS_ORDER = [
 const PRIORITY_ORDER = ["high", "medium", "low"];
 
 function countTable(
+  t: DashboardTranslator,
   keyLabel: string,
   counts: Record<string, number>,
   order: readonly string[],
@@ -194,10 +198,10 @@ function countTable(
     })
     .filter((key) => counts[key] > 0);
 
-  if (orderedKeys.length === 0) return "（該当項目なし）";
+  if (orderedKeys.length === 0) return t("summary.noMatchingItems");
 
   const lines: string[] = [];
-  lines.push(`| ${keyLabel} | 件数 |`);
+  lines.push(dashboardTableRow([keyLabel, t("common.count")]));
   lines.push("| --- | ---: |");
   for (const key of orderedKeys) lines.push(`| \`${key}\` | ${counts[key]} |`);
 
@@ -236,18 +240,26 @@ export function readDashboardGradeResults(resultsPath: string): GradeResult[] {
 // ================================
 
 function renderActionRequiredSection(
+  t: DashboardTranslator,
   paths: DashboardPaths,
   views: RegisterItemView[],
   catalogDocMap: Map<string, string>,
 ): string[] {
-  const lines = ["## 1. 人の対応が要るもの", ""];
+  const lines = [`## 1. ${t("actionRequired.heading")}`, ""];
   const rows = aggregateActionRequired(paths, views, catalogDocMap);
   if (rows.length === 0) {
-    lines.push("- ありません", "");
+    lines.push(`- ${t("common.none")}`, "");
     return lines;
   }
 
-  lines.push("| 種別 | 項目 | 内容 | 次にすること |");
+  lines.push(
+    dashboardTableRow([
+      t("column.kind"),
+      t("column.item"),
+      t("column.content"),
+      t("column.nextAction"),
+    ]),
+  );
   lines.push("| --- | --- | --- | --- |");
   for (const row of rows) {
     lines.push(
@@ -277,10 +289,11 @@ function getRegisterPathsForDashboard(paths: DashboardPaths): RegisterPaths | nu
 }
 
 function renderRecommendedRegisterSection(
+  t: DashboardTranslator,
   paths: DashboardPaths,
   _views: RegisterItemView[],
 ): string[] {
-  const lines = ["## 2. おすすめの登録項目", ""];
+  const lines = [`## 2. ${t("recommended.heading")}`, ""];
   let rows: DashboardRegisterCandidate[] = [];
   const today = zonedDateKey(new Date(), paths.registerDateTimeZone ?? "UTC");
   try {
@@ -292,26 +305,43 @@ function renderRecommendedRegisterSection(
     rows = [];
   }
   if (rows.length === 0) {
-    lines.push("- ありません", "");
+    lines.push(`- ${t("common.none")}`, "");
     return lines;
   }
-  lines.push("| 順位 | id | type | title | 期日 | 優先度 | 関連 open PJR | 登録日時 | 理由 |");
+  lines.push(
+    dashboardTableRow([
+      t("column.rank"),
+      "id",
+      "type",
+      "title",
+      t("column.dueDate"),
+      t("column.priority"),
+      t("column.relatedOpenItems"),
+      t("column.registeredAt"),
+      t("column.reason"),
+    ]),
+  );
   lines.push("| ---: | --- | --- | --- | --- | --- | ---: | --- | --- |");
   const todayMs = dateOnlyMs(today) ?? 0;
   rows.forEach((row, index) => {
     const dueMs = dateOnlyMs(row.due);
     const dueReason =
       dueMs === undefined
-        ? "期日なし"
+        ? t("recommended.noDueDate")
         : dueMs < todayMs
-          ? `期日超過 ${Math.ceil((todayMs - dueMs) / 86_400_000)}日`
-          : `期日まで ${Math.ceil((dueMs - todayMs) / 86_400_000)}日`;
+          ? t("recommended.overdue", { count: Math.ceil((todayMs - dueMs) / 86_400_000) })
+          : t("recommended.dueIn", { count: Math.ceil((dueMs - todayMs) / 86_400_000) });
     const link = formatTicketLink(
       { id: row.id, ticketPath: row.ticketPath },
       paths.executionGeneratedPath,
     );
+    const reason = t("recommended.reason", {
+      due: dueReason,
+      priority: row.priority,
+      count: row.relatedOpenPjrCount,
+    });
     lines.push(
-      `| ${index + 1} | ${link} | \`${row.type}\` | ${sanitizeDashboardCell(row.title)} | ${row.due} | \`${row.priority}\` | ${row.relatedOpenPjrCount} | ${row.registeredAt} | ${dueReason}、優先度 ${row.priority}、関連 open PJR ${row.relatedOpenPjrCount}件 |`,
+      `| ${index + 1} | ${link} | \`${row.type}\` | ${sanitizeDashboardCell(row.title)} | ${row.due} | \`${row.priority}\` | ${row.relatedOpenPjrCount} | ${row.registeredAt} | ${reason} |`,
     );
   });
   lines.push("");
@@ -319,18 +349,19 @@ function renderRecommendedRegisterSection(
 }
 
 function renderActiveEpicsSection(
+  t: DashboardTranslator,
   paths: DashboardPaths,
   views: RegisterItemView[],
   catalogDocMap: Map<string, string>,
   epicScheduleMap: Map<string, EpicSchedule>,
 ): string[] {
-  const lines = ["## 3. 実行中の epic", ""];
+  const lines = [`## 3. ${t("activeEpics.heading")}`, ""];
   const activeEpics = views.filter(
     (v) => v.item.type === "epic" && (v.item.status === "open" || v.item.status === "in-progress"),
   );
 
   if (activeEpics.length === 0) {
-    lines.push("- ありません", "");
+    lines.push(`- ${t("common.none")}`, "");
     return lines;
   }
 
@@ -370,13 +401,13 @@ function renderActiveEpicsSection(
     lines.push(`- track: \`${track ?? "-"}\``);
 
     const scheduleRow = epicScheduleMap.get(epic.id);
-    const startDate = scheduleRow?.startDate ?? "未定";
-    const endDate = scheduleRow?.endDate ?? "未定";
+    const startDate = scheduleRow?.startDate ?? t("common.undetermined");
+    const endDate = scheduleRow?.endDate ?? t("common.undetermined");
     const estimateDays =
       scheduleRow?.estimateDays !== undefined ? `${scheduleRow.estimateDays}` : "-";
-    lines.push(`- 開始日: ${startDate}`);
-    lines.push(`- 終了日: ${endDate}`);
-    lines.push(`- 稼働日数: ${estimateDays}`);
+    lines.push(`- ${t("column.startDate")}: ${startDate}`);
+    lines.push(`- ${t("column.endDate")}: ${endDate}`);
+    lines.push(`- ${t("column.workingDays")}: ${estimateDays}`);
 
     if (track && scheduleNodes.size > 0) {
       const trackTasks = [...scheduleNodes.values()].filter(
@@ -390,7 +421,8 @@ function renderActiveEpicsSection(
         const stageIndex = new Map<string, number>();
 
         for (const task of trackTasks) {
-          const stageName = task.name || task.phase_id || task.phase_set || "作業";
+          const stageName =
+            task.name || task.phase_id || task.phase_set || t("activeEpics.unnamedPhase");
           let idx = stageIndex.get(stageName);
           if (idx === undefined) {
             idx = stages.length;
@@ -404,31 +436,32 @@ function renderActiveEpicsSection(
         }
 
         const stageStr = stages.map((s) => `${s.name} ${s.done}/${s.total}`).join(", ");
-        lines.push(`- 段ごとの進捗: ${stageStr}`);
+        lines.push(`- ${t("activeEpics.progress")}: ${stageStr}`);
       } else {
-        lines.push("- 段ごとの進捗: schedule 未登録");
+        lines.push(`- ${t("activeEpics.progress")}: ${t("activeEpics.noSchedule")}`);
       }
     } else {
-      lines.push("- 段ごとの進捗: schedule 未登録");
+      lines.push(`- ${t("activeEpics.progress")}: ${t("activeEpics.noSchedule")}`);
     }
 
     if (track && readyTasks.length > 0) {
       const nextForTrack = readyTasks
         .filter(
-          (t) =>
-            t.schedule_file?.includes(`sch-track-${track}.yaml`) || taskBelongsToTrack(t.id, track),
+          (task) =>
+            task.schedule_file?.includes(`sch-track-${track}.yaml`) ||
+            taskBelongsToTrack(task.id, track),
         )
         .slice(0, 3);
       if (nextForTrack.length > 0) {
-        lines.push("- 次に流せるタスク:");
-        for (const t of nextForTrack) {
-          lines.push(`  - ${formatTaskLink(t.id, paths, catalogDocMap, t.local_id)}`);
+        lines.push(`- ${t("activeEpics.nextTasks")}:`);
+        for (const task of nextForTrack) {
+          lines.push(`  - ${formatTaskLink(task.id, paths, catalogDocMap, task.local_id)}`);
         }
       } else {
-        lines.push("- 次に流せるタスク: なし");
+        lines.push(`- ${t("activeEpics.nextTasks")}: ${t("activeEpics.noNextTasks")}`);
       }
     } else {
-      lines.push("- 次に流せるタスク: なし");
+      lines.push(`- ${t("activeEpics.nextTasks")}: ${t("activeEpics.noNextTasks")}`);
     }
 
     const children = views.filter((v) => v.item.derivedFrom?.includes(epic.id));
@@ -436,9 +469,9 @@ function renderActiveEpicsSection(
     const doneChildren = children.filter((v) => TERMINAL_STATUSES_SET.has(v.item.status));
 
     if (children.length === 0) {
-      lines.push("- 子の項目: なし");
+      lines.push(`- ${t("activeEpics.children")}: ${t("activeEpics.noChildren")}`);
     } else {
-      lines.push("- 子の項目:");
+      lines.push(`- ${t("activeEpics.children")}:`);
       if (openChildren.length > 0) {
         for (const child of openChildren) {
           const childLink = formatTicketLink(child, paths.executionGeneratedPath);
@@ -447,12 +480,14 @@ function renderActiveEpicsSection(
           );
         }
       } else {
-        lines.push("  - （未完了の項目はありません）");
+        lines.push(`  - ${t("activeEpics.noOpenChildren")}`);
       }
 
       if (doneChildren.length > 0) {
         lines.push("");
-        lines.push(`::: details 完了した子項目（${doneChildren.length}件）`);
+        lines.push(
+          `::: details ${t("activeEpics.closedChildren", { count: doneChildren.length })}`,
+        );
         lines.push("");
         for (const child of doneChildren) {
           const childLink = formatTicketLink(child, paths.executionGeneratedPath);
@@ -472,33 +507,43 @@ function renderActiveEpicsSection(
 }
 
 function renderCompletedEpicsSection(
+  t: DashboardTranslator,
   paths: DashboardPaths,
   views: RegisterItemView[],
   epicScheduleMap: Map<string, EpicSchedule>,
 ): string[] {
-  const lines = ["## 4. 終わった epic", ""];
+  const lines = [`## 4. ${t("completedEpics.heading")}`, ""];
   const completedEpics = views.filter(
     (v) => v.item.type === "epic" && TERMINAL_STATUSES_SET.has(v.item.status),
   );
 
   if (completedEpics.length === 0) {
-    lines.push("- ありません", "");
+    lines.push(`- ${t("common.none")}`, "");
     return lines;
   }
 
-  lines.push(`::: details 終わった epic の一覧（${completedEpics.length}件）`);
+  lines.push(`::: details ${t("completedEpics.list", { count: completedEpics.length })}`);
   lines.push("");
-  lines.push("| id | title | track | 開始日 | 終了日 | 稼働日数 |");
+  lines.push(
+    dashboardTableRow([
+      "id",
+      "title",
+      "track",
+      t("column.startDate"),
+      t("column.endDate"),
+      t("column.workingDays"),
+    ]),
+  );
   lines.push("| --- | --- | --- | --- | --- | ---: |");
   for (const epic of completedEpics) {
     const epicLink = formatTicketLink(epic, paths.executionGeneratedPath);
     const scheduleRow = epicScheduleMap.get(epic.id);
-    const startDate = scheduleRow?.startDate ?? "未定";
+    const startDate = scheduleRow?.startDate ?? t("common.undetermined");
     const endDate = scheduleRow
-      ? (scheduleRow.endDate ?? "未定")
+      ? (scheduleRow.endDate ?? t("common.undetermined"))
       : epic.item.completedAt
         ? epic.item.completedAt.slice(0, 10)
-        : "未定";
+        : t("common.undetermined");
     const estimateDays =
       scheduleRow?.estimateDays !== undefined ? `${scheduleRow.estimateDays}` : "-";
     lines.push(
@@ -511,29 +556,31 @@ function renderCompletedEpicsSection(
   return lines;
 }
 
-function renderRoutineSection(paths: DashboardPaths): string[] {
+function renderRoutineSection(t: DashboardTranslator, paths: DashboardPaths): string[] {
   const lines = ["## 5. routine", ""];
   const agg = aggregateRoutines(paths.routinesPath, paths.repoRoot);
 
-  if (agg.error) lines.push(`- routine 集計に失敗しました: ${agg.error}`);
+  if (agg.error) lines.push(`- ${t("routine.aggregationFailed", { error: agg.error })}`);
   if (agg.rows.length === 0) {
-    lines.push("- ありません", "");
+    lines.push(`- ${t("common.none")}`, "");
     return lines;
   }
 
   const now = new Date();
   const cutoff24h = now.getTime() - 24 * 60 * 60 * 1000;
   const recentFailures = agg.history.filter((h) => {
-    const t = Date.parse(h.completed_at || h.started_at);
-    return !Number.isNaN(t) && t >= cutoff24h && h.result === "failure";
+    const finishedMs = Date.parse(h.completed_at || h.started_at);
+    return !Number.isNaN(finishedMs) && finishedMs >= cutoff24h && h.result === "failure";
   });
 
   if (recentFailures.length === 0) {
-    lines.push("- 直近 24 時間に失敗した routine はありません。");
+    lines.push(`- ${t("routine.noRecentFailures")}`);
   } else {
-    lines.push("### 直近 24 時間に失敗した routine");
+    lines.push(`### ${t("routine.recentFailures")}`);
     lines.push("");
-    lines.push("| routine | 実行時刻 | 結果 | job run |");
+    lines.push(
+      dashboardTableRow(["routine", t("column.executedAt"), t("column.result"), "job run"]),
+    );
     lines.push("| --- | --- | --- | --- |");
     for (const f of recentFailures) {
       lines.push(
@@ -546,21 +593,34 @@ function renderRoutineSection(paths: DashboardPaths): string[] {
   // 次に動くもの
   const dailyRows = buildDailyRoutineRows(agg.docs, agg.history, now);
   const futureRuns = dailyRows.filter(
-    (r) => r.day === "本日" && r.result === "予定" && Date.parse(r.scheduledFor) >= now.getTime(),
+    (r) =>
+      r.day === "today" && r.result === "scheduled" && Date.parse(r.scheduledFor) >= now.getTime(),
   );
   if (futureRuns.length > 0) {
     const next = futureRuns[0];
-    lines.push(
-      `- 次に動くもの: \`${next.routineId}\`（予定: ${formatZonedDateTime(next.scheduledFor, "Asia/Tokyo")}）`,
-    );
+    const nextRun = t("routine.nextScheduled", {
+      routine: `\`${next.routineId}\``,
+      time: formatZonedDateTime(next.scheduledFor, "Asia/Tokyo"),
+    });
+    lines.push(`- ${t("routine.next")}: ${nextRun}`);
   } else {
-    lines.push("- 次に動くもの: 予定なし");
+    lines.push(`- ${t("routine.next")}: ${t("routine.nothingScheduled")}`);
   }
   lines.push("");
 
-  lines.push(`::: details routine 定義一覧（${agg.rows.length}件）`);
+  lines.push(`::: details ${t("routine.definitions", { count: agg.rows.length })}`);
   lines.push("");
-  lines.push("| id | name | enabled | 間隔 / cron | kind | 最終実行 / 結果 | due |");
+  lines.push(
+    dashboardTableRow([
+      "id",
+      "name",
+      "enabled",
+      t("column.schedule"),
+      "kind",
+      t("column.lastRun"),
+      "due",
+    ]),
+  );
   lines.push("| --- | --- | --- | --- | --- | --- | :---: |");
   for (const row of agg.rows) {
     lines.push(
@@ -574,11 +634,18 @@ function renderRoutineSection(paths: DashboardPaths): string[] {
   return lines;
 }
 
-function renderGradeSection(paths: DashboardPaths): string[] {
+function renderGradeSection(t: DashboardTranslator, paths: DashboardPaths): string[] {
   const lines = ["## 6. Grade", ""];
+  const tableHeader = dashboardTableRow([
+    t("column.deliverable"),
+    t("column.target"),
+    "verdict",
+    "score",
+    "findings",
+  ]);
   const results = paths.gradeResultsPath ? readDashboardGradeResults(paths.gradeResultsPath) : [];
   if (results.length === 0) {
-    lines.push("- ありません", "");
+    lines.push(`- ${t("common.none")}`, "");
     return lines;
   }
 
@@ -590,17 +657,23 @@ function renderGradeSection(paths: DashboardPaths): string[] {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([v, count]) => `${v}=${count}`)
     .join(", ");
-  lines.push(`- verdict 別件数: \`${verdictSummary}\``);
+  lines.push(`- ${t("grade.verdictCounts")}: \`${verdictSummary}\``);
   lines.push("");
-  lines.push(...renderTraceStaleLines({ rootDir: paths.repoRoot, projectId: paths.projectId }));
+  lines.push(
+    ...renderTraceStaleLines({
+      rootDir: paths.repoRoot,
+      projectId: paths.projectId,
+      locale: paths.locale,
+    }),
+  );
 
   const lowest5 = [...results]
     .sort((a, b) => a.score - b.score || a.document.localeCompare(b.document))
     .slice(0, 5);
 
-  lines.push("### 点の低い 5 件");
+  lines.push(`### ${t("grade.lowestScores")}`);
   lines.push("");
-  lines.push("| 成果物 | 対象 | verdict | score | findings |");
+  lines.push(tableHeader);
   lines.push("| --- | --- | --- | ---: | ---: |");
   for (const r of lowest5) {
     lines.push(
@@ -609,9 +682,9 @@ function renderGradeSection(paths: DashboardPaths): string[] {
   }
   lines.push("");
 
-  lines.push(`::: details 全体の表（${results.length}件）`);
+  lines.push(`::: details ${t("grade.all", { count: results.length })}`);
   lines.push("");
-  lines.push("| 成果物 | 対象 | verdict | score | findings |");
+  lines.push(tableHeader);
   lines.push("| --- | --- | --- | ---: | ---: |");
   for (const r of results) {
     lines.push(
@@ -625,11 +698,11 @@ function renderGradeSection(paths: DashboardPaths): string[] {
   return lines;
 }
 
-function renderScheduleSectionContent(paths: DashboardPaths): string[] {
+function renderScheduleSectionContent(t: DashboardTranslator, paths: DashboardPaths): string[] {
   const lines: string[] = [];
 
   if (!existsSync(paths.executionGeneratedPath)) {
-    lines.push("- Schedule はまだ生成されていません。");
+    lines.push(`- ${t("summary.scheduleNotGenerated")}`);
     lines.push("");
     return lines;
   }
@@ -654,24 +727,26 @@ function renderScheduleSectionContent(paths: DashboardPaths): string[] {
       const total = Object.values(counts).reduce((sum, n) => sum + n, 0);
       const doneEquivalent = counts.done + counts.doing * 0.5;
       const percent = total > 0 ? ((doneEquivalent / total) * 100).toFixed(1) : "0.0";
-      lines.push(`- 進捗率（done＋doing×0.5）: \`${percent}%\``);
+      lines.push(`- ${t("summary.scheduleProgress")}: \`${percent}%\``);
       lines.push(
-        `- 状態別: \`todo=${counts.todo}, doing=${counts.doing}, blocked=${counts.blocked}, done=${counts.done}, cancelled=${counts.cancelled}\``,
+        `- ${t("summary.taskStates")}: \`todo=${counts.todo}, doing=${counts.doing}, blocked=${counts.blocked}, done=${counts.done}, cancelled=${counts.cancelled}\``,
       );
       lines.push("");
     }
   } catch {
-    lines.push("- Schedule の集計に失敗しました。");
+    lines.push(`- ${t("summary.scheduleFailed")}`);
     lines.push("");
   }
 
-  lines.push("- 詳細ガントチャート: [`execution/generated/gantt-chart.md`](./gantt-chart.md)");
-  lines.push("![Scheduleガントチャート](./gantt-chart.svg)");
+  lines.push(
+    `- ${t("summary.ganttChart")}: [\`execution/generated/gantt-chart.md\`](./gantt-chart.md)`,
+  );
+  lines.push(`![${t("summary.ganttChartAlt")}](./gantt-chart.svg)`);
   lines.push("");
   return lines;
 }
 
-function renderRegisterSectionContent(views: RegisterItemView[]): string[] {
+function renderRegisterSectionContent(t: DashboardTranslator, views: RegisterItemView[]): string[] {
   const lines: string[] = [];
   const statusCounts: Record<string, number> = {};
   const priorityCounts: Record<string, number> = {};
@@ -680,21 +755,25 @@ function renderRegisterSectionContent(views: RegisterItemView[]): string[] {
     priorityCounts[view.item.priority] = (priorityCounts[view.item.priority] ?? 0) + 1;
   }
 
-  lines.push(`- 総件数: \`${views.length}\``);
+  lines.push(`- ${t("summary.registerTotal")}: \`${views.length}\``);
   lines.push("");
-  lines.push("#### 状態別");
+  lines.push(`#### ${t("summary.byStatus")}`);
   lines.push("");
-  lines.push(countTable("状態", statusCounts, STATUS_ORDER));
+  lines.push(countTable(t, t("column.status"), statusCounts, STATUS_ORDER));
   lines.push("");
-  lines.push("#### 優先度別");
+  lines.push(`#### ${t("summary.byPriority")}`);
   lines.push("");
-  lines.push(countTable("優先度", priorityCounts, PRIORITY_ORDER));
+  lines.push(countTable(t, t("column.priority"), priorityCounts, PRIORITY_ORDER));
   lines.push("");
   return lines;
 }
 
-function renderAggregationSection(paths: DashboardPaths, views: RegisterItemView[]): string[] {
-  const lines = ["## 7. 全体の集計", ""];
+function renderAggregationSection(
+  t: DashboardTranslator,
+  paths: DashboardPaths,
+  views: RegisterItemView[],
+): string[] {
+  const lines = [`## 7. ${t("summary.heading")}`, ""];
 
   const hasSchedule =
     existsSync(paths.executionGeneratedPath) &&
@@ -702,20 +781,20 @@ function renderAggregationSection(paths: DashboardPaths, views: RegisterItemView
   const hasRegister = views.length > 0;
 
   if (!hasSchedule && !hasRegister) {
-    lines.push("- ありません", "");
+    lines.push(`- ${t("common.none")}`, "");
     return lines;
   }
 
-  lines.push("::: details 全体の集計");
+  lines.push(`::: details ${t("summary.heading")}`);
   lines.push("");
 
-  lines.push("### Schedule 進捗");
+  lines.push(`### ${t("summary.schedule")}`);
   lines.push("");
-  lines.push(...renderScheduleSectionContent(paths));
+  lines.push(...renderScheduleSectionContent(t, paths));
 
-  lines.push("### 登録簿状況");
+  lines.push(`### ${t("summary.register")}`);
   lines.push("");
-  lines.push(...renderRegisterSectionContent(views));
+  lines.push(...renderRegisterSectionContent(t, views));
 
   lines.push(":::");
   lines.push("");
@@ -733,13 +812,13 @@ function execRecordsPath(paths: DashboardPaths): string {
   return join(paths.executionGeneratedPath, "..", "exec");
 }
 
-function renderExecRecordsSection(paths: DashboardPaths): string[] {
-  const lines = ["## 8. 実行記録", ""];
+function renderExecRecordsSection(t: DashboardTranslator, paths: DashboardPaths): string[] {
+  const lines = [`## 8. ${t("execRecords.heading")}`, ""];
   const rows = collectExecRecords(execRecordsPath(paths));
   const plans = rows.filter((row) => row.planFile).length;
   const results = rows.filter((row) => row.resultFile).length;
   lines.push(
-    `- [実行記録一覧](./${EXEC_RECORDS_FILE})（plan ${plans} 件、result ${results} 件）`,
+    `- [${t("execRecords.title")}](./${EXEC_RECORDS_FILE})${t("execRecords.counts", { plans, results })}`,
     "",
   );
   return lines;
@@ -762,16 +841,19 @@ export function buildDashboardMarkdown(basePaths: DashboardPaths): string {
     ...basePaths,
     runRecordIndex: existsSync(execDir) ? new RunRecordIndex(execDir) : undefined,
   };
+  const t = dashboardTranslator(paths.locale);
   const lines: string[] = [];
   const nowLabel = new Date().toISOString().replace(/\.\d{3}Z$/, "");
 
-  lines.push("# プロジェクトダッシュボード");
+  lines.push(`# ${t("dashboard.title")}`);
   lines.push("");
   lines.push(`- project_id: \`${paths.projectId}\``);
   lines.push(`- generated_at: \`${nowLabel}\``);
-  lines.push(`- 再生成: \`specdojo dashboard build --project ${paths.projectId}\``);
+  lines.push(
+    `- ${t("common.regenerate")}: \`specdojo dashboard build --project ${paths.projectId}\``,
+  );
   lines.push("");
-  lines.push(generatedBanner("specdojo dashboard build"));
+  lines.push(`> ${t("dashboard.banner", { command: "specdojo dashboard build" })}`);
   lines.push("");
 
   let views: RegisterItemView[] = [];
@@ -787,14 +869,14 @@ export function buildDashboardMarkdown(basePaths: DashboardPaths): string {
   const { schedule: epicSchedule } = dashboardEpicPlan(paths);
   const epicScheduleMap = new Map<string, EpicSchedule>(epicSchedule.map((s) => [s.id, s]));
 
-  lines.push(...renderActionRequiredSection(paths, views, catalogDocMap));
-  lines.push(...renderRecommendedRegisterSection(paths, views));
-  lines.push(...renderActiveEpicsSection(paths, views, catalogDocMap, epicScheduleMap));
-  lines.push(...renderCompletedEpicsSection(paths, views, epicScheduleMap));
-  lines.push(...renderRoutineSection(paths));
-  lines.push(...renderGradeSection(paths));
-  lines.push(...renderAggregationSection(paths, views));
-  lines.push(...renderExecRecordsSection(paths));
+  lines.push(...renderActionRequiredSection(t, paths, views, catalogDocMap));
+  lines.push(...renderRecommendedRegisterSection(t, paths, views));
+  lines.push(...renderActiveEpicsSection(t, paths, views, catalogDocMap, epicScheduleMap));
+  lines.push(...renderCompletedEpicsSection(t, paths, views, epicScheduleMap));
+  lines.push(...renderRoutineSection(t, paths));
+  lines.push(...renderGradeSection(t, paths));
+  lines.push(...renderAggregationSection(t, paths, views));
+  lines.push(...renderExecRecordsSection(t, paths));
 
   // 各セクションは次のセクションとの区切りとして空行で終わる。最後のセクションの空行を
   // そのまま残すと、書き出し時に付ける改行と合わさって末尾が空行2行になり markdownlint の
@@ -820,6 +902,7 @@ export function writeDashboard(paths: DashboardPaths): {
   const recordsMarkdown = buildExecRecordsMarkdown(
     paths.projectId,
     collectExecRecords(execRecordsPath(paths)),
+    paths.locale,
   );
   writeFileSync(recordsPath, recordsMarkdown + "\n", "utf8");
   generatedFiles.push(toArtifactPath(recordsPath));
@@ -837,7 +920,7 @@ export function writeDashboard(paths: DashboardPaths): {
   });
   if (catalogPlan.errors.length > 0) throw new Error(catalogPlan.errors.join("; "));
   const scaffoldPath = join(paths.executionGeneratedPath, "catalog-scaffold.md");
-  writeFileSync(scaffoldPath, renderCatalogScaffoldMarkdown(catalogPlan), "utf8");
+  writeFileSync(scaffoldPath, renderCatalogScaffoldMarkdown(catalogPlan, paths.locale), "utf8");
   generatedFiles.push(toArtifactPath(scaffoldPath));
 
   return { markdown, generatedFiles };
