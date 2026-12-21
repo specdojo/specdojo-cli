@@ -8,10 +8,16 @@ import { markdownlintApi, planLintConfig } from "./plan-markdownlint.js";
 import { renderReporterResultContent } from "./results.js";
 
 // The repository's lint:md adds these rules to markdownlint-cli. The commit check does not load
-// them, but the parent lint-md validation does, so the pre-write check applies them when present.
-const CUSTOM_RULE_PATHS = [
-  join("packages", "docs-lint", "src", "markdownlint-rule-no-chinese-glyphs.cjs"),
-  join("packages", "docs-lint", "src", "markdownlint-rule-no-trailing-attribute-braces.cjs"),
+// them, but the parent lint-md validation and the generated commit hook do, so the pre-write
+// check applies them when present (the SpecDojo repository itself, or an installed package).
+const DOCS_LINT_DIRS = [
+  join("packages", "docs-lint"),
+  join("node_modules", "@specdojo", "docs-lint"),
+];
+const CUSTOM_RULES = [
+  "markdownlint-rule-no-chinese-glyphs.cjs",
+  "markdownlint-rule-no-trailing-attribute-braces.cjs",
+  "markdownlint-rule-no-unbalanced-html-tags.cjs",
 ];
 
 export type ResultLintIssue = {
@@ -32,9 +38,9 @@ export function normalizeResultWhitespaceContent(content: string): string {
 function repositoryCustomRules(
   repoRoot: string,
 ): { customRules: Rule[]; markdownItFactory: MarkdownItFactory } | undefined {
-  const rulePaths = CUSTOM_RULE_PATHS.map((rulePath) => join(repoRoot, rulePath)).filter(
-    (rulePath) => existsSync(rulePath),
-  );
+  const docsLintDir = DOCS_LINT_DIRS.map((dir) => join(repoRoot, dir)).find(existsSync);
+  if (!docsLintDir) return undefined;
+  const rulePaths = CUSTOM_RULES.map((rule) => join(docsLintDir, "src", rule)).filter(existsSync);
   if (rulePaths.length === 0) return undefined;
   for (const require of [
     createRequire(join(repoRoot, "package.json")),

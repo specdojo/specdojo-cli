@@ -36,4 +36,10 @@ npx specdojo-docs-lint d2 [<Markdown path or glob> ...]
 - `mermaid` は `mermaid` パッケージの `parse` で Mermaid の構文だけを検査します。ブラウザは使いません。対象を省略すると `docs/**/*.md` です。構文エラーと未検査があれば終了コード 1 です。
 - `d2` は `d2` コマンド（`d2-version` が示す版）の `validate` で D2 の構文を検査します。`d2` が無い、または版が違うと終了コード 1 です。対象の省略は `mermaid` と同じです。
 
+`markdownlint` と `changed md` は、markdownlint の規則に次の独自の規則を加えます。
+
+- `MD061`（`no-chinese-glyphs`）: 中国語の簡体字の字体。
+- `MD062`（`no-trailing-attribute-braces`）: 文書サイトが属性と読む `{...}`。
+- `MD063`（`no-unbalanced-html-tags`）: 文書サイトの組み立てを止める HTML のタグ。地の文の `<name>` のように閉じていないタグや、開始のない閉じタグを、VitePress と同じ読み方で探します。タグでない語は、コードの書式で囲みます。コード・コメント・自動リンク・正しく閉じた HTML は通します。`{{ }}` の中身と属性の誤りは調べません。
+
 `docs/specdojo/` または `docs/ja/specdojo/` 配下の schema が作業ディレクトリにない場合は、同時に導入した `specdojo` パッケージ内の schema を解決します。
