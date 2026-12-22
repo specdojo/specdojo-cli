@@ -1578,18 +1578,22 @@ describe("runOrchestratorAttach with the watch in another process", () => {
     watch.close();
   }, 30_000);
 
-  it("waits for a process started by the watch process", async () => {
-    const modulePath = join(dir, "parent.cjs");
-    const grandchildPath = join(dir, "grandchild.cjs");
-    const ended = join(dir, "ended.txt");
-    // 孫は esbuild と同じく標準エラー出力を引き継ぎ、子が止められた後もしばらく残る。
-    writeFileSync(
-      grandchildPath,
-      `setTimeout(() => require("node:fs").writeFileSync(${JSON.stringify(ended)}, ""), 1500);`,
-    );
-    writeFileSync(
-      modulePath,
-      `process.on("message", () => {
+  // Windows では、親を止めると Node.js（libuv）の job object が孫も一緒に終わらせるため、
+  // 待つ相手が残らない。孫が残る POSIX でだけ確かめる。
+  it.skipIf(process.platform === "win32")(
+    "waits for a process started by the watch process",
+    async () => {
+      const modulePath = join(dir, "parent.cjs");
+      const grandchildPath = join(dir, "grandchild.cjs");
+      const ended = join(dir, "ended.txt");
+      // 孫は esbuild と同じく標準エラー出力を引き継ぎ、子が止められた後もしばらく残る。
+      writeFileSync(
+        grandchildPath,
+        `setTimeout(() => require("node:fs").writeFileSync(${JSON.stringify(ended)}, ""), 1500);`,
+      );
+      writeFileSync(
+        modulePath,
+        `process.on("message", () => {
         require("node:child_process")
           .spawn(process.execPath, [${JSON.stringify(grandchildPath)}], {
             stdio: ["ignore", "ignore", "inherit"],
@@ -1597,14 +1601,16 @@ describe("runOrchestratorAttach with the watch in another process", () => {
           })
           .on("spawn", () => process.send({ error: "started" }));
       });`,
-    );
-    const watch = createWatchProcess({ args: [], modulePath, execArgv: [] });
-    await expect(watch.check()).rejects.toThrow("started");
-    watch.close();
-    expect(existsSync(ended)).toBe(false);
-    await waitForWatchChildren(10_000);
-    expect(existsSync(ended)).toBe(true);
-  }, 30_000);
+      );
+      const watch = createWatchProcess({ args: [], modulePath, execArgv: [] });
+      await expect(watch.check()).rejects.toThrow("started");
+      watch.close();
+      expect(existsSync(ended)).toBe(false);
+      await waitForWatchChildren(10_000);
+      expect(existsSync(ended)).toBe(true);
+    },
+    30_000,
+  );
 
   const FAILURES: Array<[string, string | undefined, RegExp]> = [
     ["cannot start", undefined, /the watch process exited \(code 1\)|could not reach/],
