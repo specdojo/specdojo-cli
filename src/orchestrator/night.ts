@@ -4,9 +4,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { resolveProjectPaths } from "../exec/project.js";
 import { loadRegisterItems, resolveRegisterPaths, type PjrItem } from "../register/register.js";
-import { specdojoRootDir } from "../shared/specdojo-config.js";
+import { getOutputLocale, loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
 import { gitEnvironment } from "../shared/git-environment.js";
+import { OUTPUT_LOCALES, type OutputLocale } from "../shared/output-locale.js";
 import { reportStamp } from "../shared/record-names.js";
+import { orchestratorTranslator } from "./messages/index.js";
 
 export type NightRunOutcome = {
   id: string;
@@ -58,6 +60,7 @@ export function consecutiveFailureCount(
 
 export function requiresDerivedApproval(outcome: NightRunOutcome): boolean {
   if (outcome.outcome !== "failure") return false;
+  // i18n-exempt: agent が書いた理由を読み取る語。設定の言語によらず両方の言語を受け、出力しない。
   return /protected|agent-config-write|git-state|\b(?:tag|push|publish)\b|CHANGELOG|scope|範囲|承認/iu.test(
     outcome.reason ?? "",
   );
@@ -74,15 +77,19 @@ function safeCell(value: string | undefined): string {
   return (value?.trim() || "-").replaceAll("|", "\\|").replace(/\r?\n/gu, " ");
 }
 
-export function renderNightReport(options: {
-  projectId: string;
-  startedAt: string;
-  completedAt: string;
-  selected: readonly PjrItem[];
-  outcomes: readonly NightRunOutcome[];
-  approvalIssues: ReadonlyMap<string, string>;
-  stopReason?: string;
-}): string {
+export function renderNightReport(
+  options: {
+    projectId: string;
+    startedAt: string;
+    completedAt: string;
+    selected: readonly PjrItem[];
+    outcomes: readonly NightRunOutcome[];
+    approvalIssues: ReadonlyMap<string, string>;
+    stopReason?: string;
+  },
+  locale?: OutputLocale,
+): string {
+  const t = orchestratorTranslator(locale);
   const stamp = reportStamp(options.startedAt).toLowerCase();
   const byId = new Map(options.outcomes.map((outcome) => [outcome.id, outcome]));
   const rows = options.selected.map((item) => {
@@ -95,10 +102,17 @@ export function renderNightReport(options: {
   const waiting = options.outcomes
     .filter((item) => item.transition === "waiting")
     .map((item) => item.id);
-  const approvals = [...options.approvalIssues].map(
-    ([source, created]) => `${created}（${source} 由来）`,
+  const approvals = [...options.approvalIssues].map(([source, created]) =>
+    t("night.approval", { created, source }),
   );
-  const list = (values: readonly string[]) => (values.length > 0 ? values.join("、") : "なし");
+  const list = (values: readonly string[]) =>
+    values.length > 0 ? values.join(t("common.listSeparator")) : t("common.none");
+  const columns = [
+    t("night.column.item"),
+    t("night.column.outcome"),
+    t("night.column.transition"),
+    t("night.column.reason"),
+  ];
   return `---
 specdojo:
   id: ${options.projectId}:night-orchestrator-report-${stamp}
@@ -107,23 +121,23 @@ specdojo:
   rulebook: none
 ---
 
-# 夜間 orchestrator 朝報告 ${options.startedAt.slice(0, 10)}
+# ${t("night.title", { date: options.startedAt.slice(0, 10) })}
 
-- 開始: \`${options.startedAt}\`
-- 完了: \`${options.completedAt}\`
-- 停止理由: ${safeCell(options.stopReason)}
+- ${t("report.started")}: \`${options.startedAt}\`
+- ${t("report.completed")}: \`${options.completedAt}\`
+- ${t("night.stopReason", { reason: safeCell(options.stopReason) })}
 
-## 1. 集計
+## 1. ${t("report.summary")}
 
 - close: ${list(closed)}
 - \`waiting\`: ${list(waiting)}
-- 新しい承認待ち: ${list(approvals)}
+- ${t("night.approvals", { items: list(approvals) })}
 
-## 2. 実行結果
+## 2. ${t("night.results")}
 
-| 項目 | 結果 | 遷移 | 理由 |
+| ${columns.join(" | ")} |
 | ---- | ---- | ---- | ---- |
-${rows.join("\n") || "| - | skipped | none | 承認済みの open todo/issue なし |"}
+${rows.join("\n") || `| - | skipped | none | ${t("night.empty")} |`}
 `;
 }
 
@@ -167,11 +181,33 @@ function cliInvocation(args: string[]): [string, string[]] {
   return [process.execPath, [entry, ...args]];
 }
 
+/** 承認待ちの項目の題と説明。 */
+export function derivedApprovalText(
+  id: string,
+  reason: string,
+  locale?: OutputLocale,
+): { title: string; description: string } {
+  const t = orchestratorTranslator(locale);
+  return {
+    title: t("night.approvalTitle", { id }),
+    description: t("night.approvalDescription", { id, reason }),
+  };
+}
+
+/** `id` から起票した承認待ちの題か。設定の言語を変えた後も二重に起票しないよう、両方の言語を見る。 */
+export function isDerivedApprovalTitle(title: string, id: string): boolean {
+  return OUTPUT_LOCALES.some((locale) =>
+    title.startsWith(orchestratorTranslator(locale)("night.approvalTitle", { id })),
+  );
+}
+
 async function addDerivedApprovalIssue(
   projectId: string,
   item: PjrItem,
   reason: string,
+  locale: OutputLocale,
 ): Promise<string> {
+  const { title, description } = derivedApprovalText(item.id, reason, locale);
   const [command, args] = cliInvocation([
     "register",
     "add",
@@ -180,9 +216,9 @@ async function addDerivedApprovalIssue(
     "--type",
     "issue",
     "--title",
-    `${item.id} 夜間実行で見つかった承認待ち`,
+    title,
     "--description",
-    `夜間 orchestrator は承認範囲外の対応が必要と判断した。元項目は ${item.id}。理由: ${reason}`,
+    description,
     "--priority",
     item.priority,
     "--owner",
@@ -230,6 +266,7 @@ export async function runNightOrchestrator(opts: NightOrchestratorOptions): Prom
     const resolved = resolveProjectPaths({ project: opts.project });
     const projectId = resolved.projectId ?? opts.project;
     if (!projectId) throw new Error("orchestrator night requires --project <id>.");
+    const locale = getOutputLocale(loadConfig().config);
     const items = loadRegisterItems(resolveRegisterPaths({ project: projectId })).map(
       (view) => view.item,
     );
@@ -311,7 +348,7 @@ export async function runNightOrchestrator(opts: NightOrchestratorOptions): Prom
               item.type === "issue" &&
               !["done", "decided", "rejected", "deferred"].includes(item.status) &&
               item.derivedFrom?.includes(source.id) &&
-              item.title.startsWith(`${source.id} 夜間実行で見つかった承認待ち`),
+              isDerivedApprovalTitle(item.title, source.id),
           );
           approvalIssues.set(
             source.id,
@@ -320,13 +357,14 @@ export async function runNightOrchestrator(opts: NightOrchestratorOptions): Prom
                 projectId,
                 source,
                 outcome.reason ?? "approval required",
+                locale,
               )),
           );
         }
       }
       consecutiveFailures = consecutiveFailureCount(consecutiveFailures, waveOutcomes);
       if (consecutiveFailures >= maxFailures) {
-        stopReason = `連続失敗が上限 ${maxFailures} 件に達した`;
+        stopReason = orchestratorTranslator(locale)("night.failureLimit", { count: maxFailures });
         break;
       }
     }
@@ -348,15 +386,18 @@ export async function runNightOrchestrator(opts: NightOrchestratorOptions): Prom
     const reportPath = join(reportsPath, reportName);
     writeFileSync(
       reportPath,
-      renderNightReport({
-        projectId,
-        startedAt,
-        completedAt,
-        selected: [...dependencyItems, ...selected],
-        outcomes,
-        approvalIssues,
-        ...(stopReason ? { stopReason } : {}),
-      }),
+      renderNightReport(
+        {
+          projectId,
+          startedAt,
+          completedAt,
+          selected: [...dependencyItems, ...selected],
+          outcomes,
+          approvalIssues,
+          ...(stopReason ? { stopReason } : {}),
+        },
+        locale,
+      ),
       "utf8",
     );
     process.stdout.write(`[night] morning report: ${relative(specdojoRootDir(), reportPath)}\n`);

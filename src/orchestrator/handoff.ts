@@ -17,16 +17,15 @@ import {
   readLockOwner,
   type LockOwner,
 } from "../shared/cross-process-lock.js";
-import { specdojoRootDir } from "../shared/specdojo-config.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { getOutputLocale, loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import { orchestratorTranslator, type OrchestratorTranslator } from "./messages/index.js";
 
 /**
  * `specdojo orchestrator handoff`（PJR-5N1Q）。登録簿と exec の状態から、handoff の個票の
  * 「進行中」と「判断待ち」を組み立てて `register add --type handoff` で起票する。
  * register は exec を import しない決まりのため、組み立ては register の外に置く（PJR-5RY7）。
  */
-
-export const HANDOFF_IN_PROGRESS_SECTION = "進行中";
-export const HANDOFF_PENDING_SECTION = "判断待ち";
 
 export type HandoffQueue = {
   queueId: string;
@@ -114,20 +113,24 @@ function itemReference(item: HandoffItem): string {
   return `${link} ${item.title}`;
 }
 
-function queueLine(queue: HandoffQueue): string {
+function queueLine(queue: HandoffQueue, t: OrchestratorTranslator): string {
   const parts = [queue.state, `${queue.done}/${queue.total}`];
-  if (queue.current) parts.push(`現在: \`${queue.current}\``);
-  if (queue.stoppedStep !== undefined) parts.push(`止まった段: ${queue.stoppedStep}`);
-  if (queue.reason) parts.push(`理由: ${queue.reason}`);
-  return `\`${queue.queueId}\`（${parts.join("、")}）`;
+  if (queue.current) parts.push(t("handoff.queue.current", { step: queue.current }));
+  if (queue.stoppedStep !== undefined) {
+    parts.push(t("handoff.queue.stoppedStep", { step: queue.stoppedStep }));
+  }
+  if (queue.reason) parts.push(t("handoff.queue.reason", { reason: queue.reason }));
+  return t("handoff.queue", { id: queue.queueId, details: parts.join(t("common.listSeparator")) });
 }
 
-function runLine(run: HandoffRun): string {
+function runLine(run: HandoffRun, t: OrchestratorTranslator): string {
   const parts = [`pid ${run.pid}`];
-  if (run.acquiredAt) parts.push(`${run.acquiredAt} から`);
+  if (run.acquiredAt) parts.push(t("handoff.run.since", { time: run.acquiredAt }));
   if (run.label) parts.push(run.label);
-  const slot = run.slot === "primary" ? "" : `（\`--join\` の ${run.slot}）`;
-  return `\`${run.actor}\`${slot}（${parts.join("、")}）`;
+  const details = parts.join(t("common.listSeparator"));
+  return run.slot === "primary"
+    ? t("handoff.run", { actor: run.actor, details })
+    : t("handoff.run.joined", { actor: run.actor, slot: run.slot, details });
 }
 
 function group(heading: string, lines: readonly string[]): string[] {
@@ -140,19 +143,22 @@ function itemsWithStatus(snapshot: HandoffSnapshot, status: string): HandoffItem
 }
 
 /** 「進行中」の章の本文。流している列・実行中の run・in-progress / review / waiting の項目。 */
-export function buildInProgressSection(snapshot: HandoffSnapshot): string {
-  const queueLines = snapshot.queues.map(queueLine);
+export function buildInProgressSection(snapshot: HandoffSnapshot, locale?: OutputLocale): string {
+  const t = orchestratorTranslator(locale);
+  const queueLines = snapshot.queues.map((queue) => queueLine(queue, t));
   if (snapshot.olderStoppedQueues) {
-    queueLines.push(
-      `それより前に止まった列: ${snapshot.olderStoppedQueues} 件（\`exec queue status\` で見る）`,
-    );
+    queueLines.push(t("handoff.queue.olderStopped", { count: snapshot.olderStoppedQueues }));
   }
+  const runLines = snapshot.runs.map((run) => runLine(run, t));
   const lines = [
-    ...group("流している列（`exec queue`）", queueLines),
-    ...group("実行中の run（exec run のロック）", snapshot.runs.map(runLine)),
-    ...group("in-progress の項目", itemsWithStatus(snapshot, "in-progress").map(itemReference)),
-    ...group("review の項目", itemsWithStatus(snapshot, "review").map(itemReference)),
-    ...group("waiting の項目", itemsWithStatus(snapshot, "waiting").map(itemReference)),
+    ...group(t("handoff.group.queues"), queueLines),
+    ...group(t("handoff.group.runs"), runLines),
+    ...["in-progress", "review", "waiting"].flatMap((status) =>
+      group(
+        t("handoff.group.items", { status }),
+        itemsWithStatus(snapshot, status).map(itemReference),
+      ),
+    ),
   ];
   return lines.length === 0 ? "-\n" : `${lines.join("\n")}\n`;
 }
@@ -160,14 +166,18 @@ export function buildInProgressSection(snapshot: HandoffSnapshot): string {
 const OPEN_QUESTION_STATUSES = new Set(["open", "in-progress", "waiting", "review"]);
 
 /** 「判断待ち」の章の本文。開いている question と waiting の項目への参照だけを置く。 */
-export function buildPendingDecisionsSection(snapshot: HandoffSnapshot): string {
+export function buildPendingDecisionsSection(
+  snapshot: HandoffSnapshot,
+  locale?: OutputLocale,
+): string {
+  const t = orchestratorTranslator(locale);
   const questions = snapshot.items.filter(
     (item) => item.type === "question" && OPEN_QUESTION_STATUSES.has(item.status),
   );
   const waiting = itemsWithStatus(snapshot, "waiting").filter((item) => item.type !== "question");
   const lines = [
-    ...group("開いている question", questions.map(itemReference)),
-    ...group("waiting の項目", waiting.map(itemReference)),
+    ...group(t("handoff.group.questions"), questions.map(itemReference)),
+    ...group(t("handoff.group.items", { status: "waiting" }), waiting.map(itemReference)),
   ];
   return lines.length === 0 ? "-\n" : `${lines.join("\n")}\n`;
 }
@@ -276,12 +286,12 @@ export type OrchestratorHandoffOptions = {
   message?: string[];
 };
 
-function defaultTimestamp(now: Date): { title: string; topic: string } {
+function defaultTimestamp(now: Date, t: OrchestratorTranslator): { title: string; topic: string } {
   const iso = now.toISOString();
   const date = iso.slice(0, 10);
   const time = iso.slice(11, 16);
   return {
-    title: `オーケストレーターの引き継ぎ（${date} ${time} UTC）`,
+    title: t("handoff.title", { date, time }),
     topic: `orchestrator-handoff-${date.replaceAll("-", "")}-${time.replace(":", "")}`,
   };
 }
@@ -289,14 +299,17 @@ function defaultTimestamp(now: Date): { title: string; topic: string } {
 /**
  * `register add --type handoff` に渡す引数。章の本文は sectionFiles のパスで渡す。
  * 一覧の説明は第 1 章（引き継ぎ元と先）の段落から読まれるため `--description` は渡さず、
- * 手で書く章を `_TODO_` のまま残す。
+ * 手で書く章を `_TODO_` のまま残す。章の名前は設定の言語で渡し、個票がもう片方の言語でも register が
+ * 同じ章を見つける（`register/ticket-headings.ts`）。
  */
 export function buildHandoffRegisterAddArgs(
   opts: OrchestratorHandoffOptions,
   sectionFiles: { inProgress: string; pending: string },
   now: Date = new Date(),
+  locale?: OutputLocale,
 ): string[] {
-  const defaults = defaultTimestamp(now);
+  const t = orchestratorTranslator(locale);
+  const defaults = defaultTimestamp(now, t);
   const args = [
     "register",
     "add",
@@ -312,11 +325,11 @@ export function buildHandoffRegisterAddArgs(
     "--due",
     "-",
     "--section",
-    HANDOFF_IN_PROGRESS_SECTION,
+    t("handoff.section.inProgress"),
     "--section-file",
     sectionFiles.inProgress,
     "--section",
-    HANDOFF_PENDING_SECTION,
+    t("handoff.section.pending"),
     "--section-file",
     sectionFiles.pending,
   ];
@@ -336,6 +349,7 @@ export function runOrchestratorHandoff(
 ): number {
   const now = new Date();
   const { snapshot } = collectHandoffSnapshot(opts, now);
+  const locale = getOutputLocale(loadConfig().config);
   const notice = formatOpenHandoffNotice(findOpenHandoffs(snapshot.items));
   if (notice) process.stderr.write(notice);
   // ID はここで 1 回だけ決めて `--id` で渡す。dry-run でも個票と event のファイル名が同じ ID になり、
@@ -348,9 +362,9 @@ export function runOrchestratorHandoff(
       inProgress: join(directory, "in-progress.md"),
       pending: join(directory, "pending.md"),
     };
-    writeFileSync(sectionFiles.inProgress, buildInProgressSection(snapshot), "utf8");
-    writeFileSync(sectionFiles.pending, buildPendingDecisionsSection(snapshot), "utf8");
-    const args = buildHandoffRegisterAddArgs({ ...opts, id }, sectionFiles, now);
+    writeFileSync(sectionFiles.inProgress, buildInProgressSection(snapshot, locale), "utf8");
+    writeFileSync(sectionFiles.pending, buildPendingDecisionsSection(snapshot, locale), "utf8");
+    const args = buildHandoffRegisterAddArgs({ ...opts, id }, sectionFiles, now, locale);
     const ok = spawn(args, specdojoRootDir());
     return ok ? 0 : 1;
   } finally {

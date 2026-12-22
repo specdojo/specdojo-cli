@@ -17,7 +17,14 @@ import { loadRegisterItems, resolveRegisterPaths } from "../register/register.js
 import { releaseLock, tryAcquireLock } from "../shared/cross-process-lock.js";
 import { gitEnvironment } from "../shared/git-environment.js";
 import { worktreeStatusPaths } from "../shared/git.js";
-import { specdojoRootDir, type MemberRoster } from "../shared/specdojo-config.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import {
+  getOutputLocale,
+  loadConfig,
+  specdojoRootDir,
+  type MemberRoster,
+} from "../shared/specdojo-config.js";
+import { orchestratorTranslator, type OrchestratorTranslator } from "./messages/index.js";
 
 const OUTPUT_LIMIT = 64 * 1024;
 const PROPOSAL_OPEN = "<inbox-triage>";
@@ -29,15 +36,17 @@ const DESCRIPTION_MAX_LENGTH = 2000;
 const ALLOWED_KEYS = new Set(["id", "priority_proposal", "note", "questions", "handoffs"]);
 const ALLOWED_CREATE_KEYS = new Set(["title", "description"]);
 // 人に残す操作。案に現れたら、その項目の案を丸ごと拒否する。
-const RESERVED_OPERATIONS: ReadonlyArray<[RegExp, string]> = [
-  [/^autopilot$/u, "autopilot の付与は人に残す操作"],
+type ReservedMessageKey =
+  "triage.reserved.autopilot" | "triage.reserved.transition" | "triage.reserved.change";
+const RESERVED_OPERATIONS: ReadonlyArray<[RegExp, ReservedMessageKey]> = [
+  [/^autopilot$/u, "triage.reserved.autopilot"],
   [
     /^(?:status|transition|close|reject|defer|reopen|start|wait|review|done|priority)$/u,
-    "状態遷移・priority の変更は人に残す操作",
+    "triage.reserved.transition",
   ],
   [
     /^(?:edits?|files?|patch|diff|write|writes|src|deliverables?|commands?|exec|run)$/u,
-    "成果物と src の変更・コマンドの実行は許さない操作",
+    "triage.reserved.change",
   ],
 ];
 
@@ -58,13 +67,16 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function reservedReason(key: string): string | undefined {
-  return RESERVED_OPERATIONS.find(([pattern]) => pattern.test(key))?.[1];
+/** 許さない操作なら、拒否する理由の文。`path` は案の中の場所。 */
+function reservedReason(key: string, path: string, t: OrchestratorTranslator): string | undefined {
+  const message = RESERVED_OPERATIONS.find(([pattern]) => pattern.test(key))?.[1];
+  return message ? t(message, { key: path }) : undefined;
 }
 
 function parseCreates(
   value: unknown,
   field: "questions" | "handoffs",
+  t: OrchestratorTranslator,
 ): InboxTriageCreate[] | string {
   if (value === undefined) return [];
   if (!Array.isArray(value)) return `${field} must be an array`;
@@ -76,10 +88,10 @@ function parseCreates(
     if (!isRecord(entry)) return `${field}[${index}] must be an object`;
     for (const key of Object.keys(entry)) {
       if (ALLOWED_CREATE_KEYS.has(key)) continue;
-      const reserved = reservedReason(key);
-      return reserved
-        ? `${field}[${index}].${key} は ${reserved}`
-        : `${field}[${index}].${key} is not an allowed field (title, description only)`;
+      const path = `${field}[${index}].${key}`;
+      return (
+        reservedReason(key, path, t) ?? `${path} is not an allowed field (title, description only)`
+      );
     }
     const title = typeof entry.title === "string" ? entry.title.trim() : "";
     const description = typeof entry.description === "string" ? entry.description.trim() : "";
@@ -98,7 +110,12 @@ function parseCreates(
  * agent の出力から最後の `<inbox-triage>` の JSON を読み、許す操作だけの案かを確かめる。
  * 人に残す操作（autopilot・状態遷移・成果物や src の変更）や知らない操作を含む案は拒否する。
  */
-export function parseInboxTriageProposal(output: string, itemId: string): InboxTriageParseResult {
+export function parseInboxTriageProposal(
+  output: string,
+  itemId: string,
+  locale?: OutputLocale,
+): InboxTriageParseResult {
+  const t = orchestratorTranslator(locale);
   const end = output.lastIndexOf(PROPOSAL_CLOSE);
   const start = end < 0 ? -1 : output.lastIndexOf(PROPOSAL_OPEN, end);
   if (start < 0) return { ok: false, reason: `no ${PROPOSAL_OPEN} block in the agent output` };
@@ -114,10 +131,9 @@ export function parseInboxTriageProposal(output: string, itemId: string): InboxT
   if (!isRecord(raw)) return { ok: false, reason: "the proposal must be a JSON object" };
   for (const key of Object.keys(raw)) {
     if (ALLOWED_KEYS.has(key)) continue;
-    const reserved = reservedReason(key);
     return {
       ok: false,
-      reason: reserved ? `${key} は ${reserved}` : `${key} is not an allowed operation`,
+      reason: reservedReason(key, key, t) ?? `${key} is not an allowed operation`,
     };
   }
   if (raw.id !== itemId) {
@@ -138,9 +154,9 @@ export function parseInboxTriageProposal(output: string, itemId: string): InboxT
     }
     priorityProposal = raw.priority_proposal;
   }
-  const questions = parseCreates(raw.questions, "questions");
+  const questions = parseCreates(raw.questions, "questions", t);
   if (typeof questions === "string") return { ok: false, reason: questions };
-  const handoffs = parseCreates(raw.handoffs, "handoffs");
+  const handoffs = parseCreates(raw.handoffs, "handoffs", t);
   if (typeof handoffs === "string") return { ok: false, reason: handoffs };
   return {
     ok: true,
@@ -178,6 +194,7 @@ export function resolveInboxTriageAgent(
   return member;
 }
 
+// i18n-exempt: 仕分けの agent への指示の文（PJR-BRCG）。
 export function buildInboxTriagePrompt(entry: RegisterInboxEntry, ticket: string): string {
   const { view, origins } = entry;
   return [
@@ -383,6 +400,7 @@ export async function runInboxTriage(opts: InboxTriageOptions): Promise<void> {
     if (selected.length === 0) return;
 
     const root = specdojoRootDir();
+    const locale = getOutputLocale(loadConfig(root).config);
     const locks = join(resolved.executionPath, "exec", ".locks");
     mkdirSync(locks, { recursive: true });
     lock = tryAcquireLock(join(locks, "inbox-triage"), {
@@ -422,7 +440,7 @@ export async function runInboxTriage(opts: InboxTriageOptions): Promise<void> {
         });
         continue;
       }
-      const parsed = parseInboxTriageProposal(run.output, entry.view.id);
+      const parsed = parseInboxTriageProposal(run.output, entry.view.id, locale);
       if (!parsed.ok) {
         outcomes.push({ id: entry.view.id, result: "rejected", detail: parsed.reason });
         continue;

@@ -429,6 +429,7 @@ export async function runOrchestratorAttach(
       if (pendingUpdate) {
         const safe = (value: string): string => value.replace(/[^\w.+-]/gu, "");
         return {
+          // i18n-exempt: 会話に入れる、agent への合図の文（PJR-BRCG）。
           text: `[specdojo] specdojo ${safe(pendingUpdate.before)} → ${safe(pendingUpdate.after)}（同じ版番号ならビルド更新）。監視を更新しました。本文（agent の指示）は会話を始め直すまで古いままです。`,
           resume: false,
           update: true,

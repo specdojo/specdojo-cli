@@ -32,6 +32,7 @@ function labelOf(entry: LabeledEntry): string {
 }
 
 /** ラベルごとの件数。例: `prj-0001 2・prj-0002 1` */
+// i18n-exempt: 会話に入れる、agent への合図の文の一部（PJR-BRCG）。
 function labelCounts(entries: readonly LabeledEntry[]): string {
   const perLabel = new Map<string, number>();
   for (const entry of entries) {
@@ -45,6 +46,7 @@ function labelCounts(entries: readonly LabeledEntry[]): string {
  * 通知の文面（1 行）。例:
  * `[specdojo] register に変化 3 件（新規 1・遷移 1・受信箱 1、prj-0001 2・prj-0002 1）。読み取りだけ: specdojo register changes --project prj-0000`
  */
+// i18n-exempt: 会話に入れる、agent への合図の文（PJR-BRCG）。
 export function formatRegisterChangeNotice(result: RegisterChangesResult): string {
   const { counts } = result;
   return (
@@ -58,6 +60,7 @@ export function formatRegisterChangeNotice(result: RegisterChangesResult): strin
  * `--notify requests` の通知の文面（1 行）。例:
  * `[specdojo] register に依頼 2 件（受信箱 1・ほかの人の起票 1、prj-0001 2）。読み取りだけ: specdojo register changes --project prj-0001 --only requests`
  */
+// i18n-exempt: 会話に入れる、agent への合図の文（PJR-BRCG）。
 export function formatRegisterRequestNotice(result: RegisterRequestsResult): string {
   const { counts } = result;
   return (

@@ -8,6 +8,7 @@ import { NOTICE_MARKER } from "./attach-notify.js";
 import type { OrchestratorProvider } from "./launch.js";
 
 /** 合図の文面（1 行）。新しい承認を与える文言を足さない。 */
+// i18n-exempt: 会話に入れる、agent への合図の文（PJR-BRCG）。
 export const RESUME_MESSAGE = `${NOTICE_MARKER} 利用上限がリセットされました。承認済みの範囲の作業を続けてください。`;
 
 /** 画面に出ている上限の表示。 */
