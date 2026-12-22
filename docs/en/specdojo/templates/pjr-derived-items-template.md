@@ -13,13 +13,14 @@ specdojo:
         - _PROJECT_ID_:pjr-index
   translated_from:
     locale: ja
-    commit: f9a2c7dc1cbcd83368ef56f2fc4769326628c7c2
+    source_hash: 759421634e3264bb7d5fef2ea8a0906364f8ebd8534f9eb1c063cd42749b65e2
+    date: "2026-12-23"
 ---
 
-# Register item derivations
+# Derivation of Register Items
 
-> This view is generated from ticket `derived_from`. Ticket frontmatter is authoritative; this file can be regenerated.
+> This file is a derived view generated from `derived_from` in the tickets. The ticket frontmatter is the authoritative source, and this file can be regenerated.
 
-## 1. Trace origins to derived items
+## 1. From original items to derived items
 
 <!-- specdojo:view-slot=derived-items -->

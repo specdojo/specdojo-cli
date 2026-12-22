@@ -13,12 +13,13 @@ specdojo:
         - _PROJECT_ID_:pjr-index
   translated_from:
     locale: ja
-    commit: 20315d7fa28d3a95e38948864173346a190b41c7
+    source_hash: bf541d7ea3e25242b61be687eab33ed5cf122f69b061fe2cfba7999a153f051d
+    date: "2026-12-23"
 ---
 
-# Register view by owner
+# Register View (by Owner)
 
-> This view is generated from individual `pjr-XXXX-<topic>.md` tickets. Ticket frontmatter is authoritative; this file can be regenerated.
+> This file is a derived view generated from each `pjr-XXXX-<topic>.md` (ticket). The ticket frontmatter is the authoritative source, and this file can be regenerated.
 
 ## 1. By owner
 

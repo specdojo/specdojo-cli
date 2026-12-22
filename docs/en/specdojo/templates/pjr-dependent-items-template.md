@@ -13,13 +13,14 @@ specdojo:
         - _PROJECT_ID_:pjr-index
   translated_from:
     locale: ja
-    commit: 777dc4eec3dd44f6d99d252365dba25285f9a87c
+    source_hash: f97ebe00af37a7648223cd38d42b0ffeeb4d3ae96fc3903dd7469b4e1b4106cb
+    date: "2026-12-23"
 ---
 
-# Register execution dependencies
+# Execution Dependencies of Register Items
 
-> This view is generated from ticket `depends_on`. Ticket frontmatter is authoritative; this file can be regenerated.
+> This file is a derived view generated from `depends_on` in the tickets. The ticket frontmatter is the authoritative source, and this file can be regenerated.
 
-## 1. Trace predecessors to successors
+## 1. From preceding items to subsequent items
 
 <!-- specdojo:view-slot=derived-items -->
