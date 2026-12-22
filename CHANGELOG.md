@@ -41,6 +41,7 @@ SpecDojo の利用者に影響する変更を記録します。
 - `orchestrator attach` が、同じビルドの更新を繰り返し通知する問題を直しました（PJR-WHMM）。
 - devcontainer の `kill-stale-vscode.sh` が、ターミナルで流している実行を止めうる問題を直しました。実行中の子を持つターミナルの server と、agent の CLI（claude・codex・agy・copilot・opencode）とその子孫は、`--include-terminals` を付けたときだけ止めます。`--list` はコマンド行を省略せずに表示します（PJR-AP49）。
 - YAML の schema の modeline の移行（`migrate-schema-modelines`）が、git の管理外の YAML まで書き換える問題と、git の表示が英語以外の環境で、git のリポジトリでない場所に対して止まる問題を直しました（PJR-TCJV・PJR-19E6）。
+- git の表示が英語以外の環境で、git の一時的な失敗（dubious ownership・not a git repository）を見分けられず、再試行せずに失敗する問題を直しました。SpecDojo が再試行付きで起動する git の表示は英語になります。日本語のファイル名などの文字の扱いは変わりません（PJR-3WFM）。
 - Contract-Based Testing の派生レポートと、統括の計画・ダッシュボードで、バックスラッシュに続く縦棒を含む値が Markdown の表の列を崩す問題を直しました（PJR-NJJY）。
 - README の始め方と版の上げ方を、今の `init` と `@specdojo/update` の操作に合わせました（PJR-WQPF）。
 - 全体概要の CDFD の template と、業務イベント仕様の template・recipe、データ移行設計・業務プロセス仕様の recipe、プロジェクト管理のカタログの template で、rulebook と食い違っていた記述を直しました（PJR-K7E8・PJR-ZGDC・PJR-NFG6）。
