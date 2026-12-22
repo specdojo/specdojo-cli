@@ -9,9 +9,11 @@ import { rewriteSchemaModeline } from "../shared/schema-modeline.js";
 /** Walk only the requested tree, without following symlinks or reading credentials. */
 export function migrateSchemaModelines(root: string, dryRun = true): string[] {
   root = resolve(root);
+  // The exit code is 128 for other failures too (e.g. dubious ownership), so the message
+  // must be matched; LC_ALL=C keeps it in English.
   const probe = spawnSync("git", ["rev-parse", "--is-inside-work-tree"], {
     cwd: root,
-    env: gitEnvironment(),
+    env: { ...gitEnvironment(), LC_ALL: "C" },
     encoding: "utf8",
   });
   if (probe.error) throw probe.error;
