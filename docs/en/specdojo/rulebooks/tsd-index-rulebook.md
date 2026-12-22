@@ -15,12 +15,12 @@ specdojo:
 
 # Technology Stack Index (TSD Index) Rulebook
 
-`tsd-index.md` is the entry document that gives an overview of the adopted technologies and their responsibilities, and leads to the authoritative sources for the detailed structure and settings at the time of build, implementation, operation, and change.
+`tsd-index.md` is the entry document that gives an overview of the adopted technologies and their responsibilities, and leads to the authoritative sources for the detailed structure and settings at the time of setup, implementation, operation, and change.
 
 ## 1. General policy
 
-- Keep one authoritative source of the list per agreed scope. State the range explicitly also when there are multiple systems.
-- Select the technologies that must be known as premises of the structure and work, not all dependent packages, and leave the detailed settings, procedures, and resource constraints to the detailed TSDs and the authoritative sources of the settings.
+- Keep one authoritative source of the index per agreed scope. State the scope explicitly even when there are multiple systems.
+- Select the technologies that must be known as premises of the structure and work, not all dependency packages, and leave the detailed settings, procedures, and resource constraints to the detailed TSDs and the authoritative sources of the settings.
 - **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Handle formatting and lint in the validation of the repository, and do not include them in the business acceptance check.
 
 ## 2. Position in the documentation
@@ -40,11 +40,11 @@ specdojo:
 
 - Use `tsd-index.md` for the file name.
 - Base the `id` on `tsd-index`, and follow the common metadata conventions for the namespace and uniqueness.
-- For the location, follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]], and place it in `030-architecture/020-infrastructure/` of the product documents, next to the detailed `tsd-<term>.md` files. For notes specific to an environment or area, refer to the list without duplicating it.
+- For the location, follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]], and place it in `030-architecture/020-infrastructure/` of the product documents, next to the detailed `tsd-<term>.md` files. For notes specific to an environment or area, refer to the index without duplicating it.
 
 ## 4. Recommended frontmatter
 
-The [[specdojo:document-metadata-standard|Document Metadata Standard]] and the frontmatter schema of deliverables (`deliverable-frontmatter.schema.yaml`) are the authoritative sources for the types, allowed values, and required status of the common fields (such as `id`, `type`, and `status`).
+The [[specdojo:document-metadata-standard|Document Metadata Standard]] and the frontmatter schema of deliverables (`deliverable-frontmatter.schema.yaml`) are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
 | Field        | Value                                                                        | Required | Description                                                         |
 | ------------ | ---------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------- |
@@ -77,13 +77,13 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and the f
 | Scope of application             | Conditional | Place this column when at least one technology is adopted in some environments or places of execution but not in others, or is optional. The target environment, whether it is required or optional, and the conditions of use                                                                     |
 | Details and notes                | Optional    | References to detailed TSDs, and short constraints or reasons for selection                                                                                                                                                                                                                        |
 
-- Show the target and the role of the responsibility in one sentence. Do not write only “for development” or “used”.
+- For the responsibility, show the target and the role in one sentence. Do not write only “for development” or “used”.
 - When you group multiple products as an execution platform, lead to the detailed TSD for the breakdown and each role.
 - When you include the version in the name of the adopted technology, do not repeat the same information in a separate version column.
 
 ### 6.2. Categories and range of coverage
 
-- Technologies at runtime: languages, runtimes, and frameworks; data storage and integration; hosting and networks.
+- Runtime technologies: languages, runtimes, and frameworks; data storage and integration; hosting and networks.
 - Technologies for development and maintenance: build, tests, static checks, documentation, diagrams, source control, CI/CD, distribution, and operation monitoring.
 - Add specific areas, such as an AI execution environment or a local model platform, according to the range of adoption. Do not make the examples a uniformly required structure.
 
@@ -106,8 +106,8 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and the f
 | Prohibited content                                                                                     | Reason                                                                                                    |
 | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
 | Leaving a responsibility blank or only rephrasing the name of the technology                           | The role that the adopted technology takes on cannot be judged                                            |
-| Listing the adopted structure and undecided candidates without distinguishing them                     | The premises of the build and implementation become wrong                                                 |
-| Duplicating the same technology or list without showing the scope of application                       | The responsibility and what to update become unclear                                                      |
-| Reproducing all dependent packages or all pinned version values                                        | It goes beyond the purpose of the index and becomes duplicate maintenance with the dependency definitions |
+| Listing the adopted structure and undecided candidates without distinguishing them                     | The premises of setup and implementation become wrong                                                     |
+| Duplicating the same technology or index without showing the scope of application                      | The responsibility and what to update become unclear                                                      |
+| Reproducing all dependency packages or all pinned version values                                       | It goes beyond the purpose of the index and becomes duplicate maintenance with the dependency definitions |
 | Expanding detailed settings, connection destinations, build commands, or code in the body of the index | Responsibilities overlap with the detailed TSDs and the authoritative sources of the settings             |
 | Making a product used optionally or the structure of an actual example a uniformly required technology | Differences by scope and environment are lost                                                             |
