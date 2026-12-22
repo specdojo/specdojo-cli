@@ -16,13 +16,13 @@ specdojo:
 
 # Business Event Specification Rulebook
 
-These rules are for defining, as facts that occurred, the events whose interpretation is divided when only one row of the business event list is available. They make the boundary of occurrence, point in time, parties, conditions, and factual data clear, and provide input to business approval, event processing, and test design.
+These rules are for defining, as facts that occurred, the events that are open to different interpretations when described only by one row of the business event list. They make the boundary of occurrence, point in time, parties, conditions, and factual data clear, and provide input to business approval, event processing, and test design.
 
 ## 1. General policy
 
 - One BES covers one business event. Detail an event when any of its boundary (such as finalization or reception), point in time, starting point, conditions, or data cannot be judged from the list alone.
 - At the beginning, briefly place the business confusion that this definition resolves, the scope, and the criteria for judging that the definition can be used. The higher-level document is the authoritative source for the purpose of the business as a whole; do not restate it in full.
-- When combining requests from people, systems, and the outside into the same event, show the boundary at which the same fact comes to hold and the unit of events that arise from one request. Distinguish what is out of scope from what has not been judged for applicability.
+- When combining requests from people, systems, and the outside into the same event, show the boundary at which the same fact is established and the unit of events that arise from one request. Distinguish what is out of scope from what has not been judged for applicability.
 - Separate confirmed facts from unresolved matters, and show the impact that undecided boundaries, conditions, and correlation information have on the use of the definition.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register. Handle the formatting and lint of documents in the validation of the repository, and do not include them in the acceptance check of the business.
 
@@ -62,9 +62,9 @@ The template is the authoritative source for the order of headings, tables, and 
 | Introduction                                                 | Required                                                                   | The confusion resolved, the scope, the criteria for judging that it can be used, and the correspondence with the higher-level list are clear                                                                                                                                                          |
 | Boundary of the fact in “What happened”                      | Required                                                                   | It shows the target and the finalized fact in the past tense. The unit of one occurrence, similar events that are not included, and the boundary of the target business can be distinguished                                                                                                          |
 | Point of observation in “When it happened”                   | Required                                                                   | It can be judged whether it is the point of the request, reception, finalization, or post-processing. When there are repetitions or bulk requests, the point of occurrence of each event can be explained                                                                                             |
-| Parties in “Who / what”                                      | Required                                                                   | The party that requests is distinguished from the party that makes the fact hold. The responsibility of each system name is defined                                                                                                                                                                   |
-| Holding and not holding in “Conditions for occurrence”       | Required                                                                   | It shows the common conditions and the differences by starting point. Cases in which the event does not occur, such as no candidates or unmet conditions, can be judged. Decision logic is left to BR, and statuses to the status definition                                                          |
-| Content of “Factual data”                                    | Required                                                                   | It shows the business meaning of each item and the condition under which it is needed. For cases such as bulk and parallel processing, it shows the unit of the correlation information and what to compare it against. Results of future processing are not made facts as of the point of occurrence |
+| Parties in “Who / what”                                      | Required                                                                   | The party that requests is distinguished from the party that establishes the fact. The responsibility of each system name is defined                                                                                                                                                                  |
+| Occurrence and non-occurrence in “Conditions for occurrence” | Required                                                                   | It shows the common conditions and the differences by starting point. Cases in which the event does not occur, such as no candidates or unmet conditions, can be judged. Decision logic is left to BR, and statuses to the status definition                                                          |
+| Content of “Factual data”                                    | Required                                                                   | It shows the business meaning of each item and the condition under which it is needed. For cases such as bulk and parallel processing, it shows the unit of the correlation information and what to compare it against. Do not treat results of future processing as facts at the point of occurrence |
 | Confirmation examples for judging occurrence and correlation | Required when the interpretation of the boundary or correlation is divided | The presence or absence of an occurrence, the number of occurrences, and attribution to the same request can be judged from the same conditions. Test implementations and exhaustive sets of cases are not brought in                                                                                 |
 | Unresolved matters                                           | Required when there are unresolved matters                                 | It places the open question and the impact on use in the related section, and shows the interim handling and the boundaries, conditions, and data to revisit when it is decided                                                                                                                       |
 
@@ -75,30 +75,30 @@ Refer to the higher-level list for the common business scope and terms, and work
 ### 6.1. Introduction
 
 - Decision criterion: Make it possible for the reader to explain which confusion the definition prevents and how far it allows judgment.
-- Good example: “To avoid confusing input in progress with sales, define the finalization of an over-the-counter cash checkout. Confirm that what to record can be judged from representative examples of holding and not holding.”
+- Good example: “To avoid confusing input in progress with sales, define the finalization of an over-the-counter cash checkout. Confirm that what to record can be judged from representative examples of occurrence and non-occurrence.”
 - Bad example: “Explain the important events of the system.” Neither the target nor the assessment criterion for use is clear.
 
 ### 6.2. What happened
 
 - Decision criterion: Show the target, the unit of one occurrence, and the boundary with adjacent events. Do not treat a business activity whose applicability has not been judged as a confirmed target or as permanently out of scope.
 - Good example: “The cash checkout of one transaction was finalized. Adding line items and finalizing the daily closing are not included.”
-- Bad example: “Perform the checkout processing.” It cannot be judged whether an event came to hold or whether this is a processing step.
+- Bad example: “Perform the checkout processing.” It cannot be judged whether an event occurred or whether this is a processing step.
 
 ### 6.3. When it happened
 
-- Decision criterion: Choose the observable point at which the event comes to hold, and distinguish it from the time of the request and the completion of post-processing. Do not make multiple facts into one merely on the basis that they are executed at the same time.
+- Decision criterion: Choose the observable point at which the event occurs, and distinguish it from the time of the request and the completion of post-processing. Do not make multiple facts into one merely on the basis that they are executed at the same time.
 - Good example: “The point at which the shopkeeper on duty checked the amount and the receipt of cash and finalized the checkout. It does not wait for the printing of the store copy to complete.”
 - Bad example: “At checkout.” It is unclear whether this is input, finalization, or printing.
 
 ### 6.4. Who / what
 
-- Decision criterion: When there are multiple starting points, line up the starting point category, requester, party that makes the fact hold, and differences in a table.
+- Decision criterion: When there are multiple starting points, line up the starting point category, requester, party that establishes the fact, and differences in a table.
 - Good example: “The shopkeeper on duty requests the finalization, and the sales management system records the finalization.”
 - Bad example: “The person in charge or the system.” It is unclear which of them does what.
 
 ### 6.5. Conditions for occurrence
 
-- Decision criterion: Show the conditions under which the event holds and does not hold in pairs. Leave a scope of application that is not in the basis unresolved, and show the impact on use and the interim handling.
+- Decision criterion: Show the conditions under which the event occurs and does not occur in pairs. Leave a scope of application that is not in the basis unresolved, and show the impact on use and the interim handling.
 - Good example: “It occurs when the amount received is equal to or greater than the amount due and an unfinalized transaction is finalized. It does not occur on confirmation of the amount alone.”
 - Bad example: “It occurs if checkout is possible.” There is no basis for the judgment, and the boundary at which it does not occur is also unclear.
 

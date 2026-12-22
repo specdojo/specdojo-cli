@@ -20,7 +20,7 @@ To avoid confusing transactions still being entered and confirmation of amounts 
 
 _ASSUMPTION_: This covers over-the-counter cash sales on one tablet in a single shop. Credit sales, returns, cancellations, and the daily closing are separate events.
 
-This document details `bes-cash-sale-confirmed` (“A customer purchased products”, starting area `P-03`) in the [[specdojo:bes-index-sample|Business Event List]], and defines the point at which the purchase comes to hold as the finalization of the cash checkout.
+This document details `bes-cash-sale-confirmed` (“A customer purchased products”, starting area `P-03`) in the [[specdojo:bes-index-sample|Business Event List]], and defines the point at which the purchase is established as the finalization of the cash checkout.
 
 ## 1. What happened
 
@@ -59,15 +59,15 @@ The calculation of amounts and the handling of fractions are left to the busines
 
 The following shows, for each situation that tends to be at the boundary, the presence or absence of an occurrence, the number of occurrences, and the basis for the judgment.
 
-| Situation                                                                   | Presence or absence and number of occurrences                                      | Basis for the judgment                                                                                                                |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Finalizing multiple product line items as one transaction                   | Once                                                                               | The unit is the finalization of the transaction                                                                                       |
-| The amount received is less than the amount due                             | Does not occur                                                                     | Condition 3 is not met                                                                                                                |
-| The input is being rechecked after cash is received and before finalization | Does not occur                                                                     | There is no record of finalization                                                                                                    |
-| Stopped without knowing whether the record of finalization came to hold     | Not judged until reconciled. Once if it came to hold; does not occur if it did not | Do not infer the presence or absence of an occurrence from the receipt or the stop alone. Reconciliation is done in the sales process |
-| Reprinting the store copy of a finalized transaction                        | Does not occur anew                                                                | It is a reference to the same transaction                                                                                             |
-| Printing of the store copy fails after finalization                         | Remains the one occurrence at finalization                                         | Printing is processing after the finalization                                                                                         |
-| Accepting a purchase on credit                                              | Does not occur                                                                     | It is outside the range of cash transactions                                                                                          |
+| Situation                                                                   | Presence or absence and number of occurrences                                                | Basis for the judgment                                                                                                                |
+| --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Finalizing multiple product line items as one transaction                   | Once                                                                                         | The unit is the finalization of the transaction                                                                                       |
+| The amount received is less than the amount due                             | Does not occur                                                                               | Condition 3 is not met                                                                                                                |
+| The input is being rechecked after cash is received and before finalization | Does not occur                                                                               | There is no record of finalization                                                                                                    |
+| Stopped without knowing whether finalization had been recorded              | Not judged until reconciled. Once if finalization was recorded; does not occur if it was not | Do not infer the presence or absence of an occurrence from the receipt or the stop alone. Reconciliation is done in the sales process |
+| Reprinting the store copy of a finalized transaction                        | Does not occur anew                                                                          | It is a reference to the same transaction                                                                                             |
+| Printing of the store copy fails after finalization                         | Remains the one occurrence at finalization                                                   | Printing is processing after the finalization                                                                                         |
+| Accepting a purchase on credit                                              | Does not occur                                                                               | It is outside the range of cash transactions                                                                                          |
 
 ## 5. Factual data
 
@@ -76,7 +76,7 @@ The following shows the items held as the facts of the checkout finalization and
 | Item                       | Business meaning                                                                                    | Condition under which it is needed                      |
 | -------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | Transaction number         | Identifies the one sales transaction that was finalized                                             | Always needed                                           |
-| Checkout finalization time | The point at which it came to hold, as defined in “When it happened”                                | Always needed                                           |
+| Checkout finalization time | The point at which the event occurred, as defined in “When it happened”                             | Always needed                                           |
 | Finalized by               | The actual shopkeeper on duty who requested the finalization                                        | Always needed                                           |
 | Product line items         | The products, the quantities, and the breakdown of the sales amount as of the checkout finalization | Always needed                                           |
 | Amount due                 | The amount billed to the customer                                                                   | Always needed                                           |
