@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -7,6 +7,8 @@ import {
   DEFAULT_INDEX_LOCK_WAIT_MS,
   formatGitCommandFailure,
   gitIndexLockPath,
+  gitResult,
+  gitResultAsync,
   hasRunningGitProcess,
   INDEX_LOCK_LONG_RETRY_WAIT_MS,
   INDEX_LOCK_RETRY_ATTEMPTS,
@@ -311,5 +313,70 @@ describe("formatGitCommandFailure for index.lock contention", () => {
     const message = formatGitCommandFailure(["status"], "fatal: not a git repository");
 
     expect(message).toBe("git status failed: fatal: not a git repository");
+  });
+});
+
+// 翻訳を持つ git の模擬: LANGUAGE=C のときだけ英語の文を出す。1 回目は dubious ownership で
+// 失敗し、2 回目は成功する。渡された表示の言語の環境は、起動ごとに 1 行ずつ残す。
+describe.skipIf(process.platform === "win32")("git message language (PJR-3WFM)", () => {
+  let dir: string;
+
+  beforeEach(async () => {
+    dir = await mkdtemp(path.join(tmpdir(), "specdojo-git-language-"));
+    await writeFile(
+      path.join(dir, "git"),
+      `#!/bin/sh
+echo "$LANGUAGE|$LC_ALL|$LC_CTYPE|$LANG" >> '${dir}/calls'
+if [ -e '${dir}/failed' ]; then echo ok; exit 0; fi
+: > '${dir}/failed'
+if [ "$LANGUAGE" = C ]; then
+  echo "fatal: detected dubious ownership in repository at '/repo'" >&2
+else
+  echo "fatal: リポジトリ '/repo' の所有者が疑わしいです" >&2
+fi
+exit 128
+`,
+      { mode: 0o755 },
+    );
+    vi.stubEnv("PATH", `${dir}${path.delimiter}${process.env.PATH ?? ""}`);
+    vi.stubEnv("LANGUAGE", "ja");
+    vi.stubEnv("LC_ALL", "ja_JP.UTF-8");
+    vi.stubEnv("LC_CTYPE", "ja_JP.UTF-8");
+    vi.stubEnv("LANG", "ja_JP.UTF-8");
+    vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    // 再試行の待ち（同期は Atomics.wait、非同期は setTimeout）をなくす。
+    vi.spyOn(Atomics, "wait").mockReturnValue("timed-out");
+    const realSetTimeout = globalThis.setTimeout;
+    vi.spyOn(globalThis, "setTimeout").mockImplementation(((callback: () => void) =>
+      realSetTimeout(callback, 0)) as typeof setTimeout);
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  const runners = [
+    { name: "gitResult", run: gitResult },
+    { name: "gitResultAsync", run: gitResultAsync },
+  ];
+
+  it.each(runners)("$name retries a transient failure of a translated git", async ({ run }) => {
+    const result = await run(dir, ["status"]);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toBe("ok\n");
+    const call = "C|ja_JP.UTF-8|ja_JP.UTF-8|ja_JP.UTF-8\n";
+    expect(await readFile(path.join(dir, "calls"), "utf8")).toBe(call.repeat(2));
+  });
+
+  it.each(runners)("$name lets extraEnv override the message language", async ({ run }) => {
+    const result = await run(dir, ["status"], undefined, { LANGUAGE: "fr" });
+
+    expect(result.status).toBe(128);
+    expect(await readFile(path.join(dir, "calls"), "utf8")).toBe(
+      "fr|ja_JP.UTF-8|ja_JP.UTF-8|ja_JP.UTF-8\n",
+    );
   });
 });
