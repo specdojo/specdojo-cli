@@ -321,6 +321,25 @@ describe("change scope inference", () => {
     },
   );
 
+  it.each(["完了条件", "Done criteria", "Completion criteria"])(
+    "reads the done criteria section titled %s, including the former English heading",
+    (title) => {
+      expect(
+        inferChangeScope({
+          projectId: "test",
+          repoRoot: root,
+          text: [
+            "# Edit Plan: task",
+            `## 2. ${title}`,
+            "`docs/output.md`",
+            "## 3. 進め方",
+            "`src/common-procedure.ts` を読む。",
+          ].join("\n"),
+        }),
+      ).toEqual({ paths: ["project:docs/output.md"], unknown: false });
+    },
+  );
+
   it("excludes normalized generated paths from explicit targets and item prose", () => {
     expect(
       inferChangeScope({

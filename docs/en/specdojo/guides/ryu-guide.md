@@ -9,9 +9,9 @@ specdojo:
     date: "2026-12-22"
 ---
 
-# Ryu (Approach) Guide
+# Ryu Guide
 
-Ryu is the approach chosen for each task, specified by the value of `approach`. While kata are the documents that support “how to make it” and Waza is the mechanism that handles “how to run it”, Ryu expresses “how far to use kata as the basis when using Waza”. When in doubt, first consider `draft` if you are about to draft a deliverable, or `fully-guided` if you are polishing an existing deliverable or draft; when the kata that can serve as the basis are not all available, choose again with the diagram in `Choosing an approach`.
+Ryu (approach) is the way of proceeding chosen for each task, specified by the value of `approach`. While kata are the documents that support “how to make it” and Waza (technique) is the mechanism that handles “how to run it”, Ryu expresses “how far to use kata as the basis when using Waza”. When in doubt, first consider `draft` if you are about to draft a deliverable, or `fully-guided` if you are polishing an existing deliverable or draft; when the kata that can serve as the basis are not all available, choose again with the diagram in `Choosing an approach`.
 
 **Audience**
 
@@ -19,7 +19,7 @@ Ryu is the approach chosen for each task, specified by the value of `approach`. 
 
 **What you will learn from this document**
 
-- How to choose an `approach`, the idea of 守破離, when to use `draft` and `fully-guided`, where to put context, the common principles for references, how to proceed without a catalog, how to proceed with kata maintenance, and application to review
+- How to choose an `approach`, the idea of Shu-Ha-Ri (follow, break away, transcend), when to use `draft` and `fully-guided`, where to put context, the common principles for references, how to proceed without a catalog, how to proceed with kata maintenance, and application to review
 
 **What to read next**
 
@@ -68,7 +68,7 @@ flowchart TD
   M -->|"The necessary kata are all available and trustworthy"| FG
   M -->|"Only the recipe is usable"| RG["recipe-guided"]
   M -->|"Kata cannot be relied on"| FF["freeform"]
-  FG --> CN["condense<br/>Remove redundancy in one document"] --> RV["Review → finalize (a human settles it)"]
+  FG --> CN["condense<br/>Remove redundancy in one document"] --> RV["Review → finalize (a human finalizes it)"]
   P -->|"Remove redundancy in one document"| CN
   RG --> W["Start from a template → write the content → review"]
   FF --> W
@@ -77,7 +77,7 @@ flowchart TD
   P -->|"Newly create only kata from existing deliverables"| AU["Each authoring<br/>Deliverable → new kata"]
   P -->|"Remove duplication across deliverables"| DD["cross-deliverable-dedup"]
   P -->|"Review kata"| MT["Each maintenance<br/>Deliverable → kata"]
-  P -->|"A human settles it"| FIN["finalize / bootstrap-finalize<br/>Promote status to ready"]
+  P -->|"A human finalizes it"| FIN["finalize / bootstrap-finalize<br/>Promote status to ready"]
   P -->|"Create a catalog or strategy"| PL["catalog-planning / strategy-planning"]
 ```
 
@@ -85,22 +85,22 @@ flowchart TD
 
 When `approach` is not specified, use all kata that exist (rulebook / recipe / sample / template) according to their respective roles. See the [[specdojo:schedule-design-guide|Schedule Design Guide]] for where to set `approach` in a schedule and how `exec refresh` resolves it.
 
-### 2.2. The idea of 守破離
+### 2.2. The idea of Shu-Ha-Ri
 
-Of the Ryu used to create and update deliverables, the three other than `draft` correspond to 守破離, which expresses the relationship with kata. “守” (`fully-guided`) follows the kata as they are, “破” (`recipe-guided`) adapts while using the kata as the basis, and “離” (`freeform`) departs from the kata and builds from the done criteria and the basis. 守破離 is not a ranking of quality; they are names for choosing an approach according to the purpose of the task and the state of preparation of the kata.
+Of the Ryu used to create and update deliverables, the three other than `draft` correspond to Shu-Ha-Ri, which expresses the relationship with kata. “Shu” (`fully-guided`) follows the kata as they are, “Ha” (`recipe-guided`) adapts while using the kata as the basis, and “Ri” (`freeform`) departs from the kata and builds from the done criteria and the basis. Shu-Ha-Ri is not a ranking of quality; they are names for choosing an approach according to the purpose of the task and the state of preparation of the kata.
 
 ### 2.3. When to use draft and fully-guided
 
 `draft` and `fully-guided` are used in combination to finish, step by step, deliverables that have not been created or are at the draft stage. The basic flow is template → a human fills in the context → `draft` → `fully-guided` → `condense` → review → `finalize` (human).
 
-| Viewpoint                              | `draft` (drafting)                                                                                                                       | `fully-guided` (polishing)                                                                                         |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Purpose                                | Perform the investigation and technology selection entrusted in the context, and create a draft                                          | Conform an existing draft to the kata, and polish its structure, terms, and consistency                            |
-| Making things concrete without a basis | **Lifted only within the entrusted range**. You may investigate external information (the web and official materials) and decide values  | **Strictly prohibited**. Correct and supplement only within the range that declared documents can support          |
-| External investigation and selection   | Done. Show the selected values as “proposals” in the deliverable, and leave the sources and reasons for the selection in the result      | Not done. Do not make new external searches or selections of your own; organize the existing descriptions          |
-| Reference to the template              | Refer to it (create the section structure and initial descriptions from the template)                                                    | Do not refer to it (refer only to the kata, because a draft already exists)                                        |
-| Context marker `_CONTEXT_:`            | After reflecting the instruction in the body, delete the marker, and copy the original instruction and what was selected into the result | Neither reflect nor delete it. Leave remaining instructions in the result as unresolved points at issue (`_TODO_`) |
-| Main timing                            | When newly creating a deliverable, and in a phase that entrusts an agent with investigating and selecting a technology stack or method   | After a draft is created by `draft`, or in a phase that revises an existing deliverable or improves its quality    |
+| Viewpoint                              | `draft` (drafting)                                                                                                                       | `fully-guided` (polishing)                                                                                      |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Purpose                                | Perform the investigation and technology selection entrusted in the context, and create a draft                                          | Conform an existing draft to the kata, and polish its structure, terms, and consistency                         |
+| Making things concrete without a basis | **Lifted only within the entrusted range**. You may investigate external information (the web and official materials) and decide values  | **Strictly prohibited**. Correct and supplement only within the range that declared documents can support       |
+| External investigation and selection   | Done. Show the selected values as “proposals” in the deliverable, and leave the sources and reasons for the selection in the result      | Not done. Do not make new external searches or selections of your own; organize the existing descriptions       |
+| Reference to the template              | Refer to it (create the section structure and initial descriptions from the template)                                                    | Do not refer to it (refer only to the kata, because a draft already exists)                                     |
+| Context marker `_CONTEXT_:`            | After reflecting the instruction in the body, delete the marker, and copy the original instruction and what was selected into the result | Neither reflect nor delete it. Leave remaining instructions in the result as open questions (`_TODO_`)          |
+| Main timing                            | When newly creating a deliverable, and in a phase that entrusts an agent with investigating and selecting a technology stack or method   | After a draft is created by `draft`, or in a phase that revises an existing deliverable or improves its quality |
 
 ### 2.4. Where to put context
 
@@ -145,7 +145,7 @@ For example, when creating a detailed technology stack definition (TSD) with the
   ```
 
 - **Passing it with `Input` of the ticket (`--input`) (entrusting instruction from a dialogue)**:
-  When a dialogue has settled that “the mainstream technology stack for static sites should be investigated and drafted”, pass the premise with the filing command without opening the deliverable file.
+  When it has been decided in a dialogue that “the mainstream technology stack for static sites should be investigated and drafted”, pass the premise with the filing command without opening the deliverable file.
 
   ```bash
   specdojo register add \
@@ -202,11 +202,11 @@ The principles that apply in common are as follows.
 - Basis in the implementation for edit, and dependencies not yet created: edit in `draft` / `fully-guided` / `recipe-guided` refers to `evidence_refs` read-only (they are outside `targets`, the range of changes, and commits; it does not end abnormally when they are not specified or there is no catalog). The implementation is the basis for facts about the current behavior, the rulebook (the recipe in `recipe-guided`) for how to write, and `depends_on` and `Input` of the ticket for the intended specification. For an unapproved divergence, keep the intended specification and record it in the result; do not infer business decisions or future policy from the implementation. A `depends_on` document not yet created is shown in the plan in inline code with “not created”; do not end abnormally, and leave `_TODO_` / `_ASSUMPTION_` with the missing basis and the next action. The reference policies of review and other `approach` values do not change.
 - Respect for existing descriptions (conditions and exceptions for `fully-guided` / not specified):
   - Conditions for correcting: Minimally correct only the places that clearly contradict the latest decisions in `depends_on`, and missing required elements of the rulebook, conflicts with prohibited content, and nonconforming section structures; add and reinforce what is missing. Conform to the kata not by rewriting everything, but by moving the existing descriptions into the section structure while keeping them, and by supplementing the required elements.
-  - Exceptions (consolidation and deletion): For duplicate descriptions in the same deliverable, settle on one place as the authoritative source and consolidate them; delete descriptions that contribute neither to the required elements of the rulebook nor to `done_criteria`; and record the basis for the decision in the result (consolidation and deletion do not apply to `recipe-guided`).
+  - Exceptions (consolidation and deletion): For duplicate descriptions in the same deliverable, decide on one place as the authoritative source and consolidate them; delete descriptions that contribute neither to the required elements of the rulebook nor to `done_criteria`; and record the basis for the decision in the result (consolidation and deletion do not apply to `recipe-guided`).
   - Conditions for not correcting: Do not correct only for the reason of improving completeness, consistency, or readability. Also when the rulebook allows multiple structures (such as by area or by group), do not rewrite into a more detailed structure for the reason of visual consistency with other sections.
 - Prohibition of making things concrete without a basis:
   - Conditions for support: When something cannot be supported under the conditions in the table (`retrofit` includes `evidence_refs`), do not make it concrete assertively only for the purpose of improving completeness, even if the existing description is ambiguous or incomplete (the sample is only a reference for the format).
-  - Handling of undecided places: For places outside what is entrusted to `draft` or without support, leave the points at issue with `_TODO_` / `_ASSUMPTION_`. grade assesses the lack of a basis in terms of quality under the corresponding viewpoint, and review does not redo the assessment.
+  - Handling of undecided places: For places outside what is entrusted to `draft` or without support, leave the open questions with `_TODO_` / `_ASSUMPTION_`. grade assesses the lack of a basis in terms of quality under the corresponding viewpoint, and review does not redo the assessment.
 - Recording the basis for decisions: Leave in the deliverable or result which documents were and were not referred to, and the reasons (especially for `recipe-guided` / `freeform`). This becomes material for preparing the kata later.
 - Priority of assessment criteria: When `done_criteria` and grade results show the assessment criteria, give them priority. This principle supplements “how far to check against references”, which cannot be read from the assessment criteria alone.
 - When to use premises, overviews, and assessment criteria: Distinguish between `overview` of the catalog (an overview that expresses the purpose in one sentence), `brief` (common premises passed from outside; see `Where to put context` for where it is expanded and how to share it), and `done_criteria` (verifiable done criteria); write only verifiable criteria in `done_criteria`, without mixing in premises.
@@ -219,7 +219,7 @@ Because there is no `done_criteria` of a catalog, use the done criteria of the t
 
 - `fully-guided` requires the full set of kata except those that are `not-needed`, and `recipe-guided` requires a recipe; filing is refused when they are missing. `condense` is limited to existing deliverables. For `retrofit`, state the path of the implementation to investigate in the ticket.
 - `bootstrap` allows missing kata: it expands the candidates of kata not yet created in the plan from the new rulebook ID and `kata_authority` in the settings, and writes the created rulebook in `specdojo.rulebook` of the deliverable.
-- `finalize` and `bootstrap-finalize` target only existing documents and turn the done criteria of the ticket into a checklist; in the former a human settles the deliverable, and in the latter the deliverable and the full set of kata traced from the frontmatter.
+- `finalize` and `bootstrap-finalize` target only existing documents and turn the done criteria of the ticket into a checklist; in the former a human finalizes the deliverable, and in the latter the deliverable and the full set of kata traced from the frontmatter.
 
 See the [[specdojo:quick-start-guide|Quick Start Guide]] for filing examples, and `register add` in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for the options to specify, the saved fields, and the rules for validation and resolution.
 
@@ -235,7 +235,7 @@ In addition to the findings on the target kata itself, the edit plan of maintena
 
 The same section also takes in the `condense` records caused by declared kata. It selects the latest completed result for each deliverable, so that an empty record does not bring old records back. It distinguishes the origin with `source=grade` / `source=condense`; `condense` shows the result ID and the place before correction, kind, way of correcting, reason, and place in the kata. It does not take in records with `document`. See the [[specdojo:plan-result-lifecycle-guide|plan/result Life Cycle Guide]] for the record format.
 
-Do not uniformly require a particular kind of basis; use, for each finding, materials from which it can be judged whether the finding is resolved. Do not judge the basis insufficient only because there are no deliverables or review results. Pass it over as having an insufficient basis only when the correction cannot be settled even after checking the message and assessment basis of the finding, the related documents that can be traced from the target kata, the relevant authoring standard, and the available deliverables, review results, and conventions of the target domain. When passing it over, record in the result the materials checked, the reason it could not be decided, the missing basis, and the next action.
+Do not uniformly require a particular kind of basis; use, for each finding, materials from which it can be judged whether the finding is resolved. Do not judge the basis insufficient only because there are no deliverables or review results. Pass it over as having an insufficient basis only when the correction cannot be determined even after checking the message and assessment basis of the finding, the related documents that can be traced from the target kata, the relevant authoring standard, and the available deliverables, review results, and conventions of the target domain. When passing it over, record in the result the materials checked, the reason it could not be decided, the missing basis, and the next action.
 
 `schedule strategy generate` generates review phases in the order rulebook → recipe → sample → template after the initial preparation of `bootstrap-kata-set` and for `kata_target: rulebook` of `improve-kata`. `improve-kata` that directly specifies another kata targets only that kata. When building a strategy by hand, write a `phase` / `phase_set` that specifies the target, such as `approach: rulebook-maintenance` ([[specdojo:schedule-design-guide|Schedule Design Guide]]).
 

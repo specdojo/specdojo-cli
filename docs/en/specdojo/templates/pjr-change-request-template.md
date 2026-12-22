@@ -32,7 +32,7 @@ specdojo:
 
 ## 2. Inputs
 
-<!-- Record conversational premises, constraints, and delegated scope separately from completion or answer criteria. -->
+<!-- Record conversational premises, constraints, and delegated scope separately from done criteria or answer criteria. -->
 
 -
 
@@ -61,7 +61,7 @@ specdojo:
 | ----------------------- | ------- |
 | Implementation owner    | _TODO_  |
 | Implementation deadline | _TODO_  |
-| Completion criteria     | _TODO_  |
+| Done criteria           | _TODO_  |
 | Results                 | _TODO_  |
 
 ## 6. Related documents

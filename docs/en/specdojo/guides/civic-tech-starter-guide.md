@@ -33,27 +33,27 @@ This guide introduces five starter kata for small civic tech teams with limited 
 - [[specdojo:kata-guide|Kata Guide]] explains rulebooks, recipes, samples, and templates.
 - [[specdojo:register-operation-guide|Register Operation Guide]] explains how to record decisions and work.
 - [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]] explains how to work with the orchestrator in conversation.
-- [[specdojo:ryu-guide|Practice Guide]] explains `retrofit`, creating documentation from existing systems.
+- [[specdojo:ryu-guide|Ryu Guide]] explains `retrofit`, creating documentation from existing systems.
 
 **Terms used in this document**
 
-| Term                  | Meaning                                                                                                                                  | Details                                                                 |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Register              | A ledger that records each todo, decision, and question as one item. Each item has its own document (ticket)                             | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
-| todo                  | One thing to do. It ends when its completion conditions are met                                                                          | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
-| decision              | One thing decided. It records what was chosen and why                                                                                    | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
-| question              | One thing you want to ask whose answer is not yet known. Once answered, link it to a decision or todo                                    | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
-| Filing                | Writing a todo, decision, or question into the register as a new item                                                                    | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
-| Completion conditions | The conditions under which a todo counts as done. A person checks them at filing and again at the end                                    | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
-| review                | The stage where a person reads and checks the result. If changes are needed, add them to the completion conditions and run again         | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
-| close                 | Finishing an item after checking it. A person gives the instruction                                                                      | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
-| Register item ID      | A number for each register item: `PJR-` followed by four alphanumeric characters (for example, `PJR-AB12`). Used to refer to "that item" | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
-| epic                  | A container that groups several todos so you can see progress when creating a larger deliverable. You need not use it at first           | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
-| `exec run`            | The SpecDojo command that has an agent execute a register todo. The orchestrator uses it                                                 | [[specdojo:command-reference\|CLI Command Reference]]                   |
-| `ready`               | The status showing a document is finalized. Only people can instruct it; agents cannot set it                                            | [[specdojo:document-metadata-standard\|Document Metadata Standard]]     |
-| rulebook              | Rules defining what to write, and in which form, for one kind of document. The basis agents use when creating documents                  | [[specdojo:kata-guide\|Kata Guide]]                                     |
-| agent                 | The AI that actually creates documents and programs. It writes following the rules, and people check it                                  | [[specdojo:exec-operation-guide\|Exec Operation Guide]]                 |
-| Orchestrator          | The conversational AI that listens to your requests and moves filing and agent runs forward                                              | [[specdojo:orchestrator-operation-guide\|Orchestrator Operation Guide]] |
+| Term             | Meaning                                                                                                                                  | Details                                                                 |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Register         | A ledger that records each todo, decision, and question as one item. Each item has its own document (ticket)                             | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
+| todo             | One thing to do. It ends when its done criteria are met                                                                                  | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
+| decision         | One thing decided. It records what was chosen and why                                                                                    | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
+| question         | One thing you want to ask whose answer is not yet known. Once answered, link it to a decision or todo                                    | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
+| Filing           | Writing a todo, decision, or question into the register as a new item                                                                    | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
+| Done criteria    | The conditions under which a todo counts as done. A person checks them at filing and again at the end                                    | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
+| review           | The stage where a person reads and checks the result. If changes are needed, add them to the done criteria and run again                 | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
+| close            | Finishing an item after checking it. A person gives the instruction                                                                      | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
+| Register item ID | A number for each register item: `PJR-` followed by four alphanumeric characters (for example, `PJR-AB12`). Used to refer to "that item" | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
+| epic             | A container that groups several todos so you can see progress when creating a larger deliverable. You need not use it at first           | [[specdojo:register-operation-guide\|Register Operation Guide]]         |
+| `exec run`       | The SpecDojo command that has an agent execute a register todo. The orchestrator uses it                                                 | [[specdojo:command-reference\|CLI Command Reference]]                   |
+| `ready`          | The status showing a document is finalized. Only people can instruct it; agents cannot set it                                            | [[specdojo:document-metadata-standard\|Document Metadata Standard]]     |
+| rulebook         | Rules defining what to write, and in which form, for one kind of document. The basis agents use when creating documents                  | [[specdojo:kata-guide\|Kata Guide]]                                     |
+| agent            | The AI that actually creates documents and programs. It writes following the rules, and people check it                                  | [[specdojo:exec-operation-guide\|Exec Operation Guide]]                 |
+| Orchestrator     | The conversational AI that listens to your requests and moves filing and agent runs forward                                              | [[specdojo:orchestrator-operation-guide\|Orchestrator Operation Guide]] |
 
 ## 1. Comprehension debt and kata
 
@@ -115,9 +115,9 @@ Consider test kata such as acceptance test catalogs, and migration or operations
 People do not write kata documents by hand; agents create them. When you ask the orchestrator (the conversational AI that operates SpecDojo), work proceeds as follows:
 
 1. You tell the orchestrator which kata document you want and give it materials: interview notes, institutional sources, or the location of code to examine.
-2. The orchestrator files one todo in the register. You check the completion conditions and approve filing.
+2. The orchestrator files one todo in the register. You check the done criteria and approve filing.
 3. The orchestrator has an agent create the document with `exec run`. The agent follows the kata's rulebook, marks content without evidence with `_ASSUMPTION_`, and marks undecided content with `_UNDECIDED_`.
-4. People read and check the result. If changes are needed, add them to the completion conditions and run again; otherwise instruct the orchestrator to close the item.
+4. People read and check the result. If changes are needed, add them to the done criteria and run again; otherwise instruct the orchestrator to close the item.
 
 Start by filing one todo, running it, checking the result, and closing it. For creating several kata together, see `Creating several kata together`.
 
@@ -136,14 +136,14 @@ People have four roles. Agents do the writing.
 2. Have the agent create issues and approach. Explain approaches not chosen and why, and have them preserved.
 3. Have the agent create the function index, mapping each function to a problem. People decide whether to omit functions without a match.
 4. Have the agent create business rules for functions being started. Give it the location of institutional sources and participants' experience as materials.
-5. Tell the orchestrator about decisions and uncertainties as they arise, and have them recorded in the register. Use decision for settled choices and question for unsettled ones.
+5. Tell the orchestrator about decisions and uncertainties as they arise, and have them recorded in the register. Use decision for choices already made and question for undecided ones.
 
 The first item might be the todo that creates the project overview in step 1. IDs and file names are examples. In the conversation, `PJR-AB12` and similar IDs are examples of register item numbers (the actual number is assigned at filing).
 
 ```chat
 You: We are building a reservation system for a children's cafeteria. First, please create the project overview. The material is last week's interview notes (notes/hearing.md).
 
-Orchestrator: I will file the todo "Create the project overview." Its completion conditions will say to use the interview notes and to mark any "why" not in the notes with `_ASSUMPTION_`. May I file it?
+Orchestrator: I will file the todo "Create the project overview." Its done criteria will say to use the interview notes and to mark any "why" not in the notes with `_ASSUMPTION_`. May I file it?
 
 You: Yes, please.
 
@@ -155,7 +155,7 @@ Orchestrator: PJR-AB12 has finished and is in review. The project overview has t
 
 You: The first one is correct. The second, "why the service is limited to elementary school children," is because of the venue size. Ms. Tanaka from the organizing team checked it today.
 
-Orchestrator: I will add to the completion conditions: remove both markers and write who checked, the date, and the reason for the second. Then I will run it again, close PJR-AB12, and propose a todo for the next item, issues and approach.
+Orchestrator: I will add to the done criteria: remove both markers and write who checked, the date, and the reason for the second. Then I will run it again, close PJR-AB12, and propose a todo for the next item, issues and approach.
 ```
 
 ### 4.3. Starting from an existing system (reconstruction)
@@ -174,7 +174,7 @@ When you tell the orchestrator where the code is, it proposes filing a `retrofit
 ```chat
 You: Please document the eligibility rules from the current benefit eligibility code (under src/eligibility/). The person who wrote it is gone.
 
-Orchestrator: I will file a `retrofit` todo, "Reconstruct benefit eligibility rules." Its completion conditions will say to examine src/eligibility/, to state as fact only the current behavior confirmed in code, and to mark "why it works this way" and "whether that is correct" with `_ASSUMPTION_`. May I file it?
+Orchestrator: I will file a `retrofit` todo, "Reconstruct benefit eligibility rules." Its done criteria will say to examine src/eligibility/, to state as fact only the current behavior confirmed in code, and to mark "why it works this way" and "whether that is correct" with `_ASSUMPTION_`. May I file it?
 
 You: Yes, please.
 
@@ -197,7 +197,7 @@ Orchestrator: I will file an epic and child todos as follows:
   - Child todo 1: Create the project overview
   - Child todo 2: Create issues and approach (run after 1)
   - Child todo 3: Create the system functions index (run after 2)
-  Each todo's completion conditions will say to use the interview notes and to mark any "why" not in the notes with `_ASSUMPTION_`. May I file them?
+  Each todo's done criteria will say to use the interview notes and to mark any "why" not in the notes with `_ASSUMPTION_`. May I file them?
 
 You: Yes, please.
 
@@ -224,7 +224,7 @@ _UNDECIDED_: Whether household size includes family members living elsewhere. De
 ```
 
 - Absence of a marker is not proof. Without a checker and date in the text, treat the content as unverified.
-- When filing an item, the orchestrator writes into its completion conditions that the agent marks content `_ASSUMPTION_` when it cannot identify evidence in sources, code, or interviews.
+- When filing an item, the orchestrator writes into its done criteria that the agent marks content `_ASSUMPTION_` when it cannot identify evidence in sources, code, or interviews.
 - Instructing finalization (`ready`) does not confirm marked content. A person must check for remaining markers before instructing finalization.
 - The [[specdojo:document-metadata-standard|Document Metadata Standard]] is authoritative for context-marker notation.
 

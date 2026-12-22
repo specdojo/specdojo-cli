@@ -7,7 +7,7 @@
 
 ## Suggested next actions
 
-1. Set the project start date and settle the conditions for judging progress.
+1. Set the project start date and decide the conditions for judging progress.
 
 === no start date, next: T1
 ## Progress summary
@@ -18,7 +18,7 @@
 
 ## Suggested next actions
 
-1. Set the project start date and settle the conditions for judging progress.
+1. Set the project start date and decide the conditions for judging progress.
 
 === overdue, next: null
 ## Progress summary
@@ -222,7 +222,7 @@
 ## Suggested next actions
 
 1. Record the completion of tasks in progress without delay and keep the state up to date.
-2. Keep checking the completion criteria of later dependencies so that Ready tasks do not run out.
+2. Keep checking the done criteria of later dependencies so that Ready tasks do not run out.
 
 === on track, next: T1
 ## Progress summary
@@ -246,7 +246,7 @@
 ## Suggested next actions
 
 1. Record the completion of tasks in progress without delay and keep the state up to date.
-2. Keep checking the completion criteria of later dependencies so that Ready tasks do not run out.
+2. Keep checking the done criteria of later dependencies so that Ready tasks do not run out.
 
 === on track, one ready, next: T1
 ## Progress summary
@@ -270,7 +270,7 @@
 ## Suggested next actions
 
 1. Record the completion of tasks in progress without delay and keep the state up to date.
-2. Keep checking the completion criteria of later dependencies so that Ready tasks do not run out.
+2. Keep checking the done criteria of later dependencies so that Ready tasks do not run out.
 
 === critical path, next: T1
 ## Progress summary
@@ -294,7 +294,7 @@
 ## Suggested next actions
 
 1. Record the completion of tasks in progress without delay and keep the state up to date.
-2. Keep checking the completion criteria of later dependencies so that Ready tasks do not run out.
+2. Keep checking the done criteria of later dependencies so that Ready tasks do not run out.
 
 === critical path, one, next: T1
 ## Progress summary

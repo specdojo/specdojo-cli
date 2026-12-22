@@ -30,7 +30,7 @@ _TODO_: State the track objective and reason to begin.
 
 _TODO_: State the scope and domains covered by frontmatter `track`, with exclusions.
 
-## 3. Completion criteria
+## 3. Done criteria
 
 - _TODO_: State criteria a person can use to judge completion from child items and the schedule.
 

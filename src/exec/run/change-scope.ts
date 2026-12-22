@@ -14,7 +14,7 @@ import {
 import { isAbsolute, join, posix, relative } from "node:path";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
-import { TICKET_EXCLUDED_PLAN_TITLES } from "../../register/ticket-headings.js";
+import { TICKET_EXCLUDED_PLAN_TITLES, TICKET_HEADING } from "../../register/ticket-headings.js";
 import { collectDocIndexEntries } from "../../docs/doc-index.js";
 import {
   collectRepoDocIndexes,
@@ -122,9 +122,10 @@ function scopeInputText(text: string): string {
       // 「新しく作る実践の型」は PJR-1SN2 より前の plan の見出し（非推奨。外す版は _UNDECIDED_）。
       include =
         !isPlan ||
-        /^(?:この.*行うこと|対象|個票の(?:入力|追加完了条件)|概要|Overview|入力|Inputs?|完了条件|Completion criteria|完了の狙い|作業内容|Work items|制約|根拠となる成果物と編集対象|新しく作る(?:実践の)?型)/i.test(
-          title,
-        );
+        new RegExp(
+          `^(?:この.*行うこと|対象|個票の(?:入力|追加完了条件)|概要|Overview|${TICKET_HEADING.inputs}|${TICKET_HEADING.completion}|完了の狙い|${TICKET_HEADING.workItems}|制約|根拠となる成果物と編集対象|新しく作る(?:実践の)?型)`,
+          "i",
+        ).test(title);
     } else if (isPlan && heading.depth === 3) {
       // Findings are item-specific even when embedded in common instructions.
       if (

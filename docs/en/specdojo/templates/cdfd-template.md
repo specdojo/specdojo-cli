@@ -31,7 +31,7 @@ _TODO_: Write in one or two sentences in which situation of use (such as agreein
 - **Scope**: The _GROUP_NAME_ group (_AREA_ID_RANGE_) from _START_EVENT_ to _END_EVENT_. _TODO_: Write the target period and the organization and system boundary in one line.
 - **Out of scope**: _TODO_: Show in one line the auxiliary operations and implementation details, the responsibilities of other groups (`cdfd-_OTHER_GROUP_`), the cross-group use cases (`cdfd-uc-_TOPIC_`), and the STSD that status definitions and transitions are left to; refer to the CDFD overview for common principles such as the division of responsibilities between humans and AI agents.
 
-## 3. プロセス領域
+## 3. Process areas
 
 The _GROUP_NAME_ group inherits _AREA_COUNT_ areas from the CDFD overview. The CDFD overview is the authoritative source for area IDs, names, business purposes, main owners, and starting events, and the conceptual data flow is the authoritative source for handovers; this section defines the processes of each area.
 
@@ -49,7 +49,7 @@ The _GROUP_NAME_ group inherits _AREA_COUNT_ areas from the CDFD overview. The C
 | -------------- | -------------- | ------------------ | ------------ | ----------------- | ---------------------- | ----------------- |
 | `_PROCESS_ID_` | _PROCESS_NAME_ | _BUSINESS_PURPOSE_ | _OWNER_ROLE_ | _START_CONDITION_ | _COMPLETION_CONDITION_ | _REQUIREMENT_     |
 
-<!-- Make the process ID the form P-01-01, which adds a two-digit branch number to the ID of the area it belongs to. Place at least one process in each area, and add every process one row at a time. For the completion condition, write a fact that can be judged yes / no from the settling of the main output or the authoritative source. Choose the requirement level from Required / Conditional / Selectable; for conditional and selectable, also write the normal handling when not started in the same cell. When a required process ends normally with 0 items, also write the completion for 0 items in the completion condition. For a group with a single area, delete section 3.2. -->
+<!-- Make the process ID the form P-01-01, which adds a two-digit branch number to the ID of the area it belongs to. Place at least one process in each area, and add every process one row at a time. For the completion condition, write a fact that can be judged yes / no from the finalization of the main output or the authoritative source. Choose the requirement level from Required / Conditional / Selectable; for conditional and selectable, also write the normal handling when not started in the same cell. When a required process ends normally with 0 items, also write the completion for 0 items in the completion condition. For a group with a single area, delete section 3.2. -->
 
 ## 4. Data stores
 
@@ -71,7 +71,7 @@ From “Data stores” in the CDFD overview, show only the rows that the _GROUP_
 
 ## 5. Conceptual data flow
 
-_TODO_: Make each table row in “プロセス領域” one vertical line for the process, and connect the handovers between areas in the same group, the starting events, each row of “Data stores”, the necessary external parties, and the delegation targets outside the group. For conditional and selectable processes, make it possible to follow both the path on which they are started and the path that completes normally without starting them. Divide the diagrams by area, or by processes whose business is of a similar nature. Also divide a diagram when it has more than 15 processes. Write the handovers from the top in the order they occur, and add a step number to the beginning of each label, so that who hands over what, and in what order, can be read.
+_TODO_: Make each table row in “Process areas” one vertical line for the process, and connect the handovers between areas in the same group, the starting events, each row of “Data stores”, the necessary external parties, and the delegation targets outside the group. For conditional and selectable processes, make it possible to follow both the path on which they are started and the path that completes normally without starting them. Divide the diagrams by area, or by processes whose business is of a similar nature. Also divide a diagram when it has more than 15 processes. Write the handovers from the top in the order they occur, and add a step number to the beginning of each label, so that who hands over what, and in what order, can be read.
 
 ### 5.1. _FLOW_SCOPE_NAME_ (_AREA_ID_RANGE_)
 
@@ -177,7 +177,7 @@ _TODO_: Write where the legend comes from. When the CDFD overview has “Legend 
 
 ### 6.1. _PROCESS_SCOPE_NAME_ (_AREA_ID_RANGE_)
 
-_TODO_: Summarize in one sentence the areas or business grouping that this table covers. Do not duplicate the business purpose, main owner, start condition, or requirement level in the tables of “プロセス領域”.
+_TODO_: Summarize in one sentence the areas or business grouping that this table covers. Do not duplicate the business purpose, main owner, start condition, or requirement level in the tables of “Process areas”.
 
 | Process ID     | Process        | Main inputs   | Main outputs   | Data store    |
 | -------------- | -------------- | ------------- | -------------- | ------------- |
@@ -201,7 +201,7 @@ _TODO_: When there are processes that change a status, fill in the following tab
 | ---------------- | -------------- | --------------------- | ---------------- | ---------------------- | ------------------------------- |
 | `_EXCEPTION_ID_` | `_PROCESS_ID_` | _DETECTION_CONDITION_ | _STOPPING_SCOPE_ | _EXCEPTION_HANDLING_   | _RESUME_OR_HANDOFF_CONDITION_   |
 
-<!-- Make the exception ID the form E-01-01, using the number of the area that detects it first, and add the key exceptions one row at a time. In the stopping range, write the subsequent processes, outputs, and delegations that must not be settled or started. When there are 0 key exceptions, delete the table and leave one sentence with the range in which the normal path, conditional processes, and update failures were checked and the conclusion that nothing applies. -->
+<!-- Make the exception ID the form E-01-01, using the number of the area that detects it first, and add the key exceptions one row at a time. In the stopping range, write the subsequent processes, outputs, and delegations that must not be finalized or started. When there are 0 key exceptions, delete the table and leave one sentence with the range in which the normal path, conditional processes, and update failures were checked and the conclusion that nothing applies. -->
 
 ### 8.2. Delegation outside the group
 
@@ -216,7 +216,7 @@ _TODO_: When there are processes that change a status, fill in the following tab
 
 ## 9. Unresolved matters
 
-| Point at issue      | Affected areas, processes, exceptions, and delegations |
+| Open question       | Affected areas, processes, exceptions, and delegations |
 | ------------------- | ------------------------------------------------------ |
 | _UNDECIDED_: _TODO_ | _IMPACTED_IDS_OR_TARGETS_                              |
 

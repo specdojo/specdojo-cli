@@ -60,8 +60,8 @@ _TODO_: Give rule IDs, order, conditions, and results. Define units, boundaries,
 
 _TODO_: Write “None” if there are no unresolved matters; otherwise use common labels and fill in this table.
 
-| Question | Decision requested from | Decision timing | Downstream impact and required evidence |
-| -------- | ----------------------- | --------------- | --------------------------------------- |
-| _TODO_   | _TODO_                  | _TODO_          | _TODO_                                  |
+| Open question | Decision requested from | Decision timing | Downstream impact and required evidence |
+| ------------- | ----------------------- | --------------- | --------------------------------------- |
+| _TODO_        | _TODO_                  | _TODO_          | _TODO_                                  |
 
-_TODO_: State conditions for approval, including resolution and approval of unsettled matters.
+_TODO_: State conditions for approval, including resolution and approval of unresolved matters.

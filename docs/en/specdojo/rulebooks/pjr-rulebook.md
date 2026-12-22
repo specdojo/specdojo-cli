@@ -31,7 +31,7 @@ This rulebook covers individual register tickets (`pjr-XXXX-<topic>.md`), per-it
 - `item_type` classifies a register item; document `type` is `project`. CLI `--type` specifies `item_type`.
 - `register add` chooses a template by `item_type` from the table under Content structure. Since frontmatter can declare only one `template`, it uses `not-needed`; the table governs the mapping.
 - Types and enums belong to `docs/specdojo/schemas/v1/register-item-frontmatter.schema.yaml` and `docs/specdojo/schemas/v1/register-events.schema.yaml`. Command selection and examples belong to the [[specdojo:register-operation-guide|Register Operation Guide]]. Do not repeat them here.
-- Use project member definitions for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for approval, revision, retirement, and unresolved matters. Register commands update ticket `status` as described below. Repository formatting and lint do not belong in ticket completion criteria.
+- Use project member definitions for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for approval, revision, retirement, and unresolved matters. Register commands update ticket `status` as described below. Repository formatting and lint do not belong in ticket done criteria.
 
 ## 2. File naming and IDs
 
@@ -110,8 +110,8 @@ Use H1 `PJR-XXXX <title>`. Keep every required section for the item type, in ord
 
 | `item_type`      | Template                               | Required sections                                                                                          |
 | ---------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `epic`           | `specdojo:pjr-epic-template`           | Overview; Scope (track and domains); Completion criteria; Child items; Results; Related documents          |
-| `todo`           | `specdojo:pjr-todo-template`           | Overview; Inputs; Completion criteria; Work items; Results; Related documents                              |
+| `epic`           | `specdojo:pjr-epic-template`           | Overview; Scope (track and domains); Done criteria; Child items; Results; Related documents                |
+| `todo`           | `specdojo:pjr-todo-template`           | Overview; Inputs; Done criteria; Work items; Results; Related documents                                    |
 | `question`       | `specdojo:pjr-question-template`       | Question; Inputs; Background; Candidate answers; Answer and conclusion; Approval; Related documents        |
 | `decision`       | `specdojo:pjr-decision-template`       | Background; Options considered; Decision; Rationale; Approval; Impact and follow-up; Related documents     |
 | `note`           | `specdojo:pjr-note-template`           | Note; Background and context; Follow-up; Related documents                                                 |
@@ -120,12 +120,12 @@ Use H1 `PJR-XXXX <title>`. Keep every required section for the item type, in ord
 | `issue`          | `specdojo:pjr-issue-template`          | Issue; Inputs; Impact; Response; Results; Related documents                                                |
 | `change-request` | `specdojo:pjr-change-request-template` | Change request; Inputs; Impact assessment; Review and decision; Implementation tracking; Related documents |
 
-- Inputs record conversational premises, constraints, and delegated scope as bullets, or `-` when absent. Keep them separate from completion or answer criteria. Older tickets without Inputs remain readable; add the section on their first input update.
+- Inputs record conversational premises, constraints, and delegated scope as bullets, or `-` when absent. Keep them separate from done criteria or answer criteria. Older tickets without Inputs remain readable; add the section on their first input update.
 - Approval records approver, method, and evidence. Choose the method using the operation guide.
-- For epics, scope identifies domains and boundaries; completion criteria state how to assess child items and schedule; results record the human completion judgment's evidence.
+- For epics, scope identifies domains and boundaries; done criteria state how to assess child items and schedule; results record the human completion judgment's evidence.
 - Create child todos from an epic and record it in `derived_from`. Epic views show direct children only; do not aggregate states or close automatically.
 - Build a handoff's In progress from the register and `exec status` (`specdojo orchestrator handoff` prepares and files it). Awaiting decisions contains references to separate questions or other items. Move enduring approval scope and cautions to the playbook or ticket inputs.
-- Related documents identify evidence, affected documents, and follow-up by document ID. Keep unresolved results or conclusions separate from settled ones using `-` or common labels.
+- Related documents identify evidence, affected documents, and follow-up by document ID. Keep unresolved results or conclusions separate from decided ones using `-` or common labels.
 
 ### 4.2. Generated indexes and views
 
@@ -151,7 +151,7 @@ State the facts that required registration, constraints, and action or decision 
 
 When execution discovers a problem or follow-up requiring another item, always record the origin in `derived_from`. Use the same relationship for todos from decisions; do not duplicate follow-up destinations in decision prose or rewrite legacy prose just for migration.
 
-Declare known document IDs in `targets` for executor coverage checks. Omit when unknown or not fixed. An explicit `approach` requires exactly one target. Resolve it through the catalog first; a new uncataloged document requires both `target_path` and `target_rulebook`. A `*-maintenance` target must be a kata ID of the corresponding type. Reject unresolvable IDs or type mismatches. See the [[specdojo:ryu-guide|Practice Guide]] and [[specdojo:command-reference-register|CLI Command Reference: Register (Japanese)]] for resolution without a catalog.
+Declare known document IDs in `targets` for executor coverage checks. Omit when unknown or not fixed. An explicit `approach` requires exactly one target. Resolve it through the catalog first; a new uncataloged document requires both `target_path` and `target_rulebook`. A `*-maintenance` target must be a kata ID of the corresponding type. Reject unresolvable IDs or type mismatches. See the [[specdojo:ryu-guide|Ryu Guide]] and [[specdojo:command-reference-register|CLI Command Reference: Register (Japanese)]] for resolution without a catalog.
 
 ### 5.2. Structured fields and generation
 
@@ -168,7 +168,7 @@ Use normal termination only when the registered purpose has been achieved.
 | `item_type`      | Terminal state | Condition                                                                        | `conclusion`                                      |
 | ---------------- | -------------- | -------------------------------------------------------------------------------- | ------------------------------------------------- |
 | `epic`           | `done`         | A person judges track criteria met using child items and schedule                | Evidence and remaining issues                     |
-| `todo`           | `done`         | All ticket completion criteria are met                                           | Work and completion evidence                      |
+| `todo`           | `done`         | All ticket done criteria are met                                                 | Work and completion evidence                      |
 | `question`       | `decided`      | Answer confirmed; need for follow-up can be judged                               | Confirmed answer                                  |
 | `decision`       | `decided`      | Options, rationale, impact, and required approval recorded                       | Decision                                          |
 | `note`           | `done`         | Contents moved to another item or document, or no longer needed because obsolete | Destination or reason for obsolescence (required) |
@@ -201,8 +201,8 @@ An item may go directly from `open` to a terminal state without `in-progress`, `
 
 | `status`     | Meaning                                           | Timing                                   |
 | ------------ | ------------------------------------------------- | ---------------------------------------- |
-| `draft`      | Newly created; required content unsettled         | `register add`                           |
-| `ready`      | Required sections settled with no `_TODO_`        | `register close` after the content check |
+| `draft`      | Newly created; required content not finalized     | `register add`                           |
+| `ready`      | Required sections finalized with no `_TODO_`      | `register close` after the content check |
 | `deprecated` | Rejected or discarded; maturity no longer tracked | `register reject`                        |
 
 Follow Individual tickets for required sections. Reopening preserves past results and appends the reason and new progress.

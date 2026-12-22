@@ -6,7 +6,7 @@ title: 用語集（型の記述）
 locale: ja
 status: draft
 # 型（rulebook・recipe・sample・template）とガイドの本文で使う語を扱う。型そのものと成果物・登録簿などの横断の語は gl-common、
-# 完了条件・レビュー観点は gl-quality、申し送りは gl-execution を正本とし、本書では定義しない。
+# タスク・成果物の完了条件とレビュー観点は gl-quality、申し送りは gl-execution を正本とし、本書では定義しない。
 # 完成例の題材のうち、販売・在庫・つけの業務の語は specdojo:gl-sample を正本とする。
 terms:
   - id: tm-kata-section
@@ -247,7 +247,7 @@ terms:
     source: "[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「文脈の目印」"
   - id: tm-kata-point-at-issue
     term: 論点
-    englishName: point at issue
+    englishName: open question
     definition: 未決事項について、何を決める・確かめる必要があるかを示した問い。
     notes: 登録簿の項目の種類である課題（issue）・質問（question）とは区別する。
     category: tm-kata-writing-concept
@@ -344,7 +344,43 @@ terms:
     englishName: promotion
     definition: 内容を確認した人の判断で、文書の状態を `draft` から `ready` に上げること。
     category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-finalization]
     source: "[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]]"
+  - id: tm-kata-finalization
+    term: 確定
+    englishName: finalize
+    aliases: [decide, determine]
+    definition: 内容をこれ以上変えないものとして定めること。
+    notes: 文書・タスクの確定は finalize、決定・事実の確定は decide または determine とし、文脈でより自然な動詞があればそれを使う。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-promotion, tm-kata-unresolved-matter]
+    source: "[[specdojo:translation-standard|翻訳標準]] の「訳語」"
+  - id: tm-kata-ryu
+    term: 流
+    englishName: Ryu
+    aliases: [流（進め方）]
+    definition: タスクごとに、型をどこまで基準にして技を使うかを表す進め方。
+    notes: "`approach` の値で指定する。訳文では、文書の初出で Ryu (approach) のように補う。"
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-waza, tm-kata-shu-ha-ri]
+    source: "[[specdojo:ryu-guide|流（進め方）ガイド]]"
+  - id: tm-kata-waza
+    term: 技
+    englishName: Waza
+    aliases: [技（Waza）]
+    definition: 成果物の計画・実行・状態管理・検証を回すための回し方。
+    notes: register / schedule / routine + Job と CLI が担う。訳文では、文書の初出で意味を補う。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-ryu]
+    source: "[[specdojo:specdojo-overview-guide|SpecDojo概要ガイド]] の「型の役割」"
+  - id: tm-kata-shu-ha-ri
+    term: 守破離
+    englishName: Shu-Ha-Ri
+    definition: 型をそのまま守る「守」、型を基準に工夫する「破」、型から離れて組み立てる「離」の三つで、型との関係を表す考え方。
+    notes: 訳文では、文書の初出で follow, break away, transcend と補う。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-ryu]
+    source: "[[specdojo:ryu-guide|流（進め方）ガイド]] の「守破離の考え方」"
   - id: tm-kata-adopting-project
     term: 適用先
     englishName: adopting project
@@ -542,8 +578,23 @@ terms:
     definition: 業務の性質が近いプロセスの領域の集合。
     notes: 概念データフロー図では、一つの文書で扱う単位になる。
     category: tm-kata-writing-concept
-    relatedTerms: [tm-kata-conceptual-data-flow]
+    relatedTerms: [tm-kata-conceptual-data-flow, tm-kata-process-area]
     source: "[[specdojo:cdfd-rulebook|概念データフロー図（プロセスグループ別）作成ルール]]"
+  - id: tm-kata-process-area
+    term: プロセス領域
+    englishName: process area
+    definition: 概念データフロー図の全体概要で、ID・名称・業務目的・担当・起点イベントを定めた責務のまとまり。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-process-group, tm-kata-process-completion]
+    source: "[[specdojo:cdfd-rulebook|概念データフロー図（プロセスグループ別）作成ルール]] の「位置づけと用語定義」"
+  - id: tm-kata-process-completion
+    term: 業務プロセスの完了条件
+    englishName: completion condition
+    definition: 業務プロセスが終わったと yes / no で判定できる、主要出力または正本の確定に対応する事実。
+    notes: 型の本文と表の列名では「完了条件」と書く。タスク・成果物の完了条件（done criteria）とは区別する。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-process-area]
+    source: "[[specdojo:cdfd-rulebook|概念データフロー図（プロセスグループ別）作成ルール]] の「プロセス領域」"
   - id: tm-kata-business-data-dictionary
     term: 業務データ辞書
     englishName: business data dictionary

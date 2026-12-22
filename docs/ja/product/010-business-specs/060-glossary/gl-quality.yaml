@@ -36,7 +36,7 @@ terms:
     term: 完了条件
     englishName: done criteria
     definition: 成果物が満たすべき目的を、確認するロールとレビュー観点に対応付けて示した条件。
-    notes: 成果物カタログの `done_criteria` を正本とし、grade が条件ごとの充足を判定する。review はその結果を今回のタスク範囲・実行計画と照合する。
+    notes: 成果物カタログの `done_criteria` を正本とし、grade が条件ごとの充足を判定する。review はその結果を今回のタスク範囲・実行計画と照合する。個票に書くタスクの完了条件も同じ訳語とし、業務プロセスの完了条件（completion condition）とは区別する。
     category: tm-review
     relatedTerms: [tm-done-criteria-judgement, tm-review-viewpoint]
     source: "[[specdojo:review-guide|レビューガイド]]、`docs/specdojo/schemas/v1/grade-done-criteria.schema.yaml`"

@@ -68,7 +68,7 @@ Options:
   --topic <topic>                    Update the topic slug in the ticket
                                      filename and document ID
   --section <name>                   Name of the ticket section to replace
-                                     (without heading numbers, e.g., 'Completion
+                                     (without heading numbers, e.g., 'Done
                                      criteria'; repeatable, paired in order)
   --section-file <path>              Path to a markdown file containing the new
                                      body of the paired --section (repeatable)

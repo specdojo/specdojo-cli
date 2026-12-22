@@ -75,11 +75,11 @@ _TODO_: Describe sacrifices, deferrals, risks, mitigation, and responses if prem
 
 ## 6. Next decisions and tasks
 
-_TODO_: List research, checks, and approvals with purpose, completion criteria, deadline or decision timing, and responsible role. Prefix each with `_TODO_:` for work to complete or `_UNDECIDED_:` for unsettled decisions. Remove this optional section if unnecessary.
+_TODO_: List research, checks, and approvals with purpose, done criteria, deadline or decision timing, and responsible role. Prefix each with `_TODO_:` for work to complete or `_UNDECIDED_:` for matters not yet decided. Remove this optional section if unnecessary.
 
-| Task   | Purpose | Completion criteria | Deadline / decision timing | Responsible role |
-| ------ | ------- | ------------------- | -------------------------- | ---------------- |
-| _TODO_ | _TODO_  | _TODO_              | _TODO_                     | _TODO_           |
+| Task   | Purpose | Done criteria | Deadline / decision timing | Responsible role |
+| ------ | ------- | ------------- | -------------------------- | ---------------- |
+| _TODO_ | _TODO_  | _TODO_        | _TODO_                     | _TODO_           |
 
 ## 7. Review and change management
 

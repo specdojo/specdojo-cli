@@ -23,11 +23,11 @@ specdojo:
 
 ## 1. Question
 
-_TODO_: State the question at a level the respondent can decide.
+_TODO_: State the open question at a level the respondent can decide.
 
 ## 2. Inputs
 
-<!-- Record conversational premises, constraints, and delegated scope separately from completion or answer criteria. -->
+<!-- Record conversational premises, constraints, and delegated scope separately from done criteria or answer criteria. -->
 
 -
 

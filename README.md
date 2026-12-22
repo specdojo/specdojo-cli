@@ -65,11 +65,11 @@ You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This ex
    "repos": [{ "name": "landing-page", "path": "../landing-page", "integration_branch": "main" }]
    ```
 
-6. **Write the completion criteria** in the item file under `docs/ja/projects/prj-0001/controls/project-register/`, then commit both changes and let AI do the work.
+6. **Write the done criteria** in the item file under `docs/ja/projects/prj-0001/controls/project-register/`, then commit both changes and let AI do the work.
 
    ```sh
    git add .
-   git commit -m "chore: connect landing-page and define completion criteria"
+   git commit -m "chore: connect landing-page and define done criteria"
    npx specdojo exec run --project prj-0001 --register PJR-XXXX --worktree
    ```
 

@@ -83,7 +83,7 @@ Use the following five-section structure as the standard for the body.
 | Storage location list                                                            | Required    | All storage locations are defined with the six standard columns, and what is placed there, whether it is shared, its lifetime, whether it may be deleted, and the conditions before deletion can be determined                             |
 | Decision criteria for deletion, evacuation, and recovery                         | Required    | Shows the handling of each deletion category, the response for each situation of mistaken deletion, leftover state, and loss, and the recovery path and contact                                                                            |
 | Mapping to related specifications and implementation locations, and verification | Required    | Puts the division with adjacent specifications and the mapping of storage locations together in one table, and makes it possible to follow the steps and pass criteria of the business acceptance check                                    |
-| Matters to confirm and impact of changes                                         | Conditional | Place it when there are unresolved matters, missing premises, or additions or changes of storage locations, and show the points at issue and their impact (interim handling)                                                               |
+| Matters to confirm and impact of changes                                         | Conditional | Place it when there are unresolved matters, missing premises, or additions or changes of storage locations, and show the open questions and their impact (interim handling)                                                                |
 
 “Matters to confirm and impact of changes” is conditional so that domains with neither unresolved matters nor planned changes do not have to create an empty section.
 
@@ -121,7 +121,7 @@ Write only the points needed for the decision in the cells, and move the steps t
 
 ### 5.4. Requirements for unresolved matters and impact of changes
 
-- Do not settle by guessing items whose storage location or retention period is undecided; mark them with `_UNDECIDED_` or `_TODO_` and write the points at issue and their impact in “Matters to confirm and impact of changes”. Do not create columns for the category, person in charge, or decision timing of a management ledger; track them in the register.
+- Do not decide by guessing items whose storage location or retention period is undecided; mark them with `_UNDECIDED_` or `_TODO_` and write the open questions and their impact in “Matters to confirm and impact of changes”. Do not create columns for the category, person in charge, or decision timing of a management ledger; track them in the register.
 - For a new storage location, a path change, or a change of the sharing category, write as the impact the effects on the CDSD, the directory reference, `.gitignore`, build and regeneration processing, and backup and cleanup steps.
 
 ## 6. Writing guidance
@@ -157,7 +157,7 @@ See the sample declared in `sample` of the frontmatter for the whole picture of 
 
 - **Decision criterion**: Matters unresolved in upstream specifications (such as the CDSD) are carried over without hiding them, and it is clear which rows of the document and which parts of the implementation are affected when they are decided.
 - **Good example**: “`_UNDECIDED_`: Storage path and retention period of monitoring results and records of cost work (an unresolved matter in the [[cdsd-execution|Conceptual Data Store Definition (Project Execution)]]). When decided, add a row to “Storage location list”.”
-- **Bad example**: Writing an undecided storage location as a settled path by guessing, or writing “Nothing in particular” although there are unresolved matters.
+- **Bad example**: Writing an undecided storage location as a decided path by guessing, or writing “Nothing in particular” although there are unresolved matters.
 
 ## 7. Prohibited content
 
@@ -167,5 +167,5 @@ See the sample declared in `sample` of the frontmatter for the whole picture of 
 | Descriptions of whether deletion is allowed without conditions, such as “delete as appropriate” or “manage depending on the situation” | The matters to check before deletion and the means of regeneration cannot be determined, which leads to the loss of authoritative data and unintegrated worktrees |
 | Rephrasing the conditions before deletion in sections other than “Storage location list”                                               | The same conditions are written in multiple places and drift apart at revision                                                                                    |
 | Copying the full attribute lists of conceptual data stores, JSON Schemas, or source code implementations                               | It means double management with the CDSD, BDD, schemas, and implementation, and causes inconsistencies when the authoritative sources are updated                 |
-| Writing an undecided storage location or retention period as settled by guessing without a basis                                       | It makes operational constraints that have not been agreed on into established facts and conflicts with subsequent design and implementation                      |
+| Writing an undecided storage location or retention period as decided by guessing without a basis                                       | It makes operational constraints that have not been agreed on into established facts and conflicts with subsequent design and implementation                      |
 | Including the execution of document formatting and lint in the business acceptance check                                               | Repository validation and business verification get mixed, and the steps that confirm the decisions on storage and deletion get buried                            |

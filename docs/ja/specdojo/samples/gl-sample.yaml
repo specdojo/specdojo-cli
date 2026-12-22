@@ -19,7 +19,7 @@ terms:
 
   - id: tm-shop-owner
     term: 店主代表
-    englishName: shop owner representative
+    englishName: shop representative
     aliases: [店主]
     definition: 店舗の業務要件と運用方針を決め、最終判断を担う店舗側の代表者。
     notes: 主なシステム利用者でもある。
