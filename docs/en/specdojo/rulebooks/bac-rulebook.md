@@ -29,7 +29,7 @@ These rules define the acceptance criteria by which the people in charge of the 
 
 ## 2. Position in the documentation
 
-BAC states the needs for confirming that the system works out as business, based on BPS, business rules, and the acceptance criteria of the project, and it is an input to design and acceptance test design. Do not include detailed test procedures or execution results.
+BAC states the needs for confirming that the business can be carried out, based on BPS, business rules, and the acceptance criteria of the project, and it is an input to design and acceptance test design. Do not include detailed test procedures or execution results.
 
 In the quality specifications category of the [[specdojo:track-design-guide|Track Design Guide]], BAC receives the business specifications and passes them to the acceptance test specifications and their execution. It confirms the business flow of BPS, the decision rules of BR, the user operations of UIS, and the business events of BES across the business from its start to its result; the input sources are the authoritative sources for the definitions in each specification.
 
@@ -66,7 +66,7 @@ The template declared in the frontmatter is the authoritative source for the ord
 
 - In the premises, write the state at the start, the required inputs, and the permissions. Place common premises only once at the beginning of the acceptance criteria, and state the premises that differ in exception scenarios explicitly.
 - In the operation, show the business action by the person in charge. In the expected results, show the changes after the operation, and also the records that must not be finalized at a stop and the handoff to the next person in charge.
-- The assessment method is required. Map each item of the expected results to a verifier, when to check, where to observe (such as records, screens, and business documents), and what to compare against. Send places where the expected result cannot be derived from the premises and inputs to the unresolved matters.
+- The assessment method is required. Map each item of the expected results to a verifier, when to check, where to observe (such as records, screens, and business documents), and what to compare against. Record any case where the expected result cannot be derived from the premises and inputs as an unresolved matter.
 - When only the conditions change for the same operation and observation points, they may be combined into a case table. When the stopping range or where to resume differs, separate the scenarios.
 
 ### 5.2. Conditions for completing the check

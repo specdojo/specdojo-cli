@@ -72,7 +72,7 @@ The content requirements are as follows. All are required; when no exception or 
 ### 6.2. Inputs
 
 - Decision criterion: All information that the conditional expressions and exceptions refer to can be traced, and optional and conditional inputs can be distinguished from required inputs. The expected result of every decision example can be derived solely from the range of the inputs written in the table (such as period, version, and status).
-- The recommended columns are “Input / Conceptual data / field / Purpose of use / Applicability and missing-value handling”. Add the business unit and the point in time of comparison to numeric values. Delegate the details of value formats and enumerations to the authoritative source.
+- The recommended columns are “Input / Conceptual data and field / Purpose of use / Applicability and missing-value handling”. Add the business unit and the point in time of comparison to numeric values. Delegate the details of value formats and enumerations to the authoritative source.
 - Good example: “Receive the reserved quantity as a number of units and use it to calculate the sellable quantity. If it is not set, the decision cannot be made”.
 - Bad example: “Refer to the full set of inventory data”. It is unclear which missing field affects the result.
 

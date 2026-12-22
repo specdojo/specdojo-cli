@@ -22,7 +22,7 @@ This is a completed example for a BA who creates a BAC for the first time, and f
 This document defines as acceptance criteria that the shop representative or the family user representative can finalize a cash sale, compare the sales record with the change in inventory, and hand over the shopkeeping. It reduces the burden of relying on the memory of the shop representative and copying to a notebook, and makes it possible to confirm the same sales result even when a family member is in charge.
 
 - Mapping to value: BAC-01 confirms the value of being able to compare the records of sales and inventory, and BAC-02 and BAC-03 confirm the value of handing over a purchase that cannot be sold without finalizing it by mistake.
-- Usage situation and scope: In a single shop with one tablet, from preparing the products and quantities to purchase, through agreement on the amount due and receipt of cash, to checking the records of the sale and inventory.
+- Usage situation and scope: In a single shop with one device, from preparing the products and quantities to purchase, through agreement on the amount due and receipt of cash, to checking the records of the sale and inventory.
 - Out of scope: Credit sales, cashless payment, returns, corrections after finalization, purchasing, and continuing sales offline.
 - Basis: AC-01 (one sales record is created) and SC-06 (handoff notes for unfinished matters) in the [[specdojo:prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]], limited to cash sales and worked out in detail. Follow “Conditions for occurrence” in the [[specdojo:bes-sample|Business Event: Finalization of an Over-the-Counter Cash Checkout]] for when the finalization of a sale is accomplished. The sales process `bps-sales-order-flow`, which defines how inventory is updated and what happens at a stop, is not bundled, so it is filled in with the following assumptions.
 
@@ -41,7 +41,7 @@ The following table shows what each stakeholder in the acceptance criteria confi
 
 ## 2. Acceptance criteria
 
-As common premises, the shopkeeper on duty is the shop representative or the family user representative. Product A is a product that can be sold; its unit price is a final selling price of 30 yen, and its inventory at the start is 5 units. Check each case from an independent start state. The tablet and the records can be used without trouble. This example does not define the calculation method, tax category, or storage structure.
+As common premises, the shopkeeper on duty is the shop representative or the family user representative. Product A is a product that can be sold; its unit price is a final selling price of 30 yen, and its inventory at the start is 5 units. Check each case from an independent start state. The device and the records can be used without trouble. This example does not define the calculation method, tax category, or storage structure.
 
 ### 2.1. BAC-01 Finalize a cash sale and compare the records
 
@@ -69,7 +69,7 @@ The following table shows the conditions of each case and the expected results o
 
 #### 2.1.4. Assessment method
 
-The verifier checks what to compare against at the place to observe in each row; if every row matches the expected results, BAC-01 passes.
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-01 passes.
 
 | Corresponding expected result / case ID | Verifier                   | When to check                           | Where to observe (evidence)    | What to compare against                                                                                             |
 | --------------------------------------- | -------------------------- | --------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
@@ -98,7 +98,7 @@ Basis: The assumption in the overview for when inventory is insufficient; SC-06 
 
 #### 2.2.4. Assessment method
 
-Check the quantity change and the cancellation of the purchase from independent start states. The verifier checks what to compare against at the place to observe in each row; if every row matches the expected results, BAC-02 passes.
+Check the quantity change and the cancellation of the purchase from independent start states. For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-02 passes.
 
 | Corresponding expected result / case ID        | Verifier                   | When to check                                  | Where to observe (evidence)                              | What to compare against                                                                  |
 | ---------------------------------------------- | -------------------------- | ---------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
@@ -109,7 +109,7 @@ Check the quantity change and the cancellation of the purchase from independent 
 
 ### 2.3. BAC-03 Hand over a purchase that lacks required information without finalizing it
 
-Basis: The situation that does not meet item 2 of “Conditions for occurrence” (confirmation of product line items and purchase content) of the finalization of a cash checkout. For the stop and the handoff, the assumption in the overview for missing input, and SC-06.
+Basis: The situation that does not meet item 2 of “Conditions for occurrence” (confirmation of product line items and purchase content) of the finalization of a cash checkout. The basis for the stop and handoff is the missing-input assumption in the overview and SC-06.
 
 #### 2.3.1. Premises
 
@@ -124,7 +124,7 @@ Basis: The situation that does not meet item 2 of “Conditions for occurrence�
 
 - What is not finalized at a stop: In both cases, no sales record is added, and inventory stays at 5 units.
 - Handoff: The shopkeeper on duty can write in the handoff notes the information already known and that confirmation of the product or quantity is pending, and hand it over to the next person in charge, distinguished from finalized sales.
-- Condition to resume: When the missing information is resolved and the purchase becomes Product A, quantity 2, confirm the amount due and the receipt of cash, and then the flow can proceed to the sale equivalent to C-01 of BAC-01. Do not leave the content from while information was missing as a separate sale.
+- Condition to resume: When the missing information is resolved and the purchase becomes Product A, quantity 2, confirm the amount due and the receipt of cash, and then the flow can proceed to the sale equivalent to C-01 of BAC-01. Do not keep the purchase details from the period of missing information as a separate sale.
 
 The following table shows the conditions for each kind of missing information and the expected results observed at a stop.
 
@@ -135,7 +135,7 @@ The following table shows the conditions for each kind of missing information an
 
 #### 2.3.4. Assessment method
 
-The verifier checks what to compare against at the place to observe in each row; if every row matches the expected results, BAC-03 passes.
+For each row, the verifier checks the specified comparison items at the evidence location; if every row matches the expected results, BAC-03 passes.
 
 | Corresponding expected result / case ID     | Verifier                   | When to check                                                         | Where to observe (evidence)    | What to compare against                                                                            |
 | ------------------------------------------- | -------------------------- | --------------------------------------------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------- |

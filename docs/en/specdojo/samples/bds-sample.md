@@ -33,9 +33,9 @@ Out-of-scope uses: It is not used to check outstanding credit balances or to clo
 
 ## 3. Output timing and triggers
 
-- Trigger: It is created automatically after the daily closing record for Sunday is finalized. In a week without a closing on Sunday, it is created when the tablet is first started after 24:00 on Sunday. The shop representative can also create it manually.
+- Trigger: It is created automatically after the daily closing record for Sunday is finalized. In a week without a closing on Sunday, it is created when the device is first started after 24:00 on Sunday. The shop representative can also create it manually.
 - Target period: From 0:00 on Monday to 24:00 on Sunday (Japan time). It does not change even when there are shop holidays.
-- Missed outputs: For weeks in which the tablet was not started, the reports are created one week at a time at the next start.
+- Missed outputs: For weeks in which the device was not started, the reports are created one week at a time at the next start.
 - Re-output: The report of the same week is created again, and no report is added. The report from before the re-creation is not kept.
 - Chain to the following week: When re-output changes the quantity sold (including the “Incomplete” and “Unknown” marks) or the days on which the number of sales does not match, the report of the following week that has already been created is also re-output. The chain stops at a week in which neither changed or at the latest week already created. It is complete when the change from the previous week in each week matches the difference from the quantity sold in the report of the previous week.
 

@@ -13,11 +13,11 @@ specdojo:
 
 # Business Event Specification Recipe
 
-This recipe shows how to write a description from which readers can judge whether occurrences with different starting points are the same event, and what is regarded as a fact as of which point in time.
+This recipe shows how to write a description from which readers can judge whether occurrences with different starting points are the same event, and what is regarded as a fact and at which point in time.
 
 ## 1. How to use this recipe
 
-- A business event specification inherits the confusion to prevent (Why) from the list, defines the boundary, point in time, conditions, and data of a single fact (What), and separates the requester from the party that makes the fact hold (How). Make the claims traceable through the higher-level list, the status definition, and the data model (Trace).
+- A business event specification inherits the confusion to prevent (Why) from the list, defines the boundary, point in time, conditions, and data of a single fact (What), and separates the requester from the party that establishes the fact (How). Make the claims traceable through the higher-level list, the status definition, and the data model (Trace).
 
 ## 2. Information to collect
 
@@ -26,13 +26,13 @@ This recipe shows how to write a description from which readers can judge whethe
 | Confusion to prevent                    | Who counts or hands over what by mistake                                                                    | Business purpose, users           |
 | Corresponding event                     | The corresponding row, and the common scope and terms                                                       | Business event list               |
 | Similar occurrences and starting points | Requests, receptions, and post-processing that are easily mistaken for it, and the types of starting points | People in charge of the business  |
-| Basis for the decision                  | The status immediately before the event holds, and the authoritative source for the conditions              | Status definition, business rules |
+| Basis for the decision                  | The status immediately before the event occurs, and the authoritative source for the conditions             | Status definition, business rules |
 | Identifying information                 | Information that distinguishes targets, transactions, requests, and executions                              | Data model                        |
 
 ## 3. Overall procedure
 
 1. Note the confusion to prevent in one sentence. Without it, the unit of one occurrence cannot be decided.
-2. Line up situations in which the event holds and does not hold, and then write “What happened”.
+2. Line up situations in which the event occurs and does not occur, and then write “What happened”.
 3. Write in the order of “When it happened”, “Who / what”, “Conditions for occurrence”, and “Factual data”. The boundary in an earlier section becomes the range of the later sections.
 4. Turn the situations whose interpretation was divided into confirmation examples.
 5. Write the introduction last. Writing it before the boundary is decided makes it a rephrasing of the body.
@@ -61,15 +61,15 @@ Questions:
 
 Tips:
 
-- If you get stuck at a noun such as “sales processing”, put the fact that came to hold in the past tense.
+- If you get stuck at a noun such as “sales processing”, describe the established fact in the past tense.
 - Do not make a business activity whose applicability has not been judged yet out of scope.
 
 ### 4.3. When it happened
 
 Questions:
 
-- What is the first observation point at which it can be said to have come to hold?
-- Is other processing in the same exclusive section also the same event?
+- What is the first observation point at which the event can be said to have occurred?
+- Is other processing in the same critical section also the same event?
 
 Tips:
 
@@ -79,7 +79,7 @@ Tips:
 
 Questions:
 
-- Are the requester and the party that makes the fact hold the same?
+- Are the requester and the party that establishes the fact the same?
 - Where does the human decision separate from the record by the system?
 
 Tips:
@@ -123,7 +123,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 | Viewpoint                 | Good example                                                                                | Bad example                           |
 | ------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------- |
 | Unit of occurrence        | Even for one transaction with multiple line items, there is one finalization                | Also handle multiple cases            |
-| Point of observation      | When the record of finalization comes to hold. Completion of printing is post-processing    | When it ended normally                |
+| Point of observation      | When finalization is recorded. Completion of printing is post-processing                    | When it ended normally                |
 | Conditions for occurrence | When an unfinalized transaction is finalized. It does not occur when the total is displayed | It occurs when the conditions are met |
 | Correlation information   | Map the finalization to the line items by transaction number                                | The same execution ID should be fine  |
 
@@ -138,6 +138,6 @@ When the content is shallow, look for claims without a counterpart in the follow
 ## 8. Final checks
 
 - The names of parties and the meanings of identifying information do not change between sections.
-- Examples in which the event does not occur are not confused with failures of processing after it has come to hold.
+- Examples in which the event does not occur are not confused with failures of processing after the event has occurred.
 - The introduction makes the corresponding event in the higher-level list clear, or states that it has not been compared.
 - Documents that do not exist yet are placeholders by ID.

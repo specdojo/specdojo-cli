@@ -29,13 +29,13 @@ _TODO_: Fill in the target and the finalized fact in the past tense. Distinguish
 
 ## 2. When it happened
 
-_TODO_: Fill in the observable point at which the event comes to hold, and distinguish it from the point of the request and the completion of post-processing. When there are repetitions or bulk requests, fill in the individual points of occurrence.
+_TODO_: Fill in the observable point at which the event occurs, and distinguish it from the point of the request and the completion of post-processing. When there are repetitions or bulk requests, fill in the individual points of occurrence.
 
 ## 3. Who / what
 
-| Starting point category | Party that requests | Party that makes the fact hold | Responsibility and differences of each party |
-| ----------------------- | ------------------- | ------------------------------ | -------------------------------------------- |
-| _ORIGIN_KIND_           | _REQUESTER_         | _CONFIRMING_ACTOR_             | _ACTOR_RESPONSIBILITY_                       |
+| Starting point category | Party that requests | Party that establishes the fact | Responsibility and differences of each party |
+| ----------------------- | ------------------- | ------------------------------- | -------------------------------------------- |
+| _ORIGIN_KIND_           | _REQUESTER_         | _CONFIRMING_ACTOR_              | _ACTOR_RESPONSIBILITY_                       |
 
 _TODO_: When using the name of a system or a coordinating role, fill in its meaning and responsibility in the body.
 

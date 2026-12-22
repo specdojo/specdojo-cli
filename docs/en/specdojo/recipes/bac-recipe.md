@@ -46,7 +46,7 @@ This recipe shows how to extract from the business specifications the state that
 
 Questions:
 
-- When this acceptance passes, who can move on to which business activity next?
+- When these acceptance criteria are met, who can proceed with which business activity next?
 - Does it take on even the decisions of the neighboring business?
 
 Tips:
@@ -64,7 +64,7 @@ Questions:
 Tips:
 
 - Asking the people in charge of the business “Who can tell from which record that it has been finalized?” lets you move from a list of operations to observable results.
-- Add the unit and when to check to numeric values.
+- For numeric values, state the unit and when to check them.
 
 ### 4.3. Notes / future issues
 
