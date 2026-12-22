@@ -19,9 +19,9 @@ specdojo:
 
 This is a completed example for a BA who creates a BAC for the first time, and for the people who take it over for approval, design, and acceptance testing. Follow “Content requirements” in the [[specdojo:bac-rulebook|Business Acceptance Criteria Rulebook]] for the structure and the conditions for quality judgment, inspection, and finalization. Follow “Maintenance rules” in the [[specdojo:sample-authoring-standard|Sample Authoring Standard]] for the consequential updates when the rulebook or the shared context changes.
 
-This document defines as acceptance criteria that the shop representative or the family user representative can finalize a cash sale, compare the sales record with the change in inventory, and hand over the shopkeeping. It reduces the burden of relying on the memory of the shop representative and copying to a notebook, and makes it possible to confirm the same sales result even when a family member is in charge.
+This document defines as acceptance criteria that the shop representative or the family user representative can finalize a cash sale, compare the sales record with the change in inventory, and hand off the shopkeeping. It reduces the burden of relying on the memory of the shop representative and copying to a notebook, and makes it possible to confirm the same sales result even when a family member is in charge.
 
-- Mapping to value: BAC-01 confirms the value of being able to compare the records of sales and inventory, and BAC-02 and BAC-03 confirm the value of handing over a purchase that cannot be sold without finalizing it by mistake.
+- Mapping to value: BAC-01 confirms the value of being able to compare the records of sales and inventory, and BAC-02 and BAC-03 confirm the value of handing off a purchase that cannot be sold without finalizing it by mistake.
 - Usage situation and scope: In a single shop with one device, from preparing the products and quantities to purchase, through agreement on the amount due and receipt of cash, to checking the records of the sale and inventory.
 - Out of scope: Credit sales, cashless payment, returns, corrections after finalization, purchasing, and continuing sales offline.
 - Basis: AC-01 (one sales record is created) and SC-06 (handoff notes for unfinished matters) in the [[specdojo:prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]], limited to cash sales and worked out in detail. Follow “Conditions for occurrence” in the [[specdojo:bes-sample|Business Event: Finalization of an Over-the-Counter Cash Checkout]] for when the finalization of a sale is accomplished. The sales process `bps-sales-order-flow`, which defines how inventory is updated and what happens at a stop, is not bundled, so it is filled in with the following assumptions.
@@ -32,12 +32,12 @@ _ASSUMPTION_: For a purchase that is not finalized, the known products and desir
 
 The following table shows what each stakeholder in the acceptance criteria confirms and agrees on.
 
-| Role                       | What to confirm and agree on                                                                                                                               |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Family user representative | Even when the shop representative is absent, the sales records, inventory, and content of purchases that are not finalized can be compared and handed over |
-| Shop representative        | The conditions for finalizing a sale, the conditions for stopping a sale, and the next action after a stop are approved as business                        |
-| Peer reviewer              | The expected results can be confirmed from the start state of each scenario and the records after finalization                                             |
-| Developer                  | The business conditions are handed over to design and operation checks, and the authoritative sources for input fields and storage structures are prepared |
+| Role                       | What to confirm and agree on                                                                                                                              |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Family user representative | Even when the shop representative is absent, the sales records, inventory, and content of purchases that are not finalized can be compared and handed off |
+| Shop representative        | The conditions for finalizing a sale, the conditions for stopping a sale, and the next action after a stop are approved as business                       |
+| Peer reviewer              | The expected results can be confirmed from the start state of each scenario and the records after finalization                                            |
+| Developer                  | The business conditions are handed off to design and operation checks, and the authoritative sources for input fields and storage structures are prepared |
 
 ## 2. Acceptance criteria
 
@@ -49,7 +49,7 @@ Basis: AC-01, and “Conditions for occurrence” and “Factual data” (produc
 
 #### 2.1.1. Premises
 
-- Start state: The visiting customer has agreed on the amount due, and cash of that amount has been received.
+- Start state: The visitor has agreed on the amount due, and cash of that amount has been received.
 - Inputs: Product A and a purchase quantity within the inventory quantity are decided.
 
 #### 2.1.2. Operation
@@ -91,9 +91,9 @@ Basis: The assumption in the overview for when inventory is insufficient; SC-06 
 
 #### 2.2.3. Expected results
 
-- What is not finalized at a stop: The sale remains unfinalized, no sales record is added, and inventory stays at 5 units. The shopkeeper on duty can see the target product and that it is 1 unit short. The shopkeeper on duty can explain the shortfall to the visiting customer and confirm whether to change the quantity or cancel the purchase.
-- Handoff: At the change of shopkeepers, Product A, the desired 6 units, the shortfall of 1 unit, and that the visiting customer's confirmation of a quantity change or cancellation is pending are left in the handoff notes, and can be passed to the next person in charge as content that is not finalized.
-- When a quantity change is agreed on: Once the visiting customer agrees to change to 2 units, confirm the amount due and the receipt of cash, and then proceed to the sale equivalent to C-01 of BAC-01. No sales record with the desired quantity of 6 remains.
+- What is not finalized at a stop: The sale remains unfinalized, no sales record is added, and inventory stays at 5 units. The shopkeeper on duty can see the target product and that it is 1 unit short. The shopkeeper on duty can explain the shortfall to the visitor and confirm whether to change the quantity or cancel the purchase.
+- Handoff: At the change of shopkeepers, Product A, the desired 6 units, the shortfall of 1 unit, and that the visitor's confirmation of a quantity change or cancellation is pending are left in the handoff notes, and can be passed to the next person in charge as content that is not finalized.
+- When a quantity change is agreed on: Once the visitor agrees to change to 2 units, confirm the amount due and the receipt of cash, and then proceed to the sale equivalent to C-01 of BAC-01. No sales record with the desired quantity of 6 remains.
 - When cancellation of the purchase is agreed on: Update the handoff notes to canceled, add no sales record, and keep the inventory at 5 units.
 
 #### 2.2.4. Assessment method
@@ -107,7 +107,7 @@ Check the quantity change and the cancellation of the purchase from independent 
 | When a quantity change is agreed on            | Peer reviewer              | When the sale is finalized after the agreement | Handoff notes, sales record, inventory record            | Inventory of 3 units and one sales record (equivalent to C-01)                           |
 | When cancellation of the purchase is agreed on | Peer reviewer              | After the agreement on cancellation            | Handoff notes, sales record, inventory record            | The entry of the cancellation, and inventory of 5 units with no sales record added       |
 
-### 2.3. BAC-03 Hand over a purchase that lacks required information without finalizing it
+### 2.3. BAC-03 Hand off a purchase that lacks required information without finalizing it
 
 Basis: The situation that does not meet item 2 of “Conditions for occurrence” (confirmation of product line items and purchase content) of the finalization of a cash checkout. The basis for the stop and handoff is the missing-input assumption in the overview and SC-06.
 
@@ -118,12 +118,12 @@ Basis: The situation that does not meet item 2 of “Conditions for occurrence�
 
 #### 2.3.2. Operation
 
-- The shopkeeper on duty confirms the purchase content, and if anything is missing, tells the visiting customer or the next shopkeeper on duty what to confirm.
+- The shopkeeper on duty confirms the purchase content, and if anything is missing, tells the visitor or the next shopkeeper on duty what to confirm.
 
 #### 2.3.3. Expected results
 
 - What is not finalized at a stop: In both cases, no sales record is added, and inventory stays at 5 units.
-- Handoff: The shopkeeper on duty can write in the handoff notes the information already known and that confirmation of the product or quantity is pending, and hand it over to the next person in charge, distinguished from finalized sales.
+- Handoff: The shopkeeper on duty can write in the handoff notes the information already known and that confirmation of the product or quantity is pending, and hand it off to the next person in charge, distinguished from finalized sales.
 - Condition to resume: When the missing information is resolved and the purchase becomes Product A, quantity 2, confirm the amount due and the receipt of cash, and then the flow can proceed to the sale equivalent to C-01 of BAC-01. Do not keep the purchase details from the period of missing information as a separate sale.
 
 The following table shows the conditions for each kind of missing information and the expected results observed at a stop.

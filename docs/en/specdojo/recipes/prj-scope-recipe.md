@@ -104,7 +104,7 @@ Tips:
 
 Questions:
 
-- Who proposes a change, and where, and who decides it?
+- Who proposes a change? Where is it proposed? Who decides it?
 - When something is added before the initial release, what is excluded or deferred?
 - Under which ID, and where, was a change adopted along the way recorded?
 

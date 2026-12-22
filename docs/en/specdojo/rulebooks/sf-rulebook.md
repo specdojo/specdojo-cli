@@ -136,7 +136,7 @@ Recommended columns of the input and output table, with a fragment of an entry:
 
 ### 6.9. Judging completion and approval
 
-- The conditions for completion are that the required sections are concrete, that the document is consistent with the upstream specifications and contracts, that the main requirements correspond to the acceptance criteria, and that the `done_criteria` of the catalog have been checked. Treat a condition that depends on an upstream specification not yet created, or on a contract that does not match, as unmet.
+- The done criteria are that the required sections are concrete, that the document is consistent with the upstream specifications and contracts, that the main requirements correspond to the acceptance criteria, and that the `done_criteria` of the catalog have been checked. Treat a condition that depends on an upstream specification not yet created, or on a contract that does not match, as unmet.
 - Execute, compare, and measure under the conditions of “Verification and acceptance viewpoints”, and compare the expected results with the evidence. Do not pass a range whose acceptance values are undecided or whose check has not been done, and distinguish it from the range already assessed.
 - Good example: “In the resume test, the saved deliverables were carried over. The resource constraint is not assessed because its acceptance value is undecided, and the results are kept separate.”
 - Bad example: “The normal case worked, so accept the whole function.” The exceptions, boundary conditions, and unmet conditions have not been checked.

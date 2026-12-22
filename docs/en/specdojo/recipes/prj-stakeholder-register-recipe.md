@@ -43,7 +43,7 @@ This recipe shows how to finish a stakeholder register so that the business valu
 
 Questions:
 
-- Who decides on the purpose, the scope, and whether to publish or use, who uses it directly, and who is affected indirectly?
+- Who decides on the purpose, the scope, and whether to publish or use? Who uses it directly? Who is affected indirectly?
 - When AI Agents or tools are involved, which person's role has the responsibility for checking them?
 
 Tips:

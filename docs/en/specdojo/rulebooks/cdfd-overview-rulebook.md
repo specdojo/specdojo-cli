@@ -137,14 +137,14 @@ An independent area needs its own starting event and business outcome, and input
 
 ### 6.5. Data stores
 
-- A data store is a logical authoritative source, such as a ledger, document, file, or setting. Divide data stores by update trigger into “Master and configuration data”, which is relatively stable reference information updated by approved changes, and “Transaction data”, which is records, generated files, and evacuation destinations updated each time a business activity takes place.
+- A data store is a logical authoritative source, such as a ledger, document, file, or setting. Divide data stores by update trigger into “Master and configuration data”, which is relatively stable reference information updated by approved changes, and “Transaction data”, which is records, generated files, and destinations of files moved aside, updated each time a business activity takes place.
 - At the beginning of the section, show the meaning of the categories, the abbreviations of paths (e.g. the range of `<project-id>`), and what is out of scope (such as the repository infrastructure and the development environment), and place the following columns in the two tables.
 
 <!-- prettier-ignore -->
 | Column | What to write and assessment criteria |
 | --- | --- |
 | Data store | The name of the logical authoritative source. Use the same name as in the diagrams and the detailed CDFDs |
-| Main content | The information held. For a generated file, also show the generation source, and for an evacuation destination, also show what is evacuated; do not write only “various data” |
+| Main content | The information held. For a generated file, also show the generation source, and for a destination of files moved aside, also show what is moved aside; do not write only “various data” |
 | Main storage location (conditional) | The physical location. When there are several, separate them with `,<br>`. When it is shared or contained, note the logical boundary and what it is shared with |
 
 - “Main storage location” is required as implementation evidence when the implementation already exists (retrofit). During design, when there are candidates, place the column and write `_UNDECIDED_` in the undecided cells. At the conceptual stage, where storage locations are not covered, omit the whole column. As a rule, do not let it overlap with the storage range of another store.

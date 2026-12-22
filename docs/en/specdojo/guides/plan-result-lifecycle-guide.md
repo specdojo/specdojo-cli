@@ -208,7 +208,7 @@ A run directory that repeats the item ID, created before the directory names wer
 
 The file names of the plan and result are `plan.md` and `result.md`, respectively. A new execution of the same task is saved in a separate run. In a resumption of the same run, the storage location is kept, and the state, evidence, and logs from before the executor is redone are moved aside to `*.attempt-N.*`.
 
-The originals of the state and evidence are also kept, and the logs are moved to where they were set aside. `log_refs` in the evidence set aside also point there. Logs referenced by carried-over evidence are also kept under their original names. In a resumption from the reporter, the attempt of the executor is not moved aside, and the evidence and logs are used as they are.
+The originals of the state and evidence are also kept, and the logs are moved to the destination of the files moved aside. `log_refs` in the evidence moved aside also point there. Logs referenced by carried-over evidence are also kept under their original names. In a resumption from the reporter, the attempt of the executor is not moved aside, and the evidence and logs are used as they are.
 
 ### 2.3. exec events
 

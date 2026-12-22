@@ -66,7 +66,7 @@ Questions:
 Tips:
 
 - When you feel like listing provider names in parentheses or a comment in `executable`, or in parentheses in `purpose`, do not write them. The keys of the startup settings hold the list; in `executable`, write only that it is resolved from the first element. If you correct several places every time a provider is added, a copy remains.
-- When you remove the list, it is easy to delete the reference names for authentication as well. Keep the reference names, because they are needed to identify what is authenticated.
+- When you remove the list, a common mistake is to delete the reference names for authentication as well. Keep the reference names, because they are needed to identify what is authenticated.
 - Check whether a shell is used by looking at the actual startup settings, rather than relying on the declaration.
 
 ### 4.3. Streams
@@ -90,7 +90,7 @@ Questions:
 
 Tips:
 
-- It is easy to count logs and reports saved by the caller as output of the CLI. Ask the implementer who creates them, and separate them.
+- A common mistake is to count logs and reports saved by the caller as output of the CLI. Ask the implementer who creates them, and separate them.
 
 ### 4.5. Exit status and identification conditions
 
@@ -113,7 +113,7 @@ Questions:
 
 Tips:
 
-- It is easy to think “It writes to the same file, so running it again is safe”. Ask about and check the additional consumption of usage quota and the differences of nondeterministic edits.
+- A common mistake is to think “It writes to the same file, so running it again is safe”. Ask about and check the additional consumption of usage quota and the differences of nondeterministic edits.
 
 ### 4.7. Injecting authentication
 
@@ -135,7 +135,7 @@ Questions:
 
 Tips:
 
-- When a limit is not decided, it is easy to make up a value to pass a check. Separate the current behavior from the decision to be made, and leave it as _UNDECIDED_.
+- When a limit is not decided, a common mistake is to make up a value to pass a check. Separate the current behavior from the decision to be made, and leave it as _UNDECIDED_.
 - For a usage limit, ask whether it is a short-term limit or exhaustion of the usage quota. How to wait differs.
 
 ## 5. Going deeper

@@ -67,7 +67,7 @@ Questions:
 
 Tips:
 
-- It is easy to end up only rearranging the alternatives in the preceding documents. Look for at least one for each category (such as non-system, general-purpose tool, existing product, and custom build).
+- A common mistake is to end up only rearranging the alternatives in the preceding documents. Look for at least one for each category (such as non-system, general-purpose tool, existing product, and custom build).
 - When you feel like splitting parts used in combination, such as screens, data, and tools, into separate alternatives, put them together into one complete alternative that includes the business operation.
 - Do not call a candidate “representative” or “standard” when you have not investigated its market share; write that it is a comparison candidate.
 
@@ -93,14 +93,14 @@ Questions:
 
 Tips:
 
-- It is easy to write the rationale for adoption twice, in the paragraph after the table and in the summary of the decision. Write the reason only once, in the comparison results, and refer to it elsewhere.
+- A common mistake is to write the rationale for adoption twice, in the paragraph after the table and in the summary of the decision. Write the reason only once, in the comparison results, and refer to it elsewhere.
 - When adopting a product or service, ask the owner about the authoritative source of the data, the migration method, and how to take the data out when use stops, and write them.
 
 ### 4.5. Risks and trade-offs
 
 Questions:
 
-- What range is deferred, what burden is accepted, and what options are lost by the adoption?
+- What range is deferred by the adoption? What burden is accepted? What options are lost?
 - Who carries out the mitigation, and what do they check to finish it?
 
 Tips:
@@ -117,7 +117,7 @@ Questions:
 
 Tips:
 
-- It is easy to make a re-evaluation trigger “Adopt a specific product when it comes out”. Reword it as a condition at the level of the candidate category.
+- A common mistake is to make a re-evaluation trigger “Adopt a specific product when it comes out”. Reword it as a condition at the level of the candidate category.
 - Keep AI Agents to supporting the comparative analysis, and do not put them in the field for the final decision maker.
 
 ## 5. Going deeper

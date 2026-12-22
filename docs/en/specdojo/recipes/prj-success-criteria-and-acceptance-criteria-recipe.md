@@ -84,7 +84,7 @@ Tips:
 
 Questions:
 
-- Which conditions are checked, by whom, and in what order?
+- Which conditions are checked? Who checks them? In what order?
 - After a rejection, what is corrected, and which conditions are rechecked?
 - When a business value, threshold, assessment timing, or required condition is changed, why is it changed, and which downstream conditions, tests, and evidence already obtained that inherit its condition ID are affected?
 

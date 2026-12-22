@@ -50,7 +50,7 @@ ALT-02 was added after checking [editing](https://support.google.com/docs/answer
 
 ### 2.1. D-01: Business and system solution method
 
-All alternatives handle the records and lists of the initial scope, and include the daily check and handover (A-03 of the issues and approach). ALT-01 and ALT-04 correspond to A-02 and A-01 of the issues and approach. The following table shows the category, path to solving the issue, and main components of each alternative.
+All alternatives handle the records and lists of the initial scope, and include the daily check and handoff (A-03 of the issues and approach). ALT-01 and ALT-04 correspond to A-02 and A-01 of the issues and approach. The following table shows the category, path to solving the issue, and main components of each alternative.
 
 | Alternative ID | Alternative                                             | Category                     | Path to solving the issue                                                                                        | Main components                                                               |
 | -------------- | ------------------------------------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -72,7 +72,7 @@ All alternatives handle the records and lists of the initial scope, and include 
 | Business fit                     | Both representatives complete the required tasks without support / complete them with support / cannot complete at least one (including usability)                                                                                    | P-01, current procedure and one tablet |
 | Technical feasibility            | It has been confirmed that the device, migration, and external dependencies hold / there is a path to realization, but it is waiting for verification / there is a dependency that does not hold                                      | ACD-D01 to D04                         |
 | Data migration and reversibility | Comparison of all items with the original notebook, and taking out the data and restoring it to paper, have been verified / the method is defined and waiting for verification / there is no method of restoring balances and history | P-02, existing notebook                |
-| Operability and maintainability  | A successor completes handover, item changes, and recovery alone / there is a procedure, but support is needed / an owner or a procedure cannot be provided                                                                           | P-01, small team                       |
+| Operability and maintainability  | A successor completes handoff, item changes, and recovery alone / there is a procedure, but support is needed / an owner or a procedure cannot be provided                                                                            | P-01, small team                       |
 
 Neither weights nor a weighted total is used. Alternatives with `Low` for effect or business fit are removed from the main method, and the rest are compared in the order of effect, business fit, and risk to choose what to try. Formal adoption requires that all axes are `Middle` or higher with none not assessed, and that the acceptance and trial conditions pass (the formal adoption gate). The overall evaluation in the comparison results shows how far the formal adoption gate is satisfied.
 

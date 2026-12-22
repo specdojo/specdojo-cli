@@ -91,7 +91,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 
 | Viewpoint         | Good example                                                                                                 | Bad example                                              |
 | ----------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------- |
-| Acceptance target | Even when family members mind the shop, they can record sales and inventory and hand them over               | Create a sales screen                                    |
+| Acceptance target | Even when family members mind the shop, they can record sales and inventory and hand them off                | Create a sales screen                                    |
 | Basis             | Confirm with a scenario the handling of missing inputs that the business specifications have decided         | The writer decides the default value for a missing input |
 | Operation         | The family user representative finalizes the sale                                                            | List buttons and screen transitions                      |
 | Stop              | Do not finalize the sale, and pass the missing information to the person in charge                           | Display an error                                         |

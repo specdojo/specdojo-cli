@@ -59,7 +59,7 @@ This guide shows small civic tech teams with limited funding and few specialists
 
 ## 1. Comprehension debt and kata
 
-“Comprehension debt” is a state in which future understanding, change, and handover take extra effort because the background, intent, and premises of what was built or decided were not sufficiently shared, recorded, or updated ([[specdojo:specdojo-philosophy|SpecDojo Philosophy]] is the authoritative source for the definition). For example, if “what it is for and why it was done this way” remains only in someone's head, nobody can take over when that person leaves. In a small group whose members change, it is common that you cannot ask the previous person in charge. The faster AI writes programs, the faster the parts nobody can explain grow.
+“Comprehension debt” is a state in which future understanding, change, and handoff take extra effort because the background, intent, and premises of what was built or decided were not sufficiently shared, recorded, or updated ([[specdojo:specdojo-philosophy|SpecDojo Philosophy]] is the authoritative source for the definition). For example, if “what it is for and why it was done this way” remains only in someone's head, nobody can take over when that person leaves. In a small group whose members change, it is common that you cannot ask the previous person in charge. The faster AI writes programs, the faster the parts nobody can explain grow.
 
 Kata are rules and examples for “what to write and in what form”. If there are documents that follow the kata, people and AI who come later can find the content in the same place without asking those who came before. This guide reduces comprehension debt in the following four stages.
 

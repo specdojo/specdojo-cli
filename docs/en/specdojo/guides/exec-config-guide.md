@@ -807,7 +807,7 @@ The state of a stopped run is as follows.
 - The evidence is `completion_status: incomplete`, and the executor of the pipeline is `blocked`. `stage.status` and `exit_code` of the evidence remain the actual process results.
 - The item of register is set to `waiting`. In worktree execution, the changes and evidence are kept, and it is not integrated.
 
-Resumption starts from the executor stage. The previous reason, `handoff`, and the changes made so far are handed over to the executor, and it proceeds to review and integration after completion is declared again and the necessary validations pass.
+Resumption starts from the executor stage. The previous reason, `handoff`, and the changes made so far are handed off to the executor, and it proceeds to review and integration after completion is declared again and the necessary validations pass.
 
 - schedule: `exec resume --task <id> --resume-from executor`
 - register: `exec run --register <id> --worktree --resume --resume-from executor`

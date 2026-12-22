@@ -167,7 +167,7 @@ Write the syntax settings for each format, and the definitions of the data field
 Define all three of the following categories. In a contract for a single file, write `action` directly under each category; when there are multiple files (`files`) or the behavior differs by event, create subkeys for each target (e.g. `evidence_json`, `pipeline_state_json`, `io_error`) and write `action` in them.
 
 1. `missing` (when a file is missing): Specify the detection condition when the file does not exist at the scheduled time or the given stage, the decision whether to continue with a fallback or to suspend (such as `blocked`), and the recovery procedure, such as initializing a new file, ordering manually, or guiding re-execution.
-2. `malformed` (when the format or schema is invalid): Specify the handling when a syntax error, a missing required field, an invalid type, an exceeded size limit, or the like is detected (stopping the processing or an empty fallback, evacuating or keeping the damaged file, whether to retry automatically, and where it is handed off).
+2. `malformed` (when the format or schema is invalid): Specify the handling when a syntax error, a missing required field, an invalid type, an exceeded size limit, or the like is detected (stopping the processing or an empty fallback, moving aside or keeping the damaged file, whether to retry automatically, and where it is handed off).
 3. `transport_failure` (when transfer or saving fails): Specify the retry policy (interval and maximum number of retries) or the immediate abnormal stop (such as the exit code) for I/O failures such as network interruption, connection timeout, insufficient disk space, insufficient permissions, and lock contention, and the recovery procedure.
 
 ## 6. Writing guidance
@@ -187,7 +187,7 @@ Define all three of the following categories. In a contract for a single file, w
 
 ### 6.3. Decision criteria for the handling of failures
 
-1. **Decision criterion**: For each of `missing`, `malformed`, and `transport_failure`, it can be clearly determined whether to continue or stop the processing, whether to keep or evacuate existing work results and damaged files, and whether to retry automatically or hand off to a human.
+1. **Decision criterion**: For each of `missing`, `malformed`, and `transport_failure`, it can be clearly determined whether to continue or stop the processing, whether to keep or move aside existing work results and damaged files, and whether to retry automatically or hand off to a human.
 2. **Safety of re-execution**: So that a retry or `--resume` does not cause double processing or the loss of deliverables, describe separately how the handling differs between a missing state file and missing evidence (e.g. generate a new file the first time, and stop with an error on `--resume`).
 
 ### 6.4. Good and bad examples
@@ -245,7 +245,7 @@ error_handling:
 | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Specifying a value other than `api` (such as `file`) in `x-spec-meta.type`                                       | Consistency with `deliverable_type: api` in the rulebook and with schema validation is lost                                                                         |
 | Omitting `source`, `target`, `timing`, `direction`, or a required item of `file`                                 | The responsibility boundary, the trigger of the exchange, and the location and naming rules cannot be identified, so implementation and verification are impossible |
-| Omitting any of the three categories of `error_handling` (`missing` / `malformed` / `transport_failure`)         | The decision whether to stop or continue when an abnormality occurs, and the procedures for evacuating damaged files and recovery, are not settled                  |
+| Omitting any of the three categories of `error_handling` (`missing` / `malformed` / `transport_failure`)         | The decision whether to stop or continue when an abnormality occurs, and the procedures for moving aside damaged files and recovery, are not settled                |
 | Restating the full text of the authoritative schema or type definition by copying and pasting                    | It is maintained in duplicate with the authoritative source, and causes inconsistencies between specifications when a field changes                                 |
 | Writing internal implementation details such as physical DB table names, SQL statements, or internal class names | The responsibility boundary between the external interface contract and the internal design is confused                                                             |
 | Directly writing connection passwords, private keys, API tokens, or real personal information                    | To prevent risks to security and the protection of confidential information                                                                                         |
@@ -259,7 +259,7 @@ error_handling:
 2. **Validation of the structure and format**: Run the following commands with `<path>` (the target YAML); exit code 0 is a pass. If the exit code is not 0, correct the reported problems and run the command again, and carry over problems that cannot be resolved to the register.
    - `npx prettier --check <path>`: Checks the format (on a fail, format with `npx prettier --write <path>`).
    - `npm run validate:schema:file -- --schema <schema-path> --data <path>`: Validates the structure when there is a dedicated schema. While the modeline omits the validation of the structure with `no-ifx-file-schema`, do not run this; check with `npm run validate:schema` for the whole repository, which includes the comparison of `x-spec-meta.type` with the declaration in the rulebook.
-3. **Deriving abnormal cases**: Derive the normal and abnormal cases to check from the three categories of `error_handling` (`missing`, `malformed`, and `transport_failure`) and `required_fields`, and check that in each case the expected results for continuing or stopping, keeping or evacuating files, and retrying or handing over are uniquely determined.
+3. **Deriving abnormal cases**: Derive the normal and abnormal cases to check from the three categories of `error_handling` (`missing`, `malformed`, and `transport_failure`) and `required_fields`, and check that in each case the expected results for continuing or stopping, keeping or moving aside files, and retrying or handing off are uniquely determined.
 
 ### 8.2. What to update on a change or retirement
 

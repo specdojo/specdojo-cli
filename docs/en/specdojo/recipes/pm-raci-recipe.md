@@ -17,7 +17,7 @@ This recipe shows how to choose only the deliverables and decisions in which res
 
 ## 1. How to use this recipe
 
-- Start from the reason to prevent conflicts of responsibility and stalled decisions (Why), choose the target deliverables and decisions (What), decide the placement of responsibilities and the owners (How), and make them traceable by row name, role code, and `owner` in the schedule (Trace).
+- Start from the reason to prevent conflicts of responsibility and stalled decisions (Why), choose the target deliverables and decisions (What), decide the assignment of responsibilities and the owners (How), and make them traceable by row name, role code, and `owner` in the schedule (Trace).
 
 ## 2. Information to collect
 

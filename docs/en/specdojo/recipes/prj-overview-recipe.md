@@ -117,7 +117,7 @@ Questions:
 - What opportunity is lost if it is not addressed now?
 - Whose burden, risk, or decision cost increases?
 - As an initial response, what needs to be stabilized first?
-- Whose issue is addressed, with which intervention, and which value is expected to result?
+- Whose issue, and which issue, is addressed? With which intervention? Which value is expected to result?
 
 How to write:
 
@@ -237,7 +237,7 @@ Questions:
 
 - What is included in the initial scope, and what is not?
 - What premises will not change for the time being (such as the team structure, the operating procedure, and how the business is carried out)?
-- What does the project depend on? What is each dependency, what is the condition that must hold, and what is the impact on subsequent deliverables and the schedule if it does not hold?
+- What does the project depend on? What is each dependency? What is the condition that must hold? What is the impact on subsequent deliverables and the schedule if it does not hold?
 - What is the position of the human who takes on the final decision and accountability? When AI Agents are used in the business operations, to what extent of support are they limited?
 - How far are this document and the deliverables published, and what is not published? When they are published or reused, what is the reason for choosing that range? What premises does a human check before publication?
 - When users apply the content of this document to their own situation, what may they take and what may they omit (selection policy)?

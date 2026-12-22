@@ -621,7 +621,7 @@ Besides the types above, the register has the following types. Use them accordin
 | `risk`           | A potential hazard or uncertainty to prepare for            | `done`                        |
 | `note`           | An observation or memo for later reference                  | `done` (leave a `conclusion`) |
 | `epic`           | A broad grouping of several pieces of work at track level   | `done` (decided by a person)  |
-| `handoff`        | A handover when switching sessions or LLMs                  | `done` (received)             |
+| `handoff`        | A handoff when switching sessions or LLMs                   | `done` (received)             |
 
 ## 4. Advanced: running one task in a worktree
 

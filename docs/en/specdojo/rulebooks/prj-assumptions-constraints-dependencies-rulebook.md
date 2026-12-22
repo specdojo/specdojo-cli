@@ -104,8 +104,8 @@ Good example: To “Do not start additional expenditure while there is no approv
 
 Recommended table:
 
-| ID  | Description | Scope of application | Impact | Monitoring and checking method | Trigger of deviation | Owner | Response |
-| --- | ----------- | -------------------- | ------ | ------------------------------ | -------------------- | ----- | -------- |
+| ID  | Description | Scope of application | Impact | Monitoring and checking method | Deviation trigger | Owner | Response |
+| --- | ----------- | -------------------- | ------ | ------------------------------ | ----------------- | ----- | -------- |
 
 ### 6.3. Dependencies
 

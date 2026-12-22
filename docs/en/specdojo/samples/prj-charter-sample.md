@@ -66,7 +66,7 @@ The following table shows the stakeholders who concern the authorization decisio
 | `STH-SHOP-OWNER`  | Shop representative | Sponsor / decision maker | `PO`                    | Decides on the purpose, priority functions, budget limit, and whether to make the initial release     |
 | `STH-DEVELOPER`   | Developer           | Person who executes      | `DEV`                   | Creates plans within the authorized range, and shows the impact of changes to the shop representative |
 | `STH-TECH-MENTOR` | Technical mentor    | External collaborator    | -                       | Advises on the design policy                                                                          |
-| `STH-FAMILY-USER` | Family user         | User / person affected   | -                       | Checks the usability during shopkeeping and the method of handover                                    |
+| `STH-FAMILY-USER` | Family user         | User / person affected   | -                       | Checks the usability during shopkeeping and the method of handoff                                     |
 
 The [[specdojo:prj-stakeholder-register-sample|Stakeholder Register]] is authoritative for the expectations, concerns, and necessary agreements of each stakeholder.
 

@@ -72,7 +72,7 @@ _TODO_: Write one sentence each for the meaning of the categories, the abbreviat
 <!-- prettier-ignore -->
 | Data store | Main content | Main storage location |
 | --- | --- | --- |
-| _DATA_STORE_NAME_ | _TODO_: for a generated file, also write the generation source; for an evacuation destination, also write what is evacuated | _TODO_ |
+| _DATA_STORE_NAME_ | _TODO_: for a generated file, also write the generation source; for a destination of files moved aside, also write what is moved aside | _TODO_ |
 | _DATA_STORE_NAME_ | _TODO_ | _TODO_ |
 | _PHYSICAL_STORE_NAME_ | _TODO_: physical items stored | _TODO_: location (physical storage) |
 

@@ -44,7 +44,7 @@ This recipe shows how to find the boundaries that cannot be undone and the next 
 
 Questions:
 
-- From which operation to which business result do you cover, and why did you leave out the normal processing?
+- From which operation to which business result do you cover? Why did you leave out the normal processing?
 - Has any execution record, or information that can identify an individual, slipped into the published version?
 
 Tips:
@@ -56,7 +56,7 @@ Tips:
 
 Questions:
 
-- If it is left alone, what breaks and for whom, and if it succeeds, which burden decreases?
+- If it is left alone, what breaks? For whom? If it succeeds, which burden decreases?
 - Is that loss heavier than those of the other candidates?
 
 Tips:
@@ -79,7 +79,7 @@ Tips:
 Questions:
 
 - By which key is the same processing matched inside and outside? At a boundary where the trace cannot be passed, by what do you track it?
-- After detection, who stops what, and whom do they consult?
+- After detection, who acts? What do they stop? Whom do they consult?
 
 Tips:
 
@@ -111,11 +111,11 @@ When the content is shallow, look for claims without a counterpart in the follow
 | Viewpoint      | Good example                                                                                                                                          | Bad example                                             |
 | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
 | Selection      | “A resend after a missing response adds to the double-sale reconciliation that the person minding the shop must do, so it has priority over browsing” | “Complex, so High”                                      |
-| Failure        | “If the acceptance result is unknown, reconcile by the same transaction ID and the store copy, confirm that it was not accepted, and then resend”     | “Retry on timeout”                                      |
+| Failure        | “If the acceptance result is unknown, reconcile by the same transaction ID and the shop copy, confirm that it was not accepted, and then resend”      | “Retry on timeout”                                      |
 | Compensation   | Keep the accepted sale, and pass the decision on a return to the shop representative                                                                  | Delete the transaction record if a failure is displayed |
-| Responsibility | “Detect the duplicate and stop, and OPS compares the external acceptance with the store copy by transaction ID”                                       | “The runner is in charge”                               |
+| Responsibility | “Detect the duplicate and stop, and OPS compares the external acceptance with the shop copy by transaction ID”                                        | “The runner is in charge”                               |
 | Verification   | “In the test of a missing response, check that there is one sale and that awaiting reconciliation is displayed”                                       | “There is a test file, so pass”                         |
-| Change         | When the acceptance contract changes, check the reconciliation from old store copies and the recovery procedure                                       | Treat it as complete if it works in the new format      |
+| Change         | When the acceptance contract changes, check the reconciliation from old shop copies and the recovery procedure                                        | Treat it as complete if it works in the new format      |
 
 ## 7. Viewpoints
 

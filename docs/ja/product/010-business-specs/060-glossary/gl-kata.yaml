@@ -1109,9 +1109,26 @@ terms:
   - id: tm-kata-handover
     term: 引渡し
     englishName: handover
+    aliases: [引き渡し, 受け渡し, hand over]
     definition: 商品・情報・作業を次の担当や工程へ渡すこと。
-    notes: 見出し「管理記録への引渡し」は handover to management records、「検証への引渡し」は handover to verification とする。タスクの実行で残す申し送り（handoff）とは区別する。
+    notes: handover と hand over は引渡しだけに使う。見出し「管理記録への引渡し」は handover to management records、「検証への引渡し」は handover to verification とする。担当の交代などで続きを任せる引き継ぎ（handoff）と、タスクの実行で残す申し送り（handoff）とは区別する。
     category: tm-kata-deliverable-section
+    relatedTerms: [tm-kata-handoff]
+  - id: tm-kata-handoff
+    term: 引き継ぎ
+    englishName: handoff
+    aliases: [引継ぎ, hand off, carry over]
+    definition: 担当・セッション・文書が替わるとき、続きの作業や未決の事柄を次の受け手に任せること。
+    notes: 動詞は hand off とし、handover と hand over は使わない。「引き継ぎ先」は人・文書とも handoff destination または handed off to とする。未決事項を登録簿へ移す場合は carry over とする。受け手が作業や上位の文書の内容を受け継ぐ「引き継ぐ」は take over または inherit とする。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-handover, tm-kata-handoff-notes]
+  - id: tm-kata-handoff-notes
+    term: 引き継ぎメモ
+    englishName: handoff notes
+    aliases: [引継ぎメモ]
+    definition: 未完了の事柄と次に確かめることを、次の担当へ伝えるために残す書き付け。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-handoff]
   - id: tm-kata-related-document-links
     term: 関連ドキュメント導線
     englishName: links to related documents
@@ -1147,6 +1164,13 @@ terms:
     englishName: where to start a change (typical cases)
     definition: 典型的な変更ごとに、最初に更新する正本と追従する対象を示す章。
     category: tm-kata-deliverable-section
+    relatedTerms: [tm-kata-entry-point]
+  - id: tm-kata-entry-point
+    term: 入口
+    englishName: entry point
+    definition: 文書・手順・コマンドを使うときに、最初に開く、または呼び出す所。
+    notes: 見出しと行の名前の「変更の入口」「変更入口」は where to start a change とする。通信経路や業務の流れの、出口と対になる入口は entry または entrance としてよい。
+    category: tm-kata-writing-concept
   - id: tm-kata-pre-publication-check
     term: 公開前確認
     englishName: pre-publication check
@@ -1449,14 +1473,16 @@ terms:
     category: tm-kata-deliverable-section
   - id: tm-kata-exception-entry-point
     term: 例外の入口
-    englishName: how to request an exception
+    englishName: entry point for exceptions
     definition: ルールを守れないときに、例外を申し出る先と必要な情報を示す節。
     category: tm-kata-deliverable-section
+    relatedTerms: [tm-kata-entry-point]
   - id: tm-kata-entry-to-operations
     term: 正本と運用への入口
-    englishName: where to find authoritative sources and operations
+    englishName: entry points to authoritative sources and operations
     definition: 詳細の正本と、運用の手順へたどる先を示す節。
     category: tm-kata-deliverable-section
+    relatedTerms: [tm-kata-entry-point]
   - id: tm-kata-pending-decisions
     term: 判断待ちと後続への影響
     englishName: pending decisions and impact on follow-up work
@@ -1554,9 +1580,10 @@ terms:
     relatedTerms: [tm-kata-unresolved-matter]
   - id: tm-kata-deletion-criteria
     term: 削除・退避・復旧の判断基準
-    englishName: decision criteria for deletion, evacuation, and recovery
+    englishName: decision criteria for deletion, moving aside, and recovery
     definition: 保管場所のものを消してよいか、移すか、元に戻すかを決めるよりどころを示す章。
     category: tm-kata-deliverable-section
+    relatedTerms: [tm-kata-evacuation]
     source: "[[specdojo:sld-rulebook|保管場所一覧 作成ルール]]"
   - id: tm-kata-mapping-and-verification
     term: 関連仕様・実装配置との対応と検証
@@ -1862,7 +1889,9 @@ terms:
   - id: tm-kata-audience
     term: 対象者
     englishName: intended audience
+    aliases: [affected people]
     definition: 情報を伝える相手、または規則・手順を使う人。
+    notes: 事故や変更の影響を受ける人を指す場合は affected people とする。
     category: tm-kata-table-column
     relatedTerms: [tm-kata-intended-readers]
   - id: tm-kata-business-value
@@ -2029,6 +2058,13 @@ terms:
     definition: 対象システムと外部、または組織の間で、どちらが何に責任を持つかの分け方。
     category: tm-kata-table-column
     relatedTerms: [tm-kata-responsibility-boundary]
+  - id: tm-kata-assignment-of-responsibilities
+    term: 責任配置
+    englishName: assignment of responsibilities
+    definition: 成果物・判断・プロセスごとに、実行・説明責任・協議・報告をどのロールが担うかの割り当て。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-responsibility]
+    source: "[[specdojo:pm-raci-rulebook|RACI 作成ルール]]"
   - id: tm-kata-responsibility-boundary
     term: 責任境界
     englishName: responsibility boundary
@@ -2396,10 +2432,12 @@ terms:
     category: tm-kata-writing-concept
   - id: tm-kata-evacuation
     term: 退避
-    englishName: evacuation
-    aliases: [evacuate, move aside]
+    englishName: move aside
+    aliases: [moving aside, backup, back up]
     definition: 消さずに残すため、データや文書を別の場所へ移すこと。
+    notes: ファイルや作業中の変更を別の場所へ移す場合は move aside、データの写しを取る場合は backup（動詞は back up）とする。evacuation と evacuate は使わない。適用できないときに別の方法へ切り替える「退避」は fall back とする。
     category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-restoration]
   - id: tm-kata-recovery
     term: 復旧
     englishName: recovery

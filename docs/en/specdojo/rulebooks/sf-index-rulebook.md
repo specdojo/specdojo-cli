@@ -16,7 +16,7 @@ specdojo:
 
 # System Functions Index Rulebook
 
-`sf-index.md` is the entry document that shows the overall structure of the functions and how they correspond to business process specifications (BPS), points of contact with users, and individual function specifications. Use it for scope decisions, function decomposition, and checking that the test targets are covered.
+`sf-index.md` is the entry-point document that shows the overall structure of the functions and how they correspond to business process specifications (BPS), points of contact with users, and individual function specifications. Use it for scope decisions, function decomposition, and checking that the test targets are covered.
 
 ## 1. General policy
 

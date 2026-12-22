@@ -80,7 +80,7 @@ The template declared in the frontmatter is the authoritative source for the ord
 ### 6.1. Overview
 
 - Decision criterion: Always write the business problems and expected value of the intended audience, the usage situation, the scope and what is out of scope, and the verifier and the person who agrees on the business side. Show which scenario ID confirms each value, and add a reference when what is out of scope is covered by another BAC. Inherit the higher-level Why by a summary and a reference.
-- Good example: “BAC-01 confirms that family members can record sales and inventory and hand them over even when they mind the shop, and the shop representative agrees to the acceptance. Returns and purchasing are out of scope”.
+- Good example: “BAC-01 confirms that family members can record sales and inventory and hand them off even when they mind the shop, and the shop representative agrees to the acceptance. Returns and purchasing are out of scope”.
 - Bad example: “The system works correctly”. The users, the target, and the business that is accomplished are unclear.
 
 ### 6.2. Acceptance criteria

@@ -56,7 +56,7 @@ Questions:
 Tips:
 
 - Make the opening sentence only define the target in one sentence; if you feel like listing effects and indicators, replace them with a reference to the higher-level overview.
-- If you start writing approval or handover work, or the roles of the readers, in the purpose, remove it.
+- If you start writing approval or handoff work, or the roles of the readers, in the purpose, remove it.
 
 ### 4.2. Scope of application
 
@@ -103,7 +103,7 @@ Tips:
 
 Questions:
 
-- Can you tell from the labels of the lines what passes from where to where?
+- Can you tell from the labels of the lines what passes? Can you tell from where to where it passes?
 - Who is outside the scope?
 
 Tips:

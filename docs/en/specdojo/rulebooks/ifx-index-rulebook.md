@@ -89,13 +89,13 @@ Read `direction` relative to the specified `source` and `target`: use `source_to
 ### 6.4. Conditions for occurrence
 
 - Decision criterion: It can be read whose operation or which event triggers the integration, and what has to be ready.
-- Good example: “When printing of the receipt is requested after the checkout is finalized and the store copy is saved”.
+- Good example: “When printing of the receipt is requested after the checkout is finalized and the shop copy is saved”.
 - Bad example: End with only “at any time” or “when needed”, and leave the execution conditions to the implementer.
 
 ### 6.5. Decisions in abnormal situations
 
 - Decision criterion: It is clear what becomes incomplete or unknown on failure, and who checks and moves on.
-- Good example: “If the print result is unknown, keep the checkout as it is, keep the store copy, and the shopkeeper on duty checks the paper”.
+- Good example: “If the print result is unknown, keep the checkout as it is, keep the shop copy, and the shopkeeper on duty checks the paper”.
 - Bad example: Write only “Retry on failure”, and do not handle the possibility of double registration or double printing.
 
 ### 6.6. References to details and unresolved matters
@@ -112,7 +112,7 @@ The beginning of the list is the authoritative source for common conditions, and
 - Good example: Write “For sales registration, the shopkeeper on duty and the operations contact at headquarters check the response in the shop while it is on hold, the verifier of the contract checks the acceptance and recovery conditions, and the verifier of the tests checks the comparison of results. Because the authentication method has not been agreed on, the start of external integration testing is on hold”.
 - Bad example: Hide the matters to agree on and the remaining open questions with only “Checked by the stakeholders” or “Progress is good”, or duplicate the due dates and progress tables of plans and management registers in the list.
 
-### 6.8. Verification and judging the handoff
+### 6.8. Verification and judging the handover
 
 - Target and method: Compare the usage situations in the scope with each integration, and follow the exchanges in normal and failure cases. Compare the areas required in “Content requirements”, the uniqueness of integration names, the match between the direction and both ends, and the correspondence with the detailed specifications, and check the verifiers and matters to agree on for each interface.
 - Pass criterion: No integration in the scope is missing, and the purpose, the conditions for occurrence, the result after success, and, on failure, the operations to stop, what is checked, and the owner can be identified. The detailed specification corresponds to the target operation, and does not require unconditional resending when the result is unknown.

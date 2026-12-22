@@ -45,7 +45,7 @@ This recipe shows how to create an index from which people who make a change can
 
 Questions:
 
-- Which investigation or handover of which users do you help?
+- Which investigation or handoff of which users do you help?
 - What is out of scope, and which parts are left to external parties?
 
 Tips:
@@ -87,7 +87,7 @@ Questions:
 Tips:
 
 - Asking the person in charge of quality “What is easily broken by this change?” lets you choose cases other than normal ones.
-- It is easy to mix checks to be done from now on with evidence of what has been executed.
+- A common mistake is to mix checks to be done from now on with evidence of what has been executed.
 
 ### 4.5. Links to related documents
 
@@ -99,7 +99,7 @@ Questions:
 Tips:
 
 - Classifying by abbreviation alone easily leads to calling the same document by different names. Divide by the purpose of the reference.
-- It is easy to confuse documents with the same name, successors, and retired documents.
+- A common mistake is to confuse documents with the same name, successors, and retired documents.
 
 ### 4.6. Reservations
 

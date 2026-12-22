@@ -17,6 +17,13 @@ terms:
     notes: この店舗の初期リリースでは、人が販売・在庫・つけの記録と確認を行う。外部システムとの連携は扱わない。
     status: official
 
+  - id: tm-shop
+    term: 店舗
+    englishName: shop
+    definition: 顧客に商品を販売する店と、その業務を行う場所。
+    notes: store は、ファイル名・パス・ID などの識別子だけに使う。
+    status: official
+
   - id: tm-shop-owner
     term: 店主代表
     englishName: shop representative
@@ -33,7 +40,16 @@ terms:
     definition: 店頭で商品を買う人。
     notes: 子どもと大人を区別しない。
     category: tm-actor
-    relatedTerms: [tm-sales-regular-customer]
+    relatedTerms: [tm-sales-regular-customer, tm-shop-visitor]
+    status: official
+
+  - id: tm-shop-visitor
+    term: 来店客
+    englishName: visitor
+    definition: 店舗を訪れた人。商品を買うかどうかを問わない。
+    notes: 商品を買う人を指す顧客（customer）とは区別する。
+    category: tm-actor
+    relatedTerms: [tm-sales-customer]
     status: official
 
   - id: tm-sales-regular-customer
@@ -368,7 +384,7 @@ terms:
 
   - id: tm-sales-slip
     term: 販売控え
-    englishName: store copy of the sale
+    englishName: shop copy of the sale
     definition: 販売の内容を、店舗に残すために書いた、または保存した控え。
     category: tm-sales
     relatedTerms: [tm-sales-receipt]

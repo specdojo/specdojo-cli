@@ -36,9 +36,9 @@ _TODO_: Assign new IDs starting from `ACD-A01` for assumptions, `ACD-C01` for co
 
 _TODO_: Describe the limits to observe and the scope of application. Do not restate constraints with the same content as what is out of scope or the criteria for deciding boundaries in the scope. Do not write details of a specific product, personal information, or confidential information. When you expand a decision of another higher-level document, such as the charter, into an operable form with a monitoring method and triggers, state explicitly the document and section it is expanded from.
 
-| ID              | Description | Scope of application | Impact | Monitoring and checking method | Trigger of deviation | Owner  | Response |
-| --------------- | ----------- | -------------------- | ------ | ------------------------------ | -------------------- | ------ | -------- |
-| _CONSTRAINT_ID_ | _TODO_      | _TODO_               | _TODO_ | _TODO_                         | _TODO_               | _TODO_ | _TODO_   |
+| ID              | Description | Scope of application | Impact | Monitoring and checking method | Deviation trigger | Owner  | Response |
+| --------------- | ----------- | -------------------- | ------ | ------------------------------ | ----------------- | ------ | -------- |
+| _CONSTRAINT_ID_ | _TODO_      | _TODO_               | _TODO_ | _TODO_                         | _TODO_            | _TODO_ | _TODO_   |
 
 ## 3. Dependencies
 

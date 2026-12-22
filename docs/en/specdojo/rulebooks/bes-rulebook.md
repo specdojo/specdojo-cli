@@ -87,7 +87,7 @@ Refer to the higher-level list for the common business scope and terms, and work
 ### 6.3. When it happened
 
 - Decision criterion: Choose the observable point at which the event occurs, and distinguish it from the time of the request and the completion of post-processing. Do not make multiple facts into one merely on the basis that they are executed at the same time.
-- Good example: “The point at which the shopkeeper on duty checked the amount and the receipt of cash and finalized the checkout. It does not wait for the printing of the store copy to complete.”
+- Good example: “The point at which the shopkeeper on duty checked the amount and the receipt of cash and finalized the checkout. It does not wait for the printing of the shop copy to complete.”
 - Bad example: “At checkout.” It is unclear whether this is input, finalization, or printing.
 
 ### 6.4. Who / what
