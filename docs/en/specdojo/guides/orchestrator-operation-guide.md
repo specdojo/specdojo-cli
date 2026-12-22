@@ -46,9 +46,9 @@ See `Representative flow` in the [[specdojo:waza-guide|Waza Guide]] for the repr
 
 ## 2. How to start
 
-First place the provider settings and npm scripts by the steps in `Placing the settings in the using repository`. Once they are placed, the following npm scripts are added to `package.json` according to the chosen provider.
+First place the provider settings and npm scripts by the steps in `Placing the settings in the user repository`. Once they are placed, the following npm scripts are added to `package.json` according to the chosen provider.
 
-| Script          | CLI            | Model                                         |
+| Script          | CLI            | Agent model                                   |
 | --------------- | -------------- | --------------------------------------------- |
 | `orch:sonnet`   | Claude Code    | `sonnet`                                      |
 | `orch:opus`     | Claude Code    | `opus`                                        |
@@ -83,9 +83,9 @@ Since v0.10.0, declare code and documents that are only to be read in the top-le
 
 `references` are not targets of editing or filing. See “Keys of `references`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for the range of reading and the refusal of editing for each provider, and the constraints on access through a shell.
 
-### 2.1. Placing the settings in the using repository
+### 2.1. Placing the settings in the user repository
 
-Place the provider settings and npm scripts in the using repository with the following command. If you chose a provider in `specdojo init`, they are already placed.
+Place the provider settings and npm scripts in the user repository with the following command. If you chose a provider in `specdojo init`, they are already placed.
 
 ```bash
 npx specdojo config scaffold --provider <name>
@@ -213,17 +213,17 @@ The approval of operations that change state or files follows `How to proceed wi
 - It does not fill in on its own project facts not established in the conversation (such as the owner, due date, and conclusion).
 - Codex asks for approval when changing state, according to `approval_policy`. OpenCode permits only read-type `specdojo` commands, and confirms other `specdojo` executions each time.
 
-The entry point for pushes is `npx specdojo guarded-push --project <id> [--repo <name>] [--branch <branch>] [--remote <name>]`. First add `--dry-run` to the same arguments to present the branch, the remote, and the range and number of commits, obtain approval for each push, and then execute it normally. If the tip of the branch, the destination, or the range changed after the approval, redo the display and the approval. The deny of `git push` and the prohibition for the executor and reporter are maintained.
+The entry point for pushes is `npx specdojo guarded-push --project <id> [--repo <name>] [--branch <branch>] [--remote <name>]`. First add `--dry-run` to the same arguments to present the branch, the remote, and the range and number of commits, obtain approval for each push, and then execute it normally. If the tip of the branch, the destination, or the range changed after the approval, redo the display and the approval. Direct `git push` remains denied, and executors and reporters remain prohibited from pushing.
 
 See `Push range of the interactive orchestrator` in the [[specdojo:git-branching-standard|Git Branching Standard]] for the range of branches that can be sent, and `guarded-push (push that keeps within the range)` in the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for the arguments and the details of the checks.
 
 The current instruction body and the distributed settings of Claude Code, Codex, OpenCode, and Antigravity already support this entry point for both pushes of the project repository and pushes of a product repository with `--repo`. Only in an existing repository that continues to use settings from before this support, hand pushes over to the user until the instruction body and permission settings are updated with the approval of the user.
 
-A task that another agent claimed and then stopped on can be returned with `exec release --by specdojo-orchestrator --force`. The CLI confirms the end of the runner PID of the claim, checks the run lock of the current project, and then releases it. When it is running or cannot be judged, follow the reason for the refusal and hand it over to `--force` by a human. Do not use the name of a person in `--by` as a substitute. Use `--reset-worktree` and `--all-blocked` only after obtaining the approval of the user, as before. See the [[specdojo:command-reference-exec|CLI Command Reference (exec)]] for constraints such as those on old claims without the information for the judgment.
+A task that another agent claimed and then stopped on can be returned with `exec release --by specdojo-orchestrator --force`. The CLI confirms that the runner process identified by the claim’s PID has ended, checks the run lock of the current project, and then releases it. When it is running or cannot be judged, follow the reason for the refusal and hand it over to `--force` by a human. Do not use the name of a person in `--by` as a substitute. Use `--reset-worktree` and `--all-blocked` only after obtaining the approval of the user, as before. See the [[specdojo:command-reference-exec|CLI Command Reference (exec)]] for constraints such as those on old claims without the information for the judgment.
 
 ## 5. Structure of the configuration files
 
-This section is for maintainers of SpecDojo itself (specdojo-cli). The paths and commands are those of the specdojo-cli repository, and are not needed for operations in the using repository.
+This section is for maintainers of SpecDojo itself (specdojo-cli). The paths and commands are those of the specdojo-cli repository, and are not needed for operations in the user repository.
 
 The authoritative source for the instruction body (system prompt) is consolidated in one file, and the settings of each agent CLI are thin wrappers that embed that body. Because the configuration formats of the environments are incompatible, a single native configuration file cannot be shared. In addition to the wrappers used in the repository and the provider templates of `config scaffold`, the body distributed for users to start agy directly is also generated from the same authoritative source. See `Configuration file structure` in the [[sysd-orchestrator-agent-settings|SpecDojo Orchestrator Agent Settings]] for the paths of the authoritative source and each wrapper.
 

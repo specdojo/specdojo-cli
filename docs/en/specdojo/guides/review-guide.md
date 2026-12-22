@@ -29,13 +29,13 @@ If you are executing a review for the first time, reading `Position of review`, 
 
 ## 1. Position of review
 
-This section shows what review is an activity to judge, what it takes as input, and how it divides the work with grade and machine validation.
+This section shows what review judges, what it takes as input, and how it divides the work with grade and machine validation.
 
 ### 1.1. Role of review
 
 grade and review judge different targets. The two are not overlapping evaluations; they answer different questions.
 
-| Path   | What is judged     | Output                                                                 | Question                              |
+| Path   | Assessment target  | Output                                                                 | Question                              |
 | ------ | ------------------ | ---------------------------------------------------------------------- | ------------------------------------- |
 | grade  | Deliverable        | grade (verdict and score) and findings                                 | What is the quality of this document? |
 | review | Result of the task | verdict (whether it can be completed) and instructions for improvement | May this work be completed?           |
@@ -219,7 +219,7 @@ A review result is an immutable history that records who checked what and which 
 For the following two viewpoints, which deal with the responsibility and the volume of a document, the criterion for judgment is placed in `check` in the [[specdojo:pm-review-viewpoints|Common Review Viewpoints]], and in operation they are handled as follows.
 
 - `vp-arc-single-responsibility`: An index, catalog, or overview whose responsibility is itself to give directions to several topics is excluded with `document_kinds.exclude`, and exceptions are not mixed into the judgment text. grade does not create files or assign IDs; a human checks the candidate boundaries in the finding, and decides whether to adopt the split and whether to file a PJR. After filing, handle the changes to the new files, the deliverable catalog, the documents that refer to it, and the corresponding sample, recipe, and template as normal edit tasks.
-- `vp-arc-conciseness`: In a Markdown document, when a size metric measured by machine exceeds the limit in `grade_rubric.size_limits`, a finding that begins with “Size metrics:” is attached. The score is not reduced for length alone, and unless a finding of minor or higher shows a place that can be cut, it is lowered to note. The limit can be changed with `grade_rubric` in the viewpoint definitions of the project. Refer to “grade” in the [[specdojo:command-reference-grade|CLI Command Reference (grade)]] for the breakdown of the metrics.
+- `vp-arc-conciseness`: In a Markdown document, when a size indicator measured by machine exceeds the limit in `grade_rubric.size_limits`, a finding that begins with “Size metrics:” is attached. The score is not reduced for length alone, and unless a finding of minor or higher shows a place that can be cut, the size finding is downgraded to note. The limit can be changed with `grade_rubric` in the viewpoint definitions of the project. Refer to “grade” in the [[specdojo:command-reference-grade|CLI Command Reference (grade)]] for the breakdown of the metrics.
 
 ## 3. Review plan and review result
 
@@ -236,7 +236,7 @@ exec plan / exec run → review plan (execution/runs/schedule/<task-id>/<run-id>
   ↓
 human / agent review (decides whether the task can be completed)
   ↓
-review result (execution/runs/schedule/<task-id>/<run-id>/result.md)
+review result（execution/runs/schedule/<task-id>/<run-id>/result.md）
   ↓
 Completion / re-evaluation / replanning
 ```
@@ -416,7 +416,7 @@ specdojo:
 
 Divide the vocabulary of judgment by what is judged, and use a single vocabulary only for judging the same target.
 
-| Vocabulary                                                                               | What is judged                                | Values                                                   |
+| Vocabulary                                                                               | Assessment target                             | Values                                                   |
 | ---------------------------------------------------------------------------------------- | --------------------------------------------- | -------------------------------------------------------- |
 | Document `verdict` of grade                                                              | Quality of the deliverable                    | `pass` / `needs-work` / `fail`                           |
 | Viewpoint level of grade                                                                 | Quality of the deliverable for each viewpoint | 0-4                                                      |
