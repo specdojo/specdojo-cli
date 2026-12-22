@@ -242,6 +242,7 @@ non-zero instead of claiming completion.${
   const targetCoverageExample = options.resumed
     ? ',"target_coverage":[{"target":"exact declared target id or lower-bound path","status":"changed|unchanged","path":"repo-relative path for changed targets","reason":"required when unchanged"}]'
     : "";
+  // i18n-exempt: executor への指示の文（PJR-BRCG）。reporter への指示と同じ語で範囲を示す。
   const reviewValidationInstruction =
     options.mode === "review"
       ? `

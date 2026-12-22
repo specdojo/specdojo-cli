@@ -10,6 +10,7 @@ import {
 import { specdojoRootDir } from "../../shared/specdojo-config.js";
 import { loadExecDefaultsConfig } from "../agent-config.js";
 import { recordCommandEvidence } from "../evidence.js";
+import { execOutputLocale, execTranslator } from "../messages/index.js";
 import {
   createPipelineState,
   pipelineStateLocation,
@@ -160,6 +161,8 @@ export async function runCommandJobMode(params: {
         : commandOutcome.error
           ? `command spawn failed: ${commandOutcome.error}`
           : `command exited with code ${commandOutcome.exitCode ?? "unknown"}`;
+    const locale = execOutputLocale(repoRoot);
+    const t = execTranslator(locale);
     await renderReporterResult(
       resultPath,
       {
@@ -167,20 +170,20 @@ export async function runCommandJobMode(params: {
         mode: "edit",
         summary: [
           commandSucceeded
-            ? "runner が解決済みコマンドを直接実行し、終了コード 0 を確認した。"
+            ? t("job.succeeded")
             : commandPartial
-              ? `runner が解決済みコマンドを直接実行し、部分成功の終了コード ${commandOutcome.exitCode} を確認した。`
-              : `runner が解決済みコマンドを直接実行したが、${reason}。`,
+              ? t("job.partial", { exitCode: String(commandOutcome.exitCode) })
+              : t("job.failed", { reason: String(reason) }),
         ],
         changed_files: reporterEvidence.changes.map(({ path }) => ({
           path,
-          summary: "runner command の実行後に検出した変更",
+          summary: t("job.changedFile"),
         })),
         handoff: [`command evidence: ${evidenceRef}`],
-        approach:
-          "Job Definition から materialize したコマンドを agent の解釈を介さず実行し、runner evidence を正本とした。",
+        approach: t("job.approach"),
       },
       reporterEvidence,
+      { locale },
     );
     await updateResultStatus(
       resultPath,

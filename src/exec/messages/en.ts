@@ -103,4 +103,270 @@ export const en = {
     "Keep checking completed dependencies so that the next candidate {taskId} does not wait.",
   "progress.onTrack.noNext":
     "Keep checking the completion criteria of later dependencies so that Ready tasks do not run out.",
+
+  "common.none": "None",
+  "common.noReason": "no reason given",
+  "common.listSeparator": ", ",
+  "common.idSeparator": ", ",
+
+  "result.work": "Work done",
+  "result.work.none": "No work was done",
+  "result.changedFiles": "Changed files",
+  "result.handoff": "Handoff",
+  "result.approach": "Approach",
+  "result.approachWithKata": "Approach and use of kata",
+  "result.condenseRecords": "Records of changes and kept text",
+  "result.gradeCheck": "Grade result check",
+  "result.rationale": "Rationale",
+  "result.improvements": "Unmet items and improvement instructions",
+  "result.approachCheck": "Checks for the approach",
+  "result.mechanicalApproach":
+    "The runner wrote this result mechanically from the executor's report (`final_message` and `handoff`) and the evidence, without a reporter (`pipeline.mechanical_result`).",
+
+  "result.finding.stage": "Stage",
+  "result.finding.location": "Location",
+  "result.finding.finding": "Finding",
+  "result.finding.fix": "Proposed fix",
+  "result.finding.basis": "Basis",
+  "result.finding.mark": "Mark",
+
+  "result.condense.location": "Location (before the change)",
+  "result.condense.category": "Category",
+  "result.condense.action": "Action",
+  "result.condense.reason": "Why it was kept / how the meaning is preserved",
+  "result.condense.cause": "Cause",
+
+  "result.change.modified": "Modified",
+  "result.change.added": "Added",
+  "result.change.deleted": "Deleted",
+  "result.change.renamed": "Renamed",
+  "result.change.renamedFrom": "Renamed (from {from})",
+  "result.change.withLines": "{change}, +{additions} / -{deletions} lines",
+  "result.changes.files": {
+    one: "{count} file ({changes})",
+    other: "{count} files ({changes})",
+  },
+  "result.changes.otherFiles": {
+    one: "{count} other file ({changes})",
+    other: "{count} other files ({changes})",
+  },
+  "result.changes.modified": "{count} modified",
+  "result.changes.added": "{count} added",
+  "result.changes.deleted": "{count} deleted",
+  "result.changes.renamed": "{count} renamed",
+  "result.changes.lines": "+{additions} / -{deletions} lines",
+
+  "result.note.unchanged": "Target `{target}` is unchanged: {reason}",
+  "result.note.requiresHuman": "Needs a check by a person: `{command}` ({summary})",
+  "result.note.noSummary": "no summary",
+  "result.note.notApplicable": "Validation that does not apply: `{command}` ({reason})",
+  "result.note.runnerOwned": "Validation done by the runner: `{command}` ({reason})",
+  "result.note.runnerJudged":
+    "Validation that does not apply (judged by the runner): `{command}` ({reason})",
+  "result.note.waited":
+    "After a rate limit, waited until {resumeAt} and resumed with {actor} at {resumedAt}",
+  "result.note.unknownResumeAt": "the time it could resume",
+  "result.note.switchedByLimit":
+    "After a rate limit, switched from {from} to {to} and resumed at {resumedAt}",
+  "result.note.switchedByConnection":
+    "After a connection error, switched from {from} to {to} and resumed at {resumedAt}",
+
+  "result.trace": "Traceability",
+  // 利用側の既定の行長（80 文字）に収まるよう、文の途中で改行する。
+  "result.trace.snapshot":
+    "The runner recorded these states after processing the product repositories,\nwith a snapshot of the commit on each integration branch.",
+  "result.trace.projectMerge":
+    "The merge commit that contains this result shows the integration of the\nproject repository.",
+  "result.trace.refs": "That merge commit carries `Refs: {traceKey}`.",
+  "result.trace.branchOnly":
+    "Rows with `branch-only` are not integrated. The exec branch is kept, and the\nproduct side pushes it and creates the PR.",
+  "result.trace.pullRequest": "The runner created no PR for rows whose PR is `not applicable`.",
+
+  "result.rootNewFiles": "Files added at the repository root",
+  "result.kataVerdictLimited":
+    "The runner limited the verdict to `{verdict}` because the additional completion criteria on the kata grades are not met.",
+
+  "review.runnerDecision": "Runner decision: {reason}",
+  "review.job.failed": "The review of the job run could not be completed: {reason}",
+  "review.job.rationale":
+    "The runner decided not to integrate because the review could not be completed.",
+  "review.job.output": "The output of the job run is unchanged.",
+  "review.post.failed": "The post-integration review could not be completed: {reason}",
+  "review.post.rationale": "The runner could not complete the post-integration review.",
+  "review.post.output": "The integrated output is unchanged.",
+
+  "job.succeeded": "The runner ran the resolved command directly and confirmed exit code 0.",
+  "job.partial":
+    "The runner ran the resolved command directly and confirmed the partial-success exit code {exitCode}.",
+  "job.failed": "The runner ran the resolved command directly, but it failed: {reason}.",
+  "job.changedFile": "Change detected after the runner ran the command",
+  "job.approach":
+    "The runner ran the command materialized from the Job Definition without interpretation by an agent, and used the runner evidence as the source of truth.",
+
+  "protection.heading": "Handoff of a block by the protection mechanism",
+  "protection.intro":
+    "**Recorded automatically by the protection mechanism**: `{mechanism}` stopped the agent's change. A person or the interactive orchestrator decides outside the agent run whether to apply it.",
+  "protection.targetPaths": "Target paths",
+  "protection.targetFields": "Target fields",
+  "protection.outOfScopePaths": "Paths outside the commit scope",
+  "protection.proposedDiff": "Proposed diff",
+  "protection.detectedChanges": "Detected changes",
+  "protection.nextAction": "Next action",
+  "protection.reason": "Reason for the change: see the handoff the agent wrote above.",
+  "protection.reasonMissing":
+    "Reason for the change: not given by the agent. The automatic record cannot recover the intent, so judge from the diff below and the block message.",
+  "protection.validation":
+    "Validation needed after the change: see the handoff the agent wrote above.",
+  "protection.validationMissing":
+    "Validation needed after the change: not given by the agent. Whoever applies the change decides which tests, hooks and CI checks cover the settings.",
+  "protection.blockMessage": "Block message: `{message}`",
+  "protection.noEvidence": "{label}: could not be obtained (the targets are listed above).",
+  "protection.omittedLines": {
+    one: "({count} line omitted)",
+    other: "({count} lines omitted)",
+  },
+  "protection.truncated": "(truncated at the character limit)",
+  "protection.outOfScopeAction":
+    "Integration was stopped and the worktree is kept. Check the changes outside the scope, and bring in the ones you need by revising targets or in another task. For files outside the scope such as the kata catalog, schemas and menus, report the reason and the proposed diff before resuming the executor.",
+
+  "protection.diff.statusFailed": "the diff could not be obtained (git status: {detail})",
+  "protection.diff.diffFailed": "the diff could not be obtained (git diff: {detail})",
+  "protection.diff.untracked": "content of a new (untracked) file",
+  "protection.diff.untrackedUnreadable": "the content of the untracked file could not be read",
+  "protection.diff.empty":
+    "git diff printed nothing (the change may already be in HEAD, a deletion, or binary)",
+  "protection.localConfig":
+    "local-config (key names only; values are not printed because they may hold credentials):",
+  "protection.localConfigValues": "The keys are the same and only values changed.",
+
+  "applicability.indexBuild":
+    "the runner regenerates the index while preparing the worktree and before integration",
+  "applicability.noChange": "the changes include no {files}",
+  "applicability.files.yaml":
+    "YAML files (*.yaml / *.yml) without a marker that skips the check (specdojo-schema: none / validate=false)",
+  "applicability.files.prettier":
+    "files that Prettier formats (*.md / *.ts / *.js / *.json / *.yaml / *.yml)",
+  "applicability.files.markdown": "Markdown files (*.md)",
+  "applicability.files.history":
+    "history files (such as register tickets, controls/project-register/pjr-*.md; not pjr-index.md or the plans and results the runner writes)",
+  "applicability.outsideDirectory": "the changes do not reach {directory}",
+  "applicability.noCatalogPath": "project '{projectId}' has no catalog_path",
+  "applicability.repoManifest": "package.json of {repo}",
+  "applicability.noScript": "{manifest} has no npm script '{script}'",
+  "applicability.placeholderScript":
+    "npm script '{script}' in {manifest} is the placeholder written by npm init",
+  "applicability.noPackage": "{manifest} has no '{name}' in dependencies / devDependencies",
+
+  "smoke.reason": "Check the behaviour of {targets} after integration",
+
+  "scope.waits": "Waits caused by the change scope",
+  "scope.wait": "{at}: `{item}` waited for `{blocker}` to be integrated. Overlap: `{overlap}`.",
+
+  "watch.next.usageLimit":
+    "Wait until the limit is lifted and resume with `specdojo exec resume`, or rerun with another agent",
+  "watch.next.loadTimeout": "Rerun the same check or integration when the load is low, then resume",
+  "watch.next.targetSync":
+    "Sync the worktree with the new commits on the integration branch, then resume",
+  "watch.next.protectedConfig":
+    "Read the proposed change to the protected settings, then have a person change them or revise the work so that no change is needed, and resume",
+  "watch.next.gitState":
+    "Check and restore the Git state the agent changed (HEAD, config), then resume",
+  "watch.next.outOfCommitScope":
+    "Read the changes outside the commit scope, and decide whether to fix the declared targets or move the changes to another item",
+  "watch.next.kataRule":
+    "Register an item to fix the kata rules (the kata menu in the sidebar, the catalog, the schema enumerations), then resume",
+  "watch.next.mergeConflict":
+    "Have a person resolve the conflicts with the integration branch, then integrate again",
+  "watch.next.targetDirty":
+    "Clear the changes left in the working tree of the integration branch, then integrate again",
+  "watch.next.executorIncomplete":
+    "Read the remaining work (handoff) in the executor's report, and decide whether to continue or register a follow-up item",
+  "watch.next.validationFailure":
+    "Read the log of the failed check, and decide whether to fix the deliverable or the check",
+  "watch.next.interrupted":
+    "Make sure no process is running, then resume with `specdojo exec resume`",
+  "watch.next.reviewPending":
+    "Read the post-review result, and decide whether to close the item or send it back",
+  "watch.next.manualBlock":
+    "Read the reason given by the person who stopped it, and resume once their instructions (such as a follow-up todo) are done",
+  "watch.next.queueStepFailed":
+    "Clear the stalled target of the stopped step first, then continue the queue with `specdojo exec queue run` or stop it with `exec queue cancel`",
+  "watch.next.unknown": "Read the records and logs to find out why it stalled",
+
+  "watch.category.usage_limit": "Usage limit",
+  "watch.category.load_timeout": "Timeout under load",
+  "watch.category.needs_target_sync": "Needs new commits from the integration branch",
+  "watch.category.needs_decision": "Needs a decision",
+  "watch.category.interrupted": "Interrupted",
+  "watch.category.unknown": "Not classified",
+
+  "watch.hold.paused": "marked as excluded from the watch",
+  "watch.hold.manual_actor": "claimed by a person or the orchestrator",
+  "watch.hold.live_process": "a process is running",
+
+  "watch.target.schedule-task": "schedule task",
+  "watch.target.register-item": "register item",
+  "watch.target.queue": "queue",
+
+  "watch.remedy.switchAgent": "Rerun with the fallback agent",
+  "watch.remedy.resume": "Resume with the same agent because the limit has been lifted",
+  "watch.remedy.rerunChecks":
+    "Resume from the stopped stage and rerun the failed parent validations",
+  "watch.remedy.syncTarget": "Sync the worktree with the integration branch and resume",
+  "watch.remedy.limitReached": {
+    one: "still stalled after reaching the limit of {count} attempt",
+    other: "still stalled after reaching the limit of {count} attempts",
+  },
+  "watch.remedy.cannotSwitch":
+    "the agent of a schedule task without a pipeline stage cannot be switched",
+  "watch.remedy.cannotResume": "a schedule task without a pipeline stage cannot be resumed",
+  "watch.remedy.otherCategory": "no remedy covers this category",
+  "watch.remedy.notChosen": "no remedy is chosen",
+  "watch.remedy.otherTarget": "no remedy covers this kind of stall",
+
+  "watch.report.title": "Morning report of the watch {date}",
+  "watch.report.scannedAt": "Last scan: {at}",
+  "watch.report.remedyScope":
+    "The watch applies only the remedies chosen in `watch.remedies` of exec-defaults. A person or the orchestrator does every other next action.",
+  "watch.report.heldScope":
+    "Targets excluded from the watch are in a run, resume or fix started by hand, so the watch neither records nor clears them and applies no remedy.",
+  "watch.report.summary": "Summary",
+  "watch.report.stalled": "Stalled",
+  "watch.report.held": "Excluded from the watch",
+  "watch.report.remedies": "Remedies",
+  "watch.report.cleared": "Cleared on this day",
+  "watch.report.warnings": "Records that could not be read",
+  "watch.report.diagnosis": "Diagnoses proposed by the agent",
+  "watch.report.count": "{category} ({code}): {total}",
+  "watch.report.nothingStalled": "Nothing is stalled.",
+  "watch.report.item": "{id} ({kind}, {state}, since {since})",
+  "watch.report.reason": "Reason: {category} ({detail})",
+  "watch.report.basis": "Basis: {excerpt} in {source}",
+  "watch.report.nextAction": "Next action: {action}",
+  "watch.report.firstSeen": "First seen: {at}",
+  "watch.report.holdReason": "Why it is left alone: {reason} ({detail})",
+  "watch.report.clearedItem": "{id} ({kind}, {at})",
+  "watch.report.clearedItemState": "{id} ({kind}, {at}, now {state})",
+  "watch.report.remedyItem": "{id} ({kind}, {at}): {summary} ({action}, attempt {attempt}/{max})",
+  "watch.report.remedyCommand": "Command: {command}",
+  "watch.report.remedyLog": "Output: {log}",
+  "watch.report.remedyStopped":
+    "{id} ({kind}, {at}): remedies stopped ({reason}). A person or the orchestrator reads the records and logs and decides how to continue",
+  "watch.report.waiting": "{id}: waiting for the limit to be lifted ({until})",
+
+  "watch.diagnosis.intro": "The diagnoses are proposals; no action was taken.",
+  "watch.diagnosis.warning": "Note",
+  "watch.diagnosis.running":
+    "Diagnosing. If this stays unfinished, a person checks the run records.",
+  "watch.diagnosis.interrupted":
+    "The watch was interrupted before the diagnosis finished. The same stall is diagnosed again only once.",
+  "watch.diagnosis.timeout":
+    "Stopped at the limit of {seconds} seconds. A person should check the records.",
+  "watch.diagnosis.failed": "The diagnosis failed (exit={exit}): {detail}",
+  "watch.diagnosis.nightLimit": {
+    one: "Reached the limit of {count} diagnosis per night. A person checks the rest, or they are diagnosed the next night.",
+    other:
+      "Reached the limit of {count} diagnoses per night. A person checks the rest, or they are diagnosed the next night.",
+  },
+  "watch.diagnosis.error": "The diagnosis could not be run: {detail}",
 } as const satisfies TranslatedMessages<typeof ja>;

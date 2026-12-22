@@ -1,4 +1,5 @@
 import { join, relative, resolve, sep } from "node:path";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { getProjectExecutionPath, type SpecDojoConfig } from "../shared/specdojo-config.js";
 import { executorCompletionFailure, type ExecEvidence } from "./evidence.js";
 import {
@@ -98,6 +99,8 @@ export type ReporterFactOptions = {
    * current working directory.
    */
   repoRoot?: string;
+  /** Language of the runner-derived reasons (`output_locale`); `ja` when omitted. */
+  locale?: OutputLocale;
 };
 
 export type ReporterEvidence = ExecEvidence & {
@@ -469,6 +472,7 @@ export function buildReporterPrompt(opts: {
   const correction = opts.validationError
     ? `\nThe previous response failed validation: ${opts.validationError}\nReturn a corrected JSON value.\n`
     : "";
+  // i18n-exempt: reporter への指示の文（PJR-BRCG）。executor への指示と同じ語で範囲を示す。
   const reviewGuidance =
     opts.mode === "review"
       ? `\n\nFor review mode, the executor did not re-grade the deliverable; it judged task completion

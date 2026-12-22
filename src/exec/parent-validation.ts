@@ -991,6 +991,7 @@ export function failedParentValidationReason(
 // PJR-Q2AT: executor が親検証をまとめて 1 行（例: `parent runner: lint-ts, lint-fm`、
 // `親 runner 指定検査（lint-ts, lint-fm）`）に書いた場合に、末尾の区切り列を検証ラベルとして取り出す。
 const AGGREGATE_LABEL_PATTERN = "(?:[A-Za-z0-9][A-Za-z0-9_-]*:)?[a-z][a-z0-9-]*";
+// i18n-exempt: agent の出力の区切りと括弧の記号を読み取る形。出力しない。
 const AGGREGATE_LINE_PATTERN = new RegExp(
   `^(\\S.*?)(?:[:：(（\\[]|\\s)\\s*(${AGGREGATE_LABEL_PATTERN}(?:\\s*[,、]\\s*${AGGREGATE_LABEL_PATTERN})*)\\s*[)）\\]]?\\s*$`,
   "u",
@@ -1003,6 +1004,7 @@ function aggregatedParentValidationLabels(command: string): string[] | undefined
   if (COMMAND_PREFIX_PATTERN.test(normalized)) return undefined;
   const match = AGGREGATE_LINE_PATTERN.exec(normalized);
   if (!match) return undefined;
+  // i18n-exempt: agent の出力の区切りの記号を読み取る形。
   return match[2].split(/\s*[,、]\s*/u).filter((label) => label.length > 0);
 }
 

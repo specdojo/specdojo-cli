@@ -19,6 +19,7 @@ export const MIGRATED_PATHS = [
   "src/devcontainer",
   "src/docs",
   "src/doctor",
+  "src/exec",
   "src/git",
   "src/grade",
   "src/init",
@@ -45,6 +46,30 @@ export const EXEMPT_PATHS = [
   {
     path: "src/catalog/plan-prompt.ts",
     reason: "`catalog plan prompt` が出す、agent への指示の文だけのファイル。",
+  },
+  {
+    path: "src/exec/plans-core.ts",
+    reason: "exec plan の本文に入る、agent への指示の文だけのファイル。",
+  },
+  {
+    path: "src/exec/plans-generation.ts",
+    reason: "exec plan の本文に入る、agent への指示の文だけのファイル。",
+  },
+  {
+    path: "src/exec/plans-kata-findings.ts",
+    reason: "exec plan の本文に入る、agent への指示の文だけのファイル。",
+  },
+  {
+    path: "src/exec/plans-planning.ts",
+    reason: "exec plan の本文に入る、agent への指示の文だけのファイル。",
+  },
+  {
+    path: "src/exec/plans-storage.ts",
+    reason: "exec plan の本文に入る、agent への指示の文だけのファイル。",
+  },
+  {
+    path: "src/exec/run/resume-notes.ts",
+    reason: "再開する agent に渡す plan への付け足しの文だけのファイル。",
   },
 ];
 

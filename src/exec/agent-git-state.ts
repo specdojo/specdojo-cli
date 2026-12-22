@@ -1,3 +1,5 @@
+import type { OutputLocale } from "../shared/output-locale.js";
+import { execTranslator } from "./messages/index.js";
 import { gitResult } from "./worktree.js";
 
 export type AgentGitStateSnapshot = Readonly<{
@@ -163,7 +165,9 @@ export function describeAgentGitStateChanges(
   repoRoot: string,
   before: AgentGitStateSnapshot,
   fields: readonly string[],
+  locale?: OutputLocale,
 ): string {
+  const t = execTranslator(locale);
   const after = captureAgentGitStateSnapshot(repoRoot);
   const sections: string[] = [];
   if (fields.includes("HEAD")) {
@@ -182,10 +186,10 @@ export function describeAgentGitStateChanges(
     );
     sections.push(
       [
-        "local-config（値は資格情報を含みうるため出力しない。キー名のみ）:",
+        t("protection.localConfig"),
         ...(difference.length > 0
           ? difference.map((line) => `  ${line}`)
-          : ["  キー構成は同じで値だけが変わりました。"]),
+          : [`  ${t("protection.localConfigValues")}`]),
       ].join("\n"),
     );
   }

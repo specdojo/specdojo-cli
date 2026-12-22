@@ -29,10 +29,14 @@ import {
   parsePlanTaskIdentity,
   targetReferenceDirsForApproach,
 } from "./plans.js";
+import { execMessagePattern, execOutputLocale, execTranslator } from "./messages/index.js";
 import {
+  HANDOFF_SECTION_HEADING,
+  PROTECTION_HANDOFF_MARKER,
   recordProtectedConfigBlockAcrossRepos,
   recordProtectionHandoff,
 } from "./protection-handoff.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { parseResultTaskIdentity } from "./results.js";
 import {
   isOtherRunRecord,
@@ -681,16 +685,21 @@ export function assertCommitScope(
   if (!options.dryRun) {
     mkdirSync(resolve(logPath, ".."), { recursive: true });
     appendFileSync(logPath, warning, "utf8");
-    recordProtectionHandoff(resolve(worktree.path, resultRel), {
-      mechanism: "agent-commit-scope",
-      subjectLabel: "commit 対象外のパス",
-      subjects: outOfScope,
-      reason: warning.trim(),
-      evidenceLabel: "次のアクション",
-      evidenceLanguage: "text",
-      evidence:
-        "worktree を保持して統合を停止した。対象外の変更を確認し、必要な変更は targets の見直しまたは別タスクで取り込む。型のカタログ・schema・メニューなどの対象外ファイルは、変更理由と提案差分を報告してから executor を再開する。",
-    });
+    const locale = execOutputLocale();
+    const t = execTranslator(locale);
+    recordProtectionHandoff(
+      resolve(worktree.path, resultRel),
+      {
+        mechanism: "agent-commit-scope",
+        subjectLabel: t("protection.outOfScopePaths"),
+        subjects: outOfScope,
+        reason: warning.trim(),
+        evidenceLabel: t("protection.nextAction"),
+        evidenceLanguage: "text",
+        evidence: t("protection.outOfScopeAction"),
+      },
+      locale,
+    );
   }
   throw new UncommittedChangesError(outOfScope, repoRelative(worktree.path, logPath));
 }
@@ -965,23 +974,33 @@ export function rootDirtyPaths(repoRoot: string): Set<string> {
   ]);
 }
 
-export const ROOT_NEW_FILES_HANDOFF_LABEL = "最上位に追加したファイル";
+// result の行と見出しは書いたときの言語で残るため、どの言語でも探す。
+const ROOT_NEW_FILES_LINE = new RegExp(
+  `^[ \\t]*- +${execMessagePattern("result.rootNewFiles")}: *(.*)$`,
+  "m",
+);
+const EMPTY_HANDOFF = new RegExp(`^(?:- )?${execMessagePattern("common.none")}$`);
 
-export function applyRootNewFilesHandoff(content: string, files: readonly string[]): string {
+export function applyRootNewFilesHandoff(
+  content: string,
+  files: readonly string[],
+  locale?: OutputLocale,
+): string {
+  const t = execTranslator(locale);
+  const lineFor = (paths: readonly string[]): string =>
+    `- ${t("result.rootNewFiles")}: ${paths.map((path) => `\`${path}\``).join(", ")}`;
   const normalized = content.replace(/\r\n/g, "\n");
   const uniqueFiles = [...new Set(files)];
   if (uniqueFiles.length === 0) return normalized;
 
-  const linePattern = new RegExp(`^[ \\t]*- +${ROOT_NEW_FILES_HANDOFF_LABEL}: *(.*)$`, "m");
-  const match = linePattern.exec(normalized);
+  const match = ROOT_NEW_FILES_LINE.exec(normalized);
   if (match) {
     const existingMatches = [...match[1].matchAll(/`([^`]+)`/g)].map((m) => m[1]);
     const merged = [...new Set([...existingMatches, ...uniqueFiles])];
-    const newLine = `- ${ROOT_NEW_FILES_HANDOFF_LABEL}: ${merged.map((f) => `\`${f}\``).join(", ")}`;
-    return normalized.replace(match[0], newLine);
+    return normalized.replace(match[0], () => lineFor(merged));
   }
 
-  const handoffHeading = /^## +\d+\. +申し送り[ \t]*$/m.exec(normalized);
+  const handoffHeading = HANDOFF_SECTION_HEADING.exec(normalized);
   if (handoffHeading) {
     const start = handoffHeading.index + handoffHeading[0].length;
     const rest = normalized.slice(start);
@@ -989,9 +1008,9 @@ export function applyRootNewFilesHandoff(content: string, files: readonly string
     const end = nextHeading ? start + nextHeading.index : normalized.length;
     const sectionBody = normalized.slice(start, end);
 
-    const newLine = `- ${ROOT_NEW_FILES_HANDOFF_LABEL}: ${uniqueFiles.map((f) => `\`${f}\``).join(", ")}`;
+    const newLine = lineFor(uniqueFiles);
 
-    const markerIndex = sectionBody.indexOf("<!-- specdojo:agent-protection-handoff -->");
+    const markerIndex = sectionBody.indexOf(PROTECTION_HANDOFF_MARKER);
     const beforeMarker = markerIndex === -1 ? sectionBody : sectionBody.slice(0, markerIndex);
     const afterMarker = markerIndex === -1 ? "" : sectionBody.slice(markerIndex);
 
@@ -999,8 +1018,7 @@ export function applyRootNewFilesHandoff(content: string, files: readonly string
     let updatedBefore: string;
     if (
       trimmedBefore === "" ||
-      trimmedBefore === "- なし" ||
-      trimmedBefore === "なし" ||
+      EMPTY_HANDOFF.test(trimmedBefore) ||
       trimmedBefore.includes("_TODO_")
     ) {
       updatedBefore = newLine;
@@ -1018,8 +1036,7 @@ export function applyRootNewFilesHandoff(content: string, files: readonly string
 
   const numbers = [...normalized.matchAll(/^##\s+(\d+)\./gm)].map((m) => Number(m[1]));
   const nextNum = numbers.length === 0 ? 1 : Math.max(...numbers) + 1;
-  const newLine = `- ${ROOT_NEW_FILES_HANDOFF_LABEL}: ${uniqueFiles.map((f) => `\`${f}\``).join(", ")}`;
-  return `${normalized.trimEnd()}\n\n## ${nextNum}. 申し送り\n\n${newLine}\n`;
+  return `${normalized.trimEnd()}\n\n## ${nextNum}. ${t("result.handoff")}\n\n${lineFor(uniqueFiles)}\n`;
 }
 
 export function recordRootNewFilesHandoff(
@@ -1029,7 +1046,7 @@ export function recordRootNewFilesHandoff(
   if (!resultPath || !existsSync(resultPath) || files.length === 0) return false;
   try {
     const content = readFileSync(resultPath, "utf8");
-    const updated = applyRootNewFilesHandoff(content, files);
+    const updated = applyRootNewFilesHandoff(content, files, execOutputLocale());
     if (updated === content) return false;
     writeFileSync(resultPath, updated, "utf8");
     return true;
@@ -1176,7 +1193,7 @@ function prepareWorktreeCommit(params: CommitWorktreeChangesParams): PreparedWor
   );
   if (projectRootNewFiles.length > 0) {
     const rootNewWarning =
-      `最上位に追加したファイル:\n` +
+      `${execTranslator(execOutputLocale())("result.rootNewFiles")}:\n` +
       `${projectRootNewFiles.map((path) => `  ${path}`).join("\n")}\n`;
     process.stdout.write(rootNewWarning);
     if (params.scopeLogPath && !params.dryRun) {

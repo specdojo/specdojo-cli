@@ -1,10 +1,13 @@
 import { MAX_TEXT_LENGTH, type EditReporterOutput } from "./reporter-output.js";
 import { deriveReporterFacts, type ReporterEvidence } from "./reporter.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { execTranslator } from "./messages/index.js";
+import { ja } from "./messages/ja.js";
 
 const MAX_SUMMARY_ITEMS = 100;
 
-export const MECHANICAL_RESULT_APPROACH =
-  "reporter を使わず、runner が executor の報告（`final_message`・`handoff`）と証跡から機械的に作成した（`pipeline.mechanical_result`）。";
+/** Japanese text of the fixed approach sentence. */
+export const MECHANICAL_RESULT_APPROACH = ja["result.mechanicalApproach"];
 
 function bounded(text: string): string {
   return text.length <= MAX_TEXT_LENGTH ? text : `${text.slice(0, MAX_TEXT_LENGTH - 1)}…`;
@@ -35,6 +38,7 @@ function summaryItems(finalMessage: string): string[] {
 export function mechanicalEditReporterOutput(
   evidence: ReporterEvidence,
   mode: "edit" | "review" = "edit",
+  locale?: OutputLocale,
 ): EditReporterOutput | undefined {
   if (mode !== "edit") return undefined;
   const summary = summaryItems(evidence.final_message ?? "");
@@ -46,6 +50,6 @@ export function mechanicalEditReporterOutput(
     summary,
     changed_files: [],
     handoff: [],
-    approach: MECHANICAL_RESULT_APPROACH,
+    approach: execTranslator(locale)("result.mechanicalApproach"),
   };
 }

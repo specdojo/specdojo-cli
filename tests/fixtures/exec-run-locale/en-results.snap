@@ -1,0 +1,647 @@
+=== edit
+# Edit Result
+
+## 1. Work done
+
+- Updated the design.
+
+## 2. Changed files
+
+- `docs/described.md`: Described by the reporter.
+- `docs/changed.md`: Modified, +3 / -2 lines
+- `docs/one-line.md`: Modified, +0 / -1 lines
+- `docs/added.md`: Added, +10 / -0 lines
+- `docs/deleted.md`: Deleted
+- `docs/renamed.md`: Renamed (from docs/old.md)
+
+## 3. Handoff
+
+- Check the design.
+- Target `docs/same.md` is unchanged: Already correct.
+- Validation that does not apply: `npm run docs` (No script.)
+- Validation that does not apply: `npm run docs2` (no reason given)
+- Validation done by the runner: `specdojo index build` (the runner regenerates the index while preparing the worktree and before integration)
+- Validation that does not apply (judged by the runner): `npx no-such-package-for-locale` (package.json has no 'no-such-package-for-locale' in dependencies / devDependencies)
+- Needs a check by a person: `real agent` (Launch it.)
+- Needs a check by a person: `real agent 2` (no summary)
+- After a rate limit, waited until 2026-11-14T01:00:00Z and resumed with exec-1 at 2026-11-14T02:00:00Z
+- After a rate limit, waited until the time it could resume and resumed with exec-1 at 2026-11-14T02:00:00Z
+- After a rate limit, switched from exec-1 to exec-2 and resumed at 2026-11-14T02:00:00Z
+- After a connection error, switched from exec-1 to exec-2 and resumed at 2026-11-14T02:00:00Z
+
+## 4. Approach
+
+Followed the plan.
+
+=== edit, nothing to report
+# Edit Result
+
+## 1. Work done
+
+- No work was done
+
+## 2. Changed files
+
+- None
+
+## 3. Handoff
+
+- None
+
+## 4. Approach
+
+Followed the plan.
+
+=== edit, grouped by directory
+# Edit Result
+
+## 1. Work done
+
+- Updated the design.
+
+## 2. Changed files
+
+- `docs/described.md`: Described by the reporter.
+- `docs/`: 5 other files (2 modified, 1 added, 1 deleted, 1 renamed, +13 / -3 lines)
+
+## 3. Handoff
+
+- Check the design.
+- Target `docs/same.md` is unchanged: Already correct.
+- Validation that does not apply: `npm run docs` (No script.)
+- Validation that does not apply: `npm run docs2` (no reason given)
+- Validation done by the runner: `specdojo index build` (the runner regenerates the index while preparing the worktree and before integration)
+- Validation that does not apply (judged by the runner): `npx no-such-package-for-locale` (package.json has no 'no-such-package-for-locale' in dependencies / devDependencies)
+- Needs a check by a person: `real agent` (Launch it.)
+- Needs a check by a person: `real agent 2` (no summary)
+- After a rate limit, waited until 2026-11-14T01:00:00Z and resumed with exec-1 at 2026-11-14T02:00:00Z
+- After a rate limit, waited until the time it could resume and resumed with exec-1 at 2026-11-14T02:00:00Z
+- After a rate limit, switched from exec-1 to exec-2 and resumed at 2026-11-14T02:00:00Z
+- After a connection error, switched from exec-1 to exec-2 and resumed at 2026-11-14T02:00:00Z
+
+## 4. Approach
+
+Followed the plan.
+
+=== edit, grouped without line counts
+# Edit Result
+
+## 1. Work done
+
+- Updated the design.
+
+## 2. Changed files
+
+- `docs/`: 7 files (4 modified, 1 added, 1 deleted, 1 renamed)
+
+## 3. Handoff
+
+- Check the design.
+
+## 4. Approach
+
+Followed the plan.
+
+=== edit with an approach and findings
+# Edit Result
+
+## 1. Work done
+
+- Updated the design.
+
+| No | Stage | Location | Finding | Proposed fix | Basis | Mark |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | draft | a.md | Wrong. | Fix it. | rule | x |
+
+## 2. Changed files
+
+- `docs/described.md`: Described by the reporter.
+- `docs/changed.md`: Modified, +3 / -2 lines
+- `docs/one-line.md`: Modified, +0 / -1 lines
+- `docs/added.md`: Added, +10 / -0 lines
+- `docs/deleted.md`: Deleted
+- `docs/renamed.md`: Renamed (from docs/old.md)
+
+## 3. Handoff
+
+- Check the design.
+
+## 4. Approach and use of kata
+
+Followed the plan.
+
+=== condense
+# Condense Result
+
+## 1. Work done
+
+- Updated the design.
+
+## 2. Changed files
+
+- `docs/described.md`: Described by the reporter.
+- `docs/changed.md`: Modified, +3 / -2 lines
+- `docs/one-line.md`: Modified, +0 / -1 lines
+- `docs/added.md`: Added, +10 / -0 lines
+- `docs/deleted.md`: Deleted
+- `docs/renamed.md`: Renamed (from docs/old.md)
+
+## 3. Handoff
+
+- Check the design.
+
+## 4. Approach and use of kata
+
+Followed the plan.
+
+=== condense records
+| Location (before the change) | Category | Action | Why it was kept / how the meaning is preserved | Cause |
+| --- | --- | --- | --- | --- |
+| `a.md` | `repetition` | `removed` | `Same text.` | `document` |
+
+=== no condense records
+None
+
+=== mechanical
+The runner wrote this result mechanically from the executor's report (`final_message` and `handoff`) and the evidence, without a reporter (`pipeline.mechanical_result`).
+
+=== review
+# Review Result
+
+## 1. Grade result check
+
+The grade is fresh.
+
+## 2. Rationale
+
+- All criteria are met.
+- After a rate limit, waited until 2026-11-14T01:00:00Z and resumed with exec-1 at 2026-11-14T02:00:00Z
+- After a rate limit, waited until the time it could resume and resumed with exec-1 at 2026-11-14T02:00:00Z
+- After a rate limit, switched from exec-1 to exec-2 and resumed at 2026-11-14T02:00:00Z
+- After a connection error, switched from exec-1 to exec-2 and resumed at 2026-11-14T02:00:00Z
+
+## 3. Unmet items and improvement instructions
+
+- Add an example.
+
+## 4. Checks for the approach
+
+Checked the diff.
+
+## 5. decision
+
+- verdict: complete
+
+=== review, nothing to report
+# Review Result
+
+## 1. Grade result check
+
+The grade is fresh.
+
+## 2. Rationale
+
+- None
+
+## 3. Unmet items and improvement instructions
+
+- None
+
+## 4. Checks for the approach
+
+Checked the diff.
+
+## 5. decision
+
+- verdict: complete
+
+=== protection handoff
+# Edit Result
+
+## 1. Work done
+
+- No work was done
+
+## 2. Changed files
+
+- None
+
+## 3. Handoff
+
+- None
+
+<!-- specdojo:agent-protection-handoff -->
+
+**Recorded automatically by the protection mechanism**: `agent-config-write` stopped the agent's change. A person or the interactive orchestrator decides outside the agent run whether to apply it.
+
+- Target paths: `package.json`
+- Reason for the change: see the handoff the agent wrote above.
+- Validation needed after the change: see the handoff the agent wrote above.
+- Block message: `agent-config-write: paths=package.json`
+
+Proposed diff:
+
+```diff
+--- a/package.json
++++ b/package.json
+@@ -1 +1 @@
+-a
++b
+```
+
+## 4. Approach
+
+Followed the plan.
+
+
+=== protection handoff in its own section
+# Edit Result
+
+## 1. Work
+
+_TODO_
+
+## 2. Handoff of a block by the protection mechanism
+
+<!-- specdojo:agent-protection-handoff -->
+
+**Recorded automatically by the protection mechanism**: `agent-config-write` stopped the agent's change. A person or the interactive orchestrator decides outside the agent run whether to apply it.
+
+- Target paths: `package.json`
+- Reason for the change: not given by the agent. The automatic record cannot recover the intent, so judge from the diff below and the block message.
+- Validation needed after the change: not given by the agent. Whoever applies the change decides which tests, hooks and CI checks cover the settings.
+- Block message: `agent-config-write: paths=package.json`
+
+Proposed diff:
+
+```diff
+--- a/package.json
++++ b/package.json
+@@ -1 +1 @@
+-a
++b
+```
+
+
+=== protection handoff after agent notes
+# Edit Result
+
+## 1. Work done
+
+- Updated the design.
+
+## 2. Changed files
+
+- `docs/described.md`: Described by the reporter.
+- `docs/changed.md`: Modified, +3 / -2 lines
+- `docs/one-line.md`: Modified, +0 / -1 lines
+- `docs/added.md`: Added, +10 / -0 lines
+- `docs/deleted.md`: Deleted
+- `docs/renamed.md`: Renamed (from docs/old.md)
+
+## 3. Handoff
+
+- Check the design.
+
+<!-- specdojo:agent-protection-handoff -->
+
+**Recorded automatically by the protection mechanism**: `agent-config-write` stopped the agent's change. A person or the interactive orchestrator decides outside the agent run whether to apply it.
+
+- Target paths: None
+- Reason for the change: see the handoff the agent wrote above.
+- Validation needed after the change: see the handoff the agent wrote above.
+- Block message: `agent-config-write: paths=package.json`
+
+Proposed diff: could not be obtained (the targets are listed above).
+
+## 4. Approach
+
+Followed the plan.
+
+
+=== protection handoff, too many lines
+# Edit Result
+
+## 1. Work
+
+_TODO_
+
+## 2. Handoff of a block by the protection mechanism
+
+<!-- specdojo:agent-protection-handoff -->
+
+**Recorded automatically by the protection mechanism**: `agent-config-write` stopped the agent's change. A person or the interactive orchestrator decides outside the agent run whether to apply it.
+
+- Target paths: `package.json`
+- Reason for the change: not given by the agent. The automatic record cannot recover the intent, so judge from the diff below and the block message.
+- Validation needed after the change: not given by the agent. Whoever applies the change decides which tests, hooks and CI checks cover the settings.
+- Block message: `agent-config-write: paths=package.json`
+
+Proposed diff:
+
+```diff
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+... (50 lines omitted)
+```
+
+
+=== protection handoff, too long
+# Edit Result
+
+## 1. Work
+
+_TODO_
+
+## 2. Handoff of a block by the protection mechanism
+
+<!-- specdojo:agent-protection-handoff -->
+
+**Recorded automatically by the protection mechanism**: `agent-config-write` stopped the agent's change. A person or the interactive orchestrator decides outside the agent run whether to apply it.
+
+- Target paths: `package.json`
+- Reason for the change: not given by the agent. The automatic record cannot recover the intent, so judge from the diff below and the block message.
+- Validation needed after the change: not given by the agent. Whoever applies the change decides which tests, hooks and CI checks cover the settings.
+- Block message: `agent-config-write: paths=package.json`
+
+Proposed diff:
+
+```diff
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+... (truncated at the character limit)
+```
+
+
+=== root files
+# Edit Result
+
+## 1. Work done
+
+- No work was done
+
+## 2. Changed files
+
+- None
+
+## 3. Handoff
+
+- Files added at the repository root: `a.txt`
+
+## 4. Approach
+
+Followed the plan.
+
+
+=== root files without a handoff section
+# Edit Result
+
+## 1. Work
+
+_TODO_
+
+## 2. Handoff
+
+- Files added at the repository root: `a.txt`
+
+
+=== trace
+# Edit Result
+
+## 1. Work done
+
+- No work was done
+
+## 2. Changed files
+
+- None
+
+## 3. Handoff
+
+- None
+
+## 4. Approach
+
+Followed the plan.
+
+## 5. Traceability
+
+The runner recorded these states after processing the product repositories,
+with a snapshot of the commit on each integration branch.
+The merge commit that contains this result shows the integration of the
+project repository.
+That merge commit carries `Refs: test:PJR-AB12`.
+Rows with `branch-only` are not integrated. The exec branch is kept, and the
+product side pushes it and creates the PR.
+The runner created no PR for rows whose PR is `not applicable`.
+
+<!-- markdownlint-disable MD013 -->
+
+| trace key       | repository | integration branch | exec branch          | state  | PR             | commit snapshot | recorded at          |
+| --------------- | ---------- | ------------------ | -------------------- | ------ | -------------- | --------------- | -------------------- |
+| `test:PJR-AB12` | `app1`     | `develop`          | `exec/test-PJR-AB12` | merged | not applicable | `0123456`       | 2026-11-14T00:00:00Z |
+
+<!-- markdownlint-enable MD013 -->
+
+
+=== smoke targets
+<!-- specdojo:smoke-targets -->
+PJR-AAAA, PJR-BBBB
+<!-- /specdojo:smoke-targets -->
