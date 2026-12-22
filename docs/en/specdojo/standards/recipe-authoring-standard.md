@@ -17,7 +17,7 @@ This standard defines the section structure, writing rules, Frontmatter conventi
 
 - Target: All `*-recipe.md` directly under `docs/ja/specdojo/recipes/` and under `docs/ja/specdojo/recipes/<authority>/`
 - Purpose: Unify the section structure and writing quality of recipes, so that writers can create good content reproducibly
-- Position: A recipe covers how to raise “whether the content is good”, not “whether the deliverable is valid”. The corresponding rulebook directly under `docs/ja/specdojo/rulebooks/` or under `docs/ja/specdojo/rulebooks/<authority>/` is the authoritative source for the structure, required items, and prohibited content of the deliverable; do not redefine its list of conventions in the recipe
+- Position: A recipe covers how to improve the quality of content rather than how to establish the validity of a deliverable. The corresponding rulebook directly under `docs/ja/specdojo/rulebooks/` or under `docs/ja/specdojo/rulebooks/<authority>/` is the authoritative source for the structure, required items, and prohibited content of the deliverable; do not redefine its list of conventions in the recipe
 - File name and ID rules: Follow `local-id of kata documents` in the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]], and use `<subject>-recipe.md` as the file name
 
 ## 2. Principles for heading levels and section numbers
@@ -83,11 +83,11 @@ Why explains the necessity of the What, and What defines the boundary that the H
 
 ### 5.2. How to apply them to a recipe
 
-- In “How to use this recipe”, show in vocabulary specific to the deliverable the Why that the deliverable takes over, the What it defines, the How it may deal with, and the Trace it uses. Do not duplicate the definitions of the common principles.
+- In “How to use this recipe”, show in vocabulary specific to the deliverable the Why that the deliverable inherits, the What it defines, the How it may deal with, and the Trace it uses. Do not duplicate the definitions of the common principles.
 - In “Information to collect” and “Writing each section”, place questions that make concrete which Why each main What answers, and which What each How supports.
 - Make “Going deeper” an order for finding an isolated What, a How without a basis, and claims that cannot be traced, not for adding means.
 - In “Review viewpoints” or “Final checks”, place items that check the correspondences and delegation boundaries specific to the deliverable.
-- You do not need to restate all four elements in the deliverable. Take over by reference elements such as a Why whose authoritative source is a higher-level deliverable, and write only the elements that this deliverable is responsible for updating.
+- You do not need to restate all four elements in the deliverable. Reuse by reference elements such as a Why whose authoritative source is a higher-level deliverable, and write only the elements that this deliverable is responsible for updating.
 
 ### 5.3. How to express them in each deliverable format
 
@@ -96,7 +96,7 @@ Why explains the necessity of the What, and What defines the boundary that the H
 | Markdown body              | Write them distributed over the existing sections and questions. When main claims are far apart, connect them with a document ID, an item ID, or a short mapping table.                                                                               |
 | Register in table form     | Treat one row as one item to manage, and connect the row ID, the reason and impact, the target and condition, the response, and the basis and evidence with columns or references. Do not duplicate the same explanation in multiple rows.            |
 | YAML / JSON                | Connect them with IDs, reference fields, and keys between array elements permitted by the schema. Do not add keys outside the schema for Why, What, and How; delegate detailed explanations to the higher-level document that has the responsibility. |
-| Execution results and logs | Take over the done criteria of the plan as the basis for the Why / What, and make it possible to trace the work performed, the validation results, the decisions, and what was changed in the same result or with stable references.                  |
+| Execution results and logs | Use the done criteria of the plan as the basis for the Why / What, and make it possible to trace the work performed, the validation results, the decisions, and what was changed in the same result or with stable references.                        |
 
 For deliverables whose format or schema has no explanatory text, such as YAML that defines only identification information, generated files, and mechanical indexes, stating the four elements explicitly is not required. The recipe requires only permitted references and consistency with downstream use, and delegates explanations to their authoritative source. Do not edit generated files directly; maintain the correspondence in their generation source.
 

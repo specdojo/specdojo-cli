@@ -100,13 +100,13 @@ Notes:
 
 ### 4.2. Form of the recommended frontmatter section
 
-- In the first sentence of the section, state by reference that the [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types, allowed values, and requirement levels of the common fields (such as `id`, `type`, and `status`). Do not put the common fields in the table.
-- For a kata of Markdown, use the columns “Field, Value, Required, Description” in the table, and limit the rows to the following three kinds.
+- In the first sentence of the section, state by reference that the [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`) and which of those fields are required. Do not put the common fields in the table.
+- For a Markdown kata, use the columns “Field, Value, Required, Description” in the table, and limit the rows to the following three kinds.
   - The value of `type`
   - The ID of `rulebook`
   - The optional fields used in the kata and their relationships
 - For a notation kata (a rulebook applied from `includes` of the main rulebook), do not place a table; write in one sentence that `rulebook` of the deliverable follows the main rulebook.
-- For a kata of standalone YAML, state in one sentence that the metadata is placed at the root, and then include the specific required keys in a table with the same columns.
+- For a standalone YAML kata, state in one sentence that the metadata is placed at the root, and then include the specific required keys in a table with the same columns.
 
 ### 4.3. Form of the prohibited content section
 
@@ -115,7 +115,7 @@ Notes:
 ## 5. Writing guidance
 
 - Write each section at a level of detail at which it can be assessed “what this section defines”.
-- Write the position of a document as “in which usage situation, and for deciding what, the document is”, not as “who decides what in which usage situation”.
+- Describe a document’s position in terms of “the usage situation and the decision the document supports”, rather than “who makes which decision in which usage situation”.
 - Do not require in the content requirements that the body of a deliverable contain the assignment of roles that create, check, or approve the document, or progress such as the range of approval, reservations, and sending back. Track approvals and reservations in the register ticket. Families that deal with roles as the content of the document, such as RACI, team structure, user contact points, and business owners, are out of scope.
 - For common matters, treat the higher-level document as the SSOT, and avoid duplicate descriptions.
 - Unify terms within a file, and do not bring in naming variations such as `index` / `overview`.

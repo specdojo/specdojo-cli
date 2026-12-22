@@ -112,7 +112,7 @@ This is an example of an agreement for the LP. Change it to `saas-app` / `../saa
 
 In each case, first record in the register the decisions, investigations, and document creation that arise from the consultation. When the documents to manage continuously increase, declare the ID, path, and done criteria of each document in the deliverable catalog (`dct-*.yaml`), and expand them from the strategy into the schedule. A specification becoming `ready` does not by itself generate implementation tasks such as the Hero or an API.
 
-- **Path for creating documents**: The starting point is the epic of the track. Create the catalog with the child todo of `catalog-planning` and `sch-strategy-<track>.yaml` with the child todo of `strategy-planning`, and then plan the creation, review, and finalization of the documents with `build --only schedule --track <track>` (see “Advanced: from an epic to a schedule” in the [[specdojo:quick-start-guide|Quick Start Guide]] for the steps). Sort out the targets and progress so that you do not execute the same work twice as a document todo already created in the register.
+- **Path for creating documents**: The starting point is the epic of the track. Create the catalog with the child todo of `catalog-planning` and `sch-strategy-<track>.yaml` with the child todo of `strategy-planning`, and then plan the creation, review, and finalization of the documents with `build --only schedule --track <track>` (see “Advanced: from an epic to a schedule” in the [[specdojo:quick-start-guide|Quick Start Guide]] for the steps). Sort out the targets and progress so that the schedule does not repeat work already covered by a document-creation todo in the register.
 - **Path for implementation**: With the finalized documents as input, file in the register a todo that has the range of changes in the declared product repository, the done criteria, and the verification method, and execute it by specifying the ID it was assigned.
 
 Labels such as `uis` attached to the list of deliverables in each case are the prefixes of kata IDs. Check the purpose and content of the kata in the [[specdojo:deliverables-reference|Deliverables Reference]]. The frontmatter of each document is the authoritative source for the ID of a deliverable document. `dct-*.yaml` is the file name of a catalog, not the ID of the UI specification or the data model specification itself. The names of documents below that have not been created are candidates for creation.
@@ -423,7 +423,7 @@ Create and review the specifications through the [schedule for documents](#docum
 - **Linking the Game Manager & UI**: An event-driven mechanism that updates the number of coins collected and the remaining lives.
 
 ```chat
-You: I have finalized the game system design document. Please start implementing from movement and jumping.
+You: I have finalized the game system design document. Please start by implementing movement and jumping.
 
 Orchestrator: I propose a todo that targets the Player Controller and the related tests of `unity-game`. With the agreement that carol makes the connections with the Scene, Prefabs, and input assets, may I carry over the owner carol and the due date 2027-01-31?
 
@@ -435,7 +435,7 @@ Orchestrator: I will execute it in a worktree by specifying the todo with its as
 ### 4.5. Checking completion, and moving on to changes and operation
 
 - **Integration check in the Unity editor**: Attach the C# scripts created by AI to Prefabs and GameObjects, and check the feel of operation and the collision detection in Play mode of the editor.
-- **Running unit tests**: For the logic part (such as state transitions and damage calculation), run the EditMode / PlayMode tests after preparing the Unity Test Framework and the execution environment. A human checks the feel of operation and the clear conditions in Play mode, and decides on acceptance and whether to distribute.
+- **Running unit tests**: For the logic part (such as state transitions and damage calculation), run the EditMode / PlayMode tests after preparing the Unity Test Framework and the execution environment. A human checks the feel of operation and the conditions for clearing the game in Play mode, and decides on acceptance and whether to distribute.
 - **Parameter adjustment and bug reports**: Fine-tune the jump force and movement speed on ScriptableObjects. When you find a defect in the behavior, file it with `register add --type issue` together with logs and the expected values, and fix and recheck it within the agreed range. See “[Operation and quality management common to product development](#common-operations)” for the common operation.
 
 ### 4.6. Collapsed commands and configuration changes
@@ -488,7 +488,7 @@ Register defects, technical doubts, requests for specification changes, and unpl
 Ensure the quality of deliverables (specifications and design documents) by combining the `grade` evaluation by AI and the final check by humans.
 
 1. **Quality assessment (grade)**: Evaluate the quality following the target rulebook and the viewpoints. Machine validation of syntax, links, and so on is also performed separately.
-2. **Review task (mode: review)**: Refer to the grade results as facts, and check whether the changes and the done criteria are satisfied.
+2. **Review task (mode: review)**: Refer to the grade results as facts, and check the changes and whether the done criteria are satisfied.
 3. **Finalization by humans (finalize)**: A human checks the conditions for making it `ready`, and makes the final approval and decides whether to publish. An ordinary edit executor does not promote to `ready` on its own. For a human task, check and finalize with the result as the entry point. The [[specdojo:exec-operation-guide|exec Operation Guide]] also has a path for executing a human task by specifying a registered agent explicitly with `--by`, but distinguish delegating the operation from the final decision by a human.
 
 See the [[specdojo:review-guide|Review Guide]] for details.

@@ -11,7 +11,7 @@ specdojo:
 
 # Human Finalize Execution Standard
 
-This standard defines the norms for the record, the scope, and the status updates that make it possible to execute and finalize a finalize task with `execution: human` using the result alone.
+This standard defines the requirements for records, scope, and status updates when executing and finalizing a finalize task with `execution: human` using only the result.
 
 ## 1. Purpose and scope of application
 
@@ -42,20 +42,20 @@ This standard defines the norms for the record, the scope, and the status update
 ### 3.2. Body
 
 - Expand all `done_criteria` of the catalog into the “Confirmation checklist” without duplication.
-- Include in the “Confirmation checklist” that no unreflected `_CONTEXT_:` remains in the body of the targets to finalize. Follow “Context markers” in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the handling when one remains.
+- Include a check in the “Confirmation checklist” that no `_CONTEXT_:` instructions remain unincorporated in the body of the targets to finalize. If any remain, follow “Context markers” in the [[specdojo:document-metadata-standard|Document Metadata Standard]].
 - List in “Targets to finalize” the existing documents resolved from `targets`, and check each one off after confirming it and promoting it to `ready`.
 - Record in “Finalization decision” either approval or sending back as an actual value.
 - For `bootstrap-finalize`, add the checks for each type of kata, and delete the rows of types that do not exist among the targets.
 
 ## 4. Scope and assessment criteria for finalization
 
-| Assessment target                | Conditions for approval                                                                                                                                                     | Conditions for sending back                                                                  |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `done_criteria`                  | It has been confirmed that the completed version satisfies all items                                                                                                        | One or more items are unmet or cannot be confirmed                                           |
-| Targets to finalize              | All targets in `targets` have been confirmed, and the necessary promotion to `ready` is finished                                                                            | There is one or more targets that cannot be resolved, are not confirmed, or are not promoted |
-| Kata (`bootstrap-finalize` only) | All applicable items of “Kata check” in the result are satisfied                                                                                                            | One or more applicable items of “Kata check” are not satisfied                               |
-| Validation                       | Formatting, and the validation that “Validation” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] specifies for the target format, have succeeded | Necessary validation has not been performed or still has errors                              |
-| Record in the result             | The checks, the decision, and the necessary notes are filled in with the actual results                                                                                     | There are placeholders, blanks, or contradictions between the decision and the checks        |
+| Assessment target                | Conditions for approval                                                                                                                                                     | Conditions for sending back                                                                |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `done_criteria`                  | It has been confirmed that the completed version satisfies all items                                                                                                        | One or more items are unmet or cannot be confirmed                                         |
+| Targets to finalize              | All targets in `targets` have been confirmed, and the necessary promotion to `ready` is finished                                                                            | One or more targets cannot be resolved, have not been confirmed, or have not been promoted |
+| Kata (`bootstrap-finalize` only) | All applicable items of “Kata check” in the result are satisfied                                                                                                            | One or more applicable items of “Kata check” are not satisfied                             |
+| Validation                       | Formatting, and the validation that “Validation” in the [[specdojo:document-metadata-standard\|Document Metadata Standard]] specifies for the target format, have succeeded | Necessary validation has not been performed or still has errors                            |
+| Record in the result             | The checks, the decision, and the necessary notes are filled in with the actual results                                                                                     | There are placeholders, blanks, or contradictions between the decision and the checks      |
 
 ## 5. Document status and notation
 
