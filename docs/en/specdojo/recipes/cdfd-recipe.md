@@ -105,7 +105,7 @@ Questions:
 
 - Can you follow the handovers between areas in the forward direction from the starting event to the completion of the group?
 - Can the completion of this group be explained even if the nodes of other groups are hidden?
-- Can you read from the diagram who hands over what, and in what order?
+- Can you read from the diagram who hands over what? Can you also read the order?
 
 Tips:
 
@@ -127,7 +127,7 @@ Questions:
 Tips:
 
 - Rather than increasing the number of exceptions, decide on one reason why the process cannot end normally and one position to resume from.
-- It is easy to write handovers between areas in the same group as delegation. Limit delegation to what is passed to other groups and cross-group use cases.
+- A common mistake is to write handovers between areas in the same group as delegation. Limit delegation to what is passed to other groups and cross-group use cases.
 - When there is no authoritative source for the status yet, ask “Is there any process that cannot start or cannot end until the status categories are decided?” If there is, place it in the unresolved matters.
 - Even when the STSD or the delegation target does not exist yet, show a stable document ID in backticks. Do not write the content of the status or the processing of other groups in its place.
 

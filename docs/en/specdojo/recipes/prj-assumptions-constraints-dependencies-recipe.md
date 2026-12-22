@@ -69,7 +69,7 @@ Tips:
 
 Questions:
 
-- What has to be received, and from whom, for the condition to hold, and who checks it, when, and in which record?
+- What has to be received for the condition to hold? From whom? Who checks it? When, and in which record, is it checked?
 - How much of the decision has been made, and what is still undecided?
 
 Tips:

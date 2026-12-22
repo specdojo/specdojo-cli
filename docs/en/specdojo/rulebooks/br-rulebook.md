@@ -16,7 +16,7 @@ specdojo:
 
 # Business Rule Rulebook
 
-These rules are for describing business decisions, constraints, and calculations as specifications that lead to the same result from the same inputs. They define a level of detail at which the people in charge of the business can judge validity and which can be handed over to implementation and test design.
+These rules are for describing business decisions, constraints, and calculations as specifications that lead to the same result from the same inputs. They define a level of detail at which the people in charge of the business can judge validity and which can be handed off to implementation and test design.
 
 ## 1. General policy
 

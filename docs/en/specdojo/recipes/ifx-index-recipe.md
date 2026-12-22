@@ -100,7 +100,7 @@ Tips:
 Questions:
 
 - When there is no response, is it unprocessed, or is the result unknown?
-- Who compares the side effects, which operations are stopped in the meantime, and which results are kept?
+- Who compares the side effects? Which operations are stopped in the meantime? Which results are kept?
 
 Tips:
 
@@ -116,10 +116,10 @@ Questions:
 
 Tips:
 
-- It is easy to put a document ID into `spec_ref` just because it exists, without checking the correspondence. Open the description of the target operation and compare.
+- A common mistake is to put a document ID into `spec_ref` just because it exists, without checking the correspondence. Open the description of the target operation and compare.
 - Even when there is a detailed contract, leave the remaining open questions in comments; do not treat them as resolved by `spec_ref`.
 
-### 4.7. Agreement and handover to plans
+### 4.7. Agreement and handoff to plans
 
 Questions:
 
@@ -145,7 +145,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 | Viewpoint                     | Good example                                                                                        | Bad example                                                                       |
 | ----------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | Unit of integration           | Separate “Product lookup” from “Sales registration”                                                 | Pack all operations into one row, “Headquarters integration”                      |
-| Conditions for occurrence     | “Print after the checkout is finalized and the store copy is saved”                                 | “Print as appropriate”                                                            |
+| Conditions for occurrence     | “Print after the checkout is finalized and the shop copy is saved”                                  | “Print as appropriate”                                                            |
 | Abnormal situation            | “If the acceptance result is unknown, keep the record, and the person in charge compares it”        | “Resend immediately on failure”                                                   |
 | Way out of unresolved matters | Comment that acceptance of sales registration is put on hold until the comparison method is decided | “The contract will be made later”                                                 |
 | Tracing changes               | Map the integration name before the split to the affected contracts and test targets                | Hand over only the list after the renaming, and leave the old contract unattended |

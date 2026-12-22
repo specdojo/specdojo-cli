@@ -72,7 +72,7 @@ Tips:
 
 Questions:
 
-- Where, by whom, and in which shell and working directory are the commands executed?
+- Where are the commands executed? Who executes them? In which shell and working directory?
 - Are there conditions that change with the OS or the version?
 
 Tips:
@@ -84,7 +84,7 @@ Tips:
 
 Questions:
 
-- Which process runs where, and what connects to what?
+- Which process runs where? What connects to what?
 - Do the listening address, the destination address, and the range of exposure correspond?
 
 Tips:

@@ -23,7 +23,7 @@ This recipe shows how to write a description from which readers can judge whethe
 
 | Item                                    | Information to collect                                                                                      | Where to get it                   |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------- | --------------------------------- |
-| Confusion to prevent                    | Who counts or hands over what by mistake                                                                    | Business purpose, users           |
+| Confusion to prevent                    | Who counts or hands off what by mistake                                                                     | Business purpose, users           |
 | Corresponding event                     | The corresponding row, and the common scope and terms                                                       | Business event list               |
 | Similar occurrences and starting points | Requests, receptions, and post-processing that are easily mistaken for it, and the types of starting points | People in charge of the business  |
 | Basis for the decision                  | The status immediately before the event occurs, and the authoritative source for the conditions             | Status definition, business rules |
@@ -44,7 +44,7 @@ This recipe shows how to write a description from which readers can judge whethe
 
 Questions:
 
-- Without this definition, who mistakes what for what?
+- Without this definition, who is mistaken? What do they confuse?
 - What do readers have to be able to judge for us to say that this definition was usable?
 
 Tips:

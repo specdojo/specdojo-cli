@@ -65,9 +65,9 @@ The template is the authoritative source for the order of the headings, the colu
 | Structure diagram                           | Required    | One container boundary, the main components, the users, stores, and external dependencies that are points of contact, and labeled relationships                                                                                                                                                                 |
 | Definitions of elements and boundaries      | Required    | The demarcation between inside and outside, the responsibilities, inputs and outputs, and logical placement of the components and the rationale for adopting them, the conditions for using external dependencies, and the information exchanged in the relationships and the authoritative sources for details |
 | Technical premises and verification targets | Required    | The constraints of the dependencies, the results to distinguish on failure, and the observation points of integration verification linked to relationship IDs                                                                                                                                                   |
-| Handing over undecided matters              | Conditional | When there are assumptions or unconfirmed places: the target and open question, the affected elements and relationships and subsequent design, and the interim handling and resolution condition                                                                                                                |
+| Handoff of undecided matters                | Conditional | When there are assumptions or unconfirmed places: the target and open question, the affected elements and relationships and subsequent design, and the interim handling and resolution condition                                                                                                                |
 
-When there is no applicable Person, store, or external system, write the reason why it does not apply in the definition field. Limit the logical placement to the placement of responsibilities inside the container, and do not assert source paths that could not be confirmed.
+When there is no applicable Person, store, or external system, write the reason why it does not apply in the definition field. Limit the logical placement to where each responsibility is placed inside the container, and do not assert source paths that could not be confirmed.
 
 ## 6. Writing guidance
 
@@ -84,7 +84,7 @@ Refer to the higher-level standards for the common metadata and naming; the foll
 
 - Place stores and other containers outside the boundary when the higher-level diagram places them outside the target container. Do not use the fact that they run on the same device as a reason to place them inside the boundary.
 - State explicitly whether the arrows represent dependencies or requests, and explain whether the response is included in the same relationship. Also show briefly the range of the main paths that is omitted.
-- Good example: “Checkout processing → Print integration: print request for the saved store copy”. Bad example: “Checkout processing ↔ Common processing: processing”. The criterion is whether the responsibility and the dependency direction can be read.
+- Good example: “Checkout processing → Print integration: print request for the saved shop copy”. Bad example: “Checkout processing ↔ Common processing: processing”. The criterion is whether the responsibility and the dependency direction can be read.
 
 ### 6.3. Definitions of elements and boundaries
 

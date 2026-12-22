@@ -90,7 +90,7 @@ Questions:
 Tips:
 
 - Asking the person in charge of the integration “Can the purpose of use be met without sending that information?” reveals information that does not need to be taken out.
-- Ask for the basis on which the connection method was checked. It is easy to infer the authentication method from the product name.
+- Ask for the basis on which the connection method was checked. A common mistake is to infer the authentication method from the product name.
 
 ### 4.5. Technical premises, constraints, and verification viewpoints
 
@@ -101,7 +101,7 @@ Questions:
 
 Tips:
 
-- Ask about reachability, authentication, processing results, and save results separately. It is easy to lump them together as “It connected, so it was also saved”.
+- Ask about reachability, authentication, processing results, and save results separately. A common mistake is to lump them together as “It connected, so it was also saved”.
 - Do not write guarantees that cannot be checked; move them back to “Notes / future issues”.
 
 ### 4.6. Notes / future issues

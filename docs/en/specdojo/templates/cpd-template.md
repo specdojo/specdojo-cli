@@ -126,8 +126,8 @@ _TODO_: Refer to the evidence of the document checks and the rendering check.
 
 <!-- When there are no assumptions or unconfirmed matters, omit the section. Distinguish open questions from determined facts with the common labels, and map them to the corresponding places in the diagram, relationships, and constraints. -->
 
-| Target and category  | Impact and subsequent deliverables | Next action and resolution condition | Handed over to |
-| -------------------- | ---------------------------------- | ------------------------------------ | -------------- |
-| _TOPIC_AND_CATEGORY_ | _IMPACT_AND_DOWNSTREAM_DOCS_       | _NEXT_ACTION_AND_RESOLUTION_         | _DESTINATION_  |
+| Target and category  | Impact and subsequent deliverables | Next action and resolution condition | Handed off to |
+| -------------------- | ---------------------------------- | ------------------------------------ | ------------- |
+| _TOPIC_AND_CATEGORY_ | _IMPACT_AND_DOWNSTREAM_DOCS_       | _NEXT_ACTION_AND_RESOLUTION_         | _DESTINATION_ |
 
 _TODO_: Fill in the PJR references of the open questions to keep tracking, and the impact on whether follow-up work can start. Track the decision maker and the progress of approval in the PJR ticket.

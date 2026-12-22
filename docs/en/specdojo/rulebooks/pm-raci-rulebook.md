@@ -31,7 +31,7 @@ These criteria show the responsibility boundaries of deliverables and decisions,
 
 Follow the [[specdojo:people-and-organization-definition-standard|People and Organization Definition Standard]] for symbols and terms.
 
-The organization definition is the authoritative source for the adopted roles, and the role definition for the role codes and responsibilities. The RACI manages the placement of responsibilities, and the schedule manages the `owner` of individual tasks.
+The organization definition is the authoritative source for the adopted roles, and the role definition for the role codes and responsibilities. The RACI manages the assignment of responsibilities, and the schedule manages the `owner` of individual tasks.
 
 ## 3. File naming and IDs
 
@@ -53,7 +53,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deli
 The declared template is the authoritative source for the skeleton, and the sample for the completed example. The following are required.
 
 - Range in which responsibilities are checked: the scope, the omitted range and the reason, the reference to the adopted roles, and the handling of holding multiple roles and of agent support.
-- Placement of responsibilities: two tables, one by deliverable and one by decision and process. Each row has exactly one `A` and one or more `R`. One role may hold both as `A/R`. Write `C` / `I` when needed.
+- Assignment of responsibilities: two tables, one by deliverable and one by decision and process. Each row has exactly one `A` and one or more `R`. One role may hold both as `A/R`. Write `C` / `I` when needed.
 - Comparison of owners: identification of the main owner, references to the schedule and to the authoritative sources of the assignments, and what to update on a mismatch.
 - Continuity of responsibilities: the triggers for revision and what is checked.
 
@@ -70,7 +70,7 @@ The declared template is the authoritative source for the skeleton, and the samp
 
 - Decision criterion: Group the main deliverables, management plans, and what is published into units with the same responsibilities. Separate deliverables whose main owner or `A` differs, and do not make an independent row for a generated view with the same responsibilities as its authoritative source.
 - Leave a cell without consulting or sharing involvement blank or write `—`, and be consistent within the table.
-- Good example: Group management documents with the same placement of responsibilities by target ID, and use a separate row for design documents led by the technical owner.
+- Good example: Group management documents with the same assignment of responsibilities by target ID, and use a separate row for design documents led by the technical owner.
 - Bad example: Copy the entire catalog, or put even strategy documents with a different owner together under the `R` of the management owner.
 
 ### 6.3. RACI by decision and process
@@ -84,7 +84,7 @@ The declared template is the authoritative source for the skeleton, and the samp
 - The main owner is the one `R` (including `A/R`) that leads the target work. In a row with more than one `R`, note the role code of the main owner and the range of responsibility for each piece of work.
 - Use as the main owner the `R` closest to the action of the task. If it cannot be uniquely determined, check the responsibility boundary and split the task.
 - Follow “Expanding owners into the schedule” in the [[specdojo:people-and-organization-definition-standard|People and Organization Definition Standard]] for comparing owners. Check the explicit `owner` in the WBS first, and distinguish creation work from separate tasks and milestones for approval, review, and external waiting, for which `A` / `C` is allowed.
-- Refer by document ID to the authoritative sources of the WBS and schedule (the strategy and settings when they are generated) and to those of the assignments. From the cause of a mismatch, state explicitly which to correct: the placement of responsibilities in the RACI or the authoritative source of the task definition.
+- Refer by document ID to the authoritative sources of the WBS and schedule (the strategy and settings when they are generated) and to those of the assignments. From the cause of a mismatch, state explicitly which to correct: the assignment of responsibilities in the RACI or the authoritative source of the task definition.
 - Good example: In a row with more than one `R`, note “The business owner organizes the requirements, and the technical owner designs the configuration” with the adopted role codes, and compare the approval task with the corresponding `A`.
 - Bad example: Do not note the main owner among several `R`s, and choose one afterward because it is the `owner` currently in the schedule.
 
@@ -96,10 +96,10 @@ The declared template is the authoritative source for the skeleton, and the samp
 
 ## 7. Prohibited content
 
-| Prohibited content                                                                     | Reason                                                                                             |
-| -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Mechanically listing the entire deliverable catalog or generated views                 | Maintenance increases, and the main responsibilities get buried                                    |
-| Allowing a missing `A`, more than one `A`, or a missing `R`                            | The final responsibility or the responsibility for the work becomes unclear                        |
-| Leaving the ranges of responsibility and the main owner of several `R`s unidentifiable | The owners of individual tasks cannot be compared                                                  |
-| Changing an `owner` in disregard of the priority order of the WBS or the task type     | The correspondence between the higher-level standard and the placement of responsibilities is lost |
-| Merging responsibility boundaries because one person holds multiple roles              | The distinction between decisions and work is lost                                                 |
+| Prohibited content                                                                     | Reason                                                                                              |
+| -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Mechanically listing the entire deliverable catalog or generated views                 | Maintenance increases, and the main responsibilities get buried                                     |
+| Allowing a missing `A`, more than one `A`, or a missing `R`                            | The final responsibility or the responsibility for the work becomes unclear                         |
+| Leaving the ranges of responsibility and the main owner of several `R`s unidentifiable | The owners of individual tasks cannot be compared                                                   |
+| Changing an `owner` in disregard of the priority order of the WBS or the task type     | The correspondence between the higher-level standard and the assignment of responsibilities is lost |
+| Merging responsibility boundaries because one person holds multiple roles              | The distinction between decisions and work is lost                                                  |

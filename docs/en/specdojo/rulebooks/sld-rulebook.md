@@ -37,7 +37,7 @@ graph TD
   BPS["Business processes and data flow (BPS / CDFD)"] -->|"Inputs, outputs, and triggers"| SLD["Storage Location List (SLD)"]
   CDSD["Conceptual data store definition (CDSD)"] -->|"Management units, authoritative-source categories, update responsibilities"| SLD
   BDD["Business data dictionary (BDD)"] -->|"Identification and meaning of records and physical items"| SLD
-  SLD -->|"Decision criteria for deletion, evacuation, and cleanup"| OPR["Business and maintenance operations (OPR)"]
+  SLD -->|"Decision criteria for deletion, moving aside, and cleanup"| OPR["Business and maintenance operations (OPR)"]
   SLD -.->|"Consistency check of locations and sharing control"| IMPL["Location definitions in the implementation, directory reference"]
 ```
 
@@ -51,7 +51,7 @@ Follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for t
 
 ## 4. Recommended frontmatter
 
-The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types, allowed values, and required status of the common fields (such as `id`, `type`, and `status`).
+The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
 | Field      | Value                                                                 | Required | Description                                                                                                                                                                                                               |
 | ---------- | --------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -81,7 +81,7 @@ Use the following five-section structure as the standard for the body.
 | -------------------------------------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Overview                                                                         | Required    | The target domain, who uses it for which decision, and the scope. Put the division with adjacent specifications together in “Mapping to related specifications and implementation locations, and verification”, and do not restate it here |
 | Storage location list                                                            | Required    | All storage locations are defined with the six standard columns, and what is placed there, whether it is shared, its lifetime, whether it may be deleted, and the conditions before deletion can be determined                             |
-| Decision criteria for deletion, evacuation, and recovery                         | Required    | Shows the handling of each deletion category, the response for each situation of mistaken deletion, leftover state, and loss, and the recovery path and contact                                                                            |
+| Decision criteria for deletion, moving aside, and recovery                       | Required    | Shows the handling of each deletion category, the response for each situation of mistaken deletion, leftover state, and loss, and the recovery path and contact                                                                            |
 | Mapping to related specifications and implementation locations, and verification | Required    | Puts the division with adjacent specifications and the mapping of storage locations together in one table, and makes it possible to follow the steps and pass criteria of the business acceptance check                                    |
 | Matters to confirm and impact of changes                                         | Conditional | Place it when there are unresolved matters, missing premises, or additions or changes of storage locations, and show the open questions and their impact (interim handling)                                                                |
 
@@ -100,9 +100,9 @@ Place the following six columns in this order in the table of “Storage locatio
 | Lifetime and management frequency                               | The period from placement until it disappears or moves (such as permanent, while the task is running, daily, or monthly), and the triggers for checking, cleanup, and rotation                                                           |
 | Whether and on what conditions it may be deleted or disposed of | A category of `Not deletable` / `Conditionally deletable` / `Deletable` (for physical items, `Not disposable` / `Conditionally disposable` / `Immediately disposable`), and the conditions before deletion and the means of regeneration |
 
-Write only the points needed for the decision in the cells, and move the steps to the table by situation in “Decision criteria for deletion, evacuation, and recovery”.
+Write only the points needed for the decision in the cells, and move the steps to the table by situation in “Decision criteria for deletion, moving aside, and recovery”.
 
-### 5.2. Requirements for deciding on deletion, evacuation, and recovery
+### 5.2. Requirements for deciding on deletion, moving aside, and recovery
 
 - The table of “Storage location list” is authoritative for the conditions before deletion of each location; in other sections, refer to the table and do not rephrase them.
 - As the handling of each category, show the steps to take instead of deletion when a `Not deletable` location is no longer needed (such as marking it `deprecated`, moving it to an archive area or another storage location, or the approval procedure after the retention period ends).
@@ -140,7 +140,7 @@ See the sample declared in `sample` of the frontmatter for the whole picture of 
 - **Good example**: “Display pages of YAML (`docs/**/generated/*.md`) and `.specdojo/doc-index.json` / Derived Markdown views and the document index / `specdojo build` (`yaml-pages`, `index`) / Not shared (excluded by `.gitignore` and generated in each environment) / Regenerated at build / `Deletable`. Can be regenerated with `specdojo build`. However, even under the same name `generated/`, exclude the execution locks and resume state of grade (`execution/grade/generated/`) and the old routine state of the migration source (`routines/generated/`), because they cannot be regenerated”
 - **Bad example**: “`generated` folder / Generated files / Build / None / As needed / May be deleted” (The path range, the mechanism that excludes it from sharing, and the means of recovery after deletion are ambiguous)
 
-### 6.3. Decision criteria for deletion, evacuation, and recovery
+### 6.3. Decision criteria for deletion, moving aside, and recovery
 
 - **Decision criterion**: For each situation, “what to check, how to respond, and whom to contact” is written at the level of actions, and the conditions before deletion refer to the table of the list.
 - **Good example**: “`exec run` ended abnormally and left a lock in `execution/exec/.locks/` / Confirm that `exec run` is not running in the same repository, and then delete it. Deleting it while running breaks the execution records through double execution / DEV”

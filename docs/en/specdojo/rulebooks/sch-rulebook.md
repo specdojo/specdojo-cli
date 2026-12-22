@@ -71,7 +71,7 @@ This document defines the naming and ID rules and the writing norms that a schem
 
 ## 4. Recommended frontmatter
 
-Because these are standalone YAML files, place the metadata at the root without the `specdojo:` namespace. The [[specdojo:document-metadata-standard|Document Metadata Standard]] is the authoritative source for the meaning of the common fields (such as `id`, `type`, and `status`), and the schema of each file shown in the table of “Content requirements” is the authoritative source for the types, allowed values, and required status.
+Because these are standalone YAML files, place the metadata at the root without the `specdojo:` namespace. The [[specdojo:document-metadata-standard|Document Metadata Standard]] is the authoritative source for the meaning of the common fields (such as `id`, `type`, and `status`), and the schema of each file shown in the table of “Content requirements” is the authoritative source for the types and allowed values, and for which fields are required.
 
 | Field        | Value                                       | Required                   | Description                                                              |
 | ------------ | ------------------------------------------- | -------------------------- | ------------------------------------------------------------------------ |

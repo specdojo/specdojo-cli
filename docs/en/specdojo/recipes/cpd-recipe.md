@@ -63,7 +63,7 @@ Questions:
 Tips:
 
 - Tracing two requests, one that succeeds normally and one whose external response is missing, lets you choose the paths to draw and the paths to omit.
-- It is easy to move elements shown outside the boundary in the higher-level diagram inside the boundary because they run on the same device.
+- A common mistake is to move elements shown outside the boundary in the higher-level diagram inside the boundary because they run on the same device.
 
 ### 4.3. Definitions of elements and boundaries
 
@@ -91,7 +91,7 @@ Questions on verification viewpoints:
 Tips:
 
 - A missing response is easily and hastily judged as either success or not executed. Observe it separately as an unknown result.
-- Hand over expected values that you cannot confirm to the detailed contract.
+- Hand off expected values that you cannot confirm to the detailed contract.
 
 ### 4.5. Notes / future issues
 
@@ -118,9 +118,9 @@ When the content is shallow, look for claims without a counterpart in the follow
 
 | Viewpoint                 | Good example                                                                                                                                                 | Bad example                                                                  |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| Use of the division       | “Respond to handing over unprinted receipts at a shift change, and pass the responsibility boundary between saving and printing to integration design”       | “Manage sales”                                                               |
+| Use of the division       | “Respond to handing off unprinted receipts at a shift change, and pass the responsibility boundary between saving and printing to integration design”        | “Manage sales”                                                               |
 | Reason for the division   | Make print integration independent, so that a print failure and the finalization of the sale can be checked separately                                       | Create as many parts as there are commands                                   |
-| Meaning of the dependency | Checkout processing requests printing of the saved store copy, and receives the issue result                                                                 | Checkout and printing process each other                                     |
+| Meaning of the dependency | Checkout processing requests printing of the saved shop copy, and receives the issue result                                                                  | Checkout and printing process each other                                     |
 | Sharing                   | Share the contact point for product lookup and saving sales records, and keep the decision on whether a sale is possible on the checkout side                | The common processing makes all decisions                                    |
 | Certainty                 | Treat it as a proposed logical placement in the same process, and have DEV confirm the correspondence with the implementation                                | Write a source path that has not been investigated as if it were implemented |
 | Observation point         | When the response of `REL-08` is missing, observe the saved sale and the unknown print result separately                                                     | “Check the abnormal cases”                                                   |

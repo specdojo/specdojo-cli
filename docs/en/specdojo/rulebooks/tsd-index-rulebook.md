@@ -15,7 +15,7 @@ specdojo:
 
 # Technology Stack Index (TSD Index) Rulebook
 
-`tsd-index.md` is the entry document that gives an overview of the adopted technologies and their responsibilities, and leads to the authoritative sources for the detailed structure and settings at the time of setup, implementation, operation, and change.
+`tsd-index.md` is the entry-point document that gives an overview of the adopted technologies and their responsibilities, and leads to the authoritative sources for the detailed structure and settings at the time of setup, implementation, operation, and change.
 
 ## 1. General policy
 

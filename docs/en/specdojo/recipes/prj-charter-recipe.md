@@ -86,7 +86,7 @@ Tips:
 
 Questions:
 
-- Who approves, who executes, and who is affected?
+- Who approves? Who executes? Who is affected?
 - Which range do AI Agents support?
 
 Tips:

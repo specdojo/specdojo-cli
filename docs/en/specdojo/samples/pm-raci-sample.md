@@ -57,7 +57,7 @@ The following shows the final decision maker and the roles that do the work or a
 - The `A` of work order and management of issues and risks decides on progress and coordination, and approval of the content of deliverables stays with the `A` of each deliverable row.
 - The `A` in the row for the quality plan and test results checks the range of verification and the results, and the `A` in the row for the release candidate checks that preparation is complete. Whether use may start is decided in the decision rows of this table.
 - In user confirmation, `BA` collects the results of operation and the opinions of the shop owner and the family users, and internal roles alone are not used as a substitute.
-- In the decision on continuation after the trial, `BA` organizes the records by business day and the impressions of the users, and `PM` puts them together with the outlook for maintenance and handover as information for the decision.
+- In the decision on continuation after the trial, `BA` organizes the records by business day and the impressions of the users, and `PM` puts them together with the outlook for maintenance and handoff as information for the decision.
 - When quality is unmet, `QE` organizes the missing evidence and the proposed corrective action, and `PO` decides on holding and reassessment. `PO` follows the decision gates of the [[specdojo:pm-plan-sample|Management Plan]] and does not waive required conditions. When the scope or a criterion is changed, a change request is put through first.
 
 ## 4. Mapping to the schedule and executing parties
@@ -72,7 +72,7 @@ The following shows the main owner and the row of the RACI to compare against fo
 | ------------------------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------- |
 | Create the user needs and operation design                          | `BA`                   | `R` of the deliverable row. The advice of `UX` is taken in                             |
 | Approve the implementation and data design                          | `DEV`                  | `A/R` of the deliverable row. The work result and the approval are recorded separately |
-| Prepare the introduction and handover of the release candidate      | `PM`                   | Of the two `R`s, the one for preparing introduction, recovery, and handover            |
+| Prepare the introduction and handoff of the release candidate       | `PM`                   | Of the two `R`s, the one for preparing introduction, recovery, and handoff             |
 | Build the target version of the release candidate                   | `DEV`                  | Of the two `R`s, the one for building and technical corrective action                  |
 | Approve whether to release                                          | `PO`                   | `A` of the decision row. An approval task separate from the preparation work           |
 | Carry out a technical review of the user needs and operation design | `DEV`                  | `C` of the deliverable row. A review task separate from creation                       |
@@ -105,4 +105,4 @@ The revision ends when all of the following are met. Background and status are n
 
 - The `A` and the main owner of each row are clear.
 - The document is consistent with the organization, role, and member definitions, the WBS and schedule, and the [[specdojo:pm-communication-plan-sample|Communication Plan]].
-- Nothing is missing from the handover.
+- Nothing is missing from the handoff.

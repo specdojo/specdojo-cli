@@ -56,7 +56,7 @@ Questions:
 
 Tips:
 
-- Ask about adoption separately from assigning a dedicated person. It is easy to leave a role not adopted when the only people for it hold multiple roles.
+- Ask about adoption separately from assigning a dedicated person. A common mistake is to leave a role not adopted when the only people for it hold multiple roles.
 
 ### 4.3. Authoritative sources and responsibility boundaries
 

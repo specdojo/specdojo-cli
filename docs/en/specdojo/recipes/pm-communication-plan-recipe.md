@@ -72,7 +72,7 @@ Questions:
 
 - Which information cannot go into published records or to an AI Agent?
 - Within what range is there consent to use what the parties concerned say and the trial data?
-- Which Role code copies what was decided verbally, and into which management record?
+- Which Role code copies verbal decisions? Into which management record?
 
 Tips: Write that the generation source is corrected, not the generated view.
 
@@ -81,7 +81,7 @@ Tips: Write that the generation source is corrected, not the generated view.
 Questions:
 
 - Which changes make the table of occasions no longer fit?
-- When you change the timing of contact, the decision path, or the means, who updates which plans, tasks, and settings to follow, and where is it recorded that the change was reflected?
+- When you change the timing of contact, the decision path, or the means, which plans, tasks, and settings have to follow? Who updates them? Where is it recorded that the change was reflected?
 - For which occasion does each open question change the target, the timing, or the means?
 
 Tips: Ask who decides and when, and write it.

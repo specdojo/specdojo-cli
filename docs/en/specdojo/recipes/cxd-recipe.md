@@ -120,7 +120,7 @@ Questions:
 
 Tips:
 
-- It is easy to mix verification targets still to be confirmed with guarantees already confirmed in a contract or implementation. Ask for each condition whether it has been confirmed.
+- A common mistake is to mix verification targets still to be confirmed with guarantees already confirmed in a contract or implementation. Ask for each condition whether it has been confirmed.
 
 ### 4.5. Notes / future issues
 

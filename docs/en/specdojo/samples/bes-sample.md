@@ -28,11 +28,11 @@ For one transaction, the shopkeeper on duty checked the purchase line items, the
 
 - It occurs once per finalization of one transaction. It does not occur for each line item.
 - It does not occur merely by adding a product, correcting a quantity, or displaying the total amount.
-- Printing the store copy and updating inventory are business activities after the checkout finalization.
+- Printing the shop copy and updating inventory are business activities after the checkout finalization.
 
 ## 2. When it happened
 
-The point of occurrence is when the sales management system recorded the checkout finalization of the target transaction. Do not replace it with the time when the customer handed over the cash, the time when the screen was viewed or the store copy was reprinted, or the time when the daily closing was finalized.
+The point of occurrence is when the sales management system recorded the checkout finalization of the target transaction. Do not replace it with the time when the customer handed over the cash, the time when the screen was viewed or the shop copy was reprinted, or the time when the daily closing was finalized.
 
 ## 3. Who / what
 
@@ -55,7 +55,7 @@ It occurs when all of the following conditions hold.
 3. The amount received is equal to or greater than the amount due, and the shopkeeper on duty has checked the receipt and the change.
 4. The sales management system recorded the checkout finalization in response to the finalization request by the shopkeeper on duty.
 
-The calculation of amounts and the handling of fractions are left to the business rule for calculating the sales amount (placeholder ID `br-sales-amount`; not created and not compared). The store copy and inventory update after the finalization, and the reconciliation of facts and recovery, are left to the sales process (placeholder ID `bps-sales-order-flow`).
+The calculation of amounts and the handling of fractions are left to the business rule for calculating the sales amount (placeholder ID `br-sales-amount`; not created and not compared). The shop copy and inventory update after the finalization, and the reconciliation of facts and recovery, are left to the sales process (placeholder ID `bps-sales-order-flow`).
 
 The following shows, for each situation that tends to be at the boundary, the presence or absence of an occurrence, the number of occurrences, and the basis for the judgment.
 
@@ -65,8 +65,8 @@ The following shows, for each situation that tends to be at the boundary, the pr
 | The amount received is less than the amount due                             | Does not occur                                                                               | Condition 3 is not met                                                                                                                |
 | The input is being rechecked after cash is received and before finalization | Does not occur                                                                               | There is no record of finalization                                                                                                    |
 | Stopped without knowing whether finalization had been recorded              | Not judged until reconciled. Once if finalization was recorded; does not occur if it was not | Do not infer the presence or absence of an occurrence from the receipt or the stop alone. Reconciliation is done in the sales process |
-| Reprinting the store copy of a finalized transaction                        | Does not occur anew                                                                          | It is a reference to the same transaction                                                                                             |
-| Printing of the store copy fails after finalization                         | Remains the one occurrence at finalization                                                   | Printing is processing after the finalization                                                                                         |
+| Reprinting the shop copy of a finalized transaction                         | Does not occur anew                                                                          | It is a reference to the same transaction                                                                                             |
+| Printing of the shop copy fails after finalization                          | Remains the one occurrence at finalization                                                   | Printing is processing after the finalization                                                                                         |
 | Accepting a purchase on credit                                              | Does not occur                                                                               | It is outside the range of cash transactions                                                                                          |
 
 ## 5. Factual data
@@ -96,4 +96,4 @@ Map the checkout finalization to the line items and amounts by transaction numbe
 | --------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Transaction `TX-A` has two product line items       | One finalization includes both line items, and both can be traced to the amount due of `TX-A`      |
 | Another transaction `TX-B` is finalized right after | The line items, amounts received, and change are not mixed, and there is one finalization for each |
-| The store copy of `TX-A` is reprinted               | It refers to the same transaction number, and is not counted as a new checkout finalization        |
+| The shop copy of `TX-A` is reprinted                | It refers to the same transaction number, and is not counted as a new checkout finalization        |

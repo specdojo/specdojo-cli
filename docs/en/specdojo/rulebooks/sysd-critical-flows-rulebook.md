@@ -98,7 +98,7 @@ Make a test reference an existing path or test ID, and map the execution method,
 - Decision criterion: The detection condition, the implemented behavior, the response by humans, the contact for inquiries, and where to record are separated. Do not treat an undecided threshold as meaning that no notification is needed.
 - Good example: “Stop automatic processing on one duplicate finalization. The first responder checks the retained records and passes them to the contact for technical inquiries.”
 - Bad example: “The runner is in charge.” It makes a machine the responsible party.
-- Good example of correlation: “External acceptance, to which the internal trace cannot be passed, is matched with the CLI and the saved store copy by the transaction ID and the acceptance ID.” Write the common policy only once, and link it to the key and range of each flow. If it has not been checked whether tracing is adopted, show the alternative and the condition to check.
+- Good example of correlation: “External acceptance, to which the internal trace cannot be passed, is matched with the CLI and the saved shop copy by the transaction ID and the acceptance ID.” Write the common policy only once, and link it to the key and range of each flow. If it has not been checked whether tracing is adopted, show the alternative and the condition to check.
 - Bad example of correlation: “Record the `trace_id`.” It is unclear whether it can be traced from the boundary to the storage location.
 
 ### 6.5. Links to related documents

@@ -42,7 +42,7 @@ This recipe shows how to compile only the management, decisions, and evidence ne
 
 Questions:
 
-- Which value do you verify, and from when until when?
+- Which value do you verify? From when until when?
 - What has to change in contracts, audits, or the size of the organization for management to become stricter?
 
 Tips:
@@ -54,7 +54,7 @@ Tips:
 Questions:
 
 - What of which condition ID does this row protect?
-- Who notices a deviation, and when, and what do they do next?
+- Who notices a deviation? When? What do they do next?
 
 Tips:
 
@@ -81,7 +81,7 @@ Questions:
 
 Tips:
 
-- It is easy to mistake the task owner in the schedule for the approver. Ask about the approver separately.
+- A common mistake is to take the task owner in the schedule for the approver. Ask about the approver separately.
 
 ### 4.5. Unresolved matters
 

@@ -104,6 +104,6 @@ _TODO_: Fill in, in one to three sentences, the notes necessary for reading the 
 
 <!-- When there are no references that have not been created, undecided boundaries, or future issues, delete this section. -->
 
-| Target and open question | Range of impact | Resolution condition and where it is handed over |
-| ------------------------ | --------------- | ------------------------------------------------ |
-| _OPEN_TOPIC_             | _IMPACT_        | _RESOLUTION_AND_DESTINATION_                     |
+| Target and open question | Range of impact | Resolution condition and where it is handed off |
+| ------------------------ | --------------- | ----------------------------------------------- |
+| _OPEN_TOPIC_             | _IMPACT_        | _RESOLUTION_AND_DESTINATION_                    |

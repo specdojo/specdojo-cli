@@ -433,7 +433,7 @@ Loading the old vocabulary fails with an error that shows the value to migrate t
 
 ## 4. Recording review results
 
-This section covers what to leave in the review result and how, how to classify unmet items, and where to hand them over.
+This section covers what to leave in the review result and how, how to classify unmet items, and where to hand them off.
 
 ### 4.1. How to leave review results
 

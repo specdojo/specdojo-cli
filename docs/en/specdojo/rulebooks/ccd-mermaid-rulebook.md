@@ -65,11 +65,11 @@ The following section structure is the standard for a CCD deliverable (`ccd-<ter
 
 ### 6.1. Purpose and scope of application
 
-| Decision criterion                                          | Good example                                                                                                                                         | Bad example                                                            |
-| ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| Show who uses it for what decision                          | “Define the relationships between concepts so that the planning targets and work responsibilities are handed over when the person in charge changes” | Only “Put the data in a diagram”                                       |
-| Distinguish the concepts included from what is out of scope | “Covers deliverable definitions; the deliverables themselves and execution records are out of scope”                                                 | Make all related stored files classes                                  |
-| Identify the point in time at which the multiplicity holds  | “Includes the state before expansion during startup”                                                                                                 | Apply the required number after finalization also to the initial state |
+| Decision criterion                                          | Good example                                                                                                                                        | Bad example                                                            |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| Show who uses it for what decision                          | “Define the relationships between concepts so that the planning targets and work responsibilities are handed off when the person in charge changes” | Only “Put the data in a diagram”                                       |
+| Distinguish the concepts included from what is out of scope | “Covers deliverable definitions; the deliverables themselves and execution records are out of scope”                                                | Make all related stored files classes                                  |
+| Identify the point in time at which the multiplicity holds  | “Includes the state before expansion during startup”                                                                                                | Apply the required number after finalization also to the initial state |
 
 ### 6.2. Conceptual class diagram
 
