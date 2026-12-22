@@ -11,15 +11,15 @@ specdojo:
 
 # routine Operation Guide
 
-A `routine` is a trigger layer with time conditions: based on the definitions in `rtn-*.yaml`, it executes tasks periodically, independently of the dependency graph of the Schedule. A routine has no execution mechanism of its own. What it delegates to, such as a Job Definition, handles both working through existing unfinished Schedule / Register items and new executions for each period or revision. The CLI is not resident, so call `routine run --due` idempotently from an external scheduler (cron or a scheduled workflow in CI).
+A `routine` is a trigger layer with time conditions: based on the definitions in `rtn-*.yaml`, it executes tasks periodically, independently of the dependency graph of the Schedule. A routine has no execution mechanism of its own. Delegation targets, such as Job Definitions, handle both working through existing unfinished Schedule / Register items and new executions for each period or revision. The CLI does not run as a persistent process, so call `routine run --due` idempotently from an external scheduler (cron or a scheduled workflow in CI).
 
 **Audience**
 
-- Developers and operators who run work that repeats on time conditions, such as daily sweeps and night batches
+- Developers and operators who run recurring work triggered by time conditions, such as daily sweeps and overnight batches
 
 **What you will learn from this document**
 
-- The definition file of a routine, the due judgment and execution, delegation to a Job with `action.job`, and periodic evaluation with grade
+- Routine definition files, how to determine whether a routine is due and execute it, delegation to a Job with `action.job`, and periodic evaluation with grade
 
 **What to read next**
 
@@ -242,7 +242,7 @@ The last execution time and result are recorded in `routine-state.json` on the m
 
 The execution history is appended to `routine-runs.jsonl` in the same storage location, one line per execution. Each line has `routine_id`, `scheduled_for`, `started_at`, `completed_at`, `result`, and `job_run_ids`, and follows `docs/specdojo/schemas/v1/routine-run.schema.yaml`. The latest state is used for the due judgment, and the appended history for the display of daily results in the dashboard.
 
-The storage location is `$XDG_STATE_HOME/specdojo/<repository-key>/routines/<path-key>/`, or under `~/.local/state/specdojo/` if the environment variable is not set or is a relative path. The repository key is the SHA-256 of the real path of the Git common directory (the real path of the repository if there is no Git), and the path key is the SHA-256 of the relative path of the routine definitions from the repository. The location is shared between linked worktrees, and other repositories and other routine trees are kept separate. You can check the actual path with `where routine`. At the first `routine list`, normal execution, or dashboard aggregation, the state and history of the old `generated/` are copied, and new files are not overwritten if they exist. The old files are left for recovery but are not referred to afterward. Stop the routine processes of the old version before the migration. To carry over the state to another machine, copy this storage location separately.
+The storage location is `$XDG_STATE_HOME/specdojo/<repository-key>/routines/<path-key>/`, or under `~/.local/state/specdojo/` if the environment variable is not set or is a relative path. The repository key is the real path of the Git common directory (the real path of the repository if there is no Git), and the path key is the SHA-256 of the relative path of the routine definitions from the repository. The location is shared between linked worktrees, and other repositories and other routine trees are kept separate. You can check the actual path with `where routine`. At the first `routine list`, normal execution, or dashboard aggregation, the state and history of the old `generated/` are copied, and new files are not overwritten if they exist. The old files are left for recovery but are not referred to afterward. Stop the routine processes of the old version before the migration. To carry over the state to another machine, copy this storage location separately.
 
 Only for an execution whose result is `failure` and whose related job run IDs are empty, `<execution-path>/routines/failures/<routine-id>/<UTC>-<random number>.json` is left for local diagnosis. It contains the same fields as the history and `run_id` (the same as the file name), and confidential values in the reason are masked. This record is not committed, so include it in the `.gitignore` exclusions that `config init` shows. If there is a job run, its records are used for diagnosis. The history of success, skip, and no change is saved only on the machine, and the dashboard also refers to the same state and history. The lock is outside the document tree, so no exclusion setting is needed for it.
 
@@ -371,7 +371,7 @@ Step 3 is executed only when there is no `sch-track-<track>.yaml`, or when the u
 
 `index build` is placed before the state recalculation so that the plan generation of Ready tasks can refer to deliverables newly created by the immediately preceding step (`resume`, or what the previous routine execution left behind). Without it, subsequent tasks of the same project may be unable to resolve, by wikilink/ID reference, a deliverable that another task newly created, and the warning `Unresolved ID reference` may remain in the generated plan. When `loop` is specified, `index build` → regeneration of old tracks → `exec refresh` are executed again in this order also each time the auto step moves to the next round. This not only resolves the deliverables newly created in the previous round, but also lets tasks of the next track that were added by a strategy update be chosen as Ready from the next round of the same cycle.
 
-The series of processing is held within a single project execution lock. Manual execution, other routines, and `exec run` / `exec resume` in CI cannot interrupt between steps. A subsequent step does not take the lock again by itself, so the subsequent steps of the same routine execution are not skipped as busy either.
+The entire sequence runs under a single project execution lock. Manual execution, other routines, and `exec run` / `exec resume` in CI cannot interrupt between steps. A subsequent step does not take the lock again by itself, so the subsequent steps of the same routine execution are not skipped as busy either.
 
 The failure policy per step is as follows, and the result of each step is output in `[cycle] summary: ...`.
 

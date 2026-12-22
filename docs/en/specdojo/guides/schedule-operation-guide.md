@@ -52,7 +52,7 @@ end of the run
   -> combine the events that the runner wrote and the records of the run into 1 recording commit
 ```
 
-With `--loop --parallel <n>`, up to `n` tasks are started first; after that, each time one agent ends, the integration processing on the root side is finished, `exec refresh` is executed, and the next Ready task is put into the free slot. It does not wait for the other running tasks to complete, so even when long and short tasks are mixed, the slots of the short tasks can be used continuously. Without `--loop`, only the up to `n` tasks chosen at the start are executed, and then it ends.
+With `--loop --parallel <n>`, up to `n` tasks are started first; after that, each time one agent finishes, the runner completes integration in the root, runs `exec refresh`, and puts the next Ready task into the free slot. It does not wait for the other running tasks to complete, so even when long and short tasks are mixed, the slots of the short tasks can be used continuously. Without `--loop`, only the up to `n` tasks chosen at the start are executed, and then it ends.
 
 When a critical task (slack 0) fails, regardless of `--loop`, no new tasks are started, and it ends after waiting for the running tasks to end. It ends even if Ready tasks remain, so resolve the failure and then start it again.
 
@@ -98,7 +98,7 @@ Even during parallel execution, the runner serializes claim, checkpoint, merge, 
 
 The grade that the runner executes before generating a review plan saves its retry state per run in `<execution_path>/grade/generated/runs/<grade-run-id>/pipeline/`. Even when the grade agent or the application of its response fails, the shared `grade/pipeline/` is not changed, and the integration check of other reviews is not obstructed. The details of the failure are passed to the review plan and used for the review judgment according to the freshness of the evaluation results. The checkpoint of the authoritative evaluation results and done criteria details, and the detection of changes before integration, are still performed.
 
-When it stopped before the checkpoint or before the merge, resolve the overlap of the displayed paths and then try again. The runner does not automatically commit changes made by other tasks or by hand. How to resolve the overlap and try again depends on the stage where it stopped.
+If execution stops before the checkpoint or merge, resolve the overlap at the displayed paths and then try again. The runner does not automatically commit changes made by other tasks or by hand. How to resolve the overlap and try again depends on the stage where it stopped.
 
 - Stop before the checkpoint: Commit the targets in the root, or run `git restore --staged -- <path>` for each path. The latter only unstages the file and leaves its content. The runner has canceled the claim and returned the task to `todo`, so you cannot resume with `exec resume`. Run the same `exec run` again. Only when a task resumed with `exec resume` stopped does it remain `doing`, so run `exec resume` once more.
 - Stop before the merge: The overlap remains even if you unstage the changes, so commit the target changes in the root or move them outside the working tree. The task is `blocked` and the worktree remains, so for an executor / reporter pipeline, resume from the integration with `exec resume --task <task-id>`; for a task that is not a pipeline, run `exec unblock` and then `exec resume`.
@@ -194,7 +194,7 @@ See the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]] for execu
 
 ### 2.2. Checking the plan before executing it
 
-You can generate the plan first, check and edit its content, and then execute it. `exec run --plan` does not record claim or complete events, so make the records before and after it in the following order. The handling when the execution fails is the same as step 5 of “Manual execution flow”.
+You can generate the plan first, check and edit its content, and then execute it. `exec run --plan` does not record claim or complete events, so make the records before and after it in the following order. If execution fails, follow the failure-handling instructions for step 5 of “Manual execution flow”.
 
 ```bash
 # 1. Generate the plan, and check and edit its content

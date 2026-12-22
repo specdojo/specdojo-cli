@@ -60,11 +60,11 @@ The following shows the standard track structure that SpecDojo assumes. Tracks a
 
 Product documents always represent “what is correct now”, so do not add `to-be` to standard track IDs. Only the state before the change is handled in `current-state`, as a project-specific baseline for comparison. Also, `specifications` is written as `specs` in paths and machine identifiers. Track IDs are embedded in the task IDs of the Schedule, so name them within 21 characters (see `Task ID` in the [[specdojo:schedule-design-guide|Schedule Design Guide]]).
 
-`business-specs` and `quality-specs` handle many domains, and the creation workflow and the completion decision differ for each domain. Therefore, treat them as **categories** rather than single tracks, and manage their substance on the schedule as **tracks by domain**.
+`business-specs` and `quality-specs` handle many domains, and the creation workflow and the completion decision differ for each domain. Therefore, treat them as **categories** rather than single tracks, and manage their concrete instances on the schedule as **tracks by domain**.
 
 ### 1.1. Tracks by domain for business and quality specifications
 
-Tracks and schedule strategies (`sch-strategy-<track>.yaml`) correspond one to one. Therefore, making tracks by domain lets you define the domain-specific phase structure, gates, and cross-deliverable work (`cross_deliverable_passes`) individually. Make the `track` id of each track by domain match the domain name if it is within 21 characters; if it exceeds that, give it a short id within 21 characters.
+Tracks and schedule strategies (`sch-strategy-<track>.yaml`) correspond one to one. Therefore, making tracks by domain lets you define the domain-specific phase structure, phase gates, and cross-deliverable work (`cross_deliverable_passes`) individually. Make the `track` id of each track by domain match the domain name if it is within 21 characters; if it exceeds that, give it a short id within 21 characters.
 
 | Category         | ids of the tracks by domain                                                                         |
 | ---------------- | --------------------------------------------------------------------------------------------------- |
@@ -127,15 +127,15 @@ Do not make traceability an independent track or an independent deliverable doma
 The same deliverable category appears in multiple tracks, so domains and tracks do not correspond one to one. Use the following as a guideline for the division.
 
 - One track may target multiple domains. Multiple deliverable catalogs may be specified in `scope.catalogs` of `sch-strategy-<track>.yaml`.
-- When the creation workflow, gates, or completion decision differ for each domain, or when the scale is large, divide the category into multiple tracks by domain (see `Tracks by domain for business and quality specifications` for the reason).
+- When the creation workflow, phase gates, or completion decision differ for each domain, or when the scale is large, divide the category into multiple tracks by domain (see `Tracks by domain for business and quality specifications` for the reason).
 - Multiple tracks may refer to one domain. For example, `implementation` and `testing` refer, as input, to the deliverables created in the tracks by domain of the business specifications.
-- Multiple tracks may share, or rework, the deliverables of one domain. In that case too, decide on exactly one track that defines and manages the deliverable catalog, and use `scope.catalogs[].local_ids` for the selection by other tracks (see `Schedule files` in the [[specdojo:schedule-design-guide|Schedule Design Guide]] for the handling of state management and definition responsibility).
+- Multiple tracks may divide the work on, or rework, the deliverables of one domain. In that case too, decide on exactly one track that defines and manages the deliverable catalog, and use `scope.catalogs[].local_ids` for the selection by other tracks (see `Schedule files` in the [[specdojo:schedule-design-guide|Schedule Design Guide]] for the handling of state management and definition responsibility).
 - When the same deliverable type is handled for both the current state and what is correct now for the product, distinguish them by the directories `current-state` and `product`, and do not mix them in the same catalog.
 - A domain is the unit of management of the deliverable catalog, so dividing domains at a granularity where the owner and the completion decision stay together makes the expansion into the Schedule straightforward.
 
 ## 3. Standard execution order of tracks
 
-Tracks are not phases, so the execution order changes with the development approach. For two representative approaches, this section shows standard examples of where to start, what to run in parallel, and where to draw the breaks. The `epic` of the register is the authoritative source for the actual order and period between tracks, and `sch-track-<track>.yaml` for the order, dates, and owners per task.
+Tracks are not phases, so the execution order changes with the development approach. For two representative approaches, this section shows standard examples of where to start, what to run in parallel, and where to place boundaries. The `epic` of the register is the authoritative source for the actual order and period between tracks, and `sch-track-<track>.yaml` for the order, dates, and owners per task.
 
 Regardless of the approach, the following flow of information exists between tracks. This table shows which tracks' deliverables are used as input, and does not fix the starting order.
 
@@ -153,7 +153,7 @@ Regardless of the approach, the following flow of information exists between tra
 | `migration`          | `migration-planning`, `testing`                          | Migration plan, and verification results                                        |
 | `operations`         | `operations-design`, `migration`                         | Operations design, and migration results                                        |
 
-No fixed flow of information is placed between `current-state` and the tracks of the product specifications. You can consider the product specifications first, to avoid specifications dragged along by the current situation, or investigate `current-state` first, to grasp the constraints of the current situation early.
+No fixed flow of information is placed between `current-state` and the tracks of the product specifications. You can consider the product specifications first, to avoid specifications unduly influenced by the current situation, or investigate `current-state` first, to grasp the constraints of the current situation early.
 
 ### 3.1. For agile development
 
