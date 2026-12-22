@@ -110,7 +110,7 @@ This section defines only the writing norms that a schema cannot validate by mac
 ### 6.2. depends_on and duration_days
 
 - Write `depends_on: []` explicitly also for tasks and milestones without prerequisites.
-- `depends_on` can refer not only to IDs in the same file but also to IDs in `sch-milestones.yaml` and other `sch-track-<track>.yaml` files. Tools validate the consistency (checking that IDs exist and detecting circular references).
+- `depends_on` may refer not only to IDs in the same file but also to IDs in `sch-milestones.yaml` and other `sch-track-<track>.yaml` files. Tools validate the consistency (checking that IDs exist and detecting circular references).
 - `duration_days` is in working days, may have decimals, and must not be zero (use a Milestone for a zero duration).
 - Consolidate the calendar and start date in `sch-defaults.yaml`, and override only the differences with `calendar` in individual files.
 
