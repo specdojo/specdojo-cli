@@ -31,7 +31,7 @@ oMLX は OpenAI 互換の `/v1/*` API を提供する。SpecDojo の opencode �
 
 ## 3. 接続方式
 
-`opencode.json` の custom provider で接続先を明示する。oMLX は API key が必須のため、API key の扱いが Ollama（`apiKey: "not-needed"`）と異なる。
+`opencode.json` の custom provider で接続先を明示する。oMLX は API key ありで動かすため、本物の API key が要る。認証を持たない Ollama の provider が `apiKey` にダミーの値を入れているのとは扱いが異なる（[[tsd-ollama-opencode]] の「設定例」）。
 
 API key は `opencode.json` に直接書かない。opencode の credential store に保存する。
 
