@@ -11,7 +11,7 @@ specdojo:
 
 # Documentation Structure Guide
 
-This guide gives the following guidelines on the overall structure of the documents handled in SpecDojo.
+This guide describes the overall structure of the documents handled in SpecDojo.
 It covers the classification, life cycle, logical relationships, and location of documents.
 
 **Audience**
@@ -128,7 +128,7 @@ flowchart TB
 
 ### 4.2. Document structure diagram
 
-The following diagram shows which groups of documents contain which, and their logical relationships. The arrows do not show the order in which deliverables are created or dependencies on the Schedule.
+The following diagram shows containment and logical relationships among groups of documents. The arrows do not show the order in which deliverables are created or dependencies on the Schedule.
 
 ```mermaid
 flowchart TB

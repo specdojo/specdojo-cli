@@ -56,7 +56,7 @@ main
 
 The examples below use `prj-0001` as the project ID. The checkout of the repository itself (the one from which you run `git worktree add`) is called the “main working tree”.
 
-GitHub is the officially supported hosting service for the steps in this guide. For other services, substitute settings that satisfy “Required conditions by scale of operation” in the standard.
+The hosting-service procedures in this guide use GitHub as the reference. For other services, substitute settings that satisfy “Required conditions by scale of operation” in the standard.
 
 Some steps depend on the scale of operation.
 
@@ -383,7 +383,7 @@ git log --first-parent --oneline origin/main
 
 If `git merge-base --is-ancestor` does not end with exit code 0, a squash merge or rebase merge may have broken the ancestor relationship. Do not proceed with the next promotion; check the merge method used and the Pull Request. Do not fix pushed history with a rebase or force-push.
 
-The first-parent check covers only promotions made with these steps. For why detailed commits appear in earlier sections of the history, see “Start of applying the promotion method” in the standard.
+The first-parent check covers only promotions made with these steps. For an explanation of why detailed commits appear in earlier sections of the history, see “Start of applying the promotion method” in the standard.
 
 If you continue to use project `develop`, merge the promoted `main` following “Merging updates from main”. In multi-person or multi-actor operation, this also goes through a Pull Request. Right after the merge, the following command outputs only the merge commit of that merge, and commits promoted in the past do not appear again.
 
@@ -442,7 +442,7 @@ After setting these up, the administrator confirms the following.
 
 ### 7.2. Handling a period without an independent approver
 
-When there is no Code Owner independent of the author of the PR, treat the three cases that enforce a PR as “waiting for approval”, and do not record the author's own approve or a merge with administrator permission as approval. Hold the merge and the close of the ticket to be approved until an independent approver joins and approves.
+When there is no Code Owner independent of the author of the PR, treat the three cases that enforce a PR as “waiting for approval”, and do not record approval by the PR author or a merge using administrator privileges as approval. Hold the merge and the close of the ticket to be approved until an independent approver joins and approves.
 
 Do not make an exception to the protection even for an emergency response. If you cannot secure an approver, record the target, the reason, the impact, and whom to ask for approval next in the project register, and wait for approval.
 
@@ -516,7 +516,7 @@ If the topic differs for each register execution in a worktree, you can specify 
 
 ### 10.2. Merge methods and tracing with `Refs:`
 
-Commits and merge commits on exec branches of the product side carry the trace key `Refs: <project-id>:<item-id>`, and tracing relies on this key, not on SHAs. “Traceability through results” in the [[specdojo:multi-repository-guide|Multi-Repository Operation Guide]] is the authoritative source for how `Refs:` and recorded SHAs survive under each merge method, for the setting that keeps `Refs:` in a squash merge, and for checking with `git log --grep`.
+Commits on product-side exec branches and their merge commits carry the trace key `Refs: <project-id>:<item-id>`, and tracing relies on this key, not on SHAs. “Traceability through results” in the [[specdojo:multi-repository-guide|Multi-Repository Operation Guide]] is the authoritative source for how `Refs:` and recorded SHAs survive under each merge method, for the setting that keeps `Refs:` in a squash merge, and for checking with `git log --grep`.
 
 For a repository that sends PRs upstream, you can use `repos[].commit_body`, which puts the reason for the change in the body of the commit, and `repos[].rerun_commit`, which puts commits from re-runs in a form that can be squashed before the PR. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for their behavior and settings.
 
