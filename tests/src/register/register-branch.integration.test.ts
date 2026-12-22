@@ -477,6 +477,121 @@ fi
     );
   });
 
+  // Rejects a ticket with a bare URL and reports it on stdout, as markdownlint (MD034) does.
+  async function rejectBareUrls(): Promise<void> {
+    const hook = join(repo, ".git/hooks/pre-commit");
+    write(
+      hook,
+      `#!/bin/sh
+found="$(git grep --cached -n 'https://' -- '${REGISTER}/*.md')" || exit 0
+echo "$found" | cut -d: -f1,2 | sed 's|$|:3 error MD034/no-bare-urls Bare URL used|'
+exit 1
+`,
+    );
+    const { chmodSync } = await import("node:fs");
+    chmodSync(hook, 0o755);
+  }
+
+  it("leaves no change in the sync worktree when a hook rejects the commit, so other writers go on", async () => {
+    fixture();
+    await add("PJR-AB12", "first-item");
+    await add("PJR-CD34", "second-item");
+    const worktree = syncWorktree();
+    // Bookkeeping that is committed but not pushed yet must survive the rollback.
+    write(join(worktree, REGISTER, "waiting.md"), "waiting for a push\n");
+    git(worktree, "add", REGISTER);
+    git(worktree, "commit", "-m", "test: unpublished bookkeeping");
+    const head = git(worktree, "rev-parse", "HEAD");
+    const path = ticket("PJR-AB12", "first-item");
+    const before = readFileSync(join(worktree, path), "utf8");
+    await rejectBareUrls();
+    const updateDescription = (description: string): Promise<void> =>
+      register(
+        "update",
+        "--project",
+        PROJECT,
+        "--id",
+        "PJR-AB12",
+        "--description",
+        description,
+        "--commit",
+      );
+
+    const stderr = captureStderr();
+    await updateDescription("See https://example.com/a");
+    expect(process.exitCode).toBe(1);
+    expect(stderr.join("")).toMatch(/pjr-ab12-first-item\.md:\d+:3 error MD034\/no-bare-urls/);
+    expect(stderr.join("")).toContain("rolled back; nothing was committed");
+    expect(stderr.join("")).not.toContain("preserved locally");
+    expect(git(worktree, "status", "--porcelain")).toBe("");
+    expect(git(worktree, "rev-parse", "HEAD")).toBe(head);
+    expect(readFileSync(join(worktree, path), "utf8")).toBe(before);
+
+    // A rejected add leaves neither its ticket nor its event file.
+    process.exitCode = undefined;
+    await register(
+      "add",
+      "--project",
+      PROJECT,
+      "--id",
+      "PJR-GH78",
+      "--type",
+      "todo",
+      "--title",
+      "bare",
+      "--topic",
+      "bare",
+      "--description",
+      "https://example.com/b",
+      "--commit",
+    );
+    expect(process.exitCode).toBe(1);
+    expect(git(worktree, "status", "--porcelain")).toBe("");
+    expect(existsSync(join(worktree, ticket("PJR-GH78", "bare")))).toBe(false);
+
+    // The first bookkeeping of exec run for another item: the same child CLI process and arguments
+    // as spawnRegisterTransition, which cannot re-run itself from a test worker.
+    const started = spawnSync(
+      process.execPath,
+      [
+        "--import",
+        join(sourceRoot, "node_modules/tsx/dist/loader.mjs"),
+        join(sourceRoot, "src/specdojo.ts"),
+        ...["register", "start", "--id", "PJR-CD34", "--by", "SpecDojo"],
+        ...["--project", PROJECT, "--commit"],
+      ],
+      { cwd: repo, encoding: "utf8", env: gitEnvironment() },
+    );
+    expect(started.status, started.stderr).toBe(0);
+    expect(git(remote, "show", `${BRANCH}:${ticket("PJR-CD34", "second-item")}`)).toContain(
+      "item_status: in-progress",
+    );
+    expect(git(remote, "show", `${BRANCH}:${REGISTER}/waiting.md`)).toBe("waiting for a push");
+
+    // The same command passes once its cause is fixed.
+    process.exitCode = undefined;
+    await updateDescription("See the design");
+    expect(process.exitCode).toBeUndefined();
+    expect(git(remote, "show", `${BRANCH}:${path}`)).toContain("See the design");
+  });
+
+  it("undoes a rejected runner response in the sync worktree and keeps the source edit", async () => {
+    fixture();
+    await add("PJR-AB12", "first-item");
+    mergeRegisterBranch(PROJECT);
+    await rejectBareUrls();
+    const path = ticket("PJR-AB12", "first-item");
+    const response = readFileSync(join(repo, path), "utf8") + "\nhttps://example.com/a\n";
+    write(join(repo, path), response);
+    await expect(publishRegisterTicket(PROJECT, repo, join(repo, path))).rejects.toThrow(
+      /MD034[\s\S]*rolled back; nothing was committed/,
+    );
+    expect(readFileSync(join(repo, path), "utf8")).toBe(response);
+    expect(git(syncWorktree(), "status", "--porcelain")).toBe("");
+    await updatePriority("high");
+    expect(process.exitCode).toBeUndefined();
+  });
+
   it("writes locally without --commit even when synchronization is enabled", async () => {
     fixture();
     const head = git(remote, "rev-parse", BRANCH);

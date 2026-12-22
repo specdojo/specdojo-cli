@@ -13,6 +13,15 @@ import {
   readClaudeLimitScreen,
   type LimitResumeOptions,
 } from "../../../src/orchestrator/attach-limit.js";
+import {
+  MAX_LINE_LENGTH,
+  MAX_SCREEN_LINES,
+  MAX_UNREAD_SCREENS,
+} from "../../../src/orchestrator/attach-limit-record.js";
+import {
+  AttachStatusRecorder,
+  type AttachStatusFile,
+} from "../../../src/orchestrator/attach-status.js";
 
 const RULE = "─".repeat(40);
 const FOOTER = "  ? · shift+tab to cycle";
@@ -262,6 +271,157 @@ describe("LimitResumer", () => {
     keep(MENU, HIT + 20_000, RESET + MARGIN);
     expect(limits.due(RESET + MARGIN)).toBeUndefined();
     expect(limits.holding()).toBe(true);
+  });
+});
+
+describe("limit record in the status file (PJR-F1WQ)", () => {
+  const iso = (ms: number): string => new Date(ms).toISOString();
+  /** 記録を状態のファイルに書いた中身。 */
+  const written = (limits: LimitResumer, now: number): AttachStatusFile => {
+    let content = "";
+    const recorder = new AttachStatusRecorder(
+      "/s.json",
+      { pid: 1, provider: "claude", patternVerifiedVersion: undefined },
+      now,
+      undefined,
+      { write: (_path, text) => void (content = text), remove: () => undefined },
+      0,
+    );
+    recorder.setLimits(limits.record());
+    recorder.observe(now, undefined);
+    return JSON.parse(content) as AttachStatusFile;
+  };
+
+  it("writes the limit, its reset time, the reasons, and the resume, and keeps them afterwards", () => {
+    const { limits, show, keep } = driver();
+    show(BUSY, HIT - 60_000);
+    show(limited(), HIT);
+    expect(written(limits, HIT)).toMatchObject({
+      usage_limit: {
+        line: LIMIT.trim(),
+        detected_at: iso(HIT - 3000),
+        reset_at: iso(RESET),
+        not_resumed: [{ reason: "before-reset", first_at: iso(HIT - 3000), last_at: iso(HIT) }],
+        resumed_at: null,
+        ended_at: null,
+        ended_by: null,
+      },
+      unread_limit_screens: [],
+    });
+    const due = RESET + MARGIN;
+    keep(limited(), HIT + 20_000, due);
+    limits.markBlocked("unknown", due);
+    limits.markBlocked("typing", due + 1000);
+    limits.markResumed(due + 2000);
+    show(BUSY, due + 10_000);
+    show(IDLE, due + 60_000);
+    const { usage_limit: limit } = written(limits, due + 60_000);
+    expect(limit).toMatchObject({
+      resumed_at: iso(due + 2000),
+      ended_at: iso(due + 2000),
+      ended_by: "resumed",
+    });
+    expect(limit!.not_resumed.map(({ reason }) => reason)).toEqual([
+      "before-reset",
+      "unknown",
+      "typing",
+    ]);
+  });
+
+  it("writes that the reset time could not be read, and keeps the reason after the user types", () => {
+    const { limits, show, type } = driver();
+    const unreadable = limited("  ⎿  You've hit your weekly limit · resets tomorrow");
+    show(BUSY, HIT - 60_000);
+    show(unreadable, HIT);
+    type();
+    show(unreadable, HIT + 60_000);
+    expect(written(limits, HIT + 60_000).usage_limit).toMatchObject({
+      line: "⎿  You've hit your weekly limit · resets tomorrow",
+      reset_at: null,
+      not_resumed: [{ reason: "reset-unreadable" }],
+      ended_by: "user-input",
+    });
+  });
+
+  it("writes that the reset is more than 24 hours away, also after work continued by hand", () => {
+    const { limits, show } = driver();
+    show(BUSY, HIT - 60_000);
+    show(limited("  ⎿  You've hit your weekly limit · resets Mon 12:00am (Asia/Tokyo)"), HIT);
+    show(BUSY, HIT + 60_000);
+    expect(written(limits, HIT + 60_000).usage_limit).toMatchObject({
+      reset_at: iso(at("2026-12-21T00:00:00")),
+      not_resumed: [{ reason: "reset-beyond-24h" }],
+      resumed_at: null,
+      ended_by: "running",
+    });
+  });
+
+  it("keeps the screen when the words look like a limit but the pattern does not match", () => {
+    const { limits, show } = driver();
+    show(BUSY, HIT - 60_000);
+    const text = "  You've hit your 5-hour limit · resets 3:40pm (Asia/Tokyo)";
+    const screen = screenOf(["● 続けます。", text]).replace("❯ ", "❯ recalled draft");
+    show(screen, HIT);
+    show(screen, HIT + 60_000);
+    const status = written(limits, HIT + 60_000);
+    expect(status.usage_limit).toBeNull();
+    expect(status.unread_limit_screens).toEqual([
+      {
+        first_seen_at: iso(HIT - 2000),
+        last_seen_at: iso(HIT + 60_000),
+        screen: ["● 続けます。", text, RULE, "❯", RULE, FOOTER],
+      },
+    ]);
+  });
+
+  it("bounds the kept screens, and keeps none without the words or with an unsent draft", () => {
+    const { limits, show } = driver();
+    show(IDLE, HIT);
+    const view = { state: "idle", keys: 1, submits: 0, drafting: true } as const;
+    for (let i = 0; i < 3; i += 1) {
+      limits.observe({ ...view, screen: screenOf(["● usage"]) }, HIT + 1000 * i);
+    }
+    expect(limits.record().unread_limit_screens).toEqual([]);
+    for (let i = 0; i < MAX_UNREAD_SCREENS + 3; i += 1) {
+      const lines = Array.from({ length: 20 }, () => "x".repeat(1000));
+      show(screenOf([...lines, `● limit ${i}`]), HIT + 10_000 * (i + 1));
+    }
+    const { unread_limit_screens: kept } = limits.record();
+    expect(kept).toHaveLength(MAX_UNREAD_SCREENS);
+    expect(kept.at(-1)!.screen).toContain(`● limit ${MAX_UNREAD_SCREENS + 2}`);
+    for (const { screen } of kept) {
+      expect(screen).toHaveLength(MAX_SCREEN_LINES);
+      expect(Math.max(...screen.map((line) => line.length))).toBe(MAX_LINE_LENGTH + 1);
+    }
+  });
+
+  it.each<[string, string, Partial<LimitResumeOptions>, string]>([
+    ["the built-in wait", WAITING, {}, "auto-continue"],
+    [
+      "a cancelled wait",
+      screenOf(["● 続けます。", LIMIT, "  ⎿  Automatic continue cancelled"]),
+      {},
+      "cancelled",
+    ],
+    ["a turned-off resume", limited(), { resume: false }, "disabled"],
+    ["the cap", limited(), { maxResumes: 0 }, "max-resumes"],
+  ])("writes the reason for %s", (_name, screen, options, reason) => {
+    const { limits, show } = driver(options);
+    show(BUSY, HIT - 60_000);
+    show(screen, HIT);
+    expect(limits.record().usage_limit?.not_resumed).toMatchObject([{ reason }]);
+  });
+
+  it("writes an old notice of a resumed conversation and a menu that hides the prompt", () => {
+    const old = driver();
+    old.show(limited(), HIT);
+    expect(old.limits.record().usage_limit?.not_resumed).toMatchObject([{ reason: "old-notice" }]);
+
+    const menu = driver();
+    menu.show(BUSY, HIT - 60_000);
+    menu.show(limited(), HIT);
+    menu.keep(MENU, HIT + 20_000, RESET + MARGIN);
+    expect(menu.limits.record().usage_limit?.not_resumed.at(-1)?.reason).toBe("prompt-hidden");
   });
 });
 

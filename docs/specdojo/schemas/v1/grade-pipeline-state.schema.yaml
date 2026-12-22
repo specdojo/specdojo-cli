@@ -32,6 +32,10 @@ properties:
   document:
     type: string
     pattern: "^(?!/).+\\.(md|ya?ml)$"
+  document_id:
+    type: string
+    minLength: 1
+    description: "Document id. Finds the state left at the previous path after the document moved."
   content_hash:
     type: string
     pattern: "^[a-f0-9]{64}$"

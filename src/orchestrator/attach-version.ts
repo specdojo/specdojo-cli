@@ -4,7 +4,12 @@ import { dirname, extname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export type AttachVersion = { version: string; fingerprint: string; modulePath: string };
-export type AttachVersionUpdate = { before: string; after: string; modulePath: string };
+export type AttachVersionUpdate = {
+  before: string;
+  after: string;
+  modulePath: string;
+  fingerprint: string;
+};
 
 export function readAttachVersion(packagePath: string, extension = ".js"): AttachVersion {
   const path = realpathSync(packagePath);
@@ -40,18 +45,21 @@ export function createAttachVersionProbe(
   const ownPackage =
     options.packagePath ?? fileURLToPath(new URL("../../package.json", import.meta.url));
   const extension = options.extension ?? extname(fileURLToPath(import.meta.url));
-  const baseline = readAttachVersion(ownPackage, extension);
+  let baseline = readAttachVersion(ownPackage, extension);
   return () => {
     try {
       // 起動元の同じパッケージだけを読む。cwd の依存や PATH の別 install は対象外。
       const current = readAttachVersion(ownPackage, extension);
-      return current.fingerprint === baseline.fingerprint
-        ? undefined
-        : {
-            before: baseline.version,
-            after: current.version,
-            modulePath: current.modulePath,
-          };
+      if (current.fingerprint === baseline.fingerprint) return undefined;
+      const update = {
+        before: baseline.version,
+        after: current.version,
+        modulePath: current.modulePath,
+        fingerprint: current.fingerprint,
+      };
+      // 子の差し替えを待つ間にも、同じビルドを繰り返し返さない。
+      baseline = current;
+      return update;
     } catch {
       // install/build の途中では、完成するまで古い監視を続ける。
       return undefined;

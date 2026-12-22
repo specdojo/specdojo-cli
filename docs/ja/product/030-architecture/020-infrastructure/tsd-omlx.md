@@ -10,7 +10,9 @@ specdojo:
 
 # oMLX 技術スタック定義
 
-SpecDojo では、ローカル LLM の実行基盤として、Ollama（[[tsd-ollama]]）に加えて oMLX を技術スタックの一部として定義する。oMLX は Apple Silicon 向けの MLX 推論サーバで、1 つのモデルを continuous batching で複数のリクエストに共有させられる。devcontainer 内の複数の opencode agent から同じモデルを並列に使う用途に向く。なお、oMLX の使用は必須ではない。
+oMLX は Apple Silicon 向けの MLX 推論サーバで、1 つのモデルを continuous batching で複数のリクエストに共有させられる。devcontainer 内の複数の opencode agent から同じモデルを並列に使う用途に向く。
+
+SpecDojo のローカル LLM の基盤は Ollama（[[tsd-ollama]]）であり、oMLX は試行のためだけに構成を残す。2026-10-18 の決定（[[prj-0001:pjr-0zas-local-llm-consolidation]]）で、oMLX のモデルを使う member は名簿で無効にした。本書は、試行を再現するとき、または再び評価するときに使う。
 
 ## 1. oMLX実行環境
 
@@ -19,6 +21,9 @@ oMLX は Mac ホスト側で実行し、opencode は devcontainer 内で実行�
 - Apple Silicon Mac（M3 Max / 64GB Unified Memory）
 - macOS 15 以降
 - 最初の目標は、2 つの opencode agent の並列実行とする
+- ディスクの空きは、2 つのモデルの約 42GB と SSD cache の上限 50GB を見込む
+
+Intel Mac、Linux、Windows での実行は対象外とする。
 
 構成の基本は、Ornith または Qwen3.6 のいずれか 1 つだけをロードし、oMLX の continuous batching で 2 つのリクエストを並列に処理することである。同じモデルを 2 つ別々にロードせず、モデルを比較するときも同時にはロードしない。
 
@@ -38,11 +43,13 @@ opencode からの接続設定は [[tsd-omlx-opencode]] で定義する。
 
 ## 2. モデルの選定
 
-| 用途                         | 採用モデル                              | 補足                                                          |
-| ---------------------------- | --------------------------------------- | ------------------------------------------------------------- |
-| 並列の agent 作業            | `mlx-works/Ornith-1.5-35B-A3B-oQ4e-mtp` | 約 35B total / 約 3B active の MoE。oQ4e mixed-precision 4bit |
-| agentic coding の比較運用    | `mlx-community/Qwen3.6-35B-A3B-4bit`    | 約 35B total / 約 3B active の MoE。MLX 4bit、約 20.4GB       |
-| 最終判断・難しい設計レビュー | Claude Code / Codex                     | ローカル LLM の結果を必要に応じて補完する                     |
+| 用途                      | 試行するモデル                          | 補足                                                          |
+| ------------------------- | --------------------------------------- | ------------------------------------------------------------- |
+| 並列の agent 作業         | `mlx-works/Ornith-1.5-35B-A3B-oQ4e-mtp` | 約 35B total / 約 3B active の MoE。oQ4e mixed-precision 4bit |
+| agentic coding の比較運用 | `mlx-community/Qwen3.6-35B-A3B-4bit`    | 約 35B total / 約 3B active の MoE。MLX 4bit、約 20.4GB       |
+| 難しい設計レビュー        | Claude Code / Codex                     | ローカル LLM の結果を必要に応じて補完する                     |
+
+どのモデルの出力も判断の材料であり、採否と承認は人が行う。計測の結果、どちらのモデルも grade の判定には使わない（[[prj-0001:pjr-vqb5-agent-grade-comparison]]）。
 
 `mlx-works/Ornith-1.5-35B-A3B-oQ4e-mtp` を選ぶ理由は次のとおり。
 
@@ -57,12 +64,18 @@ opencode からの接続設定は [[tsd-omlx-opencode]] で定義する。
 
 oMLX は macOS アプリ版を使う。Apple Silicon 向けのネイティブカーネルを同梱し、自動アップデートと Admin UI に対応しているためである。サーバーの起動・停止・監視はメニューバーから、設定は Admin UI から行う。
 
-GitHub Releases から最新の macOS アプリを取得して Applications へインストールし、初回起動時の Welcome screen に従って次を実施する。
+`jundot/omlx` の GitHub Releases から最新の macOS アプリを取得して Applications へインストールし、初回起動時の Welcome screen に従って次を実施する。
 
 1. モデルの保存先に `~/.omlx/models` を指定する。
 2. アプリが管理するサーバーを起動する。
 3. `mlx-works/Ornith-1.5-35B-A3B-oQ4e-mtp` を検索し、ダウンロードする。
 4. `mlx-community/Qwen3.6-35B-A3B-4bit` を検索し、比較用モデルとしてダウンロードする。
+
+自動アップデートで版が変わるため、本書は版を固定しない。更新するときは次の順で行う。
+
+1. oMLX の版とモデルのリビジョンを控え、`~/.omlx/settings.json` をリポジトリの外へ退避する。このファイルは API key を含むため、所有者だけが読める権限を保つ。
+2. 更新後に「devcontainerからの接続」の確認と、「モデル設定」の値が残っていることの確認をやり直す。
+3. 確認に失敗したら、控えた版を GitHub Releases から入れ直し、退避した設定を戻す。この切り戻しは実機で確かめていない。
 
 初回設定後は oMLX がメニューバーに常駐する。メニューバーの oMLX アイコンを開き、サーバーが起動していることを確認する。
 
@@ -87,7 +100,7 @@ Admin UI で保存した設定は、API key を含めて `~/.omlx/settings.json`
 
 ### 4.1. 待ち受けとAPI key
 
-devcontainer からは Mac ホストの `localhost` を直接参照できないため、oMLX を `0.0.0.0:8000` で待ち受けさせる。ネットワークに bind するため、必ず長いランダムな API key を設定する。
+devcontainer からは Mac ホストの `localhost` を直接参照できないため、oMLX を `0.0.0.0:8000` で待ち受けさせる。この設定では、同じ LAN や tailnet の他の機器からも暗号化しない HTTP で到達できる。必ず長いランダムな API key を設定し、信頼できないネットワークにつなぐときはサーバーを止めるか、macOS のファイアウォールで oMLX への受信を拒否する。
 
 Admin UI のサーバー全体の設定に次の値を入れる。
 
@@ -128,6 +141,8 @@ Idle Timeout:                        None
 | Idle Timeout                       | モデルをロードしたままにし、初回のロード待ちをなくす。oMLX を使わない時間が長く、メモリを解放したい場合は 30～60 分にする                     |
 
 Hot Cache が Memory guard の上限に含まれるかは公開情報で確認できないため、設定後は Admin UI の Peak memory と Activity Monitor の Memory Pressure で確認する。
+
+Qwen3.6 では、grade の計測中（2026-10-06〜07）に Memory guard が prefill を繰り返し拒否し、oMLX を再起動しても数回で再発した。拒否時の見積もりは使用中の 19.5〜20.5GB に KV と計算領域の 27〜32GB を足した値で、実際の上限は 41.8〜44.7GB の間で変動した。Ornith では起きていない。出力の上限が大きいことが関係する可能性があるが、原因は確かめていない。
 
 ### 4.3. キャッシュ設定
 
@@ -301,7 +316,7 @@ unset OMLX_API_KEY
 
 2 つの opencode agent を同時に動かす場合の設定値は、`サーバー設定` と `モデル設定` に従う。
 
-2 並列にしても、各 agent が単独時と同じ速度で動くわけではない。continuous batching により総スループットは増えるが、各リクエストのレイテンシは少し増える。単独時を 1.0 とすると、2 並列の総スループットは概ね 1.4～1.7 倍を期待できる。1 つの agent を最速で終わらせるなら単独のほうが速いが、2 件の作業を同時に終わらせる総時間は並列のほうが有利であり、SpecDojo のバックグラウンドの agent 用途と相性がよい。
+2 並列にしても、各 agent が単独時と同じ速度で動くわけではない。continuous batching により総スループットは増えるが、各リクエストのレイテンシは少し増える。単独時を 1.0 とすると、2 並列の総スループットは概ね 1.4～1.7 倍と見込むが、これは仮定であり、実測していない。1 つの agent を最速で終わらせるなら単独のほうが速いが、2 件の作業を同時に終わらせる総時間は並列のほうが有利であり、SpecDojo のバックグラウンドの agent 用途と相性がよい。
 
 3 並列・4 並列も技術的には可能である。M3 Max 64GB での実作業では、次の目安とする。
 
@@ -342,7 +357,7 @@ Ornith-1.5 と Qwen3.6 の KV cache は、`config.json` にある次の値から
 | 128K × 2 リクエスト         | 約 5.4 GB | Qwen3.6 の context で 2 リクエスト分           |
 | Qwen3.6: モデル本体との合計 | 約 26 GB  | 約 20.4 GB のモデル本体 + 128K × 2 の KV cache |
 
-この概算の対象は通常の attention 10 層の KV cache である。残りの linear attention の状態は context の長さによらず一定である。値は fp16 を仮定した概算で、oMLX 内部のバッファや一時領域などのオーバーヘッドは含まない。そのため、運用時は計算値だけでなく Admin UI の Peak memory も確認する。
+この概算の対象は通常の attention 10 層の KV cache である。残りの linear attention の状態は context の長さによらず一定である。値は fp16 を仮定した概算で、oMLX 内部のバッファや一時領域などのオーバーヘッドは含まない。Memory guard は prefill の一時領域も含めて見積もるため、この概算に余裕があっても拒否されうる（「サーバー設定」の Qwen3.6 の例）。運用時は Admin UI の Peak memory も確認する。
 
 監視は次で行う。
 
@@ -359,15 +374,17 @@ swap が継続的に大きく増える場合は、次の順で調整する。
 
 ## 8. 段階的な最適化
 
+再び評価するときの順序を示す。採否を分ける閾値（速度の改善率、tool call の失敗率、許容する swap など）と計測の回数は決めていない。評価を始めるときに登録簿の項目で決め、結果と採否も同じ項目に残す。
+
 ### 8.1. フェーズ1：安定性の基準
 
-最初の数日は、`M3 Max 64GB向けの初期設定` の値（Ornith は context 64K / thinking OFF、Qwen3.6 は context 128K / thinking ON、2 並列、Lightning MTP と TurboQuant KV は OFF）のまま固定する。
+最初の数日は、`M3 Max 64GB向けの初期設定` の値のまま固定する。
 
-この状態で、Ollama の Qwen3.8（[[tsd-ollama]]）と同じ実タスクを比べる。成功・失敗、総処理時間、tool call の失敗回数、テストの再実行回数、修正漏れ、不要な変更、最終的な diff の品質を記録する。tokens/sec だけで判断しない。比較の方法は [[tsd-omlx-opencode]] で定義する。
+この状態で、Ollama の Qwen3.8（[[tsd-ollama]]）と同じ実タスクを比べる。比較の方法と記録する項目は [[tsd-omlx-opencode]] の「Qwen3.8との比較」で定義する。
 
 ### 8.2. フェーズ2：Lightning MTP
 
-安定性を確認できたら、Lightning MTP を ON にして同じタスクを再実行する。生成速度、tool call の精度、重複生成、reasoning の破綻、JSON や tool の引数の破損、テストの成功率を確認し、品質が落ちなければ ON を採用する。問題が出れば OFF に戻す。
+安定性を確認できたら、Lightning MTP を ON にして同じタスクを再実行する。フェーズ1の項目に加えて重複生成、reasoning の破綻、JSON や tool の引数の破損を確認し、品質が落ちなければ ON を採用する。問題が出れば OFF に戻す。
 
 ### 8.3. フェーズ3：context の拡張
 
@@ -377,9 +394,20 @@ Ornith の 64K × 2 の KV cache は約 2.7GB、Qwen3.6 の 128K × 2 でも約 
 
 ### 8.4. TurboQuant KV Cache
 
-Ornith の 64K × 2（約 2.7GB）、Qwen3.6 の 128K × 2（約 5.4GB）の KV cache はいずれも Memory guard に収まるため OFF のままとする。3 並列以上または context をさらに増やし、実測した Peak memory や memory pressure に余裕がない場合に試す。試す場合は 6-bit から始める。4-bit はメモリの節約効果が大きいが、coding や tool calling の用途では品質を確認してから採用する。
+Ornith の 64K × 2（約 2.7GB）、Qwen3.6 の 128K × 2（約 5.4GB）の KV cache は、概算ではいずれも Memory guard に収まるため OFF のままとする。3 並列以上または context をさらに増やし、実測した Peak memory や memory pressure に余裕がない場合に試す。試す場合は 6-bit から始める。4-bit はメモリの節約効果が大きいが、coding や tool calling の用途では品質を確認してから採用する。
 
-## 9. 参照
+## 9. 確認状況
+
+| 対象                                           | 状況                                                                  |
+| ---------------------------------------------- | --------------------------------------------------------------------- |
+| 導入、API key、devcontainer からの接続、alias  | Host Mac（M3 Max / 64GB）で確認済み。2026-10 の計測はこの構成で行った |
+| リクエストの thinking の指定が Admin UI に優先 | 2026-10-04 に確認済み                                                 |
+| Qwen3.6 の安定した利用                         | 未達。Memory guard の拒否が解消していない                             |
+| 2 並列の動作とスループット                     | 記録がない                                                            |
+| Lightning MTP、context の拡張、TurboQuant KV   | 未実施                                                                |
+| 確認した時の oMLX の版とモデルのリビジョン     | 記録していない。次に確かめるときに控える                              |
+
+## 10. 参照
 
 - <https://github.com/jundot/omlx>
 - <https://github.com/TomLeeLive/jundot-omlx>

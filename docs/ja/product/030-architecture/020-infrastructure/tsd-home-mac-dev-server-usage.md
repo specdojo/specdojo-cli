@@ -13,17 +13,23 @@ specdojo:
     - sysd-claude-agent-settings
     - sysd-codex-agent-settings
     - sysd-github-copilot-agent-settings
+    - sysd-antigravity-agent-settings
 ---
 
 # 自宅 MacBook Pro 開発サーバ運用ガイド
 
-[[tsd-home-mac-dev-server|自宅 MacBook Pro 開発サーバ技術スタック定義]] で構築した接続基盤を使い、devcontainer 内で tmux、SpecDojo、agent CLI を運用するための手順を定義する。
+[[tsd-home-mac-dev-server|自宅 MacBook Pro 開発サーバ技術スタック定義]] で構築した接続基盤を使い、devcontainer 内で tmux、SpecDojo、agent CLI を運用するための手順を定義する。長時間の処理を devcontainer 内の tmux に置くのは、SSH や VS Code の切断で処理を失わず、どの端末からも同じ作業へ戻るためである。
 
 ## 1. 前提と責務
 
-本書は日常の接続、切断復帰、長時間実行、SpecDojo agent 実行を対象とする。Tailscale、Remote Login、SSH、VS Code Remote SSH、devcontainer の初期設定は、先に [[tsd-home-mac-dev-server|自宅 MacBook Pro 開発サーバ技術スタック定義]] の 4.1〜4.10 を完了する。
+本書は日常の接続、切断復帰、長時間実行、SpecDojo agent 実行を対象とする。Tailscale、Remote Login、SSH、VS Code Remote SSH、devcontainer の初期設定は、先に [[tsd-home-mac-dev-server|自宅 MacBook Pro 開発サーバ技術スタック定義]] の「セットアップ」を完了する。採用技術・版・ライセンスの確認先とテスト・CI の正本は [[tsd-index]] に従い、本書では再掲しない。
 
-開発コマンド、build、test、SpecDojo、agent CLI は devcontainer 内で実行する。Host Mac 側の tmux は Docker Desktop、Tailscale、Ollama の運用確認だけに使い、SpecDojo の編集・実行は devcontainer 内 tmux に寄せる。
+| 場所         | tmux session | 使い道                                                                                    |
+| ------------ | ------------ | ----------------------------------------------------------------------------------------- |
+| devcontainer | `specdojo`   | 編集、build、test、SpecDojo、agent CLI。長時間の処理も必ずここで動かす                    |
+| Host Mac     | `host-mac`   | Docker Desktop、Tailscale、Ollama の状態の確認だけ。SpecDojo の編集・test・実行は行わない |
+
+本書では、開発サーバにする自宅の MacBook Pro を「Host Mac」、手元で操作する端末を「接続元端末」と呼ぶ。
 
 ## 2. 接続と再接続
 
@@ -41,21 +47,15 @@ Claude Code、Codex、GitHub Copilot CLI の会話履歴はそれぞれの CLI �
 
 ## 3. tmux
 
-tmux の導入、`.tmux.conf`、接続先 Mac の helper、SSH alias は、[[tsd-home-mac-dev-server|初期設定文書]] の 4.11 で設定する。日常の SpecDojo 作業は devcontainer 内の tmux を標準とし、Host Mac 側 tmux は Docker Desktop、Tailscale、Ollama の状態確認用途に留める。
+tmux の導入、`.tmux.conf`、Host Mac の helper、SSH alias は、[[tsd-home-mac-dev-server|初期設定文書]] の「tmux の導入と初期設定」で設定する。
 
-標準セッション名は `specdojo` とする。
+devcontainer の terminal で、標準の session を作成または attach する。
 
 ```bash
 tmux new-session -A -s specdojo
 ```
 
-`-s specdojo` は session 名を `specdojo` に指定する。`-A` は同名の session があれば attach し、なければ新規作成する。そのため、再接続時も同じコマンドを使える。
-
-既存セッションへ戻る。
-
-```bash
-tmux attach -t specdojo
-```
+`-A` は同名の session があれば attach し、なければ新規作成する。そのため、再接続時も同じコマンドを使える。
 
 セッション一覧を見る。
 
@@ -63,27 +63,17 @@ tmux attach -t specdojo
 tmux ls
 ```
 
-`specdojo exec run --loop` は tmux 内で実行する。
+`specdojo exec run --auto --loop` は、この session の中で実行する。
 
 ```bash
-tmux new -s specdojo-exec
 specdojo exec run --auto --loop --parallel 3
 ```
 
-VS Code terminal から tmux を使う場合は、VS Code の terminal が閉じても tmux session は残る。Remote SSH の再接続後、devcontainer terminal で `tmux attach -t specdojo` を実行して作業へ戻る。
-
-Windows Terminal または別の Mac の terminal から Host Mac 側 tmux に接続する場合は、まず Host Mac へ SSH 接続してから `host-mac` session を作成または再接続する。
-
-```bash
-ssh -t home-mbp
-tmux new-session -A -s host-mac
-```
-
-切断後も session は Host Mac 上に残る。再接続時も同じ2行を実行する。`home-mbp-tmux` は初期設定文書の 4.11.2 で設定する devcontainer 内 tmux 専用の alias であり、Host Mac 側 tmux には使用しない。
+`home-mbp-tmux` は devcontainer 内の tmux 専用の alias であり、Host Mac 側の `host-mac` には使わない。`host-mac` への接続は「リモートからローカルの tmux に接続し、その後 devcontainer 内 tmux に接続する」に示す。
 
 ## 4. tmux の利用ユースケース
 
-以下では「ローカル」を接続先の Home MacBook Pro を直接操作する状態、「リモート」を Tailscale 経由で別の端末から接続する状態として区別する。いずれの場合も作業対象の tmux は devcontainer 内の `specdojo` session とし、Host Mac 側の `host-mac` session と混同しない。
+以下では「ローカル」を Host Mac を直接操作する状態、「リモート」を Tailscale 経由で接続元端末から接続する状態として区別する。
 
 tmux を detach するときは、session 内で `Ctrl-b`、続けて `d` を入力する。SSH や VS Code の terminal をそのまま閉じても session は残るが、長時間実行を意図して離席する前には明示的に detach する。複数の端末から同じ session に同時 attach することもできるが、同じ shell と pane を共有するため、通常は先の端末で detach してから引き継ぐ。
 
@@ -91,7 +81,7 @@ tmux を detach するときは、session 内で `Ctrl-b`、続けて `d` を入
 
 外出先などのリモート端末から長時間の build、test、`specdojo exec run` を開始し、ネットワーク切断や端末の移動後に同じ作業へ戻るケースである。
 
-1. 接続元端末を Tailscale に接続し、devcontainer 内 tmux 専用 alias で Home MacBook Pro へ入る。
+1. 接続元端末を Tailscale に接続し、devcontainer 内 tmux 専用 alias で Host Mac へ入る。
 
    ```bash
    ssh home-mbp-tmux
@@ -103,7 +93,7 @@ tmux を detach するときは、session 内で `Ctrl-b`、続けて `d` を入
    ssh -t home-mbp ~/bin/specdojo-tmux
    ```
 
-2. 初回は helper が devcontainer を起動し、container 内で `tmux new-session -A -s specdojo` を実行する。既存 session がある場合はそのまま attach されるため、必要なコマンドを開始または状態を確認する。
+2. helper は、停止中の devcontainer があれば起動し、なければ作成して、container 内で `tmux new-session -A -s specdojo` を実行する。既存 session がある場合はそのまま attach されるため、必要なコマンドを開始または状態を確認する。
 
    ```bash
    specdojo exec run --auto --loop --parallel 3
@@ -114,9 +104,9 @@ tmux を detach するときは、session 内で `Ctrl-b`、続けて `d` を入
 
 ### 4.2. ローカルで devcontainer の tmux に接続し、その後リモートから再接続する
 
-Home MacBook Pro の前で作業を開始し、外出後に別端末から同じ session を引き継ぐケースである。ローカルで VS Code を使う場合も、リポジトリを devcontainer として開き、Host Mac の terminal ではなく devcontainer terminal で tmux を起動する。
+Host Mac の前で作業を開始し、外出後に別端末から同じ session を引き継ぐケースである。
 
-1. Home MacBook Pro 上で VS Code から対象リポジトリを開き、`Dev Containers: Reopen in Container` を実行する。
+1. Host Mac 上で VS Code から対象リポジトリを開き、`Dev Containers: Reopen in Container` を実行する。
 2. VS Code の devcontainer terminal で session を作成または attach する。
 
    ```bash
@@ -124,8 +114,8 @@ Home MacBook Pro の前で作業を開始し、外出後に別端末から同じ
    ```
 
 3. build、test、agent 実行などを開始する。リモートへ引き継ぐ前に `Ctrl-b`、`d` で session を detach する。devcontainer の再作成や Docker Desktop の再起動をしない限り、session は残る。
-4. リモート端末を Tailscale に接続し、`ssh home-mbp-tmux` を実行する。初期設定文書の 4.11.1 の helper が同じ devcontainer を見つけ、既存の `specdojo` session に attach する。
-5. リモート側で作業を終えたら、同様に detach する。Home MacBook Pro に戻った後は、devcontainer terminal で `tmux new-session -A -s specdojo` を実行すれば再び同じ session に戻れる。
+4. リモート端末を Tailscale に接続し、`ssh home-mbp-tmux` を実行する。helper が同じ devcontainer を見つけ、既存の `specdojo` session に attach する。
+5. リモート側で作業を終えたら、同様に detach する。Host Mac に戻った後は、devcontainer terminal で `tmux new-session -A -s specdojo` を実行すれば再び同じ session に戻れる。
 
 ### 4.3. リモートからローカルの tmux に接続し、その後 devcontainer 内 tmux に接続する
 
@@ -138,7 +128,7 @@ Docker Desktop、Tailscale、Ollama など Host Mac 側の状態を調べてか�
    tmux new-session -A -s host-mac
    ```
 
-2. `host-mac` session で Docker Desktop や Tailscale の状態を確認する。ここでは SpecDojo の編集・test・agent 実行は開始しない。
+2. `host-mac` session で Docker Desktop や Tailscale の状態を確認する。
 
    ```bash
    docker info
@@ -151,8 +141,8 @@ Docker Desktop、Tailscale、Ollama など Host Mac 側の状態を調べてか�
    ~/bin/specdojo-tmux
    ```
 
-4. helper は devcontainer を起動済みならその container を使い、停止中なら起動してから `specdojo` session に attach する。以後の編集、test、`specdojo exec run` はこの devcontainer 内 session で行う。これは Host Mac 側の `host-mac` tmux の pane 内に devcontainer 側の `specdojo` tmux を attach する二段構成になる。
-5. devcontainer 側の作業を離れるときは、まず内側の `specdojo` session で `Ctrl-b`、`d` を入力して `host-mac` の shell へ戻る。続けて外側の `host-mac` session でも `Ctrl-b`、`d` を入力して detach し、SSH を終了する。SSH が不意に切れた場合も両方の session は残る。
+4. helper は devcontainer を起動済みならその container を使い、停止中なら起動してから `specdojo` session に attach する。これは Host Mac 側の `host-mac` tmux の pane 内に devcontainer 側の `specdojo` tmux を attach する二段構成になる。
+5. devcontainer 側の作業を離れるときは、`Ctrl-b` を 2 回続けて入力してから `d` を入力し、内側の `specdojo` session を detach して `host-mac` の shell へ戻る。1 回目の `Ctrl-b` は外側の tmux が受け取り、2 回目で内側へ渡るためである。続けて `Ctrl-b`、`d` で外側の `host-mac` session を detach し、SSH を終了する。SSH が不意に切れた場合も両方の session は残る。
 
 Host Mac 上の `host-mac` と devcontainer 内の `specdojo` は実行場所もファイルシステムも異なる。`host-mac` に attach したまま `tmux attach -t specdojo` を実行しても devcontainer 側の session には到達できないため、必ず `~/bin/specdojo-tmux` を経由する。
 
@@ -160,20 +150,18 @@ Host Mac 上の `host-mac` と devcontainer 内の `specdojo` は実行場所も
 
 `.devcontainer/devcontainer.json` は、開発サーバの固定ポートを `appPort` で公開している。
 
-| ポート | 用途                                                | 起動例                                                                       |
-| ------ | --------------------------------------------------- | ---------------------------------------------------------------------------- |
-| 5173   | VitePress（本リポジトリの文書）                     | `npm run docs:dev`                                                           |
-| 5174   | VitePress（別 checkout の文書を並べて見る場合など） | `npm --prefix packages/docs-site run docs:dev -- --host 0.0.0.0 --port 5174` |
-| 5175   | VitePress（予備）                                   | 5174 と同じ形で `--port 5175` を指定する                                     |
-| 4321   | Astro（`specdojo-lp` のランディングページ）         | `../specdojo-lp` で `npm run dev -- --host`                                  |
+| ポート | 用途                                        | 起動例                                      |
+| ------ | ------------------------------------------- | ------------------------------------------- |
+| 5173   | VitePress（文書サイト）                     | `../specdojo-cli` で `npm run docs:dev`     |
+| 4321   | Astro（`specdojo-lp` のランディングページ） | `../specdojo-lp` で `npm run dev -- --host` |
 
-`appPort` は Docker レベルでコンテナ起動時に固定的にポートを公開するため、コマンドを起動した terminal の種類（devcontainer 内 tmux か VS Code 統合 terminal か）に依存しない。初回適用時または設定変更後は VS Code で Dev Container を rebuild する。
+`appPort` は Docker レベルでコンテナ起動時に固定的にポートを公開するため、コマンドを起動した terminal の種類（devcontainer 内 tmux か VS Code 統合 terminal か）に依存しない。初回適用時または設定変更後は VS Code で Dev Container を rebuild する。rebuild すると devcontainer 内の tmux session と実行中の処理は失われるため、先に処理の終了を確認する。
 
 devcontainer 内の tmux session で開発サーバを起動する。
 
 ```bash
 tmux new-session -A -s specdojo
-npm run docs:dev
+npm --prefix ../specdojo-cli run docs:dev
 ```
 
 `docs:dev` は `0.0.0.0:5173` で待ち受ける。
@@ -184,9 +172,9 @@ Host Mac 自身のブラウザからは、そのまま次で確認できる。
 http://localhost:5173
 ```
 
-接続元端末（Windows / 別 Mac）から使う場合は、VS Code の Ports パネルによる自動転送（`forwardPorts`）ではなく、4.8.6 の Ollama API と同様に SSH local forwarding を使う。Remote SSH 越しに Dev Container を開くネスト構成では、VS Code 主導のポート転送は接続元 VS Code の起動有無に転送が依存し、複数クライアントから同じ devcontainer へ接続すると母艦側セッションが再接続される問題があるため使用しない。
+接続元端末（Windows / 別 Mac）から使う場合は、VS Code の Ports パネルによる自動転送（`forwardPorts`）ではなく、SSH local forwarding を使う。Remote SSH 越しに Dev Container を開くネスト構成では、VS Code 主導のポート転送は接続元 VS Code の起動有無に転送が依存し、複数クライアントから同じ devcontainer へ接続すると Host Mac 側のセッションが再接続される問題があるため使用しない。
 
-`LocalForward` はその設定を持つ SSH 接続自体にだけ有効なため、tmux から `docs:dev` を使う運用では、通常のログイン接続 `Host home-mbp` ではなく、4.11.2 の tmux 接続用エイリアス（`Host home-mbp-tmux`）へ追加する。
+`LocalForward` はその設定を持つ SSH 接続自体にだけ有効なため、tmux から `docs:dev` を使う運用では、通常のログイン接続 `Host home-mbp` ではなく、[[tsd-home-mac-dev-server|初期設定文書]] で作る tmux 接続用エイリアス（`Host home-mbp-tmux`）へ追加する。
 
 ```ssh-config
 Host home-mbp-tmux
@@ -196,8 +184,6 @@ Host home-mbp-tmux
   RequestTTY force
   RemoteCommand ~/bin/specdojo-tmux
   LocalForward 5173 127.0.0.1:5173
-  LocalForward 5174 127.0.0.1:5174
-  LocalForward 5175 127.0.0.1:5175
   LocalForward 4321 127.0.0.1:4321
 ```
 
@@ -213,10 +199,9 @@ SSH local forwarding は VS Code の起動と独立して機能するため、�
 
 ## 5. SpecDojo agent 実行
 
-SpecDojo の agent 実行は、必ず devcontainer 内の terminal から行う。外部端末の shell や Host Mac の通常 shell と混在させない。長時間実行は devcontainer 内の tmux session で開始する。
+devcontainer 内の `specdojo` session で開始する。`--loop` を付けなければ、今動かせるタスクを処理して終わる。
 
 ```bash
-tmux new-session -A -s specdojo
 specdojo exec run --auto --parallel 3
 ```
 
@@ -227,23 +212,34 @@ agent の責務分担、`.specdojo/agent-members.yaml`、実行コマンド、�
 - [[sysd-claude-agent-settings|Claude Code エージェント設定]]
 - [[sysd-codex-agent-settings|Codex エージェント設定]]
 - [[sysd-github-copilot-agent-settings|GitHub Copilot エージェント設定]]
+- [[sysd-antigravity-agent-settings|Antigravity エージェント設定]]
 - [[tsd-ollama|Ollama 構成]]
 
-## 6. 運用時のトラブルシュート
+## 6. 動作確認
 
-### 6.1. tmux helper による devcontainer 起動に失敗する
+初期設定の後と、Host Mac・devcontainer・接続元端末の構成を変えた後に、上から順に確かめる。前の行が期待結果にならないときは次へ進まない。
 
-`ssh home-mbp-tmux` による自動起動が失敗する場合は、接続先 Mac で `devcontainer --version` と `docker info` を確認する。どちらかが失敗する場合は、それぞれ Dev Container CLI の導入または Docker Desktop の起動を先に行う。
+| 確認対象            | 実行場所と操作                                                                                                               | 期待結果                                                                 | 違う場合の確認先                                 |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------ |
+| helper での接続     | 接続元端末で `ssh home-mbp-tmux`                                                                                             | devcontainer 内の `specdojo` session に入る                              | tmux helper による devcontainer 起動に失敗する   |
+| 切断後の処理の継続  | session で `for i in $(seq 60); do date; sleep 5; done` を始めて SSH の terminal を閉じ、1 分後に `ssh home-mbp-tmux` を実行 | 同じ session に戻り、切断中の時刻も途切れずに出ている                    | tmux session に戻れない                          |
+| 文書サイトへの到達  | session で `docs:dev` を起動し、接続元端末のブラウザで `http://localhost:5173` を開く                                        | 文書サイトが表示される                                                   | tmux で VitePress 開発サーバを継続実行する       |
+| agent CLI の認証    | session で、使う agent CLI を起動する                                                                                        | ログインを求められない                                                   | agent CLI の認証が毎回消える                     |
+| SpecDojo の実行準備 | session で `specdojo exec run --project <project-id> --auto --dry-run`                                                       | エラーなく終わり、動かせるタスクがあれば対象が表示される（実行はしない） | [[sysd-agent-settings]] の割り当てと起動コマンド |
 
-通常 terminal では `devcontainer --version` が成功するのに helper では `Dev Container CLI is not installed` と表示される場合は、接続元から次を実行して非対話 SSH の `PATH` を確認する。
+「違う場合の確認先」は、リンクを除き本書の節の名前である。この表の通しの確認は、実施した環境と日付の記録がない。
 
-```bash
-ssh home-mbp 'printf "PATH=%s\\n" "$PATH"; command -v node || true; command -v devcontainer || true'
-```
+## 7. 運用時のトラブルシュート
 
-その後、`~/bin/specdojo-tmux` の `node_bin_dir` を接続先 Mac の通常 terminal で確認した Node.js と Dev Container CLI の共通ディレクトリへ変更する。両者が同じディレクトリにない場合は、使用する Node.js 環境の `npm install -g @devcontainers/cli` を実行し直してから確認する。`devcontainer.json was not found` と表示された場合は、`workspace_dir` をリポジトリの配置先に合わせる。
+### 7.1. tmux helper による devcontainer 起動に失敗する
 
-### 6.2. tmux session に戻れない
+`ssh home-mbp-tmux` による自動起動が失敗する場合は、Host Mac で `devcontainer --version` と `docker info` を確認する。どちらかが失敗する場合は、それぞれ Dev Container CLI の導入または Docker Desktop の起動を先に行う。
+
+通常 terminal では `devcontainer --version` が成功するのに helper からは CLI が見つからない場合は、通常 terminal で `dirname "$(command -v devcontainer)"` を実行し、`~/bin/specdojo-tmux` の `exec` の前に `export SPECDOJO_NODE_BIN="<表示されたディレクトリ>"` を足す。Node.js も同じディレクトリにあることを確認する。
+
+`Workspace directory not found` または `devcontainer.json was not found` と表示された場合は、`workspace_dir` をリポジトリの配置先に合わせる。
+
+### 7.2. tmux session に戻れない
 
 devcontainer を再作成した場合、コンテナ内の tmux session は消える。VS Code の再接続だけであれば session は残るが、container rebuild / recreate / Docker restart では残らない。
 
@@ -259,14 +255,14 @@ session がない場合は新しく作る。
 tmux new -s specdojo
 ```
 
-### 6.3. agent CLI の認証が毎回消える
+### 7.3. agent CLI の認証が毎回消える
 
-設定・認証情報の保存先と named volume の完全な一覧は、[[tsd-home-mac-dev-server|自宅 MacBook Pro 開発サーバ技術スタック定義]] の 4.10.1 を正本とする。`.devcontainer/devcontainer.json` の `mounts` が正本どおりか確認し、対象 volume を削除していないか調べる。OpenCode の API key は `specdojo-opencode-data` に mount した `/home/node/.local/share/opencode/auth.json` に保存される。
+設定・認証情報の保存先と named volume の完全な一覧は、[[tsd-home-mac-dev-server|自宅 MacBook Pro 開発サーバ技術スタック定義]] の「設定と認証情報の保存先」を正本とする。`.devcontainer/devcontainer.json` の `mounts` が正本どおりか確認し、対象 volume を削除していないか調べる。OpenCode の API key は `specdojo-opencode-data` に mount した `/home/node/.local/share/opencode/auth.json` に保存される。
 
 volume が存在するのに認証が消える場合は、CLI が正本と異なる保存先を使っていないか確認する。volume を削除した場合だけ対象 CLI で再ログインし、API key や token はリポジトリへ保存しない。
 
-## 7. 運用上のセキュリティ
+## 8. 運用上のセキュリティ
 
 API key、SSH 秘密鍵、個人の tailnet 名を tmux pane の scrollback やコマンド履歴へ残さない。devcontainer の named volume に保存される CLI 認証状態を秘密情報として扱う。
 
-Copilot CLI の `--allow-all-tools`、Claude Code の bypass 系権限、OpenCode の `--dangerously-skip-permissions`、Codex の `danger-full-access` は通常運用で使わない。agent の `git push`、破壊的削除、秘密情報読み取りは、個別設定の deny 方針と実行 plan の両方で禁止する。ネットワーク公開、SSH、Host Mac の基盤設定に関するセキュリティ方針は、[[tsd-home-mac-dev-server|自宅 MacBook Pro 開発サーバ技術スタック定義]] の 6 章を正本とする。
+Copilot CLI の `--allow-all-tools`、Claude Code の bypass 系権限、OpenCode の `--dangerously-skip-permissions`、Codex の `danger-full-access` は通常運用で使わない。agent の `git push`、破壊的削除、秘密情報読み取りは、個別設定の deny 方針と実行 plan の両方で禁止する。ネットワーク公開、SSH、Host Mac の基盤設定に関するセキュリティ方針は、[[tsd-home-mac-dev-server|自宅 MacBook Pro 開発サーバ技術スタック定義]] の「セキュリティ方針」を正本とする。

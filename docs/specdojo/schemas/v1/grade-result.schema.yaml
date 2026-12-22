@@ -133,6 +133,28 @@ properties:
           minLength: 1
         cause:
           $ref: "finding-cause.schema.yaml"
+  previous_findings:
+    type: object
+    additionalProperties: false
+    required: [shown, restated, dropped]
+    description: >
+      Handling of the findings of the previous grade (PJR-BQXF). Omitted when the previous grade
+      had none to show and in earlier results.
+    properties:
+      shown:
+        type: integer
+        minimum: 0
+        description: "Previous findings shown to the grader; 0 when graded without them."
+      restated:
+        type: integer
+        minimum: 0
+        description: >
+          Findings of this grade with the wording of a shown one, including the dropped ones.
+      dropped:
+        type: integer
+        minimum: 0
+        description: >
+          Restated findings left out because no quote was found in the current document.
   level_corrections:
     type: array
     items:

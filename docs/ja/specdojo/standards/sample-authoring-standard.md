@@ -104,6 +104,7 @@ sample は実在プロジェクトの記録ではありません。記載値は�
 ## 4. 出力フォーマットと命名
 
 - ファイル名は `<prefix>-sample.md` / `<prefix>-sample.yaml` / `<prefix>-sample.json` とし、対応 rulebook の `target_format` に合わせる。
+- 一つの題材で通しの文書を作る sample のファイル名と ID は、[[specdojo:id-and-file-naming-standard|ドキュメントIDおよびファイル命名標準]] の `一つの題材で通しの文書を作るときのID` に従う。
 - `target_format` が未記載の場合は markdown を対象とみなす。
 - [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の `成果物の必須項目` を満たし、`type` は見本にする成果物の type とする。sample であることは `id` とファイル名の `-sample` で表す。
 - Markdown の場合、Frontmatter を先頭に置き、H1 はファイル内で 1 つだけとする。

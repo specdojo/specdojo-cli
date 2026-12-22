@@ -180,7 +180,10 @@ describe("grade results across repositories", () => {
                 {
                   id: "vp-content",
                   level: 2,
-                  findings: [{ severity: "major", message: obsolete }],
+                  // 2 回目の apply では再掲になるため、本文からの引用で根拠を示す。
+                  findings: [
+                    { severity: "major", message: obsolete, line: 3, quote: "Content to grade." },
+                  ],
                 },
               ],
             },

@@ -18,11 +18,7 @@ specdojo:
 
 oMLX は OpenAI 互換の `/v1/*` API を提供する。SpecDojo の opencode 連携では、`opencode.json` の custom provider 方式で OpenAI 互換 API に接続する。Ollama への接続（[[tsd-ollama-opencode]]）と同じ方式であり、両方の provider を併存させられる。
 
-本書の対象は次のとおり。
-
-- opencode から oMLX の Ornith-1.5 35B または Qwen3.6 35B-A3B を利用したい
-- 2 つの opencode agent から同じモデルを並列に使いたい
-- 既存の Claude、Codex、Ollama などの provider を残したまま、oMLX を追加したい
+標準の接続先は Ollama であり、oMLX への接続は試行用とする。`.specdojo/agent-members.yaml` で oMLX のモデルを使う member は、2026-10-18 の決定（[[prj-0001:pjr-0zas-local-llm-consolidation]]）ですべて無効にしている。provider の設定は、試行を再現できるように残す。
 
 ## 2. 前提条件
 
@@ -35,7 +31,7 @@ oMLX は OpenAI 互換の `/v1/*` API を提供する。SpecDojo の opencode �
 
 ## 3. 接続方式
 
-`opencode.json` の custom provider で接続先を明示する。oMLX は API key が必須のため、API key の扱いが Ollama（`apiKey: "not-needed"`）と異なる。
+`opencode.json` の custom provider で接続先を明示する。oMLX は API key ありで動かすため、本物の API key が要る。認証を持たない Ollama の provider が `apiKey` にダミーの値を入れているのとは扱いが異なる（[[tsd-ollama-opencode]] の「設定例」）。
 
 API key は `opencode.json` に直接書かない。opencode の credential store に保存する。
 
@@ -54,7 +50,7 @@ API key は `opencode.json` に直接書かない。opencode の credential stor
 
 ### 4.2. 設定例
 
-プロジェクトの `opencode.json` の `provider` に、次を追加する。既存の設定へ merge する。
+プロジェクトの `opencode.json` の `provider` に、次を追加する。既存の設定へ merge する。値を変えるときは `opencode.json` を正とし、この例と [[tsd-omlx]] の「モデル設定」を合わせる。
 
 ```jsonc
 {
@@ -121,6 +117,8 @@ opencode は `limit.context` から `limit.output` を差し引いた量を入�
 
 モデル全体の値は、`opencode.json` のモデルの `options` に書く。opencode はこれをリクエストの本文へそのまま加える。Ornith は既存の実測に基づいて thinking を無効にする。Qwen3.6 は公式の agent 用推奨に従い thinking と過去ターンの thinking の保持を有効にし、precise coding tasks 向けの値を使う。
 
+Ornith の値は次のとおり。
+
 | 項目                                   | 値      | 方針                                                                                                        |
 | -------------------------------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
 | `chat_template_kwargs.enable_thinking` | `false` | thinking を使わない。2026-10-04 の計測で、thinking ON は約3倍遅く、判定が甘く、検証の通過率も上がらなかった |
@@ -142,18 +140,20 @@ Qwen3.6 固有の値は次のとおり。
 
 Qwen3.6 の `temperature` と `top_p` はモデルの `options` に置く。agent 定義はモデル名ではなく役割ごとに共用するため、モデル固有の値を `.opencode/agents/*.md` へ置かない。
 
-OpenCode agent の `temperature` は役割ごとの frontmatter で指定し、どのモデルでも同じ役割の値を使う。opencode は agent の値をリクエストで送る。
+opencode の agent の `temperature` は役割ごとの frontmatter で指定する。opencode はこの値をリクエストで送る。
 
-| agent role                        | `temperature` | 方針                                                                                                                                                                                                                                                                                                             |
-| --------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `opencode-executor`               | 0.2           | 通常の編集・検証向け                                                                                                                                                                                                                                                                                             |
-| `opencode-expert-executor`        | 0.2           | thinking を伴う複雑な編集・検証向け                                                                                                                                                                                                                                                                              |
-| `opencode-grade-executor`         | 0.3           | grade など厳密な出力形式を求める作業向けに、確率の低い候補を選びにくくする。grade の判定（根拠と finding）は日本語で出力する（PJR-YYDS）。2026-10-04 の計測では英語の方が判定が厳しく中国語の字体が混ざらなかった（検証通過 5/6）が、いまの grade の executor はこのローカルモデルではないため英語の正本をやめた |
-| `opencode-review-executor`        | 0.1           | 多観点 review 向け                                                                                                                                                                                                                                                                                               |
-| `opencode-expert-review-executor` | 0.1           | thinking を伴う多観点 review 向け                                                                                                                                                                                                                                                                                |
-| `opencode-reporter`               | 0.1           | 渡された内容を構造化結果へ写すだけのため、ほぼ決定的にする                                                                                                                                                                                                                                                       |
+| agent role                        | `temperature` | 方針                                                                       |
+| --------------------------------- | ------------- | -------------------------------------------------------------------------- |
+| `opencode-executor`               | 0.2           | 通常の編集・検証向け                                                       |
+| `opencode-expert-executor`        | 0.2           | 複雑な編集・検証向け                                                       |
+| `opencode-grade-executor`         | 0.3           | grade など厳密な出力形式を求める作業向けに、確率の低い候補を選びにくくする |
+| `opencode-review-executor`        | 0.1           | 多観点 review 向け                                                         |
+| `opencode-expert-review-executor` | 0.1           | 複雑な多観点 review 向け                                                   |
+| `opencode-reporter`               | 0.1           | 渡された内容を構造化結果へ写すだけのため、ほぼ決定的にする                 |
 
-opencode の `reasoningEffort` は、oMLX では thinking の切り替えに使われない。thinking を agent ごとに変える場合は、agent の frontmatter に `chat_template_kwargs` を書く。agent の値は `opencode.json` の値より優先される。
+役割の `temperature` が効くのは、モデルの `options` に `temperature` を書いていない Ornith である。Qwen3.6 は両方に値があり、`options` の 0.6 が使われる見込みとする。`@ai-sdk/openai-compatible` が、リクエストの本文で標準の `temperature` の後に `options` の値を重ねるためである（2026-12-22 に公開元のソースで確認）。導入済みの opencode が実際に送る値は確かめていないため、Qwen3.6 を再び評価するときは oMLX に届いた値を先に確かめる。
+
+opencode の `reasoningEffort` は、oMLX では thinking の切り替えに使われない。そのため、`reasoningEffort: high` を持つ expert 用の役割を Ornith で使っても thinking は働かない。thinking を agent ごとに変える場合は、agent の frontmatter に `chat_template_kwargs` を書く。agent の値は `opencode.json` の値より優先される。
 
 ```yaml
 chat_template_kwargs:
@@ -164,15 +164,13 @@ chat_template_kwargs:
 
 ### 4.4. 既定のモデルにする場合
 
-既定のモデルにする場合は、トップレベルに次を追加する。
+現在の既定は Ollama の `ollama-local/qwen3.8:27b-mlx-work-64k` であり、oMLX のモデルは既定にしない。試行では `/models` から選ぶ。既定を替えるには、「Qwen3.8との比較」の結果をもとに登録簿の項目で決定し直したうえで、トップレベルの `model` を次の値に替える。
 
 ```jsonc
 {
   "model": "omlx/ornith-1.5-35b",
 }
 ```
-
-最初は既定のモデルにせず、`/models` から選んで、Ollama の Gemma / Qwen と比べてから決める。
 
 Qwen3.6 を既定にする場合は、`model` を `omlx/qwen3.6-35b-a3b` にする。
 
@@ -186,7 +184,7 @@ oMLX
   Qwen3.6 35B-A3B 4bit
 ```
 
-次に、tool call を伴う短い依頼で動作を確かめる。
+次に、`test` script を持つリポジトリ（`specdojo-cli` など）の worktree で、tool call を伴う短い依頼をして動作を確かめる。
 
 1. ファイルの読み取り: 「このリポジトリの package.json を読んで、npm test で実行されるコマンドだけ答えてください。」
 2. shell の実行: 「npm test を実行してください。失敗した場合は原因だけ報告し、まだファイルは修正しないでください。」
@@ -213,22 +211,15 @@ opencode
 
 ## 7. 使い分け
 
-| 担当                | 向いている作業                                                                                                                                                            |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ornith（oMLX）      | 既存コードの調査、小～中規模の実装、テストの修正、lint の修正、仕様 Markdown とコードの同期、単純なリファクタ、速度を優先する並列タスク                                   |
-| Qwen3.6（oMLX）     | repository-level reasoning、tool call を伴う agentic coding、長めの文脈を使う実装、Ornith との品質比較                                                                    |
-| Claude Code / Codex | 大規模な設計判断、複数の仕様にまたがる高度な整合性の判断、難しい根本原因の解析、大規模なリファクタの最終レビュー、セキュリティに関わる変更、ローカル LLM の結果のレビュー |
+次は、試行で任せる作業の候補である。grade の判定には、Ornith も Qwen3.6 も使わない。
 
-```text
-Claude / Codex
-      │
-      ├─ 難しい設計・レビュー
-      │
-      └─ Orchestrator
-              │
-              ├─ local agent A
-              └─ local agent B
-```
+| 担当                | 向いている作業                                                                                                                                                          |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Ornith（oMLX）      | 既存コードの調査、小～中規模の実装、テストの修正、lint の修正、仕様 Markdown とコードの同期、単純なリファクタ、速度を優先する並列タスク                                 |
+| Qwen3.6（oMLX）     | repository-level reasoning、tool call を伴う agentic coding、長めの文脈を使う実装、Ornith との品質比較                                                                  |
+| Claude Code / Codex | 大規模な設計の検討、複数の仕様にまたがる高度な整合性の確認、難しい根本原因の解析、大規模なリファクタのレビュー、セキュリティに関わる変更、ローカル LLM の結果のレビュー |
+
+どの担当の出力も判断の材料であり、採否と承認は人が行う。
 
 ## 8. Qwen3.8との比較
 
@@ -240,19 +231,21 @@ Claude / Codex
 2. 既存のテストの失敗の原因を調べ、最小の変更で直す。
 3. 3～5 ファイルにまたがる小規模な機能を追加し、テストとドキュメントまで完了する。
 
-比較する項目は、総時間、Prompt / Prefill、Generation、thinking の量、tool call の回数、テストの成功、修正漏れ、不要な変更、人間が修正にかけた時間とする。最も重視する指標は、人間が最終的に作業を完了するまでの総時間である。
+比較する項目は、総時間、Prompt / Prefill、Generation、thinking の量、tool call の回数と失敗、テストの成功と再実行の回数、修正漏れ、不要な変更、人間が修正にかけた時間とする。tokens/sec だけで判断しない。最も重視する指標は、人間が最終的に作業を完了するまでの総時間である。この比較は行っておらず、合否の閾値と計測の回数も決めていない。始めるときの決め方は [[tsd-omlx]] の「段階的な最適化」に従う。
 
-Qwen3.6 は thinking を有効にし、Thinking Budget を設定しない。同じ Qwen 系の Ornith では、grade の計測で thinking を有効にすると約3倍遅くなり、判定の質と出力形式の安定性も上がらなかった（[[prj-0001:pjr-vqb5-agent-grade-comparison]]）。agentic coding の比較では thinking の量と総時間を必ず記録する。grade など厳密な出力形式を求める用途に Qwen3.6 を使う場合は、計測してから採否を決める。
+Qwen3.6 は thinking を有効にし、Thinking Budget を設定しない。同じ Qwen 系の Ornith では、grade の計測で thinking を有効にすると約3倍遅くなり、判定の質と出力形式の安定性も上がらなかった（[[prj-0001:pjr-vqb5-agent-grade-comparison]]）。agentic coding の比較では thinking の量と総時間を必ず記録する。
+
+Qwen3.6 は grade の判定に使わない。計測の結果（[[prj-0001:pjr-zsjq-qwen36-grade-evaluation]]）、thinking を有効にすると判定が甘く、無効にすると Ornith と同程度の精度で約2倍遅く、oMLX の Memory guard にも拒否されやすかった。
 
 ## 9. 運用上の注意
 
 ### 9.1. model 名の整合
 
-`opencode.json` の `models` のキーは、oMLX の Model Alias（`ornith-1.5-35b`、`qwen3.6-35b-a3b`）と一致させる。一致しない場合、Chat Completions のリクエストがエラーになる。alias を変えた場合は、`opencode.json` も合わせて更新する。
+`opencode.json` の `models` のキーは、oMLX の Model Alias（`ornith-1.5-35b`、`qwen3.6-35b-a3b`）と一致させる。一致しない場合、Chat Completions のリクエストがエラーになる。alias を変えた場合は、`opencode.json` と `.specdojo/agent-members.yaml` の `model` も合わせて更新する。
 
 ### 9.2. API key の管理
 
-API key は opencode の credential store に保存する。Mac ホストでは oMLX が `~/.omlx/settings.json` に永続化するため、このファイルや API key を `opencode.json`、Git、またはリポジトリ内のファイルに書かない。
+opencode の credential store は devcontainer の named volume にあり、再作成しても残る（[[tsd-home-mac-dev-server]] の「設定と認証情報の保存先」）。volume を削除した場合は `/connect` をやり直す。Mac ホストでは oMLX が `~/.omlx/settings.json` に永続化するため、このファイルや API key を `opencode.json`、Git、またはリポジトリ内のファイルに書かない。Mac ホスト側の API key を替えたときは、「接続方式」の手順で `/connect` から入れ直す。
 
 ### 9.3. oMLX の起動確認
 

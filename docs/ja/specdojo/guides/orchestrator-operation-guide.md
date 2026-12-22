@@ -25,6 +25,8 @@ Orchestrator Operation Guide
 - タスク実行の運用は [[specdojo:exec-operation-guide|exec運用ガイド]]、登録簿の運用は [[specdojo:register-operation-guide|登録簿運用ガイド]]、コマンド詳細は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
 - 夜間の運用（`orchestrator night`）は [[specdojo:register-operation-guide|登録簿運用ガイド]]、見張りの運用（`watch-*`）は [[specdojo:exec-watch-guide|実行の見張りガイド]] を参照してください。
 
+- skill を使う場面と変更手順は [[specdojo:orchestrator-skill-guide|オーケストレーターの skill 活用ガイド]] を参照してください。
+
 ## 1. オーケストレーターの位置づけ
 
 `specdojo-orchestrator` は、利用者との対話から意図を読み取り、対応する `specdojo` サブコマンド（`register` / `exec` / `catalog` / `schedule` / `routine` など）を組み立てて実行する司令塔エージェントです。
@@ -97,7 +99,7 @@ npx specdojo config scaffold --provider <name>
 | `antigravity` | `.specdojo/antigravity/orchestrator.md`（`orch:*` が起動時に渡す指示）                                       | `.specdojo/antigravity/settings.orchestrator.json`                                 |
 | `copilot`     | `.github/agents/specdojo-orchestrator.md`                                                                    | オーケストレーター専用の設定ファイルは置かない                                     |
 
-executor・reporter 用を含む配布内容の全体と、オーケストレーターが読む skill の置き場は [[specdojo:exec-config-guide|exec設定ガイド]] の「provider 設定の配布と scaffold」を参照してください。
+オーケストレーターが読む skill の一覧は [[specdojo:skill-reference|オーケストレーターの skill リファレンス]] を参照してください。executor・reporter 用を含む配布内容の全体と、skill の置き場は [[specdojo:exec-config-guide|exec設定ガイド]] の「provider 設定の配布と scaffold」を参照してください。
 
 scaffold が追加する `orch:*` は `specdojo orchestrator launch` を経由します。起動時に対象 project の `repos` を解決し、宣言済みのプロダクトリポジトリ本体だけを provider の追加ルートとして許可します。`repos` が無い場合の provider コマンドは従来どおりです。npm script に追加引数を渡す場合は `npm run orch:<name> -- <引数>` とし、その引数は provider CLI へそのまま渡されます。
 

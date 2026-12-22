@@ -12,17 +12,20 @@ specdojo:
 
 ## 1. 概要（agent-cli-update）
 
-Claude Code、Codex、OpenCode、GitHub Copilot CLIをdevcontainer内で更新し、バージョンと永続化範囲を検証する手順である。外部エージェントCLIの実行中プロセスを保護しながら、実行中コンテナの一時更新またはコンテナ再作成後も維持する更新を行う。`opr-index` の個別手順として、更新作業と証跡を具体化する。
+devcontainer内のClaude Code、Codex、GitHub Copilot CLI、Antigravity CLI、OpenCodeを更新し、更新後の版と起動を確かめる手順である。実行中のコンテナだけの更新と、コンテナ再作成をともなう更新を分け、agentの実行中に版が変わることを防ぐ。
 
 ## 2. 手順適用範囲・前提
 
-| 項目     | 内容                                                                 |
-| -------- | -------------------------------------------------------------------- |
-| 対象     | devcontainer内のClaude Code、Codex、OpenCode、GitHub Copilot CLI     |
-| 対象外   | Host Mac、接続元端末へのCLI導入・更新                                |
-| 必要権限 | devcontainer内の`sudo`、永続更新時はHost Mac上のdevcontainer操作権限 |
-| 事前条件 | `specdojo exec run`、build、test、対話中agent CLIが停止していること  |
-| 参照環境 | `tsd-home-mac-dev-server`で定義したSSH・tmux・devcontainer構成       |
+| 項目     | 内容                                                                      |
+| -------- | ------------------------------------------------------------------------- |
+| 対象     | devcontainer内の上記5つのCLI                                              |
+| 対象外   | Host Mac、接続元端末へのCLI導入・更新                                     |
+| 時間帯   | 定めない。事前条件を満たす時に行う                                        |
+| 必要権限 | devcontainer内の`sudo`、再作成時はHost Mac上のdevcontainer操作権限        |
+| 使用手段 | SSH、tmux、更新スクリプト、Dev Container CLI                              |
+| 事前条件 | `specdojo exec run`、build、test、対話中agent CLIが停止していること       |
+| 参照環境 | [[tsd-home-mac-dev-server]]で定義したSSH・tmux・devcontainer構成          |
+| 連絡先   | 共通の連絡先・承認者・障害の優先度は`opr-index`（未作成）の整備時に定める |
 
 ## 3. 日次/週次/月次点検手順
 
@@ -30,7 +33,23 @@ Claude Code、Codex、OpenCode、GitHub Copilot CLIをdevcontainer内で更新�
 
 ## 4. 障害対応手順（P1/P2…、切り分け、一次対応、復旧）
 
-更新後に起動できない場合は、新規agent実行を停止し、更新方法と導入元を確認する。一時更新ではコンテナ再作成、永続更新ではlockfile差分の取り消しまたは既知バージョンへの固定を復旧候補とし、実行中の会話やtaskを更新途中から再開しない。
+更新後に起動できない場合は、新規agent実行を停止し、「実行中devcontainerの更新」の表で導入元を確認する。実行中の会話やtaskを更新途中から再開しない。
+
+- 1つのCLIだけが起動しない: 導入元の手段で入れ直す。
+- 最新版そのものの不具合: 作成時の導入は最新版を取るため、コンテナ再作成では前の版へ戻らない。次の表で、記録した更新前の版を指定して入れ直し、直るまで再作成しない。
+- Copilot CLIのFeature更新で壊れた: `devcontainer-lock.json`の差分を取り消して再作成する。
+
+`<version>`は、実施記録の更新前の版（例: `1.2.3`）に置き換える。
+
+| CLI                | 前の版へ戻す操作                                                                                                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code        | `curl -fsSL https://claude.ai/install.sh \| bash -s <version>`                                                                                                            |
+| Codex              | `curl -fsSL https://chatgpt.com/codex/install.sh \| CODEX_NON_INTERACTIVE=1 sh -s -- --release <version>`。npmで入れた場合は`sudo npm install -g @openai/codex@<version>` |
+| GitHub Copilot CLI | `curl -fsSL https://gh.io/copilot-install \| sudo VERSION="v<version>" bash`                                                                                              |
+| Antigravity CLI    | 公式インストーラーに版の指定がなく、戻せない（2026-12-22確認）。修正版が出るまで、ほかのproviderのagentを使う                                                             |
+| OpenCode           | `sudo npm install -g opencode-ai@<version>`                                                                                                                               |
+
+戻した後は「実行中devcontainerの更新」の「版の確認」で、指定した版が表示され起動できることを確かめる。Claude Codeは起動時に自動更新するため、直るまで環境変数`DISABLE_AUTOUPDATER=1`を付けて起動する。
 
 ## 5. アラート対応手順（確認→暫定対応→恒久対応）
 
@@ -38,48 +57,44 @@ Claude Code、Codex、OpenCode、GitHub Copilot CLIをdevcontainer内で更新�
 
 ## 6. バックアップ確認・リストア手順（演習含む）
 
-認証、設定、会話履歴はnamed volumeに保持する。更新前にvolumeを削除しないことを確認し、復旧時もvolumeの削除を通常手段にしない。
+認証、設定、会話履歴はnamed volumeに保持する。更新時も復旧時もvolumeを削除しない。保存先は[[tsd-home-mac-dev-server]]の「設定と認証情報の保存先」を参照する。
 
 ## 7. バッチ再実行・失敗時対応
 
-（本書の範囲外）
+本書の範囲外。更新は手動で行い、定期バッチを持たないため。
 
 ## 8. 運用変更作業（設定変更・デプロイ・ロールバック）
 
 ### 8.1. 実行中devcontainerの更新
 
-1. 接続元端末からtmux sessionへ入る。
+| CLI                | 導入元（コンテナ作成時）                         | 更新コマンド       | 版の確認             |
+| ------------------ | ------------------------------------------------ | ------------------ | -------------------- |
+| Claude Code        | 公式インストーラー                               | `claude update`    | `claude --version`   |
+| Codex              | 公式インストーラー（失敗時だけnpm）              | `codex update`     | `codex --version`    |
+| GitHub Copilot CLI | Dev Container Feature                            | `copilot update`   | `copilot --version`  |
+| Antigravity CLI    | 公式インストーラー                               | `agy update`       | `agy --version`      |
+| OpenCode           | npm global install（自動更新は環境変数で無効化） | `opencode upgrade` | `opencode --version` |
+
+1. 接続元端末から`ssh home-mbp-tmux`でtmux sessionへ入る。
+2. repositoryのルートで、5つをまとめて更新する。1つだけ更新する場合は表の更新コマンドを使う。
 
    ```bash
-   ssh home-mbp-tmux
+   npm --prefix ../specdojo-cli run update:agents
    ```
 
-2. 対象CLIだけを更新する。
+3. 最後に出る表で、更新前後の版と状態を確認して記録する。1つが失敗しても残りは続行し、失敗があれば終了コードは1になる。
 
-   ```bash
-   sudo npm install -g @openai/codex@latest opencode-ai@latest
-   claude update
-   copilot update
-   ```
-
-3. 同じdevcontainer内でバージョンを確認する。
-
-   ```bash
-   codex --version
-   opencode --version
-   claude --version
-   copilot version
-   ```
-
-CodexとOpenCodeは`.devcontainer/post-create.sh`のnpm global installに合わせてnpmで更新する。
+合格条件は、終了コードが0で`FAILED`がなく、表の「版の確認」が使用する全CLIで成功することである。`not installed`は未導入を示すので、使用するCLIなら導入元の手段で入れる。
 
 ### 8.2. コンテナ再作成後も維持する更新
+
+再作成すると、8.1で更新した実行ファイルは引き継がれない。`.devcontainer/post-create.sh`がClaude Code、Codex、Antigravity CLI、OpenCodeの最新版を入れ直し、Copilot CLIはFeatureが入れる。lockfileが固定するのはFeatureの版だけである。CLIを特定の版に固定するには導入scriptの変更が必要なので、別の変更としてレビューする。
 
 1. Host Macへ接続してrepositoryへ移動する。
 
    ```bash
    ssh -t home-mbp
-   cd ~/workspaces/specdojo-workspace/specdojo
+   cd ~/workspaces/specdojo-workspace/specdojo-specdojo
    ```
 
 2. Feature更新対象を確認し、lockfileを更新する。
@@ -90,38 +105,42 @@ CodexとOpenCodeは`.devcontainer/post-create.sh`のnpm global installに合わ�
    ```
 
 3. `.devcontainer/devcontainer-lock.json`の差分をレビューする。
-4. 実行中処理がないことを再確認し、コンテナを再作成する。
+4. 実行中処理がないことを再確認し、コンテナを再作成する。tmux sessionは終了するが、named volumeは残る。
 
    ```bash
    devcontainer up --workspace-folder . --remove-existing-container
    ```
 
-5. tmux sessionへ入り直し、8.1のversion確認を行う。
-
-`--remove-existing-container`はtmux sessionを終了させる。named volumeは削除しない。
+5. tmux sessionへ入り直し、8.1の「版の確認」を全CLIで行う。全CLIが起動し、再認証を求められなければ合格とする。
 
 ## 9. アカウント付与/剥奪手順
 
-（本書の範囲外。更新を理由に再認証や認証情報の再発行を行わない）
+本書の範囲外。更新を理由に再認証や認証情報の再発行を行わない。
 
 ## 10. 問い合わせ一次対応手順（テンプレ・ナレッジ）
 
-更新失敗時は、対象CLI、更新前後version、実行した更新方式、一時更新か永続更新か、エラー概要を記録し、provider別システム設計の公式仕様参照から切り分ける。
+更新失敗時は、対象CLI、更新前後version、更新方式（8.1または8.2）、エラー概要を記録し、provider別システム設計の公式仕様参照から切り分ける。
 
 ## 11. 証跡（ログ、チケット、チェックリスト、実施記録）
 
-| 証跡     | 保存先                         | 最低限残す内容                      |
-| -------- | ------------------------------ | ----------------------------------- |
-| 更新差分 | Git commit / PR                | lockfile、導入script、設定の差分    |
-| 実施記録 | 対応する登録項目または変更記録 | 実施日時、実施者、対象CLI、更新方式 |
-| 検証結果 | 実施記録                       | 4 CLIのversion、代表CLIの起動可否   |
-| 障害記録 | 登録項目                       | エラー概要、停止範囲、復旧内容      |
+保管期間と参照権限は、保存先のrepositoryの履歴と権限に従う。認証情報は記録しない。
+
+| 証跡     | 保存先                         | 最低限残す内容                               |
+| -------- | ------------------------------ | -------------------------------------------- |
+| 更新差分 | Git commit / PR                | commit SHA、lockfile・導入script・設定の差分 |
+| 実施記録 | 対応する登録項目または変更記録 | 項目ID、実施日時、実施者、対象CLI、更新方式  |
+| 検証結果 | 実施記録                       | 対象CLIの更新前後の版、合格条件の判定        |
+| 障害記録 | 登録項目                       | 項目ID、エラー概要、停止範囲、復旧内容       |
 
 ## 12. 関連ドキュメント導線（`opd` 参照、`mip` / `otp` / `cop` 連携）
 
-| 種別         | ドキュメントID                 | 目的                             |
-| ------------ | ------------------------------ | -------------------------------- |
-| システム設計 | `sysd-agent-settings`          | agent実行共通設計への入口        |
-| provider設計 | `sysd-claude-agent-settings`等 | CLI固有設定・公式仕様            |
-| 技術スタック | `tsd-home-mac-dev-server`      | SSH・tmux・devcontainer構成      |
-| 運用方針     | `opd-index`                    | （未作成。運用方針整備時に接続） |
+| 種別         | ドキュメント                           | 目的                             |
+| ------------ | -------------------------------------- | -------------------------------- |
+| システム設計 | [[sysd-agent-settings]]                | agent実行共通設計への入口        |
+| provider設計 | [[sysd-claude-agent-settings]]         | Claude Codeの設定・公式仕様      |
+| provider設計 | [[sysd-codex-agent-settings]]          | Codexの設定・公式仕様            |
+| provider設計 | [[sysd-github-copilot-agent-settings]] | Copilot CLIの設定・公式仕様      |
+| provider設計 | [[sysd-antigravity-agent-settings]]    | Antigravity CLIの設定・公式仕様  |
+| provider設計 | [[sysd-opencode-agent-settings]]       | OpenCodeの設定・公式仕様         |
+| 技術スタック | [[tsd-home-mac-dev-server]]            | SSH・tmux・devcontainer構成      |
+| 運用方針     | `opd-index`                            | （未作成。運用方針整備時に接続） |

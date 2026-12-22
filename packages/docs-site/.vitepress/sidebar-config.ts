@@ -29,11 +29,62 @@ const philosophy = (text: string, id: string): SidebarItem => ({
   text,
   link: specdojoLink("philosophy", id),
 });
+const sample = (text: string, id: string): SidebarItem => ({
+  text,
+  link: specdojoLink("samples", id),
+});
 const group = (text: string, items: SidebarItem[], collapsed = true): SidebarItem => ({
   text,
   collapsed,
   items,
 });
+
+// 通しの例の sample は、型ごとの場所から外して「サンプル」の先頭の群にまとめる。
+const SCENARIO_SAMPLE_PREFIXES = ["kinuya-accounting-"];
+const isScenarioSample = (item: SidebarItem): boolean =>
+  SCENARIO_SAMPLE_PREFIXES.some((prefix) => item.link?.includes(`/samples/${prefix}`) ?? false);
+const withoutScenarioSamples = (items: SidebarItem[]): SidebarItem[] =>
+  items.flatMap((item) => {
+    if (isScenarioSample(item)) return [];
+    if (!item.items) return [item];
+    const children = withoutScenarioSamples(item.items);
+    return children.length || item.link ? [{ ...item, items: children }] : [];
+  });
+const scenarioSamples = (): SidebarItem[] => [
+  group("通しの例: きぬやの会計", [
+    sample("概要", "kinuya-accounting-prj-overview-sample"),
+    sample("スコープ", "kinuya-accounting-prj-scope-sample"),
+    sample(
+      "成功基準と受入条件",
+      "kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample",
+    ),
+    sample("CDFD（全体概要）", "kinuya-accounting-cdfd-overview-sample"),
+    sample("CDFD（橋渡し）", "kinuya-accounting-cdfd-bridge-sample"),
+    group("月次の仕訳ファイル", [
+      sample("業務ルール（仕訳への変換）", "kinuya-accounting-br-journal-mapping-sample"),
+      sample(
+        "業務ルール（取り込みに含める仕訳）",
+        "kinuya-accounting-br-monthly-import-content-sample",
+      ),
+      sample("業務プロセス", "kinuya-accounting-bps-monthly-journal-file-sample"),
+      sample("業務イベント", "kinuya-accounting-bes-journal-file-issued-sample"),
+    ]),
+    group("取り込みの照合", [
+      sample("業務プロセス", "kinuya-accounting-bps-import-reconciliation-sample"),
+      sample("業務イベント", "kinuya-accounting-bes-import-reconciled-sample"),
+    ]),
+    group("税理士への月次の確認資料", [
+      sample("業務ルール", "kinuya-accounting-br-receivable-check-sample"),
+      sample("業務プロセス", "kinuya-accounting-bps-advisor-report-sample"),
+      sample("業務イベント", "kinuya-accounting-bes-advisor-report-sent-sample"),
+    ]),
+    group("帳簿の移行", [
+      sample("移行計画", "kinuya-accounting-mip-index-sample"),
+      sample("データ移行設計", "kinuya-accounting-dmd-opening-balance-sample"),
+    ]),
+    sample("業務受入条件", "kinuya-accounting-bac-sample"),
+  ]),
+];
 
 // サイドバーの表示名は対象ページの H1 に揃える。guide と philosophy はグループ配下で
 // 種別が自明なため接尾辞（「ガイド」「の考え方」）を落とし、reference は H1 をそのまま使う。
@@ -75,6 +126,7 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
             guide("技の全体", "waza-guide"),
             group("オーケストレーター", [
               guide("オーケストレーター運用", "orchestrator-operation-guide"),
+              guide("skill の活用", "orchestrator-skill-guide"),
               // experimental の機能は、command-reference の安定度の区分に合わせて表示名へ付ける。
               guide("統括オーケストレーター設計（experimental）", "coordinator-orchestrator-guide"),
             ]),
@@ -118,6 +170,7 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
       text: "リファレンス",
       collapsed: false,
       items: [
+        reference("オーケストレーターの skill リファレンス", "skill-reference"),
         reference("成果物リファレンス", "deliverables-reference"),
         reference("approach リファレンス", "approach-reference"),
         reference("ディレクトリレイアウトリファレンス", "directory-layout-reference"),
@@ -144,7 +197,11 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
       ],
     },
     { text: "レシピ", collapsed: true, items: kata.recipes },
-    { text: "サンプル", collapsed: true, items: kata.samples },
+    {
+      text: "サンプル",
+      collapsed: true,
+      items: [...scenarioSamples(), ...withoutScenarioSamples(kata.samples)],
+    },
     { text: "テンプレート", collapsed: true, items: kata.templates },
     {
       text: "標準",

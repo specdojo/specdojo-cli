@@ -44,7 +44,7 @@ function document(id: string, rulebook = "specdojo:example-rulebook"): string {
 }
 
 function markers(cause?: FindingCause, severity = "minor"): string {
-  return `[VIEWPOINT vp-content]\nLEVEL: 3\nFINDING ${severity} line=3: Add a concrete example.\n${cause ? `CAUSE: ${JSON.stringify(cause)}\n` : ""}[END VIEWPOINT]\n`;
+  return `[VIEWPOINT vp-content]\nLEVEL: 3\nFINDING ${severity} line=3: Add a concrete example.\nQUOTE: Content.\n${cause ? `CAUSE: ${JSON.stringify(cause)}\n` : ""}[END VIEWPOINT]\n`;
 }
 
 async function apply(path: string, cause?: FindingCause, severity = "minor"): Promise<GradeResult> {

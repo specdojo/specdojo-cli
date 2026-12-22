@@ -533,7 +533,7 @@ specdojo exec run --project <project-id> --plan <execution_path>/runs/<出どこ
 
 agent ログは人が調査するための参照先で、reporter には渡りません。reporter が受け取るのは plan、runner 管理記録を除いた `evidence.json` の変更一覧、文章項目と対応づけ用パスだけの出力スキーマです。result の変更パス・`outcome`・`block_reason` は runner が evidence から機械生成し、executor または親 runner の検証に failed / `not_run` があれば blocked です。`not_run`・`not_applicable`・`requires_human` の判定（親 runner の結果で満たす場合、適用外と確定する条件、申し送りへの追記）と reporter に渡す情報は、[[specdojo:exec-config-guide|exec設定ガイド]] の「evidence とログの引き渡し方針」を正本とします。変更ファイルの種類による適用条件は共通規約の検査表に従います。
 
-runner は、形式の検査を通った reporter の出力から result を描画し、書き込む前に統合の前の検査（`Result Markdown notation violation before commit`）と同じ markdownlint の規則で検査します。規則はリポジトリの markdownlint の設定、なければ SpecDojo の既定です。リポジトリに `packages/docs-lint` の独自の規則（中国語の字体の MD061、文書サイトが属性と読む行末の `{...}` の MD062）があれば、`lint:md` と同じくそれも加えます。違反があれば、描画した行・規則・内容を示して reporter に書き直させます。書き直しは出力形式エラーの再実行と同じ枠（最大3回）で数え、上限まで直らなければ reporter を `failed` にし、違反の行と規則を理由に残します。markdownlint がない環境では、統合の前の検査と同じくこの検査を省きます。
+runner は、形式の検査を通った reporter の出力から result を描画し、書き込む前に統合の前の検査（`Result Markdown notation violation before commit`）と同じ markdownlint の規則で検査します。規則はリポジトリの markdownlint の設定、なければ SpecDojo の既定です。リポジトリに `packages/docs-lint` か、導入した `@specdojo/docs-lint` の独自の規則（中国語の字体の MD061、文書サイトが属性と読む行末の `{...}` の MD062、文書サイトの組み立てを止めるタグの MD063）があれば、`lint:md` と同じくそれも加えます。違反があれば、描画した行・規則・内容を示して reporter に書き直させます。書き直しは出力形式エラーの再実行と同じ枠（最大3回）で数え、上限まで直らなければ reporter を `failed` にし、違反の行と規則を理由に残します。markdownlint がない環境では、統合の前の検査と同じくこの検査を省きます。
 
 失敗理由の要約だけでは原因が分からない場合は、記録済み `evidence.json` の `log_refs` から stdout / stderr を個別に確認します。ログは Git 管理対象の evidence ディレクトリにありますが、失敗中の worktree では未コミットのため、`--force-restart` などで破棄する前に確認します（詳細は [[specdojo:exec-config-guide|exec設定ガイド]] の `evidence とログの引き渡し方針`）。
 
@@ -592,6 +592,8 @@ review executor は、個票の完了条件、edit plan/result、executor eviden
 | その他       | `complete` / `complete-with-findings`                       | `review` のまま（自動 close しない） |
 | すべて       | `incomplete`、review 失敗、未対応の verdict                 | `waiting`                            |
 | すべて       | 完了の verdict だが、個票の「作業内容」の表が実績に合わない | `waiting`                            |
+
+post-review をやり直すと、前の未完了の post-review の `result.md` は `superseded` になり、未 commit の記録とともに、やり直した post-review の記帳の commit に入ります。
 
 「作業内容」の表の検査は、完了の verdict のほかの行より優先します。`_TODO_` が残る行、または状態が `done` でなく理由が「メモ」にない行があると、実績に合わないと判定します。
 
@@ -721,6 +723,8 @@ specdojo exec run --project <project-id> --register <PJR-ID> --worktree --resume
 再開可能な run が残っている項目を `--resume` なしで再実行しようとした場合は、worktree を破棄する手前で中断します（未統合の成果を失わないための保護）。破棄したうえで最初からやり直す場合は `--force-restart` を明示します。
 
 `--force-restart` は、統合先で必須記録が欠けている同じ項目の旧 run を、worktree の破棄前に `exec(register <PJR-ID>): discard incomplete run records` の commit で外します。wait commit に plan・result・pipeline-state だけが入っていた場合も、再作成後の `exec validate --records-only` を妨げません。揃っている過去 run は保持し、外した記録の以前の版は Git 履歴に残ります。対象記録に統合先の未 commit 変更がある場合や、削除の commit が失敗した場合は、worktree を破棄せずに停止します。worktree にだけある evidence・ログなど、破棄する実行記録のパスは破棄前に警告へ列挙します。必要な調査・退避は先に行ってください。
+
+親が途中で止まり、一度も commit されていない旧 run は、作り直した run の checkpoint で `plan.md`・`result.md`（`superseded`）・`pipeline-state.json` をそろえて commit します。止まった段は `failed` として記録します。旧 run の `plan.md` が手元にも無い場合は、欠けている記録を警告に出し、その run の記録を commit に含めずに続行します。
 
 ```bash
 # executor の成果ごと破棄して、plan 生成からやり直す

@@ -37,10 +37,11 @@ You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This ex
    npm install --save-dev specdojo
    ```
 
-2. **Set up.** Answer the questions: choose `claude` as the provider and `y` for delegating work to agents (exec). Then commit the initial setup.
+2. **Set up.** Answer the questions with `claude` as the provider and a nickname of your choice. Then enable exec and commit the initial setup.
 
    ```sh
    npx specdojo init
+   npx specdojo init --exec --provider claude --project prj-0001
    git add .
    git commit -m "chore: initialize SpecDojo project"
    ```
@@ -80,7 +81,7 @@ You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This ex
      --conclusion "Added the FAQ section and checked it locally" --commit
    ```
 
-To upgrade, run `npx specdojo update`. Changes are listed in the [CHANGELOG](https://github.com/specdojo/specdojo-cli/blob/main/CHANGELOG.md) (Japanese).
+To upgrade, inspect the plan with `npx @specdojo/update --dry-run`, then run `npx @specdojo/update`. To check only distributed files, use `npx specdojo update --files-only`. Changes are listed in the [CHANGELOG](https://github.com/specdojo/specdojo-cli/blob/main/CHANGELOG.md) (Japanese).
 
 ## Documentation
 

@@ -2277,6 +2277,7 @@ DC-002: unsatisfied: 承認時点の記載がない。
         message: canonical,
         message_ja: "承認時点がありません。",
         line: 1,
+        quote: "# Example",
       };
       await applyGradeSubmission({
         submission: repeated,

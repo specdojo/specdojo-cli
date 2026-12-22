@@ -12,7 +12,7 @@ specdojo:
 
 週報作成や更新文書の翻訳など、同じ作業定義から実行単位を繰り返し生成するためのJob実行モデルを定義する。
 
-本設計は`job-*.yaml`、`exec run --job`、routineの`action.kind: job`として実装されている。routine の action は Job 参照へ統一し、register sweep、Schedule auto、利用制限後の再開、exec cycle も command Job として扱う。job runは既存exec基盤を使い、通常はin-place、Job が `task.review` で統合前 review を宣言した場合（互換として routine action が `commit: true` の場合も）は exec worktree で実行される。決定論的コマンドはrunnerが直接実行し、判断が必要な処理だけをagentへ委譲する。
+本設計は`job-*.yaml`、`exec run --job`、routineの`action.kind: job`として実装されている。exec を伴う routine の action は Job 参照（`kind: job`）へ統一し、register sweep、Schedule auto、利用制限後の再開、exec cycle も command Job として扱う。実行ロックを待てない見張りなどは、`kind: specdojo` でコマンドを直接呼ぶ（「止まった実行の見張り」を参照）。job runは既存exec基盤を使い、実行場所は「目的と適用範囲」の規則で決める。決定論的コマンドはrunnerが直接実行し、判断が必要な処理だけをagentへ委譲する。
 
 ## 1. 目的と適用範囲
 
@@ -81,7 +81,7 @@ Job Definitionは「毎回何をするか」を表す再利用可能なテンプ
 | `run.idempotency_key`  | 同じ論理実行を重複生成しないキー                      |
 | `checkpoint`           | 前回成功時点を次回入力へ渡す規則。必要なJobだけが持つ |
 
-Job Definitionはプロジェクトの`jobs_path`配下へ`job-<slug>.yaml`として配置し、ファイル名と`id`を一致させる案を基本とする。
+Job Definitionはプロジェクトの`jobs_path`配下へ`job-<slug>.yaml`として配置し、ファイル名と`id`を一致させる。
 
 ### 2.2. job run
 
@@ -151,7 +151,14 @@ task:
       reporter: claude-reporter
 ```
 
-決定論的な処理は`task.mode: command`とし、入力を展開する`task.command`または`task.steps`の一方を必須にする。対象選択を伴う処理では任意の`task.precondition`をRun保存前に実行し、空出力または指定終了コードならjob runと付随成果物を作らずskipする。runnerはmaterialize済みコマンドをPOSIX環境では`/bin/sh -eu`で直接実行し、コマンド、終了コード、標準出力、標準エラーをevidenceへ記録する。stdout / stderr はredact・上限付きログへの参照と、その参照先と同じbounded内容をevidence本体へ保持する。終了コード0は`succeeded`、`task.partial_exit_code`に明示した非0は`partial`、それ以外の非0は`failed`とする。`partial`は完了分と失敗分が混在し、reviewで統合可否を判断できる場合だけ使う。結果の解釈が必要な場合だけ`task.analysis.agent`と`task.analysis.description`を指定し、`succeeded`または`partial`のcommand evidence本体をreporterへ渡す。これによりreporterは作業ツリーや参照先ログを追加で読むことなく出力を解釈できる。analysisを省略した場合はrunnerがresultを確定する。同じprojectの`specdojo exec`を子プロセスで呼ぶcommandでは、親runnerのproject実行lock tokenとowner tokenの一致を検証してlockを継承し、自己デッドロックを避けながら排他範囲を維持する。
+決定論的な処理は`task.mode: command`とし、次の規則で実行する。
+
+- 入口: 入力を展開する`task.command`または`task.steps`の一方を必須にする。runnerはmaterialize済みコマンドをPOSIX環境では`/bin/sh -eu`で直接実行する。
+- 事前判定: 対象選択を伴う処理では任意の`task.precondition`をRun保存前に実行し、空出力または指定終了コードならjob runと付随成果物を作らずskipする。
+- 記録: コマンド、終了コード、標準出力、標準エラーをevidenceへ記録する。stdout / stderr はredact・上限付きログへの参照と、同じ内容をevidence本体へ保持する。
+- 結果: 終了コード0は`succeeded`、`task.partial_exit_code`に明示した非0は`partial`、それ以外の非0は`failed`とする。`partial`は完了分と失敗分が混在し、reviewで統合可否を判断できる場合だけ使う。
+- 解釈: 必要な場合だけ`task.analysis.agent`と`task.analysis.description`を指定し、`succeeded`または`partial`のevidence本体をreporterへ渡す。reporterは作業ツリーや参照先ログを追加で読まない。analysisの失敗はRun全体を`failed`にし、analysisを省略した場合はrunnerがresultを確定する。
+- 排他: 同じprojectの`specdojo exec`を子プロセスで呼ぶ場合は、親runnerのproject実行lock tokenとowner tokenの一致を検証してlockを継承し、自己デッドロックを避ける。
 
 テンプレート式で参照できる値は、`job_id`、`project_id`、現在のrunnerと同じCLI entryを表す`specdojo`、検証済み`inputs`、トリガーが渡した`scheduled_at`、読み取り専用の前回成功checkpointに限定する。job run IDの確定後に解決するtaskとcheckpointでは、これらに加えて`job_run_id`を参照できる。`run.idempotency_key`から`job_run_id`を参照すると循環するため許可しない。任意コード実行や環境変数の無制限な展開は許可しない。入力の`enum`はscalar値またはlistの各要素へ、integerの`minimum` / `maximum`は値域へ適用し、既定値と実行時入力を同じ規則で検証する。入れ子条件は検証可能なflat入力へ分解する。
 
@@ -185,7 +192,7 @@ specdojo routine run --project <project-id> --due
 4. Job Definition、job run ID、入力、checkpointから解決済みtaskを生成する。
 5. 初回の command Job に precondition があれば実行する。skip 条件を満たした場合は Run を保存せず起動元へ `skipped` を返す。
 6. skip でなければ解決済みtaskをjob runへ保存する。
-7. `edit` / `review`は既存exec基盤でagentを実行する。`command`はrunnerが解決済みコマンドを直接実行してevidenceを保存する。Job が `task.review` を宣言した場合（互換として routine action が `commit: true` の場合も）は、ここまでを job run 専用 worktree で行う。
+7. `edit` / `review`は既存exec基盤でagentを実行する。`command`はrunnerが解決済みコマンドを直接実行してevidenceを保存する。「目的と適用範囲」の規則で worktree 実行になる場合は、ここまでを job run 専用 worktree で行う。
 8. commandが`succeeded`または`partial`で`task.analysis`があれば、evidenceをreporter agentへ渡す。`failed`またはanalysisなしではagentを起動しない。
 9. agent結果またはコマンド終了コードをRunへ反映する。
 10. `succeeded`または設計上成功とみなす`noop`の場合だけcheckpointを原子的に更新する。
@@ -218,13 +225,13 @@ policy:
   overlap: skip
 ```
 
-出力に LLM の判断を含み統合前レビューが必要な Job は、routine ではなく Job の `task.review` で宣言する。routine action の `commit` は互換として読むが、新たには推奨しない。`commit: true` は宣言のない Job を同じ流れで実行させ、Job が `task.review` を宣言している場合は `commit` の有無や値によらず Job を優先する。precondition が skip した場合は空の exec branch を残さず撤去する。routine の `last_result` は、統合まで完了した `succeeded` Run を `success`、統合まで完了した `partial` Run を `partial`、waiting になった Run を `failure` として記録し、`last_reason` と `routine-runs.jsonl` の `reason` に待機理由を残す。
+出力に LLM の判断を含み統合前レビューが必要な場合は、Job の `task.review` で宣言する。routine action の `commit` は互換のために残すもので、新たには使わず、Job に宣言があれば `commit` の値によらず宣言を優先する。precondition が skip した場合は空の exec branch を残さず撤去する。routine の `last_result` は、統合まで完了した `succeeded` Run を `success`、統合まで完了した `partial` Run を `partial`、waiting になった Run を `failure` として記録し、`last_reason` と `routine-runs.jsonl` の `reason` に待機理由を残す。
 
 現行routineの`interval`は「前回実行からの経過時間」であり、毎週金曜日などの暦上の予定を表せない。Job連携時には`cron`と`timezone`を追加し、既存`interval`を後方互換として維持する。
 
 cronのdue判定では、実際に処理を開始した`last_run`とは別に、最後に評価した実行枠を表す`last_scheduled_for`を保持する。次の実行枠は`scheduled_at`から計算し、処理時間や外部スケジューラの起動遅延によって毎週の基準時刻がずれないようにする。`missed_run`の対象範囲も、この実行枠のcursorから求める。
 
-routine の状態・履歴・lock は `src/routine/storage.ts` で解決する端末側の保存先へ置き、CLI と dashboard が共有する。repository の識別には既存の端末用記録 `src/exec/product-branch-records.ts` と同じ Git 共通ディレクトリを使い、保存先自体は `$XDG_STATE_HOME/specdojo/`（既定 `~/.local/state/specdojo/`）以下とする。旧 `generated/` の状態・履歴はコピーして引き継ぎ、新しいファイルを上書きしない。job run のない routine の失敗だけは `<execution-path>/routines/failures/<routine-id>/<UUID>.json` に履歴項目と `run_id` を保存して単独で commit する。成功・skip の routine 履歴と無変更 Job の記録は端末側だけに置く。保存先と移行手順は [[specdojo:routine-operation-guide|routine 運用ガイド]] を参照する。
+routine の状態・履歴・lock は `src/routine/storage.ts` で解決する端末側の保存先へ置き、CLI と dashboard が共有する。repository の識別には既存の端末用記録 `src/exec/product-branch-records.ts` と同じ Git 共通ディレクトリを使い、保存先自体は `$XDG_STATE_HOME/specdojo/`（既定 `~/.local/state/specdojo/`）以下とする。旧 `generated/` の状態・履歴はコピーして引き継ぎ、新しいファイルを上書きしない。job run のない routine の失敗だけは、手元の診断用に `<execution-path>/routines/failures/<routine-id>/<UTC>-<乱数>.json` へ履歴項目と `run_id`（ファイル名と同じ）を保存し、commit しない。成功・skip の routine 履歴と無変更 Job の記録は端末側だけに置く。保存先と移行手順は [[specdojo:routine-operation-guide|routine 運用ガイド]] を参照する。
 
 ## 5. Runポリシー
 
@@ -238,12 +245,12 @@ scriptが中断再開用のキーを要求する場合は、入力の期間や`s
 
 routineはJobごとに次の方針を指定できるようにする。
 
-| 方針         | 選択肢           | 意味                                                         |
-| ------------ | ---------------- | ------------------------------------------------------------ |
-| `missed_run` | `latest` / `all` | 停止期間中の最新だけを補う、またはすべて補う                 |
-| `overlap`    | `skip`           | 前回のexec実行中は待機せず、次の外部スケジューラ起動へ委ねる |
+| 方針         | 選択肢                    | 意味                                                                       |
+| ------------ | ------------------------- | -------------------------------------------------------------------------- |
+| `missed_run` | `latest` / `all` / `skip` | 停止期間中の最新だけを補う、すべて補う、または補わず予定時刻の起動だけ行う |
+| `overlap`    | `skip`                    | 前回のexec実行中は待機せず、次の外部スケジューラ起動へ委ねる               |
 
-既定案は`missed_run: latest`、`overlap: skip`とする。週報のように各期間を必ず残す必要があるJobは`all`を明示する。
+`missed_run`を省略した場合は`latest`と同じく最新の1回だけを補う。週報のように各期間を必ず残す必要があるJobは`all`を明示する。
 
 ### 5.3. checkpoint
 
@@ -289,7 +296,7 @@ inputs:
 
 task:
   mode: edit
-  owner: TR
+  owner: PM
   description: |
     revision範囲で追加・変更・改名・削除された原文を判定し、対応する翻訳を同期する。
   paths:
@@ -349,14 +356,14 @@ projects/<prj-id>/
 ├─ jobs/
 │  └─ job-<slug>.yaml             # Job Definition
 └─ execution/
+   ├─ runs/job/<job-id>/<run>/    # Run の状態（job-run.json）・plan・result・evidence・ログ
    └─ jobs/
-      ├─ runs/                    # 解決済み入力・task・状態
       ├─ seeds/                   # job checkpoint seed で記録した checkpoint
       └─ generated/
          └─ job-state.json        # Job別checkpointの派生ビュー
 ```
 
-Job DefinitionとRun履歴を正本とし、`job-state.json`は再構築可能な派生物とする。plan/resultは既存`execution/exec`配下を共用し、frontmatterの`origin`へ`job`、`job_id`、`run_id`を記録する。command evidenceは`execution/exec/evidence/<run-id>/attempt-<n>/`へ置き、解決済みコマンド、終了コード、redact・上限付きのstdout/stderrログと、analysis受け渡し用の同一内容を保存する。
+Job DefinitionとRun履歴を正本とし、`job-state.json`は再構築可能な派生物とする。1 つの Run の記録は同じディレクトリにまとめ、plan/resultのfrontmatterの`origin`へ`job`、`job_id`、`run_id`を記録する。command evidenceには解決済みコマンド、終了コード、redact・上限付きのstdout/stderrログを保存する。以前の配置（`execution/jobs/runs/<run-id>.json`）にある Run は、読み取りと続きの記録をその場所で行う。配置の解決は`src/shared/run-records.ts`と`src/job/run-state.ts`を正とする。
 
 Runの状態変更とattemptは上書きだけで失われない履歴として記録し、`job-state.json`はその履歴をfoldした最新状態とcheckpointを表示する。Run生成、重複判定、checkpoint確定はproject単位の排他境界内で行う。
 
@@ -364,11 +371,21 @@ Runの状態変更とattemptは上書きだけで失われない履歴として�
 
 ## 8. 現在の実装境界
 
-- job runはin-place実行と、統合前 review を伴う worktree 実行に対応する。worktree 実行は Job の `task.review`、`exec run --job --worktree`、または routine action の `commit: true`（互換）で選ばれる。worktree 内で Job を実行する子プロセスは環境変数 `SPECDOJO_JOB_REVIEW_WORKTREE_CHILD` で識別し、`task.review` による worktree 実行へ再入しない。
 - `exec run --job --dry-run` は worktree 実行の場合、review executor / reporter の nickname と解決元（`--review-by` / `--reporter-by`、`task.review.agent.*`、`auto`）を表示する。
-- `task.agent`でexecutorとreporterを指名したjob runは、register項目と同じexecutor/reporter pipelineで実行し、evidenceとpipeline stateを`exec/evidence/<taskId>/<runId>/`へ記録する。reporterだけが失敗したRunの`--resume`はregister経路のみが対応し、Jobでは次のattemptとして再実行する。
-- `task.mode: command`はrunnerがin-placeで直接実行する。`task.analysis`を持つ場合だけ`succeeded`または`partial`のcommand後にreporterを起動し、redact・上限付きstdout/stderrを含むevidence本体を渡す。`partial`は`task.partial_exit_code`を明示したJobだけが使え、analysisの失敗はRun全体を`failed`にする。
+- `task.agent`でexecutorとreporterを指名したjob runは、register項目と同じexecutor/reporter pipelineで実行し、evidenceとpipeline stateをRunのディレクトリへ記録する。reporterだけが失敗したRunの`--resume`はregister経路のみが対応し、Jobでは次のattemptとして再実行する。
 - cronは5フィールド形式を扱い、数値、`*`、リスト、範囲、stepを受け付ける。
-- `missed_run`は`latest`と`all`、`overlap`は`skip`に対応する。
-- agentが変更不要と判断して正常終了したRunは現在`succeeded`として記録する。`noop`はデータモデルとcheckpoint規則に予約しているが、agent resultからの自動分類は未対応である。
-- Job DefinitionとRunは`job validate`およびschemaで検証し、`job-state.json`はRun履歴から再導出できる派生物とする。
+- `noop`は「共通の起動フロー」の差分の判定で決め、agent が変更不要と報告したことだけでは分類しない。Git 未初期化の in-place 実行は差分を確定できないため`succeeded`のままとする。
+
+## 9. 検証観点・関連文書
+
+Job DefinitionとRunは`job validate`とschemaで検証する。設計制約ごとの検証先は次のとおりとし、該当ケースの成功を合格とする。
+
+| 制約                             | 検証先                                                                              | 期待結果                                                  |
+| -------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| 定義・冪等性・checkpoint         | `tests/src/job/job.test.ts`、`tests/src/job/job-repository.integration.test.ts`     | 同じキーの Run を増やさず、失敗時は checkpoint を進めない |
+| `noop`の判定                     | `tests/src/job/noop.test.ts`                                                        | 記録以外の差分がない成功 Run だけを`noop`にする           |
+| 順次実行                         | `tests/src/job/sequence.test.ts`、`tests/src/exec/job-sequence.integration.test.ts` | 段の停止・続行・延期を定義どおりに分類する                |
+| 統合前 review                    | `tests/src/exec/job-worktree.integration.test.ts`                                   | 合格した Run だけを統合し、それ以外は worktree を保持する |
+| due 判定・取りこぼし・状態の保存 | `tests/src/routine/routine.test.ts`、`tests/src/routine/storage.test.ts`            | 同じ予定時刻を二重に起動せず、失敗を残す                  |
+
+全体の所在は [[sysd-index|システム設計索引]]、共通の制約は [[sysd-cross-cutting-policy|システム設計横断ルール]]、実行の順序と失敗時の保持は [[sysd-critical-flows|システム設計重要フロー]]、定義の規約は [[specdojo:job-definition-standard|Job 定義標準]] を参照する。

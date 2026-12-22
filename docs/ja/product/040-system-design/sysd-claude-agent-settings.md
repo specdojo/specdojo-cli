@@ -16,10 +16,10 @@ SpecDojo CLI と Claude Code を組み合わせてマルチエージェント実
 
 共通の責務分担、実行フロー、割り当て、失敗処理、worktree は [エージェント共通設定](sysd-agent-settings.md) に従う。本書では Claude Code 固有の設定だけを定義する。
 
-Claude Code は Anthropic API 経由でクラウドモデルを使用する。ローカルLLMが不要な環境や Web 検索能力が必要なタスクに適する。
+Claude Code は Anthropic のクラウドモデルを使用する。Web 検索が必要なタスクや、権限をパス・コマンド単位で絞りたい無人実行に適する。入力を外部へ送れない作業は [OpenCode](sysd-opencode-agent-settings.md) のローカルモデルを使う。
 
-- **Anthropic API 使用**: `ANTHROPIC_API_KEY` または `claude auth login` で認証する。
-- **用途別モデル分担**: 標準作業（edit/review）を `sonnet`、複雑な設計判断・詳細分析を `opus` で分担する。
+- **認証**: `claude auth login` または `ANTHROPIC_API_KEY` を使う（「認証方法」を参照）。
+- **用途別モデル分担**: 標準作業（edit/review）を `sonnet`、複雑な設計判断・詳細分析を `opus` で分担する。`opus` より上の段は、名簿に `proficiency: frontier` の member を足した場合だけ、明示の要求で使う（`scp-SEL-001`）。
 - **エージェント定義は `.claude/agents/*.md`**: YAML frontmatter で役割ごとのツールを設定し、本文には最小限の実行契約を記述する。モデルは member の `model` を起動時の `--model` へ渡し、タスク固有の指示は edit / review plan を正本とする。
 - **非対話モード（print mode）**: `claude -p --agent <name>` で TUI を起動せず、タスクプロンプトを渡して応答後に終了する。自動化・CI 用途の標準方式。
 - **制限情報は print mode の結果で扱う**: JSON / stream-json 出力、認証 status、予算上限は利用できるが、provider quota の残量や reset 時刻を返す専用 status API は前提にしない。
@@ -35,8 +35,8 @@ Claude Code は Anthropic API 経由でクラウドモデルを使用する。�
 specdojo exec run
    → providers.claude の command template から解決した claude -p --agent <role> --model <model> を起動
    → plan を標準入力で渡す
-   → Claude Code agent が成果物または result を編集
-   → Claude CLI の終了状態を共通フローへ返す
+   → executor が成果物を編集・検証する（review は読み取りと検証だけ）
+   → 親 runner の検証後、reporter が構造化結果を返し、runner が result へ反映する
 ```
 
 edit / review の選択と終了後の状態遷移は親設計に従う。
@@ -53,7 +53,7 @@ repo-root/
 │     ├─ settings.review.json         # review executor 用権限
 │     └─ settings.report.json         # reporter 用の読み取り専用権限
 ├─ .claude/
-│  ├─ settings.json                   # 権限・モデルデフォルト（チーム共有）
+│  ├─ settings.json                   # 権限のデフォルト（チーム共有）
 │  ├─ settings.local.json             # 個人ローカル設定（gitignore）
 │  ├─ rules/
 │  │  └─ *.md                         # パス別ルール（既存）
@@ -69,7 +69,7 @@ SpecDojo の project management 配下と worktree の共通構成は親設計�
 
 ### 5.1. 認証方法
 
-Claude Code は2種類の認証方式を持つ。
+利用場面に応じて次から選ぶ。
 
 | 方式              | 用途                                     | 設定方法                     |
 | ----------------- | ---------------------------------------- | ---------------------------- |
@@ -77,27 +77,23 @@ Claude Code は2種類の認証方式を持つ。
 | Anthropic API Key | CI/CD・自動化・チーム共有環境            | `ANTHROPIC_API_KEY` 環境変数 |
 | 長期 OAuth Token  | CI スクリプト（サブスク経由の API 利用） | `claude setup-token` で生成  |
 
-devcontainer や CI 環境では `ANTHROPIC_API_KEY` を環境変数で注入する。
-
-```bash
-export ANTHROPIC_API_KEY=sk-ant-...
-```
+CI で API key を使う場合は、実行環境の secret から環境変数へ注入し、リポジトリへ保存しない。
 
 ### 5.2. モデル選択
 
 モデルのエイリアスまたはフルモデル ID は `.specdojo/agent-members.yaml` の実体 member の `model` に指定し、起動時に `--model` で渡す。agent 定義はモデルを持たないため、同じ役割の定義を Sonnet と Opus で共有できる。
 
-| エイリアス | モデル例                    | 用途                                     |
-| ---------- | --------------------------- | ---------------------------------------- |
-| `sonnet`   | `claude-sonnet-4-6`         | 標準的な文書作成・実装・レビュー（推奨） |
-| `opus`     | `claude-opus-4-8`           | 複雑な分析・アーキテクチャ判断           |
-| `haiku`    | `claude-haiku-4-5-20251001` | 軽量な確認・整形処理                     |
+| エイリアス | 用途                                     |
+| ---------- | ---------------------------------------- |
+| `sonnet`   | 標準的な文書作成・実装・レビュー（推奨） |
+| `opus`     | 複雑な分析・アーキテクチャ判断           |
+| `haiku`    | 軽量な確認・整形処理                     |
 
-エイリアスは常に最新モデルに解決されるため、モデル更新時もエージェント定義ファイルを変更不要。
+エイリアスの解決先は Claude Code 側で決まるため、モデル更新時も名簿と agent 定義を変えなくてよい。版を固定する場合だけフルモデル ID を書く。
 
 ## 6. `.claude/settings.json` 設定
 
-`.claude/settings.json` はプロジェクト全体で共有する設定ファイル。`allow`（specdojo/git/npm/Read/Web）と `deny`（.env/secrets/git push 等）でセッションレベルの権限デフォルトを定義する。エージェント個別の権限は `.claude/agents/*.md` の frontmatter で上書きできる。
+`.claude/settings.json` はプロジェクト全体で共有する設定ファイル。`allow`（specdojo/git/npm/Read/Web）と `deny`（.env/secrets/git push 等）でセッションレベルの権限デフォルトを定義し、モデルは持たない。`disableBypassPermissionsMode: "disable"` で `bypassPermissions` での起動も拒否する。無人実行の権限は `--settings` で渡す役割別の設定（「起動コマンドの設計」）が加わる。
 
 実際のファイル: `.claude/settings.json`
 
@@ -107,7 +103,7 @@ export ANTHROPIC_API_KEY=sk-ant-...
 
 - **`CLAUDE.md`（リポジトリルート）**: Language・Project Policy・Safetyなど、SpecDojo ツール自体の開発作業を含むあらゆる作業に共通するルールのみを記述する。100行以内を目安にする。
 - **SpecDojo exec ワークフロー固有の指示**: `claim` 手順、exec plan・result ファイルの参照・記入手順など、SpecDojo exec タスク実行時にのみ必要な指示は `CLAUDE.md` に含めない。`.claude/rules/*.md` に `paths` frontmatter（例: `docs/ja/projects/**`）でスコープを限定したルールファイルとして分離し、対象ディレクトリ配下を扱う場合にのみ読み込まれるようにする。`.claude/rules/markdown.md` の構成（パス限定 + 参照リンクのみの薄いラッパー）を踏襲する。
-- **エージェント固有の指示**: 役割ごとのツールと最小実行契約は `.claude/agents/*.md` に置く。モデルは agent member に置き、対象成果物、owner 観点、result の記入方法、検証、終了条件は edit / review plan に置いて重複記載しない。
+- **エージェント固有の指示**: 役割ごとのツールと最小実行契約は `.claude/agents/*.md` に置く。モデルは agent member に置き、対象成果物、owner 観点、検証、終了条件は edit / review plan に置いて重複記載しない。
 
 こうすることで、SpecDojo ツール自体のソースコード実装（`src/`、`tests/` 等）のように exec ワークフローと無関係な作業でも、不要なワークフロー指示が常に読み込まれる事態を避けられる。
 
@@ -121,18 +117,18 @@ export ANTHROPIC_API_KEY=sk-ant-...
 
 ### 8.1. frontmatter フィールド一覧
 
-| フィールド       | 必須 | 説明                                                                                                                                                   |
-| ---------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `name`           | ○    | 一意の識別子（英小文字・ハイフンのみ）。`--agent` フラグで参照する                                                                                     |
-| `description`    | ○    | Claude が自動委譲を判断するための説明文                                                                                                                |
-| `tools`          | -    | 使用可能なツールのリスト（省略時は全ツールを継承）                                                                                                     |
-| `model`          | -    | pipeline の役割定義では指定しない。agent member の `model` を CLI の `--model` で渡す                                                                  |
-| `permissionMode` | -    | `default` / `acceptEdits` / `auto` / `bypassPermissions` / `plan`。自動実行では `bypassPermissions` を使用（`settings.json` の deny リストが安全境界） |
-| `maxTurns`       | -    | エージェントの最大ターン数                                                                                                                             |
+| フィールド       | 必須 | 説明                                                                                                      |
+| ---------------- | ---- | --------------------------------------------------------------------------------------------------------- |
+| `name`           | ○    | 一意の識別子（英小文字・ハイフンのみ）。`--agent` フラグで参照する                                        |
+| `description`    | ○    | Claude が自動委譲を判断するための説明文                                                                   |
+| `tools`          | -    | 使用可能なツールのリスト（省略時は全ツールを継承）                                                        |
+| `model`          | -    | pipeline の役割定義では指定しない。agent member の `model` を CLI の `--model` で渡す                     |
+| `permissionMode` | -    | pipeline の役割定義では指定しない。権限は `--settings` の役割別設定で決め、`bypassPermissions` は使わない |
+| `maxTurns`       | -    | エージェントの最大ターン数                                                                                |
 
 member は全員 `stage_role`（`executor` / `reporter`）を持つ pipeline 構成とし、単体で edit/review を完結する legacy 構成は使わない。`stage_role: executor` は成果物の編集・検証だけを行い result を更新せず、`stage_role: reporter` は executor の evidence から構造化 result を作るだけでファイルへは一切書き込まない（Edit/Write ツールを持たない）。executor の edit/review と reporter の report は、起動時の `--settings` プロファイルで権限を分離する。
 
-対話型 orchestrator は pipeline member ではないため、`.specdojo/claude/settings.orchestrator.json` を使う。executor 用の `settings.edit.json` は親 runner・hook・CI・agent 設定などの保護対象を編集できないため、利用者の承認後に設定を変更する orchestrator へ流用しない。orchestrator 用設定は編集対象を制限せず、`git push` と GitHub CLI の書き込み操作だけを deny する。`gh pr view`・`gh pr list`・`gh run list`・`gh run view`・`gh release view` などの読み取りは allow する。
+対話型 orchestrator は pipeline member ではないため、`.specdojo/claude/settings.orchestrator.json` を使う。executor 用の `settings.edit.json` は親 runner・hook・CI・agent 設定などの保護対象を編集できないため、利用者の承認後に設定を変更する orchestrator へ流用しない。orchestrator 用設定は編集対象を制限せず、`git push` と GitHub CLI の書き込み操作を deny し、`specdojo guarded-push` は都度の確認（ask）、`gh pr view` などの読み取りは allow とする。
 
 ### 8.2. `claude-executor.md`
 
@@ -168,7 +164,7 @@ member は全員 `stage_role`（`executor` / `reporter`）を持つ pipeline 構
 
 ### 9.1. 起動コマンドの設計
 
-起動コマンドは親設計の `起動コマンドの解決` に従い、`.specdojo/exec-defaults.yaml` の `providers.claude.command_template` で定義する。`.specdojo/agent-members.yaml` の member には `command` を書かない。
+起動コマンドは [[sysd-cross-cutting-policy|システム設計横断ルール]] の `scp-CFG-001` に従い、`.specdojo/exec-defaults.yaml` の `providers.claude.command_template` で定義する。`.specdojo/agent-members.yaml` の member には `command` を書かない。
 
 ```yaml
 providers:
@@ -184,76 +180,20 @@ providers:
 - `{agent}` は `command_params.by_mode` から役割別の agent 定義を選ぶ。モデル系統を含む member の nickname と agent 定義のファイル名は一致させない。
 - `{model}` は実体 member の `model` に展開され、同じ役割ファイルを使う member 間でモデルだけを切り替える。
 - `{mode}` は member の `mode` に展開され、edit / review / report 別の permission 設定 `.specdojo/claude/settings.<mode>.json` を選択する。executor（edit）は `mode: edit`、executor（review）は `mode: review`、reporter は `mode: report` を持つ。
-- edit 用設定は文書成果物の `docs/**`、実装成果物の `src/**`、自動テストの `tests/**` への Edit / Write を許可する。review 用設定は result 配下だけを許可する。report 用設定は Edit/Write と `git add` / `git commit` を deny する。
+- 役割別設定の許可範囲は「エージェント定義ファイル設計」の各定義、許可コマンドは [[specdojo:exec-config-guide|exec設定ガイド]] の「claude の edit executor に許すコマンド」を参照する。
 - reporter の候補選定と `--reporter-by` の検証は `stage_role: reporter` で行う。`mode: report` は `{mode}` の展開にだけ使い、edit/review task との適格性判定には使わない。
-- agent 定義ファイルにはモデルを書かない。モデルは実体 member の `model` を `--model {model}` で渡す。
 
-`-p`（print mode）と `--agent <name>` を組み合わせることで、`.claude/agents/<name>.md` に定義されたシステムプロンプト・ツール・モデルを使って確認ダイアログなしの自動実行を実現する。`--permission-mode bypassPermissions` は使わない（`.claude/settings.json` の `disableBypassPermissionsMode: "disable"` で起動自体を拒否する）。
+`-p`（print mode）では権限の確認に応答できず、allow に無い操作は拒まれる。`--permission-mode bypassPermissions` で回避しない。
 
-`.specdojo/agent-members.yaml` の member は選択属性だけを持つ。全員 `stage_role`（`executor` / `reporter`）を持つ pipeline member とし、単体で edit/review を完結する legacy member は使わない。
+`.specdojo/agent-members.yaml` は、モデルを持つ実体（`members`）と従来の名前（`aliases`）の 2 段で構成する。配布する名簿の対応は次のとおりで、属性の全文は `templates/init-agent-members.yaml` を正とする。
 
-```yaml
-members:
-  - nickname: claude-executor
-    display_name: Claude Executor
-    type: agent
-    provider: claude
-    mode: edit
-    stage_role: executor
-    capabilities: [web_search]
-    proficiency: normal
-    priority: 3
-    scheduler_strategy: critical-first
-    note: Sonnet モデルを使用する pipeline executor（edit）。成果物の編集と検証だけを担当し、result は更新しない。
-
-  - nickname: claude-review-executor
-    display_name: Claude Review Executor
-    type: agent
-    provider: claude
-    mode: review
-    stage_role: executor
-    capabilities: [web_search]
-    proficiency: normal
-    priority: 3
-    scheduler_strategy: fifo
-    note: Sonnet モデルを使用する pipeline executor（review）。done_criteria を多観点で検証するが、成果物・result のいずれにも書き込まない。
-
-  - nickname: claude-expert-executor
-    display_name: Claude Expert Executor
-    type: agent
-    provider: claude
-    mode: edit
-    stage_role: executor
-    capabilities: [web_search]
-    proficiency: expert
-    priority: 2
-    scheduler_strategy: critical-first
-    note: Opus モデルを使用する高性能 pipeline executor（edit）。複雑な分析・アーキテクチャ判断が必要なタスクを担当する。
-
-  - nickname: claude-expert-review-executor
-    display_name: Claude Expert Review Executor
-    type: agent
-    provider: claude
-    mode: review
-    stage_role: executor
-    capabilities: [web_search]
-    proficiency: expert
-    priority: 2
-    scheduler_strategy: fifo
-    note: Opus モデルを使用する高性能 pipeline executor（review）。精度が重要なレビュータスクを担当するが、成果物・result のいずれにも書き込まない。
-
-  - nickname: claude-reporter
-    display_name: Claude Reporter
-    type: agent
-    provider: claude
-    mode: report
-    stage_role: reporter
-    capabilities: []
-    proficiency: normal
-    priority: 3
-    scheduler_strategy: fifo
-    note: Sonnet モデルを使用する pipeline reporter。evidence から構造化 result を返すだけで、ファイルへは一切書き込まない。edit/review どちらの executor の後段にも使い、settings.report.json で起動する。
-```
+| 実体                     | 別名                            | mode     | stage_role | proficiency | `model`  |
+| ------------------------ | ------------------------------- | -------- | ---------- | ----------- | -------- |
+| `sonnet-executor`        | `claude-executor`               | `edit`   | `executor` | `normal`    | `sonnet` |
+| `sonnet-review-executor` | `claude-review-executor`        | `review` | `executor` | `normal`    | `sonnet` |
+| `opus-executor`          | `claude-expert-executor`        | `edit`   | `executor` | `expert`    | `opus`   |
+| `opus-review-executor`   | `claude-expert-review-executor` | `review` | `executor` | `expert`    | `opus`   |
+| `sonnet-reporter`        | `claude-reporter`               | `report` | `reporter` | `normal`    | `sonnet` |
 
 ### 9.2. `sch-strategy-<track>.yaml`
 
@@ -274,20 +214,18 @@ providers:
         - "session limit"
 ```
 
-`429 Too Many Requests` が Anthropic API の rate limit シグナル、`overloaded` はモデル負荷が高い場合に返るメッセージである。`session limit` は実行ログ（`logs/exec-auto.log`）で `You've hit your session limit · resets 4:10am (UTC)` として観測した実文言で、`rate limit` / `429` を含まない。この事例は現状 `exit_codes: [1]` で偶発的に検出されていたが、exit 1 は agent 自身の block 終了と区別できないため、汎用的な `exit_codes: [1]` は使わず、この stderr 文言で明示的に検出する。
+`429 Too Many Requests` が Anthropic API の rate limit シグナル、`overloaded` はモデル負荷が高い場合に返るメッセージである。`session limit` は実行ログ（`logs/exec-auto.log`）で `You've hit your session limit · resets 4:10am (UTC)` として観測した実文言で、`rate limit` / `429` を含まない。exit 1 は agent 自身の失敗と区別できないため、汎用的な `exit_codes: [1]` は使わず、stderr の文言で検出する。
 
 実際のファイル: [exec-defaults.yaml](../../../../.specdojo/exec-defaults.yaml)
 
-`try_next` でフォールバックメンバー（`claude-expert-executor` など）に切り替えることで継続実行できる。
+Claude Code の limit は reset までの長さが異なるため、kind ごとに回復の扱いを変える。kind への正規化は `src/exec/limit.ts`、回復の手順は [[specdojo:exec-operation-guide|exec運用ガイド]] の「レートリミット対応」を正とする。
 
-Claude Code の limit は次の種類があり、reset horizon が異なるため正規化と回復戦略を変える。共通モデルへの写像は親設計の limit 表に従う。
-
-| limit               | 概要                                                                                                            | reset horizon          | `provider_signal.kind` | 扱い                                                                                            |
-| ------------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------- | ---------------------- | ----------------------------------------------------------------------------------------------- |
-| rate limit（`429`） | API リクエスト過多による一時制限                                                                                | 秒〜分                 | `rate_limit`           | `limited` / retryable。wait+backoff か try_next                                                 |
-| `overloaded`        | モデル負荷が高い場合のメッセージ                                                                                | 秒〜分                 | `overloaded`           | `transient_failure` / retryable。wait+backoff                                                   |
-| 5時間枠（session）  | 最初のメッセージから300分のローリング枠で token を集計。stderr に reset 時刻を含む（例: `resets 4:10am (UTC)`） | 時間（初回 prompt+5h） | `session_limit`        | `limited`。別 provider への try_next を優先。reset 時刻は `provider_signal.metadata` へ取り込む |
-| 週次上限            | ローリング7日の computing-hour 予算。5時間枠とは別に上限化                                                      | 日〜週                 | `quota_exhausted`      | `limited` だが run 内回復は不可。try_next か block                                              |
+| limit               | 概要                                                           | reset まで | kind              | 扱い                                                                     |
+| ------------------- | -------------------------------------------------------------- | ---------- | ----------------- | ------------------------------------------------------------------------ |
+| rate limit（`429`） | API リクエスト過多による一時制限                               | 秒〜分     | `rate_limit`      | 別候補への切り替えか、待機して再試行                                     |
+| `overloaded`        | モデル負荷が高い場合のメッセージ                               | 秒〜分     | `overloaded`      | 一時的な失敗として待機・再試行                                           |
+| 5時間枠（session）  | 最初のメッセージからのローリング枠。stderr に reset 時刻を含む | 時間       | `session_limit`   | run 内で待たない。別候補が無ければ block し、読み取った reset 時刻で再開 |
+| 週次上限            | 5時間枠とは別に数えるローリング7日の上限                       | 日〜週     | `quota_exhausted` | run 内で待たない。明示の reset 時刻が無ければ人の判断で再開              |
 
 `claude auth status` で認証状態は JSON で取得できるが、provider quota の残量、session limit、reset 時刻を返す共通 CLI は前提にしない。残量や reset 時刻は `claude /usage` / `/status` で人が確認する補助情報とし、自動制御は error message と exit code に基づく正規化で行う。
 
@@ -301,16 +239,20 @@ Claude Code の limit は次の種類があり、reset horizon が異なるた�
 
 `--output-format json` または `--output-format stream-json` を使うと、自動実行で機械可読なイベント列を取得できる。ここから turn 単位の結果や補助診断は得られるが、`--max-budget-usd` は Claude Code 側の停止条件であり、Anthropic 側 quota の残量を表すものではない。
 
-```bash
-claude -p \
-  --agent claude-executor \
-  --permission-mode auto \
-  --max-budget-usd 1.00 \
-  "SpecDojo task を1件実行してください"
-```
-
-並列数とモデル tier に応じて1タスクあたりの予算上限を設定することを推奨する。
+これらを使う場合は `providers.claude.command_template` へ引数を足し、並列数とモデルに応じて1タスクあたりの上限を決める。配布する既定では指定しない。
 
 ## 11. worktree 分離セットアップ
 
-worktree のライフサイクル、配置、ブランチ名、イベントファイル名は親設計に従う。`claude-executor` と `claude-expert-executor`（stage_role: executor、mode: edit）の並列実行では worktree を使用し、成果物を変更しない review executor / reporter では不要とする。
+worktree のライフサイクル、配置、ブランチ名、イベントファイル名は親設計に従う。edit executor の並列実行では worktree を使用し、成果物を変更しない review executor / reporter では不要とする。
+
+## 12. 検証観点・関連文書
+
+| 観点               | 検証先・期待結果                                                                                            |
+| ------------------ | ----------------------------------------------------------------------------------------------------------- |
+| 起動コマンド       | `tests/src/exec/agent-config-command.test.ts`。実体の `model` と `mode` ごとの agent 定義・設定が展開される |
+| 許可コマンドの追加 | `tests/src/exec/agent-config-allow-commands.test.ts`。`allow_commands` が edit だけに加わる                 |
+| 配布               | `tests/src/shared/provider-scaffold.test.ts`。agent 定義と役割別設定が配置され、既存ファイルを上書きしない  |
+| 制限の検出         | `tests/src/exec/limit.test.ts`。通常の失敗を制限と扱わず、kind と reset 時刻を読み取る                      |
+| 設定変更後の解決   | `specdojo exec run --task <task-id> --dry-run`。意図した実体・`--model`・`--settings` が表示される          |
+
+全体の所在は [[sysd-index|システム設計索引]]、失敗と再開の順序は [[sysd-critical-flows|システム設計重要フロー]]、CLI の更新は [[opr-agent-cli-update|外部エージェントCLI更新]] を参照する。

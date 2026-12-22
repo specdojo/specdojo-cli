@@ -54,6 +54,7 @@ import { expandPromptRefs } from "./agent.js";
 import { planConventionsFiles } from "../../shared/plan-conventions.js";
 import { spawnAgentInPlace } from "./in-place.js";
 import { commitSubject, repoRelativePath, spawnSelf } from "./mode-shared.js";
+import { supersededRunRecordPaths } from "./superseded-records.js";
 import {
   rateLimitRecoveryReason,
   resolveAgentOverride,
@@ -491,6 +492,10 @@ export async function runSingleRegisterItem(
       : {}),
   });
   const resultScaffold = readResultFrontmatterSnapshot(resultPath);
+  // 置き換えた run は result だけでなく plan・状態の記録もそろえて commit する（PJR-1V39）。
+  const supersededRecords = context.registerCommit
+    ? supersededRunRecordPaths(repoRoot, supersededPaths)
+    : [];
 
   process.stdout.write(
     `Register item: ${item.id} — ${unescapeMarkdownCell(item.title)}  [${item.type}]\n`,
@@ -635,7 +640,7 @@ export async function runSingleRegisterItem(
         resultPath,
         currentPaths,
         ticketPath,
-        supersededPaths,
+        supersededRecords,
       );
       try {
         const result = commitRegisterItemChanges(repoRoot, item, preexisting, runnerManaged);

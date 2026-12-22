@@ -11,6 +11,7 @@ import {
   type LockHandle,
   type SyncWaitOptions,
 } from "./cross-process-lock.js";
+import { CommitRolledBackError } from "./commit-rollback.js";
 import { gitOutput, gitResult, repoRelative, worktreeStatusPaths } from "./git.js";
 import {
   getProjectExecutionPath,
@@ -569,9 +570,14 @@ function recoveryError(target: RegisterBranchTarget, worktree: string, error: un
   // Prevent a later unrelated command from accidentally publishing an unresolved claim or
   // a partial mutation. The marker clears once manual recovery is clean and present remotely.
   let hasLocalBookkeeping = false;
+  let dirty: string[] = [];
   if (existsSync(join(worktree, ".git"))) {
+    dirty = worktreeStatusPaths(worktree);
+    // A rolled back write left nothing to recover, so the next writer must not be stopped
+    // (PJR-HPF7). Commits that were already waiting for a push are not this write's either.
+    if (error instanceof CommitRolledBackError && dirty.length === 0) return error;
     if (
-      worktreeStatusPaths(worktree).length ||
+      dirty.length ||
       gitResult(worktree, ["merge-base", "--is-ancestor", "HEAD", "FETCH_HEAD"]).status === 1
     ) {
       hasLocalBookkeeping = true;
@@ -590,12 +596,14 @@ function recoveryError(target: RegisterBranchTarget, worktree: string, error: un
       { cause: error },
     );
   }
+  const unlisted = dirty.filter((path) => !cause.includes(path));
   return new Error(
-    `${cause}\nRegister bookkeeping is preserved locally; inspect worktree ${worktree} ` +
+    `${cause}\n${unlisted.length ? `Uncommitted files: ${unlisted.join(", ")}\n` : ""}` +
+      `Register bookkeeping is preserved locally; inspect worktree ${worktree} ` +
       `and branch ${target.branch}. If the remote branch is missing, create it from the project ` +
       `develop branch with ${command}. Fix ` +
       `connectivity/permissions, resolve conflicts (git add the resolved files) and commit any ` +
-      `remaining bookkeeping in that worktree, then run ${command}; it finishes git rebase --continue, rebases onto ` +
+      `remaining bookkeeping in that worktree (or discard an unwanted change), then run ${command}; it finishes git rebase --continue, rebases onto ` +
       `${target.remote}/${target.branch} and pushes (git rebase --abort returns to the local commits). ` +
       `Do not repeat add to retry a push.`,
     { cause: error },

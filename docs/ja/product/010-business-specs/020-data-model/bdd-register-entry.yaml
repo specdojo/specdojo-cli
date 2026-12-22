@@ -10,7 +10,7 @@ entities:
   - logical_name: 登録項目
     physical_name: register_entry
     description: >-
-      登録簿で個別に追跡する作業・課題・懸念・問い・判断・記録の管理単位。担当交代時の引き継ぎのため、一項目を一個票として運用する。
+      登録簿で個別に追跡する作業・課題・懸念・問い・判断・記録・引き継ぎの管理単位。担当交代時の引き継ぎのため、一項目を一個票として運用する。
       track 全体の計画と完了判断は epic、具体的な対応は子 todo、成果物ごとの計画済みタスクは Schedule で扱い、個々のタスクを登録簿へ重複登録しない。業務範囲の境界、状態遷移、審査・承認条件は [[stsd-register-entry|ステータス定義（登録項目個票）]] を正本とする。スキーマ検証と業務上の完了・承認は別に判定する。
       構造化された現在値は個票 Frontmatter の `specdojo` 配下を正本とし、下記フィールドはその物理名に対応する業務上の意味を注釈する。タイトル・概要・入力（前提や委任範囲）・完了条件・対応結果・承認の証跡は本文に保持し、本文構成は [[specdojo:pjr-rulebook|プロジェクト登録簿 作成ルール]] に従う。
       表示 ID、一覧のタイトル・説明・登録日・完了日は個票からの導出値とし、登録日・完了日は日時を project の登録日タイムゾーンへ変換する。項目 event は変更履歴の正本、一覧・派生ビューは閲覧用の生成物として管理する。
@@ -42,6 +42,7 @@ entities:
         physical_name: item_type
         description: >-
           追跡する事項と求める結果を分ける業務区分。`note` は継続更新する記録であり、対応や判断が必要になれば別の項目を起票する。
+          `handoff` は処理状態のうち起票済みと完了だけを使う。
         allowed_values_detailed:
           - value: todo
             label: 実施が決まっている作業
@@ -59,6 +60,8 @@ entities:
             label: 記録・追跡する意思決定
           - value: note
             label: 共有・備忘のための記録
+          - value: handoff
+            label: セッション・LLM の切り替えの引き継ぎ
       - logical_name: 計画トラック
         physical_name: track
         description: >-

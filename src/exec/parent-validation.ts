@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { performance } from "node:perf_hooks";
 import { StringDecoder } from "node:string_decoder";
+import { productContentFingerprint } from "./repo-integration-git.js";
 import { validationMetric, ValidationTestFiles } from "./validation-metrics.js";
 import { gitEnvironment } from "./worktree.js";
 import { NpmScriptStageTracker, ValidationOutputFiles } from "./parent-validation-output.js";
@@ -821,6 +822,12 @@ export async function runParentValidationBatch(
   const validations: EvidenceValidation[] = [];
   const failureOutputs: ParentValidationFailureOutput[] = [];
   const productRepos = Object.keys(roots.repos ?? {});
+  // 検証を流す前の内容を記録し、検証の間や後に変わった内容の commit で hook を外さない（PJR-C7XK）。
+  const contentFingerprints = new Map(
+    Object.entries(roots.repos ?? {})
+      .filter(([name]) => assignments.some((assignment) => assignment.repo === name))
+      .map(([name, path]) => [name, productContentFingerprint(path)]),
+  );
   const runOne = async (
     assignment: ParentValidationAssignment,
   ): Promise<{ validation: EvidenceValidation; failure?: ParentValidationFailureOutput }> => {
@@ -911,6 +918,7 @@ export async function runParentValidationBatch(
       timed_out: result.timedOut === true,
       status: passed ? "passed" : "failed",
     });
+    const contentFingerprint = contentFingerprints.get(repo);
     const validation: EvidenceValidation = {
       id: definition.id,
       source: "runner",
@@ -922,6 +930,7 @@ export async function runParentValidationBatch(
         MAX_SUMMARY_LENGTH,
       ),
       ...(testSelection ? { test_selection: evidenceTestSelection(testSelection) } : {}),
+      ...(contentFingerprint ? { content_fingerprint: contentFingerprint } : {}),
     };
     if (passed) return { validation };
     return {

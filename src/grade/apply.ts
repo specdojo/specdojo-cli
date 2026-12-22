@@ -1,6 +1,5 @@
 import { schemaModelineRef } from "../shared/schema-modeline.js";
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { resolveRecordPath, toRecordPath } from "./record-root.js";
 import { dump } from "../shared/yaml.js";
@@ -15,7 +14,6 @@ import {
   correctViewpointLevels,
   isRecord,
   levelCapForFindings,
-  parseMarkdown,
   parseGradeDocument,
   preserveStoredFindingSeverities,
   sanitizeCommentText,
@@ -64,8 +62,19 @@ import { buildEvidenceBaseline } from "../shared/evidence-baseline.js";
 import type { EvidenceBaseline } from "../shared/grade-result.js";
 import { repoResolverContextForProject } from "../shared/repo-resolver.js";
 import { findingCause, isFindingCause } from "../shared/finding-cause.js";
-import { findQuoteLine, nearestContentLine } from "../shared/finding-location.js";
+import { nearestContentLine } from "../shared/finding-location.js";
+import {
+  dropUngroundedRestatements,
+  locateFindingQuote,
+  previousAgentFindings,
+  restatedFindingNotes,
+} from "./previous-findings.js";
 import { combineSizeFindings, documentSizeMetrics } from "./size-metrics.js";
+import {
+  pathBasedDetailId,
+  resolveDoneCriteriaDetail,
+  supersededGradeResultPaths,
+} from "./superseded-records.js";
 
 export function normalizeGradeExecutorLine(line: string): string {
   let normalized = line.replace(/^\s*(?:>\s*)*(?:[-*+]\s+)?/, "");
@@ -752,6 +761,7 @@ export function validateGradeSubmission(
 
 // 詳細ファイルは成果物ごとに1件で、再評価のたびに上書きする。時点の記録は git 履歴が担う。
 // grade 本体と同じ方式であり、実行ごとにファイルを増やすと最新の評価を判別できなくなる。
+// 文書が移ると名前が変わるため、書き込み先と片付ける記録は resolveDoneCriteriaDetail で決める。
 export function doneCriteriaDetailPath(
   criteriaDirectory: string,
   documentPath: string,
@@ -763,15 +773,6 @@ export function doneCriteriaDetailPath(
     directory,
     gradePlanFilename(absolute).replace(/-grade-plan\.md$/, "-done-criteria.yaml"),
   );
-}
-
-function doneCriteriaDetailId(documentId: string | undefined, documentPath: string): string {
-  if (documentId) return `${documentId}-grade-criteria`;
-  const hash = createHash("sha256")
-    .update(repoRelativePath(documentPath))
-    .digest("hex")
-    .slice(0, 10);
-  return `grade-criteria-${hash}`;
 }
 
 export async function renderDoneCriteriaDetail(
@@ -817,35 +818,27 @@ function gradeEvidenceBaseline(
   }
 }
 
-// agent が引用に付けがちな飾り（埋め込み本文の行番号、囲みの記号、末尾の省略記号）を外した候補。
-// 本文にそのままあるものを優先するため、元の引用を先に試す。
-function quoteCandidates(quote: string): string[] {
-  const raw = quote.trim();
-  const unnumbered = raw.replace(/^[0-9]+ \| /, "");
-  const unwrapped = unnumbered.replace(/^(?:`(.*)`|"(.*)"|「(.*)」)$/, "$1$2$3").trim();
-  const complete = unwrapped.replace(/(?:…|\.{3})$/, "").trim();
-  return [...new Set([raw, unnumbered, unwrapped, complete])];
-}
-
 // 記録する位置を決める。引用が本文にあればその行を対象とし、なければ申告の行を使う。
 // 空行・表の罫線・コードの囲みは場所の手がかりにならないため、近くの内容のある行へ移す。
 function resolveFindingLocation(
   lines: readonly string[],
   finding: GradeFindingInput,
 ): { line: number; anchor: string; quote?: string; isQuoteMissing: boolean } {
-  const declared = Math.min(lines.length, Math.max(1, finding.line ?? 1));
-  const candidates = finding.quote?.trim() ? quoteCandidates(finding.quote) : [];
-  for (const quote of candidates) {
-    const index = findQuoteLine(lines, quote, declared);
-    if (index !== undefined) {
-      return { line: index + 1, anchor: lines[index].trim(), quote, isQuoteMissing: false };
-    }
+  const quoted = locateFindingQuote(lines, finding);
+  if (quoted) {
+    return {
+      line: quoted.index + 1,
+      anchor: lines[quoted.index].trim(),
+      quote: quoted.quote,
+      isQuoteMissing: false,
+    };
   }
+  const declared = Math.min(lines.length, Math.max(1, finding.line ?? 1));
   const index = nearestContentLine(lines, declared - 1) ?? 0;
   return {
     line: index + 1,
     anchor: lines[index].trim(),
-    isQuoteMissing: candidates.length > 0,
+    isQuoteMissing: Boolean(finding.quote?.trim()),
   };
 }
 
@@ -864,13 +857,21 @@ export async function applyGradeSubmission(opts: {
   project?: string;
   /** grade run id recorded in the evidence baseline of a pass. */
   runId?: string;
-  /** Receives notes about finding quotes missing from the body. Defaults to a stderr warning. */
-  onLocationNote?: (note: string) => void;
+  /**
+   * The grader was not shown the previous findings, so a finding with the same wording is an
+   * independent one: neither its severity nor its evidence is checked against the previous grade.
+   */
+  withoutPreviousFindings?: boolean;
+  /**
+   * Receives notes about finding quotes missing from the body and about restated previous
+   * findings. Defaults to a stderr warning.
+   */
+  onNote?: (note: string) => void;
 }): Promise<string[]> {
-  const noteLocation =
-    opts.onLocationNote ??
-    ((note: string) => {
-      process.stderr.write(`warning: ${note}\n`);
+  const note =
+    opts.onNote ??
+    ((text: string) => {
+      process.stderr.write(`warning: ${text}\n`);
     });
   const issues = validateGradeSubmission(opts.submission, opts.viewpoints, opts.target, {
     doneCriteriaByPath: opts.doneCriteriaByPath,
@@ -886,13 +887,34 @@ export async function applyGradeSubmission(opts: {
     const rel = repoRelativePath(absolute);
     const current = readFileSync(absolute, "utf8");
     const definitions = opts.doneCriteriaByPath?.get(rel);
-    const detailPath =
+    // The id tells the same document from another one. Result sidecars require it; a document
+    // without it (inline grades only) keeps a path-based detail and never replaces a record.
+    const metadataId = (parseGradeDocument(current, rel).data.specdojo as Record<string, unknown>)
+      .id;
+    const resolveDetail = (criteriaDirectory: string) => {
+      const path = doneCriteriaDetailPath(criteriaDirectory, absolute, opts.project);
+      return typeof metadataId === "string"
+        ? resolveDoneCriteriaDetail(criteriaDirectory, path, {
+            id: metadataId,
+            absolutePath: absolute,
+            project: opts.project,
+          })
+        : { path, id: pathBasedDetailId(rel), superseded: [] };
+    };
+    const detailFile =
       definitions && input.done_criteria && opts.criteriaDirectory
-        ? doneCriteriaDetailPath(opts.criteriaDirectory, absolute, opts.project)
+        ? resolveDetail(opts.criteriaDirectory)
         : undefined;
+    const detailPath = detailFile?.path;
     if (definitions && input.done_criteria && !detailPath) {
       throw new Error(`${rel}: criteriaDirectory is required to record done_criteria`);
     }
+    const removeSuperseded = (paths: readonly string[]) => {
+      for (const path of paths) {
+        changed.push(workingRelativePath(path));
+        if (!opts.dryRun) unlinkSync(path);
+      }
+    };
     if (opts.resultsDirectory) {
       const documentId = gradeDocumentId(current, rel);
       const resultPath = gradeResultPathForDocument({
@@ -902,15 +924,30 @@ export async function applyGradeSubmission(opts: {
       });
       const previous = readGradeResult(resultPath);
       const document = parseGradeDocument(current, rel);
-      const agentResults = preserveStoredFindingSeverities(previous, input.viewpoints);
+      const bodyLines = document.body.split(/\r?\n/);
+      const storedAgentFindings = previousAgentFindings(previous, opts.target);
+      const shownFindings = opts.withoutPreviousFindings ? [] : storedAgentFindings;
+      const checked = dropUngroundedRestatements({
+        previousFindings: shownFindings,
+        viewpoints: input.viewpoints,
+        levelCorrections: input.level_corrections ?? [],
+        lines: bodyLines,
+      });
+      for (const text of restatedFindingNotes(
+        checked,
+        previous?.content_hash !== gradeContentHash(current),
+      )) {
+        note(`${rel}: ${text}`);
+      }
+      const agentResults = preserveStoredFindingSeverities(
+        opts.withoutPreviousFindings ? undefined : previous,
+        checked.viewpoints,
+      );
       const correctionByViewpoint = new Map(
-        (input.level_corrections ?? []).map((correction) => [
-          correction.viewpoint,
-          { ...correction },
-        ]),
+        checked.levelCorrections.map((correction) => [correction.viewpoint, { ...correction }]),
       );
       for (const [index, result] of agentResults.entries()) {
-        const submitted = input.viewpoints[index];
+        const submitted = checked.viewpoints[index];
         if (submitted && result.level < submitted.level) {
           const existing = correctionByViewpoint.get(result.id);
           correctionByViewpoint.set(result.id, {
@@ -940,7 +977,6 @@ export async function applyGradeSubmission(opts: {
       const gradedAt = (opts.now ?? new Date()).toISOString();
       const usedIds = new Set<string>();
       let sequence = 0;
-      const bodyLines = document.body.split(/\r?\n/);
       const findings: StoredGradeFinding[] = evaluated.viewpoints.flatMap((viewpoint) =>
         (viewpoint.findings ?? []).map((finding) => {
           let id = finding.id?.trim();
@@ -953,7 +989,7 @@ export async function applyGradeSubmission(opts: {
           usedIds.add(id);
           const location = resolveFindingLocation(bodyLines, finding);
           if (location.isQuoteMissing) {
-            noteLocation(
+            note(
               `${rel}: ${id} (${viewpoint.id}): quote not found in the document; kept the declared line (recorded line=${location.line}): ${JSON.stringify(finding.quote)}`,
             );
           }
@@ -974,7 +1010,7 @@ export async function applyGradeSubmission(opts: {
         opts.target === "deliverable" && definitions && input.done_criteria && detailPath
           ? input.done_criteria
           : undefined;
-      const detailRef = criteriaResults ? doneCriteriaDetailId(documentId, absolute) : undefined;
+      const detailRef = criteriaResults ? detailFile?.id : undefined;
       const sourceHashes = sourceContext
         ? gradeSourceHashes(absolute, document, opts.viewpoints, opts.target, sourceContext)
         : undefined;
@@ -999,6 +1035,15 @@ export async function applyGradeSubmission(opts: {
         viewpoints: summary.viewpoints,
         finding_counts: summary.findings,
         findings,
+        ...(storedAgentFindings.length > 0
+          ? {
+              previous_findings: {
+                shown: shownFindings.length,
+                restated: checked.restated,
+                dropped: checked.dropped.length,
+              },
+            }
+          : {}),
         ...(levelCorrections.length > 0 ? { level_corrections: levelCorrections } : {}),
         ...(criteriaResults && definitions && detailRef
           ? { done_criteria: summarizeDoneCriteria(definitions, criteriaResults, detailRef) }
@@ -1037,12 +1082,20 @@ export async function applyGradeSubmission(opts: {
           }
         }
       }
+      // The canonical result marks the document as done on resume, so the clean-up precedes it.
+      removeSuperseded([
+        ...(detailRef ? (detailFile?.superseded ?? []) : []),
+        ...supersededGradeResultPaths(opts.resultsDirectory, resultPath, {
+          id: documentId,
+          absolutePath: absolute,
+          project: opts.project,
+        }),
+      ]);
       if (await writeGradeResult(resultPath, result, opts.dryRun)) {
         changed.push(workingRelativePath(resultPath));
       }
       continue;
     }
-    const documentId = parseMarkdown(current, rel).data.specdojo as Record<string, unknown>;
     const graded = gradeMarkdownDocument({
       content: current,
       path: rel,
@@ -1053,15 +1106,7 @@ export async function applyGradeSubmission(opts: {
       reference: opts.reference,
       now: opts.now,
       doneCriteria:
-        definitions && detailPath
-          ? {
-              definitions,
-              detailRef: doneCriteriaDetailId(
-                typeof documentId.id === "string" ? documentId.id : undefined,
-                absolute,
-              ),
-            }
-          : undefined,
+        definitions && detailFile ? { definitions, detailRef: detailFile.id } : undefined,
     });
     // 詳細を先に永続化してから成果物へ detail_ref を書く。途中で詳細の書き込みに失敗しても、
     // 存在しない参照だけが成果物へ残る状態を避ける。
@@ -1075,6 +1120,7 @@ export async function applyGradeSubmission(opts: {
           writeFileSync(detailPath, rendered, "utf8");
         }
       }
+      removeSuperseded(detailFile?.superseded ?? []);
     }
     if (graded.content !== current) {
       changed.push(workingRelativePath(absolute));

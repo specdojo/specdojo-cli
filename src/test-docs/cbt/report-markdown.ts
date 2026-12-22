@@ -43,7 +43,15 @@ function plain(text: string): string {
 }
 
 function code(text: string): string {
-  const content = oneLine(text).replace(/\|/g, "\\|");
+  const value = oneLine(text);
+  // GFM の表はコード内でも \| を先に読む。直前の \ の数によって列が割れるため、
+  // \ と | が隣り合う値は HTML のコードにする。コード内の \ の二重化は表示を変えてしまう。
+  if (value.includes("\\|")) {
+    // HTML タグの間でも Markdown の記号は読まれるので、内容はすべて文字参照にする。
+    const content = Array.from(value, (character) => `&#${character.codePointAt(0)};`).join("");
+    return `<code>${content}</code>`;
+  }
+  const content = value.replaceAll("|", "\\|");
   const longest = Math.max(0, ...[...content.matchAll(/`+/g)].map((match) => match[0].length));
   if (longest === 0) return `\`${content}\``;
   const fence = "`".repeat(longest + 1);

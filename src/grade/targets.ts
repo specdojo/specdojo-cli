@@ -464,6 +464,33 @@ export function gradeAgentReadRoots(projectOption?: string, root = specdojoRootD
   return [...new Set(roots)].sort();
 }
 
+/**
+ * Where the document named by the `path` of a grade record is in the current checkout. The file may
+ * be gone. `isRepositoryMissing` tells a document whose declared repository is not checked out, so
+ * its absence says nothing about whether the document moved.
+ */
+export function locateRecordedDocument(
+  recordedPath: string,
+  projectOption?: string,
+  root = specdojoRootDir(),
+): { path: string; isRepositoryMissing: boolean } {
+  const direct = resolve(root, recordedPath);
+  const project = gradePathProject(root, projectOption);
+  const repoRoots = (project?.repos ?? []).map((repo) => resolveRepoRoot(root, repo));
+  // Same order as resolveSafeMarkdownPath: the working tree, the record root, the main checkout.
+  const candidates = [
+    direct,
+    resolveRecordPath(recordedPath, root),
+    declaredRepositoryPathFromMainCheckout(root, recordedPath, project),
+  ];
+  for (const path of candidates) {
+    if (path === undefined) continue;
+    const base = repoRoots.find((repoRoot) => isInsidePath(repoRoot, path));
+    if (base !== undefined) return { path, isRepositoryMissing: !existsSync(base) };
+  }
+  return { path: direct, isRepositoryMissing: false };
+}
+
 export function resolveSafeMarkdownPath(
   input: string,
   root = specdojoRootDir(),

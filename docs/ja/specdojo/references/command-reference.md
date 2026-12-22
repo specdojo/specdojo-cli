@@ -65,7 +65,7 @@ stable のコマンドが互換を約束する範囲は、コマンドの経路�
 
 #### 1.3.1. 約束ごとの一覧
 
-`v1` の更新は互換を保つ変更（省略できるキーの追加など）に限ります。cli のリポジトリの modeline は相対パス、利用者のリポジトリは公開 URL を使います。開発中に追加したキーはリリースまで VS Code に警告が出ることを受け入れ、検査は手元の CLI の schema で行います。schema は next に公開せず、npm のリリースと文書サイトの stable の公開を同時に行います。
+`schemas/v1/` では互換を保つ項目や値の追加などを行い、既存の値の削除や意味の変更など互換を壊す変更は `v2` に分けます。追加の条件と移行の規則は [[specdojo:schema-versioning-standard|Schema 版管理標準]] に従います。cli のリポジトリの modeline は相対パス、利用者のリポジトリは公開 URL を使います。公開 URL の内容は最新の stable であり、古い CLI を使う project ではエディタの表示と CLI の検査がずれることがあります。エディタの表示は補助で、検査の正本は導入済み CLI の schema による `validate:schema` などです。開発中に追加したキーはリリースまで VS Code に警告が出ることがあります。schema は next に公開せず、npm のリリースと文書サイトの stable の公開を同時に行います。
 
 区分を個別に書いていないキーや項目は、その行の区分に従います。
 
@@ -138,15 +138,19 @@ stable のコマンドが互換を約束する範囲は、コマンドの経路�
 
 コマンドごとの用途・実行例・主要オプションは、コマンドの群ごとのファイルに書いています。サブコマンドは親のコマンドと同じファイルにあります。
 
-| 群                 | コマンド                                                                                                                     | 書いてあるファイル                                                                         |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| 共通               | `where`・`playbook`                                                                                                          | 本書の「共通オプション」                                                                   |
-| 導入と設定         | `init`・`config`・`project`・`doctor`・`kata`・`update`・`notice`・`devcontainer`                                            | [[specdojo:command-reference-setup\|CLIコマンドリファレンス（導入と設定）]]                |
-| 成果物と計画       | `catalog`・`deliverable`・`schedule`・`timeline`・`index`・`watch`・`build`・`dashboard`・`yaml-pages`・`trace`・`test-docs` | [[specdojo:command-reference-deliverables\|CLIコマンドリファレンス（成果物と計画）]]       |
-| register           | `register`                                                                                                                   | [[specdojo:command-reference-register\|CLIコマンドリファレンス（register）]]               |
-| exec               | `exec`・`exec worktree`・`job`・`routine`・`agent`                                                                           | [[specdojo:command-reference-exec\|CLIコマンドリファレンス（exec）]]                       |
-| grade              | `grade`                                                                                                                      | [[specdojo:command-reference-grade\|CLIコマンドリファレンス（grade）]]                     |
-| オーケストレーター | `orchestrator`・`coordinator`・`git`・`guarded-push`                                                                         | [[specdojo:command-reference-orchestrator\|CLIコマンドリファレンス（オーケストレーター）]] |
+| 群                       | コマンド                                                                                                                     | 書いてあるファイル                                                                                                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 共通                     | `where`・`playbook`                                                                                                          | 本書の「共通オプション」                                                                                                   |
+| 導入と設定               | `init`・`config`・`project`・`doctor`・`kata`・`update`・`notice`・`devcontainer`                                            | [[specdojo:command-reference-setup\|CLIコマンドリファレンス（導入と設定）]]                                                |
+| 成果物と計画             | `catalog`・`deliverable`・`schedule`・`timeline`・`index`・`watch`・`build`・`dashboard`・`yaml-pages`・`trace`・`test-docs` | [[specdojo:command-reference-deliverables\|CLIコマンドリファレンス（成果物と計画）]]                                       |
+| register                 | `register`                                                                                                                   | [[specdojo:command-reference-register\|CLIコマンドリファレンス（register）]]                                               |
+| 実行する                 | `exec plan`・`exec run`・`exec queue`・`job`・`routine`                                                                      | [[specdojo:command-reference-exec#_1-実行する\|CLIコマンドリファレンス（exec）: 実行する]]                                 |
+| 止める・見張る・再開する | `exec stop`・`exec watch`・`exec resume`・`exec release`・`exec handoff`                                                     | [[specdojo:command-reference-exec#_2-止める・見張る・再開する\|CLIコマンドリファレンス（exec）: 止める・見張る・再開する]] |
+| 確かめる                 | `exec validate`・`exec trial`・`exec smoke`                                                                                  | [[specdojo:command-reference-exec#_3-確かめる\|CLIコマンドリファレンス（exec）: 確かめる]]                                 |
+| 記録と作業場所の保守     | `exec worktree`・`exec archive`・`exec shorten-run-dirs`・`exec move-events`                                                 | [[specdojo:command-reference-exec#_4-記録と作業場所の保守\|CLIコマンドリファレンス（exec）: 記録と作業場所の保守]]         |
+| 非推奨・内部             | `exec scaffold`・`agent`                                                                                                     | [[specdojo:command-reference-exec#_5-非推奨・内部\|CLIコマンドリファレンス（exec）: 非推奨・内部]]                         |
+| grade                    | `grade`                                                                                                                      | [[specdojo:command-reference-grade\|CLIコマンドリファレンス（grade）]]                                                     |
+| オーケストレーター       | `orchestrator`・`coordinator`・`git`・`guarded-push`                                                                         | [[specdojo:command-reference-orchestrator\|CLIコマンドリファレンス（オーケストレーター）]]                                 |
 
 ## 3. 関連ガイド
 

@@ -18,25 +18,17 @@ specdojo:
 
 - executor / reporter の役割は runner が plan へ付加する stage 指示を正本とし、agy の `--agent` は使わない。
 - 起動コマンドは `.specdojo/exec-defaults.yaml` の `providers.antigravity.command_template` に集約し、member に `command` を書かない。
-- 標準モデルは `proficiency`、Antigravity 経由の他社モデルは `nickname` で選択する。解決順序は `by_nickname`、`by_proficiency`、`by_mode` の順とする。
+- モデルは `.specdojo/agent-members.yaml` の実体 member の `model` で決め、`{model}` へ展開する。`command_params` によるモデルの割当は、`model` を持たない従来の 1 段の名簿だけで使う。
 - 自動選択の評価が完了するまでは codex / claude より低い `priority` を設定し、主に by-name と `--executor-by` / `--reporter-by` で使う。
 
 ## 2. 非対話起動
 
-`agy -p` はプロンプトを引数として受け取り stdin を直接読まないため、runner が stdin へ渡す plan を `-p "$(cat)"` で引数へ変換する。`--sandbox` だけでは書き込み先が `~/.gemini/antigravity-cli/scratch/` へ移るため、`--add-dir "$(pwd)"` で task worktree を明示する。
+`agy -p` はプロンプトを引数として受け取り stdin を直接読まないため、runner が stdin へ渡す plan を `-p "$(cat)"` で引数へ変換する。`--sandbox` だけでは書き込み先が `~/.gemini/antigravity-cli/scratch/` へ移るため、`specdojo agent launch` が `--add-dir` で task worktree を明示する。
 
 ```yaml
 providers:
   antigravity:
     command_template: 'specdojo agent launch --provider antigravity --role {mode} -- --sandbox --model {model} -p "$(cat)"'
-    command_params:
-      by_proficiency:
-        normal: { model: gemini-4-neon-medium }
-        expert: { model: gemini-4-carbon-high }
-      by_nickname:
-        agy-claude-executor: { model: claude-sonnet-5-5-medium }
-        agy-claude-expert-executor: { model: claude-opus-5-5-high }
-        agy-claude-expert-review-executor: { model: claude-opus-5-5-high }
 ```
 
 使えるモデル ID は `agy models` で確認する。モデル ID 自体が推論強度を含み、`--effort` と組み合わせると選択が衝突するため `--effort` は指定しない。`--output-format json --json-schema` の出力は `structured_output` を含む envelope であり、reporter schema の生 JSON ではないため、reporter も既定のテキスト出力を使う。
@@ -55,17 +47,17 @@ Linux の `--sandbox` は kernel namespace（nsjail）でコマンドを隔離�
 
 ## 3. member とモデル
 
-| nickname                            | mode     | proficiency | model                      | 用途            |
-| ----------------------------------- | -------- | ----------- | -------------------------- | --------------- |
-| `agy-executor`                      | `edit`   | `normal`    | `gemini-4-neon-medium`     | 標準 executor   |
-| `agy-expert-executor`               | `edit`   | `expert`    | `gemini-4-carbon-high`     | expert executor |
-| `agy-expert-review-executor`        | `review` | `expert`    | `gemini-4-carbon-medium`   | expert review   |
-| `agy-reporter`                      | `report` | `normal`    | `gemini-4-hydrogen-medium` | reporter        |
-| `agy-claude-executor`               | `edit`   | `normal`    | `claude-sonnet-5-5-medium` | Sonnet executor |
-| `agy-claude-expert-executor`        | `edit`   | `expert`    | `claude-opus-5-5-high`     | Opus executor   |
-| `agy-claude-expert-review-executor` | `review` | `expert`    | `claude-opus-5-5-high`     | Opus review     |
+名簿は実体と別名の 2 段で、event と result の actor には実体名を記録する。次は配布する `templates/init-agent-members.yaml` の構成である。プロジェクトごとの追加（Antigravity 経由の Claude 系モデルなど）は、そのプロジェクトの `.specdojo/agent-members.yaml` を正とする。
 
-`command_params.by_nickname` は member ごとのモデル差し替えだけに使う。役割の選択は `command_template` の `--role {mode}`、権限と worktree 指定は起動処理に集約し、同じ provider の全 member へ一括適用する。
+| 実体                     | 別名                         | mode     | proficiency | model                      |
+| ------------------------ | ---------------------------- | -------- | ----------- | -------------------------- |
+| `neon-executor`          | `agy-executor`               | `edit`   | `normal`    | `gemini-4-neon-medium`     |
+| `neon-review-executor`   | `agy-review-executor`        | `review` | `normal`    | `gemini-4-neon-medium`     |
+| `carbon-executor`        | `agy-expert-executor`        | `edit`   | `expert`    | `gemini-4-carbon-high`     |
+| `carbon-review-executor` | `agy-expert-review-executor` | `review` | `expert`    | `gemini-4-carbon-medium`   |
+| `hydrogen-reporter`      | `agy-reporter`               | `report` | `normal`    | `gemini-4-hydrogen-medium` |
+
+役割は `command_template` の `--role {mode}` で選び、権限と worktree 指定は起動処理に集約して、同じ provider の全 member へ一括適用する。
 
 ## 4. 指示と設定ファイル
 
@@ -117,16 +109,19 @@ _ASSUMPTION_: 公開仕様では `--settings` と既存グローバル・project
 
 ## 7. 利用制限と検証
 
-利用制限の初期検出パターンは `rate limit`、`429`、`quota`、`RESOURCE_EXHAUSTED` とする。実文言は未観測のため、実行ログで新しい制限シグナルを確認したときに `rate_limit_detection.stderr_patterns` を更新する。
+利用制限の初期検出パターンは `rate limit`、`429`、`quota`、`RESOURCE_EXHAUSTED` とする。`Resets in 4h36m50s` の形の相対時刻は、観測時刻からの経過として再開時刻へ変換する（`src/exec/limit.ts`）。実行ログで新しい制限シグナルを確認したときは `rate_limit_detection.stderr_patterns` を更新する。
 
 設定変更時は次を確認する。
 
 1. schema と catalog の検証が成功する。
-2. `resolveMemberCommand()` のテストで `by_nickname` が `by_proficiency` と `by_mode` を上書きする。
+2. `tests/src/exec/agent-config-command.test.ts` で、member の `model` が `{model}` の正本になる。
 3. dry-run で各 nickname が意図した `--model` を含む `agy` コマンドへ解決される。
 4. 指示ディレクトリまたは root 指示ファイルの変更が `agent-config-write` で block される。
 5. 実タスクでは executor evidence、親 runner 検証、reporter、統合までを確認する。
-6. `--global` が拒否され、repository・user-level のファイルが生成されないことを確認する。
+6. `--global` が拒否され、repository・user-level のファイルが生成されない（`tests/src/shared/provider-scaffold.test.ts`）。
+7. 権限の合成と sandbox の判定が `tests/src/exec/` の `antigravity-session.test.ts`・`antigravity-session.integration.test.ts`・`antigravity-sandbox.test.ts` で成功する。
+
+CLI の更新は [[opr-agent-cli-update|外部エージェントCLI更新]]、block 後の再開は [[specdojo:exec-operation-guide|exec運用ガイド]]、設計全体の所在は [[sysd-index|システム設計索引]] を参照する。
 
 ### 7.1. 実機確認の申し送り
 
