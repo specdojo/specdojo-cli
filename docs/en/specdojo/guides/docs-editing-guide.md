@@ -64,7 +64,7 @@ code --install-extension vscode-specdojo-0.1.0.vsix
 
 If the version of the extension has changed, specify the file name of the VSIX that `npm run package` output.
 After installation, reload the VS Code window if necessary. After the extension is published on the Marketplace,
-these steps will be replaced with installation from the Marketplace, and SpecDojo will be added to
+replace these steps with installation from the Marketplace, and add SpecDojo to
 the recommended extensions in `.vscode/extensions.json`.
 
 ### 1.2. What you can do with the SpecDojo extension
@@ -437,7 +437,7 @@ architecture-beta
     right:L --> R:center
 ```
 
-To show the name of a relationship, label the edge, as in `left:R -[Register]-> L:center`. The built-in icons of an `architecture` diagram are `cloud`, `database`, `disk`, `internet`, and `server`. Other Iconify icons require an icon pack to be registered on the display side, so do not use them in an environment where it is not registered.
+To show the name of a relationship, label the edge, as in `left:R -[Registration]-> L:center`. The built-in icons of an `architecture` diagram are `cloud`, `database`, `disk`, `internet`, and `server`. Other Iconify icons require an icon pack to be registered on the display side, so do not use them in an environment where it is not registered.
 
 For a diagram that arranges elements in a grid, you can use a `block` diagram. Elements tend to be packed closely, so put `space` where you want one empty column, and `space:<number of columns>` for several.
 

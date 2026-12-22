@@ -59,7 +59,7 @@ This guide shows small civic tech teams with limited funding and few specialists
 
 ## 1. Comprehension debt and kata
 
-“Comprehension debt” is a state in which future understanding, change, and handover take extra effort because the background, intent, and premises of what was built or decided were not sufficiently shared, recorded, or updated ([[specdojo:specdojo-philosophy|SpecDojo Philosophy]] is the authoritative source for the definition). For example, if “what it is for and why it was done this way” remains only in someone's head, nobody can take over when that person leaves. In a small activity whose members change, it is common that you cannot ask the previous person in charge. The faster AI writes programs, the faster the parts nobody can explain grow.
+“Comprehension debt” is a state in which future understanding, change, and handover take extra effort because the background, intent, and premises of what was built or decided were not sufficiently shared, recorded, or updated ([[specdojo:specdojo-philosophy|SpecDojo Philosophy]] is the authoritative source for the definition). For example, if “what it is for and why it was done this way” remains only in someone's head, nobody can take over when that person leaves. In a small group whose members change, it is common that you cannot ask the previous person in charge. The faster AI writes programs, the faster the parts nobody can explain grow.
 
 Kata are rules and examples for “what to write and in what form”. If there are documents that follow the kata, people and AI who come later can find the content in the same place without asking those who came before. This guide reduces comprehension debt in the following four stages.
 
@@ -89,11 +89,11 @@ The set is limited to these five for the following reasons.
 - The project overview and the project issues and approach hold the “why” that cannot be recovered from a program. Writing them before people leave has the highest value, so they come first.
 - The system functions index is the smallest document with which the people who build and the people who use can agree on “what it can do”. Add detailed specifications for each function later.
 - Business rules are a document in which affected people and developers can check, in the same table, whether the calculations and decisions of public programs, which are common in civic tech, are correct. They take less writing than a business process specification, which describes the steps of the work, and are easy to reconstruct from an existing program, so they serve as the entry point to business specifications.
-- Leave decisions in a decision of the register, not in a separate document. The kata for a decision record (`dec`) is deprecated, because the register holds decisions, things to do, and questions together.
+- Record decisions as decision items in the register, not in separate documents. The kata for a decision record (`dec`) is deprecated, because the register holds decisions, things to do, and questions together.
 
 ## 3. When to add other kata
 
-Do not use the following kata at first. Do not add one only because it might be needed in the future. When a problem that matches “When to add it” in the table actually occurs, ask the orchestrator to file them, one at a time.
+Do not use the following kata at first. Do not add a kata solely because it might be needed in the future. When a problem that matches “When to add it” in the table actually occurs, ask the orchestrator to file them, one at a time.
 
 | Kata                                                                                                         | When to add it                                                                                                                                           |
 | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
