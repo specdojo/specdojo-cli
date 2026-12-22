@@ -32,7 +32,7 @@ This recipe shows how to choose the responsibilities of the target system from i
 
 ## 3. Overall procedure
 
-1. First, pair the responsibilities of the target system with what it delegates. Unless this is decided, you cannot choose the people and external systems to place in the diagram.
+1. First, define together the responsibilities of the target system and the parties to which other responsibilities are delegated. Unless this is decided, you cannot choose the people and external systems to place in the diagram.
 2. In the overview, write the purpose of use and what is out of scope in this diagram.
 3. Choose the direct users and external systems, and write out for each relationship who passes what, and for what purpose.
 4. Turn the relationships you wrote out into short labels, and draw the diagram. Making the tables first keeps the names in the diagram and tables from drifting apart.
@@ -57,7 +57,7 @@ Tips:
 
 Questions:
 
-- As which of use, request, or sending can you explain the direction of each arrow?
+- Does the direction of each arrow represent use, a request, or sending data?
 - When there are no candidate people or external systems, have you overlooked a point of contact in use or operation?
 
 Tips:

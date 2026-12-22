@@ -28,7 +28,7 @@ _TODO_: Fill in the reference to the higher-level container diagram, the target 
 
 _TODO_: Distinguish a proposed design from a confirmed structure of the implementation. Mark an unconfirmed division as _ASSUMPTION_:, and fill in its impact and where to confirm it in “Notes / future issues”.
 
-_TODO_: Fill in in which usage situation, and for deciding what about dividing and integrating components, the document is used, and to whom, in which medium, and in what range it is published.
+_TODO_: State the usage situation and the decisions about component division and integration that this document supports, along with the intended audience, medium, and scope of publication.
 
 ## 2. C4 component diagram (Mermaid)
 
