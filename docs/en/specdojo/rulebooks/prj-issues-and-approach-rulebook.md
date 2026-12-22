@@ -13,94 +13,87 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    commit: 550eb428d358fae1c50aa8f2a33d6980638899bb
+    source_hash: 4f45c6790a1ed556c9087a787481057ffbb88a5969db278114ae237f318a6116
+    date: "2026-12-23"
 ---
 
 # Project Issues and Approach Rulebook
 
-Define issues and approaches so stakeholders can quickly agree on the problems, which to address, how, and why.
+This rulebook defines the criteria for writing the project issues and approach, so that stakeholders can agree in a short time on what the issues are, which of them to solve, the policy for solving them, and why that policy was chosen.
 
 ## 1. General policy
 
-- Organize issues and agree on the approach as the basis for decisions. Detailed design, implementation, and test design are outside scope.
-- Distinguish facts and observations from assumptions and hypotheses; label them when mixed.
-- Present at least two approaches. Distinguish alternatives from complementary measures addressing different issues or causes, and explain adoption.
-- Follow the project's member definitions for role assignments and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for promotion of `status`, approval, revision, retirement, and handing unresolved matters to the register. Do not repeat those rules here or in deliverables. Formatting and lint belong to repository validation.
+- **Purpose and scope of application**: Align the premises for decision making by organizing the issues and agreeing on the adopted approach. Detailed design, implementation, and test design are out of scope.
+- **Distinction between facts and hypotheses**: Do not mix facts and observations with guesses and hypotheses. When they are mixed, distinguish them with labels.
+- **More than one policy**: List at least two approaches. Distinguish whether they are alternatives that replace each other or complementary measures that handle different issues or causes, and state the rationale for adoption explicitly.
+- **Common operation**: Follow the member definitions of the adopting project for role assignment, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion of `status` and approval, revision and retirement, and carrying over unresolved matters to the register. Do not restate them in this document or in the deliverable. Handle the formatting and lint of documents in the validation of the repository.
 
 ## 2. Position in the documentation
 
-Use the overview's background and necessity, the project's scope, and the conditions defined by assumptions, constraints, and dependencies.
+This document defines the issues and approach on the basis of the background and necessity in the project overview, the scope in the project scope, and the conditions that must hold in the assumptions, constraints, and dependencies.
 
 ```mermaid
 flowchart LR
   POV["Project overview"]
   PSC["Project scope"]
-  ACD["Assumptions, constraints,<br>and dependencies"]
+  ACD["Assumptions, constraints, and dependencies"]
   PIA["Project issues<br>and approach"]
+
   POV --> PSC
   PSC --> ACD
   POV --> PIA
   PSC --> PIA
   ACD --> PIA
+
   classDef target stroke-width:4px
   class PIA target
 ```
 
 ## 3. File naming and IDs
 
-- Location: `docs/ja/projects/<project-id>/020-project-definition/prj-issues-and-approach.md`, following the [[specdojo:docs-structure-guide|Documentation Structure Guide]].
-- Filename: `prj-issues-and-approach.md`.
-- ID: `<project-id>:prj-issues-and-approach`, for example `prj-0001:prj-issues-and-approach`.
+- **Location**: Use `docs/ja/projects/<project-id>/020-project-definition/prj-issues-and-approach.md`, and follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the structure.
+- **Filename**: Use `prj-issues-and-approach.md`.
+- **Document ID**: Use `<project-id>:prj-issues-and-approach` (example: `prj-0001:prj-issues-and-approach`).
 
 ## 4. Recommended frontmatter
 
-The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` define allowed keys, required fields, and types.
+The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
-Use `project` for `specdojo.type` and `specdojo:prj-issues-and-approach-rulebook` for `specdojo.rulebook`. List directly supporting overview, scope, assumptions, constraints, and dependencies in `specdojo.based_on`, or `[]` if none.
+| Field      | Value                                         | Required | Description                                                                                                          |
+| ---------- | --------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
+| `type`     | `project`                                     | Yes      | Represents a management document of the project                                                                      |
+| `rulebook` | `specdojo:prj-issues-and-approach-rulebook`   | Yes      | Declares the ID of this rulebook                                                                                     |
+| `based_on` | IDs of the documents used as the direct basis | Optional | List the IDs of the overview, the scope, and the assumptions, constraints, and dependencies (`[]` if there are none) |
 
-```yaml
----
-specdojo:
-  id: prj-0001:prj-issues-and-approach
-  type: project
-  status: draft
-  rulebook: specdojo:prj-issues-and-approach-rulebook
-  based_on:
-    - prj-0001:prj-overview
-    - prj-0001:prj-scope
-    - prj-0001:prj-assumptions-constraints-dependencies
-  supersedes: []
----
-```
+## 5. Content requirements
 
-## 5. Content structure
+The `template` in the frontmatter is the authoritative source for the skeleton of headings. Place the sections in the following order.
 
-The template declared in frontmatter is authoritative for the heading structure. Use this order:
-
-| Section                        | Required | Content and acceptance conditions                                                                             |
-| ------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------- |
-| Introduction, below H1         | Yes      | Usage situation, decisions supported, and what is and is not being agreed                                     |
-| Issues                         | Yes      | Issue, impact, and priority (`High` / `Medium` / `Low`) for each issue                                        |
-| Causes, including hypotheses   | Yes      | Causes per issue, separating facts and hypotheses with evidence                                               |
-| Candidate approaches           | Yes      | At least two approaches, their alternative or complementary relationship, and corresponding issues and causes |
-| Adopted approach and rationale | Yes      | Chosen approach, decision criteria, reasons for combining measures, and rejected alternatives with reasons    |
-| Trade-offs and risks           | No       | Costs accepted, risks, mitigation, and responses if premises fail                                             |
-| Next decisions and tasks       | No       | Research, checks, or approvals for the next decision, with done criteria and deadlines                        |
-| Revision and change management | No       | Triggers for revisiting, viewpoints to check, and responses; omit where and by whom revisions are recorded    |
+| Section                              | Required | Content and acceptance criteria                                                                                                                                        |
+| ------------------------------------ | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Introduction (directly under the H1) | Yes      | In which usage situation the document is used and what is decided with it, and what is and is not being agreed                                                         |
+| Issues                               | Yes      | Describe the issue, impact, and priority (`High` / `Medium` / `Low`) for each issue                                                                                    |
+| Causes, including hypotheses         | Yes      | Show the causes of each issue together with the basis, separating facts and hypotheses                                                                                 |
+| Candidate approaches                 | Yes      | At least two approaches, the relationship between them (alternative or complementary), and the corresponding issues and causes                                         |
+| Adopted approach and rationale       | Yes      | The adopted policy, the reasons according to the basis for decisions, the reason for combining complementary measures, and the approaches not adopted with the reasons |
+| Trade-offs and risks                 | Optional | The price paid, the risks and their mitigation, and the response when a premise breaks down                                                                            |
+| Next decisions and tasks             | Optional | Additional research, checks, and approvals needed for the next decision, with their done criteria and deadlines                                                        |
+| Revision and change management       | Optional | The triggers for revising the agreement in this document, the viewpoints to check, and the response. Do not write where to record or who is responsible for recording  |
 
 ## 6. Writing guidance
 
-See the sample declared in frontmatter for a completed example. Use bullets and only necessary tables. Mark unresolved matters with `_TODO_` or `_UNDECIDED_`.
+See the sample declared by `sample` in the frontmatter for a completed example. As a rule, use bullets and only the necessary tables under each heading, and mark what is undecided explicitly with `_TODO_` or `_UNDECIDED_`.
 
 ### 6.1. Introduction
 
-In one or two sentences, state the usage situation and decision the document supports. Do not assign approvers or user roles. Separate the matters being agreed (priority issues, adopted approach, deferred matters) from exclusions such as detailed design or technology selection.
+- In one or two sentences, show in which usage situation the document is used and what is decided with it. Do not write the assignment of approvers or user roles.
+- Write what is being agreed (such as the priority issues, the adopted approach, and the deferred matters) separately from what is not being agreed (such as design details and whether to adopt a specific technology).
 
 ### 6.2. Issues
 
-Describe the troubling situation without assuming a solution. Good: “We notice falling stock too late and run out.” Bad: “There is no automatic ordering.” Assign issue IDs so causes, approaches, and decisions can refer to them.
-
-Use `High` (must address initially), `Medium` (address initially but may follow other work), or `Low` (can defer). The impact must explain the priority.
+- For an issue, write the troubling situation, and do not anticipate a solution. Good example: “Falling inventory is noticed late, and stockouts occur”. Bad example: “There is no automatic ordering”.
+- Assign issue IDs so that the causes, candidate approaches, and decision log can refer to them.
+- Set the priority to one of `High` (must be handled initially), `Medium` (handled initially, but may be done later), or `Low` (may be deferred), and make the basis for the decision readable from the impact column.
 
 | Issue ID | Issue | Impact | Priority | Notes |
 | -------- | ----- | ------ | -------- | ----- |
@@ -108,58 +101,62 @@ Use `High` (must address initially), `Medium` (address initially but may follow 
 
 ### 6.3. Causes, including hypotheses
 
-Break causes down: missing information, absent criteria, varying procedures, or system constraints. Identify each as fact or hypothesis, with a source, observation, or verification method. Good: “Hypothesis: stock-check timing is undefined, inferred from stockout situations.” Bad: an unsupported claim that work “depends on individuals.”
+- Break the causes down (examples: lack of information, no decision criteria, variation in procedures, and system constraints).
+- Separate facts and hypotheses by the cause type, and add the basis document, the observed fact, or the way of checking. Good example: “Hypothesis: the timing of inventory checks is not decided (inferred from the situation at the time of stockouts)”. Bad example: “It depends on individuals” without a basis.
 
-| Issue ID | Cause type | Description | Evidence / notes |
-| -------- | ---------- | ----------- | ---------------- |
+| Issue ID | Cause type | Description | Basis / notes |
+| -------- | ---------- | ----------- | ------------- |
 
 ### 6.4. Candidate approaches
 
-Classify each as an alternative or complementary measure. Describe it and its expected effect in one to three lines. Give approach IDs and corresponding issues. Check that complementary measures have distinct roles.
-
-Delegate detailed comparison of complete alternatives for the same decision to `prj-comparison-of-alternatives`; identify the open question requiring comparison here.
+- Classify each approach as `Alternative` or `Complementary`, and write its summary and expected effect in one to three lines.
+- Show the approach ID and the issues addressed. For a complementary measure, check that its role does not overlap with that of the other approaches.
+- When complete alternatives that replace each other for the same decision are compared in detail by evaluation axes, delegate the comparison to `prj-comparison-of-alternatives`, and in this document show only up to the open question that needs the comparison.
 
 | Approach ID | Approach | Relationship | Summary | Expected effect | Issues addressed |
 | ----------- | -------- | ------------ | ------- | --------------- | ---------------- |
 
 ### 6.5. Adopted approach and rationale
 
-State the adopted approaches, explain them using criteria such as effect, cost, time, risk, and fit with actual work, and state the priority among criteria. Give one line of rationale for each rejected alternative.
+- State the adopted approaches explicitly, explain the reasons by the basis for decisions (such as effect, cost, period, risk, and fit with the actual work), and show the order of importance.
+- For each alternative that is not adopted, add the reason in one line.
+- When complementary measures are combined, write the issues and causes that each approach handles, and why one alone is insufficient. Show whether an approach is core or supporting, or the order of execution, only when there is such a relationship.
 
-For complementary measures, state which issue or cause each handles and why one alone is insufficient. Describe a core/supporting relationship or sequence only when one exists.
-
-| Candidate | Decision | Rationale |
-| --------- | -------- | --------- |
+| Candidate | Assessment | Reason |
+| --------- | ---------- | ------ |
 
 ### 6.6. Trade-offs and risks (optional)
 
-Describe what is given up, deferred, or tolerated as a trade-off. Pair each possible risk with mitigation. Use the categories `Trade-off` and `Risk` consistently.
+- For a trade-off, write what is given up, deferred, or tolerated.
+- For a risk, write what may occur and its mitigation as a set. Use the categories `Trade-off` / `Risk` consistently.
 
-| Category | Description | Mitigation |
-| -------- | ----------- | ---------- |
+| Category | Content | Mitigation |
+| -------- | ------- | ---------- |
 
 ### 6.7. Next decisions and tasks (optional)
 
-List additional research, checks, and approvals with purpose, done criteria, and deadline or decision timing. Good: “Confirm the initial-release function list before development starts.” Bad: “Consider migration” without done criteria. Use roles already adopted in the project's organization definition.
+- List the additional research, checks, and approvals needed for the next decision, together with their purpose, done criteria, and deadline (or decision timing). Good example: done criteria “The list of functions in the initial release is finalized”, deadline “Before development starts”. Bad example: “Consider the migration method” without done criteria.
+- Write the responsible role with a role already adopted in the team structure definition of the project.
 
 | Task | Purpose | Done criteria | Deadline / decision timing | Responsible role |
 | ---- | ------- | ------------- | -------------------------- | ---------------- |
 
 ### 6.8. Revision and change management (optional)
 
-List triggers such as disproved hypotheses, scope or premise changes, decisions affecting the approach, or realized risks. Pair each with viewpoints to check and a response. Common operations govern the location and responsibility for records, so do not restate them.
+- List the triggers for revision (such as a disproved hypothesis, a change in the scope, premises, or constraints, a decision that affects the adopted approach, or a risk that has materialized).
+- For each trigger, write the viewpoints to check and the response as a set. Do not write where to record the revision or who is responsible for recording, because they follow the common operation.
 
 | Revision trigger | Viewpoints to check | Response |
 | ---------------- | ------------------- | -------- |
 
 ## 7. Prohibited content
 
-| Content                                                                      | Reason                                                    |
-| ---------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Detailed database, API, or screen design                                     | Belongs to product specifications and design              |
-| Vague expressions such as “roughly” or “appropriately”                       | Cannot be agreed or verified                              |
-| Defining issues as missing solutions                                         | Hides the problem and fixes the means prematurely         |
-| Only one approach without considering alternatives or complements            | Obscures decisions and coverage of issues                 |
-| Rejecting a complementary measure as an alternative                          | Loses the need to handle distinct causes together         |
-| Adoption without criteria or rationale                                       | Cannot be explained later and leads to repeated decisions |
-| Identifiable personal or organizational information, or private observations | Leaves nonpublic information in issues, causes, and risks |
+| Prohibited content                                                                                 | Reason                                                                        |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Design details (such as DB design, API design, and screen details)                                 | They are delegated to the product specifications and design documents         |
+| Vague expressions such as “roughly” or “appropriately”                                             | They cannot be agreed on or verified                                          |
+| Writing an issue as the lack of a solution (example: “There is no automatic ordering”)             | The problem cannot be identified, and the means becomes fixed                 |
+| Presenting only one approach without considering alternatives or complementary measures            | The decision and its correspondence with the issues become opaque             |
+| Treating a complementary measure as an alternative that was not adopted                            | The need to handle different issues and causes at the same time is lost       |
+| Adoption without a reason (the basis for decisions is not written)                                 | It cannot be explained later, and the decision has to be made again           |
+| Information that can identify an individual or a specific organization, and nonpublic observations | Information that cannot be published remains in the issues, causes, and risks |
