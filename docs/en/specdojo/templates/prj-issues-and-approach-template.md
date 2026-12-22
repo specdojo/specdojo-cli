@@ -81,10 +81,10 @@ _TODO_: List research, checks, and approvals with purpose, done criteria, deadli
 | ------ | ------- | ------------- | -------------------------- | ---------------- |
 | _TODO_ | _TODO_  | _TODO_        | _TODO_                     | _TODO_           |
 
-## 7. Review and change management
+## 7. Revision and change management
 
-_TODO_: Describe review triggers, viewpoints, and responses. Remove this optional section if unnecessary.
+_TODO_: Describe revision triggers, viewpoints to check, and responses. Remove this optional section if unnecessary.
 
-| Review trigger | Review viewpoints | Response |
-| -------------- | ----------------- | -------- |
-| _TODO_         | _TODO_            | _TODO_   |
+| Revision trigger | Viewpoints to check | Response |
+| ---------------- | ------------------- | -------- |
+| _TODO_           | _TODO_              | _TODO_   |

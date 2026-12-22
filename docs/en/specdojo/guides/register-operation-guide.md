@@ -40,7 +40,7 @@ The project register is a ledger that centrally manages the todos, matters to co
 - The document ID `<project-id>:pjr-index` resolves to `project-register/generated/pjr-index.md`. `controls/**/generated/` is a limited scan target of the doc-index, and the list itself can be referred to with `[[id]]`.
 - The list and the derived views, such as those by status, by priority, and by owner, are derived files generated under `generated/`; do not edit them directly.
 - When a project starts, you can record unorganized problems and decisions as `issue` / `question` / `decision`, file an `epic` for each track, and create the catalog and strategy with child todos.
-- The register holds the starting point and the decision on completion, and the schedule holds the progress in between. Manage the progress of deliverable tasks with the dependency graph of the schedule, and do not manage individual deliverable tasks doubly in the register. Continue to track in the register unplanned one-off work, investigations, and decisions that arise while the project is in progress (see `Choosing an execution path` in the [[specdojo:exec-operation-guide|exec Operation Guide]]).
+- The register holds the starting point and the decision on completion, and the schedule holds the progress in between. Manage the progress of deliverable tasks with the dependency graph of the schedule, and do not also manage individual deliverable tasks in the register. Continue to track in the register unplanned one-off work, investigations, and decisions that arise while the project is in progress (see `Choosing an execution path` in the [[specdojo:exec-operation-guide|exec Operation Guide]]).
 
 The related documents have the following relationships.
 
@@ -106,7 +106,7 @@ specdojo register add --project customer --type todo \
 
 Install SpecDojo 0.4.2 or later in the other repository. To file in the repository of SpecDojo itself, first run `npm install` and `npm run build` there. See “register add” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for the conditions under which it stops before filing and how the CLI of the other side is chosen.
 
-When the other repository has a project with the same ID as the caller (for example, when both have `prj-0001`), write `--from` and `--depends-on` separately as follows.
+When the other repository has a project with the same ID as the caller (for example, when both have `prj-0001`), distinguish the two in `--from` and `--depends-on` as follows.
 
 - Items of the caller: Write them as `<project-id>:PJR-XXXX`. They are passed after replacement with the alias that refers to the repository of the caller in `external_projects` of the other side (`--from prj-0001:PJR-AB12` becomes `lessons:PJR-AB12`). If the other side does not declare the alias, it stops before filing, so add the alias to the settings of the other side and file again.
 - Items of the other side: Write them as `<alias in the caller>:PJR-XXXX` (`customer:PJR-AB12`).
@@ -115,18 +115,18 @@ When the CLI of the other side is a version without `--origin-repository`, it wa
 
 When the title is in Japanese, specify an English `--topic` that represents the content, in lowercase and separated by hyphens. When it is omitted and the topic becomes `item` or only the English words in the Japanese title, `register add` continues creating the item and then warns. Even after the warning, you can change the ticket name and the document ID with `register update --topic`. For a todo that creates or revises a deliverable or kata, you can declare the approach and the target by specifying `--approach <approach> --target <doc-id>` (see “Creating and revising deliverables and kata from a register todo with approach” in the [[specdojo:exec-operation-guide|exec Operation Guide]] for details).
 
-When filing or updating multiple items, do not record them one by one; combine them into one record-keeping operation and one commit with `--batch <file>` (YAML). This keeps commits from increasing with every filing and update, and keeps the history from being filled with record-keeping. If even one item fails the check, no item is written. See `register add --batch` in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for the format.
+When filing or updating multiple items, do not record them one by one; combine them into one recording operation and one commit with `--batch <file>` (YAML). This avoids a new commit for every filing and update, and keeps register commits from filling up the history. If even one item fails the check, no item is written. See `register add --batch` in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for the format.
 
-Record the premises, constraints, and range of entrusted investigation confirmed in a dialogue in the `Input` section of the ticket body by repeating `--input <text>`. Write the done criteria separately.
+Record the premises, constraints, and delegated scope of investigation confirmed in a dialogue in the `Inputs` section of the ticket body by repeating `--input <text>`. Write the done criteria separately.
 
 ```bash
 specdojo register add --project prj-0001 --type todo \
   --title "Create a technology proposal" --topic technology-proposal \
   --input "The target is 100 internal users" \
-  --input "Entrust the investigation and selection of the authentication method"
+  --input "Delegate the investigation and selection of the authentication method"
 ```
 
-`register update --input` replaces the list, so also when adding to it, specify all of them including the existing ones. The input appears in the plan via register as “Ticket input (premises)”, separately from the done criteria. See “register add” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for how to write deletion and for the validation.
+`register update --input` replaces the list, so even when adding one input, specify all of them, including the existing ones. The inputs appear in plans generated via register as “Ticket input (premises)”, separately from the done criteria. See “register add” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for how to write deletion and for the validation.
 
 Set `--priority` by the following guide (`medium` when omitted).
 
@@ -150,11 +150,11 @@ The [[specdojo:pjr-rulebook|Project Register Rulebook]] and `register-item-front
 | `change-request` | A request for a change to deliverables, specifications, or plans               | If it is work already decided to be done, use `todo`                                                                                                               |
 | `decision`       | A decision to record and track                                                 | If there is not enough material for the decision and confirmation comes first, use `question`                                                                      |
 | `note`           | A record for sharing or as a reminder                                          | If an answer or conclusion is needed, use `question`                                                                                                               |
-| `handoff`        | A handoff when switching sessions or LLMs                                      | Separate what waits for a reply from the user into a `question`, and move long-lasting rules to the playbook or the input of a ticket                              |
+| `handoff`        | A handoff when switching sessions or LLMs                                      | Separate what waits for a reply from the user into a `question`, and move long-lasting rules to the playbook or the inputs of a ticket                             |
 
 There is no dedicated type for dependence on the response or deliveries of external parties (waiting for an external party). If a response is needed, register it as `todo` / `issue`, and express the state of being stopped while waiting for an external party with the `waiting` status of `register wait`. Organize the assumptions, constraints, and dependencies of the plan in the `prj-assumptions-constraints-dependencies` deliverable.
 
-The type affects the generation of derived views and the behavior of `exec run --register` (see `Working with agent execution and routines`), so review it with `register update` when the nature of the content has changed.
+The type affects the generation of derived views and the behavior of `exec run --register` (see `Working with agent execution and routines`), so revisit it with `register update` when the nature of the content has changed.
 
 ### 1.4. Managing the work of a track with an epic and child todos
 
@@ -185,9 +185,9 @@ specdojo orchestrator handoff --title "From the night session to the morning ses
 specdojo register close --id PJR-AB12 --by <actor that received it>
 ```
 
-- The session that ends files it with `orchestrator handoff`. The sections “In progress” and “Waiting for a decision” are built from the state of the register and exec, so do not copy them by hand. The handoff source and destination, the range of valid approvals, and the points to note are filed as `_TODO_`, so write them with `register update --section` after filing. To write all sections by hand, you can also use `register add --type handoff`.
+- The session that ends files it with `orchestrator handoff`. The sections “In progress” and “Awaiting decisions” are built from the state of the register and exec, so do not copy them by hand. The sections “From and to”, “Valid approval scope”, and “Cautions” are filed as `_TODO_`, so write them with `register update --section` after filing. To write all sections by hand, you can also use `register add --type handoff`.
 - The session that starts finds and reads the open handoff in `generated/pjr-handoffs.md`, and closes it with the actor that received it in `--by`. If you run `orchestrator handoff` while there is an open handoff, its ID is shown on standard error.
-- Follow the [[specdojo:pjr-rulebook|Project Register Rulebook]] for how to write the sections of the ticket (handoff source and destination, range of valid approvals, in progress, waiting for a decision, and points to note). File what waits for a reply from the user separately as a `question`, and write only the reference in the section for waiting for a decision.
+- Follow the [[specdojo:pjr-rulebook|Project Register Rulebook]] for how to write the sections of the ticket (“From and to”, “Valid approval scope”, “In progress”, “Awaiting decisions”, and “Cautions”). File what waits for a reply from the user separately as a `question`, and write only the reference in “Awaiting decisions”.
 - The only statuses are `open` (waiting to be received) and `done` (received). `start` / `wait` / `review` / `reject` / `defer` end with an error.
 - `build --only register` shows handoffs waiting to be received and handoffs already received separately in `generated/pjr-handoffs.md`.
 - They are not targets of `exec run --register` or the night orchestrator.
@@ -196,7 +196,7 @@ specdojo register close --id PJR-AB12 --by <actor that received it>
 
 `build --only dashboard` outputs the table and Gantt chart of the overall plan to `execution/generated/` in the dependency order of the epics. It uses `sch-defaults.yaml` for the calendar.
 
-For the start date, it uses, in this order, `start_on`, the first start event of the epic itself, and the working day after the latest end date of the preceding epics. If none of them can be obtained, it is undecided. It is not supplemented from the start of child todos or the filing date.
+For the start date, it uses, in this order, `start_on`, the first start event of the epic itself, and the working day after the latest end date of the preceding epics. If none of them can be obtained, it is undecided. It is not filled in from the start of child todos or the filing date.
 
 For the end date, it uses `completed_at` for a completed epic and `due_on` for an incomplete one. When both the start date and the end date are available, it shows the number of working days and the period in the Gantt chart. The end date of an incomplete epic without a due date is undecided. Even when the end date of a preceding epic is undecided, the planned start date or start record of the subsequent epic itself is used as its start date if available. When `start_on` is after `due_on`, `build --only register` warns; in this case, and also whenever the start date is after the end date, the period is undecided and the end date is not carried over to the subsequent epics. `derived_from` is the origin of filing and is not used for the order of the overall plan.
 
@@ -208,7 +208,7 @@ This section shows the status transitions from registration to completion, the h
 
 ### 2.1. Status transitions and commands
 
-Change the status of a register item with commands. Give priority to commands, where the transition guards work, over rewriting the status cell by hand.
+Change the status of a register item with commands. Give priority to commands over rewriting the status cell by hand, because commands enforce the transition guards.
 
 | Situation                                    | Command           | Status after the transition                                                         |
 | -------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------- |
@@ -238,10 +238,10 @@ Change the status of a register item with commands. Give priority to commands, w
 }
 ```
 
-- Status transitions do not have to be followed in order from `open` to the end. You may `close` / `reject` an item handled by a human, or an item processed on the spot by an interactive orchestrator, without going through `start`. Supplementing later a transition for a point in time when the start was not recorded leaves a fact in the event log that did not actually happen. See `Ending without going through intermediate statuses` in the [[specdojo:pjr-rulebook|Project Register Rulebook]] for the detailed criteria.
-- When ending directly, leave who handled it by which path with `register close --by <actor> --reason "<path and basis>"`. Because it does not go through exec, no plan / result / evidence is generated, and the response result in the ticket is the only record of what was done and the validation results.
+- Status transitions do not have to be followed in order from `open` to the end. You may `close` / `reject` an item handled by a human, or an item processed on the spot by an interactive orchestrator, without going through `start`. Adding a transition afterward for a start that was not recorded at the time leaves in the event log something that did not actually happen. See `Ending without going through intermediate statuses` in the [[specdojo:pjr-rulebook|Project Register Rulebook]] for the detailed criteria.
+- When ending directly, record who handled it and by which path with `register close --by <actor> --reason "<path and basis>"`. Because it does not go through exec, no plan / result / evidence is generated, and the response result in the ticket is the only record of what was done and the validation results.
 - For an item to be executed by an agent, use `exec run --register`. On this path, the runner records `start` and `wait` / `review`, and the plan / result / evidence also remain. Choose this path for an item that needs a record of its start.
-- Do not leave `open` items that are not moving or overdue items alone; organize them by updating the due date, reviewing the priority, or `defer` / `reject`. `open` for a `note` means that the record is alive. Set a note that is no longer used to `done` with `register close --conclusion <text>`, and leave where it was moved or the reason it became outdated. It becomes `done` also when `--status` is omitted, and other statuses such as `decided` are refused. Do not use `register reject` / `register defer`. If it becomes necessary, you can return it to `open` with `register reopen`. When a response, answer, or decision is needed, file another item that suits the purpose.
+- Do not leave `open` items that are not moving or overdue items alone; settle them by updating the due date, revising the priority, or using `defer` / `reject`. `open` for a `note` means that the record is still in use. Set a note that is no longer used to `done` with `register close --conclusion <text>`, and leave where it was moved or the reason it became outdated. It becomes `done` also when `--status` is omitted, and other statuses such as `decided` are refused. Do not use `register reject` / `register defer`. If it becomes necessary, you can return it to `open` with `register reopen`. When a response, answer, or decision is needed, file another item that suits the purpose.
 - Record the reason for moving to `waiting` in `block_reason` of the ticket frontmatter with `register wait --reason "<reason>"`. This is a current value only while `waiting`, and it is deleted from the ticket when the item moves to another status with `start` / `review` / `close` and so on. The reason before deletion remains in the event log of the item, and `conclusion`, which represents the conclusion at the end, is not changed. The old `--conclusion` is deprecated. This version accepts it, records it in `block_reason`, and shows an example of replacing it with `--reason` on standard error. To delete a wrong current value without a status transition, use `register update --block-reason -`.
 
 Every register item has a ticket (`pjr-XXXX-<topic>.md`). `close` / `reject` update `status` (document maturity) of the ticket frontmatter together with the transition of the item status. It is a status axis separate from the item status, and `Transition criteria for the ticket status` in the [[specdojo:pjr-rulebook|Project Register Rulebook]] is the authoritative source for the transition criteria.
@@ -253,7 +253,7 @@ Every register item has a ticket (`pjr-XXXX-<topic>.md`). `close` / `reject` upd
 
 - To check before changing, add `--dry-run` to show the planned changes to the ticket frontmatter and the views to be regenerated.
 
-To complete record-keeping and committing as one operation, add `--commit` to `add` / `update` / `renumber` and each status transition command.
+To record in the register and commit as one operation, add `--commit` to `add` / `update` / `renumber` and each status transition command.
 
 ```bash
 specdojo register close \
@@ -265,7 +265,7 @@ specdojo register close \
 
 - To apply the same kind of status transition to multiple items together, specify them as in `--id PJR-0005,PJR-0006`. With `--commit`, they are combined into one commit, and if even one fails, no item is recorded.
 - If the target tickets or events have uncommitted changes, it stops before writing. Commit them first, and then record. Uncommitted changes and staged changes other than the targets remain as they are.
-- When the commit fails or is interrupted by a hook (such as markdownlint), only the changes of that command are returned to the state before it started. The same applies to the dedicated worktree of a project with synchronization enabled, and other record-keeping and `exec run` do not stop. Correct the content you pass according to the findings shown (file, line, and rule), and run the same command again.
+- When the commit fails or is interrupted by a hook (such as markdownlint), only the changes of that command are returned to the state before it started. The same applies to the dedicated worktree of a project with synchronization enabled, and other recording operations and `exec run` do not stop. Correct the content you pass according to the findings shown (file, line, and rule), and run the same command again.
 - When “could not be rolled back” is shown, it has stopped without being able to return the changes. Correct and commit the files shown, or discard the unnecessary changes, and then run it again.
 
 See “register” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for how to wait for a slot, what is committed, the default subject and how to write `-m`, and use together with `--dry-run`.
@@ -276,7 +276,7 @@ See “register” in the [[specdojo:command-reference-register|CLI Command Refe
 
 - When a human operated, decided, or approved: the nickname of the person in `pm-members.yaml` of the project
 - When an agent executed: the nickname or alias in `.specdojo/agent-members.yaml` (an alias is resolved to the nickname of the entity and recorded in the event)
-- Mechanical record-keeping by SpecDojo: `SpecDojo`
+- Automatic recording by SpecDojo: `SpecDojo`
 - Operations by the interactive orchestrator itself: `specdojo-orchestrator`
 - Operations by the night runner: `night-orchestrator`
 - Operations by the coordinator orchestrator: `coordinator-orchestrator` (the allowed operations are narrowed, and it cannot be used in `--by` of `exec`. See “register” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] for the range)
@@ -299,7 +299,7 @@ specdojo register add \
 
 Also when changing the title, description, or structured fields after creating the ticket, treat the ticket as the authoritative source. Do not add to or correct the generated list directly.
 
-Also when the subject of the item has changed and the topic in the ticket name no longer matches the reality, do not move the ticket directly; use `register update --topic`. First, with a dry-run, check where the ticket moves and what is updated because it refers to the old document ID.
+Also when the subject of the item has changed and the topic in the ticket name no longer matches it, do not move the ticket directly; use `register update --topic`. First, with a dry-run, check where the ticket moves and what is updated because it refers to the old document ID.
 
 ```bash
 specdojo register update \
@@ -348,7 +348,7 @@ specdojo register close \
 
 Values without a time zone (`2026-08-09` and `2026-08-09T23:08:51`) are not accepted, because their interpretation depends on the execution environment.
 
-A finished item without a conclusion makes it impossible to follow the history later, so fill it in before closing.
+A finished item without a conclusion makes it impossible to follow the history later, so write the conclusion before closing.
 
 To correct only the conclusion without changing the status, do not edit the ticket directly; use the following. Specifying `-` deletes the existing `conclusion`.
 
@@ -441,7 +441,7 @@ The output is one event per line, listing “date and time of occurrence, short 
 - Parallel execution of different items writes to separate tickets and event files, so it does not cause conflicts in a shared log. When the same item is changed in multiple worktrees and the event file conflicts, resolve it at integration with the union of the events of both sides.
 - What is shared with exec events is the principles of UTC second precision, version, actor, reason, and appending and validation. exec is the SSOT of the task state with one JSON per event, while the register keeps the current values in the ticket and uses a YAML array per item as the audit history, so the storage format and fold processing are not shared.
 - Generated files (under `generated/`) are not tracked, so they appear neither in the diff of a PR nor in the Git history. What is reviewed is the tickets and the logs per item under `events/`.
-- Existing projects work even before migration, and tickets without events are reconstructed from the Git history. `register migrate`, which moved register data in the old format, was removed in 0.10.0 (migration is not needed because individual ticket files and external event files are the standard format). When the history is insufficient, such as in a shallow clone, it does not synthesize it forcibly and keeps the Git fallback.
+- Existing projects work even before migration, and tickets without events are reconstructed from the Git history. `register migrate`, which moved register data in the old format, was removed in 0.10.0 (migration is not needed because individual ticket files and external event files are the standard format). When the history is insufficient, such as in a shallow clone, it does not make up the missing history and keeps the Git fallback.
 - The CLI before the separation does not read `events/`, so also when rolling back, do not delete the logs per item; apply the CLI version that supports the separation again and keep the history.
 - The history from before the migration to tickets (the period when the table in `pjr-index.md` was the authoritative source) remains in the history of the deleted list file. Refer to it with `git log -p --follow -- <register directory>/pjr-index.md`.
 
@@ -452,7 +452,7 @@ For the types that need approval (`change-request` / `decision` / `risk` / `ques
 First, there are two kinds of approval; do not confuse them.
 
 - Deliverable review: checking the validity of what an agent generated. It is established by the `review` status of exec, the review result, and `register close`.
-- Content approval: the act of an authorized person approving the decision, change, or response policy itself. The “Review and decision”, “Reason for adoption”, “Response policy”, and “Approval” sections of the ticket carry it. This section mainly covers content approval.
+- Content approval: the act of an authorized person approving the decision, change, or response policy itself. It is recorded in the “Review and decision”, “Rationale”, “Response”, and “Approval” sections of the ticket. This section mainly covers content approval.
 
 Proceed with approval along the status transitions of the register. Send it for approval with `review`, and end it or put it on hold with one of `close` (`done` / `decided`), `reject`, `defer`, or `wait`.
 
@@ -501,7 +501,7 @@ specdojo exec run --project <project-id> --register PJR-0012 PJR-0013 --worktree
   - On success: It merges back into the integration branch. `start → review`, the plan, the result, and the deliverables are included in the merge commit `exec(register <PJR-ID>): <title>`, and only one commit per item is added to the first-parent of the integration branch.
   - On failure: `start → waiting` and the plan / result are combined into one commit `exec(register <PJR-ID>): wait`, and the worktree is kept.
   - When resuming with `--resume`: The `start` transition is also recorded on the exec branch side. If it succeeds, there is one merge commit; if it fails again, there is one `wait` commit.
-- Specify `--in-place` explicitly only for small work for which the time to prepare a worktree is not worthwhile and for which you can immediately clean up the failure diff in the current working tree. in-place is serial execution and leaves the changes in the working tree. With `--register-commit` it commits for each successful ID, but `--resume` / `--force-restart` / `--join` and `--parallel` cannot be used.
+- Specify `--in-place` explicitly only for small work that does not justify the time to prepare a worktree, and for which you can immediately clean up the diff left by a failure in the current working tree. in-place is serial execution and leaves the changes in the working tree. With `--register-commit` it commits for each successful ID, but `--resume` / `--force-restart` / `--join` and `--parallel` cannot be used.
 - Only in worktree mode, you can execute multiple items in parallel with `--parallel <n>`. The status transitions are serialized, and the deliverables are isolated in a worktree per item. The validations of the parent runner (`pipeline.parent_validations`) are also executed serially one item at a time by default, and only the executor and reporter run in parallel (the number at the same time can be changed with `pipeline.parent_validation_concurrency`). Specifying `--parallel` in in-place mode is an error. On failure, the worktree of the item is kept (for investigation and re-execution).
 - To run another item in parallel later while a `--worktree` execution is running, add `--join` to the run started later (e.g. `exec run --register <PJR-ID> --worktree --join`). The status transitions, integration, regeneration of generated files, `max_concurrency` of the provider, and slots for parent validation are controlled across the joined runs. The number of runs that can run at the same time is `run.max_concurrent_runs` (4 by default), and you can check the slots in use with `exec slots`. See “Joining a running register worktree execution later” in the [[specdojo:exec-operation-guide|exec Operation Guide]] for details.
 - To check only the content of the plan without executing, use `exec plan --register <PJR-ID>`.
@@ -540,7 +540,7 @@ specdojo register update --project <project-id> --id PJR-0012 \
 
 `specdojo orchestrator night` performs the night execution. It requires worktree isolation, post-review, and automatic close / return to `waiting`, and limits with options the number of items, the parallelism, stopping on consecutive failures, and the fallback at a rate limit. A failure that needed an operation outside the approved range is filed as an issue that has the original item in `derived_from`. The results are consolidated in one morning report document in `execution/reports/night-orchestrator/`.
 
-In a project that sets `related: true` for `test-integration` in parent validation, only the integration tests related to the changed files run. To cover what is missed, create a Job and routine that run all of them with `orchestrator integration-tests`, and leave the results in a morning report in `execution/reports/nightly-integration-tests/`. The definitions are not included in the distribution (see “orchestrator” in the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for how to set them up). On a morning after a failure, file items in the register from the table of failed tests in the report and fix them.
+In a project that sets `related: true` for `test-integration` in parent validation, only the integration tests related to the changed files run. To cover the tests this misses, create a Job and routine that run all of them with `orchestrator integration-tests`, and leave the results in a morning report in `execution/reports/nightly-integration-tests/`. The definitions are not included in the distribution (see “orchestrator” in the [[specdojo:command-reference-orchestrator|CLI Command Reference (Orchestrator)]] for how to set them up). On a morning after a failure, file items in the register from the table of failed tests in the report and fix them.
 
 The morning report is generated as a management document with `type: project`, `status: draft`, and `rulebook: none`, and records the numbered sections “1. Summary” and “2. Execution results”. Before the review of the Job, it is subject to the same frontmatter and Markdown checks as a normal deliverable.
 
@@ -595,7 +595,7 @@ Check the definitions with `specdojo job validate` and `specdojo routine validat
 
 Items filed from another project tend to stay buried as open until the receiver notices them. The register inbox lists such items. The main path is for the orchestrator of the receiver to read the inbox when it works. When you run `specdojo doctor` at the beginning of a session, each project with items in its inbox appears in one line `[!!] inbox <project-id>`. In a long session, also look at the count at breaks in the work, such as when an item is closed or a run ends. For each item you have read, do one of the following: decide the priority and start it, file a question, or reject it. Triage allows only filing questions and handoffs and proposing a priority; make decisions on execution (autopilot, changing the priority, and close) in the session.
 
-For a project that no one opens for a while, there is `orchestrator inbox-triage` with a routine as an optional means of starting an agent of the receiver non-interactively and having it only triage.
+For a project that no one opens for a while, you can optionally run `orchestrator inbox-triage` from a routine, which starts an agent of the receiver non-interactively and has it do only the triage.
 
 ```bash
 specdojo build --only register                                   # Create generated/pjr-inbox.md
@@ -608,7 +608,7 @@ specdojo orchestrator inbox-triage --by <review-agent> --max-items 3
   - Display of the origin: an item that came from another repository is shown with the alias if `external_projects` of the receiver has an alias that points to its origin, and otherwise as `<project-id>@<repository>`.
   - Already triaged: an item that has at least one `triage` in its events. It does not appear in the inbox the next time.
 - Limit the agent asked to triage to a read-only agent in the roster (`mode: review`). The agent only returns proposals, and it is the command that writes to the register.
-- The allowed operations are three: filing questions (up to 3), filing handoffs (up to 3), and writing a proposed priority in “Input” of the ticket (`priority` in the frontmatter is not changed).
+- The allowed operations are three: filing questions (up to 3), filing handoffs (up to 3), and writing a proposed priority in “Inputs” of the ticket (`priority` in the frontmatter is not changed).
 - When a proposal includes autopilot, a status transition (such as `close`), `priority`, a change to deliverables or `src`, the execution of a command, or an unknown operation, the whole proposal for that item is refused and not recorded. Items refused or failed remain in the inbox.
 - Also when triaged by hand, recording it with `register triage` removes it from the inbox. The status, `priority`, and autopilot do not change.
 - After triage, a human decides whether to adopt the proposed priority, set autopilot, or close. Treat the filed questions and handoffs as normal items.
@@ -673,11 +673,11 @@ See `Approval gates and conditions for enforcing a PR` in the [[specdojo:git-bra
 
 ## 5. Operating the dedicated branches
 
-This section shows how to introduce the setting that synchronizes record-keeping to dedicated branches, daily merging, recovery from failures, and moving from the old setting. It is mainly for repository administrators to read at setup and at failures.
+This section shows how to introduce the setting that synchronizes records to dedicated branches, daily merging, recovery from failures, and moving from the old setting. It is mainly for repository administrators to read at setup and at failures.
 
 ### 5.1. Synchronization to dedicated branches (v0.10.0)
 
-When you set `projects.<project-id>.sync.enabled` in the [[specdojo:specdojo-config-reference|Configuration Reference]] to `true`, `--commit` records and commits in a dedicated worktree and pushes to the configured remote. There are two dedicated branches for record-keeping, one per kind: the tickets and events of the register go on `project/<project-id>/sync/register`, and the execution events of the schedule go on `project/<project-id>/sync/exec-events` (the names are the default values). In addition, there is `project/<project-id>/sync/routine-reports`, which carries the reports of `routine publish`. The former `register_sync` (the form that puts both on one branch) was abolished in 0.19.0. Follow “Moving the dedicated branch from `register_sync` to `sync`” to move. For filing via `external_projects`, update the other side to v0.10.0 or later and enable synchronization in the project of the other side.
+When you set `projects.<project-id>.sync.enabled` in the [[specdojo:specdojo-config-reference|Configuration Reference]] to `true`, `--commit` records and commits in a dedicated worktree and pushes to the configured remote. There are two dedicated branches for recording, one per kind: the tickets and events of the register go on `project/<project-id>/sync/register`, and the execution events of the schedule go on `project/<project-id>/sync/exec-events` (the names are the default values). In addition, there is `project/<project-id>/sync/routine-reports`, which carries the reports of `routine publish`. The former `register_sync` (the form that puts both on one branch) was abolished in 0.19.0. Follow “Moving the dedicated branch from `register_sync` to `sync`” to move. For filing via `external_projects`, update the other side to v0.10.0 or later and enable synchronization in the project of the other side.
 
 “Operating the dedicated branches” in the [[specdojo:command-reference-register|CLI Command Reference (register)]] is the authoritative source for the arguments, content of the checks, and output of `--dry-run` of `register branch-push`, `branch-refresh`, `branch-merge`, `branch-guard`, and `branch-check`.
 
@@ -715,7 +715,7 @@ specdojo register branch-refresh --project prj-0001 --dry-run
 specdojo register branch-refresh --project prj-0001
 ```
 
-Do not merge develop into a dedicated branch by hand. If a commit not on the remote gets in, the check stops it, and the merge commit is flattened by `pull --rebase` of a later synchronization. After the refresh, when you return it to develop with `register branch-merge`, only the difference in record-keeping goes in.
+Do not merge develop into a dedicated branch by hand. If a commit not on the remote gets in, the check stops it, and the merge commit is flattened by `pull --rebase` of a later synchronization. After the refresh, when you return it to develop with `register branch-merge`, only the difference in the records goes in.
 
 #### 5.1.3. Where each operation records, and locks
 
@@ -739,12 +739,12 @@ In the current design, no single operation writes to both branches. If one does,
 
 #### 5.1.4. Moving the location of the dedicated worktree
 
-The location of the dedicated worktree changes when you write or delete `sync_worktree_root`, and when you move from the former default location (under the Git common directory) to the current default location (`<worktree_base>/.sync/`). See “Location of the dedicated worktrees of the synchronization branches” in the [[specdojo:specdojo-config-reference|Configuration Reference]] for the criteria for choosing the location, such as when record-keeping is slow in a Dev Container, and for the handling of the key. In every case the existing dedicated worktree continues to be used as is, so move it in the following order.
+The location of the dedicated worktree changes when you write or delete `sync_worktree_root`, and when you move from the former default location (under the Git common directory) to the current default location (`<worktree_base>/.sync/`). See “Location of the dedicated worktrees of the synchronization branches” in the [[specdojo:specdojo-config-reference|Configuration Reference]] for the criteria for choosing the location, such as when recording in the register is slow in a Dev Container, and for the handling of the key. In every case the existing dedicated worktree continues to be used as is, so move it in the following order.
 
 1. When moving with `sync_worktree_root`, write it in the local settings. When moving from the former default location to the current default location, proceed without changing the settings.
 2. With `specdojo register branch-push --project <project-id> --dry-run`, confirm that the dedicated worktree of each branch has no uncommitted changes, stopped rebase, or unpublished commits. For a branch using the old location, the new location and the command for `git worktree remove` appear in the `Worktree:` line. If anything remains, remove `--dry-run` and publish it.
 3. Delete the old worktree shown with `git worktree remove <old worktree>`. If uncommitted changes remain, Git refuses, so do not add `--force`. The branch and commits are not deleted.
-4. The next record-keeping operation (or `register branch-push`) creates the worktree in the new location.
+4. The next recording operation (or `register branch-push`) creates the worktree in the new location.
 
 If you delete `sync_worktree_root` and follow the same steps, it returns to the default location.
 
@@ -757,20 +757,20 @@ When the commit failed in a hook and the changes were returned (“The register 
 For other failures, it shows the cause, worktree, branch, and recovery steps with exit code 1. It does not delete recorded files or local commits. Recover in the following order.
 
 1. Fix the communication or permissions. When it stopped on a conflict, correct the conflicting files in the worktree shown and `git add` them. To cancel the rebase, you can return to the original local commit with `git rebase --abort`.
-2. If there is uncommitted record-keeping, check the content in the worktree shown, and commit it or discard the unnecessary changes. When it stopped because of concurrent claims, confirm the claim to adopt and resolve the unpublished duplicate claim.
+2. If there are uncommitted records, check the content in the worktree shown, and commit it or discard the unnecessary changes. When it stopped because of concurrent claims, confirm the claim to adopt and resolve the unpublished duplicate claim.
 3. Share it with `specdojo register branch-push --project <project-id>` (also add `--sync <kind>` if it is shown). It continues the stopped rebase and runs again from `pull --rebase` to push. If conflicts remain, it shows the files and how to fix them, and stops with exit code 1. Do not run the failed `add` again instead of the push.
 
-While there is unresolved record-keeping, subsequent synchronization is stopped. After recovery, the next synchronization confirms that the worktree is clean and that the local HEAD is included in the remote, and resumes.
+While there are unresolved records, subsequent synchronization is stopped. After recovery, the next synchronization confirms that the worktree is clean and that the local HEAD is included in the remote, and resumes.
 
 ### 5.2. Moving the dedicated branch from `register_sync` to `sync`
 
-These are the steps for moving from the one branch of `register_sync` (`project/<project-id>/register`) to the two branches of `sync` (`project/<project-id>/sync/register` and `project/<project-id>/sync/exec-events`). Perform them when there is no running run, queue, or routine, so that no record-keeping goes into the old branch during the move.
+These are the steps for moving from the one branch of `register_sync` (`project/<project-id>/register`) to the two branches of `sync` (`project/<project-id>/sync/register` and `project/<project-id>/sync/exec-events`). Perform them when there is no running run, queue, or routine, so that nothing is recorded in the old branch during the move.
 
 `register_sync` was abolished in 0.19.0. 0.19.0 stops at loading when the settings contain `register_sync`, and does not read the old branch either. Finish steps 1 to 5 before upgrading to 0.19.0, with 0.18.x (0.10.0 or later), which can handle the old branch. Hooks also call the installed CLI, so align everyone's CLI to 0.18.x until the move is finished. If you notice after upgrading to 0.19.0, go back once with `npm install -D specdojo@0.18.0`, follow the same steps, and upgrade again after finishing. `doctor` and `notice list` of 0.19.0 show the notice about this move (`register-sync-removal-0-19`) and the loading error even when the settings cannot be read.
 
-1. Confirm that there is no running run (no processes of `exec run`, `exec queue run`, or a routine remain). Next, for each clone (user and environment) that has recorded in the old branch, run `specdojo register branch-push --project <project-id> --dry-run`, and confirm that the dedicated worktree has no uncommitted record-keeping, stopped rebase, or unpublished commits. If anything remains, commit it as shown, remove `--dry-run`, and publish it to the old branch. Record-keeping that exists only locally cannot be retrieved from 0.19.0 unless you publish it here.
-2. On develop, run `specdojo register branch-merge --project <project-id>` to merge all the record-keeping in the old branch into develop, and put the merge commit in develop on the remote. When develop is protected, run it on a feature branch cut from develop, put it in develop with a Pull Request, and then update your local develop (“Starting in a normal working tree” in the [[specdojo:branch-workflow-guide|Branch Workflow Guide]]).
-3. Create the two new branches from the tip of develop after the merge, and push them. Neither has commits outside the range of record-keeping, so they pass the check.
+1. Confirm that there is no running run (no processes of `exec run`, `exec queue run`, or a routine remain). Next, for each clone (user and environment) that has recorded in the old branch, run `specdojo register branch-push --project <project-id> --dry-run`, and confirm that the dedicated worktree has no uncommitted records, stopped rebase, or unpublished commits. If anything remains, commit it as shown, remove `--dry-run`, and publish it to the old branch. Records that exist only locally cannot be retrieved once you are on 0.19.0 unless you publish them here.
+2. On develop, run `specdojo register branch-merge --project <project-id>` to merge all the records in the old branch into develop, and put the merge commit in develop on the remote. When develop is protected, run it on a feature branch cut from develop, put it in develop with a Pull Request, and then update your local develop (“Starting in a normal working tree” in the [[specdojo:branch-workflow-guide|Branch Workflow Guide]]).
+3. Create the two new branches from the tip of develop after the merge, and push them. Neither has commits outside the range of the records, so they pass the check.
 
    ```bash
    git branch project/<project-id>/sync/register project/<project-id>/develop
@@ -779,7 +779,7 @@ These are the steps for moving from the one branch of `register_sync` (`project/
    ```
 
 4. Replace `register_sync` in `.specdojo/specdojo.config.json` with `sync` (`{ "enabled": true }` becomes `"sync": { "enabled": true }`). If you used your own name in `register_sync.branch`, write the name for each kind in `sync.branches`. Put this change in develop from a feature branch as well (use a Pull Request when develop is protected), and update your local develop. Delete `register_sync`. The two cannot be written at the same time, and in 0.19.0 it stops if `register_sync` merely remains.
-5. With the new settings, run `specdojo register branch-push --project <project-id> --dry-run`, and confirm that the two branches created in step 3 become “already on”. The third, `sync/routine-reports`, shows “Would create branch”, so remove `--dry-run` and run it to create the branch. Remove the dedicated worktree of the old branch with `git worktree remove` after confirming its location with `git worktree list`. Also confirm that develop appears in `git branch -r --contains origin/project/<project-id>/register` (all the record-keeping in the old branch has been merged).
+5. With the new settings, run `specdojo register branch-push --project <project-id> --dry-run`, and confirm that the two branches created in step 3 become “already on”. The third, `sync/routine-reports`, shows “Would create branch”, so remove `--dry-run` and run it to create the branch. Remove the dedicated worktree of the old branch with `git worktree remove` after confirming its location with `git worktree list`. Also confirm that develop appears in `git branch -r --contains origin/project/<project-id>/register` (all the records in the old branch have been merged).
 6. Upgrade to 0.19.0 here. After upgrading, confirm that `specdojo config show` does not stop, and that all three branches are “already on” in `specdojo register branch-push --project <project-id> --dry-run`.
 7. Keep the old branch `project/<project-id>/register` until the other users are all on the new settings. Once they are, delete it locally and from the remote. Keep both the old and new branch names as targets of the push checks in CI. The workflow created by `config scaffold --github-actions` of 0.19.0 does not exclude the old branch name from the push checks as a synchronization branch.
 

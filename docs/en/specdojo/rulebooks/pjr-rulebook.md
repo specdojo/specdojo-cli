@@ -14,207 +14,250 @@ specdojo:
     - pjr-index-rulebook
   translated_from:
     locale: ja
-    commit: c48c3df0d6fd2e051902fee4157d6f33aad41e96
+    source_hash: 94bfba001ad6a2050d04bd014799cde2cde05da930aadccbe09ee6eb4082455f
+    date: "2026-12-23"
 ---
 
 # Project Register Rulebook
 
-This rulebook covers individual register tickets (`pjr-XXXX-<topic>.md`), per-item event logs, and the indexes and views generated from them.
+These rules cover how to write the individual register items of the project register (`pjr-XXXX-<topic>.md`), the event log of each item, and the list and derived views generated from them.
 
 ## 1. General policy
 
-- Every epic, todo, question, risk, issue, change request, decision, note, and handoff has one ticket.
-- Ticket frontmatter is the sole authoritative current value for classification, processing state, priority, owner, dates, conclusion, and origin. H1 is authoritative for the title; the body for description, evidence, history, and response.
-- `events/pjr-XXXX.yaml` is the authoritative audit history of creation, transitions, and updates. Validate its consistency with current ticket values; do not recalculate current values from it.
-- Generate `generated/pjr-index.md` and all derived views with `register build`. Never edit them directly.
-- `<project-id>:pjr-index` identifies `generated/pjr-index.md`. `controls/**/generated/` is included in limited doc-index scanning; run `index build` after `register build`.
-- `item_type` classifies a register item; document `type` is `project`. CLI `--type` specifies `item_type`.
-- `register add` chooses a template by `item_type` from the table under Content structure. Since frontmatter can declare only one `template`, it uses `not-needed`; the table governs the mapping.
-- Types and enums belong to `docs/specdojo/schemas/v1/register-item-frontmatter.schema.yaml` and `docs/specdojo/schemas/v1/register-events.schema.yaml`. Command selection and examples belong to the [[specdojo:register-operation-guide|Register Operation Guide]]. Do not repeat them here.
-- Use project member definitions for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for approval, revision, retirement, and unresolved matters. Register commands update ticket `status` as described below. Repository formatting and lint do not belong in ticket done criteria.
+- Every register item (epic, todo, question, risk, issue, change request, decision, note, or handoff) has exactly one ticket.
+- The current values in the ticket frontmatter are the only authoritative source for the item type, item status, priority, owner, dates, conclusion, and origin.
+- `events/pjr-XXXX.yaml` is the authoritative source for the audit history of filing, status transitions, and updates. Do not use it to recalculate the current values; validate that it is consistent with the current values in the ticket.
+- The H1 of the ticket is the authoritative source for the title, and the body is the authoritative source for the description, basis, history, and response.
+- Generate `generated/pjr-index.md` and all derived views from the tickets with `register build`, and do not edit them directly.
+- `<project-id>:pjr-index` is the document ID of `generated/pjr-index.md`. Include `controls/**/generated/` in the limited scan targets of the doc-index, and run `index build` after `register build`.
+- When this document refers to the classification of a register item, it writes `item_type`, to distinguish it from `type` (`project`), which is the document type. `--type` of the CLI specifies `item_type`.
+- The ticket template differs by `item_type`, and `register add` chooses it according to the table in `Content requirements`. Because `template` in the frontmatter can declare only one template, set it to `not-needed`; that table is authoritative for the mapping.
+- `docs/specdojo/schemas/v1/register-item-frontmatter.schema.yaml` (tickets) and `docs/specdojo/schemas/v1/register-events.schema.yaml` (events) are the authoritative sources for value types and enums, and the [[specdojo:register-operation-guide|Register Operation Guide]] is the authoritative source for how to choose commands and for examples. Do not restate them in this document.
+- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for approval, revision and retirement, and carrying unresolved matters over to the register. Register commands update the `status` of a ticket according to `Transition criteria for the ticket status`. Handle document formatting and lint in the validation of the repository, and do not include them in the done criteria of a ticket.
 
 ## 2. File naming and IDs
 
-### 2.1. IDs
+### 2.1. ID conventions
 
-- Display IDs use `PJR-XXXX`: four digits or letters excluding `I`, `L`, `O`, and `U`, for example `PJR-AB12`.
-- Document IDs use `<project-id>:pjr-XXXX-<topic>`, for example `prj-0001:pjr-ab12-auth-boundary`.
-- Filenames use `pjr-XXXX-<topic>.md`. The basename must match the local document ID. Use lowercase for `XXXX` in filenames and document IDs.
-- A topic starts with a lowercase letter or digit and contains only lowercase letters, digits, and single hyphens. No trailing or consecutive hyphens. Choose a short name that identifies the subject.
-- Event filenames use lowercase `pjr-XXXX.yaml` without a topic.
+- Make the display ID of a register item `PJR-XXXX`. For `XXXX`, use four characters from the digits and letters, excluding
+  `I` / `L` / `O` / `U`. Example: `PJR-AB12`.
+- Make the document ID of a register item `<project-id>:pjr-XXXX-<topic>`. Example: `prj-0001:pjr-ab12-auth-boundary`.
+- Make the file name of a register item `pjr-XXXX-<topic>.md`, and make the file name without the extension match the local part of the document ID.
+- Write `XXXX` in lowercase in document IDs and file names.
+- Start `<topic>` with a lowercase letter or a digit, and use only lowercase letters, digits, and single hyphens;
+  do not end it with a hyphen or include consecutive hyphens. Choose a short name that identifies the subject area or the open question.
+- Make the event file name `pjr-XXXX.yaml`, without the topic. Use the lowercase form of the ID.
 
-### 2.2. Locations
+### 2.2. Location conventions
 
-Put tickets directly in `docs/ja/projects/<project-id>/controls/project-register/`, and one event file per ticket in its `events/` directory. Generate the index at `generated/pjr-index.md` and status, priority, owner, and derivation views under the same `generated/`. Generate controls-wide views by `item_type` under `controls/generated/`. Do not make alias copies of generated files.
+- Place tickets directly under `docs/ja/projects/<project-id>/controls/project-register/`.
+- Place the event log of each item under `events/` in the same directory, with one file per ticket.
+- Generate the list of register items at `docs/ja/projects/<project-id>/controls/project-register/generated/pjr-index.md`.
+- Generate the auxiliary lists by status, by priority, and by owner, and the list that traces from an original item to the items derived from it, under the same `generated/`.
+- Generate the management views of all controls by `item_type` under `controls/generated/`. Do not create copies of generated files under other names.
 
 ## 3. Recommended frontmatter
 
-Use schema-defined fields. Omit unknown owner, deadline, completion time, or conclusion instead of saving placeholders; use `due_on: null` only for an explicit absence of a deadline.
+The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types, allowed values, and required status of the common fields (such as `id`, `type`, and `status`).
 
-| Field             | Meaning                                                           | Required    |
-| ----------------- | ----------------------------------------------------------------- | ----------- |
-| `id`              | `<project-id>:pjr-XXXX-<topic>`                                   | Yes         |
-| `type`            | `project`                                                         | Yes         |
-| `status`          | Document maturity: `draft` / `ready` / `deprecated`               | Yes         |
-| `rulebook`        | `specdojo:pjr-rulebook`                                           | Yes         |
-| `part_of`         | Array containing `<project-id>:pjr-index`                         | Yes         |
-| `item_type`       | Item classification                                               | Yes         |
-| `track`           | Track owned by an epic; prohibited for other types                | For epics   |
-| `domains`         | Epic's domain strings; prohibited for other types                 | No          |
-| `item_status`     | Processing state                                                  | Yes         |
-| `priority`        | Response priority                                                 | Yes         |
-| `difficulty`      | Difficulty for agent routing                                      | No          |
-| `owner`           | Principal person or role                                          | No          |
-| `registered_at`   | Creation timestamp                                                | No          |
-| `due_on`          | Action or decision deadline                                       | No          |
-| `start_on`        | Planned epic start date; prohibited for other types               | No          |
-| `completed_at`    | Completion, rejection, or decision timestamp                      | Conditional |
-| `block_reason`    | Latest reason for entering `waiting`                              | No          |
-| `conclusion`      | Summary at termination                                            | No          |
-| `derived_from`    | Array of originating register item IDs                            | No          |
-| `depends_on`      | Array of predecessor items that must finish before execution      | No          |
-| `approach`        | Method for creating or modifying a target                         | No          |
-| `target_path`     | Repository-relative deliverable path when no catalog entry exists | No          |
-| `target_rulebook` | Target deliverable's rulebook ID                                  | No          |
-| `targets`         | Document IDs to change                                            | No          |
+| Field             | Value                                        | Required          | Description                                                                                           |
+| ----------------- | -------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
+| `type`            | `project`                                    | Yes               | Document type                                                                                         |
+| `rulebook`        | `specdojo:pjr-rulebook`                      | Yes               | Declares the ID of this rulebook                                                                      |
+| `part_of`         | Array that contains `<project-id>:pjr-index` | Yes               | The list the item belongs to                                                                          |
+| `item_type`       | Classification of the register item          | Yes               | Classification of the register item                                                                   |
+| `track`           | Identifier of a track                        | Required for epic | The track the epic is responsible for. Do not specify it for any other `item_type`                    |
+| `domains`         | Array of domain strings                      | Optional          | The domains the epic covers. Do not specify it for any other `item_type`                              |
+| `item_status`     | Item status                                  | Yes               | Processing status of the register item                                                                |
+| `priority`        | Priority                                     | Yes               | Priority of the response                                                                              |
+| `difficulty`      | Difficulty                                   | Optional          | Difficulty of the work, used to route it to an agent. When omitted, the agent is chosen automatically |
+| `owner`           | Main person in charge or role                | Optional          | Main person in charge or role                                                                         |
+| `registered_at`   | Date and time of filing                      | Optional          | Date and time of filing                                                                               |
+| `due_on`          | Date                                         | Optional          | Due date of the response or decision                                                                  |
+| `start_on`        | Date                                         | Optional          | Planned start date of the epic. Do not specify it for any other `item_type`                           |
+| `completed_at`    | Date and time                                | Conditional       | Date and time of completion, rejection, or decision                                                   |
+| `block_reason`    | Reason                                       | Optional          | Most recent reason for moving to `waiting`                                                            |
+| `conclusion`      | Summary of the conclusion                    | Optional          | Summary of the conclusion when the item ends                                                          |
+| `derived_from`    | Array of register item IDs                   | Optional          | Register items that led to the filing of this item                                                    |
+| `depends_on`      | Array of register item IDs                   | Optional          | Preceding register items that must be completed before execution                                      |
+| `approach`        | Approach                                     | Optional          | Approach used to create or correct the target                                                         |
+| `target_path`     | Path relative to the repository root         | Optional          | Path of a deliverable created without a catalog                                                       |
+| `target_rulebook` | Rulebook ID                                  | Optional          | Rulebook ID of the target deliverable                                                                 |
+| `targets`         | List of doc IDs                              | Optional          | List of the doc IDs of the documents to change                                                        |
 
-- Keep document maturity (`status`) separate from processing state (`item_status`). Omitting `difficulty` enables automatic agent selection.
-- An epic is the authoritative overall plan for a track and does not execute itself. A track identifier starts with a lowercase letter or digit and contains lowercase letters, digits, and hyphens. Tracks are unique among project epics and cannot be removed from an epic.
-- Only omitted `domains` delegates scope resolution to the compatibility timeline; `[]` explicitly means no domains.
-- Derive overall order from inter-epic `depends_on`, scope from `domains`, and duration from `start_on`, start/completion records, and `due_on`. Dependencies must be acyclic. Follow the operation guide's overall-plan rules for start and end dates.
-- `block_reason` records the latest waiting or failure reason; `conclusion` summarizes termination. Remove the current `block_reason` when leaving `waiting`; preserve the old reason in events.
-- For `derived_from`, use `PJR-XXXX` within the project and `<project-id>:PJR-XXXX` across projects. No self-reference, nonexistent items, or unconfigured projects. Verify other-project existence against that project's local integration branch.
-- `depends_on` means execution order; `derived_from` means origin. Never infer or copy one from the other. Apply the same reference and existence rules to both. Reject missing IDs, self-reference, and cross-project cycles before recording and during `register build`.
-- Permit execution only when every predecessor is `done` or `decided`. `rejected` and `deferred` do not satisfy dependencies. Do not automatically set `waiting` because of dependencies.
+## 4. Content requirements
 
-### 3.1. Timestamps and dates
+### 4.1. Individual register items
 
-Record creation and termination by completion, decision, or rejection as UTC RFC 3339 timestamps with seconds (`YYYY-MM-DDTHH:MM:SSZ`) in `registered_at` and `completed_at`. `deferred` has no `completed_at`.
+- Make the H1 `PJR-XXXX <title>`.
+- Include in the body all the sections of the template for the `item_type` (the required sections), in this order. Do not delete a section with nothing to write; write `-`.
+- The required sections count as filled in when no `_TODO_` remains outside code (inline code and code blocks) in the body. `register close` uses this check to decide whether to promote the ticket to `ready`.
 
-`start_on` and `due_on` are project-timezone calendar dates (`YYYY-MM-DD`), not instants. Omit an unknown `start_on`. Index registration and completion dates are display values converted from timestamps using the project's register timezone; do not duplicate them in tickets. Register commands record timestamps and normalize retrospective timezone-qualified input to UTC.
-
-### 3.2. Events and responsibilities
-
-- Git handles storage, distribution, and diff review; commits are not authoritative for reconstructing register history.
-- Event files have YAML arrays at the root, appended oldest first. Separate files prevent unrelated parallel item updates from competing for one log.
-- Follow the register-events schema for fields and actions. Link each event to the previous event using its ID and before/after `item_status`.
-- Record the deciding or approving person's nickname, the executing agent, or a reserved actor. Do not use role codes such as `PO`, or substitute `specdojo-orchestrator` for a human decision maker. Follow the operation guide for accepted names.
-- Repeating the same operation on the same current values must not append an event. Do not replace or delete existing events to remove duplicates.
-- `register build` verifies one-to-one ticket/event-file correspondence, unique event IDs, chronological order, previous-event links, the transition chain, and agreement between the latest event and ticket state. Do not ignore invalid events to generate a view.
-
-## 4. Content structure
-
-### 4.1. Individual tickets
-
-Use H1 `PJR-XXXX <title>`. Keep every required section for the item type, in order; write `-` rather than removing a section when nothing applies. Required content is considered filled when no `_TODO_` remains outside inline or fenced code. `register close` uses this check for promotion to `ready`.
-
-| `item_type`      | Template                               | Required sections                                                                                          |
+| `item_type`      | template                               | Required sections                                                                                          |
 | ---------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `epic`           | `specdojo:pjr-epic-template`           | Overview; Scope (track and domains); Done criteria; Child items; Results; Related documents                |
-| `todo`           | `specdojo:pjr-todo-template`           | Overview; Inputs; Done criteria; Work items; Results; Related documents                                    |
-| `question`       | `specdojo:pjr-question-template`       | Question; Inputs; Background; Candidate answers; Answer and conclusion; Approval; Related documents        |
-| `decision`       | `specdojo:pjr-decision-template`       | Background; Options considered; Decision; Rationale; Approval; Impact and follow-up; Related documents     |
-| `note`           | `specdojo:pjr-note-template`           | Note; Background and context; Follow-up; Related documents                                                 |
-| `handoff`        | `specdojo:pjr-handoff-template`        | From and to; Valid approval scope; In progress; Awaiting decisions; Cautions; Related documents            |
-| `risk`           | `specdojo:pjr-risk-template`           | Risk; Inputs; Impact assessment; Response; Monitoring; Related documents                                   |
-| `issue`          | `specdojo:pjr-issue-template`          | Issue; Inputs; Impact; Response; Results; Related documents                                                |
-| `change-request` | `specdojo:pjr-change-request-template` | Change request; Inputs; Impact assessment; Review and decision; Implementation tracking; Related documents |
+| `epic`           | `specdojo:pjr-epic-template`           | Overview, Scope (track and domains), Done criteria, Child items, Results, Related documents                |
+| `todo`           | `specdojo:pjr-todo-template`           | Overview, Inputs, Done criteria, Work items, Results, Related documents                                    |
+| `question`       | `specdojo:pjr-question-template`       | Question, Inputs, Background, Candidate answers, Answer and conclusion, Approval, Related documents        |
+| `decision`       | `specdojo:pjr-decision-template`       | Background, Options considered, Decision, Rationale, Approval, Impact and follow-up, Related documents     |
+| `note`           | `specdojo:pjr-note-template`           | Notes, Background and context, Follow-up, Related documents                                                |
+| `handoff`        | `specdojo:pjr-handoff-template`        | From and to, Valid approval scope, In progress, Awaiting decisions, Cautions, Related documents            |
+| `risk`           | `specdojo:pjr-risk-template`           | Risk, Inputs, Impact assessment, Response, Monitoring, Related documents                                   |
+| `issue`          | `specdojo:pjr-issue-template`          | Issue, Inputs, Impact, Response, Results, Related documents                                                |
+| `change-request` | `specdojo:pjr-change-request-template` | Change request, Inputs, Impact assessment, Review and decision, Implementation tracking, Related documents |
 
-- Inputs record conversational premises, constraints, and delegated scope as bullets, or `-` when absent. Keep them separate from done criteria or answer criteria. Older tickets without Inputs remain readable; add the section on their first input update.
-- Approval records approver, method, and evidence. Choose the method using the operation guide.
-- For epics, scope identifies domains and boundaries; done criteria state how to assess child items and schedule; results record the human completion judgment's evidence.
-- Create child todos from an epic and record it in `derived_from`. Epic views show direct children only; do not aggregate states or close automatically.
-- Build a handoff's In progress from the register and `exec status` (`specdojo orchestrator handoff` prepares and files it). Awaiting decisions contains references to separate questions or other items. Move enduring approval scope and cautions to the playbook or ticket inputs.
-- Related documents identify evidence, affected documents, and follow-up by document ID. Keep unresolved results or conclusions separate from decided ones using `-` or common labels.
+- In the `Inputs` section, record as a bullet list the premises, constraints, and delegated scope obtained in a dialogue, and write `-` when there are none. Keep them separate from the done criteria and from the conditions for settling an answer, and do not copy them into the done criteria. An existing ticket without this section can still be read; the section is added the first time its inputs are updated.
+- In the approval section, record the approver, approval method, and evidence. Follow the Register Operation Guide for how to choose the approval method.
+- For an `epic`, record the domains and boundaries in the scope, the conditions for judging the child items and the schedule in the done criteria, and the basis on which a person judged the epic complete in the results.
+- File child todos from the epic, and record the epic in `derived_from`. The view by epic shows only direct children; statuses are not aggregated and the epic is not closed automatically.
+- For a `handoff`, build the in-progress section from the register and `exec status` (`specdojo orchestrator handoff` builds and files it), and in the section on awaiting decisions, write only references to items filed separately, such as a `question`. Move the parts of the valid approval scope and the cautions that apply for a long time to the playbook or to the inputs of a ticket.
+- In the related documents, show the basis, the affected documents, and where follow-up is tracked by document ID.
+- When a result or conclusion is still undecided before the item ends, use `-` or a common label, and do not mix it with content that has been decided.
 
-### 4.2. Generated indexes and views
+### 4.2. Generated list and derived views
 
-| Output                               | Content                                        | Editable |
-| ------------------------------------ | ---------------------------------------------- | -------- |
-| `generated/pjr-index.md`             | All tickets including `depends_on`             | No       |
-| `generated/pjr-views-by-status.md`   | By state                                       | No       |
-| `generated/pjr-views-by-priority.md` | By priority                                    | No       |
-| `generated/pjr-views-by-owner.md`    | By owner                                       | No       |
-| `generated/pjr-derived-items.md`     | Origins and derived items                      | No       |
-| `generated/pjr-epic-items.md`        | Direct children and states by epic             | No       |
-| `generated/pjr-handoffs.md`          | Pending and received handoffs                  | No       |
-| `generated/pjr-dependent-items.md`   | Reverse lookup from predecessors to successors | No       |
-| `controls/generated/pm-*.md`         | Management views by `item_type`                | No       |
+| Generated file                       | Content                                                       | Editable |
+| ------------------------------------ | ------------------------------------------------------------- | -------- |
+| `generated/pjr-index.md`             | List of all tickets, including `depends_on`                   | No       |
+| `generated/pjr-views-by-status.md`   | Auxiliary list by status                                      | No       |
+| `generated/pjr-views-by-priority.md` | Auxiliary list by priority                                    | No       |
+| `generated/pjr-views-by-owner.md`    | Auxiliary list by owner                                       | No       |
+| `generated/pjr-derived-items.md`     | List of original items and the items derived from them        | No       |
+| `generated/pjr-epic-items.md`        | Direct child items of each epic and their statuses            | No       |
+| `generated/pjr-handoffs.md`          | Handoffs waiting to be received and handoffs already received | No       |
+| `generated/pjr-dependent-items.md`   | List for looking up subsequent items from a preceding item    | No       |
+| `generated/pjr-inbox.md`             | Open items that came from elsewhere and have not been triaged | No       |
+| `controls/generated/pm-*.md`         | Management views by `item_type`                               | No       |
 
-Standard index columns are ID, State, Title, Description, Type, Priority, Owner, Registered date, Due date, Completed date, Conclusion, Ticket, and `depends_on`. Derive title from H1, description from the body, and other values from frontmatter, converting dates as above. Put changes in tickets and rerun `register build`; do not add custom details or manual fixes to generated views.
+- Make the standard columns of the list ID, status, title, description, type, priority, owner, registered date, due date, completed date, conclusion, ticket, and `depends_on`.
+- Generate the title from the H1 of the ticket, the description from the body, and the other columns from the frontmatter. Derive the registered and completed dates according to `When to use timestamps and dates`.
+- Do not add details of your own or manual corrections to generated views. Correct the ticket, and run `register build` again.
+
+### 4.3. Meaning and relationships of structured fields
+
+- Put in a ticket the fields defined by the schema, as shown in the table in “Recommended frontmatter”. When the owner, due date, completion time, or conclusion is undecided, do not save a placeholder (such as `_TODO_`); omit the key (only when there is explicitly no due date, write `due_on: null`).
+- `status` is the document maturity (`draft` / `ready` / `deprecated`), and `item_status` is the processing status of the item. Do not treat them as the same axis.
+- An `epic` is the authoritative source for the overall plan of its track, and is not executed itself. Make `track` an identifier of lowercase letters, digits, and hyphens that starts with a lowercase letter or a digit. Do not use the same track for more than one epic in a project; the `track` of an epic cannot be deleted. Only when `domains` is omitted is the scope resolved from the timeline kept for compatibility; an empty array explicitly means that there are no target domains.
+- Derive the order of the overall plan from `depends_on` between epics, the scope from `domains`, and the period from `start_on`, the records of start and completion, and `due_on`. Do not make dependencies between epics circular. Follow `Checking the overall plan` in the Register Operation Guide for how start and end dates are determined.
+- Use `block_reason` for the most recent reason for waiting or failure while the item is `waiting`, and `conclusion` for the conclusion when the item ends. When the item moves from `waiting` to another status, `block_reason` is deleted from the current values, and the deleted reason remains in the event log.
+- In `derived_from`, record an original item in the same project as `PJR-XXXX`, and one in another project as `<project-id>:PJR-XXXX`. Do not use a self-reference, an item that does not exist, or a project that is not configured. The local integration branch of the other project is authoritative for whether its item exists.
+- `depends_on` expresses the execution order, and `derived_from` expresses where the item was filed from. Do not infer one from the other or copy between them. Use the same reference format and existence check as for `derived_from`; IDs that do not exist, self-references, and circular dependencies, including those across projects, are refused before recording and in `register build`.
+- Allow execution only when all preceding items are `done` / `decided`. `rejected` / `deferred` do not satisfy a dependency. Do not change the status to `waiting` automatically because of a dependency.
+
+### 4.4. When to use timestamps and dates
+
+- Record filing, and ending by completion, decision, or rejection, as an instant, and save them in `registered_at` / `completed_at` in UTC, in RFC 3339 with second precision (`YYYY-MM-DDTHH:MM:SSZ`). `deferred` has no `completed_at`.
+- The planned start date and the due date are not instants but calendar days in the project time zone, so keep `start_on` and `due_on` as `YYYY-MM-DD`. Omit `start_on` when it is undecided.
+- “Registered” and “Completed” in the list and derived views are display values derived by converting the saved date and time to the register time zone of the project. Do not save them again as dates in the ticket.
+- Register commands record the date and time; a value entered afterward must also have a time zone, and is converted to UTC before it is saved.
+
+### 4.5. Register events and boundaries of responsibility
+
+- Git handles storage, distribution, and diff review, but do not make Git commits the authoritative source for reconstructing the history.
+- Make the root of an event file a YAML array, and append events from oldest to newest. Place one file per item, so that parallel updates of different items do not conflict in a shared log.
+- Follow the register-events schema for the fields and actions of an event. Link each event to the one before it with the `item_status` before and after the transition and the ID of the previous event.
+- As the actor, record the nickname of the person who made or approved the decision, the agent that executed the work, or a reserved actor. Do not use a Role code such as `PO` as the actor, and do not substitute `specdojo-orchestrator` for the person who made the decision. Follow the Register Operation Guide for the accepted names.
+- When the same operation is run again on the same current values, do not add a new event. Do not resolve duplicates by replacing or deleting existing events.
+- `register build` validates the one-to-one correspondence between tickets and event files, the uniqueness of event IDs, chronological order, references to the previous event, the chain of statuses before and after each transition, and agreement between the status in the latest event and `item_status` in the ticket. Do not ignore an invalid event and generate the list.
 
 ## 5. Writing guidance
 
-### 5.1. Tickets
+### 5.1. Writing a ticket
 
-State the facts that required registration, constraints, and action or decision deadline. Give comparable evaluation criteria and evidence for options instead of fixing the conclusion first. Record adopted or implemented scope and explicit exclusions. Results must state evidence of completion and follow-up.
-
-When execution discovers a problem or follow-up requiring another item, always record the origin in `derived_from`. Use the same relationship for todos from decisions; do not duplicate follow-up destinations in decision prose or rewrite legacy prose just for migration.
-
-Declare known document IDs in `targets` for executor coverage checks. Omit when unknown or not fixed. An explicit `approach` requires exactly one target. Resolve it through the catalog first; a new uncataloged document requires both `target_path` and `target_rulebook`. A `*-maintenance` target must be a kata ID of the corresponding type. Reject unresolvable IDs or type mismatches. See the [[specdojo:ryu-guide|Ryu Guide]] and [[specdojo:command-reference-register|CLI Command Reference: Register (Japanese)]] for resolution without a catalog.
+- In the background, write the facts that made registration necessary, the constraints, and the due date of the decision or response.
+- For assessments and options, write comparable viewpoints and the basis for them; do not fix only the conclusion first.
+- In the response or decision, write the scope that was carried out or adopted, and the scope explicitly excluded.
+- In the results or conclusion, write the basis for judging the item complete, and the follow-up.
+- When you find a problem or follow-up work during execution and file another register item for it, always record the originating item in `derived_from`. Use the same relationship when filing a todo from a decision, and do not also write where the follow-up is tracked in the body of the decision. Do not rewrite follow-up references in existing bodies just for migration.
+- When you know which documents will definitely change, declare their document IDs in `targets`. `targets` is used to verify during agent execution that all of them were covered (target coverage). Omit it when the documents are unknown or when you do not want to fix the targets.
+- When you declare `approach`, exactly one entry in `targets` is required. Resolve a target deliverable from the catalog first; for a new document not in the catalog, record both `target_path` and `target_rulebook`. For `*-maintenance`, make the target the doc ID of a kata of the type that corresponds to the name. Do not use an ID that cannot be resolved, or a target whose type does not match the `approach`. Follow `Proceeding without a deliverable catalog` in the [[specdojo:ryu-guide|Ryu Guide]] and the [[specdojo:command-reference-register|CLI Command Reference (register)]] for how each approach is resolved without a catalog and when it is refused.
 
 ### 5.2. Structured fields and generation
 
-Create every item with `register add`; never omit a ticket. Change structured fields with `register update` and states with transition commands. Creation, transitions, updates, and renumbering record current ticket values and per-item events; indexes never write back to tickets.
+- Create new items with `register add`, and do not omit the ticket for any `item_type`.
+- Change structured fields with `register update`, and the item status with the status transition commands.
+- `register add`, status transitions, `register update`, and `register renumber` record the current values in the ticket and the event in the log of the item. There is no path for editing the list and reflecting it in the tickets.
+- Change an ID with `register renumber`, and change `<topic>`, when the subject has changed, with `register update --topic`, so that the file name and document ID of the ticket, the references in other documents, and the generated views stay consistent.
 
-Use `register renumber` for ID changes and `register update --topic` for topic changes. Keep filenames, document IDs, references, and generated views consistent.
+### 5.3. Transition criteria for item_status
 
-### 5.3. Processing state transitions
+#### 5.3.1. Criteria for ending an item, by item_type
 
-#### 5.3.1. Normal terminal states by type
+Use the normal terminal `item_status` when the purpose for which the item was registered has been achieved.
 
-Use normal termination only when the registered purpose has been achieved.
+| `item_type`      | Normal end | Transition condition                                                                                     | What to leave in `conclusion`                             |
+| ---------------- | ---------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `epic`           | `done`     | A person judged, from the child items and the schedule, that the completion standard of the track is met | Basis for the judgment and remaining issues               |
+| `todo`           | `done`     | All the done criteria in the ticket are met                                                              | What was done and the basis for confirming completion     |
+| `question`       | `decided`  | The answer to the question has been confirmed, and whether follow-up work is needed can be judged        | The answer that was settled                               |
+| `decision`       | `decided`  | The options, rationale, and impact have been recorded, and the necessary approval has been obtained      | The decision                                              |
+| `note`           | `done`     | The content was moved to another item or document, or the note became outdated and is no longer used     | Where it was moved or why it is outdated (required)       |
+| `handoff`        | `done`     | The next session, LLM, or person has read and received the handoff                                       | Summary of what was received                              |
+| `risk`           | `done`     | The risk disappeared without materializing, or the response is finished and tracking is no longer needed | Basis for its disappearance or for the completed response |
+| `issue`          | `done`     | The problem has been resolved, and the necessary checks are finished                                     | How it was resolved and the results of the checks         |
+| `change-request` | `done`     | The adopted change has been applied to its targets, and the necessary checks are finished                | What was applied and the results of the checks            |
 
-| `item_type`      | Terminal state | Condition                                                                        | `conclusion`                                      |
-| ---------------- | -------------- | -------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `epic`           | `done`         | A person judges track criteria met using child items and schedule                | Evidence and remaining issues                     |
-| `todo`           | `done`         | All ticket done criteria are met                                                 | Work and completion evidence                      |
-| `question`       | `decided`      | Answer confirmed; need for follow-up can be judged                               | Confirmed answer                                  |
-| `decision`       | `decided`      | Options, rationale, impact, and required approval recorded                       | Decision                                          |
-| `note`           | `done`         | Contents moved to another item or document, or no longer needed because obsolete | Destination or reason for obsolescence (required) |
-| `handoff`        | `done`         | Next session, LLM, or person has read and received it                            | Summary received                                  |
-| `risk`           | `done`         | Risk expired unrealized, or response finished and tracking is unnecessary        | Evidence                                          |
-| `issue`          | `done`         | Problem resolved and checks completed                                            | Resolution and checks                             |
-| `change-request` | `done`         | Adopted change applied and checks completed                                      | Applied change and checks                         |
+- An `epic` uses the same item statuses and exceptional endings as a todo. It is not a target of `exec run --register`, and filters and the night queue also skip it. Carry out the concrete work in child todos.
+- File a `handoff` when switching sessions or LLMs, and use only the statuses `open` (waiting to be received) and `done` (received). Run `register close` with the actor that received it in `--by`. An open handoff is one that has not been read yet. It is not a target of `exec run --register`, and filters and the night queue also skip it.
+- Do not leave a matter that awaits a reply from the user in the body of the handoff; file it separately as a `question`. Closing the handoff does not close the matters that are still waiting.
+- `open` for a `note` does not mean that it has not been handled; it shows that the record can still be updated. When a response, answer, or decision becomes necessary, file another item that suits the purpose. Set a note that is no longer used to `done` with `register close --conclusion <text>`, and return it to `open` with `register reopen` if it becomes necessary. It also becomes `done` when `--status` of close is omitted; do not use other statuses such as `decided`.
 
-- Epics use todo's states and exceptional termination but do not run with `exec run --register`; filters and nightly queues skip them. Execute work through child todos.
-- Handoffs use only `open` (awaiting receipt) and `done` (received). Close with the receiver as `--by`. They do not run with exec; filters and nightly queues skip them.
-- File pending user answers separately as questions. Closing a handoff does not close those questions.
-- An open note is a continuing record, not unhandled work. File separate items for action, answers, or decisions. Close a no-longer-needed note with `register close --conclusion <text>` and use `register reopen` to return it to `open` if needed. Close defaults to `done` when `--status` is omitted; other states such as `decided` are not allowed.
+#### 5.3.2. Ending tracking exceptionally
 
-#### 5.3.2. Exceptional termination of tracking
+A `note` can be set to `done` with close, but do not use `rejected` or `deferred` for it. For items other than a `note` or `handoff`, tracking may be ended under the following conditions even when the normal end has not been reached.
 
-Notes can be closed as `done`, but do not use `rejected` or `deferred`. Except for notes and handoffs, tracking may end before normal completion:
+| `item_status` | Condition for use                                                                                                                                               | What to record                                                                       |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `rejected`    | It has been decided that the item is outside what will be handled, answered, or decided, that its premise does not hold, or that the change will not be adopted | Record the reason for not adopting it and, if necessary, where it is tracked instead |
+| `deferred`    | Tracking is stopped for now, and a condition for resuming or a time for reevaluation has been set                                                               | Record the condition for resuming or the time for reevaluation                       |
 
-| `item_status` | Condition                                                            | Required record                                       |
-| ------------- | -------------------------------------------------------------------- | ----------------------------------------------------- |
-| `rejected`    | Outside scope, invalid premise, or a confirmed decision not to adopt | Reason and alternative tracking destination if needed |
-| `deferred`    | Tracking paused with a resumption condition or reassessment time     | Condition or time                                     |
+- Do not use `rejected` in place of completion or a decision; use it only when it has been decided not to carry out or adopt the item. When a `question` / `decision` has obtained an answer or decision, use `decided`; use `rejected` only when the question or decision itself is no longer needed.
+- `deferred` is a terminal status in terms of transitions, but it does not mean completion. Use `register reopen` to resume.
+- When a `risk` is accepted and monitoring ends, record the decision to accept it and the residual impact in `conclusion`, and then set it to `done`. When the premise of the risk was wrong, use `rejected`.
 
-Do not substitute rejection for completion or a decision. Use `decided` when a question is answered or decision made; reject only when the question or judgment itself is unnecessary. `deferred` is terminal in the state machine but is not completion; resume with `register reopen`. For an accepted risk whose monitoring ends, record acceptance and residual impact in `conclusion` and use `done`. Reject a risk based on a false premise.
+#### 5.3.3. Ending without going through intermediate statuses
 
-#### 5.3.3. Termination without intermediate states
+A transition to a terminal status does not presuppose that the item has gone through `in-progress` / `waiting` / `review`. An item may be ended directly from `open`.
 
-An item may go directly from `open` to a terminal state without `in-progress`, `waiting`, or `review`. Do not backdate `start` for work completed before a person or orchestrator recorded it; runner records starts for exec runs. When no intermediate state exists, record who acted and how in the terminal event's `reason`, and record work and validation in ticket results because no exec plan, result, or evidence exists.
+- For an item completed before a person or an interactive orchestrator recorded its start, do not record `start` retroactively. For an item run with `exec run`, the runner records `start`.
+- When an item does not go through an intermediate status, record in `reason` of the terminal event who handled it and by which path, and leave what was done and the validation results in the results of the ticket (because there is no exec plan / result / evidence).
 
-### 5.4. Document maturity transitions
+### 5.4. Transition criteria for the ticket status
 
-| `status`     | Meaning                                           | Timing                                   |
-| ------------ | ------------------------------------------------- | ---------------------------------------- |
-| `draft`      | Newly created; required content not finalized     | `register add`                           |
-| `ready`      | Required sections finalized with no `_TODO_`      | `register close` after the content check |
-| `deprecated` | Rejected or discarded; maturity no longer tracked | `register reject`                        |
+| `status`     | Meaning                                                               | When the transition occurs                                                |
+| ------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `draft`      | Just created. The required sections are not finalized                 | When `register add` generates the ticket                                  |
+| `ready`      | The required sections are finalized, and no `_TODO_` remains          | When `register close` determines that the required sections are filled in |
+| `deprecated` | Rejected or discarded, and its maturity no longer needs to be tracked | When `register reject` is run                                             |
 
-Follow Individual tickets for required sections. Reopening preserves past results and appends the reason and new progress.
+- Follow `Individual register items` for the required sections and how they are checked.
+- `reopen` does not erase past results; append the reason for reopening and the new state of the response to the body of the ticket.
 
-## 6. Prohibited actions
+### 5.5. Change requests and impact analysis
 
-- Do not directly edit generated indexes, auxiliary lists, or controls-wide views.
-- Do not introduce index/ticket synchronization, reverse writeback, or criteria for omitting tickets.
-- Do not duplicate structured fields in prose or another authoritative source.
-- Do not use schema-undefined values for `item_type`, `item_status`, `priority`, or `difficulty`.
-- Do not store non-UTC, timezone-free, or date-only values in `registered_at` or `completed_at`.
-- Do not omit the topic from document IDs or mismatch IDs and filenames.
-- Do not terminate with empty required sections.
-- Do not add transitions attributed to actors who did not act just to make records look consistent.
-- Do not handwrite, edit, reorder, or delete event logs. Use register commands for corrections without destroying audit events.
+First write the impact of a change request in the table in `Impact assessment` of the ticket. For a small change that can be reviewed and decided from the table alone, do not create an impact analysis (`imp-*`). When any of the following applies, split off an impact analysis document for each area it applies to.
+
+- Multiple targets are affected, and the need for change, degree of impact, and response must be judged separately for each.
+- Coordination of multiple owners or due dates, data migration, or coordination with an integration partner is needed.
+- There are unresolved matters to decide before starting, and they must be tracked with a due date and an owner.
+
+When splitting off an impact analysis, do the following.
+
+- Of the four kinds, business (`imp-business`), data (`imp-data`), interface (`imp-interface`), and operations (`imp-operations`), create only those needed.
+- Create the impact analysis in a `todo` filed from the change request, and record the change request in `derived_from` of the `todo`.
+- In the ticket of the change request, leave only the conclusion in the table in `Impact assessment`, and link to the impact analysis from `Related documents`.
+- Follow `File naming and IDs` and `Recommended frontmatter` in the rulebook of each impact analysis (e.g. the [[specdojo:imp-business-rulebook|Impact Analysis (Business) Rulebook]]) for the location, file name, document ID, and how to write `based_on`.
+- When you change `<topic>` of the ticket, also rename the directory of the impact analysis to match the file name of the ticket. Do not change the file names and document IDs of the impact analysis, because they do not contain the topic.
+
+## 6. Prohibited content
+
+| Prohibited content                                                                                                                                           | Reason                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
+| Directly editing the generated `pjr-index.md`, the auxiliary lists, or the derived views of all controls                                                     | They are generated from the tickets with `register build`                                       |
+| Introducing synchronization between the list and the tickets, writing back from the list to the tickets, or criteria for deciding whether to create a ticket | -                                                                                               |
+| Managing structured fields redundantly in the body of the ticket or in another authoritative source                                                          | The current values in the ticket frontmatter are the only authoritative source                  |
+| Using values not defined in the schema for `item_type` / `item_status` / `priority` / `difficulty`                                                           | The schema is the authoritative source for value types and enums                                |
+| Saving in `registered_at` / `completed_at` a value with an offset other than UTC, a value without a time zone, or only a calendar day                        | Instants are recorded in UTC in RFC 3339 with second precision, and dates are derived from them |
+| Omitting `<topic>` from the document ID of a ticket, or using a local ID that differs from the file name                                                     | -                                                                                               |
+| Moving an item to a terminal status while a required section is left empty with only its heading                                                             | -                                                                                               |
+| Adding a status transition whose actor did not perform it, just to make the records look consistent                                                          | -                                                                                               |
+| Adding, correcting, reordering, or deleting entries in `events/pjr-XXXX.yaml` by hand (use register commands also when the history must be corrected)        | It destroys audit events                                                                        |

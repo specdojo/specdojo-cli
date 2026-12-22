@@ -85,9 +85,9 @@ Prioritize recording continuity, then user burden, then introduction before the 
 | _TODO_: Test P-03 timing hypothesis       | Assess whether A-03 checks reduce stockouts      | Compare baseline check times and stockouts; accept or reject hypothesis | End of baseline                  | Developer           |
 | _UNDECIDED_: Decide offline recording     | Continue records and P-01 checks during outages  | Choose paper fallback or device storage and acceptance conditions       | Before initial operations        | Shop representative |
 
-## 7. Review and change management
+## 7. Revision and change management
 
-| Review trigger                                            | Review viewpoints                                             | Response                                                       |
+| Revision trigger                                          | Viewpoints to check                                           | Response                                                       |
 | --------------------------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------- |
 | P-03 timing hypothesis disproved                          | Are missing thresholds the cause instead?                     | Revisit A-03 and timing; add threshold-setting as a complement |
 | P-02 payment-omission hypothesis disproved                | Could calculation errors cause differences?                   | Revisit migration checks and adequacy of A-01 balance checks   |

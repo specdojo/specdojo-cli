@@ -36,7 +36,7 @@ Collect notes using the next section, write in the overall procedure's order, th
 2. Describe causes per issue, separating facts and hypotheses.
 3. Give at least two approaches, their alternative/complementary relationship, and corresponding issues.
 4. Write adoption and rationale in the order of decision criteria.
-5. Add trade-offs/risks, next decisions/tasks, and review/change management only if needed.
+5. Add trade-offs/risks, next decisions/tasks, and revision/change management only if needed.
 6. Write the introduction below H1 last: purpose, approver and user roles, and agreement boundaries. Waiting until the approach is clear helps avoid repeating the body.
 
 ## 4. Writing each section
@@ -65,7 +65,7 @@ Ask what is sacrificed or deferred, what failures could occur, and how to mitiga
 
 Ask what research, checks, or approvals are needed next, who owns them, what constitutes completion, and when the decision is needed. Look at deferred open questions and hypothesis verification methods to avoid omissions.
 
-### 4.7. Review and change management
+### 4.7. Revision and change management
 
 Ask what change would require revisiting the agreement, what to check, and how to respond. Asking what changes if each causal hypothesis is disproved pairs triggers with responses.
 

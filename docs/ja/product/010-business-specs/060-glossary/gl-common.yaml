@@ -207,8 +207,8 @@ terms:
     source: "[[prj-0001:pjr-s64h-glossary-kicho-kihyo|記帳と起票の用語定義]]"
   - id: tm-record-keeping
     term: 記帳
-    englishName: record-keeping
+    englishName: recording
     definition: 登録簿へ書き込むこと全般。起票、状態遷移、結論の記録、commit を含む。register の技（Waza）としての呼び名でもある。
-    notes: CLI のコマンド名は `register` のままとする。
+    notes: CLI のコマンド名は `register` のままとする。訳文では、動詞は record in the register とする。record-keeping は使わず、コマンドの `register update` と紛れるため register update とも訳さない。
     relatedTerms: [tm-register, tm-filing]
     source: "[[specdojo:specdojo-overview-guide|SpecDojo概要ガイド]]、[[prj-0001:pjr-s64h-glossary-kicho-kihyo|記帳と起票の用語定義]]"
