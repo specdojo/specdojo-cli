@@ -17,7 +17,7 @@ This recipe shows how to finish a project scope so that stakeholders can agree o
 
 ## 1. How to use this recipe
 
-- The scope inherits the purpose and expected benefits of the project overview (Why), defines the target business operations, target system, target period, and what is out of scope (What), and optionally decides the criteria for deciding boundaries and the change policy (How). Make each row traceable by the expected benefit above it and the reason for the boundary, and, after a change, by the change record as well (Trace).
+- The scope inherits the purpose and expected benefits of the project overview (Why), defines the target business operations, target system, target period, and what is out of scope (What), and optionally decides the criteria for deciding boundaries and the change policy (How). Make each row traceable to the higher-level expected benefit and the reason for the boundary, and, after a change, to the change record as well (Trace).
 
 ## 2. Information to collect
 
@@ -58,7 +58,7 @@ Tips:
 Questions:
 
 - Which tools, authoritative data, and generated files does the project develop or change?
-- For external services, how far does the project take on setup, connection, and use?
+- For external services, how much of setup, connection, and use does the project take on?
 
 Tips:
 
@@ -70,7 +70,7 @@ Tips:
 
 Questions:
 
-- On which date, or when what happens, does the initial scope end?
+- On which date, or on what event, does the initial scope end?
 - Is there any continuous improvement included in the scope this time?
 
 Tips:
@@ -94,7 +94,7 @@ Tips:
 Questions:
 
 - When you are unsure whether to include or exclude something, what has priority?
-- When you are pulled along by an individual request or a specific technology, by what do you decide?
+- When you are pulled along by an individual request or a specific technology, what do you base the decision on?
 
 Tips:
 
@@ -110,7 +110,7 @@ Questions:
 
 Tips:
 
-- Do not stop at “The people involved consult each other”; ask who decides, and where the reason for the decision is kept.
+- Do not stop at “The stakeholders consult each other”; ask who decides, and where the reason for the decision is kept.
 - When you adopt a change, first keep the reason and the content before and after the change where changes are recorded, next correct the sections from the target business operations to out of scope to the content after the change, and last write the ID of the change in the “Where to record” row.
 
 ## 5. Going deeper

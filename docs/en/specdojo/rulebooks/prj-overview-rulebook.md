@@ -92,7 +92,7 @@ The template is the authoritative source for the heading order, tables, and the 
 ### 6.2. Opening sentence
 
 - Directly under the H1, explain the target project or framework in one sentence.
-- Use a level of detail that makes clear through what, whom it supports, and what it achieves.
+- Use a level of detail that makes clear what it works through, whom it supports, and what it achieves.
 - Do not list detailed benefits, indicators, or implementation methods in the opening sentence.
 
 ### 6.3. Background
@@ -102,10 +102,10 @@ The template is the authoritative source for the heading order, tables, and the 
 
 ### 6.4. Necessity
 
-- Make the reason to act now clear, such as a deadline, an institution or contract, competition, a failure, or dependence on individuals.
+- Make the reason to act now clear, such as a deadline, a regulation or contract, competition, a failure, or dependence on individuals.
 - Explain why the existing way of working is not enough for the possibilities and issues described in the background.
 - When you list problems, use a level of detail that leads to “Guiding principles” and “Intended outcomes” that follow.
-- When the hypothesis on which the project rests can be expressed in one sentence, state as the central hypothesis which change occurs when which intervention is made for which issue of whom. Do not assert a hypothesis as a fact, and break it down into two to four value hypotheses as needed.
+- When the hypothesis on which the project rests can be expressed in one sentence, state as the central hypothesis whose issue is addressed, with which intervention, and which change results. Do not assert a hypothesis as a fact, and break it down into two to four value hypotheses as needed.
 
 ### 6.5. Guiding principles
 
@@ -135,7 +135,7 @@ The template is the authoritative source for the heading order, tables, and the 
 ### 6.8. Premises
 
 - Distinguish premises that will not change (example: the operating team structure does not change for the time being) from premises the project depends on (example: the cooperation of another department is needed).
-- State explicitly matters such as human responsibility for decisions, the scope of application, the publication policy, and the policy for selecting what to use.
+- State explicitly matters such as human responsibility for decisions, the scope of application, the publication policy, and the selection policy at the time of use.
 - When AI Agents are used in the business operations, state explicitly their role and the boundary with human decisions.
 
 ### 6.9. Division of responsibilities with the project charter and success criteria

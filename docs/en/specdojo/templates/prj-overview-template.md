@@ -19,7 +19,7 @@ specdojo:
 
 # Project Overview: _PROJECT_NAME_
 
-_TODO_: Define the target project or framework in one sentence that makes clear through what, whom it supports, and which state it achieves.
+_TODO_: Define the target project or framework in one sentence that makes clear what it works through, whom it supports, and which state it achieves.
 
 ## 1. Background
 
@@ -36,7 +36,7 @@ _TODO_: Describe the problems that have surfaced, and their frequency, number of
 
 _TODO_: Describe why it is addressed now, and what happens if the existing way of working continues.
 
-_ASSUMPTION_: When a central hypothesis is set, describe in one sentence which change occurs when which intervention is made for which issue of whom, and divide it into value hypotheses with the time horizon in which each is checked.
+_ASSUMPTION_: When a central hypothesis is set, describe in one sentence whose issue is addressed, with which intervention, and which change results, and divide it into value hypotheses with the time horizon in which each is checked.
 
 1. _VALUE_HYPOTHESIS_ (checked in _TIME_AXIS_)
 2. _VALUE_HYPOTHESIS_ (checked in _TIME_AXIS_)
@@ -77,7 +77,7 @@ _TODO_: Describe the assessment timing after publication or the start of operati
 
 ### 5.3. Medium- and long-term indicators
 
-_TODO_: Describe the assessment timing, and to which outcomes the contribution is checked.
+_TODO_: Describe the assessment timing, and which outcomes the contribution is checked for.
 
 | Viewpoint   | Indicator   | Initial target   | Measurement method   |
 | ----------- | ----------- | ---------------- | -------------------- |

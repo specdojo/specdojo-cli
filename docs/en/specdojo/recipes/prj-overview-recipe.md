@@ -34,7 +34,7 @@ Do not try to write accurately from the start; collect the following as short no
 | Current state                   | What is happening now                                                                              |
 | Problems                        | Who is in trouble, and with what                                                                   |
 | Risk of doing nothing           | What gets worse if the project is not carried out                                                  |
-| Central hypothesis              | What change occurs when which intervention is made for whose issue                                 |
+| Central hypothesis              | Whose issue is addressed, with which intervention, and what change results                         |
 | Desired state                   | What has to become possible for it to count as progress                                            |
 | Basis for decisions             | Principles to give importance to in how the work proceeds, and ideas that cannot be compromised    |
 | Benefits at the initial release | Benefits that can be checked before provision starts, such as by a trial with representative users |
@@ -88,7 +88,7 @@ Questions:
 
 - What is the situation now?
 - Who is in trouble, and in which work?
-- How repeatedly does that problem occur?
+- How often does that problem recur?
 - What impact can already be seen?
 
 Tips for making it specific:
@@ -117,7 +117,7 @@ Questions:
 - What opportunity is lost if it is not addressed now?
 - Whose burden, risk, or decision cost increases?
 - As an initial response, what needs to be stabilized first?
-- Which intervention for whose issue is expected to produce which value?
+- Whose issue is addressed, with which intervention, and which value is expected to result?
 
 How to write:
 
@@ -134,7 +134,7 @@ Questions:
 
 - What has priority when you are unsure?
 - What should not be overdone?
-- To protect which value is that way of proceeding chosen?
+- Which value is that way of proceeding chosen to protect?
 - Which principles affect the subsequent scope, design, and acceptance criteria?
 
 How to write:
@@ -157,7 +157,7 @@ Questions:
 
 - What has to become possible for it to be worthwhile to carry out the project?
 - Which users, workplaces, or activities become easier?
-- How far is considered to be the initial scope?
+- How far does the initial scope extend?
 - What content should be detailed in subsequent documents?
 
 How to write:
@@ -193,7 +193,7 @@ How to think about initial-release indicators:
 
 - Check whether representative users can complete the main usage situations, from task completion, serious dead ends, time taken, and the support needed.
 - Having all the deliverables and functions ready is an acceptance criterion; do not use that alone as an indicator of user value.
-- When QCD is also covered, show its relationship with users completing their work and with business benefits.
+- Even when QCD is covered, show its relationship with users completing their work and with business benefits.
 
 How to think about short-term indicators:
 
@@ -207,7 +207,7 @@ How to think about medium- and long-term indicators:
 
 Selecting time horizons:
 
-- Do not create all three time horizons uniformly. If there is a time horizon that is not set, such as when a trial cannot be carried out before the initial release or when medium- and long-term outcomes are not pursued, delete its heading and table, and write the reason for the omission or another assessment timing in the body of the expected benefits.
+- Do not create all three time horizons as a matter of course. If there is a time horizon that is not set, such as when a trial cannot be carried out before the initial release or when medium- and long-term outcomes are not pursued, delete its heading and table, and write the reason for the omission or another assessment timing in the body of the expected benefits.
 - For the time horizons that are set, provide the viewpoint, indicator, target, and measurement method.
 
 Entry example (in the deliverable, write each time horizon in its own table of the template):
@@ -238,7 +238,7 @@ Questions:
 - What is included in the initial scope, and what is not?
 - What premises will not change for the time being (such as the team structure, the operating procedure, and how the business is carried out)?
 - What does the project depend on? What is each dependency, what is the condition that must hold, and what is the impact on subsequent deliverables and the schedule if it does not hold?
-- In what position is the human who takes on the final decision and accountability? When AI Agents are used in the business operations, how far is their support limited?
+- What is the position of the human who takes on the final decision and accountability? When AI Agents are used in the business operations, to what extent of support are they limited?
 - How far are this document and the deliverables published, and what is not published? When they are published or reused, what is the reason for choosing that range? What premises does a human check before publication?
 - When users apply the content of this document to their own situation, what may they take and what may they omit (selection policy)?
 - What are the unresolved matters, and in which document or at what timing are they decided?
@@ -299,7 +299,7 @@ After you finish writing, check with the following viewpoints.
 ## 8. Final checks
 
 - All the sections shown in “Overall procedure” are present.
-- For each section, why the information is necessary can be read.
+- For each section, it is clear why the information is necessary.
 - Numerical targets have a measurement method and assessment timing, and it is clear whether they are initial hypotheses or finalized values.
 - If there is a time horizon that is not set, the reason for the omission or another assessment timing is written.
 - The indicators for the initial release, the short term, and the medium and long term connect from user value to wider effects.

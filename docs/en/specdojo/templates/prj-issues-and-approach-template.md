@@ -64,7 +64,7 @@ _TODO_: When complementary measures are combined, describe the issues and causes
 | _TODO_    | _TODO_     | _TODO_ |
 | _TODO_    | _TODO_     | _TODO_ |
 
-_TODO_: Describe in one sentence the order of importance this time among the basis for decisions (such as effect, cost, period, risk, and reusability).
+_TODO_: Describe in one sentence the order in which the basis for decisions (such as effect, cost, period, risk, and reusability) is given importance this time.
 
 ## 5. Trade-offs and risks
 

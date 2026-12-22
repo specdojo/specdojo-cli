@@ -168,4 +168,4 @@ Keep changes made along the way after the agreement (such as additions to the sc
 | Not describing what is out of scope                                                       | The boundary becomes vague, which causes rework                                                |
 | Rows of the target system that support no target business operation                       | The shared understanding of estimates, priorities, and the responsibility boundary breaks down |
 | Personal information such as personal names and contact details, or nonpublic information | Use in a public repository is assumed                                                          |
-| Going into detail on the acceptance criteria or the GO / Not GO decision                  | It prevents overlapping responsibilities with the success criteria and acceptance criteria     |
+| Going into detail on the acceptance criteria or the GO / Not GO decision                  | To prevent overlapping responsibilities with the success criteria and acceptance criteria      |
