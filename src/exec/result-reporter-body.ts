@@ -20,6 +20,9 @@ import {
 import type { Approach } from "./types.js";
 import type { CondenseRecord } from "../shared/condense-records.js";
 import { inlineCode } from "./plans-grade-findings.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { execTranslator, type ExecTranslator } from "./messages/index.js";
+import { ja } from "./messages/ja.js";
 
 // reporter の出力と runner の事実から result の本文（edit / review の章と修正・保持の記録）を描く。
 // frontmatter の扱いとファイルへの書き出しは results.ts が持つ。
@@ -31,10 +34,13 @@ export type RenderEditReporterOptions = {
   worktreeDir?: string;
   maxIndividualChangedFiles?: number;
   approach?: Approach;
+  /** Language of the fixed text (`output_locale`); `ja` when omitted. */
+  locale?: OutputLocale;
 };
 
-// approach のある実行で result の第4章に書き出す見出し。
-export const APPROACH_SECTION_HEADING = "## 4. 進め方と型の適用";
+// approach のある実行の雛形（日本語版だけ）の第4章の見出し。runner は `output_locale` の言語の
+// 見出しを描く。
+export const APPROACH_SECTION_HEADING = `## 4. ${ja["result.approachWithKata"]}`;
 
 // 山括弧は HTML と解釈されないよう文字参照にする。HTTP(S) の autolink（`<https://...>`）は
 // MD034 に合う URL の書き方なので、山括弧を残す。
@@ -82,8 +88,6 @@ function reporterBulletList(values: string[], empty: string): string {
     .join("\n");
 }
 
-const FINDING_TABLE_HEADER = ["No", "段", "箇所", "指摘", "直した案", "根拠", "印"] as const;
-
 // 表のセルは 1 行で、区切りの `|` を含められない。reporter の文の改行は空白にし、
 // `|` は既にエスケープ済みのものも含めて `\|` 1 つにそろえる（二重のエスケープで列がずれないように）。
 export function reporterTableCell(value: string): string {
@@ -92,10 +96,23 @@ export function reporterTableCell(value: string): string {
 
 // 指摘は reporter が構造（findings）で渡し、runner が表を描く。reporter の文は改行を
 // 空白へ変えて描くため、文の中に表を書かせても 1 行に詰まる（PJR-ANF0）。
-export function renderFindingsTable(findings: readonly ReporterFinding[]): string {
+export function renderFindingsTable(
+  findings: readonly ReporterFinding[],
+  locale?: OutputLocale,
+): string {
+  const t = execTranslator(locale);
+  const header = [
+    "No",
+    t("result.finding.stage"),
+    t("result.finding.location"),
+    t("result.finding.finding"),
+    t("result.finding.fix"),
+    t("result.finding.basis"),
+    t("result.finding.mark"),
+  ];
   return [
-    `| ${FINDING_TABLE_HEADER.join(" | ")} |`,
-    `| ${FINDING_TABLE_HEADER.map(() => "---").join(" | ")} |`,
+    `| ${header.join(" | ")} |`,
+    `| ${header.map(() => "---").join(" | ")} |`,
     ...findings.map(
       (finding) =>
         `| ${REPORTER_FINDING_KEYS.map((key) => reporterTableCell(finding[key])).join(" | ")} |`,
@@ -121,6 +138,7 @@ function handoffWithoutFindings(
     const columns = stripLeadingListMarker(reporterInlineText(note)).split(/\s+\/\s+/u);
     // 欄内のパスなどにも / が入りうるため、列数の上限は設けない。
     if (columns.length < 6 || columns.some((column) => column.trim() === "")) return true;
+    // i18n-exempt: agent の出力の区切りの記号を読み取る形。全角のコロンも受け付ける。
     const identity = identityText(columns[0]!).match(/^(.+?)\s*[:：]\s*(.+)$/u);
     if (!identity) return true;
     return !identities.has(JSON.stringify([identity[1]!.trim(), identity[2]!.trim()]));
@@ -207,30 +225,52 @@ function collectGitLineStats(
   return stats;
 }
 
+// ディレクトリごとの集計は、この順に並べる。
+const FILE_OPERATIONS = ["modified", "added", "deleted", "renamed"] as const;
+type FileOperation = (typeof FILE_OPERATIONS)[number];
+
+function fileOperation(file: { path: string; status: string }): FileOperation {
+  if (file.status.includes("R") || file.path.includes(" -> ")) return "renamed";
+  if (file.status === "??" || file.status.includes("A")) return "added";
+  return file.status.includes("D") ? "deleted" : "modified";
+}
+
 function formatMissingSummary(
   file: { path: string; status: string },
-  stats?: { additions: number; deletions: number },
+  stats: { additions: number; deletions: number } | undefined,
+  t: ExecTranslator,
 ): string {
-  const isRename = file.status.includes("R") || file.path.includes(" -> ");
-  const isAdd = file.status === "??" || file.status.includes("A");
-  const isDelete = file.status.includes("D");
+  const change = file.path.includes(" -> ")
+    ? t("result.change.renamedFrom", {
+        from: reporterInlineText(file.path.split(" -> ")[0]!),
+      })
+    : t(`result.change.${fileOperation(file)}`);
+  if (stats === undefined) return change;
+  return t("result.change.withLines", {
+    change,
+    additions: stats.additions,
+    deletions: stats.deletions,
+  });
+}
 
-  let action: string;
-  if (isRename) {
-    const oldPath = file.path.includes(" -> ") ? file.path.split(" -> ")[0]! : undefined;
-    action = oldPath ? `名前の変更（${reporterInlineText(oldPath)} から）` : "名前の変更";
-  } else if (isAdd) {
-    action = "追加";
-  } else if (isDelete) {
-    action = "削除";
-  } else {
-    action = "変更";
-  }
-
-  if (stats !== undefined) {
-    return `${action}、+${stats.additions} / -${stats.deletions} 行`;
-  }
-  return action;
+function rateLimitRecoveryNotes(evidence: ExecEvidence, t: ExecTranslator): string[] {
+  return (evidence.rate_limit_events ?? []).map((event) => {
+    if (event.action === "wait") {
+      return t("result.note.waited", {
+        resumeAt: event.resume_at ?? t("result.note.unknownResumeAt"),
+        actor: event.to_actor,
+        resumedAt: event.resumed_at,
+      });
+    }
+    const values = {
+      from: event.from_actor,
+      to: event.to_actor,
+      resumedAt: event.resumed_at,
+    };
+    return event.trigger === "connection_error"
+      ? t("result.note.switchedByConnection", values)
+      : t("result.note.switchedByLimit", values);
+  });
 }
 
 function getFileDirectory(filePath: string): string {
@@ -253,6 +293,9 @@ export function renderEditReporterBody(
   evidence: ExecEvidence,
   options?: RenderEditReporterOptions,
 ): string {
+  const locale = options?.locale;
+  const t = execTranslator(locale);
+  const none = t("common.none");
   const facts = deriveReporterFacts(evidence);
   const lineStats =
     options?.lineStats ??
@@ -270,7 +313,7 @@ export function renderEditReporterBody(
   let changedFiles: string;
 
   if (facts.changed_files.length === 0) {
-    changedFiles = "- なし";
+    changedFiles = `- ${none}`;
   } else if (facts.changed_files.length <= maxIndividual) {
     changedFiles = facts.changed_files
       .map((file) => {
@@ -279,7 +322,11 @@ export function renderEditReporterBody(
         const summary =
           reporterSummary !== undefined && reporterSummary.trim().length > 0
             ? reporterSummary
-            : formatMissingSummary(file, lineStats?.get(displayPath) ?? lineStats?.get(file.path));
+            : formatMissingSummary(
+                file,
+                lineStats?.get(displayPath) ?? lineStats?.get(file.path),
+                t,
+              );
         return `- \`${reporterInlineText(displayPath).replace(/`/g, "'")}\`: ${reporterFreeText(summary)}`;
       })
       .join("\n");
@@ -316,7 +363,7 @@ export function renderEditReporterBody(
 
     type DirGroup = {
       count: number;
-      operations: Map<string, number>;
+      operations: Map<FileOperation, number>;
       additions: number;
       deletions: number;
       hasLineStats: boolean;
@@ -329,7 +376,7 @@ export function renderEditReporterBody(
       if (!group) {
         group = {
           count: 0,
-          operations: new Map<string, number>(),
+          operations: new Map<FileOperation, number>(),
           additions: 0,
           deletions: 0,
           hasLineStats: false,
@@ -338,10 +385,7 @@ export function renderEditReporterBody(
       }
       group.count++;
 
-      const isRename = entry.file.status.includes("R") || entry.file.path.includes(" -> ");
-      const isAdd = entry.file.status === "??" || entry.file.status.includes("A");
-      const isDelete = entry.file.status.includes("D");
-      const op = isRename ? "名前の変更" : isAdd ? "追加" : isDelete ? "削除" : "変更";
+      const op = fileOperation(entry.file);
       group.operations.set(op, (group.operations.get(op) ?? 0) + 1);
 
       const stats = lineStats?.get(entry.displayPath) ?? lineStats?.get(entry.file.path);
@@ -353,34 +397,33 @@ export function renderEditReporterBody(
     }
 
     const sortedDirs = [...dirGroups.keys()].sort((a, b) => a.localeCompare(b));
-    const operationOrder = ["変更", "追加", "削除", "名前の変更"];
 
     for (const dir of sortedDirs) {
       const group = dirGroups.get(dir)!;
-      const describedInDir = describedCountByDir.get(dir) ?? 0;
-      const countText = describedInDir > 0 ? `ほか ${group.count} 件` : `${group.count} 件`;
-
-      const sortedOps = [...group.operations.keys()].sort((a, b) => {
-        const idxA = operationOrder.indexOf(a);
-        const idxB = operationOrder.indexOf(b);
-        return (idxA === -1 ? 999 : idxA) - (idxB === -1 ? 999 : idxB);
+      const parts = FILE_OPERATIONS.flatMap((op) => {
+        const count = group.operations.get(op);
+        return count === undefined ? [] : [t(`result.changes.${op}`, { count })];
       });
-      const opParts = sortedOps.map((op) => `${op} ${group.operations.get(op)} 件`);
-      const lineStatsPart = group.hasLineStats
-        ? `、+${group.additions} / -${group.deletions} 行`
-        : "";
-      lines.push(
-        `- \`${reporterInlineText(dir)}\`: ${countText}（${opParts.join("、")}${lineStatsPart}）`,
-      );
+      if (group.hasLineStats) {
+        parts.push(
+          t("result.changes.lines", { additions: group.additions, deletions: group.deletions }),
+        );
+      }
+      const values = { count: group.count, changes: parts.join(t("common.listSeparator")) };
+      const summary =
+        (describedCountByDir.get(dir) ?? 0) > 0
+          ? t("result.changes.otherFiles", values)
+          : t("result.changes.files", values);
+      lines.push(`- \`${reporterInlineText(dir)}\`: ${summary}`);
     }
 
-    changedFiles = lines.length === 0 ? "- なし" : lines.join("\n");
+    changedFiles = lines.length === 0 ? `- ${none}` : lines.join("\n");
   }
   const unchangedTargetNotes = (evidence?.target_coverage ?? [])
     .filter((entry) => entry.status === "unchanged")
     .map((entry) => {
       const target = reporterInlineText(entry.target).replace(/`/g, "'");
-      return `対象 \`${target}\` は未変更: ${reporterFreeText(entry.reason)}`;
+      return t("result.note.unchanged", { target, reason: reporterFreeText(entry.reason) });
     });
   const humanValidationNotes = evidence.validations
     .filter(
@@ -388,8 +431,8 @@ export function renderEditReporterBody(
     )
     .map((validation) => {
       const command = reporterInlineText(validation.command).replace(/`/g, "'");
-      const summary = reporterFreeText(validation.summary) || "要約なし";
-      return `人の確認が必要: \`${command}\`（${summary}）`;
+      const summary = reporterFreeText(validation.summary) || t("result.note.noSummary");
+      return t("result.note.requiresHuman", { command, summary });
     });
   const notApplicableValidationNotes = evidence.validations
     .filter(
@@ -397,46 +440,44 @@ export function renderEditReporterBody(
     )
     .map((validation) => {
       const command = reporterInlineText(validation.command).replace(/`/g, "'");
-      const reason = reporterFreeText(validation.reason ?? "") || "理由なし";
-      return `適用外の検証: \`${command}\`（${reason}）`;
+      const reason = reporterFreeText(validation.reason ?? "") || t("common.noReason");
+      return t("result.note.notApplicable", { command, reason });
     });
   const changedPaths = evidence.changes.map((change) => change.path);
   const runnerOwnedValidationNotes = evidence.validations
     .filter((validation) => validation.source !== "runner" && validation.status === "not_run")
     .flatMap((validation) => {
-      const reason = runnerOwnedValidationReason(validation.command);
+      const reason = runnerOwnedValidationReason(validation.command, locale);
       if (reason === undefined) return [];
       const command = reporterInlineText(validation.command).replace(/`/g, "'");
-      return [`runner が担う検証: \`${command}\`（${reporterFreeText(reason)}）`];
+      return [t("result.note.runnerOwned", { command, reason: reporterFreeText(reason) })];
     });
   const runnerJudgedNotApplicableNotes = evidence.validations
     .filter((validation) => validation.source !== "runner" && validation.status === "not_run")
     .flatMap((validation) => {
-      const reason = mechanicallyNotApplicableReason(validation.command, { changedPaths });
+      const reason = mechanicallyNotApplicableReason(validation.command, {
+        changedPaths,
+        ...(locale ? { locale } : {}),
+      });
       if (reason === undefined) return [];
       const command = reporterInlineText(validation.command).replace(/`/g, "'");
-      return [`適用外の検証（runner の判定）: \`${command}\`（${reporterFreeText(reason)}）`];
+      return [t("result.note.runnerJudged", { command, reason: reporterFreeText(reason) })];
     });
-  const rateLimitRecoveryNotes = (evidence.rate_limit_events ?? []).map((event) =>
-    event.action === "wait"
-      ? `rate limit 後に ${event.resume_at ?? "再開可能時刻"} まで待ち、${event.to_actor} で ${event.resumed_at} に再開`
-      : `${event.trigger === "connection_error" ? "接続エラー" : "rate limit"}後に ${event.from_actor} から ${event.to_actor} へ切り替え、${event.resumed_at} に再開`,
-  );
   return [
     options?.approach === "condense" ? "# Condense Result" : "# Edit Result",
     "",
-    "## 1. 実施内容",
+    `## 1. ${t("result.work")}`,
     "",
-    reporterBulletList(output.summary, "実施内容なし"),
+    reporterBulletList(output.summary, t("result.work.none")),
     ...(output.findings !== undefined && output.findings.length > 0
-      ? ["", renderFindingsTable(output.findings)]
+      ? ["", renderFindingsTable(output.findings, locale)]
       : []),
     "",
-    "## 2. 変更ファイル",
+    `## 2. ${t("result.changedFiles")}`,
     "",
     changedFiles,
     "",
-    "## 3. 申し送り",
+    `## 3. ${t("result.handoff")}`,
     "",
     reporterBulletList(
       [
@@ -448,12 +489,12 @@ export function renderEditReporterBody(
         ...runnerOwnedValidationNotes,
         ...runnerJudgedNotApplicableNotes,
         ...humanValidationNotes,
-        ...rateLimitRecoveryNotes,
+        ...rateLimitRecoveryNotes(evidence, t),
       ],
-      "なし",
+      none,
     ),
     "",
-    options?.approach ? APPROACH_SECTION_HEADING : "## 4. 進め方",
+    `## 4. ${options?.approach ? t("result.approachWithKata") : t("result.approach")}`,
     "",
     reporterFreeText(output.approach),
   ].join("\n");
@@ -464,28 +505,28 @@ export function renderEditReporterBody(
 export function renderReviewReporterBody(
   output: ReviewReporterOutput,
   evidence: ExecEvidence,
+  locale?: OutputLocale,
 ): string {
-  const rateLimitRecoveryNotes = (evidence.rate_limit_events ?? []).map((event) =>
-    event.action === "wait"
-      ? `rate limit 後に ${event.resume_at ?? "再開可能時刻"} まで待ち、${event.to_actor} で ${event.resumed_at} に再開`
-      : `${event.trigger === "connection_error" ? "接続エラー" : "rate limit"}後に ${event.from_actor} から ${event.to_actor} へ切り替え、${event.resumed_at} に再開`,
-  );
+  const t = execTranslator(locale);
   return [
     "# Review Result",
     "",
-    "## 1. 評価結果の確認",
+    `## 1. ${t("result.gradeCheck")}`,
     "",
     reporterFreeText(output.grade_check),
     "",
-    "## 2. 判断根拠",
+    `## 2. ${t("result.rationale")}`,
     "",
-    reporterBulletList([...output.rationale, ...rateLimitRecoveryNotes], "なし"),
+    reporterBulletList(
+      [...output.rationale, ...rateLimitRecoveryNotes(evidence, t)],
+      t("common.none"),
+    ),
     "",
-    "## 3. 未充足事項・改善指示",
+    `## 3. ${t("result.improvements")}`,
     "",
-    reporterBulletList(output.improvements, "なし"),
+    reporterBulletList(output.improvements, t("common.none")),
     "",
-    "## 4. approach に応じた確認",
+    `## 4. ${t("result.approachCheck")}`,
     "",
     reporterFreeText(output.approach),
     "",
@@ -495,11 +536,19 @@ export function renderReviewReporterBody(
   ].join("\n");
 }
 
-export function renderCondenseRecords(records: CondenseRecord[]): string {
-  if (!records.length) return "なし";
+export function renderCondenseRecords(records: CondenseRecord[], locale?: OutputLocale): string {
+  const t = execTranslator(locale);
+  if (!records.length) return t("common.none");
   const cell = (text: string): string => inlineCode(text).replaceAll("|", "\\|");
+  const header = [
+    t("result.condense.location"),
+    t("result.condense.category"),
+    t("result.condense.action"),
+    t("result.condense.reason"),
+    t("result.condense.cause"),
+  ];
   return [
-    "| 場所（修正前） | 種類 | 直し方 | 残した理由／意味の維持 | 原因 |",
+    `| ${header.join(" | ")} |`,
     "| --- | --- | --- | --- | --- |",
     ...records.map((record) => {
       const cause =

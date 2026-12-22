@@ -11,6 +11,8 @@ import {
   type SpecDojoRepoConfig,
 } from "../shared/specdojo-config.js";
 import { parseYamlSchemaModeline } from "../kata/yaml-schema-modeline.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { execTranslator, type ExecTranslator } from "./messages/index.js";
 import { parseRepoSuffixedCommand } from "./parent-validation.js";
 import type { PackageManifestFacts, ReporterEvidence, ReporterFactOptions } from "./reporter.js";
 import { isRunRecordPath } from "./run-records.js";
@@ -138,10 +140,13 @@ export function isGradeFreshnessCheck(command: string): boolean {
  * while preparing the worktree and before integration, so the executor cannot and need not run it.
  * Other SpecDojo subcommands return undefined and keep their usual `not_run` handling.
  */
-export function runnerOwnedValidationReason(command: string): string | undefined {
+export function runnerOwnedValidationReason(
+  command: string,
+  locale?: OutputLocale,
+): string | undefined {
   const args = specdojoCommandArgs(command);
   if (args === undefined || !/^index\s+build(?:\s|$)/u.test(args)) return undefined;
-  return "index は runner が worktree の準備と統合の前に再生成する";
+  return execTranslator(locale)("applicability.indexBuild");
 }
 
 const PROJECT_DOCUMENTS_ROOT = "docs/ja/projects/";
@@ -195,8 +200,12 @@ function isHistoryLinkTargetPath(path: string): boolean {
 }
 
 type ChangeScopedValidation = {
-  /** Human-readable form of the path condition, used in runner-derived reasons. */
-  pathCondition: string;
+  /** Message for the human-readable path condition, used in runner-derived reasons. */
+  pathCondition:
+    | "applicability.files.yaml"
+    | "applicability.files.prettier"
+    | "applicability.files.markdown"
+    | "applicability.files.history";
   matchesCommand: (command: string) => boolean;
   matchesPath: (path: string, repoRoot: string) => boolean;
 };
@@ -230,18 +239,17 @@ const hasExtension =
 // table: PJR-8WBN requires their existing script-based applicability to stay unchanged.
 const CHANGE_SCOPED_VALIDATIONS: readonly ChangeScopedValidation[] = [
   {
-    pathCondition:
-      "検査を飛ばす印（specdojo-schema: none / validate=false）のない YAML ファイル（*.yaml / *.yml）",
+    pathCondition: "applicability.files.yaml",
     matchesCommand: (command) => /^npm run validate:schema:file(?:\s|$)/u.test(command),
     matchesPath: isSchemaCheckedYaml,
   },
   {
-    pathCondition: "Prettier 対象ファイル（*.md / *.ts / *.js / *.json / *.yaml / *.yml）",
+    pathCondition: "applicability.files.prettier",
     matchesCommand: (command) => /^(?:npx\s+)?prettier(?:\s|$)/u.test(command),
     matchesPath: hasExtension([".md", ".ts", ".js", ".json", ".yaml", ".yml"]),
   },
   {
-    pathCondition: "Markdown ファイル（*.md）",
+    pathCondition: "applicability.files.markdown",
     matchesCommand: (command) =>
       /^npm run lint:md(?:\s|$)/u.test(command) ||
       /^(?:npx\s+)?(?:markdownlint|markdownlint-cli2)(?:\s|$)/u.test(command) ||
@@ -249,8 +257,7 @@ const CHANGE_SCOPED_VALIDATIONS: readonly ChangeScopedValidation[] = [
     matchesPath: hasExtension([".md"]),
   },
   {
-    pathCondition:
-      "履歴蓄積ファイル（登録簿の個票 controls/project-register/pjr-*.md など、pjr-index.md と runner が書く plan・result を除く）",
+    pathCondition: "applicability.files.history",
     matchesCommand: (command) =>
       /^npm run validate:history-links(?:\s|$)/u.test(command) ||
       /^(?:npx\s+)?specdojo-docs-lint\s+history-links(?:\s|$)/u.test(command) ||
@@ -290,6 +297,7 @@ function changePathsForCommand(
 }
 
 function changeScopedValidationApplicability(
+  t: ExecTranslator,
   command: string,
   changedPaths: readonly string[] | undefined,
   repoName: string | undefined,
@@ -315,7 +323,7 @@ function changeScopedValidationApplicability(
     : {
         recognized: true,
         applicable: false,
-        reason: `変更に ${validation.pathCondition} がない`,
+        reason: t("applicability.noChange", { files: t(validation.pathCondition) }),
       };
 }
 
@@ -333,6 +341,7 @@ function projectOptionOf(args: string): string | undefined {
 }
 
 function specdojoCommandApplicability(
+  t: ExecTranslator,
   command: string,
   config: SpecDojoConfig | null,
   runProjectId: string | undefined,
@@ -369,7 +378,7 @@ function specdojoCommandApplicability(
       return {
         recognized: true,
         applicable: false,
-        reason: `変更が ${PROJECT_DOCUMENTS_ROOT} 配下に及ばない`,
+        reason: t("applicability.outsideDirectory", { directory: PROJECT_DOCUMENTS_ROOT }),
       };
     }
     return { recognized: true, applicable: true };
@@ -380,7 +389,7 @@ function specdojoCommandApplicability(
   return {
     recognized: true,
     applicable: false,
-    reason: `project '${projectId}' に catalog_path が設定されていない`,
+    reason: t("applicability.noCatalogPath", { projectId: String(projectId) }),
   };
 }
 
@@ -392,11 +401,13 @@ export function mechanicallyNotApplicableReason(
   command: string,
   options: ReporterFactOptions = {},
 ): string | undefined {
+  const t = execTranslator(options.locale);
   const normalized = normalizeValidationCommand(command);
   const config =
     options.specdojoConfig === undefined ? defaultSpecdojoConfig() : options.specdojoConfig;
   const manifest = commandManifest(normalized, options, config);
   const specdojo = specdojoCommandApplicability(
+    t,
     manifest.command,
     config,
     options.projectId,
@@ -409,6 +420,7 @@ export function mechanicallyNotApplicableReason(
   }
 
   const changeScoped = changeScopedValidationApplicability(
+    t,
     manifest.command,
     options.changedPaths,
     manifest.repoName,
@@ -419,16 +431,19 @@ export function mechanicallyNotApplicableReason(
   );
   if (changeScoped.applicable === false) return changeScoped.reason;
   const packageJson =
-    manifest.repoName === undefined ? "package.json" : `${manifest.repoName} の package.json`;
+    manifest.repoName === undefined
+      ? "package.json"
+      : t("applicability.repoManifest", { repo: manifest.repoName });
   const scriptName = invokedScriptNameOf(manifest.command);
   if (scriptName !== undefined && !hasApplicableScript(manifest.scripts, scriptName)) {
+    const values = { manifest: packageJson, script: scriptName };
     return manifest.scripts[scriptName] === undefined
-      ? `${packageJson} に npm script '${scriptName}' がない`
-      : `${packageJson} の npm script '${scriptName}' は npm init の仮の script である`;
+      ? t("applicability.noScript", values)
+      : t("applicability.placeholderScript", values);
   }
   const packageName = npxPackageNameOf(manifest.command);
   if (packageName !== undefined && !manifest.dependencies.has(packageName)) {
-    return `${packageJson} の dependencies / devDependencies に '${packageName}' がない`;
+    return t("applicability.noPackage", { manifest: packageJson, name: packageName });
   }
   return undefined;
 }
@@ -439,11 +454,13 @@ export function isValidNotApplicableValidation(
   options: ReporterFactOptions,
 ): boolean {
   if (!reason?.trim()) return false;
+  const t = execTranslator(options.locale);
   const normalized = normalizeValidationCommand(command);
   const config =
     options.specdojoConfig === undefined ? defaultSpecdojoConfig() : options.specdojoConfig;
   const manifest = commandManifest(normalized, options, config);
   const specdojo = specdojoCommandApplicability(
+    t,
     manifest.command,
     config,
     options.projectId,
@@ -453,6 +470,7 @@ export function isValidNotApplicableValidation(
   );
   if (specdojo.recognized) return specdojo.applicable !== true;
   const changeScoped = changeScopedValidationApplicability(
+    t,
     manifest.command,
     options.changedPaths,
     manifest.repoName,

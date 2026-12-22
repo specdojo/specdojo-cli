@@ -35,9 +35,13 @@ import {
   isResultUnfilled,
   readResultFrontmatterSnapshot,
   scaffoldResult,
-  stripLeadingListMarker,
   updateResultStatus,
 } from "../results.js";
+import { execOutputLocale } from "../messages/index.js";
+import {
+  failedReviewResultContent,
+  overriddenReviewResultContent,
+} from "../review-result-decision.js";
 import { runLogPath, taskRecordPrefixes } from "../run-records.js";
 import { type ReadyTaskView } from "../types.js";
 import {
@@ -147,21 +151,12 @@ function jobReviewVerdict(resultPath: string): string | undefined {
 }
 
 async function fillIncompleteJobReviewResult(resultPath: string, reason: string): Promise<void> {
-  const safeReason = reason.replace(/\s+/g, " ").trim();
-  let content = readFileSync(resultPath, "utf8");
-  content = content
-    .replace(
-      /_TODO_: 評価結果サイドカー[^\n]*/,
-      `job run の review を完了できなかった: ${safeReason}`,
-    )
-    .replace(
-      /_TODO_: 変更内容[^\n]*/,
-      `- runner が review を完了できなかったため統合不可と判断した。`,
-    )
-    .replace(/_TODO_: 未充足事項[^\n]*/, `- ${stripLeadingListMarker(safeReason) || "理由なし"}`)
-    .replace(/_TODO_: `approach`[^\n]*/, "job run の出力は変更していない。")
-    .replace(/- verdict: _TODO_（[^\n]*）/, "- verdict: incomplete");
-  writeFileSync(resultPath, content, "utf8");
+  const content = readFileSync(resultPath, "utf8");
+  writeFileSync(
+    resultPath,
+    failedReviewResultContent(content, reason, "job", execOutputLocale()),
+    "utf8",
+  );
   await formatMarkdownFile(resultPath);
 }
 
@@ -170,19 +165,12 @@ async function overrideJobReviewDecision(
   verdict: string,
   reason: string,
 ): Promise<void> {
-  let content = readFileSync(resultPath, "utf8");
-  content = content.replace(
-    /^- verdict:\s*(?:complete|complete-with-findings|incomplete|grade-stale|grade-unavailable|changed-during-review)\s*$/m,
-    `- verdict: ${verdict}`,
+  const content = readFileSync(resultPath, "utf8");
+  writeFileSync(
+    resultPath,
+    overriddenReviewResultContent(content, verdict, reason, execOutputLocale()),
+    "utf8",
   );
-  const instruction = `- runner 判定: ${reason.replace(/\s+/g, " ").trim()}`;
-  if (!content.includes(instruction)) {
-    content = content.replace(
-      "\n## 4. approach に応じた確認",
-      `\n${instruction}\n\n## 4. approach に応じた確認`,
-    );
-  }
-  writeFileSync(resultPath, content, "utf8");
   await formatMarkdownFile(resultPath);
 }
 
@@ -279,6 +267,7 @@ function jobReviewTaskView(runId: string, jobName: string): ReadyTaskView {
   return {
     id: `${runId}-review`,
     local_id: runId,
+    // i18n-exempt: agent に渡す review plan の名前。
     name: `${jobName} の実行結果レビュー`,
     mode: "review",
     schedule_file: "",

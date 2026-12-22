@@ -24,6 +24,7 @@ import {
 import type { Approach, ExecResultMeta, TaskMode, TaskOrigin } from "./types.js";
 
 import { isCondenseRecords, type CondenseRecord } from "../shared/condense-records.js";
+import { execOutputLocale, execTranslator } from "./messages/index.js";
 import {
   APPROACH_SECTION_HEADING,
   findGitRoot,
@@ -259,6 +260,7 @@ async function supersedePriorResults(
 
 // 非推奨: PJR-1SN2 より前の見出し。書き出さず、既存の result や手元に写した雛形を読むためだけに残す。
 // PJR-T2X5 により少なくとも 1 つの minor の版のあいだ残す。外す版は _UNDECIDED_。
+// i18n-exempt: 雛形と既存の result の見出しを読み取る形。書き出さない。
 export const LEGACY_APPROACH_SECTION_HEADING = "## 4. 進め方と実践の型の適用";
 
 // result の本文から第4章の見出し（新旧どちらか）を探す。見つからなければ null。
@@ -271,12 +273,14 @@ export function findApproachSectionHeading(content: string): string | null {
   );
 }
 
+// i18n-exempt: result の雛形の一部で、記入する agent への指示の文（PJR-BRCG）。
 const APPROACH_SECTION_WITH_APPROACH = [
   APPROACH_SECTION_HEADING,
   "",
   "_TODO_: `approach` に従ってどう進めたか、その進め方の中で型（rulebook / recipe / sample / template）をどう適用したかを記入する（`draft` で任された範囲・提案値ごとの出典と選定理由・反映した元の指示、`fully-guided` で rulebook / recipe / sample に沿って既存成果物をどう磨き込んだか、`recipe-guided` で recipe のみを基準にした内容、`freeform` で型より優先した実例やプロジェクト文脈、`retrofit` で実際に参照した実装パス・抽出した現在動作・反映/新設判断・未反映の乖離・未確認範囲、`rulebook-authoring` などの authoring 系で手本から一般化した内容・変更しなかった手本・参照の付け替えまたは見送り、`rulebook-maintenance` などの maintenance 系で見直した型とその根拠、など）。型を基準にしなかった場合は、その判断と代わりに根拠にした内容も記入する。複数文書間に矛盾があり rulebook を正として判断した箇所、参照範囲から外れていた文書とその代わりに根拠にした内容があれば、あわせて記録する。",
 ].join("\n");
 
+// i18n-exempt: result の雛形の一部で、記入する agent への指示の文（PJR-BRCG）。
 const APPROACH_SECTION_WITHOUT_APPROACH = [
   "## 4. 進め方",
   "",
@@ -285,6 +289,7 @@ const APPROACH_SECTION_WITHOUT_APPROACH = [
 
 // approach の無い実行では、雛形に書かれた第4章を「進め方」の節に直す。
 // 古い見出しの節（非推奨）は本文が今の記入指示と一致しないため、次の章の手前まで置き換える。
+// i18n-exempt: 日本語版だけの雛形の見出しを読み取る形。
 export function withoutApproachGuidance(content: string): string {
   const heading = findApproachSectionHeading(content);
   if (heading === APPROACH_SECTION_HEADING) {
@@ -405,6 +410,7 @@ export async function scaffoldResult(opts: {
 // 必須節が未記入（テンプレートのプレースホルダのまま）かを検知するためのマーカー。
 // result テンプレート（xer-template.md / xrr-template.md）の必須節プレースホルダに対応する。
 // テンプレート文言を変えた場合はここも合わせて更新する。
+// i18n-exempt: 日本語版だけの雛形に残る記入の案内を見分ける文。出力しない。
 const MANDATORY_PLACEHOLDERS: Record<TaskMode, readonly string[]> = {
   edit: ["_TODO_: 実施した内容", "_TODO_: 変更したファイル"],
   // recommendation は review が観点ごとに評価していた時期の xrr-template.md で scaffold された
@@ -586,8 +592,10 @@ export function renderReporterResultContent(
       ? (parsed.data.approach as Approach)
       : undefined);
 
+  const locale = options?.locale ?? execOutputLocale();
   const resolvedOptions: RenderEditReporterOptions = {
     ...options,
+    locale,
     ...(approach ? { approach } : {}),
     worktreeDir: options?.worktreeDir ?? findGitRoot(dirname(resultPath)) ?? undefined,
   };
@@ -605,12 +613,13 @@ export function renderReporterResultContent(
       condense_records: frontmatterCondenseRecords(evidence.condense_records),
     };
     frontmatter = `---\n${dump({ specdojo: scaffold }, { lineWidth: -1, noRefs: true }).trimEnd()}\n---`;
-    recordsBody = `\n\n## 5. 修正・保持の記録\n\n${renderCondenseRecords(evidence.condense_records)}`;
+    const heading = execTranslator(locale)("result.condenseRecords");
+    recordsBody = `\n\n## 5. ${heading}\n\n${renderCondenseRecords(evidence.condense_records, locale)}`;
   }
   const body =
     output.mode === "edit"
       ? renderEditReporterBody(output, evidence, resolvedOptions)
-      : renderReviewReporterBody(output, evidence);
+      : renderReviewReporterBody(output, evidence, locale);
   return frontmatterWithBody(frontmatter, body + recordsBody);
 }
 

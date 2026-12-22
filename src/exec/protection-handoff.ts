@@ -1,4 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { execMessagePattern, execOutputLocale, execTranslator } from "./messages/index.js";
 import { stripTerminalControlSequences } from "./shared.js";
 import {
   describeAgentProtectedConfigChanges,
@@ -19,11 +21,14 @@ import {
 // result へ記録し、agent 由来の情報（理由・必要な検証）は未記入であることを明示する。
 export const PROTECTION_HANDOFF_MARKER = "<!-- specdojo:agent-protection-handoff -->";
 
-const PROTECTION_HANDOFF_HEADING_TITLE = "保護機構による block の申し送り";
 // 見出し行の末尾は `[ \t]*` で止め、改行を巻き込まないようにする（節の開始位置がずれるため）。
-const HANDOFF_SECTION_HEADING = /^## +\d+\. +申し送り[ \t]*$/m;
+// result の見出しは雛形（日本語）か runner が描いたときの言語で残るため、どの言語でも探す。
+export const HANDOFF_SECTION_HEADING = new RegExp(
+  `^## +\\d+\\. +${execMessagePattern("result.handoff")}[ \\t]*$`,
+  "m",
+);
 const PROTECTION_SECTION_HEADING = new RegExp(
-  `^## +\\d+\\. +${PROTECTION_HANDOFF_HEADING_TITLE}[ \t]*$`,
+  `^## +(\\d+)\\. +${execMessagePattern("protection.heading")}[ \\t]*$`,
   "m",
 );
 const EVIDENCE_MAX_LINES = 200;
@@ -51,7 +56,8 @@ function inlineText(value: string): string {
     .trim();
 }
 
-export function truncateProtectionEvidence(text: string): string {
+export function truncateProtectionEvidence(text: string, locale?: OutputLocale): string {
+  const t = execTranslator(locale);
   const normalized = stripTerminalControlSequences(text).replace(/\r\n/g, "\n").trimEnd();
   if (normalized === "") return "";
   const lines = normalized.split("\n");
@@ -59,12 +65,12 @@ export function truncateProtectionEvidence(text: string): string {
     lines.length > EVIDENCE_MAX_LINES
       ? [
           ...lines.slice(0, EVIDENCE_MAX_LINES),
-          `... (${lines.length - EVIDENCE_MAX_LINES} 行を省略)`,
+          `... ${t("protection.omittedLines", { count: lines.length - EVIDENCE_MAX_LINES })}`,
         ]
       : lines;
   const joined = limited.join("\n");
   if (joined.length <= EVIDENCE_MAX_CHARS) return joined;
-  return `${joined.slice(0, EVIDENCE_MAX_CHARS)}\n... (文字数上限で切り詰め)`;
+  return `${joined.slice(0, EVIDENCE_MAX_CHARS)}\n... ${t("protection.truncated")}`;
 }
 
 // 差分がコードフェンスを含んでも result の構造を壊さないよう、内容より長いフェンスを使う。
@@ -76,29 +82,28 @@ function fenceFor(text: string): string {
 export function renderProtectionHandoff(
   handoff: AgentProtectionHandoff,
   agentRecorded: boolean,
+  locale?: OutputLocale,
 ): string {
+  const t = execTranslator(locale);
   const subjects =
     handoff.subjects.length === 0
-      ? "なし"
+      ? t("common.none")
       : handoff.subjects.map((subject) => `\`${inlineText(subject)}\``).join(", ");
-  const evidence = truncateProtectionEvidence(handoff.evidence);
+  const evidence = truncateProtectionEvidence(handoff.evidence, locale);
   const fence = fenceFor(evidence);
-  const agentNote = agentRecorded
-    ? "この節の上に agent が記入した申し送りを参照する。"
-    : "agent の記入なし。";
   const lines = [
     PROTECTION_HANDOFF_MARKER,
     "",
-    `**保護機構による自動記録**: \`${handoff.mechanism}\` が agent の変更を止めた。適用するかどうかは人または対話型 orchestrator が agent 実行外で判断する。`,
+    t("protection.intro", { mechanism: handoff.mechanism }),
     "",
     `- ${handoff.subjectLabel}: ${subjects}`,
-    `- 変更理由: ${agentNote}${agentRecorded ? "" : "自動記録では意図までは復元できないため、下の差分と block メッセージから判断する。"}`,
-    `- 変更後に必要な検証: ${agentNote}${agentRecorded ? "" : "適用者が対象設定に対応する test / hook / CI 検証を判断する。"}`,
-    `- block メッセージ: \`${inlineText(handoff.reason)}\``,
+    `- ${agentRecorded ? t("protection.reason") : t("protection.reasonMissing")}`,
+    `- ${agentRecorded ? t("protection.validation") : t("protection.validationMissing")}`,
+    `- ${t("protection.blockMessage", { message: inlineText(handoff.reason) })}`,
     "",
   ];
   if (evidence === "") {
-    lines.push(`${handoff.evidenceLabel}: 取得できなかった（対象は上記のとおり）。`);
+    lines.push(t("protection.noEvidence", { label: handoff.evidenceLabel }));
     return lines.join("\n");
   }
   lines.push(
@@ -143,14 +148,19 @@ function nextSectionNumber(content: string): number {
  * result 本文へ保護機構の申し送りを反映する。申し送り節（edit result）があればその節へ、
  * 無ければ専用節を追加する。同じ result へ複数回記録された場合は、直前の自動記録を置き換える。
  */
-export function applyProtectionHandoff(content: string, handoff: AgentProtectionHandoff): string {
+export function applyProtectionHandoff(
+  content: string,
+  handoff: AgentProtectionHandoff,
+  locale?: OutputLocale,
+): string {
   const normalized = content.replace(/\r\n/g, "\n");
+  const title = execTranslator(locale)("protection.heading");
 
   const handoffHeading = HANDOFF_SECTION_HEADING.exec(normalized);
   if (handoffHeading) {
     const { start, end } = sectionRange(normalized, handoffHeading);
     const agentText = agentHandoffText(normalized.slice(start, end));
-    const body = [agentText, renderProtectionHandoff(handoff, agentText !== "")]
+    const body = [agentText, renderProtectionHandoff(handoff, agentText !== "", locale)]
       .filter((part) => part !== "")
       .join("\n\n");
     return normalizeDocument(
@@ -160,15 +170,16 @@ export function applyProtectionHandoff(content: string, handoff: AgentProtection
 
   const protectionHeading = PROTECTION_SECTION_HEADING.exec(normalized);
   if (protectionHeading) {
-    const { start, end } = sectionRange(normalized, protectionHeading);
+    const { end } = sectionRange(normalized, protectionHeading);
+    const heading = `## ${protectionHeading[1]}. ${title}`;
     return normalizeDocument(
-      `${normalized.slice(0, start)}\n\n${renderProtectionHandoff(handoff, false)}\n\n${normalized.slice(end)}`,
+      `${normalized.slice(0, protectionHeading.index)}${heading}\n\n${renderProtectionHandoff(handoff, false, locale)}\n\n${normalized.slice(end)}`,
     );
   }
 
-  const heading = `## ${nextSectionNumber(normalized)}. ${PROTECTION_HANDOFF_HEADING_TITLE}`;
+  const heading = `## ${nextSectionNumber(normalized)}. ${title}`;
   return normalizeDocument(
-    `${normalized}\n\n${heading}\n\n${renderProtectionHandoff(handoff, false)}`,
+    `${normalized}\n\n${heading}\n\n${renderProtectionHandoff(handoff, false, locale)}`,
   );
 }
 
@@ -179,11 +190,12 @@ export function applyProtectionHandoff(content: string, handoff: AgentProtection
 export function recordProtectionHandoff(
   resultPath: string | undefined,
   handoff: AgentProtectionHandoff,
+  locale: OutputLocale = execOutputLocale(),
 ): boolean {
   if (!resultPath || !existsSync(resultPath)) return false;
   try {
     const content = readFileSync(resultPath, "utf8");
-    const updated = applyProtectionHandoff(content, handoff);
+    const updated = applyProtectionHandoff(content, handoff, locale);
     if (updated === content) return false;
     writeFileSync(resultPath, updated, "utf8");
     return true;
@@ -202,23 +214,61 @@ function collectEvidence(collect: () => string): string {
   }
 }
 
+function recordConfigHandoff(
+  params: { resultPath?: string; reason: string },
+  subjects: readonly string[],
+  evidence: (locale: OutputLocale) => string,
+): boolean {
+  const locale = execOutputLocale();
+  const t = execTranslator(locale);
+  return recordProtectionHandoff(
+    params.resultPath,
+    {
+      mechanism: "agent-config-write",
+      subjectLabel: t("protection.targetPaths"),
+      subjects,
+      reason: params.reason,
+      evidenceLabel: t("protection.proposedDiff"),
+      evidenceLanguage: "diff",
+      evidence: evidence(locale),
+    },
+    locale,
+  );
+}
+
+function recordGitStateHandoff(
+  params: { resultPath?: string; reason: string },
+  subjects: readonly string[],
+  evidence: (locale: OutputLocale) => string,
+): boolean {
+  const locale = execOutputLocale();
+  const t = execTranslator(locale);
+  return recordProtectionHandoff(
+    params.resultPath,
+    {
+      mechanism: "agent-git-state-write",
+      subjectLabel: t("protection.targetFields"),
+      subjects,
+      reason: params.reason,
+      evidenceLabel: t("protection.detectedChanges"),
+      evidenceLanguage: "text",
+      evidence: evidence(locale),
+    },
+    locale,
+  );
+}
+
 export function recordProtectedConfigBlock(params: {
   resultPath?: string;
   repoRoot: string;
   paths: readonly string[];
   reason: string;
 }): boolean {
-  return recordProtectionHandoff(params.resultPath, {
-    mechanism: "agent-config-write",
-    subjectLabel: "対象パス",
-    subjects: params.paths,
-    reason: params.reason,
-    evidenceLabel: "提案差分",
-    evidenceLanguage: "diff",
-    evidence: collectEvidence(() =>
-      describeAgentProtectedConfigChanges(params.repoRoot, params.paths),
+  return recordConfigHandoff(params, params.paths, (locale) =>
+    collectEvidence(() =>
+      describeAgentProtectedConfigChanges(params.repoRoot, params.paths, locale),
     ),
-  });
+  );
 }
 
 // プロダクトリポジトリの差分には `# repo: <name>` の見出しを付ける。プロジェクトリポジトリだけの
@@ -233,25 +283,19 @@ export function recordProtectedConfigBlockAcrossRepos(params: {
   changes: readonly AgentRepoPathChanges[];
   reason: string;
 }): boolean {
-  return recordProtectionHandoff(params.resultPath, {
-    mechanism: "agent-config-write",
-    subjectLabel: "対象パス",
-    subjects: qualifiedRepoPaths(params.changes),
-    reason: params.reason,
-    evidenceLabel: "提案差分",
-    evidenceLanguage: "diff",
-    evidence: params.changes
+  return recordConfigHandoff(params, qualifiedRepoPaths(params.changes), (locale) =>
+    params.changes
       .map((change) =>
         collectEvidence(() =>
           [
             ...repoSectionHeader(change.repo.name),
-            describeAgentProtectedConfigChanges(change.repo.root, change.paths),
+            describeAgentProtectedConfigChanges(change.repo.root, change.paths, locale),
           ].join("\n"),
         ),
       )
       .filter((section) => section.trim() !== "")
       .join("\n"),
-  });
+  );
 }
 
 /** Record Git state blocks found in several repositories of one task (PJR-98G4). */
@@ -260,25 +304,19 @@ export function recordGitStateBlockAcrossRepos(params: {
   changes: readonly AgentRepoGitStateChanges[];
   reason: string;
 }): boolean {
-  return recordProtectionHandoff(params.resultPath, {
-    mechanism: "agent-git-state-write",
-    subjectLabel: "対象フィールド",
-    subjects: qualifiedGitStateFields(params.changes),
-    reason: params.reason,
-    evidenceLabel: "検知した変更",
-    evidenceLanguage: "text",
-    evidence: params.changes
+  return recordGitStateHandoff(params, qualifiedGitStateFields(params.changes), (locale) =>
+    params.changes
       .map((change) =>
         collectEvidence(() =>
           [
             ...repoSectionHeader(change.repo.name),
-            describeAgentGitStateChanges(change.repo.root, change.before, change.fields),
+            describeAgentGitStateChanges(change.repo.root, change.before, change.fields, locale),
           ].join("\n"),
         ),
       )
       .filter((section) => section.trim() !== "")
       .join("\n"),
-  });
+  );
 }
 
 export function recordGitStateBlock(params: {
@@ -288,15 +326,9 @@ export function recordGitStateBlock(params: {
   fields: readonly string[];
   reason: string;
 }): boolean {
-  return recordProtectionHandoff(params.resultPath, {
-    mechanism: "agent-git-state-write",
-    subjectLabel: "対象フィールド",
-    subjects: params.fields,
-    reason: params.reason,
-    evidenceLabel: "検知した変更",
-    evidenceLanguage: "text",
-    evidence: collectEvidence(() =>
-      describeAgentGitStateChanges(params.repoRoot, params.before, params.fields),
+  return recordGitStateHandoff(params, params.fields, (locale) =>
+    collectEvidence(() =>
+      describeAgentGitStateChanges(params.repoRoot, params.before, params.fields, locale),
     ),
-  });
+  );
 }

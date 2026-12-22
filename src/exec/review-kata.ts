@@ -8,6 +8,7 @@ import type { ReviewVerdict } from "../review/types.js";
 import { getProjectSchedulePath, loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
 import { load } from "../shared/yaml.js";
 import { taskBelongsToTrack } from "../shared/schedule-task-id.js";
+import { execOutputLocale, execTranslator } from "./messages/index.js";
 import type { ReadyTaskView } from "./types.js";
 
 export type KataReviewSubject = { path: string; label: string };
@@ -108,6 +109,7 @@ export function kataReviewVerdict(
   return undefined;
 }
 
+// i18n-exempt: review plan の本文に入る、agent への指示の文（PJR-BRCG）。
 export function kataReviewSummary(
   subjects: readonly KataReviewSubject[],
   projectId: string,
@@ -152,6 +154,6 @@ export function enforceKataReviewVerdict(
   if (updated !== content)
     writeFileSync(
       resultPath,
-      `${updated.trimEnd()}\n\n型の grade の追加完了条件を満たさないため、runner が verdict を \`${verdict}\` に制限した。\n`,
+      `${updated.trimEnd()}\n\n${execTranslator(execOutputLocale(rootDir))("result.kataVerdictLimited", { verdict })}\n`,
     );
 }

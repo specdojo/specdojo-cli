@@ -1,0 +1,290 @@
+=== next actions
+解除の時刻を待って `specdojo exec resume` で再開するか、別の agent で流し直す
+解除の時刻を待って `specdojo exec resume` で再開するか、別の agent で流し直す
+負荷の低いときに同じ検査や統合を流し直してから再開する
+保護された設定の変更の案を読み、人が設定を変えるか、変えずに済む作業へ直してから再開する
+agent が変えた Git の状態（HEAD・config）を確かめて戻してから再開する
+commit の対象外の変更を読み、対象の宣言（targets）を直すか、変更を別の項目へ移すかを決める
+型の決まり（サイドバーの型のメニュー・カタログ・schema の列挙）を直す項目を起票してから再開する
+統合先とぶつかった箇所を人が直してから統合をやり直す
+統合先の作業ツリーに残る変更を片付けてから統合をやり直す
+worktree を統合先の新しい commit に同期してから再開する
+負荷の低いときに同じ検査や統合を流し直してから再開する
+負荷の低いときに同じ検査や統合を流し直してから再開する
+負荷の低いときに同じ検査や統合を流し直してから再開する
+executor の報告の残りの作業（handoff）を読み、続けるか手直しの項目を起こすかを決める
+失敗した検査のログを読み、成果物を直すか検査を直すかを決める
+実行中のプロセスがないことを確かめ、`specdojo exec resume` で再開する
+post-review の結果を読み、close するか差し戻すかを決める
+手で止めた人の理由を読み、その指示（手直しの todo など）が済んでから再開する
+止まった段の対象の止まりを先に片付け、`specdojo exec queue run` で列を続けるか `exec queue cancel` で止める
+記録とログを読み、止まった理由を確かめる
+
+=== remedies
+=== switch agent
+代わりの agent で流し直す
+
+=== cannot switch
+pipeline の段を持たない schedule のタスクは agent を替えられない
+
+=== resume when due
+解除の時刻を過ぎたので同じ agent で再開する
+
+=== resume
+解除の時刻を過ぎたので同じ agent で再開する
+
+=== cannot resume
+pipeline の段を持たない schedule のタスクは再開できない
+
+=== other category
+手当ての対象外の種類
+
+=== not chosen
+手当てを選んでいない
+
+=== other target
+手当ての対象外の止まり
+
+=== cannot rerun
+pipeline の段を持たない schedule のタスクは再開できない
+
+=== rerun
+止まった段から再開し、失敗した親の検証を流し直す
+
+=== sync
+worktree を統合先に同期してから再開する
+
+
+=== report
+---
+specdojo:
+  id: test:watch-scan-report-20261114t000000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# 見張りの朝報告 2026-11-14
+
+- 最後に見た時刻: `2026-11-14T00:00:00Z`
+- 見張りは exec-defaults の `watch.remedies` で選んだ手当てだけを打つ。それ以外の次にすべきことは人かオーケストレーターが行う。
+- 見張りの対象外は、手で始めた run・再開・直しの途中のため、記録に足さず解きもせず、手当ても打たない。
+
+## 1. 集計
+
+- 判断が要る（`needs_decision`）: 11
+- 統合先の新しい commit が要る（`needs_target_sync`）: 1
+- 使用量の上限（`usage_limit`）: 2
+- 負荷による時間切れ（`load_timeout`）: 4
+- 中断（`interrupted`）: 1
+- 分けられなかった（`unknown`）: 1
+
+## 2. 止まっているもの
+
+### 2.1. 判断が要る
+
+- `night`（列、`stopped`、`2026-11-13T14:00:00Z` から）
+  - 理由: 判断が要る（`queue_step_failed`）
+  - 根拠: `events/block.json` の `step 1`
+  - 次にすべきこと: 止まった段の対象の止まりを先に片付け、`specdojo exec queue run` で列を続けるか `exec queue cancel` で止める
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+- `PJR-REVW`（register 項目、`review`、`2026-11-13T14:00:00Z` から）
+  - 理由: 判断が要る（`review_pending`）
+  - 根拠: `events/block.json` の `review`
+  - 次にすべきこと: post-review の結果を読み、close するか差し戻すかを決める
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+- `T-config`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 判断が要る（`protected_config`）
+  - 根拠: `events/block.json` の `agent-config-write`
+  - 次にすべきこと: 保護された設定の変更の案を読み、人が設定を変えるか、変えずに済む作業へ直してから再開する
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+- `T-conflict`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 判断が要る（`merge_conflict`）
+  - 根拠: `events/block.json` の `CONFLICT (content)`
+  - 次にすべきこと: 統合先とぶつかった箇所を人が直してから統合をやり直す
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+- `T-dirty`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 判断が要る（`integration_target_dirty`）
+  - 根拠: `events/block.json` の `Staged changes in integration target`
+  - 次にすべきこと: 統合先の作業ツリーに残る変更を片付けてから統合をやり直す
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+- `T-git`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 判断が要る（`git_state`）
+  - 根拠: `events/block.json` の `agent-git-state-write`
+  - 次にすべきこと: agent が変えた Git の状態（HEAD・config）を確かめて戻してから再開する
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+- `T-incomplete`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 判断が要る（`executor_incomplete`）
+  - 根拠: `events/block.json` の `executor reported incomplete`
+  - 次にすべきこと: executor の報告の残りの作業（handoff）を読み、続けるか手直しの項目を起こすかを決める
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+- `T-kata`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 判断が要る（`kata_rule`）
+  - 根拠: `events/block.json` の `enum coverage`
+  - 次にすべきこと: 型の決まり（サイドバーの型のメニュー・カタログ・schema の列挙）を直す項目を起票してから再開する
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+- `T-manual`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 判断が要る（`manual_block`）
+  - 根拠: `events/block.json` の `stopped by hand`
+  - 次にすべきこと: 手で止めた人の理由を読み、その指示（手直しの todo など）が済んでから再開する
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+- `T-scope`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 判断が要る（`out_of_commit_scope`）
+  - 根拠: `events/block.json` の `uncommitted=2`
+  - 次にすべきこと: commit の対象外の変更を読み、対象の宣言（targets）を直すか、変更を別の項目へ移すかを決める
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+- `T-validation`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 判断が要る（`validation_failure`）
+  - 根拠: `events/block.json` の `parent validation failed: lint`
+  - 次にすべきこと: 失敗した検査のログを読み、成果物を直すか検査を直すかを決める
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+
+### 2.2. 統合先の新しい commit が要る
+
+- `T-behind`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 統合先の新しい commit が要る（`target_ahead`）
+  - 根拠: `events/block.json` の `non-fast-forward`
+  - 次にすべきこと: worktree を統合先の新しい commit に同期してから再開する
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+
+### 2.3. 使用量の上限
+
+- `T-limit`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 使用量の上限（`usage_limit`）
+  - 根拠: `events/block.json` の `quota_exhausted reached`
+  - 次にすべきこと: 解除の時刻を待って `specdojo exec resume` で再開するか、別の agent で流し直す
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+- `T-limit-meta`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 使用量の上限（`rate_limit`）
+  - 根拠: `events/block.json` の `limit_kind=rate_limit`
+  - 次にすべきこと: 解除の時刻を待って `specdojo exec resume` で再開するか、別の agent で流し直す
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+
+### 2.4. 負荷による時間切れ
+
+- `T-load-meta`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 負荷による時間切れ（`timeout`）
+  - 根拠: `events/block.json` の `limit_kind=timeout`
+  - 次にすべきこと: 負荷の低いときに同じ検査や統合を流し直してから再開する
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+- `T-lock`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 負荷による時間切れ（`git_index_lock`）
+  - 根拠: `events/block.json` の `index.lock`
+  - 次にすべきこと: 負荷の低いときに同じ検査や統合を流し直してから再開する
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+- `T-overloaded`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 負荷による時間切れ（`load_timeout`）
+  - 根拠: `events/block.json` の `overloaded`
+  - 次にすべきこと: 負荷の低いときに同じ検査や統合を流し直してから再開する
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+- `T-timeout`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 負荷による時間切れ（`load_timeout`）
+  - 根拠: `events/block.json` の `Test timed out in 5000ms`
+  - 次にすべきこと: 負荷の低いときに同じ検査や統合を流し直してから再開する
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+
+### 2.5. 中断
+
+- `T-interrupted`（schedule のタスク、`doing`、`2026-11-13T14:00:00Z` から）
+  - 理由: 中断（`stale_doing`）
+  - 根拠: `events/block.json` の `state=doing since=2026-11-13T14:00:00Z`
+  - 次にすべきこと: 実行中のプロセスがないことを確かめ、`specdojo exec resume` で再開する
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+
+### 2.6. 分けられなかった
+
+- `T-unknown`（schedule のタスク、`blocked`、`2026-11-13T14:00:00Z` から）
+  - 理由: 分けられなかった（`unknown`）
+  - 根拠: `events/block.json` の `something else`
+  - 次にすべきこと: 記録とログを読み、止まった理由を確かめる
+  - 最初に見つけた時刻: `2026-11-14T00:00:00Z`
+
+## 3. 見張りの対象外
+
+- `PJR-live_process`（register 項目、`in-progress`、`2026-11-14T00:00:00Z` から）
+  - 触らない理由: 動いているプロセス（`detail`）
+- `PJR-manual_actor`（register 項目、`in-progress`、`2026-11-14T00:00:00Z` から）
+  - 触らない理由: 人かオーケストレーターの claim（`detail`）
+- `PJR-paused`（register 項目、`in-progress`、`2026-11-14T00:00:00Z` から）
+  - 触らない理由: 見張りの対象外の印（`detail`）
+
+## 4. 手当て
+
+- `T-limit`（schedule のタスク、`2026-11-14T00:00:00Z`）: 解除の時刻を過ぎたので同じ agent で再開する（`resume_due`、1/3 回目）
+  - コマンド: `specdojo exec resume`
+  - 出力: `remedy.log`
+- `T-limit`（schedule のタスク、`2026-11-14T00:00:00Z`）: 手当てを止めた（3 回まで手を打ったが止まったまま）。記録とログを読み、人かオーケストレーターが続きを決める
+- `T-limit`: 上限の解除（`2026-11-14T00:00:00Z`）を待っている
+
+## 5. この日に解けたもの
+
+- `T-limit`（schedule のタスク、`2026-11-14T00:00:00Z`）
+- `T-limit`（schedule のタスク、`2026-11-14T00:00:00Z`、`done` になった）
+
+## 6. 読めなかった記録
+
+- `broken.json: invalid JSON`
+
+
+=== empty report
+---
+specdojo:
+  id: test:watch-scan-report-20261114t000000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# 見張りの朝報告 2026-11-14
+
+- 最後に見た時刻: `2026-11-14T00:00:00Z`
+- 見張りは exec-defaults の `watch.remedies` で選んだ手当てだけを打つ。それ以外の次にすべきことは人かオーケストレーターが行う。
+- 見張りの対象外は、手で始めた run・再開・直しの途中のため、記録に足さず解きもせず、手当ても打たない。
+
+## 1. 集計
+
+- 判断が要る（`needs_decision`）: 0
+- 統合先の新しい commit が要る（`needs_target_sync`）: 0
+- 使用量の上限（`usage_limit`）: 0
+- 負荷による時間切れ（`load_timeout`）: 0
+- 中断（`interrupted`）: 0
+- 分けられなかった（`unknown`）: 0
+
+## 2. 止まっているもの
+
+止まっているものはない。
+
+## 3. 見張りの対象外
+
+- なし
+
+## 4. 手当て
+
+- なし
+
+## 5. この日に解けたもの
+
+- なし
+
+## 6. 読めなかった記録
+
+- なし
+
+
+=== diagnosis
+診断は案であり、手は打っていない。
+
+- `T-limit` / `agent` / `proposed` / `2026-11-14T00:00:00Z`
+
+>     Look at it.
+
+- 注記
+
+>     warning
+
+
+=== no diagnosis
+診断は案であり、手は打っていない。
+
+- なし
+

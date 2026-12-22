@@ -298,6 +298,7 @@ export async function refreshReviewGradeCheckpoint(params: {
 
 // The stored plan keeps the grade summary of its first run. Tell the resumed review which grade
 // the runner checked now so it does not judge from the outdated section.
+// i18n-exempt: 再開する review の agent に渡す、plan への付け足しの文（PJR-BRCG）。
 export function resumedReviewGradeNote(
   task: ReadyTaskView,
   projectId: string,

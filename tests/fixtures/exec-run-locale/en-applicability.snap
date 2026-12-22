@@ -1,0 +1,32 @@
+=== index build
+the runner regenerates the index while preparing the worktree and before integration
+
+=== schema file
+the changes include no YAML files (*.yaml / *.yml) without a marker that skips the check (specdojo-schema: none / validate=false)
+
+=== prettier
+the changes include no files that Prettier formats (*.md / *.ts / *.js / *.json / *.yaml / *.yml)
+
+=== markdownlint
+the changes include no Markdown files (*.md)
+
+=== history links
+the changes include no history files (such as register tickets, controls/project-register/pjr-*.md; not pjr-index.md or the plans and results the runner writes)
+
+=== catalog, outside the project
+the changes do not reach docs/ja/projects/
+
+=== catalog, not configured
+project 'without' has no catalog_path
+
+=== missing script
+package.json has no npm script 'missing'
+
+=== placeholder script
+npm script 'test' in package.json is the placeholder written by npm init
+
+=== missing package
+package.json has no 'missing-package' in dependencies / devDependencies
+
+=== missing script in a product repository
+package.json of app1 has no npm script 'missing'

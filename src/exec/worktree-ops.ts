@@ -1,6 +1,5 @@
 export {
   REGISTER_NEW_FILE_DIR_PREFIXES,
-  ROOT_NEW_FILES_HANDOFF_LABEL,
   applyRootNewFilesHandoff,
   assertResultMarkdownlint,
   assertCommitScope,

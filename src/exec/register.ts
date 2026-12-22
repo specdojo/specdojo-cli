@@ -450,11 +450,13 @@ function registerCompletionConditions(item: PjrItem, ticketPath: string | null):
       if (conditions) return conditions;
     }
   }
+  // i18n-exempt: plan の本文に入る、agent への指示の文（PJR-BRCG）。
   return item.description && item.description !== "_TODO_"
     ? escapeMarkdownInline(item.description)
     : "- 個票に明示的な完了条件がないため、タイトルと概要を追加条件として扱う。";
 }
 
+// i18n-exempt: plan の本文に入る、agent への指示の文（PJR-BRCG）。
 function registerAutopilotConstraints(item: PjrItem): string {
   if (item.autopilot !== "approved") return "";
   return [
@@ -508,6 +510,7 @@ function catalogSource(
   return findDeliverableByPath(catalogPath, source.path);
 }
 
+// i18n-exempt: plan の本文に入る、agent への指示の文（PJR-BRCG）。
 function cataloglessPlanFields(
   resolved: RegisterDeliverableTarget,
   item: PjrItem,
@@ -620,6 +623,7 @@ export async function generateRegisterPlan(opts: {
         project,
         sources: sourceRefs,
       });
+      // i18n-exempt: plan の本文の表に入る、agent への指示の文（PJR-BRCG）。
       const examples = resolvedSources.map((source) => {
         const catalogEntry = catalogSource(opts.catalogPath, opts.projectId, source);
         const resolved = catalogEntry?.info;
@@ -771,6 +775,7 @@ export async function generateRegisterPlan(opts: {
     _PJR_TICKET_REF_: ticketPath ? `\`${repoRelativePath(ticketPath)}\`` : "-",
     _RESULT_REF_: resultRef,
     _REGISTER_INPUT_: registerInputSection(inputs),
+    // i18n-exempt: 日本語版だけの plan の雛形に差し込む語（PJR-BRCG）。
     _GRADE_FINDINGS_: ticketPath ? registerGradeFindingsText(opts.projectId, ticketPath) : "- なし",
     _AUTOPILOT_CONSTRAINTS_: registerAutopilotConstraints(item),
   };

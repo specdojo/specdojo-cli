@@ -7,6 +7,7 @@ import { createInterface } from "node:readline/promises";
 import { parseSpecdojoDocument } from "../docs/frontmatter-namespace.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { isAgentProtectedConfigPath } from "./agent-protected-config.js";
+import { execMessagePattern } from "./messages/index.js";
 import { PROTECTION_HANDOFF_MARKER } from "./protection-handoff.js";
 import { normalizePjrId, resolveRegisterRunTarget } from "./register.js";
 import { refsTrailer, withCommitTrailers } from "./repo-trace.js";
@@ -46,7 +47,16 @@ type RepoPatch = {
 };
 
 const HANDOFF_MECHANISM = "agent-config-write";
-const TRUNCATED_EVIDENCE_RE = /^\.\.\. \((?:\d+ 行を省略|文字数上限で切り詰め)\)$/m;
+// 申し送りは書いたときの言語で残るため、どの言語の文でも読み戻す。
+const TRUNCATED_EVIDENCE_RE = new RegExp(
+  `^\\.\\.\\. (?:${execMessagePattern("protection.omittedLines")}|${execMessagePattern("protection.truncated")})$`,
+  "m",
+);
+const TARGET_PATHS_RE = new RegExp(
+  `^- ${execMessagePattern("protection.targetPaths")}:\\s*(.+)$`,
+  "m",
+);
+const PROPOSED_DIFF_RE = new RegExp(`^${execMessagePattern("protection.proposedDiff")}:$`);
 
 function sectionAfterMarker(content: string): string {
   const marker = content.lastIndexOf(PROTECTION_HANDOFF_MARKER);
@@ -63,12 +73,12 @@ export function extractProtectedConfigHandoff(content: string): ProtectedConfigH
     throw new Error(`The latest protection handoff is not ${HANDOFF_MECHANISM}.`);
   }
 
-  const subjectLine = section.match(/^- 対象パス:\s*(.+)$/m)?.[1] ?? "";
+  const subjectLine = section.match(TARGET_PATHS_RE)?.[1] ?? "";
   const subjects = [...subjectLine.matchAll(/`([^`]+)`/g)].map((match) => match[1].trim());
   if (subjects.length === 0) throw new Error("The protection handoff has no target paths.");
 
   const lines = section.split(/\r?\n/);
-  const label = lines.findIndex((line) => line.trim() === "提案差分:");
+  const label = lines.findIndex((line) => PROPOSED_DIFF_RE.test(line.trim()));
   if (label < 0) throw new Error("The protection handoff has no proposed patch.");
   const fenceStart = lines.findIndex((line, index) => index > label && /^`{3,}diff$/.test(line));
   if (fenceStart < 0) throw new Error("The protection handoff has no applicable proposed patch.");

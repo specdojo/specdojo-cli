@@ -29,6 +29,7 @@ import { authoredKataPath, authoringKind, isAuthoringApproach } from "../../kata
 import type { Approach } from "../../shared/agent-types.js";
 import { readSpecdojoNamespace } from "../../docs/frontmatter-namespace.js";
 import { gitEnvironment } from "../../shared/git-environment.js";
+import { execMessagePattern, execOutputLocale, execTranslator } from "../messages/index.js";
 import { resolveDeliverableByDocId } from "../plans-core.js";
 import {
   delay,
@@ -89,6 +90,7 @@ function isBroadScopePath(normalized: string, value: string, repoRoot: string): 
 // Generated plans mix task inputs with shared operating instructions. Read only task-specific
 // sections, including findings nested under the otherwise shared procedure section. Parse real
 // headings so headings in fenced examples cannot change which sections are selected.
+// i18n-exempt: 個票と plan の見出しを読み取る語。出力しない。
 function scopeInputText(text: string): string {
   const isPlan = readSpecdojoNamespace(text).type === "exec-plan" || /^# .*Plan:/m.test(text);
   const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "");
@@ -109,9 +111,10 @@ function scopeInputText(text: string): string {
       .trim();
     if (heading.depth === 2) {
       if (
-        new RegExp(`^(?:${TICKET_EXCLUDED_PLAN_TITLES}|共通|変更範囲による実行待ち)`, "i").test(
-          title,
-        )
+        new RegExp(
+          `^(?:${TICKET_EXCLUDED_PLAN_TITLES}|共通|${execMessagePattern("scope.waits")})`,
+          "i",
+        ).test(title)
       ) {
         include = false;
         break;
@@ -142,6 +145,7 @@ function scopeInputText(text: string): string {
 // Exclude only prose clauses that explicitly say not to edit their paths. Do not blacklist
 // protected filenames: a positive mention elsewhere or an explicit target must still reserve
 // them. Keep inline code intact so punctuation in paths cannot split a clause.
+// i18n-exempt: 人が日本語で書いた個票の文を読み取る語と記号。出力しない。
 function scopeChangeText(text: string): string {
   const unchanged =
     /(?:変え(?:ない|ず)|(?:変更|編集|更新|修正)(?:し(?:ない|ません|なく)|せず)|触ら(?:ない|ず))(?:こと)?(?:が)?(?:\s*[（(][^（）()]*[）)])?\s*$/;
@@ -346,6 +350,7 @@ export function inferChangeScope(params: {
       isRootFileCandidate(value, params.repoRoot);
     if ((isSlashPath || isRootFile) && !isGitRefName(value)) addTextPath(value);
   }
+  // i18n-exempt: 本文のパスの前に来る区切りの記号を読み取る形。
   for (const match of body.matchAll(/(?:^|[\s`（(・])((?:[\w-]+:)?[\w@.-]+\/[\w@.*?{}[\]/-]*)/gm)) {
     const value = match[1]!;
     // A slash in prose can also mean alternatives (executor/reporter). Accept filenames,
@@ -558,12 +563,14 @@ export function appendScopeWaitNotes(
   const plan = readFileSync(planPath, "utf8");
   // Convention expansion and checkpoint discovery require the snapshot reference to remain
   // the final paragraph. Insert runner notes before it, including for legacy plan references.
+  // i18n-exempt: 日本語版だけの plan の、共通規約への参照を読み取る形。
   const reference =
     /\n(?:`共通規約 sha256:[a-f0-9]{64}` `[^`\r\n]+`|\[共通規約 sha256:[a-f0-9]{64}\]\([^\s)]+\))\s*$/.exec(
       plan,
     );
   const offset = reference?.index ?? plan.length;
-  const notes = `## 変更範囲による実行待ち\n\n${waits.map((wait) => `- ${wait.at}: \`${wait.item}\` は \`${wait.blocker}\` の統合を待った。重複: \`${wait.overlap}\`。`).join("\n")}\n`;
+  const t = execTranslator(execOutputLocale());
+  const notes = `## ${t("scope.waits")}\n\n${waits.map((wait) => `- ${t("scope.wait", wait)}`).join("\n")}\n`;
   writeFileSync(planPath, `${plan.slice(0, offset).trimEnd()}\n\n${notes}${plan.slice(offset)}`);
 }
 

@@ -4,6 +4,7 @@ import { productBranchRecords } from "./product-branch-records.js";
 import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { acquireSchedulerLockAsync, releaseSchedulerLock } from "./events.js";
+import { execOutputLocale, execTranslator } from "./messages/index.js";
 import type { PipelineRepoIntegrationState } from "./pipeline-state.js";
 import { productIntegrationTarget } from "./task-repos.js";
 import {
@@ -272,7 +273,7 @@ export function commitProductWorktrees(params: {
     }
     if (outcome.committed && outcome.rootNewFiles.length > 0) {
       const rootNewWarning =
-        `最上位に追加したファイル:\n` +
+        `${execTranslator(execOutputLocale())("result.rootNewFiles")}:\n` +
         `${outcome.rootNewFiles.map((path) => `  ${product.name}:${path}`).join("\n")}\n`;
       process.stdout.write(rootNewWarning);
       if (params.scopeLogPath) {
