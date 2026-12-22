@@ -4,6 +4,8 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.19.2] - 2026-12-23
+
 ### 移行の注意
 
 - 配布する pre-commit（`tools/specdojo-pre-commit.mjs`）と devcontainer の `kill-stale-vscode.sh` を直しました。使っているリポジトリでは、0.19.2 に上げた後に `npx specdojo update --files-only` で差分を確かめて取り込んでください（PJR-9JWP・PJR-AP49）。
