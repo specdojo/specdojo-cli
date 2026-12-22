@@ -45,7 +45,7 @@ You do not need to read every section for the initial setup.
 | `.specdojo/agent-members.yaml` | Identity, capabilities, proficiency, priority, and optional `stage_role` of agents            | Repository      |
 | `.specdojo/exec-defaults.yaml` | Difficulty routing, startup commands per provider, rate limit policy, and concurrency limits  | System          |
 
-Normally, `sch-strategy` states in a phase “what capabilities are needed”, and an agent is selected automatically from the candidates in `.specdojo/agent-members.yaml`. Only in a phase for which you plan the usage quota of a provider, you can designate an individual agent with `agent`.
+Normally, `sch-strategy` states in a phase “what capabilities are needed”, and an agent is selected automatically from the candidates in `.specdojo/agent-members.yaml`. You may designate an individual agent with `agent` only in a phase for which you plan the usage quota of a provider.
 
 ## 2. Execution requirements of a phase
 
@@ -85,7 +85,7 @@ phase_sets:
 | `approach`       | Optional | `draft` / `fully-guided` / `condense` / `recipe-guided` / `freeform` / `bootstrap` / `catalog-planning` / `strategy-planning` / `retrofit` / `cross-deliverable-dedup` / `rulebook-maintenance` / `recipe-maintenance` / `sample-maintenance` / `template-maintenance` / `finalize` / `bootstrap-finalize`. `*-authoring` cannot be used |
 | `capabilities`   | Optional | List of necessary tools. Omit it when no tools are needed                                                                                                                                                                                                                                                                                |
 | `proficiency`    | Optional | Necessary level of quality. `low` / `normal` / `high` / `expert` / `frontier`. When omitted, the levels other than `frontier` are candidates                                                                                                                                                                                             |
-| `agent`          | Optional | Nicknames of the `executor` (required) and `reporter` (optional). Takes priority next to the stage override of the CLI                                                                                                                                                                                                                   |
+| `agent`          | Optional | Nicknames of the `executor` (required) and `reporter` (optional). Takes priority immediately after the CLI stage override                                                                                                                                                                                                                |
 | `agent_pipeline` | Optional | The two stages, executor and reporter, and the `capabilities` / `proficiency` of each stage. When omitted, the conventional single-agent flow                                                                                                                                                                                            |
 
 See the [[specdojo:approach-reference|approach Reference]] for the meaning of each value of `approach` and the policy for referring to the rulebook / recipe / sample / template.
@@ -98,7 +98,7 @@ The order of resolution is `--executor-by` / `--reporter-by`, then `agent` of th
 
 ## 3. Defining agents
 
-For a member in `.specdojo/agent-members.yaml`, define `type: agent` and `provider`, `capabilities`, `proficiency`, and `priority`. For an entity that represents a specific model, you can also define `model` and, when the provider supports it, `effort`. Normally, the startup command is not written in the member; it is resolved by expanding `providers.<provider>.command_template` in `.specdojo/exec-defaults.yaml` with the member attributes (`{nickname}`, `{model}`, `{mode}`, `{proficiency}`, and the variables of `command_params`). Use `command` of a member only as an override for special setups that cannot be expressed with the template.
+For a member in `.specdojo/agent-members.yaml`, define `type: agent` and `provider`, `capabilities`, `proficiency`, and `priority`. For an entity that represents a specific agent model, you can also define `model` and, when the provider supports it, `effort`. Normally, the startup command is not written in the member; it is resolved by expanding `providers.<provider>.command_template` in `.specdojo/exec-defaults.yaml` with the member attributes (`{nickname}`, `{model}`, `{mode}`, `{proficiency}`, and the variables of `command_params`). Use `command` of a member only as an override for special setups that cannot be expressed with the template.
 
 ```yaml
 members:
@@ -166,7 +166,7 @@ For the rate limit of an agent designated by name in the phase or with `--execut
 
 ## 4. Execution flow
 
-`exec-run.lock` of each project makes the whole run of manual execution, routines, and CI exclusive, and `--parallel` within the same run works inside this lock. The exception is a run that joins a register worktree execution with `exec run --register ... --worktree --join` (see “Joining a running register worktree execution later” in the [[specdojo:exec-operation-guide|exec Operation Guide]]).
+Each project’s `exec-run.lock` prevents runs started manually, by routines, or by CI from overlapping for the duration of the run. `--parallel` operates within this lock, inside a single run. The exception is a run that joins a register worktree execution with `exec run --register ... --worktree --join` (see “Joining a running register worktree execution later” in the [[specdojo:exec-operation-guide|exec Operation Guide]]).
 
 The default of the manual CLI when busy is `--if-busy fail`. Specify `wait` or `skip` explicitly as needed. A routine always passes `--if-busy skip` so as not to occupy a cron worker by waiting, and leaves the retry to the next cron tick.
 
@@ -608,7 +608,7 @@ watch:
     timeout_seconds: 300
 ```
 
-`max_per_night` is 1 to 100 (3 by default), and `timeout_seconds` is 1 to 3600 seconds (300 by default). One night is from noon to the next noon in the time zone of the dates of the register, and the count is not reset by the change of date in the middle of the night. Failures, timeouts, and interruptions also count as one. For the same stop key, no request is made again even on the next night, but only when the first watch was interrupted, it diagnoses again once within the limit. The repeated diagnosis also counts toward the limit of the night in which it was started. A stop whose time or state has changed is a separate case. For the behavior and records of the diagnosis, see “Proposed diagnosis of stops that need a decision” in the [[specdojo:exec-watch-guide|Execution Watch Guide]].
+`max_per_night` is 1 to 100 (3 by default), and `timeout_seconds` is 1 to 3600 seconds (300 by default). One night is from noon to the next noon in the time zone of the dates of the register, and the count is not reset by the change of date in the middle of the night. Failures, timeouts, and interruptions also count as one. No further diagnosis is requested for the same stop key, even on the next night. Only if the first watch was interrupted may one additional diagnosis run within the limit. The repeated diagnosis also counts toward the limit of the night in which it was started. A stop whose time or state has changed is a separate case. For the behavior and records of the diagnosis, see “Proposed diagnosis of stops that need a decision” in the [[specdojo:exec-watch-guide|Execution Watch Guide]].
 
 Before enabling it, prepare read-only permissions with the startup command of the member dedicated to diagnosis and the provider settings. `mode: review` and the prompt alone do not limit the write permissions of the OS. Do not let it inherit the write permissions of general executors and reporters, and prohibit writes and state changes by shell, editing tools, and MCP. The agent reads the playbook and the record of the stop passed on standard input, and returns a proposal to standard output. The watch writes to the morning report on its behalf, so the agent does not need permission to write files. A human checks and applies the protected settings.
 
@@ -732,7 +732,7 @@ The output of the executor is not passed to the reporter as is; it is organized 
 
 #### 6.3.1. Information passed to the reporter
 
-- Only the plan, the content of `evidence.json`, and the output JSON Schema are passed to the reporter. The body of logs and raw diffs are not passed. The judgment of the runner is passed in `runner_context`, which is only for the reporter. `runner_managed_attempt_changes` is the paths and states of the runner-managed records that actually changed during the attempt of the executor; the reporter does not ask for confirmation merely because the final message of the executor mentioned such a change and it is not in `changed_files`. `mechanically_not_applicable` is the validations that the runner established as not applicable; the reporter does not ask in the handoff for the same validation to be executed.
+- Only the plan, the content of `evidence.json`, and the output JSON Schema are passed to the reporter. The body of logs and raw diffs are not passed. The judgment of the runner is passed in `runner_context`, which is only for the reporter. `runner_managed_attempt_changes` contains the paths and states of the runner-managed records that actually changed during the attempt of the executor; the reporter does not ask for confirmation merely because the final message of the executor mentioned such a change and it is not in `changed_files`. `mechanically_not_applicable` lists the validations that the runner established as not applicable; the reporter does not ask in the handoff for the same validation to be executed.
 - Logs appear only as references (path, number of bytes, and whether truncated) in `log_refs` of `evidence.json`. It is humans who read the body of logs.
 
 #### 6.3.2. Saving logs and masking confidential values
@@ -746,7 +746,7 @@ The output of the executor is not passed to the reporter as is; it is organized 
 
 #### 6.3.3. Report of the executor
 
-- When the executor returns a structured final report, it outputs JSON (`final_message`, `validations`, and the omissible `completion_status` and `handoff`) in the `<specdojo_executor_evidence>` tag on standard output. `validations[].status` is one of `passed` / `failed` / `not_run` / `not_applicable` / `requires_human`. Use `not_applicable` when the repository does not meet the conditions of application of the check, and always record the reason in `reason`. Use `requires_human` only for a check that cannot be executed from the sandbox of the agent, such as starting an actual agent CLI, an operation that consumes a usage quota or incurs charges, or an operation that needs credentials or is on the host side. Do not use it for a validation that could be executed but was omitted; record that as `not_run`. When there is no tag, the rest of standard output is treated as the final message.
+- When the executor returns a structured final report, it outputs JSON (`final_message`, `validations`, and the optional `completion_status` and `handoff`) in the `<specdojo_executor_evidence>` tag on standard output. `validations[].status` is one of `passed` / `failed` / `not_run` / `not_applicable` / `requires_human`. Use `not_applicable` when the repository does not meet the conditions of application of the check, and always record the reason in `reason`. Use `requires_human` only for a check that cannot be executed from the sandbox of the agent, such as starting an actual agent CLI, an operation that consumes a usage quota or incurs charges, or an operation that needs credentials or is on the host side. Do not use it for a validation that could be executed but was omitted; record that as `not_run`. When there is no tag, the rest of standard output is treated as the final message.
 
 #### 6.3.4. Judging validation results
 
@@ -792,13 +792,13 @@ A composite command is a script that only connects npm scripts with `&&`, such a
 
 #### 6.3.5. Conditions for stopping as incomplete
 
-When the executor could not finish the work of the plan, it sets the omissible field `completion_status` (`complete` / `incomplete`) to `incomplete`, and writes the reason in `final_message` and the remaining work in `handoff`. An existing report without the field is treated as `complete`, and a value that does not match these two values is saved as `incomplete`, on the safe side.
+When the executor could not finish the work of the plan, it sets the optional field `completion_status` (`complete` / `incomplete`) to `incomplete`, and writes the reason in `final_message` and the remaining work in `handoff`. An existing report without the field is treated as `complete`, and a value that does not match these two values is saved as `incomplete`, on the safe side.
 
 Regardless of exit code 0 or the success of parent validation, the runner stops as incomplete a run that falls under any of the following.
 
 - Declaration of incompleteness: `completion_status` is `incomplete`. `block_reason` records the gist of `final_message` with masking and the character limit applied.
 - Missing items that the approach requires in the report: `condense_records`, which an edit of `condense` requires, is missing or its format is not correct. At present, this item is the only target. The reason and the operation to resume are left in `block_reason` and the result.
-- An edit without product changes: Although the item targets a product repository, the worktree of that product has neither uncommitted changes nor commits on the exec branch. It is regarded as a target when there is `<repo>:<path>` in `targets` of the plan or `target_path` / `targets` of the ticket, and when the body of a plan without an approach refers to `<repo>:<path>`. `block_reason` starts with `no product changes in <repo>`, and it also appears in the summary of the runner and in `warnings (no product changes):` at the end of `exec status`.
+- An edit without product changes: Although the item targets a product repository, the worktree of that product has neither uncommitted changes nor commits on the exec branch. A product repository is regarded as a target when `<repo>:<path>` appears in `targets` of the plan or `target_path` / `targets` of the ticket, or when the body of a plan without an approach refers to `<repo>:<path>`. `block_reason` starts with `no product changes in <repo>`, and it also appears in the summary of the runner and in `warnings (no product changes):` at the end of `exec status`.
 - An edit with a refusal by tool permissions: The output of the executor (excluding the inside of the report tag) contains `deny` of a permission rule of opencode, `Permission to use ... has been denied` of Claude Code, or the like. `Permission denied` of the shell is not a target.
 - An edit that did nothing: No file was changed in this attempt, and `final_message` is also empty. `block_reason` starts with `executor produced no changes and no output`, and includes the line if there is a known stderr with which the provider shows that “there is no output” (such as `no output produced` of agy). When it was reported in `final_message` that no change was needed, it proceeds to the reporter.
 
@@ -928,7 +928,7 @@ The steps for moving from one part to two parts are as follows. `.specdojo/` is 
 1. For each member, decide the name of the entity from the family of the model in use and the role (if `claude-expert-executor` is opus, `opus-executor`), change `nickname` to the name of the entity, and add `model` (the ID including the version). When using the same family from a provider other than the default, put the provider name in front, as in `copilot-opus-executor`.
 2. Add the conventional names to the top-level `aliases` as pairs of `nickname` and `alias_of` (the name of the entity). The names in Jobs, routines, `sch-strategy`, documents, and scripts may be left unchanged, because they are resolved as aliases.
 3. Remove `model` in `command_params.by_proficiency` and so on of `.specdojo/exec-defaults.yaml`, and make `model` of the member authoritative. Keep values other than the model, such as the reasoning effort of codex.
-4. For claude and opencode, place the definitions per role in `templates/<provider>/agents/` with `config scaffold --provider <name> --force` (if there are definitions you have modified, after checking the diff), and revise `command_template` to the form of `--agent {agent} --model {model}` and `command_params.by_mode`. Delete the definition files duplicated per model (such as `claude-expert-review-executor.md`) once they are no longer referred to from aliases.
+4. For claude and opencode, install the role definitions from `templates/<provider>/agents/` with `config scaffold --provider <name> --force` (if there are definitions you have modified, after checking the diff), and revise `command_template` to the form of `--agent {agent} --model {model}` and `command_params.by_mode`. Delete the definition files duplicated per model (such as `claude-expert-review-executor.md`) once they are no longer referred to from aliases.
 5. With `npx specdojo exec run --register <id> --executor-by <alias> --reporter-by <alias> --dry-run` or the like, confirm that the entity is chosen from the alias and that the value of `--model` goes into the startup command, and then commit the changes. The name of the entity is recorded as the actor of events and results.
 
 ### 7.3. Commands permitted to the edit executor of claude
@@ -964,7 +964,7 @@ providers:
 
 ## 8. Agent permissions and measures against prompt injection
 
-The plan of exec is generated from done_criteria and the body of deliverables, and agents run unattended. Permissions are designed on the premise of the risk that instructions embedded in deliverables or documents under review (prompt injection) cause an agent to rewrite files outside the task or take information out.
+The plan of exec is generated from `done_criteria` and the body of deliverables, and agents run unattended. Permissions are designed on the premise of the risk that instructions embedded in deliverables or documents under review (prompt injection) cause an agent to rewrite files outside the task or take information out.
 
 ### 8.1. Common structural measures
 
@@ -1001,7 +1001,7 @@ For **opencode**, `permission` in the frontmatter of the agent definitions (`.op
 
 `bash` is made an allowlist based on deny in order to block arbitrary commands including `git add` / `git commit`, for which a denylist (listing `git push` and so on) is not sufficient. The executor and review executor explicitly deny `git push` and all of `gh` at the end too, so that future additions to the allowlist do not open them unintentionally. For the interactive orchestrator, permissions can be separated per agent definition, so it allows `edit` on the whole repository, and allows only reading of PRs, workflow runs, releases, and so on. `gh api` and write subcommands are explicitly denied, and everything else is refused by the deny at the beginning.
 
-A project-local rule of Codex is common to the roles, and only the orchestrator of the same repository cannot be made an exception. Codex keeps the complete refusal of `gh` for all agents. Claude and OpenCode can have settings only for the orchestrator, so they permit it only reading, and pipeline executors and reporters refuse all of `gh`.
+Codex project-local rules apply to all roles, so the orchestrator in the same repository cannot be exempted on its own. Codex keeps the complete refusal of `gh` for all agents. Claude and OpenCode can have settings only for the orchestrator, so they permit only read operations for that role, and pipeline executors and reporters refuse all of `gh`.
 
 **copilot** (GitHub Copilot CLI) controls permissions with flags of the command. deny always takes priority over allow, and can override even `--allow-all-tools`. In `.specdojo/agent-members.yaml`, define the copilot members with `disabled: true`, and define the startup command in `providers.copilot.command_template`. Keep the following setup when enabling them too.
 
@@ -1058,7 +1058,7 @@ providers:
 - This allowlist takes effect only on commits made by the specdojo CLI, so **not permitting `git commit` to the agent itself** is a premise common to all providers. If an agent commits directly on the exec branch, the commit reaches the merge without going through the allowlist. claude does not include `git add` / `git commit` in the allow of its settings (in `-p` execution, unpermitted tools are refused automatically); for codex, the sandbox blocks the write because the shared `.git` is outside the worktree; opencode blocks it with the allowlist of `bash`.
 - It is the main measure for providers that do not constrain the inside of the worktree per path (codex / copilot), and at the same time functions for claude / opencode as defense in depth independent of the provider settings. It is an implementation on the specdojo CLI side that does not depend on the provider.
 
-### 8.4. Guard against changes to settings executed by the parent runner and to the Git state
+### 8.4. Guard against changes to settings used by the parent runner and to the Git state
 
 The commit allowlist alone cannot protect the exclusion list method derived from register, or the path by which the parent runner starts validation before the commit. Therefore, with the fixed definitions in `src/exec/agent-protected-config.ts` (`PROTECTED_DIRECTORY_PREFIXES` and so on are the authoritative source), the following paths are prohibited from being written, in common for all providers.
 
@@ -1114,7 +1114,7 @@ Keep the pattern of the revalidation identical to `nickname` in `pm-members.sche
 
 ## 9. Steps for making changes
 
-When adding a new work requirement, first add `capabilities` / `proficiency` to the phase in `sch-strategy-<track>.yaml`. Only when no agent with the necessary capabilities exists in `.specdojo/agent-members.yaml`, a human or an orchestrator that can change protected settings adds one.
+When adding a new work requirement, first add `capabilities` / `proficiency` to the phase in `sch-strategy-<track>.yaml`. A human or an orchestrator authorized to change protected settings adds an agent only if `.specdojo/agent-members.yaml` has no agent with the necessary capabilities.
 
 Define differences in how to proceed, such as `approach: rulebook-maintenance`, directly in the phase too. Do not implicitly mix kata maintenance into normal deliverable work; state it explicitly as a necessary phase.
 

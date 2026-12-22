@@ -11,7 +11,7 @@ specdojo:
 
 # exec worktree Operation Guide
 
-This guide explains the split steps of isolated execution with `specdojo exec worktree` and their safety conditions. See the [[specdojo:schedule-operation-guide|Schedule Execution Operation Guide]] for automatic execution and normal manual execution, and the [[specdojo:branch-workflow-guide|Branch Workflow Guide]] for the overall branch flow of project `develop`, feature, and exec. The [[specdojo:git-branching-standard|Git Branching Standard]] is the authoritative source for the rules on branch names and the direction of integration.
+This guide explains how to perform isolated execution in separate steps with `specdojo exec worktree` and the safety conditions for those steps. See the [[specdojo:schedule-operation-guide|Schedule Execution Operation Guide]] for automatic execution and normal manual execution, and the [[specdojo:branch-workflow-guide|Branch Workflow Guide]] for the overall branch flow of project `develop`, feature, and exec. The [[specdojo:git-branching-standard|Git Branching Standard]] is the authoritative source for the rules on branch names and the direction of integration.
 
 **Audience**
 
@@ -77,7 +77,7 @@ specdojo exec complete \
   --by <actor>
 ```
 
-`worktree merge` uses the current branch as is as the integration destination, so before running it, confirm that the current branch is the following integration destination.
+`worktree merge` uses the current branch as the integration destination, so before running it, confirm that the current branch is the following integration destination.
 
 - When operating alone: `develop` of the target project
 - When operating with multiple people or multiple actors: a feature branch created from `develop` of the target project
@@ -273,7 +273,7 @@ The copies that `prepare` left in the working tree of the integration destinatio
 
 For staged changes that do not overlap the merge targets, the diff of the index is saved temporarily and restored after the merge. Partial staging and binaries are also kept, and files being worked on are not rewritten. Only the changes of the exec branch and the records of the runner go into the integration commit, and uncommitted results and criteria written by a separate grade remain in the working tree. The same rule applies to the integration destinations of multiple repositories. The staging is also restored when the merge fails. If it cannot be restored because of a conflict with an external Git operation, it shows the location of the diff file for recovery and stops.
 
-The merge and the dist update that follows are also awaited asynchronously, and the scheduler lock and the exclusion of task integration are held until they are completed. Waiting to obtain a lock does not stop the event loop either. The time taken by each process is recorded in the standard error of the runner as the JSON `worktree-operation-timing`. `operation` is `npm-ci`, `specdojo-build`, `yaml-pages-build`, `root-merge`, `product-merge`, or `build-if-stale`; `at` is the start time, `duration_ms` is the time taken, and `event_loop_delay_max_ms` is the longest stop during the wait.
+The runner also waits asynchronously for the merge and the subsequent dist update, holding the scheduler lock and maintaining exclusive access for task integration until both operations finish. Waiting to obtain a lock does not stop the event loop either. The time taken by each process is recorded in the standard error of the runner as the JSON `worktree-operation-timing`. `operation` is `npm-ci`, `specdojo-build`, `yaml-pages-build`, `root-merge`, `product-merge`, or `build-if-stale`; `at` is the start time, `duration_ms` is the time taken, and `event_loop_delay_max_ms` is the longest stop during the wait.
 
 #### 2.5.1. Manual merge
 
@@ -294,7 +294,7 @@ When `sync.enabled: true`, tickets and events, and exec events, are written to t
 When only the recording files of the item itself (ticket, events, plan, and result) conflicted in the integration of a register item, the recording files are resolved as follows and a merge commit is created. This is because, for an item that has gone through `waiting` multiple times, the recording files change in both the integration destination and the exec branch even after the synchronization merge at wait. As with a normal `git merge`, the commit after the resolution does not run the pre-commit hook.
 
 - Events (`events/pjr-<id>.yaml`) are resolved with the union of the events on both sides. Events with the same id are combined into one, lined up in order of time, and the chain of `previous_event_id` is relinked. Events appended at the integration destination during `waiting` (such as `register update`) also remain after the integration.
-- An event that does not change the state and exists only at the integration destination takes over the state just before it after the reordering. When the continuity of the state cannot be kept with the union, such as when there is a state transition only at the integration destination, it is resolved with the exec branch side as before, and that is output to the integration log.
+- After reordering, an event that does not change the state and exists only at the integration destination inherits the state immediately preceding it. When the continuity of the state cannot be kept with the union, such as when there is a state transition only at the integration destination, it is resolved with the exec branch side as before, and that is output to the integration log.
 - The ticket is based on the exec branch side, and `type` / `priority` / `owner` / `due` that were changed by events existing only at the integration destination are reconstructed from the events. When an event on the exec branch side changed the same field later, the exec branch side is kept. The title and description (body), the fields that accompany a state transition, and the registration date and time are not reconstructed, because the original values cannot be restored from the events.
 - The plan, result, and register (`pjr-index.md`) are resolved with the content of the exec branch side (the latest recording after the resumption).
 
