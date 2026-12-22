@@ -1,6 +1,8 @@
 import { readFileSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { sharedTranslator } from "./messages/index.js";
+import type { OutputLocale } from "./output-locale.js";
 
 // このモジュールは開発時は src/shared/、npm 配布時は dist/shared/ にある。
 // どちらの場合もモジュール位置から 2 階層上が SpecDojo package のルートになる。
@@ -122,8 +124,10 @@ export function openableSpecdojoPackagePath(
 // 例示は `docs/` で始まらないため対象外。
 const PACKAGE_REF = /(^|[^A-Za-z0-9._/:-])specdojo:(docs\/[^\s`)\]]+)/gmu;
 
+// i18n-exempt: agent・reporter へ渡す文面に足す見出し。
 const EMBEDDED_HEADING = "### 参照先の本文";
 
+// i18n-exempt: agent・reporter への指示の文。
 const EMBEDDED_LEAD =
   "作業ディレクトリの `node_modules/specdojo` に、実行中の SpecDojo と同じ中身のファイルが無いため、" +
   "文中の `specdojo:<path>` が指すファイルの本文を次に載せる。ファイルとして渡す必要がある場合" +
@@ -178,11 +182,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 // CLI が報告する版。`package.json` を唯一の出所とし、`npm version` の更新へ自動で追従する。
 // SPECDOJO_PACKAGE_ROOT は kata の参照先を差し替えるための変数であり、実行中の CLI 自身の
 // 版とは無関係なため、ここでは参照しない。
-export function specdojoPackageVersion(): string {
+export function specdojoPackageVersion(locale?: OutputLocale): string {
   const packageJsonPath = path.join(moduleRelativePackageRoot(), "package.json");
   const parsed: unknown = JSON.parse(readFileSync(packageJsonPath, "utf8"));
   if (isRecord(parsed) && typeof parsed.version === "string" && parsed.version !== "") {
     return parsed.version;
   }
-  throw new Error(`version を読み取れません: ${packageJsonPath}`);
+  throw new Error(sharedTranslator(locale)("package.unreadableVersion", { path: packageJsonPath }));
 }

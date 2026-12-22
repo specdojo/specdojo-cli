@@ -7,7 +7,9 @@ import { renderSpecdojoPackageRefs } from "./package-paths.js";
 import { planConventionsPath } from "./run-records.js";
 import { specdojoRootDir } from "./specdojo-config.js";
 
+// i18n-exempt: plan に残る、規約の写しを指す目印。CLI が読み戻すため、どの言語でも変えない。
 const legacyReferencePattern = /^\[共通規約 sha256:([a-f0-9]{64})\]\(([^\s)]+)\)$/;
+// i18n-exempt: 同じ目印の今の形。
 const referencePattern = /^`共通規約 sha256:([a-f0-9]{64})` `([^`\r\n]+)`$/;
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 
@@ -41,6 +43,7 @@ function conventionsReference(plan: string) {
   const text = plan.slice(start, end);
   const match = referencePattern.exec(text) ?? legacyReferencePattern.exec(text);
   if (!match) {
+    // i18n-exempt: 目印の読み取り。
     if (text.startsWith("[共通規約 sha256:") || text.startsWith("`共通規約 sha256:")) {
       throw new Error(
         "Invalid plan conventions reference: expected a SHA-256 hash and snapshot path",
@@ -86,6 +89,7 @@ export function storePlanConventions(
   } finally {
     unlinkSync(temporary);
   }
+  // i18n-exempt: `referencePattern` で読み戻す目印。
   return `\`共通規約 sha256:${hash}\` \`${ref}\``;
 }
 
@@ -164,6 +168,7 @@ export function rebasePlanConventions(plan: string, from: string, to: string): s
   const reference = conventionsReference(plan);
   if (!path || !reference?.legacy) return plan;
   const ref = referencePath(to, path);
+  // i18n-exempt: `legacyReferencePattern` で読み戻す目印。
   return (
     plan.slice(0, reference.start) +
     `[共通規約 sha256:${reference.hash}](${ref})` +

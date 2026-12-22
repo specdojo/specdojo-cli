@@ -15,6 +15,7 @@ import { runLefthookScaffold } from "./lefthook-scaffold.js";
 import { runSlidevScaffold, SLIDEV_KATA_PATTERNS } from "./slidev-scaffold.js";
 import {
   defaultWorktreeBase,
+  getOutputLocale,
   loadConfig,
   SPECDOJO_CONFIG_REFERENCE_URL,
   specdojoRootDir,
@@ -61,14 +62,16 @@ export function projectGitignoreLayout(project: SpecDojoProjectConfig): ProjectG
 }
 
 function writeGitignoreForConfig(config: SpecDojoConfig, dryRun: boolean): void {
+  const locale = getOutputLocale(config);
   const layouts = Object.keys(config.projects)
     .sort()
     .map((id) => projectGitignoreLayout(config.projects[id]));
   const result = ensureGitignore(specdojoRootDir(), gitignorePatternsForLayouts(layouts), {
     dryRun,
+    locale,
   });
   process.stdout.write(formatGitignoreReport(result, dryRun));
-  const attributes = ensureGitattributes(specdojoRootDir(), { dryRun });
+  const attributes = ensureGitattributes(specdojoRootDir(), { dryRun, locale });
   process.stdout.write(formatGitattributesReport(attributes, dryRun));
 }
 

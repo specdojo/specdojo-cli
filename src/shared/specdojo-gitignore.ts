@@ -1,5 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, posix } from "node:path";
+import { sharedTranslator } from "./messages/index.js";
+import type { OutputLocale } from "./output-locale.js";
 
 /**
  * Repository layout of one project, resolved from the config (base_path already applied).
@@ -23,8 +25,6 @@ export type EnsureGitignoreResult = GitignoreMergeResult & {
   created: boolean;
   written: boolean;
 };
-
-export const GITIGNORE_HEADER = "# 依存と specdojo の生成物（specdojo config init が追記）";
 
 export const NODE_MODULES_PATTERN = "node_modules/";
 
@@ -128,7 +128,11 @@ function isAlreadyPresent(present: Set<string>, pattern: string): boolean {
  * Append the missing patterns to existing .gitignore content. Existing lines are never removed
  * or reordered, and the file's line ending (LF / CRLF) is preserved.
  */
-export function mergeGitignore(existing: string, patterns: string[]): GitignoreMergeResult {
+export function mergeGitignore(
+  existing: string,
+  patterns: string[],
+  locale?: OutputLocale,
+): GitignoreMergeResult {
   const present = new Set(existing.split(/\r?\n/).map((line) => line.trim()));
   const added: string[] = [];
   const skipped: string[] = [];
@@ -145,7 +149,7 @@ export function mergeGitignore(existing: string, patterns: string[]): GitignoreM
   let content = existing;
   if (content.length > 0 && !content.endsWith("\n")) content += eol;
   if (content.length > 0) content += eol;
-  content += [GITIGNORE_HEADER, ...added].join(eol) + eol;
+  content += [`# ${sharedTranslator(locale)("gitignore.header")}`, ...added].join(eol) + eol;
   return { content, added, skipped };
 }
 
@@ -153,12 +157,12 @@ export function mergeGitignore(existing: string, patterns: string[]): GitignoreM
 export function ensureGitignore(
   repoRoot: string,
   patterns: string[],
-  options: { dryRun: boolean },
+  options: { dryRun: boolean; locale?: OutputLocale },
 ): EnsureGitignoreResult {
   const gitignorePath = join(repoRoot, ".gitignore");
   const created = !existsSync(gitignorePath);
   const existing = created ? "" : readFileSync(gitignorePath, "utf8");
-  const merged = mergeGitignore(existing, patterns);
+  const merged = mergeGitignore(existing, patterns, options.locale);
   const shouldWrite = !options.dryRun && merged.added.length > 0;
   if (shouldWrite) writeFileSync(gitignorePath, merged.content, "utf8");
   return { ...merged, gitignorePath, created, written: shouldWrite };

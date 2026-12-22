@@ -10,6 +10,8 @@ import { existsSync, lstatSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ensureFreshDistBuild } from "./dist-freshness.js";
+import { sharedTranslator } from "./messages/index.js";
+import { getOutputLocale, readConfigUnvalidated } from "./specdojo-config.js";
 
 function report(message: string): void {
   process.stderr.write(`[build-if-stale] ${message}\n`);
@@ -20,18 +22,24 @@ function isPrimaryWorktree(repoRoot: string): boolean {
   return existsSync(gitEntry) && lstatSync(gitEntry).isDirectory();
 }
 
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const locale = getOutputLocale(readConfigUnvalidated(repoRoot));
+
 function main(): void {
-  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
   if (!isPrimaryWorktree(repoRoot)) {
     // linked worktree は dist を持たず、agent は tsx で src を直接実行するため対象外。
     return;
   }
-  const result = ensureFreshDistBuild(repoRoot);
+  const result = ensureFreshDistBuild(repoRoot, undefined, locale);
   if (result.message) report(result.message);
 }
 
 try {
   main();
 } catch (error) {
-  report(`鮮度判定に失敗した: ${error instanceof Error ? error.message : String(error)}`);
+  report(
+    sharedTranslator(locale)("dist.checkFailed", {
+      error: error instanceof Error ? error.message : String(error),
+    }),
+  );
 }

@@ -83,6 +83,9 @@ async function init(completeBootstrap: boolean): Promise<Record<string, string>>
       .sort()
       .map((path) => read(join("controls", path)))
       .join("\n"),
+    git: [".gitignore", ".gitattributes"]
+      .map((path) => readFileSync(join(repo, path), "utf8"))
+      .join("\n"),
   };
 }
 
@@ -102,9 +105,10 @@ describe("init language", () => {
   it("leaves no Japanese in English except the names taken from the catalog templates", async () => {
     writeConfig("en");
 
-    const { screen, members, catalog, register } = await init(true);
+    const { screen, members, catalog, register, git } = await init(true);
 
     expect(japaneseLines(screen)).toEqual([]);
+    expect(japaneseLines(git)).toEqual([]);
     expect(japaneseLines(members)).toEqual([]);
     expect(register).not.toBe("");
     expect(japaneseLines(register)).toEqual([]);

@@ -1,0 +1,12 @@
+block: specdojo: 中断: dist ビルドが古い: src が dist より新しい (src: src/a.ts, dist: dist/a.js)。`npm run build` を実行してから再試行してください（この検査を無効化する場合は SPECDOJO_SKIP_DIST_FRESHNESS_CHECK=1）。
+warn: specdojo: 警告: dist ビルドが古い: src が dist より新しい (src: src/a.ts, dist: dist/a.js)。`npm run build` を実行して dist を更新してください（この検査を無効化する場合は SPECDOJO_SKIP_DIST_FRESHNESS_CHECK=1）。
+block: specdojo: 中断: dist ビルドが古い: 直前の統合後ビルドが失敗した。`npm run build` を実行してから再試行してください（この検査を無効化する場合は SPECDOJO_SKIP_DIST_FRESHNESS_CHECK=1）。
+warn: specdojo: 警告: dist ビルドが古い: 直前の統合後ビルドが失敗した。`npm run build` を実行して dist を更新してください（この検査を無効化する場合は SPECDOJO_SKIP_DIST_FRESHNESS_CHECK=1）。
+block: specdojo: 中断: dist ビルドが古い: dist/ が存在しない。`npm run build` を実行してから再試行してください（この検査を無効化する場合は SPECDOJO_SKIP_DIST_FRESHNESS_CHECK=1）。
+warn: specdojo: 警告: dist ビルドが古い: dist/ が存在しない。`npm run build` を実行して dist を更新してください（この検査を無効化する場合は SPECDOJO_SKIP_DIST_FRESHNESS_CHECK=1）。
+dist ビルドが古いが、typescript が未インストールのため再ビルドをスキップした（npm install を実行する）
+dist/ が存在しないため dist を再ビルドした
+src が dist より新しい (src: src/a.ts)ため dist を再ビルドした
+再ビルドが失敗した（終了コード 2）。npm run build を手動で実行する
+再ビルドが失敗した（終了コード unknown）。npm run build を手動で実行する
+再ビルドを起動できなかった: ENOENT

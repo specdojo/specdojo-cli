@@ -171,7 +171,7 @@ CLI が作る文と文書の言語は、設定の `output_locale`（既定は `j
 2. `messages/ja.ts` に日本語の文を移し、`messages/en.ts` に訳を書きます。`en.ts` に `as const satisfies TranslatedMessages<typeof ja>` を付け、`index.ts` で `createTranslator` に渡します。
 3. 言語は、コマンドの入口で `getOutputLocale(config)` から 1 回だけ取り、引数で渡します。表示の関数の中で設定を読みません。
 4. 日本語の期待値が変わらないことと、英語の出力に日本語が残らないことをテストで確かめます。
-5. `tools/check-japanese-literals.mjs` の `MIGRATED_PATHS` に移し終えたパスを足します。以後、そのパスに日本語の文字列が戻ると `npm run test:unit` が落ちます。残りの件数は `node tools/check-japanese-literals.mjs` で見られます。
+5. `node tools/check-japanese-literals.mjs` で、表の外に日本語の文字列が残っていないことを確かめます。`src/` 全体が対象で、残っていると `npm run test:unit` が落ちます。
 
 鍵と文の書き方:
 
