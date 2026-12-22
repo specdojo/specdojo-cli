@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # devcontainer 内に残った VS Code Server の残骸プロセスを一覧・停止する。
 #
-# 既定では旧 server と既知の拡張ホスト・file watcher だけを停止する。
-# ptyHost とその子孫、拡張の CLI・不明なプロセスは表示だけにする。
+# 既定では旧 server・既知のホストと、親を失った VS Code 系プロセスを整理する。
+# 実行中のターミナルを持つ旧 server、ptyHost とその子孫、agent CLI は保護する。
+# 親を失った言語サーバーなどは停止する。
 # 接続中のツリーと、接続状態を調べられない場合は停止を見送る。
 #
 # 使い方:
@@ -12,6 +13,8 @@
 #   kill-stale-vscode.sh --list               vscode-server 系の全体を表示する
 # --include-terminals は --dry-run と併用できる。
 set -euo pipefail
+
+agent_names=(claude codex agy copilot opencode)
 
 mode="kill"
 include_terminals=false
@@ -33,7 +36,7 @@ for arg in "$@"; do
 done
 
 # pid ppid etimes rss args を 1 行ずつ読み込む
-snapshot="$(ps -u "$(id -u)" -o pid=,ppid=,etimes=,rss=,args= --no-headers)"
+snapshot="$(ps -ww -u "$(id -u)" -o pid=,ppid=,etimes=,rss=,args= --no-headers)"
 
 is_vscode() {
   case "$1" in
@@ -46,7 +49,7 @@ print_row() {
   # $1=pid $2=ppid $3=etimes $4=rss(kB) $5=args
   local args
   args="$(printf '%s' "$5" | sed -E 's#/vscode/vscode-server/bin/linux-[a-z0-9]+/[0-9a-f]{40}[^/]*/#VS/#g; s#/home/node/\.vscode-server/#~VS/#g')"
-  printf '%7s %7s %6dm %6dMB  %s\n' "$1" "$2" "$(($3 / 60))" "$(($4 / 1024))" "${args:0:110}"
+  printf '%7s %7s %6dm %6dMB  %s\n' "$1" "$2" "$(($3 / 60))" "$(($4 / 1024))" "$args"
 }
 
 if [ "$mode" = "list" ]; then
@@ -81,9 +84,11 @@ done <<<"$snapshot"
 declare -A targets=()
 # 3. 根の子孫を集める
 declare -A children=()
+declare -A commands=()
 while read -r pid ppid etimes rss args; do
   [ -z "${pid:-}" ] && continue
   children["$ppid"]+="$pid "
+  commands["$pid"]="$args"
 done <<<"$snapshot"
 
 collect_descendants() {
@@ -94,19 +99,60 @@ collect_descendants() {
     collect_descendants "$child"
   done
 }
-# Never stop a ptyHost: closing its PTYs can signal the shell even if we do
-# not send that shell a signal ourselves. Protect extension CLIs and their trees too.
+# Match the executable (or node entrypoint), not arbitrary path arguments.
+command_name() {
+  local -a words
+  read -r -a words <<<"$1"
+  local name="${words[0]##*/}" word skip=false
+  if [ "$name" = node ] || [ "$name" = nodejs ]; then
+    name=""
+    for word in "${words[@]:1}"; do
+      if "$skip"; then skip=false; continue; fi
+      case "$word" in
+      -r|--require|--import|--loader) skip=true; continue ;;
+      -e|--eval|-p|--print) break ;;
+      --) continue ;;
+      -*) continue ;;
+      esac
+      name="${word##*/}"
+      name="${name%.js}"
+      name="${name%.cjs}"
+      name="${name%.mjs}"
+      break
+    done
+  fi
+  printf '%s' "$name"
+}
+
+is_agent() {
+  local name agent
+  name="$(command_name "$1")"
+  for agent in "${agent_names[@]}"; do
+    [ "$name" = "$agent" ] && return 0
+  done
+  return 1
+}
+
+# Closing a ptyHost can signal its shells, so protect the host too.
 declare -A protected=()
+declare -A busy_ptys=()
 while read -r pid ppid etimes rss args; do
   [ -z "${pid:-}" ] && continue
-  case "$args" in
-  *--type=ptyHost* | */extensions/*)
+  if [[ "$args" == *--type=ptyHost* ]] || is_agent "$args"; then
     targets=()
     targets["$pid"]="protected"
     collect_descendants "$pid"
     for target in "${!targets[@]}"; do protected["$target"]=1; done
-    ;;
-  esac
+  fi
+  if [[ "$args" == *--type=ptyHost* ]]; then
+    for shell in ${children[$pid]:-}; do
+      for job in ${children[$shell]:-}; do
+        if [ "$(command_name "${commands[$job]}")" != tmux ]; then
+          busy_ptys["$pid"]=1
+        fi
+      done
+    done
+  fi
 done <<<"$snapshot"
 
 is_server_process() {
@@ -121,6 +167,7 @@ is_server_process() {
 # Keep old servers with established client connections, including connections owned by descendants.
 # If socket inspection is unavailable, leave old servers alone.
 declare -A approved=()
+declare -A orphan_targets=()
 sockets=""
 can_check_sockets=false
 if command -v ss >/dev/null 2>&1 && sockets="$(ss -Hntp state established 2>/dev/null)" && unix_sockets="$(ss -Hxnp state established 2>/dev/null)"; then
@@ -153,8 +200,16 @@ while read -r pid ppid etimes rss args; do
     fi
   done
   if ! "$active"; then
+    if ! "$include_terminals" && [ -n "${server_commit[$pid]:-}" ]; then
+      for target in "${!targets[@]}"; do
+        if [ -n "${busy_ptys[$target]:-}" ]; then protected["$pid"]=1; fi
+      done
+    fi
+    orphan=false
+    [ "${targets[$pid]}" = orphan ] && orphan=true
     for target in "${!targets[@]}"; do
       approved["$target"]="${targets[$target]}"
+      if "$orphan"; then orphan_targets["$target"]=1; fi
     done
   fi
 done <<<"$snapshot"
@@ -163,7 +218,7 @@ declare -A display_only=()
 while read -r pid ppid etimes rss args; do
   [ -z "${pid:-}" ] && continue
   [ -n "${approved[$pid]:-}" ] || continue
-  if "$include_terminals" || { [ -z "${protected[$pid]:-}" ] && is_server_process "$args"; }; then
+  if "$include_terminals" || { [ -z "${protected[$pid]:-}" ] && { is_server_process "$args" || [ -n "${orphan_targets[$pid]:-}" ]; }; }; then
     targets["$pid"]="${approved[$pid]}"
   else
     display_only["$pid"]="protected"
