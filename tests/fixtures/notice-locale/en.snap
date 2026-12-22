@@ -6,7 +6,7 @@ priority: medium
 input:
   - Filed from the specdojo 0.14.0 migration notice `notice:sample-move` (this marker keeps the same notice from being filed twice)
 sections:
-  Completion criteria: |
+  Done criteria: |
     - Commit the result.
     - `exec validate --project prj-0001` passes.
   Work items: |

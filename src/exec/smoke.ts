@@ -37,7 +37,7 @@ type SmokeOptions = {
   dryRun?: boolean;
 };
 
-// New tickets delimit the list explicitly. The legacy JSEY completion condition remains usable.
+// New tickets delimit the list explicitly. The legacy JSEY done criterion remains usable.
 export function appendSmokeTargets(
   content: string,
   targets: readonly string[],
@@ -293,7 +293,7 @@ export async function runExecSmoke(opts: SmokeOptions): Promise<void> {
       if (loadItemForUpdate(paths, id).item.status !== "review")
         throw new Error(`${id} did not reach review`);
       process.stdout.write(
-        `Smoke passed: ${id}; targets=${targets.join(",")}; actor=${actor}; start=${start.id}; review=${review.id}\nClose ${id} and the targets with register close after checking their completion conditions.\n`,
+        `Smoke passed: ${id}; targets=${targets.join(",")}; actor=${actor}; start=${start.id}; review=${review.id}\nClose ${id} and the targets with register close after checking their done criteria.\n`,
       );
     });
   } catch (error) {

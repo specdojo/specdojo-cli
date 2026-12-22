@@ -67,6 +67,7 @@ describe("notice language", () => {
     const output = renderAll("en");
 
     expect(output.split("\n").filter((line) => JAPANESE_RE.test(line))).toEqual([]);
+    expect(output).toContain("Done criteria: |");
     await expect(output).toMatchFileSnapshot(`${GOLDEN}/en.snap`);
   });
 });

@@ -51,7 +51,7 @@ Ask why the issue occurs and whether the cause is verified or inferred. Ask how 
 
 ### 4.3. Candidate approaches
 
-Ask whether candidates replace the same judgment or complement one another by addressing distinct causes; ask what each improves and sacrifices. If only one exists, ask “What would we do if we did not choose this?” Delegate detailed evaluation of complete alternatives to `prj-comparison-of-alternatives`, retaining only the question requiring comparison here.
+Ask whether candidates replace the same judgment or complement one another by addressing distinct causes; ask what each improves and sacrifices. If only one exists, ask “What would we do if we did not choose this?” Delegate detailed evaluation of complete alternatives to `prj-comparison-of-alternatives`, retaining only the open question requiring comparison here.
 
 ### 4.4. Adopted approach and rationale
 
@@ -63,7 +63,7 @@ Ask what is sacrificed or deferred, what failures could occur, and how to mitiga
 
 ### 4.6. Next decisions and tasks
 
-Ask what research, checks, or approvals are needed next, who owns them, what constitutes completion, and when the decision is needed. Look at deferred questions and hypothesis verification methods to avoid omissions.
+Ask what research, checks, or approvals are needed next, who owns them, what constitutes completion, and when the decision is needed. Look at deferred open questions and hypothesis verification methods to avoid omissions.
 
 ### 4.7. Review and change management
 

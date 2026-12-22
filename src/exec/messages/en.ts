@@ -31,7 +31,7 @@ export const en = {
   "progress.unknown.cause":
     "The difference from the plan cannot be judged because no start date is set.",
   "progress.unknown.action":
-    "Set the project start date and settle the conditions for judging progress.",
+    "Set the project start date and decide the conditions for judging progress.",
 
   "progress.overdue": "Overdue",
   "progress.overdue.overview":
@@ -102,7 +102,7 @@ export const en = {
   "progress.onTrack.next":
     "Keep checking completed dependencies so that the next candidate {taskId} does not wait.",
   "progress.onTrack.noNext":
-    "Keep checking the completion criteria of later dependencies so that Ready tasks do not run out.",
+    "Keep checking the done criteria of later dependencies so that Ready tasks do not run out.",
 
   "common.none": "None",
   "common.noReason": "no reason given",
@@ -184,7 +184,7 @@ export const en = {
 
   "result.rootNewFiles": "Files added at the repository root",
   "result.kataVerdictLimited":
-    "The runner limited the verdict to `{verdict}` because the additional completion criteria on the kata grades are not met.",
+    "The runner limited the verdict to `{verdict}` because the additional done criteria on the kata grades are not met.",
 
   "review.runnerDecision": "Runner decision: {reason}",
   "review.job.failed": "The review of the job run could not be completed: {reason}",

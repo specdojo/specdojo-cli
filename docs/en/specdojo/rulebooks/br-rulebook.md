@@ -48,14 +48,14 @@ Use the [[specdojo:document-metadata-standard|Document Metadata Standard]] and `
 
 All the following are required. Write “None” when no exceptions or unresolved matters apply. The declared template governs heading order, tables, and fields.
 
-| Content                          | Conditions                                                                                                                                       |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Overview                         | Decision purpose, users, business situation, premises, and exclusions are clear                                                                  |
-| Inputs                           | Every input's conceptual field, purpose, applicability, and missing-value handling are clear, including paths using derived views                |
-| Rules (decisions / calculations) | Order, conditions, results, and boundaries correspond; define priorities, ties, and missing values, with representative examples                 |
-| Outputs                          | Meaning, units or categories, and consumers are clear; distinguish “no applicable target” from inability to decide                               |
-| Exceptions / abnormal cases      | State the situation, whether judgment continues, whether a result exists, and who does what to recover                                           |
-| Notes / future issues            | State unresolved questions, downstream impact, interim handling, needed evidence, and the inputs, rules, and examples to update after a decision |
+| Content                          | Conditions                                                                                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Overview                         | Decision purpose, users, business situation, premises, and exclusions are clear                                                            |
+| Inputs                           | Every input's conceptual field, purpose, applicability, and missing-value handling are clear, including paths using derived views          |
+| Rules (decisions / calculations) | Order, conditions, results, and boundaries correspond; define priorities, ties, and missing values, with representative examples           |
+| Outputs                          | Meaning, units or categories, and consumers are clear; distinguish “no applicable target” from inability to decide                         |
+| Exceptions / abnormal cases      | State the situation, whether judgment continues, whether a result exists, and who does what to recover                                     |
+| Notes / future issues            | State open questions, downstream impact, interim handling, needed evidence, and the inputs, rules, and examples to update after a decision |
 
 ## 6. Writing guidance
 
@@ -97,10 +97,10 @@ Good: “Do not decide when the reorder point is absent. Re-evaluate after the s
 
 Separate what the current specification can decide from inputs, rules, and examples blocked by unresolved matters.
 
-Good: “`_UNDECIDED_`: whether to use seasonal reorder points. Apply the adoption decision and seasonal values to input applicability, shortage rules, and examples. Until then, seasonal implementation and acceptance conditions cannot be finalized.” Bad: “Consider later,” which omits the question, impact, and evidence needed.
+Good: “`_UNDECIDED_`: whether to use seasonal reorder points. Apply the adoption decision and seasonal values to input applicability, shortage rules, and examples. Until then, seasonal implementation and acceptance conditions cannot be finalized.” Bad: “Consider later,” which omits the open question, impact, and evidence needed.
 
 ## 7. Prohibited content
 
 - Do not introduce business process procedures, screen operations, physical tables, SQL, or implementation classes as BR decision rules.
 - Do not copy a rule across BR documents. Separate independent decisions and refer to document IDs.
-- Do not settle unknown defaults, missing-value priorities, or continuation after exceptions by guessing. Do not use unresolved matters as expected values in normal examples.
+- Do not decide unknown defaults, missing-value priorities, or continuation after exceptions by guessing. Do not use unresolved matters as expected values in normal examples.

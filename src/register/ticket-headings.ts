@@ -1,9 +1,10 @@
 // 個票の章を見出しで探すときの見出し名。日本語の個票と、英語の kata（docs/en の
 // pjr-todo-template など）から作った個票の両方を受ける。章番号（`1.`）は任意とする。
 // i18n-exempt: 個票の読み戻しに使う見出し。設定に関わらず両方の言語を受け、出力しない。
+// `Completion criteria` は 0.20.0 より前の英語の見出し。その見出しで作られた個票のために残す。
 export const TICKET_HEADING = {
   inputs: "(?:入力|Inputs?)",
-  completion: "(?:完了条件|Completion criteria)",
+  completion: "(?:完了条件|Done criteria|Completion criteria)",
   workItems: "(?:作業内容|Work items)",
 } as const;
 
@@ -13,7 +14,7 @@ export const TICKET_HEADING = {
 const TICKET_SECTION_NAMES: readonly (readonly string[])[] = [
   ["概要", "Overview"],
   ["入力", "Inputs", "Input"],
-  ["完了条件", "Completion criteria"],
+  ["完了条件", "Done criteria", "Completion criteria"],
   ["作業内容", "Work items"],
   ["決定内容", "Decision"],
   ["対応結果", "Results"],

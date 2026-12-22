@@ -19,7 +19,7 @@ export const en = {
 
   "ticket.input":
     "Filed from the specdojo {version} migration notice `{marker}` (this marker keeps the same notice from being filed twice)",
-  "ticket.completion": "Completion criteria",
+  "ticket.completion": "Done criteria",
   "ticket.workItems": "Work items",
   "ticket.workHeader": "| No  | Work | Owner | State | Notes |",
 } as const satisfies TranslatedMessages<typeof ja>;

@@ -58,8 +58,8 @@ The paths for having an agent execute tasks are register, which handles the star
 | Start                   | A human, or a routine (`job-register-sweep`)                                                                          | A human, or a routine (`job-exec-auto`)                                     | An external scheduler (cron / CI)                                        |
 | State tracking          | Transitions of register (in-progress / review / waiting)                                                              | exec events (claim / complete / block)                                      | Only the record of `last_run`                                            |
 | Isolation               | Chosen with `run.register_execution` or the CLI                                                                       | worktree (`--worktree` / `--auto`)                                          | - (delegated to the execution path)                                      |
-| Handling of the end     | A human checks and runs `register close` (a human also decides on an epic)                                            | `complete` event (settled by human finalize)                                | - (only the record of firing)                                            |
-| Typical use             | Issues and decisions, filing the epic of a track, catalog and strategy planning, unplanned response and investigation | Creation, review, and settling of a planned set of deliverables             | Regular execution such as a daily sweep or a night batch                 |
+| Handling of the end     | A human checks and runs `register close` (a human also decides on an epic)                                            | `complete` event (finalized by human finalize)                              | - (only the record of firing)                                            |
+| Typical use             | Issues and decisions, filing the epic of a track, catalog and strategy planning, unplanned response and investigation | Creation, review, and finalization of a planned set of deliverables         | Regular execution such as a daily sweep or a night batch                 |
 
 When in doubt, decide by the following.
 
@@ -75,7 +75,7 @@ See the [[specdojo:register-operation-guide|Register Operation Guide]] for opera
 
 Creating a weekly report or translating updated documents needs a new execution unit for each period or range of revisions, rather than re-executing the same completed Schedule task. Also, continuing to file the execution history of routine work in the register blurs its responsibility as a ledger of issues and decisions.
 
-For this reason, a Job is used as an origin of execution targets separate from Schedule/Register. A Job is a reusable work definition, and a job run is a one-time execution unit with its inputs settled; agent execution after plan generation shares the existing exec foundation. Use `exec run --job <job-id> --input key=value` for manual execution, and `action.kind: job` of a routine for scheduled starts. See [[sysd-job-execution|Job Execution Design]] for details.
+For this reason, a Job is used as an origin of execution targets separate from Schedule/Register. A Job is a reusable work definition, and a job run is a one-time execution unit with its inputs determined; agent execution after plan generation shares the existing exec foundation. Use `exec run --job <job-id> --input key=value` for manual execution, and `action.kind: job` of a routine for scheduled starts. See [[sysd-job-execution|Job Execution Design]] for details.
 
 ### 1.3. Choosing by use case
 
@@ -753,11 +753,11 @@ A `grade run` running on its own does not stop with an instruction for the whole
 
 ## 3. Executing human tasks
 
-A task with `execution: human` (such as finalize) does not start an agent. To force execution by an agent with `exec run` / `exec worktree agent`, specify the nickname of a registered agent explicitly in `--by`. A human uses the result as the entry point of the work, and performs the final check, correction, and settling.
+A task with `execution: human` (such as finalize) does not start an agent. To force execution by an agent with `exec run` / `exec worktree agent`, specify the nickname of a registered agent explicitly in `--by`. A human uses the result as the entry point of the work, and performs the final check, correction, and finalization.
 
-No plan is generated for a human task. When you claim the target task, `exec claim` scaffolds a result that has `execution: human`, `approach`, and `targets`. This result is the authoritative source for the work instructions and the confirmation record. See the [[specdojo:exec-human-finalize-recipe|Human Finalize Execution Recipe]] for the steps for settling, and the [[specdojo:exec-human-finalize-standard|Human Finalize Execution Standard]] for the common conventions.
+No plan is generated for a human task. When you claim the target task, `exec claim` scaffolds a result that has `execution: human`, `approach`, and `targets`. This result is the authoritative source for the work instructions and the confirmation record. See the [[specdojo:exec-human-finalize-recipe|Human Finalize Execution Recipe]] for the steps for finalizing, and the [[specdojo:exec-human-finalize-standard|Human Finalize Execution Standard]] for the common conventions.
 
-State the scope of the settling work explicitly with `approach`. `finalize` settles only the deliverable, and `bootstrap-finalize`, the counterpart of bootstrap, settles the deliverable and the kata (rulebook / recipe / sample / template) together. The confirmation checklist of done_criteria and the checklist of the targets to settle are written into the result that claim scaffolds. Leave the record of confirmation and promotion in the checklists of this result.
+State the scope of the finalization work explicitly with `approach`. `finalize` finalizes only the deliverable, and `bootstrap-finalize`, the counterpart of bootstrap, finalizes the deliverable and the kata (rulebook / recipe / sample / template) together. The confirmation checklist of done_criteria and the checklist of the targets to finalize are written into the result that claim scaffolds. Leave the record of confirmation and promotion in the checklists of this result.
 
 Regardless of who executes it, record state events in order to reflect it in the progress (Ready, phase gate, and CPM).
 
@@ -773,8 +773,8 @@ specdojo exec claim \
   --msg "finalize"
 
 # 3. A human performs the final check and correction following the result, and updates status in the deliverable frontmatter to ready
-#    Check the items of the confirmation checklist / targets to settle in the result,
-#    and enter the settling decision (leave any reason for sending back or corrections in the remarks)
+#    Check the items of the confirmation checklist / targets to finalize in the result,
+#    and enter the finalization decision (leave any reason for sending back or corrections in the remarks)
 
 # 4. Record the completion
 specdojo exec complete \
@@ -869,7 +869,7 @@ How to write the target document specified in `targets`, and how to choose the a
 - **Target (`targets`)**: Specify the document ID (doc id) of a deliverable defined in the deliverable catalog (DCT) (e.g. `prj-0001:cxd-specdojo`, `specdojo:exec-config-guide`). For a product deliverable, the canonical form of `local_id` (`<project-id>:<local_id>`) is also accepted. Even a deliverable whose document file has not been created yet is resolved in the catalog if it is defined there, and can be filed and executed. See “Validation of combinations and errors” for the conditions for targeting a deliverable not in the catalog.
 - **Approach (`approach`)**: Choose according to the purpose from the approaches that create or revise deliverables (such as `draft` (investigate the context and draft), `fully-guided` (polish an existing deliverable), `recipe-guided`, `freeform`, `bootstrap`, `retrofit`, and `cross-deliverable-dedup`).
 
-The edit plans of `draft`, `fully-guided`, and `recipe-guided` expand `evidence_refs` of the catalog into the “Implementation evidence and dependencies not yet created” section. The listed implementation is read-only, and is not included in the range where changes are permitted or in what is committed. Also when there are no `evidence_refs` or there is no catalog, that alone does not stop it. A `depends_on` document not yet created is shown in inline code with “not created”; proceed without guessing its content, leaving `_TODO_` / `_ASSUMPTION_` and the next action. See the [[specdojo:ryu-guide|Ryu (Approach) Guide]] for which basis to use when materials disagree.
+The edit plans of `draft`, `fully-guided`, and `recipe-guided` expand `evidence_refs` of the catalog into the “Implementation evidence and dependencies not yet created” section. The listed implementation is read-only, and is not included in the range where changes are permitted or in what is committed. Also when there are no `evidence_refs` or there is no catalog, that alone does not stop it. A `depends_on` document not yet created is shown in inline code with “not created”; proceed without guessing its content, leaving `_TODO_` / `_ASSUMPTION_` and the next action. See the [[specdojo:ryu-guide|Ryu Guide]] for which basis to use when materials disagree.
 
 #### 4.3.2. When targeting a kata
 
@@ -943,7 +943,7 @@ specdojo register close \
 
 ### 4.7. Creating step by step by passing context
 
-When creating a deliverable from scratch, or when investigation such as choosing a technology stack is involved, proceed step by step in separate tickets from creating the skeleton of the deliverable to filling in the context, drafting (`draft`), polishing (`fully-guided`), and settling by a human (`finalize`).
+When creating a deliverable from scratch, or when investigation such as choosing a technology stack is involved, proceed step by step in separate tickets from creating the skeleton of the deliverable to filling in the context, drafting (`draft`), polishing (`fully-guided`), and finalization by a human (`finalize`).
 
 #### 4.7.1. Five stages and division of roles
 
@@ -955,7 +955,7 @@ The flow of creating a deliverable divides the roles in the following five stage
 | 2. Fill in the context            | Human        | -              | Fill in `_CONTEXT_:` in the deliverable, or pass premises, constraints, and instructions entrusting an investigation with `Input` of the ticket (`--input`)                                                                               |
 | 3. Draft (draft)                  | agent        | `draft`        | Investigate, select, and draft the range entrusted in the context. Show the selected values as proposals, and record the sources and reasons for the selection in the result. Delete the reflected `_CONTEXT_:` and copy it to the result |
 | 4. Polish (refine)                | agent        | `fully-guided` | Polish the structure, terms, and consistency of the existing deliverable against the kata (rulebook / recipe / sample) (only for polishing). Do not make new investigations or add external information                                   |
-| 5. Settle (finalize)              | Human        | `finalize`     | Confirm `done_criteria` and that no unreflected context instructions (remaining `_CONTEXT_:`) exist, and promote the `status` of the deliverable to `ready`                                                                               |
+| 5. Finalize (finalize)            | Human        | `finalize`     | Confirm `done_criteria` and that no unreflected context instructions (remaining `_CONTEXT_:`) exist, and promote the `status` of the deliverable to `ready`                                                                               |
 
 #### 4.7.2. Splitting tickets and linking them with `depends_on`
 
@@ -1009,11 +1009,11 @@ specdojo register add \
   --depends-on <DRAFT-PJR-ID> \
   --owner DEV
 
-# 5. File the ticket for settling (finalize), and make it depend on the fully-guided ticket
+# 5. File the ticket for finalization (finalize), and make it depend on the fully-guided ticket
 specdojo register add \
   --project prj-0001 \
   --type todo \
-  --title "Settle the frontend TSD (finalize)" \
+  --title "Finalize the frontend TSD (finalize)" \
   --topic tsd-frontend-finalize \
   --difficulty easy \
   --approach finalize \
@@ -1030,7 +1030,7 @@ Execute the filed tickets following the order of `depends_on`.
    Run `exec run --register <DRAFT-PJR-ID> --worktree`. The agent reads `_CONTEXT_:` in the deliverable and `Input` of the ticket, investigates the technology stack, and drafts. The reflected `_CONTEXT_:` is deleted, and the original instruction and the reasons for the selection are recorded in the result of draft. After the execution is completed, check the content and run `register close`.
 2. **Executing the polishing (fully-guided)**:
    When draft is completed, run the subsequent `exec run --register <REFINE-PJR-ID> --worktree`. The agent polishes the draft created by draft to conform to the rulebook and recipe. In this stage, it does not make external investigations, and organizes the structure and descriptions of the existing draft. After the execution is completed, check the content and run `register close`.
-3. **Settling by a human (finalize)**:
+3. **Finalization by a human (finalize)**:
    A human checks the deliverable, confirming that it meets `done_criteria` and that no unreflected `_CONTEXT_:` remains. If there is no problem, promote `status` to `ready` and close the ticket.
 
 To execute them together at night or automatically, schedule them in one queue with `exec queue` and run them in order (“exec queue” in the [[specdojo:command-reference-exec|CLI Command Reference (exec)]]). When the preceding task succeeds and is integrated, the subsequent task is executed taking over its deliverable.

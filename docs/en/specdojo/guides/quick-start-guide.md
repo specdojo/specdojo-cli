@@ -23,7 +23,7 @@ Each step has the same structure:
 4. **Collapsed commands and configuration diffs**: CLI commands and configuration diffs folded into `<details>`
 
 > [!NOTE]
-> The orchestrator never settles project facts such as owners, due dates, or which option to adopt on its own. It always asks or proposes, and acts only after you explicitly approve.
+> The orchestrator never decides project facts such as owners, due dates, or which option to adopt on its own. It always asks or proposes, and acts only after you explicitly approve.
 >
 > This is the English translation of the Japanese Quick Start guide, which remains the source of truth. Links to other guides lead to the Japanese documentation until their English versions exist.
 
@@ -363,7 +363,7 @@ Using `../landing-page`, this section walks through three use cases beginners of
 #### Prerequisites
 
 - You want to add a frequently asked questions (FAQ) section at the bottom of the landing page to answer common user questions.
-- You want to set a goal and completion criteria and track the work.
+- You want to set a goal and done criteria and track the work.
 
 #### Conversation
 
@@ -385,21 +385,21 @@ Orchestrator: Understood. I'll file the todo with the following and commit it to
   - Title: "Add a frequently asked questions (FAQ) section"
   - topic: add-faq-section
   - Priority: medium, owner: owner, due: 2026-11-30, difficulty: medium
-  - Input: the FAQ questions and publishing policy are not settled yet; confirm with the user before implementing
+  - Input: the FAQ questions and publishing policy are not decided yet; confirm with the user before implementing
   May I file it?
 
 You: Yes, go ahead.
 
 Orchestrator: Created item PJR-FA01 (example) and committed it to the register.
   Please review the item file docs/ja/projects/prj-0001/controls/project-register/pjr-fa01-add-faq-section.md.
-  Writing the questions to publish, the accordion UI behavior, and the mobile checks in the item's "completion criteria" makes the later AI run go smoothly.
+  Writing the questions to publish, the accordion UI behavior, and the mobile checks in the item's "done criteria" makes the later AI run go smoothly.
 ```
 
 #### Results and where to check them
 
 - The item file `docs/ja/projects/prj-0001/controls/project-register/pjr-fa01-add-faq-section.md` is created.
 - The item is added to `docs/ja/projects/prj-0001/controls/project-register/generated/pjr-index.md` (the register list).
-- The item comes with sections for the overview, completion criteria, work, and results.
+- The item comes with sections for the overview, done criteria, work, and results.
 
 #### Collapsed commands and configuration diffs
 
@@ -613,7 +613,7 @@ Besides the types above, the register has the following types. Use them accordin
 
 | Type             | Main use                                                    | Status when finished          |
 | ---------------- | ----------------------------------------------------------- | ----------------------------- |
-| `todo`           | Work with defined completion criteria                       | `done`                        |
+| `todo`           | Work with defined done criteria                             | `done`                        |
 | `issue`          | A problem to investigate (symptom, cause, impact) and fix   | `done`                        |
 | `decision`       | A choice made by comparing options and recording the reason | `decided`                     |
 | `question`       | An open question or point to confirm                        | `decided`                     |
@@ -630,7 +630,7 @@ To protect your local working tree, SpecDojo runs tasks **in isolation** using G
 
 ### Prerequisites
 
-- The FAQ todo filed in 3.1 (`PJR-FA01`) has completion criteria in its item.
+- The FAQ todo filed in 3.1 (`PJR-FA01`) has done criteria in its item.
 - `.specdojo/exec-defaults.yaml` has agent routing, and the required agent CLIs and providers are available. Check the settings created during initialization before running.
 - The `develop` branch of the product repository `../landing-page` is ready for work.
 
@@ -652,7 +652,7 @@ You: Yes, please start.
 
 Orchestrator: The run has started.
   [1/4] Prepared the worktree and created feature/add-faq-section in the product repository.
-  [2/4] The executor worked to the approved completion criteria and recorded the results of the applicable checks.
+  [2/4] The executor worked to the approved done criteria and recorded the results of the applicable checks.
   [3/4] The reporter wrote the run results (evidence and result).
   [4/4] Integrated with the configured strategy and recorded the outcome in the run record.
   Item PJR-FA01 is now in review (waiting for a person to review it). Please check:
@@ -663,7 +663,7 @@ Orchestrator: The run has started.
 
 You: I checked the product commit and the local display. The FAQ works as expected. Please finish it.
 
-Orchestrator: I've confirmed the completion criteria are met. May I close PJR-FA01 as done and commit it to the register?
+Orchestrator: I've confirmed the done criteria are met. May I close PJR-FA01 as done and commit it to the register?
 
 You: Yes, please close it.
 
@@ -705,7 +705,7 @@ npx specdojo register close \
 
 ## 5. Advanced: from an epic to a schedule
 
-This path goes beyond managing individual todos and issues: you plan the landing page's specifications and design documents (requirements, screen design, operating procedures, and so on) as a whole, and create them step by step along their dependencies. The starting point is an epic. Both the deliverables catalog and the strategy are created as child todos of the epic, through the register flow. If you run `schedule strategy generate` without going through an epic, the scope and `approach_rules` are not settled, and it stops.
+This path goes beyond managing individual todos and issues: you plan the landing page's specifications and design documents (requirements, screen design, operating procedures, and so on) as a whole, and create them step by step along their dependencies. The starting point is an epic. Both the deliverables catalog and the strategy are created as child todos of the epic, through the register flow. If you run `schedule strategy generate` without going through an epic, the scope and `approach_rules` are not decided, and it stops.
 
 The flow is:
 
@@ -823,7 +823,7 @@ npx specdojo register add --type todo --title "Create the glossary catalog" \
   --topic glossary-catalog --from PJR-AB12 \
   --approach catalog-planning --target domain:glossary
 
-# Run it with an agent (the item's completion criteria are the baseline)
+# Run it with an agent (the item's done criteria are the baseline)
 npx specdojo exec run --register PJR-AB13
 
 # Close it after checking
@@ -844,13 +844,13 @@ npx specdojo register close --id PJR-AB13 --conclusion "Created and validated th
 ```chat
 You: I want to create a strategy for producing the catalog's deliverables.
 
-Orchestrator: I'll file `strategy-planning` (target track launch) as a child todo. During the run, it declares `scope.catalogs`, `include_kinds`, and `approach_rules` in `sch-strategy-launch.yaml`, settles the main owner, and then runs `schedule strategy generate`. Points to confirm:
+Orchestrator: I'll file `strategy-planning` (target track launch) as a child todo. During the run, it declares `scope.catalogs`, `include_kinds`, and `approach_rules` in `sch-strategy-launch.yaml`, decides the main owner, and then runs `schedule strategy generate`. Points to confirm:
   - Creation owner (default-owner): use the ROLE code BA?
   - Gate and milestone owners: also BA?
 
 You: BA for all the owner roles, please.
 
-Orchestrator: I'll file it with "pass --default-owner BA" written in the item's input for the main owner. Without it, the `schedule strategy generate` run by the agent cannot settle the main owner's role and stops.
+Orchestrator: I'll file it with "pass --default-owner BA" written in the item's input for the main owner. Without it, the `schedule strategy generate` run by the agent cannot determine the main owner's role and stops.
   Ran child todo PJR-AB14. Please review the contents of sch-strategy-launch.yaml (task IDs, deliverable paths, dependencies, owners).
 ```
 

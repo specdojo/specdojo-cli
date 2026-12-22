@@ -27,7 +27,7 @@ _TODO_: State the realized problem, occurrence date, and impact.
 
 ## 2. Inputs
 
-<!-- Record conversational premises, constraints, and delegated scope separately from completion or answer criteria. -->
+<!-- Record conversational premises, constraints, and delegated scope separately from done criteria or answer criteria. -->
 
 -
 
@@ -43,12 +43,12 @@ _TODO_: State the realized problem, occurrence date, and impact.
 
 ## 4. Response
 
-| Item                | Content |
-| ------------------- | ------- |
-| Cause               | _TODO_  |
-| Measures            | _TODO_  |
-| Dependencies        | _TODO_  |
-| Completion criteria | _TODO_  |
+| Item          | Content |
+| ------------- | ------- |
+| Cause         | _TODO_  |
+| Measures      | _TODO_  |
+| Dependencies  | _TODO_  |
+| Done criteria | _TODO_  |
 
 ## 5. Results
 

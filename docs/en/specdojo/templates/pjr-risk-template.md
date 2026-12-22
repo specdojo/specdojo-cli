@@ -27,7 +27,7 @@ _TODO_: State the uncertain future event and its causes.
 
 ## 2. Inputs
 
-<!-- Record conversational premises, constraints, and delegated scope separately from completion or answer criteria. -->
+<!-- Record conversational premises, constraints, and delegated scope separately from done criteria or answer criteria. -->
 
 -
 

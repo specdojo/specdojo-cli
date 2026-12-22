@@ -27,11 +27,11 @@ _TODO_: In one to three sentences, state the work and why it is needed.
 
 ## 2. Inputs
 
-<!-- Record conversational premises, constraints, and delegated scope separately from completion or answer criteria. -->
+<!-- Record conversational premises, constraints, and delegated scope separately from done criteria or answer criteria. -->
 
 -
 
-## 3. Completion criteria
+## 3. Done criteria
 
 - _TODO_: State concrete conditions for judging completion.
 

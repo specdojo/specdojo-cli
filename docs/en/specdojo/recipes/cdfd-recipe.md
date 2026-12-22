@@ -40,10 +40,10 @@ This recipe shows how to take over one process group from the CDFD overview and 
 2. For each area, trace from the first input to the final output, and split the processes where the business purpose or the completion condition changes.
 3. Return candidates that have no business outcome of their own, such as listing, searching, referring to a status, and validation, to the process they support.
 4. Extract the data stores that this group reads and writes from the CDFD overview.
-5. Identify the handovers between areas, then decide the division units of the diagrams, and draw the conceptual data flow as sequence diagrams. Make the processes the vertical lines, add the owner to the headings, and number the handovers with step numbers. If you draw before the processes are settled, the names in the diagrams and tables drift apart.
+5. Identify the handovers between areas, then decide the division units of the diagrams, and draw the conceptual data flow as sequence diagrams. Make the processes the vertical lines, add the owner to the headings, and number the handovers with step numbers. If you draw before the processes are decided, the names in the diagrams and tables drift apart.
 6. Organize the main inputs and outputs of each process.
 7. Extract the processes that change a status and write the references to STSD.
-8. Write the key exceptions and the delegation outside the group. Writing them after the normal flow is settled makes it easier to identify the stopping range and the position to resume from.
+8. Write the key exceptions and the delegation outside the group. Writing them after the normal flow is decided makes it easier to identify the stopping range and the position to resume from.
 9. Write the purpose and scope of application last. Writing them after the boundaries are decided keeps them from merely rephrasing the body.
 
 ## 4. Writing each section
@@ -69,11 +69,11 @@ Questions:
 
 Tips:
 
-- Asking “Once this output is ready, whose work comes next?” settles the end and what is out of scope at the same time.
+- Asking “Once this output is ready, whose work comes next?” determines the end and what is out of scope at the same time.
 - If you feel like writing the division of responsibilities between humans and AI agents, replace it with a reference to the CDFD overview or the project policy.
 - Names of project execution phases and temporary names easily slip in. Replace them with the business terms of the target product.
 
-### 4.3. プロセス領域
+### 4.3. Process areas
 
 Questions:
 
@@ -121,12 +121,12 @@ Tips:
 
 Questions:
 
-- Which does the exception change: whether an outcome is accepted, the settling of the authoritative source, the start of subsequent processes, or a human decision?
+- Which does the exception change: whether an outcome is accepted, the finalization of the authoritative source, the start of subsequent processes, or a human decision?
 - Can the owner at the delegation target start the next action with only the information handed over?
 
 Tips:
 
-- Rather than increasing the number of exceptions, settle on one reason why the process cannot end normally and one position to resume from.
+- Rather than increasing the number of exceptions, decide on one reason why the process cannot end normally and one position to resume from.
 - It is easy to write handovers between areas in the same group as delegation. Limit delegation to what is passed to other groups and cross-group use cases.
 - When there is no authoritative source for the status yet, ask “Is there any process that cannot start or cannot end until the status categories are decided?” If there is, place it in the unresolved matters.
 - Even when the STSD or the delegation target does not exist yet, show a stable document ID in backticks. Do not write the content of the status or the processing of other groups in its place.
@@ -137,7 +137,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 
 1. Trace backward from the final outputs of the group, and remove the processes that do not lead to any output.
 2. Stop the conditional and selectable processes one at a time; if a required output goes missing, review the requirement level or the start condition.
-3. For each key exception, trace the authoritative sources settled before detection and the subsequent processes to stop, and check that the position to resume from is settled as one.
+3. For each key exception, trace the authoritative sources finalized before detection and the subsequent processes to stop, and check that a single position to resume from is determined.
 4. Search the body for nouns that represent a status and conditions for transitions, and turn the places where the CDFD defines them back into references to STSD.
 
 ## 6. Good and bad examples
@@ -149,7 +149,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 | Data store         | Use “purchase record” with the same name and category as in the CDFD overview                                                                      | Rename it to “order DB” only in the diagram                                                    |
 | Diagram structure  | Make the processes the vertical lines, add the owner to the headings, and add step numbers to the handover labels, as in “1. Delivery information” | Line them up without owners, and leave the order unshown with unnumbered lines                 |
 | Status transitions | Show inspection as a process that changes the status, and refer to STSD for the definitions and transitions of the product status                  | Copy the transition table “not received → under inspection → available for sale” into the CDFD |
-| Key exceptions     | When the order record cannot be identified, do not settle the receiving record; resume from receiving after matching                               | If there is an error, respond appropriately                                                    |
+| Key exceptions     | When the order record cannot be identified, do not finalize the receiving record; resume from receiving after matching                             | If there is an error, respond appropriately                                                    |
 | Delegation         | Delegate the replenishment decision to `cdfd-inventory` and the cross-group order to `cdfd-uc-replenishment`                                       | Draw the steps of the replenishment decision of the inventory group in the purchasing CDFD     |
 
 ## 7. Viewpoints

@@ -28,13 +28,13 @@ specdojo:
 
 ## 2. Position in the documentation
 
-| Document or information                     | Responsibility                                                                                                                                                        |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sf-index`                                  | Overall structure, coverage, and function ID allocation; this rulebook's subject                                                                                      |
-| `sf-<term>`                                 | Individual inputs, outputs, processing requirements, constraints, and acceptance viewpoints; not overall coverage                                                     |
-| BPS                                         | Authoritative business triggers, steps, and decisions; the starting point for coverage and allocation                                                                 |
-| Interaction specifications (CLIS, UIS, IFX) | Command, screen, or external interface usage, inputs, outputs, syntax, and layout                                                                                     |
-| Deliverables catalog                        | Need for individual specifications, dependencies, and completion criteria; register before adding one. If none exists, the index row is authoritative for the summary |
+| Document or information                     | Responsibility                                                                                                                                                  |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sf-index`                                  | Overall structure, coverage, and function ID allocation; this rulebook's subject                                                                                |
+| `sf-<term>`                                 | Individual inputs, outputs, processing requirements, constraints, and acceptance viewpoints; not overall coverage                                               |
+| BPS                                         | Authoritative business triggers, steps, and decisions; the starting point for coverage and allocation                                                           |
+| Interaction specifications (CLIS, UIS, IFX) | Command, screen, or external interface usage, inputs, outputs, syntax, and layout                                                                               |
+| Deliverables catalog                        | Need for individual specifications, dependencies, and done criteria; register before adding one. If none exists, the index row is authoritative for the summary |
 
 Use the [[specdojo:sf-rulebook|System Function Specification Rulebook]] for individual functions. Inputs here are higher-level purpose and scope, business areas and BPS, interaction specifications, and the catalog. Allocate business work to functions first; use implementation, schemas, and references to check destinations and current constraints.
 
@@ -57,7 +57,7 @@ Follow the [[specdojo:document-metadata-standard|Document Metadata Standard]] an
 | 1. Purpose and scope      | Yes         | Relate decisions supported to higher-level purpose; state users' business problems, inclusions, exclusions, and who uses the index for which judgments |
 | 2. Function structure     | Yes         | Use the five recommended columns to show responsibilities; identify noncomputerized areas and reasons                                                  |
 | 3. System functions index | Yes         | Use one main table with the six standard columns                                                                                                       |
-| 4. Unresolved matters     | Conditional | For unverified mappings or missing references, state questions, affected function IDs and references, and interim handling                             |
+| 4. Unresolved matters     | Conditional | For unverified mappings or missing references, state open questions, affected function IDs and references, and interim handling                        |
 
 All business areas must be traceable through both structure and index. If rows lead to the structure and the structure to business areas, do not add a separate coverage table. Large indexes may have area subsections with identical columns.
 
@@ -98,11 +98,11 @@ Good: “`SF-EXEC-02` Deliverable assessment: a runner independent of the editor
 
 ### 6.4. Unresolved matters
 
-For each question, state affected function IDs and references, downstream design, implementation, and validation impacts, and interim handling. Identify provisional mappings and their evidence when upstream BPS or interaction specifications are absent. Distinguish confirmed coverage evidence (such as catalog dependencies) from unverified details.
+For each open question, state affected function IDs and references, downstream design, implementation, and validation impacts, and interim handling. Identify provisional mappings and their evidence when upstream BPS or interaction specifications are absent. Distinguish confirmed coverage evidence (such as catalog dependencies) from unverified details.
 
-Raise mismatches between that coverage evidence and the index scope as questions too. Trace change impact from function IDs to BPS and index, decomposition and component design, interactions and implementation, schemas, generation, operational procedures, and tests. Give reasons for any nonapplicable destinations.
+Raise mismatches between that coverage evidence and the index scope as open questions too. Trace change impact from function IDs to BPS and index, decomposition and component design, interactions and implementation, schemas, generation, operational procedures, and tests. Give reasons for any nonapplicable destinations.
 
-Good: “`SF-INV-01` stock-update responsibility is provisional because BPS is absent. The update owner is not agreed, so dependent design cannot be finalized.” Bad: “Check mappings later,” which identifies neither the question nor affected functions and design.
+Good: “`SF-INV-01` stock-update responsibility is provisional because BPS is absent. The update owner is not agreed, so dependent design cannot be finalized.” Bad: “Check mappings later,” which identifies neither the open question nor affected functions and design.
 
 ### 6.5. Acceptance and change impact
 
@@ -113,7 +113,7 @@ When BPS, interactions, or individual specifications are created or revised, or 
 | Business coverage and purpose | Compare higher-level purpose and business areas with structure and row BPS        | Scope serves the purpose; every area has a function or exclusion reason; summaries agree with BPS responsibilities |
 | Function boundaries           | Compare all IDs, area abbreviations, and responsibility notes                     | IDs are unique and match areas; overlaps and external/human boundaries can inform design                           |
 | Interactions and detail       | Compare interaction points and individual specifications with sources and catalog | Triggers and authoritative specifications are traceable; detailed functions are distinguished from row summaries   |
-| Test subjects                 | Map all IDs to tests; check six required columns and provisional mappings         | No functions are omitted; required content and unverified questions and impacts are identifiable                   |
+| Test subjects                 | Map all IDs to tests; check six required columns and provisional mappings         | No functions are omitted; required content and open questions and impacts of unverified parts are identifiable     |
 
 Good: “Check sales and receiving handoffs to stock checking against BPS, ensuring no duplicate updates and mapping all three functions to tests.” Bad: “All cells are filled, so it is complete,” which does not verify business coverage or boundaries.
 
@@ -126,5 +126,5 @@ Good: “Check sales and receiving handoffs to stock checking against BPS, ensur
 | Expanding individual inputs, outputs, requirements, or acceptance conditions here | Duplicates individual specifications and obscures where to update |
 | Copying command syntax, arguments, layouts, or schema fields                      | Duplicates interaction specifications and schemas                 |
 | Linking unregistered individual specifications as if they exist                   | Creates dead links without a creation decision                    |
-| Treating unverified mappings or missing references as settled                     | Leaves errors unchecked when upstream documents are created       |
+| Treating unverified mappings or missing references as decided                     | Leaves errors unchecked when upstream documents are created       |
 | Reusing or changing the meaning of function IDs                                   | Breaks specifications, tests, and change-record references        |

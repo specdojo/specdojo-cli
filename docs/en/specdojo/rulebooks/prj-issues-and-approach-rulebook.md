@@ -85,7 +85,7 @@ The template declared in frontmatter is authoritative for the heading structure.
 | Candidate approaches           | Yes      | At least two approaches, their alternative or complementary relationship, and corresponding issues and causes |
 | Adopted approach and rationale | Yes      | Chosen approach, decision criteria, reasons for combining measures, and rejected alternatives with reasons    |
 | Trade-offs and risks           | No       | Costs accepted, risks, mitigation, and responses if premises fail                                             |
-| Next decisions and tasks       | No       | Research, checks, or approvals for the next decision, with completion criteria and deadlines                  |
+| Next decisions and tasks       | No       | Research, checks, or approvals for the next decision, with done criteria and deadlines                        |
 | Review and change management   | No       | Triggers, review viewpoints, and responses; omit where and by whom reviews are recorded                       |
 
 ## 6. Writing guidance
@@ -117,7 +117,7 @@ Break causes down: missing information, absent criteria, varying procedures, or 
 
 Classify each as an alternative or complementary measure. Describe it and its expected effect in one to three lines. Give approach IDs and corresponding issues. Check that complementary measures have distinct roles.
 
-Delegate detailed comparison of complete alternatives for the same decision to `prj-comparison-of-alternatives`; identify the question requiring comparison here.
+Delegate detailed comparison of complete alternatives for the same decision to `prj-comparison-of-alternatives`; identify the open question requiring comparison here.
 
 | Approach ID | Approach | Relationship | Summary | Expected effect | Issues addressed |
 | ----------- | -------- | ------------ | ------- | --------------- | ---------------- |
@@ -140,10 +140,10 @@ Describe what is given up, deferred, or tolerated as a trade-off. Pair each poss
 
 ### 6.7. Next decisions and tasks (optional)
 
-List additional research, checks, and approvals with purpose, completion criteria, and deadline or decision timing. Good: “Confirm the initial-release function list before development starts.” Bad: “Consider migration” without completion criteria. Use roles already adopted in the project's organization definition.
+List additional research, checks, and approvals with purpose, done criteria, and deadline or decision timing. Good: “Confirm the initial-release function list before development starts.” Bad: “Consider migration” without done criteria. Use roles already adopted in the project's organization definition.
 
-| Task | Purpose | Completion criteria | Deadline / decision timing | Responsible role |
-| ---- | ------- | ------------------- | -------------------------- | ---------------- |
+| Task | Purpose | Done criteria | Deadline / decision timing | Responsible role |
+| ---- | ------- | ------------- | -------------------------- | ---------------- |
 
 ### 6.8. Review and change management (optional)
 

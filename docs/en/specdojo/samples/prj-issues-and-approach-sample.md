@@ -24,24 +24,24 @@ Agreement covers priority issues P-01–P-03, combining A-01 and A-03, deferring
 
 Frequencies are interview estimates from the overview's Background. Replace them after the one-month baseline before operations.
 
-| Issue ID | Issue                                                                       | Impact                                                                        | Priority | Notes                                                                      |
-| -------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------- |
-| P-01     | Cannot check sales, stock, and credit consistently when the owner is away   | Credit requests and stock inquiries on family shifts wait for the owner       | High     | Directly affects continuity                                                |
-| P-02     | Credit checks take time and notebook balances disagree with customers       | Several investigations a month; missing records carry into the next month     | High     | Initial-release target: balance display within one minute                  |
-| P-03     | Falling stock of popular products is noticed late                           | About weekly a customer reveals a stockout and the sale is lost               | Medium   | Assess stockout reduction after six months                                 |
-| P-04     | Intuitive purchasing timing and quantity cause excess or insufficient stock | Several products a month discarded or discounted; no sales/stock evidence yet | Low      | Address after accumulating records; automatic suggestions are out of scope |
+| Issue ID | Issue                                                                                   | Impact                                                                                | Priority | Notes                                                                      |
+| -------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------- | -------------------------------------------------------------------------- |
+| P-01     | Cannot check sales, stock, and credit consistently when the shop representative is away | Credit requests and stock inquiries on family shifts wait for the shop representative | High     | Directly affects continuity                                                |
+| P-02     | Credit checks take time and notebook balances disagree with customers                   | Several investigations a month; missing records carry into the next month             | High     | Initial-release target: balance display within one minute                  |
+| P-03     | Falling stock of popular products is noticed late                                       | About weekly a customer reveals a stockout and the sale is lost                       | Medium   | Assess stockout reduction after six months                                 |
+| P-04     | Intuitive purchasing timing and quantity cause excess or insufficient stock             | Several products a month discarded or discounted; no sales/stock evidence yet         | Low      | Address after accumulating records; automatic suggestions are out of scope |
 
 ## 2. Causes, including hypotheses
 
-| Issue ID | Cause type | Description                                                                         | Evidence / verification                                                                      |
-| -------- | ---------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| P-01     | Fact       | Recording procedures are only passed on orally                                      | Family representative reports methods differ by shift                                        |
-| P-01     | Fact       | Latest stock and credit values are only in the owner's notebook and memory          | Inquiries wait during family shifts (overview Background)                                    |
-| P-02     | Fact       | Credit entries are chronological, not customer-based, requiring search and addition | Month-end checks go back through pages per customer                                          |
-| P-02     | Hypothesis | Payments are missed at receipt, overstating balances                                | During baseline, record payment times separately; reconcile at month-end and count omissions |
-| P-03     | Hypothesis | Stock-check timing varies by shopkeeper                                             | Inferred from stockouts; record check times and stockout dates during baseline and compare   |
-| P-03     | Hypothesis | Product-specific replenishment thresholds are undefined                             | Ask the owner about previous-day quantities and decisions for products that ran out          |
-| P-04     | Fact       | No sales or disposal counts support purchasing                                      | Current records contain only credit entries                                                  |
+| Issue ID | Cause type | Description                                                                              | Evidence / verification                                                                           |
+| -------- | ---------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| P-01     | Fact       | Recording procedures are only passed on orally                                           | Family representative reports methods differ by shift                                             |
+| P-01     | Fact       | Latest stock and credit values are only in the shop representative's notebook and memory | Inquiries wait during family shifts (overview Background)                                         |
+| P-02     | Fact       | Credit entries are chronological, not customer-based, requiring search and addition      | Month-end checks go back through pages per customer                                               |
+| P-02     | Hypothesis | Payments are missed at receipt, overstating balances                                     | During baseline, record payment times separately; reconcile at month-end and count omissions      |
+| P-03     | Hypothesis | Stock-check timing varies by shopkeeper                                                  | Inferred from stockouts; record check times and stockout dates during baseline and compare        |
+| P-03     | Hypothesis | Product-specific replenishment thresholds are undefined                                  | Ask the shop representative about previous-day quantities and decisions for products that ran out |
+| P-04     | Fact       | No sales or disposal counts support purchasing                                           | Current records contain only credit entries                                                       |
 
 ## 3. Candidate approaches
 
@@ -78,7 +78,7 @@ Prioritize recording continuity, then user burden, then introduction before the 
 
 ## 6. Next decisions and tasks
 
-| Task                                      | Purpose                                          | Completion criteria                                                     | Deadline / decision timing       | Responsible role    |
+| Task                                      | Purpose                                          | Done criteria                                                           | Deadline / decision timing       | Responsible role    |
 | ----------------------------------------- | ------------------------------------------------ | ----------------------------------------------------------------------- | -------------------------------- | ------------------- |
 | _TODO_: Confirm minimal initial functions | Limit A-01 to continuous recording               | Sales, stock, customer, and credit function list agrees with scope      | Before release plan is finalized | Shop representative |
 | _TODO_: Decide balance migration          | Avoid omissions and importing P-02 discrepancies | Decide customers included and notebook reconciliation method            | Before scenario trials           | Developer           |

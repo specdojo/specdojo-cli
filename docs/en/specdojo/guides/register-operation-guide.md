@@ -70,7 +70,7 @@ specdojo register scaffold --project <project-id>
 Register a matter that meets any of the following in the register instead of processing it on the spot.
 
 - Something from a meeting, a review comment, a finding during work, or an external request that needs a response, confirmation, or decision later
-- When the project starts, something that needs investigation or a decision in order to settle the purpose, scope, and target deliverables
+- When the project starts, something that needs investigation or a decision in order to decide the purpose, scope, and target deliverables
 - Something that is in the state “someone remembers it” and that you want to track with an owner and a due date
 - Something for which no conclusion is reached immediately and whose history or reasons for decision may be referred to later
 
@@ -144,10 +144,10 @@ The [[specdojo:pjr-rulebook|Project Register Rulebook]] and `register-item-front
 | ---------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `epic`           | A large piece of work per track, and the decisions on its start and completion | Make concrete work child todos linked with `--from`. Do not execute the epic itself                                                                                |
 | `todo`           | Work that has been decided to be done                                          | If it involves a decision on a change, use `change-request`; register waiting for an external party as `todo`/`issue` and set it to `waiting` with `register wait` |
-| `question`       | A matter that needs an answer or confirmation                                  | If only sharing is needed, use `note`; if it is a decision that settles on an option, use `decision`                                                               |
+| `question`       | A matter that needs an answer or confirmation                                  | If only sharing is needed, use `note`; if it is a decision that selects an option, use `decision`                                                                  |
 | `risk`           | A concern that has not yet materialized                                        | If it is a problem that has already occurred, use `issue`                                                                                                          |
 | `issue`          | A problem that has materialized                                                | If it is a concern that has not occurred, use `risk`                                                                                                               |
-| `change-request` | A request for a change to deliverables, specifications, or plans               | If it is work already settled to be done, use `todo`                                                                                                               |
+| `change-request` | A request for a change to deliverables, specifications, or plans               | If it is work already decided to be done, use `todo`                                                                                                               |
 | `decision`       | A decision to record and track                                                 | If there is not enough material for the decision and confirmation comes first, use `question`                                                                      |
 | `note`           | A record for sharing or as a reminder                                          | If an answer or conclusion is needed, use `question`                                                                                                               |
 | `handoff`        | A handoff when switching sessions or LLMs                                      | Separate what waits for a reply from the user into a `question`, and move long-lasting rules to the playbook or the input of a ticket                              |
