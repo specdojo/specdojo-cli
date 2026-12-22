@@ -69,7 +69,7 @@ _TODO_: Fill in the higher-level elements left out of the diagram and the reason
 
 - _TODO_: Fill in the execution location, the range that can be written, and whether each external dependency is required.
 - _TODO_: Fill in the premises for taking information from one managing party to another, for publication, and for authentication.
-- _TODO_: Fill in the authoritative sources of the detailed settings, interaction contracts, and operations procedures, or where they are handed over if they are not yet in place.
+- _TODO_: Fill in the authoritative sources of the detailed settings, interaction contracts, and operations procedures, or where they are handed off if they are not yet in place.
 
 ### 5.2. Verification targets for boundaries and failures
 
@@ -79,12 +79,12 @@ _TODO_: Distinguish the range planned for verification from the range already ve
 | ----------------------- | ---------------------------- | ------------------------------------- | --------------------- |
 | `_PATH_OR_BOUNDARY_`    | `_FAILURE_AND_IMPACT_`       | `_OBSERVABLE_RESULT_`                 | `_CHECK_ROLE_`        |
 
-_TODO_: Fill in what is monitored, and the authoritative source that manages the thresholds, notification destinations, and recovery procedures, or where they are handed over.
+_TODO_: Fill in what is monitored, and the authoritative source that manages the thresholds, notification destinations, and recovery procedures, or where they are handed off.
 
 ## 6. Notes / future issues
 
 <!-- Delete this section if there are no assumptions or unresolved matters. Attach a common label to each open question. Do not link to a delegated document that has not been created; write its reference name as code. -->
 
-| Target and open question | Impact     | Owner          | Resolution condition and handover destination |
-| ------------------------ | ---------- | -------------- | --------------------------------------------- |
-| `_OPEN_TOPIC_`           | `_IMPACT_` | `_OWNER_ROLE_` | `_RESOLUTION_AND_DESTINATION_`                |
+| Target and open question | Impact     | Owner          | Resolution condition and handoff destination |
+| ------------------------ | ---------- | -------------- | -------------------------------------------- |
+| `_OPEN_TOPIC_`           | `_IMPACT_` | `_OWNER_ROLE_` | `_RESOLUTION_AND_DESTINATION_`               |

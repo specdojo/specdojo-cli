@@ -21,11 +21,11 @@ This recipe shows how to design the sharing of decisions, execution, and checks 
 
 ## 2. Information to collect
 
-| Item                         | Information to collect                                                                   | Where to get it              |
-| ---------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------- |
-| Purpose and main decisions   | Decisions on value, priority, cost, acceptance, and publication                          | Project overview             |
-| Size and stakeholders        | Number of participants, external stakeholders, and whether there is continuing operation | Stakeholder register         |
-| Who does the work, and signs | Who does the work, the involvement of AI Agents, and decisions that are stalled          | Ask the final decision maker |
+| Item                                    | Information to collect                                                                   | Where to get it              |
+| --------------------------------------- | ---------------------------------------------------------------------------------------- | ---------------------------- |
+| Purpose and main decisions              | Decisions on value, priority, cost, acceptance, and publication                          | Project overview             |
+| Size and stakeholders                   | Number of participants, external stakeholders, and whether there is continuing operation | Stakeholder register         |
+| People doing the work and warning signs | Who does the work, the involvement of AI Agents, and decisions that are stalled          | Ask the final decision maker |
 
 ## 3. Overall procedure
 

@@ -87,7 +87,7 @@ Tips:
 
 Questions:
 
-- Until it is decided, the start or assessment of what is stopped?
+- Which work or assessments are blocked until a decision is made?
 - Once it is decided, which management rows and gates change?
 
 Tips:

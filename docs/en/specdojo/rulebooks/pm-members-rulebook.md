@@ -63,7 +63,7 @@ Because the file is standalone YAML, put the metadata fields at the root. `docs/
 | `members` | Yes      | Array of human members                                       |
 | `rules`   | Optional | Operating rules specific to the project for using the roster |
 
-The corresponding schema takes precedence for which fields of `members[]` are required. `roles`, which is optional in the higher-level People and Organization Definition Standard, is also required in this format, with one or more entries. The schema passes `[]`, but the higher-level standard defines `[]` as being for general-purpose agents, so do not use it for a human member.
+The corresponding schema takes precedence for which fields of `members[]` are required. Although `roles` is optional in the higher-level People and Organization Definition Standard, it is required in this format, with one or more entries. The schema passes `[]`, but the higher-level standard defines `[]` as being for general-purpose agents, so do not use it for a human member.
 
 | Field                | Required | Content                                                                                             |
 | -------------------- | -------- | --------------------------------------------------------------------------------------------------- |

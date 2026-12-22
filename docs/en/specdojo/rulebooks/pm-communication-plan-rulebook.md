@@ -74,7 +74,7 @@ Convert the information needs in the register into occasions for decisions, chec
 
 ### 6.3. Escalation
 
-Separate the conditions under which the decision maker changes, such as purpose and scope, value for the parties concerned, cost and burden, quality and safety (including doubts about Agent output), and publication and rights. Make whose decision is needed the criterion, rather than urgency, and write the information that the first response passes to the decision maker.
+Separate the conditions under which the decision maker changes, such as purpose and scope, value for the parties concerned, cost and burden, quality and safety (including doubts about Agent output), and publication and rights. Make whose decision is needed the criterion, rather than urgency, and write the information that the initial responder passes to the decision maker.
 
 - Good example: “When the work time is expected to exceed the limit, `PM` organizes a reduction proposal and a cancellation proposal, and `PO` decides”
 - Bad example: “Report serious problems promptly”

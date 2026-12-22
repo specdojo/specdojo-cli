@@ -39,9 +39,9 @@ Each `pjr-XXXX-<topic>.md` is the authoritative source, and the derived views fo
 
 ### 2.1. Auxiliary lists in the register
 
-- [[pjr-views-by-status|Register View (by Status)]]
-- [[pjr-views-by-priority|Register View (by Priority)]]
-- [[pjr-views-by-owner|Register View (by Owner)]]
+- [[pjr-views-by-status|Ledger View (by Status)]]
+- [[pjr-views-by-priority|Ledger View (by Priority)]]
+- [[pjr-views-by-owner|Ledger View (by Owner)]]
 - [[pjr-derived-items|Derivation of Register Items]]
 - [[_PROJECT_ID_:pjr-dependent-items|Execution Dependencies of Register Items]]
 - [[_PROJECT_ID_:pjr-epic-items|Child Items by Epic]]

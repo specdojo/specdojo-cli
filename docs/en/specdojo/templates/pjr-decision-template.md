@@ -36,7 +36,7 @@ _TODO_: Describe the background that made the decision necessary, the constraint
 
 _TODO_: Describe clearly what was adopted.
 
-## 4. Rationale
+## 4. Rationale for adoption
 
 - _TODO_: Describe the basis for the decision.
 

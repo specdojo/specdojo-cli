@@ -34,7 +34,7 @@ This recipe shows how to turn the process boundary with an external CLI into a c
 
 ## 3. Overall procedure
 
-1. Decide the unit of integration first, and map the purpose in `ifx-index` to the state after success in one sentence. If operations with different purposes, permissions, or outputs stay mixed, the exit status and side effects cannot be settled on one.
+1. Decide the unit of integration first, and map the purpose in `ifx-index` to the state after success in one sentence. If operations with different purposes, permissions, or outputs remain mixed, a single set of exit statuses and side effects cannot be defined.
 2. Decide the authoritative source of the startup method in `command`. How far you write the executable, arguments, and providers is determined by what the authoritative source holds.
 3. In `streams` and `files`, separate the signals for observing success from the output that later processing adopts.
 4. Write `exit_codes`. The observation signals decided in the previous step become the material for separating failures with the same code.
@@ -67,7 +67,7 @@ Tips:
 
 - When you feel like listing provider names in parentheses or a comment in `executable`, or in parentheses in `purpose`, do not write them. The keys of the startup settings hold the list; in `executable`, write only that it is resolved from the first element. If you correct several places every time a provider is added, a copy remains.
 - When you remove the list, it is easy to delete the reference names for authentication as well. Keep the reference names, because they are needed to identify what is authenticated.
-- Whether a shell is used is checked by looking at the actual startup settings, not the declaration.
+- Check whether a shell is used by looking at the actual startup settings, rather than relying on the declaration.
 
 ### 4.3. Streams
 

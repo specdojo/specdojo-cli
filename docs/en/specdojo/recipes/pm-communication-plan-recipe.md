@@ -104,7 +104,7 @@ Tips: Ask who decides and when, and write it.
 
 | Viewpoint                   | What to check                                                                     |
 | --------------------------- | --------------------------------------------------------------------------------- |
-| Gaps                        | There is no information need that corresponds to no occasion                      |
+| Gaps                        | Every information need corresponds to an occasion                                 |
 | Duplication                 | A check with the same partner, content, and timing is not split over several rows |
 | Whether a meeting is needed | For each meeting, you can say why the matter cannot be decided asynchronously     |
 

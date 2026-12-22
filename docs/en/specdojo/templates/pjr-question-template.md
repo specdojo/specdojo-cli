@@ -22,7 +22,7 @@ specdojo:
 
 # _PJR-XXXX_ _QUESTION_TITLE_
 
-## 1. Question
+## 1. Matters to confirm
 
 _TODO_: Describe the open question to confirm, at a level of detail at which the respondent can decide.
 

@@ -17,7 +17,7 @@ This recipe shows how to move the higher-level responsibilities onto execution l
 
 ## 1. How to use this recipe
 
-- The diagram takes over from the higher-level structure diagram and the project context the use that must continue and the information to protect (Why), defines the execution locations, boundaries, and paths (What), and shows with technical premises and verification viewpoints how the boundaries hold (How). Path IDs connect the information, conditions of use, verification targets, and unresolved matters (Trace).
+- The diagram takes over from the higher-level structure diagram and the project context the intended use to maintain and the information to protect (Why), defines the execution locations, boundaries, and paths (What), and shows with technical premises and verification viewpoints how the boundaries hold (How). Path IDs connect the information, conditions of use, verification targets, and unresolved matters (Trace).
 - Prepare “Information to collect” as notes first, then write in the order of “Overall procedure”. Do not start from product names or the number of frames.
 
 ## 2. Information to collect
@@ -38,7 +38,7 @@ Do not collect secret values; note only the managing party and where to check.
 1. Place the higher-level processes and data provisionally on execution locations. Think separately about being on the same host and having the same managing party.
 2. Write “Definitions of placement and boundaries”. Until the placement is decided, the starting and end points of the paths are not decided. Leave unknown placements as assumptions.
 3. Assign path IDs in “Communication paths and information boundaries”. Separate local operations from taking information outside.
-4. Draw “Infrastructure diagram” from the decided placement and path IDs. If you draw the diagram first, the tables only restate the diagram.
+4. Draw “Infrastructure diagram (Mermaid)” from the decided placement and path IDs. If you draw the diagram first, the tables only restate the diagram.
 5. In “Technical premises, constraints, and verification viewpoints”, write the conditions under which the boundaries hold and the impact when a dependency cannot be used.
 6. In “Notes / future issues”, collect which paths the assumptions and missing information affect. If there are none, omit the section.
 7. Write “Overview” last. If you narrow down the range of decisions after the placement and paths are decided, it does not restate the body.
@@ -108,7 +108,7 @@ Tips:
 
 Questions:
 
-- The decision or verification of which path do the assumptions and missing information stop?
+- For which paths do assumptions and missing information block decisions or verification?
 - Are you treating a document that has not been created as an existing specification?
 
 Tips:

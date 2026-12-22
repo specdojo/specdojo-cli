@@ -69,11 +69,11 @@ The template is the authoritative source for the skeleton. The following are the
 - Use `flowchart LR`. Point arrows from the main starting point to the end point, and include the response in the same line. Use a separate line only for an independent start in the opposite direction.
 - Use at most three levels of `subgraph`, draw only the necessary boundaries, and state explicitly what each frame divides.
 - Make the role the subject of a display name, and add the product name in the form “Inference service (product name)”.
-- Basically, use a rectangle for a process, a cylinder for a DB, and rounded corners for file storage, and do not let meaning rest only on shape, color, or emoji.
+- As a rule, use a rectangle for a process, a cylinder for a DB, and a rounded rectangle for file storage, and do not let meaning rest only on shape, color, or emoji.
 - Give each path label an ID and the purpose of the communication, and do not use only a protocol name. When you use different line types, define them in the legend.
 - When you omit a relay and draw a single line, explain the relay and the reachability conditions near the diagram, so that it is not misread as a direct connection.
 - For colors, unify the classification of roles with `classDef`. When crossings get in the way of decisions, split the range, and map the shared elements and path IDs.
-- Checking the diagram: Check the syntax of all Mermaid blocks in the “Infrastructure diagram” section with `npm run lint:mermaid`, and check in a rendered preview that the display names, path labels, and frame names can be read, and that the containment of the frames matches “Definitions of placement and boundaries”.
+- Checking the diagram: Check the syntax of all Mermaid blocks in the “Infrastructure diagram (Mermaid)” section with `npm run lint:mermaid`, and check in a rendered preview that the display names, path labels, and frame names can be read, and that the containment of the frames matches “Definitions of placement and boundaries”.
 
 ## 6. Writing guidance
 
@@ -89,7 +89,7 @@ Decide how to separate the frames by which of the execution location, the connec
 
 Add the management responsibilities and the information kept that are not in the diagram. The recommended columns are “Environment and element in the diagram”, “Higher-level element”, “Managing party”, and “Information and reachability conditions”. A good example is “A proposal in which work records stay on the device, and only what is to be sent is passed outside”. A bad example is “It is safe because it is in a Private frame”.
 
-When an alternative placement is an option, make the range kept and the reachability after the replacement what is checked. A good example is “Execute the same role on the host, and check the range that can be written again”. A bad example is “Put a process with the same name in both environments, and do not show the conditions under which each runs”.
+When an alternative placement is an option, check what information will be kept and what will be reachable after the replacement. A good example is “Execute the same role on the host, and check the range that can be written again”. A bad example is “Put a process with the same name in both environments, and do not show the conditions under which each runs”.
 
 ### 6.4. Communication paths and information boundaries
 
