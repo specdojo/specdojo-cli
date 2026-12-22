@@ -12,6 +12,10 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
+// uutils の coreutils（Ubuntu 26.04 など）の sleep は、別の名前で起動すると動かない。名前を変えて
+// 眠らせるプロセスは node で作る。
+const NODE_SLEEP = "setTimeout(() => {}, 600000)";
+
 const script = resolve("templates/devcontainer/kill-stale-vscode.sh");
 
 // These are real process trees. Only socket state, age, and the orphan's PPID
@@ -49,9 +53,10 @@ async function start(file, args) {
   } else if (process.argv.includes('--type=ptyHost')) {
     const terminal = ${JSON.stringify(terminal)};
     const command = terminal === 'idle' ? 'echo $$; read -r line' :
-      terminal === 'tmux' ? 'echo $$; bash -c "exec -a tmux sleep 600" & echo $!; wait' :
+      terminal === 'tmux' ? 'echo $$; bash -c \\'exec -a tmux "$0" -e "$1"\\' "$NODE_BIN" "$NODE_SLEEP" & echo $!; wait' :
       'echo $$; sleep 600 & echo $!; wait';
-    const shell = spawn('/bin/bash', ['-c', command], { stdio: ['pipe', 'pipe', 'inherit'] });
+    const env = { ...process.env, NODE_BIN: process.execPath, NODE_SLEEP: ${JSON.stringify(NODE_SLEEP)} };
+    const shell = spawn('/bin/bash', ['-c', command], { stdio: ['pipe', 'pipe', 'inherit'], env });
     const output = await new Promise(resolve => {
       let text = '';
       shell.stdout.on('data', data => { text += data; if (text.trim().split('\\n').length === (terminal === 'idle' ? 1 : 2)) resolve(text); });
@@ -103,8 +108,8 @@ async function start(file, args) {
       for (const name of ["claude", "codex", "agy", "copilot", "opencode"]) {
         const path = join(root, ".vscode-server/extensions/native", name);
         mkdirSync(dirname(path), { recursive: true });
-        symlinkSync("/bin/sleep", path);
-        const child = spawn(path, ["600"], { stdio: "ignore" });
+        symlinkSync(process.execPath, path);
+        const child = spawn(path, ["-e", NODE_SLEEP], { stdio: "ignore" });
         processes.push(child.pid!);
         nativeAgents.push(child.pid!);
         const entrypoint = join(root, ".vscode-server/extensions/node", name);
