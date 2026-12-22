@@ -274,3 +274,34 @@ terms:
     category: tm-provider-override
     relatedTerms: [tm-provider, tm-agent-priority]
     source: "`docs/specdojo/schemas/v1/exec-defaults.schema.yaml` の `ProviderOverride.max_concurrency`、[[specdojo:exec-config-guide|exec設定ガイド]]"
+  - id: tm-project-repository
+    term: プロジェクトリポジトリ
+    englishName: project repository
+    definition: プロジェクトの文書・登録簿・計画・実行記録と、SpecDojo の設定を置くリポジトリ。
+    category: tm-project-settings
+    relatedTerms: [tm-product-repository, tm-separate-repositories]
+    source: "[[specdojo:multi-repository-guide|複数リポジトリの運用ガイド]]"
+  - id: tm-separate-repositories
+    term: 別リポジトリ構成
+    englishName: separate-repository setup
+    definition: プロジェクトリポジトリとプロダクトリポジトリを分けて使う構成。
+    category: tm-project-settings
+    relatedTerms: [tm-project-repository, tm-product-repository]
+    source: "[[specdojo:multi-repository-guide|複数リポジトリの運用ガイド]]"
+  - id: tm-protected-settings
+    term: 保護された設定
+    englishName: protected settings
+    aliases: [保護設定]
+    definition: agent が書き換えられず、人が内容を確かめて変更する設定ファイル。
+    category: tm-repository-settings
+    relatedTerms: [tm-agent-registry]
+  - id: tm-configuration-changes
+    term: 設定差分
+    englishName: configuration changes
+    definition: 作業の前後で変わる設定ファイルの行。
+    category: tm-repository-settings
+  - id: tm-documentation-site
+    term: 文書サイト
+    englishName: documentation site
+    definition: リポジトリの文書を、ブラウザで読めるように公開・表示するサイト。
+    category: tm-repository-settings
