@@ -46,7 +46,7 @@ This recipe shows how to finish a project charter so that the accountable approv
 
 ## 4. Writing each section
 
-### 4.1. Authorization target
+### 4.1. What is authorized
 
 Questions:
 
@@ -131,7 +131,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 
 | Viewpoint               | Good example                                                                                              | Bad example                                |
 | ----------------------- | --------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Authorization target    | Write “Authorizes initiation, detailed planning, and initial preparation”                                 | Write only “Proceed with the project”      |
+| What is authorized      | Write “Authorizes initiation, detailed planning, and initial preparation”                                 | Write only “Proceed with the project”      |
 | What is not authorized  | Write “External publication and major expenditure are decided separately by the accountable approver”     | Make the range of approval broad and vague |
 | Delegation of authority | Show the approving authority, responsible party, and evidence for each decision                           | Write only “Leave it to the PM”            |
 | Budget limit            | “Additional expenditure is not approved. The accountable approver decides the limit in detailed planning” | Say nothing about cost                     |

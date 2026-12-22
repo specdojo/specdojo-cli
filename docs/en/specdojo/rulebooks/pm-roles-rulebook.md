@@ -30,12 +30,12 @@ These rules are for recording the role codes adopted in the organization definit
 
 The [[specdojo:people-and-organization-definition-standard|People and Organization Definition Standard]] is the authoritative source for the common terms and standard roles.
 
-| Managed in                                         | Information and connections it is responsible for                                                                            |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `pm-organization.md`                               | Authoritative source for the adopted and unadopted codes, usable `owner` values, reasons for adoption, and revision triggers |
-| `pm-roles.yaml`                                    | Machine-readable destination to which the adopted codes, formal names, and project-specific notes are copied                 |
-| `pm-members.yaml` / `.specdojo/agent-members.yaml` | Human / agent executing parties, their corresponding roles, and the multiple roles they hold                                 |
-| Schedule / `pm-raci.md`                            | Refer to the codes as `owner` / as the columns of the division of responsibilities                                           |
+| Managed in                                         | Information and connections it is responsible for                                                                              |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `pm-organization.md`                               | Authoritative source for the adopted and unadopted codes, usable `owner` values, rationale for adoption, and revision triggers |
+| `pm-roles.yaml`                                    | Machine-readable destination to which the adopted codes, formal names, and project-specific notes are copied                   |
+| `pm-members.yaml` / `.specdojo/agent-members.yaml` | Human / agent executing parties, their corresponding roles, and the multiple roles they hold                                   |
+| Schedule / `pm-raci.md`                            | Refer to the codes as `owner` / as the columns of the division of responsibilities                                             |
 
 ## 3. File naming and IDs
 
@@ -100,7 +100,7 @@ Limit `code` to the standard codes in the schema: `PO`, `PM`, `BA`, `ARC`, `DEV`
 
 ### 6.4. `roles[].project_note`
 
-Describe in one line project-specific handling, such as the focus of a responsibility or the conditions for assigning a dedicated person. Leave general responsibilities and reasons for adoption to their respective authoritative sources. Identify unresolved matters with `_UNDECIDED_:` and matters waiting for confirmation or additions with `_TODO_:`, and show the open question and its impact on the adoption range and downstream references.
+Describe in one line project-specific handling, such as the focus of a responsibility or the conditions for assigning a dedicated person. Leave general responsibilities and rationale for adoption to their respective authoritative sources. Identify unresolved matters with `_UNDECIDED_:` and matters waiting for confirmation or additions with `_TODO_:`, and show the open question and its impact on the adoption range and downstream references.
 
 | Decision point                      | Good example                                                                                 | Bad example                                                                     |
 | ----------------------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
@@ -113,7 +113,7 @@ Describe in one line project-specific handling, such as the focus of a responsib
 Carry out the acceptance check in the following order.
 
 1. Validate with `pm-roles.schema.yaml`. In the SpecDojo development repository, check that `npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/pm-roles.schema.yaml --data <target-file>` ends with exit code 0.
-2. The uniqueness of whole array elements in the schema cannot detect every duplicate code, so separately compare that there are no duplicate codes, no differences from the adopted set in the organization definition, and no differences from the pairs of code and formal name in the higher-level standard.
+2. The uniqueness of whole array elements in the schema cannot detect every duplicate code, so separately check that there are no duplicate codes, that the codes match the adopted set in the organization definition, and that the code and formal name pairs match those in the higher-level standard.
 3. Compare the references in `owner` of the WBS and schedule, the RACI, the human and agent member definitions, and the viewpoints, and confirm that there are no undefined codes. If the adoption decisions and the downstream references differ, check which to correct; when a role is deleted, also check where its responsibilities are transferred.
 
 | Decision point         | Good example                                                                                        | Bad example                                                      |
@@ -123,6 +123,6 @@ Carry out the acceptance check in the following order.
 
 ## 7. Prohibited content
 
-| Prohibited content                                                                            | Reason                                                                                                            |
-| --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Managing reasons for adoption or the assignment of multiple roles with keys not in the schema | It impairs the compatibility of machine processing and the responsibility boundaries of the authoritative sources |
+| Prohibited content                                                                              | Reason                                                                                                            |
+| ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Managing rationale for adoption or the assignment of multiple roles with keys not in the schema | It impairs the compatibility of machine processing and the responsibility boundaries of the authoritative sources |

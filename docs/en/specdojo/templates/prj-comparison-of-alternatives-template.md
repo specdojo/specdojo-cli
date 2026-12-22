@@ -99,20 +99,20 @@ _TODO_: Describe, without repetition, the adopted alternative, the elements part
 | ALT-01                        | _TODO_                                          | _TODO_                                                                       |
 | ALT-02                        | _TODO_                                          | _TODO_                                                                       |
 
-### 4.3. Completion conditions of the comparison trial
+### 4.3. Done criteria of the comparison trial
 
 _TODO_: Fill this in when a comparison trial is carried out. If it is not carried out, say so.
 
 - Input and scope: _TODO_
-- Measurement items and completion conditions: _TODO_
+- Measurement items and done criteria: _TODO_
 - Assessment of adoption or withdrawal, and where to record: _TODO_
 
 ## 5. Risks and trade-offs
 
-| Category and target (decision or alternative ID) | Description | Mitigation, owner, dependent work, and completion condition |
-| ------------------------------------------------ | ----------- | ----------------------------------------------------------- |
-| Trade-off: _TODO_                                | _TODO_      | _TODO_                                                      |
-| Risk: _TODO_                                     | _TODO_      | _TODO_                                                      |
+| Category and target (decision or alternative ID) | Description | Mitigation, owner, dependent work, and done criteria |
+| ------------------------------------------------ | ----------- | ---------------------------------------------------- |
+| Trade-off: _TODO_                                | _TODO_      | _TODO_                                               |
+| Risk: _TODO_                                     | _TODO_      | _TODO_                                               |
 
 ## 6. Decision and revision
 

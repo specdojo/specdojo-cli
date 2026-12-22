@@ -135,12 +135,12 @@ When the content is shallow, look for claims without a counterpart in the follow
 
 ## 6. Good and bad examples
 
-| Viewpoint              | Good example                                                                                                            | Bad example                                 |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Issue                  | Recording rules vary, and checks at handover take time                                                                  | There is no template                        |
-| Cause                  | Fact: the format of entries differs by owner / Hypothesis: the common format is not widely known                        | It somehow depends on individuals           |
-| Candidate approach     | Organize that approaches A and B are alternatives for the same issue, and approach C complements them for another cause | Just standardize                            |
-| Rationale for adoption | Approaches A and C are combined because they handle different causes, and either one alone is insufficient              | Approach A is adopted because it looks good |
+| Viewpoint              | Good example                                                                                                                         | Bad example                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| Issue                  | Recording rules vary, and checks at handover take time                                                                               | There is no template                        |
+| Cause                  | Fact: the format of entries differs by owner / Hypothesis: the common format is not widely known                                     | It somehow depends on individuals           |
+| Candidate approach     | State that approaches A and B are alternatives for the same issue, and approach C addresses another cause as a complementary measure | Just standardize                            |
+| Rationale for adoption | Approaches A and C are combined because they handle different causes, and either one alone is insufficient                           | Approach A is adopted because it looks good |
 
 ## 7. Viewpoints
 

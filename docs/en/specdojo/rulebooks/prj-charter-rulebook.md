@@ -80,7 +80,7 @@ Structure the project charter in the following order.
 
 | Number | Heading                                         | Required | Content (main points)                                                                                                                                                          |
 | ------ | ----------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1      | Authorization target                            | Yes      | Project name, ID, authorization target, what is not authorized, direct basis, and accountability for approval                                                                  |
+| 1      | What is authorized                              | Yes      | Project name, ID, authorization target, what is not authorized, direct basis, and accountability for approval                                                                  |
 | 2      | Project purpose                                 | Yes      | Summary of the purpose and expected benefits based on the project overview, and delegation to the success criteria document                                                    |
 | 3      | High-level scope                                | Yes      | The authorized scope, what is out of scope, and undecided matters. Delegate the set of deliverables to the deliverable catalog                                                 |
 | 4      | Initial stakeholders                            | Yes      | Initial stakeholders, involvement category, role code, and responsibility in the authorization decision                                                                        |
@@ -97,7 +97,7 @@ Structure the project charter in the following order.
 - Include the project name in the H1. In the opening sentences directly under it, write in two or three sentences the target of the authorization to initiate, which authority is delegated to whom, the accountable approver, and that the start of full execution and external publication are not approved.
 - Concentrate on the authorization to initiate and the delegation of authority, and do not anticipate the text of detailed plans or design. Do not anticipate subsequent documents as a basis; refer to them as where things are detailed.
 
-### 6.2. Authorization target
+### 6.2. What is authorized
 
 - Show the project name, project ID, authorization target, what is not authorized, direct basis, and accountability for approval in a table.
 - As a rule, limit the authorization target to initiation, detailed planning, and initial preparation.
