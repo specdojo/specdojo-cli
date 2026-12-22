@@ -23,7 +23,7 @@ The external system interface list is the entry point that organizes in YAML the
 - Show the scope of the list in the opening comment, and manage the integrations in that scope in one authoritative source. Consider as candidates not only external services but also CLIs started across the boundary and files that are passed.
 - Show the purpose of the integration and the result obtained after success in `name` and comments. Make contracts that differ in purpose, partner, timing, or impact of failure separate elements.
 - Leave in the list the integration boundary and the decisions in abnormal situations. Delegate arguments, data fields, connection destinations, authentication values, exit code tables, and numerical values for retries to the detailed specifications, settings, and references.
-- Do not write an undecided method or a provisional range as if it were agreed on. Handle unresolved matters, agreements, and handover to plans in comments, and do not add management keys that the schema does not have.
+- Do not write an undecided method or a provisional range as if it were agreed on. Handle unresolved matters, agreements, and handoff to plans in comments, and do not add management keys that the schema does not have.
 - **Common operation**: Follow the member definitions of the adopting project for role assignment, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Handle the formatting and lint of documents in the validation of the repository, and do not include them in the acceptance check of the business.
 
 ## 2. Position in the documentation
@@ -106,13 +106,13 @@ Read `direction` relative to the specified `source` and `target`: use `source_to
 
 The beginning of the list is the authoritative source for common conditions, and the detailed specification for conditions specific to a contract. Even when a detailed specification exists, if there are unresolved matters, do not treat them as resolved by `spec_ref` alone; leave the remaining open questions and their impact in the list.
 
-### 6.7. Agreement and handover to plans and issues
+### 6.7. Agreement and handoff to plans and issues
 
 - Decision criterion: From the integration name, the verifiers and the matters to agree on can be identified for each of the usage situation and business impact, the contract, and the expected result. If coordination with the external side is needed, also show the contact for checking. When they are common to several interfaces, the comments may be grouped at the beginning or end, provided that the integration names are stated.
 - Good example: Write “For sales registration, the shopkeeper on duty and the operations contact at headquarters check the response in the shop while it is on hold, the verifier of the contract checks the acceptance and recovery conditions, and the verifier of the tests checks the comparison of results. Because the authentication method has not been agreed on, the start of external integration testing is on hold”.
 - Bad example: Hide the matters to agree on and the remaining open questions with only “Checked by the stakeholders” or “Progress is good”, or duplicate the due dates and progress tables of plans and management registers in the list.
 
-### 6.8. Verification and judging the handover
+### 6.8. Verification and judging the handoff
 
 - Target and method: Compare the usage situations in the scope with each integration, and follow the exchanges in normal and failure cases. Compare the areas required in “Content requirements”, the uniqueness of integration names, the match between the direction and both ends, and the correspondence with the detailed specifications, and check the verifiers and matters to agree on for each interface.
 - Pass criterion: No integration in the scope is missing, and the purpose, the conditions for occurrence, the result after success, and, on failure, the operations to stop, what is checked, and the owner can be identified. The detailed specification corresponds to the target operation, and does not require unconditional resending when the result is unknown.

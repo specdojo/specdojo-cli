@@ -17,7 +17,7 @@ specdojo:
     date: "2026-12-23"
 ---
 
-# Register View (by Status)
+# Ledger View (by Status)
 
 > This is a derived view generated from the tickets (`pjr-XXXX-<topic>.md`) with `register build`. Do not edit it directly; correct the frontmatter, H1, or body of the ticket, and regenerate it.
 

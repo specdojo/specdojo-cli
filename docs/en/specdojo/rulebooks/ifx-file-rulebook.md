@@ -47,7 +47,7 @@ flowchart LR
 
 1. **Detailing from the list**: This specification is the detailed specification of a file exchange registered in `ifx-index`, which follows the [[specdojo:ifx-index-rulebook|External System Interface List Rulebook]] (`kind: ファイル` (file), or a contract for files exchanged in an external command integration or the like).
 2. **Correspondence of IDs**: Match the document ID written in `spec_ref` on the `ifx-index` side (e.g. `ifx-file-agent-evidence`) with `x-spec-meta.id` in this specification. For a contract that is not registered in `ifx-index`, such as state and evidence files internal to a CLI, write the referring specification (such as the CLI specification) in `based_on`, and compare against that specification.
-3. **Parties to the contract and parties to the file**: `source` / `target` are the source and target of the whole exchange contract, and `writer` / `reader` are the parties that actually write and read an individual file. When the party that produces the content of a report differs from the writer of the file, write the writer of the file in `writer`.
+3. **Parties to the contract and parties to the file**: `source` / `target` are the source and target of the whole interaction contract, and `writer` / `reader` are the parties that actually write and read an individual file. When the party that produces the content of a report differs from the writer of the file, write the writer of the file in `writer`.
 
 ## 3. File naming and IDs
 
@@ -110,7 +110,7 @@ Place the following keys at the root of the YAML.
 | `source`          | Yes      | string         | System or party that sends or generates the file.                                                  |
 | `target`          | Yes      | string         | System or party that receives or uses the file.                                                    |
 | `direction`       | Yes      | string         | Direction of the exchange (`source_to_target` / `target_to_source` / `bidirectional`).             |
-| `format`          | Yes      | string         | Representative data format (`CSV` / `TSV` / `JSON` / `XML` / `Other`).                             |
+| `format`          | Yes      | string         | Representative data format (`CSV` / `TSV` / `JSON` / `XML` / `その他` (other)).                    |
 | `timing`          | Yes      | string         | Trigger, schedule, or pipeline stage at which the exchange occurs.                                 |
 | `transport`       | Yes      | object         | Means of transfer, endpoint where the file is placed, frequency, and safety of writing.            |
 | `schema`          | Yes      | object         | Syntax settings for each format, and field definitions or a reference to the authoritative schema. |
@@ -144,7 +144,7 @@ Define the following items in the `file` object for a single file, or in each el
 
 ### 5.5. Transfer method (transport)
 
-1. `method` (required): Specify the means of transfer from `Local file system`, `Shared storage`, `SFTP`, `HTTPS`, `S3`, and `Other`.
+1. `method` (required): Specify the means of transfer from `ローカルファイルシステム` (local file system), `共有ストレージ` (shared storage), `SFTP`, `HTTPS`, `S3`, and `その他` (other).
 2. `endpoint` (required): Describe the path of the storage directory, the host and path to connect to, or the URL to upload to. Do not write the values of credentials or private keys.
 3. `frequency` (required): Describe the frequency of the exchange (such as `Each time`, `Each time a task is executed`, `Daily`, and `Weekly`).
 4. `atomic_write` (optional): When reading a partly written file or conflicts have to be prevented on a local file system, shared storage, or the like, state explicitly the policy for writing to a temporary file (such as `.tmp`) and atomic replacement (such as `renameSync`).
@@ -154,7 +154,7 @@ Define the following items in the `file` object for a single file, or in each el
 Write the syntax settings for each format, and the definitions of the data fields or a reference to the authoritative source.
 
 1. **Syntax settings for each format**:
-   - `schema.csv` / `schema.tsv`: `delimiter`, `header` (whether there is a header row, boolean), `quote` (quotation character), `encoding` (`UTF-8` as a rule), `line_ending` (`LF` / `CRLF`).
+   - `schema.csv` / `schema.tsv`: `delimiter` (field separator), `header` (whether there is a header row, boolean), `quote` (quotation character), `encoding` (`UTF-8` as a rule), `line_ending` (`LF` / `CRLF`).
    - `schema.json`: `root_type` (`object` / `array`), `content_type` (such as `application/json`), `encoding` (`UTF-8`).
    - `schema.xml`: `root_element`, `namespace`, `encoding`, `xsd_ref`.
 2. **Field definitions (when this specification directly defines the schema agreed on with the external side)**:
@@ -167,7 +167,7 @@ Write the syntax settings for each format, and the definitions of the data field
 Define all three of the following categories. In a contract for a single file, write `action` directly under each category; when there are multiple files (`files`) or the behavior differs by event, create subkeys for each target (e.g. `evidence_json`, `pipeline_state_json`, `io_error`) and write `action` in them.
 
 1. `missing` (when a file is missing): Specify the detection condition when the file does not exist at the scheduled time or the given stage, the decision whether to continue with a fallback or to suspend (such as `blocked`), and the recovery procedure, such as initializing a new file, ordering manually, or guiding re-execution.
-2. `malformed` (when the format or schema is invalid): Specify the handling when a syntax error, a missing required field, an invalid type, an exceeded size limit, or the like is detected (stopping the processing or an empty fallback, evacuating or keeping the damaged file, whether to retry automatically, and where it is handed over).
+2. `malformed` (when the format or schema is invalid): Specify the handling when a syntax error, a missing required field, an invalid type, an exceeded size limit, or the like is detected (stopping the processing or an empty fallback, evacuating or keeping the damaged file, whether to retry automatically, and where it is handed off).
 3. `transport_failure` (when transfer or saving fails): Specify the retry policy (interval and maximum number of retries) or the immediate abnormal stop (such as the exit code) for I/O failures such as network interruption, connection timeout, insufficient disk space, insufficient permissions, and lock contention, and the recovery procedure.
 
 ## 6. Writing guidance
@@ -187,7 +187,7 @@ Define all three of the following categories. In a contract for a single file, w
 
 ### 6.3. Decision criteria for the handling of failures
 
-1. **Decision criterion**: For each of `missing`, `malformed`, and `transport_failure`, it can be clearly determined whether to continue or stop the processing, whether to keep or evacuate existing work results and damaged files, and whether to retry automatically or hand over to a human.
+1. **Decision criterion**: For each of `missing`, `malformed`, and `transport_failure`, it can be clearly determined whether to continue or stop the processing, whether to keep or evacuate existing work results and damaged files, and whether to retry automatically or hand off to a human.
 2. **Safety of re-execution**: So that a retry or `--resume` does not cause double processing or the loss of deliverables, describe separately how the handling differs between a missing state file and missing evidence (e.g. generate a new file the first time, and stop with an error on `--resume`).
 
 ### 6.4. Good and bad examples
@@ -210,7 +210,7 @@ error_handling:
       action: If it has not been generated when the executor ends, fall back to an empty structured report, and judge by the exit code and parent validation
   malformed:
     evidence_json:
-      action: Output a log of the parse failure, treat the structured report as empty, keep the changes to the deliverables, and hand over to a manual check
+      action: Output a log of the parse failure, treat the structured report as empty, keep the changes to the deliverables, and hand off to a manual check
   transport_failure:
     io_error:
       action: On insufficient disk space or a permission error, output the reason to standard error, and stop abnormally at once (exit code 1)

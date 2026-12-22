@@ -81,7 +81,7 @@ Questions:
 Tips:
 
 - Asking the implementer “What does our code start?” keeps you from confusing the method of the service behind it with the method on the calling side.
-- Do not make the whole JSON just because part of the result is JSON. If the formats of the input and the result differ, separate the breakdown in a comment.
+- Do not describe the whole stream as JSON just because part of the result is JSON. If the formats of the input and the result differ, separate the breakdown in a comment.
 
 ### 4.4. Conditions for occurrence
 

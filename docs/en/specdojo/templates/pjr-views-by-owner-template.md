@@ -17,7 +17,7 @@ specdojo:
     date: "2026-12-23"
 ---
 
-# Register View (by Owner)
+# Ledger View (by Owner)
 
 > This file is a derived view generated from each `pjr-XXXX-<topic>.md` (ticket). The ticket frontmatter is the authoritative source, and this file can be regenerated.
 
