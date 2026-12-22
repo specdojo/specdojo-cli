@@ -30,11 +30,13 @@ npx specdojo-docs-lint changed md
 npx specdojo-docs-lint changed fm
 npx specdojo-docs-lint mermaid [<Markdown path or glob> ...]
 npx specdojo-docs-lint d2 [<Markdown path or glob> ...]
+npx specdojo-docs-lint translation-structure [--glossary <path or glob>] [--strict] [<Markdown path or glob> ...]
 ```
 
 - `changed <md|fm>` は、作業ツリーの `HEAD` からの追加・変更・名前の変更と未追跡の Markdown だけに markdownlint（`md`）または frontmatter の検査（`fm`）を流します。対象がなければ 0 で終わり、`md` と `fm` 以外は終了コード 2 です。
 - `mermaid` は `mermaid` パッケージの `parse` で Mermaid の構文だけを検査します。ブラウザは使いません。対象を省略すると `docs/**/*.md` です。構文エラーと未検査があれば終了コード 1 です。
 - `d2` は `d2` コマンド（`d2-version` が示す版）の `validate` で D2 の構文を検査します。`d2` が無い、または版が違うと終了コード 1 です。対象の省略は `mermaid` と同じです。
+- `translation-structure` は、`docs/<locale>/` の翻訳を原文（既定は `docs/ja/` の同じパス）と比べます。見出し・ID・リンク先・コードブロック・表・翻訳元の版の食い違いは error（終了コード 1）、用語集の訳語が見当たらない語は warning です。`--strict` は warning でも終了コード 1 にします。対象を省略すると `docs/en/**/*.md`、`--glossary` を省略すると `docs/ja/product/**/gl-*.yaml` と `docs/ja/specdojo/samples/gl-sample.yaml` を使います。オプションの誤りは終了コード 2 です。
 
 `markdownlint` と `changed md` は、markdownlint の規則に次の独自の規則を加えます。
 
