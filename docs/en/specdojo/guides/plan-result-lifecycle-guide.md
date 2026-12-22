@@ -208,7 +208,7 @@ A run directory that repeats the item ID, created before the directory names wer
 
 The file names of the plan and result are `plan.md` and `result.md`, respectively. A new execution of the same task is saved in a separate run. In a resumption of the same run, the storage location is kept, and the state, evidence, and logs from before the executor is redone are moved aside to `*.attempt-N.*`.
 
-The originals of the state and evidence are also kept, and the logs are moved to where they were set aside. `log_refs` in the evidence set aside also point there. The logs that the evidence taken over refers to are also kept under their original names. In a resumption from the reporter, the attempt of the executor is not moved aside, and the evidence and logs are used as they are.
+The originals of the state and evidence are also kept, and the logs are moved to where they were set aside. `log_refs` in the evidence set aside also point there. Logs referenced by carried-over evidence are also kept under their original names. In a resumption from the reporter, the attempt of the executor is not moved aside, and the evidence and logs are used as they are.
 
 ### 2.3. exec events
 
@@ -430,7 +430,7 @@ The conventions are read and written as follows.
 - The version is calculated from the body after mode and schema are resolved (including the newline at the end). References from the body of the conventions to resources are written in the notation in the following table, so the version does not change with the absolute paths of the machine or the way SpecDojo is installed.
 - Because the saved version is restored before being passed to the agent and reporter, the conventions as of that time are delivered even after the templates are updated or at resumption. The same applies to `exec run --plan` and `agent run --plan`.
 - Only a reference in an independent paragraph at the end is restored; body text copied from a ticket and examples in code blocks are not read. Existing plans with embedded conventions and plans in the old format can also be read as they are.
-- When the reference is missing or the hash does not match, it stops with an error that shows the version and path.
+- When the referenced file is missing or the hash does not match, it stops with an error that shows the version and path.
 
 | Notation          | What it points to                                                    | When it is used                                                                                                                            |
 | ----------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -477,7 +477,7 @@ See the [[specdojo:ryu-guide|Ryu Guide]] for the handling of kata.
 
 Treat a kata as the cause only when you can show the place in the declared kata. The schema refers from `condense-records.schema.yaml` to the common `finding-cause.schema.yaml`. The pipeline executor outputs `condense_records` in the final evidence, and the runner copies the same validated list into the frontmatter and the table. It is not omitted or changed by the summary of the reporter. When the executor does not output `condense_records` or its form is not correct, the reporter is not started, and the run is stopped as a failure of the executor stage (see the explanation of the executor report in the [[specdojo:exec-config-guide]]). Normal identification items are compared with the scaffold, and `condense_records` is validated as a variable item for recording. The records are kept also after status updates such as completion and block.
 
-The kata maintenance plan expands the records caused by kata from the latest completed `condense` result of each deliverable. Only records whose target kata, traced from the rulebook that the deliverable declares, and kind of cause match are included, and their origin is distinguished from those derived from grade.
+The kata maintenance plan expands records caused by kata from each deliverable’s latest completed `condense` result. It includes only records whose cause kind matches the kind of the target kata reachable from the deliverable’s declared rulebook, and distinguishes their origin from records derived from grade.
 
 ### 3.3. result templates
 
@@ -510,7 +510,7 @@ The review plan has written into it `done_criteria` of the catalog and the evalu
 
 When a result already exists, it is not overwritten, and the existing file is used. The agent or person records in the result what was executed, the validation results, and the remaining issues.
 
-Even when the exit code of the agent is 0, if required placeholders remain in the body of the result, the runner treats it as block. The runner also keeps the scaffold from before the agent was started, and for the `specdojo` frontmatter at the end, confirms that the required items are not empty and that the keys and values match the scaffold. When frontmatter is missing, renamed, has altered values, or is replaced with other items, it is also made block, and does not proceed to commit, merge, and complete. Changes in notation that do not change the values after parsing, such as YAML quotation marks and the order of keys, are treated as a match.
+Even when the exit code of the agent is 0, if required placeholders remain in the body of the result, the runner treats it as block. The runner also keeps the scaffold from before the agent was started, and, when the agent finishes, checks the `specdojo` frontmatter to confirm that the required items are not empty and that the keys and values match the scaffold. When frontmatter is missing, renamed, has altered values, or is replaced with other items, it is also made block, and does not proceed to commit, merge, and complete. Changes in notation that do not change the values after parsing, such as YAML quotation marks and the order of keys, are treated as a match.
 
 In `exec resume`, which reuses the worktree, the worktree result immediately before the resumption is the strict basis for comparison for that attempt. `status: blocked`, `completed_at`, and `block_reason`, which the runner attached after a rate limit, are allowed as differences from the original scaffold, but the comparison of invariant items with the original scaffold also continues. For this reason, a normal life cycle transition is not misjudged as an alteration of the frontmatter, while destruction of identification information or fixed values carried over from the previous attempt is blocked also after the resumption.
 

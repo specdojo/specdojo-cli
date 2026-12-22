@@ -44,7 +44,7 @@ The guides related to kata, Waza, and Ryu divide their coverage as follows.
 
 Identify a kata document by attaching to its ID an authority that represents its owner (`specdojo:` for SpecDojo core). See `IDs of kata documents` in the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]] for the rules on authority and the location of files.
 
-The form of the location is common to user repositories and variant packages. However, the current CLI does not include in the ID index documents on the package side that have an authority other than `specdojo:`. Even if you move the kata of a user to a variant package, the moved documents cannot be resolved by ID.
+User repositories and variant packages use the same directory layout. However, the current CLI does not include in the ID index documents on the package side that have an authority other than `specdojo:`. Even if you move the kata of a user to a variant package, the moved documents cannot be resolved by ID.
 
 ## 2. Types and roles
 
@@ -61,7 +61,7 @@ Kata consist of the following eight types of documents. The types do not restate
 | guide      | How should the overall picture and the operations be understood?         | Understand several concepts or a series of operations                             |
 | reference  | What is a particular item, command, or deliverable?                      | Refer to lists, comparisons, and values                                           |
 
-A template is a skeleton in which the parts to be written are placed as placeholders such as `_TODO_`; it divides its role from that of a sample, which is a completed example with the content filled in.
+A template is a skeleton in which the parts to be written are placed as placeholders such as `_TODO_`; its role differs from that of a sample, which is a completed example with the content filled in.
 
 A sample is a completed example that stands as a deliverable, and unlike a template with `type: template`, it has the type of the deliverable it serves as an example of. The [[specdojo:document-metadata-standard|Document Metadata Standard]] is the authoritative source for the principles of `type` and of identifying samples.
 
