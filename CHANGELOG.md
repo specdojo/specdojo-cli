@@ -4,6 +4,50 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.19.2] - 2026-12-23
+
+### 移行の注意
+
+- 配布する pre-commit（`tools/specdojo-pre-commit.mjs`）と devcontainer の `kill-stale-vscode.sh` を直しました。使っているリポジトリでは、0.19.2 に上げた後に `npx specdojo update --files-only` で差分を確かめて取り込んでください（PJR-9JWP・PJR-AP49）。
+- `@specdojo/docs-lint` を 0.8.0 に上げると、文書サイトの組み立てを止める HTML のタグを見つける規則 `MD063` が `lint:md` に加わります。依存の範囲が `^0.7.x` のままでは上がりません。これまで通っていた文書でも、地の文に `<name>` のような閉じていないタグがあると指摘されます。タグでない語はコードの書式で囲んでください（PJR-9JWP）。
+
+### 追加
+
+- `@specdojo/docs-lint` 0.8.0 に `MD063`（`no-unbalanced-html-tags`）を足しました。文書サイトの組み立てを止める HTML のタグを `lint:md` で見つけます。配布する pre-commit は、`@specdojo/docs-lint` があれば独自の規則（`MD061`・`MD062`・`MD063`）も流します（PJR-9JWP）。
+- `grade run` に `--without-previous-findings` を足しました。前回の指摘を評価役に示さず、独立に採点します。grade の結果には任意の項目 `previous_findings`（`shown`・`restated`・`dropped`）を記録し、指摘が 5 件以上でその 9 割以上が前回と同じ文のときは、`grade run` と `grade apply` が警告します（PJR-BQXF）。
+- `pipeline.commit_hook_skips` に、同じ名前の hook をリポジトリごとに書けるようにしました。親の検証の evidence には `content_fingerprint` を記録し、検証の後に内容が変わったプロダクトの commit では hook を外しません（PJR-C7XK）。
+- `orchestrator attach`（claude）の状態のファイルに `usage_limit` と `unread_limit_screens` を足しました。利用上限のリセットの時刻、再開の合図を入れなかった理由、上限と読めなかった画面を、後から確かめられます（PJR-F1WQ）。
+- 移行計画の `mip-index-recipe`・`mip-index-template` を足しました（PJR-46TA）。
+- 小さな個人商店の会計を題材にした通しの sample（駄菓子屋きぬや、17 件、draft）を足しました。プロジェクト概要・業務フロー・業務ルール・業務プロセス・業務イベント・受入条件・移行計画・データ移行設計のつながりを追えます。文書サイトの sample のメニューにも載せました（PJR-R2SE）。
+- オーケストレーターの skill の、呼び出される条件と配布先を確かめるリファレンス（`skill-reference`）と、使う場面と自分の運用への合わせ方を案内するガイド（`orchestrator-skill-guide`）を足しました（PJR-2WZ9・PJR-H7KR）。
+
+### 変更
+
+- `pipeline.commit_hook_skips` が、プロダクトリポジトリへの統合の commit にも効くようにしました。`<repo>:<id>` のラベルはそのプロダクトの commit に、`<id>` は project の commit にだけ効きます。複数のリポジトリのラベルを 1 つの要素に混ぜると、どの hook も外しません（PJR-C7XK）。
+- 再採点で前回の指摘を再掲するとき、今の本文にある引用（`QUOTE`）が無ければ結果に入れず、外した件数を警告するようにしました（PJR-BQXF）。
+- 採点の大きさの指標で、rulebook が宣言する template の本体の見出し（受入条件など）を、運用・検証の章に数えないようにしました（PJR-PNJ3）。
+- YAML の schema の互換の方針を、コマンドリファレンスに書きました。公開している schema は最新の stable の版のため、エディタの表示と、導入した版の CLI の検査の結果が異なることがあります（PJR-RNWG）。
+- コマンドリファレンスの exec の章を目的別に組み直し、各コマンドの用途・書式・例・詳しい動きの見出しを揃えました（PJR-Z195）。
+- CDFD の型に、小さなプロダクトで迷いやすい点（作る CDFD の選び方、一度きりの作業の扱い、領域 ID の欠番、0 件で正常に終わる経路など）の決まりを足しました。プロセスグループ別とユースケース別の CDFD では、未決事項の表を論点と影響の 2 列にしました（PJR-33R7・PJR-NFG6・PJR-K7E8）。
+- BR・BPS・BES・BAC の型に、判定例から入力の範囲を確かめる手順、次の周期が使えない境目の扱い、一度しか行わない作業の扱い、参照先が未作成のときの書き方などの決まりを足しました。業務受入条件の新しい ID は、プロダクトの文書では `bac-<subject>` とします（PJR-BS04・PJR-NFG6）。
+- プロジェクト概要・スコープ・成功基準と受入条件の型と、ID・ファイル命名標準、sample の標準に、途中の変更の記録の置き場、判定できる時期が違う受入条件の分け方、通しの文書の名前の決め方を足しました（PJR-NS0Y・PJR-NFG6）。
+- 移行計画とデータ移行設計の型に、小さな移行の書き方（下流の文書を作らなくてよい条件など）を足しました（PJR-46TA）。
+- STSD の型で、遷移元だけが違う遷移を、1 つの遷移 ID と表の 1 行にまとめられるようにしました（PJR-K7E8）。
+
+### 不具合修正
+
+- `register ... --commit` の commit が hook などで失敗・中断すると、書きかけの記帳が残り、ほかの記帳と `exec run` を止めていた問題を直しました。そのコマンドの変更だけを始める前へ戻し、hook の指摘（ファイル・行・規則）を表示します。原因を直して同じコマンドを流し直してください（PJR-HPF7）。
+- 途中で止まった register の run を作り直すと、置き換えた run の `result.md` だけが commit され、`exec validate` と push の前の検査が失敗する問題を直しました（PJR-1V39）。
+- register の post-review をやり直すと、置き換えた `result.md` が commit されずに作業ツリーに残る問題を直しました（PJR-C7K9）。
+- 文書の場所が変わった後に採点すると、前の場所の記録が残って ID が重なり、`specdojo build --only yaml-pages` と作業ツリーの準備が失敗する問題を直しました。採点のときに、同じ文書の前の場所の記録を消します（PJR-93C8）。
+- `orchestrator attach` が、同じビルドの更新を繰り返し通知する問題を直しました（PJR-WHMM）。
+- devcontainer の `kill-stale-vscode.sh` が、ターミナルで流している実行を止めうる問題を直しました。実行中の子を持つターミナルの server と、agent の CLI（claude・codex・agy・copilot・opencode）とその子孫は、`--include-terminals` を付けたときだけ止めます。`--list` はコマンド行を省略せずに表示します（PJR-AP49）。
+- YAML の schema の modeline の移行（`migrate-schema-modelines`）が、git の管理外の YAML まで書き換える問題と、git の表示が英語以外の環境で、git のリポジトリでない場所に対して止まる問題を直しました（PJR-TCJV・PJR-19E6）。
+- git の表示が英語以外の環境で、git の一時的な失敗（dubious ownership・not a git repository）を見分けられず、再試行せずに失敗する問題を直しました。SpecDojo が再試行付きで起動する git の表示は英語になります。日本語のファイル名などの文字の扱いは変わりません（PJR-3WFM）。
+- Contract-Based Testing の派生レポートと、統括の計画・ダッシュボードで、バックスラッシュに続く縦棒を含む値が Markdown の表の列を崩す問題を直しました（PJR-NJJY）。
+- README の始め方と版の上げ方を、今の `init` と `@specdojo/update` の操作に合わせました（PJR-WQPF）。
+- 全体概要の CDFD の template と、業務イベント仕様の template・recipe、データ移行設計・業務プロセス仕様の recipe、プロジェクト管理のカタログの template で、rulebook と食い違っていた記述を直しました（PJR-K7E8・PJR-ZGDC・PJR-NFG6）。
+
 ## [0.19.1] - 2026-12-20
 
 ### 移行の注意
