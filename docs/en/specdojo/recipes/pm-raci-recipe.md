@@ -45,7 +45,7 @@ This recipe shows how to choose only the deliverables and decisions in which res
 
 ### 4.2. RACI by deliverable
 
-- Questions: Who creates the deliverable, and a human in which role approves its content?
+- Questions: Who creates the deliverable, and which human role approves its content?
 - Tips: If there is more than one owner of the work, ask how they share it on the spot and note it. If you choose later by looking at the schedule, no basis remains.
 
 ### 4.3. RACI by decision and process
@@ -55,7 +55,7 @@ This recipe shows how to choose only the deliverables and decisions in which res
 
 ### 4.4. Mapping to the schedule and executing parties
 
-- Questions: Does the WBS have an explicit `owner`? If not, from which `R` do you expand the owner?
+- Questions: Does the WBS have an explicit `owner`? If not, from which `R` do you derive the owner?
 - Tips: If the owner cannot be uniquely determined, consult the person in charge of the WBS about splitting the task.
 
 ### 4.5. Revision triggers

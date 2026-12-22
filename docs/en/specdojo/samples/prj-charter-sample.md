@@ -18,7 +18,7 @@ specdojo:
 
 This document authorizes the initiation of building the Kinuya Candy Shop sales management system, and delegates to the developer the authority for organizing requirements, detailed planning, and initial preparation. The accountable approver is the shop representative (`PO`), and this document does not approve the start of full execution or external publication.
 
-## 1. Authorization target
+## 1. What is authorized
 
 The following table shows what this document authorizes and does not authorize, and the basis and accountability for approval.
 
@@ -26,7 +26,7 @@ The following table shows what this document authorizes and does not authorize, 
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Project name                | Building the Kinuya Candy Shop Sales Management System                                                                 |
 | Project ID                  | `prj-0001`                                                                                                             |
-| Authorization target        | Initiation, detailed planning, and initial preparation                                                                 |
+| What is authorized          | Initiation, detailed planning, and initial preparation                                                                 |
 | What is not authorized      | Start of full execution, external publication, additional expenditure, and major scope changes                         |
 | Direct basis                | [[specdojo:prj-overview-sample\|Project Overview]], [[specdojo:prj-stakeholder-register-sample\|Stakeholder Register]] |
 | Accountability for approval | Shop representative (`PO`)                                                                                             |

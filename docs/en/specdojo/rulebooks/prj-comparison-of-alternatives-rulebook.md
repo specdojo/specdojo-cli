@@ -68,7 +68,7 @@ The template in the frontmatter is the authoritative source for the heading orde
 
 - **Comparison purpose and premises; Alternatives compared (required)**: Show what to decide and what is out of scope, the basis for selecting the candidate categories, and the path of each alternative to solving the issue. When there is more than one layer, decision IDs and the decision order are also required.
 - **Evaluation axes and evaluation criteria; Comparison results and rationale for adoption (required)**: Show the assessment conditions linked to the issues and constraints, the evaluation under the same conditions and the basis for the adoption decision, and the technical feasibility, external dependencies, and impact on what follows.
-- **Risks and trade-offs (required)**: Distinguish the uncertainty of each alternative from the disadvantages accepted, and show the mitigation and the target and completion condition of the follow-up work.
+- **Risks and trade-offs (required)**: Distinguish the uncertainty of each alternative from the disadvantages accepted, and show the mitigation and the scope and done criteria of the follow-up work.
 - **Decision and revision (an independent section is optional)**: The final decision maker, the re-evaluation triggers, and where to record are required. If there is no independent section, merge them into “Comparison results and rationale for adoption”.
 
 ## 6. Writing guidance
@@ -115,16 +115,16 @@ Show the following information in the evaluation criteria table. Columns may be 
 
 - Give each candidate an assessment such as adopted, partly adopted, comparison trial, on hold, or not adopted, and a re-evaluation condition. Map the result table to the evaluation axes, and make the evaluation and the adoption decision traceable by measured values, qualitative reasons, and references to basis materials.
 - Show the feasibility and impact in a table by decision and alternative. For an external tool, state explicitly the authoritative source of the specifications and status, the timing of introduction, the direction of synchronization, and how to migrate and take out the data when use stops.
-- Distinguish a comparison trial from formal adoption or a standard, and carry it out with the same input, range, and evaluation axes. Define the measurement items, completion conditions, thresholds for adoption and withdrawal, and where to record in advance. Do not give something unconfirmed a high evaluation as if it were confirmed, and separate assumptions from the work of checking them.
+- Distinguish a comparison trial from formal adoption or a standard, and carry it out with the same input, range, and evaluation axes. Define the measurement items, done criteria, thresholds for adoption and withdrawal, and where to record in advance. Do not give something unconfirmed a high evaluation as if it were confirmed, and separate assumptions from the work of checking them.
 - **Good example**: “ALT-02 had 2 missed entries out of 10 in the operation verification, and is not adopted because it does not meet the criterion of 0 missed entries. It is tried again after the input procedure is improved.”
 - **Bad example**: “It is a new product, so it is High and is adopted.” There are no evaluation conditions or evidence, and it cannot be reproduced.
 
 ### 6.6. Risks and trade-offs
 
 - For a risk, write the event that may occur and the mitigation; for a trade-off, write the range deferred, the burden accepted, and the impact on what follows. Identify the target by decision ID or alternative ID, or as common to all candidates.
-- For mitigation that becomes follow-up work, show the owner, the dependent work and deliverables, and the completion condition. Confirm that the plans and ledgers you name exist, and delegate the detailed design to subsequent deliverables.
+- For mitigation that becomes follow-up work, show the owner, the dependent work and deliverables, and the done criteria. Confirm that the plans and ledgers you name exist, and delegate the detailed design to subsequent deliverables.
 - **Good example**: “To control missed balances in the migration of ALT-04, `QE` compares all items with the original notebook after the migration, and the acceptance criterion is 0 differences.”
-- **Bad example**: “Be careful with the migration.” There is no target, person who carries it out, or completion condition, and it cannot be passed on to the plan.
+- **Bad example**: “Be careful with the migration.” There is no target, person who carries it out, or done criteria, and it cannot be passed on to the plan.
 
 ### 6.7. Decision and revision
 

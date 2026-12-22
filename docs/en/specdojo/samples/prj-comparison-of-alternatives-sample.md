@@ -109,17 +109,17 @@ The following table shows the technical feasibility and external dependencies of
 | ALT-03         | The supplement for sales on credit, the device and connection, and the contract are unconfirmed   | It is not adopted until the boundary of the authoritative sources and the reconciliation are defined in the product comparison. Exporting product information alone is not regarded as making withdrawal possible                              |
 | ALT-04         | The checks of ACD-D01 to D04 remain                                                               | The system records are the authoritative source, and all notebook balances are compared and migrated. When use stops, the records are exported and restored to paper (not verified). Structure and implementation are left to the later design |
 
-### 4.3. Completion conditions of the comparison trial
+### 4.3. Done criteria of the comparison trial
 
 - Input and scope: For ALT-04 and ALT-01, use the same fictional 10 sales, receiving and inventory checks, and 5 outstanding credit balances. Do not put a loss of communication or switching back to paper into actual operation until the policy of ACD-D03 is decided.
-- Measurement items and completion conditions: Check that all trial records match the fictional records, that there are 0 missing or duplicate records, and that both representatives complete the required tasks, and update the desk evaluation with the results.
+- Measurement items and done criteria: Check that all trial records match the fictional records, that there are 0 missing or duplicate records, and that both representatives complete the required tasks, and update the desk evaluation with the results.
 - Assessment of adoption or withdrawal, and where to record: Formal adoption requires meeting the initial acceptance (SC-01, SC-07, SC-09, and AC-01 to AC-05) and the conditions for the two weeks after operation starts (SC-02, SC-03, and SC-08) in the [[specdojo:prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]]. If unmet conditions cannot be resolved within the period and limits, decide whether to cancel or reduce the scope. Keep the alternative ID, condition ID, target version, and result in the trial record `kinuya-trial-log` (a fictional record that is not bundled).
 
 ## 5. Risks and trade-offs
 
-The following table shows the mitigation, owner, and completion condition for each trade-off accepted and each risk remaining in the alternatives.
+The following table shows the mitigation, owner, and done criteria for each trade-off accepted and each risk remaining in the alternatives.
 
-| Category and target    | Description                                                                                                   | Mitigation, owner, and completion condition                                                                                                                                                        |
+| Category and target    | Description                                                                                                   | Mitigation, owner, and done criteria                                                                                                                                                               |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Trade-off: ALT-01      | Manual searching and aggregation are accepted                                                                 | `BA` keeps the checking time in the trial record                                                                                                                                                   |
 | Risk: ALT-02           | Balances become wrong because of input errors or broken formulas                                              | It is not reconsidered until `DEV` provides input restrictions and a restoration procedure, and `QE` confirms that the data matches after restoration                                              |

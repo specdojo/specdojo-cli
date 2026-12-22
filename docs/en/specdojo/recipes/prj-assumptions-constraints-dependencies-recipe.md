@@ -45,8 +45,8 @@ This recipe shows how to finish the assumptions, constraints, and dependencies s
 
 Questions:
 
-- What has to fail to hold for the plan to stop, and in which record can that be checked?
-- When it breaks, whose work stops, and which work?
+- Which conditions, if not met, stop the plan, and which records can be used to check them?
+- When a condition fails, whose work stops, and which work?
 
 Tips:
 

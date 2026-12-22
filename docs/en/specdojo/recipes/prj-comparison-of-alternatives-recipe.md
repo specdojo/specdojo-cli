@@ -39,7 +39,7 @@ Do not write the comparison table from the start; collect the following in short
 1. In the comparison purpose and premises, decide the decision IDs and the decision order first. Unless the higher-level decisions (solution method, buy / build) are made, you cannot decide whether products have to be compared.
 2. Define the candidate categories and selection criteria, and then look for the alternatives to compare. If you start from specific names, only the products you know are lined up.
 3. Fix the evaluation axes and evaluation criteria before evaluating the candidates. If you choose the axes after seeing the candidates, they become axes that suit the conclusion.
-4. Write the comparison results and rationale for adoption, and add the technical feasibility and impact and the completion conditions of the comparison trial.
+4. Write the comparison results and rationale for adoption, and add the technical feasibility and impact and the done criteria of the comparison trial.
 5. In the risks and trade-offs, write the disadvantages of the adopted alternative and their mitigation.
 6. In the decision and revision, write a summary of the adoption decision, the final decision maker, the re-evaluation triggers, and where to record.
 7. Last, write the opening sentences directly under the H1. When you write them after the adoption decision is made, they do not merely reword the body.
@@ -80,7 +80,7 @@ Questions:
 
 Tips:
 
-- When you omit an axis or merge it into another, write on the spot the name of the viewpoint and the reason, or where it is merged and the assessment condition. If you give as the reason that it is written in another section, whether the omission is valid cannot be checked.
+- When you omit an axis or merge it into another, record the viewpoint name and reason for omission, and the destination axis and assessment condition for a merger, at that point. If you give as the reason that it is written in another section, whether the omission is valid cannot be checked.
 - For axes where “lower is better” (such as cost and period), write the favorable direction in the assessment criterion column.
 - Leave an axis whose value cannot be checked as not assessed, and move the work of checking it to the comparison trial.
 
@@ -89,7 +89,7 @@ Tips:
 Questions:
 
 - On which evaluation axes is the adopted alternative better than the others?
-- When a comparison trial is carried out, are the same input, measurement items, completion conditions, and withdrawal criteria decided?
+- When a comparison trial is carried out, are the same input, measurement items, done criteria, and withdrawal criteria decided?
 
 Tips:
 

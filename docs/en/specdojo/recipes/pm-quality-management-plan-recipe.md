@@ -32,7 +32,7 @@ This recipe shows how to bring user value and deliverable quality together into 
 ## 3. Overall procedure
 
 1. Write the quality policy and scope of application first. Unless the value to protect is decided, the number of gates cannot be decided.
-2. Make a quality gate only of the points that are needed before a decision.
+2. Set quality gates only at the points needed before a decision.
 3. Write the reviews to finish before each gate, and their evidence.
 4. Write the nonconformities and corrective action.
 5. Last, write the revision triggers and unresolved matters. The points you could not decide along the way gather here.

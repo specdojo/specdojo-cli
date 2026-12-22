@@ -23,13 +23,13 @@ specdojo:
 
 _TODO_: Describe in two or three sentences that this is a record of the authorization to initiate and the delegation of authority, and what is not approved.
 
-## 1. Authorization target
+## 1. What is authorized
 
 | Item                        | Content                           |
 | --------------------------- | --------------------------------- |
 | Project name                | _PROJECT_NAME_                    |
 | Project ID                  | `_PROJECT_ID_`                    |
-| Authorization target        | _AUTHORIZED_SCOPE_                |
+| What is authorized          | _AUTHORIZED_SCOPE_                |
 | What is not authorized      | _NOT_AUTHORIZED_SCOPE_            |
 | Direct basis                | _BASIS_DOCUMENTS_                 |
 | Accountability for approval | _APPROVER_ROLE_                   |

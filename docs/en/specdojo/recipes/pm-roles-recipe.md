@@ -24,7 +24,7 @@ This recipe shows how to finish a role definition so that the PO can approve, ho
 
 | Item                        | Information to collect                                                                                                 | Where to get it                             |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| Adopted set                 | Adopted and unadopted role codes, usable `owner` values, and reasons for adoption                                      | Organization definition                     |
+| Adopted set                 | Adopted and unadopted role codes, usable `owner` values, and rationale for adoption                                    | Organization definition                     |
 | Formal names                | Formal name of each role code                                                                                          | People and Organization Definition Standard |
 | Downstream reference values | Role codes actually in use, and who uses them                                                                          | Schedule, RACI, and member definitions      |
 | Project-specific handling   | Responsibilities to emphasize, conditions for considering a dedicated person, and cautions for deciding on publication | Confirmation with the PO and PM             |
@@ -50,7 +50,7 @@ Questions:
 Tips:
 
 - When you feel like putting all documents in the same directory in `based_on`, narrow them down to those used for the adoption decision.
-- Do not copy the text of the reasons for adoption from the organization definition; replace it with a reference by ID.
+- Do not copy the text of the rationale for adoption from the organization definition; replace it with a reference by ID.
 
 ### 4.2. `roles`
 
@@ -96,11 +96,11 @@ When the content is shallow, look for claims without a counterpart in the follow
 
 ## 7. Viewpoints
 
-| Viewpoint                  | What to check                                                                                                                                        |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Correspondence of adoption | Whether each role code corresponds to an adoption decision in the organization definition, and no unadopted code is mixed in                         |
-| Downstream connection      | Whether all values used by the schedule, RACI, and member definitions are in `roles[].code`                                                          |
-| Boundary of delegation     | Whether general responsibilities, reasons for adoption, and assignments of executing parties are delegated to their respective authoritative sources |
+| Viewpoint                  | What to check                                                                                                                                          |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Correspondence of adoption | Whether each role code corresponds to an adoption decision in the organization definition, and no unadopted code is mixed in                           |
+| Downstream connection      | Whether all values used by the schedule, RACI, and member definitions are in `roles[].code`                                                            |
+| Boundary of delegation     | Whether general responsibilities, rationale for adoption, and assignments of executing parties are delegated to their respective authoritative sources |
 
 ## 8. Final checks
 
