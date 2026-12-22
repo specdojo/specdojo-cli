@@ -8,6 +8,7 @@ import { resolveRegisterPaths } from "../register/core.js";
 import { loadRegisterItemDocs } from "../register/item.js";
 import {
   assertValidExecActor,
+  getOutputLocale,
   getProjectExecutionPath,
   getProjectRegisterPath,
   getProjectRoutinesPath,
@@ -399,7 +400,7 @@ export function registerExecCommands(program: Command): void {
 
       const snapshot = writeGeneratedCore(schedulePath, events, schedule, cpm);
       writeScheduleHashAndDiff(schedulePath, schedule);
-      writeCpmFiles(schedulePath, cpm, snapshot);
+      writeCpmFiles(schedulePath, cpm, snapshot, getOutputLocale(loadConfig().config));
 
       process.stdout.write(`\nGenerated: ${generatedDirForProject(schedulePath)}\n`);
       exitWithCode(true);

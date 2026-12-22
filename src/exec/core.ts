@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
 import {
   assertValidExecActor,
+  getOutputLocale,
   loadConfig,
   loadMemberRoster,
   specdojoRootDir,
@@ -528,7 +529,7 @@ export async function runLockedEventCommand(
       const cpm = computeCpm(state.schedule, schedulePath);
       writeGeneratedCore(schedulePath, state.events, state.schedule, cpm);
       writeScheduleHashAndDiff(schedulePath, state.schedule);
-      writeCpmFiles(schedulePath, cpm, state.snapshot);
+      writeCpmFiles(schedulePath, cpm, state.snapshot, getOutputLocale(loadConfig().config));
       event.meta = {
         ...(event.meta ?? {}),
         claim_owner: claimOwner,

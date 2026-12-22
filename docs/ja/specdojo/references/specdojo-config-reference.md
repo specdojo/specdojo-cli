@@ -84,6 +84,7 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
   - `build --only yaml-pages` が作る YAML の表示ページの見出し・表の列・注記。YAML の中身は訳しません。
   - `build --only catalog` が作る成果物カタログの表示ページと索引、`catalog` の画面の表示とエラー。`catalog plan prompt` が出す agent への指示は日本語のままです。
   - `build --only register` が作る登録簿の一覧と派生ビュー、`register` の画面の表示とエラー。個票は、どちらの設定でも日本語の雛形から作ります。
+  - `build --only exec`（`exec refresh`）と `exec claim` が作るガントチャート（`gantt-chart*.md`・`gantt-chart*.svg`）の題・表の列・進捗サマリー。`exec` の記録と状態のコマンドの画面の表示は、どの設定でも英語です。`exec run` が書く plan・result の文と、`orchestrator watch-scan` の朝報告は日本語のままです。
   - `trace specs` が作る対応表と検査の表示、`trace stale --report` が書く朝報告。対応表は `build` では作り直されないため、切り替えた後に `trace specs` を流します。
   - `test-docs generate` が作る派生レポート（`cbt-report.md`）と旧形式の文書、画面の診断とエラー。これも `build` では作り直されないため、切り替えた後に `test-docs generate` を流します。
   - `schedule strategy generate` が作る strategy の題名・段や節目の名前・注記と、画面のエラーと警告。`build --only schedule` が作る track の題名と完了済みの task の名前。段の `description` は agent への指示のため日本語のままです。どちらも一括の `build` では作り直されないため、切り替えた後に `schedule strategy generate --force`、`build --only schedule --force` の順に流します。

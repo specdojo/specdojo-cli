@@ -1,0 +1,519 @@
+--- gantt-chart-milestones.md
+# Milestone overview
+
+## Progress summary
+
+- Judgement: Slightly behind
+- Overview: As of 2026-06-03, actual progress is about 0.0%, below the planned progress of 14.3%.
+- Main cause: Too few tasks are done or in progress for the planned pace.
+
+## Suggested next actions
+
+1. Finish the tasks in progress on the critical path first.
+2. Check whether the next candidate T-LAUNCH-doc-010 can be started early.
+
+- schedule_path: `schedule`
+- project_start_date: `2026-06-01`
+- project_duration_days: `14`
+- scope: `milestones`
+- critical_path_task_count: `0`
+- progress_percent: `0.0%`
+- done_tasks: `0/3`
+- task_state_counts: `todo=3, doing=0, blocked=0, done=0, cancelled=0`
+
+![Milestone overview](./gantt-chart-milestones.svg)
+
+--- gantt-chart-milestones.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="678" height="202" viewBox="0 0 678 202" role="img" aria-label="Milestone overview">
+<style>
+    text { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; fill: #1f2937; }
+    .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+    .caption { font-size: 11px; fill: #64748b; }
+    .section { font-size: 13px; font-weight: 700; fill: #0f172a; }
+    .label { font-size: 12px; font-weight: 600; fill: #1f2937; }
+    .label-artifact { font-size: 11px; font-weight: 400; fill: #6b7280; }
+    .label-id { font-size: 10px; font-family: ui-monospace, 'Courier New', monospace; fill: #9ca3af; }
+    .label-phase-set { font-size: 10px; font-family: ui-monospace, 'Courier New', monospace; fill: #6b7280; }
+    .axis { font-size: 11px; fill: #475569; }
+    .col-div { stroke: #d7dee7; stroke-width: 1; }
+    .grid { stroke: #d7dee7; stroke-width: 1; }
+    .row-grid { stroke: #edf2f7; stroke-width: 1; }
+    .shade { fill: #f8fafc; }
+    .holiday { fill: #eff6ff; }
+    .legend-label { font-size: 11px; fill: #475569; }
+    .month-grid { stroke: #94a3b8; stroke-width: 2; }
+    .gap { fill: #f1f5f9; }
+    .gap-div { stroke: #94a3b8; stroke-width: 1; stroke-dasharray: 3 3; }
+    .gap-label { font-size: 10px; fill: #64748b; }
+  </style>
+<defs>
+    <clipPath id="clip-col1"><rect x="8" y="0" width="114" height="202" /></clipPath>
+    <clipPath id="clip-col2"><rect x="126" y="0" width="168" height="202" /></clipPath>
+    <clipPath id="clip-col3"><rect x="298" y="0" width="90" height="202" /></clipPath>
+    <clipPath id="clip-col4"><rect x="392" y="0" width="142" height="202" /></clipPath>
+  </defs>
+<rect x="0" y="0" width="678" height="202" fill="#fffdf8" />
+<rect x="0" y="0" width="534" height="202" fill="#fffaf0" />
+<rect x="534" y="0" width="144" height="202" fill="#ffffff" />
+<text class="title" x="16" y="28">Milestone overview</text>
+<text class="caption" x="16" y="48">One row per task. A day is 24 hours long; holidays and weekends stay blank and work resumes on the next working day. Periods without tasks are compressed as ⋯.</text>
+<rect x="0" y="72" width="678" height="28" fill="#fff7ed" />
+<rect x="16" y="64" width="14" height="14" rx="3" fill="#d1d5db" />
+<text class="legend-label" x="36" y="78">todo</text>
+<rect x="92" y="64" width="14" height="14" rx="3" fill="#2563eb" />
+<text class="legend-label" x="112" y="78">doing</text>
+<rect x="168" y="64" width="14" height="14" rx="3" fill="#16a34a" />
+<text class="legend-label" x="188" y="78">done</text>
+<rect x="244" y="64" width="14" height="14" rx="3" fill="#f59e0b" />
+<text class="legend-label" x="264" y="78">blocked</text>
+<rect x="320" y="64" width="14" height="14" rx="3" fill="#dc2626" />
+<text class="legend-label" x="340" y="78">critical</text>
+<rect x="396" y="64" width="14" height="14" rx="3" fill="#7c3aed" />
+<text class="legend-label" x="416" y="78">gate</text>
+<rect x="472" y="64" width="14" height="14" fill="#eff6ff" />
+<text class="legend-label" x="492" y="78">holiday</text>
+<rect x="562" y="64" width="14" height="14" fill="#f8fafc" stroke="#d7dee7" />
+<text class="legend-label" x="582" y="78">weekend</text>
+<text class="axis" x="8" y="90">Code</text>
+<text class="axis" x="126" y="90">Deliverable</text>
+<text class="axis" x="298" y="90">Phase set</text>
+<text class="axis" x="392" y="90">Phase</text>
+<rect class="gap" x="534" y="88" width="48" height="94" />
+<line class="gap-div" x1="534" y1="88" x2="534" y2="170" />
+<line class="gap-div" x1="582" y1="88" x2="582" y2="170" />
+<text class="gap-label" x="558" y="90" text-anchor="middle">⋯18d</text>
+<line class="grid" x1="582" y1="88" x2="582" y2="170" />
+<text class="axis" x="588" y="90">06/19</text>
+<line class="grid" x1="638" y1="88" x2="638" y2="170" />
+<line class="col-div" x1="122" y1="86" x2="122" y2="170" />
+<line class="col-div" x1="294" y1="86" x2="294" y2="170" />
+<line class="col-div" x1="388" y1="86" x2="388" y2="170" />
+<rect x="0" y="90" width="678" height="30" fill="#f1f5f9" />
+<text class="section" x="16" y="108">Milestones</text>
+<line class="grid" x1="0" y1="116" x2="678" y2="116" />
+<text class="label-id" x="8" y="146" clip-path="url(#clip-col1)">M-LAUNCH-done</text>
+<text class="label" x="392" y="146" clip-path="url(#clip-col4)">Launch</text>
+<line class="row-grid" x1="0" y1="154" x2="678" y2="154" />
+<polygon points="582,137 589,144 582,151 575,144" fill="#b45309" />
+</svg>
+--- gantt-chart-track-later.md
+# Track Gantt chart (later)
+
+## Progress summary
+
+- Judgement: Slightly behind
+- Overview: As of 2026-06-03, actual progress is about 0.0%, below the planned progress of 14.3%.
+- Main cause: Too few tasks are done or in progress for the planned pace.
+
+## Suggested next actions
+
+1. Finish the tasks in progress on the critical path first.
+2. Check dependencies and completion records to see whether Ready tasks are running short.
+
+- schedule_path: `schedule`
+- project_start_date: `2026-06-01`
+- project_duration_days: `14`
+- scope: `track:later`
+- critical_path_task_count: `0`
+- progress_percent: `0.0%`
+- done_tasks: `0/1`
+- task_state_counts: `todo=1, doing=0, blocked=0, done=0, cancelled=0`
+
+![Track Gantt chart (later)](./gantt-chart-track-later.svg)
+
+--- gantt-chart-track-later.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="1638" height="202" viewBox="0 0 1638 202" role="img" aria-label="Track Gantt chart (later)">
+<style>
+    text { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; fill: #1f2937; }
+    .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+    .caption { font-size: 11px; fill: #64748b; }
+    .section { font-size: 13px; font-weight: 700; fill: #0f172a; }
+    .label { font-size: 12px; font-weight: 600; fill: #1f2937; }
+    .label-artifact { font-size: 11px; font-weight: 400; fill: #6b7280; }
+    .label-id { font-size: 10px; font-family: ui-monospace, 'Courier New', monospace; fill: #9ca3af; }
+    .label-phase-set { font-size: 10px; font-family: ui-monospace, 'Courier New', monospace; fill: #6b7280; }
+    .axis { font-size: 11px; fill: #475569; }
+    .col-div { stroke: #d7dee7; stroke-width: 1; }
+    .grid { stroke: #d7dee7; stroke-width: 1; }
+    .row-grid { stroke: #edf2f7; stroke-width: 1; }
+    .shade { fill: #f8fafc; }
+    .holiday { fill: #eff6ff; }
+    .legend-label { font-size: 11px; fill: #475569; }
+    .month-grid { stroke: #94a3b8; stroke-width: 2; }
+    .gap { fill: #f1f5f9; }
+    .gap-div { stroke: #94a3b8; stroke-width: 1; stroke-dasharray: 3 3; }
+    .gap-label { font-size: 10px; fill: #64748b; }
+  </style>
+<defs>
+    <clipPath id="clip-col1"><rect x="8" y="0" width="114" height="202" /></clipPath>
+    <clipPath id="clip-col2"><rect x="126" y="0" width="168" height="202" /></clipPath>
+    <clipPath id="clip-col3"><rect x="298" y="0" width="90" height="202" /></clipPath>
+    <clipPath id="clip-col4"><rect x="392" y="0" width="142" height="202" /></clipPath>
+  </defs>
+<rect x="0" y="0" width="1638" height="202" fill="#fffdf8" />
+<rect x="0" y="0" width="534" height="202" fill="#fffaf0" />
+<rect x="534" y="0" width="1104" height="202" fill="#ffffff" />
+<text class="title" x="16" y="28">Track Gantt chart (later)</text>
+<text class="caption" x="16" y="48">One row per task. A day is 24 hours long; holidays and weekends stay blank and work resumes on the next working day. Periods without tasks are compressed as ⋯.</text>
+<rect x="0" y="72" width="1638" height="28" fill="#fff7ed" />
+<rect x="16" y="64" width="14" height="14" rx="3" fill="#d1d5db" />
+<text class="legend-label" x="36" y="78">todo</text>
+<rect x="92" y="64" width="14" height="14" rx="3" fill="#2563eb" />
+<text class="legend-label" x="112" y="78">doing</text>
+<rect x="168" y="64" width="14" height="14" rx="3" fill="#16a34a" />
+<text class="legend-label" x="188" y="78">done</text>
+<rect x="244" y="64" width="14" height="14" rx="3" fill="#f59e0b" />
+<text class="legend-label" x="264" y="78">blocked</text>
+<rect x="320" y="64" width="14" height="14" rx="3" fill="#dc2626" />
+<text class="legend-label" x="340" y="78">critical</text>
+<rect x="396" y="64" width="14" height="14" rx="3" fill="#7c3aed" />
+<text class="legend-label" x="416" y="78">gate</text>
+<rect x="472" y="64" width="14" height="14" fill="#eff6ff" />
+<text class="legend-label" x="492" y="78">holiday</text>
+<rect x="562" y="64" width="14" height="14" fill="#f8fafc" stroke="#d7dee7" />
+<text class="legend-label" x="582" y="78">weekend</text>
+<text class="axis" x="8" y="90">Code</text>
+<text class="axis" x="126" y="90">Deliverable</text>
+<text class="axis" x="298" y="90">Phase set</text>
+<text class="axis" x="392" y="90">Phase</text>
+<line class="month-grid" x1="534" y1="88" x2="534" y2="170" />
+<text class="axis" x="540" y="90">06/01</text>
+<line class="grid" x1="590" y1="88" x2="590" y2="170" />
+<text class="axis" x="596" y="90">06/02</text>
+<line class="grid" x1="646" y1="88" x2="646" y2="170" />
+<text class="axis" x="652" y="90">06/03</text>
+<line class="grid" x1="702" y1="88" x2="702" y2="170" />
+<text class="axis" x="708" y="90">06/04</text>
+<line class="grid" x1="758" y1="88" x2="758" y2="170" />
+<text class="axis" x="764" y="90">06/05</text>
+<rect class="shade" x="814" y="88" width="56" height="94" />
+<line class="grid" x1="814" y1="88" x2="814" y2="170" />
+<text class="axis" x="820" y="90">06/06</text>
+<rect class="shade" x="870" y="88" width="56" height="94" />
+<line class="grid" x1="870" y1="88" x2="870" y2="170" />
+<text class="axis" x="876" y="90">06/07</text>
+<line class="grid" x1="926" y1="88" x2="926" y2="170" />
+<text class="axis" x="932" y="90">06/08</text>
+<line class="grid" x1="982" y1="88" x2="982" y2="170" />
+<text class="axis" x="988" y="90">06/09</text>
+<line class="grid" x1="1038" y1="88" x2="1038" y2="170" />
+<text class="axis" x="1044" y="90">06/10</text>
+<line class="grid" x1="1094" y1="88" x2="1094" y2="170" />
+<text class="axis" x="1100" y="90">06/11</text>
+<line class="grid" x1="1150" y1="88" x2="1150" y2="170" />
+<text class="axis" x="1156" y="90">06/12</text>
+<rect class="shade" x="1206" y="88" width="56" height="94" />
+<line class="grid" x1="1206" y1="88" x2="1206" y2="170" />
+<text class="axis" x="1212" y="90">06/13</text>
+<rect class="shade" x="1262" y="88" width="56" height="94" />
+<line class="grid" x1="1262" y1="88" x2="1262" y2="170" />
+<text class="axis" x="1268" y="90">06/14</text>
+<line class="grid" x1="1318" y1="88" x2="1318" y2="170" />
+<text class="axis" x="1324" y="90">06/15</text>
+<line class="grid" x1="1374" y1="88" x2="1374" y2="170" />
+<text class="axis" x="1380" y="90">06/16</text>
+<line class="grid" x1="1430" y1="88" x2="1430" y2="170" />
+<text class="axis" x="1436" y="90">06/17</text>
+<line class="grid" x1="1486" y1="88" x2="1486" y2="170" />
+<text class="axis" x="1492" y="90">06/18</text>
+<line class="grid" x1="1542" y1="88" x2="1542" y2="170" />
+<text class="axis" x="1548" y="90">06/19</text>
+<line class="grid" x1="1598" y1="88" x2="1598" y2="170" />
+<line class="col-div" x1="122" y1="86" x2="122" y2="170" />
+<line class="col-div" x1="294" y1="86" x2="294" y2="170" />
+<line class="col-div" x1="388" y1="86" x2="388" y2="170" />
+<rect x="0" y="90" width="1638" height="30" fill="#f1f5f9" />
+<text class="section" x="16" y="108">later</text>
+<line class="grid" x1="0" y1="116" x2="1638" y2="116" />
+<text class="label-id" x="8" y="146" clip-path="url(#clip-col1)">T-LATER-wait-010</text>
+<text class="label" x="392" y="146" clip-path="url(#clip-col4)">Wait</text>
+<line class="row-grid" x1="0" y1="154" x2="1638" y2="154" />
+<rect x="646" y="132" width="56" height="12" rx="4" fill="#d1d5db" stroke="#9ca3af" stroke-width="0.75" opacity="0.94" />
+<rect x="702" y="132" width="56" height="12" rx="4" fill="#d1d5db" stroke="#9ca3af" stroke-width="0.75" opacity="0.94" />
+<rect x="758" y="132" width="56" height="12" rx="4" fill="#d1d5db" stroke="#9ca3af" stroke-width="0.75" opacity="0.94" />
+<rect x="926" y="132" width="56" height="12" rx="4" fill="#d1d5db" stroke="#9ca3af" stroke-width="0.75" opacity="0.94" />
+<rect x="982" y="132" width="56" height="12" rx="4" fill="#d1d5db" stroke="#9ca3af" stroke-width="0.75" opacity="0.94" />
+<rect x="1038" y="132" width="56" height="12" rx="4" fill="#d1d5db" stroke="#9ca3af" stroke-width="0.75" opacity="0.94" />
+<rect x="1094" y="132" width="56" height="12" rx="4" fill="#d1d5db" stroke="#9ca3af" stroke-width="0.75" opacity="0.94" />
+<rect x="1150" y="132" width="56" height="12" rx="4" fill="#d1d5db" stroke="#9ca3af" stroke-width="0.75" opacity="0.94" />
+<rect x="1318" y="132" width="56" height="12" rx="4" fill="#d1d5db" stroke="#9ca3af" stroke-width="0.75" opacity="0.94" />
+<rect x="1374" y="132" width="56" height="12" rx="4" fill="#d1d5db" stroke="#9ca3af" stroke-width="0.75" opacity="0.94" />
+<rect x="1430" y="132" width="56" height="12" rx="4" fill="#d1d5db" stroke="#9ca3af" stroke-width="0.75" opacity="0.94" />
+<rect x="1486" y="132" width="56" height="12" rx="4" fill="#d1d5db" stroke="#9ca3af" stroke-width="0.75" opacity="0.94" />
+</svg>
+--- gantt-chart-track-launch.md
+# Track Gantt chart (launch)
+
+## Progress summary
+
+- Judgement: Slightly behind
+- Overview: As of 2026-06-03, actual progress is about 0.0%, below the planned progress of 100.0%.
+- Main cause: Too few tasks are done or in progress for the planned pace.
+
+## Suggested next actions
+
+1. Finish the tasks in progress on the critical path first.
+2. Check whether the next candidate T-LAUNCH-doc-010 can be started early.
+
+- schedule_path: `schedule`
+- project_start_date: `2026-06-01`
+- project_duration_days: `2`
+- scope: `track:launch`
+- critical_path_task_count: `0`
+- progress_percent: `0.0%`
+- done_tasks: `0/2`
+- task_state_counts: `todo=2, doing=0, blocked=0, done=0, cancelled=0`
+
+![Track Gantt chart (launch)](./gantt-chart-track-launch.svg)
+
+--- gantt-chart-track-launch.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="790" height="288" viewBox="0 0 790 288" role="img" aria-label="Track Gantt chart (launch)">
+<style>
+    text { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; fill: #1f2937; }
+    .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+    .caption { font-size: 11px; fill: #64748b; }
+    .section { font-size: 13px; font-weight: 700; fill: #0f172a; }
+    .label { font-size: 12px; font-weight: 600; fill: #1f2937; }
+    .label-artifact { font-size: 11px; font-weight: 400; fill: #6b7280; }
+    .label-id { font-size: 10px; font-family: ui-monospace, 'Courier New', monospace; fill: #9ca3af; }
+    .label-phase-set { font-size: 10px; font-family: ui-monospace, 'Courier New', monospace; fill: #6b7280; }
+    .axis { font-size: 11px; fill: #475569; }
+    .col-div { stroke: #d7dee7; stroke-width: 1; }
+    .grid { stroke: #d7dee7; stroke-width: 1; }
+    .row-grid { stroke: #edf2f7; stroke-width: 1; }
+    .shade { fill: #f8fafc; }
+    .holiday { fill: #eff6ff; }
+    .legend-label { font-size: 11px; fill: #475569; }
+    .month-grid { stroke: #94a3b8; stroke-width: 2; }
+    .gap { fill: #f1f5f9; }
+    .gap-div { stroke: #94a3b8; stroke-width: 1; stroke-dasharray: 3 3; }
+    .gap-label { font-size: 10px; fill: #64748b; }
+  </style>
+<defs>
+    <clipPath id="clip-col1"><rect x="8" y="0" width="114" height="288" /></clipPath>
+    <clipPath id="clip-col2"><rect x="126" y="0" width="168" height="288" /></clipPath>
+    <clipPath id="clip-col3"><rect x="298" y="0" width="90" height="288" /></clipPath>
+    <clipPath id="clip-col4"><rect x="392" y="0" width="142" height="288" /></clipPath>
+  </defs>
+<rect x="0" y="0" width="790" height="288" fill="#fffdf8" />
+<rect x="0" y="0" width="534" height="288" fill="#fffaf0" />
+<rect x="534" y="0" width="256" height="288" fill="#ffffff" />
+<text class="title" x="16" y="28">Track Gantt chart (launch)</text>
+<text class="caption" x="16" y="48">One row per task. A day is 24 hours long; holidays and weekends stay blank and work resumes on the next working day. Periods without tasks are compressed as ⋯.</text>
+<rect x="0" y="72" width="790" height="28" fill="#fff7ed" />
+<rect x="16" y="64" width="14" height="14" rx="3" fill="#d1d5db" />
+<text class="legend-label" x="36" y="78">todo</text>
+<rect x="92" y="64" width="14" height="14" rx="3" fill="#2563eb" />
+<text class="legend-label" x="112" y="78">doing</text>
+<rect x="168" y="64" width="14" height="14" rx="3" fill="#16a34a" />
+<text class="legend-label" x="188" y="78">done</text>
+<rect x="244" y="64" width="14" height="14" rx="3" fill="#f59e0b" />
+<text class="legend-label" x="264" y="78">blocked</text>
+<rect x="320" y="64" width="14" height="14" rx="3" fill="#dc2626" />
+<text class="legend-label" x="340" y="78">critical</text>
+<rect x="396" y="64" width="14" height="14" rx="3" fill="#7c3aed" />
+<text class="legend-label" x="416" y="78">gate</text>
+<rect x="472" y="64" width="14" height="14" fill="#eff6ff" />
+<text class="legend-label" x="492" y="78">holiday</text>
+<rect x="562" y="64" width="14" height="14" fill="#f8fafc" stroke="#d7dee7" />
+<text class="legend-label" x="582" y="78">weekend</text>
+<text class="axis" x="8" y="90">Code</text>
+<text class="axis" x="126" y="90">Deliverable</text>
+<text class="axis" x="298" y="90">Phase set</text>
+<text class="axis" x="392" y="90">Phase</text>
+<line class="month-grid" x1="534" y1="88" x2="534" y2="256" />
+<text class="axis" x="540" y="90">06/01</text>
+<line class="grid" x1="590" y1="88" x2="590" y2="256" />
+<text class="axis" x="596" y="90">06/02</text>
+<rect class="gap" x="646" y="88" width="48" height="180" />
+<line class="gap-div" x1="646" y1="88" x2="646" y2="256" />
+<line class="gap-div" x1="694" y1="88" x2="694" y2="256" />
+<text class="gap-label" x="670" y="90" text-anchor="middle">⋯16d</text>
+<line class="grid" x1="694" y1="88" x2="694" y2="256" />
+<text class="axis" x="700" y="90">06/19</text>
+<line class="grid" x1="750" y1="88" x2="750" y2="256" />
+<line class="col-div" x1="122" y1="86" x2="122" y2="256" />
+<line class="col-div" x1="294" y1="86" x2="294" y2="256" />
+<line class="col-div" x1="388" y1="86" x2="388" y2="256" />
+<rect x="0" y="90" width="790" height="30" fill="#f1f5f9" />
+<text class="section" x="16" y="108">Milestones</text>
+<line class="grid" x1="0" y1="116" x2="790" y2="116" />
+<text class="label-id" x="8" y="146" clip-path="url(#clip-col1)">M-LAUNCH-done</text>
+<text class="label" x="392" y="146" clip-path="url(#clip-col4)">Launch</text>
+<line class="row-grid" x1="0" y1="154" x2="790" y2="154" />
+<polygon points="694,137 701,144 694,151 687,144" fill="#b45309" />
+<rect x="0" y="152" width="790" height="30" fill="#f1f5f9" />
+<text class="section" x="16" y="170">launch</text>
+<line class="grid" x1="0" y1="178" x2="790" y2="178" />
+<text class="label-id" x="8" y="208" clip-path="url(#clip-col1)">T-LAUNCH-doc-010</text>
+<text class="label" x="392" y="208" clip-path="url(#clip-col4)">Draft</text>
+<line class="row-grid" x1="0" y1="216" x2="790" y2="216" />
+<rect x="534" y="194" width="56" height="12" rx="4" fill="#d1d5db" stroke="#9ca3af" stroke-width="0.75" opacity="0.94" />
+<text class="label-id" x="8" y="232" clip-path="url(#clip-col1)">T-LAUNCH-doc-020</text>
+<text class="label" x="392" y="232" clip-path="url(#clip-col4)">Review</text>
+<line class="row-grid" x1="0" y1="240" x2="790" y2="240" />
+<rect x="590" y="218" width="56" height="12" rx="4" fill="#d1d5db" stroke="#9ca3af" stroke-width="0.75" opacity="0.94" />
+</svg>
+--- gantt-chart.md
+# Project Gantt chart
+
+## Progress summary
+
+- Judgement: Slightly behind
+- Overview: As of 2026-06-03, actual progress is about 0.0%, below the planned progress of 14.3%.
+- Main cause: Too few tasks are done or in progress for the planned pace.
+
+## Suggested next actions
+
+1. Finish the tasks in progress on the critical path first.
+2. Check whether the next candidate T-LAUNCH-doc-010 can be started early.
+
+- schedule_path: `schedule`
+- project_start_date: `2026-06-01`
+- project_duration_days: `14`
+- scope: `full_schedule`
+- critical_path_task_count: `4`
+- progress_percent: `0.0%`
+- done_tasks: `0/3`
+- task_state_counts: `todo=3, doing=0, blocked=0, done=0, cancelled=0`
+
+![Project Gantt chart](./gantt-chart.svg)
+
+--- gantt-chart.svg
+<svg xmlns="http://www.w3.org/2000/svg" width="1638" height="350" viewBox="0 0 1638 350" role="img" aria-label="Project Gantt chart">
+<style>
+    text { font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; fill: #1f2937; }
+    .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+    .caption { font-size: 11px; fill: #64748b; }
+    .section { font-size: 13px; font-weight: 700; fill: #0f172a; }
+    .label { font-size: 12px; font-weight: 600; fill: #1f2937; }
+    .label-artifact { font-size: 11px; font-weight: 400; fill: #6b7280; }
+    .label-id { font-size: 10px; font-family: ui-monospace, 'Courier New', monospace; fill: #9ca3af; }
+    .label-phase-set { font-size: 10px; font-family: ui-monospace, 'Courier New', monospace; fill: #6b7280; }
+    .axis { font-size: 11px; fill: #475569; }
+    .col-div { stroke: #d7dee7; stroke-width: 1; }
+    .grid { stroke: #d7dee7; stroke-width: 1; }
+    .row-grid { stroke: #edf2f7; stroke-width: 1; }
+    .shade { fill: #f8fafc; }
+    .holiday { fill: #eff6ff; }
+    .legend-label { font-size: 11px; fill: #475569; }
+    .month-grid { stroke: #94a3b8; stroke-width: 2; }
+    .gap { fill: #f1f5f9; }
+    .gap-div { stroke: #94a3b8; stroke-width: 1; stroke-dasharray: 3 3; }
+    .gap-label { font-size: 10px; fill: #64748b; }
+  </style>
+<defs>
+    <clipPath id="clip-col1"><rect x="8" y="0" width="114" height="350" /></clipPath>
+    <clipPath id="clip-col2"><rect x="126" y="0" width="168" height="350" /></clipPath>
+    <clipPath id="clip-col3"><rect x="298" y="0" width="90" height="350" /></clipPath>
+    <clipPath id="clip-col4"><rect x="392" y="0" width="142" height="350" /></clipPath>
+  </defs>
+<rect x="0" y="0" width="1638" height="350" fill="#fffdf8" />
+<rect x="0" y="0" width="534" height="350" fill="#fffaf0" />
+<rect x="534" y="0" width="1104" height="350" fill="#ffffff" />
+<text class="title" x="16" y="28">Project Gantt chart</text>
+<text class="caption" x="16" y="48">One row per task. A day is 24 hours long; holidays and weekends stay blank and work resumes on the next working day. Periods without tasks are compressed as ⋯.</text>
+<rect x="0" y="72" width="1638" height="28" fill="#fff7ed" />
+<rect x="16" y="64" width="14" height="14" rx="3" fill="#d1d5db" />
+<text class="legend-label" x="36" y="78">todo</text>
+<rect x="92" y="64" width="14" height="14" rx="3" fill="#2563eb" />
+<text class="legend-label" x="112" y="78">doing</text>
+<rect x="168" y="64" width="14" height="14" rx="3" fill="#16a34a" />
+<text class="legend-label" x="188" y="78">done</text>
+<rect x="244" y="64" width="14" height="14" rx="3" fill="#f59e0b" />
+<text class="legend-label" x="264" y="78">blocked</text>
+<rect x="320" y="64" width="14" height="14" rx="3" fill="#dc2626" />
+<text class="legend-label" x="340" y="78">critical</text>
+<rect x="396" y="64" width="14" height="14" rx="3" fill="#7c3aed" />
+<text class="legend-label" x="416" y="78">gate</text>
+<rect x="472" y="64" width="14" height="14" fill="#eff6ff" />
+<text class="legend-label" x="492" y="78">holiday</text>
+<rect x="562" y="64" width="14" height="14" fill="#f8fafc" stroke="#d7dee7" />
+<text class="legend-label" x="582" y="78">weekend</text>
+<text class="axis" x="8" y="90">Code</text>
+<text class="axis" x="126" y="90">Deliverable</text>
+<text class="axis" x="298" y="90">Phase set</text>
+<text class="axis" x="392" y="90">Phase</text>
+<line class="month-grid" x1="534" y1="88" x2="534" y2="318" />
+<text class="axis" x="540" y="90">06/01</text>
+<line class="grid" x1="590" y1="88" x2="590" y2="318" />
+<text class="axis" x="596" y="90">06/02</text>
+<line class="grid" x1="646" y1="88" x2="646" y2="318" />
+<text class="axis" x="652" y="90">06/03</text>
+<line class="grid" x1="702" y1="88" x2="702" y2="318" />
+<text class="axis" x="708" y="90">06/04</text>
+<line class="grid" x1="758" y1="88" x2="758" y2="318" />
+<text class="axis" x="764" y="90">06/05</text>
+<rect class="shade" x="814" y="88" width="56" height="242" />
+<line class="grid" x1="814" y1="88" x2="814" y2="318" />
+<text class="axis" x="820" y="90">06/06</text>
+<rect class="shade" x="870" y="88" width="56" height="242" />
+<line class="grid" x1="870" y1="88" x2="870" y2="318" />
+<text class="axis" x="876" y="90">06/07</text>
+<line class="grid" x1="926" y1="88" x2="926" y2="318" />
+<text class="axis" x="932" y="90">06/08</text>
+<line class="grid" x1="982" y1="88" x2="982" y2="318" />
+<text class="axis" x="988" y="90">06/09</text>
+<line class="grid" x1="1038" y1="88" x2="1038" y2="318" />
+<text class="axis" x="1044" y="90">06/10</text>
+<line class="grid" x1="1094" y1="88" x2="1094" y2="318" />
+<text class="axis" x="1100" y="90">06/11</text>
+<line class="grid" x1="1150" y1="88" x2="1150" y2="318" />
+<text class="axis" x="1156" y="90">06/12</text>
+<rect class="shade" x="1206" y="88" width="56" height="242" />
+<line class="grid" x1="1206" y1="88" x2="1206" y2="318" />
+<text class="axis" x="1212" y="90">06/13</text>
+<rect class="shade" x="1262" y="88" width="56" height="242" />
+<line class="grid" x1="1262" y1="88" x2="1262" y2="318" />
+<text class="axis" x="1268" y="90">06/14</text>
+<line class="grid" x1="1318" y1="88" x2="1318" y2="318" />
+<text class="axis" x="1324" y="90">06/15</text>
+<line class="grid" x1="1374" y1="88" x2="1374" y2="318" />
+<text class="axis" x="1380" y="90">06/16</text>
+<line class="grid" x1="1430" y1="88" x2="1430" y2="318" />
+<text class="axis" x="1436" y="90">06/17</text>
+<line class="grid" x1="1486" y1="88" x2="1486" y2="318" />
+<text class="axis" x="1492" y="90">06/18</text>
+<line class="grid" x1="1542" y1="88" x2="1542" y2="318" />
+<text class="axis" x="1548" y="90">06/19</text>
+<line class="grid" x1="1598" y1="88" x2="1598" y2="318" />
+<line class="col-div" x1="122" y1="86" x2="122" y2="318" />
+<line class="col-div" x1="294" y1="86" x2="294" y2="318" />
+<line class="col-div" x1="388" y1="86" x2="388" y2="318" />
+<rect x="0" y="90" width="1638" height="30" fill="#f1f5f9" />
+<text class="section" x="16" y="108">Milestones</text>
+<line class="grid" x1="0" y1="116" x2="1638" y2="116" />
+<text class="label-id" x="8" y="146" clip-path="url(#clip-col1)">M-LAUNCH-done</text>
+<text class="label" x="392" y="146" clip-path="url(#clip-col4)">Launch</text>
+<line class="row-grid" x1="0" y1="154" x2="1638" y2="154" />
+<polygon points="1542,137 1549,144 1542,151 1535,144" fill="#b45309" />
+<rect x="0" y="152" width="1638" height="30" fill="#f1f5f9" />
+<text class="section" x="16" y="170">launch</text>
+<line class="grid" x1="0" y1="178" x2="1638" y2="178" />
+<text class="label-id" x="8" y="208" clip-path="url(#clip-col1)">T-LAUNCH-doc-010</text>
+<text class="label" x="392" y="208" clip-path="url(#clip-col4)">Draft</text>
+<line class="row-grid" x1="0" y1="216" x2="1638" y2="216" />
+<rect x="534" y="194" width="56" height="12" rx="4" fill="#dc2626" stroke="#991b1b" stroke-width="1.25" opacity="0.94" />
+<text class="label-id" x="8" y="232" clip-path="url(#clip-col1)">T-LAUNCH-doc-020</text>
+<text class="label" x="392" y="232" clip-path="url(#clip-col4)">Review</text>
+<line class="row-grid" x1="0" y1="240" x2="1638" y2="240" />
+<rect x="590" y="218" width="56" height="12" rx="4" fill="#dc2626" stroke="#991b1b" stroke-width="1.25" opacity="0.94" />
+<rect x="0" y="238" width="1638" height="30" fill="#f1f5f9" />
+<text class="section" x="16" y="256">later</text>
+<line class="grid" x1="0" y1="264" x2="1638" y2="264" />
+<text class="label-id" x="8" y="294" clip-path="url(#clip-col1)">T-LATER-wait-010</text>
+<text class="label" x="392" y="294" clip-path="url(#clip-col4)">Wait</text>
+<line class="row-grid" x1="0" y1="302" x2="1638" y2="302" />
+<rect x="646" y="280" width="56" height="12" rx="4" fill="#dc2626" stroke="#991b1b" stroke-width="1.25" opacity="0.94" />
+<rect x="702" y="280" width="56" height="12" rx="4" fill="#dc2626" stroke="#991b1b" stroke-width="1.25" opacity="0.94" />
+<rect x="758" y="280" width="56" height="12" rx="4" fill="#dc2626" stroke="#991b1b" stroke-width="1.25" opacity="0.94" />
+<rect x="926" y="280" width="56" height="12" rx="4" fill="#dc2626" stroke="#991b1b" stroke-width="1.25" opacity="0.94" />
+<rect x="982" y="280" width="56" height="12" rx="4" fill="#dc2626" stroke="#991b1b" stroke-width="1.25" opacity="0.94" />
+<rect x="1038" y="280" width="56" height="12" rx="4" fill="#dc2626" stroke="#991b1b" stroke-width="1.25" opacity="0.94" />
+<rect x="1094" y="280" width="56" height="12" rx="4" fill="#dc2626" stroke="#991b1b" stroke-width="1.25" opacity="0.94" />
+<rect x="1150" y="280" width="56" height="12" rx="4" fill="#dc2626" stroke="#991b1b" stroke-width="1.25" opacity="0.94" />
+<rect x="1318" y="280" width="56" height="12" rx="4" fill="#dc2626" stroke="#991b1b" stroke-width="1.25" opacity="0.94" />
+<rect x="1374" y="280" width="56" height="12" rx="4" fill="#dc2626" stroke="#991b1b" stroke-width="1.25" opacity="0.94" />
+<rect x="1430" y="280" width="56" height="12" rx="4" fill="#dc2626" stroke="#991b1b" stroke-width="1.25" opacity="0.94" />
+<rect x="1486" y="280" width="56" height="12" rx="4" fill="#dc2626" stroke="#991b1b" stroke-width="1.25" opacity="0.94" />
+</svg>
