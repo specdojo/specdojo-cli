@@ -125,7 +125,7 @@ This section defines only the writing norms that a schema cannot validate by mac
 - Write `scope.catalogs[].path` as an absolute path with the repository root as `/`, and exclude `kind: control` / `generated` with `include_kinds: [work]`. To target only part of a catalog, specify in `local_ids` of that catalog the IDs of deliverables that exist in it, without duplicates. When `local_ids` is omitted, all deliverables of the target kind are selected.
 - In `approach_rules` and `owner_rules`, cover the `local_id` of every `kind: work` selected by scope without duplicates, and do not include a `local_id` that is not selected.
 - Multiple tracks may select the same deliverable. Keep the task IDs and states of each track independent, and do not move the place of the deliverable in the catalog, or the definition responsibility held by the track with `catalog_status: primary`, because of rework in another track.
-- In `cross_domain_dependencies`, supplement only the cross-domain dependencies that are not included in `depends_on` of the catalog, and do not write them redundantly.
+- In `cross_domain_dependencies`, add only the cross-domain dependencies that are not included in `depends_on` of the catalog, and do not write the same dependency in both places.
 - Place `cross_deliverable_passes` between a completed `after_gate` and a subsequent `before_phase_set`, and state the scope explicitly with `catalogs` / `groups` / `local_ids`.
 - Because the reviewer roles are obtained from the `done_criteria` of each deliverable, do not write them redundantly in the strategy.
 

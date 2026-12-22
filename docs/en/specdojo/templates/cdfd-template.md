@@ -49,7 +49,7 @@ The _GROUP_NAME_ group inherits _AREA_COUNT_ areas from the CDFD overview. The C
 | -------------- | -------------- | ------------------ | ------------ | ----------------- | ---------------------- | ----------------- |
 | `_PROCESS_ID_` | _PROCESS_NAME_ | _BUSINESS_PURPOSE_ | _OWNER_ROLE_ | _START_CONDITION_ | _COMPLETION_CONDITION_ | _REQUIREMENT_     |
 
-<!-- Make the process ID the form P-01-01, which adds a two-digit branch number to the ID of the area it belongs to. Place at least one process in each area, and add every process one row at a time. For the completion condition, write a fact that can be judged yes / no from the finalization of the main output or the authoritative source. Choose the requirement level from Required / Conditional / Selectable; for conditional and selectable, also write the normal handling when not started in the same cell. When a required process ends normally with 0 items, also write the completion for 0 items in the completion condition. For a group with a single area, delete section 3.2. -->
+<!-- Make the process ID the form P-01-01, which adds a two-digit branch number to the ID of the area it belongs to. Place at least one process in each area, and add every process one row at a time. For the completion condition, write a fact that can be judged yes / no from the finalization of the main output or the authoritative source. Choose the requirement level from Required / Conditional / Optional; for conditional and optional processes, also write the normal handling when not started in the same cell. When a required process ends normally with 0 items, also write the completion for 0 items in the completion condition. For a group with a single area, delete section 3.2. -->
 
 ## 4. Data stores
 
@@ -71,7 +71,7 @@ From “Data stores” in the CDFD overview, show only the rows that the _GROUP_
 
 ## 5. Conceptual data flow
 
-_TODO_: Make each table row in “Process areas” one vertical line for the process, and connect the handovers between areas in the same group, the starting events, each row of “Data stores”, the necessary external parties, and the delegation targets outside the group. For conditional and selectable processes, make it possible to follow both the path on which they are started and the path that completes normally without starting them. Divide the diagrams by area, or by processes whose business is of a similar nature. Also divide a diagram when it has more than 15 processes. Write the handovers from the top in the order they occur, and add a step number to the beginning of each label, so that who hands over what, and in what order, can be read.
+_TODO_: Make each table row in “Process areas” one vertical line for the process, and connect the handovers between areas in the same group, the starting events, each row of “Data stores”, the necessary external parties, and the delegation targets outside the group. For conditional and optional processes, make it possible to follow both the path on which they are started and the path that completes normally without starting them. Divide the diagrams by area, or by processes whose business is of a similar nature. Also divide a diagram when it has more than 15 processes. Write the handovers from the top in the order they occur, and add a step number to the beginning of each label, so that who hands over what, and in what order, can be read.
 
 ### 5.1. _FLOW_SCOPE_NAME_ (_AREA_ID_RANGE_)
 

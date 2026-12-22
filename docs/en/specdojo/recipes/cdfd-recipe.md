@@ -78,7 +78,7 @@ Tips:
 Questions:
 
 - Does each process have one business purpose and a completion condition that can be judged yes / no?
-- Can the area end normally even when conditional or selectable processes are not started?
+- Can the area end normally even when conditional or optional processes are not started?
 - How does a required process end when there are 0 targets to process?
 
 Tips:
@@ -96,7 +96,7 @@ Questions:
 
 Tips:
 
-- If you find that a new name or category is needed, do not create it in this document; first request a review of the CDFD overview.
+- If you find that a new name or category is needed, do not create it in this document; first request a revision of the CDFD overview.
 - The conceptual name of a main output and the name of the data store it is saved in are easily confused. Ask separately “What was produced?” and “Where is it kept?”
 
 ### 4.5. Conceptual data flow
@@ -136,7 +136,7 @@ Tips:
 When the content is shallow, look for claims without a counterpart in the following order.
 
 1. Trace backward from the final outputs of the group, and remove the processes that do not lead to any output.
-2. Stop the conditional and selectable processes one at a time; if a required output goes missing, review the requirement level or the start condition.
+2. Stop the conditional and optional processes one at a time; if a required output goes missing, revise the requirement level or the start condition.
 3. For each key exception, trace the authoritative sources finalized before detection and the subsequent processes to stop, and check that a single position to resume from is determined.
 4. Search the body for nouns that represent a status and conditions for transitions, and turn the places where the CDFD defines them back into references to STSD.
 
@@ -157,7 +157,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 | Viewpoint                      | What to check                                                                                                                      |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | Business value                 | Whether it can be explained which of the upstream purpose and the situation of use each output in the group supports               |
-| Boundary of requirement levels | Whether the normal handling when conditional and selectable processes are not started can be judged                                |
+| Boundary of requirement levels | Whether the normal handling when conditional and optional processes are not started can be judged                                  |
 | Input to design                | Whether the start conditions, inputs and outputs, and delegation targets of each process can be used as input to subsequent design |
 | Exceptions                     | Whether the range to stop and the position to resume from can be judged for each exception                                         |
 
@@ -166,7 +166,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 - In the frontmatter, `id` is `cdfd-<group>`, `type` is `flow`, and `based_on` lists only the documents used as the direct basis, such as the CDFD overview.
 - The purpose shows the situation of use and the decision, and does not contain role assignments. The division of responsibilities in the scope of application is shown by reference to the CDFD overview or the project policy.
 - Each process leads to one of the final outputs of the group.
-- The area can end normally even when conditional and selectable processes are not started, and even when required processes have 0 targets.
+- The area can end normally even when conditional and optional processes are not started, and even when required processes have 0 targets.
 - Every process is a vertical line with its main owner in the heading. Starting events go to the processes they start as dotted lines with ⚡. The handovers are numbered from 1 in each diagram without gaps, and diagrams with branching paths have the ranges of the numbers in the note.
 - The definitions and transitions of statuses are not written in the CDFD, and the STSD can be reached from the processes that change a status.
 - The internal processing of other groups is not drawn, and the delegation target can start the next action with the information handed over.

@@ -86,7 +86,7 @@ The template declared in frontmatter is authoritative for the heading structure.
 | Adopted approach and rationale | Yes      | Chosen approach, decision criteria, reasons for combining measures, and rejected alternatives with reasons    |
 | Trade-offs and risks           | No       | Costs accepted, risks, mitigation, and responses if premises fail                                             |
 | Next decisions and tasks       | No       | Research, checks, or approvals for the next decision, with done criteria and deadlines                        |
-| Review and change management   | No       | Triggers, review viewpoints, and responses; omit where and by whom reviews are recorded                       |
+| Revision and change management | No       | Triggers for revisiting, viewpoints to check, and responses; omit where and by whom revisions are recorded    |
 
 ## 6. Writing guidance
 
@@ -145,12 +145,12 @@ List additional research, checks, and approvals with purpose, done criteria, and
 | Task | Purpose | Done criteria | Deadline / decision timing | Responsible role |
 | ---- | ------- | ------------- | -------------------------- | ---------------- |
 
-### 6.8. Review and change management (optional)
+### 6.8. Revision and change management (optional)
 
-List triggers such as disproved hypotheses, scope or premise changes, decisions affecting the approach, or realized risks. Pair each with review viewpoints and a response. Common operations govern the location and responsibility for records, so do not restate them.
+List triggers such as disproved hypotheses, scope or premise changes, decisions affecting the approach, or realized risks. Pair each with viewpoints to check and a response. Common operations govern the location and responsibility for records, so do not restate them.
 
-| Review trigger | Review viewpoints | Response |
-| -------------- | ----------------- | -------- |
+| Revision trigger | Viewpoints to check | Response |
+| ---------------- | ------------------- | -------- |
 
 ## 7. Prohibited content
 
