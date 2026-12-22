@@ -25,5 +25,15 @@ describe("shipped translations", () => {
     );
     expect(reports.length).toBeGreaterThan(0);
     expect(broken).toEqual([]);
+
+    // 今の原文から訳した英語版は、構造も原文と一致する。原文が変わった訳と版の記録のない訳は対象にしない。
+    const mismatched = reports
+      .filter(({ findings }) => !findings.some(({ kind }) => kind === "version"))
+      .flatMap(({ translation, findings }) =>
+        findings
+          .filter(({ severity }) => severity === "error")
+          .map(({ kind, message }) => `${translation}: [${kind}] ${message}`),
+      );
+    expect(mismatched).toEqual([]);
   });
 });
