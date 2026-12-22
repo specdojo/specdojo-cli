@@ -170,3 +170,10 @@ terms:
     category: tm-quality-assessment
     relatedTerms: [tm-evaluation-context, tm-review-verdict]
     source: "`docs/specdojo/schemas/v1/grade-result.schema.yaml`、`docs/specdojo/schemas/v1/grade-done-criteria.schema.yaml`、[[bps-task-completion|タスク完了]]、[[specdojo:review-guide|レビューガイド]]"
+  - id: tm-grade-sidecar
+    term: サイドカー
+    englishName: sidecar
+    definition: 評価した文書を書き換えずに、評価結果を文書ごとに別のファイルへ保存したもの。
+    category: tm-quality-assessment
+    relatedTerms: [tm-grade-freshness]
+    source: "[[specdojo:review-guide|レビューガイド]]"

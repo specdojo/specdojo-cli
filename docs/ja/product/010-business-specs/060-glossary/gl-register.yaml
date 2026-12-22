@@ -382,3 +382,17 @@ terms:
     category: tm-register-entry
     relatedTerms: [tm-register-operation]
     source: "`docs/specdojo/schemas/v1/register-item-frontmatter.schema.yaml` の `autopilot`、`src/register/item.ts`"
+  - id: tm-register-ledger
+    term: 台帳
+    englishName: ledger
+    definition: 同じ種類の事柄を一件ずつ記録し、今の内容を引けるようにした一覧。
+    notes: 登録簿（register）は、作業・課題・決定などを扱う台帳の一つである。
+    relatedTerms: [tm-register-entry]
+    source: "[[specdojo:register-operation-guide|登録簿運用ガイド]]"
+  - id: tm-register-dedicated-branch
+    term: 専用ブランチ
+    englishName: dedicated branch
+    definition: 登録簿の記帳や実行のイベントだけを載せ、リモートと同期するブランチ。
+    notes: 記帳する人が今使っているブランチを変えずに、台帳を共有するために使う。
+    relatedTerms: [tm-register-event]
+    source: "[[specdojo:register-operation-guide|登録簿運用ガイド]] の「専用ブランチの運用」"

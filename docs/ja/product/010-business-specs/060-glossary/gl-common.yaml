@@ -24,14 +24,14 @@ terms:
   - id: tm-rulebook
     term: rulebook
     englishName: rulebook
-    aliases: [作成規範, ルールブック]
+    aliases: [作成規範, ルールブック, 作成ルール]
     definition: 成果物に必要な構成・項目・記述規則を定める型。
     category: tm-kata
     relatedTerms: [tm-deliverable, tm-recipe]
   - id: tm-recipe
     term: recipe
     englishName: recipe
-    aliases: [作成手順, レシピ]
+    aliases: [作成手順, レシピ, 作成レシピ]
     definition: 成果物を作成・更新するための手順と判断の進め方を示す型。
     category: tm-kata
     relatedTerms: [tm-rulebook]
