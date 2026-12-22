@@ -328,6 +328,9 @@ export async function runGitWithTransientRetryAsync<T extends RetryableGitResult
 // `git status --porcelain` などが打ち切られ、子プロセスが SIGTERM で止められる。
 export const GIT_OUTPUT_MAX_BUFFER = 256 * 1024 * 1024;
 
+// 一時的な失敗の判定は git の英語の文を見るため、gitResult と gitResultAsync は LANGUAGE=C で
+// 表示の翻訳だけを止める。LC_ALL=C は文字の扱い（LC_CTYPE）と、git が起動する hook の環境まで
+// 変えるため使わない（PJR-3WFM）。
 export function gitResult(
   repoRoot: string,
   args: string[],
@@ -342,7 +345,7 @@ export function gitResult(
       // `.git` が相対 gitdir の場合も、resume 中の diff を runner の cwd から切り離す。
       cwd,
       encoding: "utf8",
-      env: { ...gitEnvironment(), ...extraEnv },
+      env: { ...gitEnvironment(), LANGUAGE: "C", ...extraEnv },
       maxBuffer: GIT_OUTPUT_MAX_BUFFER,
       stdio: ["ignore", "pipe", "pipe"],
     });
@@ -402,7 +405,7 @@ export async function gitResultAsync(
       let error: Error | undefined;
       const child = spawn("git", ["-C", cwd, ...args], {
         cwd,
-        env: { ...gitEnvironment(), ...extraEnv },
+        env: { ...gitEnvironment(), LANGUAGE: "C", ...extraEnv },
         stdio: ["ignore", "pipe", "pipe"],
       });
       const collect = (chunks: Buffer[]) => (chunk: Buffer) => {
