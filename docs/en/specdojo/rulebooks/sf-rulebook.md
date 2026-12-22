@@ -22,7 +22,7 @@ A system function specification (SF) allocates business requirements to an indiv
 
 - Cover one function in one deliverable. Determine its responsibility from the users' business problem, the expected value, the scope, and what is out of scope, and map the main requirements to the higher-level purpose and the specifications they are based on.
 - Connect the requirements of the business process specification (BPS) and of the points of contact with users to inputs, processing, outputs, exceptions, and acceptance criteria. Functions without a screen, such as a CLI or automatic execution, are also covered.
-- Describe the results guaranteed as a system and the responsibility boundaries. Do not duplicate operating procedures, the internal implementation, field definitions of schemas, or lists of setting values.
+- Describe the results that the system guarantees and the responsibility boundaries. Do not duplicate operating procedures, the internal implementation, field definitions of schemas, or lists of setting values.
 - The higher-level `sf-index` is the authoritative source for the list of all functions and the common policy. In an individual function, describe the differences and the mapping.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Handle the formatting and lint of documents in the validation of the repository.
 
@@ -40,7 +40,7 @@ A system function specification (SF) allocates business requirements to an indiv
 
 ## 4. Recommended frontmatter
 
-The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types, allowed values, and required status of the common fields (such as `id`, `type`, and `status`).
+The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
 | Field      | Value                       | Required | Description                                                           |
 | ---------- | --------------------------- | -------- | --------------------------------------------------------------------- |
@@ -92,9 +92,9 @@ This section shows the decision criteria and the good and bad examples for each 
 
 Recommended columns of the input and output table, with a fragment of an entry:
 
-| Category | Information                                | From / to                            | Requirement level and conditions | Authoritative specification                            | Corresponding requirement |
-| -------- | ------------------------------------------ | ------------------------------------ | -------------------------------- | ------------------------------------------------------ | ------------------------- |
-| Input    | Saved deliverables and reason for the stop | Execution record / resume processing | Required when resuming           | Specify the document and schema of the record contract | Premises for resuming     |
+| Category | Information                                | From / to                            | Requirement level and finalization conditions | Authoritative specification                            | Corresponding requirement |
+| -------- | ------------------------------------------ | ------------------------------------ | --------------------------------------------- | ------------------------------------------------------ | ------------------------- |
+| Input    | Saved deliverables and reason for the stop | Execution record / resume processing | Required when resuming                        | Specify the document and schema of the record contract | Premises for resuming     |
 
 ### 6.4. Processing requirements and functional behavior
 
@@ -138,7 +138,7 @@ Recommended columns of the input and output table, with a fragment of an entry:
 
 - The conditions for completion are that the required sections are concrete, that the document is consistent with the upstream specifications and contracts, that the main requirements correspond to the acceptance criteria, and that the `done_criteria` of the catalog have been checked. Treat a condition that depends on an upstream specification not yet created, or on a contract that does not match, as unmet.
 - Execute, compare, and measure under the conditions of “Verification and acceptance viewpoints”, and compare the expected results with the evidence. Do not pass a range whose acceptance values are undecided or whose check has not been done, and distinguish it from the range already assessed.
-- Good example: “The resume test took over the saved deliverables. The resource constraint is not assessed because its acceptance value is undecided, and the results are kept separate.”
+- Good example: “In the resume test, the saved deliverables were carried over. The resource constraint is not assessed because its acceptance value is undecided, and the results are kept separate.”
 - Bad example: “The normal case worked, so accept the whole function.” The exceptions, boundary conditions, and unmet conditions have not been checked.
 
 ## 7. Prohibited content

@@ -61,7 +61,7 @@ _TODO_: The issues of the intended audience, the contribution to the higher-leve
 
 ## 4. Exceptions and decision records
 
-### 4.1. How to request an exception
+### 4.1. Entry point for exceptions
 
 <!-- If there are no approved exceptions, write “None” and delete the empty table. -->
 
@@ -80,7 +80,7 @@ _TODO_: The issues of the intended audience, the contribution to the higher-leve
 
 ## 5. Links to related documents
 
-### 5.1. Where to find authoritative sources and operations
+### 5.1. Entry points to authoritative sources and operations
 
 <!-- Use a wikilink for an ID that exists, and code for one that has not been created. In the use and status, write the purpose of the reference and the alternative while it is not yet in place. -->
 

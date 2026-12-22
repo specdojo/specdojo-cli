@@ -23,7 +23,7 @@ So that recording can continue with the same procedure even when the person mind
 | In scope     | Recording and checking of sales, credit, inventory, and closing, done on the tablet in a single shop. Within the business process areas `P-02` to `P-10`, the parts that the system records, calculates, or presents                                                 |
 | Out of scope | Purchase planning and orders to suppliers (`P-01`), final decisions on replenishment, credit limits, and selling prices, cashless payment, full accounting, e-commerce, multiple shops, and the details of the inputs, outputs, and behavior of individual functions |
 
-Not every function in the index is regarded as included in the initial release (see `Q-03` in “Unresolved matters” for the order of introduction). This index does not guarantee offline sales.
+Do not assume that all the functions in the index are included in the initial release (see `Q-03` in “Unresolved matters” for the order of introduction). This index does not guarantee offline sales.
 
 ## 2. Function structure
 
@@ -54,7 +54,7 @@ Map each function to the business process specification, the screen, and the ind
 | `SF-CLS-01` | Daily closing reconciliation       | Reconciles the records of the sales, received goods, inventory, and credit of the day, presents the discrepancies, and records the finalization of the closing    | `P-09` / `bps-daily-closing`                                           | `uis-closing`                                      | Summarized in this row                                       |
 | `SF-CLS-02` | Monthly totals report              | Totals the monthly sales, the number of stockouts, and the outstanding credit balances, and presents them as information for deciding on revisions                | `P-10` / `bps-monthly-review`                                          | `uis-closing`                                      | Summarized in this row                                       |
 
-- Each function has its own row even when functions share a screen. `uis-credit-sale` spans credit sales and credit settlement, `uis-inventory` spans the three inventory functions, and `uis-closing` spans the daily closing and the monthly totals.
+- Screens are listed in a separate row for each function. `uis-credit-sale` spans credit sales and credit settlement, `uis-inventory` spans the three inventory functions, and `uis-closing` spans the daily closing and the monthly totals.
 - The quantities taken out in `SF-POS-01` and `SF-CRD-01` and the received quantity in `SF-INV-02` are passed to `SF-INV-01`, and the inventory check is responsible for calculating and updating the inventory. The functions for sales and credit sales do not report a transaction as a completed sale when the inventory has not been updated or the result is unknown. The [[specdojo:sf-sample|Product Sales Function Specification]] is authoritative for the recovery conditions of over-the-counter product sales. Because that specification puts credit sales out of scope, the recovery conditions of credit sales are undecided (`Q-03`).
 - “Decisions left to humans” are not counted as functions, and the system records the information for the decisions and their results.
 - The point of contact for normal use is a GUI, and a sales management CLI is not included.

@@ -43,7 +43,7 @@ An “exception” is a condition that departs from the normal rule with approva
 
 ## 4. Recommended frontmatter
 
-The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types, allowed values, and required status of the common fields (such as `id`, `type`, and `status`).
+The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
 | Field      | Value                                                              | Required | Description                                                                    |
 | ---------- | ------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------ |
@@ -91,7 +91,7 @@ The decision criterion is that the Rule IDs in the list, the details, and the co
 
 ### 6.3. Details of each rule
 
-The decision criterion is that, under the same conditions, the expected behavior and pass or fail are unique, and that the authoritative source to verify against can be reached. Limit the Rule to the invariant, put the entry to verification in Enforcement, and put low-level procedures in the authoritative sources of implementation and operation.
+The decision criterion is that, under the same conditions, the expected behavior and pass or fail are unique, and that the authoritative source to verify against can be reached. Limit the Rule to the invariant, put the entry point for verification in Enforcement, and put low-level procedures in the authoritative sources of implementation and operation.
 
 - Good example: “Allow a resend only after comparing the saved acceptance result. On a missing response, keep the unknown result, and do not resend automatically. Connect the regression targets and the command to execute to the verification table.”
 - Bad example: “Retry according to criticality.” There is no authoritative source for the categories, the correspondence with signals, or the limits, so no decision can be made.
@@ -105,14 +105,14 @@ The decision criterion is that it is possible to return to the normal rule, and 
 
 ### 6.5. Related navigation links
 
-The decision criterion is that readers can go on to the current authoritative sources, and can choose what has to follow at a change. Use the document name of the reference as its name.
+The decision criterion is that readers can go on to the current authoritative sources, and can choose what has to follow at a change. Refer to each document by the document name of the reference.
 
 - Good example: “A change to the storage format keeps the schema and the migration in sync, and checks the regression of the old format and of re-execution. The operation index has not been created, so it is connected after it is in place.”
 - Bad example: “See the designs by provider, all of operation, and the old flow.” There is no existing ID or relative path, so they cannot be identified.
 
 ### 6.6. Unresolved matters and publication conditions
 
-The decision criterion is that it is clear the acceptance of which Rule ID each open question stops, and what the interim handling is. Do not regard a work ID that has not been issued as issued.
+The decision criterion is that it is clear which Rule ID's acceptance each open question blocks, and what the interim handling is. Do not regard a work ID that has not been issued as issued.
 
 - Good example: “`_UNDECIDED_`: Notification destination. Until it is decided, treat the detection and notification of `scp-LOG-001` as not checked, and keep the check by failure injection as a premise of acceptance.”
 - Bad example: “NFR / OPD will be connected later.” It is unclear what is undecided and which rule it affects.
@@ -122,7 +122,7 @@ The decision criterion is that it is clear the acceptance of which Rule ID each 
 | Prohibited content                                                                                    | Reason                                                                 |
 | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | Reproducing in full the values, syntax, and structures of the implementation, schemas, and references | It means duplicate maintenance                                         |
-| Making up limits, setting keys, or implementation statuses that have not been checked                 | It misleads the premises of implementation and verification            |
+| Making up limits, setting keys, or implementation statuses that have not been checked                 | It gives implementation and verification wrong premises                |
 | Confusing what does not apply with what is not yet in place, and removing a required area             | The responsibilities for failure, recovery, and observation go missing |
 | Giving only the name of a check, without the input, the expected result, and the execution path       | Pass or fail cannot be reproduced                                      |
 | Scattering exceptions, and omitting the deadline, the decision, and the return                        | It is impossible to return to the normal rule                          |
