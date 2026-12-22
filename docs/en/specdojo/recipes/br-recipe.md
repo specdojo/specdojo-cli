@@ -7,70 +7,74 @@ specdojo:
   sample: specdojo:br-sample
   translated_from:
     locale: ja
-    commit: 67cb4ad78959dde4a5084cc2d71aa512d3bc003b
+    source_hash: 151549cd3330ff2b1ab543e48b0a602983dd5aad13787da0e30ee3feb97d9eb0
+    date: "2026-12-23"
 ---
 
 # Business Rule Recipe
 
-Turn business participants' judgments into conditions that produce the same result whoever applies them.
+This recipe shows how to work out the judgments of the people in charge of the business into conditions that give the same result no matter who applies them.
 
 ## 1. How to use this recipe
 
-Inherit why a decision is needed from the business process (Why). Define input/result correspondence (What), order and exception handling (How). Connect conditions, examples, and unresolved matters by ID (Trace).
+- Inherit from the business process the reason a decision is needed (Why), and decide the mapping between inputs and results (What), and the order of application and the handling in exceptional cases (How). Connect conditions, decision examples, and unresolved matters by ID (Trace).
 
 ## 2. Information to collect
 
-| Item            | Information                                                 | Source                            |
-| --------------- | ----------------------------------------------------------- | --------------------------------- |
-| Usage situation | Who decides in which work, and the harm of a wrong decision | Business process and participants |
-| Decision inputs | Fields, units, and comparison timing                        | Conceptual data and participants  |
-| Examples        | Actual cases and why each result was reached                | Interviews                        |
-| Open questions  | Undecided judgments and blocked work                        | Interview notes                   |
+| Item                         | Information to collect                                                     | Where to get it                                        |
+| ---------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------ |
+| Usage situation              | Who decides in which business activity, and what harm a wrong decision has | Business process, the people in charge of the business |
+| Information for the decision | Fields used, units, and the point in time at which they are compared       | Conceptual data, the people in charge of the business  |
+| Representative examples      | Actual decision cases, and the reasons for their results                   | Interviews with the people in charge of the business   |
+| Undecided open questions     | Decisions that cannot be made, and the work that they stop                 | Notes from the interviews                              |
 
 ## 3. Overall procedure
 
-1. Pair representative inputs with results first; starting from conditions can introduce unsupported rules.
-2. Turn the reasons into conditions. Extend to equality, ties, and missing values, and determine order.
-3. Put fields used by conditions in Inputs, and the recipient's next action in Outputs.
-4. Decide whether business continues after invalid inputs or reference failures. Move undecided judgments to Notes / future issues.
-5. Write the overview last; established rules make exclusions easier to draw.
+1. Write the inputs and results of representative examples in pairs. Starting from the conditions lets conditions without a basis slip in.
+2. Turn the reasons for those results into conditions, extend them to examples of equality, ties, and values that are not set, and decide the order of application.
+3. Write the fields used by the conditions in the inputs, and the next action of the recipient in the outputs.
+4. Decide whether the business continues on invalid input and on failed references, and send the decisions you cannot settle to “Notes / future issues”.
+5. Write the overview last. Once the rules are decided, it is easier to cut off what is out of scope.
 
 ## 4. Writing each section
 
-| Section               | Questions                                                                   | Tips                                                                  |
-| --------------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Overview              | Who suffers from an error? Does responsibility overlap adjacent work?       | Refer to upstream purpose instead of copying                          |
-| Inputs                | Can a decision be made if one value is absent? At what time is it measured? | Hide fields one at a time to uncover assumed zero values              |
-| Rules                 | Why this result? Which rule takes priority when both apply?                 | Ask about values just below, at, and above a boundary                 |
-| Outputs               | What does the recipient choose next?                                        | Remove intermediate values no consumer needs                          |
-| Exceptions            | What happens if work continues with a wrong value?                          | Offer stopping and continuing with a substitute as explicit choices   |
-| Notes / future issues | Whose judgment and which evidence will decide it?                           | Separate scope-changing open questions from missing verification work |
+| Section                          | Questions for the writer to answer                                                                                                                                                                                                                                           | Tips                                                                                        |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Overview                         | Who is harmed by a mistake? Does it overlap with the business before or after it?                                                                                                                                                                                            | Replace the upstream purpose with a reference instead of copying it                         |
+| Inputs                           | Can the decision still be made if one of them is missing? As of when is each value? If a result given in the past is canceled or offset, from which record is the original content obtained? Does the original content stay as it was even if the master data changes later? | Hide the fields one at a time and ask, to find provisional zeros                            |
+| Rules (decisions / calculations) | Why is that the result? If several conditions hold at the same time, which comes first?                                                                                                                                                                                      | Ask about just before, exactly at, and just after the boundary side by side                 |
+| Outputs                          | What will the recipient choose next?                                                                                                                                                                                                                                         | Remove intermediate values that the consumer does not use                                   |
+| Exceptions / abnormal cases      | What happens if you continue with a wrong value? If it is corrected in the next cycle, what do you do when the next cycle cannot be used?                                                                                                                                    | Present both options, stopping and continuing with a substitute value, and have them choose |
+| Notes / future issues            | Whose decision is it, and what evidence would settle it?                                                                                                                                                                                                                     | Separate open questions that change the scope from missing confirmation work                |
 
 ## 5. Going deeper
 
-1. Check which problem each condition addresses; remove unsupported conditions.
-2. Check which condition produces each expected result. For string ordering, test mixed case and digits for changes in outcome.
-3. Separate a single missing field from inability to calculate any records. Ask why the same substitute rule would apply to both.
-4. Return undecided expected values to unresolved matters, stating downstream work affected by each option.
+Look for claims without a counterpart in the following order.
+
+1. Check which harm in the overview each condition addresses, and remove conditions without a counterpart.
+2. Check the conditions that lead to the expected results of the decision examples. For ordering by strings, ask whether the outcome changes with examples that contain upper and lower case letters or digits.
+3. Trace each decision example backward from its expected result, and check whether every value used can be picked up solely from the range that the applicability in the input table points to. If not, ask the people in charge of the business whether the range of the inputs or the decision example is wrong, and correct it. Omissions are likely in examples that use the remainder of the previous cycle or corrections of the previous fiscal year.
+4. Separate the case where only one field is missing from the case where nothing can be calculated for any record, and ask for the basis for applying the same substitute rule to both.
+5. Return expected values that cannot be decided to the unresolved matters, adding the downstream work that changes with each option.
 
 ## 6. Good and bad examples
 
-| Viewpoint       | Good                                                                                     | Bad                                |
-| --------------- | ---------------------------------------------------------------------------------------- | ---------------------------------- |
-| Missing input   | “No decision without reserved quantity, because sellable quantity cannot be calculated.” | “A blank is probably zero.”        |
-| Partial absence | “Priority is unresolved for tasks missing only the earliest start date.”                 | “Put anything missing at the end.” |
-| Consumer        | “Return shortage to the stock checker, who decides whether to order.”                    | “Automatically order on shortage.” |
+| Viewpoint         | Good example                                                                                                        | Bad example                                  |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| Missing input     | “Do not decide, because the sellable quantity cannot be calculated without the reserved quantity”                   | “A blank is probably zero”                   |
+| Partially missing | “The order of tasks that lack only the earliest start date is unresolved”                                           | “If something is missing, put it at the end” |
+| Consumer          | “Return the shortage decision to the person in charge of the inventory check; that person decides whether to order” | “Order automatically if there is a shortage” |
 
-## 7. Review viewpoints
+## 7. Viewpoints
 
-| Viewpoint       | Question                                                                     |
-| --------------- | ---------------------------------------------------------------------------- |
-| Vocabulary      | Can business participants read conditions in their usual terms?              |
-| Reproducibility | Could two people assign different results to the same example?               |
-| Handoff         | Can the recipient select the next business step from results and exceptions? |
+| Viewpoint       | Question to check                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------------ |
+| Terms           | Can the people in charge of the business read the conditions in their everyday words?                  |
+| Reproducibility | Is there any room for two people to give different expected values to the same representative example? |
+| Handoff         | Can the recipient choose the next business activity from the results and exceptions?                   |
 
 ## 8. Final checks
 
-- Every input field is used by a condition or exception.
-- Every output arises from a condition or exception.
-- Every unresolved matter identifies an affected condition or example by ID.
+- Each input field is used by at least one condition or exception.
+- Each output result arises from at least one condition or exception.
+- For each unresolved matter, the affected condition or decision example can be pointed to by ID.
