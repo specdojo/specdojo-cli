@@ -63,7 +63,7 @@ Questions:
 Tips:
 
 - Tracing two requests, one that succeeds normally and one whose external response is missing, lets you choose the paths to draw and the paths to omit.
-- It is easy to move elements outside the higher-level diagram to the inside because they run on the same device.
+- It is easy to move elements shown outside the boundary in the higher-level diagram inside the boundary because they run on the same device.
 
 ### 4.3. Definitions of elements and boundaries
 

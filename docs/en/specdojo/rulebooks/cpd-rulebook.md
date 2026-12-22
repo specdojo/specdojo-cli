@@ -82,7 +82,7 @@ Refer to the higher-level standards for the common metadata and naming; the foll
 
 ### 6.2. C4 component diagram (Mermaid)
 
-- Place the stores and other containers that are outside the target in the higher-level diagram outside the boundary. Do not use the fact that they run on the same device as a reason to place them inside the boundary.
+- Place stores and other containers outside the boundary when the higher-level diagram places them outside the target container. Do not use the fact that they run on the same device as a reason to place them inside the boundary.
 - State explicitly whether the arrows represent dependencies or requests, and explain whether the response is included in the same relationship. Also show briefly the range of the main paths that is omitted.
 - Good example: “Checkout processing → Print integration: print request for the saved store copy”. Bad example: “Checkout processing ↔ Common processing: processing”. The criterion is whether the responsibility and the dependency direction can be read.
 

@@ -23,7 +23,7 @@ A code table (CDT) takes the schema, implementation, and references as the autho
 
 - **Purpose and scope of application**: Describe in Markdown the classifications used for BDD attributes, screen choices, and aggregation axes, and make clear what they target and what their users decide.
 - **Reference to the authoritative source**: Follow “Classification definition” for how to choose the authoritative source of the allowed values, and “Requirements for the business meaning and use of values” for the content of each definition method.
-- **Completion condition**: “Content requirements” are met, and “Verification of the deliverable” can confirm the correspondence with the authoritative source, the decision boundaries, and the consistency with the consumers.
+- **Done criteria**: “Content requirements” are met, and “Verification of the deliverable” can confirm the correspondence with the authoritative source, the decision boundaries, and the consistency with the consumers.
 - **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Handle the formatting and lint of documents in the validation of the repository.
 
 ## 2. Position in the documentation and term definitions
