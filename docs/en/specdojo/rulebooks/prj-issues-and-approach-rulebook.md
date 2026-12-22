@@ -30,7 +30,7 @@ This rulebook defines the criteria for writing the project issues and approach, 
 
 ## 2. Position in the documentation
 
-This document defines the issues and approach on the basis of the background and necessity in the project overview, the scope in the project scope, and the conditions that must hold in the assumptions, constraints, and dependencies.
+This document defines the issues and approach on the basis of the background and necessity in the project overview, the scope defined in the project scope, and the conditions that must hold in the assumptions, constraints, and dependencies.
 
 ```mermaid
 flowchart LR
@@ -111,7 +111,7 @@ See the sample declared by `sample` in the frontmatter for a completed example. 
 
 - Classify each approach as `Alternative` or `Complementary`, and write its summary and expected effect in one to three lines.
 - Show the approach ID and the issues addressed. For a complementary measure, check that its role does not overlap with that of the other approaches.
-- When complete alternatives that replace each other for the same decision are compared in detail by evaluation axes, delegate the comparison to `prj-comparison-of-alternatives`, and in this document show only up to the open question that needs the comparison.
+- When complete alternatives that replace each other for the same decision are compared in detail by evaluation axes, delegate the comparison to `prj-comparison-of-alternatives`, and in this document go only as far as showing the open question that needs the comparison.
 
 | Approach ID | Approach | Relationship | Summary | Expected effect | Issues addressed |
 | ----------- | -------- | ------------ | ------- | --------------- | ---------------- |

@@ -115,7 +115,7 @@ The `template` is authoritative for the skeleton (heading order, tables, and ent
 
 | Prohibited content                                                                    | Reason                                                                                       |
 | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Missing role, responsibility, or involvement category                                 | The parties to coordinate with and the impact on users cannot be decided                     |
+| Missing role, responsibility, or involvement category                                 | The parties to coordinate with and the impact on users cannot be determined                  |
 | Evaluation of influence or interest without a basis                                   | The priority of the response cannot be explained                                             |
 | Blank necessary agreement                                                             | The decision maker and the matters to agree on cannot be identified                          |
 | Using a stakeholder ID as the owner of a task                                         | Stakeholders are confused with roles, which are responsibilities                             |

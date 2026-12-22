@@ -90,7 +90,7 @@ For example, the entry of inventory disposal is included by the second criterion
 
 ## 6. Scope change policy
 
-The following table shows where to propose adding to, reducing, or changing the scope, what is assessed, who decides, and where it is recorded.
+The following table shows where to propose adding to, removing from, or changing the scope, what is assessed, who decides, and where it is recorded.
 
 | Item                    | Content                                                                                                                                                                                                                                                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

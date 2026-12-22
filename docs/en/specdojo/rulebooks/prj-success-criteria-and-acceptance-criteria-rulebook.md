@@ -95,7 +95,7 @@ Recommended table (success criteria):
 
 - In the `Type` column, classify the acceptance viewpoint (such as user viewpoint, documentation system, kata, technical acceptance, quality, and suitability for publication). Distinguish technical conditions from the business value they support, and state the verifier explicitly.
 - Write a condition as “target, operation or check, and expected result”, and map it to the pass criteria and evidence (such as the referenced file, log, or record).
-- Limit one condition to a range whose pass or fail can be assessed at one time. When content that can be assessed at different times is mixed, separate the condition ID by timing.
+- Limit one condition to a range whose pass or fail can be assessed at one time. When content that can be assessed at different times is mixed, use a separate condition ID for each timing.
 - For content that can be assessed only after initial acceptance, keep it in the acceptance criteria if it is the pass or fail of completing a deliverable or migration, and move it to the success criteria if it is an outcome of use or of the business. For what you keep in the acceptance criteria, write in “Assessment target and scope of application” that it is not included in initial acceptance, the assessment timing, and the reason why value provision may start without assessing it.
 - The verifier checks that the condition is met and the evidence, and the approver decides on acceptance from the result. Assign a human role as the approver, and do not leave the final decision on acceptance to an AI Agent. An AI Agent may take on the comparison of evidence as a verifier.
 - Write the verifier and approver by role name, and do not write personal names.

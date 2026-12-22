@@ -71,13 +71,13 @@ Tips:
 Questions:
 
 - What do users do, and with which result can it be accepted?
-- Which business value does a technical check support, and why is it needed for that?
+- Which business value is a technical check needed to support?
 - Can everything written in the condition be assessed at the same time? Which values are not decided until later?
 
 Tips:
 
 - When you feel like including the number of uses after publication in the acceptance criteria, move it to the success criteria.
-- When words such as “once it is decided” or “at a later date” are mixed into a condition, separate the condition ID into the part that can be assessed now and the part assessed later. Asking whether there is work that would be in trouble if it started with the later part not assessed lets you decide whether to include that part in initial acceptance.
+- When words such as “once it is decided” or “at a later date” are mixed into a condition, split the condition into separate condition IDs for the part that can be assessed now and the part assessed later. Asking whether there is work that would be in trouble if it started with the later part not assessed lets you decide whether to include that part in initial acceptance.
 - The verifier and the approver are easily combined into one role, so ask separately “Who looks at the evidence?” and “Who decides on acceptance?”.
 
 ### 4.4. Assessment procedure and evidence
@@ -99,7 +99,7 @@ Tips:
 Questions:
 
 - Can initial acceptance proceed even if there are values that cannot be decided yet?
-- When something is put on hold, the assessment of which conditions does it affect?
+- When something is put on hold, which conditions' assessment does it affect?
 
 Tips:
 
@@ -120,7 +120,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | Business value                         | The shop representative and the family can check inventory with the same procedure                                        | Make the system convenient                  |
 | Initial success criteria               | The shop representative and the family can complete all the required tasks of sales, inventory, and credit balance checks | 90% of the necessary functions are complete |
-| Medium- and long-term success criteria | The number of stockouts of popular products decreases by 50% from the one month before operation                          | Shop operations improve                     |
+| Medium- and long-term success criteria | The number of stockouts of popular products decreases by 50% compared with the one month before operation                 | Shop operations improve                     |
 | Acceptance criteria                    | When the product, quantity, and payment method are entered and finalized, one sales record is created                     | The sales function works correctly          |
 | Unresolved matters                     | _UNDECIDED_: The shop representative decides the offline recording method before initial operation starts                 | Decide later what to do when offline        |
 

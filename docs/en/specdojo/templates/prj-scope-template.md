@@ -67,7 +67,7 @@ _TODO_: (Optional) Describe the decision principles for when it is unclear wheth
 
 ## 6. Scope change policy
 
-_TODO_: (Optional) Describe where a change starts, the impact assessment, the approver, and where to record, for when the scope is added to, reduced, or changed.
+_TODO_: (Optional) Describe where a change starts, the impact assessment, the approver, and where to record, for when something is added to, removed from, or changed in the scope.
 
 | Item                    | Content                                                 |
 | ----------------------- | ------------------------------------------------------- |

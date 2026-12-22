@@ -73,7 +73,7 @@ Questions:
 Tips:
 
 - Write the deadline by a decision milestone, such as before the initial release, not by the frequency of meetings, such as “weekly”. For involvement without a milestone, such as continuing advice, write the condition that ends the involvement, such as “until the design policy is finalized”.
-- Do not repeat the dates, times, and frequency of meetings in the stakeholder list, the influence/interest analysis, and the engagement policy; limit them to the one place where they are passed to the plan, “Reflection in the communication plan” in the communication requirements.
+- Do not repeat the dates, times, and frequency of meetings in the stakeholder list, the influence/interest analysis, and the engagement policy; limit them to the one place where they are passed to the plan, “Reflection in the plan” in the communication requirements.
 - If an external stakeholder is not yet involved, do not mix the current facts with future assumptions; mark the latter with _ASSUMPTION_.
 
 ### 4.4. Communication requirements
@@ -104,7 +104,7 @@ Tips:
 When the content is shallow, look for claims without a counterpart in the following order.
 
 1. From the purpose and expected benefits, trace the groups that benefit and the groups that are affected, and add groups that are not in the list.
-2. For each High stakeholder, check whether the necessary agreement can be obtained by the action and deadline in the engagement policy (whether an agreement needed before the release is not covered by an action after the release).
+2. For each High stakeholder, check whether the necessary agreement can be obtained by the action and deadline in the engagement policy (check that an agreement needed before the release is not left to an action after the release).
 3. For each information need, check which decision it is used for, and remove rows without a use.
 4. For each change event, check that there are rows that move and an approver.
 
@@ -115,7 +115,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 | Identification of stakeholders | Write “future users” with their usage situation and expectations                                             | Write only “users”                           |
 | Basis for the influence        | Write “High because this stakeholder decides on whether to publish and use”                                  | Write “High because it is important”         |
 | Necessary agreement            | Make it specific as “The range of the initial release and the information to publish”                        | Write “Consult about various things”         |
-| Engagement policy              | Write “Before the initial release, publish the introduction procedure, and collect unclear points in Issues” | Write “Cooperate with users”                 |
+| Engagement policy              | Write “Before the initial release, publish the setup procedure, and collect unclear points in Issues”        | Write “Cooperate with users”                 |
 | Revision triggers              | Write “When the publication policy changes, revise the requirements of future users”                         | Write “Update as needed”                     |
 | Executing party                | Write it as the role of the person who has the responsibility, such as “person in charge of using AI Agents” | Write “AI Agent” as a stakeholder on its own |
 

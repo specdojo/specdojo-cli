@@ -39,7 +39,7 @@ The central hypothesis is that, if sales, inventory, and sales on credit can be 
 
 1. The shop representative and the family can record and check sales, inventory, and sales on credit with the same procedure, even without explanation (checked by the initial-release indicators).
 2. The recording operation is not a burden on shopkeeping, and can be continued every business day (checked by the short-term indicators).
-3. When the accumulated records are used for purchasing and handover, stockouts and inventory waste decrease, and the shop can operate even when the shop representative is absent (checked by the medium- and long-term indicators).
+3. When the accumulated records are used for purchasing and handoff, stockouts and inventory waste decrease, and the shop can operate even when the shop representative is absent (checked by the medium- and long-term indicators).
 
 ## 3. Guiding principles
 
@@ -85,14 +85,14 @@ Two weeks after operation starts, it is assessed whether the main operations hav
 
 ### 5.3. Medium- and long-term indicators
 
-It is checked whether the accumulated records have been useful for purchasing decisions, the management of sales on credit, and handover to people other than the shop representative, and have contributed to the continuity of shop operations. The reduction in stockouts, the management of sales on credit, and shop continuity are assessed 6 months after operation starts. Inventory optimization is assessed 12 months after operation starts, so as to include one full cycle of seasonal variation.
+It is checked whether the accumulated records have been useful for purchasing decisions, the management of sales on credit, and handoff to people other than the shop representative, and have contributed to the continuity of shop operations. The reduction in stockouts, the management of sales on credit, and shop continuity are assessed 6 months after operation starts. Inventory optimization is assessed 12 months after operation starts, so as to include one full cycle of seasonal variation.
 
 | Viewpoint                     | Indicator                                                                                                                                                | Initial target                                                      | Measurement method                                                                                                                                                                                        |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Reduction in stockouts        | Monthly number of stockouts of the target popular products                                                                                               | 50% reduction from the baseline                                     | Fix the target products, and compare the monthly number of stockouts in the 6th month after operation starts with the one month of the baseline                                                           |
 | Inventory optimization        | Inventory waste from disposal, discounts, and long-held stock (quantity and amount)                                                                      | 20% reduction on an annualized basis                                | Compare the total of the monthly aggregation for the 12 months after operation starts with the annualized value, which is the one month of the baseline multiplied by 12                                  |
 | Management of sales on credit | Number of missed entries or balance mismatches carried into the next month without being resolved                                                        | 0 per month                                                         | At the end of each month, compare the records with the results of the check, and record mismatches, causes, and the status of resolution. Assess it for each month of the 6 months after operation starts |
-| Shop continuity               | Percentage of the shopkeeping days without the shop representative on which the family completed the management of sales, inventory, and sales on credit | 90% or more of the shopkeeping days without the shop representative | With the shopkeeping days without the shop representative in the 6 months after operation starts as the denominator, check the completion of the required records and handover                            |
+| Shop continuity               | Percentage of the shopkeeping days without the shop representative on which the family completed the management of sales, inventory, and sales on credit | 90% or more of the shopkeeping days without the shop representative | With the shopkeeping days without the shop representative in the 6 months after operation starts as the denominator, check the completion of the required records and handoff                             |
 
 As reference indicators, sales, the number of visitors, purchasing conditions, seasonal factors, and how heavy the burden feels to the shop representative and the family are recorded, and the background of changes in the indicators and the contribution of the system are checked. When the one month of the baseline falls in the busy season, the handling of the comparison is revised in the success criteria on the basis of the records of seasonal factors.
 
@@ -107,7 +107,7 @@ Of the operating team structure and how the business is carried out, the premise
 For this project to be viable, it depends on the following conditions.
 
 - One tablet for use in the shop can be provided.
-- As the baseline for one month before operation starts, stockouts, and disposal, discounts, and long-held stock, can be kept as handwritten records.
+- Stockouts and disposal, discounts, and long-held stock can be kept as handwritten records, as the baseline for the one month before operation starts.
 - The family user representative can take part in the trial before the initial release and in shopkeeping after operation starts.
 
 A delay in the initial release because a tablet is not secured, the impossibility of assessing the indicators for improvement in stockouts and inventory because of insufficient baseline records, and a delay in the trial and in assessing the indicator for use by the family because the family user representative does not take part are carried over to the [[specdojo:prj-assumptions-constraints-dependencies-sample|Assumptions, Constraints, and Dependencies]] as risks or unresolved matters.
