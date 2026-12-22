@@ -11,7 +11,7 @@ specdojo:
 
 # Waza Guide
 
-This guide shows the overall picture of the `specdojo` CLI and the entry points to the operation guide of each Waza (technique: how to run the work). See `Roles of kata` in the [[specdojo:specdojo-overview-guide|Overview Guide]] for the definitions of the terms, and the [[specdojo:command-reference|CLI Command Reference]] for the details of commands and options.
+This guide shows the overall picture of the `specdojo` CLI and the entry points to the operation guides for each Waza (technique: how to run the work). See `Roles of kata` in the [[specdojo:specdojo-overview-guide|Overview Guide]] for the definitions of the terms, and the [[specdojo:command-reference|CLI Command Reference]] for the details of commands and options.
 
 **Audience**
 
@@ -218,7 +218,7 @@ See the [[specdojo:quick-start-guide|Quick Start Guide]] for the steps for movin
 
 ### 6.1. Generation policy of deliverable scaffold
 
-`catalog scaffold` generates `dct-*.yaml` with the set of deliverables chosen by `--size`, and `deliverable scaffold` follows those `dct-*.yaml` and generates the deliverable files themselves (such as `prj-charter.md`) at once. The targets are only the entries that have `kind: work` and a `path`; entries of `control` and `generated` are not generated. Because the catalog itself has already been generated for the size, `deliverable scaffold` materializes together the set of deliverables that corresponds to the size of the project.
+`catalog scaffold` generates `dct-*.yaml` with the set of deliverables chosen by `--size`, and `deliverable scaffold` follows those `dct-*.yaml` and generates all the deliverable files themselves (such as `prj-charter.md`) in one batch. The targets are only the entries that have `kind: work` and a `path`; entries of `control` and `generated` are not generated. Because the catalog itself has already been generated for the size, `deliverable scaffold` materializes together the set of deliverables that corresponds to the size of the project.
 
 The generation policy for each deliverable is as follows.
 
@@ -236,7 +236,7 @@ Use `--dct <name>` to narrow the targets to a specific catalog. See the [[specdo
 
 ## 7. Periodic execution and executing register items
 
-The register is the parent that handles the starting point of the work, the approval to start, and the decision on completion; the schedule is the child under it that handles the progress along the way of the work expanded from the deliverable catalog. A Job generates a new Run of repeated work for each input, and a routine starts these by time conditions. See the [[specdojo:command-reference|CLI Command Reference]] for the details of the commands, and `Choosing an execution path` in the [[specdojo:exec-operation-guide|exec Operation Guide]] for when to use which.
+The register is the parent that handles the starting point of the work, the approval to start, and the decision on completion; the schedule is the child under it that handles the progress along the way of the work expanded from the deliverable catalog. A Job generates a new Run of recurring work for each input, and a routine starts them when its time conditions are met. See the [[specdojo:command-reference|CLI Command Reference]] for the details of the commands, and `Choosing an execution path` in the [[specdojo:exec-operation-guide|exec Operation Guide]] for when to use which.
 
 | Feature               | Overview                                                                                                                                                           |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
