@@ -46,11 +46,11 @@ The CDFD overview defines the division into areas and groups and the handovers b
 | STSD                                                                   | References to status transitions                                                                                   |
 | Process-group CDFDs and use-case CDFDs that this document delegates to | Key exceptions and delegation outside the group, delegation target nodes of the conceptual data flow               |
 
-| Term          | Meaning to distinguish                                                                                                 |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Process group | A set of areas whose business is of a similar nature. The unit of one document                                         |
-| Process area  | A set of responsibilities whose ID, name, business purpose, owner, and starting event are defined in the CDFD overview |
-| Process       | A unit of processing that receives a start condition and inputs and produces one business output or status change      |
+| Term          | Meaning to distinguish                                                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Process group | A set of areas whose business is of a similar nature. The unit of one document                                                     |
+| Process area  | A set of responsibilities whose ID, name, business purpose, owner, and starting event are defined in the CDFD overview             |
+| Process       | A unit of processing that runs when its start condition is met, receives inputs, and produces one business output or status change |
 
 ## 3. File naming and IDs
 
@@ -62,7 +62,7 @@ The CDFD overview defines the division into areas and groups and the handovers b
 
 ## 4. Recommended frontmatter
 
-The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types, allowed values, and required status of the common fields (such as `id`, `type`, and `status`). Follow “File naming and IDs” for `id`, and write the title and the purpose of use in the H1 and “Purpose”.
+The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required. Follow “File naming and IDs” for `id`, and write the title and the purpose of use in the H1 and “Purpose”.
 
 | Field      | Value                                         | Required | Description                                                                                                                                                                                                                                             |
 | ---------- | --------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -102,15 +102,15 @@ Use the template declared in the frontmatter for the order and skeleton of the s
 - Create a section named “area name (area ID)” for each area and place only the process table in it. Do not copy the business purpose, owner, and starting event of the area from the CDFD overview.
 - Place at least one process in each area, and make one row correspond to one node.
 
-| Column               | What to write and assessment criteria                                                                                                                                                                                                  |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Process ID           | Branch number of the area it belongs to. It matches between tables and diagrams                                                                                                                                                        |
-| Process              | A short name that shows one business purpose. Do not pack in multiple processes or sequences of operations                                                                                                                             |
-| Business purpose     | The outcome produced for, or the condition maintained for, the people concerned. Do not make it a list of steps or transitions                                                                                                         |
-| Main owner           | The main responsible role or external party. Do not use personal names, and state final decisions by humans explicitly                                                                                                                 |
-| Start condition      | An event, completion of a preceding stage, or approval condition that can be judged. Do not leave it at “as needed”                                                                                                                    |
-| Completion condition | A fact that corresponds to the main output or the finalization of the authoritative source and can be judged yes / no. For a process that starts and ends normally even with 0 items to process, also write the completion for 0 items |
-| Requirement level    | Required / Conditional / Optional. For conditional and optional processes, show the start condition and the normal handling when not started                                                                                           |
+| Column               | What to write and assessment criteria                                                                                                                                                                                                                        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Process ID           | Branch number of the area it belongs to. It matches between tables and diagrams                                                                                                                                                                              |
+| Process              | A short name that shows one business purpose. Do not pack in multiple processes or sequences of operations                                                                                                                                                   |
+| Business purpose     | The outcome produced for, or the condition maintained for, the people concerned. Do not make it a list of steps or transitions                                                                                                                               |
+| Main owner           | The main responsible role or external party. Do not use personal names, and state final decisions by humans explicitly                                                                                                                                       |
+| Start condition      | An event, completion of a preceding stage, or approval condition that can be judged. Do not leave it at “as needed”                                                                                                                                          |
+| Completion condition | A fact that corresponds to the main output or the finalization of the authoritative source and can be judged yes / no. For a process that starts and ends normally even with 0 items to process, also state the completion condition for the case of 0 items |
+| Requirement level    | Required / Conditional / Optional. For conditional and optional processes, show the start condition and the normal handling when not started                                                                                                                 |
 
 ### 6.3. Data stores
 
@@ -122,8 +122,8 @@ Use the template declared in the frontmatter for the order and skeleton of the s
 
 - Apply the sequence diagram notation rules for the notation selected in “Legend (common to this product)” of the CDFD overview (the [[specdojo:cdfd-mermaid-sequence-rulebook|Mermaid Sequence Diagram Notation Rulebook]] or the [[specdojo:cdfd-d2-sequence-rulebook|D2 Sequence Diagram Notation Rulebook]]); when no notation is declared, use Mermaid.
 - **Rules for colors and lines**: In D2, apply “Rules for colors and lines” in the [[specdojo:cdfd-d2-rulebook|D2 Notation Rulebook]] to all three kinds of CDFD, and place the assignment of colors to groups in “Legend (common to this product)” of the CDFD overview. The same colors, thicknesses, and dotted lines are required only in D2. In Mermaid, keep the meaning of the handovers consistent, and give priority to each set of notation rules for the appearance. Follow “Edges” and “Minimal styles for a clean appearance” in the [[specdojo:cdfd-mermaid-rulebook|Mermaid Notation Rulebook]] for the CDFD overview, and “Handover arrows” and “Minimal styles for a clean appearance” in the [[specdojo:cdfd-mermaid-sequence-rulebook|Mermaid Sequence Diagram Notation Rulebook]] for the two detailed kinds; do not color the sequence diagrams.
-- Make the diagram a sequence diagram of the same form as for use cases, and make processes (with the main owner added to the heading), external parties, delegation target groups, and data stores the vertical lines. Make each row of “Process areas” one vertical line, and do not repeat the area representative nodes of the CDFD overview.
-- Do not make a starting event a vertical line; make it the name of a dotted line with ⚡ to the process it starts. Number the handovers with step numbers, and draw handovers one by one without combining them.
+- Make the diagram a sequence diagram of the same form as for use cases, and use a vertical lifeline for each process (with the main owner added to its heading), external party, delegation target group, and data store. Make each row of “Process areas” one vertical line, and do not repeat the area representative nodes of the CDFD overview.
+- Do not make a starting event a vertical line; use it as the label of a dotted line marked with ⚡ that points to the process it starts. Number the handovers with step numbers, and draw handovers one by one without combining them.
 - Treat handovers between areas in the same group as internal flow, and place both processes in the same diagram or in corresponding divided diagrams. Do not treat internal flow as delegation outside the group. For other groups, place only the vertical line of the delegation target group, and leave the internal processing and the cross-group order to the corresponding CDFD.
 - Divide by area, or by processes whose business is of a similar nature. For conditional and optional processes, make it possible to follow both the path when they are started and the path that completes normally without starting them. Do the same for the path on which a required process ends normally with 0 items; follow “Handover arrows” in the selected sequence diagram notation rules for how to draw it.
 - Following “Legend and readability” in the notation rules, make the note directly after the diagram show, in one or two sentences, where the legend comes from, the line types used, the omitted inputs and outputs and the reason, and the shared vertical lines. Do not restate the assignment of colors and emoji. Do not place a legend in the diagram.

@@ -361,7 +361,7 @@ specdojo register update \
 
 ### 2.4. Setting preceding items
 
-Record the origin of filing in `derived_from`, and the preceding items that should be completed before execution in `depends_on`. The origin alone does not restrict the execution order.
+Record the origin of filing in `derived_from`, and the preceding items that must be completed before execution in `depends_on`. The origin alone does not restrict the execution order.
 
 ```bash
 specdojo register add --type todo --title "Subsequent work" --depends-on PJR-AB12 --depends-on prj-0002:PJR-CD34
@@ -466,7 +466,7 @@ Proceed with approval along the status transitions of the register. Send it for 
 | `todo`              | commit-based (exec review) | exec `review` → `close`                                                      | -                                             |
 | Common to all types | PR-based                   | Promotion `develop → main`                                                   | Repository administrator                      |
 
-- Make commit the default approval method, and limit enforcing a PR to three cases: promotion `develop → main` / approval of a `change-request` / irreversible, high-risk, or breaking changes to the framework schema (some `todo` / `issue` / `decision`). `Approval gates and conditions for enforcing a PR` in the [[specdojo:git-branching-standard|Git Branching Standard]] is the authoritative source for the assessment conditions.
+- Make commit the default approval method, and limit enforcing a PR to three cases: promotion `develop → main` / approval of a `change-request` / irreversible changes, high-risk changes, or breaking changes to the framework schema (some `todo` / `issue` / `decision`). `Approval gates and conditions for enforcing a PR` in the [[specdojo:git-branching-standard|Git Branching Standard]] is the authoritative source for the assessment conditions.
 - Align the approver roles (A in RACI) with pm-raci: assign the person authorized to approve changes (PO/CCB) to `change-request`, and the decision maker or the person authorized to answer in the area concerned to `decision` / `question`.
 - For commit-based approval, leave the approver and the approval date in the approval section of the `decision` / `question` ticket (person who decided and date of decision / person who answered and date of answer). See `PR approval for matters reserved for the PO` for the steps of PR approval, enforcing approvers, and writing back the evidence.
 
@@ -525,7 +525,7 @@ The layers of night execution and how they call each other are as follows.
 
 When running through the night by hand, use `orchestrator night` if you need the selection of approved items and the morning report, and `exec queue` if you want to specify the stages to execute yourself and schedule them in order. `exec queue` executes the stages of permitted commands in order, and can be resumed from the stage where it stopped. Use a routine for regular execution. See the [[specdojo:exec-operation-guide|exec Operation Guide]] for the steps for scheduling.
 
-Approve night execution with the following command only for a todo or issue whose done criteria and range of changes in the ticket a human has checked. Do not edit the ticket by hand; leave the approver and the reason in the event.
+Approve night execution with the following command only for a todo or issue after a human has checked the done criteria and scope of changes in its ticket. Do not edit the ticket by hand; leave the approver and the reason in the event.
 
 ```bash
 specdojo register update --project <project-id> --id PJR-0012 \
@@ -752,7 +752,7 @@ If you delete `sync_worktree_root` and follow the same steps, it returns to the 
 
 When a push is rejected because another push got ahead, it does `pull --rebase` and pushes again. It pushes at most 3 times including the first, and if it is still rejected, it stops as a failure. When it is rejected for another reason such as permissions or communication, it stops without retrying.
 
-When the commit failed in a hook and the changes were returned (“The register changes were rolled back”), no recovery is needed. Fix the cause and run the same command again.
+When the commit failed in a hook and the changes were rolled back (“The register changes were rolled back”), no recovery is needed. Fix the cause and run the same command again.
 
 For other failures, it shows the cause, worktree, branch, and recovery steps with exit code 1. It does not delete recorded files or local commits. Recover in the following order.
 
@@ -764,11 +764,11 @@ While there are unresolved records, subsequent synchronization is stopped. After
 
 ### 5.2. Moving the dedicated branch from `register_sync` to `sync`
 
-These are the steps for moving from the one branch of `register_sync` (`project/<project-id>/register`) to the two branches of `sync` (`project/<project-id>/sync/register` and `project/<project-id>/sync/exec-events`). Perform them when there is no running run, queue, or routine, so that nothing is recorded in the old branch during the move.
+These are the steps for moving from the one branch of `register_sync` (`project/<project-id>/register`) to the two branches of `sync` (`project/<project-id>/sync/register` and `project/<project-id>/sync/exec-events`). Perform them when no run, queue, or routine is running, so that nothing is recorded in the old branch during the move.
 
 `register_sync` was abolished in 0.19.0. 0.19.0 stops at loading when the settings contain `register_sync`, and does not read the old branch either. Finish steps 1 to 5 before upgrading to 0.19.0, with 0.18.x (0.10.0 or later), which can handle the old branch. Hooks also call the installed CLI, so align everyone's CLI to 0.18.x until the move is finished. If you notice after upgrading to 0.19.0, go back once with `npm install -D specdojo@0.18.0`, follow the same steps, and upgrade again after finishing. `doctor` and `notice list` of 0.19.0 show the notice about this move (`register-sync-removal-0-19`) and the loading error even when the settings cannot be read.
 
-1. Confirm that there is no running run (no processes of `exec run`, `exec queue run`, or a routine remain). Next, for each clone (user and environment) that has recorded in the old branch, run `specdojo register branch-push --project <project-id> --dry-run`, and confirm that the dedicated worktree has no uncommitted records, stopped rebase, or unpublished commits. If anything remains, commit it as shown, remove `--dry-run`, and publish it to the old branch. Records that exist only locally cannot be retrieved once you are on 0.19.0 unless you publish them here.
+1. Confirm that no run is running (no processes of `exec run`, `exec queue run`, or a routine remain). Next, for each clone (user and environment) that has recorded in the old branch, run `specdojo register branch-push --project <project-id> --dry-run`, and confirm that the dedicated worktree has no uncommitted records, stopped rebase, or unpublished commits. If anything remains, commit it as shown, remove `--dry-run`, and publish it to the old branch. Records that exist only locally cannot be retrieved once you are on 0.19.0 unless you publish them here.
 2. On develop, run `specdojo register branch-merge --project <project-id>` to merge all the records in the old branch into develop, and put the merge commit in develop on the remote. When develop is protected, run it on a feature branch cut from develop, put it in develop with a Pull Request, and then update your local develop (“Starting in a normal working tree” in the [[specdojo:branch-workflow-guide|Branch Workflow Guide]]).
 3. Create the two new branches from the tip of develop after the merge, and push them. Neither has commits outside the range of the records, so they pass the check.
 

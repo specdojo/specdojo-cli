@@ -58,7 +58,7 @@ These rules cover how to write the individual register items of the project regi
 
 ## 3. Recommended frontmatter
 
-The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types, allowed values, and required status of the common fields (such as `id`, `type`, and `status`).
+The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
 | Field             | Value                                        | Required          | Description                                                                                           |
 | ----------------- | -------------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------- |
@@ -145,7 +145,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deli
 
 ### 4.4. When to use timestamps and dates
 
-- Record filing, and ending by completion, decision, or rejection, as an instant, and save them in `registered_at` / `completed_at` in UTC, in RFC 3339 with second precision (`YYYY-MM-DDTHH:MM:SSZ`). `deferred` has no `completed_at`.
+- Record filing and ending by completion, decision, or rejection as instants, and save them in `registered_at` / `completed_at` in UTC, in RFC 3339 with second precision (`YYYY-MM-DDTHH:MM:SSZ`). `deferred` has no `completed_at`.
 - The planned start date and the due date are not instants but calendar days in the project time zone, so keep `start_on` and `due_on` as `YYYY-MM-DD`. Omit `start_on` when it is undecided.
 - “Registered” and “Completed” in the list and derived views are display values derived by converting the saved date and time to the register time zone of the project. Do not save them again as dates in the ticket.
 - Register commands record the date and time; a value entered afterward must also have a time zone, and is converted to UTC before it is saved.
@@ -184,17 +184,17 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deli
 
 Use the normal terminal `item_status` when the purpose for which the item was registered has been achieved.
 
-| `item_type`      | Normal end | Transition condition                                                                                     | What to leave in `conclusion`                             |
-| ---------------- | ---------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| `epic`           | `done`     | A person judged, from the child items and the schedule, that the completion standard of the track is met | Basis for the judgment and remaining issues               |
-| `todo`           | `done`     | All the done criteria in the ticket are met                                                              | What was done and the basis for confirming completion     |
-| `question`       | `decided`  | The answer to the question has been confirmed, and whether follow-up work is needed can be judged        | The answer that was settled                               |
-| `decision`       | `decided`  | The options, rationale, and impact have been recorded, and the necessary approval has been obtained      | The decision                                              |
-| `note`           | `done`     | The content was moved to another item or document, or the note became outdated and is no longer used     | Where it was moved or why it is outdated (required)       |
-| `handoff`        | `done`     | The next session, LLM, or person has read and received the handoff                                       | Summary of what was received                              |
-| `risk`           | `done`     | The risk disappeared without materializing, or the response is finished and tracking is no longer needed | Basis for its disappearance or for the completed response |
-| `issue`          | `done`     | The problem has been resolved, and the necessary checks are finished                                     | How it was resolved and the results of the checks         |
-| `change-request` | `done`     | The adopted change has been applied to its targets, and the necessary checks are finished                | What was applied and the results of the checks            |
+| `item_type`      | Normal end | Transition condition                                                                                            | What to leave in `conclusion`                             |
+| ---------------- | ---------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| `epic`           | `done`     | A person judged, from the child items and the schedule, that the completion standard of the track is met        | Basis for the judgment and remaining issues               |
+| `todo`           | `done`     | All the done criteria in the ticket are met                                                                     | What was done and the basis for confirming completion     |
+| `question`       | `decided`  | The answer to the question has been confirmed, and it is possible to determine whether follow-up work is needed | The answer that was settled                               |
+| `decision`       | `decided`  | The options, rationale, and impact have been recorded, and the necessary approval has been obtained             | The decision                                              |
+| `note`           | `done`     | The content was moved to another item or document, or the note became outdated and is no longer used            | Where it was moved or why it is outdated (required)       |
+| `handoff`        | `done`     | The next session, LLM, or person has read and received the handoff                                              | Summary of what was received                              |
+| `risk`           | `done`     | The risk disappeared without materializing, or the response is finished and tracking is no longer needed        | Basis for its disappearance or for the completed response |
+| `issue`          | `done`     | The problem has been resolved, and the necessary checks are finished                                            | How it was resolved and the results of the checks         |
+| `change-request` | `done`     | The adopted change has been applied to its targets, and the necessary checks are finished                       | What was applied and the results of the checks            |
 
 - An `epic` uses the same item statuses and exceptional endings as a todo. It is not a target of `exec run --register`, and filters and the night queue also skip it. Carry out the concrete work in child todos.
 - File a `handoff` when switching sessions or LLMs, and use only the statuses `open` (waiting to be received) and `done` (received). Run `register close` with the actor that received it in `--by`. An open handoff is one that has not been read yet. It is not a target of `exec run --register`, and filters and the night queue also skip it.
