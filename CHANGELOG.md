@@ -7,11 +7,11 @@ SpecDojo の利用者に影響する変更を記録します。
 ### 移行の注意
 
 - 配布する pre-commit（`tools/specdojo-pre-commit.mjs`）と devcontainer の `kill-stale-vscode.sh` を直しました。使っているリポジトリでは、0.19.2 に上げた後に `npx specdojo update --files-only` で差分を確かめて取り込んでください（PJR-9JWP・PJR-AP49）。
-- `lint:md` に、文書サイトの組み立てを止める HTML のタグを見つける規則 `MD063` が加わります。これまで通っていた文書でも、地の文に `<name>` のような閉じていないタグがあると指摘されます。タグでない語はコードの書式で囲んでください（PJR-9JWP）。
+- `@specdojo/docs-lint` を 0.8.0 に上げると、文書サイトの組み立てを止める HTML のタグを見つける規則 `MD063` が `lint:md` に加わります。依存の範囲が `^0.7.x` のままでは上がりません。これまで通っていた文書でも、地の文に `<name>` のような閉じていないタグがあると指摘されます。タグでない語はコードの書式で囲んでください（PJR-9JWP）。
 
 ### 追加
 
-- `@specdojo/docs-lint` に `MD063`（`no-unbalanced-html-tags`）を足しました。文書サイトの組み立てを止める HTML のタグを `lint:md` で見つけます。配布する pre-commit は、`@specdojo/docs-lint` があれば独自の規則（`MD061`・`MD062`・`MD063`）も流します（PJR-9JWP）。
+- `@specdojo/docs-lint` 0.8.0 に `MD063`（`no-unbalanced-html-tags`）を足しました。文書サイトの組み立てを止める HTML のタグを `lint:md` で見つけます。配布する pre-commit は、`@specdojo/docs-lint` があれば独自の規則（`MD061`・`MD062`・`MD063`）も流します（PJR-9JWP）。
 - `grade run` に `--without-previous-findings` を足しました。前回の指摘を評価役に示さず、独立に採点します。grade の結果には任意の項目 `previous_findings`（`shown`・`restated`・`dropped`）を記録し、指摘が 5 件以上でその 9 割以上が前回と同じ文のときは、`grade run` と `grade apply` が警告します（PJR-BQXF）。
 - `pipeline.commit_hook_skips` に、同じ名前の hook をリポジトリごとに書けるようにしました。親の検証の evidence には `content_fingerprint` を記録し、検証の後に内容が変わったプロダクトの commit では hook を外しません（PJR-C7XK）。
 - `orchestrator attach`（claude）の状態のファイルに `usage_limit` と `unread_limit_screens` を足しました。利用上限のリセットの時刻、再開の合図を入れなかった理由、上限と読めなかった画面を、後から確かめられます（PJR-F1WQ）。
