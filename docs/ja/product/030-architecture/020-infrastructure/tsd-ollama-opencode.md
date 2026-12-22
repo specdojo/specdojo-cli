@@ -55,7 +55,7 @@ opencode では、`opencode.json` の custom provider を使って接続先を�
       "name": "Ollama Local",
       "options": {
         "baseURL": "http://host.docker.internal:11434/v1",
-        "apiKey": "not-needed",
+        // 正本にある apiKey は、ダミーの値のため省略した（後述）
       },
       "models": {
         "qwen3.8:27b-mlx-work-64k": {
@@ -71,6 +71,8 @@ opencode では、`opencode.json` の custom provider を使って接続先を�
 }
 ```
 
+正本の `options` の `apiKey` には、固定の文字列 `not-needed` を入れている。これは認証情報ではなく、認証を持たない Ollama に対して SDK の API key の項目を埋めるためのダミーである。Ollama は値を検証しない。`@ai-sdk/openai-compatible` ではこの項目は省略でき（2026-12-22 に公開元のソースで確認）、値があるときだけ `Authorization` ヘッダーが付く。設定例に値を書かないのは、引用した実行記録が commit 前の秘密の検査（`evidence-secret-scan`）で止まるのを避けるためである。
+
 expert 用の agent 定義は、同じモデルタグに `reasoningEffort: high` を指定して thinking を有効化する。ただし遅くなるだけで中身が良くならなかったため、これを使う member は名簿で無効にしている（[[prj-0001:pjr-0zas-local-llm-consolidation]]）。
 
 ## 5. 接続確認
@@ -80,7 +82,6 @@ expert 用の agent 定義は、同じモデルタグに `reasoningEffort: high`
 ```bash
 curl http://host.docker.internal:11434/v1/chat/completions \
   -H "Content-Type: application/json" \
-  -H "Authorization: Bearer not-needed" \
   -d '{
     "model": "gemma4:e4b-mlx",
     "messages": [
