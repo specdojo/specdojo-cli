@@ -16,18 +16,19 @@ specdojo:
       priority: medium
   translated_from:
     locale: ja
-    commit: 19935e8567b9c3d6fb73c684096fc8d6c8819c97
+    source_hash: 9a8dea06176363bda0bfa576a10cad43ebcb8e62407ab596d2d4bec762b54dfc
+    date: "2026-12-23"
 ---
 
-# `_PJR-XXXX_` `_ISSUE_TITLE_`
+# _PJR-XXXX_ _ISSUE_TITLE_
 
 ## 1. Issue
 
-_TODO_: State the realized problem, occurrence date, and impact.
+_TODO_: Describe the problem that has already materialized, the date it occurred, and its impact.
 
 ## 2. Inputs
 
-<!-- Record conversational premises, constraints, and delegated scope separately from done criteria or answer criteria. -->
+<!-- Record the premises, constraints, and delegated scope obtained in a dialogue. Keep them separate from the conditions for judging completion or an answer. -->
 
 -
 
@@ -52,8 +53,8 @@ _TODO_: State the realized problem, occurrence date, and impact.
 
 ## 5. Results
 
-_TODO_: Record the resolution, checks, and prevention measures. Use `-` while unresolved.
+_TODO_: Describe how it was resolved, the results of the check, and the measures to prevent recurrence. If not resolved, write `-`.
 
 ## 6. Related documents
 
-- _TODO_: List evidence, affected documents, and follow-up using `[[doc-id]]`.
+- _TODO_: Write the basis, the affected documents, and where follow-up is tracked in the form `[[doc-id]]`.

@@ -16,24 +16,25 @@ specdojo:
       priority: medium
   translated_from:
     locale: ja
-    commit: 19935e8567b9c3d6fb73c684096fc8d6c8819c97
+    source_hash: 0696f688b79e22a5a8747284ffc55048b8d8b3b26d4b244ebe3845797949c6ca
+    date: "2026-12-23"
 ---
 
-# `_PJR-XXXX_` `_QUESTION_TITLE_`
+# _PJR-XXXX_ _QUESTION_TITLE_
 
 ## 1. Question
 
-_TODO_: State the open question at a level the respondent can decide.
+_TODO_: Describe the open question to confirm, at a level of detail at which the respondent can decide.
 
 ## 2. Inputs
 
-<!-- Record conversational premises, constraints, and delegated scope separately from done criteria or answer criteria. -->
+<!-- Record the premises, constraints, and delegated scope obtained in a dialogue. Keep them separate from the conditions for judging completion or an answer. -->
 
 -
 
 ## 3. Background
 
-_TODO_: State why the question arose, its premises, and constraints.
+_TODO_: Describe the background that made this confirmation necessary, the premises, and the constraints.
 
 ## 4. Candidate answers
 
@@ -43,7 +44,7 @@ _TODO_: State why the question arose, its premises, and constraints.
 
 ## 5. Answer and conclusion
 
-_TODO_: Record the answer or adopted direction; use `-` while unanswered.
+_TODO_: Describe the answer or the policy that was adopted. If not answered, write `-`.
 
 ## 6. Approval
 
@@ -54,9 +55,9 @@ _TODO_: Record the answer or adopted direction; use `-` while unanswered.
 | Approval method | _TODO_  |
 | Evidence        | _TODO_  |
 
-- The default approval method is `commit` (transition to `decided` through `register close`).
-- For answers involving irreversible, high-risk, or breaking framework-schema changes, use PR approval and record the PR URL and merge SHA.
+- By default, use `commit` as the approval method (`register close` moves the item to `decided`).
+- When the answer involves an irreversible or high-risk change or a breaking change to the framework schema, approve it by the `PR` method, and write the PR URL and the merge SHA in the evidence.
 
 ## 7. Related documents
 
-- _TODO_: List evidence, affected documents, and follow-up using `[[doc-id]]`.
+- _TODO_: Write the basis, the affected documents, and where follow-up is tracked in the form `[[doc-id]]`.
