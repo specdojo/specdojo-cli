@@ -6,6 +6,8 @@ import {
   packageVersionAt,
   recordMatchingDistributedFiles,
 } from "../shared/distributed-files.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { devcontainerTranslator } from "./messages/index.js";
 
 export interface RunDevcontainerScaffoldOptions {
   packageRoot: string;
@@ -24,6 +26,8 @@ export interface RunDevcontainerScaffoldOptions {
    * `.specdojo/specdojo.config.json` of `repoRoot` (current project), then `../worktrees`.
    */
   worktreeBase?: string;
+  /** Language of the comments in ssh-config.sample (`output_locale`). */
+  locale?: OutputLocale;
 }
 
 /** First line of the post-create step that prepares the workspace volumes and dependencies. */
@@ -228,22 +232,23 @@ export function extractPublishedPorts(devcontainer: Record<string, unknown>): nu
   return ports;
 }
 
-export function generateSshConfigSample(ports: number[]): string {
+export function generateSshConfigSample(ports: number[], locale?: OutputLocale): string {
+  const t = devcontainerTranslator(locale);
   const lines: string[] = [
-    "# 接続元端末の ~/.ssh/config 用設定サンプル",
-    "# <host> や <user> などのプレースホルダーは実際の接続先環境に合わせて変更してください。",
+    `# ${t("sshConfig.title")}`,
+    `# ${t("sshConfig.placeholders")}`,
     "",
-    "# 常時稼働ホストへの通常接続用",
+    `# ${t("sshConfig.host")}`,
     "Host <host>",
     "  HostName <host>",
     "  User <user>",
     "",
-    "# devcontainer 内の tmux セッションへ直接入る接続用",
-    "# RemoteCommand は非対話シェルで動くため、接続先端末の ~/.zshrc などの PATH 設定は読み込まれません。",
-    "# 通常の接続（コンテナ稼働中または停止中）では Node.js は不要です（docker のみ使用）。",
-    "# コンテナ未作成時のみ Dev Container CLI が自動起動されます。",
-    "# 接続元から「ssh <host> 'command -v devcontainer'」を実行して Dev Container CLI が見つかるか確認できます。",
-    "# 見つからない場合は、ホストの環境変数 SPECDOJO_NODE_BIN を設定するか、ログインシェルの PATH を確認してください。",
+    `# ${t("sshConfig.tmux")}`,
+    `# ${t("sshConfig.path")}`,
+    `# ${t("sshConfig.dockerOnly")}`,
+    `# ${t("sshConfig.cliStart")}`,
+    `# ${t("sshConfig.checkCli")}`,
+    `# ${t("sshConfig.cliMissing")}`,
     "Host <host>-tmux",
     "  HostName <host>",
     "  User <user>",
@@ -256,10 +261,7 @@ export function generateSshConfigSample(ports: number[]): string {
       lines.push(`  LocalForward ${port} 127.0.0.1:${port}`);
     }
   } else {
-    lines.push(
-      "  # devcontainer.json の公開ポート（appPort / forwardPorts）に合わせて LocalForward を追加してください。",
-      "  # 例: LocalForward 5173 127.0.0.1:5173",
-    );
+    lines.push(`  # ${t("sshConfig.addForward")}`, `  # ${t("sshConfig.forwardExample")}`);
   }
 
   lines.push("");
@@ -595,7 +597,7 @@ fi`);
   );
 
   const publishedPorts = extractPublishedPorts(devcontainer);
-  const sshConfigScript = generateSshConfigSample(publishedPorts);
+  const sshConfigScript = generateSshConfigSample(publishedPorts, opts.locale);
 
   return {
     devcontainer,

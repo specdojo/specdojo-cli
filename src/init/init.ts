@@ -969,6 +969,7 @@ export async function runInit(
       tmux: answers.tmux,
       force: false,
       dryRun,
+      locale,
     });
     if (answers.tmux) await runDevcontainerHostScript({ packageRoot, repoRoot, dryRun });
   } else if (answers.tmux) {

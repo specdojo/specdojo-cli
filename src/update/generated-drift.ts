@@ -10,7 +10,12 @@ import {
 } from "../devcontainer/scaffold.js";
 import { renderGithubActionsWorkflow } from "../shared/github-actions-scaffold.js";
 import { LEFTHOOK_TOOL_FILES, renderLefthookConfig } from "../shared/lefthook-scaffold.js";
-import { loadConfig, type SpecDojoConfig } from "../shared/specdojo-config.js";
+import {
+  getOutputLocale,
+  loadConfig,
+  readConfigUnvalidated,
+  type SpecDojoConfig,
+} from "../shared/specdojo-config.js";
 import { retainedReview, type DistributedFiles } from "../shared/distributed-files.js";
 import { classifyCopy, type DriftCandidate } from "./scaffold-drift.js";
 
@@ -179,7 +184,9 @@ async function renderGroup(
 ): Promise<RenderedFiles> {
   if (group === "devcontainer") {
     const options = await inferDevcontainerOptions(context.repoRoot);
-    return devcontainerFileMap(await renderers.devcontainer({ ...options, packageRoot }));
+    // `devcontainer scaffold` と同じ読み方で言語を選び、見本の言語の違いを差分にしない。
+    const locale = getOutputLocale(readConfigUnvalidated(context.repoRoot));
+    return devcontainerFileMap(await renderers.devcontainer({ ...options, packageRoot, locale }));
   }
   if (!context.config) {
     throw new Error("`.specdojo/specdojo.config.json` is missing; the file is generated from it");

@@ -1,0 +1,175 @@
+- Queues (`exec queue`):
+  - `q-run` (running, 1/3, current: `exec run`)
+  - `q-stop` (stopped, 2/2, stopped at step 2, reason: failed)
+  - 1 queue stopped before that (see `exec queue status`)
+- Active runs (exec run locks):
+  - `claude` (pid 42, since 2026-11-23T00:00:00Z, run)
+  - `codex` (`--join` slot-1) (pid 7)
+- in-progress items:
+  - [[prj-0001:pjr-ab12-topic|PJR-AB12]] Title of PJR-AB12
+- review items:
+  - [[prj-0001:pjr-ab13-topic|PJR-AB13]] Title of PJR-AB13
+- waiting items:
+  - [[prj-0001:pjr-ab14-topic|PJR-AB14]] Title of PJR-AB14
+
+- Open questions:
+  - [[prj-0001:pjr-ab15-topic|PJR-AB15]] Title of PJR-AB15
+- waiting items:
+  - [[prj-0001:pjr-ab14-topic|PJR-AB14]] Title of PJR-AB14
+
+register
+add
+--type
+handoff
+--title
+Orchestrator handoff (2026-11-23 03:47 UTC)
+--topic
+orchestrator-handoff-20261123-0347
+--priority
+medium
+--due
+-
+--section
+In progress
+--section-file
+a.md
+--section
+Awaiting decisions
+--section-file
+b.md
+--project
+prj-0001
+---
+specdojo:
+  id: prj-0001:night-orchestrator-report-20261019t170000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Night orchestrator morning report 2026-10-19
+
+- Started: `2026-10-19T17:00:00.000Z`
+- Completed: `2026-10-19T17:10:00.000Z`
+- Stop reason: -
+
+## 1. Summary
+
+- close: PJR-AB12, PJR-AB13
+- `waiting`: PJR-AB14
+- New items awaiting approval: PJR-CD34 (from PJR-AB14), PJR-CD35 (from PJR-AB13)
+
+## 2. Results
+
+| Item | Outcome | Transition | Reason |
+| ---- | ---- | ---- | ---- |
+| PJR-AB12 | success | done | - |
+| PJR-AB13 | success | done | - |
+| PJR-AB14 | failure | waiting | a \| b |
+| PJR-AB15 | skipped | none | - |
+
+---
+specdojo:
+  id: prj-0001:night-orchestrator-report-20261019t170000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Night orchestrator morning report 2026-10-19
+
+- Started: `2026-10-19T17:00:00.000Z`
+- Completed: `2026-10-19T17:10:00.000Z`
+- Stop reason: -
+
+## 1. Summary
+
+- close: None
+- `waiting`: None
+- New items awaiting approval: None
+
+## 2. Results
+
+| Item | Outcome | Transition | Reason |
+| ---- | ---- | ---- | ---- |
+| - | skipped | none | No approved open todo/issue |
+
+---
+specdojo:
+  id: prj-0001:nightly-integration-tests-report-20261019t170000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Nightly full integration tests morning report 2026-10-19
+
+- Started: `2026-10-19T17:00:00.000Z`
+- Completed: `2026-10-19T17:10:00.000Z`
+- Result: success (exit code 0)
+- Command: `npm run test:integration`
+- Counts: total 3, passed 2, failed 0, skipped 1
+
+## 1. Summary
+
+All tests passed.
+
+---
+specdojo:
+  id: prj-0001:nightly-integration-tests-report-20261019t170000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Nightly full integration tests morning report 2026-10-19
+
+- Started: `2026-10-19T17:00:00.000Z`
+- Completed: `2026-10-19T17:10:00.000Z`
+- Result: failure (exit code 1)
+- Command: `npm run test:integration`
+- Repository: `cli`
+- Counts: total 3, passed 1, failed 1, skipped 1
+
+## 1. Summary
+
+The run failed. In the morning, the orchestrator adds a register item and fixes it.
+
+## 2. Failed tests
+
+| File        | Test   | Message |
+| ----------- | ------ | ------- |
+| `a.test.ts` | a \| b | boom    |
+
+---
+specdojo:
+  id: prj-0001:nightly-integration-tests-report-20261019t170000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Nightly full integration tests morning report 2026-10-19
+
+- Started: `2026-10-19T17:00:00.000Z`
+- Completed: `2026-10-19T17:10:00.000Z`
+- Result: failure (exit code 1)
+- Command: `npm run test:integration`
+- Counts: not available (no Vitest JSON report)
+
+## 1. Summary
+
+The run failed. In the morning, the orchestrator adds a register item and fixes it.
+
+## 2. End of the output
+
+```text
+boom happened
+```
+
+autopilot: granting autopilot is reserved for people
+close: state transitions and priority changes are reserved for people
+files: changing deliverables or src and running commands are not allowed
+questions[0].autopilot: granting autopilot is reserved for people
+handoffs[0].status: state transitions and priority changes are reserved for people
+questions[0].run: changing deliverables or src and running commands are not allowed
