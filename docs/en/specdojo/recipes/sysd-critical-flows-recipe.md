@@ -23,7 +23,7 @@ This recipe shows how to find the boundaries that cannot be undone and the next 
 
 | Item                                      | Information to collect                                                                                   | Where to get it                                            |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| Intended audience and losses              | On a failure, who has to redo what, and what is left behind                                              | Business flow, project overview                            |
+| Affected people and losses                | On a failure, who has to redo what, and what is left behind                                              | Business flow, project overview                            |
 | Boundaries and identifiers                | The internal and external boundaries, and the identification keys of request, acceptance, and completion | System design index, interaction contracts                 |
 | Statuses and permissions                  | The meaning of re-execution, cancellation, and approval, and the people who decide on them               | Status transition specification, decision records          |
 | Limits and where settings are             | The authoritative sources of the limits and the order of priority                                        | Asking the people in charge of implementation and settings |
@@ -35,7 +35,7 @@ This recipe shows how to find the boundaries that cannot be undone and the next 
 2. In the list, compare the candidate accidents by the loss to users. If there are many candidates, group those that prevent the same accident.
 3. In the flow details, place the point at which success is determined first, and then draw the processing, storage locations, and identifiers that lead to it. If that point does not come first, the diagram becomes an explanation of normal processing.
 4. For a stop immediately before and immediately after each save point, decide the remaining state and the next step.
-5. In observability and operational integration, separate the conditions that machines detect from the responsibilities to which humans respond.
+5. In observability and operational integration, separate the conditions that machines detect from the responsibilities of the humans who respond.
 6. Finally, in the links to related documents, connect the references to the authoritative sources with the ripple effects of changes. Make any missing basis an unresolved matter.
 
 ## 4. Writing each section
@@ -49,7 +49,7 @@ Questions:
 
 Tips:
 
-- When you feel like copying status terms or a description of the intended audience, replace them with references to the business flow and the status transition specification.
+- When you feel like copying status terms or a description of the affected people, replace them with references to the business flow and the status transition specification.
 - If the only basis is a retired document, make the comparison with the current specification an unresolved matter.
 
 ### 4.2. Critical flow list
@@ -68,7 +68,7 @@ Tips:
 Questions:
 
 - Which record must remain for the flow to be called a success?
-- Does a resend after a lost response cause no second side effect? If it cannot be canceled, what is kept, and who compares it?
+- Does a resend after a lost response cause no second side effect? If it cannot be canceled, what is kept, and who reconciles it?
 
 Tips:
 
@@ -108,14 +108,14 @@ When the content is shallow, look for claims without a counterpart in the follow
 
 ## 6. Good and bad examples
 
-| Viewpoint      | Good example                                                                                                                                       | Bad example                                             |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Selection      | “A resend after a missing response increases the reconciliation of double sales for the person minding the shop, so it has priority over browsing” | “Complex, so High”                                      |
-| Failure        | “If the acceptance result is unknown, reconcile by the same transaction ID and the store copy, confirm that it was not accepted, and then resend”  | “Retry on timeout”                                      |
-| Compensation   | Keep the accepted sale, and pass the decision on a return to the shop owner                                                                        | Delete the transaction record if a failure is displayed |
-| Responsibility | “Detect the duplicate and stop, and OPS compares the external acceptance with the store copy by transaction ID”                                    | “The runner is in charge”                               |
-| Verification   | “In the test of a missing response, check that there is one sale and that awaiting reconciliation is displayed”                                    | “There is a test file, so pass”                         |
-| Change         | When the acceptance contract changes, check the reconciliation from old store copies and the recovery procedure                                    | Treat it as complete if it works in the new format      |
+| Viewpoint      | Good example                                                                                                                                          | Bad example                                             |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Selection      | “A resend after a missing response adds to the double-sale reconciliation that the person minding the shop must do, so it has priority over browsing” | “Complex, so High”                                      |
+| Failure        | “If the acceptance result is unknown, reconcile by the same transaction ID and the store copy, confirm that it was not accepted, and then resend”     | “Retry on timeout”                                      |
+| Compensation   | Keep the accepted sale, and pass the decision on a return to the shop representative                                                                  | Delete the transaction record if a failure is displayed |
+| Responsibility | “Detect the duplicate and stop, and OPS compares the external acceptance with the store copy by transaction ID”                                       | “The runner is in charge”                               |
+| Verification   | “In the test of a missing response, check that there is one sale and that awaiting reconciliation is displayed”                                       | “There is a test file, so pass”                         |
+| Change         | When the acceptance contract changes, check the reconciliation from old store copies and the recovery procedure                                       | Treat it as complete if it works in the new format      |
 
 ## 7. Viewpoints
 

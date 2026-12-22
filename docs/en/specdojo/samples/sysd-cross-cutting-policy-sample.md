@@ -38,17 +38,17 @@ The following table shows, for each role, the decisions made on the basis of the
 
 ## 2. Rule list (ID / category / summary / requirement level)
 
-| Rule ID     | Category      | Summary                                                                | Level    | Owner     |
-| ----------- | ------------- | ---------------------------------------------------------------------- | -------- | --------- |
-| scp-ERR-001 | Error         | Distinguish checkout not executed, unknown result, and print warning   | MUST     | DEV       |
-| scp-IDM-001 | Idempotency   | Resend after reconciling the acceptance result of the same transaction | MUST     | ARC / DEV |
-| scp-TIM-001 | Timeout       | Decide the time limit and the cut-off boundary for each integration    | MUST     | DEV / OPS |
-| scp-RET-001 | Retry         | Retry only failures without side effects, within the limit             | MUST     | ARC       |
-| scp-LOG-001 | Logging       | Separate diagnostics from checkout audit, and do not save secrets      | MUST     | OPS       |
-| scp-TRC-001 | Tracing       | Trace acceptance, saving, and printing from the transaction            | MUST     | DEV       |
-| scp-SEC-001 | Security      | Output or persist authentication values                                | MUST NOT | DEV / OPS |
-| scp-CFG-001 | Configuration | Resolve store conditions and authentication settings separately        | MUST     | DEV       |
-| scp-MOD-001 | Module        | Separate the responsibilities of finalizing the checkout and printing  | MUST     | ARC       |
+| Rule ID     | Category      | Summary                                                                  | Level    | Owner     |
+| ----------- | ------------- | ------------------------------------------------------------------------ | -------- | --------- |
+| scp-ERR-001 | Error         | Distinguish checkout not executed, unknown result, and print warning     | MUST     | DEV       |
+| scp-IDM-001 | Idempotency   | Reconcile the acceptance result of the same transaction before resending | MUST     | ARC / DEV |
+| scp-TIM-001 | Timeout       | Decide the time limit and the cut-off boundary for each integration      | MUST     | DEV / OPS |
+| scp-RET-001 | Retry         | Retry only failures without side effects, within the limit               | MUST     | ARC       |
+| scp-LOG-001 | Logging       | Separate diagnostics from checkout audit, and do not save secrets        | MUST     | OPS       |
+| scp-TRC-001 | Tracing       | Trace acceptance, saving, and printing from the transaction              | MUST     | DEV       |
+| scp-SEC-001 | Security      | Output or persist authentication values                                  | MUST NOT | DEV / OPS |
+| scp-CFG-001 | Configuration | Resolve shop conditions and authentication settings separately           | MUST     | DEV       |
+| scp-MOD-001 | Module        | Separate the responsibilities of finalizing the checkout and printing    | MUST     | ARC       |
 
 ### 2.1. Order and timing of the conformance check
 
@@ -60,7 +60,7 @@ This example is a completed example in which the design is done and the implemen
 | K2 Acceptance and recovery | ERR-001, IDM-001, TIM-001, RET-001 | Rule defined, implementation not checked | After K1, before acceptance of the communication integration | DEV / QE         |
 | K3 Handover                | LOG-001, TRC-001                   | Rule defined, implementation not checked | After K2, before acceptance of the shift change              | OPS / QE         |
 
-Add `scp-` to the shortened Rule IDs. Do not pass K2 while the store conditions, the acceptance contract, and the time limits are undecided. In each group, QE checks that all target cases satisfy the expected results, and records a mismatch as an issue and what has not been carried out as not checked.
+Add `scp-` to the shortened Rule IDs. Do not pass K2 while the shop conditions, the acceptance contract, and the time limits are undecided. In each group, QE checks that all target cases satisfy the expected results, and records a mismatch as an issue and what has not been carried out as not checked.
 
 ## 3. Details of each rule (by ID)
 
@@ -120,7 +120,7 @@ Add `scp-` to the shortened Rule IDs. Do not pass K2 while the store conditions,
 
 ### 3.7. scp-SEC-001: Confidentiality of credentials
 
-- **Rule (MUST NOT)**: Output or save the value of `KINUYA_API_KEY` in startup arguments, screens, logs, store copies, or store settings, or pass it to the print command, which needs no authentication.
+- **Rule (MUST NOT)**: Output or save the value of `KINUYA_API_KEY` in startup arguments, screens, logs, store copies, or shop settings, or pass it to the print command, which needs no authentication.
 - **Rationale**: To prevent the authentication for headquarters from leaking through shared copies or error reports.
 - **Scope**: Starting the integration with headquarters, failure displays, saved records, and the permission boundary of the print adapter.
 - **Enforcement (verification)**: In K1, confirm that, when authentication is not set, the CLI stops the integration with headquarters as missing authentication settings. When a mock authentication value is set, confirm that the value does not appear in displays, logs, storage locations, or the environment of the print process. Also confirm that the print adapter passes the receipt copy as read-only, and does not automatically extend its permissions when the OS denies permission.
@@ -129,9 +129,9 @@ Add `scp-` to the shortened Rule IDs. Do not pass K2 while the store conditions,
 
 ### 3.8. scp-CFG-001: Resolving settings and when they take effect
 
-- **Rule (MUST)**: When each command starts, resolve the store conditions by giving what is specified in `config/store-config.yaml` priority over the default values in the schema, and fix them for the duration of that command. If the file is missing, use the default values; if its content is invalid, stop. Accept authentication only from the environment, and do not override it by a CLI specification or the store settings. Even if the settings change at the next start, do not implicitly rewrite the amounts or acceptance statuses of retained transactions.
+- **Rule (MUST)**: When each command starts, resolve the shop conditions by giving what is specified in `config/store-config.yaml` priority over the default values in the schema, and fix them for the duration of that command. If the file is missing, use the default values; if its content is invalid, stop. Accept authentication only from the environment, and do not override it by a CLI specification or the shop settings. Even if the settings change at the next start, do not implicitly rewrite the amounts or acceptance statuses of retained transactions.
 - **Rationale**: To prevent confusion about prices and connection destinations caused by hidden overriding of settings.
-- **Scope**: Initial resolution of the store conditions, the connection to headquarters, and authentication.
+- **Scope**: Initial resolution of the shop conditions, the connection to headquarters, and authentication.
 - **Enforcement (verification)**: In K1, give no file, valid settings that differ from the default values, damaged settings, and missing authentication, and confirm that they lead to adopting the default values, adopting the specified values, stopping, and stopping, respectively. A change during execution does not get mixed into that command, and takes effect at the next start. If a retained transaction and the new settings are not compatible, put it on hold and ask the shop representative to reconcile it.
 - **Exception**: Do not adopt the practice of deleting invalid settings to get around them with the default values.
 - **References**: The fictional authoritative sources `kinuya-store-config-schema` and `kinuya-cli-reference`. Specific values are not copied.
@@ -147,7 +147,7 @@ Add `scp-` to the shortened Rule IDs. Do not pass K2 while the store conditions,
 
 ## 4. Exceptions and decision records
 
-### 4.1. How to request an exception
+### 4.1. Entry point for exceptions
 
 There are no approved exceptions. When an exception is added, manage the target Rule ID, the reason and impact, the deadline, the decision of the shop representative, and the condition for returning in the fictional decision log `kinuya-decision-log`, and connect to it from this document. When the deadline comes, ARC confirms the return to the normal rule, and the PM (developer) tracks the result of the re-verification by QE. A retry when busy before sending is a normal rule; do not make poor communication or running out of paper the basis for an exception.
 
@@ -163,7 +163,7 @@ The developer is the contact for inquiries and failures, and the shopkeeper on d
 
 ## 5. Links to related documents
 
-### 5.1. Where to find authoritative sources and operations
+### 5.1. Entry points to authoritative sources and operations
 
 | Target                           | Reference                                                                             | Use and status                                                                                                                                      |
 | -------------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |

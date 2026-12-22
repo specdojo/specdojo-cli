@@ -74,7 +74,7 @@ Questions:
 
 Tips:
 
-- It is easy to guess the command from the output name. Open the script definition and compare.
+- It is tempting to guess the command from the output name. Open the script definition and check the command against it.
 - Separate files that hold execution results as business records, even if they look like generated files.
 
 ### 4.4. Where to start a change

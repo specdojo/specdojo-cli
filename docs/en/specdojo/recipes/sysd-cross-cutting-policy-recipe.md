@@ -17,7 +17,7 @@ This recipe shows how to start from failures and recovery that span several area
 
 ## 1. How to use this recipe
 
-- The cross-cutting policy takes over the troubles of users and maintainers (Why) from the design index and the higher-level value, defines the invariants that prevent them and the boundary of application (What), and decides the entry to verification and the conditions for returning from an exception (How). Make each constraint traceable to its verification result and authoritative source by Rule ID (Trace).
+- The cross-cutting policy takes over the troubles of users and maintainers (Why) from the design index and the higher-level value, defines the invariants that prevent them and the boundary of application (What), and decides the entry point for verification and the conditions for returning from an exception (How). Make each constraint traceable to its verification result and authoritative source by Rule ID (Trace).
 - Prepare “Information to collect” as notes first, then write in the order of “Overall procedure”.
 
 ## 2. Information to collect
@@ -38,7 +38,7 @@ This recipe shows how to start from failures and recovery that span several area
 3. After the details are ready, group the constraints that prevent the same failure, and create the rule list.
 4. Separate only approved deviations as exceptions, and do not mix them with unapproved nonconformities.
 5. From one rule change, trace the implementation, schemas, generated files, and regression targets, and write the related navigation links.
-6. Finally, separate the values that cannot be checked and the pending decisions as unresolved matters, and write the acceptance of which Rule they stop.
+6. Finally, separate the values that cannot be checked and the pending decisions as unresolved matters, and write which Rule's acceptance they block.
 
 ## 4. Writing each section
 
@@ -106,7 +106,7 @@ Tips:
 Questions:
 
 - Is it an unknown fact, a pending decision, or an assumption?
-- While it is not resolved, the acceptance of which Rule is stopped?
+- While it is not resolved, which Rule's acceptance is blocked?
 
 Tips:
 
@@ -143,6 +143,6 @@ When the content is shallow, look for claims without a counterpart in the follow
 
 ## 8. Final checks
 
-- Each Rule corresponds to a trouble in the overview, and can be traced to the entry to verification and the authoritative source.
+- Each Rule corresponds to a trouble in the overview, and can be traced to the entry point for verification and the authoritative source.
 - No Rules require different behavior for the same state.
 - Values and implementation statuses that have not been checked are not written as if they had been.
