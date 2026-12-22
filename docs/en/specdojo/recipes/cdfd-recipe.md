@@ -156,7 +156,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 
 | Viewpoint                      | What to check                                                                                                                      |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Business value                 | Whether it can be explained if each output in the group supports the upstream purpose or the situation of use                      |
+| Business value                 | Whether it can be explained which of the upstream purpose and the situation of use each output in the group supports               |
 | Boundary of requirement levels | Whether the normal handling when conditional and selectable processes are not started can be judged                                |
 | Input to design                | Whether the start conditions, inputs and outputs, and delegation targets of each process can be used as input to subsequent design |
 | Exceptions                     | Whether the range to stop and the position to resume from can be judged for each exception                                         |
