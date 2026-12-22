@@ -366,7 +366,7 @@ When the kata are not yet in place and deliverables are created or corrected fro
 6. `retrofit` review: Assess where the completed version and the implementation evidence match, where they diverge, and what has not been checked.
 7. `finalize` or `bootstrap-finalize`: A human finalizes the deliverable and the necessary kata.
 
-For a deliverable that uses `retrofit`, declare `evidence_refs` in the DCT in advance. Implementation evidence is an input for investigation, not a dependency of the Schedule, so do not duplicate it in `depends_on` or `targets`.
+For a deliverable that uses `retrofit`, declare `evidence_refs` in the DCT in advance. Implementation evidence references are inputs for investigation, not dependencies of the Schedule, so do not duplicate them in `depends_on` or `targets`.
 
 ### 3.4. Phase resolution at exec refresh
 
@@ -387,13 +387,13 @@ When you changed only `mode`, `approach`, `execution`, `capabilities`, or `profi
 
 The `approach` written in a phase or owner rule is determined by the purpose of the task and by whether the kata are ready to use. `approach_rules` of the strategy is the authoritative source for the purpose, and the grade saved for the Kata is the authoritative source for their usability (the exception for bundled Kata is described below). The facts are collected and the approach is derived each time the strategy is generated.
 
-| Stage                    | Authoritative source / responsible  | Output                                                                             |
-| ------------------------ | ----------------------------------- | ---------------------------------------------------------------------------------- |
-| Declaring the purpose    | `approach_rules` of the strategy    | 8 kinds of `intent` and the necessary target / scope                               |
-| Evaluating the quality   | `specdojo grade`                    | Saved `verdict` of the grade result sidecar                                        |
-| Collecting the facts     | Code                                | Existence, declarations of need, broken references, and implementation evidence    |
-| Applying the rules       | Code (`schedule strategy generate`) | approach of each deliverable                                                       |
-| Generating the structure | Code (`schedule strategy generate`) | A strategy that has the scope, profile, owner, gates, dependencies, and milestones |
+| Stage                    | Authoritative source / responsible  | Output                                                                                     |
+| ------------------------ | ----------------------------------- | ------------------------------------------------------------------------------------------ |
+| Declaring the purpose    | `approach_rules` of the strategy    | 8 kinds of `intent` and the necessary target / scope                                       |
+| Evaluating the quality   | `specdojo grade`                    | Saved `verdict` of the grade result sidecar                                                |
+| Collecting the facts     | Code                                | Existence, declarations of need, broken references, and implementation evidence references |
+| Applying the rules       | Code (`schedule strategy generate`) | approach of each deliverable                                                               |
+| Generating the structure | Code (`schedule strategy generate`) | A strategy that has the scope, profile, owner, gates, dependencies, and milestones         |
 
 - The 8 kinds of `TaskIntent` are `author-deliverable`, `draft-with-context`, `bootstrap-kata-set`, `reflect-implementation`, `deduplicate-across-deliverables`, `improve-kata`, `confirm-deliverable`, and `confirm-with-kata-set`. Even within the same track or owner rule, each deliverable can be assigned to a different rule.
 - `author-deliverable` treats Kata whose grade is `pass` as usable, and derives `fully-guided` / `recipe-guided` / `freeform`. Bundled Kata resolved from the npm package (not ejected) are regarded as usable when there is neither a grade record of the project nor a grade in the frontmatter, and this is shown in a `WARN:` reason. Ejected Kata and Kata written by the project require a grade. Each of the other intents maps uniquely to the `bootstrap` / `retrofit` / cross-deliverable dedup / maintenance / finalize families by purpose.
@@ -432,7 +432,7 @@ Creating the template and entering the context are combined into one human phase
 3. In `_CONTEXT_:` of the target body, write the fixed premises, the constraints, and the scope of investigation and selection to delegate. Example: `_CONTEXT_: Keep the existing API, investigate candidate authentication methods, and propose one.` Follow “Context markers” in the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the notation.
 4. Leave the targets and what was entered in the result, and hand over to draft with `specdojo exec complete --project <project-id> --task <context-task-id> --by <human>`. draft reflects the instructions in the body, and leaves the original instructions and where they were reflected in the execution record. Then refine, condense, and review are performed, and finally a human claims / completes finalize to finalize the deliverable.
 
-When there is no need to wait for the context to be entered, use the conventional `author-deliverable`. In the `fully-guided` profile, used when the necessary kata are available, `guided-pass`, which creates the draft, also has `approach: draft`. Even when there is no context or the deliverable has not been created, it uses the template as the skeleton and drafts what can be supported by a basis. It does not interpret the absence of context as delegation of investigation or selection, and holds decisions that have not been delegated. To update the phase definitions of an existing strategy, check the diff of `schedule strategy generate --force` and apply it; when the structure changes, run `schedule build --force`, and then run `exec refresh`.
+When there is no need to wait for the context to be entered, use the conventional `author-deliverable`. In the `fully-guided` profile, used when the necessary kata are available, `guided-pass`, which creates the draft, also has `approach: draft`. Even when there is no context or the deliverable has not been created, it uses the template as a skeleton and drafts only what the available evidence supports. It does not interpret the absence of context as delegation of investigation or selection, and defers decisions that have not been delegated. To update the phase definitions of an existing strategy, check the diff of `schedule strategy generate --force` and apply it; when the structure changes, run `schedule build --force`, and then run `exec refresh`.
 
 ## 4. Quality of task design
 
@@ -440,7 +440,7 @@ This section shows the level of detail of tasks, dependencies, CPM, and typical 
 
 ### 4.1. Level of detail of tasks
 
-Give a Task a level of detail that an AI Agent can complete in one execution.
+Size each Task so that an AI Agent can complete it in one execution.
 
 | Indicator               | Recommended    |
 | ----------------------- | -------------- |
@@ -450,7 +450,7 @@ Give a Task a level of detail that an AI Agent can complete in one execution.
 
 Split a Task that is too large, and merge Tasks that are too small to be completed independently.
 
-`cross_deliverable_passes` is an exception that applies one responsibility for sorting out an open question to a group of deliverables, and gives priority to semantic cohesion over the number of changed files. Do not make the scope too wide; divide it by groups of deliverables between which the authoritative source can be chosen mutually.
+`cross_deliverable_passes` is an exception that applies one responsibility for sorting out an open question to a group of deliverables, and gives priority to semantic cohesion over the number of changed files. Do not make the scope too wide; divide it into groups of deliverables among which authoritative sources can be chosen.
 
 ### 4.2. Dependencies
 

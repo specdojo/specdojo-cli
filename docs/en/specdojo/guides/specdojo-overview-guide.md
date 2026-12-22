@@ -53,7 +53,7 @@ SpecDojo's answer is: **Record, give it form, and keep sharpening it.**
 
 Keeping these 3 stages going during operation as well is the practice of CSpE, and SpecDojo is the place to train in it.
 
-For deliverables that already have comprehension debt, recover understanding in the 4 stages **reconstruction, verification status, confirmation by people, and recording**, following the kata. Write specifications from existing code and records following the kata, separate the parts that have been checked from the parts that are guesses, have people check the guesses and determine what is correct, and from then on leave each “why” in the register. See the [[specdojo:civic-tech-starter-guide|Civic Tech Starter Guide]] for how to proceed.
+For deliverables that already have comprehension debt, recover understanding in the 4 stages **reconstruction, verification status, human finalization, and recording**, following the kata. Write specifications from existing code and records following the kata, separate the parts that have been checked from the parts that are guesses, have people check and finalize the inferred content, and from then on leave each “why” in the register. See the [[specdojo:civic-tech-starter-guide|Civic Tech Starter Guide]] for how to proceed.
 
 ### 1.2. Division of work between people and AI
 
@@ -151,7 +151,7 @@ flowchart LR
   P3 -->|Declare in repos and change| LD
 ```
 
-Product documents are revised in the same revision as the implementation, so place them in each product repository. Place project documents, such as the register, plans, and execution records, and the kata in the project repository, to separate recording commits and execution records from the history of the product. The worktree execution of exec integrates the repositories declared in `repos` one by one. Only when the deliverables and the implementation always move as the same change, choose the **single-repository setup**, and place the product documents in the `docs/` root of the same repository as well.
+Product documents are revised in the same revision as the implementation, so place them in each product repository. Place project documents, such as the register, plans, and execution records, and the kata in the project repository, to separate recording commits and execution records from the history of the product. Worktree execution with exec integrates changes separately for each repository declared in `repos`. Only when the deliverables and the implementation always move as the same change, choose the **single-repository setup**, and place the product documents in the `docs/` root of the same repository as well.
 
 | Category          | What it represents                                                                      | Life cycle                                            |
 | ----------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------- |
@@ -214,7 +214,7 @@ The flow of working through register items is as follows.
 
 1. File observations, problems, matters to confirm, matters to decide, and decided work as items such as `todo` / `issue` / `question` / `decision`, and write the done criteria in the ticket.
 2. Execute the items to leave to an agent one by one with `exec run --register`. The executor changes the deliverables, the reporter writes the result, and the item moves to review.
-3. A human checks the result and runs `register close`. If something is missing, correct it with reopen or a change-request, and make any points for improvement found the next items. When the deliverables show that the kata themselves need to be revised, correct the kata with an `approach` of the maintenance family.
+3. A human checks the result and runs `register close`. If something is missing, correct it with reopen or a change-request, and make any points for improvement found the next items. When findings from the deliverables call for revising the kata themselves, correct the kata with an `approach` of the maintenance family.
 
 The flow of creating at once with the schedule is as follows.
 
@@ -343,4 +343,4 @@ When you record in the register in parallel with agent execution, `--commit` of 
 | Edit the heading numbers and tables of Markdown             | [[specdojo:docs-editing-guide\|Documentation Editing Guide]] |
 
 You do not need to understand all the features at first.
-At introduction, proceed in the order “understand the structure” and then “execute 1 todo in the register and close it”, and widen the range to the Schedule, review, and automatic execution as needed.
+When getting started, proceed in the order “understand the structure” and then “execute 1 todo in the register and close it”, and widen the range to the Schedule, review, and automatic execution as needed.
