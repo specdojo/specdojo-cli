@@ -15,15 +15,15 @@ specdojo:
 
 # Detailed Technology Stack Definition by Technology Area (TSD) Rulebook
 
-`tsd-<term>.md` defines the structure, settings, and usage procedures of the adopted technologies and execution platform. In initial setup, connection settings, and daily use, it is a document for judging whether the structure can be reproduced in the target environment, and whether the adopted settings have been applied and the platform is working normally.
+`tsd-<term>.md` defines the structure, settings, and usage procedures of the adopted technologies and execution platform. In initial setup, connection settings, and daily use, it is a document for judging whether the structure can be reproduced in the target environment, and whether the adopted settings have been applied and everything is working normally.
 
 ## 1. General policy
 
-- Make the unit of one document a technology area, a connection relationship, or a continuous usage situation. One document may include multiple technologies that share a purpose.
+- Make the unit of one document a technology area, a connection relationship, or a series of usage situations. One document may include multiple technologies that share a purpose.
 - Distinguish adopted values, recommended values, optional choices, and unresolved matters, and do not fill in product names, versions, capacities, or degrees of parallelism that have no basis. For an unresolved matter, write the open question and its impact (the interim handling).
 - Split initial setup, connection settings, and daily use into separate documents as needed, and keep one authoritative source for each setting.
 - Write the settings, commands, and auxiliary scripts needed for reproduction. The internal design of the application, detailed API specifications, and the full text of SQL are out of scope.
-- **Common operation**: Follow the member definitions of the adopting project for the roles of creation, maintenance, and checking, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Handle the formatting and lint of documents in the validation of the repository, and do not include them in the operation check of the business.
+- **Common operation**: Follow the member definitions of the adopting project for the roles of creation, maintenance, and checking, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Handle the formatting and lint of documents in the validation of the repository, and do not include them in the business operation check.
 - **What to update on a revision or retirement**: When you revise or retire a TSD, check the list in `tsd-index` (adopted technologies, categories, and navigation links), the separate documents for connection settings and daily use whose `based_on` includes this document, and the descriptions of differences from the TSD of the platform that this document presupposes.
 
 ## 2. Position in the documentation
@@ -48,7 +48,7 @@ specdojo:
 
 ## 4. Recommended frontmatter
 
-The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types, allowed values, and required status of the common fields (such as `id`, `type`, and `status`).
+The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs/specdojo/schemas/v1/deliverable-frontmatter.schema.yaml` are the authoritative sources for the types and allowed values of the common fields (such as `id`, `type`, and `status`), and for which fields are required.
 
 | Field      | Value                                                      | Required | Description                                                                                                                                                                               |
 | ---------- | ---------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -70,7 +70,7 @@ The following are requirements for the content, and combining, splitting, and re
 | Installation and initial settings           | Conditional | When initial setup is covered, shows the place of execution, the order, what is changed, and how to integrate with existing settings                                                                                     |
 | Connection settings and handling of secrets | Conditional | When connecting to an external service or another execution environment, shows the connection method, the authentication method, the correspondence of identifiers, and how secrets are obtained, stored, and referenced |
 | Operation check                             | Yes         | Separates the check of the prerequisites from the check of final use, and shows the check method, the expected result, and where to go to isolate the cause on failure                                                   |
-| Continued use and operation                 | Conditional | When resident processes, long executions, or reconnection, for example, are covered, shows starting, stopping, and resuming, the persistence of settings, and the state lost on a rebuild                                |
+| Continued use and operation                 | Conditional | When matters such as resident processes, long-running execution, and reconnection are covered, shows starting, stopping, and resuming, the persistence of settings, and the state lost on a rebuild                      |
 | Constraints and troubleshooting             | Yes         | Shows the known constraints, the places to check by symptom, and the workarounds. Leaves unchecked conditions in a form that shows they are unchecked                                                                    |
 | Update, recovery, and removal               | Conditional | When an existing environment is changed, shows how to switch back, whether it can coexist with the old method, and the range of settings and data to keep or delete                                                      |
 | Reference information                       | Optional    | Shows the official information that is the basis for decisions and procedures, the versions and dates checked, and navigation links to related documents                                                                 |
@@ -123,12 +123,12 @@ Show the order of priority of settings files and environment variables and where
 
 - Distinguish reconnecting, resuming processing, restarting a process, and the range of automatic recovery.
 - Show the settings, authentication state, data, and sessions that are kept and lost on a restart and a rebuild.
-- For resource constraints and long executions, show the items to monitor, the normal range, and the conditions for reducing processing.
+- For resource constraints and long-running execution, show the items to monitor, the normal range, and the conditions for reducing processing.
 - Good example: Distinguish reconnecting after a disconnection from resuming the processing. Bad example: State that processing in progress also resumes automatically as long as the history is saved.
 
 ### 6.6. Connection settings and handling of secrets
 
-- Write the connection method, publishable ports, generic host names, and the base of the API if they are needed for reproduction.
+- Write the connection method, publishable ports, generic host names, and the API base if they are needed for reproduction.
 - For specific host names, accounts, and URLs, decide whether they may be published, and if they are confidential, make them placeholders.
 - For credentials, show how to obtain, store, and reference them instead of the actual values, and handle them the same way in setting examples and output examples.
 - Good example: Place `<TOKEN>`, and show how to inject it from secret management at execution. Bad example: Paste a URL with an actual token or the full text of the authentication settings.
@@ -138,7 +138,7 @@ Show the order of priority of settings files and environment variables and where
 | Prohibited content                                                                                             | Reason                                                                      |
 | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
 | Listing procedures with different places of execution or conditions of application without distinguishing them | Settings are changed in the wrong environment or with the wrong permissions |
-| Writing an unchecked structure or settings that have not been adopted as checked or adopted                    | The premises of execution and decisions become wrong                        |
+| Writing an unchecked structure as checked, or settings that have not been adopted as adopted                   | The premises of execution and decisions become wrong                        |
 | Managing the settings of the technology stack index or other TSDs as authoritative in multiple places          | The structures disagree at an update                                        |
 | Packing unrelated technology areas or independent purposes of use into one document                            | The scope of application and the unit of maintenance become unclear         |
 | Instructing to stop, delete, or rebuild without showing the impact on state and data                           | State needed for recovery and continued use is lost                         |

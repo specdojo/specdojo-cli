@@ -27,9 +27,9 @@ Do not collect secret values. In the notes, mark points that you cannot confirm 
 
 | Item                               | Information to collect                                                                                                                      | Where to get it                                                                             |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Purpose of use                     | Who is to become able to do what, and the responsibilities and quality conditions to respond to                                             | Higher-level design, non-functional requirements                                            |
+| Purpose of use                     | Who is to become able to do what, and the responsibilities and quality conditions to meet                                                   | Higher-level design, non-functional requirements                                            |
 | Document boundary                  | Whether the authoritative source is in the technology stack index, the platform definition, the connection settings, or the usage procedure | Technology stack index, existing TSDs                                                       |
-| Environment and permissions        | The OS, runtime, user, permissions, versions of dependencies, and resources for each place of execution                                     | Checking in the target environment, asking the person in charge of the build                |
+| Environment and permissions        | The OS, runtime, user, permissions, versions of dependencies, and resources for each place of execution                                     | Checking in the target environment, asking the person in charge of setup                    |
 | Placement and paths                | The placement of processes, the direction of communication, the listening and destination addresses, and the range of exposure              | Structure diagrams, network settings                                                        |
 | Facts about the settings           | The installed versions, the effective setting values, where they are saved, the order of priority, and whether a restart is needed          | Results of displaying and querying in the target environment                                |
 | Adoption decisions                 | The values already decided and the recommended candidates, and the constraints on compatibility, licenses, and resources                    | Decision records, official information, asking the person in charge of technology selection |
@@ -49,7 +49,7 @@ When you delegate the investigation or selection of technologies to an agent, wr
 6. In “Installation and initial settings” and “Connection settings and handling of secrets”, work out the order in which the adopted values are applied.
 7. Divide “Operation check” into stages from starting the platform to final use, and decide where to return to when each stage fails.
 8. In “Continued use and operation” and “Update, recovery, and removal”, write the impact of disconnection, restart, rebuild, and migration.
-9. Build “Constraints and troubleshooting” by symptom, from where to go on failure in the operation check. Writing the operation check first makes the symptoms correspond to the places to check.
+9. Build “Constraints and troubleshooting” by symptom, starting from the places that failures in the operation check lead to. Writing the operation check first makes the symptoms correspond to the places to check.
 10. In “Reference information”, gather the basis for the adoption decisions and the procedures.
 11. Write “Overview and position in the documentation” last. If you write the range covered and the start conditions of the separate documents after the other sections are decided, they do not drift from the actual content.
 12. Reread the body, setting examples, and output examples to confirm that they may be published.
@@ -77,7 +77,7 @@ Questions:
 
 Tips:
 
-- When you are about to write “locally”, ask the person in charge of the build whether it is the terminal, the host, or a container.
+- When you are about to write “locally”, ask the person in charge of setup whether it is the terminal, the host, or a container.
 - Ask separately about the environment that was actually measured and the generally recommended environment, and write them in different rows.
 
 ### 4.3. Overall structure and connection paths
@@ -139,7 +139,7 @@ Questions:
 Tips:
 
 - Check effective values and versions with a dedicated display or query. You cannot infer from successful connectivity that the settings have been applied.
-- When you cover load or response time, measure with the input size, degree of parallelism, first or repeated execution, measurement method, and point at which pass or fail is decided all specified.
+- When you cover load or response time, keep the input size, degree of parallelism, first or repeated execution, measurement method, and point at which pass or fail is decided the same across measurements.
 
 ### 4.8. Continued use and operation
 
@@ -150,7 +150,7 @@ Questions:
 
 Tips:
 
-- Assume a communication disconnection, a process restart, and an environment rebuild one at a time, and check what happens.
+- Cause a communication disconnection, a process restart, and an environment rebuild one at a time on a trial basis, and check the result.
 - Do not start writing the monitoring team structure or backup policy of the organization; hand them over to the person in charge of operations design.
 
 ### 4.9. Constraints and troubleshooting
@@ -174,7 +174,7 @@ Questions:
 
 Tips:
 
-- Identify conflicting listening ports, automatic startup, and storage locations first.
+- Identify conflicting listeners, automatic startup, and storage locations first.
 - Treat deleting data as a choice separate from removal, and ask about the impact and whether the data can be restored.
 
 ### 4.11. Reference information
