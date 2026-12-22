@@ -26,11 +26,11 @@ This standard defines the boundary of the responsibilities that `job-*.yaml` tak
 - Assign procedures to the runner and decisions to the agent. Follow “Criteria for separating decisions from procedures” for how to separate them. Set a Job that the runner executes to `mode: command` (hereinafter “command Job”), and write the entry point in `task.command`, or in `task.steps` when multiple entry points are executed in order.
 - `task.command` is resolved at materialization and frozen into the Run, and the runner executes it directly outside the sandbox of the agent.
 - A command Job that involves selecting targets may evaluate the selection first with the optional `task.precondition`. When the skip condition is met, neither a Run nor its accompanying files are created.
-- When a command Job calls `specdojo exec` of the same project as a child process, the token of the project execution lock that the runner holds is inherited by the child. The child skips acquiring the lock again only when it has verified that the owner token matches, so the exclusive range of the whole Job is maintained.
+- When a command Job calls `specdojo exec` of the same project as a child process, the token of the project execution lock that the runner holds is inherited by the child. The child skips acquiring the lock again only when it has verified that the owner token matches, so the scope of mutual exclusion for the whole Job is maintained.
 - Only for a command Job that needs a decision (interpreting observed results, isolating the cause of a failure, or proposing the next action), specify the reporter agent and the content of the decision in `task.analysis`.
 - An `edit` / `review` Job delegates work to an agent; give the instructions in `task.description`.
 - Designate the agent to delegate to by nickname. Use indirect specification with `capabilities` / `proficiency` only when designation is unnecessary.
-- `task.proficiency` accepts `low` / `normal` / `high` / `expert` / `frontier`. The highest level, `frontier`, becomes a candidate only when you designate it with `task.agent` or explicitly specify `task.proficiency: frontier`. Follow the [[specdojo:exec-config-guide|exec Configuration Guide]] for the startup settings of the provider.
+- `task.proficiency` accepts `low` / `normal` / `high` / `expert` / `frontier`. The highest level, `frontier`, becomes a candidate only when you designate the agent with `task.agent` or explicitly specify `task.proficiency: frontier`. Follow the [[specdojo:exec-config-guide|exec Configuration Guide]] for the startup settings of the provider.
 - So that the same Run can be created for the same logical execution, the values that can be referred to in templates are limited to the following table.
 
 | Template value                                                                                                                          | Where it can be referred to                                                                  |
@@ -57,7 +57,7 @@ Do not write a description that falls under “Procedure” in the following tab
 
 - In `task.description`, write the decisions that the agent must make and the inputs on which it bases them (command output and generated files).
 - The `task.command` of a command Job must call only one entry point (a script or the CLI), and its arguments must be resolved from the template values listed in “Basic policy”.
-- For events that cannot be judged, require the agent not to fill them in by guessing, but to report the observed facts and the unconfirmed range separately.
+- For events that the agent cannot judge, require it not to fill the gaps with guesses, but to report the observed facts and the unconfirmed range separately.
 - Describe the handling when there are 0 targets (no-op).
 
 ### 3.2. Conventions for designating agents
@@ -71,7 +71,7 @@ Do not write a description that falls under “Procedure” in the following tab
 
 ### 3.3. Conventions for command mode
 
-- `task.precondition` can be used only in a command Job. The runner resolves the template values, including `job_run_id`, and then executes the precondition before saving the first Run.
+- `task.precondition` can be used only in a command Job. The runner resolves the template values, including `job_run_id`, and then executes the precondition before saving the Run for the first time.
 - `skip_when: empty-output` treats the case as a skip when the exit code is 0 and stdout is empty after leading and trailing whitespace is removed. When an integer is specified in `skip_when`, that exit code is treated as a skip. Any other non-zero exit is treated as a failure of the precondition.
 - On a skip by the precondition, no Run, plan, result, or evidence is created, and neither the analysis reporter nor `task.command` is started. When started from a routine, `skipped` is returned to the routine, and only the routine side updates `last_run` / `last_result`.
 - A retry of an existing Run does not execute the precondition again, in order to maintain the saved targets and resumption state. `--dry-run` does not execute the precondition; for a Job that does not declare `task.review`, it shows the resolved command and the skip condition.
@@ -93,7 +93,7 @@ Do not write a description that falls under “Procedure” in the following tab
 ### 3.5. Declaring a review before integration and conventions for the review agent
 
 - Whether to review the output of a Run before integration is determined by the nature of the output of the Job, so declare it in `task.review` of the Job. Do not write it in `action.commit` of the routine.
-- A Job that has `task.review` runs, regardless of where it was started from (a routine or manual `exec run --job`), in the flow of execution in the worktree of exec, commit by the runner, review, and integration according to the verdict. The Job holds only the declaration, and the `exec` execution infrastructure takes on the worktree, commit, review, and integration.
+- A Job that has `task.review` follows the same flow regardless of where it was started from (a routine or manual `exec run --job`): execution in an exec worktree, commit by the runner, review, and integration according to the verdict. The Job holds only the declaration, and the `exec` execution infrastructure takes on the worktree, commit, review, and integration.
 - `task.review` can be written in any mode. An empty mapping (`review: {}`) makes only the declaration, without designating a review agent.
 - Designate the review agent by nickname in `task.review.agent.executor` (the review executor) and `task.review.agent.reporter` (the reporter).
 - The review agent is resolved in the order `--review-by` / `--reporter-by` of `exec run` → `task.review.agent` → automatic selection. A review task has no capability requirements, so automatic selection may not result in the agent that the user intended. Designate the agent in a Job for which you want to fix the quality of the review.
@@ -103,9 +103,9 @@ Do not write a description that falls under “Procedure” in the following tab
 ### 3.6. inputs and idempotency
 
 - Place in `inputs` only values that determine what is executed or displayed (the period, the kind of target, and the maximum number of items).
-- For string / integer / boolean, the allowed values can be limited with `enum`, and for list, the allowed values of each element can be limited with `enum`. The range of an integer is limited with `minimum` / `maximum`. The same constraints also apply to default values.
+- For string / integer / boolean, the allowed values can be limited with `enum`, and for list, the allowed values of each element can be limited with `enum`. Limit the range of an integer with `minimum` / `maximum`. Apply the same constraints to default values as well.
 - Do not make a nested mapping an input; split it into flat inputs that can be validated independently. For example, represent a register filter with the lists `types` / `priorities` / `statuses` and the integer `limit`.
-- Include in `run.idempotency_key` the execution conditions that distinguish the same logical execution. For a Job that processes each execution slot, include `scheduled_at`, so that duplicate starts for the same execution slot become the same Run and the next execution slot becomes a separate Run.
+- Include in `run.idempotency_key` the execution conditions that identify the same logical execution. For a Job that processes each execution slot, include `scheduled_at`, so that duplicate starts for the same execution slot become the same Run and the next execution slot becomes a separate Run.
 - Do not use a `period` that is only for display in the idempotency key or a resumption key. Include in the idempotency key the `inputs` that change what is executed.
 - Manual starts and routine starts that explicitly specify the same `scheduled_at` are deduplicated as the same execution slot. A manual start that omits `scheduled_at` is a new execution slot each time.
 - In a Job that processes the difference from the previous time, write the values to pass to the next Run in `checkpoint.values` in the form `<key>: <template>`, and receive them with `from_checkpoint: <key>` of an input. The checkpoint advances only when the Run ends in a state listed in `checkpoint.advance_on` (`succeeded` and `noop` when omitted), and does not advance on `partial` or `failed`.
@@ -116,7 +116,7 @@ When a non-empty `task.steps` is specified instead of `task.command`, the runner
 
 - `on_failure` of each step is what to do after the step itself fails or is deferred: `stop` (default) or `continue`. Even when execution continues, a failure that has already occurred is not reinterpreted as a success.
 - A step succeeds with exit code 0, is deferred with 75, and fails with anything else (including a signal and failure to start). Subsequent steps that were not executed are also saved in `attempts[].steps` as `deferred` with the reason. The Run is `succeeded` only when all steps succeeded, and `failed` if any step failed or was deferred. The CLI returns 1 if any failure is included, and 75 if there are only deferrals.
-- For a command whose completion cannot be represented by the exit code alone, always specify `completion`. `path` is a relative path within the repository (JSON, YAML, or Markdown frontmatter), `field` is a dot-separated key, `succeeded` is a list of success states, and the optional `deferred` is a list of deferral states. The step is a success only when, in addition to exit code 0, that field matches a success state. A missing or invalid file, a missing key, and an unspecified state are failures. If the CLI needs to generate the latest state, refresh it at the end of the command of the same step. Do not judge completion from the wording of a log.
+- For a command whose completion cannot be represented by the exit code alone, always specify `completion`. `path` is a relative path within the repository (JSON, YAML, or Markdown frontmatter), `field` is a dot-separated key, `succeeded` is a list of success states, and the optional `deferred` is a list of deferral states. The step is a success only when, in addition to exit code 0, that field matches a success state. A missing or invalid file, a missing key, and a state that is not listed are failures. If the CLI needs to generate the latest state, refresh it at the end of the command of the same step. Do not judge completion from the wording of a log.
 - A Job that uses `task.steps` waits until it exclusively acquires the project execution lock. `task.lock_wait_seconds` is the upper limit of the wait in seconds (3600 by default; 0 means an immediate judgment). The definition takes priority over `--if-busy` given outside this Job. When the limit is exceeded, the precondition, the steps, and the analysis are not executed, and all steps are recorded as deferred.
 - The lock is held until all steps end, and child exec processes of the same project inherit the verified token. The logs of preceding processes and `pgrep` are not monitored. Simultaneous starts of the same Run are refused by a separate guard, so that the record of the waiting Run is not overwritten.
 - The optional `timeout_seconds` of each step is the upper limit for the whole command, including the wait for the lock. Exceeding it is a deferral; on POSIX, the process group of the command is stopped before proceeding to the subsequent steps. When waiting for the lock specific to grade, use it together with `grade run --if-busy wait`.
@@ -147,7 +147,7 @@ The following table shows only the assessment criteria that the schema cannot ch
 | `task.agent`, `task.analysis.agent`, `task.review.agent` | Designates a nickname registered in `.specdojo/agent-members.yaml`                                          |
 | `task.agent.reporter`                                    | Is always designated in a setup in which the executor does not write the result                             |
 | `inputs.*`                                               | `minimum <= maximum` holds, and the default value is within the allowed values and range                    |
-| `run.idempotency_key`                                    | Is not resolved to an empty string, and uniquely distinguishes the same logical execution                   |
+| `run.idempotency_key`                                    | Is not resolved to an empty string, and uniquely identifies the same logical execution                      |
 | `checkpoint.values`                                      | Contains the keys that `from_checkpoint` of the inputs reads                                                |
 
 ## 5. Example
@@ -186,7 +186,7 @@ This example declares a review before integration with `task.review` and designa
 
 - Do not write in `task.description` a description that falls under “Procedure” in “Criteria for separating decisions from procedures”.
 - Do not split a Job only to express the execution order (e.g. making the 1st, 2nd, and 3rd steps separate Jobs).
-- Do not have a pipeline member selected only by the indirect specification of `capabilities` while `task.agent` is omitted. Auto selection covers only agents without a `stage_role`, so it cannot be resolved without designation.
+- Do not have a pipeline member selected only by the indirect specification of `capabilities` while `task.agent` is omitted. Auto selection covers only agents without a `stage_role`, so a pipeline member cannot be resolved without designation.
 - Do not designate an agent that does not update the result without `task.agent.reporter`. The Run always fails with an unfilled result.
 - Do not write credentials, private keys, or tokens in `task.description`.
 - Do not expand unverified external input (environment variables or arbitrary code execution) in template expressions.
