@@ -87,7 +87,7 @@ specdojo:
 
 ## 6. Writing guidance
 
-- Use the polite Japanese “desu/masu” style as the default writing style. Its role is separate from that of the normative sentences of a standard / rulebook (the plain “de aru” style); unify guides as documents of explanations and procedures that speak to readers. Do not mix the “desu/masu” and “de aru” styles within one guide.
+- Use the polite Japanese “desu/masu” style as the default writing style. Keep the role of a guide separate from the normative sentences of a standard / rulebook (the plain “de aru” style), and write every guide consistently as a document of explanations and procedures that speaks to readers. Do not mix the “desu/masu” and “de aru” styles within one guide.
 - Write procedures at a level of detail that readers can reproduce, and state the premises and results.
 - Use the concrete items needed for operation, such as screenshots, commands, configuration examples, and screen names.
 - Keep terms consistent with the corresponding standard / rulebook, and do not bring in naming variations.
@@ -97,13 +97,13 @@ specdojo:
   - `_UNDECIDED_`: A matter that is undecided because the decision has not been made, not because information is lacking
   - `_ASSUMPTION_`: A premise or hypothesis tentatively placed at this point
   - `_CONTEXT_:`: An instruction for drafting
-- Write a link when the file exists, and put the name in backquotes as a placeholder when it does not.
+- Write a link when the file exists, and put the name in backticks as a placeholder when it does not.
 
 ## 7. Prohibited content
 
 - Do not newly define or redefine norms (must rules and conventions), or the policies and concepts that they presuppose, in a guide (treat the corresponding standard / rulebook as the authoritative source for norms and the philosophy as that for policies and concepts, and link to them, to prevent duplicate maintenance).
 - Do not use a horizontal rule (such as `---`) as a section separator in the body (because headings represent the breaks between topics; this is validated by machine with the body schema given in `Introduction blocks`).
-- Do not use ambiguous words (such as sufficient, appropriate, and no problem) without a basis (because readers cannot reproduce the procedure or the decision criteria).
+- Do not use ambiguous words (such as “sufficient”, “appropriate”, and “no problem”) without a basis (because readers cannot reproduce the procedure or the decision criteria).
 - Do not write dead links (to prevent broken references; refer to `Writing guidance` for placeholders for documents not yet created).
 - Do not add your own labels other than the common labels shown in `Writing guidance` while they are undefined in the common rules (because readers and tools would interpret them differently).
 - Do not place a cross-cutting list by purpose that lines up all guides / references, or a “Detailed guides” section at the end (because `What to read next by purpose` in the [[specdojo:specdojo-overview-guide|Overview Guide]] is the only authoritative source for the cross-cutting list, and this prevents copies of it; listing related documents limited to a specific theme is not prevented).

@@ -48,10 +48,10 @@ app1/docs/            # Product documents of app1
 app1-lp/docs/         # Product documents of app1-lp
 ```
 
-When handling multiple `docs/` roots across one another, identify a document as necessary by the combination of a name that represents the root and the document ID.
+When working across multiple `docs/` roots, identify a document as necessary by the combination of a name that represents the root and the document ID.
 
 - Project documents and kata documents have a namespace (`<project-id>:` or `<authority>:`) in the ID itself, so they can be identified by the same ID from other repositories as well.
-- Identify a product document by `<repo>:<document-id>`, to which the name of the repository declared in `repos` is added. If an unqualified ID exists in two or more repositories, it is treated as ambiguous. “Keys of `repos`” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] is the authoritative source for the resolution rules.
+- Identify a product document by `<repo>:<document-id>`, to which the name of the repository declared in `repos` is added. If an unqualified ID exists in two or more repositories, it is treated as ambiguous. “Keys of `repos`” in the [[specdojo:specdojo-config-reference|specdojo.config.json Reference]] is the authoritative source for the resolution rules.
 
 However, do not include the name of the repository in IDs within normal documents.
 
@@ -67,7 +67,7 @@ However, do not include the name of the repository in IDs within normal document
 
 ### 2.4. ID policy for multilingual documents (language scope)
 
-When the same document is developed in multiple languages, a translation is a different language version of the same logical document, so make the document ID the same across languages (language-neutral). Do not include the language in the ID.
+When the same document is provided in multiple languages, a translation is a different language version of the same logical document, so make the document ID the same across languages (language-neutral). Do not include the language in the ID.
 
 - Language variants of the same logical ID: `docs/ja/<path>.md` and its translation `docs/en/<path>.md` have the same `id`. Do not assign a new ID for a translation.
 - Granularity of uniqueness: An ID is unique “within the same `docs/` root and within the same language subtree”. The same ID across languages is treated as variants of the same logical document and is not regarded as a collision. A duplicate within the same language subtree is an error.
@@ -211,10 +211,10 @@ create-invoice
 
 As the entry point of a family, `<prefix>-index` satisfies the following.
 
-- Contain the key points of the family
-- Contain navigation links to the individual documents in the family
-- Use `-index` even when no individual document exists, to fix the entry point ID
-- Make it withstand future splitting of documents
+- It contains the key points of the family
+- It contains navigation links to the individual documents in the family
+- It is used even when no individual document exists, so that the entry point ID is fixed
+- It withstands future splitting of documents
 
 `-index` is not a mere collection of links, but a hub that has **the key points (SSOT) and related links**.
 
@@ -222,8 +222,8 @@ As the entry point of a family, `<prefix>-index` satisfies the following.
 
 Use `<prefix>-common` for common definitions that are referred to from outside the family as well.
 
-- It has no parent-child relationship of the family
-- Place in it definitions for which the referring documents extend over multiple families
+- It has no parent-child relationship within a family
+- Place in it definitions that are referred to from multiple families
 
 ### 4.9. Information not to include in IDs
 
@@ -250,7 +250,7 @@ For kata documents under `docs/ja/specdojo/`, place the suffix of the document t
 - `<subject>`: A noun phrase that represents the subject of the document
 - `<type-suffix>`: `guide`, `standard`, `reference`, `philosophy`, `rulebook`, `recipe`, `sample`, `template`
 
-Determine that a document is a sample by the `-sample` at the end of the local-id in the `id`. `type` is the type of the deliverable that it serves as an example of (authoritative source: [[specdojo:document-metadata-standard|Document Metadata Standard]]). This rule also applies to samples with the authority of a user.
+Determine that a document is a sample by the `-sample` at the end of the local-id in the `id`. `type` is the type of the deliverable that it serves as an example of (authoritative source: [[specdojo:document-metadata-standard|Document Metadata Standard]]). This rule also applies to samples under a user's authority.
 
 - Represent the owner of the package with the authority, and do not add a membership prefix such as `specdojo-` to the local-id.
 - However, for a document whose subject is SpecDojo itself, use `specdojo` as the subject word.
@@ -324,7 +324,7 @@ A value of `based_on` is resolved as follows.
   1. The deliverable with the same `local_id` in the deliverable catalog of the project of the referring document
   2. A document of the project of the referring document (`<project-id>:<reference value>`)
   3. The document whose ID is the same as the reference value (a product document)
-- `specdojo catalog validate` makes a value that matches none of these an error.
+- `specdojo catalog validate` reports a value that matches none of these as an error.
 
 | Reference value               | Referring document | Resolution result                                                                                |
 | ----------------------------- | ------------------ | ------------------------------------------------------------------------------------------------ |
@@ -508,7 +508,7 @@ Use this path when you want to recreate the document or set up a separate new ID
 2. Add a new entry to the deliverable catalog with a new `local_id`, and make the new file the authoritative source.
 3. Set `supersedes: [<old id>]` in the frontmatter of the new file.
 4. Set the old file to `status: deprecated`, and reduce it to the minimum content that shows the migration to the new ID (the H1 and a pointer to where it moved). To move its physical location, use the procedure in “Moving to the `trash` directory”.
-5. To take over the record of completion of the old ID to the new `local_id`, register the new `local_id` in `initial_state.completed_deliverables` of the Schedule strategy (`sch-strategy-<track>.yaml`). With this, the task chain of all phases is not regenerated for the new `local_id`, and only a single lightweight task that shows completion is generated (see `initial_state` in `sch-strategy.schema.yaml` for the field definition, and the [[specdojo:schedule-design-guide|Schedule Design Guide]] for the ideas behind its operation).
+5. To carry over the record of completion of the old ID to the new `local_id`, register the new `local_id` in `initial_state.completed_deliverables` of the Schedule strategy (`sch-strategy-<track>.yaml`). With this, the task chain of all phases is not regenerated for the new `local_id`, and only a single lightweight task that shows completion is generated (see `initial_state` in `sch-strategy.schema.yaml` for the field definition, and the [[specdojo:schedule-design-guide|Schedule Design Guide]] for the ideas behind its operation).
 6. Update existing wikilinks that refer to the old ID, and `depends_on` in the deliverable catalog, to the new ID one after another. The Schedule can resolve them even if the old ID is left, but aligning the main references with the new ID from now on is desirable.
 7. When the Schedule has turned it into tasks, regenerate in the order `specdojo build --only schedule --track <track> --force` → `specdojo exec refresh`.
 8. Perform `Checks after a change`.
@@ -562,7 +562,7 @@ For Path B, also search for wikilinks of the old ID (`[[<old id>`), and confirm 
 
 ## 11. Operating guidelines
 
-- When you are unsure about naming, think with a noun about “What is this document about?”.
+- When you are unsure about naming, answer the question “What is this document about?” with a noun.
 - Migrate existing documents that do not fit the rules of this document in stages.
 
 ## 12. Term mapping table

@@ -44,7 +44,7 @@ This standard defines the branch structure, naming, direction of integration, an
 - Do not use `release/*`. Bring `develop` into `main`, and assign the version on `main`.
 - For `<topic>`, use lowercase letters, digits, and hyphens, and choose a name that identifies the purpose of the change.
 - `<task-id>` is derived mechanically from the ID of the target schedule task.
-- Sync branches are dedicated branches for sharing what is recorded in the register and other records in multi-person operation. `<kind>` is `register`, `exec-events`, or `routine`; when something else is shared in the future, add it under `sync/`. The single `project/<project-id>/register` that the former setting `register_sync` used was abolished in 0.19.0. Follow the [[specdojo:register-operation-guide|Register Operation Guide]] for moving from it. Follow `Three layers of change paths into develop` and `Required conditions by scale of operation` for what to place there, who writes, and whether the branch is integrated.
+- Sync branches are dedicated branches for sharing records in multi-person operation. `<kind>` is `register`, `exec-events`, or `routine`; when something else is shared in the future, add it under `sync/`. The single `project/<project-id>/register` that the former setting `register_sync` used was abolished in 0.19.0. Follow the [[specdojo:register-operation-guide|Register Operation Guide]] for moving from it. Follow `Three layers of change paths into develop` and `Required conditions by scale of operation` for what to place there, who writes, and whether the branch is integrated.
 - Include the project ID in a newly created feature. An existing `feature/<topic>` may be used until the work in progress is completed. However, in a product repository in a separate-repository setup, `feature/<topic>` may also be used for new features.
 
 ### 3.1. Permanent worktrees of interactive agents
@@ -59,7 +59,7 @@ For a permanent worktree in which an interactive orchestrator is started in isol
 
 When runs of several projects are executed side by side in the same repository, prepare a permanent working tree for each project. `exec run` uses the branch checked out at execution as the integration destination, so each project needs a working tree with its `develop` checked out.
 
-- **Location and target branch**: Put the project that you mainly handle on the machine in the main working tree (`<repo>`), and put each of the other projects in a worktree at `../<repo>-<project-id>` with `project/<project-id>/develop` checked out. In a worktree for which a location differs from the default, override `path` in `external_projects` in the local settings of that worktree (`.specdojo/specdojo.local.config.json`) (see “Local settings” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for the details).
+- **Location and target branch**: Put the project that you mainly handle on the machine in the main working tree (`<repo>`), and put each of the other projects in a worktree at `../<repo>-<project-id>` with `project/<project-id>/develop` checked out. In a worktree whose location differs from the default, override `path` in `external_projects` in the local settings of that worktree (`.specdojo/specdojo.local.config.json`) (see “Local settings” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for the details).
 - **Naming**: Always end the directory name with `<project-id>`, to distinguish it from other repositories placed next to it (e.g. `<repo>-lp`).
 - **Difference from the permanent worktrees of interactive agents**: “Permanent worktrees of interactive agents” places a `worktree/<name>` branch for isolating an agent at `../worktrees/<name>`, and differs in purpose, branch, and location from the working tree of this subsection, which permanently keeps the integration destination of a project, `project/<project-id>/develop`.
 - **Reason for not placing it in `../worktrees/`**: `../worktrees/` is used only for worktrees that are created and deleted, such as those of features and exec. In the Dev Container configuration that SpecDojo creates (the mounts in `devcontainer.json` written by `init --devcontainer` and `devcontainer scaffold`), the parent directory of the repository (`..`) is bind-mounted, whereas `worktree_base` (`../worktrees` by default) is mounted on a named volume, so its content cannot be seen from the host and disappears when the volume is deleted. Place the permanent working tree of a project at `../<repo>-<project-id>`, which is within the bind mount.
@@ -99,7 +99,7 @@ project/<project-id>/sync/routine         (location of leases; not integrated)
 | Creating project `develop`                | It branches from a confirmed commit of `main`                                                                                                                    |
 | Creating and integrating a feature        | It branches from a commit of `develop` of the target project and is integrated into that `develop`. It is not integrated directly into another project or `main` |
 | Creating and integrating exec             | It branches from `develop` of the target project, or from a feature cut from it in multi-person operation, and is integrated into the same branch                |
-| Integrating project `develop` into `main` | The necessary validation and review have succeeded, and the range of changes and the unresolved matters have been checked                                        |
+| Integrating project `develop` into `main` | The necessary validation and review have succeeded, and the scope of changes and the unresolved matters have been checked                                        |
 | Bringing `main` into project `develop`    | It is brought in with a merge, without rewriting the history of the shared `develop`                                                                             |
 
 - `exec run --worktree` and `exec worktree merge` use the current branch in which they are executed as the integration destination. Before executing, confirm that it is `develop` of the target project in solo operation, or a feature cut from it in multi-person operation.
@@ -128,7 +128,7 @@ What to place in the sync branches (the names are the default values) and whethe
 | `project/<project-id>/sync/routine`         | Markers of acquisition and completion of routine leases (`execution/routines/leases/`)    | Not integrated             |
 
 - The remote is the authoritative source for the sync branches. At each push, stop with CI checks any commit that contains files outside the range of the branch and, in `sync/register`, any record that violates the format or schema.
-- Merge the sync branches automatically into the local integration branch (or a feature cut from it) without human approval. Do not rely on the automatic merge of the hosting service. In situations where the CLI does not merge them automatically, run `specdojo register branch-merge` before the work.
+- The sync branches are merged automatically into the local integration branch (or a feature cut from it) without human approval. Do not rely on the automatic merge of the hosting service. In situations where the CLI does not merge them automatically, run `specdojo register branch-merge` before the work.
 - Do not send only the merge commit that brought them in to the remote integration branch; put it in together with the changes to be integrated next after a review. During that time, the records in the remote integration branch lag behind the sync branches. CI that needs the latest records runs `specdojo register branch-merge` before its processing.
 - Run records and grade results arise together with the results of exec, so do not place them in sync branches; keep them on the `develop` side.
 - The runner pushes the status transitions and response results of the register to `sync/register`, and does not include changes to tickets in the exec branch.
@@ -167,19 +167,19 @@ Before moving to multi-person or multi-actor operation, prepare all of the follo
 - `sync` is enabled, and the sync branches have been created on the remote.
 - There are hooks and CI that check pushes to the sync branches with `register branch-check`, and direct changes on `develop` with `register branch-guard`. The workflow that SpecDojo distributes does not include these two, so incorporate them into CI in each repository.
 
-During a grace period in which these cannot be prepared, do not divert the conditions of solo operation to multi-person operation; record the target, the reason, the period, and the condition for returning in the project register.
+During a grace period in which these cannot be prepared, do not apply the conditions of solo operation to multi-person operation; record the target, the reason, the period, and the condition for returning in the project register.
 
 ### 4.3. Method of promotion from develop to main
 
 A promotion from project `develop` to `main` must always create a merge commit whose second parent is the tip of `develop`. Use `git merge --no-ff` to reproduce it locally, and choose the method that creates a merge commit to integrate on a hosting service. Do not use squash merge, rebase merge, rebase / cherry-pick on a temporary branch, or exclusion of specific commits, because they do not record the ancestor relationship with the original `develop`.
 
-What this method “puts together” is not the physical number of commits but the first-parent history of `main`. The detailed commits of `develop` are kept in the DAG for audits and for `register history`, and the following display is the official history for following product changes.
+What this method “consolidates” is not the physical number of commits but the first-parent history of `main`. The detailed commits of `develop` are kept in the DAG for audits and for `register history`, and the following display is the official history for following product changes.
 
 ```bash
 git log --first-parent --oneline main
 ```
 
-In the subject of the promotion merge commit, summarize the range of changes promoted, and make it possible to trace the validation results, approvals, and unresolved matters from the review unit. A normal `git log` also shows the detailed commits of `develop`. The reason for adopting this method is that it maintains the following properties while putting each promotion on one line in the first-parent display.
+In the subject of the promotion merge commit, summarize the scope of the promoted changes, and make it possible to trace the validation results, approvals, and unresolved matters from the review unit. A normal `git log` also shows the detailed commits of `develop`. The reason for adopting this method is that it maintains the following properties while consolidating each promotion into one line in the first-parent display.
 
 - All promoted `develop` commits become ancestors of `main`, and are not treated as unmerged again at the next promotion.
 - Updates of `main` can be brought into the shared `develop` with a normal merge. The history is not rewritten even when a fast-forward is possible.
@@ -189,11 +189,11 @@ After the promotion, confirm with `git merge-base --is-ancestor` that the tip of
 
 #### 4.3.1. Start of applying the promotion method
 
-This method **takes effect from promotions made after these conventions are applied**. The first-parent history of `main` created before then is not put together.
+This method **takes effect from promotions made after these conventions are applied**. The first-parent history of `main` created before then is not consolidated.
 
 If a merge commit whose second parent is `develop` was not created on `main`, and instead the merge for bringing changes into `main` was executed on the `develop` side and `main` was fast-forwarded, the first-parent chain of `main` follows the detailed commits of `develop`. In the parts of the history promoted in this form in the past, the transition commits of exec / register appear as they are in `git log --first-parent main`.
 
-Putting an existing first-parent chain together requires rewriting pushed history, and these conventions prohibit rewriting. The past parts are therefore left as they are. Readers use the history with the understanding that the first-parent display is put together only for the part after these conventions were applied.
+Consolidating an existing first-parent chain requires rewriting pushed history, and these conventions prohibit rewriting. The past parts are therefore left as they are. Readers use the history with the understanding that the first-parent display is consolidated only for the part after these conventions were applied.
 
 The person in charge of a promotion confirms the following so that the direction of the merge is not reversed: merge `develop` with `main` checked out, or choose the method that creates a merge commit with `main` as the integration destination of the review unit and `develop` as its source.
 
@@ -205,7 +205,7 @@ The person in charge of a promotion confirms the following so that the direction
 - Synchronize a feature worktree with `develop` of the target project as its explicit base.
 - When working on multiple projects in parallel, do not depend only on the automatic determination of the base from the current branch of the main worktree; specify `develop` of the target project.
 - Protect `main` on the server side regardless of the scale of operation: prohibit direct push, and make a review unit, approval by at least 1 person, and passing the required checks the conditions for a merge. Follow `Required conditions by scale of operation` for the conditions to enforce in multi-person or multi-actor operation.
-- As the integration method of the repository, permit only the one that creates a merge commit. On `main`, this is to keep `Method of promotion from develop to main`; on the integration branch, it is to keep the ancestor relationship with the sync branches. When the ancestor relationship is lost, `register branch-guard` regards the merged records as direct changes.
+- As the integration method of the repository, permit only the one that creates a merge commit. On `main`, this is to comply with `Method of promotion from develop to main`; on the integration branch, it is to keep the ancestor relationship with the sync branches. When the ancestor relationship is lost, `register branch-guard` regards the merged records as direct changes.
 - Declare approvers by path, and make their approval required on the server side (on GitHub, `CODEOWNERS` and the setting that requires review from Code Owners). Assign the repository administrator to `main`, and the persons with approval authority in the project (PO / CCB) to what is to be approved in each project.
 
 ### 5.1. Guardrail that prevents direct pushes to main
@@ -264,15 +264,15 @@ Only when a product repository declares `repos[].preview_branch` (e.g. `site/nex
 
 ## 8. Approval gates and conditions for enforcing a PR
 
-By default, leave the approval of a change in commits (the status transition in the register and the approval section of the ticket), and limit the gate that people are forced to pass (PR approval) to the following 3 cases. [register-operation-guide.md](../guides/register-operation-guide.md) is the authoritative source for the approval flow and approver roles by type.
+By default, leave the approval of a change in commits (the status transition in the register and the approval section of the ticket), and limit the enforced gate of approval by a person (PR approval) to the following 3 cases. [register-operation-guide.md](../guides/register-operation-guide.md) is the authoritative source for the approval flow and approver roles by type.
 
 “PR” in this section refers to a review unit. The approval gate here is the formal evidence that a register item has been approved. A PR that integrates the results of a feature or exec is a path of integration, not an approval gate. Outside the 3 cases, do not reinterpret its review as the formal approval of the register item; leave the formal approval in the commit and the approval section of the ticket.
 
-| Case                                                                 | Boundary                                    | Approver                                                  | Means of enforcement                                              |
-| -------------------------------------------------------------------- | ------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------- |
-| `develop → main` promotion                                           | The boundary at which changes get on `main` | Repository administrator                                  | Server-side protection of `main` and the declaration of approvers |
-| Approval of a `change-request`                                       | Approval to carry out the change request    | The person with the authority to approve changes (PO/CCB) | PR approve on the diff to be approved                             |
-| Irreversible, high-risk, or breaking changes to the framework schema | Some `todo`/`issue`/`decision` items        | The person with approval authority for the type           | PR approve on the diff to be approved                             |
+| Case                                                                                 | Boundary                                     | Approver                                                  | Means of enforcement                                              |
+| ------------------------------------------------------------------------------------ | -------------------------------------------- | --------------------------------------------------------- | ----------------------------------------------------------------- |
+| `develop → main` promotion                                                           | The boundary at which changes land on `main` | Repository administrator                                  | Server-side protection of `main` and the declaration of approvers |
+| Approval of a `change-request`                                                       | Approval to carry out the change request     | The person with the authority to approve changes (PO/CCB) | PR approve on the diff to be approved                             |
+| Irreversible changes, high-risk changes, or breaking changes to the framework schema | Some `todo`/`issue`/`decision` items         | The person with approval authority for the type           | PR approve on the diff to be approved                             |
 
 - Leave other approvals (normal operation of `decision` / `risk` / `question` / `issue` / `todo`) on a commit basis; making a PR the evidence of formal approval is not required. Updates of deliverables by planned tasks on the schedule and daily agent commits are also out of scope of the formal approval gate.
 - Judge the reason for not enforcing PR approval on 3 points: reversibility (whether it is only a record or involves implementation), segregation of duties (whether avoiding self-approval holds without enforcement by the platform), and consistency with automation (the approval gate is not placed inside the automatic `exec → develop`).
@@ -314,5 +314,5 @@ Refs: prj-0001:PJR-T1JW
 
 - When you change branch naming, check the branch derivation of SpecDojo, the worktree search, the tests, and the related guides at the same time.
 - When you change the behavior of where exec branches from or is integrated into, check the consistency between [exec-worktree-guide.md](../guides/exec-worktree-guide.md) and the CLI implementation.
-- When conflicts or mistaken integration are repeated in the operation of multiple projects, elevate the explicit specification of the base branch to the settings for automatic execution.
+- When conflicts or mistaken integration are repeated in the operation of multiple projects, promote the explicit specification of the base branch to the settings for automatic execution.
 - For exceptional operation, leave the target, the reason, the period, and the condition for returning in the project register or an equivalent management record.
