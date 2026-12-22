@@ -1,0 +1,309 @@
+=== no start date, next: null
+## Progress summary
+
+- Judgement: Needs checking
+- Overview: The start date or other information needed to compare progress is missing.
+- Main cause: The difference from the plan cannot be judged because no start date is set.
+
+## Suggested next actions
+
+1. Set the project start date and settle the conditions for judging progress.
+
+=== no start date, next: T1
+## Progress summary
+
+- Judgement: Needs checking
+- Overview: The start date or other information needed to compare progress is missing.
+- Main cause: The difference from the plan cannot be judged because no start date is set.
+
+## Suggested next actions
+
+1. Set the project start date and settle the conditions for judging progress.
+
+=== overdue, next: null
+## Progress summary
+
+- Judgement: Overdue
+- Overview: As of 2026-06-03, the planned completion date 2026-06-02 has passed and actual progress is 50.0%.
+- Main cause: 2 tasks are still not completed after the planned completion date.
+
+## Suggested next actions
+
+1. Finish the incomplete tasks first and make the remaining work visible right away.
+2. Check completed dependencies and completion records right away, then work through the remaining tasks.
+
+=== overdue, next: T1
+## Progress summary
+
+- Judgement: Overdue
+- Overview: As of 2026-06-03, the planned completion date 2026-06-02 has passed and actual progress is 50.0%.
+- Main cause: 2 tasks are still not completed after the planned completion date.
+
+## Suggested next actions
+
+1. Finish the incomplete tasks first and make the remaining work visible right away.
+2. Check whether the next candidate T1 can be handled first.
+
+=== overdue, one left, next: null
+## Progress summary
+
+- Judgement: Overdue
+- Overview: As of 2026-06-03, the planned completion date 2026-06-02 has passed and actual progress is 75.0%.
+- Main cause: 1 task is still not completed after the planned completion date.
+
+## Suggested next actions
+
+1. Finish the incomplete tasks first and make the remaining work visible right away.
+2. Check completed dependencies and completion records right away, then work through the remaining tasks.
+
+=== overdue, one left, next: T1
+## Progress summary
+
+- Judgement: Overdue
+- Overview: As of 2026-06-03, the planned completion date 2026-06-02 has passed and actual progress is 75.0%.
+- Main cause: 1 task is still not completed after the planned completion date.
+
+## Suggested next actions
+
+1. Finish the incomplete tasks first and make the remaining work visible right away.
+2. Check whether the next candidate T1 can be handled first.
+
+=== started early, next: null
+## Progress summary
+
+- Judgement: Ahead of schedule
+- Overview: As of 2026-06-03, the planned start date 2026-06-10 has not arrived, but work has already started.
+- Main cause: Nothing is late before the start date, and 2 doing tasks are moving the preparation forward.
+
+## Suggested next actions
+
+1. Finish the tasks in progress and clear the head of the critical path by the start date.
+2. Decide the next candidate and its assignee by the start date.
+
+=== started early, next: T1
+## Progress summary
+
+- Judgement: Ahead of schedule
+- Overview: As of 2026-06-03, the planned start date 2026-06-10 has not arrived, but work has already started.
+- Main cause: Nothing is late before the start date, and 2 doing tasks are moving the preparation forward.
+
+## Suggested next actions
+
+1. Finish the tasks in progress and clear the head of the critical path by the start date.
+2. Check the prerequisites of the next candidate T1 by the start date.
+
+=== started early, one, next: null
+## Progress summary
+
+- Judgement: Ahead of schedule
+- Overview: As of 2026-06-03, the planned start date 2026-06-10 has not arrived, but work has already started.
+- Main cause: Nothing is late before the start date, and 1 doing task is moving the preparation forward.
+
+## Suggested next actions
+
+1. Finish the tasks in progress and clear the head of the critical path by the start date.
+2. Decide the next candidate and its assignee by the start date.
+
+=== started early, one, next: T1
+## Progress summary
+
+- Judgement: Ahead of schedule
+- Overview: As of 2026-06-03, the planned start date 2026-06-10 has not arrived, but work has already started.
+- Main cause: Nothing is late before the start date, and 1 doing task is moving the preparation forward.
+
+## Suggested next actions
+
+1. Finish the tasks in progress and clear the head of the critical path by the start date.
+2. Check the prerequisites of the next candidate T1 by the start date.
+
+=== not started, next: null
+## Progress summary
+
+- Judgement: Not started
+- Overview: As of 2026-06-03, the planned start date 2026-06-10 has not arrived.
+- Main cause: Having no started task is not a delay, because it is not yet time to start.
+
+## Suggested next actions
+
+1. Confirm the assignees and the execution order so that work can start on the start date.
+2. Decide the first candidate to start with.
+
+=== not started, next: T1
+## Progress summary
+
+- Judgement: Not started
+- Overview: As of 2026-06-03, the planned start date 2026-06-10 has not arrived.
+- Main cause: Having no started task is not a delay, because it is not yet time to start.
+
+## Suggested next actions
+
+1. Confirm the assignees and the execution order so that work can start on the start date.
+2. Prepare the inputs and review viewpoints needed for the first candidate T1.
+
+=== blocked, next: null
+## Progress summary
+
+- Judgement: Slightly behind
+- Overview: As of 2026-06-03, actual progress is about 0.0%, below the planned progress of 20.0%.
+- Main cause: 2 blocked tasks are holding progress back.
+
+## Suggested next actions
+
+1. Decide right away who unblocks the blocked tasks and by when.
+2. Check dependencies and completion records to see whether Ready tasks are running short.
+
+=== blocked, next: T1
+## Progress summary
+
+- Judgement: Slightly behind
+- Overview: As of 2026-06-03, actual progress is about 0.0%, below the planned progress of 20.0%.
+- Main cause: 2 blocked tasks are holding progress back.
+
+## Suggested next actions
+
+1. Decide right away who unblocks the blocked tasks and by when.
+2. Check whether the next candidate T1 can be started early.
+
+=== one blocked, next: null
+## Progress summary
+
+- Judgement: Slightly behind
+- Overview: As of 2026-06-03, actual progress is about 0.0%, below the planned progress of 20.0%.
+- Main cause: 1 blocked task is holding progress back.
+
+## Suggested next actions
+
+1. Decide right away who unblocks the blocked tasks and by when.
+2. Check dependencies and completion records to see whether Ready tasks are running short.
+
+=== one blocked, next: T1
+## Progress summary
+
+- Judgement: Slightly behind
+- Overview: As of 2026-06-03, actual progress is about 0.0%, below the planned progress of 20.0%.
+- Main cause: 1 blocked task is holding progress back.
+
+## Suggested next actions
+
+1. Decide right away who unblocks the blocked tasks and by when.
+2. Check whether the next candidate T1 can be started early.
+
+=== behind, next: null
+## Progress summary
+
+- Judgement: Slightly behind
+- Overview: As of 2026-06-03, actual progress is about 0.0%, below the planned progress of 40.0%.
+- Main cause: Too few tasks are done or in progress for the planned pace.
+
+## Suggested next actions
+
+1. Finish the tasks in progress on the critical path first.
+2. Check dependencies and completion records to see whether Ready tasks are running short.
+
+=== behind, next: T1
+## Progress summary
+
+- Judgement: Slightly behind
+- Overview: As of 2026-06-03, actual progress is about 0.0%, below the planned progress of 40.0%.
+- Main cause: Too few tasks are done or in progress for the planned pace.
+
+## Suggested next actions
+
+1. Finish the tasks in progress on the critical path first.
+2. Check whether the next candidate T1 can be started early.
+
+=== on track, next: null
+## Progress summary
+
+- Judgement: On track
+- Overview: As of 2026-06-03, actual progress is about 50.0%, with no major delay against the planned progress of 20.0%.
+- Main cause: Nothing is blocked and 2 Ready tasks are available.
+
+## Suggested next actions
+
+1. Record the completion of tasks in progress without delay and keep the state up to date.
+2. Keep checking the completion criteria of later dependencies so that Ready tasks do not run out.
+
+=== on track, next: T1
+## Progress summary
+
+- Judgement: On track
+- Overview: As of 2026-06-03, actual progress is about 50.0%, with no major delay against the planned progress of 20.0%.
+- Main cause: Nothing is blocked and 2 Ready tasks are available.
+
+## Suggested next actions
+
+1. Record the completion of tasks in progress without delay and keep the state up to date.
+2. Keep checking completed dependencies so that the next candidate T1 does not wait.
+
+=== on track, one ready, next: null
+## Progress summary
+
+- Judgement: On track
+- Overview: As of 2026-06-03, actual progress is about 50.0%, with no major delay against the planned progress of 20.0%.
+- Main cause: Nothing is blocked and 1 Ready task is available.
+
+## Suggested next actions
+
+1. Record the completion of tasks in progress without delay and keep the state up to date.
+2. Keep checking the completion criteria of later dependencies so that Ready tasks do not run out.
+
+=== on track, one ready, next: T1
+## Progress summary
+
+- Judgement: On track
+- Overview: As of 2026-06-03, actual progress is about 50.0%, with no major delay against the planned progress of 20.0%.
+- Main cause: Nothing is blocked and 1 Ready task is available.
+
+## Suggested next actions
+
+1. Record the completion of tasks in progress without delay and keep the state up to date.
+2. Keep checking completed dependencies so that the next candidate T1 does not wait.
+
+=== critical path, next: null
+## Progress summary
+
+- Judgement: On track
+- Overview: As of 2026-06-03, actual progress is about 75.0%, with no major delay against the planned progress of 20.0%.
+- Main cause: 2 tasks on the critical path are in progress, so the main line of work continues.
+
+## Suggested next actions
+
+1. Record the completion of tasks in progress without delay and keep the state up to date.
+2. Keep checking the completion criteria of later dependencies so that Ready tasks do not run out.
+
+=== critical path, next: T1
+## Progress summary
+
+- Judgement: On track
+- Overview: As of 2026-06-03, actual progress is about 75.0%, with no major delay against the planned progress of 20.0%.
+- Main cause: 2 tasks on the critical path are in progress, so the main line of work continues.
+
+## Suggested next actions
+
+1. Record the completion of tasks in progress without delay and keep the state up to date.
+2. Keep checking completed dependencies so that the next candidate T1 does not wait.
+
+=== critical path, one, next: null
+## Progress summary
+
+- Judgement: On track
+- Overview: As of 2026-06-03, actual progress is about 62.5%, with no major delay against the planned progress of 20.0%.
+- Main cause: 1 task on the critical path is in progress, so the main line of work continues.
+
+## Suggested next actions
+
+1. Record the completion of tasks in progress without delay and keep the state up to date.
+2. Keep checking the completion criteria of later dependencies so that Ready tasks do not run out.
+
+=== critical path, one, next: T1
+## Progress summary
+
+- Judgement: On track
+- Overview: As of 2026-06-03, actual progress is about 62.5%, with no major delay against the planned progress of 20.0%.
+- Main cause: 1 task on the critical path is in progress, so the main line of work continues.
+
+## Suggested next actions
+
+1. Record the completion of tasks in progress without delay and keep the state up to date.
+2. Keep checking completed dependencies so that the next candidate T1 does not wait.

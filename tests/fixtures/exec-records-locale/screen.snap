@@ -1,0 +1,196 @@
+$ exec status
+No doing tasks.
+exit 0
+
+$ exec validate
+OK: validation passed
+stats: events=0, event_files=0, schedule_ids=4, schedule_files=3
+
+Warnings:
+- No exec/events directory: <root>/execution/exec/events
+exit 0
+
+$ exec validate --records-only
+OK: run record layout validation passed
+exit 0
+
+$ exec refresh
+OK: validation passed
+stats: events=0, event_files=0, schedule_ids=4, schedule_files=3
+
+Warnings:
+- No exec/events directory: <root>/execution/exec/events
+
+Generated: <root>/execution/generated
+exit 0
+
+$ exec complete --by worker
+Actor worker has no doing task to complete.
+exit 1
+
+$ exec claim --task T-LAUNCH-doc-020 --by worker --owner DEV
+Cannot claim T-LAUNCH-doc-020: dependency not satisfied: T-LAUNCH-doc-010
+exit 1
+
+$ exec claim --task T-LAUNCH-doc-010 --by worker --owner PO
+Cannot claim T-LAUNCH-doc-010: task assigned to owner DEV; acting owner is PO. Use --owner DEV, SPECDOJO_OWNER=DEV, or --allow-owner-mismatch.
+exit 1
+
+$ exec claim --task T-LAUNCH-doc-010 --by worker --owner DEV --dry-run
+[dry-run] {
+  "v": 1,
+  "ts": "2026-06-03T00:08:00Z",
+  "type": "claim",
+  "task_id": "T-LAUNCH-doc-010",
+  "by": "worker",
+  "msg": "claim task",
+  "meta": {
+    "claim_owner": "DEV",
+    "planned_owner": "DEV"
+  }
+}
+exit 0
+
+$ exec claim --task T-LAUNCH-doc-010 --by worker --owner DEV
+<root>/execution/exec/events/T-LAUNCH-doc-010/20260603T000900Z-<random>.json
+exit 0
+
+$ exec claim --task T-LAUNCH-doc-010 --by worker --owner DEV
+Actor worker already has doing task(s): T-LAUNCH-doc-010
+Use --allow-multiple-doing to override.
+exit 1
+
+$ exec status
+doing tasks:
+
+  task_id                name  by     claimed_at
+  ---------------------- ----- ------ --------------------
+  T-LAUNCH-doc-010 (- -) Draft worker 2026-06-03T00:09:00Z
+exit 0
+
+$ exec block --task T-LAUNCH-doc-010 --by worker --msg reason
+<root>/execution/exec/events/T-LAUNCH-doc-010/20260603T001200Z-<random>.json
+exit 0
+
+$ exec status --state blocked
+blocked tasks:
+
+  task_id                name  by     claimed_at
+  ---------------------- ----- ------ --------------------
+  T-LAUNCH-doc-010 (- -) Draft worker 2026-06-03T00:12:00Z
+exit 0
+
+$ exec unblock --task T-LAUNCH-doc-010 --by worker --msg reason
+<root>/execution/exec/events/T-LAUNCH-doc-010/20260603T001400Z-<random>.json
+exit 0
+
+$ exec complete --task T-LAUNCH-doc-010 --by worker
+<root>/execution/exec/events/T-LAUNCH-doc-010/20260603T001500Z-<random>.json
+exit 0
+
+$ exec complete --task T-LAUNCH-doc-010 --by worker
+Cannot complete T-LAUNCH-doc-010: task already done: T-LAUNCH-doc-010
+exit 1
+
+$ exec reopen --task T-LAUNCH-doc-010 --by worker --msg reason
+Cannot reopen T-LAUNCH-doc-010: reopen requires a human actor: T-LAUNCH-doc-010
+exit 1
+
+$ exec reopen --task T-LAUNCH-doc-010 --by owner --msg reason
+<root>/execution/exec/events/T-LAUNCH-doc-010/20260603T001800Z-<random>.json
+exit 0
+
+$ exec claim --task T-LAUNCH-doc-010 --by worker --owner DEV
+<root>/execution/exec/events/T-LAUNCH-doc-010/20260603T001900Z-<random>.json
+exit 0
+
+$ exec release --task T-LAUNCH-doc-010 --by worker
+<root>/execution/exec/events/T-LAUNCH-doc-010/20260603T002000Z-<random>.json
+exit 0
+
+$ exec release --task T-LAUNCH-doc-010 --by worker
+Cannot release T-LAUNCH-doc-010: task not started: T-LAUNCH-doc-010
+exit 1
+
+$ exec claim --task T-LAUNCH-doc-010 --by worker --owner DEV
+<root>/execution/exec/events/T-LAUNCH-doc-010/20260603T002200Z-<random>.json
+exit 0
+
+$ exec block --task T-LAUNCH-doc-010 --by worker --msg reason
+<root>/execution/exec/events/T-LAUNCH-doc-010/20260603T002300Z-<random>.json
+exit 0
+
+$ exec release --all-blocked --by worker
+<root>/execution/exec/events/T-LAUNCH-doc-010/20260603T002400Z-<random>.json
+
+Released 1 blocked task(s); skipped 0.
+exit 0
+
+$ exec release --all-blocked --by worker
+No blocked tasks to release.
+exit 0
+
+$ exec cancel --task T-LAUNCH-doc-010 --by worker --msg reason
+<root>/execution/exec/events/T-LAUNCH-doc-010/20260603T002600Z-<random>.json
+exit 0
+
+$ exec cancel --task T-LAUNCH-doc-010 --by worker --msg reason
+Cannot cancel T-LAUNCH-doc-010: task already cancelled: T-LAUNCH-doc-010
+exit 1
+
+$ exec resume --task T-LAUNCH-doc-020
+[resume] T-LAUNCH-doc-020 is not resumable (state: todo) — nothing to resume.
+warning: could not commit execution records: <git error>
+exit 1
+
+$ exec resume
+[resume] no resumable tasks — exit
+warning: could not commit execution records: <git error>
+exit 0
+
+$ exec queue status
+No queues.
+exit 0
+
+$ exec queue add q1 --step exec run --register PJR-AAAA
+[queue] Queue id q1 does not follow <YYYYMMDD>-<topic>; name new queues like 20260603-q1 so they sort by the day they were made
+Created queue: <root>/execution/queues/q1.json
+  1. [stop] specdojo exec run --register PJR-AAAA --project test
+exit 0
+
+$ exec queue add q1 --step exec run --register PJR-AAAA
+Queue already exists: <root>/execution/queues/q1.json
+exit 1
+
+$ exec queue add q2 --step unknown
+[queue] Queue id q2 does not follow <YYYYMMDD>-<topic>; name new queues like 20260603-q2 so they sort by the day they were made
+step 1: unsupported step: unknown (allowed: "grade run ...", "exec run ...", "exec resume --task <task-id>", "post-integration build-dist")
+exit 1
+
+$ exec queue status q1
+q1	pending	0/1
+  1. pending [stop] specdojo exec run --register PJR-AAAA --project test
+exit 0
+
+$ exec status --state cancelled
+cancelled tasks:
+
+  task_id                name  by     claimed_at
+  ---------------------- ----- ------ --------------------
+  T-LAUNCH-doc-010 (- -) Draft worker 2026-06-03T00:26:00Z
+
+queues:
+  q1	pending	0/1
+exit 0
+
+$ exec queue cancel q1 --msg reason
+Cancelled queue: q1
+exit 0
+
+$ exec stop
+--msg <message> is required
+exit 1
+
+$ exec validate --project absent
+Unknown --project value: absent (check <root>/.specdojo/specdojo.config.json)
+exit 1
