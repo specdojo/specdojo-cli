@@ -76,6 +76,7 @@ terms:
   - id: tm-register
     term: 登録簿
     englishName: register
+    aliases: [プロジェクト登録簿, project register]
     definition: 作業・課題・質問・決定事項などを項目ごとに記録し、担当、処理状態、結論を共有する台帳。
     notes: 個票を正本とし、一覧は派生ビューとする。epic の項目は Schedule のトラックと結び付く。完了・決定・却下の項目は完了日時を持ち、保留とは区別する。種類・処理状態による項目の条件は参照先 schema を正本とし、文書成熟度と処理状態を混同しない。
     category: tm-data-store

@@ -1,0 +1,720 @@
+# yaml-language-server: $schema=../../../../specdojo/schemas/v1/gl.schema.yaml
+id: gl-kata
+type: glossary
+rulebook: specdojo:gl-rulebook
+title: 用語集（型の記述）
+locale: ja
+status: draft
+# 型（rulebook・recipe・sample・template）とガイドの本文で使う語を扱う。型そのものと成果物・登録簿などの横断の語は gl-common、
+# 完了条件・レビュー観点は gl-quality、申し送りは gl-execution を正本とし、本書では定義しない。
+# 完成例の題材のうち、販売・在庫・つけの業務の語は specdojo:gl-sample を正本とする。
+terms:
+  - id: tm-kata-section
+    term: 型の章
+    englishName: kata section
+    definition: rulebook・recipe に共通して置く、名前と役割の決まった章。
+    notes: 章の名前は記述標準が定める。訳した型でも、同じ章は同じ見出しにする。
+    source: "[[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]、[[specdojo:recipe-authoring-standard|Recipe 記述標準]]"
+  - id: tm-kata-general-policy
+    term: 全体方針
+    englishName: general policy
+    definition: rulebook が扱う成果物の目的・適用範囲・記載レベルの方針をまとめる章。
+    category: tm-kata-section
+    source: "[[specdojo:rulebook-authoring-standard|Rulebook 記述標準]] の「標準章構成」"
+  - id: tm-kata-position
+    term: 位置づけ
+    englishName: position in the documentation
+    definition: 成果物と他の文書との関係を示す章。
+    notes: 用語の定義も置くときの章の名前は「位置づけと用語定義」とする。
+    category: tm-kata-section
+    relatedTerms: [tm-kata-term-definitions]
+    source: "[[specdojo:rulebook-authoring-standard|Rulebook 記述標準]] の「章の名前」"
+  - id: tm-kata-term-definitions
+    term: 用語定義
+    englishName: term definitions
+    definition: ドメイン固有の語や、複数の解釈がある語の意味を定める章。
+    category: tm-kata-section
+    relatedTerms: [tm-kata-position]
+    source: "[[specdojo:rulebook-authoring-standard|Rulebook 記述標準]] の「章の名前」"
+  - id: tm-kata-file-naming
+    term: ファイル命名・ID規則
+    englishName: file naming and IDs
+    definition: 成果物のファイル名と文書 ID の付け方を定める章。
+    category: tm-kata-section
+    source: "[[specdojo:rulebook-authoring-standard|Rulebook 記述標準]] の「標準章構成」"
+  - id: tm-kata-recommended-frontmatter
+    term: 推奨 Frontmatter 項目
+    englishName: recommended frontmatter
+    definition: 共通の項目を除き、その型に固有のメタ情報の項目・値・必須を示す章。
+    category: tm-kata-section
+    relatedTerms: [tm-kata-frontmatter]
+    source: "[[specdojo:rulebook-authoring-standard|Rulebook 記述標準]] の「推奨 Frontmatter 項目の章の形」"
+  - id: tm-kata-content-requirements
+    term: 本文要件
+    englishName: content requirements
+    definition: 成果物の各章・キーの目的、必須か任意か、記述規約を定める章。
+    category: tm-kata-section
+    relatedTerms: [tm-kata-writing-guidance]
+    source: "[[specdojo:rulebook-authoring-standard|Rulebook 記述標準]] の「標準章構成」"
+  - id: tm-kata-writing-guidance
+    term: 記述ガイド
+    englishName: writing guidance
+    definition: 成果物の各章の書き方を、判断基準や例とともに示す章。
+    category: tm-kata-section
+    relatedTerms: [tm-kata-content-requirements, tm-kata-decision-basis]
+    source: "[[specdojo:rulebook-authoring-standard|Rulebook 記述標準]] の「標準章構成」"
+  - id: tm-kata-prohibitions
+    term: 禁止事項
+    englishName: prohibited content
+    definition: 成果物や型に書いてはいけない内容と、その理由を示す章。
+    notes: 「〜しない」という強さを表す章で、避けたほうがよいという推奨とは区別する。
+    category: tm-kata-section
+    source: "[[specdojo:rulebook-authoring-standard|Rulebook 記述標準]] の「禁止事項の章の形」"
+  - id: tm-kata-recipe-usage
+    term: このレシピの使い方
+    englishName: how to use this recipe
+    definition: recipe を使う順序と確認の進め方を示す章。
+    category: tm-kata-section
+    source: "[[specdojo:recipe-authoring-standard|Recipe 記述標準]] の「標準章構成」"
+  - id: tm-kata-information-to-collect
+    term: 作成前に集める情報
+    englishName: information to collect
+    definition: 成果物の作成に着手する前に集める入力の情報を示す章。
+    category: tm-kata-section
+    source: "[[specdojo:recipe-authoring-standard|Recipe 記述標準]] の「標準章構成」"
+  - id: tm-kata-overall-procedure
+    term: 全体の作成手順
+    englishName: overall procedure
+    definition: 成果物の完成までの手順を順に示す章。
+    category: tm-kata-section
+    source: "[[specdojo:recipe-authoring-standard|Recipe 記述標準]] の「標準章構成」"
+  - id: tm-kata-writing-sections
+    term: 各章の書き方
+    englishName: writing each section
+    definition: 成果物の章ごとに、書き手が答える問いと具体化のしかたを示す章。
+    category: tm-kata-section
+    source: "[[specdojo:recipe-authoring-standard|Recipe 記述標準]] の「標準章構成」"
+  - id: tm-kata-going-deeper
+    term: 深掘り手順
+    englishName: going deeper
+    definition: 成果物の内容が浅いときに、具体化を進める順序を示す章。
+    category: tm-kata-section
+    source: "[[specdojo:recipe-authoring-standard|Recipe 記述標準]] の「標準章構成」"
+  - id: tm-kata-good-bad-examples
+    term: 良い例 / 悪い例
+    englishName: good and bad examples
+    definition: 同じ観点の良い例と悪い例を対比し、良し悪しを分けるものを示す章。
+    category: tm-kata-section
+    source: "[[specdojo:recipe-authoring-standard|Recipe 記述標準]] の「標準章構成」"
+  - id: tm-kata-final-checks
+    term: 仕上げチェック
+    englishName: final checks
+    definition: recipe の記述だけで判定できる、整合と公開の適性を最後に確かめる章。
+    category: tm-kata-section
+    source: "[[specdojo:recipe-authoring-standard|Recipe 記述標準]] の「標準章構成」"
+  - id: tm-kata-overview-section
+    term: 概要
+    englishName: overview
+    aliases: [summary]
+    definition: 成果物が扱う対象・目的・範囲を最初に示す章。
+    notes: 表の列名として、項目の内容を短くまとめる欄を指す場合は summary とする。
+    category: tm-kata-section
+    source: "[[specdojo:br-rulebook|ビジネスルール 作成ルール]] の「本文要件」"
+  - id: tm-kata-related-documents
+    term: 関連ドキュメント
+    englishName: related documents
+    definition: 根拠・影響先・追跡先となる文書への参照を並べる章。
+    category: tm-kata-section
+    relatedTerms: [tm-kata-navigation]
+    source: "[[specdojo:pjr-rulebook|プロジェクト登録簿 作成ルール]]"
+  - id: tm-kata-notes-future-issues
+    term: メモ / 将来課題
+    englishName: notes / future issues
+    definition: 成果物に残る未決事項の論点・影響・当面の扱いと、将来の拡張を記す章。
+    category: tm-kata-section
+    relatedTerms: [tm-kata-unresolved-matter, tm-kata-interim-handling]
+    source: "[[specdojo:br-rulebook|ビジネスルール 作成ルール]]、[[specdojo:bac-rulebook|業務受入条件 作成ルール]]"
+
+  - id: tm-kata-writing-concept
+    term: 型の記述概念
+    englishName: kata writing concept
+    definition: 成果物に何をどこまで書くかを、型が説明するために使う概念。
+  - id: tm-kata-authoritative-source
+    term: 正本
+    englishName: authoritative source
+    aliases: [source of truth, SSOT]
+    definition: ある内容を定める唯一の文書またはデータ。他の文書はそれを参照し、同じ内容を重ねて定めない。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-restatement, tm-kata-delegation]
+    source: "[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]]"
+  - id: tm-kata-frontmatter
+    term: frontmatter
+    englishName: frontmatter
+    definition: Markdown の文書の先頭に置く、文書の ID・種別・状態などのメタ情報。
+    category: tm-kata-writing-concept
+    source: "[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「共通原則」"
+  - id: tm-kata-applicability
+    term: 適用範囲
+    englishName: scope of application
+    aliases: [applicability]
+    definition: 規則・判断・手順を当てはめる文書・業務・場面の範囲。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-out-of-scope]
+    source: "[[specdojo:rulebook-authoring-standard|Rulebook 記述標準]] の「適用範囲」"
+  - id: tm-kata-covered-scope
+    term: 対象範囲
+    englishName: scope
+    definition: 文書・業務・プロジェクトが扱うと定めた事柄の範囲。
+    notes: 計画コマンドでタスクの展開対象を絞る指定（scope）とは区別する。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-applicability, tm-kata-out-of-scope]
+    source: "[[specdojo:prj-scope-rulebook|プロジェクトスコープ 作成ルール]]"
+  - id: tm-kata-declaration
+    term: 宣言
+    englishName: declaration
+    definition: 適用する型・種別・参照先などを、frontmatter や設定に明示すること。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-frontmatter]
+    source: "[[specdojo:rulebook-authoring-standard|Rulebook 記述標準]] の「Frontmatter 規約」"
+  - id: tm-kata-location
+    term: 配置
+    englishName: location
+    definition: 文書やファイルを置くフォルダとパス。
+    category: tm-kata-writing-concept
+    source: "[[specdojo:docs-structure-guide|ドキュメント構成ガイド]]"
+  - id: tm-kata-out-of-scope
+    term: 対象外
+    englishName: out of scope
+    aliases: [exclusion]
+    definition: その文書・業務・判断では扱わないと明示した事柄。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-applicability, tm-kata-boundary]
+    source: "[[specdojo:prj-scope-rulebook|プロジェクトスコープ 作成ルール]]"
+  - id: tm-kata-boundary
+    term: 境界
+    englishName: boundary
+    definition: 文書・業務・システムが受け持つ範囲と、その外との境目。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-responsibility, tm-kata-out-of-scope]
+    source: "[[specdojo:cdfd-rulebook|概念データフロー図（プロセスグループ別）作成ルール]]"
+  - id: tm-kata-responsibility
+    term: 責務
+    englishName: responsibility
+    definition: 文書・ロール・システムの要素が引き受ける事柄。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-boundary, tm-kata-delegation]
+    source: "[[specdojo:br-rulebook|ビジネスルール 作成ルール]] の「位置づけ」"
+  - id: tm-kata-delegation
+    term: 委譲
+    englishName: delegation
+    definition: 自分の責務でない詳細を、それを責務に持つ文書・手順に任せること。
+    notes: プロジェクト憲章では、権限を人に任せることを指す。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-responsibility, tm-kata-authoritative-source]
+    source: "[[specdojo:recipe-authoring-standard|Recipe 記述標準]] の「Why・What・How・Trace の共通原則」"
+  - id: tm-kata-granularity
+    term: 粒度
+    englishName: level of detail
+    aliases: [granularity]
+    definition: 内容をどの細かさの単位で記述するか。
+    category: tm-kata-writing-concept
+    source: "[[specdojo:recipe-authoring-standard|Recipe 記述標準]] の「アンチパターン」"
+  - id: tm-kata-basis
+    term: 根拠
+    englishName: basis
+    aliases: [rationale, supporting evidence]
+    definition: 主張・判断・値が正しいと言える理由や、その元になる文書・事実。
+    notes: 実行や確認で残る記録である証跡（evidence）とは区別する。
+    category: tm-kata-writing-concept
+    source: "[[specdojo:recipe-authoring-standard|Recipe 記述標準]] の「Why・What・How・Trace の共通原則」"
+  - id: tm-kata-premise
+    term: 前提
+    englishName: premise
+    aliases: [前提条件, assumption, prerequisite]
+    definition: 計画・判断・手順が成り立つために、満たされているとみなす条件。
+    notes: 仮置きした前提には、本文で `_ASSUMPTION_` の目印を付ける。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-unresolved-matter]
+    source: "[[specdojo:prj-assumptions-constraints-dependencies-rulebook|前提・制約・依存関係 作成ルール]]"
+  - id: tm-kata-unresolved-matter
+    term: 未決事項
+    englishName: unresolved matter
+    aliases: [未解決事項]
+    definition: 意思決定や確認が済んでおらず、まだ確定していない事柄。
+    notes: 本文では論点・影響・当面の扱いを示し、意思決定を待つものに `_UNDECIDED_` の目印を付ける。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-point-at-issue, tm-kata-interim-handling]
+    source: "[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] の「文脈の目印」"
+  - id: tm-kata-point-at-issue
+    term: 論点
+    englishName: point at issue
+    definition: 未決事項について、何を決める・確かめる必要があるかを示した問い。
+    notes: 登録簿の項目の種類である課題（issue）・質問（question）とは区別する。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-unresolved-matter]
+    source: "[[specdojo:prj-charter-rulebook|プロジェクト憲章 作成ルール]]"
+  - id: tm-kata-interim-handling
+    term: 当面の扱い
+    englishName: interim handling
+    definition: 未決事項が決まるまでの間に取る扱い。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-unresolved-matter]
+    source: "[[specdojo:br-rulebook|ビジネスルール 作成ルール]]"
+  - id: tm-kata-decision-basis
+    term: 判断基準
+    englishName: decision criterion
+    aliases: [判断の基準]
+    definition: 書いた内容がその章の求めるものを満たすかを、書き手と読み手が判断するよりどころ。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-judgment-criterion]
+    source: "[[specdojo:br-rulebook|ビジネスルール 作成ルール]] の「記述ガイド」"
+  - id: tm-kata-judgment-criterion
+    term: 判定基準
+    englishName: assessment criterion
+    definition: 規約や目標を満たしたかどうかを、合否や達成として決める条件・値。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-decision-basis, tm-kata-pass-condition]
+    source: "[[specdojo:standard-authoring-standard|Standard 記述標準]] の「標準章構成」"
+  - id: tm-kata-pass-condition
+    term: 合格条件
+    englishName: pass criterion
+    definition: 検査・テスト・確認を合格とみなす条件。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-judgment-criterion, tm-kata-expected-result]
+    source: "[[specdojo:cdr-rulebook|コーディング規約（agent 向け instructions）作成ルール]]"
+  - id: tm-kata-success-criteria
+    term: 成功基準
+    englishName: success criteria
+    definition: プロジェクトが目的を達したかを判定する基準。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-acceptance-criteria]
+    source: "[[specdojo:prj-success-criteria-and-acceptance-criteria-rulebook|成功基準と受入条件 作成ルール]]"
+  - id: tm-kata-acceptance-criteria
+    term: 受入条件
+    englishName: acceptance criteria
+    definition: 成果物・業務・システムを受け入れてよいと判断するための条件。
+    notes: 成果物カタログで成果物ごとに定める完了条件（done criteria）とは区別する。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-success-criteria, tm-kata-acceptance-check]
+    source: "[[specdojo:bac-rulebook|業務受入条件 作成ルール]]"
+  - id: tm-kata-acceptance-check
+    term: 受入確認
+    englishName: acceptance check
+    definition: 業務の立場から、受入条件を満たすかを確かめること。
+    notes: 文書の整形・lint の検査は含めない。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-acceptance-criteria]
+    source: "[[specdojo:bac-rulebook|業務受入条件 作成ルール]] の「全体方針」"
+  - id: tm-kata-expected-result
+    term: 期待結果
+    englishName: expected result
+    definition: 前提と操作・入力から、起きるはずだと決まる結果。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-premise, tm-kata-pass-condition]
+    source: "[[specdojo:bac-rulebook|業務受入条件 作成ルール]] の「記述ガイド」"
+  - id: tm-kata-review-trigger
+    term: 見直し条件
+    englishName: revision trigger
+    definition: 計画・分担・判断を改めて検討する契機となる出来事や状態。
+    category: tm-kata-writing-concept
+    source: "[[specdojo:prj-stakeholder-register-rulebook|ステークホルダー登録簿 作成ルール]]"
+  - id: tm-kata-restatement
+    term: 再掲
+    englishName: restatement
+    definition: 正本にある内容を、別の文書や章にもう一度書くこと。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-authoritative-source, tm-kata-copying]
+    source: "[[specdojo:recipe-authoring-standard|Recipe 記述標準]] の「Recipe への適用方法」"
+  - id: tm-kata-copying
+    term: 転記
+    englishName: copying
+    definition: ある記録や文書の内容を、別の場所へ書き写すこと。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-restatement]
+    source: "[[specdojo:imp-business-rulebook|影響調査（業務）作成ルール]]"
+  - id: tm-kata-navigation
+    term: 導線
+    englishName: navigation link
+    definition: 読み手が関連する文書や正本へたどり着けるように示した参照。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-authoritative-source]
+    source: "[[specdojo:sysd-critical-flows-rulebook|システム設計 重要フロー 作成ルール]]"
+  - id: tm-kata-promotion
+    term: 昇格
+    englishName: promotion
+    definition: 内容を確認した人の判断で、文書の状態を `draft` から `ready` に上げること。
+    category: tm-kata-writing-concept
+    source: "[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]]"
+  - id: tm-kata-adopting-project
+    term: 適用先
+    englishName: adopting project
+    aliases: [target project]
+    definition: 型を使って成果物を作るプロジェクト。
+    notes: 規則を当てはめる対象を広く指す場合は、文脈に合わせて訳し分ける。
+    category: tm-kata-writing-concept
+    source: "[[specdojo:prj-scope-rulebook|プロジェクトスコープ 作成ルール]] の「全体方針」"
+  - id: tm-kata-completed-example
+    term: 完成例
+    englishName: completed example
+    definition: 記入を終えた状態の成果物の例。
+    notes: 型では sample を完成例の正本とする。
+    category: tm-kata-writing-concept
+    source: "[[specdojo:rulebook-authoring-standard|Rulebook 記述標準]] の「標準章構成」"
+  - id: tm-kata-entry-field
+    term: 記入欄
+    englishName: entry field
+    definition: template に用意した、書き手が内容を埋める場所。
+    category: tm-kata-writing-concept
+    source: "[[specdojo:rulebook-authoring-standard|Rulebook 記述標準]] の「標準章構成」"
+  - id: tm-kata-identifier
+    term: 識別子
+    englishName: identifier
+    definition: 文書・項目・記録を一意に指すための値。
+    category: tm-kata-writing-concept
+    source: "[[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]]"
+  - id: tm-kata-threshold
+    term: 閾値
+    englishName: threshold
+    aliases: [しきい値]
+    definition: 状態や合否の区分が切り替わる境目の値。
+    category: tm-kata-writing-concept
+    source: "[[specdojo:opd-index-rulebook|運用方針・設計 全体構成 作成ルール]]"
+  - id: tm-kata-idempotency
+    term: 冪等
+    englishName: idempotent
+    aliases: [冪等性, idempotency]
+    definition: 同じ操作を繰り返しても、1 回行ったときと結果が変わらない性質。
+    category: tm-kata-writing-concept
+    source: "[[specdojo:sysd-cross-cutting-policy-rulebook|システム設計 / 横断ルール 作成ルール]]"
+  - id: tm-kata-decision-maker
+    term: 判断者
+    englishName: decision maker
+    definition: 未決事項や採否について、最後に決める役割の人。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-approver, tm-kata-verifier]
+    source: "[[specdojo:pm-communication-plan-rulebook|コミュニケーション計画 作成ルール]]"
+  - id: tm-kata-approver
+    term: 承認者
+    englishName: approver
+    definition: 変更や結果を認める権限を持つ役割の人。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-decision-maker]
+    source: "[[specdojo:prj-stakeholder-register-rulebook|ステークホルダー登録簿 作成ルール]]"
+  - id: tm-kata-verifier
+    term: 確認者
+    englishName: verifier
+    definition: 期待結果や記録を証跡と照らし、合っているかを確かめる役割の人。
+    notes: タスクの完了可否を判断する review の担当とは区別する。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-expected-result]
+    source: "[[specdojo:bac-rulebook|業務受入条件 作成ルール]]"
+  - id: tm-kata-need
+    term: 要求
+    englishName: need
+    definition: なぜやりたいかを表す、業務や人の目的・価値・困りごと。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-requirement]
+    source: "[[specdojo:needs-to-implementation-philosophy|要求から実装までの考え方]] の「概念全体対応表」"
+  - id: tm-kata-requirement
+    term: 要件
+    englishName: requirement
+    definition: 要求を満たすために満たすべき条件。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-need, tm-kata-specification]
+    source: "[[specdojo:needs-to-implementation-philosophy|要求から実装までの考え方]] の「概念全体対応表」"
+  - id: tm-kata-specification
+    term: 仕様
+    englishName: specification
+    definition: 要件を満たすために、業務やシステムがどう振る舞うかの定義。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-requirement, tm-kata-design]
+    source: "[[specdojo:needs-to-implementation-philosophy|要求から実装までの考え方]] の「概念全体対応表」"
+  - id: tm-kata-design
+    term: 設計
+    englishName: design
+    definition: 仕様をどう実現するかの方式・構造。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-specification, tm-kata-implementation]
+    source: "[[specdojo:needs-to-implementation-philosophy|要求から実装までの考え方]] の「概念全体対応表」"
+  - id: tm-kata-implementation
+    term: 実装
+    englishName: implementation
+    definition: 設計した内容を、業務やシステムに実際に適用すること。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-design]
+    source: "[[specdojo:needs-to-implementation-philosophy|要求から実装までの考え方]] の「概念全体対応表」"
+
+  - id: tm-kata-deliverable-name
+    term: 成果物の種類の名前
+    englishName: deliverable type name
+    definition: 型がひな形と規則を用意している成果物の、種類ごとの名前。
+    notes: 型の本文でよく参照するものだけを扱う。すべての種類と推奨ファイル名は成果物リファレンスに示す。
+    source: "[[specdojo:deliverables-reference|成果物リファレンス]]"
+  - id: tm-kata-project-overview
+    term: プロジェクト概要
+    englishName: project overview
+    definition: プロジェクトの背景・目的・ゴールを共有する成果物。
+    category: tm-kata-deliverable-name
+    source: "[[specdojo:prj-overview-rulebook|プロジェクト概要 作成ルール]]"
+  - id: tm-kata-project-scope
+    term: プロジェクトスコープ
+    englishName: project scope
+    definition: プロジェクトの対象範囲と対象外を明確にする成果物。
+    category: tm-kata-deliverable-name
+    source: "[[specdojo:prj-scope-rulebook|プロジェクトスコープ 作成ルール]]"
+  - id: tm-kata-success-and-acceptance
+    term: 成功基準と受入条件
+    englishName: success criteria and acceptance criteria
+    definition: プロジェクトの成功の判定基準と受入条件を明確にする成果物。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-success-criteria, tm-kata-acceptance-criteria]
+    source: "[[specdojo:prj-success-criteria-and-acceptance-criteria-rulebook|成功基準と受入条件 作成ルール]]"
+  - id: tm-kata-assumptions-constraints
+    term: 前提・制約・依存関係
+    englishName: assumptions, constraints and dependencies
+    definition: プロジェクトを実行するうえでの前提条件・制約事項・外部への依存を示す成果物。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-premise]
+    source: "[[specdojo:prj-assumptions-constraints-dependencies-rulebook|前提・制約・依存関係 作成ルール]]"
+  - id: tm-kata-issues-and-approach
+    term: プロジェクト課題と解決アプローチ
+    englishName: project issues and approach
+    definition: プロジェクトの主要な課題と解決の方針を整理する成果物。
+    category: tm-kata-deliverable-name
+    source: "[[specdojo:prj-issues-and-approach-rulebook|プロジェクト課題と解決アプローチ 作成ルール]]"
+  - id: tm-kata-stakeholder-register
+    term: ステークホルダー登録簿
+    englishName: stakeholder register
+    definition: 関係者の役割・関心・影響度を整理する成果物。
+    notes: 作業や課題を記録する登録簿（register）とは別の文書である。
+    category: tm-kata-deliverable-name
+    source: "[[specdojo:prj-stakeholder-register-rulebook|ステークホルダー登録簿 作成ルール]]"
+  - id: tm-kata-project-management-plan
+    term: プロジェクト管理計画
+    englishName: project management plan
+    definition: プロジェクト全体の管理の方針とプロセスを定める成果物。
+    category: tm-kata-deliverable-name
+    source: "[[specdojo:pm-plan-rulebook|プロジェクト管理計画 作成ルール]]"
+  - id: tm-kata-communication-plan
+    term: コミュニケーション計画
+    englishName: communication plan
+    definition: 報告・連絡・会議体の計画を定める成果物。
+    category: tm-kata-deliverable-name
+    source: "[[specdojo:pm-communication-plan-rulebook|コミュニケーション計画 作成ルール]]"
+  - id: tm-kata-impact-analysis
+    term: 影響調査
+    englishName: impact analysis
+    definition: 変更要求が業務・データ・インターフェース・運用・テストへ与える影響を整理する成果物。
+    category: tm-kata-deliverable-name
+    source: "[[specdojo:imp-business-rulebook|影響調査（業務）作成ルール]]"
+  - id: tm-kata-migration-plan
+    term: 移行計画
+    englishName: migration plan
+    definition: 変更対象の移行の方針と全体計画を定め、切替のリスクを管理する成果物。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-data-migration-design, tm-kata-cutover-plan]
+    source: "[[specdojo:mip-index-rulebook|移行計画 作成ルール]]"
+  - id: tm-kata-data-migration-design
+    term: データ移行設計
+    englishName: data migration design
+    definition: データ領域ごとに、旧から新への移行と整合性の検証を定める成果物。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-migration-plan]
+    source: "[[specdojo:dmd-rulebook|データ移行設計 作成ルール]]"
+  - id: tm-kata-cutover-plan
+    term: カットオーバー計画
+    englishName: cutover plan
+    definition: 本番への切替当日の手順・判断・切り戻しを定める成果物。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-migration-plan]
+    source: "[[specdojo:cop-rulebook|カットオーバー計画 作成ルール]]"
+  - id: tm-kata-conceptual-data-flow
+    term: 概念データフロー図
+    englishName: conceptual data flow diagram
+    aliases: [CDFD]
+    definition: 業務のプロセスとデータストアの間の流れを、実装によらずに示す図と、それを収めた成果物。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-process-group]
+    source: "[[specdojo:cdfd-rulebook|概念データフロー図（プロセスグループ別）作成ルール]]"
+  - id: tm-kata-process-group
+    term: プロセスグループ
+    englishName: process group
+    definition: 業務の性質が近いプロセスの領域の集合。
+    notes: 概念データフロー図では、一つの文書で扱う単位になる。
+    category: tm-kata-writing-concept
+    relatedTerms: [tm-kata-conceptual-data-flow]
+    source: "[[specdojo:cdfd-rulebook|概念データフロー図（プロセスグループ別）作成ルール]]"
+  - id: tm-kata-business-data-dictionary
+    term: 業務データ辞書
+    englishName: business data dictionary
+    aliases: [BDD]
+    definition: 業務で管理するデータの意味と構造について、共通の理解を定める成果物。
+    category: tm-kata-deliverable-name
+    source: "[[specdojo:bdd-rulebook|業務データ辞書 作成ルール]]"
+  - id: tm-kata-status-definition
+    term: ステータス定義
+    englishName: status definition
+    definition: 業務上の対象が取り得る状態と、状態の間の遷移を定める成果物。
+    category: tm-kata-deliverable-name
+    source: "[[specdojo:stsd-rulebook|ステータス定義 作成ルール]]"
+  - id: tm-kata-business-process-spec
+    term: 業務プロセス仕様
+    englishName: business process specification
+    aliases: [BPS]
+    definition: 業務プロセスの処理内容を定める成果物。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-business-rule]
+    source: "[[specdojo:bps-rulebook|業務プロセス仕様 作成ルール]]"
+  - id: tm-kata-business-rule
+    term: ビジネスルール
+    englishName: business rule
+    aliases: [BR]
+    definition: 業務プロセスから呼び出される判断・制約・計算を、入力から結果が決まる形で定める成果物。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-business-process-spec]
+    source: "[[specdojo:br-rulebook|ビジネスルール 作成ルール]]"
+  - id: tm-kata-business-event
+    term: 業務イベント
+    englishName: business event
+    definition: 業務の上で発生する主要な出来事。
+    notes: タスクや登録項目の状態遷移の記録である event とは区別する。
+    category: tm-kata-writing-concept
+    source: "[[specdojo:bes-rulebook|業務イベント仕様 作成ルール]]"
+  - id: tm-kata-ui-spec
+    term: 画面仕様
+    englishName: UI specification
+    aliases: [UIS]
+    definition: 業務の利用者から見た画面の利用目的・表示項目・操作を定める成果物。
+    category: tm-kata-deliverable-name
+    source: "[[specdojo:uis-rulebook|画面仕様 作成ルール]]"
+  - id: tm-kata-system-functions-index
+    term: システム化機能一覧
+    englishName: system functions index
+    definition: システムで実現する機能の全体構成と一覧を定める成果物。
+    category: tm-kata-deliverable-name
+    source: "[[specdojo:sf-index-rulebook|システム化機能一覧（全体構成）作成ルール]]"
+  - id: tm-kata-non-functional-requirements
+    term: 非機能要件
+    englishName: non-functional requirements
+    definition: 信頼性・可用性・性能など、機能以外にシステムが満たすべき条件と、それを定める成果物。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-requirement]
+    source: "[[specdojo:nfr-index-rulebook|非機能要件インデックス 作成ルール]]"
+  - id: tm-kata-infrastructure-diagram
+    term: インフラ構成図
+    englishName: infrastructure diagram
+    definition: インフラの論理的な境界と、主要な構成要素の間の通信の流れを示す図。
+    category: tm-kata-deliverable-name
+    source: "[[specdojo:ifd-mermaid-rulebook|Mermaidを用いたインフラ構成図 作成ルール]]"
+  - id: tm-kata-system-design
+    term: システム設計
+    englishName: system design
+    definition: システムの設計の関心事ごとに、設計の判断と責務の境界を定める成果物。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-cross-cutting-policy, tm-kata-design]
+    source: "[[specdojo:sysd-rulebook|個別システム設計 作成ルール]]"
+  - id: tm-kata-cross-cutting-policy
+    term: 横断ルール
+    englishName: cross-cutting policy
+    definition: エラーの形式・再試行・ログなど、実装全体に共通して効く設計の決まり。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-system-design]
+    source: "[[specdojo:sysd-cross-cutting-policy-rulebook|システム設計 / 横断ルール 作成ルール]]"
+  - id: tm-kata-technology-stack
+    term: 技術スタック
+    englishName: technology stack
+    definition: システムで採用する技術と、それぞれが担当する責務の組。
+    category: tm-kata-writing-concept
+    source: "[[specdojo:tsd-index-rulebook|技術スタック一覧 作成ルール]]"
+  - id: tm-kata-business-acceptance
+    term: 業務受入条件
+    englishName: business acceptance criteria
+    aliases: [BAC]
+    definition: 業務として受け入れられることを示す条件を、シナリオと期待結果で定める成果物。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-acceptance-criteria, tm-kata-system-acceptance]
+    source: "[[specdojo:bac-rulebook|業務受入条件 作成ルール]]"
+  - id: tm-kata-system-acceptance
+    term: システム受入条件
+    englishName: system acceptance criteria
+    aliases: [SAC]
+    definition: システム全体としての合格の基準を定める成果物。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-acceptance-criteria, tm-kata-business-acceptance]
+    source: "[[specdojo:sac-rulebook|システム受入条件仕様 作成ルール]]"
+  - id: tm-kata-cbt-policy
+    term: テスト方針
+    englishName: testing policy
+    definition: 何を契約として確かめ、どの関門を通れば先へ進めるかを決める成果物。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-cbt-contracts]
+    source: "[[specdojo:cbt-policy-rulebook|テスト方針（Contract-Based Testing）作成ルール]]"
+  - id: tm-kata-cbt-contracts
+    term: 契約一覧
+    englishName: contract list
+    definition: テストで確かめる契約と、それを確かめる場所を一つの表に並べた成果物。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-cbt-policy]
+    source: "[[specdojo:cbt-contracts-rulebook|契約一覧（Contract-Based Testing）作成ルール]]"
+  - id: tm-kata-traceability
+    term: トレーサビリティ
+    englishName: traceability
+    definition: 要求・仕様・テストなどの対応を、後からたどって確かめられること。
+    category: tm-kata-writing-concept
+    source: "[[specdojo:document-metadata-standard|ドキュメントメタ情報標準]]"
+  - id: tm-kata-operations-policy
+    term: 運用方針・設計
+    englishName: operations policy and design
+    definition: 切替後に続く運用のあるべき姿と、品質・責任分界・統制を定める成果物。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-operations-procedure]
+    source: "[[specdojo:opd-index-rulebook|運用方針・設計 全体構成 作成ルール]]"
+  - id: tm-kata-operations-procedure
+    term: 運用手順
+    englishName: operations procedure
+    aliases: [runbook]
+    definition: 運用の作業を、誰が行っても同じ結果になる手順と証跡の決まりとして定める成果物。
+    category: tm-kata-deliverable-name
+    relatedTerms: [tm-kata-operations-policy]
+    source: "[[specdojo:opr-index-rulebook|運用手順 全体構成 作成ルール]]"
+
+  - id: tm-kata-sample-context
+    term: 共通サンプル文脈
+    englishName: shared sample context
+    definition: 型の完成例がそろって題材にする、架空の店舗と登場人物の設定。
+    source: "[[specdojo:sample-authoring-standard|サンプル記述標準]] の「共通サンプル文脈」"
+  - id: tm-kata-sample-shop
+    term: 駄菓子屋きぬや
+    englishName: Kinuya Candy Shop
+    aliases: [きぬや, Kinuya]
+    definition: 完成例の題材となる、地域の子どもに親しまれている架空の駄菓子屋。
+    category: tm-kata-sample-context
+    source: "[[specdojo:sample-authoring-standard|サンプル記述標準]] の「共通サンプル文脈」"
+  - id: tm-kata-sample-system
+    term: 販売管理システム
+    englishName: sales management system
+    definition: 完成例のプロジェクトが構築する、店頭販売・在庫・つけの記録を支えるシステム。
+    category: tm-kata-sample-context
+    relatedTerms: [tm-kata-sample-shop]
+    source: "[[specdojo:prj-overview-sample|プロジェクト概要の完成例]]"
+  - id: tm-kata-sample-shopkeeping
+    term: 店番
+    englishName: shopkeeping
+    aliases: [shopkeeper]
+    definition: 店頭に立って、販売・在庫・つけの対応と記録を行うこと。
+    notes: 店主が主に行い、不在のときは家族が代わる。人を指す場合は shopkeeper とする。
+    category: tm-kata-sample-context
+    source: "[[specdojo:prj-overview-sample|プロジェクト概要の完成例]]"
+  - id: tm-kata-sample-family-user
+    term: 家族利用者代表
+    englishName: family user representative
+    definition: 店番をする家族の立場から、システムの使い方の観点を示し、試行に参加する人。
+    category: tm-kata-sample-context
+    relatedTerms: [tm-kata-sample-shopkeeping]
+    source: "[[specdojo:sample-authoring-standard|サンプル記述標準]] の「共通サンプル文脈」"
+  - id: tm-kata-sample-daily-closing
+    term: 日次締め
+    englishName: daily closing
+    definition: 閉店後に当日の販売・在庫・つけの記録を突き合わせ、差異を確かめて締める業務。
+    category: tm-kata-sample-context
+    source: "[[specdojo:sf-index-sample|システム化機能一覧の完成例]]"

@@ -14,6 +14,7 @@ const commands = new Map([
   ["history-links", "validate-history-links.ts"],
   ["md-content", "validate-md-content.ts"],
   ["glossary-references", "validate-glossary-references.ts"],
+  ["translation-structure", "validate-translation-structure.ts"],
 ]);
 
 const plainCommands = new Map([
@@ -31,6 +32,7 @@ Commands:
   history-links           Reject rename-fragile Markdown links in history files
   md-content              Validate Markdown content against a content schema
   glossary-references     Validate term ID references and uniqueness in glossary files
+  translation-structure   Compare translations with their source documents
   changed <md|fm>         Run markdownlint or frontmatter lint on changed Markdown files only
   mermaid [paths...]      Check Mermaid syntax in Markdown (no browser needed)
   d2 [paths...]           Check D2 syntax in Markdown with the d2 CLI
