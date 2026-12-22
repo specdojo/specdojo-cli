@@ -21,6 +21,7 @@ const COMMON_CONVENTIONS_TEMPLATE = "xp-common-conventions-template.md";
 const COMMON_CONVENTIONS_PLACEHOLDER = "_COMMON_CONVENTIONS_";
 const PLAN_ESSENTIALS_START = "<!-- plan-essentials:start -->";
 const PLAN_ESSENTIALS_END = "<!-- plan-essentials:end -->";
+// i18n-exempt: plan に入る、agent への共通の規約の見出し。
 const DEFAULT_CONVENTIONS_HEADING = "## 共通: 記法・成果物規約";
 const SCHEMA_REF_PLACEHOLDER = "_SCHEMA_REF_";
 
@@ -85,6 +86,7 @@ function extractMarkedBlock(text: string, start: string, end: string): string | 
     .trim();
 }
 
+// i18n-exempt: plan に入る、agent への指示の文。
 function conventionsReferenceSentence(referencePaths: string[]): string {
   const references = referencePaths.map((path) => `\`${path}\``).join("、");
   return (

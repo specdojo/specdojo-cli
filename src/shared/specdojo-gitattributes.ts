@@ -1,11 +1,11 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { sharedTranslator } from "./messages/index.js";
+import type { OutputLocale } from "./output-locale.js";
 
 // Windows の checkout（`core.autocrlf=true` が Git for Windows の既定）で CRLF になると、
 // 中身のハッシュ・Markdown の検査・shell の段がずれる。作業ツリーの改行を LF にそろえ、
 // cmd.exe と PowerShell が読むスクリプトだけ CRLF にする。
-
-export const GITATTRIBUTES_HEADER = "# 改行をそろえる（specdojo init / config init が追記）";
 
 export const DEFAULT_GITATTRIBUTES_LINES = [
   "* text=auto eol=lf",
@@ -33,7 +33,10 @@ function patternOf(line: string): string | undefined {
  * Append the missing default lines. A pattern that already has a rule keeps the user's rule,
  * so an existing `* text=auto` (or `* -text`) is never overridden. The file's line ending is kept.
  */
-export function mergeGitattributes(existing: string): {
+export function mergeGitattributes(
+  existing: string,
+  locale?: OutputLocale,
+): {
   content: string;
   added: string[];
   skipped: string[];
@@ -52,19 +55,19 @@ export function mergeGitattributes(existing: string): {
   let content = existing;
   if (content.length > 0 && !content.endsWith("\n")) content += eol;
   if (content.length > 0) content += eol;
-  content += [GITATTRIBUTES_HEADER, ...added].join(eol) + eol;
+  content += [`# ${sharedTranslator(locale)("gitattributes.header")}`, ...added].join(eol) + eol;
   return { content, added, skipped };
 }
 
 /** Read `<repoRoot>/.gitattributes`, append the missing lines and write it back unless dryRun. */
 export function ensureGitattributes(
   repoRoot: string,
-  options: { dryRun: boolean },
+  options: { dryRun: boolean; locale?: OutputLocale },
 ): EnsureGitattributesResult {
   const gitattributesPath = join(repoRoot, ".gitattributes");
   const created = !existsSync(gitattributesPath);
   const existing = created ? "" : readFileSync(gitattributesPath, "utf8");
-  const merged = mergeGitattributes(existing);
+  const merged = mergeGitattributes(existing, options.locale);
   const written = !options.dryRun && merged.added.length > 0;
   if (written) writeFileSync(gitattributesPath, merged.content, "utf8");
   return { ...merged, gitattributesPath, created, written };

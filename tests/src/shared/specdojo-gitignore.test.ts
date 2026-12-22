@@ -5,13 +5,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   DEFAULT_GITIGNORE_PATTERNS,
-  GITIGNORE_HEADER,
   gitignorePatternsForLayouts,
   mergeGitignore,
   NODE_MODULES_PATTERN,
 } from "../../../src/shared/specdojo-gitignore.js";
 import { projectGitignoreLayout } from "../../../src/shared/specdojo-config.js";
 import { gitEnvironment } from "../../../src/shared/git-environment.js";
+
+const GITIGNORE_HEADER = "# 依存と specdojo の生成物（specdojo config init が追記）";
 
 describe("gitignorePatternsForLayouts", () => {
   it("returns only the defaults when the project lives under docs/", () => {

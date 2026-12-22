@@ -5,9 +5,10 @@ import path from "node:path";
 import {
   ensureGitattributes,
   formatGitattributesReport,
-  GITATTRIBUTES_HEADER,
   mergeGitattributes,
 } from "../../../src/shared/specdojo-gitattributes.js";
+
+const GITATTRIBUTES_HEADER = "# 改行をそろえる（specdojo init / config init が追記）";
 
 describe("mergeGitattributes", () => {
   it("creates the LF default with CRLF exceptions for Windows scripts", () => {

@@ -9,10 +9,9 @@ import {
   registerConfigCommands,
   SPECDOJO_CONFIG_REFERENCE_URL,
 } from "../../../src/shared/specdojo-config.js";
-import {
-  DEFAULT_GITIGNORE_PATTERNS,
-  GITIGNORE_HEADER,
-} from "../../../src/shared/specdojo-gitignore.js";
+import { DEFAULT_GITIGNORE_PATTERNS } from "../../../src/shared/specdojo-gitignore.js";
+
+const GITIGNORE_HEADER = "# 依存と specdojo の生成物（specdojo config init が追記）";
 
 // Each finally returns here before removing its directory: Windows cannot remove the current directory.
 const originalCwd = process.cwd();

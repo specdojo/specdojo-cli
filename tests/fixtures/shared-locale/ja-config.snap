@@ -1,0 +1,69 @@
+Written: .markdownlint.yaml
+Already exists: <root>/.specdojo/specdojo.config.json
+Created: <root>/.gitignore
+  Added: node_modules/
+  Added: .specdojo/doc-index.json
+  Added: .specdojo/specdojo.local.config.json
+  Added: docs/**/generated/*
+  Added: !docs/**/generated/.gitkeep
+  Added: docs/**/execution/exec/.locks/
+  Added: docs/**/execution/watch/
+  Added: docs/**/execution/runs/job/
+  Added: docs/**/execution/routines/failures/
+  Added: docs/**/execution/runs/**/post-integration.log
+  Added: docs/**/execution/reports/watch-scan/
+  Added: docs/**/execution/reports/night-orchestrator/
+  Added: docs/**/execution/reports/trace-stale/
+  Added: /.vitepress/dist/
+  Added: /.vitepress/cache/
+  Added: /.vitepress/mermaid/
+  Added: /.vitepress/d2/
+  Added: /.vitepress/kata-staging/
+If node_modules/ or specdojo outputs are already tracked by git, untrack them once and commit:
+  git ls-files -ci --exclude-standard -z | xargs -0 -r git rm -r --cached --quiet
+Created: <root>/.gitattributes
+  Added: * text=auto eol=lf
+  Added: *.cmd text eol=crlf
+  Added: *.bat text eol=crlf
+  Added: *.ps1 text eol=crlf
+Written: <root>/docs/pm-review-viewpoints.yaml
+
+# 依存と specdojo の生成物（specdojo config init が追記）
+node_modules/
+.specdojo/doc-index.json
+.specdojo/specdojo.local.config.json
+docs/**/generated/*
+!docs/**/generated/.gitkeep
+docs/**/execution/exec/.locks/
+docs/**/execution/watch/
+docs/**/execution/runs/job/
+docs/**/execution/routines/failures/
+docs/**/execution/runs/**/post-integration.log
+docs/**/execution/reports/watch-scan/
+docs/**/execution/reports/night-orchestrator/
+docs/**/execution/reports/trace-stale/
+/.vitepress/dist/
+/.vitepress/cache/
+/.vitepress/mermaid/
+/.vitepress/d2/
+/.vitepress/kata-staging/
+
+# 改行をそろえる（specdojo init / config init が追記）
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+id: prj-0001:pm-review-viewpoints
+type: project
+status: draft
+title: レビュー観点一覧
+rulebook: none
+version: 1
+project_id: prj-0001
+extends: specdojo:pm-review-viewpoints
+viewpoints: []
+role_viewpoint_sets: []
+disabled:
+  viewpoints: []
+  role_viewpoint_sets: []

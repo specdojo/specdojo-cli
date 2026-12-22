@@ -913,11 +913,11 @@ export async function runInit(
   const gitignore = ensureGitignore(
     repoRoot,
     gitignorePatternsForLayouts(Object.values(config.projects).map(projectGitignoreLayout)),
-    { dryRun },
+    { dryRun, locale },
   );
   process.stdout.write(formatGitignoreReport(gitignore, dryRun));
   process.stdout.write(
-    formatGitattributesReport(ensureGitattributes(repoRoot, { dryRun }), dryRun),
+    formatGitattributesReport(ensureGitattributes(repoRoot, { dryRun, locale }), dryRun),
   );
   if (!answers.orchestratorOnly) {
     writeNewFile(

@@ -962,7 +962,11 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
     if (legacyRegisterSync !== undefined) {
       throw new Error(
         `Invalid .specdojo/specdojo.config.json: ` +
-          removedRegisterSyncMessage(`projects.${projectId}`, legacyRegisterSync),
+          removedRegisterSyncMessage(
+            `projects.${projectId}`,
+            legacyRegisterSync,
+            parsed.output_locale,
+          ),
       );
     }
     if (project?.timeline_path !== undefined)

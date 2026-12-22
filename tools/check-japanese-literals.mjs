@@ -8,36 +8,8 @@ import ts from "typescript";
 const MODULE_PATH = fileURLToPath(import.meta.url);
 const DEFAULT_REPOSITORY_ROOT = path.resolve(path.dirname(MODULE_PATH), "..");
 
-// 文の表へ移し終えたパス（フォルダかファイル）。移し終えるたびに 1 行足す。
-export const MIGRATED_PATHS = [
-  "src/agent",
-  "src/build",
-  "src/catalog",
-  "src/coordinator",
-  "src/dashboard",
-  "src/deliverable",
-  "src/devcontainer",
-  "src/docs",
-  "src/doctor",
-  "src/exec",
-  "src/git",
-  "src/grade",
-  "src/init",
-  "src/job",
-  "src/kata",
-  "src/notice",
-  "src/orchestrator",
-  "src/project",
-  "src/register",
-  "src/review",
-  "src/routine",
-  "src/schedule",
-  "src/specdojo.ts",
-  "src/test-docs",
-  "src/trace",
-  "src/update",
-  "src/watch",
-];
+// 文の表へ移し終えたパス（フォルダかファイル）。src/ 全体を移し終えたため、新しいフォルダも対象になる。
+export const MIGRATED_PATHS = ["src"];
 
 // 対象から外すパスと理由。agent への指示の文は英語化の対象外（PJR-BRCG）で、
 // ファイルやフォルダがまるごと指示の文ならここへ書く。一部だけなら、その文か、それを含む宣言の

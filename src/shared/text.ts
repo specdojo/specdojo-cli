@@ -145,6 +145,7 @@ const MARKDOWN_URL_PROTECTED_SPAN =
 
 // 全角の閉じ括弧・句読点と半角の閉じ括弧は URL の直後に続く本文として扱う。
 // ASCII の句読点は query に使えるため一度 URL 候補へ含め、末尾にあるものだけ戻す。
+// i18n-exempt: 文章の中の URL の終わりを見分ける記号。読み取りだけに使い、出力しない。
 export const BARE_HTTP_URL = /https?:\/\/[^\s<>"'`）］｝〉》」』】〕〗〙〛。、，！？；：…)\]}]+/g;
 const TRAILING_ASCII_URL_PUNCTUATION = /[.,;:!?]+$/;
 

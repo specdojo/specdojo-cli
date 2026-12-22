@@ -32,6 +32,20 @@ describe("Japanese literals in src", () => {
     expect(returned).toEqual([]);
   });
 
+  it("covers every file in src, including folders added later", () => {
+    const repositoryRoot = repositoryWith({
+      "src/specdojo.ts": 'export const a = "直下の文";\n',
+      "src/added-later/view.ts": 'export const b = "新しいフォルダの文";\n',
+    });
+
+    const returned = findReturnedLiterals(collectJapaneseLiterals({ repositoryRoot }));
+
+    expect(returned.map(({ filePath }) => filePath)).toEqual([
+      "src/added-later/view.ts",
+      "src/specdojo.ts",
+    ]);
+  });
+
   it("finds strings, templates, regular expressions, and full-width punctuation", () => {
     const source = [
       'const heading = "件数";',

@@ -52,12 +52,14 @@ const TRANSIENT_GIT_RETRY_DELAYS_MS = [2000, 5000, 10000] as const;
 
 // 英語の `Unable to create '<path>/index.lock': File exists.` に加え、翻訳された git の
 // メッセージ（日本語など）でも引用符で囲まれた index.lock のパスが出るため、それも拾う。
+// i18n-exempt: git のメッセージの引用符。読み取りだけに使い、出力しない。
 const INDEX_LOCK_QUOTED_PATH = /['"‘’“「]([^'"‘’“”「」\r\n]*index\.lock)['"’”」]/u;
 
 export function gitIndexLockPath(stderr: string): string | undefined {
   return INDEX_LOCK_QUOTED_PATH.exec(stderr)?.[1];
 }
 
+// i18n-exempt: 日本語の git が返すメッセージの読み取り。出力しない。
 export function isGitIndexLockContention(stderr: string): boolean {
   return (
     /Unable to create '[^']*index\.lock'/.test(stderr) ||
