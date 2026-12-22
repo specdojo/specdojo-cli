@@ -12,6 +12,8 @@ import {
   type MarkdownDocument,
 } from "./core.js";
 import { resolveRecordPath } from "./record-root.js";
+import { gradeDocumentId } from "./result.js";
+import { isRecordOfOtherDocument } from "./superseded-records.js";
 import {
   relativePathFromRoot,
   repoRelativePath,
@@ -75,6 +77,7 @@ function parseGradePipelineState(value: unknown, path: string): GradePipelineSta
     project_id: text("project_id"),
     target,
     document: text("document"),
+    ...(value.document_id !== undefined ? { document_id: text("document_id") } : {}),
     content_hash: text("content_hash"),
     stage_completed: integer("stage_completed", 0),
     stage_failed: stageFailed as number | null,
@@ -189,6 +192,61 @@ export function listExhaustedGradePipelineStates(opts: {
     .sort((left, right) => left.document.localeCompare(right.document));
 }
 
+function documentIdOf(content: string, path: string): string | undefined {
+  try {
+    return gradeDocumentId(content, path);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * States of the same document left under the path it had before it moved. States without
+ * `document_id` predate PJR-93C8 and match only while the content is unchanged.
+ */
+export function supersededGradePipelineStatePaths(opts: {
+  project?: string;
+  path: string;
+  directory?: string;
+}): string[] {
+  const absolute = resolveSafeMarkdownPath(opts.path, specdojoRootDir(), opts.project);
+  const relativeDocument = repoRelativePath(absolute);
+  const content = readFileSync(absolute, "utf8");
+  const id = documentIdOf(content, relativeDocument);
+  if (id === undefined) return [];
+  const contentHash = pipelineContentHash(parseGradeDocument(content, relativeDocument));
+  const current = gradePipelineStatePath(
+    relativeDocument,
+    opts.project,
+    specdojoRootDir(),
+    opts.directory,
+  );
+  const projectId = resolveProject(opts.project).id;
+  return listFilesRecursive(dirname(current)).filter((path) => {
+    if (path === current || !path.endsWith(".json")) return false;
+    let state: GradePipelineState;
+    try {
+      state = parseGradePipelineState(JSON.parse(readFileSync(path, "utf8")), path);
+    } catch {
+      // The broken state of another document must not stop this grade.
+      return false;
+    }
+    if (state.project_id !== projectId) return false;
+    const isSameDocument =
+      state.document_id === undefined
+        ? state.content_hash === contentHash
+        : state.document_id === id;
+    return (
+      isSameDocument &&
+      !isRecordOfOtherDocument(state.document, {
+        id,
+        absolutePath: absolute,
+        project: opts.project,
+      })
+    );
+  });
+}
+
 export function recordGradePipelineStage(opts: {
   target: GradeTarget;
   project?: string;
@@ -209,8 +267,12 @@ export function recordGradePipelineStage(opts: {
     specdojoRootDir(),
     opts.directory,
   );
+  const removeStates = () => {
+    for (const path of [statePath, ...supersededGradePipelineStatePaths(opts)])
+      if (existsSync(path)) unlinkSync(path);
+  };
   if (opts.status === "complete") {
-    if (existsSync(statePath)) unlinkSync(statePath);
+    removeStates();
     return undefined;
   }
   if (
@@ -223,7 +285,9 @@ export function recordGradePipelineStage(opts: {
   ) {
     throw new Error("grade pipeline stage, total, and failure limit are invalid");
   }
-  const document = parseGradeDocument(readFileSync(absolute, "utf8"), relativeDocument);
+  const content = readFileSync(absolute, "utf8");
+  const document = parseGradeDocument(content, relativeDocument);
+  const documentId = documentIdOf(content, relativeDocument);
   const previous = readGradePipelineState({
     directory: opts.directory,
     target: opts.target,
@@ -239,7 +303,7 @@ export function recordGradePipelineStage(opts: {
   const stageCompleted =
     opts.status === "passed" ? opts.stage : Math.min(previousCompleted, opts.stage - 1);
   if (stageCompleted >= opts.stageTotal) {
-    if (existsSync(statePath)) unlinkSync(statePath);
+    removeStates();
     return undefined;
   }
   const state: GradePipelineState = {
@@ -247,6 +311,7 @@ export function recordGradePipelineStage(opts: {
     project_id: resolveProject(opts.project).id,
     target: opts.target,
     document: relativeDocument,
+    ...(documentId !== undefined ? { document_id: documentId } : {}),
     content_hash: pipelineContentHash(document),
     stage_completed: stageCompleted,
     stage_failed: opts.status === "failed" ? opts.stage : null,

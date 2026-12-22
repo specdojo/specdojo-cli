@@ -647,6 +647,8 @@ export type DetectorView = {
   state: ScreenState;
   keys: number;
   submits: number;
+  /** 入力欄に、打って送っていない文字がある。 */
+  drafting?: boolean;
 };
 
 /** 3 つの条件をまとめて見分ける。出力と入力を流し込み、`check` で今が待ち受けかを返す。 */
@@ -684,6 +686,7 @@ export class IdleDetector {
       state: classifyScreen(this.pattern, screen),
       keys: this.input.keyCount(),
       submits: this.input.submitCount(),
+      drafting: this.input.typedCount() > 0,
     };
   }
 

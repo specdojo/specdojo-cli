@@ -4,6 +4,12 @@
 // specdojo:coordinator-orchestrator-guide の「利用上限のリセットの後の再開」。
 import { normalizeAgentLimit } from "../exec/limit.js";
 import type { DetectorView } from "./attach-idle.js";
+import {
+  LimitLog,
+  type LimitEnd,
+  type LimitHoldReason,
+  type LimitRecord,
+} from "./attach-limit-record.js";
 import { NOTICE_MARKER } from "./attach-notify.js";
 import type { OrchestratorProvider } from "./launch.js";
 
@@ -19,6 +25,8 @@ export type LimitNotice = {
   key: string;
   /** 利用者が標準の自動継続を取り消した表示がある。 */
   cancelled: boolean;
+  /** 標準の自動継続が待っている表示がある。記録の理由だけに使う。 */
+  waiting: boolean;
 };
 
 /**
@@ -37,6 +45,9 @@ const CLAUDE_NOTICE = /^\s*⎿\s+You['’]ve hit your (?:[\w-]+ ){0,3}limit\b(.*
 /** 標準の自動継続が待っている間の、入力欄の下の行。 */
 const CLAUDE_WAITING = /^\s*Usage limit reached\s+·\s+limit resets\b.*$/;
 
+/** 標準の自動継続が、リセットの後に続けると示す行。 */
+const CLAUDE_CONTINUING = /^\s*(?:⎿\s+)?Continuing (?:automatically|shortly)\b/;
+
 const CLAUDE_CANCELLED = /^\s*(?:⎿\s+)?Automatic continue cancelled\b/;
 
 /** 上限の表示と入力欄の間にあってよい行（案内のコマンド・自動継続の表示・かかった時間）。 */
@@ -50,10 +61,44 @@ const MAX_AFTER_NOTICE = 4;
 /** ツールの呼び出しの見出し（`● Bash(cat log.txt)`）。次の `⎿` の行はツールの出力で、上限ではない。 */
 const CLAUDE_TOOL_CALL = /^\s*[●⏺]\s+[\w.:-]+(?: [\w.:-]+)*\(/;
 
-function noticeOf(line: string, rest: string, cancelled: boolean): LimitNotice {
+function noticeOf(
+  line: string,
+  rest: string,
+  cancelled: boolean,
+  continuing: boolean,
+): LimitNotice {
   const when = /\bresets?\s+(.+)$/i.exec(rest)?.[1];
   const key = when?.replace(/\s*[(·].*$/, "").trim();
-  return { line: line.trim(), key: key || line.trim(), cancelled };
+  return {
+    line: line.trim(),
+    key: key || line.trim(),
+    cancelled,
+    waiting: continuing && !cancelled,
+  };
+}
+
+/** 入力欄の `❯` の行の位置。入力欄が無ければ undefined。 */
+function promptIndex(lines: string[]): number | undefined {
+  let prompt = lines.length - 2;
+  while (
+    prompt > 0 &&
+    !(
+      PROMPT_LINE.test(lines[prompt]!) &&
+      RULE_TOP.test(lines[prompt - 1]!) &&
+      RULE_BOTTOM.test(lines[prompt + 1]!)
+    )
+  ) {
+    prompt -= 1;
+  }
+  return prompt > 0 ? prompt : undefined;
+}
+
+/** 記録に残す画面の行。入力欄の中身は、呼び戻した下書きが映ることがあるため除く。 */
+function recordableLines(screen: string): string[] {
+  const lines = screen.split("\n");
+  const prompt = promptIndex(lines);
+  if (prompt !== undefined) lines[prompt] = "❯";
+  return lines;
 }
 
 /**
@@ -66,21 +111,13 @@ function noticeOf(line: string, rest: string, cancelled: boolean): LimitNotice {
  */
 export const readClaudeLimitScreen: LimitScreenReader = (screen) => {
   const lines = screen.split("\n");
-  let prompt = lines.length - 2;
-  while (
-    prompt > 0 &&
-    !(
-      PROMPT_LINE.test(lines[prompt]!) &&
-      RULE_TOP.test(lines[prompt - 1]!) &&
-      RULE_BOTTOM.test(lines[prompt + 1]!)
-    )
-  ) {
-    prompt -= 1;
-  }
-  if (prompt <= 0) return undefined;
+  const prompt = promptIndex(lines);
+  if (prompt === undefined) return undefined;
 
   const below = lines.slice(prompt + 2);
+  const waiting = below.find((line) => CLAUDE_WAITING.test(line));
   let cancelled = below.some((line) => CLAUDE_CANCELLED.test(line));
+  let continuing = waiting !== undefined || below.some((line) => CLAUDE_CONTINUING.test(line));
   for (
     let skipped = 0, i = prompt - 2;
     i > 0 && skipped <= MAX_AFTER_NOTICE;
@@ -90,13 +127,13 @@ export const readClaudeLimitScreen: LimitScreenReader = (screen) => {
     const notice = CLAUDE_NOTICE.exec(line);
     if (notice) {
       if (CLAUDE_TOOL_CALL.test(lines[i - 1]!)) break;
-      return noticeOf(line, notice[1]!, cancelled);
+      return noticeOf(line, notice[1]!, cancelled, continuing);
     }
     if (!CLAUDE_AFTER_NOTICE.some((re) => re.test(line))) break;
     cancelled ||= CLAUDE_CANCELLED.test(line);
+    continuing ||= CLAUDE_CONTINUING.test(line);
   }
-  const waiting = below.find((line) => CLAUDE_WAITING.test(line));
-  return waiting ? noticeOf(waiting, waiting, cancelled) : null;
+  return waiting ? noticeOf(waiting, waiting, cancelled, continuing) : null;
 };
 
 /**
@@ -131,6 +168,9 @@ const WAKE_GAP_MS = 30_000;
  */
 const STALE_NOTICE_MS = 12 * 3_600_000;
 
+/** 標準の自動継続が待たない長さ。記録の理由を分けるだけで、合図の時期には使わない。 */
+const LONG_RESET_MS = 24 * 3_600_000;
+
 type ActiveLimit = { key: string; resetAt: number | undefined };
 
 /** 上限の状態と、合図を入れる時期を持つ。`observe` を短い間隔で呼ぶ。時刻はすべて引数で受ける。 */
@@ -152,6 +192,7 @@ export class LimitResumer {
   private submits = 0;
   private lastObservedAt: number | undefined;
   private wokeAt = 0;
+  private readonly log = new LimitLog();
 
   constructor(
     private readonly read: LimitScreenReader,
@@ -177,24 +218,29 @@ export class LimitResumer {
       this.resumedAt = undefined;
       this.notice = undefined;
       this.inherited = undefined;
-      this.release();
+      this.release("running", now);
       this.markSent();
       return;
     }
     this.notice = this.read(view.screen);
-    if (this.notice === undefined) return;
+    if (!this.notice && !view.drafting) this.log.unreadable(recordableLines(view.screen), now);
+    if (this.notice === undefined) {
+      this.recordHold(now);
+      return;
+    }
     this.absent = this.notice === null ? this.absent + 1 : 0;
     if (this.notice === null) this.inherited = undefined;
-    else if (!this.active) this.inherited = this.notice.key;
+    else if (!this.active) this.inherit(this.notice, now);
     else if (this.notice.key !== this.inherited) this.detect(this.notice, now);
     if (!this.limit) return;
     if (this.notice?.cancelled) this.cancelled = true;
+    this.recordHold(now);
 
     const gone = this.absent >= 2;
     if (this.limit.resetAt === undefined) {
-      if (gone || typed) this.release();
+      if (gone || typed) this.release(gone ? "notice-gone" : "user-input", now);
     } else if (this.afterReset(now) && (gone || (this.notice && !this.mayResume()))) {
-      this.release();
+      this.release(gone ? "notice-gone" : "not-resumable", now);
     }
   }
 
@@ -213,8 +259,19 @@ export class LimitResumer {
   markResumed(now: number): void {
     this.resumes += 1;
     this.resumedAt = now;
-    this.release();
+    this.release("resumed", now);
     this.active = true;
+  }
+
+  /** `due` の合図を、画面が待ち受けでないため入れなかったら呼ぶ。記録だけに使う。 */
+  markBlocked(reason: LimitHoldReason, now: number): void {
+    // 標準の自動継続の表示は `esc to cancel` を含むため、画面の見分けでは `confirm` になる。
+    this.log.held(this.notice?.waiting && reason === "confirm" ? "auto-continue" : reason, now);
+  }
+
+  /** 状態のファイルに書く記録。 */
+  record(): LimitRecord {
+    return this.log.snapshot();
   }
 
   /** 利用者かラッパーが依頼を送ったら呼ぶ。時刻の読めない同じ表示も、次は新しい上限として扱う。 */
@@ -239,20 +296,49 @@ export class LimitResumer {
       const { resetAt } = previous;
       if (resetAt === undefined || (now >= resetAt && now < resetAt + STALE_NOTICE_MS)) return;
     }
-    const signal = normalizeAgentLimit({
+    this.limit = { key: notice.key, resetAt: this.resetTime(notice, now) };
+    this.log.detected(notice.line, this.limit.resetAt, now);
+    this.cancelled = false;
+  }
+
+  private inherit(notice: LimitNotice, now: number): void {
+    if (this.inherited !== notice.key) {
+      this.log.detected(notice.line, this.resetTime(notice, now), now);
+    }
+    this.inherited = notice.key;
+    this.log.held("old-notice", now);
+  }
+
+  private resetTime(notice: LimitNotice, now: number): number | undefined {
+    const { resume_at: resumeAt } = normalizeAgentLimit({
       provider: "claude",
       output: notice.line,
       observedAt: new Date(now),
     });
-    this.limit = {
-      key: notice.key,
-      resetAt: signal.resume_at === undefined ? undefined : Date.parse(signal.resume_at),
-    };
-    this.cancelled = false;
+    return resumeAt === undefined ? undefined : Date.parse(resumeAt);
   }
 
-  private release(): void {
-    if (this.limit) this.previous = this.limit;
+  /** 上限の間に、合図を入れない理由を記録する。入れる時期なら、理由は `markBlocked` で受ける。 */
+  private recordHold(now: number): void {
+    if (!this.limit) return;
+    const { resetAt } = this.limit;
+    let reason: LimitHoldReason | undefined;
+    if (resetAt === undefined) reason = "reset-unreadable";
+    else if (this.cancelled) reason = "cancelled";
+    else if (!this.options.resume) reason = "disabled";
+    else if (this.resumes >= this.options.maxResumes) reason = "max-resumes";
+    else if (!this.afterReset(now)) {
+      if (this.notice?.waiting) reason = "auto-continue";
+      else reason = resetAt - now > LONG_RESET_MS ? "reset-beyond-24h" : "before-reset";
+    } else if (this.notice === undefined) reason = "prompt-hidden";
+    if (reason) this.log.held(reason, now);
+  }
+
+  private release(by: LimitEnd, now: number): void {
+    if (this.limit) {
+      this.previous = this.limit;
+      this.log.ended(by, now);
+    }
     this.limit = undefined;
     this.cancelled = false;
   }

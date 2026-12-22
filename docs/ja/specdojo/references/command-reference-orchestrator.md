@@ -91,8 +91,10 @@ Claude Code には、リセットの後に自分で続ける標準の自動継�
 | `waiting`                  | 注入を待っているもの（`kind`: `notice`・`update`・`resume`）、待ち始めた時刻（`since`）、今の理由（`reason`）とその始まり（`reason_since`）。待っていなければ `null` |
 | `waiting.screen`           | 理由が `output`・`busy`・`confirm`・`unknown` のときの、見分けに使った画面の末尾の行。ほかの理由では `null`                                                          |
 | `last_injected_at`         | 最後に注入した時刻                                                                                                                                                   |
+| `usage_limit`              | `claude` で最後に見つけた利用上限の記録。解けた後も次の上限まで残す。まだ無ければ `null`                                                                             |
+| `unread_limit_screens`     | `claude` で、上限らしい文言があるのに上限と読めなかった画面。新しい 10 件まで                                                                                        |
 
-`reason` は次のどれかです。
+`waiting.reason` は次のどれかです。
 
 | `reason`        | 意味                                                                                        |
 | --------------- | ------------------------------------------------------------------------------------------- |
@@ -103,6 +105,32 @@ Claude Code には、リセットの後に自分で続ける標準の自動継�
 | `confirm`       | 画面が承認の確認の型に当たる                                                                |
 | `unknown`       | 画面が待ち受けの型に当たらない。`waiting.screen` と型を比べ、型が版に合っているかを確かめる |
 | `limit`         | 利用上限の間で、通知を止めている                                                            |
+
+再開の合図が入らなかったときは、attach を終える前に `usage_limit` と `unread_limit_screens` を読みます。
+
+| 項目                                                   | 中身                                                                                                                                                                                                                                                      |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `usage_limit.line`・`detected_at`                      | 上限の表示の行と、見つけた時刻                                                                                                                                                                                                                            |
+| `usage_limit.reset_at`                                 | 読み取ったリセットの時刻。読めなければ `null`                                                                                                                                                                                                             |
+| `usage_limit.not_resumed`                              | 合図を入れなかった理由（`reason`）と、そう判断した最初と最後の時刻（`first_at`・`last_at`）。理由ごとに 1 件で、最後が最新                                                                                                                                |
+| `usage_limit.resumed_at`                               | 合図を入れた時刻。入れていなければ `null`                                                                                                                                                                                                                 |
+| `usage_limit.ended_at`・`ended_by`                     | 上限を数え終えた時刻ときっかけ。`resumed`（合図を入れた）・`running`（合図なしで動き出した）・`notice-gone`（表示が消えた）・`user-input`（時刻を読めないまま利用者が入力した）・`not-resumable`（リセットの後も `cancelled`・`disabled`・`max-resumes`） |
+| `unread_limit_screens[].screen`                        | 画面の末尾の行（12 行、1 行 160 文字まで）。入力欄の中身は除き、書きかけの入力がある間は残さない。会話の本文に上限の話が出ただけの画面も含む                                                                                                              |
+| `unread_limit_screens[].first_seen_at`・`last_seen_at` | 同じ文言を最初と最後に見た時刻                                                                                                                                                                                                                            |
+
+`usage_limit.not_resumed` の `reason` は次のどれかです。リセットから 2 分たった後に画面が待ち受けでなかったときは、`waiting.reason` と同じ `typing` から `unknown` までの値も入ります。
+
+| `reason`           | 意味                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------ |
+| `before-reset`     | リセットの時刻と 2 分の余裕を待っている                                                          |
+| `reset-beyond-24h` | リセットが 24 時間より先で、それを待っている                                                     |
+| `reset-unreadable` | リセットの時刻を読み取れない                                                                     |
+| `auto-continue`    | 標準の自動継続が待っている                                                                       |
+| `cancelled`        | 利用者が標準の自動継続を取り消した                                                               |
+| `disabled`         | `--no-resume-after-limit` が付いている                                                           |
+| `max-resumes`      | 利用者の入力がないまま、合図を 3 回入れた                                                        |
+| `prompt-hidden`    | リセットの後、選択の画面などで入力欄が見えない                                                   |
+| `old-notice`       | `--resume` した会話に残る古い表示とみなし、上限として数えていない（`ended_at` は `null` のまま） |
 
 待ち受けの見分け方は、入力中でない・出力が静か・画面が待ち受けの 3 つで、画面の型があるのは `claude`・`codex`・`opencode` です。型の無いプロバイダー（`antigravity`・`copilot`）は PTY で包んで起動しますが注入せず、起動のときに stderr へ 1 行出します。`node-pty` を読めないときと、標準入出力が端末でないときは、stderr に理由（`node-pty` を読めないときは直し方も）を出して `orchestrator launch` と同じ起動に切り替えます。端末の大きさ（`SIGWINCH`）・`SIGTERM`・`SIGHUP`・終了コードの扱いは `orchestrator launch` と同じです。監視が失敗しても TUI は止めず、stderr に 1 行出して通知だけを止めます。設計は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーター設計ガイド]] の「register の変化の通知」を参照してください。
 

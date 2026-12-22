@@ -593,6 +593,8 @@ review executor は、個票の完了条件、edit plan/result、executor eviden
 | すべて       | `incomplete`、review 失敗、未対応の verdict                 | `waiting`                            |
 | すべて       | 完了の verdict だが、個票の「作業内容」の表が実績に合わない | `waiting`                            |
 
+post-review をやり直すと、前の未完了の post-review の `result.md` は `superseded` になり、未 commit の記録とともに、やり直した post-review の記帳の commit に入ります。
+
 「作業内容」の表の検査は、完了の verdict のほかの行より優先します。`_TODO_` が残る行、または状態が `done` でなく理由が「メモ」にない行があると、実績に合わないと判定します。
 
 SpecDojo package 自身の `src/`・`tools/`・`package.json`・lock file を変更した項目は、統合済みでも実行中の親プロセスが新しい runner コードを読み直せません。この場合、verdict が完了でも自動 close せず `review` に残します。新しいプロセスで実際の `exec run` を smoke test し、人が close してください。
@@ -721,6 +723,8 @@ specdojo exec run --project <project-id> --register <PJR-ID> --worktree --resume
 再開可能な run が残っている項目を `--resume` なしで再実行しようとした場合は、worktree を破棄する手前で中断します（未統合の成果を失わないための保護）。破棄したうえで最初からやり直す場合は `--force-restart` を明示します。
 
 `--force-restart` は、統合先で必須記録が欠けている同じ項目の旧 run を、worktree の破棄前に `exec(register <PJR-ID>): discard incomplete run records` の commit で外します。wait commit に plan・result・pipeline-state だけが入っていた場合も、再作成後の `exec validate --records-only` を妨げません。揃っている過去 run は保持し、外した記録の以前の版は Git 履歴に残ります。対象記録に統合先の未 commit 変更がある場合や、削除の commit が失敗した場合は、worktree を破棄せずに停止します。worktree にだけある evidence・ログなど、破棄する実行記録のパスは破棄前に警告へ列挙します。必要な調査・退避は先に行ってください。
+
+親が途中で止まり、一度も commit されていない旧 run は、作り直した run の checkpoint で `plan.md`・`result.md`（`superseded`）・`pipeline-state.json` をそろえて commit します。止まった段は `failed` として記録します。旧 run の `plan.md` が手元にも無い場合は、欠けている記録を警告に出し、その run の記録を commit に含めずに続行します。
 
 ```bash
 # executor の成果ごと破棄して、plan 生成からやり直す

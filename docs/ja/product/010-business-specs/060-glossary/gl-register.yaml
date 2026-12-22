@@ -10,7 +10,7 @@ terms:
     term: 登録項目
     englishName: register item
     aliases: [登録簿項目]
-    definition: 登録簿で作業・課題・懸念・問い・判断・記録を個別に追跡する管理単位。
+    definition: 登録簿で作業・課題・懸念・問い・判断・記録・引き継ぎを個別に追跡する管理単位。
     notes: 登録簿・起票・記帳の基本定義は [[gl-common|用語集（共通）]] を正本とする。Schedule の計画済みタスクを重複登録しない。
     relatedTerms: [tm-register-ticket, tm-register-item-type, tm-register-item-status]
     source: "[[bdd-register-entry|業務データ辞書（登録項目個票）]]"
@@ -100,16 +100,25 @@ terms:
     term: note
     englishName: note
     aliases: [記録, 共有記録, 備忘]
-    definition: 共有・備忘のために、起票済みのまま内容を継続更新する登録項目の分類。
-    notes: 審査・終了承認の対象とせず、対応・回答・判断が必要なら目的に合う別項目を起票する。
+    definition: 共有・備忘のために、使い終わるまで起票済みのまま内容を継続更新する登録項目の分類。
+    notes: 使い終わったら、移した先または古くなった理由を結論に書いて完了にする。却下・延期は使わない。対応・回答・判断が必要なら目的に合う別項目を起票する。
     category: tm-register-item-type
-    relatedTerms: [tm-register-open, tm-register-update]
-    source: "[[prj-0001:pjr-s5ya-register-item-type-lifecycle|分類別ライフサイクルの決定]]、`src/register/update.ts`"
+    relatedTerms: [tm-register-open, tm-register-update, tm-register-close, tm-register-conclusion]
+    source: "[[prj-0001:pjr-ca6g-note-closable|note を完了にできるようにする決定]]、`src/register/transition-commands.ts`、`src/register/update.ts`"
+  - id: tm-register-handoff
+    term: handoff
+    englishName: handoff
+    aliases: [引き継ぎ]
+    definition: セッションや LLM を切り替えるとき、進行中の作業と有効な承認の範囲を次の受け手へ渡す登録項目の分類。
+    notes: "処理状態は起票済み（受け取り待ち）と完了（受け取った）だけを使う。受け手が読み、自分を実行者として `register close` で完了にする。利用者の返事を待つ事項は問いとして別に起票する。タスク実行の証跡に書く申し送り（[[gl-execution|用語集（実行）]]）とは区別する。"
+    category: tm-register-item-type
+    relatedTerms: [tm-register-question, tm-register-open, tm-register-done, tm-register-close]
+    source: "[[cdt-register-type|分類一覧（登録項目の種別）]]、`src/register/item.ts` の `ITEM_TYPE_ALLOWED_STATUSES`"
   - id: tm-register-item-status
     term: 登録項目の処理状態
     englishName: item status
     definition: 登録項目の対応・判断の現在位置と、追跡を続ける必要性を表す区分。
-    notes: "活動中は起票済み・対応中・待機中・審査待ち、終端は完了・決定済み・却下・延期。個票の文書成熟度やタスク実行状態とは別に管理する。終了と再開は人が判断する。"
+    notes: "活動中は起票済み・対応中・待機中・審査待ち、終端は完了・決定済み・却下・延期。個票の文書成熟度やタスク実行状態とは別に管理する。終了と再開は人が判断し、引き継ぎの受け取りなどの例外は状態定義に従う。"
     category: tm-register-entry
     relatedTerms: [tm-register-operation]
     source: "[[stsd-register-entry|ステータス定義（登録項目個票）]]、`docs/specdojo/schemas/v1/register-item-frontmatter.schema.yaml#/$defs/ItemStatus`"
@@ -118,7 +127,7 @@ terms:
     englishName: open
     aliases: [未着手]
     definition: 起票または再開され、対応に着手していない登録項目の処理状態。
-    notes: 記録の分類では、継続して更新する生きている記録を表し、対応漏れを意味しない。
+    notes: 記録の分類では継続して更新する生きている記録、引き継ぎの分類では受け取り待ちを表し、対応漏れを意味しない。
     category: tm-register-item-status
     relatedTerms: [tm-register-note, tm-register-operation]
   - id: tm-register-in-progress
@@ -146,7 +155,7 @@ terms:
     term: 完了
     englishName: done
     definition: 対応と必要な確認を終え、追跡を終了した登録項目の処理状態。
-    notes: 作業・エピック・リスク・課題・変更要求の通常の終了先とする。
+    notes: 作業・エピック・リスク・課題・変更要求の通常の終了先とする。記録では使い終わったこと、引き継ぎでは受け取ったことを表す。
     category: tm-register-item-status
     relatedTerms: [tm-register-operation, tm-register-completed-at]
   - id: tm-register-decided
@@ -200,7 +209,7 @@ terms:
     englishName: register close
     aliases: [登録項目の終了]
     definition: 対応結果・決定・回答を確かめ、登録項目を完了または決定済みへ移す操作。
-    notes: "`register close --id` に対応する。既定の終了先は decision と question が `decided`、ほかが `done`。note は終了させない。結論・完了日時と人の承認の証跡を残す。"
+    notes: "`register close --id` に対応する。既定の終了先は decision と question が `decided`、ほかが `done`。note は結論が必須で、`done` だけを選べる。handoff も `done` だけで、受け手が記録し承認は要らない。ほかの分類では、結論・完了日時と人の承認の証跡を残す。"
     category: tm-register-operation
     relatedTerms: [tm-register-done, tm-register-decided, tm-register-conclusion]
     source: "`src/register/transition-commands.ts`、[[stsd-register-entry|ステータス定義（登録項目個票）]]"
@@ -209,7 +218,7 @@ terms:
     englishName: register reject
     aliases: [登録項目の却下]
     definition: 不採択などの判断により、活動中の登録項目を却下へ移す操作。
-    notes: "`register reject --id` に対応する。note には使わない。判断の理由と完了日時を残す。"
+    notes: "`register reject --id` に対応する。note と handoff には使わない。判断の理由と完了日時を残す。"
     category: tm-register-operation
     relatedTerms: [tm-register-rejected, tm-register-conclusion]
     source: "`src/register/transition-commands.ts`、[[stsd-register-entry|ステータス定義（登録項目個票）]]"
@@ -218,7 +227,7 @@ terms:
     englishName: register defer
     aliases: [登録項目の延期]
     definition: 再開の条件や見直しの時期を定め、活動中の登録項目を延期へ移す操作。
-    notes: "`register defer --id` に対応する。note には使わない。延期の理由を結論に、見直しの条件を本文に残す。完了日時は付けない。"
+    notes: "`register defer --id` に対応する。note と handoff には使わない。延期の理由を結論に、見直しの条件を本文に残す。完了日時は付けない。"
     category: tm-register-operation
     relatedTerms: [tm-register-deferred, tm-register-reopen]
     source: "`src/register/transition-commands.ts`、[[stsd-register-entry|ステータス定義（登録項目個票）]]"
@@ -249,6 +258,24 @@ terms:
     category: tm-register-operation
     relatedTerms: [tm-register-ticket, tm-register-event]
     source: "`src/register/create-commands.ts`、`src/register/update.ts`"
+  - id: tm-register-inbox
+    term: 受信箱
+    englishName: register inbox
+    definition: 別のプロジェクトまたはリポジトリから起票され、起票済みのまま受け手がまだ仕分けていない登録項目の一覧。
+    notes: 登録項目とイベントから求める派生ビューで、独立した正本や処理状態は持たない。仕分けを記録するか、起票済みでなくなると外れる。
+    category: tm-register-entry
+    relatedTerms: [tm-register-triage, tm-register-derived-from, tm-register-event]
+    source: "`src/register/inbox.ts`、[[specdojo:register-operation-guide|登録簿運用ガイド]]"
+  - id: tm-register-triage
+    term: register triage
+    englishName: register triage
+    aliases: [受信箱の仕分け]
+    definition: 受信箱の登録項目に、優先度の案と理由、仕分けで起票した項目を記録し、受信箱から外す操作。
+    notes: "`register triage --id --note` に対応する。処理状態・優先度・夜間実行承認は変えず、同じ項目を二度は仕分けない。`orchestrator inbox-triage` では、読み取り専用の agent が案を返し、コマンドが問い・引き継ぎの起票と仕分けを記録する。"
+    category: tm-register-operation
+    relatedTerms:
+      [tm-register-inbox, tm-register-question, tm-register-handoff, tm-register-priority]
+    source: "`src/register/triage-command.ts`、`src/orchestrator/inbox-triage.ts`"
   - id: tm-register-event
     term: 登録項目イベント
     englishName: register event

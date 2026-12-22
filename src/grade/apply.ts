@@ -1,6 +1,5 @@
 import { schemaModelineRef } from "../shared/schema-modeline.js";
-import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { resolveRecordPath, toRecordPath } from "./record-root.js";
 import { dump } from "../shared/yaml.js";
@@ -15,7 +14,6 @@ import {
   correctViewpointLevels,
   isRecord,
   levelCapForFindings,
-  parseMarkdown,
   parseGradeDocument,
   preserveStoredFindingSeverities,
   sanitizeCommentText,
@@ -73,6 +71,11 @@ import {
   restatedFindingNotes,
 } from "./previous-findings.js";
 import { combineSizeFindings, documentSizeMetrics } from "./size-metrics.js";
+import {
+  pathBasedDetailId,
+  resolveDoneCriteriaDetail,
+  supersededGradeResultPaths,
+} from "./superseded-records.js";
 
 export function normalizeGradeExecutorLine(line: string): string {
   let normalized = line.replace(/^\s*(?:>\s*)*(?:[-*+]\s+)?/, "");
@@ -761,6 +764,7 @@ export function validateGradeSubmission(
 
 // 詳細ファイルは成果物ごとに1件で、再評価のたびに上書きする。時点の記録は git 履歴が担う。
 // grade 本体と同じ方式であり、実行ごとにファイルを増やすと最新の評価を判別できなくなる。
+// 文書が移ると名前が変わるため、書き込み先と片付ける記録は resolveDoneCriteriaDetail で決める。
 export function doneCriteriaDetailPath(
   criteriaDirectory: string,
   documentPath: string,
@@ -772,15 +776,6 @@ export function doneCriteriaDetailPath(
     directory,
     gradePlanFilename(absolute).replace(/-grade-plan\.md$/, "-done-criteria.yaml"),
   );
-}
-
-function doneCriteriaDetailId(documentId: string | undefined, documentPath: string): string {
-  if (documentId) return `${documentId}-grade-criteria`;
-  const hash = createHash("sha256")
-    .update(repoRelativePath(documentPath))
-    .digest("hex")
-    .slice(0, 10);
-  return `grade-criteria-${hash}`;
 }
 
 export async function renderDoneCriteriaDetail(
@@ -897,13 +892,34 @@ export async function applyGradeSubmission(opts: {
     const rel = repoRelativePath(absolute);
     const current = readFileSync(absolute, "utf8");
     const definitions = opts.doneCriteriaByPath?.get(rel);
-    const detailPath =
+    // The id tells the same document from another one. Result sidecars require it; a document
+    // without it (inline grades only) keeps a path-based detail and never replaces a record.
+    const metadataId = (parseGradeDocument(current, rel).data.specdojo as Record<string, unknown>)
+      .id;
+    const resolveDetail = (criteriaDirectory: string) => {
+      const path = doneCriteriaDetailPath(criteriaDirectory, absolute, opts.project);
+      return typeof metadataId === "string"
+        ? resolveDoneCriteriaDetail(criteriaDirectory, path, {
+            id: metadataId,
+            absolutePath: absolute,
+            project: opts.project,
+          })
+        : { path, id: pathBasedDetailId(rel), superseded: [] };
+    };
+    const detailFile =
       definitions && input.done_criteria && opts.criteriaDirectory
-        ? doneCriteriaDetailPath(opts.criteriaDirectory, absolute, opts.project)
+        ? resolveDetail(opts.criteriaDirectory)
         : undefined;
+    const detailPath = detailFile?.path;
     if (definitions && input.done_criteria && !detailPath) {
       throw new Error(`${rel}: criteriaDirectory is required to record done_criteria`);
     }
+    const removeSuperseded = (paths: readonly string[]) => {
+      for (const path of paths) {
+        changed.push(workingRelativePath(path));
+        if (!opts.dryRun) unlinkSync(path);
+      }
+    };
     if (opts.resultsDirectory) {
       const documentId = gradeDocumentId(current, rel);
       const resultPath = gradeResultPathForDocument({
@@ -1000,7 +1016,7 @@ export async function applyGradeSubmission(opts: {
         opts.target === "deliverable" && definitions && input.done_criteria && detailPath
           ? input.done_criteria
           : undefined;
-      const detailRef = criteriaResults ? doneCriteriaDetailId(documentId, absolute) : undefined;
+      const detailRef = criteriaResults ? detailFile?.id : undefined;
       const sourceHashes = sourceContext
         ? gradeSourceHashes(absolute, document, opts.viewpoints, opts.target, sourceContext)
         : undefined;
@@ -1072,12 +1088,20 @@ export async function applyGradeSubmission(opts: {
           }
         }
       }
+      // The canonical result marks the document as done on resume, so the clean-up precedes it.
+      removeSuperseded([
+        ...(detailRef ? (detailFile?.superseded ?? []) : []),
+        ...supersededGradeResultPaths(opts.resultsDirectory, resultPath, {
+          id: documentId,
+          absolutePath: absolute,
+          project: opts.project,
+        }),
+      ]);
       if (await writeGradeResult(resultPath, result, opts.dryRun)) {
         changed.push(workingRelativePath(resultPath));
       }
       continue;
     }
-    const documentId = parseMarkdown(current, rel).data.specdojo as Record<string, unknown>;
     const graded = gradeMarkdownDocument({
       content: current,
       path: rel,
@@ -1089,15 +1113,7 @@ export async function applyGradeSubmission(opts: {
       now: opts.now,
       locale: opts.locale,
       doneCriteria:
-        definitions && detailPath
-          ? {
-              definitions,
-              detailRef: doneCriteriaDetailId(
-                typeof documentId.id === "string" ? documentId.id : undefined,
-                absolute,
-              ),
-            }
-          : undefined,
+        definitions && detailFile ? { definitions, detailRef: detailFile.id } : undefined,
     });
     // 詳細を先に永続化してから成果物へ detail_ref を書く。途中で詳細の書き込みに失敗しても、
     // 存在しない参照だけが成果物へ残る状態を避ける。
@@ -1111,6 +1127,7 @@ export async function applyGradeSubmission(opts: {
           writeFileSync(detailPath, rendered, "utf8");
         }
       }
+      removeSuperseded(detailFile?.superseded ?? []);
     }
     if (graded.content !== current) {
       changed.push(workingRelativePath(absolute));

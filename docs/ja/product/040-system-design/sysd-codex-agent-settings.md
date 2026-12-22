@@ -16,14 +16,14 @@ SpecDojo CLI と Codex CLI を組み合わせてマルチエージェント実�
 
 共通の責務分担、実行フロー、割り当て、失敗処理、worktree は [エージェント共通設定](sysd-agent-settings.md) に従う。本書では Codex CLI 固有の設定だけを定義する。
 
-Codex CLI は非対話実行、sandbox、reasoning effort、構造化出力を組み合わせられるため、自動化・CI・複雑な実装タスクに適する。
+Codex CLI は非対話実行、sandbox、reasoning effort、構造化出力を組み合わせられるため、自動化・CI・複雑な実装タスクに適する。一方、書き込みをパス単位で絞れないため、権限をパス・コマンド単位で絞りたい無人実行は [Claude Code](sysd-claude-agent-settings.md) を使う。クラウドのモデルへ入力を送るため、入力を外部へ送れない作業は [OpenCode](sysd-opencode-agent-settings.md) のローカルモデルを使う。
 
 - **非対話実行は `codex exec`**: TUI を起動せず、タスクプロンプトを渡して応答後に終了する。`approval_policy="never"` を指定し、sandbox 外の操作は承認待ちにせず失敗としてrunnerへ返す。
 - **用途別モデル分担**: 標準作業を高速・低コストモデル、複雑な設計判断を高性能モデルで分担する。モデルは実体 member の `model`、reasoning effort は `proficiency` で決める。
 - **制限情報は実行結果から扱う**: token usage は JSONL から取得できるが、session limit や quota 残量を返す専用 status API を前提にしない。
 - **共有設定は `.codex/config.toml`**: trusted project で読み込まれるプロジェクトデフォルトを定義する。
 - **プロジェクト共通ルールは `AGENTS.md`**: セッション開始時に自動読み込みされる。
-- **custom agent は `.codex/agents/*.toml`**: 親 Codex が明示的に spawn する subagent の定義に使用する。SpecDojo が直接起動する worker とは分離する。
+- **custom agent は `.codex/agents/*.toml`**: 親 Codex が明示的に spawn する subagent の定義に使用する（「agent 選択の仕組み」を参照）。
 - **権限は最小化する**: 全 worker を `workspace-write`・ネットワーク無効で起動する。`danger-full-access` と `--yolo` は使用しない。パス単位で書き込みを絞れないため、review と reporter の「成果物・result を変更しない」は plan の指示と、runner の commit 許可リストで守る（[[specdojo:exec-config-guide|exec設定ガイド]] の「provider 別の権限設定」）。
 
 ## 2. 責務分担
@@ -114,7 +114,7 @@ worker は全員 `stage_role`（`executor` / `reporter`）を持つ pipeline 構
 
 ### 8.2. `.codex/agents/*.toml`
 
-custom agent は親 Codex セッションが明示的に spawn する subagent である。SpecDojo が複数 worker を起動する仕組みとは別であり、1つの複雑な plan 内で探索・レビューなどを委譲する場合だけ使用する。名称は worker の別名に揃えているが、`codex-reporter` はファイルへ一切書き込まない役割のため subagent 定義を持たない。
+custom agent は、1つの複雑な plan 内で探索・レビューなどを委譲する場合だけ使用する。名称は worker の別名に揃えているが、`codex-reporter` はファイルへ一切書き込まない役割のため subagent 定義を持たない。
 
 必須フィールドは `name`・`description`・`developer_instructions`。モデル、reasoning effort、sandbox などは親セッションから継承するか、agent ファイルで上書きする。本文には最小限の実行契約だけを置き、タスク固有の手順は edit / review plan を正本とする。
 
@@ -131,7 +131,7 @@ custom agent は親 Codex セッションが明示的に spawn する subagent �
 
 ### 8.3. agent 選択の仕組み
 
-Codex連携には、SpecDojo workerの選択とCodex custom subagentの選択という2段階がある。command lineの引数だけで `.codex/agents/*.toml` を選択する仕組みではない。
+Codex連携には、SpecDojo workerの選択とCodex custom subagentの選択という2段階がある。両者は別の仕組みで、`codex exec` のcommand lineは `.codex/agents/*.toml` を選択しない。
 
 ```text
 sch-strategy の phase 要件
@@ -161,8 +161,6 @@ Codex が AGENTS.md と標準入力の plan を読み込む
 
 たとえば、phaseが `mode: edit`、`stage_role: executor`、`proficiency: expert`、`capabilities: [web_search]` を要求する場合、`sol-executor` がCodex候補になり、「起動コマンドの設計」のテンプレートが `--model gpt-6.1-sol`、`model_reasoning_effort="high"` で展開される。
 
-このcommandの `--model`、`--sandbox`、`model_reasoning_effort` は、選択済みworkerの実行設定であり、worker名を選択する引数ではない。`codex exec` にはOpenCodeやClaude Codeの `--agent <name>` に相当する直接worker選択オプションはない。
-
 memberを明示して実行する場合は、段ごとに実体名か別名を指定する。`stage_role` を持つ member を `--by` に渡すと拒否される。event と result の actor には実体名を記録する。
 
 ```bash
@@ -171,17 +169,15 @@ specdojo exec run --executor-by codex-expert-executor --reporter-by codex-report
 
 #### Codex custom subagentの選択
 
-`.codex/agents/*.toml` は、起動済みの親Codexが内部で追加agentへ委譲する場合の定義である。SpecDojoと `codex exec` のcommand lineは、このファイルを直接選択しない。
-
 親Codexはsubagentのnameとdescriptionを参照し、必要な場合に明示的にspawnする。spawnしない場合、`.codex/agents/*.toml` はworker実行へ影響せず、workerは `AGENTS.md`、command template から解決した起動コマンド、標準入力のplanだけで動作する。
 
-workerの別名とcustom subagentのnameは同じだが、Codex CLIが自動的に両者を関連付けるわけではない。たとえば `.specdojo/agent-members.yaml` で `codex-expert-executor`（実体は `sol-executor`）が選ばれても、`.codex/agents/codex-expert-executor.toml` が自動適用されることはない。
+workerの別名とcustom subagentのnameは同じだが、`codex-expert-executor`（実体は `sol-executor`）が選ばれても、同名の `.codex/agents/codex-expert-executor.toml` は適用されない。
 
 ## 9. エージェント割り当て設定
 
 ### 9.1. 起動コマンドの設計
 
-起動コマンドは [[sysd-cross-cutting-policy|システム設計横断ルール]] の `scp-CFG-001` に従い、`.specdojo/exec-defaults.yaml` の `providers.codex` で定義する。`.specdojo/agent-members.yaml` の member には `command` を書かない。`codex exec` には worker 名を選択するオプションがないため、テンプレートに `{nickname}` は含めず、`{model}` は member の `model`、`{effort}` は `command_params.by_proficiency` から展開する。
+起動コマンドは [[sysd-cross-cutting-policy|システム設計横断ルール]] の `scp-CFG-001` に従い、`.specdojo/exec-defaults.yaml` の `providers.codex` で定義する。`.specdojo/agent-members.yaml` の member には `command` を書かない。`codex exec` には Claude Code や OpenCode の `--agent <name>` に当たるオプションがないため、テンプレートに `{nickname}` は含めず、`{model}` は member の `model`、`{effort}` は `command_params.by_proficiency` から展開する。
 
 ```yaml
 providers:

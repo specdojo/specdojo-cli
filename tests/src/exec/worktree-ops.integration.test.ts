@@ -485,6 +485,25 @@ describe("exec worktree ops", () => {
     expect(actual.sort()).toEqual([criteria, own].sort());
   });
 
+  it("carries the deleted result of an own subject that moved between repositories (PJR-93C8)", () => {
+    const fixture = setupRepository();
+    const own = "execution/grade/results/cli/own.yaml";
+    const previous = "execution/grade/results/own.yaml";
+    const sameName = "execution/grade/results/web/own.yaml";
+    const other = "execution/grade/results/other.yaml";
+    for (const path of [previous, other]) writeFile(join(fixture.repo, path), "grade: x\n");
+    git(fixture.repo, "add", "execution/grade/results");
+    git(fixture.repo, "commit", "-m", "grades");
+    for (const path of [previous, other]) rmSync(join(fixture.repo, path));
+    for (const path of [own, sameName]) writeFile(join(fixture.repo, path), "grade: x\n");
+
+    const actual = gradeCheckpointPaths(fixture.context, [own]).map((path) =>
+      path.slice(fixture.repo.length + 1),
+    );
+
+    expect(actual.sort()).toEqual([own, previous].sort());
+  });
+
   it("carries no grade results for a register item without graded targets (PJR-NRWJ)", () => {
     const fixture = setupRepository();
     const other = "execution/grade/results/other.yaml";

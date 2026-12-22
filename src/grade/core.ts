@@ -35,6 +35,8 @@ export type GradePipelineState = {
   project_id: string;
   target: GradeTarget;
   document: string;
+  /** Tells the same document after it moved. Omitted by older states and documents without an id. */
+  document_id?: string;
   content_hash: string;
   stage_completed: number;
   stage_failed: number | null;

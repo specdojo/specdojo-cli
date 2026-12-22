@@ -10,7 +10,8 @@ based_on:
   - ifx-cmd-git-cli
 
 # 現状の確認結果（根拠: src と .devcontainer の grep、exec設定ガイド）。
-# - SpecDojo の src は gh を起動しない。git push・fetch・pull・remote も呼ばない（ifx-cmd-git-cli の根拠を参照）。
+# - SpecDojo の src は gh を起動しない。GitHub を含むリモートとの push・fetch は git で行い、操作・相手・条件は
+#   ifx-cmd-git-cli の side_effects を正とする。
 # - gh は devcontainer へ導入され（src/devcontainer/scaffold.ts の apt パッケージ gh、.devcontainer/devcontainer.json）、
 #   認証状態は named volume の /home/node/.config/gh に永続化される。
 # - 使うのは人と対話型オーケストレーターで、gh の読み取り（PR・workflow run・release）だけを許し、
@@ -20,16 +21,18 @@ based_on:
 # 検証: npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/ifx-cmd.schema.yaml --data docs/ja/product/020-external-interface-specs/ifx-cmd-github-cli.yaml
 #
 # PATH-07 の論点（ifd-specdojo の GitHub 接続の経路・認証・失敗後の保持範囲）の整理:
-# 1. 経路: 共有は利用者または対話型オーケストレーターが gh（読み取り）と git（人の手の push）で行う。
-#    SpecDojo が push・fetch を自動実行するか、その担当を git と gh のどちらにするかは _UNDECIDED_。
-# 2. 認証: gh のログイン状態（cli_profile）を使い、agent には使わせない。
+# 1. 経路: 履歴の転送は git が受け持つ。sync を有効にした project の専用ブランチは SpecDojo が自動で
+#    push・fetch し、統合ブランチなどは利用者の承認を得て specdojo guarded-push で送る。gh は人と
+#    オーケストレーターが状態の読み取りに使う。PR 作成などの書き込みを SpecDojo が担うかは _UNDECIDED_。
+# 2. 認証: gh は自身のログイン状態（cli_profile）、git は利用者の Git の認証を使う。agent には gh を使わせない。
 #    トークン種別・権限範囲（スコープ）の標準は _UNDECIDED_。
-# 3. 失敗後の保持範囲: gh と git push の失敗は、ローカルの履歴・作業ツリー・worktree を変更しない。
-#    受付結果が不明なときは共有完了扱いにせず、リモート状態を gh の読み取りで照合してから再実行する。
+# 3. 失敗後の保持範囲: gh の失敗はローカルの履歴・作業ツリー・worktree を変更しない。git の push・fetch の
+#    失敗後に残るものは ifx-cmd-git-cli の authentication_failure_action を正とする。
+#    受付結果が不明なときは共有完了扱いにせず、リモート状態を照合してから再実行する。
 #
 # 未決事項の解消（ready にする条件）。判断者は PO、確認は ARC・DEV・QE、進行は PM。
-# - 共有方式・認証スコープの決定（ARC が選択肢と影響を整理 → PO が承認）。自動共有を加えるときは、
-#   gh・git の呼び出し実装、exec 設定、ifx-cmd-git-cli への影響を DEV が洗い出す。追跡は PJR-CJMN。
+# - gh の書き込みの扱い・認証スコープの決定（ARC が選択肢と影響を整理 → PO が承認）。gh の実行を加えるときは、
+#   呼び出しの実装、exec 設定、ifx-cmd-git-cli への影響を DEV が洗い出す。追跡は PJR-CJMN。
 # - timeout_seconds・max_parallel は SpecDojo が gh を起動しない現行では設定する場所がない。
 #   起動の実装を決める時に ARC が値を決め、QE が未認証・権限不足・接続失敗・対象なしの期待結果を
 #   起動テストへ反映する。それまで自動実行は行わず、人が中断・照合する。

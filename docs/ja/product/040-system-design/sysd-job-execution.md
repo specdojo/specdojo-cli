@@ -12,7 +12,7 @@ specdojo:
 
 週報作成や更新文書の翻訳など、同じ作業定義から実行単位を繰り返し生成するためのJob実行モデルを定義する。
 
-本設計は`job-*.yaml`、`exec run --job`、routineの`action.kind: job`として実装されている。routine の action は Job 参照へ統一し、register sweep、Schedule auto、利用制限後の再開、exec cycle も command Job として扱う。job runは既存exec基盤を使い、通常はin-place、Job が `task.review` で統合前 review を宣言した場合（互換として routine action が `commit: true` の場合も）は exec worktree で実行される。決定論的コマンドはrunnerが直接実行し、判断が必要な処理だけをagentへ委譲する。
+本設計は`job-*.yaml`、`exec run --job`、routineの`action.kind: job`として実装されている。exec を伴う routine の action は Job 参照（`kind: job`）へ統一し、register sweep、Schedule auto、利用制限後の再開、exec cycle も command Job として扱う。実行ロックを待てない見張りなどは、`kind: specdojo` でコマンドを直接呼ぶ（「止まった実行の見張り」を参照）。job runは既存exec基盤を使い、実行場所は「目的と適用範囲」の規則で決める。決定論的コマンドはrunnerが直接実行し、判断が必要な処理だけをagentへ委譲する。
 
 ## 1. 目的と適用範囲
 
@@ -192,7 +192,7 @@ specdojo routine run --project <project-id> --due
 4. Job Definition、job run ID、入力、checkpointから解決済みtaskを生成する。
 5. 初回の command Job に precondition があれば実行する。skip 条件を満たした場合は Run を保存せず起動元へ `skipped` を返す。
 6. skip でなければ解決済みtaskをjob runへ保存する。
-7. `edit` / `review`は既存exec基盤でagentを実行する。`command`はrunnerが解決済みコマンドを直接実行してevidenceを保存する。Job が `task.review` を宣言した場合（互換として routine action が `commit: true` の場合も）は、ここまでを job run 専用 worktree で行う。
+7. `edit` / `review`は既存exec基盤でagentを実行する。`command`はrunnerが解決済みコマンドを直接実行してevidenceを保存する。「目的と適用範囲」の規則で worktree 実行になる場合は、ここまでを job run 専用 worktree で行う。
 8. commandが`succeeded`または`partial`で`task.analysis`があれば、evidenceをreporter agentへ渡す。`failed`またはanalysisなしではagentを起動しない。
 9. agent結果またはコマンド終了コードをRunへ反映する。
 10. `succeeded`または設計上成功とみなす`noop`の場合だけcheckpointを原子的に更新する。
@@ -225,13 +225,13 @@ policy:
   overlap: skip
 ```
 
-出力に LLM の判断を含み統合前レビューが必要な Job は、routine ではなく Job の `task.review` で宣言する。routine action の `commit` は互換として読むが、新たには推奨しない。`commit: true` は宣言のない Job を同じ流れで実行させ、Job が `task.review` を宣言している場合は `commit` の有無や値によらず Job を優先する。precondition が skip した場合は空の exec branch を残さず撤去する。routine の `last_result` は、統合まで完了した `succeeded` Run を `success`、統合まで完了した `partial` Run を `partial`、waiting になった Run を `failure` として記録し、`last_reason` と `routine-runs.jsonl` の `reason` に待機理由を残す。
+出力に LLM の判断を含み統合前レビューが必要な場合は、Job の `task.review` で宣言する。routine action の `commit` は互換のために残すもので、新たには使わず、Job に宣言があれば `commit` の値によらず宣言を優先する。precondition が skip した場合は空の exec branch を残さず撤去する。routine の `last_result` は、統合まで完了した `succeeded` Run を `success`、統合まで完了した `partial` Run を `partial`、waiting になった Run を `failure` として記録し、`last_reason` と `routine-runs.jsonl` の `reason` に待機理由を残す。
 
 現行routineの`interval`は「前回実行からの経過時間」であり、毎週金曜日などの暦上の予定を表せない。Job連携時には`cron`と`timezone`を追加し、既存`interval`を後方互換として維持する。
 
 cronのdue判定では、実際に処理を開始した`last_run`とは別に、最後に評価した実行枠を表す`last_scheduled_for`を保持する。次の実行枠は`scheduled_at`から計算し、処理時間や外部スケジューラの起動遅延によって毎週の基準時刻がずれないようにする。`missed_run`の対象範囲も、この実行枠のcursorから求める。
 
-routine の状態・履歴・lock は `src/routine/storage.ts` で解決する端末側の保存先へ置き、CLI と dashboard が共有する。repository の識別には既存の端末用記録 `src/exec/product-branch-records.ts` と同じ Git 共通ディレクトリを使い、保存先自体は `$XDG_STATE_HOME/specdojo/`（既定 `~/.local/state/specdojo/`）以下とする。旧 `generated/` の状態・履歴はコピーして引き継ぎ、新しいファイルを上書きしない。job run のない routine の失敗だけは `<execution-path>/routines/failures/<routine-id>/<UUID>.json` に履歴項目と `run_id` を保存して単独で commit する。成功・skip の routine 履歴と無変更 Job の記録は端末側だけに置く。保存先と移行手順は [[specdojo:routine-operation-guide|routine 運用ガイド]] を参照する。
+routine の状態・履歴・lock は `src/routine/storage.ts` で解決する端末側の保存先へ置き、CLI と dashboard が共有する。repository の識別には既存の端末用記録 `src/exec/product-branch-records.ts` と同じ Git 共通ディレクトリを使い、保存先自体は `$XDG_STATE_HOME/specdojo/`（既定 `~/.local/state/specdojo/`）以下とする。旧 `generated/` の状態・履歴はコピーして引き継ぎ、新しいファイルを上書きしない。job run のない routine の失敗だけは、手元の診断用に `<execution-path>/routines/failures/<routine-id>/<UTC>-<乱数>.json` へ履歴項目と `run_id`（ファイル名と同じ）を保存し、commit しない。成功・skip の routine 履歴と無変更 Job の記録は端末側だけに置く。保存先と移行手順は [[specdojo:routine-operation-guide|routine 運用ガイド]] を参照する。
 
 ## 5. Runポリシー
 

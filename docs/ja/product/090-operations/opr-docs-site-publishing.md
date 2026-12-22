@@ -16,7 +16,7 @@ specdojo:
 
 docs.specdojo.org（製品の文書）と projects.specdojo.org（project の文書）の 2 つのサイトを GitHub Actions で組み立てて GitHub Pages へ公開し、公開した後に確かめる手順である。2 つのサイトの配置・公開の対象・wikilink の向き先は [[ifd-specdojo|インフラ構成図（SpecDojo実行環境）]] の文書配信ゾーンを正とし、本書はその運用を具体化する。`opr-index` は未作成のため、証跡と承認の共通規約は本書の中で定める。
 
-projects.specdojo.org の workflow（`specdojo-specdojo` の `.github/workflows/publish-project-docs.yml`）は、2026-12-10 の時点で反映前の案である。反映するまで、そのサイトの手順は反映の手順（「運用変更作業」の「projects.specdojo.org を始める」）から行う。
+2 つのサイトはどちらも公開済みである（projects.specdojo.org は 2026-12-11 に公開した。PJR-56GF）。
 
 ## 2. 手順適用範囲・前提
 
@@ -31,13 +31,13 @@ projects.specdojo.org の workflow（`specdojo-specdojo` の `.github/workflows/
 
 2 つのサイトの違いは次のとおり。
 
-| 項目           | docs.specdojo.org                                                                                            | projects.specdojo.org                                                                                              |
-| -------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| 組み立てる場所 | specdojo-cli                                                                                                 | specdojo-specdojo                                                                                                  |
-| 公開のきっかけ | `v*` のタグの push（stable）、`site/next` への push（`/next/`）、手動                                        | `project/prj-0001/develop` への push、1 日 1 回の定期（03:30 JST）、手動                                           |
-| 載せるもの     | SpecDojo の文書（kata・guide・reference）と製品の文書（specdojo-cli・specdojo-lp）。project の文書は載せない | prj-0001 と prj-0002 の `docs/ja/projects/` だけ                                                                   |
-| docs-site      | specdojo-cli の `packages/docs-site`                                                                         | 案 B の間は隣に取り出した specdojo-cli（develop）の `packages/docs-site`。次の版の公開の後は `@specdojo/docs-site` |
-| `concurrency`  | `pages`                                                                                                      | `pages-projects`                                                                                                   |
+| 項目           | docs.specdojo.org                                                                                            | projects.specdojo.org                                                         |
+| -------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| 組み立てる場所 | specdojo-cli                                                                                                 | specdojo-specdojo                                                             |
+| 公開のきっかけ | `v*` のタグの push（stable）、`site/next` への push（`/next/`）、手動                                        | `project/prj-0001/develop` への push、1 日 1 回の定期（03:30 JST）、手動      |
+| 載せるもの     | SpecDojo の文書（kata・guide・reference）と製品の文書（specdojo-cli・specdojo-lp）。project の文書は載せない | prj-0001 と prj-0002 の `docs/ja/projects/` だけ                              |
+| docs-site      | specdojo-cli の `packages/docs-site`                                                                         | specdojo-specdojo の `package.json` が指す npm の公開版 `@specdojo/docs-site` |
+| `concurrency`  | `pages`                                                                                                      | `pages-projects`                                                              |
 
 担い手の略記: 「利用者」は利用者、「オーケストレーター」は prj-0001 の対話型オーケストレーターを指す。
 
@@ -51,15 +51,30 @@ docs.specdojo.org はタグと `site/next` の push のときだけ動くため�
 
 ## 4. 障害対応手順
 
-| 優先度 | 初動目標            | 切り分け                                                                                                                        | 一次対応                                                             | 復旧                                                                                                   | エスカレーション                                                      |
-| ------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
-| P1     | 気づいてから 1 時間 | 公開してはいけないもの（private のリポジトリの文書、plan と result の実行記録、秘密情報）が出ていないか、サイトが全く開けないか | 公開を止める（下の「公開を止める」）。止めたことを利用者へ伝える     | 原因を直した変更を統合ブランチへ入れ、手動で組み立てて「公開した後の確かめ」を行う                     | 公開を止めるかと、再開の判断は利用者が行う                            |
-| P2     | 気づいてから 1 日   | 組み立ての失敗（前の版が残る）、未解決の wikilink の増加、サイドバーの欠け                                                      | 下の「止まったときの切り分け」で止まった段を特定し、前の版のまま待つ | 直した後に手動で組み立てる。直せない場合は直前に通った commit で組み立てる（「運用変更作業」の戻し方） | 公開の設定・workflow の変更が要るときは、案を書いて利用者の承認を得る |
+| 優先度 | 初動目標            | 切り分け                                                                                                                        | 一次対応                                                             | 復旧                                                                               | エスカレーション                                                      |
+| ------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| P1     | 気づいてから 1 時間 | 公開してはいけないもの（private のリポジトリの文書、plan と result の実行記録、秘密情報）が出ていないか、サイトが全く開けないか | 公開を止める（下の「公開を止める」）。止めたことを利用者へ伝える     | 原因を直した変更を統合ブランチへ入れ、手動で組み立てて「公開した後の確かめ」を行う | 公開を止めるかと、再開の判断は利用者が行う                            |
+| P2     | 気づいてから 1 日   | 組み立ての失敗（前の版が残る）、未解決の wikilink の増加、サイドバーの欠け                                                      | 下の「止まったときの切り分け」で止まった段を特定し、前の版のまま待つ | 直した後に手動で組み立てる。すぐに直せない場合は「戻し方」に従う                   | 公開の設定・workflow の変更が要るときは、案を書いて利用者の承認を得る |
 
-公開を止める（利用者）:
+公開を止める（利用者）。Unpublish だけでは、次の push・定期の実行や待っている実行が再び配備するため、先に workflow を止める。docs.specdojo.org は stable と `/next/` が 1 つのサイトなので、両方が止まる。`<リポジトリ>` と `<workflow>` は、`specdojo/specdojo-cli` と `deploy.yml`、または `specdojo/specdojo-specdojo` と `publish-project-docs.yml` とする。
 
-1. 対象のリポジトリの Settings → Pages で「Unpublish site」を押す。
-2. 再開は、直した後に workflow を手動で実行する（Pages の Source は GitHub Actions のまま残す）。
+1. 新しい起動を止める。
+
+   ```sh
+   gh workflow disable <workflow> --repo <リポジトリ>
+   ```
+
+2. 実行中と待ちの実行を一覧し、すべて取り消す（無効にしても、始まっている実行は止まらない）。一覧が空になるまで繰り返す。無効にした workflow の実行を出すには `--all` が要る。
+
+   ```sh
+   gh run list --all --workflow <workflow> --repo <リポジトリ> --json databaseId,status --jq '.[] | select(.status != "completed")'
+   gh run cancel <run_id> --repo <リポジトリ>
+   ```
+
+3. リポジトリの Settings → Pages で「Unpublish site」を押す。
+4. サイトの先頭と問題のページが 404 になり、2 の一覧が空のままであることを確かめる。キャッシュで前の内容が返る間は、404 になるまで確かめ直す。
+
+再開は、原因を直して利用者が認めた後に行う。`gh workflow enable <workflow> --repo <リポジトリ>` で有効に戻し、「公開のきっかけ」の手動の実行で配備して「公開した後の確かめ」を行う。Pages の Source は GitHub Actions のまま残す。
 
 止まったときの切り分け（オーケストレーター）。実行のログは `gh run view <run_id> --log-failed --repo <リポジトリ>` で読む。
 
@@ -74,21 +89,21 @@ docs.specdojo.org はタグと `site/next` の push のときだけ動くため�
 
 ## 5. アラート対応手順
 
-| 段階     | 手順                                                                                           | 完了条件                                              | 証跡                        |
-| -------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------- |
-| 確認     | GitHub の Actions の失敗の通知（メール）か、閲覧者からの知らせを受けて、実行のログを開く       | 止まった段と、公開されている版が分かる                | 実行の URL（`run_id`）      |
-| 暫定対応 | 公開してはいけないものが出ていれば P1、そうでなければ P2 として「障害対応手順」に従う          | 優先度を決め、利用者へ伝える要否が決まる              | 登録簿の項目（`ticket_id`） |
-| 恒久対応 | 原因を直す項目を登録簿に起こし、直した後に手動で組み立てる                                     | 次の組み立てが通り、「公開した後の確かめ」が通る      | 項目と実行の URL            |
-| 誤検知   | GitHub 側の一時的な失敗（runner の取得・成果物の upload の失敗）は、再実行が通ればクローズする | 再実行が通る。同じ失敗が週に 2 回以上なら項目を起こす | 実行の URL                  |
+| 段階     | 手順                                                                                                                | 完了条件                                              | 証跡                        |
+| -------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | --------------------------- |
+| 確認     | GitHub の Actions の失敗の通知（メール）か、閲覧者からの知らせを受けて、実行のログを開く                            | 止まった段と、公開されている版が分かる                | 実行の URL（`run_id`）      |
+| 暫定対応 | 公開してはいけないものが出ているか、サイトが全く開けなければ P1、どちらでもなければ P2 として「障害対応手順」に従う | 優先度を決め、利用者へ伝える要否が決まる              | 登録簿の項目（`ticket_id`） |
+| 恒久対応 | 原因を直す項目を登録簿に起こし、直した後に手動で組み立てる                                                          | 次の組み立てが通り、「公開した後の確かめ」が通る      | 項目と実行の URL            |
+| 誤検知   | GitHub 側の一時的な失敗（runner の取得・成果物の upload の失敗）は、再実行が通ればクローズする                      | 再実行が通る。同じ失敗が週に 2 回以上なら項目を起こす | 実行の URL                  |
 
 ## 6. バックアップ確認・リストア手順
 
-サイトの正本は各リポジトリの git の履歴と workflow であり、サイトの成果物はバックアップしない。リストアは、戻したい commit・タグで workflow を手動で実行して組み立て直すことで行う（「運用変更作業」の戻し方）。演習は設けない。docs.specdojo.org の stable の組み立てでタグからの組み立て直しを毎回行っており、それを演習に代える。
+サイトの正本は各リポジトリの git の履歴と workflow であり、サイトの成果物はバックアップしない。リストアは「戻し方」に従い、組み立てる ref の中身を直して組み立て直す。演習は設けない。docs.specdojo.org の stable の組み立てでタグからの組み立て直しを毎回行っており、それを演習に代える。
 
 ## 7. バッチ再実行・失敗時対応
 
 - 検知: 「アラート対応手順」の確認と同じ。
-- 再実行: 原因を除いた後に `gh workflow run <workflow のファイル名> --repo <リポジトリ>` で手動で実行する（オーケストレーター）。組み立ては毎回すべてを作り直すため、何度流しても結果は同じで、重複の害は無い。
+- 再実行: 原因を除いた後に、「公開のきっかけ」の手動の実行を行う（オーケストレーター）。組み立ては毎回すべてを作り直すため、組み立てる ref が動いていなければ何度流しても結果は同じで、重複の害は無い。
 - 重複の防止: `concurrency` で、実行中の 1 回は止めず、待っている分を最新の 1 回にまとめる。
 - 上限: 原因を変えずに同じ失敗で 2 回止まったら再実行をやめ、P2 として項目を起こす。
 
@@ -106,7 +121,23 @@ docs.specdojo.org はタグと `site/next` の push のときだけ動くため�
 
 - docs.specdojo.org（オーケストレーター）: stable は main に入った最新の `v*` のタグで組み立てる。リリースのタグの push で動く。`/next/` は `site/next` を develop へ fast-forward して push すると動く。
 - projects.specdojo.org（自動）: `project/prj-0001/develop` への push、1 日 1 回の定期、手動で動く。prj-0002 のブランチには workflow を置かないため、`project/prj-0002/develop` の更新は次の組み立てで反映される。
-- 手動（オーケストレーター）: `gh workflow run deploy.yml --repo specdojo/specdojo-cli`、`gh workflow run publish-project-docs.yml --repo specdojo/specdojo-specdojo`。
+- 手動（オーケストレーター）: `--ref` に、`github-pages` の environment が配置を許す ref（[[tsd-docs-site-hosting|公開基盤の技術スタック定義]] の「採用設定」）を必ず付ける。省くと既定のブランチで動く。
+
+  ```sh
+  # docs.specdojo.org: site/next か v* のタグ
+  gh workflow run deploy.yml --repo specdojo/specdojo-cli --ref site/next
+  gh workflow run deploy.yml --repo specdojo/specdojo-cli --ref v0.19.1
+  # projects.specdojo.org
+  gh workflow run publish-project-docs.yml --repo specdojo/specdojo-specdojo --ref project/prj-0001/develop
+  ```
+
+`--ref` が決めるのは、動かす workflow の版と、配置の許可の判定である。組み立てる文書の ref は workflow が次のように選ぶため、`--ref` に古いタグを渡しても、その版の文書には戻らない。
+
+| 対象                  | 組み立てる ref                                                         |
+| --------------------- | ---------------------------------------------------------------------- |
+| stable                | `main` に入っている `v*` のタグのうち、版の番号が最大のもの            |
+| `/next/`              | `site/next` の先端（ブランチが無ければ `/next/` を組み立てない）       |
+| projects.specdojo.org | `project/prj-0001/develop` の先端と、`project/prj-0002/develop` の先端 |
 
 ### 8.2. workflow の段の要点
 
@@ -122,16 +153,18 @@ docs.specdojo.org の段（stable と next を別の worktree で組み立てて
 
 ### 8.3. projects.specdojo.org を始める
 
-1. オーケストレーター: workflow の案（PJR-56GF の対応結果）を `project/prj-0001/develop` の `.github/workflows/publish-project-docs.yml` へ入れる。定期の組み立ても動かすなら、同じファイルを既定のブランチにも置く（schedule は既定のブランチの workflow で動き、checkout の `ref` で develop を組み立てる）。手元の組み立てで生成物を外すため、`.gitignore` に `/.vitepress/dist/`・`/.vitepress/cache/`・`/.vitepress/mermaid/`・`/.vitepress/d2/`・`/.vitepress/kata-staging/` を足す。push は `npx specdojo guarded-push --project prj-0001` で、利用者の承認を得て行う。
+2026-12-11 に終えている。公開を作り直すとき（リポジトリを移すなど）は、次の順に行う。
+
+1. オーケストレーター: `.github/workflows/publish-project-docs.yml` を `project/prj-0001/develop` に置く。定期の組み立ても動かすなら、同じファイルを既定のブランチにも置く（schedule は既定のブランチの workflow で動き、checkout の `ref` で develop を組み立てる）。push は `npx specdojo guarded-push --project prj-0001` で、利用者の承認を得て行う。
 2. 利用者: 「GitHub の設定と DNS の設定」の「サイトを足す」の 2 を行う。
-3. オーケストレーター: `gh workflow run publish-project-docs.yml --repo specdojo/specdojo-specdojo` で手動で実行し、「公開した後の確かめ」を行う。
-4. オーケストレーター: docs.specdojo.org の上のメニューの「プロジェクト」の入口を projects.specdojo.org の prj-overview へ向け直す（PJR-2TQS。`deploy.yml` の `SPECDOJO_DOCS_PROJECT_SITE_URL`）。
+3. オーケストレーター: 「公開のきっかけ」の手動の実行を行い、「公開した後の確かめ」を行う。
+4. オーケストレーター: docs.specdojo.org の上のメニューの「プロジェクト」の入口が projects.specdojo.org の prj-overview を指すことを確かめる（`deploy.yml` の `SPECDOJO_DOCS_PROJECT_SITE_URL`）。
 
 ### 8.4. GitHub の設定と DNS の設定
 
 基盤（onamae.com・Cloudflare・GitHub Pages）の構成、設定値、初期の準備の手順、反映の確かめは [[tsd-docs-site-hosting|文書のサイトの公開基盤 技術スタック定義]] を正とする。本書では、サイトを足す・ドメインを替えるときの変更の流れだけを定める。
 
-サイトを足す（例: projects.specdojo.org）:
+サイトを足す:
 
 1. オーケストレーター: 足すサイトの名前・組み立てるリポジトリ・配置してよい ref を項目の対応結果に書き、利用者の承認を得る。
 2. 利用者: [[tsd-docs-site-hosting|文書のサイトの公開基盤 技術スタック定義]] の「初期の準備」のうち、Cloudflare の CNAME と GitHub Pages の段を行う（ネームサーバーと verified domain は済んでいれば確かめだけ）。
@@ -144,22 +177,21 @@ docs.specdojo.org の段（stable と next を別の worktree で組み立てて
 2. オーケストレーター: 新しい名前で「動作確認」と「公開した後の確かめ」を行い、文書の中の古い URL（docs-site の `SPECDOJO_DOCS_PRODUCT_SITE_URL`・`SPECDOJO_DOCS_PROJECT_SITE_URL` など）を替える項目を起こす。
 3. 利用者: 古い名前の CNAME を消す。転送を残すかは利用者が決める。
 
-### 8.5. docs-site の版の切り替え（案 B から公開版へ）
+### 8.5. docs-site の版の切り替え
 
-projects.specdojo.org は、`SPECDOJO_DOCS_SCOPE` を持つ `@specdojo/docs-site` の版が npm に出るまで、隣の specdojo-cli（develop）の `packages/docs-site` で組み立てる（案 B）。公開版が出た後に次の順で切り替える。
+projects.specdojo.org は、2026-12-12 から npm の公開版の `@specdojo/docs-site` で組み立てる（PJR-KCVA）。docs-site の変更をこのサイトへ反映するときは、次の順で版を上げる。
 
 1. 利用者: specdojo-cli で `docs-site-v<版>` のタグの push（`publish-docs-site.yml`）を承認し、npm に公開する。
 2. オーケストレーター: specdojo-specdojo の `project/prj-0001/develop` で `npm install --save-dev @specdojo/docs-site@^<版>` を流す。
-3. オーケストレーター: workflow の「Install the docs-site of specdojo-cli (develop)」の段を消し、組み立ての行を `npx --no-install specdojo-docs-site build .` に替える。D2 の導入は隣の specdojo-cli の `.devcontainer/install-d2.sh` を使い続ける。
-4. オーケストレーター: 利用者の承認を得て push し、手動で実行して「公開した後の確かめ」を行う。未解決の wikilink の件数が切り替えの前と同じであることを確かめる。
+3. オーケストレーター: 利用者の承認を得て push し、その push で動く組み立ての後に「公開した後の確かめ」を行う。
 
-戻すときは、3 の workflow の変更を戻して push する。
+戻すときは、2 の `package.json` と `package-lock.json` の変更を戻して push する。D2 の導入だけは npm の版によらず、隣の specdojo-cli（develop）の `.devcontainer/install-d2.sh` を使う。
 
 ### 8.6. 公開した後の確かめ
 
 担い手はオーケストレーター。
 
-1. 未解決の wikilink の件数を実行のログから数え、前の回より増えていないことを確かめる。
+1. 未解決の wikilink の件数を実行のログから数え、前の回より増えていないことを確かめる。docs.specdojo.org では `--repo specdojo/specdojo-cli` に替え、段の名前（`Build the stable site`・`Build the next site`）で絞って版ごとに数える。
 
    ```sh
    gh run view <run_id> --repo specdojo/specdojo-specdojo --log | grep -c 'unresolved wikilink'
@@ -182,10 +214,63 @@ projects.specdojo.org は、`SPECDOJO_DOCS_SCOPE` を持つ `@specdojo/docs-site
    curl -s -o /dev/null -w '%{http_code}\n' https://docs.specdojo.org/next/ja/product/specdojo-lp/
    ```
 
+6. 公開してはいけないページが無いことを、配備した成果物の中身で確かめる（入口の 404 だけでは、下のページが無いことは分からない）。成果物は 1 日で消えるため当日に行い、過ぎていたら手動で実行し直して、その実行で確かめる。`<リポジトリ>` は「公開を止める」と同じ。
+
+   ```sh
+   mkdir -p tmp/pages/site
+   gh run download <run_id> --repo <リポジトリ> --name github-pages --dir tmp/pages
+   tar -xf tmp/pages/artifact.tar -C tmp/pages/site
+   cd tmp/pages/site
+   # a. plan と result の実行記録（両方のサイト）
+   find . -name '*.html' | grep -E '/execution/(exec/(plans|results)/|runs/[^/]+/[^/]+/[^/]+/(plan|result)\.html$)'
+   # b. 載せない範囲の文書（1 行目は docs.specdojo.org、2 行目は projects.specdojo.org）
+   find . -name '*.html' | grep -E '^\./(next/)?ja/projects/prj-'
+   find . -name '*.html' | grep -E '^\./ja/(specdojo|product)/'
+   # c. 認証情報の代表の形
+   grep -rlE 'BEGIN [A-Z ]*PRIVATE KEY|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{20}|npm_[A-Za-z0-9]{36}' .
+   # d. リンク先のリポジトリが、認証なしで開けるか
+   grep -rhoE 'href="https://github\.com/specdojo/[A-Za-z0-9_-]+' . | cut -d'"' -f2 | sort -u | while read -r url; do
+     echo "$(curl -s -o /dev/null -w '%{http_code}' "$url") $url"
+   done
+   ```
+
+   - a と b は、1 件も出なければ合格とする。
+   - c は、出たら中身を読み、説明用の例でなければ不合格とする。代表の形だけの検査なので、ほかの秘密が無いことの証明にはしない。
+   - d は、すべて 200 なら合格とする。404 は private か存在しないリポジトリである。あわせて、workflow の `git clone` の行が取り出すリポジトリも、同じ `curl` で 200 になることを確かめる。
+   - 不合格なら P1 として「公開を止める」へ進む。終えたら `tmp/pages` を消す。
+
 ### 8.7. 戻し方
 
-- 組み立てを前の状態に戻す（オーケストレーター）: 直前に通った commit・タグで手動で実行する。docs.specdojo.org の stable はタグで決まるため、`gh workflow run deploy.yml --repo specdojo/specdojo-cli` を流し直す。projects.specdojo.org は統合ブランチの先頭を組み立てるため、原因の commit を `git revert` で戻す変更を入れて push する（利用者の承認を得る）。
-- 公開そのものを止める: 「障害対応手順」の「公開を止める」。
+workflow は毎回、最新の ref を組み立てる（「公開のきっかけ」）。流し直すだけでは前の版に戻らないため、組み立てる ref の中身を直前の正常な版にそろえる。直るまで公開を続けられないときは、先に「公開を止める」を行う。
+
+直前の正常な版は、「公開した後の確かめ」が通った前の実行のログから読む。docs.specdojo.org では次の行に、stable のタグと `/next/` の commit が出る。
+
+```sh
+gh run view <run_id> --repo specdojo/specdojo-cli --log | grep -E 'Z (Stable|Next): '
+```
+
+stable を戻す:
+
+1. オーケストレーター: 正常なタグと今のタグの差分から原因の commit を特定し、`git revert` で打ち消す修正版を用意する。
+2. 利用者: 修正版を `main` へ入れ、次のパッチ版の `v*` のタグを push する。同じタグで npm にも公開されるため、通常のリリースとして確かめる。公開済みのタグは消さず、付け替えない（npm の版と対応しなくなるため）。
+
+`/next/` を戻す（オーケストレーター）:
+
+1. specdojo-cli の `develop` で、原因の commit を `git revert` する。
+2. `npx specdojo guarded-push --project prj-0001 --repo cli --branch site/next --dry-run` の範囲を示して利用者の承認を得て、`--dry-run` を `--expect <Tip の SHA>` に替えて送る。送れるのは fast-forward だけなので、`site/next` を古い commit へ戻す push はしない。
+
+projects.specdojo.org を戻す（オーケストレーター）:
+
+1. 原因の文書がある統合ブランチ（prj-0001 か prj-0002）で原因の commit を `git revert` し、利用者の承認を得て push する。
+2. prj-0002 だけを直したときは、push では動かないため手動で実行する。
+
+docs.specdojo.org に取り込む specdojo-lp の文書が原因なら、specdojo-lp の既定のブランチを直してから手動で実行する。
+
+戻ったことの確かめ（オーケストレーター）:
+
+1. docs.specdojo.org では、新しい実行のログの `Stable:` が新しいタグ、`Next:` が送った commit であることを確かめる。
+2. 打ち消した範囲が正常な版と同じ内容であることを `git diff <正常な版> <新しい版> -- <対象のパス>` で確かめ、問題のあったページをブラウザで開いて直っていることを確かめる。
+3. 「公開した後の確かめ」を行い、実行の URL と、正常な版・新しい版を項目に残す。
 
 ### 8.8. schema の公開とリリース
 
@@ -197,11 +282,11 @@ npm の公開と同じリリース作業で、同じタグの文書サイトの 
 
 ## 10. 問い合わせ一次対応手順
 
-| 分類                       | 一次対応                                                     | 引き継ぎ                                 |
-| -------------------------- | ------------------------------------------------------------ | ---------------------------------------- |
-| ページが開けない・古い     | 直近の実行の結果と、公開されている commit を確かめる         | 失敗していれば「障害対応手順」           |
-| リンクが切れている         | 実行のログの未解決の wikilink に、その id があるかを確かめる | 元の文書の参照を直す項目を起こす（開発） |
-| 載せてはいけないものがある | P1 として扱う                                                | 利用者へ伝える                           |
+| 分類                       | 一次対応                                                                                                 | 引き継ぎ                                 |
+| -------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| ページが開けない・古い     | サイト全体が開けなければ P1 として扱う。それ以外は、直近の実行の結果と、公開されている commit を確かめる | 失敗していれば「障害対応手順」           |
+| リンクが切れている         | 実行のログの未解決の wikilink に、その id があるかを確かめる                                             | 元の文書の参照を直す項目を起こす（開発） |
+| 載せてはいけないものがある | P1 として扱う                                                                                            | 利用者へ伝える                           |
 
 ## 11. 証跡
 

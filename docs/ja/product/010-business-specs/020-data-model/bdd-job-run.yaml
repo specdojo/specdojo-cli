@@ -52,9 +52,11 @@ entities:
     physical_name: job_run
     description: >-
       Job Definition から作った 1 回の実行（Run）と、その試行の記録。重複実行の防止、反復位置の引き継ぎ、実行結果の監査に使う。完了済みの同じ Run は変更しない。
-      Run の識別子は `JBR-<Job 識別子の job- を除いた部分>-<冪等性キーの要約>` で、同じ冪等性キーなら同じ Run になる。Run は plan・result を job の run のディレクトリに持つ。
+      Run の識別子は `<Job 識別子>-<予定時刻の UTC>-<冪等性キーの要約（12 桁）>`（例: `job-example-20261205T190000Z-0123456789ab`）とする。同じ冪等性キーの記録が既にあればその識別子を使い、同じ Run になる。
+      旧形式の `JBR-<Job 識別子の job- を除いた部分>-<冪等性キーの要約>` の記録も読み、その Run の続きには旧形式の識別子を使う。
+      Run の記録（`job-run.json`）は plan・result と同じ run のディレクトリに置く。置き場は [[sld-specdojo|保管場所一覧（SpecDojo）]] に従う。
       前提条件で見送った場合は Run を作らない。Run の状態の意味・遷移は [[stsd-job-run|ステータス定義（job run）]] を正本とする。
-      根拠: schema `docs/specdojo/schemas/v1/job-run.schema.yaml`、型 `src/job/definition.ts`（`JobRunRecord`・`JobRunAttempt`）、識別子・試行・checkpoint の生成 `src/job/job.ts`（`runIdFor`・`completeJobRun`）。
+      根拠: schema `docs/specdojo/schemas/v1/job-run.schema.yaml`、型 `src/job/definition.ts`（`JobRunRecord`・`JobRunAttempt`）、識別子・試行・checkpoint の生成 `src/job/job.ts`（`runIdFor`・`completeJobRun`）、識別子の形 `src/shared/run-records.ts`（`jobRunId`）、記録の置き場 `src/job/run-state.ts`。
     schema_ref: docs/specdojo/schemas/v1/job-run.schema.yaml
     glossary_term_id: tm-job-run
     related_terms:
@@ -63,7 +65,7 @@ entities:
     fields:
       - logical_name: Run 識別子
         physical_name: run_id
-        description: Run を特定する ID。冪等性キーから決まり、routine の実行履歴や実行計画・実行結果から参照される。
+        description: Run を特定する ID。Job 識別子・予定時刻・冪等性キーから決まり、routine の実行履歴や実行計画・実行結果から参照される。
       - logical_name: 冪等性キー
         physical_name: idempotency_key
         description: >-

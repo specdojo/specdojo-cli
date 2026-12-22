@@ -44,6 +44,7 @@ import {
   type AgentRunCandidate,
   type RunOpts,
 } from "./shared.js";
+import { supersededRunRecordPaths } from "./superseded-records.js";
 
 export const DEFAULT_REGISTER_POST_REVIEW_EXECUTOR = "claude-expert-review-executor";
 
@@ -410,7 +411,8 @@ export async function runRegisterPostReview(params: {
     baseCommit: params.baseCommit,
     outputCommit: params.outputCommit,
   });
-  await scaffoldResult({
+  const startedAt = new Date().toISOString();
+  const { supersededPaths } = await scaffoldResult({
     executionPath: context.executionPath,
     taskId: generated.taskId,
     mode: "review",
@@ -418,8 +420,13 @@ export async function runRegisterPostReview(params: {
     origin: "register",
     planRef: repoRelative(context.executionPath, generated.planPath),
     agent: agents.executor.actor,
-    startedAt: new Date().toISOString(),
+    startedAt,
     stem: `${params.stem}-post-review`,
+  });
+  // 置き換えた post-review の記録も、この post-review の記帳の commit に入れる（PJR-C7K9）。
+  // この記帳は run のディレクトリをログごと commit するため、置き換えた run もログまで含める。
+  const supersededRecords = supersededRunRecordPaths(context.repoRoot, supersededPaths, startedAt, {
+    includeLogs: true,
   });
 
   process.stdout.write(
@@ -575,7 +582,7 @@ export async function runRegisterPostReview(params: {
       registerPaths,
       `exec(register ${item.id}): post-review ${verdict}`,
       params.ticketPath,
-      managed,
+      [...managed, ...supersededRecords],
       commitFailureLogPath,
     );
   } catch (error) {
