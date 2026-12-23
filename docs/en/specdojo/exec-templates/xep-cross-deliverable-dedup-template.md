@@ -30,7 +30,7 @@ Do not make shortness itself the purpose. Keep the background, rationale, except
 
 Record the following in the result, at a level of detail that lets the topics and documents be traced.
 
-- The source-of-truth documents into which details were consolidated or changed, and the topics
+- The source-of-truth documents whose details were consolidated or changed, and the topics
 - The documents whose text was replaced with a summary or a reference, the duplicate topics before the replacement, and the targets of the references
 - The duplicates kept on purpose, and why the document needs them
 - The results of checking `done_criteria`, traceability, the responsibility of the documents, and `based_on` / `depends_on`

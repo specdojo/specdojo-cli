@@ -35,7 +35,7 @@ _GRADE_SUMMARY_
 
 ## 5. Done criteria
 
-Compare the `done_criteria` of the deliverable catalog as the done criteria of this task. This table is not for evaluating the deliverable again for each viewpoint.
+Check the task against the `done_criteria` of the deliverable catalog, as the done criteria of this task. This table is not for evaluating the deliverable again for each viewpoint.
 
 <!-- markdownlint-disable MD055 MD056 -->
 
@@ -52,8 +52,8 @@ _DONE_CRITERIA_ROWS_
 A retrofit task asks for the deliverable to be brought in line with the intended specification, on the basis of the existing implementation. The grade has already evaluated the quality of the content of the deliverable. The review does not read the deliverable again to judge it, and checks whether the mapping to the implementation is recorded.
 
 1. Check whether the creation or update that the phase description and the done criteria asked for was made to the target deliverable.
-2. Check whether the execution records contain, for each path listed in “Implementation evidence”, the mapping to the text of the deliverable and the judgment (match, divergence, cannot be confirmed, or not checked). Treat a path without a record as an unmet item.
-3. Check whether the candidates for what to correct (implementation, document, or decision-making) and the basis are recorded for each divergence, and whether the scope that could not be investigated is stated.
+2. Check whether the execution records contain, for each path listed in “Implementation evidence”, the mapping to the text of the deliverable and the judgment (match, gap, not confirmable, or not checked). Treat a path without a record as an unmet item.
+3. Check whether the candidates for what to correct (implementation, document, or decision-making) and the basis are recorded for each gap, and whether the scope that could not be investigated is stated.
 4. If a finding shows signs that a purpose, a business decision, or a future policy was guessed from the implementation and written in the deliverable, judge whether it prevents the completion of this task.
 
 This section contains the whole retrofit checking policy that this task needs. Only when you want to confirm the definitions of all approaches, see [[specdojo:approach-reference]] as a reference.

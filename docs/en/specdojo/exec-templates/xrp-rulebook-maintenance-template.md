@@ -30,7 +30,7 @@ _GRADE_SUMMARY_
 
 ## 4. Done criteria
 
-Compare the `done_criteria` of the deliverable catalog as the done criteria of this task. This table is not for evaluating the deliverable again for each viewpoint.
+Check the task against the `done_criteria` of the deliverable catalog, as the done criteria of this task. This table is not for evaluating the deliverable again for each viewpoint.
 
 <!-- markdownlint-disable MD055 MD056 -->
 

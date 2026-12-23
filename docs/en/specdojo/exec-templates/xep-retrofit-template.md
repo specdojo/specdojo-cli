@@ -50,7 +50,7 @@ _OWNER_ROLE_VIEWPOINTS_
 ## 6. Approach
 
 1. Check whether the target deliverable exists, and if it does, read the existing text first. Also read `depends_on` and the project context, and extract the intended specification.
-2. Actually read all the paths listed under “Implementation evidence”, and organize the current behavior you confirmed, mapped to the paths you referred to. If code outside the list needs to be added as a basis, do not change anything, and record it in the result as scope not checked.
+2. Actually read all the paths listed under “Implementation evidence”, and organize the current behavior you confirmed, mapped to the paths you referred to. If code outside the list needs to be added as a basis, do not change the list, and record it in the result as scope not checked.
 3. Compare the current behavior, the intended specification, and `done_criteria`, and classify each point as matching, a gap, not confirmable from the implementation, or not checked. Do not guess the purpose, business decisions, or future policy from the implementation.
 4. Choose to keep, partly reflect, rebuild, or add by the following decision criteria.
 
