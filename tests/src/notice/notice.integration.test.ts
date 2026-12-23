@@ -77,13 +77,10 @@ describe("notice apply with legacy run records", () => {
         },
       }),
     );
-    cpSync(
-      join(sourceRoot, "docs/ja/specdojo/templates"),
-      join(repo, "docs/ja/specdojo/templates"),
-      {
-        recursive: true,
-      },
-    );
+    // 日本語版だけを置くと、en でも利用リポジトリの日本語版が package の英語版より優先される。
+    for (const templates of ["docs/ja/specdojo/templates", "docs/en/specdojo/templates"]) {
+      cpSync(join(sourceRoot, templates), join(repo, templates), { recursive: true });
+    }
     write(
       join(repo, "docs/legacy/execution/exec/plans/xep-pjr-ab12-20261101t000000z-plan.md"),
       "---\nspecdojo:\n  task_id: PJR-AB12\n---\n\n# plan\n",
@@ -181,9 +178,11 @@ describe("notice apply with legacy run records", () => {
     expect(content).toContain(
       `Filed from the specdojo 0.15.0 migration notice \`notice:${NOTICE_ID}\``,
     );
-    // 日本語の雛形の章へ、英語の列の表を入れる。雛形の仮の行は残さない。
-    expect(content).toMatch(/## \d+\. 作業内容\n\n\| No +\| Work +\| Owner \| State \| Notes \|/u);
-    expect(content).toMatch(/## \d+\. 完了条件\n\n- (?!_TODO_)/u);
+    // 英語の雛形の章へ、英語の列の表を入れる。雛形の仮の行は残さない。
+    expect(content).toMatch(
+      /## \d+\. Work items\n\n\| No +\| Work +\| Owner \| State \| Notes \|/u,
+    );
+    expect(content).toMatch(/## \d+\. Done criteria\n\n- (?!_TODO_)/u);
     expect(await applyNotices(repo, source, { project: "legacy" })).toEqual([]);
   });
 

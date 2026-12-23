@@ -1,4 +1,4 @@
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Command } from "commander";
@@ -182,7 +182,6 @@ describe("orchestrator language", () => {
 
 describe("orchestrator commands with output_locale en", () => {
   const originalCwd = process.cwd();
-  const template = "docs/ja/specdojo/templates/pjr-handoff-template.md";
   let root: string;
 
   beforeEach(() => {
@@ -225,7 +224,7 @@ describe("orchestrator commands with output_locale en", () => {
     expect(japaneseLines(output)).toEqual([]);
   });
 
-  it("orchestrator handoff --dry-run adds no Japanese to the ticket template", async () => {
+  it("orchestrator handoff --dry-run creates an English ticket", async () => {
     let written = "";
     const capture = (chunk: unknown): boolean => {
       written += String(chunk);
@@ -251,10 +250,9 @@ describe("orchestrator commands with output_locale en", () => {
     expect(exitCode).toBe(0);
     expect(process.exitCode).toBeUndefined();
     expect(written).toMatch(/# PJR-[0-9A-Z]{4} Orchestrator handoff \(/u);
-    // 個票は日本語の雛形から作るため、章の見出しは日本語のまま。英語の章の名前で同じ章が埋まる。
-    expect(written).toContain("## 3. 進行中\n\n- waiting items:\n  - [[test:pjr-ab12-ask|");
-    expect(written).toContain("## 4. 判断待ち\n\n- Open questions:\n  - [[test:pjr-ab12-ask|");
-    const templateLines = readFileSync(join(originalCwd, template), "utf8").split("\n");
-    expect(japaneseLines(written).filter((line) => !templateLines.includes(line))).toEqual([]);
+    // 個票も output_locale で選んだ英語の雛形から作る。
+    expect(written).toContain("## 3. In progress\n\n- waiting items:\n  - [[test:pjr-ab12-ask|");
+    expect(written).toContain("## 4. Awaiting decisions\n\n- Open questions:\n");
+    expect(japaneseLines(written)).toEqual([]);
   });
 });

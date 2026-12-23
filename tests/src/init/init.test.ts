@@ -445,6 +445,7 @@ describe("specdojo init", () => {
       projectId: "prj-1234",
       projectName: "Example Project",
       kataLocale: "en",
+      outputLocale: "en",
       register: true,
       nickname: "alice",
       displayName: "Alice",
@@ -458,7 +459,10 @@ describe("specdojo init", () => {
     });
     expect(prompts.filter((prompt) => prompt.startsWith("Project ID"))).toHaveLength(2);
     expect(prompts.filter((prompt) => prompt.startsWith("Project name"))).toHaveLength(1);
-    expect(prompts.filter((prompt) => prompt === "Kata language (ja / en) [ja]: ")).toHaveLength(2);
+    expect(
+      prompts.filter((prompt) => prompt === "Language of the kata and CLI text (ja / en) [ja]: "),
+    ).toHaveLength(2);
+    expect(prompts.filter((prompt) => /language/i.test(prompt))).toHaveLength(2);
     expect(errors.join("")).toContain("kata_locale must be one of ja | en");
     expect(prompts.filter((prompt) => prompt.startsWith("Orchestrator providers"))).toHaveLength(3);
     expect(prompts.filter((prompt) => prompt.startsWith("Delegate work"))).toHaveLength(1);
@@ -466,17 +470,23 @@ describe("specdojo init", () => {
     expect(prompts.some((prompt) => prompt.includes("Deliverables catalog"))).toBe(false);
     expect(errors.join("")).toContain("Available: claude, codex, opencode, copilot");
     expect(errors.join("")).toContain("--exec requires at least one --provider");
-    expect(errors.join("")).toContain("yes/no で答えてください: later");
+    expect(errors.join("")).toContain("Answer yes or no: later");
     expect(closed).toBe(true);
   });
 
-  it("takes the kata language from --kata-locale without prompting", async () => {
+  it.each([
+    { options: {}, kata: "ja", output: undefined },
+    { options: { kataLocale: "ja" }, kata: "ja", output: undefined },
+    { options: { kataLocale: "en" }, kata: "en", output: "en" },
+    { options: { kataLocale: "en", outputLocale: "ja" }, kata: "en", output: "ja" },
+    { options: { outputLocale: "en" }, kata: "ja", output: "en" },
+  ])("takes the languages from $options without prompting", async ({ options, kata, output }) => {
     vi.spyOn(process.stdout, "write").mockImplementation(() => true);
 
-    await expect(collectInitAnswers({ yes: true, kataLocale: "en" })).resolves.toMatchObject({
-      kataLocale: "en",
-    });
-    await expect(collectInitAnswers({ yes: true })).resolves.toMatchObject({ kataLocale: "ja" });
+    const answers = await collectInitAnswers({ yes: true, ...options });
+
+    expect(answers.kataLocale).toBe(kata);
+    expect(answers.outputLocale).toBe(output);
   });
 
   it("still rejects invalid non-interactive options", async () => {
@@ -485,6 +495,9 @@ describe("specdojo init", () => {
     );
     await expect(collectInitAnswers({ kataLocale: "fr" })).rejects.toThrow(
       'Invalid --kata-locale: kata_locale must be one of ja | en (got "fr")',
+    );
+    await expect(collectInitAnswers({ outputLocale: "fr" })).rejects.toThrow(
+      'Invalid --output-locale: output_locale must be one of ja | en (got "fr")',
     );
     await expect(collectInitAnswers({ provider: "none", exec: true })).rejects.toThrow(
       "--exec requires at least one --provider",

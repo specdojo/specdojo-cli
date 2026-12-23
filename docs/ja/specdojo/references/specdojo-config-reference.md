@@ -75,15 +75,15 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
 
 `kata_authority` は project ごとではなくリポジトリ全体で共有します。省略時は元リポジトリのディレクトリ名を小文字・ハイフン形式へ正規化した値です。worktree でも元リポジトリの名前を使います。利用者の kata は `docs/ja/specdojo/<種類>s/<kata_authority>/` 配下に置かれ、この authority の ID だけを利用者リポジトリから解決します。値は英小文字から始め、英小文字・数字・ハイフンだけを使います。project ID と区別するため `prj-` で始めず、SpecDojo 本体専用の `specdojo` も使いません。0.4.4 のあいだは旧 `docs/ja/kata/` も移行元として読みます。
 
-`kata_locale` もリポジトリ全体で共有します。kata の解決では選んだ言語の variant（`docs/<locale>/specdojo/` 配下の同じ id・同じ相対パスの文書）を先に探し、無ければ `ja` に戻ります。eject した利用リポジトリの kata が package 同梱より優先される順は変わりません。CLI の出力（次の `output_locale` で選びます）、オーケストレーターの案内、project の文書の置き場所（`docs/ja/projects/`）の言語は切り替えません。登録簿の個票の template も、個票の節を日本語の見出しで扱うため `ja` を使います。登録簿の一覧・派生ビューと成果物カタログの索引の template は、差し込む表と言語をそろえるため `output_locale` で選びます。`ja` と `en` 以外の値は設定の読み込みと kata の解決でエラーになります。`init` は project 名の後に言語を質問し、非対話では `--kata-locale <ja|en>` で指定します。
+`kata_locale` もリポジトリ全体で共有します。kata の解決では選んだ言語の variant（`docs/<locale>/specdojo/` 配下の同じ id・同じ相対パスの文書）を先に探し、無ければ `ja` に戻ります。eject した利用リポジトリの kata が package 同梱より優先される順は変わりません。CLI の出力（次の `output_locale` で選びます）、オーケストレーターの案内、project の文書の置き場所（`docs/ja/projects/`）の言語は切り替えません。登録簿の個票・一覧・派生ビューと成果物カタログの索引の template は、CLI が書く文と言語をそろえるため `output_locale` で選びます。`ja` と `en` 以外の値は設定の読み込みと kata の解決でエラーになります。`init` では `--kata-locale <ja|en>` で指定し、`output_locale` も同じ言語になります。
 
-`output_locale` は、CLI が作る文書の見出し・表の列・説明の文の言語を、リポジトリ全体で選びます。`kata_locale` とは独立していて、`kata_locale` だけを `en` にしても CLI の出力は `ja` のままです。環境変数とコマンドのオプションはありません。切り替えた後は `specdojo build` で生成物を作り直してください。`ja` と `en` 以外の値は設定の読み込みでエラーになります。
+`output_locale` は、CLI が作る文書の見出し・表の列・説明の文の言語を、リポジトリ全体で選びます。`kata_locale` とは独立していて、`kata_locale` だけを `en` にしても CLI の出力は `ja` のままです。環境変数と、コマンドごとに切り替えるオプションはありません。`init --kata-locale en` は両方を `en` にし、別々に決めるときは `--output-locale <ja|en>` を足します。`init` と `config init` は、すでにある `output_locale` を上書きしません。切り替えた後は `specdojo build` で生成物を作り直してください。`ja` と `en` 以外の値は設定の読み込みでエラーになります。
 
 - `en` で英語になるのは、いまは次のものです。ほかの文は日本語のまま出ます。
   - `build --only dashboard` が作る 3 つの文書（`dashboard.md`・`exec-records.md`・`catalog-scaffold.md`）
   - `build --only yaml-pages` が作る YAML の表示ページの見出し・表の列・注記。YAML の中身は訳しません。
   - `build --only catalog` が作る成果物カタログの表示ページと索引、`catalog` の画面の表示とエラー。`catalog plan prompt` が出す agent への指示は日本語のままです。
-  - `build --only register` が作る登録簿の一覧と派生ビュー、`register` の画面の表示とエラー。個票は、どちらの設定でも日本語の雛形から作ります。
+  - `build --only register` が作る登録簿の一覧と派生ビュー、`register` の画面の表示とエラー。`register add` などが新しく作る個票（英語の雛形から作ります）。すでにある個票の見出しは書き換えず、日本語と英語の個票が混ざっていても同じに扱います。
   - `build --only exec`（`exec refresh`）と `exec claim` が作るガントチャート（`gantt-chart*.md`・`gantt-chart*.svg`）の題・表の列・進捗サマリー。`exec` の記録と状態のコマンドの画面の表示は、どの設定でも英語です。
   - `exec run` が result に書く見出し・表の列・注記・引き継ぎ（保護機構の停止、最上位の新規ファイル、トレーサビリティなど）と、検証が該当しない理由、job と review の判定の文。`exec smoke` が起票する待ちの理由。
   - `exec plan`・`exec run` が作る plan・result・review の文書。選んだ言語の雛形（`docs/<locale>/specdojo/exec-templates/`）を使い、CLI が差し込む文と、plan に載せる共通のレビュー観点の題名・確認内容も同じ言語にそろえます。その言語の雛形が無い文書は日本語の雛形で作り、`[output_locale] <雛形>: no 'en' version; using the 'ja' version` と標準エラー出力に知らせます。英語の雛形は、いまは登録簿の項目を `approach` なしで実行するときの分だけです。利用リポジトリに置いた雛形は、日本語だけでも package の英語の雛形より優先します。
@@ -93,7 +93,7 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
   - `test-docs generate` が作る派生レポート（`cbt-report.md`）と旧形式の文書、画面の診断とエラー。これも `build` では作り直されないため、切り替えた後に `test-docs generate` を流します。
   - `schedule strategy generate` が作る strategy の題名・段や節目の名前・注記と、画面のエラーと警告。`build --only schedule` が作る track の題名と完了済みの task の名前。段の `description` は agent への指示のため日本語のままです。どちらも一括の `build` では作り直されないため、切り替えた後に `schedule strategy generate --force`、`build --only schedule --force` の順に流します。
   - `grade run`・`grade apply` が採点の記録に付ける、機械の検査と大きさの指標の指摘の文、`grade run --kata` の結果の一覧。採点者への指示は日本語のままです。記録の文は、次に採点したときに切り替わります。
-  - `coordinator dashboard` の表と、`coordinator plan draft` が起票する計画の題・表・入力。`notice apply` が起票する項目に CLI が付ける文。`init`・`config init` が書くメンバー名簿と成果物カタログの索引の題名・説明と、画面のエラー（`output_locale` を書いた設定がすでにあるとき）。`exec run` が review の前の採点を実行しない理由の表示。お知らせの本文と、カタログの雛形から取る領域の表示名は日本語のままです。
+  - `coordinator dashboard` の表と、`coordinator plan draft` が起票する計画の題・表・入力。`notice apply` が起票する項目に CLI が付ける文。`init`・`config init` が書くメンバー名簿と成果物カタログの索引の題名・説明と、画面のエラー（`init` で英語を選んだときと、`output_locale` を `en` にした設定がすでにあるとき）。`exec run` が review の前の採点を実行しない理由の表示。お知らせの本文と、カタログの雛形から取る領域の表示名は日本語のままです。
   - `orchestrator handoff` が起票する項目の題と、「進行中」・「判断待ち」の章の中身。`orchestrator night` の朝報告と、起票する承認待ちの題・説明。`orchestrator integration-tests` の朝報告、`orchestrator inbox-triage` が案を拒否した理由。`orchestrator attach` が会話に入れる `[specdojo]` の行と、仕分けの agent への指示は日本語のままです。
   - `init`・`config init` が `.gitignore` と `.gitattributes` に足す見出しのコメント、`config scaffold --viewpoints` が書くレビュー観点の題名、廃止した `register_sync` のエラーに出る手順の案内（案内先のガイドは日本語です）。すでに書いたコメントは、切り替えても書き直しません。コマンドの `--help` は、どの設定でも英語です。
   - `devcontainer scaffold` と `init` が書く `ssh-config.sample` のコメント。雛形から写すスクリプトのコメントは日本語のままです。

@@ -5,6 +5,7 @@ import { documentHeading } from "../shared/document-headings.js";
 import { sharedTranslator } from "../shared/messages/index.js";
 import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import { escapeMarkdownInline } from "../shared/text.js";
+import { TICKET_INPUTS_TITLE, ticketLocaleFromSections } from "./ticket-headings.js";
 
 type HeadingNode = Heading & {
   position: {
@@ -99,7 +100,17 @@ export function registerInputMarkdown(inputs: readonly string[]): string {
     .join("\n");
 }
 
-// i18n-exempt: 足す章の見出しは、日本語版だけを使う個票の雛形に合わせる（雛形の英語版は PJR-CYHR）。
+// 足す章の見出しは、個票のほかの章の言語に合わせる。
+function inputsTitleFor(content: string): string {
+  const body = content.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+  const names = unified()
+    .use(remarkParse)
+    .parse(body)
+    .children.filter((node): node is HeadingNode => isHeadingNode(node) && node.depth === 2)
+    .map((node) => headingTitle(body, node).replace(/^\d+\.\s*/, ""));
+  return TICKET_INPUTS_TITLE[ticketLocaleFromSections(names)];
+}
+
 export function setRegisterInput(content: string, inputs: readonly string[]): string {
   const existingSection = findInputSection(content);
   const text = inputs.length > 0 ? registerInputMarkdown(inputs) : "-";
@@ -109,6 +120,8 @@ export function setRegisterInput(content: string, inputs: readonly string[]): st
     const tail = content.slice(existingSection.end);
     return `${content.slice(0, existingSection.start)}\n\n${text}\n${tail ? `\n${tail}` : ""}`;
   }
+
+  const title = inputsTitleFor(content);
 
   // 番号なしの「## 入力」がある場合は一旦除去する
   let cleanContent = content;
@@ -131,18 +144,18 @@ export function setRegisterInput(content: string, inputs: readonly string[]): st
 
   // H2 見出しが 1 つもない場合
   if (h2Nodes.length === 0) {
-    return `${cleanContent.trimEnd()}\n\n## 1. 入力\n\n${text}\n`;
+    return `${cleanContent.trimEnd()}\n\n## 1. ${title}\n\n${text}\n`;
   }
 
   const firstH2 = h2Nodes[0];
   const firstTitle = headingTitle(body, firstH2);
   const firstMatch = firstTitle.match(/^(\d+)\./);
   const inputNum = firstMatch ? parseInt(firstMatch[1], 10) + 1 : 2;
-  const inputSectionText = `## ${inputNum}. 入力\n\n${text}\n\n`;
+  const inputSectionText = `## ${inputNum}. ${title}\n\n${text}\n\n`;
 
   // 第1章のみで、第2章以降がない場合
   if (h2Nodes.length === 1) {
-    return `${prefix}${body.trimEnd()}\n\n## ${inputNum}. 入力\n\n${text}\n`;
+    return `${prefix}${body.trimEnd()}\n\n## ${inputNum}. ${title}\n\n${text}\n`;
   }
 
   // 第2章以降がある場合: 第2章の直前に挿入し、以降の見出し番号を繰り下げる

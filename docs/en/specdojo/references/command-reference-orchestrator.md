@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 90445c95d429d9e8a81a6acf85f64b20c811bc7c6e2333e99f2d8320c3292231
+    source_hash: a47473eb7861f9103b8ee464d4b389fec571b39645546dc454660ba642df4112
     date: "2026-12-23"
 ---
 
@@ -292,7 +292,7 @@ specdojo orchestrator handoff --project prj-0001 --by specdojo-orchestrator --co
 
 The filing is performed by passing the assembled sections to `register add --type handoff` with `--section` / `--section-file`, so the handling of the event, the generated views, and the commit is the same as in `register add`. The command determines the ID only once and passes it with `--id`, so with `--dry-run` too, the file names of the ticket and the event show the same ID. When there are other open handoffs (waiting to be received), their IDs and titles are shown on standard error before filing. After reading it, the receiving side runs `register close` with the actor that received it in `--by`.
 
-When `output_locale` in the settings is `en`, the default title is `Orchestrator handoff (YYYY-MM-DD HH:MM UTC)`, and the content of the two assembled sections is also written in English. The section headings of the ticket stay as in the Japanese template. See the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for the range that becomes English in the other `orchestrator` commands.
+When `output_locale` in the settings is `en`, the default title is `Orchestrator handoff (YYYY-MM-DD HH:MM UTC)`, and the content of the two assembled sections is also written in English. The ticket is also created from the English template. See the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for the range that becomes English in the other `orchestrator` commands.
 
 ### 1.9. orchestrator inbox-triage
 
@@ -371,7 +371,7 @@ items:
 - It refuses the following proposals with exit code 1, writing nothing and outputting all the reasons together: an item not in collect, an item that is not `open`, an item blocked by a dependency, an item that is neither a todo nor an issue, a duplicate of the same item, a proposal with 0 items or more items than the limit, a date that does not exist, and a case in which a plan for the same date (`open` or `decided`) already exists.
 - The limit of a plan is the coordinator setting `coordinator.limits.daily_autopilot` (default 10). The number of concurrent items per project is not counted, and is left to the parallelism of the overnight run (`--parallel`).
 - `--dry-run` performs the checks, outputs the content to be filed, and writes nothing.
-- When `output_locale` in the settings is `en`, the title is `Execution plan for <YYYY-MM-DD>`, the columns of the table are `Order`, `ref`, `repository`, `Reason`, and `Difficulty`, and the text in “Inputs” is also written in English ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). The section headings of the ticket stay as in the Japanese template. `draft`, `approve`, `grant`, and `register update --approval-ref` read plans in either language regardless of the setting, and the digest does not change with the language of the table.
+- When `output_locale` in the settings is `en`, the title is `Execution plan for <YYYY-MM-DD>`, the columns of the table are `Order`, `ref`, `repository`, `Reason`, and `Difficulty`, and the text in “Inputs” is also written in English ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). The ticket is also created from the English template. `draft`, `approve`, `grant`, and `register update --approval-ref` read plans in either language regardless of the setting, and the digest does not change with the language of the table.
 
 `approve` behaves as follows.
 
