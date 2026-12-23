@@ -3,8 +3,9 @@
 # Template: test specifications deliverables catalog (Contract-Based Testing)
 # 工程別の 13 種類（tsp-index・utc・itc・etc・stc・atc とその index など）は非推奨。
 # ケースと具体値の正本はテストコード、実行結果の正本はテストのレポートとし、文書は次の 5 種類に限る。
-# 例外は atc-index だけとする。rulebook は非推奨だが、large の型の組に含めると決めたため載せる。
-# atc-index が前提にする tsp-index も非推奨のため、代わりに cbt-policy を前提にして同じ規模に入れる。
+# 契約一覧はテスト方針の「契約の分け方」と段に従って書くため、cbt-contracts は cbt-policy を前提にして同じ規模に入れる。
+# 例外は atc-index だけとする。rulebook は非推奨（後継は cbt-contracts など）で、full だけに残す。
+# atc-index が前提にする tsp-index も非推奨のため、代わりに cbt-policy を前提にする。
 id: specdojo:dct-test-specs-template
 type: template
 status: draft
@@ -39,6 +40,7 @@ groups:
             viewpoint: vp-qe-verifiability
 
       - local_id: cbt-contracts
+        min_size: large
         name: 契約一覧
         kind: work
         depends_on:
@@ -120,7 +122,6 @@ groups:
   - name: 受入テスト
     deliverables:
       - local_id: atc-index
-        min_size: large
         name: 受入テストカタログ（全体概要）
         kind: work
         depends_on:

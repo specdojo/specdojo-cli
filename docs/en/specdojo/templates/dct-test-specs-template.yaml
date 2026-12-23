@@ -3,8 +3,9 @@
 # Template: test specifications deliverables catalog (Contract-Based Testing)
 # The 13 kinds of documents by phase (such as tsp-index, utc, itc, etc, stc, atc, and their indexes) are deprecated.
 # Test code is authoritative for cases and concrete values, and test reports for execution results; limit documents to the following 5 kinds.
-# The only exception is atc-index: its rulebook is deprecated, but it is listed because it was decided to be in the large kata set.
-# The tsp-index that atc-index presupposes is also deprecated, so atc-index depends on cbt-policy instead, in the same size.
+# The contract list follows how the testing policy divides contracts and its stages, so cbt-contracts depends on cbt-policy, in the same size.
+# The only exception is atc-index: its rulebook is deprecated (succeeded by cbt-contracts and others), and it remains only in full.
+# The tsp-index that atc-index presupposes is also deprecated, so atc-index depends on cbt-policy instead.
 id: specdojo:dct-test-specs-template
 type: template
 status: draft
@@ -39,6 +40,7 @@ groups:
             viewpoint: vp-qe-verifiability
 
       - local_id: cbt-contracts
+        min_size: large
         name: Contract List
         kind: work
         depends_on:
@@ -120,7 +122,6 @@ groups:
   - name: Acceptance testing
     deliverables:
       - local_id: atc-index
-        min_size: large
         name: Acceptance Test Catalog (Overview)
         kind: work
         depends_on:
