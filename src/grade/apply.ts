@@ -34,6 +34,8 @@ import {
   gradeContentHash,
   gradeResultPathForDocument,
   gradeDocumentId,
+  gradeRecheckCommand,
+  gradeRecheckSummary,
   readGradeResult,
   writeGradeResult,
   type GradeResult,
@@ -65,7 +67,10 @@ import { findingCause, isFindingCause } from "../shared/finding-cause.js";
 import { nearestContentLine } from "../shared/finding-location.js";
 import {
   dropUngroundedRestatements,
+  holdRecheckLevels,
+  holdRecheckVerdict,
   locateFindingQuote,
+  mergeRecheck,
   previousAgentFindings,
   restatedFindingNotes,
 } from "./previous-findings.js";
@@ -787,6 +792,7 @@ export async function renderDoneCriteriaDetail(
 
 // A pass records the evidence the document was checked against (PJR-QTTK); any other verdict
 // keeps the previous baseline, because the document was not confirmed against the new evidence.
+// A pass that still needs a recheck is not a confirmation either.
 function gradeEvidenceBaseline(
   result: GradeResult,
   previous: GradeResult | undefined,
@@ -795,7 +801,7 @@ function gradeEvidenceBaseline(
   opts: { runId?: string; project?: string },
 ): EvidenceBaseline | undefined {
   const kept = previous?.evidence_baseline;
-  if (result.verdict !== "pass") return kept;
+  if (result.verdict !== "pass" || result.recheck) return kept;
   if (result.target !== "deliverable" || !sourceContext) return kept;
   const refs = sourceCatalogEntry(sourceContext, documentPath)?.evidenceRefs;
   if (!refs || refs.length === 0) return undefined;
@@ -958,6 +964,12 @@ export async function applyGradeSubmission(opts: {
         }
       }
       const levelCorrections = [...correctionByViewpoint.values()];
+      const recheck = mergeRecheck({
+        previous: previous?.recheck,
+        current: checked.recheck,
+        shownCount: shownFindings.length,
+        viewpointIds: new Set(agentResults.map((result) => result.id)),
+      });
       const rubric = assertRubric(opts.viewpoints);
       // 大きさの指標は agent の申告ではなく CLI が測った値のため、level_corrections に含めない。
       const size = documentSizeMetrics({
@@ -969,7 +981,11 @@ export async function applyGradeSubmission(opts: {
       const evaluated = {
         ...input,
         viewpoints: [
-          ...combineSizeFindings(agentResults, size?.findings ?? [], levelCapForFindings),
+          ...combineSizeFindings(
+            holdRecheckLevels(agentResults, recheck),
+            size?.findings ?? [],
+            levelCapForFindings,
+          ),
           ...deterministicResults(document, opts.viewpoints, opts.target),
         ],
       };
@@ -1023,7 +1039,7 @@ export async function applyGradeSubmission(opts: {
         ...(opts.reference
           ? { reference: resolveGradeReferenceId(opts.reference, opts.project) }
           : {}),
-        verdict: summary.verdict,
+        verdict: holdRecheckVerdict(summary.verdict, recheck),
         score: summary.score,
         graded_at: gradedAt,
         graded_by: opts.gradedBy,
@@ -1044,12 +1060,19 @@ export async function applyGradeSubmission(opts: {
               },
             }
           : {}),
+        ...(recheck.length > 0 ? { recheck } : {}),
         ...(levelCorrections.length > 0 ? { level_corrections: levelCorrections } : {}),
         ...(criteriaResults && definitions && detailRef
           ? { done_criteria: summarizeDoneCriteria(definitions, criteriaResults, detailRef) }
           : {}),
         ...(size ? { size_metrics: size.metrics } : {}),
       };
+      const recheckSummary = gradeRecheckSummary(result);
+      if (recheckSummary) {
+        note(
+          `${rel}: recheck needed for ${recheckSummary}: the findings lost their evidence, which does not show they were fixed; the level is held until a grade without the previous findings: ${gradeRecheckCommand(result, opts.project)}`,
+        );
+      }
       const baseline = gradeEvidenceBaseline(result, previous, sourceContext, absolute, opts);
       if (baseline) result.evidence_baseline = baseline;
       if (criteriaResults && definitions && detailPath && detailRef) {

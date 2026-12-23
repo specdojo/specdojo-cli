@@ -150,9 +150,17 @@ specdojo grade run --target deliverable --project prj-0001 --path <document.md> 
 | 指摘の 9 割以上（5 件以上のとき）が再掲    | 標準エラーに警告する。指摘・verdict・score は変えない                  |
 
 - 行番号だけの再掲は、本文を読んだかを確かめられないため、根拠のない再掲として外します。前回にない新しい指摘は、引用がなくても外しません。
-- 指摘を外した観点の level は、外した指摘が下げていた分だけ、残った指摘の severity 上限まで戻します。指摘が残らなければ level 4 です。外した件数が多い結果は、`pass` でもそのまま信じず、別の評価者で評価し直してください。
+- 指摘の一部を外した観点の level は、外した指摘が下げていた分だけ、残った指摘の severity 上限まで戻します。外した件数が多い結果は、`pass` でもそのまま信じず、別の評価者で評価し直してください。
+- 指摘がすべて外れた観点は、根拠が消えただけで直ったとは言えないため、「要再確認」として残します（後述）。
 - 確かめられるのは引用が本文にあることまでです。引用した行と指摘の中身が合うかは判定しないため、警告が出たときは本文と照らします。
 - 件数は grade result の `previous_findings` に残ります。`shown` は示した前回の指摘、`restated` は同じ文の再掲（外したものを含む）、`dropped` は外した再掲の件数です。前回に示す指摘がなければ記録しません。
+
+要再確認の観点は、grade result の `recheck` に、外す前の `level` と、外した指摘の `severity`・`reason`（`no-quote` は引用なし、`quote-not-found` は引用が本文にない）・`message` を記録します。外した指摘は `findings` と `finding_counts` に数えません。
+
+- level は外す前の値のまま保つため、外れたことで score は上がりません。verdict も、外した指摘が残っていた場合より良くしません（`blocker` があれば `fail`、`major` があれば `pass` にしない）。`minor` と `note` だけなら score しだいで `pass` になりますが、`evidence_baseline` は更新しません。
+- 要再確認は、前回の指摘を示さない評価が済むと消えます。`--without-previous-findings` を付けた評価のほか、前回の結果に示す指摘が残っていない評価も当たります。前回の指摘を示した評価では、外す前の level とともに引き継ぎます。
+- 要再確認の観点と評価し直すコマンドは、`grade run` と `grade list` の標準エラー、dashboard の「Grade」、review plan、文書サイトの grade の要約に出ます。`grade run` の標準出力の `graded:` の行には `recheck=<観点>` が付きます。
+- `recheck` は任意の項目で、ない以前の結果もそのまま読めます。以前の版で level 4 になった観点を、さかのぼって要再確認にはしません。
 
 `--without-previous-findings` は、前回の指摘を示さずに評価します。前回の誤った指摘を引きずっていると疑うときや、評価者を変えて独立に見直すときに使います。plan は初めての評価と同じになり、たまたま同じ文の指摘が出ても severity の引き継ぎ・根拠の確認・警告をしません（`shown` は 0）。付けて始めた run は、再開のときも付けます。
 
@@ -249,7 +257,7 @@ finding の任意項目 `cause` は原因を表します。成果物の grade pl
 
 `kind` は `rulebook` / `recipe` / `sample` / `template` のいずれかで、`location` は空にできません。原因のない旧結果は `document` として扱います。原因は冗長さに限らず全観点で付け、score・verdict・severity による level 上限・前の指摘の引き継ぎ・日本語訳には影響しません。reporter 経由でも原因の追加・省略・変更を検査します。手入れの edit plan は、宣言された該当 Kata が原因の指摘を、成果物が評価後に変わっていない最新サイドカーから展開します。`fully-guided` の plan は原因を添えてすべての指摘を残します。運用は [[specdojo:ryu-guide]] の「型メンテナンスの進め方」を参照してください。
 
-`apply` は level 3 以下に finding を要求し、`blocker` は level 0、`major` は最大 level 2、`minor` は最大 level 3 に制限します。executor marker の機械変換では上限超過を下方向だけに補正します。手書きの GradeSubmission は補正せず検証エラーにします。category score は viewpoint score（`level × 25`）の平均、総合 score は対象種別ごとの重み付き平均です。verdict は `blocker` があれば `fail`、`major` があるか総合 score が現行 rubric の `pass_score`（`grade-rubric-v3` では 75）未満なら `needs-work`、それ以外を `pass` とします。
+`apply` は、評価者の申告の level 3 以下に finding を要求し（記録では、要再確認の観点だけが finding のない level 3 以下になります）、`blocker` は level 0、`major` は最大 level 2、`minor` は最大 level 3 に制限します。executor marker の機械変換では上限超過を下方向だけに補正します。手書きの GradeSubmission は補正せず検証エラーにします。category score は viewpoint score（`level × 25`）の平均、総合 score は対象種別ごとの重み付き平均です。verdict は `blocker` があれば `fail`、`major` があるか総合 score が現行 rubric の `pass_score`（`grade-rubric-v3` では 75）未満なら `needs-work`、それ以外を `pass` とします。
 
 `apply` は Markdown の文書の大きさを LLM を使わずに測り、grade result の `size_metrics` に記録します。記録するのは本文の文字数（空白・表の区切り行・finding コメントを除く）、成果物が宣言した sample との比、前回の grade の時点からの増え方、文書の運用・検証の章の割合です。前回の結果に `size_metrics` がない場合は増え方を記録しません。指標が `grade_rubric.size_limits` の上限を超えると `vp-arc-conciseness` に finding を付けます。executor が同じ観点で削れる箇所を minor 以上の finding で示さなかった場合、指標の finding は note になり減点しません。`size_metrics` を持たない旧い結果もそのまま読み込めます。
 
