@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:prj-overview-sample
   translated_from:
     locale: ja
-    source_hash: 1fc141a9e4416092c39b4f40c8ae2e316b7baaaf2f9943c3f1fa3a83b81ef9de
-    date: "2026-12-23"
+    source_hash: 89abe8cffaeac5ea8b0f149e104c51cd9a383d0a309bcb0e1210495e821e4f65
+    date: "2026-12-24"
 ---
 
 # Project Overview Recipe
@@ -141,7 +141,7 @@ How to write:
 
 - Narrow the principles down to two to five items.
 - Write each principle as “name + one-sentence explanation”.
-- The name of a principle may be in Japanese only. When you add an English name, also add a translation that conveys the meaning to readers.
+- The name of a principle may be in Japanese only (in a document in another language, follow [[specdojo:document-metadata-standard|Document language and substitutions]]). When you add an English name, also add a translation that conveys the meaning to readers.
 
 Example:
 

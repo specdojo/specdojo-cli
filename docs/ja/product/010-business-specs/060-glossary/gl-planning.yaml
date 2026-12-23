@@ -52,8 +52,8 @@ terms:
     term: 実装エビデンス参照
     englishName: implementation evidence reference
     aliases: [実装エビデンス]
-    definition: 実装反映の作業で現在動作を調べるために、成果物カタログへ登録する読み取り専用の調査入力。
-    notes: "`evidence_refs` は参照の種別・パス・確認目的を持つ。`reflect-implementation` の意図から選ぶ `retrofit` で用い、成果物間の依存、編集対象、意図された仕様の正本にはしない。実行の証跡である evidence とは区別する。"
+    definition: 成果物の作成・更新で現在動作を調べるために、成果物カタログへ登録する読み取り専用の調査入力。
+    notes: "`evidence_refs` は参照の種別・パス・確認目的を持つ。`reflect-implementation` の意図から選ぶ `retrofit` で用い、`draft`・`fully-guided`・`recipe-guided` の edit でも根拠として読む。成果物間の依存、編集対象、意図された仕様の正本にはしない。実行の証跡である evidence とは区別する。"
     category: tm-planning
     relatedTerms: [tm-task-intent, tm-approach, tm-planning-dependency]
     source: "`docs/specdojo/schemas/v1/dct.schema.yaml` の `EvidenceRef`、[[specdojo:dct-rulebook|成果物カタログ作成ルール]] の `evidence_refs`"

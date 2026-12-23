@@ -85,7 +85,7 @@ viewpoints:
   - id: vp-qe-omissions-consistency
     title: Omissions and contradictions
     check: >-
-      Are the required chapters, required keys, references, responsibilities, and prohibitions free of omissions and contradictions?
+      Are the required chapters, required keys, references, responsibilities, and prohibitions free of omissions and contradictions? For a document in a language other than Japanese, judge the rules that assume Japanese after substituting them with "Document language and substitutions" in the document metadata standard.
   - id: vp-qe-config-validity
     title: Validity of settings
     check: >-
@@ -105,7 +105,7 @@ viewpoints:
   - id: vp-ux-language-consistency
     title: Consistency of terms and expressions
     check: >-
-      Are the terms, Role codes, deliverable names, states, and labels used uniformly, in a way that does not confuse the reader?
+      Are the terms, Role codes, deliverable names, states, and labels used uniformly, in a way that does not confuse the reader? Judge the rules about the language of a document (such as Japanese names, the writing style, and the line for the English name) after substituting them for the language of the document with "Document language and substitutions" in the document metadata standard. Do not point out that a document in a language other than Japanese is not in Japanese.
   - id: vp-ops-release-readiness
     title: Readiness for release and publication
     check: >-

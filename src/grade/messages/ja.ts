@@ -14,6 +14,14 @@ export const ja = {
   "size.operationsRatio":
     "文書の運用・検証の章が本文の {ratio}（{characters} 字）を占め、上限（minor {minor}・major {major}）を超えています。共通の正本（ドキュメントメタ情報標準など）にある運用の記述の再掲と、文書の品質の検査を業務の検証に入れた記述を、正本への参照に置き換えてください。",
 
+  "discovery.unreadableCatalogs":
+    "読めないカタログが {count} 件あるため、対象を決められません。直してから流し直してください: {files}",
+  "discovery.unreadableResult": "grade: skipped {path}: 採点結果を読めません（{reason}）",
+  "discovery.unreadableRulebookResult":
+    "grade: {path}: rulebook の採点結果を読めないため、評価の日時を比べられません（{reason}）",
+  "discovery.skippedCount": "grade: 読めないため対象から飛ばした文書: {count} 件",
+  "recheck.unreadableResult": "recheck: {path}: 採点結果を読めません（{reason}）",
+
   "run.kataComplete": "完了 (complete)",
   "run.kataPending": "未実行 (pending)",
   "run.kataFailed": "失敗 (failed)",

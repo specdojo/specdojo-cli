@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: a398d94221c22b309834c21f5b54e53d41154e69ef060d129872cef85ed28fa9
-    date: "2026-12-23"
+    source_hash: 10c9eb1e0a0df8a8ca28bc7df6854d362f3d76e17a7c6fb0a1204c03c67e2bbc
+    date: "2026-12-24"
 ---
 
 # Conceptual Class Diagram (CCD) Rulebook Using Mermaid
@@ -75,7 +75,7 @@ The following section structure is the standard for a CCD deliverable (`ccd-<ter
 
 #### 6.2.1. Classes and primary keys
 
-- Make class names singular nouns in Japanese, and make them correspond to the logical names in the BDD. When placing an abstract concept, add which identification and associations it makes common, and whether it is an independent target of storage.
+- Make class names singular nouns in Japanese, and make them correspond to the logical names in the BDD (in a document in another language, follow [[specdojo:document-metadata-standard|Document language and substitutions]], also for the role names of lines). When placing an abstract concept, add which identification and associations it makes common, and whether it is an independent target of storage.
 - Add `: PK` to each attribute line of the primary key, and separate a composite primary key into its component items. For a subclass that inherits its key from the parent, use an empty attribute block such as `class Candy {}`, and show where it is inherited from in the body or the dictionary correspondence table.
 - Even with the same key structure, concepts may be made separate if their roles and their units of change and reference differ. Even for identifiers of the same name, if the range of uniqueness differs, include the necessary context in the key.
 

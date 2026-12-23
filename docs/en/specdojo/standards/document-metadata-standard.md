@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: edb5b6b726e167e7287c64fb9dc44cac94c7c06a70d59173d3ac30413d297da7
+    source_hash: aba43daf350467c2e9807f2c20b0e4bc1739338450d554856ecf64b14e97e649
     date: "2026-12-24"
 ---
 
@@ -171,6 +171,42 @@ _CONTEXT_: Investigate technologies suitable for a static site, and propose cand
 | `deprecated` | Its operation has ended, and it is kept for the migration period                                                                      | Do not use it in `based_on` or as a reference of a new or active document. Move to the successor or alternative written at the beginning of the document |
 
 - A human decides on promotion to `ready` and on moving to `deprecated`. “Value constraints for deliverables” is the authoritative source for the weight of the meaning for each `kind` of deliverable, and “Revising and retiring documents and managing life cycle changes” for the retirement procedure.
+
+### 2.6. Document language and substitutions
+
+Rulebooks, recipes, and standards contain rules that assume a document in Japanese, such as “Japanese name” and “desu/masu style”. In a document written in a language other than Japanese, substitute them with the tables in this subsection. Only the language and the format change; the strength of a requirement or prohibition, and the content to write, do not change.
+
+The language of a document is determined as follows. The [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] is the authoritative source for the meaning and range of the settings.
+
+| Target                                                                                                                        | How the language is determined                                                                                                                                                                                       |
+| ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kata to read (rulebooks, standards, recipes, samples, and templates)                                                          | The `kata_locale` setting. It does not determine the language of the body of a deliverable                                                                                                                           |
+| Text written by the CLI, tickets in the register, plans and results of exec, and commit messages written by people and agents | The `output_locale` setting                                                                                                                                                                                          |
+| Body of a deliverable                                                                                                         | The writer decides. Look at the instruction in the request or the register, the language of the existing deliverables in the same project, and `output_locale`, in this order, and use the first one that settles it |
+
+- Do not mix languages within one document. Write the deliverables of the same project in the same language, unless a reason such as different readers is written in the request or the register.
+- To translate an existing document into another language, follow the [[specdojo:translation-standard|Translation Standard]].
+
+In a document in English, substitute as follows. For other languages as well, replace “Japanese” with that language and read the rules in the same way.
+
+| Rule for a document in Japanese                                                       | Substitution in a document in English                                                                                                                                                          |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Japanese name or Japanese display name (including the display name written in the H1) | An English name                                                                                                                                                                                |
+| Singular noun in Japanese (logical names, class names, and data store names)          | A singular English noun (e.g. `Product`). Read the rule that prohibits identifiers consisting only of letters and digits as a prohibition of the form of a physical name, such as `product_id` |
+| Short Japanese (node names and role names of lines in diagrams)                       | A short English phrase                                                                                                                                                                         |
+| Japanese noun phrase (status names)                                                   | An English noun phrase, or an adjective phrase that expresses the status (e.g. `Awaiting reconciliation`)                                                                                      |
+| Japanese name in the past tense (event names)                                         | An English name in the past tense (e.g. `A sale was recorded`)                                                                                                                                 |
+| Japanese filename that a rulebook allows as an exception                              | Do not use it. Use the default filename                                                                                                                                                        |
+| `、` between items, and `〜` for a range                                              | A comma, and `to`                                                                                                                                                                              |
+| Choice between the “desu/masu” style and the “de aru” style                           | No distinction. Write explanations as declarative sentences, and procedures and rules in the imperative or with `must` and `should`                                                            |
+| Wording of strength, such as `〜する` (do) and `〜を推奨する` (is recommended)        | Use the translations in “Strength and phrasing” of the Translation Standard                                                                                                                    |
+| English name (1 line) directly under the title                                        | Do not place it. Place the purpose and overview directly under the H1                                                                                                                          |
+| Commit message in Japanese (summary and body)                                         | Write it in English when `output_locale` is `en`                                                                                                                                               |
+| Headings and column names of tables defined in a rulebook                             | The headings and column names in the English version of the rulebook with the same ID                                                                                                          |
+| Location of kata, `docs/ja/specdojo/`                                                 | `docs/en/specdojo/`                                                                                                                                                                            |
+
+- Do not change filenames, IDs, setting keys, and commands in a document in any language.
+- In grading and review, judge with the rules after the substitution. Do not point out that a document in English is not in Japanese, or that it has no line for the English name.
 
 ## 3. Metadata of standalone YAML data files
 

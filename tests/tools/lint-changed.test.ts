@@ -19,22 +19,22 @@ describe("lint-changed listChangedFiles", () => {
 
   it("lists changes from HEAD and untracked files when the repository has a commit", () => {
     const { git, calls } = fakeGit(true, {
-      "diff --name-only --diff-filter=ACMR HEAD": "docs/a.md\n",
-      "ls-files --others --exclude-standard": "docs/new.md\n",
+      "diff --name-only -z --diff-filter=ACMR HEAD": "docs/a.md\0",
+      "ls-files -z --others --exclude-standard": "docs/new.md\0",
     });
 
     expect(listChangedFiles(git)).toEqual(["docs/a.md", "docs/new.md"]);
-    expect(calls).not.toContain("ls-files --cached");
+    expect(calls).not.toContain("ls-files -z --cached");
   });
 
   it("treats every indexed file as added when the repository has no commit yet", () => {
     const { git, calls } = fakeGit(false, {
-      "ls-files --cached": "README.md\ndocs/a.md\n",
-      "ls-files --others --exclude-standard": "docs/new.md\n",
+      "ls-files -z --cached": "README.md\0docs/a.md\0",
+      "ls-files -z --others --exclude-standard": "docs/new.md\0",
     });
 
     expect(listChangedFiles(git)).toEqual(["README.md", "docs/a.md", "docs/new.md"]);
-    expect(calls).not.toContain("diff --name-only --diff-filter=ACMR HEAD");
+    expect(calls).not.toContain("diff --name-only -z --diff-filter=ACMR HEAD");
   });
 });
 

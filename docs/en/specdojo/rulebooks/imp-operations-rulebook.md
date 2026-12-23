@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 914bd63d2506742be62683b53f1473671bc58358a9b91ba4e514eb70a0cae5e7
-    date: "2026-12-23"
+    source_hash: 8cf647542d3811bebefc7e00059f094d531e87461d1f536f8cfcd5118a6b37ac
+    date: "2026-12-24"
 ---
 
 # Impact Analysis (Operations) Rulebook
@@ -69,7 +69,7 @@ Place the following 6 sections in the body in this order; all of them are requir
 | 2       | Overview of the change request   | Shows the background, request, and aim, and success conditions that can be judged                                                                                                |
 | 3       | Impact analysis summary          | The evaluation viewpoints and the scale of the degree of impact, the count and priority response for each degree of impact, and the conclusion from the standpoint of operations |
 | 4       | Detailed impact list             | Records the need for change, the degree of impact, the response, and the basis for each operation target                                                                         |
-| 5       | Response                         | Shows the due date, owner, and premises of each response item                                                                                                                    |
+| 5       | Response                         | Shows the due date, owner, premises, and done criteria of each response item                                                                                                     |
 | 6       | Unresolved matters               | Shows pending decisions and missing information, with their impact, decision deadlines, owners, and the register items they were copied to                                       |
 
 In the sections that contain a table, the following columns are required. Use the column names exactly as shown.
@@ -78,7 +78,7 @@ In the sections that contain a table, the following columns are required. Use th
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | Impact analysis summary | Degree of impact, Count, Main target operations, Priority response (`要` (Needed) / `否` (Not needed))                                   |
 | Detailed impact list    | Affected operation, Need for change (`要` (Needed) / `否` (Not needed)), Degree of impact, Response, Basis for the decision, Notes       |
-| Response                | Degree of impact, Response item, Due date, Owner, Premises                                                                               |
+| Response                | Degree of impact, Response item, Due date, Owner, Premises, Done criteria                                                                |
 | Unresolved matters      | Open question, Missing information, Impact on operational decisions, Interim handling, Decision deadline, Owner, Register item copied to |
 
 ## 6. Writing guidance
@@ -129,13 +129,15 @@ This section shows the decision criteria for each section, with good and bad exa
 
 ### 6.5. Response
 
-- Write the due date, owner (Role code), and premises of each response item, in descending order of the degree of impact.
+- Write the due date, owner (Role code), premises, and done criteria of each response item, in descending order of the degree of impact.
+- Write the done criteria as a state from which achievement can be judged, such as passing the drill or the approval of the revised procedure.
 - For a deferral or an alternative, always write the re-evaluation condition and its due date.
 
-| Viewpoint | Good example                                                                                                            | Bad example                      |
-| --------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Owner     | `OPS`                                                                                                                   | A personal name, contact details |
-| Deferral  | “The revision of the inquiry template is deferred. Re-evaluate when related inquiries exceed 5 a week (due 2026-07-31)” | “Deferred for the time being”    |
+| Viewpoint     | Good example                                                                                                            | Bad example                      |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Owner         | `OPS`                                                                                                                   | A personal name, contact details |
+| Deferral      | “The revision of the inquiry template is deferred. Re-evaluate when related inquiries exceed 5 a week (due 2026-07-31)” | “Deferred for the time being”    |
+| Done criteria | “Every shopkeeper performs the closing once with the revised procedure, and can finish up to recording the difference”  | “Response completed”             |
 
 ### 6.6. Unresolved matters
 

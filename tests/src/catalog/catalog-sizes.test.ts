@@ -25,19 +25,10 @@ const TEMPLATES = globFilesSync("docs/ja/specdojo/templates/dct-*-template.yaml"
 const ADDED: Record<ProjectSize, string[]> = {
   small: ["prj-overview", "prj-issues-and-approach", "sf-index", "pjr-index", "pjr-entry"],
   medium: ["prj-scope", "nfr-index"],
-  large: [
-    "sysd-index",
-    "ifx-index",
-    "dmd-index",
-    "atc-index",
-    "trc-requirements-to-specs",
-    // dmd-index と atc-index の前提。
-    "mip-index",
-    "cbt-policy",
-  ],
+  large: ["sysd-index", "ifx-index", "cbt-policy", "cbt-contracts", "trc-requirements-to-specs"],
   full: [
     "bes-index",
-    "cbt-contracts",
+    "atc-index",
     "cbt-consistency",
     "cbt-smoke",
     "cbt-test-code",
@@ -46,6 +37,8 @@ const ADDED: Record<ProjectSize, string[]> = {
     "imp-interface",
     "imp-operations",
     "imp-change-request",
+    "mip-index",
+    "dmd-index",
     "mtp-index",
     "cop-index",
     "otp-index",

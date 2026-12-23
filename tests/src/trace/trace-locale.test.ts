@@ -312,6 +312,7 @@ describe("trace stale morning report language", () => {
     noBaseline: [{ path: "docs/a.md", localId: "a" }],
     notCreated: [{ path: "docs/b.md", localId: "b" }],
     unavailable: [{ path: "docs/c.md", localId: "c", message: "/repo/x `y`\nmissing" }],
+    skippedCatalogs: [],
   };
   const EMPTY: TraceStaleReport = {
     checked: 0,
@@ -319,6 +320,7 @@ describe("trace stale morning report language", () => {
     noBaseline: [],
     notCreated: [],
     unavailable: [],
+    skippedCatalogs: [],
   };
 
   it.each(

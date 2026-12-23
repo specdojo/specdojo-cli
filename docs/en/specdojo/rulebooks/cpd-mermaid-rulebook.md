@@ -12,7 +12,7 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 69964c2bbf1d4da944b32c4c30eb12cebc28ee4ad107d80bf66b81af5c9ebcdb
+    source_hash: 9d6215cbdd9deeb04e2b2a6bb57397e83593ab79e6dca889324317cd1592290a
     date: "2026-12-24"
 ---
 
@@ -34,14 +34,14 @@ This is a kata for notation, so no table is placed here. Make the `rulebook` of 
 
 ## 3. Mapping between C4 elements and Mermaid symbols
 
-| C4 element                                        | Shape                  | Display label                                                                                            | Example of expression                                             |
-| ------------------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| Person                                            | Rectangle `[]`         | Write the business role or party in short Japanese after `👤` and a half-width space                     | `shop_rep["👤 Shop representative"]`                              |
-| Component                                         | Rounded rectangle `()` | Component name. Write additional information on the responsibility in parentheses after `<br>`           | `checkout("Checkout processing<br>(assembles the sales result)")` |
-| Data Store                                        | Cylinder `[(...)]`     | Logical name of the records kept. Not limited to DB products                                             | `sales_store[("Sales record store")]`                             |
-| Container or external system outside the boundary | Rectangle `[]`         | Name in the higher-level diagram. For another container, add the distinction in parentheses after `<br>` | `sales_screen["Sales screen<br>(separate container)"]`            |
-| Container boundary                                | `subgraph ... end`     | Name of the target container in the higher-level diagram                                                 | `subgraph boundary["Sales processing service"]`                   |
-| Relationship                                      | Solid line `-->`       | Relationship ID and a short noun phrase or verb phrase                                                   | `checkout -->\|"REL-05 Save the sales result"\| storage`          |
+| C4 element                                        | Shape                  | Display label                                                                                                                                                                                                 | Example of expression                                             |
+| ------------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| Person                                            | Rectangle `[]`         | Write the business role or party in short Japanese after `👤` and a half-width space (in a document in another language, follow [[specdojo:document-metadata-standard\|Document language and substitutions]]) | `shop_rep["👤 Shop representative"]`                              |
+| Component                                         | Rounded rectangle `()` | Component name. Write additional information on the responsibility in parentheses after `<br>`                                                                                                                | `checkout("Checkout processing<br>(assembles the sales result)")` |
+| Data Store                                        | Cylinder `[(...)]`     | Logical name of the records kept. Not limited to DB products                                                                                                                                                  | `sales_store[("Sales record store")]`                             |
+| Container or external system outside the boundary | Rectangle `[]`         | Name in the higher-level diagram. For another container, add the distinction in parentheses after `<br>`                                                                                                      | `sales_screen["Sales screen<br>(separate container)"]`            |
+| Container boundary                                | `subgraph ... end`     | Name of the target container in the higher-level diagram                                                                                                                                                      | `subgraph boundary["Sales processing service"]`                   |
+| Relationship                                      | Solid line `-->`       | Relationship ID and a short noun phrase or verb phrase                                                                                                                                                        | `checkout -->\|"REL-05 Save the sales result"\| storage`          |
 
 - Inside the boundary, place only the main components and the stores that the higher-level diagram defines as inside the target container. Do not use a generic name such as “Target container” as the label of the boundary.
 - Make node IDs short identifiers without symbols or spaces, and enclose display labels in `"..."`. Do not vary the name of the same element within a diagram.

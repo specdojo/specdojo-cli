@@ -38,7 +38,16 @@ export function renderTraceStaleLines(opts: {
   const howToCheck = t("traceStale.howToCheck", {
     command: `specdojo trace stale --project ${opts.projectId}`,
   });
-  lines.push(`- ${counts}`, `- ${howToCheck}`, "");
+  lines.push(`- ${counts}`);
+  if (report.skippedCatalogs.length > 0) {
+    lines.push(
+      `- ${t("traceStale.skippedCatalogs", {
+        count: report.skippedCatalogs.length,
+        files: report.skippedCatalogs.map((entry) => `\`${entry.path}\``).join(", "),
+      })}`,
+    );
+  }
+  lines.push(`- ${howToCheck}`, "");
   if (report.stale.length === 0) return lines;
   lines.push(
     dashboardTableRow([

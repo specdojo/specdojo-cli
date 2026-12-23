@@ -10,6 +10,7 @@ import {
   getProjectRepos,
   loadConfig,
   loadEnv,
+  selectConfigProjectId,
   SPECDOJO_CONFIG_REFERENCE_URL,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
@@ -76,12 +77,7 @@ function resolveCatalogProject(opts: {
   project?: string;
 }): NonNullable<ReturnType<typeof loadConfig>["config"]>["projects"][string] | undefined {
   const { config } = loadConfig();
-  const projectId =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    config?.current_project ||
-    (config ? Object.keys(config.projects)[0] : "");
-  return config?.projects[projectId ?? ""];
+  return config?.projects[selectConfigProjectId(config, opts.project)];
 }
 
 /**
@@ -106,10 +102,7 @@ export function resolveCatalogPath(opts: { project?: string }): string {
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
-  const projectId =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    (config ? Object.keys(config.projects)[0] : "");
+  const projectId = selectConfigProjectId(config, opts.project);
 
   if (!config) {
     throw new Error(`catalog commands require specdojo.config.json.\nRun: specdojo config init`);

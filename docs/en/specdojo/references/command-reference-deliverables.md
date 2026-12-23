@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 9293ffdc4eccdc0c8bab5dcd6c5e7dd455a268a267d49ac01086f47e61aedea3
+    source_hash: 0f8d54919805df1ef968c4035d0c8395bce23d29c209db5d87d808f17fadc815
     date: "2026-12-24"
 ---
 
@@ -431,23 +431,24 @@ The output of `trace stale` shows the following for each document.
 
 - The basis that changed (`changed`), the basis added to the catalog after the baseline (`added`), and the basis removed from the catalog (`removed`), by file and `symbol`.
 - The time and method of the baseline, and the commits that changed the files of the basis after it (`git log --since` in the repository of the basis). The commits are listed per file, and include commits not related to the `symbol`. If there is no commit, it shows that the change is uncommitted.
-- In the `Summary` line, the counts of the documents compared (`checked`), the documents whose basis changed (`stale`), the documents without a baseline (`no-baseline`), the documents not yet written (`not-created`), and the documents that cannot be compared because the repository of the basis or the document is not available locally (`unavailable`).
+- In the `Summary` line, the counts of the documents compared (`checked`), the documents whose basis changed (`stale`), the documents without a baseline (`no-baseline`), the documents not yet written (`not-created`), the documents that cannot be compared because the repository of the basis or the document is not available locally or the grade result cannot be read (`unavailable`), and the catalogs that cannot be read (`skipped-catalogs`).
+- For a catalog that cannot be read (broken YAML, or no `groups`), the file name and the reason are shown, the remaining catalogs are checked, and the command ends with exit code 1. For a grade result that cannot be read, only that document is shown as `unavailable` with the reason, and the rest are checked.
 
-| Option            | Use                                                                                                      |
-| ----------------- | -------------------------------------------------------------------------------------------------------- |
-| `--project <id>`  | The target project (the default is `current_project`)                                                    |
-| `--json`          | Outputs the list as JSON (including the list of documents without a baseline)                            |
-| `--verbose`       | Also lists the documents without a baseline                                                              |
-| `--fail-on-stale` | Makes the exit code 1 if there is a document whose basis changed                                         |
-| `--report`        | Also writes the list as a morning report to `<execution_path>/reports/trace-stale/trace-stale-<time>.md` |
+| Option            | Use                                                                                                                   |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `--project <id>`  | The target project (the default is `SPECDOJO_PROJECT`, `current_project`, and the first of `projects`, in this order) |
+| `--json`          | Outputs the list as JSON (including the list of documents without a baseline)                                         |
+| `--verbose`       | Also lists the documents without a baseline                                                                           |
+| `--fail-on-stale` | Makes the exit code 1 if there is a document whose basis changed                                                      |
+| `--report`        | Also writes the list as a morning report to `<execution_path>/reports/trace-stale/trace-stale-<time>.md`              |
 
-The morning report is written in the language selected with `output_locale` in the settings. The list on the screen and the JSON are the same with any setting.
+The morning report and the lines for catalogs that cannot be read are written in the language selected with `output_locale` in the settings. The other lines of the list on the screen and the field names of the JSON are the same with any setting.
 
 `trace confirm` requires `--reason <text>` (the reason) and `--by <name>` (the person who confirmed). `--project <id>` can also be used.
 
 ### 6.3. trace touched
 
-When a change touches the basis of a document with `status: ready` (a file or `symbol` in `evidence_refs`), this command warns which document it is the basis of. It is called from the commit hook and CI, and only warns without stopping them (the exit code is 1 only when the command itself fails).
+When a change touches the basis of a document with `status: ready` (a file or `symbol` in `evidence_refs`), this command warns which document it is the basis of. It is called from the commit hook and CI, and a warning alone does not stop them. The exit code is 1 only when a catalog cannot be read or the command itself fails.
 
 ```bash
 npx specdojo trace touched --staged
@@ -457,7 +458,8 @@ npx specdojo trace touched --base origin/project/prj-0001/develop --format githu
 - `--staged` compares the index with `HEAD`, and `--base <rev>` compares the merge base of `<rev>` and `HEAD` with `HEAD`. Specify one of the two.
 - The comparison is the same as that of the hashes of the basis in `trace stale`. It does not warn about changes only in formatting, or changes that do not reach the declaration of the `symbol`. It warns about changes that delete a file.
 - Only the basis in the repository where the command is run is covered. The basis in a declared repository (`<repo>:<path>`) is checked when the command is run in that repository.
-- `--format github` outputs GitHub Actions annotations (`::warning file=...::`) for each changed file. `--json` outputs the result as JSON.
+- What could not be checked is shown with its name and the reason, and is counted in `skipped` on the last line. This covers catalogs that cannot be read, documents whose metadata cannot be read, documents whose basis cannot be resolved, and documents whose repository is not available locally. Documents not yet written and documents without metadata are not counted.
+- `--format github` outputs GitHub Actions annotations (`::warning file=...::`) for each changed file. If something could not be checked, one annotation with the count is added. `--json` outputs the result as JSON.
 
 When a warning appears, read the document and update the record in one of the following ways.
 

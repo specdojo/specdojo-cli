@@ -16,12 +16,14 @@ function runGit(args) {
   return spawnSync("git", args, { encoding: "utf8" });
 }
 
-function gitLines(args, git = runGit) {
+// パスは NUL 区切り（`-z`）で受け取る。改行区切りでは core.quotePath が既定の true のとき、
+// ASCII でない名前が "\346..." の形に引用され、拡張子の判定から外れる（PJR-ZSH6）。
+function gitPaths(args, git = runGit) {
   const result = git(args);
   if (result.status !== 0) {
     throw new Error(`git ${args.join(" ")} failed: ${(result.stderr ?? "").trim()}`);
   }
-  return result.stdout.split("\n").filter((line) => line.length > 0);
+  return result.stdout.split("\0").filter((path) => path.length > 0);
 }
 
 // PJR-TF6F: YAML の表示のページ（同じ階層の generated/<名前>.md）は .gitignore にあり差分に出ない。
@@ -68,9 +70,9 @@ export function listChangedFiles(git = runGit) {
   const hasHead = git(["rev-parse", "--verify", "--quiet", "HEAD"]).status === 0;
   return [
     ...(hasHead
-      ? gitLines(["diff", "--name-only", "--diff-filter=ACMR", "HEAD"], git)
-      : gitLines(["ls-files", "--cached"], git)),
-    ...gitLines(["ls-files", "--others", "--exclude-standard"], git),
+      ? gitPaths(["diff", "--name-only", "-z", "--diff-filter=ACMR", "HEAD"], git)
+      : gitPaths(["ls-files", "-z", "--cached"], git)),
+    ...gitPaths(["ls-files", "-z", "--others", "--exclude-standard"], git),
   ];
 }
 

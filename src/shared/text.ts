@@ -40,6 +40,12 @@ export function padEndDisplay(text: string, width: number): string {
   return pad > 0 ? text + " ".repeat(pad) : text;
 }
 
+/** First line of an error message: a YAML error continues with a source excerpt over many lines. */
+export function errorSummary(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.trim().split(/\r?\n/u)[0] ?? "";
+}
+
 export function expandTemplate(template: string, values: Record<string, string>): string {
   let result = template;
   for (const [placeholder, value] of Object.entries(values)) {

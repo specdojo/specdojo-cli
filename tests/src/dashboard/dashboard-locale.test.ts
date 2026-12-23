@@ -107,6 +107,7 @@ describe("dashboard messages outside a normal project", () => {
     noBaseline: [],
     notCreated: [],
     unavailable: [],
+    skippedCatalogs: [],
   };
 
   it.each([

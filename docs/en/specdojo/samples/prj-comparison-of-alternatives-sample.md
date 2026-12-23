@@ -11,8 +11,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 8f7cf2c372479dfb610f888be775b8e704182c1ac72111aca8abca92d90865ec
-    date: "2026-12-23"
+    source_hash: 483fb25d419478e75be472c56ed1c0f7f3b96e214e308e84280c242aaed98c4a
+    date: "2026-12-24"
 ---
 
 # Comparison of Alternatives: Kinuya Candy Shop Sales Management System
@@ -66,7 +66,7 @@ All alternatives handle the records and lists of the initial scope, and include 
 | Evaluation axis                  | Assessment criterion (High / Middle / Low)                                                                                                                                                                                            | Issue or constraint as the basis       |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | Effect                           | Provides the 3 capabilities of unified records, balance search, and noticing low stock from the same records / 2 capabilities / 1 capability or fewer                                                                                 | P-01 to P-03                           |
-| Cost                             | Both cash expenditure and work time are within 80% of the approved limits / both are within the limits, but one of them exceeds 80% / at least one exceeds the limit. Not assessed while the limits are undecided                     | ACD-C02, U-01 and U-02                 |
+| Cost                             | Both cash expenditure and work time are within 80% of the approved limits / both are within the limits, but at least one of them exceeds 80% / at least one exceeds the limit. Not assessed while the limits are undecided            | ACD-C02, U-01 and U-02                 |
 | Period                           | Preparation of the trial candidate takes 7 days or less / 8 to 14 days / more than 14 days. Estimated after the limits are approved                                                                                                   | Guideline of two weeks, U-03           |
 | Risk                             | Reconciliation and recovery have been verified on all paths of wrong records, stoppage, and missed migration / there are measures and conditions to check, but they are not verified / there is a path without a measure              | P-01 and P-02, ACD-A02 and D03         |
 | Business fit                     | Both representatives complete the required tasks without support / complete them with support / cannot complete at least one (including usability)                                                                                    | P-01, current procedure and one tablet |

@@ -12,7 +12,7 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: b3479778020a7eddc948235d91ed1cdf4072384e682b4aab6a138048f62f91b4
+    source_hash: 877256fee23a37847a92f04feeabb528fa83f429fdce96bfa0895ee6764b8372
     date: "2026-12-24"
 ---
 
@@ -34,14 +34,14 @@ This is a kata for notation, so no table is placed here. Make the `rulebook` of 
 
 ## 3. Mapping between C4 elements and Mermaid symbols
 
-| C4 element               | Shape                                  | Display label                                                                                                | Example                                                       |
-| ------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
-| Person                   | Rectangle `[]`                         | Write `👤` and a half-width space, followed by the business role or party in short Japanese                  | `shop_rep["👤 Shop representative"]`                          |
-| Container                | Rounded rectangle `()`                 | The container name. Write supplementary notes on the technology category or role in parentheses after `<br>` | `sales_screen("Sales screen<br>(browser)")`                   |
-| Data Store               | Cylinder `[(...)]`                     | The logical name of the records held. Not limited to DB products                                             | `sales_store[("Sales record store")]`                         |
-| External Software System | Rectangle `[]`                         | The general name of the external system. Do not add `👤`                                                     | `print_platform["Receipt printing platform"]`                 |
-| System boundary          | `subgraph ... end`                     | The concrete name of the target system                                                                       | `subgraph boundary["Kinuya Sales Management System"]`         |
-| Relationship             | Solid line `-->` or dotted line `-.->` | A short noun phrase or verb phrase. For a conditional relationship, add the condition in parentheses         | `sales_screen -->\|"Request sales recording"\| sales_service` |
+| C4 element               | Shape                                  | Display label                                                                                                                                                                                                        | Example                                                       |
+| ------------------------ | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| Person                   | Rectangle `[]`                         | Write `👤` and a half-width space, followed by the business role or party in short Japanese (in a document in another language, follow [[specdojo:document-metadata-standard\|Document language and substitutions]]) | `shop_rep["👤 Shop representative"]`                          |
+| Container                | Rounded rectangle `()`                 | The container name. Write supplementary notes on the technology category or role in parentheses after `<br>`                                                                                                         | `sales_screen("Sales screen<br>(browser)")`                   |
+| Data Store               | Cylinder `[(...)]`                     | The logical name of the records held. Not limited to DB products                                                                                                                                                     | `sales_store[("Sales record store")]`                         |
+| External Software System | Rectangle `[]`                         | The general name of the external system. Do not add `👤`                                                                                                                                                             | `print_platform["Receipt printing platform"]`                 |
+| System boundary          | `subgraph ... end`                     | The concrete name of the target system                                                                                                                                                                               | `subgraph boundary["Kinuya Sales Management System"]`         |
+| Relationship             | Solid line `-->` or dotted line `-.->` | A short noun phrase or verb phrase. For a conditional relationship, add the condition in parentheses                                                                                                                 | `sales_screen -->\|"Request sales recording"\| sales_service` |
 
 - Do not make the label of the boundary a generic name such as “Target system”. Follow the main rulebook for the selection of the elements placed inside the boundary.
 - Make a node ID a short identifier without symbols or spaces, and do not vary the name of the same element within the diagram.

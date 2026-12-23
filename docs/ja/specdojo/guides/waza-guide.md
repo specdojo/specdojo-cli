@@ -169,17 +169,14 @@ repo-root/
 
 ## 5. プロジェクト解決順序
 
-プロジェクトに紐づくコマンドは、一般に次の順序で対象 project を解決します。
+プロジェクトに紐づくコマンドは、次の順序で対象 project を解決します。
 
 1. `--project <id>`
 2. `SPECDOJO_PROJECT`
 3. `.specdojo/specdojo.config.json` の `current_project`
 4. `.specdojo/specdojo.config.json` の `projects` に定義された先頭 project
 
-次のコマンドはこの順序と異なります。複数 project の構成では、別の project を読み書きしないように `--project <id>` を明示してください。
-
-- `catalog`・`deliverable`・`schedule`・`build`・`register` などは `current_project` を参照せず、`projects` の先頭を使います。
-- `job` は `projects` の先頭へフォールバックしません。
+`catalog`・`deliverable`・`schedule`・`build`・`dashboard`・`register`・`job`・`grade`・`trace` も同じ順序です。複数 project の構成で `current_project` と違う project を扱うときは、`--project <id>` を明示してください。
 
 ブランチや worktree ごとに `.specdojo/specdojo.config.json` を Git 管理すれば、`.env` のコピーは不要です。
 

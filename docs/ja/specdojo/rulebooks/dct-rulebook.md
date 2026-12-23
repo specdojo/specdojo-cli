@@ -89,20 +89,20 @@ flowchart LR
 
 ### 5.3. `deliverables[]`（成果物エントリ）
 
-| フィールド            | 必須        | 内容                                                          |
-| --------------------- | ----------- | ------------------------------------------------------------- |
-| `local_id`            | ○           | 成果物の論理名（例: `prj-overview`）                          |
-| `instance_id_pattern` | 任意        | 反復成果物の実体 ID 規則（例: `pjr-{sequence}-{term}`）       |
-| `name`                | ○           | 業務ユーザーが理解できる日本語名                              |
-| `kind`                | ○           | `work` / `control` / `generated`                              |
-| `depends_on`          | 任意        | 直接依存する成果物の `local_id` 配列。なければ `[]`           |
-| `overview`            | ○           | 成果物の目的を 1 文で記述                                     |
-| `brief`               | 任意        | 成果物の外から継続して渡す前提（技術スタックや制約など）      |
-| `path`                | ○（`work`） | 成果物のファイルパス                                          |
-| `rulebook`            | 任意        | rulebook の完全 ID、未判断は `undecided`、不要は `not-needed` |
-| `evidence_refs`       | 任意        | `retrofit` で読む非成果物エビデンス                           |
-| `done_criteria`       | ○（`work`） | 完了条件の配列                                                |
-| `note`                | 任意        | 構造化フィールドで表せない補足                                |
+| フィールド            | 必須        | 内容                                                                                                                          |
+| --------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `local_id`            | ○           | 成果物の論理名（例: `prj-overview`）                                                                                          |
+| `instance_id_pattern` | 任意        | 反復成果物の実体 ID 規則（例: `pjr-{sequence}-{term}`）                                                                       |
+| `name`                | ○           | 業務ユーザーが理解できる日本語名（日本語以外の文書では [[specdojo:document-metadata-standard\|文書の言語と読み替え]] に従う） |
+| `kind`                | ○           | `work` / `control` / `generated`                                                                                              |
+| `depends_on`          | 任意        | 直接依存する成果物の `local_id` 配列。なければ `[]`                                                                           |
+| `overview`            | ○           | 成果物の目的を 1 文で記述                                                                                                     |
+| `brief`               | 任意        | 成果物の外から継続して渡す前提（技術スタックや制約など）                                                                      |
+| `path`                | ○（`work`） | 成果物のファイルパス                                                                                                          |
+| `rulebook`            | 任意        | rulebook の完全 ID、未判断は `undecided`、不要は `not-needed`                                                                 |
+| `evidence_refs`       | 任意        | `retrofit` で読む非成果物エビデンス                                                                                           |
+| `done_criteria`       | ○（`work`） | 完了条件の配列                                                                                                                |
+| `note`                | 任意        | 構造化フィールドで表せない補足                                                                                                |
 
 ### 5.4. `evidence_refs[]`（非成果物エビデンス）
 

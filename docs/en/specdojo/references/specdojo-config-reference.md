@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: e3c91743d57121dc9254e2998a6b5b123623240ff8c7911b18f0ae8a75d74e7a
+    source_hash: eb67d2528c59f446e04f83911e1237f8214fe8f7f67105ebfae3a450fdb98617
     date: "2026-12-24"
 ---
 
@@ -61,19 +61,19 @@ The minimal configuration does not include `repos`. When you make a product repo
 
 ## 2. Top-level keys
 
-| Key                  | Required | Default value                                             | Role and where it is used                                                                                                               |
-| -------------------- | -------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `version`            | Required | None. The current value is `1`                            | The version of the settings format. All commands that use the config validate it.                                                       |
-| `current_project`    | Optional | The first of `projects` is used, depending on the command | The target project when `--project` and `SPECDOJO_PROJECT` are omitted.                                                                 |
-| `agent_members_path` | Optional | `.specdojo/agent-members.yaml`                            | The protected agent definitions shared by all projects. Only YAML under `.specdojo/` can be specified.                                  |
-| `kata_authority`     | Optional | The directory name of the repository                      | The authority, per repository, of the kata that users newly create. Specify it with lowercase letters, digits, and hyphens.             |
-| `kata_locale`        | Optional | `ja`                                                      | The language of the SpecDojo kata (rulebook, standard, recipe, sample, and template). Specify `ja` or `en`.                             |
-| `output_locale`      | Optional | `ja`                                                      | The language of the text and documents that the CLI creates. Specify `ja` or `en`. The range that becomes English is described later.   |
-| `projects`           | Required | None                                                      | An object whose keys are project IDs and whose values are project settings. One file can handle several projects.                       |
-| `external_projects`  | Optional | None                                                      | Declares projects in other repositories under local aliases. Used by `register add`, `orchestrator launch`, and the documentation site. |
-| `references`         | Optional | None                                                      | Declares read-only directories under aliases. Used by `orchestrator launch`.                                                            |
+| Key                  | Required | Default value                        | Role and where it is used                                                                                                               |
+| -------------------- | -------- | ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `version`            | Required | None. The current value is `1`       | The version of the settings format. All commands that use the config validate it.                                                       |
+| `current_project`    | Optional | The first of `projects`              | The target project when `--project` and `SPECDOJO_PROJECT` are omitted.                                                                 |
+| `agent_members_path` | Optional | `.specdojo/agent-members.yaml`       | The protected agent definitions shared by all projects. Only YAML under `.specdojo/` can be specified.                                  |
+| `kata_authority`     | Optional | The directory name of the repository | The authority, per repository, of the kata that users newly create. Specify it with lowercase letters, digits, and hyphens.             |
+| `kata_locale`        | Optional | `ja`                                 | The language of the SpecDojo kata (rulebook, standard, recipe, sample, and template). Specify `ja` or `en`.                             |
+| `output_locale`      | Optional | `ja`                                 | The language of the text and documents that the CLI creates. Specify `ja` or `en`. The range that becomes English is described later.   |
+| `projects`           | Required | None                                 | An object whose keys are project IDs and whose values are project settings. One file can handle several projects.                       |
+| `external_projects`  | Optional | None                                 | Declares projects in other repositories under local aliases. Used by `register add`, `orchestrator launch`, and the documentation site. |
+| `references`         | Optional | None                                 | Declares read-only directories under aliases. Used by `orchestrator launch`.                                                            |
 
-The general order for resolving the target project is `--project <id>`, `SPECDOJO_PROJECT`, `current_project`, and the first of `projects`. Some commands do not refer to `current_project` and fall back to the first of `projects`, so specify `--project` explicitly when there are several projects.
+The order for resolving the target project is `--project <id>`, `SPECDOJO_PROJECT`, `current_project`, and the first of `projects`. When there are several projects and you work on one other than `current_project`, specify `--project` explicitly.
 
 `kata_authority` is shared by the whole repository, not set per project. When omitted, it is the directory name of the original repository normalized to lowercase with hyphens. The name of the original repository is used in worktrees too. Users' kata are placed under `docs/ja/specdojo/<type>s/<kata_authority>/`, and only IDs of this authority are resolved from the user's repository. Start the value with a lowercase letter, and use only lowercase letters, digits, and hyphens. To distinguish it from a project ID, do not start it with `prj-`, and do not use `specdojo`, which is reserved for SpecDojo itself. During 0.4.4, the old `docs/ja/kata/` is also read as the migration source.
 

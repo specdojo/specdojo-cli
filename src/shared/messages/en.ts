@@ -177,7 +177,7 @@ export const en = {
   "plan.catalog.validatePlan":
     "Make `specdojo catalog plan validate {projectArg} --domain {unit}` pass. Resolve the blocking `open_questions`.",
   "plan.catalog.scaffold":
-    "Generate `dct-{unit}.yaml` (every part when it is split into files) with `specdojo catalog scaffold {projectArg} --domain {unit} --plan`. If `dct-index.yaml` has no `size`, give `--size <small|medium|large>` that suits the scope of the ticket. Check the diff of existing files, and use `--force` only when it is needed.",
+    "Generate `dct-{unit}.yaml` (every part when it is split into files) with `specdojo catalog scaffold {projectArg} --domain {unit} --plan`. If `dct-index.yaml` has no `size`, give `--size <small|medium|large|full>` that suits the scope of the ticket. Check the diff of existing files, and use `--force` only when it is needed.",
   "plan.catalog.validate":
     "Make `specdojo catalog validate {projectArg}` pass. First prepare the index of all domains in `dct-index.yaml` and register the generated domain (files split from it are one entry of the same domain). The completion standard is that the assessment plan and the catalog are saved and that references, dependencies, and done criteria are consistent.",
   "plan.catalog.evidence":

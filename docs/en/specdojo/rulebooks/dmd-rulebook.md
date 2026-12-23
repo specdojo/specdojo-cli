@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:dmd-template
   translated_from:
     locale: ja
-    source_hash: 0afdab79e8d3afd667633d4a9e9ea278a4e5eb7bcd0c23651a1beea54434445b
-    date: "2026-12-23"
+    source_hash: 76f7d7e062f015cd045251bbd7c916dac2e3524dcd58330209f1e9400e49f249
+    date: "2026-12-24"
 ---
 
 # Data Migration Design Rulebook
@@ -44,7 +44,7 @@ When you change the mapping, conversions, exclusions, or migration procedure, re
 
 - **Filename**: Make it `dmd-<term>.md`, and use the logical name key of the glossary (GL) for `<term>` (lowercase kebab-case, e.g. `order-data`). If there is no glossary yet, decide the key in the same form, and register that key when you create the glossary.
 - **Document ID**: Make it `dmd-<term>` for a deliverable of the product specifications, and `<project-id>:dmd-<term>` for a deliverable specific to a project, and match it with the declaration in the deliverable catalog.
-- **Document title (H1)**: Make it `# Data Migration Design: <target name>`; the target name may be in Japanese.
+- **Document title (H1)**: Make it `# Data Migration Design: <target name>`; the target name may be in Japanese (in a document in another language, follow [[specdojo:document-metadata-standard|Document language and substitutions]]).
 
 ## 4. Recommended frontmatter
 

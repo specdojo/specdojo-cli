@@ -11,7 +11,7 @@ specdojo:
     - specdojo:opd-index-sample
   translated_from:
     locale: ja
-    source_hash: 393fbbca0a0dad01dbe35a2da3f89d1255bdd3a1c0a47342c965a1a8e3d6e721
+    source_hash: ee664d2955124c0f8ecfc1d177d32a7871d0b0aeb0457aaa2f68d4e701ac4b83
     date: "2026-12-24"
 ---
 
@@ -132,10 +132,10 @@ The setting values are applied in the following places.
 - In the database environment, save `timezone` per database with `ALTER DATABASE <PROD_DB> SET timezone = 'Asia/Tokyo';`. On the development machine, add `command: ["postgres", "-c", "timezone=Asia/Tokyo"]` to the `postgres` service in `docker-compose.yml`, and keep the existing `environment` and `volumes`.
 - Place `connection_limit` only in the query string of `DATABASE_URL`, and do not write it in `schema.prisma`.
 
-### 4.2. Distinguishing adopted values, recommended values, and unresolved matters
+### 4.2. Conditions for revisiting adopted values, and unresolved matters
 
 - **Adopted values**: PostgreSQL 16.x, Prisma 5.x, `UTF8`, and `Asia/Tokyo`. The versions have been decided in the technology stack index, and the character encoding and time zone are determined by the premises of the business.
-- **Recommended values**: `max_connections=50`, `connection_limit=10`, and `shared_buffers=256MB`. These values presuppose the current resources (1GB RAM and one shop terminal); revisit them if the resources or the number of terminals change.
+- **Adopted values with conditions for revisiting**: `max_connections=50`, `connection_limit=10`, and `shared_buffers=256MB`. These values were adopted on the premise of the current resources (1GB RAM and one shop terminal); revisit them if the resources or the number of terminals change.
 - **Unresolved matters**: The criteria for increasing memory in the busy season are handled in `ISSUE-03`. Until they are decided, operate with 1GB.
 
 ## 5. Connection settings and handling of secrets

@@ -23,6 +23,8 @@ npx specdojo-docs-lint history-links
 npx specdojo-docs-lint md-content --schema <schema.yaml> --data <glob>
 ```
 
+`yaml-schema --modeline` と `history-links` は、対象のファイルが 0 件なら終了コード 1 です。0 件で正しいときは `--allow-empty` を付けます。このときの文は、`.specdojo/specdojo.config.json` の `output_locale`（既定は `ja`）の言語で出します。
+
 文書の検査は次のサブコマンドでも実行できます。
 
 ```bash

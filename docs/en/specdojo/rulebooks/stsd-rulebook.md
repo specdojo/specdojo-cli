@@ -14,8 +14,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 18a2676f590ac16f2e023a984b6533cd6c66f0d9c8898c496bf54a0ae0e924da
-    date: "2026-12-23"
+    source_hash: fe42ec8176bd896dc67f3daa06f20dedd905f8f1fe72918bb33adcf9b4c3c8d2
+    date: "2026-12-24"
 ---
 
 # Status Definition (STSD) Rulebook
@@ -44,7 +44,7 @@ These rules are for defining, in one document, the statuses that one business ta
 - The file name is `stsd-<term>.md`, and the deliverable ID is `stsd-<term>`, without the extension.
 - Make `<term>` a slug of lowercase letters, digits, and hyphens that expresses the target. Include a scope that identifies AS-IS / TO-BE only when the document exists alongside a TO-BE document for the same target.
 - Have only one STSD for one target and scope, and write the exception statuses of the same life cycle in the same document too.
-- Make status names Japanese noun phrases used in the business. Make the status values used in external references `lower-kebab-case` and unique within the document, and do not assign one value to multiple statuses (`-`, for statuses without a code, is excluded).
+- Make status names Japanese noun phrases used in the business (in a document in another language, follow [[specdojo:document-metadata-standard|Document language and substitutions]]). Make the status values used in external references `lower-kebab-case` and unique within the document, and do not assign one value to multiple statuses (`-`, for statuses without a code, is excluded).
 - Use the `T-<nn>` format, unique within the document, for transition IDs, and use the same IDs in the labels of the diagrams, the transition tables, and review findings.
 - Before the document is finalized for the first time (`status: draft`), you may renumber the transition IDs with serial numbers through the whole document from `T-01`, in the order of the diagrams and tables. Update the labels of the diagrams, the transition tables, and the references in the body in the same change, and leave the mapping between old and new IDs in the record of the work, not in the body of the STSD.
 - After the document is finalized (`status: ready`), do not renumber existing IDs, and do not reuse deleted IDs. Assign unused IDs to new transitions.

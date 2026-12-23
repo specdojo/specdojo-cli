@@ -1,6 +1,6 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { specdojoRootDir, type SpecDojoConfig } from "./specdojo-config.js";
+import { selectConfigProjectId, specdojoRootDir, type SpecDojoConfig } from "./specdojo-config.js";
 
 export interface CodeWorkspaceFolder {
   name: string;
@@ -62,9 +62,9 @@ export async function runWorkspaceScaffold(
     );
   }
 
-  const projectId = options.projectId || config.current_project;
+  const projectId = selectConfigProjectId(config, options.projectId);
   if (!projectId) {
-    throw new Error("No current_project configured. Specify --project <id>.");
+    throw new Error("No project configured. Specify --project <id>.");
   }
 
   const project = config.projects?.[projectId];

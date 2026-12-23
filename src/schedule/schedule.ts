@@ -13,6 +13,7 @@ import {
   loadConfig,
   loadEnv,
   loadMemberRoster,
+  selectConfigProjectId,
   specdojoRootDir,
   type MemberRoster,
   type SpecDojoProjectConfig,
@@ -46,10 +47,7 @@ function resolveSchedulePath(opts: { project?: string }): ResolvedScheduleContex
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
-  const projectId =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    (config ? Object.keys(config.projects)[0] : "");
+  const projectId = selectConfigProjectId(config, opts.project);
 
   if (!config) {
     throw new Error(`schedule commands require specdojo.config.json.\nRun: specdojo config init`);

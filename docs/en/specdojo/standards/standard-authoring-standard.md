@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: e89abedab1de29d76bb4e8ee864d01c7281e84adc63f065e82bb03711a58aaf2
-    date: "2026-12-23"
+    source_hash: 75fb19bf668786ce6c569d5f5807ca760aebbd785a70ea3300a3c7b629070a9c
+    date: "2026-12-24"
 ---
 
 # Standard Authoring Standard
@@ -25,7 +25,7 @@ This standard defines the section structure, writing rules, Frontmatter conventi
 - Use `#` only for the title. Start sections from `##`.
 - Number sections consecutively from 1 without skipping, and add `.` at the end (e.g. `## 1.`, followed by `## 2.`. Do not use a heading without a number such as `## Purpose`, or omit the `.`).
 - Refer to a section by its title, not by its number alone (such as `§3` / `Section 3`).
-- Place the **English name (1 line)** directly under the title, and the **purpose and overview (1 to 3 sentences)** directly under it.
+- Place the **English name (1 line)** directly under the title, and the **purpose and overview (1 to 3 sentences)** directly under it. In a document in a language other than Japanese, follow [[specdojo:document-metadata-standard|Document language and substitutions]].
 
 ## 3. Frontmatter conventions
 

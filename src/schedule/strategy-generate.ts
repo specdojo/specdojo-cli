@@ -158,7 +158,7 @@ export function dryRunStrategy(opts: {
 
   writeFileSync(candidatePath, content, "utf8");
   try {
-    const result = buildScheduleTrack(candidatePath, repoRoot);
+    const result = buildScheduleTrack(candidatePath, repoRoot, undefined, true, opts.locale);
     errors.push(...result.errors);
     warnings.push(...result.warnings);
     if (result.projectId !== projectId) {

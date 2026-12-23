@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 2ec3b3f51c91e77056d2de09706244a312d2924b7f98462b2ea47c4a6bfd59c0
-    date: "2026-12-23"
+    source_hash: 0de56d8f88256df0703cd778e15d5fa79e212992d8b6203a54261e92b1372061
+    date: "2026-12-24"
 ---
 
 # Documentation Editing Guide
@@ -323,6 +323,8 @@ npx specdojo-docs-lint md-content \
   --schema docs/ja/specdojo/schemas/v1/guide-content.schema.yaml \
   --data "docs/ja/specdojo/guides/*-guide.md"
 ```
+
+`yaml-schema --modeline` and `history-links` end with an error (exit code 1) when there are 0 target files, so that a misspelled glob does not pass. In a repository that has no target files yet, add `--allow-empty`.
 
 `mermaid` and `d2` check the syntax of diagrams. If you omit the path or glob, `docs/**/*.md` is the target.
 
