@@ -369,6 +369,25 @@ describe("scaffoldResult + updateResultStatus round-trip", () => {
     expect(body).toContain("## 6. 維持確認");
   });
 
+  it("cross-deliverable-check は直したものと question 候補を分ける result セクションを使う", async () => {
+    const { resultPath } = await scaffoldResult({
+      executionPath,
+      taskId: "T-TEST-project-check-075",
+      mode: "edit",
+      projectId: "prj-0001",
+      agent: "codex-expert-edit-agent",
+      startedAt: "2026-07-25T00:00:00.000Z",
+      approach: "cross-deliverable-check",
+      targets: ["prj-0001:overview", "prj-0001:summary"],
+    });
+
+    const content = readFileSync(resultPath, "utf8");
+    expect(content).toContain("## 3. 直した食い違い");
+    expect(content).toContain("## 4. 対象外の文書で直すもの");
+    expect(content).toContain("## 5. question に上げる候補");
+    expect(parseResultTaskIdentity(content)?.approach).toBe("cross-deliverable-check");
+  });
+
   it("scaffolds a review result with the judgement sections instead of per-viewpoint results", async () => {
     const { resultPath } = await scaffoldResult({
       executionPath,

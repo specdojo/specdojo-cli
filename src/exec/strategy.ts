@@ -113,6 +113,7 @@ function isApproach(value: unknown): value is Approach {
     value === "template-authoring" ||
     value === "retrofit" ||
     value === "cross-deliverable-dedup" ||
+    value === "cross-deliverable-check" ||
     value === "rulebook-maintenance" ||
     value === "recipe-maintenance" ||
     value === "sample-maintenance" ||

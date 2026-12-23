@@ -500,6 +500,30 @@ describe("register-item-frontmatter schema — enum 検証", () => {
     );
   });
 
+  it("cross-deliverable-check は 2 件以上の target だけを受け付ける", () => {
+    const validator = buildValidator(
+      "docs/specdojo/schemas/v1/register-item-frontmatter.schema.yaml",
+    );
+    const base = {
+      id: "prj-0001:pjr-ab12-inventory-seed",
+      type: "project",
+      status: "draft",
+      rulebook: "specdojo:pjr-rulebook",
+      part_of: ["prj-0001:pjr-index"],
+      item_type: "todo",
+      item_status: "open",
+      priority: "medium",
+      approach: "cross-deliverable-check",
+    };
+
+    expect(validator({ specdojo: base })).toBe(false);
+    expect(validator({ specdojo: { ...base, targets: ["doc-a"] } })).toBe(false);
+    expect(validator({ specdojo: { ...base, targets: ["doc-a", "doc-b"] } })).toBe(true);
+    expect(
+      validator({ specdojo: { ...base, targets: ["doc-a", "product:docs/b.md", "doc-c"] } }),
+    ).toBe(true);
+  });
+
   it.each(["derived_from", "depends_on"])(
     "%s は project 内 ID と project 修飾 ID の配列だけを受け付ける",
     (field) => {

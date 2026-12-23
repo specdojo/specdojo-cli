@@ -63,6 +63,7 @@ const KNOWN_APPROACHES = [
   "template-authoring",
   "retrofit",
   "cross-deliverable-dedup",
+  "cross-deliverable-check",
   "rulebook-maintenance",
   "recipe-maintenance",
   "sample-maintenance",

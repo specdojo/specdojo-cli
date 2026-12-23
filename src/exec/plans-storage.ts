@@ -63,6 +63,7 @@ const PLAN_APPROACHES: readonly Approach[] = [
   "template-authoring",
   "retrofit",
   "cross-deliverable-dedup",
+  "cross-deliverable-check",
   "rulebook-maintenance",
   "recipe-maintenance",
   "sample-maintenance",
