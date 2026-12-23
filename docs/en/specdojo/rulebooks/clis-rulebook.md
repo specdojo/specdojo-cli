@@ -104,7 +104,7 @@ See `sample` in the frontmatter for the completed example.
 
 - Decision criterion: The command and the authoritative source for its syntax can be identified from the operation. Connect to the matching subsection if there is one, and to the section if there is not.
 - The recommended columns are “Operation”, “Target command”, and “Authoritative reference”. Put commands in separate rows if combining them would make it impossible to choose by use, and add here the meaning of operations that are not in the flow.
-- Good example: “Check the situation → `exec status` → [[specdojo:command-reference-exec#_1-実行する|CLI Command Reference (exec): Run]]”.
+- Good example: “Check the situation → `exec status` → [[specdojo:command-reference-exec#_1-run|CLI Command Reference (exec): Run]]”.
 - Bad example: Copy the types, default values, and combinations of all flags into the table. Changes to the syntax have to be maintained in two places.
 
 ### 6.5. Key points of input and output
