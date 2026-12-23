@@ -43,7 +43,7 @@ At the end of the month, decide whether the total outstanding credit balance in 
 
 ### 3.2. Decision examples
 
-Premises: The opening balance of accounts receivable (sales on credit) is 23,400 yen. In January, credit sales are 12,000 yen and credit payments received are 9,600 yen. The amounts are examples of `_ASSUMPTION_`.
+Premises: The opening balance of accounts receivable (sales on credit) is 23,400 yen. In January, credit sales are 12,000 yen and credit payments received are 9,600 yen. The amounts are `_ASSUMPTION_` examples.
 
 | Example | Inputs and premises                                                                                                                                                                                     | Applied rules | Expected result                                                     |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------------------------------------------------------------------- |

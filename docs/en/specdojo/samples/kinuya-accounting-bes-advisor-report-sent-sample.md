@@ -14,7 +14,7 @@ specdojo:
 
 # Business Event: The Monthly Confirmation Report Was Delivered to the Tax Accountant
 
-To avoid confusing the creation of the confirmation report with the state in which the successor tax accountant can receive it, define the fact that the shop representative delivered the monthly confirmation report to the successor tax accountant. This definition is usable if it lets readers decide which fact, and at what time, is used to assess “delivered by the 10th of the following month” in the success criteria.
+To avoid confusing the creation of the confirmation report with the state in which the successor tax accountant can receive it, define the fact that the shop representative delivered the monthly confirmation report to the successor tax accountant. This definition is usable if it lets readers decide the point in time whose fact is used to assess “delivered by the 10th of the following month” in the success criteria.
 
 The higher-level business event list (`bes-index-accounting`) has not been created. The corresponding event in the list will be checked when the list is created.
 
