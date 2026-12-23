@@ -7,7 +7,7 @@ specdojo:
     - specdojo-deliverables-to-schedule-guide
   translated_from:
     locale: ja
-    source_hash: b0efad900c1ca0e1700bf4e27ed5683cf0b2b52d75d1ceee47fcf5aedd459aaf
+    source_hash: f44c46fe74ff39eeab6efc918fd0974a228be07c2bd59797529e7d47baea461d
     date: "2026-12-24"
 ---
 
@@ -286,6 +286,30 @@ Each entry is expanded into one task, regardless of the number of deliverables i
 
 State the scope explicitly as the union of `catalogs`, `groups`, and `local_ids`. It must resolve to at least two deliverables. Deliverables already registered in `initial_state` as having all phases completed are included in the target group and the plan targets, but subsequent phases are not blocked for them.
 
+Write the phase that reads a set of deliverables through before the grading and checks for inconsistencies between the documents in the same `cross_deliverable_passes`. Its `approach` is `cross-deliverable-check`. If you place it after the completion gate of the polishing and before `condense-pass`, the documents can be condensed and graded after the inconsistencies are corrected.
+
+```yaml
+cross_deliverable_passes:
+  - id: accounting-cross-check
+    name: Cross-checking the accounting document set
+    task_suffix: "075"
+    duration_days: 0.5
+    owner: ARC
+    after_gate: G-LAUNCH-refine-pass
+    before_phase_set: condense-pass
+    execution: agent
+    mode: edit
+    approach: cross-deliverable-check
+    proficiency: expert
+    scope:
+      catalogs:
+        - prj-0001:dct-project-definition
+```
+
+`cross-deliverable-dedup` is the phase that chooses the authoritative source among duplicate descriptions and replaces the other with a reference, and `cross-deliverable-check` is the phase that finds inconsistent facts, conditions, and terms and aligns them with the correct side. Their purposes differ, so when both are needed, divide them into 2 entries. In a strategy that does not use `condense-pass`, specify the phase set of the grading (review) in `before_phase_set`.
+
+`schedule strategy generate` does not add the cross-check phase automatically. This is because a person decides which documents to regard as one set. A cross-check entry written in the strategy remains even when the strategy is regenerated. For a set of documents that is not on the schedule, you can write `approach: cross-deliverable-check` and two or more `targets` in a todo in the register and run it. For the phases before and after the cross-check, and the phase to go back to after corrections, see the [[specdojo:document-set-guide|Document Set Guide]].
+
 ## 3. Execution requirements and phase resolution
 
 This section shows how to define the execution requirements of each phase and how they are resolved at `exec refresh`.
@@ -362,9 +386,10 @@ When the kata are not yet in place and deliverables are created or corrected fro
 2. `retrofit` edit: Create or correct each deliverable from `evidence_refs` of the DCT.
 3. `cross-deliverable-dedup`: Only when necessary, choose the authoritative sources and remove duplication between deliverables.
 4. `fully-guided`: Polish the content in line with the prepared kata.
-5. `condense`: Remove and record redundancy within one document while keeping the meaning and the information needed for decisions.
-6. `retrofit` review: Assess where the completed version and the implementation evidence match, where they diverge, and what has not been checked.
-7. `finalize` or `bootstrap-finalize`: A human finalizes the deliverable and the necessary kata.
+5. `cross-deliverable-check`: Only when necessary, read the set of deliverables through, and correct or leave the inconsistencies between the documents.
+6. `condense`: Remove and record redundancy within one document while keeping the meaning and the information needed for decisions.
+7. `retrofit` review: Assess where the completed version and the implementation evidence match, where they diverge, and what has not been checked.
+8. `finalize` or `bootstrap-finalize`: A human finalizes the deliverable and the necessary kata.
 
 For a deliverable that uses `retrofit`, declare `evidence_refs` in the DCT in advance. Implementation evidence references are inputs for investigation, not dependencies of the Schedule, so do not duplicate them in `depends_on` or `targets`.
 

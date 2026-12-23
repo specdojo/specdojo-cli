@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 3c0d48ad244095530510cca143c241ff2570e6d3f9cc50c53c3ab1f1d0e79d75
-    date: "2026-12-22"
+    source_hash: 00e1dd9a61e883473e490f6148cf3d84e88a8619d954d157010645b16293e4b1
+    date: "2026-12-24"
 ---
 
 # Ryu Guide
@@ -39,6 +39,7 @@ This guide covers choosing a Ryu, maintaining kata, and applying approaches in r
 | Common principles for using references that apply regardless of `approach`                           | `Common principles for using references` in this guide                    |
 | How to maintain kata (`*-maintenance`)                                                               | `How to maintain kata` in this guide                                      |
 | How far to check against kata in review                                                              | `Applying approaches in review` in this guide                             |
+| How to line up phases across tasks when you create connected documents together                      | [[specdojo:document-set-guide\|Document Set Guide]]                       |
 | How to review the kata themselves in an agent phase                                                  | `Reviewing kata with an agent` in the [[specdojo:kata-guide\|Kata Guide]] |
 
 ## 2. Choosing by the readiness of the kata (approach)
@@ -55,7 +56,7 @@ At execution, follow the `approach` generated from the strategy. See `Declaring 
 
 ### 2.1. Choosing an approach
 
-The approach depends first on the purpose of the task: choose `draft` to investigate and draft within the scope delegated in the context, and `fully-guided` to polish an existing deliverable. For other creation and update of deliverables, it also depends on the readiness of the kata. `fully-guided` / `recipe-guided` / `freeform` express how closely the kata are followed. `retrofit` is the approach for investigating the current behavior when the implementation came first, and `bootstrap` / `cross-deliverable-dedup`, each `*-authoring`, each `*-maintenance`, the `finalize` family, `catalog-planning`, and `strategy-planning` are approaches chosen for their respective purposes. You can look up the reference policy and the corresponding template of each value in the [[specdojo:approach-reference|approach Reference]].
+The approach depends first on the purpose of the task: choose `draft` to investigate and draft within the scope delegated in the context, and `fully-guided` to polish an existing deliverable. For other creation and update of deliverables, it also depends on the readiness of the kata. `fully-guided` / `recipe-guided` / `freeform` express how closely the kata are followed. `retrofit` is the approach for investigating the current behavior when the implementation came first, and `bootstrap` / `cross-deliverable-dedup` / `cross-deliverable-check`, each `*-authoring`, each `*-maintenance`, the `finalize` family, `catalog-planning`, and `strategy-planning` are approaches chosen for their respective purposes. You can look up the reference policy and the corresponding template of each value in the [[specdojo:approach-reference|approach Reference]].
 
 ```mermaid
 flowchart TD
@@ -76,12 +77,13 @@ flowchart TD
   P -->|"Prepare a new deliverable and its kata together"| BS["bootstrap"]
   P -->|"Create only new kata from existing deliverables"| AU["*-authoring<br/>Deliverable → new kata"]
   P -->|"Remove duplication across deliverables"| DD["cross-deliverable-dedup"]
+  P -->|"Cross-check a set of deliverables before the grading"| CK["cross-deliverable-check"]
   P -->|"Revise kata"| MT["*-maintenance<br/>Deliverable → kata"]
   P -->|"A human finalizes it"| FIN["finalize / bootstrap-finalize<br/>Promote status to ready"]
   P -->|"Create a catalog or strategy"| PL["catalog-planning / strategy-planning"]
 ```
 
-`draft` is a phase for the investigation and drafting delegated in the context, and is not chosen automatically from the number of kata. Only the creation and update of deliverables (`fully-guided` / `recipe-guided` / `freeform`) branches on the readiness of the kata. `bootstrap` / `retrofit` / `condense` / `cross-deliverable-dedup` / each `*-maintenance` / the `finalize` family are phases for specific purposes, and are not chosen only by how many kata are available. In particular, do not choose `bootstrap` just because “even one kata is missing”; judge which kata are necessary, including `undecided` kata, against the creation conditions, and choose it only when preparing the deliverable and the necessary kata as a set for the first time. Declare unnecessary recipe / sample / template as `not-needed` in the rulebook frontmatter, and do not include them in what is created. Even when there are no kata to base the work on, the approach is `freeform` unless the task is this first-time preparation.
+`draft` is a phase for the investigation and drafting delegated in the context, and is not chosen automatically from the number of kata. Only the creation and update of deliverables (`fully-guided` / `recipe-guided` / `freeform`) branches on the readiness of the kata. `bootstrap` / `retrofit` / `condense` / `cross-deliverable-dedup` / `cross-deliverable-check` / each `*-maintenance` / the `finalize` family are phases for specific purposes, and are not chosen only by how many kata are available. In particular, do not choose `bootstrap` just because “even one kata is missing”; judge which kata are necessary, including `undecided` kata, against the creation conditions, and choose it only when preparing the deliverable and the necessary kata as a set for the first time. Declare unnecessary recipe / sample / template as `not-needed` in the rulebook frontmatter, and do not include them in what is created. Even when there are no kata to base the work on, the approach is `freeform` unless the task is this first-time preparation.
 
 When `approach` is not specified, use all kata that exist (rulebook / recipe / sample / template) according to their respective roles. See the [[specdojo:schedule-design-guide|Schedule Design Guide]] for where to set `approach` in a schedule and how `exec refresh` resolves it.
 
@@ -213,7 +215,7 @@ The principles that apply in common are as follows.
 
 ### 2.6. Proceeding without a deliverable catalog
 
-`draft`, `fully-guided`, `condense`, `recipe-guided`, `freeform`, `retrofit`, `bootstrap`, `finalize`, and `bootstrap-finalize` from register can also be used without a catalog (`cross-deliverable-dedup` requires a catalog). For an existing deliverable, the kata are traced from the document index and `specdojo.rulebook` in the frontmatter; for a new deliverable, specify the path and rulebook ID at filing.
+`draft`, `fully-guided`, `condense`, `recipe-guided`, `freeform`, `retrofit`, `bootstrap`, `finalize`, `bootstrap-finalize`, and `cross-deliverable-check` from register can also be used without a catalog (`cross-deliverable-dedup` requires a catalog). For `cross-deliverable-check`, specify only existing documents, two or more. For an existing deliverable, the kata are traced from the document index and `specdojo.rulebook` in the frontmatter; for a new deliverable, specify the path and rulebook ID at filing.
 
 Because there is no `done_criteria` of a catalog, use the done criteria of the ticket and the rulebook as the completion standard. The conditions for each `approach` are as follows.
 

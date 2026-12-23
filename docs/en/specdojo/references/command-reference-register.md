@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: bc084e13a8600d9b352203e7b6557d4c8d96889f6c4b9e3d59f8383137e33c1c
+    source_hash: 6c27a1852abf93f354b4a2d8a35ef47a5b80b38b605dde4c001c8be86dc55b73
     date: "2026-12-24"
 ---
 
@@ -118,11 +118,17 @@ When the ID is omitted, `register add` assigns it automatically, and for the cur
 
 For an item without `commit_type`, the type is resolved from the settings and the default mapping when it is used, and is not written to the ticket. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|Configuration Reference]] for the order of priority, the default mapping, and how to write the templates.
 
-When you specify `--approach`, normally exactly one `--target` is required. For the target of an approach that creates or corrects a deliverable, the doc id is resolved with priority given to the deliverable catalog. Even without a catalog, an existing document can be resolved from the document index and the frontmatter, and a new document from the explicitly specified path and rulebook. The target of kata maintenance is resolved from the document index, and whether it matches the kata type corresponding to the approach is also validated before writing. In kata authoring, `--target` is the new kata ID, and `--source` is 0 or more read-only authoring sources. The old input that treats the second and later `--target` as authoring sources is deprecated. This version accepts them as authoring sources in the same way as `--source`, and shows an example of replacing them with `--source` on standard error.
+When you specify `--approach`, normally exactly one `--target` is required (two or more for `cross-deliverable-check`). For the target of an approach that creates or corrects a deliverable, the doc id is resolved with priority given to the deliverable catalog. Even without a catalog, an existing document can be resolved from the document index and the frontmatter, and a new document from the explicitly specified path and rulebook. The target of kata maintenance is resolved from the document index, and whether it matches the kata type corresponding to the approach is also validated before writing. In kata authoring, `--target` is the new kata ID, and `--source` is 0 or more read-only authoring sources. The old input that treats the second and later `--target` as authoring sources is deprecated. This version accepts them as authoring sources in the same way as `--source`, and shows an example of replacing them with `--source` on standard error.
 
 `sample-maintenance` does not look at `type`; it judges by whether the target `id` ends with `-sample`. The same rule applies to samples of a user's authority. Maintenance of recipes, templates, and rulebooks validates that `type` matches, as before. See the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the conventions on `type` of samples.
 
 The approaches for deliverables that can be used without a catalog are `fully-guided`, `condense`, `recipe-guided`, `freeform`, `retrofit`, `bootstrap`, `finalize`, and `bootstrap-finalize`. `cross-deliverable-dedup` needs a catalog.
+
+`cross-deliverable-check` is an edit that reads a set of documents through before the grading and checks for inconsistencies between the documents. Repeat `--target` to specify two or more existing documents. Write each target as a doc id or as `<repo>:<repository-relative path>`; it is resolved from the index and the path even without a catalog. Specifying only one document, a document that has not been created, or a kata stops the command. Inconsistencies that have a basis are corrected, and those that have no basis are not corrected and are left in the result as candidates for a `question`.
+
+```bash
+specdojo register add --project prj-0001 --type todo --title "Cross-check the overview, scope, and success criteria" --owner ARC --approach cross-deliverable-check --target prj-0001:prj-overview --target prj-0001:prj-scope --target prj-0001:prj-success-criteria-and-acceptance-criteria
+```
 
 `condense` is an edit that corrects the redundancy of one existing deliverable. It can be resolved from the index and `specdojo.rulebook` even without a catalog. A document that has not been created cannot be specified. See [[specdojo:plan-result-lifecycle-guide]] for the record format and the routing to kata maintenance.
 

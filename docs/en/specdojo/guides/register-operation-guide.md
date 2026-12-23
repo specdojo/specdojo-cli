@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 545215f2126efc209bffbfc8af85b4f0776ef0ee666940d34ae60e6630e25df6
+    source_hash: 8decebba0c1e15351378ceeeb9e9a2c5d2d68ab22bb1f5013fb9fb587ec86ec7
     date: "2026-12-24"
 ---
 
@@ -78,6 +78,8 @@ Conversely, do not register the following.
 
 - Individual deliverable tasks expanded into the schedule (manage the progress in between with the schedule, and the approval to start and the decision on completion of the whole track with an `epic`)
 - Something that is completed on the spot and does not need to be tracked later
+
+Decide whether to register the missing facts found before creating a set of documents as a `question`, or to proceed with provisional values without registering them, by following “Handling of missing facts” in the [[specdojo:prj-fact-ledger-rulebook|Fact Ledger Rulebook]]. See the [[specdojo:document-set-guide|Document Set Guide]] for all the phases of creating a set.
 
 Register with `register add`. If you omit the ID, it is assigned automatically.
 

@@ -2,8 +2,8 @@
 specdojo:
   translated_from:
     locale: ja
-    source_hash: 753501b25df421cdfd3274d2e494fc8d417bed6350c6703ca96435daa1d1ebf3
-    date: "2026-12-23"
+    source_hash: 0bd04a9f0af605f7a4000c24ae1d62b0a475c2710590a8d6f4889c56f654a1bf
+    date: "2026-12-24"
 ---
 
 # SpecDojo Kata
@@ -19,6 +19,7 @@ To read from the overall picture, start with the [Overview Guide](./guides/specd
 | Learn the overall structure and flow of SpecDojo                                                    | [Overview Guide](./guides/specdojo-overview-guide.md)             |
 | Try things hands-on once, by the shortest route                                                     | [Quick Start Guide](./guides/quick-start-guide.md)                |
 | Find how to proceed from what you want to do                                                        | [Use Case Guide](./guides/use-case-guide.md)                      |
+| Create connected documents together                                                                 | [Document Set Guide](./guides/document-set-guide.md)              |
 | Look up the types and purposes of deliverables, and the authoritative sources for how to write them | [Deliverables Reference](./references/deliverables-reference.md)  |
 | Look up the commands and options of the CLI                                                         | [CLI Command Reference](./references/command-reference.md)        |
 | Check the classification and location of documents                                                  | [Documentation Structure Guide](./guides/docs-structure-guide.md) |

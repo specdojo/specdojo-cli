@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 55895794fb231ddb0c73b2bccb96e7e1886b5faf0f9a0a00dfd3b40c53eaf05d
+    source_hash: 37b1a6373a45497c647274e991b6fa2c4c2348ab33c6144ac5d9186a8c99caab
     date: "2026-12-24"
 ---
 
@@ -154,9 +154,17 @@ In a re-evaluation, the plan shows the previous findings and has the grader rest
 | 90% or more of the findings (when there are 5 or more) are restatements | A warning is output to standard error. The findings, verdict, and score are not changed                          |
 
 - A restatement with only a line number is dropped as a restatement without a basis, because it cannot be confirmed that the body was read. A new finding that was not in the previous result is not dropped even without a quotation.
-- The level of a viewpoint from which findings were dropped is raised back by the amount that the dropped findings had lowered it, up to the severity limit of the remaining findings. If no findings remain, it is level 4. Do not trust a result with many dropped findings as it is, even if it is `pass`; evaluate it again with another grader.
+- The level of a viewpoint from which some of the findings were dropped is raised back by the amount that the dropped findings had lowered it, up to the severity limit of the remaining findings. Do not trust a result with many dropped findings as it is, even if it is `pass`; evaluate it again with another grader.
+- A viewpoint from which all findings were dropped is kept as “recheck needed” (described later), because only the basis disappeared and it cannot be said that the problem was corrected.
 - What can be confirmed is only that the quotation is in the body. Whether the quoted line matches the content of the finding is not judged, so when a warning appears, check it against the body.
 - The counts are kept in `previous_findings` of the grade result. `shown` is the number of previous findings shown, `restated` is the number of restatements with the same text (including dropped ones), and `dropped` is the number of dropped restatements. Nothing is recorded if there are no previous findings to show.
+
+For a viewpoint that needs a recheck, `recheck` of the grade result records the `level` before the drop, and the `severity`, `reason` (`no-quote` means that there is no quotation, and `quote-not-found` means that the quotation is not in the body), and `message` of the dropped findings. The dropped findings are not counted in `findings` and `finding_counts`.
+
+- The level is kept at the value before the drop, so the score does not rise because of the drop. The verdict is not made better than it would be if the dropped findings had remained, either (`fail` if there is a `blocker`, and not `pass` if there is a `major`). If there are only `minor` and `note`, the verdict can be `pass` depending on the score, but `evidence_baseline` is not updated.
+- The recheck mark disappears when an evaluation that does not show the previous findings is finished. In addition to an evaluation with `--without-previous-findings`, an evaluation for which no findings to show remain in the previous result also counts. An evaluation that showed the previous findings carries the mark over together with the level before the drop.
+- The viewpoints that need a recheck and the command for evaluating again are shown in the standard error of `grade run` and `grade list`, “Grade” in the dashboard, the review plan, and the grade summary on the documentation site. `recheck=<viewpoint>` is added to the `graded:` line in the standard output of `grade run`.
+- `recheck` is an optional field, and earlier results without it can also be read as they are. Viewpoints that became level 4 in an earlier version are not retroactively made to need a recheck.
 
 `--without-previous-findings` evaluates without showing the previous findings. Use it when you suspect that incorrect previous findings are being carried along, or when you change the grader to look at the document again independently. The plan is the same as for a first evaluation, and even if a finding with the same text happens to appear, the severity is not carried over, the basis is not checked, and no warning is given (`shown` is 0). For a run started with it, also add it when resuming.
 
@@ -253,7 +261,7 @@ The optional field `cause` of a finding represents the cause. The grade plan for
 
 `kind` is one of `rulebook` / `recipe` / `sample` / `template`, and `location` must not be empty. Old results without a cause are handled as `document`. A cause is attached for all viewpoints, not only for redundancy, and does not affect the score, the verdict, the level limit by severity, the carrying over of previous findings, or the Japanese translation. Additions, omissions, and changes of causes are also checked when going through a reporter. The edit plan for maintenance expands the findings caused by the declared kata concerned from the latest sidecars of deliverables that have not changed since the evaluation. The plan of `fully-guided` keeps all findings, with their causes. See “How to maintain kata” in [[specdojo:ryu-guide]] for the operation.
 
-`apply` requires a finding at level 3 or below, and limits `blocker` to level 0, `major` to a maximum of level 2, and `minor` to a maximum of level 3. In the mechanical conversion of executor markers, values over the limit are only corrected downward. A handwritten GradeSubmission is not corrected and causes a validation error. The category score is the average of the viewpoint scores (`level × 25`), and the overall score is the weighted average for each type of target. The verdict is `fail` if there is a `blocker`, `needs-work` if there is a `major` or the overall score is below `pass_score` of the current rubric (75 in `grade-rubric-v3`), and `pass` otherwise.
+`apply` requires a finding for a level of 3 or below declared by the grader (in the record, only viewpoints that need a recheck can be at level 3 or below without a finding), and limits `blocker` to level 0, `major` to a maximum of level 2, and `minor` to a maximum of level 3. In the mechanical conversion of executor markers, values over the limit are only corrected downward. A handwritten GradeSubmission is not corrected and causes a validation error. The category score is the average of the viewpoint scores (`level × 25`), and the overall score is the weighted average for each type of target. The verdict is `fail` if there is a `blocker`, `needs-work` if there is a `major` or the overall score is below `pass_score` of the current rubric (75 in `grade-rubric-v3`), and `pass` otherwise.
 
 `apply` measures the size of Markdown documents without using an LLM and records it in `size_metrics` of the grade result. What is recorded is the number of characters in the body (excluding whitespace, separator rows of tables, and finding comments), the ratio to the sample that the deliverable declares, the increase since the previous grade, and the proportion of sections on the operation and verification of the document. If the previous result has no `size_metrics`, the increase is not recorded. When a metric exceeds a limit in `grade_rubric.size_limits`, a finding is attached to `vp-arc-conciseness`. If the executor did not show what can be cut with a finding of minor or higher under the same viewpoint, the finding of the metric becomes a note and does not lower the score. Old results without `size_metrics` can also be loaded as they are.
 
@@ -332,7 +340,7 @@ tools/grade/run-per-document.sh --run-id 20260901-rulebooks --stages 1 --kind ru
 tools/grade/run-per-document.sh --run-id 20261004-embedded --stages 1 --kind rulebook \
   --embed-documents
 
-# Re-evaluate up to 15 documents of the 4 kinds that are changed, not evaluated, stage incomplete, or old rubric
+# Re-evaluate up to 15 kata (the 4 kinds) that are changed, not evaluated, stage incomplete, or old rubric
 tools/grade/run-per-document.sh --run-id 20260908-recheck --kind all \
   --stages 1 --changed-only --ungraded --incomplete --rubric-outdated --limit 15
 

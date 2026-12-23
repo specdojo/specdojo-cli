@@ -7,7 +7,7 @@ specdojo:
     - docs-contents-guide
   translated_from:
     locale: ja
-    source_hash: 53ef14a50ba21abf5c08b8c65ec3418887b7f2c892f11aa88a3ee0be2731cd98
+    source_hash: f4086c4330d18fb8c28f857ac3e1c274e73670db5fb8fc6159629cbcde112960
     date: "2026-12-24"
 ---
 
@@ -52,6 +52,7 @@ The deliverable catalog templates exist per domain (`dct-<domain>-template.yaml`
 <!-- prettier-ignore -->
 | Document | English name | Recommended filename | Purpose | Main contents | Kata |
 | --- | --- | --- | --- | --- | --- |
+| [Fact ledger](../rulebooks/prj-fact-ledger-rulebook.md) | Fact Ledger | `prj-fact-ledger` | Writes out the facts of the subject and the missing facts, together with their sources, before a set of documents is created | Scope of the subject, business facts, neighboring systems and parties, kinds and statuses, classification of work, conditions and exceptions, missing facts, sources | [ru](../rulebooks/prj-fact-ledger-rulebook.md) [sa](../samples/kinuya-accounting-prj-fact-ledger-sample.md) [te](../templates/prj-fact-ledger-template.md) [re](../recipes/prj-fact-ledger-recipe.md) |
 | [Project overview](../rulebooks/prj-overview-rulebook.md) | Project Overview | `prj-overview` | Shares the background, purpose, and goals of the project | Background, purpose, necessity, expected benefits, premises | [ru](../rulebooks/prj-overview-rulebook.md) [sa](../samples/prj-overview-sample.md) [te](../templates/prj-overview-template.md) [re](../recipes/prj-overview-recipe.md) |
 | [Project charter](../rulebooks/prj-charter-rulebook.md) | Project Charter | `prj-charter` | Documents the formal authorization of the project and the delegation of authority | Project purpose, sponsor, authority, success conditions, matters for approval | [ru](../rulebooks/prj-charter-rulebook.md) [sa](../samples/prj-charter-sample.md) [te](../templates/prj-charter-template.md) [re](../recipes/prj-charter-recipe.md) |
 | [Stakeholder register](../rulebooks/prj-stakeholder-register-rulebook.md) | Stakeholder Register | `prj-stakeholder-register` | Organizes the roles, interests, and influence of stakeholders | Stakeholder list, roles, expectations, influence, points to note in communication | [ru](../rulebooks/prj-stakeholder-register-rulebook.md) [sa](../samples/prj-stakeholder-register-sample.md) [te](../templates/prj-stakeholder-register-template.md) [re](../recipes/prj-stakeholder-register-recipe.md) |

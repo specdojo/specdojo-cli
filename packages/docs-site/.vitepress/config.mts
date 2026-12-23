@@ -2,6 +2,7 @@ import { publishSchemaAssets } from "./schema-assets";
 import { defineConfigWithTheme, type DefaultTheme } from "vitepress";
 import { generateSidebar } from "vitepress-sidebar";
 import {
+  buildEnglishSpecdojoSidebarItems,
   buildSpecdojoSidebarItems,
   PROJECTS_SEGMENT_TEXT,
   PROJECTS_FILE_TEXT,
@@ -404,6 +405,18 @@ const specdojoItems = {
       : buildSpecdojoSidebarItems(path.join(SITE_CONTENT_ROOT, "ja", "specdojo")),
   },
 };
+
+// 英語の SpecDojo の節。英語版の入口（docs/en/specdojo/index.md）が無いサイトでは作らない。
+const ENGLISH_SPECDOJO_DIR = path.join(SITE_CONTENT_ROOT, "en", "specdojo");
+const englishSpecdojoItem: SidebarItem | undefined =
+  !projectsOnly && existsSync(path.join(ENGLISH_SPECDOJO_DIR, "index.md"))
+    ? {
+        text: "specdojo",
+        link: "/en/specdojo/",
+        collapsed: false,
+        items: buildEnglishSpecdojoSidebarItems(specdojoItems.ja.items, ENGLISH_SPECDOJO_DIR),
+      }
+    : undefined;
 
 // 上のメニューの SpecDojo の文書の入口。projects では製品の文書のサイトへ向ける。
 const specdojoNavLink = projectsOnly
@@ -993,7 +1006,7 @@ const sidebarJa = makeSidebarMulti(
   projectsOnly ? undefined : specdojoItems.ja,
   productRepoSidebarJa,
 );
-const sidebarEn = makeSidebarMulti("en", sidebarEnAuto);
+const sidebarEn = makeSidebarMulti("en", sidebarEnAuto, englishSpecdojoItem);
 
 // 上のメニューの project の入口（project-nav.ts）。手元の project はその概要へ、手元に無く
 // external_projects に宣言した project は相手のリポジトリの概要の URL（projectSiteUrl があれば
