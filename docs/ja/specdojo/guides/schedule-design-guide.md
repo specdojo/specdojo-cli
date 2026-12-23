@@ -284,6 +284,30 @@ cross_deliverable_passes:
 
 scope は `catalogs`、`groups`、`local_ids` の和集合で明示します。少なくとも二つの成果物へ解決できる必要があります。すでに全 phase 完了として `initial_state` に登録された成果物は対象群と plan targets には含めますが、後続 phase のブロック対象にはしません。
 
+採点の前に成果物の一式を通して読み、文書の間の食い違いを確かめる段も、同じ `cross_deliverable_passes` に書きます。`approach` は `cross-deliverable-check` です。磨き込みの完了ゲートの後、`condense-pass` の前に置くと、食い違いを直した後の文書を整理・採点できます。
+
+```yaml
+cross_deliverable_passes:
+  - id: accounting-cross-check
+    name: 会計の一式の突き合わせ
+    task_suffix: "075"
+    duration_days: 0.5
+    owner: ARC
+    after_gate: G-LAUNCH-refine-pass
+    before_phase_set: condense-pass
+    execution: agent
+    mode: edit
+    approach: cross-deliverable-check
+    proficiency: expert
+    scope:
+      catalogs:
+        - prj-0001:dct-project-definition
+```
+
+`cross-deliverable-dedup` は重複する説明の正本を選んで片方を参照へ置き換える段、`cross-deliverable-check` は食い違う事実・条件・用語を見つけて正しい側へそろえる段です。目的が違うため、両方が要る場合は 2 件の entry に分けます。`condense-pass` を使わない strategy では、`before_phase_set` に採点（レビュー）の phase set を指定します。
+
+`schedule strategy generate` は突き合わせの段を自動では足しません。どの文書を一式と見るかは人が決めるためです。strategy に書いた突き合わせの entry は、作り直しても残ります。schedule に載せていない文書の一式は、登録簿の todo に `approach: cross-deliverable-check` と 2 件以上の `targets` を書いて流せます。突き合わせの前後の段と、直した後に戻る段は [[specdojo:document-set-guide|文書の一式を作るガイド]] を参照してください。
+
 ## 3. 実行要件とフェーズ解決
 
 phase ごとの実行要件の定義方法と、`exec refresh` 時にどう解決されるかを示します。
@@ -360,9 +384,10 @@ phase_sets:
 2. `retrofit` edit: DCT の `evidence_refs` から各成果物を新設・補正する。
 3. `cross-deliverable-dedup`: 必要な場合だけ、成果物間の正本選択と重複整理を行う。
 4. `fully-guided`: 整備済みの型に沿って内容を磨き込む。
-5. `condense`: 意味と判断に要る情報を保ち、1 文書内の冗長さを整理して記録する。
-6. `retrofit` review: 完成版と実装エビデンスの一致・乖離・未確認範囲を判定する。
-7. `finalize` または `bootstrap-finalize`: human が成果物と必要な型を確定する。
+5. `cross-deliverable-check`: 必要な場合だけ、成果物の一式を通して読み、文書の間の食い違いを直すか残す。
+6. `condense`: 意味と判断に要る情報を保ち、1 文書内の冗長さを整理して記録する。
+7. `retrofit` review: 完成版と実装エビデンスの一致・乖離・未確認範囲を判定する。
+8. `finalize` または `bootstrap-finalize`: human が成果物と必要な型を確定する。
 
 `retrofit` を使う成果物には、事前に DCT の `evidence_refs` を宣言します。実装エビデンスは Schedule の依存関係ではなく調査入力であるため、`depends_on` や `targets` へ複製しません。
 

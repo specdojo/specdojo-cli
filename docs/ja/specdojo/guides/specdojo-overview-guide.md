@@ -299,6 +299,7 @@ CLI の導入は
 | rulebook / recipe / sample / template を使い分ける                 | [[specdojo:kata-guide\|型の活用ガイド]]                         |
 | 目的と型の整備状況に合う流（`approach`）を選ぶ                     | [[specdojo:ryu-guide\|流（進め方）ガイド]]                      |
 | `approach` の値ごとの参照方針と対応テンプレートを調べる            | [[specdojo:approach-reference\|approach リファレンス]]          |
+| 文書の一式を、事実を集める段から通しの確認まで進める               | [[specdojo:document-set-guide\|文書の一式を作るガイド]]         |
 | 小さなシビックテックのチームで最初に使う型の組と、残す順番を決める | [[specdojo:civic-tech-starter-guide\|シビックテック入門ガイド]] |
 
 ### 8.3. 成果物の作成を計画する

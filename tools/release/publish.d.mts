@@ -17,6 +17,8 @@ export interface ReleasePackageDefinition {
 
 export const NPM_CLI_ARGS: readonly string[];
 export const MAX_TAGS_PER_PUSH: number;
+export const APPROVAL_RETRY_INTERVAL_MS: number;
+export const MAX_APPROVAL_RETRIES: number;
 export const RELEASE_PACKAGES: readonly ReleasePackageDefinition[];
 
 export interface ParsedArgs {
@@ -79,6 +81,17 @@ export interface ExecCommandResult {
   stderr: string;
 }
 
+export interface RunInteractiveOptions {
+  cwd?: string;
+  /** 標準エラーを端末へ流しながら、結果の stderr にも入れる。 */
+  captureStderr?: boolean;
+}
+
+export interface RunInteractiveResult {
+  status: number;
+  stderr?: string;
+}
+
 export interface PublishDeps {
   cwd?: string;
   execCommand?: (
@@ -93,8 +106,8 @@ export interface PublishDeps {
   runInteractive?: (
     command: string,
     args: string[],
-    options?: { cwd?: string },
-  ) => { status: number };
+    options?: RunInteractiveOptions,
+  ) => RunInteractiveResult | Promise<RunInteractiveResult>;
   /** 標準入出力が端末か。端末でなければ承認を起動せず、コマンドを表示して待つ。 */
   isInteractive?: () => boolean;
   sleep?: (ms: number) => Promise<void>;
@@ -103,6 +116,9 @@ export interface PublishDeps {
   pollIntervalMs?: number;
   maxPollAttempts?: number;
   checksGraceAttempts?: number;
+  /** npm の自動の確認待ちの承認をやり直すまでに、latest を確かめる回数。 */
+  approvalRetryPolls?: number;
+  maxApprovalRetries?: number;
   baseBranch?: string;
   developBranch?: string;
   remote?: string;
@@ -151,6 +167,13 @@ export function evaluatePrChecks(checks: PrCheck[]): PrChecksEvaluation;
 /** gh pr view --json statusCheckRollup の要素を PrCheck の形にする（gh 2.46 でも使える）。 */
 export function checksFromStatusRollup(rollup: unknown[] | null | undefined): PrCheck[];
 export function extractStageId(logText: string): string | null;
+/** 承認の失敗が、npm の自動の確認が終わっていないこと（E409）によるものか。 */
+export function isAutomatedReviewPending(stderr: string | null | undefined): boolean;
+export function defaultRunInteractive(
+  command: string,
+  args: string[],
+  options?: RunInteractiveOptions,
+): Promise<RunInteractiveResult>;
 export function selectWorkflowRun(
   runs: WorkflowRun[],
   criteria: { tag: string; mergeCommit?: string | null },

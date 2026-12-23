@@ -597,6 +597,7 @@ specdojo deliverable trash --project prj-0001 --local-id cdfd-deprecation
 <!-- prettier-ignore -->
 | 種別 | English | prefix | local-id例 | プロジェクト文書ID例 |
 | --- | --- | --- | --- | --- |
+| 事実の台帳 | Fact Ledger | prj- | prj-fact-ledger | prj-0001:prj-fact-ledger |
 | プロジェクト概要 | Project Overview | prj- | prj-overview | prj-0001:prj-overview |
 | プロジェクト憲章 | Project Charter | prj- | prj-charter | prj-0001:prj-charter |
 | ステークホルダー登録簿 | Stakeholder Register | prj- | prj-stakeholder-register | prj-0001:prj-stakeholder-register |

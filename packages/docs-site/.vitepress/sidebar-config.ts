@@ -52,6 +52,7 @@ const withoutScenarioSamples = (items: SidebarItem[]): SidebarItem[] =>
   });
 const scenarioSamples = (): SidebarItem[] => [
   group("通しの例: きぬやの会計", [
+    sample("事実の台帳", "kinuya-accounting-prj-fact-ledger-sample"),
     sample("概要", "kinuya-accounting-prj-overview-sample"),
     sample("スコープ", "kinuya-accounting-prj-scope-sample"),
     sample(
@@ -115,6 +116,7 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
           [
             guide("型の構成", "practice-system-composition-guide"),
             guide("型の活用", "kata-guide"),
+            guide("文書の一式を作る", "document-set-guide"),
             guide("レビュー", "review-guide"),
           ],
           false,
@@ -322,6 +324,7 @@ export const PROJECTS_FILE_MENU: Record<string, { text: string; order?: number }
   "dct-project-management": { text: "成果物カタログ（プロジェクトマネジメント）", order: 30 },
   "dct-planning": { text: "成果物カタログ（計画）", order: 40 },
   // 020-project-definition
+  "prj-fact-ledger": { text: "事実の台帳", order: 5 },
   "prj-overview": { text: "プロジェクト概要", order: 10 },
   "prj-stakeholder-register": { text: "ステークホルダー登録簿", order: 20 },
   "prj-charter": { text: "プロジェクト憲章", order: 30 },

@@ -78,6 +78,8 @@ export const ja = {
   "grade.verdictCounts": "verdict 別件数",
   "grade.lowestScores": "点の低い 5 件",
   "grade.all": "全体の表（{count}件）",
+  "grade.recheck": "要再確認の観点がある採点（{count}件）",
+  "grade.recheckHeader": "| 成果物 | 観点 | 採点し直すコマンド |",
 
   "traceStale.heading": "根拠が変わった文書",
   "traceStale.unavailable": "取得できなかった",

@@ -329,7 +329,15 @@ export function readPreservedFields(strategyPath: string): PreservedStrategyFiel
     : [];
   const gateOwner = firstOwner(doc.phase_gates);
   const milestoneOwner = firstOwner(milestoneEntries);
-  const passOwner = firstOwner(doc.cross_deliverable_passes);
+  // The check pass is declared by hand (no intent derives it), so it is carried over as is and does
+  // not lend its owner to the generated dedup pass.
+  const crossPasses = (
+    Array.isArray(doc.cross_deliverable_passes) ? doc.cross_deliverable_passes : []
+  ).filter(isRecord);
+  const isCheckPass = (pass: Record<string, unknown>): boolean =>
+    pass.approach === "cross-deliverable-check";
+  const checkPasses = crossPasses.filter(isCheckPass);
+  const passOwner = firstOwner(crossPasses.filter((pass) => !isCheckPass(pass)));
 
   return {
     ...(typeof doc.status === "string" ? { status: doc.status } : {}),
@@ -340,6 +348,7 @@ export function readPreservedFields(strategyPath: string): PreservedStrategyFiel
     ...(gateOwner ? { gateOwner } : {}),
     ...(milestoneOwner ? { milestoneOwner } : {}),
     ...(passOwner ? { passOwner } : {}),
+    ...(checkPasses.length > 0 ? { checkPasses } : {}),
     ownerByLocalId,
     approachRules,
   };

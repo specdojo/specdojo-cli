@@ -557,6 +557,7 @@ export function deliverableBasedOn(
 const PROJECT_CONTEXT_EXCLUDED_APPROACHES = new Set<Approach>([
   "condense",
   "cross-deliverable-dedup",
+  "cross-deliverable-check",
   "rulebook-authoring",
   "recipe-authoring",
   "sample-authoring",
@@ -869,11 +870,29 @@ export function crossDeliverableTargetDetails(
   deliverables: Map<string, DeliverableInfo>,
   catalogPath: string,
 ): string {
-  const lines: string[] = [];
-  for (const localId of localIds) {
+  const details = localIds.map((localId) => {
     const info = deliverables.get(localId);
     const docId = deliverableDocId(projectId, localId, info?.resolvedPath);
+    return { docId, info };
+  });
+  return documentSetTargetDetails(projectId, details, catalogPath);
+}
+
+/** Target list of a task that works on a set of documents. Documents outside the catalog show only their path. */
+export function documentSetTargetDetails(
+  projectId: string,
+  documents: ReadonlyArray<{ docId: string; path?: string; info?: DeliverableInfo }>,
+  catalogPath: string,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
+): string {
+  const t = sharedTranslator(locale);
+  const lines: string[] = [];
+  for (const { docId, path, info } of documents) {
     lines.push(`### ${docId}`);
+    if (!info && path) {
+      lines.push("", `- path: \`${path}\``, `- ${t("plan.outsideCatalog")}`, "");
+      continue;
+    }
     lines.push("");
     lines.push(`- document: [[${docId}]]`);
     lines.push(`- name: ${deliverableName(info ?? null)}`);

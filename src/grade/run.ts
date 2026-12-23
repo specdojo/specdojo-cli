@@ -756,8 +756,10 @@ async function runGradeUnlocked(
         document.status = "complete";
         document.resultHash = digest(result);
         writeState(statePath, state);
+        // grade apply has already warned with the command that settles the recheck.
+        const recheck = result.recheck?.map((entry) => entry.viewpoint).join(",");
         process.stdout.write(
-          `graded: ${document.path} actor=${actualActor} verdict=${result.verdict} score=${result.score} findings=${gradeFindingCount(result)}\n`,
+          `graded: ${document.path} actor=${actualActor} verdict=${result.verdict} score=${result.score} findings=${gradeFindingCount(result)}${recheck ? ` recheck=${recheck}` : ""}\n`,
         );
       };
       await serial(() => critical(() => (opts.commit ? lifecycle.runExclusive(apply) : apply())));

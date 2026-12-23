@@ -93,6 +93,11 @@ export const en = {
   "grade.verdictCounts": "Count by verdict",
   "grade.lowestScores": "Lowest 5 scores",
   "grade.all": { one: "All results ({count} item)", other: "All results ({count} items)" },
+  "grade.recheck": {
+    one: "Results with viewpoints to recheck ({count} item)",
+    other: "Results with viewpoints to recheck ({count} items)",
+  },
+  "grade.recheckHeader": "| Deliverable | Viewpoint | Command to grade again |",
 
   "traceStale.heading": "Documents whose evidence changed",
   "traceStale.unavailable": "Could not be determined",

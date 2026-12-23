@@ -93,6 +93,7 @@ docs/ja/projects/
 │   │       └── dct-project-management.md
 │   │
 │   ├── 020-project-definition/               # プロジェクト定義
+│   │   ├── prj-fact-ledger.md                # 事実の台帳（文書の一式を作るとき）
 │   │   ├── prj-overview.md                   # プロジェクト概要
 │   │   ├── prj-stakeholder-register.md       # ステークホルダー登録簿
 │   │   ├── prj-charter.md                    # プロジェクト憲章

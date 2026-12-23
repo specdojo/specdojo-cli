@@ -50,6 +50,7 @@ SpecDojo で扱う成果物の種類、目的、推奨ファイル名、主な�
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
+| [事実の台帳](../rulebooks/prj-fact-ledger-rulebook.md) | Fact Ledger | `prj-fact-ledger` | 文書の一式を作る前に、題材の事実と足りない事実を出どころとともに書き出す | 題材の範囲、事業の事実、隣のシステムと相手、種類と状態、仕事の区別、条件と例外、足りない事実、出どころ | [ru](../rulebooks/prj-fact-ledger-rulebook.md) [sa](../samples/kinuya-accounting-prj-fact-ledger-sample.md) [te](../templates/prj-fact-ledger-template.md) [re](../recipes/prj-fact-ledger-recipe.md) |
 | [プロジェクト概要](../rulebooks/prj-overview-rulebook.md) | Project Overview | `prj-overview` | プロジェクトの背景・目的・ゴールを共有する | 背景、目的、必要性、期待効果、前提条件 | [ru](../rulebooks/prj-overview-rulebook.md) [sa](../samples/prj-overview-sample.md) [te](../templates/prj-overview-template.md) [re](../recipes/prj-overview-recipe.md) |
 | [プロジェクト憲章](../rulebooks/prj-charter-rulebook.md) | Project Charter | `prj-charter` | プロジェクトの正式な認可と権限委譲を文書化する | プロジェクトの目的、スポンサー、権限、成功条件、承認事項 | [ru](../rulebooks/prj-charter-rulebook.md) [sa](../samples/prj-charter-sample.md) [te](../templates/prj-charter-template.md) [re](../recipes/prj-charter-recipe.md) |
 | [ステークホルダー登録簿](../rulebooks/prj-stakeholder-register-rulebook.md) | Stakeholder Register | `prj-stakeholder-register` | 関係者の役割・関心・影響度を整理する | 関係者一覧、役割、期待、影響度、コミュニケーション上の留意点 | [ru](../rulebooks/prj-stakeholder-register-rulebook.md) [sa](../samples/prj-stakeholder-register-sample.md) [te](../templates/prj-stakeholder-register-template.md) [re](../recipes/prj-stakeholder-register-recipe.md) |

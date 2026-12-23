@@ -322,4 +322,56 @@ describe("catalog-less deliverable resolution and plans", { timeout: 30_000 }, (
   it("keeps cross-deliverable-dedup catalog-only", () => {
     expect(() => validate("cross-deliverable-dedup")).toThrow(/catalog_path/);
   });
+
+  it("cross-deliverable-check reads two or more existing documents as one set", async () => {
+    const approach = "cross-deliverable-check";
+    doc("docs/ja/product/flow.md", "prj-test:flow", "project");
+    const targets = ["prj-test:note", "prj-test:flow"];
+    expect(() => validate(approach, { targets })).not.toThrow();
+    expect(() => validate(approach)).toThrow(/at least 2 --target/);
+    expect(() =>
+      validate(approach, { targets: ["prj-test:note", "docs/ja/product/note.md"] }),
+    ).toThrow(/not resolvable/);
+    expect(() => validate(approach, { targets: ["prj-test:note", "prj-test:absent"] })).toThrow(
+      /not resolvable/,
+    );
+    expect(() =>
+      validate(approach, { targets: ["prj-test:note", "customer:note-rulebook"] }),
+    ).toThrow(/is a kata/);
+
+    const text = await plan(approach, { targets });
+    expect(text).toContain("targets:\n    - prj-test:note\n    - prj-test:flow");
+    expect(text).toContain("- path: `docs/ja/product/note.md`");
+    expect(text).toContain("- path: `docs/ja/product/flow.md`");
+    expect(text).toContain("入力例が載っている。");
+    expect(text).toContain("`question 候補`");
+  });
+
+  it("cross-deliverable-check accepts documents of a declared repository by path and by id", async () => {
+    write(
+      ".specdojo/specdojo.config.json",
+      JSON.stringify({
+        version: 1,
+        projects: {
+          "prj-test": {
+            repos: [{ name: "app", path: "app-repo", integration_branch: "develop" }],
+          },
+        },
+      }),
+    );
+    doc("app-repo/docs/ja/trials/one.md", "trial:one", "product");
+    doc("app-repo/docs/ja/trials/two.md", "trial:two", "product");
+    const text = await plan("cross-deliverable-check", {
+      targets: ["app:docs/ja/trials/one.md", "trial:two"],
+    });
+    expect(text).toContain(
+      "targets:\n    - app:docs/ja/trials/one.md\n    - app:docs/ja/trials/two.md",
+    );
+    expect(text).toContain("### trial:one");
+    expect(() =>
+      validate("cross-deliverable-check", {
+        targets: ["app:docs/ja/trials/one.md", "trial:one"],
+      }),
+    ).toThrow(/received 1/);
+  });
 });

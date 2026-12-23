@@ -828,6 +828,11 @@ describe("PJR-0F94 action-first dashboard layout", () => {
           "  minor: 0",
           "  note: 0",
           "findings: []",
+          "recheck:",
+          "  - viewpoint: vp-test",
+          "    level: 2",
+          "    findings:",
+          "      - { severity: major, reason: no-quote, message: 根拠がない }",
           "",
         ].join("\n"),
         "utf8",
@@ -853,6 +858,10 @@ describe("PJR-0F94 action-first dashboard layout", () => {
       expect(markdown).toContain("::: details routine 定義一覧（1件）");
       // 4. Grade 全体の表の折りたたみ
       expect(markdown).toContain("::: details 全体の表（1件）");
+      expect(markdown).toContain("### 要再確認の観点がある採点（1件）");
+      expect(markdown).toContain(
+        "| `prj-test:doc-a` | vp-test (level 2) | `specdojo grade run --project prj-test --target deliverable --path docs/doc-a.md --run-id <new-run-id> --without-previous-findings` |",
+      );
       // 5. 全体の集計の折りたたみ
       expect(markdown).toContain("::: details 全体の集計");
     } finally {

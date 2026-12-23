@@ -266,6 +266,57 @@ describe("strategy generator", () => {
     );
   });
 
+  it("手で書いた通しで読む pass は作り直しても残り、磨き込みの後・condense の前に入る", () => {
+    const options = {
+      repoRoot: root,
+      schedulePath,
+      catalogPath,
+      timelinePath,
+      rolesPath,
+      projectId: "prj-0001",
+      track: "demo",
+      defaultOwner: "DEV",
+      gateOwner: "PO",
+      milestoneOwner: "PO",
+    };
+    const first = generateStrategy(options);
+    expect(first.errors).toEqual([]);
+    const pass = {
+      id: "demo-check",
+      name: "一式の通し読みと突き合わせ",
+      task_suffix: "075",
+      duration_days: 0.5,
+      owner: "QE",
+      after_gate: "G-DEMO-refine-pass",
+      before_phase_set: "condense-pass",
+      execution: "agent",
+      mode: "edit",
+      approach: "cross-deliverable-check",
+      scope: { catalogs: ["prj-0001:dct-demo"] },
+    };
+    write(
+      "schedule/sch-strategy-demo.yaml",
+      dump({ ...first.doc, cross_deliverable_passes: [pass] }),
+    );
+
+    const regenerated = generateStrategy(options);
+    expect(regenerated.errors).toEqual([]);
+    expect(regenerated.doc!.cross_deliverable_passes).toEqual([pass]);
+
+    write("schedule/sch-strategy-demo.yaml", regenerated.content);
+    const built = buildScheduleTrack(join(schedulePath, "sch-strategy-demo.yaml"), root);
+    expect(built.errors).toEqual([]);
+    const check = built.tasks.find((task) => task.phase_id === "demo-check")!;
+    expect(check.depends_on).toEqual(["G-DEMO-refine-pass"]);
+    expect(check.target_local_ids).toHaveLength(2);
+    const condense = built.tasks.filter((task) => task.phase_set === "condense-pass");
+    expect(condense).toHaveLength(2);
+    for (const task of condense) expect(task.depends_on).toContain(check.id);
+    expect(
+      resolveApproach(undefined, check.id!, buildPhaseModeIndex(schedulePath), check.phase_suffix),
+    ).toBe("cross-deliverable-check");
+  });
+
   it("生成した strategy の task_suffix を引用符付きの文字列で書く", () => {
     const generated = generateStrategy({
       repoRoot: root,

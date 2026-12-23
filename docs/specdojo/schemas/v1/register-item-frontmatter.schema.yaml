@@ -65,11 +65,21 @@ properties:
                       - recipe-authoring
                       - sample-authoring
                       - template-authoring
+                      - cross-deliverable-check
               else:
                 properties:
                   targets:
                     type: array
                     maxItems: 1
+            - if:
+                properties:
+                  approach:
+                    const: cross-deliverable-check
+              then:
+                properties:
+                  targets:
+                    type: array
+                    minItems: 2
       - if:
           required:
             - sources
@@ -306,7 +316,8 @@ properties:
               Execution approach. Authoring approaches use the target as the new kata id and
               sources as read-only exemplars. For compatibility, additional targets are also
               accepted as exemplar sources. Planning approaches require one domain:<id> or track:<id>
-              target. Other approaches require one compatible document id.
+              target. cross-deliverable-check requires two or more existing documents (document id or
+              <repo>:<path>). Other approaches require one compatible document id.
 
           targets:
             type: array
@@ -421,6 +432,7 @@ $defs:
       - template-authoring
       - retrofit
       - cross-deliverable-dedup
+      - cross-deliverable-check
       - rulebook-maintenance
       - recipe-maintenance
       - sample-maintenance

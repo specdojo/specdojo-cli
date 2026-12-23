@@ -15,17 +15,18 @@ const grade = computed(() =>
 );
 const labels = computed(() => gradeSummaryLabels(grade.value?.locale ?? "ja"));
 const hasFindings = computed(() => (grade.value?.findings.length ?? 0) > 0);
+const hasDetails = computed(() => hasFindings.value || grade.value?.recheck !== undefined);
 </script>
 
 <template>
   <component
-    :is="hasFindings ? 'details' : 'aside'"
+    :is="hasDetails ? 'details' : 'aside'"
     v-if="grade"
     :key="page.relativePath"
     class="grade-summary"
     :data-verdict="grade.verdict"
   >
-    <component :is="hasFindings ? 'summary' : 'div'" class="grade-summary__head">
+    <component :is="hasDetails ? 'summary' : 'div'" class="grade-summary__head">
       <strong>grade</strong>
       <span
         ><code>{{ grade.verdict }}</code></span
@@ -40,7 +41,14 @@ const hasFindings = computed(() => (grade.value?.findings.length ?? 0) > 0);
       <span v-if="grade.changedAfterGrading" class="grade-summary__changed">{{
         labels.changed
       }}</span>
+      <span v-if="grade.recheck" class="grade-summary__changed"
+        >{{ labels.recheck }} {{ grade.recheck.viewpoints.length }}</span
+      >
     </component>
+    <div v-if="grade.recheck" class="grade-summary__recheck">
+      <div>{{ labels.recheck }}: {{ grade.recheck.viewpoints.join(", ") }}</div>
+      <code>{{ grade.recheck.command }}</code>
+    </div>
     <ul v-if="hasFindings" class="grade-summary__findings">
       <li
         v-for="(finding, index) in grade.findings"
@@ -122,6 +130,12 @@ summary.grade-summary__head:focus-visible {
   color: var(--vp-c-warning-1);
   font-size: 0.85em;
   font-weight: 600;
+}
+
+.grade-summary__recheck {
+  margin: 0.6rem 0 0;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
 }
 
 .grade-summary__findings {
