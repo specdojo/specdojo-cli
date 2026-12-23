@@ -306,7 +306,7 @@ cross_deliverable_passes:
 
 `cross-deliverable-dedup` は重複する説明の正本を選んで片方を参照へ置き換える段、`cross-deliverable-check` は食い違う事実・条件・用語を見つけて正しい側へそろえる段です。目的が違うため、両方が要る場合は 2 件の entry に分けます。`condense-pass` を使わない strategy では、`before_phase_set` に採点（レビュー）の phase set を指定します。
 
-`schedule strategy generate` は突き合わせの段を自動では足しません。どの文書を一式と見るかは人が決めるためです。strategy に書いた突き合わせの entry は、作り直しても残ります。schedule に載せていない文書の一式は、登録簿の todo に `approach: cross-deliverable-check` と 2 件以上の `targets` を書いて流せます。
+`schedule strategy generate` は突き合わせの段を自動では足しません。どの文書を一式と見るかは人が決めるためです。strategy に書いた突き合わせの entry は、作り直しても残ります。schedule に載せていない文書の一式は、登録簿の todo に `approach: cross-deliverable-check` と 2 件以上の `targets` を書いて流せます。突き合わせの前後の段と、直した後に戻る段は [[specdojo:document-set-guide|文書の一式を作るガイド]] を参照してください。
 
 ## 3. 実行要件とフェーズ解決
 
