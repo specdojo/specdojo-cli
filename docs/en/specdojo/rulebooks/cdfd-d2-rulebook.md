@@ -224,7 +224,7 @@ The three CDFDs drawn in D2 (the CDFD overview, by process group, and by use cas
 
 - Make color an expression that supports shape and line type, and add it only with `classes` and `class`. Do not specify `style` per node or per edge.
 - Give processes a different hue for each process group, and define the colors of the fill and the line in `process_<group>`. The individual processes in a CDFD by process group and the representatives of delegation target groups also use the class of their group. Write in the common legend of the CDFD overview which color is assigned to which group.
-- Make an information line the line color of the node it leaves. A line from a group is `flow_<group>`, and a line from an external party is `flow_actor`. Make a line reading from a data store `read_flow` regardless of the node it leaves.
+- Give an information line the line color of the node it leaves. A line from a group is `flow_<group>`, and a line from an external party is `flow_actor`. Make a line reading from a data store `read_flow` regardless of the node it leaves.
 - Give events, data stores, physical storage, external parties, and business groupings the following colors, which do not overlap with the colors of the groups. For data stores, distinguish master and configuration data from transaction data, whose difference in update trigger can be explained, by shades of similar colors.
 
 | class                         | Target                                            | Shape / line                                               | Color (fill / line)                             |

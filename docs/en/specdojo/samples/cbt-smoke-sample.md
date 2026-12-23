@@ -36,7 +36,7 @@ The following table shows, for each journey, the components and counterparts pas
 ## 4. Environments and test data
 
 - Version: Deploy to the shop terminal the same tag that passed the stages up to the scenario contract tests; after deployment, compare the identifier of the version that can be read on the shop terminal with the tag, and attach the result to the deployment record.
-- Connection destination: Use the deployed `config/store-config.yaml`, and point only the specification of the shop to the verification shop of headquarters. Do not connect to the business records of the production shop.
+- Connection destination: Use the deployed `config/store-config.yaml`, and point only the shop setting to the verification shop of headquarters. Do not connect to the business records of the production shop.
 - Preparation: Put Product A and its inventory in the product master of the verification shop with the dataset `kinuya-smoke-dataset` (a fictional reference name that is not bundled).
 - Isolation and cleanup: Follow “Stand-ins and environments” of the testing policy for the range of the transaction numbers, and the procedure for deleting the transactions from the records of the verification shop of headquarters and of the shop terminal after the run. Discard the printed receipt.
 

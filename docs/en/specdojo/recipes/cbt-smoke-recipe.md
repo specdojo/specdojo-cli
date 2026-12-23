@@ -13,7 +13,7 @@ specdojo:
 
 # Smoke Test (Contract-Based Testing) Recipe
 
-This recipe shows how to write whether the deployment, settings, and connections are all in place and the main journeys work in the deployed environment, with the minimum number of journeys that can be run at each deployment, and with gates whose pass or fail can be decided from the report.
+This recipe shows how to describe, with the minimum number of journeys that can be run at each deployment and with gates whose pass or fail can be decided from the report, whether the deployment, settings, and connections are all in place and the main journeys work in the deployed environment.
 
 ## 1. How to use this recipe
 
@@ -25,22 +25,22 @@ This recipe shows how to write whether the deployment, settings, and connections
 
 Leave in the notes _TODO_ for what cannot be confirmed, _UNDECIDED_ for what has not been decided, and _ASSUMPTION_ for provisional premises.
 
-| Item                             | Information to collect                                                                                                                                  | Where to get it                                                                               |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| Defaults of the smoke test stage | The gate conditions, tools, and how often it is run that the testing policy sets for the smoke test stage                                               | Testing policy                                                                                |
-| Deployment destination           | The components to deploy, the environment of the deployment destination, and the identifier of the version to deploy (tag, build number, or commit)     | Deployment procedure, asking the people in charge of operations                               |
-| Counterparts to connect to       | The counterparts that the deployment destination actually connects to, and the range that can be used for verification (such as a shop or tenant)       | Configuration of the environments, I/F specifications, terms of provision of the counterparts |
-| Main business outcomes           | The outcomes without which the business stops if they do not work immediately after deployment, and the IDs of the scenario contracts that promise them | Authoritative sources of the scenario contracts, contract list                                |
-| What can be observed             | Clues to pass or fail that can be read at the deployment destination, such as exit codes, records, and correlation IDs in logs                          | I/F specifications of the components, test code                                               |
-| Test location                    | Where the test code of the smoke tests is put, the name of the top-level `describe`, and where the report comes from                                    | Repository, asking the developers                                                             |
-| Time and trigger                 | The time available from deployment to the start of use, and the trigger to run (such as at each deployment)                                             | Asking the people in charge of operations                                                     |
+| Item                             | Information to collect                                                                                                                              | Where to get it                                                                               |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Defaults of the smoke test stage | The gate conditions, tools, and how often it is run that the testing policy sets for the smoke test stage                                           | Testing policy                                                                                |
+| Deployment destination           | The components to deploy, the environment of the deployment destination, and the identifier of the version to deploy (tag, build number, or commit) | Deployment procedure, asking the people in charge of operations                               |
+| Counterparts to connect to       | The counterparts that the deployment destination actually connects to, and the range that can be used for verification (such as a shop or tenant)   | Configuration of the environments, I/F specifications, terms of provision of the counterparts |
+| Main business outcomes           | The outcomes that stop the business if they do not work immediately after deployment, and the IDs of the scenario contracts that promise them       | Authoritative sources of the scenario contracts, contract list                                |
+| What can be observed             | Clues to pass or fail that can be read at the deployment destination, such as exit codes, records, and correlation IDs in logs                      | I/F specifications of the components, test code                                               |
+| Test location                    | Where the test code of the smoke tests is put, the name of the top-level `describe`, and where the report comes from                                | Repository, asking the developers                                                             |
+| Time and trigger                 | The time available from deployment to the start of use, and the trigger to run (such as at each deployment)                                         | Asking the people in charge of operations                                                     |
 
 ## 3. Overall procedure
 
 1. Write the deployment destination, the testing policy to follow, the test location, and the trigger to run and the upper limit of the time required in 1 to 3 sentences, and draft the “Overview”. The upper limit of the time required decides the number of journeys that can be placed from here on.
 2. List the main business outcomes, and for each outcome write out one journey that connects the deployed components from the starting point to completion by the shortest path. Drop branches, abnormal cases, and boundaries here.
 3. Place each journey written out in one row of the table in “Journeys”, and fill in the components and counterparts passed through, the observation points, the basis contract, and the test location.
-4. List the deployed components and the counterparts to connect to, and check that there is none that no journey passes through. If there is, first consider whether it can be included in the path of an existing journey, and add a journey only when it cannot.
+4. List the deployed components and the counterparts to connect to, and check whether any of them is not passed through by any journey. If there is one, first consider whether it can be included in the path of an existing journey, and add a journey only when it cannot.
 5. Check that the total of the journeys fits within the upper limit in the “Overview”. If it does not, combine journeys, or narrow down their number by the priority of the outcomes.
 6. In “Gate conditions”, take the gate of the smoke tests in the testing policy as the default, and write how pass or fail is decided from the report, the handling when they fail, and the evidence to keep.
 7. In “Environments and test data”, write how the version to deploy is linked to the version of the preceding stage, the connection destinations, and the preparation, isolation, and cleanup of the test data.
@@ -52,7 +52,7 @@ Leave in the notes _TODO_ for what cannot be confirmed, _UNDECIDED_ for what has
 
 Questions:
 
-- After which components are deployed to which environment are the tests run? The smoke test stage of which testing policy do they correspond to?
+- Which components are deployed, and to which environment, before the tests are run? Which testing policy's smoke test stage do the tests correspond to?
 - Where is the test code put, and with which trigger is it run? How many minutes can be used from deployment to the start of use?
 
 Tips:
@@ -114,7 +114,7 @@ Tips:
 
 ## 5. Going deeper
 
-When the content is shallow, look for claims without a counterpart in the following order.
+When the content is shallow, look for claims that nothing corresponds to, in the following order.
 
 1. For each row of the journeys, check whether you can point to the ID and item of the basis contract. For a journey for which you cannot, go back to the authoritative sources of the scenario contracts and look for the promise, or remove it from the journeys.
 2. Following step 4 of the overall procedure, look for components and counterparts for which you cannot point to the row of a journey that passes through them. When a counterpart is a connection for verification, also check that the difference from the real thing is in the row of the journey.

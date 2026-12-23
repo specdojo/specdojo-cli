@@ -69,8 +69,8 @@ Place the following headings in the body in this order.
 | Basis contract                             | The ID and item in the authoritative source of the scenario contract, or the row of the contract list                 |
 | Test location                              | The file or directory of the smoke test, and the name of the top-level `describe` (required)                          |
 
-- Make the journeys the shortest single one for each main business outcome, and pass through each of the deployed components and the counterparts to connect to at least once across all journeys.
-- Keep the number of journeys to one at which the whole fits within the upper limit of the time required in the “Overview” and can be run at each deployment.
+- Use one shortest journey for each main business outcome, and pass through each of the deployed components and the counterparts to connect to at least once across all journeys.
+- Keep the number of journeys small enough that the whole set fits within the upper limit of the time required in the “Overview” and can be run at each deployment.
 
 ### 5.2. Gate conditions, environments, and test data
 
@@ -85,7 +85,7 @@ See the sample declared in `sample` of the frontmatter for the overall picture o
 
 ### 6.1. Journeys
 
-- Decision criterion: From each row alone, can readers trace which components and counterparts are passed through, what is observed to decide pass or fail, and which contract is the basis? Of the deployed components and the counterparts, is there none that no journey passes through?
+- Decision criterion: From each row alone, can readers trace which components and counterparts are passed through, what is observed to decide pass or fail, and which contract is the basis? Of the deployed components and the counterparts, is any not passed through by any journey?
 - **Good example**: “Finalizing the checkout and acceptance by headquarters → printing → comparing the records / the CLI on the shop terminal, the verification environment of headquarters, and the shop printer / exit code 0, 1 sales record, and the transaction number in the result JSON of printing matches the record / C-01 of BAC-01 / `Finalize a cash sale and compare the records` in `tests/smoke/checkout.test.ts`”
 - **Bad example**: “All patterns of checkout / - / It works correctly / - / `tests/`” (it brings in branches, has neither observation points nor a basis, and has no name of the `describe`)
 
@@ -103,12 +103,12 @@ See the sample declared in `sample` of the frontmatter for the overall picture o
 
 ## 7. Prohibited content
 
-| Prohibited content                                                                                                | Reason                                                                                                                                 |
-| ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Copying test cases, or the operation steps and concrete values of the journeys, into the document                 | Because the test code is the authoritative source, and keeping them in two places leads to discrepancies                               |
-| Including checks of branches, abnormal cases, boundaries, and target values in the smoke test journeys            | Because they overlap with the checks of the preceding stages, and the tests can no longer be run at each deployment                    |
-| Placing journeys without a basis contract                                                                         | Because it cannot be decided what has to work for a pass, and changes to contracts cannot be followed                                  |
-| Counting `skip`, not run, and tests that passed on a rerun as passes                                              | Because defects of the deployment are overlooked, and the gate becomes false                                                           |
-| Running the smoke tests with a version, settings, or stand-ins different from those of the deployment destination | Because with a stand-in (a substitute used in place of the real counterpart), whether the deployed environment works cannot be checked |
-| Leaving test data in the production business records                                                              | Because the business records are contaminated and it cannot be undone                                                                  |
-| Dividing sections or journeys by the names of phases, such as system tests and acceptance tests                   | Because it becomes a second way of dividing alongside the stages of the testing policy, and judgments are split by phase               |
+| Prohibited content                                                                                                       | Reason                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Copying test cases, or the operation steps and concrete values of the journeys, into the document                        | Because the test code is the authoritative source, and keeping them in two places leads to discrepancies                                              |
+| Including checks of branches, abnormal cases, boundaries, and target values in the smoke test journeys                   | Because they overlap with the checks of the preceding stages, and the tests can no longer be run at each deployment                                   |
+| Placing journeys without a basis contract                                                                                | Because it cannot be decided what has to work for a pass, and changes to contracts cannot be followed                                                 |
+| Counting `skip`, not run, and tests that passed on a rerun as passes                                                     | Because defects of the deployment are overlooked, and the gate becomes false                                                                          |
+| Running the smoke tests with a version or settings different from those of the deployment destination, or with stand-ins | Because with a stand-in (a substitute used in place of the real counterpart), whether the version works in the deployed environment cannot be checked |
+| Leaving test data in the production business records                                                                     | Because the business records are contaminated and it cannot be undone                                                                                 |
+| Dividing sections or journeys by the names of phases, such as system tests and acceptance tests                          | Because it becomes a second way of dividing alongside the stages of the testing policy, and judgments are split by phase                              |

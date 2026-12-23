@@ -22,16 +22,16 @@ These are notation rules for representing the handovers of CDFDs by process grou
 
 ## 1. General policy
 
-- Write `shape: sequence_diagram` at the beginning, and do not write `direction`. Make the elements in “Elements made vertical lines” the vertical lines, and write the handovers as arrows from the top in the order in which they occur. The top-to-bottom arrangement of the arrows shows the business order.
+- Write `shape: sequence_diagram` at the beginning, and do not write `direction`. Draw the elements in “Elements drawn as vertical lines” as the vertical lines, and write the handovers as arrows from the top in the order in which they occur. The top-to-bottom arrangement of the arrows shows the business order.
 - Distinguish the shape and color of the vertical lines, and the thickness, dotted lines, and color of the lines, with the classes in “Rules for colors and lines” in the [[specdojo:cdfd-d2-rulebook|D2 Notation Rulebook]].
 - The including rulebook defines the guideline for division when it is hard to follow the handovers on one screen.
 - **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Check the code blocks by confirming that `npm run lint:d2` ends with exit code 0, and do not include this in the acceptance check of the business.
 
 ## 2. Position in the documentation and term definitions
 
-The 2 types of diagrams differ in the elements made vertical lines, as follows. Follow “Writing guidance” for the differences in the handling of occurrences and step numbers.
+The 2 types of diagrams differ in the elements drawn as vertical lines, as follows. Follow “Writing guidance” for the differences in the handling of occurrences and step numbers.
 
-| Type of diagram  | Elements made vertical lines                                                                                                             |
+| Type of diagram  | Elements drawn as vertical lines                                                                                                         |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
 | By process group | Processes (with the owner added to the heading), external parties, delegation target groups, and data stores and physical storage        |
 | By use case      | Participating units (such as the representatives of process groups), data stores and physical storage, and the start and end occurrences |

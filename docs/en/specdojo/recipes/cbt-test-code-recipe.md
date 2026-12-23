@@ -44,8 +44,8 @@ Leave in the notes _TODO_ for what cannot be confirmed, _UNDECIDED_ for what has
 ## 3. Overall procedure
 
 1. Write where the test code is put, the tools and versions of each stage, and the testing policy and contract list to follow in 1 to 3 sentences, and draft the “Overview”. If there are multiple tools, line them up here and write them separately in the later sections.
-2. In “Test names and contracts”, make a table of which column of what they are matched against (the contract list; for the smoke tests, the journeys table) the location of files, the top-level `describe`, the test names, and the tags of requirement IDs are aligned with, and place one example of how to write each.
-3. Line up the existing tests by their top-level `describe`, count those that do not correspond to a row of what they are matched against and those in a different location, and write the check that finds them and how to correct them. Of those that do not correspond, decide the location of tests of internal components with the questions in “Test names and contracts”.
+2. In “Test names and contracts”, make a table that shows, for the location of files, the top-level `describe`, the test names, and the tags of requirement IDs, which column of what they are compared against (the contract list; for the smoke tests, the journeys table) each is aligned with, and place one example of how to write it for each column.
+3. Line up the existing tests by their top-level `describe`, count those that do not correspond to a row of what they are compared against and those in a different location, and write the check that finds them and how to correct them. Of those that do not correspond, decide the location of tests of internal components with the questions in “Test names and contracts”.
 4. In “How to choose cases”, divide the rows of the contract list by the form of the contract, and place the technique and one example of how to apply it for each form. Name the contracts for which boundaries and exceptions are required, and write how to decide whether the cases are sufficient.
 5. In “Stand-ins”, line up the collected dependencies one row at a time, and fill in the kind of stand-in and how it is inserted. Then write the records against which the responses of the stand-ins for counterpart contracts are checked, and the stages that do not use stand-ins.
 6. In “Counterpart contract records”, line up the counterparts outside your control one row at a time, and after the table write, as numbered steps, the procedure for when what you rely on is changed and for when the version of the counterpart has changed.
@@ -72,7 +72,7 @@ The following table shows, for each thing to decide, the place in the authoritat
 1. Open the place in the authoritative source from the row of the contract list, and pick up the conditions in the order of the table above. If the conditions differ between the acceptance criteria and the performance requirements, do not choose in the test; correct the authoritative source. Make missing conditions _TODO_, and add them to the authoritative source.
 2. Match the start and end of the interval to measure to the definition of response time in the authoritative source. Do not include in the interval what the authoritative source excludes, such as communication delay and printing time.
 3. Prepare the data and environment, read the number of data items, the target version, and the configuration of the environment, and keep them in the report. If they differ from the conditions in the authoritative source, make the test fail before applying the load.
-4. Apply the load in the authoritative source, and keep the time and result of each operation one by one. Decide in one component how the percentile is obtained (which value in the order is taken, and whether values are interpolated), and use the same one in every performance test.
+4. Apply the load in the authoritative source, and keep the time and result of each operation one by one. Fix in a single component how the percentile is obtained (which value in the order is taken, and whether values are interpolated), and use the same one in every performance test.
 5. Before comparing with the criterion, check that the number of items sent and the interval are as in the conditions. If they differ, make the test fail even if the measured values are good.
 6. Compare with the criterion in the authoritative source and decide pass or fail. When the same trial is used for multiple contracts (such as response time and lost items), keep one result of the trial, and have the test of each contract read it and judge.
 7. Keep the values, conditions, and environment in the report of the same run. If the test fails, do not rerun it until it passes; investigate the cause, and measure again the decided number of times with the corrected version or environment. Do not delete the previous results.
@@ -85,7 +85,7 @@ Write the items to keep in the report in the “State designation and reports”
 
 Questions:
 
-- The test code in which location of which repository is covered? Is the test code of the smoke tests in the same location?
+- Which repository, and which location in it, holds the test code that is covered? Is the test code of the smoke tests in the same location?
 - Which tool is used in each stage, and where is its version fixed?
 - Which documents are the testing policy and contract list to follow?
 
@@ -105,7 +105,7 @@ Questions:
 - Does the tool you use have tags? If not, did you write the same string `@req:bac-sample:BAC-01` in an annotation of the test, and run one test to confirm that the string appears in the report?
 - Does the check show discrepancies in requirement IDs separately by kind? Does a tag that points to an item or document that does not exist, such as `@req:bac-sample:BAC-99`, result in a failure? Do tags that point to requirements that exist but were excluded from the population, and requirements that are in the population but have neither a test nor a human record, appear as separate counts?
 - Is a test that cannot point to any place in an authoritative source a check of an internal calculation or a prevention of recurrence? Or is it only that a promise visible to the shopkeeper on duty or the counterpart is not written in the authoritative source? Did you gather the tests of internal components in one directory, and show it as “Location of tests of internal components (outside the matching)” (if there are none, `None`)?
-- With which check, rather than with whose eyes, are tests that do not correspond to what they are matched against and tests in a different location found? Did you write the command that runs the check, the conditions that make it fail (the top-level `describe` is not in what it is matched against, or the location differs; do not fail smoke tests for the reason that they are not in the contract list), and that it passes on a rerun after correction? Has it become a check that only displays findings and does not make the CI fail?
+- With which check, rather than with whose eyes, are tests that do not correspond to what they are compared against and tests in a different location found? Did you write the command that runs the check, the conditions that make it fail (the top-level `describe` is not in what it is compared against, or the location differs; do not fail smoke tests for the reason that they are not in the contract list), and that it passes on a rerun after correction? Has it become a check that only displays findings and does not make the CI fail?
 
 Tips:
 
@@ -120,7 +120,7 @@ Tips:
 Questions:
 
 - Which form does this contract have: a range of inputs, a combination of conditions, a state, or synchronization? If two forms overlap, is a technique applied to each?
-- Which boundary is added next to the one representative case? Did you choose the values at the ends of the range, and the values one step outside them?
+- Which boundary is added after the one representative case? Did you choose the values at the ends of the range, and the values one step outside them?
 - For which contracts does a gap become a problem of money, loss of records, or permissions? Do those contracts have tests of boundaries and exceptions?
 - Reading the preconditions and postconditions one by one, can you point to the names of tests both for the case where each holds and for the case where it is broken?
 
@@ -208,13 +208,13 @@ Tips:
 
 ## 5. Going deeper
 
-When the content is shallow, look for claims without a counterpart in the following order.
+When the content is shallow, look for claims that nothing corresponds to, in the following order.
 
 1. For each row of the contract list, check whether you can point to one location and one top-level `describe`. For a contract for which you cannot, distinguish whether there is no test or the name does not match. For the smoke tests, check the same for each row of the journeys table. For rows checked by people, check whether you can point to the record file and the latest result for the target version.
 2. Pick out several test names, and check whether both the condition and the expected value can be read. Restate names for which they cannot in the words of what to verify in the contract list.
 3. For each dependency that appears in the test code, check whether you can point to a row of the stand-ins table. Add dependencies for which you cannot to the table.
 4. Choose one response of a stand-in for a counterpart contract, and trace it by actually opening the files and reports in the order response → example in the record → version of the record → latest result of the verification of the real thing. The place where the trace breaks is the place to add to.
-5. For each stopped test, check that there are a reason and a condition to resume, and that the number appears in the report.
+5. For each stopped test, check that there are a reason and a condition to resume, and that the count appears in the report.
 6. Line up the location and counting of the reports used for judging gates with the gate conditions of the testing policy, and check that there are no discrepancies.
 7. Read the tests in the location outside the matching one by one, and if any of them checks a promise visible from outside, move it to the authoritative source and the contract list.
 
@@ -233,14 +233,14 @@ When the content is shallow, look for claims without a counterpart in the follow
 | Record and order of correction | “Correct the schema first, and correct the responses of the stand-in and the tests in the same change. When the version of the counterpart has changed, run the verification of the real thing” | “Correct it as needed when the external specification changes”                                            |
 | Performance conditions         | Measure with the load and interval of the acceptance criteria as they are, first check that the number of items and the interval are as in the conditions, and then compare P95                 | Shorten the interval to run it in a short time, and call it a pass because the average is short           |
 | Performance variation          | Measure only the number of times in the authoritative source, keep the values of all runs, and judge with the run that the authoritative source specifies                                       | Rerun until the criterion is met, and keep only the last run                                              |
-| Stopped tests                  | `it.todo("reconciles a checkout with an unknown result by querying the acceptance (until the query operation is decided)")`                                                                     | Comment out the test, so that the number does not appear in the report                                    |
+| Stopped tests                  | `it.todo("reconciles a checkout with an unknown result by querying the acceptance (until the query operation is decided)")`                                                                     | Comment out the test, so that the count does not appear in the report                                     |
 | Rerun                          | “`retry` is 0. `skipped` and `todo` are not counted as passes of the gate”                                                                                                                      | “Unstable tests are rerun up to 3 times, and are a pass if they pass”                                     |
 
 ## 7. Viewpoints
 
 | Viewpoint                   | What to check                                                                                                                                                                                          |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| From contracts to tests     | Whether there is, for each element of the test code, a column of what it is matched against, and a check that finds tests that do not correspond                                                       |
+| From contracts to tests     | Whether there is, for each element of the test code, a column of what it is compared against, and a check that finds tests that do not correspond                                                      |
 | Judging names               | Whether the examples of test names contain the condition and expected value, and pass or fail of a contract can be decided from one row of the report                                                  |
 | Sufficiency of cases        | Whether there is a technique for each form of contract                                                                                                                                                 |
 | Tests performed by people   | Whether there is a record file for each row checked by people, and only a `Pass` for the target version is counted as a pass of the gate                                                               |
@@ -251,7 +251,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 
 ## 8. Final checks
 
-- The table of correspondence between the elements of the test code and the columns of what they are matched against (the contract list and the journeys table) has an example of how to write each column.
+- The table of correspondence between the elements of the test code and the columns of what they are compared against (the contract list and the journeys table) has an example of how to write each column.
 - The list of chosen cases and the actual results of tests performed by people are not copied into the body.
 - The table of stand-ins has no blanks, and the “Not used” rows have how they are isolated. The stages that do not use stand-ins are written.
 - The examples of requirement IDs are all in one way of writing that starts with `@req:`.

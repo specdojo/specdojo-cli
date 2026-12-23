@@ -52,7 +52,7 @@ Place the following headings in the body in this order.
 | Section                              | Required | Content and acceptance criteria                                                                                                              |
 | ------------------------------------ | -------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | Overview                             | Yes      | Show in 1 to 3 sentences the locations covered, the tools and versions of each stage, and the testing policy and contract list to follow     |
-| Test names and contracts             | Yes      | Show the correspondence with what the tests are matched against, the location of tests of internal components, and the checks in the CI      |
+| Test names and contracts             | Yes      | Show the correspondence with what the tests are compared against, the location of tests of internal components, and the checks in the CI     |
 | How to choose cases                  | Yes      | Show the technique for each form of contract, the contracts for which boundaries and exceptions are required, and how sufficiency is decided |
 | Stand-ins                            | Yes      | Show the stand-in for each dependency, and the stages that do not use stand-ins                                                              |
 | Counterpart contract records         | Yes      | Show the record of each counterpart, the procedure for updating it, and where it is compared with the real thing                             |
@@ -62,18 +62,18 @@ Place the following headings in the body in this order.
 
 ### 5.1. Test names and contracts
 
-- What to match against: Make the top-level `describe` the noun phrase in the “Contract” column of the contract list, and put it only in the one location of that row. For the smoke tests, align the name and location with a row of the journeys table of the smoke test document rather than with the contract list, and separate the location from that of the scenario contract tests.
+- What to compare against: Make the top-level `describe` the noun phrase in the “Contract” column of the contract list, and put it only in the one location of that row. For the smoke tests, align the name and location with a row of the journeys table of the smoke test document rather than with the contract list, and separate the location from that of the scenario contract tests.
 - Test name: Make one test one proposition, and write the condition and expected value. For table-driven tests (such as `it.each`), put the difference in the conditions in the name of each row.
 - Tests of internal components: Tests of calculation components that cannot point to a place in an authoritative source, and tests that prevent a defect from recurring, may be placed outside the matching, only in the one location decided for them.
   - In the line “Location of tests of internal components (outside the matching)”, write one directory in a code span (if there are none, `None`). Do not let it overlap with the locations of the contract list and the journeys table.
   - Include 0 failures in the gate of the own contract tests, but do not count them as the basis for passes of contracts, and do not attach requirement IDs.
   - For a defect that corresponds to a promise visible from outside, first add the promise to the authoritative source, and make the test one of a row of the contract list.
-- Tags of requirement IDs: Attach them only to the scenario contract tests. The other stages are tied to the authoritative source by the row of what they are matched against. This document is the authoritative source for the format and the meaning of the checks.
+- Tags of requirement IDs: Attach them only to the scenario contract tests. The other stages are tied to the authoritative source by the row of what they are compared against. This document is the authoritative source for the format and the meaning of the checks.
   - Format: `@req:<requirement-document-id>:<item-id>` (e.g. `@req:bac-checkout:BAC-01`). `specdojo test-docs generate` cannot read a form that omits `@req:` or one separated by spaces.
   - How to attach them: Attach one for each requirement. In a tool that has no tags, write the same string in an annotation. Do not use a separate table or comment as the basis of the correspondence. For tests performed by people, write the requirement document ID and the item ID in “Target” of the record.
   - How to count: Treat a lower-level item (e.g. `C-01` of `BAC-01`) as corresponding to the higher-level item. For a row checked by people, treat the record file as the corresponding test.
   - Judgment: Make one that points to a requirement document or item that does not exist a failure. Separate one that points to a requirement that exists but is not in the population for the checks of the contract list as a reference outside the population. If a requirement in the population has neither a scenario contract test nor a record, make it a requirement without a test.
-- Checks in the CI: Make the following failures: a test whose name or location does not match what it is matched against (except in the location of tests of internal components), a record without a row, and a row checked by people without a record. Also show the name of the check and how to correct findings.
+- Checks in the CI: Make the following failures: a test whose name or location does not match what it is compared against (except in the location of tests of internal components), a record without a row, and a row checked by people without a record. Also show the name of the check and how to correct findings.
 
 ### 5.2. How to choose cases
 
@@ -128,7 +128,7 @@ See the sample declared in `sample` of the frontmatter for the overall picture o
 
 ### 6.1. Test names and contracts
 
-- Decision criterion: From the test name and location alone, can it be traced which row of what it is matched against, and which condition and expected value, were checked?
+- Decision criterion: From the test name and location alone, can it be traced which row of what it is compared against, and which condition and expected value, were checked?
 - **Good example**: Under `describe("Resending the registration of sales")`, `it("on resending with the same transaction ID, receives 409 and keeps 1 sales record")`
 - **Bad example**: `it("works normally")`
 
@@ -154,7 +154,7 @@ See the sample declared in `sample` of the frontmatter for the overall picture o
 
 - Decision criterion: Are the reason a test was stopped, the condition to resume, and the location of the report used for the gate clear?
 - **Good example**: `it.skip("stops automatic resending when paper runs out (until the verification environment of the counterpart can return that paper has run out)")`
-- **Bad example**: Stop it by commenting it out (the number does not remain)
+- **Bad example**: Stop it by commenting it out (the count does not remain)
 - **Good example (performance)**: “Keep in annotations P95 and P99, the version of the CLI, the plan of the verification environment, the number of items in the product master, the number and interval of the checkouts sent, and the number of trials”
 - **Bad example (performance)**: “No problem with speed” (it cannot be measured again under the same conditions, and cannot be compared with the previous version)
 
@@ -166,10 +166,10 @@ See the sample declared in `sample` of the frontmatter for the overall picture o
 
 ## 7. Prohibited content
 
-| Prohibited content                                                                                                          | Reason                                                                                                               |
-| --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| Copying the chosen cases and concrete values, or the procedures and results of tests performed by people, into the document | Because it duplicates the authoritative source and leads to discrepancies                                            |
-| Dividing the tests of a contract among multiple locations, or putting them in the location outside the matching             | Because it becomes unclear which test result decides pass or fail                                                    |
-| Assigning your own `case_id` or `trace_key`                                                                                 | Because it becomes a second correspondence alongside the rows of what is matched against, and leads to discrepancies |
-| Counting stopped tests or records of another version as passes                                                              | Because contracts that have not been checked look as if they had passed                                              |
-| Dividing sections or rules by the names of phases, such as unit and integration                                             | Because it becomes a second way of dividing alongside the stages of the testing policy                               |
+| Prohibited content                                                                                                          | Reason                                                                                                                |
+| --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Copying the chosen cases and concrete values, or the procedures and results of tests performed by people, into the document | Because it duplicates the authoritative source and leads to discrepancies                                             |
+| Dividing the tests of a contract among multiple locations, or putting them in the location outside the matching             | Because it becomes unclear which test result decides pass or fail                                                     |
+| Assigning your own `case_id` or `trace_key`                                                                                 | Because it becomes a second correspondence alongside the rows of what is compared against, and leads to discrepancies |
+| Counting stopped tests or records of another version as passes                                                              | Because contracts that have not been checked look as if they had passed                                               |
+| Dividing sections or rules by the names of phases, such as unit and integration                                             | Because it becomes a second way of dividing alongside the stages of the testing policy                                |

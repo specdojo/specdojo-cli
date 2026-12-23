@@ -199,7 +199,7 @@ See “Legend (common to this product)” in the [[specdojo:cdfd-overview-sample
 
 ### 5.2. Returns in exceptions
 
-Purchasing returns shortages in the replenishment request to inventory, sales returns mismatches in the acceptance result or the placement on the sales floor to purchasing, and the side to which they are returned presents again the information that it completed or decided again.
+Purchasing returns shortages in the replenishment request to inventory, sales returns mismatches in the acceptance result or the placement on the sales floor to purchasing, and the side to which they are returned presents again the information that it filled in or decided again.
 
 ```d2
 shape: sequence_diagram
@@ -262,4 +262,4 @@ sales -> purchasing: "Quantity discrepancy, acceptance result not yet finalized,
 purchasing -> sales: "Received quantity and acceptance result, compared and with placement checked" { class: flow_purchasing }
 ```
 
-See the [[specdojo:cdfd-overview-sample|CDFD overview]] for the legend. This diagram draws only the lines of information returned in exceptions. The flow of data stores and products is shown in the normal diagram.
+See the [[specdojo:cdfd-overview-sample|CDFD overview]] for the legend. This diagram draws only the lines of information returned in exceptions. Data stores and the flow of products are shown in the normal diagram.
