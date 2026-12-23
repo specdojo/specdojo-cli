@@ -1,0 +1,110 @@
+# specdojo-schema: none reason=external-asyncapi
+# Check the structure with a validator that supports AsyncAPI 2.6.0 (e.g. validate of the AsyncAPI CLI).
+# _ASSUMPTION_: An example for learning in which the shop terminal of Kinuya Candy Shop notifies headquarters of inventory changes.
+# _UNDECIDED_: Whether headquarters receives inventory notifications has not been agreed on. The person to confirm with is the PO (the shop representative); resolve this before making the document ready.
+asyncapi: 2.6.0
+info:
+  title: Inventory Change Event Specification
+  version: 1.0.0
+  description: >-
+    The name of the corresponding integration in `ifx-index` is “Inventory change notification to headquarters” (not listed yet).
+    The inventory management on the shop terminal publishes the fact that the inventory count of a product has changed, and the inventory aggregation at headquarters subscribes to it.
+    Delivery is at-least-once, and the order is guaranteed only within the same `data.product_id` (product).
+    The subscriber discards duplicates by the combination of `source` and `id`, and ignores an event with an older `time` for the same `data.product_id`.
+    Messages are sent in the structured mode of CloudEvents.
+    Fix `contentType` to `application/cloudevents+json`, and the format of `data` (`datacontenttype`) to `application/json`.
+    Also set the default for the whole file (`defaultContentType`) to `application/cloudevents+json`.
+    Compatibility: The publisher raises MINOR of `info.version` when adding an optional `data` field, and the subscriber ignores unknown fields.
+    For a change that breaks compatibility, the publisher raises MAJOR of `info.version` and the version in `type` (`.v1`).
+    Open question: Whether headquarters receives inventory notifications has not been agreed on.
+
+x-spec-meta:
+  id: specdojo:ifx-msg-sample
+  type: api
+  status: draft
+  rulebook: specdojo:ifx-msg-rulebook
+  based_on:
+    # This integration is not listed yet in the list ifx-index-sample. When adopting it, add a row to the list before setting spec_ref.
+    - specdojo:ifx-index-sample
+
+defaultContentType: application/cloudevents+json
+
+servers:
+  broker:
+    url: mqtt://broker.kinuya.example.com
+    protocol: mqtt
+    description: Message broker (domain for illustration)
+
+channels:
+  inventory.stock.changed:
+    description: >-
+      Notification that an inventory count has changed. It is triggered by the finalization of a sale, the registration of a purchase, or a correction from stocktaking.
+      Publisher: the inventory management on the shop terminal. Subscriber: the inventory aggregation at headquarters.
+      `subscribe` represents that the publisher sends the message and the subscriber can receive it.
+    subscribe:
+      message:
+        $ref: "#/components/messages/StockChangedEvent"
+
+components:
+  messages:
+    StockChangedEvent:
+      name: StockChangedEvent
+      title: Inventory change event
+      contentType: application/cloudevents+json
+      payload:
+        $ref: "#/components/schemas/CloudEventStockChanged"
+
+  schemas:
+    CloudEventStockChanged:
+      type: object
+      additionalProperties: false
+      required:
+        - specversion
+        - type
+        - source
+        - id
+        - time
+        - datacontenttype
+        - data
+      properties:
+        specversion:
+          type: string
+          enum: ["1.0"]
+        type:
+          type: string
+          enum: [com.kinuya.stock.changed.v1]
+        source:
+          type: string
+          examples: [/inventory]
+        id:
+          type: string
+          description: Event ID (unique in combination with `source`)
+        time:
+          type: string
+          format: date-time
+        datacontenttype:
+          type: string
+          enum: ["application/json"]
+        subject:
+          type: string
+          description: Identifier of the target product (optional)
+          examples: [product/PRD-001]
+        data:
+          $ref: "#/components/schemas/StockChangedData"
+
+    StockChangedData:
+      type: object
+      additionalProperties: false
+      required: [product_id, delta, current_quantity]
+      properties:
+        product_id:
+          type: string
+          pattern: "^PRD-[0-9]{3}$"
+          description: Product ID (`product_id` in the business data dictionary; e.g. PRD-001)
+        delta:
+          type: integer
+          description: Amount of increase or decrease (a decrease is a negative value)
+        current_quantity:
+          type: integer
+          minimum: 0
+          description: Inventory count after the change

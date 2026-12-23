@@ -1,0 +1,648 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/gl.schema.yaml
+id: specdojo:gl-sample
+type: glossary
+rulebook: specdojo:gl-rulebook
+title: Glossary (Sales, Inventory, and Credit Management at Kinuya Candy Shop)
+locale: en
+status: draft
+
+# Covers the management of sales, inventory, and sales on credit in a single shop. Integration with external systems and full-scale accounting are out of scope.
+# The common glossary gl-common (tm-common-product) is the authoritative source for “product”, and this document does not define it.
+# IDs without an area prefix, such as tm-reorder-point, are kept as existing IDs that are already referred to. Assign new IDs as tm-<area>-<concept>.
+terms:
+  - id: tm-actor
+    term: actor
+    englishName: actor
+    definition: A user of the system, or an external system.
+    notes: In the initial release for this shop, people record and check sales, inventory, and sales on credit. Integration with external systems is not covered.
+    status: official
+
+  - id: tm-shop
+    term: shop
+    englishName: shop
+    definition: A business that sells products to customers, and the place where that business is carried out.
+    notes: Use “store” only in identifiers such as file names, paths, and IDs.
+    status: official
+
+  - id: tm-shop-owner
+    term: shop representative
+    englishName: shop representative
+    aliases: [shop owner]
+    definition: The representative on the shop side who decides the business requirements and operating policy of the shop and makes the final decisions.
+    notes: Also the main user of the system.
+    category: tm-actor
+    status: official
+
+  - id: tm-sales-customer
+    term: customer
+    englishName: customer
+    aliases: [shopper]
+    definition: A person who buys products in the shop.
+    notes: Children and adults are not distinguished.
+    category: tm-actor
+    relatedTerms: [tm-sales-regular-customer, tm-shop-visitor]
+    status: official
+
+  - id: tm-shop-visitor
+    term: visitor
+    englishName: visitor
+    definition: A person who has come to the shop, whether or not they buy a product.
+    notes: Distinguished from a customer, who is a person who buys products.
+    category: tm-actor
+    relatedTerms: [tm-sales-customer]
+    status: official
+
+  - id: tm-sales-regular-customer
+    term: regular customer
+    englishName: regular customer
+    aliases: [regular]
+    definition: A customer whom the shop representative has approved to buy on credit.
+    notes: Visiting often is not enough to make someone a regular customer. Family members who mind the shop do not accept sales on credit from customers whom the shop representative has not approved.
+    category: tm-actor
+    relatedTerms: [tm-sales-customer, tm-accounts-receivable, tm-sales-credit-limit]
+    status: official
+    example: The family member minding the shop records the purchase of a regular customer as a sale on credit.
+
+  - id: tm-inventory
+    term: inventory
+    englishName: inventory
+    definition: The quantity of products that the shop holds in order to sell them.
+    notes: The quantities on the shop floor and in storage are tracked together. Products that have been disposed of are not included.
+    status: official
+
+  - id: tm-standard-product
+    term: regular product
+    englishName: regular product
+    aliases: [standard product, staple product]
+    definition: A product that the shop representative has decided to keep on the shelves continuously, and that is sold while its inventory is replenished.
+    notes: Distinguished from popular products that merely sell well for a time, and from limited-time products.
+    category: tm-inventory
+    relatedTerms: [tm-reorder-point]
+    status: official
+
+  - id: tm-reorder-point
+    term: reorder point
+    englishName: reorder point
+    aliases: [reorder level]
+    definition: The reference quantity for ordering; a regular product whose sellable quantity falls below it is regarded as a candidate for ordering.
+    notes: The sellable quantity is the inventory quantity minus the reserved units; follow the [[specdojo:br-sample|Inventory Shortage Decision]] for the calculation. After a product is listed as a candidate for ordering, the shop representative decides the order quantity and the supplier.
+    category: tm-inventory
+    relatedTerms: [tm-standard-product, tm-safety-stock, tm-inventory-stockout]
+    status: official
+    example: The sellable quantity of kinako sticks fell below the reorder point, so the shop representative places an additional order.
+
+  - id: tm-safety-stock
+    term: safety stock
+    englishName: safety stock
+    definition: The inventory quantity kept in reserve for each regular product, in preparation for delayed deliveries and sudden increases in sales.
+    notes: The shop representative decides it for each regular product. The reorder point is set at the safety stock plus the quantity expected to be sold between ordering and receiving. As a result, a product is listed as a candidate for ordering before its inventory quantity falls below the safety stock.
+    category: tm-inventory
+    relatedTerms: [tm-reorder-point]
+    status: official
+
+  - id: tm-inventory-stockout
+    term: stockout
+    englishName: stockout
+    aliases: [out of stock]
+    definition: The state in which the inventory quantity of a product that the shop has decided to sell is 0, and the product cannot be sold to a customer who has come to the shop.
+    notes: Products that are no longer carried, and products that are not on the shelves because they are out of season, are not included.
+    category: tm-inventory
+    relatedTerms: [tm-reorder-point]
+    status: official
+    example: Because of a stockout of kinako sticks, the family member minding the shop suggests another product until the next delivery.
+
+  - id: tm-sales
+    term: sales
+    englishName: sales
+    definition: Providing products to customers and receiving payment for them.
+    notes: Payment is either received on the spot or received later as a sale on credit.
+    status: official
+
+  - id: tm-accounts-receivable
+    term: sale on credit
+    englishName: sale on credit
+    aliases: [tab, selling on credit]
+    definition: A form of sale in which a regular customer pays later.
+    notes: In the shop, it is recorded separately from sales in cash.
+    category: tm-sales
+    relatedTerms: [tm-sales-regular-customer, tm-sales-credit-balance, tm-sales-credit-limit]
+    status: official
+    example: A regular customer makes today's purchase a sale on credit, and pays on the next visit.
+
+  - id: tm-sales-credit-balance
+    term: outstanding credit balance
+    englishName: outstanding credit balance
+    definition: The unpaid amount of the proceeds of sales on credit, totaled for each regular customer.
+    notes: The payments received from the regular customer are subtracted from the total proceeds of sales on credit. The proceeds of sales already paid for in cash are not included.
+    category: tm-sales
+    relatedTerms: [tm-accounts-receivable, tm-sales-credit-limit]
+    status: official
+    example: The family member minding the shop checks the outstanding credit balance and tells the regular customer the amount to pay this time.
+
+  - id: tm-sales-credit-limit
+    term: credit limit
+    englishName: credit limit
+    aliases: [credit ceiling, maximum credit amount]
+    definition: The maximum unpaid outstanding credit balance that the shop representative allows for each regular customer.
+    notes: "A regular customer for whom it is not set has no limit. _UNDECIDED_: Whether a request to buy on credit beyond the limit is accepted with the approval of the shop representative, or refused."
+    category: tm-sales
+    relatedTerms: [tm-accounts-receivable, tm-sales-credit-balance]
+    status: official
+
+  - id: tm-shop-both-representatives
+    term: both representatives
+    englishName: both representatives
+    definition: A collective name for the two people, the shop representative and the family user representative.
+    category: tm-actor
+    relatedTerms: [tm-shop-owner]
+    status: official
+
+  - id: tm-shop-clerk
+    term: shopkeeper on duty
+    englishName: shopkeeper on duty
+    definition: Whichever of the shop representative and the family user representative is the first to respond in the shop on a given day.
+    category: tm-actor
+    relatedTerms: [tm-shop-both-representatives]
+    status: official
+
+  - id: tm-shop-developer
+    term: developer
+    englishName: developer
+    definition: The person who leads the design and implementation of the system that supports recording sales, inventory, and sales on credit.
+    category: tm-actor
+    status: official
+
+  - id: tm-shop-peer-reviewer
+    term: peer reviewer
+    englishName: peer reviewer
+    definition: A person who checks the records and test results from a position separate from the developer.
+    category: tm-actor
+    relatedTerms: [tm-shop-developer]
+    status: official
+
+  - id: tm-shop-technical-mentor
+    term: technical mentor
+    englishName: technical mentor
+    definition: A person who advises on the design policy as an external collaborator.
+    category: tm-actor
+    status: official
+
+  - id: tm-shop-operations-advisor
+    term: shop operations advisor
+    englishName: shop operations advisor
+    definition: A person who advises on improvements to shop operations, based on trends in stockouts and missed entries.
+    category: tm-actor
+    status: official
+
+  - id: tm-shop-supplier
+    term: supplier
+    englishName: supplier
+    aliases: [vendor]
+    definition: A business from which the shop orders products and receives deliveries.
+    category: tm-actor
+    relatedTerms: [tm-purchasing]
+    status: official
+
+  - id: tm-shop-headquarters
+    term: headquarters
+    englishName: headquarters
+    definition: The organization outside the shop that accepts the registration of the sales the shop has finalized.
+    notes: Appears only in some of the completed examples, which cover registration with headquarters.
+    category: tm-actor
+    status: official
+
+  - id: tm-sales-over-the-counter
+    term: over-the-counter sales
+    englishName: over-the-counter sales
+    definition: Sales in which products are handed in the shop to customers who have come to it.
+    category: tm-sales
+    relatedTerms: [tm-sales-cash]
+    status: official
+
+  - id: tm-sales-cash
+    term: cash sale
+    englishName: cash sale
+    definition: A sale in which payment is received in cash on the spot.
+    category: tm-sales
+    relatedTerms: [tm-accounts-receivable]
+    status: official
+
+  - id: tm-sales-credit-sale
+    term: credit sale
+    englishName: credit sale
+    aliases: [sale on credit]
+    definition: A single transaction in which products are handed over and the payment for them is recorded as owed on credit.
+    category: tm-sales
+    relatedTerms: [tm-accounts-receivable]
+    status: official
+
+  - id: tm-sales-credit-settlement
+    term: credit settlement
+    englishName: credit settlement
+    definition: Receiving payment for sales on credit from a regular customer, and reducing the outstanding credit balance.
+    category: tm-sales
+    relatedTerms: [tm-sales-credit-balance]
+    status: official
+
+  - id: tm-sales-credit-ledger
+    term: credit ledger
+    englishName: credit ledger
+    definition: A ledger that records the credit sales, payments, and balance of each regular customer.
+    category: tm-sales
+    relatedTerms: [tm-sales-credit-balance]
+    status: official
+
+  - id: tm-sales-customer-ledger
+    term: customer ledger
+    englishName: customer ledger
+    definition: A ledger that records the names and credit limits of regular customers.
+    category: tm-sales
+    relatedTerms: [tm-sales-regular-customer]
+    status: official
+
+  - id: tm-sales-checkout
+    term: checkout
+    englishName: checkout
+    definition: The procedure in the shop of showing the total for the products a customer is buying and receiving payment.
+    notes: Accounting, which handles the books and the settlement of accounts, is not included.
+    category: tm-sales
+    relatedTerms: [tm-sales-checkout-finalization]
+    status: official
+
+  - id: tm-sales-checkout-finalization
+    term: finalize the checkout
+    englishName: finalize the checkout
+    aliases: [checkout finalization]
+    definition: To record the content of the checkout and the payment received as a sales result that is not changed.
+    notes: Printing the receipt and reflecting the sale in the inventory are work done after the checkout is finalized.
+    category: tm-sales
+    relatedTerms: [tm-sales-checkout]
+    status: official
+
+  - id: tm-sales-transaction
+    term: transaction
+    englishName: transaction
+    definition: The group of sales handled in one checkout for one customer.
+    category: tm-sales
+    relatedTerms: [tm-sales-transaction-number, tm-sales-line-item]
+    status: official
+
+  - id: tm-sales-transaction-number
+    term: transaction number
+    englishName: transaction number
+    definition: A number that uniquely identifies a transaction.
+    category: tm-sales
+    status: official
+
+  - id: tm-sales-line-item
+    term: line item
+    englishName: line item
+    definition: A row in a transaction or a business form that shows the quantity and amount for each product.
+    category: tm-sales
+    status: official
+
+  - id: tm-sales-record
+    term: sales record
+    englishName: sales record
+    definition: A record of when, what, how many, and at what price products were sold.
+    category: tm-sales
+    relatedTerms: [tm-sales-revenue-record]
+    status: official
+
+  - id: tm-sales-revenue-record
+    term: sales transaction record
+    englishName: sales transaction record
+    definition: A record that represents one transaction whose checkout has been finalized, by its payment category and total amount.
+    notes: Distinguished from a sales record, which refers to anything written down about sales in the course of business.
+    category: tm-sales
+    relatedTerms: [tm-sales-record, tm-sales-revenue-line]
+    status: official
+
+  - id: tm-sales-revenue-line
+    term: sales line item
+    englishName: sales line item
+    definition: The quantity, unit price, and subtotal for each product in a sales transaction record.
+    category: tm-sales
+    relatedTerms: [tm-sales-revenue-record]
+    status: official
+
+  - id: tm-sales-revenue-registration
+    term: sales registration
+    englishName: sales registration
+    definition: Registering a sale whose checkout has been finalized with the system or headquarters.
+    category: tm-sales
+    relatedTerms: [tm-sales-headquarters-acceptance]
+    status: official
+
+  - id: tm-sales-headquarters-acceptance
+    term: acceptance by headquarters
+    englishName: acceptance by headquarters
+    aliases: [headquarters acceptance]
+    definition: The fact that headquarters has accepted a sales registration sent from the shop.
+    notes: Distinguished from finalizing the checkout in the shop.
+    category: tm-sales
+    relatedTerms: [tm-shop-headquarters]
+    status: official
+
+  - id: tm-sales-awaiting-reconciliation
+    term: awaiting reconciliation
+    englishName: awaiting reconciliation
+    definition: The status of a transaction for which it cannot be determined whether registration or saving succeeded, and which is not finalized until the records have been compared and checked.
+    category: tm-sales
+    status: official
+
+  - id: tm-sales-amount-due
+    term: amount due
+    englishName: amount due
+    aliases: [amount payable]
+    definition: The amount that a customer pays in one transaction.
+    category: tm-sales
+    status: official
+
+  - id: tm-sales-change
+    term: change
+    englishName: change
+    definition: The amount returned to the customer when the cash received exceeds the amount due.
+    category: tm-sales
+    relatedTerms: [tm-sales-amount-due]
+    status: official
+
+  - id: tm-sales-price
+    term: selling price
+    englishName: selling price
+    definition: The unit price at which a product is sold to customers.
+    category: tm-sales
+    status: official
+
+  - id: tm-sales-receipt
+    term: receipt
+    englishName: receipt
+    definition: A paper on which the content of a transaction is printed, and which is handed to the customer.
+    category: tm-sales
+    relatedTerms: [tm-sales-slip]
+    status: official
+
+  - id: tm-sales-slip
+    term: shop copy of the sale
+    englishName: shop copy of the sale
+    definition: A copy written or saved in order to keep the content of a sale in the shop.
+    category: tm-sales
+    relatedTerms: [tm-sales-receipt]
+    status: official
+
+  - id: tm-sales-print-status
+    term: issue status
+    englishName: issue status
+    definition: A category that shows, for each copy, whether it is printed, not printed, or has an unknown result.
+    category: tm-sales
+    relatedTerms: [tm-sales-receipt]
+    status: official
+
+  - id: tm-sales-missed-entry
+    term: missed entry
+    englishName: missed entry
+    definition: The absence from the records of a sale, a sale on credit, or an inventory movement that actually took place.
+    category: tm-sales
+    status: official
+
+  - id: tm-sales-quantity-sold
+    term: quantity sold
+    englishName: quantity sold
+    definition: The number of units of a product sold within a period.
+    notes: Distinguished from the sellable quantity, which is the part of the inventory that can be sold.
+    category: tm-sales
+    status: official
+
+  - id: tm-sales-product-lookup
+    term: product lookup
+    englishName: product lookup
+    definition: Looking up information such as the selling price from the code or name of a product.
+    category: tm-sales
+    status: official
+
+  - id: tm-purchasing
+    term: purchasing
+    englishName: purchasing
+    aliases: [stock purchasing]
+    definition: Ordering products for sale from suppliers, receiving them, and making them part of the shop's inventory.
+    status: official
+
+  - id: tm-purchasing-planning
+    term: purchase planning
+    englishName: purchase planning
+    definition: The work of deciding the products, quantities, and suppliers to order from on the basis of replenishment requests, and placing the orders.
+    category: tm-purchasing
+    relatedTerms: [tm-purchasing-order]
+    status: official
+
+  - id: tm-purchasing-order
+    term: order
+    englishName: order
+    definition: A request to a supplier for delivery, showing the products and quantities.
+    category: tm-purchasing
+    relatedTerms: [tm-purchasing-order-content, tm-purchasing-order-unit]
+    status: official
+
+  - id: tm-purchasing-order-content
+    term: order content
+    englishName: order content
+    definition: The combination of the product to order, the quantity, the order unit, and the supplier.
+    category: tm-purchasing
+    status: official
+
+  - id: tm-purchasing-order-unit
+    term: order unit
+    englishName: order unit
+    definition: The number of units in the batch of a product that a supplier accepts at one time.
+    category: tm-purchasing
+    status: official
+
+  - id: tm-purchasing-record
+    term: purchase record
+    englishName: purchase record
+    definition: A record of the content, dates, and amounts of orders and receipts of goods.
+    category: tm-purchasing
+    status: official
+
+  - id: tm-purchasing-receiving-inspection
+    term: receiving inspection
+    englishName: receiving inspection
+    definition: The work of checking the quantity and quality of delivered products and deciding whether to accept or return them.
+    category: tm-purchasing
+    relatedTerms: [tm-purchasing-accepted-goods, tm-purchasing-returns]
+    status: official
+
+  - id: tm-purchasing-inspection-result
+    term: inspection result
+    englishName: inspection result
+    definition: The quantity and quality checked in the receiving inspection, and the result of whether to accept or return the products.
+    category: tm-purchasing
+    status: official
+
+  - id: tm-purchasing-received-quantity
+    term: received quantity
+    englishName: received quantity
+    definition: The number of units of a product to add to the inventory after the receiving inspection.
+    category: tm-purchasing
+    status: official
+
+  - id: tm-purchasing-accepted-goods
+    term: accepted goods
+    englishName: accepted goods
+    definition: Products that it was decided to accept in the receiving inspection.
+    category: tm-purchasing
+    status: official
+
+  - id: tm-purchasing-returns
+    term: goods to be returned
+    englishName: goods to be returned
+    definition: Products that were not accepted in the receiving inspection and that it was decided to return to the supplier.
+    category: tm-purchasing
+    status: official
+
+  - id: tm-inventory-record
+    term: inventory record
+    englishName: inventory record
+    definition: A record of the inventory count of each product and the history of its increases and decreases.
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-check
+    term: inventory check
+    englishName: inventory check
+    definition: The work of checking the current inventory count, with sales and receipts of goods reflected.
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-sellable-quantity
+    term: sellable quantity
+    englishName: sellable quantity
+    definition: The number of units in the inventory that can be sold to customers, excluding the reserved units.
+    category: tm-inventory
+    relatedTerms: [tm-reorder-point]
+    status: official
+
+  - id: tm-inventory-replenishment-decision
+    term: replenishment decision
+    englishName: replenishment decision
+    definition: The work of finding products that have fallen below the replenishment criteria, and deciding the products and quantities to replenish.
+    category: tm-inventory
+    relatedTerms: [tm-inventory-replenishment-criteria, tm-inventory-replenishment-request]
+    status: official
+
+  - id: tm-inventory-replenishment-criteria
+    term: replenishment criteria
+    englishName: replenishment criteria
+    definition: The rule for each product on the inventory count at which replenishment starts to be considered.
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-replenishment-request
+    term: replenishment request
+    englishName: replenishment request
+    definition: A request to the person in charge of purchasing to place an order, showing the products and quantities to replenish.
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-shelf-replenishment
+    term: shelf replenishment
+    englishName: shelf replenishment
+    aliases: [replenish shelves]
+    definition: Putting accepted products and products in storage out on the display shelves.
+    category: tm-inventory
+    relatedTerms: [tm-inventory-display-shelf]
+    status: official
+
+  - id: tm-inventory-display-shelf
+    term: display shelf
+    englishName: display shelf
+    definition: A shelf in the shop on which products are arranged so that customers can choose them.
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-product-ledger
+    term: product ledger
+    englishName: product ledger
+    definition: A ledger that records the names, selling prices, suppliers, and order units of products.
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-product-category
+    term: product category
+    englishName: product category
+    definition: A category in the product ledger that represents the kind of a product by a single choice.
+    category: tm-inventory
+    relatedTerms: [tm-inventory-handling-category]
+    status: official
+
+  - id: tm-inventory-handling-category
+    term: handling category
+    englishName: handling category
+    definition: A category in the product ledger that represents, by a single choice, how a product is handled now (such as whether it may be sold or disposed of).
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-shelf-label
+    term: shelf label
+    englishName: shelf label
+    definition: A label on a display shelf that shows information such as the name and selling price of a product.
+    notes: An optional mark attached to a shelf label is called a “shelf label tag”.
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-holding-box
+    term: holding box for removed items
+    englishName: holding box for removed items
+    definition: A box in which expired or damaged products removed from the sales floor are kept until their handling is decided.
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-stockout-count
+    term: number of stockouts
+    englishName: number of stockouts
+    definition: The number of days within a period on which a stockout was recorded.
+    category: tm-inventory
+    relatedTerms: [tm-inventory-stockout]
+    status: official
+
+  - id: tm-shop-operation
+    term: shop operations
+    englishName: shop operations
+    definition: Keeping the daily business of the shop going through sales, purchasing, inventory, and sales on credit.
+    status: official
+
+  - id: tm-shop-initial-release
+    term: initial release
+    englishName: initial release
+    definition: The first release, in which the shop starts to use the minimum functions needed to record sales, inventory, and sales on credit.
+    category: tm-shop-operation
+    relatedTerms: [tm-shop-trial]
+    status: official
+
+  - id: tm-shop-trial
+    term: in-shop trial
+    englishName: in-shop trial
+    definition: Using the system on a trial basis in the actual business of the shop.
+    category: tm-shop-operation
+    status: official
+
+  - id: tm-shop-operation-notes
+    term: operation notes
+    englishName: operation notes
+    definition: A short guide that summarizes only the key points, so that the people who mind the shop can operate the system with the same procedure.
+    category: tm-shop-operation
+    status: official
+
+  - id: tm-shop-monthly-report
+    term: monthly report
+    englishName: monthly report
+    definition: A report that summarizes the sales, stockouts, and outstanding credit balances of each month and is used for making improvements.
+    category: tm-shop-operation
+    status: official
+
+  - id: tm-shop-previous-week-comparison
+    term: change from the previous week
+    englishName: change from the previous week
+    definition: The difference between the quantity sold in a week and the quantity sold in the week before.
+    category: tm-shop-operation
+    status: official
