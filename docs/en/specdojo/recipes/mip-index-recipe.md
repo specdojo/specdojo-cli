@@ -13,20 +13,20 @@ specdojo:
 
 # Migration Plan Recipe
 
-This recipe shows how to put what is migrated, what must be in place to switch over, and how to go back if it fails into a form with which the people who decide do not hesitate on the day.
+This recipe shows how to put what is migrated, what must be in place to switch over, and how to go back if it fails into a form that leaves the people who decide in no doubt on the day.
 
 ## 1. How to use this recipe
 
-- From the reason why the migration is needed and the business operations that cannot be stopped (Why), decide the range to migrate and the success conditions (What), and choose the method, the decision points, and the way back (How). Give the success conditions item names, and refer to them by those names from the decision points, roles, and risks (Trace).
+- From the reason why the migration is needed and the business operations that cannot be stopped (Why), decide the scope to migrate and the success conditions (What), and choose the method, the decision points, and the way back (How). Give the success conditions item names, and refer to them by those names from the decision points, roles, and risks (Trace).
 - Decide the success conditions first, and write the schedule and the flow of the day later. If you start from the schedule, the criteria are loosened afterward to meet it.
-- Leave the mapping and conversion of each field, the rehearsal, the procedure of the day, and the transition of operations to the respective downstream documents. In this document, write the range, criteria, and decision points that they follow.
+- Leave the mapping and conversion of each field, the rehearsal, the procedure of the day, and the transition of operations to the respective downstream documents. In this document, write the scope, criteria, and decision points that they follow.
 
 ## 2. Information to collect
 
 | Item                                 | Information to collect                                                                                             | Where to get it and whom to ask                                  |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- |
 | Reason for the migration             | Why the current mechanism cannot be continued, and the dates that cannot be moved                                  | Project overview, PO                                             |
-| Range                                | The business operations, functions, interfaces, and data to migrate, and what is not migrated                      | Scope, BA                                                        |
+| Scope                                | The business operations, functions, interfaces, and data to migrate, and what is not migrated                      | Scope, BA                                                        |
 | When it can be stopped               | The time slot and length for which business may be stopped, and the business operations that cannot be stopped     | Person responsible for the business, non-functional requirements |
 | Pass criteria                        | The discrepancy that is allowed, the conditions for acceptance, and who decides on pass or fail                    | Acceptance criteria, PO and QE                                   |
 | Actual state of the migration source | The form of the records (paper, spreadsheet, DB), the number of records, and when the values become final          | People currently in charge of the business, DEV                  |
@@ -36,7 +36,7 @@ This recipe shows how to put what is migrated, what must be in place to switch o
 ## 3. Overall procedure
 
 1. Write the background and purpose, and the premises and constraints, briefly. Fix the allowed downtime and the dates that cannot be moved here, first.
-2. Write the list of migration targets. Listing first what is not migrated and what lies on the border between migrating and not migrating reveals gaps in the range.
+2. Write the list of migration targets. Listing first what is not migrated and what lies on the border between migrating and not migrating reveals gaps in the scope.
 3. Write the success conditions and acceptance criteria. For each row of the list of migration targets, decide what must be in place to say that it has been migrated.
 4. Choose the method, and line up the phases. If there is data whose values become final later, divide the phases there.
 5. Write the cutover overview. Assign the items of the success conditions to the decision points at the times when they can be judged, and decide the handling on failure.
@@ -45,7 +45,7 @@ This recipe shows how to put what is migrated, what must be in place to switch o
 
 ## 4. Writing each section
 
-### 4.1. Background and purpose of the migration, premises and constraints
+### 4.1. Background / purpose of the migration, premises and constraints
 
 Questions:
 
@@ -158,7 +158,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 
 | Viewpoint            | Good example                                                                                                                                                                                                | Bad example                                                             |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Border of the range  | “The unpaid amounts for goods received by the end of the year go into the opening balance, and the goods received after the New Year go into the monthly journal entries”                                   | “Migrate accounts payable”                                              |
+| Border of the scope  | “The unpaid amounts for goods received by the end of the year go into the opening balance, and the goods received after the New Year go into the monthly journal entries”                                   | “Migrate accounts payable”                                              |
 | Success condition    | “Compare all balances of the 4 accounts at the end of the year with the values of the migration source; the difference per account is 0 yen. On a fail, load them again, and do not go on to the next step” | “The balances have been migrated correctly”                             |
 | Decision point       | There is an alternative procedure for when it is not passed by the due date, and even the way to catch up                                                                                                   | There is only the name of the decision point, and nothing beyond a fail |
 | Document not created | “`mtp-index` is not created. There are 10 values, all of which can be compared on the spot and corrected by overwriting. The comparison is written in the data migration design”                            | “Omitted because of the small size”                                     |
@@ -169,7 +169,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Can it be decided      | Whether the person who decides on GO/NO-GO can decide with only this document and the comparison results                                                |
 | Is it closed           | Whether every decision point has the next action on a fail and the person who performs it                                                               |
-| Is the range aligned   | Whether the migration targets, the success conditions, and the targets of the data migration design match                                               |
+| Is the scope aligned   | Whether the migration targets, the success conditions, and the targets of the data migration design match                                               |
 | Boundary of delegation | Whether the document shows where details are left to, or the section used instead, without copying the mapping of fields or the procedure to the minute |
 
 ## 8. Final checks

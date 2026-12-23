@@ -21,7 +21,7 @@ These rules define the criteria for organizing the impact of a change request on
 
 - This document is for deciding, before the change starts, which operations to change and how far, and whether to accept the change request from the standpoint of operations.
 - Write the detailed impact per operation target (such as monitoring, alerts, procedures, team structure, controls, and SLA operation), and map the assessment, basis, and response to each affected operation in one row. Do not cover the detailing of the actual operations procedures.
-- Because the 6 sections and the required columns of each table are determined by the content requirements and the sample, no separate writing procedure or skeleton is needed, and `recipe` and `template` are `not-needed`.
+- Because the 6 sections and the required columns of each table are determined by the content requirements and the sample, no separate recipe or template is needed, and `recipe` and `template` are `not-needed`.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Handle the formatting and lint of documents in the validation of the repository.
 
 ## 2. Position in the documentation
@@ -30,7 +30,7 @@ These rules define the criteria for organizing the impact of a change request on
 - What is decided: the impact on operational quality, incident response, operational load, and users, and the response to it.
 - Division with the other impact analyses: The impact analyses of business (`imp-business`), data (`imp-data`), and interfaces (`imp-interface`) cover the same change request in parallel. Assess only the operations side in this document, and do not restate the assessments of the other areas. In a row premised on an assessment of another area, show the ID of that document in the notes.
 - Reflected in: Delegate the details to documents such as the data specifications (`bdd-*`), interface specifications (`ifx-*`), testing policy (`cbt-policy`), contract list (`cbt-contracts`), and operations design (`opd-*`), and show the deliverable IDs in the catalog of the adopting project in the notes.
-- Consequential updates: When the change request is revised, revise “Detailed impact list”, “Response”, and the other impact analyses and delegated documents shown in the notes.
+- Consequential updates: When the change request is revised, revise “Detailed impact list”, “Response”, and the other impact analyses and the documents delegated to that are shown in the notes.
 
 ## 3. File naming and IDs
 
@@ -105,7 +105,7 @@ This section shows the decision criteria for each section, with good and bad exa
 ### 6.3. Impact analysis summary
 
 - Evaluate from the 4 viewpoints of operational quality (monitoring, controls, and audit), incident response capability, operational load, and impact on users, and make the highest assessment among the viewpoints the degree of impact. Total the counts with the same rule.
-- Show the boundary values of the project, such as the allowed downtime and the upper limit of what the person on duty can handle, before the table, and then apply the following scale.
+- Show the boundary values of the case, such as the allowed downtime and the upper limit of what the person on duty can handle, before the table, and then apply the following scale.
   - High: Any of the following exists: a failure cannot be detected or given a first response, a stop longer than the allowed time, or the requirements for controls or audit cannot be met.
   - Medium: High does not apply, and a change of a procedure, monitoring setting, or team structure, or an announcement to users, is needed.
   - Low: Neither high nor medium applies, and the current operations can be continued.
@@ -120,7 +120,7 @@ This section shows the decision criteria for each section, with good and bad exa
 ### 6.4. Detailed impact list
 
 - Make the response one of `実施` (Implement) / `代替` (Alternative) / `見送り` (Defer), and in the basis for the decision, write the reason for the assessment of the degree of impact along the viewpoints of “Impact analysis summary”. For a viewpoint without impact, leave the reason as well.
-- In the notes, write constraints and premises, and the IDs of the delegated documents and of the other impact analyses taken as premises.
+- In the notes, write constraints and premises, and the IDs of the documents delegated to and of the other impact analyses taken as premises.
 
 | Viewpoint              | Good example                                                                                                                                        | Bad example                 |
 | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
@@ -151,11 +151,11 @@ This section shows the decision criteria for each section, with good and bad exa
 
 ## 7. Prohibited content
 
-| Prohibited content                                                                                                                                                     | Reason                                                                   |
-| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Making an assessment with only “Affected” or “Response needed”                                                                                                         | -                                                                        |
-| Mixing in assessments that differ from the scale and viewpoints of “Impact analysis summary”                                                                           | -                                                                        |
-| Writing the same item under a column name different from the content requirements (e.g. “Priority” or “Importance” instead of “Degree of impact”)                      | -                                                                        |
-| Writing a personal name or contact details as the owner (write the Role code)                                                                                          | -                                                                        |
-| Writing a deferral or an alternative without a re-evaluation condition and a due date                                                                                  | -                                                                        |
-| Writing the details of the actual operations procedures, such as monitoring setting values or the operation steps of a procedure (send them to the delegated document) | Because the detailing of the actual operations procedures is not covered |
+| Prohibited content                                                                                                                                                        | Reason                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Making an assessment with only “Affected” or “Response needed”                                                                                                            | -                                                                        |
+| Mixing in assessments that differ from the scale and viewpoints of “Impact analysis summary”                                                                              | -                                                                        |
+| Writing the same item under a column name different from the content requirements (e.g. “Priority” or “Importance” instead of “Degree of impact”)                         | -                                                                        |
+| Writing a personal name or contact details as the owner (write the Role code)                                                                                             | -                                                                        |
+| Writing a deferral or an alternative without a re-evaluation condition and a due date                                                                                     | -                                                                        |
+| Writing the details of the actual operations procedures, such as monitoring setting values or the operation steps of a procedure (send them to the document delegated to) | Because the detailing of the actual operations procedures is not covered |

@@ -99,7 +99,7 @@ This section shows the decision criteria for each section, with good and bad exa
 
 - Before the table, define the conditions that separate high, medium, and low for each evaluation viewpoint you adopt, such as business continuity, impact on users, and rework. Example of a scale: high = a business stop with no alternative; medium = an alternative exists, but a change of the procedure is needed; low = the current procedure can be continued.
 - Define the aggregation rule for when the assessments differ among multiple viewpoints (e.g. adopt the highest degree of impact), and total the counts with the same rule.
-- Decide the priority by the degree of impact. Write the range of the degrees of impact for which the priority response is `要` (Needed), and the reason when you rank items with the same degree of impact.
+- Decide the priority by the degree of impact. Write the range of the degrees of impact for which the priority response is `要` (Needed), and the reason when you give different ranks to items with the same degree of impact.
 
 | Viewpoint   | Good example                                                                        | Bad example                                     |
 | ----------- | ----------------------------------------------------------------------------------- | ----------------------------------------------- |
@@ -121,11 +121,11 @@ This section shows the decision criteria for each section, with good and bad exa
 - Write the done criteria as a state (a deliverable or a check result) from which completion can be judged in the progress check after the item becomes a task.
 - For a deferral or an alternative, always write the re-evaluation condition and the due date of the re-evaluation.
 
-| Viewpoint     | Good example                                                                                             | Bad example                                         |
-| ------------- | -------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Owner         | `BA`                                                                                                     | A personal name, “Person in charge of the business” |
-| Done criteria | “The new procedure document has been published, and everyone in charge of the register has been trained” | “Apply the new procedure”                           |
-| Deferral      | “Re-evaluate when credit checkouts exceed 20 a month (due 2026-07-31)”                                   | “Deferred for the time being”                       |
+| Viewpoint     | Good example                                                                                                  | Bad example                                         |
+| ------------- | ------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| Owner         | `BA`                                                                                                          | A personal name, “Person in charge of the business” |
+| Done criteria | “The new procedure document has been published, and everyone in charge of the cash register has been trained” | “Apply the new procedure”                           |
+| Deferral      | “Re-evaluate when credit checkouts exceed 20 a month (due 2026-07-31)”                                        | “Deferred for the time being”                       |
 
 ### 6.6. Unresolved matters
 

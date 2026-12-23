@@ -15,7 +15,7 @@ specdojo:
 
 # Migration Plan Rulebook
 
-The migration plan (`mip-index`) is a document that fixes the range, method, success conditions, and switchover decisions of a migration, and is used to agree on the migration and to decide on GO/NO-GO. This document defines the criteria for writing it.
+The migration plan (`mip-index`) is a document that fixes the scope, method, success conditions, and switchover decisions of a migration, and is used to agree on the migration and to decide on GO/NO-GO. This document defines the criteria for writing it.
 
 ## 1. General policy
 
@@ -76,7 +76,7 @@ Place the following 9 sections in the body in this order; all of them are requir
 | Background / purpose of the migration                                      | Shows the reason why the migration is needed in 1 to 3 lines, and gives the scope and the expected results                                                                                                                                          |
 | Premises and constraints                                                   | The target environment, the time slots in which stopping is possible, and the resources that can be used; and the legal, security, contract, and external dependency constraints                                                                    |
 | Migration method and period (method / phases / timeline)                   | The method (such as all at once or in parallel), and a table in time order with the columns “Phase / Period / Purpose / Deliverable/completion condition”                                                                                           |
-| List of migration targets (scope / out of scope)                           | The columns are “Category / Target / Supplement”. Include the business operations, functions, interfaces, data types, and what is out of scope, and delegate the details of tables, fields, and conversion to `dmd-*`                               |
+| List of migration targets (scope / out of scope)                           | The columns are “Category / Target / Notes”. Include the business operations, functions, interfaces, data types, and what is out of scope, and delegate the details of tables, fields, and conversion to `dmd-*`                                    |
 | Success conditions and acceptance criteria                                 | The columns are “Item / Criterion / What is measured (target data/period/business operation) / Measurement/evidence / Assessed by / Handling on failure (rollback/postponement/alternative procedure)”, together with the minimum conditions for GO |
 | Team structure and roles (including the GO decision)                       | The division of performing the migration, comparison, switchover decisions, and post-migration support; who decides on GO/NO-GO and the success conditions they refer to; and the escalation contact                                                |
 | Migration risks and countermeasures                                        | The columns are “Risk / Impact / Countermeasure / Detection/decision”. For serious risks, write the role that decides and the time of the decision                                                                                                  |
@@ -97,7 +97,7 @@ See the sample declared in `sample` in the frontmatter for the completed example
 
 - **Decision criterion**: The division of responsibilities for the migration work and who decides on GO/NO-GO can be read. Do not write the roles that create and approve this document.
 - **Good example**: “The person responsible for the business decides on GO/NO-GO from all criteria of the success conditions and the results of the business smoke test. Serious failures are reported to the person responsible for the business immediately”.
-- **Bad example**: “The people concerned discuss and decide” (there is no decision maker or criterion).
+- **Bad example**: “The stakeholders discuss and decide” (there is no decision maker or criterion).
 
 ### 6.3. Cutover overview (timeline of the day / decision points / rollback policy)
 

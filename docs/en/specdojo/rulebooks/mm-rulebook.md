@@ -19,10 +19,10 @@ These rules define how to write meeting minutes that record what was decided in 
 
 ## 1. General policy
 
-- Purpose: Prevent the background of decisions and the actions from being missed, and hand them over reliably to the progress report and the tickets of the register.
+- Purpose: Prevent the background of decisions and the actions from being missed, and hand them off reliably to the progress report and the tickets of the register.
 - Target: Meetings in which a decision or an action arose (regular meetings, reviews, and coordination with stakeholders). Meetings only for sharing information, with neither a decision nor an action, are out of scope.
-- Level of description: Give priority to leaving the decisions, actions, and pending matters over the course of the discussion.
-- Common operation: Follow the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status` and for revision and retirement, and do not rephrase them in this document or in the deliverables.
+- Level of detail: Give priority to leaving the decisions, actions, and pending matters over the course of the discussion.
+- Common operation: Follow the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status` and for revision and retirement, and do not restate them in this document or in the deliverables.
 
 ## 2. Position in the documentation
 
@@ -70,7 +70,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deli
 - Write the people in charge, decision makers, and participants with role names that are understood within the project (e.g. shop representative, person in charge of the business, developer), and use the same names throughout the document.
 - Write due dates as `yyyy-mm-dd`, and do not use relative expressions such as “within next week”.
 - Do not write personal information (contact details or private circumstances) or business terms that cannot be disclosed; if necessary, write only the name of the place where they are managed.
-- For common matters (frontmatter and notation), treat the higher-level standards as authoritative, and do not rephrase them in each set of minutes.
+- For common matters (frontmatter and notation), treat the higher-level standards as authoritative, and do not restate them in each set of minutes.
 
 ## 7. Prohibited content
 
