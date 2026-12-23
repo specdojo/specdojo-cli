@@ -10,8 +10,8 @@ specdojo:
   template: specdojo:prj-overview-template
   translated_from:
     locale: ja
-    source_hash: 179b9f4e9af79046c7b4ff68e26b633e5d81a3ecc8915acc2e744313da968f61
-    date: "2026-12-23"
+    source_hash: 5175f93f6625d6657761b15fad977d39ae29094719f13d52dabfb62e3a47897d
+    date: "2026-12-24"
 ---
 
 # Project Overview Rulebook
@@ -21,7 +21,7 @@ It sets a level of detail that lets stakeholders agree in a short time on what t
 
 ## 1. General policy
 
-- The target of these rules is the **project overview** (sharing of the background, necessity, basic policy, and aims).
+- The target of these rules is the **project overview** (sharing of the background, necessity, guiding principles, and intended outcomes).
 - The purpose is to align the premises for the decision to initiate the project and for creating subsequent deliverables.
 - Describe the background, necessity, guiding principles, intended outcomes, expected benefits, and premises at an overview level.
 - The detailed scope, authorization and approval, success assessment and acceptance criteria, design, implementation, and test design are out of the scope of this document. Follow “Division of responsibilities with the project charter and success criteria” for where they are delegated.

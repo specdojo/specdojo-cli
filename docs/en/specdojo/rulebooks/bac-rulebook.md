@@ -10,8 +10,8 @@ specdojo:
   template: specdojo:bac-template
   translated_from:
     locale: ja
-    source_hash: 0dbf7975196ed980c6aa32c40b5a138c3e3bfed81139a513633e0d9180f84611
-    date: "2026-12-23"
+    source_hash: 0e20456d7e1610bcda118fbe5ac20187318038e6e3c86dabe311b6d12b003b6b
+    date: "2026-12-24"
 ---
 
 # Business Acceptance Criteria Rulebook

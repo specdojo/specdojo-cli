@@ -10,8 +10,8 @@ specdojo:
     - specdojo:project-move-guide
   translated_from:
     locale: ja
-    source_hash: 346e63a60b65d788457c1b91bdc2f9e775c7965215061b0b08a557bd5877471f
-    date: "2026-12-23"
+    source_hash: 9a16843617aec2bf125f417375486536af9197df0749bd02de7acfd450be02a1
+    date: "2026-12-24"
 ---
 
 # Coordinator Orchestrator Design Guide
@@ -34,7 +34,7 @@ This guide explains the design of the coordinator orchestrator (`coordinator-orc
 
 ## 1. Premises and scope
 
-This guide covers the reasons for the design and the flow of operation; the two references above are authoritative for the specifications of the commands and settings. The `coordinator` commands, `register changes`, and `orchestrator attach` mentioned in this guide are already implemented. The following three remain.
+This guide covers the reasons for the design and the flow of operation; the three references listed in “What to read next” (orchestrator, register, and configuration) are authoritative for the specifications of the commands and settings. The `coordinator` commands, `register changes`, and `orchestrator attach` mentioned in this guide are already implemented. The following three remain.
 
 - Placing the coordinator project `prj-0000`, and checking it by running through one full day (“Proposal for dividing the child todos”).
 - Limits on the number of items the coordinator files and on the depth of the chain (“Proposal for limits on cost and on the chain of filing”).

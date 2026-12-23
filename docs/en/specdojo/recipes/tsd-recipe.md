@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:tsd-sample
   translated_from:
     locale: ja
-    source_hash: 5ad9c57774bae8714e8565c53a1e4349be3701a8e20a264d99a0c0d715557f8d
-    date: "2026-12-23"
+    source_hash: f2e1609c828e9f4cd916d675587e577a15bf6d3b751c59aa16eff39be3a44932
+    date: "2026-12-24"
 ---
 
 # Detailed Technology Stack Definition by Technology Area (TSD) Recipe
@@ -208,7 +208,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 | Applying settings                  | Show where the settings are saved and their order of priority, and look up the effective values of the target process after applying them             | Assert that all settings have been applied from only the value in the shell or a response of the API |
 | Integration with existing settings | Keep the existing connection destinations and add the target item                                                                                     | Replace the whole existing file with the setting example unconditionally                             |
 | Continued use                      | Distinguish reconnecting after a disconnection from resuming the processing                                                                           | State that processing in progress also resumes automatically as long as the history is saved         |
-| Secrets                            | Place `<TOKEN>`, and show how to pass it from the credential store at execution                                                                       | Paste a URL with an actual token or the full text of the authentication settings                     |
+| Secrets                            | Place `<TOKEN>`, and show how to inject it from secret management at execution                                                                        | Paste a URL with an actual token or the full text of the authentication settings                     |
 
 ## 7. Viewpoints
 

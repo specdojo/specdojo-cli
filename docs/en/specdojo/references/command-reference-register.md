@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: b889afbf7adada39b3a46c31672889bb4ab5cf615bc97cb956df3b236b8fc5ca
-    date: "2026-12-23"
+    source_hash: bc084e13a8600d9b352203e7b6557d4c8d96889f6c4b9e3d59f8383137e33c1c
+    date: "2026-12-24"
 ---
 
 # CLI Command Reference (register)
@@ -104,7 +104,7 @@ Specify in `--registered` / `--completed` an RFC 3339 value with a time zone (`2
 
 “Registered” and “Completed” in the list and derived views are display values derived by converting the saved date and time to `run.register_date_timezone` in the config (an IANA time zone name, default `UTC`).
 
-To have an agent execute a register item, use `exec run --register` (see the `exec` section).
+To have an agent execute a register item, use `exec run --register` (see “exec run” in the [[specdojo:command-reference-exec|CLI Command Reference (exec)]]).
 
 ### 1.1. register add
 

@@ -7,8 +7,8 @@ specdojo:
     - specdojo-deliverables-to-schedule-guide
   translated_from:
     locale: ja
-    source_hash: 7509c70ab614a2c28a67bc07f888628367654e4afe6baa76f12bea830f6e3711
-    date: "2026-12-23"
+    source_hash: b0efad900c1ca0e1700bf4e27ed5683cf0b2b52d75d1ceee47fcf5aedd459aaf
+    date: "2026-12-24"
 ---
 
 # Schedule Design Guide
@@ -46,19 +46,19 @@ The Schedule is the layer that defines “when, in what order, and by whom work 
 
 The deliverable catalog handles “what is managed, where it is created, and what must be met for it to be done”, and the Schedule handles “when, by whom, and in what order the work is done”. The responsibilities of the two are divided as follows.
 
-| Viewpoint                     | Deliverable catalog                                             | Schedule                               |
-| ----------------------------- | --------------------------------------------------------------- | -------------------------------------- |
-| Main purpose                  | Logical definition of deliverables and definition of done units | Execution plan                         |
-| Question                      | What must be completed, and where                               | Who does what, and when                |
-| Unit                          | Deliverable                                                     | Execution task                         |
-| Deliverable ID                | Defines it                                                      | Refers to it                           |
-| Location and deliverable path | Held in `path` of `kind: work`                                  | Not held in principle                  |
-| Done criteria                 | Held in `done_criteria` of `kind: work`                         | Not held in principle                  |
-| action                        | Not held                                                        | Held                                   |
-| Date                          | Not held                                                        | Held                                   |
-| Person in charge              | Not held in principle                                           | Held                                   |
-| Dependencies                  | Only to the extent of the basis between deliverables            | Dependencies of the execution order    |
-| status                        | Held as the state of the catalog definition document            | Holds the execution state of the tasks |
+| Viewpoint                     | Deliverable catalog                                             | Schedule                                                                                |
+| ----------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Main purpose                  | Logical definition of deliverables and definition of done units | Execution plan                                                                          |
+| Question                      | What must be completed, and where                               | Who does what, and when                                                                 |
+| Unit                          | Deliverable                                                     | Execution task                                                                          |
+| Deliverable ID                | Defines it                                                      | Refers to it                                                                            |
+| Location and deliverable path | Held in `path` of `kind: work`                                  | Not held in principle                                                                   |
+| Done criteria                 | Held in `done_criteria` of `kind: work`                         | Not held in principle                                                                   |
+| action                        | Not held                                                        | Held                                                                                    |
+| Date                          | Not held                                                        | Held                                                                                    |
+| Person in charge              | Not held in principle                                           | Held                                                                                    |
+| Dependencies                  | Only to the extent of the basis between deliverables            | Dependencies of the execution order                                                     |
+| status                        | Held as the state of the catalog definition document            | Not held (the execution records are authoritative for the execution state of the tasks) |
 
 The flow of definitions from the deliverable catalog to the Schedule is as follows.
 

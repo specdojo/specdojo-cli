@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 87136b8191a5469f94d4f4cb4b8a7d95eb8924a3f8005ce556d41f5766aebda2
-    date: "2026-12-23"
+    source_hash: 55895794fb231ddb0c73b2bccb96e7e1886b5faf0f9a0a00dfd3b40c53eaf05d
+    date: "2026-12-24"
 ---
 
 # CLI Command Reference (grade)
@@ -76,7 +76,7 @@ A sidecar without `source_hashes` (an evaluation from before the recording of co
 
 `--doc-type <type>` covers only deliverables, and selects only documents whose `specdojo.type` is a specified type. Several types can be specified by repetition or separated by commas, and documents with `status: deprecated` are not selected. It is combined with other selection conditions by AND. For example, `--doc-type guide,standard,reference,philosophy --changed-only` selects, among these types, the documents whose body has changed and the documents without an evaluation record, without listing them one by one with `--path`.
 
-`--standard-changed` covers only deliverables, and selects, among guide, philosophy, standard, and reference documents, those for which the content of the authoring standard (`docs/ja/specdojo/standards/<type>-authoring-standard.md` in the repository using SpecDojo or, if it is not there, in the declared repository of SpecDojo itself) has changed after the evaluation. For documents of these types, `grade apply` records the SHA-256 of the standard at the time of the evaluation in `authoring-standard` of `source_hashes` in the sidecar. The freshness of a result without this record (an evaluation from before the recording started) cannot be confirmed, so it is selected as changed the first time. Documents without an evaluation record, deprecated documents, and the standards themselves (`--changed-only` handles changes to the standards themselves) are not selected. It is not used in the judgment of `--changed-only`.
+`--standard-changed` covers only deliverables, and selects, among guide, philosophy, standard, and reference documents, those for which the content of the authoring standard (`docs/ja/specdojo/standards/<type>-authoring-standard.md` in the repository using SpecDojo or, if it is not there, in the declared repository of SpecDojo itself) has changed after the evaluation. For documents of these types, `grade apply` records the SHA-256 of the standard at the time of the evaluation in `authoring-standard` of `source_hashes` in the sidecar. The freshness of a result without this record (an evaluation from before the recording started) cannot be confirmed, so it is selected as changed the first time. Documents without an evaluation record, deprecated documents, and the standards themselves (`--changed-only` handles changes to the standards themselves) are not selected. The recorded SHA-256 of the standard is not used in the judgment of `--changed-only`.
 
 `--rubric-outdated` selects documents for which `rubric` in the grade result sidecar differs from `grade_rubric.id` in the resolved viewpoint definitions (the default is `grade-rubric-v3`). A result with an empty `rubric` is selected as an old version, because the version it was graded with cannot be confirmed. Documents without a sidecar are not selected; `--ungraded` handles them. For this reason, using it with `--ungraded` is an input error. Results of different versions have different categories and viewpoints, so their scores cannot be compared. When the rubric is revised, use this condition to list the results of the old version and evaluate them again. The number of output lines of `grade list --rubric-outdated` is the number of documents for which a result of the old version remains. If the viewpoint definitions have no `grade_rubric.id`, the command ends with an input error.
 

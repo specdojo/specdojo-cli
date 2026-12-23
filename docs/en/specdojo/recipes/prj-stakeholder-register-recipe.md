@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:prj-stakeholder-register-sample
   translated_from:
     locale: ja
-    source_hash: 01ea96f79584f30e6df7b3a6763bf3d8c2da6c5bae5a1a4991de740a58293043
-    date: "2026-12-23"
+    source_hash: f5d862bed0e8dc2112f498ce9b5ae856d147b571e14d00d286d09c59ef4a61b1
+    date: "2026-12-24"
 ---
 
 # Stakeholder Register Recipe
@@ -73,7 +73,7 @@ Questions:
 Tips:
 
 - Write the deadline by a decision milestone, such as before the initial release, not by the frequency of meetings, such as “weekly”. For involvement without a milestone, such as continuing advice, write the condition that ends the involvement, such as “until the design policy is finalized”.
-- Do not repeat the dates, times, and frequency of meetings in the stakeholder list, the influence/interest analysis, and the engagement policy; limit them to the one place where they are passed to the plan, “Reflection in the plan” in the communication requirements.
+- Do not repeat the dates, times, and frequency of meetings in the stakeholder list, the influence/interest analysis, and the engagement policy; limit them to the one place where they are passed to the plan, “Reflection in the communication plan” in the communication requirements.
 - If an external stakeholder is not yet involved, do not mix the current facts with future assumptions; mark the latter with _ASSUMPTION_.
 
 ### 4.4. Communication requirements

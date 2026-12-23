@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:bac-sample
   translated_from:
     locale: ja
-    source_hash: c5491627ea06516423aec8e3d051b25da4384de232e33326afb7ff03613ef0e2
-    date: "2026-12-23"
+    source_hash: e06d2bde7d905102dcbb4af0e5b54744f1ead3ed55ce0854271b76d09ea088fe
+    date: "2026-12-24"
 ---
 
 # Business Acceptance Criteria Recipe
@@ -100,11 +100,11 @@ When the content is shallow, look for claims without a counterpart in the follow
 
 ## 7. Viewpoints
 
-| Viewpoint                  | What to check                                                                                         |
-| -------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Business value             | Whether the necessity of each scenario can be explained from the problems of the users                |
-| Exceptions and inheritance | Whether the decision to stop can be distinguished from the actions of the next person in charge       |
-| Responsibility boundary    | Whether new decision rules or implementation methods are being decided inside the acceptance criteria |
+| Viewpoint               | What to check                                                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------------------------- |
+| Business value          | Whether the necessity of each scenario can be explained from the problems of the users                |
+| Exceptions and handoff  | Whether the decision to stop can be distinguished from the actions of the next person in charge       |
+| Responsibility boundary | Whether new decision rules or implementation methods are being decided inside the acceptance criteria |
 
 ## 8. Final checks
 

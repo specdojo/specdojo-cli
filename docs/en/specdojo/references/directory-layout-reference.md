@@ -7,8 +7,8 @@ specdojo:
     - specdojo:docs-structure-guide
   translated_from:
     locale: ja
-    source_hash: d2448387aec7a719fb59fc86e73801b3ed0865eb5886206e7116897378b94b14
-    date: "2026-12-23"
+    source_hash: 3d8d21bde12bc8e297f42c06ece7d336199ef9c217292915e4eae0d5c20205df
+    date: "2026-12-24"
 ---
 
 # Directory Layout Reference
@@ -61,7 +61,7 @@ The following trees show the layout inside each repository separately. In a sing
 
 ```text
 docs/
-├── ja/                                           # Multilingual support (future: en/ and so on)
+├── ja/                                           # Japanese documents (multilingual support)
 │   └── specdojo/
 │       ├── philosophy/                           # Policies and concepts underlying the conventions
 │       ├── guides/                               # Guides for creating documents
@@ -75,7 +75,7 @@ docs/
 │       ├── defaults/                             # Default definitions read by the CLI (review viewpoints)
 │       ├── schemas/                              # Language-specific document structure schemas
 │       └── trash/                                # Storage of old documents that are not published
-└── en/                                           # Directory for future English documents
+└── en/                                           # English documents (when an English version is placed)
 ```
 
 ### 2.2. Deliverable domains
@@ -231,7 +231,7 @@ docs/ja/projects/<project-id>/
 
 ```text
 docs/
-├── ja/                                           # Multilingual support (future: en/ and so on)
+├── ja/                                           # Japanese documents (multilingual support)
 │   └── product/
 │       ├── 010-business-specs/                   # Business specifications
 │       │   ├── 010-data-flow/                    # Data flow
@@ -311,5 +311,5 @@ docs/
 │       │
 │       └── trash/                                # Storage of old documents that are not published
 │
-└── en/                                           # Directory for future English documents
+└── en/                                           # English documents (when an English version is placed)
 ```

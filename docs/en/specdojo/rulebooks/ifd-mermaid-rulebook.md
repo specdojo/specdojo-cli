@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 4bfc5ed7d2a987dc333956c53128585b27a63d5c35d63adc124fa96a4ac6796a
-    date: "2026-12-23"
+    source_hash: 49813d1f23e2c40f76a7ab97228d3df17e589fcf51aa2cb90682e30a08080954
+    date: "2026-12-24"
 ---
 
 # Infrastructure Diagram (IFD) Rulebook Using Mermaid

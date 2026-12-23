@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 51e2f7afc80c3c2f29bd2e74b6f03354445c323d77062ced31d9a5001ed6f834
-    date: "2026-12-23"
+    source_hash: 3555e8db1ef86ec15daf17ad8be9a45337afdb417be7f58bd447f3a18c7267a0
+    date: "2026-12-24"
 ---
 
 # Conceptual Data Flow Diagram (Overview) Rulebook Using D2

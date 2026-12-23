@@ -28,7 +28,7 @@ C4 コンテナ図を Mermaid の `flowchart` で表す記法を定めます。�
 
 ## 2. 推奨 Frontmatter 項目
 
-記法の型のため表を置きません。成果物の `rulebook` は主の rulebook（`specdojo:cnd-rulebook`）に従い、本記法を重複記載しません。
+記法の型のため表を置きません。成果物の `rulebook` は主の rulebook（`specdojo:cnd-rulebook`）に従い、本記法の rulebook は並べて書きません。
 
 ## 3. C4要素と Mermaid 記号の対応
 

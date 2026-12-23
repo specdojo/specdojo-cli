@@ -21,7 +21,7 @@ Non-Functional Requirements Performance Documentation Rules
 - 負荷条件（同時接続数・RPS・データ量・時間帯）とその根拠を明示し、測定を再現できるようにする。
 - 平均値より P95/P99 等の分位値を優先して評価する。
 - **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status` の昇格と承認、改訂と廃止、未決事項の登録簿への引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従い、本書と成果物で言い直さない。文書の整形・lint はリポジトリの検証で扱い、「測定・検証方法」に含めない。
-- _UNDECIDED_: `recipe`・`template` の要否は未判断である。sample は「本文要件」の章に揃っていないため、sample を揃えることを本書を `ready` にする前提条件とする。
+- _UNDECIDED_: `recipe`・`template` の要否は未判断である。sample は「本文要件」の章に揃っている。要否の判断を、本書を `ready` にする前提条件とする。
 
 ## 2. 位置づけ
 

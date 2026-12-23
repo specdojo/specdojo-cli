@@ -8,8 +8,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 233f9b3fff8f6d5a78a87b4926ba4d9e9f0ca74e95daaee146964cd3dc68120d
-    date: "2026-12-23"
+    source_hash: 5cc92fb47ade6ed33765bdb5c743a574b1a628017f8ba5b8f0fff7efdc955e1f
+    date: "2026-12-24"
 ---
 
 # Kinuya Candy Shop Sales Management System: Operations Policy and Design (Monitoring)
@@ -28,7 +28,7 @@ The shop representative (`PO`) decides the following unresolved matters. Until t
 
 ## 2. Monitoring and alert policy (indicators, thresholds, notification destinations, and initial response)
 
-As in `opd-index`, automatic monitoring is limited to the up/down status of the hosting environment and the after-closing backup, and the shopkeeper on duty finds discrepancies in the daily closing at the daily closing.
+As in `opd-index`, automatic monitoring is limited to the up/down status of the hosting environment and the nightly backup, and the shopkeeper on duty finds discrepancies in the daily closing at the daily closing.
 
 ### 2.1. Monitoring targets and the operations they protect
 
@@ -37,7 +37,7 @@ As in `opd-index`, automatic monitoring is limited to the up/down status of the 
 | Monitoring target                         | Operations protected                                             | Impact if not detected                                                                                                                                           | Corresponding target in `opd-index`                                |
 | ----------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Up/down status of the hosting environment | Recording over-the-counter sales, inventory, and sales on credit | The shopkeeper on duty continues checkouts without being able to record them, and the records of sales and sales on credit of that day are missing               | KPI “Continuity of records”, SLO “Operation within business hours” |
-| After-closing backup                      | Restoring the records up to the previous day                     | When records are lost in an incident, it is not possible to go back to the previous day's closing time, and outstanding credit balances can no longer be checked | RPO (the previous day's closing time until it is decided)          |
+| Nightly backup                            | Restoring the records up to the previous day                     | When records are lost in an incident, it is not possible to go back to the previous day's closing time, and outstanding credit balances can no longer be checked | RPO (the previous day's closing time until it is decided)          |
 | Discrepancy in the daily closing          | Correctness of the sales records and outstanding credit balances | Errors in the records are carried over to the next day and later, and the totals of outstanding credit balances and stockouts differ from reality                | KPI “Continuity of records” and “Stockouts of popular products”    |
 
 ### 2.2. Measurement source and means of notification
@@ -47,10 +47,10 @@ As in `opd-index`, automatic monitoring is limited to the up/down status of the 
 | Monitoring target                         | Measurement source                                                                                        | Time of assessment                                                                                 | Means of notification                                                                    | Type of difference |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------ |
 | Up/down status of the hosting environment | _ASSUMPTION_: An external up/down monitoring service checks the response of the login screen every minute | Continuously during business hours, 10:00 to 18:00                                                 | Email to the contact address of `OPS`. Also sent when the response recovers              | Elaboration        |
-| After-closing backup                      | Record of the execution result of the backup (success or failure, and the date of the backup)             | At 9:30, 30 minutes before opening, check for a success record from after closing the previous day | Email to the contact address of `OPS`                                                    | Elaboration        |
+| Nightly backup                            | Record of the execution result of the backup (success or failure, and the date of the backup)             | At 9:30, 30 minutes before opening, check for a success record from after closing the previous day | Email to the contact address of `OPS`                                                    | Elaboration        |
 | Discrepancy in the daily closing          | Difference between cash and the sales records in the daily closing record                                 | At the daily closing on every business day                                                         | The shopkeeper on duty writes it in the daily closing record and tells the `PO` verbally | Addition           |
 
-- For the after-closing backup, “at opening the next morning” in `opd-index` is elaborated as an assessment 30 minutes before opening (9:30). This is so that work on taking the backup again can start before opening.
+- For the nightly backup, “at opening the next morning” in `opd-index` is elaborated as an assessment 30 minutes before opening (9:30). This is so that work on taking the backup again can start before opening.
 - The notification destination is the contact address of the contact point; do not register the addresses or phone numbers of individuals.
 
 ### 2.3. Time limit and completion condition of the initial response
@@ -60,7 +60,7 @@ Follow organization and demarcation of responsibilities in `opd-index` for the c
 | Monitoring target                         | Initial response                                                                                            | Time limit                               | Completion condition                                                                                         | If not resolved within the time limit                                                             |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | Up/down status of the hosting environment | `OPS` checks with the shopkeeper on duty whether sales and sales on credit can be recorded                  | Within 10 minutes of the notification    | It is confirmed that recording is possible, and the notification that the response has recovered has arrived | If recording is not possible, make it P1, and ask the developer (`DEV`) to isolate the cause      |
-| After-closing backup                      | `OPS` looks at the record of the execution result, and checks whether the backup failed or was not executed | By opening (10:00)                       | `DEV` has been asked to take the backup again, and a record of the request is kept                           | Treat it as P2, and confirm by closing time that day that the backup was taken again successfully |
+| Nightly backup                            | `OPS` looks at the record of the execution result, and checks whether the backup failed or was not executed | By opening (10:00)                       | `DEV` has been asked to take the backup again, and a record of the request is kept                           | Treat it as P2, and confirm by closing time that day that the backup was taken again successfully |
 | Discrepancy in the daily closing          | The shopkeeper on duty reconciles the sales records of the day with the paper copies                        | By the end of the daily closing that day | The cause of the discrepancy is written in the daily closing record, and the difference is back to 0 yen     | The `PO` checks it before opening the next morning (periodic operations in `opd-index`)           |
 
 If `OPS` cannot contact the shopkeeper on duty within 15 minutes of an up/down notification, the P1 contact deadline of `opd-index` is exceeded. In this case, the shopkeeper on duty follows the escalation table of `opd-index` on noticing the abnormality.

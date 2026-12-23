@@ -11,8 +11,8 @@ specdojo:
     - specdojo:opd-index-sample
   translated_from:
     locale: ja
-    source_hash: 93909d8e46d6a7d1e89f98c249ea45195b9ff5e4a32bf4b8f7c6a19cdedc75f9
-    date: "2026-12-23"
+    source_hash: 393fbbca0a0dad01dbe35a2da3f89d1255bdd3a1c0a47342c965a1a8e3d6e721
+    date: "2026-12-24"
 ---
 
 # Detailed Technology Stack Definition (TSD) Sample: Database (PostgreSQL / Prisma)

@@ -20,7 +20,7 @@ Non-Functional Requirements Operations Documentation Rules
 - 運用は監視可能性、通知、手動介入の条件、復旧性を、合否判定できる要求として定義する。
 - 本書には満たすべき運用結果（達成基準）だけを書く。実現手段（監視製品・通知ツールの選定や設定）は `opd-*`、実行手順は `opr-*` に置く。
 - **共通の運用**: 役割の割り当ては適用先のメンバー定義に、`status` の昇格と承認、改訂と廃止、未決事項の登録簿への引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従い、本書と成果物で言い直さない。文書の整形・lint はリポジトリの検証で扱い、「測定・検証方法」に含めない。
-- _UNDECIDED_: `recipe`・`template` の要否は未判断である。sample は「本文要件」の 5 章に揃っていないため、sample を揃えることと、同じ構成を NFR 分冊で共通の template にできるかの判断を、本書を `ready` にする前提条件とする。
+- _UNDECIDED_: `recipe`・`template` の要否は未判断である。sample は「本文要件」の 5 章に揃っている。同じ構成を NFR 分冊で共通の template にできるかの判断を、本書を `ready` にする前提条件とする。
 
 ## 2. 位置づけ
 

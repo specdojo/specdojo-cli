@@ -10,8 +10,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 59455454674b84faf42b8385c37f1309e0ededf115f0c721b7e63e92fe037c6b
-    date: "2026-12-23"
+    source_hash: 92e43bae376003dde005bc70b5af360b04db1a5ce943c6500b5bab0f72b1d5c4
+    date: "2026-12-24"
 ---
 
 # Kinuya Candy Shop Sales Management System Operations Procedure (First Response to Inquiries)
@@ -67,7 +67,7 @@ See `opr-index`. After a request to change a setting is accepted with “First-r
 
 ## 9. Procedures for granting and revoking accounts
 
-See `opr-index`. After a request about permissions is accepted with “First-response procedures for inquiries”, move it to a request in “Procedures for granting/revoking accounts” of `opr-index`.
+See `opr-index`. After a request about permissions is accepted with “First-response procedures for inquiries”, move it to a request in “Procedures for granting and revoking accounts” of `opr-index`.
 
 ## 10. First-response procedures for inquiries
 

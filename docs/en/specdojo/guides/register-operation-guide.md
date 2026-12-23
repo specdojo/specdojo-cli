@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 34cd393549ef078a501a4755de89d90f7ccb9311828443af172f1aab4329fef4
-    date: "2026-12-22"
+    source_hash: 545215f2126efc209bffbfc8af85b4f0776ef0ee666940d34ae60e6630e25df6
+    date: "2026-12-24"
 ---
 
 # Register Operation Guide
@@ -154,7 +154,7 @@ The [[specdojo:pjr-rulebook|Project Register Rulebook]] and `register-item-front
 
 There is no dedicated type for dependence on the response or deliveries of external parties (waiting for an external party). If a response is needed, register it as `todo` / `issue`, and express the state of being stopped while waiting for an external party with the `waiting` status of `register wait`. Organize the assumptions, constraints, and dependencies of the plan in the `prj-assumptions-constraints-dependencies` deliverable.
 
-The type affects the generation of derived views and the behavior of `exec run --register` (see `Working with agent execution and routines`), so revisit it with `register update` when the nature of the content has changed.
+The type affects the generation of derived views and the behavior of `exec run --register` (see `Working with agent execution and routines`). The type cannot be changed with `register update` after filing, so when the nature of the content has changed, file an item of the correct type, connected to the original item with `--from`.
 
 ### 1.4. Managing the work of a track with an epic and child todos
 
@@ -222,7 +222,7 @@ Change the status of a register item with commands. Give priority to commands ov
 | Reopen a finished item                       | `register reopen` | `open`                                                                              |
 | Change the owner, due date, and so on        | `register update` | (updates the fields without changing the status)                                    |
 
-- When registering with the owner or due date undecided, leave `_TODO_` instead of a blank, and fill it in with `register update` once it is decided.
+- When registering with the owner or due date undecided, omit the option. The key is not written in the Frontmatter of the ticket, and the list shows `_TODO_`. Fill it in with `register update` once it is decided.
 - Record filing and completion as an “instant”, not a “date”. They are saved in `registered_at` / `completed_at` of the ticket frontmatter in RFC 3339 in UTC with second precision (e.g. `2026-08-09T14:08:51Z`), and `register add` / `register close` / `register reject` enter the execution time automatically. `register reopen` deletes `completed_at`.
 - “Registered” and “Completed” in the list are display values derived by converting the saved date and time to `run.register_date_timezone` in the config (IANA time zone name, default `UTC`). Because the ticket does not hold dates, changing the display time zone does not rewrite the records. Because IDs are random and the filing order cannot be followed from the numbering order, the registered date and time is the clue for following the filing order. When the time is unknown for a past item, do not guess the value; omit the key.
 - “Due date” (`due_on`) is not an instant but the calendar day itself in the same time zone, so it is handled as `YYYY-MM-DD`.

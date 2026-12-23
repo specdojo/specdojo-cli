@@ -290,7 +290,7 @@ flowchart
 <!-- prettier-ignore -->
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
-| [外部システムI/F一覧](../rulebooks/ifx-index-rulebook.md) | External System Interface | `ifx-index.yaml` | 外部システムとの連携を一覧(YAML)で定義する | 連携名、連携元、連携先（外部システム）、伝送方式、フォーマット、タイミング | [ru](../rulebooks/ifx-index-rulebook.md) [sa](../samples/ifx-index-sample.yaml) [te](../templates/ifx-index-template.yaml) [re](../recipes/ifx-index-recipe.md) |
+| [外部システムI/F一覧](../rulebooks/ifx-index-rulebook.md) | External System Interface List | `ifx-index.yaml` | 外部システムとの連携を一覧(YAML)で定義する | 連携名、連携元、連携先（外部システム）、伝送方式、フォーマット、タイミング | [ru](../rulebooks/ifx-index-rulebook.md) [sa](../samples/ifx-index-sample.yaml) [te](../templates/ifx-index-template.yaml) [re](../recipes/ifx-index-recipe.md) |
 | [外部API仕様](../rulebooks/ifx-api-rulebook.md) | External API Specification | `ifx-api-<term>.yaml` | 外部システムとのAPI連携をOpenAPI形式(YAML)で定義する | エンドポイント、HTTPメソッド、リクエスト／レスポンス、ステータスコード | [ru](../rulebooks/ifx-api-rulebook.md) [sa](../samples/ifx-api-sample.yaml) |
 | [外部ファイル連携仕様](../rulebooks/ifx-file-rulebook.md) | External File Exchange Specification | `ifx-file-<term>.yaml` | 外部システムとのファイル連携をYAMLで定義する | ファイル形式、伝送方法、スケジュール、ファイル項目一覧 | [ru](../rulebooks/ifx-file-rulebook.md) [sa](../samples/ifx-file-sample.yaml) |
 | [外部メッセージ仕様](../rulebooks/ifx-msg-rulebook.md) | External Message Specification | `ifx-msg-<term>.yaml` | 他システムとのイベント／キューのメッセージ連携をAsyncAPI + CloudEvents(YAML)で定義する | チャネル名、メッセージ構造、エンドポイント、プロトコル | [ru](../rulebooks/ifx-msg-rulebook.md) [sa](../samples/ifx-msg-sample.yaml) |
@@ -357,14 +357,14 @@ DSS の成果物は `docs/ja/product/040-system-design/` へ置きます。画�
 | ドキュメント | 英語名称 | 推奨ファイル名 | 目的 | 主な内容 | 型 |
 | --- | --- | --- | --- | --- | --- |
 | [非機能要件](../rulebooks/nfr-index-rulebook.md) | Non-Functional Requirements | `nfr-index` | 非機能要件を8カテゴリに分冊管理し、測定可能・検証可能な形で一元化する | 信頼性、可用性、保守性、完全性、機密性・安全性、性能、運用、操作性（各カテゴリの目的・代表指標・検証導線） | [ru](../rulebooks/nfr-index-rulebook.md) [sa](../samples/nfr-index-sample.md) |
-| [非機能要件 / 信頼性](../rulebooks/nfr-reliability-rulebook.md) | Non-functional Requirements / Reliability | `nfr-reliability` | 障害抑止と誤動作防止を定義する | 故障率、平均故障間隔(MTBF)、エラー率、データ検証ルール | [ru](../rulebooks/nfr-reliability-rulebook.md) [sa](../samples/nfr-reliability-sample.md) |
-| [非機能要件 / 可用性](../rulebooks/nfr-availability-rulebook.md) | Non-functional Requirements / Availability | `nfr-availability` | システム稼働の継続性を定義する | 稼働率、RTO/RPO、フェイルオーバー、冗長化、バックアップ | [ru](../rulebooks/nfr-availability-rulebook.md) [sa](../samples/nfr-availability-sample.md) |
-| [非機能要件 / 保守性](../rulebooks/nfr-maintainability-rulebook.md) | Non-functional Requirements / Maintainability | `nfr-maintainability` | 変更容易性と復旧容易性を定義する | 平均修復時間(MTTR)、変更リードタイム、ログ粒度 | [ru](../rulebooks/nfr-maintainability-rulebook.md) [sa](../samples/nfr-maintainability-sample.md) |
-| [非機能要件 / 完全性](../rulebooks/nfr-integrity-rulebook.md) | Non-functional Requirements / Integrity | `nfr-integrity` | データ正確性と改ざん防止を定義する | 整合性検証、監査証跡、トランザクション境界 | [ru](../rulebooks/nfr-integrity-rulebook.md) [sa](../samples/nfr-integrity-sample.md) |
-| [非機能要件 / 機密性・安全性](../rulebooks/nfr-security-safety-rulebook.md) | Non-functional Requirements / Security and Safety | `nfr-security-safety` | 不正利用防止とセキュリティを定義する | 認証・認可、脆弱性対応SLA、暗号化、アクセス制御 | [ru](../rulebooks/nfr-security-safety-rulebook.md) [sa](../samples/nfr-security-safety-sample.md) |
-| [非機能要件 / 性能](../rulebooks/nfr-performance-rulebook.md) | Non-functional Requirements / Performance | `nfr-performance` | 応答性と処理能力を定義する | P95/P99レイテンシ、RPS（スループット）、リソース効率 | [ru](../rulebooks/nfr-performance-rulebook.md) [sa](../samples/nfr-performance-sample.md) |
-| [非機能要件 / 運用](../rulebooks/nfr-operations-rulebook.md) | Non-functional Requirements / Operations | `nfr-operations` | 監視・手順・継続運用を定義する | アラート検知率、復旧達成率、運用手順充実度 | [ru](../rulebooks/nfr-operations-rulebook.md) [sa](../samples/nfr-operations-sample.md) |
-| [非機能要件 / 操作性](../rulebooks/nfr-usability-rulebook.md) | Non-functional Requirements / Usability | `nfr-usability` | 使いやすさと誤操作防止を定義する | タスク完了率、誤操作率、エラーメッセージ明確性 | [ru](../rulebooks/nfr-usability-rulebook.md) [sa](../samples/nfr-usability-sample.md) |
+| [非機能要件 / 信頼性](../rulebooks/nfr-reliability-rulebook.md) | Non-Functional Requirements / Reliability | `nfr-reliability` | 障害抑止と誤動作防止を定義する | 故障率、平均故障間隔(MTBF)、エラー率、データ検証ルール | [ru](../rulebooks/nfr-reliability-rulebook.md) [sa](../samples/nfr-reliability-sample.md) |
+| [非機能要件 / 可用性](../rulebooks/nfr-availability-rulebook.md) | Non-Functional Requirements / Availability | `nfr-availability` | システム稼働の継続性を定義する | 稼働率、RTO/RPO、フェイルオーバー、冗長化、バックアップ | [ru](../rulebooks/nfr-availability-rulebook.md) [sa](../samples/nfr-availability-sample.md) |
+| [非機能要件 / 保守性](../rulebooks/nfr-maintainability-rulebook.md) | Non-Functional Requirements / Maintainability | `nfr-maintainability` | 変更容易性と復旧容易性を定義する | 平均修復時間(MTTR)、変更リードタイム、ログ粒度 | [ru](../rulebooks/nfr-maintainability-rulebook.md) [sa](../samples/nfr-maintainability-sample.md) |
+| [非機能要件 / 完全性](../rulebooks/nfr-integrity-rulebook.md) | Non-Functional Requirements / Integrity | `nfr-integrity` | データ正確性と改ざん防止を定義する | 整合性検証、監査証跡、トランザクション境界 | [ru](../rulebooks/nfr-integrity-rulebook.md) [sa](../samples/nfr-integrity-sample.md) |
+| [非機能要件 / 機密性・安全性](../rulebooks/nfr-security-safety-rulebook.md) | Non-Functional Requirements / Security and Safety | `nfr-security-safety` | 不正利用防止とセキュリティを定義する | 認証・認可、脆弱性対応SLA、暗号化、アクセス制御 | [ru](../rulebooks/nfr-security-safety-rulebook.md) [sa](../samples/nfr-security-safety-sample.md) |
+| [非機能要件 / 性能](../rulebooks/nfr-performance-rulebook.md) | Non-Functional Requirements / Performance | `nfr-performance` | 応答性と処理能力を定義する | P95/P99レイテンシ、RPS（スループット）、リソース効率 | [ru](../rulebooks/nfr-performance-rulebook.md) [sa](../samples/nfr-performance-sample.md) |
+| [非機能要件 / 運用](../rulebooks/nfr-operations-rulebook.md) | Non-Functional Requirements / Operations | `nfr-operations` | 監視・手順・継続運用を定義する | アラート検知率、復旧達成率、運用手順充実度 | [ru](../rulebooks/nfr-operations-rulebook.md) [sa](../samples/nfr-operations-sample.md) |
+| [非機能要件 / 操作性](../rulebooks/nfr-usability-rulebook.md) | Non-Functional Requirements / Usability | `nfr-usability` | 使いやすさと誤操作防止を定義する | タスク完了率、誤操作率、エラーメッセージ明確性 | [ru](../rulebooks/nfr-usability-rulebook.md) [sa](../samples/nfr-usability-sample.md) |
 
 ### 2.8. システム受入条件
 

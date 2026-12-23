@@ -21,7 +21,7 @@ groups:
   - deliverables:
       # 2 deliverables are added to the default for the size small (overview, scope, and success criteria and acceptance criteria).
       # _ASSUMPTION_: To organize, before planning, the constraint of the initial release before the summer vacation and the issue of migrating records from the notebook,
-      # “Assumptions, Constraints, and Dependencies” and “Issues and Policy” were additionally adopted. The other default deliverables of medium are not adopted.
+      # “Assumptions, Constraints, and Dependencies” and “Project Issues and Approach” were additionally adopted. The other default deliverables of medium are not adopted.
       - local_id: prj-overview
         name: Project Overview
         kind: work
@@ -51,7 +51,7 @@ groups:
             roles: [PM]
             viewpoint: vp-pm-plan-feasibility
       - local_id: prj-scope
-        name: Scope Definition
+        name: Project Scope
         kind: work
         depends_on:
           - prj-overview
@@ -111,7 +111,7 @@ groups:
             roles: [PM]
             viewpoint: vp-pm-dependency-risk
       - local_id: prj-issues-and-approach
-        name: Issues and Policy
+        name: Project Issues and Approach
         kind: work
         depends_on:
           - prj-scope

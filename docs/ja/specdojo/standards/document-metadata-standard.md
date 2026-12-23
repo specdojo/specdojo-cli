@@ -42,7 +42,7 @@ Markdown の Frontmatter と YAML・JSON の構造化メタデータに関する
 | 値             | 意味                                                                         |
 | -------------- | ---------------------------------------------------------------------------- |
 | `project`      | プロジェクトの計画・体制・登録簿・進捗・管理ビュー（prj・pm・dct・tml など） |
-| `requirement`  | システム機能、業務イベントの要求、非機能要件、業務・システムの受入基準       |
+| `requirement`  | システム機能、業務イベントの要求、非機能要件、業務・システムの受入条件       |
 | `glossary`     | 用語と定義を管理する用語集                                                   |
 | `flow`         | 業務フロー・プロセス・概念データフロー                                       |
 | `rule`         | 業務の判断条件・規則                                                         |
@@ -147,9 +147,9 @@ specdojo:
 - 本文の斜体は、共通の目印 `_TODO_` / `_UNDECIDED_` / `_ASSUMPTION_` / `_CONTEXT_` に限って使用する。
 - `_CONTEXT_` は、成果物を下書きするために人が記入する前提や調査・選定の指示を示す。適用する場所の段落の先頭に `_CONTEXT_:` と書く。文書全体にかかる指示は先頭の章に置き、文脈専用の章は増やさない。
 - 一つの指示は一つの段落にまとめる。記法の説明や元の指示の引用では、インラインコードまたはコードブロックを使い、未反映の指示と区別する。
-- `draft` は指示を本文へ反映した後、その段落から目印と元の指示を消し、元の指示と反映箇所を result に記録する。反映できない指示は残し、理由と次の行動を記録する。executor / reporter pipeline では元の指示と反映箇所を executor の報告の `handoff` に記載し、reporter と runner が result へ転記する。
-- `fully-guided` は残った指示を反映・削除せず、未反映の指示と必要な下書きを論点として result に記録し、`draft` へ申し送る。
-- `finalize` / `bootstrap-finalize` は、確定対象に未反映の指示が残っていれば承認せず差し戻す。
+- approach が `draft` のタスクは、指示を本文へ反映した後、その段落から目印と元の指示を消し、元の指示と反映箇所を result に記録する。反映できない指示は残し、理由と次の行動を記録する。executor / reporter pipeline では元の指示と反映箇所を executor の報告の `handoff` に記載し、reporter と runner が result へ転記する。
+- approach が `fully-guided` のタスクは、残った指示を反映・削除せず、未反映の指示と必要な下書きを論点として result に記録し、`draft` へ申し送る。
+- approach が `finalize` / `bootstrap-finalize` のタスクは、確定対象に未反映の指示が残っていれば承認せず差し戻す。
 - `lint:fm` の `remark-md-content` は、コード例を除き段落先頭の `_CONTEXT_:` を検出する。Frontmatter の `specdojo.status` が `ready` なら error、それ以外（状態の指定なしを含む）は情報とする。
 
 ```markdown

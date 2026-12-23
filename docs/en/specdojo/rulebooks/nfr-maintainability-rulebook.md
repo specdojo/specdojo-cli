@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: d2c875074e2e6be186dbbab21d5fe9191e884e0c9530fa2bdffd987c80fd5852
-    date: "2026-12-23"
+    source_hash: 24944d5ec3b1daf63d9d2d5190b84464345b7fb28012eff007ee1a0c51040a0c
+    date: "2026-12-24"
 ---
 
 # Non-Functional Requirements / Maintainability Rulebook
@@ -125,5 +125,5 @@ For the completed example as a whole, see the sample declared in `sample` in the
 | Writing a criterion without an aggregation method or aggregation period                 | Because pass or fail varies with who judges                                   |
 | Making a temporary operation that depends on the team structure a permanent requirement | Because it is not reproducible                                                |
 | Not writing how the measurement data is obtained                                        | Because it cannot be evaluated continuously                                   |
-| Defining allowable downtime or RTO/RPO in this document                                 | Because it becomes duplicate maintenance with `nfr-availability`              |
+| Defining allowable stops or RTO/RPO in this document                                    | Because it becomes duplicate maintenance with `nfr-availability`              |
 | Writing who judges as a job title or an agent                                           | Because the responsibility for the assessment is not determined unambiguously |

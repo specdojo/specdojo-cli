@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: a3a58f6f2e78e042351011783407b5a1d545da617d9a4f7134d49c166a57730a
-    date: "2026-12-23"
+    source_hash: cbe090591d58c5eb1bb79d16f6f7173a875c14e4564995ebcc77b4c4e2323ade
+    date: "2026-12-24"
 ---
 
 # Non-Functional Requirements / Operations Rulebook
@@ -22,7 +22,7 @@ This rulebook defines the rules for creating `nfr-operations`, which defines ope
 - Define operations as requirements for which pass or fail can be judged, covering the ability to monitor, notification, the conditions for manual intervention, and the ability to recover.
 - Write in this document only the operational results to be met (achievement criteria). Place the means of achieving them (the selection and settings of monitoring products and notification tools) in `opd-*`, and the execution procedures in `opr-*`.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
-- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. The sample is not aligned with the 5 sections in “Content requirements”, so aligning the sample, and deciding whether the same structure can be made a template shared by the NFR separate volumes, are prerequisites for making this document `ready`.
+- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. The sample is aligned with the 5 sections in “Content requirements”. Deciding whether the same structure can be made a template shared by the NFR separate volumes is a prerequisite for making this document `ready`.
 
 ## 2. Position in the documentation
 

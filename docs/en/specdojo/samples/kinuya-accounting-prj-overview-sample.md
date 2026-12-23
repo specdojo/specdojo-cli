@@ -6,8 +6,8 @@ specdojo:
   rulebook: specdojo:prj-overview-rulebook
   translated_from:
     locale: ja
-    source_hash: 985025733ba31d7937e73d839e22fff374f7f6d897fba79df607697f8afdc46f
-    date: "2026-12-23"
+    source_hash: 89360facde488925dcd7392d53d2cb1728e7015ab814d26600ada41205587cc8
+    date: "2026-12-24"
 ---
 
 # Project Overview: Kinuya Accounting Bridge
@@ -16,7 +16,7 @@ The Kinuya accounting bridge passes the results of the daily closing in sales ma
 
 ## 1. Background
 
-Kinuya Candy Shop is a sole proprietorship run by the shop representative alone, with family members helping to mind the shop. Annual sales are about 6 million yen, and the shop files a white tax return as a tax-exempt business. Sales are in cash only, and sales on credit (deferred payment) are managed in sales management. Goods are purchased from wholesalers with cash payment and month-end payment.
+Kinuya Candy Shop is a sole proprietorship run by the shop representative alone, with family members helping to mind the shop. Annual sales are about 6 million yen, and the shop files a white tax return as a tax-exempt business. Payment in the shop is received in cash only, and sales on credit (deferred payment) are managed in sales management. Goods are purchased from wholesalers with cash payment and month-end payment.
 
 At present, the shop representative hands the handwritten cash book, sales book, expense book, and receipts to the tax accountant at the end of each month, and the tax accountant does the bookkeeping and files the tax return. Sales management finalizes the sales, sales on credit, and purchase amount in the daily closing, but the shop representative copies the results into the handwritten books.
 

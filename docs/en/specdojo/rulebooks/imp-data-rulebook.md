@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 1fc43e22e9de2d9734a2594ed32a4e10f4e93b6ba5307317e6786b9b3790ce4d
-    date: "2026-12-23"
+    source_hash: a5dbb3128e8b69a22f5c328f011aaab3db39b862a44c44c225c6ff6eda88fb35
+    date: "2026-12-24"
 ---
 
 # Impact Analysis (Data) Rulebook
@@ -104,7 +104,7 @@ This section shows the decision criteria for each section, with good and bad exa
 - Evaluate from the 4 viewpoints of consistency, availability, migration difficulty, and impact on users, and make the highest assessment among the viewpoints the degree of impact. Total the counts with the same rule.
 - Show the boundary values of the case, such as the allowed downtime, before the table, and then apply the following scale.
   - High: Any of the following exists: missing data or an inconsistency that cannot be resolved even by correction or that misleads business decisions, a stop longer than the allowed time, a migration that cannot be recovered from, or a business stop with no alternative.
-  - Medium: High does not apply, and an inconsistency that can be resolved by correction, a migration procedure, or a change in how users operate is involved.
+  - Medium: High does not apply, and either there is an inconsistency that can be resolved by correction, or a migration procedure or a change in how users operate is needed.
   - Low: Neither high nor medium applies, and the current data and operation can be continued.
 
 | Viewpoint      | Good example                                                   | Bad example                                             |

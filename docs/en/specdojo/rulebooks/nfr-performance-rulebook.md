@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 186399c0086cd82d48c53a9fde548e3bae4ae0421d24a29a626f6a8d65c260dd
-    date: "2026-12-23"
+    source_hash: c7299c2eb1c48dcf3372ebff52ae89e08590f618e52da35e20e3488cfacc6646
+    date: "2026-12-24"
 ---
 
 # Non-Functional Requirements / Performance Rulebook
@@ -23,7 +23,7 @@ This rulebook defines the rules for creating `nfr-performance`, which defines pe
 - State the load conditions (concurrent connections, RPS, amount of data, and hours) and their basis explicitly, so that the measurement can be reproduced.
 - Evaluate with percentiles such as P95/P99 in preference to averages.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
-- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. The sample is not aligned with the sections in “Content requirements”, so aligning the sample is a prerequisite for making this document `ready`.
+- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. The sample is aligned with the sections in “Content requirements”. Deciding whether they are needed is a prerequisite for making this document `ready`.
 
 ## 2. Position in the documentation
 

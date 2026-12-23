@@ -18,7 +18,7 @@ Deliverables Catalog (Domain) Documentation Rulebook
 
 - カタログはメタ情報（ID・種別・依存・配置先・概要・完了条件）の管理に専念し、個別成果物の本文は各成果物ファイルを正とする。
 - 漏れ・重複・所在不明を防ぐため、プロジェクトで発生するすべての成果物をいずれかのドメインカタログに記載する。
-- 共通事項は `dct-index` の「共通ルール」を SSOT とし、本ルールと成果物で再定義しない。
+- カタログ全体に共通する事項（規模の決め方、グループ分類など）は [[specdojo:dct-index-rulebook|成果物カタログ（インデックス）作成ルール]] を SSOT とし、本ルールと成果物で再定義しない。
 - 型の構成: テンプレートはドメインごとの `dct-<domain>-template.yaml`（物理分割時は `dct-<domain>-<part>-template.yaml`）で、`catalog scaffold` が `domain` から選ぶ。frontmatter の `template` は 1 つの ID しか持てないため、本書では省略する。この省略は未整備ではなく、ドメイン別テンプレートを使う例外を表す。
 - 共通の運用: 役割の割り当ては適用先のメンバー定義に、`status` の昇格と承認、改訂と廃止、未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従い、本書と成果物で言い直さない。文書の整形・lint はリポジトリの検証で扱う。
 

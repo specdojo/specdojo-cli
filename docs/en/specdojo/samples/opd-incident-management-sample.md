@@ -8,8 +8,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 046f18d488e86a6b47bbd88c8d1ccde591d057ade701294506f98aa174a07db2
-    date: "2026-12-23"
+    source_hash: d13e9dda624ae76636bff29ea3b93b8000dfa151c9bcd22267e5c09c6f794429
+    date: "2026-12-24"
 ---
 
 # Kinuya Candy Shop Sales Management System: Operations Policy and Design (Incident Response)
@@ -49,13 +49,13 @@ The shop representative (`PO`) decides the following unresolved matters. Until t
 
 The following table elaborates the switching policy of `opd-index` (business does not stop, and new sales on credit are not accepted while outstanding credit balances cannot be checked) into what is stopped or switched at each priority and who decides.
 
-| Priority | What to stop or switch                                                                                                                                     | What not to stop                                                  | Decision maker     | Timing of the decision                                                                                                              |
-| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| P1       | Switch the recording of sales to paper shop copies                                                                                                         | Business, cash sales                                              | `PO`               | When `OPS` (Operations / Release Manager) cannot confirm the resumption even after the switching deadline of `opd-index` has passed |
-| P1       | Do not accept new sales on credit. For repayments of sales on credit, write the amount received on a paper shop copy, and do not reflect it in the balance | Cash sales                                                        | Shopkeeper on duty | When it is noticed that outstanding credit balances cannot be checked                                                               |
-| P2       | Put the entry of inventory adjustments on hold, and note received quantities in the message book                                                           | Recording sales and sales on credit                               | `OPS`              | When the report of the incident is received                                                                                         |
-| P2       | Carry the daily closing over to before opening the next morning                                                                                            | Recording sales and sales on credit, and the after-closing backup | `PO`               | When it becomes clear after the shop closes that the closing totals do not appear                                                   |
-| P3       | None                                                                                                                                                       | All operations                                                    | `OPS`              | On receiving the report of the incident, check that work can continue with the workaround                                           |
+| Priority | What to stop or switch                                                                                                                                     | What not to stop                                            | Decision maker     | Timing of the decision                                                                                                              |
+| -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| P1       | Switch the recording of sales to paper shop copies                                                                                                         | Business, cash sales                                        | `PO`               | When `OPS` (Operations / Release Manager) cannot confirm the resumption even after the switching deadline of `opd-index` has passed |
+| P1       | Do not accept new sales on credit. For repayments of sales on credit, write the amount received on a paper shop copy, and do not reflect it in the balance | Cash sales                                                  | Shopkeeper on duty | When it is noticed that outstanding credit balances cannot be checked                                                               |
+| P2       | Put the entry of inventory adjustments on hold, and note received quantities in the message book                                                           | Recording sales and sales on credit                         | `OPS`              | When the report of the incident is received                                                                                         |
+| P2       | Carry the daily closing over to before opening the next morning                                                                                            | Recording sales and sales on credit, and the nightly backup | `PO`               | When it becomes clear after the shop closes that the closing totals do not appear                                                   |
+| P3       | None                                                                                                                                                       | All operations                                              | `OPS`              | On receiving the report of the incident, check that work can continue with the workaround                                           |
 
 In a P1 incident, if the `PO` cannot be reached, the shopkeeper on duty switches to paper shop copies and waits for the `PO` to get in touch (addition).
 

@@ -6,8 +6,8 @@ specdojo:
   rulebook: specdojo:cop-rulebook
   translated_from:
     locale: ja
-    source_hash: 50905567b564682cad7b2cbe9cadc32113e90b3a47432c49105838e03650176e
-    date: "2026-12-23"
+    source_hash: e0e241f31034f9720d77d71c0aa66ef4f0a6ffb7d5716df3dbbaadce32b6a3b5
+    date: "2026-12-24"
 ---
 
 # Cutover Plan: Import and Opening on the Switchover Day (Kinuya Candy Shop Sales Management System)
@@ -138,6 +138,6 @@ The following table shows the content and timing of the announcements to visitor
 
 - `cop-index`: Entry point of the cutover plan (the common decision framework, and the navigation links to the plans by target, including this document)
 - `mip-index`: Migration plan (success conditions, minimum conditions for GO/NO-GO, premises of the temporary closure)
-- `mtp-index`: Migration rehearsal plan (measurement of the working time and pass or fail of the comparison)
+- `mtp-index`: Migration test plan (migration rehearsal plan: measurement of the working time and pass or fail of the comparison)
 - `dmd-index`, `dmd-credit-data`: Data migration design (procedure of the import, `run_id`, method of the comparison and time required)
 - `otp-index`: Operations transition plan (operation of parallel recording after opening and the contact for inquiries)

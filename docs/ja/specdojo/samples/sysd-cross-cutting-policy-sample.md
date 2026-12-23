@@ -103,7 +103,7 @@ _ASSUMPTION_: 本書は、タブレット1台で店番担当が操作する学�
 - **Scope（適用範囲）**: CLI ログ、販売実績、照合記録。将来のつけ台帳は含めない。
 - **Enforcement（検証）**: K3 で認証値を模した値の非記録、実行主体・時刻・取引・処理結果の追跡、保存不能時の警告を確認する。店番担当が未解消取引を検知して店主代表へ渡せることを実演する。保持期間・閲覧範囲・定期確認間隔は、Q-K2 の解消後に受け入れる。
 - **Exception（例外）**: 調査目的でも無加工の秘密情報を保存しない。
-- **References（参照）**: 架空正本 `kinuya-audit-event-schema`、`kinuya-opd-monitoring`。
+- **References（参照）**: 架空正本 `kinuya-audit-record-schema`、`kinuya-opd-monitoring`。
 
 ### 3.6. scp-TRC-001: 取引と外部処理の相関
 
@@ -112,7 +112,7 @@ _ASSUMPTION_: 本書は、タブレット1台で店番担当が操作する学�
 - **Scope（適用範囲）**: 会計・保存・印字・再印刷の照合記録。
 - **Enforcement（検証）**: K3 で異なる二取引と同一取引の印字再試行を追い、売上受付を再実行せず対象の控えだけへ到達できることを確認する。
 - **Exception（例外）**: 印刷側の実紙面は記録だけで断定せず、店番担当が確認する。
-- **References（参照）**: 架空正本 `kinuya-audit-event-schema`、[[specdojo:clis-sample|販売管理 CLI 仕様]] の「操作の流れ」の結果の引継ぎ。
+- **References（参照）**: 架空正本 `kinuya-audit-record-schema`、[[specdojo:clis-sample|販売管理 CLI 仕様]] の「操作の流れ」の結果の引継ぎ。
 
 ### 3.7. scp-SEC-001: 認証情報の秘匿
 

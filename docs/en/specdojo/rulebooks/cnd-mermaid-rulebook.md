@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 23b03afb0ed94a5b51bb75112220b52cfaad05e41850869795202bbc6998244b
-    date: "2026-12-23"
+    source_hash: b3479778020a7eddc948235d91ed1cdf4072384e682b4aab6a138048f62f91b4
+    date: "2026-12-24"
 ---
 
 # C4 Container Diagram (CND) Rulebook Using Mermaid

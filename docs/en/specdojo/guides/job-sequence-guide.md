@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: ad404ed2a5ec32b5704adc911ea91cce7b9435afdfde2e2a8bcc195f0f87d74c
-    date: "2026-12-23"
+    source_hash: 5b641248d71784b31d493b9f63116ff577812ed7b83f77c5eaf25bf516994a3c
+    date: "2026-12-24"
 ---
 
 # Examples of Sequential Jobs

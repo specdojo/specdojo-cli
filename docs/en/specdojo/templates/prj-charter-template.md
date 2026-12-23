@@ -15,8 +15,8 @@ specdojo:
       supersedes: []
   translated_from:
     locale: ja
-    source_hash: 2b009f35da384961d74acc421d3ac54e615f033584cf99c23d14d82676f91f08
-    date: "2026-12-23"
+    source_hash: 0bfe77529307897b0fce358d000fe322b8c296c2856084b71d223160591d239c
+    date: "2026-12-24"
 ---
 
 # Project Charter: _PROJECT_NAME_
@@ -25,15 +25,16 @@ _TODO_: Describe in two or three sentences that this is a record of the authoriz
 
 ## 1. What is authorized
 
-| Item                        | Content                           |
-| --------------------------- | --------------------------------- |
-| Project name                | _PROJECT_NAME_                    |
-| Project ID                  | `_PROJECT_ID_`                    |
-| What is authorized          | _AUTHORIZED_SCOPE_                |
-| What is not authorized      | _NOT_AUTHORIZED_SCOPE_            |
-| Direct basis                | _BASIS_DOCUMENTS_                 |
-| Accountability for approval | _APPROVER_ROLE_                   |
-| Authorization condition     | _AUTHORIZATION_CONDITION_OR_NONE_ |
+| Item                        | Content                |
+| --------------------------- | ---------------------- |
+| Project name                | _PROJECT_NAME_         |
+| Project ID                  | `_PROJECT_ID_`         |
+| What is authorized          | _AUTHORIZED_SCOPE_     |
+| What is not authorized      | _NOT_AUTHORIZED_SCOPE_ |
+| Direct basis                | _BASIS_DOCUMENTS_      |
+| Accountability for approval | _APPROVER_ROLE_        |
+
+<!-- Only when the approval has a condition, add the row “Authorization condition” at the end of the table and write the condition. When it has no condition, do not place the row. -->
 
 ## 2. Project purpose
 

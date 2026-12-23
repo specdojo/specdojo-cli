@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 8569b7be8eef40edf199e5241389e83684fca1f4c589367cb9b08c3f210f1c01
-    date: "2026-12-23"
+    source_hash: 862f8ee975619d67b1e120ad8b6cb99287c7517f5b54399b5ad1755d7bfa85a3
+    date: "2026-12-24"
 ---
 
 # Conceptual Data Flow Diagram (Overview) Rulebook Using Mermaid
@@ -83,7 +83,6 @@ Take the order in the following table as the basis for the code. For the CDFD ov
 - In display labels, write the necessary area IDs together with the business term.
 - Basically use the same name for the node ID and the display label, and separate them only when the display has to include spaces, symbols, or notes.
 - Make an event a short sentence by which the occurrence can be judged, such as “... was done”, “... has come”, or “... requested ...”.
-
 - Represent a process as a rounded rectangle, an external party as a rectangle, an event as a hexagon, and a data store as a cylinder. When placing the storage location of physical items in a diagram, use a stadium shape as physical storage, and do not use it as a substitute for a process, external party, or data store.
 - In the CDFD overview, represent one process group as one representative node, and write in the display label the group name and the range of area IDs that it contains (follow “File naming and IDs” of the including rulebook for how to write it). Do not add the areas or processing in the group as separate nodes.
 - Follow “How to draw each type of diagram” for containers.

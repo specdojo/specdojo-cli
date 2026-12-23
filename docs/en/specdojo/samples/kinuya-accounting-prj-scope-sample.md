@@ -8,8 +8,8 @@ specdojo:
     - specdojo:kinuya-accounting-prj-overview-sample
   translated_from:
     locale: ja
-    source_hash: 91e31fc07f563f0f670be7a94deb464244ce9c25ab4d58187e49d016c8012ca4
-    date: "2026-12-23"
+    source_hash: 4bbaf7522ec4b038166d9d30fdbdcfb756a26e45e248ad9748335bdef10c4e51
+    date: "2026-12-24"
 ---
 
 # Project Scope: Kinuya Accounting Bridge
@@ -65,7 +65,7 @@ Based on the [[specdojo:kinuya-accounting-prj-overview-sample|Project Overview]]
 
 | Item                    | Content                                                                                                                                                                                                                                                                                                 |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Where to start a change | The shop representative or the successor tax accountant proposes the change to the shop representative                                                                                                                                                                                                  |
+| Where to start a change | The shop representative starts it, or the successor tax accountant proposes it to the shop representative                                                                                                                                                                                               |
 | Impact assessment       | Look at the monthly work of the shop representative, how easily the tax accountant can check, the impact on journal entries already imported, and the impact on the start on January 1, 2027. Decide which of the success criteria and acceptance criteria, the CDFD, and the migration plan to correct |
 | Approver                | Shop representative                                                                                                                                                                                                                                                                                     |
 | Where to record         | Change record (assign an ID to each change, and keep the reason for adopting or rejecting it, the content before and after the change, and the corrected documents). The addition of the monthly check report at the request of the successor tax accountant was recorded as CH-01                      |

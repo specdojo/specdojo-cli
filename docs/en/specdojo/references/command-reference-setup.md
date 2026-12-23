@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 14be734a802b769d8fbb423da814893cdbfbc88989479173c61d9e47becbdee6
+    source_hash: 0b36ba66785f0bb7db81bef579b0918784695bc420121073c1272d4141e6e645
     date: "2026-12-24"
 ---
 
@@ -319,7 +319,7 @@ This processing does not query npm; it compares the originals of the installed v
 - The record of the copies before an upgrade is handled by the update tool, and the final `update --files-only` records the copies that have the same content as the new version. When comparing with `--files-only` alone, a difference without a record is treated as a copy of unknown origin (`unknown`).
 - Even when a file is rewritten with the same content, the version in the record stays the version that first distributed it.
 
-#### Differences kept on purpose
+#### 2.2.1. Differences kept on purpose
 
 In the dialogue of `npx specdojo update --files-only`, select `k` and enter the reason (e.g. “Use the shared agent definition”). For a file that does not exist, you can also record “do not add” with the same choice. You do not need to edit the JSON by hand.
 
@@ -358,7 +358,7 @@ npx specdojo notice apply --project prj-0001 --commit
 - The filing is performed in one recording operation of `register add --batch`, which fills in the overview, the done criteria (`todo.done_criteria` and `verification`), and the table of work items (`steps`). The text that the CLI adds and the table columns are written in the language selected with `output_locale` in the settings ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). The body of the notices is not translated.
 - When loading the settings stops (for example, because `register_sync`, abolished in 0.19.0, remains), `notice list` and `doctor` still judge and show the notices with the settings before validation, then output the loading error (the cause and how to fix it), and end with exit code 1. `notice apply` cannot file when the settings cannot be read, so fix the settings first.
 
-- A notice with `before_update: true` is also evaluated by `update` before it installs the new version (“Checking migrations before installing” in this document).
+- A notice with `before_update: true` is also evaluated by `update` before it installs the new version (“the steps before installation” in “update” in this document).
 
 | Notice ID                    | Version         | Condition                                                                                                                                                                                                                                                                                                               | What to do                                                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -425,7 +425,7 @@ When `.devcontainer/` already exists, nothing is written; specify `--force` only
 
 The generated `devcontainer.json` mounts the parent directory of the adopting repository on `/workspaces/<parent name>`. Other files in the parent directory are also visible from the container, so do not place files that you do not want to expose to the container in the same parent directory. The parent name can contain only alphanumeric characters, `.`, `_`, and `-`; if it contains other characters, it is an error. In that case, specify a valid name with `--workspace-name <name>` (the same applies to `specdojo init --devcontainer`). See “Generating a Dev Container (optional)” in the [[specdojo:remote-host-development-guide|Always-On Host Operation Guide]] for the reason for the mount, the settings of `safe.directory` and `shutdownAction`, and the cautions when recreating after changing the parent name.
 
-Only when the `codex` provider is specified, `--security-opt=seccomp=unconfined` is added to `runArgs` of the generated `devcontainer.json`. This is because the default seccomp profile of Docker refuses the creation of the user namespace that bubblewrap, bundled with Codex, uses when creating the sandbox. This setting disables the syscall filter for the whole devcontainer and weakens the isolation of the container, but it does not grant additional Linux capabilities, and does not expose system paths such as `/proc` and `/sys` that Docker protects. `--security-opt=systempaths=unconfined` is not used, because it would open up what is protected even further.
+Only when the `codex` provider is specified, `--security-opt=seccomp=unconfined` is added to `runArgs` of the generated `devcontainer.json`. This is because the default seccomp profile of Docker refuses the creation of the user namespace that bubblewrap, bundled with Codex, uses when creating the sandbox. This setting disables the syscall filter for the whole devcontainer and weakens the isolation of the container, but it does not grant additional Linux capabilities, and does not expose system paths such as `/proc` and `/sys` that Docker protects. `--security-opt=systempaths=unconfined` is not used, because it would widen the range that is left unprotected even further.
 
 In addition, the base image `mcr.microsoft.com/devcontainers/typescript-node:22` includes the system bubblewrap. Codex gives priority to `bwrap` in PATH over the bundled version, but with the system version, when mounting `/proc`, which Docker protects, fails, the workaround processing of Codex does not work and the sandbox cannot be started (it stops with `bwrap: Can't mount proc on /proc: Operation not permitted`, because the error text of the system version differs from `/newroot/proc`, which Codex expects). For this reason, the post-create processing of the `codex` provider removes the `bubblewrap` package only when it is installed, so that the bwrap bundled with Codex is used. If the removal fails, a warning is displayed and the remaining post-create processing continues.
 

@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 9d078aed3e732c81db3473c9bf51ba63630358c30b6cf5aa3f0c7e054d3b4dab
-    date: "2026-12-23"
+    source_hash: 7eac6946090ac5775fa1d011e5c5ec953941e2666dad9243ae749b328a11d127
+    date: "2026-12-24"
 ---
 
 # CLI Command Reference (exec)
@@ -327,7 +327,7 @@ Records the Git revision of the repository to examine as a checkpoint.
 
 #### 1.5.3. Detailed behavior
 
-`job checkpoint seed <job-id>` records in `<execution-path>/jobs/seeds/` a checkpoint in which the keys of the inputs that read a Git revision from the checkpoint (`from_checkpoint` and `git_revision: true`) are set to `--revision` (`HEAD` by default) of the repository to examine. When `--carry-from <path>` is added, it takes the content of `--path` (when omitted, the part of `task.paths` in the declared repository) from the revision of the current checkpoint in that repository (or from `--carry-revision`), and creates in the repository to examine a commit without a parent that overlays that content on the tree of the base point. Because that commit becomes the checkpoint, the diff of the next Run combines the unprocessed changes from the old checkpoint up to the time of the move with the changes after that. The commit is referenced from `refs/specdojo/job-checkpoints/<job-id>/<key>`, and branches, the index, and the working tree are not changed. `--dry-run` shows the content without creating either the record or the commit.
+`job checkpoint seed <job-id>` records in `<execution_path>/jobs/seeds/` a checkpoint in which the keys of the inputs that read a Git revision from the checkpoint (`from_checkpoint` and `git_revision: true`) are set to `--revision` (`HEAD` by default) of the repository to examine. When `--carry-from <path>` is added, it takes the content of `--path` (when omitted, the part of `task.paths` in the declared repository) from the revision of the current checkpoint in that repository (or from `--carry-revision`), and creates in the repository to examine a commit without a parent that overlays that content on the tree of the base point. Because that commit becomes the checkpoint, the diff of the next Run combines the unprocessed changes from the old checkpoint up to the time of the move with the changes after that. The commit is referenced from `refs/specdojo/job-checkpoints/<job-id>/<key>`, and branches, the index, and the working tree are not changed. `--dry-run` shows the content without creating either the record or the commit.
 
 ### 1.6. exec run --job
 
@@ -415,11 +415,11 @@ specdojo routine run --project prj-0001 --due --dry-run
 
 `action` accepts a single object, or an array of one or more elements that are executed in order from the beginning. `action.kind` of a single object and `kind` of each array element accept `job` or `specdojo`. `job` leaves the content of the execution and the validation of inputs to the referenced Job Definition, and follows the execution lock through `exec run --job`. `specdojo` directly starts the specdojo subcommand written in `args` (e.g. `[dashboard, build]`) with `--project` added, and does not take the execution lock (it is only for reading and generating derived files without calling an agent; `exec` and `--project` cannot be written in `args`). The old kinds `register` / `exec-auto` / `exec-resume` / `exec-cycle` have been abolished. See the [routine Operation Guide](../guides/routine-operation-guide.md) for the location of definition files, the format of `interval` or `trigger.cron`, the failure policy for multiple actions, and the due judgment.
 
-When the execution of each routine completes, separately from the latest state in `routine-state.json` on the local machine, one line per execution is appended to `routine-runs.jsonl` in the same location, with `routine_id`, `scheduled_for`, the start and end times, the result, and the job run ID (empty for a `specdojo` action and for a Job that changed nothing). This history is the authoritative source for “routine execution status (yesterday and today)” in the dashboard. The location is under `$XDG_STATE_HOME/specdojo/` (`~/.local/state/specdojo/` when not set), and can be checked with `where routine`. The old files in `generated/` are copied at the first use, and the new state takes priority. A failure without a job run is saved in `<execution-path>/routines/failures/` as a local diagnosis and is not committed. Also when a successful Job changed nothing, the Run record is not committed, and idempotency and the checkpoint are kept with a `noop` record on the local machine.
+When the execution of each routine completes, separately from the latest state in `routine-state.json` on the local machine, one line per execution is appended to `routine-runs.jsonl` in the same location, with `routine_id`, `scheduled_for`, the start and end times, the result, and the job run ID (empty for a `specdojo` action and for a Job that changed nothing). This history is the authoritative source for “routine execution status (yesterday and today)” in the dashboard. The location is under `$XDG_STATE_HOME/specdojo/` (`~/.local/state/specdojo/` when not set), and can be checked with `where routine`. The old files in `generated/` are copied at the first use, and the new state takes priority. A failure without a job run is saved in `<execution_path>/routines/failures/` as a local diagnosis and is not committed. Also when a successful Job changed nothing, the Run record is not committed, and idempotency and the checkpoint are kept with a `noop` record on the local machine.
 
 In a project where `sync` is enabled, `policy.lease` in the routine definition (boolean, `true` by default) selects whether clones compete for each scheduled run. Specify `false` for routines that may be duplicated between clones, such as regenerating the dashboard and the watch. Such a routine does not commit or push the markers for obtaining and completing a lease, and executes even if the remote cannot be reached. The routine execution lock within the same clone is still used.
 
-- Location of the lease: `sync.branches.routine.branch` (`project/<project-id>/sync/routine` by default). The first execution with a lease creates it from the integration branch of the remote. The only commits newly sent here are the markers for obtaining and completing in `<execution-path>/routines/leases/<routine-id>/<scheduled run>.json`. It is not a target of `register branch-merge` or `branch-refresh`.
+- Location of the lease: `sync.branches.routine.branch` (`project/<project-id>/sync/routine` by default). The first execution with a lease creates it from the integration branch of the remote. The only commits newly sent here are the markers for obtaining and completing in `<execution_path>/routines/leases/<routine-id>/<scheduled run>.json`. It is not a target of `register branch-merge` or `branch-refresh`.
 - Competition: Only the clone that fetches the markers, commits a running marker, and succeeds in pushing it without force executes. A clone that conflicted reads again, and skips if the lease has already been obtained. A scheduled run is the scheduled time for cron, and the start of the interval slot (counted from Unix time 0) for interval. A manual `--id` also takes the most recent scheduled run.
 - Expiration: A running marker can be taken again after `policy.lease_ttl` (`6h` by default) has passed. A completion marker is not deleted by expiration, which prevents double execution of old scheduled runs too. A clone that lost its lease cannot overwrite the completion of another clone.
 - Communication failure: A scheduled run whose lease cannot be obtained leaves a `warning:` and, in the history on the local machine, `skip_reason: lease` and `retry_pending: true`, and is carried over to the next check with exit code 0. When the push of the completion fails, a warning is left, and the lease can be taken again after it expires. `--force` skips obtaining the lease, and leaves `forced: true` in the completion marker and the history (with `policy.lease: false`, no marker is created).
@@ -516,7 +516,7 @@ specdojo exec watch --project prj-0001 --event stalled,cleared --timeout 8h
 specdojo exec watch --project prj-0001 --event stalled,cleared --state waiting,done --target PJR-XXXX --timeout 2h
 ```
 
-#### 2.2.4. Exit codes and stability
+#### 2.2.4. Exit codes
 
 Matching lines are output to standard output, and the notices of starting to wait and reaching the limit are output to standard error. An abnormal condition such as an error in the arguments is exit code 1.
 
@@ -586,7 +586,7 @@ Validates the Schedule, events, the location of execution records, and the Git e
 
 In normal use and with `--records-only`, the path length of execution records and exec events is also checked, and a path that exceeds 160 characters from the repository root is reported as `[path-too-long]` with exit code 1. See the [[specdojo:plan-result-lifecycle-guide|plan/result Life Cycle Guide]] for the conditions for excluding past records and the calculation for locations on Windows.
 
-`--records-only` checks each `*.json` in `execution_path/exec/events/` against `docs/specdojo/schemas/v1/exec-event.schema.yaml`, and reports a violation as `[invalid-event]`, and a location or file name that does not match the `task_id` directory and `ts` as `[event-filename]`, with exit code 1. Old names directly under `exec/events/` (names that contain `ts`, `by`, `task_id`, and `type`) also pass. With `--commit <rev>`, the content of the events in the tree of `<rev>` is checked. See the [[specdojo:record-event-versioning-guide|Record Event Versioning and Migration Guide]] for the format, the rules for file names, and how old formats are read.
+`--records-only` checks each `*.json` in `<execution_path>/exec/events/` against `docs/specdojo/schemas/v1/exec-event.schema.yaml`, and reports a violation as `[invalid-event]`, and a location or file name that does not match the `task_id` directory and `ts` as `[event-filename]`, with exit code 1. Old names directly under `exec/events/` (names that contain `ts`, `by`, `task_id`, and `type`) also pass. With `--commit <rev>`, the content of the events in the tree of `<rev>` is checked. See the [[specdojo:record-event-versioning-guide|Record Event Versioning and Migration Guide]] for the format, the rules for file names, and how old formats are read.
 
 Old events of tasks that are not in the current `sch-*.yaml` are skipped when the state is built, and are combined into a one-line warning that shows the number of events, the number of tasks, and only a few example tasks. Output the list of individual events with `specdojo exec validate --list-historical-events`.
 
@@ -639,7 +639,7 @@ specdojo exec trial adopt --project prj-0001 --comparison <comparison-id> --tria
 
 See “Comparing agents with the same plan” in the [[specdojo:exec-operation-guide|exec Operation Guide]] for the compatibility check of `--base`, the items of the comparison record, the handling of parent validation, and the checks before adoption. The IDs that can be specified in `pipeline.parent_validations` and what they check are in “exec-defaults” in the [[specdojo:exec-config-guide|exec Configuration Guide]].
 
-The records are stored in `execution_path/exec/trials/<item ID>/<comparison-id>/`, and `<comparison-id>` has the form `<UTC>-<random number>`. Pass one of `<comparison-id>`, `<item ID>/<comparison-id>`, and an ID in the old format to `--comparison` of `status`, `rate`, `adopt`, and `discard`. Applying the comparisons to agent selection is not automated; a human checks multiple comparisons and updates `.specdojo/agent-members.yaml`.
+The records are stored in `<execution_path>/exec/trials/<item ID>/<comparison-id>/`, and `<comparison-id>` has the form `<UTC>-<random number>`. Pass one of `<comparison-id>`, `<item ID>/<comparison-id>`, and an ID in the old format to `--comparison` of `status`, `rate`, `adopt`, and `discard`. Applying the comparisons to agent selection is not automated; a human checks multiple comparisons and updates `.specdojo/agent-members.yaml`.
 
 ### 3.3. exec smoke
 
@@ -684,7 +684,7 @@ The execution order is: adding the target IDs and committing; reopening the tick
 
 The merge stage (`[smoke:merge]`) runs only in a project where `sync` is enabled. reopen is committed to the dedicated branch, while `exec run` reads the ticket on the current branch, so the dedicated branch is merged into the current branch by the same processing as `register branch-merge` before `exec run` starts. In a project where it is not enabled, this stage is skipped and is not shown in `--dry-run` either. When the merge cannot be done, it stops without starting `exec run`.
 
-#### 3.3.5. Exit codes and stability
+#### 3.3.5. Exit codes
 
 On success, it shows exit code 0 and the target IDs, the actual actor, and the start / review event IDs. The actor must match, in both events, the executor nickname that the alias resolves to. For the rate limit, it executes with `stop` specified. On failure, it outputs exit code 1, `[smoke:preflight|targets|reopen|merge|run|verify]`, and the reason, and does not execute the stages after that. Recording commits made up to that point remain. For a ticket for checking that became waiting / in-progress, examine the records of the run, resolve it with a normal `exec run --resume` or the like, and then run it again.
 
@@ -840,7 +840,7 @@ When `--out` is specified, the standard output is written to that file, and only
 
 Unlike `exec run`, `agent run` does not record a claim or result. Use `exec run` for an execution that involves state transitions, and limit `agent run` to uses that handle only a plan and a response.
 
-#### 5.2.5. Exit codes and stability
+#### 5.2.5. Exit codes
 
 The exit code is `0` for success, `1` for a failure of the agent, and `75` when a rate limit is detected. A rate limit must be distinguished from a normal failure. The caller can interrupt without recording the target as evaluated, and resume later. The detection conditions and cooldown are resolved for each provider from the same settings in `exec-defaults.yaml` as `exec run`.
 

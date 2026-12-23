@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 55dfdbceaaf870e7e07060d3fdb35dfd6666b33594d18ea1463240f58b49c63e
-    date: "2026-12-23"
+    source_hash: 1b426b62bc3fd6ba5c0d5bc683cdbcbf0b19cd27799a503ffbda05be4b857e23
+    date: "2026-12-24"
 ---
 
 # Conceptual Data Flow Diagram (by Process Group and by Use Case, Sequence Diagram) Rulebook Using Mermaid

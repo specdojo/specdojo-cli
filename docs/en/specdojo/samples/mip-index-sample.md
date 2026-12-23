@@ -8,8 +8,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: e124e8e186cf63f0677710c9e8d2c3e6306eec64279e52ca42ab7cbbca53f39e
-    date: "2026-12-23"
+    source_hash: 39d4d5340a2bf9bc8c039655bcf46e2ce8f59a1d6d176f015ac92b9ac9766225
+    date: "2026-12-24"
 ---
 
 # Migration Plan: Overview (Kinuya Candy Shop Sales Management System)
@@ -115,7 +115,7 @@ The details of the work procedure of the day are placed in `cop-index`.
 
 The following table shows how the event at each time corresponds to the completion condition, decision point, and handling on failure.
 
-| Time (relative)                       | Event                                          | Completion condition                                                                                                                                                  | Decision point | Handling on failure (rollback/postponement/alternative procedure)                                                                         |
+| Time (relative)                       | Event                                          | Completion condition                                                                                                                                                  | Decision point | Handling on failure                                                                                                                       |
 | ------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | Day T-1 (after the close of business) | Final stocktaking                              | The shop representative checked the results of counting the current inventory of all products                                                                         | GO1            | Postponement (switchover canceled): If the counting does not finish, put off the switchover day, and continue business with the notebooks |
 | Day T (morning, during the closure)   | Import and comparison of the copying sheets    | All comparisons of the counts, outstanding credit balances, and inventory quantities matched                                                                          | GO2            | Alternative procedure: Correct the discrepancies and import again (once at most in the morning). If they cannot be corrected, postpone    |
@@ -132,17 +132,17 @@ The following table shows how the event at each time corresponds to the completi
 
 For the intensive support after the switch of the authoritative source (hypercare), the period, team structure, contact point, and guideline for the service level agreement (SLA) are as follows.
 
-| Item                  | Policy                                                                                                                                                                                         |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Period                | 2 weeks from the switch of the authoritative source                                                                                                                                            |
-| Team structure        | The developer attends the daily closing after the close of business, and the shop operations advisor asks about difficulties in the handoff between shopkeepers                                |
-| Range of the response | Correction of errors in the records, explanation of unclear points of operation, and first isolation of the cause of problems with the device                                                  |
-| Contact point/SLA     | The shop representative receives difficulties that arise during shopkeeping, and the developer responds no later than after the close of business on the same day                              |
-| Old notebooks         | Kept on the in-shop ledger storage shelf after the switch of the authoritative source as well, for inquiries about outstanding credit balances. The retention period is defined in `dmd-index` |
+| Item                        | Policy                                                                                                                                                                                         |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Monitoring period           | 2 weeks from the switch of the authoritative source                                                                                                                                            |
+| Team structure              | The developer attends the daily closing after the close of business, and the shop operations advisor asks about difficulties in the handoff between shopkeepers                                |
+| Range of the response       | Correction of errors in the records, explanation of unclear points of operation, and first isolation of the cause of problems with the device                                                  |
+| Contact point/SLA guideline | The shop representative receives difficulties that arise during shopkeeping, and the developer responds no later than after the close of business on the same day                              |
+| Old notebooks               | Kept on the in-shop ledger storage shelf after the switch of the authoritative source as well, for inquiries about outstanding credit balances. The retention period is defined in `dmd-index` |
 
 Related documents:
 
 - `dmd-index`: Data migration design (copying sheets, import, and method of the comparison)
-- `mtp-index`: Migration rehearsal plan (measurement of the working time and pass/fail criteria of the comparison)
+- `mtp-index`: Migration test plan (migration rehearsal plan: measurement of the working time and pass/fail criteria of the comparison)
 - `cop-index`: Cutover plan (work procedure and decision points of the switchover day)
 - `otp-index`: Operations transition plan (operation of parallel recording and the contact for inquiries after the switch of the authoritative source)

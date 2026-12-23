@@ -10,8 +10,8 @@ specdojo:
     - specdojo:id-and-file-naming-standard
   translated_from:
     locale: ja
-    source_hash: aa37dbcd31ce976e90d208dc8f0539a8bc0134d9e72c5fe108232c197b5cfd4a
-    date: "2026-12-23"
+    source_hash: 234648cdd18c1ee94471b6f3960bd9222905810d875195dd2a2e93df7e3b6a80
+    date: "2026-12-24"
 ---
 
 # Project Move Guide
@@ -82,7 +82,7 @@ Extract only the commit history of the target project's `base_path` (for example
 
 #### 2.1.1. Bringing in the dedicated branches
 
-`git subtree split` splits out only the history of the branch you are running it on (for example, `main`). Records that exist only in the dedicated branches (tickets and events) are not split out, so bring them in first. In a project that uses routines, first publish the unpublished reports with `routine publish`. Run the following on the target branch, and check that register, exec-events, and the routine reports were brought in, in that order (if there is no report branch, it is skipped; if `deferred` is shown, rerun after publishing).
+`git subtree split` splits out only the history of the branch that is checked out when you run the command (for example, `main`). Records that exist only in the dedicated branches (tickets and events) are not split out, so bring them in first. In a project that uses routines, first publish the unpublished reports with `routine publish`. Run the following on the target branch, and check that register, exec-events, and the routine reports were brought in, in that order (if there is no report branch, it is skipped; if `deferred` is shown, rerun after publishing).
 
 ```bash
 git status --short
@@ -122,7 +122,7 @@ git merge --ff-only FETCH_HEAD
 
 #### 2.2.4. Relocate into the same directory structure as the original
 
-Right after extraction, the files of the old `base_path` are expanded at the root. Check that `move-prj-0002` does not exist at the root, and move them through a temporary directory. Tracked file names are read NUL-separated, and names that start with a space or a dot are kept.
+Right after extraction, the files of the old `base_path` are expanded at the root. Check that `move-prj-0002` does not exist at the root, and move them through a temporary directory. Tracked file names are read NUL-separated, and names that contain a space and names that start with a dot are kept.
 
 ```bash
 mapfile -d '' -t project_files < <(git ls-tree -z --name-only HEAD)

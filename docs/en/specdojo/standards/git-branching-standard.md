@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 2a8f3f8d050a951da5229b967d2e9a6af9a85f59eb949f28dfab4aa976f6661c
-    date: "2026-12-23"
+    source_hash: 2f5855635bde9714d6ba2f4a316f9ef5453372539caf650f1e310e75135c85eb
+    date: "2026-12-24"
 ---
 
 # Git Branching Standard
@@ -44,7 +44,7 @@ This standard defines the branch structure, naming, direction of integration, an
 - Do not use `release/*`. Bring `develop` into `main`, and assign the version on `main`.
 - For `<topic>`, use lowercase letters, digits, and hyphens, and choose a name that identifies the purpose of the change.
 - `<task-id>` is derived mechanically from the ID of the target schedule task.
-- Sync branches are dedicated branches for sharing records in multi-person operation. `<kind>` is `register`, `exec-events`, or `routine`; when something else is shared in the future, add it under `sync/`. The single `project/<project-id>/register` that the former setting `register_sync` used was abolished in 0.19.0. Follow the [[specdojo:register-operation-guide|Register Operation Guide]] for moving from it. Follow `Three layers of change paths into develop` and `Required conditions by scale of operation` for what to place there, who writes, and whether the branch is integrated.
+- Sync branches are dedicated branches for sharing records in multi-person operation. `<kind>` is `register`, `exec-events`, `routine`, or `routine-reports`, which publishes the reports of routines; when something else is shared in the future, add it under `sync/`. The single `project/<project-id>/register` that the former setting `register_sync` used was abolished in 0.19.0. Follow the [[specdojo:register-operation-guide|Register Operation Guide]] for moving from it. Follow `Three layers of change paths into develop` and `Required conditions by scale of operation` for what to place there, who writes, and whether the branch is integrated.
 - Include the project ID in a newly created feature. An existing `feature/<topic>` may be used until the work in progress is completed. However, in a product repository in a separate-repository setup, `feature/<topic>` may also be used for new features.
 
 ### 3.1. Permanent worktrees of interactive agents

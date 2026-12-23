@@ -10,8 +10,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: f96821a7375264f3d4973002bd91fa91aa9138a04a4510895f1aa814d722c9d8
-    date: "2026-12-23"
+    source_hash: b625b84b7e12e7f96e1fd6437f71fc04aabb41c475bcc07a14918efc42c96b03
+    date: "2026-12-24"
 ---
 
 # Operations Procedure (Overall Structure) Rulebook
@@ -65,7 +65,7 @@ All sections are required. If there is no corresponding work, keep the section a
 | 6       | Backup check and restore procedures (including drills)                     | Yes      | Check, restoration operations, frequency of drills, and assessment of whether the recovery targets are achieved |
 | 7       | Batch reruns and handling of failures                                      | Yes      | Rerun conditions, maximum number of runs, idempotency, and response when the maximum is reached                 |
 | 8       | Operational change work (setting changes, deployment, rollback)            | Yes      | Approver, conditions for performing it, and conditions and operations for rollback                              |
-| 9       | Procedures for granting/revoking accounts                                  | Yes      | Request, approval, execution, verification of permissions, and recording                                        |
+| 9       | Procedures for granting and revoking accounts                              | Yes      | Request, approval, execution, verification of permissions, and recording                                        |
 | 10      | First-response procedures for inquiries (templates, knowledge)             | Yes      | Classification, example answers, knowledge to refer to, and conditions and contact points for handoff           |
 | 11      | Evidence (logs, tickets, checklists, records of execution)                 | Yes      | Storage location, retention period, who may view it, and identifiers such as `ticket_id` / `run_id`             |
 | 12      | Links to related documents (see `opd-index`)                               | Yes      | Navigation links to the policy and the separate volumes (also state when there are no separate volumes)         |

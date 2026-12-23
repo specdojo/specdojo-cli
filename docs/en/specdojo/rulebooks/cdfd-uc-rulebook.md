@@ -15,8 +15,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: fc734ce11ba39594b2c867621776114b5effba9363bc818bf7f16ac465526246
-    date: "2026-12-23"
+    source_hash: 7ccbac43e7a4e8f3ece027fdb1ec8b1c6c89a22b966aa6821569374e65ea1408
+    date: "2026-12-24"
 ---
 
 # Conceptual Data Flow Diagram (by Use Case) Rulebook
@@ -77,7 +77,7 @@ From the style adopted in the CDFD overview, choose one of the following. Below,
 | Participating unit    | Make one process group one representative node, and write its name together with the area IDs it contains           | Make one process area one node, and display `P-xx area name`                                                                            |
 | Sets in the tables    | By process group of the CDFD overview                                                                               | By category of the CDFD overview. Do not replace categories with the stages of PDCA                                                     |
 | Boundary of detailing | Leave the areas, processes, and key exceptions inside a group to a valid `cdfd-<group>`                             | Show the flow of the target stream and the shared areas in units of areas, and do not depend on deprecated CDFDs by process group       |
-| Entry point           | Draw the start event of the case                                                                                    | Draw the starting event at the entry point of the stream, and make its wording match the tables in “Process areas” of the CDFD overview |
+| Entry point           | Draw the start occurrence of the case                                                                               | Draw the starting event at the entry point of the stream, and make its wording match the tables in “Process areas” of the CDFD overview |
 
 In either style, draw the inside of a process area (including a set of areas) that multiple streams (use cases) pass through in common in only one place: the CDFD overview or the detailed document of that area. In other detailed documents, place the area as one node, and draw only the lines of the handovers with the area. Show the document that draws the inside in “Reference” of the role table, and do not duplicate the internal processes, the reads and writes of data stores, and the returns in exceptions. Omit, as internal, the data stores that only that area reads and writes, and keep the lines with data stores that other participating units also read and write. Draw the information on exceptions returned from the area to the outside as handovers without omitting it.
 
@@ -93,7 +93,7 @@ Good example: The opening sentence is “This document shows the flow of case `C
 
 ### 6.3. Scope of application
 
-- For the scope, show in one line (one sentence) the case ID, the participating units, the start event, the outcome at the end, and the necessary organization and system boundaries.
+- For the scope, show in one line (one sentence) the case ID, the participating units, the start occurrence, the outcome at the end, and the necessary organization and system boundaries.
 - For out of scope, show in one line (one sentence) the operation steps, auxiliary operations, implementation details, and so on, and follow “Choosing the drawing style” for the boundary of detailing. If the STSD to which the definitions and transitions of statuses are left has not been created, write the planned ID in inline code.
 
 Good example: Divide the scope as “from inventory falling below the replenishment criteria to sales taking over the products” and out of scope as “the internal ordering steps and status transitions are left to their authoritative sources”. Bad example: Write only “all business concerning replenishment”, and do not decide the boundary with internal processing.
@@ -127,7 +127,7 @@ Good example: Select “Product ledger” of the CDFD overview with the same cat
 - **Rules for colors and lines**: In D2, apply “Rules for colors and lines” in the [[specdojo:cdfd-d2-rulebook|D2 Notation Rulebook]] to all three kinds of CDFD, and place the assignment of colors to groups in “Legend (common to this product)” of the CDFD overview. The same colors, thicknesses, and dotted lines are required only in D2. In Mermaid, keep the meaning of the handovers consistent, and give priority to each set of notation rules for the appearance. Follow “Edges” and “Minimal styles for a clean appearance” in the [[specdojo:cdfd-mermaid-rulebook|Mermaid Notation Rulebook]] for the CDFD overview, and “Handover arrows” and “Minimal styles for a clean appearance” in the [[specdojo:cdfd-mermaid-sequence-rulebook|Mermaid Sequence Diagram Notation Rulebook]] for the two detailed kinds; do not color the sequence diagrams.
 - For whether emoji are added to the labels of nodes, follow the policy in the legend of the CDFD overview, and keep it consistent across all diagrams in the document and between streams. When adding them, follow the assignment in the legend, and use the same emoji for the same target. Do not add, remove, or change them only in the detailed document.
 - Make it possible to follow the normal flow from top to bottom. Following the notation rules, draw with `shape: sequence_diagram` in D2 and `sequenceDiagram` in Mermaid, and make the start occurrence the leftmost vertical line and the end occurrence the rightmost.
-- Make the process nodes correspond to the rows of the role tables, and draw the start event and the end occurrence within the normal flow taken as a whole (they need not appear again in divided diagrams and diagrams of returns). Make an event one occurrence per node, and a short sentence by which the occurrence can be judged. If it is long, break the line, and do not reword the original. When a starting event in the CDFD overview lists multiple occurrences, keep the wording of each occurrence and divide the nodes.
+- Make the process nodes correspond to the rows of the role tables, and draw the start occurrence and the end occurrence within the normal flow taken as a whole (they need not appear again in divided diagrams and diagrams of returns). Make an event one occurrence per node, and a short sentence by which the occurrence can be judged. If it is long, break the line, and do not reword the original. When a starting event in the CDFD overview lists multiple occurrences, keep the wording of each occurrence and divide the nodes.
 - Connect participating units with each other, or a participating unit with a data store, directly, and label the line with a noun for the information or goods handed over. Represent a necessary approval as the nature of the outcome, as in “Approved replenishment request”, and do not place an event that judges a handover condition.
 - Do not draw the Orchestrator and its coordination requests and responses; refer to the diagram of instructions in the CDFD overview. Do not add owner roles within the scope as external parties.
 - Give the diagram a title in business terms, such as “From stockout to shelf replenishment” or “From filing to the completion record”. In the explanation, write in one sentence the flow or relationships that can be read from the diagram. Put the reference to the legend in a separate short note, and do not redefine the legend.

@@ -10,8 +10,8 @@ specdojo:
   template: specdojo:br-template
   translated_from:
     locale: ja
-    source_hash: ff8bab5dc871ae745c9e97cfc2b6b7a6a00b78f0be99e0c24114cfb180e9ce22
-    date: "2026-12-23"
+    source_hash: 31b7b1dc3afe2a529c996176403a9988fc64d41fa04a4d36dd2a9bbd8f87b39b
+    date: "2026-12-24"
 ---
 
 # Business Rule Rulebook

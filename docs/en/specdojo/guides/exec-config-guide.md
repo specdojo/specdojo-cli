@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: aa290f40b55e16b2af9a5a26223f67420c4dca41ee7ded1e52a84d5464c3ff4c
-    date: "2026-12-23"
+    source_hash: 7ebec9f94b22eff9aa59db624d4c872b3f3b12db71bd5ad14067af4d722a75ee
+    date: "2026-12-24"
 ---
 
 # exec Configuration Guide
@@ -386,7 +386,7 @@ pipeline:
 - When the executor reports a validation of a product repository as `not_run` or `not_applicable`, it includes the target repository in the command, as in `npm --prefix <repo> run <script>`, `<repo>:<path>`, or `$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}`. The runner matches by the pair of command and repository, and a success in another repository does not substitute for it (see “Judging validation results”).
 - In logs and block reasons, a validation of a product repository is shown as `<repo>:<id>` (e.g. `app2:test-unit`).
 - A validation assigned to a repository that has no worktree for the task becomes `failed` without starting the command. The same applies when a name not in `repos` is written.
-- A duplicate pair of `id` and `repo`, a key other than `id` and `repo`, and an object without `repo` are configuration errors before the agent starts.
+- A duplicate pair of `id` and `repo`, a key other than `id`, `repo`, `paths`, `parallel`, and `related`, and an object with only `id` are configuration errors before the agent starts. `paths`, `parallel`, and `related` are explained in “Choosing validations according to the change”.
 - The command executed is a fixed argv per ID in every repository (e.g. `test-unit` is `npm run test:unit`). No means of specifying a command or npm script name per repository is provided. When the npm script name of a product repository differs, provide a script with the same name as in the allowlist (such as `test:unit`) in `package.json` on the product side. Do not assign to that repository a validation for which you cannot provide one. If you assign it without the script, `npm run` fails and the parent validation becomes `failed`.
 
 #### 5.3.3. Choosing validations according to the change
@@ -1110,7 +1110,7 @@ The automatic record is written to the handoff section of the edit result (a ded
 - Input validation: `loadMemberRoster` validates against `agent-members.schema.yaml` at execution, and refuses a `nickname` that does not match `^[a-z0-9][a-z0-9_-]{0,62}$`.
 - Defense in depth at execution: `resolveMemberCommand`, which composes the startup command, validates it again with the same pattern immediately before expanding `{nickname}`.
 
-Keep the pattern of the revalidation identical to `nickname` in `pm-members.schema.yaml` (when you change one, align the other).
+Keep the pattern of the revalidation identical to `nickname` in `agent-members.schema.yaml` (`pm-members.schema.yaml` uses the same pattern; when you change one, align the others).
 
 ## 9. Steps for making changes
 

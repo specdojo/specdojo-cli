@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:pm-members-sample
   translated_from:
     locale: ja
-    source_hash: 313bc0fe0aa6597b0bc6c0715c20dfef9b4106fc0b70d8fbeaf5e3b04feb20a4
-    date: "2026-12-23"
+    source_hash: f961bd094d49d2b32138dd5339247f8575aa0fcb4ef5f0ab5184d5cec4dc51e5
+    date: "2026-12-24"
 ---
 
 # Member Definition Recipe
@@ -41,7 +41,7 @@ This recipe shows how to make a roster of the human executing parties and the Ro
 Questions:
 
 - Who makes the last decision on approval, acceptance, and whether to publish?
-- Even if that person is replaced, does the meaning of the nickname stay the same?
+- After that person is replaced, does the nickname already recorded still point to the previous person?
 - Which `display_name` may be put in a published document?
 
 Tips:

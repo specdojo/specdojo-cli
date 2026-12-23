@@ -9,8 +9,8 @@ specdojo:
     - specdojo:cop-index-sample
   translated_from:
     locale: ja
-    source_hash: 269d891a9e81c9c5ba70ca376875ffcfa9fdad94cc36440a43d7527af564ba59
-    date: "2026-12-23"
+    source_hash: d09fa73d774383e608b66e49ab1cc01df21951c8e53181f92758774af851faa2
+    date: "2026-12-24"
 ---
 
 # Operations Transition Plan: Overview (Kinuya Candy Shop Sales Management System)
@@ -28,7 +28,7 @@ The following table shows, for each target watched after the switchover, what mu
 | Discrepancies in the daily closing | The discrepancy in the sales amount or the total outstanding credit balance is 1 yen or more | The shopkeeper and the shop representative, on the screen of the daily closing | Write the reason for the discrepancy in the daily closing record after the close of business of the day. If the reason is not known, contact the developer        | During the period of parallel recording, assess it by matching against the notebooks                 |
 | Missed entries of sales            | There is 1 or more sale written in the shopkeeping memo as “not recorded in the system”      | Shop representative                                                            | Add it to the system before the daily closing, and write the number of added records in the daily closing record                                                  | After the switch of the authoritative source, sales written in the notebooks count as missed entries |
 | Battery of the device              | Less than 20% remaining                                                                      | The shopkeeper, by the warning on the screen                                   | Return it to the charging stand in the shop, and then continue sales. Write the sales made while it cannot be charged in the shopkeeping memo, and add them later | _ASSUMPTION_: The threshold is aligned with the initial setting of the device                        |
-| Daily backup                       | 1 failure of the backup after the close of business                                          | The developer, in the contact group chat of the shop                           | The developer takes the backup again before opening on the next business day, and writes in the group chat that it succeeded                                      | If it fails 2 days in a row, report to the shop representative                                       |
+| Daily backup                       | 1 failure of the nightly backup                                                              | The developer, in the contact group chat of the shop                           | The developer takes the backup again before opening on the next business day, and writes in the group chat that it succeeded                                      | If it fails 2 days in a row, report to the shop representative                                       |
 | Slow response of the screen        | _UNDECIDED_: How many seconds must be exceeded to regard it as slow                          | Shop representative                                                            | Write the operation that felt slow and the time in the shopkeeping memo, and pass it to the developer at the daily closing                                        | The shop representative decides the threshold after seeing how the first week of hypercare goes      |
 
 ## 3. Backup/restore

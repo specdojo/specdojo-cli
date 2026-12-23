@@ -16,8 +16,8 @@ specdojo:
     - specdojo:kinuya-accounting-br-receivable-check-sample
   translated_from:
     locale: ja
-    source_hash: 77e0a8746726f89086f8dc68f8928127888e40ce69810413c1265273b2f7fe4d
-    date: "2026-12-23"
+    source_hash: 418ebc23a6e4002aad8983ed57b2f8c7a0037fdd4e0edd5e209c0b75aa0c7a7b
+    date: "2026-12-24"
 ---
 
 # Business Acceptance Criteria for the Kinuya Accounting Bridge
