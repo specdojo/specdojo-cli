@@ -380,7 +380,7 @@ specdojo register scaffold --project prj-0001
 
 各書き込みコマンドは現在値を個票へ、event を項目別イベントファイルへ反映します。同じ現在値になる操作の再実行では event を追加しません。`register build` は個票とイベントファイルの対応、event の schema、ID 一意性、時刻順、直前イベント参照、状態連鎖、最新 event と現在値の一致を検証します。
 
-設定の `output_locale` を `en` にすると、一覧と派生ビューの見出し・表の列・説明、`register` の画面の表示とエラーを英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。件名などのデータは訳しません。個票は日本語の雛形から作り、章と「作業内容」の表は日本語と英語のどちらの名前でも読みます。
+設定の `output_locale` を `en` にすると、一覧と派生ビューの見出し・表の列・説明、`register` の画面の表示とエラーを英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。件名などのデータは訳しません。新しい個票も英語の雛形から作ります（`kata_locale` には従いません）。`orchestrator handoff`・`notice apply` などが起票する個票も同じです。すでにある個票の見出しは書き換えません。章と「作業内容」の表は日本語と英語のどちらの名前でも読み書きするため、両方の言語の個票が混ざっていても使えます。`--input` で足す章の見出しは、その個票の言語に合わせます。雛形を利用リポジトリに取り出しているときは、英語版（`docs/en/specdojo/templates/`）も取り出すか用意してください。日本語版だけがあれば、それを使います。
 
 ```sh
 specdojo build --only register --project prj-0001

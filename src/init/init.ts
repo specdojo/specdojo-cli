@@ -49,11 +49,16 @@ import {
 import { specdojoPackageRootDir } from "../shared/package-paths.js";
 import {
   DEFAULT_KATA_LOCALE,
+  isKataLocale,
   KATA_LOCALES,
   parseKataLocaleOption,
   type KataLocale,
 } from "../shared/kata-locale.js";
-import type { OutputLocale } from "../shared/output-locale.js";
+import {
+  DEFAULT_OUTPUT_LOCALE,
+  parseOutputLocaleOption,
+  type OutputLocale,
+} from "../shared/output-locale.js";
 import { artifactNameFromCatalogTitle } from "../schedule/strategy-generate-scope.js";
 import { initTranslator, type InitTranslator } from "./messages/index.js";
 import { runDevcontainerHostScript } from "../devcontainer/host-script.js";
@@ -85,7 +90,9 @@ export type InitOptions = {
   yes?: boolean;
   project?: string;
   name?: string;
+  /** Also decides the language of the CLI text unless outputLocale is given. */
   kataLocale?: string;
+  outputLocale?: string;
   register?: boolean;
   nickname?: string;
   displayName?: string;
@@ -110,6 +117,8 @@ export type InitAnswers = {
   projectId: string;
   projectName: string;
   kataLocale: KataLocale;
+  /** 設定に書く `output_locale`。既定の ja のままなら undefined とし、設定にも書かない。 */
+  outputLocale?: OutputLocale;
   register: boolean;
   nickname: string;
   displayName: string;
@@ -260,6 +269,16 @@ async function promptUntilValid<T>(
   }
 }
 
+/** 言語は 1 回だけ聞き、CLI の文も型と同じ言語にする。`--output-locale` があればそれを優先する。 */
+function outputLocaleAnswer(
+  options: InitOptions,
+  kataLocale: KataLocale,
+): { outputLocale?: OutputLocale } {
+  const explicit = parseOutputLocaleOption(options.outputLocale, "--output-locale");
+  if (explicit) return { outputLocale: explicit };
+  return kataLocale === DEFAULT_OUTPUT_LOCALE ? {} : { outputLocale: kataLocale };
+}
+
 export async function collectInitAnswers(
   options: InitOptions,
   prompter?: InitPrompter,
@@ -304,10 +323,12 @@ export async function collectInitAnswers(
         ? "recommended"
         : explicitPreset
       : explicitPreset;
+    const kataLocale = parseKataLocaleOption(options.kataLocale, "--kata-locale");
     const answers = validateAnswers({
       projectId: options.project?.trim() || DEFAULTS.projectId,
       projectName: options.name?.trim() || DEFAULTS.projectName,
-      kataLocale: parseKataLocaleOption(options.kataLocale, "--kata-locale"),
+      kataLocale,
+      ...outputLocaleAnswer(options, kataLocale),
       register: options.register !== false,
       nickname: options.nickname?.trim() || DEFAULTS.nickname,
       displayName: options.displayName?.trim() || DEFAULTS.displayName,
@@ -341,8 +362,9 @@ export async function collectInitAnswers(
     return answers;
   }
 
+  let promptLocale = locale;
   const parseYesNo = (answer: string, defaultValue: boolean): boolean =>
-    parseBoolean(answer, defaultValue, locale);
+    parseBoolean(answer, defaultValue, promptLocale);
   try {
     const projectDefault = options.project?.trim() || DEFAULTS.projectId;
     const nameDefault = options.name?.trim() || DEFAULTS.projectName;
@@ -368,9 +390,11 @@ export async function collectInitAnswers(
     );
     const kataLocale = await promptUntilValid(
       prompter,
-      `Kata language (${KATA_LOCALES.join(" / ")}) [${kataLocaleDefault}]: `,
+      `Language of the kata and CLI text (${KATA_LOCALES.join(" / ")}) [${kataLocaleDefault}]: `,
       (answer) => parseKataLocaleOption(answer.trim() || kataLocaleDefault, "kata language"),
     );
+    const chosenOutput = outputLocaleAnswer(options, kataLocale);
+    promptLocale = chosenOutput.outputLocale ?? locale;
     const register = await promptUntilValid(
       prompter,
       `Create a project register? [${registerDefault ? "Y/n" : "y/N"}]: `,
@@ -435,6 +459,7 @@ export async function collectInitAnswers(
       projectId,
       projectName,
       kataLocale,
+      ...chosenOutput,
       register,
       nickname,
       displayName,
@@ -468,6 +493,7 @@ function buildConfig(answers: InitAnswers, repoRoot: string): SpecDojoConfig {
     version: 1,
     current_project: answers.projectId,
     kata_locale: answers.kataLocale,
+    ...(answers.outputLocale ? { output_locale: answers.outputLocale } : {}),
     ...(answers.exec ? { agent_members_path: ".specdojo/agent-members.yaml" } : {}),
     projects: { [answers.projectId]: project },
   };
@@ -876,6 +902,39 @@ function scaffoldCatalog(
   );
 }
 
+/** 最初の `init`（project なし）の設定。言語はオプションで選んだときだけ書き、`config init` が引き継ぐ。 */
+function buildBootstrapConfig(answers: InitAnswers): SpecDojoConfig {
+  return {
+    version: 1,
+    ...(answers.kataLocale === DEFAULT_KATA_LOCALE ? {} : { kata_locale: answers.kataLocale }),
+    ...(answers.outputLocale ? { output_locale: answers.outputLocale } : {}),
+    projects: {},
+  };
+}
+
+/** `config init` の答え。最初の設定にある型の言語は残し、そこから CLI の文の言語は推測しない。 */
+async function collectBootstrapCompletion(
+  options: InitOptions,
+  existing: SpecDojoConfig | null,
+  repoRoot: string,
+  prompter: InitPrompter | undefined,
+): Promise<InitAnswers> {
+  const kept = isKataLocale(existing?.kata_locale) ? existing.kata_locale : undefined;
+  const inherits = options.kataLocale === undefined && kept !== undefined;
+  const { outputLocale, ...answers } = await collectInitAnswers(
+    {
+      ...options,
+      ...(inherits ? { kataLocale: kept } : {}),
+      nickname: options.nickname ?? readLocalUserNickname(repoRoot),
+    },
+    prompter,
+    false,
+    getOutputLocale(existing),
+  );
+  const derived = inherits && options.outputLocale === undefined;
+  return outputLocale && !derived ? { ...answers, outputLocale } : answers;
+}
+
 export async function runInit(
   options: InitOptions,
   deps?: { prompter?: InitPrompter; completeBootstrap?: boolean },
@@ -885,36 +944,38 @@ export async function runInit(
     throw new Error("Refusing to initialize specdojo directly under temporary directory root.");
   }
   const packageRoot = specdojoPackageRootDir();
-  // 設定がすでにあるリポジトリでは、init が書く文書もその設定の言語にそろえる。
-  const locale = getOutputLocale(readConfigUnvalidated(repoRoot));
-  const t = initTranslator(locale);
+  const existingConfig = readConfigUnvalidated(repoRoot);
   const interactive = !options.yes && !options.project && !!process.stdin.isTTY && !process.env.CI;
   const prompter =
     deps?.prompter ??
     (interactive ? createInterface({ input: process.stdin, output: process.stdout }) : undefined);
-  const answers = await collectInitAnswers(
-    deps?.completeBootstrap
-      ? { ...options, nickname: options.nickname ?? readLocalUserNickname(repoRoot) }
-      : options,
-    prompter,
-    false,
-    locale,
-  );
+  const completeBootstrap = !!deps?.completeBootstrap;
+  const answers = completeBootstrap
+    ? await collectBootstrapCompletion(options, existingConfig, repoRoot, prompter)
+    : await collectInitAnswers(options, prompter, false, getOutputLocale(existingConfig));
+  // 設定がすでにあるリポジトリでは、init が書く文書もその設定の言語にそろえる。設定を新しく書くときと、
+  // `output_locale` の無い最初の設定を仕上げるときは、選んだ言語にする。
+  const keepsExistingLocale =
+    !!existingConfig && (!completeBootstrap || existingConfig.output_locale !== undefined);
+  const locale = keepsExistingLocale
+    ? getOutputLocale(existingConfig)
+    : (answers.outputLocale ?? DEFAULT_OUTPUT_LOCALE);
+  const t = initTranslator(locale);
   if (options.protectMain && !answers.lefthook) {
     throw new Error("--protect-main requires lefthook (--lefthook or answering yes)");
   }
   const config: SpecDojoConfig = answers.orchestratorOnly
-    ? { version: 1, projects: {} }
+    ? buildBootstrapConfig(answers)
     : buildConfig(answers, repoRoot);
   const dryRun = !!options.dryRun;
 
-  const existing = deps?.completeBootstrap ? readConfigUnvalidated(repoRoot) : undefined;
+  const existing = completeBootstrap ? existingConfig : undefined;
   if (existing && Object.keys(existing.projects).length > 0) {
     throw new Error(
       "config init --project requires an unconfigured repository (projects must be empty)",
     );
   }
-  const completingBootstrap = !!existing && !!deps?.completeBootstrap;
+  const completingBootstrap = !!existing;
   if (completingBootstrap) {
     process.stdout.write(
       dryRun
@@ -923,9 +984,12 @@ export async function runInit(
     );
   }
   if (completingBootstrap && !dryRun) {
+    // すでに選ばれている CLI の文の言語は上書きしない。
+    const keptLocale =
+      existing.output_locale === undefined ? {} : { output_locale: existing.output_locale };
     writeFileSync(
       join(repoRoot, ".specdojo/specdojo.config.json"),
-      `${JSON.stringify({ ...existing, ...config }, null, 2)}\n`,
+      `${JSON.stringify({ ...existing, ...config, ...keptLocale }, null, 2)}\n`,
       "utf8",
     );
   }

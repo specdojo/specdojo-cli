@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 49b75682978d9258ad5ed4adc93ff595af96bb308b68340fa7ff4e86b858ecaf
+    source_hash: b889afbf7adada39b3a46c31672889bb4ab5cf615bc97cb956df3b236b8fc5ca
     date: "2026-12-23"
 ---
 
@@ -382,7 +382,7 @@ specdojo register scaffold --project prj-0001
 
 Each writing command reflects the current values in the ticket and the event in the event file of the item. Running again an operation that results in the same current values does not add an event. `register build` validates the correspondence between tickets and event files, the event schema, the uniqueness of IDs, the chronological order, the reference to the previous event, the chain of statuses, and the match between the latest event and the current values.
 
-When `output_locale` in the settings is `en`, the headings, table columns, and descriptions of the list and derived views, and the screen display and errors of `register`, are written in English ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). Data such as titles is not translated. Tickets are created from the Japanese templates, and the sections and the “Work items” table are read by either their Japanese or English names.
+When `output_locale` in the settings is `en`, the headings, table columns, and descriptions of the list and derived views, and the screen display and errors of `register`, are written in English ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). Data such as titles is not translated. New tickets are also created from the English templates (`kata_locale` is not followed). The same applies to the tickets that `orchestrator handoff`, `notice apply`, and other commands file. The headings of existing tickets are not rewritten. The sections and the “Work items” table are read and written by either their Japanese or English names, so you can use a register in which tickets of both languages are mixed. The heading of the section that `--input` adds matches the language of the ticket. If you have ejected the templates into the adopting repository, also eject or prepare the English version (`docs/en/specdojo/templates/`). If only the Japanese version exists there, it is used.
 
 ```sh
 specdojo build --only register --project prj-0001

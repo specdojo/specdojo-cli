@@ -13,3 +13,14 @@ export function isOutputLocale(value: unknown): value is OutputLocale {
 export function invalidOutputLocaleMessage(value: unknown, source: string): string {
   return `Invalid ${source}: output_locale must be one of ${OUTPUT_LOCALES.join(" | ")} (got ${JSON.stringify(value)})`;
 }
+
+/** `--output-locale` の値を検証する。指定がなければ undefined を返す。 */
+export function parseOutputLocaleOption(
+  value: string | undefined,
+  source: string,
+): OutputLocale | undefined {
+  const normalized = value?.trim().toLowerCase();
+  if (!normalized) return undefined;
+  if (isOutputLocale(normalized)) return normalized;
+  throw new Error(invalidOutputLocaleMessage(value, source));
+}

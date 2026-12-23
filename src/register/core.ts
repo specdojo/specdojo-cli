@@ -35,7 +35,7 @@ import {
   type PjrItem,
 } from "./item.js";
 import type { RegisterAddFields } from "./command-types.js";
-import type { OutputLocale } from "../shared/output-locale.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import {
   getOutputLocale,
   getProjectExecutionPath,
@@ -184,10 +184,11 @@ export const REGISTER_SECTION_RE = /^## 1\.\s/;
 // 一覧の言語は template 側の差し替えだけで切り替えられる。
 export const REGISTER_INDEX_TEMPLATE = "pjr-index-template.md";
 
-// 個票の template は kata_locale と output_locale に関わらず日本語版を使う（PJR-3R7V）。
-// 個票の雛形の言語の切り替えは、文書の型の英語版（PJR-CYHR）で扱う。
-// 一覧と派生ビューは項目を増やさず作り直すだけなので、output_locale に従う（PJR-67T3）。
-export const REGISTER_TEMPLATE_ROOTS = { kataLocale: "ja" } as const;
+// 個票の template は、一覧と派生ビューと同じく output_locale で選ぶ（PJR-7SF1）。個票は CLI が作る文書
+// であり、型だけを英語にしている利用者の個票を変えないため、kata_locale には従わない。
+export function registerTemplateRoots(locale?: OutputLocale): { kataLocale: OutputLocale } {
+  return { kataLocale: locale ?? DEFAULT_OUTPUT_LOCALE };
+}
 
 // ================================
 // Path Resolution

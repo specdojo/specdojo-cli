@@ -6263,6 +6263,15 @@
           "long": "--no-tmux"
         },
         {
+          "flags": "--output-locale <locale>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--output-locale",
+          "valueName": "locale"
+        },
+        {
           "flags": "--project <id>",
           "value": "required",
           "variadic": false,

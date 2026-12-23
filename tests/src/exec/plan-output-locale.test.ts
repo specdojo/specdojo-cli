@@ -2,10 +2,12 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { generateSinglePlan } from "../../../src/exec/plans.js";
 import { generateRegisterPlan } from "../../../src/exec/register.js";
 import { isResultUnfilled, scaffoldResult } from "../../../src/exec/results.js";
 import { inferChangeScope } from "../../../src/exec/run/change-scope.js";
 import { appendResumeNotesToPlan } from "../../../src/exec/run/resume-notes.js";
+import { generateJobPlan, generateJobReviewPlan } from "../../../src/job/job.js";
 import type { PjrItem } from "../../../src/register/register.js";
 import type { OutputLocale } from "../../../src/shared/output-locale.js";
 import { readPlanFile } from "../../../src/shared/plan-conventions.js";
@@ -65,7 +67,11 @@ const TICKETS: Record<OutputLocale, string> = {
   ].join("\n\n"),
 };
 
-async function generatePlan(ticket: OutputLocale = "en", type = "todo"): Promise<string> {
+async function generatePlan(
+  ticket: OutputLocale = "en",
+  type = "todo",
+  overrides: Partial<PjrItem> = {},
+): Promise<string> {
   write(`${REGISTER_DIR}/pjr-test-runner.md`, TICKETS[ticket]);
   const registerPath = join(root, REGISTER_DIR);
   const item: PjrItem = {
@@ -81,6 +87,7 @@ async function generatePlan(ticket: OutputLocale = "en", type = "todo"): Promise
     completedAt: "-",
     conclusion: "-",
     ticket: "[pjr-test-runner](./pjr-test-runner.md)",
+    ...overrides,
   };
   const planPath = join(root, "execution/runs/register/PJR-TEST/run/plan.md");
   await generateRegisterPlan({
@@ -182,6 +189,200 @@ describe("plans written in output_locale", () => {
   });
 });
 
+const CATALOG = [
+  "id: prj-test:dct",
+  "type: project",
+  "status: draft",
+  "project_id: prj-test",
+  "domain: test",
+  "base_path: /docs/test",
+  "groups:",
+  "  - deliverables:",
+  "      - local_id: overview",
+  "        name: Overview",
+  "        kind: work",
+  "        overview: Test overview",
+  "        path: overview.md",
+  "        evidence_refs:",
+  "          - kind: implementation",
+  "            path: src/run.ts",
+  "            purpose: Current behavior",
+  "        done_criteria:",
+  "          - text: The purpose is clear",
+  "            roles: [QE]",
+  "            viewpoint: vp-qe-done-criteria",
+  "",
+].join("\n");
+
+describe("edit plans written in output_locale", () => {
+  function expectEnglishEditPlan(planPath: string, heading = "What to do in this phase"): void {
+    const plan = readFileSync(planPath, "utf8");
+    expect(plan).toContain(`## 1. ${heading}`);
+    expect(readPlanFile(planPath)).toContain("## Common: notation and deliverable conventions");
+    expect(japaneseLines(plan)).toEqual([]);
+    expect(japaneseLines(readPlanFile(planPath))).toEqual([]);
+    // 記入や申し送りの目印と、値が無いことを示す目印だけを残してよい。
+    expect(plan.replaceAll(/_(?:TODO|ASSUMPTION|CONTEXT|MISSING)_/gu, "")).not.toMatch(
+      /_[A-Z][A-Z_]*_/u,
+    );
+  }
+
+  it.each([
+    undefined,
+    "bootstrap",
+    "draft",
+    "fully-guided",
+    "recipe-guided",
+    "freeform",
+    "condense",
+    "cross-deliverable-dedup",
+    "retrofit",
+    "rulebook-maintenance",
+    "recipe-maintenance",
+    "sample-maintenance",
+    "template-maintenance",
+  ] as const)("writes the edit plan of %s in English", async (approach) => {
+    const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    setLocale("en");
+    write("catalog/dct-test.yaml", CATALOG);
+    write("src/run.ts", "export {};\n");
+    // condense は、既にある成果物だけを対象にする。
+    if (approach === "condense") write("docs/test/overview.md", "# Overview\n");
+    const planPath = await generateSinglePlan({
+      executionPath: join(root, "execution"),
+      projectId: "prj-test",
+      catalogPath: join(root, "catalog"),
+      task: {
+        id: "T-TEST-overview-010",
+        ...(approach === "cross-deliverable-dedup"
+          ? { target_local_ids: ["overview"] }
+          : { local_id: "overview" }),
+        name: "Edit the overview",
+        mode: "edit",
+        ...(approach ? { approach } : {}),
+        schedule_file: "",
+        fifo_rank: 0,
+        critical_first_rank: 0,
+      },
+    });
+
+    expectEnglishEditPlan(planPath);
+    expect(reported).not.toHaveBeenCalled();
+  });
+
+  it.each(["rulebook", "recipe", "sample", "template"] as const)(
+    "writes the plan that creates a %s in English",
+    async (kind) => {
+      const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      write(
+        ".specdojo/specdojo.config.json",
+        JSON.stringify({
+          version: 1,
+          output_locale: "en",
+          kata_authority: "customer",
+          projects: {},
+        }),
+      );
+      write("package.json", '{"name":"customer"}\n');
+      const planPath = await generatePlan("en", "todo", {
+        approach: `${kind}-authoring`,
+        targets: [`customer:new-${kind}`],
+      });
+
+      expectEnglishEditPlan(planPath);
+      expect(reported).not.toHaveBeenCalled();
+    },
+  );
+
+  it("writes the plan of a job run in English", async () => {
+    const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    setLocale("en");
+    type Input = Parameters<typeof generateJobPlan>;
+    const planPath = await generateJobPlan(
+      { projectId: "prj-test", executionPath: join(root, "execution") } as Input[0],
+      { id: "job-test", name: "Test job" } as Input[1],
+      {
+        run_id: "JR-TEST-20261201T120000Z",
+        scheduled_at: "2026-12-01T12:00:00Z",
+        inputs: {},
+        task: { mode: "edit", description: "Update the report.", paths: ["docs/report.md"] },
+      } as unknown as Input[2],
+    );
+
+    expectEnglishEditPlan(planPath, "What to do in this run");
+    expect(reported).not.toHaveBeenCalled();
+  });
+});
+
+describe("review plans written in output_locale", () => {
+  function expectEnglishReviewPlan(planPath: string): void {
+    const plan = readFileSync(planPath, "utf8");
+    expect(plan).toContain("## 1. What to do in this phase");
+    expect(readPlanFile(planPath)).toContain("### Decision steps for the review");
+    expect(japaneseLines(plan)).toEqual([]);
+    expect(japaneseLines(readPlanFile(planPath))).toEqual([]);
+    expect(plan.replaceAll(/_(?:TODO|MISSING)_/gu, "")).not.toMatch(/_[A-Z][A-Z_]*_/u);
+  }
+
+  it.each([
+    undefined,
+    "fully-guided",
+    "recipe-guided",
+    "freeform",
+    "retrofit",
+    "rulebook-maintenance",
+    "recipe-maintenance",
+    "sample-maintenance",
+    "template-maintenance",
+  ] as const)("writes the review plan of %s in English", async (approach) => {
+    const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    setLocale("en");
+    write("catalog/dct-test.yaml", CATALOG);
+    write("src/run.ts", "export {};\n");
+    const planPath = await generateSinglePlan({
+      executionPath: join(root, "execution"),
+      projectId: "prj-test",
+      catalogPath: join(root, "catalog"),
+      task: {
+        id: "T-TEST-overview-090",
+        local_id: "overview",
+        name: "Review the overview",
+        mode: "review",
+        ...(approach ? { approach } : {}),
+        schedule_file: "",
+        fifo_rank: 0,
+        critical_first_rank: 0,
+      },
+    });
+
+    expectEnglishReviewPlan(planPath);
+    expect(readFileSync(planPath, "utf8")).toContain(
+      "| DC-001 | QE | vp-qe-done-criteria | The purpose is clear |",
+    );
+    expect(reported).not.toHaveBeenCalled();
+  });
+
+  it("writes the review plan of a job run in English", async () => {
+    const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    setLocale("en");
+    type Input = Parameters<typeof generateJobReviewPlan>;
+    const { planPath } = await generateJobReviewPlan(
+      { projectId: "prj-test", executionPath: join(root, "execution") } as Input[0],
+      { id: "job-test", name: "Test job", description: "Update the report." } as Input[1],
+      {
+        run_id: "JR-TEST-20261201T120000Z",
+        state: "succeeded",
+        result_ref: "runs/job/result.md",
+        task: { description: "Check the report." },
+      } as Input[2],
+      { branch: "exec/job", baseCommit: "aaaaaaa", outputCommit: "bbbbbbb" },
+    );
+
+    expectEnglishReviewPlan(planPath);
+    expect(reported).not.toHaveBeenCalled();
+  });
+});
+
 describe("change scope of plans and tickets", () => {
   it.each([
     { setting: "ja", ticket: "ja" },
@@ -247,6 +448,40 @@ describe("results written in output_locale", () => {
       expect(isResultUnfilled(resultPath, "edit")).toBe(true);
       writeFileSync(resultPath, content.replace(/^_TODO_: .*$/gmu, "Done."), "utf8");
       expect(isResultUnfilled(resultPath, "edit")).toBe(false);
+    },
+  );
+
+  it.each([
+    { approach: "condense", execution: "agent", heading: "## 5. Records of changes and kept text" },
+    {
+      approach: "cross-deliverable-dedup",
+      execution: "agent",
+      heading: "## 3. Text consolidated into the source of truth",
+    },
+    { approach: "draft", execution: "human", heading: "## 1. Work done" },
+    { approach: "finalize", execution: "human", heading: "## 4. Finalization decision" },
+    { approach: "bootstrap-finalize", execution: "human", heading: "## 3. Kata check" },
+  ] as const)(
+    "writes the $approach result in English",
+    async ({ approach, execution, heading }) => {
+      const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+      setLocale("en");
+      const { resultPath } = await scaffoldResult({
+        executionPath: join(root, "execution"),
+        taskId: "T-TEST-overview-010",
+        mode: "edit",
+        projectId: "prj-test",
+        agent: "worker",
+        startedAt: "2026-12-01T12:00:00Z",
+        approach,
+        execution,
+        targets: ["prj-test:overview"],
+      });
+      const content = readFileSync(resultPath, "utf8");
+
+      expect(content).toContain(heading);
+      expect(japaneseLines(content)).toEqual([]);
+      expect(reported).not.toHaveBeenCalled();
     },
   );
 
