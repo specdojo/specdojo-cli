@@ -25,6 +25,7 @@ Kata Guide
 
 - 整備状況に応じた進め方（`approach`）の選び方は [[specdojo:ryu-guide|流（進め方）ガイド]] を参照してください。
 - 型の 8 種の構成と役割は [[specdojo:practice-system-composition-guide|型の構成ガイド]] を参照してください。
+- つながりのある文書をまとめて作る場合の進め方は [[specdojo:document-set-guide|文書の一式を作るガイド]] を参照してください。
 
 ## 1. 型を適用するときの使い分け
 

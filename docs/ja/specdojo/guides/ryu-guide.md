@@ -37,6 +37,7 @@ Ryu Guide
 | `approach` にかかわらず適用する参照の共通原則                        | 本ガイド `参照の共通原則`                                                 |
 | 型メンテナンス（`*-maintenance`）の進め方                            | 本ガイド `型メンテナンスの進め方`                                         |
 | review でどこまで型に照らすか                                        | 本ガイド `review への適用`                                                |
+| つながりのある文書をまとめて作るときの、タスクをまたぐ段の並べ方     | [[specdojo:document-set-guide\|文書の一式を作るガイド]]                   |
 | 型そのものを agent の段でレビューする方法                            | [[specdojo:kata-guide\|型の活用ガイド]] の `kata を agent でレビューする` |
 
 ## 2. 整備状況に応じた進め方（approach）

@@ -110,7 +110,7 @@ flowchart TD
 
 各ケースでは、まず register に相談から生じた判断・調査・文書作成を記録します。継続的に管理する文書が増えたら、成果物カタログ（`dct-*.yaml`）に文書の ID・パス・完了条件を宣言し、strategy から schedule に展開します。仕様書が `ready` になっただけでは、Hero や API の実装タスクは生成されません。
 
-- **文書作成の経路**: 起点は track の epic です。子 todo の `catalog-planning` でカタログを、`strategy-planning` で `sch-strategy-<track>.yaml` を作ってから、`build --only schedule --track <track>` で文書の作成・レビュー・確定を計画します（手順は [[specdojo:quick-start-guide|Quick Start ガイド]] の「発展: epic から schedule へ展開する」）。既に register で作成した文書の todo と同じ作業を重複して実行しないよう、対象と進捗を整理します。
+- **文書作成の経路**: 起点は track の epic です。子 todo の `catalog-planning` でカタログを、`strategy-planning` で `sch-strategy-<track>.yaml` を作ってから、`build --only schedule --track <track>` で文書の作成・レビュー・確定を計画します（手順は [[specdojo:quick-start-guide|Quick Start ガイド]] の「発展: epic から schedule へ展開する」）。既に register で作成した文書の todo と同じ作業を重複して実行しないよう、対象と進捗を整理します。作る文書の数の決め方と、作った後の突き合わせ・採点・通し読みの進め方は [[specdojo:document-set-guide|文書の一式を作るガイド]] を参照してください。
 - **実装の経路**: 確定した文書を入力に、宣言済みのプロダクトリポジトリの変更範囲・完了条件・検証方法を持つ todo を register に起票し、その採番結果を指定して実行します。
 
 各ケースの成果物一覧に添えた `uis` などは型の ID の接頭辞です。型の目的と内容は [[specdojo:deliverables-reference|成果物リファレンス]] で確認します。成果物文書の ID は各文書の frontmatter を正本とします。`dct-*.yaml` はカタログのファイル名であり、画面仕様やデータモデル仕様そのものの ID ではありません。以下に挙げる未作成文書の名前は作成候補です。
