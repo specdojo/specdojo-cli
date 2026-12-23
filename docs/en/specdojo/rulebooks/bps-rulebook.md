@@ -26,7 +26,7 @@ These rules are for defining, from the business point of view, the triggers, pre
 - Work the individual processes of the CDFD out into processing steps. To change the boundaries of an area, process IDs, main inputs and outputs, or data store names, update the CDFD first.
 - Use a level of detail at which the people in charge of the business can confirm the start conditions, decisions, responsibilities, and completion conditions, and at which designers and test staff can use the document as input to functional design and acceptance scenarios.
 - The corresponding specifications are the authoritative sources for business rules, business events, status definitions, and data definitions. In the BPS, write only the conditions referred to in the flow and their purpose of use.
-- The CDFD by use case is the authoritative source for the order and handover conditions that span multiple process areas or process groups; in the BPS, write only the entrance and exit of the flow that the document itself is responsible for.
+- The CDFD by use case is the authoritative source for the order and handover conditions that span multiple process areas or process groups; in the BPS, write only the entry point and exit of the flow that the document itself is responsible for.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register.
 
 ## 2. Position in the documentation

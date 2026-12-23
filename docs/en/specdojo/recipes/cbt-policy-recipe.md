@@ -54,7 +54,7 @@ Leave in the notes _TODO_ for what cannot be confirmed, _UNDECIDED_ for what has
 6. For the stages in step 4 that use stand-ins for counterparts, write “Stand-ins and environments”.
 7. In “What people check”, gather the checks that could not be made automated gates in step 4, and divide them into the validity of scenario contracts, tests in which people check contracts, and exploratory tests. For each target, decide the trigger to run, the role, and where the record is put, and tie the destination of what was found to the authoritative source of a contract or a stage. For a stage that has tests in which people check contracts, add “there is a record of a pass for the target version” to the gate conditions of step 4.
 8. Only when someone demands test records for acceptance inspection or an audit, write “Test records to submit”. If no one does, do not place the section.
-9. Gather the undecided premises in “Notes / future issues”, and write the affected sections and the handling of the judgment until they are decided.
+9. Gather the undecided premises in “Notes / future issues”, and write the affected sections and how the assessment is handled until they are decided.
 10. After writing, reread with each viewpoint of “Viewpoints”.
 
 ## 4. Writing each section
@@ -63,7 +63,7 @@ Leave in the notes _TODO_ for what cannot be confirmed, _UNDECIDED_ for what has
 
 Questions:
 
-- What does this target have to lose for it to be a problem? Which results must not be treated as success by mistake?
+- The loss of what would be a problem for this target? Which results must not be treated as success by mistake?
 - Where are the test code and reports, and which documents are the authoritative sources of the contracts?
 
 Tips:
@@ -93,7 +93,7 @@ Questions:
 - By which number or record in which report is it decided whether the gate was passed?
 - What cannot be run per commit, and when is it run?
 - Is the assessment timing of a non-functional requirement before release, or only after operation starts? If only after, in which operations procedure are the procedures for measurement, assessment, and recording, and where is the record that a rehearsal of those procedures passed?
-- When there is a day on which the environment of the counterpart is down, or a failure that will be corrected only in the next version, do you stop or proceed as an exception? If you proceed, in which cases of which stages only, who decides, and by when (which date or version) is it resolved?
+- When there is a day on which the environment of the counterpart is down, or a failure that will be corrected only in the next version, do you stop or proceed as an exception? If you proceed: Limited to which cases of which stages? Who decides? By when (which date or version) is it resolved?
 - From which `decision` record in the register can contracts passed as an exception be traced later?
 
 Tips:
@@ -102,7 +102,7 @@ Tips:
 - Do not mix what was passed as an exception into the passes. Separating them, as in “18 passed, 1 exception”, keeps you from overlooking exceptions whose deadline has come.
 - Do not decide here whether to accept the project as a whole. Write only whether to pass one stage.
 - In the column of what to check, use the words of the table of contracts and the IDs in the authoritative sources. If you use new wording, the stage can no longer be traced from the contract.
-- For a contract whose value is available only during operation, such as the monthly operating rate or the inspection of audit logs, look at the gate before publication only at whether it “can be measured”. Assess the value during operation, and for the handling when it is not met, point to what is written in the non-functional requirements and operations procedures. If you substitute the value of a short trial before publication, the measurement period changes, and the promise has not been checked.
+- For a contract whose value is available only during operation, such as the monthly operating rate or the inspection of audit logs, at the gate before publication, look only at whether it “can be measured”. Assess the value during operation, and for the handling when it is not met, point to what is written in the non-functional requirements and operations procedures. If you substitute the value of a short trial before publication, the measurement period changes, and the promise has not been checked.
 - For version ranges and compatibility, write the name of the check and the range that passes, so that they are checked in a stage that can stop before deployment.
 - In the gate of the smoke tests, write the handling when they fail (such as not publishing or returning to the previous version).
 - For tests that are not run per commit, write that the rows of the contract list are looked up from what was changed (the authoritative source, component, or counterpart), and the rows of the same interface are run. When the range is narrowed, keep the range left out, the reason, and the condition for widening it in the ticket of the change request. Do not bring back impact analysis documents.
@@ -131,7 +131,7 @@ Questions:
 
 - What is the reason that this check cannot be automated (such as that human judgment is needed or that a physical operation is needed)?
 - Is the promise written in the authoritative source? If it is, make it a test in which people check a contract; if you are looking for gaps in the contracts, an exploratory test; and if you are asking whether a scenario fits what is wanted, the validity of a scenario contract.
-- When what changes, or before what, does which role perform it, and where are the results kept?
+- After what change, or before what, is it performed? Which role performs it? Where are the results kept?
 - To the authoritative source of which contract is what was found added, and in which stage is it checked again?
 
 Tips:
@@ -146,7 +146,7 @@ Questions:
 
 - Who demands the test records? Do the contract documents or the conditions for acceptance inspection specify a format or items?
 - The results of which version are submitted? Which of the CI reports, derived reports, and records of tests performed by people are used as the material?
-- Who verifies, who approves, and where and for how many years are they retained?
+- Who verifies? Who approves? Where are they retained, and for how many years?
 
 Tips:
 
@@ -157,7 +157,7 @@ Tips:
 
 Questions:
 
-- Provisional target values and undecided behavior affect the gates of which sections?
+- The gates of which sections are affected by provisional target values and undecided behavior?
 - Until they are decided, is that path regarded as passing, or put on hold?
 
 Tips:
@@ -166,7 +166,7 @@ Tips:
 
 ## 5. Going deeper
 
-When “Viewpoints” reveals a place without a counterpart, resolve it in the following order.
+When “Viewpoints” reveals a place that nothing corresponds to, resolve it in the following order.
 
 1. For quality not tied to a contract, go back to the authoritative sources of the contracts and look for the promise.
 2. For a contract not tied to a stage, decide the stage in which it is checked, or move it to what people check.

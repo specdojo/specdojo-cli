@@ -134,7 +134,7 @@ Tips:
 
 ## 5. Going deeper
 
-When the content is shallow, look for claims without a counterpart in the following order.
+When the content is shallow, look for claims that nothing corresponds to, in the following order.
 
 Apply each viewpoint of “Viewpoints” in the following order.
 
