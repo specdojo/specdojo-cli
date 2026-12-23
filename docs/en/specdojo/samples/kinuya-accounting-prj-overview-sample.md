@@ -6,7 +6,7 @@ specdojo:
   rulebook: specdojo:prj-overview-rulebook
   translated_from:
     locale: ja
-    source_hash: 89360facde488925dcd7392d53d2cb1728e7015ab814d26600ada41205587cc8
+    source_hash: 0f756d01ba239b3da9c9847a1feb2a52684270a64f946767e908bedd2d4dc52f
     date: "2026-12-24"
 ---
 
@@ -51,7 +51,7 @@ _ASSUMPTION_: The issues to address are the shop representative's work of copyin
 ## 4. Intended outcomes
 
 - After the closing of the month is done, the shop representative can receive the journal entries of the target month for sales, sales on credit, payments received for sales on credit, purchases, and cash overages and shortages as a file in the import format, and import them into the cloud accounting service at one time.
-- The shop representative can compare the imported count and total amounts with the totals of the file, and record the closings that have been imported. A closing in which an error is found can be corrected with a reversing journal entry and a correct journal entry.
+- The shop representative can compare the imported count and total amounts with the totals of the file, and record the reconciled closings. A closing in which an error is found can be corrected with a reversing journal entry and a correct journal entry.
 - The opening balances as of January 1, 2027 (cash, deposits, sales on credit, unpaid amounts to wholesalers, product inventory, and owner's capital) can be migrated from the handwritten books and sales management to the cloud accounting service.
 - For each month whose reconciliation is done, the shop representative can hand the successor tax accountant a check report that brings together the import results, the list of corrections, and the reconciliation result of the outstanding credit balances.
 
@@ -59,7 +59,7 @@ The detailed scope and what is out of scope are handled in the [[specdojo:kinuya
 
 ## 5. Expected benefits
 
-The target values are initial hypotheses. The baseline for the work is determined in December 2026, when the shop representative measures the time taken for handwritten copying and month-end preparation. After the migration, the time taken for the import, reconciliation, check report, and manual entry of payments and expenses is measured and compared, and the migration work is not included. Whether the books could be used for the blue tax return also depends on the tax system and the judgment of the successor tax accountant, so it is checked as a contribution. The finalized success assessment is managed in the [[specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]].
+The target values are initial hypotheses. The baseline for the work is determined in December 2026, when the shop representative measures the time taken for handwritten copying and month-end preparation. After the migration, the time taken for the import, reconciliation, check report, and manual entry of payments, expenses, cash deposits, and withdrawals for the household is measured and compared, and the migration work is not included. Whether the books could be used for the blue tax return also depends on the tax system and the judgment of the successor tax accountant, so it is checked as a contribution. The finalized success assessment is managed in the [[specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]].
 
 ### 5.1. Initial-release indicators
 

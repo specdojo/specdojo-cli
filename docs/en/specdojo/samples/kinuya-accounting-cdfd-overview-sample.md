@@ -8,8 +8,8 @@ specdojo:
     - specdojo:kinuya-accounting-prj-scope-sample
   translated_from:
     locale: ja
-    source_hash: 0d3cf316a6b2686ef5d6c8317ad128d2b08a33d8529a3268f20399f4f1dc51f5
-    date: "2026-12-23"
+    source_hash: 494d9ae533f4b36558e6a001df3836c068adce4d5bbc29809a47885d310ef559
+    date: "2026-12-24"
 ---
 
 # Conceptual Data Flow Diagram (Overview): Kinuya Accounting Bridge
@@ -22,7 +22,7 @@ As the big picture of the Kinuya accounting bridge, this document shows the four
 
 ## 2. Scope of application
 
-- The scope is the business of the shop representative of Kinuya every month from January 2027 onward, from the finalization of the daily closing on the last business day of the month to the notification of the monthly confirmation report to the successor tax accountant. It includes the business of fixing deficiencies in the account mapping table that prevent the import. A month with 0 entries to include ends normally when P-01 determines that there is nothing to import, and does not proceed to the import, reconciliation, or confirmation report.
+- The scope is the business of the shop representative of Kinuya every month from January 2027 onward, from the finalization of the daily closing on the last business day of the month to the notification of the monthly confirmation report to the successor tax accountant. It includes the business of entering and correcting the business day calendar beforehand (only the January 2027 part is prepared in the migration plan), and the business of fixing deficiencies in the account mapping table that prevent the import. A month with 0 entries to include ends normally when P-01 determines that there is nothing to import, and does not proceed to the import, reconciliation, or confirmation report.
 - Out of scope are the one-time migration of the books ([[specdojo:kinuya-accounting-mip-index-sample|Migration Plan]]); the internal business of sales management, the cloud accounting service, and the successor tax accountant; the steps, branches, and handling of exceptions inside the areas (the bridge CDFD); and the definition and transitions of the import statuses (`stsd-closing-import` of the Status Definition (STSD)).
 - Listing and searching the import log is not included as an independent business flow, and is treated as an operation that supports each area.
 - AI agents are not used in the business. The division of decisions follows the premises in the [[specdojo:kinuya-accounting-prj-overview-sample|Project Overview]].
@@ -36,8 +36,8 @@ The 4 process areas are combined into 1 process group, “Bridge”, because the
 <!-- prettier-ignore -->
 | Area ID | Process area | Business purpose | Main owner | Starting event |
 | --- | --- | --- | --- | --- |
-| `P-01` | Monthly journal file creation | Turn the sales, sales on credit, purchases, and cash overages and shortages of the target month, and the fixes outstanding in the closings up to the previous month, into entries in the import format that are not registered in duplicate, without retyping them | Shop representative | The daily closing on the last business day of the month was finalized. For a month with no business days, it starts on the last day of the month. At year-end, it also starts when the reconciliation result of December was recorded |
-| `P-02` | Import reconciliation | Keep a state in which the entries registered in the cloud accounting service match the file and it is known which closings have been imported | Shop representative | The monthly journal file was finalized |
+| `P-01` | Monthly journal file creation | Turn the sales, sales on credit, purchases, and cash overages and shortages of the target month, and the fixes outstanding in the closings up to the previous month, into entries in the import format that are not registered in duplicate, without retyping them | Shop representative | The daily closing on the last business day of the month was finalized. For a month with no business days, it starts on the last day of the month. At year-end, it also starts when the reconciliation result of December was recorded. Only the preparation of the business day calendar (P-01-04) starts when the month began, or a non-business day changed |
+| `P-02` | Import reconciliation | Keep a state in which the entries registered in the cloud accounting service match the file and it is known which closings are reconciled | Shop representative | The monthly journal file was finalized |
 | `P-04` | Monthly confirmation report for the tax accountant | Let the successor tax accountant confirm, without opening the books, the import results of each month and that the outstanding credit balances match, and find differences without waiting for year-end | Shop representative | The monthly import was reconciled |
 | `P-05` | Revision of the account mapping table | Keep a state in which every closing category is mapped to an account and tax category confirmed by the successor tax accountant | Shop representative | A category or account with no mapping was found |
 
@@ -60,7 +60,7 @@ Master and configuration data is reference information that is corrected with th
 | --- | --- |
 | Monthly journal file | The entries of the target month in the import format, and the entry count, debit total, and credit total. Its generation sources are the daily closing results and the import log; only the reversal entries are created from previously imported files, so imported files are kept unchanged |
 | Import log | The reconciliation result of each file; whether each closing (closing date and closing version) is reconciled, a duplicate registration, or unregistered; and the number of times each entry was registered. Months that ended with nothing to import, and out-of-year corrections of which the successor tax accountant was informed |
-| Monthly confirmation report | The entry count and totals of the target month, the list of corrections and reversals, the reconciliation result of the outstanding credit balances, and the notification date. Its generation sources are the import log and the reconciliation of outstanding credit balances |
+| Monthly confirmation report | The entry count and totals of the target month, the list of corrections and reversals, out-of-year corrections, months with nothing to import, the reconciliation result of the outstanding credit balances, and the notification date. Its generation sources are the import log and the reconciliation of outstanding credit balances |
 
 ## 5. Conceptual data flow (overview)
 
@@ -144,14 +144,16 @@ cloud: "☁️ Cloud accounting service" { class: actor }
 
 sales_mgmt -> bridge: "Latest daily closing results up to the target month and month-end outstanding credit balance" { class: flow_actor }
 calendar -> bridge: "Business days" { class: read_flow }
+calendar <- bridge: "Entry and revision of business days and non-business days" { class: review_flow }
 account_map -> bridge: "Account mapping" { class: read_flow }
 account_map <- bridge: "Mapping revision and confirmation date" { class: review_flow }
 next_advisor -> bridge: "Mapping confirmation result" { class: flow_actor }
 next_advisor <- bridge: "Request to confirm the mapping" { class: flow_bridge }
 next_advisor <- bridge: "Notification of the confirmation report" { class: flow_bridge }
+next_advisor <- bridge: "Out-of-year corrections" { class: flow_bridge }
 bridge -> journal_file: "Monthly entries" { class: flow_bridge }
 bridge <- journal_file: "Original entries to reverse" { class: read_flow }
-bridge -> import_log: "Reconciliation result, registration results by closing and by entry, months with nothing to import" { class: flow_bridge }
+bridge -> import_log: "Reconciliation result, registration results by closing and by entry, months with nothing to import, out-of-year corrections already informed" { class: flow_bridge }
 bridge -> advisor_report: "Monthly confirmation report" { class: flow_bridge }
 bridge -> cloud: "Journal import file" { class: flow_bridge }
 bridge -> cloud: "Accounts to add" { class: flow_bridge }

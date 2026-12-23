@@ -9,8 +9,8 @@ specdojo:
     - specdojo:kinuya-accounting-mip-index-sample
   translated_from:
     locale: ja
-    source_hash: 490e7b07187d162d447df5a66824baf271954d4c16fd79b7010fc61399e54bea
-    date: "2026-12-23"
+    source_hash: 971dc7f6ee399ac23b8751b7f106cf43b1281e44aa3b8f959dd860ae8ca187f5
+    date: "2026-12-24"
 ---
 
 # Data Migration Design: Accounts and Opening Balances
@@ -57,11 +57,11 @@ _ASSUMPTION_: The example amounts were set as reasonable values for a candy shop
 
 ## 5. Exclusion rules
 
-| Exclusion condition                                    | Reason                                                                                                                                                            | Impact on the business                                    |
-| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| Line items of transactions during 2026                 | The current tax accountant files the 2026 return from the handwritten records as before. Only transactions of the current fiscal year can be imported             | No impact. 2026 is looked up in the handwritten notebooks |
-| Line items of sales on credit by customer              | Sales management is the authoritative source for the balance of each customer, and the total is enough for the books. Customer names are not disclosed externally | No impact. Each customer is checked in sales management   |
-| Household cash and deposits of the shop representative | Not included in the books of the business                                                                                                                         | No impact                                                 |
+| Exclusion condition                                    | Reason                                                                                                                                                            | Impact on the business                                                                                                                                     |
+| ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Line items of transactions during 2026                 | The current tax accountant files the 2026 return from the handwritten records as before. Only transactions of the current fiscal year can be imported             | No impact. 2026 is looked up in the handwritten notebooks                                                                                                  |
+| Line items of sales on credit by customer              | Sales management is the authoritative source for the balance of each customer, and the total is enough for the books. Customer names are not disclosed externally | No impact. Each customer is checked in sales management                                                                                                    |
+| Household cash and deposits of the shop representative | Not included in the books of the business                                                                                                                         | No impact. From 2027 onward, the shop representative enters withdrawals of the cash of the shop for the household directly in the cloud accounting service |
 
 For the excluded records, leave one line in the migration record for each exclusion condition, stating “not moved” and the reason. Do not count them (they are not subject to the comparison because the line items are not moved).
 
@@ -101,7 +101,7 @@ No target time is set, because the amount of work can be done without closing th
 
 Compare the accounts at the end of step 1; cash, ordinary deposits, accounts receivable, and accounts payable immediately after step 3; and merchandise and the balancing immediately after step 4. If even one does not match, enter that account again and redo the comparison of the same stage, and do not proceed to the next step until it matches. Example: If ordinary deposits of 420,000 yen are entered as 402,000 yen, the comparison fails with a difference of 18,000 yen, and the work does not proceed to step 4.
 
-The shop representative decides pass or fail, and the successor tax accountant confirms it. Record the comparison values of each account in the migration record, and pass or fail in the acceptance check record.
+The shop representative decides pass or fail. The successor tax accountant confirms only the accounts in step 1, and merchandise, owner's capital, and the balancing in step 4; only the shop representative confirms the year-end balances in step 3. Record the comparison values of each account in the migration record, and pass or fail in the acceptance check record.
 
 | Type of verification | Verification item                                                               | Method                                                                                                                                                                                                 | Pass criterion (difference of 0 / tolerance ε)                                       | Evidence                                         |
 | -------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------------------------ |

@@ -9,8 +9,8 @@ specdojo:
     - specdojo:kinuya-accounting-br-journal-mapping-sample
   translated_from:
     locale: ja
-    source_hash: 7f13377d6a153bf1087f9b490cf3f06f425e0851a537b2adad1d50569e29f7b7
-    date: "2026-12-23"
+    source_hash: c3ec10003523c82dd4bdf094243469c3927ccee5245284a541f0aeeb78816916
+    date: "2026-12-24"
 ---
 
 # Decision on Entries to Include in the Monthly Import
@@ -47,7 +47,7 @@ Apply the rules in the following order. I-03 to I-06 are rules that bring the re
 - **I-01 Fiscal year**: If the target month does not fall within the current fiscal year, do not create a file (result: out of fiscal year). Even when the target month falls within it, for a closing whose closing date does not fall within the current fiscal year, include none of its entries even if I-03, I-05, or I-06 applies, and return the closing date and the latest version as an out-of-year correction. Do not return a version for which there is a record that the successor tax accountant was informed.
 - **I-02 Presence of all closings**: If any business day of the target month has no finalized closing, do not create a file (result: undecidable, and the missing days). Non-business days are excluded only from this check. Whether to include a closing on a non-business day follows I-03 to I-06, as with the other closings.
 - **I-03 New and unregistered**: For a closing with no registered entries of older versions, include those entries of the latest version that are not registered.
-- **I-04 Already imported**: Do not include a closing in which the remaining count of every entry of the latest version is 1 and no entries of older versions are registered.
+- **I-04 Reconciled**: Do not include a closing in which the remaining count of every entry of the latest version is 1 and no entries of older versions are registered.
 - **I-05 Correction**: If entries of a version older than the latest version are registered, include reversals for their remaining counts, and those entries of the latest version that are not registered.
 - **I-06 Duplicate registration**: If the remaining count of an entry of the latest version is 2 or more, include reversals for the number of times exceeding 1. For an entry whose remaining count is negative because its reversal was registered in duplicate, include the original entry as many times as needed to return to 0.
 - **I-07 Nothing to import**: If there are 0 entries to include under I-03 to I-06, do not create a file (result: nothing to import).

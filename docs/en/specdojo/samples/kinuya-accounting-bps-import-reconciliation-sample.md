@@ -9,8 +9,8 @@ specdojo:
     - specdojo:kinuya-accounting-br-monthly-import-content-sample
   translated_from:
     locale: ja
-    source_hash: 30fa41cfaef23b267c0bc4dddb348c9ceb1891347207b99000d619a1c2f361c6
-    date: "2026-12-23"
+    source_hash: edbde137c235824f43cb2ca34035aeb3287e11f704c619644d5e7fcd0fe5b911
+    date: "2026-12-24"
 ---
 
 # Business Process: Import Reconciliation
@@ -19,13 +19,13 @@ In response to the finalization of the monthly journal file, import it into the 
 
 ## 1. Overview
 
-- Business purpose: To confirm that the entries for sales, sales on credit, purchases, and cash overages and shortages registered in the cloud accounting service match the finalized file, and to pass to the next decision which closings have been imported. On completion, the reconciliation result of the file and the result of each closing are recorded in the import log.
+- Business purpose: To confirm that the entries for sales, sales on credit, purchases, and cash overages and shortages registered in the cloud accounting service match the finalized file, and to pass to the next decision which closings are reconciled. On completion, the reconciliation result of the file and the result of each closing are recorded in the import log.
 - Process area: P-02 Import reconciliation ([[specdojo:kinuya-accounting-cdfd-bridge-sample|Bridge]]). The finalized file separates it from P-01.
 - Intended audience: The shop representative carries it out, and the creation of the next file and the monthly confirmation report for the tax accountant (both by the shop representative) use the outcome.
 - Main owner: Shop representative.
 - Start point: When the monthly journal file was finalized.
 - End point: When the reconciliation result has been recorded in the import log and the result of every closing contained has been determined (reconciled for a match; reconciled, duplicate registration, or unregistered for a mismatch).
-- Out of scope: Creation of the file ([[specdojo:kinuya-accounting-bps-monthly-journal-file-sample|Monthly Journal File Creation]]), the general journal and trial balance inside the cloud accounting service, adding accounts (P-05 Revision of the account mapping table), and the entries for payments to wholesalers and expenses that the shop representative enters by hand.
+- Out of scope: Creation of the file ([[specdojo:kinuya-accounting-bps-monthly-journal-file-sample|Monthly Journal File Creation]]), the general journal and trial balance inside the cloud accounting service, adding accounts (P-05 Revision of the account mapping table), and the entries that the shop representative enters by hand (payments to wholesalers, expenses, cash deposits, and withdrawals for the household).
 
 ## 2. Triggers
 

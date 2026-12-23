@@ -16,7 +16,7 @@ specdojo:
     - specdojo:kinuya-accounting-br-receivable-check-sample
   translated_from:
     locale: ja
-    source_hash: 418ebc23a6e4002aad8983ed57b2f8c7a0037fdd4e0edd5e209c0b75aa0c7a7b
+    source_hash: e47980ff23e808f1285c35e99c624f8698bca75dd35f59d52b5c76d5b97b730d
     date: "2026-12-24"
 ---
 
@@ -29,14 +29,14 @@ Define the conditions under which the business accepts that the shop representat
 - Acceptance target: Creation of the monthly journal file, reconciliation of the import, the monthly confirmation report for the tax accountant, and the one-time migration of the books (opening balances).
 - Intended audience and business issue: The shop representative and the successor tax accountant. The shop representative stops copying to handwritten notebooks, and moves to bookkeeping in the cloud accounting service, which the successor tax accountant requires. The successor tax accountant confirms the results every month.
 - Business value and corresponding scenario IDs: Confirm BV-01 (one import a month without retyping) with BAC-01 to BAC-05 and BAC-09, BV-02 (starting the books without interruption) with BAC-06, BV-03 (books that can be traced to the closing) with BAC-01, BAC-03, and BAC-07, and BV-04 (monthly confirmation) with BAC-08.
-- Usage situation and scope (start point and end point): From the finalization of the closing on the last business day of the month to the reconciled records and the notification of the confirmation report, and from the finalization of the closing of December 31, 2026 to the finalization of the opening balances.
-- Out of scope and delegated to: The general journal, trial balance, financial statements, and tax return (the cloud accounting service and the tax accountant); entries for payments to wholesalers and expenses (entered directly by the shop representative); reconciliation of the balance of accounts payable; and the management of the closing, sales on credit, and purchases in sales management (these are the business of sales management; of these, the acceptance of cash sales is defined in [[specdojo:bac-sample|Business Acceptance Criteria for Cash Sales]]; the acceptance criteria for sales on credit and purchases have not been created, so this document takes as a premise that the closing results are correct).
+- Usage situation and scope (start point and end point): From the finalization of the closing on the last business day of the month to the reconciled records and the notification of the confirmation report, and from the finalization of the closing of December 31, 2026 to the finalization of the opening balances. The behavior at the boundary of a fiscal year (BAC-07 and BAC-09) is accepted as a function, and operation from July 2027 onward is not included in the scope.
+- Out of scope and delegated to: The general journal, trial balance, financial statements, and tax return (the cloud accounting service and the tax accountant); entries for payments to wholesalers, expenses, cash deposits, and withdrawals for the household (entered directly by the shop representative); reconciliation of the balance of accounts payable; and the management of the closing, sales on credit, and purchases in sales management (these are the business of sales management; of these, the acceptance of cash sales is defined in [[specdojo:bac-sample|Business Acceptance Criteria for Cash Sales]]; the acceptance criteria for sales on credit and purchases have not been created, so this document takes as a premise that the closing results are correct).
 - Basis: AC-01 to AC-07 of [[specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]], each BPS and BR, the migration plan, and the data migration design.
 
 | Role                     | What to confirm and agree on                                                                                                                                                       |
 | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Shop representative      | Compares the results of all scenarios with the records, and decides whether to accept them                                                                                         |
-| Successor tax accountant | Checks how to trace from the description to the closing in BAC-01, the accounts and values of the opening balances in BAC-06, and the content of the confirmation report in BAC-08 |
+| Successor tax accountant | Checks how to trace from the description to the closing in BAC-01, merchandise, owner's capital, and the balancing in BAC-06, and the content of the confirmation report in BAC-08 |
 
 ## 2. Acceptance criteria
 
