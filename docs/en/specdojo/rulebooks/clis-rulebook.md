@@ -24,7 +24,7 @@ These rules define the criteria for defining, for the group of CLI commands that
 
 - Make one file cover the group of commands of one business purpose or functional area, and map the issues of the users to the results achieved.
 - For direct operation by people and for the setup and monitoring of automatic execution, describe the intended users, the start conditions, and how to check the results.
-- Classify a CLIS as `ui`, as the operation specification on the user side, and a contract by which the system calls an external command as `api`, in `ifx-cmd`.
+- Classify a CLIS as `ui`, as the operation specification on the user side, and classify a contract by which the system calls an external command as `api`, as `ifx-cmd`.
 - The command reference is the authoritative source for syntax, arguments, and default values, and the file specifications, schemas, and interaction contracts are the authoritative sources for the values and structure of data; leave the key points needed to choose operations and judge results.
 - Show common matters in the higher-level index, and the differences and references in the individual specifications. If the index has not been created, record that fact and what to compare after it is created.
 - The columns of the recommended tables may be merged as long as the required information is kept.
@@ -120,19 +120,19 @@ The decision criterion is that the direction of the information, the operation t
 
 #### 6.5.2. Output information
 
-- Output is what the CLI sends out. The required information is “Type”, “Target”, “Role”, and “Reference to the authoritative source”. Cover standard output and standard error, the creation and update of files, and sending to and starting external parties.
+- Output is what the CLI sends out. The required information is “Type”, “Target”, “Role”, and “Reference to the authoritative source”. Cover standard output and standard error, the creation and update of files, and sending to the outside and starting external processing.
 - Match where things are displayed to the contract, and also distinguish cases in which diagnostics appear in standard output. Limit the key points of the display to what the user checks.
 - Good example: “Save the execution record, so that the next person in charge checks the results and the stage to resume from. Refer to the schema of the record for the fields and format.”
 - Bad example: List all fields of the JSON to be saved or the payload of the API. It duplicates the authoritative source for the content.
 
 #### 6.5.3. How to choose the authoritative source and the boundary of references
 
-| Target                   | Authoritative source to which the content is left                                                                                                      | Information for decisions to leave in the CLIS                                                                                           |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Files                    | The rulebook or schema of the target                                                                                                                   | Which operation reads or writes it, the use, and the handling when missing or damaged                                                    |
-| External API             | The contract that follows the [[specdojo:ifx-api-rulebook\|External API Specification Rulebook]]                                                       | The purpose of the call, the direction of sending and response, and the handling of an impossible connection, a timeout, and a rejection |
-| API of the system itself | The internal API definition that is linked from the index that follows the [[specdojo:sysd-index-rulebook\|System Design Index (SYSD Index) Rulebook]] | The name and use. If the definition has not been created, do not assume the details                                                      |
-| External command         | The contract that follows the [[specdojo:ifx-cmd-rulebook\|External Command Integration Specification Rulebook]]                                       | The purpose of starting it, what is passed, the result received, and the handling on failure                                             |
+| Target                   | Authoritative source to which the content is left                                                                                                      | Information for decisions to leave in the CLIS                                                                                       |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Files                    | The rulebook or schema of the target                                                                                                                   | Which operation reads or writes it, the use, and the handling when missing or damaged                                                |
+| External API             | The contract that follows the [[specdojo:ifx-api-rulebook\|External API Specification Rulebook]]                                                       | The purpose of the call, the direction of sending and response, and the handling of a connection failure, a timeout, and a rejection |
+| API of the system itself | The internal API definition that is linked from the index that follows the [[specdojo:sysd-index-rulebook\|System Design Index (SYSD Index) Rulebook]] | The name and use. If the definition has not been created, do not assume the details                                                  |
+| External command         | The contract that follows the [[specdojo:ifx-cmd-rulebook\|External Command Integration Specification Rulebook]]                                       | The purpose of starting it, what is passed, the result received, and the handling on failure                                         |
 
 - Sending to an API is output, and the response is input. List a call that both retrieves and updates in both. For an external command as well, list the start as output and the execution result as input.
 - For an authoritative source that has not been created, show the ID or filename in inline code, and record that fact and the impact. For things that do not need an independent authoritative source, such as the display of dialogs, state that there is no reference, with the reason.
@@ -166,7 +166,7 @@ The input and output section covers where things are displayed and their role, a
 | Prohibited content                                                                                 | Reason                                                                                                      |
 | -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | Restating the authoritative sources for syntax, values, structures, and implementation details     | To avoid duplicate maintenance of argument tables, payloads, internal classes, SQL, and so on               |
-| Mixing in contracts for external command integration or GUI layouts                                | To keep the responsibility for the CLI operations of users                                                  |
+| Mixing in contracts for external command integration or GUI layouts                                | To keep the responsibility limited to the CLI operations of users                                           |
 | Confusing input with output, or links that hide that the authoritative source has not been created | It causes the direction of the information and the finalized range of the specification to be misunderstood |
 | Listing errors without a next action, or uniform instructions to execute again                     | The recovery conditions cannot be judged, and it leads to double processing or the loss of outcomes         |
 

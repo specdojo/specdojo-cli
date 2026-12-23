@@ -36,7 +36,7 @@ _ASSUMPTION_: This is a CLI for learning that a person operates on one shop term
 
 1. **Start a transaction**: The shopkeeper on duty (the shop representative or the family user representative) executes `sales start`, and uses the displayed transaction number for later reconciliation.
 2. **Complete the line items**: Specify the product code and quantity with `sales add`, and compare the result with the physical goods. For a wrong entry, cancel the whole transaction with `sales cancel` before finalization.
-3. **Present the amount**: Check the line items, tax, and amount due with `sales total`, and receive the cash after agreeing with the visitor.
+3. **Present the amount**: Check the line items, tax amount, and amount due with `sales total`, and receive the cash after agreeing with the visitor.
 4. **Finalize the checkout**: Enter the cash received in the dialog of `sales complete`, and hand over the change after seeing the notification that the checkout is finalized. Do not regard a warning that printing is incomplete as a cancellation of the checkout.
 5. **Hand off the results**: If there is a receipt not printed, an unknown result, or a save failure, pass the transaction number and the records kept to the shop representative.
 
@@ -56,7 +56,7 @@ The authoritative source for the syntax, arguments, and options is `kinuya-cli-r
 
 ## 5. Key points of input and output
 
-“This document” in the “Reference to the authoritative source” column of the tables indicates displays and dialogs that are defined in this document without an independent data contract. See the [[specdojo:ifx-api-sample|Headquarters Sales Registration API]] for learning for an example of the contract for sales registration, and the [[specdojo:ifx-cmd-sample|Receipt Printing Command Integration Specification]] for an example of the contract for printing.
+“This document” in the “Reference to the authoritative source” column of the tables indicates displays and dialogs that are defined in this document without an independent data contract. For an example of the contract for sales registration, see the [[specdojo:ifx-api-sample|Headquarters Sales Registration API]], which is for learning; for an example of the contract for printing, see the [[specdojo:ifx-cmd-sample|Receipt Printing Command Integration Specification]].
 
 ### 5.1. Input information
 

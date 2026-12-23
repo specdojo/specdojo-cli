@@ -20,7 +20,7 @@ specdojo:
 
 # C4 Container Diagram (CND) Rulebook
 
-These rules divide the target system into its main units of execution and deployment and its data stores, and define their responsibilities, connections, and premises of placement. They cover the boundaries passed to infrastructure design and integration tests, and leave the internal implementation and integration syntax to their respective authoritative sources.
+These are the rules for dividing the target system into its main units of execution and deployment and its data stores, and for defining their responsibilities, connections, and premises of placement. They cover the boundaries passed to infrastructure design and integration tests, and leave the internal implementation and integration syntax to their respective authoritative sources.
 
 ## 1. General policy
 

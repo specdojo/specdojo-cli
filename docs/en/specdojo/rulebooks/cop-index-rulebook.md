@@ -95,7 +95,7 @@ See the sample declared in `sample` in the frontmatter for the completed example
 
 - **Decision criterion**: For each severity, whether to choose continuation, rollback, or postponement can be decided from the SLO deviation and the expected time to recovery, and the contact path matches the roles in “Owners and contact chain”.
 - **Good example**: “Checkout is impossible for more than 15 minutes, and there is no prospect of recovery → severity high, and the person responsible for the switchover decides on the rollback”.
-- **Bad example**: “The people concerned discuss serious failures” (there is no criterion or decision maker, and nothing is decided on the day).
+- **Bad example**: “The people concerned discuss serious failures” (there is no criterion or decision maker, so it cannot be decided on the day).
 
 ### 6.5. Announcement
 

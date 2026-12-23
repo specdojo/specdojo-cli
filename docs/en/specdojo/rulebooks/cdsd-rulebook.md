@@ -28,7 +28,7 @@ These rules define the criteria for defining the management units, uses, and res
 ## 2. Position in the documentation and term definitions
 
 - **Conceptual data store**: Information that is kept and referred to as one set in the business. It does not necessarily correspond one to one to a physical storage location or a DB table.
-- **Division with adjacent specifications**: The BDD covers the business meaning of fields, the CCD covers the associations between concepts, the process specifications and CDFD cover the flow in which information is created and used, and the storage location list covers the physical and logical locations. The CDSD connects these through management units and responsibility for updates.
+- **Division of responsibilities with adjacent specifications**: The BDD covers the business meaning of fields, the CCD covers the associations between concepts, the process specifications and CDFD cover the flow in which information is created and used, and the storage location list covers the physical and logical locations. The CDSD connects these through management units and responsibility for updates.
 
 ## 3. File naming and IDs
 
@@ -69,20 +69,20 @@ Fix the order of the columns to the following order. References to related speci
 | Main content            | Show in noun phrases the representative information that makes clear what is managed. Do not list all fields                                                                        |
 | Update timing           | Show the event or cycle in which it occurs and the conditions under which it applies                                                                                                |
 | Level of detail         | The smallest unit of recording and the context that identifies it. Do not confuse multiple units, such as history and summaries                                                     |
-| Main uses               | Show whose business decision or check it is used for. It corresponds to the purpose in the overview                                                                                 |
+| Main uses               | Show whose business decision or check it is used for. It must correspond to the purpose in the overview                                                                             |
 
 Make the trigger concrete in the update timing, such as “Event (at checkout finalization)”, “Daily (when the shop closes)”, “Monthly (closing)”, “Yearly (settlement of accounts)”, and “As needed (when a definition changes)”. Multiple triggers may be written together, and industry-specific events are not limited to these examples.
 
 ### 5.2. Authoritative-source categories and responsibility for updates
 
-- For an authoritative source, show what the information finalizes. For derived and reference information, show the document ID or management unit of the generation source, the trigger for regeneration, and the reference time. For report records that people finalize, state the range of that decision explicitly.
+- For an authoritative source, show what the information determines. For derived and reference information, show the document ID or management unit of the generation source, the trigger for regeneration, and the reference time. For report records that people finalize, state the range of that decision explicitly.
 - Show the persons in charge of updating and of checking with Role codes, and distinguish processes that only refer to the data store from processes that update it. For business constraints such as direct editing, regeneration, and appending, add the reason or a reference to the authoritative source.
 - If the unit of storage or handover is needed to decide a boundary, add references to the target files and operations procedures. Do not copy detailed path rules or the internal structure of the implementation. Also map the contact for update failures and inconsistencies, and the references to the correction and recovery procedures.
 
 ### 5.3. Tracing to related specifications
 
-- Identify by document ID the related BDD, CCD, glossary, process specifications, CDFD, and applicable storage location list (SLL). Map what is compared: the name, content, level of detail, inputs and outputs, or place of management. It is not necessary to create, for form's sake, a kind of related document that does not exist.
-- When a schema, type, implementation, or reference is the authoritative source, make the references in the BDD and similar documents traceable, and check the sources of input and destinations of output, including external systems, and the constraints on updates. Do not duplicate the details of structures as definitions of the CDSD itself.
+- Identify by document ID the related BDD, CCD, glossary, process specifications, CDFD, and applicable storage location list (SLL). Map which of the name, content, level of detail, inputs and outputs, and place of management is compared. It is not necessary to create, for form's sake, a kind of related document that does not exist.
+- When a schema, type, implementation, or reference is the authoritative source, make the referenced documents, such as the BDD, traceable, and check the sources of input and destinations of output, including external systems, and the constraints on updates. Do not duplicate the details of structures as definitions of the CDSD itself.
 - When a related document is not yet in place, leave in “Matters to confirm and impact of changes” the basis that is missing and the range that can be decided at present. Do not use a dependency that is not yet in place as an implicit reason for excluding a target row.
 
 ### 5.4. Verification and acceptance criteria
@@ -95,7 +95,7 @@ Compare the scope and the list by hand, check the authoritative-source categorie
 | Boundaries and dependencies | The sets of targets in the list and in the responsibility for updates match, and the authoritative sources, generation sources, persons in charge, and constraints do not contradict the definitions in the BDD and other documents referred to                                |
 | Data and operation          | For each management unit, the verification target, the applicable schema or manual check criteria, the check command or procedure, the expected result, and the response on failure can be referred to, and the results of execution and comparison match the expected results |
 
-For schema validation of the data in the references, use the procedure defined by the authoritative source, and leave the targets and results in the execution record together with the manual comparison. On failure, return it to the person in charge for correction and check it again, and do not treat what is unresolved as passed.
+For schema validation of the referenced data, use the procedure defined by the authoritative source, and leave the targets and results in the execution record together with the manual comparison. On failure, return it to the person in charge for correction and check it again, and do not treat what is unresolved as passed.
 
 ### 5.5. Unresolved matters, changes, and publication decisions
 
