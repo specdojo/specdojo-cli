@@ -29,9 +29,9 @@ This rulebook defines the criteria for writing, in operations procedures (`opr-i
 Make `opr-index` (and `opr-<term>` as needed) the SSOT that brings together the execution procedures and the evidence rules of steady-state operation.
 
 - Define daily / weekly / monthly operations as reproducible procedures
-- State incident / alert handling explicitly by priority, and standardize the first response
+- State incident / alert handling explicitly by priority, and standardize the initial response
 - Make the controls on change work (configuration changes / deployment / rollback) clear
-- Write backup checks, restore drills, and batch re-execution as procedures
+- Write backup checks, restore drills, and batch reruns as procedures
 - Make evidence (logs / tickets / checklists / implementation records) mandatory
 - **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Acceptance check of operations work”.
 
@@ -46,8 +46,8 @@ Make `opr-index` (and `opr-<term>` as needed) the SSOT that brings together the 
 This is not a section of the deliverable, but an operational check done before the procedures are finalized. Keep the result of the check in the “Evidence” section of the deliverable, with the check date, the check environment, an identifier such as a `run_id`, and pass or fail.
 
 - Execute or simulate the procedures in a verification environment, and compare the conditions for carrying them out, the decision branches, and the completion conditions with the evidence
-- In the applicable procedures, check stopping and recovery in an incident, prevention of duplication on re-execution, and rollback of a change
-- It is a pass if a third party can reproduce the same operations, decisions, and records, and if the completion conditions of each section are met, together with those criteria set by the OPD in `based_on` that apply (the priority definitions and first response targets, RTO/RPO, the approval criteria and freeze period for changes, and the cycle of the account audit). Describe criteria that are not met as open questions in the applicable section
+- In the applicable procedures, check stopping and recovery in an incident, prevention of duplication on a rerun, and rollback of a change
+- It is a pass if a third party can reproduce the same operations, decisions, and records, and if the completion conditions of each section are met, together with those criteria set by the OPD in `based_on` that apply (the priority definitions and initial response targets, RTO/RPO, the approval criteria and freeze period for changes, and the cycle of the account audit). Describe criteria that are not met as open questions in the applicable section
 
 ## 2. Position in the documentation and term definitions
 
@@ -59,7 +59,7 @@ This is not a section of the deliverable, but an operational check done before t
 
 ### 2.2. Term definitions
 
-First-line handling means provisional measures to prevent the impact from spreading and establishing the situation (isolating the cause, notification, and provisional recovery), and permanent handling means removing the root cause (correction, configuration changes, and prevention of recurrence).
+First response means provisional measures to prevent the impact from spreading and establishing the situation (isolating the cause, notification, and provisional recovery), and permanent handling means removing the root cause (correction, configuration changes, and prevention of recurrence).
 
 ## 3. File naming and IDs
 
@@ -83,8 +83,8 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 
 The template declared in the frontmatter is the authoritative source for the order of headings in the body and the outline of the entry fields, and this section defines only the purpose and the requirement level of each section.
 
-- The overview, scope of application and premises, periodic inspections, incident response, alert handling, backup and restore, batch re-execution, operational changes, granting and revoking accounts, first-line inquiry handling, evidence, and links to related documents are required.
-- In each section, define those of the conditions for carrying out the work, the person who carries it out, the decision conditions, the completion conditions, and the evidence that apply, at a level of detail that a third party can reproduce.
+- The overview, scope of application and premises, periodic inspections, incident response, alert handling, backup and restore, batch reruns, operational changes, granting and revoking accounts, first response to inquiries, evidence, and links to related documents are required.
+- In each section, define whichever of the following apply, at a level of detail that a third party can reproduce: the conditions for carrying out the work, the person who carries it out, the decision conditions, the completion conditions, and the evidence.
 - In `opr-<term>`, do not omit sections that have no applicable work; write one of `None`, `See opr-index`, or `Out of scope of this document`, together with the reason.
 - For an unresolved condition, describe the open question and the impact on operation in the applicable section.
 
@@ -108,27 +108,27 @@ The subsection names below show the content they cover; follow the template for 
 - Define the procedure, the person who carries it out, the completion condition, and the evidence for each frequency
 - How to detect inspections that were not carried out, and the escalation for them, may be stated explicitly
 
-### 6.4. Incident response procedure (P1/P2…, isolating the cause, first-line handling, and recovery)
+### 6.4. Incident response procedures (P1/P2…, isolating the cause, first response, and recovery)
 
-- State the first response target, the procedure for isolating the cause, the first-line handling, and the recovery procedure explicitly by priority
+- State the initial response target, the procedure for isolating the cause, the first response, and the recovery procedure explicitly by priority
 - State the escalation conditions and the decision maker explicitly
 - When a stop decision or a rollback is involved, always write the decision conditions and the approver
 
-### 6.5. Alert handling procedure (check → provisional handling → permanent handling)
+### 6.5. Alert handling procedures (check → provisional handling → permanent handling)
 
 - State explicitly the flow from the check after detection, through provisional handling, to permanent handling
 - State explicitly how false detections are handled (closing conditions, threshold adjustment, and suppression)
 
-### 6.6. Backup check and restore procedure (including drills)
+### 6.6. Backup check and restore procedures (including drills)
 
 - State the items of the backup check, the restore procedure, and the frequency of drills explicitly
 - Make evidence of the drill results (logs / reports / time required) mandatory
 - If there is an RTO/RPO, state explicitly how to assess whether it can be met (the policy is in the OPD, and carrying it out is in the OPR)
 
-### 6.7. Batch re-execution and handling of failures
+### 6.7. Batch reruns and handling of failures
 
-- State failure detection, the re-execution conditions, the re-execution limit, and escalation explicitly
-- If re-execution can cause duplicate data, state idempotency / the preventive measures (such as a `run_id`) explicitly
+- State failure detection, the rerun conditions, the rerun limit, and escalation explicitly
+- If a rerun can cause duplicate data, state idempotency / the preventive measures (such as a `run_id`) explicitly
 
 ### 6.8. Operational change work (configuration changes, deployment, and rollback)
 
@@ -136,14 +136,14 @@ The subsection names below show the content they cover; follow the template for 
 - Make the evidence of changes (tickets, diffs, approval logs, and implementation logs) mandatory
 - For major changes, state explicitly whether a prior announcement is needed and by which means
 
-### 6.9. Account granting / revocation procedure
+### 6.9. Procedures for granting / revoking accounts
 
 - State the flow of request → approval → implementation → verification → recording explicitly
 - If there is an account audit (periodic) or emergency access (break-glass), state the procedure for carrying it out and the evidence explicitly
 
-### 6.10. First-line inquiry handling procedure (templates and knowledge)
+### 6.10. First-response procedures for inquiries (templates and knowledge)
 
-- State the classification of inquiries, the templates for first-line handling, and the knowledge references explicitly
+- State the classification of inquiries, the templates for the first response, and the knowledge references explicitly
 - State the handoff conditions (development / business / operations) explicitly
 
 ### 6.11. Evidence (logs, tickets, checklists, and implementation records)
@@ -163,7 +163,7 @@ The subsection names below show the content they cover; follow the template for 
 
 | Prohibited content                                                        | Reason                                                                                  |
 | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| Omitting the procedures by priority (such as P1/P2)                       | The first response in an incident cannot be standardized                                |
+| Omitting the procedures by priority (such as P1/P2)                       | The initial response in an incident cannot be standardized                              |
 | Leaving the evidence requirements (logs / tickets / checklists) undefined | Auditability and traceability are lost                                                  |
 | Leaving the approval and rollback conditions of change work unwritten     | The controls on changes break down                                                      |
 | Not writing backup checks and restore drills as procedures                | Recoverability cannot be verified                                                       |

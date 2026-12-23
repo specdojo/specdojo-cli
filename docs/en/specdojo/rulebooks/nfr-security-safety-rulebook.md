@@ -13,14 +13,14 @@ specdojo:
     date: "2026-12-23"
 ---
 
-# Non-Functional Requirements: Security and Safety Rulebook
+# Non-Functional Requirements / Security and Safety Rulebook
 
 This rulebook defines the rules for creating `nfr-security-safety`, which defines security and safety (authentication, authorization, information protection, and auditing) among the non-functional requirements.
 
 ## 1. General policy
 
 - For each viewpoint of access control, information protection, and auditability, define security and safety with assessment values showing that operations that are not permitted are not executed.
-- Take the threats and the applicable regulations as premises, and write constraints for which pass / fail can be assessed by tests and audits.
+- Take the threats and the applicable regulations as premises, and write the requirements as constraints for which pass / fail can be assessed by tests and audits.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not rephrase them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
 - _UNDECIDED_: Whether a `recipe` and a `template` are needed has not been decided. Decide whether a common template can be made for the separate NFR documents; this decision is a prerequisite for making this document `ready`. Until it is decided, refer to the sample when creating the deliverable.
 
@@ -35,11 +35,11 @@ For the verification of NFRs, follow “Links to related documents” in the [[s
 
 ### 2.2. Term definitions
 
-| Term                 | Definition                                                                                                          |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Authorization breach | An operation outside the range of permissions being allowed                                                         |
-| Access subject       | A category of the user, operator, or external system that operates the system                                       |
-| Exception management | Approving a state that temporarily does not meet a requirement, with a compensating control and a deadline attached |
+| Term                    | Definition                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Authorization deviation | An operation outside the range of permissions being allowed                                                         |
+| Access subject          | A category of the user, operator, or external system that operates the system                                       |
+| Exception management    | Approving a state that temporarily does not meet a requirement, with a compensating control and a deadline attached |
 
 ## 3. File naming and IDs
 
@@ -86,13 +86,13 @@ For the whole picture of the completed example, see the sample declared in `samp
 
 ### 6.2. Scope of application and threat premises
 
-- **Decision criterion**: Write the assumed threats, the target boundary, the applicable regulations, and what is out of scope in a table by item, and also write the range of permissions of each access subject in a table (`Subject` / `Permitted operations` / `Operations not permitted`). “Without permission” in the authorization requirements can be identified from this table.
+- **Decision criterion**: Write the assumed threats, the target boundary, the applicable regulations, and what is out of scope in a table by item, and also write the range of permissions of each access subject in a table (`Subject` / `Permitted operations` / `Operations not permitted`). What “without permission” means in the authorization requirements can be identified from this table.
 - **Good example**: “Shop clerk / Sales registration and viewing inventory / Exporting customer information and changing the price master”
-- **Bad example**: “General users and administrators” (There is no range of permissions, so an authorization breach cannot be assessed.)
+- **Bad example**: “General users and administrators” (There is no range of permissions, so an authorization deviation cannot be assessed.)
 
 ### 6.3. List of security and safety requirements
 
-- **Decision criterion**: Separate authentication, authorization, information protection, and auditing into different rows, and write the `Criterion` as a count, a percentage, or a deadline. For a percentage indicator, define the population of the assessment (target and deadline) in `Description` or `Notes`. Examples of indicators are the number of authorization breaches, the rate of compliance with the deadline for fixing vulnerabilities, and the rate of missing audit logs.
+- **Decision criterion**: Separate authentication, authorization, information protection, and auditing into different rows, and write the `Criterion` as a count, a percentage, or a deadline. For a percentage indicator, define the population of the assessment (target and deadline) in `Description` or `Notes`. Examples of indicators are the number of authorization deviations, the rate of compliance with the deadline for fixing vulnerabilities, and the rate of missing audit logs.
 - **Good example**: “`nfr-sec-002` / Fix vulnerabilities with a CVSS score of 7.0 or higher within 14 days of disclosure / Rate of compliance with the fix deadline / 95% or more / The population is the applicable vulnerabilities in the production environment whose fix deadline falls in the month assessed”
 - **Bad example**: “Fix critical vulnerabilities by the deadline / Fix SLA achievement rate / 95% or more” (There is no deadline, so the population is not determined.)
 
@@ -105,7 +105,7 @@ For the whole picture of the completed example, see the sample declared in `samp
 ### 6.5. Exception management
 
 - **Decision criterion**: Follow “Content requirements” for the rule on gathering exceptions. Expired exceptions can be identified from the `Deadline` in the table.
-- **Good example**: “`nfr-sec-ex-001` / `nfr-sec-002` / Waiting for the OS update of the old register terminal / Isolate the terminal on the network / 2027-03-31 / Store manager”
+- **Good example**: “`nfr-sec-ex-001` / `nfr-sec-002` / Waiting for the OS update of the old register terminal / Isolate the terminal on the network / 2027-03-31 / Shop manager”
 - **Bad example**: “Defer the response for the time being.” (There is neither a compensating control nor a deadline, so it cannot be controlled.)
 
 ### 6.6. Links to related documents
@@ -114,8 +114,8 @@ For the whole picture of the completed example, see the sample declared in `samp
 
 ## 7. Prohibited content
 
-| Prohibited content                                                           | Reason                                                                           |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Writing only “make it safe” without a criterion                              | It cannot be verified                                                            |
-| Combining authorization and audit requirements in one row                    | It makes the cause of an accident difficult to trace                             |
-| Writing authorization requirements without defining the range of permissions | “Without permission” cannot be identified, so the requirement cannot be assessed |
+| Prohibited content                                                           | Reason                                                                                      |
+| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Writing only “make it safe” without a criterion                              | It cannot be verified                                                                       |
+| Combining authorization and audit requirements in one row                    | It makes the cause of an accident difficult to trace                                        |
+| Writing authorization requirements without defining the range of permissions | What “without permission” means cannot be identified, so the requirement cannot be assessed |

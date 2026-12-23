@@ -42,15 +42,15 @@ _TODO_: In `opr-<term>`, do not omit sections that have no applicable work; writ
 | --------- | --------- | -------------- | -------------------- | -------- |
 | _TODO_    | _TODO_    | _TODO_         | _TODO_               | _TODO_   |
 
-## 4. Incident response procedure
+## 4. Incident response procedures
 
-| Priority | First response target | Isolating the cause | First-line handling | Recovery | Escalation |
-| -------- | --------------------- | ------------------- | ------------------- | -------- | ---------- |
-| _TODO_   | _TODO_                | _TODO_              | _TODO_              | _TODO_   | _TODO_     |
+| Priority | Initial response target | Isolating the cause | First response | Recovery | Escalation |
+| -------- | ----------------------- | ------------------- | -------------- | -------- | ---------- |
+| _TODO_   | _TODO_                  | _TODO_              | _TODO_         | _TODO_   | _TODO_     |
 
 _TODO_: In “Escalation”, write the escalation conditions and the decision maker. For a priority that involves a stop decision or a rollback, write its decision conditions and approver.
 
-## 5. Alert handling procedure
+## 5. Alert handling procedures
 
 | Stage                | Procedure | Completion condition | Evidence |
 | -------------------- | --------- | -------------------- | -------- |
@@ -61,13 +61,13 @@ _TODO_: In “Escalation”, write the escalation conditions and the decision ma
 
 _TODO_: In the “False detection” row, write the closing conditions, and the conditions for adjusting the threshold or suppressing the alert.
 
-## 6. Backup check and restore procedure
+## 6. Backup check and restore procedures
 
 _TODO_: In the order of backup check, restore, and drill, describe the conditions for carrying out the work, the completion conditions, and the evidence. For the drill, state the frequency explicitly, and keep the result and the time required in the evidence. If there is an RTO / RPO, include how to assess whether it can be met.
 
-## 7. Batch re-execution and handling of failures
+## 7. Batch reruns and handling of failures
 
-_TODO_: Describe how failures are detected, the re-execution conditions, the re-execution limit, the conditions for preventing duplicate execution, and the escalation contact.
+_TODO_: Describe how failures are detected, the rerun conditions, the rerun limit, the conditions for preventing duplicate execution, and the escalation contact.
 
 ## 8. Operational change work
 
@@ -77,13 +77,13 @@ _TODO_: Describe how failures are detected, the re-execution conditions, the re-
 
 _TODO_: Write the procedure for carrying out a change (the check before application, the application, and the rollback operation). For major changes, write whether a prior announcement is needed and by which means.
 
-## 9. Account granting and revocation procedure
+## 9. Procedures for granting and revoking accounts
 
 _TODO_: Describe the flow of request, approval, implementation, verification, and recording. If there is a periodic account audit or emergency access, also include its procedure and evidence.
 
-## 10. First-line inquiry handling procedure
+## 10. First-response procedures for inquiries
 
-_TODO_: Describe the classification of inquiries, first-line handling, referring to knowledge, and the conditions for handing off to development, business, and operations.
+_TODO_: Describe the classification of inquiries, the first response, referring to knowledge, and the conditions for handing off to development, business, and operations.
 
 ## 11. Evidence
 

@@ -16,17 +16,17 @@ specdojo:
 
 ## 1. Overview (monitoring)
 
-This document is a separate document that elaborates “Monitoring and alert policy (indicators, thresholds, notification destinations, and first response)” in the [[specdojo:opd-index-sample|Operations Policy and Design (Overall Structure)]]. `opd-index` is authoritative for the monitoring targets and thresholds, and this document defines the operations that each monitoring target protects, the measurement source and the means of notification, the time limit and completion condition of the first response, and how thresholds are revised. Follow the [[specdojo:prj-overview-sample|Project Overview]] for the purpose and constraints taken as premises.
+This document is a separate document that elaborates “Monitoring and alert policy (indicators, thresholds, notification destinations, and initial response)” in the [[specdojo:opd-index-sample|Operations Policy and Design (Overall Structure)]]. `opd-index` is authoritative for the monitoring targets and thresholds, and this document defines the operations that each monitoring target protects, the measurement source and the means of notification, the time limit and completion condition of the initial response, and how thresholds are revised. Follow the [[specdojo:prj-overview-sample|Project Overview]] for the purpose and constraints taken as premises.
 
 The shop representative (`PO`) decides the following unresolved matters. Until they are decided, `OPS` (Operations / Release Manager) and the shopkeeper on duty operate according to “Handling until decided” in the table.
 
-| Unresolved matter                                                                               | Decision maker | Handling until decided                                                                                                      | Affected subsection                                                                                     |
-| ----------------------------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| _UNDECIDED_: Whether `OPS` receives notifications outside business hours immediately            | `PO`           | Only keep a record of notifications outside business hours, and `OPS` checks them together 30 minutes before opening (9:30) | Measurement source and means of notification, time limit and completion condition of the first response |
-| _UNDECIDED_: Whether to use an external monitoring service for up/down monitoring, and the cost | `PO`           | _ASSUMPTION_: Use an external up/down monitoring service that can be used within its free tier                              | Measurement source and means of notification                                                            |
-| _UNDECIDED_: Target for the uptime rate within business hours (shared with `opd-index`)         | `PO`           | Only record the up/down notifications and the downtime, and do not use whether the threshold is met for assessment          | Monitoring targets and the operations they protect                                                      |
+| Unresolved matter                                                                               | Decision maker | Handling until decided                                                                                                      | Affected subsection                                                                                       |
+| ----------------------------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| _UNDECIDED_: Whether `OPS` receives notifications outside business hours immediately            | `PO`           | Only keep a record of notifications outside business hours, and `OPS` checks them together 30 minutes before opening (9:30) | Measurement source and means of notification, time limit and completion condition of the initial response |
+| _UNDECIDED_: Whether to use an external monitoring service for up/down monitoring, and the cost | `PO`           | _ASSUMPTION_: Use an external up/down monitoring service that can be used within its free tier                              | Measurement source and means of notification                                                              |
+| _UNDECIDED_: Target for the uptime rate within business hours (shared with `opd-index`)         | `PO`           | Only record the up/down notifications and the downtime, and do not use whether the threshold is met for assessment          | Monitoring targets and the operations they protect                                                        |
 
-## 2. Monitoring and alert policy (indicators, thresholds, notification destinations, and first response)
+## 2. Monitoring and alert policy (indicators, thresholds, notification destinations, and initial response)
 
 As in `opd-index`, automatic monitoring is limited to the up/down status of the hosting environment and the after-closing backup, and the shopkeeper on duty finds discrepancies in the daily closing at the daily closing.
 
@@ -42,7 +42,7 @@ As in `opd-index`, automatic monitoring is limited to the up/down status of the 
 
 ### 2.2. Measurement source and means of notification
 
-`opd-index` defines only the thresholds and the notification destinations. The following table elaborates what is measured, when it is assessed, and by which means the notification is delivered.
+`opd-index` defines only the thresholds and the notification destinations. The following table elaborates what the measurement is taken from, when it is assessed, and by which means the notification is delivered.
 
 | Monitoring target                         | Measurement source                                                                                        | Time of assessment                                                                                 | Means of notification                                                                    | Type of difference |
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------ |
@@ -53,11 +53,11 @@ As in `opd-index`, automatic monitoring is limited to the up/down status of the 
 - For the after-closing backup, “at opening the next morning” in `opd-index` is elaborated as an assessment 30 minutes before opening (9:30). This is so that work on taking the backup again can start before opening.
 - The notification destination is the contact address of the contact point; do not register the addresses or phone numbers of individuals.
 
-### 2.3. Time limit and completion condition of the first response
+### 2.3. Time limit and completion condition of the initial response
 
-Follow organization and responsibility boundaries in `opd-index` for the conditions of the priorities (P1 and P2) and the contact deadlines, and `opd-incident-management` for the decision to stop. The following table elaborates the first response of `opd-index`, and defines the time limit from receiving a notification to finishing the first response, and to whom it is handed off if it is not resolved within the time limit.
+Follow organization and demarcation of responsibilities in `opd-index` for the conditions of the priorities (P1 and P2) and the contact deadlines, and `opd-incident-management` for the decision to stop. The following table elaborates the initial response of `opd-index`, and defines the time limit from receiving a notification to finishing the initial response, and to whom it is handed off if it is not resolved within the time limit.
 
-| Monitoring target                         | First response                                                                                              | Time limit                               | Completion condition                                                                                         | If not resolved within the time limit                                                             |
+| Monitoring target                         | Initial response                                                                                            | Time limit                               | Completion condition                                                                                         | If not resolved within the time limit                                                             |
 | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | Up/down status of the hosting environment | `OPS` checks with the shopkeeper on duty whether sales and sales on credit can be recorded                  | Within 10 minutes of the notification    | It is confirmed that recording is possible, and the notification that the response has recovered has arrived | If recording is not possible, make it P1, and ask the developer (`DEV`) to isolate the cause      |
 | After-closing backup                      | `OPS` looks at the record of the execution result, and checks whether the backup failed or was not executed | By opening (10:00)                       | `DEV` has been asked to take the backup again, and a record of the request is kept                           | Treat it as P2, and confirm by closing time that day that the backup was taken again successfully |
@@ -65,7 +65,7 @@ Follow organization and responsibility boundaries in `opd-index` for the conditi
 
 If `OPS` cannot contact the shopkeeper on duty within 15 minutes of an up/down notification, the P1 contact deadline of `opd-index` is exceeded. In this case, the shopkeeper on duty follows the escalation table of `opd-index` on noticing the abnormality.
 
-Even if an up/down notification is received outside business hours, `OPS` does not start the first response until the handling of the unresolved matter is decided. If the check at 9:30 finds a record of no response after closing, `OPS` has the shopkeeper on duty check before opening whether sales and sales on credit can be recorded.
+Even if an up/down notification is received outside business hours, `OPS` does not start the initial response until the handling of the unresolved matter is decided. If the check at 9:30 finds a record of no response after closing, `OPS` has the shopkeeper on duty check before opening whether sales and sales on credit can be recorded.
 
 ### 2.4. Revision of thresholds
 

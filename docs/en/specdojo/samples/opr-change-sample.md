@@ -48,19 +48,19 @@ When a procedure is newly written or revised, simulate an update of the app vers
 
 See `opr-index`.
 
-## 4. Incident response procedure
+## 4. Incident response procedures
 
 See `opr-index`. The handling of incidents caused by changes is written in the table in the subsection on rollback and escalation.
 
-## 5. Alert handling procedure
+## 5. Alert handling procedures
 
 See `opr-index`. Apply corrections made in the permanent handling of an alert with the procedure in the operational change work of this document.
 
-## 6. Backup check and restore procedure
+## 6. Backup check and restore procedures
 
-See `opr-index`. In this document, only the backup taken manually before a version update that changes the form of the data is written, in the procedure of the operational change work.
+See `opr-index`. This document writes only the manual backup taken before a version update that changes the form of the data, in the procedure of the operational change work.
 
-## 7. Batch re-execution and handling of failures
+## 7. Batch reruns and handling of failures
 
 Change work does not include periodic batches, so this is out of scope of this document.
 
@@ -75,11 +75,11 @@ The following table shows the approver for each type of change, and the conditio
 | Update of the app version                                   | `PO`     | After the shop closes. For a version that changes how records are operated, a prior announcement was made at closing time on the previous day | 1 record each of a sale, inventory, and a sale on credit was made in production and could be canceled            | In the check after application, any of the 3 records cannot be made               | Change record (diff, approval, and implementation) |
 | Bulk change of the product master or prices                 | `PO`     | After the shop closes. A notice was posted in the shop at closing time on the previous day                                                    | Before opening the next morning, the shopkeeper on duty compared the prices of 3 products with the change record | In the check before opening, a price that differs from the change record is found | Change record (diff, approval, and implementation) |
 | Display correction that does not affect records             | `OPS`    | After the shop closes                                                                                                                         | 1 record could be made on the corrected screen                                                                   | Records cannot be operated because of a broken display                            | Change record (diff, approval, and implementation) |
-| Emergency change needed for the recovery from a P1 incident | `PO`     | Also possible during business hours. The `PO` approves by telephone, and it is written in the record afterward                                | The recovery conditions for P1 (the incident response procedure of `opr-index`) were met                         | The P1 state continues or gets worse even after application                       | Change record (diff, approval, and implementation) |
+| Emergency change needed for the recovery from a P1 incident | `PO`     | Also possible during business hours. The `PO` approves by telephone, and it is written in the record afterward                                | The recovery conditions for P1 (the incident response procedures of `opr-index`) were met                        | The P1 state continues or gets worse even after application                       | Change record (diff, approval, and implementation) |
 
 ### 8.2. Determining the range of impact
 
-After filing a change, `DEV` goes through “What to check” in the following table from the top, and determines the range of impact and the change type. If there is even one “impact”, do not treat it as a display correction, and ask for the approval of the `PO`.
+After filing a change, `DEV` goes through “What to check” in the following table from the top, and determines the range of impact and the change type. If even one item is judged to have an impact, do not treat it as a display correction, and ask for the approval of the `PO`.
 
 | What to check                                                                                | Condition for treating it as having an impact                                | What is determined                                                    |
 | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | --------------------------------------------------------------------- |
@@ -104,19 +104,19 @@ If a rollback condition is met, `DEV` returns to the previous version or to the 
 
 The following table shows, for each thing that can happen while reverting, where to report it and by when.
 
-| What happened                                                                       | Report to        | Deadline                        | Handling afterward                                                                               |
-| ----------------------------------------------------------------------------------- | ---------------- | ------------------------------- | ------------------------------------------------------------------------------------------------ |
-| Reverting was completed                                                             | `OPS`            | Before opening the next morning | Redo the change with the cause corrected, starting from filing                                   |
-| Reverting is not finished at the time of the check before opening                   | `OPS`, then `PO` | Within 15 minutes of noticing   | Go to the incident response procedure of `opr-index` as P1                                       |
-| Any of sales, inventory, or sales on credit cannot be recorded even after reverting | `OPS`, then `PO` | Within 15 minutes of noticing   | Go to the incident response procedure as P1, and write the course of events in the change record |
+| What happened                                                                       | Report to        | Deadline                        | Handling afterward                                                                                |
+| ----------------------------------------------------------------------------------- | ---------------- | ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Reverting was completed                                                             | `OPS`            | Before opening the next morning | Redo the change with the cause corrected, starting from filing                                    |
+| Reverting is not finished at the time of the check before opening                   | `OPS`, then `PO` | Within 15 minutes of noticing   | Go to the incident response procedures of `opr-index` as P1                                       |
+| Any of sales, inventory, or sales on credit cannot be recorded even after reverting | `OPS`, then `PO` | Within 15 minutes of noticing   | Go to the incident response procedures as P1, and write the course of events in the change record |
 
 In the monthly inspection of `opr-index`, `OPS` aggregates from the change records the number of changes in the month and the number of rollbacks with their reasons, and reports them to the `PO`.
 
-## 9. Account granting and revocation procedure
+## 9. Procedures for granting and revoking accounts
 
 Changes of permissions and accounts are handled with the procedures in the [[specdojo:opr-access-control-sample|Operations Procedure (Permissions and Accounts)]], so this is out of scope of this document.
 
-## 10. First-line inquiry handling procedure
+## 10. First-response procedures for inquiries
 
 See `opr-index`. For questions about operation that increase after a version update, `OPS` adds to the operation notes in the shop with the procedure of `opr-index`.
 

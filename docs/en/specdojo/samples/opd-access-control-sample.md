@@ -56,7 +56,7 @@ As in `opd-index`, the `PO` is the approver and `OPS` carries out the operation.
 | Maintenance work by the developer starts                                 | Grant the maintenance category | By the day before the work starts           | Elaboration        |
 | Maintenance work by the developer ends                                   | Suspend the account            | On the day the end of the work is confirmed | Elaboration        |
 
-For every granting and revocation, `OPS` records the request date, the target permission category, the approver, and the implementation date in the permission change record. A granting without a record of approval is treated as an unauthorized granting.
+For every granting and revocation, `OPS` records the request date, the target permission category, the approver, and the implementation date in the permission change record. A grant without a record of approval is treated as an unauthorized grant.
 
 ### 2.3. Login on the shared tablet
 
@@ -68,15 +68,15 @@ To keep to “no shared accounts are created” in `opd-index` in a shop that sh
 
 ### 2.4. Emergency access
 
-Emergency access is a permission that temporarily allows `DEV` to change records when records need to be corrected in the recovery from a P1 incident. Use it only when the normal granting cannot be waited for. `opd-index` does not define emergency access, so it is added in this subsection (addition). No dedicated account is created; the category of the `DEV` account is raised temporarily. This is to stay consistent with the policy of not creating shared accounts.
+Emergency access is a permission that temporarily allows `DEV` to change records when records need to be corrected in the recovery from a P1 incident. Use it only when there is no time to wait for a normal grant. `opd-index` does not define emergency access, so it is added in this subsection (addition). No dedicated account is created; the category of the `DEV` account is raised temporarily. This is to stay consistent with the policy of not creating shared accounts.
 
-| Item                 | Policy                                                                                                                                                                       |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| When it can be used  | Only when records need to be changed in the recovery from an incident classified as P1 in the priority table under organization and responsibility boundaries in `opd-index` |
-| Approval             | `OPS` raises the category after obtaining the approval of the `PO`. Use without the approval of the `PO` is not allowed                                                      |
-| Expiry               | Return the category to its original state 24 hours after granting or when `OPS` confirms the recovery, whichever is earlier                                                  |
-| Extension            | As an exception, only when the recovery does not finish in 24 hours, the `PO` may extend it once by 24 hours after recording the reason                                      |
-| Check after the fact | By the next business day after it ends, `OPS` checks the operations in the audit log and reports the result to the `PO`                                                      |
+| Item                 | Policy                                                                                                                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| When it can be used  | Only when records need to be changed in the recovery from an incident classified as P1 in the priority table under organization and demarcation of responsibilities in `opd-index` |
+| Approval             | `OPS` raises the category after obtaining the approval of the `PO`. Use without the approval of the `PO` is not allowed                                                            |
+| Expiry               | Return the category to its original state 24 hours after granting or when `OPS` confirms the recovery, whichever is earlier                                                        |
+| Extension            | As an exception, only when the recovery does not finish in 24 hours, the `PO` may extend it by 24 hours, only once, after recording the reason                                     |
+| Check after the fact | By the next business day after it ends, `OPS` checks the operations in the audit log and reports the result to the `PO`                                                            |
 
 _ASSUMPTION_: The category is returned to its original state automatically by the time-limited permission change of the sales management system. If it cannot be returned automatically, `OPS` returns it by hand at the time of expiry and records this in the permission change record.
 
@@ -86,8 +86,8 @@ _ASSUMPTION_: The category is returned to its original state automatically by th
 
 - Add the creation and suspension of accounts and changes to their category, and the start and end of emergency access and the operations during it, to the targets of recording.
 - In each record, keep the date and time, the account, the type of operation, and the values before and after the change.
-- In the monthly inspection, `OPS` counts the corrections of outstanding credit balances and the price changes, and checks that there are 0 such operations by accounts other than those with the administration category. The operations of `DEV` during emergency access are handled in the check after the fact for emergency access, and are excluded from this count. If the count is not 0, `OPS` reports it to the `PO`, in the same way as when an unapproved granting is found in the account audit.
-- Make it impossible to delete the audit log from any permission category.
+- In the monthly inspection, `OPS` counts the corrections of outstanding credit balances and the price changes, and checks that there are 0 such operations by accounts other than those with the administration category. The operations of `DEV` during emergency access are handled in the check after the fact for emergency access, and are excluded from this count. If the count is not 0, `OPS` reports it to the `PO`, in the same way as when an unapproved grant is found in the account audit.
+- Make it impossible to delete the audit log with any permission category.
 
 ### 2.6. Account audit
 
@@ -101,11 +101,11 @@ In the account audit, reconcile the list of active accounts with the shopkeeping
 | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
 | The owner of each active account is listed in the shopkeeping schedule, or in a permission change record for maintenance work in progress | 0 accounts of people who are not listed                                |
 | The permission category of each account matches the table of permission categories                                                        | 0 mismatches                                                           |
-| Every granting has an approval in the permission change record                                                                            | 0 unapproved grantings                                                 |
+| Every grant has an approval in the permission change record                                                                               | 0 unapproved grants                                                    |
 | Every use of emergency access since the previous account audit has had its check after the fact                                           | 0 unchecked                                                            |
 | The resolution of the discrepancies found is kept in the account audit record                                                             | The resolution date and the response are recorded for each discrepancy |
 
-`OPS` suspends unneeded accounts within the day, and corrects category mismatches within the day. If an unapproved granting is found, `OPS` suspends the account immediately and reports it to the `PO` the same day. `OPS` also registers the cause and the countermeasure as a risk in the issue management of the project.
+`OPS` suspends unneeded accounts within the day, and corrects category mismatches within the day. If an unapproved grant is found, `OPS` suspends the account immediately and reports it to the `PO` the same day. `OPS` also registers the cause and the countermeasure as a risk in the issue management of the project.
 
 ## 3. Links to related documents (`opr` and others)
 

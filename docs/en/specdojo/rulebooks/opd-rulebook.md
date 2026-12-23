@@ -25,17 +25,17 @@ This rulebook defines the criteria for writing `opd-<term>`, a separate document
 
 - This document covers only `opd-<term>`. The [[specdojo:opd-index-rulebook|Operations Policy and Design (Overall Structure) Rulebook]] is the authoritative source for the section structure and writing criteria of `opd-index`, which this document does not cover.
 - Make `opd-<term>` a document for deciding, for one operations domain such as monitoring, incident response, or permissions, on the differences (additions, elaborations, and exceptions) from the controls of `opd-index`.
-- Create `opd-<term>` only when the applicable section of `opd-index` becomes long and is easier to maintain as a separate document. Write operations domains that are not separated in `opd-index`.
+- Create `opd-<term>` only when the applicable section of `opd-index` becomes long and is easier to maintain as a separate document. For operations domains that are not separated, write them in `opd-index`.
 - The content requirements and the writing guidance determine the outline and the criteria for filling it in, so a separate recipe and template are not needed.
 - **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Handle the formatting and lint of documents in the validation of the repository, and do not include them in the acceptance criteria of the operations policy.
 
 ## 2. Position in the documentation
 
-| Document               | What it covers                                                                                                                                        | Authoritative source for the writing criteria                                              |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `opd-index`            | Authoritative source for the policy and controls of steady-state operation (such as SLOs, responsibility boundaries, change management, and recovery) | [[specdojo:opd-index-rulebook\|Operations Policy and Design (Overall Structure) Rulebook]] |
-| `opd-<term>`           | Differences from `opd-index` for one operations domain                                                                                                | This document                                                                              |
-| `opr-index` and others | Execution procedures and evidence                                                                                                                     | [[specdojo:opr-rulebook\|Operations Procedure Rulebook]]                                   |
+| Document               | What it covers                                                                                                                                              | Authoritative source for the writing criteria                                              |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `opd-index`            | Authoritative source for the policy and controls of steady-state operation (such as SLOs, demarcation of responsibilities, change management, and recovery) | [[specdojo:opd-index-rulebook\|Operations Policy and Design (Overall Structure) Rulebook]] |
+| `opd-<term>`           | Differences from `opd-index` for one operations domain                                                                                                      | This document                                                                              |
+| `opr-index` and others | Execution procedures and evidence                                                                                                                           | [[specdojo:opr-rulebook\|Operations Procedure Rulebook]]                                   |
 
 - If the same control differs between `opd-index` and `opd-<term>`, treat `opd-index` as authoritative.
 - When you revise a control in `opd-index`, revisit each `opd-<term>` that has that section as a difference, and check that the premises of the difference still hold.
@@ -44,7 +44,7 @@ This rulebook defines the criteria for writing `opd-<term>`, a separate document
 
 - Make the ID `opd-<term>` (kebab-case; for example, `opd-monitoring`). For `<term>`, use the logical name key in the glossary (lowercase kebab-case).
 - The recommended filename is the ID with `.md`.
-- As for `opd-index`, the recommended location is `docs/ja/product/090-operations/` in the [[specdojo:docs-structure-guide|Documentation Structure Guide]].
+- As with `opd-index`, the recommended location is `docs/ja/product/090-operations/` in the [[specdojo:docs-structure-guide|Documentation Structure Guide]].
 
 ## 4. Recommended frontmatter
 
@@ -77,7 +77,7 @@ Do not place sections of `opd-index` that have no differences. This avoids dupli
 
 ### 6.2. Sections with differences
 
-- For what to fill in for each section (such as the range, indicators, decision makers, and notification destinations), follow the writing guidance of the [[specdojo:opd-index-rulebook|Operations Policy and Design (Overall Structure) Rulebook]].
+- For what to fill in for each section (such as the scope, indicators, decision makers, and notification destinations), follow the writing guidance of the [[specdojo:opd-index-rulebook|Operations Policy and Design (Overall Structure) Rulebook]].
 - Write each statement so that it is clear whether it is an addition, an elaboration, or an exception, and attach a reason to each exception.
 - Write decision makers, approvers, and notification destinations as Role names or contact point names, and write conditions with numbers, cycles, and deadlines so that they can be assessed.
 - Good example: “Shorten the account audit from quarterly in `opd-index` to monthly (exception: because a shared account is used).” Bad example: Restating the SLO table of `opd-index` as is.
