@@ -71,7 +71,7 @@ interfaces:
     format: その他 # other
     timing: When printing is requested after the checkout is finalized and the copy is saved. For reprinting, when it is requested manually after the paper is checked
     error_handling: >-
-      On a print failure or an unknown result, the CLI keeps the checkout, and leaves a warning that the receipt is not printed and the copy.
+      On a print failure or an unknown result, the CLI keeps the checkout, and keeps the not-printed warning and the copy.
       Whether an automatic retry is allowed follows the conditions for identifying a failure before sending, which the detailed contract defines.
       If the result is unknown, the shopkeeper on duty checks the paper, and reprints only the saved receipt when necessary.
     spec_ref: specdojo:ifx-cmd-sample

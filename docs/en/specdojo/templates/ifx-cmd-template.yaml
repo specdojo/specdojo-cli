@@ -78,10 +78,10 @@ authentication:
     mechanism: _AUTHENTICATION_INJECTION_MECHANISM_
     names:
       - _AUTHENTICATION_REFERENCE_NAME_
-  secret_source: "_TODO_: The supplier of the authentication state and values, and the boundary of the managing party."
+  secret_source: "_TODO_: The source of the authentication state and values, and the boundary of the managing party."
   log_policy: "_TODO_: What is masked among the arguments, environment variables, stdout, stderr, and saved logs, and when."
 
-# Fill in the constraints according to the basis. If they are undecided, leave the current behavior, the necessary decision, and where to check in a comment or the like.
+# Fill in the constraints according to their basis. If they are undecided, leave the current behavior, the necessary decision, and where to check in a comment or the like.
 execution:
   working_directory: _WORKING_DIRECTORY_
   timeout_seconds: _TIMEOUT_SECONDS_

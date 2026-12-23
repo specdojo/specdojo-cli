@@ -67,7 +67,7 @@ groups:
           - text: The specification can be referred to as the foundation of event processing implementation and message design
             roles: [ARC]
             viewpoint: vp-arc-technical-constraints
-          - text: Use for event test design can be checked
+          - text: Its use for event test design can be checked
             roles: [QE]
             viewpoint: vp-qe-verifiability
           - text: The specification can be used as a reference for implementing event handlers and publishers

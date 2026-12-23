@@ -121,7 +121,7 @@ groups:
           - text: The structure is consistent with pm-roles.yaml and pm-members.yaml
             roles: [ARC]
             viewpoint: vp-arc-cross-document-consistency
-          - text: The prohibited content and the conditions for revision are described at a level of detail that can be put into practice
+          - text: The prohibited content and the revision triggers are described at a level of detail that can be put into practice
             roles: [QE]
             viewpoint: vp-qe-verifiability
 

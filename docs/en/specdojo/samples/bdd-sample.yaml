@@ -44,7 +44,7 @@ entities:
         glossary_term_id: tm-reorder-point
         type: integer
         description: >-
-          Reference quantity used in the inventory shortage decision for regular products. Not set does not mean zero.
+          Reference quantity used in the inventory shortage decision for regular products. An unset value does not mean zero.
           Follow the [[specdojo:br-sample|Inventory Shortage Decision]] for the decision and the handling of incomplete input.
         unit: units
         constraints:
@@ -102,7 +102,7 @@ entities:
         type: string
         description: >-
           Identifier of the customer identified as the purchaser. It may be omitted for a cash sale to a walk-in customer.
-          It is required for a credit sale in order to identify the regular customer to be billed. Do not reinterpret not set as a cash sale.
+          It is required for a credit sale in order to identify the regular customer to be billed. Do not reinterpret an unset value as a cash sale.
         constraints:
           required: false
         example: CUS-001

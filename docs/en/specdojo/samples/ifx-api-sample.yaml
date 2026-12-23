@@ -12,7 +12,7 @@ info:
     It is the detailed specification of “Sales registration with headquarters” in `specdojo:ifx-index-sample`.
     Premises of the integration: A single shop with one shop terminal. The currency is Japanese yen (whole yen), and headquarters calculates the tax and the total with the tax categories in the product master (both are provisional, and await confirmation by headquarters).
     Matters to agree on: The request and response fields, duplicate elimination by transaction ID, and the handling on the shop terminal for each response code.
-    Idempotency: Resending the same `transaction_id` does not register it, and returns the existing `sale_id` with 409.
+    Idempotency: A resend with the same `transaction_id` is not registered, and 409 returns the existing `sale_id`.
     Compatibility: Adding an optional field raises MINOR, and the receiving side ignores unknown response fields.
     Removing or renaming a field, or making it required, raises MAJOR and the version in the path (/v1).
     This operation does not return 404 (because it does not specify a target resource). An unregistered product code is returned with 400.

@@ -137,7 +137,7 @@ groups:
 
       - local_id: prj-assumptions-constraints-dependencies
         min_size: medium
-        name: Assumptions, Constraints and Dependencies
+        name: Assumptions, Constraints, and Dependencies
         kind: work
         depends_on:
           - prj-scope
