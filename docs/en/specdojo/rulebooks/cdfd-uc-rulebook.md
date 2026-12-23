@@ -100,7 +100,7 @@ Good example: Divide the scope as “from inventory falling below the replenishm
 
 ### 6.4. Process areas
 
-- The diagram in “Conceptual data flow” is the authoritative source for the cross-group order from start to end and for the handovers, and the role tables in this section are the authoritative source for the responsibilities. Match the order column and the order passed through at the beginning of the section to the diagram, and when they do not match, correct them on the basis of the diagram. When changing the order, revise the diagram first. At the beginning of the section, also show the case ID and the relationship with the CDFD overview as to which is the authoritative source. Distinguish participating units that take on only conditional plan coordination or completion of missing information from the main path, and show in the order column the situation in which they take part, such as “For plan coordination” or “For completion”.
+- The diagram in “Conceptual data flow” is the authoritative source for the cross-group order from start to end and for the handovers, and the role tables in this section are the authoritative source for the responsibilities. Match the order column and the order passed through at the beginning of the section to the diagram, and when they do not match, correct them on the basis of the diagram. When changing the order, revise the diagram first. At the beginning of the section, also show the case ID and the relationship with the CDFD overview as to which is the authoritative source. Distinguish participating units that take on only conditional plan coordination or completion of missing information from the main path, and show in the order column the situation in which they take part, such as “For plan coordination” or “For filling in missing information”.
 - Create a section (`3.1.`, `3.2.`, …) for each of the same sets as in the CDFD overview, and make the heading “group name or category name (area IDs it contains)”. Place only the role table in each section, and do not place bullet lists of inputs, outputs, or data stores.
 - The columns of the table are as follows. When the same participating unit appears again, make it a separate row to distinguish the roles.
 
@@ -138,12 +138,12 @@ Good example: Draw the line that passes “Received quantity and acceptance resu
 
 ### 6.7. Diagram of returns in exceptions
 
-- When the scope has a flow that returns a shortage or mismatch to a participating unit that completes it or decides again, add a diagram of “Returns in exceptions” to “Conceptual data flow”, and draw all of them without narrowing them down by importance (follow “Choosing the drawing style” for the inside of shared areas). Do not create a table that covers all handovers.
-- On the line that returns to the participating unit responsible for completing it or deciding again, put the information returned, such as “Missing items” or “Discrepancy between the record and the accepted goods”. Use the same names and area IDs as in the normal diagram.
+- When the scope has a flow that returns a shortage or mismatch to a participating unit that fills in what is missing or decides again, add a diagram of “Returns in exceptions” to “Conceptual data flow”, and draw all of them without narrowing them down by importance (follow “Choosing the drawing style” for the inside of shared areas). Do not create a table that covers all handovers.
+- On the line that returns to the participating unit responsible for filling in what is missing or deciding again, put the information returned, such as “Missing items” or “Discrepancy between the record and the accepted goods”. Use the same names and area IDs as in the normal diagram.
 - Also when showing that something is presented again, represent it as a line of information such as “Corrected and approved replenishment request”, and do not create columns or condition events for return conditions or conditions to resume. Do not draw internal retries, logs, or operation steps.
-- When there are many lines, follow the guideline for division in “Conceptual data flow”, divide the diagram by where they are returned to or by business stage, and show in the title what is returned, as in “Completion of the replenishment request”. Do not cut necessary returns for readability.
+- When there are many lines, follow the guideline for division in “Conceptual data flow”, divide the diagram by where they are returned to or by business stage, and show in the title what is returned, as in “Filling in the replenishment request”. Do not remove necessary returns for readability.
 
-Good example: Purchasing returns the missing items to inventory, and inventory presents the corrected and reapproved replenishment request again. Bad example: Draw “Error” without a destination, or cut returns because the lines increased.
+Good example: Purchasing returns the missing items to inventory, and inventory presents the corrected and reapproved replenishment request again. Bad example: Draw “Error” without a destination, or remove returns because the lines increased.
 
 ### 6.8. Unresolved matters
 
@@ -161,7 +161,7 @@ Check the content on all of the following items.
 - The rules in each of the sections “Opening sentence and purpose”, “Scope of application”, “Process areas”, and “Data stores” are met.
 - With the diagram compared as the authoritative source, the order column of the role tables, the order passed through at the beginning of the section, all participating units, and each row of the tables of data stores match the diagram.
 - Each diagram meets the rules in “Conceptual data flow”, and from the diagram alone, the flow can be followed from start to end while the main path and conditional paths are distinguished. The same applies when the diagram is divided.
-- All returns in exceptions within the scope are drawn according to “Diagram of returns in exceptions”, and the information returned and the participating units responsible for completing it or deciding again can be read. The diagram is omitted only when there are no returns.
+- All returns in exceptions within the scope are drawn according to “Diagram of returns in exceptions”, and the information returned and the participating units responsible for filling in what is missing or deciding again can be read. The diagram is omitted only when there are no returns.
 
 ## 7. Prohibited content
 

@@ -21,16 +21,16 @@ This recipe shows how to work out, for one use case or stream selected in the CD
 
 ## 2. Information to collect
 
-| Item                                               | Information to collect                                                                                                                           | Where to get it                                |
-| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
-| Target case                                        | Case ID, business name, business purpose, and the drawing style adopted (cross-group or stream-based)                                            | “List of detailed CDFDs” of the CDFD overview  |
-| Start and end                                      | The original wording of the occurrence that starts it, and the outcome that finally becomes available                                            | “Process areas” of the CDFD overview           |
-| Participating units and order                      | Groups or categories, area IDs, the order in which the normal flow passes through them, and the areas passed through only conditionally          | CDFD overview, asking the owners of each area  |
-| Shared areas                                       | Areas that multiple streams pass through, and the document that draws their inside                                                               | CDFD overview, detailed documents of the areas |
-| Handovers                                          | Names of the information and goods passed between neighboring participating units and data stores                                                | Asking the owners of each area                 |
-| Data stores                                        | Those read or updated in this case, and their names and categories                                                                               | “Data stores” of the CDFD overview             |
-| Returns in exceptions                              | The party to which shortages and discrepancies are returned, the information returned, and the information presented again after it is completed | Asking the owners of each area, past cases     |
-| Authoritative sources of statuses and coordination | The STSD that defines the statuses, the diagram of the instructions of the Orchestrator, and the legend (assignment of emoji)                    | CDFD overview, STSD                            |
+| Item                                               | Information to collect                                                                                                                                  | Where to get it                                |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Target case                                        | Case ID, business name, business purpose, and the drawing style adopted (cross-group or stream-based)                                                   | “List of detailed CDFDs” of the CDFD overview  |
+| Start and end                                      | The original wording of the occurrence that starts it, and the outcome that finally becomes available                                                   | “Process areas” of the CDFD overview           |
+| Participating units and order                      | Groups or categories, area IDs, the order in which the normal flow passes through them, and the areas passed through only conditionally                 | CDFD overview, asking the owners of each area  |
+| Shared areas                                       | Areas that multiple streams pass through, and the document that draws their inside                                                                      | CDFD overview, detailed documents of the areas |
+| Handovers                                          | Names of the information and goods passed between neighboring participating units and data stores                                                       | Asking the owners of each area                 |
+| Data stores                                        | Those read or updated in this case, and their names and categories                                                                                      | “Data stores” of the CDFD overview             |
+| Returns in exceptions                              | The party to which shortages and discrepancies are returned, the information returned, and the information presented again after the gaps are filled in | Asking the owners of each area, past cases     |
+| Authoritative sources of statuses and coordination | The STSD that defines the statuses, the diagram of the instructions of the Orchestrator, and the legend (assignment of emoji)                           | CDFD overview, STSD                            |
 
 ## 3. Overall procedure
 
@@ -47,7 +47,7 @@ This recipe shows how to work out, for one use case or stream selected in the CD
 
 Questions:
 
-- The flow of which case ID and business name does the document show?
+- Which case ID and business name identify the flow that the document shows?
 - Without that business, who has trouble with what?
 
 Tips:
@@ -76,7 +76,7 @@ Questions:
 
 Tips:
 
-- For areas passed through conditionally, making the order column the situation in which they take part, such as “For plan coordination” or “For completion”, keeps them from mixing with the main path.
+- For areas passed through conditionally, making the order column the situation in which they take part, such as “For plan coordination” or “For filling in missing information”, keeps them from mixing with the main path.
 - When you feel like drawing the inside of a shared area, write the document that draws the inside in the reference, and keep it to 1 row in this document.
 - A common mistake is to write the stages of PDCA in place of the category. Use the names in the CDFD overview for the category.
 
@@ -103,7 +103,7 @@ Tips:
 
 - When asking the owners about the label of a line, ask “What does the next person need to receive to be able to start?”. The answer comes back as a noun, and you do not have to place an event for a condition.
 - Represent a handover that needs approval by the nature of what is passed, as in “Approved replenishment request”.
-- When the lines get complicated, do not cut lines; divide the diagram by business stage, and show the connection with shared nodes.
+- When the lines get complicated, do not remove lines; divide the diagram by business stage, and show the connection with shared nodes.
 - Only the top-to-bottom arrangement of the arrows shows the order. Do not use step numbers, `<-` for returns, lines for layout control, enclosures (business groupings), groups and spans, or a legend in the diagram. When you feel like showing the order with numbers or enclosures, correct the arrangement or divide the diagram.
 
 ### 4.6. Diagram of returns in exceptions
@@ -111,7 +111,7 @@ Tips:
 Questions:
 
 - Which shortages and discrepancies are returned to which participating unit?
-- What is presented again after it is completed?
+- What is presented again after the gaps are filled in?
 
 Tips:
 
@@ -149,7 +149,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 | Shared area                 | Decide on one document that draws the inside, and elsewhere hand over with 1 node                 | Redraw the inside of the same area for each stream                             |
 | Information handed over     | Connect inventory directly to purchasing with “Approved replenishment request”                    | Place an event “H-01 It can be accepted” in between                            |
 | Event                       | Break the line of “Inventory fell below the replenishment criteria” if necessary                  | Pack multiple occurrences into one node                                        |
-| Returns                     | Draw all returns, and if there are many, divide the diagram by where they are returned to         | Keep only the important returns and cut the others                             |
+| Returns                     | Draw all returns, and if there are many, divide the diagram by where they are returned to         | Keep only the important returns and remove the others                          |
 | Form of the diagram         | Make the diagram a sequence diagram, and show the order by the top-to-bottom arrangement          | Show the order with step numbers or lanes, or write returns with `<-`          |
 | Responsibility for statuses | Refer to STSD for the status of a product                                                         | Define the transitions from not ordered to available for sale in this document |
 
