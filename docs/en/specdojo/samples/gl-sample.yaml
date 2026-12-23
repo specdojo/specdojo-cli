@@ -578,7 +578,7 @@ terms:
   - id: tm-inventory-handling-category
     term: handling category
     englishName: handling category
-    definition: A category in the product ledger that represents, by a single choice, how a product is handled now (such as whether it may be sold or disposed of).
+    definition: A category in the product ledger that represents, by a single choice, the policy under which a product is purchased (continuous replenishment, a limited period, or trial introduction).
     category: tm-inventory
     status: official
 

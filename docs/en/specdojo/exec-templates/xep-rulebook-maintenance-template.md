@@ -58,7 +58,7 @@ Check `source=grade` / `source=condense` of each record. For grade, read the del
 5. For a rule that the deliverables repeatedly do not follow, judge whether the rule is excessive or the deliverables are at fault, and either reflect it in the rulebook with the basis or record it in the result.
 6. Revise existing text that is not consistent with the basis or is outdated, and keep the text that is consistent.
 
-After correcting the findings, confirm that the next grade shows no loss of structure or consistency.
+A later grade checks that correcting the findings caused no loss of structure or consistency. Do not start a grade in this task.
 
 Follow [[specdojo:rulebook-authoring-standard]] for the revised rulebook (the source of truth for its sections, writing rules, and prohibited content). Update it so that its text does not contradict the recipe / sample / template (treat the rulebook as authoritative for the structure, required items, and prohibited content).
 

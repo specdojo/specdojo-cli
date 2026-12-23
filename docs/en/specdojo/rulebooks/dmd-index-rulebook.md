@@ -9,11 +9,11 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 3b1734228700f728bbd734b52ab9388e13b5eab61c782128d52e5cb712b34942
-    date: "2026-12-23"
+    source_hash: b7fa70879af5a7e15ec60ae183b7c9b2b008dcba529fb2b2a718425fd5e26e4a
+    date: "2026-12-24"
 ---
 
-# Data Migration Design Rulebook
+# Data Migration Design Index Rulebook
 
 The entry point of the data migration design (`dmd-index`) is a document that fixes the common policy of the migration, the `run_id` conventions, and the common verification policy, and leads to the `dmd-<term>` of each target. This document defines the criteria for creating it.
 

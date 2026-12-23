@@ -58,7 +58,7 @@ _KATA_CAUSE_FINDINGS_
 5. 成果物側で繰り返し守られていない規定は、規定が過剰なのか成果物側の不備なのかを判断し、根拠とともに rulebook へ反映するか result に記録する。
 6. 既存記述のうち、根拠と整合しない・陳腐化したものは見直し、整合するものは維持する。
 
-finding の修正後は、再評価で構造・整合性が劣化していないことを確認する。
+finding の修正で構造・整合性が劣化していないことは、後の grade で確かめる。本タスクでは grade を起動しない。
 
 見直した rulebook は [[specdojo:rulebook-authoring-standard]]（章立て・記述ルール・禁止事項の正本）に従う。recipe / sample / template と記述が矛盾しないように更新する（構造・必須項目・禁止事項は rulebook を正とする）。
 

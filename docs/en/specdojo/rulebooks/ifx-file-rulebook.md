@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: d1fa6f99c835e650f335f9a10ec7a59b278c32a2f4cf0016713d8b52fc25ceb5
-    date: "2026-12-23"
+    source_hash: 7e3b03171227259748af54a38b1bf73bee57b758553754965ff2c98a408bda48
+    date: "2026-12-24"
 ---
 
 # External File Exchange Specification Rulebook
@@ -86,16 +86,16 @@ x-spec-meta:
 
 ### 4.2. Definition of each metadata field
 
-| Field        | Value                                                    | Required | Description                                                                                                              |
-| ------------ | -------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `id`         | Unique ID of the specification                           | Yes      | Make it correspond to the filename and to `spec_ref` in `ifx-index`.                                                     |
-| `type`       | `api`                                                    | Yes      | Fixed to `api`. Match it with `deliverable_type: api` in this rulebook (do not specify another value such as `file`).    |
-| `status`     | `draft` / `ready` / `deprecated`                         | Yes      | Life cycle state of the document.                                                                                        |
-| `title`      | Japanese name                                            | Yes      | A name that identifies the target file or exchange contract.                                                             |
-| `rulebook`   | `specdojo:ifx-file-rulebook`                             | Yes      | ID of the rulebook followed (fixed).                                                                                     |
-| `part_of`    | Array of higher-level document IDs                       | Optional | Shows the higher-level documents it belongs to.                                                                          |
-| `based_on`   | Array of higher-level document IDs (such as `ifx-index`) | Optional | Shows the higher-level documents that are the basis. Do not write documents that have not been created or unrelated IDs. |
-| `supersedes` | Array of old specification IDs                           | Optional | Shows the old specifications that are replaced.                                                                          |
+| Field        | Value                                                    | Required | Description                                                                                                                                                                           |
+| ------------ | -------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `id`         | Unique ID of the specification                           | Yes      | Make it correspond to the filename and to `spec_ref` in `ifx-index`.                                                                                                                  |
+| `type`       | `api`                                                    | Yes      | Fixed to `api`. Match it with `deliverable_type: api` in this rulebook (do not specify another value such as `file`).                                                                 |
+| `status`     | `draft` / `ready` / `deprecated`                         | Yes      | Life cycle state of the document.                                                                                                                                                     |
+| `title`      | Japanese name                                            | Yes      | A name that identifies the target file or exchange contract (in a document in another language, follow [[specdojo:document-metadata-standard\|Document language and substitutions]]). |
+| `rulebook`   | `specdojo:ifx-file-rulebook`                             | Yes      | ID of the rulebook followed (fixed).                                                                                                                                                  |
+| `part_of`    | Array of higher-level document IDs                       | Optional | Shows the higher-level documents it belongs to.                                                                                                                                       |
+| `based_on`   | Array of higher-level document IDs (such as `ifx-index`) | Optional | Shows the higher-level documents that are the basis. Do not write documents that have not been created or unrelated IDs.                                                              |
+| `supersedes` | Array of old specification IDs                           | Optional | Shows the old specifications that are replaced.                                                                                                                                       |
 
 ## 5. Content requirements
 

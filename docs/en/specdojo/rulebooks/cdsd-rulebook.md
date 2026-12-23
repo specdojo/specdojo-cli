@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 852abf749e185586e1522ba3a8d2c7a583744b2795da3953217155b5bc6e124b
-    date: "2026-12-23"
+    source_hash: 5728826180778cba517f113e8df6d0ae1d344cb765fb0c23a37371cff2448572
+    date: "2026-12-24"
 ---
 
 # Conceptual Data Store Definition Rulebook
@@ -62,14 +62,14 @@ The following five-section structure is the standard for the body.
 
 Fix the order of the columns to the following order. References to related specifications and supplementary notes may be placed in a separate table or in the body, but map them by data store name.
 
-| Column name             | Content and decision conditions                                                                                                                                                     |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Data store name         | The business name that corresponds to the BDD and the glossary. As a rule, use a singular noun in Japanese, and when you use a customary or official name, show where it is defined |
-| Corresponding processes | The business processes that create, update, or use it. When there are several, separate them with commas                                                                            |
-| Main content            | Show in noun phrases the representative information that makes clear what is managed. Do not list all fields                                                                        |
-| Update timing           | Show the event or cycle in which it occurs and the conditions under which it applies                                                                                                |
-| Level of detail         | The smallest unit of recording and the context that identifies it. Do not confuse multiple units, such as history and summaries                                                     |
-| Main uses               | Show whose business decision or check it is used for. It must correspond to the purpose in the overview                                                                             |
+| Column name             | Content and decision conditions                                                                                                                                                                                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Data store name         | The business name that corresponds to the BDD and the glossary. As a rule, use a singular noun in Japanese, and when you use a customary or official name, show where it is defined (in a document in another language, follow [[specdojo:document-metadata-standard\|Document language and substitutions]]) |
+| Corresponding processes | The business processes that create, update, or use it. When there are several, separate them with commas                                                                                                                                                                                                     |
+| Main content            | Show in noun phrases the representative information that makes clear what is managed. Do not list all fields                                                                                                                                                                                                 |
+| Update timing           | Show the event or cycle in which it occurs and the conditions under which it applies                                                                                                                                                                                                                         |
+| Level of detail         | The smallest unit of recording and the context that identifies it. Do not confuse multiple units, such as history and summaries                                                                                                                                                                              |
+| Main uses               | Show whose business decision or check it is used for. It must correspond to the purpose in the overview                                                                                                                                                                                                      |
 
 Make the trigger concrete in the update timing, such as “Event (at checkout finalization)”, “Daily (when the shop closes)”, “Monthly (closing)”, “Yearly (settlement of accounts)”, and “As needed (when a definition changes)”. Multiple triggers may be written together, and industry-specific events are not limited to these examples.
 

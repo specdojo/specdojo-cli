@@ -11,8 +11,8 @@ specdojo:
     - prj-0001
   translated_from:
     locale: ja
-    source_hash: 2d6925d975839f608dfda307ce342007a05fe4aa0e8a208d0d0143e5e03fdd9d
-    date: "2026-12-23"
+    source_hash: 1ca0e88112c28634e760149641043d3ec4abaeb8b6b66945774eda982babc45f
+    date: "2026-12-24"
 ---
 
 # Impact Analysis (Data) Sample
@@ -77,12 +77,12 @@ Aggregation rule: The highest of the assessments by viewpoint is the degree of i
 
 ## 5. Response
 
-| Degree of impact | Response item                                                                              | Due date   | Owner | Premises                                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------------ | ---------- | ----- | ------------------------------------------------------------------------------------------------- |
-| High             | Addition of barcode values to the product master and registration of the top 30 items      | 2026-05-15 | `DEV` | The list of the top 30 items is determined (already extracted from the sales transaction records) |
-| High             | Addition of the discount amount and discount reason to the sales line items, and migration | 2026-05-22 | `DEV` | The categories of discount reasons are decided (unresolved matter `PJR-D4Q1`, 2026-05-08)         |
-| Medium           | Creation of the campaign application history                                               | 2026-05-26 | `DEV` | The addition of the discount amount to the sales line items is finished                           |
-| Low              | Re-evaluation of the deferral of the price history                                         | 2026-07-31 | `BA`  | The number of differences in the closing caused by prices is checked in the monthly comparison    |
+| Degree of impact | Response item                                                                              | Due date   | Owner | Premises                                                                                          | Done criteria                                                                                              |
+| ---------------- | ------------------------------------------------------------------------------------------ | ---------- | ----- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| High             | Addition of barcode values to the product master and registration of the top 30 items      | 2026-05-15 | `DEV` | The list of the top 30 items is determined (already extracted from the sales transaction records) | The registered values of the top 30 items all match the results of scanning the actual products            |
+| High             | Addition of the discount amount and discount reason to the sales line items, and migration | 2026-05-22 | `DEV` | The categories of discount reasons are decided (unresolved matter `PJR-D4Q1`, 2026-05-08)         | The difference between the daily sales totals before and after the migration is 0 yen on all business days |
+| Medium           | Creation of the campaign application history                                               | 2026-05-26 | `DEV` | The addition of the discount amount to the sales line items is finished                           | The total discount amount in the application history matches the total discount amount of the line items   |
+| Low              | Re-evaluation of the deferral of the price history                                         | 2026-07-31 | `BA`  | The number of differences in the closing caused by prices is checked in the monthly comparison    | The number of differences, and the decision on whether to continue the deferral, are recorded              |
 
 Of the 2 targets whose degree of impact is “High”, start with the product master. The reason is that the discount reason in the sales line items is attached to the product scanned at checkout, so the expected values of the migration test cannot be created until the barcode values of the products are determined.
 

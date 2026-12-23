@@ -9,7 +9,7 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: a5dbb3128e8b69a22f5c328f011aaab3db39b862a44c44c225c6ff6eda88fb35
+    source_hash: 4ff13e5cc671c6a75b6d02d0700133c48fa49031de170e62ab2a57aa8a150ca2
     date: "2026-12-24"
 ---
 
@@ -66,7 +66,7 @@ Place the following 6 sections in the body in this order; all of them are requir
 | 2       | Overview of the change request   | Shows the background, request, and aim, and success conditions that can be judged                                                         |
 | 3       | Impact analysis summary          | The scale of the degree of impact and the boundary values of the case, and the count and priority response for each degree of impact      |
 | 4       | Detailed impact list             | Records the need for change, the degree of impact, and the basis for each data target                                                     |
-| 5       | Response                         | Shows the due date, owner, and premises of each response item, and the acceptance check                                                   |
+| 5       | Response                         | Shows the due date, owner, premises, and done criteria of each response item, and the acceptance check                                    |
 | 6       | Unresolved matters               | Shows pending decisions and insufficient investigation, with their decision deadlines, owners, and the register items they were copied to |
 
 In the sections that contain a table, the following columns are required. Use the column names exactly as shown.
@@ -75,7 +75,7 @@ In the sections that contain a table, the following columns are required. Use th
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | Impact analysis summary | Degree of impact, Count, Main affected data, Priority response (`要` (Needed) / `否` (Not needed))                                         |
 | Detailed impact list    | Affected data, Need for change, Degree of impact, Response, Basis for the decision, Notes                                                  |
-| Response                | Degree of impact, Response item, Due date, Owner, Premises                                                                                 |
+| Response                | Degree of impact, Response item, Due date, Owner, Premises, Done criteria                                                                  |
 | Unresolved matters      | Open question, Missing information, Impact on decisions and responses, Interim handling, Decision deadline, Owner, Register item copied to |
 
 ## 6. Writing guidance
@@ -124,13 +124,15 @@ This section shows the decision criteria for each section, with good and bad exa
 
 ### 6.5. Response
 
-- Write the due date, owner (Role code), and premises of each response item, in descending order of the degree of impact. For a deferral or an alternative, add the re-evaluation condition and its due date.
+- Write the due date, owner (Role code), premises, and done criteria of each response item, in descending order of the degree of impact. For a deferral or an alternative, add the re-evaluation condition and its due date.
+- Write the done criteria as a state from which achievement can be judged, such as matching results in the comparison before and after the migration.
 - As the acceptance check, show that every target of the business impact has a counterpart in “Detailed impact list” without omission, and that the check procedure and pass criteria (the success conditions in “Overview of the change request”) of the data verification and migration tests can be identified.
 
-| Viewpoint | Good example                                                                                                               | Bad example                      |
-| --------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Owner     | `DEV`                                                                                                                      | A personal name, contact details |
-| Deferral  | “The structural change of the price history is deferred. Re-evaluate when discrepancies exceed 3 a month (due 2026-07-31)” | “Deferred for the time being”    |
+| Viewpoint     | Good example                                                                                                               | Bad example                      |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Owner         | `DEV`                                                                                                                      | A personal name, contact details |
+| Deferral      | “The structural change of the price history is deferred. Re-evaluate when discrepancies exceed 3 a month (due 2026-07-31)” | “Deferred for the time being”    |
+| Done criteria | “The daily sales totals before and after the migration match on all business days”                                         | “Response completed”             |
 
 ### 6.6. Unresolved matters
 

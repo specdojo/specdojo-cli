@@ -8,8 +8,8 @@ specdojo:
     - specdojo:id-and-file-naming-standard
   translated_from:
     locale: ja
-    source_hash: c5a7922b471cc0ddbb4ccddcaba3a3e57e89d54dcbfe591104e843eb6cc27c4f
-    date: "2026-12-23"
+    source_hash: b3e5b1d5905557470dae423d26c6e576131b3d0235ac3747b06a027cd9475342
+    date: "2026-12-24"
 ---
 
 # Reference Authoring Standard
@@ -90,7 +90,7 @@ This document describes the main commands of the `specdojo` CLI, limited to thei
 
 There is no uniform section structure for references. Organize the headings and tables in units that make the subject matter easy to look up.
 
-- Use the polite Japanese “desu/masu” style as the default writing style. Treat a reference, like a guide, as an explanatory document for readers and keep its style uniform; do not mix it with the “de aru” style within one reference.
+- Use the polite Japanese “desu/masu” style as the default writing style. Treat a reference, like a guide, as an explanatory document for readers and keep its style uniform; do not mix it with the “de aru” style within one reference. For the line of the English name and the writing style, follow [[specdojo:document-metadata-standard|Document language and substitutions]] in a document in a language other than Japanese.
 - Include in a list table at least the identifier or name of each item, and its meaning or use.
 - When you cover several similar items, show the viewpoints needed for comparison in the same columns.
 - When there are many items to refer to, divide the headings by subject area so that readers can search by the headings alone.

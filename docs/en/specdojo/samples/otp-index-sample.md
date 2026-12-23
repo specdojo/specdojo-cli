@@ -9,7 +9,7 @@ specdojo:
     - specdojo:cop-index-sample
   translated_from:
     locale: ja
-    source_hash: d09fa73d774383e608b66e49ab1cc01df21951c8e53181f92758774af851faa2
+    source_hash: 513d025c5fb5d0895b5c0c27f96446c6d063586e52ee6d0b9e7e68bd7de930f3
     date: "2026-12-24"
 ---
 
@@ -50,7 +50,7 @@ Anyone could write in any field of the notebooks, but in the system the operatio
 | Developer                  | Does not write in them              | Backup and restore, and isolation of problems with the device. Cannot record sales and credit                                                        | A maintenance account is newly added                                                                            |
 
 - Migration timing: In the morning of the switchover day (during the temporary closure), issue the accounts and set the permissions before the copying sheets are imported.
-- Verification method: In the operation check after the import, record one cash sale and one credit sale with the accounts of the shop representative and the family user representative. Next, try to change a selling price with the account of the family user representative, and confirm that it is refused. It passes when all permitted operations succeed and all operations that must be refused are refused. If even one differs, correct the settings before the opening at noon.
+- Verification method: In the operation check after the import, record one cash sale and one credit sale with each of the accounts of the shop representative and the family user representative. Next, try to change a selling price with the account of the family user representative, and confirm that it is refused. It passes when all permitted operations succeed and all operations that must be refused are refused. If even one differs, correct the settings before the opening at noon.
 
 ## 5. Changes to operations procedures
 
@@ -93,7 +93,7 @@ As in `mip-index`, hypercare is 2 weeks from the switch of the authoritative sou
 | Period                                              | Team structure (on duty/time slot)                                                                                                                                                   | SLA guideline                                                                                                  | Decision maker      | Notes                                                                                   |
 | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------- |
 | The 1 week of parallel recording                    | During business hours, 2 people, the shop representative and the family user representative, do the shopkeeping. The developer attends the daily closing after the close of business | For P1, after being contacted, the developer does the first isolation by the close of business of the same day | Shop representative | Follow GO4 in `mip-index` for the decision on the switch of the authoritative source    |
-| 2 weeks from the switch of the authoritative source | During business hours, 1 shopkeeper. The developer attends the daily closing after the close of business, and at the weekend the shop operations advisor asks about difficulties     | For both P1 and P2, the developer responds by after the close of business of the same day                      | Shop representative | The shop representative decides on an extension when the closing conditions are not met |
+| 2 weeks from the switch of the authoritative source | During business hours, 1 shopkeeper. The developer attends the daily closing after the close of business, and at the weekend the shop operations advisor asks about difficulties     | For both P1 and P2, the developer responds by the daily closing after the close of business of the same day    | Shop representative | The shop representative decides on an extension when the closing conditions are not met |
 
 ## 9. Stop/reference policy for the old system
 

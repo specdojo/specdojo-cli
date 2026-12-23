@@ -8,8 +8,8 @@ specdojo:
     - specdojo:id-and-file-naming-standard
   translated_from:
     locale: ja
-    source_hash: cea69a6d836d4c5de436ad0279d4da4c2b84f20025d765ce9195bbbe7d79b280
-    date: "2026-12-23"
+    source_hash: e79db621a7f52cb1520743e7423b46235957ef1294e8e443e96600c8f88f455e
+    date: "2026-12-24"
 ---
 
 # Philosophy Authoring Standard
@@ -31,7 +31,7 @@ This standard defines the structure, writing rules, Frontmatter conventions, pro
 
 - Use `#` only for the title. Start sections from `##`.
 - Number sections consecutively from 1, and add `.` at the end (e.g. `## 1.`. Do not use a heading without a number such as `## Basic policy`, or omit the `.`). Refer to a section by its title.
-- Place the English name (1 line) directly under the title, and the purpose and overview (1 to 3 sentences) directly under it.
+- Place the English name (1 line) directly under the title, and the purpose and overview (1 to 3 sentences) directly under it. For the line of the English name and the writing style, follow [[specdojo:document-metadata-standard|Document language and substitutions]] in a document in a language other than Japanese.
 - State in the purpose and overview that the document is not normative, and where the authoritative source for the conventions that can be assessed is.
 - Show the overall picture of the principles or concepts that the document defines in a table that lists them, before the individual explanations.
 - Divide the individual principles and concepts into sections or subheadings by theme.

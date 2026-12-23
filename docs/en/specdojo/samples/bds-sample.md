@@ -9,8 +9,8 @@ specdojo:
     - specdojo:cdsd-sample
   translated_from:
     locale: ja
-    source_hash: 957de5281ea0b43772cd7129ea3e6981300be70bd1e28c608180281bc569d045
-    date: "2026-12-23"
+    source_hash: fb83175abf14487edd6de830f57500b65a812f6efbb3dfb58aa84fb9edb617d7
+    date: "2026-12-24"
 ---
 
 # Business Document Specification (Weekly Sales and Stockout Report)
@@ -96,7 +96,7 @@ Sort by quantity sold in descending order, and by product name in the order of t
 
 ## 8. Exceptions and cautions
 
-The following table shows how the report is handled when records are missing or output fails, and who does what afterward.
+The following table shows how the report is handled when records are missing or output fails, and who does what afterward. When a situation in the table applies, the handling in the table takes priority over the other rules in this document.
 
 | Situation                                                                                         | Handling of the report                                                                                                                                                                                                                                                  | Next action                                                                                                            |
 | ------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |

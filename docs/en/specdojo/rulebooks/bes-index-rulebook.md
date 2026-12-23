@@ -10,8 +10,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 17545a96f9a33f2c3f3e2f1d82c56a68692f88ac2de06577734b17f42daa2bdc
-    date: "2026-12-23"
+    source_hash: de4b4c6c86a57ebd02cd04aa307de35c6fc92d21a154880916800c60d4053d88
+    date: "2026-12-24"
 ---
 
 # Business Event List (BES Index) Rulebook
@@ -74,16 +74,16 @@ Because no template is provided, the following is the standard for the structure
 
 Fix the order of the columns to the order of the following table.
 
-| Column name               | Required | What to write                                                                                                                     |
-| ------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| Event ID                  | Yes      | Unique ID that follows “File naming and IDs”                                                                                      |
-| Event name                | Yes      | Japanese name in the past tense that business users can understand                                                                |
-| Starting area             | Yes      | Area ID of the process area that is started                                                                                       |
-| What happened             | Yes      | Describe in one sentence the business fact that was established                                                                   |
-| When it happened          | Yes      | The point observed as the time of occurrence. Show the distinction between the request, finalization, and post-processing         |
-| Who / what                | Yes      | The person, system, or outside party that causes the occurrence, or the passage of time                                           |
-| Conditions for occurrence | Yes      | Outline of the conditions needed for the event to be established. If it can be established in more than one way, distinguish them |
-| Factual data              | Yes      | Business conceptual names of the information that can be observed at the point of occurrence                                      |
+| Column name               | Required | What to write                                                                                                                                                                               |
+| ------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Event ID                  | Yes      | Unique ID that follows “File naming and IDs”                                                                                                                                                |
+| Event name                | Yes      | Japanese name in the past tense that business users can understand (in a document in another language, follow [[specdojo:document-metadata-standard\|Document language and substitutions]]) |
+| Starting area             | Yes      | Area ID of the process area that is started                                                                                                                                                 |
+| What happened             | Yes      | Describe in one sentence the business fact that was established                                                                                                                             |
+| When it happened          | Yes      | The point observed as the time of occurrence. Show the distinction between the request, finalization, and post-processing                                                                   |
+| Who / what                | Yes      | The person, system, or outside party that causes the occurrence, or the passage of time                                                                                                     |
+| Conditions for occurrence | Yes      | Outline of the conditions needed for the event to be established. If it can be established in more than one way, distinguish them                                                           |
+| Factual data              | Yes      | Business conceptual names of the information that can be observed at the point of occurrence                                                                                                |
 
 ### 5.2. Columns of the detailing in individual specifications
 
