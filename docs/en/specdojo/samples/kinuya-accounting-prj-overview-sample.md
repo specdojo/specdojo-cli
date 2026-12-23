@@ -28,11 +28,11 @@ At present, the shop representative hands the handwritten cash book, sales book,
 
 ## 2. Necessity
 
-To keep entrusting the bookkeeping and tax return to a tax accountant after the succession, the books for 2027 must be kept in the cloud accounting service. If they are started partway through the year, the handwritten entries from January have to be entered again later, so the books are kept from January 1, 2027. The current tax accountant files the tax return for 2026 (by March 15, 2027) with the handwritten books as they are.
+To keep entrusting the bookkeeping and tax return to the successor tax accountant, the books for 2027 must be kept in the cloud accounting service. If they are started partway through the year, the handwritten entries from January have to be entered again later, so the books are kept from January 1, 2027. The current tax accountant files the tax return for 2026 (by March 15, 2027) with the handwritten books as they are.
 
 Sales management already holds the results of the daily closing. If the shop representative retypes them by hand, the work of copying is no different from when the books were handwritten, and copying errors also remain.
 
-The successor tax accountant wants to check every month that the import results and the outstanding credit balances match, instead of checking everything together at the end of the year. If discrepancies are found every month, there is no need to trace their causes back at the end of the year.
+The successor tax accountant asks to check every month that the import results and the outstanding credit balances match, instead of checking everything together at the end of the year. If discrepancies are found every month, there is no need to trace their causes back at the end of the year.
 
 _ASSUMPTION_: The issues to address are the shop representative's work of copying and the late start of the books. If they are addressed with a mechanism that passes the results of the daily closing every month in the import format for journal entries, and with the migration of the opening balances, the shop representative can complete the books for sales and purchases with one import a month and hand over the bookkeeping to the successor tax accountant.
 
@@ -59,7 +59,7 @@ The detailed scope and what is out of scope are handled in the [[specdojo:kinuya
 
 ## 5. Expected benefits
 
-The target values are initial hypotheses. The baseline for the work is determined in December 2026, when the shop representative measures the time taken for handwritten copying and month-end preparation. After the migration, the time taken for the import, reconciliation, check report, and manual entry of payments and expenses is measured and compared, and the migration work is not included. Whether the books could be used for the blue tax return also depends on the tax system and the judgment of the successor tax accountant, so it is checked as a contribution. The finalized success criteria are managed in the [[specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]].
+The target values are initial hypotheses. The baseline for the work is determined in December 2026, when the shop representative measures the time taken for handwritten copying and month-end preparation. After the migration, the time taken for the import, reconciliation, check report, and manual entry of payments and expenses is measured and compared, and the migration work is not included. Whether the books could be used for the blue tax return also depends on the tax system and the judgment of the successor tax accountant, so it is checked as a contribution. The finalized success assessment is managed in the [[specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]].
 
 ### 5.1. Initial-release indicators
 
@@ -78,7 +78,7 @@ In April 2027, it is assessed whether the work decreased and the import took roo
 | -------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
 | Work                 | Time that the shop representative spent on the accounting work of the month                    | 2 hours or less a month (revised after the baseline is determined) | The shop representative records the working time every month, and compares it with the value measured in December |
 | Meeting the due date | Number of months whose reconciliation was done by the 10th of the month following the closing  | 3 out of 3 months                                                  | Look at the reconciliation date in the import record                                                              |
-| Monthly check        | Number of months for which the check report was handed over by the 10th of the following month | 3 out of 3 months                                                  | Look at the date on which the check report was announced                                                          |
+| Monthly check        | Number of months for which the check report was handed over by the 10th of the following month | 3 out of 3 months                                                  | Look at the date on which notice of the check report was given                                                    |
 
 ### 5.3. Medium- and long-term indicators
 
