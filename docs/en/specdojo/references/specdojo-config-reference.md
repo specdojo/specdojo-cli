@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: c61bb810960235c596d9277f424f1175149f849316a533a07916c9d42b962727
+    source_hash: 9dcf0f0f0cdcc9e8b122515a757f974431ca08e22fff71a6fa38d907bf1f779d
     date: "2026-12-24"
 ---
 
@@ -174,7 +174,7 @@ After the referenced locations are resolved to real paths, those that are the sa
 | `claude`      | Adds the read range with `--add-dir`, and refuses editing with `--disallowedTools 'Edit(//<path>/**)'`. The path rule of `Edit` also applies to Write and NotebookEdit.                                                                                                                                           |
 | `codex`       | Specifies `--sandbox workspace-write`, and uses the existing external read range. The referenced locations are not passed to `--add-dir`, which permits writing. The additional `sandbox_workspace_write.writable_roots` and the implicit write permission for temporary directories are also removed at startup. |
 | `copilot`     | Specifies `--add-dir` and `--deny-tool 'write(<path>/**)'`. A CLI that can handle globs in paths is needed.                                                                                                                                                                                                       |
-| `antigravity` | Generates `read_file(<path>/)` for the session and a deny of `write_file(<path>/)`, and makes the referenced locations read-only.                                                                                                                                                                                 |
+| `antigravity` | Generates an allow of `read_file(<path>/)` for the session and a deny of `write_file(<path>/)`, and makes the referenced locations read-only.                                                                                                                                                                     |
 | `opencode`    | In the same form as the existing V1 permission injection, adds the referenced locations to `external_directory` of the selected agent, and sets `edit` of the relative path to `deny`.                                                                                                                            |
 
 The refusal of editing in Claude Code, Copilot, and OpenCode is a rule of the provider's file tools. It does not isolate writing through an arbitrary shell or MCP at the OS level. Do not use it together with additional settings that permit changes to the referenced locations or with options that disable the sandbox. In an environment that needs strict isolation, mount the referenced locations as read-only. See [Claude Code permissions](https://code.claude.com/docs/en/permissions) and [Copilot CLI permissions](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference) for the details of the rules.

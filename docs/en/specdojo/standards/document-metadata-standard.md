@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: a26f888139caef58240b5ea0153795fc1d844c97b4b5f96c3fc31a287086f0a1
-    date: "2026-12-23"
+    source_hash: edb5b6b726e167e7287c64fb9dc44cac94c7c06a70d59173d3ac30413d297da7
+    date: "2026-12-24"
 ---
 
 # Document Metadata Standard
@@ -149,9 +149,9 @@ Divide placeholders into two kinds by when they are replaced.
 - Use italics in the body only for the common markers `_TODO_` / `_UNDECIDED_` / `_ASSUMPTION_` / `_CONTEXT_`.
 - `_CONTEXT_` shows premises, or instructions for investigation and selection, that a human writes in order to have the deliverable drafted. Write `_CONTEXT_:` at the beginning of a paragraph in the place where it applies. Place an instruction that applies to the whole document in the first section, and do not add a section dedicated to context.
 - Put one instruction in one paragraph. When explaining the notation or quoting the original instruction, use inline code or a code block to distinguish it from an instruction not yet incorporated.
-- In `draft`, after incorporating an instruction into the body, delete the marker and the original instruction from the paragraph, and record the original instruction and where it was incorporated in the result. Leave an instruction that cannot be incorporated, and record the reason and the next action. In the executor / reporter pipeline, write the original instruction and where it was incorporated in `handoff` of the executor's report; the reporter and the runner copy them into the result.
-- In `fully-guided`, do not incorporate or delete remaining instructions; record the instructions not yet incorporated and the drafting they need in the result as open questions, and hand them off to `draft`.
-- In `finalize` / `bootstrap-finalize`, if an instruction not yet incorporated remains in what is to be finalized, do not approve it; send it back.
+- In a task whose approach is `draft`, after incorporating an instruction into the body, delete the marker and the original instruction from the paragraph, and record the original instruction and where it was incorporated in the result. Leave an instruction that cannot be incorporated, and record the reason and the next action. In the executor / reporter pipeline, write the original instruction and where it was incorporated in `handoff` of the executor's report; the reporter and the runner copy them into the result.
+- In a task whose approach is `fully-guided`, do not incorporate or delete remaining instructions; record the instructions not yet incorporated and the drafting they need in the result as open questions, and hand them off to `draft`.
+- In a task whose approach is `finalize` / `bootstrap-finalize`, if an instruction not yet incorporated remains in what is to be finalized, do not approve it; send it back.
 - `remark-md-content` of `lint:fm` detects `_CONTEXT_:` at the beginning of a paragraph, except in code examples. If `specdojo.status` in the Frontmatter is `ready`, it is an error; otherwise (including when no status is specified) it is information.
 
 ```markdown

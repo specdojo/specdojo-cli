@@ -13,8 +13,8 @@ specdojo:
     - specdojo:sysd-cross-cutting-policy-sample
   translated_from:
     locale: ja
-    source_hash: 23854d00fd439de34c7702cceaa93f3264d67dbfd49ad857c864fd6d3da243a5
-    date: "2026-12-23"
+    source_hash: c68e5f0c15f94d06ea9c6454cbbaf324142779cfc511a09b70eeacf275e3a561
+    date: "2026-12-24"
 ---
 
 # Kinuya Candy Shop Sales Management System: Security and Safety Requirements

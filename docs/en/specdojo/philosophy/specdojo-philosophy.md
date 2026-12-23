@@ -7,8 +7,8 @@ specdojo:
     - documentation-philosophy
   translated_from:
     locale: ja
-    source_hash: 4e9cb4ae8b40cfc32d78c636dd3a7f97cddd144c875a6625ee0d6b2f6ad070ee
-    date: "2026-12-23"
+    source_hash: 76f1689e7ab52e379667f247814538d3a370c7aed84153ab0ad7aacdd1d5024a
+    date: "2026-12-24"
 ---
 
 # SpecDojo Philosophy

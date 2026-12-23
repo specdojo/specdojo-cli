@@ -130,7 +130,7 @@ groups:
           - text: 技術的制約・前提が読み取れること
             roles: [ARC]
             viewpoint: vp-arc-technical-constraints
-          - text: 品質目標・受入基準への参照が確認できること
+          - text: 品質目標・受入条件への参照が確認できること
             roles: [QE]
             viewpoint: vp-qe-verifiability
 

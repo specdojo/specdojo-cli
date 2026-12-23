@@ -35,7 +35,7 @@ members:
     scheduler_strategy: fifo
     note: Holds the roles of management, business checks, and development together. Undergoes the checks by users and the comparison by QE, and keeps the work records and the decision records separate. Works only after school and on weekends.
   - nickname: peer-reviewer
-    display_name: Third-party reviewer
+    display_name: Peer reviewer
     email: null
     roles: [QE]
     type: human
@@ -58,5 +58,5 @@ members:
 
 rules:
   - Use only role names as display names, and do not write the names of individuals, schools, or workplaces.
-  - Keep email null for members who are minors (the developer and the third-party reviewer), and contact them through the shop representative.
+  - Keep email null for members who are minors (the developer and the peer reviewer), and contact them through the shop representative.
   - When a member is replaced or leaves, keep the existing member without deleting it, write the replacement date and the nickname of the successor in note, and add the successor with a new nickname.

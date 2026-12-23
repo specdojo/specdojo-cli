@@ -9,8 +9,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 7a589d68895617b9249eeb5bf3dae70986e9c9de64562ce62bb5d457e52ee765
-    date: "2026-12-23"
+    source_hash: 2347f36dd08ec13bdb776ad7a5c8d467603c4a19abfaf98a4923a7b231324aec
+    date: "2026-12-24"
 ---
 
 # Record Event Versioning and Migration Guide
@@ -59,7 +59,7 @@ CLI versions before PJR-G2CC wrote events directly under `exec/events/` as `<ts>
 
 ### 1.2. Moving from the old location
 
-When you have upgraded, move the events in the `events` stage of `node node_modules/specdojo/dist/migrations/migrate-records.js --project <project-id>`, the single entry point for migrating records (see “Migrating existing records” in the [[specdojo:plan-result-lifecycle-guide|plan/result Life Cycle Guide]] for the steps). The stage is the same as `specdojo exec move-events --project <project-id>`: it moves the events with old names directly under `exec/events/` to `<task_id>/<ts>-<random>.json`, and stages both the source and the destination of the move. It does not commit.
+When you have upgraded SpecDojo, move the events in the `events` stage of `node node_modules/specdojo/dist/migrations/migrate-records.js --project <project-id>`, the single entry point for migrating records (see “Migrating existing records” in the [[specdojo:plan-result-lifecycle-guide|plan/result Life Cycle Guide]] for the steps). The stage is the same as `specdojo exec move-events --project <project-id>`: it moves the events with old names directly under `exec/events/` to `<task_id>/<ts>-<random>.json`, and stages both the source and the destination of the move. It does not commit.
 
 - `--dry-run` shows, in `moves` and `skipped` of the `events` stage, the sources and destinations, and the files that will not be moved with the reasons (the name does not match the old naming rule, or the destination already exists), and writes nothing. The result is the same no matter how many times you run it, and after the move the number of files to move is 0.
 - `<random>` and the sequence number are carried over as they are, so names with a 4-digit random number can also be moved. The content is not rewritten, so Git shows a rename with identical content (`R100`).
@@ -105,7 +105,7 @@ Raise the version of exec events and of register events with the same steps.
 
 - The only thing users run is `dist/migrations/migrate-records.js`, the entry point for migrating records in the npm distribution (PJR-0E58). The entry point runs the stages in a fixed order, shows `moves`, `updates`, `missing`, and `skipped` for each stage, and stops at a stage that fails.
 - Create a new migration as a stage tool that has `--project <project-id>` and `--dry-run` (e.g. `dist/migrations/migrate-exec-events-v2.js`), and add it to `MIGRATION_STAGES` of the entry point (`src/migrations/migrate-records.ts`) at a position where it can rely on the results of the preceding stages.
-- `--dry-run` of a stage shows the number of records it will rewrite, the number it will not change, and the number it cannot convert with the reasons. The result is the same no matter how many times it is run, and on the second run the number of records to rewrite is 0.
+- `--dry-run` of a stage shows the number of records it will rewrite, the number it will not change, and the number it cannot convert with the reasons. With only `--dry-run`, the result is the same no matter how many times it is run, and when it is run after the actual run, the number of records to rewrite is 0.
 - Migration is the only occasion on which existing files of append-only events are rewritten. Do not change the file name, `ts` of exec events, or `id` of register events; put only the content into the new format.
 - The tool confirms that the folded state (the state of each task for exec, and the latest state of each ticket for the register) matches before and after the rewrite, and writes nothing if it does not match. It does not commit; the user puts the changes together in one commit.
 

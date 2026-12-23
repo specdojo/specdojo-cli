@@ -14,8 +14,8 @@ specdojo:
     - pjr-index-rulebook
   translated_from:
     locale: ja
-    source_hash: 94bfba001ad6a2050d04bd014799cde2cde05da930aadccbe09ee6eb4082455f
-    date: "2026-12-23"
+    source_hash: 96152edb40c74b0962f30a6e06cde5e07459f22b6bde484cd9bbbe7f8cbc0817
+    date: "2026-12-24"
 ---
 
 # Project Register Rulebook
@@ -140,7 +140,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deli
 - Derive the order of the overall plan from `depends_on` between epics, the scope from `domains`, and the period from `start_on`, the records of start and completion, and `due_on`. Do not make dependencies between epics circular. Follow `Checking the overall plan` in the Register Operation Guide for how start and end dates are determined.
 - Use `block_reason` for the most recent reason for waiting or failure while the item is `waiting`, and `conclusion` for the conclusion when the item ends. When the item moves from `waiting` to another status, `block_reason` is deleted from the current values, and the deleted reason remains in the event log.
 - In `derived_from`, record an original item in the same project as `PJR-XXXX`, and one in another project as `<project-id>:PJR-XXXX`. Do not use a self-reference, an item that does not exist, or a project that is not configured. The local integration branch of the other project is authoritative for whether its item exists.
-- `depends_on` expresses the execution order, and `derived_from` expresses where the item was filed from. Do not infer one from the other or copy between them. Use the same reference format and existence check as for `derived_from`; IDs that do not exist, self-references, and circular dependencies, including those across projects, are refused before recording and in `register build`.
+- `depends_on` expresses the execution order, and `derived_from` expresses where the item was filed from. Do not infer one from the other or copy between them. Use the same reference format and existence check as for `derived_from`; IDs that do not exist, self-references, and circular dependencies, including those across projects, are refused before recording and in `register build`. However, `register build` only gives a `WARN:` when an item in another project is not found or cannot be read.
 - Allow execution only when all preceding items are `done` / `decided`. `rejected` / `deferred` do not satisfy a dependency. Do not change the status to `waiting` automatically because of a dependency.
 
 ### 4.4. When to use timestamps and dates

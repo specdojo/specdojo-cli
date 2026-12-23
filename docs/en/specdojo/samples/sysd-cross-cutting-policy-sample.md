@@ -8,8 +8,8 @@ specdojo:
     - specdojo:sysd-index-sample
   translated_from:
     locale: ja
-    source_hash: 8a269f1a4b0fad6e36bf2672205a39f21c48f1ffa94f76a2caeede08f8c606bb
-    date: "2026-12-23"
+    source_hash: e1d3cacc82fcca857898604918cefa9f3c1924e481c314744245f27d6e6afeb1
+    date: "2026-12-24"
 ---
 
 # Kinuya Candy Shop: Cross-Cutting Policy for Sales Processing
@@ -107,7 +107,7 @@ Add `scp-` to the shortened Rule IDs. Do not pass K2 while the shop conditions, 
 - **Scope**: CLI logs, sales results, and reconciliation records. The future credit ledger is not included.
 - **Enforcement (verification)**: In K3, confirm that a value that imitates an authentication value is not recorded, that the executing party, time, transaction, and processing result can be traced, and that there is a warning when saving is not possible. Demonstrate that the shopkeeper on duty can detect an unresolved transaction and pass it to the shop representative. The retention period, the viewing range, and the interval of regular checks are accepted after Q-K2 is resolved.
 - **Exception**: Do not save raw secrets even for the purpose of investigation.
-- **References**: The fictional authoritative sources `kinuya-audit-event-schema` and `kinuya-opd-monitoring`.
+- **References**: The fictional authoritative sources `kinuya-audit-record-schema` and `kinuya-opd-monitoring`.
 
 ### 3.6. scp-TRC-001: Correlation of transactions and external processing
 
@@ -116,7 +116,7 @@ Add `scp-` to the shortened Rule IDs. Do not pass K2 while the shop conditions, 
 - **Scope**: Reconciliation records of checkout, saving, printing, and reprinting.
 - **Enforcement (verification)**: In K3, trace two different transactions and a print retry of the same transaction, and confirm that only the target receipt copy is reached, without executing the acceptance of the sale again.
 - **Exception**: The actual paper on the printing side is not asserted from the records alone; the shopkeeper on duty checks it.
-- **References**: The fictional authoritative source `kinuya-audit-event-schema`, and the handoff of results in “Flow of operation” in the [[specdojo:clis-sample|Sales Management CLI Specification]].
+- **References**: The fictional authoritative source `kinuya-audit-record-schema`, and the handoff of results in “Flow of operation” in the [[specdojo:clis-sample|Sales Management CLI Specification]].
 
 ### 3.7. scp-SEC-001: Confidentiality of credentials
 

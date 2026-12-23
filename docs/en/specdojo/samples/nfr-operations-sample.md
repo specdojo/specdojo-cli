@@ -11,8 +11,8 @@ specdojo:
     - specdojo:prj-assumptions-constraints-dependencies-sample
   translated_from:
     locale: ja
-    source_hash: 368b4fc7d1f0695039147ca976f9208b9d115f0838c807c0fa24ebae4b26ca45
-    date: "2026-12-23"
+    source_hash: e2fa92b1fd63d17e6139150e86ddd315fa7dd679e96f35fd5930ac183eb81465
+    date: "2026-12-24"
 ---
 
 # Kinuya Candy Shop Sales Management System Operations Requirements

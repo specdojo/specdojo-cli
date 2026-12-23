@@ -96,7 +96,7 @@ Refs: prj-0001:PJR-XXXX
 
 プロジェクト側の result には、同じトレースキーとプロダクト側の参照を本文へ記録します。commit hash は特定時点の
 スナップショットであり、主たる参照にはしません。Pull Request を使わない場合は `PR` を
-`not applicable` とし、理由を添えます。runner がローカルで統合した行は `not applicable` になります。
+`not applicable` とし、理由を添えます。runner がローカルで統合した行は、`PR` の列が `not applicable` になります。
 
 ```markdown
 | trace key           | repository | integration branch | exec branch              | state     | PR             | commit snapshot                            | recorded at              |

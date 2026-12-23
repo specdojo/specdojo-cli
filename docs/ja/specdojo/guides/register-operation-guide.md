@@ -154,7 +154,7 @@ specdojo register add --project prj-0001 --type todo \
 
 外部の対応・提供物への依存（外部待ち）には専用 type を設けていません。対応が必要なら `todo` / `issue` として登録し、外部待ちで止まっている状態は `register wait` の `waiting` ステータスで表します。計画上の前提・制約・依存関係は `prj-assumptions-constraints-dependencies` 成果物へ整理します。
 
-type は派生ビューの生成と `exec run --register` の挙動（`agent実行・定期実行との連携` を参照）に影響するため、内容が変質した場合は `register update` で見直します。
+type は派生ビューの生成と `exec run --register` の挙動（`agent実行・定期実行との連携` を参照）に影響します。起票後の type は `register update` では変えられないため、内容が変質した場合は、正しい type の項目を `--from` で元の項目につないで起票します。
 
 ### 1.4. track の仕事を epic と子 todo で管理する
 
@@ -222,7 +222,7 @@ specdojo register close --id PJR-AB12 --by <受け取った主体>
 | 終了済み項目を再開する   | `register reopen` | `open`                                                                      |
 | 担当・期限などを変更する | `register update` | （状態は変えずフィールドを更新）                                            |
 
-- 担当や期限が未定のまま登録する場合は、空欄ではなく `_TODO_` のままにしておき、決まり次第 `register update` で埋めます。
+- 担当や期限が未定のまま登録する場合は、その指定を省きます。個票の Frontmatter にはキーを書かず、一覧では `_TODO_` と表示されます。決まり次第 `register update` で埋めます。
 - 起票と完了は「日付」ではなく「瞬間」として記録します。個票 Frontmatter の `registered_at` / `completed_at` に UTC の RFC 3339・秒精度（例: `2026-08-09T14:08:51Z`）で保存し、`register add` / `register close` / `register reject` が実行時刻を自動記入します。`register reopen` は `completed_at` を削除します。
 - 一覧の「登録日」「完了日」は、保存した日時を config の `run.register_date_timezone`（IANA タイムゾーン名、既定 `UTC`）へ変換して導出する表示値です。個票側に日付を持たないため、表示タイムゾーンを変えても記録は書き換わりません。ID が乱数化され採番順から起票順を追えないため、登録日時は起票順を辿る手がかりになります。過去の項目で時刻が不明な場合は値を推測せず、キーを省略します。
 - 「期限」（`due_on`）は瞬間ではなく同タイムゾーン上の暦日そのものなので、`YYYY-MM-DD` のまま扱います。

@@ -11,8 +11,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 0394ef0c3a0156cb64417da99472bececf06b35c99d70b601ae972e40eafce44
-    date: "2026-12-23"
+    source_hash: f59649ac00c53ade39ead2e57be54030507b0fca3b33fa0c16c31c0f1b3211e4
+    date: "2026-12-24"
 ---
 
 # Kinuya Candy Shop Sales Processing Service: C4 Component Diagram
@@ -93,7 +93,7 @@ The following table shows the responsibility, inputs and outputs, and logical pl
 | Record access       | Looks up products, and keeps the sales results, shop copies, and issue statuses                            | Lookup or save request → content or save result                                  | Common contact point for records. Does not decide whether a sale is possible                              |
 | Print integration   | Passes the saved shop copy to the printing platform, and records the issue status                          | Shop copy → issue result or notification of an unknown result                    | External contact point. Does not register the sale again                                                  |
 
-Checkout processing and print integration are separated so that a saved sale is not redone because of a print failure, and only the unprinted receipts can be handed off at a shift change. The line item check is separated from checkout because it returns input corrections before saving, and record access gathers the contact points for product lookup, saving sales, and saving issue statuses. The source placement is unconfirmed, and is handed off to the internal design.
+Checkout processing and print integration are separated so that a saved sale is not redone because of a print failure, and only the shop copies that are not printed or have an unknown result can be handed off at a shift change. The line item check is separated from checkout because it returns input corrections before saving, and record access gathers the contact points for product lookup, saving sales, and saving issue statuses. The source placement is unconfirmed, and is handed off to the internal design.
 
 ### 3.3. Stores and external dependencies
 

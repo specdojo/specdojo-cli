@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 9bc81ab1e317276e98c6dd47b9dfbbaab569ee29b109b85a6a9f59b3be42b98b
-    date: "2026-12-23"
+    source_hash: 6e188c72ebce643d273a88a669a5feeb97897e9436fe651b6178029a8b525a62
+    date: "2026-12-24"
 ---
 
 # plan/result Life Cycle Guide
@@ -102,7 +102,7 @@ The prior validation of `exec run` and `exec cycle` examines only the schedule a
 
 ### 1.4. List of record locations and names
 
-Records outside runs are also placed by the same rule as execution records (`<UTC>-<random number>` under a directory for each item, with the time in the ISO 8601 basic format down to the second and the random number in 8 hexadecimal digits). `<random number>` is in the position that corresponds to `<identifier>` of a run ID. The locations are relative to `execution/`.
+Records outside runs are also placed by the same rule as execution records (`<UTC>-<random number>` under a directory for each item, with the time in the ISO 8601 basic format down to the second and the random number in 8 hexadecimal digits). `<random number>` is in the position that corresponds to `<identifier>` of a run ID. Only in the run ID of a Job, `<identifier>` is not a random number but the first 12 digits of the SHA-256 of the idempotency key. The locations are relative to `execution/`.
 
 | Record                       | Location and form of the name                                    | Content                                                                                                                                                | Old location (still read)                                                                  |
 | ---------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |

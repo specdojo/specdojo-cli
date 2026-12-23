@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: a8be1ea4e80f3a515a27a16f0b87154250d8315b047ac6e9b4d3b6985edd55ef
-    date: "2026-12-23"
+    source_hash: 69964c2bbf1d4da944b32c4c30eb12cebc28ee4ad107d80bf66b81af5c9ebcdb
+    date: "2026-12-24"
 ---
 
 # C4 Component Diagram Rulebook Using Mermaid

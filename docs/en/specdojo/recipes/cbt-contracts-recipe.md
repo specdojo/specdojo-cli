@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:cbt-contracts-sample
   translated_from:
     locale: ja
-    source_hash: 596d38a828a0aecb5635168f8fc255a2e76280ebede7e9e825af0c28cdf40c28
-    date: "2026-12-23"
+    source_hash: 7c1c254cd2c5e4c61562fabdec1e7d923a589f235e15cadd98afb49ad1b303b9
+    date: "2026-12-24"
 ---
 
 # Contract List (Contract-Based Testing) Recipe
@@ -134,9 +134,7 @@ Tips:
 
 ## 5. Going deeper
 
-When the content is shallow, look for claims that nothing corresponds to, in the following order.
-
-Apply each viewpoint of “Viewpoints” in the following order.
+When the content is shallow, apply each viewpoint of “Viewpoints” in the following order, and look for claims that nothing corresponds to.
 
 1. For each authoritative document, look in order at the places where contracts are written, and check “From authoritative source to row”.
 2. For each row of the list, open the location in the authoritative source, and check “From row to authoritative source”.

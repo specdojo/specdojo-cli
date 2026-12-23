@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:cbt-policy-template
   translated_from:
     locale: ja
-    source_hash: 85df7b4223e4aacfa0b49b13c617cdb9af834f4f753c195bdae0292662fd9528
-    date: "2026-12-23"
+    source_hash: 1e4b02f8f46b35411f5d5f2ff4c4cfbffadb071b9d739d04d713130fafb8d099
+    date: "2026-12-24"
 ---
 
 # Testing Policy (Contract-Based Testing) Rulebook
@@ -75,15 +75,15 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deli
 
 Place the following headings in the body in this order.
 
-| Section                    | Required | Content and acceptance criteria                                                                                                                                                                      |
-| -------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overview                   | Yes      | Show in 1 to 3 sentences the target, the quality to protect, the test code and its location, and the authoritative sources of the contracts                                                          |
-| How to divide contracts    | Yes      | For each pair of the 4 layers and own / counterpart, show examples of the target contracts and the authoritative sources                                                                             |
-| Stages and gates           | Yes      | For each of the 5 stages, show what to check, the tools, the gate conditions, and how often it is run, and the handling of exceptions to the gates                                                   |
-| Stand-ins and environments | Yes      | Show how the stand-ins for counterpart contracts are made, where they are compared with the real thing, and the real thing, stand-ins, and handling of data in each environment                      |
-| What people check          | Yes      | Divide what is not automated into kinds, and show the items for each target                                                                                                                          |
-| Test records to submit     | Optional | When test records are demanded for acceptance inspection or an audit, show the party that demands them, version, material, verifier, and retention. If no one demands them, do not place the section |
-| Notes / future issues      | Optional | Show the undecided premises, together with the affected sections and the handling until they are decided                                                                                             |
+| Section                    | Required | Content and acceptance criteria                                                                                                                                                                                   |
+| -------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overview                   | Yes      | Show in 1 to 3 sentences the target, the quality to protect, the test code and its location, and the authoritative sources of the contracts                                                                       |
+| How to divide contracts    | Yes      | For each pair of the 4 layers and own / counterpart, show examples of the target contracts and the authoritative sources                                                                                          |
+| Stages and gates           | Yes      | For each of the 5 stages, show what to check, the tools, the gate conditions, and how often it is run, and the handling of exceptions to the gates                                                                |
+| Stand-ins and environments | Yes      | Show how the stand-ins for counterpart contracts are made, where they are compared with the real thing, and the real thing, stand-ins, and handling of data in each environment                                   |
+| What people check          | Yes      | Divide what is not automated into kinds, and show the items for each target                                                                                                                                       |
+| Test records to submit     | Optional | When test records are demanded for acceptance inspection or an audit, show the party that demands them, version, material, verifier and approver, and retention. If no one demands them, do not place the section |
+| Notes / future issues      | Optional | Show the undecided premises, together with the affected sections and the handling until they are decided                                                                                                          |
 
 ### 5.1. How to divide contracts
 

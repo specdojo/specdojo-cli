@@ -39,7 +39,7 @@ Project Human Member Roster Writing Recipe
 問い:
 
 - 承認・受入・公開可否を最後に決めるのは誰か。
-- その人が交代しても、nickname の意味は変わらないか。
+- その人が交代した後も、記録済みの nickname は前の人を指したままか。
 - 公開文書に載せてよい `display_name` は何か。
 
 コツ:

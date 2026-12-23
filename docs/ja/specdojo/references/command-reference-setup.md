@@ -377,7 +377,7 @@ npx specdojo update --files-only --apply-unmodified
 - 版を上げる前の写しの記録は更新の道具が扱い、最後の `update --files-only` が新しい版と同じ中身の写しを記録します。`--files-only` だけで比べる場合、記録の無い差分は由来の分からない写し（`unknown`）として扱います。
 - 中身が同じまま書き直しても、記録の版は最初に配った版のまま変えません。
 
-#### 意図して残す差分
+#### 2.2.1. 意図して残す差分
 
 `npx specdojo update --files-only` の対話で `k` を選び、理由（例: 「共有の agent 定義を使う」）を入力します。無いファイルにも同じ選択で「追加しない」と記録できます。JSON を手で編集する必要はありません。
 
@@ -416,7 +416,7 @@ npx specdojo notice apply --project prj-0001 --commit
 - 起票は `register add --batch` の 1 回の記帳で行い、概要・完了条件（`todo.done_criteria` と `verification`）・作業内容の表（`steps`）を埋めます。CLI が付ける文と表の列は、設定の `output_locale` で選んだ言語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。お知らせの本文は訳しません。
 - 設定が読み込みで止まるとき（0.19.0 で廃止した `register_sync` が残っているなど）も、`notice list` と `doctor` は検証前の設定でお知らせを判定して示し、続けて読み込みのエラー（原因と直し方）を出して終了コード 1 で終わります。`notice apply` は設定を読めないと起票できないため、先に設定を直します。
 
-- `before_update: true` のお知らせは、`update` が新しい版を入れる前にも評価します（本書の「入れる前の移行の確かめ」）。
+- `before_update: true` のお知らせは、`update` が新しい版を入れる前にも評価します（本書の「update」の「入れる前の段」）。
 
 | お知らせの ID                | 版        | 当てはまる条件                                                                                                                                                                                                                                 | すること                                                                                                                                                                                                                                                                                        |
 | ---------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -483,7 +483,7 @@ npx specdojo devcontainer scaffold --workspace-name app1-workspace
 
 生成する `devcontainer.json` は、利用リポジトリの親ディレクトリを `/workspaces/<親名>` へマウントします。親ディレクトリ内のほかのファイルもコンテナから見えるため、コンテナへ公開しないファイルは同じ親ディレクトリに置かないでください。親名に使えるのは英数字・`.`・`_`・`-` だけで、ほかの文字を含む場合はエラーにします。その場合は `--workspace-name <name>` で有効な名前を指定します（`specdojo init --devcontainer` でも同じ）。マウントの理由、`safe.directory` と `shutdownAction` の設定、親名を変えて作り直すときの注意は、[[specdojo:remote-host-development-guide|常時稼働ホスト運用ガイド]] の「Dev Container を生成する（任意）」を参照してください。
 
-`codex` provider を指定した場合だけ、生成する `devcontainer.json` の `runArgs` に `--security-opt=seccomp=unconfined` を追加します。Docker の既定 seccomp profile は Codex 同梱の bubblewrap が sandbox 作成時に使う user namespace の作成を拒否するためです。この設定は devcontainer 全体の syscall filter を無効にしてコンテナの隔離を弱めますが、追加の Linux capability は付与せず、Docker が保護する `/proc` や `/sys` の system path も公開しません。`--security-opt=systempaths=unconfined` は保護範囲をさらに広げるため使用しません。
+`codex` provider を指定した場合だけ、生成する `devcontainer.json` の `runArgs` に `--security-opt=seccomp=unconfined` を追加します。Docker の既定 seccomp profile は Codex 同梱の bubblewrap が sandbox 作成時に使う user namespace の作成を拒否するためです。この設定は devcontainer 全体の syscall filter を無効にしてコンテナの隔離を弱めますが、追加の Linux capability は付与せず、Docker が保護する `/proc` や `/sys` の system path も公開しません。`--security-opt=systempaths=unconfined` は、保護を外す範囲をさらに広げるため使用しません。
 
 また、ベースイメージ `mcr.microsoft.com/devcontainers/typescript-node:22` にはシステムの bubblewrap が含まれています。Codex は PATH 上の `bwrap` を同梱版より優先しますが、システム版では Docker が保護する `/proc` の mount に失敗したときに Codex の回避処理が働かず、sandbox を開始できません（`bwrap: Can't mount proc on /proc: Operation not permitted` で止まります。システム版のエラー文が Codex の想定する `/newroot/proc` と異なるためです）。このため `codex` provider の post-create 処理は、`bubblewrap` package が導入済みの場合に限って削除し、Codex 同梱の bwrap を使わせます。削除に失敗した場合は警告を表示して残りの post-create 処理を続けます。
 

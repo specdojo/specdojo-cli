@@ -8,8 +8,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 671e3f918e4040387fd32470824b3631d76f41580b113daf165216039f334528
-    date: "2026-12-23"
+    source_hash: 399f53ad3113917665480456f82c5bd1807fb037250f672d6c52beb21bbb9d8b
+    date: "2026-12-24"
 ---
 
 # Kinuya Candy Shop Sales Management System: Operations Policy and Design (Overall Structure)
@@ -86,12 +86,12 @@ In a P1 incident, if `OPS` does not respond within 15 minutes, the shopkeeper on
 
 ## 5. Monitoring and alert policy (indicators, thresholds, notification destinations, and initial response)
 
-Automatic monitoring is limited to the up/down status of the hosting environment and the result of the after-closing backup. The shopkeeper on duty notices and reports abnormalities in the shop. The elaboration is placed in the [[specdojo:opd-monitoring-sample|Operations Policy and Design (Monitoring)]].
+Automatic monitoring is limited to the up/down status of the hosting environment and the result of the nightly backup. The shopkeeper on duty notices and reports abnormalities in the shop. The elaboration is placed in the [[specdojo:opd-monitoring-sample|Operations Policy and Design (Monitoring)]].
 
 | Monitoring target                         | Threshold                                                                                   | Notification destination | Initial response                                                                           |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
 | Up/down status of the hosting environment | No response for 5 consecutive minutes during business hours                                 | `OPS`                    | Check with the shopkeeper on duty whether recording can continue. If it cannot, make it P1 |
-| After-closing backup                      | At opening the next morning, there is no success record from after closing the previous day | `OPS`                    | Ask `DEV` to take the backup again, as P2                                                  |
+| Nightly backup                            | At opening the next morning, there is no success record from after closing the previous day | `OPS`                    | Ask `DEV` to take the backup again, as P2                                                  |
 | Discrepancy in the daily closing          | The difference between cash and the sales records is 1 yen or more                          | `PO`                     | Reconcile the sales records of the day, and keep the cause in the daily closing record     |
 
 ## 6. Incident response policy (priority, stop decisions, and announcements)
@@ -105,7 +105,7 @@ The priority is determined by the conditions in the table under organization and
 
 ## 7. Change management (releases, configuration changes, approval, and rollback)
 
-The following table shows, for each type of change, whether approval is needed and the conditions for reverting it.
+The following table shows, for each type of change, who approves it and the conditions for reverting it.
 
 | Type of change                                                   | Approver | Time of application   | Rollback condition                                                                                                   |
 | ---------------------------------------------------------------- | -------- | --------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -148,11 +148,11 @@ The following table shows the policy for granting and revoking accounts, the acc
 
 The following table shows the cycle, the handling on failure, and the verifier for each piece of periodic work.
 
-| Work                 | Cycle                                                        | Handling on failure                                                                                                                    | Verifier |
-| -------------------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| Daily closing        | Every business day after the shop closes                     | If a discrepancy cannot be resolved, the `PO` checks it before opening the next morning                                                | `PO`     |
-| After-closing backup | Every day, after the daily closing that follows closing time | Follow the row for the after-closing backup in the monitoring and alert policy                                                         | `OPS`    |
-| Monthly inspection   | The first closed day of every month                          | If any of the aggregation of KPIs and SLOs, the account audit, or the check of restoration cannot be done, do it in the following week | `OPS`    |
+| Work               | Cycle                                                        | Handling on failure                                                                                                                    | Verifier |
+| ------------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| Daily closing      | Every business day after the shop closes                     | If a discrepancy cannot be resolved, the `PO` checks it before opening the next morning                                                | `PO`     |
+| Nightly backup     | Every day, after the daily closing that follows closing time | Follow the row for the nightly backup in the monitoring and alert policy                                                               | `OPS`    |
+| Monthly inspection | The first closed day of every month                          | If any of the aggregation of KPIs and SLOs, the account audit, or the check of restoration cannot be done, do it in the following week | `OPS`    |
 
 ## 11. Inquiry handling policy (contact point, classification, and SLA)
 

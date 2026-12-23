@@ -10,8 +10,8 @@ specdojo:
     - specdojo:document-metadata-standard
   translated_from:
     locale: ja
-    source_hash: f4400b2adec69ef8e8c3f6eff6094eb83dcde6311a543ed23b6ea5bb35d701ab
-    date: "2026-12-23"
+    source_hash: 4365afc6a8544677df87713ef93c2b4d3915cf26aedfa5a2eb6adb564eb124cb
+    date: "2026-12-24"
 ---
 
 # Overview Guide
@@ -220,7 +220,7 @@ The flow of creating at once with the schedule is as follows.
 
 1. File an `epic` for each track. The epic is the authoritative source for the overall plan; it holds the scope (`domains`), the order between epics (`depends_on`), and the planned start date and due date, and can be checked as the overall plan with `dashboard build`. The epic itself is not executed.
 2. Create the deliverable catalog with a child todo of the epic (connected to the epic with `--from`) (`--approach catalog-planning --target domain:<id>`). Create the strategy with the child todo that follows (`--approach strategy-planning --target track:<id>`), and expand it into the Schedule with `schedule strategy generate` and `schedule build --track`. Child todos are register items, so execute them with `exec run --register` and close them.
-3. People or agents create and update the deliverables following the dependency graph of the schedule (`exec run --auto`; add `--track` to narrow down to a track, or use `--task` for just one). The schedule holds the progress in between, and individual tasks are not filed again in the register.
+3. People or agents create and update the deliverables following the dependency graph of the schedule (`exec run --auto`; add `--track` to narrow down to a track, or use `--task` for just one). The progress in between is tracked in the execution records of the schedule tasks, and individual tasks are not filed again in the register.
 4. In addition to machine validation, evaluate the quality of the deliverables with grade. review takes the grade results as facts, checks the changes, execution records, and done criteria against each other, and decides whether the task can be completed.
 5. A human checks the review result and the deliverables, gives the final approval, and finalizes them to `ready`; then a human checks the results of the whole track and closes the `epic`.
 
@@ -244,9 +244,9 @@ Of the three elements listed in `What SpecDojo is`, after deliverables and kata 
 | schedule (child: progress in between, dependency execution) | Expand from the deliverable catalog into the Schedule                                                                     | Execute with `exec run --auto` (narrow down with `--track`) / `--task`                   | grade (grading) and review                                                         | Integrate and finalize to `ready`. Correct and move on to the next iteration                                                  |
 | routine + Job                                               | Write “what, and who checks it (`task.review`)” in the Job, and “when” in the routine                                     | `routine run --due` creates a job run, executes it in a worktree, and the runner commits | The review agent designated in the Job reviews and issues a verdict                | Integrate according to the verdict, and advance the checkpoint only on success                                                |
 
-Column A is the same in every row in that the runner settles and commits the result and makes it the starting point of the next round. Column C can be read as the difference in who checks. In every row, the Ryu (`approach`) of the task determines how closely the kata are followed.
+Column A is the same in every row in that the runner commits and integrates the result and makes it the starting point of the next round (a human finalizes deliverables to `ready`). Column C can be read as the difference in who checks. In every row, the Ryu (`approach`) of the task determines how closely the kata are followed.
 
-The register holds the starting point of the work, the approval to start, and the decision on completion, and the schedule holds the progress in between. The two work together in a parent-child hierarchy: the deliverables of the deliverable catalog are expanded into tracks, execution phases (or passes), and tasks, and the work state and results are recorded in the flow of generating the plan, executing, and recording the result.
+The register holds the starting point of the work, the approval to start, and the decision on completion, and the progress in between is tracked in the execution records of the schedule tasks. The two work together in a parent-child hierarchy: the deliverables of the deliverable catalog are expanded into tracks, execution phases (or passes), and tasks, and the work state and results are recorded in the flow of generating the plan, executing, and recording the result.
 
 See the
 [[specdojo:schedule-design-guide|Schedule Design Guide]]

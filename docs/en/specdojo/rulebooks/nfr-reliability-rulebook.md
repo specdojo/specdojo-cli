@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 84da433ed64574daf4722a31b964b90d164f430d1c79b53d1ba9eaf500d621a6
-    date: "2026-12-23"
+    source_hash: 3f225b83c138e3054c9f70345a8847333c1d61b745a6b2eb215b9c4dc2aee6c2
+    date: "2026-12-24"
 ---
 
 # Non-Functional Requirements / Reliability Rulebook
@@ -103,5 +103,5 @@ Place the following heading structure in `nfr-reliability` in this **fixed order
 | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | Writing only “it operates stably” without a criterion                                                       | Because pass or fail cannot be judged                               |
 | Writing a setting value of the implementation, such as the number of retries, as a requirement or criterion | Because it depends on the implementation and becomes unmaintainable |
-| Defining allowable downtime or RTO/RPO in this document                                                     | Because it becomes duplicate maintenance with `nfr-availability`    |
+| Defining allowable stops or RTO/RPO in this document                                                        | Because it becomes duplicate maintenance with `nfr-availability`    |
 | Omitting the verification method                                                                            | Because the requirements are not put into operation                 |

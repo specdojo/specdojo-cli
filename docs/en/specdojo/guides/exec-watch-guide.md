@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 40433d610ad0d79cfdf4c10b91b35ed40b241e994f5e41bc5454d4576a7f6fee
-    date: "2026-12-23"
+    source_hash: 7ce5b3589ab6d523a3fd32289cf3591b88d089cf8137f25fbbb1229840843697
+    date: "2026-12-24"
 ---
 
 # Execution Watch Guide
@@ -87,7 +87,7 @@ The morning report is rewritten every time as one document per day, in the same 
 
 ## 2. Applying remedies to stopped runs
 
-Only for the kinds whose remedy is selected in `watch.remedies` in exec-defaults, the watch starts an existing resume command with fixed arguments. The setting keys are described in “Remedies of the watch” in the [[specdojo:exec-config-guide|exec Configuration Guide]]. No remedy is applied to what needs a decision (`needs_decision`), to interruptions, to what could not be sorted, or to the exec queue.
+Only for the kinds whose remedy is selected in `watch.remedies` in exec-defaults, the watch starts an existing resume command with fixed arguments. See “Remedies of the watch” in the [[specdojo:exec-config-guide|exec Configuration Guide]] for how to write the setting keys. No remedy is applied to what needs a decision (`needs_decision`), to interruptions, to what could not be sorted, or to the exec queue.
 
 | Kind                | Setting                | schedule task                                                                                                                                                      | register item (`waiting`)                                                                     |
 | ------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |

@@ -9,8 +9,8 @@ specdojo:
     - specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample
   translated_from:
     locale: ja
-    source_hash: 51ddd8d86749fcdb940f6324d888772e498a4a373abaea3a46457e329e520492
-    date: "2026-12-23"
+    source_hash: 3d743d62dc98394e71712af0ba238b220f3b3b23d813d5ece7bfa47b4b0408f6
+    date: "2026-12-24"
 ---
 
 # Migration Plan: Overview (Kinuya Accounting Books)
@@ -68,11 +68,11 @@ The minimum condition for GO is a pass of MC-01 for the decision to start enteri
 
 ## 6. Team structure and roles (including the GO decision)
 
-| Role                     | Responsibility in the migration                                                                                                                                                                 |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Shop representative      | Performs the migration and the comparisons, makes the GO/NO-GO decisions for GO1 to GO3, and receives inquiries after the migration                                                             |
-| Successor tax accountant | Proposes and checks the accounts and tax categories (MC-01), and checks the finalized opening balances (MC-03). If they do not match, tells the shop representative, and the decision is not GO |
-| Current tax accountant   | Finalizes the product inventory balance in the annual accounts for 2026, and checks the values in the annual accounts when MC-03 does not match                                                 |
+| Role                     | Responsibility in the migration                                                                                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Shop representative      | Performs the migration and the comparisons, makes the GO/NO-GO decisions for GO1 to GO3, and receives inquiries after the migration                                                            |
+| Successor tax accountant | Proposes and checks the accounts and tax categories (MC-01), and checks the finalized opening balances (MC-03). If they do not match, tells the shop representative, who does not decide on GO |
+| Current tax accountant   | Finalizes the product inventory balance in the annual accounts for 2026, and checks the values in the annual accounts when MC-03 does not match                                                |
 
 When the shop representative cannot determine the cause of a discrepancy, the shop representative contacts, on the day it is found, the successor tax accountant if it concerns an account or tax category, or the current tax accountant if it concerns a value for 2026.
 

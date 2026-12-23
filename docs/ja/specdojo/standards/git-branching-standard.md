@@ -42,7 +42,7 @@ Git Branching Standard
 - `release/*` は使いません。`develop` を `main` へ取り込み、`main` の上で版を付けます。
 - `<topic>` は英小文字、数字、ハイフンを使い、変更の目的を識別できる名前にします。
 - `<task-id>` は対象 schedule task の ID から機械的に導出します。
-- sync ブランチは、複数人運用で記帳を共有するための専用ブランチです。`<kind>` は `register`・`exec-events`・`routine` で、将来ほかのものを共有するときは `sync/` の下に足します。以前の設定 `register_sync` が使った 1 本の `project/<project-id>/register` は 0.19.0 で廃止しました。移し替えは [[specdojo:register-operation-guide|登録簿運用ガイド]] に従います。置くもの、書き手、統合の有無は `developへ入る3層の変更経路` と `運用規模ごとの必須条件` に従います。
+- sync ブランチは、複数人運用で記帳を共有するための専用ブランチです。`<kind>` は `register`・`exec-events`・`routine` と、routine の報告を公開する `routine-reports` で、将来ほかのものを共有するときは `sync/` の下に足します。以前の設定 `register_sync` が使った 1 本の `project/<project-id>/register` は 0.19.0 で廃止しました。移し替えは [[specdojo:register-operation-guide|登録簿運用ガイド]] に従います。置くもの、書き手、統合の有無は `developへ入る3層の変更経路` と `運用規模ごとの必須条件` に従います。
 - 新規作成する feature には project ID を含めます。既存の `feature/<topic>` は進行中の作業が完了するまで使用できます。ただし、別リポジトリ構成のプロダクトリポジトリでは `feature/<topic>` を新規にも使えます。
 
 ### 3.1. 対話型 agent の常設 worktree

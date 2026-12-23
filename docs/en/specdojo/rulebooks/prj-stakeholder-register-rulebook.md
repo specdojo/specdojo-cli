@@ -10,8 +10,8 @@ specdojo:
   template: specdojo:prj-stakeholder-register-template
   translated_from:
     locale: ja
-    source_hash: 76326a8a7187a08c3b7061acce6810bdb4ae391cfc312ccbf4922b258615846c
-    date: "2026-12-23"
+    source_hash: 29a3cc19431929a9128701bddb6dcb4de80d2b2e9efd8f84096937fe397b99bd
+    date: "2026-12-24"
 ---
 
 # Stakeholder Register Rulebook
@@ -67,7 +67,7 @@ The `template` is authoritative for the skeleton (heading order, tables, and ent
 | Stakeholder list            | Yes      | Identify the parties to coordinate with. Show the ID, stakeholder name, involvement category, affiliation / organization, corresponding role code, main responsibility, and notes (such as the usage situation) |
 | Influence/interest analysis | Yes      | Decide the priority of involvement. Map the influence, interest, expectations, concerns, necessary agreement, and basis for the evaluation                                                                      |
 | Engagement policy           | Yes      | Close the gaps in involvement. Map the current state, target, response, responsible person, deadline, and evidence                                                                                              |
-| Communication requirements  | Yes      | Show the inputs to the detailed plan. Describe the information need, preferred channel, need for agreement or reporting, evidence requirement, and reflection in the plan                                       |
+| Communication requirements  | Yes      | Show the inputs to the detailed plan. Describe the information need, preferred channel, need for agreement or reporting, evidence requirement, and reflection in the communication plan                         |
 | Revision triggers           | Yes      | Show the triggers for re-evaluating the impact on stakeholders. Describe the update trigger, what to revise, the person responsible for the revision, the approver, and the evidence                            |
 
 ## 6. Writing guidance

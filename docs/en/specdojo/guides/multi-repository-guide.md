@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 5beeda05dfc491058c6850d5f40954461081e036d85bb10b104b8fe42d649b49
-    date: "2026-12-23"
+    source_hash: cd98f0b1948a21139f7bcd394aa32a8d4d3f91d29e7b79b554fe830de3988b86
+    date: "2026-12-24"
 ---
 
 # Multi-Repository Operation Guide
@@ -98,7 +98,7 @@ In a project that does not declare `repos`, product-side integration and recordi
 
 In the result on the project side, record the same trace key and the product-side references in the body. A commit hash is a snapshot at a specific
 point in time and is not used as the main reference. If Pull Requests are not used, set `PR` to
-`not applicable` and add the reason. Rows that the runner integrated locally become `not applicable`.
+`not applicable` and add the reason. In the rows that the runner integrated locally, the `PR` column becomes `not applicable`.
 
 ```markdown
 | trace key           | repository | integration branch | exec branch              | state     | PR             | commit snapshot                            | recorded at              |

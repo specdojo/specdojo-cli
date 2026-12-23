@@ -384,7 +384,7 @@ pipeline:
 - executor がプロダクトリポジトリの検証を `not_run` または `not_applicable` として報告するときは、`npm --prefix <repo> run <script>`、`<repo>:<path>`、または `$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}` のように対象リポジトリをコマンドへ含めます。runner はコマンドとリポジトリの組で照合し、別のリポジトリでの成功は代用しません（「検証結果の判定」を参照）。
 - ログと block 理由では、プロダクトリポジトリの検証を `<repo>:<id>`（例: `app2:test-unit`）と表示します。
 - task の worktree が無いリポジトリへ割り当てた検証は、コマンドを起動せずに `failed` になります。`repos` に無い名前を書いた場合も同じです。
-- 同じ `id` と `repo` の組の重複、`id`・`repo` 以外のキー、`repo` の無いオブジェクトは、agent 起動前の設定エラーになります。
+- 同じ `id` と `repo` の組の重複、`id`・`repo`・`paths`・`parallel`・`related` 以外のキー、`id` だけのオブジェクトは、agent 起動前の設定エラーになります。`paths`・`parallel`・`related` は「変更に応じた検証の選び方」で説明します。
 - 実行するコマンドは、どのリポジトリでも ID ごとの固定 argv です（例: `test-unit` は `npm run test:unit`）。リポジトリ別に command や npm script 名を指定する手段は設けません。プロダクトリポジトリの npm script 名が異なる場合は、プロダクト側の `package.json` に許可リストと同じ名前の script（`test:unit` など）を用意してください。用意できない検証は、そのリポジトリへ割り当てないでください。script が無いまま割り当てると、`npm run` が失敗して親検証は `failed` になります。
 
 #### 5.3.3. 変更に応じた検証の選び方
@@ -1108,7 +1108,7 @@ executor / reporter pipelineのexecutor promptは、commitとrepository設定を
 - 入力検証: `loadMemberRoster` が `agent-members.schema.yaml` を実行時に検証し、`nickname` は `^[a-z0-9][a-z0-9_-]{0,62}$` に一致しない値を拒否します。
 - 実行時の深層防御: 起動コマンドを組み立てる `resolveMemberCommand` は、`{nickname}` を展開する直前に同じパターンで再検証します。
 
-再検証のパターンは `pm-members.schema.yaml` の `nickname` と同一に保ちます（一方を変更したら他方も合わせます）。
+再検証のパターンは `agent-members.schema.yaml` の `nickname` と同一に保ちます（`pm-members.schema.yaml` も同じパターンです。どれかを変更したらほかも合わせます）。
 
 ## 9. 変更手順
 

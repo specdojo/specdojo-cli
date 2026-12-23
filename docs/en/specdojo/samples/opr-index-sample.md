@@ -9,8 +9,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 7b2b0adb5da6b0de1b74f9e319ee696745ca54330e96987c89121560aa358f23
-    date: "2026-12-23"
+    source_hash: 875013e5e773adfdbbdd6ef1523b92b721fa7df754047f0d4eecb0ef44932d41
+    date: "2026-12-24"
 ---
 
 # Kinuya Candy Shop Sales Management System Operations Procedure (Overall Structure)
@@ -64,7 +64,7 @@ The following table shows the inspections for each frequency, and the conditions
 | Daily (after the close of business) | Shopkeeper on duty | The daily closing is finished                                                                                     | Compare the inventory quantities of the list of popular products, which `PO` fixed before operations started, with the shelves, and record the products that are out of stock                                    | For all products in the list, the inventory quantity matches, or the difference was adjusted and recorded                                                                                                                                                                             | Stockout record                  |
 | Monthly                             | `OPS`              | The first non-business day of each month (takes 1 hour)                                                           | Aggregate the KPIs (key performance indicators) and SLOs (service level objectives), and measure 3 times the time from searching for a customer to the display of the outstanding credit balance                 | All rows have a value for the month; the indicators below target and the measurements over 1 minute were filed as issues and reported to `PO`                                                                                                                                         | Record of the monthly inspection |
 | Monthly                             | `DEV`, `OPS`       | The day of the monthly inspection                                                                                 | Perform the restoration drill in “Backup check and restore procedures”                                                                                                                                           | The completion condition in that section was met                                                                                                                                                                                                                                      | Record of the restoration drill  |
-| Monthly                             | `OPS`              | The day of the monthly inspection                                                                                 | Perform the account inventory in “Procedures for granting/revoking accounts”                                                                                                                                     | The completion condition in that section was met                                                                                                                                                                                                                                      | Account inventory record         |
+| Monthly                             | `OPS`              | The day of the monthly inspection                                                                                 | Perform the account inventory in “Procedures for granting and revoking accounts”                                                                                                                                 | The completion condition in that section was met                                                                                                                                                                                                                                      | Account inventory record         |
 | Monthly (inspection missed)         | `OPS`              | On the non-business day of the following week, the record of the monthly inspection is not complete for the month | Perform the remaining items                                                                                                                                                                                      | The delayed items and the reasons were recorded and reported to `PO`                                                                                                                                                                                                                  | Record of the monthly inspection |
 
 ## 4. Incident response procedures (P1/P2…, isolation, first response, recovery)
@@ -134,7 +134,7 @@ The following table shows the conditions for approval, application, and revertin
 | Check after application | Shopkeeper on duty (operations in production), `DEV` (check of the result) | The application is finished. For bulk price changes, before opening the next morning                                        | Perform the operations in the completion condition for the type of change                                                                         | The completion condition for the type of change was met                                                   | Change record |
 | Rollback                | `DEV` (reverting), shopkeeper on duty (operations in production)           | In the check after application, recording operations were impossible, or a price different from the change record was found | Revert to the immediately preceding version or to the prices before the change, and perform the same operations as in the check after application | Recording is possible as before the change, and the reason for reverting was written in the change record | Change record |
 
-## 9. Procedures for granting/revoking accounts
+## 9. Procedures for granting and revoking accounts
 
 The following table shows the main points from the request to the account inventory for the accounts of the shopkeepers on duty and `DEV`. No account dedicated to `OPS` is created; the operations category is added to the account of the person who also serves as `OPS`. For the conditions for accepting requests and the correction of discrepancies, follow the [[specdojo:opr-access-control-sample|Operations Procedure (Permissions and Accounts)]].
 
@@ -149,7 +149,7 @@ The following table shows the main points from the request to the account invent
 
 In the following cases, do not proceed in the normal order; follow the relevant procedure in the separate volume.
 
-- Loss of the tablet, or suspicion that a password has leaked: With the emergency deactivation procedure, `OPS` deactivates the account within 15 minutes of the time of noticing, before approval.
+- Loss of the tablet, or suspicion that a password has leaked: With the emergency deactivation procedure, `OPS` deactivates the account within 15 minutes of the time at which the shopkeeper on duty noticed it, before approval.
 - `DEV` needs to change records in the recovery from P1: With the procedure for emergency permissions, `OPS` temporarily raises the category of `DEV` after the approval of `PO`. Return it at the earlier of 24 hours after granting or the point at which recovery was confirmed, and `OPS` checks the operations in the audit log by the next business day.
 
 ## 10. First-response procedures for inquiries (templates, knowledge)
@@ -201,7 +201,7 @@ The following table shows the policies that are the decision criteria for this d
 | Separate volume | [[specdojo:opr-backup-restore-sample\|Operations Procedure (Backup Check and Restore)]]         | See “Backup check and restore procedures”                                              | Created |
 | Separate volume | [[specdojo:opr-batch-sample\|Operations Procedure (Batch Reruns)]]                              | See “Batch reruns and handling of failures”                                            | Created |
 | Separate volume | [[specdojo:opr-change-sample\|Operations Procedure (Operational Changes)]]                      | See “Operational change work”                                                          | Created |
-| Separate volume | [[specdojo:opr-access-control-sample\|Operations Procedure (Permissions and Accounts)]]         | See “Procedures for granting/revoking accounts”                                        | Created |
+| Separate volume | [[specdojo:opr-access-control-sample\|Operations Procedure (Permissions and Accounts)]]         | See “Procedures for granting and revoking accounts”                                    | Created |
 | Separate volume | [[specdojo:opr-support-sample\|Operations Procedure (First Response to Inquiries)]]             | See “First-response procedures for inquiries”                                          | Created |
 
 If the operations policy changes, `OPS` revises the relevant section of this document on the same day. If a common convention in this document is changed, also revise the separate volumes that refer to that convention.

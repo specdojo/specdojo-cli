@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:trc-requirements-to-specs-sample
   translated_from:
     locale: ja
-    source_hash: 5c354880b3fa7ad802704b2e6c7eb152bcf5ca6be2cf38077cacd627b6011bf8
+    source_hash: 89e3e30178afa29742ef9f2c04e6e2e71e0f71146d45365549427eb041524826
     date: "2026-12-24"
 ---
 
@@ -58,11 +58,11 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deli
 
 | Section           | Required | Content and acceptance criteria                                                                                                                                                                                                                                                                       |
 | ----------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Purpose and scope | Required | `purpose` in the settings (if it is not written, a fixed sentence made from the requirement documents and the extraction range of the specifications), and what is out of scope in `out_of_scope` with the reason                                                                                     |
-| Trace premises    | Required | The population of requirements and its count, the items outside the population, the extraction range of the specifications and their count, the trace unit, how to write the mapping, the means of generation, and `context` in the settings (such as the version of the generation source)           |
-| Trace matrix      | Required | All requirement items of the population are listed in the 6 standard columns, and specifications that correspond to no requirement item are shown in a separate table                                                                                                                                 |
-| Status summary    | Required | The count per satisfaction status (the total matches the count of the population), and the count of specifications that correspond to no requirement item                                                                                                                                             |
-| Gaps              | Required | For each requirement item that is not `satisfied`, the satisfaction status and the reason (no specification corresponds to it, a specification is not `ready`, or unresolved matters remain; `None` if there is nothing), and that the fix, the owner, and the due date are managed in register items |
+| Purpose and scope | Yes      | `purpose` in the settings (if it is not written, a fixed sentence made from the requirement documents and the extraction range of the specifications), and what is out of scope in `out_of_scope` with the reason                                                                                     |
+| Trace premises    | Yes      | The population of requirements and its count, the items outside the population, the extraction range of the specifications and their count, the trace unit, how to write the mapping, the means of generation, and `context` in the settings (such as the version of the generation source)           |
+| Trace matrix      | Yes      | All requirement items of the population are listed in the 6 standard columns, and specifications that correspond to no requirement item are shown in a separate table                                                                                                                                 |
+| Status summary    | Yes      | The count per satisfaction status (the total matches the count of the population), and the count of specifications that correspond to no requirement item                                                                                                                                             |
+| Gaps              | Yes      | For each requirement item that is not `satisfied`, the satisfaction status and the reason (no specification corresponds to it, a specification is not `ready`, or unresolved matters remain; `None` if there is nothing), and that the fix, the owner, and the due date are managed in register items |
 
 ### 5.1. Means of generation
 

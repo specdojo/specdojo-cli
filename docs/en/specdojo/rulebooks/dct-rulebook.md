@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:dct-sample
   translated_from:
     locale: ja
-    source_hash: 30e5f65e1f0150dde28fd425e9dadd65f4f0c927b6403839e1e6aacc0f772dbd
+    source_hash: 2620feff9d7fc45e63d0a3e9ec52430cd13b44d7d0698cc91746547b5c8fba80
     date: "2026-12-24"
 ---
 
@@ -20,7 +20,7 @@ This document defines the rules for listing the `local_id`, `kind`, `depends_on`
 
 - The catalog concentrates on managing the metadata (IDs, types, dependencies, locations, overviews, and done criteria), and each deliverable file is authoritative for the body of the individual deliverable.
 - To prevent omissions, duplicates, and deliverables whose location is unknown, write every deliverable produced in the project in one of the domain catalogs.
-- “Common rules” in `dct-index` is the SSOT for common matters; do not redefine them in these rules or in the deliverables.
+- The [[specdojo:dct-index-rulebook|Deliverables Catalog Index Rulebook]] is the SSOT for matters common to the whole catalog (how to decide the size, the classification of groups, and so on); do not redefine them in these rules or in the deliverables.
 - Structure of the kata: There is a template for each domain, `dct-<domain>-template.yaml` (`dct-<domain>-<part>-template.yaml` for a physical split), and `catalog scaffold` selects it from `domain`. `template` in the frontmatter can hold only one ID, so it is omitted in this document. This omission does not mean that the template is not yet in place; it represents the exception of using a template for each domain.
 - Common operation: Follow the member definitions of the adopting project for role assignment, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for promotion of `status` and approval, revision and retirement, and carrying over unresolved matters. Do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository.
 

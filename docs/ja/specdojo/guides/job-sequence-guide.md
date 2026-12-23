@@ -7,7 +7,7 @@ specdojo:
 
 # 順次実行 Job の例
 
-Sequential Job Guide
+Examples of Sequential Jobs
 
 止まった Schedule task の再開 → track の auto ループ → 次の register 項目 → grade → docs build を、runner が順に実行する例です。`docs/ja/specdojo/samples/job-sequence.yaml` を project の `jobs_path` へコピーして使います。値制約と記録形式は [[specdojo:job-definition-standard|Job 定義標準]] を参照してください。
 

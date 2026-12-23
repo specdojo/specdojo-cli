@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 52beab24a638b74213c3ad07cc0c9aa95bf078063d51a6d1fff9293dbf95b60e
-    date: "2026-12-23"
+    source_hash: 3b5ed7c266227031967710874405c26d93eab6e62260f920eb64cf6ce0692ffe
+    date: "2026-12-24"
 ---
 
 # Template Authoring Standard
@@ -21,7 +21,7 @@ This standard defines the structure, placeholder conventions, prohibited content
 - Authoritative source for the semantic requirements of the deliverable (the purpose of each section, whether it is required or optional, and the writing conventions): The corresponding rulebook directly under `docs/ja/specdojo/rulebooks/` or under `docs/ja/specdojo/rulebooks/<authority>/`
 - Authoritative source for the skeleton (the order of headings, the columns of tables, the keys, and the placement of entry fields): The template that the rulebook frontmatter declares by document ID
 - Authoritative source for the Frontmatter conventions after completion: [document-metadata-standard.md](document-metadata-standard.md)
-- File name and ID rules: [docs-structure-guide.md](../guides/docs-structure-guide.md)
+- File name and ID rules: `local-id of kata documents` in the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]]
 
 ## 2. Output format and naming
 

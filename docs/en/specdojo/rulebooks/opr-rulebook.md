@@ -16,8 +16,8 @@ specdojo:
   template: specdojo:opr-template
   translated_from:
     locale: ja
-    source_hash: e133e005aed9cb3be1d68cdacede4efa9d85b1772eb4b6b9c94dc6d13a218135
-    date: "2026-12-23"
+    source_hash: 8fbefdde623084124ea0d10c02a3fab9b9b3de065f5cb5a758e6aad82f6cc23a
+    date: "2026-12-24"
 ---
 
 # Operations Procedure Rulebook
@@ -136,7 +136,7 @@ The subsection names below show the content they cover; follow the template for 
 - Make the evidence of changes (tickets, diffs, approval logs, and implementation logs) mandatory
 - For major changes, state explicitly whether a prior announcement is needed and by which means
 
-### 6.9. Procedures for granting / revoking accounts
+### 6.9. Procedures for granting and revoking accounts
 
 - State the flow of request → approval → implementation → verification → recording explicitly
 - If there is an account audit (periodic) or emergency access (break-glass), state the procedure for carrying it out and the evidence explicitly

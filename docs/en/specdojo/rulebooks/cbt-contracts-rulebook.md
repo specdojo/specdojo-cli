@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:cbt-contracts-template
   translated_from:
     locale: ja
-    source_hash: 0268d2ab3677ea7a50b8970568203c2ed164eeec13896938b309f2663b6272b9
-    date: "2026-12-23"
+    source_hash: 4d52ee4ae22094bb7d89edda5c81d71ed38cef78412e3fd4b14cfd059f4ce0ae
+    date: "2026-12-24"
 ---
 
 # Contract List (Contract-Based Testing) Rulebook
@@ -54,9 +54,9 @@ Place the following headings in the body in this order.
 | Section                              | Required | Content and acceptance criteria                                                                                                                                                                                                               |
 | ------------------------------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Overview                             | Yes      | Show in 1 to 3 sentences the range of the list, the testing policy to follow, and the directories in which the test code and the records of tests performed by people are put, and place the table of the population for the checks           |
-| Contract list                        | Yes      | Divide it into subsections with a subheading for each counterpart or interface, and place in each a table with one row per contract. The columns follow the subsection below                                                                  |
+| Contract list                        | Yes      | Divide it into subsections with a subheading for each counterpart or interface, and place in each a table with one row per contract. The columns follow “Columns of the contract list”                                                        |
 | Pairs that do not apply              | Yes      | Of the pairs of the 4 layers and own / counterpart, those without a row, and the reasons. If every pair has a row, `None`. For a pair with multiple counterparts whose circumstances differ, add the counterpart in parentheses and divide it |
-| Out of scope and where it is covered | Yes      | A table of what is not checked in this list and what covers it instead. The columns follow the subsection below. If there are none, `None`                                                                                                    |
+| Out of scope and where it is covered | Yes      | A table of what is not checked in this list and what covers it instead. The columns follow “Columns of out of scope and where it is covered”. If there are none, `None`                                                                       |
 | Notes / future issues                | Optional | Show the contracts whose authoritative source is undecided, together with the affected rows and the handling until it is decided                                                                                                              |
 
 ### 5.1. Table of the population for the checks

@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: e76823210955990c3ca0b10cd1ff065d0065c0a9859c98cb19810bfa35e93131
-    date: "2026-12-23"
+    source_hash: 0dd65bdd0b85376189571d259d68c7ca32d70143d4e2df372e1be8d3a5a0ee07
+    date: "2026-12-24"
 ---
 
 # C4 Context Diagram Rulebook Using Mermaid

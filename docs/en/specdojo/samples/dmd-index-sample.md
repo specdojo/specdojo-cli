@@ -6,8 +6,8 @@ specdojo:
   rulebook: specdojo:dmd-index-rulebook
   translated_from:
     locale: ja
-    source_hash: 4a2c25b920b4efa14b12f2ce58e86dc28289c471b2465c11248d9a8ce62d64f5
-    date: "2026-12-23"
+    source_hash: f690862baa9b7656982d00cca249c2c290dc67f3b0341b0e3e1b2d28f7983a69
+    date: "2026-12-24"
 ---
 
 # Data Migration Design (Overall Structure): Kinuya Candy Shop Sales Management System
@@ -73,4 +73,4 @@ The targets and what is out of scope are taken from the “Data” and “Out of
 - `dmd-stock-data`: Import from the entry sheet of the final stocktaking into the inventory
 - `dmd-credit-data`: How to copy and import the customer ledger and outstanding credit balances
 - `mip-index`: Migration plan (migration targets, success conditions and who judges them, and business downtime)
-- `mtp-index`: Migration rehearsal plan (measurement of the work time, and how to check pass or fail of the comparison)
+- `mtp-index`: Migration test plan (migration rehearsal plan: measurement of the work time, and how to check pass or fail of the comparison)

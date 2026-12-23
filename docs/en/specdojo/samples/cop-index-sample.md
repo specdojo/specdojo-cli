@@ -6,8 +6,8 @@ specdojo:
   rulebook: specdojo:cop-index-rulebook
   translated_from:
     locale: ja
-    source_hash: b23ecb138c5fbc059c747aeb57a88906aebdfddd3b13476d5630493fdc42025e
-    date: "2026-12-23"
+    source_hash: 9a32dd4136914ec71ef3ee6198d43ed8bf1304c0e689cee204ba07067557179e
+    date: "2026-12-24"
 ---
 
 # Cutover Plan (Overall): Kinuya Candy Shop Sales Management System
@@ -37,7 +37,7 @@ The following table lists in time order the events from the close of business on
 | T+2:50                                          | Preparation for opening                                                                    | The tablet and the notebooks are placed side by side in the shop, and the shopkeeper has been told that parallel recording starts                                            | -              |
 | T+3:00 (noon)                                   | Opening and start of parallel recording                                                    | The first sale is recorded in both the notebook and the system                                                                                                               | -              |
 | T+9:00 (after the close of business)            | Daily closing and end report of the day                                                    | The discrepancy field of the daily closing is filled in, and the decision results and failures are copied to the registers                                                   | -              |
-| T+7 days 9:00 (after the close of business)     | Daily closing on the last day of parallel recording and switch of the authoritative source | The discrepancies in the sales amount and the total outstanding credit balance are 0 yen, or the reason for the discrepancy is in the discrepancy field of the daily closing | GO4            |
+| T+7 days and 9:00 (after the close of business) | Daily closing on the last day of parallel recording and switch of the authoritative source | The discrepancies in the sales amount and the total outstanding credit balance are 0 yen, or the reason for the discrepancy is in the discrepancy field of the daily closing | GO4            |
 
 ## 3. Work procedure checklist
 

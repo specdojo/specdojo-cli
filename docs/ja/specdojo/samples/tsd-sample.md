@@ -260,7 +260,7 @@ pg_dump "$DATABASE_URL" -F c -f "/backups/kinuya-db-$(TZ=Asia/Tokyo date +%Y%m%d
    fly scale count 0 --app kinuya-app
    ```
 
-2. **現状のダンプを取る**: 復元を取り消すときの戻り先にする。アプリを止めた後に取るため、止める直前までの書き込みが含まれる。`fly proxy 15432:5432 --app kinuya-db` を起動した別の端末で実行する。
+2. **現状のダンプを取る**: 復元を取り消すときの戻り先にする。アプリを止めた後に取るため、止める直前までの書き込みが含まれる。`fly proxy 15432:5432 --app kinuya-db` を起動した端末とは別の端末で実行する。
 
    ```bash
    pg_dump -h localhost -p 15432 -U <USER> -d <PROD_DB> -F c -f "kinuya-db-before-restore-$(date +%Y%m%d%H%M).dump"

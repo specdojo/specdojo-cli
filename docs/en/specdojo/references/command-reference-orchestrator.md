@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: a47473eb7861f9103b8ee464d4b389fec571b39645546dc454660ba642df4112
-    date: "2026-12-23"
+    source_hash: d6e143445dcecadb3c6ce6382744414e78a628782233afd811cd15d55da8abb0
+    date: "2026-12-24"
 ---
 
 # CLI Command Reference (Orchestrator)
@@ -66,7 +66,7 @@ Every `--interval`, the child process of the watch compares the version in `pack
 
 By default, the agent is not restarted. Only when `--restart-on-update` is specified, the agent is ended after it has been confirmed twice in a row that it is waiting for input, and is started again with the same arguments plus `--continue`. The notification is delivered when the restarted agent is waiting for input. This option supports Claude and OpenCode; with other providers, the command stops with exit code 1 before starting. The agent is not restarted while it is processing, while the user is typing, or during an approval confirmation. With `--no-notify`, on an unsupported screen, and in an environment where a PTY cannot be used, neither the watch for updates nor the restart is performed.
 
-For `claude`, the display of the usage limit and the time of the reset are read from the screen, and notifications are stopped during the limit. Only when the TUI is still stopped waiting for input 2 minutes after the reset, the following line is injected once, and after that, the accumulated changes are conveyed in one notification.
+For `claude`, the display of the usage limit and the time of the reset are read from the screen, and notifications are stopped during the limit. Only when the TUI is still stopped waiting for input 2 minutes after the reset, the following line is injected once. The changes that accumulated during the limit are then conveyed in one notification.
 
 ```text
 [specdojo] The usage limit has been reset. Continue the work within the approved range.
@@ -184,7 +184,7 @@ specdojo orchestrator watch-scan --project prj-0001 --stale-after 3h --dry-run
 | `--no-diagnosis`           | Does not start the diagnosis agent even when `watch.diagnosis.by` is set. Past diagnosis proposals are carried over to the report                                                                             |
 | `--dry-run`                | Writes neither the records nor the report and starts neither a remedy nor the diagnosis agent; only displays the lines to add, the remedies to start, and the counts                                          |
 
-Records that could not be read are left as warnings on standard error and in the report, and the watch of the other targets continues. It returns exit code 0 on success, and 1 when the command itself fails. While the watch is paused, and when another run holds the lock with `--if-busy skip`, it ends without recording or a remedy. When it was started from a routine, it returns exit code 75, and the routine runs a busy round again in the next round.
+Records that could not be read are left as warnings on standard error and in the report, and the watch of the other targets continues. It returns exit code 0 on success, and 1 when the command itself fails. While the watch is paused, and when another run holds the lock with `--if-busy skip`, it ends without recording or a remedy. In both cases, when it was started from a routine, it returns exit code 75, and the routine runs a busy round again in the next round.
 
 ### 1.6. orchestrator watch-pause / watch-resume / watch-status
 

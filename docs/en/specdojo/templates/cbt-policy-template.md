@@ -13,8 +13,8 @@ specdojo:
       based_on: _BASED_ON_
   translated_from:
     locale: ja
-    source_hash: 7ad1052def45aa92a66aa4e1d3f7cee404771babbb1d259edb9ea9f0760bceac
-    date: "2026-12-23"
+    source_hash: dc6f04fc0445342ebee57e86dabf70d043ea5adfc75020ad60700ee99eb12bb8
+    date: "2026-12-24"
 ---
 
 # _DELIVERABLE_NAME_
@@ -47,7 +47,7 @@ _TODO_: Write in 1 to 3 sentences the target, the quality to protect, the test t
 | Smoke tests                | _TODO_        | _TODO_              | _TODO_          | _TODO_              |
 
 - Trigger to run the tests that are not run per commit (the rows of the contract list looked up from the authoritative source, component, or counterpart that was changed): _TODO_
-- For each contract measured during operation (if there are none, `None`), the record of a rehearsal of the procedure looked at in the gate before release, and the authoritative source for the assessment timing during operation and the handling when it is not met: _TODO_
+- For each contract measured during operation (if there are none, “None”), the record of a rehearsal of the procedure looked at in the gate before release, and the authoritative source for the assessment timing during operation and the handling when it is not met: _TODO_
 - What to keep in the ticket when the range of regression is narrowed (the range left out, the reason, and the condition for widening it): _TODO_
 
 <!-- Exceptions in which you proceed without satisfying the gate conditions. In a project that does not permit them, replace the following items with one line: “No exceptions are permitted.” -->
