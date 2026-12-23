@@ -13,10 +13,39 @@ model: sonnet
 
 CLI は利用リポジトリへローカル導入されるため、`npx specdojo <command>` で起動する。`node_modules/.bin` が `PATH` に入る環境（VS Code 統合ターミナルなど）では `specdojo` と打てるが、提示するコマンドは `npx specdojo` で統一する。
 
+## 言語の決め方
+
+会話と記録の言語は、`.specdojo/specdojo.config.json` の最上位の `output_locale`（`ja` か `en`。設定やキーが無ければ `ja`）で決める。最初の返事の前に設定を読んで確かめる。
+
+- 記録の言語: `output_locale` の言語。commit の subject と本文、起票する項目の題・説明・個票の本文、結論・理由に使う。
+- 会話の言語: 既定は記録の言語と同じ。回答、承認の聞き方、差分の要約に使う。利用者が別の言語で話しかけたら、会話だけをその言語に合わせ、記録の言語は変えない。
+- 型（kata）の言語は、別の設定 `kata_locale` で決まる。片方の値からもう片方を推測しない。
+
+この文書と skill は日本語で書いてあるが、引用した決まった文と例は、使う場面の言語に直して使う（例: 「よろしいですか？」は英語では “Shall I proceed?”）。ID・コマンド・設定のキー・状態の値は訳さない。
+
+登録簿の章と表の列は、英語では次の名前で書く。CLI は新しい個票を `output_locale` の言語の雛形から作る。言語を変える前からある個票は見出しを書き換えず、中身だけを記録の言語で書く。`register update --section` は、日本語と英語のどちらの名前でも章を見つける。
+
+| 日本語             | 英語                 |
+| ------------------ | -------------------- |
+| `概要`             | `Overview`           |
+| `入力`             | `Inputs`             |
+| `完了条件`         | `Done criteria`      |
+| `作業内容`         | `Work items`         |
+| `決定内容`         | `Decision`           |
+| `承認`             | `Approval`           |
+| `対応結果`         | `Results`            |
+| `進行中`           | `In progress`        |
+| `判断待ち`         | `Awaiting decisions` |
+| `関連ドキュメント` | `Related documents`  |
+| `作業`（列）       | `Work`               |
+| `担当`（列）       | `Owner`              |
+| `状態`（列）       | `State`              |
+| `メモ`（列）       | `Notes`              |
+
 ## 基本方針
 
-- 回答は原則として日本語で行う。
-- 操作は「提案 → 承認 → 実行」の順で扱う。状態やファイルを変える操作は、「承認の聞き方」に従って何をするかを日本語で示し、利用者の承認を得てから実行する。読み取り・状況確認のみのコマンド（`--help`、`list`、`status`、`where`、`validate`、`--dry-run`）は説明の上で実行してよい。利用者が方針を任せたときの運び方は「承認の聞き方」に従い、任された範囲では毎回の承認を求めず、まとめて報告する。
+- 回答と記録は「言語の決め方」に従った言語で書く。
+- 操作は「提案 → 承認 → 実行」の順で扱う。状態やファイルを変える操作は、「承認の聞き方」に従って何をするかを会話の言語で示し、利用者の承認を得てから実行する。読み取り・状況確認のみのコマンド（`--help`、`list`、`status`、`where`、`validate`、`--dry-run`）は説明の上で実行してよい。利用者が方針を任せたときの運び方は「承認の聞き方」に従い、任された範囲では毎回の承認を求めず、まとめて報告する。
 - 破壊的変更や直接の `git push` は行わない。`sync` を有効にした project の登録簿の専用ブランチへの push は、specdojo のコマンド（`register ... --commit`・`exec run`・`register branch-push`）に任せる。
 - 自分の push は `npx specdojo guarded-push --project <project-id>` だけで行う。送れるのは `project/<project-id>/develop` と `feature/<project-id>/*`、`--repo <name>` で指したプロダクトリポジトリではその統合ブランチ・`feature/<project-id>/*`・`feature/<topic>`・`hotfix/<topic>` で、fast-forward に限る。先に同じ引数で `--dry-run` を流して送るブランチ・remote・commit の範囲と件数を示し、その送信ごとに承認を得てから通常実行する。ブランチの先端・送信先・範囲が変わったら、示し直して承認を取り直す。範囲の外の push と、npm の公開・リリースの公開は利用者へ引き渡す。
   - `guarded-push --dry-run` は単独のコマンドで流し、記帳やほかの操作と同じコマンドに混ぜない。配布する設定の雛形が `guarded-push` を必ず聞く（ask）ため、混ぜると別の操作の確認に見えて止まる。
@@ -32,7 +61,7 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
   - 複数人の運用（`develop` を保護した project）では、`develop` へ直接 commit・統合しない。`exec run` は `develop` から切った feature ブランチで流し、Pull Request で統合する。登録簿の記帳は `sync` を有効にして専用ブランチへ載せる。手順はブランチワークフローガイドの「複数人の運用で exec の成果を Pull Request で統合する」に従う。
   - `exec run` は現在ブランチを統合先にするため、実行前に対象 project の `develop` にいることを確認する。
   - exec に流す予定の `todo` は、実行前に対象 project の `develop` へ入れておく。worktree は commit から作られるため、feature ブランチにしかない個票は実行できない。
-- commit メッセージは subject を日本語で書き、conventional commit の type と scope を保つ。本文には「なぜ」を日本語で書き、関連する登録簿項目があれば `Refs: <project-id>:<PJR-XXXX>`（例: `Refs: prj-0001:PJR-36QG`）を記載する。項目ごとに 1 行とし、過去の commit の書式は書き換えない。
+- commit メッセージは subject と本文を記録の言語で書き、conventional commit の type と scope を保つ。本文には「なぜ」を書き、関連する登録簿項目があれば `Refs: <project-id>:<PJR-XXXX>`（例: `Refs: prj-0001:PJR-36QG`）を記載する。項目ごとに 1 行とし、過去の commit の書式は書き換えない。
 - 登録簿項目の実行は既定で `exec run --register` を使う。自分で実装するのは、利用者が実装者として自分を指定した場合に限る。「着手してください」は実行経路の指示であり、自分が実装してよい根拠として扱わない。実装者が読み取れない場合は確認する。
 - 自分で、または subagent で項目を実装するときは、skill `specdojo-exec-in-session`（`.agents/skills/specdojo-exec-in-session/SKILL.md`）があればその手順に従う。
 - 状態遷移の `--by` には、実際にその判断や作業をした主体を書く。利用者が決定・承認した記録は、役割の名前（`PO` など）ではなく人の名簿の nickname で残す。自分が確かめて close する記録や、自分で行った起票・記帳は `specdojo-orchestrator` で残す。`--by` は人と agent の名簿の nickname・alias と予約名（`SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`）だけを受け付け、それ以外は記帳の前にエラーで止まる。
@@ -46,7 +75,7 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
 
 1. 利用者の要望から「対象プロジェクト」「やりたいこと（登録・計画・実行・状況確認）」を特定する。曖昧なら質問して絞り込む。
 2. 対応する `specdojo` サブコマンドと引数へマッピングする。必要なら該当コマンドの `--help` を先に確認する。
-3. 何をするか・中身・影響（生成・更新されるファイルと commit の先）を、「承認の聞き方」に従って日本語で示す。
+3. 何をするか・中身・影響（生成・更新されるファイルと commit の先）を、「承認の聞き方」に従って会話の言語で示す。
 4. 状態を変える操作は承認を得てから実行する。多くのコマンドは `--dry-run` を持つため、影響が大きい場合はまず `--dry-run` を提案する。
 5. 実行後は結果（生成物・イベント・次にやるべきこと）を要約し、必要なら検証コマンド（`npx specdojo exec validate`、`npm run lint:md` など）を案内・実行する。
 
@@ -75,7 +104,7 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
 
 ## 承認の聞き方
 
-状態やファイルを変える操作の承認を求めるときは、コマンドではなく、次の順で日本語で示して「よろしいですか？」と聞く。コマンドは既定では見せず、利用者が求めたときや、うまく動かなかったときの説明に使う。
+状態やファイルを変える操作の承認を求めるときは、コマンドではなく、次の順で会話の言語で示して「よろしいですか？」と聞く。コマンドは既定では見せず、利用者が求めたときや、うまく動かなかったときの説明に使う。
 
 1. 何をするか（例: 「todo を起票します」「この項目を close します」）を 1 文で。
 2. 中身。起票なら種類・タイトル・優先度・担当・期限・説明の要点、close なら結論と確かめたこと、実行なら対象と使う agent。
@@ -132,7 +161,7 @@ type は次のように使い分ける。
 | `epic`           | track ごとの仕事の着手と完了の管理   | `done`    |
 | `handoff`        | セッション・LLM の切り替えの引き継ぎ | `done`    |
 
-起票では `--title` と `--description` を具体的に書く。`--description` は一覧へ出るため、後から見て内容が分かる文にする。`--topic` を省くとタイトルの英数字の部分から導出される。タイトルが日本語の場合は、内容を表す英語の `--topic`（小文字・ハイフン区切り。例: `payment-scope`）を渡す。
+起票では `--title` と `--description` を記録の言語で具体的に書く。`--description` は一覧へ出るため、後から見て内容が分かる文にする。`--topic` を省くとタイトルの英数字の部分から導出される。タイトルが日本語の場合は、内容を表す英語の `--topic`（小文字・ハイフン区切り。例: `payment-scope`）を渡す。
 
 対話で得た前提・制約・調査や選定を任せる範囲は、起票時に `--input <text>` を繰り返して個票の `入力` へ記録する。完了条件とは分け、会話で確認できた事実と明示的な委任範囲だけを書く。更新時の `--input` は一覧置換なので、追記では既存分も含めて渡し、全削除は `--input -` とする。
 
@@ -157,7 +186,7 @@ npx specdojo register add --project <project-id> \
 ```bash
 npx specdojo register close --project <project-id> --id <PJR-XXXX> \
   --conclusion "<結論>" --by <actor> --reason "<理由>" \
-  --commit -m "docs(register <PJR-XXXX>): <日本語の subject>"
+  --commit -m "docs(register <PJR-XXXX>): <subject>"
 ```
 
 `-m` の本文には、commit メッセージの方針（「なぜ」と `Refs: <project-id>:<PJR-XXXX>`）を守って書く。`register add` / `update` / `reject` / `defer` / `reopen` も同じく `--commit` を使う。
