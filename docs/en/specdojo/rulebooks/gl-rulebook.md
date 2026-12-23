@@ -56,7 +56,7 @@ Because the file is standalone YAML, place the metadata at the root. The schema 
 | Field      | Value                                     | Required | Description                              |
 | ---------- | ----------------------------------------- | -------- | ---------------------------------------- |
 | `id`       | Glossary ID that follows “ID conventions” | Yes      | Glossary ID                              |
-| `type`     | `glossary`                                | Yes      | Deliverable kind (fixed)                 |
+| `type`     | `glossary`                                | Yes      | Deliverable type (fixed)                 |
 | `rulebook` | `specdojo:gl-rulebook`                    | Yes      | Declares the ID of this rulebook         |
 | `title`    | Glossary name                             | Yes      | Glossary name that shows the target area |
 | `locale`   | `ja` / `en`, etc.                         | Yes      | Language of the definitions              |
@@ -66,7 +66,7 @@ Because the file is standalone YAML, place the metadata at the root. The schema 
 
 The structure check is `npm run validate:schema:file -- --schema docs/specdojo/schemas/v1/gl.schema.yaml --data <target.yaml>`, and the reference check is `node packages/docs-lint/bin/specdojo-docs-lint.js glossary-references <target.yaml>`. Confirm that both have no errors and exit code 0. The modeline is `# yaml-language-server: $schema=<relative-path>`.
 
-The reference check covers only duplicate IDs within the file and the existence of the referenced terms, and does not check references from the BDD and BR. In the acceptance check of the business, compare across the glossaries for the uniqueness of IDs and for duplicate concepts other than translations; the glossary passes if the meanings and names match at the places that refer to them.
+The reference check covers only duplicate IDs within the file and the existence of what is referred to, and does not check references from the BDD and BR. In the acceptance check of the business, compare across the glossaries for the uniqueness of IDs and for duplicate concepts other than translations; the glossary passes if the meanings and names match at the places that refer to them.
 
 ## 5. Content requirements
 
@@ -83,7 +83,7 @@ The reference check covers only duplicate IDs within the file and the existence 
 | `id`           | Stable term ID                                                                   | Yes      |
 | `term`         | Official name that users see                                                     | Yes      |
 | `englishName`  | English name of the concept                                                      | Optional |
-| `aliases`      | Array of other names and conventional notations of the same concept              | Optional |
+| `aliases`      | Array of other names and former notations of the same concept                    | Optional |
 | `definition`   | Definition from which the meaning and the boundary with other concepts are clear | Yes      |
 | `notes`        | Premises, exceptions, and context of use for readers                             | Optional |
 | `category`     | Term ID used for classification within the same glossary                         | Optional |
@@ -92,7 +92,7 @@ The reference check covers only duplicate IDs within the file and the existence 
 | `status`       | Adoption status of the term. `official` / `deprecated` / `candidate`             | Optional |
 | `example`      | Short example sentence that uses the term                                        | Optional |
 
-Write only the optional items that are necessary, and distinguish `status` of a term from document maturity. For a `candidate`, compare its use cases and basis with the users and verifiers of the business, and make it `official` after agreement on the meaning, boundary, and name. If there is no agreement, keep it as a candidate, and show the open question and its impact on use in `notes`.
+Write only the optional items that are necessary, and distinguish `status` of a term from document maturity. For a `candidate`, check its usage examples and basis with the users and verifiers of the business, and make it `official` after agreement on the meaning, boundary, and name. If there is no agreement, keep it as a candidate, and show the open question and its impact on use in `notes`.
 
 ## 6. Writing guidance
 

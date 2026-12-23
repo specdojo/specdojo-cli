@@ -91,7 +91,7 @@ _TODO_: Fill in who decides pass or fail, and where the agreement on the pass cr
 | -------------------- | ----------------- | -------------- | ---------------------------------------------- | ------------------- |
 | _CHECK_KIND_         | _CHECK_ITEM_      | _CHECK_METHOD_ | _CRITERIA_AND_REASON_                          | _EVIDENCE_LOCATION_ |
 
-<!-- Keep the evidence to a reference to its storage location, and do not place values of actual records, personal information, or connection information. -->
+<!-- Limit the evidence to a reference to its storage location, and do not place values of actual records, personal information, or connection information. -->
 
 ## 10. Related documents
 

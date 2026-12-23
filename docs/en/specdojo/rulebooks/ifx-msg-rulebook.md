@@ -41,7 +41,7 @@ This document defines the criteria for defining asynchronous message integration
 
 ## 4. Recommended frontmatter
 
-Because the file is standalone YAML, place the metadata in `x-spec-meta`. Place `# specdojo-schema: none reason=external-asyncapi` on the first line of the file. It shows that the structure of AsyncAPI is not validated with a SpecDojo schema, and the comparison of `x-spec-meta` is not omitted.
+Because the file is standalone YAML, place the metadata in `x-spec-meta`. Place `# specdojo-schema: none reason=external-asyncapi` on the first line of the file. This line shows that the structure of AsyncAPI is not validated with a SpecDojo schema; the check of `x-spec-meta` is not skipped.
 
 | Field      | Value                                               | Required | Description                                                                                                                       |
 | ---------- | --------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -53,7 +53,7 @@ Because the file is standalone YAML, place the metadata in `x-spec-meta`. Place 
 
 ## 5. Content requirements
 
-The defaults are 2.6.0 for AsyncAPI and 1.0 for CloudEvents. Only when it has been confirmed that the validators and code generation of both the publisher and the subscriber support it, DEV chooses AsyncAPI 3.x in agreement with ARC.
+The defaults are 2.6.0 for AsyncAPI and 1.0 for CloudEvents. DEV chooses AsyncAPI 3.x, in agreement with ARC, only when it has been confirmed that the validators and code generation of both the publisher and the subscriber support it.
 
 | Target key            | Requirement level      | What to define as the contract                                                                                                                                                        |
 | --------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

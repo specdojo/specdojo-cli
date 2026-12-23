@@ -18,7 +18,7 @@ This recipe shows how to make the migration of each data area specific, down to 
 ## 1. How to use this recipe
 
 - The `type` of this document is `recipe`, and the `type` of the deliverable you create is `data`. See the [[specdojo:dmd-sample|Data Migration Design sample]] for a completed example. The H1 of the completed example is `# Data Migration Design: Customer Ledger and Outstanding Credit Balances`; make the H1 of the deliverable `# Data Migration Design: <target name>`.
-- The DMD takes over from the higher-level migration plan the reason for the migration and the success conditions (Why), defines the scope, mapping, conversions and exclusions, and pass criteria (What), and shows the execution order, the method of re-execution, and the method of comparison (How). Make these traceable by target name, step number, and verification item (Trace).
+- The DMD inherits the reason for the migration and the success conditions from the higher-level migration plan (Why), defines the scope, mapping, conversions and exclusions, and pass criteria (What), and shows the execution order, the method of re-execution, and the method of comparison (How). Make these traceable by target name, step number, and verification item (Trace).
 - Decide the scope and the basis of the counts first, then write the mapping and conversions, and write the procedure and verification last. If you write the procedure while the scope is ambiguous, the design cannot be reproduced.
 - The entry point document holds the common policy. In this document, write only the values specific to the target; do not write a value that is inconsistent with the common policy, and instead request an update on the entry point side. In a migration for which no entry point document is created, decide the common policy in this document as well.
 
@@ -54,7 +54,7 @@ This recipe shows how to make the migration of each data area specific, down to 
 Questions:
 
 - Which range of which data area do you migrate? What range is not covered?
-- From where in the higher-level documents do you take over the migration method and the success conditions?
+- From where in the higher-level documents do you inherit the migration method and the success conditions?
 
 Tips:
 
@@ -84,7 +84,7 @@ Questions:
 Tips:
 
 - Trace back from the required fields on the new side, and find the fields that have no counterpart on the old side. For the fields you find, write the handling of the default value.
-- In the notes column, point to the item name in the conversion rules, not to the specific content of the conversion.
+- In the additional information column, point to the item name in the conversion rules, not to the specific content of the conversion.
 
 ### 4.4. Conversion rules
 
@@ -189,7 +189,7 @@ When the content is shallow, fill in what is missing with the questions and tips
 | Viewpoint               | Good example                                                                                                                                                           | Bad example                                   |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
 | Scope                   | “orders / order date is 2024-01-01 or later / full / no increment basis (all records are replaced every time)”                                                         | “The whole set of order data”                 |
-| Basis of conversion     | Shows an example of input and the output for each field, and refers to the conversion in the common policy as what it follows                                          | “Convert appropriately”                       |
+| Basis of conversion     | Shows an example of input and the output for each field, and states by reference that it follows the conversion in the common policy                                   | “Convert appropriately”                       |
 | Impact of exclusion     | Writes the exclusion conditions, the reason, the impact on the business, and the alternative means of reference                                                        | “Remove unnecessary data”                     |
 | Procedure               | Each step has its input, output, unit of execution, and the person who executes it                                                                                     | “Migrate by batch”                            |
 | Undetermined values     | Makes the premise of the time required `_UNDECIDED_`, and adds who decides it and when                                                                                 | Fills in a time without a basis               |

@@ -45,7 +45,7 @@ Each catalog is referred to from the index in `dct-index`, and the deliverable i
 ### 3.1. File naming conventions
 
 - Make the filename `dct-<domain>.yaml`, and match `<domain>` with the value of the `domain` key (e.g. `dct-project-management.yaml`).
-- When you physically split one domain, make the filename `dct-<domain>-<part>.yaml`, and keep the `<domain>` before the split in `domain` of each file. Make `<part>` a kebab-case name that represents the axis of the split; when you split by deliverable kind, use the prefix of the deliverable ID (e.g. both `dct-data-model-bdd.yaml` and `dct-data-model-cdsd.yaml` have `domain: data-model`). Refer to `Physical split (multiple files for one domain)` for the decision criteria.
+- When you physically split one domain, make the filename `dct-<domain>-<part>.yaml`, and keep the `<domain>` before the split in `domain` of each file. Make `<part>` a kebab-case name that represents the axis of the split; when you split by deliverable type, use the prefix of the deliverable ID (e.g. both `dct-data-model-bdd.yaml` and `dct-data-model-cdsd.yaml` have `domain: data-model`). Refer to `Physical split (multiple files for one domain)` for the decision criteria.
 - Make a template `dct-<domain>-template.yaml` (`dct-<domain>-<part>-template.yaml` for a physical split), and write it with `type: template`. Scaffold expands it to `dct-<domain>-<part>.yaml`, and `catalog build` merges the files as the same `domain`.
 
 ### 3.2. Conventions for IDs and identifiers
@@ -93,7 +93,7 @@ Each group corresponds to a section of the Markdown catalog. A leaf group has `d
 
 | Field                 | Required     | Content                                                                                                  |
 | --------------------- | ------------ | -------------------------------------------------------------------------------------------------------- |
-| `local_id`            | Yes          | Local ID of the deliverable (e.g. `prj-overview`)                                                        |
+| `local_id`            | Yes          | Logical name of the deliverable (e.g. `prj-overview`)                                                    |
 | `instance_id_pattern` | Optional     | Rule for the instance IDs of a repeated deliverable (e.g. `pjr-{sequence}-{term}`)                       |
 | `name`                | Yes          | Japanese name that business users can understand                                                         |
 | `kind`                | Yes          | `work` / `control` / `generated`                                                                         |
@@ -121,7 +121,7 @@ Each group corresponds to a section of the Markdown catalog. A leaf group has `d
 | ----------- | -------- | ---------------------------------------------------------------------------------------------------- |
 | `text`      | Yes      | Verifiable condition that the deliverable must satisfy                                               |
 | `roles`     | Yes      | Array of the role codes that check the condition (`PO`, `PM`, `BA`, `ARC`, `DEV`, `QE`, `UX`, `OPS`) |
-| `viewpoint` | Yes      | ID of the main viewpoint (`vp-*` in `pm-review-viewpoints.yaml`)                                     |
+| `viewpoint` | Yes      | ID of the main review viewpoint (`vp-*` in `pm-review-viewpoints.yaml`)                              |
 
 ## 6. Writing guidance
 
@@ -145,7 +145,7 @@ Distinguish planning deliverables by their life cycle, not by how they are gener
 - The epics in the register are the authoritative source for the overall plan ([[specdojo:register-operation-guide|Register Operation Guide]]). Do not newly register the deprecated `tml-index`; when you migrate, remove the old entry and the dependencies that are no longer needed.
 - Do not register `dct-<domain>.yaml` itself or the generated files for display under `generated/`, to avoid duplicate maintenance.
 - When you delete or rename an authoritative YAML file, also delete the display page with the old name that remains in `generated/`. Generating the display pages does not delete old pages, so if one remains, it is mistaken for a catalog or template in use.
-- Add the `local_id` of the strategy and track of each track only after a human has checked the catalogs in the range of the target epic and the child todo of `catalog-planning` has been completed. Do not register those of tracks that have not started in advance.
+- Add the `local_id` of the strategy and track of each track only after a human has checked the catalogs in the range of the target epic and the child todo of `catalog-planning` has been completed. Do not register in advance those of tracks that have not started.
 
 ### 6.3. `depends_on`
 
@@ -165,7 +165,7 @@ Distinguish planning deliverables by their life cycle, not by how they are gener
 - This is input to the investigation, expanded as “Implementation evidence” in the edit / review plan of `approach: retrofit`. Do not use it for the basis or execution order between deliverables, as `depends_on` does, or for references to document IDs, as `based_on` does.
 - Make `path` a path relative to the repository root without a leading slash. `catalog validate` verifies that it exists and that there are no duplicates within the same deliverable.
 - Limit `path` to a unit of responsibility, and do not specify a broad range such as `src`, `tools`, `docs`, or the repository root. Refer to the file that contains the main body of the status transitions, assessments, or validation, and if the entry point only re-exports, trace where it forwards to (`catalog validate` warns about files that only re-export).
-- If only part of a large file is the basis, narrow it with `symbol`. What can be written is the name of a top-level function, class, interface, type, enum, variable, or export (`default` for the default export), and a member of a class or interface (`Class.member`). You may list the same file with different `symbol` values. `catalog validate` makes the following errors: a `symbol` without a declaration, a `symbol` that is only forwarded (re-exported), and a `symbol` for a directory or for a file other than TypeScript or JavaScript. For such other files, the whole file is the basis.
+- If only part of a large file is the basis, narrow it with `symbol`. What can be written is the name of a top-level function, class, interface, type, enum, variable, or export (`default` for the default export), and a member of a class or interface (`Class.member`). You may list the same file with different `symbol` values. `catalog validate` reports the following as errors: a `symbol` without a declaration, a `symbol` that is only forwarded (re-exported), and a `symbol` for a directory or for a file other than TypeScript or JavaScript. For files of other types, the whole file is the basis.
 - `evidence_refs` is also the unit of the record of the version against which the document was compared (baseline) and of the comparison by `trace stale`. The broader the basis, the more the document appears in the list because of changes unrelated to it. Refer to “trace” in the [[specdojo:command-reference-deliverables|CLI Command Reference (Deliverables and Planning)]] for how to use it.
 - In `purpose`, do not paraphrase the filename; write what to check from the reference, such as inputs and outputs, status transitions, and exceptions.
 - Implementation evidence is read-only; do not add it to `targets` in the plan, to the range in which changes are permitted in the worktree, or to the commit allowlist.
@@ -185,7 +185,7 @@ Distinguish planning deliverables by their life cycle, not by how they are gener
 ### 6.8. Repeated deliverables
 
 - Use fixed kebab-case that represents the family for `local_id`, and separate the rule for the instance IDs into `instance_id_pattern` (e.g. `pjr-{sequence}-{term}`, `pr-{yyyy}-{mm}-{dd}`).
-- Enclose lowercase placeholders in curly brackets, and join fixed words with hyphens.
+- Write placeholders as lowercase letters enclosed in curly brackets, and join fixed words with hyphens.
 
 ### 6.9. Items specific to templates
 
@@ -235,16 +235,16 @@ After you edit a catalog, pass all of the following checks; on a failure, correc
 
 ## 7. Prohibited content
 
-| Prohibited content                                                                                                     | Reason                                                                                                            |
-| ---------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Writing the detailed body of a deliverable (such as specifications, procedures, and structure diagrams) in the catalog | Details are gathered in the deliverable itself                                                                    |
-| Extending `kind` beyond `work` / `control` / `generated`                                                               | The premises of schedule expansion and review generation break down                                               |
-| Writing the same `local_id` in duplicate in the catalogs of multiple domains                                           | Traceability and schedule expansion break down                                                                    |
-| Giving one group both `groups` and `deliverables`                                                                      | The boundary between parent groups and leaf groups becomes ambiguous                                              |
-| Writing `min_size` in `type: project`                                                                                  | The items are those after scaffold, and it would be inconsistent with the result of choosing what to keep by size |
-| Specifying too broad a range or a file that only re-exports in `evidence_refs.path`                                    | The range of the investigation cannot be limited, and the main body of the assessment or validation is missed     |
-| Using a kata ID that does not exist, or `rulebook: none` in a catalog                                                  | Not decided, not yet in place, not needed, and a broken reference cannot be distinguished mechanically            |
-| Writing the structure of the catalog or free-text notes on decisions in `dct-plan-<domain>.yaml`                       | The generator cannot handle them mechanically, and the responsibility boundary breaks down                        |
-| Determining placeholder values or deliverables without a basis in the assessment plan                                  | Guesses flow directly into the catalog                                                                            |
-| Regenerating a domain that has an assessment plan with the normal scaffold with `--var`                                | The assessment results with a basis and the generation input diverge                                              |
-| Restating or overriding the schema definition in these rules or in deliverable files                                   | `dct.schema.yaml` is the SSOT                                                                                     |
+| Prohibited content                                                                                                     | Reason                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Writing the detailed body of a deliverable (such as specifications, procedures, and structure diagrams) in the catalog | Details are gathered in the deliverable itself                                                                |
+| Extending `kind` beyond `work` / `control` / `generated`                                                               | The premises of schedule expansion and review generation break down                                           |
+| Writing the same `local_id` in duplicate in the catalogs of multiple domains                                           | Traceability and schedule expansion break down                                                                |
+| Giving one group both `groups` and `deliverables`                                                                      | The boundary between parent groups and leaf groups becomes ambiguous                                          |
+| Writing `min_size` in `type: project`                                                                                  | A project catalog holds the items left after scaffold; it would contradict the choice of what to keep by size |
+| Specifying too broad a range or a file that only re-exports in `evidence_refs.path`                                    | The range of the investigation cannot be limited, and the main body of the assessment or validation is missed |
+| Using a kata ID that does not exist, or `rulebook: none` in a catalog                                                  | Not decided, not yet in place, not needed, and a broken reference cannot be distinguished mechanically        |
+| Writing the structure of the catalog or free-text notes on decisions in `dct-plan-<domain>.yaml`                       | The generator cannot handle them mechanically, and the responsibility boundary breaks down                    |
+| Determining placeholder values or deliverables without a basis in the assessment plan                                  | Guesses flow directly into the catalog                                                                        |
+| Regenerating a domain that has an assessment plan with the normal scaffold with `--var`                                | The assessment results with a basis and the generation input diverge                                          |
+| Restating or overriding the schema definition in these rules or in deliverable files                                   | `dct.schema.yaml` is the SSOT                                                                                 |

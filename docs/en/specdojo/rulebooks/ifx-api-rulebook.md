@@ -40,7 +40,7 @@ This document defines the criteria for defining one REST API interface that inte
 
 ## 4. Recommended frontmatter
 
-Because the file is standalone YAML, place the metadata in `x-spec-meta`. Place `# specdojo-schema: none reason=external-openapi` on the first line of the file. It shows that the structure of OpenAPI is not validated with a SpecDojo schema, and the comparison of `x-spec-meta` is not omitted (see the [[specdojo:document-metadata-standard|Document Metadata Standard]]).
+Because the file is standalone YAML, place the metadata in `x-spec-meta`. Place `# specdojo-schema: none reason=external-openapi` on the first line of the file. This line shows that the structure of OpenAPI is not validated with a SpecDojo schema; the check of `x-spec-meta` is not skipped (see the [[specdojo:document-metadata-standard|Document Metadata Standard]]).
 
 | Field      | Value                                               | Required | Description                                                                                                                       |
 | ---------- | --------------------------------------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------- |
@@ -52,7 +52,7 @@ Because the file is standalone YAML, place the metadata in `x-spec-meta`. Place 
 
 ## 5. Content requirements
 
-The default version of OpenAPI is 3.0.3. Only when it has been confirmed that the validators and code generation on the partner side support 3.1, DEV chooses 3.1.x in agreement with ARC. Write the chosen version in `openapi`.
+The default version of OpenAPI is 3.0.3. DEV chooses 3.1.x, in agreement with ARC, only when it has been confirmed that the validators and code generation on the partner side support 3.1. Write the chosen version in `openapi`.
 
 | Target key                   | Requirement level                     | What to define as the contract                                                                                                                       |
 | ---------------------------- | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -86,7 +86,7 @@ For error responses, refer to a common format (e.g. `components/schemas/ErrorRes
 - Make `operationId` unique, in camelCase with English letters (e.g. `createSale`).
 - Make the property names of the payload snake_case (e.g. `sale_id`, `transaction_id`). For fields of identifiers and codes, write the format with `pattern` or `maxLength`.
 - For a field for which the calculation by the partner changes depending on whether it is sent, such as an amount, tax, or total, also write in `description` which side calculates it when it is not sent.
-- When `enum` of a response includes values that represent failure, write in `description` when each is used relative to the HTTP status codes.
+- When `enum` of a response includes values that represent failure, write in `description` how their use is divided from that of the HTTP status codes.
 
 ### 6.2. Retries and unknown results
 

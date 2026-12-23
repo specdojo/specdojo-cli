@@ -25,12 +25,12 @@ This document defines the notation for representing a C4 component diagram with 
 - Place one target container in one diagram, and do not draw implementation details such as classes and functions.
 - Draw the main paths from which the responsibilities and dependency directions can be judged, rather than covering all calls.
 - Align the element names with the Person, Component, stores, external dependencies, and relationships in the main rulebook.
-- Check the validity of the syntax with `npm run lint:mermaid`, and handle the legibility of the rendered result in “Judging verification and agreement” in the main rulebook.
+- Check the validity of the syntax with `npm run lint:mermaid`; the legibility of the rendered result is covered in “Judging verification and agreement” in the main rulebook.
 - **Common operation**: Follow the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, revision and retirement, and carrying over unresolved matters.
 
 ## 2. Recommended frontmatter
 
-No table is placed here, because this is a rulebook for notation. Follow the main rulebook (`specdojo:cpd-rulebook`) for `rulebook` of the deliverable, and do not also write this notation there.
+This is a kata for notation, so no table is placed here. Make the `rulebook` of the deliverable follow the main rulebook (`specdojo:cpd-rulebook`), and do not also list this notation.
 
 ## 3. Mapping between C4 elements and Mermaid symbols
 
