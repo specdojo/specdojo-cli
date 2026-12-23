@@ -21,25 +21,25 @@ This recipe shows how to work a flow that leads from a common starting point to 
 
 ## 2. Information to collect
 
-| Item                          | Information to collect                                                                                           | Where to get it                                              |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ |
-| Area and flow                 | Process area, individual process IDs, main inputs and outputs, data store names                                  | CDFD                                                         |
-| Boundaries before and after   | The processes before and after, and the order and handovers across areas                                         | CDFD by use case                                             |
-| Starting point and decisions  | The occurrence that starts the flow, what to check before starting, who decides, and cases that cause hesitation | Interviews with the people in charge of the business         |
-| Definitions to refer to       | The rules used for decisions, the events issued and received, the statuses, and the meaning of the data          | BR, BES, STSD, data specifications                           |
-| Outcomes and recipients       | The records and notifications to be finalized, and the people and subsequent processing that use them            | People in charge of the business, owners of the next process |
-| Situations that stop the flow | Situations in which the outcome cannot be finalized or cannot be passed on, and how they are handled afterwards  | Interviews with the people in charge of the business         |
+| Item                          | Information to collect                                                                                           | Where to get it                                                  |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Area and flow                 | Process area, individual process IDs, main inputs and outputs, data store names                                  | CDFD                                                             |
+| Boundaries before and after   | The processes before and after, and the order and handovers across areas                                         | CDFD by use case                                                 |
+| Starting point and decisions  | The occurrence that starts the flow, what to check before starting, who decides, and cases that cause hesitation | Interviews with the people in charge of the business             |
+| Definitions to refer to       | The rules used for decisions, the events issued and received, the statuses, and the meaning of the data          | BR, BES, STSD, data specifications                               |
+| Outcomes and recipients       | The records and notifications to be finalized, and the people and subsequent processing that use them            | People in charge of the business, owners of subsequent processes |
+| Situations that stop the flow | Situations in which the outcome cannot be finalized or cannot be passed on, and how they are handled afterwards  | Interviews with the people in charge of the business             |
 
 ## 3. Overall procedure
 
 1. List the pairs of starting point and business outcome from the CDFD, and choose the pairs for which to create a BPS in light of “General policy” in the rulebook. If there is more than one pair that changes independently, divide the document. As soon as you decide to divide it, give each document a name that represents its business outcome. Dividing it later means reassigning IDs and references.
-2. Write the outputs (business outcomes) first. Unless the end is decided, the range of the processing and the line for exceptions cannot be decided.
+2. Write the outputs (business outcomes) first. Unless the end is decided, the range of the processing and where to draw the line for exceptions cannot be decided.
 3. Write the triggers and premises, and decide where the flow goes when they do not hold.
 4. Line up the processing in the normal order, and give each step an input, output, and completion condition. Create the input table from what the processing uses.
 5. Write the exceptions and alternative paths. Until the processing is lined up, the steps that detect them and the points at which to resume cannot be decided.
 6. Create the verification and acceptance viewpoints from the outputs and from each exception path.
 7. Write the opening sentence and overview last. Writing them after the outcome and boundaries are decided keeps them from being a rephrasing of the body.
-8. When a reference that had not been created becomes available, align them following “When a reference does not exist yet” in the rulebook.
+8. When a reference that had not been created becomes available, align the BPS with it following “When a reference does not exist yet” in the rulebook.
 
 ## 4. Writing each section
 
@@ -48,7 +48,7 @@ This recipe shows how to work a flow that leads from a common starting point to 
 Questions:
 
 - What happens to start the flow, and what is finalized to end it?
-- From which preceding and following processes onward is it not covered?
+- At which preceding and following processes does the coverage of the flow stop?
 
 Tips:
 
@@ -110,7 +110,7 @@ Tips:
 
 Questions:
 
-- For each path of the normal case, conditional processing, and key exceptions, what is finalized when what is put in?
+- For each path of the normal case, conditional processing, and key exceptions, which input leads to what being finalized?
 - In which record can that result be checked?
 
 Tips:
@@ -121,7 +121,7 @@ Tips:
 
 Questions:
 
-- If it is not decided, the start of which step or the finalization of which outcome stops?
+- Which step cannot start, or which outcome cannot be finalized, unless it is decided?
 - How is it handled until it is decided?
 
 Tips:
@@ -130,11 +130,11 @@ Tips:
 
 ## 5. Going deeper
 
-When the content is shallow, look for claims without a counterpart in the following order.
+When the content is shallow, look for claims that nothing corresponds to, in the following order.
 
 1. Working backward from the business outcome, trace the steps, decisions, and inputs that finalize it, and remove steps that contribute to no outcome.
 2. Starting from the trigger, trace whether the output of each step becomes the input of the next, and look for places where the chain breaks.
-3. Invert the branch conditions one by one, and look for paths that reach none of a merge, an end, an exception, or a non-start.
+3. Invert the branch conditions one by one, and look for paths that reach neither a merge, an end, an exception, nor a non-start.
 4. Compare with the process IDs, inputs and outputs, and data store names of the CDFD, and look for elements that were added, removed, or renamed only in the BPS.
 
 ## 6. Good and bad examples
@@ -143,7 +143,7 @@ When the content is shallow, look for claims without a counterpart in the follow
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | Document boundary    | Covers from detecting that inventory fell below the criteria to finalizing the replenishment request                              | Covers all of inventory management, purchasing, and sales |
 | Trigger              | The inventory check judged that the current inventory fell below the replenishment criteria                                       | Replenishment became necessary                            |
-| Premise              | If the product is not on sale, record that replenishment is not needed, and do not start the processing                           | Check the product and start if there is no problem        |
+| Premise              | If the product is not currently being sold, record that replenishment is not needed, and do not start the processing              | Check the product and start if there is no problem        |
 | Processing           | The shop representative checks the basis for the decision, and approves a replenishment request that has a product and a quantity | Press the register button and call the API                |
 | Key exception        | If the replenishment criteria cannot be obtained, do not finalize the request; after they are filled in, resume from the decision | On an error, retry appropriately                          |
 | Acceptance viewpoint | If there is an open request, no new request is created, and the duplicate check record can be confirmed                           | Duplicates are processed correctly                        |

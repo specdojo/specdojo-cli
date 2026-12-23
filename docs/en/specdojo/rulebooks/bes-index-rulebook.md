@@ -41,7 +41,7 @@ The list is the entry point from which BPS, UI, event processing, and test desig
 
 ### 3.1. Managing additions, changes, and retirement
 
-- Compare a row to be added with the starting events in the higher-level document and with the existing rows. A change to columns or IDs affects the individual BES, BPS, BR, UI, data model, event contracts, implementation, test specifications, and acceptance criteria. Update the valid documents that refer to it to the successor or the alternative.
+- Compare a row to be added with the starting events in the higher-level document and with the existing rows. A change to columns or IDs affects the individual BES, BPS, BR, UI, data model, event contracts, implementation, test specifications, and acceptance criteria. Update the valid referring documents so that they point to the successor or the alternative.
 - When the event itself is retired or replaced, keep the row, add “(retired)” to the event name, and state in the conditions for occurrence the reason, the time, and the successor ID (or the alternative operation if there is none). Do not include retired rows in the completeness count of the current areas, and do not reuse event IDs. This document is authoritative for whether rows are kept or removed; the row deletion option in the BES rulebook is not adopted in this list.
 - Even if only the individual BES is retired, keep the row of the list valid as long as the occurrence continues to exist. In the detailing table, switch to the successor specification, or remove the detailing correspondence if the event can be judged from the list alone. If there is no successor and detailing is still needed, leave it in the unresolved matters.
 - Do not put row IDs, which are not documents, in `supersedes` of the frontmatter; show the correspondence between the old and new rows in the body.
@@ -96,7 +96,7 @@ Fix the order of the columns to the order of the following table.
 
 ## 6. Writing guidance
 
-Simply copy the area IDs, area names, and wording of the starting events from the higher-level document, and add in the list the information needed to judge the occurrence. The list is the authoritative source for the common scope and terms, and the individual BES works out only the differences.
+Simply copy the area IDs, area names, and wording of the starting events from the higher-level document, and add in the list the information needed to judge the occurrence. The list is the authoritative source for the common scope and terms, and the individual BES details only the differences.
 
 ### 6.1. Overview at the beginning
 
@@ -119,7 +119,7 @@ Simply copy the area IDs, area names, and wording of the starting events from th
 ### 6.4. When it happened
 
 - Decision criterion: Show which of the request, reception, finalization, and completion of post-processing is the point of occurrence. For an occurrence that arrives periodically, use the point at which the defined period is reached.
-- Good example: “The point at which the shopkeeper on duty checked the receipt and finalized the checkout. It does not wait for the printing of the shop copy to complete.”
+- Good example: “The point at which the shopkeeper on duty confirmed receipt and finalized the checkout. It does not wait for the printing of the shop copy to complete.”
 - Bad example: “At checkout” It is unclear whether this is input, finalization, or printing.
 
 ### 6.5. Who / what
@@ -154,7 +154,7 @@ Simply copy the area IDs, area names, and wording of the starting events from th
 
 ### 6.10. Verification and handover
 
-- Decision criterion: Compare all the areas and starting events of the higher-level document with the valid rows, and confirm that there are 0 rows without a source, 0 omissions, and 0 blanks in required columns. Extract the IDs from the list, and check that there are 0 violations of the format in “File naming and IDs” and 0 duplicates, including retired rows; that occurrence and non-occurrence can be judged from each row; and that the range covered by the individual BES and the cross-references match. Decide whether the list can be used apart from the range affected by unresolved matters, and keep the comparison results.
+- Decision criterion: Compare all the areas and starting events of the higher-level document with the valid rows, and confirm that there are 0 rows without a source, 0 omissions, and 0 blanks in required columns. Extract the IDs from the list, and check that there are 0 violations of the format in “File naming and IDs” and 0 duplicates, including retired rows; that occurrence and non-occurrence can be judged from each row; and that the range covered by the individual BES and the cross-references match. Decide whether the list can be used apart from the range affected by unresolved matters, and record the comparison results.
 - Good example: “16 valid rows correspond to 14 areas, and there are 0 rows without a source, omissions, blanks, ID format violations, and duplicates. Occurrence and non-occurrence can be judged for all rows, and the detailing correspondence also matches. The factual data column is not used as finalized input because it has not been compared.”
 - Bad example: “The table is filled in, so it is complete.” Neither the correspondence with the source nor whether the events occur has been checked.
 
@@ -162,7 +162,7 @@ Simply copy the area IDs, area names, and wording of the starting events from th
 
 | Prohibited content                                                                                                                                                                    | Reason                                                                                             |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Adding to the list, without a basis, areas or starting events that are not in the higher-level document                                                                               | Because the criterion for completeness breaks down and the range is finalized by mistake           |
+| Adding to the list, without a basis, areas or starting events that are not in the higher-level document                                                                               | Because the criterion for completeness breaks down and the wrong range is finalized                |
 | Omitting the row that corresponds to a starting event in the higher-level document                                                                                                    | Because the downstream BPS and test design miss the occurrence                                     |
 | Writing processing steps, screen operations, or recovery from exceptions in the list                                                                                                  | Because it overlaps with the responsibilities of BPS and the UI specification                      |
 | Duplicating the decision rules of BR or status transition tables in the list                                                                                                          | Because changes to the authoritative source can no longer be followed                              |

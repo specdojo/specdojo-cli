@@ -46,7 +46,7 @@ Leave in the notes _TODO_ for what cannot be confirmed, _UNDECIDED_ for what has
 6. For each candidate, first choose a means by which pass or fail can be decided from the result of an automated check. Make only those that cannot be measured by an automated check `comparison between documents` or `record of a human check`, and keep in the notes the reason why they cannot be measured.
 7. Place the candidates one row at a time in the table of “List of checks”, and fill in how pass or fail is decided, the trigger to run, and where results are put.
 8. Move the rows whose means is `record of a human check`, and decisions to allow changes that break compatibility, to “Records of human checks”, and write the role that checks, what to record, and the handling of nonconformity and hold.
-9. Gather in “Notes / future issues” the counterpart rows for which the promises stated by the counterpart are unavailable, contact points for decisions that have not been decided, and so on, and write the affected rows and the handling until they are decided.
+9. Gather in “Notes / future issues” the counterpart rows for which the promises stated by the counterpart are unavailable, undecided contact points for decisions, and so on, and write the affected rows and the handling until they are decided.
 
 ## 4. Writing each section
 
@@ -68,7 +68,7 @@ Questions:
 
 - Which items of which two authoritative sources does this row compare? What discrepancy do you want to find (a mismatch between the counterpart contract and the promises stated by the counterpart, a higher-level item that was dropped, incompatibility with the old version, or an error in a scenario)?
 - Can this comparison be measured mechanically with any of types, schemas, diffs, or traces? If not, why can it not be measured?
-- Which result of the check has to be what number to pass? Can you name what is counted as a failure, such as “references to IDs that do not exist”, “contracts without a test”, and “diffs that break compatibility”?
+- Which result of the check, at what count, is a pass? Can you name what is counted as a failure, such as “references to IDs that do not exist”, “contracts without a test”, and “diffs that break compatibility”?
 - In a trace row, are contracts checked by people counted as mapped according to whether the record file exists? Is it clear that whether there is a record of a pass is looked at not in the trace but at the gate of the stage of that row?
 - With which change to the authoritative source is it run (per commit, when the authoritative source is changed, at each deployment, when a scenario is changed)?
 - In the report of which CI job, or in which check record file, can the result be seen?
@@ -100,7 +100,7 @@ Tips:
 Questions:
 
 - For which counterpart rows are the promises stated by the counterpart unavailable as a document or schema? In the meantime, to which counterpart contract test is it left?
-- Contact points for decisions and ways of assigning versions that have not been decided affect how pass or fail is decided in which rows?
+- In which rows do undecided contact points for decisions and undecided ways of assigning versions affect how pass or fail is decided?
 - Once it is decided, which row is added, or which column is corrected?
 
 Tips:
@@ -110,13 +110,13 @@ Tips:
 
 ## 5. Going deeper
 
-When the content is shallow, look for rows without a counterpart in the following order.
+When the content is shallow, look for rows that nothing corresponds to, in the following order.
 
 1. For each counterpart row of the contract list, check whether you can point to a `compatibility` row or an entry in “Notes / future issues”. For rows for which you cannot, look again for the promises stated by the counterpart, or move them to the notes.
 2. For each item of the higher-level contracts (acceptance criteria and non-functional requirements), check whether it is within the range of a `refinement` row. For items that are not, widen the range of the trace.
 3. For each contract that has a published version, check whether you can point to a `backward compatibility` row.
 4. For each row whose means is `comparison between documents` or `record of a human check`, check whether you can say why it cannot be measured by an automated check. Replace rows for which you cannot with types, schemas, diffs, or traces.
-5. For each way of deciding pass or fail, check whether pass / fail is decided only from the report or record in the place where results are put. Restate conditions for which it is not, as what is counted as a failure and the number.
+5. For each way of deciding pass or fail, check whether pass / fail is decided only from the report or record in the place where results are put. Restate any condition that does not decide it in terms of what is counted as a failure and the count.
 6. For each row of the records of human checks, check whether the version, judgment, role, date, and basis, and the destinations of nonconformity and hold, are all present.
 
 ## 6. Good and bad examples
@@ -138,7 +138,7 @@ When the content is shallow, look for rows without a counterpart in the followin
 | Coverage of the contract list | Whether the counterpart rows, higher-level contracts, contracts that have a published version, and scenario contracts of the contract list each appear in either a row of the table or the notes |
 | Self-sufficiency of rows      | Whether the IDs and items of the two authoritative sources, the type of discrepancy, and the result that decides pass or fail can be traced from each row alone                                  |
 | Choosing the means            | Whether comparison between documents or records of human checks are used for comparisons that can be measured by an automated check                                                              |
-| Judging pass or fail          | Whether the way of deciding pass or fail decides pass / fail only from the numbers in the report or the judgment in the check record                                                             |
+| Judging pass or fail          | Whether the way of deciding pass or fail decides pass / fail only from the counts in the report or the judgment in the check record                                                              |
 | Completeness of records       | Whether the records of human checks have the version, judgment, role, date, and basis, and the destinations of nonconformity and hold                                                            |
 | Boundary of delegation        | Whether the definitions of the stages and gates are left to the testing policy, and the format of the correspondence between requirements and tests to traceability, without copying them        |
 
