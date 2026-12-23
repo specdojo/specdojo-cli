@@ -64,7 +64,7 @@ Keep the project ID when moving. However, the SHAs of the commits that `git subt
 
 ### 1.4. Safety principles and preventing irreversible operations
 
-- **No rewriting of shared history**: Do not perform operations that alter the history of shared branches (`main` or `develop`) of the original repository (history rewriting with `git filter-branch` or a force push). Use `git subtree split` to extract only the history of the target directory as a new branch.
+- **No rewriting of shared history**: Do not perform operations that alter the history of shared branches (such as `main` and `develop`) of the original repository (history rewriting with `git filter-branch` or a force push). Use `git subtree split` to extract only the history of the target directory as a new branch.
 - **Reliable inspection before removal**: Removing `base_path` or settings from the original repository takes effort to undo. Always finish checking that things work on the new repository side before carrying out the removal.
 
 ## 2. Step 1: Splitting out the history (`git subtree split`)
@@ -82,7 +82,7 @@ Extract only the commit history of the target project's `base_path` (for example
 
 #### 2.1.1. Bringing in the dedicated branches
 
-`git subtree split` splits out only the history of the running branch (for example, `main`). Records that exist only in the dedicated branches (tickets and events) are not split out, so bring them in first. In a project that uses routines, first publish the unpublished reports with `routine publish`. Run the following on the target branch, and check that register, exec-events, and the routine reports were brought in, in that order (if there is no report branch, it is skipped; if `deferred` is shown, rerun after publishing).
+`git subtree split` splits out only the history of the branch you are running it on (for example, `main`). Records that exist only in the dedicated branches (tickets and events) are not split out, so bring them in first. In a project that uses routines, first publish the unpublished reports with `routine publish`. Run the following on the target branch, and check that register, exec-events, and the routine reports were brought in, in that order (if there is no report branch, it is skipped; if `deferred` is shown, rerun after publishing).
 
 ```bash
 git status --short
@@ -90,7 +90,7 @@ npx specdojo register branch-merge --project prj-0002
 git log --oneline -3
 ```
 
-Put the merge commit of the bring-in into the target branch through a normal PR, and then split out. See “Synchronization to dedicated branches (v0.10.0)” in the [[specdojo:register-operation-guide|Register Operation Guide]] for details of the dedicated branches and `sync`.
+Get the merge commit that brings them in into the target branch through a normal PR, and then split out the history. See “Synchronization to dedicated branches (v0.10.0)” in the [[specdojo:register-operation-guide|Register Operation Guide]] for details of the dedicated branches and `sync`.
 
 ### 2.2. Commands to run
 
@@ -122,7 +122,7 @@ git merge --ff-only FETCH_HEAD
 
 #### 2.2.4. Relocate into the same directory structure as the original
 
-Right after extraction, the files of the old `base_path` are expanded at the root. Check that `move-prj-0002` does not exist at the root, and move them through a temporary directory. Tracked file names are read NUL-separated, and names that contain spaces or start with a dot are kept.
+Right after extraction, the files of the old `base_path` are expanded at the root. Check that `move-prj-0002` does not exist at the root, and move them through a temporary directory. Tracked file names are read NUL-separated, and names that start with a space or a dot are kept.
 
 ```bash
 mapfile -d '' -t project_files < <(git ls-tree -z --name-only HEAD)
@@ -250,7 +250,7 @@ Copy `projects.prj-0002` from `.specdojo/specdojo.config.json` of the original r
 }
 ```
 
-From the original repository, copy `agent_members_path` (default `.specdojo/agent-members.yaml`), the `run.exec_defaults` file, and the Markdown check settings. The human member roster under the project is included in step 1. Check the resolution of agent aliases and owners, and adjust the repository-root-relative paths of `repos[].path` and `run.*`, the integration destination branch, the provider commands, and the npm scripts for parent validations to the new layout. Do not use the original repository's settings as is in a way that points to checks or paths that do not exist.
+From the original repository, copy `agent_members_path` (default `.specdojo/agent-members.yaml`), the `run.exec_defaults` file, and the Markdown check settings. The human member roster under the project is included in step 1. Check the resolution of agent aliases and owners, and adjust the repository-root-relative paths of `repos[].path` and `run.*`, the integration destination branch, the provider commands, and the npm scripts for parent validations to the new layout. Make sure that the original repository's settings, used as is, do not point to checks or paths that do not exist.
 
 Also prepare the provider settings (agent definitions and permission settings) referenced by `command_template` in `run.exec_defaults`. If you modified the definitions in the original repository, copy those files; if not, create them by running the following command for each provider (the example is claude). See “Distribution and scaffolding of provider settings” in the [[specdojo:exec-config-guide|exec Configuration Guide]] for where they are placed.
 
@@ -317,7 +317,7 @@ git commit -m "chore(prj-0002): remove project files moved to separate repositor
 
 ### 4.5. How to undo
 
-- Stop starting on both sides, identify the commit that includes the removal and setting changes in the original repository, and cancel it with `git revert <SHA of the removal commit>`. If there have been new filings or runs, first preserve and compare the differences, and avoid operating both at the same time.
+- Stop startups on both sides, identify the commit that includes the removal and setting changes in the original repository, and revert it with `git revert <SHA of the removal commit>`. If there have been new filings or runs, first preserve and compare the differences, and avoid operating both at the same time.
 
 ## 5. Step 4: Declaring `external_projects` for mutual filing
 
@@ -399,7 +399,7 @@ The original repository's documentation site generates its sidebar from under `d
 
 #### 6.2.2. Inspect links in both directions
 
-Inspect both the references from the original repository's documents to `prj-0002` and the references from the moved documents to documents remaining in the original repository. Do not rewrite wikilinks with project-qualified doc ids such as `[[prj-0002:...]]`. If `source_url` was declared in step 4, the documentation site replaces them with URLs of the other repository. What to inspect are links with relative paths such as `/projects/prj-0002/`, and wikilinks that cannot be resolved on the documentation site and are displayed as `[[...]]`. For the latter, check out the other repository at the `path` location, and check that the other side's doc id exists.
+Inspect both the references from the original repository's documents to `prj-0002` and the references from the moved documents to documents remaining in the original repository. Do not rewrite wikilinks with project-qualified doc ids such as `[[prj-0002:...]]`. If `source_url` was declared in step 4, the documentation site replaces them with URLs of the other repository. Inspect links with relative paths such as `/projects/prj-0002/`, and wikilinks that cannot be resolved on the documentation site and are displayed as `[[...]]`. For the latter, check out the other repository at the `path` location, and check that the other side's doc id exists.
 
 ```bash
 # Run in the original repository (exit code 1 means no match)

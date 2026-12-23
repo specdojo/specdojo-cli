@@ -19,7 +19,7 @@ This reference lists, file by file, the standard directory structure of the proj
 
 - The structure of project documents under `docs/ja/projects/<project-id>/`
 - The structure of product documents under `docs/ja/product/`
-- The kata (Kata) directories under `docs/ja/specdojo/` shared by both
+- The kata directories under `docs/ja/specdojo/` shared by both
 
 **What you can look up here**
 
@@ -176,7 +176,7 @@ docs/ja/projects/<project-id>/
 │   ├── sch-track-<track>.yaml            # Schedule definition per track
 │   └── sch-strategy-<track>.yaml         # Task generation strategy per intent and track
 │
-├── routines/                             # Routines; not managed by the deliverable catalog
+├── routines/                             # Periodic routines; not managed by the deliverable catalog
 │   └── rtn-<name>.yaml                   # Routine definition
 │
 └── jobs/                                 # Reusable Job Definitions; not managed by the deliverable catalog
@@ -203,9 +203,9 @@ docs/ja/projects/<project-id>/
     ├── jobs/                             # Records of Job checkpoints and derived state
     │   ├── seeds/                        # Checkpoints recorded by people
     │   └── generated/                    # Views derived from checkpoints
-    ├── grade/                            # Continuous quality assessment (latest state)
+    ├── grade/                            # Continuous quality evaluation (latest state)
     │   ├── results/                      # Grade result sidecars per document
-    │   ├── criteria/                     # Details of done_criteria judgement per deliverable
+    │   ├── criteria/                     # Details of done_criteria judgment per deliverable
     │   ├── pipeline/                     # Pipeline resume state per document
     │   └── generated/                    # Regenerable derived files (not under Git)
     │       └── plans/                    # Evaluation plans, one per document

@@ -63,7 +63,7 @@ You: Please implement this item while we talk.
 Orchestrator: I'll check the ticket and the targets, and after implementing, go through the steps of checks and integration.
 ```
 
-If a run stops waiting or failing, or a claim remains, use `specdojo-exec-recover` to sort out the cause and confirm the appropriate way to resume.
+If a run stops because it is waiting or has failed, or a claim is left behind, use `specdojo-exec-recover` to sort out the cause and confirm the appropriate way to resume.
 
 ```chat
 You: The run has stopped. Can it be resumed?
@@ -83,6 +83,6 @@ Orchestrator: I'll decide after comparing the done criteria with the actual outp
 
 1. Check the location in the adopting repository in the [[specdojo:skill-reference|Skill Reference]], and edit the target `SKILL.md` to fit your operation. Also check the relationship with the Claude Code wrapper in the same reference.
 2. Check the difference from the distributed original with `npx specdojo update --files-only`. To keep your local changes, choose `k` in the dialog, and record that decision.
-3. After upgrading SpecDojo, revisit the difference from the new distributed original with the same command, bring the needed changes into your local copy, and then record the decision to keep it again. After updating, restart the orchestrator. See the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for details of updating.
+3. After upgrading SpecDojo, revisit the difference from the new distributed original with the same command, bring the needed changes into your local copy, and then record again the decision to keep your local changes. After updating, restart the orchestrator. See the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for details of updating.
 
 The orchestrator's main text calls skills according to the situation, and the skills carry the concrete steps. When you adjust the steps, check that they are consistent with the main text. See “Structure of the configuration files” in the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]] for the authoritative source and the synchronization method when maintaining the distributed originals of SpecDojo itself.

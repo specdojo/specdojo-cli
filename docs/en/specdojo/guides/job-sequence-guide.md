@@ -62,7 +62,7 @@ In addition to the exit code, resume and auto check the task state after refresh
 
 Refer to the same Job from the routine's `action`. Put `rtn-sequence.yaml` in `routines_path`, and match the inputs to the targets in the same way as in the manual example. Check the execution targets and agent settings before operating it.
 
-The inputs in the following example are fixed values. In rounds after `resume_task` becomes `done`, the `resume` step fails and the whole run stops, so update inputs such as `resume_task` and `register_item` for each run. If you do not want to fix the resume target in a daily periodic run, use a definition in which `--task` in the `resume` step is replaced with `--due` (resuming tasks deferred by a usage limit whose time has come), and `completion` of that step and `resume_task` (in both `inputs` and `run.idempotency_key`) are removed.
+The inputs in the following example are fixed values. In rounds after `resume_task` becomes `done`, the `resume` step fails and the whole run stops, so update inputs such as `resume_task` and `register_item` for each run. If you do not want to fix the resume target in a daily periodic run, use a definition in which `--task` in the `resume` step is replaced with `--due` (resuming tasks that were deferred by a usage limit and are now due), and `completion` of that step and `resume_task` (in both `inputs` and `run.idempotency_key`) are removed.
 
 ```yaml
 id: rtn-sequence
@@ -91,12 +91,12 @@ cron only moves to the repository and starts `routine run --due`. For example, c
 
 ## 3. Results and retries
 
-Check success, failure, or deferral, the exit code, the reason, and the reference to each command evidence in `attempts[].steps` of the job run JSON. The upper limit for acquiring the project lock is 3600 seconds, as defined. grade's own lock is also waited for with `--if-busy wait`. `timeout_seconds: 7200` in the grade step is the upper limit of the run time, including waiting and processing; when it is exceeded, the process is stopped and the step is deferred.
+Check success, failure, or deferral, the exit code, the reason, and the reference to each command evidence in `attempts[].steps` of the job run JSON. The upper limit on waiting to acquire the project lock is the 3600 seconds set in the definition. grade's own lock is also waited for with `--if-busy wait`. `timeout_seconds: 7200` in the grade step is the upper limit of the run time, including waiting and processing; when it is exceeded, the process is stopped and the step is deferred.
 
 When you rerun with the same `--scheduled-at` (`scheduled_at` in the Run JSON) and inputs, the next attempt of the failed Run runs from the beginning. The same run slot of a completed Run is not run twice. However, `exec resume --task` returns exit code 1 for a task in a state that cannot be resumed (such as `done`). Therefore, recover as follows.
 
 1. If the `resume` step has not succeeded, check that the task is in a state that can be resumed with `exec resume`, and rerun with the same `--scheduled-at` and inputs.
-2. If a step after the `resume` step succeeded has failed or been deferred, rerunning stops at the beginning. Of the resolved `command` entries in `task.steps` of the Run JSON, run the steps that have not succeeded by hand in order, and the user checks the state. If grade is run with the recorded `--run-id` (derived from `job_run_id`) as is, the same evaluation is resumed.
+2. If the `resume` step succeeded and a later step failed or was deferred, rerunning stops at the first step. From the resolved `command` entries in `task.steps` of the Run JSON, run by hand, in order, those of the steps that have not succeeded; the user checks the state. If grade is run with the recorded `--run-id` (derived from `job_run_id`) as is, the same evaluation is resumed.
 
 A new `--scheduled-at` becomes a new Run, which also starts from the `resume` step, so change `resume_task` to a task that can be resumed. Follow the [[specdojo:routine-operation-guide|routine Operation Guide]] for the failure and deferral history of the routine itself and the handling of run slots.
 
