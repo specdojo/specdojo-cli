@@ -48,6 +48,7 @@ read_start_times() {
     # The command name may contain spaces and parentheses; the fields follow the last ")".
     read -r -a fields <<<"${line##*) }"
     if [[ "${line%% *}" =~ ^[0-9]+$ ]] && [ "${#fields[@]}" -gt 19 ]; then
+      # shellcheck disable=SC2034 # start_times is a nameref; the caller reads the map.
       start_times["${line%% *}"]="${fields[19]}"
     fi
   done < <(cat "${@/%//stat}" 2>/dev/null)
