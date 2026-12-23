@@ -103,6 +103,10 @@ export const en = {
   "traceStale.unavailable": "Could not be determined",
   "traceStale.counts":
     "Count: evidence changed {stale}, checked {checked}, no baseline {noBaseline}, not comparable {unavailable}",
+  "traceStale.skippedCatalogs": {
+    one: "{count} catalog cannot be read, so its documents were not checked: {files}",
+    other: "{count} catalogs cannot be read, so their documents were not checked: {files}",
+  },
   "traceStale.howToCheck":
     "How to check: `{command}`. The nightly list is in the morning report under `execution/reports/trace-stale/`",
 

@@ -73,18 +73,23 @@ export function renderTraceStaleMarkdown(opts: {
     });
     lines.push("", nextStep, "");
   }
-  if (report.unavailable.length > 0) {
-    lines.push(`## 2. ${t("staleReport.unavailableHeading")}`, "");
-    for (const entry of report.unavailable) {
-      // Messages may hold `<repo>:<path>`; inline code keeps them from reading as HTML.
-      const message = (
-        opts.rootDir ? entry.message.split(`${opts.rootDir}/`).join("") : entry.message
-      )
-        .replace(/\r?\n/gu, " ")
-        .replace(/`/gu, "'");
-      lines.push(`- \`${entry.path}\`: \`${message}\``);
-    }
-    lines.push("");
+  // Messages may hold `<repo>:<path>`; inline code keeps them from reading as HTML.
+  const problemLine = (path: string, message: string): string => {
+    const text = opts.rootDir ? message.split(`${opts.rootDir}/`).join("") : message;
+    return `- \`${path}\`: \`${text.replace(/\r?\n/gu, " ").replace(/`/gu, "'")}\``;
+  };
+  const problems = [
+    {
+      heading: t("staleReport.unavailableHeading"),
+      lines: report.unavailable.map((entry) => problemLine(entry.path, entry.message)),
+    },
+    {
+      heading: t("staleReport.skippedCatalogsHeading"),
+      lines: report.skippedCatalogs.map((entry) => problemLine(entry.path, entry.reason)),
+    },
+  ].filter((section) => section.lines.length > 0);
+  for (const [index, section] of problems.entries()) {
+    lines.push(`## ${index + 2}. ${section.heading}`, "", ...section.lines, "");
   }
   return `${lines.join("\n").trimEnd()}\n`;
 }

@@ -66,6 +66,13 @@ export const ja = {
   "scope.noGroups": "{path}: groups が無い。",
   "scope.unknownLocalId": "{catalogId}: scope.local_ids の '{localId}' がカタログに存在しない。",
 
+  "crossDependency.unknown":
+    "{field}: local_id '{localId}' は、この track の scope にも、完了済みの成果物にも、同じ場所のどのカタログにもありません。書き間違いなら直し、不要なら行を消してください。",
+  "crossDependency.unreadableCatalogs":
+    "読めないカタログがあり、そこに載っている可能性があります（{files}）。",
+  "crossDependency.outsideTrack":
+    "{field}: local_id '{localId}' はこの track の scope にありません。この依存は、生成する track の順番に入りません。",
+
   "owner.unknownRole": "owner '{owner}' は pm-roles.yaml に存在しない ({localId})。",
   "owner.unknownRoleFor": "{label} owner '{owner}' は pm-roles.yaml に存在しない。",
   "owner.outsideScope": "--owner {localId} は scope に含まれない成果物を指している（無視する）。",

@@ -22,6 +22,16 @@ function specdojoFromBlock(block: string): Record<string, unknown> {
   return namespace as Record<string, unknown>;
 }
 
+// frontmatter の `specdojo:` の値をそのまま返す。frontmatter や `specdojo:` が無ければ undefined、
+// YAML として解析できなければ例外にする（「無い」と「読めない」を分ける検査で使う）。
+export function parseSpecdojoNamespace(content: string): unknown {
+  const match = content.match(FRONTMATTER_RE);
+  if (!match) return undefined;
+  const parsed: unknown = load(match[1]);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return undefined;
+  return (parsed as Record<string, unknown>).specdojo;
+}
+
 // Markdown 文書先頭の frontmatter から `specdojo:` 名前空間オブジェクトを取り出す。
 // frontmatter が無い / 解析不能 / `specdojo:` を欠く場合は空オブジェクトを返す。
 export function readSpecdojoNamespace(content: string): Record<string, unknown> {

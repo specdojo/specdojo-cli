@@ -121,4 +121,15 @@ export const en = {
   "staleReport.nextStep":
     "Edit the document and grade it, or, if it needs no change, update the baseline with `{command}`.",
   "staleReport.unavailableHeading": "Documents that cannot be compared",
+  "staleReport.skippedCatalogsHeading": "Unreadable catalogs (their documents were not checked)",
+
+  "skipped.catalog": "unreadable catalog: {path}: {reason}",
+  "skipped.document": "unchecked document: {path} [{id}]: {reason}",
+  "skipped.invalidStatus": "status in the metadata is not a string",
+  "skipped.notFoundWithCatalogs": "it may be in a catalog that cannot be read ({files})",
+  "skipped.annotation": {
+    one: '{count} item could not be read and was not checked (see the "unreadable catalog" and "unchecked document" lines in the job log)',
+    other:
+      '{count} items could not be read and were not checked (see the "unreadable catalog" and "unchecked document" lines in the job log)',
+  },
 } as const satisfies TranslatedMessages<typeof ja>;

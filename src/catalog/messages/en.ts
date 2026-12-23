@@ -12,6 +12,8 @@ export const en = {
 
   "deliverable.unwritten": "Write the body",
 
+  "read.noGroups": "it has no groups list",
+
   "validate.reExportOnly":
     "evidence_refs path contains only re-exports: {path}; reference the implementation body",
 

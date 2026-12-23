@@ -42,7 +42,14 @@ import {
   type KataDocumentKind,
 } from "./targets.js";
 import type { ReviewViewpointsDoc } from "../review/types.js";
-import { getProjectExecutionPath, specdojoRootDir } from "../shared/specdojo-config.js";
+import {
+  getOutputLocale,
+  getProjectExecutionPath,
+  loadConfig,
+  specdojoRootDir,
+} from "../shared/specdojo-config.js";
+import { errorSummary } from "../shared/text.js";
+import { gradeTranslator } from "./messages/index.js";
 
 // Enumerated targets (the catalog, or the kata directories) that come out empty mean a broken
 // configuration, for example a catalog whose paths no longer resolve. Report it instead of a
@@ -55,16 +62,32 @@ function noTargetsError(target: GradeTarget): Error {
   );
 }
 
+type DiscoverGradeTargetsOptions = {
+  target: GradeTarget;
+  project?: string;
+  paths?: string[];
+  /** Kata names or prefixes; with kind, selects only that kind of document. */
+  kata?: string[];
+  kind?: string;
+} & GradeTargetFilters;
+
 export function discoverGradeTargets(
-  opts: {
-    target: GradeTarget;
-    project?: string;
-    paths?: string[];
-    /** Kata names or prefixes; with kind, selects only that kind of document. */
-    kata?: string[];
-    kind?: string;
-  } & GradeTargetFilters,
+  opts: DiscoverGradeTargetsOptions,
   rootDir = specdojoRootDir(),
+): string[] {
+  const t = gradeTranslator(getOutputLocale(loadConfig(rootDir).config));
+  const skipped = new Set<string>();
+  const targets = selectGradeTargets(opts, rootDir, t, skipped);
+  if (skipped.size > 0) console.warn(t("discovery.skippedCount", { count: skipped.size }));
+  return targets;
+}
+
+/** Documents left out because they cannot be read are warned about and added to `skipped`. */
+function selectGradeTargets(
+  opts: DiscoverGradeTargetsOptions,
+  rootDir: string,
+  t: ReturnType<typeof gradeTranslator>,
+  skipped: Set<string>,
 ): string[] {
   validateGradeTargetFilters(opts);
   const kind = opts.kind ?? "all";
@@ -136,11 +159,15 @@ export function discoverGradeTargets(
     .filter((path) => !isTrashedGradeTarget(path, rootDir))
     .filter((path) => {
       if (!isYamlDocument(path) && !enumeratedDeliverables) return true;
+      const rel = relativePathFromRoot(path, rootDir);
       try {
-        parseGradeDocument(readFileSync(path, "utf8"), relativePathFromRoot(path, rootDir));
+        parseGradeDocument(readFileSync(path, "utf8"), rel);
         return true;
       } catch (error) {
-        console.warn(`grade: skipped ${error instanceof Error ? error.message : String(error)}`);
+        const reason = errorSummary(error);
+        // A YAML error does not name the document.
+        console.warn(`grade: skipped ${reason.startsWith(rel) ? reason : `${rel}: ${reason}`}`);
+        skipped.add(path);
         return false;
       }
     })
@@ -200,12 +227,20 @@ export function discoverGradeTargets(
   const gradeDates = new Map<string, number>();
   function getMemoizedGradeDate(p: string) {
     if (!gradeDates.has(p)) {
-      const res = readGradeResultForDocument({
-        documentPath: relativePathFromRoot(p, rootDir),
-        project: opts.project,
-        rootDir,
-      });
-      gradeDates.set(p, res ? new Date(res.graded_at).getTime() : 0);
+      const documentPath = relativePathFromRoot(p, rootDir);
+      let gradedAt = 0;
+      try {
+        const res = readGradeResultForDocument({ documentPath, project: opts.project, rootDir });
+        if (res) gradedAt = new Date(res.graded_at).getTime();
+      } catch (error) {
+        console.warn(
+          t("discovery.unreadableRulebookResult", {
+            path: documentPath,
+            reason: errorSummary(error),
+          }),
+        );
+      }
+      gradeDates.set(p, gradedAt);
     }
     return gradeDates.get(p)!;
   }
@@ -234,11 +269,18 @@ export function discoverGradeTargets(
       pipelineStates.get(recordPath),
       opts.target,
     );
-    const result = readGradeResultForDocument({
-      documentPath: rel,
-      project: opts.project,
-      rootDir,
-    });
+    let result: ReturnType<typeof readGradeResultForDocument>;
+    try {
+      result = readGradeResultForDocument({ documentPath: rel, project: opts.project, rootDir });
+    } catch (error) {
+      // One broken result must not stop the other documents, unless the document was named.
+      if (opts.paths?.length || hasKata) throw error;
+      console.warn(
+        t("discovery.unreadableResult", { path: recordPath, reason: errorSummary(error) }),
+      );
+      skipped.add(path);
+      return false;
+    }
 
     if (opts.verdict !== undefined && (result === undefined || result.verdict !== opts.verdict)) {
       return false;

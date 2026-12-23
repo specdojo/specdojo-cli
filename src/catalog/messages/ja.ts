@@ -10,6 +10,8 @@ export const ja = {
 
   "deliverable.unwritten": "本文を記述する",
 
+  "read.noGroups": "groups の一覧がありません",
+
   "validate.reExportOnly":
     "evidence_refs path contains only re-exports (re-export だけ): {path}; reference the implementation body",
 

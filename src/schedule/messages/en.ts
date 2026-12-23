@@ -70,6 +70,12 @@ export const en = {
   "scope.unknownLocalId":
     "{catalogId}: '{localId}' in scope.local_ids does not exist in the catalog.",
 
+  "crossDependency.unknown":
+    "{field}: local_id '{localId}' is not in any catalog next to the scope catalogs, nor among the completed deliverables. Fix the spelling, or delete the entry if it is not needed.",
+  "crossDependency.unreadableCatalogs": "It may be in a catalog that cannot be read ({files}).",
+  "crossDependency.outsideTrack":
+    "{field}: local_id '{localId}' is not in the scope of this track. The dependency does not affect the order of the generated track.",
+
   "owner.unknownRole": "owner '{owner}' does not exist in pm-roles.yaml ({localId}).",
   "owner.unknownRoleFor": "{label} owner '{owner}' does not exist in pm-roles.yaml.",
   "owner.outsideScope": "--owner {localId} refers to a deliverable outside the scope (ignored).",

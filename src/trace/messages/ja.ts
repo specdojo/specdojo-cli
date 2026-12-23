@@ -104,4 +104,12 @@ export const ja = {
   "staleReport.nextStep":
     "文書を直して grade するか、直さなくてよいときは `{command}` で記録を更新する。",
   "staleReport.unavailableHeading": "比べられない文書",
+  "staleReport.skippedCatalogsHeading": "読めないカタログ（載っている文書を照らしていない）",
+
+  "skipped.catalog": "読めないカタログ: {path}: {reason}",
+  "skipped.document": "確かめられない文書: {path} [{id}]: {reason}",
+  "skipped.invalidStatus": "メタ情報の status が文字列でない",
+  "skipped.notFoundWithCatalogs": "読めないカタログがあり、そこに載っている可能性がある（{files}）",
+  "skipped.annotation":
+    "読めないため確かめていないものが {count} 件ある（内訳はジョブのログの「読めないカタログ」と「確かめられない文書」の行）",
 } as const;

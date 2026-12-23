@@ -16,6 +16,20 @@ export const en = {
   "size.operationsRatio":
     "sections on operating and verifying the document take up {ratio} of the body ({characters} characters), over the limit (minor {minor}, major {major}). Replace with references to the authoritative sources the operating rules repeated from common ones (such as the document metadata standard) and the document quality checks placed in the business verification.",
 
+  "discovery.unreadableCatalogs": {
+    one: "{count} catalog file cannot be read, so the targets cannot be decided. Fix it and run again: {files}",
+    other:
+      "{count} catalog files cannot be read, so the targets cannot be decided. Fix them and run again: {files}",
+  },
+  "discovery.unreadableResult": "grade: skipped {path}: cannot read the grade result ({reason})",
+  "discovery.unreadableRulebookResult":
+    "grade: {path}: cannot read the grade result of the rulebook, so its grade date cannot be compared ({reason})",
+  "discovery.skippedCount": {
+    one: "grade: skipped {count} document that cannot be read",
+    other: "grade: skipped {count} documents that cannot be read",
+  },
+  "recheck.unreadableResult": "recheck: {path}: cannot read the grade result ({reason})",
+
   "run.kataComplete": "complete",
   "run.kataPending": "pending",
   "run.kataFailed": "failed",

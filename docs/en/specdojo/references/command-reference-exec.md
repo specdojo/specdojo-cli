@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 7eac6946090ac5775fa1d011e5c5ec953941e2666dad9243ae749b328a11d127
+    source_hash: ca7f5517705934f7aab1b07a239cca8d16cd4c872efbd1ba33aed6f3704d1170
     date: "2026-12-24"
 ---
 
@@ -858,7 +858,7 @@ Starts `agy` of Antigravity with permissions that match the role in the pipeline
 
 `agent launch --provider antigravity --role <edit|review|report> -- <agy arguments>` starts `agy` with per-session permissions created from the role and the declared worktrees. The only value that can be specified in `--provider` is `antigravity`, and it is required together with `--role`. See “Antigravity (agy) provider” in the [[specdojo:exec-config-guide|exec Configuration Guide]] for the content of the permissions and the handling in an environment where `--sandbox` does not work.
 
-`--reference-dir <path>` passes to agy a repository that it is permitted only to read (repeatable). Writing to the location passed, and reading `.env`, `secrets/`, keys, and the like, are denied. The only location that can be specified is the root of a repository that is declared in `repos` of `--project <project-id>` (when omitted, `current_project` and then the first of `projects`) and that is outside the working tree. Any other location stops with an error (exit code 1) without starting `agy`. Write both options before `--`. `grade run` adds this argument automatically when the startup command of the evaluator goes through `agent launch`, so documents in the declared repositories can also be evaluated.
+`--reference-dir <path>` passes to agy a repository that it is permitted only to read (repeatable). Writing to the location passed, and reading `.env`, `secrets/`, keys, and the like, are denied. The only location that can be specified is the root of a repository that is declared in `repos` of `--project <project-id>` (when omitted, `SPECDOJO_PROJECT`, `current_project`, and the first of `projects`, in this order) and that is outside the working tree. Any other location stops with an error (exit code 1) without starting `agy`. Write both options before `--`. `grade run` adds this argument automatically when the startup command of the evaluator goes through `agent launch`, so documents in the declared repositories can also be evaluated.
 
 ### 5.4. exec scaffold
 

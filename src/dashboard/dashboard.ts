@@ -14,6 +14,7 @@ import {
   getOutputLocale,
   loadConfig,
   loadEnv,
+  selectConfigProjectId,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
 import type { SpecDojoProjectConfig } from "../shared/specdojo-config.js";
@@ -94,10 +95,7 @@ function resolveProjectConfig(opts: { project?: string }): {
 } {
   loadEnv();
   const { config, configPath } = loadConfig();
-  const resolvedId =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    (config ? Object.keys(config.projects)[0] : "");
+  const resolvedId = selectConfigProjectId(config, opts.project);
 
   if (!config) {
     throw new Error(`dashboard commands require specdojo.config.json.\nRun: specdojo config init`);

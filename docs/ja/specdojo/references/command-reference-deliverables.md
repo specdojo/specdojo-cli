@@ -429,23 +429,24 @@ baseline は文書の grade の結果（`<execution_path>/grade/results/` の YA
 
 - 変わった根拠（`changed`）、baseline の後にカタログへ足した根拠（`added`）、カタログから外した根拠（`removed`）を、ファイルと `symbol` で示します。
 - baseline の時刻と手段、その後に根拠のファイルを変えた commit（根拠のリポジトリの `git log --since`）を示します。commit はファイルの単位で、`symbol` に関係しない commit も含みます。commit が無ければ、変更が未 commit であることを示します。
-- `Summary` の行に、比べた文書（`checked`）、根拠が変わった文書（`stale`）、baseline の無い文書（`no-baseline`）、まだ書かれていない文書（`not-created`）、根拠や文書のリポジトリが手元に無く比べられない文書（`unavailable`）を数えます。
+- `Summary` の行に、比べた文書（`checked`）、根拠が変わった文書（`stale`）、baseline の無い文書（`no-baseline`）、まだ書かれていない文書（`not-created`）、根拠や文書のリポジトリが手元に無い、または grade の結果が読めず比べられない文書（`unavailable`）、読めないカタログ（`skipped-catalogs`）を数えます。
+- 読めないカタログ（YAML が壊れている、`groups` が無い）は、ファイル名と理由を出して残りのカタログを照らし、終了コード 1 で終わります。読めない grade の結果は、その文書だけを `unavailable` として理由とともに出し、残りを照らします。
 
 | オプション        | 用途                                                                                     |
 | ----------------- | ---------------------------------------------------------------------------------------- |
-| `--project <id>`  | 対象の project（既定は `current_project`）                                               |
+| `--project <id>`  | 対象の project（既定は `SPECDOJO_PROJECT`、`current_project`、`projects` の先頭の順）    |
 | `--json`          | 一覧を JSON で出す（baseline の無い文書の一覧を含む）                                    |
 | `--verbose`       | baseline の無い文書も一覧にする                                                          |
 | `--fail-on-stale` | 根拠が変わった文書があれば終了コード 1 にする                                            |
 | `--report`        | 一覧を朝報告として `<execution_path>/reports/trace-stale/trace-stale-<時刻>.md` にも書く |
 
-朝報告は、設定の `output_locale` で選んだ言語で書きます。画面の一覧と JSON は、どの設定でも同じです。
+朝報告と、読めないカタログの行は、設定の `output_locale` で選んだ言語で書きます。画面の一覧のほかの行と、JSON の項目名は、どの設定でも同じです。
 
 `trace confirm` は `--reason <text>`（理由）と `--by <name>`（確認した人）が必須です。`--project <id>` も使えます。
 
 ### 6.3. trace touched
 
-変更が `status: ready` の文書の根拠（`evidence_refs` のファイルと `symbol`）に触れるとき、どの文書の根拠かを警告します。commit の hook と CI から呼び、警告だけで止めません（コマンドが失敗したときだけ終了コード 1）。
+変更が `status: ready` の文書の根拠（`evidence_refs` のファイルと `symbol`）に触れるとき、どの文書の根拠かを警告します。commit の hook と CI から呼び、警告だけでは止めません。終了コード 1 になるのは、読めないカタログがあるときと、コマンドが失敗したときだけです。
 
 ```bash
 npx specdojo trace touched --staged
@@ -455,7 +456,8 @@ npx specdojo trace touched --base origin/project/prj-0001/develop --format githu
 - `--staged` は index と `HEAD` を、`--base <rev>` は `<rev>` と `HEAD` の merge base と `HEAD` を比べます。どちらか 1 つを指定します。
 - 比べ方は `trace stale` の根拠のハッシュと同じです。整形だけの変更や、`symbol` の宣言に届かない変更は警告しません。ファイルを消した変更は警告します。
 - 対象は、実行したリポジトリにある根拠だけです。宣言したリポジトリ（`<repo>:<path>`）の根拠は、そのリポジトリで実行したときに確かめます。
-- `--format github` は GitHub Actions の注記（`::warning file=...::`）を変更したファイルごとに出します。`--json` は結果を JSON で出します。
+- 確かめられなかったものは、名前と理由を出し、最後の行の `skipped` に数えます。読めないカタログ、メタ情報が読めない文書、根拠を解決できない文書、リポジトリが手元に無い文書が当たります。まだ書かれていない文書と、メタ情報の無い文書は数えません。
+- `--format github` は GitHub Actions の注記（`::warning file=...::`）を変更したファイルごとに出します。確かめられなかったものがあれば、その件数の注記を 1 つ足します。`--json` は結果を JSON で出します。
 
 警告が出たら、文書を読み、次のどちらかで記録を更新します。
 

@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { errorSummary } from "../shared/text.js";
 import { load } from "../shared/yaml.js";
 import type {
   DctDeliverableItem,
@@ -156,24 +157,40 @@ export type MergedDomainCatalog = {
   errors: string[];
 };
 
-// Reads and parses every dct-*.yaml in a catalog directory in sorted file order.
-// Files that fail to parse or have no groups are skipped (structural validation
-// and parse-error reporting are handled by the caller / validateDctDoc).
-export function loadCatalogDocs(catalogPath: string): LoadedDctDoc[] {
+/** A dct-*.yaml that could not be read as a catalog, with the reason in the output language. */
+export type SkippedDctFile = { file: string; filePath: string; reason: string };
+
+/**
+ * Reads every dct-*.yaml in a catalog directory in sorted file order, and keeps the files that
+ * could not be read. A check that would otherwise pass without them must report `skipped`.
+ */
+export function readCatalogDocs(
+  catalogPath: string,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
+): { loaded: LoadedDctDoc[]; skipped: SkippedDctFile[] } {
   const loaded: LoadedDctDoc[] = [];
+  const skipped: SkippedDctFile[] = [];
   const files = readdirSync(catalogPath).filter(isDctCatalogFileName).sort();
-  for (const f of files) {
-    const filePath = join(catalogPath, f);
-    let doc: DctDoc;
+  for (const file of files) {
+    const filePath = join(catalogPath, file);
     try {
-      doc = load(readFileSync(filePath, "utf8")) as DctDoc;
-    } catch {
-      continue;
+      const doc = load(readFileSync(filePath, "utf8")) as DctDoc;
+      if (Array.isArray(doc?.groups)) {
+        loaded.push({ file, filePath, doc });
+      } else {
+        skipped.push({ file, filePath, reason: catalogTranslator(locale)("read.noGroups") });
+      }
+    } catch (error) {
+      skipped.push({ file, filePath, reason: errorSummary(error) });
     }
-    if (!doc || !Array.isArray(doc.groups)) continue;
-    loaded.push({ file: f, filePath, doc });
   }
-  return loaded;
+  return { loaded, skipped };
+}
+
+// The readable dct-*.yaml files only. Structural validation and parse-error reporting are
+// handled by the caller / validateDctDoc.
+export function loadCatalogDocs(catalogPath: string): LoadedDctDoc[] {
+  return readCatalogDocs(catalogPath).loaded;
 }
 
 // Collect (local_id -> first-seen file) across a section tree, appending an error

@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 57bdc3b11bfe8f258a1a397b64bcf7009259c5122ca7fc7d35c655d3945dd19f
+    source_hash: c6fb8e23bde5bf2eb7bb524630c7a0a4a450d9a85027c984fb2e881af5ec7000
     date: "2026-12-24"
 ---
 
@@ -171,17 +171,14 @@ When you specify `base_path`, you can write `catalog_path`, `schedule_path`, `ex
 
 ## 5. Project resolution order
 
-Commands tied to a project generally resolve the target project in the following order.
+Commands tied to a project resolve the target project in the following order.
 
 1. `--project <id>`
 2. `SPECDOJO_PROJECT`
 3. `current_project` in `.specdojo/specdojo.config.json`
 4. The first project defined in `projects` in `.specdojo/specdojo.config.json`
 
-The following commands differ from this order. In a setup with multiple projects, specify `--project <id>` explicitly so that you do not read or write another project.
-
-- `catalog`, `deliverable`, `schedule`, `build`, `register`, and others do not refer to `current_project`, and use the first entry of `projects`.
-- `job` does not fall back to the first entry of `projects`.
+`catalog`, `deliverable`, `schedule`, `build`, `dashboard`, `register`, `job`, `grade`, and `trace` also follow this order. In a setup with multiple projects, specify `--project <id>` explicitly when you work on a project other than `current_project`.
 
 If you manage `.specdojo/specdojo.config.json` in Git for each branch or worktree, you do not need to copy `.env`.
 
