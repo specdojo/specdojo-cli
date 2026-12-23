@@ -24,7 +24,7 @@ This rulebook defines how to write out, before a set of documents is created, th
 
 - When two or more documents are created one after another for one subject, create this document before the first of them. Do not create it when only one document is created, or when all the necessary facts are in existing documents.
 - Write only facts whose source can be shown. Do not put anything without a source into the facts, however plausible it is; put it into the missing facts.
-- Do not write what has been decided (policies, decisions on the scope, and design); leave it to the respective documents. However, write something that is already decided and cannot be moved as a fact, with the person who decided it or the record as its source.
+- Do not write what has been decided (policies, decisions on the scope, and design); leave it to the respective documents. However, write something that is already decided and cannot be changed as a fact, with the person who decided it or the record as its source.
 - Use the same sections for business subjects and for software subjects. For software, check the current behavior in the implementation and the actual thing, and do not use documents alone as the source.
 - The ledger is not a copy of the current state; limit it to the facts that affect the content of the documents to create.
 
@@ -34,7 +34,7 @@ This document is an input to all the documents of the set, such as the project o
 
 | Term               | Meaning                                                                                                                                                    |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fact               | A matter that other people can also confirm to be the same by going to the source                                                                          |
+| Fact               | A matter that other people can also confirm, with the same result, by going to the source                                                                  |
 | Missing fact       | A matter that is needed for the documents to create but has no source, whose sources are inconsistent with each other, or that people have not decided yet |
 | Neighboring system | A mechanism or party (including people and organizations) that exchanges information or goods with the subject but is not changed in this subject          |
 | Once-only work     | Work done only once in this subject, such as migration and initial setup                                                                                   |
