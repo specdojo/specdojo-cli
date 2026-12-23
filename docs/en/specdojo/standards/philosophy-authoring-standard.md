@@ -20,7 +20,7 @@ This standard defines the structure, writing rules, Frontmatter conventions, pro
 
 - Target: All `*-philosophy.md` under `docs/ja/specdojo/philosophy/`
 - Purpose: Describe the ideas (policies and concepts) that the conventions of SpecDojo rest on, without mixing them with norms or procedures
-- Position: A philosophy is upstream of the standards and rulebooks, and covers why a convention is what it is and what to base a decision on when in doubt. The standard is the authoritative source for conventions that can be assessed, the rulebook for the writing rules of each deliverable, and the guide for operations and procedures
+- Position: A philosophy is upstream of the standards and rulebooks, and covers why a convention is what it is and what to base a decision on when in doubt. A standard is the authoritative source for conventions that can be assessed, a rulebook for the writing rules of each deliverable, and a guide for operations and procedures
 
 ## 2. Basic policy
 
@@ -33,13 +33,13 @@ This standard defines the structure, writing rules, Frontmatter conventions, pro
 - Number sections consecutively from 1, and add `.` at the end (e.g. `## 1.`. Do not use a heading without a number such as `## Basic policy`, or omit the `.`). Refer to a section by its title.
 - Place the English name (1 line) directly under the title, and the purpose and overview (1 to 3 sentences) directly under it.
 - State in the purpose and overview that the document is not normative, and where the authoritative source for the conventions that can be assessed is.
-- Show the overall picture of the principles or concepts that the document defines as a list table, before the individual explanations.
+- Show the overall picture of the principles or concepts that the document defines in a table that lists them, before the individual explanations.
 - Divide the individual principles and concepts into sections or subheadings by theme.
 - Do not set a fixed standard section structure, because the suitable sections differ depending on what is covered (policies or concepts).
 
 | Role of the section                           | Required | Description                                                                               |
 | --------------------------------------------- | -------- | ----------------------------------------------------------------------------------------- |
-| Overall list                                  | Yes      | Lists the principles or concepts that the document defines in a table                     |
+| Overall list                                  | Yes      | List the principles or concepts that the document defines in a table                      |
 | Individual explanations                       | Yes      | Show the meaning, purpose, and scope of application of each principle or concept          |
 | Typical mistakes                              | Yes      | Show what happens when a principle or concept is misunderstood                            |
 | Navigation links to the authoritative sources | Yes      | Refer to the standard / rulebook / schema that holds the conventions that can be assessed |
@@ -55,7 +55,7 @@ Directly under the purpose and overview and before the first `##` heading, place
 | What to read next                      | The documents to proceed to right after this philosophy (2 to 3 documents). Do not place an exhaustive list |
 
 - `What to read next by purpose` in the [[specdojo:specdojo-overview-guide|Overview Guide]] is the only authoritative source for the cross-cutting list by purpose; do not copy it.
-- You may add `What this document does not cover` as an option.
+- You may optionally add `What this document does not cover`.
 - [philosophy-content.schema.yaml](../../../ja/specdojo/schemas/v1/philosophy-content.schema.yaml) is the SSOT for the machine validation of the English name, the introduction blocks, and the prohibition of horizontal rules; validate with `npm run lint:fm`.
 
 ## 5. Frontmatter conventions
@@ -102,4 +102,4 @@ specdojo:
 
 - When you change a principle in a philosophy, check the consistency with the standards / rulebooks that rest on it.
 - When you change the structure in this standard or the conventions in `Introduction blocks`, check the consistency with [philosophy-content.schema.yaml](../../../ja/specdojo/schemas/v1/philosophy-content.schema.yaml), `Introduction blocks` in the [[specdojo:guide-authoring-standard|Guide Authoring Standard]], and the existing `*-philosophy.md`.
-- When the documents that cover the same idea increase, decide whether to keep them separate or merge them according to the unit that readers use for decisions.
+- When more documents come to cover the same idea, decide whether to keep them separate or merge them according to the unit that readers use for decisions.
