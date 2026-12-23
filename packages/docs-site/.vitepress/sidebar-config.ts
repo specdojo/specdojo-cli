@@ -116,6 +116,7 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
           [
             guide("型の構成", "practice-system-composition-guide"),
             guide("型の活用", "kata-guide"),
+            guide("文書の一式を作る", "document-set-guide"),
             guide("レビュー", "review-guide"),
           ],
           false,
