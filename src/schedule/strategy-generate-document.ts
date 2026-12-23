@@ -28,6 +28,8 @@ export type PreservedStrategyFields = {
   gateOwner?: string;
   milestoneOwner?: string;
   passOwner?: string;
+  /** Hand-declared cross_deliverable_passes entries that use cross-deliverable-check. */
+  checkPasses?: Array<Record<string, unknown>>;
   ownerByLocalId: Map<string, string>;
   approachRules: ApproachRule[];
 };
@@ -294,6 +296,7 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
       });
     }
   }
+  crossPasses.push(...(input.preserved.checkPasses ?? []));
 
   // --- cross domain dependencies ----------------------------------------------
   const crossDeps: Array<{ dependent: string; requires: string; note?: string }> = [

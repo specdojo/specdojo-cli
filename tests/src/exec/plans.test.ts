@@ -1325,6 +1325,45 @@ describe("generateSinglePlan", () => {
     }
   });
 
+  it("通しで読む横断 pass は確かめることと記録の書式を plan に載せ、1 文書では生成しない", async () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-cross-check-plan-"));
+    const catalogPath = join(root, "catalog");
+    const generate = (targetLocalIds: string[]) =>
+      generateSinglePlan({
+        executionPath: join(root, "execution"),
+        projectId: "test",
+        catalogPath,
+        task: {
+          id: "T-TEST-project-check-075",
+          target_local_ids: targetLocalIds,
+          name: "Project check",
+          owner: "BA",
+          mode: "edit",
+          approach: "cross-deliverable-check",
+          schedule_file: "sch-track-test.yaml",
+          fifo_rank: 0,
+          critical_first_rank: 0,
+        },
+      });
+
+    try {
+      writeCatalog(catalogPath);
+      const plan = readPlanFile(await generate(["overview", "summary"]));
+      expect(plan).toContain("approach: cross-deliverable-check");
+      expect(plan).toContain("targets:\n    - test:overview\n    - test:summary");
+      expect(plan).toContain("Summary remains traceable");
+      for (const check of ["種類", "状態", "条件", "用語", "業務の範囲", "置き場", "事実の台帳"]) {
+        expect(plan).toMatch(new RegExp(`^\\| ${check} +\\|`, "m"));
+      }
+      expect(plan).toContain("`question 候補`");
+      expect(plan).not.toContain("_TARGET_DELIVERABLES_");
+
+      await expect(generate(["overview"])).rejects.toThrow(/at least two documents/);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it("stem を渡すとユニーク名でファイル・id・result 参照を出力し task_id は保持する", async () => {
     const root = mkdtempSync(join(tmpdir(), "specdojo-single-plan-"));
     const executionPath = join(root, "execution");

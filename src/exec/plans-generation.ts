@@ -110,6 +110,7 @@ function buildEditPlanMarkdown(
     targets?: readonly string[];
     refs?: KataRefs;
     authoring?: AuthoringPlanFields;
+    targetDetails?: string;
     registerInput?: readonly string[];
     additionalConditions?: string;
   },
@@ -221,12 +222,14 @@ function buildEditPlanMarkdown(
           gradeFindingTargetPath(task.approach, deliverable, refs),
         )
       : "- なし",
-    _TARGET_DELIVERABLES_: crossDeliverableTargetDetails(
-      projectId,
-      task.target_local_ids ?? [],
-      crossDeliverables,
-      catalogPath,
-    ),
+    _TARGET_DELIVERABLES_:
+      planOverrides?.targetDetails ??
+      crossDeliverableTargetDetails(
+        projectId,
+        task.target_local_ids ?? [],
+        crossDeliverables,
+        catalogPath,
+      ),
     _AUTHORING_KATA_ID_: planOverrides?.authoring?.id ?? MISSING,
     _AUTHORING_KATA_KIND_: planOverrides?.authoring?.kind ?? MISSING,
     _AUTHORING_KATA_PATH_: planOverrides?.authoring?.path ?? MISSING,
@@ -439,6 +442,7 @@ async function writeTaskPlan(
     targets?: readonly string[];
     refs?: KataRefs;
     authoring?: AuthoringPlanFields;
+    targetDetails?: string;
     registerInput?: readonly string[];
     additionalConditions?: string;
   },
@@ -501,6 +505,15 @@ async function writeTaskPlan(
   ) {
     throw new Error(
       `Task ${task.id} uses condense; exactly one existing deliverable and edit mode are required`,
+    );
+  }
+  if (
+    task.approach === "cross-deliverable-check" &&
+    (mode !== "edit" || (override?.targets ?? targetLocalIds).length < 2)
+  ) {
+    throw new Error(
+      `Task ${task.id} uses cross-deliverable-check; edit mode and at least two documents are required ` +
+        `(declare it in cross_deliverable_passes or a register item with two or more targets)`,
     );
   }
   const template = loadPlanTemplate(mode, task.approach, ctx.templateCache);
@@ -639,6 +652,8 @@ export async function generateRegisterApproachPlan(opts: {
   deliverable?: DeliverableInfo | null;
   refs?: KataRefs;
   authoring?: AuthoringPlanFields;
+  /** Rendered target list of a document-set approach. */
+  targetDetails?: string;
   registerInput?: readonly string[];
   additionalConditions: string;
   outPath?: string;
@@ -663,6 +678,7 @@ export async function generateRegisterApproachPlan(opts: {
     targets: opts.targets,
     ...(opts.refs ? { refs: opts.refs } : {}),
     ...(opts.authoring ? { authoring: opts.authoring } : {}),
+    ...(opts.targetDetails !== undefined ? { targetDetails: opts.targetDetails } : {}),
     registerInput: opts.registerInput,
     additionalConditions: opts.additionalConditions,
     ...(opts.outPath ? { outPath: opts.outPath } : {}),
