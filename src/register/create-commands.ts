@@ -18,7 +18,7 @@ import {
   COMMIT_SCOPE_RE,
 } from "./item.js";
 import { resolveSpecdojoTemplatePath } from "../docs/template-resolution.js";
-import { REGISTER_TEMPLATE_ROOTS } from "./core.js";
+import { registerTemplateRoots } from "./core.js";
 import type { RegisterAddFields, RegisterCommandDependencies } from "./command-types.js";
 import type { RegisterBatchSection } from "./batch.js";
 import { validateRegisterApproachTargetsForProject } from "./approach.js";
@@ -313,7 +313,7 @@ export function registerCreateCommands(
       };
       const templatePath = resolveSpecdojoTemplatePath(
         `pjr-${opts.type}-template.md`,
-        REGISTER_TEMPLATE_ROOTS,
+        registerTemplateRoots(paths.locale),
       );
 
       const { assignedId: displayId, ticketFilename } = planRegisterItem({

@@ -48,6 +48,13 @@ function writeConfig(outputLocale: string): void {
   );
 }
 
+function readConfig(): Record<string, unknown> {
+  return JSON.parse(readFileSync(join(repo, ".specdojo/specdojo.config.json"), "utf8")) as Record<
+    string,
+    unknown
+  >;
+}
+
 function japaneseLines(text: string): string[] {
   return text.split("\n").filter((line) => JAPANESE_RE.test(line));
 }
@@ -142,6 +149,69 @@ describe("init language", () => {
     for (const file of files) {
       expect(japaneseLines(readFileSync(join(directory, file), "utf8")), file).toEqual([]);
     }
+  });
+
+  it("writes both languages and English documents when English is chosen", async () => {
+    const { screen, members, register, git } = await init(false, "en");
+
+    expect(readConfig()).toMatchObject({ kata_locale: "en", output_locale: "en" });
+    expect(japaneseLines([screen, members, register, git].join("\n"))).toEqual([]);
+  });
+
+  it("does not add output_locale when Japanese is chosen", async () => {
+    await init(false);
+
+    expect(readConfig()).toMatchObject({ kata_locale: "ja" });
+    expect(readConfig()).not.toHaveProperty("output_locale");
+  });
+
+  it("carries the language from the first init to config init", async () => {
+    vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    await runInit({ kataLocale: "en" }, { prompter: prompterWith(["codex", "alice"]) });
+    expect(readConfig()).toEqual({
+      version: 1,
+      kata_locale: "en",
+      output_locale: "en",
+      projects: {},
+    });
+
+    const { members } = await init(true);
+
+    expect(readConfig()).toMatchObject({ kata_locale: "en", output_locale: "en" });
+    expect(members).toContain("title: Example Human Member Roster");
+  });
+
+  it("keeps the first config unchanged when no language is chosen", async () => {
+    vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+
+    await runInit({}, { prompter: prompterWith(["codex", "alice"]) });
+
+    expect(readConfig()).toEqual({ version: 1, projects: {} });
+  });
+
+  it.each([true, false])(
+    "keeps the existing output_locale (completing the first init: %s)",
+    async (completeBootstrap) => {
+      writeConfig("ja");
+
+      const { members } = await init(completeBootstrap, "en");
+
+      expect(readConfig()).toMatchObject({ output_locale: "ja" });
+      expect(members).toContain("title: Example メンバー名簿");
+    },
+  );
+
+  it("does not derive output_locale from an existing kata_locale", async () => {
+    mkdirSync(join(repo, ".specdojo"), { recursive: true });
+    writeFileSync(
+      join(repo, ".specdojo/specdojo.config.json"),
+      JSON.stringify({ version: 1, kata_locale: "en", projects: {} }),
+    );
+
+    await init(true);
+
+    expect(readConfig()).toMatchObject({ kata_locale: "en" });
+    expect(readConfig()).not.toHaveProperty("output_locale");
   });
 
   it("falls back to Japanese when the existing output_locale is invalid", async () => {

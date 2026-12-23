@@ -1,6 +1,7 @@
 import type { Command } from "commander";
 import { PROVIDERS, runInit, type InitOptions } from "../init/init.js";
 import { KATA_LOCALES } from "../shared/kata-locale.js";
+import { OUTPUT_LOCALES } from "../shared/output-locale.js";
 
 export function registerInitCommand(program: Command): void {
   program
@@ -11,7 +12,14 @@ export function registerInitCommand(program: Command): void {
     .option("--yes", "Use defaults without prompting", false)
     .option("--project <id>", "Project ID (default: prj-0001)")
     .option("--name <name>", "Project display name")
-    .option("--kata-locale <locale>", `Kata language (${KATA_LOCALES.join("|")}; default: ja)`)
+    .option(
+      "--kata-locale <locale>",
+      `Language of the kata and of the text the CLI writes (${KATA_LOCALES.join("|")}; default: ja)`,
+    )
+    .option(
+      "--output-locale <locale>",
+      `Language of the text the CLI writes, when it differs from the kata (${OUTPUT_LOCALES.join("|")}; default: same as --kata-locale)`,
+    )
     .option("--no-register", "Do not create the project register")
     .option("--nickname <nickname>", "Human member nickname")
     .option("--display-name <name>", "Human member display name")

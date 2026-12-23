@@ -45,7 +45,8 @@ Antigravity（`agy`）provider を復元しました。`init`・`config scaffold
 | `--yes`                        | 質問せず既定値と指定済みオプションで実行する                               | -                                                 |
 | `--project <id>`               | project ID                                                                 | `prj-0001`                                        |
 | `--name <name>`                | project の表示名                                                           | `My Project`                                      |
-| `--kata-locale <ja\|en>`       | 設定の `kata_locale` に書く kata の言語                                    | `ja`                                              |
+| `--kata-locale <ja\|en>`       | kata と CLI が書く文の言語（`kata_locale` と `output_locale` に書く）      | `ja`                                              |
+| `--output-locale <ja\|en>`     | CLI が書く文の言語を kata と別にする（`output_locale` だけに書く）         | `--kata-locale` と同じ                            |
 | `--no-register`                | register を作らない                                                        | register を作る                                   |
 | `--nickname <nickname>`        | 人の名簿に書く nickname                                                    | `owner`                                           |
 | `--display-name <name>`        | 人の名簿に書く表示名                                                       | `Project Owner`                                   |
@@ -62,6 +63,8 @@ Antigravity（`agy`）provider を復元しました。`init`・`config scaffold
 | `--tmux` / `--no-tmux`         | tmux でセッションを保つ（Dev Container ならホストの本体スクリプトも作る）  | `recommended` と `full` の Dev Container だけ使う |
 | `--workspace-name <name>`      | Dev Container 内で使う親ディレクトリ名                                     | ホスト側の親名                                    |
 | `--dry-run`                    | 作成・変更予定だけを表示する                                               | 書き込む                                          |
+
+英語で使うときは、最初の `init` に `--kata-locale en` を付けます。2 問だけを聞く対話の `init` でも、選んだ言語を設定に書き、後の `config init --project` が引き継ぎます。言語を選ばないか `ja` を選んだときは、`output_locale` を書きません（既定が `ja` のため）。すでにある `output_locale` は上書きしません。
 
 `--devcontainer-preset none` と `-` は非推奨です。この版では `minimal` と同じ構成として受け付け、標準エラーに `--devcontainer-preset minimal` への置き換え例を出します。`minimal` を指定してください。
 `init --yes --devcontainer --devcontainer-preset full` は Slidev も追加します。Dev Container の
@@ -276,7 +279,7 @@ specdojo project move prj-0002 --check --json
 
 `kata` は、利用リポジトリで作成・上書きした型（Kata）と npm package から参照中の型を確認・取得します。対象種別は rulebook / standard / recipe / sample / template です。同じ正準パスにファイルがある場合は利用リポジトリ側を優先します。`kata_authority` の kata は `docs/ja/specdojo/<種類>s/<kata_authority>/` から解決し、`kata list` と `kata show` にも表示します。旧 `docs/ja/kata/<種類>s/` も読み、新配置への移動案内を標準エラーへ出します。新旧に同じ ID があれば新配置を優先します。
 
-rulebook / standard / recipe / sample / template は、設定の `kata_locale` で選んだ言語の variant（`docs/<locale>/specdojo/<種類>s/`）を先に探し、無ければ `ja` に戻ります。解決順は「利用リポジトリの選んだ言語 → 利用リポジトリの `ja` → package の選んだ言語 → package の `ja`」で、eject した利用リポジトリの kata が package より優先される順は変わりません。exec plan などが示す rulebook・recipe・sample・template のパスも同じ順で解決します。`kata eject` と `kata install` は解決した言語の置き場所へコピーします。`kata list` の最後の `LOCALE` 列は解決した文書の言語を示し、英語を選んで日本語へ戻った文書は `ja (fallback)` と表示します。登録簿の個票の template は、個票の節を日本語の見出しで読み書きするため、`kata_locale` に関わらず `ja` を使います。登録簿の一覧・派生ビューと成果物カタログの索引の template は、`kata_locale` ではなく `output_locale` で選んだ言語を使います。plan・result の雛形（`exec-templates`）の言語も `output_locale` で選びます。
+rulebook / standard / recipe / sample / template は、設定の `kata_locale` で選んだ言語の variant（`docs/<locale>/specdojo/<種類>s/`）を先に探し、無ければ `ja` に戻ります。解決順は「利用リポジトリの選んだ言語 → 利用リポジトリの `ja` → package の選んだ言語 → package の `ja`」で、eject した利用リポジトリの kata が package より優先される順は変わりません。exec plan などが示す rulebook・recipe・sample・template のパスも同じ順で解決します。`kata eject` と `kata install` は解決した言語の置き場所へコピーします。`kata list` の最後の `LOCALE` 列は解決した文書の言語を示し、英語を選んで日本語へ戻った文書は `ja (fallback)` と表示します。登録簿の個票・一覧・派生ビューと成果物カタログの索引の template は、`kata_locale` ではなく `output_locale` で選んだ言語を使います。plan・result の雛形（`exec-templates`）の言語も `output_locale` で選びます。
 
 project の `repos` に SpecDojo 本体のリポジトリ（型のディレクトリを持つリポジトリ）を宣言すると、利用リポジトリと package のあいだに本体の作業版を挟み、公開前の型を npm 同梱版より優先します。`kata list` の `SOURCE` 列は `repo:<name>` になり、`kata eject` と `kata install` は作業版を利用リポジトリへコピーします。exec plan は作業版を `<repo>:<path>` で参照し、型の保守の plan はその値を `targets` にします。grade は利用リポジトリと作業版の型を評価対象・参考資料にし、npm 同梱の型は使いません。npm 同梱の型（`node_modules/specdojo`）を対象にする保守の plan は作成を止めます。宣言できる本体のリポジトリは 1 つです。
 

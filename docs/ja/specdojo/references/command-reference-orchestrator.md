@@ -290,7 +290,7 @@ specdojo orchestrator handoff --project prj-0001 --by specdojo-orchestrator --co
 
 起票は `register add --type handoff` に組み立てた章を `--section` / `--section-file` で渡して行うため、event・生成ビュー・commit の扱いは `register add` と同じです。ID はコマンドが 1 回だけ決めて `--id` で渡すため、`--dry-run` でも個票と event のファイル名は同じ ID を示します。開いている（受け取り待ちの）handoff がほかにあるときは、その ID と題を標準エラー出力に示してから起票します。受け取った側は、読んだ後に受け取った主体を `--by` にして `register close` します。
 
-設定の `output_locale` を `en` にすると、題の既定は `Orchestrator handoff (YYYY-MM-DD HH:MM UTC)` になり、組み立てる 2 つの章の中身も英語で書きます。個票の章の見出しは日本語の雛形のままです。ほかの `orchestrator` のコマンドで英語になる範囲は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] を参照してください。
+設定の `output_locale` を `en` にすると、題の既定は `Orchestrator handoff (YYYY-MM-DD HH:MM UTC)` になり、組み立てる 2 つの章の中身も英語で書きます。個票も英語の雛形から作ります。ほかの `orchestrator` のコマンドで英語になる範囲は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] を参照してください。
 
 ### 1.9. orchestrator inbox-triage
 
@@ -369,7 +369,7 @@ items:
 - 次の案は、何も書かずに理由をまとめて出して終了コード 1 で拒否します: collect に無い項目、`open` でない項目、依存が止めている項目、todo・issue でない項目、同じ項目の重複、項目が 0 件または上限を超える案、実在しない日付、同じ日付の計画（`open` か `decided`）がすでにある場合。
 - 計画の上限は統括の設定 `coordinator.limits.daily_autopilot`（既定 10）です。project ごとの同時件数では数えず、夜間実行の並列数（`--parallel`）に任せます。
 - `--dry-run` は検査を行い、起票する内容を出力して、何も書きません。
-- 設定の `output_locale` を `en` にすると、題は `Execution plan for <YYYY-MM-DD>`、表の列は `Order`・`ref`・`repository`・`Reason`・`Difficulty` になり、「入力」の文も英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。個票の章の見出しは日本語の雛形のままです。`draft`・`approve`・`grant`・`register update --approval-ref` は、設定によらずどちらの言語の計画も読み、要約値は表の言語では変わりません。
+- 設定の `output_locale` を `en` にすると、題は `Execution plan for <YYYY-MM-DD>`、表の列は `Order`・`ref`・`repository`・`Reason`・`Difficulty` になり、「入力」の文も英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。個票も英語の雛形から作ります。`draft`・`approve`・`grant`・`register update --approval-ref` は、設定によらずどちらの言語の計画も読み、要約値は表の言語では変わりません。
 
 `approve` の振る舞いは次のとおりです。
 

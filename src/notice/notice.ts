@@ -608,7 +608,7 @@ export function noticeBatchItem(
     priority: notice.todo.priority ?? "medium",
     ...(notice.todo.owner ? { owner: notice.todo.owner } : {}),
     input: [t("ticket.input", { version, marker: noticeMarker(notice.id) })],
-    // 個票の雛形は日本語だが、章は register がどちらの言語の名前でも見つける。
+    // 個票の雛形と章の名前はどちらも output_locale の言語。register はもう片方の言語の名前でも見つける。
     sections: {
       [t("ticket.completion")]: `${criteria.join("\n")}\n`,
       [t("ticket.workItems")]: [
