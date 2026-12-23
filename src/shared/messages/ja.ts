@@ -104,7 +104,7 @@ export const ja = {
   "plan.catalog.validatePlan":
     "`specdojo catalog plan validate {projectArg} --domain {unit}` を通す。blocking な `open_questions` を解消する。",
   "plan.catalog.scaffold":
-    "`specdojo catalog scaffold {projectArg} --domain {unit} --plan` で `dct-{unit}.yaml`（物理分割時は全 part）を生成する。`dct-index.yaml` の `size` がない場合は個票の範囲に合わせて `--size <small|medium|large>` を明示する。既存ファイルは差分を確認し、必要な場合だけ `--force` を使う。",
+    "`specdojo catalog scaffold {projectArg} --domain {unit} --plan` で `dct-{unit}.yaml`（物理分割時は全 part）を生成する。`dct-index.yaml` の `size` がない場合は個票の範囲に合わせて `--size <small|medium|large|full>` を明示する。既存ファイルは差分を確認し、必要な場合だけ `--force` を使う。",
   "plan.catalog.validate":
     "`specdojo catalog validate {projectArg}` を通す。先に `dct-index.yaml` の全 domain の索引を整備し、生成した domain を登録する（物理分割も同じ domain の一項目とする）。判定計画とカタログの保存、参照・依存・完了条件の整合を完了基準とする。",
   "plan.catalog.evidence":

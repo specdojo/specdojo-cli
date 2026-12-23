@@ -17,9 +17,7 @@ base_path: /docs/ja/projects/_PROJECT_ID_/060-migration-planning
 groups:
   - name: 移行計画
     deliverables:
-      # dmd-index は移行の対象・成功条件・停止許容時間を mip-index から受けるため、同じ規模に入れる。
       - local_id: mip-index
-        min_size: large
         name: 移行計画
         kind: work
         depends_on:
@@ -48,7 +46,6 @@ groups:
             viewpoint: vp-ops-operability
 
       - local_id: dmd-index
-        min_size: large
         name: データ移行設計
         kind: work
         depends_on:

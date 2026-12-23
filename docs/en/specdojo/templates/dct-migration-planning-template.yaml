@@ -17,9 +17,7 @@ base_path: /docs/ja/projects/_PROJECT_ID_/060-migration-planning
 groups:
   - name: Migration plan
     deliverables:
-      # dmd-index takes the migration targets, success conditions, and allowable downtime from mip-index, so both are in the same size.
       - local_id: mip-index
-        min_size: large
         name: Migration Plan
         kind: work
         depends_on:
@@ -48,7 +46,6 @@ groups:
             viewpoint: vp-ops-operability
 
       - local_id: dmd-index
-        min_size: large
         name: Data Migration Design
         kind: work
         depends_on:
