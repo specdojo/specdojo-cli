@@ -1,0 +1,95 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/ifx-index.schema.yaml
+id: specdojo:ifx-index-sample
+type: api
+title: "Kinuya Candy Shop: External System Interface List of the Sales Management CLI"
+status: ready
+rulebook: specdojo:ifx-index-rulebook
+supersedes: []
+
+# _ASSUMPTION_: For a CLI for learning with a single shop and one shop terminal, this list organizes the product lookup,
+# sales registration, and receipt printing of cash sales. The shopkeeper on duty is the shop representative or the family user representative.
+# It is an operation example separate from the tablet screens in normal use, and does not represent specifications already adopted in a real project.
+# Integration with supplier systems, full-scale accounting, e-commerce, credit sales, cashless payment, and offline synchronization are out of scope.
+# The transaction records and configuration files inside the CLI are not treated as external interfaces, and are delegated to the inputs and outputs in the CLI specification.
+# The assumption that the headquarters API is used is shared with the [[specdojo:clis-sample|Sales Management CLI Specification]].
+# Authoritative sources for the Roles used as the verifiers of each integration, and for the multiple roles that people hold: [[specdojo:pm-roles-sample|Role Definition]] and
+# [[specdojo:pm-members-sample|Member Definition]].
+# When the scope or a method changes, ARC organizes the correspondence between the integration names and the detailed contracts, and passes to DEV and QE
+# the changes to what is implemented and integration-tested. PM connects them to the plan and the management records, and PO decides whether to adopt them for the business.
+
+interfaces:
+  # Pass a product code, and get the product name, sales unit price, and tax category. The product master itself is not updated.
+  # The other party is headquarters, as in the sales registration, but the two are separated because the state after success and the impact of a failure differ.
+  - name: Product master lookup at headquarters
+    source: Sales management CLI on the shop terminal
+    target: Product master API at headquarters
+    direction: bidirectional
+    kind: API
+    format: JSON
+    timing: When the shopkeeper on duty adds a product to the purchase line items, before the line item is saved
+    error_handling: >-
+      If the product is not registered, the shopkeeper on duty corrects the code. On a connection failure, a timeout, or a rejected authentication, the CLI stops without adding a line item.
+      The shopkeeper on duty checks the connection, the developer checks the authentication and permissions, and after recovery the shopkeeper on duty adds the product to the same transaction.
+    spec_ref: TBD
+    # _TODO_: Work on the detailed contract has not started. DEV defines the contract for the connection, authentication and permissions, and responses
+    # in `ifx-api-kinuya-products.yaml`, and compares it with ARC in the contract review.
+    # BA (the developer) checks with the shopkeeper on duty the procedure for comparing products and unit prices, and
+    # QE (the peer reviewer) checks that no line item is added when the product is not registered or communication fails.
+    # DEV gets the contract and the expected results ready before the external integration test of the product lookup starts, and replaces `spec_ref` with the ID of the contract.
+    # Until they are ready, put the acceptance of the path for adding products on hold. The requests to PM to register work are gathered in the comment at the end.
+
+  # Pass the sales result of the same transaction, and receive the acceptance result. Success of the product lookup does not mean success of the checkout.
+  - name: Sales registration with headquarters
+    source: Sales management CLI on the shop terminal
+    target: Sales registration API at headquarters
+    direction: bidirectional
+    kind: API
+    format: JSON
+    timing: When the shopkeeper on duty has checked the purchase line items and the cash received, and requested the finalization of the checkout
+    error_handling: >-
+      On a connection failure, a timeout, or a rejection, the CLI keeps the content sent and the acceptance status, and does not assert that a transaction with an unknown result is not registered.
+      The shop representative and the developer compare the acceptance by headquarters with the local record, and put the transaction on hold if it cannot be confirmed.
+      The shopkeeper on duty does not repeat the checkout or the cancellation. Check the conditions for recovery in the detailed contract.
+    spec_ref: specdojo:ifx-api-sample
+    # Detailed contract: [[specdojo:ifx-api-sample|Headquarters Sales Registration API]]. It is the completed example of the fictional authoritative source
+    # `ifx-api-kinuya-sales.yaml`, which the CLI specification and other documents refer to.
+    # Duplicate elimination by transaction ID, and the handling on the shop terminal for each response code, are delegated to that contract.
+    # _UNDECIDED_: The query of the acceptance status when the result is unknown, and the method of recovery after a save failure, are not decided.
+    # DEV decides the method with the headquarters side on the advice of ARC, and reflects it in that contract.
+    # The checks are divided as follows. BA checks with PO how transactions are put on hold and finalized.
+    # ARC and DEV check the contract for acceptance and recovery, and QE checks the expected results for accepted, not accepted, and unknown.
+    # DEV records the agreement in that contract before the external integration test of the sales registration starts, and replaces this comment with the ID of the record.
+    # Until then, put the acceptance and actual operation of the sales registration path on hold. Pass to PO the risk of double registration and how the shop responds while a transaction is on hold.
+
+  # Pass the saved receipt, and receive the print result. Registering the sale again is not delegated.
+  - name: Printing of the finalized receipt
+    source: Sales management CLI on the shop terminal
+    target: receipt-print CLI and the shop printer
+    direction: bidirectional
+    kind: コマンド # command
+    # The input text and the result JSON and diagnostics are mixed. The detailed contract is the authoritative source for the details of the format and structure.
+    format: その他 # other
+    timing: When printing is requested after the checkout is finalized and the copy is saved. For reprinting, when it is requested manually after the paper is checked
+    error_handling: >-
+      On a print failure or an unknown result, the CLI keeps the checkout, and leaves a warning that the receipt is not printed and the copy.
+      Whether an automatic retry is allowed follows the conditions for identifying a failure before sending, which the detailed contract defines.
+      If the result is unknown, the shopkeeper on duty checks the paper, and reprints only the saved receipt when necessary.
+    spec_ref: specdojo:ifx-cmd-sample
+    # Detailed contract: [[specdojo:ifx-cmd-sample|Receipt Printing Command Integration Specification]].
+    # The assumption that the printer is connected directly by USB and needs no authentication, the OS permissions, the startup constraints, and the failure classification are delegated to that contract.
+    # _TODO_: There is a completed example of the contract, but it has not been checked on an actual device. DEV compares the startup and permissions with ARC, and
+    # BA checks with the shopkeeper on duty the warning, the keeping of the copy, and reprinting after the paper is checked.
+    # QE checks the handling of unknown results and double printing, and that the checkout and the sale are not re-executed.
+    # QE passes the record of these checks to PO before the decision to start the in-shop trial. Until then, PO puts on hold the decision on whether to adopt the print path in actual operation.
+
+# _TODO_: The contact points for confirmation on the external side, for the product lookup and the sales registration at headquarters, have not been identified.
+# Before the contract review of the headquarters API, BA identifies whom to ask about products and sales and who manages the permissions, and
+# makes it possible for DEV to request the confirmation of the connection, the authentication and permissions, and the methods of acceptance and recovery.
+# _TODO_: The remaining work of the 3 integrations is not registered in the schedule for learning or the project register (PJR).
+# Before the external integration test plan is finalized, ARC requests the following 2 points from PM (the developer).
+# The first is to register in the schedule the work of creating and checking the 2 contracts with headquarters, and of checking printing on an actual device.
+# The second is to register in the PJR the delay in starting work because of waiting for confirmation of the contact points, authentication, and permissions at headquarters,
+# and the risk of double registration because the result of a sale is unknown, and to report to PO their impact on the acceptance of adding products and finalizing the checkout.
+# The check of printing on an actual device is tracked as work that must precede the decision to start the in-shop trial.
+# After registration, replace the comments on the remaining work of each integration with references to the actual work and management records;
+# manage owners, due dates, and progress in the schedule, and decisions on adoption and publication in the decision records.

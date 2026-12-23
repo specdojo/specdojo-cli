@@ -1,0 +1,192 @@
+# specdojo-schema: none reason=external-openapi
+# _TODO_: The contact point for inquiries on the headquarters side has not been identified. BA identifies it before the contract review.
+# _UNDECIDED_: Decide with headquarters, before ready, the operation for querying the acceptance status when the result is unknown (whether there is a query API).
+# _ASSUMPTION_: The only currency is Japanese yen (whole yen). The tax category, tax amount, and total are not sent, and headquarters calculates them from the product master. The cash received and the change are kept only in the records of the shop terminal and are not sent. Confirm this with headquarters before ready.
+# _TODO_: DEV checks the structure with an OpenAPI validator and checks the connection from the shop terminal before ready.
+openapi: 3.0.3
+info:
+  title: Headquarters Sales Registration API
+  version: 1.0.0
+  description: >-
+    An API with which the sales management CLI on the shop terminal of Kinuya Candy Shop registers with headquarters the sales of cash sales whose checkout has been finalized.
+    It is the detailed specification of “Sales registration with headquarters” in `specdojo:ifx-index-sample`.
+    Premises of the integration: A single shop with one shop terminal. The currency is Japanese yen (whole yen), and headquarters calculates the tax and the total with the tax categories in the product master (both are provisional, and await confirmation by headquarters).
+    Matters to agree on: The request and response fields, duplicate elimination by transaction ID, and the handling on the shop terminal for each response code.
+    Idempotency: Resending the same `transaction_id` does not register it, and returns the existing `sale_id` with 409.
+    Compatibility: Adding an optional field raises MINOR, and the receiving side ignores unknown response fields.
+    Removing or renaming a field, or making it required, raises MAJOR and the version in the path (/v1).
+    This operation does not return 404 (because it does not specify a target resource). An unregistered product code is returned with 400.
+    Open question: The operation for querying the acceptance status when the result is unknown has not been agreed on with headquarters.
+
+x-spec-meta:
+  id: specdojo:ifx-api-sample
+  type: api
+  status: draft
+  rulebook: specdojo:ifx-api-rulebook
+  based_on:
+    - specdojo:ifx-index-sample
+
+servers:
+  - url: https://api.hq.kinuya.example.com
+    description: Headquarters (domain for illustration)
+
+paths:
+  /v1/sales:
+    post:
+      operationId: createSale
+      summary: Register a sale
+      security:
+        - ApiKeyAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSaleRequest"
+      responses:
+        "201":
+          description: Accepted. The shop terminal saves `sale_id` to the local record and finalizes the checkout.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateSaleResponse"
+        "400":
+          description: Invalid input (including an unregistered product code). The shop terminal corrects the fields that `field` in `details` points to and sends the request again.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Authentication failure. The shop terminal does not send the request again, and DEV (the developer) checks the API key.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Authorization failure. The shop terminal does not send the request again, and DEV (the developer) checks the registration permission of the shop with headquarters.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: A sale with the same transaction ID is already registered. The shop terminal saves `sale_id` in the response as the existing registration, and treats the sale as accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DuplicateSaleResponse"
+        "429":
+          description: Rate limited (not accepted). The shop terminal does not send the request again automatically; after the number of seconds in `Retry-After` has passed, it sends the same transaction ID again when the shopkeeper on duty operates it.
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+                minimum: 1
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "500":
+          description: Internal error. Because it is not known whether the sale was accepted, the shop terminal keeps it as an unknown result and does not send it again automatically. PO (the shop representative) and DEV compare the acceptance by headquarters with the local record, and send it again with the same transaction ID only when it is confirmed that it was not accepted.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+components:
+  schemas:
+    CreateSaleRequest:
+      type: object
+      additionalProperties: false
+      required: [transaction_id, sold_at, lines]
+      properties:
+        transaction_id:
+          type: string
+          pattern: "^TX-[0-9]{8}-[0-9]{4}$"
+          maxLength: 16
+          description: Transaction ID (assigned by the shop terminal; e.g. TX-20261123-0001; used to detect duplicate registration)
+        sold_at:
+          type: string
+          format: date-time
+          description: Time when the checkout was finalized
+        lines:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/SaleLine"
+
+    SaleLine:
+      type: object
+      additionalProperties: false
+      description: >-
+        A line item of the sale. The tax category, tax amount, and total are not sent, and headquarters calculates them from the product master. The cash received and the change are not sent.
+      required: [product_code, quantity, unit_price]
+      properties:
+        product_code:
+          type: string
+          pattern: "^[0-9]{4,13}$"
+          description: Product code (4 to 13 digits; a JAN code or the shop's own code)
+        quantity:
+          type: integer
+          minimum: 1
+        unit_price:
+          type: integer
+          minimum: 0
+          description: Sales unit price (tax-included, in yen)
+
+    CreateSaleResponse:
+      type: object
+      additionalProperties: false
+      required: [sale_id, status]
+      properties:
+        sale_id:
+          type: string
+          description: Sale ID assigned by headquarters
+        status:
+          type: string
+          enum: [ACCEPTED]
+          description: Acceptance status. A rejection is returned as a 4xx response, not with 201.
+
+    DuplicateSaleResponse:
+      type: object
+      additionalProperties: false
+      required: [code, message, sale_id]
+      properties:
+        code:
+          type: string
+          enum: [DUPLICATE_TRANSACTION]
+        message:
+          type: string
+        sale_id:
+          type: string
+          description: Sale ID of the existing registration
+
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: array
+          description: Invalid input fields and the reasons (returned with 400)
+          items:
+            type: object
+            additionalProperties: false
+            required: [field, reason]
+            properties:
+              field:
+                type: string
+                description: Location of the invalid field (e.g. lines[0].product_code)
+              reason:
+                type: string
+                enum: [REQUIRED, INVALID_FORMAT, OUT_OF_RANGE, UNKNOWN_PRODUCT]
+                description: Reason why it is invalid. UNKNOWN_PRODUCT means that the product code is not registered
+
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key

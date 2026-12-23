@@ -31,7 +31,7 @@ Each step has the same structure:
 
 - Developers and operators who are new to SpecDojo and want to try the whole flow once: filing work, running it with AI, scheduling, and routine operation
 
-**What you will learn**
+**What you will learn from this document**
 
 - Installing SpecDojo in a project repository, and setting up the managed repository (`../landing-page`) and Git flow branch rules
 - Filing a feature (todo), a bug investigation (issue), and a choice between approaches (decision) in the register, and running them in isolation with AI

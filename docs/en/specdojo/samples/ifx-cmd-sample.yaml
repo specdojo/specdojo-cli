@@ -1,0 +1,138 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/ifx-cmd.schema.yaml
+id: specdojo:ifx-cmd-sample
+type: api
+status: ready
+title: "Kinuya Candy Shop: Receipt Printing Command Integration Specification Sample"
+rulebook: specdojo:ifx-cmd-rulebook
+version: 1
+based_on:
+  - specdojo:clis-sample
+
+# _ASSUMPTION_: receipt-print is a fictional CLI for learning. In this example, the printer is connected directly by USB and prints synchronously,
+# one run is limited to 30 seconds, and only 1 run at a time is allowed across the whole shop terminal.
+# For the references that are not bundled and the identifiers of the print format, only the reference names are shown, and they are not made into links to real documents.
+
+command:
+  executable: receipt-print
+  purpose: >-
+    When the checkout is completed in the [[specdojo:clis-sample|Sales Management CLI Specification Sample]],
+    print the finalized receipt on the shop printer, and put the caller in a state in which it can judge the print result.
+    This integration does not include re-executing the sales registration or the finalization of the checkout.
+    Even when printing fails, the checkout is not canceled; the sales CLI displays a warning and keeps the copy that has not been printed.
+  reference: >-
+    “File printing” in `receipt-print-reference` v1 is the authoritative source for the startup method.
+    See the same reference for how to pass the input path, the structure of the result JSON and the diagnostics, and the conditions for identifying a failure before sending,
+    and `kinuya-receipt-format-schema` for the print content.
+  version_constraint: ">=1.0.0 <2.0.0"
+  shell: false
+
+streams:
+  stdin:
+    mode: none
+    format: none
+    description: The input is passed as a file. The caller closes stdin and does not request interactive input.
+  stdout:
+    format: json
+    encoding: UTF-8
+    description: >-
+      Returns 1 result JSON for each run. The caller compares the target transaction and checks that printing is complete.
+      Progress is not mixed in. See “Results” in `receipt-print-reference` for the detailed structure of the result.
+      Even with exit 0, printing is not treated as complete if the report is missing, invalid, or does not match the target.
+  stderr:
+    format: text
+    encoding: UTF-8
+    description: >-
+      Progress, warnings, and failure diagnostics. Follow “Diagnostics” in `receipt-print-reference` for the machine judgment of a failure before sending.
+      Do not use variable explanatory text, or the fact that stderr is empty, as grounds for success.
+
+files:
+  inputs:
+    - path: receipts/receipt-YYYYMMDD-NNNN.txt
+      format: text
+      encoding: UTF-8
+      description: >-
+        Text for printing that the caller, the sales CLI ([[specdojo:clis-sample|Sales Management CLI Specification Sample]]), creates when the checkout is finalized.
+        The path is relative to the shop data directory. The variable parts, the date `YYYYMMDD` (the date the checkout was finalized, 8 digits) and the sequence number `NNNN` (the transaction sequence number of the day, 4 digits), are resolved from the information of the finalized transaction.
+        See `kinuya-receipt-format-schema` for the content specification of the print text. The print CLI only reads the file, and does not change or delete it.
+  # The print CLI does not create files. Saving the electronic copy, the not-printed status, and the execution log is the responsibility of the caller.
+  outputs: []
+
+side_effects:
+  - Sends print data to the printer and consumes paper. Even on a failure partway through, part of the page may be printed
+  - Does not change sales, inventory, outstanding credit balances, or the input receipt. No usage quota of an external service is consumed, and no charges are incurred
+
+exit_codes:
+  - code: 0
+    meaning: >-
+      The printer notified that printing is complete, and the CLI ended normally.
+      The caller also checks the target transaction and the completion status in stdout before treating the receipt as printed.
+      The sales CLI judges whether the checkout as a whole is complete.
+    category: success
+    retryable: false
+  - code: 2
+    meaning: >-
+      The input file does not exist, cannot be read, or does not conform to the print format. Nothing was sent to the printer.
+      Re-execute after the developer corrects the input generation and the file permissions.
+    category: input_error
+    retryable: false
+  - code: 5
+    meaning: There is no access permission for the local printer device. The caller does not retry until the developer corrects the permission.
+    category: authorization_error
+    retryable: false
+  - code: 1
+    meaning: >-
+      Exit 1, when the diagnostics confirm that the printer was temporarily busy before sending.
+      When classifying exit 1, the caller evaluates this condition first, and retries automatically only when it matches.
+    category: transient_failure
+    retryable: true
+  - code: 1
+    meaning: >-
+      A general failure that cannot be identified as a busy state before sending. Running out of paper or a disconnection after sending started,
+      missing diagnostics, and undefined non-zero exits are also handled this way.
+      The caller does not assert whether anything was printed, stops automatic retries, and moves on to the shopkeeper on duty checking the paper.
+    category: permanent_failure
+    retryable: false
+
+authentication:
+  method: none
+  injection:
+    mechanism: none
+    names:
+      - none
+  secret_source: >-
+    Because the printer is connected directly by USB, no credentials are needed, and there is no source or injection target of secret values.
+    The developer manages the device permissions of the OS, and an authorization failure is handled as exit 5.
+  log_policy: >-
+    Because no authentication values are passed, there are no secret values to mask.
+    The caller does not copy the receipt text in the input file to the execution record,
+    and keeps only the transaction number, the exit code, the print result in stdout, and the diagnostics in stderr.
+
+execution:
+  working_directory: Shop data directory (shared with the sales CLI; input paths are limited to locations under this directory)
+  timeout_seconds: 30
+  network_required: false
+  max_parallel: 1
+  idempotency:
+    guaranteed: false
+    condition: >-
+      Neither the CLI nor the printer eliminates duplicates when the same transaction is re-executed, so the receipt can be printed twice.
+      When the print result is unknown, the shopkeeper on duty checks the paper and the printer status before reprinting manually.
+      Reprinting uses only the saved receipt, and does not re-execute the checkout or the sending of the sale.
+
+error_handling:
+  retry:
+    on_categories:
+      - transient_failure
+    # Up to 3 attempts including the first run, with waits of 1 second and 2 seconds. After the limit, the caller stops automatic runs and notifies the shopkeeper on duty.
+    max_attempts: 3
+    backoff: exponential
+  timeout_action: >-
+    The caller terminates the child process and its descendants at 30 seconds, and does not adopt incomplete stdout as the result.
+    It does not assume that printing of data already sent was stopped, and notifies that the print result is unknown, without retrying automatically.
+    Follow `execution.idempotency.condition` for the subsequent check and manual reprinting.
+  malformed_output_action: >-
+    Missing JSON, a parse failure, a mismatch with the target, and a contradictory completion status are handled as an unknown print result.
+    Do not retry automatically; keep the diagnostics, and go on to the check and manual reprinting in `execution.idempotency.condition`.
+  authentication_failure_action: >-
+    Authentication is not needed. If a request for authentication appears, stop automatic retries because the execution environment is not as expected,
+    and ask the developer to check the executable and the connection method. Request the same person to handle insufficient OS permissions as an authorization failure.
