@@ -15,16 +15,16 @@ Check each item of the done_criteria, and tick it if it is met. If an item canno
 
 _DONE_CRITERIA_CHECKLIST_
 
-- [ ] No `_CONTEXT_:` that has not been reflected remains in the text of the deliverable and kata to finalize (if any remains, do not approve, and send it back to the draft)
+- [ ] No `_CONTEXT_:` that has not been reflected remains in the text of the deliverable and kata to finalize (if any remains, do not approve, and send it back to draft)
 
 ## 3. Kata check
 
 Check the kata by kind, and tick each item if it is met. Skip a kind that is not in “Targets to finalize”, and delete its line.
 
-- [ ] rulebook: The chapter structure, required items, prohibited content, and judgment criteria are consistent with the completed version of the deliverable
+- [ ] rulebook: The section structure, required items, prohibited content, and assessment criteria are consistent with the completed version of the deliverable
 - [ ] recipe: The questions, viewpoints, and steps for going deeper are valid in light of how the completed version was created
 - [ ] sample: The level of detail, the writing style, and the way tables are written are suitable as a completed example
-- [ ] template: The skeleton of the chapters and the placeholders can be reused as a template
+- [ ] template: The skeleton of the section structure and the placeholders can be reused as a template
 - [ ] Common: Project-specific content is generalized, and the kata can be reused in other projects
 
 ## 4. Targets to finalize

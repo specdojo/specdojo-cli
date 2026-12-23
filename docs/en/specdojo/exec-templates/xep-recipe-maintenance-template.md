@@ -54,7 +54,7 @@ Check `source=grade` / `source=condense` of each record. For grade, read the del
 1. Read the recipe being revised, and understand its current questions, viewpoints, steps for going deeper, and review viewpoints.
 2. Whatever their severity, read the basis for the judgment under the same viewpoint ID as the message of each finding expanded in the plan as the requirement for the correction. From the message and the basis for the judgment, identify the norm that the finding is based on, read the documents needed among the rulebook that can be traced from the frontmatter of the target recipe and the relevant authoring standard, and correct the places concerned so that the problem pointed out is resolved.
 3. After the correction, confirm against the basis for the judgment that the problem of each finding is resolved. For a finding that is unresolved, lacks a basis, or cannot be judged, record the reason and the next action in the `Approach and use of kata` section of the result. Do not edit the grade result sidecar directly in this task, because it is updated by the next grade.
-4. On the basis of several deliverables, review results, and the conventions of the target domain, revisit whether they help in creating good content.
+4. On the basis of several deliverables, review results, and the conventions of the target domain, revisit whether the questions, viewpoints, steps for going deeper, and review viewpoints help in creating good content.
 5. If there is content that is repeatedly missing in the deliverables or a place that is repeatedly pointed out in reviews, add questions and viewpoints that draw it out to the recipe.
 6. Revise existing text that is not consistent with the basis or is outdated, and keep the text that is consistent.
 

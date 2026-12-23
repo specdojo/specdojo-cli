@@ -13,7 +13,7 @@ These steps apply to every review plan. The review judges the outcome of the tas
 - Base the judgment only on specific facts that you obtained by actually reading the grade result, the deliverable, the plan, and the execution records. Do not use the final message of the executor or the claims in the result about its own work as the basis, either as they are or reworded.
 - Check the freshness again immediately before you record the verdict. If the deliverable was changed after the first check and the grade result is now out of date, set the verdict to `changed-during-review` (the deliverable changed during the review).
 
-Choose one of the following six values for the verdict. Each value corresponds one-to-one to an acceptance viewpoint in [[bps-task-completion]].
+Choose one of the following six values for the verdict. Each value corresponds one-to-one to a verification and acceptance viewpoint in [[bps-task-completion]].
 
 | verdict                  | Acceptance viewpoint                      | When to choose it                                                                                                    | What to record                                                                                         |
 | ------------------------ | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |

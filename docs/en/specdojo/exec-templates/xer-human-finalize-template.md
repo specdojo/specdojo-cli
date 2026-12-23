@@ -15,7 +15,7 @@ Check each item of the done_criteria, and tick it if it is met. If an item canno
 
 _DONE_CRITERIA_CHECKLIST_
 
-- [ ] No `_CONTEXT_:` that has not been reflected remains in the text of the targets to finalize (if any remains, do not approve, and send it back to the draft)
+- [ ] No `_CONTEXT_:` that has not been reflected remains in the text of the targets to finalize (if any remains, do not approve, and send it back to draft)
 
 ## 3. Targets to finalize
 

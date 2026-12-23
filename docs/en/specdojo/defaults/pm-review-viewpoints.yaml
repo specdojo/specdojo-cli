@@ -17,7 +17,7 @@ viewpoints:
   - id: vp-po-publication-accountability
     title: Whether it can be published, and accountability
     check: >-
-      Does it consist only of information that may be published, on the premise that a human PO makes the final decision and is accountable for it?
+      Does it consist only of information that may be published, and does it assume that a human PO makes the final decision and is accountable for it?
   - id: vp-pm-plan-feasibility
     title: Readiness for planning
     check: >-

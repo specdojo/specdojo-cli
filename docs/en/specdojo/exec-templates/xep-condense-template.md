@@ -40,7 +40,7 @@ The pipeline executor does not edit the result, and adds `condense_records` insi
 
 1. Correct only the target document, and confirm that the meaning and the required information are kept.
 2. Run the formatting and static checks according to the common conventions.
-3. Report the records of changes and kept text, and the validation results. When you run on your own, fill in the required sections of the result.
+3. Report the records of changes and kept text, and the validation results. In a standalone run, fill in the required sections of the result.
 
 ## 6. When to exit with an error
 

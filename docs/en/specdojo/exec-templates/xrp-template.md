@@ -30,7 +30,7 @@ _GRADE_SUMMARY_
 
 ## 4. Done criteria
 
-Compare the `done_criteria` of the deliverable catalog as the done criteria of this task. This table is not for evaluating the deliverable again for each viewpoint.
+Check the task against the `done_criteria` of the deliverable catalog, as the done criteria of this task. This table is not for evaluating the deliverable again for each viewpoint.
 
 <!-- markdownlint-disable MD055 MD056 -->
 
@@ -46,7 +46,7 @@ _DONE_CRITERIA_ROWS_
 
 - Check the `approach` in the frontmatter of the exec plan, and understand what this task asked for. The grade has already evaluated the consistency with the kata (rulebook / recipe / sample / template), so do not compare it again in the review.
 - When `approach` is `rulebook-maintenance` / `recipe-maintenance` / `sample-maintenance` / `template-maintenance`, the grade subject is the kata itself. Check whether the findings that prompted the revision are resolved in the latest grade result.
-- When `approach` is `retrofit`, check whether the execution records contain the record that maps the deliverable to the implementation (match, divergence, cannot be confirmed, or not checked), and the candidates for what to correct for each divergence.
+- When `approach` is `retrofit`, check whether the execution records contain the record that maps the deliverable to the implementation (match, gap, not confirmable, or not checked), and the candidates for what to correct for each gap.
 - In other cases, check whether the creation or update that the phase description and the done criteria asked for was made.
 - Use only the documents listed in this plan for the check. Specifically, these are the grade result, the target deliverable, the `depends_on` deliverables, the project context, and the execution records. Do not search for or refer to other project documents that the plan does not list.
 

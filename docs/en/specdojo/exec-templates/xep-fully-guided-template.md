@@ -70,7 +70,7 @@ The following references are the read-only implementation evidence expanded from
 
 _IMPLEMENTATION_EVIDENCE_
 
-Use each source for its own purpose: the implementation evidence as the basis for the facts of the current behavior, the rulebook for how to write, and `depends_on` and `Inputs` of the ticket for the intended specification. When they differ, do not adjust to the implementation unconditionally. Reflect only the current behavior whose approval has a basis, and for an unapproved gap, keep the intended specification and record the gap in the result. Do not guess the purpose, business decisions, or future policy from the implementation.
+Use each source for its own purpose: the implementation evidence as the basis for the facts of the current behavior, the rulebook for how to write, and `depends_on` and `Inputs` of the ticket for the intended specification. When they differ, do not adjust to the implementation unconditionally. Reflect only the current behavior that has a basis for its approval, and for an unapproved gap, keep the intended specification and record the gap in the result. Do not guess the purpose, business decisions, or future policy from the implementation.
 
 “not created yet” in `depends_on` means that there is no text to refer to yet. Do not exit with an error only because a dependency is not created yet, and proceed with the material that exists. Do not fill in its content by guessing. Where it is needed, leave a _TODO_ / _ASSUMPTION_ with the missing basis and the next action.
 
@@ -106,11 +106,11 @@ Use each source for its own purpose: the implementation evidence as the basis fo
 
 Leave the documents you referred to, the documents you did not refer to, and the rationale in the result. Record them in the following place.
 
-- How you used each of the rulebook / recipe / sample, the places where you treated the rulebook as authoritative in a contradiction, how you handled missing or thin kata, the basis for adding, correcting, merging, and removing existing text, and the places you left as they are without making them concrete with the reasons: the `Approach and use of kata` section of the result.
+- How you used each of the rulebook / recipe / sample, the places where you treated the rulebook as authoritative in a contradiction, how you handled missing or thin kata, the basis for adding, correcting, merging, and removing existing text, and the places where you held back from making details concrete, with the reasons: the `Approach and use of kata` section of the result.
 
 ## 5. Completion goals
 
-The goals this deliverable must meet (`done_criteria` in the deliverable catalog) are shown in two groups: the goals of the owner role, and fitness as input for the downstream roles. While writing along the kata as described under “Approach”, aim to meet the goals of the owner as the goals of creation. For the items of the downstream roles, go only as far as making the document work, at the minimum, as input from which each role can create the deliverables it is responsible for, and do not elaborate the content of each role in the deliverable (one document, one responsibility). Do not verify the fitness for the downstream roles, and do not run self-reviews or correction loops by viewpoint. Leave the verification from multiple viewpoints to the independent review task that follows.
+The goals this deliverable must meet (`done_criteria` in the deliverable catalog) are shown in two groups: the goals of the owner role, and fitness as input for the downstream roles. While writing along the kata as described under “Approach”, aim to meet the goals of the owner as the goals of creation. For the items of the downstream roles, go only as far as making the document work, at the minimum, as input from which each role can create the deliverables it is responsible for, and do not build the content that belongs to each of those roles into the deliverable (one document, one responsibility). Do not verify the fitness for the downstream roles, and do not run self-reviews or correction loops by viewpoint. Leave the verification from multiple viewpoints to the independent review task that follows.
 
 _DONE_CRITERIA_GOALS_
 
