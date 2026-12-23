@@ -6,7 +6,8 @@ import {
 } from "../../../packages/docs-lint/src/validate-translation-structure.js";
 
 describe("shipped translations", () => {
-  it("have a source document at the same path with the same id", () => {
+  // 英語版の全件を読むため、件数に応じて既定の 15 秒を超えることがある。
+  it("have a source document at the same path with the same id", { timeout: 60_000 }, () => {
     const files = globFilesSync("docs/en/**/*.md", { ignore: ["**/generated/**"] });
     const glossaries = globFilesSync("docs/ja/product/**/gl-*.yaml");
     const reports = validateTranslationStructure(files, [

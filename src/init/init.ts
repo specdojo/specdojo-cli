@@ -1,13 +1,17 @@
 import { rewriteSchemaModeline, schemaModelineRef } from "../shared/schema-modeline.js";
 import { createInterface } from "node:readline/promises";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { LOCAL_CONFIG_RELATIVE_PATH, readLocalUserNickname } from "../shared/local-config.js";
 import { setLocalUserNickname } from "../shared/local-user-config.js";
 import { warnDeprecated } from "../shared/deprecation.js";
 import { dump, load } from "../shared/yaml.js";
-import { runScaffold, type ProjectSize } from "../catalog/scaffold.js";
+import { catalogTemplateFiles, runScaffold, type ProjectSize } from "../catalog/scaffold.js";
+import {
+  specdojoLocalizedDirectoryPaths,
+  type SpecdojoResolutionRoots,
+} from "../shared/template-resolution.js";
 import { runDevcontainerScaffold, type DevcontainerPreset } from "../devcontainer/scaffold.js";
 import { runProviderScaffold } from "../shared/provider-scaffold.js";
 import { runGithubActionsScaffold } from "../shared/github-actions-scaffold.js";
@@ -762,15 +766,19 @@ export function catalogDomainName(doc: { domain: string; title?: string }): stri
   return artifactNameFromCatalogTitle(doc.title) ?? (doc.title || doc.domain);
 }
 
+const CATALOG_TEMPLATE_DIR = "docs/ja/specdojo/templates";
+
 function catalogTemplateEntries(
-  packageRoot: string,
+  resourceRoots: SpecdojoResolutionRoots,
 ): Array<{ file: string; domain: string; name: string }> {
-  const templateDir = join(packageRoot, "docs/ja/specdojo/templates");
-  return readdirSync(templateDir)
-    .filter((file) => /^dct-.+-template\.yaml$/.test(file))
+  const files = catalogTemplateFiles(
+    specdojoLocalizedDirectoryPaths(CATALOG_TEMPLATE_DIR, resourceRoots),
+  );
+  return [...files.keys()]
+    .filter((file) => file.endsWith("-template.yaml"))
     .sort()
     .map((file) => {
-      const doc = load(readFileSync(join(templateDir, file), "utf8")) as {
+      const doc = load(readFileSync(files.get(file) as string, "utf8")) as {
         domain: string;
         title?: string;
       };
@@ -794,7 +802,14 @@ function scaffoldCatalog(
   const project = config.projects[answers.projectId];
   const catalogRel = join(project.base_path as string, project.catalog_path as string);
   const catalogPath = join(repoRoot, catalogRel);
-  const templates = catalogTemplateEntries(packageRoot);
+  // 同梱の雛形だけを、init で選んだ型の言語（無ければ ja）で使う。
+  const resourceRoots: SpecdojoResolutionRoots = {
+    repositoryRoot: packageRoot,
+    packageRoot,
+    workingKataRepo: null,
+    kataLocale: answers.kataLocale,
+  };
+  const templates = catalogTemplateEntries(resourceRoots);
   const domains = [...new Map(templates.map((entry) => [entry.domain, entry])).values()];
   writeNewFile(
     repoRoot,
@@ -836,10 +851,11 @@ function scaffoldCatalog(
   }
   const outcome = runScaffold({
     catalogPath,
-    templatesPath: join(packageRoot, "docs/ja/specdojo/templates"),
+    templatesPath: join(packageRoot, CATALOG_TEMPLATE_DIR),
     size: answers.catalog,
     projectId: answers.projectId,
     force: false,
+    resourceRoots,
   });
   for (const path of outcome.written)
     process.stdout.write(`Created: ${relative(repoRoot, path)}\n`);

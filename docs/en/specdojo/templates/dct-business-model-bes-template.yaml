@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: business model deliverables catalog (business event spec)
+# Placeholder _PROJECT_ID_ is not used for product-level templates.
+# base_path is fixed to the product document directory.
+#
+# This file is one physical part of the business-model domain. It shares domain
+# `business-model` with the other dct-business-model-<part>-template.yaml files;
+# catalog build merges same-domain parts and combines same-name groups (in sorted
+# file order) into one dct-business-model.md.
+#
+# bes-index is the overall structure (a single document) without _TERM_, and belongs to the same business event
+# family as the individual events bes-_TERM_, so both are combined in this one file.
+#
+# For the repetition policy of _TERM_ in local_id (duplicating for multiple business areas / dividing a single area into
+# multiple items), “Repetition policy for business area templates (when to use _TERM_)” in dct-rulebook.md is authoritative.
+id: specdojo:dct-business-model-bes-template
+type: template
+status: draft
+title: Deliverable Catalog (Business Model / Business Event Specification)
+rulebook: specdojo:dct-rulebook
+domain: business-model
+base_path: /docs/ja/product/010-business-specs/030-business-model
+
+groups:
+  # ── Business events ─────────────────────────────────────────────────────────
+  - name: Business events
+    deliverables:
+      - local_id: bes-index
+        name: Business Event Specification (Overall Structure)
+        kind: work
+        depends_on: []
+        overview: Defines as a list the main events that occur in the business
+        path: bes-index.md
+        rulebook: specdojo:bes-index-rulebook
+        done_criteria:
+          - text: The main business events are listed comprehensively from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The scope of the event list can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The list can be referred to as input to event-driven design and messaging design
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: Coverage for event-based test design can be checked
+            roles: [QE]
+            viewpoint: vp-qe-omissions-consistency
+
+      - local_id: bes-_TERM_
+        min_size: medium
+        name: Business Event Specification (Individual)
+        kind: work
+        depends_on:
+          - bes-index
+        overview: Defines individually and in detail the main events that occur in the business
+        path: bes-_TERM_.md
+        rulebook: specdojo:bes-rulebook
+        note: "_TERM_ is the short name of the target event (kebab-case)"
+        done_criteria:
+          - text: The content, conditions for occurrence, and timing of the event are described accurately from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The business validity of the event specification can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The specification can be referred to as the foundation of event processing implementation and message design
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: Use for event test design can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The specification can be used as a reference for implementing event handlers and publishers
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness

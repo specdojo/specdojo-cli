@@ -8,7 +8,10 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { dump, load } from "../shared/yaml.js";
-import { resolveSpecdojoPath, specdojoDirectoryPaths } from "../docs/template-resolution.js";
+import {
+  resolveSpecdojoPath,
+  specdojoLocalizedDirectoryPaths,
+} from "../docs/template-resolution.js";
 import Ajv2020Module from "ajv/dist/2020.js";
 import type { ValidateFunction } from "ajv";
 import { collectResolvedDeliverables, loadCatalogDocs } from "./build.js";
@@ -193,7 +196,7 @@ export function loadTemplatesForDomain(
   domain: string,
   repoRoot: string,
 ): LoadedTemplateForDomain[] {
-  const resolvedDirectories = specdojoDirectoryPaths("docs/ja/specdojo/templates", {
+  const resolvedDirectories = specdojoLocalizedDirectoryPaths("docs/ja/specdojo/templates", {
     repositoryRoot: repoRoot,
   });
   const directories = resolvedDirectories.includes(resolve(templatesPath))

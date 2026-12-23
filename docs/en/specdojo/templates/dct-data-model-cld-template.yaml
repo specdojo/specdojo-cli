@@ -1,0 +1,31 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Deprecated: the abbreviation for the code table has moved from cld to cdt.
+# See specdojo:dct-data-model-cdt-template for the replacement.
+id: specdojo:dct-data-model-cld-template
+type: template
+status: deprecated
+title: Deliverable Catalog (Data Model / Classification Definition) (Deprecated)
+rulebook: specdojo:dct-rulebook
+domain: data-model
+base_path: /docs/ja/product/010-business-specs/020-data-model
+
+groups:
+  - name: Business data dictionary
+    deliverables:
+      - local_id: cld-_TERM_
+        min_size: medium
+        name: Classification Definition (Deprecated)
+        kind: work
+        depends_on: []
+        overview: Deprecated. See cdt-_TERM_ in specdojo:dct-data-model-cdt-template
+        path: cld-_TERM_.md
+        rulebook: specdojo:cld-rulebook
+        note: Deprecated. Use specdojo:dct-data-model-cdt-template
+        done_criteria:
+          - text: Classification names and descriptions are defined accurately from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The definition can be referred to as the foundation of implementing the classifications (master data and code values)
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness

@@ -53,7 +53,10 @@ function japaneseLines(text: string): string[] {
 }
 
 /** 画面の表示と、init が文を書く文書。 */
-async function init(completeBootstrap: boolean): Promise<Record<string, string>> {
+async function init(
+  completeBootstrap: boolean,
+  kataLocale?: string,
+): Promise<Record<string, string>> {
   const shown: string[] = [];
   const capture = (chunk: string | Uint8Array): boolean => {
     shown.push(String(chunk));
@@ -70,6 +73,7 @@ async function init(completeBootstrap: boolean): Promise<Record<string, string>>
       displayName: "Alice",
       provider: "none",
       catalog: "small",
+      kataLocale,
     },
     { completeBootstrap },
   );
@@ -113,7 +117,7 @@ describe("init language", () => {
     expect(register).not.toBe("");
     expect(japaneseLines(register)).toEqual([]);
     expect(members).toContain("title: Example Human Member Roster");
-    // 領域の表示名は、日本語版だけがある dct-*-template.yaml の題名（データ）から取る。
+    // 領域の表示名は、kata_locale（ここでは既定の ja）の dct-*-template.yaml の題名（データ）から取る。
     const { groups } = load(catalog) as {
       groups: { domains: { name: string }[] }[];
     };
@@ -124,6 +128,20 @@ describe("init language", () => {
     expect(japaneseLines(fixedText)).toEqual([]);
     expect(catalog).toContain("title: Example Deliverables Catalog");
     expect(catalog).toContain("overview: Manages the deliverables for ");
+  });
+
+  it("leaves no Japanese in the catalogs when the kata language is also English", async () => {
+    writeConfig("en");
+
+    const { catalog } = await init(false, "en");
+
+    expect(japaneseLines(catalog)).toEqual([]);
+    const directory = join(repo, BASE, "010-deliverables-catalog");
+    const files = readdirSync(directory).filter((file) => file.endsWith(".yaml"));
+    expect(files.length).toBeGreaterThan(1);
+    for (const file of files) {
+      expect(japaneseLines(readFileSync(join(directory, file), "utf8")), file).toEqual([]);
+    }
   });
 
   it("falls back to Japanese when the existing output_locale is invalid", async () => {
