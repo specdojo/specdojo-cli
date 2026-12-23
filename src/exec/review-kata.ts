@@ -125,6 +125,7 @@ export function kataReviewSummary(
         subjectPath: subject.path === "_MISSING_" ? "" : subject.path,
         projectId,
         rootDir: specdojoRootDir(),
+        locale,
       });
       return [
         "",
