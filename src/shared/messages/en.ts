@@ -23,6 +23,66 @@ export const en = {
   "gitignore.header": "Dependencies and specdojo outputs (added by specdojo config init)",
   "viewpoints.title": "Review Viewpoints",
 
+  // init と config scaffold の画面。
+  "scaffold.created": "Created: {path}",
+  "scaffold.written": "Written: {path}",
+  "scaffold.updated": "Updated: {path}",
+  "scaffold.recorded": "Recorded: {path}",
+  "scaffold.skipped": "Skipped (already exists): {path}",
+  "scaffold.wouldWrite": "[dry-run] would write: {path}",
+  "scaffold.wouldUpdate": "[dry-run] would update: {path}",
+  "scaffold.wouldSkip": "[dry-run] skipped: {path} already exists",
+  "scaffold.scriptExists": "Skipped (script already exists): {name} in package.json",
+  "scaffold.dependencyExists": "Skipped (dependency already exists): {name} in package.json",
+  "scaffold.packageMissing": "Skipped (package.json not found)",
+  "scaffold.scriptAdded": "Added script: {name} to package.json",
+  "scaffold.scriptPlanned": '[dry-run] would add script: "{name}": "{command}" to package.json',
+  "scaffold.packageFailed": "Failed to update package.json ({path}): {error}",
+  "provider.nextSteps":
+    "Next steps:\n  1. Commit the scaffolded files (worktree runs read committed content).\n  2. Define providers.{provider}.command_template in .specdojo/exec-defaults.yaml (see templates/{provider}/README.md).\n  3. Define agent members in .specdojo/agent-members.yaml (merge any agent-members-snippet.yaml members).",
+  "gitignore.complete": ".gitignore already excludes node_modules/ and specdojo outputs: {path}",
+  "gitignore.untrack":
+    "If node_modules/ or specdojo outputs are already tracked by git, untrack them once and commit:",
+  "gitattributes.complete": ".gitattributes already sets the line endings: {path}",
+  "gitattributes.patternSet": "Skipped (pattern already set): {line}",
+  "gitattributes.renormalize":
+    "If files were checked out with CRLF, renormalize them once and commit:",
+  "ignoreFile.created": "Created: {path}",
+  "ignoreFile.wouldCreate": "Would create (dry-run): {path}",
+  "ignoreFile.updated": "Updated: {path}",
+  "ignoreFile.wouldUpdate": "Updated (dry-run): {path}",
+  "ignoreFile.added": "Added: {line}",
+  "ignoreFile.wouldAdd": "Would add: {line}",
+  "ignoreFile.present": "Skipped (already present): {line}",
+  "markdownlint.kept": "Kept existing markdownlint settings.",
+  "markdownlint.plannedBase": "Planned markdownlint base (.markdownlintrc):",
+  "markdownlint.plannedCli2": "Planned markdownlint-cli2 configuration (.markdownlint-cli2.yaml):",
+  "markdownlint.slidevOrder":
+    "Place the Slidev override FIRST in markdownlint-cli2 overrides (first match wins).",
+  "markdownlint.migrate":
+    "Kept existing markdownlint config: {files}.\nMigrate its rules to .markdownlintrc (JSON starting with a brace, without a leading comment), then remove the old .markdownlint.* config, including any in parent directories. Merge the CLI2 configuration above manually; see {url}.",
+  "markdownlint.mergeManually":
+    "Kept existing markdownlint settings. Merge any missing {file} entries above manually.",
+  "slidev.plannedPackage": "Planned package.json additions (Slidev):",
+  "slidev.packageMissing":
+    "Skipped package.json update (not found). Create it and add the entries above.",
+  "slidev.plannedPrettier": "Planned Slidev Prettier overrides:",
+  "slidev.prettierKept":
+    "Kept existing {file}. Merge the overrides above manually for your Slidev kata paths.",
+  "slidev.plannedIgnore": "Planned Slidev .markdownlintignore entries:",
+  "slidev.ignoreKept":
+    "Kept existing .markdownlintignore. Add any missing patterns above manually.",
+  "slidev.prettierOrder": "Place the Slidev override LAST in Prettier overrides (last match wins).",
+  "slidev.nextSteps":
+    'Next steps (Slidev):\n  1. Review the additions and any manual merges above, then run npm install.\n  2. Install the theme used by the kata and supply its project-specific components/assets.\n  3. Run ./node_modules/.bin/slidev build <kata-sample.md> --out "$PWD/tmp/slidev-dist".\n  See {url} for the verification workflow.',
+  "lefthook.packageMissing":
+    "Skipped package.json update (package.json not found). Add these entries after creating it:",
+  "lefthook.plannedPackage": "Planned package.json additions:",
+  "lefthook.nextSteps":
+    "Next steps:\n  1. Run npm install and review the package.json additions shown above.\n  2. Run node tools/install-lefthook.mjs if an existing prepare script was kept.\n  3. Stage and commit lefthook.yml, markdownlint settings, tools/, and package.json.",
+  "githubActions.nextSteps":
+    "Next steps:\n  1. Commit {workflow}, tools/specdojo-evidence-scan.mjs and package-lock.json (npm ci needs it).\n  2. Keep specdojo in package.json devDependencies so npx --no-install finds it in CI.",
+
   // plan に差し込む文。見出しは ../document-headings.ts から引く。
   "plan.none": "None",
   "plan.outsideCatalog": "A document outside the catalog (no `done_criteria`)",

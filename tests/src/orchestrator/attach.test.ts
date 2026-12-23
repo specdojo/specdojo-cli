@@ -1693,6 +1693,42 @@ describe("runOrchestratorAttach with the watch in another process", () => {
     }
     expect(() => createRegisterChangesWatch("prj-0009")).toThrow("prj-0009");
   }, 60_000);
+
+  it("starts without notifications while the config has no project", async () => {
+    vi.stubEnv("SPECDOJO_PROJECT", undefined);
+    mkdirSync(join(dir, ".git"));
+    mkdirSync(join(dir, ".specdojo"));
+    writeFileSync(
+      join(dir, ".specdojo/specdojo.config.json"),
+      JSON.stringify({ version: 1, projects: {} }),
+    );
+    process.chdir(dir);
+    const pty = new FakePty();
+    const ptySpawn = vi.fn((..._args: Parameters<AttachPtySpawn>) => pty);
+    const { terminal, stderr } = fakeTerminal();
+    const createFetcher = vi.fn();
+    const exit = runOrchestratorAttach(testLaunch, {
+      provider: "claude",
+      notify: true,
+      intervalMs: 30_000,
+      coalesceMs: 60_000,
+      createMonitor: () => createRegisterChangesWatch(undefined),
+      fetchIntervalMs: 60_000,
+      createFetcher,
+      loadPty: () => Promise.resolve(ptySpawn),
+      terminal,
+      signalProcess: new EventEmitter(),
+    });
+    await vi.waitFor(() => expect(ptySpawn).toHaveBeenCalledOnce());
+
+    expect(stderr.write).toHaveBeenCalledWith(
+      expect.stringMatching(/register watch is disabled: no project .*restart attach/u),
+    );
+    expect(createFetcher).not.toHaveBeenCalled();
+    pty.exit(0);
+    await expect(exit).resolves.toBe(0);
+    vi.unstubAllEnvs();
+  });
 });
 
 describe("runOrchestratorAttach fallback", () => {

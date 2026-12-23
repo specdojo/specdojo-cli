@@ -20,4 +20,13 @@ export const en = {
   "sshConfig.addForward":
     "Add LocalForward lines to match the published ports (appPort / forwardPorts) in devcontainer.json.",
   "sshConfig.forwardExample": "Example: LocalForward 5173 127.0.0.1:5173",
+
+  "warning.configUnreadable":
+    "Warning: could not read worktree_base from {path} ({reason}); using {fallback}.",
+  "warning.worktreeOutside":
+    "Warning: worktree_base {base} is not under the workspace parent mounted at {root}; the exec worktrees are not put on a named volume.",
+  "warning.unknownEditor": 'Warning: unknown editor "{name}"',
+  "warning.unknownProvider": 'Warning: unknown provider "{name}"',
+  nextSteps:
+    "Next steps:\n  1. Commit the scaffolded files.\n  2. Open this directory in a Dev Container (VS Code or compatible editor).\n  3. Remote host: copy .devcontainer/remote-host/specdojo-tmux.sh.sample to the host (e.g. ~/bin/) and merge ssh-config.sample into ~/.ssh/config on your client.",
 } as const satisfies TranslatedMessages<typeof ja>;

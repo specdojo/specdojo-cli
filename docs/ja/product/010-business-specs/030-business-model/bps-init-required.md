@@ -24,7 +24,7 @@ PO が新しいプロジェクトを立ち上げたことを受け、導入条�
 
 ### 対話の入口と一括設定
 
-対話の `init` は provider と人のニックネームだけを確定し、project の無い共有設定、手元の `user.nickname`、provider の本文・skill を配置する。名簿が無いため、この初期保存時は照合しない。起動案内からオーケストレーターへ渡し、`orchestrator brief` の段階 0 で project の ID と名前を確定する。`config init --project <id> --name <name>` は、保存済みのニックネームで人の名簿を作り、登録簿と project の設定を初期化する。以降の必須プロセスはこの設定までを含む。
+対話の `init` は言語・provider・人のニックネームだけを確定し、project の無い共有設定、手元の `user.nickname`、provider の本文・skill を配置する。名簿が無いため、この初期保存時は照合しない。起動案内からオーケストレーターへ渡し、`orchestrator brief` の段階 0 で project の ID と名前を確定する。`config init --project <id> --name <name>` は、保存済みのニックネームで人の名簿を作り、登録簿と project の設定を初期化する。以降の必須プロセスはこの設定までを含む。
 
 以下の初期化の一括実行は `init --yes` または `init --project <id>` の経路に適用する。開発環境や agent 委譲などは、対話の入口では質問せず、起動後の会話で必要に応じて追加する。一括設定のオプションと既存ファイルの保護は維持する。
 

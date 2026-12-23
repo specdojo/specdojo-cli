@@ -1,10 +1,10 @@
-# GitHub Copilot CLI agent 定義のスニペット。
-# members の要素をリポジトリ共通の .specdojo/agent-members.yaml へコピーして使う。
-# project ごとの pm-members.yaml は人間専用なので、agent は記載しない。
-# 起動コマンドは member には書かず、.specdojo/exec-defaults.yaml の
-# providers.copilot.command_template で定義する（exec-defaults-snippet.yaml を参照）。
-# 設計の背景は exec-config-guide.md の
-# 「agent 権限とプロンプトインジェクション対策」を参照。
+# Snippet of the GitHub Copilot CLI agent definitions.
+# Copy the entries of members into .specdojo/agent-members.yaml, which the repository shares.
+# The pm-members.yaml of each project is for humans only, so do not add agents there.
+# Do not write the start command in a member. Define it in providers.copilot.command_template of
+# .specdojo/exec-defaults.yaml (see exec-defaults-snippet.yaml).
+# For the background, see the section on agent permissions and prompt injection in the exec
+# configuration guide: https://docs.specdojo.org/en/specdojo/guides/exec-config-guide.html
 
 version: 1
 members:
@@ -25,7 +25,7 @@ members:
       - implementation
     capabilities: []
     scheduler_strategy: critical-first
-    note: GitHub Copilot CLI を使用する標準エージェント。ツールは許可リスト方式で、shell は読み取り系・検証系のみ、git の変更系は deny する。パスはデフォルト制限で worktree 配下に限定される。URL アクセスは許可しないため web_search capability を持たない。最終判断は行わない。
+    note: Standard agent that uses GitHub Copilot CLI. Tools follow an allow list, shell is limited to reading and validation, and git changes are denied. The default path limit keeps it inside the worktree. URL access is not allowed, so it has no web_search capability. It does not make final decisions.
   - nickname: copilot-review-agent
     disabled: true
     priority: 4
@@ -43,4 +43,4 @@ members:
       - quality-assurance
     capabilities: []
     scheduler_strategy: fifo
-    note: GitHub Copilot CLI を使用するレビューエージェント。write はパス単位に絞れないため result 記入用に許可し、成果物変更の境界は specdojo CLI の commit 許可リスト（review は result のみ）で作る。URL アクセスは許可しないため web_search capability を持たない。最終判断は行わない。
+    note: Review agent that uses GitHub Copilot CLI. Write cannot be limited by path, so it is allowed for filling in the result, and the commit allow list of the specdojo CLI (only the result for review) protects the deliverables. URL access is not allowed, so it has no web_search capability. It does not make final decisions.

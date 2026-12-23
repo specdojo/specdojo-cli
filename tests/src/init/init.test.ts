@@ -1,7 +1,7 @@
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { load } from "js-yaml";
 import { Command } from "commander";
 import { registerInitCommand } from "../../../src/commands/init.js";
@@ -17,10 +17,16 @@ import {
 
 const originalCwd = process.cwd();
 
+// 最初の質問の既定は端末の言語で決まるため、流す環境によらず英語にする。
+beforeEach(() => {
+  vi.stubEnv("LC_ALL", "en_US.UTF-8");
+});
+
 afterEach(() => {
   process.chdir(originalCwd);
   process.exitCode = undefined;
   vi.restoreAllMocks();
+  vi.unstubAllEnvs();
 });
 
 function createRepo(prefix: string): string {
@@ -104,8 +110,12 @@ describe("specdojo init environment patterns", () => {
 });
 
 describe("specdojo init", () => {
-  it("asks only provider and nickname in that order", async () => {
-    const question = vi.fn().mockResolvedValueOnce("claude,codex").mockResolvedValueOnce("alice");
+  it("asks only language, provider and nickname in that order", async () => {
+    const question = vi
+      .fn()
+      .mockResolvedValueOnce("en")
+      .mockResolvedValueOnce("claude,codex")
+      .mockResolvedValueOnce("alice");
     const close = vi.fn();
     vi.spyOn(process.stdout, "write").mockImplementation(() => true);
     await expect(collectInitAnswers({}, { question, close })).resolves.toMatchObject({
@@ -113,15 +123,17 @@ describe("specdojo init", () => {
       providers: ["claude", "codex"],
       nickname: "alice",
     });
-    expect(question).toHaveBeenCalledTimes(2);
-    expect(question.mock.calls[0][0]).toMatch(/^Orchestrator providers/);
-    expect(question.mock.calls[1][0]).toMatch(/^Your nickname/);
+    expect(question).toHaveBeenCalledTimes(3);
+    expect(question.mock.calls[0][0]).toMatch(/^Language/);
+    expect(question.mock.calls[1][0]).toMatch(/^Orchestrator providers/);
+    expect(question.mock.calls[2][0]).toMatch(/^Your nickname/);
     expect(close).toHaveBeenCalledOnce();
   });
 
   it("retries invalid providers and nicknames without asking other questions", async () => {
     const question = vi
       .fn()
+      .mockResolvedValueOnce("en")
       .mockResolvedValueOnce("unknown")
       .mockResolvedValueOnce("none")
       .mockResolvedValueOnce("codex")
@@ -133,6 +145,7 @@ describe("specdojo init", () => {
       nickname: "alice",
     });
     expect(question.mock.calls.map(([prompt]) => String(prompt).split(" ")[0])).toEqual([
+      "Language",
       "Orchestrator",
       "Orchestrator",
       "Orchestrator",
@@ -240,9 +253,9 @@ describe("specdojo init", () => {
 
   it("collects the interactive choices in the documented order without prompting for catalog", async () => {
     const answers = [
+      "en",
       "prj-1234",
       "Example Project",
-      "",
       "yes",
       "alice",
       "Alice",
@@ -267,7 +280,8 @@ describe("specdojo init", () => {
     await expect(collectInitAnswers({ project: "prj-0001" }, prompter)).resolves.toEqual({
       projectId: "prj-1234",
       projectName: "Example Project",
-      kataLocale: "ja",
+      kataLocale: "en",
+      outputLocale: "en",
       register: true,
       nickname: "alice",
       displayName: "Alice",
@@ -286,9 +300,9 @@ describe("specdojo init", () => {
 
   it("preserves --catalog option in interactive mode without prompting", async () => {
     const answers = [
+      "en",
       "prj-1234",
       "Example Project",
-      "",
       "yes",
       "alice",
       "Alice",
@@ -315,7 +329,8 @@ describe("specdojo init", () => {
     ).resolves.toEqual({
       projectId: "prj-1234",
       projectName: "Example Project",
-      kataLocale: "ja",
+      kataLocale: "en",
+      outputLocale: "en",
       register: true,
       nickname: "alice",
       displayName: "Alice",
@@ -405,11 +420,11 @@ describe("specdojo init", () => {
 
   it("retries only an invalid interactive question and keeps earlier answers", async () => {
     const answers = [
+      "fr",
+      "en",
       "project-1234",
       "prj-1234",
       "Example Project",
-      "fr",
-      "en",
       "maybe",
       "yes",
       "Alice!",
@@ -459,11 +474,9 @@ describe("specdojo init", () => {
     });
     expect(prompts.filter((prompt) => prompt.startsWith("Project ID"))).toHaveLength(2);
     expect(prompts.filter((prompt) => prompt.startsWith("Project name"))).toHaveLength(1);
-    expect(
-      prompts.filter((prompt) => prompt === "Language of the kata and CLI text (ja / en) [ja]: "),
-    ).toHaveLength(2);
+    expect(prompts.slice(0, 2)).toEqual(["Language (ja / en) [en]: ", "Language (ja / en) [en]: "]);
     expect(prompts.filter((prompt) => /language/i.test(prompt))).toHaveLength(2);
-    expect(errors.join("")).toContain("kata_locale must be one of ja | en");
+    expect(errors.join("")).toContain("Answer ja or en: fr");
     expect(prompts.filter((prompt) => prompt.startsWith("Orchestrator providers"))).toHaveLength(3);
     expect(prompts.filter((prompt) => prompt.startsWith("Delegate work"))).toHaveLength(1);
     expect(prompts.filter((prompt) => prompt.startsWith("Create a Dev Container"))).toHaveLength(2);
@@ -630,7 +643,7 @@ describe("specdojo init", () => {
         },
       });
       expect(output.join("")).toContain(
-        "Omitted pipeline.parent_validations: no supported npm scripts were found in package.json.",
+        "pipeline.parent_validations を省きました: package.json に使える npm script がありません。",
       );
       expect(resolveMemberCommand(defaults, executor!)).toContain(
         '--model gpt-6-luna -c model_reasoning_effort="medium"',
@@ -681,7 +694,7 @@ describe("specdojo init", () => {
     });
     try {
       process.chdir(repo);
-      await runInit({ yes: true, provider: "codex", exec: true });
+      await runInit({ yes: true, outputLocale: "en", provider: "codex", exec: true });
 
       const defaults = loadExecDefaultsConfig(join(repo, ".specdojo/exec-defaults.yaml"));
       expect(defaults.pipeline?.parent_validations).toEqual(["lint-ts", "test-unit"]);
@@ -698,7 +711,8 @@ describe("specdojo init", () => {
   it("does not write in dry-run mode and reports existing files as skipped", async () => {
     const repo = createRepo("specdojo-init-dry-");
     mkdirSync(join(repo, ".specdojo"));
-    writeFileSync(join(repo, ".specdojo/specdojo.config.json"), '{"keep":true}\n', "utf8");
+    const config = '{"version":1,"output_locale":"en","projects":{"app":{}}}\n';
+    writeFileSync(join(repo, ".specdojo/specdojo.config.json"), config, "utf8");
     const output: string[] = [];
     vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
       output.push(String(chunk));
@@ -709,9 +723,7 @@ describe("specdojo init", () => {
       const packageBefore = readFileSync(join(repo, "package.json"), "utf8");
       await runInit({ yes: true, provider: "codex", exec: true, slidev: true, dryRun: true });
 
-      expect(readFileSync(join(repo, ".specdojo/specdojo.config.json"), "utf8")).toBe(
-        '{"keep":true}\n',
-      );
+      expect(readFileSync(join(repo, ".specdojo/specdojo.config.json"), "utf8")).toBe(config);
       expect(existsSync(join(repo, ".specdojo/agent-members.yaml"))).toBe(false);
       expect(existsSync(join(repo, ".gitignore"))).toBe(false);
       expect(existsSync(join(repo, ".prettierrc"))).toBe(false);
@@ -886,7 +898,7 @@ describe("specdojo init", () => {
     });
     try {
       process.chdir(repo);
-      await runInit({ yes: true, provider: "claude", dryRun: true });
+      await runInit({ yes: true, outputLocale: "en", provider: "claude", dryRun: true });
 
       expect(output.join("")).toContain("Run npm run orch:opus");
       expect(output.join("")).not.toContain("Run npm run orch:sonnet");
@@ -908,7 +920,7 @@ describe("specdojo init", () => {
     });
     try {
       process.chdir(repo);
-      await runInit({ yes: true, provider, dryRun: true });
+      await runInit({ yes: true, outputLocale: "en", provider, dryRun: true });
 
       expect(output.join("")).toContain(`Run npm run ${expected}`);
       expect(output.join("")).not.toContain(`Run npm run ${legacy}`);
@@ -1002,6 +1014,7 @@ describe("specdojo init", () => {
         yes: true,
         project: "prj-1234",
         name: "Example Project",
+        outputLocale: "en",
         provider: "codex",
         catalog: "small",
       });
@@ -1039,6 +1052,7 @@ describe("specdojo init", () => {
         yes: true,
         project: "prj-1234",
         name: "Example Project",
+        outputLocale: "en",
         provider: "codex",
       });
 

@@ -27,6 +27,7 @@ import { ensureMarkdownlintConfig } from "../shared/markdownlint-config.js";
 import { runSlidevScaffold, SLIDEV_KATA_PATTERNS } from "../shared/slidev-scaffold.js";
 import { generateDerivedViewFiles, type RegisterPaths } from "../register/register.js";
 import {
+  configRosterNicknames,
   defaultWorktreeBase,
   getOutputLocale,
   readConfigUnvalidated,
@@ -50,7 +51,6 @@ import { specdojoPackageRootDir } from "../shared/package-paths.js";
 import {
   DEFAULT_KATA_LOCALE,
   isKataLocale,
-  KATA_LOCALES,
   parseKataLocaleOption,
   type KataLocale,
 } from "../shared/kata-locale.js";
@@ -62,12 +62,24 @@ import {
 import { artifactNameFromCatalogTitle } from "../schedule/strategy-generate-scope.js";
 import { initTranslator, type InitTranslator } from "./messages/index.js";
 import { runDevcontainerHostScript } from "../devcontainer/host-script.js";
+import { resolveRegisterDateTimeZone } from "../register/date.js";
+import { docsSiteUrl } from "../shared/docs-site.js";
+import { sharedTranslator } from "../shared/messages/index.js";
+import {
+  getProjectCatalogPath,
+  getProjectExecutionPath,
+  getProjectMembersPath,
+  getProjectRegisterPath,
+} from "../shared/specdojo-project-paths.js";
 import {
   detectHostOs,
+  detectTerminalLanguage,
   environmentNextSteps,
   presetIncludesTmux,
   writeLocalTmuxScript,
 } from "./environment.js";
+
+const CONFIG_RELATIVE_PATH = ".specdojo/specdojo.config.json";
 
 export const PROVIDERS = ["claude", "codex", "opencode", "copilot", "antigravity"] as const;
 type InitProvider = (typeof PROVIDERS)[number];
@@ -151,15 +163,21 @@ const YES_ANSWERS: readonly string[] = ["y", "yes", "true", "1", "はい"];
 // i18n-exempt: 利用者の答えとして受ける語。設定の言語によらず両方の言語を受け、出力しない。
 const NO_ANSWERS: readonly string[] = ["n", "no", "false", "0", "いいえ"];
 
-function parseBoolean(answer: string, defaultValue: boolean, locale?: OutputLocale): boolean {
+/** オプションの検証の文。オプションの名前と使い方の文（`--help`）にそろえて英語とする。 */
+const optionTranslator = initTranslator("en");
+
+function parseBoolean(answer: string, defaultValue: boolean, t: InitTranslator): boolean {
   const normalized = answer.trim().toLowerCase();
   if (!normalized) return defaultValue;
   if (YES_ANSWERS.includes(normalized)) return true;
   if (NO_ANSWERS.includes(normalized)) return false;
-  throw new Error(initTranslator(locale)("prompt.yesNo", { answer }));
+  throw new Error(t("prompt.yesNo", { answer }));
 }
 
-function parseProviders(value: string | undefined): InitProvider[] {
+function parseProviders(
+  value: string | undefined,
+  t: InitTranslator = optionTranslator,
+): InitProvider[] {
   const raw = value?.trim();
   if (!raw) return [...DEFAULTS.providers];
   if (raw === "none" || raw === "-") return [];
@@ -175,7 +193,9 @@ function parseProviders(value: string | undefined): InitProvider[] {
     (provider): provider is string => !PROVIDERS.includes(provider as InitProvider),
   );
   if (unknown.length > 0) {
-    throw new Error(`Unknown provider: ${unknown.join(", ")}. Available: ${PROVIDERS.join(", ")}`);
+    throw new Error(
+      t("error.unknownProvider", { names: unknown.join(", "), available: PROVIDERS.join(", ") }),
+    );
   }
   return providers as InitProvider[];
 }
@@ -187,16 +207,17 @@ function parseCatalog(value: string | undefined): ProjectSize | undefined {
   throw new Error(`Invalid catalog size: ${value}. Must be ${PROJECT_SIZES.join(", ")}, or none`);
 }
 
-function parseDevcontainerPreset(value: string | undefined): DevcontainerPreset | undefined {
+function parseDevcontainerPreset(
+  value: string | undefined,
+  t: InitTranslator = optionTranslator,
+): DevcontainerPreset | undefined {
   const normalized = value?.trim().toLowerCase();
   if (!normalized) return undefined;
   if (normalized === "none" || normalized === "-") return "minimal";
   if (normalized === "minimal" || normalized === "recommended" || normalized === "full") {
     return normalized;
   }
-  throw new Error(
-    `Invalid Dev Container preset: ${value}. Must be minimal, recommended, full, or none`,
-  );
+  throw new Error(t("error.devcontainerPreset", { value: value ?? "" }));
 }
 
 /** Parse the --devcontainer-preset option, warning about the none / - aliases of minimal. */
@@ -211,39 +232,41 @@ function parseDevcontainerPresetOption(value: string | undefined): DevcontainerP
   return parseDevcontainerPreset(value);
 }
 
-function validateProjectId(projectId: string): string {
+function validateProjectId(projectId: string, t: InitTranslator = optionTranslator): string {
   if (!/^prj-[0-9]{4,}$/.test(projectId)) {
-    throw new Error(`Invalid project ID: ${projectId}. Expected prj-0001 style`);
+    throw new Error(t("error.projectId", { value: projectId }));
   }
   return projectId;
 }
 
-function validateProjectName(projectName: string): string {
-  if (!projectName.trim()) throw new Error("Project name must not be empty");
+function validateProjectName(projectName: string, t: InitTranslator = optionTranslator): string {
+  if (!projectName.trim()) throw new Error(t("error.projectName"));
   return projectName;
 }
 
-function validateNickname(nickname: string): string {
+function validateNickname(nickname: string, t: InitTranslator = optionTranslator): string {
   if (!/^[a-z0-9][a-z0-9_-]{0,62}$/.test(nickname)) {
-    throw new Error(`Invalid nickname: ${nickname}`);
+    throw new Error(t("error.nickname", { value: nickname }));
   }
   return nickname;
 }
 
-function validateDisplayName(displayName: string): string {
-  if (!displayName.trim()) throw new Error("Display name must not be empty");
+function validateDisplayName(displayName: string, t: InitTranslator = optionTranslator): string {
+  if (!displayName.trim()) throw new Error(t("error.displayName"));
   return displayName;
 }
 
-function validateExecProviders(providers: InitProvider[], exec: boolean): InitProvider[] {
-  if (exec && providers.length === 0) {
-    throw new Error("--exec requires at least one --provider");
-  }
+function validateExecProviders(
+  providers: InitProvider[],
+  exec: boolean,
+  t: InitTranslator = optionTranslator,
+): InitProvider[] {
+  if (exec && providers.length === 0) throw new Error(t("error.execProvider"));
   return providers;
 }
 
-function validateAnswers(answers: InitAnswers): InitAnswers {
-  validateProjectId(answers.projectId);
+function validateAnswers(answers: InitAnswers, configuredProject?: string): InitAnswers {
+  if (configuredProject === undefined) validateProjectId(answers.projectId);
   validateProjectName(answers.projectName);
   validateNickname(answers.nickname);
   validateDisplayName(answers.displayName);
@@ -279,38 +302,73 @@ function outputLocaleAnswer(
   return kataLocale === DEFAULT_OUTPUT_LOCALE ? {} : { outputLocale: kataLocale };
 }
 
+/** 最初の質問。`--kata-locale` があれば聞かない。質問の文は端末の言語で出す。 */
+async function askKataLocale(options: InitOptions, prompter: InitPrompter): Promise<KataLocale> {
+  if (options.kataLocale?.trim()) {
+    return parseKataLocaleOption(options.kataLocale, "--kata-locale");
+  }
+  const detected = detectTerminalLanguage();
+  const t = initTranslator(detected);
+  return promptUntilValid(prompter, t("prompt.language", { default: detected }), (answer) => {
+    const value = answer.trim().toLowerCase() || detected;
+    if (!isKataLocale(value)) throw new Error(t("prompt.invalidLanguage", { answer }));
+    return value;
+  });
+}
+
+/** 対話の `init` の 3 問（言語・provider・ニックネーム）。project は起動後の会話で作る。 */
+async function collectOrchestratorAnswers(
+  options: InitOptions,
+  prompter: InitPrompter,
+  locale: OutputLocale | undefined,
+): Promise<InitAnswers> {
+  const asked = !options.kataLocale?.trim();
+  const kataLocale = await askKataLocale(options, prompter);
+  const t = initTranslator(
+    (asked ? undefined : locale) ??
+      outputLocaleAnswer(options, kataLocale).outputLocale ??
+      DEFAULT_OUTPUT_LOCALE,
+  );
+  const providerDefault = options.provider?.trim() || DEFAULTS.providers.join(",");
+  const providers = await promptUntilValid(
+    prompter,
+    t("prompt.providers", { providers: PROVIDERS.join(", "), default: providerDefault }),
+    (answer) => {
+      const selected = parseProviders(answer.trim() || providerDefault, t);
+      if (!selected.length) throw new Error(t("error.selectProvider"));
+      return selected;
+    },
+  );
+  const nicknameDefault = options.nickname?.trim() || DEFAULTS.nickname;
+  const nickname = await promptUntilValid(
+    prompter,
+    t("prompt.nickname", { default: nicknameDefault }),
+    (answer) => validateNickname(answer.trim() || nicknameDefault, t),
+  );
+  const answers = await collectInitAnswers(
+    { ...options, kataLocale, provider: providers.join(","), nickname },
+    undefined,
+    true,
+  );
+  return { ...answers, orchestratorOnly: true };
+}
+
+/**
+ * 質問の答えか、オプションと既定値から答えを組み立てる。
+ *
+ * `locale` は、設定がすでにあるリポジトリの画面の言語。省けば選んだ言語にする。
+ * `configuredProject` は設定にある project で、ID の形を問わずその ID を使う。
+ */
 export async function collectInitAnswers(
   options: InitOptions,
   prompter?: InitPrompter,
   quiet = false,
   locale?: OutputLocale,
+  configuredProject?: string,
 ): Promise<InitAnswers> {
   if (prompter && !options.project && !options.yes) {
     try {
-      const providerDefault = options.provider?.trim() || DEFAULTS.providers.join(",");
-      const providers = await promptUntilValid(
-        prompter,
-        `Orchestrator providers (${PROVIDERS.join(", ")}) [${providerDefault}]: `,
-        (answer) => {
-          const selected = parseProviders(answer.trim() || providerDefault);
-          if (!selected.length) throw new Error("Select at least one orchestrator provider");
-          return selected;
-        },
-      );
-      const nicknameDefault = options.nickname?.trim() || DEFAULTS.nickname;
-      const nickname = await promptUntilValid(
-        prompter,
-        `Your nickname [${nicknameDefault}]: `,
-        (answer) => validateNickname(answer.trim() || nicknameDefault),
-      );
-      return {
-        ...(await collectInitAnswers(
-          { ...options, provider: providers.join(","), nickname },
-          undefined,
-          true,
-        )),
-        orchestratorOnly: true,
-      };
+      return await collectOrchestratorAnswers(options, prompter, locale);
     } finally {
       prompter.close();
     }
@@ -324,25 +382,29 @@ export async function collectInitAnswers(
         : explicitPreset
       : explicitPreset;
     const kataLocale = parseKataLocaleOption(options.kataLocale, "--kata-locale");
-    const answers = validateAnswers({
-      projectId: options.project?.trim() || DEFAULTS.projectId,
-      projectName: options.name?.trim() || DEFAULTS.projectName,
-      kataLocale,
-      ...outputLocaleAnswer(options, kataLocale),
-      register: options.register !== false,
-      nickname: options.nickname?.trim() || DEFAULTS.nickname,
-      displayName: options.displayName?.trim() || DEFAULTS.displayName,
-      providers: parseProviders(options.provider),
-      exec: !!options.exec,
-      catalog: parseCatalog(options.catalog),
-      devcontainer,
-      lefthook: !!options.lefthook,
-      slidev: options.slidev ?? (devcontainer && devcontainerPreset === "full"),
-      ...(devcontainerPreset ? { devcontainerPreset } : {}),
-      tmux: options.tmux ?? (devcontainer && presetIncludesTmux(devcontainerPreset)),
-    });
+    const answers = validateAnswers(
+      {
+        projectId: configuredProject ?? (options.project?.trim() || DEFAULTS.projectId),
+        projectName: options.name?.trim() || DEFAULTS.projectName,
+        kataLocale,
+        ...outputLocaleAnswer(options, kataLocale),
+        register: options.register !== false,
+        nickname: options.nickname?.trim() || DEFAULTS.nickname,
+        displayName: options.displayName?.trim() || DEFAULTS.displayName,
+        providers: parseProviders(options.provider),
+        exec: !!options.exec,
+        catalog: parseCatalog(options.catalog),
+        devcontainer,
+        lefthook: !!options.lefthook,
+        slidev: options.slidev ?? (devcontainer && devcontainerPreset === "full"),
+        ...(devcontainerPreset ? { devcontainerPreset } : {}),
+        tmux: options.tmux ?? (devcontainer && presetIncludesTmux(devcontainerPreset)),
+      },
+      configuredProject,
+    );
+    const t = initTranslator(locale ?? answers.outputLocale ?? DEFAULT_OUTPUT_LOCALE);
     for (const [label, used] of [
-      ["project", !options.project],
+      ["project", !options.project && configuredProject === undefined],
       ["name", !options.name],
       [`kata-locale=${DEFAULT_KATA_LOCALE}`, !options.kataLocale],
       ["nickname", !options.nickname],
@@ -357,18 +419,32 @@ export async function collectInitAnswers(
       ["devcontainer-preset=recommended", devcontainer && options.devcontainerPreset === undefined],
       [`tmux=${answers.tmux ? "yes" : "no"}`, options.tmux === undefined],
     ] as const) {
-      if (used && !quiet) process.stdout.write(`Using default: ${label}\n`);
+      if (used && !quiet) process.stdout.write(`${t("screen.default", { label })}\n`);
     }
     return answers;
   }
 
-  let promptLocale = locale;
-  const parseYesNo = (answer: string, defaultValue: boolean): boolean =>
-    parseBoolean(answer, defaultValue, promptLocale);
   try {
-    const projectDefault = options.project?.trim() || DEFAULTS.projectId;
+    const asked = !options.kataLocale?.trim();
+    const kataLocale = await askKataLocale(options, prompter);
+    const chosenOutput = outputLocaleAnswer(options, kataLocale);
+    const t = initTranslator(
+      (asked ? undefined : locale) ?? chosenOutput.outputLocale ?? DEFAULT_OUTPUT_LOCALE,
+    );
+    const askYesNo = (
+      key:
+        | "prompt.register"
+        | "prompt.exec"
+        | "prompt.devcontainer"
+        | "prompt.lefthook"
+        | "prompt.slidev",
+      defaultValue: boolean,
+    ): Promise<boolean> =>
+      promptUntilValid(prompter, t(key, { default: defaultValue ? "Y/n" : "y/N" }), (answer) =>
+        parseBoolean(answer, defaultValue, t),
+      );
+    const projectDefault = configuredProject ?? (options.project?.trim() || DEFAULTS.projectId);
     const nameDefault = options.name?.trim() || DEFAULTS.projectName;
-    const kataLocaleDefault = parseKataLocaleOption(options.kataLocale, "--kata-locale");
     const registerDefault = options.register !== false;
     const nicknameDefault = options.nickname?.trim() || DEFAULTS.nickname;
     const displayNameDefault = options.displayName?.trim() || DEFAULTS.displayName;
@@ -377,101 +453,84 @@ export async function collectInitAnswers(
     const devcontainerDefault = !!options.devcontainer;
     const lefthookDefault = !!options.lefthook;
     const explicitDevcontainerPreset = parseDevcontainerPresetOption(options.devcontainerPreset);
-    const providerPrompt = `Orchestrator providers (${PROVIDERS.join(", ")}) [${providerDefault}]: `;
-    const projectId = await promptUntilValid(
-      prompter,
-      `Project ID [${projectDefault}]: `,
-      (answer) => validateProjectId(answer.trim() || projectDefault),
-    );
+    const providerPrompt = t("prompt.providers", {
+      providers: PROVIDERS.join(", "),
+      default: providerDefault,
+    });
+    // 設定にある project の雛形を足すときは、別の ID を選べないため聞かない。
+    const projectId =
+      configuredProject ??
+      (await promptUntilValid(
+        prompter,
+        t("prompt.projectId", { default: projectDefault }),
+        (answer) => validateProjectId(answer.trim() || projectDefault, t),
+      ));
     const projectName = await promptUntilValid(
       prompter,
-      `Project name [${nameDefault}]: `,
-      (answer) => validateProjectName(answer.trim() || nameDefault),
+      t("prompt.projectName", { default: nameDefault }),
+      (answer) => validateProjectName(answer.trim() || nameDefault, t),
     );
-    const kataLocale = await promptUntilValid(
-      prompter,
-      `Language of the kata and CLI text (${KATA_LOCALES.join(" / ")}) [${kataLocaleDefault}]: `,
-      (answer) => parseKataLocaleOption(answer.trim() || kataLocaleDefault, "kata language"),
-    );
-    const chosenOutput = outputLocaleAnswer(options, kataLocale);
-    promptLocale = chosenOutput.outputLocale ?? locale;
-    const register = await promptUntilValid(
-      prompter,
-      `Create a project register? [${registerDefault ? "Y/n" : "y/N"}]: `,
-      (answer) => parseYesNo(answer, registerDefault),
-    );
+    const register = await askYesNo("prompt.register", registerDefault);
     const nickname = await promptUntilValid(
       prompter,
-      `Your nickname [${nicknameDefault}]: `,
-      (answer) => validateNickname(answer.trim() || nicknameDefault),
+      t("prompt.nickname", { default: nicknameDefault }),
+      (answer) => validateNickname(answer.trim() || nicknameDefault, t),
     );
     const displayName = await promptUntilValid(
       prompter,
-      `Your display name [${displayNameDefault}]: `,
-      (answer) => validateDisplayName(answer.trim() || displayNameDefault),
+      t("prompt.displayName", { default: displayNameDefault }),
+      (answer) => validateDisplayName(answer.trim() || displayNameDefault, t),
     );
     let providers = await promptUntilValid(prompter, providerPrompt, (answer) =>
-      parseProviders(answer.trim() || providerDefault),
+      parseProviders(answer.trim() || providerDefault, t),
     );
-    const exec = await promptUntilValid(
-      prompter,
-      `Delegate work to agents (exec)? [${execDefault ? "Y/n" : "y/N"}]: `,
-      (answer) => parseYesNo(answer, execDefault),
-    );
+    const exec = await askYesNo("prompt.exec", execDefault);
     if (exec && providers.length === 0) {
-      process.stderr.write("--exec requires at least one --provider\n");
+      process.stderr.write(`${t("error.execProvider")}\n`);
       providers = await promptUntilValid(prompter, providerPrompt, (answer) =>
-        validateExecProviders(parseProviders(answer.trim() || providerDefault), true),
+        validateExecProviders(parseProviders(answer.trim() || providerDefault, t), true, t),
       );
     }
     const catalog = parseCatalog(options.catalog);
-    const devcontainer = await promptUntilValid(
-      prompter,
-      `Create a Dev Container? [${devcontainerDefault ? "Y/n" : "y/N"}]: `,
-      (answer) => parseYesNo(answer, devcontainerDefault),
-    );
+    const devcontainer = await askYesNo("prompt.devcontainer", devcontainerDefault);
     const devcontainerPreset =
       devcontainer && options.devcontainerPreset === undefined
-        ? await promptUntilValid(
-            prompter,
-            "Dev Container preset (minimal, recommended, full) [recommended]: ",
-            (answer) => parseDevcontainerPreset(answer.trim() || "recommended")!,
+        ? await promptUntilValid(prompter, t("prompt.devcontainerPreset"), (answer) =>
+            parseDevcontainerPreset(answer.trim() || "recommended", t)!,
           )
         : explicitDevcontainerPreset;
     const tmuxDefault = options.tmux ?? (devcontainer && presetIncludesTmux(devcontainerPreset));
     const tmux = await promptUntilValid(
       prompter,
-      `Keep agent sessions running with tmux (${devcontainer ? "Dev Container" : "macOS / WSL / Linux"})? [${tmuxDefault ? "Y/n" : "y/N"}]: `,
-      (answer) => parseYesNo(answer, tmuxDefault),
+      t("prompt.tmux", {
+        place: devcontainer ? "Dev Container" : "macOS / WSL / Linux",
+        default: tmuxDefault ? "Y/n" : "y/N",
+      }),
+      (answer) => parseBoolean(answer, tmuxDefault, t),
     );
-    const lefthook = await promptUntilValid(
-      prompter,
-      `Create Git hooks with lefthook? [${lefthookDefault ? "Y/n" : "y/N"}]: `,
-      (answer) => parseYesNo(answer, lefthookDefault),
-    );
+    const lefthook = await askYesNo("prompt.lefthook", lefthookDefault);
     const slidevDefault = options.slidev ?? (devcontainer && devcontainerPreset === "full");
-    const slidev = await promptUntilValid(
-      prompter,
-      `Set up Slidev for kata? [${slidevDefault ? "Y/n" : "y/N"}]: `,
-      (answer) => parseYesNo(answer, slidevDefault),
+    const slidev = await askYesNo("prompt.slidev", slidevDefault);
+    return validateAnswers(
+      {
+        projectId,
+        projectName,
+        kataLocale,
+        ...chosenOutput,
+        register,
+        nickname,
+        displayName,
+        providers,
+        exec,
+        catalog,
+        devcontainer,
+        lefthook,
+        slidev,
+        ...(devcontainerPreset ? { devcontainerPreset } : {}),
+        tmux,
+      },
+      configuredProject,
     );
-    return validateAnswers({
-      projectId,
-      projectName,
-      kataLocale,
-      ...chosenOutput,
-      register,
-      nickname,
-      displayName,
-      providers,
-      exec,
-      catalog,
-      devcontainer,
-      lefthook,
-      slidev,
-      ...(devcontainerPreset ? { devcontainerPreset } : {}),
-      tmux,
-    });
   } finally {
     prompter.close();
   }
@@ -504,14 +563,16 @@ function writeNewFile(
   relPath: string,
   content: string,
   dryRun: boolean,
+  locale: OutputLocale,
 ): boolean {
+  const t = sharedTranslator(locale);
   const path = join(repoRoot, relPath);
   if (existsSync(path)) {
-    process.stdout.write(`Skipped (already exists): ${relPath}\n`);
+    process.stdout.write(`${t("scaffold.skipped", { path: relPath })}\n`);
     return false;
   }
   if (dryRun) {
-    process.stdout.write(`[dry-run] would write: ${relPath}\n`);
+    process.stdout.write(`${t("scaffold.wouldWrite", { path: relPath })}\n`);
     return true;
   }
   mkdirSync(dirname(path), { recursive: true });
@@ -529,7 +590,7 @@ function writeNewFile(
     /\.ya?ml$/.test(path) ? rewriteSchemaModeline(content, path) : content,
     "utf8",
   );
-  process.stdout.write(`Created: ${relPath}\n`);
+  process.stdout.write(`${t("scaffold.created", { path: relPath })}\n`);
   return true;
 }
 
@@ -584,7 +645,11 @@ function readPackageScripts(repoRoot: string): Readonly<Record<string, string>> 
   }
 }
 
-function selectParentValidations(repoRoot: string, configured: unknown): string[] {
+function selectParentValidations(
+  repoRoot: string,
+  configured: unknown,
+  t: InitTranslator,
+): string[] {
   const scripts = readPackageScripts(repoRoot);
   const candidates = Array.isArray(configured)
     ? configured.filter((entry): entry is string => typeof entry === "string")
@@ -594,19 +659,15 @@ function selectParentValidations(repoRoot: string, configured: unknown): string[
     const script = PARENT_VALIDATION_SCRIPTS[id as keyof typeof PARENT_VALIDATION_SCRIPTS];
     if (script && Object.hasOwn(scripts, script)) {
       selected.push(id);
-      process.stdout.write(`Included parent validation: ${id} (npm run ${script})\n`);
+      process.stdout.write(`${t("validation.included", { id, script })}\n`);
     } else {
-      const reason = script
-        ? `package.json script "${script}" was not found`
-        : "validation ID is not supported by specdojo init";
-      process.stdout.write(`Skipped parent validation: ${id} (${reason})\n`);
+      const message = script
+        ? t("validation.scriptMissing", { id, script })
+        : t("validation.unsupported", { id });
+      process.stdout.write(`${message}\n`);
     }
   }
-  if (selected.length === 0) {
-    process.stdout.write(
-      "Omitted pipeline.parent_validations: no supported npm scripts were found in package.json.\n",
-    );
-  }
+  if (selected.length === 0) process.stdout.write(`${t("validation.omitted")}\n`);
   return selected;
 }
 
@@ -639,6 +700,7 @@ function writeExecConfiguration(
   repoRoot: string,
   packageRoot: string,
   providers: InitProvider[],
+  locale: OutputLocale,
   dryRun: boolean,
 ): ExecAgentNames {
   const memberTemplate = loadInitTemplate(packageRoot, "init-agent-members.yaml") as {
@@ -728,7 +790,11 @@ function writeExecConfiguration(
       ? (commonDefaults.pipeline as Record<string, unknown>)
       : {};
   const { parent_validations: configuredParentValidations, ...otherPipeline } = commonPipeline;
-  const parentValidations = selectParentValidations(repoRoot, configuredParentValidations);
+  const parentValidations = selectParentValidations(
+    repoRoot,
+    configuredParentValidations,
+    initTranslator(locale),
+  );
   const configuredDefaults: Record<string, unknown> = {
     ...commonDefaults,
     routing: {
@@ -753,17 +819,48 @@ function writeExecConfiguration(
       { lineWidth: 120, noRefs: true },
     ),
     dryRun,
+    locale,
   );
   writeNewFile(
     repoRoot,
     ".specdojo/exec-defaults.yaml",
     dump({ ...configuredDefaults, providers: providerDefaults }, { lineWidth: 120, noRefs: true }),
     dryRun,
+    locale,
   );
   return {
     executor: pairs[0]!.executor,
     reporter: pairs[0]!.reporter,
   };
+}
+
+/** 設定に置き場が無いものは作らず、足せば作れることが分かるように項目の名前を示す。 */
+function reportMissingPath(project: string, key: string, locale: OutputLocale): void {
+  process.stdout.write(`${initTranslator(locale)("config.pathMissing", { project, key })}\n`);
+}
+
+function scaffoldRoster(
+  repoRoot: string,
+  config: SpecDojoConfig,
+  answers: InitAnswers,
+  locale: OutputLocale,
+  dryRun: boolean,
+): void {
+  const membersPath = getProjectMembersPath(config.projects[answers.projectId]);
+  if (!membersPath) {
+    reportMissingPath(answers.projectId, "members_path", locale);
+    return;
+  }
+  const t = initTranslator(locale);
+  writeNewFile(repoRoot, membersPath, humanRoster(answers, t), dryRun, locale);
+  // 名簿に無い名前が保存されていると、以後のコマンドは設定の読み込みで止まる。
+  const nickname = readLocalUserNickname(repoRoot);
+  if (dryRun || nickname === undefined) return;
+  const known = configRosterNicknames(repoRoot, config);
+  if (known.has(nickname)) return;
+  process.stderr.write(
+    `${t("nickname.notInRoster", { nickname, known: [...known].sort().join(", ") || "-", path: membersPath })}\n`,
+  );
 }
 
 function scaffoldRegister(
@@ -774,21 +871,25 @@ function scaffoldRegister(
   dryRun: boolean,
 ): void {
   if (!answers.register) return;
-  const basePath = config.projects[answers.projectId].base_path as string;
-  const registerRel = join(basePath, "controls/project-register");
+  const project = config.projects[answers.projectId];
+  const registerRel = getProjectRegisterPath(project);
+  if (!registerRel) {
+    reportMissingPath(answers.projectId, "project_register_path", locale);
+    return;
+  }
   const registerPath = join(repoRoot, registerRel);
   const paths: RegisterPaths = {
     projectId: answers.projectId,
     projectRegisterPath: registerPath,
-    executionPath: join(repoRoot, basePath, "execution"),
+    executionPath: join(repoRoot, getProjectExecutionPath(project)),
     pjrIndexPath: join(registerPath, "pjr-index.md"),
     generatedPath: join(registerPath, "generated"),
-    controlsGeneratedPath: join(repoRoot, basePath, "controls/generated"),
-    registerDateTimeZone: "UTC",
+    controlsGeneratedPath: join(dirname(registerPath), "generated"),
+    registerDateTimeZone: resolveRegisterDateTimeZone(config, answers.projectId),
     locale,
   };
   for (const view of generateDerivedViewFiles(paths, "all")) {
-    writeNewFile(repoRoot, relative(repoRoot, view.path), view.content, dryRun);
+    writeNewFile(repoRoot, relative(repoRoot, view.path), view.content, dryRun, locale);
   }
 }
 
@@ -826,13 +927,14 @@ function scaffoldCatalog(
   packageRoot: string,
   config: SpecDojoConfig,
   answers: InitAnswers,
-  t: InitTranslator,
   locale: OutputLocale,
   dryRun: boolean,
 ): void {
   if (!answers.catalog) return;
-  const project = config.projects[answers.projectId];
-  const catalogRel = join(project.base_path as string, project.catalog_path as string);
+  const t = initTranslator(locale);
+  const catalogRel = getProjectCatalogPath(config.projects[answers.projectId]);
+  if (!catalogRel) return;
+  const shared = sharedTranslator(locale);
   const catalogPath = join(repoRoot, catalogRel);
   // 同梱の雛形だけを、init で選んだ型の言語（無ければ ja）で使う。
   const resourceRoots: SpecdojoResolutionRoots = {
@@ -883,14 +985,15 @@ function scaffoldCatalog(
       { lineWidth: 120, noRefs: true },
     ),
     dryRun,
+    locale,
   );
   const outcome = dryRun ? planned : runScaffold(scaffoldOptions);
   for (const path of outcome.written)
     process.stdout.write(
-      `${dryRun ? "[dry-run] would write" : "Created"}: ${relative(repoRoot, path)}\n`,
+      `${shared(dryRun ? "scaffold.wouldWrite" : "scaffold.created", { path: relative(repoRoot, path) })}\n`,
     );
   for (const path of outcome.skipped)
-    process.stdout.write(`Skipped (already exists): ${relative(repoRoot, path)}\n`);
+    process.stdout.write(`${shared("scaffold.skipped", { path: relative(repoRoot, path) })}\n`);
   if (outcome.errors.length > 0) throw new Error(outcome.errors.join("\n"));
   process.stdout.write(
     formatPendingGuidance({
@@ -902,7 +1005,7 @@ function scaffoldCatalog(
   );
 }
 
-/** 最初の `init`（project なし）の設定。言語はオプションで選んだときだけ書き、`config init` が引き継ぐ。 */
+/** 最初の `init`（project なし）の設定。言語は既定（ja）と違うときだけ書き、`config init` が引き継ぐ。 */
 function buildBootstrapConfig(answers: InitAnswers): SpecDojoConfig {
   return {
     version: 1,
@@ -912,27 +1015,102 @@ function buildBootstrapConfig(answers: InitAnswers): SpecDojoConfig {
   };
 }
 
-/** `config init` の答え。最初の設定にある型の言語は残し、そこから CLI の文の言語は推測しない。 */
-async function collectBootstrapCompletion(
+/**
+ * 設定がすでにあるリポジトリでの答え。設定の型の言語と保存済みのニックネームを引き継ぐ。
+ * 型の言語を引き継いだだけのときは、そこから CLI の文の言語を推測しない。
+ */
+async function collectAnswersForExistingConfig(
   options: InitOptions,
-  existing: SpecDojoConfig | null,
-  repoRoot: string,
+  existing: SpecDojoConfig,
+  configuredProject: string | undefined,
+  nickname: string | undefined,
   prompter: InitPrompter | undefined,
 ): Promise<InitAnswers> {
-  const kept = isKataLocale(existing?.kata_locale) ? existing.kata_locale : undefined;
-  const inherits = options.kataLocale === undefined && kept !== undefined;
+  const inherits = !options.kataLocale?.trim();
+  const kept = isKataLocale(existing.kata_locale) ? existing.kata_locale : DEFAULT_KATA_LOCALE;
+  const keepsLocale =
+    existing.output_locale !== undefined ||
+    configuredProject !== undefined ||
+    (inherits && !options.outputLocale?.trim());
   const { outputLocale, ...answers } = await collectInitAnswers(
-    {
-      ...options,
-      ...(inherits ? { kataLocale: kept } : {}),
-      nickname: options.nickname ?? readLocalUserNickname(repoRoot),
-    },
+    { ...options, ...(inherits ? { kataLocale: kept } : {}), nickname },
     prompter,
     false,
-    getOutputLocale(existing),
+    keepsLocale ? getOutputLocale(existing) : undefined,
+    configuredProject,
   );
-  const derived = inherits && options.outputLocale === undefined;
-  return outputLocale && !derived ? { ...answers, outputLocale } : answers;
+  return outputLocale && !keepsLocale ? { ...answers, outputLocale } : answers;
+}
+
+/**
+ * 雛形を作る対象とする、設定にすでにある project。`projects` が空なら undefined を返す。
+ * 設定に無い project を指定されたら、雛形が設定と食い違わないように何も書く前に止める。
+ */
+function resolveConfiguredProject(
+  existing: SpecDojoConfig,
+  options: InitOptions,
+): string | undefined {
+  const known = Object.keys(existing.projects);
+  if (known.length === 0) return undefined;
+  const t = initTranslator(getOutputLocale(existing));
+  const requested = options.project?.trim();
+  if (requested && !known.includes(requested)) {
+    throw new Error(
+      t("config.unknownProject", {
+        project: requested,
+        path: CONFIG_RELATIVE_PATH,
+        known: known.join(", "),
+      }),
+    );
+  }
+  const current = existing.current_project;
+  const project = requested || (current && known.includes(current) ? current : known[0]);
+  if (parseCatalog(options.catalog) && !getProjectCatalogPath(existing.projects[project])) {
+    throw new Error(t("config.catalogPathMissing", { project, path: CONFIG_RELATIVE_PATH }));
+  }
+  return project;
+}
+
+function providerScript(provider: InitProvider | undefined): string {
+  if (provider === "claude") return "orch:opus";
+  if (provider === "codex") return "orch:sol";
+  if (provider === "antigravity") return "orch:agy";
+  return `orch:${provider}`;
+}
+
+function printNextSteps(
+  answers: InitAnswers,
+  execAgents: ExecAgentNames | undefined,
+  hasCatalogPath: boolean,
+  locale: OutputLocale,
+): void {
+  const t = initTranslator(locale);
+  const firstProvider = answers.providers[0];
+  const script = providerScript(firstProvider);
+  if (answers.orchestratorOnly) {
+    process.stdout.write(`${t("next.bootstrap", { script })}\n`);
+    return;
+  }
+  const steps = [
+    firstProvider ? t("next.orchestrator", { script }) : t("next.firstItem"),
+    ...(execAgents ? [t("next.exec", execAgents)] : []),
+    t("next.commit"),
+  ];
+  const environment = environmentNextSteps(
+    { devcontainer: answers.devcontainer, tmux: answers.tmux },
+    detectHostOs(),
+    locale,
+  );
+  const lines = [
+    t("next.title"),
+    ...steps.map((step, index) => `  ${index + 1}. ${step}`),
+    ...(hasCatalogPath
+      ? []
+      : [t("next.catalog", { url: docsSiteUrl("guides/quick-start-guide", locale) })]),
+    t("next.environment"),
+    ...environment.map((step) => `  - ${step}`),
+  ];
+  process.stdout.write(`${lines.join("\n")}\n`);
 }
 
 export async function runInit(
@@ -944,86 +1122,72 @@ export async function runInit(
     throw new Error("Refusing to initialize specdojo directly under temporary directory root.");
   }
   const packageRoot = specdojoPackageRootDir();
-  const existingConfig = readConfigUnvalidated(repoRoot);
   const interactive = !options.yes && !options.project && !!process.stdin.isTTY && !process.env.CI;
+  const existing = readConfigUnvalidated(repoRoot);
+  if (!existing && existsSync(join(repoRoot, CONFIG_RELATIVE_PATH))) {
+    const language =
+      parseOutputLocaleOption(options.outputLocale, "--output-locale") ??
+      (interactive && !options.kataLocale?.trim()
+        ? detectTerminalLanguage()
+        : parseKataLocaleOption(options.kataLocale, "--kata-locale"));
+    throw new Error(initTranslator(language)("config.unreadable", { path: CONFIG_RELATIVE_PATH }));
+  }
+  // 対話を始める前に止められる誤りは、ここまでに見つける。
+  const configuredProject = existing ? resolveConfiguredProject(existing, options) : undefined;
+  const savedNickname = options.nickname ?? readLocalUserNickname(repoRoot);
   const prompter =
     deps?.prompter ??
     (interactive ? createInterface({ input: process.stdin, output: process.stdout }) : undefined);
-  const completeBootstrap = !!deps?.completeBootstrap;
-  const answers = completeBootstrap
-    ? await collectBootstrapCompletion(options, existingConfig, repoRoot, prompter)
-    : await collectInitAnswers(options, prompter, false, getOutputLocale(existingConfig));
-  // 設定がすでにあるリポジトリでは、init が書く文書もその設定の言語にそろえる。設定を新しく書くときと、
-  // `output_locale` の無い最初の設定を仕上げるときは、選んだ言語にする。
-  const keepsExistingLocale =
-    !!existingConfig && (!completeBootstrap || existingConfig.output_locale !== undefined);
-  const locale = keepsExistingLocale
-    ? getOutputLocale(existingConfig)
-    : (answers.outputLocale ?? DEFAULT_OUTPUT_LOCALE);
-  const t = initTranslator(locale);
+  const answers = existing
+    ? await collectAnswersForExistingConfig(
+        options,
+        existing,
+        configuredProject,
+        savedNickname,
+        prompter,
+      )
+    : await collectInitAnswers({ ...options, nickname: savedNickname }, prompter);
   if (options.protectMain && !answers.lefthook) {
     throw new Error("--protect-main requires lefthook (--lefthook or answering yes)");
   }
-  const config: SpecDojoConfig = answers.orchestratorOnly
-    ? buildBootstrapConfig(answers)
-    : buildConfig(answers, repoRoot);
   const dryRun = !!options.dryRun;
 
-  const existing = completeBootstrap ? existingConfig : undefined;
-  if (existing && Object.keys(existing.projects).length > 0) {
-    throw new Error(
-      "config init --project requires an unconfigured repository (projects must be empty)",
-    );
-  }
-  const completingBootstrap = !!existing;
-  if (completingBootstrap) {
+  // 対話の `init` が作る空の `projects` には、最初の project を足して設定を仕上げる。
+  const completesFirstConfig =
+    !!existing && configuredProject === undefined && !answers.orchestratorOnly;
+  // すでに選ばれている CLI の文の言語は上書きしない。
+  const keptLocale =
+    existing?.output_locale === undefined ? {} : { output_locale: existing.output_locale };
+  const config: SpecDojoConfig = completesFirstConfig
+    ? { ...existing, ...buildConfig(answers, repoRoot), ...keptLocale }
+    : (existing ??
+      (answers.orchestratorOnly ? buildBootstrapConfig(answers) : buildConfig(answers, repoRoot)));
+  const locale = getOutputLocale(config);
+  const content = `${JSON.stringify(config, null, 2)}\n`;
+  if (completesFirstConfig) {
     process.stdout.write(
-      dryRun
-        ? "[dry-run] would update: .specdojo/specdojo.config.json\n"
-        : "Updated: .specdojo/specdojo.config.json\n",
+      `${sharedTranslator(locale)(dryRun ? "scaffold.wouldUpdate" : "scaffold.updated", { path: CONFIG_RELATIVE_PATH })}\n`,
     );
-  }
-  if (completingBootstrap && !dryRun) {
-    // すでに選ばれている CLI の文の言語は上書きしない。
-    const keptLocale =
-      existing.output_locale === undefined ? {} : { output_locale: existing.output_locale };
-    writeFileSync(
-      join(repoRoot, ".specdojo/specdojo.config.json"),
-      `${JSON.stringify({ ...existing, ...config, ...keptLocale }, null, 2)}\n`,
-      "utf8",
-    );
+    if (!dryRun) writeFileSync(join(repoRoot, CONFIG_RELATIVE_PATH), content, "utf8");
   }
   const wroteConfig =
-    completingBootstrap ||
-    writeNewFile(
-      repoRoot,
-      ".specdojo/specdojo.config.json",
-      `${JSON.stringify(config, null, 2)}\n`,
-      dryRun,
-    );
+    completesFirstConfig || writeNewFile(repoRoot, CONFIG_RELATIVE_PATH, content, dryRun, locale);
   const gitignore = ensureGitignore(
     repoRoot,
     gitignorePatternsForLayouts(Object.values(config.projects).map(projectGitignoreLayout)),
     { dryRun, locale },
   );
-  process.stdout.write(formatGitignoreReport(gitignore, dryRun));
+  process.stdout.write(formatGitignoreReport(gitignore, dryRun, locale));
   process.stdout.write(
-    formatGitattributesReport(ensureGitattributes(repoRoot, { dryRun, locale }), dryRun),
+    formatGitattributesReport(ensureGitattributes(repoRoot, { dryRun, locale }), dryRun, locale),
   );
   if (!answers.orchestratorOnly) {
-    writeNewFile(
-      repoRoot,
-      join(
-        config.projects[answers.projectId].base_path as string,
-        "030-project-management/pm-members.yaml",
-      ),
-      humanRoster(answers, t),
-      dryRun,
-    );
+    scaffoldRoster(repoRoot, config, answers, locale, dryRun);
     scaffoldRegister(repoRoot, config, answers, locale, dryRun);
   } else if (wroteConfig) {
     if (dryRun) {
-      process.stdout.write(`[dry-run] would write: ${LOCAL_CONFIG_RELATIVE_PATH}\n`);
+      const path = LOCAL_CONFIG_RELATIVE_PATH;
+      process.stdout.write(`${sharedTranslator(locale)("scaffold.wouldWrite", { path })}\n`);
     } else {
       setLocalUserNickname(repoRoot, answers.nickname, { allowUnconfigured: true });
     }
@@ -1036,13 +1200,14 @@ export async function runInit(
       force: false,
       dryRun,
       showNextSteps: false,
+      locale,
     });
   }
   const execAgents = answers.exec
-    ? writeExecConfiguration(repoRoot, packageRoot, answers.providers, dryRun)
+    ? writeExecConfiguration(repoRoot, packageRoot, answers.providers, locale, dryRun)
     : undefined;
   if (!answers.orchestratorOnly) {
-    scaffoldCatalog(repoRoot, packageRoot, config, answers, t, locale, dryRun);
+    scaffoldCatalog(repoRoot, packageRoot, config, answers, locale, dryRun);
   }
   if (answers.devcontainer) {
     await runDevcontainerScaffold({
@@ -1064,9 +1229,9 @@ export async function runInit(
       dryRun,
       locale,
     });
-    if (answers.tmux) await runDevcontainerHostScript({ packageRoot, repoRoot, dryRun });
+    if (answers.tmux) await runDevcontainerHostScript({ packageRoot, repoRoot, dryRun, locale });
   } else if (answers.tmux) {
-    await writeLocalTmuxScript({ packageRoot, repoRoot, dryRun });
+    await writeLocalTmuxScript({ packageRoot, repoRoot, dryRun, locale });
   }
   if (answers.lefthook) {
     await runLefthookScaffold({
@@ -1077,49 +1242,17 @@ export async function runInit(
       protectMain: !!options.protectMain,
       force: false,
       dryRun,
+      locale,
     });
   }
   if (options.githubActions) {
-    await runGithubActionsScaffold({ packageRoot, repoRoot, config, force: false, dryRun });
+    await runGithubActionsScaffold({ packageRoot, repoRoot, config, force: false, dryRun, locale });
   }
   if (answers.slidev) {
-    await runSlidevScaffold({ repoRoot, dryRun });
+    await runSlidevScaffold({ repoRoot, dryRun, locale });
   }
-  if (!answers.lefthook && !answers.slidev) ensureMarkdownlintConfig(repoRoot, dryRun);
+  if (!answers.lefthook && !answers.slidev) ensureMarkdownlintConfig(repoRoot, dryRun, locale);
 
-  const firstProvider = answers.providers[0];
-  const script =
-    firstProvider === "claude"
-      ? "orch:opus"
-      : firstProvider === "codex"
-        ? "orch:sol"
-        : firstProvider === "antigravity"
-          ? "orch:agy"
-          : `orch:${firstProvider}`;
-  if (answers.orchestratorOnly) {
-    process.stdout.write(
-      `Next steps:\n  1. Run npm run ${script}.\n  2. The orchestrator starts configuration from stage 0 of orchestrator brief (project ID and name, then other settings as needed).\n`,
-    );
-    return;
-  }
-  process.stdout.write(
-    "Next steps:\n" +
-      (firstProvider
-        ? `  1. Run npm run ${script} and create the first register item.\n`
-        : "  1. Create the first register item.\n") +
-      (execAgents
-        ? `  2. To run an item without the orchestrator: npx specdojo exec run --register <id> --executor-by ${execAgents.executor} --reporter-by ${execAgents.reporter}\n`
-        : "") +
-      `  ${execAgents ? "3" : "2"}. Review and commit the files created by specdojo init.\n` +
-      (answers.catalog
-        ? ""
-        : "When deliverables are ready, configure catalog_path in .specdojo/specdojo.config.json and run npx specdojo catalog scaffold (see docs/ja/specdojo/guides/quick-start-guide.md).\n") +
-      "Environment:\n" +
-      environmentNextSteps(
-        { devcontainer: answers.devcontainer, tmux: answers.tmux },
-        detectHostOs(),
-      )
-        .map((step) => `  - ${step}\n`)
-        .join(""),
-  );
+  const hasCatalogPath = !!config.projects[answers.projectId]?.catalog_path;
+  printNextSteps(answers, execAgents, hasCatalogPath, locale);
 }
