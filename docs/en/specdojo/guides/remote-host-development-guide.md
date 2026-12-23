@@ -32,7 +32,7 @@ SpecDojo assumes autonomous execution. The following two depend on the state of 
 
 | Function                        | Dependency                                                                                                                           |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `routine` (`routine run --due`) | Periodic execution such as cron. It does not start unless the host is running                                                        |
+| `routine` (`routine run --due`) | Periodic execution by cron or the like. It does not start unless the host is running                                                 |
 | `exec run`                      | Takes from several minutes to several tens of minutes each time. It is interrupted if the terminal is disconnected before completion |
 
 When you work on a laptop, execution stops when you close the lid, let it sleep, or move around. **Running on a host that keeps running**, separate from the work terminal, removes this dependency.
@@ -43,18 +43,18 @@ When you work on a laptop, execution stops when you close the lid, let it sleep,
 
 Combine the following four. None of them is a function of SpecDojo; they are general tools.
 
-| Element                       | Role                                       | Alternatives                                                   |
-| ----------------------------- | ------------------------------------------ | -------------------------------------------------------------- |
-| Always-on host                | The place of execution                     | A desktop at hand, a home server, a VM in the cloud            |
-| Means of reaching the network | Connects to the host from outside          | Tailscale, WireGuard, VPN, opening a port + key authentication |
-| Terminal multiplexer          | Keeps the shell even after a disconnection | tmux, GNU Screen, Zellij                                       |
-| Execution environment         | Pins the dependencies and tools            | devcontainer, a local Node.js environment                      |
+| Element                                     | Role                                           | Alternatives                                                   |
+| ------------------------------------------- | ---------------------------------------------- | -------------------------------------------------------------- |
+| Always-on host                              | The place of execution                         | A desktop at hand, a home server, a VM in the cloud            |
+| Means of reaching the host over the network | Connects to the host when you are away from it | Tailscale, WireGuard, VPN, opening a port + key authentication |
+| Terminal multiplexer                        | Keeps the shell even after a disconnection     | tmux, GNU Screen, Zellij                                       |
+| Execution environment                       | Pins the dependencies and tools                | devcontainer, a local Node.js environment                      |
 
 This document uses the combination of Tailscale + SSH + tmux + devcontainer as an example, but you may replace any of them as long as the role is fulfilled.
 
 ### 2.1. Generating a Dev Container (optional)
 
-Check the prerequisites before the introduction by running `npx specdojo doctor --devcontainer` on the host. A missing Dev Container CLI appears only as a warning, but it is necessary in the setup of this guide, which starts the container from a terminal. tmux is used inside the container, so it does not need to be installed on the host. See `doctor` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for details.
+Check the prerequisites before the introduction by running `npx specdojo doctor --devcontainer` on the host. A missing Dev Container CLI is reported as a warning, but the CLI is necessary in the setup of this guide, which starts the container from a terminal. tmux is used inside the container, so it does not need to be installed on the host. See `doctor` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for details.
 
 #### 2.1.1. Choosing the preset and provider
 
@@ -72,7 +72,7 @@ In the setup of this guide, choose by the following criteria. See `devcontainer`
 | Keep the session with tmux inside the container          | `--preset recommended`, or add `--tmux` to `--preset minimal` |
 | In addition, run periodically with cron in the container | `--preset full`, or add `--cron` to what is specified above   |
 
-- **When including codex**: The restriction on syscalls (seccomp) is removed for the whole container, and isolation becomes weaker. On a host that can be reached from outside, include it only when necessary. The reason and the range are also in the same `devcontainer` section.
+- **When including codex**: The restriction on syscalls (seccomp) is removed for the whole container, and isolation becomes weaker. On a host that can be reached from outside, include it only when necessary. The reason and the scope are also in the same `devcontainer` section.
 - **Logging in to GitHub**: Run `gh auth login` inside the container only when necessary. The authentication remains in a named volume, and is also visible to agents that run as the same user. For this reason, the distributed agent permissions refuse `git push` and writes with `gh`. See “Permission settings per provider” in the [[specdojo:exec-config-guide|exec Configuration Guide]] for the differences by role and provider.
 
 #### 2.1.2. Cautions on mounts and volumes
@@ -99,9 +99,9 @@ Git worktrees created inside the container record absolute paths. When you chang
 
 In setups that include tmux (`--tmux`, or `recommended` and above), a `.devcontainer/tmux.conf` is generated that sets mouse operation (`set -g mouse on`), the clipboard (`set -g set-clipboard on`), and 256 colors (`set -g default-terminal "tmux-256color"` and `set -as terminal-overrides ',*:Tc'`). When the container is created, `post-create.sh` makes a symbolic link to this file at `~/.tmux.conf` (`ln -sfn`). If the user already has their own `~/.tmux.conf` (a regular file that is not a symbolic link), it is not overwritten, and the existing settings are protected.
 
-At every start, `post-start.sh` prepares the creation, owner, and permissions of the settings volumes of Git and the agents, and the include of the host's Git settings. On attaching, leftovers of VS Code Server are cleaned up while the processes in connection are left alone, and in setups that include cron, the service is started if it has not been started. By default, ptyHost and its descendants, and the agent CLIs (`claude`, `codex`, `agy`, `copilot`, and `opencode`, including when started with Node.js) and their descendants, are shown as protected. If a shell under ptyHost has a running child, the old server is also kept; if there is no child, or only a tmux client, it is stopped. Extension processes other than agents, such as language servers that have lost their parent, are to be stopped. Check the candidates to stop and what is protected with `bash .devcontainer/kill-stale-vscode.sh --dry-run`, and the whole list with `--list`. Add `--include-terminals` only when you stop terminals and CLIs as well (it can be used together with `--dry-run`). In an environment where the state of connections cannot be checked, nothing is stopped.
+At every start, `post-start.sh` takes care of creating the settings volumes of Git and the agents, of their owner and permissions, and of the include of the host's Git settings. On attaching, leftovers of VS Code Server are cleaned up while processes that are still connected are left running, and in setups that include cron, the service is started if it has not been started. By default, ptyHost and its descendants, and the agent CLIs (`claude`, `codex`, `agy`, `copilot`, and `opencode`, including when started with Node.js) and their descendants, are shown as protected. If a shell under ptyHost has a running child, the old server is also kept; if there is no child, or only a tmux client, it is stopped. Extension processes other than agents, such as language servers that have lost their parent, are to be stopped. Check the candidates to stop and what is protected with `bash .devcontainer/kill-stale-vscode.sh --dry-run`, and the whole list with `--list`. Add `--include-terminals` only when you stop terminals and CLIs as well (it can be used together with `--dry-run`). In an environment where the state of connections cannot be checked, nothing is stopped.
 
-The documentation site publishes 5173 with `appPort`. You can start `npm run docs:dev` and view the site on the work terminal by using `LocalForward 5173 127.0.0.1:5173` in the SSH sample. `runArgs` also includes the setting that resolves `host.docker.internal` to the gateway of the host. See `devcontainer scaffold` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for details of the behavior.
+Port 5173 is published with `appPort` for the documentation site. You can start `npm run docs:dev` and view the site on the work terminal by using `LocalForward 5173 127.0.0.1:5173` in the SSH sample. `runArgs` also includes the setting that resolves `host.docker.internal` to the gateway of the host. See `devcontainer scaffold` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for details of the behavior.
 
 The generated `devcontainer.json` adds `/home/node/.local/bin` (`/home/<remoteUser>/.local/bin` for a different user) to the beginning of `PATH` with `remoteEnv`, so CLIs in `~/.local/bin`, such as Claude Code, can be used as is in the terminals you open after the container is created and in the terminals of VS Code. In addition, `shutdownAction: "none"` is set, so the container does not stop even when you disconnect a client such as VS Code or close its window, and tmux sessions and background processing can be kept.
 
@@ -123,7 +123,7 @@ These steps make it possible to enter tmux in the container directly from the wo
    chmod +x ~/bin/specdojo-tmux.sh
    ```
 
-3. Add the content of `.devcontainer/remote-host/ssh-config.sample` to `~/.ssh/config` on the work terminal, and replace `<host>` and `<user>`. It contains two aliases: one for a normal connection to the host, and `<host>-tmux`, which enters tmux directly.
+3. Add the content of `.devcontainer/remote-host/ssh-config.sample` to `~/.ssh/config` on the work terminal, and replace `<host>` and `<user>`. The sample contains two aliases: one for a normal connection to the host, and `<host>-tmux`, which enters tmux directly.
 4. Connect from the work terminal. You are done when the tmux session `specdojo` in the container opens.
 
    ```bash
@@ -228,7 +228,7 @@ The CLI of `routine` does not stay resident, so call `routine run --due` from cr
 
 ### 5.1. Registering cron
 
-Register it as the general user (`node`), inside a container generated in a setup that includes cron (`--cron`, or `--preset full`).
+Register it while remaining the regular user (`node`), inside a container generated in a setup that includes cron (`--cron`, or `--preset full`).
 
 1. Save the content to register as `.devcontainer/specdojo-routine.crontab`. The scaffold does not generate it, so create it by hand. Replace `<parent-name>` and `<repository-name>` with the actual names.
 
@@ -242,7 +242,7 @@ Register it as the general user (`node`), inside a container generated in a setu
 
    The environment variables of the terminal are not passed to cron jobs. Write here a `PATH` in which `npx` and the CLIs of the agents can be found, and the variables in `containerEnv` of `devcontainer.json`. `CLAUDE_CONFIG_DIR` is needed only when you use claude.
 
-2. At the top of the adopting repository, create the location for the log, register the content, and start cron. Add `logs/` to `.gitignore`. Do not use `/var/log`: the general user cannot write to it, and `routine run` does not start either if the log cannot be opened.
+2. At the top of the adopting repository, create the location for the log, register the content, and start cron. Add `logs/` to `.gitignore`. Do not use `/var/log`: a regular user cannot write to it, and `routine run` does not start either if the log cannot be opened.
 
    ```bash
    mkdir -p logs
@@ -291,7 +291,7 @@ Host <host>-tmux
   LocalForward 5173 127.0.0.1:5173
 ```
 
-`LocalForward` forwards one port per line, and is effective only for SSH connections that have that setting. When `devcontainer.json` has settings for `appPort` or `forwardPorts`, those lines are included in `<host>-tmux` of `ssh-config.sample`. When you add ports later, add one line by hand for each published port. This method is effective while the SSH connection is up, and does not depend on whether an editor is running.
+`LocalForward` forwards one port per line, and is effective only for SSH connections that have that setting. When `devcontainer.json` has settings for `appPort` or `forwardPorts`, the `LocalForward` lines for them are included in `<host>-tmux` of `ssh-config.sample`. When you add ports later, add one line by hand for each published port. This method is effective while the SSH connection is up, and does not depend on whether an editor is running.
 
 ### 6.2. Starting the execution environment fails
 
@@ -356,13 +356,13 @@ To fix an existing environment, add `"shutdownAction": "none"` to `.devcontainer
   "init": true,
 ```
 
-To reflect the setting, restart the Dev Container (“Rebuild Container” in VS Code, or `devcontainer up`). Checking in actual operation that the container does not stop after disconnection must be done in a host environment where the Docker daemon is running (or an actual environment where the Dev Container CLI works).
+To apply the setting, restart the Dev Container (“Rebuild Container” in VS Code, or `devcontainer up`). Checking in actual operation that the container does not stop after disconnection must be done in a host environment where the Docker daemon is running (or an actual environment where the Dev Container CLI works).
 
 ## 7. Operational security
 
 This setup makes the always-on host reachable from outside. Observe the following.
 
-- Use an authenticated means of reaching the network. When you expose SSH, allow only key authentication, and disable password authentication.
+- Use an authenticated means of reaching the host over the network. When you expose SSH, allow only key authentication, and disable password authentication.
 - Do not leave API keys, SSH private keys, tailnet names, and the like in the scrollback of the terminal or in the command history.
 - Treat the authentication state of agents as a secret. Do not write it in the repository or configuration files.
 - Do not use options that widen the permissions of agents (allowing all tools, skipping permission checks, or full access) in normal operation. Build the boundary with worktrees, protected settings, and the commit allowlist. See the [[specdojo:exec-config-guide|exec Configuration Guide]] for details.
