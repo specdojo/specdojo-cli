@@ -64,7 +64,7 @@ Questions:
 
 Tips:
 
-- Make one criterion one coherent requirement, place it under a heading, and provide all of `Premises`, `Operation`, `Expected results`, and `Assessment method`. When only the conditions or inputs change in repetition, replace `Expected results` with a `Case list` table.
+- Make one criterion one coherent requirement, give it a heading, and provide all of `Premises`, `Operation`, `Expected results`, and `Assessment method`. When only the conditions or inputs change in repetition, replace `Expected results` with a `Case list` table.
 - Choose the observation points by category (states and outputs for functions; test reports and monitored values for non-functional aspects; detection records, stopping range, RTO, and RPO for failures; comparison results of the numbers of records and totals for migration).
 - Do not judge only by the average. For a value that is only recorded, state explicitly that it is not used for the pass-or-fail judgment.
 
@@ -86,7 +86,7 @@ Look for claims without a counterpart in the following order.
 
 1. Trace from the basis requirements in `based_on`, and look for requirements that appear neither in the acceptance criteria nor in what is out of scope.
 2. Trace from the expected results of the acceptance criteria, and look for thresholds and needs without a basis.
-3. List where the assessment methods observe, and check that those records really remain after the tests and the migration comparison.
+3. List where the assessment methods observe, and check that the tests and the migration comparison actually leave those records.
 4. Look for conditions under which the pass-or-fail judgment varies when the load, data volume, environment, or failure conditions in the premises are changed.
 
 ## 6. Good and bad examples

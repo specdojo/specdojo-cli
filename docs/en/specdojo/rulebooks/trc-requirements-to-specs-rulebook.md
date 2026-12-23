@@ -71,7 +71,7 @@ Generate the view with `specdojo trace specs --config <path>`, and confirm with 
 1. Decide the population: From the requirement documents in the settings, list the item IDs at the beginning of headings and in the first column of tables. When the population is narrowed with `items` in the settings, treat the remaining items as existing but outside the population.
 2. Extract the specifications: Treat the documents in the extraction range of the settings (files or directories, and a regular expression for the id) that have `specdojo.id` in the frontmatter as specifications, and read `relations.satisfies`, `status`, the item IDs of `@req:` in the body, and the number of unresolved matters (`_UNDECIDED_` and `_TODO_`).
 3. Map them: Following “How to write the mapping”, decide the requirement items that each specification satisfies.
-4. Check: Check the types in the following table, and exit with code 1 if there is a type that stops by default.
+4. Check: Check the types in the following table, and exit with code 1 if a type that stops by default is detected.
 5. Create the tables, the summary, and the gaps, following the standard columns and “Judging the satisfaction status”.
 
 | Type                  | What it detects                                                                                                                                                                   | Stops by default |

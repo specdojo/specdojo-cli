@@ -69,7 +69,7 @@ Arrange the sections in the following order. When an optional section is omitted
 
 | Section                                  | Required / optional                        | Purpose and writing requirements                                                                                                                                                                                                |
 | ---------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overview                                 | Required                                   | Shows in 1 to 2 sentences the target business operations and the result achieved with the screen. The usage environment and the scope can be added                                                                              |
+| Overview                                 | Required                                   | Shows in 1 to 2 sentences the target business operations and the result achieved with the screen. The usage environment and the scope may be added                                                                              |
 | Target users / purpose of use            | Required                                   | Shows the business roles that operate the screen, and the business purpose that each role achieves. If permissions differ, shows the range of operations                                                                        |
 | Display items                            | Required                                   | Shows matters such as the item name, the type, the meaning of what is displayed, whether it can be edited, the initial value, the display when the value has not been obtained, and the trigger for updates                     |
 | Operations                               | Required                                   | Shows the operation name, the target, the preconditions, and the result. Includes when an update is finalized, and the conditions for re-execution during processing and after a failure                                        |
@@ -82,12 +82,12 @@ Map related operations, transitions, input constraints, and errors to one anothe
 
 ## 6. Writing guidance
 
-The columns of the tables are the recommended format, and another format that satisfies the content requirements can also be used.
+The columns of the tables are the recommended format, and another format that satisfies the content requirements may also be used.
 
 ### 6.1. Overview
 
 - **Decision criterion**: It is clear in which situation of which business the screen is used, and who completes what with it. Leave the full lists of display items and operations to their own sections.
-- **Good example**: “A screen on which the shop staff register the products purchased and the amount received in the shop, finalize the sale, and check the change.”
+- **Good example**: “A screen on which the shop staff, in the shop, register the products purchased and the amount received, finalize the sale, and check the change.”
 - **Bad example**: “A screen that makes sales convenient.” (the users and the business to complete are unclear)
 
 ### 6.2. Target users / purpose of use
