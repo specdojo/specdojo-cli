@@ -53,7 +53,7 @@ Ryu Guide
 
 ### 2.1. approach の選び方
 
-進め方は、まずタスクの目的で分かれ、文脈で任された範囲を調べて下書きする場合は `draft`、既存成果物を磨き込む場合は `fully-guided` を選びます。その他の成果物作成・更新では型の整備状況でさらに分かれます。`fully-guided` / `recipe-guided` / `freeform` は型をどこまで基準にするかを表します。`retrofit` は実装先行時の現在動作調査、`bootstrap` / `cross-deliverable-dedup`・各 `*-authoring`・各 `*-maintenance`・`finalize` 系・`catalog-planning`・`strategy-planning` は、それぞれの目的に応じて選ぶ進め方です。値ごとの参照方針と対応テンプレートは [[specdojo:approach-reference|approach リファレンス]] で引けます。
+進め方は、まずタスクの目的で分かれ、文脈で任された範囲を調べて下書きする場合は `draft`、既存成果物を磨き込む場合は `fully-guided` を選びます。その他の成果物作成・更新では型の整備状況でさらに分かれます。`fully-guided` / `recipe-guided` / `freeform` は型をどこまで基準にするかを表します。`retrofit` は実装先行時の現在動作調査、`bootstrap` / `cross-deliverable-dedup` / `cross-deliverable-check`・各 `*-authoring`・各 `*-maintenance`・`finalize` 系・`catalog-planning`・`strategy-planning` は、それぞれの目的に応じて選ぶ進め方です。値ごとの参照方針と対応テンプレートは [[specdojo:approach-reference|approach リファレンス]] で引けます。
 
 ```mermaid
 flowchart TD
@@ -74,12 +74,13 @@ flowchart TD
   P -->|"成果物と型を新規に一括整備"| BS["bootstrap"]
   P -->|"既存成果物から型だけを新規作成"| AU["各 authoring<br/>成果物 → 新しい型"]
   P -->|"成果物群の重複を整理"| DD["cross-deliverable-dedup"]
+  P -->|"採点の前に成果物群を突き合わせる"| CK["cross-deliverable-check"]
   P -->|"型を見直す"| MT["各 maintenance<br/>成果物 → 型"]
   P -->|"human が確定する"| FIN["finalize / bootstrap-finalize<br/>status を ready へ昇格"]
   P -->|"カタログ・strategy を作る"| PL["catalog-planning / strategy-planning"]
 ```
 
-`draft` は文脈で任された調査・下書きのための段であり、型の件数からは自動選択しません。整備状況で分岐するのは成果物の作成・更新（`fully-guided` / `recipe-guided` / `freeform`）だけです。`bootstrap` / `retrofit` / `condense` / `cross-deliverable-dedup` / 各 `*-maintenance` / `finalize` 系は目的別のフェーズであり、型が何件そろっているかだけでは選びません。とくに `bootstrap` は「型が1件でも欠ける」ことを理由に選ばず、`undecided` の型を含めてどの型が必要かを作成条件に照らして判断し、成果物と必要な型を一式で初期整備する場合に限って選びます。不要な recipe / sample / template は rulebook frontmatter へ `not-needed` と宣言し、作成対象へ含めません。基準にできる型が無くても、初期整備の対象でなければ `freeform` です。
+`draft` は文脈で任された調査・下書きのための段であり、型の件数からは自動選択しません。整備状況で分岐するのは成果物の作成・更新（`fully-guided` / `recipe-guided` / `freeform`）だけです。`bootstrap` / `retrofit` / `condense` / `cross-deliverable-dedup` / `cross-deliverable-check` / 各 `*-maintenance` / `finalize` 系は目的別のフェーズであり、型が何件そろっているかだけでは選びません。とくに `bootstrap` は「型が1件でも欠ける」ことを理由に選ばず、`undecided` の型を含めてどの型が必要かを作成条件に照らして判断し、成果物と必要な型を一式で初期整備する場合に限って選びます。不要な recipe / sample / template は rulebook frontmatter へ `not-needed` と宣言し、作成対象へ含めません。基準にできる型が無くても、初期整備の対象でなければ `freeform` です。
 
 `approach` を指定しない場合は、存在するすべての型（rulebook / recipe / sample / template）をそれぞれの役割に沿って活用します。schedule で `approach` をどこで設定し `exec refresh` でどう解決するかは [[specdojo:schedule-design-guide|Schedule設計ガイド]] を参照してください。
 
@@ -211,7 +212,7 @@ flowchart TD
 
 ### 2.6. 成果物カタログなしで進める
 
-register からの `draft`・`fully-guided`・`condense`・`recipe-guided`・`freeform`・`retrofit`・`bootstrap`・`finalize`・`bootstrap-finalize` は、カタログなしでも使えます（`cross-deliverable-dedup` はカタログ必須）。既存成果物は文書索引と frontmatter の `specdojo.rulebook` から型を辿り、新規成果物は起票時にパスと rulebook ID を指定します。
+register からの `draft`・`fully-guided`・`condense`・`recipe-guided`・`freeform`・`retrofit`・`bootstrap`・`finalize`・`bootstrap-finalize`・`cross-deliverable-check` は、カタログなしでも使えます（`cross-deliverable-dedup` はカタログ必須）。`cross-deliverable-check` は既存の文書だけを 2 件以上指定します。既存成果物は文書索引と frontmatter の `specdojo.rulebook` から型を辿り、新規成果物は起票時にパスと rulebook ID を指定します。
 
 カタログの `done_criteria` はないため、個票の完了条件と rulebook を完了基準にします。`approach` ごとの条件は次のとおりです。
 

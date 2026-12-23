@@ -17,6 +17,11 @@ import { APPROACHES, type Approach } from "../shared/agent-types.js";
 import { load } from "../shared/yaml.js";
 import { assertAuthorableKataId, authoredKataExists, authoringKind } from "../kata/authoring.js";
 import { CATALOG_LESS_APPROACHES, resolveRegisterDeliverableTarget } from "./deliverable-target.js";
+import {
+  isDocumentSetApproach,
+  MIN_DOCUMENT_SET_TARGETS,
+  resolveDocumentSetTargets,
+} from "./document-set-target.js";
 import { resolveAuthoringSources } from "./authoring-sources.js";
 import { isPlanningApproach, validatePlanningTarget } from "./planning.js";
 
@@ -132,7 +137,13 @@ export function validateRegisterApproachTargets(opts: RegisterApproachValidation
     }
     approach = approachText as Approach;
     const kind = authoringKind(approach);
-    if (!kind && targets.length !== 1) {
+    if (isDocumentSetApproach(approach)) {
+      if (targets.length < MIN_DOCUMENT_SET_TARGETS) {
+        throw new Error(
+          `Approach "${approach}" requires at least ${MIN_DOCUMENT_SET_TARGETS} --target documents (received ${targets.length})`,
+        );
+      }
+    } else if (!kind && targets.length !== 1) {
       throw new Error(
         `Approach "${approach}" requires exactly one --target doc id (received ${targets.length})`,
       );
@@ -165,6 +176,17 @@ export function validateRegisterApproachTargets(opts: RegisterApproachValidation
         opts.project ??
         loadConfig(opts.repoRoot).config?.projects[opts.projectId] ??
         (opts.catalogPath ? { catalog_path: opts.catalogPath } : {}),
+    });
+    return;
+  }
+
+  if (approach && isDocumentSetApproach(approach)) {
+    resolveDocumentSetTargets({
+      repoRoot: opts.repoRoot,
+      projectId: opts.projectId,
+      ...(opts.catalogPath ? { catalogPath: opts.catalogPath } : {}),
+      approach,
+      targets,
     });
     return;
   }
