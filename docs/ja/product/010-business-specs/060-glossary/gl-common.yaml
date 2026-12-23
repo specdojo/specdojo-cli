@@ -184,7 +184,7 @@ terms:
     term: trial
     englishName: trial
     aliases: [試行記録]
-    definition: タスク実行時の試行錯誤の過程。
+    definition: 同じ実行計画を複数の agent に別々の作業場所で試させ、結果を比べる比較試行とその記録。
     category: tm-execution-record
   - id: tm-grade
     term: grade
