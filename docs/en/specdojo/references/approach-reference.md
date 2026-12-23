@@ -11,7 +11,7 @@ specdojo:
 
 # approach Reference
 
-This document lists the values of `approach`, which specify the Ryu (approach), in six categories by purpose.
+This document lists the values of `approach`, which specify the Ryu (the way of working), in six categories by purpose.
 
 **Scope**
 
@@ -81,9 +81,9 @@ flowchart LR
 
 | `approach`                | Ryu name                  | Reference policy and how to proceed                                                                                                                                                                                                                                                                                                         | Corresponding templates                                                                                                                                                     |
 | ------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bootstrap`               | Starting up kata          | Judges from the creation conditions which kata are needed, and initially creates the deliverable and the necessary rulebook / recipe / sample / template in the same task. Declares the unnecessary ones among the three kinds other than the rulebook as `not-needed` in the rulebook frontmatter                                          | [edit](../../../ja/specdojo/exec-templates/xep-bootstrap-template.md)                                                                                                       |
+| `bootstrap`               | Starting up kata          | Judges from the creation conditions which kata are needed, and initially creates the deliverable and the necessary rulebook / recipe / sample / template in the same task. Declares the unnecessary ones of the three kinds as `not-needed` in the rulebook frontmatter                                                                     | [edit](../../../ja/specdojo/exec-templates/xep-bootstrap-template.md)                                                                                                       |
 | `retrofit`                | Learning by observation   | Reads `evidence_refs` of the DCT, compares the current behavior, the intended specification, and `done_criteria`, and decides whether to keep the deliverable, reflect the implementation in part of it, recreate it, or newly create it. Follows the corresponding templates for the position of the basis and the handling of divergences | [edit](../../../ja/specdojo/exec-templates/xep-retrofit-template.md) / [review](../../../ja/specdojo/exec-templates/xrp-retrofit-template.md)                               |
-| `condense`                | Removing redundancy       | Removes or merges redundant parts within one document, or replaces them with references. Keeps the meaning and the information needed for decisions, and does not add new content. Placed after polishing and before the review, and records in the result the places corrected and kept, and the causes                                    | [edit](../../../ja/specdojo/exec-templates/xep-condense-template.md) / [result](../../../ja/specdojo/exec-templates/xer-condense-template.md)                               |
+| `condense`                | Removing redundancy       | Removes or merges redundant parts within one document, or replaces them with references. Keeps the meaning and the information needed for decisions, and does not add new content. Is placed after polishing and before the review, and records in the result the places corrected, the places kept, and the causes                         | [edit](../../../ja/specdojo/exec-templates/xep-condense-template.md) / [result](../../../ja/specdojo/exec-templates/xer-condense-template.md)                               |
 | `cross-deliverable-dedup` | Gathering into one source | Chooses the authoritative source from the deliverables in the scope, and replaces the duplicates in other documents with summaries and references. Does not change the kata, and maintains the required information and traceability of each deliverable                                                                                    | [edit](../../../ja/specdojo/exec-templates/xep-cross-deliverable-dedup-template.md) / [result](../../../ja/specdojo/exec-templates/xer-cross-deliverable-dedup-template.md) |
 
 ## 3. Newly creating kata
@@ -97,7 +97,7 @@ Only the kata of the specified kind is newly created. Specify the new kata ID in
 | `sample-authoring`   | sample          | [edit](../../../ja/specdojo/exec-templates/xep-sample-authoring-template.md)   |
 | `template-authoring` | template        | [edit](../../../ja/specdojo/exec-templates/xep-template-authoring-template.md) |
 
-Authoring is only for the register. The target of a schedule, whose unit is the deliverable, cannot distinguish the new kata ID from the several models, so no strategy profile is provided.
+Authoring is only for the register. A schedule target, which is specified per deliverable, cannot distinguish the new kata ID from the several models, so no strategy profile is provided.
 
 ## 4. Maintaining kata
 

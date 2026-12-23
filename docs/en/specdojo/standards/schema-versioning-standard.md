@@ -52,10 +52,10 @@ Raise the version to `v2` for a change that falls under any of the following (mu
 
 ### 3.3. Period for keeping `v1` and how schemas are read
 
-- Bundle `v1` for at least two minor releases after the minor release that issues `v2` (should).
+- Bundle `v1` from the minor release that issues `v2` until at least the second minor release after it (should).
 - After issuing `v2`, freeze the `v1` schemas and do not change their content, including by changes that keep compatibility. Only when an error needs to be corrected, write the reason in the CHANGELOG and correct it.
 - Readers check with the version that the following declarations and mappings point to. Until the migration is finished, keep them pointing to `v1`, and do not switch automatically to the latest bundled version.
-  - YAML data files: The modeline at the beginning (`# yaml-language-server: $schema=<relative path>`). YAML that has neither a modeline nor a declaration that skips the check is an error.
+  - YAML data files: The modeline at the beginning (`# yaml-language-server: $schema=<relative path>`). Treat YAML that has neither a modeline nor a declaration that skips the check as an error.
   - Markdown: There is no field in the document that declares the version. The version of the schema mapped to the target glob in `.remarkrc.yaml` is used.
 - Also include the version that removes `v1` in “Migration notes” of the CHANGELOG, and before the removal, make `doctor` able to report the remaining references to `v1`.
 

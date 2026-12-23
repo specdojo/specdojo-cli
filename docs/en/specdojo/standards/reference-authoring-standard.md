@@ -22,7 +22,7 @@ This standard applies to `*-reference.md` under `docs/ja/specdojo/references/`.
 
 A reference is a document for listing, comparing, and checking items such as deliverables, commands, and configuration fields. Its purpose is to let readers look up a specific item quickly. Its role is separate from that of a guide, which leads readers to understand in order from the background, and from that of a standard, which defines what must be followed.
 
-An exec plan bases the application of kata on four kinds: rulebook / recipe / sample / template. `reference` in this standard is a document type, and does not add to or change the kinds of material that an exec plan refers to.
+When an exec plan applies kata, it uses four kinds of material as its basis: rulebook / recipe / sample / template. `reference` in this standard is a document type, and does not add to or change the kinds of material that an exec plan refers to.
 
 ## 2. Basic policy
 
@@ -88,12 +88,12 @@ This document describes the main commands of the `specdojo` CLI, limited to thei
 
 ## 5. Structure of the body
 
-There is no uniform section structure for references. Organize the headings and tables in units in which the subject is easy to look up.
+There is no uniform section structure for references. Organize the headings and tables in units that make the subject matter easy to look up.
 
-- Use the polite Japanese “desu/masu” style as the default writing style. Keep references consistent with guides as explanatory documents for the same readers, and do not mix it with the “de aru” style within one reference.
+- Use the polite Japanese “desu/masu” style as the default writing style. Treat a reference, like a guide, as an explanatory document for readers and keep its style uniform; do not mix it with the “de aru” style within one reference.
 - Include in a list table at least the identifier or name of each item, and its meaning or use.
 - When you cover several similar items, show the viewpoints needed for comparison in the same columns.
-- When there are many references, divide the headings by subject area so that readers can search by the headings alone.
+- When there are many items to refer to, divide the headings by subject area so that readers can search by the headings alone.
 
 ## 6. Updating and managing the authoritative sources
 
@@ -109,5 +109,5 @@ There is no uniform section structure for references. Organize the headings and 
 - Do not add values or rules that exist only in the reference (e.g. adding to a comparison table an allowed value that is not in the schema. It can no longer be compared with the authoritative source, so update the authoritative source first if the value is needed).
 - Do not copy the background, decision criteria, or procedures that a guide covers; place only a link to that guide (e.g. restating the numbered procedure in a guide. Only one of them is updated, and they become inconsistent).
 - Do not include a static copy of a generated file without stating its generation source or the responsibility for updates (e.g. pasting the output list of a command without writing where it came from. Readers cannot check whether it is the latest).
-- Do not omit any of the three introduction blocks, change the label names, or change the order (because readers can no longer check the scope and the references at the same position).
+- Do not omit any of the three introduction blocks, change the label names, or change the order (because readers can no longer find the scope and the references in the same place).
 - Do not use a horizontal rule (such as `---`) as a section separator in the body (because headings represent the breaks between topics).

@@ -61,20 +61,20 @@ The main problems are as follows.
 
 ### 3.4. Expected benefits
 
-| Viewpoint                | Initial target                                                      | How to measure                                                          |
-| ------------------------ | ------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Reducing stockouts       | Reduce the number of stockouts of popular products by 50% per month | Decide the target products, and record stockouts daily                  |
-| Optimizing inventory     | Reduce wasted inventory by 20% per year                             | Total up disposal, markdowns, and long-stagnant stock monthly           |
-| Managing sales on credit | An outstanding credit balance can be checked within 1 minute        | Measure the time from the customer search to the balance check          |
-| Continued operation      | Keep recording on 90% or more of business days                      | Check daily whether sales, inventory, and sales on credit were recorded |
+| Viewpoint                | Initial target                                                    | How to measure                                                          |
+| ------------------------ | ----------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Reducing stockouts       | Reduce the monthly number of stockouts of popular products by 50% | Decide the target products, and record stockouts daily                  |
+| Optimizing inventory     | Reduce the annual amount of wasted inventory by 20%               | Total up disposal, markdowns, and long-stagnant stock monthly           |
+| Managing sales on credit | An outstanding credit balance can be checked within 1 minute      | Measure the time from the customer search to the balance check          |
+| Continued operation      | Keep recording on 90% or more of business days                    | Check daily whether sales, inventory, and sales on credit were recorded |
 
 The numbers are initial hypotheses used across the set of samples. Make the measurement period and the assessment conditions concrete according to the purpose of the deliverable, but when you change a number to a different value, also make the related samples consistent at the same time.
 
 ### 3.5. Premises
 
-- For the time being, operate a single shop, and treat expansion to several shops as out of scope.
-- Assume that the device used in the shop is one tablet.
-- Do not greatly change how the shop is operated, and give priority to operations close to the current sales procedure.
+- For the time being, the system is operated in a single shop, and expansion to several shops is out of scope.
+- The device used in the shop is assumed to be one tablet.
+- How the shop is operated is not greatly changed, and operations close to the current sales procedure are given priority.
 - The initial release covers over-the-counter sales, inventory, and the management of sales on credit; e-commerce, full-scale accounting, and system integration with suppliers are out of scope.
 - The shop owner makes the final business decisions, and the system supports recording and checking.
 - State undecided matters, such as the release schedule, the cost limit, and operation while offline, explicitly in the target deliverable as `_UNDECIDED_:` or `_ASSUMPTION_:`.
@@ -100,7 +100,7 @@ Manage the names of people only in this ledger of shared characters and in story
 - In the body, display names in tables, and stakeholder names, use role names such as “Shop representative”, “Developer”, and “User representative”.
 - For an item that needs a stable identifier of a Member or an executing party, use the role-based `nickname` defined in the table.
 - For an item that represents a responsibility, such as `owner` in the schedule, the RACI, and the responsibility for approval, use a Role code such as `PO` / `BA` / `ARC` / `DEV` / `QE`.
-- Do not use a value made by altering a person's name into a nickname, initials, or a pet name. Make a nickname a role-based name whose meaning does not change even when the person is replaced.
+- Do not use a nickname made by altering a person's name, initials, or a pet name. Make a nickname a role-based name whose meaning does not change even when the person is replaced.
 - Follow the distinction between Role / Member / Task owner in [people-and-organization-definition-standard.md](people-and-organization-definition-standard.md) for whether to use the role name, the nickname, or the Role code.
 
 ## 4. Output format and naming
@@ -121,8 +121,8 @@ Manage the names of people only in this ledger of shared characters and in story
 ## 6. Writing guidance
 
 - Keep terms consistent with the rulebook being referred to, and do not bring in naming variations.
-- Unify the business context with `Shared sample context`. When a premise is lacking, make a reasonable assumption in the same context, and reflect in this standard any assumption that affects several documents.
-- Do not write in the body the assignment of roles that create, check, or approve the document (e.g. “ARC is in charge of the structure proposal, and BA checks it”), or progress such as the range of approval, reservations, and sending back. Track approvals and reservations in the register ticket. Cases that deal with roles as the content of the document, such as RACI, team structure, user contact points, and business owners, are out of scope.
+- Keep the business context consistent with `Shared sample context`. When a premise is lacking, make a reasonable assumption in the same context, and reflect in this standard any assumption that affects several documents.
+- Do not write in the body the assignment of roles that create, check, or approve the document (e.g. “ARC is in charge of the structure proposal, and BA checks it”), or progress such as the range of approval, reservations, and sending back. Track approvals and reservations in the register ticket. This rule does not apply when the document deals with roles as its content, such as the RACI, the team structure, user contact points, and who is in charge of business operations.
 - Do not stop at ambiguous words such as “appropriately” and “sufficiently”; write descriptions that readers can assess.
 - Write a link when the file exists, and put the name in backticks as a placeholder when it does not.
 - Before a table, write in one sentence what the table maps to what, or what is checked and what must be satisfied for acceptance.
@@ -130,7 +130,7 @@ Manage the names of people only in this ledger of shared characters and in story
 
 ### 6.1. Examples of the sentence before a table and of column names
 
-- Good example (mapping table): “The neighboring specifications define the statuses of records and products, and this document decides only where to place them. The following table shows in which storage location of this document each record and status of the neighboring specifications is found.” The column names are “What that specification decides” and “Correspondence with the storage locations of this document”.
+- Good example (mapping table): “The neighboring specifications define the records and the statuses of products, and this document decides only where to place them. The following table shows in which storage location of this document each record and status of the neighboring specifications is found.” The column names are “What that specification decides” and “Correspondence with the storage locations of this document”.
 - Good example (check table): “Check that the storage locations in this document and the decisions on whether something may be deleted do not conflict with the neighboring specifications and can be used in actual situations. Perform the following steps before finalization, and the document may be finalized once all pass criteria are met.” The column name for the viewpoints is “What to confirm”, and each row is written as a sentence, such as “Every record and status has a place to be stored”.
 - Bad example: There is no explanation before the table, and readers have to guess what the table is for and what is to be accepted, because the subsection names are “Mapping table” and “Verification”, and the column names for the viewpoints are words such as “Coverage” and “Management unit, authoritative source category, and responsibility for updates”.
 
@@ -138,7 +138,7 @@ Manage the names of people only in this ledger of shared characters and in story
 
 - In each required section, fill in all the concrete items that the corresponding rulebook requires.
 - In a section that requires a table, show at least one row of a real example with the columns filled in.
-- In a section that covers numbers and indicators, make the measurement method and the premises of the assessment readable.
+- In a section that covers numbers and indicators, make it possible for readers to tell the measurement method and the premises of the assessment.
 
 ## 8. Prohibited content
 

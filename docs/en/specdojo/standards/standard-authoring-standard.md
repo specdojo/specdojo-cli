@@ -81,7 +81,7 @@ Follow the table below for the section structure. Only the sections marked `Opti
 - Place at least three concrete items (bullet points or table entries) in each required section.
 - In the normative rules, show concretely the conventions accompanied by assessment criteria.
 - Present at least one recommended table that includes assessment criteria (example columns: item, required, description, assessment criterion).
-- In the prohibited content, add an example of a violation or a reason, so that it can be assessed.
+- Add an example of a violation or a reason to each item of the prohibited content, so that it can be assessed.
 - However, do not go into implementation-dependent details (full SQL, concrete class names, and detailed API design).
 
 ## 7. Prohibited content

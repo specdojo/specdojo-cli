@@ -15,7 +15,7 @@ This standard is for defining the roles, members, task owners, RACI, and stakeho
 
 ## 1. Purpose
 
-Do not mix “who is responsible”, “who executes”, and “who is consulted or informed”; make it possible to expand them consistently into the schedule and execution logs with the **Role as the central concept**. The meaning of each concept is shown in “Term definitions”.
+This standard keeps “who is responsible”, “who executes”, and “who is consulted or informed” from being mixed, and makes it possible to expand them consistently into the schedule and execution logs with the **Role as the central concept**. The meaning of each concept is shown in “Term definitions”.
 
 - Target: The documents listed in “Responsibilities by file”, `owner` in the WBS and schedule, and `--by` at execution.
 - Out of scope: Leave the section structure, location, and examples of each file to the corresponding rulebook, and the keys, types, and allowed values to the corresponding schema.
@@ -191,7 +191,7 @@ In a large-scale project, using the documents listed in “Responsibilities by f
 
 ### 6.1. `pm-organization.md`
 
-Do not restate the common definitions of Role, Member, Task owner, Executor, and RACI in this standard. Write in `pm-organization.md` only the minimum content specific to the project, such as the adoption decisions in the target project, the `owner` values that can be used, and the revision triggers.
+Do not restate the common definitions of Role, Member, Task owner, Executor, and RACI that are given in this standard. Write in `pm-organization.md` only the minimum content specific to the project, such as the adoption decisions in the target project, the `owner` values that can be used, and the revision triggers.
 
 What to write:
 

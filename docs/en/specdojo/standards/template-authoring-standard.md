@@ -36,8 +36,8 @@ This standard defines the structure, placeholder conventions, prohibited content
 ## 3. Placeholder conventions
 
 - Write a placeholder in uppercase snake case enclosed in underscores (e.g. `_TASK_ID_`, `_DELIVERABLE_NAME_`).
-- Use the common label `_TODO_` for a place that is not filled in or that represents follow-up work. In an entry field where a pending decision or a tentative placement may remain after generation, you may place `_UNDECIDED_` / `_ASSUMPTION_`, choosing between them. Follow `Writing guidance` in the [[specdojo:standard-authoring-standard|Standard Authoring Standard]] for the meanings of the labels.
-- Give a placeholder a name with which what to fill in is determined uniquely when read together with the headings, column names, and supplementary comments (good example: `_RISK_TITLE_`; bad example: `_VALUE_` without a description). Keep its meaning consistent within one template.
+- Use the common label `_TODO_` for a place that is not filled in or that represents follow-up work. In an entry field where a pending decision or a tentative placement may remain after generation, you may place `_UNDECIDED_` or `_ASSUMPTION_`, whichever applies. Follow `Writing guidance` in the [[specdojo:standard-authoring-standard|Standard Authoring Standard]] for the meanings of the labels.
+- Name a placeholder so that, read together with the headings, column names, and supplementary comments, it identifies exactly one thing to fill in (good example: `_RISK_TITLE_`; bad example: `_VALUE_` without a description). Keep its meaning consistent within one template.
 - Do not turn fixed values (descriptions that do not change) into placeholders; write them as they are.
 
 The following values, which `deliverable scaffold` can determine from the catalog, are reserved generation-time placeholders. Use them when sharing a template within the same rulebook family.
@@ -82,9 +82,9 @@ A generated file in which `_UPPER_SNAKE_` remains is not filled in, whereas a co
 
 - A template shows “what to write where”; delegate how to create the content (questions and viewpoints) to the recipe.
 - Place in each section a heading, key, and placeholder that make clear what to fill in.
-- When an entry example is needed, add it in a form that can be distinguished from placeholders (a comment or a supplementary line).
+- When an example entry is needed, add it in a form that can be distinguished from placeholders (a comment or a supplementary line).
 - When you use a table in a Markdown template, show the definitions of its columns (e.g. item, required, description).
-- When the target document exists, write a link to it in the `[[id|title]]` form, using `specdojo.id` in the frontmatter of the referenced document as is. Follow the [[specdojo:document-metadata-standard|Document Metadata Standard]] for when to use the IDs of projects, products, and kata. When the document does not exist yet, put it in backticks as a placeholder, such as `` `id` `` or `` `filename` ``.
+- When the target document exists, write a link to it in the `[[id|title]]` form, using `specdojo.id` in the frontmatter of the referenced document as is. Follow the [[specdojo:document-metadata-standard|Document Metadata Standard]] for which of the project, product, and kata IDs to use. When the document does not exist yet, put it in backticks as a placeholder, such as `` `id` `` or `` `filename` ``.
 
 ## 6. Prohibited content
 

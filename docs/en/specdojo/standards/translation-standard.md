@@ -61,7 +61,7 @@ This standard defines the rules for translating into English the documents and k
 
 ## 5. Strength and phrasing
 
-Fix the strength of rules to the translations in the following table. Do not use `should` for a required rule.
+Always translate the strength of a rule as shown in the following table. Do not use `should` for a required rule.
 
 | Source                                           | Translation                                                      | Strength    |
 | ------------------------------------------------ | ---------------------------------------------------------------- | ----------- |
@@ -85,7 +85,7 @@ Translate frequently used phrases as follows.
 | `良い例:` / `悪い例:`                          | `Good example:` / `Bad example:`                                                                                                                                                                          |
 | `〜など` (illustration)                        | `such as ...`. Do not lose the fact that it is an illustration                                                                                                                                            |
 | `見直す` (consider again in order to correct)  | `revise`, or `revisit`. Use `review` only for a review (checking as a phase, role, or viewpoint)                                                                                                          |
-| `補う`                                         | `add`, `fill in`, `complete`, and so on, to fit the context. Do not fix it to `supplement`                                                                                                                |
+| `補う`                                         | `add`, `fill in`, `complete`, and so on, to fit the context. Do not always use `supplement`                                                                                                               |
 | `根拠のない具体化`                             | Wording that shows that details without a basis are being added, such as `adding unsupported details`                                                                                                     |
 | `見送る`                                       | `defer`, or `leave as is`. Do not use `pass over`                                                                                                                                                         |
 | `共通の項目の型・許可値・必須は〜を正本とする` | `... are the authoritative sources for the types and allowed values of the common fields, and for which fields are required`. Do not use `required status`, which is confused with `status` of a document |
@@ -96,14 +96,14 @@ Do not squeeze a sentence with three or more interrogatives into one sentence; d
 
 ## 6. What is not translated
 
-| What is not translated                                                                           | Example                                 |
-| ------------------------------------------------------------------------------------------------ | --------------------------------------- |
-| Command names, arguments, and options                                                            | `specdojo build --only index`           |
-| File names, paths, and globs. The path is not changed for a link to a translated document either | `br-rulebook.md`                        |
-| Document IDs, term IDs, and item IDs                                                             | `specdojo:br-rulebook`, `PJR-AB12`      |
-| Configuration keys, frontmatter keys, and enum values                                            | `depends_on`, `draft`                   |
-| Markers and placeholders                                                                         | `_TODO_`, `_UNDECIDED_`, `<project-id>` |
-| Product names, names of technical standards, and identifiers in code                             | `Contract-Based Testing`, `Mermaid`     |
+| What is not translated                                                                         | Example                                 |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------- |
+| Command names, arguments, and options                                                          | `specdojo build --only index`           |
+| File names, paths, and globs. Do not change the path in a link to a translated document either | `br-rulebook.md`                        |
+| Document IDs, term IDs, and item IDs                                                           | `specdojo:br-rulebook`, `PJR-AB12`      |
+| Configuration keys, frontmatter keys, and enum values                                          | `depends_on`, `draft`                   |
+| Markers and placeholders                                                                       | `_TODO_`, `_UNDECIDED_`, `<project-id>` |
+| Product names, names of technical standards, and identifiers in code                           | `Contract-Based Testing`, `Mermaid`     |
 
 In a code block, translate only the lines that contain Japanese, such as comments, labels in diagrams, and utterances in dialogues, and do not change the number of lines. For the speaker names in dialogues, use `You` for `あなた`, and `Orchestrator` for `オーケストレーター`.
 
