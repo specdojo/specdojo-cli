@@ -116,7 +116,7 @@ Consider where to place know-how in the order “core instructions → playbook 
 | --------------- | -------------------- | ------------- |
 
 - How to check before close: Write “what the item changed”, “what to run”, and “what to look at before it may be closed”. Include the procedure in which the orchestrator itself runs the validations that the executor reported as `requires_human`.
-- Handling of protected settings: List the range of the protection by referring to the authoritative source of the settings, and write the following path: the executor writes the proposed change in the response results of the ticket and in the `handoff` of the report, and the orchestrator applies it with the approval of the user.
+- Handling of protected settings: List the range of the protection by referring to the authoritative source of the settings, and write the following path: the executor writes the proposed change in the “Results” section of the ticket and in the `handoff` of the report, and the orchestrator applies it with the approval of the user.
 - Release procedure: Make it a numbered procedure, and write in each step the condition to check (what must pass to go on to the next step).
 - Mark rules that are not settled with `_UNDECIDED_`, and attach the handling until they are decided.
 

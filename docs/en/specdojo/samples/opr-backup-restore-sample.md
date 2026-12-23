@@ -60,7 +60,7 @@ See `opr-index`. Follow the incident response procedures of `opr-index` for the 
 
 ## 5. Alert handling procedures
 
-See `opr-index`. The check, the provisional handling, and the handling of false detections for the notification of the nightly backup (no success record from after closing the previous day at 9:30) are complete in the alert handling procedures of `opr-index`, and this document changes nothing in them.
+See `opr-index`. The check, the interim response, and the handling of false detections for the notification of the nightly backup (no success record from after closing the previous day at 9:30) are complete in the alert handling procedures of `opr-index`, and this document changes nothing in them.
 
 ## 6. Backup check and restore procedures
 
@@ -91,7 +91,7 @@ When it is not possible to go back to the closing of the previous day (the lates
 - Go back to an older generation: Treat the records of the lost business days as a tolerated loss, write that generation again in step 1, finish stopping recording in step 2, and then carry out step 3 (the condition on the backup date is not applied). For the target date in step 4, check that it matches the day of the closing told to the `PO`, not that it is the previous day or later, and compare the values (including the adjusted inventory quantities) with the daily closing record of that day. For the lost business days, copy back in step 6 only what is on paper copies. Record the RPO as not met. If step 4 does not match even with the restored generation, return to the decision of the `PO`.
 - Do not go back: Continue business with paper shop copies, and `DEV` investigates how to correct the records and reports to the `PO`.
 
-_ASSUMPTION_: Whether to accept the range of lost business days goes beyond the provisional handling of the RPO, which is up to the closing of the previous day, so the `PO` decides it each time. A generation in which the daily closing was carried over to the next morning, and which has no record of a completed closing, is also treated as a case in which it is not possible to go back to the closing of the previous day.
+_ASSUMPTION_: Whether to accept the range of lost business days goes beyond the interim response of the RPO, which is up to the closing of the previous day, so the `PO` decides it each time. A generation in which the daily closing was carried over to the next morning, and which has no record of a completed closing, is also treated as a case in which it is not possible to go back to the closing of the previous day.
 
 ### 6.3. Drill
 

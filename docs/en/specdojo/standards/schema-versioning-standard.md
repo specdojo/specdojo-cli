@@ -87,7 +87,7 @@ Raise the version to `v2` for a change that falls under any of the following (mu
 
 ## 5. Maintenance and revision rules
 
-- In a change that alters a schema, compare it with “Changes made while staying at `v1` (changes that keep compatibility)” and “Changes that raise the version to `v2` (changes that break compatibility)”, and write how the version is handled in the response result of the ticket.
+- In a change that alters a schema, compare it with “Changes made while staying at `v1` (changes that keep compatibility)” and “Changes that raise the version to `v2` (changes that break compatibility)”, and write how the version is handled in the “Results” section of the ticket.
 - Revision trigger: When `v2` is actually issued. At that time, check again the following matters that are not yet supported.
 - _UNDECIDED_: The current implementation does not support the following matters; decide how to support them before issuing `v2`.
   - Declaring the version in each Markdown document, and selecting the schema by that declaration (at present, it is selected only by glob).

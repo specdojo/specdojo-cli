@@ -13,7 +13,7 @@ specdojo:
     date: "2026-12-23"
 ---
 
-# Non-Functional Requirements: Usability Rulebook
+# Non-Functional Requirements / Usability Rulebook
 
 This rulebook defines the rules for creating `nfr-usability`, the non-functional requirements for usability (ease of use, prevention of operation errors, and ease of learning).
 

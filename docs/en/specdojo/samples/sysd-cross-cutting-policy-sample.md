@@ -71,7 +71,7 @@ Add `scp-` to the shortened Rule IDs. Do not pass K2 while the shop conditions, 
 - **Scope**: Adding line items, the checkout request, local saving, and printing.
 - **Enforcement (verification)**: In K2, confirm that a failure before sending keeps the line items, no response after sending is awaiting reconciliation, and a print failure keeps the checkout. Compare the exit codes with the fictional authoritative source `kinuya-cli-reference`.
 - **Exception**: None. If the cause cannot be classified, the shopkeeper on duty puts the checkout on hold and passes it to the shop representative.
-- **References**: “Representative displays and the user's next step” in the [[specdojo:clis-sample|Sales Management CLI Specification]], and the fictional authoritative source `kinuya-cli-reference`.
+- **References**: “Representative displays and the user's next action” in the [[specdojo:clis-sample|Sales Management CLI Specification]], and the fictional authoritative source `kinuya-cli-reference`.
 
 ### 3.2. scp-IDM-001: Reconciliation of acceptance and the save boundary
 

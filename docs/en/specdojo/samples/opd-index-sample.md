@@ -39,7 +39,7 @@ The scope of operation is the functions for recording sales, inventory, and sale
 | Shopkeeper on duty                  | The shop representative or the family user representative. Whichever of them is on duty records with the same procedure                                                  |
 | External elements taken as premises | The communication line of the shop and the hosting environment. _ASSUMPTION_: The authoritative source of the records is kept in the database of the hosting environment |
 
-Follow the purpose and premises of the [[specdojo:prj-overview-sample|Project Overview]] for decisions on operation. The higher-level non-functional requirements ([[specdojo:nfr-availability-sample|Non-Functional Requirements: Availability]] and [[specdojo:nfr-operations-sample|Non-Functional Requirements: Operations]]) are taken as premises. When the target values of the uptime rate, RTO, and RPO are decided in the higher-level requirements, align the values of the corresponding `_UNDECIDED_` entries in this document.
+Follow the purpose and premises of the [[specdojo:prj-overview-sample|Project Overview]] for decisions on operation. The higher-level non-functional requirements ([[specdojo:nfr-availability-sample|Non-Functional Requirements / Availability]] and [[specdojo:nfr-operations-sample|Non-Functional Requirements / Operations]]) are taken as premises. When the target values of the uptime rate, RTO, and RPO are decided in the higher-level requirements, align the values of the corresponding `_UNDECIDED_` entries in this document.
 
 ## 3. SLO, SLA, and KPI
 

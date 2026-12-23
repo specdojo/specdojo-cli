@@ -59,7 +59,7 @@ This is not a section of the deliverable, but an operational check done before t
 
 ### 2.2. Term definitions
 
-First response means provisional measures to prevent the impact from spreading and establishing the situation (isolating the cause, notification, and provisional recovery), and permanent handling means removing the root cause (correction, configuration changes, and prevention of recurrence).
+First response means provisional measures to prevent the impact from spreading and establishing the situation (isolating the cause, notification, and provisional recovery), and permanent response means removing the root cause (correction, configuration changes, and prevention of recurrence).
 
 ## 3. File naming and IDs
 
@@ -114,9 +114,9 @@ The subsection names below show the content they cover; follow the template for 
 - State the escalation conditions and the decision maker explicitly
 - When a stop decision or a rollback is involved, always write the decision conditions and the approver
 
-### 6.5. Alert handling procedures (check → provisional handling → permanent handling)
+### 6.5. Alert handling procedures (check → interim response → permanent response)
 
-- State explicitly the flow from the check after detection, through provisional handling, to permanent handling
+- State explicitly the flow from the check after detection, through interim response, to permanent response
 - State explicitly how false detections are handled (closing conditions, threshold adjustment, and suppression)
 
 ### 6.6. Backup check and restore procedures (including drills)

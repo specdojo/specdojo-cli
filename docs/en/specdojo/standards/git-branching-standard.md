@@ -131,7 +131,7 @@ What to place in the sync branches (the names are the default values) and whethe
 - The sync branches are merged automatically into the local integration branch (or a feature cut from it) without human approval. Do not rely on the automatic merge of the hosting service. In situations where the CLI does not merge them automatically, run `specdojo register branch-merge` before the work.
 - Do not send only the merge commit that brought them in to the remote integration branch; put it in together with the changes to be integrated next after a review. During that time, the records in the remote integration branch lag behind the sync branches. CI that needs the latest records runs `specdojo register branch-merge` before its processing.
 - Run records and grade results arise together with the results of exec, so do not place them in sync branches; keep them on the `develop` side.
-- The runner pushes the status transitions and response results of the register to `sync/register`, and does not include changes to tickets in the exec branch.
+- The runner pushes the status transitions of the register and the “Results” sections of its tickets to `sync/register`, and does not include changes to tickets in the exec branch.
 - On `develop`, do not directly change the files that are placed in the sync branches (hooks and CI stop it).
 - When filing from another project with `external_projects`, also push to `sync/register`, and do not push directly to `develop`.
 

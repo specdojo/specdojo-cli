@@ -330,7 +330,7 @@ You do not need to read through the 2 philosophies in this section before starti
 | Integrate, resume, and trace changes that span multiple repositories                                           | [[specdojo:multi-repository-guide\|Multi-Repository Operation Guide]]                   |
 | Proceed with CLI operations in a conversation                                                                  | [[specdojo:orchestrator-operation-guide\|Orchestrator Operation Guide]]                 |
 | Separate the execution environment with an optional Dev Container or an always-on host                         | [[specdojo:remote-host-development-guide\|Always-On Host Operation Guide]]              |
-| Follow the steps and safety checks for moving a project to a separate repository for management                | [[specdojo:project-move-guide\|Project Migration Guide]]                                |
+| Follow the steps and safety checks for moving a project to a separate repository for management                | [[specdojo:project-move-guide\|Project Move Guide]]                                     |
 | Check the format of events, migrate when raising the version, and compare before and after a move              | [[specdojo:record-event-versioning-guide\|Record Event Versioning and Migration Guide]] |
 
 When you record in the register in parallel with agent execution, `--commit` of the recording commands uses the `register lifecycle` slot of the same project. Use `config scaffold` to distribute the provider settings. A Dev Container is not required; add one with `devcontainer scaffold` only when necessary. See the guides in the table above and the [[specdojo:command-reference|CLI Command Reference]] for the details of each operation.

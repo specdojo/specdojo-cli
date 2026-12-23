@@ -54,7 +54,7 @@ See `opr-index`. The handling of incidents caused by changes is written in the t
 
 ## 5. Alert handling procedures
 
-See `opr-index`. Apply corrections made in the permanent handling of an alert with the procedure in the operational change work of this document.
+See `opr-index`. Apply corrections made in the permanent response of an alert with the procedure in the operational change work of this document.
 
 ## 6. Backup check and restore procedures
 

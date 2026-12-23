@@ -52,12 +52,12 @@ _TODO_: In “Escalation”, write the escalation conditions and the decision ma
 
 ## 5. Alert handling procedures
 
-| Stage                | Procedure | Completion condition | Evidence |
-| -------------------- | --------- | -------------------- | -------- |
-| Check                | _TODO_    | _TODO_               | _TODO_   |
-| Provisional handling | _TODO_    | _TODO_               | _TODO_   |
-| Permanent handling   | _TODO_    | _TODO_               | _TODO_   |
-| False detection      | _TODO_    | _TODO_               | _TODO_   |
+| Stage              | Procedure | Completion condition | Evidence |
+| ------------------ | --------- | -------------------- | -------- |
+| Check              | _TODO_    | _TODO_               | _TODO_   |
+| Interim response   | _TODO_    | _TODO_               | _TODO_   |
+| Permanent response | _TODO_    | _TODO_               | _TODO_   |
+| False detection    | _TODO_    | _TODO_               | _TODO_   |
 
 _TODO_: In the “False detection” row, write the closing conditions, and the conditions for adjusting the threshold or suppressing the alert.
 

@@ -68,7 +68,7 @@ npx specdojo exec run --project kinuya --register <PJR-ID> --worktree \
 ## 6. Handling of protected settings
 
 - Agents cannot write settings such as `.specdojo/`, `.agents/rules/`, `.agents/skills/`, `package.json`, and `AGENTS.md`. The authoritative source for the range that cannot be written is the fixed definition in the SpecDojo CLI, and it cannot be changed with the settings in `.specdojo/`.
-- For an item that needs a change to protected settings, the orchestrator has the executor write the proposed change in the response results of the ticket and in the `handoff` of the report. After that, the orchestrator applies it on a feature branch with the approval of the user.
+- For an item that needs a change to protected settings, the orchestrator has the executor write the proposed change in the “Results” section of the ticket and in the `handoff` of the report. After that, the orchestrator applies it on a feature branch with the approval of the user.
 
 ## 7. How to write the done criteria of register items
 
@@ -79,7 +79,7 @@ In the input and done criteria of a ticket, write the relative paths of what is 
 Update the version in the production hosting environment after the close of business, following the [[specdojo:opr-change-sample|Operations Procedure (Operational Changes)]]. The shop representative (`PO`) decides the range of a version. By the day before the replacement, the shop representative selects from the register items those that take effect on the records of sales, inventory, and credit in the shop.
 
 1. Check in the register that all items in the range are closed. If there are items that are not closed, ask the shop representative whether to move them to the next version or to wait.
-2. Collect “Matters to write in the release notes” from the response results in the ticket of each item, and gather them in `kinuya-release-notes`. Go on when the number collected matches the number of items in the range.
+2. Collect “Matters to write in the release notes” from the “Results” section in the ticket of each item, and gather them in `kinuya-release-notes`. Go on when the number collected matches the number of items in the range.
 3. Run `npm test` (all unit tests and all integration tests of the sales transaction records) on the development PC, and if the exit code is 0, file the change record of the version update.
 4. Update the version with the application procedure in the Operations Procedure (Operational Changes), and close the release item when the change record is complete. If it was rolled back, do not close it, and file an item that fixes the cause.
 
