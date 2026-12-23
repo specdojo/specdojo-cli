@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 37b1a6373a45497c647274e991b6fa2c4c2348ab33c6144ac5d9186a8c99caab
+    source_hash: 0f8a1e35c85e144c09ae9e06ea6930394dae311a750a00e22a2621d29e2736a1
     date: "2026-12-24"
 ---
 
@@ -44,7 +44,7 @@ When `output_locale` in the settings is `en`, the text of the findings that the 
 
 ### 1.1. Selecting targets
 
-In the target selection of commands such as `grade list` and `grade run`, when `--path` and `--kata` are not specified and the search in the catalog (`--target deliverable`) or in the kata in `docs/ja/specdojo/` (`--target kata`) finds 0 targets, the command stops with exit code 1. This is to distinguish errors in the settings, such as a catalog path that does not resolve or a declared repository that is not available locally, from a success with no documents to evaluate. When narrowing such as `--changed-only` leaves 0 targets, it is a success, as before. When searching from the catalog, documents without SpecDojo metadata (`specdojo:` in the frontmatter), such as `.github/instructions/*.md` listed in the catalog, are skipped with `grade: skipped <path>: ...` output to standard error, and the rest are selected. When such a document is explicitly specified with `--path`, the command stops with an error, as before.
+In the target selection of commands such as `grade list` and `grade run`, when `--path` and `--kata` are not specified and the search in the catalog (`--target deliverable`) or in the kata in `docs/ja/specdojo/` (`--target kata`) finds 0 targets, the command stops with exit code 1. This is to distinguish errors in the settings, such as a catalog path that does not resolve or a declared repository that is not available locally, from a success with no documents to evaluate. When narrowing such as `--changed-only` leaves 0 targets, it is a success, as before. When searching from the catalog, documents without SpecDojo metadata (`specdojo:` in the frontmatter), such as `.github/instructions/*.md` listed in the catalog, are skipped with `grade: skipped <path>: ...` output to standard error, and the rest are selected. Documents whose grade result, needed for narrowing, cannot be read are skipped in the same form with the reason. If any document was skipped, the count is output at the end. When such a document is explicitly specified with `--path`, the command stops with an error, as before. If there is a catalog that cannot be read (broken YAML, or no `groups`), the command outputs the count, the file names, and the reasons, and stops with exit code 1. This is to avoid evaluating with targets or completion criteria missing.
 
 Documents under a declared `project.repos` can be specified from the project repository, as in `../product/docs/document.md`. References to undeclared repositories, and references outside the range through a symlink, are rejected.
 

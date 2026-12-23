@@ -178,12 +178,12 @@ specdojo schedule strategy generate --project <project-id> --track <track> \
 
 トラック全体に共通する生成ルールや設計意図は strategy に留めます。
 
-| strategy に留める情報             | 理由                                                             |
-| --------------------------------- | ---------------------------------------------------------------- |
-| `phase_sets` の定義               | フェーズ構成は strategy が SSOT。定義全体はトラックへ複製しない  |
-| `owner_rules`                     | どの `local_id` を誰が担当するかのルール。トラックには展開しない |
-| `cross_domain_dependencies`       | 依存関係の設計意図。トラックには解決済み `depends_on` として反映 |
-| `phase_gates`・`group_milestones` | 生成ロジック。トラックにはマイルストーンとして展開済み           |
+| strategy に留める情報             | 理由                                                                                                                                                                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `phase_sets` の定義               | フェーズ構成は strategy が SSOT。定義全体はトラックへ複製しない                                                                                                                                |
+| `owner_rules`                     | どの `local_id` を誰が担当するかのルール。トラックには展開しない                                                                                                                               |
+| `cross_domain_dependencies`       | 依存関係の設計意図。トラックには解決済み `depends_on` として反映。どのカタログにも完了済みの成果物にも無い `local_id` は `schedule build` のエラー、scope の外の成果物は警告（順番に入らない） |
+| `phase_gates`・`group_milestones` | 生成ロジック。トラックにはマイルストーンとして展開済み                                                                                                                                         |
 
 `agent` もトラックへ展開しますが、実行時の解決は strategy を正とし、トラックの値では上書きしません。指名を変えるときは strategy を直し、`schedule build --track <track> --force` で作り直します。トラックを直接直すと、`exec validate` と `exec run --auto` が strategy から作り直した結果との違いを警告します。
 

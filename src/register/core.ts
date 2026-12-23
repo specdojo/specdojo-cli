@@ -46,6 +46,7 @@ import {
   resolveRegisterActor,
   assertRegisterActorMayPerform,
   type RegisterActorOperation,
+  selectConfigProjectId,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
 import { flattenTemplateFrontmatter } from "../docs/template-frontmatter.js";
@@ -90,11 +91,7 @@ export function registerEventActor(
   const actor = opts.by?.trim() || process.env.SPECDOJO_ACTOR?.trim() || "SpecDojo";
   const { config } = loadConfig();
   if (!config) throw new Error("register commands require specdojo.config.json");
-  const projectId =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    Object.keys(config.projects)[0] ||
-    "";
+  const projectId = selectConfigProjectId(config, opts.project);
   const project = config.projects[projectId];
   if (!project) throw new Error(`Unknown project: ${projectId}`);
   const resolved = resolveRegisterActor(actor, loadMemberRoster(specdojoRootDir(), project));
@@ -199,10 +196,7 @@ export function resolveRegisterPaths(opts: { project?: string }): RegisterPaths 
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
-  const projectId =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    (config ? Object.keys(config.projects)[0] : "");
+  const projectId = selectConfigProjectId(config, opts.project);
 
   if (!config) {
     throw new Error(`register commands require specdojo.config.json.\nRun: specdojo config init`);

@@ -113,6 +113,8 @@ describe("formatTraceTouchedReport", () => {
       [cartDocument("total")],
       [{ path: "src/cart.ts", before: CART, after: CART.replace("a.length", "0") }],
     ),
+    skipped: [],
+    skippedCatalogs: [],
   };
 
   it("names the ready document and the evidence, and points to trace confirm", () => {
@@ -182,7 +184,7 @@ describe("readyEvidenceDocuments", () => {
   });
 
   it("returns only documents whose status is ready", () => {
-    const documents = readyEvidenceDocuments(directory, "test", directory);
+    const { documents } = readyEvidenceDocuments(directory, "test", directory);
 
     expect(documents.map((entry) => entry.localId)).toEqual(["ready"]);
     expect(documents[0]?.refs.map((entry) => entry.path)).toEqual(["src/cart.ts"]);
@@ -209,6 +211,7 @@ const STALE_REPORT: TraceStaleReport = {
   noBaseline: [{ path: "docs/other.md", localId: "other" }],
   notCreated: [],
   unavailable: [{ path: "docs/x.md", localId: "x", message: "/repo/docs/x.md: no <repo> here" }],
+  skippedCatalogs: [],
 };
 
 describe("renderTraceStaleMarkdown", () => {

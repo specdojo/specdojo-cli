@@ -7,7 +7,7 @@ specdojo:
     - specdojo-deliverables-to-schedule-guide
   translated_from:
     locale: ja
-    source_hash: f44c46fe74ff39eeab6efc918fd0974a228be07c2bd59797529e7d47baea461d
+    source_hash: 612bbd07ae831064627f347ab5c10822ae8f22a1ea86d7f6fdd9066361ace643
     date: "2026-12-24"
 ---
 
@@ -180,12 +180,12 @@ In the expansion from `sch-strategy-<track>.yaml` (generation input) to `sch-tra
 
 Generation rules and design intent common to the whole track stay in the strategy.
 
-| Information kept in the strategy   | Reason                                                                                                |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| Definition of `phase_sets`         | The strategy is the SSOT for the phase structure. The whole definition is not duplicated in the track |
-| `owner_rules`                      | Rules for who is in charge of which `local_id`. Not expanded into the track                           |
-| `cross_domain_dependencies`        | Design intent of the dependencies. Reflected in the track as resolved `depends_on`                    |
-| `phase_gates` / `group_milestones` | Generation logic. Already expanded into the track as milestones                                       |
+| Information kept in the strategy   | Reason                                                                                                                                                                                                                                                                                |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Definition of `phase_sets`         | The strategy is the SSOT for the phase structure. The whole definition is not duplicated in the track                                                                                                                                                                                 |
+| `owner_rules`                      | Rules for who is in charge of which `local_id`. Not expanded into the track                                                                                                                                                                                                           |
+| `cross_domain_dependencies`        | Design intent of the dependencies. Reflected in the track as resolved `depends_on`. A `local_id` that is neither in any catalog nor among the completed deliverables is an error of `schedule build`, and a deliverable outside the scope is a warning (it does not affect the order) |
+| `phase_gates` / `group_milestones` | Generation logic. Already expanded into the track as milestones                                                                                                                                                                                                                       |
 
 `agent` is also expanded into the track, but the strategy is authoritative for the resolution at execution, and the value in the track does not override it. To change a designation, correct the strategy and rebuild with `schedule build --track <track> --force`. If you edit the track directly, `exec validate` and `exec run --auto` warn about the difference from the result rebuilt from the strategy.
 

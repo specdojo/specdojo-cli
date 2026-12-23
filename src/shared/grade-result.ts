@@ -8,6 +8,7 @@ import {
   getProjectExecutionPath,
   loadConfig,
   resolveRepoRoot,
+  selectConfigProjectId,
   specdojoRootDir,
 } from "./specdojo-config.js";
 
@@ -217,8 +218,7 @@ export function resolveGradeResultsDirectory(
 ): string {
   const { config } = loadConfig(rootDir);
   if (!config) throw new Error("grade commands require .specdojo/specdojo.config.json");
-  const projectId =
-    projectOption?.trim() || config.current_project || Object.keys(config.projects)[0] || "";
+  const projectId = selectConfigProjectId(config, projectOption);
   const project = config.projects[projectId];
   if (!project) throw new Error(`Unknown project: ${projectId}`);
   return resolve(rootDir, getProjectExecutionPath(project), "grade", "results");
@@ -247,9 +247,7 @@ export function gradeResultPathForDocument(opts: {
   const absolute = resolve(rootDir, opts.documentPath);
   const content = readFileSync(absolute, "utf8");
   const { config } = loadConfig(rootDir);
-  const projectId =
-    opts.project?.trim() || config?.current_project || Object.keys(config?.projects ?? {})[0];
-  const project = projectId ? config?.projects[projectId] : undefined;
+  const project = config?.projects[selectConfigProjectId(config, opts.project)];
   const documentRealPath = realpathSync(absolute);
   // 宣言済み repo の実体で判定し、相対・絶対パスや worktree の配置によらず同じ場所を使う。
   const repo = (project?.repos ?? [])

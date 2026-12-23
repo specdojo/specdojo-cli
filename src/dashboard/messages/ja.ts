@@ -85,6 +85,8 @@ export const ja = {
   "traceStale.unavailable": "取得できなかった",
   "traceStale.counts":
     "件数: 根拠が変わった {stale}、照らした {checked}、記録なし {noBaseline}、比べられない {unavailable}",
+  "traceStale.skippedCatalogs":
+    "読めないカタログが {count} 件あり、載っている文書を照らしていない: {files}",
   "traceStale.howToCheck":
     "確かめ方: `{command}`。毎晩の一覧は `execution/reports/trace-stale/` の朝報告に出る",
 

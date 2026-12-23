@@ -203,6 +203,7 @@ describe("formatTraceStaleReport", () => {
         noBaseline: [{ path: "docs/other.md", localId: "other" }],
         notCreated: [],
         unavailable: [],
+        skippedCatalogs: [],
       },
       true,
     );
@@ -214,7 +215,7 @@ describe("formatTraceStaleReport", () => {
         "    abc1234 2026-12-02T00:00:00Z fix total",
         "no baseline (not passed by grade nor confirmed):",
         "  - docs/other.md [other]",
-        "Summary: checked=1 stale=1 no-baseline=1 not-created=0 unavailable=0",
+        "Summary: checked=1 stale=1 no-baseline=1 not-created=0 unavailable=0 skipped-catalogs=0",
         "",
       ].join("\n"),
     );

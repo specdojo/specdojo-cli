@@ -8,6 +8,7 @@ import Ajv from "ajv";
 import addFormats from "ajv-formats";
 import Ajv2020 from "ajv/dist/2020";
 import { globFilesSync } from "./glob-files.js";
+import { noTargetsMessage } from "./messages.js";
 import { resolveSpecdojoAssetPath } from "./specdojo-package.js";
 
 type JsonObject = Record<string, unknown>;
@@ -127,8 +128,8 @@ function parseArgs(argv: string[]): CliArgs {
 
   if (!schemaPath) {
     throw new Error(
-      "Usage: specdojo-docs-lint yaml-schema --schema <schema.yaml> --data <yaml/glob> [--data <yaml/glob> ...]\n" +
-        "   or: specdojo-docs-lint yaml-schema --modeline [<yaml/glob> ...]",
+      "Usage: specdojo-docs-lint yaml-schema --schema <schema.yaml> --data <yaml/glob> [--data <yaml/glob> ...] [--allow-empty]\n" +
+        "   or: specdojo-docs-lint yaml-schema --modeline [<yaml/glob> ...] [--allow-empty]",
     );
   }
   if (dataPatterns.length === 0) {
@@ -202,12 +203,18 @@ function explicitFiles(patterns: string[], allowEmpty: boolean): string[] {
   return files;
 }
 
-function validateByModeline(patterns: string[]): boolean {
+function validateByModeline(patterns: string[], allowEmpty: boolean): boolean {
   const targetPatterns = patterns.length > 0 ? patterns : ["docs/**/*.{yaml,yml}"];
   const files = globFilesSync(targetPatterns, {
     absolute: false,
     ignore: ["docs/**/schemas/**/*.{yaml,yml}"],
   });
+  if (files.length === 0) {
+    const message = noTargetsMessage(targetPatterns, allowEmpty);
+    if (allowEmpty) console.log(message);
+    else console.error(message);
+    return allowEmpty;
+  }
 
   const bySchema = new Map<string, string[]>();
   let hasError = false;
@@ -273,7 +280,7 @@ function main(): void {
   const args = parseArgs(process.argv);
   const ok =
     args.mode === "modeline"
-      ? validateByModeline(args.dataPatterns)
+      ? validateByModeline(args.dataPatterns, args.allowEmpty)
       : validateFiles(args.schemaPath as string, explicitFiles(args.dataPatterns, args.allowEmpty));
   if (!ok) process.exitCode = 1;
 }

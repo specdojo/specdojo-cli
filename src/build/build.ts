@@ -6,6 +6,7 @@ import {
   getProjectRegisterPath,
   loadConfig,
   loadEnv,
+  selectConfigProjectId,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
 import type { SpecDojoConfig, SpecDojoProjectConfig } from "../shared/specdojo-config.js";
@@ -245,10 +246,7 @@ export function runBuildCommand(opts: BuildCommandOptions): void {
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
-  const projectId: string | undefined =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    (config ? Object.keys(config.projects)[0] : undefined);
+  const projectId = selectConfigProjectId(config, opts.project);
 
   const project: SpecDojoProjectConfig | undefined =
     config && projectId ? config.projects[projectId] : undefined;

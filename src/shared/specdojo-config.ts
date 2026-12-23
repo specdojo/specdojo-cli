@@ -353,6 +353,23 @@ export function getOutputLocale(config: SpecDojoConfig | null): OutputLocale {
   return isOutputLocale(locale) ? locale : DEFAULT_OUTPUT_LOCALE;
 }
 
+/**
+ * Project a command works on: `--project`, `SPECDOJO_PROJECT`, `current_project`, then the first
+ * entry of `projects`. Returns an empty string when none of them names a project.
+ */
+export function selectConfigProjectId(
+  config: Pick<SpecDojoConfig, "current_project" | "projects"> | null,
+  projectOption?: string,
+): string {
+  return (
+    projectOption?.trim() ||
+    process.env.SPECDOJO_PROJECT?.trim() ||
+    config?.current_project?.trim() ||
+    Object.keys(config?.projects ?? {})[0] ||
+    ""
+  );
+}
+
 export function isSpecdojoSourceRepository(rootDir: string = specdojoRootDir()): boolean {
   try {
     const pkg = JSON.parse(readFileSync(join(rootDir, "package.json"), "utf8")) as {

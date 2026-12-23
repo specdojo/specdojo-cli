@@ -14,7 +14,9 @@ import {
   resolveProject,
   workingRelativePath,
 } from "./targets.js";
-import { getProjectExecutionPath } from "../shared/specdojo-config.js";
+import { getOutputLocale, getProjectExecutionPath, loadConfig } from "../shared/specdojo-config.js";
+import { errorSummary } from "../shared/text.js";
+import { gradeTranslator } from "./messages/index.js";
 import {
   addGradeSelectionOptions as addSelection,
   commandError,
@@ -25,9 +27,12 @@ function recheckLine(path: string, project?: string): string | undefined {
   let result: GradeResult | undefined;
   try {
     result = readGradeResultForDocument({ documentPath: path, project });
-  } catch {
-    // Listing documents does not require a readable grade result.
-    return undefined;
+  } catch (error) {
+    // Listing documents does not require a readable grade result, but say that the check was lost.
+    return gradeTranslator(getOutputLocale(loadConfig().config))("recheck.unreadableResult", {
+      path: workingRelativePath(path),
+      reason: errorSummary(error),
+    });
   }
   const summary = result && gradeRecheckSummary(result);
   if (!result || !summary) return undefined;
