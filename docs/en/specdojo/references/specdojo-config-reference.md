@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 1d9eaa4db28be2574c39424040e09b6384c982b9f60facc31becf9502941b6a7
+    source_hash: 2416ab9a197676381b6600fc027350ab9c8126023faa2c720a490729804b0bae
     date: "2026-12-23"
 ---
 
@@ -97,6 +97,7 @@ The general order for resolving the target project is `--project <id>`, `SPECDOJ
   - The title of the item that `orchestrator handoff` files, and the content of its “In progress” and “Awaiting decisions” sections. The morning report of `orchestrator night`, and the titles and descriptions of the items awaiting approval that it files. The morning report of `orchestrator integration-tests`, and the reasons why `orchestrator inbox-triage` refused a proposal. The `[specdojo]` line that `orchestrator attach` puts into the conversation, and the instructions to the triage agent, stay in Japanese.
   - The heading comments that `init` and `config init` add to `.gitignore` and `.gitattributes`, the titles of the viewpoints that `config scaffold --viewpoints` writes, and the guidance on the steps that appears in the error for the abolished `register_sync` (the guide it points to is in Japanese). Comments already written are not rewritten even if you switch. The `--help` of commands is English with any setting.
   - The comments of `ssh-config.sample` that `devcontainer scaffold` and `init` write. The comments of scripts copied from templates stay in Japanese.
+- The interactive orchestrator and the coordinator orchestrator also converse in the language of this setting, and write commit messages and the titles, descriptions, and bodies of the items they file in it. When you speak to them in another language, only the conversation switches to that language (see the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]]).
 - Project data, such as the titles of register items and task names, is not translated. IDs, configuration keys, command names, and status values are also the same in both languages.
 - The way dates (`YYYY-MM-DD`), times, and numbers are written is the same in both languages.
 

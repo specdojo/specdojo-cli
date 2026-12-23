@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 41e472ddd097f99b954cbb273f925e5c6c159f8d51f5a0676de0b9bf4efa7f43
+    source_hash: 69bcd6a57ce9ed12012aea90393516dc96e32f2f792873712fafe06231c7e058
     date: "2026-12-23"
 ---
 
@@ -162,13 +162,15 @@ The orchestrator works on the basis of “propose → approve → execute”.
 
 1. Identify the “target project” and “what you want to do (register, plan, execute, or check the status)” from the request. When it is ambiguous, narrow it down with questions.
 2. Map it to the corresponding `specdojo` subcommand and arguments. If necessary, first check `--help` of the command.
-3. Show in Japanese what will be done, its content, and its impact (the files that change and where the commit goes). By default, do not show the command; show it when the user asks for it or when something did not work.
+3. Show what will be done, its content, and its impact (the files that change and where the commit goes). By default, do not show the command; show it when the user asks for it or when something did not work.
 4. Execute operations that change state (such as filing, close, and `exec run`) after obtaining approval. When the impact is large, first propose `--dry-run`.
 5. After execution, summarize the results (generated files, events, and the next work), and if necessary, point to or run a validation command (such as `specdojo exec validate`).
 
 Commands that only read or check the status (`--help` / `list` / `status` / `where` / `validate` / `--dry-run`) are executed as they are after an explanation.
 
 When you leave the policy to the orchestrator, as in “go with your recommendation” or “go ahead”, it continues within the entrusted range (such as filing, `exec run`, and closing items whose done criteria it has confirmed) without asking for approval each time, and reports all together. Even when entrusted, it asks for approval for pushes, releases, external settings, protected settings, exceptions to procedures, rewriting history, and decisions in which the recommendation depends on preference.
+
+The language of the conversation and of the records (commit messages, and the titles, descriptions, and bodies of the items that are filed) follows `output_locale` in the settings (`ja` when it is not set). When you speak to the orchestrator in another language, only the conversation switches to that language; the language of the records does not change. The language of the kata is decided by a separate setting, `kata_locale`. See the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for the details of the settings.
 
 See `Project resolution order` in the [[specdojo:waza-guide|Waza Guide]] for how the target project is determined. When the target cannot be identified in the conversation, the orchestrator confirms it.
 
@@ -239,5 +241,7 @@ The same `npm run orchestrator:sync` also copies the whole files of the authorit
 - Copies of skills that have disappeared from the authoritative source (`orchestrator:sync` removes them from the distribution originals)
 - Skills that have only one of the authoritative source and the wrapper
 - Lines in the body that call a skill without both the name of the skill and the path of its authoritative source (`.agents/skills/<name>/SKILL.md`), or that call a skill that is not distributed or has no authoritative source
+
+Write the `description` of a skill in English as well, after the Japanese, so that the skill is chosen whichever language the user speaks. Keep the two together within 1024 characters (the limit in the Agent Skills specification), and use the same text in the authoritative source and the wrapper.
 
 Write the sentence in the body that calls a skill in the form “Follow the skill `<name>` (`.agents/skills/<name>/SKILL.md`)”. Even in an environment where skills do not appear through the native mechanism (such as when they do not appear in the native list), the same steps can be referred to by reading the path. `tools/validate-orchestrator-sync.mjs` is the authoritative source for the implementation of the synchronization and the checks. The pre-commit hook runs `npm run orchestrator:sync` when the target files change, and automatically fills in anything in the body that was not reflected. Change models, permissions, and providers not in the body but in the frontmatter / TOML of each wrapper.

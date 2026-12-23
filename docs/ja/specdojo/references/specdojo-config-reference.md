@@ -95,6 +95,7 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
   - `orchestrator handoff` が起票する項目の題と、「進行中」・「判断待ち」の章の中身。`orchestrator night` の朝報告と、起票する承認待ちの題・説明。`orchestrator integration-tests` の朝報告、`orchestrator inbox-triage` が案を拒否した理由。`orchestrator attach` が会話に入れる `[specdojo]` の行と、仕分けの agent への指示は日本語のままです。
   - `init`・`config init` が `.gitignore` と `.gitattributes` に足す見出しのコメント、`config scaffold --viewpoints` が書くレビュー観点の題名、廃止した `register_sync` のエラーに出る手順の案内（案内先のガイドは日本語です）。すでに書いたコメントは、切り替えても書き直しません。コマンドの `--help` は、どの設定でも英語です。
   - `devcontainer scaffold` と `init` が書く `ssh-config.sample` のコメント。雛形から写すスクリプトのコメントは日本語のままです。
+- 対話型オーケストレーターと統括オーケストレーターも、この設定の言語で会話し、commit のメッセージと起票する項目の題・説明・本文を書きます。別の言語で話しかけると、会話だけがその言語になります（[[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]]）。
 - 登録簿の件名や task 名など、project のデータは訳しません。ID・設定のキー・コマンド名・状態の値も、どちらの言語でも同じです。
 - 日付（`YYYY-MM-DD`）・時刻・数の書き方は、どちらの言語でも同じです。
 
