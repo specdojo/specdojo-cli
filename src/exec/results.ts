@@ -197,9 +197,12 @@ function loadResultTemplate(
       "utf8",
     );
   }
-  if (mode === "edit" && approach === "cross-deliverable-dedup") {
+  if (
+    mode === "edit" &&
+    (approach === "cross-deliverable-dedup" || approach === "cross-deliverable-check")
+  ) {
     const crossDeliverablePath = resolveSpecdojoPathIfExists(
-      "docs/ja/specdojo/exec-templates/xer-cross-deliverable-dedup-template.md",
+      `docs/ja/specdojo/exec-templates/xer-${approach}-template.md`,
     );
     if (crossDeliverablePath) return readFileSync(crossDeliverablePath, "utf8");
   }
@@ -746,6 +749,7 @@ export function parseResultTaskIdentity(resultContent: string): ResultTaskIdenti
       "template-authoring",
       "retrofit",
       "cross-deliverable-dedup",
+      "cross-deliverable-check",
       "rulebook-maintenance",
       "recipe-maintenance",
       "sample-maintenance",

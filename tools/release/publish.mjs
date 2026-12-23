@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createInterface } from "node:readline/promises";
@@ -16,6 +16,14 @@ export const NPM_CLI_ARGS = ["-y", "npm@^11.15.0"];
 
 /** GitHub は 1 回の push のタグが 3 つを超えると push のイベントを作らず、公開の workflow が起動しない。 */
 export const MAX_TAGS_PER_PUSH = 3;
+
+/**
+ * npm の自動の確認が終わる前の承認（E409）をやり直す間隔と回数。
+ * npm は 2FA を通した後に E409 を返すため、短い間隔で繰り返すと利用者の操作が増える。確認は数分で終わり、
+ * npm は 2FA を 5 分間省ける場合があるため、5 分より短い 3 分おきに 5 回までとする。
+ */
+export const APPROVAL_RETRY_INTERVAL_MS = 180000;
+export const MAX_APPROVAL_RETRIES = 5;
 
 /**
  * 公開の対象。承認は approvalGroup の小さい組から進め、組の全 package が npm の latest に
@@ -91,7 +99,8 @@ export function formatUsage() {
     "  6. 公開 workflow の完了待機とログからの stage-id 抽出・表示",
     "  7. npm の承認の起動と、latest が新しい版になるまでの待機",
     "     @specdojo/update が対象なら先に承認し、latest に反映されてからほかの package を承認する。",
-    "     端末でない、stage-id が取れない、承認に失敗した場合は、承認コマンドを表示して反映を待つ",
+    "     npm の自動の確認が終わっていない package は後回しにし、3 分おきに 5 回まで承認をやり直す。",
+    "     端末でない、stage-id が取れない、ほかの理由で承認に失敗した場合は、承認コマンドを表示して反映を待つ",
     "  8. npm provenance と GitHub Pages deploy の結果を検証",
   ].join("\n");
 }
@@ -434,6 +443,15 @@ export function extractStageId(logText) {
   return null;
 }
 
+/** 承認の失敗が、npm の自動の確認が終わっていないこと（E409）によるものかを判定する。 */
+export function isAutomatedReviewPending(stderr) {
+  const plain = String(stderr ?? "")
+    .replace(ANSI_ESCAPE_PATTERN, "")
+    .replace(/^npm (?:error|ERR!)/gm, " ")
+    .replace(/\s+/g, " ");
+  return /\bE409\b/.test(plain) && /automated review has(?:n['’]t| not) finished/i.test(plain);
+}
+
 export function selectWorkflowRun(runs, { tag, mergeCommit = null }) {
   const list = Array.isArray(runs) ? runs : [];
   const sortDesc = (a, b) => {
@@ -481,10 +499,24 @@ export function defaultExecCommand(command, args, { cwd, allowFailure = false } 
 /**
  * 端末の入出力をつないでコマンドを起動する。login と 2FA の入力は子プロセスが直接受け取り、
  * このスクリプトは読まず、残さない。
+ * captureStderr を指定すると、標準エラーを端末へ流しながら、失敗の理由の判定のために返す。
+ * npm は 2FA の入力に標準入力と標準出力を使うため、標準エラーを分けても操作は変わらない。
  */
-export function defaultRunInteractive(command, args, { cwd } = {}) {
-  const result = spawnSync(command, args, { cwd, stdio: "inherit" });
-  return { status: result.status ?? 1 };
+export function defaultRunInteractive(command, args, { cwd, captureStderr = false } = {}) {
+  return new Promise((resolve) => {
+    const child = spawn(command, args, {
+      cwd,
+      stdio: ["inherit", "inherit", captureStderr ? "pipe" : "inherit"],
+    });
+    let stderr = "";
+    child.stderr?.setEncoding("utf8");
+    child.stderr?.on("data", (chunk) => {
+      stderr += chunk;
+      process.stderr.write(chunk);
+    });
+    child.on("error", () => resolve({ status: 1, stderr }));
+    child.on("close", (code) => resolve({ status: code ?? 1, stderr }));
+  });
 }
 
 export async function defaultConfirm(message) {
@@ -624,6 +656,10 @@ export async function runPublish(options, deps = {}) {
   const pollIntervalMs = deps.pollIntervalMs ?? 10000;
   const maxPollAttempts = deps.maxPollAttempts ?? 180;
   const checksGraceAttempts = deps.checksGraceAttempts ?? 6;
+  const approvalRetryPolls =
+    deps.approvalRetryPolls ??
+    Math.ceil(APPROVAL_RETRY_INTERVAL_MS / Math.max(pollIntervalMs, 1000));
+  const maxApprovalRetries = deps.maxApprovalRetries ?? MAX_APPROVAL_RETRIES;
   const baseBranch = deps.baseBranch ?? DEFAULT_BASE_BRANCH;
   const remote = deps.remote ?? DEFAULT_REMOTE;
 
@@ -1012,26 +1048,49 @@ export async function runPublish(options, deps = {}) {
 
   const isPublished = (pkg) => queryNpmLatest(pkg.name, execCommand, cwd) === pkg.version;
 
-  const ensureNpmLogin = () => {
+  const ensureNpmLogin = async () => {
     const whoami = execCommand("npx", [...NPM_CLI_ARGS, "whoami"], { cwd, allowFailure: true });
     if (whoami.status === 0) return true;
     if (loginAttempted) return false;
     loginAttempted = true;
     log("  npm に login していないため、この端末で login します。");
-    return runInteractive("npx", [...NPM_CLI_ARGS, "login"], { cwd }).status === 0;
+    return (await runInteractive("npx", [...NPM_CLI_ARGS, "login"], { cwd })).status === 0;
   };
 
-  /** 承認を起動する。起動しない・失敗した場合は、その理由を返す。 */
-  const launchApproval = (pkg) => {
+  const formatApproveCommand = (pkg) =>
+    formatNpmCli(["stage", "approve", stageIds.get(pkg.name) ?? "<stage-id>"]);
+
+  /**
+   * 承認を起動する。結果は approved（承認した）、reviewing（npm の自動の確認が終わっておらず、
+   * やり直せる）、manual（起動しない・失敗したため、手動の承認が要る。reason に理由を入れる）のどれか。
+   */
+  const launchApproval = async (pkg) => {
+    const manual = (reason) => ({ state: "manual", reason });
     const stageId = stageIds.get(pkg.name);
-    if (!stageId) return "stage-id を取得できていません";
-    if (!isInteractive()) return "標準入出力が端末ではありません";
-    if (!ensureNpmLogin()) return "npm に login できませんでした";
+    if (!stageId) return manual("stage-id を取得できていません");
+    if (!isInteractive()) return manual("標準入出力が端末ではありません");
+    if (!(await ensureNpmLogin())) return manual("npm に login できませんでした");
     log(`  ${pkg.name}@${pkg.version} を承認します。2FA の操作を行ってください。`);
-    const { status } = runInteractive("npx", [...NPM_CLI_ARGS, "stage", "approve", stageId], {
-      cwd,
-    });
-    return status === 0 ? null : `承認のコマンドが失敗しました（exit code ${status}）`;
+    const { status, stderr } = await runInteractive(
+      "npx",
+      [...NPM_CLI_ARGS, "stage", "approve", stageId],
+      { cwd, captureStderr: true },
+    );
+    if (status === 0) return { state: "approved" };
+    if (isAutomatedReviewPending(stderr)) return { state: "reviewing" };
+    return manual(`承認のコマンドが失敗しました（exit code ${status}）`);
+  };
+
+  const warnManualApproval = (pkg, reason) => {
+    warn(
+      [
+        `  ${pkg.name}@${pkg.version} の承認をスクリプトから完了できませんでした: ${reason}`,
+        "  別の端末または npmjs.com で 2FA を通して承認してください（承認済みなら操作は不要です）。反映を待って続けます。",
+        `    ${formatNpmCli(["login"])}`,
+        ...(stageIds.get(pkg.name) ? [] : [`    ${formatNpmCli(["stage", "list", pkg.name])}`]),
+        `    ${formatApproveCommand(pkg)}`,
+      ].join("\n"),
+    );
   };
 
   if (unpublishedPackages.length === 0) {
@@ -1054,6 +1113,27 @@ export async function runPublish(options, deps = {}) {
     }
 
     let remaining = [];
+    /** 承認を試みた package の、最後の結果（approved・reviewing・manual）。 */
+    const approvalStates = new Map();
+    let retries = 0;
+    const inState = (state) => remaining.filter((pkg) => approvalStates.get(pkg.name) === state);
+    const approve = async (pkg) => {
+      let result = await launchApproval(pkg);
+      if (result.state === "reviewing" && retries >= maxApprovalRetries) {
+        result = {
+          state: "manual",
+          reason: `npm の自動の確認が終わらず、承認のやり直しの上限（${maxApprovalRetries} 回）に達しました`,
+        };
+      }
+      approvalStates.set(pkg.name, result.state);
+      if (result.state === "manual") {
+        warnManualApproval(pkg, result.reason);
+      } else if (result.state === "reviewing") {
+        log(
+          `  ${pkg.name}@${pkg.version} は npm の自動の確認が終わっていないため、後で自動で承認をやり直します。`,
+        );
+      }
+    };
     for (const pkg of group) {
       // workflow やほかの package の承認を待つ間に、npmjs.com などで先に承認されることがある。
       if (isPublished(pkg)) {
@@ -1061,30 +1141,42 @@ export async function runPublish(options, deps = {}) {
         continue;
       }
       remaining.push(pkg);
-      const failure = launchApproval(pkg);
-      if (failure) {
-        const stageId = stageIds.get(pkg.name);
-        warn(
-          [
-            `  ${pkg.name}@${pkg.version} の承認をスクリプトから完了できませんでした: ${failure}`,
-            "  別の端末または npmjs.com で 2FA を通して承認してください（承認済みなら操作は不要です）。反映を待って続けます。",
-            `    ${formatNpmCli(["login"])}`,
-            ...(stageId ? [] : [`    ${formatNpmCli(["stage", "list", pkg.name])}`]),
-            `    ${formatNpmCli(["stage", "approve", stageId ?? "<stage-id>"])}`,
-          ].join("\n"),
-        );
-      }
+      await approve(pkg);
     }
+    let pollsUntilRetry = approvalRetryPolls;
     for (let attempt = 1; attempt <= maxPollAttempts && remaining.length > 0; attempt += 1) {
       remaining = remaining.filter((pkg) => {
         if (!isPublished(pkg)) return true;
         log(`  [ok] ${pkg.name}@${pkg.version} が npm の latest に反映されました。`);
         return false;
       });
-      if (remaining.length > 0) {
-        log(`  npm 反映待ち: ${formatPackageList(remaining)} ... (${attempt}/${maxPollAttempts})`);
-        await sleep(pollIntervalMs);
+      if (remaining.length === 0) break;
+      if (inState("reviewing").length > 0 && pollsUntilRetry <= 0) {
+        retries += 1;
+        log(`  承認をやり直します（${retries}/${maxApprovalRetries} 回目）。`);
+        for (const pkg of inState("reviewing")) {
+          // 前の package の 2FA を待つ間に、npmjs.com などで先に承認されることがある。
+          if (!isPublished(pkg)) await approve(pkg);
+        }
+        // 承認の後の反映を待てるように、待つ回数を数え直す。やり直しは上限までなので必ず終わる。
+        attempt = 1;
+        pollsUntilRetry = approvalRetryPolls;
       }
+      log(`  npm 反映待ち: ${formatPackageList(remaining)} ... (${attempt}/${maxPollAttempts})`);
+      const reviewing = inState("reviewing");
+      if (reviewing.length > 0) {
+        const seconds = Math.ceil((pollsUntilRetry * pollIntervalMs) / 1000);
+        log(
+          `    自動の確認待ち: ${formatPackageList(reviewing)}（約 ${seconds} 秒後に自動で承認をやり直します。手動の承認は不要です。やり直しで 2FA を求められたら操作してください）`,
+        );
+      }
+      for (const pkg of inState("manual")) {
+        log(
+          `    手動の承認が必要（承認済みなら不要）: ${pkg.name}@${pkg.version}: ${formatApproveCommand(pkg)}`,
+        );
+      }
+      pollsUntilRetry -= 1;
+      await sleep(pollIntervalMs);
     }
     if (remaining.length > 0) {
       throw new Error(

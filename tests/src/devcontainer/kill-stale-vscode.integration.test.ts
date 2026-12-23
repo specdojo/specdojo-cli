@@ -1,6 +1,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import {
   chmodSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -17,6 +18,23 @@ import { describe, expect, it } from "vitest";
 const NODE_SLEEP = "setTimeout(() => {}, 600000)";
 
 const script = resolve("templates/devcontainer/kill-stale-vscode.sh");
+
+const alive = (pid: number) => {
+  try {
+    return !readFileSync(`/proc/${pid}/stat`, "utf8").split(") ")[1].startsWith("Z");
+  } catch {
+    return false;
+  }
+};
+
+// A signaled process can stay visible for a moment on a busy machine, so poll until all are gone.
+const expectStopped = async (pids: number[], message: string) => {
+  const deadline = Date.now() + 10_000;
+  while (pids.some(alive) && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  expect(pids.filter(alive), message).toEqual([]);
+};
 
 // These are real process trees. Only socket state, age, and the orphan's PPID
 // are supplied by adapters; no signal command is mocked. Restrict ps to fixture
@@ -155,13 +173,6 @@ for (const row of rows.trim().split('\\n')) {
             CONNECTED_PIDS: [sleeper ?? shell, ...orphans].join(" "),
           },
         });
-      const alive = (pid: number) => {
-        try {
-          return !readFileSync(`/proc/${pid}/stat`, "utf8").split(") ")[1].startsWith("Z");
-        } catch {
-          return false;
-        }
-      };
       for (const mode of ["connected", "unavailable"]) {
         const result = run(["--include-terminals"], mode);
         expect(result.status, result.stderr).toBe(0);
@@ -181,11 +192,7 @@ for (const row of rows.trim().split('\\n')) {
       expect(processes.every(alive)).toBe(true);
       const result = run(include ? ["--include-terminals"] : []);
       expect(result.status, result.stderr).toBe(0);
-      expect(alive(server)).toBe(!include && terminal === "busy");
-      expect(alive(orphanLanguage)).toBe(false);
-      expect(alive(extension)).toBe(false);
-      expect(alive(newest)).toBe(true);
-      for (const pid of [
+      const guarded = [
         extensionAgent,
         extensionAgentChild,
         pty,
@@ -195,10 +202,150 @@ for (const row of rows.trim().split('\\n')) {
         orphanChild,
         ...nativeAgents,
         ...nodeAgents,
-      ].filter((pid): pid is number => pid !== undefined))
-        expect(alive(pid), `pid=${pid}`).toBe(!include);
+      ].filter((pid): pid is number => pid !== undefined);
+      const serverSurvives = !include && terminal === "busy";
+      const stopped = [orphanLanguage, extension];
+      if (!serverSurvives) stopped.push(server);
+      if (include) stopped.push(...guarded);
+      await expectStopped(stopped, result.stdout);
+      // Check survivors only after the targets are gone, so a wrong signal has had time to act.
+      expect(alive(newest)).toBe(true);
+      expect(alive(server)).toBe(serverSurvives);
+      if (!include) {
+        for (const pid of guarded) expect(alive(pid), `pid=${pid}`).toBe(true);
+      }
     } finally {
       for (const pid of processes) {
+        try {
+          process.kill(pid, "SIGKILL");
+        } catch {
+          /* already stopped */
+        }
+      }
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  // Reusing a PID on demand needs root, so the cat adapter changes the start time that the script
+  // reads from /proc/<pid>/stat. Call 1 is the listing, 2 is before SIGTERM, 3 is before SIGKILL.
+  // ss is called twice per check, so calls 3 and later are the recheck before SIGTERM.
+  it.each([
+    { change: "server connected", survivors: ["server"], untouched: ["server"] },
+    { change: "new child connected", survivors: ["server"], untouched: ["server"] },
+    { change: "replaced before SIGTERM", survivors: ["stubborn"], untouched: ["stubborn"] },
+    { change: "replaced before SIGKILL", survivors: ["stubborn"], untouched: [] },
+    {
+      change: "sockets unavailable",
+      survivors: ["server", "stubborn", "other"],
+      untouched: ["server", "stubborn", "other"],
+    },
+    {
+      change: "start times unavailable",
+      survivors: ["server", "stubborn", "other"],
+      untouched: ["server", "stubborn", "other"],
+    },
+  ])("rechecks processes before signaling: $change", async ({ change, survivors, untouched }) => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-vscode-recheck-"));
+    const processes: Record<string, number> = {};
+    try {
+      const start = async (name: string, path: string) => {
+        const file = join(root, ".vscode-server", path);
+        mkdirSync(dirname(file), { recursive: true });
+        // Every process ignores SIGTERM but records it, so SIGKILL is what stops it.
+        writeFileSync(
+          file,
+          `process.on('SIGTERM', () => require('node:fs').writeFileSync(${JSON.stringify(join(root, "term-"))} + process.argv[2], ''));
+process.stdout.write('ready');
+setInterval(() => {}, 1000);
+`,
+        );
+        const child = spawn(process.execPath, [file, name], {
+          stdio: ["ignore", "pipe", "inherit"],
+        });
+        processes[name] = child.pid!;
+        await new Promise((resolve, reject) => {
+          child.once("error", reject);
+          child.stdout!.once("data", resolve);
+        });
+      };
+      await start("server", `bin/${"a".repeat(40)}/out/server-main.js`);
+      await start("newest", `bin/${"b".repeat(40)}/out/server-main.js`);
+      await start("newChild", `bin/${"a".repeat(40)}/out/bootstrap-fork`);
+      await start("stubborn", "extensions/language/stubborn.js");
+      await start("other", "extensions/language/other.js");
+      const { server, newest, newChild, stubborn, other } = processes;
+
+      const bin = join(root, "bin");
+      mkdirSync(bin);
+      const executable = (name: string, body: string) => {
+        const path = join(bin, name);
+        writeFileSync(
+          path,
+          `#!${process.execPath}
+const { spawnSync } = require('node:child_process');
+const { appendFileSync, readFileSync } = require('node:fs');
+const change = ${JSON.stringify(change)};
+const log = ${JSON.stringify(join(root, `calls-${name}`))};
+appendFileSync(log, '.');
+const call = readFileSync(log, 'utf8').length;
+const real = () => spawnSync('/bin/${name}', process.argv.slice(2), { encoding: 'utf8', maxBuffer: 1 << 26 }).stdout;
+${body}`,
+        );
+        chmodSync(path, 0o755);
+      };
+      const parents = { [server]: 2, [newest]: 2, [newChild]: server, [stubborn]: 1, [other]: 1 };
+      executable(
+        "ps",
+        `const parents = ${JSON.stringify(parents)};
+for (const row of real().trim().split('\\n')) {
+  const fields = row.trim().split(/\\s+/);
+  if (!(fields[0] in parents) || (call === 1 && fields[0] === '${newChild}')) continue;
+  fields[1] = parents[fields[0]];
+  fields[2] = fields[0] === '${newest}' ? '100' : '900';
+  console.log(fields.join(' '));
+}
+`,
+      );
+      executable(
+        "ss",
+        `if (call > 2) {
+  if (change === 'sockets unavailable') process.exit(1);
+  if (change === 'server connected') console.log('users:((node,pid=${server},fd=5))');
+  if (change === 'new child connected') console.log('users:((node,pid=${newChild},fd=5))');
+}
+`,
+      );
+      executable(
+        "cat",
+        `const from = { 'replaced before SIGTERM': 2, 'replaced before SIGKILL': 3 }[change] ?? Infinity;
+if (change === 'start times unavailable' && call > 1) process.exit(1);
+process.stdout.write(real().split('\\n').map(line => {
+  if (call < from || !line.startsWith('${stubborn} (')) return line;
+  const end = line.lastIndexOf(') ') + 2;
+  const fields = line.slice(end).split(' ');
+  fields[19] = String(Number(fields[19]) + 1);
+  return line.slice(0, end) + fields.join(' ');
+}).join('\\n'));
+`,
+      );
+
+      const result = spawnSync("/bin/bash", [script], {
+        encoding: "utf8",
+        env: { ...process.env, PATH: `${bin}:/usr/bin:/bin` },
+      });
+      expect(result.status, result.stderr).toBe(0);
+      const candidates = ["server", "stubborn", "other"];
+      await expectStopped(
+        candidates.filter((name) => !survivors.includes(name)).map((name) => processes[name]),
+        `${JSON.stringify(processes)}: ${result.stdout}`,
+      );
+      expect(alive(newest)).toBe(true);
+      for (const name of candidates) {
+        expect(alive(processes[name]), `${name}: ${result.stdout}`).toBe(survivors.includes(name));
+        expect(existsSync(join(root, `term-${name}`)), name).toBe(!untouched.includes(name));
+      }
+    } finally {
+      for (const pid of Object.values(processes)) {
         try {
           process.kill(pid, "SIGKILL");
         } catch {

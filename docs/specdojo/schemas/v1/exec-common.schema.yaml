@@ -62,6 +62,7 @@ $defs:
         "template-authoring",
         "retrofit",
         "cross-deliverable-dedup",
+        "cross-deliverable-check",
         "rulebook-maintenance",
         "recipe-maintenance",
         "sample-maintenance",
@@ -84,7 +85,9 @@ $defs:
       condense edits redundancy within one existing document, preserving meaning and recording
       changes, retained candidates, and causes.
       cross-deliverable-dedup selects canonical descriptions across an explicitly scoped
-      deliverable group and replaces duplicate detail with summaries and references. The
+      deliverable group and replaces duplicate detail with summaries and references.
+      cross-deliverable-check reads an explicitly scoped document set as a whole before grading,
+      records mismatches between documents, and fixes only those settled by evidence. The
       *-maintenance values improve the named reference material based on deliverables
       (reference direction is reversed). finalize and bootstrap-finalize are human-executed
       confirmation profiles: finalize confirms the deliverable alone and promotes its status
