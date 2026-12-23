@@ -440,6 +440,7 @@ export function reviewGradeSummaryText(
       subjectPath: subjectPath === MISSING ? "" : subjectPath,
       projectId,
       rootDir: specdojoRootDir(),
+      locale,
     }),
     outcome,
     locale,
