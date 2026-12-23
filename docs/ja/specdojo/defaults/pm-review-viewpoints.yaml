@@ -363,6 +363,7 @@ viewpoints:
         - specdojo:pm-members-rulebook
         - specdojo:pm-orchestrator-playbook-rulebook
         - specdojo:pm-roles-rulebook
+        - specdojo:prj-fact-ledger-rulebook
         - specdojo:sch-rulebook
         - specdojo:tml-rulebook
       unclassified: include
@@ -677,6 +678,7 @@ viewpoints:
         - specdojo:prj-assumptions-constraints-dependencies-rulebook
         - specdojo:prj-charter-rulebook
         - specdojo:prj-comparison-of-alternatives-rulebook
+        - specdojo:prj-fact-ledger-rulebook
         - specdojo:prj-issues-and-approach-rulebook
         - specdojo:prj-scope-rulebook
         - specdojo:prj-stakeholder-register-rulebook
