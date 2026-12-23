@@ -51,7 +51,7 @@ groups:
           - text: The boundaries, persistence points, re-executability, and behavior on failure of the flows are defined
             roles: [ARC]
             viewpoint: vp-arc-technical-constraints
-          - text: The critical flows can be used for test scenario design
+          - text: The document can be used for the test scenario design of the critical flows
             roles: [QE]
             viewpoint: vp-qe-verifiability
           - text: The flows can be referred to as a common understanding for implementation

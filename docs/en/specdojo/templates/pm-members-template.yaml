@@ -8,7 +8,7 @@
 id: specdojo:pm-members-template
 type: template
 status: ready
-title: Human Member Roster Template
+title: Member Roster Template
 rulebook: none
 metadata_template:
   id: _PROJECT_ID_:pm-members
@@ -37,4 +37,4 @@ members:
     note: "_TODO_: Describe additional information that can be published, such as working conditions and the range of decisions."
 
 rules:
-  - "_TODO_: Describe project-specific maintenance rules, such as constraints on publication and the handling of a change of members."
+  - "_TODO_: Describe project-specific operating rules, such as constraints on publication and the handling of a change of members."

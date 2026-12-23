@@ -33,9 +33,9 @@ members:
       - Coordination of the work order and participation burden, and business and user checks
       - Implementation, data design, and decisions on technical corrective action
     scheduler_strategy: fifo
-    note: Holds the roles of management, business checks, and development together. Receives the confirmation of users and the comparison by QE, and keeps the work records and the decision records separate. Works only after school and on weekends.
+    note: Holds the roles of management, business checks, and development together. Undergoes the checks by users and the comparison by QE, and keeps the work records and the decision records separate. Works only after school and on weekends.
   - nickname: peer-reviewer
-    display_name: Peer reviewer
+    display_name: Third-party reviewer
     email: null
     roles: [QE]
     type: human
@@ -54,9 +54,9 @@ members:
     email: null
     roles: [UX]
     type: human
-    note: Checks the operations and explanations used when the family minds the shop, and passes opinions to BA as specialist support. Has no accountability for approval of internal Roles. Takes part only on the weekend days when minding the shop, in operation checks of up to 30 minutes each.
+    note: Checks the operations and explanations used when the family minds the shop, and passes opinions to BA as specialist support. Does not hold the approval responsibility of an internal Role. Takes part only on the weekend days when minding the shop, in operation checks of up to 30 minutes each.
 
 rules:
   - Use only role names as display names, and do not write the names of individuals, schools, or workplaces.
-  - Keep email null for members who are minors (the developer and the peer reviewer), and contact them through the shop representative.
+  - Keep email null for members who are minors (the developer and the third-party reviewer), and contact them through the shop representative.
   - When a member is replaced or leaves, keep the existing member without deleting it, write the replacement date and the nickname of the successor in note, and add the successor with a new nickname.
