@@ -33,7 +33,7 @@ This document defines the criteria for defining, in a data migration design by t
 - `cop-index` / `cop-<term>`: Detailed procedure for execution on the day (Runbook)
 - `otp-index` / `otp-<term>`: Details of the switch of operations (monitoring settings / operations procedures / contact points)
 
-Divide the procedures and exceptions of the migration as follows. A migration is performed only once, so do not create a business process specification (`bps-*`).
+Write the procedures and exceptions of the migration in separate documents as follows. A migration is performed only once, so do not create a business process specification (`bps-*`).
 
 - **`dmd-<term>`**: How to enter the data, and how to correct the exceptions that occur on the way (such as incomplete input and comparisons that do not match) and the conditions for resuming
 - **`mip-index`**: The decisions on starting and on the switch, and the invocation conditions and decision makers of the exceptions that change how the business proceeds (postponement, rollback, and alternative procedures)
@@ -147,7 +147,7 @@ Recommended format (table):
 
 ### 6.9. Verification method (count comparison / sample comparison / key values)
 
-- Show the methods and evidence of the count comparison, sample comparison, and key value comparison. Keep the evidence to a reference to its storage location
+- Show the methods and evidence of the count comparison, sample comparison, and key value comparison. Limit the evidence to a reference to its storage location
 - State explicitly whether the pass criterion is “difference of 0” or “tolerance (ε)”, with a one-line reason
 - When you adopt a tolerance ε, write the value and unit of ε (count, rate, or amount) and what is compared, so that pass or fail can be judged mechanically. Because ε is a decision on acceptance, show where the agreement is recorded (the success conditions in `mip-index` or the decision log)
 - Define the procedure for checking the comparison results and the way of taking evidence in `mtp-<term>`, and write what is compared and the pass criteria in this document. When you do not create `mtp-*`, follow “Conditions for not creating a verification plan”
@@ -200,4 +200,4 @@ Even in a migration in which a person enters the values of a paper notebook or a
 | Pasting implementation code of a migration tool or lengthy SQL into the body                                         | Diff management breaks down and causes inconsistent updates (use reference links instead)                                          |
 | Writing a common policy that contradicts `dmd-index` (run_id / idempotency / type of verification)                   | The decision criteria split between documents                                                                                      |
 | Including the running of formatting or lint of documents in the verification method of the migration                 | The validation of the repository and the comparison of the migration results are mixed, and the judgment of pass or fail is buried |
-| Placing values of actual records, personal information, or connection information in the body or the evidence fields | Information leaks when the document is published or distributed (keep the evidence to a reference to its storage location)         |
+| Placing values of actual records, personal information, or connection information in the body or the evidence fields | Information leaks when the document is published or distributed (limit the evidence to a reference to its storage location)        |

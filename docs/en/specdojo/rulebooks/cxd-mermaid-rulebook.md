@@ -29,7 +29,7 @@ This document defines the notation for drawing a C4 context diagram with the `fl
 
 ## 2. Recommended frontmatter
 
-No table is placed here, because this is a rulebook for notation. Follow the main rulebook (`specdojo:cxd-rulebook`) for `rulebook` of the deliverable, and do not also write this notation there.
+This is a kata for notation, so no table is placed here. Make the `rulebook` of the deliverable follow the main rulebook (`specdojo:cxd-rulebook`), and do not also list this notation.
 
 ## 3. Mapping between C4 elements and Mermaid symbols
 
@@ -54,7 +54,7 @@ flowchart LR
 
 ## 4. Rules for edges (relationships)
 
-- Use `A --> B` as the basic form, and align the arrows with the direction of the main dependency, use, or sending (person → target system, target system → external system). Include the response in the same line, and use a separate line only for an independent start in the opposite direction.
+- Use `A --> B` as the basic form, and align the arrows with the direction of the main dependency, use, or sending (person → target system, target system → external system). Include the response in the same line, and use a separate line only for an interaction that is started independently in the opposite direction.
 - Give every edge a label that is a short noun phrase or verb phrase. When it is long, break the line with `<br>`.
 - Good example: `shop_clerk -->|"Sales registration"| sales_management_system`, `sales_management_system -->|"Accounting journal entry<br>integration"| accounting_system`.
 - Bad example: `sales_management_system --> accounting_system` without a label, or using an endpoint such as `POST /api/v1/sales` as a label.
