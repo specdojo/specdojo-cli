@@ -20,12 +20,12 @@ This document is the authoritative source for the operations policy by which the
 
 The following table shows the unresolved matters of operation that the `PO` (Project Owner) decides, and how they are handled until they are decided. Until they are decided, whether the targets in the applicable rows are met is not assessed.
 
-| Unresolved matter                                                                                           | Decision maker | Handling until decided                                                                                                                                       | Affected section                                                     |
-| ----------------------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| _UNDECIDED_: How to record while offline                                                                    | `PO`           | While communication is not possible, write on paper shop copies, and after recovery copy them into the system together with the developer (Developer, `DEV`) | Scope and premises of operations, incident response policy           |
-| _UNDECIDED_: Target for the uptime rate within business hours                                               | `PO`           | Only record the occurrence and length of stops, and do not assess whether the target is met                                                                  | SLO, SLA, and KPI                                                    |
-| _UNDECIDED_: Recovery time objective (RTO), recovery point objective (RPO), and retention period of backups | `PO`           | Take a backup every day after the shop closes, and check restoration monthly                                                                                 | Backup and restore policy                                            |
-| _UNDECIDED_: Means of emergency contact outside business hours                                              | `PO`           | For an incident outside business hours, make contact before opening the next morning                                                                         | Organization and responsibility boundaries, incident response policy |
+| Unresolved matter                                                                                           | Decision maker | Handling until decided                                                                                                                                       | Affected section                                                           |
+| ----------------------------------------------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------- |
+| _UNDECIDED_: How to record while offline                                                                    | `PO`           | While communication is not possible, write on paper shop copies, and after recovery copy them into the system together with the developer (Developer, `DEV`) | Scope and premises of operations, incident response policy                 |
+| _UNDECIDED_: Target for the uptime rate within business hours                                               | `PO`           | Only record the occurrence and length of stops, and do not assess whether the target is met                                                                  | SLO, SLA, and KPI                                                          |
+| _UNDECIDED_: Recovery time objective (RTO), recovery point objective (RPO), and retention period of backups | `PO`           | Take a backup every day after the shop closes, and check restoration monthly                                                                                 | Backup and restore policy                                                  |
+| _UNDECIDED_: Means of emergency contact outside business hours                                              | `PO`           | For an incident outside business hours, make contact before opening the next morning                                                                         | Organization and demarcation of responsibilities, incident response policy |
 
 ## 2. Scope and premises of operations
 
@@ -50,7 +50,7 @@ The following table maps the indicators tracked in operation to the conditions f
 | Category | Indicator                                   | Target value                                                                               | Measurement period | Measurement method                                                                                                                                                           | Evidence                             | Assessor |
 | -------- | ------------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ | -------- |
 | KPI      | Continuity of records                       | There are records of sales, inventory, and sales on credit on 90% or more of business days | Monthly            | Aggregate the results of checking at the daily closing whether there are records                                                                                             | Daily closing records                | `PO`     |
-| KPI      | Time to check an outstanding credit balance | Within 1 minute                                                                            | Monthly            | Time from searching for the customer to displaying the balance, 3 times a month                                                                                              | Monthly inspection record            | `PO`     |
+| KPI      | Time to check an outstanding credit balance | Within 1 minute                                                                            | Monthly            | Measure the time from searching for the customer to displaying the balance, 3 times a month                                                                                  | Monthly inspection record            | `PO`     |
 | KPI      | Stockouts of popular products               | Reduce the monthly number of stockouts by 50% from before the introduction                 | Monthly            | Aggregate the daily number of stockouts over the month with the same target products and exclusion conditions, and compare it with the baseline from before the introduction | Stockout records                     | `PO`     |
 | SLO      | Operation within business hours             | _UNDECIDED_                                                                                | Monthly            | Aggregate the downtime in the monitoring and incident records without duplication, and calculate the uptime rate relative to business hours                                  | Monitoring records, incident records | `OPS`    |
 | SLO      | Initial contact for an incident             | P1 within 15 minutes, P2 by closing time that day, P3 at the next monthly inspection       | Monthly            | Aggregate the difference between the occurrence time and the contact time in the incident records                                                                            | Incident records                     | `OPS`    |
@@ -60,7 +60,7 @@ The baseline for stockouts is the total of the daily stockout records that the `
 
 For a month below the target, `OPS` reports it to the `PO` in the monthly inspection, and registers the cause and the countermeasure as an issue in the issue management of the project. To change the target value itself, obtain the approval of the `PO` as a change request.
 
-## 4. Organization and responsibility boundaries (RACI, on-call duty, and escalation)
+## 4. Organization and demarcation of responsibilities (RACI, on-call duty, and escalation)
 
 The following table shows who carries out each piece of operations work, and who is responsible for the decision. The organization definition decides which member also serves as `OPS`; this document does not consider whether the role is held concurrently.
 
@@ -84,11 +84,11 @@ The shopkeeper on duty during business hours is on call, and there is no on-call
 
 In a P1 incident, if `OPS` does not respond within 15 minutes, the shopkeeper on duty contacts the `PO` directly. Follow “Incident response policy” for the decision to switch to paper shop copies.
 
-## 5. Monitoring and alert policy (indicators, thresholds, notification destinations, and first response)
+## 5. Monitoring and alert policy (indicators, thresholds, notification destinations, and initial response)
 
 Automatic monitoring is limited to the up/down status of the hosting environment and the result of the after-closing backup. The shopkeeper on duty notices and reports abnormalities in the shop. The elaboration is placed in the [[specdojo:opd-monitoring-sample|Operations Policy and Design (Monitoring)]].
 
-| Monitoring target                         | Threshold                                                                                   | Notification destination | First response                                                                             |
+| Monitoring target                         | Threshold                                                                                   | Notification destination | Initial response                                                                           |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------ |
 | Up/down status of the hosting environment | No response for 5 consecutive minutes during business hours                                 | `OPS`                    | Check with the shopkeeper on duty whether recording can continue. If it cannot, make it P1 |
 | After-closing backup                      | At opening the next morning, there is no success record from after closing the previous day | `OPS`                    | Ask `DEV` to take the backup again, as P2                                                  |
@@ -96,16 +96,16 @@ Automatic monitoring is limited to the up/down status of the hosting environment
 
 ## 6. Incident response policy (priority, stop decisions, and announcements)
 
-The priority is determined by the conditions in the table under organization and responsibility boundaries. The elaboration is placed in the [[specdojo:opd-incident-management-sample|Operations Policy and Design (Incident Response)]].
+The priority is determined by the conditions in the table under organization and demarcation of responsibilities. The elaboration is placed in the [[specdojo:opd-incident-management-sample|Operations Policy and Design (Incident Response)]].
 
 - If recording cannot be resumed 30 minutes after a P1 incident is noticed, the `PO` decides to switch to paper shop copies. Business itself is not stopped.
-- After recovery, the shopkeeper on duty copies the records that were switched to paper shop copies into the system, and `DEV` reconciles the number and the amounts.
+- After recovery, the shopkeeper on duty copies the records written on paper shop copies after the switch into the system, and `DEV` reconciles the number and the amounts.
 - Announcements to visitors are made verbally in the shop, only when there is a wait for checkout. While outstanding credit balances cannot be checked, new sales on credit are not accepted.
 - Once the incident is over, `OPS` keeps the cause, the impact, and the prevention of recurrence in the incident record, and reports them to the `PO` in the monthly inspection.
 
 ## 7. Change management (releases, configuration changes, approval, and rollback)
 
-The following table shows who approves each type of change, and the conditions for reverting it.
+The following table shows, for each type of change, whether approval is needed and the conditions for reverting it.
 
 | Type of change                                                   | Approver | Time of application   | Rollback condition                                                                                                   |
 | ---------------------------------------------------------------- | -------- | --------------------- | -------------------------------------------------------------------------------------------------------------------- |
@@ -129,7 +129,7 @@ The following table shows the policy for the backup and restoration of the datab
 | Check of restoration | Monthly, restore to the verification environment and check that the number of sales of the previous day matches |
 | Verifier             | `OPS`. If restoration was not possible, treat it as P2                                                          |
 
-Even when the daily closing is carried over to the next morning, take the backup after the shop closes without waiting for the closing to be done. While the RPO is the previous day's closing time, of the current day's records lost in a restoration, only those written on paper shop copies from immediately after the incident was noticed are copied back. _ASSUMPTION_: Transactions of the day made before the incident are not restored, and are treated as a tolerated loss.
+Even when the daily closing is carried over to the next morning, take the backup after the shop closes without waiting for the closing to be redone. While the RPO is the previous day's closing time, of the current day's records lost in a restoration, only those written on paper shop copies from immediately after the incident was noticed are copied back. _ASSUMPTION_: Transactions of the day made before the incident are not restored, and are treated as a tolerated loss.
 
 ## 9. Permission and account operations (account audit and audit logs)
 
@@ -164,7 +164,7 @@ The following table shows the cycle, the handling on failure, and the verifier f
 | Request to correct a record | Entered the wrong quantity for a sale on the previous day | By opening on the next business day                                 |
 | Feature request             | Wants to see a list of the products with many stockouts   | The `PO` decides whether to adopt it at the next monthly inspection |
 
-An inquiry that amounts to an incident is handled with the escalation table under organization and responsibility boundaries.
+An inquiry that amounts to an incident is handled with the escalation table under organization and demarcation of responsibilities.
 
 ## 12. Links to related documents (`opr-index` and others)
 
@@ -172,7 +172,7 @@ The following table shows the separate documents that elaborate the policy of th
 
 | Type      | Document ID                                                                                     | Role                                                                                                      | Status  |
 | --------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ------- |
-| Policy    | [[specdojo:opd-monitoring-sample\|Operations Policy and Design (Monitoring)]]                   | Elaboration of the monitoring thresholds and the first response                                           | Created |
+| Policy    | [[specdojo:opd-monitoring-sample\|Operations Policy and Design (Monitoring)]]                   | Elaboration of the monitoring thresholds and the initial response                                         | Created |
 | Policy    | [[specdojo:opd-incident-management-sample\|Operations Policy and Design (Incident Response)]]   | Elaboration of stop decisions and announcements by priority                                               | Created |
 | Policy    | [[specdojo:opd-access-control-sample\|Operations Policy and Design (Permissions and Accounts)]] | Elaboration of granting and revocation and of the account audit                                           | Created |
 | Procedure | [[specdojo:opr-index-sample\|Operations Procedure (Overall Structure)]]                         | Entry point to the procedures for the daily closing, the monthly inspection, and the check of restoration | Created |

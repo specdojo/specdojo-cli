@@ -20,7 +20,7 @@ This rulebook defines the criteria for writing `opd-index`, the authoritative so
 
 ## 1. General policy
 
-- Define the quality criteria, responsibility boundaries, change management, and recovery policy of operation with conditions that can be assessed, and make the document one used for decisions in steady-state operation.
+- Define the quality criteria, demarcation of responsibilities, change management, and recovery policy of operation with conditions that can be assessed, and make the document one used for decisions in steady-state operation.
 - The content requirements and the writing guidance determine the outline and the criteria for filling it in, so a separate recipe and template are not needed.
 - **Common operation**: Follow the member definitions of the adopting project for roles, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. After creating or revising the document, pass the Markdown lint (`npm run lint:md`) and the frontmatter schema validation (`npm run lint:fm`).
 
@@ -30,7 +30,7 @@ Make `opd-index` the entry point and the authoritative source for the policy; `o
 
 | Term    | Meaning in this document                                                                                                  |
 | ------- | ------------------------------------------------------------------------------------------------------------------------- |
-| SLO     | An internal numerical target that the operations side keeps by itself                                                     |
+| SLO     | An internal numerical target that the operations side holds itself to                                                     |
 | SLA     | An external promise agreed with users or contractors, which includes how to handle not meeting it                         |
 | KPI     | A management indicator for tracking the progress of improvement in operation (not meeting it has no contractual handling) |
 | RACI    | The assignment of Responsible (R), Accountable (A), Consulted (C), and Informed (I) for each piece of work                |
@@ -55,20 +55,20 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `docs
 
 All sections are required. If there is no applicable operation, keep the section and show “Out of scope” with the reason; for content placed in a separate document, a reference to the `opd-<term>` satisfies the requirement.
 
-| Section | Content                                                                                             | Required |
-| ------- | --------------------------------------------------------------------------------------------------- | -------- |
-| 1       | Overview (index)                                                                                    | Yes      |
-| 2       | Scope and premises of operations                                                                    | Yes      |
-| 3       | SLO, SLA, and KPI                                                                                   | Yes      |
-| 4       | Organization and responsibility boundaries (RACI, on-call duty, and escalation)                     | Yes      |
-| 5       | Monitoring and alert policy (indicators, thresholds, notification destinations, and first response) | Yes      |
-| 6       | Incident response policy (priority, stop decisions, and announcements)                              | Yes      |
-| 7       | Change management (releases, configuration changes, approval, and rollback)                         | Yes      |
-| 8       | Backup and restore policy (RTO/RPO)                                                                 | Yes      |
-| 9       | Permission and account operations (account audit and audit logs)                                    | Yes      |
-| 10      | Periodic operations policy (batches and inspections)                                                | Yes      |
-| 11      | Inquiry handling policy (contact point, classification, and SLA)                                    | Yes      |
-| 12      | Links to related documents (`opr-index` and others)                                                 | Yes      |
+| Section | Content                                                                                               | Required |
+| ------- | ----------------------------------------------------------------------------------------------------- | -------- |
+| 1       | Overview (index)                                                                                      | Yes      |
+| 2       | Scope and premises of operations                                                                      | Yes      |
+| 3       | SLO, SLA, and KPI                                                                                     | Yes      |
+| 4       | Organization and demarcation of responsibilities (RACI, on-call duty, and escalation)                 | Yes      |
+| 5       | Monitoring and alert policy (indicators, thresholds, notification destinations, and initial response) | Yes      |
+| 6       | Incident response policy (priority, stop decisions, and announcements)                                | Yes      |
+| 7       | Change management (releases, configuration changes, approval, and rollback)                           | Yes      |
+| 8       | Backup and restore policy (RTO/RPO)                                                                   | Yes      |
+| 9       | Permission and account operations (account audit and audit logs)                                      | Yes      |
+| 10      | Periodic operations policy (batches and inspections)                                                  | Yes      |
+| 11      | Inquiry handling policy (contact point, classification, and SLA)                                      | Yes      |
+| 12      | Links to related documents (`opr-index` and others)                                                   | Yes      |
 
 ## 6. Writing guidance
 
@@ -84,10 +84,10 @@ All sections are required. If there is no applicable operation, keep the section
 
 ## 7. Prohibited content
 
-| Prohibited content                                                                                 | Reason                                                                                                        |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Writing command sequences or step-by-step checklists (delegate procedures to `opr-*`)              | The authoritative source for the policy and the procedures is duplicated, and one of them is left behind      |
-| Defining an SLO, SLA, or KPI only in vague words without numbers or a measurement period           | Whether it is met cannot be assessed                                                                          |
-| Finalizing the document with the responsibility boundaries or escalation conditions left undefined | The decision maker and the contact are not determined during an incident, and the first response is delayed   |
-| Omitting the approver or the rollback conditions of changes                                        | The decision to revert cannot be made when a change fails                                                     |
-| Writing the names or contact details (phone numbers or email addresses) of individuals             | Personal information leaks on publication or distribution, and a revision is needed at every personnel change |
+| Prohibited content                                                                                       | Reason                                                                                                        |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Writing command sequences or step-by-step checklists (delegate procedures to `opr-*`)                    | The authoritative source for the policy and the procedures is duplicated, and one of them is left behind      |
+| Defining an SLO, SLA, or KPI only in vague words without numbers or a measurement period                 | Whether it is met cannot be assessed                                                                          |
+| Finalizing the document with the demarcation of responsibilities or escalation conditions left undefined | The decision maker and the contact are not determined during an incident, and the initial response is delayed |
+| Omitting the approver or the rollback conditions of changes                                              | The decision to revert cannot be made when a change fails                                                     |
+| Writing the names or contact details (phone numbers or email addresses) of individuals                   | Personal information leaks on publication or distribution, and a revision is needed at every personnel change |

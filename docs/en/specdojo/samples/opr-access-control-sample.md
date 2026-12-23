@@ -25,8 +25,8 @@ The following table shows which procedures of this document are affected by the 
 
 | Unresolved matter                                                                                                             | Handling in the procedures until decided                                                                                               | Affected section                                    |
 | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| _UNDECIDED_: Emergency access when the `PO` cannot be reached                                                                 | Do not use emergency access; switch to paper shop copies and wait for the `PO` to get in touch                                         | Account granting and revocation procedure           |
-| _UNDECIDED_: Suspending an account when `OPS` cannot be reached within 15 minutes                                             | Switch to paper shop copies, and make no new records in the sales management system until `OPS` suspends the account                   | Account granting and revocation procedure           |
+| _UNDECIDED_: Emergency access when the `PO` cannot be reached                                                                 | Do not use emergency access; switch to paper shop copies and wait for the `PO` to get in touch                                         | Procedures for granting and revoking accounts       |
+| _UNDECIDED_: Suspending an account when `OPS` cannot be reached within 15 minutes                                             | Switch to paper shop copies, and make no new records in the sales management system until `OPS` suspends the account                   | Procedures for granting and revoking accounts       |
 | _UNDECIDED_: Whether to separate the storage location of the audit log from the authoritative source of the records           | Keep it in the same hosting environment as the authoritative source of the records, and give no one permission to delete the audit log | Evidence                                            |
 | _UNDECIDED_: Retention period of the permission change records and the account audit records                                  | As with the evidence of `opr-index`, do not delete them until it is decided                                                            | Evidence                                            |
 | _UNDECIDED_: Where to place the procedures for the administrator accounts of the hosting environment and the issue management | Not covered in this document. `DEV` records every addition and deletion in the issue management                                        | Scope of application and premises of the procedures |
@@ -59,33 +59,33 @@ The following table shows the inspections for permissions and accounts, and the 
 | Monthly (audit log)           | Count the corrections of outstanding credit balances and the price changes, and look for such operations by accounts without the administration category                                      | `OPS`              | There are 0 operations by categories other than administration. If not 0, it was reported to the `PO` the same day                                            | Account audit record |
 | Monthly (missed inspection)   | On the closed day of the following week, check whether the account audit record of the month is missing, and if so carry out the account audit and the check of the audit log                 | `OPS`              | If they could not be done in the following week either, it was reported to the `PO`, and the date decided by the `PO` was written in the account audit record | Account audit record |
 
-## 4. Incident response procedure
+## 4. Incident response procedures
 
-See `opr-index`. Even when sales or sales on credit cannot be recorded because of permissions, follow the tables of `opr-index` for the priority and the contacts. The emergency suspension of accounts and emergency access are placed in “Account granting and revocation procedure”.
+See `opr-index`. Even when sales or sales on credit cannot be recorded because of permissions, follow the tables of `opr-index` for the priority and the contacts. The emergency suspension of accounts and emergency access are placed in “Procedures for granting and revoking accounts”.
 
-## 5. Alert handling procedure
+## 5. Alert handling procedures
 
 None. There are no automatic notifications for permissions and accounts. The monitoring targets in the operations policy are only the up/down status of the hosting environment and the nightly backup, and abnormalities in permissions are found in the monthly account audit and the check of the audit log.
 
-## 6. Backup check and restore procedure
+## 6. Backup check and restore procedures
 
 See `opr-index`. _ASSUMPTION_: The accounts and permission categories are in the same database as the authoritative source of the records, and a restoration takes them back to the point at which the backup was taken. Therefore, after a restoration, `OPS` reconciles the permission change records made after that point with the active accounts, redoes the granting and revocation that were undone, and writes this in the permission change record.
 
-## 7. Batch re-execution and handling of failures
+## 7. Batch reruns and handling of failures
 
-None. There is no periodic batch for permissions and accounts. Emergency access is reverted by a time-limited permission change, and if it has not been reverted, it is handled in the expiry of emergency access in “Account granting and revocation procedure”.
+None. There is no periodic batch for permissions and accounts. Emergency access is reverted by a time-limited permission change, and if it has not been reverted, it is handled in the expiry of emergency access in “Procedures for granting and revoking accounts”.
 
 ## 8. Operational change work
 
-The following table shows the approval and the reverting conditions for changing the definition of the permission categories themselves. The granting and revocation of individual accounts is not an operational change, and follows “Account granting and revocation procedure”.
+The following table shows the approval and the reverting conditions for changing the definition of the permission categories themselves. The granting and revocation of individual accounts is not an operational change, and follows “Procedures for granting and revoking accounts”.
 
-| Change type                                                   | Approver | Conditions for carrying it out | Completion condition                                                                                                                      | Rollback condition                                                                                           | Evidence                                           |
-| ------------------------------------------------------------- | -------- | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| Change of the operations allowed for each permission category | `PO`     | After the shop closes          | With check accounts in the 4 categories, only the operations in the table of permission categories of the operations policy could be done | The shopkeeping category cannot get into the recording screen, or the shopkeeping category can change prices | Change record (diff, approval, and implementation) |
+| Change type                                                   | Approver | Conditions for carrying it out | Completion condition                                                                                                                                 | Rollback condition                                                                                           | Evidence                                           |
+| ------------------------------------------------------------- | -------- | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------- |
+| Change of the operations allowed for each permission category | `PO`     | After the shop closes          | With the accounts for checking in the 4 categories, only the operations in the table of permission categories of the operations policy could be done | The shopkeeping category cannot get into the recording screen, or the shopkeeping category can change prices | Change record (diff, approval, and implementation) |
 
 For a rollback, `DEV` returns the definition to its state before the change, does the same check, and writes the reason for reverting in the change record. At closing time on the day before the definition of a category is changed, make an announcement to the shopkeepers on duty with a notice in the shop.
 
-## 9. Account granting and revocation procedure
+## 9. Procedures for granting and revoking accounts
 
 ### 9.1. Conditions for accepting a request
 
@@ -141,9 +141,9 @@ Handle discrepancies found in the account audit or the check of the audit log as
 - For an active account of a person who is not on the schedule, or a category mismatch, `OPS` suspends or corrects it within the day, and writes the resolution date and the response in the account audit record.
 - For an unapproved granting, `OPS` suspends it immediately, reports it to the `PO` the same day, and registers the cause and the countermeasure as a risk in the issue management.
 
-## 10. First-line inquiry handling procedure
+## 10. First-response procedures for inquiries
 
-See `opr-index`. For an inquiry from the shopkeeper on duty that says “I cannot log in”, `OPS` first checks in the permission change records whether the account is the target of a revocation or suspension; if it is not, it is handled with the priorities of the incident response procedure of `opr-index`.
+See `opr-index`. For an inquiry from the shopkeeper on duty that says “I cannot log in”, `OPS` first checks in the permission change records whether the account is the target of a revocation or suspension; if it is not, it is handled with the priorities of the incident response procedures of `opr-index`.
 
 ## 11. Evidence
 
