@@ -8,12 +8,13 @@ import {
   registerWorkTableIssues,
 } from "../../register/work-table.js";
 import { formatMarkdownFile } from "../../shared/markdown-format.js";
+import { sharedTranslator } from "../../shared/messages/index.js";
+import { resolveExecTemplate } from "../../shared/plan-templates.js";
 import type { MemberRoster, ProjectMember } from "../../shared/specdojo-config.js";
 import { expandTemplate } from "../../shared/text.js";
 import { resolveMemberCommand, type ExecDefaultsConfig } from "../agent-config.js";
 import type { ExecEvidence } from "../evidence.js";
 import { readPipelineState } from "../pipeline-state.js";
-import { execTemplatePath } from "../plans.js";
 import {
   sanitizeRegisterConclusion,
   selectRunCommitId,
@@ -247,14 +248,19 @@ export async function generateRegisterPostReviewPlan(params: {
     item.id,
     reviewStem,
   );
-  const templatePath = execTemplatePath("xrp-register-post-run-template.md");
+  const { path: templatePath, locale } = resolveExecTemplate(
+    "xrp-register-post-run-template.md",
+    execOutputLocale(),
+  );
+  const name = sharedTranslator(locale)("plan.postReview.name", {
+    item: `${item.id} ${item.title}`,
+  });
   const frontmatter = buildSpecdojoFrontmatter([
     `id: ${context.projectId}:xrp-${reviewStem}`,
     "type: exec-plan",
     "rulebook: none",
     `task_id: ${taskId}`,
-    // i18n-exempt: agent に渡す review plan の名前。
-    `name: ${JSON.stringify(`${item.id} ${item.title} の統合後レビュー`)}`,
+    `name: ${JSON.stringify(name)}`,
     "mode: review",
     "status: ready",
     `project_id: ${context.projectId}`,

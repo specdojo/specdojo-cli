@@ -69,6 +69,19 @@ describe("review results decided by the runner", () => {
     expect(en.match(/^## /gmu)).toHaveLength(5);
   });
 
+  it.each(["job", "post"] as const)("fills a failed %s review made from English", (subject) => {
+    const template = readFileSync(
+      new URL("../../../docs/en/specdojo/exec-templates/xrr-template.md", import.meta.url),
+      "utf8",
+    );
+
+    // 雛形の言語が違っても、同じ設定なら同じ result になる。
+    for (const locale of ["ja", "en"] as const)
+      expect(failedReviewResultContent(template, "agent\nfailed", subject, locale)).toBe(
+        failedReviewResultContent(TEMPLATE, "agent\nfailed", subject, locale),
+      );
+  });
+
   it.each(["ja", "en"] as const)("overrides the verdict of a review written in %s", (written) => {
     const content = renderedReview(written);
     const ja = overriddenReviewResultContent(content, "grade-stale", "hash differs", "ja");

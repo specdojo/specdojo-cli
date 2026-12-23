@@ -27,6 +27,8 @@ import {
 } from "../limit.js";
 import { replaceDocIndexRefs } from "../../docs/doc-index.js";
 import { localConfigEnvironment } from "../../shared/local-config.js";
+import type { OutputLocale } from "../../shared/output-locale.js";
+import { execOutputLocale, execTranslator } from "../messages/index.js";
 import { loadPlan, parsePlanTaskIdentity } from "../plans.js";
 import type { ReadyTaskView, TaskMode } from "../types.js";
 import { worktreeStatusPaths } from "../worktree-ops.js";
@@ -139,6 +141,8 @@ type ExecutorPromptOptions = {
   initialChangeTargets?: readonly string[];
   resumeHandoff?: readonly string[];
   coverageSource?: "declared" | "initial-changes" | "none";
+  // Language of the wording the executor writes; defaults to the configured `output_locale`.
+  locale?: OutputLocale;
 };
 
 export function resolveResumedCoverageTargets(
@@ -242,13 +246,16 @@ non-zero instead of claiming completion.${
   const targetCoverageExample = options.resumed
     ? ',"target_coverage":[{"target":"exact declared target id or lower-bound path","status":"changed|unchanged","path":"repo-relative path for changed targets","reason":"required when unchanged"}]'
     : "";
-  // i18n-exempt: executor への指示の文（PJR-BRCG）。reporter への指示と同じ語で範囲を示す。
+  // reporter はどちらの言語の語でも範囲を読み取る（reporter.ts の reviewGuidance）。
+  const unverifiedScope = execTranslator(options.locale ?? execOutputLocale())(
+    "review.unverifiedScope",
+  );
   const reviewValidationInstruction =
     options.mode === "review"
       ? `
 For a review task, report only checks you actually ran in \`validations\`. Do not add optional
 checks you chose not to run as \`not_run\` or \`not_applicable\`. Describe them instead in
-\`final_message\` under "確認できなかった範囲" so the reporter can record that scope in the
+\`final_message\` under "${unverifiedScope}" so the reporter can record that scope in the
 review result and reflect it in the verdict.
 `
       : "";

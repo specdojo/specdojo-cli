@@ -11,37 +11,13 @@ const DEFAULT_REPOSITORY_ROOT = path.resolve(path.dirname(MODULE_PATH), "..");
 // 文の表へ移し終えたパス（フォルダかファイル）。src/ 全体を移し終えたため、新しいフォルダも対象になる。
 export const MIGRATED_PATHS = ["src"];
 
-// 対象から外すパスと理由。agent への指示の文は英語化の対象外（PJR-BRCG）で、
-// ファイルやフォルダがまるごと指示の文ならここへ書く。一部だけなら、その文か、それを含む宣言の
+// 対象から外すパスと理由。plan・result に差し込む文は表へ移し終えた（PJR-3FVP）。採点の指示や会話の合図など、
+// 日本語のまま残す agent への指示の文（PJR-BRCG）で、ファイルやフォルダがまるごと指示の文ならここへ書く。一部だけなら、その文か、それを含む宣言の
 // 直前のコメントに `i18n-exempt: <理由>` と書く。
 export const EXEMPT_PATHS = [
   {
     path: "src/catalog/plan-prompt.ts",
     reason: "`catalog plan prompt` が出す、agent への指示の文だけのファイル。",
-  },
-  {
-    path: "src/exec/plans-core.ts",
-    reason: "exec plan の本文に入る、agent への指示の文だけのファイル。",
-  },
-  {
-    path: "src/exec/plans-generation.ts",
-    reason: "exec plan の本文に入る、agent への指示の文だけのファイル。",
-  },
-  {
-    path: "src/exec/plans-kata-findings.ts",
-    reason: "exec plan の本文に入る、agent への指示の文だけのファイル。",
-  },
-  {
-    path: "src/exec/plans-planning.ts",
-    reason: "exec plan の本文に入る、agent への指示の文だけのファイル。",
-  },
-  {
-    path: "src/exec/plans-storage.ts",
-    reason: "exec plan の本文に入る、agent への指示の文だけのファイル。",
-  },
-  {
-    path: "src/exec/run/resume-notes.ts",
-    reason: "再開する agent に渡す plan への付け足しの文だけのファイル。",
   },
 ];
 

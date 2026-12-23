@@ -19,6 +19,7 @@ import {
   type JobRunRecord,
 } from "../../job/job.js";
 import { localConfigEnvironment } from "../../shared/local-config.js";
+import { sharedTranslator } from "../../shared/messages/index.js";
 import { spawnInvocation } from "../../shared/platform-spawn.js";
 import { selfRunArgs } from "../../shared/spawn-self.js";
 import { specdojoRootDir, type MemberRoster } from "../../shared/specdojo-config.js";
@@ -267,8 +268,7 @@ function jobReviewTaskView(runId: string, jobName: string): ReadyTaskView {
   return {
     id: `${runId}-review`,
     local_id: runId,
-    // i18n-exempt: agent に渡す review plan の名前。
-    name: `${jobName} の実行結果レビュー`,
+    name: sharedTranslator(execOutputLocale())("plan.job.reviewName", { job: jobName }),
     mode: "review",
     schedule_file: "",
     fifo_rank: 0,

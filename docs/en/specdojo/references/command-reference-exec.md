@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: e3b785fe313d1f4c11a58444783611583e844e9a2e762d8a5ee807016d7e4254
+    source_hash: 9d078aed3e732c81db3473c9bf51ba63630358c30b6cf5aa3f0c7e054d3b4dab
     date: "2026-12-23"
 ---
 
@@ -46,7 +46,7 @@ This document describes the uses, typical examples, and main options of `exec`, 
 
 In addition to the people and agents in the rosters, `--by` of the recording commands such as `exec claim`, `release`, `block`, `unblock`, `complete`, `reopen`, and `cancel` accepts the same reserved actors as `register` (`SpecDojo`, `specdojo-orchestrator`, and `night-orchestrator`). `coordinator-orchestrator` does not execute anything itself, so it is refused in `--by` of `exec`. `exec refresh` and `exec status` read events recorded by a reserved actor as they are. A name that is neither in the rosters nor a reserved actor stops with an error before recording. `reopen` and `--take-over` are limited to human actors.
 
-The title, table columns, and progress summary of the Gantt chart that `exec refresh` and `exec claim` create, and the headings, notes, and handoff that `exec run` writes in the result, are written in the language selected with `output_locale` in the settings. Plans and instructions to agents are in Japanese whatever the setting ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]).
+The title, table columns, and progress summary of the Gantt chart that `exec refresh` and `exec claim` create, and the headings, notes, and handoff that `exec run` writes in the result, are written in the language selected with `output_locale` in the settings. The plan, result, and review documents that `exec plan` and `exec run` create are also created from the template in the selected language. If there is no template in that language, they are created from the Japanese template, and this is reported to standard error. Plans, results, and tickets are read in either language, so you can resume from where you left off even after switching the setting ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]).
 
 The following are internal commands that the runner, jobs, and the orchestrator call as components. They are not shown in the help list, but calling them works as before.
 

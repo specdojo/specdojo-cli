@@ -1,0 +1,269 @@
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { generateRegisterPlan } from "../../../src/exec/register.js";
+import { isResultUnfilled, scaffoldResult } from "../../../src/exec/results.js";
+import { inferChangeScope } from "../../../src/exec/run/change-scope.js";
+import { appendResumeNotesToPlan } from "../../../src/exec/run/resume-notes.js";
+import type { PjrItem } from "../../../src/register/register.js";
+import type { OutputLocale } from "../../../src/shared/output-locale.js";
+import { readPlanFile } from "../../../src/shared/plan-conventions.js";
+
+// PJR-3FVP: `output_locale` で選んだ言語の雛形から plan と result を作り、設定を途中で変えても
+// 前に作った文書を同じ判断で読めることを確かめる。
+
+const JAPANESE_RE = /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/u;
+// 規約の写しを指す目印は、どの言語でも変えない。
+const CONVENTIONS_MARK = "`共通規約 sha256:";
+const REGISTER_DIR = "docs/controls/project-register";
+const TEMPLATE_DIR = "docs/ja/specdojo/exec-templates";
+const packageRoot = process.cwd();
+
+let root: string;
+
+function write(path: string, text: string): void {
+  mkdirSync(dirname(join(root, path)), { recursive: true });
+  writeFileSync(join(root, path), text, "utf8");
+}
+
+function setLocale(locale: OutputLocale | undefined): void {
+  write(
+    ".specdojo/specdojo.config.json",
+    JSON.stringify({ version: 1, ...(locale ? { output_locale: locale } : {}), projects: {} }),
+  );
+}
+
+const TICKETS: Record<OutputLocale, string> = {
+  en: [
+    "# PJR-TEST Fix the runner",
+    "## 1. Overview",
+    "Fix the runner.",
+    "## 2. Inputs",
+    "- Start from `src/input.ts`. Do not change `CHANGELOG.md`.",
+    "## 3. Done criteria",
+    "- `src/run.ts` handles the empty input, and `package.json` must not be changed.",
+    "## 4. Work items",
+    "- Fix it.",
+    "## 5. Results",
+    "Changed `src/unrelated.ts`.",
+    "",
+  ].join("\n\n"),
+  ja: [
+    "# PJR-TEST Fix the runner",
+    "## 1. 概要",
+    "Fix the runner.",
+    "## 2. 入力",
+    "- `src/input.ts` から始める。`CHANGELOG.md` は変更しない。",
+    "## 3. 完了条件",
+    "- `src/run.ts` が空の入力を扱う。`package.json` は変えない。",
+    "## 4. 作業内容",
+    "- 直す。",
+    "## 5. 対応結果",
+    "`src/unrelated.ts` を変更した。",
+    "",
+  ].join("\n\n"),
+};
+
+async function generatePlan(ticket: OutputLocale = "en", type = "todo"): Promise<string> {
+  write(`${REGISTER_DIR}/pjr-test-runner.md`, TICKETS[ticket]);
+  const registerPath = join(root, REGISTER_DIR);
+  const item: PjrItem = {
+    id: "PJR-TEST",
+    status: "open",
+    title: "Fix the runner",
+    description: "Fix `src/run.ts`.",
+    type,
+    priority: "medium",
+    owner: "DEV",
+    registeredAt: "2026-12-01T12:00:00Z",
+    due: "2026-12-31",
+    completedAt: "-",
+    conclusion: "-",
+    ticket: "[pjr-test-runner](./pjr-test-runner.md)",
+  };
+  const planPath = join(root, "execution/runs/register/PJR-TEST/run/plan.md");
+  await generateRegisterPlan({
+    executionPath: join(root, "execution"),
+    projectId: "prj-test",
+    registerPaths: {
+      projectId: "prj-test",
+      projectRegisterPath: registerPath,
+      pjrIndexPath: join(registerPath, "pjr-index.md"),
+      generatedPath: join(registerPath, "generated"),
+      controlsGeneratedPath: join(root, "docs/controls/generated"),
+      registerDateTimeZone: "UTC",
+    },
+    item,
+    stem: "run",
+    outPath: planPath,
+  });
+  return planPath;
+}
+
+async function scaffold(mode: "edit" | "review", taskId = "PJR-TEST"): Promise<string> {
+  const { resultPath } = await scaffoldResult({
+    executionPath: join(root, "execution"),
+    taskId,
+    mode,
+    projectId: "prj-test",
+    agent: "worker",
+    startedAt: "2026-12-01T12:00:00Z",
+  });
+  return resultPath;
+}
+
+function japaneseLines(text: string): string[] {
+  return text
+    .split("\n")
+    .filter((line) => JAPANESE_RE.test(line) && !line.startsWith(CONVENTIONS_MARK));
+}
+
+const scopeOf = (text: string) =>
+  inferChangeScope({
+    projectId: "prj-test",
+    repoRoot: root,
+    text,
+    gitRefNames: () => new Set(),
+  });
+
+beforeEach(() => {
+  root = realpathSync(mkdtempSync(join(tmpdir(), "specdojo-plan-locale-")));
+  setLocale(undefined);
+  process.chdir(root);
+});
+
+afterEach(() => {
+  process.chdir(packageRoot);
+  vi.restoreAllMocks();
+  rmSync(root, { recursive: true, force: true });
+});
+
+describe("plans written in output_locale", () => {
+  it("writes the same Japanese plan for ja and for no setting", async () => {
+    const unset = readFileSync(await generatePlan("ja"), "utf8");
+    setLocale("ja");
+    const ja = readFileSync(await generatePlan("ja"), "utf8");
+
+    expect(ja).toBe(unset);
+    expect(ja).toContain("## 1. このタスクで行うこと");
+    expect(ja).toContain("## 個票の入力（前提）");
+  });
+
+  it.each(["todo", "question"])("writes the plan of a %s in English", async (type) => {
+    const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    setLocale("en");
+    const planPath = await generatePlan("en", type);
+    const plan = readFileSync(planPath, "utf8");
+
+    expect(plan).toContain("## 1. What to do in this task");
+    expect(plan).toContain("## Ticket inputs (premises)");
+    expect(japaneseLines(plan)).toEqual([]);
+    expect(readPlanFile(planPath)).toContain("## Common: notation and deliverable conventions");
+    expect(reported).not.toHaveBeenCalled();
+  });
+
+  it("uses the Japanese template and says so when there is no English one", async () => {
+    const reported = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const name = "xep-register-template.md";
+    write(`${TEMPLATE_DIR}/${name}`, readFileSync(join(packageRoot, TEMPLATE_DIR, name), "utf8"));
+    setLocale("en");
+    const planPath = await generatePlan("en");
+    await generatePlan("en");
+    const plan = readFileSync(planPath, "utf8");
+
+    // 差し込む文と規約も、使った雛形の言語にそろえる。
+    expect(plan).toContain("## 1. このタスクで行うこと");
+    expect(plan).toContain("## 個票の入力（前提）");
+    expect(readPlanFile(planPath)).toContain("## 共通: 記法・成果物規約");
+    expect(reported.mock.calls).toEqual([
+      [`[output_locale] ${name}: no 'en' version; using the 'ja' version`],
+    ]);
+  });
+});
+
+describe("change scope of plans and tickets", () => {
+  it.each([
+    { setting: "ja", ticket: "ja" },
+    { setting: "ja", ticket: "en" },
+    { setting: "en", ticket: "ja" },
+    { setting: "en", ticket: "en" },
+  ] as const)(
+    "is the same for a $setting plan and a $ticket ticket",
+    async ({ setting, ticket }) => {
+      setLocale(setting);
+      const plan = readFileSync(await generatePlan(ticket), "utf8");
+      const expected = { paths: ["project:src/input.ts", "project:src/run.ts"], unknown: false };
+
+      expect(scopeOf(plan)).toEqual(expected);
+      expect(scopeOf(TICKETS[ticket])).toEqual(expected);
+    },
+  );
+
+  it.each([
+    { from: "en", to: "ja", heading: "## 再開の指示（2026-12-02T00:00:00Z）" },
+    { from: "ja", to: "en", heading: "## Resume instructions (2026-12-02T00:00:00Z)" },
+  ] as const)(
+    "does not change when a $from plan is resumed under $to",
+    async ({ from, to, heading }) => {
+      setLocale(from);
+      const planPath = await generatePlan(from);
+      const before = scopeOf(readFileSync(planPath, "utf8"));
+      const conventions = readPlanFile(planPath).split("\n").at(-2);
+      setLocale(to);
+      appendResumeNotesToPlan(planPath, { at: "2026-12-02T00:00:00Z", notes: ["Continue."] });
+
+      expect(readFileSync(planPath, "utf8")).toContain(heading);
+      expect(scopeOf(readFileSync(planPath, "utf8"))).toEqual(before);
+      // 規約の写しは、目印を通して再開の後も読み戻せる。
+      expect(readPlanFile(planPath).split("\n").at(-2)).toBe(conventions);
+    },
+  );
+});
+
+describe("results written in output_locale", () => {
+  it("writes the same Japanese result for ja and for no setting", async () => {
+    const unset = readFileSync(await scaffold("edit"), "utf8");
+    setLocale("ja");
+    const ja = readFileSync(await scaffold("edit", "PJR-TWO"), "utf8");
+
+    expect(ja.replaceAll("PJR-TWO", "PJR-TEST").replaceAll("pjr-two", "pjr-test")).toBe(unset);
+    expect(ja).toContain("## 1. 実施内容");
+  });
+
+  it.each([
+    { from: "en", to: "ja", headings: ["## 1. Work done", "## 4. Approach"] },
+    { from: "ja", to: "en", headings: ["## 1. 実施内容", "## 4. 進め方"] },
+  ] as const)(
+    "tells whether a $from edit result is filled in under $to",
+    async ({ from, to, headings }) => {
+      setLocale(from);
+      const resultPath = await scaffold("edit");
+      setLocale(to);
+      const content = readFileSync(resultPath, "utf8");
+      for (const heading of headings) expect(content).toContain(heading);
+      if (from === "en") expect(japaneseLines(content)).toEqual([]);
+
+      expect(isResultUnfilled(resultPath, "edit")).toBe(true);
+      writeFileSync(resultPath, content.replace(/^_TODO_: .*$/gmu, "Done."), "utf8");
+      expect(isResultUnfilled(resultPath, "edit")).toBe(false);
+    },
+  );
+
+  it("tells whether an English review result has a verdict", async () => {
+    setLocale("en");
+    const resultPath = await scaffold("review");
+    setLocale("ja");
+    const content = readFileSync(resultPath, "utf8");
+
+    expect(content).toContain("## 1. Grade result check");
+    expect(japaneseLines(content)).toEqual([]);
+    expect(isResultUnfilled(resultPath, "review")).toBe(true);
+    writeFileSync(
+      resultPath,
+      content.replace(/- verdict: _TODO_.*/u, "- verdict: complete"),
+      "utf8",
+    );
+    expect(isResultUnfilled(resultPath, "review")).toBe(false);
+  });
+});

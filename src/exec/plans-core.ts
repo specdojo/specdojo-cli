@@ -17,6 +17,7 @@ export {
   loadPlanTemplate,
   MISSING,
 } from "../shared/plan-templates.js";
+export { localizedViewpoints } from "../review/viewpoints-locale.js";
 
 import { existsSync, readFileSync } from "node:fs";
 import { basename, relative, resolve } from "node:path";
@@ -30,8 +31,11 @@ import type { ReviewGradeOutcome, ReviewGradeTarget } from "../review/grade.js";
 import { renderReviewGradeSummary, reviewGradeFreshness } from "../review/grade.js";
 import { resolveViewpointsDoc, viewpointAppliesToDocument } from "../review/plan.js";
 import type { ReviewViewpoint } from "../review/types.js";
+import { documentHeading } from "../shared/document-headings.js";
+import { sharedTranslator } from "../shared/messages/index.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import { gradeResultPathForDocument, readGradeResultForDocument } from "../shared/grade-result.js";
-import { MISSING } from "../shared/plan-templates.js";
+import { MISSING, resolveResultTemplate } from "../shared/plan-templates.js";
 import { qualifyPracticeId, SPECDOJO_PRACTICE_AUTHORITY } from "../shared/practice-id.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
@@ -41,6 +45,7 @@ import {
   resolveRepoPathValue,
 } from "../shared/repo-resolver.js";
 import { load } from "../shared/yaml.js";
+import { execOutputLocale } from "./messages/index.js";
 import { planGradeFindingText } from "./plans-grade-findings.js";
 import type { RoleDefinition, RolesDoc } from "./role-types.js";
 import { listFilesRecursive, nowUtcIsoSeconds, randomHex, tsForFilenameUtc } from "./shared.js";
@@ -290,17 +295,19 @@ export function gradeFindingsText(
   projectId: string,
   targetPath: string,
   includeCause = false,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): string {
+  const none = `- ${sharedTranslator(locale)("plan.none")}`;
   const documentPath = existingSubjectFilePath(targetPath, projectId);
-  if (!documentPath) return "- なし";
+  if (!documentPath) return none;
   try {
     const result = readGradeResultForDocument({ documentPath, project: projectId });
-    if (!result || result.findings.length === 0) return "- なし";
+    if (!result || result.findings.length === 0) return none;
     return result.findings
       .map((finding) => `- ${finding.id} ${planGradeFindingText(finding, includeCause)}`)
       .join("\n");
   } catch {
-    return "- なし";
+    return none;
   }
 }
 
@@ -426,6 +433,7 @@ export function reviewGradeSummaryText(
   projectId: string,
   subjectPath: string,
   outcome: ReviewGradeOutcome | undefined,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): string {
   return renderReviewGradeSummary(
     reviewGradeFreshness({
@@ -434,6 +442,7 @@ export function reviewGradeSummaryText(
       rootDir: specdojoRootDir(),
     }),
     outcome,
+    locale,
   );
 }
 
@@ -499,7 +508,9 @@ export function deliverableDependsOn(
   projectId: string,
   catalogPath: string,
   markMissing = false,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): string {
+  const t = sharedTranslator(locale);
   if (!deliverable) return ` ${MISSING}`;
   const deps = deliverable.deliverable.depends_on ?? [];
   if (deps.length === 0) return " -";
@@ -507,7 +518,7 @@ export function deliverableDependsOn(
     const info = findDeliverableInfo(catalogPath, dep);
     const id = deliverableDocId(projectId, dep, info?.resolvedPath);
     if (markMissing && (!info || !existsSync(deliverableFilePath(info.resolvedPath)))) {
-      return `  - \`${id}\`（未作成）`;
+      return `  - ${t("plan.withNote", { text: `\`${id}\``, note: t("plan.notCreated") })}`;
     }
     return `  - [[${id}]]`;
   });
@@ -515,10 +526,14 @@ export function deliverableDependsOn(
 }
 
 // based_on is declared evidence, not a new dependency edge. Keep the document's IDs verbatim.
-export function deliverableBasedOn(deliverable: DeliverableInfo | null): string {
-  if (!deliverable) return "なし";
+export function deliverableBasedOn(
+  deliverable: DeliverableInfo | null,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
+): string {
+  const t = sharedTranslator(locale);
+  if (!deliverable) return t("plan.none");
   const path = deliverableFilePath(deliverable.resolvedPath);
-  if (!/\.(md|mdx|yaml|yml|json)$/.test(path) || !existsSync(path)) return "なし";
+  if (!/\.(md|mdx|yaml|yml|json)$/.test(path) || !existsSync(path)) return t("plan.none");
   let metadata: Record<string, unknown> | null;
   try {
     const content = readFileSync(path, "utf8");
@@ -528,14 +543,14 @@ export function deliverableBasedOn(deliverable: DeliverableInfo | null): string 
     metadata = (parsed?.specdojo ?? parsed) as Record<string, unknown> | null;
   } catch {
     // Invalid metadata is reported by document validation; it must not prevent plan generation.
-    return "なし";
+    return t("plan.none");
   }
   const refs = metadata?.based_on;
-  if (!Array.isArray(refs)) return "なし";
+  if (!Array.isArray(refs)) return t("plan.none");
   const ids = [
     ...new Set(refs.filter((ref): ref is string => typeof ref === "string" && !!ref.trim())),
   ];
-  return ids.length ? ids.map((ref) => `[[${ref}]]`).join("、") : "なし";
+  return ids.length ? ids.map((ref) => `[[${ref}]]`).join(t("plan.listSeparator")) : t("plan.none");
 }
 
 const PROJECT_CONTEXT_EXCLUDED_APPROACHES = new Set<Approach>([
@@ -561,6 +576,7 @@ export function projectContextSection(
   deliverable: DeliverableInfo | null,
   approach: Approach | undefined,
   projectId: string,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): string {
   if (!deliverable || (approach && PROJECT_CONTEXT_EXCLUDED_APPROACHES.has(approach))) return "";
 
@@ -580,14 +596,15 @@ export function projectContextSection(
   ];
   if (qualifiedRefs.length === 0) return "";
 
+  const t = sharedTranslator(locale);
   return [
-    "### プロジェクトコンテキスト",
+    `### ${documentHeading("projectContext", locale)}`,
     "",
-    "以下は `depends_on` とは独立したプロジェクト共通の文脈であり、実行順序・成果物間の根拠関係を表さない。作業開始前に実際に読み、プロジェクトレベルの Why、用語、判断原則と成果物の内容を整合させる。",
+    t("plan.projectContext.lead"),
     "",
     ...qualifiedRefs.map((ref) => `- [[${ref}]]`),
     "",
-    "プロジェクトレベルの Why は判断軸として参照し、全文を成果物へ再掲しない。対象成果物の責務に必要な結論・影響だけを反映する。",
+    t("plan.projectContext.note"),
   ].join("\n");
 }
 
@@ -613,10 +630,19 @@ export function deliverableBrief(deliverable: DeliverableInfo | null): string {
     .join("\n");
 }
 
-export function implementationEvidence(deliverable: DeliverableInfo | null): string {
+export function implementationEvidence(
+  deliverable: DeliverableInfo | null,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
+): string {
   const refs = deliverable?.deliverable.evidence_refs ?? [];
   if (refs.length === 0) return MISSING;
-  return refs.map((ref) => `- \`${ref.path}\`（${ref.kind}）: ${ref.purpose}`).join("\n");
+  const t = sharedTranslator(locale);
+  return refs
+    .map(
+      (ref) =>
+        `- ${t("plan.withNote", { text: `\`${ref.path}\``, note: ref.kind })}: ${ref.purpose}`,
+    )
+    .join("\n");
 }
 
 // edit plan の「完了の狙い」用。一文書一責務のため、done_criteria を owner ロールの狙いと
@@ -624,20 +650,23 @@ export function implementationEvidence(deliverable: DeliverableInfo | null): str
 // 成立させる範囲にとどめる（各ロールの内容を作り込まない）。下流の適合性検証や観点別の自己
 // レビューは edit plan では行わず、多観点検証は独立した review plan に委ねる。
 // owner が done_criteria に現れない場合は分割せず全件を素の箇条書きにフォールバックする。
-export function doneCriteriaGoals(criteria: CriteriaItem[], owner: string | undefined): string {
+export function doneCriteriaGoals(
+  criteria: CriteriaItem[],
+  owner: string | undefined,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
+): string {
+  const t = sharedTranslator(locale);
   if (criteria.length === 0) return MISSING;
   const ownerCriteria = owner ? criteria.filter((c) => c.roles.includes(owner)) : [];
   if (ownerCriteria.length === 0) {
     return criteria.map((c) => `- ${c.text}`).join("\n");
   }
   const downstream = criteria.filter((c) => !c.roles.includes(owner as string));
-  const lines: string[] = ["owner として達成する狙い:", ""];
+  const lines: string[] = [t("plan.goals.owner"), ""];
   for (const c of ownerCriteria) lines.push(`- ${c.text}`);
   if (downstream.length > 0) {
     lines.push("");
-    lines.push(
-      "下流ロールの入力適合（最低ライン。各ロールの内容は作り込まず、入力として成立させる）:",
-    );
+    lines.push(t("plan.goals.downstream"));
     lines.push("");
     for (const c of downstream) lines.push(`- [${c.roles.join(", ")}] ${c.text}`);
   }
@@ -897,11 +926,12 @@ export type FinalizeResultSections = {
 
 // done_criteria を確認記録用チェックボックスに整形する。各項目に roles / viewpoint
 // （review-viewpoints の観点 ID）を注記し、どの観点で確認したかが result に残るようにする。
-function doneCriteriaResultChecklist(criteria: CriteriaItem[]): string {
+function doneCriteriaResultChecklist(criteria: CriteriaItem[], locale: OutputLocale): string {
+  const t = sharedTranslator(locale);
   return criteria
     .map((c) => {
       const annotation = [c.roles.join(", "), c.viewpoint].filter(Boolean).join(" / ");
-      return annotation ? `- [ ] ${c.text}（${annotation}）` : `- [ ] ${c.text}`;
+      return `- [ ] ${annotation ? t("plan.withNote", { text: c.text, note: annotation }) : c.text}`;
     })
     .join("\n");
 }
@@ -911,9 +941,12 @@ function doneCriteriaResultChecklist(criteria: CriteriaItem[]): string {
 function finalizeTargetsChecklist(
   deliverable: DeliverableInfo,
   approach: Approach,
+  locale: OutputLocale,
   projectId?: string,
 ): string {
-  const lines = [`- [ ] 成果物: \`${deliverablePath(deliverable)}\``];
+  const lines = [
+    `- [ ] ${sharedTranslator(locale)("plan.catalogless.target", { path: deliverablePath(deliverable) })}`,
+  ];
   if (approach === "bootstrap-finalize") {
     const refs = resolveKataRefs(deliverable.deliverable.rulebook, deliverable.deliverable.kind, {
       projectId,
@@ -938,15 +971,18 @@ export function finalizeResultSectionsForDeliverable(
   catalogPath: string,
   localId: string | undefined,
   approach: Approach,
+  requestedLocale: OutputLocale = execOutputLocale(),
 ): FinalizeResultSections | undefined {
   if (!catalogPath || !localId) return undefined;
   const info = findDeliverableInfo(catalogPath, localId);
   if (!info) return undefined;
   const criteria = info.deliverable.done_criteria ?? [];
   if (criteria.length === 0) return undefined;
+  // 差し込み先の result の雛形と同じ言語で書く。
+  const { locale } = resolveResultTemplate("edit", approach, "human", requestedLocale);
   return {
-    doneCriteriaChecklist: doneCriteriaResultChecklist(criteria),
-    targetsChecklist: finalizeTargetsChecklist(info, approach),
+    doneCriteriaChecklist: doneCriteriaResultChecklist(criteria, locale),
+    targetsChecklist: finalizeTargetsChecklist(info, approach, locale),
   };
 }
 
@@ -973,13 +1009,16 @@ export function ownerRoleFields(
   roleMap: Map<string, RoleDefinition>,
   vpMap: Map<string, ReviewViewpoint>,
   rulebook?: string,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): OwnerRoleFields {
   if (!owner) {
     return { label: MISSING, note: MISSING, viewpoints: MISSING_VIEWPOINTS };
   }
 
   const role = roleMap.get(owner);
-  const label = role?.name ? `${owner}（${role.name}）` : owner;
+  const label = role?.name
+    ? sharedTranslator(locale)("plan.withNote", { text: owner, note: role.name })
+    : owner;
   const note = role?.project_note ?? MISSING;
 
   const metadata = rulebook ? { rulebook } : {};

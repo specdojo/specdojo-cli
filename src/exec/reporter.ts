@@ -2,6 +2,7 @@ import { join, relative, resolve, sep } from "node:path";
 import type { OutputLocale } from "../shared/output-locale.js";
 import { getProjectExecutionPath, type SpecDojoConfig } from "../shared/specdojo-config.js";
 import { executorCompletionFailure, type ExecEvidence } from "./evidence.js";
+import { execMessageTexts } from "./messages/index.js";
 import {
   PARENT_VALIDATION_PROJECT_REPO,
   failedParentValidationReason,
@@ -472,12 +473,15 @@ export function buildReporterPrompt(opts: {
   const correction = opts.validationError
     ? `\nThe previous response failed validation: ${opts.validationError}\nReturn a corrected JSON value.\n`
     : "";
-  // i18n-exempt: reporter への指示の文（PJR-BRCG）。executor への指示と同じ語で範囲を示す。
+  // 言語の設定を途中で変えても読めるよう、executor が使いうる語をすべて挙げる。
+  const unverifiedScope = execMessageTexts("review.unverifiedScope")
+    .map((text) => `"${text}"`)
+    .join(" or ");
   const reviewGuidance =
     opts.mode === "review"
       ? `\n\nFor review mode, the executor did not re-grade the deliverable; it judged task completion
 from the stored grade result. Record that judgement in verdict and put unmet items and improvement
-instructions in improvements. If evidence.final_message identifies "確認できなかった範囲",
+instructions in improvements. If evidence.final_message identifies ${unverifiedScope},
 record that scope in rationale or improvements and reflect it in the verdict.`
       : `\n\nThe runner preserves evidence.handoff mechanically in the result's handoff section, even when
 your handoff is empty, except structured finding notes already represented in findings (matched

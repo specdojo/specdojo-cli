@@ -1,4 +1,12 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { Command } from "commander";
 import { describe, expect, it, vi } from "vitest";
@@ -10,11 +18,14 @@ import {
 import { describeAgentProtectedConfigChanges } from "../../../src/exec/agent-protected-config.js";
 import { listRunRecords } from "../../../src/exec/run-records.js";
 import {
+  CONVENTIONS_MARKERS,
+  CONVENTIONS_MARKERS_LITERAL,
   enableProductRepositories,
   EXECUTION_REL,
   execWorktreePath,
   git,
   readRootResult,
+  REAL_REPO_ROOT,
   runExec,
   SCHEDULE_REL,
   useRegisterPipelineE2eHooks,
@@ -52,12 +63,19 @@ function useEnglish(root: string): void {
     expect(agent).toContain(from);
     agent = agent.replaceAll(from, to);
   }
+  // 偽の agent が英語の規約だけを受け付けるようにし、日本語の規約が渡れば実行が失敗するようにする。
+  expect(agent).toContain(CONVENTIONS_MARKERS_LITERAL);
+  agent = agent.replace(CONVENTIONS_MARKERS_LITERAL, JSON.stringify([CONVENTIONS_MARKERS.en]));
   // 最上位の新規ファイルの引き継ぎも通す。
   agent = agent.replace(
     'if (nickname === "exec-multi-repo") {',
     '$&\n    writeFileSync("root-note.txt", "note\\n", "utf8");',
   );
   writeFileSync(agentPath, agent);
+  // fixture のリポジトリは日本語の雛形の写しを持つため、英語の雛形も同じように置く。
+  const templates = "docs/en/specdojo/exec-templates";
+  cpSync(join(REAL_REPO_ROOT, templates), join(root, templates), { recursive: true });
+  git(root, "add", templates);
   git(root, "commit", "--quiet", "-a", "-m", "use English output");
 }
 
@@ -106,6 +124,8 @@ describe("exec run with output_locale en", () => {
           expect(result).toMatch(/^## \d+\. Traceability$/mu);
           expect(result).toContain("Files added at the repository root: `root-note.txt`");
           expect(japaneseLines(result)).toEqual([]);
+          const [plan] = listRunRecords(join(root, EXECUTION_REL), "plan");
+          expect(readFileSync(plan!, "utf8")).toContain("## 1. What to do in this task");
           expect(japaneseLines(output.join(""))).toEqual([]);
         } finally {
           rmSync(products.app1, { recursive: true, force: true });
@@ -132,7 +152,8 @@ describe("exec run with output_locale en", () => {
         const handoff = result.slice(result.indexOf("specdojo:agent-protection-handoff"));
         expect(handoff).toContain("- Target paths: `package.json`");
         expect(handoff).toContain("Proposed diff:");
-        // executor が止まった result の残りは、日本語版だけの雛形（PJR-BRCG）のまま。
+        // executor が止まった result の残りは、英語の雛形のまま。
+        expect(result).toContain("_TODO_: Write a summary of the work done.");
         expect(japaneseLines(handoff.split("\n## ")[0]!)).toEqual([]);
         expect(japaneseLines(output.join(""))).toEqual([]);
       });

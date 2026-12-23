@@ -1,13 +1,15 @@
 import { readFileSync, writeFileSync } from "node:fs";
+import { documentHeading } from "../../shared/document-headings.js";
+import { sharedTranslator } from "../../shared/messages/index.js";
+import type { OutputLocale } from "../../shared/output-locale.js";
 import { insertBeforePlanConventions } from "../../shared/plan-conventions.js";
+import { execOutputLocale } from "../messages/index.js";
 import type { PipelineResumeNote } from "../pipeline-state.js";
 import { parseRegisterIds } from "../register.js";
 import type { RunOpts } from "./shared.js";
 
 // PJR-5F1Y: 再開の前に plan へ指示を足す `--resume-note`。worktree の plan を書き換えるため、
 // plan の変更を統合で許す executor の明示再開（--resume-from executor）に限る。
-
-export const RESUME_NOTES_HEADING = "再開の指示";
 
 /** Returns the reason to stop before any project path, lock, or register state is touched. */
 export function resumeNoteOptionError(
@@ -51,14 +53,18 @@ export function escapeAnglePlaceholders(text: string): string {
 }
 
 /** Markdown section added to the plan; continuation lines stay inside their list item. */
-export function resumeNotesSection(entry: PipelineResumeNote): string {
+export function resumeNotesSection(
+  entry: PipelineResumeNote,
+  locale: OutputLocale = execOutputLocale(),
+): string {
+  const t = sharedTranslator(locale);
   const items = entry.notes.map(
     (note) => `- ${escapeAnglePlaceholders(note.trim()).split(/\r?\n/).join("\n  ")}`,
   );
   return [
-    `## ${RESUME_NOTES_HEADING}（${entry.at}）`,
+    `## ${t("plan.withNote", { text: documentHeading("resumeNotes", locale), note: entry.at })}`,
     "",
-    "利用者が再開の前に足した指示である。これまでの申し送りとあわせて、この指示に従って作業を続ける。",
+    t("plan.resume.lead"),
     "",
     ...items,
   ].join("\n");

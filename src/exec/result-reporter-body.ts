@@ -20,9 +20,8 @@ import {
 import type { Approach } from "./types.js";
 import type { CondenseRecord } from "../shared/condense-records.js";
 import { inlineCode } from "./plans-grade-findings.js";
-import type { OutputLocale } from "../shared/output-locale.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import { execTranslator, type ExecTranslator } from "./messages/index.js";
-import { ja } from "./messages/ja.js";
 
 // reporter の出力と runner の事実から result の本文（edit / review の章と修正・保持の記録）を描く。
 // frontmatter の扱いとファイルへの書き出しは results.ts が持つ。
@@ -38,9 +37,12 @@ export type RenderEditReporterOptions = {
   locale?: OutputLocale;
 };
 
-// approach のある実行の雛形（日本語版だけ）の第4章の見出し。runner は `output_locale` の言語の
-// 見出しを描く。
-export const APPROACH_SECTION_HEADING = `## 4. ${ja["result.approachWithKata"]}`;
+/** Heading of chapter 4 in the result of a run that has an approach. */
+export function approachSectionHeading(locale: OutputLocale): string {
+  return `## 4. ${execTranslator(locale)("result.approachWithKata")}`;
+}
+
+export const APPROACH_SECTION_HEADING = approachSectionHeading(DEFAULT_OUTPUT_LOCALE);
 
 // 山括弧は HTML と解釈されないよう文字参照にする。HTTP(S) の autolink（`<https://...>`）は
 // MD034 に合う URL の書き方なので、山括弧を残す。
