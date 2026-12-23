@@ -15,7 +15,7 @@ specdojo:
 
 # Impact Analysis (Data) Rulebook
 
-These rules define the criteria for organizing the impact of a change request on data and for deciding the need for change, the degree of impact, the response, and the unresolved matters. Skipping this decision leads to missing data and inconsistent totals after the migration, or to downtime over the limit because steps are added just before the migration, so leave an agreement on the range of impact and the response before starting.
+These rules define the criteria for organizing the impact of a change request on data and for deciding the need for change, the degree of impact, the response, and the unresolved matters. Skipping this decision leads to missing data and inconsistent totals after the migration, or to downtime over the limit because steps are added just before the migration, so record the agreement on the range of impact and the response before starting.
 
 ## 1. General policy
 
@@ -64,7 +64,7 @@ Place the following 6 sections in the body in this order; all of them are requir
 | ------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | 1       | Purpose and scope of application | Shows the change request, the data areas in and out of scope, and the target period                                                       |
 | 2       | Overview of the change request   | Shows the background, request, and aim, and success conditions that can be judged                                                         |
-| 3       | Impact analysis summary          | The scale of the degree of impact and the boundary values of the project, and the count and priority response for each degree of impact   |
+| 3       | Impact analysis summary          | The scale of the degree of impact and the boundary values of the case, and the count and priority response for each degree of impact      |
 | 4       | Detailed impact list             | Records the need for change, the degree of impact, and the basis for each data target                                                     |
 | 5       | Response                         | Shows the due date, owner, and premises of each response item, and the acceptance check                                                   |
 | 6       | Unresolved matters               | Shows pending decisions and insufficient investigation, with their decision deadlines, owners, and the register items they were copied to |
@@ -102,7 +102,7 @@ This section shows the decision criteria for each section, with good and bad exa
 ### 6.3. Impact analysis summary
 
 - Evaluate from the 4 viewpoints of consistency, availability, migration difficulty, and impact on users, and make the highest assessment among the viewpoints the degree of impact. Total the counts with the same rule.
-- Show the boundary values of the project, such as the allowed downtime, before the table, and then apply the following scale.
+- Show the boundary values of the case, such as the allowed downtime, before the table, and then apply the following scale.
   - High: Any of the following exists: missing data or an inconsistency that cannot be resolved even by correction or that misleads business decisions, a stop longer than the allowed time, a migration that cannot be recovered from, or a business stop with no alternative.
   - Medium: High does not apply, and an inconsistency that can be resolved by correction, a migration procedure, or a change in how users operate is involved.
   - Low: Neither high nor medium applies, and the current data and operation can be continued.

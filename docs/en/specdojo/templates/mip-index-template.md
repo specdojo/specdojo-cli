@@ -45,7 +45,7 @@ _TODO_: Write the method (such as all at once or in parallel) and the reason for
 
 <!-- Add rows for each category. Keep a category without an applicable target as well, and write “None” and the reason. -->
 
-| Category           | Target              | Supplement            |
+| Category           | Target              | Notes                 |
 | ------------------ | ------------------- | --------------------- |
 | Business operation | _BUSINESS_IN_SCOPE_ | _SCOPE_NOTE_          |
 | Function           | _FUNCTION_IN_SCOPE_ | _SCOPE_NOTE_          |
@@ -101,7 +101,7 @@ _TODO_: Write the conditions for invoking the rollback and the recovery policy.
 
 Related documents:
 
-<!-- For a deliverable that is not created, do not delete the row; write “Not created”, the reason, and where it is written instead. -->
+<!-- For a deliverable that is not created, do not delete the line; write “Not created”, the reason, and where it is written instead. -->
 
 - Data migration design (`dmd-index`, `dmd-<term>`): _DMD_LINK_OR_REASON_
 - Migration test plan (`mtp-index`, `mtp-<term>`): _MTP_LINK_OR_REASON_
