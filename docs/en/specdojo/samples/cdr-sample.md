@@ -23,7 +23,7 @@ _ASSUMPTION_: `kinuya-web-cpd` and `kinuya-web-sysd-cross-cutting-policy` are fi
 
 - Assume `strict: true` in `tsconfig.json`.
 - Match the existing way of dividing functions, naming, and handling errors. When you bring in a new way of writing, either align the existing places in the same change, or write the reason in the description of the change.
-- Limit one change to the requested range. Do not mix in the formatting of unrelated files or name changes.
+- Limit one change to the requested range. Do not mix in the formatting or renaming of unrelated files.
 - The settings of Prettier are authoritative for formatting, and those of ESLint for the rules on syntax and imports; do not format by hand.
 
 ## 2. Modules and imports
@@ -77,13 +77,13 @@ try {
 
 For each kind of change, execute the following commands and make them succeed before you submit the change.
 
-| Command                    | Target                                                            | Execution condition                               | On failure                                                                                                                                             |
-| -------------------------- | ----------------------------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `npm run typecheck`        | Type checking (`app`, `src`, `tests`)                             | When TypeScript was changed (every time)          | Fix the cause of the type errors                                                                                                                       |
-| `npm run lint`             | ESLint (direction of imports, type imports)                       | When TypeScript was changed (every time)          | Fix with `npm run lint -- --fix`, and fix the rest by hand                                                                                             |
-| `npm run test:unit`        | Unit tests in Vitest (sales amounts, outstanding credit balances) | When `src/` was changed                           | Fix the implementation. Only when a specification change changes the expected values, confirm the basis and correct the expected values                |
-| `npm run test:integration` | Integration tests that use the DB (start a PostgreSQL container)  | When the DB connection or a migration was changed | Do not execute it in the sandbox of the agent; execute it in GitHub Actions of the pull request. When a CI failure cannot be fixed, report its content |
-| `npm run build`            | Build of Next.js (separation of server and client)                | When `app/` was changed                           | Fix the imports of the files that appear in the build errors                                                                                           |
+| Command                    | Target                                                            | Execution condition                              | On failure                                                                                                                                             |
+| -------------------------- | ----------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run typecheck`        | Type checking (`app`, `src`, `tests`)                             | When TypeScript is changed (every time)          | Fix the cause of the type errors                                                                                                                       |
+| `npm run lint`             | ESLint (direction of imports, type imports)                       | When TypeScript is changed (every time)          | Fix with `npm run lint -- --fix`, and fix the rest by hand                                                                                             |
+| `npm run test:unit`        | Unit tests in Vitest (sales amounts, outstanding credit balances) | When `src/` is changed                           | Fix the implementation. Only when a specification change changes the expected values, confirm the basis and correct the expected values                |
+| `npm run test:integration` | Integration tests that use the DB (starts a PostgreSQL container) | When the DB connection or a migration is changed | Do not execute it in the sandbox of the agent; execute it in GitHub Actions of the pull request. When a CI failure cannot be fixed, report the details |
+| `npm run build`            | Build of Next.js (separation of server and client)                | When `app/` is changed                           | Fix the imports of the files that appear in the build errors                                                                                           |
 
 - When you change the calculation of amounts or the update of outstanding credit balances, add unit tests for the following boundaries against the credit limit. The credit limit is `顧客台帳.つけ上限` (the credit limit in the customer ledger) in [[specdojo:dmd-sample|Data Migration Design: Customer Ledger and Outstanding Credit Balances]]; it is held as an integer in yen including tax, and not set means no limit.
   - With a balance of 0 yen, a credit sale is accepted.

@@ -16,7 +16,7 @@ specdojo:
 
 # Coding Conventions (Instructions for Agents) Rulebook
 
-These rules define the requirements for the authoritative source for each language and framework and for the thin wrappers for each environment, so that agents that implement can implement and verify under the same conventions in any environment.
+These rules define the requirements for the authoritative source for each language and framework and for the thin wrappers for each environment, so that an implementing agent can implement and verify under the same conventions in any environment.
 
 ## 1. General policy
 
@@ -83,7 +83,7 @@ The template is the authoritative source for the order of the headings and the e
 | ------------------- | --------------------------------------------------------------------------- | ------------------------------------------------------- |
 | Command             | A command already defined in, for example, `package.json` of the repository | `npm run typecheck`                                     |
 | Target              | What is checked                                                             | Type checking (`src`, `tests`)                          |
-| Execution condition | For which changes to execute it                                             | When TypeScript was changed (every time)                |
+| Execution condition | For which changes to execute it                                             | When TypeScript is changed (every time)                 |
 | On failure          | The action the agent takes when it fails                                    | Fix the type errors. Do not hide them with `@ts-ignore` |
 
 - If a command is not defined, add it, or write that there is no corresponding check.

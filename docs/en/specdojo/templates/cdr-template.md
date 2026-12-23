@@ -47,7 +47,7 @@ _DELIVERABLE_OVERVIEW_
 ## 5. Naming
 
 - Upper and lower case in identifiers: _TODO_
-- Names of abbreviations and booleans: _TODO_
+- Abbreviations and names of booleans: _TODO_
 
 ## 6. Testing and verification
 

@@ -32,7 +32,7 @@ This recipe shows how to choose the execution units, stores, and integration pat
 
 ## 3. Overall procedure
 
-1. In the overview, first write the target to break down and the purpose of the division. Without a purpose, it is not decided where to stop dividing.
+1. In the overview, first write the target to break down and the purpose of the division. Without a purpose, there is no way to decide where to stop dividing.
 2. In the definitions of elements and boundaries, give each candidate execution unit a reason for being started and deployed separately. If the reason is only a function name, return it to the original application.
 3. Divide the stores into authoritative sources and generated files, and write the parties that update them and the parties that read them.
 4. Trace from the operation of the user to saving, requests to the outside, and checking the results, and write the relationships; for each purpose of use and external dependency in the higher-level diagram, decide the container in charge or the reason for not drawing it.
@@ -123,12 +123,12 @@ When the content is shallow, look for claims without a counterpart in the follow
 
 ## 7. Viewpoints
 
-| Viewpoint             | What to check                                                                                                                |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Value and scope       | Whether the results that users obtain stay within the boundary of the higher-level diagram even after the division           |
-| Input to placement    | Whether the execution units, the units that keep data, the necessary connections, and the assumptions can be read separately |
-| Input to integration  | Whether what is observed on the main paths and on external failures can be traced by relationship ID                         |
-| Division with details | Whether syntax, data structures, and physical placement are not written, and where to update them is clear                   |
+| Viewpoint                                            | What to check                                                                                                                |
+| ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Value and scope                                      | Whether the results that users obtain stay within the boundary of the higher-level diagram even after the division           |
+| Input to placement                                   | Whether the execution units, the units that keep data, the necessary connections, and the assumptions can be read separately |
+| Input to integration                                 | Whether what is observed on the main paths and on external failures can be traced by relationship ID                         |
+| Division of responsibilities with detailed documents | Whether syntax, data structures, and physical placement are not written, and where to update them is clear                   |
 
 ## 8. Final checks
 
