@@ -8,8 +8,8 @@ specdojo:
     - specdojo:kinuya-accounting-cdfd-bridge-sample
   translated_from:
     locale: ja
-    source_hash: dda85a87b14b05ceb127e0ed0a6aed3830fa1af8e0a64880717b35ba370369fc
-    date: "2026-12-23"
+    source_hash: b727094cf6e6d5ffc6067884caeb7a803d287142666db928fc4e75449a96154e
+    date: "2026-12-24"
 ---
 
 # Conversion from Closing Results to Journal Entries
@@ -21,7 +21,7 @@ Define the rules for converting the result of one daily closing in sales managem
 - Business value: To enter the closing amounts in the books without retyping them, and to make it possible to trace an entry in the books to the date and category of the closing (BV-01 and BV-03 of [[specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]]).
 - Users and situations of application: When the shop representative creates the monthly journal file (P-01-01 of [[specdojo:kinuya-accounting-cdfd-bridge-sample|Bridge]], and P-01-02, which creates the correct entries for a correction). The premise is that the closing is finalized in sales management.
 - Scope of application: One closing (a closing date and a closing version) whose closing date is January 1, 2027 or later.
-- Out of scope: Which closings to include in the file, and whether to create reversal entries ([[specdojo:kinuya-accounting-br-monthly-import-content-sample|Decision on Entries to Include in the Monthly Import]]). Entries for payments to wholesalers and expenses (sales management has no record of them, so the shop representative enters them in the cloud accounting service. A payment is entered as “Accounts payable / Cash or Ordinary deposits”).
+- Out of scope: Which closings to include in the file, and whether to create reversal entries ([[specdojo:kinuya-accounting-br-monthly-import-content-sample|Decision on Entries to Include in the Monthly Import]]). Entries for payments to wholesalers and expenses (sales management has no record of them, so the shop representative enters them in the cloud accounting service. A payment is entered as “Accounts payable / Cash or Ordinary deposits”). Entries for cash deposits and withdrawals for the household (they are not in the closing categories, so the shop representative likewise enters them).
 
 ## 2. Inputs
 
