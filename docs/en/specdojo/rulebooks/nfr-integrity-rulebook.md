@@ -21,7 +21,7 @@ This rulebook defines the rules for creating `nfr-integrity`, which defines inte
 
 - State the target data, consistency boundary, indicator, and criterion of each requirement explicitly, and make it possible to judge pass or fail.
 - Write quality criteria to be met as a result, which do not allow missing or inconsistent records that are important for the business.
-- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not rephrase them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
+- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
 - _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. The sample is aligned with the 5 sections in “Content requirements”. Deciding whether the same structure can be made a template shared by the NFR separate volumes is a prerequisite for making this document `ready`.
 
 ## 2. Position in the documentation
@@ -85,7 +85,7 @@ Place the following heading structure in `nfr-integrity` in this **fixed order**
 
 - Make the columns of the table `id` / `Content` / `Indicator` / `Criterion` / `Notes`.
 - Examples of indicators are the number of consistency violations, the missing rate of the audit trail, the number of undetected cases of tampering, and the number of duplicate records.
-- Write `Criterion` with a numeric value, a unit, and an aggregation period, and for indicators of percentages, define the numerator and denominator. Judge by whether pass/fail can be judged uniquely from the criterion alone.
+- Write `Criterion` with a numeric value, a unit, and an aggregation period, and for indicators of percentages, define the numerator and denominator. Judge by whether pass/fail can be judged unambiguously from the criterion alone.
 - Good example: “Missing rate of the audit trail = number of changes to sales transaction records without a change history ÷ total number of changes to sales transaction records (monthly), 0%”.
 - Bad example: “As a rule, there are no consistency violations” (it cannot be judged), and “Sign with HMAC” (it is a means of implementation, not a quality criterion).
 
@@ -93,7 +93,7 @@ Place the following heading structure in `nfr-integrity` in this **fixed order**
 
 - For each requirement ID, write in a table the means of measurement (consistency check, audit review, or test), the assessment timing, the pass/fail condition, and the Role code of who judges. Make who judges a Role code in the member definitions, and do not make a job title (such as DBA) or an agent the one who judges.
 - Unify the term as “consistency check”, and do not bring in paraphrases such as “daily matching check”.
-- Judge at least 1 requirement on the detection of tampering with a test, and show the corresponding row of `cbt-contracts` and the location of the test (when acceptance criteria are set, also show the `sac-*`).
+- Judge at least 1 of the requirements on the detection of tampering by a test, and show the corresponding row of `cbt-contracts` and the location of the test (when acceptance criteria are set, also show the `sac-*`).
 - Write where to record it when a criterion is not met or tampering is detected (such as an issue or a register ticket), and the triggers for revising the requirements and criteria.
 
 ### 6.5. Links to related documents

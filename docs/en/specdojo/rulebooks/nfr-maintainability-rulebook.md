@@ -20,9 +20,9 @@ This rulebook defines the rules for creating `nfr-maintainability`, which define
 ## 1. General policy
 
 - Write maintainability as requirements in which the time and effort taken for changes and incident response can be judged with indicators and thresholds. Write the work efficiency to be achieved, not how it is implemented.
-- Do not leave the core requirements of maintainability (isolating a failure, rolling back, and applying a minor change) unresolved. Do not fill in thresholds that users decide with a guess; leave them as `_UNDECIDED_`.
-- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not rephrase them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
-- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. After the sample is aligned with the structure of “Content requirements”, this is decided with the open question of whether the same structure can be made a template shared by the NFR separate volumes.
+- Do not leave the core requirements of maintainability (isolating a failure, rolling back, and applying a minor change) unresolved. Do not fill in by guessing the thresholds that the user decides; leave them as `_UNDECIDED_`.
+- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
+- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. After the sample is aligned with the structure of “Content requirements”, this is decided; the open question is whether the same structure can be made a template shared by the NFR separate volumes.
 
 ## 2. Position in the documentation and term definitions
 
@@ -38,7 +38,7 @@ This is a document for deciding the thresholds of the efficiency of changes and 
 | `nfr-availability` | The authoritative source for allowable stops and RTO/RPO. This document covers only work efficiency       | Check whether the times of the first isolation and the rollback fit within the RTO   |
 | `cbt-contracts`    | The quality of service contracts, and the index to the tests, drills, and monthly inspections             | Check whether the relevant rows and verification methods refer to the same threshold |
 | `sac-*`            | Refers to the thresholds in the acceptance assessment of the maintainability requirements                 | Correct the assessment criteria to the same value                                    |
-| `opd-*` / `opr-*`  | Builds the procedures for incident response and changes on the premise of the thresholds in this document | Correct the time required of the procedures and the criteria of the drills           |
+| `opd-*` / `opr-*`  | Builds the procedures for incident response and changes on the premise of the thresholds in this document | Correct the time required for the procedures and the criteria of the drills          |
 | `dec-*`            | The record of the decisions that set or revised the thresholds and measurement methods                    | Leave the decision on the revision in a new `dec-*`                                  |
 
 ### 2.2. Term definitions
@@ -75,7 +75,7 @@ Place the following sections in `nfr-maintainability` in this **fixed order**. U
 | --- | ------------------------------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 1   | Overview (target and purpose)        | Yes      | The target changes and incident response, the business impact, and the purpose of the project that it serves are clear                           |
 | 2   | Scope of application and premises    | Yes      | The target system, hours, roles in charge of maintenance work, platforms that measurement is premised on, and what is out of scope are all there |
-| 3   | List of maintainability requirements | Yes      | All requirements are in the 5 standard columns, and pass / fail can be judged uniquely from the criteria                                         |
+| 3   | List of maintainability requirements | Yes      | All requirements are in the 5 standard columns, and pass / fail can be judged unambiguously from the criteria                                    |
 | 4   | Measurement and verification methods | Yes      | All requirement IDs have a measurement method, an assessment timing, and who judges                                                              |
 | 5   | Links to related documents           | Yes      | There are navigation links to the documents in the table of “Position in the documentation” (except `nfr-index`)                                 |
 
@@ -89,7 +89,7 @@ For the completed example as a whole, see the sample declared in `sample` in the
 ### 6.1. Overview (target and purpose)
 
 - **Decision criterion**: It is clear in 2 to 3 sentences which changes and incident response have their efficiency ensured, how the business stops when the efficiency drops (business downtime and the impact of waiting for changes), and which purpose of the project it serves. The basis of the thresholds can be traced from this business impact.
-- **Good example**: “So that the family can keep minding the shop even on days when the shop owner is absent, finish the isolation and rollback in a short time when the cash register stops, and limit interruptions of the sales records”
+- **Good example**: “So that the family can keep minding the shop even on days when the shop representative is absent, finish the isolation and rollback in a short time when the cash register stops, and limit interruptions of the sales records”
 - **Bad example**: “Make the system easy to maintain” (neither the target work nor the business impact is clear)
 
 ### 6.2. Scope of application and premises
@@ -101,8 +101,8 @@ For the completed example as a whole, see the sample declared in `sample` in the
 
 ### 6.3. List of maintainability requirements
 
-- **Decision criterion**: The threshold, the aggregation method (average, maximum, or percentile), and the aggregation period are written together in the criterion, and pass / fail can be judged uniquely from the criterion alone. Examples of indicators are MTTR, change lead time, first isolation time, and rollback time.
-- **Good example**: “First isolation time / Within 15 minutes at most for each failure (judged per failure)” and “Change lead time / Within 3 business days at the 90th percentile of standard changes (aggregated monthly)”
+- **Decision criterion**: The threshold, the aggregation method (average, maximum, or percentile), and the aggregation period are written together in the criterion, and pass / fail can be judged unambiguously from the criterion alone. Examples of indicators are MTTR, change lead time, first isolation time, and rollback time.
+- **Good example**: “First isolation time / Maximum of 15 minutes or less for each failure (judged per failure)” and “Change lead time / Within 3 business days at the 90th percentile of standard changes (aggregated monthly)”
 - **Bad example**: “MTTR 60 minutes” (it is unclear whether it is the average or the maximum, and over which period it is aggregated)
 
 ### 6.4. Measurement and verification methods
@@ -111,19 +111,19 @@ For the completed example as a whole, see the sample declared in `sample` in the
 - Distinguish where to record what is found in the assessment. Carry over thresholds that have not been decided to the register as `_UNDECIDED_`, leave unmet criteria in a register ticket as issues, and leave decisions to change a threshold or measurement method in a `dec-*`.
 - Write the triggers for revising a threshold (the criterion continues to be unmet, a platform that measurement is premised on changes, or the business hours change), leave the result of the revision in a `dec-*`, and correct the affected documents in the table of “Position in the documentation”.
 - **Good example**: “`nfr-mnt-003` / Difference between the detection time and the time the isolation was completed in the incident report / Post-incident review / `OPS`”
-- **Bad example**: “Judged by: SRE / PM” (they are not a single Role code, and who judges is not decided uniquely)
+- **Bad example**: “Judged by: SRE / PM” (they are not Role codes, and who judges is not determined unambiguously)
 
 ### 6.5. Links to related documents
 
-- Place navigation links to the documents in the table of “Position in the documentation”, in a table of type, document ID, and purpose. Place documents that do not exist yet provisionally in backticks.
+- Place navigation links to the documents in the table of “Position in the documentation”, in a table of type, document ID, and purpose. For documents that do not exist yet, put a placeholder in backticks.
 
 ## 7. Prohibited content
 
-| Prohibited content                                                                      | Reason                                                                |
-| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Writing only “easy to maintain” without showing a threshold                             | Because it cannot be judged                                           |
-| Writing a criterion without an aggregation method or aggregation period                 | Because pass or fail varies with who judges                           |
-| Making a temporary operation that depends on the team structure a permanent requirement | Because it is not reproducible                                        |
-| Not writing how the measurement data is obtained                                        | Because it cannot be evaluated continuously                           |
-| Defining allowable downtime or RTO/RPO in this document                                 | Because it becomes duplicate maintenance with `nfr-availability`      |
-| Writing who judges as a job title or an agent                                           | Because the responsibility for the assessment is not decided uniquely |
+| Prohibited content                                                                      | Reason                                                                        |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Writing only “easy to maintain” without showing a threshold                             | Because it cannot be judged                                                   |
+| Writing a criterion without an aggregation method or aggregation period                 | Because pass or fail varies with who judges                                   |
+| Making a temporary operation that depends on the team structure a permanent requirement | Because it is not reproducible                                                |
+| Not writing how the measurement data is obtained                                        | Because it cannot be evaluated continuously                                   |
+| Defining allowable downtime or RTO/RPO in this document                                 | Because it becomes duplicate maintenance with `nfr-availability`              |
+| Writing who judges as a job title or an agent                                           | Because the responsibility for the assessment is not determined unambiguously |

@@ -20,9 +20,9 @@ The migration test plan (`mtp-index` / `mtp-<term>`) is a document for checking 
 ## 1. General policy
 
 - **Level of description**: Write the number of rehearsals, dates, viewpoints, pass/fail criteria, handling of discrepancies, and report items at a level of detail at which the rehearsal can be reproduced, and at which pass or fail and GO, conditional GO, or NO-GO can be decided from the results.
-- **Whole plan and separate volumes**: As a rule, put the overall plan together in `mtp-index`. Add an `mtp-<term>` only when the division into waves, the demarcation of responsibilities, or the independence of the target is strong; `mtp-index` is authoritative for the common policy, the overall schedule, the pass/fail criteria, and the GO/NO-GO decision process.
+- **Whole plan and separate volumes**: As a rule, put the overall plan together in `mtp-index`. Add an `mtp-<term>` only when there is a division into waves or a demarcation of responsibilities, or the target is highly independent; `mtp-index` is authoritative for the common policy, the overall schedule, the pass/fail criteria, and the GO/NO-GO decision process.
 - **Separation of results and management records**: Record the results of the rehearsal where “Result report format” says they are reported, and do not add them to this document. Define the conditions for copying to the management records in “Handling of discrepancies (accept / correct / rerun)”.
-- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Define what to update accordingly that is specific to this document in “Position in the documentation”.
+- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for `status`, approval, revision and retirement, and carrying over unresolved matters. Define in “Position in the documentation” which documents' changes this document specifically must follow.
 
 ## 2. Position in the documentation
 
@@ -96,7 +96,7 @@ See the sample declared in `sample` in the frontmatter for the completed example
 
 - **Decision criterion**: A separate volume contains only the viewpoints, decision points, and handling of discrepancies specific to its target, and refers to `mtp-index` for the common pass/fail criteria and decision process.
 - **Good example**: “Follow `mtp-index` for the common criteria. This document adds to the decision points that all items of the smoke test after the switchover of connections succeed”.
-- **Bad example**: Rephrase, in a separate volume, a tolerance that differs from `mtp-index`.
+- **Bad example**: Restating in a separate volume a tolerance that differs from `mtp-index`.
 
 ## 7. Prohibited content
 

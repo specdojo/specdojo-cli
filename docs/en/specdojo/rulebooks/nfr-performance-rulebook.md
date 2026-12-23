@@ -22,7 +22,7 @@ This rulebook defines the rules for creating `nfr-performance`, which defines pe
 - Define performance from the viewpoints of response time, throughput, and concurrency.
 - State the load conditions (concurrent connections, RPS, amount of data, and hours) and their basis explicitly, so that the measurement can be reproduced.
 - Evaluate with percentiles such as P95/P99 in preference to averages.
-- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not rephrase them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
+- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
 - _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. The sample is not aligned with the sections in “Content requirements”, so aligning the sample is a prerequisite for making this document `ready`.
 
 ## 2. Position in the documentation
@@ -98,7 +98,7 @@ Decision criterion: The load conditions and their basis can be checked later, an
 - Examples of indicators are P95, P99, RPS, and the completion time of a batch. Add a unit and a direction of comparison (or more / within) to `Criterion`.
 - Write the load condition to apply (normal or peak time) in `Notes`.
 
-Decision criterion: Pass / fail can be judged uniquely from the criterion alone.
+Decision criterion: Pass / fail can be judged unambiguously from the criterion alone.
 
 - Good example: “`nfr-perf-002` / Checkout finalization API / Response time (P95) / Within 800 ms / Peak time”
 - Bad example: “Checkout / Response / Fast” (there is no indicator, unit, or load condition)
@@ -107,7 +107,7 @@ Decision criterion: Pass / fail can be judged uniquely from the criterion alone.
 
 - With the same `Requirement ID` column as “List of performance requirements”, put the measurement method, assessment timing, and pass criterion in a table, in a form that can be judged with both load tests and operations monitoring.
 - Write the measurement environment (whether it is equivalent to production, and whether external dependencies are stubbed), and the measurement time and number of trials.
-- For the pass criterion, refer to the criterion in “List of performance requirements”, and do not rephrase the criterion value.
+- For the pass criterion, refer to the criterion in “List of performance requirements”, and do not restate the criterion value.
 
 Decision criterion: When the measurement is repeated in the same environment and under the same conditions, the assessment is the same.
 
@@ -116,13 +116,13 @@ Decision criterion: When the measurement is repeated in the same environment and
 
 ### 6.5. Links to related documents
 
-- Place navigation links to the documents in the table of “Position in the documentation”, and also follow that table for whether they are required or optional. Place documents that have not been created provisionally in backticks.
+- Place navigation links to the documents in the table of “Position in the documentation”, and also follow that table for whether they are required or optional. For documents that have not been created, put a placeholder in backticks.
 
 ### 6.6. Unresolved matters
 
-- Do not determine undetermined items by a guess; add `_UNDECIDED_`, and write the open question and its impact (the interim handling, and the requirement IDs to correct when it is decided). Do not set the columns of a management ledger, such as category, owner, and decision timing.
+- Do not settle undetermined items by guessing; add `_UNDECIDED_`, and write the open question and its impact (the interim handling, and the requirement IDs to correct when it is decided). Do not add the columns of a management ledger (category, owner, and decision timing).
 - Good example: “`_UNDECIDED_`: The number of concurrent connections at the peak time (the scale of the promotion is undetermined). For the time being, test with 5 times that of normal times, and when it is decided, revise the criterion of `nfr-perf-002`.”
-- Bad example: Write an undetermined peak condition as a determined criterion while it is still a guessed value.
+- Bad example: Writing an undetermined peak condition as a determined criterion while it is still a guessed value.
 
 ## 7. Prohibited content
 

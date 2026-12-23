@@ -26,9 +26,9 @@ The basis of the NFRs is the expected benefits in the project overview (continue
 
 ## 2. Category list (8 categories)
 
-The following table shows, for each category, what this system protects, and the representative indicators with which the separate volume judges pass or fail.
+The following table shows, for each category, what this system ensures, and the representative indicators with which the separate volume judges pass or fail.
 
-| Category            | What this system protects                                                                                                           | Representative indicators                                                                                                            |
+| Category            | What this system ensures                                                                                                            | Representative indicators                                                                                                            |
 | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Reliability         | Sales records with wrong amounts or quantities are not created                                                                      | Number of errors in sales records (monthly), percentage of incorrect inputs stopped by input validation                              |
 | Availability        | Sales and sales on credit can continue to be recorded during the business hours of 10:00 to 18:00                                   | Operating rate during business hours, recovery time objective (RTO), recovery point objective (RPO)                                  |

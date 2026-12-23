@@ -22,8 +22,8 @@ This rulebook defines the rules for creating `nfr-index`, the entry point that m
 - **Responsibility boundary**: Each `nfr-<category>` separate volume is the authoritative source for the requirements, pass/fail criteria, and verification methods; do not restate detailed requirements in `nfr-index`.
 - **Level of description**: Assume that the requirements in the separate volumes are in a state in which pass or fail can be judged, and do not write implementation details.
 - **Starting point of changes**: When separate volumes are added, consolidated, retired, or revised, update `nfr-index` first.
-- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not rephrase them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in the business verification of the deliverable.
-- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. After the sample is aligned with the heading structure of “Content requirements”, this is decided with the open question of whether it can be made a template shared with the NFR separate volumes. Until it is decided, base the creation on the content requirements and the sample.
+- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in the business verification of the deliverable.
+- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. After the sample is aligned with the heading structure of “Content requirements”, this is decided; the open question is whether it can be made a template shared with the NFR separate volumes. Until it is decided, base the creation on the content requirements and the sample.
 
 ## 2. Position in the documentation
 
@@ -57,8 +57,8 @@ Place the following headings in the body in this fixed order.
 | --- | ----------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Overview (scope and management policy)                                        | Yes      | The purpose of managing in separate volumes and the authoritative source of the requirements are clear                                |
 | 2   | Category list (8 categories)                                                  | Yes      | All 8 categories have a purpose and representative indicators                                                                         |
-| 3   | List of separate volumes (ID / reference)                                     | Yes      | The separate volume ID and reference of each category can be traced uniquely                                                          |
-| 4   | Where to start a change (addition, consolidation or retirement, and revision) | Yes      | There are what to update and the completion condition for the addition, removal, merging, splitting, and revision of separate volumes |
+| 3   | List of separate volumes (ID / reference)                                     | Yes      | The separate volume ID and reference of each category can be traced unambiguously                                                     |
+| 4   | Where to start a change (addition, consolidation or retirement, and revision) | Yes      | What to update and the completion condition are given for the addition, removal, merging, splitting, and revision of separate volumes |
 | 5   | Links to related documents (SAC/CBT/OPD/OPR/DEC)                              | Yes      | There are navigation links to the verification, operation, and decision records of each category                                      |
 
 ## 6. Writing guidance
@@ -74,7 +74,7 @@ Place the following headings in the body in this fixed order.
 
 ### 6.3. List of separate volumes
 
-- Describe the separate volume ID, reference, and notes in a table, and make the reference uniquely traceable by a path relative to the repository or by an ID. Do not write the owners of the separate volumes.
+- Describe the separate volume ID, reference, and notes in a table, and make the reference unambiguously traceable by a path relative to the repository or by an ID. Do not write the owners of the separate volumes.
 - Good example: “`nfr-performance` / `nfr-performance.md`”. Bad example: “Performance / See the attachment” (the reference cannot be traced).
 
 ### 6.4. Where to start a change
@@ -89,7 +89,7 @@ Place the following headings in the body in this fixed order.
 - Make the verification destination the “Quality of service” rows in the [[specdojo:cbt-contracts-rulebook|Contract List (Contract-Based Testing) Rulebook]], and identify them by the document ID of the authoritative source and its heading or requirement ID. Do not assign contract IDs of your own. For the requirements and criterion values, refer to the NFR, and when acceptance criteria are set, to the `sac-*`; do not copy them into the contract list.
 - Make it possible to trace to the locations of the tests that the rows show, and follow the [[specdojo:cbt-test-code-rulebook|Test Implementation (Contract-Based Testing) Rulebook]] for the names and cases of the tests and the records of the results.
 - Follow the [[specdojo:cbt-policy-rulebook|Testing Policy (Contract-Based Testing) Rulebook]] for the stages and frequency of measurement, and separate the frequencies of load tests, recovery drills, and monthly inspections. For reviews and checks of operation records by people, keep their methods and where to record them, and show the reason for not automating them in “What people check” of `cbt-policy`.
-- State explicitly that contract lists and tests that have not been created are placed provisionally, and when there is no navigation link, show `(none)` and the reason.
+- Mark contract lists and tests that have not been created as provisional, and when there is no navigation link, show `(none)` and the reason.
 
 ## 7. Prohibited content
 

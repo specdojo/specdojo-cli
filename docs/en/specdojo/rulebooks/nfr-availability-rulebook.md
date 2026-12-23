@@ -15,7 +15,7 @@ specdojo:
 
 # Non-Functional Requirements / Availability Rulebook
 
-This rulebook defines the rules for creating `nfr-availability`, which defines availability (allowable stops and recovery objectives) among the non-functional requirements. `nfr-availability` is a document for deciding how much stopping and data loss is allowed at a failure, and for aligning the assessment criteria of acceptance, testing, and operation.
+This rulebook defines the rules for creating `nfr-availability`, which defines availability (allowable stops and recovery objectives) among the non-functional requirements. `nfr-availability` is a document for deciding how much downtime and data loss are allowed when a failure occurs, and for aligning the assessment criteria of acceptance, testing, and operation.
 
 ## 1. General policy
 
@@ -23,7 +23,7 @@ This rulebook defines the rules for creating `nfr-availability`, which defines a
 - Derive the criterion values from basis documents that show the important business hours and the business impact of a stop, and make it possible to trace the basis for each requirement.
 - State the target hours and the exclusion conditions (such as planned stops) explicitly, and make them requirements linked to monitoring and recovery decisions.
 - **Composition of the kata**: Because the content requirements, writing guidance, and completed example are enough to decide how to create the deliverable, make `recipe` and `template` `not-needed`.
-- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not rephrase them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
+- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
 
 ## 2. Position in the documentation and term definitions
 
@@ -95,9 +95,9 @@ Decision criterion: The reason for the strictness of the criterion values can be
 - Write the hours of planned stops, and whether they are excluded from the calculation of the operating rate.
 - For each external service depended on (such as payment and cloud), show its SLA, and check whether it is consistent with the criterion value of your own system. If it is not, write it as a risk in “Unresolved matters”.
 
-Decision criterion: Under which conditions a stop is covered by a requirement can be decided uniquely.
+Decision criterion: Under which conditions a stop is covered by a requirement can be determined unambiguously.
 
-- Good example: “The target is 10:00 to 19:00 on business days. Planned stops are excluded from the operating rate only after the close of business. The SLA of the payment service, 99.5%, is below the criterion for checkout, 99.9%, so it is described in the unresolved matters.”
+- Good example: “The target is 10:00 to 19:00 on business days. Planned stops are excluded from the operating rate only when they take place after the close of business. The SLA of the payment service, 99.5%, is below the criterion for checkout, 99.9%, so it is described in the unresolved matters.”
 - Bad example: “Maintenance is excluded.” (there are no hours or handling of external dependencies)
 
 ### 6.3. List of availability requirements
@@ -116,9 +116,9 @@ Decision criterion: Each requirement has a target, a criterion, a basis, and a m
 
 - For each requirement ID, define the measurement method, using monitored values, incident drills, or recovery tests, and the assessment timing.
 - For the operating rate, show the calculation formula (the handling of the target time and the excluded time) and the measurement period.
-- For RTO, show the starting point (the detection of the failure) and the end point (the resumption of the business), and for RPO, show how to check the range of the lost data. Refer to “List of availability requirements” for the criterion values, and do not rephrase them.
+- For RTO, show the starting point (the detection of the failure) and the end point (the resumption of the business), and for RPO, show how to check the range of the lost data. Refer to “List of availability requirements” for the criterion values, and do not restate them.
 
-Decision criterion: Pass / fail can be judged uniquely from the measurement results.
+Decision criterion: Pass / fail can be judged unambiguously from the measurement results.
 
 - Good example: “`nfr-avl-001`: The percentage of the time during which the service was provided out of the monthly (target time − planned stops) is calculated with external monitoring, and judged in the monthly operations review.”
 - Bad example: “Check it regularly.” (there is no calculation formula, period, or assessment timing)
@@ -127,7 +127,7 @@ Decision criterion: Pass / fail can be judged uniquely from the measurement resu
 
 - Link the documents in “Position in the documentation” and the `dec-*` of design decisions with a table of type, document ID, and purpose.
 - Make it clear which `sac-*` / `cbt-contracts` / `opr-*` to revise when a criterion value is changed.
-- Place documents that have not been created provisionally in backticks.
+- For documents that have not been created, put a placeholder in backticks.
 
 Decision criterion: It is possible to trace to the verification destination and recovery procedure of each requirement.
 
@@ -136,7 +136,7 @@ Decision criterion: It is possible to trace to the verification destination and 
 
 ### 6.6. Unresolved matters
 
-- Do not determine undetermined criterion values, external SLAs, or technical premises by a guess; add `_UNDECIDED_`, and write the open question and its impact (the interim handling, and the requirement IDs to correct when it is decided).
+- Do not settle undetermined criterion values, external SLAs, or technical premises by guessing; add `_UNDECIDED_`, and write the open question and its impact (the interim handling, and the requirement IDs to correct when it is decided).
 
 ## 7. Prohibited content
 

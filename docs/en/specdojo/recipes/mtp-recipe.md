@@ -84,11 +84,11 @@ Questions:
 
 - Are only the specific viewpoints and decision points written, while the common pass/fail criteria and decision process stay in `mtp-index`?
 
-Tip: Do not rephrase tolerances so that they differ from `mtp-index`.
+Tip: Do not restate a tolerance with a value that differs from `mtp-index`.
 
 ## 5. Going deeper
 
-1. For each row of the pass/fail criteria, check with which viewpoint it is measured, and remove the rows without a counterpart.
+1. For each row of the pass/fail criteria, check with which viewpoint it is measured, and remove the rows with no corresponding viewpoint.
 2. For each row of the viewpoints, check whether it leads to a success condition or a decision point.
 3. For each category of discrepancy, check whether it is closed by either a rerun or copying.
 
@@ -112,5 +112,5 @@ Tip: Do not rephrase tolerances so that they differ from `mtp-index`.
 
 - The report items lead to the evidence referred to in the GO/NO-GO decision.
 - The results of the rehearsal have not been added to this document.
-- The separate volumes do not rephrase the common criteria.
+- The separate volumes do not restate the common criteria.
 - Where a required value is undetermined, `_UNDECIDED_:` gives the open question and when it is decided.
