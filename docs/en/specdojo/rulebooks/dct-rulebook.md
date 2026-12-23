@@ -8,7 +8,7 @@ specdojo:
   sample: specdojo:dct-sample
   translated_from:
     locale: ja
-    source_hash: 2620feff9d7fc45e63d0a3e9ec52430cd13b44d7d0698cc91746547b5c8fba80
+    source_hash: 2aaf87df89892792e5df92648b7905ebf770923bbeaf9b332a0ef79a7bcd5318
     date: "2026-12-24"
 ---
 
@@ -91,20 +91,20 @@ Each group corresponds to a section of the Markdown catalog. A leaf group has `d
 
 ### 5.3. `deliverables[]` (deliverable entries)
 
-| Field                 | Required     | Content                                                                                                  |
-| --------------------- | ------------ | -------------------------------------------------------------------------------------------------------- |
-| `local_id`            | Yes          | Logical name of the deliverable (e.g. `prj-overview`)                                                    |
-| `instance_id_pattern` | Optional     | Rule for the instance IDs of a repeated deliverable (e.g. `pjr-{sequence}-{term}`)                       |
-| `name`                | Yes          | Japanese name that business users can understand                                                         |
-| `kind`                | Yes          | `work` / `control` / `generated`                                                                         |
-| `depends_on`          | Optional     | Array of the `local_id` of the deliverables it directly depends on. `[]` if there are none               |
-| `overview`            | Yes          | Describes the purpose of the deliverable in one sentence                                                 |
-| `brief`               | Optional     | Premises passed continuously from outside the deliverable (such as the technology stack and constraints) |
-| `path`                | Yes (`work`) | File path of the deliverable                                                                             |
-| `rulebook`            | Optional     | Full ID of the rulebook; `undecided` if not decided, and `not-needed` if not needed                      |
-| `evidence_refs`       | Optional     | Non-deliverable evidence to read in `retrofit`                                                           |
-| `done_criteria`       | Yes (`work`) | Array of done criteria                                                                                   |
-| `note`                | Optional     | Additional information that the structured fields cannot express                                         |
+| Field                 | Required     | Content                                                                                                                                                                   |
+| --------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `local_id`            | Yes          | Logical name of the deliverable (e.g. `prj-overview`)                                                                                                                     |
+| `instance_id_pattern` | Optional     | Rule for the instance IDs of a repeated deliverable (e.g. `pjr-{sequence}-{term}`)                                                                                        |
+| `name`                | Yes          | Japanese name that business users can understand (in a document in another language, follow [[specdojo:document-metadata-standard\|Document language and substitutions]]) |
+| `kind`                | Yes          | `work` / `control` / `generated`                                                                                                                                          |
+| `depends_on`          | Optional     | Array of the `local_id` of the deliverables it directly depends on. `[]` if there are none                                                                                |
+| `overview`            | Yes          | Describes the purpose of the deliverable in one sentence                                                                                                                  |
+| `brief`               | Optional     | Premises passed continuously from outside the deliverable (such as the technology stack and constraints)                                                                  |
+| `path`                | Yes (`work`) | File path of the deliverable                                                                                                                                              |
+| `rulebook`            | Optional     | Full ID of the rulebook; `undecided` if not decided, and `not-needed` if not needed                                                                                       |
+| `evidence_refs`       | Optional     | Non-deliverable evidence to read in `retrofit`                                                                                                                            |
+| `done_criteria`       | Yes (`work`) | Array of done criteria                                                                                                                                                    |
+| `note`                | Optional     | Additional information that the structured fields cannot express                                                                                                          |
 
 ### 5.4. `evidence_refs[]` (non-deliverable evidence)
 

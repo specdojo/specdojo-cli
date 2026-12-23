@@ -58,7 +58,7 @@ Check `source=grade` / `source=condense` of each record. For grade, read the del
 5. Restructure the sample into the smallest example that meets the required items of the rulebook and does not conflict with its prohibited content, and avoid copying a real deliverable as it is.
 6. Revise existing text that is not consistent with the basis or is outdated, and keep the text that is consistent.
 
-After correcting the findings, confirm that the next grade shows no loss of structure or consistency.
+A later grade checks that correcting the findings caused no loss of structure or consistency. Do not start a grade in this task.
 
 Follow [[specdojo:sample-authoring-standard]] for the revised sample (the source of truth for its structure, writing rules, and prohibited content). Update it so that its text does not contradict the rulebook / recipe (treat the rulebook as authoritative for the structure, required items, and prohibited content).
 

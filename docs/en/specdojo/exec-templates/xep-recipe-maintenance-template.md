@@ -58,7 +58,7 @@ Check `source=grade` / `source=condense` of each record. For grade, read the del
 5. If there is content that is repeatedly missing in the deliverables or a place that is repeatedly pointed out in reviews, add questions and viewpoints that draw it out to the recipe.
 6. Revise existing text that is not consistent with the basis or is outdated, and keep the text that is consistent.
 
-After correcting the findings, confirm that the next grade shows no loss of structure or consistency.
+A later grade checks that correcting the findings caused no loss of structure or consistency. Do not start a grade in this task.
 
 Follow [[specdojo:recipe-authoring-standard]] for the revised recipe (the source of truth for its sections, writing rules, and prohibited content). Update it so that its text does not contradict the rulebook (treat the rulebook as authoritative for the structure, required items, and prohibited content).
 

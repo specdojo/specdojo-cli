@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 2f5855635bde9714d6ba2f4a316f9ef5453372539caf650f1e310e75135c85eb
+    source_hash: 65f1311cb1aec470159fdb2bbea18c4502059f205ca0bf1b7c213d59e4e84a1b
     date: "2026-12-24"
 ---
 
@@ -280,9 +280,10 @@ By default, leave the approval of a change in commits (the status transition in 
 
 ## 9. Commit message conventions
 
-- Make the subject `<type>(<scope>): <summary in Japanese>`, and write the summary in Japanese. For `type`, use only the values defined in `type-enum` of `commitlint.config.cjs`.
-- Keep the subject within 100 characters (`subject-max-length`). Japanese has a high information density, so move the details to the body.
-- In the body, write in Japanese not “what was changed” but “why it was done that way”. This covers the basis for the decision, the options not taken, and the constraints. Keep each line within 100 characters (`body-max-line-length`).
+- Write the summary and the body in the language of the `output_locale` setting (Japanese by default). Follow [[specdojo:document-metadata-standard|Document language and substitutions]] for how the language is determined.
+- Make the subject `<type>(<scope>): <summary>`. For `type`, use only the values defined in `type-enum` of `commitlint.config.cjs`.
+- Keep the subject within 100 characters (`subject-max-length`). Move the details that do not fit to the body.
+- In the body, write not “what was changed” but “why it was done that way”. This covers the basis for the decision, the options not taken, and the constraints. Keep each line within 100 characters (`body-max-line-length`).
 - When there is a related register item, write `Refs: <project-id>:<item-id>` at the end of the body. This is because the ticket is the SSOT for the decision, and so that the item can be traced from the commit without being confused with the same ID in another project.
 - For the automatic commits by the runner that accompany `exec` execution (such as status transitions in the register and the integration of worktrees), use the existing generation rules as they are. Do not rewrite them to align their form with commits written by people.
 

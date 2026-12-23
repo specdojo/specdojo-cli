@@ -578,7 +578,7 @@ terms:
   - id: tm-inventory-handling-category
     term: 取扱区分
     englishName: handling category
-    definition: 商品を今どのように扱うか（販売・処分などの可否）を一つだけ選んで表す、商品台帳の区分。
+    definition: 商品をどの方針（継続補充・期間限定・試験導入）で仕入れるかを一つだけ選んで表す、商品台帳の区分。
     category: tm-inventory
     status: official
 

@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: c88ff65c7555435031fa371f4858197d63c8a03cf9c49dd2f2d820c9a690af19
-    date: "2026-12-23"
+    source_hash: f77cfddbe37112b3571b07763e14d2c68e61c6bf47b00e68acecc83edd62c5d7
+    date: "2026-12-24"
 ---
 
 # STSD Status Transition Diagram Rulebook Using Mermaid
@@ -38,7 +38,7 @@ These notation rules are for describing the diagrams in the “Status transition
 ## 3. File naming and IDs
 
 - Do not create a deliverable for this rulebook alone; apply it to the diagrams in the “Status transitions” section of `stsd-<term>.md`.
-- Make status names Japanese noun phrases, and use the same notation as in the status list of the STSD.
+- Make status names Japanese noun phrases, and use the same notation as in the status list of the STSD (in a document in another language, follow [[specdojo:document-metadata-standard|Document language and substitutions]]).
 - Follow “Status transitions” in the [[specdojo:stsd-rulebook|Status Definition (STSD) Rulebook]] for transition IDs, and use the same `T-<nn>` as in the transition table directly below the diagram in the same STSD.
 - Write event names as short business terms, and conditions as facts that can be judged in the business.
 - Declare each business status with `state "status name<br>value" as state_id` when it has a value in the status list, and with `state "status name" as state_id` when the value is `-`. This is not an alias. Make `state_id` match `[a-z][a-z0-9_]*`, which is only lowercase letters, digits, and underscores beginning with a lowercase letter, and make it unique within one Mermaid code block. For the displayed value, use the value in the status list as is, not `state_id`.

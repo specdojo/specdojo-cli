@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 69bcd6a57ce9ed12012aea90393516dc96e32f2f792873712fafe06231c7e058
-    date: "2026-12-23"
+    source_hash: 128b5a7171fc6af14545f33e0899612cd5d607accc4e3feec2a7a561f72f31ee
+    date: "2026-12-24"
 ---
 
 # Orchestrator Operation Guide
@@ -131,7 +131,7 @@ You can also use the orchestrator from the various AI extensions of VS Code. The
 
 Following the [Antigravity FAQ](https://antigravity.google/docs/faq) (checked on 2026-12-04), use the unmodified official CLI with the user's own login. A summary of permitted uses and prohibited matters is in the [[sysd-antigravity-agent-settings|Antigravity CLI Agent Settings]].
 
-agy 1.4.12 or later and the same version of `specdojo` must be on the PATH. After the user logs in with the official CLI, generate the settings in the repository and start.
+agy 1.4.12 or later, and the same version of `specdojo` as the one that generated the settings, must be on the PATH. After the user logs in with the official CLI, generate the settings in the repository and start.
 
 ```bash
 npx specdojo config scaffold --provider antigravity --dry-run

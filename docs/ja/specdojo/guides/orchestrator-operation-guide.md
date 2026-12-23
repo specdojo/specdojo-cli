@@ -129,7 +129,7 @@ VS Code の各種 AI 拡張機能からオーケストレーターを利用す�
 
 [Antigravity の FAQ](https://antigravity.google/docs/faq)（2026-12-04 確認）に従い、改変していない公式 CLI を、利用者自身のログインで使ってください。認められる使い方と禁止事項の要約は [[sysd-antigravity-agent-settings|Antigravity CLI エージェント設定]] にあります。
 
-agy 1.4.12 以上と、同じ版の `specdojo` が PATH に必要です。利用者が公式 CLI でログインした後、リポジトリ内の設定を生成して起動します。
+agy 1.4.12 以上と、設定を生成した版と同じ版の `specdojo` が PATH に必要です。利用者が公式 CLI でログインした後、リポジトリ内の設定を生成して起動します。
 
 ```bash
 npx specdojo config scaffold --provider antigravity --dry-run

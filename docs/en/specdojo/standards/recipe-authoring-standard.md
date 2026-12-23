@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 84b5b46eb585a8eb4ca4a564a49e86c88af2b90c6b360ea688f0fcb5276c4da0
-    date: "2026-12-23"
+    source_hash: 5f9506f1d24f45e34da30988c6aa7ec88470c15af46777a5325062d4286f9e18
+    date: "2026-12-24"
 ---
 
 # Recipe Authoring Standard
@@ -25,7 +25,7 @@ This standard defines the section structure, writing rules, Frontmatter conventi
 - Use `#` only for the title. Start sections from `##`.
 - Number sections consecutively from 1 without skipping, and add `.` at the end (e.g. `## 1.`, followed by `## 2.`. Do not use a heading without a number such as `## How to use this recipe`, or omit the `.`).
 - Refer to a section by its title (e.g. `Writing each section`), not by its number alone (such as `§4` / `Section 4`).
-- Place the **English name (1 line)** directly under the title, and the **purpose and overview (1 to 3 sentences)** directly under it.
+- Place the **English name (1 line)** directly under the title, and the **purpose and overview (1 to 3 sentences)** directly under it. In a document in a language other than Japanese, follow [[specdojo:document-metadata-standard|Document language and substitutions]].
 
 ## 3. Frontmatter conventions
 

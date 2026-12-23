@@ -10,8 +10,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: a77fe18b19aa205b0a19bd2ce12529e689d72dbbc70b479691d46f9a18df0f6c
-    date: "2026-12-23"
+    source_hash: ad2ae2d236147b72e031009cc80658dc14b4e09944ec727795a7f17a251473cf
+    date: "2026-12-24"
 ---
 
 # Business Data Dictionary Rulebook
@@ -157,7 +157,7 @@ For an entity without a schema, choose one of the following according to the dev
 
 ### 6.3. Guidelines for naming and references
 
-- Make logical names singular nouns in Japanese (e.g. the Japanese words for “product” and “payment”).
+- Make logical names singular nouns in Japanese (e.g. the Japanese words for “product” and “payment”). In a document in another language, follow [[specdojo:document-metadata-standard|Document language and substitutions]].
 - For physical names (`physical_name`), use `lower_snake_case` for both entities and fields (e.g. `product_code`, `credit_balance`, `payment_status`).
 - When mapping to a lowerCamelCase name in the reference, check the conversion in both directions. When the definition in the reference is nested, identify the target position with a pointer or description, and distinguish it from other fields of the same name.
 - Specify `physical_name` in `key_fields`.

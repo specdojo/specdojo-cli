@@ -12,7 +12,7 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 42cdf17c0c0bc87c41b3da10af7485b11559eb7658f7ae5b22c6341221141d78
+    source_hash: 634c5e63441afc63151ea7c011722bc75ec556429a35b764e384b42a5dc0bb0f
     date: "2026-12-24"
 ---
 
@@ -71,11 +71,11 @@ The root consists of the keys in “Recommended frontmatter” and the following
 
 ### 5.3. Domain items
 
-| Item       | Required | Purpose and writing rules                                                                                    |
-| ---------- | -------- | ------------------------------------------------------------------------------------------------------------ |
-| `domain`   | Yes      | Logical identifier that matches `domain` in an existing `dct-*.yaml`                                         |
-| `name`     | Yes      | Japanese display name for users. Used as the display name in the tables of the index view and in the sidebar |
-| `overview` | Yes      | One-sentence overview that shows the area of concern of the deliverables the domain manages                  |
+| Item       | Required | Purpose and writing rules                                                                                                                                                                                                             |
+| ---------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain`   | Yes      | Logical identifier that matches `domain` in an existing `dct-*.yaml`                                                                                                                                                                  |
+| `name`     | Yes      | Japanese display name for users (in a document in another language, follow [[specdojo:document-metadata-standard\|Document language and substitutions]]). Used as the display name in the tables of the index view and in the sidebar |
+| `overview` | Yes      | One-sentence overview that shows the area of concern of the deliverables the domain manages                                                                                                                                           |
 
 ### 5.4. Requirements to check in the generated view
 

@@ -7,7 +7,7 @@
 | `settings.edit.json` / `settings.review.json` / `settings.report.json` / `settings.orchestrator.json` | `.specdojo/antigravity/` |
 | `orchestrator.md` / `exec-defaults-snippet.yaml` / `agent-members-snippet.yaml`                       | `.specdojo/antigravity/` |
 
-設定はリポジトリ内だけに生成します。agy 1.4.12 以上と、同じ版の `specdojo` が PATH に必要です。認証は利用者自身が公式 CLI で行います。
+設定はリポジトリ内だけに生成します。agy 1.4.12 以上と、設定を生成した版と同じ版の `specdojo` が PATH に必要です。認証は利用者自身が公式 CLI で行います。
 
 [Antigravity の FAQ](https://antigravity.google/docs/faq)（2026-12-04 確認）は、利用者自身のログインで改変していない公式 CLI の `agy -p` を使い、別の harness から tool・subagent として呼ぶことを認めています。資格情報・利用権の第三者ソフト内での直接利用、runtime の改変・迂回、外部 agent loop 向けの生のモデル proxy 化、利用権の共有・プール・転売は禁止されています。
 

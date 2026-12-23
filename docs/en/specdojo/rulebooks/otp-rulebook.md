@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:otp-sample
   translated_from:
     locale: ja
-    source_hash: f1b0ea6ac6c187201b355d8b37cdfb6b99e9544d2dfd3f027f8827100e370942
-    date: "2026-12-23"
+    source_hash: efdb2e5f974cfc22fddd7a58ed6e83902f0566fa4b643712a27f80ac06d61126
+    date: "2026-12-24"
 ---
 
 # Operations Transition Plan Rulebook
@@ -34,7 +34,7 @@ These rules define the criteria for describing the operations transition plan fo
 ## 3. File naming and IDs
 
 - Make the `id` `otp-<term>` (`<project-id>:otp-<term>` for a project-specific deliverable), and make it match the declaration in the deliverable catalog (e.g. `otp-hypercare`, `otp-support-desk`).
-- For the filename, follow `path` in the deliverable catalog, and make it `otp-<term>.md`. Make `<term>` the logical name key in the glossary (lowercase kebab-case), and write the Japanese display name in the H1.
+- For the filename, follow `path` in the deliverable catalog, and make it `otp-<term>.md`. Make `<term>` the logical name key in the glossary (lowercase kebab-case), and write the Japanese display name in the H1 (in a document in another language, follow [[specdojo:document-metadata-standard|Document language and substitutions]]).
 
 ## 4. Recommended frontmatter
 

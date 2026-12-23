@@ -58,7 +58,7 @@ Check `source=grade` / `source=condense` of each record. For grade, read the del
 5. Take the fixed parts that the deliverables share into the body of the template, and place placeholders such as _TODO_ where the content differs for each deliverable.
 6. Revise existing text that is not consistent with the basis or is outdated, and keep the text that is consistent.
 
-After correcting the findings, confirm that the next grade shows no loss of structure or consistency.
+A later grade checks that correcting the findings caused no loss of structure or consistency. Do not start a grade in this task.
 
 Follow [[specdojo:template-authoring-standard]] for the revised template (the source of truth for its structure, placeholder conventions, and prohibited content). Update it so that its text does not contradict the rulebook / recipe / sample (treat the rulebook as authoritative for the structure, required items, and prohibited content).
 
