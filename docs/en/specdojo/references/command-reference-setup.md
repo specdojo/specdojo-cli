@@ -1,0 +1,483 @@
+---
+specdojo:
+  id: specdojo:command-reference-setup
+  type: reference
+  status: draft
+  part_of:
+    - specdojo:command-reference
+  translated_from:
+    locale: ja
+    source_hash: 17910e1f3373a182d01c320f54360dc1f73c16ed5a7ac834fd031285628c38a9
+    date: "2026-12-23"
+---
+
+# CLI Command Reference (Setup and Settings)
+
+This document describes the uses, typical examples, and main options of `init`, `config`, `project`, `doctor`, `kata`, `update`, `notice`, and `devcontainer`. See the [[specdojo:command-reference|CLI Command Reference]] for the common options, the stability categories, and where the other commands are described.
+
+## 1. init / config / project
+
+| Command           | Use                                                                                                                                     | Example                                     |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `init`            | Asks for the providers and a nickname, and creates the entry point of the orchestrator                                                  | `specdojo init`                             |
+| `config init`     | Prepares `specdojo.config.json` and `.gitignore` individually                                                                           | `specdojo config init`                      |
+| `config show`     | Displays the effective `repos` and `references`, and the values that come from the local settings                                       | `specdojo config show --project prj-0001`   |
+| `config set-user` | Writes the nickname of the person who uses this checkout (`user.nickname`) in the local settings                                        | `specdojo config set-user --nickname indie` |
+| `config scaffold` | Places individually the providers, the differences in viewpoints, a VS Code workspace, Git hooks, a GitHub Actions workflow, and Slidev | `specdojo config scaffold --slidev`         |
+| `project list`    | Displays the registered projects                                                                                                        | `specdojo project list`                     |
+| `doctor`          | Checks the prerequisites for setup according to the pattern of the environment you use                                                  | `specdojo doctor --tmux`                    |
+| `project move`    | Performs a read-only inspection before moving a project to another repository                                                           | `specdojo project move prj-0002 --check`    |
+
+If you set `current_project`, you can omit `--project` in many commands.
+
+### 1.1. init
+
+In an interactive terminal, `init` asks only two questions: the providers of the orchestrator (more than one can be specified) and the nickname of the person. Each answer is validated, and if it is invalid, only that question is asked again. Select at least one provider. It does not create a project; it creates the shared settings with `projects: {}`, and saves the nickname in `user.nickname` of the local settings, which are not managed by Git. The check against the human member roster is skipped only at this first save. It distributes the instruction bodies and skills for the providers and the launch scripts, and finally outputs the launch command and guidance for proceeding with the settings from stage 0 of `orchestrator brief`.
+
+After launching, you can create the first project, register, and human member roster with `config init --project <id> --name <name> [--nickname <nickname>]`. When the nickname is omitted, the saved `user.nickname` is used. This form is refused for settings that already have a project. `config init` without arguments creates the template as before.
+
+`init` with `--yes` or `--project` asks no questions, and creates the project, register, and rosters as before. A non-interactive environment also uses the same default values as before. The combined setup with `--exec`, `--catalog`, `--devcontainer`, `--lefthook`, and so on is kept. Existing files are not overwritten, and the skipped paths are displayed. `--dry-run` only displays the plan, and does not change files or `package.json`.
+
+The Antigravity (`agy`) provider has been restored. You can specify `antigravity` in `init`, `config scaffold`, and `devcontainer scaffold`. `orchestrator launch --provider antigravity` and, for non-interactive use, `agent launch --provider antigravity --role <edit|review|report>` generate permissions for each session. See the [[specdojo:orchestrator-operation-guide|Orchestrator Operation Guide]] for the conditions of use and the migration steps. Generating user-level settings (`--global`) is still not supported.
+
+In a non-interactive environment, no questions are asked, and the following main options and default values are used.
+
+| Option                         | Use                                                                                         | Default                                                    |
+| ------------------------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `--yes`                        | Runs with the default values and the specified options without asking questions             | -                                                          |
+| `--project <id>`               | The project ID                                                                              | `prj-0001`                                                 |
+| `--name <name>`                | The display name of the project                                                             | `My Project`                                               |
+| `--kata-locale <ja\|en>`       | The language of kata written in `kata_locale` of the settings                               | `ja`                                                       |
+| `--no-register`                | Does not create a register                                                                  | Creates a register                                         |
+| `--nickname <nickname>`        | The nickname written in the human member roster                                             | `owner`                                                    |
+| `--display-name <name>`        | The display name written in the human member roster                                         | `Project Owner`                                            |
+| `--provider <names>`           | Specifies the providers, separated by commas                                                | `codex`                                                    |
+| `--exec`                       | Creates the roster and launch settings of the executor / reporter                           | Not created                                                |
+| `--catalog <size>`             | Creates a `small` / `medium` / `large` deliverable catalog (not asked in the dialogue)      | Not created                                                |
+| `--devcontainer`               | Creates a Dev Container for the selected providers                                          | Not created                                                |
+| `--lefthook`                   | Creates Git hooks that check documents and SpecDojo before a commit and before a push       | Not created                                                |
+| `--protect-main`               | Adds to the pre-push Git hook a check that refuses a push to main (Git hooks are needed)    | Not added                                                  |
+| `--github-actions`             | Creates a GitHub Actions workflow (not asked in the dialogue)                               | Not created                                                |
+| `--slidev`                     | Adds Slidev itself and the formatting and check settings for kata                           | Added only for `full`                                      |
+| `--no-slidev`                  | Cancels adding Slidev even when `full` is selected                                          | -                                                          |
+| `--devcontainer-preset <name>` | Selects the preset of the Dev Container (`minimal` / `recommended` / `full`)                | `recommended`                                              |
+| `--tmux` / `--no-tmux`         | Keeps the session with tmux (for a Dev Container, also creates the main script on the host) | Used only for Dev Containers with `recommended` and `full` |
+| `--workspace-name <name>`      | The name of the parent directory used inside the Dev Container                              | The name of the parent directory on the host               |
+| `--dry-run`                    | Only displays what would be created or changed                                              | Writes                                                     |
+
+`--devcontainer-preset none` and `-` are deprecated. This version accepts them as the same configuration as `minimal`, and shows an example of replacing them with `--devcontainer-preset minimal` on standard error. Specify `minimal`.
+`init --yes --devcontainer --devcontainer-preset full` also adds Slidev. `full` of the Dev Container also includes the VS Code extension `antfu.slidev`, and `minimal` / `recommended` do not.
+The selection of extensions is independent of the npm and formatting settings of the repository, so `--no-slidev` does not remove the extension.
+`devcontainer scaffold --preset full` alone does not change the npm and formatting settings.
+
+When a Dev Container is created, `--tmux` creates tmux in the Dev Container and the main script used on the always-on host (`.specdojo/host/devcontainer-tmux.sh`); when a Dev Container is not created, it creates a script that creates or enters a local tmux session (`.specdojo/host/local-tmux.sh`). The final guidance shows only the next steps for the selected pattern.
+
+`.specdojo/agent-members.yaml` and `.specdojo/exec-defaults.yaml` created by `init` contain only the selected providers. For the validation by the parent runner, only the IDs whose corresponding npm script exists in `package.json` are set in `pipeline.parent_validations`; if there is no such script, this setting is omitted. The adopted IDs and the reasons for omission are displayed at execution. Finally, it displays, as the next steps, the launch command of the orchestrator, the first filing, an execution example with `--executor-by` / `--reporter-by` that does not use the orchestrator, and the commit of the created files (if no catalog was created, guidance for adding one later with `catalog scaffold` is also included). `run.worktree_base` is `../<repository name>-worktrees`. To set things up individually, use `config init`, `config scaffold`, `register scaffold`, and so on, described below.
+
+### 1.2. config init
+
+`config init` creates the minimal settings of `prj-0001`, with which you can start with the register alone, and guides you to the following commands in the order of checking the settings, the optional provider settings, and creating the register. `run.worktree_base` is set to `../<repository name>-worktrees`, based on the directory name of the repository where it was run. It also appends to `.gitignore` the lines that exclude `node_modules/` of the dependencies, generated files (under `generated/`, `.specdojo/doc-index.json`, and the execution lock of exec), and the local settings (`.specdojo/specdojo.local.config.json`). It does not change existing lines and appends only the missing ones, so the result does not change no matter how many times it is run. When a line with the same meaning, such as `node_modules`, `/node_modules`, or `**/node_modules`, already exists, `node_modules/` is not appended. Even when the settings file already exists, `.gitignore` is checked. It displays the lines that were appended and those that were skipped, and when any were appended, it guides you through the steps for removing `node_modules/` and generated files that are already tracked with `git rm -r --cached`. `config init --dry-run` does not write the settings or `.gitignore`, and only displays the planned content. In `--provider` of `config scaffold`, you can specify `claude`, `codex`, `copilot`, `opencode`, and `antigravity`, and you can also use `--dry-run` and `--force`. With every provider, the authoritative source of the distributed skills (`specdojo-exec-in-session`, `specdojo-exec-recover`, `specdojo-close-check`, `specdojo-onboarding`, and `specdojo-criteria-writing`) is placed in `.agents/skills/<name>/SKILL.md`. For Claude Code, which does not read `.agents/skills`, a wrapper that makes it read the authoritative source is placed in `.claude/skills/<name>/SKILL.md`. Files that already exist are not overwritten without `--force`. The files are generated inside the repository, and generating the user's own settings (user-level) is not supported.
+
+If there are no markdownlint settings, the normal `init` and `config init` create `.markdownlint.yaml` directly under the repository. To match the SpecDojo document conventions, it disables MD013 (line length), MD024 (duplicate headings), MD033 (HTML), MD036 (lines with only emphasis), MD041 (H1 at the beginning), and MD060 (table column widths). For everything else, the default rules of markdownlint are used. Existing `.markdownlint.*`, `.markdownlintrc`, and `.markdownlint-cli2.*` are kept, and no competing settings are added. `--dry-run` does not write the settings. `init --lefthook` / `--slidev` use the placement of `.markdownlintrc` and the CLI2 settings described later.
+
+In an existing repository, check with `specdojo config init --dry-run` and then run `specdojo config init` again; the missing markdownlint settings can be added even when the SpecDojo settings file already exists. To change existing rules, edit them on your side. In particular, when MD013 is enabled, set `MD013: false` to allow long lines. The check of the exec result before a commit gives priority to the settings of the adopting repository that markdownlint-cli reads (including `.markdownlintrc` in parent directories), and if there are none, disables only the above 6 rules with command arguments. No fallback file is created in the adopting repository. Settings exclusive to CLI2 are not read in this check.
+
+When `package.json` exists, a launch script of the orchestrator for each provider is also added. They are `orch:opus` and `orch:sonnet` for Claude Code, `orch:sol` (`gpt-6.1-sol`) and `orch:luna` (`gpt-6-luna`) for Codex, `orch:agy` and `orch:agy-neon` for Antigravity, `orch:opencode` for OpenCode, and `orch:copilot` for GitHub Copilot. Existing scripts are not overwritten even with `--force`.
+
+### 1.3. config show
+
+`config show` displays the paths of `specdojo.config.json` and the local settings `.specdojo/specdojo.local.config.json`, the items overridden locally, and `repos` for each project. Each repository is marked with one of `shared` (shared settings), `local; shared: <path>` (a replaced path), and `local; added` (added locally). For `references`, it displays the alias, the configured path, the resolved real path, `read-only`, and where the setting comes from. Even when the project is narrowed with `--project <id>`, the references common to all projects are displayed. When the local settings have `user.nickname`, `local-user: nickname = <nickname>` is displayed. See “Local settings” in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]] for the permitted keys of the local settings and the order of priority.
+
+### 1.4. config set-user
+
+`config set-user --nickname <name>` writes `user.nickname` in `.specdojo/specdojo.local.config.json` of the main working tree. It creates the file if it does not exist, and keeps the other keys. The name must be a nickname or alias in the human member roster (`members_path`) of one of the projects in the settings; a name that does not match, including a nickname in the agent member registry (`agent-members.yaml`), is not written, and the command ends with exit code 1 (the error text shows only the nicknames of people). The roster is looked up from the shared settings, which are read without validation, so you can rewrite the name even when a wrong name remains in the local settings. `--dry-run` displays the target file without writing. At startup, the orchestrator uses `orchestrator brief` to see whether this value exists; if it does not, the orchestrator asks which person in the roster is using it, and saves the answer with this command.
+
+### 1.5. config scaffold
+
+`config scaffold --slidev` displays the missing devDependencies among `@slidev/cli`, `prettier-plugin-slidev`, and `prettier`, and then adds them to `package.json`; if they have not been created yet, it creates `.prettierrc`, `.markdownlintignore`, `.markdownlintrc` with the basic settings, and `.markdownlint-cli2.yaml` for VS Code. Items with the same names in the existing dependencies / devDependencies are kept, and when there is no `package.json`, only an example of the additions is displayed. The user installs the dependencies with `npm install`.
+
+```bash
+specdojo init --yes --slidev
+# To add it to a repository that has already been initialized
+specdojo config scaffold --slidev --dry-run
+specdojo config scaffold --slidev
+npm install
+```
+
+The CLI2 settings have the following form. Match this form also when merging them into existing settings by hand.
+
+```yaml
+config:
+  extends: .markdownlintrc
+overrides:
+  - filter:
+      - docs/ja/specdojo/samples/**/*-slidev-sample.md
+      - docs/ja/specdojo/templates/**/*-slidev-template.md
+    combine: merge
+    config:
+      MD001: false
+      MD022: false
+      MD025: false
+      MD031: false
+      MD032: false
+```
+
+`.prettierrc` (including those with other extensions, `prettier.config.*`, and the `prettier` settings in `package.json`), `.markdownlintignore`, and existing `.markdownlint.*`, `.markdownlintrc`, and `.markdownlint-cli2.*` are kept even with `--force`, and an example of the settings to merge by hand is displayed. When there is a conflict with the existing settings, new settings are not created automatically either, and the missing settings and how to migrate are displayed. When `--lefthook --slidev` are specified together, the new ignore file includes the exclusions of both agent definitions and slides. `--dry-run` only displays the content and does not write. Unless specified, the dependencies and settings of Slidev are not added.
+
+See “Verifying Slidev kata” in the [[specdojo:kata-guide|Kata Guide]] for the naming that is covered, where to add slides with other names, the order of the overrides and the reasons for the disabled rules, building a sample, and preparing themes and parts.
+
+`config scaffold --lefthook` (and likewise `init --lefthook`) generates in the adopting repository `lefthook.yml`, `.markdownlintrc`, `.markdownlint-cli2.yaml`, `.markdownlintignore`, and `tools/install-lefthook.mjs`, `tools/specdojo-pre-commit.mjs`, `tools/specdojo-pre-push.mjs`, and `tools/specdojo-evidence-scan.mjs`, which can be started without dependencies. In pre-commit, only staged Markdown and YAML are formatted with Prettier, and only staged Markdown is checked with markdownlint. If `@specdojo/docs-lint` is available, the custom rules of `specdojo-docs-lint markdownlint`, such as the one for tags that stop the build of the documentation site (MD063), are also added. In addition, `specdojo register build` is run for a project that has staged changes under `project_register_path` in `.specdojo/specdojo.config.json`, and `specdojo catalog validate` for a project that has changes under `catalog_path`. However, for a commit to a dedicated branch of the register (`branches` of `sync`, including the default names), the CLI has finished the checks before the commit, so these two are skipped and one line of guidance is output. They are not skipped when the settings cannot be read or with a detached HEAD. In a setup without `catalog_path`, the catalog command is not generated, and tests are not included in the hooks.
+
+In pre-commit, the following two are also run.
+
+- `evidence-secret-scan`: Looks for credentials (such as private keys, tokens, and credentials in URLs) in the staged execution records under `base_path` and `execution_path` (default `execution`) of each project, and stops the commit if any are found. The output is only the file, line, and kind; the value is not output. When the SpecDojo settings cannot be read, nothing is done.
+- `register-branch-guard`: In a project that uses `sync`, stops a commit that directly changes tickets and execution events outside the dedicated branches (`specdojo register branch-guard --staged`). On a dedicated branch, it lets the commit through. In a project that does not use `sync`, nothing is done.
+
+In pre-push, `tools/specdojo-pre-push.mjs` reads the push targets that Git passes, and runs the following. A push that deletes is not checked.
+
+- For each project, the location of the execution records in each commit to push (`specdojo exec validate --records-only --commit <commit>`). It does not fail because of an uncommitted run that exists only in the working tree.
+- In a project that uses `sync`, only for a push to its dedicated branches, files outside the scope and the form of the tickets (`specdojo register branch-check`).
+- Only when it was generated with `--protect-main`, it refuses a push to `refs/heads/main`. This is not included by default. To add it later, recreate the files with `config scaffold --lefthook --protect-main --force`, or add `--protect-main` to `run` of `specdojo-checks` in `lefthook.yml`.
+
+The entry points of the hooks work with the Node standard library alone. If the current working tree has no `node_modules`, the tools in the main working tree are used, and when the specdojo CLI is not found or the settings cannot be read, one line of guidance is output and the check is skipped.
+
+```bash
+specdojo config scaffold --lefthook --dry-run
+specdojo config scaffold --lefthook
+npm install
+```
+
+`config scaffold --github-actions` generates, only for users who choose it, `.github/workflows/specdojo-checks.yml` and `tools/specdojo-evidence-scan.mjs`, which the workflow uses. `init --github-actions` creates the same files. The workflow has the following two jobs.
+
+- `evidence-secret-scan`: Checks the tracked execution records with `node tools/specdojo-evidence-scan.mjs --tracked`. It does not install dependencies.
+- `run-record-layout`: After `npm ci`, runs `npx --no-install specdojo exec validate --project <id> --records-only` for each project. `package-lock.json` and `specdojo` in devDependencies are needed.
+
+It runs on a push to any branch, on a pull request, and when started by hand. It does not run on a push to a dedicated branch of the register (`project/*/sync/**`, `project/*/register`, and branches renamed in the settings); that content is checked in the push after it is merged into the integration branch and in the pull request. An existing workflow and scripts are not overwritten without `--force`. `--dry-run` only displays the plan without writing.
+
+```bash
+specdojo config scaffold --github-actions --dry-run
+specdojo config scaffold --github-actions
+```
+
+The generated markdownlint settings adjust rules such as line length for SpecDojo documents, and the ignore file excludes the agent definitions of Claude Code, GitHub Copilot, and OpenCode from the checks. Existing markdownlint settings and ignore files are not overwritten even with `--force`. An existing `lefthook.yml` and existing files in `tools/` are not overwritten without `--force`. If you keep a `lefthook.yml` generated by an earlier version, pre-push and the added checks are not included. Recreate it with `--force`, and then restore the parts you had corrected by hand. For the necessary devDependencies `lefthook`, `prettier`, and `markdownlint-cli` and the npm scripts `prepare` and `pre-commit`, the missing items are displayed before `package.json` is changed, and are then added. Scripts, dependencies, and devDependencies with the same names are kept even when `--force` is specified. When there is no `package.json`, the necessary JSON is only displayed, and no file is newly created. The installer skips a linked worktree and an environment without `node_modules/lefthook`, treating them as success. Run `npm install` in the primary worktree, or run `node tools/install-lefthook.mjs` if you kept an existing `prepare`. The entry point that calls Git from within a hook removes repository-local environment variables such as `GIT_DIR` before examining the staged files.
+
+The generated settings correspond to the tools as follows. CLI2 itself is not added to the development dependencies.
+
+| Settings                  | Tool that reads it, and its role                                                                                                                                 |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.markdownlintrc`         | The basic settings read by markdownlint-cli (the commit hook and the result check of exec run). JSON that begins with `{` and specifies `MD013: false` and so on |
+| `.markdownlint-cli2.yaml` | For the markdownlint extension of VS Code and markdownlint-cli2. Reads `.markdownlintrc` with `config.extends`, and adjusts per file with `overrides`            |
+| `.markdownlintignore`     | For markdownlint-cli. Excludes agent definitions, Slidev kata, and so on from the hook and result checks. CLI2 and the VS Code extension do not read it          |
+
+If `.markdownlint.jsonc` and so on generated by an earlier scaffold remain, `overrides` of CLI2 does not take effect in VS Code. Migrate an existing repository by the following steps.
+
+1. Move the existing rules in `.markdownlint.jsonc` / `.json` / `.yaml` / `.yml` to `.markdownlintrc`.
+   Convert YAML to JSON, remove the comments, and make the file begin with `{`.
+   If there is an existing `.markdownlintrc`, merge the rules.
+2. Remove the old `.markdownlint.*` that you moved. Also check for settings in the parent directories of the target files.
+3. Set `config.extends: .markdownlintrc` from the above example in the existing `.markdownlint-cli2.*` if there is one, or in `.markdownlint-cli2.yaml` if not. Make the relative path match the location of the CLI2 settings file.
+   Merge the overrides displayed by `--slidev` at the beginning.
+4. Place the Slidev override of Prettier at the end, and use the same globs in `.markdownlintignore` and in `filter` of CLI2.
+   Open slides and normal documents in VS Code, and confirm that the basic settings also take effect in the hook and result checks.
+
+scaffold does not perform this migration automatically even with `--force`. See the [[specdojo:kata-guide|Kata Guide]] for the steps for verifying the build and display of Slidev.
+
+`config scaffold --workspace` generates a VS Code multi-root workspace (`<project-id>.code-workspace`) in the repository root from the `repos` declaration in `.specdojo/specdojo.config.json`. `folders` lists the project repository (`.`) and each product repository (`repos[].path`) in the order of declaration, so that even in a separate-repository setup you can open the project and the products at the same time in one VS Code window. You can specify the target project with `--project <id>`; when omitted, `current_project` is used. An existing file is not overwritten unless `--force` is specified. It is an error for a project that does not declare `repos`. `--dry-run` only displays the planned content without writing.
+
+```bash
+specdojo config scaffold --workspace
+specdojo config scaffold --workspace --project prj-0002 --dry-run
+specdojo config scaffold --workspace --force
+```
+
+### 1.6. doctor
+
+`doctor` checks Node.js (the version in `engines`), Git and its `user.name` and `user.email`, and the CLI of an agent (any of claude, codex, opencode, copilot, and agy). With `--devcontainer`, it also checks Docker and the Dev Container CLI (skipped inside a Dev Container), and with `--tmux`, tmux. It warns when the working tree is under `/mnt/` in WSL. When something required is missing, it displays how to install it and ends with exit code 1. It also shows the migration notices that apply to each project in the settings (“Migration notices (notice)” in this document) as warnings of the form `[!!] notice <project-id>`. The notices do not change the exit code. When the distributed files (such as skills, agent definitions, and `lefthook.yml`) differ from the originals of the installed version, one `[!!] distributed files` line shows the number of differences, the breakdown by origin (not modified since distribution, modified, and of unknown origin; “Record of distributed copies” in this document), and `npx specdojo update --files-only` (and also `--apply-unmodified` if there are copies that have not been modified). Files that do not exist are normally not counted, but those whose original or local file changed after the decision to keep the difference are reported with the reason and how to revisit the decision (“Differences kept on purpose” in this document). The exit code does not change. When the register inbox of a project has untriaged items (judged in the same way as `generated/pjr-inbox.md`), one `[!!] inbox <project-id>` line shows the number and how to read them. A project with 0 items is not output, and the exit code does not change.
+
+### 1.7. project move
+
+`project move <project-id> --check` lists what must be cleaned up before moving a project to another repository, and what is copied or rewritten when moving it. It does not rewrite files, Git refs, or the register. The move itself is not automated yet, so `--check` is required. Without it, it is an error. With `--json`, the same results are output as JSON.
+
+| Inspection             | What is examined                                                                                                                                               |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `register-items`       | Register items whose status is `in-progress` or `waiting`                                                                                                      |
+| `schedule-tasks`       | schedule tasks whose state is `doing` or `blocked`                                                                                                             |
+| `exec-worktrees`       | The exec branches of the project repository and of each of `repos` (`exec/<project-id>-*`, or `branch_template`), and their worktrees                          |
+| `integration-branches` | Whether `integration_branch` of the project and of `repos` exists                                                                                              |
+| `routines`             | The enabled routines in `routines_path`                                                                                                                        |
+| `cross-project-links`  | Wikilinks between the project to move and the other projects, and references in the frontmatter with `<project-id>:`                                           |
+| `config`               | The settings to copy (the entry of the project in `specdojo.config.json`, the relative paths of `repos`, the rosters, `exec-defaults`, and the local settings) |
+| `kata`                 | The number of kata referred to, and where the kata come from (`docs/ja/specdojo` of this repository, or the version of `specdojo` in `package.json`)           |
+
+For each inspection, one of `ok` (no problem), `needs-cleanup` (cleanup is needed before moving), and `check-manually` (check by hand) is output. If there is even one `needs-cleanup`, it ends with exit code 1.
+
+```bash
+specdojo project move prj-0002 --check
+specdojo project move prj-0002 --check --json
+```
+
+### 1.8. kata
+
+`kata` checks and obtains the kata created or overridden in the adopting repository and the kata referred to from the npm package. The target types are rulebook / standard / recipe / sample / template. When a file exists at the same canonical path, the one in the adopting repository takes priority. The kata of `kata_authority` are resolved from `docs/ja/specdojo/<type>s/<kata_authority>/`, and are also displayed in `kata list` and `kata show`. The old `docs/ja/kata/<type>s/` is also read, and guidance for moving to the new location is output to standard error. When the same ID exists in both the new and old locations, the new location takes priority.
+
+For rulebook / standard / recipe / sample / template, the variant in the language selected with `kata_locale` in the settings (`docs/<locale>/specdojo/<type>s/`) is looked for first, and if there is none, the resolution falls back to `ja`. The resolution order is “the selected language in the adopting repository → `ja` in the adopting repository → the selected language in the package → `ja` in the package”, and the order in which ejected kata in the adopting repository take priority over the package does not change. The paths of rulebooks, recipes, samples, and templates shown in exec plans and so on are also resolved in the same order. `kata eject` and `kata install` copy to the location of the resolved language. The last column of `kata list`, `LOCALE`, shows the language of the resolved document, and a document that fell back to Japanese when English was selected is displayed as `ja (fallback)`. The templates of register tickets use `ja` regardless of `kata_locale`, because the sections of tickets are read and written by their Japanese headings. The templates of the register list, its derived views, and the index of the deliverable catalog use the language selected with `output_locale`, not `kata_locale`.
+
+When you declare the repository of SpecDojo itself (a repository that has the kata directories) in `repos` of a project, its working version is inserted between the adopting repository and the package, and kata not yet published take priority over those bundled with npm. The `SOURCE` column of `kata list` becomes `repo:<name>`, and `kata eject` and `kata install` copy the working version to the adopting repository. An exec plan refers to the working version as `<repo>:<path>`, and a plan for kata maintenance uses that value in `targets`. grade uses the kata in the adopting repository and the working version as evaluation targets and reference material, and does not use the kata bundled with npm. The creation of a maintenance plan that targets kata bundled with npm (`node_modules/specdojo`) is stopped. Only one repository of SpecDojo itself can be declared.
+
+| Command          | Use                                                                                               | Example                                          |
+| ---------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
+| `kata list`      | Lists the kata with where they were resolved from and whether they can be ejected                 | `specdojo kata list --all`                       |
+| `kata show <id>` | Displays the content of a kata following the resolution order                                     | `specdojo kata show specdojo:pjr-rulebook`       |
+| `kata status`    | Displays whether each kata is referenced / ejected, and the differences from the package original | `specdojo kata status --kind template`           |
+| `kata eject`     | Copies a kata of the package and its supplementary files to the canonical path                    | `specdojo kata eject --id specdojo:pjr-rulebook` |
+| `kata install`   | Copies all types that can be ejected to the adopting repository                                   | `specdojo kata install --all --dry-run`          |
+
+Main options:
+
+| Option           | Use                                                                                                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--kind <kind>`  | Narrows `list` / `show` / `status` by type                                                                                                                                 |
+| `--project <id>` | Specifies the project in whose `repos` the working version of SpecDojo itself is looked for. When omitted, `SPECDOJO_PROJECT` and `current_project` are used in this order |
+| `--dry-run`      | For `eject` / `install`, only displays what would be copied                                                                                                                |
+| `--force`        | For `eject` / `install --all`, overwrites existing files                                                                                                                   |
+| `--all`          | For `list`, also displays `exec-template` / `schema`, which cannot be ejected. For `install`, targets all files of rulebook / standard / recipe / sample / template        |
+
+`--dry-run` of `list` / `show` / `status` has no effect, so specifying it outputs a deprecation warning. It is planned to be removed in the next version in which compatibility can be changed. Remove it from your calls.
+
+In `status`, `ejected` means that the adopting repository side is being referred to, and `referenced` means that the package side is being referred to. An ejected file is compared with the package original, and `same` / `modified` / `package-missing` is displayed.
+
+By default, `list` displays only the types that can be ejected. `exec-template` and `schema`, whose `EJECTABLE` column is `no`, are displayed when `--all` or a type, as in `--kind exec-template`, is specified. They have no frontmatter, so their IDs come from the file names (`xep-template`, `dct-plan.schema`) and do not have the `specdojo:` prefix. `show` can refer to any type.
+
+`eject` and `install --all` do not overwrite existing files without `--force`, and display them as `skip`. `exec-templates` and `schemas`, which must be used in the same version as the CLI, are out of scope of individual eject; when they are specified, it displays that they are fixed to being referenced, and ends with exit code 1. `install --all` is an explicit means of obtaining everything for serving a documentation site or for offline operation, and is not used in the normal setup path.
+
+Supplementary files are not counted as kata in the list, and are copied together with the main file by `eject` and `install --all`. A difference only in the supplementary files is also included in `modified` of the ejected parent kata. See “Supplementary files of kata” in the [[specdojo:kata-guide|Kata Guide]] for the covered formats and details of the naming, location, and dry-run of supplementary files.
+
+## 2. update
+
+`specdojo update` passes its arguments as they are to `npx --yes @specdojo/update@latest`. The latest version of that independent tool handles the update steps. Only when `--files-only` is specified, the installed `specdojo` itself checks the distributed copies.
+
+For the first upgrade from 0.18.x or earlier, call the tool directly. `specdojo update` in old versions does not delegate to the tool.
+
+```bash
+npx @specdojo/update --dry-run
+npx @specdojo/update
+# 0.19.0 and later
+npx specdojo update --dry-run
+npx specdojo update --to 0.19.0 --yes
+npx specdojo update --to ../specdojo-0.19.0.tgz
+```
+
+| Option passed to the tool | Use                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------- |
+| `--to <spec>`             | The version, dist-tag, or tarball path to upgrade to. The default is `latest`         |
+| `--dry-run`               | Only shows the plan, and neither runs commands nor rewrites anything                  |
+| `--yes`, `-y`             | Skips the confirmation for running the plan. It stops at a step that a human performs |
+| `--done <id>`             | Specifies a step for a human that has been finished. Can be specified repeatedly      |
+
+The tool compares the versions, displays the CHANGELOG, and presents and confirms a plan based on the notices. It then proceeds in the order of the steps before installation (commands of the old version and work that a human performs), rewriting the settings, the installation, the steps after installation, and checking the distributed copies. It determines the package manager from the lockfile, and keeps the form of the version specification. It also updates `@specdojo/docs-lint` and `@specdojo/docs-site` if they are declared. It does not run `git commit` or `git push`.
+
+It returns the exit code of the tool (0: completed, 1: failed, 2: stopped at a step that a human performs or waiting for confirmation). When the tool cannot be obtained or started, for example because of a network failure, it shows the reason and the command to run by hand, and stops with exit code 1.
+
+### 2.1. Checking only the distributed copies
+
+```bash
+npx specdojo update --files-only
+npx specdojo update --files-only --dry-run --no-interactive
+npx specdojo update --files-only --apply-unmodified
+```
+
+This processing does not query npm; it compares the originals of the installed version with the distributed files. It cannot be used together with `--to`.
+
+- The targets are the agent definitions, skills, and rules of the providers in use, and the existing `lefthook.yml`, workflow, `.devcontainer/`, and entry points of the hooks. For the distributed files that are generated, the settings of the adopting repository are used; when the conditions cannot be read, the reason is shown and the comparison is skipped. `.vscode/extensions.json`, which is mixed with the content of the user, is not compared.
+- In the dialogue, it shows the difference and asks for `y` (apply), `n` (skip), `a` (apply all the rest), or `k` (keep the local file / do not add). For `k`, enter a reason that is not empty. `n` skips only this time, and does not record a decision. The default is to skip. When it is not a TTY, and with `--no-interactive`, a list is shown.
+- `--apply-unmodified` does not automatically overwrite the files for which a decision to keep needs to be revisited; it updates, without asking, only the copies that are unmodified since distribution according to the record. Modified copies and copies of unknown origin are left to the dialogue or the list. `--dry-run` rewrites nothing, including the record.
+- Finally, it shows the changed files, the remaining distributed files with the breakdown by origin, what to compare by hand, and the migration notices that apply.
+
+### 2.2. Record of distributed copies
+
+`init`, `config scaffold` (`--provider`, `--lefthook`, and `--github-actions`), `devcontainer scaffold`, and `update --files-only` record in `.specdojo/distributed-files.json` the path and the SHA-256 of the content of each distributed file, and the version that distributed it. Commit the record to the repository, so that the judgment is the same in another clone.
+
+```json
+{
+  "version": 1,
+  "files": {
+    ".agents/skills/specdojo-onboarding/SKILL.md": {
+      "sha256": "<64 lowercase hexadecimal digits>",
+      "specdojo_version": "0.19.0"
+    }
+  }
+}
+```
+
+- Only the distributed files, and existing files with the same content as what is distributed, are recorded. An existing file whose content differs from what is distributed is not recorded, because it is unknown whether it was modified. `.vscode/extensions.json` is not recorded, because it is written mixed with the content of the user.
+- `update` and `doctor` regard a file as “a copy that has not been modified since distribution” if its current content has the same hash as in the record, and as “a modified copy” if it differs. The record takes priority over the comparison with the original of the previous version. For this reason, the two can be distinguished even within the same version (`--files-only`).
+- The record of the copies before an upgrade is handled by the update tool, and the final `update --files-only` records the copies that have the same content as the new version. When comparing with `--files-only` alone, a difference without a record is treated as a copy of unknown origin (`unknown`).
+- Even when a file is rewritten with the same content, the version in the record stays the version that first distributed it.
+
+#### Differences kept on purpose
+
+In the dialogue of `npx specdojo update --files-only`, select `k` and enter the reason (e.g. “Use the shared agent definition”). For a file that does not exist, you can also record “do not add” with the same choice. You do not need to edit the JSON by hand.
+
+The decision is saved in the optional top-level `retained` of `version: 1`, as `local_sha256` (`null` when the file does not exist), `source_sha256`, `specdojo_version`, and `reason` for each path. It is recorded separately from `files`, written at distribution, so a manual correction that was kept is not treated as an unmodified copy.
+
+While the original and the local file are as they were at the time of the record, `doctor` and `update --files-only` do not count the file as a difference or as a candidate not yet added. When the original or the local file changes (including deletion and addition), they show the recorded reason and guide you to revisit it with `npx specdojo update --files-only`. When only the version number changed and the original is the same, nothing is reported. When revisiting, either apply the original with `y` and cancel the decision, or record the reason and hash again with `k`. `--dry-run` and the non-interactive list do not record a decision.
+
+Previous records of `version: 1` can also be read. An old CLI version ignores the added `retained` and reads the record as before, but it does not suppress the differences, and the decision may be lost when it rewrites the record. Use a version that supports `retained` for operations that save a decision.
+
+### 2.3. Migration notices (notice)
+
+This is the mechanism for telling the projects of an adopting repository about the migration work after an upgrade (such as moving records in an old location). The notices are in `templates/notices/<id>.yaml` of the npm package, and their form is defined in `docs/specdojo/schemas/v1/notice.schema.yaml`. `specdojo doctor`, and `specdojo update` when it has finished, show the notices that apply to each project in the settings, and `notice apply` files them in your own register as todos.
+
+| Command        | Use                                                                             | Example                                              |
+| -------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `notice list`  | Shows, for each project, the notices that apply and have not been filed yet     | `specdojo notice list`                               |
+| `notice apply` | Files the notices that apply in the register of the project as todos, only once | `specdojo notice apply --project prj-0001 --dry-run` |
+
+```bash
+npx specdojo notice list --all
+npx specdojo notice apply --project prj-0001 --dry-run
+npx specdojo notice apply --project prj-0001 --commit
+```
+
+| Option                  | Target  | Use                                                                                                             |
+| ----------------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
+| `--project <projectId>` | Both    | The target project. When omitted, all projects in the settings for `list`, and `current_project` for `apply`    |
+| `--all`                 | `list`  | Also shows, with their status, the notices that have been filed, do not apply, or are outside the version range |
+| `--id <noticeId>`       | `apply` | Files only this notice (can be repeated)                                                                        |
+| `--dry-run`             | `apply` | Shows the tickets and register events that would be filed, and writes nothing                                   |
+| `--commit` / `--by`     | `apply` | Passed to `register add` (commits, and in a project that uses synchronization, pushes to the dedicated branch)  |
+
+- The definition of a notice consists of the ID, the title, the range of target versions (`versions.min` or later, and before `versions.below`), the judgment of whether it applies (`applies_when`), what to do (`steps`), how to confirm completion (`verification`), and the template of the title and done criteria of the todo to file (`todo`).
+- The judgment is written only with declarative conditions. The following are combined with `all` or `any`: `path_exists`; `path_missing`; `dir_has_files` (there is at least one file somewhere under it); `dir_has_direct_files` (there is a file directly under it); `files_match` (there is a file that matches the form of the name; `*`, `?`, and `[...]` within each path segment, and `**` for any depth); `files_contain` (judges the content of the files that match `glob` with the JavaScript regular expression in `pattern` (`u` flag); symlinks, `node_modules`, `.git`, `secrets/`, `.env`, and `.env.*` are excluded); and `config_key_present` and `config_key_missing` (items of the project in the settings). In paths, `{base_path}`, `{execution_path}`, `{project_register_path}`, and `{project_id}` are replaced with the values of the project. Paths that point outside the repository and symlinks are not followed. There is no judgment that runs an arbitrary command.
+- The marker `` `notice:<id>` `` is left in “Inputs” of the filed ticket. A notice whose marker is in a ticket of the register (in a project that uses synchronization, also in the register on the local synchronization branch and on its tracking branch brought in with `git fetch`) is regarded as filed; it is not shown, and is not filed twice. A notice that no longer meets the judgment (the migration has been finished) is not shown either.
+- The filing is performed in one recording operation of `register add --batch`, which fills in the overview, the done criteria (`todo.done_criteria` and `verification`), and the table of work items (`steps`). The text that the CLI adds and the table columns are written in the language selected with `output_locale` in the settings ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). The body of the notices is not translated.
+- When loading the settings stops (for example, because `register_sync`, abolished in 0.19.0, remains), `notice list` and `doctor` still judge and show the notices with the settings before validation, then output the loading error (the cause and how to fix it), and end with exit code 1. `notice apply` cannot file when the settings cannot be read, so fix the settings first.
+
+- A notice with `before_update: true` is also evaluated by `update` before it installs the new version (“Checking migrations before installing” in this document).
+
+| Notice ID                    | Version         | Condition                                                                                                                                                                                                                                                                                                               | What to do                                                                                                                                                                                                                                                                                                                                                                  |
+| ---------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `records-migration-0-15`     | 0.15.0 or later | There are records in the 0.10 form (`exec/plans`, `results`, and `evidence`) or the 0.14 form (runs that repeat the item ID and runs named with the item ID as is, Job runs with `JBR-`, events directly under the directory, `jobs/runs`, reports, routines, stops, and watch with their former names, and old trials) | Align everyone's CLI version, and move the records starting from `node node_modules/specdojo/dist/migrations/migrate-records.js --project <id> --dry-run`. Move and stage them stage by stage, and do not commit. In a project with the dedicated branch of exec-events enabled, run only the `events` stage in the worktree of the dedicated branch (the `deferred` steps) |
+| `register-sync-removal-0-19` | 0.19.0 or later | The project in the settings has `register_sync`                                                                                                                                                                                                                                                                         | Go back to 0.18.0, run `register branch-push` in all clones to publish the records, and then merge them into the integration branch with `register branch-merge`. Create the two branches of `sync` from the integration branch, rewrite the settings to `sync`, and then upgrade to 0.19.0                                                                                 |
+| `legacy-agent-settings-0-19` | 0.19.0 or later | There is `.specdojo/exec-agent.yaml`                                                                                                                                                                                                                                                                                    | Move the values to `.specdojo/exec-defaults.yaml` and delete the old file. For `rate_limit_policy` in `exec-strategy-*.yaml`, follow the `agent settings` line of `doctor`                                                                                                                                                                                                  |
+
+## 3. devcontainer
+
+`devcontainer` is the subcommand for building the `.devcontainer/` environment of an adopting repository. It generates an isolated container environment for starting the orchestrator, such as in a VS Code Dev Container.
+
+| Command                    | Use                                                                              |
+| -------------------------- | -------------------------------------------------------------------------------- |
+| `devcontainer scaffold`    | Generates the set of configuration files in `.devcontainer/`                     |
+| `devcontainer host-script` | Writes the main script for connecting from the host to tmux to `.specdojo/host/` |
+
+### 3.1. devcontainer scaffold
+
+`devcontainer scaffold` generates `devcontainer.json` and `post-create.sh` with the CLIs of the specified providers and the requested additional features built in. It also generates a sample script for connecting to an always-on host and keeping a tmux session (`.devcontainer/remote-host/specdojo-tmux.sh.sample`), and a sample of the SSH settings on the connecting side (`.devcontainer/remote-host/ssh-config.sample`). You can specify `claude`, `codex`, `opencode`, and `antigravity` as providers. When `--editor emacs` / `--editor vim` is specified, `emacs/init.el` for Emacs / `vim/vimrc` for Vim is also generated, respectively. The Dev Container is an optional execution environment, not a required step that replaces an existing Node.js environment.
+
+Main options:
+
+| Option                    | Use                                                                         |
+| ------------------------- | --------------------------------------------------------------------------- |
+| `--preset <name>`         | Applies the configuration of `minimal` / `recommended` / `full` as a whole. |
+| `--provider <names>`      | Specifies the providers, separated by commas as in `claude,codex`.          |
+| `--editor <names>`        | Adds editors and their initial settings, as in `emacs,vim`.                 |
+| `--ollama`                | Adds the settings for connecting to Ollama (environment variables).         |
+| `--cron`                  | Installs cron, and checks when attaching that the service is running.       |
+| `--tmux`                  | Installs tmux.                                                              |
+| `--workspace-name <name>` | Overrides the name of the parent directory used inside the Dev Container.   |
+| `--force`                 | Overwrites `.devcontainer/` when it already exists.                         |
+| `--dry-run`               | Displays the files that would be created without actually creating them.    |
+
+The differences between the presets are as follows. Select a preset separately from the providers; you can additionally specify `--ollama`, `--cron`, `--tmux`, and `--editor` individually.
+
+| preset        | Content                                                                                                                                                        |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `minimal`     | The minimal configuration needed for the CLIs of the selected providers and for SpecDojo to work. The same as when the preset is omitted.                      |
+| `recommended` | Adds to `minimal` `gh`, Emacs, Vim, tmux, and VS Code extensions and settings for working on documents.                                                        |
+| `full`        | Adds to `recommended` ripgrep, fd, fzf, yq, shellcheck, shfmt, the Ollama connection, and cron. fd can be used as the `fd` command from the `fd-find` package. |
+
+```bash
+# Generate a Dev Container that includes the CLIs for claude and codex
+npx specdojo devcontainer scaffold --provider claude,codex
+
+# Add the recommended settings for working on SpecDojo documents as a whole
+npx specdojo devcontainer scaffold --provider claude,codex --preset recommended
+
+# Add a development configuration that includes a local LLM and routines
+npx specdojo devcontainer scaffold --provider claude,codex --preset full
+
+# Specify additional options
+npx specdojo devcontainer scaffold --provider claude --ollama --tmux
+
+# Add the terminal version of Emacs, with settings that use only ready-to-use built-in features
+npx specdojo devcontainer scaffold --provider claude --editor emacs
+
+# Keep the previous path inside the container after changing the parent name on the host
+npx specdojo devcontainer scaffold --workspace-name app1-workspace
+```
+
+When `.devcontainer/` already exists, nothing is written; specify `--force` only when you replace it. Before overwriting or generating for the first time, check the target files with `--dry-run`. The generated settings save the configuration directories of the providers in named volumes so that they remain available after the container is recreated, and do not directly mount the credentials, private keys, or `.env` of the host. The user authenticates inside the generated container when necessary; there is no automatic login.
+
+The generated `devcontainer.json` mounts the parent directory of the adopting repository on `/workspaces/<parent name>`. Other files in the parent directory are also visible from the container, so do not place files that you do not want to expose to the container in the same parent directory. The parent name can contain only alphanumeric characters, `.`, `_`, and `-`; if it contains other characters, it is an error. In that case, specify a valid name with `--workspace-name <name>` (the same applies to `specdojo init --devcontainer`). See “Generating a Dev Container (optional)” in the [[specdojo:remote-host-development-guide|Always-On Host Operation Guide]] for the reason for the mount, the settings of `safe.directory` and `shutdownAction`, and the cautions when recreating after changing the parent name.
+
+Only when the `codex` provider is specified, `--security-opt=seccomp=unconfined` is added to `runArgs` of the generated `devcontainer.json`. This is because the default seccomp profile of Docker refuses the creation of the user namespace that bubblewrap, bundled with Codex, uses when creating the sandbox. This setting disables the syscall filter for the whole devcontainer and weakens the isolation of the container, but it does not grant additional Linux capabilities, and does not expose system paths such as `/proc` and `/sys` that Docker protects. `--security-opt=systempaths=unconfined` is not used, because it would open up what is protected even further.
+
+In addition, the base image `mcr.microsoft.com/devcontainers/typescript-node:22` includes the system bubblewrap. Codex gives priority to `bwrap` in PATH over the bundled version, but with the system version, when mounting `/proc`, which Docker protects, fails, the workaround processing of Codex does not work and the sandbox cannot be started (it stops with `bwrap: Can't mount proc on /proc: Operation not permitted`, because the error text of the system version differs from `/newroot/proc`, which Codex expects). For this reason, the post-create processing of the `codex` provider removes the `bubblewrap` package only when it is installed, so that the bwrap bundled with Codex is used. If the removal fails, a warning is displayed and the remaining post-create processing continues.
+
+Continue to use the sandbox of Codex itself, and confirm that writing outside the permitted range is refused with `workspace-write`. When only providers other than `codex` are specified, the removal of bubblewrap and the change to seccomp are not added, and the default seccomp profile of Docker is kept.
+
+Named volumes are generated with names of the form `<repository>-specdojo-*`. `<repository>` is the name of the target directory of scaffold, normalized to lowercase characters that can be used in a Docker volume name. They are not shared with the repository of SpecDojo itself or with other adopting repositories, and are reused only when the Dev Container of the same repository is recreated. Sharing fixed names would allow a login to be reused, but accounts could not be separated for each project, and container-specific Git settings such as `safe.directory` would be mixed, so separation is the default. The volume names are determined from the directory name at the time scaffold was run, and are fixed in the generated `devcontainer.json`. Even if the directory is renamed later, the volumes do not change. On the other hand, if you scaffold a repository with the same directory name in another place (e.g. `app` of another organization), the volume names are the same, and the credentials are shared. When you want to separate them, rewrite `source` in `mounts` of `devcontainer.json` to a unique name after generation.
+
+The storage locations are as follows. “Always” means that it is mounted regardless of the specified providers. When `worktree_base` points outside the parent directory, a warning is output and the worktrees are not placed in a volume. See “Generating a Dev Container (optional)” in the [[specdojo:remote-host-development-guide|Always-On Host Operation Guide]] for the reason for placing worktrees and `node_modules` in volumes, and the cautions on updating dependencies and recreating the container.
+
+| Target                                     | Storage location in the container         | volume name                           | Condition              |
+| ------------------------------------------ | ----------------------------------------- | ------------------------------------- | ---------------------- |
+| Container-specific Git settings            | `/home/node/.config/git`                  | `<repository>-specdojo-git`           | Always                 |
+| Worktrees of exec                          | The directory `worktree_base` points to   | `<repository>-specdojo-worktrees`     | Always                 |
+| Dependencies of the adopting repository    | `node_modules` of the adopting repository | `<repository>-specdojo-node-modules`  | Always                 |
+| Settings and authentication of GitHub CLI  | `/home/node/.config/gh`                   | `<repository>-specdojo-gh`            | `recommended` / `full` |
+| Settings and authentication of Claude Code | `/home/node/.claude`                      | `<repository>-specdojo-claude`        | `claude` provider      |
+| Settings and authentication of Codex       | `/home/node/.codex`                       | `<repository>-specdojo-codex`         | `codex` provider       |
+| Settings of OpenCode                       | `/home/node/.config/opencode`             | `<repository>-specdojo-opencode`      | `opencode` provider    |
+| Authentication and app data of OpenCode    | `/home/node/.local/share/opencode`        | `<repository>-specdojo-opencode-data` | `opencode` provider    |
+| Settings of Antigravity                    | `/home/node/.config/antigravity`          | `<repository>-specdojo-antigravity`   | `antigravity` provider |
+| Settings and authentication of Antigravity | `/home/node/.gemini`                      | `<repository>-specdojo-gemini`        | `antigravity` provider |
+
+The API key of OpenCode is stored in `/home/node/.local/share/opencode/auth.json`, and remains in the `opencode-data` volume, separate from the settings.
+
+`post-create.sh`, and `post-start.sh` at every startup, call the common `prepare-agent-dirs.sh`. It creates the Git and agent configuration directories that become volumes in the selected configuration, and sets their owner to the container user and their permissions to 700. The global Git config is set to 600, and an include of `~/.gitconfig`, which Dev Containers copied, is added at the beginning without duplication. The file on the host itself is not mounted.
+
+When attaching, `postAttachCommand` uses `kill-stale-vscode.sh` to clean up old VS Code Servers, known extension hosts and file watchers, and processes such as language servers that have lost their parent. ptyHost and its descendants, and agent CLIs whose executable name is `claude`, `codex`, `agy`, `copilot`, or `opencode` and their descendants, are not stopped and are displayed as protected (including entry points with the same names started with Node.js). An old server is also protected when a shell under its ptyHost has a running child process. When there are no children, or only a tmux client, the old server is stopped. The latest server and the process trees that are connected are kept, and when the connection state cannot be examined, the server is left running. Only when you also want to stop terminals and CLIs, manually use `bash .devcontainer/kill-stale-vscode.sh --include-terminals` (can be combined with `--dry-run`). You can also manually use `bash .devcontainer/kill-stale-vscode.sh --list` (a list) or `--dry-run` (the candidates to stop). Only in a configuration that includes cron, `ensure-cron.sh` is also generated, and starts cron when attaching if it is not running. If cron is not installed, nothing is done.
+
+For the documentation site, `appPort: [5173]` and the label in `portsAttributes` are set. This corresponds to the default port of `npm run docs:dev`, and `LocalForward 5173 127.0.0.1:5173` is also output in the sample SSH settings. For connecting from the container to the host, `--add-host=host.docker.internal:host-gateway` is included in `runArgs` of every configuration. The additional scripts are also covered by the record of distribution and by the comparison of `update --files-only`.
+
+By default, personal settings of editors and shells are not embedded in the output of scaffold. If you set `dotfiles.repository`, and `dotfiles.targetPath` and `dotfiles.installCommand` as necessary, in the User Settings on the side that runs Dev Containers of VS Code, the dotfiles are installed automatically when the container is created. The URL of your personal repository is not recorded in the generated `devcontainer.json`.
+
+When `--editor emacs` is specified, the terminal version of Emacs, ripgrep, LSP servers for TypeScript, Markdown, YAML, and Bash, and `.devcontainer/emacs/init.el` are added. The initial settings use only built-in features of Emacs, and set backspace with `C-h`, UTF-8, line numbers, matching parentheses, the terminal mouse, backups and auto-saves outside the working tree, and automatic connection of Eglot in supported files.
+
+post-create places a template only when the user has no settings, and does not overwrite settings already placed by dotfiles and so on. The template of Vim (`.devcontainer/vim/vimrc`) is copied to `~/.vimrc` only when neither `~/.vimrc` nor `~/.vim/vimrc` exists. See “Generating a Dev Container (optional)” in the [[specdojo:remote-host-development-guide|Always-On Host Operation Guide]] for the placement conditions, the destination, and how to change the default values for Emacs. Unless the copied file is deleted, changes to the template are not reflected even when post-create is run again.
+
+See the same section also for the VS Code extensions that the `recommended` / `full` presets add, and for the associations of formatting and schemas. The existing recommendations in `.vscode/extensions.json` are kept. When a preset is specified together with an individual `--editor` or `--tmux`, both are applied without duplication.
+
+### 3.2. devcontainer host-script
+
+`devcontainer host-script` writes to the workspace the main script for entering a tmux session in the devcontainer from an always-on host (`.specdojo/host/devcontainer-tmux.sh`).
+
+```bash
+npx specdojo devcontainer host-script
+```
+
+Main options:
+
+| Option      | Use                                                                      |
+| ----------- | ------------------------------------------------------------------------ |
+| `--dry-run` | Displays the files that would be created without actually creating them. |
+
+The script is written with execute permission (`0o755`), and its content does not change even when the command is run multiple times with the same version. When run, the script looks for a container whose `devcontainer.local_folder` label matches and enters tmux, and runs `devcontainer up` only when there is no container. When the working directory or the user to run as cannot be determined, it outputs the cause to stderr and ends. See “Generating a Dev Container (optional)” in the [[specdojo:remote-host-development-guide|Always-On Host Operation Guide]] for the supported OSs, the wrapper on the host side, and specifying `SPECDOJO_NODE_BIN`.
+
+## 4. Related guides
+
+| Details                               | See                                                        |
+| ------------------------------------- | ---------------------------------------------------------- |
+| Overview of the CLI and initial setup | [[specdojo:waza-guide\|Waza Guide]]                        |
+| Agent settings                        | [exec Configuration Guide](../guides/exec-config-guide.md) |
