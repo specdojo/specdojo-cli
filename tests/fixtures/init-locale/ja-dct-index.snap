@@ -8,57 +8,12 @@ size: small
 groups:
   - name: 成果物
     domains:
-      - domain: architecture
-        name: アーキテクチャ
-        overview: アーキテクチャの成果物を管理する。
-      - domain: business-acceptance-criteria
-        name: 業務受入基準
-        overview: 業務受入基準の成果物を管理する。
-      - domain: business-model
-        name: 業務モデル／ビジネスルール
-        overview: 業務モデル／ビジネスルールの成果物を管理する。
-      - domain: data-flow
-        name: データフロー
-        overview: データフローの成果物を管理する。
-      - domain: data-model
-        name: データモデル／ステータス定義・状態遷移
-        overview: データモデル／ステータス定義・状態遷移の成果物を管理する。
-      - domain: external-interface-specs
-        name: 外部IF仕様
-        overview: 外部IF仕様の成果物を管理する。
-      - domain: glossary
-        name: 用語集
-        overview: 用語集の成果物を管理する。
-      - domain: impact-analysis
-        name: 影響調査
-        overview: 影響調査の成果物を管理する。
-      - domain: migration-planning
-        name: 移行計画
-        overview: 移行計画の成果物を管理する。
-      - domain: non-functional-requirements
-        name: 非機能要件
-        overview: 非機能要件の成果物を管理する。
-      - domain: operations
-        name: 運用
-        overview: 運用の成果物を管理する。
       - domain: project-definition
         name: プロジェクト定義
         overview: プロジェクト定義の成果物を管理する。
       - domain: project-management
         name: プロジェクト管理
         overview: プロジェクト管理の成果物を管理する。
-      - domain: system-acceptance-criteria
-        name: システム受入基準
-        overview: システム受入基準の成果物を管理する。
-      - domain: system-design
-        name: システム設計
-        overview: システム設計の成果物を管理する。
       - domain: system-functions
         name: システム化機能
         overview: システム化機能の成果物を管理する。
-      - domain: test-specs
-        name: テスト
-        overview: テストの成果物を管理する。
-      - domain: user-interface-model
-        name: ユーザーインターフェースモデル
-        overview: ユーザーインターフェースモデルの成果物を管理する。

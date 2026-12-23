@@ -21,7 +21,6 @@ groups:
   - name: 業務データ辞書
     deliverables:
       - local_id: sld-_TERM_
-        min_size: medium
         name: 保管場所定義
         kind: work
         depends_on: []

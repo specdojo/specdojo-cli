@@ -136,7 +136,7 @@ describe("specdojo build without --project", () => {
   );
 
   it(
-    "builds immediately after init creates a small catalog with empty domains",
+    "builds immediately after init creates a small catalog without empty domains",
     { timeout: 120_000 },
     () => {
       const root = mkdtempSync(join(tmpdir(), "specdojo-build-small-catalog-"));
@@ -166,13 +166,13 @@ describe("specdojo build without --project", () => {
       expect(initialized.status, initialized.stderr || initialized.stdout).toBe(0);
 
       const catalogPath = join(root, "docs/ja/projects/prj-0001/010-deliverables-catalog");
-      const emptyCatalogs = readdirSync(catalogPath).filter(
-        (file) =>
-          /^dct-.+\.yaml$/.test(file) &&
-          file !== "dct-index.yaml" &&
-          readFileSync(join(catalogPath, file), "utf8").includes("groups: []"),
-      );
-      expect(emptyCatalogs.length).toBeGreaterThan(0);
+      const catalogs = readdirSync(catalogPath).filter((file) => /^dct-.+\.yaml$/.test(file));
+      expect(catalogs.sort()).toEqual([
+        "dct-index.yaml",
+        "dct-project-definition.yaml",
+        "dct-project-management.yaml",
+        "dct-system-functions.yaml",
+      ]);
 
       const result = runBuild(root);
 

@@ -12,6 +12,7 @@ base_path: /docs/ja/product/010-business-specs/040-user-interface-model
 groups:
   - deliverables:
       - local_id: uis-_TERM_
+        min_size: medium
         name: UI Specification
         kind: work
         depends_on: []
@@ -37,7 +38,6 @@ groups:
             viewpoint: vp-ux-readability
 
       - local_id: bds-_TERM_
-        min_size: medium
         name: Business Document Specification
         kind: work
         depends_on: []

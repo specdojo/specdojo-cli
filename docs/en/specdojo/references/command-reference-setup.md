@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 96875acfc42a13e6528228ff40d04dee0a6ae8d97770de8232475bb913f9f0cf
+    source_hash: 14be734a802b769d8fbb423da814893cdbfbc88989479173c61d9e47becbdee6
     date: "2026-12-24"
 ---
 
@@ -42,29 +42,31 @@ The Antigravity (`agy`) provider has been restored. You can specify `antigravity
 
 In a non-interactive environment, no questions are asked, and the following main options and default values are used.
 
-| Option                         | Use                                                                                         | Default                                                    |
-| ------------------------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `--yes`                        | Runs with the default values and the specified options without asking questions             | -                                                          |
-| `--project <id>`               | The project ID                                                                              | `prj-0001`                                                 |
-| `--name <name>`                | The display name of the project                                                             | `My Project`                                               |
-| `--kata-locale <ja\|en>`       | The language of kata and of the text the CLI writes (`kata_locale` and `output_locale`)     | `ja`                                                       |
-| `--output-locale <ja\|en>`     | Sets the language of the text the CLI writes apart from kata (`output_locale` only)         | Same as `--kata-locale`                                    |
-| `--no-register`                | Does not create a register                                                                  | Creates a register                                         |
-| `--nickname <nickname>`        | The nickname written in the human member roster                                             | `owner`                                                    |
-| `--display-name <name>`        | The display name written in the human member roster                                         | `Project Owner`                                            |
-| `--provider <names>`           | Specifies the providers, separated by commas                                                | `codex`                                                    |
-| `--exec`                       | Creates the roster and launch settings of the executor / reporter                           | Not created                                                |
-| `--catalog <size>`             | Creates a `small` / `medium` / `large` deliverable catalog (not asked in the dialogue)      | Not created                                                |
-| `--devcontainer`               | Creates a Dev Container for the selected providers                                          | Not created                                                |
-| `--lefthook`                   | Creates Git hooks that check documents and SpecDojo before a commit and before a push       | Not created                                                |
-| `--protect-main`               | Adds to the pre-push Git hook a check that refuses a push to main (Git hooks are needed)    | Not added                                                  |
-| `--github-actions`             | Creates a GitHub Actions workflow (not asked in the dialogue)                               | Not created                                                |
-| `--slidev`                     | Adds Slidev itself and the formatting and check settings for kata                           | Added only for `full`                                      |
-| `--no-slidev`                  | Cancels adding Slidev even when `full` is selected                                          | -                                                          |
-| `--devcontainer-preset <name>` | Selects the preset of the Dev Container (`minimal` / `recommended` / `full`)                | `recommended`                                              |
-| `--tmux` / `--no-tmux`         | Keeps the session with tmux (for a Dev Container, also creates the main script on the host) | Used only for Dev Containers with `recommended` and `full` |
-| `--workspace-name <name>`      | The name of the parent directory used inside the Dev Container                              | The name of the parent directory on the host               |
-| `--dry-run`                    | Only displays what would be created or changed                                              | Writes                                                     |
+| Option                         | Use                                                                                                                               | Default                                                    |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `--yes`                        | Runs with the default values and the specified options without asking questions                                                   | -                                                          |
+| `--project <id>`               | The project ID                                                                                                                    | `prj-0001`                                                 |
+| `--name <name>`                | The display name of the project                                                                                                   | `My Project`                                               |
+| `--kata-locale <ja\|en>`       | The language of kata and of the text the CLI writes (`kata_locale` and `output_locale`)                                           | `ja`                                                       |
+| `--output-locale <ja\|en>`     | Sets the language of the text the CLI writes apart from kata (`output_locale` only)                                               | Same as `--kata-locale`                                    |
+| `--no-register`                | Does not create a register                                                                                                        | Creates a register                                         |
+| `--nickname <nickname>`        | The nickname written in the human member roster                                                                                   | `owner`                                                    |
+| `--display-name <name>`        | The display name written in the human member roster                                                                               | `Project Owner`                                            |
+| `--provider <names>`           | Specifies the providers, separated by commas                                                                                      | `codex`                                                    |
+| `--exec`                       | Creates the roster and launch settings of the executor / reporter                                                                 | Not created                                                |
+| `--catalog <size>`             | Creates a `small` / `medium` / `large` / `full` deliverable catalog (not asked in the dialogue; how to choose is described later) | Not created                                                |
+| `--devcontainer`               | Creates a Dev Container for the selected providers                                                                                | Not created                                                |
+| `--lefthook`                   | Creates Git hooks that check documents and SpecDojo before a commit and before a push                                             | Not created                                                |
+| `--protect-main`               | Adds to the pre-push Git hook a check that refuses a push to main (Git hooks are needed)                                          | Not added                                                  |
+| `--github-actions`             | Creates a GitHub Actions workflow (not asked in the dialogue)                                                                     | Not created                                                |
+| `--slidev`                     | Adds Slidev itself and the formatting and check settings for kata                                                                 | Added only for `full`                                      |
+| `--no-slidev`                  | Cancels adding Slidev even when `full` is selected                                                                                | -                                                          |
+| `--devcontainer-preset <name>` | Selects the preset of the Dev Container (`minimal` / `recommended` / `full`)                                                      | `recommended`                                              |
+| `--tmux` / `--no-tmux`         | Keeps the session with tmux (for a Dev Container, also creates the main script on the host)                                       | Used only for Dev Containers with `recommended` and `full` |
+| `--workspace-name <name>`      | The name of the parent directory used inside the Dev Container                                                                    | The name of the parent directory on the host               |
+| `--dry-run`                    | Only displays what would be created or changed                                                                                    | Writes                                                     |
+
+See “How to decide the metadata and the size” in the [[specdojo:dct-index-rulebook|Deliverables Catalog Index Rulebook]] for how to choose the size for `--catalog`. For deliverables that cannot be created until their names are decided, the screen shows examples of the commands that add them.
 
 To use SpecDojo in English, add `--kata-locale en` to the first `init`. The interactive `init`, which asks only two questions, also writes the selected language in the settings, and the later `config init --project` takes it over. When no language or `ja` is selected, `output_locale` is not written, because the default is `ja`. An existing `output_locale` is not overwritten.
 

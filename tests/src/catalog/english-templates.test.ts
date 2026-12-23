@@ -86,7 +86,7 @@ describe("English YAML templates", () => {
 
       expect(validator(template), formatErrors(validator.errors)).toBe(true);
       expect(
-        validator(scaffoldDoc(template, "prj-0001", "large")),
+        validator(scaffoldDoc(template, "prj-0001", "full")),
         formatErrors(validator.errors),
       ).toBe(true);
     },
@@ -156,7 +156,7 @@ describe("catalog commands with kata_locale: en", () => {
   it("scaffolds catalogs from the English templates, and they validate and build", async () => {
     configure("en");
 
-    const scaffolded = await run("scaffold", "--size", "large", ...variables);
+    const scaffolded = await run("scaffold", "--size", "full", ...variables);
     expect(process.exitCode, scaffolded).toBe(0);
     const files = readdirSync(join(root, catalogPath)).filter((file) => file.endsWith(".yaml"));
     expect(files).toHaveLength(
@@ -180,7 +180,7 @@ describe("catalog commands with kata_locale: en", () => {
         title: "Example Deliverables Catalog",
         rulebook: "specdojo:dct-index-rulebook",
         project_id: "prj-0001",
-        size: "large",
+        size: "full",
         groups: [
           {
             name: "Deliverables",

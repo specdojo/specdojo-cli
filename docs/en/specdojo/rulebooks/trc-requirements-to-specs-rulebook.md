@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:trc-requirements-to-specs-sample
   translated_from:
     locale: ja
-    source_hash: f7eecb21d941edfe5bbeb0fbde832003b2be9984a56a5c611d5f4bafe04e6d40
-    date: "2026-12-23"
+    source_hash: 5c354880b3fa7ad802704b2e6c7eb152bcf5ca6be2cf38077cacd627b6011bf8
+    date: "2026-12-24"
 ---
 
 # Traceability (Requirements to Specifications) Rulebook
@@ -31,7 +31,7 @@ Generate this view after the requirements (such as the business acceptance crite
 ## 3. File naming and IDs
 
 - **File name**: Use `trc-requirements-to-specs.md`. When splitting it, use `trc-requirements-to-specs-<term>.md`, and place generation settings for each volume.
-- **Location**: `controls/generated/traceability/` directly under the project is recommended. It is outside the management of the deliverable catalog. The output destination can be changed with `out` in the generation settings.
+- **Location**: `controls/generated/traceability/` directly under the project is recommended. When listing it in the deliverable catalog, use `kind: generated` (the templates list it in the management views of project management at size `large` or above). The output destination can be changed with `out` in the generation settings.
 - **Document ID**: The mapping table in the recommended location is specific to a project, so use `<project-id>:trc-requirements-to-specs`. When changing `out` to the location of the product specifications, use `trc-requirements-to-specs`, and when declaring it in the deliverable catalog, make it match the declaration (in both cases, add `-<term>` at the end when it is split). Write the same value in `id` of the generation settings (if you do not write it, the ID becomes `trc-requirements-to-specs` without `<project-id>:`).
 - **Notation of requirement items**: In the `Requirement ID` column of the matrix, show the pair of the requirement document ID and the item ID in the document as `<requirement-document-id> <item-id>` (example: `bac-checkout BAC-01`). Use the item IDs defined by the requirement document as they are, and do not number them in this view.
 

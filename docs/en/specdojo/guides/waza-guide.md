@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: de06063cb6c49e9680d86281d3141d4f36893b47ee816a83e3a680b447d94f46
-    date: "2026-12-23"
+    source_hash: 57bdc3b11bfe8f258a1a397b64bcf7009259c5122ca7fc7d35c655d3945dd19f
+    date: "2026-12-24"
 ---
 
 # Waza Guide
@@ -218,7 +218,7 @@ See the [[specdojo:quick-start-guide|Quick Start Guide]] for the steps for movin
 
 ### 6.1. Generation policy of deliverable scaffold
 
-`catalog scaffold` generates `dct-*.yaml` with the set of deliverables chosen by `--size`, and `deliverable scaffold` follows those `dct-*.yaml` and generates all the deliverable files themselves (such as `prj-charter.md`) in one batch. The targets are only the entries that have `kind: work` and a `path`; entries of `control` and `generated` are not generated. Because the catalog itself has already been generated for the size, `deliverable scaffold` materializes together the set of deliverables that corresponds to the size of the project.
+`catalog scaffold` generates `dct-*.yaml` with the set of deliverables chosen by `--size`, and `deliverable scaffold` follows those `dct-*.yaml` and generates all the deliverable files themselves (such as `prj-charter.md`) in one batch. The targets are only the entries that have `kind: work` and a `path`; entries of `control` and `generated` are not generated. Because the catalog itself has already been generated for the size, `deliverable scaffold` materializes together the set of deliverables that corresponds to the size of the project. See “How to decide the metadata and the size” in the [[specdojo:dct-index-rulebook|Deliverables Catalog Index Rulebook]] for how to choose the size (`small` / `medium` / `large` / `full`). Add deliverables that need a name, such as `br`, to the catalog with the commands that `catalog scaffold` shows, and then generate them.
 
 The generation policy for each deliverable is as follows.
 

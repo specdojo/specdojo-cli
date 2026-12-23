@@ -361,7 +361,7 @@ describe("buildCatalog", () => {
     const scaffolded = runScaffold({
       catalogPath,
       templatesPath: resolve("docs/ja/specdojo/templates"),
-      size: "large",
+      size: "full",
       projectId: "prj-0001",
       domains: ["data-model"],
       variables: { TERM: "sample" },

@@ -1,15 +1,39 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, sep } from "node:path";
 import { dump, load } from "../shared/yaml.js";
-import type { DctDeliverableItem, DctDoc, DctKind, DctSection, DctTemplateDoc } from "./types.js";
+import {
+  isDctCatalogFileName,
+  type DctDeliverableItem,
+  type DctDoc,
+  type DctKind,
+  type DctSection,
+  type DctTemplateDoc,
+} from "./types.js";
 import { practiceLocalId } from "../shared/practice-id.js";
 import {
   specdojoLocalizedDirectoryPaths,
   type SpecdojoResolutionRoots,
 } from "../docs/template-resolution.js";
 
-export type ProjectSize = "small" | "medium" | "large";
+/** Catalog sizes in ascending order. A larger size contains every smaller one. */
+export const PROJECT_SIZES = ["small", "medium", "large", "full"] as const;
+export type ProjectSize = (typeof PROJECT_SIZES)[number];
 export type ScaffoldVariables = Record<string, string>;
+
+export function isProjectSize(value: unknown): value is ProjectSize {
+  return (PROJECT_SIZES as readonly unknown[]).includes(value);
+}
+
+/** A deliverable in the selected size that waits for a name (local_id keeps a placeholder). */
+export type PendingDeliverable = {
+  localId: string;
+  name: string;
+  domain: string;
+  /** Placeholder names in the local_id, such as TERM. */
+  placeholders: string[];
+  /** The catalog file it belongs to exists, so adding it by scaffold needs --force. */
+  hasCatalogFile: boolean;
+};
 
 // One deliverable instance decided by a DCT plan. The catalog structure (section, base_path,
 // done_criteria, rulebook) still comes from the template entry it is derived from; only the
@@ -26,7 +50,8 @@ export type PlannedInstance = {
 
 // Plan-driven overlay applied on top of the template expansion. Template entries are replaced
 // by their planned instances, and entries the plan excluded are dropped. Everything else
-// (min_size filtering, placeholder handling, section structure) stays with the scaffold rules.
+// (placeholder handling, section structure) stays with the scaffold rules. The size only selects
+// the entries to start from, so it does not hold back an instance the plan decided to adopt.
 export type ScaffoldPlanOverlay = {
   /** Template entry local_id (unexpanded) -> instances emitted in its place. */
   instances: Map<string, PlannedInstance[]>;
@@ -34,16 +59,16 @@ export type ScaffoldPlanOverlay = {
   excluded: Set<string>;
   /** Filled during scaffolding: template entries whose instances were emitted. */
   applied: Set<string>;
-  /** Filled during scaffolding: template entries skipped by the min_size filter. */
-  sizeBlocked: Set<string>;
   /** Filled during scaffolding: fields that still hold a placeholder after expansion. */
   unresolved: { localId: string; field: string; value: string }[];
 };
 
 type LoadedTemplate = {
   filename: string;
-  path: string;
+  /** Template with the given variables filled in. */
   template: DctTemplateDoc;
+  /** What the template contributes at the selected size. */
+  doc: DctDoc;
 };
 
 const PLACEHOLDER_RE = /_([A-Z][A-Z0-9_]*)_/g;
@@ -69,11 +94,20 @@ export function dumpDctDoc(doc: DctDoc): string {
   return applyFlowStyleRoles(out);
 }
 
-const SIZE_ORDER: Record<ProjectSize, number> = { small: 0, medium: 1, large: 2 };
+function sizeRank(size: string | undefined): number {
+  const rank = (PROJECT_SIZES as readonly string[]).indexOf(size ?? "");
+  // An entry without min_size belongs to `full` only, so forgetting it never grows a small set.
+  return rank >= 0 ? rank : PROJECT_SIZES.length - 1;
+}
+
+// min_size of a section applies to everything inside it: an entry may raise it, not lower it.
+function narrowMinSize(outer: string | undefined, own: string | undefined): string | undefined {
+  if (!outer || !own) return own ?? outer;
+  return sizeRank(own) > sizeRank(outer) ? own : outer;
+}
 
 function meetsSize(minSize: string | undefined, target: ProjectSize): boolean {
-  if (!minSize) return true;
-  return (SIZE_ORDER[minSize as ProjectSize] ?? 0) <= SIZE_ORDER[target];
+  return sizeRank(minSize) <= sizeRank(target);
 }
 
 // Entries whose local_id retains an uppercase placeholder (e.g. pjr-_NNNN_-_TERM_)
@@ -99,15 +133,68 @@ function expandTemplateValue<T>(value: T, variables: ScaffoldVariables): T {
   return value;
 }
 
-function collectUnresolvedIds(sections: DctSection[], size: ProjectSize, out: string[]): void {
-  for (const section of sections) {
-    if (!meetsSize(section.min_size, size)) continue;
-    for (const deliverable of section.deliverables ?? []) {
-      if (meetsSize(deliverable.min_size, size) && isPatternId(deliverable.local_id)) {
-        out.push(deliverable.local_id);
-      }
-    }
-    if (section.groups) collectUnresolvedIds(section.groups, size, out);
+function collectUnnamed(
+  sections: DctSection[],
+  size: ProjectSize,
+  outerMinSize?: string,
+): DctDeliverableItem[] {
+  return sections.flatMap((section) => {
+    const minSize = narrowMinSize(outerMinSize, section.min_size);
+    return [
+      ...(section.deliverables ?? []).filter(
+        (item) =>
+          isPatternId(item.local_id) && meetsSize(narrowMinSize(minSize, item.min_size), size),
+      ),
+      ...collectUnnamed(section.groups ?? [], size, minSize),
+    ];
+  });
+}
+
+function flattenDeliverables(sections: DctSection[]): DctDeliverableItem[] {
+  return sections.flatMap((section) => [
+    ...(section.deliverables ?? []),
+    ...flattenDeliverables(section.groups ?? []),
+  ]);
+}
+
+// local_ids of a catalog on disk. An unreadable file has none; `catalog validate` reports it.
+function readCatalogLocalIds(path: string): string[] {
+  try {
+    const doc = load(readFileSync(path, "utf8")) as DctDoc | null;
+    return flattenDeliverables(Array.isArray(doc?.groups) ? doc.groups : []).map(
+      (item) => item.local_id,
+    );
+  } catch {
+    return [];
+  }
+}
+
+// Whether the catalog already holds a named document of this pattern (br-order for br-_TERM_).
+function matchesPattern(patternId: string, localId: string): boolean {
+  return new RegExp(`^${patternId.replace(PLACEHOLDER_RE, ".+")}$`).test(localId);
+}
+
+// Rewrites depends_on so it never names a deliverable outside the selected size. A reference to
+// such a deliverable is replaced by what that deliverable itself depends on, which keeps the order
+// between the remaining ones. IDs no template knows are kept, so `catalog validate` reports them.
+function dropUnavailableDependencies(
+  doc: DctDoc,
+  available: Set<string>,
+  templateDependencies: Map<string, string[]>,
+): void {
+  const resolveDependency = (id: string, visited: Set<string>): string[] => {
+    if (available.has(id) || !templateDependencies.has(id)) return isPatternId(id) ? [] : [id];
+    if (visited.has(id)) return [];
+    visited.add(id);
+    return templateDependencies.get(id)!.flatMap((next) => resolveDependency(next, visited));
+  };
+  for (const item of flattenDeliverables(doc.groups)) {
+    if (!item.depends_on || item.depends_on.length === 0) continue;
+    const visited = new Set([item.local_id]);
+    const resolved = item.depends_on.flatMap((id) => resolveDependency(id, visited));
+    const dependsOn = [...new Set(resolved)].filter((id) => id !== item.local_id);
+    if (dependsOn.length > 0) item.depends_on = dependsOn;
+    else delete item.depends_on;
   }
 }
 
@@ -169,10 +256,10 @@ function filterSection(
   size: ProjectSize,
   projectId: string,
   overlay?: ScaffoldPlanOverlay,
+  outerMinSize?: string,
 ): DctSection | null {
-  if (!meetsSize(section.min_size, size)) return null;
-
-  const { min_size: _ms, ...rest } = section;
+  const { min_size: ownMinSize, ...rest } = section;
+  const minSize = narrowMinSize(outerMinSize, ownMinSize);
 
   const result: DctSection = {};
   if (rest.name !== undefined) result.name = rest.name;
@@ -184,10 +271,6 @@ function filterSection(
     for (const item of rest.deliverables) {
       const instances = overlay?.instances.get(item.local_id);
       if (overlay && instances) {
-        if (!meetsSize(item.min_size, size)) {
-          overlay.sizeBlocked.add(item.local_id);
-          continue;
-        }
         overlay.applied.add(item.local_id);
         for (const instance of instances) {
           deliverables.push(materializeInstance(item, instance, projectId, overlay));
@@ -195,7 +278,7 @@ function filterSection(
         continue;
       }
       if (overlay?.excluded.has(item.local_id)) continue;
-      if (!meetsSize(item.min_size, size)) continue;
+      if (!meetsSize(narrowMinSize(minSize, item.min_size), size)) continue;
       if (isPatternId(item.local_id)) continue;
       deliverables.push(filterDeliverable(item));
     }
@@ -204,7 +287,7 @@ function filterSection(
 
   if (rest.groups) {
     const groups = rest.groups
-      .map((g) => filterSection(g, size, projectId, overlay))
+      .map((g) => filterSection(g, size, projectId, overlay, minSize))
       .filter((g): g is DctSection => g !== null);
     if (groups.length > 0) result.groups = groups;
   }
@@ -269,6 +352,19 @@ export function catalogTemplateFiles(directories: string[]): Map<string, string>
   return files;
 }
 
+export type ScaffoldOutcome = {
+  written: string[];
+  skipped: string[];
+  errors: string[];
+  /** Files left as they are because the rewrite would remove these local_ids. */
+  wouldDrop: { path: string; localIds: string[] }[];
+  pending: PendingDeliverable[];
+  /** Domains with a catalog file after this run, in template order. */
+  domains: string[];
+  /** Requested domains that have nothing to create at this size. */
+  emptyDomains: string[];
+};
+
 export function runScaffold(opts: {
   catalogPath: string;
   templatesPath: string;
@@ -278,12 +374,20 @@ export function runScaffold(opts: {
   domains?: string[];
   variables?: ScaffoldVariables;
   resourceRoots?: SpecdojoResolutionRoots;
-}): { written: string[]; skipped: string[]; warnings: string[]; errors: string[] } {
+  /** Decide the outcome without writing anything. */
+  dryRun?: boolean;
+}): ScaffoldOutcome {
   const { catalogPath, templatesPath, size, force } = opts;
-  const written: string[] = [];
-  const skipped: string[] = [];
-  const warnings: string[] = [];
   const errors: string[] = [];
+  const outcome: ScaffoldOutcome = {
+    written: [],
+    skipped: [],
+    errors,
+    wouldDrop: [],
+    pending: [],
+    domains: [],
+    emptyDomains: [],
+  };
 
   const projectId = opts.projectId ?? deriveProjectId(catalogPath);
   if (!projectId) {
@@ -291,7 +395,7 @@ export function runScaffold(opts: {
       `Cannot derive project_id from catalog_path: ${catalogPath}\n` +
         `Use --project-id <id> to specify it explicitly.`,
     );
-    return { written, skipped, warnings, errors };
+    return outcome;
   }
 
   const templateFiles = catalogTemplateFiles(
@@ -302,7 +406,7 @@ export function runScaffold(opts: {
 
   if (templateFiles.size === 0) {
     errors.push(`No dct-*.yaml template files found in: ${templatesPath}`);
-    return { written, skipped, warnings, errors };
+    return outcome;
   }
 
   const loaded: LoadedTemplate[] = [];
@@ -311,12 +415,19 @@ export function runScaffold(opts: {
       const raw = readFileSync(templatePath, "utf8");
       const template = load(raw) as DctTemplateDoc;
       if (template?.status === "deprecated") continue;
-      loaded.push({ filename: f, path: templatePath, template });
+      loaded.push({
+        filename: f,
+        template: expandTemplateValue(template, {
+          ...(opts.variables ?? {}),
+          PROJECT_ID: projectId,
+        }),
+        doc: scaffoldDoc(template, projectId, size, opts.variables),
+      });
     } catch (err) {
       errors.push(`${templatePath}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
-  if (errors.length > 0) return { written, skipped, warnings, errors };
+  if (errors.length > 0) return outcome;
 
   const requestedDomains = [...new Set((opts.domains ?? []).map((d) => d.trim()).filter(Boolean))];
   const availableDomains = [...new Set(loaded.map(({ template }) => template.domain))].sort();
@@ -325,41 +436,88 @@ export function runScaffold(opts: {
     errors.push(
       `Unknown --domain: ${unknownDomains.join(", ")}. Available: ${availableDomains.join(", ")}`,
     );
-    return { written, skipped, warnings, errors };
+    return outcome;
   }
 
-  const selected =
-    requestedDomains.length === 0
-      ? loaded
-      : loaded.filter(({ template }) => requestedDomains.includes(template.domain));
+  const templateDependencies = new Map(
+    loaded.flatMap(({ template }) =>
+      flattenDeliverables(template.groups).map(
+        (item) => [item.local_id, item.depends_on ?? []] as const,
+      ),
+    ),
+  );
+  // What the catalog holds after this run: files that stay on disk, and otherwise the entries of
+  // the selected size (including domains that are not requested this time).
+  const available = new Set<string>();
+  const writes: { path: string; loaded: LoadedTemplate }[] = [];
+  const unnamed: { loaded: LoadedTemplate; hasCatalogFile: boolean }[] = [];
+  const kept = new Set(
+    existsSync(catalogPath) ? readdirSync(catalogPath).filter(isDctCatalogFileName) : [],
+  );
 
-  mkdirSync(catalogPath, { recursive: true });
+  for (const entry of loaded) {
+    const { domain } = entry.template;
+    const fileName = catalogFileNameFromTemplate(entry.filename);
+    const path = join(catalogPath, fileName);
+    const isSelected = requestedDomains.length === 0 || requestedDomains.includes(domain);
+    const localIds = flattenDeliverables(entry.doc.groups).map((item) => item.local_id);
+    const isEmpty = localIds.length === 0;
+    const exists = kept.has(fileName);
 
-  for (const { filename: f, path: templatePath, template } of selected) {
-    const outputPath = join(catalogPath, catalogFileNameFromTemplate(f));
-
-    if (existsSync(outputPath) && !force) {
-      skipped.push(outputPath);
-      continue;
+    if (exists && isSelected && force && !isEmpty) {
+      const dropped = readCatalogLocalIds(path).filter((id) => !localIds.includes(id));
+      if (dropped.length > 0) outcome.wouldDrop.push({ path, localIds: dropped });
+      else kept.delete(fileName);
+    } else if (exists && isSelected) {
+      outcome.skipped.push(path);
     }
 
+    if (!kept.has(fileName)) {
+      for (const id of localIds) available.add(id);
+      if (isSelected && !isEmpty) writes.push({ path, loaded: entry });
+      if (isSelected) unnamed.push({ loaded: entry, hasCatalogFile: !isEmpty });
+    } else if (isSelected && readCatalogLocalIds(path).length === 0) {
+      // Earlier versions wrote a file without entries when nothing had a name yet.
+      unnamed.push({ loaded: entry, hasCatalogFile: true });
+    }
+    if (isSelected && (kept.has(fileName) || !isEmpty) && !outcome.domains.includes(domain)) {
+      outcome.domains.push(domain);
+    }
+  }
+  for (const fileName of kept) {
+    for (const id of readCatalogLocalIds(join(catalogPath, fileName))) available.add(id);
+  }
+
+  const named = [...available].filter((id) => !templateDependencies.has(id));
+  outcome.pending = unnamed.flatMap(({ loaded: { template }, hasCatalogFile }) =>
+    collectUnnamed(template.groups, size)
+      .filter((item) => !named.some((id) => matchesPattern(item.local_id, id)))
+      .map((item) => ({
+        localId: item.local_id,
+        name: item.name,
+        domain: template.domain,
+        placeholders: [...item.local_id.matchAll(PLACEHOLDER_RE)].map((match) => match[1]),
+        hasCatalogFile,
+      })),
+  );
+  outcome.emptyDomains = requestedDomains.filter(
+    (domain) =>
+      !outcome.domains.includes(domain) &&
+      !outcome.pending.some((pending) => pending.domain === domain),
+  );
+
+  for (const { path, loaded: entry } of writes) {
     try {
-      const variables = opts.variables ?? {};
-      const expanded = expandTemplateValue(template, { ...variables, PROJECT_ID: projectId });
-      const unresolvedIds: string[] = [];
-      collectUnresolvedIds(expanded.groups, size, unresolvedIds);
-      if (unresolvedIds.length > 0) {
-        warnings.push(
-          `${templatePath}: excluded unresolved deliverables: ${unresolvedIds.join(", ")}`,
-        );
+      dropUnavailableDependencies(entry.doc, available, templateDependencies);
+      if (!opts.dryRun) {
+        mkdirSync(catalogPath, { recursive: true });
+        writeFileSync(path, dumpDctDoc(entry.doc), "utf8");
       }
-      const scaffolded = scaffoldDoc(template, projectId, size, variables);
-      writeFileSync(outputPath, dumpDctDoc(scaffolded), "utf8");
-      written.push(outputPath);
+      outcome.written.push(path);
     } catch (err) {
-      errors.push(`${templatePath}: ${err instanceof Error ? err.message : String(err)}`);
+      errors.push(`${path}: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 
-  return { written, skipped, warnings, errors };
+  return outcome;
 }

@@ -8,8 +8,8 @@ specdojo:
   sample: specdojo:dct-sample
   translated_from:
     locale: ja
-    source_hash: b76d65ed6bc5943385f169e7067f775b7749ab2adb5fbc923fc05e547347bc6f
-    date: "2026-12-23"
+    source_hash: 30e5f65e1f0150dde28fd425e9dadd65f4f0c927b6403839e1e6aacc0f772dbd
+    date: "2026-12-24"
 ---
 
 # Deliverable Catalog (by Domain) Rulebook
@@ -189,7 +189,7 @@ Distinguish planning deliverables by their life cycle, not by how they are gener
 
 ### 6.9. Items specific to templates
 
-- `min_size` (`small` / `medium` / `large`) is an item for choosing what to keep according to the size; write it only in `type: template`. It is removed at scaffold (the schema cannot detect it when it is written in `type: project`, so review it in “Checks after editing”).
+- `min_size` (`small` / `medium` / `large`) is an item for choosing what to keep according to the size; write it only in `type: template`. A deliverable without it is only in `full`. “How to decide the metadata and the size” in the [[specdojo:dct-index-rulebook|Deliverables Catalog Index Rulebook]] is the authoritative source for the kata set of each size. It is removed at scaffold (the schema cannot detect it when it is written in `type: project`, so review it in “Checks after editing”).
 - In a template, you may use placeholders enclosed in underscores (e.g. `_PROJECT_ID_:dct-index`) in `local_id` and `part_of`.
 
 ### 6.10. Repetition policy for business area templates (when to use `_TERM_`)

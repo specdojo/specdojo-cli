@@ -31,6 +31,7 @@ import {
   type CatalogViewpoints,
 } from "./viewpoints-check.js";
 import { resolveBasePath, resolveDeliverablePath } from "./paths.js";
+import { isProjectSize, PROJECT_SIZES } from "./scaffold.js";
 import {
   buildMarkdown,
   isRecord,
@@ -842,8 +843,8 @@ function validateDctIndexStructure(doc: DctIndexDoc, filePath: string): DctValid
   } else if (doc.id !== `${doc.project_id}:dct-index`) {
     errors.push(`${filePath}: id must be '${doc.project_id}:dct-index', got: ${doc.id}`);
   }
-  if (!(["small", "medium", "large"] as unknown[]).includes(doc.size)) {
-    errors.push(`${filePath}: size must be one of: small|medium|large`);
+  if (!isProjectSize(doc.size)) {
+    errors.push(`${filePath}: size must be one of: ${PROJECT_SIZES.join("|")}`);
   }
   if (!Array.isArray(doc.groups) || doc.groups.length === 0) {
     errors.push(`${filePath}: groups must be a non-empty array`);
@@ -923,7 +924,7 @@ function validateDctIndexStructure(doc: DctIndexDoc, filePath: string): DctValid
   return { ok: errors.length === 0, errors, warnings: [] };
 }
 
-function flattenDctIndexDomains(groups: DctIndexGroup[]): DctIndexDomainGroup["domains"] {
+export function flattenDctIndexDomains(groups: DctIndexGroup[]): DctIndexDomainGroup["domains"] {
   return groups.flatMap((group) =>
     "domains" in group ? group.domains : group.groups.flatMap((child) => child.domains),
   );

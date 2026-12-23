@@ -67,7 +67,6 @@ function newOverlay(): ScaffoldPlanOverlay {
     instances: new Map(),
     excluded: new Set(),
     applied: new Set(),
-    sizeBlocked: new Set(),
     unresolved: [],
   };
 }
@@ -235,9 +234,6 @@ export function generateCatalogsFromPlan(opts: {
     for (const unresolved of overlay.unresolved) {
       errors.push(t("generate.unresolvedPlaceholder", { file: loaded.file, ...unresolved }));
     }
-    for (const id of overlay.sizeBlocked) {
-      errors.push(t("generate.sizeBlocked", { file: loaded.file, id, size }));
-    }
     if (doc.groups.length === 0) {
       warnings.push(t("generate.nothingToWrite", { file: loaded.file }));
       continue;
@@ -274,8 +270,21 @@ export function generateCatalogsFromPlan(opts: {
   const otherDomainLocalIds = collectCatalogLocalIdsExcept(catalogPath, generatedFileNames);
   const seen = new Map<string, string>();
   const plannedLocalIds = new Set(plan.deliverables.map((deliverable) => deliverable.local_id));
+  const decidedEntries = new Set(
+    [...plan.deliverables, ...plan.exclusions].map((entry) => entry.template_local_id),
+  );
   for (const file of files) {
-    for (const localId of collectDocLocalIds(file.doc)) {
+    const generatedLocalIds = collectDocLocalIds(file.doc);
+    // The size may not select an entry that the current catalog holds. Dropping it is a decision,
+    // so it has to be in the plan.
+    const current = existsSync(file.path) ? collectDocLocalIdsFromFile(file.path) : [];
+    for (const localId of current) {
+      if (generatedLocalIds.includes(localId) || decidedEntries.has(localId)) continue;
+      if (entryOwner.has(localId)) {
+        errors.push(t("generate.undecidedEntry", { file: file.fileName, id: localId }));
+      }
+    }
+    for (const localId of generatedLocalIds) {
       const previous = seen.get(localId);
       if (previous) {
         errors.push(

@@ -3,6 +3,8 @@
 # Template: test specifications deliverables catalog (Contract-Based Testing)
 # 工程別の 13 種類（tsp-index・utc・itc・etc・stc・atc とその index など）は非推奨。
 # ケースと具体値の正本はテストコード、実行結果の正本はテストのレポートとし、文書は次の 5 種類に限る。
+# 例外は atc-index だけとする。rulebook は非推奨だが、large の型の組に含めると決めたため載せる。
+# atc-index が前提にする tsp-index も非推奨のため、代わりに cbt-policy を前提にして同じ規模に入れる。
 id: specdojo:dct-test-specs-template
 type: template
 status: draft
@@ -15,6 +17,7 @@ groups:
   - name: テスト（Contract-Based Testing）
     deliverables:
       - local_id: cbt-policy
+        min_size: large
         name: テスト方針
         kind: work
         depends_on: []
@@ -113,3 +116,25 @@ groups:
           - text: テストの名前・代役・契約の記録の決まりが、テストコードを書く手順として使えること
             roles: [DEV]
             viewpoint: vp-dev-implementation-readiness
+
+  - name: 受入テスト
+    deliverables:
+      - local_id: atc-index
+        min_size: large
+        name: 受入テストカタログ（全体概要）
+        kind: work
+        depends_on:
+          - cbt-policy
+        overview: 受入判断の対象単位・共通方針・合格基準と、対象ごとのテストの置き場を決める
+        path: atc-index.md
+        rulebook: specdojo:atc-index-rulebook
+        done_criteria:
+          - text: 受入テストの対象が業務成果の単位で分かれ、確かめる要求項目と対応していること
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: 合格基準と判定の流れから、受入の可否を判断できること
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: 優先度ごとの集計条件・環境・証跡が、合否を決められる形で書かれていること
+            roles: [QE]
+            viewpoint: vp-qe-verifiability

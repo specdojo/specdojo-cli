@@ -12,6 +12,7 @@ base_path: /docs/ja/product/040-system-design
 groups:
   - deliverables:
       - local_id: sysd-index
+        min_size: large
         name: システム設計（全体構成・リンク集）
         kind: work
         depends_on: []
@@ -33,7 +34,6 @@ groups:
             viewpoint: vp-ops-operability
 
       - local_id: sysd-critical-flows
-        min_size: medium
         name: システム設計（重要フロー）
         kind: work
         depends_on:
@@ -59,7 +59,6 @@ groups:
             viewpoint: vp-dev-implementation-readiness
 
       - local_id: sysd-cross-cutting-policy
-        min_size: medium
         name: システム設計（横断ルール）
         kind: work
         depends_on:

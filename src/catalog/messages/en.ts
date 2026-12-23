@@ -33,6 +33,21 @@ export const en = {
   "plan.existingCatalog":
     "Existing catalog. When you drop an existing local_id, record the reason in exclusions",
 
+  "scaffold.pendingHeading":
+    "Documents you can create once you decide their names (not in the catalog yet):",
+  "scaffold.nameValue": "name",
+  "scaffold.pendingName":
+    "Replace <name> with a short word for the subject, in lowercase letters, digits, and hyphens (e.g. order).",
+  "scaffold.pendingForce":
+    "Commands with --force rewrite the current catalog file from the template. Commit first if you edited it by hand.",
+  "scaffold.pendingMore":
+    "For a second document of the same kind, copy the entry in dct-*.yaml and change local_id, name, and path.",
+  "scaffold.undeclaredDomains":
+    "Declare every domain that has a catalog file under domains in dct-index.yaml as well (not declared: {domains}).",
+  "scaffold.nothingInSize": "domain '{domain}' has no documents to create at size '{size}'.",
+  "scaffold.wouldDrop":
+    "{path}: not rewritten because these documents would disappear from the catalog: {ids}. Raise the size (--size full for everything), or add the entries to this file by hand.",
+
   "generate.noDeliverables":
     "{plan}: cannot generate because deliverables is empty (have an agent decide first).",
   "generate.blockingQuestion": "{plan}: blocking open_questions remain ({topic}): {question}",
@@ -46,11 +61,9 @@ export const en = {
     "exclusions: template_local_id '{id}' does not exist in the templates (ignored).",
   "generate.unresolvedPlaceholder":
     "{file}: {localId}: unresolved placeholder in {field} '{value}'",
-  "generate.sizeBlocked":
-    "{file}: min_size excludes template_local_id '{id}' at size '{size}', but the plan requires an instance. Raise the size or remove it from the plan.",
   "generate.nothingToWrite": "{file}: not written because there are no deliverables to generate.",
   "generate.instanceDropped":
-    "{localId}: template entry '{id}' is not generated, so the instance could not be written (check min_size and the section conditions).",
+    "{localId}: template entry '{id}' is not generated, so the instance could not be written (check its kind).",
   "generate.duplicateLocalId": "local_id '{id}' is duplicated in {first} and {second}.",
   "generate.undecidedEntry":
     "{file}: template entry '{id}' has no explicit decision in deliverables or exclusions of the plan. Record it in deliverables to adopt it, or in exclusions to exclude it.",

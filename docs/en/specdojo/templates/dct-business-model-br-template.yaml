@@ -24,7 +24,7 @@ groups:
   - name: Business processes
     deliverables:
       - local_id: br-_TERM_
-        min_size: medium
+        min_size: small
         name: Business Rule
         kind: work
         depends_on: []

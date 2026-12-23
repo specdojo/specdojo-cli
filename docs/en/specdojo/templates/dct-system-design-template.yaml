@@ -12,6 +12,7 @@ base_path: /docs/ja/product/040-system-design
 groups:
   - deliverables:
       - local_id: sysd-index
+        min_size: large
         name: System Design (Overall Structure and Link Collection)
         kind: work
         depends_on: []
@@ -33,7 +34,6 @@ groups:
             viewpoint: vp-ops-operability
 
       - local_id: sysd-critical-flows
-        min_size: medium
         name: System Design (Critical Flows)
         kind: work
         depends_on:
@@ -59,7 +59,6 @@ groups:
             viewpoint: vp-dev-implementation-readiness
 
       - local_id: sysd-cross-cutting-policy
-        min_size: medium
         name: System Design (Cross-Cutting Policy)
         kind: work
         depends_on:

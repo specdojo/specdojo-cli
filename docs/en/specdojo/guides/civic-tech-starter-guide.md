@@ -8,8 +8,8 @@ specdojo:
     - specdojo:ryu-guide
   translated_from:
     locale: ja
-    source_hash: cafd58d1669e72493769e629147efbc965a18615ee6187200b3897390ce99534
-    date: "2026-12-23"
+    source_hash: 6636bf1f19945cebf1389e35646bd1c99c95b0a96430238b9f38e04fbc26825d
+    date: "2026-12-24"
 ---
 
 # Civic Tech Starter Guide
@@ -74,7 +74,7 @@ The verification status and confirmation stages are there to prevent AI from fil
 
 ## 2. The starter kata set
 
-At first, use only the following five kata, which even people who do not write programs can talk about or check. “Order” in the table is the order for `Building something new` (see `Starting from an existing system (reconstruction)` for reconstruction).
+At first, use only the following five kata, which even people who do not write programs can talk about or check. “Order” in the table is the order for `Building something new` (see `Starting from an existing system (reconstruction)` for reconstruction). The size `small` of the deliverable catalog is the same set as these five kata.
 
 | Order | Kata                        | What to leave in writing                                                                                                 | How people who do not write programs take part                                             | rulebook                                                                            |
 | ----- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |

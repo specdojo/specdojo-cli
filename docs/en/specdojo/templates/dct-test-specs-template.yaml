@@ -3,6 +3,8 @@
 # Template: test specifications deliverables catalog (Contract-Based Testing)
 # The 13 kinds of documents by phase (such as tsp-index, utc, itc, etc, stc, atc, and their indexes) are deprecated.
 # Test code is authoritative for cases and concrete values, and test reports for execution results; limit documents to the following 5 kinds.
+# The only exception is atc-index: its rulebook is deprecated, but it is listed because it was decided to be in the large kata set.
+# The tsp-index that atc-index presupposes is also deprecated, so atc-index depends on cbt-policy instead, in the same size.
 id: specdojo:dct-test-specs-template
 type: template
 status: draft
@@ -15,6 +17,7 @@ groups:
   - name: Testing (Contract-Based Testing)
     deliverables:
       - local_id: cbt-policy
+        min_size: large
         name: Testing Policy
         kind: work
         depends_on: []
@@ -113,3 +116,25 @@ groups:
           - text: The rules for test names, stand-ins, and contract records can be used as the procedure for writing test code
             roles: [DEV]
             viewpoint: vp-dev-implementation-readiness
+
+  - name: Acceptance testing
+    deliverables:
+      - local_id: atc-index
+        min_size: large
+        name: Acceptance Test Catalog (Overview)
+        kind: work
+        depends_on:
+          - cbt-policy
+        overview: Decides the units of the acceptance decision, the common policy, the pass criteria, and the test location of each target
+        path: atc-index.md
+        rulebook: specdojo:atc-index-rulebook
+        done_criteria:
+          - text: The targets of acceptance testing are divided by business outcome, and correspond to the requirement items to verify
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: Whether to accept can be decided from the pass criteria and the assessment flow
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The aggregation conditions of each priority, the environments, and the evidence are written in a form in which pass or fail can be decided
+            roles: [QE]
+            viewpoint: vp-qe-verifiability

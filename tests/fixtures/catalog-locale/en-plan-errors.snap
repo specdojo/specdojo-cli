@@ -11,9 +11,7 @@ ERROR: dct-plan-flow.yaml: deliverables[2] (nowhere): template_local_id 'nowhere
 ERROR: nowhere: template_local_id 'nowhere' does not exist in the templates of domain 'flow'.
 ERROR: wrong-kind: kind 'control' does not match kind 'work' of template entry 'wrong-kind'.
 ERROR: dct-flow-a-template.yaml: flow-one: unresolved placeholder in path 'flow-_OTHER_.md'
-ERROR: dct-flow-a-template.yaml: min_size excludes template_local_id 'big' at size 'small', but the plan requires an instance. Raise the size or remove it from the plan.
-ERROR: big: template entry 'big' is not generated, so the instance could not be written (check min_size and the section conditions).
-ERROR: wrong-kind: template entry 'wrong-kind' is not generated, so the instance could not be written (check min_size and the section conditions).
+ERROR: wrong-kind: template entry 'wrong-kind' is not generated, so the instance could not be written (check its kind).
 ERROR: dct-flow-a.yaml: template entry 'fixed' has no explicit decision in deliverables or exclusions of the plan. Record it in deliverables to adopt it, or in exclusions to exclude it.
 ERROR: local_id 'fixed' already exists in the catalog of another domain. Make it unique within the project.
 ERROR: dct-flow-a.yaml: template entry 'doubled' has no explicit decision in deliverables or exclusions of the plan. Record it in deliverables to adopt it, or in exclusions to exclude it.
