@@ -10,7 +10,7 @@ specdojo:
     - specdojo:document-metadata-standard
   translated_from:
     locale: ja
-    source_hash: 4365afc6a8544677df87713ef93c2b4d3915cf26aedfa5a2eb6adb564eb124cb
+    source_hash: af94d70d3448cf2d7a59f1835690a06b0eac51888580d769947e9d75565064e1
     date: "2026-12-24"
 ---
 
@@ -301,6 +301,7 @@ You do not need to read through the 2 philosophies in this section before starti
 | Use rulebook / recipe / sample / template appropriately                                                           | [[specdojo:kata-guide\|Kata Guide]]                             |
 | Choose the Ryu (`approach`) that suits the purpose and the readiness of the kata                                  | [[specdojo:ryu-guide\|Ryu Guide]]                               |
 | Look up the reference policy and corresponding template of each value of `approach`                               | [[specdojo:approach-reference\|approach Reference]]             |
+| Proceed with a set of documents, from the phase of collecting facts to the read-through                           | [[specdojo:document-set-guide\|Document Set Guide]]             |
 | Decide the set of kata that a small civic tech team uses first, and the order in which to leave things in writing | [[specdojo:civic-tech-starter-guide\|Civic Tech Starter Guide]] |
 
 ### 8.3. Planning the creation of deliverables

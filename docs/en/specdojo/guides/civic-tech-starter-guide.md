@@ -8,7 +8,7 @@ specdojo:
     - specdojo:ryu-guide
   translated_from:
     locale: ja
-    source_hash: 6636bf1f19945cebf1389e35646bd1c99c95b0a96430238b9f38e04fbc26825d
+    source_hash: 8aef6da91700ed1ca8d2a81dd3e7029ca589af4f2d005cadda6d0db2d9cbf9fb
     date: "2026-12-24"
 ---
 
@@ -212,7 +212,7 @@ You: Yes, please.
 Orchestrator: I filed epic PJR-AB12 and child todos PJR-CD34, PJR-EF56, and PJR-GH78. I will have an agent create them with `exec run`, in order from PJR-CD34.
 ```
 
-When all the child todos are done, a person also gives the instruction to close the epic. See `Managing the work of a track with an epic and child todos` in the [[specdojo:register-operation-guide|Register Operation Guide]] for how to file an epic.
+When all the child todos are done, a person also gives the instruction to close the epic. See `Managing the work of a track with an epic and child todos` in the [[specdojo:register-operation-guide|Register Operation Guide]] for how to file an epic. The [[specdojo:document-set-guide|Document Set Guide]] shows how to proceed from collecting the facts first through cross-checking and correcting the documents created.
 
 ## 5. Using markers for the verification status
 

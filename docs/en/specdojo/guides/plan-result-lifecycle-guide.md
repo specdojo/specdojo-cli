@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 6e188c72ebce643d273a88a669a5feeb97897e9436fe651b6178029a8b525a62
+    source_hash: 968a4d25680f087a7cfe92ca13dc2e25a6e2fe1be9e4e90748adda1254fdb887
     date: "2026-12-24"
 ---
 
@@ -39,7 +39,7 @@ This section shows the roles of plan and result, and the location of each.
 
 Treat plans and results as normal files managed by git. They are not regenerated files such as those in `generated/`.
 
-`targets` (the list of doc ids of the target documents) is written into the frontmatter of the plan / result as a required item. In a normal task, the first entry is the doc id corresponding to the location of the target deliverable (`<local-id>` for a product document, `<project-id>:<local-id>` for a project document), and the entries after it are the doc ids of the kata to be changed or finalized according to `approach`. For an existing deliverable, `specdojo.id` in the frontmatter is the authoritative source; for a deliverable not yet created, the form of the ID is determined from the location resolved in the catalog. `bootstrap` / `bootstrap-finalize` include the rulebook / recipe / sample / template, and `<kind>-maintenance` includes the one target type; kata that cannot be resolved are not included. `cross-deliverable-dedup` lists only the several deliverables corresponding to `target_local_ids` of the schedule, and does not include kata as targets of change. All of these can be resolved to paths with the doc-index (`index lookup`). Because the plan is authoritative for agent and the result is authoritative for human, the target documents can be obtained mechanically without depending on the schedule or on file naming conventions.
+`targets` (the list of doc ids of the target documents) is written into the frontmatter of the plan / result as a required item. In a normal task, the first entry is the doc id corresponding to the location of the target deliverable (`<local-id>` for a product document, `<project-id>:<local-id>` for a project document), and the entries after it are the doc ids of the kata to be changed or finalized according to `approach`. For an existing deliverable, `specdojo.id` in the frontmatter is the authoritative source; for a deliverable not yet created, the form of the ID is determined from the location resolved in the catalog. `bootstrap` / `bootstrap-finalize` include the rulebook / recipe / sample / template, and `<kind>-maintenance` includes the one target type; kata that cannot be resolved are not included. `cross-deliverable-dedup` and `cross-deliverable-check` list only the several deliverables corresponding to `target_local_ids` of the schedule, and do not include kata as targets of change. `cross-deliverable-check` run from the register lists the two or more documents written in `targets` of the ticket. All of these can be resolved to paths with the doc-index (`index lookup`). Because the plan is authoritative for agent and the result is authoritative for human, the target documents can be obtained mechanically without depending on the schedule or on file naming conventions.
 
 The body of an edit plan of `bootstrap` and `<kind>-maintenance` states, in addition to the path of the deliverable, the repo-relative paths and states of the kata resolved from the declarations in the rulebook frontmatter. The state is one of three values: `existing`, in which an existing document is edited; `missing`, in which a document is newly created at the declared path; and `unresolved`, in which the path cannot be resolved from the declaration and the premises need to be confirmed. When it is `unresolved`, do not guess the target from the naming rules.
 
@@ -491,6 +491,7 @@ The result templates are also placed under `docs/ja/specdojo/exec-templates/`, t
 | `mode: edit` + `approach: bootstrap-finalize`         | `xer-human-bootstrap-finalize-template.md` |
 | `mode: edit` + `approach: condense`                   | `xer-condense-template.md`                 |
 | `mode: edit` + `approach: cross-deliverable-dedup`    | `xer-cross-deliverable-dedup-template.md`  |
+| `mode: edit` + `approach: cross-deliverable-check`    | `xer-cross-deliverable-check-template.md`  |
 | `mode: edit` + `execution: human` + `approach: draft` | `xer-human-draft-template.md`              |
 
 `status` of a result expresses which state each execution attempt is in.

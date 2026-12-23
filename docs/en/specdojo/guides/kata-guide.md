@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: e9b8531ce2d81e090f5ae039a2c4fa618ca4e2439846d7d684bcc9d9fcd8e47d
-    date: "2026-12-23"
+    source_hash: 3013e71a28c2635afcca650823261d6df1227d386d54d6b652ae19aec6d536ec
+    date: "2026-12-24"
 ---
 
 # Kata Guide
@@ -27,6 +27,7 @@ This guide explains when to use rulebook / recipe / sample / template when creat
 
 - See the [[specdojo:ryu-guide|Ryu Guide]] for how to choose an `approach` according to the readiness of the kata.
 - See the [[specdojo:practice-system-composition-guide|Kata Composition Guide]] for the composition and roles of the eight types of kata.
+- See the [[specdojo:document-set-guide|Document Set Guide]] for how to proceed when you create connected documents together.
 
 ## 1. Which kata to use when applying kata
 

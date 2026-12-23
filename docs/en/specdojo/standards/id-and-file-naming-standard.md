@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 465b649b5e753ab635255a6d1c6d2f6fceb319d8b88bc7c12227f15af69c2a3e
-    date: "2026-12-23"
+    source_hash: da4bfdafdb903fc10074793a0756f2283bcb3aa86fde5c011055cdae87de03c1
+    date: "2026-12-24"
 ---
 
 # Document ID and File Naming Standard
@@ -599,6 +599,7 @@ The tables show the main types and do not cover all types. `File naming and IDs`
 <!-- prettier-ignore -->
 | Type | English | prefix | Example of local-id | Example of project document ID |
 | --- | --- | --- | --- | --- |
+| Fact ledger | Fact Ledger | prj- | prj-fact-ledger | prj-0001:prj-fact-ledger |
 | Project overview | Project Overview | prj- | prj-overview | prj-0001:prj-overview |
 | Project charter | Project Charter | prj- | prj-charter | prj-0001:prj-charter |
 | Stakeholder register | Stakeholder Register | prj- | prj-stakeholder-register | prj-0001:prj-stakeholder-register |

@@ -8,8 +8,8 @@ specdojo:
     - specdojo:quick-start-guide
   translated_from:
     locale: ja
-    source_hash: bcf8a9d2a0bf058d002d0ee37bf72978929ca20fab3c9c5ad88f8d0bccd024bd
-    date: "2026-12-23"
+    source_hash: e6961f04fb21d269164e1f9d4a0a9c3c2d708c1c73c34b4c2c284d8b7205b07e
+    date: "2026-12-24"
 ---
 
 # Use Case Guide
@@ -112,7 +112,7 @@ This is an example of an agreement for the LP. Change it to `saas-app` / `../saa
 
 In each case, first record in the register the decisions, investigations, and document creation that arise from the consultation. When the documents to manage continuously increase, declare the ID, path, and done criteria of each document in the deliverable catalog (`dct-*.yaml`), and expand them from the strategy into the schedule. A specification becoming `ready` does not by itself generate implementation tasks such as the Hero or an API.
 
-- **Path for creating documents**: The starting point is the epic of the track. Create the catalog with the child todo of `catalog-planning` and `sch-strategy-<track>.yaml` with the child todo of `strategy-planning`, and then plan the creation, review, and finalization of the documents with `build --only schedule --track <track>` (see “Advanced: from an epic to a schedule” in the [[specdojo:quick-start-guide|Quick Start Guide]] for the steps). Sort out the targets and progress so that the schedule does not repeat work already covered by a document-creation todo in the register.
+- **Path for creating documents**: The starting point is the epic of the track. Create the catalog with the child todo of `catalog-planning` and `sch-strategy-<track>.yaml` with the child todo of `strategy-planning`, and then plan the creation, review, and finalization of the documents with `build --only schedule --track <track>` (see “Advanced: from an epic to a schedule” in the [[specdojo:quick-start-guide|Quick Start Guide]] for the steps). Sort out the targets and progress so that the schedule does not repeat work already covered by a document-creation todo in the register. See the [[specdojo:document-set-guide|Document Set Guide]] for how to decide the number of documents to create, and how to proceed with the cross-check, grading, and read-through after they are created.
 - **Path for implementation**: With the finalized documents as input, file in the register a todo that has the range of changes in the declared product repository, the done criteria, and the verification method, and execute it by specifying the ID it was assigned.
 
 Labels such as `uis` attached to the list of deliverables in each case are the prefixes of kata IDs. Check the purpose and content of the kata in the [[specdojo:deliverables-reference|Deliverables Reference]]. The frontmatter of each document is the authoritative source for the ID of a deliverable document. `dct-*.yaml` is the file name of a catalog, not the ID of the UI specification or the data model specification itself. The names of documents below that have not been created are candidates for creation.

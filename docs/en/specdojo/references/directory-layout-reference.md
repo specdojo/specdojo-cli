@@ -7,7 +7,7 @@ specdojo:
     - specdojo:docs-structure-guide
   translated_from:
     locale: ja
-    source_hash: 3d8d21bde12bc8e297f42c06ece7d336199ef9c217292915e4eae0d5c20205df
+    source_hash: 6900daa1e8a452e214ec368c80e9f05879ebadc245de3e7e21afc4a3d761eae5
     date: "2026-12-24"
 ---
 
@@ -95,6 +95,7 @@ docs/ja/projects/
 │   │       └── dct-project-management.md
 │   │
 │   ├── 020-project-definition/               # Project definition
+│   │   ├── prj-fact-ledger.md                # Fact ledger (when creating a set of documents)
 │   │   ├── prj-overview.md                   # Project overview
 │   │   ├── prj-stakeholder-register.md       # Stakeholder register
 │   │   ├── prj-charter.md                    # Project charter
