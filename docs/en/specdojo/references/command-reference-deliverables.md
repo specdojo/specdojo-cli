@@ -223,7 +223,7 @@ Before writing, it validates the coverage and duplicates of intents, the additio
 
 ## 3. timeline (deprecated)
 
-`tml-index.yaml` and `timeline_path` are deprecated, and `timeline build` and `timeline where` were removed in 0.10.0. The overall plan is managed with epics, and `dashboard build` generates the tables and the catalogs not yet created in `execution/generated/`. Use `specdojo where timeline` to check the storage location. A track without an epic does not appear in the overall plan. See the [[specdojo:register-operation-guide|Register Operation Guide]] for the handling of periods and scope, and the [[specdojo:timeline-design-guide|Guide to Migrating from Timeline]] for the migration steps.
+`tml-index.yaml` and `timeline_path` are deprecated, and `timeline build` and `timeline where` were removed in 0.10.0. The overall plan is managed with epics, and `dashboard build` generates, in `execution/generated/`, the tables and the list of catalogs not yet created. Use `specdojo where timeline` to check the storage location. A track without an epic does not appear in the overall plan. See the [[specdojo:register-operation-guide|Register Operation Guide]] for the handling of periods and scope, and the [[specdojo:timeline-design-guide|Guide to Migrating from Timeline]] for the migration steps.
 
 | Command                  | Use                                                                | Example                                              |
 | ------------------------ | ------------------------------------------------------------------ | ---------------------------------------------------- |
@@ -293,7 +293,7 @@ Immediately before passing a plan to the agent, `exec run` performs processing e
 | `catalog`            | Markdown view of the catalog                             | None                                                                                     |
 | `schedule`           | Track YAML and milestones, from the strategy             | `--track <track>` (required), `--force` (overwrites the existing track)                  |
 | `register`           | List and derived views of the register                   | `--register-scope register\|controls\|all` (default `all`)                               |
-| `dashboard`          | Dashboard and catalogs not yet created                   | None                                                                                     |
+| `dashboard`          | Dashboard and list of catalogs not yet created           | None                                                                                     |
 | `yaml-pages`         | Display pages of YAML                                    | `--root <path>` (default `docs`)                                                         |
 | `index`              | Document ID index                                        | `--root <path>` (default `docs`), `--output <path>` (default `.specdojo/doc-index.json`) |
 | `exec`               | Recalculation of the execution state with `exec refresh` | None                                                                                     |
@@ -308,7 +308,7 @@ For all categories, `--dry-run` only shows the child commands that would be run,
 
 ### 5.2. build --only dashboard
 
-`build --only dashboard --project <id>` regenerates `execution/generated/dashboard.md` and the catalogs not yet created. The dashboard first shows the items that need human action (review, awaiting decisions, waiting, and human tasks), the recommended register items (the top 10 items whose preceding items are satisfied), and the active epics (start date, end date, and working days, and the progress of each phase and the tasks that can be run next). The table of items that need human action has columns for the kind, item, content, and next action. For a register item, the content is the title of its ticket. For a task of the schedule, it is the name of the target document, chosen in the order of the deliverable name in the task definition, the filename in the deliverable catalog, and `local_id`; if there is none of these, it is the task name, or `-` (the task name is not shown when it would duplicate the next action). After these, it shows, collapsed with `::: details`, the closed epics (a list with start dates, end dates, and working days), the list of routine definitions, the table of all grades, and the overall summary (Schedule progress and register summary). Each item has a relative link that can be opened on the documentation site, and a section without items shows that there are none. When `output_locale` in the settings is `en`, the headings, table columns, and explanatory text are written in English ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]).
+`build --only dashboard --project <id>` regenerates `execution/generated/dashboard.md` and the list of catalogs not yet created. The dashboard first shows the items that need human action (review, awaiting decisions, waiting, and human tasks), the recommended register items (the top 10 items whose preceding items are satisfied), and the active epics (start date, end date, and working days, and the progress of each phase and the tasks that can be run next). The table of items that need human action has columns for the kind, item, content, and next action. For a register item, the content is the title of its ticket. For a task of the schedule, it is the name of the target document, chosen in the order of the deliverable name in the task definition, the filename in the deliverable catalog, and `local_id`; if there is none of these, it is the task name, or `-` (the task name is not shown when it would duplicate the next action). After these, it shows, collapsed with `::: details`, the closed epics (a list with start dates, end dates, and working days), the list of routine definitions, the table of all grades, and the overall summary (Schedule progress and register summary). Each item has a relative link that can be opened on the documentation site, and a section without items shows that there are none. When `output_locale` in the settings is `en`, the headings, table columns, and explanatory text are written in English ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]).
 
 ### 5.3. watch
 
@@ -349,21 +349,21 @@ specs:
   - docs/ja/specs/common/bes-audit-log.md
 out: docs/ja/projects/prj-0001/controls/generated/traceability/trc-requirements-to-specs.md
 # id: prj-0001:trc-requirements-to-specs
-title: "Kinuya Candy Shop: Requirements to Specs (Initial Release)"
+title: "Kinuya Candy Shop: Mapping Between Requirements and Specifications (Initial Release)"
 status: draft
 purpose: |
-  This document shows the relations between the requirements for checkout, inventory, discounts, and auditing handled in the initial release and the specs that satisfy them. Use it to find missing requirements and missing specs in spec reviews, and to check what is affected when a requirement or spec is changed.
+  This document shows the mapping between the checkout, inventory, discount, and audit requirements covered by the initial release and the specifications that satisfy them. Use it to find missed requirements and missed specifications at the specification review, and to check who and what are affected when a requirement or specification is changed.
 
-  If development starts while requirements without a spec remain, discrepancies in the checkout and inventory records go unnoticed when someone minds the shop in the owner's absence, and operations go back to relying on the owner's memory.
+  If development starts while requirements without a specification remain, nobody notices when the records of checkouts and inventory disagree while the shop is minded in the absence of the shop representative, and operation falls back to relying on the memory of the shop representative.
 out_of_scope:
-  - target: Requirements for the next release (purchasing improvement and analysis)
+  - target: Requirements of the next release (purchasing improvement and analysis)
     reason: They are not used to check the scope of the initial release, and the requirements are not settled yet
-  - target: Requirements for the management of sales on credit
-    reason: They are handled in the separate volume `trc-requirements-to-specs-credit`, together with the specs for credit sales and credit settlement
-  - target: Numerical targets of the non-functional requirements (`nfr-*`)
-    reason: The population `req-2026-r1` has only functional requirements, and each `nfr-*` handles the satisfaction of its numerical targets
+  - target: Requirements for managing sales on credit
+    reason: They are covered in the separate volume `trc-requirements-to-specs-credit`, together with the specifications of credit sales and settlement
+  - target: Numeric targets of the non-functional requirements (`nfr-*`)
+    reason: "`req-2026-r1`, the population, has only functional requirements, and whether the numeric targets are satisfied is covered by each `nfr-*`"
 context:
-  Source version: "`7c41e9d` of `main`"
+  Version of the generation source: "`7c41e9d` of `main`"
 ```
 
 | Field                | Content                                                                                                                                                                    |
