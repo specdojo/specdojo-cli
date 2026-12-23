@@ -12,6 +12,7 @@ base_path: /docs/ja/product/050-business-acceptance-criteria
 groups:
   - deliverables:
       - local_id: bac-_TERM_
+        min_size: medium
         name: Business Acceptance Criteria
         kind: work
         depends_on: []

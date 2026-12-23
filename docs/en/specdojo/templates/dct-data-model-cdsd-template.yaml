@@ -21,7 +21,6 @@ groups:
   - name: Business data dictionary
     deliverables:
       - local_id: cdsd-_TERM_
-        min_size: medium
         name: Conceptual Data Store Definition
         kind: work
         depends_on: []

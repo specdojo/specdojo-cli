@@ -187,7 +187,7 @@ flowchart LR
 
 ### 6.9. テンプレート固有項目
 
-- `min_size`（`small` / `medium` / `large`）は規模に応じた取捨選択のための項目で、`type: template` だけに書く。scaffold 時に除去される（`type: project` への記載は schema で検出できないため「編集後の検査」でレビューする）。
+- `min_size`（`small` / `medium` / `large`）は規模に応じた取捨選択のための項目で、`type: template` だけに書く。書かない成果物は `full` だけに入る。規模ごとの型の組は [[specdojo:dct-index-rulebook|成果物カタログ（インデックス）作成ルール]] の「メタ情報と規模の決め方」を正本とする。scaffold 時に除去される（`type: project` への記載は schema で検出できないため「編集後の検査」でレビューする）。
 - テンプレートでは `local_id` や `part_of` にアンダースコアで囲んだプレースホルダ（例: `_PROJECT_ID_:dct-index`）を使用できる。
 
 ### 6.10. 業務領域テンプレートの反復方針（`_TERM_` の使い分け）

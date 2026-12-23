@@ -7,7 +7,14 @@ import { LOCAL_CONFIG_RELATIVE_PATH, readLocalUserNickname } from "../shared/loc
 import { setLocalUserNickname } from "../shared/local-user-config.js";
 import { warnDeprecated } from "../shared/deprecation.js";
 import { dump, load } from "../shared/yaml.js";
-import { catalogTemplateFiles, runScaffold, type ProjectSize } from "../catalog/scaffold.js";
+import {
+  catalogTemplateFiles,
+  isProjectSize,
+  PROJECT_SIZES,
+  runScaffold,
+  type ProjectSize,
+} from "../catalog/scaffold.js";
+import { formatPendingGuidance } from "../catalog/scaffold-guidance.js";
 import {
   specdojoLocalizedDirectoryPaths,
   type SpecdojoResolutionRoots,
@@ -167,10 +174,8 @@ function parseProviders(value: string | undefined): InitProvider[] {
 function parseCatalog(value: string | undefined): ProjectSize | undefined {
   const normalized = value?.trim().toLowerCase();
   if (!normalized || normalized === "none" || normalized === "-") return undefined;
-  if (normalized === "small" || normalized === "medium" || normalized === "large") {
-    return normalized;
-  }
-  throw new Error(`Invalid catalog size: ${value}. Must be small, medium, large, or none`);
+  if (isProjectSize(normalized)) return normalized;
+  throw new Error(`Invalid catalog size: ${value}. Must be ${PROJECT_SIZES.join(", ")}, or none`);
 }
 
 function parseDevcontainerPreset(value: string | undefined): DevcontainerPreset | undefined {
@@ -796,6 +801,7 @@ function scaffoldCatalog(
   config: SpecDojoConfig,
   answers: InitAnswers,
   t: InitTranslator,
+  locale: OutputLocale,
   dryRun: boolean,
 ): void {
   if (!answers.catalog) return;
@@ -809,8 +815,22 @@ function scaffoldCatalog(
     workingKataRepo: null,
     kataLocale: answers.kataLocale,
   };
-  const templates = catalogTemplateEntries(resourceRoots);
-  const domains = [...new Map(templates.map((entry) => [entry.domain, entry])).values()];
+  const scaffoldOptions = {
+    catalogPath,
+    templatesPath: join(packageRoot, CATALOG_TEMPLATE_DIR),
+    size: answers.catalog,
+    projectId: answers.projectId,
+    force: false,
+    resourceRoots,
+  };
+  // 索引に宣言するのは、この規模でカタログのファイルがある領域だけにする。
+  const planned = runScaffold({ ...scaffoldOptions, dryRun: true });
+  if (planned.errors.length > 0) throw new Error(planned.errors.join("\n"));
+  const domains = [
+    ...new Map(
+      catalogTemplateEntries(resourceRoots).map((entry) => [entry.domain, entry]),
+    ).values(),
+  ].filter(({ domain }) => planned.domains.includes(domain));
   writeNewFile(
     repoRoot,
     join(catalogRel, "dct-index.yaml"),
@@ -838,31 +858,22 @@ function scaffoldCatalog(
     ),
     dryRun,
   );
-  if (dryRun) {
-    for (const { file } of templates) {
-      const relPath = join(catalogRel, file.replace("-template", ""));
-      process.stdout.write(
-        existsSync(join(repoRoot, relPath))
-          ? `Skipped (already exists): ${relPath}\n`
-          : `[dry-run] would write: ${relPath}\n`,
-      );
-    }
-    return;
-  }
-  const outcome = runScaffold({
-    catalogPath,
-    templatesPath: join(packageRoot, CATALOG_TEMPLATE_DIR),
-    size: answers.catalog,
-    projectId: answers.projectId,
-    force: false,
-    resourceRoots,
-  });
+  const outcome = dryRun ? planned : runScaffold(scaffoldOptions);
   for (const path of outcome.written)
-    process.stdout.write(`Created: ${relative(repoRoot, path)}\n`);
+    process.stdout.write(
+      `${dryRun ? "[dry-run] would write" : "Created"}: ${relative(repoRoot, path)}\n`,
+    );
   for (const path of outcome.skipped)
     process.stdout.write(`Skipped (already exists): ${relative(repoRoot, path)}\n`);
-  for (const warning of outcome.warnings) process.stdout.write(`WARN: ${warning}\n`);
   if (outcome.errors.length > 0) throw new Error(outcome.errors.join("\n"));
+  process.stdout.write(
+    formatPendingGuidance({
+      pending: outcome.pending,
+      size: answers.catalog,
+      locale,
+      project: answers.projectId,
+    }),
+  );
 }
 
 export async function runInit(
@@ -966,7 +977,9 @@ export async function runInit(
   const execAgents = answers.exec
     ? writeExecConfiguration(repoRoot, packageRoot, answers.providers, dryRun)
     : undefined;
-  if (!answers.orchestratorOnly) scaffoldCatalog(repoRoot, packageRoot, config, answers, t, dryRun);
+  if (!answers.orchestratorOnly) {
+    scaffoldCatalog(repoRoot, packageRoot, config, answers, t, locale, dryRun);
+  }
   if (answers.devcontainer) {
     await runDevcontainerScaffold({
       packageRoot,

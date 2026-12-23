@@ -48,7 +48,6 @@ groups:
             viewpoint: vp-qe-omissions-consistency
 
       - local_id: bes-_TERM_
-        min_size: medium
         name: 業務イベント仕様（個別）
         kind: work
         depends_on:

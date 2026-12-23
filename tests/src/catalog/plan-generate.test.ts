@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { dump } from "js-yaml";
+import { dump, load } from "js-yaml";
 import {
   generateCatalogsFromPlan,
   writeGeneratedCatalogs,
@@ -33,6 +33,7 @@ function template(domain: string, localId: string, part = ""): string {
         deliverables: [
           {
             local_id: localId,
+            min_size: "small",
             name: "テンプレート成果物",
             kind: "work",
             depends_on: [],
@@ -199,6 +200,44 @@ describe("DCT plan generator", () => {
     });
 
     expect(result.errors.join("\n")).toContain("deliverables / exclusions");
+  });
+
+  it("今のカタログにある文書が規模の対象外になっても、判定なしに落とさない", () => {
+    const source = load(template("model", "model-a")) as {
+      groups: { deliverables: Record<string, unknown>[] }[];
+    };
+    const [entry] = source.groups[0].deliverables;
+    source.groups[0].deliverables.push({ ...entry, local_id: "model-b", min_size: undefined });
+    write(join(templatesPath, "dct-model-template.yaml"), dump(JSON.parse(JSON.stringify(source))));
+    write(
+      join(catalogPath, "dct-model.yaml"),
+      dump({ groups: [{ deliverables: [{ local_id: "model-a" }, { local_id: "model-b" }] }] }),
+    );
+    const input = plan("model", [
+      {
+        local_id: "model-a",
+        name: "モデル a",
+        kind: "work",
+        template_local_id: "model-a",
+        evidence: ["model"],
+        rationale: "必要な成果物",
+        confidence: "high",
+      },
+    ]);
+    input.iteration_pattern = "pattern-b";
+    const generate = (): string[] =>
+      generateCatalogsFromPlan({
+        catalogPath,
+        templatesPath,
+        repoRoot: root,
+        projectId: "prj-0001",
+        size: "large",
+        plan: input,
+      }).errors;
+
+    expect(generate().join("\n")).toContain("template entry 'model-b'");
+    input.exclusions = [{ candidate: "model-b", template_local_id: "model-b", reason: "使わない" }];
+    expect(generate()).toEqual([]);
   });
 
   it("物理分割の一方が既存ファイルと競合すると全ファイルを書き込まない", () => {

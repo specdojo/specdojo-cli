@@ -3,6 +3,7 @@
 # Template: project management deliverables catalog
 # min_size on a group excludes the entire group below that size.
 # min_size on a deliverable excludes only that item.
+# Without min_size on either, a deliverable is included only by scaffold --size full.
 # Placeholder _PROJECT_ID_ is replaced with the actual project_id on scaffold.
 id: specdojo:dct-project-management-template
 type: template
@@ -19,7 +20,7 @@ groups:
   - name: Management plan
     base_path: 030-project-management
     deliverables:
-      - local_id: pm-plan # small+
+      - local_id: pm-plan
         name: Project Management Plan
         kind: work
         depends_on:
@@ -48,7 +49,6 @@ groups:
             viewpoint: vp-qe-verifiability
 
       - local_id: pm-communication-plan
-        min_size: medium
         name: Communication Plan
         kind: work
         depends_on:
@@ -74,7 +74,6 @@ groups:
             viewpoint: vp-qe-verifiability
 
       - local_id: pm-quality-management-plan
-        min_size: medium
         name: Quality Management Plan
         kind: work
         depends_on:
@@ -103,7 +102,7 @@ groups:
   - name: Organization structure
     base_path: 030-project-management
     deliverables:
-      - local_id: pm-organization # small+
+      - local_id: pm-organization
         name: Organization Definition
         kind: work
         depends_on:
@@ -125,7 +124,7 @@ groups:
             roles: [QE]
             viewpoint: vp-qe-verifiability
 
-      - local_id: pm-roles # small+
+      - local_id: pm-roles
         name: Role Definition
         kind: work
         depends_on:
@@ -159,7 +158,7 @@ groups:
             roles: [OPS]
             viewpoint: vp-ops-operability
 
-      - local_id: pm-members # small+
+      - local_id: pm-members
         name: Member Definition
         kind: work
         depends_on:
@@ -186,7 +185,6 @@ groups:
             viewpoint: vp-qe-omissions-consistency
 
       - local_id: pm-raci
-        min_size: large
         name: RACI
         kind: work
         depends_on:
@@ -208,10 +206,10 @@ groups:
             roles: [QE]
             viewpoint: vp-qe-omissions-consistency
 
-  # ── Management ledger (medium+) ─────────────────────────────────────────────
+  # ── Management ledger (small+) ──────────────────────────────────────────────
   - name: Management ledger
     base_path: controls/project-register
-    min_size: medium
+    min_size: small
     deliverables:
       - local_id: pjr-index
         name: Project Register
@@ -229,10 +227,9 @@ groups:
         overview: Manages identified matters to consider and the response to them (individual items)
         note: sequence is a 4-digit serial number, and term is the short name of the subject (kebab-case)
         rulebook: specdojo:pjr-rulebook
-  # ── Supplementary views of the management ledger (medium+) ──────────────────
+  # ── Supplementary views of the management ledger ────────────────────────────
   - name: Supplementary views of the management ledger
     base_path: controls/project-register/generated
-    min_size: medium
     deliverables:
       - local_id: pjr-views-by-owner
         name: List by Owner
@@ -261,10 +258,9 @@ groups:
         overview: Lists the items of the project register by status
         path: pjr-views-by-status.md
 
-  # ── Management views (medium+) ──────────────────────────────────────────────
+  # ── Management views ────────────────────────────────────────────────────────
   - name: Management views
     base_path: controls/generated
-    min_size: medium
     deliverables:
       - local_id: pm-risk-register
         name: Risk Register
@@ -298,11 +294,21 @@ groups:
         overview: Records the decisions made in the project and their basis
         path: pm-decision-log.md
 
+      - local_id: trc-requirements-to-specs
+        min_size: large
+        name: Traceability (Requirements to Specifications)
+        kind: generated
+        depends_on:
+          - sf-index
+        overview: Generates the correspondence between requirements and specifications from the requirement item IDs written in the specification documents, and finds missing requirements and specifications
+        path: traceability/trc-requirements-to-specs.md
+        rulebook: specdojo:trc-requirements-to-specs-rulebook
+
   # ── Schedule ────────────────────────────────────────────────────────────────
   - name: Schedule
     base_path: schedule
     deliverables:
-      - local_id: sch-milestones # small+
+      - local_id: sch-milestones
         name: Milestones Definition
         kind: generated
         depends_on:
@@ -312,7 +318,6 @@ groups:
         rulebook: specdojo:sch-rulebook
 
       - local_id: sch-defaults
-        min_size: medium
         name: Schedule Defaults Definition
         kind: work
         depends_on: []
@@ -334,7 +339,6 @@ groups:
             viewpoint: vp-qe-verifiability
 
       - local_id: sch-track-launch
-        min_size: medium
         name: Launch Schedule Definition
         kind: generated
         depends_on:
@@ -344,7 +348,6 @@ groups:
         rulebook: specdojo:sch-rulebook
 
       - local_id: sch-strategy-launch
-        min_size: medium
         name: Launch Schedule Strategy Definition
         kind: work
         depends_on: []
@@ -365,9 +368,8 @@ groups:
             roles: [QE]
             viewpoint: vp-qe-verifiability
 
-  # ── Reports (medium+) ───────────────────────────────────────────────────────
+  # ── Reports ─────────────────────────────────────────────────────────────────
   - name: Reports
-    min_size: medium
     groups:
       - name: Progress reports
         base_path: reporting/progress-reports

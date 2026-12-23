@@ -30,6 +30,20 @@ export const ja = {
   "plan.nextAction": "{command} の指示で agent 判定を行う",
   "plan.existingCatalog": "既存カタログ。既存 local_id を落とす場合は exclusions に理由を残す",
 
+  "scaffold.pendingHeading": "名前を決めると作れる文書（まだカタログに入っていません）:",
+  "scaffold.nameValue": "名前",
+  "scaffold.pendingName":
+    "<名前> は対象を表す短い英小文字・数字・ハイフンの語に置き換えます（例: order）。",
+  "scaffold.pendingForce":
+    "--force の付いたコマンドは今のカタログのファイルを雛形から書き直します。手で直した内容があるときは、先に commit してください。",
+  "scaffold.pendingMore":
+    "同じ種類の 2 件目からは、dct-*.yaml の項目を写し、local_id・name・path を変えて足します。",
+  "scaffold.undeclaredDomains":
+    "カタログのファイルを作った領域は、dct-index.yaml の domains にも宣言してください（未宣言: {domains}）。",
+  "scaffold.nothingInSize": "domain '{domain}' には、size '{size}' で作る文書がありません。",
+  "scaffold.wouldDrop":
+    "{path}: 次の文書がカタログから消えるため、書き直していません: {ids}。規模を上げる（全部入りは --size full）か、このファイルに手で足してください。",
+
   "generate.noDeliverables":
     "{plan}: deliverables が空のため生成できない（agent 判定を先に行う）。",
   "generate.blockingQuestion":
@@ -43,11 +57,9 @@ export const ja = {
   "generate.unknownExclusion":
     "exclusions: template_local_id '{id}' はテンプレートに存在しない（無視する）。",
   "generate.unresolvedPlaceholder": "{file}: {localId}: {field} '{value}' に未解決の placeholder",
-  "generate.sizeBlocked":
-    "{file}: template_local_id '{id}' は min_size により size '{size}' の対象外だが plan がインスタンスを要求している。size を上げるか plan から外す。",
   "generate.nothingToWrite": "{file}: 生成対象の成果物が 0 件のため出力しない。",
   "generate.instanceDropped":
-    "{localId}: テンプレート項目 '{id}' が生成対象に含まれず、インスタンスを出力できなかった（min_size / セクション条件を確認する）。",
+    "{localId}: テンプレート項目 '{id}' が生成対象に含まれず、インスタンスを出力できなかった（kind を確認する）。",
   "generate.duplicateLocalId": "local_id '{id}' が {first} と {second} で重複している。",
   "generate.undecidedEntry":
     "{file}: template entry '{id}' が plan の deliverables / exclusions で明示的に判定されていない。採用する場合は deliverables、除外する場合は exclusions に記録する。",

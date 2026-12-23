@@ -24,7 +24,7 @@ properties:
     type: string
     pattern: "^prj-[0-9]{4,}$"
   size:
-    enum: [small, medium, large]
+    enum: [small, medium, large, full]
   groups:
     type: array
     minItems: 1

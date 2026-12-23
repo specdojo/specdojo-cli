@@ -21,7 +21,6 @@ groups:
   - name: Business data dictionary
     deliverables:
       - local_id: sld-_TERM_
-        min_size: medium
         name: Storage Location Definition
         kind: work
         depends_on: []

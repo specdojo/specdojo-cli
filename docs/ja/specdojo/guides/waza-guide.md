@@ -216,7 +216,7 @@ register から成果物カタログへ移す手順は [[specdojo:quick-start-gu
 
 ### 6.1. deliverable scaffold の生成方針
 
-`catalog scaffold` は `--size` で選んだ成果物セットで `dct-*.yaml` を生成し、`deliverable scaffold` はその `dct-*.yaml` を辿って成果物ファイル本体（`prj-charter.md` など）を一括生成します。対象は `kind: work` で `path` を持つ項目だけで、`control` と `generated` の項目は生成しません。カタログ自体がサイズ別に生成済みのため、`deliverable scaffold` はプロジェクトのサイズ相当の成果物集合をまとめて材料化します。
+`catalog scaffold` は `--size` で選んだ成果物セットで `dct-*.yaml` を生成し、`deliverable scaffold` はその `dct-*.yaml` を辿って成果物ファイル本体（`prj-charter.md` など）を一括生成します。対象は `kind: work` で `path` を持つ項目だけで、`control` と `generated` の項目は生成しません。カタログ自体がサイズ別に生成済みのため、`deliverable scaffold` はプロジェクトのサイズ相当の成果物集合をまとめて材料化します。サイズ（`small` / `medium` / `large` / `full`）の選び方は [[specdojo:dct-index-rulebook|成果物カタログ（インデックス）作成ルール]] の「メタ情報と規模の決め方」を参照してください。`br` のように名前が要る成果物は、`catalog scaffold` が示すコマンドでカタログへ足してから生成します。
 
 成果物ごとの生成方針は次のとおりです。
 

@@ -29,7 +29,7 @@ CLI Command Reference: Deliverables and Planning
 
 | オプション                     | 用途                                                                               |
 | ------------------------------ | ---------------------------------------------------------------------------------- |
-| `--size <size>`                | `small` / `medium` / `large` の成果物セットを選ぶ                                  |
+| `--size <size>`                | `small` / `medium` / `large` / `full` の成果物セットを選ぶ（後述）                 |
 | `--project-id <id>`            | 生成ファイルに埋め込む project ID を上書きする                                     |
 | `--domain <domain>`            | `catalog scaffold` の対象をtemplateの`domain`で絞る（反復・カンマ区切り）          |
 | `--var <NAME=value>`           | `catalog scaffold` で`_NAME_` placeholderを置換する（反復可能）                    |
@@ -47,12 +47,16 @@ CLI Command Reference: Deliverables and Planning
 
 `catalog scaffold`は、`--domain`を省略すると従来どおりすべてのDCT templateを対象にします。指定した場合は、ファイル名ではなくtemplate内の`domain`が一致するものだけを生成します。存在しないdomainを指定した場合は、部分的な生成を行わずエラーで終了します。
 
-`--var`はtemplate内の文字列に含まれる`_NAME_`を置換します。`local_id`、`path`、`depends_on`、名称、概要、注記も同じ値で展開されます。`PROJECT_ID`は予約済みであり、project IDの上書きには`--project-id`を使用します。変数指定後もplaceholderが残る成果物は従来どおり生成対象から除外し、除外した`local_id`を警告します。
+`--var`はtemplate内の文字列に含まれる`_NAME_`を置換します。`local_id`、`path`、`depends_on`、名称、概要、注記も同じ値で展開されます。`PROJECT_ID`は予約済みであり、project IDの上書きには`--project-id`を使用します。変数指定後もplaceholderが残る成果物はカタログに入れず、残っている成果物と、名前を決めて足すコマンドの例を画面に示します。
+
+`--size` を省略すると `dct-index.yaml` の `size` を使います。規模ごとの型の組と選ぶ目安は [[specdojo:dct-index-rulebook|成果物カタログ（インデックス）作成ルール]] の「メタ情報と規模の決め方」を参照してください。規模に入らない成果物への `depends_on` は、その成果物の依存先へつなぎ替えます。作る成果物が無い領域のファイルは作りません。
+
+既存の `dct-*.yaml` は変えず、足りないファイルだけを作ります。`--force` を付けると雛形から書き直しますが、今のカタログにある成果物が消えるファイルは書き直さず、消える `local_id` を示して終了コード 1 にします。作ったファイルの領域が `dct-index.yaml` に無い場合は、宣言するよう案内します。
 
 ```bash
 specdojo catalog scaffold \
   --project prj-0001 \
-  --size large \
+  --size full \
   --domain data-flow,data-model \
   --domain business-model \
   --var TERM=specdojo \

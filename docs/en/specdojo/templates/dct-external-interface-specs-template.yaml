@@ -12,6 +12,7 @@ base_path: /docs/ja/product/020-external-interface-specs
 groups:
   - deliverables:
       - local_id: ifx-index
+        min_size: large
         name: External System Interface List
         kind: work
         depends_on: []
@@ -36,7 +37,6 @@ groups:
             viewpoint: vp-dev-implementation-readiness
 
       - local_id: ifx-api-_TERM_
-        min_size: medium
         name: External API Specification
         kind: work
         depends_on:
@@ -63,7 +63,6 @@ groups:
             viewpoint: vp-dev-implementation-readiness
 
       - local_id: ifx-file-_TERM_
-        min_size: medium
         name: External File Exchange Specification
         kind: work
         depends_on:
@@ -90,7 +89,6 @@ groups:
             viewpoint: vp-dev-implementation-readiness
 
       - local_id: ifx-msg-_TERM_
-        min_size: medium
         name: External Message Specification
         kind: work
         depends_on:

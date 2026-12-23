@@ -1,7 +1,8 @@
 # yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
 # specdojo-schema: validate=false reason=template
 # Template: project definition deliverables catalog
-# min_size: deliverable is included only when scaffold --size >= this value
+# min_size: deliverable is included only when scaffold --size >= this value.
+# Without min_size, a deliverable is included only by scaffold --size full.
 # Placeholder _PROJECT_ID_ is replaced with the actual project_id on scaffold.
 id: specdojo:dct-project-definition-template
 type: template
@@ -15,8 +16,8 @@ base_path: /docs/ja/projects/_PROJECT_ID_/020-project-definition
 
 groups:
   - deliverables:
-      # ── small ────────────────────────────────────────────────────────────
       - local_id: prj-overview
+        min_size: small
         name: プロジェクト概要
         kind: work
         depends_on: []
@@ -41,6 +42,7 @@ groups:
             viewpoint: vp-pm-plan-feasibility
 
       - local_id: prj-scope
+        min_size: medium
         name: プロジェクトスコープ
         kind: work
         depends_on:
@@ -87,9 +89,7 @@ groups:
             roles: [QE]
             viewpoint: vp-qe-verifiability
 
-      # ── medium ───────────────────────────────────────────────────────────
       - local_id: prj-stakeholder-register
-        min_size: medium
         name: ステークホルダー登録簿
         kind: work
         depends_on:
@@ -112,7 +112,6 @@ groups:
             viewpoint: vp-qe-verifiability
 
       - local_id: prj-charter
-        min_size: medium
         name: プロジェクト憲章
         kind: work
         depends_on:
@@ -136,7 +135,6 @@ groups:
             viewpoint: vp-qe-verifiability
 
       - local_id: prj-assumptions-constraints-dependencies
-        min_size: medium
         name: 前提・制約・依存関係
         kind: work
         depends_on:
@@ -162,7 +160,7 @@ groups:
             viewpoint: vp-dev-implementation-readiness
 
       - local_id: prj-issues-and-approach
-        min_size: medium
+        min_size: small
         name: プロジェクト課題と解決アプローチ
         kind: work
         depends_on:
@@ -186,7 +184,6 @@ groups:
             viewpoint: vp-qe-verifiability
 
       - local_id: prj-comparison-of-alternatives
-        min_size: medium
         name: 代替案比較
         kind: work
         depends_on:

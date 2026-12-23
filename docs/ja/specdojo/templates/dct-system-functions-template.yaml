@@ -13,6 +13,7 @@ groups:
   - name: システム化機能
     deliverables:
       - local_id: sf-index
+        min_size: small
         name: システム化機能一覧（全体構成）
         kind: work
         depends_on: []

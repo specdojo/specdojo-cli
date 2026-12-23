@@ -13,6 +13,7 @@ groups:
   - name: System functions
     deliverables:
       - local_id: sf-index
+        min_size: small
         name: System Functions Index (Overall Structure)
         kind: work
         depends_on: []

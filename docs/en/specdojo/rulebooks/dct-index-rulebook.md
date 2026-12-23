@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 58b028af841ad6311dbe2f2a5aa57567df61fa6e99000cc25ef8bd2ed9952ea1
-    date: "2026-12-23"
+    source_hash: 85de5154dcd4861cc46eb76f47e6c4d5614dd831b44550a962bfe0b6e0a15997
+    date: "2026-12-24"
 ---
 
 # Deliverables Catalog Index Rulebook
@@ -42,13 +42,13 @@ This document defines the grouping, display order, names, and overviews of the d
 
 Because the file is standalone YAML, put the metadata at the root without the `specdojo:` namespace. The [[specdojo:document-metadata-standard|Document Metadata Standard]] is the authoritative source for the meaning of the common fields (such as `id`, `type`, and `status`), and the schema shown in “Content requirements” is the authoritative source for the types, the allowed values, and which fields are required.
 
-| Field        | Value                         | Required | Description                                                                                            |
-| ------------ | ----------------------------- | -------- | ------------------------------------------------------------------------------------------------------ |
-| `type`       | `project`                     | Yes      | Shows the document type                                                                                |
-| `rulebook`   | `specdojo:dct-index-rulebook` | Yes      | Shows the rules that apply                                                                             |
-| `title`      | Document name                 | Yes      | The name of the generated view, which readers can recognize as the starting point for references       |
-| `project_id` | Project ID (e.g. `prj-0001`)  | Yes      | Identifies the target project and prevents confusion with the index of another project                 |
-| `size`       | `small` / `medium` / `large`  | Yes      | The size of the deliverable set to choose in future scaffolds. It is not the current number of domains |
+| Field        | Value                                 | Required | Description                                                                                            |
+| ------------ | ------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------ |
+| `type`       | `project`                             | Yes      | Shows the document type                                                                                |
+| `rulebook`   | `specdojo:dct-index-rulebook`         | Yes      | Shows the rules that apply                                                                             |
+| `title`      | Document name                         | Yes      | The name of the generated view, which readers can recognize as the starting point for references       |
+| `project_id` | Project ID (e.g. `prj-0001`)          | Yes      | Identifies the target project and prevents confusion with the index of another project                 |
+| `size`       | `small` / `medium` / `large` / `full` | Yes      | The size of the deliverable set to choose in future scaffolds. It is not the current number of domains |
 
 ## 5. Content requirements
 
@@ -87,7 +87,19 @@ The root consists of the keys in “Recommended frontmatter” and the following
 
 ### 6.1. How to decide the metadata and the size
 
-The deliverable set for each `size` is determined by `min_size` of the sections and deliverables in the catalog templates (`docs/ja/specdojo/templates/dct-*-template.yaml`). scaffold takes in those whose `min_size` is no greater than `size` (`small` < `medium` < `large`) or is not specified. Decide the size by comparing whether the deliverables that `min_size` adds are needed.
+The deliverable set for each `size` is determined by `min_size` of the sections and deliverables in the catalog templates (`docs/ja/specdojo/templates/dct-*-template.yaml`). scaffold takes in those whose `min_size` is no greater than `size` (`small` < `medium` < `large` < `full`), and puts those without `min_size` only in `full`. A larger size contains all the kata of the smaller sizes. When in doubt, start from a small size, and raise it only after a problem described in “When to move to the next size” occurs.
+
+| Size     | Target                                                                                             | Kata added                                                                                                                                                                     | When to choose it                                                                                                                                                     | When to move to the next size                                                                                                                  |
+| -------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `small`  | 2 to 5 people, including people who do not write programs. Both new development and reconstruction | `prj-overview`, `prj-issues-and-approach`, `br`, `sf-index`, and the register (`pjr-index` and `pjr-entry`)                                                                    | The first 1 to 2 months. The purpose is not to lose the reasons and rules, and screens and design are not decided yet                                                 | One row of the functions index leaves people unsure about input, output, and exceptions, or understanding of the screens has started to differ |
+| `medium` | 3 to 8 people, with 1 to 3 developers. Mainly new development                                      | `prj-scope`, `sf`, `uis`, `nfr-index`, and `bac`                                                                                                                               | The functions to build are decided and developers start the implementation. Personal information is handled, or some people would be in trouble if the system stopped | There are now several teams or systems, the system connects to external systems, or how data is held has to be shared                          |
+| `large`  | 8 or more people, or several teams                                                                 | `sysd-index`, `ifx-index`, `dmd-index`, `atc-index`, and `trc-requirements-to-specs`, and their prerequisites `mip-index` (for `dmd-index`) and `cbt-policy` (for `atc-index`) | Several people design, implement, and verify in parallel, and a change affects other parts                                                                            | Do not raise the size; add kata to `dct-*.yaml` one at a time for each specific problem, such as testing, migration, or operations             |
+| `full`   | Projects that manage everything in the catalog templates                                           | All the rest                                                                                                                                                                   | It is decided that planning, impact analysis, and operations are also managed in documents, and the effort of removing unneeded documents later is acceptable         | -                                                                                                                                              |
+
+- `small` has the same five kata as “The starter kata set” in the [[specdojo:civic-tech-starter-guide|Civic Tech Starter Guide]].
+- Kata that need the name of a subject, such as `br`, `sf`, `uis`, and `bac`, are not in the catalog until the name is decided. scaffold shows on the screen which kata remain and the commands to add them.
+- To raise the size, rewrite `size` in `dct-index.yaml`, and rewrite the existing files from the templates with `catalog scaffold --force`. Content edited by hand is reverted, so commit first and check the differences. If a document in the current catalog would disappear, that file is not rewritten and an error is reported.
+- Lowering the size does not remove documents from a catalog that has already been created.
 
 | Decision               | Good example                                                                                        | Bad example                                             |
 | ---------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |

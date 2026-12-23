@@ -14,7 +14,6 @@ groups:
   - name: Business data dictionary
     deliverables:
       - local_id: cld-_TERM_
-        min_size: medium
         name: Classification Definition (Deprecated)
         kind: work
         depends_on: []

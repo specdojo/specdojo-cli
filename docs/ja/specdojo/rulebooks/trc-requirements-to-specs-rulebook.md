@@ -29,7 +29,7 @@ Requirements Traceability (Requirements to Specs) Rulebook
 ## 3. ファイル命名・ID規則
 
 - **ファイル名**: `trc-requirements-to-specs.md` とします。分割する場合は `trc-requirements-to-specs-<term>.md` とし、分冊ごとに生成の設定を置きます。
-- **置き場**: プロジェクト直下の `controls/generated/traceability/` を推奨します。成果物カタログの管理対象外です。出力先は生成の設定の `out` で変えられます。
+- **置き場**: プロジェクト直下の `controls/generated/traceability/` を推奨します。成果物カタログに載せる場合は `kind: generated` とします（規模が `large` 以上の雛形では、プロジェクト管理の管理ビューに載ります）。出力先は生成の設定の `out` で変えられます。
 - **文書 ID**: 推奨の置き場の対応表はプロジェクト固有のため、`<project-id>:trc-requirements-to-specs` とします。`out` をプロダクト仕様の置き場に変える場合は `trc-requirements-to-specs` とし、成果物カタログに宣言するときは宣言と一致させます（いずれも分割時は末尾に `-<term>`）。生成の設定の `id` に同じ値を書きます（書かなければ `<project-id>:` の付かない `trc-requirements-to-specs` になります）。
 - **要求項目の表記**: マトリクスの `要求ID` 列では、要求文書 ID と文書内の項目 ID の組を `<要求文書ID> <項目ID>`（例: `bac-checkout BAC-01`）と表示します。項目 ID は要求文書が定めたものをそのまま使い、本ビューで採番しません。
 

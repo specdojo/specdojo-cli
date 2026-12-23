@@ -40,28 +40,30 @@ Antigravity（`agy`）provider を復元しました。`init`・`config scaffold
 
 非対話環境では質問せず、次の主要オプションと既定値を使います。
 
-| オプション                     | 用途                                                                       | 既定値                                            |
-| ------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------- |
-| `--yes`                        | 質問せず既定値と指定済みオプションで実行する                               | -                                                 |
-| `--project <id>`               | project ID                                                                 | `prj-0001`                                        |
-| `--name <name>`                | project の表示名                                                           | `My Project`                                      |
-| `--kata-locale <ja\|en>`       | 設定の `kata_locale` に書く kata の言語                                    | `ja`                                              |
-| `--no-register`                | register を作らない                                                        | register を作る                                   |
-| `--nickname <nickname>`        | 人の名簿に書く nickname                                                    | `owner`                                           |
-| `--display-name <name>`        | 人の名簿に書く表示名                                                       | `Project Owner`                                   |
-| `--provider <names>`           | provider をカンマ区切りで指定する                                          | `codex`                                           |
-| `--exec`                       | executor / reporter の名簿と起動設定を作る                                 | 作らない                                          |
-| `--catalog <size>`             | `small` / `medium` / `large` の成果物カタログを作る（対話では質問しない）  | 作らない                                          |
-| `--devcontainer`               | 選んだ provider の Dev Container を作る                                    | 作らない                                          |
-| `--lefthook`                   | commit 前と push 前の文書・SpecDojo 検査を行う Git hook を作る             | 作らない                                          |
-| `--protect-main`               | Git hook の pre-push に main への push を拒む検査を足す（Git hook が要る） | 足さない                                          |
-| `--github-actions`             | GitHub Actions の workflow を作る（対話では質問しない）                    | 作らない                                          |
-| `--slidev`                     | Slidev 本体と kata 用の整形・検査設定を追加する                            | `full` の場合だけ追加                             |
-| `--no-slidev`                  | `full` を選んだ場合も Slidev の追加を解除する                              | -                                                 |
-| `--devcontainer-preset <name>` | Dev Container の preset（`minimal` / `recommended` / `full`）を選ぶ        | `recommended`                                     |
-| `--tmux` / `--no-tmux`         | tmux でセッションを保つ（Dev Container ならホストの本体スクリプトも作る）  | `recommended` と `full` の Dev Container だけ使う |
-| `--workspace-name <name>`      | Dev Container 内で使う親ディレクトリ名                                     | ホスト側の親名                                    |
-| `--dry-run`                    | 作成・変更予定だけを表示する                                               | 書き込む                                          |
+| オプション                     | 用途                                                                                             | 既定値                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
+| `--yes`                        | 質問せず既定値と指定済みオプションで実行する                                                     | -                                                 |
+| `--project <id>`               | project ID                                                                                       | `prj-0001`                                        |
+| `--name <name>`                | project の表示名                                                                                 | `My Project`                                      |
+| `--kata-locale <ja\|en>`       | 設定の `kata_locale` に書く kata の言語                                                          | `ja`                                              |
+| `--no-register`                | register を作らない                                                                              | register を作る                                   |
+| `--nickname <nickname>`        | 人の名簿に書く nickname                                                                          | `owner`                                           |
+| `--display-name <name>`        | 人の名簿に書く表示名                                                                             | `Project Owner`                                   |
+| `--provider <names>`           | provider をカンマ区切りで指定する                                                                | `codex`                                           |
+| `--exec`                       | executor / reporter の名簿と起動設定を作る                                                       | 作らない                                          |
+| `--catalog <size>`             | `small` / `medium` / `large` / `full` の成果物カタログを作る（対話では質問しない。選び方は後述） | 作らない                                          |
+| `--devcontainer`               | 選んだ provider の Dev Container を作る                                                          | 作らない                                          |
+| `--lefthook`                   | commit 前と push 前の文書・SpecDojo 検査を行う Git hook を作る                                   | 作らない                                          |
+| `--protect-main`               | Git hook の pre-push に main への push を拒む検査を足す（Git hook が要る）                       | 足さない                                          |
+| `--github-actions`             | GitHub Actions の workflow を作る（対話では質問しない）                                          | 作らない                                          |
+| `--slidev`                     | Slidev 本体と kata 用の整形・検査設定を追加する                                                  | `full` の場合だけ追加                             |
+| `--no-slidev`                  | `full` を選んだ場合も Slidev の追加を解除する                                                    | -                                                 |
+| `--devcontainer-preset <name>` | Dev Container の preset（`minimal` / `recommended` / `full`）を選ぶ                              | `recommended`                                     |
+| `--tmux` / `--no-tmux`         | tmux でセッションを保つ（Dev Container ならホストの本体スクリプトも作る）                        | `recommended` と `full` の Dev Container だけ使う |
+| `--workspace-name <name>`      | Dev Container 内で使う親ディレクトリ名                                                           | ホスト側の親名                                    |
+| `--dry-run`                    | 作成・変更予定だけを表示する                                                                     | 書き込む                                          |
+
+`--catalog` の規模の選び方は [[specdojo:dct-index-rulebook|成果物カタログ（インデックス）作成ルール]] の「メタ情報と規模の決め方」を参照してください。名前を決めないと作れない成果物は、足すコマンドの例を画面に示します。
 
 `--devcontainer-preset none` と `-` は非推奨です。この版では `minimal` と同じ構成として受け付け、標準エラーに `--devcontainer-preset minimal` への置き換え例を出します。`minimal` を指定してください。
 `init --yes --devcontainer --devcontainer-preset full` は Slidev も追加します。Dev Container の

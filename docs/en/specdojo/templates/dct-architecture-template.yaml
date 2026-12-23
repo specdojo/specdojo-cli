@@ -62,7 +62,6 @@ groups:
             viewpoint: vp-dev-implementation-readiness
 
       - local_id: cpd-_COMPONENT_
-        min_size: medium
         name: C4 Component Diagram
         kind: work
         depends_on: []

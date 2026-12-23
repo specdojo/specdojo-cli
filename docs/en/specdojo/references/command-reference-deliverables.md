@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 576bd439624483b7c2d88383a78cb484f7436583e2a934f39a4c43a41f9d563f
-    date: "2026-12-23"
+    source_hash: a6fae482bb3661bfb266a75835abebb8d690964899aa99d18b2c565ec2048c58
+    date: "2026-12-24"
 ---
 
 # CLI Command Reference (Deliverables and Planning)
@@ -31,7 +31,7 @@ Main options:
 
 | Option                         | Use                                                                                                           |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `--size <size>`                | Selects the `small` / `medium` / `large` set of deliverables                                                  |
+| `--size <size>`                | Selects the `small` / `medium` / `large` / `full` set of deliverables (described later)                       |
 | `--project-id <id>`            | Overrides the project ID embedded in the generated files                                                      |
 | `--domain <domain>`            | Narrows the targets of `catalog scaffold` by the `domain` of the template (repeatable, or comma-separated)    |
 | `--var <NAME=value>`           | Replaces the `_NAME_` placeholder in `catalog scaffold` (repeatable)                                          |
@@ -49,12 +49,16 @@ When `output_locale` in the settings is `en`, the headings, table columns, and e
 
 When `--domain` is omitted, `catalog scaffold` targets all DCT templates, as before. When it is specified, only the templates whose internal `domain` matches are generated; the filename is not used for the match. When a domain that does not exist is specified, the command ends with an error without generating anything partially.
 
-`--var` replaces `_NAME_` in the strings of the template. `local_id`, `path`, `depends_on`, names, summaries, and notes are also expanded with the same value. `PROJECT_ID` is reserved; use `--project-id` to override the project ID. Deliverables in which a placeholder remains after the variables are specified are excluded from generation, as before, and a warning shows the excluded `local_id` values.
+`--var` replaces `_NAME_` in the strings of the template. `local_id`, `path`, `depends_on`, names, summaries, and notes are also expanded with the same value. `PROJECT_ID` is reserved; use `--project-id` to override the project ID. Deliverables in which a placeholder remains after the variables are specified are not put in the catalog; the screen shows which deliverables remain and examples of the commands that add them once their names are decided.
+
+When `--size` is omitted, `size` in `dct-index.yaml` is used. See “How to decide the metadata and the size” in the [[specdojo:dct-index-rulebook|Deliverables Catalog Index Rulebook]] for the kata set of each size and when to choose it. A `depends_on` that points to a deliverable outside the size is reconnected to what that deliverable depends on. No file is created for a domain that has no deliverables to create.
+
+Existing `dct-*.yaml` files are not changed, and only missing files are created. With `--force`, they are rewritten from the templates, but a file from which a deliverable in the current catalog would disappear is not rewritten; the `local_id` values that would disappear are shown, and the exit code is 1. If the domain of a created file is not in `dct-index.yaml`, guidance to declare it is shown.
 
 ```bash
 specdojo catalog scaffold \
   --project prj-0001 \
-  --size large \
+  --size full \
   --domain data-flow,data-model \
   --domain business-model \
   --var TERM=specdojo \

@@ -16,6 +16,7 @@ import {
 import {
   buildCatalog,
   collectCatalogLocalIds,
+  flattenDctIndexDomains,
   loadDctIndex,
   validateBasedOn,
   validateCatalogDomains,
@@ -31,7 +32,14 @@ import {
   parseRepoPathMapping,
   planRepoPathRewrite,
 } from "./rewrite-repo-paths.js";
-import { deriveProjectId, runScaffold, type ProjectSize } from "./scaffold.js";
+import {
+  deriveProjectId,
+  isProjectSize,
+  PROJECT_SIZES,
+  runScaffold,
+  type ProjectSize,
+} from "./scaffold.js";
+import { formatPendingGuidance, formatUndeclaredDomains } from "./scaffold-guidance.js";
 import { isDctCatalogFileName, type DctDoc } from "./types.js";
 import { loadCatalogViewpoints } from "./viewpoints-check.js";
 import {
@@ -61,7 +69,7 @@ import {
 
 function readSizeFromDeclaration(catalogPath: string): ProjectSize | null {
   const size = loadDctIndex(catalogPath)?.size;
-  return size === "small" || size === "medium" || size === "large" ? size : null;
+  return isProjectSize(size) ? size : null;
 }
 
 function resolveCatalogProject(opts: {
@@ -562,11 +570,11 @@ export function registerCatalogCommands(program: Command): void {
 
   const scCmd = cat
     .command("scaffold")
-    .description("Create dct-*.yaml from templates (small|medium|large)");
+    .description(`Create dct-*.yaml from templates (${PROJECT_SIZES.join("|")})`);
   addProjectOption(scCmd);
   scCmd.option(
     "--size <size>",
-    "Project size: small|medium|large (default: read from dct-index.yaml)",
+    `Project size: ${PROJECT_SIZES.join("|")} (default: read from dct-index.yaml)`,
   );
   scCmd.option(
     "--project-id <projectId>",
@@ -596,8 +604,10 @@ export function registerCatalogCommands(program: Command): void {
       const catalogPath = resolveCatalogPath(opts);
 
       const explicitSize = opts.size as string | undefined;
-      if (explicitSize && !["small", "medium", "large"].includes(explicitSize)) {
-        throw new Error(`Invalid --size: "${explicitSize}". Must be one of: small|medium|large`);
+      if (explicitSize && !isProjectSize(explicitSize)) {
+        throw new Error(
+          `Invalid --size: "${explicitSize}". Must be one of: ${PROJECT_SIZES.join("|")}`,
+        );
       }
       const size: ProjectSize =
         (explicitSize as ProjectSize | undefined) ??
@@ -605,14 +615,14 @@ export function registerCatalogCommands(program: Command): void {
         (() => {
           throw new Error(
             `--size not specified and dct-index.yaml has no valid "size" field.\n` +
-              `Use --size <small|medium|large> or add size: to dct-index.yaml.`,
+              `Use --size <${PROJECT_SIZES.join("|")}> or add size: to dct-index.yaml.`,
           );
         })();
 
       const templatesPath = resolveTemplatesPath();
+      const locale = getOutputLocale(loadConfig().config);
 
       if (opts.plan) {
-        const locale = getOutputLocale(loadConfig().config);
         if ((opts.var as string[]).length > 0) {
           throw new Error(catalogTranslator(locale)("generate.varWithPlan"));
         }
@@ -629,7 +639,7 @@ export function registerCatalogCommands(program: Command): void {
         return;
       }
 
-      const { written, skipped, warnings, errors } = runScaffold({
+      const { written, skipped, errors, wouldDrop, pending, domains, emptyDomains } = runScaffold({
         catalogPath,
         templatesPath,
         size,
@@ -649,11 +659,32 @@ export function registerCatalogCommands(program: Command): void {
       for (const p of skipped) {
         process.stdout.write(`Skipped (already exists; use --force to overwrite): ${p}\n`);
       }
-      for (const warning of warnings) {
-        process.stdout.write(`WARN: ${warning}\n`);
+      const t = catalogTranslator(locale);
+      for (const { path, localIds } of wouldDrop) {
+        process.stdout.write(
+          `ERROR: ${t("scaffold.wouldDrop", { path, ids: localIds.join(", ") })}\n`,
+        );
       }
+      for (const domain of emptyDomains) {
+        process.stdout.write(`WARN: ${t("scaffold.nothingInSize", { domain, size })}\n`);
+      }
+      process.stdout.write(
+        formatPendingGuidance({
+          pending,
+          size,
+          locale,
+          project: opts.project as string | undefined,
+        }) +
+          formatUndeclaredDomains({
+            domains,
+            declared: flattenDctIndexDomains(loadDctIndex(catalogPath)?.groups ?? []).map(
+              ({ domain }) => domain,
+            ),
+            locale,
+          }),
+      );
 
-      if (errors.length > 0) process.exitCode = 1;
+      if (errors.length > 0 || wouldDrop.length > 0) process.exitCode = 1;
     } catch (error) {
       printCommandError(error);
     }

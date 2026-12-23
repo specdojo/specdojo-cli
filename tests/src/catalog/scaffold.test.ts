@@ -30,6 +30,7 @@ const MINIMAL_TEMPLATE: DctTemplateDoc = {
           name: "ドキュメントA",
           kind: "work",
           overview: "概要",
+          min_size: "small",
           path: "doc-a.md",
         },
         {
@@ -101,7 +102,7 @@ describe("scaffoldDoc — プレースホルダ置換", () => {
       ],
     };
 
-    const doc = scaffoldDoc(template, "prj-0001", "large", {
+    const doc = scaffoldDoc(template, "prj-0001", "full", {
       TERM: "specdojo",
       DOMAIN: "documentation",
     });
@@ -133,7 +134,7 @@ describe("scaffoldDoc — プレースホルダ置換", () => {
         },
       ],
     };
-    const doc = scaffoldDoc(template, "prj-0001", "large");
+    const doc = scaffoldDoc(template, "prj-0001", "full");
     expect(doc.groups[0]?.deliverables?.[0]?.instance_id_pattern).toBe("doc-{sequence}-{term}");
   });
 });
@@ -169,6 +170,7 @@ describe("runScaffold — domain選択と変数展開", () => {
         "groups:",
         "  - deliverables:",
         "      - local_id: doc-_TERM_",
+        "        min_size: large",
         "        name: Document",
         "        kind: work",
         "        overview: Overview",
@@ -194,7 +196,7 @@ describe("runScaffold — domain選択と変数展開", () => {
     });
 
     expect(result.errors).toEqual([]);
-    expect(result.warnings).toEqual([]);
+    expect(result.pending).toEqual([]);
     expect(readdirSync(catalogPath).sort()).toEqual(["dct-alpha.yaml", "dct-gamma.yaml"]);
     expect(readFileSync(join(catalogPath, "dct-alpha.yaml"), "utf8")).toContain(
       "local_id: doc-specdojo",
@@ -218,7 +220,7 @@ describe("runScaffold — domain選択と変数展開", () => {
     expect(readdirSync(catalogPath)).toEqual([]);
   });
 
-  it("未解決placeholderの成果物を除外し、IDを警告する", () => {
+  it("未解決placeholderの成果物は名前待ちとして返し、中身の無いファイルを作らない", () => {
     const { catalogPath, templatesPath } = fixture();
     writeTemplate(templatesPath, "alpha");
 
@@ -232,12 +234,16 @@ describe("runScaffold — domain選択と変数展開", () => {
     });
 
     expect(result.errors).toEqual([]);
-    expect(result.warnings[0]).toContain("excluded unresolved deliverables: doc-_TERM_");
-    expect(existsSync(join(catalogPath, "dct-alpha.yaml"))).toBe(true);
-    const output = load(
-      readFileSync(join(catalogPath, "dct-alpha.yaml"), "utf8"),
-    ) as DctTemplateDoc;
-    expect(output.groups).toEqual([]);
+    expect(result.pending).toEqual([
+      {
+        localId: "doc-_TERM_",
+        name: "Document",
+        domain: "alpha",
+        placeholders: ["TERM"],
+        hasCatalogFile: false,
+      },
+    ]);
+    expect(existsSync(join(catalogPath, "dct-alpha.yaml"))).toBe(false);
   });
 });
 
@@ -304,7 +310,7 @@ describe("catalog scaffold — dct テンプレートスキーマ適合検証", 
   it.each(files)("%s を scaffold した出力が dct スキーマに適合する", (filePath) => {
     const validator = buildValidator("docs/specdojo/schemas/v1/dct.schema.yaml");
     const template = load(readFileSync(resolve(filePath), "utf8")) as DctTemplateDoc;
-    const data = scaffoldDoc(template, "prj-0001", "large") as unknown as Record<string, unknown>;
+    const data = scaffoldDoc(template, "prj-0001", "full") as unknown as Record<string, unknown>;
     expect(validator(data), formatErrors(validator.errors)).toBe(true);
   });
 });

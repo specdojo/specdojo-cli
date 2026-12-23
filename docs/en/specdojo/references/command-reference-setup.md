@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: d249661233c49ae193e5f4ff1a871be25c2aa3ff12b3c353da9f5200943ed427
-    date: "2026-12-23"
+    source_hash: 13a2e7f54a03367d29958105f54b8602af2b93135f588ccaff72cc5c09bd0b3d
+    date: "2026-12-24"
 ---
 
 # CLI Command Reference (Setup and Settings)
@@ -42,28 +42,30 @@ The Antigravity (`agy`) provider has been restored. You can specify `antigravity
 
 In a non-interactive environment, no questions are asked, and the following main options and default values are used.
 
-| Option                         | Use                                                                                         | Default                                                    |
-| ------------------------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `--yes`                        | Runs with the default values and the specified options without asking questions             | -                                                          |
-| `--project <id>`               | The project ID                                                                              | `prj-0001`                                                 |
-| `--name <name>`                | The display name of the project                                                             | `My Project`                                               |
-| `--kata-locale <ja\|en>`       | The language of kata written in `kata_locale` of the settings                               | `ja`                                                       |
-| `--no-register`                | Does not create a register                                                                  | Creates a register                                         |
-| `--nickname <nickname>`        | The nickname written in the human member roster                                             | `owner`                                                    |
-| `--display-name <name>`        | The display name written in the human member roster                                         | `Project Owner`                                            |
-| `--provider <names>`           | Specifies the providers, separated by commas                                                | `codex`                                                    |
-| `--exec`                       | Creates the roster and launch settings of the executor / reporter                           | Not created                                                |
-| `--catalog <size>`             | Creates a `small` / `medium` / `large` deliverable catalog (not asked in the dialogue)      | Not created                                                |
-| `--devcontainer`               | Creates a Dev Container for the selected providers                                          | Not created                                                |
-| `--lefthook`                   | Creates Git hooks that check documents and SpecDojo before a commit and before a push       | Not created                                                |
-| `--protect-main`               | Adds to the pre-push Git hook a check that refuses a push to main (Git hooks are needed)    | Not added                                                  |
-| `--github-actions`             | Creates a GitHub Actions workflow (not asked in the dialogue)                               | Not created                                                |
-| `--slidev`                     | Adds Slidev itself and the formatting and check settings for kata                           | Added only for `full`                                      |
-| `--no-slidev`                  | Cancels adding Slidev even when `full` is selected                                          | -                                                          |
-| `--devcontainer-preset <name>` | Selects the preset of the Dev Container (`minimal` / `recommended` / `full`)                | `recommended`                                              |
-| `--tmux` / `--no-tmux`         | Keeps the session with tmux (for a Dev Container, also creates the main script on the host) | Used only for Dev Containers with `recommended` and `full` |
-| `--workspace-name <name>`      | The name of the parent directory used inside the Dev Container                              | The name of the parent directory on the host               |
-| `--dry-run`                    | Only displays what would be created or changed                                              | Writes                                                     |
+| Option                         | Use                                                                                                                               | Default                                                    |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `--yes`                        | Runs with the default values and the specified options without asking questions                                                   | -                                                          |
+| `--project <id>`               | The project ID                                                                                                                    | `prj-0001`                                                 |
+| `--name <name>`                | The display name of the project                                                                                                   | `My Project`                                               |
+| `--kata-locale <ja\|en>`       | The language of kata written in `kata_locale` of the settings                                                                     | `ja`                                                       |
+| `--no-register`                | Does not create a register                                                                                                        | Creates a register                                         |
+| `--nickname <nickname>`        | The nickname written in the human member roster                                                                                   | `owner`                                                    |
+| `--display-name <name>`        | The display name written in the human member roster                                                                               | `Project Owner`                                            |
+| `--provider <names>`           | Specifies the providers, separated by commas                                                                                      | `codex`                                                    |
+| `--exec`                       | Creates the roster and launch settings of the executor / reporter                                                                 | Not created                                                |
+| `--catalog <size>`             | Creates a `small` / `medium` / `large` / `full` deliverable catalog (not asked in the dialogue; how to choose is described later) | Not created                                                |
+| `--devcontainer`               | Creates a Dev Container for the selected providers                                                                                | Not created                                                |
+| `--lefthook`                   | Creates Git hooks that check documents and SpecDojo before a commit and before a push                                             | Not created                                                |
+| `--protect-main`               | Adds to the pre-push Git hook a check that refuses a push to main (Git hooks are needed)                                          | Not added                                                  |
+| `--github-actions`             | Creates a GitHub Actions workflow (not asked in the dialogue)                                                                     | Not created                                                |
+| `--slidev`                     | Adds Slidev itself and the formatting and check settings for kata                                                                 | Added only for `full`                                      |
+| `--no-slidev`                  | Cancels adding Slidev even when `full` is selected                                                                                | -                                                          |
+| `--devcontainer-preset <name>` | Selects the preset of the Dev Container (`minimal` / `recommended` / `full`)                                                      | `recommended`                                              |
+| `--tmux` / `--no-tmux`         | Keeps the session with tmux (for a Dev Container, also creates the main script on the host)                                       | Used only for Dev Containers with `recommended` and `full` |
+| `--workspace-name <name>`      | The name of the parent directory used inside the Dev Container                                                                    | The name of the parent directory on the host               |
+| `--dry-run`                    | Only displays what would be created or changed                                                                                    | Writes                                                     |
+
+See “How to decide the metadata and the size” in the [[specdojo:dct-index-rulebook|Deliverables Catalog Index Rulebook]] for how to choose the size for `--catalog`. For deliverables that cannot be created until their names are decided, the screen shows examples of the commands that add them.
 
 `--devcontainer-preset none` and `-` are deprecated. This version accepts them as the same configuration as `minimal`, and shows an example of replacing them with `--devcontainer-preset minimal` on standard error. Specify `minimal`.
 `init --yes --devcontainer --devcontainer-preset full` also adds Slidev. `full` of the Dev Container also includes the VS Code extension `antfu.slidev`, and `minimal` / `recommended` do not.

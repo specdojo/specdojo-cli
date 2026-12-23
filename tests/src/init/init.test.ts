@@ -1006,6 +1006,9 @@ describe("specdojo init", () => {
         ),
       ).toBe(true);
       expect(outputWithCatalog.join("")).not.toContain("When deliverables are ready");
+      expect(outputWithCatalog.join("")).toContain(
+        "npx specdojo catalog scaffold --project prj-1234 --size small --domain business-model --var TERM=",
+      );
     } finally {
       process.chdir(originalCwd);
       rmSync(repoWithCatalog, { recursive: true, force: true });

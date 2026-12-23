@@ -155,7 +155,7 @@ function catalogTemplate(name: string, domain: string, items: Record<string, unk
       part_of: ["specdojo:dct-index-template"],
       domain,
       base_path: `/docs/${domain}`,
-      groups: [{ deliverables: items }],
+      groups: [{ deliverables: items.map((item) => ({ min_size: "small", ...item })) }],
     }),
   );
 }

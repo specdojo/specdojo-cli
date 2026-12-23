@@ -23,7 +23,6 @@ groups:
   - name: Business data dictionary
     deliverables:
       - local_id: cdt-_TERM_
-        min_size: medium
         name: Code Table
         kind: work
         depends_on: []
