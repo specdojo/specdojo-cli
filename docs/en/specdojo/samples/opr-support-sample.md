@@ -80,7 +80,7 @@ See `opr-index`. After a request about permissions is accepted with “First-res
 | Matter that is an incident            | Either sales or credit cannot be recorded (P1), the inventory check or the daily closing is not possible (P2), or the display is broken but recording can continue with a workaround (P3) | “The credit screen does not open”                                   | Contact within 15 minutes for P1, by the close of business of the day for P2, and at the next monthly inspection for P3 | To “Incident response procedures”. If `OPS` does not answer in P1, `PO`                                      |
 | Request to correct a record           | Recording was possible, but the content is wrong                                                                                                                                          | “I got the quantity of a sale of the previous day wrong”            | By opening on the next business day                                                                                     | Corrections that change a closed amount go to `PO`                                                           |
 | Request about permissions or settings | Asks for an account to be added or deactivated, or for the product master or prices to be changed                                                                                         | “I want to add a person who does the shopkeeping only on Saturdays” | _UNDECIDED_ (see “Overview”)                                                                                            | To a request in “Procedures for granting and revoking accounts” or “Operational change work”                 |
-| Question about operations             | Recording is possible, but how to operate is not known                                                                                                                                    | “I do not know how to delete a credit entry”                        | By the close of business of the day                                                                                     | Operations not in the operation notes, and screens that behave differently from the explanation, go to `DEV` |
+| Question about an operation           | Recording is possible, but how to perform the operation is unclear                                                                                                                        | “I do not know how to delete a credit entry”                        | By the close of business of the day                                                                                     | Operations not in the operation notes, and screens that behave differently from the explanation, go to `DEV` |
 | Feature request                       | Asks for an operation or display that the current functions do not have                                                                                                                   | “I want to see the products with many stockouts in a list”          | Decide at the next monthly inspection whether to adopt it                                                               | `PO` decides whether to adopt it                                                                             |
 
 ### 10.2. Flow of the first response
@@ -90,14 +90,14 @@ For each accepted inquiry, `OPS` proceeds in the following order, and writes the
 1. Acceptance: Write the date and time of acceptance, the role that made the inquiry (shop representative or family user representative), and the wording of the inquiry.
 2. Conditions for reproduction: Ask the shopkeeper on duty for the screen operated, the order of the operations, and what was displayed, and `OPS` checks the same content in the daily closing record.
 3. Impact: Ask whether recording can continue, and whether outstanding credit balances or closed amounts are involved, and decide the classification with the table in “Classification and response targets”.
-4. Interim workaround: For a matter that is an incident, tell the shopkeeper on duty the first response in “Incident response procedures”. For a question about operations, read out the relevant line of the operation notes.
+4. Interim workaround: For a matter that is an incident, tell the shopkeeper on duty the first response in “Incident response procedures”. For a question about an operation, read out the relevant line of the operation notes.
 5. Whether a handoff is needed: If a handoff condition in the table of “Classification and response targets” applies, file the matter in the issue management, and write the `ticket_id` in the inquiry record. If none applies, write the answer given, and end it.
 
-The following is an example entry in the inquiry record when a question about operations was answered.
+The following is an example entry in the inquiry record when a question about an operation was answered.
 
 ```text
 Accepted: 11/24 15:10 Family user representative “I recorded credit by mistake. I do not know how to delete it”
-Classification: Question about operations (recording can continue. Entries of the same day only)
+Classification: Question about an operation (recording can continue. Entries of the same day only)
 Answer: You can delete it with “Cancel” on the customer screen, for entries of the same day only (operation notes “Canceling credit”)
 Handoff: None
 ```
@@ -113,7 +113,7 @@ At the monthly inspection in `opr-index`, `OPS` counts the inquiry records by cl
 
 ## 11. Evidence
 
-The following table shows where the evidence of the procedures in this document is kept and by which identifiers it is compared.
+The following table shows where the evidence of the procedures in this document is kept and by which identifiers it is matched.
 
 | Type of evidence | Storage location                    | Retention period                   | Who may view it           | Minimum identifiers to keep                                                |
 | ---------------- | ----------------------------------- | ---------------------------------- | ------------------------- | -------------------------------------------------------------------------- |

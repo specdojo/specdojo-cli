@@ -85,7 +85,7 @@ If `PO` cannot be contacted within 15 minutes, the shopkeeper on duty switches t
 Handle false positives as follows.
 
 - Condition for closing: Follow the false positive row in the table of the operations of each stage.
-- Adjusting a threshold: Follow the monthly inspection for filing a proposal to change it (e.g. extend no response of 5 minutes to 10 minutes). Because thresholds are values controlled in `opd-index`, revise `opd-index` first, and then apply the change with the procedure in “Operational change work”. At the monthly inspection of the month after the application, `OPS` confirms that the number of false positives has become fewer than 3.
+- Adjusting a threshold: Follow the monthly inspection for filing a proposal to change it (e.g. extend the no-response time from 5 minutes to 10 minutes). Because thresholds are values controlled in `opd-index`, revise `opd-index` first, and then apply the change with the procedure in “Operational change work”. At the monthly inspection of the month after the application, `OPS` confirms that the number of false positives has become fewer than 3.
 - Suppression: `DEV` stops the notifications of the monitoring service only while it is known that responses stop because of change work after the close of business, such as a version update. Write the times at which they were stopped and resumed in the change record, and after the work ends, resume the notifications and confirm that there is a response. Do not suppress notifications during business hours.
 
 ## 6. Backup check and restore procedures
@@ -98,7 +98,7 @@ See `opr-index`. For the premises, the maximum, and the prevention of duplicates
 
 ## 8. Operational change work
 
-The following table shows the approval of changes related to monitoring, and the conditions for returning. For the procedure and checks of the application, follow “Operational change work” of `opr-index`.
+The following table shows the approval of changes related to monitoring, and the conditions for reverting them. For the procedure and checks of the application, follow “Operational change work” of `opr-index`.
 
 | Type of change                                     | Approver | Conditions for performing it                                             | Completion condition                                                                                                   | Rollback condition                                                                               | Evidence                                         |
 | -------------------------------------------------- | -------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------ |
@@ -118,7 +118,7 @@ See `opr-index`. When an inquiry such as “the screen does not open” is recei
 
 ## 11. Evidence
 
-The following table shows the evidence kept in the procedures of this document, and the identifiers used for comparison. The incident record, change record, and record of the monthly inspection are the same records as in the evidence of `opr-index`, and the identifiers of this document are added to them. The notification history is evidence added in this document. For the handling of undecided retention periods, follow the unresolved matters in “Overview (index)” of `opr-index`.
+The following table shows the evidence kept in the procedures of this document, and the identifiers used for matching. The incident record, change record, and record of the monthly inspection are the same records as in the evidence of `opr-index`, and the identifiers of this document are added to them. The notification history is evidence added in this document. For the handling of undecided retention periods, follow the unresolved matters in “Overview (index)” of `opr-index`.
 
 | Type of evidence                 | Storage location                      | Retention period | Who may view it    | Minimum identifiers to keep                                                       |
 | -------------------------------- | ------------------------------------- | ---------------- | ------------------ | --------------------------------------------------------------------------------- |

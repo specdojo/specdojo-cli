@@ -19,7 +19,7 @@ This document defines the rules for creating `otp-index` (the entry point and co
 
 ## 1. General policy
 
-- Make `otp-index` the entry point that defines the common policy and the basis for decisions until operations after the switchover are stable (monitoring, contact points, initial reinforced staffing, and closing conditions). “Initial reinforced staffing” in this document refers to the duty roster and SLA of the hypercare period.
+- Make `otp-index` the entry point that defines the common policy and the basis for decisions (monitoring, contact points, initial reinforced staffing, and closing conditions) that apply until operations after the switchover are stable. “Initial reinforced staffing” in this document refers to the duty roster and SLA of the hypercare period.
 - Delegate the operational details of each target to `otp-<term>`, and write only the common operation and the navigation links in `otp-index`.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying unresolved matters over to the register; do not rephrase them in this document or in the deliverables.
 
@@ -76,7 +76,7 @@ All of the following 11 sections are required in the body.
 | Incident response flow                                 | The flow of decision, contact, recovery, and reporting, and the chain of command are clear                                                                    |
 | Initial reinforced staffing (period, duty roster, SLA) | The hypercare period, who is on duty in which time slot, the SLA, and who decides on the end are clear from a table                                           |
 | Stop/reference policy for the old system               | When it is stopped, whether and for how long it can be referred to, and the archive policy are clear                                                          |
-| Conditions for closing after the migration is complete | The measurable completion conditions, who decides on closing, and the final report are clear                                                                  |
+| Conditions for closing after the migration is complete | The measurable completion conditions, who decides on closing, and the final reports are clear                                                                 |
 | Related documents (required)                           | There are navigation links to each `otp-<term>` and to the preceding and subsequent documents. If there are no separate volumes, write `(this document only)` |
 
 ## 6. Writing guidance
@@ -91,7 +91,7 @@ See the sample declared in `sample` in the frontmatter for the completed example
 | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
 | Monitoring/alerts                                      | When API 5xx exceeds 1% on a 5-minute average, notify #ops, and for P1 give the first response within 30 minutes                                   | Respond promptly if there is an abnormality |
 | Initial reinforced staffing                            | For 2 weeks after the switchover, 2 people from 8:00 to 20:00, and on call at night. The person responsible for operations decides on an extension | Respond with ample staff for the time being |
-| Conditions for closing after the migration is complete | 0 serious incidents continues for 30 days, and inquiries are 5 or fewer on a daily average                                                         | Close when operations are stable            |
+| Conditions for closing after the migration is complete | No serious incidents for 30 consecutive days, and inquiries are 5 or fewer on a daily average                                                      | Close when operations are stable            |
 
 ## 7. Prohibited content
 
