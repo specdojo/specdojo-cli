@@ -47,6 +47,25 @@ export type GradePreviousFindingCounts = {
   dropped: number;
 };
 
+/** Why a restated previous finding was left out of the grade. */
+export type StoredUngroundedReason = "no-quote" | "quote-not-found";
+
+/**
+ * A viewpoint whose findings were all left out for lack of evidence (PJR-V6AS). Losing the quoted
+ * text does not show the problem was fixed, so the level is held until a grade without the
+ * previous findings.
+ */
+export type StoredGradeRecheck = {
+  viewpoint: string;
+  /** Level before the findings were left out. */
+  level: number;
+  findings: Array<{
+    severity: StoredGradeSeverity;
+    reason: StoredUngroundedReason;
+    message: string;
+  }>;
+};
+
 export type GradeResult = {
   version: 1;
   document: string;
@@ -67,6 +86,8 @@ export type GradeResult = {
   findings: StoredGradeFinding[];
   /** Handling of the previous findings. Omitted when the previous grade had none to show. */
   previous_findings?: GradePreviousFindingCounts;
+  /** Viewpoints to grade again without the previous findings. Omitted when there are none. */
+  recheck?: StoredGradeRecheck[];
   level_corrections?: StoredGradeLevelCorrection[];
   done_criteria?: Record<string, unknown>;
   /** Size metrics measured without an LLM. Omitted by results recorded before PJR-2Q0G. */
@@ -138,6 +159,22 @@ export const SEVERITIES: readonly StoredGradeSeverity[] = ["blocker", "major", "
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isGradeRecheck(value: unknown): value is StoredGradeRecheck {
+  return (
+    isRecord(value) &&
+    typeof value.viewpoint === "string" &&
+    Number.isInteger(value.level) &&
+    Array.isArray(value.findings) &&
+    value.findings.every(
+      (finding) =>
+        isRecord(finding) &&
+        SEVERITIES.includes(finding.severity as StoredGradeSeverity) &&
+        (finding.reason === "no-quote" || finding.reason === "quote-not-found") &&
+        typeof finding.message === "string",
+    )
+  );
 }
 
 /**
@@ -278,6 +315,12 @@ export function parseGradeResult(content: string, path: string): GradeResult {
   if (result.evidence_baseline !== undefined && !isEvidenceBaseline(result.evidence_baseline)) {
     throw new Error(`${path}: invalid evidence_baseline`);
   }
+  if (
+    result.recheck !== undefined &&
+    (!Array.isArray(result.recheck) || !result.recheck.every(isGradeRecheck))
+  ) {
+    throw new Error(`${path}: invalid recheck`);
+  }
   for (const finding of result.findings) {
     if (finding.cause !== undefined && !isFindingCause(finding.cause)) {
       throw new Error(`${path}: invalid finding cause`);
@@ -288,6 +331,25 @@ export function parseGradeResult(content: string, path: string): GradeResult {
 
 export function gradeFindingDisplayMessage(finding: StoredGradeFinding): string {
   return finding.message_ja?.trim() || finding.message;
+}
+
+/** `vp-a (level 2), vp-b (level 3)`, or undefined when no viewpoint needs a recheck. */
+export function gradeRecheckSummary(result: Pick<GradeResult, "recheck">): string | undefined {
+  if (!result.recheck?.length) return undefined;
+  return result.recheck.map((entry) => `${entry.viewpoint} (level ${entry.level})`).join(", ");
+}
+
+/** Command that settles the recheck: a grade that is not shown the previous findings. */
+export function gradeRecheckCommand(
+  result: Pick<GradeResult, "target" | "path">,
+  project?: string,
+): string {
+  return [
+    "specdojo grade run",
+    ...(project ? [`--project ${project}`] : []),
+    `--target ${result.target} --path ${result.path}`,
+    "--run-id <new-run-id> --without-previous-findings",
+  ].join(" ");
 }
 
 export function readGradeResult(path: string): GradeResult | undefined {

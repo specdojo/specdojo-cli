@@ -35,7 +35,13 @@ import {
 } from "./routines.js";
 import { buildExecRecordsMarkdown, collectExecRecords, EXEC_RECORDS_FILE } from "./exec-records.js";
 import { sanitizeDashboardCell } from "./shared.js";
-import { gradeFindingCount, parseGradeResult, type GradeResult } from "../grade/result.js";
+import {
+  gradeFindingCount,
+  gradeRecheckCommand,
+  gradeRecheckSummary,
+  parseGradeResult,
+  type GradeResult,
+} from "../grade/result.js";
 import { taskBelongsToTrack } from "../shared/schedule-task-id.js";
 import { buildScheduleIndex } from "../exec/schedule/schedule.js";
 import { type ScheduleNode } from "../shared/schedule-index.js";
@@ -593,6 +599,18 @@ function renderGradeSection(paths: DashboardPaths): string[] {
   lines.push(`- verdict 別件数: \`${verdictSummary}\``);
   lines.push("");
   lines.push(...renderTraceStaleLines({ rootDir: paths.repoRoot, projectId: paths.projectId }));
+
+  const rechecks = results.filter((result) => result.recheck?.length);
+  if (rechecks.length > 0) {
+    lines.push(`### 要再確認の観点がある採点（${rechecks.length}件）`, "");
+    lines.push("| 成果物 | 観点 | 採点し直すコマンド |", "| --- | --- | --- |");
+    for (const r of rechecks) {
+      lines.push(
+        `| \`${sanitizeDashboardCell(r.document)}\` | ${gradeRecheckSummary(r)} | \`${gradeRecheckCommand(r, paths.projectId)}\` |`,
+      );
+    }
+    lines.push("");
+  }
 
   const lowest5 = [...results]
     .sort((a, b) => a.score - b.score || a.document.localeCompare(b.document))
