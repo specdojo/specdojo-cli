@@ -19,7 +19,7 @@ import {
   encodeGradeSummary,
   type GradeSummary,
 } from "../../../packages/docs-site/.vitepress/theme/grade-summary-view.js";
-import { gradeContentHash } from "../../../src/shared/grade-result.js";
+import { gradeContentHash, gradeRecheckCommand } from "../../../src/shared/grade-result.js";
 import { dump } from "../../../src/shared/yaml.js";
 
 const DOC_PATH = "docs/ja/product/cdfd-a.md";
@@ -121,6 +121,17 @@ describe("grade records location", () => {
       gradedBy: "review-executor",
       changedAfterGrading: false,
       findings: [],
+    });
+  });
+
+  it("shows the viewpoints to recheck with the command of the CLI", () => {
+    const finding = { severity: "major", reason: "no-quote", message: "A" };
+    const recheck = [{ viewpoint: "vp-a", level: 2, findings: [finding] }];
+    write(`mono/${DOC_PATH}`, DOC_CONTENT);
+    write(`mono/${RESULTS}/cdfd-a.yaml`, gradeYaml({ recheck }));
+    expect(reader("mono").read("cdfd-a", JA_PAGE)?.recheck).toEqual({
+      viewpoints: ["vp-a"],
+      command: gradeRecheckCommand({ target: "deliverable", path: DOC_PATH }),
     });
   });
 

@@ -30,6 +30,8 @@ export type GradeSummary = {
   gradedAt: string;
   gradedBy: string;
   changedAfterGrading: boolean;
+  // 前回の指摘の根拠が消え、直ったか確かめられていない観点。無ければ付けない。
+  recheck?: { viewpoints: string[]; command: string };
   findings: GradeSummaryFinding[];
 };
 
@@ -39,6 +41,7 @@ export type GradeSummaryLabels = {
   location: string;
   gone: string;
   gradedText: string;
+  recheck: string;
 };
 
 const LABELS: Record<GradeSummaryLocale, GradeSummaryLabels> = {
@@ -48,6 +51,7 @@ const LABELS: Record<GradeSummaryLocale, GradeSummaryLabels> = {
     location: "該当箇所",
     gone: "採点の後に変わった箇所",
     gradedText: "採点時の文",
+    recheck: "要再確認",
   },
   en: {
     changed: "Changed after grading",
@@ -55,6 +59,7 @@ const LABELS: Record<GradeSummaryLocale, GradeSummaryLabels> = {
     location: "Location",
     gone: "This passage changed after grading",
     gradedText: "Text when graded",
+    recheck: "Recheck needed",
   },
 };
 

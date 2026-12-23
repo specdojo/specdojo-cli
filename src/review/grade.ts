@@ -10,6 +10,7 @@ import type { GradeResult } from "../shared/grade-result.js";
 import {
   gradeContentHash,
   gradeFindingDisplayMessage,
+  gradeRecheckCommand,
   gradeResultPathForDocument,
   parseGradeResult,
 } from "../shared/grade-result.js";
@@ -348,6 +349,18 @@ function gradeResultLines(result: GradeResult): string[] {
         `- \`${finding.id}\` [${finding.severity}/\`${finding.rule}\`; line=${finding.line}]: ${inlineText(gradeFindingDisplayMessage(finding))}`,
       );
     }
+  }
+  if (result.recheck?.length) {
+    lines.push(
+      "",
+      "要再確認の観点（前回の指摘がすべて根拠を失って外れた。直ったことは確かめられていない）:",
+      "",
+      ...result.recheck.map((entry) => {
+        const lost = entry.findings.map((finding) => `${finding.severity}/${finding.reason}`);
+        return `- \`${entry.viewpoint}\`: 外す前の level ${entry.level}（${lost.join(", ")}）`;
+      }),
+      `- 採点し直すコマンド: \`${gradeRecheckCommand(result)}\``,
+    );
   }
   return lines;
 }
