@@ -2,7 +2,11 @@ import { withPlanConventionsFiles } from "../../shared/plan-conventions.js";
 import { appendScopeWaitNotes } from "./change-scope.js";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { documentHeading } from "../../shared/document-headings.js";
 import { repoRelative } from "../../shared/git.js";
+import { sharedTranslator } from "../../shared/messages/index.js";
+import type { OutputLocale } from "../../shared/output-locale.js";
+import { execOutputLocale } from "../messages/index.js";
 import {
   ensureReviewGrade,
   reviewGradeFreshness,
@@ -298,26 +302,28 @@ export async function refreshReviewGradeCheckpoint(params: {
 
 // The stored plan keeps the grade summary of its first run. Tell the resumed review which grade
 // the runner checked now so it does not judge from the outdated section.
-// i18n-exempt: 再開する review の agent に渡す、plan への付け足しの文（PJR-BRCG）。
 export function resumedReviewGradeNote(
   task: ReadyTaskView,
   projectId: string,
   catalogPath: string | undefined,
   outcome: ReviewGradeOutcome | undefined,
+  locale: OutputLocale = execOutputLocale(),
 ): string {
   const subject = reviewGradeSubject(catalogPath ?? "", task, projectId);
   const deliverable =
     task.local_id && catalogPath ? findDeliverableInfo(catalogPath, task.local_id) : null;
   const summary = [
-    subject ? reviewGradeSummaryText(projectId, subject.path, outcome) : "",
-    kataReviewSummary(scheduleKataReviewSubjects(task, deliverable, projectId), projectId),
+    subject ? reviewGradeSummaryText(projectId, subject.path, outcome, locale) : "",
+    kataReviewSummary(scheduleKataReviewSubjects(task, deliverable, projectId), projectId, locale),
   ]
     .filter(Boolean)
     .join("\n\n");
   return [
-    "## 再開の前に runner が確認した評価結果",
+    `## ${documentHeading("resumedGrade", locale)}`,
     "",
-    "runner は再開の前に grade を確認し、最新の評価結果サイドカーをこの worktree に取り込んだ。plan の `評価結果` の節は前回の実行の時点のものであり、判定にはこの節と評価結果サイドカーを使う。",
+    sharedTranslator(locale)("plan.resume.grade", {
+      section: documentHeading("gradeResult", locale),
+    }),
     "",
     summary,
   ].join("\n");

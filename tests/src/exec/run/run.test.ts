@@ -221,6 +221,13 @@ describe("extractBlockReason", () => {
     expect(prompt).toContain("outside `docs/ja/projects/`, is a valid reason");
   });
 
+  it("review executor に確認できなかった範囲の見出しを出力の言語で伝える", () => {
+    const prompt = buildExecutorPrompt("# Review Plan\n", [], { mode: "review", locale: "en" });
+
+    expect(prompt).toContain('under "Scope that could not be verified"');
+    expect(prompt).not.toContain("確認できなかった範囲");
+  });
+
   it("review executor に未実施の任意確認を validations へ記録しないよう伝える", () => {
     const prompt = buildExecutorPrompt(
       [

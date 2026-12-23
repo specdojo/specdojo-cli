@@ -44,7 +44,7 @@ CLI Command Reference: Exec
 
 `exec claim`・`release`・`block`・`unblock`・`complete`・`reopen`・`cancel` などの記帳コマンドの `--by` は、名簿の人と agent に加え、`register` と同じ予約 actor（`SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`）を受け付けます。`coordinator-orchestrator` は実行の主体にならないため、`exec` の `--by` では拒否します。予約 actor で記帳した event も `exec refresh`・`exec status` はそのまま読みます。名簿にも予約 actor にもない名前は、記帳の前にエラーで止まります。`reopen` と `--take-over` は人の actor に限ります。
 
-`exec refresh` と `exec claim` が作るガントチャートの題・表の列・進捗サマリーと、`exec run` が result に書く見出し・注記・引き継ぎは、設定の `output_locale` で選んだ言語で書きます。plan と agent への指示は、どの設定でも日本語です（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。
+`exec refresh` と `exec claim` が作るガントチャートの題・表の列・進捗サマリーと、`exec run` が result に書く見出し・注記・引き継ぎは、設定の `output_locale` で選んだ言語で書きます。`exec plan` と `exec run` が作る plan・result・review の文書も、選んだ言語の雛形から作ります。その言語の雛形が無ければ日本語の雛形で作り、標準エラー出力で知らせます。どちらの言語で書いた plan・result・個票も読むため、設定を切り替えた後も続きから再開できます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。
 
 次のコマンドは runner・job・orchestrator が部品として呼ぶ内部用のコマンドです。help の一覧には表示しませんが、呼び出しは従来どおり動きます。
 

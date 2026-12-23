@@ -200,6 +200,14 @@ export function buildTicket(id: string): string {
   ].join("\n");
 }
 
+/** Text of the common conventions that the fake agent looks for in the prompt, per language. */
+export const CONVENTIONS_MARKERS = {
+  ja: "result の必須セクション",
+  en: "every required section of the result",
+} as const;
+/** The marker list as written in the fake agent; a test can narrow it to one language. */
+export const CONVENTIONS_MARKERS_LITERAL = JSON.stringify(Object.values(CONVENTIONS_MARKERS));
+
 export const FAKE_PIPELINE_AGENT_SCRIPT = `
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -213,7 +221,11 @@ const nickname = arg("nickname");
 const role = nickname.startsWith("exec-") ? "executor" : "reporter";
 const prompt = readFileSync(0, "utf8");
 if (prompt.includes("共通規約 sha256:")) throw new Error("conventions reference reached agent");
-if (prompt.includes("# Edit Plan:") && !prompt.includes("result の必須セクション")) {
+const conventionsMarkers = ${CONVENTIONS_MARKERS_LITERAL};
+if (
+  prompt.includes("# Edit Plan:") &&
+  !conventionsMarkers.some((marker) => prompt.includes(marker))
+) {
   throw new Error("common conventions missing from agent prompt");
 }
 

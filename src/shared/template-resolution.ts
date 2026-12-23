@@ -10,6 +10,7 @@ import {
   specdojoRootDir,
 } from "./specdojo-config.js";
 import { DEFAULT_KATA_LOCALE, readKataLocale, type KataLocale } from "./kata-locale.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "./output-locale.js";
 
 const SPECDOJO_TEMPLATES_RELATIVE_DIR = "docs/ja/specdojo/templates";
 
@@ -31,7 +32,8 @@ export type SpecdojoResolutionRoots = {
 
 // 言語の variant を持つ kata の置き場所。`docs/<locale>/specdojo/schemas` は言語ごとの
 // 内容の schema だけを置く。exec-template・defaults と言語共通の `docs/specdojo/schemas` は
-// CLI の版と対応する参照固定の資源のため、kata_locale では切り替えない。
+// CLI の版と対応する参照固定の資源のため、kata_locale では切り替えない。exec-template と defaults の
+// 言語は `output_locale` で選ぶ（`resolveOutputResourceIfExists`）。
 const LOCALIZED_KATA_DIRS = [
   "rulebooks",
   "standards",
@@ -238,6 +240,51 @@ function variantCandidates(
     ...(working ? { workingPath: resolve(working.root, variantPath) } : {}),
     bundledPath: resolve(roots.packageRoot ?? specdojoPackageRootDir(), variantPath),
   };
+}
+
+// 出力の言語（`output_locale`）で選ぶ資源。CLI が書く文書の雛形と、文書に載る観点の表示の文。
+const OUTPUT_RESOURCE_DIRS = ["exec-templates", "defaults"];
+
+export type ResolvedOutputResource = {
+  path: string;
+  /** Language of the resolved file. */
+  locale: OutputLocale;
+  /** True when the requested language had no file and the default language was used. */
+  fallback: boolean;
+};
+
+/**
+ * Resolve a file under `docs/ja/specdojo/{exec-templates,defaults}` in the requested output
+ * language. The order follows the kata variants: an ejected file of the consumer repository wins
+ * in either language, then the working version of a declared repository (skipped for exec
+ * templates, which are paired with the running CLI), then the packaged files.
+ */
+export function resolveOutputResourceIfExists(
+  relativePath: string,
+  locale: OutputLocale,
+  roots: SpecdojoResolutionRoots = {},
+): ResolvedOutputResource | undefined {
+  const normalized = normalizedResourcePath(relativePath);
+  const rest = normalized.startsWith(DEFAULT_LOCALE_PREFIX)
+    ? normalized.slice(DEFAULT_LOCALE_PREFIX.length)
+    : "";
+  if (!OUTPUT_RESOURCE_DIRS.includes(rest.split("/")[0] ?? "")) {
+    throw new Error(`Not a resource selected by output_locale: ${relativePath}`);
+  }
+  const { repositoryPath, workingPath, bundledPath } = specdojoResourceCandidates(
+    normalized,
+    roots,
+  );
+  const localized = (path: string): string =>
+    resolve(path.slice(0, -normalized.length), `docs/${locale}/specdojo/${rest}`);
+  const translated = locale !== DEFAULT_OUTPUT_LOCALE;
+  const candidates = [repositoryPath, workingPath, bundledPath]
+    .filter((path) => path !== undefined)
+    .flatMap((path) => [
+      ...(translated ? [{ path: localized(path), locale, fallback: false }] : []),
+      { path, locale: DEFAULT_OUTPUT_LOCALE, fallback: translated },
+    ]);
+  return candidates.find((candidate) => existsSync(candidate.path));
 }
 
 export function resolveSpecdojoPathIfExists(

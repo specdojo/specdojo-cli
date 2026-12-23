@@ -1,7 +1,12 @@
 // review の result に runner が書く判定。job run の review と register の統合後 review が共有する。
-// result の見出しは雛形（日本語）か runner が描いたときの言語で残るため、どの言語でも読む。
+// result の見出しは雛形か runner が描いたときの言語で残るため、どの言語でも読む。
 import { OUTPUT_LOCALES, type OutputLocale } from "../shared/output-locale.js";
-import { execMessagePattern, execTranslator, type ExecTranslator } from "./messages/index.js";
+import {
+  execMessagePattern,
+  execTranslator,
+  type ExecMessageKey,
+  type ExecTranslator,
+} from "./messages/index.js";
 import { stripLeadingListMarker } from "./result-reporter-body.js";
 
 export type ReviewResultSubject = "job" | "post";
@@ -13,13 +18,18 @@ const SCAFFOLD_HEADINGS = [
   "result.approachCheck",
 ] as const;
 
-// i18n-exempt: 日本語版だけの result の雛形に残る記入の案内を読み取る形。出力しない。
+// 雛形に残る記入の案内。雛形は `output_locale` で選ばれるため、どの言語の案内でも読む。
+function todoLine(key: ExecMessageKey): RegExp {
+  return new RegExp(`_TODO_: ${execMessagePattern(key)}[^\\n]*`, "u");
+}
+
 const SCAFFOLD_PLACEHOLDERS = {
-  gradeCheck: /_TODO_: 評価結果サイドカー[^\n]*/u,
-  rationale: /_TODO_: 変更内容[^\n]*/u,
-  improvements: /_TODO_: 未充足事項[^\n]*/u,
-  approach: /_TODO_: `approach`[^\n]*/u,
-  verdict: /- verdict: _TODO_（[^\n]*）/u,
+  gradeCheck: todoLine("result.todo.gradeCheck"),
+  rationale: todoLine("result.todo.rationale"),
+  improvements: todoLine("result.todo.improvements"),
+  approach: todoLine("result.todo.approachCheck"),
+  // i18n-exempt: 雛形の選択肢を囲む括弧の記号を読み取る形。両方の言語の括弧を受ける。
+  verdict: /- verdict: _TODO_(?:（[^\n]*）| \([^\n]*\))/u,
 };
 
 const RATIONALE_SECTION = new RegExp(

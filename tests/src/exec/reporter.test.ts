@@ -280,7 +280,10 @@ describe("reporter structured output", () => {
 
     expect(prompt).toContain("did not re-grade the deliverable");
     expect(prompt).toContain("Record that judgement in verdict");
-    expect(prompt).toContain('evidence.final_message identifies "確認できなかった範囲"');
+    // どちらの言語の設定で書かれた報告も読む。
+    expect(prompt).toContain(
+      'evidence.final_message identifies "確認できなかった範囲" or "Scope that could not be verified"',
+    );
     expect(prompt).toContain("runner owns frontmatter, outcome");
   });
 

@@ -97,6 +97,11 @@ describe("npm package contents", () => {
         "docs/ja/specdojo/rulebooks/pjr-rulebook.md",
         "docs/ja/specdojo/templates/pjr-index-template.md",
         "docs/en/specdojo/templates/pjr-index-template.md",
+        ...readdirSync(join(REPO_ROOT, "docs/en/specdojo/exec-templates")).map(
+          (name) => `docs/en/specdojo/exec-templates/${name}`,
+        ),
+        "docs/en/specdojo/exec-templates/xep-register-template.md",
+        "docs/en/specdojo/defaults/pm-review-viewpoints.yaml",
         "templates/init-agent-members.yaml",
         "lib/yaml-metadata.cjs",
         ...schemas,

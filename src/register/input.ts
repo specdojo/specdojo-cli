@@ -1,6 +1,9 @@
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import type { Heading, RootContent } from "mdast";
+import { documentHeading } from "../shared/document-headings.js";
+import { sharedTranslator } from "../shared/messages/index.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import { escapeMarkdownInline } from "../shared/text.js";
 
 type HeadingNode = Heading & {
@@ -196,9 +199,11 @@ export function setRegisterInput(content: string, inputs: readonly string[]): st
   return `${prefix}${head}${inputSectionText}${updatedTail}`;
 }
 
-// i18n-exempt: exec plan に載る、agent への指示の文（PJR-BRCG）。
-export function registerInputSection(inputs: readonly string[] | undefined): string {
+export function registerInputSection(
+  inputs: readonly string[] | undefined,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
+): string {
   return inputs?.length
-    ? `## 個票の入力（前提）\n\n次の入力を作業の前提として参照する。完了条件は別節に従う。\n\n${registerInputMarkdown(inputs)}\n`
+    ? `## ${documentHeading("ticketInput", locale)}\n\n${sharedTranslator(locale)("plan.ticketInput.lead")}\n\n${registerInputMarkdown(inputs)}\n`
     : "";
 }

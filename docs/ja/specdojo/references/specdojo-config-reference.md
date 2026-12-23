@@ -85,8 +85,10 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
   - `build --only catalog` が作る成果物カタログの表示ページと索引、`catalog` の画面の表示とエラー。`catalog plan prompt` が出す agent への指示は日本語のままです。
   - `build --only register` が作る登録簿の一覧と派生ビュー、`register` の画面の表示とエラー。個票は、どちらの設定でも日本語の雛形から作ります。
   - `build --only exec`（`exec refresh`）と `exec claim` が作るガントチャート（`gantt-chart*.md`・`gantt-chart*.svg`）の題・表の列・進捗サマリー。`exec` の記録と状態のコマンドの画面の表示は、どの設定でも英語です。
-  - `exec run` が result に書く見出し・表の列・注記・引き継ぎ（保護機構の停止、最上位の新規ファイル、トレーサビリティなど）と、検証が該当しない理由、job と review の判定の文。`exec smoke` が起票する待ちの理由。plan の本文・agent への指示・result の雛形（reporter の本文に置き換わる前の result と、executor が止まった result）は、どの設定でも日本語のままです。前の言語で書いた result も続けて使えます。
-  - `orchestrator watch-scan` の朝報告・見張りの記録の文・画面の種類の名前。朝報告は、前の言語で書いた記録の決まった文も選んだ言語に直して載せます。診断の agent への指示は日本語のままのため、agent が返す診断案は日本語になることがあります。
+  - `exec run` が result に書く見出し・表の列・注記・引き継ぎ（保護機構の停止、最上位の新規ファイル、トレーサビリティなど）と、検証が該当しない理由、job と review の判定の文。`exec smoke` が起票する待ちの理由。
+  - `exec plan`・`exec run` が作る plan・result・review の文書。選んだ言語の雛形（`docs/<locale>/specdojo/exec-templates/`）を使い、CLI が差し込む文と、plan に載せる共通のレビュー観点の題名・確認内容も同じ言語にそろえます。その言語の雛形が無い文書は日本語の雛形で作り、`[output_locale] <雛形>: no 'en' version; using the 'ja' version` と標準エラー出力に知らせます。英語の雛形は、いまは登録簿の項目を `approach` なしで実行するときの分だけです。利用リポジトリに置いた雛形は、日本語だけでも package の英語の雛形より優先します。
+  - `exec run` は、設定によらずどちらの言語の plan・result・個票も読みます。途中で設定を切り替えても、前に作った文書のまま再開できます。
+  - `orchestrator watch-scan` の朝報告・見張りの記録の文・画面の種類の名前。朝報告は、前の言語で書いた記録の決まった文も選んだ言語に直して載せます。診断の agent への指示も選んだ言語で書きます。
   - `trace specs` が作る対応表と検査の表示、`trace stale --report` が書く朝報告。対応表は `build` では作り直されないため、切り替えた後に `trace specs` を流します。
   - `test-docs generate` が作る派生レポート（`cbt-report.md`）と旧形式の文書、画面の診断とエラー。これも `build` では作り直されないため、切り替えた後に `test-docs generate` を流します。
   - `schedule strategy generate` が作る strategy の題名・段や節目の名前・注記と、画面のエラーと警告。`build --only schedule` が作る track の題名と完了済みの task の名前。段の `description` は agent への指示のため日本語のままです。どちらも一括の `build` では作り直されないため、切り替えた後に `schedule strategy generate --force`、`build --only schedule --force` の順に流します。

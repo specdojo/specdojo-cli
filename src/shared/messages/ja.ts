@@ -18,4 +18,150 @@ export const ja = {
   "gitattributes.header": "改行をそろえる（specdojo init / config init が追記）",
   "gitignore.header": "依存と specdojo の生成物（specdojo config init が追記）",
   "viewpoints.title": "レビュー観点一覧",
+
+  // plan に差し込む文。見出しは ../document-headings.ts から引く。
+  "plan.none": "なし",
+  "plan.listSeparator": "、",
+  "plan.withNote": "{text}（{note}）",
+  "plan.notCreated": "未作成",
+  "plan.notFilled": "未記入",
+  "plan.conventionsReference":
+    "作業を始める前に、共通の規約の詳細 {references} を読み、その内容に従う。次の箇条書きは、そのうち守らないと失敗に直結する要点である。",
+  "plan.embeddedLead":
+    "作業ディレクトリの `node_modules/specdojo` に、実行中の SpecDojo と同じ中身のファイルが無いため、文中の `specdojo:<path>` が指すファイルの本文を次に載せる。ファイルとして渡す必要がある場合（schema 検査のコマンドなど）は、本文を `tmp/` の下に書き出し、そのパスを使う。",
+
+  "plan.ticketInput.lead": "次の入力を作業の前提として参照する。完了条件は別節に従う。",
+  "plan.ticketInput.reference": "下記「{heading}」を参照。",
+  "plan.ticket.noConditions":
+    "個票に明示的な完了条件がないため、タイトルと概要を追加条件として扱う。",
+  "plan.ticket.overview": "個票の概要・完了条件を参照する。",
+  "plan.ticket.planningConditions": "次の生成手順・完了条件と、個票が定める追加条件を満たす。",
+  "plan.ticket.cataloglessConditions": "個票が定める次の条件と rulebook を満たす。",
+  "plan.ticket.catalogConditions":
+    "成果物カタログの `done_criteria` に加え、登録簿の個票が定める次の条件も満たす。",
+
+  "plan.autopilot.lead":
+    "この個票は人が記載済みの完了条件だけを承認した。次の操作は行わない。必要になった場合は、理由を result の申し送りへ記録して異常終了する。",
+  "plan.autopilot.decisions": "decision の決定、保護された設定の変更、公開・tag・push。",
+  "plan.autopilot.scope":
+    "公開済み CHANGELOG 節の変更、未承認項目の実行、完了条件や変更範囲の拡張。",
+  "plan.autopilot.otherItems":
+    "別の登録項目を自分で実行すること。見つけた別問題は夜間 orchestrator が承認待ちとして起票する。",
+
+  "plan.catalogless.criteria":
+    "カタログの `done_criteria` はない。個票の完了条件と rulebook を完了基準とする。",
+  "plan.catalogless.bootstrap":
+    "成果物の frontmatter に `specdojo.id: {id}` と `specdojo.rulebook: {rulebook}` を記入する。未作成の kata は次の ID とパスで整備し、recipe・sample・template の ID を rulebook frontmatter に宣言する。不要な型は作らず `not-needed` と宣言する。",
+  "plan.catalogless.missingKata": "`{id}`: `{path}`（未作成 / missing）",
+  "plan.catalogless.frontmatter":
+    "成果物の frontmatter に `specdojo.id: {id}` と `specdojo.rulebook: {rulebook}` を維持・記入する。",
+  "plan.catalogless.target": "成果物: `{path}`",
+  "plan.catalogless.kataTarget": "`{id}`: `{path}`（frontmatter から辿った kata）",
+  "plan.catalogless.finalize":
+    "人が各条件と確定対象を確認する。agent は成果物の `status` を `ready` へ変更しない。",
+  "plan.catalogless.evidence":
+    "個票に指定された実装のパスを読み取り専用の調査入力とする。パスが未指定なら実装反映の前に個票へ明記する。",
+  "plan.evidence.none": "なし（`evidence_refs` 未指定またはカタログなし）。",
+  // retrofit の雛形にある、カタログから展開したことを示す句と、カタログのない項目での言い替え。
+  "plan.evidence.fromCatalog": "成果物カタログの `evidence_refs` から展開した",
+  "plan.evidence.fromTicket": "個票に明記する",
+
+  "plan.authoring.outsideCatalog": "カタログ外のため参照の付け替え対象外",
+  "plan.authoring.notUpdatable": "rulebook が {rulebook} のため参照を更新できない",
+  "plan.authoring.currentReference": "現在の参照",
+  "plan.authoring.referenceUpdate": "参照更新",
+  "plan.authoring.exemplar": "`{id}`: {name}（`{path}`、{label}: `{reference}`）",
+  "plan.authoring.noExemplar": "なし（kata だけを新規作成する）",
+
+  "plan.projectContext.lead":
+    "以下は `depends_on` とは独立したプロジェクト共通の文脈であり、実行順序・成果物間の根拠関係を表さない。作業開始前に実際に読み、プロジェクトレベルの Why、用語、判断原則と成果物の内容を整合させる。",
+  "plan.projectContext.note":
+    "プロジェクトレベルの Why は判断軸として参照し、全文を成果物へ再掲しない。対象成果物の責務に必要な結論・影響だけを反映する。",
+  "plan.goals.owner": "owner として達成する狙い:",
+  "plan.goals.downstream":
+    "下流ロールの入力適合（最低ライン。各ロールの内容は作り込まず、入力として成立させる）:",
+  "plan.findings.omittedDocuments": "その他 {count} 件の文書は省略されました",
+  "plan.findings.none": "[[{id}]]: finding なし",
+  "plan.findings.document": "[[{id}]] (サイドカー: `{sidecar}`):",
+  "plan.findings.omitted":
+    "他 {count} 件の finding があります。詳細はサイドカーを参照してください。",
+
+  "plan.planning.noCatalog": "なし。必要な上流入力を個票から確認する。",
+  "plan.planning.target":
+    "対象: `{target}`（project: `{project}`）。既存カタログは読み取り、scope と依存関係の判断に取り込む。",
+  "plan.catalog.template": "domain の雛形: `{id}`（`{path}`）",
+  "plan.catalog.prompt":
+    "`specdojo catalog plan prompt {projectArg} --domain {unit}` を実行し、その入力文書・判定規約に従う。データフローがない場合は、個票が指定する上流資料を `--input <path>` で明示する。入力不足なら停止して必要資料を申し送る。",
+  "plan.catalog.assess":
+    "agent の判定を YAML に出力する。インスタンス・根拠・除外・未確定事項を記録する。既存カタログと kata を優先して参照し、テンプレート由来の構造を独自に再作成しない。",
+  "plan.catalog.save":
+    "`specdojo catalog plan scaffold {projectArg} --domain {unit} --from <agent-output>.yaml` で `{plan}` に検証保存する。prompt に入力を追加した場合は同じ `--input` を渡す。",
+  "plan.catalog.validatePlan":
+    "`specdojo catalog plan validate {projectArg} --domain {unit}` を通す。blocking な `open_questions` を解消する。",
+  "plan.catalog.scaffold":
+    "`specdojo catalog scaffold {projectArg} --domain {unit} --plan` で `dct-{unit}.yaml`（物理分割時は全 part）を生成する。`dct-index.yaml` の `size` がない場合は個票の範囲に合わせて `--size <small|medium|large>` を明示する。既存ファイルは差分を確認し、必要な場合だけ `--force` を使う。",
+  "plan.catalog.validate":
+    "`specdojo catalog validate {projectArg}` を通す。先に `dct-index.yaml` の全 domain の索引を整備し、生成した domain を登録する（物理分割も同じ domain の一項目とする）。判定計画とカタログの保存、参照・依存・完了条件の整合を完了基準とする。",
+  "plan.catalog.evidence":
+    "`evidence_refs` がある成果物は参照先を読み、状態遷移・判定・検証の本体を含むファイルが参照にあるか確認する。re-export だけのファイルを根拠にせず、転送先をたどって本体を特定する。不足する本体の参照を補い、`catalog validate` を再実行する。確認した本体のパス・判断根拠・未確認範囲を記録する。",
+  "plan.catalog.record":
+    "個票の作業内容・対応結果と実行記録に判断・検証結果を記録する。todo の close は runner と人が行う。close 後の `dashboard build` がカタログの状態を導出する。`tml-index.yaml` は変更しない。",
+  "plan.strategy.epic":
+    "`{register}` の対象 track を担う epic の domains と depends_on を確認する。範囲は既存 strategy の scope、epic の domains、互換用 tml-index.yaml の順で解決する。`dashboard build` のカタログ検出と既存カタログも確認する。",
+  "plan.strategy.declare":
+    "`{strategy}` に `scope.catalogs`（ID・リポジトリルートからのパス）、`scope.include_kinds` と `approach_rules` を宣言する。既存 scope の意図を保ち、各成果物の `local_ids` と `intent`（例: author-deliverable / bootstrap-kata-set / confirm-deliverable）、必要時の `kata_target` / `bootstrap_scope` を根拠付きで決める。",
+  "plan.strategy.owner":
+    "主担当を `owner_rules` または生成時の `--owner` / `--default-owner` で明示する。`done_criteria.roles` を主担当と解釈しない。必要な kata の grade が不足なら先に評価し、不明な判断を推測で補わない。",
+  "plan.strategy.context":
+    "人の文脈記入から始める場合は `intent: draft-with-context` を選ぶ。必要な kata がすべて利用可能なら `draft` profile（context → draft → refine → condense → review → finalize）になる。context と finalize は human、他は agent とし、refine は `fully-guided` で磨き込む。",
+  "plan.strategy.contextOwner":
+    "context の担当者は `specdojo exec claim {projectArg} --task <context-task-id> --by <human>` で着手し、`specdojo deliverable scaffold {projectArg} --target <doc-id>` で雛形を作る。既存成果物は上書きしない。本文の `_CONTEXT_:` に固定前提・制約・調査や選定を任せる範囲を書く（例: `_CONTEXT_: 既存 API を維持し、認証方式の候補を調べて提案してほしい。`）。result に記入内容を残して `specdojo exec complete {projectArg} --task <context-task-id> --by <human>` で draft へ渡す。human 用の plan は生成しない。",
+  "plan.strategy.generate":
+    "`specdojo schedule strategy generate {projectArg} --track {unit}` を実行し、scope・intent・担当・依存関係に関するエラーを解消する。既存 strategy の変更は差分を確認し、必要な場合だけ `--force` を指定する。",
+  "plan.strategy.build":
+    "`specdojo schedule build {projectArg} --track {unit}` を通し、`sch-track-{unit}.yaml` が生成され、scope の成果物とタスクの対応・依存が一致することを確認する。",
+  "plan.strategy.record":
+    "strategy と track の保存、scope 全件の intent と担当の解決、生成・検証の成功を完了基準とし、個票の作業内容・対応結果と実行記録へ判断と検証を記録する。カタログ本体と `tml-index.yaml` は変更しない。",
+
+  "plan.resume.lead":
+    "利用者が再開の前に足した指示である。これまでの申し送りとあわせて、この指示に従って作業を続ける。",
+  "plan.resume.grade":
+    "runner は再開の前に grade を確認し、最新の評価結果サイドカーをこの worktree に取り込んだ。plan の `{section}` の節は前回の実行の時点のものであり、判定にはこの節と評価結果サイドカーを使う。",
+  "plan.postReview.name": "{item} の統合後レビュー",
+
+  "plan.job.commandOnly":
+    "コマンドの終了結果を evidence として記録する。agent による判断は行わない。",
+  "plan.job.runner": "runner が次の解決済みコマンドを agent の sandbox 外で直接実行する。",
+  "plan.job.analysis":
+    "コマンドが成功または設定済みの部分成功になった場合、上記の判断を reporter agent が evidence に基づいて行う。",
+  "plan.job.exitCode": "コマンドの終了コードから Run の成否を直接決定する。",
+  "plan.job.checkOutput": "コマンドの終了結果と出力を確認する。",
+  "plan.job.reviewName": "{job} の実行結果レビュー",
+
+  "plan.kataReview.conditions":
+    "型の整備を含む schedule の追加完了条件: 以下の型すべてに最新の `--target kata` の `pass` が必要。`needs-work` / `fail` は `incomplete` とし、`complete-with-findings` でも完了扱いにしない。未評価・未解決・古い結果は `grade-stale`、読取不能は `grade-unavailable` とする。各対象の鮮度を判定前にも確認し、review 中の変更は `changed-during-review` とする。",
+  "plan.kataReview.subject": "型の評価対象（`{label}`、`--target kata`）: `{path}`",
+  "plan.kataReview.sidecar": "評価結果サイドカー: `{path}`",
+  "plan.kataReview.noSidecar": "評価結果サイドカー: 解決できない",
+
+  "plan.grade.lead":
+    "runner が review の前に確認した評価結果を次に示す。これは grade が確定済みの事実であり、review で観点を評価し直したり、同じ finding を改めて指摘したりしない。",
+  "plan.grade.run.skipped":
+    "runner の grade 実行: 省略した（評価対象の `content_hash` が評価結果と一致したため、既存の評価結果を使う）",
+  "plan.grade.run.executed": "runner の grade 実行: 実行した（run id: `{runId}`）",
+  "plan.grade.run.failed":
+    "runner の grade 実行: {count} 回試して失敗した（最後の run id: `{runId}`; {detail}）。runner はこの review タスクを完了にせず blocked にする",
+  "plan.grade.run.notRun": "runner の grade 実行: 実行していない（{detail}）",
+  "plan.grade.fresh":
+    "鮮度: 最新（評価対象の `content_hash` が評価結果の `content_hash` と一致する）",
+  "plan.grade.stale":
+    "鮮度: 最新でない（評価対象の `content_hash` が評価結果の `content_hash` と一致しない）。以下は変更前の内容に対する評価結果であり、現在の内容の評価ではない",
+  "plan.grade.missing": "鮮度: 評価結果がない（評価結果サイドカーが存在しない）",
+  "plan.grade.unresolved": "鮮度: 確認できない（{reason}）",
+  "plan.grade.unreadable": "鮮度: 確認できない（評価結果サイドカーを読み取れない: {reason}）",
+  "plan.grade.gradedAt": "`graded_at`: {at}（`graded_by`: {by}）",
+  "plan.grade.findingCounts":
+    "finding 件数: blocker {blocker} / major {major} / minor {minor} / note {note}",
+  "plan.grade.viewpoints": "grade が判定した観点（全観点）:",
+  "plan.grade.viewpointColumn": "観点",
 } as const;

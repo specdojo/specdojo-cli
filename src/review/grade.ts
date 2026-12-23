@@ -6,7 +6,8 @@ import { gitEnvironment } from "../shared/git-environment.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
 import { repoResolverContextForProject, resolveCatalogFilePath } from "../shared/repo-resolver.js";
 import { fileURLToPath } from "node:url";
-import type { OutputLocale } from "../shared/output-locale.js";
+import { sharedTranslator, type SharedTranslator } from "../shared/messages/index.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import { reviewTranslator } from "./messages/index.js";
 import type { GradeResult } from "../shared/grade-result.js";
 import {
@@ -297,34 +298,35 @@ async function invokeReviewGrade(
   }
 }
 
-// i18n-exempt: review plan の本文に入る、agent への指示の文。
-function outcomeLine(outcome: ReviewGradeOutcome | undefined): string | undefined {
-  if (!outcome) return undefined;
+function outcomeText(outcome: ReviewGradeOutcome, t: SharedTranslator): string {
   switch (outcome.action) {
     case "skipped":
-      return "- runner の grade 実行: 省略した（評価対象の `content_hash` が評価結果と一致したため、既存の評価結果を使う）";
+      return t("plan.grade.run.skipped");
     case "executed":
-      return `- runner の grade 実行: 実行した（run id: \`${outcome.runId}\`）`;
+      return t("plan.grade.run.executed", { runId: outcome.runId });
     case "failed":
-      return `- runner の grade 実行: ${outcome.attempts} 回試して失敗した（最後の run id: \`${outcome.runId}\`; ${outcome.detail}）。runner はこの review タスクを完了にせず blocked にする`;
+      return t("plan.grade.run.failed", {
+        count: outcome.attempts,
+        runId: outcome.runId,
+        detail: outcome.detail,
+      });
     case "not-run":
-      return `- runner の grade 実行: 実行していない（${outcome.detail}）`;
+      return t("plan.grade.run.notRun", { detail: outcome.detail });
   }
 }
 
-// i18n-exempt: review plan の本文に入る、agent への指示の文。
-function freshnessLine(freshness: ReviewGradeFreshness): string {
+function freshnessText(freshness: ReviewGradeFreshness, t: SharedTranslator): string {
   switch (freshness.state) {
     case "fresh":
-      return "- 鮮度: 最新（評価対象の `content_hash` が評価結果の `content_hash` と一致する）";
+      return t("plan.grade.fresh");
     case "stale":
-      return "- 鮮度: 最新でない（評価対象の `content_hash` が評価結果の `content_hash` と一致しない）。以下は変更前の内容に対する評価結果であり、現在の内容の評価ではない";
+      return t("plan.grade.stale");
     case "missing":
-      return "- 鮮度: 評価結果がない（評価結果サイドカーが存在しない）";
+      return t("plan.grade.missing");
     case "unresolved":
-      return `- 鮮度: 確認できない（${freshness.reason}）`;
+      return t("plan.grade.unresolved", { reason: freshness.reason });
     case "unreadable":
-      return `- 鮮度: 確認できない（評価結果サイドカーを読み取れない: ${freshness.reason}）`;
+      return t("plan.grade.unreadable", { reason: freshness.reason });
   }
 }
 
@@ -332,30 +334,34 @@ function inlineText(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
-// i18n-exempt: review plan の本文に入る、agent への指示の文。
-function gradeResultLines(result: GradeResult): string[] {
+function gradeResultLines(result: GradeResult, t: SharedTranslator): string[] {
   const counts = result.finding_counts;
   const lines = [
     `- \`verdict\`: \`${result.verdict}\``,
     `- \`score\`: ${result.score}`,
-    `- \`graded_at\`: ${result.graded_at}（\`graded_by\`: ${result.graded_by}）`,
-    `- finding 件数: blocker ${counts.blocker ?? 0} / major ${counts.major ?? 0} / minor ${counts.minor ?? 0} / note ${counts.note ?? 0}`,
+    `- ${t("plan.grade.gradedAt", { at: result.graded_at, by: result.graded_by })}`,
+    `- ${t("plan.grade.findingCounts", {
+      blocker: counts.blocker ?? 0,
+      major: counts.major ?? 0,
+      minor: counts.minor ?? 0,
+      note: counts.note ?? 0,
+    })}`,
     "",
-    "grade が判定した観点（全観点）:",
+    t("plan.grade.viewpoints"),
     "",
   ];
   const viewpoints = Object.entries(result.viewpoints).sort(([a], [b]) => a.localeCompare(b));
   if (viewpoints.length === 0) {
-    lines.push("- なし");
+    lines.push(`- ${t("plan.none")}`);
   } else {
-    lines.push("| 観点 | level | score |", "| --- | --- | --- |");
+    lines.push(`| ${t("plan.grade.viewpointColumn")} | level | score |`, "| --- | --- | --- |");
     for (const [id, value] of viewpoints) {
       lines.push(`| \`${id}\` | ${value.level} | ${value.score} |`);
     }
   }
   lines.push("", "finding:", "");
   if (result.findings.length === 0) {
-    lines.push("- なし");
+    lines.push(`- ${t("plan.none")}`);
   } else {
     for (const finding of result.findings) {
       lines.push(
@@ -370,21 +376,18 @@ function gradeResultLines(result: GradeResult): string[] {
  * Render the grade result presented in a review plan. The wording states facts that grade has
  * already settled; it does not ask the reviewer to re-evaluate viewpoints or to raise findings
  * again. Every viewpoint in the result is listed regardless of its evaluation class.
- * i18n-exempt: review plan の本文に入る、agent への指示の文。
  */
 export function renderReviewGradeSummary(
   freshness: ReviewGradeFreshness,
   outcome?: ReviewGradeOutcome,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): string {
-  const lines = [
-    "runner が review の前に確認した評価結果を次に示す。これは grade が確定済みの事実であり、review で観点を評価し直したり、同じ finding を改めて指摘したりしない。",
-    "",
-  ];
-  const runLine = outcomeLine(outcome);
-  if (runLine) lines.push(runLine);
-  lines.push(freshnessLine(freshness));
+  const t = sharedTranslator(locale);
+  const lines = [t("plan.grade.lead"), ""];
+  if (outcome) lines.push(`- ${outcomeText(outcome, t)}`);
+  lines.push(`- ${freshnessText(freshness, t)}`);
   if (freshness.state === "fresh" || freshness.state === "stale") {
-    lines.push(...gradeResultLines(freshness.result));
+    lines.push(...gradeResultLines(freshness.result, t));
   }
   return lines.join("\n");
 }

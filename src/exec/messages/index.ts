@@ -30,7 +30,8 @@ export function execOutputLocale(rootDir?: string): OutputLocale {
   }
 }
 
-function templatesOf(key: ExecMessageKey): string[] {
+/** The message in every language, for finding text written under another `output_locale`. */
+export function execMessageTexts(key: ExecMessageKey): string[] {
   return OUTPUT_LOCALES.flatMap((locale) => {
     const message: string | PluralMessage = catalog[locale][key];
     return typeof message === "string" ? [message] : [message.one, message.other];
@@ -46,7 +47,7 @@ function escapeRegExp(text: string): string {
  * written under another `output_locale`. Placeholders match any text.
  */
 export function execMessagePattern(key: ExecMessageKey): string {
-  const sources = templatesOf(key).map((template) =>
+  const sources = execMessageTexts(key).map((template) =>
     template.split(PLACEHOLDER_RE).map((part, index) => (index % 2 ? ".+?" : escapeRegExp(part))),
   );
   return `(?:${[...new Set(sources.map((parts) => parts.join("")))].join("|")})`;
@@ -76,7 +77,7 @@ export function translateRecordedMessage(
     values: Record<string, string>,
   ) => string;
   for (const key of keys) {
-    for (const template of templatesOf(key)) {
+    for (const template of execMessageTexts(key)) {
       const values = placeholderValues(template, text);
       if (values) return translate(key, values);
     }

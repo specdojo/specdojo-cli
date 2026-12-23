@@ -22,4 +22,163 @@ export const en = {
   "gitattributes.header": "Normalize line endings (added by specdojo init / config init)",
   "gitignore.header": "Dependencies and specdojo outputs (added by specdojo config init)",
   "viewpoints.title": "Review Viewpoints",
+
+  // plan に差し込む文。見出しは ../document-headings.ts から引く。
+  "plan.none": "None",
+  "plan.listSeparator": ", ",
+  "plan.withNote": "{text} ({note})",
+  "plan.notCreated": "not created yet",
+  "plan.notFilled": "not filled in",
+  "plan.conventionsReference":
+    "Before starting the work, read the details of the common conventions in {references} and follow them. The bullets below are the key points that lead directly to failure if they are not followed.",
+  "plan.embeddedLead":
+    "`node_modules/specdojo` in the working directory has no file with the same content as the running SpecDojo, so the content of the files that `specdojo:<path>` points to is given below. When a file must be passed as a file (for example, to a schema validation command), write the content under `tmp/` and use that path.",
+
+  "plan.ticketInput.lead":
+    "Refer to the following inputs as premises of the work. The done criteria are in a separate section.",
+  "plan.ticketInput.reference": 'See "{heading}" below.',
+  "plan.ticket.noConditions":
+    "The ticket has no explicit done criteria, so treat its title and overview as the additional criteria.",
+  "plan.ticket.overview": "See the overview and done criteria of the ticket.",
+  "plan.ticket.planningConditions":
+    "Satisfy the generation steps and done criteria below, and the additional criteria set by the ticket.",
+  "plan.ticket.cataloglessConditions":
+    "Satisfy the following criteria set by the ticket, and the rulebook.",
+  "plan.ticket.catalogConditions":
+    "In addition to `done_criteria` in the deliverable catalog, satisfy the following criteria set by the register ticket.",
+
+  "plan.autopilot.lead":
+    "A person approved only the done criteria already written in this ticket. Do not perform the following operations. If one becomes necessary, record the reason in the handoff of the result and exit with an error.",
+  "plan.autopilot.decisions":
+    "Making a decision, changing protected settings, or publishing, tagging, or pushing.",
+  "plan.autopilot.scope":
+    "Changing a published CHANGELOG section, running items that are not approved, or extending the done criteria or the change scope.",
+  "plan.autopilot.otherItems":
+    "Running another register item yourself. The night orchestrator registers any other problem you find as waiting for approval.",
+
+  "plan.catalogless.criteria":
+    "There is no `done_criteria` in a catalog. Use the done criteria of the ticket and the rulebook as the completion standard.",
+  "plan.catalogless.bootstrap":
+    "Write `specdojo.id: {id}` and `specdojo.rulebook: {rulebook}` in the frontmatter of the deliverable. Prepare the missing kata with the IDs and paths below, and declare the IDs of the recipe, sample, and template in the rulebook frontmatter. Do not create kata that are not needed; declare them as `not-needed`.",
+  "plan.catalogless.missingKata": "`{id}`: `{path}` (not created yet / missing)",
+  "plan.catalogless.frontmatter":
+    "Keep or write `specdojo.id: {id}` and `specdojo.rulebook: {rulebook}` in the frontmatter of the deliverable.",
+  "plan.catalogless.target": "Deliverable: `{path}`",
+  "plan.catalogless.kataTarget": "`{id}`: `{path}` (kata found through the frontmatter)",
+  "plan.catalogless.finalize":
+    "A person checks each criterion and the targets to finalize. The agent does not set the `status` of the deliverable to `ready`.",
+  "plan.catalogless.evidence":
+    "Use the implementation paths given in the ticket as read-only input for the investigation. If no path is given, write it in the ticket before reflecting the implementation.",
+  "plan.evidence.none": "None (no `evidence_refs` or no catalog).",
+  "plan.evidence.fromCatalog": "expanded from `evidence_refs` in the deliverable catalog",
+  "plan.evidence.fromTicket": "written in the ticket",
+
+  "plan.authoring.outsideCatalog": "outside the catalog, so its reference is not switched",
+  "plan.authoring.notUpdatable": "the reference cannot be updated because rulebook is {rulebook}",
+  "plan.authoring.currentReference": "current reference",
+  "plan.authoring.referenceUpdate": "reference update",
+  "plan.authoring.exemplar": "`{id}`: {name} (`{path}`, {label}: `{reference}`)",
+  "plan.authoring.noExemplar": "None (create only the kata)",
+
+  "plan.projectContext.lead":
+    "The following is context shared by the whole project. It is independent of `depends_on` and does not express an execution order or a basis between deliverables. Actually read it before starting the work, and keep the deliverable consistent with the project-level Why, terms, and decision principles.",
+  "plan.projectContext.note":
+    "Use the project-level Why as a basis for judgement, and do not repeat its full text in the deliverable. Reflect only the conclusions and effects that the responsibility of the target deliverable needs.",
+  "plan.goals.owner": "Goals to achieve as the owner:",
+  "plan.goals.downstream":
+    "Fitness as input for the downstream roles (the minimum; do not elaborate the content of each role, only make it work as input):",
+  "plan.findings.omittedDocuments": {
+    one: "{count} other document is omitted",
+    other: "{count} other documents are omitted",
+  },
+  "plan.findings.none": "[[{id}]]: no findings",
+  "plan.findings.document": "[[{id}]] (sidecar: `{sidecar}`):",
+  "plan.findings.omitted": {
+    one: "There is {count} more finding. See the sidecar for details.",
+    other: "There are {count} more findings. See the sidecar for details.",
+  },
+
+  "plan.planning.noCatalog": "None. Check the ticket for the upstream inputs you need.",
+  "plan.planning.target":
+    "Target: `{target}` (project: `{project}`). Read the existing catalogs and take them into account when judging the scope and dependencies.",
+  "plan.catalog.template": "Template of the domain: `{id}` (`{path}`)",
+  "plan.catalog.prompt":
+    "Run `specdojo catalog plan prompt {projectArg} --domain {unit}` and follow its input documents and assessment rules. If there is no data flow, pass the upstream material named in the ticket with `--input <path>`. If inputs are missing, stop and hand off which material is needed.",
+  "plan.catalog.assess":
+    "Write the assessment of the agent as YAML. Record the instances, basis, exclusions, and open points. Refer to the existing catalogs and kata first, and do not rebuild the structure that comes from the template on your own.",
+  "plan.catalog.save":
+    "Validate and save it to `{plan}` with `specdojo catalog plan scaffold {projectArg} --domain {unit} --from <agent-output>.yaml`. If you added inputs to the prompt, pass the same `--input`.",
+  "plan.catalog.validatePlan":
+    "Make `specdojo catalog plan validate {projectArg} --domain {unit}` pass. Resolve the blocking `open_questions`.",
+  "plan.catalog.scaffold":
+    "Generate `dct-{unit}.yaml` (every part when it is split into files) with `specdojo catalog scaffold {projectArg} --domain {unit} --plan`. If `dct-index.yaml` has no `size`, give `--size <small|medium|large>` that suits the scope of the ticket. Check the diff of existing files, and use `--force` only when it is needed.",
+  "plan.catalog.validate":
+    "Make `specdojo catalog validate {projectArg}` pass. First prepare the index of all domains in `dct-index.yaml` and register the generated domain (files split from it are one entry of the same domain). The completion standard is that the assessment plan and the catalog are saved and that references, dependencies, and done criteria are consistent.",
+  "plan.catalog.evidence":
+    "For a deliverable with `evidence_refs`, read the referenced files and check that the files with the actual state transitions, judgements, and validations are among them. Do not use a file that only re-exports as the basis; follow it to the actual file. Add the missing references and run `catalog validate` again. Record the paths of the actual files you checked, the rationale, and the scope you could not check.",
+  "plan.catalog.record":
+    "Record the judgements and the validation results in the work items and results of the ticket and in the run record. The runner and a person close the todo. After the close, `dashboard build` derives the state of the catalog. Do not change `tml-index.yaml`.",
+  "plan.strategy.epic":
+    "In `{register}`, check the domains and depends_on of the epic that covers the target track. Resolve the scope in this order: the scope of the existing strategy, the domains of the epic, and tml-index.yaml kept for compatibility. Also check the catalogs detected by `dashboard build` and the existing catalogs.",
+  "plan.strategy.declare":
+    "Declare `scope.catalogs` (IDs and paths from the repository root), `scope.include_kinds`, and `approach_rules` in `{strategy}`. Keep the intent of the existing scope, and decide with a basis the `local_ids` and `intent` of each deliverable (for example, author-deliverable / bootstrap-kata-set / confirm-deliverable) and, when needed, `kata_target` / `bootstrap_scope`.",
+  "plan.strategy.owner":
+    "State the main owner with `owner_rules`, or with `--owner` / `--default-owner` at generation. Do not read `done_criteria.roles` as the main owner. If grades of the required kata are missing, grade them first, and do not fill in unknown judgements by guessing.",
+  "plan.strategy.context":
+    "To start with context written by a person, choose `intent: draft-with-context`. If all the required kata are usable, it becomes the `draft` profile (context → draft → refine → condense → review → finalize). context and finalize are done by a person and the rest by an agent, and refine polishes with `fully-guided`.",
+  "plan.strategy.contextOwner":
+    "The person in charge of context starts with `specdojo exec claim {projectArg} --task <context-task-id> --by <human>` and creates the template with `specdojo deliverable scaffold {projectArg} --target <doc-id>`. Existing deliverables are not overwritten. In `_CONTEXT_:` in the body, write the fixed premises, the constraints, and the scope left to research or selection (for example, `_CONTEXT_: Keep the existing API, and research and propose candidates for the authentication method.`). Record what was written in the result, and pass it to draft with `specdojo exec complete {projectArg} --task <context-task-id> --by <human>`. No plan is generated for a person.",
+  "plan.strategy.generate":
+    "Run `specdojo schedule strategy generate {projectArg} --track {unit}` and resolve the errors about the scope, intent, owners, and dependencies. Check the diff of changes to an existing strategy, and give `--force` only when it is needed.",
+  "plan.strategy.build":
+    "Make `specdojo schedule build {projectArg} --track {unit}` pass, and check that `sch-track-{unit}.yaml` is generated and that the deliverables in the scope match the tasks and their dependencies.",
+  "plan.strategy.record":
+    "The completion standard is that the strategy and the track are saved, that the intent and owner of everything in the scope are resolved, and that generation and validation succeed. Record the judgements and validations in the work items and results of the ticket and in the run record. Do not change the catalogs themselves or `tml-index.yaml`.",
+
+  "plan.resume.lead":
+    "The user added these instructions before the resume. Continue the work by following them together with the handoff so far.",
+  "plan.resume.grade":
+    "Before the resume, the runner checked the grade and brought the latest grade result sidecar into this worktree. The `{section}` section of the plan is from the time of the previous run, so use this section and the grade result sidecar for the judgement.",
+  "plan.postReview.name": "Post-integration review of {item}",
+
+  "plan.job.commandOnly":
+    "Record the exit result of the command as evidence. No agent makes a judgement.",
+  "plan.job.runner":
+    "The runner runs the following resolved command directly, outside the sandbox of the agent.",
+  "plan.job.analysis":
+    "When the command succeeds or ends in a configured partial success, the reporter agent makes the judgement above based on the evidence.",
+  "plan.job.exitCode": "The exit code of the command directly decides whether the run succeeded.",
+  "plan.job.checkOutput": "Check the exit result and the output of the command.",
+  "plan.job.reviewName": "Review of the run of {job}",
+
+  "plan.kataReview.conditions":
+    "Additional done criteria of a schedule that includes kata work: every kata below needs a current `pass` with `--target kata`. `needs-work` / `fail` means `incomplete`, and `complete-with-findings` does not count as complete either. A missing, unresolved, or outdated result means `grade-stale`, and an unreadable one means `grade-unavailable`. Check the freshness of each subject before the verdict as well; a change during the review means `changed-during-review`.",
+  "plan.kataReview.subject": "Kata to be graded (`{label}`, `--target kata`): `{path}`",
+  "plan.kataReview.sidecar": "Grade result sidecar: `{path}`",
+  "plan.kataReview.noSidecar": "Grade result sidecar: could not be resolved",
+
+  "plan.grade.lead":
+    "The grade result that the runner checked before the review is shown below. Grade has already settled these facts, so the review does not evaluate the viewpoints again or raise the same findings again.",
+  "plan.grade.run.skipped":
+    "Grade by the runner: skipped (the `content_hash` of the subject matches the grade result, so the existing result is used)",
+  "plan.grade.run.executed": "Grade by the runner: executed (run id: `{runId}`)",
+  "plan.grade.run.failed": {
+    one: "Grade by the runner: failed after {count} attempt (last run id: `{runId}`; {detail}). The runner does not complete this review task and sets it to blocked",
+    other:
+      "Grade by the runner: failed after {count} attempts (last run id: `{runId}`; {detail}). The runner does not complete this review task and sets it to blocked",
+  },
+  "plan.grade.run.notRun": "Grade by the runner: not executed ({detail})",
+  "plan.grade.fresh":
+    "Freshness: current (the `content_hash` of the subject matches the `content_hash` of the grade result)",
+  "plan.grade.stale":
+    "Freshness: not current (the `content_hash` of the subject does not match the `content_hash` of the grade result). The result below is for the content before the change, not for the current content",
+  "plan.grade.missing": "Freshness: no grade result (the grade result sidecar does not exist)",
+  "plan.grade.unresolved": "Freshness: could not be checked ({reason})",
+  "plan.grade.unreadable":
+    "Freshness: could not be checked (the grade result sidecar cannot be read: {reason})",
+  "plan.grade.gradedAt": "`graded_at`: {at} (`graded_by`: {by})",
+  "plan.grade.findingCounts":
+    "Finding counts: blocker {blocker} / major {major} / minor {minor} / note {note}",
+  "plan.grade.viewpoints": "Viewpoints judged by grade (all viewpoints):",
+  "plan.grade.viewpointColumn": "Viewpoint",
 } as const satisfies TranslatedMessages<typeof ja>;
