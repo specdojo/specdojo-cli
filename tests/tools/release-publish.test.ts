@@ -4,9 +4,11 @@ import {
   classifyWorktreeChanges,
   checksFromStatusRollup,
   chunkTags,
+  defaultRunInteractive,
   evaluatePrChecks,
   extractStageId,
   groupByApprovalOrder,
+  isAutomatedReviewPending,
   isNonBlockingCheck,
   main,
   parseArgs,
@@ -908,6 +910,48 @@ describe("tools/release/publish.mjs orchestration", () => {
   });
 });
 
+const REVIEW_PENDING_STDERR = [
+  "npm error code E409",
+  "npm error 409 Conflict - POST https://registry.npmjs.org/-/stage/x/approve - This package can't be approved yet because automated review hasn't finished. Try again in a few minutes.",
+].join("\n");
+
+describe("isAutomatedReviewPending", () => {
+  it("matches only the E409 of the unfinished automated review", () => {
+    expect(isAutomatedReviewPending(REVIEW_PENDING_STDERR)).toBe(true);
+    expect(
+      isAutomatedReviewPending(
+        "\u001b[31mnpm error\u001b[0m code E409\nnpm error automated review\nnpm error hasn't finished",
+      ),
+    ).toBe(true);
+    expect(isAutomatedReviewPending("npm error code E409\nnpm error 409 Conflict")).toBe(false);
+    expect(isAutomatedReviewPending("npm error code E403\nautomated review hasn't finished")).toBe(
+      false,
+    );
+    expect(isAutomatedReviewPending(undefined)).toBe(false);
+  });
+});
+
+describe("defaultRunInteractive", () => {
+  const script = 'process.stderr.write("reason"); process.exitCode = 3;';
+
+  it("passes stderr through to the terminal while returning it", async () => {
+    const write = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    try {
+      const result = await defaultRunInteractive(process.execPath, ["-e", script], {
+        captureStderr: true,
+      });
+      expect(result).toEqual({ status: 3, stderr: "reason" });
+      expect(write).toHaveBeenCalledWith("reason");
+    } finally {
+      write.mockRestore();
+    }
+  });
+
+  it("reports a failure when the command cannot be started", async () => {
+    expect((await defaultRunInteractive("/nonexistent/command", [])).status).toBe(1);
+  });
+});
+
 describe("tools/release/publish.mjs npm approval", () => {
   const MERGE_COMMIT = "9999999";
   const PACKAGES = {
@@ -937,6 +981,8 @@ describe("tools/release/publish.mjs npm approval", () => {
     loggedIn?: boolean;
     loginStatus?: number;
     approveStatus?: number;
+    /** 自動の確認が終わっておらず、承認が E409 で失敗する回数。 */
+    reviewPending?: Partial<Record<PackageName, number>>;
     interactive?: boolean;
   }
 
@@ -947,6 +993,7 @@ describe("tools/release/publish.mjs npm approval", () => {
     const logs: string[] = [];
     const published = new Set<PackageName>(init.published ?? []);
     const pending = new Map<PackageName, number>();
+    const reviewPending = { ...init.reviewPending };
     let loggedIn = init.loggedIn ?? true;
 
     const ok = (stdout: string): ExecCommandResult => ({ status: 0, stdout, stderr: "" });
@@ -1032,6 +1079,11 @@ describe("tools/release/publish.mjs npm approval", () => {
       const status = init.approveStatus ?? 0;
       const name = NAMES.find((candidate) => key === approveOf(candidate));
       if (!name) throw new Error(`unexpected interactive command: ${key}`);
+      const reviewsLeft = reviewPending[name] ?? 0;
+      if (reviewsLeft > 0) {
+        reviewPending[name] = reviewsLeft - 1;
+        return { status: 1, stderr: REVIEW_PENDING_STDERR };
+      }
       if (status === 0) pending.set(name, 1);
       return { status };
     });
@@ -1175,6 +1227,83 @@ describe("tools/release/publish.mjs npm approval", () => {
       approveOf("@specdojo/docs-site"),
       approveOf("@specdojo/docs-lint"),
     ]);
+  });
+
+  it("approves the other packages first and retries while the automated review is running", async () => {
+    const scenario = makeScenario({
+      published: ["@specdojo/update"],
+      reviewPending: { specdojo: 2 },
+    });
+    await scenario.publish({ approvalRetryPolls: 2 });
+    expect(scenario.approvals()).toEqual([
+      approveOf("specdojo"),
+      approveOf("@specdojo/docs-site"),
+      approveOf("@specdojo/docs-lint"),
+      approveOf("specdojo"),
+      approveOf("specdojo"),
+    ]);
+    const text = scenario.logs.join("\n");
+    expect(text).toMatch(/自動の確認待ち: specdojo@0\.20\.0（.*手動の承認は不要/);
+    expect(text).not.toContain("手動の承認が必要");
+    expect(text).not.toContain("スクリプトから完了できませんでした");
+  });
+
+  it("retries @specdojo/update before approving the others", async () => {
+    const scenario = makeScenario({ reviewPending: { "@specdojo/update": 1 } });
+    await scenario.publish({ approvalRetryPolls: 1 });
+    expect(scenario.events.slice(0, 4)).toEqual([
+      approveOf("@specdojo/update"),
+      approveOf("@specdojo/update"),
+      "latest @specdojo/update",
+      approveOf("specdojo"),
+    ]);
+  });
+
+  it("does not retry a package approved elsewhere during the wait", async () => {
+    const scenario = makeScenario({
+      published: ["@specdojo/update", "@specdojo/docs-site", "@specdojo/docs-lint"],
+      reviewPending: { specdojo: 1 },
+    });
+    await scenario.publish({
+      approvalRetryPolls: 1,
+      sleep: async () => {
+        scenario.published.add("specdojo");
+      },
+    });
+    expect(scenario.approvals()).toEqual([approveOf("specdojo")]);
+  });
+
+  it("waits for the retry interval between approvals", async () => {
+    const scenario = makeScenario({
+      published: ["@specdojo/update", "@specdojo/docs-site", "@specdojo/docs-lint"],
+      reviewPending: { specdojo: 1 },
+    });
+    const sleptAtApproval: number[] = [];
+    let slept = 0;
+    await scenario.publish({
+      pollIntervalMs: 10000,
+      maxPollAttempts: 180,
+      sleep: async (ms) => {
+        if (scenario.approvals().length > sleptAtApproval.length) sleptAtApproval.push(slept);
+        slept += ms;
+      },
+    });
+    expect(sleptAtApproval).toEqual([0, 180000]);
+  });
+
+  it("asks for a manual approval after the retry limit", async () => {
+    const scenario = makeScenario({
+      published: ["@specdojo/update", "@specdojo/docs-site", "@specdojo/docs-lint"],
+      reviewPending: { specdojo: 99 },
+    });
+    await expect(
+      scenario.publish({ approvalRetryPolls: 1, maxApprovalRetries: 2 }),
+    ).rejects.toThrow(/未反映: specdojo@0\.20\.0）.*再開/);
+    expect(scenario.approvals()).toHaveLength(3);
+    const text = scenario.logs.join("\n");
+    expect(text).toMatch(/やり直しの上限（2 回）に達しました/);
+    expect(scenario.logs.at(-1)).toContain("手動の承認が必要");
+    expect(scenario.logs.at(-1)).toContain(`specdojo@0.20.0: ${approveOf("specdojo")}`);
   });
 
   it("only shows the approval order in --dry-run mode", async () => {

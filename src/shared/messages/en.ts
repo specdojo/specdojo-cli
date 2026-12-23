@@ -25,6 +25,12 @@ export const en = {
 
   // plan に差し込む文。見出しは ../document-headings.ts から引く。
   "plan.none": "None",
+  "plan.outsideCatalog": "A document outside the catalog (no `done_criteria`)",
+  "plan.grade.recheck":
+    "Viewpoints to recheck (every previous finding was dropped because its basis was lost; whether the problems are fixed has not been checked):",
+  "plan.grade.recheckItem":
+    "`{viewpoint}`: level {level} before the findings were dropped ({findings})",
+  "plan.grade.recheckCommand": "Command to grade again: `{command}`",
   "plan.listSeparator": ", ",
   "plan.withNote": "{text} ({note})",
   "plan.notCreated": "not created yet",

@@ -118,8 +118,8 @@ export function resolveResultTemplate(
     }
     if (approach === "condense") return resolveExecTemplate("xer-condense-template.md", locale);
     const specialized =
-      approach === "cross-deliverable-dedup"
-        ? "xer-cross-deliverable-dedup-template.md"
+      approach === "cross-deliverable-dedup" || approach === "cross-deliverable-check"
+        ? `xer-${approach}-template.md`
         : isFinalizeApproach(approach)
           ? `xer-human-${approach}-template.md`
           : undefined;

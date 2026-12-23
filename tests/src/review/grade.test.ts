@@ -427,6 +427,25 @@ describe("renderReviewGradeSummary", () => {
     );
   });
 
+  it("要再確認の観点と採点し直すコマンドを提示する", () => {
+    const render = (result: GradeResult) =>
+      renderReviewGradeSummary({ state: "fresh", sidecarPath: SIDECAR_PATH, result });
+    const actual = render(
+      gradeResult({
+        recheck: [
+          {
+            viewpoint: "vp-po-purpose-alignment",
+            level: 2,
+            findings: [{ severity: "major", reason: "no-quote", message: "目的がない" }],
+          },
+        ],
+      }),
+    );
+    expect(actual).toContain("- `vp-po-purpose-alignment`: 外す前の level 2（major/no-quote）");
+    expect(actual).toContain("--without-previous-findings");
+    expect(render(gradeResult())).not.toContain("要再確認");
+  });
+
   it("evaluation 区分で絞らず、grade が判定した全観点を ID 順に提示する", () => {
     const actual = renderReviewGradeSummary({
       state: "fresh",

@@ -713,6 +713,7 @@ export function parseResultTaskIdentity(resultContent: string): ResultTaskIdenti
       "template-authoring",
       "retrofit",
       "cross-deliverable-dedup",
+      "cross-deliverable-check",
       "rulebook-maintenance",
       "recipe-maintenance",
       "sample-maintenance",

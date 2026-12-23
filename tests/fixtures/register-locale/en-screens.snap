@@ -43,6 +43,7 @@ Options:
                                      recipe-authoring | sample-authoring |
                                      template-authoring | retrofit |
                                      cross-deliverable-dedup |
+                                     cross-deliverable-check |
                                      rulebook-maintenance | recipe-maintenance |
                                      sample-maintenance | template-maintenance |
                                      finalize | bootstrap-finalize; use - to

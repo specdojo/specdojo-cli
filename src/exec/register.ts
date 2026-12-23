@@ -26,6 +26,10 @@ import {
   resolveRegisterDeliverableTarget,
   type RegisterDeliverableTarget,
 } from "../register/deliverable-target.js";
+import {
+  isDocumentSetApproach,
+  resolveDocumentSetTargets,
+} from "../register/document-set-target.js";
 import { readRegisterInput, registerInputSection } from "../register/input.js";
 import { isPlanningApproach } from "../register/planning.js";
 import {
@@ -47,6 +51,7 @@ import {
 } from "../shared/specdojo-config.js";
 import { formatMarkdownFile } from "./format.js";
 import {
+  documentSetTargetDetails,
   findDeliverableByPath,
   findUniqueDeliverableForKataTarget,
   resolveDeliverableByDocId,
@@ -616,7 +621,23 @@ export async function generateRegisterPlan(opts: {
     let cataloglessConditions = "";
     let planTargets = [targetId];
     let authoring: Parameters<typeof generateRegisterApproachPlan>[0]["authoring"];
-    if (isPlanningApproach(item.approach)) {
+    let targetDetails: string | undefined;
+    if (isDocumentSetApproach(item.approach)) {
+      const documents = resolveDocumentSetTargets({
+        repoRoot: specdojoRootDir(),
+        projectId: opts.projectId,
+        ...(opts.catalogPath ? { catalogPath: opts.catalogPath } : {}),
+        approach: item.approach,
+        targets: item.targets ?? [],
+      });
+      planTargets = documents.map(({ id, path }) => (isRepoQualifiedPath(path) ? path : id));
+      targetDetails = documentSetTargetDetails(
+        opts.projectId,
+        documents.map(({ id, path, info }) => ({ docId: id, path, ...(info ? { info } : {}) })),
+        opts.catalogPath ?? "",
+        locale,
+      );
+    } else if (isPlanningApproach(item.approach)) {
       const project = loadConfig(specdojoRootDir()).config?.projects[opts.projectId] ?? {};
       const fields = planningPlanFields({
         repoRoot: specdojoRootDir(),
@@ -748,6 +769,7 @@ export async function generateRegisterPlan(opts: {
       deliverable,
       ...(refs ? { refs } : {}),
       ...(authoring ? { authoring } : {}),
+      ...(targetDetails !== undefined ? { targetDetails } : {}),
       registerInput: inputs,
       additionalConditions: [
         cataloglessConditions,

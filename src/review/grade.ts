@@ -13,6 +13,7 @@ import type { GradeResult } from "../shared/grade-result.js";
 import {
   gradeContentHash,
   gradeFindingDisplayMessage,
+  gradeRecheckCommand,
   gradeResultPathForDocument,
   parseGradeResult,
 } from "../shared/grade-result.js";
@@ -368,6 +369,18 @@ function gradeResultLines(result: GradeResult, t: SharedTranslator): string[] {
         `- \`${finding.id}\` [${finding.severity}/\`${finding.rule}\`; line=${finding.line}]: ${inlineText(gradeFindingDisplayMessage(finding))}`,
       );
     }
+  }
+  if (result.recheck?.length) {
+    lines.push(
+      "",
+      t("plan.grade.recheck"),
+      "",
+      ...result.recheck.map((entry) => {
+        const lost = entry.findings.map((finding) => `${finding.severity}/${finding.reason}`);
+        return `- ${t("plan.grade.recheckItem", { viewpoint: entry.viewpoint, level: entry.level, findings: lost.join(", ") })}`;
+      }),
+      `- ${t("plan.grade.recheckCommand", { command: gradeRecheckCommand(result) })}`,
+    );
   }
   return lines;
 }

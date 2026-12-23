@@ -77,6 +77,8 @@ specdojo register scaffold --project <project-id>
 - schedule に展開された個々の成果物タスク（途中の進み具合は schedule、track 全体の着手承認と完了判断は `epic` で管理します）
 - その場で完了し、後から追跡する必要がないもの
 
+文書の一式を作る前に見つかった足りない事実を、`question` に登録するか、登録せずに仮置きで進めるかは、[[specdojo:prj-fact-ledger-rulebook|事実の台帳 作成ルール]] の「足りない事実の扱い」に従って決めます。一式を作る段の全体は [[specdojo:document-set-guide|文書の一式を作るガイド]] を参照してください。
+
 登録は `register add` で行います。ID は省略すると自動採番されます。
 
 ```bash

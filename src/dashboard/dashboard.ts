@@ -38,7 +38,13 @@ import { buildExecRecordsMarkdown, collectExecRecords, EXEC_RECORDS_FILE } from 
 import { dashboardTranslator, type DashboardTranslator } from "./messages/index.js";
 import { dashboardTableRow, sanitizeDashboardCell } from "./shared.js";
 import type { OutputLocale } from "../shared/output-locale.js";
-import { gradeFindingCount, parseGradeResult, type GradeResult } from "../grade/result.js";
+import {
+  gradeFindingCount,
+  gradeRecheckCommand,
+  gradeRecheckSummary,
+  parseGradeResult,
+  type GradeResult,
+} from "../grade/result.js";
 import { taskBelongsToTrack } from "../shared/schedule-task-id.js";
 import { buildScheduleIndex } from "../exec/schedule/schedule.js";
 import { type ScheduleNode } from "../shared/schedule-index.js";
@@ -666,6 +672,18 @@ function renderGradeSection(t: DashboardTranslator, paths: DashboardPaths): stri
       locale: paths.locale,
     }),
   );
+
+  const rechecks = results.filter((result) => result.recheck?.length);
+  if (rechecks.length > 0) {
+    lines.push(`### ${t("grade.recheck", { count: rechecks.length })}`, "");
+    lines.push(t("grade.recheckHeader"), "| --- | --- | --- |");
+    for (const r of rechecks) {
+      lines.push(
+        `| \`${sanitizeDashboardCell(r.document)}\` | ${gradeRecheckSummary(r)} | \`${gradeRecheckCommand(r, paths.projectId)}\` |`,
+      );
+    }
+    lines.push("");
+  }
 
   const lowest5 = [...results]
     .sort((a, b) => a.score - b.score || a.document.localeCompare(b.document))

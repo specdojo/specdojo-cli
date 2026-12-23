@@ -41,6 +41,8 @@ type StrategyProfileApproach = Exclude<
   Approach,
   | "catalog-planning"
   | "strategy-planning"
+  // Runs once per document set as a cross_deliverable_passes entry, never as a deliverable profile.
+  | "cross-deliverable-check"
   | "rulebook-authoring"
   | "recipe-authoring"
   | "sample-authoring"

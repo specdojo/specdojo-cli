@@ -1,13 +1,20 @@
 import {
+  SEVERITY_LEVEL_CAP,
   levelCapForFindings,
   sanitizeCommentText,
   type GradeFindingInput,
   type GradeLevelCorrection,
   type GradeSeverity,
   type GradeTarget,
+  type GradeVerdict,
   type GradeViewpointInput,
 } from "./core.js";
-import type { GradeResult, StoredGradeFinding } from "./result.js";
+import type {
+  GradeResult,
+  StoredGradeFinding,
+  StoredGradeRecheck,
+  StoredUngroundedReason,
+} from "./result.js";
 import { isSizeMetricMessage } from "./size-metrics.js";
 import { findQuoteLine } from "../shared/finding-location.js";
 
@@ -72,33 +79,38 @@ export type UngroundedFinding = {
   viewpoint: string;
   severity: GradeSeverity;
   message: string;
-  reason: "no-quote" | "quote-not-found";
+  reason: StoredUngroundedReason;
 };
 
 export type RestatedFindingCheck = {
   viewpoints: GradeViewpointInput[];
   levelCorrections: GradeLevelCorrection[];
   dropped: UngroundedFinding[];
+  /** 指摘がすべて外れた観点。 */
+  recheck: StoredGradeRecheck[];
   /** 今回の指摘のうち、前回と同じ文のもの。外したものを含む。 */
   restated: number;
   /** 外す前の、今回の指摘の件数。 */
   submitted: number;
 };
 
-// 外した指摘だけが level を下げていたなら、残った指摘の上限まで戻す。残った指摘がなければ、
-// 「level 3 以下には指摘が要る」契約に合わせて 4 とする。
+// 外した指摘だけが level を下げていたなら、残った指摘の上限まで戻す。
 function levelAfterDrop(
   level: number,
   before: readonly GradeFindingInput[],
   kept: readonly GradeFindingInput[],
 ): number {
-  if (kept.length === 0) return 4;
   return level >= levelCapForFindings(before) ? levelCapForFindings(kept) : level;
+}
+
+function heavierSeverity(a: GradeSeverity, b: GradeSeverity | undefined): GradeSeverity {
+  return b !== undefined && SEVERITY_LEVEL_CAP[b] < SEVERITY_LEVEL_CAP[a] ? b : a;
 }
 
 /**
  * 前回と同じ文の指摘のうち、今の本文からの引用で根拠を示せていないものを外す。
  * 行番号だけでは本文を読んだかを確かめられないため、根拠は引用で判定する。新しい指摘は変えない。
+ * 指摘がすべて外れた観点は、根拠が消えただけで直ったとは言えないため、level を保って recheck に残す。
  */
 export function dropUngroundedRestatements(opts: {
   previousFindings: readonly StoredGradeFinding[];
@@ -106,12 +118,19 @@ export function dropUngroundedRestatements(opts: {
   levelCorrections: readonly GradeLevelCorrection[];
   lines: readonly string[];
 }): RestatedFindingCheck {
-  const previousMessages = new Set(
-    opts.previousFindings
-      .flatMap((finding) => [finding.message, finding.message_ja])
-      .filter((message): message is string => typeof message === "string")
-      .map((message) => sanitizeCommentText(message)),
-  );
+  // 前回の文ごとの、最も重い severity。
+  const previousSeverities = new Map<string, GradeSeverity>();
+  for (const finding of opts.previousFindings) {
+    for (const text of [finding.message, finding.message_ja]) {
+      if (typeof text !== "string") continue;
+      const message = sanitizeCommentText(text);
+      previousSeverities.set(
+        message,
+        heavierSeverity(finding.severity, previousSeverities.get(message)),
+      );
+    }
+  }
+  const recheck: StoredGradeRecheck[] = [];
   const dropped: UngroundedFinding[] = [];
   const changedViewpoints = new Set<string>();
   let restated = 0;
@@ -119,20 +138,31 @@ export function dropUngroundedRestatements(opts: {
   const viewpoints = opts.viewpoints.map((viewpoint) => {
     const findings = viewpoint.findings ?? [];
     submitted += findings.length;
+    const lost: StoredGradeRecheck["findings"] = [];
     const kept = findings.filter((finding) => {
-      if (!previousMessages.has(sanitizeCommentText(finding.message))) return true;
+      const message = sanitizeCommentText(finding.message);
+      if (!previousSeverities.has(message)) return true;
       restated += 1;
       if (locateFindingQuote(opts.lines, finding)) return true;
+      const reason = finding.quote?.trim() ? "quote-not-found" : "no-quote";
       dropped.push({
         viewpoint: viewpoint.id,
         severity: finding.severity,
         message: finding.message,
-        reason: finding.quote?.trim() ? "quote-not-found" : "no-quote",
+        reason,
       });
+      // 根拠のある再掲と同じく、前回より軽い severity にはしない。
+      const severity = heavierSeverity(finding.severity, previousSeverities.get(message));
+      lost.push({ severity, reason, message });
       return false;
     });
     if (kept.length === findings.length) return viewpoint;
     changedViewpoints.add(viewpoint.id);
+    if (kept.length === 0) {
+      const level = Math.min(viewpoint.level, levelCapForFindings(lost));
+      recheck.push({ viewpoint: viewpoint.id, level, findings: lost });
+      return { ...viewpoint, findings: kept, level };
+    }
     return {
       ...viewpoint,
       findings: kept,
@@ -145,9 +175,62 @@ export function dropUngroundedRestatements(opts: {
       (correction) => !changedViewpoints.has(correction.viewpoint),
     ),
     dropped,
+    recheck,
     restated,
     submitted,
   };
+}
+
+/**
+ * 今回の要再確認に、前回から残るものを合わせる。前回の指摘を示した採点は独立した確かめにならない
+ * ため、示さない採点（`shownCount` が 0）が済むまで残す。評価しなくなった観点の分は残さない。
+ */
+export function mergeRecheck(opts: {
+  previous: readonly StoredGradeRecheck[] | undefined;
+  current: readonly StoredGradeRecheck[];
+  shownCount: number;
+  viewpointIds: ReadonlySet<string>;
+}): StoredGradeRecheck[] {
+  if (opts.shownCount === 0) return [];
+  const merged = new Map(opts.current.map((entry) => [entry.viewpoint, entry]));
+  for (const entry of opts.previous ?? []) {
+    if (!opts.viewpointIds.has(entry.viewpoint)) continue;
+    const current = merged.get(entry.viewpoint);
+    const known = new Set(current?.findings.map((finding) => finding.message));
+    merged.set(entry.viewpoint, {
+      viewpoint: entry.viewpoint,
+      level: Math.min(entry.level, current?.level ?? entry.level),
+      findings: [
+        ...(current?.findings ?? []),
+        ...entry.findings.filter((finding) => !known.has(finding.message)),
+      ],
+    });
+  }
+  return [...merged.values()];
+}
+
+/** 要再確認の観点の level を、外す前の値より上げない。 */
+export function holdRecheckLevels(
+  viewpoints: readonly GradeViewpointInput[],
+  recheck: readonly StoredGradeRecheck[],
+): GradeViewpointInput[] {
+  const levels = new Map(recheck.map((entry) => [entry.viewpoint, entry.level]));
+  return viewpoints.map((viewpoint) => ({
+    ...viewpoint,
+    level: Math.min(viewpoint.level, levels.get(viewpoint.id) ?? viewpoint.level),
+  }));
+}
+
+/** 外した指摘が残っていた場合より、verdict を良くしない。 */
+export function holdRecheckVerdict(
+  verdict: GradeVerdict,
+  recheck: readonly StoredGradeRecheck[],
+): GradeVerdict {
+  const severities = new Set(
+    recheck.flatMap((entry) => entry.findings.map((finding) => finding.severity)),
+  );
+  if (severities.has("blocker")) return "fail";
+  return severities.has("major") && verdict === "pass" ? "needs-work" : verdict;
 }
 
 /** 外した指摘と、前回と同じ文の多さを、採点した人へ伝える文。伝えることがなければ空。 */
@@ -161,7 +244,7 @@ export function restatedFindingNotes(
   );
   if (check.dropped.length > 0) {
     notes.push(
-      `dropped ${check.dropped.length} of ${check.restated} restated previous findings without a quote found in the document; the score no longer counts them`,
+      `dropped ${check.dropped.length} of ${check.restated} restated previous findings without a quote found in the document; they are not counted as findings`,
     );
   }
   if (

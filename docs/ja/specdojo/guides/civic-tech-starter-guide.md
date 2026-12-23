@@ -210,7 +210,7 @@ SpecDojo の導入（`init`）とオーケストレーターの起動が済ん�
 オーケストレーター: epic PJR-AB12 と、子の todo PJR-CD34・PJR-EF56・PJR-GH78 を起票しました。PJR-CD34 から順に `exec run` で agent に作らせます。
 ```
 
-子の todo がすべて終わったら、epic の close も人が指示します。epic の起票の仕方は [[specdojo:register-operation-guide|登録簿運用ガイド]] の `track の仕事を epic と子 todo で管理する` を参照してください。
+子の todo がすべて終わったら、epic の close も人が指示します。epic の起票の仕方は [[specdojo:register-operation-guide|登録簿運用ガイド]] の `track の仕事を epic と子 todo で管理する` を参照してください。事実を先に集め、作った文書を突き合わせて直すところまでの進め方は、[[specdojo:document-set-guide|文書の一式を作るガイド]] にあります。
 
 ## 5. 確認状態の目印を使う
 
