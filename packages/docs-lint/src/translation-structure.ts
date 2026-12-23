@@ -142,7 +142,10 @@ function readStructure(markdown: string, documentPath: string): DocumentStructur
   };
   visit(tree);
   // wikilink は Markdown の構文ではないため、コードを消した本文から拾う。
-  for (const match of prose.matchAll(WIKILINK_RE)) addLink(`[[${match[1]!.trim()}]]`);
+  // 章の名前は訳すため、`#` 以降は通常のリンクと同じく比べない。
+  for (const match of prose.matchAll(WIKILINK_RE)) {
+    addLink(`[[${match[1]!.replace(/#.*$/s, "").trim()}]]`);
+  }
   structure.prose = prose;
   return structure;
 }

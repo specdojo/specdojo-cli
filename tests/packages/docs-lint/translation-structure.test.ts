@@ -149,6 +149,11 @@ describe("translation structure", () => {
     expect(checkBody("b-standard.md", "z-standard.md")).toHaveLength(2);
   });
 
+  it("ignores the section part of a wikilink because section names are translated", () => {
+    expect(checkBody("specdojo:c-guide", "specdojo:c-guide#_1-overview")).toEqual([]);
+    expect(checkBody("specdojo:c-guide", "specdojo:d-guide#_1-overview")).toHaveLength(2);
+  });
+
   it("ignores wikilink notation inside code", () => {
     expect(check(translationOf(SOURCE, `${BODY}\nWrite \`[[id]]\`.\n`))).toEqual([]);
   });
