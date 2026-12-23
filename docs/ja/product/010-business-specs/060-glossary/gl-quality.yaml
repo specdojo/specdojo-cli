@@ -134,7 +134,7 @@ terms:
     term: タスク完了可否判定
     englishName: review verdict
     definition: レビューで、タスクを完了としてよいか、または何を補って判断を再開するかを示す区分。
-    notes: "完了・指摘を残して完了・未充足・grade がないか古い・評価ができない・review 中に変更された、の 6 つを区別する。どれを選ぶかの条件は review のガイドを正本とする。"
+    notes: "完了（`complete`）・指摘を残して完了（`complete-with-findings`）・未充足（`incomplete`）・grade がないか古い（`grade-stale`）・評価ができない（`grade-unavailable`）・review 中に変更された（`changed-during-review`）の 6 つを区別する。どれを選ぶかの条件は review のガイドを正本とする。"
     category: tm-review
     relatedTerms: [tm-grade-verdict, tm-done-criteria, tm-grade-freshness]
     source: "`docs/specdojo/schemas/v1/pm-review-viewpoints.schema.yaml` の `VerdictDefinition`、[[specdojo:review-guide|レビューガイド]]、[[prj-0001:pjr-xtan-unify-verdict-vocabulary|判定対象ごとの語彙の決定記録]]"

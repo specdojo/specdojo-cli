@@ -259,7 +259,7 @@ terms:
     englishName: command task
     aliases: [command Job]
     definition: 決定論的な手順の入口となるコマンドを runner が直接実行するジョブの実行種類。
-    notes: "`task.mode: command` と `task.command` に対応する。必要な場合だけ実行前の判定と実行後の agent 分析を組み合わせる。部分成功として扱う終了コードは `partial_exit_code` で宣言し、任意の異常終了を成功に読み替えない。"
+    notes: "`task.mode: command` に対応する。コマンドは `task.command`（1 つ）か `task.steps`（順に流す段の並び）のどちらか一方で書く。必要な場合だけ実行前の判定と実行後の agent 分析を組み合わせる。`task.command` の場合に部分成功として扱う終了コードは `partial_exit_code` で宣言し、任意の異常終了を成功に読み替えない。"
     category: tm-job-run
     relatedTerms: [tm-runner, tm-job-precondition, tm-job-analysis]
     source: "`docs/specdojo/schemas/v1/job.schema.yaml` の `commandTask`、[[sysd-job-execution|Job実行設計]]"
@@ -326,7 +326,7 @@ terms:
     englishName: routine policy
     aliases: [定期実行の機会処理方針]
     definition: 定期実行で取りこぼした予定と重複起動の扱いを宣言する方針。
-    notes: "取りこぼした予定（`missed_run`）と、前の回がまだ動いているときの重複（`overlap`）の扱いを決める。別の実行が lock を持っているために skip した回は、取りこぼしとして流し直されない。"
+    notes: "取りこぼした予定（`missed_run`）と、前の回がまだ動いているときの重複（`overlap`）の扱いを決める。別の実行が lock を持っているために skip した回は、続けて 24 回までは次の `routine run --due` で流し直す。`missed_run: skip` の cron と、上限を超えた回は流し直さない。"
     category: tm-execution
     relatedTerms: [tm-routine-trigger, tm-routine-action]
     source: "`docs/specdojo/schemas/v1/routine.schema.yaml` の `policy`、[[stsd-routine-run|ステータス定義（定期処理の実行結果）]] の検討項目 `M-02`"

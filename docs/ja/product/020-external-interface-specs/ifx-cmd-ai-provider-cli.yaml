@@ -91,7 +91,9 @@ exit_codes:
     category: rate_limit
     retryable: true
   - code: 1
-    meaning: 利用制限に該当せず、非ゼロ終了と stdout / stderr が起動設定の connection_error_detection に一致した（接続失敗）
+    meaning: >-
+      利用制限に該当せず、非ゼロ終了と stdout / stderr が起動設定の connection_error_detection に一致した（接続失敗）。
+      待機せず、代替 agent が設定されていれば 1 回だけ切り替え、なければ失敗として停止する
     category: transient_failure
     retryable: true
   - code: 1
@@ -140,15 +142,16 @@ error_handling:
     on_categories:
       - rate_limit
       - transient_failure
-    # 再試行の変更引継ぎは execution.idempotency を参照する。自動選択は候補を即時切替し、
-    # 全候補の短時間の利用制限で待機・再パスする（session limit / quota は除く）。
-    # 上限は rate_limit_policy.on_critical.retry.max_attempts（初回パスを含む）を参照する。
-    # 指名時の停止・待機・切替と接続失敗時の 1 回限りの fallback は exec設定ガイドを参照する。
-    # 設定依存の上限を schema で表せないため、値は未決の目印のまま置く。延期とする
-    # （追跡先は PJR-39AB の Q1）。
+    # 再試行の変更引継ぎは execution.idempotency を参照する。再試行の形は分類で異なる。
+    # - rate_limit: 自動選択は候補を即時切替し、全候補の短時間の利用制限で待機・再パスする
+    #   （session limit / quota は除く）。上限は rate_limit_policy.on_critical.retry.max_attempts
+    #   （初回パスを含む）を参照する。指名時の停止・待機・切替は exec設定ガイドを参照する。
+    # - transient_failure: 待機・再パスはしない。設定された代替 agent への切替を 1 回だけ行う。
+    # max_attempts は rate_limit の設定依存の上限を指す。schema で表せないため、値は未決の目印のまま置く。
+    # 延期とする（追跡先は PJR-39AB の Q1）。
     max_attempts: _UNDECIDED_
-    # 自動選択の再パス待機方式。待機時間・倍率は同じ起動設定の retry を参照する。
-    backoff: exponential
+    # 待機時間・倍率は同じ起動設定の retry を参照する。
+    backoff: exponential（rate_limit の自動選択の再パスだけ。transient_failure は待機しない）
   timeout_action: >-
     上限に達すると、起動した CLI をプロセスグループごと終了させ、理由を付けて block にする。
     利用制限・接続失敗の検出には掛けず、別の agent への切替も自動再試行もしない。worktree の変更は保持する。
