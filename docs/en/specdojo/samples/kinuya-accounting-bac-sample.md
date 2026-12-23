@@ -22,7 +22,7 @@ specdojo:
 
 # Business Acceptance Criteria for the Kinuya Accounting Bridge
 
-Define the conditions for accepting, as business, that the shop representative gathers the books for sales and purchases with one import a month, fixes duplicate registrations and corrections with reversals, delivers a monthly confirmation report to the successor tax accountant, starts the books on January 1, 2027 without interruption, and can continue across the boundary of a fiscal year.
+Define the conditions under which the business accepts that the shop representative completes the books for sales and purchases with one import a month, fixes duplicate registrations and corrections with reversals, delivers a monthly confirmation report to the successor tax accountant, starts the books on January 1, 2027 without interruption, and can continue across the boundary of a fiscal year.
 
 ## 1. Overview
 
@@ -30,7 +30,7 @@ Define the conditions for accepting, as business, that the shop representative g
 - Intended audience and business issue: The shop representative and the successor tax accountant. The shop representative stops copying to handwritten notebooks, and moves to bookkeeping in the cloud accounting service, which the successor tax accountant requires. The successor tax accountant confirms the results every month.
 - Business value and corresponding scenario IDs: Confirm BV-01 (one import a month without retyping) with BAC-01 to BAC-05 and BAC-09, BV-02 (starting the books without interruption) with BAC-06, BV-03 (books that can be traced to the closing) with BAC-01, BAC-03, and BAC-07, and BV-04 (monthly confirmation) with BAC-08.
 - Usage situation and scope (start point and end point): From the finalization of the closing on the last business day of the month to the reconciled records and the notification of the confirmation report, and from the finalization of the closing of December 31, 2026 to the finalization of the opening balances.
-- Out of scope and delegated to: The general journal, trial balance, financial statements, and tax return (the cloud accounting service and the tax accountant); entries for payments to wholesalers and expenses (entered directly by the shop representative); reconciliation of the balance of accounts payable; and the management of the closing, sales on credit, and purchases in sales management (business of sales management. Of these, the acceptance of cash sales is defined in [[specdojo:bac-sample|Kinuya Candy Shop: Business Acceptance Criteria for Cash Sales]]; the acceptance criteria for sales on credit and purchases have not been created, so this document takes as a premise that the closing results are correct).
+- Out of scope and delegated to: The general journal, trial balance, financial statements, and tax return (the cloud accounting service and the tax accountant); entries for payments to wholesalers and expenses (entered directly by the shop representative); reconciliation of the balance of accounts payable; and the management of the closing, sales on credit, and purchases in sales management (these are the business of sales management; of these, the acceptance of cash sales is defined in [[specdojo:bac-sample|Business Acceptance Criteria for Cash Sales]]; the acceptance criteria for sales on credit and purchases have not been created, so this document takes as a premise that the closing results are correct).
 - Basis: AC-01 to AC-07 of [[specdojo:kinuya-accounting-prj-success-criteria-and-acceptance-criteria-sample|Success Criteria and Acceptance Criteria]], each BPS and BR, the migration plan, and the data migration design.
 
 | Role                     | What to confirm and agree on                                                                                                                                                       |
@@ -42,7 +42,7 @@ Define the conditions for accepting, as business, that the shop representative g
 
 Common premises: Each scenario takes the following as its premises, and only the differences and specific values are written.
 
-- The person in charge and the authority are the shop representative in all cases. The amounts are examples of `_ASSUMPTION_`. The evidence is placed in the private shared folder of the shop, and customer names are not copied.
+- The person in charge and the authority are the shop representative in all cases. The amounts are `_ASSUMPTION_` examples. The evidence is placed in the private shared folder of the shop, and customer names are not copied.
 - _ASSUMPTION_: Books for acceptance checks (a business entity separate from that of the production books) can be created in the cloud accounting service. Except for BAC-06, check with those books and a copy of sales management for acceptance checks, setting up the start state for each scenario. Do not leave entries in the production books.
 - The current fiscal year is 2027, and January has 24 business days (Sundays and January 1 to 3 are non-business days). Every account in the account mapping table has a tax category and a confirmation date by the successor tax accountant.
 - Assess the reconciliation by whether the entry count, debit total, and credit total match. If they do not match, the reconciliation event does not occur.
@@ -62,7 +62,7 @@ Basis (documents and item IDs of the business specifications): S-01 to S-04 of [
 
 #### 2.1.3. Expected results
 
-- Changes in states and records: The file is finalized with 50 entries and with both the debit total and the credit total at 831,680 yen. 50 entries are registered in the cloud accounting service, and 24 closings remain in the import log as reconciled. The total of Sales is 492,000 yen and the total of Purchases is 330,000 yen, matching the totals of the January sales and purchase amount in sales management, respectively. The credit side of purchases is always Accounts payable, and no payment entries are created.
+- Changes in states and records: The file is finalized with 50 entries and with both the debit total and the credit total at 831,680 yen. 50 entries are registered in the cloud accounting service, and 24 closings are recorded in the import log as reconciled. The total of Sales is 492,000 yen and the total of Purchases is 330,000 yen, matching the totals of the January sales and purchase amount in sales management, respectively. The credit side of purchases is always Accounts payable, and no payment entries are created.
 - Handoff destination, content, and condition to resume: Pass the reconciled closings to the creation of the February file.
 
 #### 2.1.4. Assessment method
@@ -89,7 +89,7 @@ Basis (documents and item IDs of the business specifications): I-04 and I-07 (K-
 
 #### 2.2.3. Expected results
 
-- Changes in states and records: The decision is nothing to import, and the registered entry count in the cloud accounting service stays at 50. The flow ends normally without proceeding to the import and reconciliation and without creating a confirmation report.
+- Changes in states and records: The decision results in nothing to import, and the registered entry count in the cloud accounting service stays at 50. The flow ends normally without proceeding to the import and reconciliation and without creating a confirmation report.
 - What is not finalized at a stop: A new file, and the event of its finalization.
 
 #### 2.2.4. Assessment method
@@ -139,7 +139,7 @@ Basis (documents and item IDs of the business specifications): S-04 and E-03 of 
 
 #### 2.4.3. Expected results
 
-- Changes in states and records: In the reconciliation of January, the registered entry count is 100, which is a mismatch. Because all 24 closings are registered twice, they remain in the import log as both reconciled and duplicate registration. For January, the February file contains only the reversals of the 50 entries (0 corrected entries for January), and when the reconciliation of February matches, the January totals in the cloud accounting service return to 492,000 yen for Sales and 330,000 yen for Purchases.
+- Changes in states and records: In the reconciliation of January, the registered entry count is 100, which is a mismatch. Because all 24 closings are registered twice, they are recorded in the import log as both reconciled and duplicate registration. For January, the February file contains only the reversals of the 50 entries (0 corrected entries for January), and when the reconciliation of February matches, the January totals in the cloud accounting service return to 492,000 yen for Sales and 330,000 yen for Purchases.
 - Handoff destination, content, and condition to resume: Pass the duplicate registrations to the creation of the February file.
 
 #### 2.4.4. Assessment method
@@ -238,7 +238,7 @@ Basis (documents and item IDs of the business specifications): S-01 to S-03 and 
 
 - Start state: BAC-01 has been completed, and January has been reconciled. The opening balance of accounts receivable (sales on credit), 23,400 yen, has been entered.
 - Inputs: The total outstanding credit balance at the end of January in sales management, 25,800 yen.
-- Differences from the common premises: The shared folder can be used with the successor tax accountant.
+- Differences from the common premises: A folder shared with the successor tax accountant can be used.
 
 #### 2.8.2. Operation
 
@@ -280,8 +280,8 @@ Basis (documents and item IDs of the business specifications): I-03, I-06, and I
 
 #### 2.9.3. Expected results
 
-- Changes in states and records: The fix file has 5 entries in total, 2 reversals for 12/10 and 3 entries for 12/24, and both the debit total and the credit total are 90,000 yen. When the reconciliation matches, the December totals of Sales and Purchases match the December totals in sales management. The further decision is nothing to import.
-- What is not finalized at a stop: The fiscal year is not switched until the decision is nothing to import. If the fix file does not match either, repeat the same fix.
+- Changes in states and records: The fix file has 5 entries in total, 2 reversals for 12/10 and 3 entries for 12/24, and both the debit total and the credit total are 90,000 yen. When the reconciliation matches, the December totals of Sales and Purchases match the December totals in sales management. The repeated decision results in nothing to import.
+- What is not finalized at a stop: The fiscal year is not switched until the decision results in nothing to import. If the fix file does not match either, repeat the same fix.
 - Handoff destination, content, and condition to resume: After the fiscal year is switched, the creation of the January 2028 file can start.
 
 #### 2.9.4. Assessment method

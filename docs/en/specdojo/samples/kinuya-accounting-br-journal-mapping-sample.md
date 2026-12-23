@@ -58,13 +58,13 @@ _ASSUMPTION_: The accounts in M-02 are assumed to be the common ones in the book
 - **M-04 Transaction No.**: Assign one serial number, starting from 1 in each file, to each entry. Arrange the entries in the order of closing date, then in the order of version for the same date, then from the top of the table of M-02 for the same version. Do not create compound entries.
 - **M-05 Description**: Arrange “closing”, “closing date”, “version”, and “category” in this order (e.g. `締め 2027/01/05 版1 現金売上`, meaning closing, 2027/01/05, version 1, cash sales). Do not exceed 200 characters. Do not include customer names or wholesaler names.
 - **M-06 Amount**: Use the category totals and the overage or shortage amount of the closing as they are, in yen, without rounding.
-- **M-07 Large overage or shortage**: For a closing whose overage or shortage exceeds 1,000 yen, create the entries and also return needs confirmation (X-04).
+- **M-07 Large overage or shortage**: For a closing whose overage or shortage exceeds 1,000 yen, create the entries and also return a needs confirmation result (X-04).
 
 _ASSUMPTION_: 1,000 yen is assumed as the upper limit of what can happen by giving the wrong change. The shop representative revises it after looking at the overages and shortages of January to March 2027.
 
 ### 3.2. Decision examples
 
-Premises: The account mapping table has all the accounts and tax categories of M-02. The file is created from one closing only. The amounts are examples of `_ASSUMPTION_`.
+Premises: The account mapping table has all the accounts and tax categories of M-02. The file is created from one closing only. The amounts are `_ASSUMPTION_` examples.
 
 | Example | Inputs and premises                                                                                                                               | Applied rules | Expected result                                                                                                                                                                                                                                                                                                                                     |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
