@@ -1,11 +1,13 @@
 ---
 name: specdojo-close-check
-description: SpecDojo の登録簿の review の項目を close する前に、完了条件を差分・個票の対応結果・result の実物で 1 項目ずつ確かめる手順。agent の報告の確かめ方、完了条件にない変更、統合の後の動作確認、確かめられない条件の扱い、直す点が出たときの流し直しと別の問題の起票、close の記帳を扱う。
+description: SpecDojo の登録簿の review の項目を close する前に、完了条件を差分・個票の対応結果・result の実物で 1 項目ずつ確かめる手順。agent の報告の確かめ方、完了条件にない変更、統合の後の動作確認、確かめられない条件の扱い、直す点が出たときの流し直しと別の問題の起票、close の記帳を扱う。 Use before closing a SpecDojo register item in review. Verifies each done criterion against the actual diff, the ticket results, and the result file, and covers checks after integration, criteria that cannot be verified, reruns for corrections, and recording the close.
 ---
 
 # SpecDojo の項目を close する前に確かめる
 
 この skill は、登録簿の `review` の項目を close する前に、完了条件を満たしたかを実物で確かめる手順である。プロジェクトに固有の確かめ方（統合の後に流す動作確認の項目など）は、`npx specdojo where playbook --project <project-id>` で引く運用メモに従う。
+
+会話と記録の言語は、オーケストレーター本文の「言語の決め方」（設定の `output_locale`、無ければ `ja`。利用者が別の言語で話しかけたら会話だけ合わせる）に従う。
 
 ## 確かめること
 
@@ -32,7 +34,7 @@ description: SpecDojo の登録簿の review の項目を close する前に、�
 ```bash
 npx specdojo register close --project <project-id> --id <PJR-XXXX> \
   --conclusion "<結論>" --by specdojo-orchestrator --reason "<対応経路と確かめたこと>" \
-  --commit -m "docs(register <PJR-XXXX>): <日本語の subject>"
+  --commit -m "docs(register <PJR-XXXX>): <subject>"
 ```
 
 `-m` の本文には「なぜ」と `Refs: <project-id>:<PJR-XXXX>` を書く。

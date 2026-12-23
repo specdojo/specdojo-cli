@@ -1,11 +1,13 @@
 ---
 name: specdojo-criteria-writing
-description: SpecDojo の登録簿の個票の完了条件を書く・直す手順。起票の後に完了条件を埋めるとき、exec run に流す前に完了条件を見直すとき、確かめた結果の直す点を完了条件に足すときに使う。検証できる形、検査と親の検証、CHANGELOG、保護された設定、未決の点、書式の注意を扱う。
+description: SpecDojo の登録簿の個票の完了条件を書く・直す手順。起票の後に完了条件を埋めるとき、exec run に流す前に完了条件を見直すとき、確かめた結果の直す点を完了条件に足すときに使う。検証できる形、検査と親の検証、CHANGELOG、保護された設定、未決の点、書式の注意を扱う。 Use when writing or correcting the done criteria of a SpecDojo register ticket, after filing it, before exec run, or when adding corrections. Covers verifiable wording, checks and parent validations, CHANGELOG, protected settings, and undecided points.
 ---
 
 # SpecDojo の個票の完了条件を書く
 
 この skill は、登録簿の個票（`pjr-<id>-<topic>.md`）の `完了条件` を書く・直すときの手順である。完了条件は `exec plan` の入力になり、executor はこれを作業の基準にする。曖昧なまま実行へ流すと、agent が意図と違う範囲を実装する。
+
+会話と記録の言語は、オーケストレーター本文の「言語の決め方」（設定の `output_locale`、無ければ `ja`。利用者が別の言語で話しかけたら会話だけ合わせる）に従う。
 
 ## 手順
 
