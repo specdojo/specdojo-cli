@@ -21,7 +21,7 @@ This rulebook defines the rules for creating `nfr-operations`, which defines ope
 
 - Define operations as requirements for which pass or fail can be judged, covering the ability to monitor, notification, the conditions for manual intervention, and the ability to recover.
 - Write in this document only the operational results to be met (achievement criteria). Place the means of achieving them (the selection and settings of monitoring products and notification tools) in `opd-*`, and the execution procedures in `opr-*`.
-- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not rephrase them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
+- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
 - _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. The sample is not aligned with the 5 sections in “Content requirements”, so aligning the sample, and deciding whether the same structure can be made a template shared by the NFR separate volumes, are prerequisites for making this document `ready`.
 
 ## 2. Position in the documentation
@@ -39,7 +39,7 @@ This is a document for deciding the achievement criteria of operations, and for 
 | `sac-*`         | The pass/fail assessment criteria for each requirement ID of this document                                           | When judging the operations requirements at acceptance        |
 | `dec-*`         | Design decisions on the criterion values and what is out of scope                                                    | When tracing the basis of the criterion values                |
 
-- Create this document first, and have the `opd-*`, `opr-*`, `sac-*`, and the relevant rows of `cbt-contracts` refer to the requirement IDs of this document. While they have not been created, place them provisionally in backticks in the navigation links of the body.
+- Create this document first, and have the `opd-*`, `opr-*`, `sac-*`, and the relevant rows of `cbt-contracts` refer to the requirement IDs of this document. While they have not been created, put placeholders for them in backticks in the navigation links of the body.
 - When you change a criterion value or the scope, revise the assessment criteria in the `sac-*`, the relevant rows of `cbt-contracts` and their tests, the methods in `opd-*`, and the procedures in `opr-*` that refer to the requirement ID concerned.
 
 ## 3. File naming and IDs
@@ -92,7 +92,7 @@ Decision criterion: The reason for the strictness of each requirement can be exp
 - Write the monitoring hours and the handling outside them.
 - Write the on-call team structure (Role codes and number of people), and the stages of notification and escalation (after how many minutes it is raised to the next stage). Write the means of notification as a type of means, such as “telephone” or “chat”, and place product names in `opd-*`.
 
-Decision criterion: When an abnormality occurs, whom it reaches, in which order, and within how many minutes can be decided uniquely.
+Decision criterion: When an abnormality occurs, whom it reaches, in which order, and within how many minutes can be determined unambiguously.
 
 - Good example: “Monitoring is from 10:00 to 19:00 on business days. An abnormality is first notified to `OPS` by chat, and if there is no response for 15 minutes, `PO` is telephoned.”
 - Bad example: “Notify with PagerDuty.” (it is only a product name, without stages or times)
@@ -103,18 +103,18 @@ Decision criterion: When an abnormality occurs, whom it reaches, in which order,
 - Make `Area` the 4 areas of monitoring, backup, procedures, and team structure, and cover all of them. For an area that is not covered, write it as out of scope with the reason.
 - Write `Criterion` with a numeric value, a unit, a direction of comparison, and an aggregation period. Examples of indicators are MTTD, the false detection rate of alerts, the backup success rate, and runbook coverage.
 
-Decision criterion: Pass / fail can be judged uniquely for each requirement, and none of the 4 areas is missing.
+Decision criterion: Pass / fail can be judged unambiguously for each requirement, and none of the 4 areas is missing.
 
 - Good example: “`nfr-ops-002` / Backup / Make the daily backup succeed / Success rate / 99.5% or more per month”
 - Bad example: “Take backups appropriately” (there is no indicator, criterion, or period)
 
 ### 6.4. Measurement and verification methods
 
-- For each requirement ID, write the measurement method (monitoring dashboard, operations report, or drill results), the assessment timing, and the Role code of who judges. Refer to “List of operations requirements” for the criterion values, and do not rephrase them.
+- For each requirement ID, write the measurement method (monitoring dashboard, operations report, or drill results), the assessment timing, and the Role code of who judges. Refer to “List of operations requirements” for the criterion values, and do not restate them.
 - Leave results that did not meet a criterion in the test results of the relevant rows of `cbt-contracts` or in the records of inspections and drills, and at acceptance, link them to the assessment record of `sac-*`; the person who judges decides whether to take corrective action or to revise the criterion value. When the criterion value is revised, leave the decision in a `dec-*`.
 - Write the triggers for revising a criterion value (such as when it continues to be unmet, or when the team structure or business hours changed).
 
-Decision criterion: Pass / fail, and the next handling when it is not met, can be decided uniquely from the measurement results.
+Decision criterion: Pass / fail, and the next handling when it is not met, can be determined unambiguously from the measurement results.
 
 - Good example: “`nfr-ops-001`: In the post-incident review, the time from occurrence to detection is measured, and `OPS` judges. If it is unmet for 2 months in a row, the criterion value is revised.”
 - Bad example: “Check it regularly.” (there is no method, timing, or person who judges)
@@ -123,7 +123,7 @@ Decision criterion: Pass / fail, and the next handling when it is not met, can b
 
 - Link the documents in “Position in the documentation” with a table of type, document ID, and purpose.
 - Make it clear which `sac-*` / `cbt-contracts` / `opd-*` / `opr-*` to revise when a criterion value is changed.
-- Place documents that have not been created provisionally in backticks.
+- For documents that have not been created, put a placeholder in backticks.
 
 Decision criterion: It is possible to trace to where each requirement is judged, and to the policy and procedures that achieve it.
 

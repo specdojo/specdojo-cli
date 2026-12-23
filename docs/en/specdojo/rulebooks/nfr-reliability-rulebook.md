@@ -15,14 +15,14 @@ specdojo:
 
 # Non-Functional Requirements / Reliability Rulebook
 
-This rulebook defines the rules for creating `nfr-reliability`, which defines reliability (suppressing the occurrence of failures, preventing malfunctions, and automatic recovery) among the non-functional requirements. Reliability covers “how well failures are kept from occurring, and whether the system can recover automatically even when they occur”; write how much stopping is allowed and by when to recover in availability (`nfr-availability`).
+This rulebook defines the rules for creating `nfr-reliability`, which defines reliability (suppressing the occurrence of failures, preventing malfunctions, and automatic recovery) among the non-functional requirements. Reliability covers “how well failures are kept from occurring, and whether the system can recover automatically even when they occur”; write how much downtime is allowed and by when to recover in availability (`nfr-availability`).
 
 ## 1. General policy
 
 - State the target, condition, indicator, and criterion of each requirement explicitly, and make it possible to judge pass or fail.
 - Write quality criteria to be met as a result, not design or implementation procedures.
-- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not rephrase them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
-- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. After the sample is aligned with “Content requirements”, this is decided with the open question of whether the same structure can be made a template shared by the NFR separate volumes.
+- **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not restate them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in “Measurement and verification methods”.
+- _UNDECIDED_: Whether `recipe` and `template` are needed has not been decided. After the sample is aligned with “Content requirements”, this is decided; the open question is whether the same structure can be made a template shared by the NFR separate volumes.
 
 ## 2. Position in the documentation
 
@@ -83,7 +83,7 @@ Place the following heading structure in `nfr-reliability` in this **fixed order
 
 - Make the columns of the table `id` / `Content` / `Indicator` / `Criterion` / `Notes`.
 - Examples of indicators are the failure rate (the percentage of failed processing and abnormal terminations), MTBF (mean time between failures), and the processing success rate including retries.
-- For indicators of percentages, define the numerator and denominator (the target processing and the aggregation period), and judge by whether pass/fail can be judged uniquely from the criterion alone.
+- For indicators of percentages, define the numerator and denominator (the target processing and the aggregation period), and judge by whether pass/fail can be judged unambiguously from the criterion alone.
 - Good example: “Failure rate = number of failed checkout processings ÷ total number of checkout processings (monthly), 0.1% or less”.
 - Bad example: “Failure rate, monthly, 0.1% or less” (the denominator is unclear), and “Retry up to 3 times” (it is a setting value of the implementation, not a quality criterion).
 
