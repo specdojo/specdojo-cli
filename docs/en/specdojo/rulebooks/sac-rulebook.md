@@ -24,7 +24,7 @@ This rulebook defines the criteria for describing the pass criteria of the syste
 - Write acceptance criteria as **facts that can be observed and measured**. Do not turn them into a procedure manual; summarize the inputs / operations and the expected results.
 - As a rule, use one file for one acceptance target (a coherent set of pass criteria).
   - Example: `Performance`, `Failure recovery`, `Security (permissions / audit)`, `Migration (initial data)`
-- Convert decided NFRs, BACs, and other requirements into pass criteria. Do not finalize new thresholds or needs in the SAC.
+- Convert decided NFRs, BACs, and other requirements into pass criteria. Do not decide new thresholds or needs in the SAC.
 - **Common operation**: Follow the member definitions of the adopting project for role assignments, and the [[specdojo:document-metadata-standard|Document Metadata Standard]] for the promotion and approval of `status`, revision and retirement, and carrying over unresolved matters to the register; do not rephrase them in this document or in the deliverables. Handle the formatting and lint of documents in the validation of the repository, and do not include them in the acceptance criteria.
 
 ## 2. Position in the documentation
@@ -65,7 +65,7 @@ Place the following sections in order in each SAC. Number the headings according
 | ------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1. Overview              | Yes      | What counts as a pass (the exit criteria), the scope of the acceptance target and what is out of scope, and the basis (consistent with `based_on`) are clear                        |
 | 2. Acceptance criteria   | Yes      | For each acceptance criterion, the ID, premises, operation, expected results, and assessment method are mapped to one another                                                       |
-| 3. Notes / future issues | Yes      | It writes the open questions of premises that are not finalized, the affected acceptance criteria, and the interim handling. If nothing is unresolved, “None” is written explicitly |
+| 3. Notes / future issues | Yes      | The open questions of premises that are not decided, the affected acceptance criteria, and the interim handling are written. If nothing is unresolved, “None” is written explicitly |
 
 Make each acceptance criterion one `###` heading, and place its elements under `####` headings.
 
@@ -87,7 +87,7 @@ When the same operation is repeated with only the conditions / inputs changed, t
 
 ### 6.2. Acceptance criteria
 
-- Decision criterion: The expected results are determined from the premises and the operation, and pass or fail can be judged from where the assessment method observes. Cover the representative patterns with about 2 to 8 criteria, and do not pack multiple requirements into one criterion.
+- Decision criterion: The expected results are determined from the premises and the operation, and pass or fail can be judged at the place of observation given in the assessment method. Cover the representative patterns with about 2 to 8 criteria, and do not pack multiple requirements into one criterion.
 - Use the following as a guide for the expected results and observation points of each category.
 
 | Category       | Expected results                                                                                          | Examples of observation points                    |
@@ -97,8 +97,8 @@ When the same operation is repeated with only the conditions / inputs changed, t
 | Failure        | Detection, stopping range, recovery time (RTO), and range of loss (RPO)                                   | Records of failure tests, monitoring alerts       |
 | Migration      | The numbers of records and the totals match, and the business data can be referred to after the migration | Comparison results before and after the migration |
 
-- Assessment method: Write the boundary between pass and fail (example: it passes if P95 is within 500ms) and where to observe it. Do not ask for the assignment of the person who judges in the body; handle it in the member definitions of the adopting project and the register.
-- Good example: “Call the inventory lookup API for 10 minutes at a load of 100 RPS, equivalent to the peak time, and the P95 of the response time is within 500ms. Judge with the P95 value in the load test report”.
+- Assessment method: Write the boundary between pass and fail (example: it passes if P95 is within 500ms) and where to observe it. Do not require the body to assign the person who judges; handle that assignment in the member definitions of the adopting project and the register.
+- Good example: “When the inventory lookup API is called for 10 minutes at a load of 100 RPS, equivalent to the peak time, the P95 of the response time is within 500ms. Judge with the P95 value in the load test report”.
 - Bad example: “It works without problems even under load”. There is no premise, no indicator, and no place to observe.
 
 ### 6.3. Notes / future issues

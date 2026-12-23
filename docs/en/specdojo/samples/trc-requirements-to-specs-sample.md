@@ -23,7 +23,7 @@ specdojo:
 
 `specdojo trace specs` generates this document from the requirement documents, the spec documents, and the generator config. Do not edit it by hand; edit the sources and generate it again.
 
-This document shows the mapping between the checkout, inventory, discount, and audit requirements covered by the initial release and the specifications that satisfy them. Use it to find missed requirements and missed specifications at the specification review, and to check who and what are affected when a requirement or specification is changed.
+This document shows the mapping between the checkout, inventory, discount, and audit requirements covered by the initial release and the specifications that satisfy them. Use it to find missed requirements and missed specifications at the specification review, and to check which counterparts are affected when a requirement or specification is changed.
 
 If development starts while requirements without a specification remain, nobody notices when the records of checkouts and inventory disagree while the shop is minded in the absence of the shop representative, and operation falls back to relying on the memory of the shop representative.
 

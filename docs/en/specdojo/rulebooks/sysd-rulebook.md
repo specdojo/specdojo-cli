@@ -105,7 +105,7 @@ The section structure is optional, but make the following viewpoints traceable. 
 
 | Prohibited content                                                                        | Reason                                                                      |
 | ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Restating the full settings of a child design in the hub                                  | Because the SSOT is scattered                                               |
+| Restating the full settings of a child design in the hub                                  | Because the SSOT becomes scattered                                          |
 | Copying a cross-cutting rule into multiple `sysd-<term>` documents                        | Because they become inconsistent when the rule changes                      |
 | Writing operation commands as long procedures                                             | Because it encroaches on the responsibility of OPR                          |
 | Omitting the viewpoints of failure, re-execution, permissions, or verification            | Because the information for deciding on implementation and tests is missing |

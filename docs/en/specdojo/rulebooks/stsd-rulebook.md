@@ -32,12 +32,12 @@ These rules are for defining, in one document, the statuses that one business ta
 
 ## 2. Term definitions
 
-| Term          | Definition                                                                                                                                 |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Target        | One business entity or concept that has statuses                                                                                           |
-| Status        | A category of the target at a point in time, whose meaning and condition that must hold can be judged in the business                      |
-| Transition    | A change of the target from the source status to the destination status, caused by an event and a condition                                |
-| Initial / end | The start point and end point of the life cycle, represented by `[*]` in Mermaid. They are not included in the status list of the business |
+| Term          | Definition                                                                                                                               |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Target        | One business entity or concept that has statuses                                                                                         |
+| Status        | A category of the target at a point in time, whose meaning and condition that must hold can be judged in the business                    |
+| Transition    | A change of the target from the source status to the destination status, caused by an event and a condition                              |
+| Initial / end | The start point and end point of the life cycle, represented by `[*]` in Mermaid. They are not included in the list of business statuses |
 
 ## 3. File naming and IDs
 
@@ -116,7 +116,7 @@ Do not create an STSD for a target that does not have statuses itself.
 | Condition that must hold | Describes, with facts that can be checked, when the target can be judged to be in the status                    |
 | Where it is managed      | The authoritative account book, ledger, record, or conceptual storage location used to check the current status |
 
-- Follow “File naming and IDs” for the format and uniqueness of `Value`; `-` can be used in multiple rows.
+- Follow “File naming and IDs” for the format and uniqueness of `Value`; `-` may be used in multiple rows.
 - Place the conditions for ending a status in the transition tables, and do not duplicate them in the conditions that must hold.
 - Do not duplicate the same status under a different name for each place where it is managed; make it a separate status only when the meaning or the condition that must hold is different.
 - For a target that has only one status, write the basis for there being no status change, and show the transition from the initial point to that status in the diagram.
@@ -133,16 +133,16 @@ Do not create an STSD for a target that does not have statuses itself.
 - Transitions that have the same destination, event, condition, and notes and differ only in the source may be combined as a common transition into one transition ID and one row of the table. In the source column, list all the applicable status names separated by commas, and do not abbreviate them, such as with “all statuses”. Count it as one transition in deciding whether to split the diagram, in the correspondence between the diagram and the table, and in judging completion.
 - The arrows in the diagram, the rows of the table, and the declarations of shared statuses in split diagrams are needed for the correspondence, so do not remove them; remove redundancy from the body text that repeats the diagrams and tables.
 
-| Decision criterion                                                                      | Good example                                                                                             | Bad example                                                              |
-| --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| The conditions and notes can be checked from the diagram in the table directly below it | Maps an arrow of the diagram to one row of the table with the same transition ID                         | Describes the same path again in order in sentences after the diagram    |
-| The paths can be connected even after a split                                           | Declares the shared statuses in each diagram with the same display name and internal ID                  | Removes the shared statuses from the later diagrams to avoid duplication |
-| The range to which a common condition applies can be judged                             | Defines the operation permission once, listing the target transition IDs, and refers to it from each row | Repeats the full explanation of the operation permission in each row     |
+| Decision criterion                                                                    | Good example                                                                                             | Bad example                                                              |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| From the diagram, the conditions and notes can be checked in the table directly below | Maps an arrow of the diagram to one row of the table with the same transition ID                         | Describes the same path again in order in sentences after the diagram    |
+| The paths can be connected even after a split                                         | Declares the shared statuses in each diagram with the same display name and internal ID                  | Removes the shared statuses from the later diagrams to avoid duplication |
+| The range to which a common condition applies can be judged                           | Defines the operation permission once, listing the target transition IDs, and refers to it from each row | Repeats the full explanation of the operation permission in each row     |
 
 #### 6.5.1. Diagram
 
 - Use `stateDiagram-v2` of Mermaid, and leave the notation of display names, `state_id`, transition labels, and the splitting of diagrams to the [[specdojo:stsd-mermaid-rulebook|STSD Status Transition Diagram Rulebook Using Mermaid]].
-- When the same event branches from the same source, write the same event and mutually exclusive conditions on the arrow to each destination. Do not treat transitions that leave through different events as a branch.
+- When transitions branch from the same source on the same event, write the same event and mutually exclusive conditions on the arrow to each destination. Do not treat transitions that leave through different events as a branch.
 - Always show the initial point with `[*]`, and do not add the initial point or the end point to the status list.
 - Show the end point with `[*]` only when a business event and condition that close the life cycle are defined. Do not place it when the management of the status continues after completion or cancellation, for sending back or for checking and updating the record, and write the reason for omitting it in “Scope of application”. Do not regard merely keeping the record as continuation, and do not create an event just for the end point.
 - For a completion that can be sent back, show the return transition. Make a cancellation after which only checks and record updates continue a continuing status without an outgoing transition.

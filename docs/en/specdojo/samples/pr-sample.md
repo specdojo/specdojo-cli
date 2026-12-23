@@ -22,11 +22,11 @@ This is the weekly progress report for the development of the Kinuya Candy Shop 
 
 The following table maps the work completed in the period to the schedule task IDs with which the completion can be confirmed.
 
-| No. | Content                                                                                                                                                                                                                  | Basis ID |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| 1   | Finalized the proposed revision of the rules for deciding on inventory replenishment. Set the replenishment points of the 20 popular products covered by the stockout reduction (a 50% reduction per month).             | `T-11`   |
-| 2   | Recorded stockouts daily on all 5 business days. The 20 target products had 9 stockouts in the period, and this number is used as the baseline for the stockout reduction.                                               | `T-12`   |
-| 3   | Finalized the wording of the stockout alert that tells people in the shop about products that have reached the replenishment point. It shows 3 items: product name, current inventory quantity, and replenishment point. | `T-13`   |
+| No. | Content                                                                                                                                                                                                                 | Basis ID |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| 1   | Finalized the proposed revision of the rules for deciding on inventory replenishment. Set the replenishment points of the 20 popular products covered by the stockout reduction (a 50% reduction in monthly stockouts). | `T-11`   |
+| 2   | Recorded stockouts daily on all 5 business days. The 20 target products had 9 stockouts in the period, and this number is used as the baseline for the stockout reduction.                                              | `T-12`   |
+| 3   | Finalized the wording of the stockout alert that gives notice in the shop of products that have reached the replenishment point. It shows 3 items: product name, current inventory quantity, and replenishment point.   | `T-13`   |
 
 ## 3. Items in progress
 
@@ -49,7 +49,7 @@ The following table maps the risks and issues identified in the period to the ti
 
 | Category | Content                                                                                                                                                                                                                                              | Influence | Response                                                                                                                                          | Ticket ID  |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| Risk     | Stockout data is entered late and is not ready for the replenishment decision on the morning of the next business day, and stockouts of the 20 target products increase                                                                              | Medium    | Standardize the entry deadline at 16:00, and have anyone whose entry will be late contact the `PM` within the same day.                           | `PJR-KP21` |
+| Risk     | Stockout data is entered late and is not in time for the replenishment decision on the morning of the next business day, and stockouts of the 20 target products increase                                                                            | Medium    | Standardize the entry deadline at 16:00, and have anyone whose entry will be late contact the `PM` within the same day.                           | `PJR-KP21` |
 | Issue    | The person responsible for replenishment has not been decided for 6 of the 20 target products (4 seasonal products and 2 products whose supplier is undecided), so nobody is in charge of ordering them even when they reach the replenishment point | Medium    | The `PO` decides the person responsible for replenishment of each of the 6 products by 2026-04-21. The pending decision is tracked in `PJR-KP23`. | `PJR-KP22` |
 
 ## 5. Next period plan

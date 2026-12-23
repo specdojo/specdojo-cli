@@ -21,7 +21,7 @@ This recipe shows how to work from the reason for wanting to align decisions by 
 - Before you start, summarize each item in “Information to collect” in short notes. If you cannot settle on one target, or cannot answer which decisions are made by status, go back to the interviews before you start writing.
 - Write the body in the order of “Overall procedure”, and in each section decide whether to move on by whether you could answer the questions in “Writing each section”. Do not fill in unanswered questions by guessing; move them to “Unresolved matters”.
 - When the statuses and transitions do not connect, or the condition of a branch cannot be judged, use “Going deeper” to find the status or transition that is the cause, and go back to the relevant section to correct it.
-- After writing, check the boundaries of the purpose, the business, the tests, and the delegation with “Viewpoints”, and submit the document only after all the items in “Final checks” are satisfied.
+- After writing, check the purpose, the business, the tests, and the delegation boundary with “Viewpoints”, and submit the document only after all the items in “Final checks” are satisfied.
 
 ## 2. Information to collect
 
@@ -30,7 +30,7 @@ This recipe shows how to work from the reason for wanting to align decisions by 
 | Target and business boundary                 | One target that has statuses, the business activity in which status changes start, and the business activities that are out of scope | Related CDFDs, person in charge of business analysis |
 | Decisions made by status                     | Who looks at the status, and what they decide to do next                                                                             | Interviews with the people in charge on site         |
 | Candidate statuses                           | The names and common names people on site use to answer “What status is it in now?”, and the facts by which they judge so            | Interviews with the people in charge on site         |
-| Status change events                         | Who did what, or what happened, when the status changes                                                                              | Related CDFDs, people in charge on site              |
+| Status change events                         | What action by whom, or what occurrence, changes the status                                                                          | Related CDFDs, people in charge on site              |
 | Where it is managed and authoritative source | The record used to check the current status, and the lists and aggregations derived from it                                          | The actual account books, ledgers, and records       |
 | Handling of old records                      | Whether there are records with old status values or old events, or records without a status                                          | Existing records, person in charge of migration      |
 
@@ -40,7 +40,7 @@ This recipe shows how to work from the reason for wanting to align decisions by 
 2. Ask about candidate statuses and status change events at the same time, merge candidates with the same meaning or the same condition that must hold, and draft “Status list” provisionally. If you collect names and events separately, statuses that do not connect remain.
 3. In “Determining the status”, write the authoritative record and the rules that determine a single current status. Places where the conditions that must hold alone lead to different judgments are found here.
 4. In “Status transitions”, make the diagram of the normal path and the transition table directly below it, and then add the exception branches and the returns. Drawing the normal path first shows from which status each exception departs.
-5. Look for statuses that cannot be reached, statuses without an exit, and statuses that cannot be distinguished in the diagram, and go back to “Status list” to correct them.
+5. In the diagram, look for statuses that cannot be reached, statuses without an exit, and statuses that cannot be distinguished, and go back to “Status list” to correct them.
 6. Compare the status names and event names with the related documents, and place only the remaining open questions in “Unresolved matters”.
 7. Write the opening sentence directly below the H1 last. If you write it after the target and the end state are decided, it does not rephrase the body.
 
@@ -67,7 +67,7 @@ Questions:
 
 Tips:
 
-- Asking “Is it ever returned after it is completed?” decides whether to place an end point. Merely keeping the record is not a reason to continue.
+- Asking “Is it ever moved back after it is completed?” decides whether to place an end point. Merely keeping the record is not a reason to continue.
 
 ### 4.3. Determining the status
 
@@ -97,7 +97,7 @@ Tips:
 
 Questions:
 
-- Where does an exception path go: to a return, to an end, or to a decision by a person?
+- Where does an exception path go: to a recovery, to an end, or to a decision by a person?
 - Can the condition of a branch be decided as yes / no from a record or a decision?
 
 Tips:
@@ -147,6 +147,6 @@ When the content is shallow, look for claims without a counterpart in the follow
 ## 8. Final checks
 
 - Each status is used for one of the decisions written in “Purpose”.
-- For each exception path, you can explain where it goes: to a return, to an end, or to a decision by a person.
+- For each exception path, you can explain where it goes: to a recovery, to an end, or to a decision by a person.
 - The branch conditions do not use words that cannot be judged, such as “appropriate” or “no problem”.
 - Each unresolved matter has the affected status or transition ID and the handling until it is decided.

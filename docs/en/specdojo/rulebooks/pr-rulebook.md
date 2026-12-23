@@ -76,7 +76,7 @@ There is no template, so include all of the following 5 sections in this order. 
 
 - Use `Category`, `Content`, `Influence`, `Response`, and `Ticket ID` as the columns of the table. The category is one of `Risk` (has not materialized), `Issue` (has materialized), and `Change request`.
 - Judge the influence as `High` (the due date or the scope cannot be kept), `Medium` (recovery is possible within the due date, but a response is needed), or `Low` (monitoring only).
-- File matters newly found while reporting in the register before writing the report (`item_type` is `risk`, `issue`, or `change-request`), and write their IDs.
+- Before writing the report, file in the register the matters newly found while reporting (`item_type` is `risk`, `issue`, or `change-request`), and write their IDs.
   - Good example: `Risk | Delay in entering stockout data | Medium | Standardize the entry deadline at 16:00 | PJR-AB12`
   - Bad example: `Risk | Various things seem likely to be late | - | Be careful | -`
 
