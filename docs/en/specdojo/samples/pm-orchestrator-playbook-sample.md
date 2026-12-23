@@ -20,7 +20,7 @@ This document is the playbook with which the interactive orchestrator that handl
 - For how to ask for approval and the general ways of checking before close, follow the body of the distributed orchestrator instructions. This document adds only the matters that arise from the constraints of the one shop device and the business hours.
 - The descriptions are based on what happened in the operation from 2026-04-01 to 2026-04-15 (preparation of the initial release). Rewrite them if the number of shop devices or the business hours change.
 
-The item IDs `PJR-KN12` to `PJR-KN15` and the `kinuya-*` records are fictional reference names that are not bundled. `kinuya-test-data` refers to the test data defined in “Stand-ins and environments” of the [[specdojo:cbt-policy-sample|Sales Management CLI Testing Policy]].
+The item IDs `PJR-KN12` to `PJR-KN15` and the `kinuya-*` records are fictional reference names that are not bundled. `kinuya-test-data` refers to the test data defined in “Stand-ins and environments” of the [[specdojo:cbt-policy-sample|Testing Policy]].
 
 ## 2. How to choose among agents and their quirks
 
