@@ -1,0 +1,128 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: impact analysis deliverables catalog
+# min_size: deliverable is included only when scaffold --size >= this value
+# Placeholder _PROJECT_ID_ is replaced with the actual project_id on scaffold.
+# Handle the impact on tests not as an impact analysis deliverable but as the revision of the rows of the contract list
+# (cbt-contracts) and of the tests (imp-test is deprecated because of the switch to Contract-Based Testing).
+id: specdojo:dct-impact-analysis-template
+type: template
+status: draft
+title: Deliverable Catalog (Impact Analysis)
+rulebook: specdojo:dct-rulebook
+part_of:
+  - _PROJECT_ID_:dct-index
+domain: impact-analysis
+base_path: /docs/ja/projects/_PROJECT_ID_/050-impact-analysis
+
+groups:
+  - name: Impact analysis
+    deliverables:
+      - local_id: imp-business
+        name: Impact Analysis (Business)
+        kind: work
+        depends_on: []
+        overview: Organizes the impact of an introduction or change on the business
+        path: imp-business.md
+        rulebook: specdojo:imp-business-rulebook
+        done_criteria:
+          - text: The affected business operations, need for change, and degree of impact are organized from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The range of the business impact and the response can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The range of the impact on the technical implementation can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The rows of the contract list (cbt-contracts) and the tests to revise can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The impact of the change on the implementation can be checked
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+      - local_id: imp-data
+        min_size: medium
+        name: Impact Analysis (Data)
+        kind: work
+        depends_on:
+          - imp-business
+        overview: Organizes the impact of an introduction or change on data
+        path: imp-data.md
+        rulebook: specdojo:imp-data-rulebook
+        done_criteria:
+          - text: The affected data, need for change, and degree of impact are organized from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The range of the data impact and the response can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The technical impact on data structure and consistency can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The impact on data validation and migration testing can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The impact of the data change on the implementation can be checked
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+      - local_id: imp-interface
+        min_size: medium
+        name: Impact Analysis (Interface)
+        kind: work
+        depends_on:
+          - imp-business
+        overview: Organizes the impact of an introduction or change on interfaces
+        path: imp-interface.md
+        rulebook: specdojo:imp-interface-rulebook
+        done_criteria:
+          - text: The affected interfaces, need for change, and degree of impact are organized from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The range of the interface impact and the response can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The technical impact on integration with external systems can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The impact on interface testing can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: imp-operations
+        min_size: medium
+        name: Impact Analysis (Operations)
+        kind: work
+        depends_on:
+          - imp-business
+        overview: Organizes the impact of an introduction or change on operations
+        path: imp-operations.md
+        rulebook: specdojo:imp-operations-rulebook
+        done_criteria:
+          - text: The affected operations, need for change, and degree of impact are organized from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The range of the operations impact and the response can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The impact on the technical foundation of operations can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The impact on operations testing and acceptance can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The impact of the change on operations procedures and monitoring settings can be checked
+            roles: [OPS]
+            viewpoint: vp-ops-operability
+
+      # Impact analysis of an individual change request. Only what is needed is created with a todo filed from the change
+      # request, so do not make it subject to schedule expansion (work), and do not add a row for each change request.
+      - local_id: imp-change-request
+        instance_id_pattern: imp-{area}-pjr-{sequence}
+        name: Impact Analysis (per Change Request)
+        kind: control
+        depends_on: []
+        overview: Organizes the impact of an individual change request on the business, data, interfaces, and operations
+        note: area is business / data / interface / operations (the rulebook is the impact analysis rulebook of each area), sequence is the 4 characters of the ticket ID of the change request (lowercase), and the location is a directory with the same name as the ticket

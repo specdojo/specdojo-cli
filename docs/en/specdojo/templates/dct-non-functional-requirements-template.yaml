@@ -1,0 +1,222 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: non-functional requirements deliverables catalog
+id: specdojo:dct-non-functional-requirements-template
+type: template
+status: draft
+title: Deliverable Catalog (Non-Functional Requirements)
+rulebook: specdojo:dct-rulebook
+domain: non-functional-requirements
+base_path: /docs/ja/product/060-non-functional-requirements
+
+groups:
+  - deliverables:
+      - local_id: nfr-index
+        name: Non-Functional Requirements (Overall Structure)
+        kind: work
+        depends_on: []
+        overview: Manages non-functional requirements in separate volumes for 8 categories, and centralizes them in a measurable and verifiable form
+        path: nfr-index.md
+        rulebook: specdojo:nfr-index-rulebook
+        done_criteria:
+          - text: The category structure and priorities of the non-functional requirements can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The overall policy of the non-functional requirements can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The document can be referred to as the premise for technical constraints and feasibility
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The document can be referred to as the starting point of non-functional test planning
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: nfr-reliability
+        name: Non-Functional Requirements (Reliability)
+        kind: work
+        depends_on:
+          - nfr-index
+        overview: Defines the requirements for preventing failures and malfunctions (such as failure rate, MTBF, and error rate)
+        path: nfr-reliability.md
+        rulebook: specdojo:nfr-reliability-rulebook
+        done_criteria:
+          - text: The reliability requirements are described from the viewpoint of business continuity
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The reliability targets can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The requirements can be referred to as constraints on the technical means of realization (redundancy and error handling)
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The requirements can be used as criteria for reliability testing (failure testing and error rate verification)
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: nfr-availability
+        name: Non-Functional Requirements (Availability)
+        kind: work
+        depends_on:
+          - nfr-index
+        overview: Defines the requirements for the continuity of system operation (such as uptime, RTO/RPO, and failover)
+        path: nfr-availability.md
+        rulebook: specdojo:nfr-availability-rulebook
+        done_criteria:
+          - text: The uptime and RTO/RPO requirements are described from the viewpoint of business impact
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The availability targets can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The requirements can be referred to as constraints on failover and redundancy design
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The requirements can be used as criteria for availability testing (failover and recovery verification)
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The requirements can be referred to as the premise for monitoring and incident response design
+            roles: [OPS]
+            viewpoint: vp-ops-operability
+
+      - local_id: nfr-maintainability
+        min_size: medium
+        name: Non-Functional Requirements (Maintainability)
+        kind: work
+        depends_on:
+          - nfr-index
+        overview: Defines the requirements for the ease of change and the ease of recovery (such as MTTR, lead time for changes, and log granularity)
+        path: nfr-maintainability.md
+        rulebook: specdojo:nfr-maintainability-rulebook
+        done_criteria:
+          - text: The maintainability requirements are described from the viewpoint of continuity of operations
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The maintainability targets can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The requirements can be referred to as constraints on log granularity and the policy of designing for change
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The requirements can be used as criteria for maintainability testing (log verification and change impact testing)
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: nfr-integrity
+        min_size: medium
+        name: Non-Functional Requirements (Integrity)
+        kind: work
+        depends_on:
+          - nfr-index
+        overview: Defines the requirements for data accuracy and the prevention of tampering (such as consistency verification, audit trails, and transaction boundaries)
+        path: nfr-integrity.md
+        rulebook: specdojo:nfr-integrity-rulebook
+        done_criteria:
+          - text: The data consistency requirements are described from the viewpoint of business data quality
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The integrity targets can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The requirements can be referred to as constraints on transaction boundaries and audit log design
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The requirements can be used as criteria for data consistency testing and audit trail verification
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: nfr-security-safety
+        name: Non-Functional Requirements (Security and Safety)
+        kind: work
+        depends_on:
+          - nfr-index
+        overview: Defines the requirements for the prevention of misuse and for security (such as authentication, authorization, encryption, and access control)
+        path: nfr-security-safety.md
+        rulebook: specdojo:nfr-security-safety-rulebook
+        done_criteria:
+          - text: The security requirements are described from the viewpoint of business data protection
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The security targets and compliance requirements can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The requirements can be referred to as constraints on authentication, authorization, and encryption design
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The requirements can be used as criteria for security testing (vulnerability and penetration testing)
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: nfr-performance
+        name: Non-Functional Requirements (Performance)
+        kind: work
+        depends_on:
+          - nfr-index
+        overview: Defines the requirements for responsiveness and processing capacity (such as P95/P99 latency, RPS, and resource efficiency)
+        path: nfr-performance.md
+        rulebook: specdojo:nfr-performance-rulebook
+        done_criteria:
+          - text: The performance requirements are described from the viewpoint of business use
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The performance targets can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The requirements can be referred to as constraints on caching, scaling, and database optimization design
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The requirements can be used as criteria for load testing and performance testing
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: nfr-operations
+        min_size: medium
+        name: Non-Functional Requirements (Operations)
+        kind: work
+        depends_on:
+          - nfr-index
+        overview: Defines the requirements for monitoring, procedures, and continued operation (such as alert detection rate, recovery achievement rate, and completeness of operations procedures)
+        path: nfr-operations.md
+        rulebook: specdojo:nfr-operations-rulebook
+        done_criteria:
+          - text: The operations requirements are described from the viewpoint of business continuity
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The operations targets can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The requirements can be referred to as constraints on monitoring and alert design
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The requirements can be used as criteria for operations testing and incident response drills
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The requirements can be referred to as the premise for operations design and the preparation of procedures
+            roles: [OPS]
+            viewpoint: vp-ops-operability
+
+      - local_id: nfr-usability
+        min_size: medium
+        name: Non-Functional Requirements (Usability)
+        kind: work
+        depends_on:
+          - nfr-index
+        overview: Defines the requirements for ease of use and the prevention of operating errors (such as task completion rate, operating error rate, and clarity of error messages)
+        path: nfr-usability.md
+        rulebook: specdojo:nfr-usability-rulebook
+        done_criteria:
+          - text: The usability requirements are described from the viewpoint of business users
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The usability targets can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The requirements can be referred to as constraints on UI design and error message design
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The requirements can be used as criteria for usability testing
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The requirements can be referred to as the premise for screen design and operation flow design
+            roles: [UX]
+            viewpoint: vp-ux-readability

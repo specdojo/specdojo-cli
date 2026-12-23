@@ -1,0 +1,60 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: user interface model deliverables catalog
+id: specdojo:dct-user-interface-model-template
+type: template
+status: draft
+title: Deliverable Catalog (User Interface Model)
+rulebook: specdojo:dct-rulebook
+domain: user-interface-model
+base_path: /docs/ja/product/010-business-specs/040-user-interface-model
+
+groups:
+  - deliverables:
+      - local_id: uis-_TERM_
+        name: UI Specification
+        kind: work
+        depends_on: []
+        overview: Defines the purpose of use, display items, operations, and transitions of a screen from the business user's point of view
+        path: uis-_TERM_.md
+        rulebook: specdojo:uis-rulebook
+        note: "_TERM_ is the short name of the target screen (kebab-case)"
+        done_criteria:
+          - text: The purpose of use, display items, operations, transitions, and error display are described from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The scope and usage flow of the screen can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The specification can be referred to as input to frontend design and API integration design
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The specification can be used for UI test and acceptance test design
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The expressions and structure are easy for business users to operate
+            roles: [UX]
+            viewpoint: vp-ux-readability
+
+      - local_id: bds-_TERM_
+        min_size: medium
+        name: Business Document Specification
+        kind: work
+        depends_on: []
+        overview: Defines the purpose of use, display items, and output timing of a business document from the business user's point of view
+        path: bds-_TERM_.md
+        rulebook: specdojo:bds-rulebook
+        note: "_TERM_ is the short name of the target business document (kebab-case)"
+        done_criteria:
+          - text: The purpose of use, display items, and output timing are described from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The scope and business validity of the business document can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The specification can be referred to as input to business document generation and PDF/print design
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The specification can be used for business document test design
+            roles: [QE]
+            viewpoint: vp-qe-verifiability

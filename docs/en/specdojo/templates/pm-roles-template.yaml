@@ -1,0 +1,54 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/pm-roles.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: project role definition
+# Placeholder _PROJECT_ID_ is replaced with the actual project_id on scaffold.
+# On scaffold, flatten metadata_template to the top level (with placeholders
+# replaced) and drop the template's own metadata (id/type/status/title/rulebook).
+# See “Metadata template for generated files (metadata_template)” in document-metadata-standard.md.
+id: specdojo:pm-roles-template
+type: template
+status: ready
+title: Role Definition Template
+rulebook: none
+metadata_template:
+  id: _PROJECT_ID_:pm-roles
+  type: project
+  status: draft
+  title: Role Definition
+  rulebook: specdojo:pm-roles-rulebook
+  based_on:
+    - _PROJECT_ID_:pm-organization
+  version: 1
+  project_id: _PROJECT_ID_
+
+# See pm-organization.md for the adoption policy and rationale of the role codes.
+# The following are the candidate standard roles. Delete the roles not adopted in the organization definition, and match the list with the adopted set.
+# Manage the executing parties, member nicknames, and assignment of multiple roles in pm-members.yaml.
+# Write `project_note` as a one-line note that can be published and on which the PO can base the approval decision.
+# Use only the metadata fields permitted by pm-roles.schema.yaml.
+
+roles:
+  - code: PO
+    name: Project Owner
+    project_note: "_TODO_: Describe in 1 line the project-specific handling of final decisions, scope, priorities, and publication policy."
+  - code: PM
+    name: Project Manager
+    project_note: "_TODO_: Describe in 1 line the project-specific handling of planning, progress, issues, and risk management."
+  - code: BA
+    name: Business Analyst
+    project_note: "_TODO_: Describe in 1 line the project-specific handling of organizing business operations, the user's point of view, and acceptance criteria."
+  - code: ARC
+    name: Architect
+    project_note: "_TODO_: Describe in 1 line the project-specific handling of the structural policy, technical constraints, and consistency between deliverables."
+  - code: DEV
+    name: Developer
+    project_note: "_TODO_: Describe in 1 line the project-specific handling of implementation, settings, and technical change work."
+  - code: QE
+    name: Quality Engineer
+    project_note: "_TODO_: Describe in 1 line the project-specific handling of quality criteria, review viewpoints, and consistency checks."
+  - code: UX
+    name: UX / Documentation Designer
+    project_note: "_TODO_: Describe in 1 line the project-specific handling of user navigation, explanation, and documentation experience."
+  - code: OPS
+    name: Operations / Release Manager
+    project_note: "_TODO_: Describe in 1 line the project-specific handling of release, publication, distribution, and change management."

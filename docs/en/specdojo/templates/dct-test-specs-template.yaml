@@ -1,0 +1,115 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: test specifications deliverables catalog (Contract-Based Testing)
+# The 13 kinds of documents by phase (such as tsp-index, utc, itc, etc, stc, atc, and their indexes) are deprecated.
+# Test code is authoritative for cases and concrete values, and test reports for execution results; limit documents to the following 5 kinds.
+id: specdojo:dct-test-specs-template
+type: template
+status: draft
+title: Deliverable Catalog (Testing)
+rulebook: specdojo:dct-rulebook
+domain: test-specs
+base_path: /docs/ja/product/080-test-specs
+
+groups:
+  - name: Testing (Contract-Based Testing)
+    deliverables:
+      - local_id: cbt-policy
+        name: Testing Policy
+        kind: work
+        depends_on: []
+        overview: Decides how to divide contracts, the stages and gates, the stand-ins and environments, and what people check
+        path: cbt-policy.md
+        rulebook: specdojo:cbt-policy-rulebook
+        done_criteria:
+          - text: The qualities to protect and the authoritative sources of contracts (such as the acceptance criteria, non-functional requirements, and I/F specifications) are listed without excess or omission from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: Whether to move ahead to the next stage can be decided from the conditions of the stages and gates
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The premises on the tools, stand-ins, and environments of each stage are consistent with the technical constraints
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The gate conditions are written in a form in which pass or fail can be decided from the test reports and check records
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: cbt-contracts
+        name: Contract List
+        kind: work
+        depends_on:
+          - cbt-policy
+        overview: Lines up in 1 table the contracts checked by tests, together with whether each is own or counterpart, the 4 layers, the authoritative source, what to verify, and the test location
+        path: cbt-contracts.md
+        rulebook: specdojo:cbt-contracts-rulebook
+        done_criteria:
+          - text: The rows of the list point, without omission, to the contracts written in the authoritative documents
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The way of dividing own contracts and counterpart contracts, and the 4 layers, matches the boundary between components and counterparts
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: What to verify and the test location are decided for each row, and there is a reason for each pair that does not apply
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: Where to put the test code and the contracts to use in test names can be looked up
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+      - local_id: cbt-consistency
+        name: Contract Consistency Check
+        kind: work
+        depends_on:
+          - cbt-policy
+          - cbt-contracts
+        overview: Decides by which comparisons and by which means discrepancies between contracts and the validity of scenario contracts are checked
+        path: cbt-consistency.md
+        rulebook: specdojo:cbt-consistency-rulebook
+        done_criteria:
+          - text: The comparisons in which people check the validity of scenario contracts, and what to leave in their records, are decided
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: Means of checking that can be run are selected for the comparisons of compatibility, refinement, and backward compatibility
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: How pass or fail is decided and where results are put are given for each comparison
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: cbt-smoke
+        name: Smoke Test
+        kind: work
+        depends_on:
+          - cbt-policy
+          - cbt-contracts
+        overview: Decides the minimum journeys checked from beginning to end in the deployed environment, the gate conditions of the smoke test stage, and the handling of environments and test data
+        path: cbt-smoke.md
+        rulebook: specdojo:cbt-smoke-rulebook
+        done_criteria:
+          - text: There are observation points and basis contracts for each journey, and pass or fail can be decided from the gate conditions
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The preparation and cleanup of the environment of the deployment destination, the connection destinations, and the test data match the operations environment
+            roles: [OPS]
+            viewpoint: vp-ops-operability
+
+      - local_id: cbt-test-code
+        name: Test Implementation
+        kind: work
+        depends_on:
+          - cbt-policy
+          - cbt-contracts
+        overview: Decides the correspondence between test names and contracts, the handling of stand-ins, the update of the records of counterpart contracts, the designation of state, and how reports are output
+        path: cbt-test-code.md
+        rulebook: specdojo:cbt-test-code-rulebook
+        done_criteria:
+          - text: The format of the records of counterpart contracts and where they are compared with the real counterpart are decided
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: Pass or fail of the contracts and the reasons tests were stopped can be read from the reports alone
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The rules for test names, stand-ins, and contract records can be used as the procedure for writing test code
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness

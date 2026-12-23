@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: system acceptance criteria deliverables catalog
+id: specdojo:dct-system-acceptance-criteria-template
+type: template
+status: draft
+title: Deliverable Catalog (System Acceptance Criteria)
+rulebook: specdojo:dct-rulebook
+domain: system-acceptance-criteria
+base_path: /docs/ja/product/070-system-acceptance-criteria
+
+groups:
+  - deliverables:
+      - local_id: sac-_TERM_
+        name: System Acceptance Criteria
+        kind: work
+        depends_on: []
+        overview: Defines the pass criteria for the system as a whole (such as functions, non-functional requirements, failures, and migration)
+        path: sac-_TERM_.md
+        rulebook: specdojo:sac-rulebook
+        note: "_TERM_ is the short name of the target system or functional area (kebab-case)"
+        done_criteria:
+          - text: The acceptance criteria for business functions and non-functional requirements are described from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The system acceptance criteria can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The technical acceptance criteria are consistent with the implementation
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The criteria can be used as the foundation of acceptance test design and of the pass decision
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The criteria can be referred to as the criteria for judging that implementation is complete
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness

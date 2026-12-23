@@ -262,6 +262,29 @@ export function specdojoDirectoryPaths(
   );
 }
 
+// 雛形のように 1 つの言語の版だけを使う列挙向け。各スコープで指定の言語の variant を ja より先に
+// 返すため、先勝ちの重複除去で resolveSpecdojoResourceIfExists と同じ版が選ばれる。
+export function specdojoLocalizedDirectoryPaths(
+  relativePath: string,
+  roots: SpecdojoResolutionRoots = {},
+): string[] {
+  const variantPath = kataLocaleVariantPath(relativePath, resolveKataLocale(roots));
+  const { repositoryPath, workingPath, bundledPath } = specdojoResourceCandidates(
+    relativePath,
+    roots,
+  );
+  const variant = variantPath ? variantCandidates(variantPath, roots) : undefined;
+  const candidates = [
+    variant?.repositoryPath,
+    repositoryPath,
+    variant?.workingPath,
+    workingPath,
+    variant?.bundledPath,
+    bundledPath,
+  ].filter((path): path is string => path !== undefined);
+  return [...new Set(candidates)].filter((path) => existsSync(path));
+}
+
 export function resolveSpecdojoPath(
   relativePath: string,
   roots: SpecdojoResolutionRoots = {},

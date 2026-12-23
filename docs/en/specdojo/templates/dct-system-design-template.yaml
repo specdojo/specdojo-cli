@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: system design deliverables catalog
+id: specdojo:dct-system-design-template
+type: template
+status: draft
+title: Deliverable Catalog (System Design)
+rulebook: specdojo:dct-rulebook
+domain: system-design
+base_path: /docs/ja/product/040-system-design
+
+groups:
+  - deliverables:
+      - local_id: sysd-index
+        name: System Design (Overall Structure and Link Collection)
+        kind: work
+        depends_on: []
+        overview: Gathers in one place the navigation links to the SSOT of the system design (such as OpenAPI, AsyncAPI, and migration files)
+        path: sysd-index.md
+        rulebook: specdojo:sysd-index-rulebook
+        done_criteria:
+          - text: Links to the references for design information (API definitions, database schemas, and settings schemas) are all in place
+            roles: [ARC]
+            viewpoint: vp-arc-document-structure
+          - text: The location of the design SSOT can be checked
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+          - text: Links to the design SSOT needed for test design can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The references for operations and monitoring settings can be checked
+            roles: [OPS]
+            viewpoint: vp-ops-operability
+
+      - local_id: sysd-critical-flows
+        min_size: medium
+        name: System Design (Critical Flows)
+        kind: work
+        depends_on:
+          - sysd-index
+        overview: Visualizes only the critical flows that easily cause accidents or misunderstandings of the specification (up to 5 flows)
+        path: sysd-critical-flows.md
+        rulebook: specdojo:sysd-critical-flows-rulebook
+        done_criteria:
+          - text: The reasons for selecting the critical flows and their business impact can be checked
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The content of the critical flows can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The boundaries, persistence points, re-executability, and behavior on failure of the flows are defined
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The critical flows can be used for test scenario design
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The flows can be referred to as a common understanding for implementation
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+      - local_id: sysd-cross-cutting-policy
+        min_size: medium
+        name: System Design (Cross-Cutting Policy)
+        kind: work
+        depends_on:
+          - sysd-index
+        overview: Makes the common rules that affect the whole implementation (such as errors, timeouts, idempotency, and tracing) an SSOT
+        path: sysd-cross-cutting-policy.md
+        rulebook: specdojo:sysd-cross-cutting-policy-rulebook
+        done_criteria:
+          - text: The cross-cutting policy can be checked as constraints on implementation
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The policies for error handling, idempotency, timeouts, and logs are described
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+          - text: The testing and verification policy for the cross-cutting policy can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The operations viewpoints of monitoring, tracing, and security can be checked
+            roles: [OPS]
+            viewpoint: vp-ops-operability

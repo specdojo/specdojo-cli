@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: system functions deliverables catalog
+id: specdojo:dct-system-functions-template
+type: template
+status: draft
+title: Deliverable Catalog (System Functions)
+rulebook: specdojo:dct-rulebook
+domain: system-functions
+base_path: /docs/ja/product/010-business-specs/050-system-functions
+
+groups:
+  - name: System functions
+    deliverables:
+      - local_id: sf-index
+        name: System Functions Index (Overall Structure)
+        kind: work
+        depends_on: []
+        overview: Defines the overall structure and list of the functions realized by the system
+        path: sf-index.md
+        rulebook: specdojo:sf-rulebook
+        done_criteria:
+          - text: The list of functions corresponds to the business specifications, and covers the scope
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The scope of the system functions can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The list can be referred to as input to function division and component design
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The coverage of the functions to be tested can be checked
+            roles: [QE]
+            viewpoint: vp-qe-omissions-consistency
+          - text: The list can be used as a reference for the implementation scope and function boundaries
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+      - local_id: sf-_TERM_
+        min_size: medium
+        name: System Function (Individual)
+        kind: work
+        depends_on:
+          - sf-index
+        overview: Defines the overview and related specifications of an individual system function
+        path: sf-_TERM_.md
+        rulebook: specdojo:sf-rulebook
+        note: "_TERM_ is the short name of the target function (kebab-case)"
+        done_criteria:
+          - text: The function overview, related processes, and related specifications are described from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The business validity of the function can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The document can be used as a reference for function implementation and component design
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness

@@ -1,0 +1,108 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: operations deliverables catalog
+id: specdojo:dct-operations-template
+type: template
+status: draft
+title: Deliverable Catalog (Operations)
+rulebook: specdojo:dct-rulebook
+domain: operations
+base_path: /docs/ja/product/090-operations
+
+groups:
+  # ── Operations design ───────────────────────────────────────────────────────
+  - name: Operations design
+    deliverables:
+      - local_id: opd-index
+        name: Operations Policy and Design
+        kind: work
+        depends_on: []
+        overview: Defines steady-state operations after the switchover as “the way they should be”, and makes operational quality (SLO/SLA, demarcation of responsibilities, and controls) an SSOT
+        path: opd-index.md
+        rulebook: specdojo:opd-rulebook
+        done_criteria:
+          - text: The SLO/SLA, team structure, monitoring, change management, and backup policy are described from the viewpoint of business continuity
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The operations policy and quality targets can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The technical design of monitoring, alerts, incident response, and permission management can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The verification criteria for operational quality (alert detection rate and recovery achievement rate) can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The document can be referred to as the basis for carrying out operations procedures, monitoring, and inquiry handling
+            roles: [OPS]
+            viewpoint: vp-ops-operability
+
+      - local_id: opd-_TERM_
+        min_size: medium
+        name: Operations Policy and Design (Individual)
+        kind: work
+        depends_on:
+          - opd-index
+        overview: Defines individually the policy and design for a specific operations theme (such as monitoring and incident response)
+        path: opd-_TERM_.md
+        rulebook: specdojo:opd-rulebook
+        note: "_TERM_ is the short name of the target operations theme (e.g. monitoring, incident) (kebab-case)"
+        done_criteria:
+          - text: The operations policy of the individual theme is described from the viewpoint of business continuity
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The technical design of the individual theme can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The document can be referred to as the premise for preparing operations procedures
+            roles: [OPS]
+            viewpoint: vp-ops-operability
+
+  # ── Operations procedures ───────────────────────────────────────────────────
+  - name: Operations procedures
+    deliverables:
+      - local_id: opr-index
+        name: Operations Procedure
+        kind: work
+        depends_on:
+          - opd-index
+        overview: Defines operations work as reproducible procedures, and creates a state in which anyone who performs them gets the same result
+        path: opr-index.md
+        rulebook: specdojo:opr-rulebook
+        done_criteria:
+          - text: The daily, weekly, and monthly routine operations procedures are described from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The validity of the operations procedures can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The technical consistency of the incident response, alert response, and backup procedures can be checked
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The coverage and feasibility of the procedures and the evidence requirements can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The procedures are described at a level of detail at which anyone who performs them gets the same result
+            roles: [OPS]
+            viewpoint: vp-ops-operability
+
+      - local_id: opr-_TERM_
+        min_size: medium
+        name: Operations Procedure (Individual)
+        kind: work
+        depends_on:
+          - opr-index
+        overview: Defines individually the procedure for specific operations work (such as incident response, backup, and restoration)
+        path: opr-_TERM_.md
+        rulebook: specdojo:opr-rulebook
+        note: "_TERM_ is the short name of the target operations work (e.g. incident, backup-restore) (kebab-case)"
+        done_criteria:
+          - text: The individual procedure is described at a level of detail at which it can be performed
+            roles: [OPS]
+            viewpoint: vp-ops-operability
+          - text: The technical accuracy of the procedure can be checked
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The completion conditions and evidence requirements of the procedure can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability

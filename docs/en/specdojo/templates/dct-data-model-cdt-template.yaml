@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: data model deliverables catalog (code table)
+# Placeholder _PROJECT_ID_ is not used for product-level templates.
+# base_path is fixed to the product document directory.
+#
+# This is the cdt physical part of the data-model domain. Catalog build merges
+# all dct-data-model-*-template parts by same-name group in sorted file order.
+#
+# For the repetition policy of _TERM_ in local_id (duplicating for multiple business areas / dividing a single area into
+# multiple items), “Repetition policy for business area templates (when to use _TERM_)” in dct-rulebook.md is authoritative.
+id: specdojo:dct-data-model-cdt-template
+type: template
+status: draft
+title: Deliverable Catalog (Data Model / Code Table)
+rulebook: specdojo:dct-rulebook
+supersedes:
+  - specdojo:dct-data-model-cld-template
+domain: data-model
+base_path: /docs/ja/product/010-business-specs/020-data-model
+
+groups:
+  - name: Business data dictionary
+    deliverables:
+      - local_id: cdt-_TERM_
+        min_size: medium
+        name: Code Table
+        kind: work
+        depends_on: []
+        overview: Defines as a list the business classifications (such as categories, types, and divisions)
+        path: cdt-_TERM_.md
+        rulebook: specdojo:cdt-rulebook
+        note: "_TERM_ is the short name of the target classification scheme (kebab-case)"
+        done_criteria:
+          - text: Classification names and descriptions are defined accurately from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The table can be referred to as the foundation of implementing the classifications (master data and code values)
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness

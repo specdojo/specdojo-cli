@@ -4,7 +4,7 @@ import { dump, load } from "../shared/yaml.js";
 import type { DctDeliverableItem, DctDoc, DctKind, DctSection, DctTemplateDoc } from "./types.js";
 import { practiceLocalId } from "../shared/practice-id.js";
 import {
-  specdojoDirectoryPaths,
+  specdojoLocalizedDirectoryPaths,
   type SpecdojoResolutionRoots,
 } from "../docs/template-resolution.js";
 
@@ -257,6 +257,18 @@ export function scaffoldDoc(
   return doc;
 }
 
+// Catalog templates by file name. Earlier directories win, so callers list the repository
+// before the bundled package and the selected language before the default one.
+export function catalogTemplateFiles(directories: string[]): Map<string, string> {
+  const files = new Map<string, string>();
+  for (const directory of directories) {
+    for (const file of readdirSync(directory).filter((entry) => /^dct-.+\.yaml$/.test(entry))) {
+      if (!files.has(file)) files.set(file, join(directory, file));
+    }
+  }
+  return files;
+}
+
 export function runScaffold(opts: {
   catalogPath: string;
   templatesPath: string;
@@ -282,15 +294,11 @@ export function runScaffold(opts: {
     return { written, skipped, warnings, errors };
   }
 
-  const templateDirectories = opts.resourceRoots
-    ? specdojoDirectoryPaths("docs/ja/specdojo/templates", opts.resourceRoots)
-    : [templatesPath];
-  const templateFiles = new Map<string, string>();
-  for (const directory of templateDirectories) {
-    for (const file of readdirSync(directory).filter((entry) => /^dct-.+\.yaml$/.test(entry))) {
-      if (!templateFiles.has(file)) templateFiles.set(file, join(directory, file));
-    }
-  }
+  const templateFiles = catalogTemplateFiles(
+    opts.resourceRoots
+      ? specdojoLocalizedDirectoryPaths("docs/ja/specdojo/templates", opts.resourceRoots)
+      : [templatesPath],
+  );
 
   if (templateFiles.size === 0) {
     errors.push(`No dct-*.yaml template files found in: ${templatesPath}`);

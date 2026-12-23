@@ -1,0 +1,46 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: data model deliverables catalog (status definition)
+# Placeholder _PROJECT_ID_ is not used for product-level templates.
+# base_path is fixed to the product document directory.
+#
+# This is the stsd physical part of the data-model domain. Catalog build merges
+# all dct-data-model-*-template parts by same-name group in sorted file order.
+#
+# For the repetition policy of _TERM_ in local_id (duplicating for multiple business areas / dividing a single area into
+# multiple items), “Repetition policy for business area templates (when to use _TERM_)” in dct-rulebook.md is authoritative.
+id: specdojo:dct-data-model-stsd-template
+type: template
+status: draft
+title: Deliverable Catalog (Data Model / Status Definition and Status Transitions)
+rulebook: specdojo:dct-rulebook
+domain: data-model
+base_path: /docs/ja/product/010-business-specs/020-data-model
+
+groups:
+  - name: Business data dictionary
+    deliverables:
+      - local_id: stsd-_TERM_
+        name: Status Definition
+        kind: work
+        depends_on: []
+        overview: Defines as a list and a diagram the statuses that a business entity can take and the status transitions
+        path: stsd-_TERM_.md
+        rulebook: specdojo:stsd-rulebook
+        note: "_TERM_ is the short name of the target entity or life cycle (kebab-case)"
+        done_criteria:
+          - text: Status names, meanings, and the conditions that must hold, as well as transitions, events, and conditions, are defined accurately from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The business validity of the status transitions can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The definition can be referred to as the foundation of implementing status transitions
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The definition can be used for test design based on statuses and transitions
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The definition can be used as a reference for implementing status management and transition logic
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness

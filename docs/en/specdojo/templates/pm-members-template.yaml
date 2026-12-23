@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/pm-members.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: project member roster
+# Placeholder _PROJECT_ID_ is replaced with the actual project_id on scaffold.
+# On scaffold, flatten metadata_template to the top level (with placeholders
+# replaced) and drop the template's own metadata (id/type/status/title/rulebook).
+# See “Metadata template for generated files (metadata_template)” in document-metadata-standard.md.
+id: specdojo:pm-members-template
+type: template
+status: ready
+title: Human Member Roster Template
+rulebook: none
+metadata_template:
+  id: _PROJECT_ID_:pm-members
+  type: project
+  status: draft
+  title: "Member Definition: _PROJECT_NAME_"
+  rulebook: specdojo:pm-members-rulebook
+  based_on:
+    - specdojo:people-and-organization-definition-standard
+    - _PROJECT_ID_:pm-organization
+    - _PROJECT_ID_:pm-roles
+  version: 1
+  project_id: _PROJECT_ID_
+
+members:
+  - nickname: _MEMBER_NICKNAME_
+    display_name: _MEMBER_DISPLAY_NAME_
+    email: null
+    roles:
+      - _ROLE_CODE_
+    type: human
+    persona: _PERSONA_
+    focus:
+      - "_TODO_: Describe the viewpoints to emphasize from the position of the role they are responsible for."
+    scheduler_strategy: critical-first
+    note: "_TODO_: Describe additional information that can be published, such as working conditions and the range of decisions."
+
+rules:
+  - "_TODO_: Describe project-specific maintenance rules, such as constraints on publication and the handling of a change of members."
