@@ -51,7 +51,7 @@ flowchart LR
 | 4. Create one document at a time                         | The ledger, the kata, and the documents created earlier                       | The document (`draft`), and the remaining markers such as `_ASSUMPTION_`                      | An agent writes it, and the person who made the request checks it                                      | `exec run`. `approach` is, for example, `draft` or `fully-guided`                             |
 | 5. Check between the documents                           | All the documents created, and the ledger                                     | The corrected documents, the record of inconsistencies, and the candidates for a `question`   | An agent for what is determined by a basis, and a person who knows the business for what is not        | `approach: cross-deliverable-check`                                                           |
 | 6. Grade                                                 | The documents whose inconsistencies were corrected                            | The verdict, score, and findings of each document                                             | The person who made the request compares each finding with the body and decides whether to accept it   | `grade run`                                                                                   |
-| 7. A person who knows the business reads the set through | The set, the grading results, and the remaining markers and `question` items  | A list of what differs from the actual business, unnecessary documents, and missing documents | A person who knows the business                                                                        | The documentation site or the manuscripts. Leave what was found in the register               |
+| 7. A person who knows the business reads the set through | The set, the grading results, and the remaining markers and `question` items  | A list of what differs from the actual business, unnecessary documents, and missing documents | A person who knows the business                                                                        | The documentation site or the source files. Leave what was found in the register              |
 | 8. Correct                                               | The inconsistencies, findings, and differences that came out of 5 to 7        | The corrected documents and ledger, and the record of the reasons for not correcting          | The person who made the request decides whether to continue or end                                     | Re-execution of the original todo, or a new todo. For refinement, `approach: fully-guided`    |
 
 `approach` (ryu) refers only to how to proceed with one task. There is no `approach` that selects all 8 phases in this table. For how to choose the value, see the [[specdojo:ryu-guide|Ryu Guide]].
@@ -93,7 +93,7 @@ When you expand from the minimum configuration, add documents one by one only wh
 
 | Problem that occurred                                                                                                    | Document to add                           |
 | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------- |
-| A misunderstanding of the kind “Are we doing that too?” arose                                                            | Scope                                     |
+| A disagreement of the kind “Are we doing that too?” arose                                                                | Scope                                     |
 | You now have to explain to people outside what has to be achieved for success                                            | Success criteria and acceptance criteria  |
 | The number of places that work and data are passed to increased, and the overall flow can no longer be seen              | CDFD                                      |
 | The procedure spans several people or stages, and cannot be conveyed with a table of rules alone                         | Business processes, and business events   |
@@ -167,7 +167,7 @@ Orchestrator: You do not need all of them. If you proceed alone, you can start w
 
 You: Sales are in cash and on credit. My tax accountant retires in June, so I will use new books from January 1. Payments for purchases are not in the sales records.
 
-Orchestrator: I will file PJR-AB12, the todo to create the ledger, and the todos for the 4 documents, so that they are executed in order from the ledger. When you check and close them one by one, I will execute the next one. When the 4 documents are all present, I will also file a todo to cross-check them. May I file the first 5 items?
+Orchestrator: I will file PJR-AB12, the todo to create the ledger, and the todos for the 4 documents, so that they are executed in order from the ledger. When you check and close them one by one, I will execute the next one. When the 4 documents are all present, I will also file a todo to cross-check them. May I file these 5 items first?
 
 You: Yes, please.
 
@@ -212,13 +212,13 @@ In a small project in which `catalog_path` is not set, omit the grading, and che
 
 Do not correct only the documents; go back to the phase that has the cause. Create again only the affected documents downstream of the phase you went back to.
 
-| What was found                                                                                             | Phase to go back to               | What to correct                                                                       |
-| ---------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------- |
-| A fact is different or missing. The answer to a `question` came                                            | 1. Collect facts                  | Correct the ledger first, and then the documents that use that fact                   |
-| There is an unnecessary document, there is a missing document, or the location is wrong                    | 2. Choose the documents to create | The list of documents. Also correct the documents that refer to a document you remove |
-| A document that serves as a basis was created later, and does not agree with an earlier document           | 3. Decide the order               | The specification of what precedes, and the document created earlier                  |
-| Something missing or hard to understand within one document, or a finding that is correct against the body | 4. Create one document at a time  | That document                                                                         |
-| Documents are inconsistent with each other                                                                 | 5. Check between the documents    | Align them with the side that has a basis                                             |
+| What was found                                                                                              | Phase to go back to               | What to correct                                                                       |
+| ----------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------- |
+| A fact is different or missing. The answer to a `question` came                                             | 1. Collect facts                  | Correct the ledger first, and then the documents that use that fact                   |
+| There is an unnecessary document, there is a missing document, or the location is wrong                     | 2. Choose the documents to create | The list of documents. Also correct the documents that refer to a document you remove |
+| A document that serves as a basis was created later, and does not agree with an earlier document            | 3. Decide the order               | The specification of what precedes, and the document created earlier                  |
+| Something missing or hard to understand within one document, or a finding that the body shows to be correct | 4. Create one document at a time  | That document                                                                         |
+| Documents are inconsistent with each other                                                                  | 5. Check between the documents    | Align them with the side that has a basis                                             |
 
 Whichever phase you go back to, run the cross-check once more after correcting, and grade the changed documents again. This is because a correction sometimes creates a new inconsistency with another document. If the same kind of error continues even when the subject changes, consider revising the kata rather than the documents (`How to maintain kata` in the [[specdojo:ryu-guide|Ryu Guide]]).
 
@@ -231,6 +231,6 @@ Do not decide the end by scores alone. When the following are all in place, the 
 - No `blocker` or `major` of the grading remains. For those that are left, there is a reason why it was decided, after comparing them with the body, not to accept them.
 - The facts whose answers you are waiting for remain in both the `question` and the markers in the documents, and it is clear what will change in which document.
 
-When the number of cases increases with each correction and new inconsistencies keep appearing, reconsider, before repeating more cycles, whether the scope or the number of documents can be reduced. Do not continue only because the average score rises a little.
+When the number of case distinctions increases with each correction and new inconsistencies keep appearing, reconsider, before repeating more cycles, whether the scope or the number of documents can be reduced. Do not continue only because the average score rises a little.
 
 For the conditions for finalizing the finished documents as `ready`, see `Conditions for making a deliverable ready` in the [[specdojo:review-guide|Review Guide]].

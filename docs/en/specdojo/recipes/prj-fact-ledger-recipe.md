@@ -23,24 +23,24 @@ This recipe shows how to collect, without omissions, the facts needed by the set
 
 ## 2. Information to collect
 
-| Item                              | Information to collect                                                                   | Where to get it for a business subject                                        | Where to get it for a software subject                                                         |
-| --------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Outlook of the documents          | The kinds of documents planned, and the people who read them                             | The person who made the request                                               | The person who made the request                                                                |
-| State of the business             | Form, scale, flow of money, trigger, and deadline                                        | The person accountable for the business operations                            | The person accountable for the product, public descriptions, and usage records                 |
-| What the neighbors hold           | The fields of the data passed on, and the fields that are not recorded                   | Screens and business documents of the neighboring system, and the other party | Definitions of the boundary with the outside, and public materials of the systems connected to |
-| Definitions of kinds and statuses | The whole of each list, and the differences in handling by kind                          | Category fields in business documents, and the person in charge               | Definitions of the lists of values, and the processing that changes the status                 |
-| Conditions and exceptions         | The conditions for starting, ending, stopping, and rejecting, and the exceptions to them | Situations in which the person in charge recently had trouble                 | Branches, checks, default values of settings, and the conditions of tests                      |
+| Item                              | Information to collect                                                                   | Where to get it for a business subject                                        | Where to get it for a software subject                                                      |
+| --------------------------------- | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Documents expected                | The kinds of documents planned, and the people who read them                             | The person who made the request                                               | The person who made the request                                                             |
+| State of the business             | Form, scale, flow of money, trigger, and deadline                                        | The person accountable for the business operations                            | The person accountable for the product, public descriptions, and usage records              |
+| What the neighbors hold           | The fields of the data passed on, and the fields that are not recorded                   | Screens and business documents of the neighboring system, and the other party | Definitions of the boundary with the outside, and public materials of the connected systems |
+| Definitions of kinds and statuses | The whole of each list, and the differences in handling by kind                          | Category fields in business documents, and the person in charge               | Definitions of the lists of values, and the processing that changes the status              |
+| Conditions and exceptions         | The conditions for starting, ending, stopping, and rejecting, and the exceptions to them | Situations in which the person in charge recently had trouble                 | Branches, checks, default values of settings, and the conditions of tests                   |
 
 ## 3. Overall procedure
 
-1. Decide the start and end of the subject, and write the scope of the subject.
-2. Ask about the form of business, scale, flow of money, trigger, and deadline, and write the business facts.
-3. List the systems and parties at the boundary of the scope, and write what they hold and do not hold in the neighboring systems and parties.
+1. Decide the start and end of the subject, and write “Scope of the subject”.
+2. Ask about the form of business, scale, flow of money, trigger, and deadline, and write “Business facts”.
+3. List the systems and parties at the boundary of the scope, and write what they hold and do not hold in “Neighboring systems and parties”.
 4. List, as nouns, what is passed on and what is recorded, and list all the kinds and statuses of each.
 5. List, as verbs, the work from start to end, and divide it into once only and recurring.
 6. For each piece of work, write the conditions for starting, ending, branching, proceeding automatically, and accepting (rejecting), and the cases where they do not hold.
 7. Register the source each time you write a fact in the steps above. Do not add the sources all together later.
-8. Move the fields that could not be filled in and the inconsistencies between sources to the missing facts, decide the handling, and turn them into questions.
+8. Move the fields that could not be filled in and the inconsistencies between sources to “Missing facts”, decide the handling, and turn them into questions.
 
 ## 4. Writing each section
 
@@ -49,9 +49,9 @@ This recipe shows how to collect, without omissions, the facts needed by the set
 Questions:
 
 - What has to happen for it to start, and what has to remain for it to end?
-- Who does what is not included instead?
+- For what is not included, who does it instead?
 
-Tips: Do not decide that something is not included “because it is outside our responsibility”. After writing the neighboring systems and parties, revisit whether the neighbor actually holds that fact.
+Tips: Do not decide that something is not included “because it is outside our responsibility”. After writing “Neighboring systems and parties”, revisit whether the neighbor actually holds that fact.
 
 ### 4.2. Business facts
 
@@ -61,7 +61,7 @@ Questions:
 - Where does the money come in from? To whom, when, and with what is it paid? Are there situations in which cash is deposited or withdrawn?
 - Why now? What has to be done by when to avoid trouble?
 
-Tips: For a software subject, read the form as the people who use it and the team structure for running it, the scale as the number of users, count, and frequency, and the flow of money as usage fees, the cost of external services, and upper limits. If no money moves, confirm that, and write “Not applicable”.
+Tips: For a software subject, read the form as the people who use it and the team structure for running it, the scale as the number of users, the number of items, and the frequency, and the flow of money as usage fees, the cost of external services, and upper limits. If no money moves, confirm that, and write “Not applicable”.
 
 ### 4.3. Neighboring systems and parties
 
@@ -79,7 +79,7 @@ Questions:
 
 - How many kinds are there in total? Which one was added last?
 - Do the possible statuses, how it starts, how it ends, or who it can be entrusted to differ by kind?
-- In which statuses are values such as dates, times, and reasons present? When the status is changed, is the previous value erased or kept? What if a step is skipped and it is created in that status from the beginning?
+- In which statuses are values such as dates, times, and reasons present? When the status is changed, is the previous value erased or kept? What if the statuses in between are skipped and it is created in that status from the beginning?
 
 Tips: Write the number first, and match it against the number listed. For software, count from the definition of the list of values, not from the tables in documents. Kinds added later are often not in the documents.
 
@@ -99,7 +99,7 @@ Questions:
 
 - Does it always turn out that way with that condition alone? Does it change with the settings, the kind, or the content of the item?
 - Where does it proceed without the judgment of a person? If it does not proceed, who does what?
-- Do the fields needed at acceptance increase depending on the kind? Which of duplicates, invalid values, empty values, and cycles in the order are rejected?
+- Do the fields needed at acceptance increase depending on the kind? Which of duplicates, invalid values, empty values, and circular precedence relations are rejected?
 
 Tips: When you see a description of the normal case, such as “It is completed automatically”, look for two cases in which it is not completed. For software, read all the branches of that processing from the top, and match the number of branches with the content of the row. For conditions for rejection, count all the places that return an error in the processing that accepts.
 
@@ -153,7 +153,7 @@ After writing, look for what is missing in the following order.
 | Viewpoint                      | What to check                                                                                                                                                                    |
 | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Usefulness for the set         | Whether the values to write in the required sections of the documents to create can be traced to the ID of a fact or a missing fact                                              |
-| Missing kinds                  | Whether the numbers of kinds and statuses match the numbers counted by the way of confirming                                                                                     |
+| Missing kinds                  | Whether the numbers of kinds and statuses match the numbers counted by the method used to confirm them                                                                           |
 | Missing exceptions             | Whether the conditions for proceeding automatically, the conditions for accepting, and the boundaries (0 items, days off, and ends of periods) have cases where they do not hold |
 | Quality of the questions       | Whether the questions raised as a `question` are in a form in which even people who have not read the ledger can choose                                                          |
 | Validity of provisional values | Whether it can be explained that, even if a provisional value turns out to be different, the scope, flow, kinds, conditions, and pass/fail results do not change                 |

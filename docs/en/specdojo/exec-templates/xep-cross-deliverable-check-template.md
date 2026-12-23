@@ -56,9 +56,9 @@ Leave each inconsistency found on one line, in the following format. Put `-` in 
 <number>: <what to confirm> / <documents and places> (both sides of the inconsistency) / <the inconsistency> / <the side considered correct, and where and how to correct> / <basis> / <marker>
 ```
 
-- Use a serial number that starts from `C-01`, and use the names in the first table for what to confirm.
+- Use a serial number that starts from `C-01`, and use the names in the table under “What to confirm” for what to confirm.
 - For a `question candidate`, write “Question: ..., possible answers: ...” in the field for how to correct.
-- The executor of a pipeline puts these lines one by one into `handoff` of the report. For an item of the register, also leave the same lines in the response results of the ticket.
+- The executor of a pipeline puts these lines one by one into `handoff` of the report. For a register item, also leave the same lines in the Results section of the ticket.
 - For an item in “What to confirm” with 0 inconsistencies too, write in `final_message` that there were 0 and what was compared. Also write the number of documents read, whether there is a ledger, and the scope that could not be checked.
 
 ## 5. Completion steps
