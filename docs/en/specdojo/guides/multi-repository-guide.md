@@ -120,7 +120,7 @@ Operate with the following rules.
   record the tip after integration. For a repository that had no changes to integrate, use `not applicable (no changes)`.
 - Record and check after the product-side integration succeeds, and before integrating the result and deliverables on the project side. If integration into the product side
   is not complete, do not record a PR or hash by guesswork.
-- A product with `integration_strategy: branch-only` is an exception: the project side is integrated first, while it is recorded as not integrated.
+- A product with `integration_strategy: branch-only` is an exception: the project side is integrated first while the product is still recorded as not integrated.
   After the PR is integrated, check the final hash and the PR number or URL, and add them to the result.
 - For a documentation-only item with no product-side change, record `product change: not applicable` and the reason.
 - Do not rewrite `Refs: PJR-XXXX` (unqualified) in past commits. When searching, include both the qualified and unqualified forms.
@@ -201,11 +201,11 @@ Each exec branch is created on the project side from the current integration des
 
 Integration is done in the following order.
 
-1. Commit the commit targets in all repositories, and check in advance whether integration is possible for `merge` and `ff` repositories, and that there are no uncommitted changes in the exec worktree for `branch-only`. If the check fails for even one repository, no repository is integrated.
-2. Process the products in the declared order. If `repos[].integration_strategy` is `merge` (the default), integrate the exec branch into the integration destination branch with a merge commit; if it is `ff`, integrate by fast-forward only; if it is `branch-only`, do not merge and keep the exec branch.
-3. For a register item, add `Refs:` to the commits and record it in the result as described in “Traceability through the result”. For `branch-only`, state explicitly that it is not integrated, and set the integration destination snapshot and PR to `not applicable`.
-4. Integrate the project's exec branch into the integration destination branch of `app1-specdojo/`.
-5. After processing succeeds, remove the worktrees of all repositories. Delete the `merge` and `ff` exec branches and the project's exec branch, and keep the `branch-only` exec branch whether or not it has changes.
+1. In all repositories, the commit targets are committed, and it is checked in advance whether integration is possible for `merge` and `ff` repositories and, for `branch-only`, that the exec worktree has no uncommitted changes. If the check fails for even one repository, no repository is integrated.
+2. The products are processed in the declared order. If `repos[].integration_strategy` is `merge` (the default), the exec branch is integrated into the integration destination branch with a merge commit; if it is `ff`, it is integrated by fast-forward only; if it is `branch-only`, it is not merged and the exec branch is kept.
+3. For a register item, `Refs:` is added to the commits and the record is written to the result as described in “Traceability through the result”. `branch-only` is stated explicitly as not integrated, and the integration destination snapshot and PR are set to `not applicable`.
+4. The project's exec branch is integrated into the integration destination branch of `app1-specdojo/`.
+5. After processing succeeds, the worktrees of all repositories are removed. The `merge` and `ff` exec branches and the project's exec branch are deleted, and the `branch-only` exec branch is kept whether or not it has changes.
 
 Processing the products first separates that processing from whether the project-side integration succeeds. The project-side records (the transition to `review` and the result) enter the integration destination after every product is merged, unchanged, or kept as `branch-only`. `review` is the stage for checking the task output in SpecDojo, and does not mean that the product-side PR has been merged.
 

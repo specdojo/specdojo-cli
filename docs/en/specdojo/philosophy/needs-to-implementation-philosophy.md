@@ -39,7 +39,7 @@ This document is not normative (must); it covers the definitions of the concepts
 
 The relationship from needs to implementation represents the logical chain in which Why is made concrete as What, and What is realized by How. In practice, you iterate, going back to earlier concepts through verification and change.
 
-The examples for each concept use the shared sample context “Building the Kinuya Candy Shop Sales Management System”. In this scenario, Sota Sanno supports with a system the sales, inventory, and sales-on-credit management that his grandmother Kinu Sanno, the shop owner, has kept up with her memory and a notebook. See `Shared sample context` in the [Sample Authoring Standard](../standards/sample-authoring-standard.md) for details of the background.
+The examples for each concept use the shared sample context “Building the Kinuya Candy Shop Sales Management System”. In this scenario, Sota Sanno uses a system to support the sales, inventory, and sales-on-credit management that his grandmother Kinu Sanno, the shop owner, has kept up with her memory and a notebook. See `Shared sample context` in the [Sample Authoring Standard](../standards/sample-authoring-standard.md) for details of the background.
 
 ## 1. Comprehension debt and the chain from needs to implementation
 
@@ -55,21 +55,21 @@ What can be recovered from the implementation is mainly the specifications and d
 
 Even if needs, requirements, specifications, design, and implementation are all written once, their relationships drift as changes continue. CSpE (defined in `The field: Continuous Specification Engineering` in the [[specdojo:specdojo-philosophy|SpecDojo Philosophy]]) keeps the system of deliverables aligned with changes throughout operation. For needs to implementation, this means correcting this drift at every change and keeping the relationships intact.
 
-| Viewpoint             | One-time documentation                                                     | CSpE (continuously keeping understanding)                                                              |
-| --------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Handling of documents | Written all together at the end of a phase, and then finished              | At every change, update the documents of the affected concepts                                         |
-| Chain                 | Only the Why → What → How at the time of writing remains                   | Record the decisions on changes, so that you can trace which needs changed into which implementation   |
-| Direction of return   | The implementation fills in the specifications, and the documents go stale | Go back to earlier concepts through verification and change, and fix from the needs and specifications |
-| What was checked      | What was checked is not distinguished from guesses                         | Separate what was checked against a basis from guesses, and a person finalizes it                      |
+| Viewpoint             | One-time documentation                                                     | CSpE (continuously keeping understanding)                                                                    |
+| --------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Handling of documents | Written all together at the end of a phase, and then finished              | At every change, update the documents of the affected concepts                                               |
+| Chain                 | Only the Why → What → How at the time of writing remains                   | Record the decisions on changes, so that you can trace from which need to which implementation a change went |
+| Direction of return   | The implementation fills in the specifications, and the documents go stale | Go back to earlier concepts through verification and change, and fix from the needs and specifications       |
+| What was checked      | What was checked is not distinguished from guesses                         | Separate what was checked against a basis from guesses, and a person determines it                           |
 
 ### 1.3. Relationship with Kata, Waza, Ryu, and Sustainable Participation
 
-- Kata holds the criteria for which deliverable and in what form each concept from needs to implementation is written. With kata, specifications and requirements can be drawn up from existing code and records. However, the “why” of the needs is separated from guesses, and a person finalizes it.
+- Kata holds the criteria for which deliverable and in what form each concept from needs to implementation is written. With kata, specifications and requirements can be drawn up from existing code and records. However, the “why” of the needs is separated from guesses, and a person determines it.
 - Waza keeps the chain by leaving the decisions, execution, and results of changes that cross concepts in the register and execution records.
 - Ryu decides how far kata are used as the criteria, depending on how well the kata are in place.
-- Sustainable Participation does not require writing every concept in the same depth. Distinguishing the concepts is a basis for deciding which documents are needed.
+- Sustainable Participation does not require writing every concept to the same depth. Distinguishing the concepts is a basis for deciding which documents are needed.
 
-See the [[specdojo:specdojo-philosophy|SpecDojo Philosophy]] for details of the role of each.
+See the [[specdojo:specdojo-philosophy|SpecDojo Philosophy]] for details of the role of each concept.
 
 ## 2. Overall concept map
 
@@ -145,7 +145,7 @@ The essential failure of requirements is that the conditions to be satisfied can
 ## 6. Specifications
 
 The concept that defines the behavior for satisfying the requirements. Business specifications and system specifications are distinguished.
-Business specifications set the rules on the ground, including human judgment. System specifications set the behavior that can be observed as inputs, states, and outputs.
+Business specifications set the rules of the workplace, including human judgment. System specifications set the behavior that can be observed as inputs, states, and outputs.
 
 ### 6.1. Business specification
 
@@ -169,11 +169,11 @@ Business specifications set the rules on the ground, including human judgment. S
 
 (Business specifications and system specifications)
 
-| Anti-pattern                              | Cause                            | Resulting problem       | Candy shop example                                  |
-| ----------------------------------------- | -------------------------------- | ----------------------- | --------------------------------------------------- |
-| Not writing business specifications       | Assuming tacit knowledge         | Does not fit the ground | How to check sales is undefined                     |
-| Thinking UI specification = specification | Bias toward the visual           | Missing rules           | No exception handling                               |
-| Not writing exceptions and boundaries     | Thinking only of the normal case | The shop stops          | The case where the money is not enough is undefined |
+| Anti-pattern                              | Cause                            | Resulting problem          | Candy shop example                                  |
+| ----------------------------------------- | -------------------------------- | -------------------------- | --------------------------------------------------- |
+| Not writing business specifications       | Assuming tacit knowledge         | Does not fit the workplace | How to check sales is undefined                     |
+| Thinking UI specification = specification | Bias toward the visual           | Missing rules              | No exception handling                               |
+| Not writing exceptions and boundaries     | Thinking only of the normal case | Work on site stops         | The case where the money is not enough is undefined |
 
 ### 6.4. The essential failure of specifications
 
@@ -218,7 +218,7 @@ The concept that applies what was designed in reality. Business implementation a
 | Anti-pattern                                    | Cause                              | Resulting problem             | Candy shop example                  |
 | ----------------------------------------------- | ---------------------------------- | ----------------------------- | ----------------------------------- |
 | Done once it is built                           | Neglecting business implementation | It is not used                | No explanation of the new procedure |
-| No verification on the ground                   | Bias toward testing                | Operational accidents         | In reality, the buttons are small   |
+| No on-site verification                         | Bias toward testing                | Operational accidents         | In reality, the buttons are small   |
 | Filling in the specifications in implementation | Lack of documentation              | Knowledge tied to individuals | Exceptions are handled verbally     |
 
 ### 8.2. The essential failure of implementation
