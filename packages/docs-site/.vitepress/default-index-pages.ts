@@ -46,14 +46,17 @@ function optionalString(value: unknown): string | undefined {
 
 // specdojo CLI と同じく、各パスは base_path からの相対で解決する。
 // base_path が無い project は、project のトップの URL 規約（docs/ja/projects/<id>）に置く。
-export function readProjectEntries(workspaceRoot: string): ProjectEntry[] {
+export function readProjectEntries(
+  workspaceRoot: string,
+  warn: (message: string) => void = console.warn,
+): ProjectEntry[] {
   const configPath = path.join(workspaceRoot, CONFIG_RELATIVE_PATH);
   if (!existsSync(configPath)) return [];
   let parsed: unknown;
   try {
     parsed = JSON.parse(readFileSync(configPath, "utf8"));
   } catch (error) {
-    console.warn(
+    warn(
       `specdojo-docs-site: ${configPath} を読めないため project のトップのページを生成しません: ${String(error)}`,
     );
     return [];
@@ -77,7 +80,7 @@ export function readProjectEntries(workspaceRoot: string): ProjectEntry[] {
   return entries.sort((first, second) => first.id.localeCompare(second.id));
 }
 
-function isWithinDocs(relativePath: string): boolean {
+export function isWithinDocs(relativePath: string): boolean {
   const withinDocs = path.relative("docs", relativePath);
   return withinDocs !== "" && !withinDocs.startsWith("..") && !path.isAbsolute(withinDocs);
 }

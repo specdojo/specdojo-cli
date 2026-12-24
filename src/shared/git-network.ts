@@ -1,6 +1,6 @@
-// 同期用のブランチの取り込みで、リモートと通信する Git を動かす（PJR-APTB）。端末の無い実行では
-// 認証の入力を求めず、どの実行でも時間の上限で止める。
-import { spawnSync } from "node:child_process";
+// 同期用のブランチの取り込みと記帳で、リモートと通信する Git を動かす（PJR-APTB・PJR-9S0T）。
+// 端末の無い実行では認証の入力を求めず、どの実行でも時間の上限で止める。
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import { closeSync, openSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
@@ -167,21 +167,50 @@ const AUTHENTICATION_FAILURE =
   /could not read (?:Username|Password)|terminal prompts disabled|Permission denied \(|Host key verification failed|Authentication failed/iu;
 
 export type SyncRemote = {
+  /** Git を動かす作業ツリー。 */
   repoRoot: string;
   projectId: string;
   remote: string;
   fetchTimeoutSeconds: number;
 };
 
+export type SyncRemoteGitResult = { status: number | null; stdout: string; stderr: string };
+
 /**
- * 同期用のリモートと通信する Git を動かし、標準出力を返す。失敗・時間切れは投げる。戻った時点で、
- * 起動した Git の子孫は残っていない。
+ * 同期用のリモートと通信する Git を動かす。時間切れと、端末が無いための認証の失敗では、原因と直し方を
+ * `stderr` の先頭に足す。戻った時点で、起動した Git の子孫は残っていない。
  */
+export function syncRemoteGitResult(
+  target: SyncRemote,
+  args: string[],
+  interactive: boolean = canPromptOnTerminal(),
+): SyncRemoteGitResult {
+  const { result, notice } = runSyncRemoteGit(target, args, interactive);
+  return {
+    status: result.status,
+    stdout: result.stdout,
+    stderr: notice ? `${notice}\n${result.stderr}` : result.stderr,
+  };
+}
+
+/** `syncRemoteGitResult` と同じく動かし、標準出力を返す。失敗・時間切れは投げる。 */
 export function syncRemoteGitOutput(
   target: SyncRemote,
   args: string[],
   interactive: boolean = canPromptOnTerminal(),
 ): string {
+  const { result, notice } = runSyncRemoteGit(target, args, interactive);
+  if (result.status === 0) return result.stdout;
+  if (notice && result.status === TIMED_OUT_STATUS) throw new Error(notice);
+  const failure = formatGitResultFailure(args, result);
+  throw new Error(notice ? `${notice}\n${failure}` : failure);
+}
+
+function runSyncRemoteGit(
+  target: SyncRemote,
+  args: string[],
+  interactive: boolean,
+): { result: SpawnSyncReturns<string>; notice?: string } {
   const cwd = resolve(target.repoRoot);
   const seconds = target.fetchTimeoutSeconds;
   const env = interactive ? gitEnvironment() : nonInteractiveGitEnvironment(cwd);
@@ -207,23 +236,28 @@ export function syncRemoteGitOutput(
     undefined,
     { args },
   );
-  if (result.status === 0) return result.stdout;
-  const setting = `projects.${target.projectId}.sync.fetch_timeout_seconds`;
+  if (result.status === 0) return { result };
   if (result.status === TIMED_OUT_STATUS) {
-    throw new Error(
-      `git ${args[0]} from ${target.remote} was stopped after ${seconds}s, the limit set by ` +
+    const setting = `projects.${target.projectId}.sync.fetch_timeout_seconds`;
+    return {
+      result,
+      notice:
+        `git ${args[0]} with ${target.remote} was stopped after ${seconds}s, the limit set by ` +
         `${setting} in .specdojo/specdojo.config.json. Check the connection to the remote; ` +
-        `raise the limit if the connection is only slow.`,
-    );
+        `raise the limit if the connection is only slow.` +
+        (args[0] === "push"
+          ? ` The push may or may not have reached the remote; the next sync checks it.`
+          : ""),
+    };
   }
-  const failure = formatGitResultFailure(args, result);
   if (!interactive && AUTHENTICATION_FAILURE.test(result.stderr)) {
-    throw new Error(
-      `The remote ${target.remote} needs authentication, and this process has no terminal to ask ` +
+    return {
+      result,
+      notice:
+        `The remote ${target.remote} needs authentication, and this process has no terminal to ask ` +
         `for it. Set up a Git credential helper, or an SSH key usable without a passphrase prompt ` +
-        `(ssh-agent) and a known host key, then retry; or run ` +
-        `"specdojo register branch-merge --project ${target.projectId}" in a terminal.\n${failure}`,
-    );
+        `(ssh-agent) and a known host key; or run specdojo in the foreground of a terminal.`,
+    };
   }
-  throw new Error(failure);
+  return { result };
 }

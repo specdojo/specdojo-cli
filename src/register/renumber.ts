@@ -161,7 +161,7 @@ export type RetopicPlan = {
 };
 
 // topic 変更で書き換える全ファイルを事前に算出する。参照の更新範囲は renumber と
-// 同じく docs/ja 配下（生成物を除く）とし、文書 ID を含む wikilink / targets を
+// 同じく findMarkdownReferenceFiles が返す文書とし、文書 ID を含む wikilink / targets を
 // 付け替える。衝突や個票 ID の不整合は、書き込み前に検出する。
 export function planRetopic(paths: RegisterPaths, id: string, topic: string): RetopicPlan {
   if (!PJR_ID_RE.test(id)) {

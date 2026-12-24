@@ -317,7 +317,7 @@ specdojo register update \
 ```
 
 - topic は英小文字・数字を単一ハイフンで区切った slug にします。
-- 個票ファイル名と Frontmatter の文書 ID、`docs/ja` 配下の旧文書 ID 参照を一括更新し、一覧・派生ビューを再生成します。
+- 個票ファイル名と Frontmatter の文書 ID、`docs/ja` 配下の旧文書 ID 参照を一括更新し（`docs/ja` の外にある project の範囲は [[specdojo:specdojo-config-reference|設定リファレンス]] の `base_path` の説明を参照してください）、一覧・派生ビューを再生成します。
 - 変更先ファイルが既に存在する場合は、どのファイルも書き換えずに停止します。
 - event は `action: update` とし、`changes` の `id` に変更前後の文書 ID を残します。
 
@@ -761,6 +761,8 @@ commit が hook で失敗し、変更を戻せたとき（「The register change
 3. `specdojo register branch-push --project <project-id>`（表示に `--sync <種類>` があればそれも付ける）で共有します。止まった rebase を続け、`pull --rebase` から push までを流し直します。衝突が残っていれば、ファイルと直し方を出して終了コード 1 で止まります。失敗した `add` を push の代わりに再実行しないでください。
 
 未解消の記帳がある間は後続の同期を停止します。復旧後、worktree が clean でローカル HEAD がリモートに含まれることを次の同期が確認し、再開します。
+
+時間の上限（`sync.fetch_timeout_seconds`）で止めた push は、リモートに届いていることも、届いていないこともあります。どちらでもローカル commit は残ります。届いていれば次の同期が上の確認で気づいて再開し、届いていなければ手順 3 で送ります。
 
 ### 5.2. 専用ブランチを `register_sync` から `sync` へ移し替える
 
