@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 46e663008d394883d81de0cd695b09709e5d32b3c8e568013269696e9331a154
-    date: "2026-12-23"
+    source_hash: 6f82a84f1497320f5e83d9a358fd903b9d05af5f469a8afedf91a69fe4f96cbf
+    date: "2026-12-25"
 ---
 
 # Schema Versioning Standard
@@ -55,16 +55,16 @@ Raise the version to `v2` for a change that falls under any of the following (mu
 - Bundle `v1` from the minor release that issues `v2` until at least the second minor release after it (should).
 - After issuing `v2`, freeze the `v1` schemas and do not change their content, including by changes that keep compatibility. Only when an error needs to be corrected, write the reason in the CHANGELOG and correct it.
 - Readers check with the version that the following declarations and mappings point to. Until the migration is finished, keep them pointing to `v1`, and do not switch automatically to the latest bundled version.
-  - YAML data files: The modeline at the beginning (`# yaml-language-server: $schema=<relative path>`). Treat YAML that has neither a modeline nor a declaration that skips the check as an error.
+  - YAML data files: The modeline at the beginning (`# yaml-language-server: $schema=<reference>`). `<reference>` is a relative path if the language-neutral schema is in the repository, and otherwise the published URL (`https://docs.specdojo.org/schemas/v1/<name>.schema.yaml`). At the check, a published URL is read as the installed schema of the same version. Treat YAML that has neither a modeline nor a declaration that skips the check as an error.
   - Markdown: There is no field in the document that declares the version. The version of the schema mapped to the target glob in `.remarkrc.yaml` is used.
 - Also include the version that removes `v1` in “Migration notes” of the CHANGELOG, and before the removal, make `doctor` able to report the remaining references to `v1`.
 
 ### 3.4. Rewriting references to `$schema`
 
-- In YAML data files, rewrite the path in the modeline from `v1` to `v2`.
+- In YAML data files, rewrite the reference in the modeline from `v1` to `v2`. Cover both relative paths and published URLs, and make a published URL `https://docs.specdojo.org/schemas/v2/<name>.schema.yaml`.
 - For Markdown, reassign the globs of the documents to be migrated to the `v2` schemas in `schemaRules` (frontmatter) and in `schemas` of `remark-md-content` (body structure) in `.remarkrc.yaml`. `schemaRules` uses only the first rule that matches, so while old documents remain, place the more specific `v2` globs first.
 - Also align to the same version the settings for VS Code (`yaml.schemas` that the `devcontainer` scaffold writes) and the schemas that point to other schemas with `$ref`.
-- In SpecDojo itself, also cover the hard-coded schema paths in `src/`, `packages/docs-lint/src/`, and `templates/` (the schemas to load, and the modelines of the YAML to generate) and `validate:schema:*` in `package.json`. Also look for places that assemble the path from separate parts, such as `"schemas", "v1"`.
+- In SpecDojo itself, also cover the hard-coded schema paths and published URLs in `src/`, `packages/docs-lint/src/`, and `templates/` (the schemas to load, and the modelines of the YAML to generate) and `validate:schema:*` in `package.json`. Also look for places that assemble the path from separate parts, such as `"schemas", "v1"`.
 - For rewriting on the user side, do what can be corrected mechanically with a migration tool placed in `dist/migrations/` of the distribution, and write what cannot in `steps` of the migration notice. Write an executable step in `run` of the notice, an operation on configuration keys in `edit_config`, and a step that a human performs in `manual`, so that the update tool `@specdojo/update` can handle them as a plan.
 
 ### 3.5. Migration notices and the update tool

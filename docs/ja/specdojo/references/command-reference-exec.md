@@ -11,7 +11,20 @@ specdojo:
 
 CLI Command Reference: Exec
 
-`exec`・`exec worktree`・`job`・`routine`・`agent` の用途、代表例、主要オプションを説明します。共通オプション、安定度の区分、ほかのコマンドの置き場は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照します。
+`exec`・`exec worktree`・`job`・`routine`・`agent` の用途、代表例、主要オプションを説明します。
+
+**対象範囲**
+
+- `exec`・`exec worktree`・`job`・`routine`・`agent` の各コマンド
+
+**ここで引けるもの**
+
+- コマンドごとの用途と実行例、主要オプション、非推奨と内部用のコマンド
+
+**詳細の参照先**
+
+- 共通オプション、安定度の区分、ほかのコマンドの置き場は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
+- 運用上の判断と手順は「関連ガイド」に挙げた各ガイドを参照してください。
 
 ## 1. 実行する
 

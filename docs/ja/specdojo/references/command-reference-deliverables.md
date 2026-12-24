@@ -11,7 +11,20 @@ specdojo:
 
 CLI Command Reference: Deliverables and Planning
 
-`catalog`・`deliverable`・`schedule`・`timeline`・`index`・`watch`・`build`・`trace`・`test-docs` の用途、代表例、主要オプションを説明します。共通オプション、安定度の区分、ほかのコマンドの置き場は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照します。
+`catalog`・`deliverable`・`schedule`・`timeline`・`index`・`watch`・`build`・`trace`・`test-docs` の用途、代表例、主要オプションを説明します。
+
+**対象範囲**
+
+- `catalog`・`deliverable`・`schedule`・`timeline`・`index`・`watch`・`build`・`trace`・`test-docs` の各コマンド
+
+**ここで引けるもの**
+
+- コマンドごとの用途と実行例、主要オプション、入力と出力の形
+
+**詳細の参照先**
+
+- 共通オプション、安定度の区分、ほかのコマンドの置き場は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
+- 運用上の判断と手順は「関連ガイド」に挙げた各ガイドを参照してください。
 
 ## 1. catalog / deliverable
 

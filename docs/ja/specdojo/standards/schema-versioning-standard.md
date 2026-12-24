@@ -53,16 +53,16 @@ Schema Versioning Standard
 - `v2` を出す版の minor リリースから、少なくとも 2 つ後の minor リリースまで `v1` を同梱する（should）。
 - `v2` を出した後の `v1` の schema は凍結し、互換を保つ変更を含めて中身を変えない。誤りの修正が要るときだけ CHANGELOG に理由を書いて直す。
 - 読み手は、次の宣言や対応付けが指す版で検査する。移行が済むまでは `v1` を指したままにし、同梱の最新版へ自動では切り替えない。
-  - YAML データファイル: 先頭の modeline（`# yaml-language-server: $schema=<相対パス>`）。modeline も検査を省く宣言もない YAML は、エラーにする。
+  - YAML データファイル: 先頭の modeline（`# yaml-language-server: $schema=<参照>`）。`<参照>` は、言語中立の schema がリポジトリにあれば相対パス、なければ公開 URL（`https://docs.specdojo.org/schemas/v1/<name>.schema.yaml`）とする。公開 URL は、検査のときに導入済みの同じ版の schema に読み替える。modeline も検査を省く宣言もない YAML は、エラーにする。
   - Markdown: 文書の中に版を宣言する欄はない。`.remarkrc.yaml` で対象の glob に対応付けた schema の版を使う。
 - `v1` を削除する版も CHANGELOG の「移行の注意」に載せ、削除前に `doctor` が `v1` の参照の残りを報告できる状態にする。
 
 ### 3.4. `$schema` の参照の書き替え
 
-- YAML データファイルは、modeline のパスを `v1` から `v2` へ書き替える。
+- YAML データファイルは、modeline の参照を `v1` から `v2` へ書き替える。相対パスと公開 URL の両方を対象にし、公開 URL は `https://docs.specdojo.org/schemas/v2/<name>.schema.yaml` にする。
 - Markdown は、`.remarkrc.yaml` の `schemaRules`（frontmatter）と `remark-md-content` の `schemas`（本文構成）で、移行する文書の glob を `v2` の schema へ付け替える。`schemaRules` は最初に一致した規則だけを使うため、旧文書が残る間は、限定的な `v2` の glob を先に置く。
 - VS Code 用の設定（`devcontainer` の scaffold が書く `yaml.schemas`）と、`$ref` で他の schema を指す schema も同じ版へ揃える。
-- SpecDojo 本体では、`src/`・`packages/docs-lint/src/`・`templates/` にある schema のパスの直書き（読み込む schema と、生成する YAML の modeline）と、`package.json` の `validate:schema:*` も対象にする。`"schemas", "v1"` のようにパスを分けて組み立てる箇所も探す。
+- SpecDojo 本体では、`src/`・`packages/docs-lint/src/`・`templates/` にある schema のパスと公開 URL の直書き（読み込む schema と、生成する YAML の modeline）と、`package.json` の `validate:schema:*` も対象にする。`"schemas", "v1"` のようにパスを分けて組み立てる箇所も探す。
 - 利用者側の書き替えは、機械的に直せるものは配布物の `dist/migrations/` に置く移行の道具で行い、できないものは移行のお知らせの `steps` に書く。実行可能な段はお知らせの `run` に、設定のキー操作は `edit_config` に、人が行う段は `manual` に書き、更新の道具 `@specdojo/update` が計画として扱えるようにする。
 
 ### 3.5. 移行のお知らせと更新の道具

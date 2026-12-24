@@ -11,7 +11,20 @@ specdojo:
 
 CLI Command Reference: Orchestrator
 
-`orchestrator`・`coordinator`・`git`・`guarded-push` の用途、代表例、主要オプションを説明します。共通オプション、安定度の区分、ほかのコマンドの置き場は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照します。
+`orchestrator`・`coordinator`・`git`・`guarded-push` の用途、代表例、主要オプションを説明します。
+
+**対象範囲**
+
+- `orchestrator`・`coordinator`・`git`・`guarded-push` の各コマンド
+
+**ここで引けるもの**
+
+- コマンドごとの用途と実行例、主要オプション、終了コード、状態のファイルと出力の項目
+
+**詳細の参照先**
+
+- 共通オプション、安定度の区分、ほかのコマンドの置き場は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
+- 運用上の判断と手順は「関連ガイド」に挙げた各ガイドを参照してください。
 
 ## 1. orchestrator
 
@@ -143,7 +156,9 @@ Claude Code には、リセットの後に自分で続ける標準の自動継�
 | `prompt-hidden`    | リセットの後、選択の画面などで入力欄が見えない                                                   |
 | `old-notice`       | `--resume` した会話に残る古い表示とみなし、上限として数えていない（`ended_at` は `null` のまま） |
 
-待ち受けの見分け方は、入力中でない・出力が静か・画面が待ち受けの 3 つで、画面の型があるのは `claude`・`codex`・`opencode` です。型の無いプロバイダー（`antigravity`・`copilot`）は PTY で包んで起動しますが注入せず、起動のときに stderr へ 1 行出します。`node-pty` を読めないときと、標準入出力が端末でないときは、stderr に理由（`node-pty` を読めないときは直し方も）を出して `orchestrator launch` と同じ起動に切り替えます。端末の大きさ（`SIGWINCH`）・`SIGTERM`・`SIGHUP`・終了コードの扱いは `orchestrator launch` と同じです。監視が失敗しても TUI は止めず、stderr に 1 行出して通知だけを止めます。設計は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーター設計ガイド]] の「register の変化の通知」を参照してください。
+待ち受けの見分け方は、入力中でない・出力が静か・画面が待ち受けの 3 つで、画面の型があるのは `claude`・`codex`・`opencode` です。`codex` と `opencode` の承認の確認の型は、実機で確かめていない仮の型です。この 2 つでは、承認の確認の途中に通知が入らないことを保証できません。避けたいときは `--no-notify` で起動します。
+
+型の無いプロバイダー（`antigravity`・`copilot`）は PTY で包んで起動しますが注入せず、起動のときに stderr へ 1 行出します。`node-pty` を読めないときと、標準入出力が端末でないときは、stderr に理由（`node-pty` を読めないときは直し方も）を出して `orchestrator launch` と同じ起動に切り替えます。端末の大きさ（`SIGWINCH`）・`SIGTERM`・`SIGHUP`・終了コードの扱いは `orchestrator launch` と同じです。監視が失敗しても TUI は止めず、stderr に 1 行出して通知だけを止めます。設計は [[specdojo:coordinator-orchestrator-guide|統括オーケストレーター設計ガイド]] の「register の変化の通知」を参照してください。
 
 ### 1.3. orchestrator night
 

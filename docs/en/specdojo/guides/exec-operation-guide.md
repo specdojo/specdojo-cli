@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 8579ff93d090c0b494e25a48937f6765cf0c731baea635e5451a4cd3e2a0bf76
+    source_hash: d999d4017a2cd7514a13d6f4af858d02be948b8175afd3af6940d46e1d40faf1
     date: "2026-12-25"
 ---
 
@@ -859,7 +859,7 @@ specdojo:
     - specdojo:exec-config-guide
 ```
 
-In a ticket that specifies `approach`, **exactly one** entry in `targets` **is required** (as with a schedule task, it targets one deliverable or one kata).
+In a ticket that specifies `approach`, **exactly one** entry in `targets` **is required** (as with a schedule task, it targets one deliverable or one kata). The exception is `cross-deliverable-check`, for which you specify two or more existing documents.
 
 `difficulty` is one of `hard` / `medium` / `easy`. For stages for which no agent is specified in the CLI, `exec run --register` and `orchestrator night` choose the executor, reporter, and rate limit handling from `routing` in `exec-defaults.yaml`. When `difficulty` is omitted in an existing ticket or there is no table, they are chosen automatically in the `priority` order of the agent registry as before. The specification in the CLI takes priority over the table.
 
