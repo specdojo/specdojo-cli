@@ -36,6 +36,7 @@ import {
   execLocksDir,
   inheritsExecRunLock,
   releaseExecRunLock,
+  reportNothingRanToQueue,
   ROUTINE_BUSY_SKIP_EXIT_CODE,
   ROUTINE_EXEC_ENV,
   type ExecRunBusyPolicy,
@@ -776,6 +777,7 @@ export async function withProjectExecRunLock(
     if (process.env[ROUTINE_EXEC_ENV] === "1") {
       process.exitCode = ROUTINE_BUSY_SKIP_EXIT_CODE;
     }
+    reportNothingRanToQueue();
     return;
   }
   if (sharing.join) {

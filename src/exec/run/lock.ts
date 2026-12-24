@@ -15,6 +15,7 @@ import {
   tryAcquirePoolSlot,
   type LockHandle,
 } from "../slot-lock.js";
+import { EXEC_QUEUE_ID_ENV } from "../stop-request.js";
 
 export type ExecRunBusyPolicy = "skip" | "wait" | "fail";
 
@@ -41,6 +42,11 @@ export const EXEC_RUN_LOCK_STALE_MS = LOCK_STALE_MS;
 export const EXEC_RUN_LOCK_TOKEN_ENV = "SPECDOJO_EXEC_RUN_LOCK_TOKEN";
 export const ROUTINE_EXEC_ENV = "SPECDOJO_ROUTINE_EXEC";
 export const ROUTINE_BUSY_SKIP_EXIT_CODE = 75;
+
+/** A queue step that ran nothing must not count as succeeded. Other callers keep exit code 0. */
+export function reportNothingRanToQueue(): void {
+  if (process.env[EXEC_QUEUE_ID_ENV]) process.exitCode = ROUTINE_BUSY_SKIP_EXIT_CODE;
+}
 
 export class ExecRunBusyError extends Error {
   constructor(

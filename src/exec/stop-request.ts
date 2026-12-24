@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { writeJsonAtomic } from "../shared/fs.js";
 import { writeRecordJson } from "../shared/record-names.js";
 
 /**
@@ -146,7 +147,7 @@ function readJson(path: string): unknown {
 
 function writeJson(path: string, value: unknown): void {
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`, "utf8");
+  writeJsonAtomic(path, value);
 }
 
 function parseStopRequest(value: unknown, source: string): StopRequest {

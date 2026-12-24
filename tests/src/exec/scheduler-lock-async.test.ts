@@ -74,8 +74,12 @@ describe("asynchronous scheduler lock", () => {
       return true;
     });
     const first = acquireSchedulerLock(root, { actor: "merge", ...integrationLockTiming() });
+    // 持ち主の heartbeat は別の process で実時間を書き、偽の時計より古い時刻へ戻しうる。
+    // 終わるのを待ってから、下の utimesSync で heartbeat の代わりをする。
+    const heartbeatExited = new Promise((resolve) => first.heartbeat.once("exit", resolve));
+    first.heartbeat.kill("SIGKILL");
+    await heartbeatExited;
     const second = acquireSchedulerLockAsync(root, { actor: "next", ...integrationLockTiming() });
-    // 待つ側の時計だけを進める。持ち主の heartbeat は実時間で動くため、時刻を合わせておく。
     for (let elapsed = 0; elapsed < 70_000; elapsed += 10_000) {
       const now = new Date();
       utimesSync(first.lockDir, now, now);

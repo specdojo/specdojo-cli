@@ -398,6 +398,12 @@ export const en = {
 
   "git.tooOldForRepos":
     "A project that declares `repos` needs git {required} or later (current: {current}). Update git, then run the command again.",
+  "productBranch.recordSkipped":
+    "Skipped a broken product branch record: {path}. Delete it after confirming that no run uses it.",
+  "productBranch.recordBroken":
+    "Stopped because the record of product branch {branch} is broken: {path}. Confirm that no run uses this branch, delete the file, then run the command again.",
+  "queue.nothingRan":
+    "nothing ran (exit code {code}): another run is active, or every selected item waits for its dependencies",
   "worktree.backupSaved":
     "The work that an earlier run left on {branch} was saved to {backup} before it is discarded ({repo}). Read it with `git -C {repo} diff {target}...{backup}`, and delete it with `git -C {repo} branch -D {backup}` when you do not need it.",
   "worktree.humanLeftovers":

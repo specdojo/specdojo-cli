@@ -1,6 +1,6 @@
-import { gitResultAsync } from "../shared/git.js";
+import { gitResultAsync, literalPathspecs } from "../shared/git.js";
 import { timeWorktreeOperation } from "./worktree-process.js";
-import { productBranchRecords } from "./product-branch-records.js";
+import { productBranchRecord } from "./product-branch-records.js";
 import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import {
@@ -174,7 +174,8 @@ export function commitProductWorktree(
     return { repo: product.name, targets, outOfScope, committed: false, rootNewFiles: [] };
   }
   stageCommitTargets(product.path, targets);
-  const stagedArgs = ["diff", "--cached", "--quiet", "--", ...targets];
+  const pathspecs = literalPathspecs(targets);
+  const stagedArgs = ["diff", "--cached", "--quiet", "--", ...pathspecs];
   const staged = gitResult(product.path, stagedArgs);
   if (staged.status === 0) {
     return { repo: product.name, targets, outOfScope, committed: false, rootNewFiles: [] };
@@ -206,13 +207,13 @@ export function commitProductWorktree(
   }
   const commit = gitResult(
     product.path,
-    ["commit", "-m", params.message, "--", ...targets],
+    ["commit", "-m", params.message, "--", ...pathspecs],
     undefined,
     lefthookExcludeEnvironment(hooks?.skipped ?? []),
   );
   if (commit.status !== 0) {
     // hook が失敗すると stage が残る。範囲を限った reset で後続の検査を誤らせない。
-    gitResult(product.path, ["reset", "--quiet", "--", ...targets]);
+    gitResult(product.path, ["reset", "--quiet", "--", ...pathspecs]);
     const output = [gitText(commit.stdout), gitText(commit.stderr)].filter(Boolean).join("\n");
     appendGitFailureLog(params.failureLogPath, [
       `=== ${new Date().toISOString()} ${product.name}: git commit ===`,
@@ -327,9 +328,7 @@ export function productMergeState(product: ProductWorktree): ProductMergeState {
   ]);
   if (ancestor.status !== 0) return "pending";
   if (product.integrationStrategy === "ff") {
-    const record = productBranchRecords(product.repoRoot).find(
-      (entry) => entry.branch === product.branch,
-    );
+    const record = productBranchRecord(product.repoRoot, product.branch);
     if (record?.startCommit)
       return record.startCommit === gitText(tip.stdout).trim() ? "unchanged" : "merged";
   }

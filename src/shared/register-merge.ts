@@ -231,12 +231,18 @@ function mergeOneBranch(target: RegisterBranchTarget, branch: string): RegisterB
   return mergeFetched(target, branch, remoteHead);
 }
 
-/** Fetches the published head of a sync branch into FETCH_HEAD; no branch or file changes. */
+// Read instead of FETCH_HEAD, which a fetch outside the lock (an editor's auto fetch) overwrites.
+const INTAKE_REF = "refs/specdojo/register-intake";
+
+/** Fetches the published head of a sync branch; no branch or file changes. */
 export function fetchSyncBranch(target: RegisterBranchTarget): string {
-  // The branch writers fetch into the same FETCH_HEAD under the repository lock (PJR-8AT2).
+  // The branch writers fetch under the same repository lock (PJR-8AT2).
   return withSyncRepositoryLockSync(target, () => {
-    gitOutput(target.repoRoot, ["fetch", "--", target.remote, `refs/heads/${target.branch}`]);
-    return gitOutput(target.repoRoot, ["rev-parse", "FETCH_HEAD"]).trim();
+    const refspec = `+refs/heads/${target.branch}:${INTAKE_REF}`;
+    gitOutput(target.repoRoot, ["fetch", "--", target.remote, refspec]);
+    const head = gitOutput(target.repoRoot, ["rev-parse", "--verify", INTAKE_REF]).trim();
+    gitResult(target.repoRoot, ["update-ref", "-d", INTAKE_REF]);
+    return head;
   });
 }
 

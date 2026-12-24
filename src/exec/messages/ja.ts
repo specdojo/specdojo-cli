@@ -340,6 +340,12 @@ export const ja = {
 
   "git.tooOldForRepos":
     "`repos` を宣言した project には git {required} 以上が要ります（今の版: {current}）。git を更新してから実行し直してください。",
+  "productBranch.recordSkipped":
+    "プロダクトのブランチの記録が壊れているため、読み飛ばしました: {path}。このファイルを使う run が無いことを確かめてから消してください。",
+  "productBranch.recordBroken":
+    "プロダクトのブランチ {branch} の記録が壊れているため、止めました: {path}。このブランチを使う run が無いことを確かめ、ファイルを消してから実行し直してください。",
+  "queue.nothingRan":
+    "何も流していません（終了コード {code}）。別の run が動いているか、選んだ項目がすべて依存待ちです",
   "worktree.backupSaved":
     "前の実行が {branch} に残した作業を、捨てる前に {backup} へ退避しました（{repo}）。中身は `git -C {repo} diff {target}...{backup}` で確かめ、要らなければ `git -C {repo} branch -D {backup}` で消してください。",
   "worktree.humanLeftovers":

@@ -25,7 +25,7 @@ import { qualifyTaskId } from "../shared.js";
 import { CrossProcessMutex } from "../slot-lock.js";
 import { findExecWorktree, resolveWorktreeBase } from "../worktree.js";
 import { loadRosterForExecutionPath } from "./agent.js";
-import { execLifecyclePoolPath, execLocksDir } from "./lock.js";
+import { execLifecyclePoolPath, execLocksDir, reportNothingRanToQueue } from "./lock.js";
 import { isUnstartedScopeReservation } from "./change-scope-state.js";
 import {
   ChangeScopeGate,
@@ -84,6 +84,7 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
       })
     : undefined;
   const registerPaths = resolveRegisterPaths({ project: projectId });
+  let blockedCount = 0;
   const selectedIds = selectionFilter
     ? selectRegisterItems(
         loadRegisterItems(registerPaths).map((view) => view.item),
@@ -91,8 +92,10 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
       )
         .filter((item) => {
           const reason = registerDependencyBlockReason(registerPaths, item);
-          if (reason) process.stdout.write(`Skipping ${item.id}: ${reason}\n`);
-          return !reason;
+          if (!reason) return true;
+          process.stdout.write(`Skipping ${item.id}: ${reason}\n`);
+          blockedCount += 1;
+          return false;
         })
         .slice(0, selectionFilter.limit)
         .map((item) => item.id)
@@ -116,6 +119,7 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
   const executorSelection = parseRegisterExecutorSelection(opts.executorBy, requestedIds);
   if (requestedIds.length === 0) {
     process.stdout.write("No matching register items.\n");
+    if (blockedCount > 0) reportNothingRanToQueue();
     return;
   }
   for (const duplicate of duplicates) {
@@ -433,4 +437,6 @@ export async function runRegisterMode(opts: RunOpts): Promise<void> {
   process.stdout.write(`${formatRegisterRunSummary(summaries)}\n`);
   const exitCode = registerRunExitCode(summaries);
   if (exitCode !== 0) process.exitCode = exitCode;
+  // A dependency may have changed while the items waited for the lock.
+  else if (summaries.every((summary) => summary.outcome === "skipped")) reportNothingRanToQueue();
 }

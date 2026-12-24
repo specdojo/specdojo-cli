@@ -109,7 +109,7 @@ schedule の review 前の評価は、同じ package の `grade run` を起動�
 
 register 実行の場所は `run.register_execution` か CLI の `--worktree` / `--in-place` で選びます。設定の既定と優先順位は [[specdojo:exec-config-guide|exec設定ガイド]] の「register の難易度別振り分け」にある `run.register_execution` の説明を正本とします。
 
-通常は、失敗時の変更を隔離でき、`--resume` / `--force-restart` を使える worktree を選びます。worktree の準備時間が作業時間に見合わない、変更対象が小さく、失敗時に作業ツリーへ残る差分をその場で整理できる場合だけ `--in-place` を使います。in-place では `--resume` / `--force-restart` / `--join` と `--parallel` は使えません。`--register-commit` は in-place だけで意味を持ち、worktree は常に checkpoint と統合 commit を作ります。
+通常は、失敗時の変更を隔離でき、`--resume` / `--force-restart` を使える worktree を選びます。worktree の準備時間が作業時間に見合わない、変更対象が小さく、失敗時に作業ツリーへ残る差分をその場で整理できる場合だけ `--in-place` を使います。in-place では `--resume` / `--force-restart` / `--join` と `--parallel` は使えません。`--register-commit` は in-place だけで意味を持ち、worktree は常に checkpoint と統合 commit を作ります。in-place の `--register-commit` は、開始の前に変更の無かったファイルの変更を、誰が変えたかを見分けずにすべて commit します。開始の前から変更のあったファイルは、agent が変えた分も含めて commit しません。実行の間は同じ作業ツリーのファイルを触らず、自分の変更は先に commit しておきます。
 
 schedule タスクの自動実行・手動実行の具体的な手順は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]]、routine の定義と実行は [[specdojo:routine-operation-guide|routine運用ガイド]] を参照してください。
 

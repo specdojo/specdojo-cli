@@ -48,6 +48,7 @@ import {
 } from "../worktree-ops.js";
 import { formatGitResultFailure, gitOutput, gitResult } from "../worktree.js";
 import { runAgentPipeline } from "./agent-pipeline.js";
+import { literalPathspecs } from "../../shared/git.js";
 import { resolveRegisterBranchTarget } from "../../shared/register-branch.js";
 import { isSyncedRegisterPath, publishRegisterTicket } from "./register-sync.js";
 import { expandPromptRefs } from "./agent.js";
@@ -343,7 +344,8 @@ export function commitRegisterItemChanges(
 
   try {
     stageCommitTargets(repoRoot, paths);
-    const stagedArgs = ["diff", "--cached", "--quiet", "--", ...paths];
+    const pathspecs = literalPathspecs(paths);
+    const stagedArgs = ["diff", "--cached", "--quiet", "--", ...pathspecs];
     const staged = gitResult(repoRoot, stagedArgs);
     if (staged.status === 0) return { committed: false };
     if (staged.status !== 1) {
@@ -353,7 +355,7 @@ export function commitRegisterItemChanges(
     }
 
     const subject = commitSubject(`exec(register ${item.id}): `, item.title);
-    gitOutput(repoRoot, ["commit", "-m", subject, "--", ...paths]);
+    gitOutput(repoRoot, ["commit", "-m", subject, "--", ...pathspecs]);
     stabilizeCommitTargets(repoRoot, remainingPaths);
     const sha = gitOutput(repoRoot, ["rev-parse", "--short", "HEAD"]).trim();
     return { committed: true, sha };
