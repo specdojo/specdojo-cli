@@ -127,6 +127,11 @@ export const en = {
   "test.reference": "{tag} in {subject}",
   "test.targetReference": "{requirement} in the target table",
 
+  "error.unknownPlaywrightStatus":
+    '{path}: unknown Playwright status of "{test}" ({status}); stopped because its result cannot be decided',
+  "error.unreadableTag":
+    "{path}: cannot read <{name}> on line {line}; check that the report is valid XML (such as the quotes of attribute values)",
+
   "report.playwright": "{path} (Playwright JSON reporter)",
   "report.junit": "{path} (JUnit XML)",
 

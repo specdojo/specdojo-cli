@@ -1,5 +1,6 @@
 import { posix as path } from "node:path";
 import { isExecPlanLink, isExecResultLink } from "./exec-record-paths.js";
+import { ownValue } from "./own-value.js";
 import { isTrashedSitePath } from "./trash-paths.js";
 
 export type GitHubSource = {
@@ -129,7 +130,7 @@ export function resolveExecRecordWikilink(
   const displayText = pipeIndex === -1 ? id : inner.slice(pipeIndex + 1);
   if (!/^[a-z][a-z0-9:_-]+$/.test(id)) return undefined;
 
-  const entry = docIndex[id];
+  const entry = ownValue(docIndex, id);
   if (!entry) return undefined;
   const repositoryPath = stripEntryLineSuffix(entry).replace(/\\/g, "/").replace(/^\.\//, "");
   if (!isSourceOnlyPath(repositoryPath)) return undefined;

@@ -14,6 +14,8 @@ import {
   selectExternalDocLinks,
   type ExternalProjectLinkSource,
 } from "../../../packages/docs-site/.vitepress/external-links.js";
+import { resolveExecRecordWikilink } from "../../../packages/docs-site/.vitepress/exec-record-links.js";
+import { ownValue } from "../../../packages/docs-site/.vitepress/own-value.js";
 
 function write(filePath: string, content: string): void {
   mkdirSync(dirname(filePath), { recursive: true });
@@ -265,6 +267,25 @@ describe("collectExternalDocLinks", () => {
 
     expect(actual).toEqual({});
     expect(warnings).toEqual([`skip external project "lp": ${missing} not found`]);
+  });
+});
+
+describe("ids named like built-in object members", () => {
+  const names = ["constructor", "toString", "valueOf"];
+
+  it.each(names)("leaves [[%s]] unresolved", (id) => {
+    expect(classifyDocLink(id, new Set(), {})).toEqual({ kind: "unresolved" });
+  });
+
+  it("does not take [[constructor]] for a document of the repository", () => {
+    const github = { repositoryUrl: "https://example.com/repo", branch: "main" };
+
+    expect(resolveExecRecordWikilink("constructor", {}, github)).toBeUndefined();
+  });
+
+  it.each(names)("finds only own entries for %s", (id) => {
+    expect(ownValue({}, id)).toBeUndefined();
+    expect(ownValue(Object.fromEntries([[id, "href"]]), id)).toBe("href");
   });
 });
 

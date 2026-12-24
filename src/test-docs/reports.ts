@@ -1,8 +1,9 @@
 import path from "node:path";
 import { isRecord } from "../shared/catalog-render.js";
 import { normalizeTag, splitTitleTags } from "./tags.js";
+import { testDocsTranslator, type TestDocsTranslator } from "./messages/index.js";
 import type { ReportSource, TestRecord, TestResult, TestState } from "./types.js";
-import { parseXml, type XmlElement } from "./xml.js";
+import { findUnreadableTag, parseXml, type XmlElement } from "./xml.js";
 
 // JUnit のテスト名は describe とテスト名を区切り文字でつなぐ（Playwright は ` › `、Vitest は ` > `）。
 const JUNIT_TITLE_SEPARATOR = / › | > /;
@@ -71,7 +72,8 @@ function playwrightTestResult(test: Record<string, unknown>): TestResult {
   }
 }
 
-// Playwright の test.status のうち、結果へ対応づけられる値。そのほかは旧形式では `passed` になる。
+// Playwright の test.status のうち、結果へ対応づけられる値。そのほかの値の結果は決められないため、
+// 読む側が `knownStatus` を見て止める。
 const PLAYWRIGHT_KNOWN_STATUSES = new Set(["expected", "unexpected", "flaky", "skipped"]);
 
 // project（ブラウザなど）ごとの 1 件の結果。旧形式はこれを 1 件にまとめる。
@@ -149,7 +151,8 @@ function playwrightProjectResult(
   };
 }
 
-// プロジェクト（ブラウザなど）ごとの結果を 1 件にまとめる。1 つでも失敗があれば失敗とする。
+// 同じテストの、プロジェクト（ブラウザなど）ごと・レポートごとの結果を 1 件にまとめる。
+// 1 つでも失敗があれば失敗とする。
 function aggregateResults(results: TestResult[]): TestResult {
   const executed = results.filter((result) => result !== "not-run");
   if (executed.length === 0) return "not-run";
@@ -229,8 +232,24 @@ export function readPlaywrightSpecs(text: string, source: ReportSource): Playwri
 }
 
 // Playwright の JSON レポーターの出力を読む（旧形式）。project ごとの結果は 1 件にまとめる。
-export function parsePlaywrightReport(text: string, source: ReportSource): TestRecord[] {
-  return readPlaywrightSpecs(text, source).map((entry) => entry.record);
+export function parsePlaywrightReport(
+  text: string,
+  source: ReportSource,
+  t: TestDocsTranslator = testDocsTranslator(),
+): TestRecord[] {
+  return readPlaywrightSpecs(text, source).map(({ record, projects }) => {
+    const unknown = projects.find((project) => !project.knownStatus);
+    if (unknown !== undefined) {
+      throw new Error(
+        t("error.unknownPlaywrightStatus", {
+          path: source.path,
+          test: record.titlePath.join(" > "),
+          status: unknown.status ?? "-",
+        }),
+      );
+    }
+    return record;
+  });
 }
 
 function findChildren(element: XmlElement, name: string): XmlElement[] {
@@ -322,15 +341,33 @@ export function readJunitCases(text: string, source: ReportSource): JunitCaseEnt
   return entries;
 }
 
-// JUnit XML を読む（旧形式）。
-export function parseJunitReport(text: string, source: ReportSource): TestRecord[] {
+// JUnit XML を読む（旧形式）。読めない要素を飛ばすと、失敗したテストが消えたり合格に見えたりするため止める。
+export function parseJunitReport(
+  text: string,
+  source: ReportSource,
+  t: TestDocsTranslator = testDocsTranslator(),
+): TestRecord[] {
+  const unreadable = findUnreadableTag(text);
+  if (unreadable !== null) {
+    throw new Error(
+      t("error.unreadableTag", {
+        path: source.path,
+        name: unreadable.name,
+        line: unreadable.line,
+      }),
+    );
+  }
   return readJunitCases(text, source).map((entry) => entry.record);
 }
 
-export function parseReport(text: string, source: ReportSource): TestRecord[] {
+export function parseReport(
+  text: string,
+  source: ReportSource,
+  t: TestDocsTranslator,
+): TestRecord[] {
   return source.format === "playwright"
-    ? parsePlaywrightReport(text, source)
-    : parseJunitReport(text, source);
+    ? parsePlaywrightReport(text, source, t)
+    : parseJunitReport(text, source, t);
 }
 
 function countTestcases(element: XmlElement): number {
@@ -373,7 +410,7 @@ function recordKey(record: TestRecord): string {
   return [record.file, ...record.titlePath].join("\u0000");
 }
 
-// 複数のレポートを 1 つにする。同じテストは tag を合わせ、未実行のものは実行した結果で置き換える。
+// 複数のレポートを 1 つにする。同じテストは tag を合わせ、結果は project ごとの結果と同じ決まりでまとめる。
 export function mergeTestRecords(reports: TestRecord[][]): TestRecord[] {
   const merged = new Map<string, TestRecord>();
   for (const records of reports) {
@@ -386,7 +423,7 @@ export function mergeTestRecords(reports: TestRecord[][]): TestRecord[] {
       }
       existing.tags = [...new Set([...existing.tags, ...record.tags])];
       existing.line ??= record.line;
-      if (existing.result === "not-run") existing.result = record.result;
+      existing.result = aggregateResults([existing.result, record.result]);
       if (existing.state === "active" && record.state !== "active") {
         existing.state = record.state;
         existing.stateReason = record.stateReason;

@@ -126,6 +126,11 @@ export const ja = {
   "test.reference": "{subject} の {tag}",
   "test.targetReference": "対象の表の {requirement}",
 
+  "error.unknownPlaywrightStatus":
+    "{path}: 「{test}」の Playwright の status を読めない（{status}）。結果を決められないため止めた",
+  "error.unreadableTag":
+    "{path}: {line} 行目の <{name}> を読めない。XML として正しいかを確かめる（属性の値の引用符など）",
+
   "report.playwright": "{path}（Playwright の JSON レポーター）",
   "report.junit": "{path}（JUnit XML）",
 

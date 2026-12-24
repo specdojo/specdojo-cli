@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { testDocsTranslator } from "../../../src/test-docs/messages/index.js";
 import {
   mergeTestRecords,
   parseJunitReport,
@@ -190,6 +191,59 @@ describe("parseJunitReport", () => {
   });
 });
 
+describe("results that cannot be read", () => {
+  const withStatus = (status: string | undefined, results: unknown[]): string =>
+    JSON.stringify({
+      suites: [{ file: "a.spec.ts", specs: [{ title: "t", tests: [{ status, results }] }] }],
+    });
+
+  it("rejects a Playwright status it does not know instead of reading it as passed", () => {
+    const text = withStatus("interrupted", [{}]);
+
+    expect(() => parsePlaywrightReport(text, playwrightSource)).toThrow(
+      "reports/at.json: 「t」の Playwright の status を読めない（interrupted）",
+    );
+    expect(() => parsePlaywrightReport(text, playwrightSource, testDocsTranslator("en"))).toThrow(
+      'reports/at.json: unknown Playwright status of "t" (interrupted)',
+    );
+    expect(() => parsePlaywrightReport(withStatus(undefined, [{}]), playwrightSource)).toThrow(
+      "status を読めない（-）",
+    );
+  });
+
+  it("keeps a Playwright test without results as not run, whatever its status", () => {
+    const [record] = parsePlaywrightReport(withStatus(undefined, []), playwrightSource);
+
+    expect(record.result).toBe("not-run");
+  });
+
+  it.each([
+    ["an unquoted attribute", `<testcase name="lost" line=3/>`, "testcase"],
+    [
+      "a failure with an attribute without a value",
+      `<testcase name="t"><failure broken/></testcase>`,
+      "failure",
+    ],
+  ])("rejects a JUnit element it cannot read: %s", (_case, element, name) => {
+    const text = `<testsuites>\n<testsuite name="a">\n${element}\n</testsuite></testsuites>`;
+
+    expect(() => parseJunitReport(text, junitSource)).toThrow(
+      `reports/unit.xml: 3 行目の <${name}> を読めない`,
+    );
+    expect(() => parseJunitReport(text, junitSource, testDocsTranslator("en"))).toThrow(
+      `reports/unit.xml: cannot read <${name}> on line 3`,
+    );
+  });
+
+  it("does not take tags in comments, CDATA and attribute values for unreadable elements", () => {
+    const text = `<!DOCTYPE testsuites><testsuites><!-- <testcase broken/> --><testsuite name="a">
+<testcase name="a < b <c d>"><system-out><![CDATA[<div hidden>]]> 1 &lt; 2</system-out></testcase>
+</testsuite></testsuites>`;
+
+    expect(parseJunitReport(text, junitSource).map((record) => record.result)).toEqual(["passed"]);
+  });
+});
+
 describe("mergeTestRecords", () => {
   it("fills a not-run test from a later report and unions the tags", () => {
     const listed = parsePlaywrightReport(playwrightReport, playwrightSource);
@@ -207,4 +261,25 @@ describe("mergeTestRecords", () => {
     expect(merged[1].result).toBe("flaky");
     expect(merged[1].tags).toEqual(["@req:bac-sample:BAC-01", "@p0", "@extra"]);
   });
+
+  it.each([
+    ["passed", "failed", "failed"],
+    ["failed", "passed", "failed"],
+    ["passed", "flaky", "flaky"],
+    ["skipped", "passed", "passed"],
+    ["skipped", "failed", "failed"],
+    ["failed", "not-run", "failed"],
+  ] as const)(
+    "merges the same test in several reports as it merges projects: %s, %s -> %s",
+    (first, second, expected) => {
+      const [record] = parsePlaywrightReport(playwrightReport, playwrightSource);
+
+      const merged = mergeTestRecords([
+        [{ ...record, result: first }],
+        [{ ...record, result: second }],
+      ]);
+
+      expect(merged.map((entry) => entry.result)).toEqual([expected]);
+    },
+  );
 });
