@@ -175,7 +175,7 @@ export const en = {
   },
   "plan.grade.run.notRun": "Grade by the runner: not executed ({detail})",
   "plan.grade.fresh":
-    "Freshness: current (the `content_hash` of the subject matches the `content_hash` of the grade result)",
+    "Freshness: current (the `content_hash` of the subject matches the `content_hash` of the grade result). After the grade, changes to the rubric, the rulebook, and the comparison sources are not checked",
   "plan.grade.stale":
     "Freshness: not current (the `content_hash` of the subject does not match the `content_hash` of the grade result). The result below is for the content before the change, not for the current content",
   "plan.grade.missing": "Freshness: no grade result (the grade result sidecar does not exist)",

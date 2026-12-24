@@ -1,3 +1,4 @@
+import type * as ChildProcess from "node:child_process";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -14,6 +15,12 @@ import { traceStale } from "../../../src/trace/stale.js";
 import { renderTraceStaleMarkdown } from "../../../src/trace/stale-report.js";
 import { traceTouched } from "../../../src/trace/touched.js";
 import { writeGradeRunFixture } from "../../helpers/grade-run-fixture.js";
+
+// The real git runs; the wrapper only records which files are read.
+vi.mock("node:child_process", async (importOriginal) => {
+  const actual = await importOriginal<typeof ChildProcess>();
+  return { ...actual, execFileSync: vi.fn(actual.execFileSync) };
+});
 
 const originalCwd = process.cwd();
 const BROKEN_YAML = "<<<<<<< HEAD\ngroups: [\n=======\n";
@@ -214,6 +221,24 @@ describe("trace touched with unreadable files", () => {
     const report = traceTouched({ rootDir: root, project: "test", range: { staged: true } });
 
     expect(report).toMatchObject({ ready: 0, skipped: [], skippedCatalogs: [] });
+  });
+
+  it("reads the content of changed files only when they are evidence", () => {
+    write("dist/bundle.js", "export const bundled = 1;\n");
+    write("assets/data.json", "{}\n");
+    git("add", "dist/bundle.js", "assets/data.json");
+    vi.mocked(execFileSync).mockClear();
+
+    const report = traceTouched({ rootDir: root, project: "test", range: { staged: true } });
+
+    const shown = vi
+      .mocked(execFileSync)
+      .mock.calls.map(([, args]) => args as string[])
+      .filter(([command]) => command === "show")
+      .map(([, spec]) => spec);
+    expect(shown).toEqual(["HEAD:src/cart.ts", ":src/cart.ts"]);
+    expect(report.changedFiles).toBe(3);
+    expect(report.touched.map((entry) => entry.localId)).toEqual(["one", "two"]);
   });
 
   it("reads the status of a YAML deliverable", () => {

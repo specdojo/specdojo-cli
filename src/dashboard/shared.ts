@@ -1,4 +1,8 @@
-import { escapeMarkdownTableCell, stripTerminalControlSequences } from "../shared/text.js";
+import {
+  errorSummary,
+  escapeMarkdownTableCell,
+  stripTerminalControlSequences,
+} from "../shared/text.js";
 
 const MAX_DASHBOARD_CELL_LENGTH = 200;
 
@@ -18,4 +22,11 @@ export function sanitizeDashboardCell(text: string): string {
       ? singleLine
       : `${singleLine.slice(0, MAX_DASHBOARD_CELL_LENGTH)}…`;
   return escapeMarkdownTableCell(truncated);
+}
+
+/** First line of an error as inline code, without the path of the checkout. */
+export function dashboardErrorText(error: unknown, rootDir?: string): string {
+  const message = errorSummary(error);
+  const text = rootDir ? message.replaceAll(`${rootDir}/`, "") : message;
+  return `\`${sanitizeDashboardCell(text).replace(/`/gu, "'")}\``;
 }

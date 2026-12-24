@@ -98,6 +98,12 @@ export function normalizeGradeExecutorLine(line: string): string {
   return normalized;
 }
 
+// 行頭で severity と行番号・本文を申告しているが、決まった形でない FINDING（`Finding major line=3:`、
+// `[FINDING] major: ...` など）。読み飛ばすと指摘が黙って消えるため、書き直しを求める。
+// i18n-exempt: agent の出力を読み取る形。全角のコロンも受け付ける。
+const MISWRITTEN_FINDING_RE =
+  /^[\s[(*_`#]*finding[\s\])*_`:([-]+(?:blocker|major|minor|note)[\s\])*_`]*(?:line\s*[=:]|[:：])/i;
+
 export function parseGradeExecutorAnalysis(raw: string): GradeExecutorAnalysis {
   const viewpoints: GradeViewpointInput[] = [];
   let doneCriteria: GradeCriterionInput[] | undefined;
@@ -203,7 +209,7 @@ export function parseGradeExecutorAnalysis(raw: string): GradeExecutorAnalysis {
       });
       continue;
     }
-    if (/^FINDING(?:\s|:)/.test(line)) {
+    if (/^FINDING(?:\s|:)/.test(line) || MISWRITTEN_FINDING_RE.test(line)) {
       throw new Error(`line ${lineIndex + 1}: malformed FINDING for ${current.id}`);
     }
   }
@@ -1032,6 +1038,12 @@ export async function applyGradeSubmission(opts: {
         opts.target === "deliverable" && definitions && input.done_criteria && detailPath
           ? input.done_criteria
           : undefined;
+      // plan に載せなかった条件を未充足と数えない。
+      const criteriaDefinitions = applicableDoneCriteria(
+        definitions ?? [],
+        opts.viewpoints,
+        document.data.specdojo as Record<string, unknown>,
+      );
       const detailRef = criteriaResults ? detailFile?.id : undefined;
       const sourceHashes = sourceContext
         ? gradeSourceHashes(absolute, document, opts.viewpoints, opts.target, sourceContext)
@@ -1068,8 +1080,10 @@ export async function applyGradeSubmission(opts: {
           : {}),
         ...(recheck.length > 0 ? { recheck } : {}),
         ...(levelCorrections.length > 0 ? { level_corrections: levelCorrections } : {}),
-        ...(criteriaResults && definitions && detailRef
-          ? { done_criteria: summarizeDoneCriteria(definitions, criteriaResults, detailRef) }
+        ...(criteriaResults && detailRef
+          ? {
+              done_criteria: summarizeDoneCriteria(criteriaDefinitions, criteriaResults, detailRef),
+            }
           : {}),
         ...(size ? { size_metrics: size.metrics } : {}),
       };
@@ -1081,9 +1095,9 @@ export async function applyGradeSubmission(opts: {
       }
       const baseline = gradeEvidenceBaseline(result, previous, sourceContext, absolute, opts);
       if (baseline) result.evidence_baseline = baseline;
-      if (criteriaResults && definitions && detailPath && detailRef) {
+      if (criteriaResults && detailPath && detailRef) {
         const resultById = new Map(criteriaResults.map((criterion) => [criterion.id, criterion]));
-        const criteria = definitions.map((definition) => {
+        const criteria = criteriaDefinitions.map((definition) => {
           const criterion = resultById.get(definition.id);
           return {
             ...definition,

@@ -161,10 +161,10 @@ export function gradeMarkdownDocument(opts: GradeMarkdownOptions): {
       : {}),
   };
   const content = serializeMarkdown({ data: document.data, body });
-  if (!criteriaResults || !opts.doneCriteria) return { content };
+  if (!criteriaResults || !opts.doneCriteria || !applicableCriteriaDefinitions) return { content };
 
   const resultById = new Map(criteriaResults.map((result) => [result.id, result]));
-  const criteria = opts.doneCriteria.definitions.map((criterion) => {
+  const criteria = applicableCriteriaDefinitions.map((criterion) => {
     const result = resultById.get(criterion.id);
     return {
       ...criterion,

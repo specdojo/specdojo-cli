@@ -5,6 +5,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -41,6 +42,8 @@ import {
   type GradeSubmission,
   pipelineContentHash,
 } from "../../../src/grade/grade.js";
+import { parseGradeDocument } from "../../../src/grade/core.js";
+import { deterministicResults } from "../../../src/grade/plan.js";
 import {
   repoRelativePath,
   resolveGradeReferencePathsFromCatalog,
@@ -1314,6 +1317,43 @@ LEVEL: 4
     ]);
   });
 
+  it.each([
+    "Finding major line=3: 承認者がない。",
+    "[FINDING] major line=3: 承認者がない。",
+    "FINDING[major] line=3: 承認者がない。",
+    "- finding: major line=3: 承認者がない。",
+  ])("rejects a finding declared in another form instead of dropping it: %s", (line) => {
+    const executorOutput = `[VIEWPOINT vp-arc-conciseness]\nLEVEL: 4\n${line}\n[END VIEWPOINT]\n`;
+
+    expect(() => parseGradeExecutorAnalysis(executorOutput)).toThrow(
+      "line 3: malformed FINDING for vp-arc-conciseness",
+    );
+  });
+
+  it.each(["major line=14 は解消済み。", "Findings of major severity were not found."])(
+    "keeps reading an explanation that only mentions a severity: %s",
+    (line) => {
+      const executorOutput = `[VIEWPOINT vp-arc-conciseness]\nLEVEL: 4\n${line}\n[END VIEWPOINT]\n`;
+
+      expect(parseGradeExecutorAnalysis(executorOutput).viewpoints).toHaveLength(1);
+    },
+  );
+
+  it("does not take a comment in a code block for the H1 heading", () => {
+    const body = "## 1. Steps\n\n```sh\n# install\nnpm ci\n```\n";
+    const headingFindings = (content: string) =>
+      deterministicResults(
+        parseGradeDocument(content, "docs/example.md"),
+        viewpoints,
+        "deliverable",
+      ).flatMap((entry) => entry.findings ?? []);
+
+    expect(headingFindings(markdown.replace("# Example\n\n本文です。\n", body))).toEqual([
+      expect.objectContaining({ severity: "major", message: "本文に H1 見出しがありません。" }),
+    ]);
+    expect(headingFindings(markdown)).toEqual([]);
+  });
+
   it("rejects executor output with a missing viewpoint marker", () => {
     const executorOutput = `[VIEWPOINT vp-arc-conciseness]
 LEVEL: 4
@@ -2102,6 +2142,70 @@ DC-002: unsatisfied: 承認時点の記載がない。
     });
     expect(regraded.content).toContain("      satisfied: 2\n      total: 2\n      detail_ref:");
     expect(regraded.content).not.toContain("unsatisfied:");
+  });
+
+  it("leaves out criteria whose viewpoint does not apply to the document type", async () => {
+    const guideOnly = {
+      ...viewpoints.viewpoints![2]!,
+      id: "vp-guide-only",
+      document_kinds: { include: ["specdojo:bps-rulebook"], unclassified: "exclude" as const },
+    };
+    const kindViewpoints = { ...viewpoints, viewpoints: [...viewpoints.viewpoints!, guideOnly] };
+    const definitions: GradeDoneCriterion[] = [
+      { ...doneCriteria[0]!, viewpoint: "vp-arc-conciseness" },
+      { ...doneCriteria[1]!, viewpoint: guideOnly.id },
+    ];
+    const input = {
+      ...deliverableInput,
+      done_criteria: [{ id: "DC-001", status: "satisfied" as const }],
+    };
+
+    const graded = gradeMarkdownDocument({
+      content: deliverableMarkdown,
+      path: deliverableInput.path,
+      input,
+      viewpoints: kindViewpoints,
+      target: "deliverable",
+      gradedBy: "codex-executor",
+      doneCriteria: { definitions, detailRef: "prj-0001:example-doc-grade-criteria" },
+    });
+    expect(graded.detail).toMatchObject({
+      summary: { satisfied: 1, unsatisfied: 0, total: 1 },
+      criteria: [{ id: "DC-001", status: "satisfied" }],
+    });
+
+    const root = enterGradeProjectRoot();
+    const documentPath = "grade-criteria-kinds-test/example-doc.md";
+    const resultsDirectory = "grade-criteria-kinds-test/results";
+    const criteriaDirectory = "grade-criteria-kinds-test/criteria";
+    try {
+      mkdirSync(dirname(documentPath), { recursive: true });
+      writeFileSync(documentPath, deliverableMarkdown, "utf8");
+      await applyGradeSubmission({
+        submission: { rubric: "grade-rubric-v1", documents: [{ ...input, path: documentPath }] },
+        viewpoints: kindViewpoints,
+        target: "deliverable",
+        gradedBy: "codex-executor",
+        doneCriteriaByPath: new Map([[documentPath, definitions]]),
+        criteriaDirectory,
+        resultsDirectory,
+      });
+
+      const stored = load(
+        readFileSync(join(resultsDirectory, "prj-0001.example-doc.yaml"), "utf8"),
+      ) as GradeResult;
+      expect(stored.done_criteria).toEqual({
+        satisfied: 1,
+        total: 1,
+        detail_ref: expect.any(String) as string,
+      });
+      const [detailFile] = readdirSync(criteriaDirectory);
+      expect(load(readFileSync(join(criteriaDirectory, detailFile!), "utf8"))).toMatchObject({
+        summary: { satisfied: 1, unsatisfied: 0, total: 1 },
+      });
+    } finally {
+      root.leave();
+    }
   });
 
   it("omits the summary when the document has no catalog criteria or is a kata", () => {

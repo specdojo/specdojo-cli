@@ -90,7 +90,16 @@ export const en = {
     other: "Routine definitions ({count} items)",
   },
 
+  "register.unreadable": "The register cannot be read, so its items are not aggregated: {reason}",
+  "register.unreadableTickets": {
+    one: "{count} ticket cannot be read, so its content is not reflected: {files}",
+    other: "{count} tickets cannot be read, so their content is not reflected: {files}",
+  },
+
   "grade.verdictCounts": "Count by verdict",
+  "grade.changed": "Changed after the grade (not in the count by verdict): {count}",
+  "grade.changedMark": " (content changed)",
+  "grade.unreadable": "Grade results that cannot be read: {count}",
   "grade.lowestScores": "Lowest 5 scores",
   "grade.all": { one: "All results ({count} item)", other: "All results ({count} items)" },
   "grade.recheck": {

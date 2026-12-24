@@ -58,8 +58,12 @@ function refCovers(refPath: string, file: string): boolean {
   return file.startsWith(`${refPath}/`) && !isSkippedEvidenceFile(file.slice(refPath.length + 1));
 }
 
+/** A symbol names declarations in one file; other refs cover a file or a directory. */
+function isEvidenceFile(entry: ReadyEvidenceDocument["refs"][number], file: string): boolean {
+  return entry.ref.symbol ? file === entry.path : refCovers(entry.path, file);
+}
+
 function changesEvidence(change: FileChange, refPath: string, symbol?: string): boolean {
-  // A symbol names declarations in one file; other refs cover a file or a directory.
   const hashOf = (content: string | undefined) =>
     sourceEvidenceHash(content, change.path, refPath === change.path ? symbol : undefined);
   return hashOf(change.before) !== hashOf(change.after);
@@ -76,9 +80,10 @@ export function findTouchedEvidence(
   const touched: TouchedDocument[] = [];
   for (const document of documents) {
     const evidence: TouchedEvidence[] = [];
-    for (const { ref, path } of document.refs) {
+    for (const entry of document.refs) {
+      const { ref, path } = entry;
       const files = changes
-        .filter((change) => (ref.symbol ? change.path === path : refCovers(path, change.path)))
+        .filter((change) => isEvidenceFile(entry, change.path))
         .filter((change) => changesEvidence(change, path, ref.symbol))
         .map((change) => change.path);
       if (files.length > 0) evidence.push({ ref, files });
@@ -111,8 +116,15 @@ function showBlob(root: string, spec: string): string | undefined {
 
 export type ChangeRange = { staged: true } | { base: string };
 
-/** Changed files of the staged change or of `base...HEAD`, with both versions' content. */
-export function collectGitChanges(root: string, range: ChangeRange): FileChange[] {
+/**
+ * Changed files of the staged change or of `base...HEAD`. Both versions' content is read only for
+ * the files `isNeeded` selects: each read starts git, and the other files can be large.
+ */
+export function collectGitChanges(
+  root: string,
+  range: ChangeRange,
+  isNeeded: (path: string) => boolean,
+): { changedFiles: number; changes: FileChange[] } {
   let names: string;
   let before: (path: string) => string | undefined;
   let after: (path: string) => string | undefined;
@@ -126,11 +138,12 @@ export function collectGitChanges(root: string, range: ChangeRange): FileChange[
     before = (path) => showBlob(root, `${mergeBase}:${path}`);
     after = (path) => showBlob(root, `HEAD:${path}`);
   }
-  return names
-    .split("\0")
-    .filter((path) => path.length > 0)
+  const paths = names.split("\0").filter((path) => path.length > 0);
+  const changes = paths
+    .filter(isNeeded)
     .sort()
     .map((path) => ({ path, before: before(path), after: after(path) }));
+  return { changedFiles: paths.length, changes };
 }
 
 function realRoot(path: string): string {
@@ -212,16 +225,19 @@ export function traceTouched(opts: {
 }): TraceTouchedReport {
   const projectId = selectProjectId(opts.rootDir, opts.project);
   const gitRoot = git(opts.rootDir, ["rev-parse", "--show-toplevel"]).trim();
-  const changes = collectGitChanges(gitRoot, opts.range);
   const { documents, skipped, skippedCatalogs } = readyEvidenceDocuments(
     opts.rootDir,
     projectId,
     gitRoot,
   );
+  const refs = documents.flatMap((document) => document.refs);
+  const { changedFiles, changes } = collectGitChanges(gitRoot, opts.range, (file) =>
+    refs.some((ref) => isEvidenceFile(ref, file)),
+  );
   return {
     ready: documents.length,
-    changedFiles: changes.length,
-    touched: changes.length === 0 ? [] : findTouchedEvidence(documents, changes),
+    changedFiles,
+    touched: findTouchedEvidence(documents, changes),
     skipped,
     skippedCatalogs,
   };

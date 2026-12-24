@@ -158,7 +158,7 @@ export const ja = {
     "runner の grade 実行: {count} 回試して失敗した（最後の run id: `{runId}`; {detail}）。runner はこの review タスクを完了にせず blocked にする",
   "plan.grade.run.notRun": "runner の grade 実行: 実行していない（{detail}）",
   "plan.grade.fresh":
-    "鮮度: 最新（評価対象の `content_hash` が評価結果の `content_hash` と一致する）",
+    "鮮度: 最新（評価対象の `content_hash` が評価結果の `content_hash` と一致する）。評価の後のルーブリック・rulebook・突き合わせ先の変更は確かめていない",
   "plan.grade.stale":
     "鮮度: 最新でない（評価対象の `content_hash` が評価結果の `content_hash` と一致しない）。以下は変更前の内容に対する評価結果であり、現在の内容の評価ではない",
   "plan.grade.missing": "鮮度: 評価結果がない（評価結果サイドカーが存在しない）",

@@ -2,7 +2,11 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { buildDashboard, buildDashboardMarkdown } from "../../../src/dashboard/dashboard.js";
+import {
+  buildDashboard,
+  buildDashboardMarkdown,
+  resolveDashboardPaths,
+} from "../../../src/dashboard/dashboard.js";
 import { renderTraceStaleLines } from "../../../src/dashboard/trace-stale.js";
 import type { OutputLocale } from "../../../src/shared/output-locale.js";
 import type { TraceStaleReport } from "../../../src/trace/stale.js";
@@ -91,6 +95,101 @@ describe("dashboard language", () => {
 
     await expectGolden(build(), "ja-full");
   });
+});
+
+describe("dashboard sources that are outdated or cannot be read", () => {
+  const BROKEN_YAML = "<<<<<<< HEAD\nversion: [\n";
+  const resultsPath = () => join(root, "execution/grade/results");
+  const section = (markdown: string, number: number): string =>
+    markdown.split(/^## /mu).find((part) => part.startsWith(`${number}. `)) ?? "";
+  const buildSection = (number: number): string => section(build()["dashboard.md"]!, number);
+
+  it.each([
+    ["ja", "採点の後に本文が変わったもの（verdict 別件数に含めない）: 1 件", "本文が変わった"],
+    ["en", "Changed after the grade (not in the count by verdict): 1", "content changed"],
+  ] as const)(
+    "does not count the verdict of a document changed after its grade (%s)",
+    (output_locale, counted, mark) => {
+      writeDashboardFixture(root, { config: { output_locale } });
+      const documentPath = join(root, "docs/cart.md");
+      const before = buildSection(6);
+      expect(before).toContain("pass=1");
+      expect(before).not.toContain(mark);
+
+      writeFileSync(documentPath, `${readFileSync(documentPath, "utf8")}\nAdded.\n`, "utf8");
+      const after = buildSection(6);
+
+      expect(after).not.toContain("pass=1");
+      expect(after).toContain(counted);
+      expect(after.split("\n").filter((line) => line.startsWith("| `test:cart`"))).toEqual([
+        expect.stringContaining(mark),
+        expect.stringContaining(mark),
+      ]);
+    },
+  );
+
+  it.each([
+    ["ja", "読めない採点結果: 1 件"],
+    ["en", "Grade results that cannot be read: 1"],
+  ] as const)("names the grade results it cannot read (%s)", (output_locale, expected) => {
+    writeDashboardFixture(root, { config: { output_locale } });
+    writeFileSync(join(resultsPath(), "broken.yaml"), BROKEN_YAML, "utf8");
+
+    const markdown = buildSection(6);
+
+    expect(markdown).toContain(expected);
+    expect(markdown).toContain("`broken.yaml`");
+    expect(markdown).toContain("pass=1");
+  });
+
+  it("does not say there are no grade results when none of them can be read", () => {
+    writeDashboardFixture(root);
+    writeFileSync(join(resultsPath(), "cart.yaml"), BROKEN_YAML, "utf8");
+
+    const markdown = buildSection(6);
+
+    expect(markdown).toContain("`cart.yaml`");
+    expect(markdown).not.toContain("- ありません");
+  });
+
+  it.each([
+    ["ja", "読めない個票が 1 件あり"],
+    ["en", "1 ticket cannot be read"],
+  ] as const)("names the tickets it cannot read and shows the rest (%s)", (locale, expected) => {
+    writeDashboardFixture(root, { config: { output_locale: locale } });
+    writeFileSync(join(root, "register/pjr-bad1-topic.md"), `---\n${BROKEN_YAML}---\n`, "utf8");
+
+    const markdown = build()["dashboard.md"]!;
+
+    for (const number of [1, 2, 7]) {
+      expect(section(markdown, number)).toContain(expected);
+      expect(section(markdown, number)).toContain("`pjr-bad1-topic.md`");
+    }
+    expect(section(markdown, 1)).toContain("PJR-REV1");
+    expect(section(markdown, 2)).toContain("PJR-DAY1");
+  });
+
+  it.each([
+    ["ja", "登録簿を読めない", "- ありません"],
+    ["en", "The register cannot be read", "- None"],
+  ] as const)(
+    "does not say there is nothing to do when the register cannot be read (%s)",
+    (output_locale, expected, none) => {
+      writeDashboardFixture(root, { config: { output_locale } });
+      rmSync(join(root, "register"), { recursive: true });
+      writeFileSync(join(root, "register"), "not a directory\n", "utf8");
+      process.chdir(root);
+
+      const markdown = buildDashboardMarkdown(
+        resolveDashboardPaths({ project: DASHBOARD_FIXTURE_PROJECT }),
+      );
+
+      for (const number of [1, 2, 3, 4, 7]) {
+        expect(section(markdown, number)).toContain(expected);
+        expect(section(markdown, number).split("\n")).not.toContain(none);
+      }
+    },
+  );
 });
 
 describe("dashboard messages outside a normal project", () => {

@@ -629,6 +629,115 @@ describe("grade triggers", () => {
     expect(targets).toContain(join(rootDir, "docs/ja/specdojo/recipes/my-recipe.md"));
   });
 
+  describe("rulebook-changed with the recorded rulebook hash (PJR-6J3D)", () => {
+    const recipePath = () => join(rootDir, "docs/ja/specdojo/recipes/my-recipe.md");
+    const rulebookPath = () => join(rootDir, "docs/ja/specdojo/rulebooks/pjr-rulebook.md");
+
+    async function recordKataGrade(name: string, path: string, gradedAt: number): Promise<void> {
+      await writeGradeResult(
+        gradeResultPath(resolveGradeResultsDirectory("prj-0001", rootDir), `specdojo:${name}`),
+        {
+          version: 1,
+          document: `specdojo:${name}`,
+          path: path.slice(rootDir.length + 1),
+          target: "kata",
+          rubric: "r1",
+          verdict: "pass",
+          score: 100,
+          graded_at: new Date(gradedAt).toISOString(),
+          graded_by: "executor",
+          content_hash: gradeContentHash(readFileSync(path, "utf8")),
+          source_hashes: resolveGradeSourceHashes(
+            { path, target: "kata", project: "prj-0001" },
+            rootDir,
+          ),
+          categories: {},
+          viewpoints: {},
+          finding_counts: { blocker: 0, major: 0, minor: 0, note: 0 },
+          findings: [],
+        },
+      );
+    }
+
+    const rulebookChanged = (target: "kata" | "deliverable" = "kata") =>
+      discoverGradeTargets({ target, project: "prj-0001", rulebookChanged: true }, rootDir);
+
+    it("selects a document when its rulebook changed, even if the rulebook was not graded again", async () => {
+      await recordKataGrade("my-recipe", recipePath(), 1000);
+      expect(rulebookChanged()).toEqual([]);
+
+      writeFileSync(rulebookPath(), `${readFileSync(rulebookPath(), "utf8")}changed\n`);
+
+      expect(rulebookChanged()).toEqual([recipePath()]);
+    });
+
+    it("does not select a document when its unchanged rulebook was only graded again", async () => {
+      await recordKataGrade("my-recipe", recipePath(), 1000);
+      await recordKataGrade("pjr-rulebook", rulebookPath(), 2000);
+
+      expect(rulebookChanged()).toEqual([]);
+    });
+
+    it("detects a change of a rulebook under the authority of the repository", async () => {
+      const configPath = join(rootDir, ".specdojo/specdojo.config.json");
+      const config = JSON.parse(readFileSync(configPath, "utf8")) as Record<string, unknown>;
+      writeFileSync(configPath, JSON.stringify({ ...config, kata_authority: "customer" }));
+      const userRulebook = join(rootDir, "docs/ja/specdojo/rulebooks/customer/payment-rulebook.md");
+      mkdirSync(join(userRulebook, ".."), { recursive: true });
+      writeFileSync(userRulebook, "---\nspecdojo:\n  id: customer:payment-rulebook\n---\nbody\n");
+      writeFileSync(
+        docAPath(),
+        "---\nspecdojo:\n  id: prj-0001:doc-a\n  rulebook: customer:payment-rulebook\n---\nbody\n",
+      );
+      const hashes = resolveGradeSourceHashes(
+        { path: docAPath(), target: "deliverable", project: "prj-0001" },
+        rootDir,
+      );
+      expect(validateSourceHashes(hashes), JSON.stringify(validateSourceHashes.errors)).toBe(true);
+      await writeDeliverableResult("doc-a", { sourceHashes: hashes });
+      expect(rulebookChanged("deliverable")).toEqual([]);
+
+      writeFileSync(userRulebook, `${readFileSync(userRulebook, "utf8")}changed\n`);
+
+      expect(rulebookChanged("deliverable")).toEqual([docAPath()]);
+    });
+
+    it("does not treat the recorded rulebook hash as a change for changed-only", async () => {
+      await recordKataGrade("my-recipe", recipePath(), 1000);
+      writeFileSync(rulebookPath(), `${readFileSync(rulebookPath(), "utf8")}changed\n`);
+
+      expect(
+        discoverGradeTargets({ target: "kata", project: "prj-0001", changedOnly: true }, rootDir),
+      ).not.toContain(recipePath());
+    });
+  });
+
+  it("reads the schedule from schedule_path when selecting unreviewed documents", () => {
+    const configPath = join(rootDir, ".specdojo/specdojo.config.json");
+    writeFileSync(
+      configPath,
+      readFileSync(configPath, "utf8").replace(
+        '"schedule_path":"schedule"',
+        '"schedule_path":"040-schedule"',
+      ),
+    );
+    const schedule = join(rootDir, "docs/ja/projects/prj-0001/schedule");
+    const moved = join(rootDir, "docs/ja/projects/prj-0001/040-schedule");
+    mkdirSync(moved, { recursive: true });
+    writeFileSync(
+      join(moved, "sch-track-test.yaml"),
+      readFileSync(join(schedule, "sch-track-test.yaml"), "utf8"),
+    );
+    rmSync(schedule, { recursive: true });
+
+    const targets = discoverGradeTargets(
+      { target: "deliverable", project: "prj-0001", unreviewed: true },
+      rootDir,
+    );
+
+    expect(targets).toEqual([join(rootDir, "docs/ja/projects/prj-0001/controls/doc-c.md")]);
+  });
+
   it("should detect unreviewed documents", async () => {
     const kataPath = join(rootDir, "docs/ja/specdojo/recipes/unreviewed-recipe.md");
     const deliverablePath = join(rootDir, "docs/ja/projects/prj-0001/controls/doc-c.md");

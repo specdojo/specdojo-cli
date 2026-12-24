@@ -24,6 +24,8 @@ export const en = {
   "discovery.unreadableResult": "grade: skipped {path}: cannot read the grade result ({reason})",
   "discovery.unreadableRulebookResult":
     "grade: {path}: cannot read the grade result of the rulebook, so its grade date cannot be compared ({reason})",
+  "discovery.unreadableSchedule":
+    "The schedule cannot be read, so the documents without a task cannot be decided. Fix it and run again: {path} ({reason})",
   "discovery.skippedCount": {
     one: "grade: skipped {count} document that cannot be read",
     other: "grade: skipped {count} documents that cannot be read",

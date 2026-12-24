@@ -93,6 +93,24 @@ describe("grade target discovery with unreadable files", () => {
     expect(warnings.at(-1)).toContain("1 件");
   });
 
+  it.each([
+    ["broken YAML", BROKEN_YAML],
+    ["an unknown kind", "kind: unknown\n"],
+  ])("stops --unreviewed on a schedule with %s in the output language", (_name, content) => {
+    write("schedule/sch-track-test.yaml", content);
+    const select = () => discoverGradeTargets({ target: "deliverable", unreviewed: true }, root);
+
+    setLocale("ja");
+    expect(select).toThrow("schedule を読めない");
+    expect(select).toThrow("sch-track-test.yaml");
+    setLocale("en");
+    expect(select).toThrow("The schedule cannot be read");
+  });
+
+  it("selects --unreviewed documents in a project without a schedule", () => {
+    expect(discoverGradeTargets({ target: "deliverable", unreviewed: true }, root)).toHaveLength(2);
+  });
+
   it("stops when a document named by --path has a broken grade result", () => {
     write("execution/grade/results/test.one.yaml", BROKEN_YAML);
 

@@ -427,6 +427,19 @@ describe("renderReviewGradeSummary", () => {
     );
   });
 
+  it.each([
+    ["ja", "ルーブリック・rulebook・突き合わせ先の変更は確かめていない"],
+    ["en", "changes to the rubric, the rulebook, and the comparison sources are not checked"],
+  ] as const)("最新と示すときに、確かめていないものを示す（%s）", (locale, expected) => {
+    const actual = renderReviewGradeSummary(
+      { state: "fresh", sidecarPath: SIDECAR_PATH, result: gradeResult() },
+      undefined,
+      locale,
+    );
+
+    expect(actual).toContain(expected);
+  });
+
   it("要再確認の観点と採点し直すコマンドを提示する", () => {
     const render = (result: GradeResult) =>
       renderReviewGradeSummary({ state: "fresh", sidecarPath: SIDECAR_PATH, result });

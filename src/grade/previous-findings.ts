@@ -86,7 +86,7 @@ export type RestatedFindingCheck = {
   viewpoints: GradeViewpointInput[];
   levelCorrections: GradeLevelCorrection[];
   dropped: UngroundedFinding[];
-  /** 指摘がすべて外れた観点。 */
+  /** 指摘がすべて外れた観点と、残った指摘より重い指摘が外れた観点。 */
   recheck: StoredGradeRecheck[];
   /** 今回の指摘のうち、前回と同じ文のもの。外したものを含む。 */
   restated: number;
@@ -110,7 +110,8 @@ function heavierSeverity(a: GradeSeverity, b: GradeSeverity | undefined): GradeS
 /**
  * 前回と同じ文の指摘のうち、今の本文からの引用で根拠を示せていないものを外す。
  * 行番号だけでは本文を読んだかを確かめられないため、根拠は引用で判定する。新しい指摘は変えない。
- * 指摘がすべて外れた観点は、根拠が消えただけで直ったとは言えないため、level を保って recheck に残す。
+ * 指摘がすべて外れた観点と、残った指摘より重い指摘が外れた観点は、根拠が消えただけで直ったとは
+ * 言えないため、level を保って recheck に残す。
  */
 export function dropUngroundedRestatements(opts: {
   previousFindings: readonly StoredGradeFinding[];
@@ -158,8 +159,9 @@ export function dropUngroundedRestatements(opts: {
     });
     if (kept.length === findings.length) return viewpoint;
     changedViewpoints.add(viewpoint.id);
-    if (kept.length === 0) {
-      const level = Math.min(viewpoint.level, levelCapForFindings(lost));
+    const lostCap = levelCapForFindings(lost);
+    if (kept.length === 0 || lostCap < levelCapForFindings(kept)) {
+      const level = Math.min(viewpoint.level, lostCap);
       recheck.push({ viewpoint: viewpoint.id, level, findings: lost });
       return { ...viewpoint, findings: kept, level };
     }
