@@ -398,7 +398,7 @@ terms:
     term: 予約の列
     englishName: exec queue
     aliases: [queue]
-    definition: 順に実行するために、あらかじめ並べておくタスクの段の並び。
-    notes: "`exec queue` で扱う。"
+    definition: 採点（grade）・タスクの実行・統合の後の処理を段として並べ、前の段の終わりを待って順に流すための予約。
+    notes: "`exec queue` で扱う。ここでの段は一つのコマンドの実行に当たり、pipeline の段とは区別する。段が失敗すると、失敗しても先へ進むと指定した段を除いて列は止まり、止まった段から再開できる。"
     category: tm-execution
     source: "[[specdojo:exec-operation-guide|exec運用ガイド]]"

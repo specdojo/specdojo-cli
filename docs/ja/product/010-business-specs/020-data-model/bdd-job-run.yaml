@@ -115,10 +115,10 @@ entities:
   - logical_name: Job 引き継ぎ状態
     physical_name: job_state
     description: >-
-      Job ごとに直近で進めた checkpoint と、それを作った Run。次の Run の入力を決めるときに参照する。
-      checkpoint を進めた Run の記録から作り直せる派生情報であり、Run の記録と食い違えば Run の記録を正とする。
+      Job ごとの直近の checkpoint と、その出どころの Run または seed。次の Run の入力を決めるときに参照する。
+      checkpoint を進めた Run の記録と、人が `job checkpoint seed` で記録した checkpoint の seed（`execution/jobs/seeds/`）から作り直せる派生情報であり、食い違えば Run と seed の記録を正とする。
       キーの `job_id` は `jobs` のキー（Job 識別子）であり、型の項目ではない。
-      JSON Schema はなく、TypeScript 型を正本とする。根拠: 型 `src/job/definition.ts`（`JobStateFile`）、作り直し `src/job/job.ts`（`deriveJobState`）。
+      JSON Schema はなく、TypeScript 型を正本とする。根拠: 型 `src/job/definition.ts`（`JobStateFile`）、作り直し `src/job/job.ts`（`deriveJobState`）、seed の型と置き場 `src/job/checkpoint-seed.ts`。
     type_ref: src/job/definition.ts#JobStateFile
     glossary_term_id: tm-job-checkpoint
     related_terms: [tm-job, tm-job-run]
@@ -126,4 +126,6 @@ entities:
     fields:
       - logical_name: Job ごとの引き継ぎ
         physical_name: jobs
-        description: Job 識別子ごとの、直近の checkpoint・それを作った Run・更新日時。成功または処理不要で終わり checkpoint を持つ Run のうち、最も新しいものを採る。
+        description: >-
+          Job 識別子ごとの、直近の checkpoint・その出どころ・更新日時。成功または処理不要で終わり checkpoint を持つ Run と、seed のうち、時刻が最も新しいものを採る。Run と seed が同じ時刻なら Run を採る。
+          出どころ（`last_run_id`）には、Run を採ったときは Run 識別子、seed を採ったときは seed の識別子（`seed_id`）が入る。

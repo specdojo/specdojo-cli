@@ -14,6 +14,8 @@ specdojo:
 
 本書では、[[tsd-omlx]] の構成を前提に、devcontainer 内の opencode から Mac ホスト上の oMLX を利用するための設定方法を定義する。
 
+採用技術の一覧と、版・利用条件（ライセンス）の扱いは [[tsd-index|SpecDojo 技術スタック定義]] を正とする。テスト・CI/CD は本書の対象外とする。
+
 ## 1. 位置付け
 
 oMLX は OpenAI 互換の `/v1/*` API を提供する。SpecDojo の opencode 連携では、`opencode.json` の custom provider 方式で OpenAI 互換 API に接続する。Ollama への接続（[[tsd-ollama-opencode]]）と同じ方式であり、両方の provider を併存させられる。

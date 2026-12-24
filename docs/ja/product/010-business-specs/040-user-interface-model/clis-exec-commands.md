@@ -119,7 +119,7 @@ specdojo:
 | 外部処理失敗・利用制限                                   | 異常は非 `0`。待機・延期・切替は選んだ運用方針による | 接続不能、起動失敗、利用制限、再開条件                               | 接続・実行環境を確認する。利用制限は待機・代替 agent・延期の設定に従い、再開時刻と保存済み run を確認する。agent 単体の終了コードを exec 全体へ一律に当てはめない |
 | 検証・統合失敗、保護対象への変更                         | 非 `0`                                               | 失敗した検査・段・対象パス、block 理由                               | result・evidence・ログと保持 worktree を確認して原因を解消し、該当段から再開する。保護設定は提案差分を人が確認し、handoff 経路で適用する                          |
 
-`unblock` は障害解消後に同じ試行を継続する操作、`release` は `doing` / `blocked` を `todo` へ戻す操作、`cancel` は未着手の task を恒久中止する操作である。`release` に worktree の破棄を伴わせる場合は未 commit の成果も失われるため、先に `exec worktree status` で内容を確認する。回復の具体的な手順は [[specdojo:exec-operation-guide|exec運用ガイド]] の「中断・訂正・再実行」に従う。
+`unblock` は障害解消後に同じ試行を継続する操作、`release` は `doing` / `blocked` を `todo` へ戻す操作、`cancel` は未着手の task を恒久中止する操作である。`release` に worktree の破棄を伴わせる場合、未 commit の成果と未統合の commit は、破棄の前に `exec-backup/` で始まる名前のブランチへ退避される。ignore 済みのファイルは退避されずに失われるため、先に `exec worktree status` と worktree の中身で要否を確認する。回復の具体的な手順は [[specdojo:exec-operation-guide|exec運用ガイド]] の「中断・訂正・再実行」に従う。
 
 ## 7. メモ / 将来課題
 
