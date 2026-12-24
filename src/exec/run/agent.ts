@@ -29,8 +29,13 @@ import { replaceDocIndexRefs } from "../../docs/doc-index.js";
 import { agentCommandSpawn } from "../../shared/git-bash.js";
 import { localConfigEnvironment } from "../../shared/local-config.js";
 import type { OutputLocale } from "../../shared/output-locale.js";
+import {
+  allProjectDocumentsDirectories,
+  projectDocumentsDirectory,
+} from "../../shared/project-document-paths.js";
 import { execOutputLocale, execTranslator } from "../messages/index.js";
 import { loadPlan, parsePlanTaskIdentity } from "../plans.js";
+import { defaultSpecdojoConfig } from "../reporter-validation-applicability.js";
 import type { ReadyTaskView, TaskMode } from "../types.js";
 import { worktreeStatusPaths } from "../worktree-ops.js";
 import {
@@ -68,6 +73,7 @@ import {
   specdojoRootDir,
   type AgentProvider,
   type MemberRoster,
+  type SpecDojoConfig,
 } from "../../shared/specdojo-config.js";
 import {
   agentProtectedConfigViolation,
@@ -144,6 +150,10 @@ type ExecutorPromptOptions = {
   coverageSource?: "declared" | "initial-changes" | "none";
   // Language of the wording the executor writes; defaults to the configured `output_locale`.
   locale?: OutputLocale;
+  // Project the plan targets, and the configuration its document location is read from. The
+  // defaults are the ones the runner judges the reported validations with.
+  projectId?: string;
+  specdojoConfig?: SpecDojoConfig | null;
 };
 
 export function resolveResumedCoverageTargets(
@@ -260,6 +270,13 @@ checks you chose not to run as \`not_run\` or \`not_applicable\`. Describe them 
 review result and reflect it in the verdict.
 `
       : "";
+  const config =
+    options.specdojoConfig === undefined ? defaultSpecdojoConfig() : options.specdojoConfig;
+  const project = config?.projects[options.projectId || config.current_project || ""];
+  const projectDirectory = projectDocumentsDirectory(project);
+  const ticketPatterns = allProjectDocumentsDirectories(config)
+    .map((directory) => `\`${directory}/**/controls/project-register/pjr-*.md\``)
+    .join(" or ");
   return `
 
 ---
@@ -314,17 +331,17 @@ blocking completion, but rejects the claim when it can confirm the check applies
 - \`npm run validate:schema:file\` requires a changed \`*.yaml\` or \`*.yml\` file; Prettier
   requires a changed \`*.md\`, \`*.ts\`, \`*.js\`, \`*.json\`, \`*.yaml\`, or \`*.yml\` file;
   markdownlint requires a changed \`*.md\` file; \`npm run validate:history-links\` requires a
-  changed history file (\`docs/ja/projects/**/controls/project-register/pjr-*.md\` excluding
+  changed history file (${ticketPatterns} excluding
   \`pjr-index.md\`, or an existing \`plan.md\` / \`result.md\` under
   \`execution/runs/<origin>/<item>/<run>/\` or legacy \`exec/plans/**/*.md\` /
   \`exec/results/**/*.md\` that you changed yourself).
 - A command that targets a declared product repository (a \`<repo>:<path>\` argument or
   \`--prefix <repo>\`) is judged by that repository's package.json, not the project repository's.
 - \`specdojo catalog validate\` / \`npm run validate:catalog\`: the run's target project (or
-  \`--project <id>\`) sets \`catalog_path\` and your deliverable changes reach \`docs/ja/projects/\`.
+  \`--project <id>\`) sets \`catalog_path\` and your deliverable changes reach \`${projectDirectory}/\`.
   Runner-managed files under \`exec/\` (\`plans/\`, \`results/\`, \`evidence/\`, \`events/\`, \`.locks/\`)
   do not count as your changes. A project without \`catalog_path\`, or changes
-  outside \`docs/ja/projects/\`, is a valid reason; state it in \`reason\`.
+  outside \`${projectDirectory}/\`, is a valid reason; state it in \`reason\`.
 
 Do not run or report \`specdojo index build\`. It writes \`.specdojo/doc-index.json\`, which the
 agent may not write, and the runner regenerates the index while preparing the worktree and before
@@ -349,9 +366,11 @@ export function buildExecutorPrompt(
   options: ExecutorPromptOptions = {},
 ): string {
   const coverage = resolveResumedCoverageTargets(plan, options.initialChangeTargets);
+  const identity = parsePlanTaskIdentity(plan);
   return `${plan.trimEnd()}${executorEvidenceContract(parentValidations, {
     ...options,
-    mode: options.mode ?? parsePlanTaskIdentity(plan)?.mode ?? "edit",
+    mode: options.mode ?? identity?.mode ?? "edit",
+    projectId: options.projectId ?? identity?.projectId,
     initialChangeTargets: coverage.targets,
     coverageSource: coverage.source,
   })}`;

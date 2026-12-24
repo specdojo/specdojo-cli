@@ -32,6 +32,7 @@ import {
 } from "./exec-record-links";
 import {
   createProductScopeLinkResolver,
+  isProjectsScopePath,
   resolveSiteScope,
   rewriteProductScopeMarkdownHref,
   selectProjectsScopeDocIndex,
@@ -74,10 +75,10 @@ import {
   type DocStatus,
 } from "./theme/doc-status-view";
 import { ownValue } from "./own-value";
-import { buildProjectNavItem } from "./project-nav";
+import { buildProjectNavItem, listLocalProjects } from "./project-nav";
 import { isYamlViewerPage } from "./yaml-viewer-page";
 import * as path from "path";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 const WORKSPACE_ROOT = path.resolve(process.env.SPECDOJO_DOCS_ROOT ?? process.cwd());
 const CONTENT_ROOT = path.join(WORKSPACE_ROOT, "docs");
@@ -1013,14 +1014,11 @@ const sidebarEn = makeSidebarMulti("en", sidebarEnAuto, englishSpecdojoItem);
 // external_projects に宣言した project は相手のリポジトリの概要の URL（projectSiteUrl があれば
 // そのサイトのページ）へ向ける。
 function projectNavItem(): ReturnType<typeof buildProjectNavItem> {
-  const projectsRoot = path.join(WORKSPACE_ROOT, "docs", "ja", "projects");
-  const localProjectIds = existsSync(projectsRoot)
-    ? readdirSync(projectsRoot, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => entry.name)
-    : [];
   return buildProjectNavItem({
-    localProjectIds,
+    localProjects: listLocalProjects(
+      WORKSPACE_ROOT,
+      (directory) => !projectsOnly || isProjectsScopePath(`${directory}/index.md`),
+    ),
     localDocIndex: projectDocIndex,
     externalProjectIds: externalLinkSources.map((source) => source.projectId),
     externalDocLinks,

@@ -13,6 +13,8 @@ import { buildProjectNavItem } from "../../../packages/docs-site/.vitepress/proj
 const OVERVIEW_ENTRY = "docs/ja/projects/prj-0001/020-project-definition/prj-overview.md";
 const PROJECT_SOURCE_URL = "https://github.com/specdojo/specdojo-specdojo/blob/develop";
 
+const local = (id: string) => ({ id, directory: `docs/ja/projects/${id}` });
+
 let warnings: string[];
 const warn = (message: string): void => {
   warnings.push(message);
@@ -26,7 +28,7 @@ describe("buildProjectNavItem", () => {
   it("links a single local project to its overview page", () => {
     const actual = buildProjectNavItem(
       {
-        localProjectIds: ["prj-0001"],
+        localProjects: [local("prj-0001")],
         localDocIndex: { "prj-0001:prj-overview": OVERVIEW_ENTRY },
         externalProjectIds: [],
         externalDocLinks: {},
@@ -43,7 +45,7 @@ describe("buildProjectNavItem", () => {
   it("lists local projects in id order and links one without an overview to its top", () => {
     const actual = buildProjectNavItem(
       {
-        localProjectIds: ["prj-0002", "prj-0001"],
+        localProjects: [local("prj-0002"), local("prj-0001")],
         localDocIndex: { "prj-0001:prj-overview": OVERVIEW_ENTRY },
         externalProjectIds: [],
         externalDocLinks: {},
@@ -65,7 +67,7 @@ describe("buildProjectNavItem", () => {
 
     const actual = buildProjectNavItem(
       {
-        localProjectIds: [],
+        localProjects: [],
         localDocIndex: {},
         externalProjectIds: ["prj-0001"],
         externalDocLinks: { "prj-0001:prj-overview": { alias: "prj-0001", href } },
@@ -80,7 +82,7 @@ describe("buildProjectNavItem", () => {
   it("prefers the local project over an external declaration of the same id", () => {
     const actual = buildProjectNavItem(
       {
-        localProjectIds: ["prj-0001"],
+        localProjects: [local("prj-0001")],
         localDocIndex: { "prj-0001:prj-overview": OVERVIEW_ENTRY },
         externalProjectIds: ["prj-0001"],
         externalDocLinks: {},
@@ -98,7 +100,7 @@ describe("buildProjectNavItem", () => {
   it("omits the entry and warns when an external project has no overview to link", () => {
     const actual = buildProjectNavItem(
       {
-        localProjectIds: [],
+        localProjects: [],
         localDocIndex: {},
         externalProjectIds: ["prj-0001"],
         externalDocLinks: {},
@@ -168,7 +170,7 @@ describe("site of the product repository after the split", () => {
     const links = selectExternalDocLinks(collectExternalDocLinks(sources, warn), localIds);
     const nav = buildProjectNavItem(
       {
-        localProjectIds: [],
+        localProjects: [],
         localDocIndex: {},
         externalProjectIds: sources.map((source) => source.projectId),
         externalDocLinks: links,

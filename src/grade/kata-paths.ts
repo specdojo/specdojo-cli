@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { posix, resolve } from "node:path";
+import { resolve } from "node:path";
 import { resolveWorkingKataRepository } from "../docs/template-resolution.js";
 import {
   KATA_AUTHORING_BASE,
@@ -9,11 +9,8 @@ import {
   type AuthoringKind,
 } from "../kata/authoring.js";
 import { parsePracticeId } from "../shared/practice-id.js";
-import {
-  loadConfig,
-  selectConfigProjectId,
-  type SpecDojoProjectConfig,
-} from "../shared/specdojo-config.js";
+import { projectDocumentLocale, readableConfig } from "../shared/project-document-paths.js";
+import { selectConfigProjectId, type SpecDojoProjectConfig } from "../shared/specdojo-config.js";
 
 /** Directories of the kata graded when no project says otherwise. */
 export const DEFAULT_GRADE_KATA_BASES: readonly string[] = [KATA_AUTHORING_BASE];
@@ -23,20 +20,15 @@ export const DEFAULT_GRADE_KATA_BASES: readonly string[] = [KATA_AUTHORING_BASE]
  * next to a `base_path` of `docs/<locale>/projects/...`, then the default `docs/ja/specdojo`.
  */
 export function kataBasesOf(project: SpecDojoProjectConfig | undefined): readonly string[] {
-  const basePath = posix.normalize(project?.base_path?.trim().replaceAll("\\", "/") ?? "");
-  const locale = /^docs\/([^/]+)\/projects(?:\/|$)/.exec(basePath)?.[1];
+  const locale = projectDocumentLocale(project);
   if (!locale) return DEFAULT_GRADE_KATA_BASES;
   return [...new Set([`docs/${locale}/specdojo`, ...DEFAULT_GRADE_KATA_BASES])];
 }
 
 /** `kataBasesOf` the selected project. Without a readable config only the default remains. */
 export function gradeKataBases(rootDir: string, projectOption?: string): readonly string[] {
-  try {
-    const { config } = loadConfig(rootDir);
-    return kataBasesOf(config?.projects[selectConfigProjectId(config, projectOption)]);
-  } catch {
-    return DEFAULT_GRADE_KATA_BASES;
-  }
+  const config = readableConfig(rootDir);
+  return kataBasesOf(config?.projects[selectConfigProjectId(config, projectOption)]);
 }
 
 /**

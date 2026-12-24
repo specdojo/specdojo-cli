@@ -168,8 +168,9 @@ export function registerDeliverableCommands(program: Command): void {
     .command("trash")
     .description(
       "Move a deliverable's document file into docs/ja/product/trash/ or " +
-        "docs/ja/projects/<project-id>/trash/, keeping its local_id and catalog entry " +
-        "(id-and-file-naming-standard.md 9.1)",
+        "docs/ja/projects/<project-id>/trash/ (docs/<locale>/product/trash/ or " +
+        "<base_path>/trash/ for a project outside docs/ja/projects/), keeping its local_id and " +
+        "catalog entry (id-and-file-naming-standard.md 9.1)",
     );
   addProjectOption(trash);
   trash.requiredOption("--local-id <localId>", "local_id of the deliverable to move");
