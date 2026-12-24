@@ -20,6 +20,7 @@ import {
   GRADE_RUN_MARKERS,
   writeGradeRunFixture,
 } from "../../helpers/grade-run-fixture.js";
+import { crashDuringIntegration } from "../../helpers/crashed-integration.js";
 
 const SECOND_DOCUMENT = "docs/ja/specdojo/rulebooks/second-rulebook.md";
 const originalCwd = process.cwd();
@@ -178,6 +179,20 @@ describe("grade run in a worktree", () => {
     expect(git(root, "log", "-1", "--format=%s", "exec/test-grade-second")).toBe(
       "chore(grade): record second",
     );
+  });
+
+  // PJR-SQKV
+  it("does not integrate while a crashed integration left staged work", async () => {
+    writeFileSync(join(root, "unrelated.txt"), "keep staged\n");
+    git(root, "add", "unrelated.txt");
+    crashDuringIntegration(root);
+    const head = git(root, "rev-parse", "HEAD");
+
+    const run = runGrade(request({ execution: "worktree" }), runtime);
+
+    await expect(run).rejects.toThrow(/staged\.patch/);
+    expect(git(root, "rev-parse", "HEAD")).toBe(head);
+    expect(existsSync(worktreePath("nightly"))).toBe(true);
   });
 
   it.each([

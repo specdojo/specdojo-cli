@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 81da496d26a7eb07c05cbb4e10a106ae0b18394c2f5aab7be4c0f43d5abbaa73
-    date: "2026-12-24"
+    source_hash: 8579ff93d090c0b494e25a48937f6765cf0c731baea635e5451a4cd3e2a0bf76
+    date: "2026-12-25"
 ---
 
 # exec Operation Guide
@@ -550,6 +550,8 @@ The failures by stage and the responses are as follows.
 | Validation failure of the parent runner         | `source: runner` in the evidence is `failed`                          | Resolve the cause and resume the reporter (only parent validation is re-executed)                                       |
 | Mechanical judgment of the evidence is blocked  | The result becomes `blocked` and the reason remains in `block_reason` | Read the reason of the executor or parent validation, resolve the shortage on the deliverable side, and then re-execute |
 | Failure of commit / merge / removal             | executor and reporter are `succeeded`, integration is `failed`        | Resume only the integration stage with `exec resume --task <task-id>`                                                   |
+
+When the reason of an integration failure shows where a backup of staged changes (`staged.patch`) is, restore the backup before resuming. For the steps, see “When it stops because a backup of staged changes is left” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]].
 
 The display pages of YAML (`generated/<name>.md` at the same level) are not managed by git and are created when the worktree is prepared. Before parent validation, if there is a YAML newer than its page, or a changed YAML that has no page yet, the parent runner runs in the worktree the same generation as `specdojo build --only yaml-pages` to rebuild the pages. Both YAML changed by the executor and YAML merged from the integration destination at resumption are targets. In a run that does not change YAML, they are not rebuilt. When the rebuild fails, it records the changed YAML and the output of the generation as `failed` of `yaml-pages`, and treats it as a failure of parent validation. `lint-md-changed` and `lint-fm-changed` also include the display pages of changed YAML in the check. The pages do not go into the commit.
 

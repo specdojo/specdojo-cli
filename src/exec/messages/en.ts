@@ -402,6 +402,15 @@ export const en = {
     "Skipped a broken product branch record: {path}. Delete it after confirming that no run uses it.",
   "productBranch.recordBroken":
     "Stopped because the record of product branch {branch} is broken: {path}. Confirm that no run uses this branch, delete the file, then run the command again.",
+  "stagedBackup.left":
+    "Stopped before starting the integration, because an earlier integration crashed and left a backup of the changes you had staged. It is not restored automatically, because it could be mixed with what was staged after the crash. Backup: {patch}",
+  "stagedBackup.restoreFailed":
+    "Could not put back the changes that were staged before the integration. Backup: {patch}",
+  "stagedBackup.steps":
+    "How to restore it:\n1. Check whether an unfinished merge is left with `{git} rev-parse --verify --quiet MERGE_HEAD` (one is left if a commit ID is printed). {mergeState}\n2. See what is staged now with `{git} diff --cached`. If the content of the backup is already staged, skip step 3.\n3. Check that the backup applies with `{git} apply --cached --check {patch}`, then restore it with `{git} apply --cached {patch}`. If it does not apply, the index is left unchanged: read the backup and stage the changes again by hand.\n4. Confirm the result with `{git} diff --cached`, delete the backup folder {directory}, then resume the integration.",
+  "stagedBackup.mergeOpen":
+    "One is left now. Finish it before restoring the backup: look at `{git} status`, resolve the conflicts, unstage anything you staged yourself after the crash (your working files do not change), then run `{git} merge --continue`. Cancelling the merge is not recommended, because it can also lose changes made after the crash.",
+  "stagedBackup.noMerge": "None is left now.",
   "queue.nothingRan":
     "nothing ran (exit code {code}): another run is active, or every selected item waits for its dependencies",
   "worktree.backupSaved":
