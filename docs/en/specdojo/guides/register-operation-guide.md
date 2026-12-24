@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 8decebba0c1e15351378ceeeb9e9a2c5d2d68ab22bb1f5013fb9fb587ec86ec7
-    date: "2026-12-24"
+    source_hash: b0d1362b6582c656a987d744677adc69bf975a4f20e28713046bce697e962ae7
+    date: "2026-12-25"
 ---
 
 # Register Operation Guide
@@ -763,6 +763,8 @@ For other failures, it shows the cause, worktree, branch, and recovery steps wit
 3. Share it with `specdojo register branch-push --project <project-id>` (also add `--sync <kind>` if it is shown). It continues the stopped rebase and runs again from `pull --rebase` to push. If conflicts remain, it shows the files and how to fix them, and stops with exit code 1. Do not run the failed `add` again instead of the push.
 
 While there are unresolved records, subsequent synchronization is stopped. After recovery, the next synchronization confirms that the worktree is clean and that the local HEAD is included in the remote, and resumes.
+
+A push stopped at the time limit (`sync.fetch_timeout_seconds`) may or may not have reached the remote. In either case, the local commits remain. If it reached the remote, the next synchronization notices this in the check above and resumes. If it did not, send it with step 3.
 
 ### 5.2. Moving the dedicated branch from `register_sync` to `sync`
 

@@ -762,6 +762,8 @@ commit が hook で失敗し、変更を戻せたとき（「The register change
 
 未解消の記帳がある間は後続の同期を停止します。復旧後、worktree が clean でローカル HEAD がリモートに含まれることを次の同期が確認し、再開します。
 
+時間の上限（`sync.fetch_timeout_seconds`）で止めた push は、リモートに届いていることも、届いていないこともあります。どちらでもローカル commit は残ります。届いていれば次の同期が上の確認で気づいて再開し、届いていなければ手順 3 で送ります。
+
 ### 5.2. 専用ブランチを `register_sync` から `sync` へ移し替える
 
 `register_sync` の 1 本（`project/<project-id>/register`）から、`sync` の 2 本（`project/<project-id>/sync/register` と `project/<project-id>/sync/exec-events`）へ移す手順です。移す間に記帳が古いブランチへ入らないよう、実行中の run・queue・routine が無いときに行います。

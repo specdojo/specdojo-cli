@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: be564372f8c6a5f19ed5400cc4d024fc523f20273fc8c43ba6c4850ec6c9998e
+    source_hash: 42c15a0146929eb2f11ece5b39373acf8bdffb3c0fd82b1a95fbdcb379c7816f
     date: "2026-12-25"
 ---
 
@@ -233,14 +233,14 @@ The epics in `project_register_path` are the authoritative source for the overal
 
 `projects.<project-id>.sync` is an optional setting available from v0.10.0. The dedicated branches are separated by kind, and the location for each kind is written under `branches`.
 
-| Key                           | Default value                           | Role                                                                                                                                                                          |
-| ----------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `enabled`                     | `false`                                 | If `true`, `--commit` of register and the events of the schedule are written to dedicated worktrees, committed, and pushed. If not set or `false`, the behavior is as before. |
-| `remote`                      | `origin`                                | The name of the registered remote used for fetch, pull, and push. A URL or a value in the form of an option cannot be specified.                                              |
-| `fetch_timeout_seconds`       | `600`                                   | The time limit, in seconds, of one Git command that communicates with the remote while the dedicated branches are merged. Specify an integer from 1 to 86400.                 |
-| `branches.register.branch`    | `project/<project-id>/sync/register`    | The name of the Git branch that records the tickets and events of the register (under `project_register_path`).                                                               |
-| `branches.exec-events.branch` | `project/<project-id>/sync/exec-events` | The name of the Git branch that records the execution events of the schedule (under `execution_path/exec/events/`).                                                           |
-| `branches.routine.branch`     | `project/<project-id>/sync/routine`     | The name of the branch for leases, which is not integrated. Daily reports are sent to a separate branch whose name is this name with `-reports` appended.                     |
+| Key                           | Default value                           | Role                                                                                                                                                                                         |
+| ----------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `enabled`                     | `false`                                 | If `true`, `--commit` of register and the events of the schedule are written to dedicated worktrees, committed, and pushed. If not set or `false`, the behavior is as before.                |
+| `remote`                      | `origin`                                | The name of the registered remote used for fetch, pull, and push. A URL or a value in the form of an option cannot be specified.                                                             |
+| `fetch_timeout_seconds`       | `600`                                   | The time limit, in seconds, of one Git command (push included) that communicates with the remote while the dedicated branches are merged or recorded to. Specify an integer from 1 to 86400. |
+| `branches.register.branch`    | `project/<project-id>/sync/register`    | The name of the Git branch that records the tickets and events of the register (under `project_register_path`).                                                                              |
+| `branches.exec-events.branch` | `project/<project-id>/sync/exec-events` | The name of the Git branch that records the execution events of the schedule (under `execution_path/exec/events/`).                                                                          |
+| `branches.routine.branch`     | `project/<project-id>/sync/routine`     | The name of the branch for leases, which is not integrated. Daily reports are sent to a separate branch whose name is this name with `-reports` appended.                                    |
 
 ```json
 {
@@ -259,7 +259,7 @@ The epics in `project_register_path` are the authoritative source for the overal
 
 `branches` and the kinds in it can be omitted, and an omitted kind uses the default name. The same branch cannot be specified for two kinds. The only kinds that can be written in `branches` are `register`, `exec-events`, and `routine`.
 
-When merging the dedicated branches (`register branch-merge`, and the automatic merge at the start of exec and during integration) reaches `fetch_timeout_seconds`, Git and its child processes are stopped, and the merge fails with the number of seconds and the setting key. A run without a terminal (cron, CI, in the background, and so on) does not ask for authentication input, and fails with a message that authentication is needed. Prepare authentication that needs no input, such as a credential helper or ssh-agent. When you run it in the foreground of a terminal, you can answer the prompts of Git and ssh as usual. When the environment variable `CI` is set, no input is requested even if there is a terminal. This limit and this handling of input do not apply to the recording and push of `--commit`.
+When merging the dedicated branches (`register branch-merge`, and the automatic merge at the start of exec and during integration) or recording to them (`--commit`, the events of the schedule, `register branch-push` and `branch-refresh`, and the leases and reports of routines) reaches `fetch_timeout_seconds`, Git and its child processes are stopped, and the operation fails with the number of seconds and the setting key. The time of a push includes the pre-push hook. For what to do after a push was stopped, see “Recovering from synchronization failures” in the [[specdojo:register-operation-guide|Register Operation Guide]]. A run without a terminal (cron, CI, in the background, and so on) does not ask for authentication input, and fails with a message that authentication is needed. Prepare authentication that needs no input, such as a credential helper or ssh-agent. When you run it in the foreground of a terminal, you can answer the prompts of Git and ssh as usual. When the environment variable `CI` is set, no input is requested even if there is a terminal.
 
 When enabled, this synchronization destination takes priority over `integration_branch`. Filing via `external_projects` also follows the settings of the CLI and project of the other side. Update the other side to v0.10.0 or later as well. Register operations without `--commit` write to the current worktree, and `--dry-run --commit` does not synchronize.
 
