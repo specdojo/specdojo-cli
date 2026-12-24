@@ -8,6 +8,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { legacyExecConfigProblems } from "../exec/agent-config.js";
+import { execTranslator } from "../exec/messages/index.js";
 import { detectHostOs, hostOsLabel, type HostOs } from "../init/environment.js";
 import {
   defaultNoticeSource,
@@ -16,6 +17,7 @@ import {
 } from "../notice/command.js";
 import { pendingNotices, type NoticeEvaluation } from "../notice/notice.js";
 import { loadNodePty, NODE_PTY_FIX_HINT } from "../orchestrator/attach.js";
+import { gitVersionBelow, PRODUCT_INTEGRATION_MIN_GIT } from "../shared/git-version.js";
 import { specdojoPackageRootDir, specdojoPackageVersion } from "../shared/package-paths.js";
 import { platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
 import {
@@ -25,7 +27,9 @@ import {
 import { collectRegisterInboxEntries, REGISTER_INBOX_VIEW } from "../register/inbox.js";
 import { loadRegisterItems, resolveRegisterPaths } from "../register/register.js";
 import {
+  getOutputLocale,
   getProjectExecutionPath,
+  getProjectRepos,
   loadConfig,
   specdojoRootDir,
   type SpecDojoConfig,
@@ -265,11 +269,39 @@ export function legacyExecConfigDoctorChecks(
   }));
 }
 
-function collectConfigChecks(): DoctorCheck[] {
+/**
+ * `repos` を持つ project があるのに、プロダクトの統合に要る版より git が古いことを示す（PJR-CEG0）。
+ * exec run と exec resume は同じ条件で始める前に止まる。
+ */
+export function gitForReposDoctorChecks(
+  config: SpecDojoConfig | null,
+  gitVersion: string | undefined,
+): DoctorCheck[] {
+  const usesRepos = Object.values(config?.projects ?? {}).some(
+    (project) => getProjectRepos(project).length > 0,
+  );
+  const current = usesRepos && gitVersionBelow(gitVersion ?? "", PRODUCT_INTEGRATION_MIN_GIT);
+  if (!current) return [];
+  const t = execTranslator(getOutputLocale(config));
+  return [
+    {
+      name: "git for repos",
+      status: "missing",
+      detail: `${current} (needs >= ${PRODUCT_INTEGRATION_MIN_GIT})`,
+      hint: t("git.tooOldForRepos", { required: PRODUCT_INTEGRATION_MIN_GIT, current }),
+    },
+  ];
+}
+
+function collectConfigChecks(run: CommandRunner): DoctorCheck[] {
   const repoRoot = specdojoRootDir();
   try {
     const { config, configError } = loadConfigForNotices(repoRoot);
-    return [...configDoctorChecks(configError), ...legacyExecConfigDoctorChecks(repoRoot, config)];
+    return [
+      ...configDoctorChecks(configError),
+      ...legacyExecConfigDoctorChecks(repoRoot, config),
+      ...gitForReposDoctorChecks(config, run("git", ["--version"])),
+    ];
   } catch (error) {
     return configDoctorChecks(error instanceof Error ? error : new Error(String(error)));
   }
@@ -402,10 +434,11 @@ export function formatDoctorReport(checks: DoctorCheck[]): string {
 
 /** `specdojo doctor` の本体。検査の結果を出力し、欠けた前提があれば終了コードを 1 にする。 */
 export async function runDoctorCommand(options: DoctorOptions): Promise<void> {
+  const context = defaultDoctorContext();
   const checks = [
-    ...runDoctorChecks(options, defaultDoctorContext()),
+    ...runDoctorChecks(options, context),
     await nodePtyDoctorCheck(),
-    ...collectConfigChecks(),
+    ...collectConfigChecks(context.run),
     ...collectNoticeChecks(),
     ...(await collectDistributedFilesChecks()),
     ...collectInboxChecks(),

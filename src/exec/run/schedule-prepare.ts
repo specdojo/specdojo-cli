@@ -783,20 +783,6 @@ export async function prepareSingleTask(
     return "failure";
   }
 
-  // A fresh claim (not a resume) of a task that still owns an exec worktree/branch means a prior
-  // lifecycle left residue. Discard it so the checkpoint commit below runs and the root scaffold is
-  // committed instead of stranded as untracked changes that later trip the merge-back guard.
-  if (!skipClaim) {
-    const discarded = discardStaleExecWorktree({
-      context: { repoRoot, schedulePath, executionPath },
-      worktreeTaskId,
-      products,
-    });
-    if (discarded) {
-      process.stdout.write(`  [run] discarded stale worktree/branch: ${discarded}\n`);
-    }
-  }
-
   const checkpointPaths = withPlanConventionsFiles([
     recordPathForRead(executionPath, "plan", task.id),
     resultPath,
@@ -819,6 +805,20 @@ export async function prepareSingleTask(
     : undefined;
   let worktree: ExecWorktree;
   try {
+    // A fresh claim (not a resume) of a task that still owns an exec worktree/branch means a prior
+    // lifecycle left residue. Discard it so the checkpoint commit below runs and the root scaffold
+    // is committed instead of stranded as untracked changes that later trip the merge-back guard.
+    // It runs inside the try because saving the residue can fail, which must release the claim.
+    if (!skipClaim) {
+      const discarded = discardStaleExecWorktree({
+        context: { repoRoot, schedulePath, executionPath },
+        worktreeTaskId,
+        products,
+      });
+      if (discarded) {
+        process.stdout.write(`  [run] discarded stale worktree/branch: ${discarded}\n`);
+      }
+    }
     worktree = await checkpointAndEnsureWorktree({
       context: { repoRoot, schedulePath, executionPath },
       worktreeTaskId,

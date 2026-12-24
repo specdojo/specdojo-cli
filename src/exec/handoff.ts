@@ -13,7 +13,7 @@ import { normalizePjrId, resolveRegisterRunTarget } from "./register.js";
 import { refsTrailer, withCommitTrailers } from "./repo-trace.js";
 import { listRunRecords } from "./run-records.js";
 import { qualifyTaskId } from "./shared.js";
-import { configuredProductReposForProject } from "./task-repos.js";
+import { configuredProductReposForProject, withRunIntegrationBranch } from "./task-repos.js";
 import {
   stabilizeCommitTargets,
   stageCommitTargets,
@@ -310,7 +310,8 @@ export async function applyRegisterProtectionHandoff(
   if (item.status !== "waiting") {
     throw new Error(`${itemId} must be waiting before its protection handoff can be applied.`);
   }
-  const worktree = findExecWorktree(root, qualifyTaskId(registerPaths.projectId, itemId));
+  const worktreeTaskId = qualifyTaskId(registerPaths.projectId, itemId);
+  const worktree = findExecWorktree(root, worktreeTaskId);
   if (!worktree) throw new Error(`No blocked exec worktree found for ${itemId}.`);
   if (resolve(worktree.path) === resolve(root)) {
     throw new Error("Run handoff apply from the integration checkout, not the task worktree.");
@@ -318,7 +319,9 @@ export async function applyRegisterProtectionHandoff(
 
   const resultPath = latestResultForTask(registerPaths.executionPath ?? "", itemId);
   const handoff = extractProtectedConfigHandoff(readFileSync(resultPath, "utf8"));
-  const products = configuredProductReposForProject(registerPaths.projectId);
+  const products = configuredProductReposForProject(registerPaths.projectId).map((product) =>
+    withRunIntegrationBranch(product, worktreeTaskId),
+  );
   const productByName = new Map(products.map((product) => [product.name, product]));
   const sections = splitPatchByRepo(handoff.patch, new Set(productByName.keys()));
   const patches: RepoPatch[] = [];

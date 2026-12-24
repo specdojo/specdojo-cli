@@ -102,7 +102,7 @@ plan を生成して agent を実行します。Schedule のタスク、登録�
 | `--worktree`                            | worktree に隔離して実行する                                                                              | `run --task` / `run --register` / `run --job`                                                       |
 | `--in-place`                            | register 項目を現在の作業ツリーで実行する（`run.register_execution` を上書き）                           | `run --register`                                                                                    |
 | `--track-state`                         | claim / complete の状態イベントを記録する                                                                | `run --task`                                                                                        |
-| `--reset-worktree`                      | 解除した task の exec worktree とブランチを、未 commit・未統合の変更ごと破棄する                         | `release`                                                                                           |
+| `--reset-worktree`                      | 解除した task の exec worktree とブランチを、未 commit・未統合の変更を退避してから破棄する               | `release`                                                                                           |
 | `--all-blocked`                         | project のすべての `blocked` task を `todo` へ戻す（`--task` は無視）                                    | `release`                                                                                           |
 | `--take-over`                           | 解除と同時に claim の持ち主になる（人の actor だけ）                                                     | `unblock`                                                                                           |
 | `--archive-on-success`                  | 非推奨・無作用。指定しなくても実行記録は通常の run ディレクトリに残る                                    | `run`                                                                                               |
@@ -116,7 +116,7 @@ plan を生成して agent を実行します。Schedule のタスク、登録�
 | `--resume`                              | run が止まった段（executor / reporter / 統合）を既存 worktree と checkpoint で再開する                   | register の worktree モード                                                                         |
 | `--resume-from executor`                | reporter 段から再開可能な run を、既存成果を保持したまま executor 段から再開する                         | register の worktree モード（`--resume` と併用）、schedule の `resume --task`（`--due` と併用不可） |
 | `--resume-note <text>`                  | executor から再開する前に、run の plan の共通規約の参照の前へ再開の指示を足す（繰り返し可）              | `run --register <PJR-ID> --resume --resume-from executor`（ID は1件）                               |
-| `--force-restart`                       | 再開可能な run の成果があっても、worktree を破棄して項目全体を再実行する                                 | register の worktree モード                                                                         |
+| `--force-restart`                       | 再開可能な run の成果があっても、worktree を退避せずに破棄して項目全体を再実行する                       | register の worktree モード                                                                         |
 | `--join`                                | 実行中の register worktree 実行の終了を待たずに合流して並行実行する（上限は `run.max_concurrent_runs`）  | register の worktree モード                                                                         |
 | `--executor-by <nickname>`              | executor 段の agent。register では `PJR-ID=nickname,...` による項目別指定も可能                          | `run --auto` / `resume` / `run --register` / `run --plan` / `run --deliverable`                     |
 | `--reporter-by <nickname>`              | executor/reporter パイプラインの reporter 段に使う agent nickname                                        | `run --auto` / `resume` / `run --register` / `run --plan` / `run --deliverable`                     |
@@ -230,7 +230,7 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 
 作業ブランチ名の既定値は `exec/{project}-{id}` です。`repos[].branch_template` に git-flow の `feature/{topic}`、GitHub flow の `{type}/{topic}` などを設定できます。統合の形は `repos[].integration_strategy` の `merge`（既定）・`ff`・`branch-only` で選びます。`ff` は早送りできるときだけ統合し、分岐していれば停止します。自動の rebase や同期 merge は行いません。
 
-`--integration-branch <repo>=<branch>` は、register の worktree モードで、その run に限ってプロダクトリポジトリ `<repo>` の統合先を上書きします。複数リポジトリにはオプションを繰り返します。`<repo>` は `repos[].name` に宣言済みで、`<branch>` はそのリポジトリに存在する有効なローカルブランチでなければならず、リモートブランチの取得やローカルブランチの作成は行いません。同じ `<repo>` の重複、宣言にないリポジトリ、空の値は register の状態を変える前に拒否します。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。指定しない run の挙動は従来と変わりません。
+`--integration-branch <repo>=<branch>` は、register の worktree モードで、その run に限ってプロダクトリポジトリ `<repo>` の統合先を上書きします。複数リポジトリにはオプションを繰り返します。`<repo>` は `repos[].name` に宣言済みで、`<branch>` はそのリポジトリに存在する有効なローカルブランチでなければならず、リモートブランチの取得やローカルブランチの作成は行いません。同じ `<repo>` の重複、宣言にないリポジトリ、空の値は register の状態を変える前に拒否します。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。統合先は run の開始時に決めて記録し、途中や再開までに設定や現在のブランチが変わっても、記録した統合先へ統合します。
 
 複数項目を `--parallel` で実行する場合、指定は選択された各 item run に同じように適用されます。中断した run を `--resume` するときは、開始時の指定を `pipeline-state.json` から再利用するため、オプションを繰り返す必要はありません。再開時に値を再指定する場合、その値は開始時の指定と一致する必要があり、run の途中で統合先を変更・追加する指定は拒否します。result の複数リポジトリ trace には、実際に使った統合先ブランチと統合後の commit snapshot が記録されます。
 

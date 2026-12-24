@@ -337,4 +337,13 @@ export const ja = {
   "watch.diagnosis.failed": "診断失敗（exit={exit}）: {detail}",
   "watch.diagnosis.nightLimit": "1 晩 {count} 回の診断上限。残りは人が確認するか次の晩に診断する。",
   "watch.diagnosis.error": "診断を実行できなかった: {detail}",
+
+  "git.tooOldForRepos":
+    "`repos` を宣言した project には git {required} 以上が要ります（今の版: {current}）。git を更新してから実行し直してください。",
+  "worktree.backupSaved":
+    "前の実行が {branch} に残した作業を、捨てる前に {backup} へ退避しました（{repo}）。中身は `git -C {repo} diff {target}...{backup}` で確かめ、要らなければ `git -C {repo} branch -D {backup}` で消してください。",
+  "worktree.humanLeftovers":
+    "worktree に、commit していない対象外の変更が残っています。消さずに止めました: {path}\n{files}\n要るものは別の場所へ移すか commit し、要らないものは元に戻してから実行し直してください。すべて捨ててよいときだけ `--force` を付けます。",
+  "trial.mergeInProgress":
+    "{repo} で merge が進行中のため、trial を採用せずに止めました。その merge を commit するか取り消してから実行し直してください。",
 } as const satisfies SourceMessages;

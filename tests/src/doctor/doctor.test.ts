@@ -3,11 +3,13 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { hashContent } from "../../../src/shared/distributed-files.js";
+import type { SpecDojoConfig } from "../../../src/shared/specdojo-config.js";
 import { distributedFilesStatus } from "../../../src/update/distributed-status.js";
 import { writeFiles, writePackage } from "../update/update-fixture.js";
 import {
   distributedFilesDoctorChecks,
   formatDoctorReport,
+  gitForReposDoctorChecks,
   nodePtyDoctorCheck,
   runDoctorChecks,
   type CommandRunner,
@@ -129,6 +131,42 @@ describe("nodePtyDoctorCheck", () => {
     const report = formatDoctorReport([check]);
     expect(report).toContain("npm rebuild node-pty");
     expect(report).toContain("All required prerequisites are in place.");
+  });
+});
+
+describe("gitForReposDoctorChecks", () => {
+  const withRepos = {
+    projects: {
+      "prj-0001": {
+        project_base: "docs/ja/projects/prj-0001",
+        repos: [{ name: "app", path: "../app" }],
+      },
+    },
+  } as unknown as SpecDojoConfig;
+  const withoutRepos = {
+    projects: { "prj-0001": { project_base: "docs/ja/projects/prj-0001" } },
+  } as unknown as SpecDojoConfig;
+
+  it("reports the required and current versions as missing when a project declares repos", () => {
+    const checks = gitForReposDoctorChecks(
+      { ...withRepos, output_locale: "en" },
+      "git version 2.34.1",
+    );
+
+    expect(checks).toMatchObject([
+      { name: "git for repos", status: "missing", detail: "2.34.1 (needs >= 2.38)" },
+    ]);
+    expect(checks[0]?.hint).toContain("needs git 2.38 or later (current: 2.34.1)");
+    expect(gitForReposDoctorChecks(withRepos, "git version 2.34.1")[0]?.hint).toContain(
+      "git 2.38 以上が要ります（今の版: 2.34.1）",
+    );
+  });
+
+  it("reports nothing without repos, with a new enough git, or without git", () => {
+    expect(gitForReposDoctorChecks(withoutRepos, "git version 2.34.1")).toEqual([]);
+    expect(gitForReposDoctorChecks(withRepos, "git version 2.38.0")).toEqual([]);
+    expect(gitForReposDoctorChecks(withRepos, undefined)).toEqual([]);
+    expect(gitForReposDoctorChecks(null, "git version 2.34.1")).toEqual([]);
   });
 });
 

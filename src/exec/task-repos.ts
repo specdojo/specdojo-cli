@@ -32,6 +32,7 @@ import {
   splitLeadingOpencodeConfig,
 } from "./opencode-permissions.js";
 
+import { saveExecBranchWork } from "./worktree-backup.js";
 import {
   assertProductBranchAvailable,
   existingProductTaskBranch,
@@ -140,7 +141,8 @@ export function resolveProductRepos(
   integrationBranches?: string | readonly string[] | IntegrationBranchOverrides,
 ): ProductRepo[] {
   const overrides = toIntegrationBranchOverrides(integrationBranches);
-  // Priority: run-scoped override → repos[].integration_branch → current branch (at use time).
+  // Priority: run-scoped override → repos[].integration_branch → current branch. The result is
+  // recorded when a run reserves its branch and reused until that run ends (runIntegrationBranch).
   const configured = getProjectRepos(project);
   const configuredNames = new Set(configured.map((repo) => repo.name));
   const unknown = [...overrides.keys()].filter((name) => !configuredNames.has(name));
@@ -270,6 +272,32 @@ export function productIntegrationTarget(
   return product.integrationBranch ?? currentBranchOrNull(product.repoRoot) ?? "HEAD";
 }
 
+/**
+ * Explicit integration branch of the run that owns `branch`. The target recorded at the run start
+ * wins over the configuration and the current checkout, both of which may change before the
+ * integration (PJR-CEG0). A run started on a detached HEAD has no target of its own: only a
+ * configured branch can supply one, never a branch checked out later. undefined means "use the
+ * current branch" (runs recorded by older versions).
+ */
+function runIntegrationBranch(
+  product: Pick<ProductRepo, "repoRoot" | "integrationBranch">,
+  branch: string,
+): string | undefined {
+  const recorded = productBranchRecords(product.repoRoot).find(
+    (record) => record.branch === branch,
+  )?.integrationBranch;
+  if (!recorded) return product.integrationBranch;
+  return recorded === "HEAD" ? (product.integrationBranch ?? "HEAD") : recorded;
+}
+
+/** The product with the integration target of the task's run, when the run recorded one. */
+export function withRunIntegrationBranch(product: ProductRepo, taskId: string): ProductRepo {
+  if (!existsSync(product.repoRoot)) return product;
+  const branch = existingProductTaskBranch(product.repoRoot, taskId);
+  const target = branch ? runIntegrationBranch(product, branch) : undefined;
+  return target && target !== "HEAD" ? { ...product, integrationBranch: target } : product;
+}
+
 const skip = (): void => undefined;
 
 export function preflightProductBranches(products: readonly ProductRepo[], taskId: string): void {
@@ -331,7 +359,7 @@ export async function ensureProductWorktrees(opts: {
       taskId: opts.taskId,
       repoDirName: product.name,
       branch,
-      startPoint: productIntegrationTarget(product),
+      startPoint: runIntegrationBranch(product, branch) ?? productIntegrationTarget(product),
       // Omitted means the default install, which also inherits the product repository's links.
       installDependencies: product.install ? opts.installDependencies : skip,
       generateArtifacts: generate,
@@ -345,13 +373,14 @@ function toProductWorktree(product: ProductRepo, worktree: ExecWorktree): Produc
   registerTaskRecordPaths({
     repos: [{ name: product.name, repoRoot: product.repoRoot, path: worktree.path }],
   });
+  const integrationBranch = runIntegrationBranch(product, worktree.branch);
   return {
     name: product.name,
     repoRoot: product.repoRoot,
     path: worktree.path,
     branch: worktree.branch,
     created: worktree.created,
-    ...(product.integrationBranch ? { integrationBranch: product.integrationBranch } : {}),
+    ...(integrationBranch ? { integrationBranch } : {}),
     ...(product.integrationStrategy ? { integrationStrategy: product.integrationStrategy } : {}),
   };
 }
@@ -550,14 +579,11 @@ export function removeEmptyTaskDirectory(worktree: ExecWorktree): void {
   }
 }
 
-/**
- * Discard abandoned product worktrees and exec branches of a task (fresh claim after a blocked
- * or cancelled lifecycle). Mirrors discardStaleExecWorktree for each product repository.
- */
-export function discardStaleProductWorktrees(
+/** Refuse a fresh run while a branch-only product branch waits for its product-side review. */
+export function assertNoRetainedProductBranches(
   products: readonly ProductRepo[],
   taskId: string,
-): string[] {
+): void {
   // A retained branch is product-side review work, not abandoned scheduler residue.
   for (const product of products) {
     if (!existsSync(product.repoRoot)) continue;
@@ -573,6 +599,32 @@ export function discardStaleProductWorktrees(
       );
     }
   }
+}
+
+/** Save the work of the task's product branches before they are discarded. */
+export function saveStaleProductWork(products: readonly ProductRepo[], taskId: string): void {
+  for (const product of products) {
+    if (!existsSync(product.repoRoot)) continue;
+    const branch = existingProductTaskBranch(product.repoRoot, taskId);
+    if (!branch || !productBranchExists(product.repoRoot, branch)) continue;
+    saveExecBranchWork({
+      repoRoot: product.repoRoot,
+      branch,
+      target: runIntegrationBranch(product, branch) ?? productIntegrationTarget(product),
+      worktreePath: findExecWorktree(product.repoRoot, taskId, branch)?.path,
+    });
+  }
+}
+
+/**
+ * Discard abandoned product worktrees and exec branches of a task (fresh claim after a blocked
+ * or cancelled lifecycle). Mirrors discardStaleExecWorktree for each product repository, which
+ * runs assertNoRetainedProductBranches and saveStaleProductWork first.
+ */
+export function discardStaleProductWorktrees(
+  products: readonly ProductRepo[],
+  taskId: string,
+): string[] {
   const discarded: string[] = [];
   for (const product of products) {
     if (!existsSync(product.repoRoot)) continue;
@@ -615,7 +667,8 @@ export function listOrphanedProductExecBranches(
         .map((worktree) => worktree.branch)
         .filter((branch): branch is string => !!branch),
     );
-    const target = productIntegrationTarget(product);
+    const targetOf = (branch: string): string =>
+      runIntegrationBranch(product, branch) ?? productIntegrationTarget(product);
     const legacyBranches = gitOutput(product.repoRoot, [
       "for-each-ref",
       "--format=%(refname:short)",
@@ -640,7 +693,8 @@ export function listOrphanedProductExecBranches(
         repo: product.name,
         branch,
         mergedIntoTarget:
-          gitResult(product.repoRoot, ["merge-base", "--is-ancestor", branch, target]).status === 0,
+          gitResult(product.repoRoot, ["merge-base", "--is-ancestor", branch, targetOf(branch)])
+            .status === 0,
       }));
   });
 }
@@ -659,7 +713,8 @@ export function pruneOrphanedProductExecBranches(params: {
     try {
       // The main checkout's HEAD need not be the integration target. Recheck that target
       // before using -D, just as removeProductWorktrees does for a non-orphan branch.
-      if (!isMergedIntoTarget({ ...product, branch: item.branch })) continue;
+      const integrationBranch = runIntegrationBranch(product, item.branch);
+      if (!isMergedIntoTarget({ ...product, branch: item.branch, integrationBranch })) continue;
       gitOutput(product.repoRoot, ["branch", "-D", item.branch]);
       forgetProductBranch(product.repoRoot, item.branch);
     } catch (error) {

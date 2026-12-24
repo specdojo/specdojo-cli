@@ -3,13 +3,16 @@ import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync } 
 import { withPlanConventionsFiles } from "../shared/plan-conventions.js";
 import { resolve } from "node:path";
 import { stripTerminalControlSequences } from "./shared.js";
+import { saveExecBranchWork } from "./worktree-backup.js";
 import {
+  assertNoRetainedProductBranches,
   discardStaleProductWorktrees,
   ensureProductWorktrees,
   projectRepoDirName,
   productWorktreeRemovalBlockers,
   removeEmptyTaskDirectory,
   removeProductWorktrees,
+  saveStaleProductWork,
   type ProductRepo,
 } from "./task-repos.js";
 import {
@@ -33,6 +36,7 @@ import {
 } from "./worktree.js";
 import {
   assertCommitScope,
+  assertNoHumanLeftovers,
   commitTargetPaths,
   currentBranch,
   repoRelative,
@@ -57,7 +61,10 @@ export function removeWorktree(params: {
     throw new Error("Run remove from the merge-target worktree, not the task worktree.");
   }
   const dirty = commitTargetPaths(context, worktree, taskId);
-  if (!params.force) assertCommitScope(context, worktree, taskId, { dryRun: params.dryRun });
+  if (!params.force) {
+    assertCommitScope(context, worktree, taskId, { dryRun: params.dryRun });
+    assertNoHumanLeftovers(context, worktree, taskId);
+  }
   const merged =
     gitResult(context.repoRoot, ["merge-base", "--is-ancestor", worktree.branch, "HEAD"]).status ===
     0;
@@ -195,32 +202,49 @@ export function pruneOrphanedExecBranches(params: {
 
 // A fresh claim of a task that still owns an exec worktree/branch means a prior lifecycle
 // (e.g. blocked or cancelled, then reset to todo) left residue behind. The scheduler has abandoned
-// that branch, so discard it before re-preparing: otherwise checkpointAndEnsureWorktree reuses the
-// stale worktree, skips the checkpoint commit, and the freshly-scaffolded root plan/result/claim
-// files never reach the exec branch (the merge would land the stale branch's versions instead).
+// that branch, so discard it before re-preparing (after saving its work to a backup branch,
+// PJR-CEG0): otherwise checkpointAndEnsureWorktree reuses the stale worktree, skips the checkpoint
+// commit, and the freshly-scaffolded root plan/result/claim files never reach the exec branch (the
+// merge would land the stale branch's versions instead).
 // Returns the discarded branch name for logging, or null when no residue existed.
 export function discardStaleExecWorktree(params: {
   context: WorktreeOpsContext;
   worktreeTaskId: string;
   /** Declared product repositories whose task worktrees/branches are discarded together. */
   products?: readonly ProductRepo[];
+  /** Save uncommitted changes and unmerged commits to a backup branch first (default true). */
+  keepBackup?: boolean;
 }): string | null {
   const { context, worktreeTaskId } = params;
+  const products = params.products ?? [];
   const branch = `exec/${worktreeNameFromTaskId(worktreeTaskId)}`;
   const existing = findExecWorktree(context.repoRoot, worktreeTaskId);
+  if (existing && resolve(context.repoRoot) === resolve(existing.path)) {
+    throw new Error(`Refusing to discard the merge-target worktree as stale residue: ${branch}`);
+  }
+  const hasProjectBranch = execBranchExists(context.repoRoot, worktreeTaskId);
+  assertNoRetainedProductBranches(products, worktreeTaskId);
+  // すべてのリポジトリの退避が済むまで、どの worktree も消さない。
+  if (params.keepBackup !== false) {
+    if (hasProjectBranch) {
+      saveExecBranchWork({
+        repoRoot: context.repoRoot,
+        branch,
+        target: "HEAD",
+        worktreePath: existing?.path,
+      });
+    }
+    saveStaleProductWork(products, worktreeTaskId);
+  }
   // プロダクト側の残骸は、プロジェクト側に残骸が無くても片付ける（作成途中で失敗した場合など）。
-  const discardedProducts = discardStaleProductWorktrees(params.products ?? [], worktreeTaskId);
-  if (!existing && !execBranchExists(context.repoRoot, worktreeTaskId)) {
+  const discardedProducts = discardStaleProductWorktrees(products, worktreeTaskId);
+  if (!existing && !hasProjectBranch) {
     return discardedProducts.length > 0 ? discardedProducts.join(", ") : null;
   }
   if (existing) {
-    if (resolve(context.repoRoot) === resolve(existing.path)) {
-      throw new Error(`Refusing to discard the merge-target worktree as stale residue: ${branch}`);
-    }
-    // Force past any uncommitted/blocked state in the abandoned worktree; its branch is discarded
-    // next, so nothing here is worth preserving.
+    // Force past any uncommitted/blocked state in the abandoned worktree.
     gitOutput(context.repoRoot, ["worktree", "remove", "--force", existing.path]);
-    if ((params.products ?? []).length > 0) removeEmptyTaskDirectory({ ...existing, repos: [] });
+    if (products.length > 0) removeEmptyTaskDirectory({ ...existing, repos: [] });
   }
   // The branch is unmerged (the scheduler reset the task to todo), so a safe `-d` would fail; use
   // `-D` to drop it deliberately.

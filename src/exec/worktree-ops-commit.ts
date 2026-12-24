@@ -116,9 +116,7 @@ export function isCommitTargetPath(
   if (isLocalExecutionRecord(normalized, executionRel)) return false;
   if (normalized === resultRel) return true;
   if (allowedPlanRel && normalized === allowedPlanRel) return true;
-  // doc-index は root と worktree の双方で再生成される生成物。commit-target に含めると
-  // merge 時の overlap ガードで衝突するため除外する。
-  if (normalized === ".specdojo/doc-index.json") return false;
+  if (isRebuiltOrRootOwnedPath(normalized, executionRel)) return false;
   if (normalized === "tmp" || normalized.startsWith("tmp/")) return false;
   if (isPlanOrResultRecord(normalized)) return false;
   if (
@@ -126,9 +124,20 @@ export function isCommitTargetPath(
     !currentRunPrefixes.some((prefix) => normalized.startsWith(prefix))
   )
     return false;
-  if (normalized.startsWith(`${executionRel}/exec/events/`)) return false;
-  if (normalized.startsWith(`${executionRel}/generated/`)) return false;
   return true;
+}
+
+// commit せずに worktree ごと消してよいパス。作り直せる生成物と、root 側が正本の記録に限る。
+// doc-index は root と worktree の双方で再生成され、commit-target に含めると merge 時の
+// overlap ガードで衝突する。
+function isRebuiltOrRootOwnedPath(path: string, executionRel: string): boolean {
+  const normalized = path.replaceAll("\\", "/");
+  return (
+    normalized === ".specdojo/doc-index.json" ||
+    isLocalExecutionRecord(normalized, executionRel) ||
+    normalized.startsWith(`${executionRel}/exec/events/`) ||
+    normalized.startsWith(`${executionRel}/generated/`)
+  );
 }
 
 // Commit evidence and logs only from the run containing the selected result.
@@ -702,6 +711,34 @@ export function assertCommitScope(
     );
   }
   throw new UncommittedChangesError(outOfScope, repoRelative(worktree.path, logPath));
+}
+
+/**
+ * A human schedule task commits only its targets and does not stop on other changes, so removing
+ * its worktree would silently delete them (PJR-CEG0). Files the tool rebuilds are not reported.
+ */
+export function assertNoHumanLeftovers(
+  context: WorktreeOpsContext,
+  worktree: ExecWorktree,
+  taskId: string,
+): void {
+  if (
+    !isHumanWorktreeExecution(context, worktree, taskId) ||
+    isRegisterOriginTask(context, worktree, taskId)
+  )
+    return;
+  const { executionRel } = taskPaths(context, taskId, worktree.path);
+  const targets = new Set(partitionCommitTargets(context, worktree, taskId).targets);
+  const leftovers = statusPaths(worktree.path).filter(
+    (path) => !targets.has(path) && !isRebuiltOrRootOwnedPath(path, executionRel),
+  );
+  if (leftovers.length === 0) return;
+  throw new Error(
+    execTranslator(execOutputLocale())("worktree.humanLeftovers", {
+      path: worktree.path,
+      files: leftovers.map((path) => `  ${path}`).join("\n"),
+    }),
+  );
 }
 
 // markdownlint-cli の終了コード。1 だけが記法違反を表し、それ以外は実行環境の問題である。

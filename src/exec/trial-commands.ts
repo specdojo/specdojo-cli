@@ -32,6 +32,8 @@ import {
   evidenceForReporter,
   runReporterWithFormatRetry,
 } from "./reporter.js";
+import { execOutputLocale, execTranslator } from "./messages/index.js";
+import { mergeInProgress } from "./repo-integration-git.js";
 import { ensureDir, safeSlug } from "./shared.js";
 import {
   ensureExecWorktree,
@@ -622,11 +624,19 @@ function adoptTrial(opts: TrialAdoptOptions): void {
     );
     return;
   }
+  if (mergeInProgress(repoRoot)) {
+    throw new Error(
+      execTranslator(execOutputLocale())("trial.mergeInProgress", { repo: repoRoot }),
+    );
+  }
   commitSelectedTrial(repoRoot, record, selected);
+  const tip = gitOutput(repoRoot, ["rev-parse", `${selected.branch}^{commit}`]).trim();
   try {
     gitOutput(repoRoot, ["merge", "--no-ff", "--no-edit", selected.branch]);
   } catch (error) {
-    gitResult(repoRoot, ["merge", "--abort"]);
+    // Abort only the merge started here, never one the user started in the meantime.
+    const mergeHead = gitResult(repoRoot, ["rev-parse", "--verify", "--quiet", "MERGE_HEAD"]);
+    if (String(mergeHead.stdout).trim() === tip) gitResult(repoRoot, ["merge", "--abort"]);
     throw error;
   }
   removeTrialWorktree(repoRoot, selected, false);
