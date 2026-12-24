@@ -117,6 +117,8 @@ Job Definition の owner は定義に記載した Role code とする。
 | 定期処理定義、Job Definition          | `specdojo routine validate`、`specdojo job validate` で定義を検証する                                                    | どちらも終了コード 0 で、出力のエラー件数が0                                                                                                                                                          | 定義を修正して再検証する。合格まで Run を生成しない                 |
 | job run 履歴                          | `npm run validate:schema:job-run` で job run の記録を schema 検証する。checkpoint の前進を Run の状態と照合する          | 終了コード 0。checkpoint が成功または変化なしの attempt でだけ進んでいる                                                                                                                              | Run と checkpoint を確認し、完了済みの Run を書き換えずに再実行する |
 
+job run 履歴の `npm run validate:schema:job-run` が見るのは旧来の置き場（`execution/jobs/runs/*.json`）だけで、今の置き場（`execution/runs/job/` 配下の `job-run.json`）は見ない。対象が 0 件でも終了コード 0 になるため、合格しても今の記録を検証したことにはならない。
+
 ## 5. 確認事項と変更影響
 
 | 論点・区分                                      | 現在の判断・影響                                                                                                                                           | 次の行動                                                                                                              | 追跡先                                                                          |

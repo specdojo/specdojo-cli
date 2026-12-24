@@ -14,6 +14,8 @@ specdojo:
 
 本書では、[[tsd-ollama]] の複数モデル構成を前提に、opencode 側の設定方法を定義する。
 
+採用技術の一覧と、版・利用条件（ライセンス）の扱いは [[tsd-index|SpecDojo 技術スタック定義]] を正とする。テスト・CI/CD は本書の対象外とする。
+
 ## 1. 位置付け
 
 本構成は、Host Mac 上で動く Ollama を devcontainer 内の opencode から利用するための接続定義である。Ollama は OpenAI互換の `/v1/*` API を提供しており、SpecDojo の opencode 連携では `opencode.json` の custom provider 方式に合わせて OpenAI互換 API を標準とする。
