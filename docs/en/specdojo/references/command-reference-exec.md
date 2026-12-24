@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 4f1b28ce59e01fe91f5994f8eb6870e325a4d37955d9f389cf2d7b5f1e7bfdd4
+    source_hash: a4cb959a353f70dc6e65fe1baedde9bddbf8c5fa053c681bff9caa54143ae186
     date: "2026-12-24"
 ---
 
@@ -290,6 +290,8 @@ Line up the stages in the specified order with `--step <spec>` (stops the queue 
 | `post-integration build-dist`      | `build-dist` of the post-integration processing (the fixed argv of `npm run build`), run after waiting for and obtaining the exec lock of the project. The marker on failure is also handled in the same way as after an integration |
 
 The runner starts the next stage after waiting for the child process it started to end. It does not wait by searching for process names. The state of each stage (`pending`, `running`, `succeeded`, or `failed`), its start and end times, and its exit code are written to the queue file stage by stage. The state of a queue ends as one of `succeeded`, `completed_with_failures` (only `--step-continue` stages failed), `stopped` (`stopped_step` and `reason` are recorded), and `cancelled`, and `exec queue run` returns exit code 0 only for `succeeded`. Only one runner runs the same queue at a time, by `exec/.locks/queue-<queue-id>.lock`. A queue that remains `running` because the runner crashed is shown as `running (runner not alive)` in `status`, and `exec queue run` redoes it from the stage in progress. Queues that have not ended are also shown one line each in `queues:` at the end of `exec status`. Even if the output of `exec queue status` or `exec status` is cut off midway with `head` or the like, it ends with exit code 0 without an EPIPE exception.
+
+An `exec run` or `exec resume` stage that ran nothing is treated as a failure with exit code 75, and the reason is kept in `summary`. This happens when `--if-busy skip` avoided another run, and when every item selected by `--register-filter` waits for its dependencies. Outside a queue, the exit code is still 0. Use `--if-busy wait` to wait for the end of the other run, and `--step-continue` when the queue may go on even if nothing ran. A `--register-filter` stage that matches no item at all succeeds.
 
 `exec queue cancel` does not stop the running stage. To stop after running the current stage to a break and continue the same queue later, use `exec stop --queue <queue-id>` (see “exec stop”).
 

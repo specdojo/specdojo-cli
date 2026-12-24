@@ -38,6 +38,7 @@ import {
   existingProductTaskBranch,
   forgetProductBranch,
   productBranchExists,
+  productBranchRecord,
   productBranchRecords,
   recordedProductBranch,
   reserveProductBranch,
@@ -283,9 +284,7 @@ function runIntegrationBranch(
   product: Pick<ProductRepo, "repoRoot" | "integrationBranch">,
   branch: string,
 ): string | undefined {
-  const recorded = productBranchRecords(product.repoRoot).find(
-    (record) => record.branch === branch,
-  )?.integrationBranch;
+  const recorded = productBranchRecord(product.repoRoot, branch)?.integrationBranch;
   if (!recorded) return product.integrationBranch;
   return recorded === "HEAD" ? (product.integrationBranch ?? "HEAD") : recorded;
 }

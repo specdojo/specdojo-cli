@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -200,7 +200,7 @@ describe("runGitWithTransientRetry for index.lock contention", () => {
     expect(clock).toBe(INDEX_LOCK_RETRY_ATTEMPTS * INDEX_LOCK_RETRY_WAIT_MS);
     expect(checkedPaths).toEqual(["/repo/.git/index.lock"]);
     expect(actual.stderr).toMatch(
-      /error: index\.lock looks stale: no running git process holds \/repo\/\.git\/index\.lock after 15s;/,
+      /error: index\.lock looks stale: no git process is known to hold \/repo\/\.git\/index\.lock after 15s;/,
     );
   });
 });
@@ -294,6 +294,23 @@ describe("isIndexLockOrphaned", () => {
 
     expect(hasRunningGitProcess(path.join(dir, "missing-proc"))).toBeUndefined();
     expect(isIndexLockOrphaned(lockPath, path.join(dir, "missing-proc"))).toBe(false);
+  });
+
+  it("uses the age of the lock when the process table cannot be read", async () => {
+    const lockPath = path.join(dir, "index.lock");
+    await writeFile(lockPath, "", "utf8");
+    const minutesAgo = (minutes: number): Date => new Date(Date.now() - minutes * 60_000);
+
+    // 手の commit の hook が長く握るロックは、まだ古いとみなさない。
+    await utimes(lockPath, minutesAgo(30), minutesAgo(30));
+    expect(isIndexLockOrphaned(lockPath, path.join(dir, "missing-proc"))).toBe(false);
+
+    await utimes(lockPath, minutesAgo(61), minutesAgo(61));
+    expect(isIndexLockOrphaned(lockPath, path.join(dir, "missing-proc"))).toBe(true);
+
+    // git が動いていると分かる環境では、ロックが古くても待つ。
+    await addProcess("10", "git");
+    expect(isIndexLockOrphaned(lockPath, path.join(dir, "proc"))).toBe(false);
   });
 });
 

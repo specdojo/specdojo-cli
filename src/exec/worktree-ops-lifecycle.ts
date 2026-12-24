@@ -1,4 +1,4 @@
-import { gitResultAsync } from "../shared/git.js";
+import { gitResultAsync, literalPathspecs } from "../shared/git.js";
 import { copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { withPlanConventionsFiles } from "../shared/plan-conventions.js";
 import { resolve } from "node:path";
@@ -427,11 +427,11 @@ function alignCheckpointWithCommit(
   paths: readonly string[],
   failureLogPath?: string,
 ): void {
-  const stagedArgs = ["diff", "--cached", "--quiet", "--", ...paths];
+  const stagedArgs = ["diff", "--cached", "--quiet", "--", ...literalPathspecs(paths)];
   const staged = gitResult(worktreePath, stagedArgs);
   assertCheckpointInspection(stagedArgs, staged, failureLogPath);
   if (staged.status === 1) {
-    const resetArgs = ["reset", "-q", "HEAD", "--", ...paths];
+    const resetArgs = ["reset", "-q", "HEAD", "--", ...literalPathspecs(paths)];
     const reset = gitResult(worktreePath, resetArgs);
     if (reset.status !== 0) {
       appendGitResultFailureLog(failureLogPath, "git reset checkpoint index", reset);
@@ -444,7 +444,7 @@ function alignCheckpointWithCommit(
     const committedFile = resolve(worktreePath, path);
     const rootFile = resolve(repoRoot, path);
     if (!existsSync(committedFile) || !existsSync(rootFile)) continue;
-    const diffArgs = ["diff", "--quiet", "HEAD", "--", path];
+    const diffArgs = ["diff", "--quiet", "HEAD", "--", ...literalPathspecs([path])];
     const diff = gitResult(worktreePath, diffArgs);
     assertCheckpointInspection(diffArgs, diff, failureLogPath);
     // worktree の作業ツリーが commit と同じ版のときだけ、root の写しをその版へ置き換える。
@@ -464,7 +464,8 @@ async function commitCheckpointPaths(
   for (const path of paths) copyCheckpointPath(repoRoot, worktreePath, path);
   try {
     stageCommitTargets(worktreePath, [...paths]);
-    const checkpointArgs = ["diff", "--cached", "--quiet", "--", ...paths];
+    const pathspecs = literalPathspecs(paths);
+    const checkpointArgs = ["diff", "--cached", "--quiet", "--", ...pathspecs];
     const checkpoint = gitResult(worktreePath, checkpointArgs);
     assertCheckpointInspection(checkpointArgs, checkpoint, params.failureLogPath);
     if (checkpoint.status !== 1) return;
@@ -473,7 +474,7 @@ async function commitCheckpointPaths(
       "-m",
       params.commitMessage,
       "--",
-      ...paths,
+      ...pathspecs,
     ]);
     if (committed.status === 0) {
       alignCheckpointWithCommit(repoRoot, worktreePath, paths, params.failureLogPath);

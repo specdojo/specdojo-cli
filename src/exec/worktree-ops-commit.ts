@@ -4,6 +4,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { dirname, join, resolve } from "node:path";
 import {
   gitResultAsync,
+  literalPathspecs,
   repoRelative,
   stageCommitTargets,
   worktreeStatusPaths as statusPaths,
@@ -853,7 +854,7 @@ function stageRemainingCommitTargets(
   if (paths.length === 0) return undefined;
 
   stageCommitTargets(repoRoot, paths);
-  const stagedArgs = ["diff", "--cached", "--quiet", "--", ...paths];
+  const stagedArgs = ["diff", "--cached", "--quiet", "--", ...literalPathspecs(paths)];
   const staged = gitResult(repoRoot, stagedArgs);
   if (staged.status === 0) {
     // pathspec commit は hook が再stageした内容を commit した後、元の index を復元して
@@ -873,7 +874,7 @@ function stageRemainingCommitTargets(
 }
 
 function amendArgs(paths: readonly string[]): string[] {
-  return ["commit", "--amend", "--no-edit", "--", ...paths];
+  return ["commit", "--amend", "--no-edit", "--", ...literalPathspecs(paths)];
 }
 
 function assertStabilized(listRemainingPaths: () => string[]): void {
@@ -1259,7 +1260,7 @@ function prepareWorktreeCommit(params: CommitWorktreeChangesParams): PreparedWor
 
   assertResultMarkdownlint(context, worktree, taskId);
   stageCommitTargets(worktree.path, paths);
-  const stagedArgs = ["diff", "--cached", "--quiet", "--", ...paths];
+  const stagedArgs = ["diff", "--cached", "--quiet", "--", ...literalPathspecs(paths)];
   const staged = gitResult(worktree.path, stagedArgs);
   if (staged.status === 0) {
     process.stdout.write("No staged commit-target changes.\n");
@@ -1276,7 +1277,7 @@ function prepareWorktreeCommit(params: CommitWorktreeChangesParams): PreparedWor
     "-m",
     params.message?.trim() || `exec(${taskId}): apply task changes`,
     "--",
-    ...paths,
+    ...literalPathspecs(paths),
   ];
   const hookEnvironment = lefthookExcludeEnvironment(params.skipHooks ?? []);
   if (hookEnvironment) {

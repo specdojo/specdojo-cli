@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, posix, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseSpecdojoDocument } from "../docs/frontmatter-namespace.js";
+import { literalPathspecs } from "../shared/git.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { isAgentProtectedConfigPath } from "./agent-protected-config.js";
 import { execMessagePattern } from "./messages/index.js";
@@ -220,7 +221,7 @@ function assertCleanPaths(repo: RepoPatch): void {
     "--porcelain=v1",
     "--untracked-files=all",
     "--",
-    ...repo.paths,
+    ...literalPathspecs(repo.paths),
   ]).trim();
   if (status) {
     throw new Error(
@@ -238,7 +239,8 @@ function applyAndCommit(repo: RepoPatch, message: string): string {
   if (applied.error || applied.status !== 0) throw new Error(gitApplyError(applied));
   try {
     stageCommitTargets(repo.root, repo.paths);
-    const stagedArgs = ["diff", "--cached", "--quiet", "--", ...repo.paths];
+    const pathspecs = literalPathspecs(repo.paths);
+    const stagedArgs = ["diff", "--cached", "--quiet", "--", ...pathspecs];
     const staged = gitResult(repo.root, stagedArgs);
     if (staged.status !== 1) {
       if (staged.status === 0) throw new Error("The proposed patch produced no staged change.");
@@ -246,7 +248,7 @@ function applyAndCommit(repo: RepoPatch, message: string): string {
         `Could not inspect the staged handoff change: ${formatGitResultFailure(stagedArgs, staged)}`,
       );
     }
-    const commit = gitResult(repo.root, ["commit", "-m", message, "--", ...repo.paths]);
+    const commit = gitResult(repo.root, ["commit", "-m", message, "--", ...pathspecs]);
     if (commit.status !== 0) {
       const output = [commit.stdout, commit.stderr]
         .filter((value): value is string => typeof value === "string" && value.trim() !== "")
@@ -277,7 +279,7 @@ function applyAndCommit(repo: RepoPatch, message: string): string {
         "--staged",
         "--worktree",
         "--",
-        ...tracked,
+        ...literalPathspecs(tracked),
       ]);
     }
     throw error;

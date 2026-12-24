@@ -1,12 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
-import {
-  appendFileSync,
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readdirSync,
-  readFileSync,
-} from "node:fs";
+import { appendFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { gitEnvironment } from "./git-environment.js";
 import { stripTerminalControlSequences } from "./text.js";
@@ -199,9 +192,18 @@ export function hasRunningGitProcess(procRoot = "/proc"): boolean | undefined {
   return false;
 }
 
+// git のプロセスを調べられない環境（macOS・Windows）で、ロックを古いとみなすまでの時間。
+// 手の commit の hook は十数分ロックを握ることがあるため、それより十分に長くする。
+const UNVERIFIED_INDEX_LOCK_STALE_MS = 60 * 60 * 1000;
+
 // ロックのファイルが残っていて、git のプロセスが 1 つも動いていなければ古いロックとみなす。
+// プロセスを調べられないときは、ファイルの更新時刻で判断する。
 export function isIndexLockOrphaned(lockPath: string, procRoot = "/proc"): boolean {
-  return existsSync(lockPath) && hasRunningGitProcess(procRoot) === false;
+  const lock = statSync(lockPath, { throwIfNoEntry: false });
+  if (!lock) return false;
+  const running = hasRunningGitProcess(procRoot);
+  if (running !== undefined) return !running;
+  return Date.now() - lock.mtimeMs > UNVERIFIED_INDEX_LOCK_STALE_MS;
 }
 
 export type TransientGitRecovery = (reason: TransientGitRetryReason) => boolean;
@@ -283,7 +285,7 @@ function gitTransientRetryPolicy<T extends RetryableGitResult>(
         kind: "done",
         result: appendStderr(
           result,
-          `error: index.lock looks stale: no running git process holds ${lockPath}` +
+          `error: index.lock looks stale: no git process is known to hold ${lockPath}` +
             ` after ${formatWaitDuration(elapsedMilliseconds)};` +
             " remove it after confirming no git uses the repository",
         ),
@@ -769,10 +771,19 @@ export function worktreeStatusPaths(repoRoot: string, pathspecs?: readonly strin
   return paths;
 }
 
+/**
+ * Pathspecs that match exactly these paths, so that `*`, `[` or a leading `:` in a file name does
+ * not select other files. `git --literal-pathspecs` is not used for commands that run hooks: it
+ * reaches the hooks through the environment and disables the globs they use themselves.
+ */
+export function literalPathspecs(paths: readonly string[]): string[] {
+  return paths.map((path) => `:(literal)${path}`);
+}
+
 export function selectStageablePaths(repoRoot: string, paths: readonly string[]): string[] {
   if (paths.length === 0) return [];
   const indexed = new Set(
-    gitOutput(repoRoot, ["ls-files", "--full-name", "-z", "--", ...paths])
+    gitOutput(repoRoot, ["ls-files", "--full-name", "-z", "--", ...literalPathspecs(paths)])
       .split("\0")
       .filter(Boolean),
   );
@@ -784,14 +795,14 @@ export function selectStageablePaths(repoRoot: string, paths: readonly string[])
 export function stageCommitTargets(repoRoot: string, paths: readonly string[]): void {
   const stageable = selectStageablePaths(repoRoot, paths);
   if (stageable.length === 0) return;
-  gitOutput(repoRoot, ["add", "-A", "--", ...stageable]);
+  gitOutput(repoRoot, ["add", "-A", "--", ...literalPathspecs(stageable)]);
 }
 
 // 呼び出し元が stage した対象だけを戻し、作業ツリーと無関係な staged 変更は保持する。
 export function unstageCommitTargets(repoRoot: string, paths: readonly string[]): void {
   const unique = [...new Set(paths)];
   if (unique.length === 0) return;
-  gitOutput(repoRoot, ["reset", "--quiet", "--", ...unique]);
+  gitOutput(repoRoot, ["reset", "--quiet", "--", ...literalPathspecs(unique)]);
 }
 
 // `git commit -- <pathspec>`（--only）は一時 index で commit する。pre-commit hook の整形と

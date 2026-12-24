@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 8eb4403578ac22868cfe853ed2c9cae92a15feebe41adf21f0881e6bc5f5cf4c
+    source_hash: 81da496d26a7eb07c05cbb4e10a106ae0b18394c2f5aab7be4c0f43d5abbaa73
     date: "2026-12-24"
 ---
 
@@ -111,7 +111,7 @@ The evaluation before the review of schedule starts `grade run` of the same pack
 
 Choose the location of register execution with `run.register_execution` or `--worktree` / `--in-place` of the CLI. The explanation of `run.register_execution` in “Difficulty routing of register” in the [[specdojo:exec-config-guide|exec Configuration Guide]] is the authoritative source for the default of the setting and the order of priority.
 
-Normally, choose worktree, which can isolate the changes at failure and use `--resume` / `--force-restart`. Use `--in-place` only when the time to prepare a worktree is not worthwhile for the work time, the target of the change is small, and the diff left in the working tree at failure can be cleaned up on the spot. In in-place, `--resume` / `--force-restart` / `--join` and `--parallel` cannot be used. `--register-commit` has meaning only in in-place, and worktree always creates a checkpoint and an integration commit.
+Normally, choose worktree, which can isolate the changes at failure and use `--resume` / `--force-restart`. Use `--in-place` only when the time to prepare a worktree is not worthwhile for the work time, the target of the change is small, and the diff left in the working tree at failure can be cleaned up on the spot. In in-place, `--resume` / `--force-restart` / `--join` and `--parallel` cannot be used. `--register-commit` has meaning only in in-place, and worktree always creates a checkpoint and an integration commit. In in-place, `--register-commit` commits every change to files that had no changes before the start, without telling who changed them. Files that already had changes before the start are not committed, including what the agent changed in them. Do not touch files in the same working tree during the execution, and commit your own changes first.
 
 See the [[specdojo:schedule-operation-guide|Schedule Execution Operation Guide]] for the concrete steps of automatic and manual execution of schedule tasks, and the [[specdojo:routine-operation-guide|routine Operation Guide]] for defining and executing routines.
 
