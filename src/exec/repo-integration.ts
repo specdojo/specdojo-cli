@@ -3,7 +3,12 @@ import { timeWorktreeOperation } from "./worktree-process.js";
 import { productBranchRecords } from "./product-branch-records.js";
 import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { acquireSchedulerLockAsync, releaseSchedulerLock } from "./events.js";
+import {
+  acquireSchedulerLockAsync,
+  integrationLockTiming,
+  releaseSchedulerLock,
+  type SchedulerLock,
+} from "./events.js";
 import { execOutputLocale, execTranslator } from "./messages/index.js";
 import type { PipelineRepoIntegrationState } from "./pipeline-state.js";
 import { productIntegrationTarget } from "./task-repos.js";
@@ -55,9 +60,6 @@ export { PROJECT_REPO_NAME } from "./repo-integration-git.js";
 // 状態を pipeline state（`stages.integrate.repos`）へ記録する。再開では統合済みのリポジトリを
 // Git の状態から判定して飛ばし、失敗した位置から続ける。`repos` を持たない project では、
 // プロジェクト側の手順だけを従来どおりの順で実行する。
-
-const DEFAULT_LOCK_TIMEOUT_MS = 10_000;
-const DEFAULT_LOCK_STALE_MS = 300_000;
 
 // ── commit 対象の算出と commit ─────────────────────────────────────────────
 
@@ -825,14 +827,13 @@ export async function integrateTaskRepositories(params: {
       );
       continue;
     }
-    let lockDir = "";
+    let lock: SchedulerLock | undefined;
     let commit: string;
     try {
       if (params.lockPath) {
-        lockDir = await acquireSchedulerLockAsync(params.lockPath, {
+        lock = await acquireSchedulerLockAsync(params.lockPath, {
           actor: `worktree-merge:${product.name}`,
-          lockTimeoutMs: DEFAULT_LOCK_TIMEOUT_MS,
-          lockStaleMs: DEFAULT_LOCK_STALE_MS,
+          ...integrationLockTiming(),
         });
       }
       commit = await mergeProductIntoTarget({
@@ -846,7 +847,7 @@ export async function integrateTaskRepositories(params: {
     } catch (error) {
       throw fail(product.name, errorMessage(error));
     } finally {
-      if (lockDir) releaseSchedulerLock(lockDir);
+      if (lock) releaseSchedulerLock(lock);
     }
     done.add(product.name);
     record(product.name, { status: "merged", commit, merged_at: new Date().toISOString() });

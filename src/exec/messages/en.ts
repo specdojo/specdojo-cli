@@ -402,6 +402,12 @@ export const en = {
     "The work that an earlier run left on {branch} was saved to {backup} before it is discarded ({repo}). Read it with `git -C {repo} diff {target}...{backup}`, and delete it with `git -C {repo} branch -D {backup}` when you do not need it.",
   "worktree.humanLeftovers":
     "The worktree still has uncommitted changes outside the targets. It was kept: {path}\n{files}\nMove or commit what you need, revert the rest, then run the command again. Add `--force` only when all of them can be discarded.",
+  "schedulerLock.waiting":
+    "Waiting for another integration or record commit to finish (elapsed {elapsed} / limit {limit}, owner: {owner}, lock: {lock})",
+  "sync.stashNotCreated":
+    "{repo}: Could not save the uncommitted changes to a stash before the sync with the integration target. The working tree and the other stashes were not touched. Changes: {files}. Commit or revert them (changes inside a submodule, in that submodule), then resume.",
+  "sync.stashNotDropped":
+    "Could not delete stash {stash} used for the sync. Its changes are back in the working tree. Find its number with `git stash list --format='%gd %H'`, then delete it with `git stash drop`.",
   "trial.mergeInProgress":
     "A merge is in progress in {repo}, so the trial was not adopted. Commit or abort that merge, then run the command again.",
 } as const satisfies TranslatedMessages<typeof ja>;

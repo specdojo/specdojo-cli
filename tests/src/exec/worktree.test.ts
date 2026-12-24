@@ -268,7 +268,7 @@ describe("transient git failure retry", () => {
   });
 
   it("keeps the existing index-lock classification separate", () => {
-    expect(isGitIndexLockContention("Unable to create '/repo/.git/index.lock'")).toBe(true);
+    expect(isGitIndexLockContention("fatal: Unable to create '/repo/.git/index.lock'")).toBe(true);
     expect(isGitDubiousOwnership(dubiousOwnership)).toBe(true);
     expect(isGitDubiousOwnership("warning: Not a git repository")).toBe(false);
   });

@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: bd6b768cd8c0f3433c5bedd2bde7d3a55a0dbb482af19e1fffb61dfd9f338732
+    source_hash: 7eedec3c7767fa8925eedb6e04fe158e81c58b15d87509f6876241441d4b74c9
     date: "2026-12-24"
 ---
 
@@ -274,6 +274,8 @@ The copies that `prepare` left in the working tree of the integration destinatio
 For staged changes that do not overlap the merge targets, the diff of the index is saved temporarily and restored after the merge. Partial staging and binaries are also kept, and files being worked on are not rewritten. Only the changes of the exec branch and the records of the runner go into the integration commit, and uncommitted results and criteria written by a separate grade remain in the working tree. The same rule applies to the integration destinations of multiple repositories. The staging is also restored when the merge fails. If it cannot be restored because of a conflict with an external Git operation, it shows the location of the diff file for recovery and stops.
 
 The runner also waits asynchronously for the merge and the subsequent dist update, holding the scheduler lock and maintaining exclusive access for task integration until both operations finish. Waiting to obtain a lock does not stop the event loop either. The time taken by each process is recorded in the standard error of the runner as the JSON `worktree-operation-timing`. `operation` is `npm-ci`, `specdojo-build`, `yaml-pages-build`, `root-merge`, `product-merge`, or `build-if-stale`; `at` is the start time, `duration_ms` is the time taken, and `event_loop_delay_max_ms` is the longest stop during the wait.
+
+While the process of its owner is running, the scheduler lock is refreshed by a heartbeat, and it is not taken over even when a hook or the dist update takes long. When the owner ends abnormally, the next process takes the lock over after about 30 seconds (after 5 minutes for a lock left by an old version without a heartbeat). Integrations and recordings of the runner wait up to 40 minutes by default, and output the elapsed time and the owner to the standard error every 30 seconds. State transitions such as `exec claim` stop waiting at `--lock-timeout-ms` (10 seconds by default). Extend this value when you run them by hand during an integration.
 
 #### 2.5.1. Manual merge
 

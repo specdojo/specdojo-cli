@@ -108,10 +108,11 @@ describe("isGitIndexLockContention", () => {
     expect(isGitIndexLockContention(stderr)).toBe(true);
   });
 
-  it("detects the secondary 'Another git process seems to be running' notice", () => {
+  // git は必ず `fatal: Unable to create ...` の行に続けてこの案内を出す。案内だけなら hook の出力である。
+  it("does not take the notice alone for the failure of git itself", () => {
     expect(
       isGitIndexLockContention("Another git process seems to be running in this repository"),
-    ).toBe(true);
+    ).toBe(false);
   });
 
   it("does not treat ordinary git failures as lock contention", () => {

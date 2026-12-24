@@ -9,7 +9,13 @@ import {
   unstageCommitTargets,
   worktreeStatusPaths,
 } from "../shared/git.js";
-import { acquireSchedulerLock, isExecEventV1, releaseSchedulerLock } from "./events.js";
+import {
+  acquireSchedulerLock,
+  integrationLockTiming,
+  isExecEventV1,
+  releaseSchedulerLock,
+  type SchedulerLock,
+} from "./events.js";
 import { eventsDirForProject } from "./project.js";
 import {
   planConventionsDirectory,
@@ -28,9 +34,6 @@ import { normalizeResultWhitespace, stabilizeCommitTargets } from "./worktree-op
 // 書いた人が commit するため対象にしない。
 
 export const TRAILING_RECORDS_COMMIT_SUBJECT = "exec(run): record execution events and run records";
-
-const SCHEDULER_LOCK_TIMEOUT_MS = 10_000;
-const SCHEDULER_LOCK_STALE_MS = 300_000;
 
 export type TrailingRecordsContext = {
   repoRoot: string;
@@ -212,14 +215,13 @@ export function commitTrailingRunRecords(
 ): TrailingRecordsReport {
   const { repoRoot } = context;
   const message = context.message ?? TRAILING_RECORDS_COMMIT_SUBJECT;
-  let lockDir = "";
+  let lock: SchedulerLock | undefined;
   let selected: string[] = [];
   let incompleteRuns: string[] = [];
   try {
-    lockDir = acquireSchedulerLock(context.schedulePath, {
+    lock = acquireSchedulerLock(context.schedulePath, {
       actor: "exec-trailing-records",
-      lockTimeoutMs: SCHEDULER_LOCK_TIMEOUT_MS,
-      lockStaleMs: SCHEDULER_LOCK_STALE_MS,
+      ...integrationLockTiming(),
     });
     const selection = selectTrailingRunRecords(context);
     selected = selection.paths;
@@ -269,7 +271,7 @@ export function commitTrailingRunRecords(
       ...(incompleteRuns.length > 0 ? { incompleteRuns } : {}),
     };
   } finally {
-    if (lockDir) releaseSchedulerLock(lockDir);
+    if (lock) releaseSchedulerLock(lock);
   }
 }
 

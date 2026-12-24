@@ -118,8 +118,9 @@ exit_codes:
     retryable: false
   - code: 1
     meaning: >-
-      共通の起動で、stderr が index.lock の取り合い（Unable to create '.../index.lock'・Another git process など）に一致した。
-      git が何も変更する前に失敗するため、同じコマンドを再実行しても安全
+      共通の起動で、stderr の行頭の fatal・error の行が index.lock の取り合い（Unable to create '.../index.lock'）に一致した。
+      git が何も変更する前に失敗するため、同じコマンドを再実行しても安全。
+      hook の失敗は、出力に同じ文があっても終了コードと git の締めの行で見分け、ここに含めない
     category: transient_failure
     retryable: true
   - code: 1

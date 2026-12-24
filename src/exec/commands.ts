@@ -56,6 +56,7 @@ import {
   computeReadyIds,
   readAllEventFiles,
   releaseSchedulerLock,
+  type SchedulerLock,
   schedulerLockPath,
   writeEventFile,
 } from "./events.js";
@@ -572,7 +573,7 @@ export function registerExecCommands(program: Command): void {
   addLockOptions(scmd);
 
   scmd.action(async (opts) => {
-    let lockDir = "";
+    let lock: SchedulerLock | undefined;
 
     try {
       const { schedulePath, executionPath, catalogPath } = resolveProjectContext(opts);
@@ -588,7 +589,7 @@ export function registerExecCommands(program: Command): void {
       const lockTimeoutMs = Number(opts.lockTimeoutMs);
       const lockStaleMs = Number(opts.lockStaleMs);
 
-      lockDir = await acquireSchedulerLockAsync(schedulePath, {
+      lock = await acquireSchedulerLockAsync(schedulePath, {
         actor,
         lockTimeoutMs,
         lockStaleMs,
@@ -736,9 +737,9 @@ export function registerExecCommands(program: Command): void {
     } catch (error) {
       printCommandError(error);
     } finally {
-      if (lockDir) {
+      if (lock) {
         try {
-          releaseSchedulerLock(lockDir);
+          releaseSchedulerLock(lock);
         } catch {
           // ignore
         }

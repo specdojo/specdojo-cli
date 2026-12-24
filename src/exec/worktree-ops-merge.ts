@@ -2,7 +2,12 @@ import { runWorktreeProcess, timeWorktreeOperation } from "./worktree-process.js
 import { gitResultAsync } from "../shared/git.js";
 import { existsSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, resolve } from "node:path";
-import { acquireSchedulerLockAsync, releaseSchedulerLock } from "./events.js";
+import {
+  acquireSchedulerLockAsync,
+  integrationLockTiming,
+  releaseSchedulerLock,
+  type SchedulerLock,
+} from "./events.js";
 import {
   rebuildRegisterTicketFromEvents,
   unionRegisterEventLogs,
@@ -27,9 +32,6 @@ import {
   zeroSeparatedPaths,
   type WorktreeOpsContext,
 } from "./worktree-ops-commit.js";
-
-const DEFAULT_LOCK_TIMEOUT_MS = 10_000;
-const DEFAULT_LOCK_STALE_MS = 300_000;
 
 // A successful `git merge` runs post-merge, but a merge completed by the bookkeeping-conflict
 // resolver below uses `git commit --no-verify` and therefore skips that hook. Invoke the same
@@ -349,7 +351,7 @@ export async function mergeWorktreeIntoCurrent(params: {
   if (targetBranch === worktree.branch) {
     throw new Error(`Merge must run from a branch other than ${worktree.branch}.`);
   }
-  let lockDir = "";
+  let lock: SchedulerLock | undefined;
   let released: RootWorkingCopy[] = [];
   let merged = false;
   let restoreStaged: (() => void) | undefined;
@@ -360,10 +362,9 @@ export async function mergeWorktreeIntoCurrent(params: {
   const releasePathSet = new Set(releasePaths);
   try {
     if (!params.dryRun) {
-      lockDir = await acquireSchedulerLockAsync(context.schedulePath, {
+      lock = await acquireSchedulerLockAsync(context.schedulePath, {
         actor: `worktree-merge:${targetBranch}`,
-        lockTimeoutMs: DEFAULT_LOCK_TIMEOUT_MS,
-        lockStaleMs: DEFAULT_LOCK_STALE_MS,
+        ...integrationLockTiming(),
       });
     }
     if (!params.dryRun) {
@@ -539,7 +540,7 @@ export async function mergeWorktreeIntoCurrent(params: {
       if (merged) await runBuildIfStaleAfterMerge(context.repoRoot);
       if (!merged && fold) restoreFoldedExecBranch(context.repoRoot, worktree.branch, fold);
       if (!merged && released.length > 0) restoreRootWorkingCopies(context.repoRoot, released);
-      if (lockDir) releaseSchedulerLock(lockDir);
+      if (lock) releaseSchedulerLock(lock);
     }
   }
 }

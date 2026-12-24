@@ -1,10 +1,11 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   acquireSchedulerLock,
   acquireSchedulerLockAsync,
+  integrationLockTiming,
   releaseSchedulerLock,
 } from "../../../src/exec/events.js";
 
@@ -31,12 +32,13 @@ describe("asynchronous scheduler lock", () => {
     });
     await vi.advanceTimersByTimeAsync(100);
     expect(acquired).toBe(false);
-    expect(existsSync(first)).toBe(true);
+    expect(existsSync(first.lockDir)).toBe(true);
     releaseSchedulerLock(first);
     await vi.advanceTimersByTimeAsync(100);
-    expect(await second).toBe(first);
-    releaseSchedulerLock(first);
-    expect(existsSync(first)).toBe(false);
+    const next = await second;
+    expect(next.lockDir).toBe(first.lockDir);
+    releaseSchedulerLock(next);
+    expect(existsSync(first.lockDir)).toBe(false);
   });
 
   it("preserves the holder and timeout error when the lock stays occupied", async () => {
@@ -58,7 +60,35 @@ describe("asynchronous scheduler lock", () => {
     );
     await vi.advanceTimersByTimeAsync(200);
     await rejected;
-    expect(existsSync(first)).toBe(true);
+    expect(existsSync(first.lockDir)).toBe(true);
     releaseSchedulerLock(first);
+  });
+
+  it("reports the owner periodically while it waits for a long integration", async () => {
+    vi.useFakeTimers();
+    const root = mkdtempSync(join(tmpdir(), "scheduler-async-"));
+    roots.push(root);
+    const written: string[] = [];
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+      written.push(String(chunk));
+      return true;
+    });
+    const first = acquireSchedulerLock(root, { actor: "merge", ...integrationLockTiming() });
+    const second = acquireSchedulerLockAsync(root, { actor: "next", ...integrationLockTiming() });
+    // 待つ側の時計だけを進める。持ち主の heartbeat は実時間で動くため、時刻を合わせておく。
+    for (let elapsed = 0; elapsed < 70_000; elapsed += 10_000) {
+      const now = new Date();
+      utimesSync(first.lockDir, now, now);
+      await vi.advanceTimersByTimeAsync(10_000);
+    }
+    releaseSchedulerLock(first);
+    await vi.advanceTimersByTimeAsync(200);
+    releaseSchedulerLock(await second);
+    stderr.mockRestore();
+
+    expect(written).toHaveLength(2);
+    expect(written[0]).toContain("30s");
+    expect(written[0]).toContain("40m");
+    expect(written[0]).toContain("merge");
   });
 });
