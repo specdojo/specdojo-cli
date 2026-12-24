@@ -139,7 +139,7 @@ export type SpecDojoProjectConfig = {
   sync?: {
     enabled?: boolean;
     remote?: string;
-    /** Limit of one Git command that reads the remote during the intake (PJR-APTB). */
+    /** Limit of one Git command that communicates with the remote (PJR-APTB, PJR-9S0T). */
     fetch_timeout_seconds?: number;
     branches?: Partial<Record<SyncBranchKind, { branch?: string }>>;
   };

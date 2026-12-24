@@ -1,7 +1,9 @@
 import { gitOutput, gitResult } from "../shared/git.js";
+import { syncRemoteGitOutput } from "../shared/git-network.js";
 import {
   branchPushCommand,
   inRegisterBranchLock,
+  pushSyncWorktree,
   registerBranchWorktree,
 } from "../shared/register-branch.js";
 import type { SyncBranchKind } from "../shared/specdojo-config.js";
@@ -65,7 +67,7 @@ function fetchIntegration(state: BranchState): string {
     );
   }
   const trackingRef = `refs/remotes/${target.remote}/${integrationBranch}`;
-  gitOutput(target.repoRoot, [
+  syncRemoteGitOutput(target, [
     "fetch",
     "--",
     target.remote,
@@ -133,19 +135,13 @@ export function refreshBranch(state: BranchState): RegisterBranchPushOutcome {
   if (hasViolations(check)) undoMerge(worktree, before);
   assertCheckPassed(state, check);
   const range = describeRange(state, after, before);
-  const push = gitResult(worktree, [
-    "push",
-    "--porcelain",
-    "--",
-    target.remote,
-    `HEAD:refs/heads/${target.branch}`,
-  ]);
+  const push = pushSyncWorktree(target, worktree);
   if (push.status !== 0) {
     undoMerge(worktree, before);
     throw new Error(
       `Pushing the intake of ${label} to ${target.remote}/${target.branch} failed; the merge was ` +
         `removed locally and the bookkeeping is kept.\n` +
-        `${String(push.stdout ?? "")}${String(push.stderr ?? "")}`.trim() +
+        `${push.stdout}${push.stderr}`.trim() +
         `\nRerun \`specdojo register branch-refresh --project ${target.projectId}` +
         ` --sync ${target.kind}\`.`,
     );

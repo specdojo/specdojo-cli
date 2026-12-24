@@ -93,12 +93,12 @@ side_effects:
   # その相手は sync.remote（既定は origin。名前の付いた remote に限る）で、送り先は専用ブランチだけとする。
   - >-
     登録簿と実行イベントの記帳（register の --commit、exec の状態変更、register branch-push）で、専用ブランチを
-    fetch・pull --rebase してから、force を付けずに push する。専用ブランチが無ければ register branch-push が
+    fetch・rebase してから、force を付けずに push する。専用ブランチが無ければ register branch-push が
     統合ブランチを fetch して作る。register branch-refresh は、リモートの統合ブランチを fetch して専用ブランチへ
     merge し、push する
   - >-
     定期処理の実行（routine run。policy.lease が false の定義は除く）で、実行機会の取得と完了の印を routine の
-    専用ブランチへ fetch・pull --rebase・push する。routine publish は日ごとの報告を報告用の専用ブランチへ push する
+    専用ブランチへ fetch・rebase・push する。routine publish は日ごとの報告を報告用の専用ブランチへ push する
   - >-
     専用ブランチの取り込み（register branch-merge と、exec の run・resume・cycle などの開始時・統合時）で、
     専用ブランチを fetch して今のブランチへ merge する。push はしない
@@ -150,7 +150,7 @@ authentication:
   secret_source: >-
     ローカル操作に認証情報は不要で、SpecDojo は認証値を注入しない。commit の author・committer は
     利用者の Git 設定または実行環境の環境変数に従い、SpecDojo は git の設定を書き換えない。
-    リモート操作の認証も git に任せる。attach の fetch と、端末の無い実行での専用ブランチの取り込みは、
+    リモート操作の認証も git に任せる。attach の fetch と、端末の無い実行での専用ブランチの取り込み・記帳は、
     認証の入力を端末に求めない環境（GIT_TERMINAL_PROMPT=0 など）で起動する。認証方式と権限範囲の標準は _UNDECIDED_ とする。
   log_policy: >-
     失敗ログと失敗理由は保存前に秘匿値を伏せ字化する。対象と保存境界は
@@ -184,7 +184,7 @@ error_handling:
     # index.lock は既定で最大 20 分（exec-defaults の run.git_index_lock_wait_seconds）。
     # 最初の 10 回は 1.5 秒間隔、その後は 5 秒間隔。dubious ownership 等は 2・5・10 秒の 3 回。
     # 上限が 2 種類あり、schema の単一整数では表せないため未決の目印のまま置く。
-    # 専用ブランチの記帳と実行機会の push が先を越されて拒まれたときは、これとは別に pull --rebase して
+    # 専用ブランチの記帳と実行機会の push が先を越されて拒まれたときは、これとは別に fetch・rebase して
     # 最大 3 回まで試す。
     max_attempts: _UNDECIDED_
     backoff: 共通の起動だけ。index.lock は固定間隔（1.5 秒を 10 回、その後 5 秒）、所有権などの一時失敗は 2・5・10 秒の段階
@@ -193,8 +193,9 @@ error_handling:
     子プロセスと index.lock をどう扱うかは未決定（_UNDECIDED_）。共通の起動の index.lock の待機だけは上限があり、
     超過すると待機を止めて失敗を返す。残ったロックのファイルは削除せず、古いロックと判断した場合も
     人が git の不在を確認してから削除する。リモート操作も上限を持たない。例外は 2 つある。
-    attach の fetch は、60 秒で打ち切って次の回に任せる。専用ブランチの取り込みの ls-remote・fetch は、
-    sync.fetch_timeout_seconds（既定 600 秒）で子孫のプロセスごと止め、取り込みを失敗にする。
+    attach の fetch は、60 秒で打ち切って次の回に任せる。専用ブランチの取り込みと記帳の ls-remote・fetch・push は、
+    sync.fetch_timeout_seconds（既定 600 秒）で子孫のプロセスごと止め、失敗にする。rebase は通信と分けて動かし、
+    この上限では止めない。止めた push はリモートに届いていることがあり、次の同期がリモートの先端と照合する。
   malformed_output_action: >-
     stdout の解析失敗は呼び出し側のサブコマンドごとの扱いに従い、本契約では共通の処置を定めない
     （_UNDECIDED_）。上限のある経路（共通の起動・guarded-push の照合）で出力が上限を超えた場合（ENOBUFS）は、
@@ -202,7 +203,7 @@ error_handling:
     ないときも push せずに失敗する。出力を受け取らない経路（guarded-push の push・specdojo git）は対象外とする。
   authentication_failure_action: >-
     ローカル操作では認証失敗は起きない。リモート操作の認証失敗・接続失敗は自動で再試行せず、失敗を返す。
-    専用ブランチの取り込みは、端末の無い実行で認証が要るとき、その旨を失敗理由に示す。
+    専用ブランチの取り込みと記帳は、端末の無い実行で認証が要るとき、その旨を失敗理由に示す。
     専用ブランチの記帳は、手元の commit を専用の worktree とブランチに残し、認証・接続を直した後に
     specdojo register branch-push で送る（同じ起票をやり直さない）。routine の実行機会を取れないときは、
     印の commit を手元から外し、その回を流さない。guarded-push の失敗は手元のブランチと作業ツリーを変えない。

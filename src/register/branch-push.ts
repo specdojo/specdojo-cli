@@ -1,14 +1,20 @@
 import { existsSync, realpathSync } from "node:fs";
 import { gitOutput, gitResult, worktreeStatusPaths } from "../shared/git.js";
+import { syncRemoteGitOutput } from "../shared/git-network.js";
 import {
   branchPushCommand,
   clearRegisterRecovery,
+  fetchRemoteBranch,
+  fetchSyncWorktree,
   inRegisterBranchLock,
   isRegisterRebaseInProgress,
   pushRegisterBranch,
+  pushSyncWorktree,
+  rebaseOntoRemoteHead,
   registerBranchWorktree,
   resolveSyncBranchTarget,
   resolveSyncBranchTargets,
+  SYNC_REMOTE_HEAD_REF,
   type RegisterBranchTarget,
 } from "../shared/register-branch.js";
 import type { OutputLocale } from "../shared/output-locale.js";
@@ -63,7 +69,7 @@ export function remoteBranchTip(
   branch: string = target.branch,
 ): string | undefined {
   const ref = `refs/heads/${branch}`;
-  const output = gitOutput(target.repoRoot, ["ls-remote", "--heads", target.remote, ref]);
+  const output = syncRemoteGitOutput(target, ["ls-remote", "--heads", target.remote, ref]);
   const line = output.split(/\r?\n/u).find((entry) => entry.endsWith(`\t${ref}`));
   return line?.split("\t")[0];
 }
@@ -229,14 +235,7 @@ function initialBase(state: BranchState, dryRun: boolean): InitialBase {
     const commit = hasObject(target.repoRoot, remoteTip) ? remoteTip : undefined;
     return { commit, label, remoteTip };
   }
-  // Fetch the exact ref even if a single-branch clone has a narrower fetch refspec.
-  gitOutput(target.repoRoot, [
-    "fetch",
-    "--",
-    target.remote,
-    `refs/heads/${state.integrationBranch}`,
-  ]);
-  const fetched = gitOutput(target.repoRoot, ["rev-parse", "FETCH_HEAD"]).trim();
+  const fetched = fetchRemoteBranch(target, state.integrationBranch);
   return { commit: fetched, label, remoteTip: fetched };
 }
 
@@ -265,17 +264,11 @@ export function ensureWorktree(state: BranchState): string {
 
 /** 初回の push。リモートのブランチがまだ無いので、取り合いで拒否されたら再実行を促す。 */
 function pushNewBranch(state: BranchState, worktree: string): void {
-  const { remote, branch } = state.target;
-  const result = gitResult(worktree, [
-    "push",
-    "--porcelain",
-    "--",
-    remote,
-    `HEAD:refs/heads/${branch}`,
-  ]);
+  const { branch } = state.target;
+  const result = pushSyncWorktree(state.target, worktree);
   if (result.status === 0) return;
   throw new Error(
-    `Register push failed: ${`${String(result.stdout ?? "")}\n${String(result.stderr ?? "")}`.trim()}\n` +
+    `Register push failed: ${`${result.stdout}\n${result.stderr}`.trim()}\n` +
       `The local branch ${branch} and worktree ${worktree} are kept. If the remote branch was ` +
       `created meanwhile, rerun \`${branchPushCommand(state.target)}\`.`,
   );
@@ -392,8 +385,7 @@ function createBranch(state: BranchState): RegisterBranchPushOutcome {
 
 export function trackRemoteBranch(state: BranchState): RegisterBranchPushOutcome {
   const { target } = state;
-  gitOutput(target.repoRoot, ["fetch", "--", target.remote, `refs/heads/${target.branch}`]);
-  const fetched = gitOutput(target.repoRoot, ["rev-parse", "FETCH_HEAD"]).trim();
+  const fetched = fetchRemoteBranch(target, target.branch);
   gitOutput(target.repoRoot, ["branch", "--no-track", "--", target.branch, fetched]);
   const lines = [
     `Created local branch ${target.branch} from ${target.remote}/${target.branch} ` +
@@ -440,26 +432,17 @@ export function syncBranch(state: BranchState): RegisterBranchPushOutcome {
     return { action: "publish", lines, wouldStop: false };
   }
 
-  // Fetch the exact ref even if a single-branch clone has a narrower fetch refspec.
-  gitOutput(worktree, ["fetch", "--", target.remote, `refs/heads/${target.branch}`]);
-  const remoteHead = gitOutput(worktree, ["rev-parse", "FETCH_HEAD"]).trim();
+  const remoteHead = fetchSyncWorktree(target, worktree);
   // Never rebase unrelated, locally accumulated product commits onto the register branch.
   const before = runCheck(state, head(), remoteHead);
   assertCheckPassed(state, { scopeViolations: before.scopeViolations, shapeViolations: [] });
-  const pull = gitResult(worktree, [
-    "pull",
-    "--rebase",
-    "--no-autostash",
-    "--",
-    target.remote,
-    target.branch,
-  ]);
-  if (pull.status !== 0) {
+  const rebase = rebaseOntoRemoteHead(target, worktree, remoteHead);
+  if (rebase.status !== 0) {
     const conflicts = conflictPaths(worktree);
     if (conflicts.length) throw conflictError(state, worktree, conflicts);
     throw new Error(
-      `git pull --rebase ${target.remote} ${target.branch} failed in ${worktree}: ` +
-        `${String(pull.stdout ?? "")}${String(pull.stderr ?? "")}`.trim(),
+      `Rebasing onto ${target.remote}/${target.branch} failed in ${worktree}: ` +
+        `${String(rebase.stdout ?? "")}${String(rebase.stderr ?? "")}`.trim(),
     );
   }
   if (isAncestor(worktree, head(), remoteHead)) {
@@ -470,7 +453,7 @@ export function syncBranch(state: BranchState): RegisterBranchPushOutcome {
   assertCheckPassed(state, runCheck(state, head(), remoteHead));
   const range = describeRange(state, head(), remoteHead);
   pushRegisterBranch(target, worktree, () => {
-    const latest = gitOutput(worktree, ["rev-parse", "FETCH_HEAD"]).trim();
+    const latest = gitOutput(worktree, ["rev-parse", SYNC_REMOTE_HEAD_REF]).trim();
     assertCheckPassed(state, runCheck(state, head(), latest));
   });
   clearRegisterRecovery(worktree);

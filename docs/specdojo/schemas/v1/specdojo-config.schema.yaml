@@ -116,9 +116,10 @@ $defs:
             default: origin
           fetch_timeout_seconds:
             description: >-
-              Limit in seconds of one Git command that reads the remote when the dedicated branches
-              are taken in to the current branch. At the limit, the command and its child processes
-              are stopped and the intake fails.
+              Limit in seconds of one Git command (ls-remote, fetch or push) that communicates with
+              the remote of the dedicated branches, both when they are taken in to the current
+              branch and when they are written. At the limit, the command and its child processes
+              are stopped and the operation fails.
             type: integer
             minimum: 1
             maximum: 86400
