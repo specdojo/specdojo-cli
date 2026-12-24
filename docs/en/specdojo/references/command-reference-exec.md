@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 6e2e9eb0eeba13de1664f5fbdb088d3cb7eac772067f57e9aaf929b1c923d3cd
+    source_hash: a7a7270b4068a89e3afba671a6e4e448434397f1d05943e83285f7cfca49a560
     date: "2026-12-25"
 ---
 
@@ -86,6 +86,24 @@ Generates a plan for a Schedule task, a deliverable in the catalog, or a registe
 
 `Usage: specdojo exec plan [options]`
 
+```bash
+npx specdojo exec plan --project prj-0001 --register PJR-0012
+npx specdojo exec plan --project prj-0001 --deliverable prj-overview --mode review
+```
+
+Specify exactly one of `--task`, `--deliverable`, and `--register` as the target.
+
+| Option                    | Use                                                                                                |
+| ------------------------- | -------------------------------------------------------------------------------------------------- |
+| `--project <projectId>`   | Specifies the target project                                                                       |
+| `--task <taskId>`         | Targets a Schedule task                                                                            |
+| `--deliverable <localId>` | Targets a deliverable in the catalog by its `local_id`                                             |
+| `--register <pjrId>`      | Targets a register item. Unlike `exec run`, only one ID can be given                               |
+| `--mode <mode>`           | Selects `edit` (default) or `review`. For `--deliverable`                                          |
+| `--approach <approach>`   | Selects the approach template. For `--deliverable`                                                 |
+| `--track <track>`         | Decides the owner role from `owner_rules` in the `sch-strategy` of this track. For `--deliverable` |
+| `--out <path>`            | Changes where the plan is written                                                                  |
+
 #### 1.1.3. Detailed behavior
 
 For a plan that targets a deliverable in the catalog (`exec plan --task`, and schedule tasks of `exec run`), when the `local_id` is not found in the catalog, the command stops with exit code 1 without writing the plan. For a deliverable in a repository declared in `repos` (whose catalog path is `<repo>:<path>`), `targets` in the plan and result is set to `<repo>:<path>`, and the evidence and commits are also handled in the same repository (see `repos` in the [[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]).
@@ -121,7 +139,7 @@ Main options:
 | `--all-blocked`                         | Returns all `blocked` tasks of the project to `todo` (`--task` is ignored)                                                                                                       | `release`                                                                                                   |
 | `--take-over`                           | Becomes the holder of the claim at the same time as unblocking (human actors only)                                                                                               | `unblock`                                                                                                   |
 | `--archive-on-success`                  | Deprecated and has no effect. Execution records remain in the normal run directory even without it                                                                               | `run`                                                                                                       |
-| `--register <PJR-ID>`                   | Executes register items (multiple IDs can be given, separated by spaces or commas; the default location is `run.register_execution`)                                             | `run` / `plan`                                                                                              |
+| `--register <PJR-ID>`                   | Specifies register items (`run` accepts multiple IDs separated by spaces or commas, `plan` accepts only one; the default location is `run.register_execution`)                   | `run` / `plan`                                                                                              |
 | `--register-filter`                     | Selects register items deterministically by the conditions of type / priority / status / limit                                                                                   | `run`                                                                                                       |
 | `--register-commit`                     | For each successful ID, combines the changes made by that execution into one commit (ignored in worktree mode, which always commits)                                             | `run --register`                                                                                            |
 | `--post-review`                         | Performs a completion review after the worktree integration, and sets a todo / issue to close or waiting according to the verdict                                                | `run --register --worktree`                                                                                 |
