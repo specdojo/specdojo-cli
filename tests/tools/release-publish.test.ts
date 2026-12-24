@@ -3,10 +3,12 @@ import { describe, expect, it, vi } from "vitest";
 import {
   classifyWorktreeChanges,
   checksFromStatusRollup,
+  checksFromWorkflowRuns,
   chunkTags,
   defaultRunInteractive,
   evaluatePrChecks,
   extractStageId,
+  formatUsage,
   groupByApprovalOrder,
   isAutomatedReviewPending,
   isNonBlockingCheck,
@@ -20,6 +22,7 @@ import {
   type ExecCommandOptions,
   type ExecCommandResult,
   type PublishDeps,
+  type ReleasePhase,
 } from "../../tools/release/publish.mjs";
 
 /** makeReadFile の設定にある project `one` の統合ブランチ。 */
@@ -44,6 +47,27 @@ function rollupOf(checks: { name: string; workflow?: string; bucket: string; lin
               : "",
     detailsUrl: check.link ?? "",
   }));
+}
+
+/** main の検査（ci の job 1 件が成功）を返す。ほかの照会なら null。 */
+function passedMainChecks(args: string[], mergeCommit: string): ExecCommandResult | null {
+  if (args[0] === "run" && args[1] === "list" && args.includes("--commit")) {
+    const run = {
+      databaseId: 900,
+      workflowName: "ci",
+      status: "completed",
+      conclusion: "success",
+      headBranch: "main",
+      headSha: mergeCommit,
+      url: "https://example/runs/900",
+    };
+    return { status: 0, stdout: JSON.stringify([run]), stderr: "" };
+  }
+  if (args.join(" ") === "run view 900 --json jobs") {
+    const job = { name: "test", status: "completed", conclusion: "success", url: "" };
+    return { status: 0, stdout: JSON.stringify({ jobs: [job] }), stderr: "" };
+  }
+  return null;
 }
 
 function makeReadFile(versions: {
@@ -111,6 +135,7 @@ describe("tools/release/publish.mjs pure helpers", () => {
   it("parses CLI arguments and normalizes optional leading v", () => {
     expect(parseArgs(["--version", "0.14.0", "--body", "pr.md", "--yes", "--dry-run"])).toEqual({
       version: "0.14.0",
+      phase: null,
       body: "pr.md",
       developBranch: null,
       yes: true,
@@ -120,6 +145,7 @@ describe("tools/release/publish.mjs pure helpers", () => {
 
     expect(parseArgs(["--version=v0.14.0-rc.1", "--body=tmp/pr.md"])).toEqual({
       version: "0.14.0-rc.1",
+      phase: null,
       body: "tmp/pr.md",
       developBranch: null,
       yes: false,
@@ -129,6 +155,7 @@ describe("tools/release/publish.mjs pure helpers", () => {
 
     expect(parseArgs(["--help"])).toEqual({
       version: null,
+      phase: null,
       body: null,
       developBranch: null,
       yes: false,
@@ -139,6 +166,24 @@ describe("tools/release/publish.mjs pure helpers", () => {
     expect(() => parseArgs([])).toThrow(/--version/);
     expect(() => parseArgs(["--version", "not-a-semver"])).toThrow(/不正/);
     expect(() => parseArgs(["--version", "0.14.0", "--unknown"])).toThrow(/不明な引数/);
+  });
+
+  it("parses --phase and rejects unknown values with the accepted ones", () => {
+    expect(parseArgs(["--version", "0.15.0", "--phase", "merge"]).phase).toBe("merge");
+    expect(parseArgs(["--version", "0.15.0", "--phase=publish"]).phase).toBe("publish");
+    for (const args of [["--phase", "tag"], ["--phase=tag"], ["--phase"], ["--phase="]]) {
+      expect(() => parseArgs(["--version", "0.15.0", ...args])).toThrow(
+        /--phase の値が不正です.*使える値: merge、publish/,
+      );
+    }
+  });
+
+  it("shows only the steps of the selected phase in the usage", () => {
+    const stepsOf = (phase?: ReleasePhase) =>
+      [...formatUsage(phase).matchAll(/^ {2}(\d)\. /gm)].map((match) => Number(match[1]));
+    expect(stepsOf()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(stepsOf("merge")).toEqual([1, 2, 3, 4, 5]);
+    expect(stepsOf("publish")).toEqual([1, 5, 6, 7, 8, 9]);
   });
 
   it("parses --develop-branch in both separated and joined forms", () => {
@@ -393,7 +438,7 @@ describe("tools/release/publish.mjs pure helpers", () => {
 });
 
 describe("tools/release/publish.mjs orchestration", () => {
-  it("runs all 8 steps end-to-end with mocked external commands", async () => {
+  it("runs all 9 steps end-to-end with mocked external commands", async () => {
     const calls: string[] = [];
     let npmSpecdojoPoll = 0;
     let npmDocsLintPoll = 0;
@@ -510,6 +555,8 @@ describe("tools/release/publish.mjs orchestration", () => {
         npmDocsLintPoll += 1;
         return { status: 0, stdout: npmDocsLintPoll >= 3 ? "0.7.0\n" : "0.6.0\n", stderr: "" };
       }
+      const mainChecks = command === "gh" ? passedMainChecks(args, "9999999") : null;
+      if (mainChecks) return mainChecks;
       if (command === "gh" && args[0] === "run" && args[1] === "list") {
         const wf = args[args.indexOf("--workflow") + 1];
         if (wf === "publish-specdojo.yml") {
@@ -673,7 +720,7 @@ describe("tools/release/publish.mjs orchestration", () => {
     expect(logs.some((l) => l.includes("[dry-run] git push origin v0.14.0"))).toBe(true);
   });
 
-  it("resumes from step 8 when PR is merged, tags are pushed, and npm latest is already updated", async () => {
+  it("resumes from step 9 when PR is merged, tags are pushed, and npm latest is already updated", async () => {
     const calls: string[] = [];
 
     const execCommand = (command: string, args: string[]): ExecCommandResult => {
@@ -1048,6 +1095,8 @@ describe("tools/release/publish.mjs npm approval", () => {
         return ok(published.has(name) ? `${PACKAGES[name].version}\n` : "0.0.1\n");
       }
       if (command === "npm") return ok("https://slsa.dev/provenance/v1\n");
+      const mainChecks = command === "gh" ? passedMainChecks(args, MERGE_COMMIT) : null;
+      if (mainChecks) return mainChecks;
       if (key.startsWith("gh run list")) {
         const workflow = args[args.indexOf("--workflow") + 1];
         const index = NAMES.findIndex((name) => PACKAGES[name].workflow === workflow);
@@ -1314,6 +1363,306 @@ describe("tools/release/publish.mjs npm approval", () => {
     expect(scenario.logs.join("\n")).toContain(
       "承認の順番: @specdojo/update@0.2.0 → specdojo@0.20.0, @specdojo/docs-site@0.10.0, @specdojo/docs-lint@0.8.0",
     );
+  });
+});
+
+describe("tools/release/publish.mjs phases and main checks", () => {
+  const MERGE_COMMIT = "7777777";
+  type Item = { name: string; status?: string; conclusion?: string };
+  type Run = Item & { headBranch?: string; headSha?: string; jobs?: Item[] };
+
+  const ciRun = (conclusion = "success"): Run => ({
+    name: "ci",
+    conclusion,
+    jobs: [{ name: "test", conclusion }],
+  });
+  const CI_RUNNING: Run = {
+    name: "ci",
+    status: "in_progress",
+    conclusion: "",
+    jobs: [{ name: "test", status: "in_progress", conclusion: "" }],
+  };
+
+  interface PhaseInit {
+    pr?: "none" | "open" | "merged";
+    /** main の検査を読むたびに返す実行。最後の要素を繰り返す。"error" は読み取りの失敗。 */
+    polls?: (Run[] | "error")[];
+    tagsPushed?: boolean;
+  }
+
+  /** PR・タグの状態を保ち、同じ場面で繰り返し流せる。公開の対象は specdojo だけ。 */
+  function makeScenario(init: PhaseInit = {}) {
+    let pr = init.pr ?? "none";
+    let tagsPushed = init.tagsPushed ?? false;
+    let poll = 0;
+    const polls = init.polls ?? [[ciRun()]];
+    let current: Run[] = [];
+    const calls: string[] = [];
+    const logs: string[] = [];
+    const ok = (value: unknown): ExecCommandResult => ({
+      status: 0,
+      stdout: typeof value === "string" ? value : JSON.stringify(value),
+      stderr: "",
+    });
+    const itemOf = (item: Item) => ({ status: "completed", conclusion: "success", ...item });
+    const prOf = () => ({
+      number: 70,
+      url: "https://example/pull/70",
+      state: pr === "merged" ? "MERGED" : "OPEN",
+      title: "release: v0.21.0",
+      mergeCommit: pr === "merged" ? { oid: MERGE_COMMIT } : null,
+    });
+
+    const execCommand = (command: string, args: string[]): ExecCommandResult => {
+      const key = `${command} ${args.join(" ")}`;
+      calls.push(key);
+      if (key === "git rev-parse --abbrev-ref HEAD") return ok("develop\n");
+      if (key.startsWith("git status") || key.startsWith("git fetch")) return ok("");
+      if (key.startsWith("git ls-remote")) {
+        const others = ["docs-site-v0.9.0", "docs-lint-v0.7.0", "update-v0.1.1"].map(
+          (tag) => `1111111\trefs/tags/${tag}`,
+        );
+        const own = tagsPushed ? [`${MERGE_COMMIT}\trefs/tags/v0.21.0`] : [];
+        return ok([...others, ...own].join("\n"));
+      }
+      if (key.startsWith("git rev-parse --verify")) return { status: 1, stdout: "", stderr: "" };
+      if (key.startsWith("git tag")) return ok("");
+      if (key.startsWith("git push")) {
+        tagsPushed = true;
+        return ok("");
+      }
+      if (key.startsWith("gh pr list")) return ok(pr === "none" ? [] : [prOf()]);
+      if (key.startsWith("gh pr create")) {
+        pr = "open";
+        return ok("https://example/pull/70\n");
+      }
+      if (key.startsWith("gh pr merge")) {
+        pr = "merged";
+        return ok("");
+      }
+      if (key.startsWith("gh pr view") && args.includes("statusCheckRollup")) {
+        return ok({ statusCheckRollup: rollupOf([{ name: "test", bucket: "pass" }]) });
+      }
+      if (key.startsWith("gh pr view")) return ok(prOf());
+      if (key.startsWith("gh run list") && args.includes("--commit")) {
+        const next = polls[Math.min(poll, polls.length - 1)];
+        poll += 1;
+        if (next === "error") return { status: 1, stdout: "", stderr: "HTTP 502" };
+        current = next;
+        return ok(
+          current.map(({ name, jobs: _jobs, ...run }, index) => ({
+            ...itemOf({ name, ...run }),
+            workflowName: name,
+            databaseId: index,
+            headBranch: run.headBranch ?? "main",
+            headSha: run.headSha ?? MERGE_COMMIT,
+          })),
+        );
+      }
+      if (key.startsWith("gh run view") && args.includes("jobs")) {
+        return ok({ jobs: (current[Number(args[2])].jobs ?? []).map(itemOf) });
+      }
+      if (key.startsWith("gh run list")) {
+        return ok([{ ...itemOf({ name: "" }), databaseId: 500, headBranch: "v0.21.0" }]);
+      }
+      if (key === "npm view specdojo dist-tags.latest") return ok(tagsPushed ? "0.21.0" : "0.20.0");
+      if (command === "npm") return ok("https://slsa.dev/provenance/v1\n");
+      throw new Error(`unexpected command: ${key}`);
+    };
+
+    const run = (phase: ReleasePhase | null, extra: { body?: string; dryRun?: boolean } = {}) =>
+      runPublish(
+        {
+          version: "0.21.0",
+          phase,
+          body: extra.body ?? null,
+          yes: true,
+          dryRun: extra.dryRun ?? false,
+          help: false,
+        },
+        {
+          cwd: "/repo",
+          execCommand,
+          readFile: makeReadFile({ specdojo: "0.21.0" }),
+          fileExists: () => true,
+          isInteractive: () => false,
+          sleep: async () => {},
+          log: (msg) => logs.push(msg),
+          warn: (msg) => logs.push(msg),
+          pollIntervalMs: 0,
+          maxPollAttempts: 5,
+          checksGraceAttempts: 2,
+        },
+      );
+    const called = (prefix: string) => calls.filter((call) => call.startsWith(prefix)).length;
+    const steps = () =>
+      logs.flatMap((line) => {
+        const match = /^\[(\d)\/9\]/.exec(line);
+        return match ? [Number(match[1])] : [];
+      });
+    return { calls, logs, run, called, steps };
+  }
+
+  it("stops after the main checks with --phase merge and shows the publish command", async () => {
+    const scenario = makeScenario({ polls: [[], [CI_RUNNING], [ciRun()]] });
+    const result = await scenario.run("merge", { body: "pr.md" });
+    expect(result.mergeCommit).toBe(MERGE_COMMIT);
+    expect(result.pagesRun).toBeNull();
+    expect(scenario.steps()).toEqual([1, 2, 3, 4, 5]);
+    expect(scenario.called("gh run list")).toBe(3);
+    expect(scenario.called("git tag") + scenario.called("git push")).toBe(0);
+    expect(scenario.logs.at(-1)).toContain(
+      "node tools/release/publish.mjs --version 0.21.0 --phase publish",
+    );
+  });
+
+  it("publishes a merged version with --phase publish without --body", async () => {
+    const scenario = makeScenario({ pr: "merged" });
+    const result = await scenario.run("publish");
+    expect(result.pagesRun?.databaseId).toBe(500);
+    expect(scenario.steps()).toEqual([1, 5, 6, 7, 8, 9]);
+    expect(scenario.calls).toContain(`git tag v0.21.0 ${MERGE_COMMIT}`);
+    expect(scenario.calls).toContain("git push origin v0.21.0");
+    expect(scenario.calls.findIndex((call) => call.includes("--commit"))).toBeLessThan(
+      scenario.calls.findIndex((call) => call.startsWith("git tag")),
+    );
+  });
+
+  it.each(["none", "open"] as const)(
+    "refuses --phase publish and shows the merge command when the PR is %s",
+    async (pr) => {
+      for (const dryRun of [false, true]) {
+        const scenario = makeScenario({ pr });
+        await expect(scenario.run("publish", { dryRun })).rejects.toThrow(
+          /取り込まれていません[\s\S]*publish\.mjs --version 0\.21\.0 --phase merge --body/,
+        );
+        expect(scenario.called("gh pr create") + scenario.called("gh pr merge")).toBe(0);
+        expect(scenario.called("git push")).toBe(0);
+      }
+    },
+  );
+
+  it.each([
+    ["merge", { pr: "none" }],
+    ["publish", { pr: "merged" }],
+    [null, { pr: "none" }],
+  ] as [ReleasePhase | null, PhaseInit][])(
+    "does not tag when a main check failed or was cancelled (phase: %s)",
+    async (phase, init) => {
+      for (const conclusion of ["failure", "cancelled"]) {
+        const scenario = makeScenario({ ...init, polls: [[CI_RUNNING], [ciRun(conclusion)]] });
+        await expect(scenario.run(phase, { body: "pr.md" })).rejects.toThrow(
+          /main の検査が失敗または取り消し[\s\S]*ci \/ test/,
+        );
+        expect(scenario.called("git tag") + scenario.called("git push")).toBe(0);
+      }
+    },
+  );
+
+  const CODEQL_FAILED: Run = {
+    name: "CodeQL",
+    conclusion: "failure",
+    jobs: [{ name: "analyze", conclusion: "failure" }],
+  };
+
+  it("ignores the same non-blocking checks as the PR", async () => {
+    const scenario = makeScenario({ pr: "merged", polls: [[ciRun(), CODEQL_FAILED]] });
+    await scenario.run("merge");
+    expect(scenario.logs.join("\n")).toContain("[non-blocking] CodeQL: analyze (failed)");
+  });
+
+  it.each([
+    ["there are none", []],
+    ["only non-blocking ones exist", [CODEQL_FAILED]],
+    ["they belong to a tag or another branch", [{ ...ciRun(), headBranch: "develop" }]],
+    ["they belong to another commit", [{ ...ciRun(), headSha: "6666666" }]],
+  ] as [string, Run[]][])("does not treat main checks as passed when %s", async (_label, runs) => {
+    const scenario = makeScenario({ pr: "merged", polls: [runs] });
+    await expect(scenario.run("publish")).rejects.toThrow(/main の検査が見つからない/);
+    expect(scenario.called("git tag") + scenario.called("git push")).toBe(0);
+  });
+
+  it("retries a temporary read error and stops when it continues", async () => {
+    await makeScenario({ pr: "merged", polls: ["error", [ciRun()]] }).run("merge");
+    await expect(makeScenario({ pr: "merged", polls: ["error"] }).run("publish")).rejects.toThrow(
+      /取得に失敗しました: HTTP 502/,
+    );
+  });
+
+  it("times out while the main checks keep running", async () => {
+    const scenario = makeScenario({ pr: "merged", polls: [[CI_RUNNING]] });
+    await expect(scenario.run("publish")).rejects.toThrow(/main の検査の待機がタイムアウト/);
+    expect(scenario.called("git push")).toBe(0);
+  });
+
+  it("resumes each phase from where it stopped", async () => {
+    const scenario = makeScenario({ polls: [[ciRun("failure")], [ciRun()]] });
+    await expect(scenario.run("merge", { body: "pr.md" })).rejects.toThrow(/失敗または取り消し/);
+    await scenario.run("merge", { body: "pr.md" });
+    expect(scenario.called("gh pr create")).toBe(1);
+    expect(scenario.called("gh pr merge")).toBe(1);
+
+    await scenario.run("publish");
+    const checksRead = scenario.calls.filter((call) => call.includes("--commit")).length;
+    await scenario.run("publish");
+    expect(scenario.called("git push")).toBe(1);
+    // タグを打った後の再開では、main の検査を読み直さない。
+    expect(scenario.calls.filter((call) => call.includes("--commit"))).toHaveLength(checksRead);
+  });
+
+  it("runs through all steps without --phase", async () => {
+    const scenario = makeScenario();
+    await scenario.run(null, { body: "pr.md" });
+    expect(scenario.steps()).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+    expect(scenario.called("git push")).toBe(1);
+  });
+
+  it("shows only the selected steps in --dry-run mode", async () => {
+    const merge = makeScenario();
+    await merge.run("merge", { dryRun: true });
+    expect(merge.steps()).toEqual([1, 2, 3, 4, 5]);
+    expect(merge.logs.join("\n")).toContain("[dry-run] gh run list --commit");
+
+    const publish = makeScenario({ pr: "merged" });
+    await publish.run("publish", { dryRun: true });
+    expect(publish.steps()).toEqual([1, 5, 6, 7, 8, 9]);
+    for (const scenario of [merge, publish]) {
+      expect(scenario.called("gh pr create") + scenario.called("gh pr merge")).toBe(0);
+      expect(scenario.called("git tag") + scenario.called("git push")).toBe(0);
+    }
+  });
+});
+
+describe("checksFromWorkflowRuns", () => {
+  const run = (status: string, conclusion: string, jobs: [string, string, string][]) => ({
+    workflowName: "ci",
+    status,
+    conclusion,
+    jobs: jobs.map(([name, jobStatus, jobConclusion]) => ({
+      name,
+      status: jobStatus,
+      conclusion: jobConclusion,
+    })),
+  });
+  const statusOf = (...runs: ReturnType<typeof run>[]) =>
+    evaluatePrChecks(checksFromWorkflowRuns(runs)).status;
+
+  it("keeps waiting until jobs that are not registered yet have finished", () => {
+    expect(statusOf(run("queued", "", []))).toBe("pending");
+    expect(statusOf(run("in_progress", "", [["a", "completed", "success"]]))).toBe("pending");
+  });
+
+  it("reports failures that do not appear in the jobs", () => {
+    expect(statusOf(run("completed", "startup_failure", []))).toBe("failed");
+    expect(statusOf(run("completed", "cancelled", [["a", "completed", "success"]]))).toBe("failed");
+  });
+
+  it("does not block on a run that failed only in a report-only job", () => {
+    const jobs: [string, string, string][] = [
+      ["a", "completed", "success"],
+      ["Audit all dependencies (report only)", "completed", "failure"],
+    ];
+    expect(statusOf(run("completed", "failure", jobs))).toBe("passed");
   });
 });
 
