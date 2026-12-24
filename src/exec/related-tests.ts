@@ -1,9 +1,17 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
+import type { ScanModule, ScannedDirectories } from "./source-scans.js";
+import {
+  isScanned,
+  minimalDirectories,
+  scannedDirectories,
+  usesTemporaryDirectory,
+} from "./source-scans.js";
 
 // PJR-9X52: 親の検証の vitest を、変更したファイルに関係するテストだけに絞る。
 // 関係はテストから相対 import を辿った依存（と、テストが子プロセスで起動するファイルのパス）で決める。
+// PJR-XBPW: ディレクトリを走査して規則を確かめるテストは、走査する範囲の変更でも選ぶ。
 // 見逃しの危険があるため、判断できない変更と関係するテストが無い変更では全件に戻す。
 
 export type RelatedTestKind = "unit" | "integration";
@@ -17,6 +25,8 @@ export type RelatedTestSelection =
 export type TestDependencyGraph = {
   tests: readonly string[];
   dependencies: ReadonlyMap<string, ReadonlySet<string>>;
+  /** PJR-XBPW: directories of the repository a test enumerates (tests without a scan are absent). */
+  scans?: ReadonlyMap<string, ScannedDirectories>;
 };
 
 /**
@@ -174,10 +184,12 @@ export async function buildTestDependencyGraph(
 ): Promise<TestDependencyGraph> {
   const tests = (await listFiles(root, "tests")).filter((file) => isTestOfKind(file, kind)).sort();
   const edges = new Map<string, string[]>();
+  const texts = new Map<string, string>();
   const edgesOf = async (file: string): Promise<string[]> => {
     const cached = edges.get(file);
     if (cached) return cached;
     const text = isCodeFile(file) ? await readIfExists(path.join(root, file)) : undefined;
+    if (text) texts.set(file, text);
     const next = text
       ? [
           ...relativeImportSpecifiers(text).flatMap((specifier) => {
@@ -206,11 +218,60 @@ export async function buildTestDependencyGraph(
     }
     dependencies.set(test, seen);
   }
-  return { tests, dependencies };
+  return { tests, dependencies, scans: testScans(root, dependencies, edges, texts) };
+}
+
+/** Directories each test enumerates, itself or through the helpers it imports from `tests/`. */
+function testScans(
+  root: string,
+  dependencies: ReadonlyMap<string, ReadonlySet<string>>,
+  edges: ReadonlyMap<string, readonly string[]>,
+  texts: ReadonlyMap<string, string>,
+): Map<string, ScannedDirectories> {
+  const directories = new Map<string, boolean>();
+  const isDirectory = (directory: string): boolean => {
+    let known = directories.get(directory);
+    if (known === undefined) {
+      known =
+        statSync(path.join(root, directory), { throwIfNoEntry: false })?.isDirectory() ?? false;
+      directories.set(directory, known);
+    }
+    return known;
+  };
+  const scans = new Map<string, ScannedDirectories>();
+  for (const [test, seen] of dependencies) {
+    const testSide = [...seen].filter((file) => file.startsWith("tests/") && texts.has(file));
+    const temporary = testSide.some((file) => usesTemporaryDirectory(texts.get(file) as string));
+    const scanned = minimalDirectories(
+      testSide.flatMap((file) =>
+        scannedDirectories({
+          file,
+          text: texts.get(file) as string,
+          modules: (edges.get(file) ?? []).flatMap((module): ScanModule[] => {
+            const text = module.startsWith("tests/") ? undefined : texts.get(module);
+            return text ? [{ file: module, text }] : [];
+          }),
+          usesTemporaryDirectory: temporary,
+          isDirectory,
+        }),
+      ),
+    );
+    if (scanned.length > 0) scans.set(test, scanned);
+  }
+  return scans;
+}
+
+/** The scanned directories that contain a changed file. */
+function describeScan(directories: ScannedDirectories, changed: readonly string[]): string {
+  return directories
+    .filter((directory) => changed.some((file) => isScanned(file, [directory])))
+    .map((directory) => directory || "whole repository")
+    .join(", ");
 }
 
 /**
- * Select the tests related to the changed files. Falls back to the full run when the change set
+ * Select the tests that depend on the changed files, and those that scan a directory with a
+ * changed file. Falls back to the full run when the change set
  * is unknown, a change touches the test infrastructure or settings, a non-code file changed under
  * the source roots, or no related test is found.
  */
@@ -239,13 +300,24 @@ export function selectRelatedTests(
     };
   }
   const changedSet = new Set(changed);
-  const selected = graph.tests.filter((test) =>
+  const dependents = graph.tests.filter((test) =>
     [...(graph.dependencies.get(test) ?? [test])].some((file) => changedSet.has(file)),
   );
-  if (selected.length === 0) {
+  // 走査するテストは広い範囲の変更に当たる。それだけが当たった変更は、関係が分からないままなので全件に戻す。
+  if (dependents.length === 0) {
     return { mode: "full", reason: "no related test found for the changed files" };
   }
-  const selectedSet = new Set(selected);
+  const selectedSet = new Set(dependents);
+  const scanners = graph.tests.filter((test) => {
+    const directories = graph.scans?.get(test);
+    return (
+      directories !== undefined &&
+      !selectedSet.has(test) &&
+      changed.some((file) => isScanned(file, directories))
+    );
+  });
+  for (const test of scanners) selectedSet.add(test);
+  const selected = graph.tests.filter((test) => selectedSet.has(test));
   // 別の種類のテスト（統合テストに対する単体テストなど）は、ここで流す対象ではないので挙げない。
   const unrelated = changed.filter(
     (file) =>
@@ -256,8 +328,13 @@ export function selectRelatedTests(
   return {
     mode: "related",
     reason:
-      `${selected.length} of ${graph.tests.length} test files depend on the changed files` +
-      (unrelated.length > 0 ? `; no test depends on: ${unrelated.join(", ")}` : ""),
+      `${dependents.length} of ${graph.tests.length} test files depend on the changed files` +
+      (unrelated.length > 0 ? `; no test depends on: ${unrelated.join(", ")}` : "") +
+      (scanners.length > 0
+        ? `; ${scanners.length} more scan a directory with changed files: ${scanners
+            .map((test) => `${test} (${describeScan(graph.scans?.get(test) ?? [], changed)})`)
+            .join(", ")}`
+        : ""),
     selected,
     omitted: graph.tests.filter((test) => !selectedSet.has(test)),
   };
