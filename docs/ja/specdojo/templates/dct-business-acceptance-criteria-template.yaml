@@ -27,7 +27,7 @@ groups:
           - text: 受入条件の業務的妥当性と判定基準を承認できること
             roles: [PO]
             viewpoint: vp-po-decision-readiness
-          - text: システム実装が受入条件を満たせる設計になっていること
+          - text: 受入条件が技術的な制約と矛盾せず、設計の入力として参照できること
             roles: [ARC]
             viewpoint: vp-arc-technical-constraints
           - text: 受入テスト設計の基礎として活用できること

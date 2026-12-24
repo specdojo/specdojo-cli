@@ -28,7 +28,7 @@ const ADDED: Record<ProjectSize, string[]> = {
   large: ["sysd-index", "ifx-index", "cbt-policy", "cbt-contracts", "trc-requirements-to-specs"],
   full: [
     "bes-index",
-    "atc-index",
+    "tsd-index",
     "cbt-consistency",
     "cbt-smoke",
     "cbt-test-code",
@@ -105,6 +105,8 @@ const PENDING: Record<ProjectSize, string[]> = {
     "ifx-api-_TERM_",
     "ifx-file-_TERM_",
     "ifx-msg-_TERM_",
+    "ifx-cmd-_TERM_",
+    "dmd-_TERM_",
     "gl-_DOMAIN_",
     "opd-_TERM_",
     "opr-_TERM_",

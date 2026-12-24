@@ -7,8 +7,8 @@ specdojo:
     - docs-contents-guide
   translated_from:
     locale: ja
-    source_hash: f4086c4330d18fb8c28f857ac3e1c274e73670db5fb8fc6159629cbcde112960
-    date: "2026-12-24"
+    source_hash: 1709f70cc94ae1da8fad17f4ddb5e0a081c851391b1855cb064ff4357b02bc3a
+    date: "2026-12-25"
 ---
 
 # Deliverables Reference
@@ -246,8 +246,8 @@ The system functions and the glossary are shown in the same frame for the readab
 | Document | English name | Recommended filename | Purpose | Main contents | Kata |
 | --- | --- | --- | --- | --- | --- |
 | [[specdojo:bdd-rulebook\|Business data dictionary]] | Business Data Dictionary | `bdd-<term>.yaml` | Creates a common understanding of the meaning and structure of data | Logical names, physical names, descriptions, and constraints of the business management units (entities) and their attributes (fields), and so on | [ru](../rulebooks/bdd-rulebook.md) [sa](../samples/bdd-sample.yaml) |
-| [Business data dictionary / Conceptual data store definition](../rulebooks/cdsd-rulebook.md) | Conceptual Data Store Definition | `cdsd-<term>` | Defines the conceptual data stores (places where information is kept) as a list | Data store name, corresponding processes, contents, update timing, granularity, main uses, and so on | [ru](../rulebooks/cdsd-rulebook.md) [sa](../samples/cdsd-sample.md) |
-| [Business data dictionary / Storage location definition](../rulebooks/sld-rulebook.md) | Storage Location Definition | `sld-<term>` | Defines as a list the physical storage locations of the goods handled in the business | Storage location name, what is stored, content and purpose, related processes, management frequency, and so on | [ru](../rulebooks/sld-rulebook.md) [sa](../samples/sld-sample.md) |
+| [Business data dictionary / Conceptual data store definition](../rulebooks/cdsd-rulebook.md) | Conceptual Data Store Definition | `cdsd-<term>` | Defines the conceptual data stores (sets of information kept and referred to in the business) as a list | Data store name, corresponding processes, contents, update timing, granularity, main uses, and so on | [ru](../rulebooks/cdsd-rulebook.md) [sa](../samples/cdsd-sample.md) |
+| [Business data dictionary / Storage location definition](../rulebooks/sld-rulebook.md) | Storage Location Definition | `sld-<term>` | Defines as a list the storage locations (where both physical items and electronic data are placed) | Storage location name, what is stored, content and purpose, related processes, management frequency, and so on | [ru](../rulebooks/sld-rulebook.md) [sa](../samples/sld-sample.md) |
 | [Business data dictionary / Status definition](../rulebooks/stsd-rulebook.md) | Status Definition | `stsd-<term>` | Defines in one document the states that a business entity can take and the transitions between them | Target, state name, common name, meaning, conditions that must hold, where it is managed, status transition diagram, events, transition conditions, and so on | [ru](../rulebooks/stsd-rulebook.md) [sa](../samples/stsd-sample.md) [te](../templates/stsd-template.md) [re](../recipes/stsd-recipe.md) |
 | [Business data dictionary / Code table](../rulebooks/cdt-rulebook.md) | Code Table | `cdt-<term>` | Defines as a list the business classifications (categories, types, divisions, and so on) | Classification definition name, type, classification name, description, and so on | [ru](../rulebooks/cdt-rulebook.md) [sa](../samples/cdt-sample.md) |
 | [Conceptual class diagram](../rulebooks/ccd-mermaid-rulebook.md) | Conceptual Class Diagram | `ccd-<term>` | Defines the relationships of business entities as a diagram | Concepts and attributes such as products, inventory, purchase orders, and shops, and associations (inheritance / parent-child / reference), and so on | [ru](../rulebooks/ccd-mermaid-rulebook.md) [sa](../samples/ccd-sample.md) |

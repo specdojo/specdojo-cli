@@ -10,8 +10,8 @@ specdojo:
   template: specdojo:pm-orchestrator-playbook-template
   translated_from:
     locale: ja
-    source_hash: 6650b03847648d7bb357c4ebd616ec0e59d4735acd3d276e77d4747a0bd4d11d
-    date: "2026-12-23"
+    source_hash: 6cd57edb6410cd43b859bcebbe734f04f08b2de13adf85146e8cf967c590ff6d
+    date: "2026-12-25"
 ---
 
 # Orchestrator Playbook Rulebook
@@ -98,7 +98,7 @@ Consider where to place know-how in the order “core instructions → playbook 
 ### 6.2. How to move content from handoff and question
 
 - On receiving a `handoff`, read the scope of valid approvals and the cautions, move only what stays useful for long (rules to be kept in later sessions too, and pitfalls that occur repeatedly) to the relevant section of the playbook, and then close the `handoff`. Do not move approvals that are only for that night or that session.
-- Of the answers to a `question`, write those that determine later operation in the playbook as rules, and attach the item ID of the `question` or decision as the basis. While waiting for an answer, do not write provisional rules in the playbook.
+- Of the answers to a `question`, write those that determine later operation in the playbook as rules, and attach the item ID of the `question` or decision as the basis. While waiting for an answer, do not write rules that anticipate the answer in the playbook. You may write the handling for the time being until the answer comes.
 - Do not write runs in progress or waiting items in the playbook. Put them together from the register and the execution state.
 
 ### 6.3. How to write each section

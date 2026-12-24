@@ -44,7 +44,7 @@ groups:
         overview: 外部システムとのAPI連携をOpenAPI形式（YAML）で定義する
         path: ifx-api-_TERM_.yaml
         rulebook: specdojo:ifx-api-rulebook
-        note: "_TERM_ は対象外部システム名の略称（kebab-case）"
+        note: "_TERM_ は連携の目的を表す名前（kebab-case）"
         done_criteria:
           - text: APIのエンドポイント・リクエスト・レスポンスが業務利用観点で確認できること
             roles: [BA]
@@ -111,5 +111,31 @@ groups:
             roles: [QE]
             viewpoint: vp-qe-verifiability
           - text: メッセージパブリッシャー・コンシューマ実装の基礎として参照できること
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+      - local_id: ifx-cmd-_TERM_
+        name: 外部コマンド連携仕様
+        kind: work
+        depends_on:
+          - ifx-index
+        overview: 外部CLIコマンドの起動契約をYAMLで定義する
+        path: ifx-cmd-_TERM_.yaml
+        rulebook: specdojo:ifx-cmd-rulebook
+        note: "_TERM_ は連携の目的または外部CLIを表す名前（kebab-case）"
+        done_criteria:
+          - text: 実行目的・入出力・副作用が業務観点で確認できること
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: コマンド連携方式を承認できること
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: 起動方法の正本・認証・実行制約が識別できること
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: 終了コードごとの判定と失敗時の処置から、テストの対象が識別できること
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: コマンドの呼び出しと失敗処理の実装の基礎として参照できること
             roles: [DEV]
             viewpoint: vp-dev-implementation-readiness

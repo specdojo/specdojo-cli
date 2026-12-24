@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:prj-stakeholder-register-sample
   translated_from:
     locale: ja
-    source_hash: f5d862bed0e8dc2112f498ce9b5ae856d147b571e14d00d286d09c59ef4a61b1
-    date: "2026-12-24"
+    source_hash: 9479bd604983816a082972f05c6a5d0a245a9cfd1b66e648e16b2435927f5a47
+    date: "2026-12-25"
 ---
 
 # Stakeholder Register Recipe
@@ -49,7 +49,7 @@ Questions:
 Tips:
 
 - When you feel like writing “users”, ask whether the group can be divided by usage situation.
-- Replace a person who comes up by personal name with the name of the role that person takes on. Do not copy the users written in the overview; replace them with a reference to the overview.
+- Replace a person who comes up by personal name with the name of the role that person takes on. Register the users written in the overview as rows too, and replace only the descriptive text that is in the overview with a reference to the overview.
 
 ### 4.2. Influence/interest analysis
 

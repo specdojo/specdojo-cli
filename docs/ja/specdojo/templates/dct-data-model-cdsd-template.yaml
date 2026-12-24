@@ -24,7 +24,7 @@ groups:
         name: 概念データストア定義
         kind: work
         depends_on: []
-        overview: 概念データストア（情報の保管場所）を一覧で定義する
+        overview: 概念データストア（業務で保持・参照する情報の集合）を一覧で定義する
         path: cdsd-_TERM_.md
         rulebook: specdojo:cdsd-rulebook
         note: "_TERM_ は対象業務領域の略称（kebab-case）"

@@ -189,11 +189,11 @@ files:
     source_hash: 89a274f4a577dd8277a011849926c94804181bc961f5e45d9eda5188ebcaf8e8
     date: "2026-12-24"
   specdojo/templates/dct-architecture-template.yaml:
-    source_hash: da2031ca0b6a61aa9f0f295ae818f2ec973632bb6748339b74940f06236ef87c
-    date: "2026-12-24"
+    source_hash: b714568d7f0e73f4b90136bdef5509b72b3868ca359c047eeaf66a59f409467b
+    date: "2026-12-25"
   specdojo/templates/dct-business-acceptance-criteria-template.yaml:
-    source_hash: d70db79015fd5009557f2573e71364e8f49cbe35eea3043b573dffa10778aace
-    date: "2026-12-24"
+    source_hash: 6d2d6f5203c1048b91e522f14b6eed0661dc2c58c2b08c9fbda108838345a437
+    date: "2026-12-25"
   specdojo/templates/dct-business-model-bes-template.yaml:
     source_hash: e3c391fc4ccd75f02bb05e9e4515648f895cfccf4b5ed6a21b70d49f208c872d
     date: "2026-12-24"
@@ -213,23 +213,23 @@ files:
     source_hash: d6dcd96b74a9f0f47aeed902456762dbc7b391396c3789d2372403eaf010adea
     date: "2026-12-24"
   specdojo/templates/dct-data-model-cdsd-template.yaml:
-    source_hash: ac8bc8d677b07cb7ce25ce68f279524efff237ff12c154011e29f6cf89b2aa6b
-    date: "2026-12-24"
+    source_hash: 75f1060becc572fd7e3fac930e19f785e4beef07a54038e65224d641df2727c3
+    date: "2026-12-25"
   specdojo/templates/dct-data-model-cdt-template.yaml:
-    source_hash: 5bed440c85152a27cdf9652ae0afd57cebbf401045eec111ac2c713d0abcdfc2
-    date: "2026-12-24"
+    source_hash: 2b677c7896909605f407cd44aecbfdabadb14ec688688f40bf16a52d9398efc4
+    date: "2026-12-25"
   specdojo/templates/dct-data-model-cld-template.yaml:
     source_hash: d75b17b5c69afb017a481a222706351d53ffb27e5717d695ce19858d6423902c
     date: "2026-12-24"
   specdojo/templates/dct-data-model-sld-template.yaml:
-    source_hash: a14883a762ea032b31a0288b6a55f016306a089a527bd49b37935a83b2cbf4ee
-    date: "2026-12-24"
+    source_hash: 28386212172445bb75555bf5ed091295a188b74bdd08d22f20e6673e700dfdee
+    date: "2026-12-25"
   specdojo/templates/dct-data-model-stsd-template.yaml:
     source_hash: ee1d8bc942ffe95f22edd0f2f3fe00270f2c98c2716e48f19c7c0a7f7a5216f8
     date: "2026-12-24"
   specdojo/templates/dct-external-interface-specs-template.yaml:
-    source_hash: 32e3e964cfd291d46a03b47a47a30d875b55cf27eb2355b216ca7d39de3f23b2
-    date: "2026-12-24"
+    source_hash: 771c856e34aa1450a404fa6e0b19128a3adeb60c8b344acd052962a1ce2c908d
+    date: "2026-12-25"
   specdojo/templates/dct-glossary-template.yaml:
     source_hash: aef77c3d03912ba2ab10055ef8b1c863b86521479c8c74a91638da147b8ee579
     date: "2026-12-24"
@@ -237,14 +237,14 @@ files:
     source_hash: c230ebf288827d6750791355499a9d9de3f73a7a127a539be9f8bc416628fbad
     date: "2026-12-24"
   specdojo/templates/dct-migration-planning-template.yaml:
-    source_hash: 535b0316186dcf7be26e0f4798a66b7c9e6de60473914875d5a33e61ef5bd068
-    date: "2026-12-24"
+    source_hash: adcdfb8f7d664f0b04baafa4679e63518ce584029a7cb2f35666a2ecab8ccf1f
+    date: "2026-12-25"
   specdojo/templates/dct-non-functional-requirements-template.yaml:
-    source_hash: 5cb49a3c238eb07af4392399e12bb5cbf9ae702e0be5524be857837facdc68a2
-    date: "2026-12-24"
+    source_hash: 63117de0cc106b1b97dfd07d91f22b1c9c629be713499e143a0b71a7c235c86c
+    date: "2026-12-25"
   specdojo/templates/dct-operations-template.yaml:
-    source_hash: 91ec0043abfe24766593ee07c1d5b481688dbc0bd650dcccab8cf9fc0338a8ca
-    date: "2026-12-24"
+    source_hash: 23c8541fd06310cde2dc62a6e35e693bf90bb536f411df2e46bab39133ccd63e
+    date: "2026-12-25"
   specdojo/templates/dct-project-definition-template.yaml:
     source_hash: ada691f64639bc6e84c1a23f702f310d31938bdeae85ce904d1410a66b7a5b06
     date: "2026-12-24"
@@ -252,8 +252,8 @@ files:
     source_hash: 76fc1553a91d777c719920a379f4a6aefc1fd3130a159f58c9f4d56fae35e265
     date: "2026-12-24"
   specdojo/templates/dct-system-acceptance-criteria-template.yaml:
-    source_hash: 8ef0d14edcf6ecbfb7a5246156acd7df13ee30471881e673d5608cfc1b91df71
-    date: "2026-12-24"
+    source_hash: 0985b3da4c51cf1783999994e632ce850c0cbf0e89180bdaf6f41321bb6753e0
+    date: "2026-12-25"
   specdojo/templates/dct-system-design-template.yaml:
     source_hash: a3a925c880320aff5f0d396b78780612b613fd1131c35c5bfdee5cbe71cfe9a5
     date: "2026-12-24"
@@ -261,8 +261,8 @@ files:
     source_hash: ab0e00ca96f1a29e2354bd9ab48cbb608900772faf1887db95591e496e00e5fe
     date: "2026-12-24"
   specdojo/templates/dct-test-specs-template.yaml:
-    source_hash: 3f7adbd0245b211f97003f267333a9f4d8f5893b8c212b19465be4cc362b8606
-    date: "2026-12-24"
+    source_hash: 4621d748dfae8a1dae716c5f235a4adaa276c73b4c37bc9d4e66571abed2f1d1
+    date: "2026-12-25"
   specdojo/templates/dct-user-interface-model-template.yaml:
     source_hash: 04184003d6a7dc880a4c1252f263132c991ddb41cb5b8827839c006fbee093f9
     date: "2026-12-24"
