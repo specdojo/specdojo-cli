@@ -1,6 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { dump } from "js-yaml";
+import { gradeContentHash } from "../../src/shared/grade-result.js";
 
 // 言語の切り替えの比較に使う project（PJR-W0V1）。データはすべて ASCII にし、英語の設定で作った
 // 文書に残る日本語が CLI の固定の文だけになるようにする。
@@ -247,10 +248,9 @@ export function writeDashboardFixture(root: string, options: FixtureOptions = {}
       ],
     }),
   );
-  write(
-    "docs/cart.md",
-    "---\nspecdojo:\n  id: test:cart\n  type: project\n  status: draft\n  rulebook: none\n---\n\n# cart\n",
-  );
+  const cartDocument =
+    "---\nspecdojo:\n  id: test:cart\n  type: project\n  status: draft\n  rulebook: none\n---\n\n# cart\n";
+  write("docs/cart.md", cartDocument);
   write("src/cart.ts", "export const tax = 0.1;\n");
   write(
     "execution/grade/results/cart.yaml",
@@ -264,7 +264,7 @@ export function writeDashboardFixture(root: string, options: FixtureOptions = {}
       score: 95,
       graded_at: "2026-09-20T00:00:00.000Z",
       graded_by: "executor",
-      content_hash: "0".repeat(64),
+      content_hash: gradeContentHash(cartDocument),
       categories: { quality: { score: 95 } },
       viewpoints: { "vp-test": { level: 4, score: 95 } },
       finding_counts: { blocker: 0, major: 0, minor: 0, note: 0 },

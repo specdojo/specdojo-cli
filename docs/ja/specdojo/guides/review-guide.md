@@ -303,7 +303,7 @@ review plan は `specdojo exec plan` または `specdojo exec run` によって�
 review plan の `評価結果` 章には、評価結果を確定済みの事実として次を提示します。
 
 - runner の grade 実行の結果（実行した / 評価結果が最新のため省略した / 失敗した / 実行していない）
-- 鮮度（評価対象の `content_hash` と評価結果の `content_hash` が一致するか）。一致しない場合は、提示する評価結果が変更前の内容に対するものであることを明示する
+- 鮮度（評価対象の `content_hash` と評価結果の `content_hash` が一致するか）。一致しない場合は、提示する評価結果が変更前の内容に対するものであることを明示する。一致する場合も、評価の後のルーブリック・rulebook・突き合わせ先の変更は確かめていないことを示す
 - grade の `verdict`、`score`、`graded_at`、finding 件数
 - grade が判定した全観点の level と score。観点の区分（`evaluation`）で提示を絞らない
 - finding（ID、severity、観点、行、内容）

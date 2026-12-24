@@ -1,8 +1,8 @@
 import { mkdirSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import type { Command } from "commander";
 import type { ReadyTaskView, StateSnapshot } from "../exec/types.js";
-import { toArtifactPath } from "../shared/artifact-path.js";
+import { toArtifactPath, toPortablePath } from "../shared/artifact-path.js";
 import { listFilesRecursive, readJson } from "../shared/fs.js";
 import {
   getProjectExecutionPath,
@@ -25,6 +25,7 @@ import {
   type RegisterItemView,
   type RegisterPaths,
 } from "../register/register.js";
+import { loadRegisterItemDocs } from "../register/item.js";
 import { buildTimeline, renderCatalogScaffoldMarkdown } from "./timeline-build.js";
 import { loadEpicSchedules, type EpicSchedule } from "./epic-plan.js";
 import { resolveRegisterDateTimeZone } from "../register/date.js";
@@ -37,15 +38,17 @@ import {
 } from "./routines.js";
 import { buildExecRecordsMarkdown, collectExecRecords, EXEC_RECORDS_FILE } from "./exec-records.js";
 import { dashboardTranslator, type DashboardTranslator } from "./messages/index.js";
-import { dashboardTableRow, sanitizeDashboardCell } from "./shared.js";
+import { dashboardErrorText, dashboardTableRow, sanitizeDashboardCell } from "./shared.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import {
+  gradeContentHash,
   gradeFindingCount,
   gradeRecheckCommand,
   gradeRecheckSummary,
   parseGradeResult,
   type GradeResult,
 } from "../grade/result.js";
+import { locateRecordedDocument } from "../grade/targets.js";
 import { taskBelongsToTrack } from "../shared/schedule-task-id.js";
 import { buildScheduleIndex } from "../exec/schedule/schedule.js";
 import { type ScheduleNode } from "../shared/schedule-index.js";
@@ -225,18 +228,41 @@ function dashboardEpicPlan(paths: DashboardPaths) {
   }
 }
 
-export function readDashboardGradeResults(resultsPath: string): GradeResult[] {
-  if (!existsSync(resultsPath)) return [];
-  return listFilesRecursive(resultsPath)
+type DashboardGradeResults = {
+  results: GradeResult[];
+  /** Result files that cannot be read, relative to the results directory. */
+  unreadable: Array<{ file: string; error: unknown }>;
+};
+
+function collectDashboardGradeResults(resultsPath: string): DashboardGradeResults {
+  const collected: DashboardGradeResults = { results: [], unreadable: [] };
+  if (!existsSync(resultsPath)) return collected;
+  const paths = listFilesRecursive(resultsPath)
     .filter((path) => path.endsWith(".yaml") || path.endsWith(".yml"))
-    .sort()
-    .flatMap((path) => {
-      try {
-        return [parseGradeResult(readFileSync(path, "utf8"), path)];
-      } catch {
-        return [];
-      }
-    });
+    .sort();
+  for (const path of paths) {
+    try {
+      collected.results.push(parseGradeResult(readFileSync(path, "utf8"), path));
+    } catch (error) {
+      collected.unreadable.push({ file: toPortablePath(relative(resultsPath, path)), error });
+    }
+  }
+  return collected;
+}
+
+export function readDashboardGradeResults(resultsPath: string): GradeResult[] {
+  return collectDashboardGradeResults(resultsPath).results;
+}
+
+/** Whether the document changed after its grade. False when it is not in this checkout. */
+function isChangedAfterGrade(result: GradeResult, paths: DashboardPaths): boolean {
+  if (!paths.repoRoot) return false;
+  try {
+    const { path } = locateRecordedDocument(result.path, paths.projectId, paths.repoRoot);
+    return gradeContentHash(readFileSync(path, "utf8")) !== result.content_hash;
+  } catch {
+    return false;
+  }
 }
 
 // ================================
@@ -248,11 +274,13 @@ function renderActionRequiredSection(
   paths: DashboardPaths,
   views: RegisterItemView[],
   catalogDocMap: Map<string, string>,
+  registerNotice: string | undefined,
 ): string[] {
   const lines = [`## 1. ${t("actionRequired.heading")}`, ""];
   const rows = aggregateActionRequired(paths, views, catalogDocMap);
+  if (registerNotice) lines.push(registerNotice, "");
   if (rows.length === 0) {
-    lines.push(`- ${t("common.none")}`, "");
+    if (!registerNotice) lines.push(`- ${t("common.none")}`, "");
     return lines;
   }
 
@@ -292,26 +320,37 @@ function getRegisterPathsForDashboard(paths: DashboardPaths): RegisterPaths | nu
   }
 }
 
+// 登録簿から作る章には、読めないものがあることを出す。「ありません」と書くと、項目がないと読める。
+function unreadableRegisterNotice(
+  t: DashboardTranslator,
+  error: unknown,
+  rootDir: string | undefined,
+): string {
+  return `- ${t("register.unreadable", { reason: dashboardErrorText(error, rootDir) })}`;
+}
+
 function renderRecommendedRegisterSection(
   t: DashboardTranslator,
   paths: DashboardPaths,
-  _views: RegisterItemView[],
+  registerNotice: string | undefined,
 ): string[] {
   const lines = [`## 2. ${t("recommended.heading")}`, ""];
   let rows: DashboardRegisterCandidate[] = [];
+  let notice = registerNotice;
   const today = zonedDateKey(new Date(), paths.registerDateTimeZone ?? "UTC");
   try {
     const regPaths = getRegisterPathsForDashboard(paths);
     if (regPaths) {
       rows = rankRegisterCandidates(buildRegisterCandidates(regPaths), today).slice(0, 10);
     }
-  } catch {
-    rows = [];
+  } catch (error) {
+    notice = unreadableRegisterNotice(t, error, paths.repoRoot);
   }
   if (rows.length === 0) {
-    lines.push(`- ${t("common.none")}`, "");
+    lines.push(notice ?? `- ${t("common.none")}`, "");
     return lines;
   }
+  if (notice) lines.push(notice, "");
   lines.push(
     dashboardTableRow([
       t("column.rank"),
@@ -358,6 +397,7 @@ function renderActiveEpicsSection(
   views: RegisterItemView[],
   catalogDocMap: Map<string, string>,
   epicScheduleMap: Map<string, EpicSchedule>,
+  registerNotice: string | undefined,
 ): string[] {
   const lines = [`## 3. ${t("activeEpics.heading")}`, ""];
   const activeEpics = views.filter(
@@ -365,7 +405,7 @@ function renderActiveEpicsSection(
   );
 
   if (activeEpics.length === 0) {
-    lines.push(`- ${t("common.none")}`, "");
+    lines.push(registerNotice ?? `- ${t("common.none")}`, "");
     return lines;
   }
 
@@ -515,6 +555,7 @@ function renderCompletedEpicsSection(
   paths: DashboardPaths,
   views: RegisterItemView[],
   epicScheduleMap: Map<string, EpicSchedule>,
+  registerNotice: string | undefined,
 ): string[] {
   const lines = [`## 4. ${t("completedEpics.heading")}`, ""];
   const completedEpics = views.filter(
@@ -522,7 +563,7 @@ function renderCompletedEpicsSection(
   );
 
   if (completedEpics.length === 0) {
-    lines.push(`- ${t("common.none")}`, "");
+    lines.push(registerNotice ?? `- ${t("common.none")}`, "");
     return lines;
   }
 
@@ -647,22 +688,41 @@ function renderGradeSection(t: DashboardTranslator, paths: DashboardPaths): stri
     "score",
     "findings",
   ]);
-  const results = paths.gradeResultsPath ? readDashboardGradeResults(paths.gradeResultsPath) : [];
+  const { results, unreadable } = paths.gradeResultsPath
+    ? collectDashboardGradeResults(paths.gradeResultsPath)
+    : { results: [], unreadable: [] };
+  const unreadableLines =
+    unreadable.length === 0
+      ? []
+      : [
+          `- ${t("grade.unreadable", { count: unreadable.length })}`,
+          ...unreadable.map(
+            ({ file, error }) => `  - \`${file}\`: ${dashboardErrorText(error, paths.repoRoot)}`,
+          ),
+        ];
   if (results.length === 0) {
-    lines.push(`- ${t("common.none")}`, "");
+    lines.push(...(unreadable.length > 0 ? unreadableLines : [`- ${t("common.none")}`]), "");
     return lines;
   }
 
+  // 本文が変わった文書の verdict は今の本文の評価ではないため、件数に入れない。
+  const changed = new Set(results.filter((result) => isChangedAfterGrade(result, paths)));
   const verdictCounts: Record<string, number> = {};
   for (const r of results) {
-    verdictCounts[r.verdict] = (verdictCounts[r.verdict] ?? 0) + 1;
+    if (!changed.has(r)) verdictCounts[r.verdict] = (verdictCounts[r.verdict] ?? 0) + 1;
   }
   const verdictSummary = Object.entries(verdictCounts)
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([v, count]) => `${v}=${count}`)
     .join(", ");
-  lines.push(`- ${t("grade.verdictCounts")}: \`${verdictSummary}\``);
+  lines.push(
+    `- ${t("grade.verdictCounts")}: ${verdictSummary ? `\`${verdictSummary}\`` : t("common.none")}`,
+  );
+  if (changed.size > 0) lines.push(`- ${t("grade.changed", { count: changed.size })}`);
+  lines.push(...unreadableLines);
   lines.push("");
+  const resultRow = (r: GradeResult): string =>
+    `| \`${sanitizeDashboardCell(r.document)}\` | \`${r.target}\` | \`${r.verdict}\`${changed.has(r) ? t("grade.changedMark") : ""} | ${r.score} | ${gradeFindingCount(r)} |`;
   lines.push(
     ...renderTraceStaleLines({
       rootDir: paths.repoRoot,
@@ -691,23 +751,13 @@ function renderGradeSection(t: DashboardTranslator, paths: DashboardPaths): stri
   lines.push("");
   lines.push(tableHeader);
   lines.push("| --- | --- | --- | ---: | ---: |");
-  for (const r of lowest5) {
-    lines.push(
-      `| \`${sanitizeDashboardCell(r.document)}\` | \`${r.target}\` | \`${r.verdict}\` | ${r.score} | ${gradeFindingCount(r)} |`,
-    );
-  }
-  lines.push("");
+  lines.push(...lowest5.map(resultRow), "");
 
   lines.push(`::: details ${t("grade.all", { count: results.length })}`);
   lines.push("");
   lines.push(tableHeader);
   lines.push("| --- | --- | --- | ---: | ---: |");
-  for (const r of results) {
-    lines.push(
-      `| \`${sanitizeDashboardCell(r.document)}\` | \`${r.target}\` | \`${r.verdict}\` | ${r.score} | ${gradeFindingCount(r)} |`,
-    );
-  }
-  lines.push("");
+  lines.push(...results.map(resultRow), "");
   lines.push(":::");
   lines.push("");
 
@@ -788,6 +838,7 @@ function renderAggregationSection(
   t: DashboardTranslator,
   paths: DashboardPaths,
   views: RegisterItemView[],
+  registerNotice: string | undefined,
 ): string[] {
   const lines = [`## 7. ${t("summary.heading")}`, ""];
 
@@ -797,7 +848,7 @@ function renderAggregationSection(
   const hasRegister = views.length > 0;
 
   if (!hasSchedule && !hasRegister) {
-    lines.push(`- ${t("common.none")}`, "");
+    lines.push(registerNotice ?? `- ${t("common.none")}`, "");
     return lines;
   }
 
@@ -810,7 +861,8 @@ function renderAggregationSection(
 
   lines.push(`### ${t("summary.register")}`);
   lines.push("");
-  lines.push(...renderRegisterSectionContent(t, views));
+  if (registerNotice) lines.push(registerNotice, "");
+  if (hasRegister || !registerNotice) lines.push(...renderRegisterSectionContent(t, views));
 
   lines.push(":::");
   lines.push("");
@@ -873,25 +925,37 @@ export function buildDashboardMarkdown(basePaths: DashboardPaths): string {
   lines.push("");
 
   let views: RegisterItemView[] = [];
+  let registerNotice: string | undefined;
   try {
     const regPaths = getRegisterPathsForDashboard(paths);
     if (regPaths) {
       views = loadRegisterItems(regPaths);
+      const unreadable = loadRegisterItemDocs(regPaths.projectRegisterPath).filter(
+        (doc) => doc.isUnreadable,
+      );
+      if (unreadable.length > 0) {
+        registerNotice = `- ${t("register.unreadableTickets", {
+          count: unreadable.length,
+          files: unreadable.map((doc) => `\`${doc.filename}\``).join(", "),
+        })}`;
+      }
     }
-  } catch {
-    views = [];
+  } catch (error) {
+    registerNotice = unreadableRegisterNotice(t, error, paths.repoRoot);
   }
   const catalogDocMap = buildCatalogDocMap(paths.catalogPath);
   const { schedule: epicSchedule } = dashboardEpicPlan(paths);
   const epicScheduleMap = new Map<string, EpicSchedule>(epicSchedule.map((s) => [s.id, s]));
 
-  lines.push(...renderActionRequiredSection(t, paths, views, catalogDocMap));
-  lines.push(...renderRecommendedRegisterSection(t, paths, views));
-  lines.push(...renderActiveEpicsSection(t, paths, views, catalogDocMap, epicScheduleMap));
-  lines.push(...renderCompletedEpicsSection(t, paths, views, epicScheduleMap));
+  lines.push(...renderActionRequiredSection(t, paths, views, catalogDocMap, registerNotice));
+  lines.push(...renderRecommendedRegisterSection(t, paths, registerNotice));
+  lines.push(
+    ...renderActiveEpicsSection(t, paths, views, catalogDocMap, epicScheduleMap, registerNotice),
+  );
+  lines.push(...renderCompletedEpicsSection(t, paths, views, epicScheduleMap, registerNotice));
   lines.push(...renderRoutineSection(t, paths));
   lines.push(...renderGradeSection(t, paths));
-  lines.push(...renderAggregationSection(t, paths, views));
+  lines.push(...renderAggregationSection(t, paths, views, registerNotice));
   lines.push(...renderExecRecordsSection(t, paths));
 
   // 各セクションは次のセクションとの区切りとして空行で終わる。最後のセクションの空行を

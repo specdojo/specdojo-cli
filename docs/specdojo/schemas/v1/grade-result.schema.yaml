@@ -53,11 +53,12 @@ properties:
     type: object
     description: >
       SHA-256 of the documents other than the graded document that the grade depended on, keyed
-      by source (catalog-entry, schedule, members, roles, authoring-standard, deliverable:<local_id>,
-      dependency:<local_id>). grade list --changed-only and --dependency-changed compare them with
-      the current sources. Omitted in results recorded before source tracking.
+      by source (catalog-entry, schedule, members, roles, authoring-standard, rulebook,
+      deliverable:<local_id>, dependency:<local_id>). grade list --changed-only,
+      --dependency-changed, --standard-changed, and --rulebook-changed compare them with the
+      current sources. Omitted in results recorded before source tracking.
     propertyNames:
-      pattern: "^(catalog-entry|schedule|members|roles|authoring-standard|deliverable:[a-z0-9][a-z0-9-]*|dependency:[a-z0-9][a-z0-9-]*)$"
+      pattern: "^(catalog-entry|schedule|members|roles|authoring-standard|rulebook|deliverable:[a-z0-9][a-z0-9-]*|dependency:[a-z0-9][a-z0-9-]*)$"
     additionalProperties:
       type: string
       pattern: "^[a-f0-9]{64}$"
@@ -159,8 +160,9 @@ properties:
     type: array
     minItems: 1
     description: >
-      Viewpoints whose findings were all left out because no quote was found (PJR-V6AS). The level
-      is held at the value before that, and the verdict is not better than with the findings.
+      Viewpoints that lost all of their findings, or one heavier than those left, because no quote
+      was found (PJR-V6AS). The level is held at the value before that, and the verdict is not
+      better than with the findings.
       A grade without the previous findings clears them. Omitted when there are none and in earlier
       results.
     items:

@@ -70,7 +70,8 @@ export function deterministicResults(
           });
         }
       }
-      if (document.format !== "yaml" && !/^#\s+\S/m.test(document.body)) {
+      // コードの中の `# ...`（シェルのコメントなど）は見出しではない。
+      if (document.format !== "yaml" && !/^#\s+\S/m.test(stripMarkdownCode(document.body))) {
         findings.push({ severity: "major", message: t("structure.headingMissing"), line: 1 });
       }
     }

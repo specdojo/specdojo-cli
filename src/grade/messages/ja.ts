@@ -19,6 +19,8 @@ export const ja = {
   "discovery.unreadableResult": "grade: skipped {path}: 採点結果を読めません（{reason}）",
   "discovery.unreadableRulebookResult":
     "grade: {path}: rulebook の採点結果を読めないため、評価の日時を比べられません（{reason}）",
+  "discovery.unreadableSchedule":
+    "schedule を読めないため、割り当てのない文書を決められません。直してから流し直してください: {path}（{reason}）",
   "discovery.skippedCount": "grade: 読めないため対象から飛ばした文書: {count} 件",
   "recheck.unreadableResult": "recheck: {path}: 採点結果を読めません（{reason}）",
 

@@ -834,9 +834,45 @@ export function authoringStandardSourceHash(
   return hashSourceFile(path);
 }
 
+/** `source_hashes` key of the rulebook the document declares. */
+export const RULEBOOK_SOURCE_KEY = "rulebook";
+
+/**
+ * Rulebook the document declares, in this repository or in the declared SpecDojo repository.
+ * Undefined when it declares none, is that rulebook itself, or uses the one bundled with the
+ * package, which changes only with the package version.
+ */
+export function declaredRulebookPath(
+  documentPath: string,
+  metadata: Record<string, unknown>,
+  context: GradeSourceContext,
+): string | undefined {
+  const id = typeof metadata.rulebook === "string" ? metadata.rulebook.trim() : "";
+  if (!id || NOT_DECLARED_IDS.has(id)) return undefined;
+  let path: string | undefined;
+  try {
+    path = resolveAuthoredKataPathIfExists(
+      id,
+      "rulebook",
+      "md",
+      context.rootDir,
+      context.projectOption,
+    )?.absolutePath;
+  } catch {
+    // Not a valid kata id, so it names no rulebook file.
+    return undefined;
+  }
+  return path === documentPath ? undefined : path;
+}
+
+export function rulebookSourceHash(rulebookPath: string): string {
+  return hashSourceFile(rulebookPath);
+}
+
 // grade result へ記録する突き合わせ先の hash。宣言された突き合わせ先に加え、成果物では
 // --dependency-changed が使う depends_on 先を、guide などでは --standard-changed が使う書き方の
-// 標準を、観点の宣言に関係なく記録する。
+// 標準を、rulebook を宣言した文書では --rulebook-changed が使う rulebook を、観点の宣言に関係なく
+// 記録する。
 export function gradeSourceHashes(
   documentPath: string,
   document: MarkdownDocument,
@@ -858,8 +894,13 @@ export function gradeSourceHashes(
     target === "deliverable"
       ? authoringStandardSourceHash(documentPath, metadata, context)
       : undefined;
-  if (standard === undefined) return hashes;
-  const merged: Record<string, string> = { ...hashes, [AUTHORING_STANDARD_SOURCE_KEY]: standard };
+  const rulebook = declaredRulebookPath(documentPath, metadata, context);
+  if (standard === undefined && rulebook === undefined) return hashes;
+  const merged: Record<string, string> = {
+    ...hashes,
+    ...(standard !== undefined ? { [AUTHORING_STANDARD_SOURCE_KEY]: standard } : {}),
+    ...(rulebook !== undefined ? { [RULEBOOK_SOURCE_KEY]: rulebookSourceHash(rulebook) } : {}),
+  };
   return Object.fromEntries(
     Object.keys(merged)
       .sort()

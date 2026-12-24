@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: b05c260df80f77c97281f98c044719056c2dd20c516e6f26b98751aa166a8e82
-    date: "2026-12-23"
+    source_hash: d4f1eef2e189757296f9bb5e2fd3cc7eee0508acc4b285295f57cae43cf295c2
+    date: "2026-12-24"
 ---
 
 # Review Guide
@@ -305,7 +305,7 @@ Main inputs
 The `Evaluation record` section of the review plan presents the following as established facts.
 
 - The result of the grade execution by the runner (executed / omitted because the evaluation record is up to date / failed / not executed)
-- Freshness (whether the `content_hash` of the evaluation target matches the `content_hash` of the evaluation record). When they do not match, it states explicitly that the evaluation record presented is for the content before the change
+- Freshness (whether the `content_hash` of the evaluation target matches the `content_hash` of the evaluation record). When they do not match, it states explicitly that the evaluation record presented is for the content before the change. Even when they match, it states that changes to the rubric, the rulebook, and the comparison sources after the evaluation have not been checked
 - `verdict`, `score`, and `graded_at` of grade, and the number of findings
 - The level and score of all viewpoints that grade judged. What is presented is not narrowed down by the classification of the viewpoint (`evaluation`)
 - Findings (ID, severity, viewpoint, line, and content)

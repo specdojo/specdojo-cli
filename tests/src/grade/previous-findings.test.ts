@@ -138,13 +138,21 @@ describe("restated previous findings", () => {
     ["no quote", undefined, "no-quote"],
     ["a quote missing from the document", "The owner approves it.", "quote-not-found"],
   ])("drops a restated finding with %s and keeps the others", async (_name, quote, reason) => {
-    await apply(2, [major, minor]);
+    const { result: before } = await apply(2, [major, minor]);
     writeDocument(BODY.replace("The owner approves it.", "The owner approves it on Friday"));
     const { result, notes } = await apply(2, [{ ...major, quote }, minor]);
     expect(result.findings.map((finding) => finding.message)).toEqual([minor.message]);
     expect(result.finding_counts).toMatchObject({ major: 0, minor: 1 });
-    // 外した major だけが level を 2 に下げていたため、残った minor の上限まで戻す。
-    expect(result.viewpoints["vp-content"].level).toBe(3);
+    // 外した major は残った minor より重い。直ったとは言えないため、level と verdict を良くしない。
+    expect(result.viewpoints["vp-content"].level).toBe(2);
+    expect(result).toMatchObject({ score: before.score, verdict: before.verdict });
+    expect(result.recheck).toEqual([
+      {
+        viewpoint: "vp-content",
+        level: 2,
+        findings: [{ severity: "major", reason, message: major.message }],
+      },
+    ]);
     expect(result.level_corrections).toBeUndefined();
     expect(result.previous_findings).toEqual({ shown: 2, restated: 2, dropped: 1 });
     expect(notes).toEqual([
@@ -152,6 +160,7 @@ describe("restated previous findings", () => {
         `document.md: dropped a previous finding (vp-content, major, ${reason})`,
       ),
       expect.stringContaining("dropped 1 of 2 restated previous findings"),
+      expect.stringContaining("recheck needed for vp-content (level 2)"),
     ]);
   });
 
@@ -199,10 +208,11 @@ describe("restated previous findings", () => {
     expect(result.verdict).not.toBe("pass");
   });
 
-  it("does not ask for a recheck when some findings are left", async () => {
+  it("does not ask for a recheck when a finding as heavy as the dropped one is left", async () => {
     await apply(2, [major, minor]);
-    const { result } = await apply(2, [{ ...major, quote: undefined }, minor]);
+    const { result } = await apply(2, [major, { ...minor, quote: undefined }]);
     expect(result.recheck).toBeUndefined();
+    expect(result.viewpoints["vp-content"].level).toBe(2);
   });
 
   it.each([

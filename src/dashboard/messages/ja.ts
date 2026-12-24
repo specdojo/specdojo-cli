@@ -75,7 +75,13 @@ export const ja = {
   "routine.nothingScheduled": "予定なし",
   "routine.definitions": "routine 定義一覧（{count}件）",
 
+  "register.unreadable": "登録簿を読めないため、項目を集計していない: {reason}",
+  "register.unreadableTickets": "読めない個票が {count} 件あり、内容を反映していない: {files}",
+
   "grade.verdictCounts": "verdict 別件数",
+  "grade.changed": "採点の後に本文が変わったもの（verdict 別件数に含めない）: {count} 件",
+  "grade.changedMark": "（本文が変わった）",
+  "grade.unreadable": "読めない採点結果: {count} 件",
   "grade.lowestScores": "点の低い 5 件",
   "grade.all": "全体の表（{count}件）",
   "grade.recheck": "要再確認の観点がある採点（{count}件）",
