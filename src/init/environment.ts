@@ -6,6 +6,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import * as path from "node:path";
+import { docsSiteUrl } from "../shared/docs-site.js";
+import type { KataLocale } from "../shared/kata-locale.js";
+import { DEFAULT_SCAFFOLD_LOCALE, sharedTranslator } from "../shared/messages/index.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { initTranslator } from "./messages/index.js";
 
 export type HostOs = "macos" | "wsl" | "linux" | "windows" | "other";
 
@@ -60,47 +65,61 @@ export async function writeLocalTmuxScript(opts: {
   packageRoot: string;
   repoRoot: string;
   dryRun?: boolean;
+  /** Language of the screen text. */
+  locale?: OutputLocale;
 }): Promise<void> {
+  const t = sharedTranslator(opts.locale ?? DEFAULT_SCAFFOLD_LOCALE);
   const templatePath = path.join(opts.packageRoot, "templates", "host", "local-tmux.sh");
   if (!existsSync(templatePath)) {
     throw new Error(`Local tmux script template not found: ${templatePath}`);
   }
   if (opts.dryRun) {
-    process.stdout.write(`[dry-run] would write: ${LOCAL_TMUX_SCRIPT}\n`);
+    process.stdout.write(`${t("scaffold.wouldWrite", { path: LOCAL_TMUX_SCRIPT })}\n`);
     return;
   }
   const destination = path.join(opts.repoRoot, LOCAL_TMUX_SCRIPT);
   await mkdir(path.dirname(destination), { recursive: true });
   await writeFile(destination, await readFile(templatePath, "utf8"), "utf8");
   await chmod(destination, 0o755);
-  process.stdout.write(`Written: ${LOCAL_TMUX_SCRIPT}\n`);
+  process.stdout.write(`${t("scaffold.written", { path: LOCAL_TMUX_SCRIPT })}\n`);
 }
 
 /** 選んだ環境のパターンだけの次の手順（番号なしの行）を返す。 */
-export function environmentNextSteps(pattern: EnvironmentPattern, os: HostOs): string[] {
-  const steps = [`Check prerequisites: npx specdojo doctor${doctorFlags(pattern)}`];
+export function environmentNextSteps(
+  pattern: EnvironmentPattern,
+  os: HostOs,
+  locale: OutputLocale = DEFAULT_SCAFFOLD_LOCALE,
+): string[] {
+  const t = initTranslator(locale);
+  const steps = [t("environment.doctor", { flags: doctorFlags(pattern) })];
   if (pattern.devcontainer) {
-    steps.push(
-      "Open the repository in the Dev Container (VS Code: Dev Containers: Reopen in Container, or devcontainer up --workspace-folder .).",
-    );
+    steps.push(t("environment.devcontainer"));
     if (pattern.tmux) {
       steps.push(
-        `To keep sessions on an always-on host, copy .devcontainer/remote-host/specdojo-tmux.sh.sample to ~/bin/specdojo-tmux.sh on the host; it runs ${DEVCONTAINER_TMUX_SCRIPT} (see docs/ja/specdojo/guides/remote-host-development-guide.md).`,
+        t("environment.remoteHost", {
+          script: DEVCONTAINER_TMUX_SCRIPT,
+          url: docsSiteUrl("guides/remote-host-development-guide", locale),
+        }),
       );
     }
   } else {
-    if (os === "wsl") {
-      steps.push(
-        "On WSL, keep the repository under your Linux home (not /mnt/c) for speed and file permissions.",
-      );
-    }
+    if (os === "wsl") steps.push(t("environment.wsl"));
     if (pattern.tmux) {
       steps.push(
-        `Start or attach the tmux session on ${hostOsLabel(os)}: bash ${LOCAL_TMUX_SCRIPT} (detach with Ctrl-b d).`,
+        t("environment.localTmux", {
+          os: os === "other" ? t("environment.thisMachine") : hostOsLabel(os),
+          script: LOCAL_TMUX_SCRIPT,
+        }),
       );
     }
   }
   return steps;
+}
+
+/** 端末の言語。`LC_ALL`・`LC_MESSAGES`・`LANG` の順に最初の空でない値を見て、日本語でなければ英語とする。 */
+export function detectTerminalLanguage(env: NodeJS.ProcessEnv = process.env): KataLocale {
+  const value = env.LC_ALL || env.LC_MESSAGES || env.LANG || "";
+  return /^ja(?:[_.@-]|$)/iu.test(value) ? "ja" : "en";
 }
 
 function doctorFlags(pattern: EnvironmentPattern): string {

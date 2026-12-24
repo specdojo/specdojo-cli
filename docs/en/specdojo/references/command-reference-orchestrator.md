@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: d6e143445dcecadb3c6ce6382744414e78a628782233afd811cd15d55da8abb0
+    source_hash: b70cbfaa76df70456af3d044c8029ece43fbe84df742a5265dd9b6b388650b57
     date: "2026-12-24"
 ---
 
@@ -26,7 +26,7 @@ specdojo orchestrator launch --provider claude --project prj-0001 -- \
   --agent specdojo-orchestrator --model sonnet
 ```
 
-The target project is resolved in the order of `--project`, `SPECDOJO_PROJECT`, `current_project`, and the first entry in `projects`. The arguments after `--` are passed to the provider CLI as they are. When there is no `repos`, `external_projects`, or `references`, the command and arguments passed to the provider CLI are the same as before.
+The target project is resolved in the order of `--project`, `SPECDOJO_PROJECT`, `current_project`, and the first entry in `projects`. When `projects` is empty, as it is right after the interactive `init`, the orchestrator starts without a project, and you can create the first project in the conversation. If you specify a project that is not in the settings, it does not start. The arguments after `--` are passed to the provider CLI as they are. When there is no `repos`, `external_projects`, or `references`, the command and arguments passed to the provider CLI are the same as before.
 
 While the provider CLI is running, the launcher ignores `SIGINT` and `SIGQUIT` and waits for the child process to end. Ctrl-C in the terminal reaches the provider CLI directly, so a CLI that treats it as canceling the input does not end up terminating only the launcher. `SIGTERM` and `SIGHUP` are forwarded to the child process, and after the child ends, the launcher returns the same exit code. When the child was ended by a signal, it returns `128 + signal number`.
 
@@ -36,7 +36,7 @@ For Claude Code, Codex, and GitHub Copilot, the same additional root arguments a
 
 ### 1.2. orchestrator attach
 
-`orchestrator attach` starts the provider CLI with the same assembly as `orchestrator launch` (resolving the target project, permitting the declared repositories, and the arguments after `--`), and changes only the way it is started, to a PTY (`node-pty`). Every `--interval` (default `30s`), it counts the changes in the register with the same component as `register changes`, combines the changes during `--coalesce` (default `60s`) into one, and injects one fixed line that begins with `[specdojo]` only while the TUI is waiting for input. The text contains only the counts, the labels, and the command for checking; the titles, bodies, and actors of the items are not included. It does not advance the cursor; what advances it is the `register changes` that is run to read the content after the notification. With `--no-notify`, neither the notifications nor the resume signal described later is injected, nothing is fetched from the remote, and the TUI is only wrapped in a PTY.
+`orchestrator attach` starts the provider CLI with the same assembly as `orchestrator launch` (resolving the target project, permitting the declared repositories, and the arguments after `--`), and changes only the way it is started, to a PTY (`node-pty`). Every `--interval` (default `30s`), it counts the changes in the register with the same component as `register changes`, combines the changes during `--coalesce` (default `60s`) into one, and injects one fixed line that begins with `[specdojo]` only while the TUI is waiting for input. The text contains only the counts, the labels, and the command for checking; the titles, bodies, and actors of the items are not included. It does not advance the cursor; what advances it is the `register changes` that is run to read the content after the notification. With `--no-notify`, neither the notifications nor the resume signal described later is injected, nothing is fetched from the remote, and the TUI is only wrapped in a PTY. When `projects` is empty, it starts after reporting on standard error that the register is not watched. Start it again after you create the first project to begin watching.
 
 ```bash
 specdojo orchestrator attach --provider claude --project prj-0001 -- \

@@ -8,14 +8,14 @@ export function registerInitCommand(program: Command): void {
   program
     .command("init")
     .description(
-      "Choose orchestrator providers and your nickname; use --yes or --project for full setup",
+      "Choose the language, orchestrator providers, and your nickname; use --yes or --project for full setup",
     )
     .option("--yes", "Use defaults without prompting", false)
-    .option("--project <id>", "Project ID (default: prj-0001)")
+    .option("--project <id>", "Project ID (default: the current project, or prj-0001)")
     .option("--name <name>", "Project display name")
     .option(
       "--kata-locale <locale>",
-      `Language of the kata and of the text the CLI writes (${KATA_LOCALES.join("|")}; default: ja)`,
+      `Language of the kata and of the text the CLI writes (${KATA_LOCALES.join("|")}; asked first when prompting; default: ja)`,
     )
     .option(
       "--output-locale <locale>",

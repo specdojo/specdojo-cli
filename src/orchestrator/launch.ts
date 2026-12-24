@@ -45,21 +45,21 @@ interface OrchestratorSignalProcess {
   off(signal: NodeJS.Signals, listener: () => void): unknown;
 }
 
+/**
+ * 対象の project。対話の `init` の直後のように `projects` が空で、指定も無ければ undefined を返す。
+ * 最初の project はオーケストレーターとの会話で作るため、呼び出し側は project なしで起動する。
+ */
 export function resolveOrchestratorProjectId(
   config: SpecDojoConfig,
   projectOption: string | undefined,
   env: NodeJS.ProcessEnv,
-): string {
+): string | undefined {
   const projectId =
     projectOption?.trim() ||
     env.SPECDOJO_PROJECT?.trim() ||
     config.current_project?.trim() ||
     Object.keys(config.projects)[0];
-  if (!projectId) {
-    throw new Error(
-      "No project specified. Use --project <id>, SPECDOJO_PROJECT, current_project, or define a project.",
-    );
-  }
+  if (!projectId) return undefined;
   if (!config.projects[projectId]) {
     throw new Error(`Unknown project: ${projectId}`);
   }
@@ -172,7 +172,7 @@ export function resolveOrchestratorLaunch(options: {
       throw new Error(`Invalid references (${configPath}):\n${errors.join("\n")}`);
   }
   const projectId = resolveOrchestratorProjectId(config, options.project, env);
-  const repos = resolveProductRepos(configRootDir, config.projects[projectId]);
+  const repos = projectId ? resolveProductRepos(configRootDir, config.projects[projectId]) : [];
   const externalProjects = resolveExternalProjects(configRootDir, config);
   const repoRoots = [
     ...new Set([

@@ -1,17 +1,22 @@
 import { existsSync } from "node:fs";
 import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
 import * as path from "node:path";
+import { DEFAULT_SCAFFOLD_LOCALE, sharedTranslator } from "../shared/messages/index.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 
 export interface RunDevcontainerHostScriptOptions {
   packageRoot: string;
   repoRoot: string;
   dryRun?: boolean;
+  locale?: OutputLocale;
 }
 
 export async function runDevcontainerHostScript(
   opts: RunDevcontainerHostScriptOptions,
 ): Promise<void> {
   const { packageRoot, repoRoot, dryRun } = opts;
+  const t = sharedTranslator(opts.locale ?? DEFAULT_SCAFFOLD_LOCALE);
+  const relPath = ".specdojo/host/devcontainer-tmux.sh";
   const templatePath = path.join(
     packageRoot,
     "templates",
@@ -29,7 +34,7 @@ export async function runDevcontainerHostScript(
   const destPath = path.join(hostDir, "devcontainer-tmux.sh");
 
   if (dryRun) {
-    process.stdout.write(`[dry-run] would write: .specdojo/host/devcontainer-tmux.sh\n`);
+    process.stdout.write(`${t("scaffold.wouldWrite", { path: relPath })}\n`);
     return;
   }
 
@@ -37,5 +42,5 @@ export async function runDevcontainerHostScript(
   await writeFile(destPath, hostScriptContent, "utf8");
   await chmod(destPath, 0o755);
 
-  process.stdout.write(`Written: .specdojo/host/devcontainer-tmux.sh\n`);
+  process.stdout.write(`${t("scaffold.written", { path: relPath })}\n`);
 }

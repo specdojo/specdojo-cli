@@ -118,11 +118,12 @@ npx specdojo init
 git add . && git commit -m "chore: initialize SpecDojo project"
 ```
 
-対話式 `init` で聞くのは provider とニックネームの 2 問だけです（`[]` 内は既定値）。
+対話式 `init` で聞くのは言語・provider・ニックネームの 3 問だけです（`[]` 内は既定値）。言語の既定は端末の言語（`LC_ALL`・`LC_MESSAGES`・`LANG`）で決まり、日本語でなければ `en` です。答えた言語は、以後の質問と画面、型（kata）、CLI が書く文に使います。
 
 ```text
-Orchestrator providers (...) [codex]: claude
-Your nickname [owner]: owner
+言語 / Language (ja / en) [ja]: ja
+オーケストレーターの provider (...) [codex]: claude
+あなたのニックネーム [owner]: owner
 ```
 
 この時点では project・登録簿・名簿を作りません。共有の設定の `projects` は空で、ニックネームは Git 管理外の `.specdojo/specdojo.local.config.json` の `user.nickname` に保存します。選んだ provider のオーケストレーター本文・skill と起動スクリプトを配置します。
@@ -135,7 +136,7 @@ AI に作業を任せる前には、例えば次のようにオーケストレ�
 オーケストレーター: agent の名簿と `exec-defaults.yaml` を追加するため、`npx specdojo init --exec --provider claude --project prj-0001` を実行しましょう。`exec run` が `agent nickname not found in agent-members.yaml` で止まる場合にも、この設定を確認します。
 ```
 
-一般形は `npx specdojo init --exec --provider <name> --project <project-id>` です。`config scaffold --provider` は provider の設定ファイルを置きますが、agent の名簿は作りません。
+一般形は `npx specdojo init --exec --provider <name> --project <project-id>` です。project がまだ無ければ、保存済みのニックネームで project・登録簿・人の名簿も作ります。すでにある project では、設定を変えずに、設定にある置き場へ足りないファイルだけを作ります。`config scaffold --provider` は provider の設定ファイルを置きますが、agent の名簿は作りません。
 
 一括で設定する場合は、従来どおり `npx specdojo init --yes --project prj-0001 --name "LP サイト改善プロジェクト" --provider claude --exec` を使えます。`--project` または `--yes` は質問せず project を作り、`--catalog`・`--devcontainer`・`--lefthook`・`--kata-locale`・`--slidev` などの指定も使えます。
 
@@ -247,7 +248,7 @@ git config --global core.autocrlf false   # 改行は .gitattributes に任せ�
 npx specdojo init --yes --no-tmux         # tmux は Git Bash に無いため使わない
 ```
 
-- `init`（と `config init`）は、作業ツリーの改行を LF にそろえる `.gitattributes` を置きます（`*.cmd`・`*.bat`・`*.ps1` だけ CRLF）。すでに CRLF で checkout したファイルがある場合は、表示に従って `git add --renormalize .` を 1 回流して commit します。
+- `init`（と `config init`）は、作業ツリーの改行を LF にそろえる `.gitattributes` を置きます（`*.cmd`・`*.bat`・`*.ps1` だけ CRLF）。すでに `.gitattributes` があれば、`*` の行を前からある行より前に足すため、`*.sln text eol=crlf` のような個別の指定はそのまま効きます。すでに CRLF で checkout したファイルがある場合は、表示に従って `git add --renormalize .` を 1 回流して commit します。
 - 長いパスに備えて、clone 先と worktree の置き場は浅くします（「ワークスペースの準備と導入」を参照）。
 - SpecDojo が `npm`・`specdojo`・`markdownlint` などの `.cmd` を起動するときは、Windows では `cmd.exe` を介します。改行を含む引数は `cmd.exe` で渡せないため、複数行の本文は `register add --section-file` などでファイルから渡します。
 - agent の `command_template`、job と routine の段は、Windows では `cmd.exe` で動きます。配っている claude・codex・opencode の `command_template` はそのまま動きますが、copilot の `command_template` は `"$(cat)"` と一重引用符に頼るため、Windows では使えません。段の書き方の注意は [[specdojo:job-sequence-guide|ジョブシーケンスガイド]] を参照してください。
@@ -939,7 +940,7 @@ npx specdojo exec refresh --project prj-0001
 
 - `exec refresh` 後に実際の Ready タスクがあること。task ID と成果物の配置先は生成結果で確認します。
 - agent の名簿（`.specdojo/agent-members.yaml`）に executor と reporter の agent が居ること。居ないと `exec run --auto` は「No agents found」で実行に進みません。名簿は `init --yes --exec --provider claude` のように一括で設定したときに、選んだ provider の agent で作られます。`init --yes` だけでは作られません。
-- `init` を後から流し直すと、既にあるファイル（`.specdojo/specdojo.config.json` など）は「Skipped (already exists)」で書き換えません。先に `npx specdojo init --yes --exec --provider claude --dry-run` で書かれるファイルを確かめます。オプションは `npx specdojo init --help` で確かめます。
+- `init` を後から流し直すと、既にあるファイル（`.specdojo/specdojo.config.json` など）は「変更していません（すでにあります）」と示して書き換えません。`.gitignore`・`.gitattributes` と `package.json` には、足りない行と起動スクリプトだけを足します。雛形は設定にすでにある project と配置で作り、設定に無い project を `--project` に渡すと何も書かずに止まります。先に `npx specdojo init --yes --exec --provider claude --dry-run` で書かれるファイルを確かめます。オプションは `npx specdojo init --help` で確かめます。
 
 #### 具体的対話
 

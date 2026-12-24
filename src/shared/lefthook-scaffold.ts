@@ -7,6 +7,12 @@ import {
   recordMatchingDistributedFiles,
 } from "./distributed-files.js";
 import { writeMarkdownlintConfigs } from "./markdownlint-scaffold.js";
+import {
+  DEFAULT_SCAFFOLD_LOCALE,
+  sharedTranslator,
+  type SharedTranslator,
+} from "./messages/index.js";
+import type { OutputLocale } from "./output-locale.js";
 import type { SpecDojoConfig } from "./specdojo-config.js";
 
 const REQUIRED_DEV_DEPENDENCIES = ["lefthook", "prettier", "markdownlint-cli"] as const;
@@ -39,6 +45,7 @@ export interface RunLefthookScaffoldOptions {
   protectMain?: boolean;
   force: boolean;
   dryRun: boolean;
+  locale?: OutputLocale;
 }
 
 function isRecord(value: unknown): value is JsonObject {
@@ -159,11 +166,12 @@ async function requiredDependencyVersions(packageRoot: string): Promise<Record<s
 }
 
 async function updatePackageJson(opts: RunLefthookScaffoldOptions): Promise<void> {
+  const t = scaffoldTranslator(opts);
   const packageJsonPath = path.join(opts.repoRoot, "package.json");
   const requiredDependencies = await requiredDependencyVersions(opts.packageRoot);
   if (!existsSync(packageJsonPath)) {
     process.stdout.write(
-      "Skipped package.json update (package.json not found). Add these entries after creating it:\n" +
+      `${t("lefthook.packageMissing")}\n` +
         `${JSON.stringify({ scripts: REQUIRED_SCRIPTS, devDependencies: requiredDependencies }, null, 2)}\n`,
     );
     return;
@@ -194,15 +202,15 @@ async function updatePackageJson(opts: RunLefthookScaffoldOptions): Promise<void
   );
   const additions = { scripts: scriptAdditions, devDependencies: dependencyAdditions };
 
-  process.stdout.write(`Planned package.json additions:\n${JSON.stringify(additions, null, 2)}\n`);
+  process.stdout.write(`${t("lefthook.plannedPackage")}\n${JSON.stringify(additions, null, 2)}\n`);
   for (const name of Object.keys(REQUIRED_SCRIPTS)) {
     if (Object.hasOwn(scripts, name)) {
-      process.stdout.write(`Skipped (script already exists): ${name} in package.json\n`);
+      process.stdout.write(`${t("scaffold.scriptExists", { name })}\n`);
     }
   }
   for (const name of REQUIRED_DEV_DEPENDENCIES) {
     if (Object.hasOwn(dependencies, name) || Object.hasOwn(devDependencies, name)) {
-      process.stdout.write(`Skipped (dependency already exists): ${name} in package.json\n`);
+      process.stdout.write(`${t("scaffold.dependencyExists", { name })}\n`);
     }
   }
 
@@ -219,7 +227,12 @@ async function updatePackageJson(opts: RunLefthookScaffoldOptions): Promise<void
     `${JSON.stringify(packageJson, null, detectIndent(content))}\n`,
     "utf8",
   );
-  process.stdout.write("Updated: package.json\n");
+  process.stdout.write(`${t("scaffold.updated", { path: "package.json" })}\n`);
+}
+
+/** 画面の言語。`locale` を省いた呼び出し（`config scaffold`）は英語のままとする。 */
+export function scaffoldTranslator(opts: { locale?: OutputLocale }): SharedTranslator {
+  return sharedTranslator(opts.locale ?? DEFAULT_SCAFFOLD_LOCALE);
 }
 
 export async function writeScaffoldFile(
@@ -227,26 +240,28 @@ export async function writeScaffoldFile(
   destinationPath: string,
   destinationLabel: string,
   content: string | undefined,
-  opts: Pick<RunLefthookScaffoldOptions, "force" | "dryRun">,
+  opts: Pick<RunLefthookScaffoldOptions, "force" | "dryRun" | "locale">,
 ): Promise<void> {
+  const t = scaffoldTranslator(opts);
+  const label = { path: destinationLabel };
   if (existsSync(destinationPath) && !opts.force) {
-    process.stdout.write(`Skipped (already exists): ${destinationLabel}\n`);
+    process.stdout.write(`${t("scaffold.skipped", label)}\n`);
     return;
   }
   if (opts.dryRun) {
-    process.stdout.write(`[dry-run] would write: ${destinationLabel}\n`);
+    process.stdout.write(`${t("scaffold.wouldWrite", label)}\n`);
     return;
   }
   await mkdir(path.dirname(destinationPath), { recursive: true });
   if (sourcePath) await copyFile(sourcePath, destinationPath);
   else await writeFile(destinationPath, content ?? "", "utf8");
-  process.stdout.write(`Written: ${destinationLabel}\n`);
+  process.stdout.write(`${t("scaffold.written", label)}\n`);
 }
 
 async function writeMarkdownlintScaffold(opts: RunLefthookScaffoldOptions): Promise<void> {
   if (opts.slidevKataPatterns?.length) {
     process.stdout.write(
-      `Planned Slidev .markdownlintignore entries:\n${opts.slidevKataPatterns.join("\n")}\n`,
+      `${scaffoldTranslator(opts)("slidev.plannedIgnore")}\n${opts.slidevKataPatterns.join("\n")}\n`,
     );
   }
   await writeMarkdownlintConfigs(opts);
@@ -256,7 +271,7 @@ async function writeMarkdownlintScaffold(opts: RunLefthookScaffoldOptions): Prom
     path.join(opts.repoRoot, ".markdownlintignore"),
     ".markdownlintignore",
     MARKDOWNLINT_IGNORE + (opts.slidevKataPatterns ?? []).map((pattern) => `${pattern}\n`).join(""),
-    { force: false, dryRun: opts.dryRun },
+    { force: false, dryRun: opts.dryRun, locale: opts.locale },
   );
 }
 
@@ -296,12 +311,9 @@ export async function runLefthookScaffold(opts: RunLefthookScaffoldOptions): Pro
       ],
       packageVersionAt(opts.packageRoot),
     );
-    if (recorded) process.stdout.write(`Recorded: ${DISTRIBUTED_FILES_PATH}\n`);
-    process.stdout.write(
-      "Next steps:\n" +
-        "  1. Run npm install and review the package.json additions shown above.\n" +
-        "  2. Run node tools/install-lefthook.mjs if an existing prepare script was kept.\n" +
-        "  3. Stage and commit lefthook.yml, markdownlint settings, tools/, and package.json.\n",
-    );
+    const t = scaffoldTranslator(opts);
+    if (recorded)
+      process.stdout.write(`${t("scaffold.recorded", { path: DISTRIBUTED_FILES_PATH })}\n`);
+    process.stdout.write(`${t("lefthook.nextSteps")}\n`);
   }
 }

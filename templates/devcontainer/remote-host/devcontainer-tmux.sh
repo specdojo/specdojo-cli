@@ -2,10 +2,11 @@
 #
 # devcontainer-tmux.sh
 #
-# SpecDojo が配布する、ホストから devcontainer 内の tmux セッションへ入るためのスクリプト本体です。
-# workspace の .specdojo/host/devcontainer-tmux.sh へ書き出され、ホスト側のラッパーから呼ばれます。
+# The SpecDojo script that attaches from the host to the tmux session in the Dev Container.
+# It is written to .specdojo/host/devcontainer-tmux.sh of the workspace and called by the wrapper
+# on the host.
 #
-# 対応 OS:
+# Supported systems:
 #   - macOS
 #   - Linux
 #   - Windows WSL2
@@ -42,7 +43,7 @@ if [ -z "$remote_user" ]; then
   exit 1
 fi
 
-# docker の探索は最初の呼び出しより前に行う。SSH の PATH だけには依存しない。
+# Find docker before its first use. Do not depend only on the PATH of the SSH session.
 docker_dir=""
 docker_search_path="$PATH"
 docker_login_shell="${SHELL:-/bin/bash}"
@@ -57,7 +58,7 @@ docker_candidates=(
 
 select_docker() {
   local candidate="$1" candidate_dir
-  # command -v が返す alias や関数の説明は受け付けない。
+  # Reject the alias and function descriptions that command -v can return.
   case "$candidate" in
     */docker) ;;
     *) return 1 ;;
@@ -94,11 +95,11 @@ docker_hint() {
 }
 
 if [ -n "${SPECDOJO_DOCKER_BIN:-}" ]; then
-  # 明示指定はディレクトリ。誤指定を別の Docker で隠さず、下で診断する。
+  # This is a directory. Report a wrong value below instead of hiding it with another Docker.
   select_docker "$SPECDOJO_DOCKER_BIN/docker" || true
 else
   if ! select_docker "$(command -v docker || true)"; then
-    # 起動時のメッセージを無視し、問い合わせの印が付いた実行ファイルだけを採る。
+    # Ignore login messages and take only the executable on the marked line.
     # shellcheck disable=SC2016
     login_output="$("$docker_login_shell" -lc 'printf "\n__SPECDOJO_DOCKER__"; command -v docker' 2>/dev/null)" || login_output=""
     while IFS= read -r line; do
@@ -140,10 +141,10 @@ if ! docker info >/dev/null 2>&1; then
   exit 1
 fi
 
-# 1. 動いているコンテナを探す
+# 1. Find a running container
 container_id="$(docker ps -q --filter "label=devcontainer.local_folder=$workspace_dir" | head -n 1)"
 
-# 2. 止まっているコンテナがあれば docker start で起こす
+# 2. Start a stopped container with docker start
 if [ -z "$container_id" ]; then
   stopped_id="$(docker ps -a -q --filter "label=devcontainer.local_folder=$workspace_dir" | head -n 1)"
   if [ -n "$stopped_id" ]; then
@@ -152,7 +153,7 @@ if [ -z "$container_id" ]; then
   fi
 fi
 
-# 3. コンテナが無いときだけ devcontainer up を動かす
+# 3. Run devcontainer up only when there is no container
 if [ -z "$container_id" ]; then
   echo "Starting devcontainer for $workspace_dir..." >&2
   if [ -n "${SPECDOJO_NODE_BIN:-}" ]; then
@@ -169,7 +170,7 @@ if [ -z "$container_id" ]; then
   exit 1
 fi
 
-# 4. コンテナ内の作業ディレクトリをマウント情報から求める
+# 4. Find the working directory in the container from the mounts
 mounts_info="$(docker inspect --format '{{range .Mounts}}{{printf "%s\t%s\t%s\n" .Type .Source .Destination}}{{end}}' "$container_id")"
 best_match_src=""
 best_match_dst=""
@@ -212,6 +213,6 @@ if ! docker exec "$container_id" test -d "$container_workspace_dir"; then
   exit 1
 fi
 
-# 5. tmux セッションへ入る
+# 5. Attach to the tmux session
 session_name="${SPECDOJO_TMUX_SESSION:-specdojo}"
 exec docker exec -it --detach-keys="ctrl-]" -u "$remote_user" -w "$container_workspace_dir" "$container_id" tmux new-session -A -s "$session_name"

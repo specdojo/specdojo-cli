@@ -37,7 +37,7 @@ You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This ex
    npm install --save-dev specdojo
    ```
 
-2. **Set up.** Answer the questions with `claude` as the provider and a nickname of your choice. Then enable exec and commit the initial setup.
+2. **Set up.** Choose the language (`ja` or `en`), then answer with `claude` as the provider and a nickname of your choice. Then create the project, enable exec, and commit the initial setup.
 
    ```sh
    npx specdojo init
