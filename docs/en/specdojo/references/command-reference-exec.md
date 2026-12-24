@@ -7,13 +7,26 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: a4cb959a353f70dc6e65fe1baedde9bddbf8c5fa053c681bff9caa54143ae186
-    date: "2026-12-24"
+    source_hash: 6e2e9eb0eeba13de1664f5fbdb088d3cb7eac772067f57e9aaf929b1c923d3cd
+    date: "2026-12-25"
 ---
 
 # CLI Command Reference (exec)
 
-This document describes the uses, typical examples, and main options of `exec`, `exec worktree`, `job`, `routine`, and `agent`. See the [[specdojo:command-reference|CLI Command Reference]] for the common options, the stability categories, and where the other commands are described.
+This document describes the uses, typical examples, and main options of `exec`, `exec worktree`, `job`, `routine`, and `agent`.
+
+**Scope**
+
+- The commands `exec`, `exec worktree`, `job`, `routine`, and `agent`
+
+**What you can look up here**
+
+- The use and execution examples of each command, the main options, and the deprecated and internal commands
+
+**Where to find details**
+
+- See the [[specdojo:command-reference|CLI Command Reference]] for the common options, the stability categories, and where the other commands are described.
+- See the guides listed in “Related guides” for operational decisions and procedures.
 
 ## 1. Run
 

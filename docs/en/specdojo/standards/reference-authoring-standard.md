@@ -8,8 +8,8 @@ specdojo:
     - specdojo:id-and-file-naming-standard
   translated_from:
     locale: ja
-    source_hash: b3e5b1d5905557470dae423d26c6e576131b3d0235ac3747b06a027cd9475342
-    date: "2026-12-24"
+    source_hash: 5f4e949c95a96830c1cf3baf4ccfbfe8f8574851dfd35b6d7a7c1730ae9fa15a
+    date: "2026-12-25"
 ---
 
 # Reference Authoring Standard
@@ -18,7 +18,7 @@ This standard is for creating and updating the reference documents of SpecDojo i
 
 ## 1. Purpose and scope of application
 
-This standard applies to `*-reference.md` under `docs/ja/specdojo/references/`.
+This standard applies to `*-reference.md` under `docs/ja/specdojo/references/`, and to the split documents (`*-reference-<category>.md`) into which one reference is divided. All the provisions of this standard, including those on the introduction blocks, also apply to split documents.
 
 A reference is a document for listing, comparing, and checking items such as deliverables, commands, and configuration fields. Its purpose is to let readers look up a specific item quickly. Its role is separate from that of a guide, which leads readers to understand in order from the background, and from that of a standard, which defines what must be followed.
 
@@ -45,6 +45,7 @@ specdojo:
 
 - `type` must always be `reference`.
 - As a rule, make the file name match the local-id. Make the full ID `specdojo:*`, and end the local-id with `*-reference`.
+- Make the local-id of a split document `<local-id of the parent>-<category>` (e.g. `command-reference-grade`), and write the full ID of the parent in `part_of`.
 - When there is a document that the reference replaces, record its old ID in `supersedes`.
 
 ## 4. Introduction blocks

@@ -1,10 +1,10 @@
 # reference-content.schema.yaml
-# Custom schema that validates the body structure of *-reference.md (the English name, the introduction blocks, and the handling of horizontal rules).
+# Custom schema that validates the body structure of *-reference.md and split documents (*-reference-<category>.md) (the English name, the introduction blocks, and the handling of horizontal rules).
 # It is loaded by remark-md-content and validated with the remark AST.
 # The authoritative source for the conventions of the English version is docs/en/specdojo/standards/reference-authoring-standard.md.
 id: reference-content
 title: "Reference Content Schema"
-description: "Schema that validates that *-reference.md has the English name and the required introduction blocks directly after the H1, and does not use horizontal rules as section separators in the body"
+description: "Schema that validates that *-reference.md and split documents (*-reference-<category>.md) have the English name and the required introduction blocks directly after the H1, and do not use horizontal rules as section separators in the body"
 
 # Require 1 line in English that contains no Japanese directly under the H1 (the next block).
 # In the English version, the H1 is itself the English name and the separate line is omitted, so the English text directly under the H1 satisfies this.

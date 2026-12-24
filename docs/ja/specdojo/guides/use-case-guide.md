@@ -117,13 +117,13 @@ flowchart TD
 
 起票後は、個票の完了条件に対象パス、受け入れ条件、実行する検証を具体化し、文書の参照先と担当・期限を確認してから実行します。依存する判断や準備が未完了なら先に解消します。
 
-実行した todo は `review` になります。差分・検証記録と成果物を確認して受け入れたら、次のコマンドで完了してから後続の todo へ進みます。
+実行した todo は `review` になります。差分・検証記録と成果物を確認して受け入れたら、次のコマンドで完了してから後続の todo へ進みます。`--by` には、受け入れを判断した本人の nickname を渡します。
 
 ```bash
-npx specdojo register close --project prj-0001 --id "<PJR-ID>" --conclusion "<受け入れ結果>" --commit
+npx specdojo register close --project prj-0001 --id "<PJR-ID>" --conclusion "<受け入れ結果>" --by "<本人のnickname>" --commit
 ```
 
-decision は起票だけで採択済みになりません。承認者・判断理由を個票に記録し、`register close --status decided --conclusion <結論>` で完了します（手順は [[specdojo:quick-start-guide|Quick Start ガイド]] の「実装方針を比較して決める（decision）」を参照）。
+decision は起票だけで採択済みになりません。承認者・判断理由を個票に記録し、`register close --status decided --conclusion <結論> --by <承認者のnickname>` で完了します（手順は [[specdojo:quick-start-guide|Quick Start ガイド]] の「実装方針を比較して決める（decision）」を参照）。
 
 <details>
 <summary>文書の schedule を作成・実行する例</summary>

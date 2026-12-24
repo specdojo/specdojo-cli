@@ -10,8 +10,8 @@ specdojo:
     - specdojo:project-move-guide
   translated_from:
     locale: ja
-    source_hash: 9a16843617aec2bf125f417375486536af9197df0749bd02de7acfd450be02a1
-    date: "2026-12-24"
+    source_hash: 7e2b8de7df63981073d7a669c41040d9b5f42dfbe913902a546475ba77002b8d
+    date: "2026-12-25"
 ---
 
 # Coordinator Orchestrator Design Guide
@@ -366,7 +366,7 @@ The patterns of each provider are placed one by one in the table of detectors (`
 | codex (0.177.4)                                     | `esc to interrupt` | `Would you like to …`, numbered choices, the guidance for confirming and canceling (provisional pattern) | The `›` input field between horizontal rules, and `? for shortcuts`                                                                                               |
 | opencode (1.19.6)                                   | `esc interrupt`    | `Permission required`, `Allow once` / `Allow always` / `Reject` (provisional pattern)                    | The input field framed with `┃` and its bottom edge, and the `tab agents` line after it                                                                           |
 
-The approval confirmations of codex and opencode have no captured screens; they are provisional patterns matched to the display in the published source. For opencode, the screen after a response ends has not been captured either. Neither has been confirmed on a real terminal, and they are to be checked in PJR-DAD0. Until then, it cannot be guaranteed that a notification does not enter in the middle of an approval confirmation in these two. When you want to avoid that, start with `--no-notify`.
+The approval confirmations of codex and opencode have no captured screens; they are provisional patterns matched to the display in the published source. For opencode, the screen after a response ends has not been captured either. Neither has been confirmed on a real terminal, and they are to be checked in PJR-DKMN. Until then, it cannot be guaranteed that a notification does not enter in the middle of an approval confirmation in these two. When you want to avoid that, start with `--no-notify`.
 
 For a provider whose patterns have not been decided (`antigravity`, `copilot`, and new versions that do not match the patterns), `attach` starts the TUI wrapped in a PTY but does not inject, and outputs one line to stderr at startup saying that notification is not supported for this provider. Not notifying is preferred to sending characters into an approval confirmation because of wrong recognition.
 
@@ -403,9 +403,9 @@ The premises for each environment are as follows. `specdojo doctor` checks wheth
 
 The watch component and `register changes` (PJR-R9MT), claude in `orchestrator attach` (PJR-481X), and the recognition of codex and opencode (PJR-JXH1) are already implemented. The following one piece of work remains.
 
-| Order | Item     | What remains                                                                                                                                                                                                                                                                                                                                         |
-| ----- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 4     | PJR-DAD0 | Check the notification from end to end in actual use. In claude 2.1.341, it was confirmed that it arrives while waiting for input, and does not enter while typing, while processing, or on a confirmation screen. What remains is codex and opencode, starting inside tmux, the switch when `node-pty` is absent, and key operations by human hands |
+| Order | Item     | What remains                                                                                                                                                                                                                                                                                                          |
+| ----- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 4     | PJR-DKMN | Check the notification from end to end in actual use. In claude 2.1.341, it was confirmed that it arrives while waiting for input, and does not enter while typing, while processing, or on a confirmation screen. What remains is codex and opencode, starting inside tmux, and the switch when `node-pty` is absent |
 
 ### 9.9. Resuming after the usage limit is reset
 

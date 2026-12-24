@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 834736dec9acaf7c41f85f9fc8ff99b0883b6bbab4d1c2a98eec7f5367aebd56
-    date: "2026-12-24"
+    source_hash: 7a9d66614871857661ff27e8aeadffc96ca475107e76325bc6a6dcf310ad7335
+    date: "2026-12-25"
 ---
 
 # Documentation Editing Guide
@@ -200,7 +200,6 @@ Choose between them as follows.
 
 - Format a table with few columns (as a guide, 5 or fewer) with an extension that aligns column widths, such as Prettier.
 - Use this feature for a table with many columns. In a repository that uses Prettier (such as `specdojo-cli`), insert the comment `<!-- prettier-ignore -->` just before the table to avoid a conflict.
-- Do not use this feature on a table whose cells contain `\|` (such as `[[id\|display name]]`). The current implementation also treats `\|` as a column separator, so the columns and links break.
 
 ### 4.1. What this feature does
 
@@ -209,7 +208,7 @@ When you format a table, the following rules are applied.
 - Removes the spaces around the content of each cell, and puts one space on each side
 - Makes the separator row take the form `| --- | --- | --- |` (the alignment specifications `:---`, `---:`, and `:---:` remain)
 - Does not adjust column widths automatically
-- Does not change the content of cells except for the surrounding spaces (characters such as `_` and `*` are also kept as is; cells that contain `\|` are out of scope)
+- Does not change the content of cells except for the surrounding spaces (characters such as `_`, `*`, and the `\|` in `[[id\|display name]]` are also kept as is)
 
 #### 4.1.1. Example
 
@@ -270,7 +269,7 @@ If you use it often, you can set your own shortcut.
 
 ### 4.4. Cautions
 
-- It supports GitHub Flavored Markdown tables whose cells do not contain `\|`
+- It supports GitHub Flavored Markdown tables
 - It does not affect text outside tables
 
 ## 5. Setting up document lint

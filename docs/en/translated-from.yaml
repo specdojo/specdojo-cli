@@ -183,8 +183,8 @@ files:
     source_hash: bdb2288591ed1a8f47e3137e042041514283328409f73f06ad744a22a101175b
     date: "2026-12-24"
   specdojo/schemas/v1/reference-content.schema.yaml:
-    source_hash: 036fc3fc094b6f648477a28c5b6f8f77e45d92b49d88a8b819f5339199372871
-    date: "2026-12-24"
+    source_hash: 3f45e94c3747a3d5100f8e8b0e5e0ab94fcb28198ecfe842b8bfe3c7163df1fb
+    date: "2026-12-25"
   specdojo/templates/agent-members-template.yaml:
     source_hash: 89a274f4a577dd8277a011849926c94804181bc961f5e45d9eda5188ebcaf8e8
     date: "2026-12-24"
