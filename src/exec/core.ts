@@ -16,6 +16,7 @@ import {
   foldEventsToState,
   readAllEventFiles,
   releaseSchedulerLock,
+  type SchedulerLock,
   writeEventFile,
 } from "./events.js";
 import { finalizeResultSectionsForDeliverable, targetDocIdsForScheduledTask } from "./plans.js";
@@ -470,7 +471,7 @@ export async function runLockedEventCommand(
   opts: ExecCommandOpts,
   action: LockedEventAction,
 ): Promise<void> {
-  let lockDir = "";
+  let lock: SchedulerLock | undefined;
   let cleanup: (() => void) | undefined;
 
   try {
@@ -483,7 +484,7 @@ export async function runLockedEventCommand(
     const lockTimeoutMs = Number(opts.lockTimeoutMs);
     const lockStaleMs = Number(opts.lockStaleMs);
 
-    lockDir = await acquireSchedulerLockAsync(schedulePath, { actor, lockTimeoutMs, lockStaleMs });
+    lock = await acquireSchedulerLockAsync(schedulePath, { actor, lockTimeoutMs, lockStaleMs });
 
     const state = loadValidatedExecState(schedulePath);
     if (!state) return;
@@ -591,9 +592,9 @@ export async function runLockedEventCommand(
     try {
       cleanup?.();
     } finally {
-      if (lockDir) {
+      if (lock) {
         try {
-          releaseSchedulerLock(lockDir);
+          releaseSchedulerLock(lock);
         } catch {}
       }
     }
@@ -635,7 +636,7 @@ export function resetExecWorktreeForTask(args: {
 // lock. Cross-actor release uses the same force and stopped-run checks as single-task release; each
 // skip is reported with its reason. --reset-worktree discards each released task's stale worktree.
 export async function runReleaseAllBlocked(opts: ExecCommandOpts): Promise<void> {
-  let lockDir = "";
+  let lock: SchedulerLock | undefined;
 
   try {
     const { schedulePath, executionPath } = resolveProjectContext(opts);
@@ -649,7 +650,7 @@ export async function runReleaseAllBlocked(opts: ExecCommandOpts): Promise<void>
     const lockTimeoutMs = Number(opts.lockTimeoutMs);
     const lockStaleMs = Number(opts.lockStaleMs);
 
-    lockDir = await acquireSchedulerLockAsync(schedulePath, { actor, lockTimeoutMs, lockStaleMs });
+    lock = await acquireSchedulerLockAsync(schedulePath, { actor, lockTimeoutMs, lockStaleMs });
 
     const state = loadValidatedExecState(schedulePath);
     if (!state) return;
@@ -725,9 +726,9 @@ export async function runReleaseAllBlocked(opts: ExecCommandOpts): Promise<void>
   } catch (error) {
     printCommandError(error);
   } finally {
-    if (lockDir) {
+    if (lock) {
       try {
-        releaseSchedulerLock(lockDir);
+        releaseSchedulerLock(lock);
       } catch {}
     }
   }

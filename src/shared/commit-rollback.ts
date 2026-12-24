@@ -113,7 +113,7 @@ export function gitOutputWithHookFailure(repoRoot: string, args: string[]): stri
   if (result.status === 0 && !result.error) return stdout;
   const output = `${stdout}\n${typeof result.stderr === "string" ? result.stderr : ""}`;
   throw new GitCommandError(
-    formatGitCommandFailure(args, output, describeGitProcessFailure(result)),
+    formatGitCommandFailure(args, output, describeGitProcessFailure(result), result.status),
     args,
     output,
   );

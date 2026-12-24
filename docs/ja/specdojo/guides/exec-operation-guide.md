@@ -666,6 +666,7 @@ executor のプロセス結果は、親 runner 検証を始める前に `executo
 - 専用ブランチまたは統合先を取り込めない場合。
 - 個票の未コミットの変更と取り込み後の個票で、本文が重なって合わせられない場合。対象の個票を示します。
 - commit 済み変更が競合した場合、または退避した成果を戻す際に競合した場合。同期用の merge commit を巻き戻し、元の worktree へ executor の成果を戻します。
+- 未コミットの変更が submodule の中だけにあるなど、`git stash` が何も保存しない場合。作業ツリーと、利用者や並行の run が積んだ stash には触れません。その submodule で commit するか元に戻してから再開します。
 
 中断した executor を再実行するとき、runner は再開前から worktree に存在する変更パスを prompt へ添え、既存差分を完了の証拠とみなさず plan 全体と全 `targets` を確認するよう指示します。再開後の executor evidence は各 target について `target_coverage` を持ち、変更した target は repo 相対 `path` が累積 worktree 差分に実在すること、変更不要の target は具体的な `reason` があることを runner が検査します。target の欠落、差分にない変更申告、理由のない未変更申告が一つでもあれば、runner は executor の報告を未完了（`completion_status: incomplete`）として executor 段を `blocked` にし、reporter と統合へ進みません。register 項目は `waiting` に戻り、足りない対象と再開コマンドが `block_reason` に残ります。worktree と未コミット成果は保持されるため、`--force-restart` で破棄せず、`--resume --resume-from executor` で executor を再開できます。この検査は rate limit、crash、手動停止のいずれから executor 段を再開した場合も同じです。
 

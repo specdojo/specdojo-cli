@@ -17,7 +17,11 @@ import {
   loadExecDefaultsConfig,
   resolveGradeExecution,
 } from "./agent-config.js";
-import { acquireSchedulerLockAsync, releaseSchedulerLock } from "./events.js";
+import {
+  acquireSchedulerLockAsync,
+  integrationLockTiming,
+  releaseSchedulerLock,
+} from "./events.js";
 import { suspendStagedChanges } from "./merge-staged-changes.js";
 import { configuredWorktreeBase } from "./run/shared.js";
 import {
@@ -27,10 +31,6 @@ import {
   type WorktreeArtifactBuilder,
 } from "./worktree.js";
 import { abortMerge } from "./worktree-ops-merge.js";
-
-// Same waits as the exec worktree merge, which serializes on the same scheduler lock.
-const LOCK_TIMEOUT_MS = 10_000;
-const LOCK_STALE_MS = 300_000;
 
 function projectConfig(projectId: string) {
   const project = loadConfig().config?.projects[projectId];
@@ -127,10 +127,9 @@ export async function integrateGradeWorktree(opts: {
 }): Promise<void> {
   const { repoRoot, worktree } = opts;
   const schedulePath = resolve(repoRoot, getProjectSchedulePath(projectConfig(opts.project)));
-  const lockDir = await acquireSchedulerLockAsync(schedulePath, {
+  const lock = await acquireSchedulerLockAsync(schedulePath, {
     actor: `grade-merge:${worktree.branch}`,
-    lockTimeoutMs: LOCK_TIMEOUT_MS,
-    lockStaleMs: LOCK_STALE_MS,
+    ...integrationLockTiming(),
   });
   try {
     if (mergeInProgress(repoRoot))
@@ -181,7 +180,7 @@ export async function integrateGradeWorktree(opts: {
       if (!merged) restoreGradeBranch(repoRoot, worktree.branch, squash);
     }
   } finally {
-    releaseSchedulerLock(lockDir);
+    releaseSchedulerLock(lock);
   }
 }
 

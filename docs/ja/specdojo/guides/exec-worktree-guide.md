@@ -273,6 +273,8 @@ merge 対象と重ならない stage 済み変更は、index の差分を一時�
 
 merge とその後の dist 更新も非同期で待ち、完了まで scheduler lock とタスク統合の排他を保持します。lock の取得待ちも event loop を止めません。処理別の所要時間は runner の標準エラーへ JSON の `worktree-operation-timing` として記録します。`operation` は `npm-ci`・`specdojo-build`・`yaml-pages-build`・`root-merge`・`product-merge`・`build-if-stale`、`at` は開始時刻、`duration_ms` は所要時間、`event_loop_delay_max_ms` は待機中の最長の停止時間です。
 
+scheduler lock は、持ち主のプロセスが動いている間は heartbeat で更新され、hook や dist 更新が長引いても取り上げられません。持ち主が異常終了すると、約 30 秒後に次の処理が引き継ぎます（heartbeat を持たない旧版が残した lock は 5 分後）。runner の統合・記帳は、既定で最大 40 分待ち、30 秒ごとに経過と持ち主を標準エラーへ出します。`exec claim` などの状態遷移は `--lock-timeout-ms`（既定 10 秒）で待ちを打ち切ります。統合の途中に手で実行するときは、この値を延ばしてください。
+
 #### 2.5.1. 手動の merge
 
 `exec worktree merge` が扱うのは Schedule タスクだけです。`git merge --no-ff` 相当で統合し、exec branch の commit は畳みません。`--ff-only` 指定時は fast-forward 可能な場合だけ統合します。

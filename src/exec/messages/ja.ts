@@ -344,6 +344,12 @@ export const ja = {
     "前の実行が {branch} に残した作業を、捨てる前に {backup} へ退避しました（{repo}）。中身は `git -C {repo} diff {target}...{backup}` で確かめ、要らなければ `git -C {repo} branch -D {backup}` で消してください。",
   "worktree.humanLeftovers":
     "worktree に、commit していない対象外の変更が残っています。消さずに止めました: {path}\n{files}\n要るものは別の場所へ移すか commit し、要らないものは元に戻してから実行し直してください。すべて捨ててよいときだけ `--force` を付けます。",
+  "schedulerLock.waiting":
+    "別の統合・記帳が終わるのを待っています（経過 {elapsed} / 上限 {limit}、持ち主: {owner}、lock: {lock}）",
+  "sync.stashNotCreated":
+    "{repo}: 統合先との同期の前に、commit していない変更を stash へ退避できませんでした。作業ツリーと、ほかの stash には触れていません。変更: {files}。commit するか元に戻してから（submodule の中の変更は、その submodule で）再開してください。",
+  "sync.stashNotDropped":
+    "同期で使った stash {stash} を消せませんでした。変更は作業ツリーへ戻してあります。`git stash list --format='%gd %H'` で番号を確かめ、`git stash drop` で消してください。",
   "trial.mergeInProgress":
     "{repo} で merge が進行中のため、trial を採用せずに止めました。その merge を commit するか取り消してから実行し直してください。",
 } as const satisfies SourceMessages;

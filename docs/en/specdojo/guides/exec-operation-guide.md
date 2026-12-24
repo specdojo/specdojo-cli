@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 20537c0d9f04c813ec0d86dd1f21a43f17c36c3c6249076a24dbb54c76ffbec0
+    source_hash: 8eb4403578ac22868cfe853ed2c9cae92a15feebe41adf21f0881e6bc5f5cf4c
     date: "2026-12-24"
 ---
 
@@ -668,6 +668,7 @@ In the following cases, it refuses the resumption without changing the status of
 - When the dedicated branch or the integration destination cannot be merged.
 - When the body overlaps between the uncommitted changes to the ticket and the ticket after the merge and they cannot be merged. It shows the ticket concerned.
 - When committed changes conflicted, or a conflict occurred when putting back the work moved aside. It rolls back the merge commit for synchronization and puts the work of the executor back in the original worktree.
+- When `git stash` saves nothing, such as when the uncommitted changes are only inside a submodule. The working tree and the stashes pushed by users or parallel runs are not touched. Commit or revert the changes in that submodule, then resume.
 
 When re-executing an interrupted executor, the runner adds to the prompt the changed paths that existed in the worktree before the resumption, and instructs it to check the whole plan and all `targets` without regarding the existing diff as evidence of completion. The executor evidence after the resumption has `target_coverage` for each target, and the runner checks that, for a changed target, the repo-relative `path` actually exists in the accumulated worktree diff, and that a target that did not need a change has a concrete `reason`. If there is even one missing target, declaration of a change not in the diff, or declaration of no change without a reason, the runner treats the report of the executor as incomplete (`completion_status: incomplete`), makes the executor stage `blocked`, and does not proceed to the reporter or integration. The register item returns to `waiting`, and the missing targets and the resume command remain in `block_reason`. The worktree and uncommitted work are kept, so you can resume the executor with `--resume --resume-from executor` without discarding them with `--force-restart`. This check is the same when the executor stage is resumed from a rate limit, a crash, or a manual stop.
 

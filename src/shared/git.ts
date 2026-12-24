@@ -52,21 +52,49 @@ const TRANSIENT_GIT_RETRY_DELAYS_MS = [2000, 5000, 10000] as const;
 
 // 英語の `Unable to create '<path>/index.lock': File exists.` に加え、翻訳された git の
 // メッセージ（日本語など）でも引用符で囲まれた index.lock のパスが出るため、それも拾う。
+// stderr には hook の出力も混ざるため、git が自分の失敗として出す行（行頭が `fatal: ` か
+// `error: `）だけを読む。テストの失敗などに出た index.lock のパスは取り合いとみなさない（PJR-93PN）。
 // i18n-exempt: git のメッセージの引用符。読み取りだけに使い、出力しない。
-const INDEX_LOCK_QUOTED_PATH = /['"‘’“「]([^'"‘’“”「」\r\n]*index\.lock)['"’”」]/u;
+const INDEX_LOCK_FAILURE_LINE =
+  /^(?:fatal|error): (?:Unable to create )?['"‘’“「]([^'"‘’“”「」\r\n]*index\.lock)['"’”」]/mu;
 
 export function gitIndexLockPath(stderr: string): string | undefined {
-  return INDEX_LOCK_QUOTED_PATH.exec(stderr)?.[1];
+  return INDEX_LOCK_FAILURE_LINE.exec(stderr)?.[1];
 }
 
-// i18n-exempt: 日本語の git が返すメッセージの読み取り。出力しない。
 export function isGitIndexLockContention(stderr: string): boolean {
-  return (
-    /Unable to create '[^']*index\.lock'/.test(stderr) ||
-    /Another git process seems to be running/.test(stderr) ||
-    /別の\s*git\s*プロセス/iu.test(stderr) ||
-    gitIndexLockPath(stderr) !== undefined
-  );
+  return gitIndexLockPath(stderr) !== undefined;
+}
+
+// `git -c <key=value> commit` のような、値を別の引数で取る共通の指定を読み飛ばす。
+function gitSubcommand(args: readonly string[]): string | undefined {
+  for (let index = 0; index < args.length; index += 1) {
+    const arg = args[index]!;
+    if (arg === "-c" || arg === "-C") index += 1;
+    else if (!arg.startsWith("-")) return arg;
+  }
+  return undefined;
+}
+
+// hook の中の git が index.lock を取れないと、hook の出力にも git 自身の失敗と同じ行が出る。
+// 終了コードと git の締めの行で hook の失敗を見分け、hook ごとやり直さない。commit と checkout は、
+// 自分が index.lock を取れないとき 128 で終わり、hook の失敗では別のコードで終わる。
+export function isGitHookFailure(
+  args: readonly string[],
+  status: number | null | undefined,
+  stderr: string,
+): boolean {
+  if (status === null || status === undefined || status === 0) return false;
+  switch (gitSubcommand(args)) {
+    case "commit":
+    case "checkout":
+    case "switch":
+      return status !== 128;
+    case "merge":
+      return /^Not committing merge; use 'git commit' to complete the merge\.\r?$/mu.test(stderr);
+    default:
+      return false;
+  }
 }
 
 export function isGitDubiousOwnership(stderr: string): boolean {
@@ -116,6 +144,8 @@ export type IndexLockWaitOptions = {
   now?: () => number;
   // ロックを握るプロセスがいない（古いロックが残った）と判断できるときに true を返す。
   isLockOrphaned?: (lockPath: string) => boolean;
+  // git の引数。hook の失敗を index.lock の取り合いと見分けるために使う。
+  args?: readonly string[];
 };
 
 // 待つのをやめた理由を stderr の末尾へ足す。formatGitCommandFailure の要約は error 行を拾う。
@@ -227,7 +257,12 @@ function gitTransientRetryPolicy<T extends RetryableGitResult>(
         return { kind: "retry", waitMilliseconds };
       }
     }
-    if (!isGitIndexLockContention(stderr)) return { kind: "done", result };
+    if (
+      !isGitIndexLockContention(stderr) ||
+      isGitHookFailure(indexLockWait.args ?? [], result.status, stderr)
+    ) {
+      return { kind: "done", result };
+    }
 
     const lockPath = gitIndexLockPath(stderr);
     indexLockStartedAt ??= now();
@@ -356,6 +391,7 @@ export function gitResult(
     sleepSync,
     cwd,
     recoverFromTransientFailure,
+    { args },
   );
 }
 
@@ -438,6 +474,7 @@ export async function gitResultAsync(
     gitRetryNotice(repoRoot, args),
     cwd,
     recoverFromTransientFailure,
+    { args },
   );
 }
 
@@ -535,6 +572,8 @@ export function formatGitCommandFailure(
   args: readonly string[],
   stderr: string,
   processFailure = "",
+  // 渡すと hook の失敗を見分け、index.lock の案内を付けない。
+  status?: number | null,
 ): string {
   const subcommandIndex = args.findIndex((arg) => !arg.startsWith("-"));
   const label = subcommandIndex === -1 ? "git" : `git ${args[subcommandIndex]}`;
@@ -546,7 +585,7 @@ export function formatGitCommandFailure(
   const detail = summary ? ` (args: ${summary})` : "";
   // gitResult は index.lock の取り合いをやり直したうえで失敗を返す。どのロックが残っていたかを
   // 要約の切り詰めに左右されず先頭に残す（ロックは runner が消さないため、人が確かめる手掛かり）。
-  const lockPath = isGitIndexLockContention(stderr) ? gitIndexLockPath(stderr) : undefined;
+  const lockPath = isGitHookFailure(args, status, stderr) ? undefined : gitIndexLockPath(stderr);
   // 原因の候補: 手の commit などの hook がまだ動いている、または異常終了した git の古いロック。
   const lockNotice = lockPath
     ? `index.lock is still held (lock: ${lockPath};` +
@@ -565,7 +604,7 @@ export function formatGitResultFailure(args: readonly string[], result: GitComma
   const processFailure = [`exit ${result.status ?? "unknown"}`, describeGitProcessFailure(result)]
     .filter(Boolean)
     .join("; ");
-  return formatGitCommandFailure(args, stderr, processFailure);
+  return formatGitCommandFailure(args, stderr, processFailure, result.status);
 }
 
 // lefthook などの hook 出力から、block reason に載せる失敗ステップ名と最初のエラー行を
@@ -688,7 +727,7 @@ export function gitOutput(
   if (result.status !== 0 || result.error) {
     const stderr = typeof result.stderr === "string" ? result.stderr : "";
     throw new GitCommandError(
-      formatGitCommandFailure(args, stderr, describeGitProcessFailure(result)),
+      formatGitCommandFailure(args, stderr, describeGitProcessFailure(result), result.status),
       args,
       stderr,
     );

@@ -1,7 +1,11 @@
 import { gitResultAsync } from "../shared/git.js";
 import { stagedMergeBlocker } from "../shared/git.js";
 import { escapeRegExp } from "../shared/text.js";
-import { acquireSchedulerLockAsync, releaseSchedulerLock } from "./events.js";
+import {
+  acquireSchedulerLockAsync,
+  integrationLockTiming,
+  releaseSchedulerLock,
+} from "./events.js";
 import { currentBranch } from "./worktree-ops-commit.js";
 import { abortMerge } from "./worktree-ops-merge.js";
 import { gitOutput, gitResult, summarizeGitHookFailure, type ExecWorktree } from "./worktree.js";
@@ -13,9 +17,6 @@ import { gitOutput, gitResult, summarizeGitHookFailure, type ExecWorktree } from
 // exec branch の先端ではなくこの commit を取り込むのは、exec branch を本体の祖先にすると
 // 統合の段が「merge 済み」と誤認するためである。記録を複製せず履歴として取り込むので、
 // 後で job の branch を本体へ統合しても、同じ commit を共有して衝突しない。
-
-const LOCK_TIMEOUT_MS = 10_000;
-const LOCK_STALE_MS = 300_000;
 
 export type ForeignWaitRecords = {
   // wait の commit を含む統合先の commit（wait 後の同期 merge の第2親）。
@@ -67,10 +68,9 @@ export async function adoptForeignWaitRecords(params: {
 }): Promise<void> {
   const { repoRoot, schedulePath, itemId, records } = params;
   const targetBranch = currentBranch(repoRoot);
-  const lockDir = await acquireSchedulerLockAsync(schedulePath, {
+  const lock = await acquireSchedulerLockAsync(schedulePath, {
     actor: `register-adopt:${itemId}`,
-    lockTimeoutMs: LOCK_TIMEOUT_MS,
-    lockStaleMs: LOCK_STALE_MS,
+    ...integrationLockTiming(),
   });
   try {
     const staged = stagedMergeBlocker(repoRoot);
@@ -95,7 +95,7 @@ export async function adoptForeignWaitRecords(params: {
         summarizeGitHookFailure(output),
     );
   } finally {
-    releaseSchedulerLock(lockDir);
+    releaseSchedulerLock(lock);
   }
 }
 

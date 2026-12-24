@@ -169,16 +169,37 @@ export function tryRemoveStaleLock(lockDir: string, staleMs: number = LOCK_STALE
   if (ageMs === null) return true;
   if (ageMs <= staleMs) return false;
 
-  const staleDir = `${lockDir}.stale-${process.pid}-${randomHex(4)}`;
+  // One process takes over at a time and checks the age again under the guard: another process may
+  // have replaced the stale lock since the check above, and its new lock must survive (PJR-93PN).
+  const guardDir = `${lockDir}.takeover`;
   try {
-    // Rename first so a competing process can never make us delete its newly acquired lock.
-    renameSync(lockDir, staleDir);
+    mkdirSync(guardDir);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException | null)?.code === "ENOENT") return true;
-    throw error;
+    if ((error as NodeJS.ErrnoException | null)?.code !== "EEXIST") throw error;
+    const guardAgeMs = lockAgeMs(guardDir);
+    // The process taking over crashed; clear its guard so that the next attempt can proceed.
+    if (guardAgeMs !== null && guardAgeMs > LOCK_STALE_MS) {
+      rmSync(guardDir, { recursive: true, force: true });
+    }
+    return false;
   }
-  rmSync(staleDir, { recursive: true, force: true });
-  return true;
+  try {
+    const currentAgeMs = lockAgeMs(lockDir);
+    if (currentAgeMs === null) return true;
+    if (currentAgeMs <= staleMs) return false;
+    const staleDir = `${lockDir}.stale-${process.pid}-${randomHex(4)}`;
+    try {
+      // Rename first so that the owner releasing the lock never sees a half-removed directory.
+      renameSync(lockDir, staleDir);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException | null)?.code === "ENOENT") return true;
+      throw error;
+    }
+    rmSync(staleDir, { recursive: true, force: true });
+    return true;
+  } finally {
+    rmSync(guardDir, { recursive: true, force: true });
+  }
 }
 
 /** True when the lock exists and its heartbeat is fresh. */

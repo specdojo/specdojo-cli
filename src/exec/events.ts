@@ -1,5 +1,5 @@
 import { extname, join, resolve } from "node:path";
-import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import {
   type CurrentState,
   type ExecEventType,
@@ -21,13 +21,24 @@ import {
   requireNonEmpty,
   sleepMs,
   toArtifactPath,
-  writeJson,
 } from "./shared.js";
 import { eventsDirForProject, executionRootForProject } from "./project.js";
 import { recordJson } from "../shared/record-paths.js";
 import { eventFilePrefix, eventOrderName, eventTaskDirectoryName } from "./event-paths.js";
+import { execOutputLocale, execTranslator } from "./messages/index.js";
 import {
+  formatLockOwner,
+  LOCK_POLL_MS,
+  LOCK_STALE_MS,
+  readLockOwner,
+  releaseLock,
+  tryAcquireLock,
+  type LockHandle,
+} from "../shared/cross-process-lock.js";
+import {
+  formatWaitDuration,
   gitOutput,
+  indexLockWaitMilliseconds,
   repoRelative,
   restoreIndexAfterPathspecCommit,
   worktreeStatusPaths,
@@ -840,64 +851,91 @@ function schedulerLockDir(projectPath: string): string {
   return join(executionRootForProject(projectPath), "exec", ".locks", "scheduler.lock");
 }
 
+// 統合・記帳・状態遷移を直列化するロック。merge の hook や build の間も持ち主の heartbeat が続く
+// ため、生きている持ち主のロックは取り上げない（PJR-93PN）。
+export type SchedulerLock = LockHandle;
+
+// heartbeat を持たない旧版の specdojo が作ったロックは token が無く、作った時刻しか手掛かりが無い。
+// 旧版と同じ 5 分を待ってから取り上げる。
+const LEGACY_LOCK_STALE_MS = 300_000;
+// index.lock の解放を待つ時間とは別に、merge の hook と統合後の build に見込む時間。
+const INTEGRATION_WORK_ALLOWANCE_MS = 20 * 60 * 1000;
+const LOCK_NOTICE_INTERVAL_MS = 30_000;
+
+// この process が持つロックの token。同期の待機は event loop を止め、同じ process の持ち主が
+// 解放できなくなるため、待たずに失敗させる。
+const heldSchedulerLockTokens = new Set<string>();
+
+/** runner が統合と順番に動くときの待ち方。上限は、正常な統合が終わるまでの長さに合わせる。 */
+export function integrationLockTiming(): Omit<SchedulerLockOptions, "actor"> {
+  return {
+    lockTimeoutMs: indexLockWaitMilliseconds() + INTEGRATION_WORK_ALLOWANCE_MS,
+    lockStaleMs: LOCK_STALE_MS,
+  };
+}
+
+function schedulerLockStaleMs(lockDir: string, requestedMs: number): number {
+  // heartbeat の間隔より短い値を渡されても、生きている持ち主のロックを古いとみなさない。
+  const minimumMs = readLockOwner(lockDir) === null ? LEGACY_LOCK_STALE_MS : LOCK_STALE_MS;
+  return Number.isFinite(requestedMs) ? Math.max(requestedMs, minimumMs) : minimumMs;
+}
+
 function* schedulerLockAttempts(
   projectPath: string,
   opts: SchedulerLockOptions,
-): Generator<void, string> {
+  blocksThread: boolean,
+): Generator<void, SchedulerLock> {
   const lockDir = schedulerLockDir(projectPath);
-  const lockParent = resolve(lockDir, "..");
-  ensureDir(lockParent);
+  ensureDir(resolve(lockDir, ".."));
 
   const start = Date.now();
+  let nextNoticeMs = LOCK_NOTICE_INTERVAL_MS;
 
   while (true) {
-    try {
-      mkdirSync(lockDir);
-      writeJson(join(lockDir, "owner.json"), {
-        actor: opts.actor,
-        pid: process.pid,
-        acquired_at_utc: nowUtcIsoSeconds(),
-      });
-      return lockDir;
-    } catch (e: unknown) {
-      if ((e as NodeJS.ErrnoException | null)?.code !== "EEXIST") throw e;
-
-      try {
-        const st = statSync(lockDir);
-        const ageMs = Date.now() - st.mtimeMs;
-        if (ageMs > opts.lockStaleMs) {
-          rmSync(lockDir, { recursive: true, force: true });
-          continue;
-        }
-      } catch {
-        continue;
-      }
-
-      if (Date.now() - start > opts.lockTimeoutMs) {
-        let ownerInfo = "";
-        try {
-          ownerInfo = readFileSync(join(lockDir, "owner.json"), "utf8");
-        } catch {
-          ownerInfo = "(owner metadata unavailable)";
-        }
-        throw new Error(
-          `Failed to acquire scheduler lock within ${opts.lockTimeoutMs} ms.\n` +
-            `Lock: ${lockDir}\n` +
-            `Owner: ${ownerInfo}`,
-        );
-      }
-
-      yield;
+    const lock = tryAcquireLock(
+      lockDir,
+      { actor: opts.actor },
+      { staleMs: schedulerLockStaleMs(lockDir, opts.lockStaleMs) },
+    );
+    if (lock) {
+      heldSchedulerLockTokens.add(lock.token);
+      return lock;
     }
+
+    const owner = readLockOwner(lockDir);
+    const heldByThisProcess =
+      blocksThread && owner !== null && heldSchedulerLockTokens.has(owner.token);
+    const waitedMs = Date.now() - start;
+    if (heldByThisProcess || waitedMs > opts.lockTimeoutMs) {
+      const reason = heldByThisProcess
+        ? "Failed to acquire scheduler lock: this process already holds it."
+        : `Failed to acquire scheduler lock within ${opts.lockTimeoutMs} ms.`;
+      throw new Error(`${reason}\nLock: ${lockDir}\nOwner: ${formatLockOwner(lockDir)}`);
+    }
+    if (waitedMs >= nextNoticeMs) {
+      nextNoticeMs = waitedMs + LOCK_NOTICE_INTERVAL_MS;
+      const message = execTranslator(execOutputLocale())("schedulerLock.waiting", {
+        elapsed: formatWaitDuration(waitedMs),
+        limit: formatWaitDuration(opts.lockTimeoutMs),
+        owner: owner?.actor ?? "-",
+        lock: lockDir,
+      });
+      process.stderr.write(`${message}\n`);
+    }
+
+    yield;
   }
 }
 
 // Both entry points use the same acquisition, stale-lock and timeout policy.
-export function acquireSchedulerLock(projectPath: string, opts: SchedulerLockOptions): string {
-  const attempts = schedulerLockAttempts(projectPath, opts);
+export function acquireSchedulerLock(
+  projectPath: string,
+  opts: SchedulerLockOptions,
+): SchedulerLock {
+  const attempts = schedulerLockAttempts(projectPath, opts, true);
   let step = attempts.next();
   while (!step.done) {
-    sleepMs(200);
+    sleepMs(LOCK_POLL_MS);
     step = attempts.next();
   }
   return step.value;
@@ -906,18 +944,20 @@ export function acquireSchedulerLock(projectPath: string, opts: SchedulerLockOpt
 export async function acquireSchedulerLockAsync(
   projectPath: string,
   opts: SchedulerLockOptions,
-): Promise<string> {
-  const attempts = schedulerLockAttempts(projectPath, opts);
+): Promise<SchedulerLock> {
+  const attempts = schedulerLockAttempts(projectPath, opts, false);
   let step = attempts.next();
   while (!step.done) {
-    await new Promise((resolve) => setTimeout(resolve, 200));
+    await new Promise((resolve) => setTimeout(resolve, LOCK_POLL_MS));
     step = attempts.next();
   }
   return step.value;
 }
 
-export function releaseSchedulerLock(lockDir: string): void {
-  rmSync(lockDir, { recursive: true, force: true });
+/** 自分が持ち主のときだけ消す。取り上げられた後に、次の持ち主のロックを消さない。 */
+export function releaseSchedulerLock(lock: SchedulerLock): void {
+  heldSchedulerLockTokens.delete(lock.token);
+  releaseLock(lock);
 }
 
 export function schedulerLockPath(projectPath: string): string {
