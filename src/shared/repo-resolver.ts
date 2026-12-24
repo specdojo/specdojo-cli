@@ -23,6 +23,7 @@ import {
   loadConfig,
   resolveExternalProjectRoot,
   resolveRepoRoot,
+  selectConfigProjectId,
   type SpecDojoExternalProjectConfig,
   type SpecDojoRepoConfig,
 } from "./specdojo-config.js";
@@ -44,6 +45,8 @@ export type RepoResolverContext = {
   externalProjects?: Readonly<
     Record<string, Pick<SpecDojoExternalProjectConfig, "path" | "project_id">>
   >;
+  /** `evidence.exclude` of the project: paths that a directory evidence does not read. */
+  evidenceExclude?: readonly string[];
 };
 
 export type ResolvedRepoLocation = {
@@ -90,7 +93,16 @@ export function repoResolverContextForProject(
       repos.set(repo.name, repo);
     }
   }
-  return { rootDir, repos: [...repos.values()], externalProjects: config?.external_projects };
+  // Always the exclusions of one project, chosen like the trace commands choose it: grade without
+  // --project must record the same hash that trace stale compares.
+  const evidenceExclude =
+    config?.projects[selectConfigProjectId(config, projectId)]?.evidence?.exclude;
+  return {
+    rootDir,
+    repos: [...repos.values()],
+    externalProjects: config?.external_projects,
+    ...(evidenceExclude ? { evidenceExclude } : {}),
+  };
 }
 
 /**

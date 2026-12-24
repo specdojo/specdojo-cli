@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 18cbbc4e844cc3a5df4b693847364f60a26d313c553da38fa2991057f47c2a3a
-    date: "2026-12-24"
+    source_hash: 2cd5af24220117dab0f3b5e5b6030fa7a4f76a53c9879cc21cafe073d4650f52
+    date: "2026-12-25"
 ---
 
 # SpecDojo Configuration Reference
@@ -223,6 +223,7 @@ The epics in `project_register_path` are the authoritative source for the overal
 | `commit_types`       | None                           | The mapping from register item types (such as `todo` and `issue`) to Conventional Commits types.                                                                                                       |
 | `run`                | `{}`                           | The settings per project for agent execution, worktrees, and the display of the registration date.                                                                                                     |
 | `repos`              | None                           | The declaration of the product repositories that the tasks of the project change. See “Keys of `repos`” for details.                                                                                   |
+| `evidence`           | None                           | The locations left out of the hash of the basis of deliverables (`evidence_refs`). See “Keys of `evidence`” for details.                                                                               |
 | `coordinator`        | None                           | Makes this project a coordinator project, and declares the projects it manages. See “Keys of `coordinator` and `coordinated_by`” for details.                                                          |
 | `coordinated_by`     | None                           | Declares the coordinator project that manages this project. See “Keys of `coordinator` and `coordinated_by`” for details.                                                                              |
 
@@ -298,6 +299,23 @@ An existing dedicated worktree is reused; if there is none, it is created under 
 ```
 
 Loading the settings raises an error, with the reason, for the following: in either setting, a value that is neither an ID in `projects` nor an alias in `external_projects`, or a value that points to the project itself; a duplicate of the same value in `manages`; a `daily_autopilot` that is not a positive integer; and an unknown key. Before reading, `coordinator collect` resolves each value to `(project_id, repository)`, and refuses settings in which two values become the same key (e.g. an alias that points to the same repository with `path: "."`, and the ID of that project). Repositories are compared by the real path of the main working tree. Projects with the same ID in different repositories have different keys.
+
+### 4.4. Keys of `evidence`
+
+`projects.<project-id>.evidence.exclude` lists the locations of generated files, such as `dist`, that are not read when `evidence_refs` in the catalog points to a directory. They are left out of the hash of the basis in grade, `trace stale`, and `trace confirm`, and out of what `trace touched` covers.
+
+```json
+{
+  "repos": [{ "name": "app1", "path": "../app1" }],
+  "evidence": { "exclude": ["dist", "app1:packages/ui/dist"] }
+}
+```
+
+- A value is a path written in the same way as `evidence_refs[].path`: relative to the root for the project repository, and `<repo>:<path>` for a declared repository. It is not affected by `base_path`. Only the written path and what is under it are excluded, and directories with the same name in other places are not. Globs cannot be used.
+- By default nothing is excluded (`dist` is also read). Directories named `node_modules`, `.git`, or `generated` are always excluded, regardless of this setting.
+- When the basis points directly to an excluded location itself, or to a file or directory in it, it is not excluded.
+- When you add or change this setting, the hash changes for each directory basis whose excluded range changed, and its document appears in the list of `trace stale` even if the implementation is the same. See “trace stale / trace confirm” in the [[specdojo:command-reference-deliverables|CLI Command Reference (Deliverables and Planning)]] for how to record the baseline again.
+- Loading the settings raises an error for an unknown key, a value that is not an array, a path that is empty, absolute, or goes outside the repository, the root of a repository, the name of an undeclared repository, a glob (`*` or `?`), and a duplicate of the same path. The setting cannot be written in the local settings, so that the hash does not differ between environments.
 
 ## 5. Keys of `run`
 
