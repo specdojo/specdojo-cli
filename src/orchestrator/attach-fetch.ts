@@ -7,7 +7,8 @@
 //   2. 記帳と同じロックの中で ref を進める。ネットワークを使わず、すぐ終わる。
 import { spawn, type ChildProcess } from "node:child_process";
 import { registerChangesTargets } from "../register/changes.js";
-import { gitEnvironment, gitResult } from "../shared/git.js";
+import { gitEnvironment } from "../shared/git.js";
+import { nonInteractiveGitEnvironment } from "../shared/git-network.js";
 import {
   resolveRegisterBranchTarget,
   tryInRegisterBranchLocks,
@@ -29,29 +30,6 @@ export interface AttachFetcher {
   fetch(): Promise<string | undefined>;
   /** 途中の取り込みを終わらせる。 */
   close(): void;
-}
-
-/**
- * 認証の入力を端末に求めない環境。子は別のセッションで動かすため `/dev/tty` も開けない。SSH の
- * コマンドが `ssh` でないとき（`GIT_SSH`・plink など）は、渡せるオプションが違うため変えない。
- */
-export function fetchEnvironment(repoRoot: string, base = gitEnvironment()): NodeJS.ProcessEnv {
-  const env: NodeJS.ProcessEnv = {
-    ...base,
-    GIT_TERMINAL_PROMPT: "0",
-    GCM_INTERACTIVE: "never",
-    SSH_ASKPASS_REQUIRE: "never",
-  };
-  let ssh = env.GIT_SSH_COMMAND?.trim();
-  if (!ssh) {
-    const configured = gitResult(repoRoot, ["config", "--get", "core.sshCommand"]);
-    if (configured.status === 0) ssh = String(configured.stdout ?? "").trim();
-  }
-  if (!ssh && !env.GIT_SSH) ssh = "ssh";
-  const program = /^(?:"([^"]+)"|'([^']+)'|(\S+))/u.exec(ssh ?? "");
-  const name = (program?.[1] ?? program?.[2] ?? program?.[3] ?? "").split(/[\\/]/u).at(-1);
-  if (name && /^ssh(?:\.exe)?$/iu.test(name)) env.GIT_SSH_COMMAND = `${ssh} -oBatchMode=yes`;
-  return env;
 }
 
 function killTree(child: ChildProcess, signal: NodeJS.Signals): void {
@@ -82,7 +60,8 @@ class GitRunner {
         reject(new RegisterFetchError("cancelled"));
         return;
       }
-      // 隔離した環境の上に、認証の入力を止める設定（`fetchEnvironment`）を重ねる。
+      // 隔離した環境の上に、認証の入力を止める設定（`nonInteractiveGitEnvironment`）を重ねる。
+      // 子は別のセッションで動かすため、`/dev/tty` も開けない。
       const child = spawn("git", ["-C", this.repoRoot, ...args], {
         cwd: this.repoRoot,
         env: { ...gitEnvironment(), ...this.env },
@@ -205,7 +184,7 @@ function fetchEntries(rootDir: string, config: SpecDojoConfig, projectId: string
           : managed.repoRoot;
       const target = resolveRegisterBranchTarget(managed.projectId, repoRoot);
       return target
-        ? [{ label, target, git: new GitRunner(repoRoot, fetchEnvironment(repoRoot)) }]
+        ? [{ label, target, git: new GitRunner(repoRoot, nonInteractiveGitEnvironment(repoRoot)) }]
         : [];
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

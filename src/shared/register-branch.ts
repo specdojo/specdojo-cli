@@ -14,6 +14,7 @@ import {
 import { CommitRolledBackError } from "./commit-rollback.js";
 import { gitOutput, gitResult, repoRelative, worktreeStatusPaths } from "./git.js";
 import {
+  DEFAULT_SYNC_FETCH_TIMEOUT_SECONDS,
   getProjectExecutionPath,
   getProjectRegisterPath,
   getProjectSchedulePath,
@@ -38,6 +39,8 @@ export type RegisterBranchTarget = {
   registerPath: string;
   eventsPath: string;
   scope: string[];
+  /** Limit of one Git command that reads the remote during the intake (PJR-APTB). */
+  fetchTimeoutSeconds: number;
 };
 
 /**
@@ -90,7 +93,8 @@ export function resolveSyncBranchTargets(
     repoRoot,
     resolve(repoRoot, getProjectExecutionPath(project), "exec", "events"),
   );
-  const base = { repoRoot, projectId, remote, registerPath, eventsPath };
+  const fetchTimeoutSeconds = sync.fetch_timeout_seconds ?? DEFAULT_SYNC_FETCH_TIMEOUT_SECONDS;
+  const base = { repoRoot, projectId, remote, registerPath, eventsPath, fetchTimeoutSeconds };
   const routineScope = routineRecordScope(repoRoot, getProjectExecutionPath(project));
   const targets = SYNC_BRANCH_KINDS.map((kind): RegisterBranchTarget => {
     const configured = validatedBranch(

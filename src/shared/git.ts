@@ -397,7 +397,7 @@ export function gitResult(
   );
 }
 
-function gitRetryNotice(
+export function gitRetryNotice(
   repoRoot: string,
   args: readonly string[],
 ): (notice: TransientGitRetryNotice) => void {

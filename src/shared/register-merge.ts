@@ -1,6 +1,7 @@
 import { existsSync, unlinkSync } from "node:fs";
 import { resolve } from "node:path";
 import { gitOutput, gitResult } from "./git.js";
+import { syncRemoteGitOutput } from "./git-network.js";
 import {
   isInBranchScope,
   isInSyncScope,
@@ -145,7 +146,7 @@ function isBranchKnown(target: RegisterBranchTarget): boolean {
 function hasRemoteBranch(target: RegisterBranchTarget): boolean {
   const ref = `refs/heads/${target.branch}`;
   // The remote was validated as a named remote, so it cannot be read as an option.
-  return gitOutput(target.repoRoot, ["ls-remote", "--heads", target.remote, ref])
+  return syncRemoteGitOutput(target, ["ls-remote", "--heads", target.remote, ref])
     .split(/\r?\n/u)
     .some((line) => line.endsWith(`\t${ref}`));
 }
@@ -239,7 +240,7 @@ export function fetchSyncBranch(target: RegisterBranchTarget): string {
   // The branch writers fetch under the same repository lock (PJR-8AT2).
   return withSyncRepositoryLockSync(target, () => {
     const refspec = `+refs/heads/${target.branch}:${INTAKE_REF}`;
-    gitOutput(target.repoRoot, ["fetch", "--", target.remote, refspec]);
+    syncRemoteGitOutput(target, ["fetch", "--", target.remote, refspec]);
     const head = gitOutput(target.repoRoot, ["rev-parse", "--verify", INTAKE_REF]).trim();
     gitResult(target.repoRoot, ["update-ref", "-d", INTAKE_REF]);
     return head;

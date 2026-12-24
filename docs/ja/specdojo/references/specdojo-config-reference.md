@@ -235,6 +235,7 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
 | ----------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `enabled`                     | `false`                                 | `true` なら register の `--commit` と schedule のイベントを専用 worktree に書き、commit・push します。未設定・`false` は従来動作です。 |
 | `remote`                      | `origin`                                | fetch・pull・push に使う登録済みのリモート名です。URL とオプション形式は指定できません。                                               |
+| `fetch_timeout_seconds`       | `600`                                   | 専用ブランチの取り込みで、リモートと通信する Git 1 回の時間の上限（秒）です。1〜86400 の整数を指定します。                             |
 | `branches.register.branch`    | `project/<project-id>/sync/register`    | 登録簿の個票とイベント（`project_register_path` の配下）を記帳する Git ブランチ名です。                                                |
 | `branches.exec-events.branch` | `project/<project-id>/sync/exec-events` | schedule の実行イベント（`execution_path/exec/events/` の配下）を記帳する Git ブランチ名です。                                         |
 | `branches.routine.branch`     | `project/<project-id>/sync/routine`     | 統合しない lease のブランチ名。日次報告は、この名前に `-reports` を付けた別ブランチへ送ります。                                        |
@@ -244,6 +245,7 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
   "sync": {
     "enabled": true,
     "remote": "origin",
+    "fetch_timeout_seconds": 600,
     "branches": {
       "register": { "branch": "project/prj-0001/sync/register" },
       "exec-events": { "branch": "project/prj-0001/sync/exec-events" },
@@ -254,6 +256,8 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
 ```
 
 `branches` とその中の種類は省略でき、省略した種類は既定の名前を使います。2 つの種類に同じブランチは指定できません。`branches` に書ける種類は `register`・`exec-events`・`routine` だけです。
+
+取り込み（`register branch-merge` と、exec の開始時・統合時の自動の取り込み）は、`fetch_timeout_seconds` に達すると Git とその子プロセスを止め、秒数と設定のキーを示して失敗します。端末の無い実行（cron・CI・バックグラウンドなど）では認証の入力を求めず、認証が要ることを示して失敗します。credential helper や ssh-agent など、入力の要らない認証を用意してください。端末で前面に動かすときは、Git と ssh の入力にそのまま答えられます。環境変数 `CI` があるときは、端末があっても入力を求めません。`--commit` の記帳と push には、この上限と入力の扱いは当たりません。
 
 有効時は `integration_branch` よりこの同期先を優先します。`external_projects` 経由の起票も、相手の CLI と project の設定に従います。相手も v0.10.0 以上に更新してください。`--commit` のない register 操作は現在の worktree に書き、`--dry-run --commit` は同期しません。
 

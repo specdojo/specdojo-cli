@@ -2,18 +2,18 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type * as SharedGit from "../../../src/shared/git.js";
 import { gitOutput } from "../../../src/shared/git.js";
+import type * as GitNetwork from "../../../src/shared/git-network.js";
 import type * as RegisterBranch from "../../../src/shared/register-branch.js";
 import { fetchSyncBranch } from "../../../src/shared/register-merge.js";
 
 const afterFetch = vi.hoisted(() => ({ run: undefined as undefined | (() => void) }));
-vi.mock("../../../src/shared/git.js", async (importOriginal) => {
-  const actual = await importOriginal<typeof SharedGit>();
+vi.mock("../../../src/shared/git-network.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof GitNetwork>();
   return {
     ...actual,
-    gitOutput: (...args: Parameters<typeof actual.gitOutput>) => {
-      const output = actual.gitOutput(...args);
+    syncRemoteGitOutput: (...args: Parameters<typeof actual.syncRemoteGitOutput>) => {
+      const output = actual.syncRemoteGitOutput(...args);
       if (args[1][0] === "fetch") afterFetch.run?.();
       return output;
     },
@@ -58,6 +58,7 @@ describe("fetchSyncBranch next to another fetch", () => {
       repoRoot: repo,
       remote: "origin",
       branch: "sync/register",
+      fetchTimeoutSeconds: 60,
     } as RegisterBranch.RegisterBranchTarget);
 
     expect(head).toBe(register);
