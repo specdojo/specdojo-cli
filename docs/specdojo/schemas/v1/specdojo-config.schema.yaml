@@ -114,6 +114,15 @@ $defs:
             type: string
             pattern: "^(?!-)(?!.*[\\s:])\\S+$"
             default: origin
+          fetch_timeout_seconds:
+            description: >-
+              Limit in seconds of one Git command that reads the remote when the dedicated branches
+              are taken in to the current branch. At the limit, the command and its child processes
+              are stopped and the intake fails.
+            type: integer
+            minimum: 1
+            maximum: 86400
+            default: 600
           branches:
             type: object
             additionalProperties: false
@@ -181,6 +190,26 @@ $defs:
         type: array
         items:
           $ref: "#/$defs/Repo"
+      evidence:
+        description: How the evidence of deliverables (evidence_refs in the catalog) is hashed.
+        type: object
+        additionalProperties: false
+        properties:
+          exclude:
+            description: >-
+              Paths of generated output (for example dist) that a directory evidence does not read,
+              in the hash of the evidence and in trace touched. Written like evidence_refs[].path:
+              relative to the project repository root, or <repo>:<path> for a declared repository.
+              Globs are not supported. Evidence that names an excluded path or a path inside it is
+              still read. Changing the list changes the hash of the directory evidence that has
+              files there. The CLI also rejects undeclared repositories, paths outside the
+              repository, and the repository root.
+            type: array
+            uniqueItems: true
+            items:
+              type: string
+              pattern: '^(?!\s*/)(?=.*\S)[^*?]+$'
+            default: []
       run:
         $ref: "#/$defs/Run"
       coordinator:

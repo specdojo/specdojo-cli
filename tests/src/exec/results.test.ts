@@ -382,9 +382,10 @@ describe("scaffoldResult + updateResultStatus round-trip", () => {
     });
 
     const content = readFileSync(resultPath, "utf8");
-    expect(content).toContain("## 3. 直した食い違い");
-    expect(content).toContain("## 4. 対象外の文書で直すもの");
-    expect(content).toContain("## 5. question に上げる候補");
+    expect(content).toContain("## 3. 条件の表");
+    expect(content).toContain("## 4. 直した食い違い");
+    expect(content).toContain("## 5. 対象外の文書で直すもの");
+    expect(content).toContain("## 6. question に上げる候補");
     expect(parseResultTaskIdentity(content)?.approach).toBe("cross-deliverable-check");
   });
 

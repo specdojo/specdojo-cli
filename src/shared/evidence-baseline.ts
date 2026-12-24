@@ -1,6 +1,7 @@
 // Evidence baselines (PJR-QTTK): the implementation hashes a document was last checked against.
 // grade records one on pass, trace confirm records one with a reason, trace stale compares it.
 import type { EvidenceRef } from "./catalog-render.js";
+import { excludedPathsIn } from "./evidence-exclude.js";
 import { evidenceHash } from "./evidence-hash.js";
 import type { EvidenceBaseline, EvidenceBaselineRef } from "./grade-result.js";
 import {
@@ -19,7 +20,8 @@ export function currentEvidence(ref: EvidenceRef, context: RepoResolverContext):
   try {
     const location = resolveRepoPathValue(context, ref.path);
     requireAvailable(location, ref.path);
-    return { ref, location, hash: evidenceHash(location.absolutePath, ref.symbol) };
+    const excluded = excludedPathsIn(context, location);
+    return { ref, location, hash: evidenceHash(location.absolutePath, ref.symbol, excluded) };
   } catch (err) {
     return { ref, unavailable: err instanceof Error ? err.message : String(err) };
   }

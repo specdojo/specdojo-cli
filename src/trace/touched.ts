@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import type { EvidenceRef } from "../shared/catalog-render.js";
 import { isYamlDocument, parseYamlMetadata } from "../shared/document-metadata.js";
+import { excludedPathsIn } from "../shared/evidence-exclude.js";
 import { isSkippedEvidenceFile, sourceEvidenceHash } from "../shared/evidence-hash.js";
 import { parseSpecdojoNamespace } from "../shared/frontmatter-namespace.js";
 import { gitEnvironment } from "../shared/git-environment.js";
@@ -32,7 +33,8 @@ export type FileChange = { path: string; before?: string; after?: string };
 export type ReadyEvidenceDocument = {
   path: string;
   localId: string;
-  refs: Array<{ ref: EvidenceRef; path: string }>;
+  /** `excluded`: paths of `evidence.exclude` below the evidence, relative to it. */
+  refs: Array<{ ref: EvidenceRef; path: string; excluded?: readonly string[] }>;
 };
 
 export type TouchedEvidence = { ref: EvidenceRef; files: string[] };
@@ -52,15 +54,18 @@ export type TraceTouchedReport = {
 
 export type SkippedDocument = { path: string; localId: string; reason: string };
 
-function refCovers(refPath: string, file: string): boolean {
-  if (refPath === "." || refPath === "") return !isSkippedEvidenceFile(file);
+function refCovers(refPath: string, file: string, excluded?: readonly string[]): boolean {
+  if (refPath === "." || refPath === "") return !isSkippedEvidenceFile(file, excluded);
   if (file === refPath) return true;
-  return file.startsWith(`${refPath}/`) && !isSkippedEvidenceFile(file.slice(refPath.length + 1));
+  return (
+    file.startsWith(`${refPath}/`) &&
+    !isSkippedEvidenceFile(file.slice(refPath.length + 1), excluded)
+  );
 }
 
 /** A symbol names declarations in one file; other refs cover a file or a directory. */
 function isEvidenceFile(entry: ReadyEvidenceDocument["refs"][number], file: string): boolean {
-  return entry.ref.symbol ? file === entry.path : refCovers(entry.path, file);
+  return entry.ref.symbol ? file === entry.path : refCovers(entry.path, file, entry.excluded);
 }
 
 function changesEvidence(change: FileChange, refPath: string, symbol?: string): boolean {
@@ -207,7 +212,8 @@ export function readyEvidenceDocuments(
     for (const ref of document.refs) {
       try {
         const location = resolveRepoPathValue(context, ref.path);
-        if (realRoot(location.root) === root) refs.push({ ref, path: location.path });
+        if (realRoot(location.root) !== root) continue;
+        refs.push({ ref, path: location.path, excluded: excludedPathsIn(context, location) });
       } catch (error) {
         problems.push(errorSummary(error));
       }

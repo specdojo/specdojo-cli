@@ -42,6 +42,7 @@ import { gitOutput, gitResult, type ExecWorktree } from "../../../src/exec/workt
 import {
   commitProductWorktrees,
   integrateTaskRepositories,
+  mergeProductIntoTarget,
   productMergeBlockers,
   projectMergeBlockers,
   syncTaskWorktreesWithIntegrationTargets,
@@ -62,6 +63,7 @@ import {
   removeWorktree,
   type WorktreeOpsContext,
 } from "../../../src/exec/worktree-ops.js";
+import { crashDuringIntegration } from "../../helpers/crashed-integration.js";
 
 const ENV_KEYS = ["SPECDOJO_PROJECT", "SPECDOJO_SCHEDULE_PATH", "SPECDOJO_EXECUTION_PATH", "PATH"];
 const originalEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
@@ -694,6 +696,24 @@ describe("multi-repository task worktrees", () => {
       expect(readFileSync(join(checkout, "unrelated.txt"), "utf8")).toBe("keep staged\n");
     },
   );
+
+  // PJR-SQKV
+  it("integrates no repository while a crashed product merge left staged work", async () => {
+    const fixture = setup();
+    const worktree = await prepare(fixture);
+    commitIntegrationFixture(worktree);
+    const app1 = worktree.repos![0]!;
+    const head = git(app1.repoRoot, "rev-parse", "HEAD");
+    writeFile(join(app1.repoRoot, "unrelated.txt"), "keep staged\n");
+    git(app1.repoRoot, "add", "unrelated.txt");
+    crashDuringIntegration(app1.repoRoot, app1.branch);
+
+    await expect(integrateFixture(fixture, worktree)).rejects.toThrow(/staged\.patch/);
+    await expect(mergeProductIntoTarget({ product: app1, message: "merge" })).rejects.toThrow(
+      /staged\.patch/,
+    );
+    expect(git(app1.repoRoot, "rev-parse", "HEAD")).toBe(head);
+  });
 
   it("allows unrelated uncommitted files on product and project integration targets", async () => {
     const fixture = setup();

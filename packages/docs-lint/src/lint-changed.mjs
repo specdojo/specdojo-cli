@@ -1,6 +1,7 @@
 // 変えた Markdown だけに lint を流す（PJR-50RQ）。範囲は統合の commit の hook（staged の *.md）と同じ
 // 考え方で、作業ツリーの HEAD からの追加・変更・名前の変更と、未追跡の *.md を対象にする。
-// `md` は markdownlint、`fm` は frontmatter の検査を、このパッケージの bin 経由で流す。
+// `md` は markdownlint と、警告だけの active-content を、`fm` は frontmatter の検査を、このパッケージの
+// bin 経由で流す。
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
@@ -61,7 +62,11 @@ export function runChangedCommand(args, { listChanged = listChangedFiles, run = 
     process.stdout.write(`lint:${kind}:changed: no changed files\n`);
     return 0;
   }
-  return run(COMMANDS[kind](files));
+  const status = run(COMMANDS[kind](files));
+  // 文書サイトが描画する docs/ だけを見る。警告なので、終了コードは markdownlint のものを保つ。
+  const pages = kind === "md" ? files.filter((file) => file.startsWith("docs/")) : [];
+  if (pages.length > 0) run([LINT_BIN, "active-content", ...pages]);
+  return status;
 }
 
 // commit の無いリポジトリ（git init の直後）では HEAD を引けない。index にある全ファイルが

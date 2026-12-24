@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 0de56d8f88256df0703cd778e15d5fa79e212992d8b6203a54261e92b1372061
+    source_hash: 834736dec9acaf7c41f85f9fc8ff99b0883b6bbab4d1c2a98eec7f5367aebd56
     date: "2026-12-24"
 ---
 
@@ -319,6 +319,7 @@ npx specdojo-docs-lint rulebook-schema-enums
 npx specdojo-docs-lint history-links
 npx specdojo-docs-lint mermaid
 npx specdojo-docs-lint d2
+npx specdojo-docs-lint active-content
 npx specdojo-docs-lint md-content \
   --schema docs/ja/specdojo/schemas/v1/guide-content.schema.yaml \
   --data "docs/ja/specdojo/guides/*-guide.md"
@@ -326,7 +327,7 @@ npx specdojo-docs-lint md-content \
 
 `yaml-schema --modeline` and `history-links` end with an error (exit code 1) when there are 0 target files, so that a misspelled glob does not pass. In a repository that has no target files yet, add `--allow-empty`.
 
-`mermaid` and `d2` check the syntax of diagrams. If you omit the path or glob, `docs/**/*.md` is the target.
+`mermaid` and `d2` check the syntax of diagrams. `active-content` warns about notation that runs on the documentation site (see “Rendering only documents you can trust”). For all of them, if you omit the path or glob, `docs/**/*.md` is the target.
 
 ## 6. Checking the documentation site
 
@@ -402,6 +403,30 @@ jobs:
 ```
 
 If you declare a private repository, the content of its `docs/ja/product/` also appears on the public site. Check that you have placed only documents that may be published there. If you do not publish them, do not check out that repository in the build for publication (the build outputs a warning and skips it).
+
+### 6.3. Rendering only documents you can trust
+
+The documentation site treats every document it renders as trusted. It does not stop the HTML, `script`, and Vue expressions in Markdown; they run in the environment that builds the site and in the browsers of the people who view it. Do not build the site from documents that have not been reviewed. The same applies to the documents of repositories included through `repos` and to documents written by agents.
+
+Find mistakes and oversights before you commit with `active-content` of `@specdojo/docs-lint`.
+
+```bash
+npx specdojo-docs-lint active-content
+npx specdojo-docs-lint changed md
+```
+
+`active-content` checks all of `docs/`, or the paths you specify. `changed md` runs markdownlint on the Markdown you changed, and then the same check on the files under `docs/`. It finds the following four things.
+
+- `script` elements
+- Event attributes such as `onclick` and `@click`
+- `javascript:` links
+- Vue expressions (`{{ }}`) outside code
+
+The results are warnings that show the file, the line, and the reason, and the exit code does not become a failure. Put words you want to show as text in code formatting, and remove anything you do not mean to run. You can keep what you wrote on purpose after confirming it in a review.
+
+- This check is for finding mistakes, not for stopping malicious documents. Even with 0 warnings, it does not replace a review.
+- `{{ }}` in a code block written with indentation is evaluated on the site, although there is no warning. Write code that contains `{{ }}` in a code block fenced with backticks.
+- Building the site does not run this check. For documents included through `repos`, no warning appears unless you run the check in that repository. Install `@specdojo/docs-lint` in each repository you include, and run the check before you commit or in CI.
 
 ## 7. Creating diagrams
 

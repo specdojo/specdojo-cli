@@ -8,6 +8,7 @@ import { integrationCommitSkipHooks, productCommitHooks } from "../commit-hook-s
 import { readPipelineState, recordedRunCommitBodies } from "../pipeline-state.js";
 import { integratedCommitRange, runPostIntegration } from "../post-integration.js";
 import { appendGitFailureLog } from "../../shared/git.js";
+import { namesStagedBackup } from "../merge-staged-changes.js";
 import { registerProductMessage, resolveRerunCommitPlan } from "../register-product-message.js";
 import { sanitizeRegisterConclusion, type RegisterItemSummary } from "../register.js";
 import {
@@ -561,11 +562,17 @@ async function integrateRegisterWorktreeRun(
         rebuildRootRegisterViews(projectId, item.id);
         return blockedInReview(error, "integrate failed");
       }
-      const listsFiles =
-        error instanceof UncommittedChangesError || error instanceof CommitTargetsMissingError;
+      const message = error instanceof Error ? error.message : String(error);
+      const stagedBackup = namesStagedBackup(message);
+      // Show it before the wait commit, which fails while the crashed merge is still unfinished.
+      if (stagedBackup) process.stderr.write(`${message}\n`);
+      const keepsWhole =
+        stagedBackup ||
+        error instanceof UncommittedChangesError ||
+        error instanceof CommitTargetsMissingError;
       const reason = sanitizeRegisterConclusion(
-        `integrate failed: ${error instanceof Error ? error.message : String(error)}`,
-        listsFiles ? 4000 : undefined,
+        `integrate failed: ${message}`,
+        keepsWhole ? 4000 : undefined,
       );
       const integrateFailedAt = new Date().toISOString();
       recordIntegrateStage(params.pipelineStatePath, integrateFailedAt, () => ({
@@ -575,7 +582,7 @@ async function integrateRegisterWorktreeRun(
       await updateResultStatus(worktreeResultPath, "blocked", completedAt, reason);
       process.stdout.write(`  Blocked: ${item.id} (worktree kept: ${worktree.path})\n`);
       const scopeError = error instanceof UncommittedChangesError;
-      const summary = waitSummary(reason, listsFiles ? 4000 : undefined);
+      const summary = waitSummary(reason, keepsWhole ? 4000 : undefined);
       return {
         ...summary,
         commit: "incomplete",

@@ -319,6 +319,7 @@ npx specdojo-docs-lint rulebook-schema-enums
 npx specdojo-docs-lint history-links
 npx specdojo-docs-lint mermaid
 npx specdojo-docs-lint d2
+npx specdojo-docs-lint active-content
 npx specdojo-docs-lint md-content \
   --schema docs/ja/specdojo/schemas/v1/guide-content.schema.yaml \
   --data "docs/ja/specdojo/guides/*-guide.md"
@@ -326,7 +327,7 @@ npx specdojo-docs-lint md-content \
 
 `yaml-schema --modeline` と `history-links` は、対象のファイルが 0 件ならエラー（終了コード 1）です。glob の書き間違いを合格にしないためです。対象がまだ無いリポジトリでは `--allow-empty` を付けます。
 
-`mermaid` と `d2` は図の構文を検査します。パスや glob を省略すると `docs/**/*.md` が対象です。
+`mermaid` と `d2` は図の構文を検査します。`active-content` は、文書サイトで動く書き方を警告します（「描画する文書を信頼できるものに限る」を参照）。どれも、パスや glob を省略すると `docs/**/*.md` が対象です。
 
 ## 6. 文書サイトを確認する
 
@@ -402,6 +403,30 @@ jobs:
 ```
 
 private のリポジトリを宣言すると、その `docs/ja/product/` の内容も公開のサイトに出ます。公開してよい文書だけを置いているか確かめ、公開しない場合は公開用のビルドでそのリポジトリを checkout しないでください（警告を出して飛ばします）。
+
+### 6.3. 描画する文書を信頼できるものに限る
+
+文書サイトは、描画する文書をすべて信頼するものとして扱います。Markdown の中の HTML・`script`・Vue の式は止めず、サイトを組み立てる環境と、サイトを見る人のブラウザで動きます。レビューしていない文書からサイトを組み立てないでください。`repos` で取り込むリポジトリの文書と、agent が書いた文書も同じです。
+
+書き間違いや見落としは、`@specdojo/docs-lint` の `active-content` で commit の前に見つけます。
+
+```bash
+npx specdojo-docs-lint active-content
+npx specdojo-docs-lint changed md
+```
+
+`active-content` は `docs/` の全体か、指定したパスを見ます。`changed md` は、変えた Markdown の markdownlint に続けて、`docs/` の下のファイルに同じ検査を流します。見つけるのは次の 4 つです。
+
+- `script` の要素
+- `onclick`・`@click` などのイベントの属性
+- `javascript:` のリンク
+- コードの外の Vue の式（`{{ }}`）
+
+結果はファイル・行・理由を示す警告で、終了コードは失敗になりません。文字として見せる語はコードの書式で囲み、動かすつもりのないものは消します。意図して書いたものは、レビューで確かめたうえで残せます。
+
+- この検査は書き間違いを見つけるためのもので、悪意のある文書を防ぐものではありません。警告が 0 件でも、レビューの代わりにはなりません。
+- 字下げで書いたコードブロックの中の `{{ }}` は、警告しませんがサイトでは計算されます。`{{ }}` を含むコードは、バッククォートで囲むコードブロックに書きます。
+- サイトの組み立てでは、この検査は流れません。`repos` で取り込む文書は、そのリポジトリで検査を流さないと警告が出ません。取り込むリポジトリごとに `@specdojo/docs-lint` を導入し、commit の前か CI で流してください。
 
 ## 7. 図を作る
 

@@ -10,6 +10,7 @@ import type {
   RegisterMutationOptions,
   RegisterMutationResult,
 } from "./command-types.js";
+import { addOwnerMismatchOption, checkDecisionOwner } from "./owner-mismatch.js";
 import { registerWorkTableIssueMessage, registerWorkTableIssues } from "./work-table.js";
 
 const ID_OPTION_DESCRIPTION =
@@ -85,6 +86,7 @@ export function registerTransitionCommands(
   );
   closeCmd.option("--by <actor>", "Actor recorded in the append-only register event");
   closeCmd.option("--reason <text>", "Reason recorded in the append-only register event");
+  addOwnerMismatchOption(closeCmd);
   closeCmd.option("--dry-run", "Print change without writing", false);
   addRegisterCommitOptions(closeCmd);
   closeCmd.action(async (opts) => {
@@ -135,14 +137,22 @@ export function registerTransitionCommands(
         completedAt,
         ...(opts.conclusion !== undefined ? { conclusion: opts.conclusion } : {}),
       };
+      const eventActor = registerEventActor(opts);
+      const eventReason = checkDecisionOwner({
+        paths,
+        item: updated,
+        opts,
+        actor: eventActor,
+        reason: opts.reason?.trim() || opts.conclusion?.trim() || `closed as ${targetStatus}`,
+      });
       applyItemUpdate({
         paths,
         view,
         updated,
         dryRun: opts.dryRun,
         eventAction: "close",
-        eventActor: registerEventActor(opts),
-        eventReason: opts.reason?.trim() || opts.conclusion?.trim() || `closed as ${targetStatus}`,
+        eventActor,
+        eventReason,
       });
       updateTicketStatusForItem({ paths, item, targetStatus: "ready", dryRun: opts.dryRun });
       return { id: item.id, title: item.title };

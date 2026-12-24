@@ -344,6 +344,15 @@ export const ja = {
     "プロダクトのブランチの記録が壊れているため、読み飛ばしました: {path}。このファイルを使う run が無いことを確かめてから消してください。",
   "productBranch.recordBroken":
     "プロダクトのブランチ {branch} の記録が壊れているため、止めました: {path}。このブランチを使う run が無いことを確かめ、ファイルを消してから実行し直してください。",
+  "stagedBackup.left":
+    "前の統合が途中で落ち、stage していた内容の控えが残っているため、統合を始める前に止めました。落ちた後に stage した内容と混ざるおそれがあるため、自動では戻しません。控え: {patch}",
+  "stagedBackup.restoreFailed":
+    "統合の前に stage していた内容を元に戻せませんでした。控え: {patch}",
+  "stagedBackup.steps":
+    "戻し方:\n1. 途中の merge が残っているかを `{git} rev-parse --verify --quiet MERGE_HEAD` で確かめます（commit の ID が出れば残っています）。{mergeState}\n2. `{git} diff --cached` で今の stage を見ます。控えと同じ内容がもう stage されていれば、手順 3 は要りません。\n3. `{git} apply --cached --check {patch}` で当てられるかを確かめ、`{git} apply --cached {patch}` で戻します。当てられないときは index は変わらないため、控えの中身を見て手で stage し直してください。\n4. 戻ったことを `{git} diff --cached` で確かめてから、控えのフォルダー {directory} を消し、統合を再開してください。",
+  "stagedBackup.mergeOpen":
+    "今は残っています。控えを戻す前に、この merge を終えてください。`{git} status` を見て競合を直し、落ちた後に自分で stage したものがあれば stage から外してから（作業中のファイルは変わりません）、`{git} merge --continue` を実行します。merge の取り消しは、落ちた後の変更も失うことがあるため勧めません。",
+  "stagedBackup.noMerge": "今は残っていません。",
   "queue.nothingRan":
     "何も流していません（終了コード {code}）。別の run が動いているか、選んだ項目がすべて依存待ちです",
   "worktree.backupSaved":

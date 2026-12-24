@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 2c095352a70f262a5d15a1f496c0cca5a1a41932aefe7985839876cb94dae781
-    date: "2026-12-24"
+    source_hash: be564372f8c6a5f19ed5400cc4d024fc523f20273fc8c43ba6c4850ec6c9998e
+    date: "2026-12-25"
 ---
 
 # SpecDojo Configuration Reference
@@ -202,6 +202,14 @@ These are the keys to specify in `projects.<project-id>`. The paths in the table
 
 `schedule_path` and `execution_path` have default values at resolution. However, the `schedule` commands and the judgment of targets in a `build` of everything at once need the keys to be explicit, so do not omit them in a configuration that moves from catalog on to Schedule and exec.
 
+`base_path` can also be outside `docs/ja/projects/`, such as `docs/en/projects/<project-id>`. One project has one location. The following find projects outside `docs/ja/projects/` from `base_path`.
+
+- `specdojo-docs-lint history-links`: When the glob is omitted, it checks the history files under `docs/ja/projects/` and under the `base_path` of each project. A `base_path` that points to the top of the repository or outside it is not a target.
+- Grade results on the documentation site: They are looked up in `docs/ja/projects/<project-id>/execution/` and in `execution_path` under the `base_path` of each project.
+- `grade`: When `base_path` is under `docs/<locale>/projects/`, the kata to grade and the rulebook that `--rulebook-changed` checks are looked up first in `docs/<locale>/specdojo/` and, if they are not there, in `docs/ja/specdojo/`. `kata_locale` does not change this order.
+
+When there are no settings or they cannot be read, the first two look only under `docs/ja/projects/`.
+
 The epics in `project_register_path` are the authoritative source for the overall plan, and `dashboard build` generates it in `generated/` under `execution_path`. Specifying `timeline_path` explicitly and reading the old `tml-index.yaml` output a deprecation warning. Even when it is not specified, the location for compatible reading is `timeline/`. `timeline_path` is not needed in a new configuration. See the [[specdojo:timeline-design-guide|Guide to Migrating from Timeline]] for the migration steps.
 
 ## 4. Non-path keys of a project
@@ -215,6 +223,7 @@ The epics in `project_register_path` are the authoritative source for the overal
 | `commit_types`       | None                           | The mapping from register item types (such as `todo` and `issue`) to Conventional Commits types.                                                                                                       |
 | `run`                | `{}`                           | The settings per project for agent execution, worktrees, and the display of the registration date.                                                                                                     |
 | `repos`              | None                           | The declaration of the product repositories that the tasks of the project change. See “Keys of `repos`” for details.                                                                                   |
+| `evidence`           | None                           | The locations left out of the hash of the basis of deliverables (`evidence_refs`). See “Keys of `evidence`” for details.                                                                               |
 | `coordinator`        | None                           | Makes this project a coordinator project, and declares the projects it manages. See “Keys of `coordinator` and `coordinated_by`” for details.                                                          |
 | `coordinated_by`     | None                           | Declares the coordinator project that manages this project. See “Keys of `coordinator` and `coordinated_by`” for details.                                                                              |
 
@@ -228,6 +237,7 @@ The epics in `project_register_path` are the authoritative source for the overal
 | ----------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `enabled`                     | `false`                                 | If `true`, `--commit` of register and the events of the schedule are written to dedicated worktrees, committed, and pushed. If not set or `false`, the behavior is as before. |
 | `remote`                      | `origin`                                | The name of the registered remote used for fetch, pull, and push. A URL or a value in the form of an option cannot be specified.                                              |
+| `fetch_timeout_seconds`       | `600`                                   | The time limit, in seconds, of one Git command that communicates with the remote while the dedicated branches are merged. Specify an integer from 1 to 86400.                 |
 | `branches.register.branch`    | `project/<project-id>/sync/register`    | The name of the Git branch that records the tickets and events of the register (under `project_register_path`).                                                               |
 | `branches.exec-events.branch` | `project/<project-id>/sync/exec-events` | The name of the Git branch that records the execution events of the schedule (under `execution_path/exec/events/`).                                                           |
 | `branches.routine.branch`     | `project/<project-id>/sync/routine`     | The name of the branch for leases, which is not integrated. Daily reports are sent to a separate branch whose name is this name with `-reports` appended.                     |
@@ -237,6 +247,7 @@ The epics in `project_register_path` are the authoritative source for the overal
   "sync": {
     "enabled": true,
     "remote": "origin",
+    "fetch_timeout_seconds": 600,
     "branches": {
       "register": { "branch": "project/prj-0001/sync/register" },
       "exec-events": { "branch": "project/prj-0001/sync/exec-events" },
@@ -247,6 +258,8 @@ The epics in `project_register_path` are the authoritative source for the overal
 ```
 
 `branches` and the kinds in it can be omitted, and an omitted kind uses the default name. The same branch cannot be specified for two kinds. The only kinds that can be written in `branches` are `register`, `exec-events`, and `routine`.
+
+When merging the dedicated branches (`register branch-merge`, and the automatic merge at the start of exec and during integration) reaches `fetch_timeout_seconds`, Git and its child processes are stopped, and the merge fails with the number of seconds and the setting key. A run without a terminal (cron, CI, in the background, and so on) does not ask for authentication input, and fails with a message that authentication is needed. Prepare authentication that needs no input, such as a credential helper or ssh-agent. When you run it in the foreground of a terminal, you can answer the prompts of Git and ssh as usual. When the environment variable `CI` is set, no input is requested even if there is a terminal. This limit and this handling of input do not apply to the recording and push of `--commit`.
 
 When enabled, this synchronization destination takes priority over `integration_branch`. Filing via `external_projects` also follows the settings of the CLI and project of the other side. Update the other side to v0.10.0 or later as well. Register operations without `--commit` write to the current worktree, and `--dry-run --commit` does not synchronize.
 
@@ -290,6 +303,23 @@ An existing dedicated worktree is reused; if there is none, it is created under 
 ```
 
 Loading the settings raises an error, with the reason, for the following: in either setting, a value that is neither an ID in `projects` nor an alias in `external_projects`, or a value that points to the project itself; a duplicate of the same value in `manages`; a `daily_autopilot` that is not a positive integer; and an unknown key. Before reading, `coordinator collect` resolves each value to `(project_id, repository)`, and refuses settings in which two values become the same key (e.g. an alias that points to the same repository with `path: "."`, and the ID of that project). Repositories are compared by the real path of the main working tree. Projects with the same ID in different repositories have different keys.
+
+### 4.4. Keys of `evidence`
+
+`projects.<project-id>.evidence.exclude` lists the locations of generated files, such as `dist`, that are not read when `evidence_refs` in the catalog points to a directory. They are left out of the hash of the basis in grade, `trace stale`, and `trace confirm`, and out of what `trace touched` covers.
+
+```json
+{
+  "repos": [{ "name": "app1", "path": "../app1" }],
+  "evidence": { "exclude": ["dist", "app1:packages/ui/dist"] }
+}
+```
+
+- A value is a path written in the same way as `evidence_refs[].path`: relative to the root for the project repository, and `<repo>:<path>` for a declared repository. It is not affected by `base_path`. Only the written path and what is under it are excluded, and directories with the same name in other places are not. Globs cannot be used.
+- By default nothing is excluded (`dist` is also read). Directories named `node_modules`, `.git`, or `generated` are always excluded, regardless of this setting.
+- When the basis points directly to an excluded location itself, or to a file or directory in it, it is not excluded.
+- When you add or change this setting, the hash changes for each directory basis whose excluded range changed, and its document appears in the list of `trace stale` even if the implementation is the same. See “trace stale / trace confirm” in the [[specdojo:command-reference-deliverables|CLI Command Reference (Deliverables and Planning)]] for how to record the baseline again.
+- Loading the settings raises an error for an unknown key, a value that is not an array, a path that is empty, absolute, or goes outside the repository, the root of a repository, the name of an undeclared repository, a glob (`*` or `?`), and a duplicate of the same path. The setting cannot be written in the local settings, so that the hash does not differ between environments.
 
 ## 5. Keys of `run`
 

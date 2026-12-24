@@ -200,6 +200,14 @@ Claude Code・Copilot・OpenCode の編集拒否は provider のファイルツ�
 
 `schedule_path` と `execution_path` は解決時の既定値があります。ただし `schedule` コマンドや一括 `build` の対象判定ではキーの明示が必要なため、catalog から Schedule と exec へ進む構成では省略しないでください。
 
+`base_path` は、`docs/en/projects/<project-id>` のように `docs/ja/projects/` の外にも置けます。1 つの project の置き場は 1 か所です。次の処理は、`docs/ja/projects/` の外の project を `base_path` から見つけます。
+
+- `specdojo-docs-lint history-links`: glob を省略すると、`docs/ja/projects/` の下と、各 project の `base_path` の下の履歴ファイルを検査します。リポジトリの最上位や外を指す `base_path` は対象にしません。
+- 文書サイトの採点結果: `docs/ja/projects/<project-id>/execution/` と、各 project の `base_path` の下の `execution_path` から探します。
+- `grade`: 対象の型と、`--rulebook-changed` が見る rulebook を、`base_path` が `docs/<locale>/projects/` の下なら `docs/<locale>/specdojo/` から先に探し、無ければ `docs/ja/specdojo/` から探します。この順は `kata_locale` では変わりません。
+
+設定が無いか読めないとき、前の 2 つは `docs/ja/projects/` の下だけを探します。
+
 全体計画は `project_register_path` の epic を正本とし、`dashboard build` が `execution_path` 配下の `generated/` へ生成します。`timeline_path` の明示指定と旧 `tml-index.yaml` の読み込みは非推奨の警告を出します。未指定でも互換読み込み先は `timeline/` です。新規構成で `timeline_path` は不要です。移行手順は [[specdojo:timeline-design-guide|Timeline からの移行ガイド]] を参照してください。
 
 ## 4. projectの非パスキー
@@ -213,6 +221,7 @@ Claude Code・Copilot・OpenCode の編集拒否は provider のファイルツ�
 | `commit_types`       | なし                           | 登録項目 type（`todo`・`issue` 等）から Conventional Commits type への対応マッピングです。                                                          |
 | `run`                | `{}`                           | agent 実行、worktree、登録日の表示に関する project 単位の設定です。                                                                                 |
 | `repos`              | なし                           | project のタスクが変更するプロダクトリポジトリの宣言です。詳細は「`repos`のキー」を参照してください。                                               |
+| `evidence`           | なし                           | 成果物の根拠（`evidence_refs`）のハッシュから除く置き場です。詳細は「`evidence` のキー」を参照してください。                                        |
 | `coordinator`        | なし                           | この project を統括の project とし、管理する project を宣言します。詳細は「`coordinator` と `coordinated_by` のキー」を参照してください。           |
 | `coordinated_by`     | なし                           | この project を管理する統括の project を宣言します。詳細は「`coordinator` と `coordinated_by` のキー」を参照してください。                          |
 
@@ -226,6 +235,7 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
 | ----------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `enabled`                     | `false`                                 | `true` なら register の `--commit` と schedule のイベントを専用 worktree に書き、commit・push します。未設定・`false` は従来動作です。 |
 | `remote`                      | `origin`                                | fetch・pull・push に使う登録済みのリモート名です。URL とオプション形式は指定できません。                                               |
+| `fetch_timeout_seconds`       | `600`                                   | 専用ブランチの取り込みで、リモートと通信する Git 1 回の時間の上限（秒）です。1〜86400 の整数を指定します。                             |
 | `branches.register.branch`    | `project/<project-id>/sync/register`    | 登録簿の個票とイベント（`project_register_path` の配下）を記帳する Git ブランチ名です。                                                |
 | `branches.exec-events.branch` | `project/<project-id>/sync/exec-events` | schedule の実行イベント（`execution_path/exec/events/` の配下）を記帳する Git ブランチ名です。                                         |
 | `branches.routine.branch`     | `project/<project-id>/sync/routine`     | 統合しない lease のブランチ名。日次報告は、この名前に `-reports` を付けた別ブランチへ送ります。                                        |
@@ -235,6 +245,7 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
   "sync": {
     "enabled": true,
     "remote": "origin",
+    "fetch_timeout_seconds": 600,
     "branches": {
       "register": { "branch": "project/prj-0001/sync/register" },
       "exec-events": { "branch": "project/prj-0001/sync/exec-events" },
@@ -245,6 +256,8 @@ project の `integration_branch` は、`repos[].integration_branch` とは別の
 ```
 
 `branches` とその中の種類は省略でき、省略した種類は既定の名前を使います。2 つの種類に同じブランチは指定できません。`branches` に書ける種類は `register`・`exec-events`・`routine` だけです。
+
+取り込み（`register branch-merge` と、exec の開始時・統合時の自動の取り込み）は、`fetch_timeout_seconds` に達すると Git とその子プロセスを止め、秒数と設定のキーを示して失敗します。端末の無い実行（cron・CI・バックグラウンドなど）では認証の入力を求めず、認証が要ることを示して失敗します。credential helper や ssh-agent など、入力の要らない認証を用意してください。端末で前面に動かすときは、Git と ssh の入力にそのまま答えられます。環境変数 `CI` があるときは、端末があっても入力を求めません。`--commit` の記帳と push には、この上限と入力の扱いは当たりません。
 
 有効時は `integration_branch` よりこの同期先を優先します。`external_projects` 経由の起票も、相手の CLI と project の設定に従います。相手も v0.10.0 以上に更新してください。`--commit` のない register 操作は現在の worktree に書き、`--dry-run --commit` は同期しません。
 
@@ -288,6 +301,23 @@ routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で�
 ```
 
 設定の読み込みは、どちらの値も `projects` の ID でも `external_projects` の別名でもない値、自分自身を指す値、`manages` の同じ値の重複、正の整数でない `daily_autopilot`、知らないキーを理由とともにエラーにします。`coordinator collect` は、読む前に各値を `(project_id, repository)` へ解決し、2 つの値が同じ鍵になる設定（例: 同じリポジトリを `path: "."` で指す別名と、その project の ID）を拒否します。リポジトリは主の作業ツリーの実パスで比べます。同じ ID でもリポジトリが違う project は別の鍵です。
+
+### 4.4. `evidence` のキー
+
+`projects.<project-id>.evidence.exclude` は、カタログの `evidence_refs` がディレクトリを指すときに読まない、`dist` などの生成物の置き場の並びです。grade と `trace stale`・`trace confirm` の根拠のハッシュと、`trace touched` の対象から除きます。
+
+```json
+{
+  "repos": [{ "name": "app1", "path": "../app1" }],
+  "evidence": { "exclude": ["dist", "app1:packages/ui/dist"] }
+}
+```
+
+- 値は `evidence_refs[].path` と同じ書き方のパスです。プロジェクトリポジトリの中はルートからの相対パス、宣言したリポジトリの中は `<repo>:<path>` で書きます。`base_path` の影響は受けません。書いたパスとその配下だけを除き、ほかの場所にある同じ名前のディレクトリは除きません。glob は使えません。
+- 既定では何も除きません（`dist` も読みます）。`node_modules`・`.git`・`generated` という名前のディレクトリは、この設定によらず常に除きます。
+- 根拠が、除く置き場そのものや、その中のファイル・ディレクトリを直接指すときは除きません。
+- 設定を足す・変えると、除く範囲が変わったディレクトリの根拠はハッシュが変わり、実装が同じでも `trace stale` の一覧に出ます。baseline の取り直し方は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の「trace stale / trace confirm」を参照してください。
+- 知らないキー、配列でない値、空・絶対パス・リポジトリの外へ出るパス、リポジトリのルート、宣言していないリポジトリ名、glob（`*`・`?`）、同じパスの重複は、設定の読み込みでエラーになります。環境ごとにハッシュが変わらないよう、ローカル設定には書けません。
 
 ## 5. `run`のキー
 

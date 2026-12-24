@@ -16,6 +16,7 @@ import { dump } from "../shared/yaml.js";
 import { isCoordinatorAutopilotUpdate } from "./autopilot-update.js";
 import { loadRegisterBatch } from "./batch.js";
 import { registerOriginRepositoryName } from "./events.js";
+import { ALLOW_OWNER_MISMATCH_FLAG } from "./owner-mismatch.js";
 import {
   isProjectSyncEnabled,
   loadConfig,
@@ -62,6 +63,7 @@ export type ExternalRegisterAddOptions = {
   topic?: string;
   by?: string;
   reason?: string;
+  allowOwnerMismatch?: boolean;
   originProject?: string;
   originRepository?: string;
   force?: boolean;
@@ -176,6 +178,7 @@ export function buildExternalRegisterAddArgs(
   addValue(args, "--reason", opts.reason);
   addValue(args, "--origin-project", opts.originProject);
   addValue(args, "--origin-repository", opts.originRepository);
+  if (opts.allowOwnerMismatch) args.push(ALLOW_OWNER_MISMATCH_FLAG);
   if (opts.force) args.push("--force");
   if (opts.dryRun) args.push("--dry-run");
   args.push("--commit");
@@ -581,6 +584,18 @@ export function delegateExternalRegisterAdd(
         `repository; an item from a project with the same ID does not appear in its inbox.\n`,
     );
     delete originForwarded.originRepository;
+  }
+
+  if (
+    originForwarded.allowOwnerMismatch &&
+    !targetSupportsOption(runTarget, ["register", "add"], ALLOW_OWNER_MISMATCH_FLAG)
+  ) {
+    // 指定を知らない相手は担当のロールも照合しない。渡すと起票ごと失敗するため、外して続ける。
+    process.stderr.write(
+      `WARN: external project ${alias} uses SpecDojo ${version}, which does not know ` +
+        `${ALLOW_OWNER_MISMATCH_FLAG}; it is not noted in the event reason.\n`,
+    );
+    delete originForwarded.allowOwnerMismatch;
   }
 
   let tempDir: string | undefined;

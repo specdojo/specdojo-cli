@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 7eedec3c7767fa8925eedb6e04fe158e81c58b15d87509f6876241441d4b74c9
-    date: "2026-12-24"
+    source_hash: 1fe2e2c1f25211f59f7e37e857c424328e195a24c269c56c02b16e3b83b3e99d
+    date: "2026-12-25"
 ---
 
 # exec worktree Operation Guide
@@ -271,7 +271,7 @@ Safety conditions:
 
 The copies that `prepare` left in the working tree of the integration destination are released before the overlap is judged (see “prepare”). It stops when any other uncommitted change overlaps the paths to be merged.
 
-For staged changes that do not overlap the merge targets, the diff of the index is saved temporarily and restored after the merge. Partial staging and binaries are also kept, and files being worked on are not rewritten. Only the changes of the exec branch and the records of the runner go into the integration commit, and uncommitted results and criteria written by a separate grade remain in the working tree. The same rule applies to the integration destinations of multiple repositories. The staging is also restored when the merge fails. If it cannot be restored because of a conflict with an external Git operation, it shows the location of the diff file for recovery and stops.
+For staged changes that do not overlap the merge targets, the diff of the index is saved temporarily and restored after the merge. Partial staging and binaries are also kept, and files being worked on are not rewritten. Only the changes of the exec branch and the records of the runner go into the integration commit, and uncommitted results and criteria written by a separate grade remain in the working tree. The same rule applies to the integration destinations of multiple repositories. The staging is also restored when the merge fails. When it cannot be restored because of a conflict with an external Git operation, or when an earlier integration crashed and left its backup, it stops and shows where the backup is and how to restore it (see “When it stops because a backup of staged changes is left”).
 
 The runner also waits asynchronously for the merge and the subsequent dist update, holding the scheduler lock and maintaining exclusive access for task integration until both operations finish. Waiting to obtain a lock does not stop the event loop either. The time taken by each process is recorded in the standard error of the runner as the JSON `worktree-operation-timing`. `operation` is `npm-ci`, `specdojo-build`, `yaml-pages-build`, `root-merge`, `product-merge`, or `build-if-stale`; `at` is the start time, `duration_ms` is the time taken, and `event_loop_delay_max_ms` is the longest stop during the wait.
 
@@ -314,6 +314,39 @@ After fixing the cause, run `specdojo exec resume --project <project-id> --task 
 git status
 git merge --abort
 ```
+
+#### 2.5.4. When it stops because a backup of staged changes is left
+
+During an integration, the backup of the changes you had staged is kept under the common Git directory of the repository being integrated into (`staged.patch` inside `specdojo/merge-staged/`), and it is deleted once the changes are put back. When the runner crashes during an integration, the backup is left, and the next integration into the same working tree stops before it starts and shows where the backup is and how to restore it. It is not restored automatically, because it could be mixed with what was staged after the crash. The backup of a running integration and the backups of other working trees do not stop it.
+
+In the working tree shown in the guidance, restore it in the following order. `<patch>` is the path of `staged.patch` shown in the guidance.
+
+1. Check whether an unfinished merge is left. One is left if a commit ID is printed.
+
+   ```bash
+   git rev-parse --verify --quiet MERGE_HEAD
+   ```
+
+2. If one is left, finish the merge before restoring the backup. Look at `git status`, resolve the conflicts, unstage anything you staged yourself after the crash, and then run the following. Cancelling the merge is not recommended, because it can also lose changes made after the crash.
+
+   ```bash
+   git merge --continue
+   ```
+
+3. See what is staged now. If the content of the backup is already staged, skip step 4.
+
+   ```bash
+   git diff --cached
+   ```
+
+4. Check that the backup applies, and then restore it. If it does not apply, the index is left unchanged, so read the backup and stage the changes again by hand.
+
+   ```bash
+   git apply --cached --check <patch>
+   git apply --cached <patch>
+   ```
+
+5. Confirm the result with `git diff --cached`, delete the folder that contains `staged.patch`, and then resume the integration. If the merge finished in step 2 was that of the task, the resumption does not repeat the merge and goes on to the remaining processing.
 
 ### 2.6. remove
 

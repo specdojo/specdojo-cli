@@ -15,6 +15,7 @@ const commands = new Map([
   ["md-content", "validate-md-content.ts"],
   ["glossary-references", "validate-glossary-references.ts"],
   ["translation-structure", "validate-translation-structure.ts"],
+  ["active-content", "validate-active-content.ts"],
 ]);
 
 const plainCommands = new Map([
@@ -33,6 +34,7 @@ Commands:
   md-content              Validate Markdown content against a content schema
   glossary-references     Validate term ID references and uniqueness in glossary files
   translation-structure   Compare translations with their source documents
+  active-content [paths...]  Warn about scripts and Vue expressions that run on the docs site
   changed <md|fm>         Run markdownlint or frontmatter lint on changed Markdown files only
   mermaid [paths...]      Check Mermaid syntax in Markdown (no browser needed)
   d2 [paths...]           Check D2 syntax in Markdown with the d2 CLI

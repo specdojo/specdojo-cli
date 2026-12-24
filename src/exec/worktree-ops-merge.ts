@@ -15,7 +15,7 @@ import {
 import { displayIdFromRegisterEventFilename, REGISTER_EVENTS_DIRNAME } from "../register/events.js";
 import { displayIdFromTicketFilename } from "../register/item.js";
 import { isGradeCheckpointPath } from "./grade-checkpoint.js";
-import { suspendStagedChanges } from "./merge-staged-changes.js";
+import { assertNoLeftoverStagedChanges, suspendStagedChanges } from "./merge-staged-changes.js";
 import {
   appendGitFailureLog,
   gitOutput,
@@ -367,6 +367,7 @@ export async function mergeWorktreeIntoCurrent(params: {
         ...integrationLockTiming(),
       });
     }
+    assertNoLeftoverStagedChanges(context.repoRoot);
     if (!params.dryRun) {
       // Canonical grades may have been refreshed in the root after branching. Release only
       // the checkpoint copies; refuse to discard a newer root-side evaluation.

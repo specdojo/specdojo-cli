@@ -226,6 +226,37 @@ describe("specdojo-config.schema.yaml", () => {
     );
   });
 
+  // PJR-APTB
+  it("accepts sync.fetch_timeout_seconds as an integer from 1 to 86400 only", () => {
+    const accepts = (value: unknown): boolean =>
+      validate({
+        version: 1,
+        projects: { "prj-0001": { sync: { enabled: true, fetch_timeout_seconds: value } } },
+      });
+    for (const value of [1, 600, 86400]) expect(accepts(value)).toBe(true);
+    for (const value of [0, 1.5, 86401, "600", null]) expect(accepts(value)).toBe(false);
+  });
+
+  // PJR-10A1
+  it("accepts evidence.exclude paths", () => {
+    for (const evidence of [{}, { exclude: [] }, { exclude: ["dist", "app1:packages/ui/dist/"] }]) {
+      expect(validate({ version: 1, projects: { "prj-0001": { evidence } } })).toBe(true);
+    }
+  });
+
+  it.each([
+    { evidence: ["dist"] },
+    { evidence: { excludes: ["dist"] } },
+    { evidence: { exclude: "dist" } },
+    { evidence: { exclude: [1] } },
+    { evidence: { exclude: [" "] } },
+    { evidence: { exclude: ["**/dist"] } },
+    { evidence: { exclude: ["/dist"] } },
+    { evidence: { exclude: ["dist", "dist"] } },
+  ])("rejects invalid evidence settings %j", (project) => {
+    expect(validate({ version: 1, projects: { "prj-0001": project } })).toBe(false);
+  });
+
   it("accepts project-specific parent validations with product repository assignments", () => {
     const valid = validate({
       version: 1,

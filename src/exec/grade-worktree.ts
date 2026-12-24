@@ -22,7 +22,7 @@ import {
   integrationLockTiming,
   releaseSchedulerLock,
 } from "./events.js";
-import { suspendStagedChanges } from "./merge-staged-changes.js";
+import { assertNoLeftoverStagedChanges, suspendStagedChanges } from "./merge-staged-changes.js";
 import { configuredWorktreeBase } from "./run/shared.js";
 import {
   ensureExecWorktree,
@@ -132,6 +132,7 @@ export async function integrateGradeWorktree(opts: {
     ...integrationLockTiming(),
   });
   try {
+    assertNoLeftoverStagedChanges(repoRoot);
     if (mergeInProgress(repoRoot))
       throw new Error(`A merge is already in progress in ${repoRoot}; finish or abort it first`);
     const base = gitOutput(repoRoot, ["merge-base", "HEAD", worktree.branch]).trim();

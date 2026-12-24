@@ -27,6 +27,10 @@ export const ja = {
   "triage.createdItem": "{id}（{type}）",
   "triage.only": "仕分けのみ",
 
+  "owner.mismatch":
+    "{id} の担当のロールは {owner} ですが、--by の {actor} が持つロールは {roles} です。記帳は止めません。意図した記帳なら {flag} を付けると、警告を出さず、event の理由に残します。",
+  "owner.noRoles": "なし",
+
   "work.section": "作業内容",
   "work.noReason": '{row} is "{state}" without a reason in メモ',
   "work.mismatch":

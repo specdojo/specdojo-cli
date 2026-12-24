@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 29d8fd06b13df972a15284e4120726f39c00d5e8d306682fc6240a3156b3bd52
-    date: "2026-12-24"
+    source_hash: ea2be44848d612eb696b5945e8320f0a894a195c84d7c02d2833a93c4079e5c8
+    date: "2026-12-25"
 ---
 
 # exec Configuration Guide
@@ -429,7 +429,16 @@ When you write `related: true` in an element of `test-unit` or `test-integration
 - When the foundation or settings of the tests were changed (`vitest.*`, `tests/helpers/**`, `tests/setup/**`, `tests/fixtures/**`, `package.json`, `package-lock.json`, `tsconfig*.json`, `lefthook.yml`, `.specdojo/**`, and `docs/specdojo/**`).
 - When a file other than code (such as YAML or a snapshot) was changed under `src/`, `tests/`, `tools/`, `packages/`, or `scripts/`.
 
-The result of the selection remains in `test_selection` of the evidence of that validation. It consists of `mode` (`related` or `full`), `reason` (the reason for narrowing or reverting, and changed files on which no test depends), `selected_tests` (the tests that were run), and `omitted_tests` (the tests that were not run). `related tests only (...)` or `full run (...)` is also added at the beginning of `summary`. A validation that was narrowed and became `passed` also satisfies `covered_by` of `commit_hook_skips`, so the full hooks of the integration commit (such as `npm test`) are not run either.
+Imports do not connect a change to a test that scans directories of sources or documents to check a rule. The parent runner recognizes such scans automatically from the test and the helper code under `tests/` that it imports. A test that calls something that lists a directory (such as `readdir`, `glob`, or `git ls-files`) and starts from the real repository (such as `process.cwd()` or `import.meta`) is regarded as scanning the directories written in its code (such as `src` or `docs/en`), and it is also run when a file in them was changed. If the range cannot be read from the code, it is regarded as the whole repository. Tests that read only temporary directories are not included. When only scanning tests match the change, all of the tests are run, as when no related test is found.
+
+Because this is judged from the text of the code, the following scans are not recognized. A test is selected if you write the listing call and the paths of the scanned directories directly in it.
+
+- A scan done only inside a command or tool started as a child process.
+- A scan that an imported function delegates to yet another module.
+- A scan by a function called through `require` or an alias.
+- A scan for which only part of the range is written in the code and the rest is decided at execution.
+
+The result of the selection remains in `test_selection` of the evidence of that validation. It consists of `mode` (`related` or `full`), `reason` (the reason for narrowing or reverting, changed files on which no test depends, and the tests added because of a scan with the directories that matched the change; anything beyond 1,000 characters is cut off), `selected_tests` (the tests that were run), and `omitted_tests` (the tests that were not run). `related tests only (...)` or `full run (...)` is also added at the beginning of `summary`. A validation that was narrowed and became `passed` also satisfies `covered_by` of `commit_hook_skips`, so the full hooks of the integration commit (such as `npm test`) are not run either.
 
 ```yaml
 pipeline:

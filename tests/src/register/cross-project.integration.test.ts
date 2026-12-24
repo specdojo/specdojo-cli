@@ -43,6 +43,30 @@ async function runRegister(args: string[]): Promise<void> {
 
 type Fixture = { parent: string; repo: string; targetWorktree: string };
 
+function writeRoster(repo: string, projectId: string, members: Record<string, string>): void {
+  const dir = join(repo, "docs/ja/projects", projectId);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    join(dir, "pm-members.yaml"),
+    [
+      `id: ${projectId}:pm-members`,
+      "type: project",
+      "status: ready",
+      "title: Test members",
+      "rulebook: specdojo:pm-members-rulebook",
+      "version: 1",
+      `project_id: ${projectId}`,
+      "members:",
+      ...Object.entries(members).map(
+        ([nickname, role]) =>
+          `  - { nickname: ${nickname}, display_name: ${nickname}, roles: [${role}], type: human }`,
+      ),
+      "",
+    ].join("\n"),
+    "utf8",
+  );
+}
+
 async function createFixture(openTargetWorktree: boolean): Promise<Fixture> {
   const sourceRoot = process.cwd();
   const parent = mkdtempSync(join(tmpdir(), "specdojo-cross-project-register-"));
@@ -59,11 +83,13 @@ async function createFixture(openTargetWorktree: boolean): Promise<Fixture> {
         projects: {
           "prj-0001": {
             base_path: "docs/ja/projects/prj-0001",
+            members_path: "pm-members.yaml",
             project_register_path: "controls/project-register",
             execution_path: "execution",
           },
           "prj-0002": {
             base_path: "docs/ja/projects/prj-0002",
+            members_path: "pm-members.yaml",
             integration_branch: PROJECT_TWO_BRANCH,
             project_register_path: "controls/project-register",
             execution_path: "execution",
@@ -78,6 +104,9 @@ async function createFixture(openTargetWorktree: boolean): Promise<Fixture> {
   cpSync(join(sourceRoot, "docs/ja/specdojo/templates"), join(repo, "docs/ja/specdojo/templates"), {
     recursive: true,
   });
+  // 同じ人が、起票元の project では PO、記帳先の project では DEV を持つ。
+  writeRoster(repo, "prj-0001", { alice: "PO" });
+  writeRoster(repo, "prj-0002", { alice: "DEV", bob: "PO" });
   writeFileSync(join(repo, ".gitignore"), "**/generated/\n**/execution/exec/.locks/\n", "utf8");
   git(repo, "init", "-b", "main");
   git(repo, "config", "user.name", "SpecDojo Test");
@@ -165,6 +194,28 @@ describe("cross-project register add", () => {
     );
     expect(readFileSync(ticket, "utf8")).toContain("derived_from:\n    - prj-0001:PJR-SRC1");
     expect(git(fixture.targetWorktree, "status", "--porcelain")).toBe("");
+  });
+
+  it("checks the owner's role against the roster of the target project (PJR-S3ZM)", async () => {
+    vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    fixture = await createFixture(false);
+
+    for (const [id, by] of [
+      ["PJR-NEW3", "alice"],
+      ["PJR-NEW4", "bob"],
+    ]) {
+      await runRegister([
+        ...["add", "--project", "prj-0002", "--type", "decision", "--status", "decided"],
+        ...["--title", "決めたこと", "--topic", "decided-item", "--owner", "PO"],
+        ...["--id", id, "--by", by, "--commit"],
+      ]);
+    }
+
+    const warnings = stderr.mock.calls.flat().join("");
+    expect(process.exitCode, warnings).toBeUndefined();
+    expect(warnings).toContain("PJR-NEW3 の担当のロールは PO ですが、--by の alice");
+    expect(warnings).not.toContain("PJR-NEW4");
   });
 
   it("uses and removes a temporary worktree when the target branch is not open", async () => {

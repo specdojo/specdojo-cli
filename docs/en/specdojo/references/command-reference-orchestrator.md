@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: effe24a61c8ed04e62815e6a42fb9104af0b7798a075c9f9cd1b0f621b5ab0ac
-    date: "2026-12-24"
+    source_hash: 9b287cef607df47984008ad539591345096267ab4cf7bb99e530386e9b8ded14
+    date: "2026-12-25"
 ---
 
 # CLI Command Reference (Orchestrator)
@@ -369,10 +369,10 @@ items:
     reason: The due date is near
 ```
 
-| Command   | Options                                                                                                                                                                        |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `draft`   | `--project <id>`, `--date <YYYY-MM-DD>`, and `--input <file>` (required), `--epic <PJR-ID>` (the default is the open epic when there is only one), `--dry-run`, and `--commit` |
-| `approve` | `--project <id>`, `--id <PJR-ID of the plan>`, `--by <person>`, and `--reason <text>` (required), `--dry-run`, and `--commit`                                                  |
+| Command   | Options                                                                                                                                                                                                                                            |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `draft`   | `--project <id>`, `--date <YYYY-MM-DD>`, and `--input <file>` (required), `--epic <PJR-ID>` (the default is the open epic when there is only one), `--dry-run`, and `--commit`                                                                     |
+| `approve` | `--project <id>`, `--id <PJR-ID of the plan>`, `--by <person>`, and `--reason <text>` (required), `--allow-owner-mismatch` (outputs no warning when a person without `PO` approves, and notes it in the event reason), `--dry-run`, and `--commit` |
 
 `draft` behaves as follows.
 

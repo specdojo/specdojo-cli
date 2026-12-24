@@ -64,6 +64,7 @@ CLI Command Reference: Register
 | `--completed <datetime>`                   | 完了・却下日時（タイムゾーン付き RFC 3339）。省略時は実行時刻                                                | `close` / `reject`                   |
 | `--by <actor>`                             | 名簿または予約一覧の actor を追記型 event に記録する                                                         | `add` / 更新 / 遷移コマンド          |
 | `--reason <text>`                          | event の理由を記録（`wait` では `block_reason` も更新）                                                      | `add` / 更新 / 遷移コマンド          |
+| `--allow-owner-mismatch`                   | 担当のロールを持たない主体が `decided` にするときの警告を出さず、event の理由に残す                          | `add` / `close`                      |
 | `--origin-project <id>`                    | 起票元の project を add event の `origin_project` に記録する                                                 | `add`                                |
 | `--origin-repository <name>`               | 起票元のリポジトリを `origin_repository` に記録する                                                          | `add`                                |
 | `--conclusion <text>`                      | 終端時の結論を記録・更新（`update` では `-` で削除）                                                         | `add` / `update` / 終端コマンド      |
@@ -95,6 +96,10 @@ CLI Command Reference: Register
 `register add` は個票 Frontmatter の `registered_at`（起票日時）を、`register close` / `register reject` は `completed_at`（完了・却下日時）を自動記入します。値は UTC の RFC 3339・秒精度（例: `2026-08-09T14:08:51Z`）で、OS / コンテナの `TZ` 環境変数には依存しません。`register reopen` は `completed_at` を削除します。
 
 `register` の `--by` は、project の `pm-members.yaml` にある人の nickname、`.specdojo/agent-members.yaml` にある agent の nickname または alias、予約 actor の `SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`・`coordinator-orchestrator` だけを受け付けます。`coordinator-orchestrator` は許す操作が絞られ、他の project への `add`（todo・question・note）、`update` の `--autopilot approved` と `--autopilot -`（と `--approval-ref`）だけの更新、統括の project（設定に `coordinator` を持つ project）の中の epic・decision・todo の `add` と `update` だけを通します。close・reject・defer・reopen などは記帳の前に終了コード 1 で拒否します。他の予約 actor は全部の操作を許します。agent alias は実体名で event に記録し、未知の値は書き込み前に拒否します。省略時は `SpecDojo` です。決定・承認では `PO` などの Role code や予約 actor ではなく、本人の nickname を指定します。
+
+`question`・`decision` を `decided` にする記帳（`close` と `add --status decided`）では、担当（`owner`）がロールで、`--by` の主体が記帳先の project の名簿でそのロールを持たないとき、標準エラー出力に `WARN:` を出します。記帳は止めず、終了コードも変えません。`--dry-run` でも同じ警告を出します。予約 actor は、ロールを持たない主体として扱います。PO からの委任など意図した記帳では `--allow-owner-mismatch` を付けると、警告を出さず、event の理由の末尾に `(--allow-owner-mismatch: owner PO)` の形で残します。`--by` を省いたとき、担当が人や agent の名前か未定のとき、名簿の人が誰も持たないロールのときは照合しません。
+
+この警告はうっかりの記帳を防ぐもので、権限を担保する仕組みではありません。`--by` は自己申告のため、権限の担保は、複数人の運用での統合ブランチの保護と Pull Request のレビューに任せます。
 
 `--registered` / `--completed` にはタイムゾーン付きの RFC 3339 値（`2026-08-09T14:08:51Z` または `2026-08-09T23:08:51+09:00`）を指定し、保存時に UTC へ正規化します。タイムゾーンを含まない値は解釈が実行環境に依存するため受け付けません。期限（`--due`）は瞬間ではなく暦日のため `YYYY-MM-DD` のままです。
 

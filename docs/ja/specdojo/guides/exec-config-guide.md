@@ -427,7 +427,16 @@ pipeline:
 - テストの基盤や設定を変えた場合（`vitest.*`・`tests/helpers/**`・`tests/setup/**`・`tests/fixtures/**`・`package.json`・`package-lock.json`・`tsconfig*.json`・`lefthook.yml`・`.specdojo/**`・`docs/specdojo/**`）。
 - `src/`・`tests/`・`tools/`・`packages/`・`scripts/` 配下でコード以外のファイル（YAML・snapshot など）を変えた場合。
 
-選んだ結果は、その検証の evidence の `test_selection` に残ります。`mode`（`related` か `full`）、`reason`（絞った・戻した理由と、どのテストにも依存されない変更したファイル）、`selected_tests`（流したテスト）、`omitted_tests`（流さなかったテスト）です。`summary` の先頭にも `related tests only (...)` または `full run (...)` を付けます。絞って `passed` になった検証も `commit_hook_skips` の `covered_by` を満たすため、統合の commit の全件の hook（`npm test` など）も流れません。
+ソースや文書のディレクトリを走査して規則を確かめるテストは、import では変更とつながりません。親 runner はテストと、テストが読み込む `tests/` 配下の補助のコードから、走査を自動で見分けます。ディレクトリを列挙する呼び出し（`readdir`・`glob`・`git ls-files` など）があり、実リポジトリ（`process.cwd()`・`import.meta` など）を起点にするテストは、コードに書かれたディレクトリ（`src`・`docs/en` など）を走査するものとみなし、その中のファイルを変えたときに一緒に流します。範囲が読み取れなければリポジトリの全体とみなします。一時ディレクトリだけを読むテストは対象にしません。変更に当たるのが走査するテストだけの場合は、関係するテストが見つからない場合と同じく全件を流します。
+
+コードの文面から判定するため、次の走査は見分けられません。テストの中に、列挙の呼び出しと走査するディレクトリのパスを直接書くと選ばれます。
+
+- 子プロセスのコマンドやツールの中だけで行う走査。
+- 読み込んだ関数が、さらに別のモジュールに任せて行う走査。
+- `require` や別名を通して呼ぶ関数の走査。
+- 範囲の一部だけをコードに書き、残りを実行時に決める走査。
+
+選んだ結果は、その検証の evidence の `test_selection` に残ります。`mode`（`related` か `full`）、`reason`（絞った・戻した理由、どのテストにも依存されない変更したファイル、走査のために加えたテストと変更に当たったディレクトリ。1,000 字を超えた分は切ります）、`selected_tests`（流したテスト）、`omitted_tests`（流さなかったテスト）です。`summary` の先頭にも `related tests only (...)` または `full run (...)` を付けます。絞って `passed` になった検証も `commit_hook_skips` の `covered_by` を満たすため、統合の commit の全件の hook（`npm test` など）も流れません。
 
 ```yaml
 pipeline:

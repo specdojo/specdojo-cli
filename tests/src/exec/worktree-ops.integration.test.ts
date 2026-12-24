@@ -67,6 +67,7 @@ import {
   GRADE_RUN_MARKERS,
   writeGradeRunFixture,
 } from "../../helpers/grade-run-fixture.js";
+import { crashDuringIntegration } from "../../helpers/crashed-integration.js";
 
 const ENV_KEYS = ["SPECDOJO_PROJECT", "SPECDOJO_SCHEDULE_PATH", "SPECDOJO_EXECUTION_PATH"];
 const originalEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
@@ -863,6 +864,51 @@ describe("exec worktree ops", () => {
       expect(readFileSync(join(fixture.repo, "deleted.txt"), "utf8")).toBe(
         "delete only in index\n",
       );
+    },
+  );
+
+  // PJR-SQKV
+  it.each([{ midMerge: false }, { midMerge: true }])(
+    "stops before merging while a crashed integration left staged work (mid-merge: $midMerge)",
+    async ({ midMerge }) => {
+      const fixture = setupRepository();
+      const taskId = "T-T-doc-010";
+      const worktree = await prepare(fixture, taskId);
+      const other = join(fixture.worktreeBase, "other");
+      git(fixture.repo, "worktree", "add", "-b", "other", other);
+      writeFile(join(other, "other.txt"), "other\n");
+      git(other, "add", "other.txt");
+      git(other, "commit", "-m", "other work");
+      writeFile(join(fixture.repo, "README.md"), "staged by user\n");
+      git(fixture.repo, "add", "README.md");
+      const index = git(fixture.repo, "diff", "--cached", "--binary");
+      const head = git(fixture.repo, "rev-parse", "HEAD");
+
+      crashDuringIntegration(fixture.repo, midMerge ? "other" : undefined);
+      const left = git(fixture.repo, "diff", "--cached", "--binary");
+      expect(left).not.toContain("staged by user");
+
+      await expect(mergeIntoRoot(fixture, worktree, taskId)).rejects.toThrow(/staged\.patch/);
+      const [blocker, ...others] = projectMergeBlockers({
+        context: fixture.context,
+        worktree,
+        taskId,
+      });
+      expect(others).toEqual([]);
+      const patch = /\S*staged\.patch/.exec(blocker!.message)![0];
+      // Nothing was merged, restored, or released.
+      expect(git(fixture.repo, "rev-parse", "HEAD")).toBe(head);
+      expect(git(fixture.repo, "diff", "--cached", "--binary")).toBe(left);
+      expect(existsSync(taskRecordPaths(fixture.executionPath, taskId).plan)).toBe(true);
+
+      // The guided steps bring the staged work back, and the integration can continue.
+      if (midMerge) git(fixture.repo, "-c", "core.editor=true", "merge", "--continue");
+      git(fixture.repo, "apply", "--cached", "--check", patch);
+      git(fixture.repo, "apply", "--cached", patch);
+      expect(git(fixture.repo, "diff", "--cached", "--binary")).toBe(index);
+      rmSync(dirname(patch), { recursive: true });
+      await mergeIntoRoot(fixture, worktree, taskId);
+      expect(git(fixture.repo, "diff", "--cached", "--binary")).toBe(index);
     },
   );
 

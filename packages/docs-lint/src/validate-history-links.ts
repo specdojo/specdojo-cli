@@ -1,21 +1,54 @@
 #!/usr/bin/env node
 
 import { readFileSync } from "node:fs";
-import { basename, resolve } from "node:path";
+import { basename, posix, resolve } from "node:path";
 import { globFilesSync } from "./glob-files.js";
 import { findForbiddenLinks } from "./history-links.js";
 import { noTargetsMessage } from "./messages.js";
 
-// 履歴蓄積ファイル（plan / result / pjr-NNNN-<topic> 等）の既定 glob。
+// 履歴蓄積ファイル（plan / result / pjr-NNNN-<topic> 等）の、project の置き場からの glob。
 // pjr-index.md は個票セルを Markdown リンクで参照する登録簿本体のため対象外にする。
-const DEFAULT_PATTERNS = [
-  "docs/ja/projects/**/exec/plans/**/*.md",
-  "docs/ja/projects/**/exec/results/**/*.md",
-  "docs/ja/projects/**/execution/runs/**/plan.md",
-  "docs/ja/projects/**/execution/runs/**/result.md",
-  "docs/ja/projects/**/controls/project-register/pjr-*.md",
+const HISTORY_FILE_PATTERNS = [
+  "exec/plans/**/*.md",
+  "exec/results/**/*.md",
+  "execution/runs/**/plan.md",
+  "execution/runs/**/result.md",
+  "controls/project-register/pjr-*.md",
 ];
 const DEFAULT_IGNORE = ["**/pjr-index.md"];
+// この下は、設定に無い project も検査する。
+const DEFAULT_PROJECTS_DIR = "docs/ja/projects";
+
+/** 設定の `projects.<project-id>.base_path`。設定が無い・読めないときは空にする。 */
+function configuredBasePaths(): string[] {
+  let projects: unknown;
+  try {
+    const config = JSON.parse(readFileSync(resolve(".specdojo/specdojo.config.json"), "utf8")) as {
+      projects?: unknown;
+    } | null;
+    projects = config?.projects;
+  } catch {
+    return [];
+  }
+  if (typeof projects !== "object" || projects === null) return [];
+  return Object.values(projects).flatMap((project: { base_path?: unknown } | null) => {
+    const basePath = project?.base_path;
+    if (typeof basePath !== "string" || basePath.trim() === "") return [];
+    const directory = posix.normalize(`${basePath.trim().replaceAll("\\", "/")}/`).slice(0, -1);
+    // リポジトリの最上位や外は、project の文書だけの置き場ではないため探さない。
+    return directory === "." || /^(?:\.\.)?(?:\/|$)/.test(directory) ? [] : [directory];
+  });
+}
+
+function defaultPatterns(): string[] {
+  const directories = new Set([
+    DEFAULT_PROJECTS_DIR,
+    ...configuredBasePaths().filter((path) => !path.startsWith(`${DEFAULT_PROJECTS_DIR}/`)),
+  ]);
+  return [...directories].flatMap((directory) =>
+    HISTORY_FILE_PATTERNS.map((pattern) => `${directory}/**/${pattern}`),
+  );
+}
 
 function parseArgs(): { patterns: string[]; ignore: string[]; allowEmpty: boolean } {
   const args = process.argv.slice(2);
@@ -38,7 +71,7 @@ function parseArgs(): { patterns: string[]; ignore: string[]; allowEmpty: boolea
   }
 
   return {
-    patterns: patterns.length > 0 ? patterns : DEFAULT_PATTERNS,
+    patterns: patterns.length > 0 ? patterns : defaultPatterns(),
     ignore: ignore.length > 0 ? ignore : DEFAULT_IGNORE,
     allowEmpty,
   };

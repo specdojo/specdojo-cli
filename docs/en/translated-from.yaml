@@ -18,8 +18,8 @@ files:
     source_hash: 03df637363b98e9f4ddb380994a35e90095a51328664218b790268efdcd1745f
     date: "2026-12-24"
   specdojo/exec-templates/xep-cross-deliverable-check-template.md:
-    source_hash: ae1ae052a118afee172df28afa43ac2e55d8892fbcac87f2634acd6e97932551
-    date: "2026-12-24"
+    source_hash: 179b9a87beeb9e6e42ebe0ced34b6e616db72687401a8223d05fcfbba05e4ec2
+    date: "2026-12-25"
   specdojo/exec-templates/xep-cross-deliverable-dedup-template.md:
     source_hash: c714b4915c52c48fcf70969968c29ea994cfea95ea9baadfa8ae871c7a5aad20
     date: "2026-12-24"
@@ -81,8 +81,8 @@ files:
     source_hash: 29e279b9214de9faa58c2d41038c19913fb55e2879a641d70ccc1af480f7b2d3
     date: "2026-12-24"
   specdojo/exec-templates/xer-cross-deliverable-check-template.md:
-    source_hash: 1002ecbd92ce35db93ebe54861a1d7f7208b2d6eb5b82d9917e9516e1d0e1e31
-    date: "2026-12-24"
+    source_hash: e7b9c547bbbcc3c133cee424fdbf93f13638d5ffed26f74ca2edb836ba0a6d54
+    date: "2026-12-25"
   specdojo/exec-templates/xer-cross-deliverable-dedup-template.md:
     source_hash: 734b4ccc6b59b769fdf0a85271d9eaf892e3ed5b70d2a4d9451819d3a577037c
     date: "2026-12-24"
