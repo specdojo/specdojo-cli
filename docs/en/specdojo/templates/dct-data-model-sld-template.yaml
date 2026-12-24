@@ -23,15 +23,16 @@ groups:
       - local_id: sld-_TERM_
         name: Storage Location Definition
         kind: work
-        depends_on: []
-        overview: Defines as a list the physical storage locations of the goods handled in the business
+        depends_on:
+          - cdsd-_TERM_
+        overview: Defines as a list the storage locations (where both physical items and electronic data are placed)
         path: sld-_TERM_.md
         rulebook: specdojo:sld-rulebook
         note: "_TERM_ is the short name of the target business area (kebab-case)"
         done_criteria:
-          - text: Storage locations, what is stored, and the frequency of management are described from the business viewpoint
+          - text: What is placed, whether it is shared, its lifetime, and whether it may be deleted are described for each storage location
             roles: [BA]
             viewpoint: vp-ba-requirements-completeness
-          - text: The operation and management policy of the storage locations can be checked
-            roles: [QE]
-            viewpoint: vp-qe-verifiability
+          - text: Operators can decide which locations may be deleted and which must be kept
+            roles: [OPS]
+            viewpoint: vp-ops-operability

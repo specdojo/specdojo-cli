@@ -4,8 +4,6 @@
 # The 13 kinds of documents by phase (such as tsp-index, utc, itc, etc, stc, atc, and their indexes) are deprecated.
 # Test code is authoritative for cases and concrete values, and test reports for execution results; limit documents to the following 5 kinds.
 # The contract list follows how the testing policy divides contracts and its stages, so cbt-contracts depends on cbt-policy, in the same size.
-# The only exception is atc-index: its rulebook is deprecated (succeeded by cbt-contracts and others), and it remains only in full.
-# The tsp-index that atc-index presupposes is also deprecated, so atc-index depends on cbt-policy instead.
 id: specdojo:dct-test-specs-template
 type: template
 status: draft
@@ -118,24 +116,3 @@ groups:
           - text: The rules for test names, stand-ins, and contract records can be used as the procedure for writing test code
             roles: [DEV]
             viewpoint: vp-dev-implementation-readiness
-
-  - name: Acceptance testing
-    deliverables:
-      - local_id: atc-index
-        name: Acceptance Test Catalog (Overview)
-        kind: work
-        depends_on:
-          - cbt-policy
-        overview: Decides the units of the acceptance decision, the common policy, the pass criteria, and the test location of each target
-        path: atc-index.md
-        rulebook: specdojo:atc-index-rulebook
-        done_criteria:
-          - text: The targets of acceptance testing are divided by business outcome, and correspond to the requirement items to verify
-            roles: [BA]
-            viewpoint: vp-ba-requirements-completeness
-          - text: Whether to accept can be decided from the pass criteria and the assessment flow
-            roles: [PO]
-            viewpoint: vp-po-decision-readiness
-          - text: The aggregation conditions of each priority, the environments, and the evidence are written in a form in which pass or fail can be decided
-            roles: [QE]
-            viewpoint: vp-qe-verifiability

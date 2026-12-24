@@ -34,6 +34,12 @@ groups:
           - text: 分類名・説明が業務観点で正確に定義されていること
             roles: [BA]
             viewpoint: vp-ba-requirements-completeness
+          - text: 値ごとの選定条件と隣の値との境界から、使う値を選び分けられること
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
           - text: 分類実装（マスタデータ・コード値）の基礎として参照できること
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+          - text: 正本がある分類では、正本の値と説明が過不足なく対応していること
             roles: [DEV]
             viewpoint: vp-dev-implementation-readiness
