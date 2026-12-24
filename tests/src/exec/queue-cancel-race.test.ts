@@ -102,7 +102,9 @@ describe("exec queue cancel next to a running queue", () => {
     });
   });
 
-  it("replaces the record instead of writing into the file a reader has open", () => {
+  // Windows は開いたままのファイルを置き換えられない（fs.test.ts が、閉じるまで待つことを確かめる）。
+  const posixIt = it.skipIf(process.platform === "win32");
+  posixIt("replaces the record instead of writing into the file a reader has open", () => {
     const before = readFileSync(recordPath, "utf8");
     const reader = openSync(recordPath, "r");
     try {

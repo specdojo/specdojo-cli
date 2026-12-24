@@ -23,6 +23,7 @@ import type { GradeSizeLimits, ReviewViewpointsDoc } from "../../../src/review/t
 import type { OutputLocale } from "../../../src/shared/output-locale.js";
 import { dump, load } from "../../../src/shared/yaml.js";
 import { GRADE_RUN_DOCUMENT, writeGradeRunFixture } from "../../helpers/grade-run-fixture.js";
+import { maskRoot } from "../../helpers/mask-root.js";
 
 const GOLDEN = "../../fixtures/grade-locale";
 const JAPANESE_RE = /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/u;
@@ -132,7 +133,7 @@ async function runAndShow(options: GradeRunOptions): Promise<string> {
     stdout.mockRestore();
     stderr.mockRestore();
   }
-  return shown.join("").replaceAll(root, "<root>");
+  return maskRoot(shown.join(""), root);
 }
 
 const single = (runId: string): GradeRunOptions => ({

@@ -23,6 +23,7 @@ import {
 import type { ScheduleIndex } from "../../../src/exec/types.js";
 import type { OutputLocale } from "../../../src/shared/output-locale.js";
 import { dump } from "../../../src/shared/yaml.js";
+import { maskRoot } from "../../helpers/mask-root.js";
 
 const GOLDEN = "../../fixtures/exec-records-locale";
 const JAPANESE_RE = /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/u;
@@ -172,9 +173,7 @@ async function runExec(...args: string[]): Promise<string> {
     stderr.mockRestore();
     process.chdir(previousDirectory);
   }
-  const text = shown
-    .join("")
-    .replaceAll(root, "<root>")
+  const text = maskRoot(shown.join(""), root)
     .replace(/(\d{8}T\d{6}Z)-[0-9a-z]+(?:-\d+)?\.json/g, "$1-<random>.json")
     .replace(/(could not commit execution records): .*/g, "$1: <git error>");
   return `$ exec ${args.join(" ")}\n${text}exit ${process.exitCode}\n`;

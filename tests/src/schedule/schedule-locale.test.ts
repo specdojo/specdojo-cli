@@ -35,6 +35,7 @@ import { STRATEGY_PROFILES } from "../../../src/schedule/strategy-profiles.js";
 import type { Approach } from "../../../src/shared/agent-types.js";
 import type { OutputLocale } from "../../../src/shared/output-locale.js";
 import { dump, load } from "../../../src/shared/yaml.js";
+import { maskRoot } from "../../helpers/mask-root.js";
 
 const GOLDEN = "../../fixtures/schedule-locale";
 const JAPANESE_RE = /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/u;
@@ -173,7 +174,7 @@ async function runSchedule(args: string[]): Promise<string> {
     stdout.mockRestore();
     process.chdir(previousDirectory);
   }
-  return `$ schedule ${args.join(" ")}\n${shown.join("").replaceAll(root, "<root>")}exit ${process.exitCode}\n`;
+  return `$ schedule ${args.join(" ")}\n${maskRoot(shown.join(""), root)}exit ${process.exitCode}\n`;
 }
 
 const OWNERS = ["--default-owner", "DEV", "--gate-owner", "PO", "--milestone-owner", "PO"];
@@ -534,7 +535,7 @@ describe("schedule output language", () => {
   it.each(LOCALES.flatMap((locale) => Object.keys(MESSAGES).map((name) => ({ locale, name }))))(
     "reports the $name errors and warnings in $locale",
     async ({ locale, name }) => {
-      const text = `${MESSAGES[name]!(locale).join("\n").replaceAll(root, "<root>")}\n`;
+      const text = `${maskRoot(MESSAGES[name]!(locale).join("\n"), root)}\n`;
 
       if (locale === "en") expectNoJapanese(text);
       await expect(text).toMatchFileSnapshot(`${GOLDEN}/${locale}-messages-${name}.snap`);

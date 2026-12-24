@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerCatalogCommands } from "../../../src/catalog/catalog.js";
 import { registerDeliverableCommands } from "../../../src/deliverable/deliverable.js";
 import type { OutputLocale } from "../../../src/shared/output-locale.js";
+import { maskRoot } from "../../helpers/mask-root.js";
 
 // 成果物カタログの文書と画面の言語（PJR-67T3）。データはすべて ASCII にし、英語の設定で残る
 // 日本語が CLI の固定の文だけになるようにする。
@@ -250,11 +251,11 @@ async function run(
     stdout.mockRestore();
     stderr.mockRestore();
   }
-  const output = shown
-    .join("")
-    .replace(CONFIG_WARNING_RE, "")
-    .replaceAll(root, "<root>")
-    .replaceAll(dirname(root), "<tmp>");
+  const output = maskRoot(
+    maskRoot(shown.join("").replace(CONFIG_WARNING_RE, ""), root),
+    dirname(root),
+    "<tmp>",
+  );
   return `$ ${args.join(" ")}\n${output}exit ${process.exitCode}\n`;
 }
 

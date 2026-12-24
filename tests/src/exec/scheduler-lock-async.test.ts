@@ -70,7 +70,8 @@ describe("asynchronous scheduler lock", () => {
     roots.push(root);
     const written: string[] = [];
     const stderr = vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
-      written.push(String(chunk));
+      // 言語を引くときの設定の警告（隣のリポジトリが無い CI など）は数えない。
+      if (String(chunk).includes("scheduler.lock")) written.push(String(chunk));
       return true;
     });
     const first = acquireSchedulerLock(root, { actor: "merge", ...integrationLockTiming() });
