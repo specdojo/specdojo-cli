@@ -1187,7 +1187,7 @@ export async function runPublish(options, deps = {}) {
   }
 
   // --- 段 7: 公開の workflow の完了待機と stage-id の表示 ---
-  log("[7/9]公開 workflow の待機と stage-id の取得");
+  log("[7/9] 公開 workflow の待機と stage-id の取得");
   const npmLatestByPackage = new Map();
   for (const pkg of targetPackages) {
     npmLatestByPackage.set(pkg.name, queryNpmLatest(pkg.name, execCommand, cwd));
@@ -1287,7 +1287,7 @@ export async function runPublish(options, deps = {}) {
   }
 
   // --- 段 8: 承認を起動し、npm の latest が新しい版になるのを待つ ---
-  log("[8/9]npm 公開の承認と latest への反映の確認");
+  log("[8/9] npm 公開の承認と latest への反映の確認");
   const approvalGroups = groupByApprovalOrder(unpublishedPackages);
   let loginAttempted = false;
 
@@ -1431,7 +1431,7 @@ export async function runPublish(options, deps = {}) {
   }
 
   // --- 段 9: provenance と Pages の deploy の結果の確かめ ---
-  log("[9/9]provenance と GitHub Pages deploy の確認");
+  log("[9/9] provenance と GitHub Pages deploy の確認");
   const rootTag = `v${version}`;
   const provenanceByPackage = new Map();
   let pagesRun = null;
