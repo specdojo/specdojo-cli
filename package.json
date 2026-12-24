@@ -1,6 +1,6 @@
 {
   "name": "specdojo",
-  "version": "0.19.2",
+  "version": "0.20.0",
   "description": "A dojo for Continuous Specification Engineering (CSpE), the discipline of keeping specifications and designs current: record decisions with a register, author specs with kata, verify them through grading, and keep sharpening them with AI.",
   "license": "MIT",
   "author": "naoji3x",
@@ -92,7 +92,7 @@
     "validate:schema:glossary": "node packages/docs-lint/bin/specdojo-docs-lint.js glossary-references",
     "validate:catalog": "tsx src/specdojo.ts catalog validate",
     "check:kata-column": "tsx src/specdojo.ts index kata-column --check",
-    "validate:history-links": "node packages/docs-lint/bin/specdojo-docs-lint.js history-links",
+    "validate:history-links": "node packages/docs-lint/bin/specdojo-docs-lint.js history-links --allow-empty",
     "check": "npm run typecheck && npm --prefix packages/docs-site run typecheck && npm run lint:ts && npm run check:src-imports && npm run lint:md && npm run lint:fm && npm run lint:mermaid && npm run lint:d2 && npm run validate:schema && npm run check:kata-column && npm run validate:history-links && npm test",
     "check:fast": "node tools/run-checks-parallel.mjs --test",
     "check:release": "node tools/run-checks-parallel.mjs --test --max-workers 4",

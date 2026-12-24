@@ -5,7 +5,7 @@ description: orchestrator brief の段階 0〜2 に合わせ、project の作成
 
 # SpecDojo の導入と設定を整える
 
-対話の `init` は provider とニックネームだけを聞き、project は作らない。一括設定のオプションを使った場合も、済んだ準備は聞き直さない。設定キーは `docs/ja/specdojo/references/specdojo-config-reference.md`、操作は `docs/ja/specdojo/references/command-reference.md`（コマンドの一覧から群ごとのファイルへ進む）を正とする。
+対話の `init` は言語・provider・ニックネームだけを聞き、project は作らない。一括設定のオプションを使った場合も、済んだ準備は聞き直さない。設定キーは `docs/ja/specdojo/references/specdojo-config-reference.md`、操作は `docs/ja/specdojo/references/command-reference.md`（コマンドの一覧から群ごとのファイルへ進む）を正とする。
 
 会話と記録の言語は、オーケストレーター本文の「言語の決め方」（設定の `output_locale`、無ければ `ja`。利用者が別の言語で話しかけたら会話だけ合わせる）に従う。
 

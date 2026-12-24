@@ -184,7 +184,7 @@ CLI は利用リポジトリへローカル導入されるため、`npx specdojo
 
 ## 導入直後の進め方
 
-対話の `init` は provider とニックネームの 2 問だけを聞き、project は起動後に作る。開始は「セッションの始めと終わり」の段階判別に従う。運用中に起票の内容から設定の不足が分かったときも、skill `specdojo-onboarding`（`.agents/skills/specdojo-onboarding/SKILL.md`）の「必要になった設定を足す」に従う。catalog や schedule は扱う成果物が定まってから広げる。
+対話の `init` は言語・provider・ニックネームの 3 問だけを聞き、project は起動後に作る。開始は「セッションの始めと終わり」の段階判別に従う。運用中に起票の内容から設定の不足が分かったときも、skill `specdojo-onboarding`（`.agents/skills/specdojo-onboarding/SKILL.md`）の「必要になった設定を足す」に従う。catalog や schedule は扱う成果物が定まってから広げる。
 
 ## 登録簿（register）の使い方
 

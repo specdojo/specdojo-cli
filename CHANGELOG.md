@@ -4,13 +4,15 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-24
+
 SpecDojo を英語でも使えるようにした版です。設定 `output_locale` と `kata_locale` を `en` にすると、CLI の画面・エラー、生成する文書、agent への指示、登録簿の個票、型（rulebook・recipe・sample・template）とガイドが英語になります。設定していない場合の言語は日本語のままです。あわせて、公開前の監査で見つかった不具合を直しました。
 
 ### 移行の注意
 
 - 成果物カタログの規模（`catalog scaffold --size`・`init --catalog`）の `small`・`medium`・`large` を、規模ごとの型の組に変えました。どの規模も前より少ない文書を作ります。これまでの `large` と同じ全部入りは `full` を指定してください。作成済みのカタログは変わりません（PJR-AMVC・PJR-62W3）。
 - `schedule build` は、`cross_domain_dependencies` がどのカタログにも無い成果物を指すとエラーになります（PJR-ZSH6）。
-- `specdojo-docs-lint` の `yaml-schema --modeline` と `history-links` は、対象が 0 件ならエラーになります。0 件で正しい場合は `--allow-empty` を付けてください（PJR-ZSH6）。
+- `specdojo-docs-lint` の `yaml-schema --modeline` と `history-links` は、対象が 0 件ならエラーになります。0 件で正しい場合は `--allow-empty` を付けてください。`@specdojo/docs-lint` 0.9.0 からの動きです（PJR-ZSH6）。
 - `trace stale`・`trace touched` は、読めないカタログがあると終了コード 1 になります。`grade` は読めないカタログがあると止まります（PJR-ZSH6）。
 - 旧形式の `test-docs generate` は、Playwright の知らない `status` と、XML として読めない JUnit の要素をエラーにします（PJR-CAKZ）。
 - 予約の列（`exec queue`）で、何も流さなかった `exec run`・`exec resume` の段は失敗（終了コード 75）になります。`--if-busy skip` を使っている段は、`--if-busy wait` か `--step-continue` に変えてください（PJR-JQYA）。
@@ -58,7 +60,7 @@ SpecDojo を英語でも使えるようにした版です。設定 `output_local
 ### 不具合修正
 
 - 対話の `init` の直後に、オーケストレーターの起動と `init --project` による project の追加ができない問題を直しました。途中で止まった `config init --project` は、流し直して続けられます（PJR-MK71）。
-- Windows で、agent のコマンドを Git for Windows の `bash.exe` で動かすようにし、オーケストレーターの起動と、`@specdojo/update` が版の指定を変えてしまう問題を直しました。`bash.exe` の場所は `SPECDOJO_GIT_BASH` で指定できます（PJR-GPHK）。
+- Windows で、agent のコマンドを Git for Windows の `bash.exe` で動かすようにし、オーケストレーターの起動と、`@specdojo/update` が版の指定を変えてしまう問題を直しました。`bash.exe` の場所は `SPECDOJO_GIT_BASH` で指定できます。Linux 上のテストで確かめたもので、Windows の実機では未確認です。動かないときは issue で知らせてください（PJR-GPHK）。
 - 人のタスクの worktree を片付けるときに、対象外の commit していない変更が黙って消える問題を直しました。一覧を示して止まります（PJR-CEG0）。
 - 統合の途中で、ほかの process がロックを取り上げることがある問題を直しました（PJR-93PN）。
 - 端末の sleep からの復帰や、生存確認の一時的な失敗の後に、動いている run のロックを別の run が取り上げることがある問題を直しました（PJR-JQYA）。
@@ -83,6 +85,7 @@ SpecDojo を英語でも使えるようにした版です。設定 `output_local
 - `@specdojo/update` が、設定が `package.json` の隣に無い構成で、確かめていないことを知らせるようにしました（PJR-56WX）。
 - 型・ガイド・完成例の、章の名前・参照先・説明の誤りと、きぬやの会計の完成例の文書の間の食い違いを直しました（PJR-D78F・PJR-TY7D・PJR-QF2V）。
 - カタログの置き場がまだ無いときに、`catalog plan prompt` と `catalog plan scaffold` が ENOENT で止まる問題を直しました（PJR-AW40）。
+- `@specdojo/docs-lint` を 0.9.0、`@specdojo/docs-site` を 0.13.0、`@specdojo/update` を 0.1.2 にしました。
 
 ## [0.19.2] - 2026-12-23
 
