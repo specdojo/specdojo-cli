@@ -42,39 +42,13 @@ SpecDojo の導入から始め、オーケストレーターとの対話を通�
 
 ## 前提
 
-### OS ごとの準備
+次がそろっていれば始められます。
 
-SpecDojo の最低要件は Node.js 22.17 以上です。npm を含めて <https://nodejs.org/en/download> から導入し、`node --version` と `npm --version` で確かめます。Linux・WSL では、同ページの nvm などの手順で要件を満たす版を選びます。
+- Node.js 22.17 以上と npm、Git
+- Git の名前とメール（`user.name`・`user.email`）の設定
+- オーケストレーターと executor に使う provider の agent CLI（別の provider を割り当てるなら、それぞれの CLI）と、そのログイン
 
-| 環境                | 入れておくもの                                                                                                                                                          | 入れ方の例                                                                                                                                                                                                                                                                                                               | 確かめ方（SpecDojo 導入後）                                                                                                                                     |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| macOS               | Node.js と npm、Git、agent CLI。セッションを保つ場合は tmux                                                                                                             | Node.js は上の公式ページから。Homebrew（<https://brew.sh/>）を入れた端末で `brew install git`。tmux を使う場合は `brew install tmux`。Git の設定と agent CLI は下記                                                                                                                                                      | `npx specdojo doctor`。tmux を使う場合は `npx specdojo doctor --tmux`                                                                                           |
-| Windows ＋ Git Bash | Windows 版の Node.js と npm、Git for Windows（Git Bash を含む）、agent CLI                                                                                              | Node.js は上の公式ページ、Git は <https://gitforwindows.org/> から導入し、Git Bash を開く。Git の設定と agent CLI は下記。長いパスと改行は「Windows と Git Bash で使う」を参照                                                                                                                                           | Git Bash で `npx specdojo doctor`。tmux は使わない                                                                                                              |
-| Linux・WSL          | Linux 側の Node.js と npm、Git、agent CLI。セッションを保つ場合は tmux                                                                                                  | Ubuntu・Debian の例は `sudo apt install git`、tmux を使う場合は `sudo apt install tmux`。ほかのディストリビューションは対応するパッケージ管理を使う。Git の設定と agent CLI も Linux 側で行う                                                                                                                            | Linux・WSL の端末で `npx specdojo doctor`。tmux を使う場合は `npx specdojo doctor --tmux`                                                                       |
-| Dev Container       | 初期導入・doctor 用のホストの Node.js と npm・Git・agent CLI、Docker。コンテナ内の Node.js と npm・Git・agent CLI。ホストで tmux を使う場合は tmux と Dev Container CLI | macOS・Windows は Docker Desktop（WSL では WSL 連携を有効化）、Linux は Docker Engine を導入する（<https://docs.docker.com/get-docker/>）。Dev Container CLI は `npm install -g @devcontainers/cli`。VS Code で開くだけなら CLI は省略できる。`init` が生成するコンテナには Node.js・Git と選んだ provider の CLI が入る | ホストで `npx specdojo doctor --devcontainer`、ホストの tmux も使うなら `npx specdojo doctor --devcontainer --tmux`。コンテナに入った後は `npx specdojo doctor` |
-
-Dev Container のホスト用 tmux は macOS・Linux・WSL で使います。導入例は各 OS の行を参照してください。CLI の詳細は <https://github.com/devcontainers/cli>、コンテナの構成と入り方は [[specdojo:remote-host-development-guide|常時稼働ホストでの開発ガイド]] を参照してください。コンテナ内でも、次の Git 設定と agent のログインを確かめます。
-
-### Git の名前とメール
-
-commit を作る利用者が、作業する環境の端末で設定します。例の名前とメールは自分の値に置き換えてください。
-
-```bash
-git config --global user.name "Your Name"
-git config --global user.email "you@example.com"
-```
-
-### agent CLI の導入とログイン
-
-オーケストレーターと executor に選ぶ provider の CLI を、実行する環境に少なくとも 1 つ導入します。別の provider を割り当てる場合は、その CLI も必要です。次は doctor の案内に合わせた npm での導入例です（公式手順を 2026-12-04 に確認）。
-
-| CLI         | 導入例                                     | ログイン                                                                                           | 公式手順                                                                                                       |
-| ----------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Claude Code | `npm install -g @anthropic-ai/claude-code` | `claude` を起動し、初回の案内に従ってブラウザーでログインする。再ログインはセッション内の `/login` | <https://code.claude.com/docs/en/setup#install-with-npm>、<https://code.claude.com/docs/en/quickstart>         |
-| Codex       | `npm install -g @openai/codex`             | `codex` を起動して「Sign in with ChatGPT」を選び、案内に従ってログインする                         | <https://github.com/openai/codex#installing-and-running-codex-cli>、<https://developers.openai.com/codex/cli/> |
-| OpenCode    | `npm install -g opencode-ai`               | `opencode` を起動し、`/connect` で provider を選んで、その認証手順（API キーの入力など）に従う     | <https://opencode.ai/docs/>                                                                                    |
-
-`doctor` は Node.js の版、Git の名前とメール、agent CLI の `--version` などを確かめます。agent のログイン状態や API の利用可否までは確かめないため、利用者が選んだ CLI を起動して認証を済ませてください。
+まだの場合は、[[specdojo:environment-setup-guide|環境の準備ガイド]] で、使う環境（macOS・Linux・WSL・Windows の Git Bash・Dev Container）の章を上から順に進めてください。
 
 ## 1. 導入とオーケストレーターの起動
 
@@ -89,16 +63,12 @@ landing-page-workspace/
 
 ### 1.1. ワークスペースの準備と導入
 
-Windows では clone 先と exec の worktree の配置を浅くし（例: `C:\ws\app`）、長いユーザー名・app 名も含めた絶対パスを確かめてください。実行記録の相対パスは160文字以内を目安に検査しますが、過去の長い記録は残ります。計算と除外条件は [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] を参照してください。
-
-Git for Windows の長いパスの扱いは、利用者の権限で `git config --global core.longpaths true` を設定できます（[Git for Windows FAQ](https://github.com/git-for-windows/git-for-windows.github.io/blob/main/content/faq.md)）。既存リポジトリを clone する前に設定してください。古い実行記録の名前は変更しないため、それらを含む prj-0001 の exec worktree を Windows で作る場合にも、この設定が必要です。
-
-OS 側の設定は管理者の権限が必要です。レジストリ `HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\FileSystem` の `LongPathsEnabled`（DWORD）を `1` にするか、グループポリシーの「コンピューターの構成 → 管理用テンプレート → システム → ファイルシステム → Win32 の長いパスを有効にする」を有効にします。再起動が必要な場合があります。アプリ側も長いパスへの対応が必要なので、Git で取得できてもエディターや他の道具が開けない場合があります（[Microsoft のパス長の説明](https://learn.microsoft.com/en-us/windows/win32/fileio/maximum-file-path-limitation)）。管理者の権限がない場合は、浅い配置と ID の短縮を使ってください。
+Windows では clone 先と exec の worktree の配置を浅くし（例: `C:\ws\app`）、長いユーザー名・app 名も含めた絶対パスを確かめてください。実行記録の相対パスは160文字以内を目安に検査しますが、過去の長い記録は残ります。計算と除外条件は [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]]、長いパスを使えるようにする Git と Windows の設定は [[specdojo:environment-setup-guide|環境の準備ガイド]] の「Windows（Git Bash）」を参照してください。
 
 #### 前提
 
 - ワークスペースディレクトリに既存のプロダクトリポジトリ `landing-page/` があること。
-- 冒頭の「前提」に従い、使う OS の準備・Git の設定・agent CLI のログインを済ませていること。SpecDojo 導入後に同節の doctor コマンドで確かめます。
+- 冒頭の「前提」を満たしていること。次のコマンドの `npm install` の後、`init` の前に `npx specdojo doctor` で確かめられます。
 
 #### 導入と起動コマンド（本文）
 
@@ -215,7 +185,7 @@ landing-page-specdojo/
 
 ### 1.2. 使う環境のパターン
 
-Dev Container と tmux は起動後の会話で設定します。一括設定では `init --yes` に以下のオプションを付けます。組み合わせは次の 7 つです。必要な道具の導入と doctor による確認は、冒頭の「前提」を参照してください。
+Dev Container と tmux は起動後の会話で設定します。一括設定では `init --yes` に以下のオプションを付けます。組み合わせは次の 7 つです。必要な道具の導入と doctor による確認は、[[specdojo:environment-setup-guide|環境の準備ガイド]] を参照してください。
 
 | パターン              | `init` の答え・オプション                            | 作られるもの・入り方                                                                                                                                           |
 | --------------------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -236,16 +206,14 @@ npm run orch:opus                   # オーケストレーターに「最初の
 ```
 
 - tmux のパターンでは、端末を閉じたり接続が切れたりしても、セッションの中で流したオーケストレーターや `exec run` が続きます。入り直すときは同じスクリプトを流します。
-- WSL では、作業ツリーを Windows 側（`/mnt/c` の下）ではなく Linux 側のホーム（例: `~/src`）に置きます。`/mnt/c` の下は遅く、ファイルの権限で詰まりやすいためです。`doctor` はこれを警告します。
+- WSL では、作業ツリーを Linux 側のホーム（例: `~/src`）に置きます。
 
 ### 1.3. Windows と Git Bash で使う
 
-WSL を入れずに、Git for Windows に付く Git Bash で使えます。導入する道具と確かめ方は、冒頭の「前提」の Windows の行を参照してください。
+WSL を入れずに、Git for Windows に付く Git Bash で使えます。道具の導入と、長いパス・改行の Git の設定は、先に [[specdojo:environment-setup-guide|環境の準備ガイド]] の「Windows（Git Bash）」で済ませます。
 
 ```bash
-git config --global core.longpaths true   # clone の前に 1 回だけ
-git config --global core.autocrlf false   # 改行は .gitattributes に任せる
-npx specdojo init --yes --no-tmux         # tmux は Git Bash に無いため使わない
+npx specdojo init --yes --no-tmux   # tmux は Git Bash に無いため使わない
 ```
 
 - `init`（と `config init`）は、作業ツリーの改行を LF にそろえる `.gitattributes` を置きます（`*.cmd`・`*.bat`・`*.ps1` だけ CRLF）。すでに `.gitattributes` があれば、`*` の行を前からある行より前に足すため、`*.sln text eol=crlf` のような個別の指定はそのまま効きます。すでに CRLF で checkout したファイルがある場合は、表示に従って `git add --renormalize .` を 1 回流して commit します。

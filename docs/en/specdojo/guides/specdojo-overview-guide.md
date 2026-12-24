@@ -10,8 +10,8 @@ specdojo:
     - specdojo:document-metadata-standard
   translated_from:
     locale: ja
-    source_hash: af94d70d3448cf2d7a59f1835690a06b0eac51888580d769947e9d75565064e1
-    date: "2026-12-24"
+    source_hash: cc3a8fc6ee542824cf348425e2a95e50e9d2d0658c9e48e7b11fb9d9156b2cb2
+    date: "2026-12-25"
 ---
 
 # Overview Guide
@@ -315,6 +315,7 @@ You do not need to read through the 2 philosophies in this section before starti
 
 | Purpose                                                                                                        | Reference                                                                               |
 | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Install the tools for your environment (macOS, Linux, WSL, Windows, or Dev Container)                          | [[specdojo:environment-setup-guide\|Environment Setup Guide]]                           |
 | Try running 1 task with the shortest steps                                                                     | [[specdojo:quick-start-guide\|Quick Start Guide]]                                       |
 | Learn the overall picture of the CLI and the guide for each Waza                                               | [[specdojo:waza-guide\|Waza Guide]]                                                     |
 | Look up commands and options                                                                                   | [[specdojo:command-reference\|CLI Command Reference]]                                   |

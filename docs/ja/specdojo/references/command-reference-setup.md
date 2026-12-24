@@ -567,7 +567,8 @@ npx specdojo devcontainer host-script
 
 ## 4. 関連ガイド
 
-| 詳細                | 参照先                                           |
-| ------------------- | ------------------------------------------------ |
-| CLI全体像と初期設定 | [[specdojo:waza-guide\|技の全体ガイド]]          |
-| エージェント設定    | [exec設定ガイド](../guides/exec-config-guide.md) |
+| 詳細                | 参照先                                                 |
+| ------------------- | ------------------------------------------------------ |
+| 導入の前に要る道具  | [[specdojo:environment-setup-guide\|環境の準備ガイド]] |
+| CLI全体像と初期設定 | [[specdojo:waza-guide\|技の全体ガイド]]                |
+| エージェント設定    | [exec設定ガイド](../guides/exec-config-guide.md)       |

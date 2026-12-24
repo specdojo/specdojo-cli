@@ -24,7 +24,7 @@ SpecDojo は、継続的仕様工学（Continuous Specification Engineering; CSp
 
 ## 使い始める
 
-Node.js 22.17 以上、npm、Git、使う AI agent の CLI を用意します。次は、既存の Web サイトのリポジトリ `landing-page` に、Claude Code で FAQ を加える例です。OS ごとの準備（Windows を含む）、ほかの agent、Dev Container は [Quick Start ガイド](https://docs.specdojo.org/ja/specdojo/guides/quick-start-guide.html) を参照してください。
+Node.js 22.17 以上、npm、Git、使う AI agent の CLI を用意します。次は、既存の Web サイトのリポジトリ `landing-page` に、Claude Code で FAQ を加える例です。OS ごとの準備（Windows を含む）、ほかの agent、Dev Container は [環境の準備ガイド](https://docs.specdojo.org/ja/specdojo/guides/environment-setup-guide.html) を参照してください。
 
 1. **導入する。** SpecDojo の記録をプロダクトの Git 履歴に混ぜないよう、`landing-page/` の隣にプロジェクトリポジトリを作ります。
 
@@ -88,6 +88,7 @@ Node.js 22.17 以上、npm、Git、使う AI agent の CLI を用意します。
 詳細は [文書サイト](https://docs.specdojo.org/ja/) を正本とします。[英語版](https://docs.specdojo.org/en/) は段階的に整備しています。
 
 - [specdojo.org](https://specdojo.org/): SpecDojo の考え方と始め方
+- [環境の準備ガイド](https://docs.specdojo.org/ja/specdojo/guides/environment-setup-guide.html): macOS・Linux・WSL・Windows・Dev Container の前準備
 - [Quick Start ガイド](https://docs.specdojo.org/ja/specdojo/guides/quick-start-guide.html): 導入から schedule・routine まで
 - [全体概要ガイド](https://docs.specdojo.org/ja/specdojo/guides/specdojo-overview-guide.html): 全体像と、目的別の次の読み物
 - [SpecDojo の考え方](https://docs.specdojo.org/ja/specdojo/philosophy/specdojo-philosophy.html): CSpE と理解の負債の定義
