@@ -55,7 +55,7 @@ groups:
         path: dmd-index.md
         rulebook: specdojo:dmd-index-rulebook
         done_criteria:
-          - text: 移行対象データ・変換方針・マッピングが業務観点で確認できること
+          - text: 移行対象の一覧と共通の変換方針が業務観点で確認できること
             roles: [BA]
             viewpoint: vp-ba-requirements-completeness
           - text: データ移行設計を承認できること
@@ -71,13 +71,38 @@ groups:
             roles: [DEV]
             viewpoint: vp-dev-implementation-readiness
 
+      - local_id: dmd-_TERM_
+        name: データ移行設計（対象別）
+        kind: work
+        depends_on:
+          - dmd-index
+        overview: データ領域・データセットごとの旧→新移行と整合性検証を定義する
+        path: dmd-_TERM_.md
+        rulebook: specdojo:dmd-rulebook
+        note: "_TERM_ は対象データの名前（用語集の論理名キー。kebab-case）"
+        done_criteria:
+          - text: 対象データの範囲・マッピング・除外条件が業務観点で確認できること
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: 変換ルール・移行手順・再実行の条件が識別できること
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: 検証項目ごとに、合格基準と証跡から合否を判定できること
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: データ移行実装の基礎として参照できること
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
       - local_id: mtp-index
         name: 移行テスト計画（リハーサル計画）
         kind: work
         depends_on:
           - mip-index
+          - dmd-index
         overview: 移行リハーサルの実施計画を定義し、切替前に妥当性を検証
         path: mtp-index.md
+        rulebook: specdojo:mtp-rulebook
         done_criteria:
           - text: テスト範囲・シナリオ・判定基準が業務観点で確認できること
             roles: [BA]

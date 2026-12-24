@@ -12,8 +12,8 @@ specdojo:
     - specdojo:rulebook-authoring-standard
   translated_from:
     locale: ja
-    source_hash: 70aaf7b6ee5273cc4638d04cc777765d16258dedb2302d950da4c7b3205f3eb6
-    date: "2026-12-24"
+    source_hash: eba1313351c96b6d60d2b18ad4acb2cb5fa6e23ed5f50be5859c91500111ac9f
+    date: "2026-12-25"
 ---
 
 # Fact Ledger Rulebook
@@ -91,6 +91,7 @@ Always write the ID of the fact and the ID of the source (such as `S-01`) in eac
 - Write a row that states “There is no limit”, “Optional”, or “Always present” only when there is a source in which cases where it does not hold were looked for. For “Optional”, write separately the case where the value is omitted and the case where an empty value is passed.
 - For neighboring systems, also write the facts they do not hold. This becomes the material for deciding who does the work that needs those facts, and how.
 - Do not write personal names, customer names, or confidential information; write roles or totals.
+- When you correct or withdraw a row of facts, look for the documents that have this document in `based_on`, and correct the values written from that fact.
 
 ### 6.2. Sources
 
@@ -106,14 +107,14 @@ Do not use the general knowledge or guesses of an agent, or completed examples o
 
 ### 6.3. Handling of missing facts
 
-Do not fill in missing facts by guessing; leave all of them in the “Missing facts” section. Apply the handling in order from the top, and use the first one that applies.
+Do not fill in missing facts by guessing; leave all of them in the “Missing facts” section. When the combination of documents to create, the scope, or the business flow would change, first decide on `question` (wait). Otherwise, apply the following handling in order from the top, and use the first one that applies.
 
 | Handling                 | When it applies                                                                                                                                                                       | How to proceed                                                                                                                                             |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Record only              | The content of no document changes                                                                                                                                                    | Do not raise it in the register. Do not write it in the documents either                                                                                   |
 | Provisional              | All of the “conditions for proceeding without raising it” below are met                                                                                                               | Do not raise it in the register; write the provisional value and its basis in the ledger, and proceed                                                      |
 | `question` (provisional) | It affects the content of the documents, but even if it is written with a provisional value, the places to correct if the value turns out to be different can be stated exactly by ID | Raise it as a `question` in the register, and proceed with the provisional value without waiting for the answer                                            |
-| `question` (wait)        | None of the above applies. Always use this when the combination of documents to create, the scope, or the business flow would change                                                  | Raise it as a `question` in the register, and do not write the affected documents, sections, or values until the answer comes. The other parts may proceed |
+| `question` (wait)        | The combination of documents to create, the scope, or the business flow would change. Or none of the above applies                                                                    | Raise it as a `question` in the register, and do not write the affected documents, sections, or values until the answer comes. The other parts may proceed |
 
 The conditions for proceeding without raising it are the following three. If even one does not hold, raise it as a `question`.
 

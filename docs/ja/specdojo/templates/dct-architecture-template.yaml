@@ -39,7 +39,8 @@ groups:
       - local_id: cnd-_CONTAINER_
         name: C4コンテナ図
         kind: work
-        depends_on: []
+        depends_on:
+          - cxd-_CONTEXT_
         overview: 対象システムを主要実行・配備単位に分割し、利用者・外部システム・データストアとの関係を定義する
         path: cnd-_CONTAINER_.md
         rulebook: specdojo:cnd-rulebook
@@ -64,7 +65,8 @@ groups:
       - local_id: cpd-_COMPONENT_
         name: C4コンポーネント図
         kind: work
-        depends_on: []
+        depends_on:
+          - cnd-_CONTAINER_
         overview: 対象コンテナ内の主要コンポーネントを分解し、外部要素との依存関係を定義する
         path: cpd-_COMPONENT_.md
         rulebook: specdojo:cpd-rulebook
@@ -109,27 +111,45 @@ groups:
             roles: [OPS]
             viewpoint: vp-ops-operability
 
-      - local_id: tsd-_TERM_
+      - local_id: tsd-index
         name: 技術スタック一覧
         kind: work
         depends_on: []
-        overview: システムで採用する技術（言語・フレームワーク・DB・ミドルウェア等）を一覧として定義する
-        path: tsd-_TERM_.md
-        rulebook: specdojo:tsd-rulebook
-        note: "_TERM_ は対象システム・サービス名の略称（kebab-case）"
+        overview: システムで採用する技術と担当責務を一覧として俯瞰し、詳細定義や設定の正本へ導く
+        path: tsd-index.md
+        rulebook: specdojo:tsd-index-rulebook
         done_criteria:
-          - text: 採用技術の選定理由と制約が業務要件と整合していること
+          - text: 採用技術ごとに区分と担当責務が対応していること
             roles: [BA]
             viewpoint: vp-ba-requirements-completeness
-          - text: 技術スタック選定を承認できること
+          - text: 採用技術の一覧を承認できること
             roles: [PO]
             viewpoint: vp-po-decision-readiness
-          - text: 技術的制約・ライセンス・バージョン方針が識別できること
+          - text: 版の制約と正本、詳細定義への導線が識別できること
             roles: [ARC]
             viewpoint: vp-arc-technical-constraints
-          - text: テストフレームワーク・CI/CD環境の参照として使えること
+          - text: テスト・CI/CDで使う技術の参照として使えること
             roles: [QE]
             viewpoint: vp-qe-verifiability
           - text: 開発環境構築・ライブラリ選定の参照として使えること
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+      - local_id: tsd-_TERM_
+        name: 技術領域別 技術スタック詳細定義
+        kind: work
+        depends_on: []
+        overview: 技術領域・実行基盤ごとの構成・採用設定・導入と動作確認の手順を定義する
+        path: tsd-_TERM_.md
+        rulebook: specdojo:tsd-rulebook
+        note: "_TERM_ は対象の技術・基盤・接続関係を表す名前（kebab-case）"
+        done_criteria:
+          - text: 採用する版・設定値と、その理由・制約・対象環境が識別できること
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: 動作確認の方法・期待結果・失敗時の確認先から、正常に動いているかを判定できること
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: 記載の設定と手順で、対象環境に構成を再現できること
             roles: [DEV]
             viewpoint: vp-dev-implementation-readiness

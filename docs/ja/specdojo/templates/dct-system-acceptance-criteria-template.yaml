@@ -14,11 +14,13 @@ groups:
       - local_id: sac-_TERM_
         name: システム受入条件
         kind: work
-        depends_on: []
+        depends_on:
+          - bac-_TERM_
+          - nfr-index
         overview: システム全体としての合格基準（機能・非機能・障害・移行等）を定義する
         path: sac-_TERM_.md
         rulebook: specdojo:sac-rulebook
-        note: "_TERM_ は対象システム・機能領域の略称（kebab-case）"
+        note: "_TERM_ は対象システム・機能領域の略称（kebab-case）。depends_on の nfr-index は、根拠にする nfr-<category> へ替える"
         done_criteria:
           - text: 業務機能・非機能の受入条件が業務観点で記述されていること
             roles: [BA]

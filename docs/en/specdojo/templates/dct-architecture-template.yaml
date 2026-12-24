@@ -39,7 +39,8 @@ groups:
       - local_id: cnd-_CONTAINER_
         name: C4 Container Diagram
         kind: work
-        depends_on: []
+        depends_on:
+          - cxd-_CONTEXT_
         overview: Divides the target system into its main units of execution and deployment, and defines their relationships with users, external systems, and data stores
         path: cnd-_CONTAINER_.md
         rulebook: specdojo:cnd-rulebook
@@ -64,7 +65,8 @@ groups:
       - local_id: cpd-_COMPONENT_
         name: C4 Component Diagram
         kind: work
-        depends_on: []
+        depends_on:
+          - cnd-_CONTAINER_
         overview: Decomposes the target container into its main components, and defines their dependencies on external elements
         path: cpd-_COMPONENT_.md
         rulebook: specdojo:cpd-rulebook
@@ -109,27 +111,45 @@ groups:
             roles: [OPS]
             viewpoint: vp-ops-operability
 
-      - local_id: tsd-_TERM_
-        name: Technology Stack List
+      - local_id: tsd-index
+        name: Technology Stack Index
         kind: work
         depends_on: []
-        overview: Defines as a list the technologies adopted in the system (such as languages, frameworks, databases, and middleware)
-        path: tsd-_TERM_.md
-        rulebook: specdojo:tsd-rulebook
-        note: "_TERM_ is the short name of the target system or service (kebab-case)"
+        overview: Gives a bird's-eye view, as a list, of the technologies adopted in the system and their responsibilities, and leads to the detailed definitions and the authoritative sources of the settings
+        path: tsd-index.md
+        rulebook: specdojo:tsd-index-rulebook
         done_criteria:
-          - text: The reasons for selecting the adopted technologies and their constraints are consistent with the business requirements
+          - text: Each adopted technology corresponds to a category and a responsibility
             roles: [BA]
             viewpoint: vp-ba-requirements-completeness
-          - text: The selection of the technology stack can be approved
+          - text: The list of adopted technologies can be approved
             roles: [PO]
             viewpoint: vp-po-decision-readiness
-          - text: Technical constraints, licenses, and the version policy can be identified
+          - text: The version constraints and their authoritative sources, and the links to the detailed definitions, can be identified
             roles: [ARC]
             viewpoint: vp-arc-technical-constraints
-          - text: The list can be used as a reference for test frameworks and the CI/CD environment
+          - text: The list can be used as a reference for the technologies used in testing and CI/CD
             roles: [QE]
             viewpoint: vp-qe-verifiability
           - text: The list can be used as a reference for building the development environment and selecting libraries
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+      - local_id: tsd-_TERM_
+        name: Technology Stack Detail Definition
+        kind: work
+        depends_on: []
+        overview: Defines, for each technology area and execution platform, the configuration, adopted settings, and the steps for installation and operation checks
+        path: tsd-_TERM_.md
+        rulebook: specdojo:tsd-rulebook
+        note: "_TERM_ is a name that represents the target technology, platform, or connection relationship (kebab-case)"
+        done_criteria:
+          - text: The adopted versions and settings, and their reasons, constraints, and target environment, can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: Whether it is working normally can be judged from the methods and expected results of the operation checks and from what to check on failure
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The configuration can be reproduced in the target environment with the settings and steps described
             roles: [DEV]
             viewpoint: vp-dev-implementation-readiness

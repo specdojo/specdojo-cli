@@ -19,7 +19,7 @@ groups:
         depends_on: []
         overview: Defines steady-state operations after the switchover as “the way they should be”, and makes operational quality (SLO/SLA, demarcation of responsibilities, and controls) an SSOT
         path: opd-index.md
-        rulebook: specdojo:opd-rulebook
+        rulebook: specdojo:opd-index-rulebook
         done_criteria:
           - text: The SLO/SLA, team structure, monitoring, change management, and backup policy are described from the viewpoint of business continuity
             roles: [BA]
@@ -67,7 +67,7 @@ groups:
           - opd-index
         overview: Defines operations work as reproducible procedures, and creates a state in which anyone who performs them gets the same result
         path: opr-index.md
-        rulebook: specdojo:opr-rulebook
+        rulebook: specdojo:opr-index-rulebook
         done_criteria:
           - text: The daily, weekly, and monthly routine operations procedures are described from the business viewpoint
             roles: [BA]

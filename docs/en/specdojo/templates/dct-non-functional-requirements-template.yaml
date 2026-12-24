@@ -20,7 +20,7 @@ groups:
         path: nfr-index.md
         rulebook: specdojo:nfr-index-rulebook
         done_criteria:
-          - text: The category structure and priorities of the non-functional requirements can be checked from the business viewpoint
+          - text: The purpose and representative metrics of each category of the non-functional requirements can be checked from the business viewpoint
             roles: [BA]
             viewpoint: vp-ba-requirements-completeness
           - text: The overall policy of the non-functional requirements can be approved

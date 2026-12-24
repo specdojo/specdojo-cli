@@ -14,8 +14,8 @@ specdojo:
     - pjr-index-rulebook
   translated_from:
     locale: ja
-    source_hash: 96152edb40c74b0962f30a6e06cde5e07459f22b6bde484cd9bbbe7f8cbc0817
-    date: "2026-12-24"
+    source_hash: 631e2ec73e0218802aae41724d6a2935f51caf25958684f71a29ab8a9876c7d9
+    date: "2026-12-25"
 ---
 
 # Project Register Rulebook
@@ -169,7 +169,7 @@ The [[specdojo:document-metadata-standard|Document Metadata Standard]] and `deli
 - In the results or conclusion, write the basis for judging the item complete, and the follow-up.
 - When you find a problem or follow-up work during execution and file another register item for it, always record the originating item in `derived_from`. Use the same relationship when filing a todo from a decision, and do not also write where the follow-up is tracked in the body of the decision. Do not rewrite follow-up references in existing bodies just for migration.
 - When you know which documents will definitely change, declare their document IDs in `targets`. `targets` is used to verify during agent execution that all of them were covered (target coverage). Omit it when the documents are unknown or when you do not want to fix the targets.
-- When you declare `approach`, exactly one entry in `targets` is required. Resolve a target deliverable from the catalog first; for a new document not in the catalog, record both `target_path` and `target_rulebook`. For `*-maintenance`, make the target the doc ID of a kata of the type that corresponds to the name. Do not use an ID that cannot be resolved, or a target whose type does not match the `approach`. Follow `Proceeding without a deliverable catalog` in the [[specdojo:ryu-guide|Ryu Guide]] and the [[specdojo:command-reference-register|CLI Command Reference (register)]] for how each approach is resolved without a catalog and when it is refused.
+- When you declare `approach`, exactly one entry in `targets` is normally required. For `cross-deliverable-check`, two or more entries are required. For `*-authoring`, write the ID of the new kata as the one entry, and put the examples to follow in `sources`. Resolve a target deliverable from the catalog first; for a new document not in the catalog, record both `target_path` and `target_rulebook`. For `*-maintenance`, make the target the doc ID of a kata of the type that corresponds to the name. Do not use an ID that cannot be resolved, or a target whose type does not match the `approach`. Follow `Proceeding without a deliverable catalog` in the [[specdojo:ryu-guide|Ryu Guide]] and the [[specdojo:command-reference-register|CLI Command Reference (register)]] for how each approach is resolved without a catalog and when it is refused.
 
 ### 5.2. Structured fields and generation
 

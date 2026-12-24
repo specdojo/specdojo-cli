@@ -24,7 +24,7 @@ groups:
         name: Conceptual Data Store Definition
         kind: work
         depends_on: []
-        overview: Defines as a list the conceptual data stores (places where information is kept)
+        overview: Defines as a list the conceptual data stores (sets of information kept and referred to in the business)
         path: cdsd-_TERM_.md
         rulebook: specdojo:cdsd-rulebook
         note: "_TERM_ is the short name of the target business area (kebab-case)"

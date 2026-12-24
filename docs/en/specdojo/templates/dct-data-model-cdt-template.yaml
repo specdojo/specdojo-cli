@@ -34,6 +34,12 @@ groups:
           - text: Classification names and descriptions are defined accurately from the business viewpoint
             roles: [BA]
             viewpoint: vp-ba-requirements-completeness
+          - text: The value to use can be chosen from the selection conditions of each value and its boundary with neighboring values
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
           - text: The table can be referred to as the foundation of implementing the classifications (master data and code values)
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+          - text: For a classification that has an authoritative source, the descriptions correspond to the values in that source without excess or omission
             roles: [DEV]
             viewpoint: vp-dev-implementation-readiness

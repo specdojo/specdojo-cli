@@ -7,7 +7,7 @@ specdojo:
   sample: specdojo:kinuya-accounting-prj-fact-ledger-sample
   translated_from:
     locale: ja
-    source_hash: 278baafaa6d8b2237c3398c037fda41fbd707c3326bf01484faf0e8df2341f9a
+    source_hash: d3aa146675131870e3142e72bf79ca753a1a3d570ca0066186c23969bb20378f
     date: "2026-12-25"
 ---
 
@@ -126,7 +126,7 @@ Questions:
 
 Tips:
 
-- Divide the handling in order from the lightest: “nothing in the content changes”, “only values in examples change”, “the places to correct can be stated exactly”, and “everything else”.
+- For the handling, first see whether the combination of documents to create, the scope, or the business flow would change; if so, use `question` (wait). If not, apply the following in order: “Record only” if the content of no document changes, “Provisional” if all of the “conditions for proceeding without raising it” in the rulebook are met, `question` (provisional) if the places to correct if the value turns out to be different can be stated exactly by ID, and `question` (wait) if none of these applies.
 - Do not ask “What would you like to do?”; give 2 to 3 possible answers and a recommendation.
 - The implementation shows the current behavior. But it does not show who is responsible, or whether it should be that way. Ask people about that.
 
@@ -163,19 +163,19 @@ After writing, look for what is missing in the following order.
 
 ## 7. Viewpoints
 
-| Viewpoint                      | What to check                                                                                                                                                                                                       |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Usefulness for the set         | Whether the values to write in the required sections of the documents to create can be traced to the ID of a fact or a missing fact                                                                                 |
-| Missing kinds                  | Whether the numbers of kinds and statuses match the numbers counted by the method used to confirm them                                                                                                              |
-| Missing values                 | Whether, for each value, the total of the numbers of processings that write it, erase it, and do not touch it matches the number of all processings, and whether how absent and empty fields are read can be stated |
-| Missing exceptions             | Whether the conditions for proceeding automatically, the conditions for accepting, and the boundaries (0 items, days off, and ends of periods) have cases where they do not hold                                    |
-| Quality of the questions       | Whether the questions raised as a `question` are in a form in which even people who have not read the ledger can choose                                                                                             |
-| Validity of provisional values | Whether it can be explained that, even if a provisional value turns out to be different, the scope, flow, kinds, conditions, and pass/fail results do not change                                                    |
+| Viewpoint                      | What to check                                                                                                                                                                                                                                                            |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Usefulness for the set         | Whether the values to write in the required sections of the documents to create can be traced to the ID of a fact or a missing fact                                                                                                                                      |
+| Missing kinds                  | Whether the numbers of kinds and statuses match the numbers counted by the method used to confirm them                                                                                                                                                                   |
+| Missing values                 | Whether, for each value, the total of the numbers of processings that write it, erase it, and do not touch it matches the number of all processings, and whether how absent and empty fields are read can be stated                                                      |
+| Missing exceptions             | Whether the conditions for proceeding automatically, the conditions for accepting, and the boundaries (0 items, days off, and ends of periods) have cases where they do not hold                                                                                         |
+| Quality of the questions       | Whether the questions raised as a `question` are in a form in which even people who have not read the ledger can choose                                                                                                                                                  |
+| Validity of provisional values | Whether all three of the “conditions for proceeding without raising it” in the rulebook are met (only examples or guideline values would change, it has a basis that has a source, and it does not concern matters such as the payment of money or laws and regulations) |
 
 ## 8. Final checks
 
 - Every row of facts has an ID that is in the section on sources.
 - There are no blank fields. The fields that cannot be filled in have the ID of the missing fact.
 - The rows whose handling is `question` have the item ID or “candidate” written in them.
-- The documents affected by the rows whose handling is to wait for the answer have not been started yet.
+- The sections and values affected by the rows whose handling is to wait for the answer have not been written yet.
 - No personal names, customer names, or confidential information are included.
