@@ -44,6 +44,11 @@ export function registerCoordinatorPlanCommands(coordinator: Command): void {
     .requiredOption("--id <id>", "Plan decision ID (PJR-XXXX)")
     .requiredOption("--by <person>", "Approver; a human nickname from the members roster")
     .requiredOption("--reason <text>", "Approval reason (the plan-digest is put in front)")
+    .option(
+      "--allow-owner-mismatch",
+      "Approve on purpose without the owner's role: no warning, noted in the event reason",
+      false,
+    )
     .option("--dry-run", "Print the change without writing", false)
     .option("--commit", "Commit the approval", false)
     .action(async (opts: CoordinatorPlanApproveOptions) => {

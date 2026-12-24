@@ -27,6 +27,7 @@ import { normalizeDerivedFrom, validateDerivedFrom } from "./derivation.js";
 import { delegateExternalRegisterAdd } from "./external-project.js";
 import { resolveRegisterOriginProject } from "./cross-project.js";
 import { validateRegisterDomains, validateRegisterStartOn, validateRegisterTrack } from "./epic.js";
+import { addOwnerMismatchOption, checkDecisionOwner } from "./owner-mismatch.js";
 import { isAuthoringApproach } from "../kata/authoring.js";
 import {
   assertBatchOnly,
@@ -205,6 +206,7 @@ export function registerCreateCommands(
   );
   addCmd.option("--by <actor>", "Actor recorded in the append-only register event");
   addCmd.option("--reason <text>", "Reason recorded in the append-only register event");
+  addOwnerMismatchOption(addCmd);
   addCmd.option(
     "--origin-project <projectId>",
     "Project that sends this item; recorded as origin_project in the add event (set automatically when --project names another project)",
@@ -357,13 +359,20 @@ export function registerCreateCommands(
       if (originRepository && !originProject) {
         throw new Error("--origin-repository requires --origin-project");
       }
+      const eventActor = registerEventActor(opts, { command: "add", itemType: opts.type });
       const addEvent = buildRegisterEvent({
         afterContent: content,
         filename: ticketFilename,
         timeZone: paths.registerDateTimeZone,
         action: "add",
-        actor: registerEventActor(opts, { command: "add", itemType: opts.type }),
-        reason: opts.reason?.trim() || "item added",
+        actor: eventActor,
+        reason: checkDecisionOwner({
+          paths,
+          item: { id: displayId, type: opts.type, owner: opts.owner, status: opts.status },
+          opts,
+          actor: eventActor,
+          reason: opts.reason?.trim() || "item added",
+        }),
         // 受け手の project 自身を起票元として残さない。ただし別のリポジトリの同じ ID の project
         // から来た起票（origin_repository がある）は、受信箱で見分けるため残す（PJR-ERGC）。
         ...(originProject && (originProject !== paths.projectId || originRepository)

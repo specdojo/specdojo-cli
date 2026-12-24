@@ -355,6 +355,26 @@ describe("delegateExternalRegisterAdd preconditions", () => {
     expect(run).toHaveBeenCalledTimes(1);
   });
 
+  it("passes --allow-owner-mismatch only to a target that knows it (PJR-S3ZM)", () => {
+    createFixture();
+    const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    const options = { ...baseOptions, allowOwnerMismatch: true };
+    const lastArgs = (run: ReturnType<typeof successfulRun>): string[] =>
+      spawnedArguments((run.mock.calls.at(-1) as unknown as [string, string[]])[1]);
+
+    const oldRun = successfulRun("0.19.0");
+    expect(delegateExternalRegisterAdd(options, oldRun)).toBe(true);
+    expect(lastArgs(oldRun)).not.toContain("--allow-owner-mismatch");
+    expect(stderr.mock.calls.flat().join("")).toContain("does not know --allow-owner-mismatch");
+
+    stderr.mockClear();
+    const newRun = successfulRun("0.20.0 --allow-owner-mismatch");
+    expect(delegateExternalRegisterAdd(options, newRun)).toBe(true);
+    expect(lastArgs(newRun)).toContain("--allow-owner-mismatch");
+    expect(stderr).not.toHaveBeenCalled();
+    stderr.mockRestore();
+  });
+
   it("rejects a missing external repository with alias, project id and both paths before spawning", () => {
     createFixture();
     const target = join(fixtureRoot, "target");

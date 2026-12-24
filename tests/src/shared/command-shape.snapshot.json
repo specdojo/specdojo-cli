@@ -838,6 +838,15 @@
       "arguments": [],
       "options": [
         {
+          "flags": "--allow-owner-mismatch",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--allow-owner-mismatch",
+          "default": false
+        },
+        {
           "flags": "--by <person>",
           "value": "required",
           "variadic": false,
@@ -7458,6 +7467,15 @@
       "arguments": [],
       "options": [
         {
+          "flags": "--allow-owner-mismatch",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--allow-owner-mismatch",
+          "default": false
+        },
+        {
           "flags": "--approach <approach>",
           "value": "required",
           "variadic": false,
@@ -8069,6 +8087,15 @@
       "aliases": [],
       "arguments": [],
       "options": [
+        {
+          "flags": "--allow-owner-mismatch",
+          "value": "none",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--allow-owner-mismatch",
+          "default": false
+        },
         {
           "flags": "--by <actor>",
           "value": "required",
