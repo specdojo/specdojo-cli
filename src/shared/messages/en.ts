@@ -27,6 +27,21 @@ export const en = {
     "On Windows, agent commands need bash.exe from Git for Windows (the WSL bash.exe does not work). Install it from https://gitforwindows.org/. If it is already installed, set the environment variable {variable} to the absolute path of bash.exe (for example C:\\Program Files\\Git\\bin\\bash.exe).",
   "gitBash.configuredMissing":
     "{path} in the environment variable {variable} cannot be used: the file does not exist, or it is the WSL bash.exe. Set the absolute path of bash.exe from Git for Windows (for example C:\\Program Files\\Git\\bin\\bash.exe). If Git for Windows is not installed, get it from https://gitforwindows.org/.",
+  "agentCli.install": "Install the missing CLI ({steps}), then start it once and log in.",
+  "agentCli.launchMissing":
+    "The {command} command was not found. {install} Check the other prerequisites with npx specdojo doctor.",
+  "doctor.agentCli.missing":
+    "{missing} not found (used by the orchestrator scripts in package.json)",
+  "doctor.agentCli.partial":
+    "{found}; {missing} not found (used by the orchestrator scripts in package.json)",
+  "doctor.agentCli.unusedHint":
+    "{install} If you do not use that provider, remove its orch: scripts from package.json.",
+  "doctor.install.linux":
+    "sudo apt install {tool} (example for Debian and Ubuntu; elsewhere, install {tool} with the package manager of your distribution)",
+  "doctor.install.windowsGit":
+    "Install Git for Windows from https://gitforwindows.org/ (with winget: winget install --id Git.Git).",
+  "doctor.install.windowsTmux":
+    "tmux does not run on Windows. Use it inside WSL, or run doctor without --tmux.",
   "orchestrator.promptFileInstruction":
     "Read {path} and treat its content as the instructions you follow in this conversation.",
   "orchestrator.promptFileMissing": "Cannot read the file given with --prompt-file: {path}",
@@ -51,8 +66,10 @@ export const en = {
   "provider.nextSteps":
     "Next steps:\n  1. Commit the scaffolded files (worktree runs read committed content).\n  2. Define providers.{provider}.command_template in .specdojo/exec-defaults.yaml (see templates/{provider}/README.md).\n  3. Define agent members in .specdojo/agent-members.yaml (merge any agent-members-snippet.yaml members).",
   "gitignore.complete": ".gitignore already excludes node_modules/ and specdojo outputs: {path}",
+  "gitignore.reviewTracked":
+    "If node_modules/ or specdojo outputs are already tracked by git, first review the tracked files that match .gitignore:",
   "gitignore.untrack":
-    "If node_modules/ or specdojo outputs are already tracked by git, untrack them once and commit:",
+    "If the list has files you manage yourself (such as an API client in generated/), add a !<path> line for them at the end of .gitignore and check that they are gone from the list. When everything left can be untracked, run this once and commit:",
   "gitattributes.complete": ".gitattributes already sets the line endings: {path}",
   "gitattributes.patternSet": "Skipped (pattern already set): {line}",
   "gitattributes.renormalize":
@@ -73,6 +90,10 @@ export const en = {
     "Kept existing markdownlint config: {files}.\nMigrate its rules to .markdownlintrc (JSON starting with a brace, without a leading comment), then remove the old .markdownlint.* config, including any in parent directories. Merge the CLI2 configuration above manually; see {url}.",
   "markdownlint.mergeManually":
     "Kept existing markdownlint settings. Merge any missing {file} entries above manually.",
+  "markdownlint.replacedInit":
+    "Removed {file}: it was unchanged since init created it, and .markdownlintrc now has the same rules.",
+  "markdownlint.wouldReplaceInit":
+    "[dry-run] would remove {file}: it is unchanged since init created it, and .markdownlintrc will have the same rules.",
   "slidev.plannedPackage": "Planned package.json additions (Slidev):",
   "slidev.packageMissing":
     "Skipped package.json update (not found). Create it and add the entries above.",

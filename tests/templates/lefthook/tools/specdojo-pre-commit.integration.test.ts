@@ -48,8 +48,26 @@ function runHook(repoRoot: string, command: string) {
     env: gitEnvironment(),
     encoding: "utf8",
   });
-  return { status: result.status, stdout: result.stdout };
+  return { status: result.status, stdout: result.stdout, stderr: result.stderr };
 }
+
+describe("specdojo-pre-commit with a config that is not valid JSON", () => {
+  it.each(["register-build", "catalog-validate", "register-branch-guard"])(
+    "stops %s with one line that names the file and the fix",
+    (command) => {
+      const repoRoot = createRepo("develop", { sync: { enabled: true } });
+      writeFileSync(join(repoRoot, ".specdojo/specdojo.config.json"), "{ broken\n", "utf8");
+
+      const actual = runHook(repoRoot, command);
+
+      expect(actual.status).toBe(1);
+      expect(actual.stderr.trim().split("\n")).toHaveLength(1);
+      expect(actual.stderr).toContain(command);
+      expect(actual.stderr).toContain(".specdojo/specdojo.config.json");
+      expect(actual.stderr).toContain("Fix the file");
+    },
+  );
+});
 
 afterEach(() => {
   for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });

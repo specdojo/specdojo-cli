@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: f3d3a1b268b4f379ad1d8a5b0ccbd7ddc99768fcef6b1e9530743f10d72dc6d9
+    source_hash: effe24a61c8ed04e62815e6a42fb9104af0b7798a075c9f9cd1b0f621b5ab0ac
     date: "2026-12-24"
 ---
 
@@ -36,6 +36,8 @@ specdojo orchestrator launch --provider codex \
 ```
 
 On Windows, the `.exe` or the npm shim (such as `claude.cmd`) of the provider CLI is found in `PATH` and started. A shim goes through `cmd.exe`, so arguments that contain line breaks cannot be passed after `--`.
+
+When the command of the provider CLI is not found on Linux or macOS, the launcher shows the command for installing it, the login step, and how to check with `specdojo doctor`, and ends with exit code 1.
 
 While the provider CLI is running, the launcher ignores `SIGINT` and `SIGQUIT` and waits for the child process to end. Ctrl-C in the terminal reaches the provider CLI directly, so a CLI that treats it as canceling the input does not end up terminating only the launcher. `SIGTERM` and `SIGHUP` are forwarded to the child process, and after the child ends, the launcher returns the same exit code. When the child was ended by a signal, it returns `128 + signal number`.
 

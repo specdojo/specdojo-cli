@@ -1,9 +1,9 @@
 import { existsSync } from "node:fs";
-import { readdir, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { dump } from "js-yaml";
 import { docsSiteUrl } from "./docs-site.js";
-import { DEFAULT_MARKDOWNLINT_CONFIG } from "./markdownlint-config.js";
+import { DEFAULT_MARKDOWNLINT_CONFIG, INIT_MARKDOWNLINT_YAML } from "./markdownlint-config.js";
 import { DEFAULT_SCAFFOLD_LOCALE, sharedTranslator } from "./messages/index.js";
 import type { OutputLocale } from "./output-locale.js";
 
@@ -17,6 +17,13 @@ const SLIDEV_CONFIG = {
   MD032: false,
 };
 
+const INIT_YAML_FILE = ".markdownlint.yaml";
+
+/** CRLF の checkout でも同じ中身とみなす。利用者が 1 字でも変えたファイルは対象にしない。 */
+async function isUneditedInitYaml(filePath: string): Promise<boolean> {
+  return (await readFile(filePath, "utf8")).replaceAll("\r\n", "\n") === INIT_MARKDOWNLINT_YAML;
+}
+
 export async function writeMarkdownlintConfigs(opts: {
   repoRoot: string;
   dryRun: boolean;
@@ -24,9 +31,18 @@ export async function writeMarkdownlintConfigs(opts: {
   locale?: OutputLocale;
 }): Promise<void> {
   const files = await readdir(opts.repoRoot);
-  const legacyConfigs = files.filter((file) => file.startsWith(".markdownlint."));
+  const oldConfigs = files.filter((file) => file.startsWith(".markdownlint."));
   const cli2Configs = files.filter((file) => file.startsWith(".markdownlint-cli2."));
   const hasRc = existsSync(path.join(opts.repoRoot, ".markdownlintrc"));
+  // init が作ったままの .markdownlint.yaml だけなら、同じ規則の .markdownlintrc へ置き換えられる。
+  // ほかの設定もあるときは、効いている規則が変わるおそれがあるため、今までどおり手での移行を案内する。
+  const replacesInitYaml =
+    !hasRc &&
+    cli2Configs.length === 0 &&
+    oldConfigs.length === 1 &&
+    oldConfigs[0] === INIT_YAML_FILE &&
+    (await isUneditedInitYaml(path.join(opts.repoRoot, INIT_YAML_FILE)));
+  const legacyConfigs = replacesInitYaml ? [] : oldConfigs;
   const rcContent = `${JSON.stringify(DEFAULT_MARKDOWNLINT_CONFIG, null, 2)}\n`;
   const cli2Content = dump({
     config: { extends: ".markdownlintrc" },
@@ -70,5 +86,14 @@ export async function writeMarkdownlintConfigs(opts: {
       await writeFile(path.join(opts.repoRoot, filename), content, "utf8");
       print(t("scaffold.written", { path: filename }));
     }
+  }
+  // 新しい設定を書き終えてから消し、途中で止まっても規則が無くならないようにする。
+  if (replacesInitYaml) {
+    if (!opts.dryRun) await rm(path.join(opts.repoRoot, INIT_YAML_FILE));
+    print(
+      t(opts.dryRun ? "markdownlint.wouldReplaceInit" : "markdownlint.replacedInit", {
+        file: INIT_YAML_FILE,
+      }),
+    );
   }
 }

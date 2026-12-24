@@ -172,6 +172,12 @@ export function ensureGitignore(
   return { ...merged, gitignorePath, created, written: shouldWrite };
 }
 
+/**
+ * UNTRACK_IGNORED_COMMAND が追跡から外すファイルの一覧。`generated/` など specdojo の行は、利用者が
+ * 管理しているファイルにも一致することがあるため、外す前に見てもらう。
+ */
+export const LIST_IGNORED_TRACKED_COMMAND = "git ls-files -ci --exclude-standard";
+
 export const UNTRACK_IGNORED_COMMAND =
   "git ls-files -ci --exclude-standard -z | xargs -0 -r git rm -r --cached --quiet";
 
@@ -188,7 +194,12 @@ export function formatGitignoreReport(
       : ignoreFileChangeLines(t, result.gitignorePath, result, dryRun);
   for (const line of result.skipped) lines.push(`  ${t("ignoreFile.present", { line })}`);
   if (result.added.length > 0) {
-    lines.push(t("gitignore.untrack"), `  ${UNTRACK_IGNORED_COMMAND}`);
+    lines.push(
+      t("gitignore.reviewTracked"),
+      `  ${LIST_IGNORED_TRACKED_COMMAND}`,
+      t("gitignore.untrack"),
+      `  ${UNTRACK_IGNORED_COMMAND}`,
+    );
   }
   return lines.join("\n") + "\n";
 }

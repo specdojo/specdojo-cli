@@ -1229,7 +1229,15 @@ export async function runInit(
       dryRun,
       locale,
     });
-    if (answers.tmux) await runDevcontainerHostScript({ packageRoot, repoRoot, dryRun, locale });
+    if (answers.tmux) {
+      await runDevcontainerHostScript({
+        packageRoot,
+        repoRoot,
+        keepExisting: true,
+        dryRun,
+        locale,
+      });
+    }
   } else if (answers.tmux) {
     await writeLocalTmuxScript({ packageRoot, repoRoot, dryRun, locale });
   }

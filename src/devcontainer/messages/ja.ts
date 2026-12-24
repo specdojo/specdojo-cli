@@ -21,6 +21,8 @@ export const ja = {
     "警告: {path} から worktree_base を読めませんでした（{reason}）。{fallback} を使います。",
   "warning.worktreeOutside":
     "警告: worktree_base の {base} は、{root} にマウントする親ディレクトリの下にありません。exec の worktree は named volume に置きません。",
+  "warning.extensionsUnmergeable":
+    '警告: {path} を、"recommendations" に配列を持つ JSON として読めないため、書き換えずに残しました。次の推奨の拡張を手で足してください:{extensions}',
   "warning.unknownEditor": '警告: 知らない editor です: "{name}"',
   "warning.unknownProvider": '警告: Dev Container に組み込む設定が無い provider です: "{name}"',
   nextSteps:

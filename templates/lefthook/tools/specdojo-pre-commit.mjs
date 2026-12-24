@@ -89,8 +89,24 @@ export function configuredProjects() {
   const configPath = join(repoRoot, ".specdojo", "specdojo.config.json");
   if (!existsSync(configPath)) return [];
   const config = JSON.parse(readFileSync(configPath, "utf8"));
-  if (!config.projects || typeof config.projects !== "object") return [];
+  if (!config?.projects || typeof config.projects !== "object") return [];
   return Object.entries(config.projects).map(([id, project]) => ({ id, project }));
+}
+
+// The checks that need the config cannot run when it is broken. Stop the commit with one line that
+// names the file, instead of a stack trace or a check that is skipped without anyone noticing.
+function reportUnreadableConfig(command) {
+  try {
+    configuredProjects();
+    return false;
+  } catch (error) {
+    const configPath = join(repoRoot, ".specdojo", "specdojo.config.json");
+    const reason = String(error?.message ?? error).replace(/\s+/g, " ");
+    process.stderr.write(
+      `[specdojo-hook] ${command}: cannot read .specdojo/specdojo.config.json (${configPath}): ${reason}. Fix the file and commit again.\n`,
+    );
+    return true;
+  }
 }
 
 function configuredPath(project, key) {
@@ -157,15 +173,9 @@ function syncBranchNames() {
 // For each project that uses sync, stop commits that change register items or events directly outside
 // the register branches. On those branches the CLI lets them pass. It does nothing without sync.
 function runRegisterBranchGuard() {
-  let projects;
-  try {
-    projects = configuredProjects().filter(
-      ({ id, project }) => syncBranchNamesOf(id, project).length > 0,
-    );
-  } catch {
-    process.stdout.write("[specdojo-hook] skipped register-branch-guard: unreadable config.\n");
-    return 0;
-  }
+  const projects = configuredProjects().filter(
+    ({ id, project }) => syncBranchNamesOf(id, project).length > 0,
+  );
   for (const { id } of projects) {
     const status = runNode(specdojoCli(), [
       "register",
@@ -301,14 +311,17 @@ function runCommand(command, files) {
           ]);
     }
     case "register-build":
+      if (reportUnreadableConfig(command)) return 1;
       return skipOnSyncBranch(command)
         ? 0
         : runSpecDojoForChangedProjects("project_register_path", ["register", "build"]);
     case "catalog-validate":
+      if (reportUnreadableConfig(command)) return 1;
       return skipOnSyncBranch(command)
         ? 0
         : runSpecDojoForChangedProjects("catalog_path", ["catalog", "validate"]);
     case "register-branch-guard":
+      if (reportUnreadableConfig(command)) return 1;
       return runRegisterBranchGuard();
     default:
       process.stderr.write(`Unknown SpecDojo hook command: ${command ?? "(missing)"}\n`);

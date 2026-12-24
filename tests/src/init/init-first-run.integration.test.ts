@@ -259,7 +259,9 @@ it("continues config init --project after an interruption", async () => {
   const blocker = join(repo, "docs/ja/projects/prj-0001/030-project-management");
   writeFileSync(blocker, "");
   const args = ["config", "init", "--project", "prj-0001", "--nickname", "alice"];
-  await expect(cli(registerConfigCommands, ...args)).rejects.toThrow();
+  await cli(registerConfigCommands, ...args);
+  expect(process.exitCode).toBe(1);
+  process.exitCode = undefined;
   rmSync(blocker);
 
   await cli(registerConfigCommands, ...args);
