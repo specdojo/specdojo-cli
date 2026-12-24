@@ -361,6 +361,34 @@ describe("generateTestDocs", () => {
     );
   });
 
+  it("shows the failure of a test that passes in an earlier report", async () => {
+    const report = (status: string): string =>
+      JSON.stringify({
+        suites: [
+          {
+            file: "cash-sale/commit.spec.ts",
+            specs: [{ title: "ブラウザごとに流すテスト", tests: [{ status, results: [{}] }] }],
+          },
+        ],
+      });
+    await put("reports/chromium.json", report("expected"));
+    await put("reports/webkit.json", report("unexpected"));
+    const entry = (name: string): string =>
+      `      - path: reports/${name}.json\n        format: playwright\n        path_prefix: tests/acceptance/\n`;
+    await put(
+      "test-docs.yaml",
+      config.replace(entry("at"), `${entry("chromium")}${entry("webkit")}`),
+    );
+
+    await generateTestDocs({ root, configPath: "test-docs.yaml", check: false, failOn: [] });
+
+    const row = (await read("docs/atc/atc-cash-sale.md"))
+      .split("\n")
+      .find((line) => line.startsWith("|") && line.includes("ブラウザごとに流すテスト"));
+    expect(row).toContain("failed");
+    expect(row).not.toContain("passed");
+  });
+
   it("names the config path when a report format is not supported", async () => {
     await put("test-docs.yaml", config.replace("format: junit", "format: tap"));
 

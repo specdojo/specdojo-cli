@@ -1,4 +1,5 @@
 import { readSpecdojoNamespace } from "../shared/frontmatter-namespace.js";
+import { compareInFixedLocale } from "../shared/text.js";
 import { codeSpans } from "../test-docs/markdown.js";
 import { parseRequirementTag, requirementKey } from "../test-docs/tags.js";
 import type { RequirementDocument, RequirementItem } from "../test-docs/types.js";
@@ -229,7 +230,7 @@ export function analyzeSpecTrace(
 ): SpecTraceView {
   const lookup = buildLookup(documents);
   const findings: SpecFinding[] = [];
-  const ordered = [...specs].sort((left, right) => left.docId.localeCompare(right.docId));
+  const ordered = [...specs].sort((left, right) => compareInFixedLocale(left.docId, right.docId));
   const specsByItem = new Map<string, SpecDocument[]>();
   const unmapped: UnmappedSpec[] = [];
   for (const spec of ordered) {

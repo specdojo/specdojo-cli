@@ -73,6 +73,7 @@ import {
   readDocStatus,
   type DocStatus,
 } from "./theme/doc-status-view";
+import { ownValue } from "./own-value";
 import { buildProjectNavItem } from "./project-nav";
 import { isYamlViewerPage } from "./yaml-viewer-page";
 import * as path from "path";
@@ -212,7 +213,7 @@ function toRenderableEntryPath(entryPath: string): string | undefined {
 // doc id を doc-index で docs ルート相対パス（"ja/..."）へ解決する。
 // 表示可能な Markdown（YAML の場合は表示用生成ページ）へ解決できない id は対象外。
 function resolveDocRelPath(id: string): string | undefined {
-  const entry = docIndex[id];
+  const entry = ownValue(docIndex, id);
   if (!entry) return undefined;
   const renderablePath = toRenderableEntryPath(stripEntryLineSuffix(entry));
   if (!renderablePath) return undefined;
@@ -231,8 +232,8 @@ function collectFrontmatterDocLinks(
   const links: Record<string, string> = {};
 
   const addCandidate = (candidate: string): void => {
-    if (links[candidate]) return;
-    const external = externalDocLinks[candidate];
+    if (ownValue(links, candidate)) return;
+    const external = ownValue(externalDocLinks, candidate);
     if (external) {
       links[candidate] = external.href;
       return;

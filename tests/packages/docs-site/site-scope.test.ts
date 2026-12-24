@@ -259,6 +259,12 @@ describe("createProductScopeLinkResolver", () => {
     return { warnings, resolver };
   }
 
+  it("does not resolve an id named like a built-in object member", () => {
+    const { resolver } = setUp();
+
+    expect(resolver.resolve("constructor", prj0001Page)).toBeUndefined();
+  });
+
   it("points an old project-qualified id at the product document with the same id", () => {
     const { resolver, warnings } = setUp();
     expect(resolver.resolve("prj-0001:cdfd-overview", prj0001Page)?.href).toBe(

@@ -83,13 +83,14 @@ export async function loadTestDocsConfig(
 async function readRecords(
   root: string,
   config: TestDocsConfig,
+  t: TestDocsTranslator,
 ): Promise<Map<string, TestRecord[]>> {
   const records = new Map<string, TestRecord[]>();
   for (const catalog of config.catalogs) {
     const reports: TestRecord[][] = [];
     for (const report of catalog.reports) {
       reports.push(
-        parseReport(await readText(root, report.path, `${report.format} report`), report),
+        parseReport(await readText(root, report.path, `${report.format} report`), report, t),
       );
     }
     records.set(catalog.level, mergeTestRecords(reports));
@@ -118,7 +119,7 @@ export async function buildTestDocs(
       readRequirementDocument(await readText(root, source.path, "requirement document"), source),
     );
   }
-  const records = await readRecords(root, config);
+  const records = await readRecords(root, config, t);
   const outPaths = config.catalogs.flatMap((catalog) =>
     catalog.targets.map((target) => termOutPath(catalog, target)),
   );
