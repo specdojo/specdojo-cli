@@ -133,9 +133,6 @@ plan を生成して agent を実行します。Schedule のタスク、登録�
 | `--worktree`                            | worktree に隔離して実行する                                                                                             | `run --task` / `run --register` / `run --job`                                                       |
 | `--in-place`                            | register 項目を現在の作業ツリーで実行する（`run.register_execution` を上書き）                                          | `run --register`                                                                                    |
 | `--track-state`                         | claim / complete の状態イベントを記録する                                                                               | `run --task`                                                                                        |
-| `--reset-worktree`                      | 解除した task の exec worktree とブランチを、未 commit・未統合の変更を退避してから破棄する                              | `release`                                                                                           |
-| `--all-blocked`                         | project のすべての `blocked` task を `todo` へ戻す（`--task` は無視）                                                   | `release`                                                                                           |
-| `--take-over`                           | 解除と同時に claim の持ち主になる（人の actor だけ）                                                                    | `unblock`                                                                                           |
 | `--archive-on-success`                  | 非推奨・無作用。指定しなくても実行記録は通常の run ディレクトリに残る                                                   | `run`                                                                                               |
 | `--register <PJR-ID>`                   | 登録簿の項目を指定する（`run` は空白・カンマ区切りで複数可、`plan` は 1 件だけ。場所の既定は `run.register_execution`） | `run` / `plan`                                                                                      |
 | `--register-filter`                     | 登録簿項目を type / priority / status / limit の条件で決定論的に選ぶ                                                    | `run`                                                                                               |
@@ -154,7 +151,6 @@ plan を生成して agent を実行します。Schedule のタスク、登録�
 | `--on-rate-limit <action>`              | 指名した agent の上限時の扱い。`stop` / `wait` / `fallback`                                                             | `run` / `resume`                                                                                    |
 | `--fallback-executor-by <name>`         | rate limit の `fallback` または接続不能時に executor 段を1回だけ引き継ぐ agent                                          | `run` / `resume`                                                                                    |
 | `--fallback-reporter-by <name>`         | rate limit の `fallback` または接続不能時に reporter 段を1回だけ引き継ぐ agent                                          | `run` / `resume`                                                                                    |
-| `--due`                                 | 再開時刻を迎えた利用制限延期 task を対象にする                                                                          | `resume`                                                                                            |
 
 #### 1.2.3. 例
 
@@ -253,7 +249,25 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 
 `exec scheduler` の claim 保護と選択戦略、`--auto --loop --parallel` の枠管理は [Schedule実行運用ガイド](../guides/schedule-operation-guide.md)、`exec reopen` の実行条件は [exec運用ガイド](../guides/exec-operation-guide.md) を参照します。
 
-`--register` は指定した個票の項目を実行します。`--register-filter` は `--register-types` / `--register-priorities` / `--register-statuses` のカンマ区切り条件と、正の整数の `--register-limit` で項目を選びます。条件省略時は open かつ実行可能な type が対象です。いずれも実行対象になる type は `todo` / `issue` / `change-request` / `question` / `risk` で、`epic` / `decision` / `note` / `handoff` は対象外です。実行場所の既定は `.specdojo/exec-defaults.yaml` の `run.register_execution`（`worktree` / `in-place`）で選び、未設定時は互換性のため in-place です。`--worktree` / `--in-place` は設定を上書きし、同時指定はエラーになります。worktree モードは成果物の変更を隔離し、状態遷移（`start` / `review` / `waiting`）を直列化したうえで、成功時に merge back します。merge back の直前に、exec branch の途中の commit（`start` の checkpoint・成果物・`review` など）を 1 件の commit へ畳むため、成功した 1 回の実行で統合先に入る commit は畳んだ 1 件と merge commit の 2 件です。schedule のタスクの worktree 実行（`--auto`・`--track`・`--task`）も同じく畳みます（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の `merge` を参照）。`--post-review` または `run.register_post_review: true` を指定すると、merge back の後に完了判定を行い、todo / issue を自動 close できます。`--parallel <n>` は worktree モードでのみ指定できます。
+登録簿の項目の実行（`--register`・`--register-filter`）は、次のように動きます。
+
+- 項目の選択
+  - `--register` は、指定した個票の項目を実行します。
+  - `--register-filter` は、`--register-types` / `--register-priorities` / `--register-statuses` のカンマ区切り条件と、正の整数の `--register-limit` で項目を選びます。条件省略時は open かつ実行可能な type が対象です。
+- 対象の種類（どちらの選び方でも同じ）
+  - 実行できる type: `todo` / `issue` / `change-request` / `question` / `risk`
+  - 対象外の type: `epic` / `decision` / `note` / `handoff`
+- 実行場所の決まり方
+  - 既定は `.specdojo/exec-defaults.yaml` の `run.register_execution`（`worktree` / `in-place`）で選びます。未設定時は互換性のため in-place です。
+  - `--worktree` / `--in-place` は設定を上書きします。同時に指定するとエラーになります。
+- merge と commit（worktree モード）
+  - 成果物の変更を隔離し、状態遷移（`start` / `review` / `waiting`）を直列化したうえで、成功時に merge back します。
+  - merge back の直前に、exec branch の途中の commit（`start` の checkpoint・成果物・`review` など）を 1 件の commit へ畳みます。そのため、成功した 1 回の実行で統合先に入る commit は、畳んだ 1 件と merge commit の 2 件です。
+  - schedule のタスクの worktree 実行（`--auto`・`--track`・`--task`）も同じく畳みます（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の `merge` を参照）。
+- 統合後の review
+  - `--post-review` または `run.register_post_review: true` を指定すると、merge back の後に完了判定を行い、todo / issue を自動 close できます。
+- 並列の指定
+  - `--parallel <n>` は worktree モードでのみ指定できます。
 
 `--branch <repo>=<name>` は、register の worktree モードでプロダクトの作業ブランチ名を上書きします。たとえば `specdojo exec run --project prj-0001 --register PJR-0012 --worktree --branch app1=feature/login` と指定します。複数のリポジトリにはオプションを繰り返します。宣言にないリポジトリ、同じリポジトリの重複、空の値、不正な Git ブランチ名は拒否します。別項目のブランチと重なると start 前に停止するため、topic を変えるかこの指定で解消します。自動の連番は付けません。SpecDojo の記帳用のブランチには適用しません。`--resume` では記録済みの名前を使うため指定の繰り返しは不要で、別名への変更は拒否します。
 
@@ -561,6 +575,12 @@ specdojo exec watch --project prj-0001 --event stalled,cleared --state waiting,d
 
 `Usage: specdojo exec resume [options]`
 
+| オプション | 用途                                           |
+| ---------- | ---------------------------------------------- |
+| `--due`    | 再開時刻を迎えた利用制限延期 task を対象にする |
+
+`exec run` と共通のオプションは、「exec run」の主要オプションの表で、対象に `resume` を含む行を参照してください。
+
 #### 2.3.3. 詳しい動き
 
 schedule の `exec resume` は `--task` を省略すると、`doing` と pipeline の状態参照を持つ reporter・統合段の `blocked` task を選び、`--parallel` の上限で再開します。executor 段の `blocked` task は自動選択せず、個別に指定します。`--due` は期限に達した利用制限延期 task のみを選びます。
@@ -576,6 +596,11 @@ claim されたタスクを `todo` に戻します。
 #### 2.4.2. 書式と主なオプション
 
 `Usage: specdojo exec release [options]`
+
+| オプション         | 用途                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| `--reset-worktree` | 解除した task の exec worktree とブランチを、未 commit・未統合の変更を退避してから破棄する |
+| `--all-blocked`    | project のすべての `blocked` task を `todo` へ戻す（`--task` は無視）                      |
 
 #### 2.4.3. 詳しい動き
 
@@ -597,6 +622,20 @@ claim されたタスクを `todo` に戻します。
 
 `exec handoff apply --register <PJR-ID>` は、worktree 実行が `agent-config-write` で waiting になった項目の最新 result から提案差分を読み、統合先へ適用して commit します。コマンドは差分を必ず表示し、対話では `y` / `yes`、非対話実行では `--yes` による明示確認がなければ何も変更しません。提案差分がない、切り詰められている、申し送りの対象パスと一致しない、保護対象外のパスを含む、統合先へ適用できない、対象パスに既存変更がある場合は commit 前に停止します。複数リポジトリでは `# repo: <name>` で区切られた差分を、宣言済みの各統合先へ限定 commit します。`package.json` を適用した場合は、依存定義を変更したか確認して対応する lock ファイルを再生成・commit し、その後に表示された `exec run --register ... --worktree --resume` を実行します。
 
+### 2.6. exec unblock
+
+#### 2.6.1. 何をするか
+
+`blocked` のタスクを `doing` に戻します。
+
+#### 2.6.2. 書式と主なオプション
+
+`Usage: specdojo exec unblock [options]`
+
+| オプション    | 用途                                                 |
+| ------------- | ---------------------------------------------------- |
+| `--take-over` | 解除と同時に claim の持ち主になる（人の actor だけ） |
+
 ## 3. 確かめる
 
 ### 3.1. exec validate
@@ -613,7 +652,25 @@ Schedule・event・実行記録の配置と lock の Git 除外を検証しま�
 
 `exec validate --all-projects --records-only` は、設定の `projects` を順に検査し、いずれかに違反があれば終了コード 1 を返します。`--commit <rev>` も指定できます。`external_projects` は対象外で、`--project` との併用はできません。
 
-`exec validate` は、一部だけの run 記録を通常は `WARN:` で報告し、欠落だけなら終了コード 0 を返します。`--records-only` は同じ欠落を `ERROR:` と終了コード 1 にします。両モードとも、plan・result がそろい state・evidence のない evidence 導入前の run、state・evidence のみがあり同じ出どころ・項目の別 run に plan・result の対がある移行後の先行試行、plan・result・state がそろい evidence がなく、state のいずれかの段が `blocked` か `failed` で `running` の段がない止まった run（state が読めない・形が違う場合は除外しません）、旧 `exec/plans/`・`results/`・`evidence/` の記録はエラー・警告にしません。`execution/grade/generated/` と空の lock のディレクトリも配置の検査から外します。これら以外の配置違反、Git に無視されない lock、Git 確認失敗は通常時もエラーです。`--schedule-only` は従来どおり schedule・event だけを検査します。`--records-only --commit <rev>` は作業ツリーではなく `<rev>` の tree の記録を検査し、未 commit の run や空のディレクトリを対象にしません（pre-push の検査で使います）。
+検査するものと結果の扱いは、モードごとに違います。
+
+| モード            | 検査するもの                                                           | 一部だけの run 記録（欠落）              | そのほかの配置違反、Git に無視されない lock、Git 確認失敗 |
+| ----------------- | ---------------------------------------------------------------------- | ---------------------------------------- | --------------------------------------------------------- |
+| 通常              | schedule・event、実行記録の配置、lock の Git 除外                      | `WARN:` で報告。欠落だけなら終了コード 0 | エラー（終了コード 1）                                    |
+| `--records-only`  | 実行記録の配置、exec のイベントの schema・ファイル名、lock の Git 除外 | `ERROR:` で報告。終了コード 1            | エラー（終了コード 1）                                    |
+| `--schedule-only` | schedule・event だけ                                                   | 検査しない                               | 検査しない                                                |
+
+次のものは、通常と `--records-only` のどちらでも、エラーにも警告にもしません。
+
+- evidence 導入前の run: plan・result がそろい、state・evidence がない
+- 移行後の先行試行: state・evidence だけがあり、同じ出どころ・項目の別 run に plan・result の対がある
+- 止まった run: plan・result・state がそろって evidence がなく、state のいずれかの段が `blocked` か `failed` で、`running` の段がない（state が読めない場合と形が違う場合は除外しない）
+- 試行を別の run に分けていた旧い Job の run: plan・result・state・evidence がなく、`job-run.json` が同じ Job の別 run にある plan か result を指す
+- 人が行った作業の run（result が `execution: human`）: result だけがある
+- 旧 `exec/plans/`・`results/`・`evidence/` の記録
+- `execution/grade/generated/` と、空の lock のディレクトリ
+
+`--records-only --commit <rev>` は、作業ツリーではなく `<rev>` の tree の記録を検査します。未 commit の run や空のディレクトリは対象にしません（pre-push の検査で使います）。
 
 通常時と `--records-only` は実行記録と exec のイベントのパス長も検査し、リポジトリの根から160文字を超えたパスを `[path-too-long]` と終了コード 1 で報告します。過去の記録の除外条件と Windows の配置の計算は [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] を参照してください。
 
