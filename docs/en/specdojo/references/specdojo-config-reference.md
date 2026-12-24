@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 2c095352a70f262a5d15a1f496c0cca5a1a41932aefe7985839876cb94dae781
+    source_hash: 18cbbc4e844cc3a5df4b693847364f60a26d313c553da38fa2991057f47c2a3a
     date: "2026-12-24"
 ---
 
@@ -201,6 +201,14 @@ These are the keys to specify in `projects.<project-id>`. The paths in the table
 | `playbook_path`         | `030-project-management/pm-orchestrator-playbook.md` | The file of the orchestrator's operation notes (relative to `base_path`)                    | `where playbook`, `playbook scaffold`                                                    |
 
 `schedule_path` and `execution_path` have default values at resolution. However, the `schedule` commands and the judgment of targets in a `build` of everything at once need the keys to be explicit, so do not omit them in a configuration that moves from catalog on to Schedule and exec.
+
+`base_path` can also be outside `docs/ja/projects/`, such as `docs/en/projects/<project-id>`. One project has one location. The following find projects outside `docs/ja/projects/` from `base_path`.
+
+- `specdojo-docs-lint history-links`: When the glob is omitted, it checks the history files under `docs/ja/projects/` and under the `base_path` of each project. A `base_path` that points to the top of the repository or outside it is not a target.
+- Grade results on the documentation site: They are looked up in `docs/ja/projects/<project-id>/execution/` and in `execution_path` under the `base_path` of each project.
+- `grade`: When `base_path` is under `docs/<locale>/projects/`, the kata to grade and the rulebook that `--rulebook-changed` checks are looked up first in `docs/<locale>/specdojo/` and, if they are not there, in `docs/ja/specdojo/`. `kata_locale` does not change this order.
+
+When there are no settings or they cannot be read, the first two look only under `docs/ja/projects/`.
 
 The epics in `project_register_path` are the authoritative source for the overall plan, and `dashboard build` generates it in `generated/` under `execution_path`. Specifying `timeline_path` explicitly and reading the old `tml-index.yaml` output a deprecation warning. Even when it is not specified, the location for compatible reading is `timeline/`. `timeline_path` is not needed in a new configuration. See the [[specdojo:timeline-design-guide|Guide to Migrating from Timeline]] for the migration steps.
 

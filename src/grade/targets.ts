@@ -14,7 +14,13 @@ import type { EvidenceRef } from "../shared/catalog-render.js";
 import { gradeTranslator } from "./messages/index.js";
 import { gradeContentHash } from "./result.js";
 import { readSpecdojoNamespace } from "../docs/frontmatter-namespace.js";
-import { resolveAuthoredKataPathIfExists, type AuthoringKind } from "../kata/authoring.js";
+import type { AuthoringKind } from "../kata/authoring.js";
+import {
+  DEFAULT_GRADE_KATA_BASES,
+  gradeKataBases,
+  kataBasesOf,
+  resolveGradeKataPath,
+} from "./kata-paths.js";
 import { resolveWorkingKataRepository } from "../docs/template-resolution.js";
 import {
   GRADE_TARGETS,
@@ -839,6 +845,7 @@ export const RULEBOOK_SOURCE_KEY = "rulebook";
 
 /**
  * Rulebook the document declares, in this repository or in the declared SpecDojo repository.
+ * The location next to the project's `base_path` comes first (`kataBasesOf`).
  * Undefined when it declares none, is that rulebook itself, or uses the one bundled with the
  * package, which changes only with the package version.
  */
@@ -851,13 +858,14 @@ export function declaredRulebookPath(
   if (!id || NOT_DECLARED_IDS.has(id)) return undefined;
   let path: string | undefined;
   try {
-    path = resolveAuthoredKataPathIfExists(
+    path = resolveGradeKataPath(
       id,
       "rulebook",
       "md",
+      kataBasesOf(context.project),
       context.rootDir,
       context.projectOption,
-    )?.absolutePath;
+    );
   } catch {
     // Not a valid kata id, so it names no rulebook file.
     return undefined;
@@ -951,8 +959,9 @@ function resolveRulebookDeclaredDocuments(
   normalized: string,
   kind: "recipe" | "template",
   rootDir: string,
+  bases: readonly string[],
 ): string[] {
-  const rulebook = resolveRulebookAndSample(normalized, rootDir)[0];
+  const rulebook = resolveRulebookAndSample(normalized, rootDir, bases)[0];
   let declared: unknown;
   if (rulebook?.includes("-rulebook")) {
     try {
@@ -974,9 +983,9 @@ function resolveRulebookDeclaredDocuments(
   for (const id of candidates) {
     if (NOT_DECLARED_IDS.has(id)) continue;
     for (const ext of ["md", "yaml", "yml", "json"] as const) {
-      const authored = resolveAuthoredKataPathIfExists(id, kind, ext, rootDir);
-      if (authored && existsSync(authored.absolutePath)) {
-        const relative = relativePathFromRoot(authored.absolutePath, rootDir);
+      const authored = resolveGradeKataPath(id, kind, ext, bases, rootDir);
+      if (authored) {
+        const relative = relativePathFromRoot(authored, rootDir);
         if (!found.includes(relative)) found.push(relative);
         break;
       }
@@ -999,44 +1008,41 @@ export function resolveKataDocuments(
   kataName: string,
   rootDir: string = specdojoRootDir(),
   kind?: KataDocumentKind,
+  bases: readonly string[] = DEFAULT_GRADE_KATA_BASES,
 ): string[] {
   const normalized = kataName.trim().replace(/-rulebook(\.md)?$/, "");
   if (!normalized) return [];
-  if (kind === undefined) return resolveRulebookAndSample(normalized, rootDir);
+  if (kind === undefined) return resolveRulebookAndSample(normalized, rootDir, bases);
 
   const kinds = kind === "all" ? KATA_DOCUMENT_KINDS : [kind];
   const documents: string[] = [];
-  const baseline = resolveRulebookAndSample(normalized, rootDir);
+  const baseline = resolveRulebookAndSample(normalized, rootDir, bases);
   for (const each of kinds) {
     const found =
       each === "recipe" || each === "template"
-        ? resolveRulebookDeclaredDocuments(normalized, each, rootDir)
+        ? resolveRulebookDeclaredDocuments(normalized, each, rootDir, bases)
         : baseline.filter((path) => path.split("/").includes(`${each}s`));
     for (const path of found) if (!documents.includes(path)) documents.push(path);
   }
   return documents;
 }
 
-function resolveRulebookAndSample(normalized: string, rootDir: string): string[] {
+function resolveRulebookAndSample(
+  normalized: string,
+  rootDir: string,
+  bases: readonly string[],
+): string[] {
   if (!normalized) return [];
+  const findInBases = (relativePath: string): string | undefined =>
+    bases.map((base) => join(rootDir, base, relativePath)).find((path) => existsSync(path));
 
   const found: string[] = [];
 
   // 1. rulebook
-  const rulebookCandidate = join(rootDir, `docs/ja/specdojo/rulebooks/${normalized}-rulebook.md`);
-  if (existsSync(rulebookCandidate)) {
-    found.push(relativePathFromRoot(rulebookCandidate, rootDir));
-  } else {
-    const authored = resolveAuthoredKataPathIfExists(
-      `${normalized}-rulebook`,
-      "rulebook",
-      "md",
-      rootDir,
-    );
-    if (authored && existsSync(authored.absolutePath)) {
-      found.push(relativePathFromRoot(authored.absolutePath, rootDir));
-    }
-  }
+  const rulebook =
+    findInBases(`rulebooks/${normalized}-rulebook.md`) ??
+    resolveGradeKataPath(`${normalized}-rulebook`, "rulebook", "md", bases, rootDir);
+  if (rulebook) found.push(relativePathFromRoot(rulebook, rootDir));
 
   // 2. sample
   let foundSample = false;
@@ -1063,9 +1069,9 @@ function resolveRulebookAndSample(normalized: string, rootDir: string): string[]
         if (sampleId === "not-needed" || sampleId === "none" || sampleId === "undecided") continue;
         let resolved: string | undefined;
         for (const ext of extensions) {
-          const authored = resolveAuthoredKataPathIfExists(sampleId, "sample", ext, rootDir);
-          if (authored && existsSync(authored.absolutePath)) {
-            resolved = relativePathFromRoot(authored.absolutePath, rootDir);
+          const authored = resolveGradeKataPath(sampleId, "sample", ext, bases, rootDir);
+          if (authored) {
+            resolved = relativePathFromRoot(authored, rootDir);
             break;
           }
         }
@@ -1082,8 +1088,8 @@ function resolveRulebookAndSample(normalized: string, rootDir: string): string[]
   if (!foundSample) {
     const sampleExtensions = ["md", "yaml", "yml", "json"];
     for (const ext of sampleExtensions) {
-      const sampleCandidate = join(rootDir, `docs/ja/specdojo/samples/${normalized}-sample.${ext}`);
-      if (existsSync(sampleCandidate)) {
+      const sampleCandidate = findInBases(`samples/${normalized}-sample.${ext}`);
+      if (sampleCandidate) {
         found.push(relativePathFromRoot(sampleCandidate, rootDir));
         break;
       }
@@ -1094,8 +1100,8 @@ function resolveRulebookAndSample(normalized: string, rootDir: string): string[]
   if (found.length === 0) {
     const sampleExtensions = ["md", "yaml", "yml", "json"];
     for (const ext of sampleExtensions) {
-      const sampleCandidate = join(rootDir, `docs/ja/specdojo/samples/${normalized}-sample.${ext}`);
-      if (existsSync(sampleCandidate)) {
+      const sampleCandidate = findInBases(`samples/${normalized}-sample.${ext}`);
+      if (sampleCandidate) {
         found.push(relativePathFromRoot(sampleCandidate, rootDir));
         break;
       }
@@ -1113,7 +1119,9 @@ export function resolveKataBatchTargets(
   kataNames: string[],
   rootDir: string = specdojoRootDir(),
   kind?: KataDocumentKind,
+  projectOption?: string,
 ): { documentsByKata: Map<string, string[]>; allDocuments: string[]; notes: string[] } {
+  const bases = gradeKataBases(rootDir, projectOption);
   const notes: string[] = [];
   const documentsByKata = new Map<string, string[]>();
   const unknown: string[] = [];
@@ -1122,8 +1130,8 @@ export function resolveKataBatchTargets(
     const name = rawName.trim();
     if (!name) continue;
     if (documentsByKata.has(name)) continue;
-    const docs = resolveKataDocuments(name, rootDir, kind);
-    if (docs.length === 0 && resolveKataDocuments(name, rootDir).length > 0) {
+    const docs = resolveKataDocuments(name, rootDir, kind, bases);
+    if (docs.length === 0 && resolveKataDocuments(name, rootDir, undefined, bases).length > 0) {
       notes.push(`kata ${name}: no ${kind} document to grade (not-needed or not defined)`);
     } else if (docs.length === 0) {
       unknown.push(name);
