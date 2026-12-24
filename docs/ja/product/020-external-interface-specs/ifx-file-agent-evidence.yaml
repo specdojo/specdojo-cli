@@ -110,7 +110,7 @@ error_handling:
         欠けていれば runner は reporter 段の前に completion_status を incomplete、block_reason に理由と executor 段からの再開コマンドを
         記録して evidence.json を更新し、reporter へ進めない。
         reporter 段からの再開時に evidence.json が欠落している場合は、malformed.evidence_json の再開の扱いに従い、
-        register は reporter を起動せずに停止し、schedule は新しい run として executor からやり直す。
+        register は reporter を起動せずに停止し、schedule は同じ run のまま executor からやり直す。
     pipeline_state_json:
       action: >-
         初回実行時は runner が空のステージ構造で新規生成する。
@@ -131,7 +131,8 @@ error_handling:
         回復は、残っている変更を利用者が確かめたうえで、最初からやり直す
         （specdojo exec run --register <item-id> --worktree --force-restart。既存の worktree と未統合の変更は破棄される）。
         schedule は、reporter 段からの再開（specdojo exec resume --task <task-id>）では、evidence を再利用せず、
-        同じ worktree で新しい run として executor から自動でやり直す。--resume-from executor を付けた再開は、register と同じく停止する。
+        同じ worktree・同じ run ID のまま executor から自動でやり直す。このとき pipeline-state.json を作り直し、evidence.json を
+        上書きするため、やり直す前の内容は残らない。--resume-from executor を付けた再開は、register と同じく停止する。
         現在の読込の整合検証は schema_version・task_id・run_id・stage だけを見ており、changes・validations・final_message 等の
         欠落・型不正は検知しない。この乖離は open_decisions の OD-03 で追跡する。
         利用者への通知は、再開不可で停止する呼び出し側 CLI が標準エラー出力に、対象 evidence.json のパス、失敗理由
@@ -186,10 +187,10 @@ verification:
       expected: completion_status が incomplete となり、終了コード 0 でもタスクは完了扱いにならない
     - id: TC-06
       viewpoint: 書き込み済み evidence.json の構文不正、または task_id・run_id・stage の不一致
-      expected: 再開用読込は evidence を含まない checkpoint を返し、例外終了しない。成功済みの executor 段なら register の再開判定は再開不可で停止し、標準エラー出力にパス・失敗理由・回復コマンドを出す（通知の内容は OD-01 の照合対象）。schedule の reporter 段からの再開は、新しい run として executor からやり直す
+      expected: 再開用読込は evidence を含まない checkpoint を返し、例外終了しない。成功済みの executor 段なら register の再開判定は再開不可で停止し、標準エラー出力にパス・失敗理由・回復コマンドを出す（通知の内容は OD-01 の照合対象）。schedule の reporter 段からの再開は、同じ run のまま executor からやり直し、evidence.json を上書きする
     - id: TC-07
       viewpoint: reporter 段からの再開時の evidence.json 欠落
-      expected: 欠けた evidence のまま reporter を起動しない。register は再開不可として停止し、schedule は新しい run として executor からやり直す
+      expected: 欠けた evidence のまま reporter を起動しない。register は再開不可として停止し、schedule は同じ run のまま executor からやり直す
     - id: TC-08
       viewpoint: pipeline-state.json の初回欠落
       expected: 空のステージ構造で新規生成される

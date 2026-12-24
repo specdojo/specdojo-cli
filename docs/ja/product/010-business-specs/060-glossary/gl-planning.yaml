@@ -22,6 +22,15 @@ terms:
     category: tm-planning
     relatedTerms: [tm-catalog-group, tm-deliverable-local-id, tm-track]
     source: "`docs/specdojo/schemas/v1/dct.schema.yaml` の `domain`・`base_path`"
+  - id: tm-catalog-plan
+    term: 判定計画
+    englishName: catalog plan
+    aliases: [成果物判定計画, 成果物カタログ判定計画]
+    definition: 上流の成果物から、どの成果物を作るかを根拠と確度を付けて判定し、成果物カタログの生成の前に確かめるための記録。
+    notes: カタログのディレクトリの `plans/` に `dct-plan-<domain>.yaml` として置き、カタログとは別の成果物として扱う。採用しない候補と未確定事項も残す。型の雛形からカタログをそのまま作る場合は使わない。
+    category: tm-planning
+    relatedTerms: [tm-catalog-domain, tm-deliverable-local-id]
+    source: "`docs/specdojo/schemas/v1/dct-plan.schema.yaml`、[[specdojo:dct-rulebook|成果物カタログ作成ルール]] の「成果物カタログ判定計画」"
   - id: tm-catalog-group
     term: 成果物グループ
     englishName: group
@@ -84,6 +93,14 @@ terms:
     category: tm-planning
     relatedTerms: [tm-deliverable-local-id, tm-phase-gate, tm-initial-completion]
     source: "`docs/specdojo/schemas/v1/dct.schema.yaml` の `depends_on`、`docs/specdojo/schemas/v1/sch-strategy.schema.yaml` の `cross_domain_dependencies`、[[specdojo:sch-rulebook|スケジュール作成ルール]]"
+  - id: tm-critical-path
+    term: クリティカルパス
+    englishName: critical path
+    definition: 余裕日数が 0 で、遅れると全体の完了が遅れる作業の連なり。
+    notes: Schedule の依存と所要日数から求める派生情報である。余裕日数の定義は [[bdd-exec-state|業務データ辞書（実行状態・計画情報）]]、作業を選ぶ順への使い方は [[br-task-selection-strategy|タスク選択戦略]] を正本とする。
+    category: tm-planning
+    relatedTerms: [tm-planning-dependency, tm-milestone]
+    source: "[[specdojo:schedule-design-guide|Schedule設計ガイド]] の「CPMとクリティカルパス」"
   - id: tm-phase
     term: 段
     englishName: phase
