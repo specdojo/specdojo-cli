@@ -3,6 +3,7 @@
 // document may still be right, and a person decides whether to edit it or run trace confirm.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
+import { relative, sep } from "node:path";
 import type { EvidenceRef } from "../shared/catalog-render.js";
 import { isYamlDocument, parseYamlMetadata } from "../shared/document-metadata.js";
 import { excludedPathsIn } from "../shared/evidence-exclude.js";
@@ -213,7 +214,9 @@ export function readyEvidenceDocuments(
       try {
         const location = resolveRepoPathValue(context, ref.path);
         if (realRoot(location.root) !== root) continue;
-        refs.push({ ref, path: location.path, excluded: excludedPathsIn(context, location) });
+        // Git lists normalized paths, while `location.path` keeps `lib/` or `./lib` as written.
+        const path = relative(location.root, location.absolutePath).split(sep).join("/") || ".";
+        refs.push({ ref, path, excluded: excludedPathsIn(context, location) });
       } catch (error) {
         problems.push(errorSummary(error));
       }

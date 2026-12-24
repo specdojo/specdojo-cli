@@ -165,6 +165,21 @@ describe("evidence.exclude and trace touched", () => {
 
     expect(touchedFiles(evidence)).toEqual(["lib/dist/price.txt"]);
   });
+
+  // PJR-FB0G: trace touched compared the path as written, so these matched no changed file.
+  it.each(["lib/", "./lib", "app1:lib/"])("hashes %s like the path without it", (evidence) => {
+    expect(hashOf(evidence)).toBe(HASH_BEFORE_EXCLUDE);
+  });
+
+  it.each(["lib/", "./lib"])("reports the changes below %s", (evidence) => {
+    configure({ evidence: { exclude: ["lib/dist"] } });
+
+    const files = touchedFiles(evidence);
+
+    expect(files).toContain("lib/price.md");
+    expect(files).toContain("lib/distribution/notes.txt");
+    expect(files).not.toContain("lib/dist/price.txt");
+  });
 });
 
 describe("validation of evidence.exclude", () => {
