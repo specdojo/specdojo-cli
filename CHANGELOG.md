@@ -4,6 +4,25 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+### 追加
+
+- `specdojo-docs-lint active-content` を足しました。文書サイトで動く `script`・イベントの属性・`javascript:` のリンク・Vue の式（`{{ }}`）を警告します。`changed md` でも `docs/` の下の変えた文書に流れます。警告だけで、終了コードは変わりません（PJR-XDVE）。
+- 設定 `projects.<project-id>.evidence.exclude` で、ディレクトリを指す根拠（`evidence_refs`）のハッシュと `trace touched` の対象から、`dist` などの生成物の置き場を除けるようにしました。設定しなければ、記録済みの baseline のハッシュは変わりません。設定を足す・変えると、除く範囲が変わった根拠の文書は `trace stale` に出るため、`trace confirm` で baseline を取り直してください（PJR-10A1）。
+- `register close`・`register add --status decided`・`coordinator plan approve` は、`question`・`decision` を `decided` にする `--by` の主体が担当のロールを名簿で持たないとき、警告を出します。記帳は止めません。意図した記帳では `--allow-owner-mismatch` を付けると、警告を出さず、event の理由に残します（PJR-S3ZM）。
+- 設定 `projects.<project-id>.sync.fetch_timeout_seconds`（既定 600 秒）で、専用ブランチの取り込みがリモートと通信する時間の上限を決められます。上限に達すると、子のプロセスごと止めて失敗します（PJR-APTB）。
+
+### 変更
+
+- `cross-deliverable-check` の plan に、台帳・状態定義・規則の条件を 1 行ずつ下流の文書に照らす「条件の表」の手順を足しました。result の雛形にも「条件の表」の章が入り、後の章の番号が 1 つずつ繰り下がります。突き合わせは文書を書いた agent と別の agent に任せます。台帳が対象に入っていれば、条件を満たす漏れや誤りをその場で直せます。事実の台帳の recipe には、値ごとに書く・消す・触らない処理を数える手順を足しました（PJR-S6MJ）。
+- CLI のコマンドリファレンスの「安定度の区分」に、変更をどの版で出すかの分け方を書きました。experimental の不具合の直しと、名前・オプション・出力の変更はパッチでも出します（後者は変更履歴に書きます）。stable にかかわる変更と新しい機能は、マイナーで出します（PJR-XRD5）。
+
+### 不具合修正
+
+- `docs/ja/projects/` の外（`docs/en/projects/<project-id>` など）に置いた project が、`history-links` の検査、文書サイトの採点結果、`grade` の型と `--rulebook-changed` の対象から漏れていたのを直しました。設定の `base_path` から探します（PJR-8B9E）。
+- 統合の途中で runner が落ちると、利用者が stage していた内容の控えの場所が分からなくなるのを直しました。控えを Git の共通ディレクトリの下に置き、残っているときは次の統合を始める前に止まって、控えの場所と戻し方を示します（PJR-SQKV）。
+- 親の検証の `related: true` が、`src/` や文書のディレクトリを走査して規則を確かめるテストを選ばず、違反を見逃すことがあったのを直しました。走査する範囲のファイルを変えると選ばれ、選んだ理由は evidence の `test_selection` に残ります（PJR-XBPW）。
+- cron・CI・バックグラウンドなど端末の無い実行で、専用ブランチの取り込みが認証の入力を待って止まることがあったのを直しました。入力を求めず、認証が要ることを示して失敗します（PJR-APTB）。
+
 ## [0.20.0] - 2026-12-24
 
 SpecDojo を英語でも使えるようにした版です。設定 `output_locale` と `kata_locale` を `en` にすると、CLI の画面・エラー、生成する文書、agent への指示、登録簿の個票、型（rulebook・recipe・sample・template）とガイドが英語になります。設定していない場合の言語は日本語のままです。あわせて、公開前の監査で見つかった不具合を直しました。
