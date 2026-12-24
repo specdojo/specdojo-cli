@@ -1358,6 +1358,20 @@ describe("generateSinglePlan", () => {
       expect(plan).toContain("`question 候補`");
       expect(plan).not.toContain("_TARGET_DELIVERABLES_");
 
+      // 条件を 1 行ずつ下流へ当てる表を、食い違いを探す前に作らせる（PJR-S6MJ）。
+      const table = plan.indexOf("### 3.1. 条件の表");
+      const checks = plan.indexOf("### 3.2. 確かめること");
+      expect(table).toBeGreaterThan(-1);
+      expect(checks).toBeGreaterThan(table);
+      const section = plan.slice(table, checks);
+      for (const column of ["番号", "条件", "使う文書と箇所", "出なくてよい理由", "食い違い"]) {
+        expect(section).toMatch(new RegExp(`^\\| ${column} +\\|`, "m"));
+      }
+      for (const source of ["「対象の種類と状態」", "「条件と例外」", "共通条件", "主要例外"]) {
+        expect(section).toContain(source);
+      }
+      expect(section).toContain("台帳が無い");
+
       await expect(generate(["overview"])).rejects.toThrow(/at least two documents/);
     } finally {
       rmSync(root, { recursive: true, force: true });
