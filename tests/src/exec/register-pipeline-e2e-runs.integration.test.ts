@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 import { reserveProductBranch } from "../../../src/exec/product-branch-records.js";
 import { listRunRecords } from "../../../src/exec/run-records.js";
 import { readSpecdojoFields } from "../../../src/register/item.js";
+import { crashDuringIntegration } from "../../helpers/crashed-integration.js";
 import { MARKDOWN_HOOK_ERROR, MARKDOWN_HOOK_FAILURE } from "../../helpers/git-hook-output.js";
 import {
   runExec,
@@ -95,6 +96,49 @@ describe("exec run --register executor/reporter pipeline (E2E)", () => {
         expect(stdout.join("")).not.toContain(
           "format documentation and configuration: Checking formatting",
         );
+      });
+    },
+  );
+
+  // PJR-SQKV
+  it(
+    "records the whole guidance when a crashed integration left staged work",
+    { timeout: 120_000 },
+    async () => {
+      await withRepo(async ({ root, worktreeBase }) => {
+        const stderr: string[] = [];
+        vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+        vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+          stderr.push(String(chunk));
+          return true;
+        });
+        writeFileSync(join(root, "my-notes.txt"), "keep staged\n", "utf8");
+        git(root, "add", "my-notes.txt");
+        crashDuringIntegration(root);
+
+        await runExec([
+          "run",
+          "--project",
+          "test",
+          "--register",
+          "PJR-AB12",
+          "--executor-by",
+          "exec-1",
+          "--reporter-by",
+          "report-1",
+          "--worktree",
+          "--worktree-base",
+          worktreeBase,
+        ]);
+
+        expect(process.exitCode).toBe(1);
+        const ticket = readFileSync(join(root, REGISTER_REL, "pjr-ab12-pipeline-test.md"), "utf8");
+        expect(ticket).toContain("item_status: waiting");
+        const reason = String(readSpecdojoFields(ticket).block_reason);
+        // From the location at the start to the last step, without the usual 200 character limit.
+        for (const text of [reason, stderr.join("")]) {
+          expect(text).toMatch(/staged\.patch[\s\S]*apply --cached --check[\s\S]*統合を再開/);
+        }
       });
     },
   );
