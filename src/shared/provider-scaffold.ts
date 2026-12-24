@@ -69,8 +69,8 @@ export const GLOBAL_SCAFFOLD_UNSUPPORTED_MESSAGE =
   "--global is not supported: user-level settings generation is not supported for any provider. " +
   "To generate repository settings, run: specdojo config scaffold --provider <name> (without --global).";
 
-// skill の正本 .agents/skills/** を配る provider。Codex・opencode・Copilot は .agents/skills を
-// そのまま読む。Claude Code は .claude/skills しか読まないため、templates/claude/skills の
+// 設定を配る provider のすべて。どれにも skill の正本 .agents/skills/** を配る。Codex・opencode・
+// Copilot は .agents/skills をそのまま読む。Claude Code は .claude/skills しか読まないため、templates/claude/skills の
 // ラッパーを併せて配る。
 export const SKILL_PROVIDERS: ReadonlySet<string> = new Set([
   "claude",
@@ -109,12 +109,13 @@ export interface RunProviderScaffoldOptions {
   locale?: OutputLocale;
 }
 
+/** `templates/` には provider でない置き場（host・lefthook・notices など）もあるため、名前で選ぶ。 */
 export async function listProviderTemplates(packageRoot: string): Promise<string[]> {
   const templatesDir = path.join(packageRoot, "templates");
   if (!existsSync(templatesDir)) return [];
   const entries = await readdir(templatesDir, { withFileTypes: true });
   return entries
-    .filter((entry) => entry.isDirectory() && entry.name !== SHARED_SKILL_TEMPLATE_DIR)
+    .filter((entry) => entry.isDirectory() && SKILL_PROVIDERS.has(entry.name))
     .map((entry) => entry.name)
     .sort();
 }
@@ -145,7 +146,7 @@ export async function buildProviderScaffoldPlan(opts: {
   const { packageRoot, repoRoot, provider } = opts;
 
   const templateDir = path.join(packageRoot, "templates", provider);
-  if (provider === SHARED_SKILL_TEMPLATE_DIR || !existsSync(templateDir)) {
+  if (!SKILL_PROVIDERS.has(provider) || !existsSync(templateDir)) {
     const available = await listProviderTemplates(packageRoot);
     const availableLabel = available.length > 0 ? available.join(", ") : "(none)";
     throw new Error(

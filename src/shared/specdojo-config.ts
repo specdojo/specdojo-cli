@@ -926,6 +926,19 @@ function isValidProjectConfig(project: unknown): project is SpecDojoProjectConfi
   return true;
 }
 
+function parseConfigJson(configPath: string): SpecDojoConfig {
+  const raw = readFileSync(configPath, "utf8");
+  try {
+    return JSON.parse(raw) as SpecDojoConfig;
+  } catch (error) {
+    // JSON.parse の文は元の内容を改行ごと引くことがあるため、1 行にする。
+    const reason = (error instanceof Error ? error.message : String(error)).replace(/\s+/gu, " ");
+    throw new Error(`Invalid .specdojo/specdojo.config.json (${configPath}): ${reason}`, {
+      cause: error,
+    });
+  }
+}
+
 export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoadResult {
   loadEnv(configRootDir);
 
@@ -934,8 +947,7 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
     return { configPath, config: null };
   }
 
-  const raw = readFileSync(configPath, "utf8");
-  const parsed = JSON.parse(raw) as SpecDojoConfig;
+  const parsed = parseConfigJson(configPath);
 
   if (!parsed || parsed.version !== 1 || typeof parsed.projects !== "object") {
     throw new Error(

@@ -15,6 +15,9 @@ export const DEFAULT_MARKDOWNLINT_CONFIG = {
   MD060: false,
 };
 
+/** init と config init が `.markdownlint.yaml` に書く中身。 */
+export const INIT_MARKDOWNLINT_YAML = dump(DEFAULT_MARKDOWNLINT_CONFIG);
+
 // These are the project files read by markdownlint-cli (CLI2 uses a separate config).
 export function hasMarkdownlintConfig(repoRoot: string): boolean {
   if (
@@ -47,7 +50,7 @@ export function ensureMarkdownlintConfig(
     process.stdout.write(`${t("markdownlint.kept")}\n`);
     return;
   }
-  const content = dump(DEFAULT_MARKDOWNLINT_CONFIG);
+  const content = INIT_MARKDOWNLINT_YAML;
   if (dryRun) {
     process.stdout.write(`${t("scaffold.wouldWrite", { path })}\n${content}`);
     return;

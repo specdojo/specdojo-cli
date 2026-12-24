@@ -71,6 +71,36 @@ export function specdojoBinPath(repoRoot) {
 }
 
 /**
+ * 今いる場所から上へたどった、最も近い設定のパス。Git リポジトリの外へは出ない。
+ * @param {string} startDir
+ * @returns {string | undefined}
+ */
+function nearestConfigPath(startDir) {
+  for (let dir = path.resolve(startDir); ; dir = path.dirname(dir)) {
+    const candidate = path.join(dir, ...CONFIG_PATH.split("/"));
+    if (existsSync(candidate)) return candidate;
+    if (existsSync(path.join(dir, ".git")) || path.dirname(dir) === dir) return undefined;
+  }
+}
+
+/**
+ * お知らせと配った写しは、`package.json` と同じディレクトリの `.specdojo/` だけで確かめる。別の場所に
+ * あるときは、確かめていないのに「当てはまるお知らせは無い」と読めるため、計画の前に知らせる。
+ * @param {import("./run.d.ts").UpdateOptions} options
+ * @param {import("./run.d.ts").UpdateDeps} deps
+ */
+function warnSplitLayout(options, deps) {
+  const { repoRoot } = options;
+  if (existsSync(path.join(repoRoot, ...CONFIG_PATH.split("/")))) return;
+  const configPath = nearestConfigPath(options.cwd ?? repoRoot);
+  deps.write(
+    configPath
+      ? `\nWARN: the settings are in ${configPath}, but package.json is in ${repoRoot}. This tool does not check the migration notices or the distributed files of ${path.dirname(path.dirname(configPath))}; read the CHANGELOG and check them by hand.\n`
+      : `\nWARN: ${CONFIG_PATH} was not found in ${repoRoot}; the migration notices and the distributed files are not checked. If your specdojo settings are in another directory, read the CHANGELOG and check them by hand.\n`,
+  );
+}
+
+/**
  * @param {import("./run.d.ts").UpdateOptions} options
  * @param {import("./run.d.ts").UpdateDeps} deps
  */
@@ -205,6 +235,7 @@ export async function runUpdate(options, deps) {
       }
     }
     const notices = loadNotices(packageRoot);
+    warnSplitLayout(options, deps);
     const config = readRawConfig(repoRoot);
     const installCommands = updating
       ? buildInstallCommands(manager, [

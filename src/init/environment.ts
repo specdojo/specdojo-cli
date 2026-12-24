@@ -4,13 +4,18 @@
 // 作るスクリプトと最後に出す次の手順を決める。init.ts は対話と書き出しの順だけを受け持つ。
 
 import { existsSync, readFileSync } from "node:fs";
-import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
-import * as path from "node:path";
 import { docsSiteUrl } from "../shared/docs-site.js";
+import {
+  DEVCONTAINER_TMUX_SCRIPT,
+  LOCAL_TMUX_SCRIPT,
+  writeHostScript,
+} from "../shared/host-scripts.js";
 import type { KataLocale } from "../shared/kata-locale.js";
-import { DEFAULT_SCAFFOLD_LOCALE, sharedTranslator } from "../shared/messages/index.js";
+import { DEFAULT_SCAFFOLD_LOCALE } from "../shared/messages/index.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import { initTranslator } from "./messages/index.js";
+
+export { DEVCONTAINER_TMUX_SCRIPT, LOCAL_TMUX_SCRIPT };
 
 export type HostOs = "macos" | "wsl" | "linux" | "windows" | "other";
 
@@ -18,9 +23,6 @@ export type EnvironmentPattern = {
   devcontainer: boolean;
   tmux: boolean;
 };
-
-export const LOCAL_TMUX_SCRIPT = ".specdojo/host/local-tmux.sh";
-export const DEVCONTAINER_TMUX_SCRIPT = ".specdojo/host/devcontainer-tmux.sh";
 
 /** WSL は Linux として動くため、/proc/version の "microsoft" で見分ける。 */
 export function detectHostOs(
@@ -61,6 +63,7 @@ export function presetIncludesTmux(preset: string | undefined): boolean {
   return preset === "recommended" || preset === "full";
 }
 
+/** すでにあるスクリプトは、利用者の手直しを失わないよう書き換えない。 */
 export async function writeLocalTmuxScript(opts: {
   packageRoot: string;
   repoRoot: string;
@@ -68,20 +71,7 @@ export async function writeLocalTmuxScript(opts: {
   /** Language of the screen text. */
   locale?: OutputLocale;
 }): Promise<void> {
-  const t = sharedTranslator(opts.locale ?? DEFAULT_SCAFFOLD_LOCALE);
-  const templatePath = path.join(opts.packageRoot, "templates", "host", "local-tmux.sh");
-  if (!existsSync(templatePath)) {
-    throw new Error(`Local tmux script template not found: ${templatePath}`);
-  }
-  if (opts.dryRun) {
-    process.stdout.write(`${t("scaffold.wouldWrite", { path: LOCAL_TMUX_SCRIPT })}\n`);
-    return;
-  }
-  const destination = path.join(opts.repoRoot, LOCAL_TMUX_SCRIPT);
-  await mkdir(path.dirname(destination), { recursive: true });
-  await writeFile(destination, await readFile(templatePath, "utf8"), "utf8");
-  await chmod(destination, 0o755);
-  process.stdout.write(`${t("scaffold.written", { path: LOCAL_TMUX_SCRIPT })}\n`);
+  await writeHostScript(LOCAL_TMUX_SCRIPT, { ...opts, keepExisting: true });
 }
 
 /** 選んだ環境のパターンだけの次の手順（番号なしの行）を返す。 */

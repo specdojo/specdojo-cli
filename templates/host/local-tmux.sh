@@ -24,11 +24,12 @@ workspace_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 default_name="specdojo-$(basename "$workspace_dir" | tr -c 'A-Za-z0-9_-' '-' | sed 's/-*$//')"
 session_name="${1:-$default_name}"
 
-if ! tmux has-session -t "$session_name" 2>/dev/null; then
+# "=" makes tmux match the exact name. Without it, "app" also matches a session named "app-two".
+if ! tmux has-session -t "=$session_name" 2>/dev/null; then
   tmux new-session -d -s "$session_name" -c "$workspace_dir"
 fi
 
 if [ -n "${TMUX:-}" ]; then
-  exec tmux switch-client -t "$session_name"
+  exec tmux switch-client -t "=$session_name"
 fi
-exec tmux attach-session -t "$session_name"
+exec tmux attach-session -t "=$session_name"

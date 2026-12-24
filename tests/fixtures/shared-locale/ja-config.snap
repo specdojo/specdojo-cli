@@ -19,7 +19,9 @@ Created: <root>/.gitignore
   Added: /.vitepress/mermaid/
   Added: /.vitepress/d2/
   Added: /.vitepress/kata-staging/
-If node_modules/ or specdojo outputs are already tracked by git, untrack them once and commit:
+If node_modules/ or specdojo outputs are already tracked by git, first review the tracked files that match .gitignore:
+  git ls-files -ci --exclude-standard
+If the list has files you manage yourself (such as an API client in generated/), add a !<path> line for them at the end of .gitignore and check that they are gone from the list. When everything left can be untracked, run this once and commit:
   git ls-files -ci --exclude-standard -z | xargs -0 -r git rm -r --cached --quiet
 Created: <root>/.gitattributes
   Added: * text=auto eol=lf

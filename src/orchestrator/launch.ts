@@ -1,5 +1,5 @@
 import { spawn, type SpawnOptions } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { constants as osConstants } from "node:os";
 import { resolve } from "node:path";
 import { resolveReferences, validateReferences } from "../shared/reference-directories.js";
@@ -13,6 +13,12 @@ import {
   opencodeAgentNameFromArguments,
   opencodeExtraRootConfig,
 } from "../exec/opencode-permissions.js";
+import {
+  AGENT_CLI_EXECUTABLES,
+  agentCliInstallHint,
+  isAgentCliProvider,
+  type AgentCliProvider,
+} from "../shared/agent-cli.js";
 import { sharedTranslator } from "../shared/messages/index.js";
 import type { OutputLocale } from "../shared/output-locale.js";
 import {
@@ -23,22 +29,14 @@ import {
 import {
   getOutputLocale,
   loadConfig,
+  readConfigUnvalidated,
   resolveExternalProjects,
   specdojoRootDir,
-  type AgentProvider,
   type SpecDojoConfig,
 } from "../shared/specdojo-config.js";
 import { antigravitySessionArguments } from "../exec/antigravity-session.js";
 
-export type OrchestratorProvider = Exclude<AgentProvider, "custom">;
-
-const ORCHESTRATOR_EXECUTABLES: Readonly<Record<OrchestratorProvider, string>> = {
-  claude: "claude",
-  codex: "codex",
-  antigravity: "agy",
-  copilot: "copilot",
-  opencode: "opencode",
-};
+export type OrchestratorProvider = AgentCliProvider;
 
 const ORCHESTRATOR_CONFIG_ROOT_ENV = "SPECDOJO_ORCHESTRATOR_CONFIG_ROOT";
 
@@ -156,7 +154,7 @@ export function buildOrchestratorLaunch(options: {
     }
   }
   return {
-    command: ORCHESTRATOR_EXECUTABLES[options.provider],
+    command: AGENT_CLI_EXECUTABLES[options.provider],
     args,
     cwd: options.cwd,
     env,
@@ -242,11 +240,9 @@ export function resolveOrchestratorLaunch(options: {
 }
 
 export function parseOrchestratorProvider(value: string): OrchestratorProvider {
-  if (Object.hasOwn(ORCHESTRATOR_EXECUTABLES, value)) {
-    return value as OrchestratorProvider;
-  }
+  if (isAgentCliProvider(value)) return value;
   throw new Error(
-    `Unknown orchestrator provider: ${value}. Available: ${Object.keys(ORCHESTRATOR_EXECUTABLES).join(", ")}`,
+    `Unknown orchestrator provider: ${value}. Available: ${Object.keys(AGENT_CLI_EXECUTABLES).join(", ")}`,
   );
 }
 
@@ -308,14 +304,37 @@ export async function runOrchestratorLaunch(
   });
 }
 
+/**
+ * 起動の失敗を利用者への文にする。provider の CLI が無いときは `spawn codex ENOENT` の代わりに入れ方を
+ * 案内する。作業ディレクトリが無いときも同じ ENOENT になるため、あるときだけ CLI が無いとみなす。
+ */
+function launchErrorMessage(
+  error: unknown,
+  provider: OrchestratorProvider | undefined,
+  launch: OrchestratorLaunch | undefined,
+): string {
+  if (!(error instanceof Error)) return String(error);
+  const { code, syscall } = error as NodeJS.ErrnoException;
+  const commandMissing = code === "ENOENT" && syscall?.startsWith("spawn") === true;
+  if (!provider || !launch || !commandMissing || !existsSync(launch.cwd)) return error.message;
+  const locale = getOutputLocale(readConfigUnvalidated());
+  return sharedTranslator(locale)("agentCli.launchMissing", {
+    command: launch.command,
+    install: agentCliInstallHint([provider], locale),
+  });
+}
+
 /** `specdojo orchestrator launch` の本体。provider を解決して起動し、終了コードを引き継ぐ。 */
 export async function runOrchestratorLaunchCommand(
   providerArgs: string[],
   opts: { provider: string; project?: string; promptFile?: string },
 ): Promise<void> {
+  let provider: OrchestratorProvider | undefined;
+  let launch: OrchestratorLaunch | undefined;
   try {
-    const launch = resolveOrchestratorLaunch({
-      provider: parseOrchestratorProvider(opts.provider),
+    provider = parseOrchestratorProvider(opts.provider);
+    launch = resolveOrchestratorLaunch({
+      provider,
       providerArgs,
       project: opts.project,
       promptFile: opts.promptFile,
@@ -323,7 +342,7 @@ export async function runOrchestratorLaunchCommand(
     const exitCode = await runOrchestratorLaunch(launch);
     if (exitCode !== 0) process.exitCode = exitCode;
   } catch (error) {
-    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.stderr.write(`${launchErrorMessage(error, provider, launch)}\n`);
     process.exitCode = 1;
   }
 }

@@ -23,6 +23,21 @@ export const ja = {
     "Windows で agent のコマンドを動かすには、Git for Windows の bash.exe が要ります（WSL の bash.exe は使えません）。https://gitforwindows.org/ から導入してください。導入済みなら、環境変数 {variable} に bash.exe の絶対パス（例: C:\\Program Files\\Git\\bin\\bash.exe）を設定してください。",
   "gitBash.configuredMissing":
     "環境変数 {variable} の {path} は使えません。Git for Windows の bash.exe の絶対パス（例: C:\\Program Files\\Git\\bin\\bash.exe）に直してください。ファイルが無いか、WSL の bash.exe を指しています。未導入なら https://gitforwindows.org/ から導入してください。",
+  "agentCli.install": "足りない CLI を導入し（{steps}）、一度起動してログインしてください。",
+  "agentCli.launchMissing":
+    "{command} のコマンドが見つかりません。{install} ほかの前提は npx specdojo doctor で確かめられます。",
+  "doctor.agentCli.missing":
+    "{missing} が見つかりません（package.json のオーケストレーターの script が使います）",
+  "doctor.agentCli.partial":
+    "{found}。{missing} は見つかりません（package.json のオーケストレーターの script が使います）",
+  "doctor.agentCli.unusedHint":
+    "{install} その provider を使わないなら、package.json からその orch: の script を消してください。",
+  "doctor.install.linux":
+    "sudo apt install {tool}（Debian・Ubuntu の例。ほかでは、ディストリビューションのパッケージ管理のコマンドで {tool} を導入してください）",
+  "doctor.install.windowsGit":
+    "Git for Windows を https://gitforwindows.org/ から導入してください（winget なら winget install --id Git.Git）。",
+  "doctor.install.windowsTmux":
+    "tmux は Windows では動きません。WSL の中で使うか、--tmux を付けずに確かめてください。",
   "orchestrator.promptFileInstruction":
     "{path} を読み、その内容を、この会話であなたが従う指示として扱ってください。",
   "orchestrator.promptFileMissing": "--prompt-file のファイルを読めません: {path}",
@@ -48,8 +63,10 @@ export const ja = {
     "次の手順:\n  1. 置いたファイルを commit する（worktree での実行は commit 済みの内容を読みます）。\n  2. .specdojo/exec-defaults.yaml に providers.{provider}.command_template を定義する（templates/{provider}/README.md を参照）。\n  3. .specdojo/agent-members.yaml に agent を定義する（agent-members-snippet.yaml があれば、その members を写す）。",
   "gitignore.complete":
     ".gitignore は node_modules/ と specdojo の生成物をすでに除外しています: {path}",
+  "gitignore.reviewTracked":
+    "node_modules/ や specdojo の生成物をすでに git で追跡している場合は、先に、.gitignore に一致する追跡中のファイルの一覧を確かめます:",
   "gitignore.untrack":
-    "node_modules/ や specdojo の生成物をすでに git で追跡している場合は、次を 1 回流して追跡から外し、commit します:",
+    "一覧に自分で管理しているファイル（generated/ に置いた API クライアントなど）があれば、.gitignore の末尾に !<path> の行を足して除外を外し、一覧から消えたことを確かめます。残りがすべて外してよいものなら、次を 1 回流して追跡から外し、commit します:",
   "gitattributes.complete": ".gitattributes は改行をすでに設定しています: {path}",
   "gitattributes.patternSet": "変更していません（すでに指定があります）: {line}",
   "gitattributes.renormalize":
@@ -70,6 +87,10 @@ export const ja = {
     "既存の markdownlint の設定を残しました: {files}。\n規則を .markdownlintrc（波括弧で始まる JSON。先頭に注釈を置かない）へ移してから、古い .markdownlint.* を親のディレクトリの分も含めて消してください。上の CLI2 の設定は手で足してください。詳しくは {url} を参照してください。",
   "markdownlint.mergeManually":
     "既存の markdownlint の設定を残しました。上の {file} のうち足りない設定を手で足してください。",
+  "markdownlint.replacedInit":
+    "{file} を消しました。init が作ったままで、同じ規則を .markdownlintrc に移したためです。",
+  "markdownlint.wouldReplaceInit":
+    "[dry-run] {file} を消す予定: init が作ったままで、同じ規則を .markdownlintrc に移すためです。",
   "slidev.plannedPackage": "package.json に足す内容（Slidev）:",
   "slidev.packageMissing":
     "package.json が無いため更新していません。作成してから上の内容を足してください。",

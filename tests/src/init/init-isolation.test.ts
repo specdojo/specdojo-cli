@@ -128,10 +128,14 @@ describe("init isolation and temporary directory boundary", () => {
 
       try {
         process.chdir(tmpdir());
-        await expect(program.parseAsync(["config", "init"], { from: "user" })).rejects.toThrow(
-          "Refusing to initialize specdojo configuration directly under temporary directory root.",
+        const stderr = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+        await program.parseAsync(["config", "init"], { from: "user" });
+        expect(process.exitCode).toBe(1);
+        expect(stderr).toHaveBeenCalledWith(
+          "Refusing to initialize specdojo configuration directly under temporary directory root.\n",
         );
       } finally {
+        process.exitCode = undefined;
         process.chdir(original);
       }
     });

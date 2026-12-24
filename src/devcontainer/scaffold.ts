@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import * as path from "node:path";
+import { applyEdits, modify, parse, type ParseError } from "jsonc-parser";
 import {
   DISTRIBUTED_FILES_PATH,
   packageVersionAt,
@@ -169,17 +170,61 @@ function objectValue(value: unknown): Record<string, unknown> {
     : {};
 }
 
-async function readExtensionsRecommendations(pathname: string): Promise<Record<string, unknown>> {
-  if (!existsSync(pathname)) return { recommendations: [] };
-  const parsed: unknown = JSON.parse(await readFile(pathname, "utf8"));
+/** `.vscode/extensions.json` に書く中身。合わせられないファイルは書き換えず、手で足す id だけを持つ。 */
+export type ExtensionsFile = { content: string } | { addByHand: string[] };
+
+/**
+ * 推奨の拡張を `.vscode/extensions.json` に合わせる。VS Code はこのファイルに注釈と末尾のカンマを許すため、
+ * JSON として読めなければ JSONC として読み、足りない id だけを挿し込んで元の書き方を残す。
+ */
+async function mergeExtensionsFile(
+  pathname: string,
+  extensions: string[],
+): Promise<ExtensionsFile> {
+  const original = existsSync(pathname) ? await readFile(pathname, "utf8") : "{}";
+  let parsed: unknown;
+  let plainJson = true;
+  try {
+    parsed = JSON.parse(original);
+  } catch {
+    plainJson = false;
+    const errors: ParseError[] = [];
+    parsed = parse(original, errors, { allowTrailingComma: true });
+    if (errors.length > 0) return { addByHand: extensions };
+  }
   if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-    throw new Error(`Invalid VS Code extensions file: ${pathname}`);
+    return { addByHand: extensions };
   }
-  const result = parsed as Record<string, unknown>;
-  if (result.recommendations !== undefined && !Array.isArray(result.recommendations)) {
-    throw new Error(`Invalid recommendations in VS Code extensions file: ${pathname}`);
+  const file = parsed as Record<string, unknown>;
+  const current: unknown = file.recommendations ?? [];
+  if (!Array.isArray(current)) return { addByHand: extensions };
+  if (plainJson) {
+    file.recommendations = unique([
+      ...current.filter((value): value is string => typeof value === "string"),
+      ...extensions,
+    ]);
+    return { content: `${JSON.stringify(file, null, 2)}\n` };
   }
-  return result;
+
+  const formattingOptions = {
+    insertSpaces: true,
+    tabSize: 2,
+    eol: original.includes("\r\n") ? "\r\n" : "\n",
+  };
+  const missing = extensions.filter((extension) => !current.includes(extension));
+  if (!Array.isArray(file.recommendations)) {
+    const edits = modify(original, ["recommendations"], missing, { formattingOptions });
+    return { content: applyEdits(original, edits) };
+  }
+  let content = original;
+  for (const extension of missing) {
+    const edits = modify(content, ["recommendations", -1], extension, {
+      formattingOptions,
+      isArrayInsertion: true,
+    });
+    content = applyEdits(content, edits);
+  }
+  return { content };
 }
 
 function resolveWorkspaceName(repoRoot: string, override: string | undefined): string {
@@ -283,7 +328,7 @@ export interface DevcontainerFiles {
   tmuxConfTemplate?: string;
   emacsInitTemplate?: string;
   vimrcTemplate?: string;
-  extensionsFile?: Record<string, unknown>;
+  extensionsFile?: ExtensionsFile;
   specdojoTmuxScript: string;
   sshConfigScript: string;
 }
@@ -452,7 +497,7 @@ fi`);
   }
 
   let vscodeExtensions: string[] = [];
-  let extensionsFile: Record<string, unknown> | undefined;
+  let extensionsFile: ExtensionsFile | undefined;
   if (includesRecommended) {
     vscodeExtensions = unique([
       ...RECOMMENDED_VSCODE_EXTENSIONS,
@@ -483,12 +528,7 @@ fi`);
     };
 
     const extensionsPath = path.join(repoRoot, ".vscode", "extensions.json");
-    extensionsFile = await readExtensionsRecommendations(extensionsPath);
-    const existingRecommendations = (extensionsFile.recommendations ?? []) as unknown[];
-    extensionsFile.recommendations = unique([
-      ...existingRecommendations.filter((value): value is string => typeof value === "string"),
-      ...vscodeExtensions,
-    ]);
+    extensionsFile = await mergeExtensionsFile(extensionsPath, unique(vscodeExtensions));
   }
 
   if (aptPackages.length > 0) {
@@ -649,13 +689,22 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
     specdojoTmuxScript,
     sshConfigScript,
   } = await renderDevcontainerFiles(opts);
+  if (extensionsFile && "addByHand" in extensionsFile) {
+    const warning = screenTranslator(opts.locale)("warning.extensionsUnmergeable", {
+      path: ".vscode/extensions.json",
+      extensions: extensionsFile.addByHand.map((extension) => `\n  - ${extension}`).join(""),
+    });
+    process.stdout.write(`${warning}\n`);
+  }
+  const extensionsContent =
+    extensionsFile && "content" in extensionsFile ? extensionsFile.content : undefined;
   const mainFiles = [
     ".devcontainer/devcontainer.json",
     ".devcontainer/post-create.sh",
     ...(tmuxConfTemplate !== undefined ? [".devcontainer/tmux.conf"] : []),
     ...(emacsInitTemplate !== undefined ? [".devcontainer/emacs/init.el"] : []),
     ...(vimrcTemplate !== undefined ? [".devcontainer/vim/vimrc"] : []),
-    ...(extensionsFile !== undefined ? [".vscode/extensions.json"] : []),
+    ...(extensionsContent !== undefined ? [".vscode/extensions.json"] : []),
     ".devcontainer/remote-host/specdojo-tmux.sh.sample",
     ".devcontainer/remote-host/ssh-config.sample",
   ];
@@ -689,13 +738,9 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
     await mkdir(path.join(devcontainerDir, "vim"), { recursive: true });
     await writeFile(path.join(devcontainerDir, "vim", "vimrc"), vimrcTemplate, "utf8");
   }
-  if (extensionsFile !== undefined) {
+  if (extensionsContent !== undefined) {
     await mkdir(path.join(repoRoot, ".vscode"), { recursive: true });
-    await writeFile(
-      path.join(repoRoot, ".vscode", "extensions.json"),
-      `${JSON.stringify(extensionsFile, null, 2)}\n`,
-      "utf8",
-    );
+    await writeFile(path.join(repoRoot, ".vscode", "extensions.json"), extensionsContent, "utf8");
   }
   const remoteHostDir = path.join(devcontainerDir, "remote-host");
   await mkdir(remoteHostDir, { recursive: true });

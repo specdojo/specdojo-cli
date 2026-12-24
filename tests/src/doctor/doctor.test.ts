@@ -8,10 +8,12 @@ import { distributedFilesStatus } from "../../../src/update/distributed-status.j
 import { writeFiles, writePackage } from "../update/update-fixture.js";
 import {
   distributedFilesDoctorChecks,
+  doctorInvocation,
   formatDoctorReport,
   gitBashDoctorChecks,
   gitForReposDoctorChecks,
   nodePtyDoctorCheck,
+  orchestratorScriptProviders,
   runDoctorChecks,
   type CommandRunner,
   type DoctorContext,
@@ -117,6 +119,100 @@ describe("runDoctorChecks", () => {
     const checks = runDoctorChecks({}, context(BASE, { os: "wsl", cwd: "/mnt/c/work/project" }));
 
     expect(status(checks, "WSL path")).toBe("warn");
+  });
+});
+
+describe("agent CLI of the orchestrator scripts", () => {
+  const agent = (checks: ReturnType<typeof runDoctorChecks>) =>
+    checks.find((check) => check.name === "agent CLI");
+
+  it("reads the providers from the scripts in package.json", () => {
+    expect(
+      orchestratorScriptProviders({
+        scripts: {
+          "orch:opus": "specdojo orchestrator launch --provider claude -- --model opus",
+          "orch:sonnet": "specdojo orchestrator launch --provider claude -- --model sonnet",
+          "orch:agy": "npx specdojo orchestrator launch --provider=antigravity",
+          other: "echo --provider codex",
+        },
+      }),
+    ).toEqual(["antigravity", "claude"]);
+    expect(orchestratorScriptProviders(undefined)).toEqual([]);
+    expect(orchestratorScriptProviders({ scripts: { a: 1 } })).toEqual([]);
+  });
+
+  it("is missing when only the CLI of another provider is installed", () => {
+    const check = agent(runDoctorChecks({}, context(BASE, { orchestratorProviders: ["codex"] })));
+
+    expect(check?.status).toBe("missing");
+    expect(check?.detail).toContain("codex");
+    expect(check?.hint).toContain("npm install -g @openai/codex");
+  });
+
+  it("warns when only some of the selected CLIs are installed", () => {
+    const check = agent(
+      runDoctorChecks({}, context(BASE, { orchestratorProviders: ["claude", "antigravity"] })),
+    );
+
+    expect(check?.status).toBe("warn");
+    expect(check?.detail).toContain("agy");
+    expect(check?.hint).toContain("https://antigravity.google/");
+  });
+
+  it("only warns on the host of a Dev Container, where the CLI runs inside the container", () => {
+    const check = agent(
+      runDoctorChecks({ devcontainer: true }, context(BASE, { orchestratorProviders: ["codex"] })),
+    );
+
+    expect(check?.status).toBe("warn");
+  });
+
+  it("is ok when every selected CLI is installed", () => {
+    const check = agent(runDoctorChecks({}, context(BASE, { orchestratorProviders: ["claude"] })));
+
+    expect(check).toMatchObject({ status: "ok", detail: "claude" });
+  });
+});
+
+describe("install hints by OS", () => {
+  const hint = (os: DoctorContext["os"], name: string, locale?: "ja" | "en") =>
+    runDoctorChecks({ tmux: true }, context({}, { os, locale })).find(
+      (check) => check.name === name,
+    )?.hint;
+
+  it("does not suggest apt on Windows", () => {
+    expect(hint("windows", "git")).toContain("https://gitforwindows.org/");
+    expect(hint("windows", "tmux")).toContain("WSL");
+    expect(`${hint("windows", "git")}${hint("windows", "tmux")}`).not.toContain("apt");
+  });
+
+  it("names the package manager as an example on Linux", () => {
+    expect(hint("linux", "tmux", "en")).toContain("sudo apt install tmux");
+    expect(hint("linux", "tmux", "en")).toContain("package manager of your distribution");
+    expect(hint("linux", "tmux", "ja")).toContain("ディストリビューション");
+  });
+});
+
+describe("doctorInvocation on Windows", () => {
+  it("finds a CLI installed as an npm shim that is not in the list of known shims", () => {
+    const invocation = doctorInvocation("agy", ["--version"], {
+      platform: "win32",
+      env: { Path: "C:\\npm", ComSpec: "cmd.exe" },
+      exists: (file) => file === "C:\\npm\\agy.cmd",
+    });
+
+    expect(invocation.command).toBe("cmd.exe");
+    expect(invocation.args.at(-1)).toContain("C:\\npm\\agy.cmd");
+  });
+
+  it("starts an executable directly", () => {
+    const invocation = doctorInvocation("claude", ["--version"], {
+      platform: "win32",
+      env: { Path: "C:\\bin" },
+      exists: (file) => file === "C:\\bin\\claude.exe",
+    });
+
+    expect(invocation).toMatchObject({ command: "C:\\bin\\claude.exe", args: ["--version"] });
   });
 });
 

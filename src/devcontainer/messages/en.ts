@@ -25,6 +25,8 @@ export const en = {
     "Warning: could not read worktree_base from {path} ({reason}); using {fallback}.",
   "warning.worktreeOutside":
     "Warning: worktree_base {base} is not under the workspace parent mounted at {root}; the exec worktrees are not put on a named volume.",
+  "warning.extensionsUnmergeable":
+    'Warning: {path} was left unchanged because it cannot be read as a JSON object whose "recommendations" is an array. Add these recommendations by hand:{extensions}',
   "warning.unknownEditor": 'Warning: unknown editor "{name}"',
   "warning.unknownProvider": 'Warning: unknown provider "{name}"',
   nextSteps:
