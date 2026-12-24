@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 7bec9dad583a5c4ba7634588a3ecbb30049eb0cf4233c8eb7b66541f67c4ad9d
+    source_hash: 014ba19630932bb26315aa71de2eb50a19d73ce689214e0bcf2c254f575db09a
     date: "2026-12-24"
 ---
 

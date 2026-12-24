@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: b605e1ec1e9ef1c03ae8deeae1697f02e803b917e4ce443b74c137e1b1d61fe3
+    source_hash: eb67d2528c59f446e04f83911e1237f8214fe8f7f67105ebfae3a450fdb98617
     date: "2026-12-24"
 ---
 
