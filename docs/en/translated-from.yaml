@@ -216,7 +216,7 @@ files:
     source_hash: 75f1060becc572fd7e3fac930e19f785e4beef07a54038e65224d641df2727c3
     date: "2026-12-25"
   specdojo/templates/dct-data-model-cdt-template.yaml:
-    source_hash: 2b677c7896909605f407cd44aecbfdabadb14ec688688f40bf16a52d9398efc4
+    source_hash: 11418ad6981d64f8ec6e0792b353ea7dcc342eced3f33ecdccc7f5729c92f764
     date: "2026-12-25"
   specdojo/templates/dct-data-model-cld-template.yaml:
     source_hash: d75b17b5c69afb017a481a222706351d53ffb27e5717d695ce19858d6423902c

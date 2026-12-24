@@ -34,7 +34,10 @@ groups:
           - text: 分類名・説明が業務観点で正確に定義されていること
             roles: [BA]
             viewpoint: vp-ba-requirements-completeness
-          - text: 値ごとの選定条件と隣の値との境界から、使う値を選び分けられること
+          - text: 固定の分類では、値ごとの選定条件と隣の値との境界から、使う値を選び分けられること
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: 動的分類では、値を列挙せず、管理元・作成と変更の権限・命名規約・削除やアーカイブ時の扱いが確認できること
             roles: [BA]
             viewpoint: vp-ba-requirements-completeness
           - text: 分類実装（マスタデータ・コード値）の基礎として参照できること
