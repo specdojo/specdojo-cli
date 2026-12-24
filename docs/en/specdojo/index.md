@@ -2,8 +2,8 @@
 specdojo:
   translated_from:
     locale: ja
-    source_hash: 0bd04a9f0af605f7a4000c24ae1d62b0a475c2710590a8d6f4889c56f654a1bf
-    date: "2026-12-24"
+    source_hash: 3cfa9e4d13ce22786ba77fa4c4904d7ec257760e22df3bc8a1534472262a50e0
+    date: "2026-12-25"
 ---
 
 # SpecDojo Kata
@@ -17,6 +17,7 @@ To read from the overall picture, start with the [Overview Guide](./guides/specd
 | Purpose                                                                                             | Reference                                                         |
 | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | Learn the overall structure and flow of SpecDojo                                                    | [Overview Guide](./guides/specdojo-overview-guide.md)             |
+| Install the tools for your environment                                                              | [Environment Setup Guide](./guides/environment-setup-guide.md)    |
 | Try things hands-on once, by the shortest route                                                     | [Quick Start Guide](./guides/quick-start-guide.md)                |
 | Find how to proceed from what you want to do                                                        | [Use Case Guide](./guides/use-case-guide.md)                      |
 | Create connected documents together                                                                 | [Document Set Guide](./guides/document-set-guide.md)              |

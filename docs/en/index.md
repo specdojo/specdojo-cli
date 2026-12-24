@@ -2,8 +2,8 @@
 specdojo:
   translated_from:
     locale: ja
-    source_hash: b0d3e05b088266e616aef8b8606923ab627d3ddd22a13b2106a769214294c70e
-    date: "2026-12-23"
+    source_hash: 7972d6d4d8e90be5d88c829641efe55275260e639d18839c4e6373584ae22819
+    date: "2026-12-25"
 ---
 
 # SpecDojo English Documentation
@@ -27,6 +27,7 @@ Start with the document that fits your purpose.
 | Purpose                                                          | Document to read                                                                       |
 | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | Understand the overall picture of SpecDojo                       | [Overview Guide](./specdojo/guides/specdojo-overview-guide.md)                         |
+| Install the tools for your environment                           | [Environment Setup Guide](./specdojo/guides/environment-setup-guide.md)                |
 | Set up the CLI and try the basic flow                            | [Quick Start Guide](./specdojo/guides/quick-start-guide.md)                            |
 | Look up configuration keys and the commands you need             | [SpecDojo Configuration Reference](./specdojo/references/specdojo-config-reference.md) |
 | Decide the classification, life cycle, and location of documents | [Documentation Structure Guide](./specdojo/guides/docs-structure-guide.md)             |
