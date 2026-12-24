@@ -327,11 +327,21 @@ specdojo exec worktree remove \
 `--force` を付けない `remove` は、次の場合に停止して worktree を残します。プロダクトリポジトリの worktree にも同じ検査を行います。
 
 - commit 対象の未commit変更、または「commit」の停止ガードに当たる変更が残っている。`generated/` などの再生成できるファイルの変更だけなら、破棄して撤去します。
+- human タスクの worktree に、commit 対象外の未commit変更が残っている。人が編集したファイルを消さないため、一覧を示して止まります。自動の撤去でも同じです。
 - exec branch が現在の HEAD へ未統合である。
 
 `--force` はこれらの検査をすべて飛ばすため、未commit変更が失われ、未統合の worktree も撤去されます。必要な変更が無いことを `status` で確かめてから使ってください。`remove` と `prune` は、exec branch の削除に `-D` 相当の強制削除を使いません。
 
 worktree の削除とブランチの削除は Git 上で1つの原子的な操作にはできません。ブランチ削除に失敗した場合は、worktree が削除済みで exec branch だけが残ったことと Git の失敗理由をエラーへ出力します。自動実行では成果物の統合と task の完了を取り消さず、警告と後述の復旧コマンドを出力します。
+
+#### 2.6.1. 破棄前の退避
+
+失敗で残った worktree と exec branch は、次の実行が作り直す前に破棄します。未commitの変更または統合先に無い commit があるときは、先に `exec-backup/<task>/<UTC>-<乱数>` の形のブランチへ退避し、ブランチ名と確かめ方を表示します。
+
+- 未commitの変更は、未追跡のファイルも含めて、退避のブランチの先頭の commit に入ります。`.gitignore` の対象は入りません。
+- `repos` を宣言した project では、リポジトリごとに退避します。1 つでも退避できないと、どの worktree も破棄せずに止まります。
+- 退避のブランチは自動では消えません。内容を確かめ、不要なら `git branch -D <退避のブランチ>` で消してください。
+- 退避せずに捨てるのは、`exec run --register` の `--force-restart` と、`remove` の `--force` だけです。
 
 ### 2.7. prune
 

@@ -370,7 +370,7 @@ routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で�
 | `commit_body_instructions` | 任意 | なし                           | 本文の言語や書き方の決まりです。executor への指示に足します。`commit_body` が `true` のときだけ指定できます。                        |
 | `rerun_commit`             | 任意 | `numbered`                     | 同じ項目を流し直したときの commit の形です。`numbered` は 1 行目に `(run N)` を付け、`fixup` は `fixup!` の commit にします。        |
 
-register の worktree 実行では、`exec run --integration-branch <repo>=<branch>` により `integration_branch` を run ごとに上書きできます。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。指定方法、ローカルブランチの検査、並列実行と再開時の扱いは [[specdojo:command-reference-exec]] を参照してください。
+register の worktree 実行では、`exec run --integration-branch <repo>=<branch>` により `integration_branch` を run ごとに上書きできます。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。統合先は run の開始時に記録するため、実行中に `integration_branch` や現在のブランチを変えても、その run の統合先は変わりません。指定方法、ローカルブランチの検査、並列実行と再開時の扱いは [[specdojo:command-reference-exec]] を参照してください。
 
 `preview_branch` は、文書サイトの開発中の版のように、統合ブランチの内容をそのまま公開するブランチを宣言します。宣言したリポジトリでだけ、`specdojo guarded-push --repo <name> --branch <preview_branch>` が統合ブランチ（`integration_branch`、省略時は `develop`）の先端を送ります。送り方と表示は [[specdojo:command-reference-orchestrator]] の `guarded-push` を参照してください。統合ブランチと同じ名前、`main`・`master`・`develop`・`HEAD`、`main/`・`master/`・`develop/`・`release/`・`exec/`・`feature/`・`hotfix/`・`project/`・`refs/`・`tags/` で始まる名前、Git のブランチ名として不正な名前は宣言できません。
 

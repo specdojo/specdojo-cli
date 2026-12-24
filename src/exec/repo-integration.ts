@@ -405,7 +405,11 @@ export function productMergeBlockers(product: ProductWorktree): RepoIntegrationB
     blockers.push(
       block(
         `integration branch ${target === "HEAD" ? "(detached HEAD)" : target} is not a local ` +
-          `branch; set repos[].integration_branch or exec run --integration-branch`,
+          `branch; ` +
+          (target === "HEAD"
+            ? `set repos[].integration_branch or exec run --integration-branch`
+            : `restore the branch before resuming (a run keeps the target it started with), or ` +
+              `set another repos[].integration_branch and start a new run`),
       ),
     );
     return blockers;

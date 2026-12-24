@@ -72,7 +72,7 @@ export type ProductWorktree = {
   path: string;
   branch: string;
   created: boolean;
-  /** Declared `integration_branch`; undefined means the repository's current branch. */
+  /** Target recorded at the run start, else declared; undefined means the current branch. */
   integrationBranch?: string;
   /** Omitted means the conventional local merge commit. */
   integrationStrategy?: "merge" | "branch-only" | "ff";

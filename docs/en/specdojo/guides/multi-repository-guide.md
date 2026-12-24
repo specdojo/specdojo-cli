@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: cd98f0b1948a21139f7bcd394aa32a8d4d3f91d29e7b79b554fe830de3988b86
+    source_hash: 1657b070318a9b9f58bca2759ece5a21f8dd657c11299e80a1d4d2766e6c616f
     date: "2026-12-24"
 ---
 
@@ -40,6 +40,8 @@ In a project that declares `repos`, exec handles the project repository and the 
 | Commit scope                 | Computes the changed files and commit targets per repository, and records the product side in evidence as `<repo>:<path>`              |
 | Where parent validations run | Assigns a repository to each validation with `{ id, repo }` in `pipeline.parent_validations`                                           |
 | Checks of protected settings | Applies the checks of protected settings and Git state to the worktrees of all repositories                                            |
+
+The advance check of the integration uses `git merge-tree --write-tree`, so Git 2.38 or later is required. With an older Git, `exec run` and `exec resume` show the required version and the current version and stop before starting an agent. `specdojo doctor` also checks this.
 
 Points with several conditions are as follows.
 
@@ -197,7 +199,7 @@ app1-specdojo-worktrees/
     └── app2/      # worktree of app2 (if declared)
 ```
 
-Each exec branch is created on the project side from the current integration destination, and on the product side from the tip of `integration_branch` (if omitted, the current branch of that repository). The agent uses the project worktree as its working directory, and receives the absolute path of each product worktree in the environment variable `SPECDOJO_REPO_<NAME>`. The runner adds the write permission for each provider to the startup arguments.
+Each exec branch is created on the project side from the current integration destination, and on the product side from the tip of `integration_branch` (if omitted, the current branch of that repository). The integration destination of each product is recorded at the start of the run. Even if the branch of the main checkout or the settings change midway or before resumption, the changes are integrated into the recorded integration destination. The agent uses the project worktree as its working directory, and receives the absolute path of each product worktree in the environment variable `SPECDOJO_REPO_<NAME>`. The runner adds the write permission for each provider to the startup arguments.
 
 Integration is done in the following order.
 
