@@ -19,6 +19,7 @@ import {
   writeMinimalCbtProject,
   writeUnmetCbtProject,
 } from "../../helpers/test-docs-locale-fixture.js";
+import { maskRoot } from "../../helpers/mask-root.js";
 
 const GOLDEN = "../../fixtures/test-docs-locale";
 
@@ -73,7 +74,7 @@ async function generate(config: string): Promise<string> {
     stdout.mockRestore();
     stderr.mockRestore();
   }
-  return `${shown.join("").replaceAll(root, "<root>")}exit ${process.exitCode}\n`;
+  return `${maskRoot(shown.join(""), root)}exit ${process.exitCode}\n`;
 }
 
 function withFiles(shown: string, files: string[]): string {

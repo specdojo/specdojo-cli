@@ -17,6 +17,7 @@ import {
   runInit,
   type InitPrompter,
 } from "../../../src/init/init.js";
+import { maskRoot } from "../../helpers/mask-root.js";
 
 const GOLDEN = "../../fixtures/init-locale";
 const JAPANESE_RE = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/u;
@@ -85,7 +86,7 @@ async function init(
   );
   const read = (path: string): string => readFileSync(join(repo, BASE, path), "utf8");
   return {
-    screen: shown.join("").replaceAll(repo, "<root>"),
+    screen: maskRoot(shown.join(""), repo),
     members: read("030-project-management/pm-members.yaml"),
     catalog: read("010-deliverables-catalog/dct-index.yaml"),
     register: readdirSync(join(repo, BASE, "controls"), { recursive: true, encoding: "utf8" })

@@ -16,6 +16,7 @@ import {
   DASHBOARD_FIXTURE_PROJECT,
   writeDashboardFixture,
 } from "../../helpers/dashboard-locale-fixture.js";
+import { maskRoot } from "../../helpers/mask-root.js";
 
 const OUTPUT_FILES = ["dashboard.md", "exec-records.md", "catalog-scaffold.md"];
 const GOLDEN = "../../fixtures/dashboard-locale";
@@ -48,7 +49,7 @@ function build(): Record<string, string> {
   return Object.fromEntries(
     OUTPUT_FILES.map((name) => [
       name,
-      readFileSync(join(root, DASHBOARD_FIXTURE_OUTPUT, name), "utf8").replaceAll(root, "<root>"),
+      maskRoot(readFileSync(join(root, DASHBOARD_FIXTURE_OUTPUT, name), "utf8"), root),
     ]),
   );
 }

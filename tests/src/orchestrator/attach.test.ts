@@ -1788,11 +1788,19 @@ describe("runOrchestratorAttach fallback", () => {
       "npm rebuild node-pty",
     ])
       expect(run.stderr.write).toHaveBeenCalledWith(expect.stringContaining(text));
-    expect(run.spawnProcess).toHaveBeenCalledWith("claude", ["--agent", "specdojo-orchestrator"], {
+    const [command, args, options] = vi.mocked(run.spawnProcess).mock.calls[0]!;
+    expect(options).toMatchObject({
       cwd: "/workspace/project",
       env: testLaunch.env,
       stdio: "inherit",
     });
+    if (process.platform === "win32") {
+      // PATH に claude.exe が無いため、npm の .cmd を動かせる cmd.exe を通す。
+      expect(command).toBe("cmd.exe");
+      expect(args.join(" ")).toMatch(/claude .*--agent.*specdojo-orchestrator/);
+    } else {
+      expect([command, args]).toEqual(["claude", ["--agent", "specdojo-orchestrator"]]);
+    }
     run.child.emit("exit", 4, null);
     await expect(run.exit).resolves.toBe(4);
   });

@@ -21,6 +21,7 @@ import {
   DASHBOARD_FIXTURE_PROJECT,
   writeDashboardFixture,
 } from "../../helpers/dashboard-locale-fixture.js";
+import { maskRoot } from "../../helpers/mask-root.js";
 
 const GOLDEN = "../../fixtures/trace-locale";
 const JAPANESE_RE = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/u;
@@ -84,7 +85,7 @@ async function runTrace(args: string[]): Promise<string> {
     stdout.mockRestore();
     stderr.mockRestore();
   }
-  return `${shown.join("").replaceAll(root, "<root>")}exit ${process.exitCode}\n`;
+  return `${maskRoot(shown.join(""), root)}exit ${process.exitCode}\n`;
 }
 
 async function runSpecs(): Promise<string> {

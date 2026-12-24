@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { formatRegisterPushReport } from "../../../src/register/push-check.js";
 import { registerRegisterCommands } from "../../../src/register/register.js";
 import type { OutputLocale } from "../../../src/shared/output-locale.js";
+import { maskRoot } from "../../helpers/mask-root.js";
 
 // 登録簿の文書と画面の言語（PJR-67T3）。データはすべて ASCII にし、英語の設定で残る日本語が
 // CLI の固定の文だけになるようにする。
@@ -158,7 +159,7 @@ async function runRegister(args: string[]): Promise<string> {
     stdout.mockRestore();
     stderr.mockRestore();
   }
-  return `$ register ${args.join(" ")}\n${shown.join("").replaceAll(root, "<root>")}exit ${process.exitCode}\n`;
+  return `$ register ${args.join(" ")}\n${maskRoot(shown.join(""), root)}exit ${process.exitCode}\n`;
 }
 
 function readViews(): string {

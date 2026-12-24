@@ -21,6 +21,7 @@ import {
 import { sharedTranslator } from "../../../src/shared/messages/index.js";
 import type { OutputLocale } from "../../../src/shared/output-locale.js";
 import { loadConfig, registerConfigCommands } from "../../../src/shared/specdojo-config.js";
+import { maskRoot } from "../../helpers/mask-root.js";
 
 const GOLDEN = "../../fixtures/shared-locale";
 const JAPANESE_RE = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/u;
@@ -69,7 +70,7 @@ function errorMessage(run: () => unknown): string {
   try {
     run();
   } catch (error) {
-    return (error as Error).message.replaceAll(repo, "<root>");
+    return maskRoot((error as Error).message, repo);
   }
   throw new Error("expected an error");
 }
@@ -90,7 +91,7 @@ async function configDocuments(locale: OutputLocale | undefined): Promise<string
     await program.parseAsync(["config", ...args], { from: "user" });
   }
   return [
-    shown.join("").replaceAll(repo, "<root>"),
+    maskRoot(shown.join(""), repo),
     ...[".gitignore", ".gitattributes", VIEWPOINTS].map((path) =>
       readFileSync(join(repo, path), "utf8"),
     ),
