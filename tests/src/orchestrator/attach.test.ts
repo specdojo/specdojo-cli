@@ -35,7 +35,7 @@ import {
   classifyScreen,
   stripTerminalControls,
 } from "../../../src/orchestrator/attach-idle.js";
-import { RESUME_MESSAGE } from "../../../src/orchestrator/attach-limit.js";
+import { resumeMessage } from "../../../src/orchestrator/attach-limit.js";
 import {
   AttachStatusRecorder,
   attachStatusPathFromCursor,
@@ -544,6 +544,8 @@ describe("attach-idle for codex and opencode", () => {
   });
 });
 
+const RESUME_MESSAGE = resumeMessage();
+
 describe("attach-notify", () => {
   it("formats the fixed one-line notice without titles or actors", () => {
     const notice = formatRegisterChangeNotice(
@@ -562,6 +564,21 @@ describe("attach-notify", () => {
     expect(notice).not.toContain("IGNORE");
     expect(notice).not.toContain("someone");
     expect(noticePaste(notice)).toBe(`\x1b[200~${notice}\x1b[201~`);
+  });
+
+  it("writes the notices in English when the output language is en", () => {
+    const changes = result(
+      [change("PJR-0001", "new", "e1", "prj-0001"), change("PJR-0003", "inbox", null, "prj-0002")],
+      "prj-0000",
+    );
+    expect(formatRegisterChangeNotice(changes, "en")).toBe(
+      "[specdojo] 2 register changes (1 new, 0 transitioned, 1 in the inbox; prj-0001 1, prj-0002 1). To read only: specdojo register changes --project prj-0000",
+    );
+    const scheduler = new NoticeScheduler(0, "en");
+    scheduler.observe(requestsResult([["PJR-0001", ["inbox"]]]), 0);
+    expect(scheduler.due(1)).toBe(
+      "[specdojo] 1 register request (1 in the inbox, 0 filed by others; prj-0001 1). To read only: specdojo register changes --project prj-0001 --only requests",
+    );
   });
 
   it("coalesces changes, adds counts while unread, and never notifies the same changes twice", () => {

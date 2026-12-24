@@ -286,11 +286,7 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
             { stage_role: "reporter", proficiency: "normal" },
           ],
         },
-        // i18n-exempt: agent への指示の文（PJR-BRCG）。
-        description:
-          "対象成果物を横断し、同じ事実・手順・定義が複数文書へ重複していないか確認する。" +
-          "各情報の正本を選び、他の文書は必要な要約と参照へ整理する。各成果物の固有責務と " +
-          "done_criteria は維持し、用語と受け渡しを統一する。\n",
+        description: `${t("phaseText.dedup")}\n`,
         scope: { local_ids: [...dedupLocalIds].sort() },
       });
     }

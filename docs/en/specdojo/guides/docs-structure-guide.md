@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: ad63130812d0dad1376230d416d7dcf61a73785d2ea4788a1caf10d44e6360cd
-    date: "2026-12-23"
+    source_hash: be1b43b638cd555dba49c8cbcdb7913cd6496c3cbc0061578cd8ddef6b6d6d36
+    date: "2026-12-24"
 ---
 
 # Documentation Structure Guide
@@ -64,7 +64,7 @@ See `Separate-repository setup` for locations in a separate-repository setup, an
 
 ### 1.2. Translated documents
 
-A translation has the same ID as the authoritative document, and records the version it was translated from in `translated_from`. See `ID policy for multilingual documents (language scope)` in the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]] for how to write it, and `index stale-translations` in the [[specdojo:command-reference-deliverables|CLI Command Reference (Deliverables and Planning)]] for how to find translations that have become out of date.
+A translation has the same ID as the authoritative document, and records the version it was translated from in `translated_from`. YAML files and the templates for plans and results (`exec-templates`) cannot hold it in their frontmatter, so they are recorded in the list `docs/<locale>/translated-from.yaml`. See `ID policy for multilingual documents (language scope)` in the [[specdojo:id-and-file-naming-standard|Document ID and File Naming Standard]] for how to write it, and `index stale-translations` in the [[specdojo:command-reference-deliverables|CLI Command Reference (Deliverables and Planning)]] for how to find translations that have become out of date.
 
 ## 2. Classification of documents
 
@@ -277,7 +277,7 @@ projects/<prj-id>/
 ├── 060-migration-planning/     # Migration plan, migration design, and cutover plan
 ├── ...                         # Deliverable domains from 070- onward
 ├── controls/                   # Management ledgers and derived views (register, generated/)
-├── schedule/                   # Schedule（sch-*.yaml）
+├── schedule/                   # Schedule (sch-*.yaml)
 ├── routines/                   # Routines for periodic execution (rtn-*.yaml)
 ├── jobs/                       # Reusable Job Definitions (job-*.yaml)
 ├── execution/                  # Execution management (runs / exec/events / grade / jobs / generated)

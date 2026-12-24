@@ -67,12 +67,12 @@ Place the following 6 sections in the body in this order; all of them are requir
 
 In the sections that contain a table, the following columns are required. Use the column names exactly as shown, and do not use other names (e.g. “Priority”).
 
-| Section                 | Required columns                                                                                                                                                                       |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Impact analysis summary | Degree of impact, Count, Main target business operations, Priority response (`要` (Needed) / `否` (Not needed))                                                                        |
-| Detailed impact list    | Affected business operation, Need for change (`要` (Needed) / `否` (Not needed)), Degree of impact (`高` (High) / `中` (Medium) / `低` (Low)), Response, Basis for the decision, Notes |
-| Response                | Degree of impact, Response item, Implementation timing, Owner, Premises, Done criteria                                                                                                 |
-| Unresolved matters      | Open question, Missing information, Impact on decisions and responses, Interim handling, Decision deadline, Owner, Register item copied to                                             |
+| Section                 | Required columns                                                                                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Impact analysis summary | Degree of impact, Count, Main target business operations, Priority response (`Needed` / `Not needed`)                                                         |
+| Detailed impact list    | Affected business operation, Need for change (`Needed` / `Not needed`), Degree of impact (`High` / `Medium` / `Low`), Response, Basis for the decision, Notes |
+| Response                | Degree of impact, Response item, Implementation timing, Owner, Premises, Done criteria                                                                        |
+| Unresolved matters      | Open question, Missing information, Impact on decisions and responses, Interim handling, Decision deadline, Owner, Register item copied to                    |
 
 ## 6. Writing guidance
 
@@ -99,7 +99,7 @@ This section shows the decision criteria for each section, with good and bad exa
 
 - Before the table, define the conditions that separate high, medium, and low for each evaluation viewpoint you adopt, such as business continuity, impact on users, and rework. Example of a scale: high = a business stop with no alternative; medium = an alternative exists, but a change of the procedure is needed; low = the current procedure can be continued.
 - Define the aggregation rule for when the assessments differ among multiple viewpoints (e.g. adopt the highest degree of impact), and total the counts with the same rule.
-- Decide the priority by the degree of impact. Write the range of the degrees of impact for which the priority response is `要` (Needed), and the reason when you give different ranks to items with the same degree of impact.
+- Decide the priority by the degree of impact. Write the range of the degrees of impact for which the priority response is `Needed`, and the reason when you give different ranks to items with the same degree of impact.
 
 | Viewpoint   | Good example                                                                        | Bad example                                     |
 | ----------- | ----------------------------------------------------------------------------------- | ----------------------------------------------- |
@@ -109,7 +109,7 @@ This section shows the decision criteria for each section, with good and bad exa
 ### 6.4. Detailed impact list
 
 - In the basis for the decision, write the reason for the need for change, and the result of applying the scale and the aggregation rule to the facts for each evaluation viewpoint.
-- Make the response one of `実施` (Implement) / `代替` (Alternative) / `見送り` (Defer), and write constraints, premises, and related documents in the notes.
+- Make the response one of `Implement` / `Alternative` / `Defer`, and write constraints, premises, and related documents in the notes.
 
 | Viewpoint              | Good example                                                                                                                              | Bad example                 |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |

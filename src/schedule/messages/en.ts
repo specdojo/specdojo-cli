@@ -106,4 +106,39 @@ export const en = {
   "generate.duplicateMilestone": "Milestone ID '{id}' is duplicated in {first} and {second}.",
   "generate.duplicateLocalId": "local_id '{localId}' is duplicated in {first} and {second}.",
   "generate.noProfile": "{localId}: no strategy profile was selected.",
+
+  "phaseText.bootstrap":
+    "Decide from the conditions for creating kata which ones are needed, and create the representative deliverable and the needed rulebook / recipe / sample / template in the same task. Declare the three kinds that are not needed as not-needed in the frontmatter of the rulebook, and keep the structure, terms, and level of detail of the set consistent. If the representative already exists, correct only what is needed to match the kata, and do not make business decisions. Do not guess at premises you cannot decide; leave them in the result.",
+  "phaseText.retrofit":
+    "Investigate the current behavior from evidence_refs in the deliverables catalog, and compare it with the intended specification shown by the existing deliverables, the decision records, and the project context, and with done_criteria. Reflect what matches in the deliverable. Do not adjust the deliverable to the implementation unconditionally where they differ; record the differences in the result.",
+  "phaseText.context":
+    "A person records the start with exec claim, and creates the scaffold with deliverable scaffold --project <project-id> --target <doc-id>. An existing deliverable is not overwritten. In the body, write the fixed premises, the constraints, and how much of the research and selection is left to the agent, marked with `_CONTEXT_:`. Record the target and what was written in the result, and hand it to draft with exec complete.",
+  "phaseText.draftGuided":
+    "Write the draft following the rulebook / recipe / sample / template that are declared as needed and ready. Treat the available kata as the authoritative source. Do not write content whose basis you cannot confirm; leave it in the result as a point to check.",
+  "phaseText.draftRecipe":
+    "Write the draft with the available recipe as the main guide. There is no usable sample or template, so decide the structure by comparing the steps of the recipe with done_criteria in the deliverables catalog.",
+  "phaseText.draftFreeform":
+    "Write the draft without any kata to follow. Base it on done_criteria in the deliverables catalog, the corresponding schema, and similar existing deliverables. State in the result which documents you used and which points you could not decide.",
+  "phaseText.refine":
+    "Refine the existing draft conservatively, referring to the kata that are ready and to the preceding and neighboring deliverables. Check the boundaries of responsibility and that information is passed along depends_on, and correct only what is missing or inconsistent so that done_criteria are met.",
+  "phaseText.condense":
+    "Remove redundancy in one document by deleting, merging, or replacing text with references. Keep the background, constraints, exceptions, and done criteria needed for decisions, and keep the meaning. Add no new content. Record in the result what you changed, what you kept, and why.",
+  "phaseText.review":
+    "Check the finished version against the kata, done_criteria, and the preceding deliverables without changing it. Record the judgment and the candidates for correction in the review result with their basis.",
+  "phaseText.reviewRetrofit":
+    "Check the finished version against the current behavior shown by evidence_refs, the intended specification, and done_criteria without changing it. Judge what matches the implementation, what differs, and what was not checked, and record the basis and the candidates for correction in the review result.",
+  "phaseText.finalize":
+    "The responsible role makes a final check of the review results and done_criteria, and finalizes the deliverable. For a bootstrap target, also check the rulebook / recipe / sample / template created in the same task.",
+  "phaseText.rulebookMaintenance":
+    "Revise the rules and decision criteria of the rulebook based on how the representative deliverable turned out. The recipe, sample, and template are brought into line in later phases. Do not change the deliverable itself in this phase. If the target is not-needed when this runs, change nothing, record that in the result, and complete the task.",
+  "phaseText.recipeMaintenance":
+    "Bring the recipe into line with the revised rulebook. Keep it to questions and steps, and do not redefine rules of the rulebook. Do not change the deliverable itself in this phase. If the target is not-needed when this runs, change nothing, record that in the result, and complete the task.",
+  "phaseText.sampleMaintenance":
+    "Revise the sample as a finished example that follows the revised rulebook. Use the shared sample context, do not simply copy the representative deliverable, and include the situations and exceptions that matter for decisions. Do not change the deliverable itself in this phase. If the target is not-needed when this runs, change nothing, record that in the result, and complete the task.",
+  "phaseText.templateMaintenance":
+    "Bring the template into line with the revised rulebook. Keep it to the skeleton, align the required sections, items, and table column names, and do not copy explanations or finished examples into it. Do not change the deliverable itself in this phase. If the target is not-needed when this runs, change nothing, record that in the result, and complete the task.",
+  "phaseText.kataPolicy":
+    "Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and put the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of levels 2 to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the writing guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result. Do not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to the authoritative source.",
+  "phaseText.dedup":
+    "Look across the target deliverables for the same facts, procedures, or definitions repeated in several documents. Choose the authoritative source for each piece of information, and reduce the other documents to the summary they need and a reference. Keep the responsibility and done_criteria of each deliverable, and make the terms and the handovers consistent.",
 } as const satisfies TranslatedMessages<typeof ja>;

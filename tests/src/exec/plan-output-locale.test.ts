@@ -16,8 +16,6 @@ import { readPlanFile } from "../../../src/shared/plan-conventions.js";
 // 前に作った文書を同じ判断で読めることを確かめる。
 
 const JAPANESE_RE = /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/u;
-// 規約の写しを指す目印は、どの言語でも変えない。
-const CONVENTIONS_MARK = "`共通規約 sha256:";
 const REGISTER_DIR = "docs/controls/project-register";
 const TEMPLATE_DIR = "docs/ja/specdojo/exec-templates";
 const packageRoot = process.cwd();
@@ -121,9 +119,7 @@ async function scaffold(mode: "edit" | "review", taskId = "PJR-TEST"): Promise<s
 }
 
 function japaneseLines(text: string): string[] {
-  return text
-    .split("\n")
-    .filter((line) => JAPANESE_RE.test(line) && !line.startsWith(CONVENTIONS_MARK));
+  return text.split("\n").filter((line) => JAPANESE_RE.test(line));
 }
 
 const scopeOf = (text: string) =>

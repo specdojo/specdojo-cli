@@ -117,8 +117,10 @@ export { buildMarkdown, isDctTemplateCatalog, renderCatalogTemplateBody };
 
 // Collects every local_id across all dct-*.yaml in a catalog directory.
 // Used to resolve cross-file depends_on references (same project, other file).
+// The directory does not exist until the first catalog is written.
 export function collectCatalogLocalIds(catalogPath: string): Set<string> {
   const ids = new Set<string>();
+  if (!existsSync(catalogPath)) return ids;
   const files = readdirSync(catalogPath).filter(isDctCatalogFileName).sort();
   for (const f of files) {
     let doc: DctDoc;

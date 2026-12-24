@@ -148,7 +148,7 @@ Git hook を作ると、commit の前に文書の整形・検査と実行記録�
 npm run orch:opus
 ```
 
-provider に応じて `npm run orch:sonnet`、`npm run orch:sol`、`npm run orch:opencode` などが利用できます。詳細は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] を参照してください。
+provider に応じて `npm run orch:sonnet`、`npm run orch:sol`、`npm run orch:opencode` などが利用できます。`package.json` が無いリポジトリには起動スクリプトを足せないため、`init` は代わりに `npx specdojo orchestrator launch --provider claude -- …` の形の起動コマンドを案内します。詳細は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] を参照してください。
 
 #### 具体的対話
 
@@ -683,7 +683,7 @@ register には上記のほか、以下の種別があります。目的に応�
 
 - 成功時は設定された統合先に変更が統合されます。コミット件名の scope は未指定なら空です。`feat(add-faq-section): ...` を使う場合は登録時に `--commit-scope add-faq-section` を指定します。
 - `docs/ja/projects/prj-0001/execution/runs/register/PJR-FA01/<run ID>/` に `result.md` が生成され、変更ファイル一覧や検証記録が保存されます。
-- 個票 `PJR-FA01` のステータスが `review` から `done` に遷移します。
+- 個票 `PJR-FA01` のステータスが `review` から `done` に遷移します。`register close` は、個票に `_TODO_` が残っていると止まり、残る章を示します。作業内容の表などに agent が埋めなかった所があれば、書いて commit してから流し直します。
 
 ### 折りたたんだコマンドと設定差分
 

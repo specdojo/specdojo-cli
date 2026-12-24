@@ -113,8 +113,9 @@ export type SpecDojoRunConfig = {
 /** Default IANA time zone for register date derivation when run.register_date_timezone is unset. */
 export const DEFAULT_REGISTER_DATE_TIMEZONE = "UTC";
 
+/** 案内する画面（設定ができる前の `config init` とその誤り）はどの設定でも英語のため、英語版を示す。 */
 export const SPECDOJO_CONFIG_REFERENCE_URL =
-  "https://docs.specdojo.org/ja/specdojo/references/specdojo-config-reference.html";
+  "https://docs.specdojo.org/en/specdojo/references/specdojo-config-reference.html";
 
 export type SpecDojoProjectConfig = {
   /**

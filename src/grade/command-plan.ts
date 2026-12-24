@@ -135,6 +135,7 @@ export function registerGradePlanCommands(grade: Command): void {
           projectId,
           outputDirectory,
           embedDocuments: options.embedDocuments,
+          locale: getOutputLocale(loadConfig().config),
           doneCriteriaByPath:
             target === "deliverable"
               ? resolveDeliverableDoneCriteria(paths, options.project)

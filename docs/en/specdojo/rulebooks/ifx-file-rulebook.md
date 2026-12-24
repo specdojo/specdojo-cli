@@ -45,7 +45,7 @@ flowchart LR
     IFXFILE -->|"Refers with schema_ref / references"| SCHEMA["Authoritative schema / type definition"]
 ```
 
-1. **Detailing from the list**: This specification is the detailed specification of a file exchange registered in `ifx-index`, which follows the [[specdojo:ifx-index-rulebook|External System Interface List Rulebook]] (`kind: ファイル` (file), or a contract for files exchanged in an external command integration or the like).
+1. **Detailing from the list**: This specification is the detailed specification of a file exchange registered in `ifx-index`, which follows the [[specdojo:ifx-index-rulebook|External System Interface List Rulebook]] (`kind: File`, or a contract for files exchanged in an external command integration or the like).
 2. **Correspondence of IDs**: Match the document ID written in `spec_ref` on the `ifx-index` side (e.g. `ifx-file-agent-evidence`) with `x-spec-meta.id` in this specification. For a contract that is not registered in `ifx-index`, such as state and evidence files internal to a CLI, write the referring specification (such as the CLI specification) in `based_on`, and compare against that specification.
 3. **Parties to the contract and parties to the file**: `source` / `target` are the source and target of the whole interaction contract, and `writer` / `reader` are the parties that actually write and read an individual file. When the party that produces the content of a report differs from the writer of the file, write the writer of the file in `writer`.
 
@@ -110,7 +110,7 @@ Place the following keys at the root of the YAML.
 | `source`          | Yes      | string         | System or party that sends or generates the file.                                                  |
 | `target`          | Yes      | string         | System or party that receives or uses the file.                                                    |
 | `direction`       | Yes      | string         | Direction of the exchange (`source_to_target` / `target_to_source` / `bidirectional`).             |
-| `format`          | Yes      | string         | Representative data format (`CSV` / `TSV` / `JSON` / `XML` / `その他` (other)).                    |
+| `format`          | Yes      | string         | Representative data format (`CSV` / `TSV` / `JSON` / `XML` / `Other`).                             |
 | `timing`          | Yes      | string         | Trigger, schedule, or pipeline stage at which the exchange occurs.                                 |
 | `transport`       | Yes      | object         | Means of transfer, endpoint where the file is placed, frequency, and safety of writing.            |
 | `schema`          | Yes      | object         | Syntax settings for each format, and field definitions or a reference to the authoritative schema. |
@@ -144,7 +144,7 @@ Define the following items in the `file` object for a single file, or in each el
 
 ### 5.5. Transfer method (transport)
 
-1. `method` (required): Specify the means of transfer from `ローカルファイルシステム` (local file system), `共有ストレージ` (shared storage), `SFTP`, `HTTPS`, `S3`, and `その他` (other).
+1. `method` (required): Specify the means of transfer from `Local file system`, `Shared storage`, `SFTP`, `HTTPS`, `S3`, and `Other`.
 2. `endpoint` (required): Describe the path of the storage directory, the host and path to connect to, or the URL to upload to. Do not write the values of credentials or private keys.
 3. `frequency` (required): Describe the frequency of the exchange (such as `Each time`, `Each time a task is executed`, `Daily`, and `Weekly`).
 4. `atomic_write` (optional): When reading a partly written file or conflicts have to be prevented on a local file system, shared storage, or the like, state explicitly the policy for writing to a temporary file (such as `.tmp`) and atomic replacement (such as `renameSync`).

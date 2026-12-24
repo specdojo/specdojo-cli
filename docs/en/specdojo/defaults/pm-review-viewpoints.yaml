@@ -1,120 +1,194 @@
 # specdojo-schema: none reason=translated-display-text
 # English text of the common review viewpoints, shown in the exec plan when `output_locale` is `en`.
-# Only `title` and `check` are here. Everything used for judging (role, category, evaluation,
-# default_severity, coverage types, document kinds, rubric, and size metrics) stays in
+# It is also shown in the grade plan. Only the text is here: `title`, `check`, and `evidence` of the
+# viewpoints, and the names and descriptions of the rubric levels. Everything used for judging (role,
+# category, evaluation, default_severity, document kinds, pass score, weights, and size limits) stays in
 # docs/ja/specdojo/defaults/pm-review-viewpoints.yaml, the only source of truth for the judgment.
 # When the text of a viewpoint changes there, update the same id here.
 translates: specdojo:pm-review-viewpoints
+grade_rubric:
+  levels:
+    - level: 0
+      name: Not usable
+      description: There is a blocker, and the document does not work from this viewpoint.
+    - level: 1
+      name: Insufficient
+      description: There are several major findings, or the purpose of the viewpoint is hardly met.
+    - level: 2
+      name: Needs work
+      description: There is a major finding, and some places lead to misuse or misreading.
+    - level: 3
+      name: Minor issues
+      description: There are only minor findings, and the document can be used in practice as it is.
+    - level: 4
+      name: Good
+      description: There are no findings, or only notes.
 viewpoints:
   - id: vp-po-purpose-alignment
     title: Alignment with the purpose and scope
     check: >-
       Do the main definitions and decisions of the deliverable agree with the purpose, scope, priorities, and publication policy of the project, and can their need be explained from the deliverable's own purpose or from a reference to a higher-level document? Is no means treated as a purpose when it has no matching purpose or outcome?
+    evidence: >-
+      The purpose, need, and expected effects in the project overview; the deliverable's own purpose, scope, and out-of-scope items; how the main definitions and decisions correspond to their higher-level basis; the reasons for decisions; references to related deliverables.
   - id: vp-po-decision-readiness
     title: Information needed to decide on approval
     check: >-
       Are the issues, open decisions, and scope of impact stated so that the PO can decide to approve, hold, or send back? The assignment of document roles and the progress of approval are tracked in the register, so do not ask for them in the text.
+    evidence: >-
+      What is to be decided, open decisions, premises, impact, next actions.
   - id: vp-po-publication-accountability
     title: Whether it can be published, and accountability
     check: >-
       Does it consist only of information that may be published, and does it assume that a human PO makes the final decision and is accountable for it?
+    evidence: >-
+      status, what is published, whether there is personal or non-public information.
   - id: vp-pm-plan-feasibility
     title: Readiness for planning
     check: >-
       Is the content of the deliverable detailed enough to use for breaking work into tasks, ordering them, estimating durations, and checking progress?
+    evidence: >-
+      Dependencies, units of work, done criteria, Role codes in charge, due dates or the timing of decisions.
   - id: vp-pm-dependency-risk
     title: Identifying dependencies, risks, and issues
     check: >-
       Are the dependencies, risks, issues, and change requests that affect later deliverables, the Schedule, or the PJR identified?
+    evidence: >-
+      depends_on, related documents, open decisions, candidates for PJR items, impact on the schedule.
   - id: vp-pm-control-reporting
     title: Connection to control and reporting
     check: >-
       Are the matters to copy to the progress, issues, risks, change requests, and decision records kept separate?
+    evidence: >-
+      Candidates to copy to the PJR, where to report, how to respond, Role codes in charge.
   - id: vp-ba-business-value
     title: Correspondence with business value
     check: >-
       Can it be explained which business problem or expected value of which people each main definition and decision answers, and do the main outcomes and policies correspond to that purpose?
+    evidence: >-
+      Who it is for, business problems, the effect of leaving them, expected value and effects, success criteria, reasons for decisions, correspondence with the main outcomes and policies, references to higher-level documents.
   - id: vp-ba-requirements-completeness
     title: Completeness of requirements and acceptance criteria
     check: >-
       Are the requirements, acceptance criteria, scope, and out-of-scope items detailed enough to check from the user's point of view?
+    evidence: >-
+      Requirements, acceptance criteria, scope, exclusions, term definitions.
   - id: vp-ba-stakeholder-clarity
     title: Clarity of stakeholders and usage situations
     check: >-
       Can the stakeholders, usage situations, and matters to agree on be read from the text? Do not ask the text to assign the roles that check or approve the document.
+    evidence: >-
+      Stakeholders, users, shop staff and operators, matters to agree on.
   - id: vp-arc-document-structure
     title: Document structure, placement, and naming
     check: >-
       Do the frontmatter, ID, file name, placement, headings, and links agree with the document system of the project?
+    evidence: >-
+      id, path, rulebook, based_on, headings, relative links, deliverable catalog.
   - id: vp-arc-cross-document-consistency
     title: Consistency between deliverables
     check: >-
       Is the deliverable free of contradictions with the deliverable catalog, Schedule, RACI, organization definition, member definition, and generated files? A finding of an inconsistency identifies the ID or path of the document it was compared with, and the contradicting text on both sides. The internal consistency of rulebooks, recipes, samples, and templates, and their consistency with one another and with where they are applied, are judged by vp-qe-kata-conformance and not by this viewpoint.
+    evidence: >-
+      local_id, depends_on, owner, roles, RACI, related documents, what a file was generated from, and, for each finding, the ID or path of the document it was compared with and the places in both.
   - id: vp-arc-technical-constraints
     title: Clarity of technical premises and constraints
     check: >-
       Are the technical premises, constraints, external dependencies, and configuration decisions stated as far as needed?
+    evidence: >-
+      Technical constraints, external dependencies, schemas, validation steps, configuration policy.
   - id: vp-arc-conciseness
     title: Redundancy and conciseness
     check: >-
       Does each section contribute a decision or a procedure of its own, without repetitions of the same point, explanations given both in a table and in the text, sentences that trace a diagram, background the purpose does not need, or restatements of a source of truth? Treat as redundant a restatement of operational text held in a shared source of truth such as the document metadata standard (roles, status and approval, revision and retirement, checks of document quality, and so on), and the same decision said again in several chapters. The minimum is met if the background, constraints, exceptions, and done criteria that a decision needs are kept. Do not mark down for length alone. If you can identify specific places that can be removed, merged, or replaced with a reference without losing information needed for a decision, the severity is minor. If their amount is large (what can be cut is about 20% of the text or more, for example when the same decision is said again in three or more places, or when restatements of a source of truth make up most of a chapter), it is major. For a document whose grade plan shows that a size metric exceeds its limit, show the places that can be cut in findings with line numbers. Even over the limit, add no finding if the excess is background, constraints, exceptions, or done criteria that a decision needs and nothing can be cut (the finding of the metric goes down to note and does not lower the score).
+    evidence: >-
+      Repetitions of the same point, explanations given both in a table and in the text, sentences that trace a diagram, background the purpose does not need, restatements of a source of truth (that a reference to it can replace), restatements of operational text held in a shared source of truth, the same decision said again in several chapters, and the size metrics in the grade plan (the ratio to the sample, the growth since the previous grade, and the share of chapters on operation and verification). Name the places, and their amount, that can be removed, merged, or replaced with a reference without losing information needed for a decision, while keeping the background, constraints, exceptions, and done criteria that a decision needs. Do not use length alone as the basis.
   - id: vp-arc-single-responsibility
     title: Single responsibility of the document
     check: >-
       Does the document have one central subject and one boundary of responsibility, with each chapter contributing directly to it? Consider splitting it if it has several subjects that can be referred to and updated independently, and they differ in readers or time of use, or correspond to different samples, recipes, or templates. The amount of text or the number of matching kata alone is not a defect. Repetitions of the same point and excessive restatements of a source of truth are judged by vp-arc-conciseness and not by this viewpoint.
+    evidence: >-
+      The purpose of the document, the subject of each chapter and how the chapters depend on one another, the units in which chapters are referred to and updated, the readers, the time of use, the matching samples, recipes, and templates, and candidate boundaries at which the parts would stand on their own after a split. For a finding that asks for a split, record the candidate boundary and the impact on references and the catalog.
   - id: vp-dev-implementation-readiness
     title: Connection to implementation and configuration work
     check: >-
       Can the inputs, constraints, and done criteria needed for implementation, configuration, and changes be read from the text?
+    evidence: >-
+      Settings, schemas, inputs, outputs, constraints, files to work on.
   - id: vp-dev-change-impact
     title: Impact of technical changes
     check: >-
       Is the impact of the change on existing deliverables, schemas, generation processes, commands, and operating procedures identified?
+    evidence: >-
+      Scope of impact, related code, schemas, generated files, commands, compatibility.
   - id: vp-dev-testability
     title: Technical verifiability
     check: >-
       Is it clear which lint, schema, build, and generation commands to check after changing the implementation or configuration?
+    evidence: >-
+      Validation commands, expected results, target files, what to do on errors.
   - id: vp-qe-done-criteria
     title: Meeting the done_criteria
     check: >-
       Does it meet the done_criteria of the deliverable catalog, or are the unmet criteria stated?
+    evidence: >-
+      done_criteria, review results, unresolved findings, the basis for the judgment.
   - id: vp-qe-verifiability
     title: Verifiability
     check: >-
       Are the success criteria, acceptance criteria, quality criteria, and settings worded so that pass / fail can be judged?
+    evidence: >-
+      Conditions for the judgment, numbers, states, required items, check steps.
   - id: vp-qe-omissions-consistency
     title: Omissions and contradictions
     check: >-
       Are the required chapters, required keys, references, responsibilities, and prohibitions free of omissions and contradictions? For a document in a language other than Japanese, judge the rules that assume Japanese after substituting them with "Document language and substitutions" in the document metadata standard.
+    evidence: >-
+      rulebook, schema, related documents, prohibitions, review history.
   - id: vp-qe-config-validity
     title: Validity of settings
     check: >-
       Do the settings, required keys, and references agree with the schema, and are they defined with valid values, with nothing missing and nothing extra?
+    evidence: >-
+      schema, required keys, set values, default values, validation results.
   - id: vp-qe-kata-conformance
     title: Conformance as kata
     check: >-
       Do the rulebook, recipe, sample, and template keep to the responsibility of their kind, and are the relations within a kata, between kata, and with where they are applied (including the organization definition and generated files they refer to) defined without contradiction? These kinds of consistency concerning kata are judged by this viewpoint and not by vp-arc-cross-document-consistency.
+    evidence: >-
+      The authoring standards, the kata declared in the rulebook, the questions of the recipe, the finished example of the sample, the skeleton of the template, cross-references, and the correspondence with where they are applied, including the organization definition and generated files.
   - id: vp-ux-readability
     title: Ease of reading and understanding
     check: >-
       From the deliverable's own purpose or a reference to a higher-level document, its name, and its metadata, can a first-time reader understand why it exists, its role, where it is used, what it covers, its main decisions, and which document to read next? If you can identify a place where the main point or a main decision cannot be read, the severity is major. Redundancy, such as repetitions of the same point and excessive restatements of a source of truth, is judged by vp-arc-conciseness and not by this viewpoint.
+    evidence: >-
+      The introduction, purpose and reasons, correspondence with the main outcomes and policies, references to higher-level documents, headings, tables, terms, related documents, supplementary explanations, the length of paragraphs and bullets and the number of points in each, and the background, reasons for decisions, exceptions, constraints, and done_criteria to keep.
   - id: vp-ux-user-flow
     title: Path for the user
     check: >-
       Is it organized so that users and future contributors can reach the information they need without getting lost? Judge it against one of these criteria: whether the needed chapter can be found from the table of contents, whether the references to related deliverables are in suitable places, and whether the explanation goes in order from premises to conclusions. Treat it as a defect only if you can identify the specific place where a reader loses track of information.
+    evidence: >-
+      Table of contents, related links, steps, references, samples, the order of explanation.
   - id: vp-ux-language-consistency
     title: Consistency of terms and expressions
     check: >-
       Are the terms, Role codes, deliverable names, states, and labels used uniformly, in a way that does not confuse the reader? Judge the rules about the language of a document (such as Japanese names, the writing style, and the line for the English name) after substituting them for the language of the document with "Document language and substitutions" in the document metadata standard. Do not point out that a document in a language other than Japanese is not in Japanese.
+    evidence: >-
+      Term definitions, variations in notation, Role codes, local_id, status, labels.
   - id: vp-ops-release-readiness
     title: Readiness for release and publication
     check: >-
       Are the premises and unresolved matters needed for publishing, distributing, moving to ready, and deciding on a release stated?
+    evidence: >-
+      status, conditions for ready, what is published, unresolved findings, checks before publication.
   - id: vp-ops-operability
     title: Ease of operation
     check: >-
       Can the information needed for continued updates, regeneration, change management, answering inquiries, and responding to failures be read from the text?
+    evidence: >-
+      Operating procedures, regeneration steps, change management, contact for inquiries, Role codes in charge.
   - id: vp-ops-agent-boundary
     title: Boundary of delegation to agents
     check: >-
       Is the text free of anything that leaves the final approval, the decision on whether to publish, or accountability to an agent?
+    evidence: >-
+      owner, reviewer, approver, agent_mode, manual gate, accountability for approval.

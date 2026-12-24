@@ -10,8 +10,8 @@ specdojo:
   template: specdojo:ifx-index-template
   translated_from:
     locale: ja
-    source_hash: 6811d90c3ca83866385c164c1e2d49a7adb3ca65dd55fdf644ec166ebfe1dfb4
-    date: "2026-12-23"
+    source_hash: c0e7b1f8aab46cf12da24d365a62285924f0541d6089068308694f1f456916f4
+    date: "2026-12-24"
 ---
 
 # External System Interface List Rulebook
@@ -64,7 +64,7 @@ The declared skeleton holds the framework of the keys. This section defines the 
 | Navigation links to details                  | Required          | Put the existing ID of the corresponding specification in `spec_ref`. If it is not yet in place or the correspondence has not been checked, use `TBD`, and leave the information in “References to details and unresolved matters” in a comment |
 | Navigation links to agreement and management | Required          | Map the verifiers and the matters to agree on for each interface in comments. When there are unresolved matters, show the affected integrations and follow-up work, and the range put on hold for the time being                                |
 
-Read `direction` relative to the specified `source` and `target`: use `source_to_target` when sending from `source`, and `target_to_source` when receiving from `target`. When one contract covers both the request and the response, use `bidirectional`, and distinguish the meaning of the data sent and the acceptance result in a comment. For `kind`, choose the means of exchange at the boundary from `API`, `ファイル` (file), `メッセージ` (message), and `コマンド` (command). For `format`, choose from `CSV`, `JSON`, and `XML`; if none applies, use `その他` (other), and if it is undecided, use `TBD`, and add the breakdown or the open question in a comment. Even when an item is optional in the schema, fill it in if this section requires it, so that the decisions are passed downstream from this list.
+Read `direction` relative to the specified `source` and `target`: use `source_to_target` when sending from `source`, and `target_to_source` when receiving from `target`. When one contract covers both the request and the response, use `bidirectional`, and distinguish the meaning of the data sent and the acceptance result in a comment. For `kind`, choose the means of exchange at the boundary from `API`, `File`, `Message`, and `Command`. For `format`, choose from `CSV`, `JSON`, and `XML`; if none applies, use `Other`, and if it is undecided, use `TBD`, and add the breakdown or the open question in a comment. Even when an item is optional in the schema, fill it in if this section requires it, so that the decisions are passed downstream from this list.
 
 ## 6. Writing guidance
 

@@ -341,13 +341,14 @@ describe("catalog language", () => {
     await expect(await buildDocuments()).toMatchFileSnapshot(`${GOLDEN}/${to}-documents.snap`);
   });
 
-  it("keeps the agent instruction in Japanese", async () => {
+  it("writes the agent instruction in the output language", async () => {
     writeCatalogs();
     setLocale(undefined);
-    const japanese = await run(["catalog", "plan", "prompt", "--domain", "data-flow"]);
-    setLocale("en");
+    expect(await run(["catalog", "plan", "prompt", "--domain", "data-flow"])).toContain("判定手順");
 
-    expect(japanese).toContain("判定手順");
-    expect(await run(["catalog", "plan", "prompt", "--domain", "data-flow"])).toBe(japanese);
+    setLocale("en");
+    const english = await run(["catalog", "plan", "prompt", "--domain", "data-flow"]);
+    expect(english).toContain("How to decide");
+    expectNoJapanese(english);
   });
 });

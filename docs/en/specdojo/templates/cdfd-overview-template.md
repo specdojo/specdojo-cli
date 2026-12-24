@@ -160,10 +160,10 @@ master_store: "_DATA_STORE_NAME_" {
 }
 business_area: "_BUSINESS_AREA_NAME_" {
   class: area
-  process_group: "_PROCESS_GROUP_NAME_\n_PROCESS_AREA_ID_〜_PROCESS_AREA_ID_" {
+  process_group: "_PROCESS_GROUP_NAME_\n_PROCESS_AREA_ID_ to _PROCESS_AREA_ID_" {
     class: process_GROUP
   }
-  next_process_group: "_PROCESS_GROUP_NAME_\n_PROCESS_AREA_ID_〜_PROCESS_AREA_ID_" {
+  next_process_group: "_PROCESS_GROUP_NAME_\n_PROCESS_AREA_ID_ to _PROCESS_AREA_ID_" {
     class: process_NEXT_GROUP
   }
   transaction_store: "_DATA_STORE_NAME_" {

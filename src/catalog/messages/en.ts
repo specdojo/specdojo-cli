@@ -74,4 +74,58 @@ export const en = {
   "generate.notWritten": "Not written ({domain}): stopped because of validation errors.",
   "generate.varWithPlan":
     "--var cannot be combined with --plan. The placeholder values come from variables (with evidence) in dct-plan-<domain>.yaml.",
+
+  "prompt.input.data-flow": "Data flow (main basis for the decisions)",
+  "prompt.input.upstream-deliverable": "Upstream deliverable",
+  "prompt.input.existing-catalog": "Existing catalog (baseline)",
+  "prompt.input.template": "Template",
+  "prompt.input.other": "Other",
+  "prompt.title": "# Instructions for deciding the deliverables of a catalog ({domain})",
+  "prompt.intro":
+    "For the domain `{domain}` of project {project}, read only the input documents below and decide the deliverables that are needed, the placeholder values, the candidates that are not adopted, and the matters that are still open.",
+  "prompt.output.heading": "## 1. Output",
+  "prompt.output.path": "- Write to: `{path}`",
+  "prompt.output.schema": "- Schema to follow: `{path}` (do not add fields outside its structure)",
+  "prompt.output.yamlOnly":
+    "- Output only YAML. Explain your decisions in `rationale` and `open_questions`.",
+  "prompt.output.notCatalog":
+    "- Do not write the deliverables catalog itself (`dct-<domain>.yaml`). The template and the generator are responsible for `groups`, `base_path`, and `done_criteria`.",
+  "prompt.input.heading": "## 2. Inputs",
+  "prompt.input.templateLine": "- Template: `{path}` (id: `{id}`)",
+  "prompt.input.missing":
+    "- No input documents could be resolved. Make no decisions, and report that the inputs are missing.",
+  "prompt.input.line": "- {label}: `{path}`",
+  "prompt.input.only":
+    "Do not base decisions on any other document. If you need more input, write the documents you need in `open_questions`.",
+  "prompt.steps.heading": "## 3. How to decide",
+  "prompt.steps.read":
+    "1. Read the data flow documents and list the business areas, the processing units, and the kinds of information that appear.",
+  "prompt.steps.instances":
+    "2. For each entry of the template, decide which deliverables this domain needs.",
+  "prompt.steps.pattern":
+    "3. Decide `iteration_pattern`. Use `pattern-a` to repeat the entries for several business areas, and `pattern-b` to split one business area into a fixed `local_id` for each processing unit.",
+  "prompt.steps.patternA":
+    "4. With `pattern-a`, write the value, the evidence, and the reason in `variables` for each placeholder (such as `_TERM_`), and make `local_id` match the expanded value.",
+  "prompt.steps.patternB":
+    "5. With `pattern-b`, do not use `variables`. Give each processing unit a fixed `local_id`, and write the template entry it comes from in `template_local_id`.",
+  "prompt.steps.exclusions":
+    "6. For template entries and business areas you do not adopt, write the candidate and the reason in `exclusions`.",
+  "prompt.steps.open":
+    "7. When the inputs give no evidence for a placeholder, for whether something is needed, or for a name or a dependency, do not decide it. Write the reason and the next action in `open_questions`.",
+  "prompt.rules.heading": "## 4. Rules for the decisions",
+  "prompt.rules.evidence":
+    "- Give at least one `evidence`, the ID or path of an input document, for every entry in `deliverables[]` and `variables[]`.",
+  "prompt.rules.noGuess":
+    "- Do not decide anything by guessing. For a decision you are not sure of, set `confidence: low` and also add an entry to `open_questions`.",
+  "prompt.rules.localId":
+    "- Write `local_id` in kebab-case, leave no placeholder in it, and make it unique within the project.",
+  "prompt.rules.dependsOn":
+    "- In `depends_on`, write only a `local_id` in this plan or in an existing catalog.",
+  "prompt.rules.existingCatalog":
+    "- This domain already has a catalog ({paths}). If you drop an existing `local_id`, write the reason in `exclusions`.",
+  "prompt.rules.existingPlan":
+    "- A previous result `{path}` exists. Do not replace it unconditionally; write the reasons for the update in `notes` so that the differences can be reviewed.",
+  "prompt.finish.heading": "## 5. Final check",
+  "prompt.finish.fix":
+    "If the validation returns errors, do not fill in values by guessing. Correct the reported fields or move them to `open_questions`.",
 } as const satisfies TranslatedMessages<typeof ja>;

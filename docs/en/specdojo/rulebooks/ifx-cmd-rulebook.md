@@ -33,7 +33,7 @@ This document defines the criteria for defining the execution contract with an e
 ## 3. File naming and IDs
 
 - Make the filename `ifx-cmd-<term>.yaml`, and the local part of the ID `ifx-cmd-<term>`. Make `<term>` a kebab-case name that represents the purpose of the integration or the external CLI, and follow the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the location and the range of ownership of the ID.
-- Set `interfaces[].kind` in `ifx-index` to `コマンド` (command), and make the ID of this specification uniquely resolvable from `interfaces[].spec_ref`. `TBD` may be used only while the detailed specification has not been created.
+- Set `interfaces[].kind` in `ifx-index` to `Command`, and make the ID of this specification uniquely resolvable from `interfaces[].spec_ref`. `TBD` may be used only while the detailed specification has not been created.
 - When you separate the contracts of the same CLI, such as reading and updating, add the purpose, as in `ifx-cmd-git-read` / `ifx-cmd-git-write`. Do not include a version or status in the ID.
 - The ID of the bundled completed example, `specdojo:ifx-cmd-sample`, is an exception to the naming, and is not used as a reference from an actual `ifx-index`.
 

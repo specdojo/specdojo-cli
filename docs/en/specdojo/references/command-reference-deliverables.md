@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 96baab599a794847307fef0f50dc168c13f7aed138b7fd15b8e92e304f50d22a
+    source_hash: 21c74d8a2131d2d42fbd92b1578e6fd0ffe19f71768d3f9187b8451864f79c40
     date: "2026-12-24"
 ---
 
@@ -43,7 +43,7 @@ Main options:
 | `--target-rulebook <rulebook>` | The rulebook document ID of a deliverable not in the catalog (used with `--target` and `--target-path`)       |
 | `--force`                      | Overwrites existing files                                                                                     |
 
-When `output_locale` in the settings is `en`, the headings, table columns, and explanatory text of `generated/dct-*.md` and the index, and the on-screen display and errors of `catalog`, are written in English ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). The names and summaries written in the catalog are not translated. The instructions to the agent that `catalog plan prompt` outputs are in Japanese with any setting.
+When `output_locale` in the settings is `en`, the headings, table columns, and explanatory text of `generated/dct-*.md` and the index, and the on-screen display and errors of `catalog`, are written in English ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). The names and summaries written in the catalog are not translated. The instructions to the agent that `catalog plan prompt` outputs are also written in the same language.
 
 ### 1.1. catalog scaffold
 
@@ -173,7 +173,7 @@ npm run validate:schema:file -- \
 | `build --only schedule` | Generates the track schedule from the strategy | `specdojo build --only schedule --project prj-0001 --track launch --force` |
 | `where schedule`        | Shows the paths related to the schedule        | `specdojo where schedule --project prj-0001`                               |
 
-When `output_locale` in the settings is `en`, the titles, the names of phases and milestones, and the notes of the generated strategy and track, and the on-screen errors and warnings, are written in English ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). The `description` of a phase is in Japanese with any setting, because it is an instruction to the agent. The names of the phases and milestones of a track are copied from the strategy, so after switching the language, recreate the strategy with `schedule strategy generate --force` and then generate the track. Titles and notes written by hand are not changed even when the files are recreated.
+When `output_locale` in the settings is `en`, the titles, the names of phases and milestones, and the notes of the generated strategy and track, and the on-screen errors and warnings, are written in English ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). The `description` of a phase (the instruction to the agent) is also written in the same language. The names of the phases and milestones of a track are copied from the strategy, so after switching the language, recreate the strategy with `schedule strategy generate --force` and then generate the track. Titles and notes written by hand are not changed even when the files are recreated.
 
 ### 2.1. build --only schedule
 
@@ -271,7 +271,16 @@ For the document of the doc id, `index history <id>` follows renames with `git l
 
 `index stale-translations` compares `specdojo.translated_from.source_hash` of a translation with the current SHA-256 of the whole file of the authoritative source (the same path in `docs/<locale>/`; the default of `locale` is `ja`). When translating, record the value obtained with `sha256sum <path of the authoritative source>` and the translation date `date` (`YYYY-MM-DD` in quotation marks). The frontmatter is also included, so the range is the same as that of `content_hash` of grade. If a translation is stale, you can check the changes with `git log -p --since=<translation date> -- <path of the authoritative source>`. Also check uncommitted changes with `git diff -- <path of the authoritative source>`.
 
-- `missing-translated-from`: There is no valid `source_hash` or `date`. When there is only `commit` in the old format, also check the content of the translation before updating the record.
+Translations that cannot hold the record in their frontmatter (YAML files, and the templates for plans and results in `exec-templates`) are recorded in the list `docs/<locale>/translated-from.yaml`. The key is the relative path from `docs/<locale>/`, and the value is `source_hash` and `date`. A YAML file is counted as a translation only when a file at the same path exists in the authoritative source, or when it is in the list. For Markdown, the record in the frontmatter is used first, and the list is read only when there is none.
+
+```yaml
+files:
+  specdojo/samples/gl-sample.yaml:
+    source_hash: <SHA-256 of the authoritative source>
+    date: "2026-12-24"
+```
+
+- `missing-translated-from`: There is no valid `source_hash` or `date` in either the frontmatter or the list. When there is only `commit` in the old format, also check the content of the translation before updating the record.
 - `source-missing`: There is no file of the authoritative source.
 
 By default, the command only outputs the list as a warning, with exit code 0. With `--strict`, the exit code is 1 if there is even one translation that is not up to date. It does not automatically rewrite translations or file items for corrections.
@@ -370,20 +379,20 @@ context:
   Version of the generation source: "`7c41e9d` of `main`"
 ```
 
-| Field                | Content                                                                                                                                                                    |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `specs[]`            | A file of a spec document, or a directory under which `*.md` files are read recursively. Documents without `specdojo.id` are not read                                      |
-| `specs[].id_pattern` | A regular expression for the id (the part without the namespace) of the documents to treat as specs                                                                        |
-| `out`                | The output destination. The requirement documents and the output destination are excluded from the extraction of specs                                                     |
-| `id`, `title`        | The id and H1 of the output document. The defaults are `trc-requirements-to-specs` and `トレーサビリティ（要求→仕様）` (Requirements traceability (requirements to specs)) |
-| `status`             | `status` in the frontmatter (`draft`, `ready`, or `deprecated`). The default is `draft`                                                                                    |
-| `purpose`            | The purpose written in “Purpose and scope” (Markdown). If it is not written, fixed text is created from the requirement documents and the extraction range of the specs    |
-| `out_of_scope[]`     | What is out of scope (`target`) and the reason (`reason`), written in “Purpose and scope”. Both are required. They do not change the population or the extraction range    |
-| `based_on`           | IDs to add to `based_on` in the frontmatter. The requirement documents of the population and the matched specs are included automatically                                  |
-| `context`            | Rows to add to “Trace premises” (such as the version of the generation source)                                                                                             |
+| Field                | Content                                                                                                                                                                 |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `specs[]`            | A file of a spec document, or a directory under which `*.md` files are read recursively. Documents without `specdojo.id` are not read                                   |
+| `specs[].id_pattern` | A regular expression for the id (the part without the namespace) of the documents to treat as specs                                                                     |
+| `out`                | The output destination. The requirement documents and the output destination are excluded from the extraction of specs                                                  |
+| `id`, `title`        | The id and H1 of the output document. The defaults are `trc-requirements-to-specs` and `Requirements traceability (requirements to specs)`                              |
+| `status`             | `status` in the frontmatter (`draft`, `ready`, or `deprecated`). The default is `draft`                                                                                 |
+| `purpose`            | The purpose written in “Purpose and scope” (Markdown). If it is not written, fixed text is created from the requirement documents and the extraction range of the specs |
+| `out_of_scope[]`     | What is out of scope (`target`) and the reason (`reason`), written in “Purpose and scope”. Both are required. They do not change the population or the extraction range |
+| `based_on`           | IDs to add to `based_on` in the frontmatter. The requirement documents of the population and the matched specs are included automatically                               |
+| `context`            | Rows to add to “Trace premises” (such as the version of the generation source)                                                                                          |
 
 - What counts for an item is a pair in which the requirement document is declared in `relations.satisfies` and `@req:` is written in the body. For a requirement document whose item IDs fit the form of an ID reference, a spec that writes an item ID directly in `relations.satisfies` is also counted for that item.
-- The status is `充足` (satisfied) when all matched specs are `ready` and no `_UNDECIDED_` or `_TODO_` remains in their bodies. The “Gaps” section shows the requirements that are not `充足` (satisfied) and the reasons.
+- The status is `satisfied` when all matched specs are `ready` and no `_UNDECIDED_` or `_TODO_` remains in their bodies. The “Gaps” section shows the requirements that are not `satisfied` and the reasons.
 - The output is formatted with prettier.
 - When `output_locale` in the settings is `en`, the sections, table columns, statuses, gap text, default of `title`, and display of the checks are written in English ([[specdojo:specdojo-config-reference|SpecDojo Configuration Reference]]). The summaries of requirements, `purpose` in the settings, and similar text are not translated. A mapping table created in one language can be recreated with the setting for the other language.
 
@@ -528,7 +537,7 @@ out_dir: reports/cbt/
 
 | Field                      | Content                                                                                                                                                                                                                                                                           |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `contracts`, `smoke`       | The documents of the contract list and the smoke tests. `smoke` may be omitted if no `suites` has the stage `導通テスト` (smoke tests)                                                                                                                                            |
+| `contracts`, `smoke`       | The documents of the contract list and the smoke tests. `smoke` may be omitted if no `suites` has the stage `Smoke tests`                                                                                                                                                         |
 | `documents`                | The range in which to check whether the document IDs of the sources of truth exist (files or directories)                                                                                                                                                                         |
 | `requirements`             | The requirement documents. Besides `path`, you can write `id` (the short ID written in tags) and `item_pattern` (a regular expression for the form of the item IDs; needed for forms such as `SAC-PERF-01`). Write the population in the table of “Overview” in the contract list |
 | `test_files`               | The range of all tests (glob). It is used to find files that match but are not in the test inventory                                                                                                                                                                              |
@@ -605,7 +614,7 @@ The kinds of diagnostics are as follows.
 | `requirement-unlisted` | A requirement item for which the population table says neither that it is in the population nor that it is excluded                | -                |
 
 - When nested locations (`tests/a/` and `tests/a/b/`) have rows with the same contract name, a test that matches both becomes `ambiguous-contract` and is not tied to either row. If the inner row has no other test, `contract-untested` is also output.
-- Rows of journeys are tied only to `suites` of `導通テスト` (smoke tests) without `frequency`.
+- Rows of journeys are tied only to `suites` of `Smoke tests` without `frequency`.
 - `--check` also compares the value of `--fail-on` and the commit of the repository that has the documents. Run it with the same arguments as when the output was created, against the same version.
 
 #### 7.1.1. Language of the output, and names in the input tables
@@ -662,16 +671,16 @@ npx specdojo test-docs stamp --suite own --environment ci \
   --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" --output reports/own/run-1.json
 ```
 
-| Option                         | Use                                                                                                                                                                                                                                      |
-| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--suite`, `--environment`     | The name in `suites` of the settings, and the environment                                                                                                                                                                                |
-| `--report`, `--format`         | The report and its format. `junit` for vitest, `playwright` (JSON reporter) for Playwright                                                                                                                                               |
-| `--run-id`, `--attempt`        | The CI run, and the attempt number of the re-run (from 1)                                                                                                                                                                                |
-| `--shard <index/total>`        | When the tests are sharded (such as `2/4`)                                                                                                                                                                                               |
-| `--started-at <date-time>`     | The start date and time. Required for `junit`, because it is not kept in the JUnit XML. For Playwright, it is read from the report                                                                                                       |
-| `--deployed-version <version>` | The version deployed for the smoke tests. Required for the stage `導通テスト` (smoke tests). If it is a tag, the command checks that the commit it points to is the same as the current commit. If it is not a tag, also pass `--commit` |
-| `--path-prefix <path>`         | The prefix that makes the file paths in the report relative to the repository root. When omitted, it is decided automatically                                                                                                            |
-| `--output <path>`              | Where to write the run record. It does not write to a file that already exists. The form is `docs/specdojo/schemas/v1/test-run.schema.yaml`                                                                                              |
+| Option                         | Use                                                                                                                                                                                                                         |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--suite`, `--environment`     | The name in `suites` of the settings, and the environment                                                                                                                                                                   |
+| `--report`, `--format`         | The report and its format. `junit` for vitest, `playwright` (JSON reporter) for Playwright                                                                                                                                  |
+| `--run-id`, `--attempt`        | The CI run, and the attempt number of the re-run (from 1)                                                                                                                                                                   |
+| `--shard <index/total>`        | When the tests are sharded (such as `2/4`)                                                                                                                                                                                  |
+| `--started-at <date-time>`     | The start date and time. Required for `junit`, because it is not kept in the JUnit XML. For Playwright, it is read from the report                                                                                          |
+| `--deployed-version <version>` | The version deployed for the smoke tests. Required for the stage `Smoke tests`. If it is a tag, the command checks that the commit it points to is the same as the current commit. If it is not a tag, also pass `--commit` |
+| `--path-prefix <path>`         | The prefix that makes the file paths in the report relative to the repository root. When omitted, it is decided automatically                                                                                               |
+| `--output <path>`              | Where to write the run record. It does not write to a file that already exists. The form is `docs/specdojo/schemas/v1/test-run.schema.yaml`                                                                                 |
 
 - Run it even when the tests fail. Keep the records and reports in separate files for each attempt and shard. If there is no record of an earlier attempt, `missing-attempt` results.
 - A record points to its report with a relative path from the record. When you move them, move them together.
@@ -778,22 +787,22 @@ trace:
   levels: [atc, stc]
 ```
 
-| Field                                 | Content                                                                                                                                                                                                                |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `requirements[].path`                 | A requirement document. The item IDs at the beginning of headings and in the first column of tables (the default form is 2 or more uppercase letters, a hyphen, and digits, such as `BAC-01`) become the population    |
-| `requirements[].item_pattern`         | The form of the item IDs (a regular expression). Specify it for documents in which the default form does not pick up the IDs or picks up too many                                                                      |
-| `requirements[].items`                | The item IDs to include in the population. The other items are handled as requirements that exist but are not included in the population (outside the population)                                                      |
-| `requirements[].population`           | When `false`, all items of the document are outside the population                                                                                                                                                     |
-| `requirements[].id`                   | The requirement document ID written in tags. When omitted, it is `id` in the frontmatter without the namespace (`bac-sample` for `specdojo:bac-sample`)                                                                |
-| `catalogs[].index`                    | The catalog overview (`<level>-index`). The term, the overview, the requirement items to verify, and the supporting specs are read from the target table that has the column `テストコードの場所` (test code location) |
-| `catalogs[].targets`                  | Overrides of rows of the target table (`title`, `id`, `requirements`, and `test_paths`), and additions of targets not in the table                                                                                     |
-| `catalogs[].reports`                  | The reports. `format` is `playwright` or `junit`. `path_prefix` is added before the file paths in the report (it makes the relative paths from `testDir` of Playwright relative to the repository)                     |
-| `catalogs[].traceable`                | Whether the stage is tied per requirement item. By default, it is `true` only for `atc` and `stc` (the requirement and priority columns and the checks on requirements are output)                                     |
-| `catalogs[].context`, `trace.context` | Rows to add to “Generation premises” (such as the version, the period of execution, and the acceptance check record)                                                                                                   |
-| `trace`                               | The output destination of the trace table. When `levels` is omitted, the `traceable` stages are scanned                                                                                                                |
+| Field                                 | Content                                                                                                                                                                                                             |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `requirements[].path`                 | A requirement document. The item IDs at the beginning of headings and in the first column of tables (the default form is 2 or more uppercase letters, a hyphen, and digits, such as `BAC-01`) become the population |
+| `requirements[].item_pattern`         | The form of the item IDs (a regular expression). Specify it for documents in which the default form does not pick up the IDs or picks up too many                                                                   |
+| `requirements[].items`                | The item IDs to include in the population. The other items are handled as requirements that exist but are not included in the population (outside the population)                                                   |
+| `requirements[].population`           | When `false`, all items of the document are outside the population                                                                                                                                                  |
+| `requirements[].id`                   | The requirement document ID written in tags. When omitted, it is `id` in the frontmatter without the namespace (`bac-sample` for `specdojo:bac-sample`)                                                             |
+| `catalogs[].index`                    | The catalog overview (`<level>-index`). The term, the overview, the requirement items to verify, and the supporting specs are read from the target table that has the column `Test code location`                   |
+| `catalogs[].targets`                  | Overrides of rows of the target table (`title`, `id`, `requirements`, and `test_paths`), and additions of targets not in the table                                                                                  |
+| `catalogs[].reports`                  | The reports. `format` is `playwright` or `junit`. `path_prefix` is added before the file paths in the report (it makes the relative paths from `testDir` of Playwright relative to the repository)                  |
+| `catalogs[].traceable`                | Whether the stage is tied per requirement item. By default, it is `true` only for `atc` and `stc` (the requirement and priority columns and the checks on requirements are output)                                  |
+| `catalogs[].context`, `trace.context` | Rows to add to “Generation premises” (such as the version, the period of execution, and the acceptance check record)                                                                                                |
+| `trace`                               | The output destination of the trace table. When `levels` is omitted, the `traceable` stages are scanned                                                                                                             |
 
 - “Test names and contracts” in the [[specdojo:cbt-test-code-rulebook|Test Implementation (Contract-Based Testing) Rulebook]] is the authoritative source for the format of tags. Write a tag as `@req:<requirement-document-id>:<item-id>`, and the priority as `@p0`, `@p1`, or `@p2`. For Playwright, tags and annotations (`<requirement-document-id>:<item-id>` in the description of `type: "req"`) are read. For JUnit XML, the tags embedded in test names, and `<property name="tags">` and `<property name="req">`, are read. The separator between the describe and the test name is `›` (Playwright) or `>` (Vitest).
-- Tests are arranged in the order in which they are written in the files under `テストコードの場所` (test code location) in the target table, with the rows of the same viewpoint (the top-level describe) kept together. A test without a result in the report (such as one in a report of `playwright test --list --reporter=json`) is `未実行` (not run). When the same test has several results (one for each project of Playwright, or several reports), they are combined into one: `failed` if there is any failure, then `flaky`, `passed`, and `skipped` in this order, and `未実行` (not run) only when there is no other result. A test that passed in a re-run is also `failed` when the report of the earlier failure is listed.
+- Tests are arranged in the order in which they are written in the files under `Test code location` in the target table, with the rows of the same viewpoint (the top-level describe) kept together. A test without a result in the report (such as one in a report of `playwright test --list --reporter=json`) is `not run`. When the same test has several results (one for each project of Playwright, or several reports), they are combined into one: `failed` if there is any failure, then `flaky`, `passed`, and `skipped` in this order, and `not run` only when there is no other result. A test that passed in a re-run is also `failed` when the report of the earlier failure is listed.
 - An unknown `status` of Playwright and a JUnit element that cannot be read as XML are errors, because the result cannot be decided, and no document is written (exit code 1).
 - The parts written by hand are carried over from the previous version of the document. The “Manual test cases” section is kept in the documents for each target, and the “Purpose and scope”, “Gaps and responses”, and “Change history and update rules” sections are kept in the trace table. The columns `case_id`, requirement, priority, and result in the table of manual test cases are counted in the counts of the summary, `relations.verifies`, and the trace table. If you correct a generated section by hand, the correction is lost at the next generation.
 - `status` in the frontmatter keeps the value of the previous version, and a newly created document is `draft`. The output is formatted with prettier.
@@ -808,7 +817,7 @@ The kinds of checks are as follows. The summary of the generated document also s
 | `out-of-population`  | Tags that point to a requirement that exists but is outside the population                                                              | -                |
 | `unassigned-in-term` | Tags that point to a requirement not assigned to that term in the target table (only for `traceable` stages)                            | -                |
 | `missing-in-term`    | Requirement items assigned to that term that have neither an active test nor a manual test case                                         | -                |
-| `unmapped-test`      | Tests that are not under `テストコードの場所` (test code location) of any target                                                        | -                |
+| `unmapped-test`      | Tests that are not under `Test code location` of any target                                                                             | -                |
 
 ## 8. Related guides
 

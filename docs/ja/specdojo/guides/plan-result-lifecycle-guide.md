@@ -415,7 +415,7 @@ plan の構造と生成規則は schema・本ガイド・各テンプレート�
 
 共通規約は `xp-common-conventions-template.md`（edit / review 共通）と、`mode` に対応する `xep-common-conventions-template.md`（edit 専用）または `xrp-common-conventions-template.md`（review 専用）を組み合わせます。接頭辞の `x` は exec、`p` は plan、`e` / `r` は edit / review を表します。各ファイルの `plan-essentials` マーカー間を plan の `_COMMON_CONVENTIONS_` 位置へ順に展開し、規約の詳細を読む案内には両ファイルのパスを載せます。マーカーのないローカル断片は全文を展開します。grade の plan はこれらの規約を使いません。
 
-保存する plan では、末尾に展開済みの共通規約を `` `共通規約 sha256:<内容のハッシュ>` `<リポジトリルートからのパス>` `` の形で記録します。規約本体は `<execution_path>/conventions/<SHA-256>.txt` に版ごとに一度だけ、整形で内容が変わらないようプレーンテキストで保存します。
+保存する plan では、末尾に展開済みの共通規約を `` `共通規約 sha256:<内容のハッシュ>` `<リポジトリルートからのパス>` `` の形で記録します。設定の `output_locale` が `en` のときは、`共通規約` の代わりに `Common conventions` と書きます。読むときは、設定によらずどちらの語も受け付けます。規約本体は `<execution_path>/conventions/<SHA-256>.txt` に版ごとに一度だけ、整形で内容が変わらないようプレーンテキストで保存します。
 
 plan を編集・移動するときは次を守ってください。
 

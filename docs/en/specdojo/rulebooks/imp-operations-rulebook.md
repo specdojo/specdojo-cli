@@ -76,8 +76,8 @@ In the sections that contain a table, the following columns are required. Use th
 
 | Section                 | Required columns                                                                                                                         |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Impact analysis summary | Degree of impact, Count, Main target operations, Priority response (`要` (Needed) / `否` (Not needed))                                   |
-| Detailed impact list    | Affected operation, Need for change (`要` (Needed) / `否` (Not needed)), Degree of impact, Response, Basis for the decision, Notes       |
+| Impact analysis summary | Degree of impact, Count, Main target operations, Priority response (`Needed` / `Not needed`)                                             |
+| Detailed impact list    | Affected operation, Need for change (`Needed` / `Not needed`), Degree of impact, Response, Basis for the decision, Notes                 |
 | Response                | Degree of impact, Response item, Due date, Owner, Premises, Done criteria                                                                |
 | Unresolved matters      | Open question, Missing information, Impact on operational decisions, Interim handling, Decision deadline, Owner, Register item copied to |
 
@@ -109,7 +109,7 @@ This section shows the decision criteria for each section, with good and bad exa
   - High: Any of the following exists: a failure cannot be detected or given a first response, a stop longer than the allowed time, or the requirements for controls or audit cannot be met.
   - Medium: High does not apply, and a change of a procedure, monitoring setting, or team structure, or an announcement to users, is needed.
   - Low: Neither high nor medium applies, and the current operations can be continued.
-- After the table, recommend one of `受入` (Accept) / `条件付き受入` (Accept conditionally) / `見送り` (Defer) as the conclusion on the change request from the standpoint of operations; for conditional acceptance show the conditions, and for a deferral show the reason.
+- After the table, recommend one of `Accept` / `Accept conditionally` / `Defer` as the conclusion on the change request from the standpoint of operations; for conditional acceptance show the conditions, and for a deferral show the reason.
 
 | Viewpoint      | Good example                                                                                 | Bad example                                             |
 | -------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
@@ -119,7 +119,7 @@ This section shows the decision criteria for each section, with good and bad exa
 
 ### 6.4. Detailed impact list
 
-- Make the response one of `実施` (Implement) / `代替` (Alternative) / `見送り` (Defer), and in the basis for the decision, write the reason for the assessment of the degree of impact along the viewpoints of “Impact analysis summary”. For a viewpoint without impact, leave the reason as well.
+- Make the response one of `Implement` / `Alternative` / `Defer`, and in the basis for the decision, write the reason for the assessment of the degree of impact along the viewpoints of “Impact analysis summary”. For a viewpoint without impact, leave the reason as well.
 - In the notes, write constraints and premises, and the IDs of the documents delegated to and of the other impact analyses taken as premises.
 
 | Viewpoint              | Good example                                                                                                                                        | Bad example                 |

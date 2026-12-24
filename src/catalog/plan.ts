@@ -290,7 +290,8 @@ export function resolvePlanInputs(opts: {
   const errors: string[] = [];
   const inputs: DctPlanInput[] = [];
 
-  const loaded = loadCatalogDocs(catalogPath);
+  // The first plan of a project is written before the catalog directory exists.
+  const loaded = existsSync(catalogPath) ? loadCatalogDocs(catalogPath) : [];
 
   const dataFlowPaths = new Set<string>();
   for (const { doc } of loaded) {

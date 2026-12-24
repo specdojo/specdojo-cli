@@ -815,11 +815,12 @@ function registerCatalogPlanCommands(cat: Command): void {
       const repoRoot = specdojoRootDir();
       const projectId = deriveProjectIdOrThrow(catalogPath, opts);
 
-      // agent への指示文に入るため、入力の注記は日本語のままにする（PJR-BRCG）。
+      const locale = getOutputLocale(loadConfig(repoRoot).config);
       const resolution = resolvePlanInputs({
         catalogPath,
         repoRoot,
         domain,
+        locale,
         extraInputs: (opts.input as string[]).map((input) => resolve(repoRoot, input)),
       });
       for (const warning of resolution.warnings) {
@@ -846,6 +847,7 @@ function registerCatalogPlanCommands(cat: Command): void {
           }) ?? DCT_PLAN_SCHEMA_PATH,
         inputs: resolution.inputs,
         planExists: existsSync(planPath),
+        locale,
       });
 
       if (opts.out) {

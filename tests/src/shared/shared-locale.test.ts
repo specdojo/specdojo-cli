@@ -166,7 +166,9 @@ describe("shared text language", () => {
     expect(documents).toContain("# Dependencies and specdojo outputs");
     expect(documents).toContain("# Normalize line endings");
     expect(documents).toContain("title: Review Viewpoints\n");
-    expect(errors.match(/Steps: .* in https:\/\/docs\.specdojo\.org\//gu)).toHaveLength(2);
+    expect(
+      errors.match(/For the steps, see .* in https:\/\/docs\.specdojo\.org\/en\//gu),
+    ).toHaveLength(2);
     expect(dist).toContain(
       "block: specdojo: stopped: the dist build is out of date: src is newer than dist (src: src/a.ts, dist: dist/a.js). ",
     );

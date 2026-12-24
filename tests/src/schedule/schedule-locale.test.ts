@@ -191,24 +191,13 @@ async function generateAndBuild(): Promise<string> {
 const generatedFiles = (): string =>
   [STRATEGY, TRACK, MILESTONES].map((path) => `--- ${path}\n${read(path)}`).join("\n");
 
-// 段の説明は agent への指示の文で、どちらの言語でも日本語のまま出す（PJR-BRCG）。
-function withoutAgentInstructions(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(withoutAgentInstructions);
-  if (typeof value !== "object" || value === null) return value;
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(([key]) => key !== "description")
-      .map(([key, entry]) => [key, withoutAgentInstructions(entry)]),
-  );
-}
-
 function expectNoJapanese(text: string): void {
   expect(text.split("\n").filter((line) => JAPANESE_RE.test(line))).toEqual([]);
 }
 
 function expectNoJapaneseDocuments(): void {
   for (const path of [STRATEGY, TRACK, MILESTONES]) {
-    expectNoJapanese(dump(withoutAgentInstructions(load(read(path)))));
+    expectNoJapanese(read(path));
   }
 }
 
@@ -524,7 +513,7 @@ describe("schedule output language", () => {
     await expect(generatedFiles()).toMatchFileSnapshot(`${GOLDEN}/ja-files.snap`);
   });
 
-  it("leaves no Japanese in English outside the agent instructions", async () => {
+  it("leaves no Japanese in English", async () => {
     setLocale("en");
     const shown = await generateAndBuild();
 
@@ -538,7 +527,7 @@ describe("schedule output language", () => {
     const built = buildAllProfiles(locale);
 
     expect(built.errors).toEqual([]);
-    if (locale === "en") expectNoJapanese(dump(withoutAgentInstructions(built.doc)));
+    if (locale === "en") expectNoJapanese(dump(built.doc));
     await expect(dumpStrategy(built.doc)).toMatchFileSnapshot(`${GOLDEN}/${locale}-profiles.snap`);
   });
 

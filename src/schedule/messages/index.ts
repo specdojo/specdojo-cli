@@ -9,6 +9,7 @@ import { ja } from "./ja.js";
 
 export type ScheduleTranslator = Translator<typeof ja>;
 export type PhaseNameKey = Extract<keyof typeof ja, `phase.${string}`>;
+export type PhaseTextKey = Extract<keyof typeof ja, `phaseText.${string}`>;
 
 export function scheduleTranslator(
   locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,

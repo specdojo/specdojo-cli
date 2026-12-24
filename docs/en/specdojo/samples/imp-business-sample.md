@@ -48,7 +48,7 @@ There are 3 evaluation viewpoints: business continuity, impact on users, and rew
 | Impact on users      | The wait at checkout or the amount due changes for visitors                                                    | Only the work procedure of shopkeeping changes, and visitors do not see it                      | Nothing changes in the operation for either visitors or the shopkeeper |
 | Rework risk          | Without a response, sales or outstanding credit balances have to be recalculated                               | Without a response, records have to be corrected afterward                                      | Even without a response, no correction work occurs                     |
 
-Aggregation rule: The highest of the assessments by viewpoint is the degree of impact of the business operation. The count is the number of rows in “Detailed impact list” for each degree of impact. The priority response is `要` (Needed) for business operations whose degree of impact is high or medium, and `否` (Not needed) for those whose degree of impact is low.
+Aggregation rule: The highest of the assessments by viewpoint is the degree of impact of the business operation. The count is the number of rows in “Detailed impact list” for each degree of impact. The priority response is `Needed` for business operations whose degree of impact is high or medium, and `Not needed` for those whose degree of impact is low.
 
 | Degree of impact | Count | Main target business operations       | Priority response |
 | ---------------- | ----- | ------------------------------------- | ----------------- |

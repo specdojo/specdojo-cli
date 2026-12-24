@@ -19,7 +19,13 @@ import {
   specdojoResourceCandidates,
 } from "../docs/template-resolution.js";
 import { DEFAULT_KATA_LOCALE, type KataLocale } from "../shared/kata-locale.js";
-import { getKataAuthority, loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
+import {
+  getKataAuthority,
+  getOutputLocale,
+  loadConfig,
+  specdojoRootDir,
+} from "../shared/specdojo-config.js";
 import { parsePracticeId } from "../shared/practice-id.js";
 import {
   AUTHORING_KINDS,
@@ -60,7 +66,7 @@ export type KataResource = {
   difference: KataResourceDifference;
   /** Language of the resolved file; `-` for language-neutral resources. */
   locale: KataLocale | "-";
-  /** True when `kata_locale` selected another language and no variant existed. */
+  /** True when the configured language had no variant and the default language was used. */
   fallback: boolean;
 };
 
@@ -74,13 +80,14 @@ export type KataCopyResult = {
 export type KataEjectResult = KataCopyResult & { companions: KataCopyResult[] };
 
 // localized の種別は kata_locale の言語の variant（docs/<locale>/specdojo/...）を先に探す。
+// exec-template は CLI が書く文書の雛形のため、plan の生成と同じく output_locale の言語を先に探す。
 type ResourceKindConfig =
   | { kind: KataResourceKind; relativeDir: string; ejectable: true; localized: true }
   | {
       kind: "exec-template" | "schema";
       relativeDir: string;
       ejectable: false;
-      localized: boolean;
+      localized: boolean | "output";
     };
 
 type EjectableResourceKindConfig = Extract<ResourceKindConfig, { ejectable: true }>;
@@ -95,7 +102,7 @@ const RESOURCE_KINDS: readonly ResourceKindConfig[] = [
     kind: "exec-template",
     relativeDir: "docs/ja/specdojo/exec-templates",
     ejectable: false,
-    localized: false,
+    localized: "output",
   },
   { kind: "schema", relativeDir: "docs/ja/specdojo/schemas", ejectable: false, localized: true },
   { kind: "schema", relativeDir: "docs/specdojo/schemas", ejectable: false, localized: false },
@@ -172,6 +179,33 @@ function neutralOrDefaultLocale(relativeDir: string): KataLocale | "-" {
   return relativeDir.startsWith(`docs/${DEFAULT_KATA_LOCALE}/`) ? DEFAULT_KATA_LOCALE : "-";
 }
 
+function outputLocale(roots: SpecdojoResolutionRoots): OutputLocale {
+  try {
+    return getOutputLocale(loadConfig(roots.repositoryRoot ?? specdojoRootDir()).config);
+  } catch {
+    // project を持たない設定（kata_authority だけの設定など）でも kata の解決は動かす。
+    return DEFAULT_OUTPUT_LOCALE;
+  }
+}
+
+function variantForConfig(
+  config: ResourceKindConfig,
+  roots: SpecdojoResolutionRoots,
+): { locale: KataLocale; dir: string } | undefined {
+  if (!config.localized) return undefined;
+  if (config.localized === "output") {
+    const locale = outputLocale(roots);
+    if (locale === DEFAULT_OUTPUT_LOCALE) return undefined;
+    return {
+      locale,
+      dir: config.relativeDir.replace(`docs/${DEFAULT_OUTPUT_LOCALE}/`, `docs/${locale}/`),
+    };
+  }
+  const locale = resolveKataLocale(roots);
+  const dir = kataLocaleVariantPath(config.relativeDir, locale);
+  return dir ? { locale, dir } : undefined;
+}
+
 function layersForConfig(config: ResourceKindConfig, roots: SpecdojoResolutionRoots): KataLayer[] {
   const defaultPaths = specdojoResourceCandidates(config.relativeDir, roots);
   const defaultLayer: KataLayer = {
@@ -183,10 +217,9 @@ function layersForConfig(config: ResourceKindConfig, roots: SpecdojoResolutionRo
     workingRepoName: defaultPaths.workingRepoName,
     bundledDir: defaultPaths.bundledPath,
   };
-  if (!config.localized) return [defaultLayer];
-  const locale = resolveKataLocale(roots);
-  const variantDir = kataLocaleVariantPath(config.relativeDir, locale);
-  if (!variantDir) return [defaultLayer];
+  const variant = variantForConfig(config, roots);
+  if (!variant) return [defaultLayer];
+  const { locale, dir: variantDir } = variant;
   const relVariant = relative(config.relativeDir, variantDir);
   return [
     {

@@ -236,7 +236,7 @@ exec plan / exec run → review plan (execution/runs/schedule/<task-id>/<run-id>
   ↓
 human / agent review (decides whether the task can be completed)
   ↓
-review result（execution/runs/schedule/<task-id>/<run-id>/result.md）
+review result (execution/runs/schedule/<task-id>/<run-id>/result.md)
   ↓
 Completion / re-evaluation / replanning
 ```

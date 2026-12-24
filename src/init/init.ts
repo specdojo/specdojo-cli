@@ -20,7 +20,7 @@ import {
   type SpecdojoResolutionRoots,
 } from "../shared/template-resolution.js";
 import { runDevcontainerScaffold, type DevcontainerPreset } from "../devcontainer/scaffold.js";
-import { runProviderScaffold } from "../shared/provider-scaffold.js";
+import { ORCHESTRATOR_NPM_SCRIPTS, runProviderScaffold } from "../shared/provider-scaffold.js";
 import { runGithubActionsScaffold } from "../shared/github-actions-scaffold.js";
 import { runLefthookScaffold } from "../shared/lefthook-scaffold.js";
 import { ensureMarkdownlintConfig } from "../shared/markdownlint-config.js";
@@ -1071,11 +1071,19 @@ function resolveConfiguredProject(
   return project;
 }
 
-function providerScript(provider: InitProvider | undefined): string {
+function providerScript(provider: InitProvider): string {
   if (provider === "claude") return "orch:opus";
   if (provider === "codex") return "orch:sol";
   if (provider === "antigravity") return "orch:agy";
   return `orch:${provider}`;
+}
+
+/** The command that starts the orchestrator here; without a package.json there is no npm script. */
+function orchestratorCommand(provider: InitProvider): string {
+  const script = providerScript(provider);
+  return existsSync(join(specdojoRootDir(), "package.json"))
+    ? `npm run ${script}`
+    : `npx ${ORCHESTRATOR_NPM_SCRIPTS[provider]![script]}`;
 }
 
 function printNextSteps(
@@ -1086,13 +1094,13 @@ function printNextSteps(
 ): void {
   const t = initTranslator(locale);
   const firstProvider = answers.providers[0];
-  const script = providerScript(firstProvider);
-  if (answers.orchestratorOnly) {
-    process.stdout.write(`${t("next.bootstrap", { script })}\n`);
+  const command = firstProvider ? orchestratorCommand(firstProvider) : undefined;
+  if (answers.orchestratorOnly && command) {
+    process.stdout.write(`${t("next.bootstrap", { command })}\n`);
     return;
   }
   const steps = [
-    firstProvider ? t("next.orchestrator", { script }) : t("next.firstItem"),
+    command ? t("next.orchestrator", { command }) : t("next.firstItem"),
     ...(execAgents ? [t("next.exec", execAgents)] : []),
     t("next.commit"),
   ];

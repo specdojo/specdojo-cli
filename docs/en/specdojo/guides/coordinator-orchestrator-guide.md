@@ -339,8 +339,8 @@ The notification of an update is one line that begins with `[specdojo]`. While t
 Only the following fixed text is injected. The values are only the counts, the labels taken from the settings (a project ID or an alias in `external_projects`), and the command for checking; the title and body of an item, `--reason`, and the actor are not included. This is to prevent a string written by another agent or another repository from becoming a prompt as it is.
 
 ```text
-[specdojo] 3 changes in the register (new 1, transitions 1, inbox 1; prj-0001 2, prj-0002 1). Read only: specdojo register changes --project prj-0000
-[specdojo] 2 requests in the register (inbox 1, filed by other people 1; prj-0001 2). Read only: specdojo register changes --project prj-0001 --only requests
+[specdojo] 3 register changes (1 new, 1 transitioned, 1 in the inbox; prj-0001 2, prj-0002 1). To read only: specdojo register changes --project prj-0000
+[specdojo] 2 register requests (1 in the inbox, 1 filed by others; prj-0001 2). To read only: specdojo register changes --project prj-0001 --only requests
 ```
 
 The first line is the text for `--notify all`, and the second line is that for `--notify requests`.

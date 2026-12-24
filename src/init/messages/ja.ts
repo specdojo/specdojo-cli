@@ -46,9 +46,9 @@ export const ja = {
     "pipeline.parent_validations を省きました: package.json に使える npm script がありません。",
 
   "next.bootstrap":
-    "次の手順:\n  1. npm run {script} を実行する。\n  2. オーケストレーターが orchestrator brief の段階 0 から設定を始める（project の ID と名前。ほかの設定は必要になったとき）。",
+    "次の手順:\n  1. {command} を実行する。\n  2. オーケストレーターが orchestrator brief の段階 0 から設定を始める（project の ID と名前。ほかの設定は必要になったとき）。",
   "next.title": "次の手順:",
-  "next.orchestrator": "npm run {script} を実行し、最初の項目を起票する。",
+  "next.orchestrator": "{command} を実行し、最初の項目を起票する。",
   "next.firstItem": "最初の項目を起票する。",
   "next.exec":
     "オーケストレーターを使わずに項目を実行するとき: npx specdojo exec run --register <id> --executor-by {executor} --reporter-by {reporter}",
