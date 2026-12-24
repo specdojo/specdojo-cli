@@ -222,6 +222,84 @@ describe("buildTestDependencyGraph", () => {
     expect(unit.tests).toEqual(["tests/src/exec/worktree.test.ts"]);
   });
 
+  describe("tests that scan the sources", () => {
+    const scanner = [
+      'import { readdirSync } from "node:fs";',
+      'const ROOT = fileURLToPath(new URL("../../..", import.meta.url));',
+      'const SCAN_DIRS = ["src", "tools"];',
+      "const list = (dir: string) => readdirSync(dir);",
+      "for (const dir of SCAN_DIRS) list(join(ROOT, dir));",
+    ].join("\n");
+
+    beforeEach(async () => {
+      await write("src/shared/git.ts", "export const git = 1;\n");
+      await write("src/shared/unused.ts", "export const unused = 1;\n");
+      await write("tools/tool.mjs", "export {};\n");
+      await write("docs/ja/guide.md", "# guide\n");
+      await write("tests/src/shared/git.test.ts", 'import "../../../src/shared/git.js";\n');
+      await write("tests/src/shared/other.test.ts", "export {};\n");
+      await write("tests/src/shared/git-environment-isolation.test.ts", scanner);
+    });
+
+    it("selects a scan of src/ for a change it does not import, as in PJR-3WFM", async () => {
+      const actual = selectRelatedTests(await buildTestDependencyGraph(root, "unit"), [
+        "src/shared/git.ts",
+        "tests/src/shared/git.test.ts",
+      ]);
+
+      expect(actual).toEqual({
+        mode: "related",
+        reason:
+          "1 of 3 test files depend on the changed files; 1 more scan a directory with changed files: tests/src/shared/git-environment-isolation.test.ts (src)",
+        selected: [
+          "tests/src/shared/git-environment-isolation.test.ts",
+          "tests/src/shared/git.test.ts",
+        ],
+        omitted: ["tests/src/shared/other.test.ts"],
+      });
+    });
+
+    it("does not select the scan for a change outside the scanned directories", async () => {
+      await write("packages/a/index.ts", "export {};\n");
+      await write("tests/packages/a.test.ts", 'import "../../packages/a/index.js";\n');
+
+      const actual = selectRelatedTests(await buildTestDependencyGraph(root, "unit"), [
+        "packages/a/index.ts",
+      ]);
+
+      expect(actual).toMatchObject({ mode: "related", selected: ["tests/packages/a.test.ts"] });
+    });
+
+    it("still falls back to the full run when only scans match the change", async () => {
+      const actual = selectRelatedTests(await buildTestDependencyGraph(root, "unit"), [
+        "src/shared/unused.ts",
+      ]);
+
+      expect(actual).toEqual({
+        mode: "full",
+        reason: "no related test found for the changed files",
+      });
+    });
+
+    it("attributes a scan in a test helper to the tests that import it", async () => {
+      await write("tests/helpers/scan.ts", scanner.replace("../../..", "../.."));
+      await write("tests/src/shared/other.test.ts", 'import "../../helpers/scan.js";\n');
+
+      const actual = selectRelatedTests(await buildTestDependencyGraph(root, "unit"), [
+        "src/shared/git.ts",
+      ]);
+
+      expect(actual).toMatchObject({
+        mode: "related",
+        selected: [
+          "tests/src/shared/git-environment-isolation.test.ts",
+          "tests/src/shared/git.test.ts",
+          "tests/src/shared/other.test.ts",
+        ],
+      });
+    });
+  });
+
   describe("in the parent validation batch", () => {
     const recordingInvoker = (calls: ParentValidationDefinition[]): ParentValidationInvoker => {
       return async (definition) => {
