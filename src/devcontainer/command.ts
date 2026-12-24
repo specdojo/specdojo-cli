@@ -71,6 +71,7 @@ export function registerDevcontainerCommands(program: Command): void {
           packageRoot: specdojoPackageRootDir(),
           repoRoot: specdojoRootDir(),
           dryRun: !!opts.dryRun,
+          locale: getOutputLocale(readConfigUnvalidated()),
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

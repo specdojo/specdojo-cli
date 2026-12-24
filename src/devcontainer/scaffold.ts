@@ -6,8 +6,9 @@ import {
   packageVersionAt,
   recordMatchingDistributedFiles,
 } from "../shared/distributed-files.js";
+import { DEFAULT_SCAFFOLD_LOCALE, sharedTranslator } from "../shared/messages/index.js";
 import type { OutputLocale } from "../shared/output-locale.js";
-import { devcontainerTranslator } from "./messages/index.js";
+import { devcontainerTranslator, type DevcontainerTranslator } from "./messages/index.js";
 
 export interface RunDevcontainerScaffoldOptions {
   packageRoot: string;
@@ -26,7 +27,7 @@ export interface RunDevcontainerScaffoldOptions {
    * `.specdojo/specdojo.config.json` of `repoRoot` (current project), then `../worktrees`.
    */
   worktreeBase?: string;
-  /** Language of the comments in ssh-config.sample (`output_locale`). */
+  /** Language of the screen text and the comments in ssh-config.sample (`output_locale`). */
   locale?: OutputLocale;
 }
 
@@ -36,7 +37,15 @@ const POST_CREATE_DEPENDENCY_ANCHOR = "# Workspace volumes and dependencies";
 const POST_CREATE_WORKTREE_DIR_PLACEHOLDER = "__SPECDOJO_WORKTREE_DIR__";
 const DEFAULT_WORKTREE_BASE = "../worktrees";
 
-async function configuredWorktreeBase(repoRoot: string): Promise<string | undefined> {
+/** 画面の言語。`locale` を省いた呼び出しは英語のままとする。 */
+function screenTranslator(locale: OutputLocale | undefined): DevcontainerTranslator {
+  return devcontainerTranslator(locale ?? DEFAULT_SCAFFOLD_LOCALE);
+}
+
+async function configuredWorktreeBase(
+  repoRoot: string,
+  locale: OutputLocale | undefined,
+): Promise<string | undefined> {
   const configPath = path.join(repoRoot, ".specdojo", "specdojo.config.json");
   if (!existsSync(configPath)) return undefined;
   let parsed: unknown;
@@ -44,9 +53,8 @@ async function configuredWorktreeBase(repoRoot: string): Promise<string | undefi
     parsed = JSON.parse(await readFile(configPath, "utf8"));
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    process.stdout.write(
-      `Warning: could not read worktree_base from ${configPath} (${reason}); using ${DEFAULT_WORKTREE_BASE}.\n`,
-    );
+    const values = { path: configPath, reason, fallback: DEFAULT_WORKTREE_BASE };
+    process.stdout.write(`${screenTranslator(locale)("warning.configUnreadable", values)}\n`);
     return undefined;
   }
   const config = objectValue(parsed);
@@ -85,11 +93,11 @@ function workspaceVolumeMounts(
   worktreeBase: string,
   worktreeDir: string | undefined,
   volumeName: (name: string) => string,
+  locale: OutputLocale | undefined,
 ): string[] {
   if (!worktreeDir) {
-    process.stdout.write(
-      `Warning: worktree_base ${worktreeBase} is not under the workspace parent mounted at ${workspaceRoot}; the exec worktrees are not put on a named volume.\n`,
-    );
+    const values = { base: worktreeBase, root: workspaceRoot };
+    process.stdout.write(`${screenTranslator(locale)("warning.worktreeOutside", values)}\n`);
   }
   return [
     ...(worktreeDir ? [`source=${volumeName("worktrees")},target=${worktreeDir},type=volume`] : []),
@@ -328,10 +336,12 @@ export async function renderDevcontainerFiles(
     mount.replace(/^source=specdojo-/, `source=${volumePrefix}-specdojo-`),
   );
   const worktreeBase =
-    opts.worktreeBase ?? (await configuredWorktreeBase(repoRoot)) ?? DEFAULT_WORKTREE_BASE;
+    opts.worktreeBase ??
+    (await configuredWorktreeBase(repoRoot, opts.locale)) ??
+    DEFAULT_WORKTREE_BASE;
   const worktreeDir = containerWorktreeDir(workspaceRoot, repoRoot, worktreeBase);
   devcontainer.mounts.push(
-    ...workspaceVolumeMounts(workspaceRoot, worktreeBase, worktreeDir, volumeName),
+    ...workspaceVolumeMounts(workspaceRoot, worktreeBase, worktreeDir, volumeName, opts.locale),
   );
 
   const postCreateScriptPath = path.join(templateDir, "post-create.sh");
@@ -380,7 +390,9 @@ fi`);
   const knownEditors = new Set(["emacs", "vim"]);
   for (const editor of effectiveEditors) {
     if (!knownEditors.has(editor)) {
-      process.stdout.write(`Warning: unknown editor "${editor}"\n`);
+      process.stdout.write(
+        `${screenTranslator(opts.locale)("warning.unknownEditor", { name: editor })}\n`,
+      );
     }
 
     if (editor === "emacs") {
@@ -495,7 +507,9 @@ fi`);
   const knownProviders = new Set(["claude", "codex", "opencode", "antigravity"]);
   for (const provider of providers) {
     if (!knownProviders.has(provider)) {
-      process.stdout.write(`Warning: unknown provider "${provider}"\n`);
+      process.stdout.write(
+        `${screenTranslator(opts.locale)("warning.unknownProvider", { name: provider })}\n`,
+      );
     }
 
     if (provider === "claude") {
@@ -615,12 +629,13 @@ fi`);
 export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptions): Promise<void> {
   const { repoRoot, force, dryRun } = opts;
   const devcontainerDir = path.join(repoRoot, ".devcontainer");
+  const t = sharedTranslator(opts.locale ?? DEFAULT_SCAFFOLD_LOCALE);
+  const report = (
+    key: "scaffold.written" | "scaffold.wouldWrite" | "scaffold.skipped" | "scaffold.wouldSkip",
+    relPath: string,
+  ): boolean => process.stdout.write(`${t(key, { path: relPath })}\n`);
   if (existsSync(devcontainerDir) && !force) {
-    if (dryRun) {
-      process.stdout.write(`[dry-run] skipped: .devcontainer/ already exists\n`);
-    } else {
-      process.stdout.write(`Skipped (already exists): .devcontainer/\n`);
-    }
+    report(dryRun ? "scaffold.wouldSkip" : "scaffold.skipped", ".devcontainer/");
     return;
   }
   const {
@@ -634,28 +649,21 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
     specdojoTmuxScript,
     sshConfigScript,
   } = await renderDevcontainerFiles(opts);
+  const mainFiles = [
+    ".devcontainer/devcontainer.json",
+    ".devcontainer/post-create.sh",
+    ...(tmuxConfTemplate !== undefined ? [".devcontainer/tmux.conf"] : []),
+    ...(emacsInitTemplate !== undefined ? [".devcontainer/emacs/init.el"] : []),
+    ...(vimrcTemplate !== undefined ? [".devcontainer/vim/vimrc"] : []),
+    ...(extensionsFile !== undefined ? [".vscode/extensions.json"] : []),
+    ".devcontainer/remote-host/specdojo-tmux.sh.sample",
+    ".devcontainer/remote-host/ssh-config.sample",
+  ];
 
   if (dryRun) {
     for (const name of Object.keys(lifecycleScripts ?? {}))
-      process.stdout.write(`[dry-run] would write: .devcontainer/${name}\n`);
-    process.stdout.write(`[dry-run] would write: .devcontainer/devcontainer.json\n`);
-    process.stdout.write(`[dry-run] would write: .devcontainer/post-create.sh\n`);
-    if (tmuxConfTemplate !== undefined) {
-      process.stdout.write(`[dry-run] would write: .devcontainer/tmux.conf\n`);
-    }
-    if (emacsInitTemplate !== undefined) {
-      process.stdout.write(`[dry-run] would write: .devcontainer/emacs/init.el\n`);
-    }
-    if (vimrcTemplate !== undefined) {
-      process.stdout.write(`[dry-run] would write: .devcontainer/vim/vimrc\n`);
-    }
-    if (extensionsFile !== undefined) {
-      process.stdout.write(`[dry-run] would write: .vscode/extensions.json\n`);
-    }
-    process.stdout.write(
-      `[dry-run] would write: .devcontainer/remote-host/specdojo-tmux.sh.sample\n`,
-    );
-    process.stdout.write(`[dry-run] would write: .devcontainer/remote-host/ssh-config.sample\n`);
+      report("scaffold.wouldWrite", `.devcontainer/${name}`);
+    for (const relPath of mainFiles) report("scaffold.wouldWrite", relPath);
     return;
   }
 
@@ -668,7 +676,7 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
   await writeFile(path.join(devcontainerDir, "post-create.sh"), postCreateScript, "utf8");
   for (const [name, content] of Object.entries(lifecycleScripts ?? {})) {
     await writeFile(path.join(devcontainerDir, name), content, "utf8");
-    process.stdout.write(`Written: .devcontainer/${name}\n`);
+    report("scaffold.written", `.devcontainer/${name}`);
   }
   if (tmuxConfTemplate !== undefined) {
     await writeFile(path.join(devcontainerDir, "tmux.conf"), tmuxConfTemplate, "utf8");
@@ -694,22 +702,7 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
   await writeFile(path.join(remoteHostDir, "specdojo-tmux.sh.sample"), specdojoTmuxScript, "utf8");
   await writeFile(path.join(remoteHostDir, "ssh-config.sample"), sshConfigScript, "utf8");
 
-  process.stdout.write(`Written: .devcontainer/devcontainer.json\n`);
-  process.stdout.write(`Written: .devcontainer/post-create.sh\n`);
-  if (tmuxConfTemplate !== undefined) {
-    process.stdout.write(`Written: .devcontainer/tmux.conf\n`);
-  }
-  if (emacsInitTemplate !== undefined) {
-    process.stdout.write(`Written: .devcontainer/emacs/init.el\n`);
-  }
-  if (vimrcTemplate !== undefined) {
-    process.stdout.write(`Written: .devcontainer/vim/vimrc\n`);
-  }
-  if (extensionsFile !== undefined) {
-    process.stdout.write(`Written: .vscode/extensions.json\n`);
-  }
-  process.stdout.write(`Written: .devcontainer/remote-host/specdojo-tmux.sh.sample\n`);
-  process.stdout.write(`Written: .devcontainer/remote-host/ssh-config.sample\n`);
+  for (const relPath of mainFiles) report("scaffold.written", relPath);
 
   // update が手を加えたかを見分けられるよう、配った中身を記録する（PJR-YZEV）。
   // `.vscode/extensions.json` は利用者の内容と混ぜて書くため記録しない。
@@ -733,12 +726,8 @@ export async function runDevcontainerScaffold(opts: RunDevcontainerScaffoldOptio
       .map(([relPath, content]) => ({ relPath, content })),
     packageVersionAt(opts.packageRoot),
   );
-  if (recorded) process.stdout.write(`Recorded: ${DISTRIBUTED_FILES_PATH}\n`);
+  if (recorded)
+    process.stdout.write(`${t("scaffold.recorded", { path: DISTRIBUTED_FILES_PATH })}\n`);
 
-  process.stdout.write(
-    "Next steps:\n" +
-      "  1. Commit the scaffolded files.\n" +
-      "  2. Open this directory in a Dev Container (VS Code or compatible editor).\n" +
-      "  3. Remote host: copy .devcontainer/remote-host/specdojo-tmux.sh.sample to the host (e.g. ~/bin/) and merge ssh-config.sample into ~/.ssh/config on your client.\n",
-  );
+  process.stdout.write(`${screenTranslator(opts.locale)("nextSteps")}\n`);
 }

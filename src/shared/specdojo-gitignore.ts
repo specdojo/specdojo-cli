@@ -1,6 +1,10 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { isAbsolute, join, posix } from "node:path";
-import { sharedTranslator } from "./messages/index.js";
+import {
+  DEFAULT_SCAFFOLD_LOCALE,
+  sharedTranslator,
+  type SharedTranslator,
+} from "./messages/index.js";
 import type { OutputLocale } from "./output-locale.js";
 
 /**
@@ -172,24 +176,37 @@ export const UNTRACK_IGNORED_COMMAND =
   "git ls-files -ci --exclude-standard -z | xargs -0 -r git rm -r --cached --quiet";
 
 /** Human-readable report of an ensureGitignore run, including the untrack guidance. */
-export function formatGitignoreReport(result: EnsureGitignoreResult, dryRun: boolean): string {
-  const lines: string[] = [];
-  const addVerb = dryRun ? "Would add" : "Added";
-  if (result.added.length === 0) {
-    lines.push(
-      `.gitignore already excludes node_modules/ and specdojo outputs:${result.gitignorePath}`,
-    );
-  } else {
-    const action = result.created ? (dryRun ? "Would create" : "Created") : "Updated";
-    lines.push(`${dryRun ? `${action} (dry-run)` : action}: ${result.gitignorePath}`);
-    for (const line of result.added) lines.push(`  ${addVerb}: ${line}`);
-  }
-  for (const line of result.skipped) lines.push(`  Skipped (already present): ${line}`);
+export function formatGitignoreReport(
+  result: EnsureGitignoreResult,
+  dryRun: boolean,
+  locale: OutputLocale = DEFAULT_SCAFFOLD_LOCALE,
+): string {
+  const t = sharedTranslator(locale);
+  const lines =
+    result.added.length === 0
+      ? [t("gitignore.complete", { path: result.gitignorePath })]
+      : ignoreFileChangeLines(t, result.gitignorePath, result, dryRun);
+  for (const line of result.skipped) lines.push(`  ${t("ignoreFile.present", { line })}`);
   if (result.added.length > 0) {
-    lines.push(
-      "If node_modules/ or specdojo outputs are already tracked by git, untrack them once and commit:",
-      `  ${UNTRACK_IGNORED_COMMAND}`,
-    );
+    lines.push(t("gitignore.untrack"), `  ${UNTRACK_IGNORED_COMMAND}`);
   }
   return lines.join("\n") + "\n";
+}
+
+/** `.gitignore` と `.gitattributes` に共通の、ファイルと足した行の報告。 */
+export function ignoreFileChangeLines(
+  t: SharedTranslator,
+  path: string,
+  result: { created: boolean; added: string[] },
+  dryRun: boolean,
+): string[] {
+  const file = result.created
+    ? t(dryRun ? "ignoreFile.wouldCreate" : "ignoreFile.created", { path })
+    : t(dryRun ? "ignoreFile.wouldUpdate" : "ignoreFile.updated", { path });
+  return [
+    file,
+    ...result.added.map(
+      (line) => `  ${t(dryRun ? "ignoreFile.wouldAdd" : "ignoreFile.added", { line })}`,
+    ),
+  ];
 }

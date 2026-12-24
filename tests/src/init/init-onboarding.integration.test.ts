@@ -34,7 +34,11 @@ it.each(["interactive", "yes", "project"])(
       output.push(String(chunk));
       return true;
     });
-    const question = vi.fn().mockResolvedValueOnce("codex").mockResolvedValueOnce("alice");
+    const question = vi
+      .fn()
+      .mockResolvedValueOnce("en")
+      .mockResolvedValueOnce("codex")
+      .mockResolvedValueOnce("alice");
     if (mode === "interactive") {
       await runInit({}, { prompter: { question, close() {} } });
     } else {
@@ -43,7 +47,7 @@ it.each(["interactive", "yes", "project"])(
     const config = loadConfig(dir).config!;
     const projectId = mode === "project" ? "prj-1234" : "prj-0001";
     if (mode === "interactive") {
-      expect(question).toHaveBeenCalledTimes(2);
+      expect(question).toHaveBeenCalledTimes(3);
       expect(config.projects).toEqual({});
       expect(config.current_project).toBeUndefined();
       expect(loadConfig(dir).userNickname).toBe("alice");
