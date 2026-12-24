@@ -17,7 +17,7 @@ CLI Command Reference: Setup and Configuration
 
 | コマンド          | 用途                                                                                                                | 例                                          |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
-| `init`            | provider とニックネームを聞き、オーケストレーターの入口を作る                                                       | `specdojo init`                             |
+| `init`            | 言語・provider・ニックネームを聞き、オーケストレーターの入口を作る                                                  | `specdojo init`                             |
 | `config init`     | `specdojo.config.json` と `.gitignore` を個別に用意する                                                             | `specdojo config init`                      |
 | `config show`     | 有効な `repos`、`references` と、ローカル設定に由来する値を表示する                                                 | `specdojo config show --project prj-0001`   |
 | `config set-user` | ローカル設定に、このチェックアウトを使う人のニックネーム（`user.nickname`）を書く                                   | `specdojo config set-user --nickname indie` |
@@ -30,11 +30,18 @@ CLI Command Reference: Setup and Configuration
 
 ### 1.1. init
 
-`init` は対話できる端末で、オーケストレーターの provider（複数指定可）と人のニックネームの 2 問だけを聞きます。各回答を検証し、不正ならその質問だけをやり直します。provider は少なくとも 1 つ選びます。project は作らず、共有設定を `projects: {}` で作り、ニックネームを Git 管理外のローカル設定の `user.nickname` に保存します。この初期保存時だけ人の名簿との照合を省きます。provider の本文・skill と起動スクリプトを配り、最後に起動コマンドと `orchestrator brief` の段階 0 から設定を進める案内を出します。
+`init` は対話できる端末で、言語（`ja` か `en`）、オーケストレーターの provider（複数指定可）、人のニックネームの 3 問だけを聞きます。言語は `kata_locale` と `output_locale` の両方に使い、以後の質問と画面もその言語で出します。言語の既定は、`LC_ALL`・`LC_MESSAGES`・`LANG` の順に最初の空でない値が日本語なら `ja`、ほかは `en` です。`--kata-locale` を渡したときと、設定がすでにあるときは、言語を聞きません。各回答を検証し、不正ならその質問だけをやり直します。provider は少なくとも 1 つ選びます。project は作らず、共有設定を `projects: {}` で作り、ニックネームを Git 管理外のローカル設定の `user.nickname` に保存します。この初期保存時だけ人の名簿との照合を省きます。provider の本文・skill と起動スクリプトを配り、最後に起動コマンドと `orchestrator brief` の段階 0 から設定を進める案内を出します。
 
-起動後は `config init --project <id> --name <name> [--nickname <nickname>]` で最初の project・登録簿・人の名簿を作れます。ニックネームを省略すると保存済みの `user.nickname` を使います。既に project がある設定ではこの形式を拒否します。引数なしの `config init` は従来のテンプレート作成です。
+起動後は `config init --project <id> --name <name> [--nickname <nickname>]` で最初の project・登録簿・人の名簿を作れます。ニックネームを省略すると保存済みの `user.nickname` を使います。`init --project <id>`（`--exec`・`--provider` 付きも）でも同じように空の `projects` に project を足して続けられます。途中で止まったときは、原因を除いて同じコマンドを流し直すと、足りないファイルを作って続けます。引数なしの `config init` は従来のテンプレート作成です。
 
 `--yes` または `--project` を付けた `init` は質問せず、従来どおり project・登録簿・名簿を作ります。非対話環境も従来の既定値を使います。`--exec`・`--catalog`・`--devcontainer`・`--lefthook` などの一括設定は維持します。既存ファイルは上書きせず、スキップしたパスを表示します。`--dry-run` は予定だけを表示し、ファイルや `package.json` を変更しません。
+
+既に project がある設定で `init` か `config init --project` を流し直すと、設定は書き換えず、設定にある project と配置（`base_path`・`members_path`・`project_register_path`・`catalog_path` など）で足りないファイルを作ります。対象は `--project`、`current_project`、`projects` の先頭の順で決めます。
+
+- `--project` の値が設定に無い場合は、何も書く前に止まり、設定にある project と直し方を表示します。project を増やすときは、先に設定の `projects` に足します。
+- `members_path` か `project_register_path` が設定に無ければ、名簿か登録簿は作らず、足りないキーを表示します。`--catalog` を付けて `catalog_path` が無ければ、何も書く前に止まります。
+- 設定ファイルを JSON として読めないか `projects` が無い場合も、何も書く前に止まります。
+- 保存済みの `user.nickname` が人の名簿に無ければ、`config set-user --nickname <name>` で選び直すか名簿に足すように案内します。
 
 Antigravity（`agy`）provider を復元しました。`init`・`config scaffold`・`devcontainer scaffold` に `antigravity` を指定できます。`orchestrator launch --provider antigravity` と、非対話用の `agent launch --provider antigravity --role <edit|review|report>` がセッション別の権限を生成します。利用条件と移行手順は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] を参照してください。user-level 設定生成（`--global`）は引き続き非対応です。
 
@@ -43,7 +50,7 @@ Antigravity（`agy`）provider を復元しました。`init`・`config scaffold
 | オプション                     | 用途                                                                                             | 既定値                                            |
 | ------------------------------ | ------------------------------------------------------------------------------------------------ | ------------------------------------------------- |
 | `--yes`                        | 質問せず既定値と指定済みオプションで実行する                                                     | -                                                 |
-| `--project <id>`               | project ID                                                                                       | `prj-0001`                                        |
+| `--project <id>`               | project ID                                                                                       | 設定にある project、無ければ `prj-0001`           |
 | `--name <name>`                | project の表示名                                                                                 | `My Project`                                      |
 | `--kata-locale <ja\|en>`       | kata と CLI が書く文の言語（`kata_locale` と `output_locale` に書く）                            | `ja`                                              |
 | `--output-locale <ja\|en>`     | CLI が書く文の言語を kata と別にする（`output_locale` だけに書く）                               | `--kata-locale` と同じ                            |
@@ -66,7 +73,7 @@ Antigravity（`agy`）provider を復元しました。`init`・`config scaffold
 
 `--catalog` の規模の選び方は [[specdojo:dct-index-rulebook|成果物カタログ（インデックス）作成ルール]] の「メタ情報と規模の決め方」を参照してください。名前を決めないと作れない成果物は、足すコマンドの例を画面に示します。
 
-英語で使うときは、最初の `init` に `--kata-locale en` を付けます。2 問だけを聞く対話の `init` でも、選んだ言語を設定に書き、後の `config init --project` が引き継ぎます。言語を選ばないか `ja` を選んだときは、`output_locale` を書きません（既定が `ja` のため）。すでにある `output_locale` は上書きしません。
+英語で使うときは、対話の `init` の最初の質問に `en` と答えるか、`--kata-locale en` を付けます。選んだ言語を設定に書き、後の `config init --project` と `init --project` が引き継ぎます。`ja` を選んだときは、`output_locale` を書きません（既定が `ja` のため）。`--yes` と非対話環境では言語を聞かず、端末の言語によらず `ja` を使います。すでにある `output_locale` は上書きしません。画面と、`init` が作るファイルの注釈・題名は、この言語で書きます。画面で案内する SpecDojo の文書は、公開の文書サイトの URL で示します。
 
 `--devcontainer-preset none` と `-` は非推奨です。この版では `minimal` と同じ構成として受け付け、標準エラーに `--devcontainer-preset minimal` への置き換え例を出します。`minimal` を指定してください。
 `init --yes --devcontainer --devcontainer-preset full` は Slidev も追加します。Dev Container の
@@ -92,7 +99,7 @@ provider 設定、登録簿作成の順に次のコマンドを案内します�
 `node_modules/`、生成物（`generated/` 配下、`.specdojo/doc-index.json`、exec の実行ロック）、ローカル設定（`.specdojo/specdojo.local.config.json`）を除外する行を
 `.gitignore` へ追記します。既存の行は変更せず、足りない行だけを追記するため、何度実行しても結果は
 変わりません。`node_modules`、`/node_modules`、`**/node_modules` など同じ意味の行が既にある場合、
-`node_modules/` は追記しません。設定ファイルが既にある場合も `.gitignore` の確認だけは行います。
+`node_modules/` は追記しません。設定ファイルが既にある場合も `.gitignore` の確認だけは行います。改行をそろえる `.gitattributes` の行も同じように足りない分だけ足します。`*` の行は前からある行より前に置き、個別の指定（`*.sln text eol=crlf` など）の働きを変えません。
 追記した行と飛ばした行を表示し、追記があった場合は管理済みの `node_modules/` や生成物を
 `git rm -r --cached` で外す手順を案内します。`config init --dry-run` は設定と `.gitignore` を
 書き込まず、予定の内容だけを表示します。`config scaffold` の `--provider` には
@@ -253,7 +260,7 @@ specdojo config scaffold --workspace --force
 
 ### 1.6. doctor
 
-`doctor` は、Node.js（`engines` の版）、Git とその `user.name`・`user.email`、agent の CLI（claude・codex・opencode・copilot・agy のどれか）を確かめます。`--devcontainer` では Docker と Dev Container CLI（Dev Container の中では省く）、`--tmux` では tmux も確かめます。WSL で作業ツリーが `/mnt/` の下にある場合は警告します。必須のものが足りないと、入れ方を表示して終了コード 1 で終わります。あわせて、設定の各 project に当てはまる移行のお知らせ（本書の「移行のお知らせ（notice）」）を `[!!] notice <project-id>` の警告として示します。お知らせは終了コードを変えません。配ったファイル（skill・agent 定義・`lefthook.yml` など）が入っている版の原本と違うときは、`[!!] distributed files` の 1 行で、違う数と由来ごとの内訳（配ったまま手を加えていない・手を加えた・由来の分からない。本書の「配った写しの記録」）と、`npx specdojo update --files-only`（手を加えていない写しがあれば `--apply-unmodified` も）を示します。無いファイルは通常数えませんが、残す判断の後で原本や手元が変わったものは理由と見直し方を添えて知らせます（本書の「意図して残す差分」）。終了コードは変えません。各 project の受信箱（`generated/pjr-inbox.md` と同じ判定）に未仕分けの項目があるときは、`[!!] inbox <project-id>` の 1 行で件数と読み方を示します。0 件の project は出さず、終了コードも変えません。
+`doctor` は、Node.js（`engines` の版）、Git とその `user.name`・`user.email`、agent の CLI（claude・codex・opencode・copilot・agy のどれか）を確かめます。`repos` を宣言した project があり、Git が 2.38 より古いときは、`[NG] git for repos` の行で必要な版と今の版を示します。`--devcontainer` では Docker と Dev Container CLI（Dev Container の中では省く）、`--tmux` では tmux も確かめます。WSL で作業ツリーが `/mnt/` の下にある場合は警告します。必須のものが足りないと、入れ方を表示して終了コード 1 で終わります。あわせて、設定の各 project に当てはまる移行のお知らせ（本書の「移行のお知らせ（notice）」）を `[!!] notice <project-id>` の警告として示します。お知らせは終了コードを変えません。配ったファイル（skill・agent 定義・`lefthook.yml` など）が入っている版の原本と違うときは、`[!!] distributed files` の 1 行で、違う数と由来ごとの内訳（配ったまま手を加えていない・手を加えた・由来の分からない。本書の「配った写しの記録」）と、`npx specdojo update --files-only`（手を加えていない写しがあれば `--apply-unmodified` も）を示します。無いファイルは通常数えませんが、残す判断の後で原本や手元が変わったものは理由と見直し方を添えて知らせます（本書の「意図して残す差分」）。終了コードは変えません。各 project の受信箱（`generated/pjr-inbox.md` と同じ判定）に未仕分けの項目があるときは、`[!!] inbox <project-id>` の 1 行で件数と読み方を示します。0 件の project は出さず、終了コードも変えません。
 
 ### 1.7. project move
 

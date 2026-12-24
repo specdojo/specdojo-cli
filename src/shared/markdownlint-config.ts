@@ -2,6 +2,8 @@ import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { dump } from "js-yaml";
+import { DEFAULT_SCAFFOLD_LOCALE, sharedTranslator } from "./messages/index.js";
+import type { OutputLocale } from "./output-locale.js";
 
 // Keep the fallback result check and every scaffold on the same document rules.
 export const DEFAULT_MARKDOWNLINT_CONFIG = {
@@ -31,19 +33,25 @@ export function hasMarkdownlintConfig(repoRoot: string): boolean {
   }
 }
 
-export function ensureMarkdownlintConfig(repoRoot: string, dryRun: boolean): void {
+export function ensureMarkdownlintConfig(
+  repoRoot: string,
+  dryRun: boolean,
+  locale: OutputLocale = DEFAULT_SCAFFOLD_LOCALE,
+): void {
+  const t = sharedTranslator(locale);
+  const path = ".markdownlint.yaml";
   const hasExistingConfig = readdirSync(repoRoot).some(
     (file) => file.startsWith(".markdownlint.") || file.startsWith(".markdownlint-cli2."),
   );
   if (hasMarkdownlintConfig(repoRoot) || hasExistingConfig) {
-    process.stdout.write("Kept existing markdownlint settings.\n");
+    process.stdout.write(`${t("markdownlint.kept")}\n`);
     return;
   }
   const content = dump(DEFAULT_MARKDOWNLINT_CONFIG);
   if (dryRun) {
-    process.stdout.write(`[dry-run] would write: .markdownlint.yaml\n${content}`);
+    process.stdout.write(`${t("scaffold.wouldWrite", { path })}\n${content}`);
     return;
   }
-  writeFileSync(join(repoRoot, ".markdownlint.yaml"), content, { encoding: "utf8", flag: "wx" });
-  process.stdout.write("Written: .markdownlint.yaml\n");
+  writeFileSync(join(repoRoot, path), content, { encoding: "utf8", flag: "wx" });
+  process.stdout.write(`${t("scaffold.written", { path })}\n`);
 }

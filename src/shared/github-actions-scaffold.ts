@@ -4,7 +4,8 @@ import {
   packageVersionAt,
   recordMatchingDistributedFiles,
 } from "./distributed-files.js";
-import { writeScaffoldFile } from "./lefthook-scaffold.js";
+import { scaffoldTranslator, writeScaffoldFile } from "./lefthook-scaffold.js";
+import type { OutputLocale } from "./output-locale.js";
 import {
   SYNC_BRANCH_KINDS,
   type SpecDojoConfig,
@@ -19,6 +20,7 @@ export interface RunGithubActionsScaffoldOptions {
   config: SpecDojoConfig;
   force: boolean;
   dryRun: boolean;
+  locale?: OutputLocale;
 }
 
 /** Sync branch names that are pushed only by specdojo commands (same defaults as the hooks). */
@@ -133,11 +135,11 @@ export async function runGithubActionsScaffold(
       ],
       packageVersionAt(opts.packageRoot),
     );
-    if (recorded) process.stdout.write(`Recorded: ${DISTRIBUTED_FILES_PATH}\n`);
+    const t = scaffoldTranslator(opts);
+    if (recorded)
+      process.stdout.write(`${t("scaffold.recorded", { path: DISTRIBUTED_FILES_PATH })}\n`);
     process.stdout.write(
-      "Next steps:\n" +
-        `  1. Commit ${GITHUB_ACTIONS_WORKFLOW_PATH}, tools/specdojo-evidence-scan.mjs and package-lock.json (npm ci needs it).\n` +
-        "  2. Keep specdojo in package.json devDependencies so npx --no-install finds it in CI.\n",
+      `${t("githubActions.nextSteps", { workflow: GITHUB_ACTIONS_WORKFLOW_PATH })}\n`,
     );
   }
 }

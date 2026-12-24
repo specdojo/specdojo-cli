@@ -17,7 +17,6 @@ import {
   runInit,
   type InitPrompter,
 } from "../../../src/init/init.js";
-import type { OutputLocale } from "../../../src/shared/output-locale.js";
 
 const GOLDEN = "../../fixtures/init-locale";
 const JAPANESE_RE = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/u;
@@ -181,10 +180,10 @@ describe("init language", () => {
     expect(members).toContain("title: Example Human Member Roster");
   });
 
-  it("keeps the first config unchanged when no language is chosen", async () => {
+  it("keeps the first config minimal when Japanese is chosen", async () => {
     vi.spyOn(process.stdout, "write").mockImplementation(() => true);
 
-    await runInit({}, { prompter: prompterWith(["codex", "alice"]) });
+    await runInit({}, { prompter: prompterWith(["ja", "codex", "alice"]) });
 
     expect(readConfig()).toEqual({ version: 1, projects: {} });
   });
@@ -223,23 +222,19 @@ describe("init language", () => {
   });
 
   it.each([
-    { locale: undefined, message: "yes/no で答えてください: later" },
-    { locale: "en" as OutputLocale, message: "Answer yes or no: later" },
-  ])("asks again in $locale and accepts both languages", async ({ locale, message }) => {
+    { language: "ja", message: "yes/no で答えてください: later" },
+    { language: "en", message: "Answer yes or no: later" },
+  ])("asks again in $language and accepts both languages", async ({ language, message }) => {
     const errors: string[] = [];
     vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
       errors.push(String(chunk));
       return true;
     });
-    // project, name, kata の言語, register, nickname, display name, provider, exec, Dev Container, ...
-    const answers = ["", "", "", "later", "いいえ", "", "", "none", "no", "no", "no", "はい", "no"];
+    // 言語, project, name, register, nickname, display name, provider, exec, Dev Container, ...
+    const answers = [language, "", "", "later", "いいえ", "", "", "none"];
+    answers.push("no", "no", "no", "はい", "no");
 
-    const collected = await collectInitAnswers(
-      { project: "prj-1234" },
-      prompterWith(answers),
-      false,
-      locale,
-    );
+    const collected = await collectInitAnswers({ project: "prj-1234" }, prompterWith(answers));
 
     expect(errors.join("")).toBe(`${message}\n`);
     expect(collected).toMatchObject({ register: false, lefthook: true });

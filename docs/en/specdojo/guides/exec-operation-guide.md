@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: ea569f854b3b52539f0df04318fde2fa0e83f214e407a0ec472740ff5d8ee931
+    source_hash: 20537c0d9f04c813ec0d86dd1f21a43f17c36c3c6249076a24dbb54c76ffbec0
     date: "2026-12-24"
 ---
 
@@ -326,7 +326,7 @@ specdojo exec trial rate \
   --notes "human review notes"
 ```
 
-After the evaluation, adopt only one successful trial. `adopt` merges the selected branch into the current branch and discards the remaining worktrees and branches. Before adoption, check the parent validation status in `trial status`, and the total reported, the number of `not_run`, and the number of `requires_human` of the executor. You can check the reason for each in `executor.validations` of `comparison.json`. The central comparison record and the evidence per agent remain after discarding. Use `discard` when adopting none of them.
+After the evaluation, adopt only one successful trial. `adopt` merges the selected branch into the current branch and discards the remaining worktrees and branches. When a merge is in progress in the current working tree, it stops without touching that merge. Before adoption, check the parent validation status in `trial status`, and the total reported, the number of `not_run`, and the number of `requires_human` of the executor. You can check the reason for each in `executor.validations` of `comparison.json`. The central comparison record and the evidence per agent remain after discarding. Use `discard` when adopting none of them.
 
 ```bash
 specdojo exec trial adopt \
@@ -339,7 +339,7 @@ specdojo exec trial discard --project <project-id> --comparison <comparison-id>
 
 Do not automatically change `.specdojo/agent-members.yaml` from one comparison alone. A human checks the objective indicators and the subjective evaluation, and updates priority and capabilities when the tendency is reproduced across multiple tasks. This decision policy is also saved in `agent_selection` of the comparison record.
 
-When an agent is started, it does not inherit `GIT_DIR` and so on derived from hooks, and resolves the Git repository from the cwd of each trial. When the HEAD of the agent worktree or the monitored local config changed before and after a trial, that trial fails with `agent-git-state-write:` and cannot be adopted. Transition commits of the runner performed in another worktree, and display metadata of branches created by the runner, are not included in the detection.
+When an agent is started, it does not inherit `GIT_DIR` and so on derived from hooks, and resolves the Git repository from the cwd of each trial. When the HEAD of the agent worktree or the monitored local config changed before and after a trial, that trial fails with `agent-git-state-write:` and cannot be adopted. Transition commits of the runner performed in another worktree, and display metadata of branches created by the runner, are not included in the detection. Because all worktrees share the local config, the creation and deletion of tracking branches and the addition of a remote (`git remote add`), which parallel work changes, are not included either. All other changes, such as hooks, aliases, the user name, URL rewriting, and changes to an existing remote, are detected. A normal exec run uses the same criteria.
 
 ## 2. Interruption, correction, and re-execution
 
@@ -411,7 +411,7 @@ specdojo exec release \
   --reset-worktree
 ```
 
-`--reset-worktree` discards uncommitted results and changes to deliverables. When you want to check the content, first use `status` in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]].
+`--reset-worktree` saves uncommitted changes and unintegrated commits, and then discards the worktree and the exec branch. When a task whose worktree remains after a failure is claimed and executed next, its work is also saved in the same way before it is discarded. See “Saving before discarding” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]] for how the saved work is handled.
 
 When returning a task that another actor claimed, a human may use `--force`. `specdojo-orchestrator` may also use `--force`, only when the CLI can confirm the end of the runner PID recorded in the claim. It is refused when there is a running run, an old claim without the information for the judgment, or an unreadable lock. Check the reason for the refusal and hand it off to `--force` by a human. See the [[specdojo:command-reference-exec|CLI Command Reference (exec)]] for the detailed judgment conditions and the recording of events.
 
@@ -722,7 +722,7 @@ The main conditions and handling at resumption are as follows. When it refuses t
 | The result cannot be restored from the worktree                                         | Refuses, because the inputs for the resumption are not complete                                                                                                                                                     |
 | The resumed stage failed again                                                          | Returns to `waiting` while keeping the worktree and the work                                                                                                                                                        |
 
-When you try to re-execute an item that has a resumable run without `--resume`, it is interrupted just before the worktree is discarded (protection so as not to lose unintegrated work). To discard it and start over from the beginning, specify `--force-restart` explicitly.
+When you try to re-execute an item that has a resumable run without `--resume`, it is interrupted just before the worktree is discarded (protection so as not to lose unintegrated work). To discard it and start over from the beginning, specify `--force-restart` explicitly. When the worktree or exec branch of a run that cannot be resumed remains, its work is saved before the worktree is re-created (“Saving before discarding” in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]). `--force-restart` does not save it.
 
 `--force-restart` removes old runs of the same item with missing required records at the integration destination with a commit `exec(register <PJR-ID>): discard incomplete run records` before discarding the worktree. Also when only the plan, result, and pipeline-state were in the wait commit, this does not obstruct `exec validate --records-only` after re-creation. Complete past runs are kept, and earlier versions of the removed records remain in the Git history. When the records concerned have uncommitted changes at the integration destination, or when the commit of the deletion fails, it stops without discarding the worktree. The paths of the execution records to be discarded, such as evidence and logs that are only in the worktree, are listed in a warning before discarding. Perform the necessary investigation and moving aside first.
 

@@ -395,4 +395,13 @@ export const en = {
       "Reached the limit of {count} diagnoses per night. A person checks the rest, or they are diagnosed the next night.",
   },
   "watch.diagnosis.error": "The diagnosis could not be run: {detail}",
+
+  "git.tooOldForRepos":
+    "A project that declares `repos` needs git {required} or later (current: {current}). Update git, then run the command again.",
+  "worktree.backupSaved":
+    "The work that an earlier run left on {branch} was saved to {backup} before it is discarded ({repo}). Read it with `git -C {repo} diff {target}...{backup}`, and delete it with `git -C {repo} branch -D {backup}` when you do not need it.",
+  "worktree.humanLeftovers":
+    "The worktree still has uncommitted changes outside the targets. It was kept: {path}\n{files}\nMove or commit what you need, revert the rest, then run the command again. Add `--force` only when all of them can be discarded.",
+  "trial.mergeInProgress":
+    "A merge is in progress in {repo}, so the trial was not adopted. Commit or abort that merge, then run the command again.",
 } as const satisfies TranslatedMessages<typeof ja>;

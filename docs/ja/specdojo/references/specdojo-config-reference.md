@@ -77,7 +77,7 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
 
 `kata_locale` もリポジトリ全体で共有します。kata の解決では選んだ言語の variant（`docs/<locale>/specdojo/` 配下の同じ id・同じ相対パスの文書）を先に探し、無ければ `ja` に戻ります。eject した利用リポジトリの kata が package 同梱より優先される順は変わりません。CLI の出力（次の `output_locale` で選びます）、オーケストレーターの案内、project の文書の置き場所（`docs/ja/projects/`）の言語は切り替えません。登録簿の個票・一覧・派生ビューと成果物カタログの索引の template は、CLI が書く文と言語をそろえるため `output_locale` で選びます。`ja` と `en` 以外の値は設定の読み込みと kata の解決でエラーになります。`init` では `--kata-locale <ja|en>` で指定し、`output_locale` も同じ言語になります。
 
-`output_locale` は、CLI が作る文書の見出し・表の列・説明の文の言語を、リポジトリ全体で選びます。`kata_locale` とは独立していて、`kata_locale` だけを `en` にしても CLI の出力は `ja` のままです。環境変数と、コマンドごとに切り替えるオプションはありません。`init --kata-locale en` は両方を `en` にし、別々に決めるときは `--output-locale <ja|en>` を足します。`init` と `config init` は、すでにある `output_locale` を上書きしません。切り替えた後は `specdojo build` で生成物を作り直してください。`ja` と `en` 以外の値は設定の読み込みでエラーになります。
+`output_locale` は、CLI が作る文書の見出し・表の列・説明の文の言語を、リポジトリ全体で選びます。`kata_locale` とは独立していて、`kata_locale` だけを `en` にしても CLI の出力は `ja` のままです。環境変数と、コマンドごとに切り替えるオプションはありません。対話の `init` の最初の質問の答えと `init --kata-locale en` は両方をその言語にし、別々に決めるときは `--output-locale <ja|en>` を足します。`init` と `config init` は、すでにある `output_locale` を上書きしません。切り替えた後は `specdojo build` で生成物を作り直してください。`ja` と `en` 以外の値は設定の読み込みでエラーになります。
 
 - `en` で英語になるのは、いまは次のものです。ほかの文は日本語のまま出ます。
   - `build --only dashboard` が作る 3 つの文書（`dashboard.md`・`exec-records.md`・`catalog-scaffold.md`）
@@ -93,10 +93,10 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
   - `test-docs generate` が作る派生レポート（`cbt-report.md`）と旧形式の文書、画面の診断とエラー。これも `build` では作り直されないため、切り替えた後に `test-docs generate` を流します。
   - `schedule strategy generate` が作る strategy の題名・段や節目の名前・注記と、画面のエラーと警告。`build --only schedule` が作る track の題名と完了済みの task の名前。段の `description` は agent への指示のため日本語のままです。どちらも一括の `build` では作り直されないため、切り替えた後に `schedule strategy generate --force`、`build --only schedule --force` の順に流します。
   - `grade run`・`grade apply` が採点の記録に付ける、機械の検査と大きさの指標の指摘の文、`grade run --kata` の結果の一覧。採点者への指示は日本語のままです。記録の文は、次に採点したときに切り替わります。
-  - `coordinator dashboard` の表と、`coordinator plan draft` が起票する計画の題・表・入力。`notice apply` が起票する項目に CLI が付ける文。`init`・`config init` が書くメンバー名簿と成果物カタログの索引の題名・説明と、画面のエラー（`init` で英語を選んだときと、`output_locale` を `en` にした設定がすでにあるとき）。`exec run` が review の前の採点を実行しない理由の表示。お知らせの本文と、カタログの雛形から取る領域の表示名は日本語のままです。
+  - `coordinator dashboard` の表と、`coordinator plan draft` が起票する計画の題・表・入力。`notice apply` が起票する項目に CLI が付ける文。`init`・`config init` が書くメンバー名簿と成果物カタログの索引の題名・説明と、`init`・`config init --project` の画面の表示（`init` で英語を選んだときと、`output_locale` を `en` にした設定がすでにあるとき）。オプションの値の誤りは、どの設定でも英語で示します。`exec run` が review の前の採点を実行しない理由の表示。お知らせの本文と、カタログの雛形から取る領域の表示名は日本語のままです。
   - `orchestrator handoff` が起票する項目の題と、「進行中」・「判断待ち」の章の中身。`orchestrator night` の朝報告と、起票する承認待ちの題・説明。`orchestrator integration-tests` の朝報告、`orchestrator inbox-triage` が案を拒否した理由。`orchestrator attach` が会話に入れる `[specdojo]` の行と、仕分けの agent への指示は日本語のままです。
   - `init`・`config init` が `.gitignore` と `.gitattributes` に足す見出しのコメント、`config scaffold --viewpoints` が書くレビュー観点の題名、廃止した `register_sync` のエラーに出る手順の案内（案内先のガイドは日本語です）。すでに書いたコメントは、切り替えても書き直しません。コマンドの `--help` は、どの設定でも英語です。
-  - `devcontainer scaffold` と `init` が書く `ssh-config.sample` のコメント。雛形から写すスクリプトのコメントは日本語のままです。
+  - `devcontainer scaffold` と `init` が書く `ssh-config.sample` のコメントと、`devcontainer scaffold`・`devcontainer host-script` の画面の表示。雛形から写すスクリプトと provider の設定例のコメントは、どの設定でも英語です。agent と skill への指示文は日本語のままです。`config scaffold` と、`--project` を付けない `config init` の画面の案内は英語です。
 - 対話型オーケストレーターと統括オーケストレーターも、この設定の言語で会話し、commit のメッセージと起票する項目の題・説明・本文を書きます。別の言語で話しかけると、会話だけがその言語になります（[[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]]）。
 - 登録簿の件名や task 名など、project のデータは訳しません。ID・設定のキー・コマンド名・状態の値も、どちらの言語でも同じです。
 - 日付（`YYYY-MM-DD`）・時刻・数の書き方は、どちらの言語でも同じです。
@@ -370,7 +370,7 @@ routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で�
 | `commit_body_instructions` | 任意 | なし                           | 本文の言語や書き方の決まりです。executor への指示に足します。`commit_body` が `true` のときだけ指定できます。                        |
 | `rerun_commit`             | 任意 | `numbered`                     | 同じ項目を流し直したときの commit の形です。`numbered` は 1 行目に `(run N)` を付け、`fixup` は `fixup!` の commit にします。        |
 
-register の worktree 実行では、`exec run --integration-branch <repo>=<branch>` により `integration_branch` を run ごとに上書きできます。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。指定方法、ローカルブランチの検査、並列実行と再開時の扱いは [[specdojo:command-reference-exec]] を参照してください。
+register の worktree 実行では、`exec run --integration-branch <repo>=<branch>` により `integration_branch` を run ごとに上書きできます。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。統合先は run の開始時に記録するため、実行中に `integration_branch` や現在のブランチを変えても、その run の統合先は変わりません。指定方法、ローカルブランチの検査、並列実行と再開時の扱いは [[specdojo:command-reference-exec]] を参照してください。
 
 `preview_branch` は、文書サイトの開発中の版のように、統合ブランチの内容をそのまま公開するブランチを宣言します。宣言したリポジトリでだけ、`specdojo guarded-push --repo <name> --branch <preview_branch>` が統合ブランチ（`integration_branch`、省略時は `develop`）の先端を送ります。送り方と表示は [[specdojo:command-reference-orchestrator]] の `guarded-push` を参照してください。統合ブランチと同じ名前、`main`・`master`・`develop`・`HEAD`、`main/`・`master/`・`develop/`・`release/`・`exec/`・`feature/`・`hotfix/`・`project/`・`refs/`・`tags/` で始まる名前、Git のブランチ名として不正な名前は宣言できません。
 

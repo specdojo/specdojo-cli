@@ -249,7 +249,7 @@ export function registerExecCommands(program: Command): void {
     if (t === "release") {
       cmd.option(
         "--reset-worktree",
-        "Discard the task's exec worktree and branch after releasing (force removal)",
+        "Discard the task's exec worktree and branch after releasing (unintegrated work is saved to an exec-backup/ branch first)",
         false,
       );
       cmd.option(

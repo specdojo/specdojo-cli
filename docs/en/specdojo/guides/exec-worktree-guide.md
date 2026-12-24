@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: afbf9ea0a18938a805558d17623ac5516b59b474e488cb55f2d5c90343023d01
-    date: "2026-12-23"
+    source_hash: bd6b768cd8c0f3433c5bedd2bde7d3a55a0dbb482af19e1fffb61dfd9f338732
+    date: "2026-12-24"
 ---
 
 # exec worktree Operation Guide
@@ -329,11 +329,21 @@ By default, the exec branch is kept. Only when `--delete-branch` is added, a mer
 `remove` without `--force` stops and keeps the worktree in the following cases. The same checks are performed on the worktrees of product repositories.
 
 - Uncommitted changes to be committed, or changes subject to the stop guard of “commit”, remain. If there are only changes to files that can be regenerated, such as `generated/`, they are discarded and the worktree is removed.
+- Uncommitted changes outside the commit targets remain in the worktree of a human task. To avoid deleting files that a person edited, it lists them and stops. Automatic removal does the same.
 - The exec branch has not been integrated into the current HEAD.
 
 `--force` skips all of these checks, so uncommitted changes are lost, and unintegrated worktrees are also removed. Confirm with `status` that there are no necessary changes before using it. `remove` and `prune` do not use a forced deletion equivalent to `-D` to delete an exec branch.
 
 Removing the worktree and deleting the branch cannot be made one atomic operation in Git. When deleting the branch fails, it outputs as an error that the worktree has been removed and only the exec branch remains, together with the reason for the Git failure. In automatic execution, the integration of deliverables and the completion of the task are not canceled, and a warning and the recovery command described later are output.
+
+#### 2.6.1. Saving before discarding
+
+A worktree and exec branch that remain after a failure are discarded before the next execution re-creates them. When there are uncommitted changes or commits that are not in the integration destination, they are first saved to a branch of the form `exec-backup/<task>/<UTC>-<random>`, and the branch name and how to check it are displayed.
+
+- Uncommitted changes, including untracked files, are in the commit at the tip of the backup branch. Files covered by `.gitignore` are not included.
+- In a project that declares `repos`, the work is saved per repository. If even one repository cannot be saved, it stops without discarding any worktree.
+- Backup branches are not deleted automatically. Check the content, and delete it with `git branch -D <backup branch>` if it is not needed.
+- Only `--force-restart` of `exec run --register` and `--force` of `remove` discard work without saving it.
 
 ### 2.7. prune
 

@@ -1,10 +1,12 @@
-// pre-push で、push する commit を検査する。Git が標準入力へ渡す
-// `<local ref> <local sha> <remote ref> <remote sha>` を読み、次を流す。
-// - `--protect-main` を付けたときだけ、refs/heads/main への push を拒む。
-// - project ごとに、push する各 commit の実行記録の配置（`exec validate --records-only --commit`）。
-// - sync を使う project で、登録簿の専用ブランチへの push の検査
-//   （`register branch-check`）。sync を使わない project では何もしない。
-// hook の入口なので Node 標準だけで動かす。specdojo の CLI が見つからなければ検査を飛ばす。
+// Checks the commits of a push. It reads `<local ref> <local sha> <remote ref> <remote sha>`, which
+// Git passes on standard input, and then:
+// - rejects pushes to refs/heads/main, only with `--protect-main`.
+// - checks the layout of the execution records in each pushed commit for every project
+//   (`exec validate --records-only --commit`).
+// - checks pushes to the register branches of projects that use sync (`register branch-check`).
+//   It does nothing for projects without sync.
+// This is a hook entry point, so it uses only Node built-ins. Without the specdojo CLI, it skips the
+// checks.
 import { existsSync } from "node:fs";
 import {
   configuredProjects,
@@ -17,7 +19,7 @@ import {
 const PROTECTED_REMOTE_REF = "refs/heads/main";
 const ZERO_OBJECT = /^0+$/u;
 
-// 削除の push（local sha がすべて 0）は検査の対象にしないが、main の保護には含める。
+// Deletions (a local sha of all zeros) are not checked, but main is still protected from them.
 export function parsePushInput(input) {
   return input
     .split(/\r?\n/u)

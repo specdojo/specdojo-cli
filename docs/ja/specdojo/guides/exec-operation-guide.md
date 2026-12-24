@@ -324,7 +324,7 @@ specdojo exec trial rate \
   --notes "human review notes"
 ```
 
-評価後は成功したtrialを1つだけ採用します。`adopt`は選択したbranchを現在branchへmergeし、残りのworktreeとbranchを破棄します。採用前に`trial status`の親検証状態とexecutorの報告総数・`not_run`件数・`requires_human` 件数を確認します。それぞれの理由は`comparison.json`の`executor.validations`で確認できます。破棄後も中央の比較記録とagent別evidenceは残ります。どれも採用しない場合は`discard`を使います。
+評価後は成功したtrialを1つだけ採用します。`adopt`は選択したbranchを現在branchへmergeし、残りのworktreeとbranchを破棄します。現在の作業ツリーでmergeが進行中のときは、そのmergeに触れずに止まります。採用前に`trial status`の親検証状態とexecutorの報告総数・`not_run`件数・`requires_human` 件数を確認します。それぞれの理由は`comparison.json`の`executor.validations`で確認できます。破棄後も中央の比較記録とagent別evidenceは残ります。どれも採用しない場合は`discard`を使います。
 
 ```bash
 specdojo exec trial adopt \
@@ -337,7 +337,7 @@ specdojo exec trial discard --project <project-id> --comparison <comparison-id>
 
 1回の比較だけでは`.specdojo/agent-members.yaml`を自動変更しません。人が客観指標と主観評価を確認し、複数タスクで傾向が再現した場合にpriorityやcapabilitiesを更新します。この判断方針も比較記録の`agent_selection`へ保存されます。
 
-agent起動時はhook由来の`GIT_DIR`などを継承せず、各trialのcwdからGit repositoryを解決します。trial前後でagent worktreeのHEADまたは監視対象のlocal configが変化した場合、そのtrialは`agent-git-state-write:`で失敗し、採用対象になりません。別worktreeで行われたrunnerの遷移commitと、runnerが作成したbranchの表示用metadataは検知対象に含めません。
+agent起動時はhook由来の`GIT_DIR`などを継承せず、各trialのcwdからGit repositoryを解決します。trial前後でagent worktreeのHEADまたは監視対象のlocal configが変化した場合、そのtrialは`agent-git-state-write:`で失敗し、採用対象になりません。別worktreeで行われたrunnerの遷移commitと、runnerが作成したbranchの表示用metadataは検知対象に含めません。local configは全worktreeで共有するため、並行の作業で変わる追跡branchの作成・削除とremoteの追加（`git remote add`）も含めません。hook・別名・利用者名・URLの書き換え・既存のremoteの変更など、それ以外の変化は検知します。通常のexec runでも同じ基準です。
 
 ## 2. 中断・訂正・再実行
 
@@ -409,7 +409,7 @@ specdojo exec release \
   --reset-worktree
 ```
 
-`--reset-worktree` は未commitの result や成果物変更を破棄します。内容を確認したい場合は、先に [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の `status` を使います。
+`--reset-worktree` は、未commitの変更と未統合の commit を退避してから worktree と exec branch を破棄します。失敗で残った worktree のある task を次に claim して実行するときも、同じように退避してから破棄します。退避の扱いは [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「破棄前の退避」を参照してください。
 
 他の actor が claim した task を戻す場合、人は `--force` を使えます。`specdojo-orchestrator` も、claim に記録された runner PID の終了を CLI が確認できる場合に限って `--force` を使えます。実行中の run や判定情報のない旧 claim、読めない lock がある場合は拒否されます。拒否理由を確認し、人の `--force` に引き継ぎます。詳細な判定条件とイベント記録は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] を参照してください。
 
@@ -720,7 +720,7 @@ specdojo exec run --project <project-id> --register <PJR-ID> --worktree --resume
 | result を worktree から復元できない                   | 再開の入力が揃わないため拒否する                                                                                                                    |
 | 再開した段が再び失敗した                              | worktree と成果を保持したまま `waiting` へ戻す                                                                                                      |
 
-再開可能な run が残っている項目を `--resume` なしで再実行しようとした場合は、worktree を破棄する手前で中断します（未統合の成果を失わないための保護）。破棄したうえで最初からやり直す場合は `--force-restart` を明示します。
+再開可能な run が残っている項目を `--resume` なしで再実行しようとした場合は、worktree を破棄する手前で中断します（未統合の成果を失わないための保護）。破棄したうえで最初からやり直す場合は `--force-restart` を明示します。再開できない run の worktree や exec branch が残っている場合は、その作業を退避してから作り直します（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「破棄前の退避」）。`--force-restart` は退避しません。
 
 `--force-restart` は、統合先で必須記録が欠けている同じ項目の旧 run を、worktree の破棄前に `exec(register <PJR-ID>): discard incomplete run records` の commit で外します。wait commit に plan・result・pipeline-state だけが入っていた場合も、再作成後の `exec validate --records-only` を妨げません。揃っている過去 run は保持し、外した記録の以前の版は Git 履歴に残ります。対象記録に統合先の未 commit 変更がある場合や、削除の commit が失敗した場合は、worktree を破棄せずに停止します。worktree にだけある evidence・ログなど、破棄する実行記録のパスは破棄前に警告へ列挙します。必要な調査・退避は先に行ってください。
 

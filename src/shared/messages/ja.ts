@@ -19,6 +19,68 @@ export const ja = {
   "gitignore.header": "依存と specdojo の生成物（specdojo config init が追記）",
   "viewpoints.title": "レビュー観点一覧",
 
+  // init と config scaffold の画面。
+  "scaffold.created": "作成しました: {path}",
+  "scaffold.written": "書き出しました: {path}",
+  "scaffold.updated": "更新しました: {path}",
+  "scaffold.recorded": "記録しました: {path}",
+  "scaffold.skipped": "変更していません（すでにあります）: {path}",
+  "scaffold.wouldWrite": "[dry-run] 書き出す予定: {path}",
+  "scaffold.wouldUpdate": "[dry-run] 更新する予定: {path}",
+  "scaffold.wouldSkip": "[dry-run] 変更しない予定: {path} はすでにあります",
+  "scaffold.scriptExists": "変更していません（script がすでにあります）: package.json の {name}",
+  "scaffold.dependencyExists": "変更していません（依存がすでにあります）: package.json の {name}",
+  "scaffold.packageMissing": "変更していません（package.json がありません）",
+  "scaffold.scriptAdded": "script を足しました: package.json の {name}",
+  "scaffold.scriptPlanned": '[dry-run] script を足す予定: package.json の "{name}": "{command}"',
+  "scaffold.packageFailed": "package.json を更新できませんでした（{path}）: {error}",
+  "provider.nextSteps":
+    "次の手順:\n  1. 置いたファイルを commit する（worktree での実行は commit 済みの内容を読みます）。\n  2. .specdojo/exec-defaults.yaml に providers.{provider}.command_template を定義する（templates/{provider}/README.md を参照）。\n  3. .specdojo/agent-members.yaml に agent を定義する（agent-members-snippet.yaml があれば、その members を写す）。",
+  "gitignore.complete":
+    ".gitignore は node_modules/ と specdojo の生成物をすでに除外しています: {path}",
+  "gitignore.untrack":
+    "node_modules/ や specdojo の生成物をすでに git で追跡している場合は、次を 1 回流して追跡から外し、commit します:",
+  "gitattributes.complete": ".gitattributes は改行をすでに設定しています: {path}",
+  "gitattributes.patternSet": "変更していません（すでに指定があります）: {line}",
+  "gitattributes.renormalize":
+    "ファイルを CRLF で checkout していた場合は、次を 1 回流して改行をそろえ、commit します:",
+  "ignoreFile.created": "作成しました: {path}",
+  "ignoreFile.wouldCreate": "作成する予定（dry-run）: {path}",
+  "ignoreFile.updated": "更新しました: {path}",
+  "ignoreFile.wouldUpdate": "更新する予定（dry-run）: {path}",
+  "ignoreFile.added": "追加: {line}",
+  "ignoreFile.wouldAdd": "追加する予定: {line}",
+  "ignoreFile.present": "変更していません（すでにあります）: {line}",
+  "markdownlint.kept": "既存の markdownlint の設定を残しました。",
+  "markdownlint.plannedBase": "markdownlint の基本の設定（.markdownlintrc）:",
+  "markdownlint.plannedCli2": "markdownlint-cli2 の設定（.markdownlint-cli2.yaml）:",
+  "markdownlint.slidevOrder":
+    "Slidev 用の上書きは markdownlint-cli2 の overrides の先頭に置きます（最初に一致したものが使われます）。",
+  "markdownlint.migrate":
+    "既存の markdownlint の設定を残しました: {files}。\n規則を .markdownlintrc（波括弧で始まる JSON。先頭に注釈を置かない）へ移してから、古い .markdownlint.* を親のディレクトリの分も含めて消してください。上の CLI2 の設定は手で足してください。詳しくは {url} を参照してください。",
+  "markdownlint.mergeManually":
+    "既存の markdownlint の設定を残しました。上の {file} のうち足りない設定を手で足してください。",
+  "slidev.plannedPackage": "package.json に足す内容（Slidev）:",
+  "slidev.packageMissing":
+    "package.json が無いため更新していません。作成してから上の内容を足してください。",
+  "slidev.plannedPrettier": "Slidev 用の Prettier の overrides:",
+  "slidev.prettierKept":
+    "既存の {file} を残しました。上の overrides を、使う Slidev の kata のパスに合わせて手で足してください。",
+  "slidev.plannedIgnore": "Slidev 用に .markdownlintignore へ足す行:",
+  "slidev.ignoreKept":
+    "既存の .markdownlintignore を残しました。上の行のうち足りないものを手で足してください。",
+  "slidev.prettierOrder":
+    "Slidev 用の上書きは Prettier の overrides の最後に置きます（最後に一致したものが使われます）。",
+  "slidev.nextSteps":
+    '次の手順（Slidev）:\n  1. 足した内容と、手で足すものを確かめてから npm install を実行する。\n  2. kata が使う theme を導入し、project 用の部品と素材を用意する。\n  3. ./node_modules/.bin/slidev build <kata-sample.md> --out "$PWD/tmp/slidev-dist" を実行する。\n  確かめ方は {url} を参照してください。',
+  "lefthook.packageMissing":
+    "package.json が無いため更新していません。作成してから次の内容を足してください:",
+  "lefthook.plannedPackage": "package.json に足す内容:",
+  "lefthook.nextSteps":
+    "次の手順:\n  1. npm install を実行し、上に示した package.json への追加を確かめる。\n  2. 既存の prepare script を残した場合は、node tools/install-lefthook.mjs を実行する。\n  3. lefthook.yml・markdownlint の設定・tools/・package.json を stage して commit する。",
+  "githubActions.nextSteps":
+    "次の手順:\n  1. {workflow}・tools/specdojo-evidence-scan.mjs・package-lock.json を commit する（npm ci に必要です）。\n  2. CI で npx --no-install が見つけられるよう、package.json の devDependencies に specdojo を残す。",
+
   // plan に差し込む文。見出しは ../document-headings.ts から引く。
   "plan.none": "なし",
   "plan.outsideCatalog": "カタログにない文書（`done_criteria` なし）",

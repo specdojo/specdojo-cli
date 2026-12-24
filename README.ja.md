@@ -37,7 +37,7 @@ Node.js 22.17 以上、npm、Git、使う AI agent の CLI を用意します。
    npm install --save-dev specdojo
    ```
 
-2. **初期設定する。** provider に `claude`、ニックネームに任意の名前を答えます。続けて exec を有効にし、初期設定を commit します。
+2. **初期設定する。** 言語（`ja` か `en`）を選び、provider に `claude`、ニックネームに任意の名前を答えます。続けて project を作って exec を有効にし、初期設定を commit します。
 
    ```sh
    npx specdojo init

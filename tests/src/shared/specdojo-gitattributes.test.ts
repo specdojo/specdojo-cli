@@ -39,6 +39,24 @@ describe("mergeGitattributes", () => {
     expect(actual.content).not.toMatch(/[^\r]\n/);
   });
 
+  it.each(["", "\uFEFF"])("puts a new * line before the existing rules (prefix %j)", (bom) => {
+    const actual = mergeGitattributes(`${bom}*.sln text eol=crlf\n*.ps1 -text\n`, "en");
+
+    expect(actual.content).toBe(
+      [
+        `${bom}# Normalize line endings (added by specdojo init / config init)`,
+        "* text=auto eol=lf",
+        "*.cmd text eol=crlf",
+        "*.bat text eol=crlf",
+        "",
+        "*.sln text eol=crlf",
+        "*.ps1 -text",
+        "",
+      ].join("\n"),
+    );
+    expect(mergeGitattributes(actual.content).added).toEqual([]);
+  });
+
   it("changes nothing when every pattern is already set", () => {
     const existing = "* text=auto\n*.cmd text eol=crlf\n*.bat -text\n*.ps1 text\n";
 
@@ -69,7 +87,7 @@ describe("ensureGitattributes", () => {
     expect(formatGitattributesReport(result, true)).toContain("Would create (dry-run)");
   });
 
-  it("appends to an existing file and suggests renormalizing", () => {
+  it("adds to an existing file and suggests renormalizing", () => {
     writeFileSync(path.join(repo, ".gitattributes"), "*.png binary\n", "utf8");
 
     const result = ensureGitattributes(repo, { dryRun: false });

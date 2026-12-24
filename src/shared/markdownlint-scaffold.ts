@@ -2,7 +2,10 @@ import { existsSync } from "node:fs";
 import { readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { dump } from "js-yaml";
+import { docsSiteUrl } from "./docs-site.js";
 import { DEFAULT_MARKDOWNLINT_CONFIG } from "./markdownlint-config.js";
+import { DEFAULT_SCAFFOLD_LOCALE, sharedTranslator } from "./messages/index.js";
+import type { OutputLocale } from "./output-locale.js";
 
 // Slide boundaries and per-slide frontmatter interrupt normal Markdown blocks.
 // Each slide may start with its own H1 or use a heading level chosen for its layout.
@@ -18,6 +21,7 @@ export async function writeMarkdownlintConfigs(opts: {
   repoRoot: string;
   dryRun: boolean;
   slidevKataPatterns?: readonly string[];
+  locale?: OutputLocale;
 }): Promise<void> {
   const files = await readdir(opts.repoRoot);
   const legacyConfigs = files.filter((file) => file.startsWith(".markdownlint."));
@@ -33,21 +37,19 @@ export async function writeMarkdownlintConfigs(opts: {
       : {}),
   });
 
+  const locale = opts.locale ?? DEFAULT_SCAFFOLD_LOCALE;
+  const t = sharedTranslator(locale);
+  const print = (line: string): boolean => process.stdout.write(`${line}\n`);
   process.stdout.write(
-    `Planned markdownlint base (.markdownlintrc):\n${rcContent}` +
-      `Planned markdownlint-cli2 configuration (.markdownlint-cli2.yaml):\n${cli2Content}`,
+    `${t("markdownlint.plannedBase")}\n${rcContent}${t("markdownlint.plannedCli2")}\n${cli2Content}`,
   );
-  if (opts.slidevKataPatterns?.length) {
-    process.stdout.write(
-      "Place the Slidev override FIRST in markdownlint-cli2 overrides (first match wins).\n",
-    );
-  }
+  if (opts.slidevKataPatterns?.length) print(t("markdownlint.slidevOrder"));
   if (legacyConfigs.length > 0) {
-    process.stdout.write(
-      `Kept existing markdownlint config: ${legacyConfigs.join(", ")}.\n` +
-        "Migrate its rules to .markdownlintrc (JSON starting with {, without a leading comment), " +
-        "then remove the old .markdownlint.* config, including any in parent directories. " +
-        "Merge the CLI2 configuration above manually; see docs/ja/specdojo/references/command-reference-setup.md.\n",
+    print(
+      t("markdownlint.migrate", {
+        files: legacyConfigs.join(", "),
+        url: docsSiteUrl("references/command-reference-setup", locale),
+      }),
     );
   }
 
@@ -61,14 +63,12 @@ export async function writeMarkdownlintConfigs(opts: {
   ] as const) {
     const existing = filename === ".markdownlintrc" ? hasRc : cli2Configs.length > 0;
     if (existing || !canCreate) {
-      process.stdout.write(
-        `Kept existing markdownlint settings. Merge any missing ${filename} entries above manually.\n`,
-      );
+      print(t("markdownlint.mergeManually", { file: filename }));
     } else if (opts.dryRun) {
-      process.stdout.write(`[dry-run] would write: ${filename}\n`);
+      print(t("scaffold.wouldWrite", { path: filename }));
     } else {
       await writeFile(path.join(opts.repoRoot, filename), content, "utf8");
-      process.stdout.write(`Written: ${filename}\n`);
+      print(t("scaffold.written", { path: filename }));
     }
   }
 }

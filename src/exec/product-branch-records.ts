@@ -13,7 +13,16 @@ import { isValidBranchName } from "../shared/branch-template.js";
 import { gitOutput, gitResult, worktreeNameFromTaskId } from "./worktree.js";
 
 /** Shared by all worktrees and all projects using this product repository. */
-export type ProductBranchRecord = { taskId: string; branch: string; startCommit?: string };
+export type ProductBranchRecord = {
+  taskId: string;
+  branch: string;
+  startCommit?: string;
+  /**
+   * Integration target decided at the run start (`HEAD` for a detached checkout). Absent in
+   * records of older versions, whose target is resolved at the time of use.
+   */
+  integrationBranch?: string;
+};
 
 function recordDirectory(repoRoot: string): string {
   const common = gitOutput(repoRoot, ["rev-parse", "--git-common-dir"]).trim();
@@ -49,6 +58,9 @@ export function productBranchRecords(repoRoot: string): ProductBranchRecord[] {
         branch: record.branch,
         ...("startCommit" in record && typeof record.startCommit === "string"
           ? { startCommit: record.startCommit }
+          : {}),
+        ...("integrationBranch" in record && typeof record.integrationBranch === "string"
+          ? { integrationBranch: record.integrationBranch }
           : {}),
       };
     });
@@ -100,7 +112,7 @@ export function reserveProductBranch(
   repoRoot: string,
   taskId: string,
   branch: string,
-  startPoint = "HEAD",
+  integrationBranch?: string,
 ): void {
   assertProductBranchAvailable(repoRoot, taskId, branch);
   const previous = recordedProductBranch(repoRoot, taskId);
@@ -117,10 +129,16 @@ export function reserveProductBranch(
     const startCommit = gitOutput(repoRoot, [
       "rev-parse",
       "--verify",
-      `${startPoint}^{commit}`,
+      `${integrationBranch ?? "HEAD"}^{commit}`,
     ]).trim();
     // Publish a complete record atomically; readers never observe partial JSON.
-    writeFileSync(temporary, JSON.stringify({ taskId, branch, startCommit }), { flag: "wx" });
+    const record: ProductBranchRecord = {
+      taskId,
+      branch,
+      startCommit,
+      ...(integrationBranch ? { integrationBranch } : {}),
+    };
+    writeFileSync(temporary, JSON.stringify(record), { flag: "wx" });
     linkSync(temporary, path);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;

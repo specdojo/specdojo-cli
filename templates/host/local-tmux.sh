@@ -2,20 +2,21 @@
 #
 # local-tmux.sh
 #
-# 手元（macOS・WSL・Linux）で、この workspace 用の tmux セッションを作るか、既にあれば入ります。
-# `specdojo init` で手元 ＋ tmux を選ぶと .specdojo/host/local-tmux.sh に書き出されます。
-# 端末を閉じても、セッションの中で流した orchestrator や exec run は続きます。
+# Creates the tmux session for this workspace on this machine (macOS, WSL, or Linux), or attaches
+# to it when it already exists. `specdojo init` writes it to .specdojo/host/local-tmux.sh when you
+# choose tmux without a Dev Container.
+# The orchestrator and exec runs started in the session continue after you close the terminal.
 #
-# 使い方:
-#   bash .specdojo/host/local-tmux.sh            # この workspace のセッションに入る
-#   bash .specdojo/host/local-tmux.sh <名前>     # セッション名を指定する
+# Usage:
+#   bash .specdojo/host/local-tmux.sh            # attach to the session of this workspace
+#   bash .specdojo/host/local-tmux.sh <name>     # use another session name
 #
-# 抜けるときは Ctrl-b d（セッションは残ります）。入り直すときは同じコマンドを流します。
+# Detach with Ctrl-b d (the session stays). Run the same command to attach again.
 #
 set -euo pipefail
 
 if ! command -v tmux >/dev/null 2>&1; then
-  echo "tmux が見つかりません。macOS は 'brew install tmux'、WSL・Linux は 'sudo apt install tmux' などで入れてください。" >&2
+  echo "tmux was not found. Install it, for example with 'brew install tmux' on macOS or 'sudo apt install tmux' on WSL and Linux." >&2
   exit 1
 fi
 

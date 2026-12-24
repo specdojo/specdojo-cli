@@ -277,7 +277,12 @@ export async function runSingleRegisterItemWorktree(
     }
     const discarded = preparation
       ? null
-      : discardStaleExecWorktree({ context: wtContext, worktreeTaskId, products });
+      : discardStaleExecWorktree({
+          context: wtContext,
+          worktreeTaskId,
+          products,
+          keepBackup: !opts.forceRestart,
+        });
     if (discarded) process.stdout.write(`  [run] discarded stale worktree/branch: ${discarded}\n`);
 
     reserveProductBranches(products, worktreeTaskId);
