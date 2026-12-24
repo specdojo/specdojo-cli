@@ -7,8 +7,8 @@ specdojo:
     - command-reference-guide
   translated_from:
     locale: ja
-    source_hash: 82347f0a3d673880bdf2a5c59d17cff95c99aa495db6afce4ef3d064a2a95e0c
-    date: "2026-12-22"
+    source_hash: e5891953743b64b06f21b9bc1c2df1081cf9ffcc1130ad6d98cd966bc132260d
+    date: "2026-12-25"
 ---
 
 # CLI Command Reference
@@ -64,6 +64,12 @@ The contracts that a repository using SpecDojo relies on (settings, document for
 The common entry point of the migration path is the migration notice shown after `specdojo update` and by `doctor` (see “Migration notices (notice)” in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]]). To migrate the location of records, run `node node_modules/specdojo/dist/migrations/migrate-records.js`, as the notice instructs.
 
 For stable commands, compatibility is promised for the command path, options, positional arguments, and exit codes. The wording and order of human-readable output and the output of `--json` are not promised and are treated as experimental. Output to files (such as records and indexes) follows the category in the corresponding row of “List of contracts” below.
+
+The release in which a change ships is decided as follows.
+
+- Bug fixes to experimental items: may ship in a patch release.
+- Changes to the names, options, or output of experimental items: may ship in a patch release, but must be recorded in the changelog (`CHANGELOG.md`).
+- Changes that affect stable items, and new features: must ship in a minor release.
 
 #### 1.3.1. List of contracts
 
