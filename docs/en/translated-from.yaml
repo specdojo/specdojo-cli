@@ -1,0 +1,280 @@
+# specdojo-schema: none reason=translation-versions-list
+# frontmatter に書けない翻訳（YAML と exec-templates）の、翻訳元の版の一覧。
+# 翻訳を原文に合わせ直したら、原文の SHA-256 と日付を書き直す（specdojo index stale-translations で確かめる）。
+files:
+  specdojo/defaults/pm-review-viewpoints.yaml:
+    source_hash: 95915430eef746ec4fa8b0770da2788ea801ef57e123faadd0a999b333064f34
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-bootstrap-template.md:
+    source_hash: 4b33a9a5b8bbabf2bb4779ddcfdae6226d6e97ac4df3304c2753a669cdd3e27f
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-catalog-planning-template.md:
+    source_hash: c9664053615c23cb85ba4b5c051a6533e46520bca438f75abacd5cde7125c616
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-common-conventions-template.md:
+    source_hash: c2602eaec5ada51b08dca427d03f10b42b7d5e3b5268cfacafe55ea222e46c3f
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-condense-template.md:
+    source_hash: 03df637363b98e9f4ddb380994a35e90095a51328664218b790268efdcd1745f
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-cross-deliverable-check-template.md:
+    source_hash: ae1ae052a118afee172df28afa43ac2e55d8892fbcac87f2634acd6e97932551
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-cross-deliverable-dedup-template.md:
+    source_hash: c714b4915c52c48fcf70969968c29ea994cfea95ea9baadfa8ae871c7a5aad20
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-draft-template.md:
+    source_hash: c9c533be979eec90e8a824e23fed71d3e440d0bcb2f21887d8e33e6f1d799fb1
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-freeform-template.md:
+    source_hash: f13804219f0cfaecac0ccabbb49de215ad31f5f15551354afc865349cb3c1509
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-fully-guided-template.md:
+    source_hash: 90cfd9d40d22462fce6f07ade50cdbc8f7162c20323810f4c2c433a6a58b2c3a
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-job-template.md:
+    source_hash: 73a98cea2ac510a462ed69da96c3eb6f3e8e003dd125c710527a63d963335847
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-recipe-authoring-template.md:
+    source_hash: ccb4078cb7fe1ba165016c1ed243f5a95b53e28a7c09780482cf9f71be7feb5f
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-recipe-guided-template.md:
+    source_hash: 070ad600025adcbf449c1682c93c0172b88379af890166b8bb3104504e849961
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-recipe-maintenance-template.md:
+    source_hash: 6f65d92f72a366cc35ae69f7e7f4ce6d7729decac55debe0d4fa49d5564dc06b
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-register-investigate-template.md:
+    source_hash: 0a5173e7d2d12ea1a45afd05094e8aaa8b9e68cc3b038b89435c53ce472f983c
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-register-template.md:
+    source_hash: 5fe1fad1ab2f152c4a390bb08b0f6790b29eec64f7466f94a793b57fbbdba78e
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-retrofit-template.md:
+    source_hash: a625289ee02327873ecae9796a4a1e58879df479111968374a2c7f637cccb67a
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-rulebook-authoring-template.md:
+    source_hash: ccb4078cb7fe1ba165016c1ed243f5a95b53e28a7c09780482cf9f71be7feb5f
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-rulebook-maintenance-template.md:
+    source_hash: b6f118fe28ba788d3acd055f38307d61fee25cdafe31e6a480c268df0a77df3c
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-sample-authoring-template.md:
+    source_hash: ccb4078cb7fe1ba165016c1ed243f5a95b53e28a7c09780482cf9f71be7feb5f
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-sample-maintenance-template.md:
+    source_hash: 96c014c5ed26c9c71e5ef2f7e854e43d2fca6a658c10841603be4c121f9298ca
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-strategy-planning-template.md:
+    source_hash: c2d5752d1e2fbc7010e3cda53cb79f24f7f3cd9c5939c3c1df8a794bfdd04078
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-template-authoring-template.md:
+    source_hash: ccb4078cb7fe1ba165016c1ed243f5a95b53e28a7c09780482cf9f71be7feb5f
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-template-maintenance-template.md:
+    source_hash: 2cffd4a99b8ffaeed9cbacf31e4ceb57a996a6f9d84e6fe4feeda35a1c5700d3
+    date: "2026-12-24"
+  specdojo/exec-templates/xep-template.md:
+    source_hash: 5be3c5fa87e57cc4c979e2eb26d40193d3f670ba0ee324a44ab851840cef64ae
+    date: "2026-12-24"
+  specdojo/exec-templates/xer-condense-template.md:
+    source_hash: 29e279b9214de9faa58c2d41038c19913fb55e2879a641d70ccc1af480f7b2d3
+    date: "2026-12-24"
+  specdojo/exec-templates/xer-cross-deliverable-check-template.md:
+    source_hash: 1002ecbd92ce35db93ebe54861a1d7f7208b2d6eb5b82d9917e9516e1d0e1e31
+    date: "2026-12-24"
+  specdojo/exec-templates/xer-cross-deliverable-dedup-template.md:
+    source_hash: 734b4ccc6b59b769fdf0a85271d9eaf892e3ed5b70d2a4d9451819d3a577037c
+    date: "2026-12-24"
+  specdojo/exec-templates/xer-human-bootstrap-finalize-template.md:
+    source_hash: 69750fc30377becd200db122eac4dea29b3ec99a7b845491e07e5ee67cea8f63
+    date: "2026-12-24"
+  specdojo/exec-templates/xer-human-draft-template.md:
+    source_hash: c3b504d539c250e67b4c08fdbbe68227e2dfc46ca67b05ab0e6219a7e9e4d3ef
+    date: "2026-12-24"
+  specdojo/exec-templates/xer-human-finalize-template.md:
+    source_hash: 011bafd814a2a0bdaec7e3a7660660a2985ffdac6cfa45197e34a4860fa3080d
+    date: "2026-12-24"
+  specdojo/exec-templates/xer-template.md:
+    source_hash: a4233f7b8f4ef0642248e68544b888833eee99757529ab27b9937b694b398ca6
+    date: "2026-12-24"
+  specdojo/exec-templates/xp-common-conventions-template.md:
+    source_hash: ec959bf03da566041fc8e51223c61d4071c05c4623011b1c08356b7085143996
+    date: "2026-12-24"
+  specdojo/exec-templates/xrp-common-conventions-template.md:
+    source_hash: 1ca900d7e41bb1ddca88bc53460d073ff4804f4624142fa750710ca36442c9f2
+    date: "2026-12-24"
+  specdojo/exec-templates/xrp-freeform-template.md:
+    source_hash: a300ff3fddfebf8af40e266387eed22f3073adeaf299bbc613cdf768cad8a665
+    date: "2026-12-24"
+  specdojo/exec-templates/xrp-fully-guided-template.md:
+    source_hash: 061c506971fa8cf0a2bef892b641c1382147b0befe636bac195970f4649d92cd
+    date: "2026-12-24"
+  specdojo/exec-templates/xrp-job-template.md:
+    source_hash: e8009f68eb302e47de368e8134b6473278025f4ca3ba137387f30d1e37bcf352
+    date: "2026-12-24"
+  specdojo/exec-templates/xrp-recipe-guided-template.md:
+    source_hash: 7d16bb9ba85eb68fc8ed2c43f30af05e8880baff425c8f01da4a0fac86fde7fc
+    date: "2026-12-24"
+  specdojo/exec-templates/xrp-recipe-maintenance-template.md:
+    source_hash: 30a7145133b47ac3da693de29cc0ae2cae1b67360e37c14bb900b0d3de929e0b
+    date: "2026-12-24"
+  specdojo/exec-templates/xrp-register-post-run-template.md:
+    source_hash: 874a1f4e010131af8f49b36f223d63b6a8975d45b1504ea871a6fc9933ca126f
+    date: "2026-12-24"
+  specdojo/exec-templates/xrp-retrofit-template.md:
+    source_hash: 3955cbe10c2c799b82e9f1980da7e92080eaf2157229cde231751a0dee382c5c
+    date: "2026-12-24"
+  specdojo/exec-templates/xrp-rulebook-maintenance-template.md:
+    source_hash: d13d931a2c96343b901fc8476efd96346a4ef06d5e9677555fa3bbfc2ec0f082
+    date: "2026-12-24"
+  specdojo/exec-templates/xrp-sample-maintenance-template.md:
+    source_hash: 9d9206b21a1fc8ba3751005221bf8eb42f4192eef488779803a7d805c1359455
+    date: "2026-12-24"
+  specdojo/exec-templates/xrp-template-maintenance-template.md:
+    source_hash: fe6eccca4d9672bec6271a17f585caa933c06e4e3cd0ac52703dd7920f86e9b7
+    date: "2026-12-24"
+  specdojo/exec-templates/xrp-template.md:
+    source_hash: 2bf08635ee89266a1505eb2da7bed93ecd091eedccc0926244e67d0fa02f2919
+    date: "2026-12-24"
+  specdojo/exec-templates/xrr-template.md:
+    source_hash: a0b8a27368e4d2f375dae1c31a294e189b4b4e821046e73f8a47cac529ad666b
+    date: "2026-12-24"
+  specdojo/samples/bdd-sample.yaml:
+    source_hash: dc53c466c04be85adea6c3f82d500779c4ec2fa16f51df4d69759d992beca639
+    date: "2026-12-24"
+  specdojo/samples/dct-index-sample.yaml:
+    source_hash: eabec2d53417bc9a5b9551cd457aed1056b7b522ace0b5bf4e385609b486dbd5
+    date: "2026-12-24"
+  specdojo/samples/dct-sample.yaml:
+    source_hash: e359c000ca910f7adb39f37bcb102f230842dce6ac2d5c3d0ec2445710bc8351
+    date: "2026-12-24"
+  specdojo/samples/gl-sample.yaml:
+    source_hash: 6f8648081b614da22b74347c70c38a30cdab3cf471302072166a287160c1d771
+    date: "2026-12-24"
+  specdojo/samples/ifx-api-sample.yaml:
+    source_hash: bee28103f3d41fc84013c0110d713b94d8e13281428afe0f7c03e57191b333d5
+    date: "2026-12-24"
+  specdojo/samples/ifx-cmd-sample.yaml:
+    source_hash: 83976db109c1d79bef9780ae9800e1108d599b11144f1a5877babbc5390c17a4
+    date: "2026-12-24"
+  specdojo/samples/ifx-file-sample.yaml:
+    source_hash: c9e8b46a94b3e3382da914acea8bb0ee0fe32fccd8e095f2150186e4e004d996
+    date: "2026-12-24"
+  specdojo/samples/ifx-index-sample.yaml:
+    source_hash: f0e8f913b8ddade6f0abeb88e3f8bd80bec278d637f8cb9b5414e200a5be22eb
+    date: "2026-12-24"
+  specdojo/samples/ifx-msg-sample.yaml:
+    source_hash: f8011907072e1b8f1b89574221c0c33d742d048fa6aac18514df3f7ae9929ff9
+    date: "2026-12-24"
+  specdojo/samples/job-sequence.yaml:
+    source_hash: c4093ecc66adde3d37908ce7242fe41da9524ade3914df98a988ab3e56442c61
+    date: "2026-12-24"
+  specdojo/samples/pm-members-sample.yaml:
+    source_hash: 88a4443deb2a5fb8c2c8e5a4b62a5b927e7ebaf86ffa85d8eceb83bb9a0d4a88
+    date: "2026-12-24"
+  specdojo/samples/pm-roles-sample.yaml:
+    source_hash: cbb4bb73d15af6f23eba600525bd257e2369afb37b90c69a42f5036d336b7770
+    date: "2026-12-24"
+  specdojo/schemas/v1/guide-content.schema.yaml:
+    source_hash: a838ac14412efbdf20466a308e697a30e11505fdb22282f6c3b33e5a996355ed
+    date: "2026-12-24"
+  specdojo/schemas/v1/philosophy-content.schema.yaml:
+    source_hash: bdb2288591ed1a8f47e3137e042041514283328409f73f06ad744a22a101175b
+    date: "2026-12-24"
+  specdojo/schemas/v1/reference-content.schema.yaml:
+    source_hash: 036fc3fc094b6f648477a28c5b6f8f77e45d92b49d88a8b819f5339199372871
+    date: "2026-12-24"
+  specdojo/templates/agent-members-template.yaml:
+    source_hash: 89a274f4a577dd8277a011849926c94804181bc961f5e45d9eda5188ebcaf8e8
+    date: "2026-12-24"
+  specdojo/templates/dct-architecture-template.yaml:
+    source_hash: da2031ca0b6a61aa9f0f295ae818f2ec973632bb6748339b74940f06236ef87c
+    date: "2026-12-24"
+  specdojo/templates/dct-business-acceptance-criteria-template.yaml:
+    source_hash: d70db79015fd5009557f2573e71364e8f49cbe35eea3043b573dffa10778aace
+    date: "2026-12-24"
+  specdojo/templates/dct-business-model-bes-template.yaml:
+    source_hash: e3c391fc4ccd75f02bb05e9e4515648f895cfccf4b5ed6a21b70d49f208c872d
+    date: "2026-12-24"
+  specdojo/templates/dct-business-model-bps-template.yaml:
+    source_hash: 993891fa72e1e9e0db72e65a7afc7969b1e631bc8da06b08ec39cf8fc71f8c27
+    date: "2026-12-24"
+  specdojo/templates/dct-business-model-br-template.yaml:
+    source_hash: 4e1c80bd3bab35aaa73f928d0ab2be1f9e592e3050a2a1c3ec708bddc7371bf9
+    date: "2026-12-24"
+  specdojo/templates/dct-data-flow-template.yaml:
+    source_hash: 9420fde9bced74dbfe23bef70684948039f1468ffbe8f03382602ab57353d228
+    date: "2026-12-24"
+  specdojo/templates/dct-data-model-bdd-template.yaml:
+    source_hash: 2ba3ae8cb1c13f88fa37ccc001c2a75dbee2ccc8d59fbbbb8ee078a71456ccbb
+    date: "2026-12-24"
+  specdojo/templates/dct-data-model-ccd-template.yaml:
+    source_hash: d6dcd96b74a9f0f47aeed902456762dbc7b391396c3789d2372403eaf010adea
+    date: "2026-12-24"
+  specdojo/templates/dct-data-model-cdsd-template.yaml:
+    source_hash: ac8bc8d677b07cb7ce25ce68f279524efff237ff12c154011e29f6cf89b2aa6b
+    date: "2026-12-24"
+  specdojo/templates/dct-data-model-cdt-template.yaml:
+    source_hash: 5bed440c85152a27cdf9652ae0afd57cebbf401045eec111ac2c713d0abcdfc2
+    date: "2026-12-24"
+  specdojo/templates/dct-data-model-cld-template.yaml:
+    source_hash: d75b17b5c69afb017a481a222706351d53ffb27e5717d695ce19858d6423902c
+    date: "2026-12-24"
+  specdojo/templates/dct-data-model-sld-template.yaml:
+    source_hash: a14883a762ea032b31a0288b6a55f016306a089a527bd49b37935a83b2cbf4ee
+    date: "2026-12-24"
+  specdojo/templates/dct-data-model-stsd-template.yaml:
+    source_hash: ee1d8bc942ffe95f22edd0f2f3fe00270f2c98c2716e48f19c7c0a7f7a5216f8
+    date: "2026-12-24"
+  specdojo/templates/dct-external-interface-specs-template.yaml:
+    source_hash: 32e3e964cfd291d46a03b47a47a30d875b55cf27eb2355b216ca7d39de3f23b2
+    date: "2026-12-24"
+  specdojo/templates/dct-glossary-template.yaml:
+    source_hash: aef77c3d03912ba2ab10055ef8b1c863b86521479c8c74a91638da147b8ee579
+    date: "2026-12-24"
+  specdojo/templates/dct-impact-analysis-template.yaml:
+    source_hash: c230ebf288827d6750791355499a9d9de3f73a7a127a539be9f8bc416628fbad
+    date: "2026-12-24"
+  specdojo/templates/dct-migration-planning-template.yaml:
+    source_hash: 535b0316186dcf7be26e0f4798a66b7c9e6de60473914875d5a33e61ef5bd068
+    date: "2026-12-24"
+  specdojo/templates/dct-non-functional-requirements-template.yaml:
+    source_hash: 5cb49a3c238eb07af4392399e12bb5cbf9ae702e0be5524be857837facdc68a2
+    date: "2026-12-24"
+  specdojo/templates/dct-operations-template.yaml:
+    source_hash: 91ec0043abfe24766593ee07c1d5b481688dbc0bd650dcccab8cf9fc0338a8ca
+    date: "2026-12-24"
+  specdojo/templates/dct-project-definition-template.yaml:
+    source_hash: ada691f64639bc6e84c1a23f702f310d31938bdeae85ce904d1410a66b7a5b06
+    date: "2026-12-24"
+  specdojo/templates/dct-project-management-template.yaml:
+    source_hash: 76fc1553a91d777c719920a379f4a6aefc1fd3130a159f58c9f4d56fae35e265
+    date: "2026-12-24"
+  specdojo/templates/dct-system-acceptance-criteria-template.yaml:
+    source_hash: 8ef0d14edcf6ecbfb7a5246156acd7df13ee30471881e673d5608cfc1b91df71
+    date: "2026-12-24"
+  specdojo/templates/dct-system-design-template.yaml:
+    source_hash: a3a925c880320aff5f0d396b78780612b613fd1131c35c5bfdee5cbe71cfe9a5
+    date: "2026-12-24"
+  specdojo/templates/dct-system-functions-template.yaml:
+    source_hash: ab0e00ca96f1a29e2354bd9ab48cbb608900772faf1887db95591e496e00e5fe
+    date: "2026-12-24"
+  specdojo/templates/dct-test-specs-template.yaml:
+    source_hash: 3f7adbd0245b211f97003f267333a9f4d8f5893b8c212b19465be4cc362b8606
+    date: "2026-12-24"
+  specdojo/templates/dct-user-interface-model-template.yaml:
+    source_hash: 04184003d6a7dc880a4c1252f263132c991ddb41cb5b8827839c006fbee093f9
+    date: "2026-12-24"
+  specdojo/templates/ifx-cmd-template.yaml:
+    source_hash: 1836d1175ea6a18786aea431e155abe2e5ee39eb5d0158cc167bf0ae8928e9bd
+    date: "2026-12-24"
+  specdojo/templates/ifx-index-template.yaml:
+    source_hash: 77b282322e93c0cfdbe9d7e53c1d13d5f2fd8238be677f30b41ba162e864a80c
+    date: "2026-12-24"
+  specdojo/templates/pm-members-template.yaml:
+    source_hash: 4fd9a321f5956888aafc1c9bcaa565cec844383ac6afc986c2900dd50100c492
+    date: "2026-12-24"
+  specdojo/templates/pm-roles-template.yaml:
+    source_hash: cd9d4c123bc4c77c38dcb1f5f8edfa72f23157526a26dbdc7d536bf9b7cc2943
+    date: "2026-12-24"

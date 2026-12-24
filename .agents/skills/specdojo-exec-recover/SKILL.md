@@ -1,11 +1,13 @@
 ---
 name: specdojo-exec-recover
-description: SpecDojo の exec run が waiting や失敗で止まったとき、または別の agent が claim したまま止まったときに、原因を読み分けて再開する手順。rate limit、親の検証の失敗、負荷による時間切れ、統合での衝突、保護された設定への変更、commit の hook の失敗、統合済みの run、残った claim を扱う。
+description: SpecDojo の exec run が waiting や失敗で止まったとき、または別の agent が claim したまま止まったときに、原因を読み分けて再開する手順。rate limit、親の検証の失敗、負荷による時間切れ、統合での衝突、保護された設定への変更、commit の hook の失敗、統合済みの run、残った claim を扱う。 Use when a SpecDojo exec run has stopped in waiting or failed, or when a claim is left behind by another agent. Identifies the cause (rate limit, failed validation, timeout, merge conflict, protected settings, commit hook) and resumes the run.
 ---
 
 # SpecDojo の run が止まったときに再開する
 
 この skill は、`exec run` が `waiting` や失敗で止まったとき、または別の agent が claim したまま止まったときに、原因を読み分けて再開する手順である。プロジェクトに固有の事情（agent の癖、夜間の job など）は、`npx specdojo where playbook --project <project-id>` で引く運用メモに従う。
+
+会話と記録の言語は、オーケストレーター本文の「言語の決め方」（設定の `output_locale`、無ければ `ja`。利用者が別の言語で話しかけたら会話だけ合わせる）に従う。
 
 ## 原因を読む
 

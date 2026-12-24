@@ -8,18 +8,25 @@ import {
   registerWorkTableIssues,
 } from "../../register/work-table.js";
 import { formatMarkdownFile } from "../../shared/markdown-format.js";
+import { sharedTranslator } from "../../shared/messages/index.js";
+import { resolveExecTemplate } from "../../shared/plan-templates.js";
 import type { MemberRoster, ProjectMember } from "../../shared/specdojo-config.js";
 import { expandTemplate } from "../../shared/text.js";
 import { resolveMemberCommand, type ExecDefaultsConfig } from "../agent-config.js";
 import type { ExecEvidence } from "../evidence.js";
 import { readPipelineState } from "../pipeline-state.js";
-import { execTemplatePath } from "../plans.js";
 import {
   sanitizeRegisterConclusion,
   selectRunCommitId,
   type RegisterItemTransition,
 } from "../register.js";
-import { scaffoldResult, stripLeadingListMarker, updateResultStatus } from "../results.js";
+import { scaffoldResult, updateResultStatus } from "../results.js";
+import { execOutputLocale } from "../messages/index.js";
+import {
+  failedReviewResultContent,
+  overriddenReviewResultContent,
+  reviewRationaleText,
+} from "../review-result-decision.js";
 import { runLogPath, taskRecordPaths } from "../run-records.js";
 import { worktreeStatusPaths } from "../worktree-ops.js";
 import { gitOutput } from "../worktree.js";
@@ -241,13 +248,19 @@ export async function generateRegisterPostReviewPlan(params: {
     item.id,
     reviewStem,
   );
-  const templatePath = execTemplatePath("xrp-register-post-run-template.md");
+  const { path: templatePath, locale } = resolveExecTemplate(
+    "xrp-register-post-run-template.md",
+    execOutputLocale(),
+  );
+  const name = sharedTranslator(locale)("plan.postReview.name", {
+    item: `${item.id} ${item.title}`,
+  });
   const frontmatter = buildSpecdojoFrontmatter([
     `id: ${context.projectId}:xrp-${reviewStem}`,
     "type: exec-plan",
     "rulebook: none",
     `task_id: ${taskId}`,
-    `name: ${JSON.stringify(`${item.id} ${item.title} の統合後レビュー`)}`,
+    `name: ${JSON.stringify(name)}`,
     "mode: review",
     "status: ready",
     `project_id: ${context.projectId}`,
@@ -274,43 +287,28 @@ export async function generateRegisterPostReviewPlan(params: {
 
 function reviewRationale(resultPath: string): string {
   if (!existsSync(resultPath)) return "review result is unavailable";
-  const content = readFileSync(resultPath, "utf8");
-  const section = content.match(/## 2\. 判断根拠\s*\n([\s\S]*?)(?=\n## 3\.)/u)?.[1] ?? "";
-  const rationale = section
-    .split("\n")
-    .map((line) => line.replace(/^\s*-\s*/u, "").trim())
-    .filter(Boolean)
-    .join(" ");
-  return rationale || "review result recorded no rationale";
+  return (
+    reviewRationaleText(readFileSync(resultPath, "utf8")) || "review result recorded no rationale"
+  );
 }
 
 async function fillFailedReviewResult(resultPath: string, reason: string): Promise<void> {
-  const safeReason = reason.replace(/\s+/gu, " ").trim();
-  let content = readFileSync(resultPath, "utf8");
-  content = content
-    .replace(/_TODO_: 評価結果サイドカー[^\n]*/u, `統合後 review を完了できなかった: ${safeReason}`)
-    .replace(/_TODO_: 変更内容[^\n]*/u, "- runner が統合後 review を完了できなかった。")
-    .replace(/_TODO_: 未充足事項[^\n]*/u, `- ${stripLeadingListMarker(safeReason) || "理由なし"}`)
-    .replace(/_TODO_: `approach`[^\n]*/u, "統合済みの出力は変更していない。")
-    .replace(/- verdict: _TODO_（[^\n]*）/u, "- verdict: incomplete");
-  writeFileSync(resultPath, content, "utf8");
+  const content = readFileSync(resultPath, "utf8");
+  writeFileSync(
+    resultPath,
+    failedReviewResultContent(content, reason, "post", execOutputLocale()),
+    "utf8",
+  );
   await formatMarkdownFile(resultPath);
 }
 
 async function forceIncompleteReviewResult(resultPath: string, reason: string): Promise<void> {
-  let content = readFileSync(resultPath, "utf8");
-  content = content.replace(
-    /^- verdict:\s*(?:complete|complete-with-findings|incomplete|grade-stale|grade-unavailable|changed-during-review)\s*$/mu,
-    "- verdict: incomplete",
+  const content = readFileSync(resultPath, "utf8");
+  writeFileSync(
+    resultPath,
+    overriddenReviewResultContent(content, "incomplete", reason, execOutputLocale()),
+    "utf8",
   );
-  const note = `- runner 判定: ${reason.replace(/\s+/gu, " ").trim()}`;
-  if (!content.includes(note)) {
-    content = content.replace(
-      "\n## 4. approach に応じた確認",
-      `\n${note}\n\n## 4. approach に応じた確認`,
-    );
-  }
-  writeFileSync(resultPath, content, "utf8");
   await formatMarkdownFile(resultPath);
 }
 
@@ -519,14 +517,20 @@ export async function runRegisterPostReview(params: {
     changedPathsBetween(context.repoRoot, params.baseCommit, params.outputCommit),
   );
   const workTableIssues = existsSync(params.ticketPath)
-    ? registerWorkTableIssues(readFileSync(params.ticketPath, "utf8"))
+    ? registerWorkTableIssues(readFileSync(params.ticketPath, "utf8"), registerPaths.locale)
     : [];
   const disposition = registerPostReviewDisposition({
     itemType: item.type,
     verdict,
     runnerImplementationChanged,
     ...(workTableIssues.length > 0
-      ? { workTableIssue: registerWorkTableIssueMessage(item.id, workTableIssues) }
+      ? {
+          workTableIssue: registerWorkTableIssueMessage(
+            item.id,
+            workTableIssues,
+            registerPaths.locale,
+          ),
+        }
       : {}),
   });
   const rationale = sanitizeRegisterConclusion(

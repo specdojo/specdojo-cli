@@ -2,6 +2,8 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync } from "node:fs";
 import { join, relative, sep } from "node:path";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { execTranslator } from "./messages/index.js";
 import { gitEnvironment, gitResult } from "./worktree.js";
 
 // PJR-3S8Q で agent の書き込み対象外とした、親 runner / hook / CI の実行内容を
@@ -328,20 +330,24 @@ function addedFileDiff(repoRoot: string, path: string, note: string): string {
 export function describeAgentProtectedConfigChanges(
   repoRoot: string,
   paths: readonly string[],
+  locale?: OutputLocale,
 ): string {
   if (paths.length === 0) return "";
+  const t = execTranslator(locale);
   const untracked = untrackedProtectedPaths(repoRoot, paths);
   const sections: string[] = [];
   for (const path of paths) {
     if (untracked.failure) {
-      sections.push(`# ${path}: 差分を取得できませんでした（git status: ${untracked.failure}）`);
+      sections.push(
+        `# ${path}: ${t("protection.diff.statusFailed", { detail: untracked.failure })}`,
+      );
       continue;
     }
     if (untracked.paths.has(path)) {
-      const added = addedFileDiff(repoRoot, path, "新規ファイル（未追跡）の内容");
+      const added = addedFileDiff(repoRoot, path, t("protection.diff.untracked"));
       sections.push(
         added.trim() === ""
-          ? `# ${path}: 未追跡ファイルの内容を読み取れませんでした`
+          ? `# ${path}: ${t("protection.diff.untrackedUnreadable")}`
           : added.trimEnd(),
       );
       continue;
@@ -361,8 +367,8 @@ export function describeAgentProtectedConfigChanges(
     const failures = [againstHead.failure, workingTree.failure].filter(Boolean);
     sections.push(
       failures.length > 0
-        ? `# ${path}: 差分を取得できませんでした（git diff: ${[...new Set(failures)].join(" / ")}）`
-        : `# ${path}: git diff の出力が空でした（HEAD に反映済み、削除、またはバイナリの可能性があります）`,
+        ? `# ${path}: ${t("protection.diff.diffFailed", { detail: [...new Set(failures)].join(" / ") })}`
+        : `# ${path}: ${t("protection.diff.empty")}`,
     );
   }
   return sections.join("\n");

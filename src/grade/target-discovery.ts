@@ -1,8 +1,9 @@
 import { isGradeDocument, isYamlDocument } from "../shared/document-metadata.js";
 import { existsSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { buildScheduleIndex } from "../shared/schedule-index.js";
-import { listFilesRecursive } from "../shared/fs.js";
+import { isSchYamlFilename } from "../shared/schedule-paths.js";
+import { listFilesRecursive, readYaml } from "../shared/fs.js";
 import { gradeContentHash, gradeFindingCount, readGradeResultForDocument } from "./result.js";
 import {
   KATA_DIRS,
@@ -21,9 +22,11 @@ import {
 } from "./pipeline-state.js";
 import {
   AUTHORING_STANDARD_SOURCE_KEY,
+  RULEBOOK_SOURCE_KEY,
   authoringStandardSourceHash,
   comparisonSourceKeys,
   createGradeSourceContext,
+  declaredRulebookPath,
   documentType,
   currentSourceHashes,
   dependencySourceKeys,
@@ -38,11 +41,19 @@ import {
   resolveKataBatchTargets,
   resolveProject,
   resolveSafeMarkdownPath,
+  rulebookSourceHash,
   sourceHashesChanged,
   type KataDocumentKind,
 } from "./targets.js";
 import type { ReviewViewpointsDoc } from "../review/types.js";
-import { getProjectExecutionPath, specdojoRootDir } from "../shared/specdojo-config.js";
+import {
+  getOutputLocale,
+  getProjectSchedulePath,
+  loadConfig,
+  specdojoRootDir,
+} from "../shared/specdojo-config.js";
+import { errorSummary } from "../shared/text.js";
+import { gradeTranslator } from "./messages/index.js";
 
 // Enumerated targets (the catalog, or the kata directories) that come out empty mean a broken
 // configuration, for example a catalog whose paths no longer resolve. Report it instead of a
@@ -55,16 +66,32 @@ function noTargetsError(target: GradeTarget): Error {
   );
 }
 
+type DiscoverGradeTargetsOptions = {
+  target: GradeTarget;
+  project?: string;
+  paths?: string[];
+  /** Kata names or prefixes; with kind, selects only that kind of document. */
+  kata?: string[];
+  kind?: string;
+} & GradeTargetFilters;
+
 export function discoverGradeTargets(
-  opts: {
-    target: GradeTarget;
-    project?: string;
-    paths?: string[];
-    /** Kata names or prefixes; with kind, selects only that kind of document. */
-    kata?: string[];
-    kind?: string;
-  } & GradeTargetFilters,
+  opts: DiscoverGradeTargetsOptions,
   rootDir = specdojoRootDir(),
+): string[] {
+  const t = gradeTranslator(getOutputLocale(loadConfig(rootDir).config));
+  const skipped = new Set<string>();
+  const targets = selectGradeTargets(opts, rootDir, t, skipped);
+  if (skipped.size > 0) console.warn(t("discovery.skippedCount", { count: skipped.size }));
+  return targets;
+}
+
+/** Documents left out because they cannot be read are warned about and added to `skipped`. */
+function selectGradeTargets(
+  opts: DiscoverGradeTargetsOptions,
+  rootDir: string,
+  t: ReturnType<typeof gradeTranslator>,
+  skipped: Set<string>,
 ): string[] {
   validateGradeTargetFilters(opts);
   const kind = opts.kind ?? "all";
@@ -136,11 +163,15 @@ export function discoverGradeTargets(
     .filter((path) => !isTrashedGradeTarget(path, rootDir))
     .filter((path) => {
       if (!isYamlDocument(path) && !enumeratedDeliverables) return true;
+      const rel = relativePathFromRoot(path, rootDir);
       try {
-        parseGradeDocument(readFileSync(path, "utf8"), relativePathFromRoot(path, rootDir));
+        parseGradeDocument(readFileSync(path, "utf8"), rel);
         return true;
       } catch (error) {
-        console.warn(`grade: skipped ${error instanceof Error ? error.message : String(error)}`);
+        const reason = errorSummary(error);
+        // A YAML error does not name the document.
+        console.warn(`grade: skipped ${reason.startsWith(rel) ? reason : `${rel}: ${reason}`}`);
+        skipped.add(path);
         return false;
       }
     })
@@ -179,47 +210,29 @@ export function discoverGradeTargets(
       : undefined;
   const currentRubricId = opts.rubricOutdated ? currentGradeRubricId(viewpoints) : undefined;
 
-  let scheduledDocuments: Set<string> | undefined;
-  if (opts.unreviewed) {
-    const { project } = resolveProject(opts.project, rootDir);
-    const schedulePath = join(rootDir, getProjectExecutionPath(project), "../schedule");
-    try {
-      const index = buildScheduleIndex(schedulePath);
-      scheduledDocuments = new Set();
-      for (const node of index.nodes.values()) {
-        if (node.local_id) scheduledDocuments.add(node.local_id);
-        if (node.target_local_ids) {
-          for (const tid of node.target_local_ids) scheduledDocuments.add(tid);
-        }
-      }
-    } catch {
-      scheduledDocuments = new Set();
-    }
-  }
+  const scheduledDocuments = opts.unreviewed
+    ? scheduledLocalIds(opts.project, rootDir, t)
+    : new Set<string>();
 
   const gradeDates = new Map<string, number>();
   function getMemoizedGradeDate(p: string) {
     if (!gradeDates.has(p)) {
-      const res = readGradeResultForDocument({
-        documentPath: relativePathFromRoot(p, rootDir),
-        project: opts.project,
-        rootDir,
-      });
-      gradeDates.set(p, res ? new Date(res.graded_at).getTime() : 0);
+      const documentPath = relativePathFromRoot(p, rootDir);
+      let gradedAt = 0;
+      try {
+        const res = readGradeResultForDocument({ documentPath, project: opts.project, rootDir });
+        if (res) gradedAt = new Date(res.graded_at).getTime();
+      } catch (error) {
+        console.warn(
+          t("discovery.unreadableRulebookResult", {
+            path: documentPath,
+            reason: errorSummary(error),
+          }),
+        );
+      }
+      gradeDates.set(p, gradedAt);
     }
     return gradeDates.get(p)!;
-  }
-
-  function getRulebookPath(rulebookId: string) {
-    if (rulebookId.startsWith("specdojo:")) {
-      const id = rulebookId.slice("specdojo:".length);
-      const local = join(rootDir, "docs/ja/specdojo/rulebooks", `${id}.md`);
-      const workingRoot = existsSync(local)
-        ? undefined
-        : gradeWorkingKataRoot(rootDir, opts.project);
-      return workingRoot ? join(workingRoot, "docs/ja/specdojo/rulebooks", `${id}.md`) : local;
-    }
-    return undefined;
   }
 
   return typed.filter((path) => {
@@ -234,11 +247,18 @@ export function discoverGradeTargets(
       pipelineStates.get(recordPath),
       opts.target,
     );
-    const result = readGradeResultForDocument({
-      documentPath: rel,
-      project: opts.project,
-      rootDir,
-    });
+    let result: ReturnType<typeof readGradeResultForDocument>;
+    try {
+      result = readGradeResultForDocument({ documentPath: rel, project: opts.project, rootDir });
+    } catch (error) {
+      // One broken result must not stop the other documents, unless the document was named.
+      if (opts.paths?.length || hasKata) throw error;
+      console.warn(
+        t("discovery.unreadableResult", { path: recordPath, reason: errorSummary(error) }),
+      );
+      skipped.add(path);
+      return false;
+    }
 
     if (opts.verdict !== undefined && (result === undefined || result.verdict !== opts.verdict)) {
       return false;
@@ -254,7 +274,6 @@ export function discoverGradeTargets(
     }
 
     if (opts.unreviewed) {
-      if (!scheduledDocuments) return false;
       const id = (document.data.specdojo as Record<string, unknown>)?.id as string;
       if (!id || scheduledDocuments.has(id.split(":").pop()!)) return false;
       if (result !== undefined && result.content_hash === gradeContentHash(content)) return false;
@@ -289,12 +308,18 @@ export function discoverGradeTargets(
 
     const docDate = new Date(result.graded_at).getTime();
 
+    // rulebook の内容が評価の時点の記録と違う文書を選ぶ。記録のない結果を変更として扱うと全件が一度に
+    // 選ばれるため、記録を始める前と同じく rulebook の評価の日時で比べる。
     if (opts.rulebookChanged) {
-      const rb = (document.data.specdojo as Record<string, unknown>)?.rulebook as string;
-      if (!rb) return false;
-      const rbPath = getRulebookPath(rb);
-      if (!rbPath || !existsSync(rbPath)) return false;
-      if (getMemoizedGradeDate(rbPath) <= docDate) return false;
+      const metadata = isRecord(document.data.specdojo) ? document.data.specdojo : {};
+      const rulebookPath = declaredRulebookPath(path, metadata, sourceContext);
+      if (rulebookPath === undefined) return false;
+      const recorded = result.source_hashes?.[RULEBOOK_SOURCE_KEY];
+      const isChanged =
+        recorded !== undefined
+          ? recorded !== rulebookSourceHash(rulebookPath)
+          : getMemoizedGradeDate(rulebookPath) > docDate;
+      if (!isChanged) return false;
     }
 
     // 依存先の評価日時ではなく内容の hash で判定する。再評価しただけの依存先は変更扱いにしない。
@@ -320,6 +345,47 @@ export function discoverGradeTargets(
 
     return true;
   });
+}
+
+/**
+ * Local ids that schedule tasks handle. A project without a schedule has none; a schedule that
+ * cannot be read stops the selection, since its documents would otherwise count as unassigned.
+ */
+function scheduledLocalIds(
+  projectOption: string | undefined,
+  rootDir: string,
+  t: ReturnType<typeof gradeTranslator>,
+): Set<string> {
+  const { project } = resolveProject(projectOption, rootDir);
+  const schedulePath = resolve(rootDir, getProjectSchedulePath(project));
+  if (!existsSync(schedulePath)) return new Set();
+  const unreadable = (path: string, error: unknown): Error =>
+    new Error(
+      t("discovery.unreadableSchedule", {
+        path: relativePathFromRoot(path, rootDir),
+        reason: errorSummary(error),
+      }),
+      { cause: error },
+    );
+  // buildScheduleIndex leaves out a file with a YAML error without a word.
+  for (const path of listFilesRecursive(schedulePath)) {
+    if (dirname(path) !== schedulePath || !isSchYamlFilename(path)) continue;
+    try {
+      readYaml(path);
+    } catch (error) {
+      throw unreadable(path, error);
+    }
+  }
+  try {
+    return new Set(
+      [...buildScheduleIndex(schedulePath).nodes.values()].flatMap((node) => [
+        ...(node.local_id ? [node.local_id] : []),
+        ...(node.target_local_ids ?? []),
+      ]),
+    );
+  } catch (error) {
+    throw unreadable(schedulePath, error);
+  }
 }
 
 function gradeDocumentMetadata(path: string, rootDir: string): Record<string, unknown> {

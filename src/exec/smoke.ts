@@ -15,8 +15,10 @@ import {
 import { loadItemForUpdate } from "../register/update.js";
 import { CrossProcessMutex } from "../shared/cross-process-lock.js";
 import { resolveSyncBranchTargets } from "../shared/register-branch.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { mergeRegisterBranch, type RegisterMergeOutcome } from "../shared/register-merge.js";
 import { loadExecDefaultsConfig } from "./agent-config.js";
+import { execOutputLocale, execTranslator } from "./messages/index.js";
 import { resolveProjectPaths } from "./project.js";
 import { normalizePjrId, parseRegisterIds, requireRunnableRegisterItem } from "./register.js";
 import { loadRosterForExecutionPath } from "./run/agent.js";
@@ -35,9 +37,14 @@ type SmokeOptions = {
   dryRun?: boolean;
 };
 
-// New tickets delimit the list explicitly. The legacy JSEY completion condition remains usable.
-export function appendSmokeTargets(content: string, targets: readonly string[]): string {
+// New tickets delimit the list explicitly. The legacy JSEY done criterion remains usable.
+export function appendSmokeTargets(
+  content: string,
+  targets: readonly string[],
+  locale?: OutputLocale,
+): string {
   const marked = /<!-- specdojo:smoke-targets -->[\s\S]*?<!-- \/specdojo:smoke-targets -->/g;
+  // i18n-exempt: 日本語で書かれた個票の完了条件の中の一覧を読み取る形。
   const legacy = /（PJR-[0-9A-Z]{4}(?:・PJR-[0-9A-Z]{4})*）(?=のうち)/g;
   const markedLists = [...content.matchAll(marked)];
   const lists = markedLists.length ? markedLists : [...content.matchAll(legacy)];
@@ -50,12 +57,15 @@ export function appendSmokeTargets(content: string, targets: readonly string[]):
   const existing = new Set(list.match(/PJR-[0-9A-Z]{4}/g) ?? []);
   const added = [...new Set(targets)].filter((id) => !existing.has(id));
   if (!added.length) return content;
+  const separator = execTranslator(locale)("common.idSeparator");
+  // i18n-exempt: 日本語の文の中の一覧には、設定によらず同じ記号で ID を足す。
+  const appendToLegacyList = (): string => `${list.slice(0, -1)}・${added.join("・")}）`;
   const updated = markedLists.length
     ? list.replace(
         /\s*<!-- \/specdojo:smoke-targets -->$/,
-        `\n${added.join("・")}\n<!-- /specdojo:smoke-targets -->`,
+        `\n${added.join(separator)}\n<!-- /specdojo:smoke-targets -->`,
       )
-    : list.slice(0, -1) + "・" + added.join("・") + "）";
+    : appendToLegacyList();
   return content.slice(0, match.index) + updated + content.slice(match.index! + list.length);
 }
 
@@ -185,7 +195,9 @@ export async function runExecSmoke(opts: SmokeOptions): Promise<void> {
     const by = registerEventActor({ project, by: opts.by });
     const view = checkTickets(paths, id, targets);
     readEvents(paths, id);
-    const reason = `${targets.join("・")} の統合後の動作確認`;
+    const locale = execOutputLocale();
+    const t = execTranslator(locale);
+    const reason = t("smoke.reason", { targets: targets.join(t("common.idSeparator")) });
     const runArgs = [
       "exec",
       "run",
@@ -244,7 +256,7 @@ export async function runExecSmoke(opts: SmokeOptions): Promise<void> {
           const eventPath = registerEventFilePath(context.paths.projectRegisterPath, id);
           context.assertCommitTargetsClean([path, eventPath]);
           const content = readFileSync(path, "utf8");
-          const updated = appendSmokeTargets(content, targets);
+          const updated = appendSmokeTargets(content, targets, locale);
           if (updated !== content) atomicWriteFile(path, updated);
           return { id, title: current.item.title };
         },
@@ -281,7 +293,7 @@ export async function runExecSmoke(opts: SmokeOptions): Promise<void> {
       if (loadItemForUpdate(paths, id).item.status !== "review")
         throw new Error(`${id} did not reach review`);
       process.stdout.write(
-        `Smoke passed: ${id}; targets=${targets.join(",")}; actor=${actor}; start=${start.id}; review=${review.id}\nClose ${id} and the targets with register close after checking their completion conditions.\n`,
+        `Smoke passed: ${id}; targets=${targets.join(",")}; actor=${actor}; start=${start.id}; review=${review.id}\nClose ${id} and the targets with register close after checking their done criteria.\n`,
       );
     });
   } catch (error) {

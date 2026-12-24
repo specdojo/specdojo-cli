@@ -13,11 +13,16 @@ import {
 import { resolveWatchRemedies } from "../exec/watch-remedy.js";
 import { runWatchDiagnosis } from "../exec/watch-diagnosis.js";
 import { resolvePlaybookPaths } from "../project/playbook.js";
-import { STALL_CATEGORY_LABELS, type StallCategory } from "../exec/watch-scan-classify.js";
+import { stallCategoryLabel, type StallCategory } from "../exec/watch-scan-classify.js";
 import { runWatchScan, type WatchLogLine } from "../exec/watch-scan.js";
 import { loadRegisterItems, resolveRegisterPaths } from "../register/register.js";
 import { nowUtcIsoSeconds } from "../exec/shared.js";
-import { assertValidExecActor, specdojoRootDir } from "../shared/specdojo-config.js";
+import {
+  assertValidExecActor,
+  getOutputLocale,
+  loadConfig,
+  specdojoRootDir,
+} from "../shared/specdojo-config.js";
 
 const DURATION_UNITS: Record<string, number> = { m: 60_000, h: 3_600_000, d: 86_400_000 };
 
@@ -76,6 +81,7 @@ async function scanAction(opts: WatchScanOptions): Promise<void> {
   const projectId = resolved.projectId ?? opts.project;
   if (!projectId) throw new Error("orchestrator watch-scan requires --project <id>.");
   const root = specdojoRootDir();
+  const locale = getOutputLocale(loadConfig(root).config);
   const defaults = loadExecDefaultsConfig(opts.execDefaults, resolved.executionPath);
   const remedies = opts.remedy ? resolveWatchRemedies(defaults.watch) : undefined;
   let register: Parameters<typeof runWatchScan>[0]["register"];
@@ -104,6 +110,7 @@ async function scanAction(opts: WatchScanOptions): Promise<void> {
     dryRun: opts.dryRun,
     manualActors: manualActorsFor(resolved.executionPath),
     ifBusy,
+    locale,
     ...(remedies ? { remedies } : {}),
   });
   if (outcome.skipped) {
@@ -125,7 +132,7 @@ async function scanAction(opts: WatchScanOptions): Promise<void> {
   for (const line of outcome.current)
     byCategory.set(line.category, (byCategory.get(line.category) ?? 0) + 1);
   const summary = [...byCategory]
-    .map(([category, count]) => `${STALL_CATEGORY_LABELS[category]}=${count}`)
+    .map(([category, count]) => `${stallCategoryLabel(category, locale)}=${count}`)
     .join(", ");
   process.stdout.write(
     `[watch-scan] ${outcome.current.length} stalled (${summary || "none"}), ${outcome.held.length} held, ${outcome.appended.length} new log line(s)${opts.dryRun ? " [dry-run]" : ""}\n`,
@@ -149,6 +156,7 @@ async function scanAction(opts: WatchScanOptions): Promise<void> {
         timeZone,
         dryRun: opts.dryRun,
         enabled: opts.diagnosis,
+        locale,
       });
     } catch (error) {
       process.stderr.write(

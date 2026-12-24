@@ -39,6 +39,8 @@ Multi-Repository Operation Guide
 | 親検証の実行場所  | `pipeline.parent_validations` の `{ id, repo }` で検証ごとにリポジトリを割り当てる                                      |
 | 保護設定の検査    | 保護設定と Git 状態の検査を全リポジトリの worktree に適用する                                                           |
 
+統合の事前検査に `git merge-tree --write-tree` を使うため、Git 2.38 以上が必要です。古い Git では、`exec run` と `exec resume` が agent を起動する前に、必要な版と今の版を示して止まります。`specdojo doctor` でも確かめられます。
+
 条件が複数ある論点は次のとおりです。
 
 - 編集対象の解決
@@ -96,7 +98,7 @@ Refs: prj-0001:PJR-XXXX
 
 プロジェクト側の result には、同じトレースキーとプロダクト側の参照を本文へ記録します。commit hash は特定時点の
 スナップショットであり、主たる参照にはしません。Pull Request を使わない場合は `PR` を
-`not applicable` とし、理由を添えます。runner がローカルで統合した行は `not applicable` になります。
+`not applicable` とし、理由を添えます。runner がローカルで統合した行は、`PR` の列が `not applicable` になります。
 
 ```markdown
 | trace key           | repository | integration branch | exec branch              | state     | PR             | commit snapshot                            | recorded at              |
@@ -196,7 +198,7 @@ app1-specdojo-worktrees/
     └── app2/      # app2 の worktree（宣言した場合）
 ```
 
-各 exec branch は、プロジェクト側が現在の統合先から、プロダクト側が `integration_branch`（省略時はそのリポジトリの現在のブランチ）の先端から作ります。agent はプロジェクト worktree を作業ディレクトリとし、プロダクト worktree の絶対パスを環境変数 `SPECDOJO_REPO_<NAME>` で受け取ります。provider ごとの書き込み許可は runner が起動引数へ付け足します。
+各 exec branch は、プロジェクト側が現在の統合先から、プロダクト側が `integration_branch`（省略時はそのリポジトリの現在のブランチ）の先端から作ります。プロダクトの統合先は run の開始時に記録し、途中や再開までに主 checkout のブランチや設定が変わっても、記録した統合先へ統合します。agent はプロジェクト worktree を作業ディレクトリとし、プロダクト worktree の絶対パスを環境変数 `SPECDOJO_REPO_<NAME>` で受け取ります。provider ごとの書き込み許可は runner が起動引数へ付け足します。
 
 統合は次の順序で行います。
 

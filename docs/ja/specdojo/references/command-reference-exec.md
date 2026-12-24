@@ -44,6 +44,8 @@ CLI Command Reference: Exec
 
 `exec claim`・`release`・`block`・`unblock`・`complete`・`reopen`・`cancel` などの記帳コマンドの `--by` は、名簿の人と agent に加え、`register` と同じ予約 actor（`SpecDojo`・`specdojo-orchestrator`・`night-orchestrator`）を受け付けます。`coordinator-orchestrator` は実行の主体にならないため、`exec` の `--by` では拒否します。予約 actor で記帳した event も `exec refresh`・`exec status` はそのまま読みます。名簿にも予約 actor にもない名前は、記帳の前にエラーで止まります。`reopen` と `--take-over` は人の actor に限ります。
 
+`exec refresh` と `exec claim` が作るガントチャートの題・表の列・進捗サマリーと、`exec run` が result に書く見出し・注記・引き継ぎは、設定の `output_locale` で選んだ言語で書きます。`exec plan` と `exec run` が作る plan・result・review の文書も、選んだ言語の雛形から作ります。その言語の雛形が無ければ日本語の雛形で作り、標準エラー出力で知らせます。どちらの言語で書いた plan・result・個票も読むため、設定を切り替えた後も続きから再開できます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。
+
 次のコマンドは runner・job・orchestrator が部品として呼ぶ内部用のコマンドです。help の一覧には表示しませんが、呼び出しは従来どおり動きます。
 
 | コマンド         | 用途                                                                                            | 例                                                                                 |
@@ -100,7 +102,7 @@ plan を生成して agent を実行します。Schedule のタスク、登録�
 | `--worktree`                            | worktree に隔離して実行する                                                                              | `run --task` / `run --register` / `run --job`                                                       |
 | `--in-place`                            | register 項目を現在の作業ツリーで実行する（`run.register_execution` を上書き）                           | `run --register`                                                                                    |
 | `--track-state`                         | claim / complete の状態イベントを記録する                                                                | `run --task`                                                                                        |
-| `--reset-worktree`                      | 解除した task の exec worktree とブランチを、未 commit・未統合の変更ごと破棄する                         | `release`                                                                                           |
+| `--reset-worktree`                      | 解除した task の exec worktree とブランチを、未 commit・未統合の変更を退避してから破棄する               | `release`                                                                                           |
 | `--all-blocked`                         | project のすべての `blocked` task を `todo` へ戻す（`--task` は無視）                                    | `release`                                                                                           |
 | `--take-over`                           | 解除と同時に claim の持ち主になる（人の actor だけ）                                                     | `unblock`                                                                                           |
 | `--archive-on-success`                  | 非推奨・無作用。指定しなくても実行記録は通常の run ディレクトリに残る                                    | `run`                                                                                               |
@@ -114,7 +116,7 @@ plan を生成して agent を実行します。Schedule のタスク、登録�
 | `--resume`                              | run が止まった段（executor / reporter / 統合）を既存 worktree と checkpoint で再開する                   | register の worktree モード                                                                         |
 | `--resume-from executor`                | reporter 段から再開可能な run を、既存成果を保持したまま executor 段から再開する                         | register の worktree モード（`--resume` と併用）、schedule の `resume --task`（`--due` と併用不可） |
 | `--resume-note <text>`                  | executor から再開する前に、run の plan の共通規約の参照の前へ再開の指示を足す（繰り返し可）              | `run --register <PJR-ID> --resume --resume-from executor`（ID は1件）                               |
-| `--force-restart`                       | 再開可能な run の成果があっても、worktree を破棄して項目全体を再実行する                                 | register の worktree モード                                                                         |
+| `--force-restart`                       | 再開可能な run の成果があっても、worktree を退避せずに破棄して項目全体を再実行する                       | register の worktree モード                                                                         |
 | `--join`                                | 実行中の register worktree 実行の終了を待たずに合流して並行実行する（上限は `run.max_concurrent_runs`）  | register の worktree モード                                                                         |
 | `--executor-by <nickname>`              | executor 段の agent。register では `PJR-ID=nickname,...` による項目別指定も可能                          | `run --auto` / `resume` / `run --register` / `run --plan` / `run --deliverable`                     |
 | `--reporter-by <nickname>`              | executor/reporter パイプラインの reporter 段に使う agent nickname                                        | `run --auto` / `resume` / `run --register` / `run --plan` / `run --deliverable`                     |
@@ -220,7 +222,7 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 
 `exec scheduler` の claim 保護と選択戦略、`--auto --loop --parallel` の枠管理は [Schedule実行運用ガイド](../guides/schedule-operation-guide.md)、`exec reopen` の実行条件は [exec運用ガイド](../guides/exec-operation-guide.md) を参照します。
 
-`--register` は指定した個票の項目を実行します。`--register-filter` は `--register-types` / `--register-priorities` / `--register-statuses` のカンマ区切り条件と、正の整数の `--register-limit` で項目を選びます。条件省略時は open かつ実行可能な type が対象です。いずれも実行対象になる type は `todo` / `issue` / `change-request` / `question` / `risk` で、`epic` / `decision` / `note` / `handoff` は対象外です。実行場所の既定は `.specdojo/exec-defaults.yaml` の `run.register_execution`（`worktree` / `in-place`）で選び、未設定時は互換性のため in-place です。`--worktree` / `--in-place` は設定を上書きし、同時指定はエラーになります。worktree モードは成果物の変更を隔離し、状態遷移（`start` / `review` / `waiting`）を直列化したうえで、成功時に merge back します。merge back の直前に、exec branch の途中の commit（`start` の checkpoint・成果物・`review` など）を 1 件の commit へ畳むため、成功した 1 回の実行で統合先に入る commit は畳んだ 1 件と merge commit の 2 件です。schedule のタスクの worktree 実行（`--auto`・`--track`・`--task`）も同じく畳みます（[[specdojo:exec-worktree-guide|exec worktree ガイド]] の `merge` を参照）。`--post-review` または `run.register_post_review: true` を指定すると、merge back の後に完了判定を行い、todo / issue を自動 close できます。`--parallel <n>` は worktree モードでのみ指定できます。
+`--register` は指定した個票の項目を実行します。`--register-filter` は `--register-types` / `--register-priorities` / `--register-statuses` のカンマ区切り条件と、正の整数の `--register-limit` で項目を選びます。条件省略時は open かつ実行可能な type が対象です。いずれも実行対象になる type は `todo` / `issue` / `change-request` / `question` / `risk` で、`epic` / `decision` / `note` / `handoff` は対象外です。実行場所の既定は `.specdojo/exec-defaults.yaml` の `run.register_execution`（`worktree` / `in-place`）で選び、未設定時は互換性のため in-place です。`--worktree` / `--in-place` は設定を上書きし、同時指定はエラーになります。worktree モードは成果物の変更を隔離し、状態遷移（`start` / `review` / `waiting`）を直列化したうえで、成功時に merge back します。merge back の直前に、exec branch の途中の commit（`start` の checkpoint・成果物・`review` など）を 1 件の commit へ畳むため、成功した 1 回の実行で統合先に入る commit は畳んだ 1 件と merge commit の 2 件です。schedule のタスクの worktree 実行（`--auto`・`--track`・`--task`）も同じく畳みます（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の `merge` を参照）。`--post-review` または `run.register_post_review: true` を指定すると、merge back の後に完了判定を行い、todo / issue を自動 close できます。`--parallel <n>` は worktree モードでのみ指定できます。
 
 `--branch <repo>=<name>` は、register の worktree モードでプロダクトの作業ブランチ名を上書きします。たとえば `specdojo exec run --project prj-0001 --register PJR-0012 --worktree --branch app1=feature/login` と指定します。複数のリポジトリにはオプションを繰り返します。宣言にないリポジトリ、同じリポジトリの重複、空の値、不正な Git ブランチ名は拒否します。別項目のブランチと重なると start 前に停止するため、topic を変えるかこの指定で解消します。自動の連番は付けません。SpecDojo の記帳用のブランチには適用しません。`--resume` では記録済みの名前を使うため指定の繰り返しは不要で、別名への変更は拒否します。
 
@@ -228,7 +230,7 @@ agent の指定は repository 共通 roster nickname（`.specdojo/agent-members.
 
 作業ブランチ名の既定値は `exec/{project}-{id}` です。`repos[].branch_template` に git-flow の `feature/{topic}`、GitHub flow の `{type}/{topic}` などを設定できます。統合の形は `repos[].integration_strategy` の `merge`（既定）・`ff`・`branch-only` で選びます。`ff` は早送りできるときだけ統合し、分岐していれば停止します。自動の rebase や同期 merge は行いません。
 
-`--integration-branch <repo>=<branch>` は、register の worktree モードで、その run に限ってプロダクトリポジトリ `<repo>` の統合先を上書きします。複数リポジトリにはオプションを繰り返します。`<repo>` は `repos[].name` に宣言済みで、`<branch>` はそのリポジトリに存在する有効なローカルブランチでなければならず、リモートブランチの取得やローカルブランチの作成は行いません。同じ `<repo>` の重複、宣言にないリポジトリ、空の値は register の状態を変える前に拒否します。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。指定しない run の挙動は従来と変わりません。
+`--integration-branch <repo>=<branch>` は、register の worktree モードで、その run に限ってプロダクトリポジトリ `<repo>` の統合先を上書きします。複数リポジトリにはオプションを繰り返します。`<repo>` は `repos[].name` に宣言済みで、`<branch>` はそのリポジトリに存在する有効なローカルブランチでなければならず、リモートブランチの取得やローカルブランチの作成は行いません。同じ `<repo>` の重複、宣言にないリポジトリ、空の値は register の状態を変える前に拒否します。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。統合先は run の開始時に決めて記録し、途中や再開までに設定や現在のブランチが変わっても、記録した統合先へ統合します。
 
 複数項目を `--parallel` で実行する場合、指定は選択された各 item run に同じように適用されます。中断した run を `--resume` するときは、開始時の指定を `pipeline-state.json` から再利用するため、オプションを繰り返す必要はありません。再開時に値を再指定する場合、その値は開始時の指定と一致する必要があり、run の途中で統合先を変更・追加する指定は拒否します。result の複数リポジトリ trace には、実際に使った統合先ブランチと統合後の commit snapshot が記録されます。
 
@@ -287,6 +289,8 @@ specdojo exec queue status 20261206-nightly --project prj-0001
 
 runner は自分が起動した子プロセスの終了を待ってから次の段を始めます。プロセス名の検索で待つことはしません。各段の状態（`pending`・`running`・`succeeded`・`failed`）・開始と終了の時刻・終了コードは段ごとに予約ファイルへ書きます。予約の状態は `succeeded`・`completed_with_failures`（`--step-continue` の段だけが失敗）・`stopped`（`stopped_step` と `reason` を記録）・`cancelled` のどれかで終わり、`exec queue run` は `succeeded` のときだけ終了コード 0 を返します。同じ予約は `exec/.locks/queue-<queue-id>.lock` で 1 つの runner だけが流します。runner が落ちて `running` のまま残った予約は、`status` に `running (runner not alive)` と出て、`exec queue run` で途中の段からやり直します。終わっていない予約は `exec status` の末尾の `queues:` にも 1 行ずつ出ます。`exec queue status` と `exec status` の出力を `head` などで途中で切っても、EPIPE の例外を出さずに終了コード 0 で終わります。
 
+何も流さなかった `exec run`・`exec resume` の段は、終了コード 75 の失敗として扱い、`summary` に理由を残します。`--if-busy skip` で別の run を避けたときと、`--register-filter` で選んだ項目がすべて依存待ちだったときです。列の外で実行したときの終了コードは 0 のままです。前の run の終わりを待たせるときは `--if-busy wait` を、流れなくても次へ進めるときは `--step-continue` を使います。条件に合う項目が 1 件も無い `--register-filter` の段は成功です。
+
 `exec queue cancel` は流れている段を止めません。走っている段を区切りまで流してから止め、後で同じ予約を続けるときは `exec stop --queue <queue-id>` を使います（「exec stop」を参照）。
 
 ### 1.4. job
@@ -323,7 +327,7 @@ Job の最上位に `repo: <name>` を書くと、`projects.<id>.repos` で宣�
 
 #### 1.5.3. 詳しい動き
 
-`job checkpoint seed <job-id>` は、checkpoint から Git の revision を読む入力（`from_checkpoint` と `git_revision: true`）のキーを、調べるリポジトリの `--revision`（既定 `HEAD`）に設定した checkpoint を `<execution-path>/jobs/seeds/` に記録します。`--carry-from <path>` を付けると、そのリポジトリにある今の checkpoint の revision（または `--carry-revision`）から、`--path`（省略時は `task.paths` の宣言したリポジトリの部分）の内容を取り出し、基点の tree に重ねた親なしの commit を調べるリポジトリに作ります。その commit を checkpoint にするため、次の Run の差分は旧 checkpoint から移した時点までの未処理の変更と、その後の変更を合わせたものになります。commit は `refs/specdojo/job-checkpoints/<job-id>/<key>` から参照し、ブランチ・index・作業ツリーは変えません。`--dry-run` は記録も commit も作らずに内容を表示します。
+`job checkpoint seed <job-id>` は、checkpoint から Git の revision を読む入力（`from_checkpoint` と `git_revision: true`）のキーを、調べるリポジトリの `--revision`（既定 `HEAD`）に設定した checkpoint を `<execution_path>/jobs/seeds/` に記録します。`--carry-from <path>` を付けると、そのリポジトリにある今の checkpoint の revision（または `--carry-revision`）から、`--path`（省略時は `task.paths` の宣言したリポジトリの部分）の内容を取り出し、基点の tree に重ねた親なしの commit を調べるリポジトリに作ります。その commit を checkpoint にするため、次の Run の差分は旧 checkpoint から移した時点までの未処理の変更と、その後の変更を合わせたものになります。commit は `refs/specdojo/job-checkpoints/<job-id>/<key>` から参照し、ブランチ・index・作業ツリーは変えません。`--dry-run` は記録も commit も作らずに内容を表示します。
 
 ### 1.6. exec run --job
 
@@ -411,11 +415,11 @@ specdojo routine run --project prj-0001 --due --dry-run
 
 `action` は単一オブジェクト、または先頭から順に実行する1件以上の配列を受け付けます。単一オブジェクトの `action.kind`、配列の各要素の `kind` は `job` または `specdojo` を受け付けます。`job` は実行内容と入力検証を参照先の Job Definition に委ね、`exec run --job` 経由で実行ロックに従います。`specdojo` は `args` に書いた specdojo サブコマンド（例: `[dashboard, build]`）へ `--project` を付けて直接起動し、実行ロックを取りません（agent を呼ばない読み取り・派生生成専用。`exec` と `--project` は `args` に書けません）。`register` / `exec-auto` / `exec-resume` / `exec-cycle` の旧 kind は廃止済みです。定義ファイルの配置、`interval`または`trigger.cron`の書式、複数 action の失敗方針、due判定は [routine運用ガイド](../guides/routine-operation-guide.md) を参照します。
 
-各 routine の実行完了時には、端末側の `routine-state.json` の最新状態とは別に、同じ保存先の `routine-runs.jsonl` へ `routine_id`、`scheduled_for`、開始・終了時刻、結果、job run ID（`specdojo` action・無変更の Job では空）を1実行1行で追記します。この履歴が dashboard の「routine 実行状況（昨日・本日）」の正本です。保存先は `$XDG_STATE_HOME/specdojo/`（未設定時は `~/.local/state/specdojo/`）以下で、`where routine` から確認できます。旧 `generated/` のファイルは初回利用時にコピーし、新しい状態を優先します。job run のない失敗は `<execution-path>/routines/failures/` に手元の診断として保存し、commit しません。成功した Job が何も変更しなかった場合も Run 記録を commit せず、端末側の `noop` 記録で冪等性と checkpoint を保ちます。
+各 routine の実行完了時には、端末側の `routine-state.json` の最新状態とは別に、同じ保存先の `routine-runs.jsonl` へ `routine_id`、`scheduled_for`、開始・終了時刻、結果、job run ID（`specdojo` action・無変更の Job では空）を1実行1行で追記します。この履歴が dashboard の「routine 実行状況（昨日・本日）」の正本です。保存先は `$XDG_STATE_HOME/specdojo/`（未設定時は `~/.local/state/specdojo/`）以下で、`where routine` から確認できます。旧 `generated/` のファイルは初回利用時にコピーし、新しい状態を優先します。job run のない失敗は `<execution_path>/routines/failures/` に手元の診断として保存し、commit しません。成功した Job が何も変更しなかった場合も Run 記録を commit せず、端末側の `noop` 記録で冪等性と checkpoint を保ちます。
 
 `sync` が有効な project では、routine 定義の `policy.lease`（boolean、既定 `true`）で回ごとの取り合いを選びます。dashboard の再生成や見張りなど、clone 間で重複してもよい routine には `false` を指定します。この routine は lease の取得・完了の印を commit・push せず、remote に届かなくても実行します。同じ clone の routine 実行ロックは引き続き使います。
 
-- lease の置き場: `sync.branches.routine.branch`（既定 `project/<project-id>/sync/routine`）です。最初の lease 付き実行がリモートの統合ブランチから作ります。ここへ新たに送る commit は `<execution-path>/routines/leases/<routine-id>/<回>.json` の取得と完了の印だけです。`register branch-merge`・`branch-refresh` の対象には入りません。
+- lease の置き場: `sync.branches.routine.branch`（既定 `project/<project-id>/sync/routine`）です。最初の lease 付き実行がリモートの統合ブランチから作ります。ここへ新たに送る commit は `<execution_path>/routines/leases/<routine-id>/<回>.json` の取得と完了の印だけです。`register branch-merge`・`branch-refresh` の対象には入りません。
 - 取り合い: 印を fetch し、実行中の印を commit して force なしの push が通った clone だけが実行します。競合した clone は読み直し、取得済みなら skip します。回は cron の予定時刻、interval の区切りの始まり（Unix 時刻 0 起点）です。手動の `--id` も直近の回を取ります。
 - 期限: 実行中の印は `policy.lease_ttl`（既定 `6h`）を過ぎると取り直せます。完了の印は期限で削除せず、古い回も二重実行を防ぎます。取得を失った clone は別の clone の完了を上書きできません。
 - 通信失敗: 取得できない回は `warning:` と端末側履歴の `skip_reason: lease`・`retry_pending: true` を残し、終了コード 0 で次の確認へ回します。完了の push が失敗した場合は警告を残し、lease の期限後に取り直せます。`--force` は取得を飛ばし、完了の印と履歴に `forced: true` を残します（`policy.lease: false` なら印は作りません）。
@@ -512,7 +516,7 @@ specdojo exec watch --project prj-0001 --event stalled,cleared --timeout 8h
 specdojo exec watch --project prj-0001 --event stalled,cleared --state waiting,done --target PJR-XXXX --timeout 2h
 ```
 
-#### 2.2.4. 終了コードと安定度
+#### 2.2.4. 終了コード
 
 当たった行は標準出力、待ち始めと上限の知らせは標準エラー出力に出します。引数の誤りなどの異常は終了コード 1 です。
 
@@ -582,7 +586,7 @@ Schedule・event・実行記録の配置と lock の Git 除外を検証しま�
 
 通常時と `--records-only` は実行記録と exec のイベントのパス長も検査し、リポジトリの根から160文字を超えたパスを `[path-too-long]` と終了コード 1 で報告します。過去の記録の除外条件と Windows の配置の計算は [[specdojo:plan-result-lifecycle-guide|plan/resultライフサイクルガイド]] を参照してください。
 
-`--records-only` は、`execution_path/exec/events/` の各 `*.json` を `docs/specdojo/schemas/v1/exec-event.schema.yaml` で検査し、違反を `[invalid-event]`、`task_id` のディレクトリと `ts` に合わない置き場・ファイル名を `[event-filename]` として終了コード 1 で報告します。`exec/events/` の直下の昔の名前（`ts`・`by`・`task_id`・`type` を含む名前）も通します。`--commit <rev>` では `<rev>` の tree にあるイベントの内容を検査します。形・ファイル名の規則・昔の形の読み替えは [[specdojo:record-event-versioning-guide|記録のイベントの版と移行ガイド]] を参照してください。
+`--records-only` は、`<execution_path>/exec/events/` の各 `*.json` を `docs/specdojo/schemas/v1/exec-event.schema.yaml` で検査し、違反を `[invalid-event]`、`task_id` のディレクトリと `ts` に合わない置き場・ファイル名を `[event-filename]` として終了コード 1 で報告します。`exec/events/` の直下の昔の名前（`ts`・`by`・`task_id`・`type` を含む名前）も通します。`--commit <rev>` では `<rev>` の tree にあるイベントの内容を検査します。形・ファイル名の規則・昔の形の読み替えは [[specdojo:record-event-versioning-guide|記録のイベントの版と移行ガイド]] を参照してください。
 
 今の `sch-*.yaml` に無いタスクの古いイベントは、状態を作るときに読み飛ばし、イベントの件数・タスクの数・タスクの例を数件だけ示す 1 行の警告にまとめます。1 件ずつの一覧は `specdojo exec validate --list-historical-events` で出します。
 
@@ -635,7 +639,7 @@ specdojo exec trial adopt --project prj-0001 --comparison <comparison-id> --tria
 
 `--base` の互換性確認、比較記録の項目、親検証の扱い、採用前の確認は [[specdojo:exec-operation-guide|exec運用ガイド]] の「同一planによるagent比較」を参照してください。`pipeline.parent_validations` に指定できる ID と検査内容は [[specdojo:exec-config-guide|exec設定ガイド]] の「exec-defaults」にあります。
 
-記録先は`execution_path/exec/trials/<項目 ID>/<comparison-id>/`で、`<comparison-id>`は`<UTC>-<乱数>`の形です。`status`・`rate`・`adopt`・`discard`の`--comparison`には、`<comparison-id>`、`<項目 ID>/<comparison-id>`、旧形式の ID のどれかを渡します。agent選定への反映は自動化せず、人が複数比較を確認して `.specdojo/agent-members.yaml` を更新します。
+記録先は`<execution_path>/exec/trials/<項目 ID>/<comparison-id>/`で、`<comparison-id>`は`<UTC>-<乱数>`の形です。`status`・`rate`・`adopt`・`discard`の`--comparison`には、`<comparison-id>`、`<項目 ID>/<comparison-id>`、旧形式の ID のどれかを渡します。agent選定への反映は自動化せず、人が複数比較を確認して `.specdojo/agent-members.yaml` を更新します。
 
 ### 3.3. exec smoke
 
@@ -680,7 +684,7 @@ PJR-XXXX・PJR-YYYY
 
 取り込みの段（`[smoke:merge]`）は、`sync` が有効な project だけで動きます。reopen は専用ブランチへ commit され、`exec run` は現在のブランチの個票を読むため、`register branch-merge` と同じ処理で専用ブランチを現在のブランチへ取り込んでから `exec run` を始めます。無効な project ではこの段を飛ばし、`--dry-run` にも表示しません。取り込めないときは `exec run` を始めずに止まります。
 
-#### 3.3.5. 終了コードと安定度
+#### 3.3.5. 終了コード
 
 成功時は終了コード 0 と、対象 ID・実体 actor・start / review event ID を表示します。actor は alias の解決先となる executor nickname と両 event で一致する必要があります。レートリミットは `stop` を指定して実行します。失敗時は終了コード 1 と `[smoke:preflight|targets|reopen|merge|run|verify]`、理由を出力し、それ以降の段を実行しません。途中の記帳 commit は残ります。waiting / in-progress になった確認用個票は、run の記録を調べ、通常の `exec run --resume` などで解決してから再実行してください。
 
@@ -836,7 +840,7 @@ specdojo agent run --plan <plan.md> --by <nickname> --dry-run
 
 `exec run` と違い、`agent run` は claim や result の記帳を行いません。状態遷移を伴う実行は `exec run` を使い、`agent run` は plan と応答だけを扱う用途に限定します。
 
-#### 5.2.5. 終了コードと安定度
+#### 5.2.5. 終了コード
 
 終了コードは、成功が `0`、agent の失敗が `1`、rate limit の検出が `75` です。rate limit は通常の失敗と区別する必要があります。呼び出し側は、対象を評価済みとして記録せずに中断し、後で再開できます。検出条件と cooldown は `exec run` と同じ `exec-defaults.yaml` の設定を provider ごとに解決して使います。
 
@@ -854,7 +858,7 @@ pipeline の役割と宣言済みの worktree に合わせた権限で、Antigra
 
 `agent launch --provider antigravity --role <edit|review|report> -- <agy 引数>` は、役割と宣言済みの worktree から作ったセッション別の権限で `agy` を起動します。`--provider` に指定できるのは `antigravity` だけで、`--role` とともに必須です。権限の内容と `--sandbox` が動かない環境での扱いは [[specdojo:exec-config-guide|exec設定ガイド]] の「Antigravity（agy）provider」を参照してください。
 
-`--reference-dir <path>` は、読み取りだけを許すリポジトリを agy に渡します（繰り返し指定可）。渡した場所への書き込みと、`.env`・`secrets/`・鍵などの読み取りは拒みます。指定できるのは、`--project <project-id>`（省略時は `current_project`、`projects` の先頭の順）の `repos` で宣言し、作業ツリーの外にあるリポジトリのルートだけです。それ以外の場所は、`agy` を起動せずエラー（終了コード 1）で止めます。どちらのオプションも `--` より前に書きます。`grade run` は、評価者の起動コマンドが `agent launch` を通る場合にこの引数を自動で付けるため、宣言したリポジトリの文書も評価できます。
+`--reference-dir <path>` は、読み取りだけを許すリポジトリを agy に渡します（繰り返し指定可）。渡した場所への書き込みと、`.env`・`secrets/`・鍵などの読み取りは拒みます。指定できるのは、`--project <project-id>`（省略時は `SPECDOJO_PROJECT`、`current_project`、`projects` の先頭の順）の `repos` で宣言し、作業ツリーの外にあるリポジトリのルートだけです。それ以外の場所は、`agy` を起動せずエラー（終了コード 1）で止めます。どちらのオプションも `--` より前に書きます。`grade run` は、評価者の起動コマンドが `agent launch` を通る場合にこの引数を自動で付けるため、宣言したリポジトリの文書も評価できます。
 
 ### 5.4. exec scaffold
 

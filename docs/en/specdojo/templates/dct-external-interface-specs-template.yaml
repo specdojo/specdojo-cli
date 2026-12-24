@@ -1,0 +1,115 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: external IF specifications deliverables catalog
+id: specdojo:dct-external-interface-specs-template
+type: template
+status: draft
+title: Deliverable Catalog (External Interface Specifications)
+rulebook: specdojo:dct-rulebook
+domain: external-interface-specs
+base_path: /docs/ja/product/020-external-interface-specs
+
+groups:
+  - deliverables:
+      - local_id: ifx-index
+        min_size: large
+        name: External System Interface List
+        kind: work
+        depends_on: []
+        overview: Defines the integrations with external systems as a list (YAML)
+        path: ifx-index.yaml
+        rulebook: specdojo:ifx-index-rulebook
+        done_criteria:
+          - text: The list, methods, and timing of the external integrations are organized from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The scope and methods of the external integrations can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The list can be referred to as input to the design of integration with external systems (protocols, authentication, and error handling)
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The targets of external integration testing can be identified
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The list can be used as a reference for the implementation scope of the external interfaces
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+      - local_id: ifx-api-_TERM_
+        name: External API Specification
+        kind: work
+        depends_on:
+          - ifx-index
+        overview: Defines API integration with external systems in OpenAPI format (YAML)
+        path: ifx-api-_TERM_.yaml
+        rulebook: specdojo:ifx-api-rulebook
+        note: "_TERM_ is the short name of the target external system (kebab-case)"
+        done_criteria:
+          - text: The endpoints, requests, and responses of the API can be checked from the viewpoint of business use
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The API integration method can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The specification can be referred to as an OpenAPI schema
+            roles: [ARC]
+            viewpoint: vp-arc-document-structure
+          - text: The specification can be used for API contract testing and external integration test design
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The specification can be referred to as the foundation of implementing the API client
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+      - local_id: ifx-file-_TERM_
+        name: External File Exchange Specification
+        kind: work
+        depends_on:
+          - ifx-index
+        overview: Defines file exchange with external systems in YAML
+        path: ifx-file-_TERM_.yaml
+        rulebook: specdojo:ifx-file-rulebook
+        note: "_TERM_ is the short name of the target file exchange (kebab-case)"
+        done_criteria:
+          - text: The file format, transmission method, schedule, and fields are described from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The file exchange specification can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The specification can be referred to as input to file processing design (transfer, parsing, and error handling)
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The specification can be used for file exchange test design
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The specification can be referred to as the foundation of implementing the file exchange
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+      - local_id: ifx-msg-_TERM_
+        name: External Message Specification
+        kind: work
+        depends_on:
+          - ifx-index
+        overview: Defines event and queue message integration with other systems in AsyncAPI + CloudEvents (YAML)
+        path: ifx-msg-_TERM_.yaml
+        rulebook: specdojo:ifx-msg-rulebook
+        note: "_TERM_ is the short name of the target message or event (kebab-case)"
+        done_criteria:
+          - text: The message content, channels, and timing can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The message integration method can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The specification can be referred to as an AsyncAPI schema
+            roles: [ARC]
+            viewpoint: vp-arc-document-structure
+          - text: The specification can be used for message processing test and asynchronous test design
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The specification can be referred to as the foundation of implementing the message publisher and consumer
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness

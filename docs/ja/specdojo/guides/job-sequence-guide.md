@@ -7,7 +7,7 @@ specdojo:
 
 # 順次実行 Job の例
 
-Sequential Job Guide
+Examples of Sequential Jobs
 
 止まった Schedule task の再開 → track の auto ループ → 次の register 項目 → grade → docs build を、runner が順に実行する例です。`docs/ja/specdojo/samples/job-sequence.yaml` を project の `jobs_path` へコピーして使います。値制約と記録形式は [[specdojo:job-definition-standard|Job 定義標準]] を参照してください。
 
@@ -100,7 +100,9 @@ job run JSON の `attempts[].steps` で成功・失敗・延期、終了コー�
 
 ## 4. Windows での段の書き方
 
-段の `command` は、Linux・macOS では `/bin/sh -eu -c`、Windows（Git Bash から起動した場合も含む）では `cmd.exe /d /s /c` で動きます。routine の `action.kind: job` も同じ段を動かします。両方で動かす段は次のように書きます。
+段の `command` は、Linux・macOS では `/bin/sh -eu -c`、Windows（Git Bash から起動した場合も含む）では `cmd.exe /d /s /c` で動きます。routine の `action.kind: job` も同じ段を動かします。
+
+段から始めた `exec run` などが起動する agent のコマンド（`command_template`）は段と違い、Windows では Git for Windows の `bash.exe` で動きます（[[specdojo:exec-config-guide|exec設定ガイド]] の「Windows での起動」）。次の注意は、段の `command` だけに当てはまります。両方の OS で動かす段は次のように書きます。
 
 - 複数のコマンドは 1 行にして `&&` でつなぎます。`|` のブロックで改行を挟むと、`cmd.exe` は最初の行しか動かしません。`>-` で折り返した行は 1 行になるため、そのまま使えます。サンプルの `resume` 段と `auto-track` 段は `|` の 2 行なので、Windows で使う場合は `&&` でつないだ 1 行に直します。
 - 引用符は二重引用符を使います。一重引用符、`$(...)`、`$VAR`、`<<EOF` などの POSIX の shell の書き方は `cmd.exe` では動きません。環境変数は SpecDojo の入力（`{{inputs.<name>}}`）で渡します。

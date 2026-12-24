@@ -5,7 +5,9 @@ import { resolveBasePath } from "../catalog/paths.js";
 import type { DctDoc } from "../catalog/types.js";
 import { collectCatalogFilesByDomain } from "../shared/catalog-files.js";
 import { readYaml } from "../shared/fs.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { resolveTrackDomains } from "../register/track-domains.js";
+import { scheduleTranslator } from "./messages/index.js";
 
 export type StrategyCatalogRef = {
   id: string;
@@ -27,11 +29,24 @@ function toRepoAbsolute(absolutePath: string, repoRoot: string): string {
 
 // ---- scope resolution ---------------------------------------------------------
 
+// The catalog may be written in another language than the output, so every form is accepted
+// regardless of `output_locale`.
+// i18n-exempt: 書かれた題名を読み取る形で、画面にも文書にも出さない。
+const CATALOG_TITLE_PATTERNS = [
+  /^成果物カタログ（(.+)）$/,
+  /^Deliverables? Catalog: (.+)$/i,
+  /^Deliverables? Catalog \((.+)\)$/i,
+];
+
 // Artifact label shown in the timeline for gates and milestones. Catalog titles follow
-// `成果物カタログ（<name>）`; anything else is left unset rather than guessed.
+// `成果物カタログ（<name>）`, or `Deliverables Catalog: <name>` / `Deliverables Catalog (<name>)`
+// in English; anything else is left unset rather than guessed.
 export function artifactNameFromCatalogTitle(title: string | undefined): string | undefined {
-  const match = title?.match(/^成果物カタログ（(.+)）$/);
-  return match ? match[1] : undefined;
+  for (const pattern of CATALOG_TITLE_PATTERNS) {
+    const match = title?.match(pattern);
+    if (match) return match[1];
+  }
+  return undefined;
 }
 
 export type ScopeResolution = {
@@ -51,7 +66,9 @@ export function resolveTrackScopeCatalogs(opts: {
   registerPath?: string;
   track: string;
   existingStrategy?: Record<string, unknown> | null;
+  locale?: OutputLocale;
 }): ScopeResolution {
+  const t = scheduleTranslator(opts.locale);
   const { repoRoot, catalogPath, track } = opts;
   const warnings: string[] = [];
   const errors: string[] = [];
@@ -60,7 +77,7 @@ export function resolveTrackScopeCatalogs(opts: {
   const refFor = (filePath: string, localIds?: string[]): StrategyCatalogRef | null => {
     const doc = readYaml(filePath) as DctDoc | null;
     if (!doc?.id || !doc.domain) {
-      errors.push(`${filePath}: id / domain が読み取れないため scope に含められない。`);
+      errors.push(t("scope.unreadableCatalog", { file: filePath }));
       return null;
     }
     return {
@@ -78,9 +95,7 @@ export function resolveTrackScopeCatalogs(opts: {
   for (const domain of resolved.source === "strategy" ? [] : resolved.domains) {
     const files = byDomain.get(domain) ?? [];
     if (files.length === 0)
-      warnings.push(
-        `${resolved.source}: track '${track}' の domain '${domain}' に対応する dct-*.yaml が無い（scope から除外）。`,
-      );
+      warnings.push(t("scope.domainWithoutCatalog", { source: resolved.source, track, domain }));
     for (const filePath of files) {
       const ref = refFor(filePath);
       if (ref) timelineCatalogs.push(ref);
@@ -102,14 +117,14 @@ export function resolveTrackScopeCatalogs(opts: {
           entry.local_ids.length === 0 ||
           entry.local_ids.some((localId) => typeof localId !== "string" || localId.length === 0)
         ) {
-          errors.push(`scope.catalogs: ${entry.path} の local_ids は空でない文字列配列にする。`);
+          errors.push(t("scope.invalidLocalIds", { path: entry.path }));
         } else {
           localIds = entry.local_ids as string[];
         }
       }
       const filePath = resolve(repoRoot, entry.path.replace(/^\//, ""));
       if (!existsSync(filePath)) {
-        errors.push(`scope.catalogs: カタログが見つからない: ${entry.path}`);
+        errors.push(t("scope.catalogNotFound", { path: entry.path }));
         continue;
       }
       const ref = refFor(filePath, localIds);
@@ -119,10 +134,7 @@ export function resolveTrackScopeCatalogs(opts: {
   }
 
   if (timelineCatalogs.length === 0) {
-    errors.push(
-      `track '${track}' の scope を解決できない。epic の domains と ` +
-        `dct-<domain>.yaml を用意するか、既存 strategy の scope.catalogs を先に定義する。`,
-    );
+    errors.push(t("scope.unresolved", { track }));
   }
   return { catalogs: timelineCatalogs, source: resolved.source, warnings, errors };
 }
@@ -139,14 +151,16 @@ export function collectScopeDeliverables(opts: {
   repoRoot: string;
   catalogs: StrategyCatalogRef[];
   includeKinds: string[];
+  locale?: OutputLocale;
 }): { deliverables: CatalogDeliverable[]; errors: string[] } {
+  const t = scheduleTranslator(opts.locale);
   const errors: string[] = [];
   const deliverables: CatalogDeliverable[] = [];
   for (const catalog of opts.catalogs) {
     const filePath = resolve(opts.repoRoot, catalog.path.replace(/^\//, ""));
     const doc = readYaml(filePath) as DctDoc | null;
     if (!doc?.groups) {
-      errors.push(`${catalog.path}: groups が無い。`);
+      errors.push(t("scope.noGroups", { path: catalog.path }));
       continue;
     }
     const collected: Array<{ item: { local_id: string; kind: string; depends_on?: string[] } }> =
@@ -155,7 +169,7 @@ export function collectScopeDeliverables(opts: {
     const catalogLocalIds = new Set(collected.map(({ item }) => item.local_id));
     for (const localId of catalog.local_ids ?? []) {
       if (!catalogLocalIds.has(localId)) {
-        errors.push(`${catalog.id}: scope.local_ids の '${localId}' がカタログに存在しない。`);
+        errors.push(t("scope.unknownLocalId", { catalogId: catalog.id, localId }));
       }
     }
     const selectedLocalIds = catalog.local_ids ? new Set(catalog.local_ids) : null;
@@ -192,7 +206,9 @@ export function resolveDeliverableOwners(opts: {
   previous: Map<string, string>;
   defaultOwner?: string;
   knownRoles?: Set<string>;
+  locale?: OutputLocale;
 }): OwnerResolution {
+  const t = scheduleTranslator(opts.locale);
   const owners = new Map<string, string>();
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -205,7 +221,7 @@ export function resolveDeliverableOwners(opts: {
       continue;
     }
     if (opts.knownRoles && opts.knownRoles.size > 0 && !opts.knownRoles.has(owner)) {
-      errors.push(`owner '${owner}' は pm-roles.yaml に存在しない (${localId})。`);
+      errors.push(t("owner.unknownRole", { owner, localId }));
       continue;
     }
     owners.set(localId, owner);
@@ -213,15 +229,11 @@ export function resolveDeliverableOwners(opts: {
 
   for (const localId of opts.overrides.keys()) {
     if (opts.localIds.includes(localId)) continue;
-    warnings.push(`--owner ${localId} は scope に含まれない成果物を指している（無視する）。`);
+    warnings.push(t("owner.outsideScope", { localId }));
   }
 
   if (unresolved.length > 0) {
-    errors.push(
-      `主担当ロールを決定できない成果物がある: ${unresolved.join(", ")}。` +
-        `--owner <local_id>=<ROLE> または --default-owner <ROLE> で明示する` +
-        `（done_criteria.roles はレビュー観点であり主担当ではない）。`,
-    );
+    errors.push(t("owner.undetermined", { localIds: unresolved.join(", ") }));
   }
 
   return { owners, errors, warnings };

@@ -16,7 +16,12 @@ import type { AgentLimitSignal } from "../limit.js";
 import { buildInitialStateFromStrategy } from "../schedule/initial.js";
 import { buildScheduleIndex } from "../schedule/schedule.js";
 import { listFilesRecursive, readYaml } from "../shared.js";
+import { execOutputLocale, execTranslator } from "../messages/index.js";
+import { gitOutput } from "../worktree.js";
+import { gitBashProblem } from "../../shared/git-bash.js";
+import { gitVersionBelow, PRODUCT_INTEGRATION_MIN_GIT } from "../../shared/git-version.js";
 import {
+  getProjectRepos,
   getProjectSchedulePath,
   loadConfig,
   resolveAgentMember,
@@ -31,6 +36,7 @@ import {
   execLocksDir,
   inheritsExecRunLock,
   releaseExecRunLock,
+  reportNothingRanToQueue,
   ROUTINE_BUSY_SKIP_EXIT_CODE,
   ROUTINE_EXEC_ENV,
   type ExecRunBusyPolicy,
@@ -692,6 +698,33 @@ function resolveJoinSlotLimit(opts: RunOpts, schedulePath: string, executionPath
   return resolveMaxConcurrentRuns(execDefaults) - 1;
 }
 
+/**
+ * Stop before anything starts when git cannot integrate the project's product repositories. An
+ * older git would only fail at the integration, after the agents have done their work (PJR-CEG0).
+ */
+function assertGitSupportsProjectRepos(projectId: string | undefined): void {
+  const { config } = loadConfig();
+  const project = projectId ? config?.projects[projectId] : undefined;
+  if (!project || getProjectRepos(project).length === 0) return;
+  const current = gitVersionBelow(
+    gitOutput(specdojoRootDir(), ["--version"]),
+    PRODUCT_INTEGRATION_MIN_GIT,
+  );
+  if (!current) return;
+  throw new Error(
+    execTranslator(execOutputLocale())("git.tooOldForRepos", {
+      required: PRODUCT_INTEGRATION_MIN_GIT,
+      current,
+    }),
+  );
+}
+
+/** Stop before anything starts when Windows has no Git Bash to run the agent commands (PJR-GPHK). */
+function assertGitBashForAgents(): void {
+  const problem = gitBashProblem();
+  if (problem) throw new Error(problem);
+}
+
 export async function withProjectExecRunLock(
   opts: RunOpts,
   commandLabel: "run" | "resume" | "cycle",
@@ -703,6 +736,8 @@ export async function withProjectExecRunLock(
     return;
   }
   const resolvedPaths = resolveProjectPaths({ project: opts.project });
+  assertGitSupportsProjectRepos(resolvedPaths.projectId);
+  assertGitBashForAgents();
   const locksDir = execLocksDir(resolvedPaths.executionPath);
   const previousLocksDir = getActiveExecLocksDir();
   if (inheritsExecRunLock(resolvedPaths.executionPath)) {
@@ -742,6 +777,7 @@ export async function withProjectExecRunLock(
     if (process.env[ROUTINE_EXEC_ENV] === "1") {
       process.exitCode = ROUTINE_BUSY_SKIP_EXIT_CODE;
     }
+    reportNothingRanToQueue();
     return;
   }
   if (sharing.join) {

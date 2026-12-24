@@ -1,0 +1,153 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# dct-sample.yaml
+# Deliverable catalog of the project definition domain for building the Kinuya Candy Shop sales management system.
+# Follow the shared sample context in the [[specdojo:sample-authoring-standard|Sample Authoring Standard]] for the background and scope.
+# The schema at the beginning is the authoritative source for the structure, required keys, and type constraints.
+#
+# _ASSUMPTION_: prj-0001 in `project_id` and `base_path` is the same example value as in the [[specdojo:dct-index-sample|Deliverable Catalog Index]],
+# and does not represent the project of SpecDojo itself.
+id: specdojo:dct-sample
+type: project
+status: draft
+title: Deliverable Catalog (Project Definition)
+rulebook: specdojo:dct-rulebook
+part_of:
+  - specdojo:dct-index-sample
+project_id: prj-0001
+domain: project-definition
+base_path: /docs/ja/projects/prj-0001/020-project-definition
+# Because the domain is not divided into subdomains, the deliverables are listed in a single leaf group.
+groups:
+  - deliverables:
+      # 2 deliverables are added to the default for the size small (overview, scope, and success criteria and acceptance criteria).
+      # _ASSUMPTION_: To organize, before planning, the constraint of the initial release before the summer vacation and the issue of migrating records from the notebook,
+      # “Assumptions, Constraints, and Dependencies” and “Project Issues and Approach” were additionally adopted. The other default deliverables of medium are not adopted.
+      - local_id: prj-overview
+        name: Project Overview
+        kind: work
+        depends_on: []
+        overview: Defines the purpose, background, and goals of introducing the sales management system
+        # The premises passed to all deliverables whose kind is work are shared with an anchor.
+        brief: &project_baseline_brief |
+          - Move the records of sales, inventory, and sales on credit in stages, without stopping the current sales procedure of the single shop
+          - Make it a web application that runs on 1 tablet in the shop
+          - Keep e-commerce, full-scale accounting, and system integration with suppliers out of scope for the initial release
+        path: prj-overview.md
+        rulebook: specdojo:prj-overview-rulebook
+        done_criteria:
+          - text: The correspondence between problems such as stockouts, uneven inventory, and missed entries of sales on credit and the purpose and goals of the introduction can be checked
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The document contains the information needed to approve the purpose and scope of the project
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The technical premises and constraints, such as the device and the operating team structure, can be read
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The viewpoints and measurement methods of the success criteria can be identified
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The premises for planning toward the initial release (the purpose, the scope, and the constraints on timing) can be identified
+            roles: [PM]
+            viewpoint: vp-pm-plan-feasibility
+      - local_id: prj-scope
+        name: Project Scope
+        kind: work
+        depends_on:
+          - prj-overview
+        overview: Makes clear which business operations are in scope and out of scope, and fixes the agreed boundary
+        brief: *project_baseline_brief
+        path: prj-scope.md
+        rulebook: specdojo:prj-scope-rulebook
+        done_criteria:
+          - text: The business scope of over-the-counter sales, inventory, and sales on credit, the exclusions, and the impact on users can be checked
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: What is in scope and what is out of scope can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The boundary between what is and is not subject to testing can be determined
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: It can be checked that each item in scope can be broken down into work, and that no out-of-scope item is included in the plan
+            roles: [PM]
+            viewpoint: vp-pm-plan-feasibility
+      - local_id: prj-success-criteria-and-acceptance-criteria
+        name: Success Criteria and Acceptance Criteria
+        kind: work
+        depends_on:
+          - prj-scope
+        overview: Defines the criteria for judging the expected benefits and the acceptance criteria for the initial release
+        brief: *project_baseline_brief
+        path: prj-success-criteria-and-acceptance-criteria.md
+        rulebook: specdojo:prj-success-criteria-and-acceptance-criteria-rulebook
+        done_criteria:
+          - text: Each indicator for the reduction in stockouts, inventory optimization, the time to check sales on credit, and continued recording corresponds to the business value and the acceptance criteria
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The document contains the information needed to approve the success criteria and the timing of the acceptance assessment
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The measurement method, measurement period, and pass threshold are described for each acceptance criterion
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+      - local_id: prj-assumptions-constraints-dependencies
+        name: Assumptions, Constraints, and Dependencies
+        kind: work
+        depends_on:
+          - prj-scope
+        overview: Organizes the premises, constraints, and external dependencies on which the plan and the design rely
+        brief: *project_baseline_brief
+        path: prj-assumptions-constraints-dependencies.md
+        rulebook: specdojo:prj-assumptions-constraints-dependencies-rulebook
+        done_criteria:
+          - text: The business premises and constraints, such as the business hours of the shop and who minds the shop, can be identified
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The technical constraints, such as the device and the communication environment, and the external dependencies can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The downstream deliverables affected if a premise no longer holds, and when to check the premise, can be identified
+            roles: [PM]
+            viewpoint: vp-pm-dependency-risk
+      - local_id: prj-issues-and-approach
+        name: Project Issues and Approach
+        kind: work
+        depends_on:
+          - prj-scope
+          - prj-assumptions-constraints-dependencies
+        overview: Organizes the initial issues and the policy for responding to them, and states explicitly the premises for planning
+        brief: *project_baseline_brief
+        path: prj-issues-and-approach.md
+        rulebook: specdojo:prj-issues-and-approach-rulebook
+        done_criteria:
+          - text: The business issues correspond to the approach to solving them from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The main issues and the policy can be checked as premises for planning
+            roles: [PM]
+            viewpoint: vp-pm-plan-feasibility
+          - text: How to check the effect is described for each approach to solving the issues
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+      # not-needed, because it was judged that a one-page list is enough for the glossary and no dedicated kata is set up.
+      - local_id: prj-glossary
+        name: Project Glossary
+        kind: control
+        depends_on:
+          - prj-overview
+        overview: Aligns the meanings of the indicator names and abbreviations used in the definition deliverables
+        path: prj-glossary.md
+        rulebook: not-needed
+        note: The business terms of the shop, such as sales on credit and product categories, are defined in the glossary domain, and are not defined again in this document
+      # No rulebook is written for generated, because its kind means that no kata is applied.
+      - local_id: prj-definition-summary
+        name: Definition Summary
+        kind: generated
+        depends_on:
+          - prj-overview
+          - prj-scope
+          - prj-success-criteria-and-acceptance-criteria
+        overview: Provides a derived document that gathers the key points of the definition deliverables for reference
+        path: prj-definition-summary.md
+        note: Regenerate it when the overview, scope, or success criteria are updated, and do not edit it directly

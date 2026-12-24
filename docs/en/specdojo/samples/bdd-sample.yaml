@@ -1,0 +1,175 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/bdd.schema.yaml
+id: specdojo:bdd-sample
+type: data
+title: Business Data Dictionary (Candy Shop Sales Management)
+status: ready
+rulebook: specdojo:bdd-rulebook
+supersedes: []
+
+entities:
+  - logical_name: Product
+    physical_name: product
+    description: >-
+      A kind of product managed in the shop as something to sell. It is distinguished from each physical item and from the line items at the time of sale.
+      This dictionary defines the product, the sales transaction record, and the sales line item as a business model before implementation, and their management units and associations are consistent with the [[specdojo:ccd-sample|Conceptual Class Diagram Sample]].
+      See the [[specdojo:gl-sample|Glossary (Sales, Inventory, and Credit Management at Kinuya Candy Shop)]] for terms.
+    related_terms: [tm-standard-product]
+    key_fields: [product_id]
+    fields:
+      - logical_name: Product ID
+        physical_name: product_id
+        type: string
+        description: Identifier for tracing the same product even when its name or price changes. The product name is not used as the key.
+        constraints:
+          required: true
+          unique: true
+        example: PRD-001
+      - logical_name: Product name
+        physical_name: product_name
+        type: string
+        description: Display name with which the shop representative and visitors tell products apart. Even when products have the same name, they are identified by the product ID.
+        constraints:
+          required: true
+        example: Umakabo Takoyaki Flavor
+      - logical_name: Standard selling price
+        physical_name: standard_price
+        type: money
+        description: Tax-included price per unit used in the current product information. It is distinguished from the sales unit price kept in past sales line items.
+        unit: yen
+        constraints:
+          required: true
+        example: 100
+      - logical_name: Reorder point
+        physical_name: reorder_point
+        glossary_term_id: tm-reorder-point
+        type: integer
+        description: >-
+          Reference quantity used in the inventory shortage decision for regular products. An unset value does not mean zero.
+          Follow the [[specdojo:br-sample|Inventory Shortage Decision]] for the decision and the handling of incomplete input.
+        unit: units
+        constraints:
+          required: false
+          min: 0
+        example: 10
+
+  - logical_name: Sales transaction record
+    physical_name: sale
+    description: >-
+      The management unit of a checkout finalized in one over-the-counter sale. It has one or more sales line items, and does not include transactions that are still being entered or have been canceled.
+      Cash sales in which the customer is not identified are also recorded. The basic information of customers and the ledger of outstanding credit balances are out of scope of this dictionary.
+    related_terms: [tm-sales, tm-accounts-receivable, tm-sales-regular-customer]
+    key_fields: [sale_id]
+    fields:
+      - logical_name: Sale ID
+        physical_name: sale_id
+        type: string
+        description: Identifier for identifying one sale and checking all of its line items together.
+        constraints:
+          required: true
+          unique: true
+        example: SALE-001
+      - logical_name: Sale date and time
+        physical_name: sold_at
+        type: datetime
+        description: Point in time when the sale was finalized. It is distinguished from when entry started and from when headquarters accepted the sale.
+        constraints:
+          required: true
+        example: "2026-11-08T10:00:00+09:00"
+      - logical_name: Total amount
+        physical_name: total_amount
+        type: money
+        description: >-
+          Tax-included amount charged to the customer in this checkout. It does not include the cash received, the change, or the past outstanding credit balance of the customer.
+          Follow the [[specdojo:clis-sample|Sales Management CLI Specification]] for the operation to check the tax amount and the amount due.
+        unit: yen
+        constraints:
+          required: true
+        example: 100
+      - logical_name: Payment method
+        physical_name: payment_method
+        type: enum
+        description: Distinguishes whether the payment is received at the time of sale, or received later as a sale on credit to the customer. It is a decision axis separate from the acceptance status in the headquarters sales acceptance.
+        constraints:
+          required: true
+        example: cash
+        allowed_values_detailed:
+          - value: cash
+            label: Received in cash in the shop
+          - value: credit
+            label: Received later as a sale on credit to a regular customer
+      - logical_name: Customer ID
+        physical_name: customer_id
+        type: string
+        description: >-
+          Identifier of the customer identified as the purchaser. It may be omitted for a cash sale to a walk-in customer.
+          It is required for a credit sale in order to identify the regular customer to be billed. Do not reinterpret an unset value as a cash sale.
+        constraints:
+          required: false
+        example: CUS-001
+
+  - logical_name: Sales line item
+    physical_name: sale_line
+    description: >-
+      The product, unit price, and quantity of one line included in one sale. It is identified by the combination of the sale ID and the line number, and is not managed independently of the sales transaction record.
+      The product ID alone is not used as the key, because it cannot identify the lines when the same sale has more than one line.
+    key_fields: [sale_id, line_number]
+    fields:
+      - logical_name: Sale ID
+        physical_name: sale_id
+        type: string
+        description: Identifier of the sales transaction record that the line item belongs to. Line items that belong to the same sale have the same value.
+        constraints:
+          required: true
+        example: SALE-001
+      - logical_name: Line number
+        physical_name: line_number
+        type: integer
+        description: Number that identifies a line within one sale. The same number may be used in other sales.
+        constraints:
+          required: true
+          min: 1
+        example: 1
+      - logical_name: Product ID
+        physical_name: product_id
+        type: string
+        description: Identifier of the product sold on this line. It makes it possible to check what was sold even after the product name changes.
+        constraints:
+          required: true
+        example: PRD-001
+      - logical_name: Sales unit price
+        physical_name: unit_price
+        type: money
+        description: Tax-included price per unit applied in this sale. It is not changed even when the standard selling price of the product changes after the sale.
+        unit: yen
+        constraints:
+          required: true
+        example: 100
+      - logical_name: Sales quantity
+        physical_name: quantity
+        type: integer
+        description: Number of units of the product sold on this line. Lines with nothing sold and quantities of returns are not included.
+        unit: units
+        constraints:
+          required: true
+          min: 1
+        example: 1
+
+  - logical_name: Headquarters sales acceptance
+    physical_name: hq_sale_acceptance
+    description: >-
+      The management unit of the acceptance result that headquarters returns when a cash sale whose checkout has been finalized is registered with headquarters. It is distinguished from the finalization of the sale in the shop, and is used to check whether the sale could be registered with headquarters.
+      Only the items that the shop side needs for the comparison and for judging the acceptance status are annotated; the [[specdojo:ifx-api-sample|Headquarters Sales Registration API]] is the authoritative source for the structure of the request and response.
+    schema_ref: docs/ja/specdojo/samples/ifx-api-sample.yaml#/components/schemas/CreateSaleResponse
+    key_fields: [sale_id]
+    fields:
+      - logical_name: Headquarters sale ID
+        physical_name: sale_id
+        description: Identifier of the sale assigned by headquarters. Because headquarters assigns it separately from the sale ID in the sales transaction record of the shop, the shop side compares the two without treating them as the same value.
+      - logical_name: Acceptance status
+        physical_name: status
+        description: >-
+          Represents whether headquarters accepted the sale. Because headquarters returns a rejection with a response code, the absence of an acceptance status value is not treated as accepted.
+          The allowed values match the response schema, and this dictionary maps their business meanings.
+        allowed_values_detailed:
+          - value: ACCEPTED
+            label: Headquarters accepted the sale and registered it without duplication

@@ -301,6 +301,38 @@ describe("Section utility functions", () => {
     });
   });
 
+  describe("replaceTicketSection with a section name in the other language", () => {
+    // Completion criteria は、Done criteria に改める前に作られた個票の見出し。
+    const COMPLETION_NAMES = ["完了条件", "Done criteria", "Completion criteria"];
+
+    it.each(COMPLETION_NAMES.flatMap((name) => COMPLETION_NAMES.map((heading) => [name, heading])))(
+      "完了条件の章を %s の名前で指すと、見出しが %s の個票でも見つける",
+      (name, heading) => {
+        const ticket = `# T\n\n## 1. ${heading}\n\n- old\n\n## 2. Results\n\nnext\n`;
+
+        const result = replaceTicketSection(ticket, name, "- new");
+
+        expect(result.content).toBe(`# T\n\n## 1. ${heading}\n\n- new\n\n## 2. Results\n\nnext\n`);
+      },
+    );
+
+    it("日本語の章の名前で英語の個票の章を見つける", () => {
+      const ticket = "# T\n\n## 1. Overview\n\nold\n\n## 2. Results\n\nnext\n";
+
+      const result = replaceTicketSection(ticket, "概要", "new");
+
+      expect(result.content).toBe("# T\n\n## 1. Overview\n\nnew\n\n## 2. Results\n\nnext\n");
+    });
+
+    it("指定した名前そのものの章があれば、ほかの言語の章より優先する", () => {
+      const ticket = "# T\n\n## 1. 概要\n\nja\n\n## 2. Overview\n\nen\n";
+
+      const result = replaceTicketSection(ticket, "Overview", "new");
+
+      expect(result.content).toBe("# T\n\n## 1. 概要\n\nja\n\n## 2. Overview\n\nnew\n");
+    });
+  });
+
   describe("replaceTicketSection", () => {
     const originalTicket = buildSampleTicket();
 

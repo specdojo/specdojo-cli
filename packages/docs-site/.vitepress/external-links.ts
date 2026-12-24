@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import * as path from "node:path";
+import { ownValue } from "./own-value.js";
 import {
   SHARED_CONFIG_RELATIVE_PATH,
   readMarkdownDocId,
@@ -296,7 +297,7 @@ export function createAmbiguousWikilinkReporter(
 ): (id: string, relativePath: string | undefined) => void {
   const reported = new Set<string>();
   return (id, relativePath) => {
-    const alias = ambiguous[id];
+    const alias = ownValue(ambiguous, id);
     if (!alias) return;
     const location = relativePath ?? "(unknown)";
     const key = `${location}\n${id}`;
@@ -329,7 +330,7 @@ export function classifyDocLink(
   externalLinks: Readonly<Record<string, ExternalDocLink>>,
 ): DocLinkTarget {
   if (localIds.has(id)) return { kind: "local" };
-  const external = externalLinks[id];
+  const external = ownValue(externalLinks, id);
   return external ? { kind: "external", href: external.href } : { kind: "unresolved" };
 }
 

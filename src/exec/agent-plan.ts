@@ -21,6 +21,7 @@ import {
   loadMemberRoster,
   getProjectExecutionPath,
   loadConfig,
+  selectConfigProjectId,
   type MemberRoster,
   type ProjectMember,
 } from "../shared/specdojo-config.js";
@@ -36,9 +37,8 @@ export function resolveGradingPlanActor(opts: {
   execDefaultsPath?: string;
 }): string {
   const { config } = loadConfig();
-  const projectId =
-    opts.project ?? config?.current_project ?? Object.keys(config?.projects ?? {})[0];
-  const project = projectId ? config?.projects[projectId] : undefined;
+  const projectId = selectConfigProjectId(config, opts.project);
+  const project = config?.projects[projectId];
   if (!project) throw new Error(`Unknown project: ${projectId}`);
   const roster = loadMemberRoster(specdojoRootDir(), project);
   const defaults = loadExecDefaultsConfig(

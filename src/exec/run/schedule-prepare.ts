@@ -2,12 +2,17 @@ import { withPlanConventionsFiles } from "../../shared/plan-conventions.js";
 import { appendScopeWaitNotes } from "./change-scope.js";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
+import { documentHeading } from "../../shared/document-headings.js";
 import { repoRelative } from "../../shared/git.js";
+import { sharedTranslator } from "../../shared/messages/index.js";
+import type { OutputLocale } from "../../shared/output-locale.js";
+import { execOutputLocale } from "../messages/index.js";
 import {
   ensureReviewGrade,
   reviewGradeFreshness,
   type ReviewGradeOutcome,
 } from "../../review/grade.js";
+import { reviewTranslator } from "../../review/messages/index.js";
 import { findDeliverableInfo, reviewGradeSummaryText } from "../plans-core.js";
 import {
   enforceKataReviewVerdict,
@@ -15,6 +20,8 @@ import {
   scheduleKataReviewSubjects,
 } from "../review-kata.js";
 import {
+  getOutputLocale,
+  loadConfig,
   type AgentProvider,
   type MemberRoster,
   type ProjectMember,
@@ -177,6 +184,7 @@ export async function gradeBeforeReviewPlan(params: {
 }): Promise<ReviewGradeOutcome | undefined> {
   const { task, projectId } = params;
   if ((task.mode ?? "edit") !== "review" || !projectId) return undefined;
+  const locale = getOutputLocale(loadConfig(params.repoRoot).config);
   const subject = reviewGradeSubject(params.catalogPath ?? "", task, projectId);
   if (!subject) {
     process.stdout.write("  [grade] skipped: grade subject is not resolvable\n");
@@ -193,8 +201,9 @@ export async function gradeBeforeReviewPlan(params: {
         dryRun: params.dryRun,
         by: params.by,
         execDefaultsPath: params.execDefaultsPath,
+        locale,
       })
-    : { action: "not-run", detail: "評価対象のパスを解決できない" };
+    : { action: "not-run", detail: reviewTranslator(locale)("grade.unresolvedPath") };
   const deliverable =
     task.local_id && params.catalogPath
       ? findDeliverableInfo(params.catalogPath, task.local_id)
@@ -211,6 +220,7 @@ export async function gradeBeforeReviewPlan(params: {
       dryRun: params.dryRun,
       by: params.by,
       execDefaultsPath: params.execDefaultsPath,
+      locale,
     });
     if (kataOutcome.action === "failed" || kataOutcome.action === "not-run") {
       process.stdout.write(`  [grade] ${kata.label}: ${kataOutcome.detail}\n`);
@@ -297,20 +307,23 @@ export function resumedReviewGradeNote(
   projectId: string,
   catalogPath: string | undefined,
   outcome: ReviewGradeOutcome | undefined,
+  locale: OutputLocale = execOutputLocale(),
 ): string {
   const subject = reviewGradeSubject(catalogPath ?? "", task, projectId);
   const deliverable =
     task.local_id && catalogPath ? findDeliverableInfo(catalogPath, task.local_id) : null;
   const summary = [
-    subject ? reviewGradeSummaryText(projectId, subject.path, outcome) : "",
-    kataReviewSummary(scheduleKataReviewSubjects(task, deliverable, projectId), projectId),
+    subject ? reviewGradeSummaryText(projectId, subject.path, outcome, locale) : "",
+    kataReviewSummary(scheduleKataReviewSubjects(task, deliverable, projectId), projectId, locale),
   ]
     .filter(Boolean)
     .join("\n\n");
   return [
-    "## 再開の前に runner が確認した評価結果",
+    `## ${documentHeading("resumedGrade", locale)}`,
     "",
-    "runner は再開の前に grade を確認し、最新の評価結果サイドカーをこの worktree に取り込んだ。plan の `評価結果` の節は前回の実行の時点のものであり、判定にはこの節と評価結果サイドカーを使う。",
+    sharedTranslator(locale)("plan.resume.grade", {
+      section: documentHeading("gradeResult", locale),
+    }),
     "",
     summary,
   ].join("\n");
@@ -770,20 +783,6 @@ export async function prepareSingleTask(
     return "failure";
   }
 
-  // A fresh claim (not a resume) of a task that still owns an exec worktree/branch means a prior
-  // lifecycle left residue. Discard it so the checkpoint commit below runs and the root scaffold is
-  // committed instead of stranded as untracked changes that later trip the merge-back guard.
-  if (!skipClaim) {
-    const discarded = discardStaleExecWorktree({
-      context: { repoRoot, schedulePath, executionPath },
-      worktreeTaskId,
-      products,
-    });
-    if (discarded) {
-      process.stdout.write(`  [run] discarded stale worktree/branch: ${discarded}\n`);
-    }
-  }
-
   const checkpointPaths = withPlanConventionsFiles([
     recordPathForRead(executionPath, "plan", task.id),
     resultPath,
@@ -806,6 +805,20 @@ export async function prepareSingleTask(
     : undefined;
   let worktree: ExecWorktree;
   try {
+    // A fresh claim (not a resume) of a task that still owns an exec worktree/branch means a prior
+    // lifecycle left residue. Discard it so the checkpoint commit below runs and the root scaffold
+    // is committed instead of stranded as untracked changes that later trip the merge-back guard.
+    // It runs inside the try because saving the residue can fail, which must release the claim.
+    if (!skipClaim) {
+      const discarded = discardStaleExecWorktree({
+        context: { repoRoot, schedulePath, executionPath },
+        worktreeTaskId,
+        products,
+      });
+      if (discarded) {
+        process.stdout.write(`  [run] discarded stale worktree/branch: ${discarded}\n`);
+      }
+    }
     worktree = await checkpointAndEnsureWorktree({
       context: { repoRoot, schedulePath, executionPath },
       worktreeTaskId,

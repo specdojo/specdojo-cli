@@ -1,8 +1,11 @@
 import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { format, resolveConfig } from "prettier";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { compareInFixedLocale } from "../shared/text.js";
 import { readRequirementDocument } from "../test-docs/requirements.js";
 import type { RequirementDocument } from "../test-docs/types.js";
+import { traceTranslator } from "./messages/index.js";
 import { analyzeSpecTrace, readSpecDocument } from "./specs-analyze.js";
 import { parseSpecTraceConfig } from "./specs-config.js";
 import { assertNoHandwrittenSections } from "./specs-handwritten.js";
@@ -32,6 +35,8 @@ export interface SpecTraceOptions {
   configPath: string;
   check: boolean;
   failOn: readonly SpecFindingKind[];
+  /** Language of the fixed text (`output_locale`); `ja` when omitted. */
+  locale?: OutputLocale;
 }
 
 export interface SpecTraceOutcome {
@@ -76,7 +81,7 @@ async function listMarkdown(root: string, relative: string): Promise<string[]> {
   return entries
     .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
     .map((entry) => toPosix(path.relative(root, path.join(entry.parentPath, entry.name))))
-    .sort((left, right) => left.localeCompare(right));
+    .sort(compareInFixedLocale);
 }
 
 async function readSpecs(
@@ -107,13 +112,15 @@ async function formatMarkdown(root: string, relative: string, content: string): 
 // 要求→仕様のトレースを、要求文書・仕様の文書・設定だけから生成する。`check` のときは書き込まず、既存の文書との差だけを返す。
 export async function generateSpecTrace(options: SpecTraceOptions): Promise<SpecTraceOutcome> {
   const { root } = options;
+  const t = traceTranslator(options.locale);
   const config = parseSpecTraceConfig(
     await readText(root, options.configPath, "config"),
     options.configPath,
+    t,
   );
   // 前の版は、手書きの章が残っていないかの確認と、差の判定だけに使う。
   const existing = await readOptional(root, config.out);
-  assertNoHandwrittenSections(existing, config);
+  assertNoHandwrittenSections(existing, config, t);
   const documents: RequirementDocument[] = [];
   for (const source of config.requirements) {
     documents.push(
@@ -126,11 +133,11 @@ export async function generateSpecTrace(options: SpecTraceOptions): Promise<Spec
     ),
   );
   const specs = await readSpecs(root, config.specs, excluded);
-  const view = analyzeSpecTrace(documents, specs);
+  const view = analyzeSpecTrace(documents, specs, t);
   const content = await formatMarkdown(
     root,
     config.out,
-    renderSpecTraceDocument(view, config, documents, specs),
+    renderSpecTraceDocument(view, config, documents, specs, t),
   );
   const changed = content !== existing;
   if (changed && !options.check) {

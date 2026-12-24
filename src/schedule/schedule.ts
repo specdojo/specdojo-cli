@@ -4,6 +4,7 @@ import { join, resolve } from "node:path";
 import { existsSync, readdirSync, writeFileSync } from "node:fs";
 import { dump } from "../shared/yaml.js";
 import {
+  getOutputLocale,
   getProjectCatalogPath,
   getProjectRolesPath,
   getProjectSchedulePath,
@@ -12,6 +13,7 @@ import {
   loadConfig,
   loadEnv,
   loadMemberRoster,
+  selectConfigProjectId,
   specdojoRootDir,
   type MemberRoster,
   type SpecDojoProjectConfig,
@@ -23,6 +25,8 @@ import {
   type GeneratedTask,
 } from "./build.js";
 import { readYaml } from "../shared/fs.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { scheduleTranslator } from "./messages/index.js";
 import { generateStrategy, writeStrategyFile } from "./strategy-generate.js";
 import { buildScheduleIndex } from "../shared/schedule-index.js";
 import { legacyScheduleTaskId, scheduleTaskKey } from "../shared/schedule-task-id.js";
@@ -35,6 +39,7 @@ type ResolvedScheduleContext = {
   timelinePath: string;
   rolesPath?: string;
   project: SpecDojoProjectConfig;
+  locale: OutputLocale;
 };
 
 function resolveSchedulePath(opts: { project?: string }): ResolvedScheduleContext {
@@ -42,10 +47,7 @@ function resolveSchedulePath(opts: { project?: string }): ResolvedScheduleContex
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
-  const projectId =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    (config ? Object.keys(config.projects)[0] : "");
+  const projectId = selectConfigProjectId(config, opts.project);
 
   if (!config) {
     throw new Error(`schedule commands require specdojo.config.json.\nRun: specdojo config init`);
@@ -73,6 +75,7 @@ function resolveSchedulePath(opts: { project?: string }): ResolvedScheduleContex
     timelinePath: resolve(baseDir, getProjectTimelinePath(project)),
     ...(rolesPath ? { rolesPath } : {}),
     project,
+    locale: getOutputLocale(config),
   };
 }
 
@@ -88,6 +91,7 @@ export function collectProjectMilestones(
   projectId: string,
   prebuilt?: { strategyPath: string; result: BuildResult },
   roster?: MemberRoster | null,
+  locale?: OutputLocale,
 ): ProjectMilestoneBuild {
   const milestones: GeneratedMilestone[] = [];
   const errors: string[] = [];
@@ -106,7 +110,7 @@ export function collectProjectMilestones(
       result =
         prebuilt && prebuiltPath === resolve(strategyPath)
           ? prebuilt.result
-          : buildScheduleTrack(strategyPath, baseDir, roster, !prebuilt);
+          : buildScheduleTrack(strategyPath, baseDir, roster, !prebuilt, locale);
     } catch (error) {
       errors.push(`${file}: ${error instanceof Error ? error.message : String(error)}`);
       continue;
@@ -280,13 +284,14 @@ export function createScheduleTrackDocument(input: {
   startDate: string | null;
   tasks: GeneratedTask[];
   retiredTaskIds?: string[];
+  locale?: OutputLocale;
 }): Record<string, unknown> {
   return {
     kind: "track",
     id: `${input.projectId}:sch-track-${input.track}`,
     type: "project",
     status: input.status,
-    title: `スケジュールトラック（${input.track}）`,
+    title: scheduleTranslator(input.locale)("track.title", { track: input.track }),
     rulebook: "specdojo:sch-rulebook",
     version: 1,
     project_id: input.projectId,
@@ -396,6 +401,7 @@ function registerScheduleStrategyCommands(sch: Command): void {
           : {}),
         ...(typeof opts.passOwner === "string" ? { passOwnerOverride: opts.passOwner.trim() } : {}),
         bootstrapOrdering: opts.bootstrapOrdering !== false,
+        locale: context.locale,
       });
       for (const warning of result.warnings) process.stdout.write(`WARN:  ${warning}\n`);
       for (const error of result.errors) process.stdout.write(`ERROR: ${error}\n`);
@@ -486,7 +492,7 @@ export function registerScheduleCommands(program: Command): void {
   bcmd.option("--dry-run", "Print generated YAML to stdout without writing", false);
   bcmd.action((opts) => {
     try {
-      const { schedulePath, baseDir, project } = resolveSchedulePath(opts);
+      const { schedulePath, baseDir, project, locale } = resolveSchedulePath(opts);
       const roster = loadMemberRoster(baseDir, project);
       const track = opts.track.trim();
 
@@ -502,7 +508,7 @@ export function registerScheduleCommands(program: Command): void {
         );
       }
 
-      const targetResult = buildScheduleTrack(strategyFile, baseDir, roster);
+      const targetResult = buildScheduleTrack(strategyFile, baseDir, roster, true, locale);
       const { projectId, status, startDate, tasks, errors } = targetResult;
 
       for (const e of errors) process.stdout.write(`ERROR: ${e}\n`);
@@ -521,6 +527,7 @@ export function registerScheduleCommands(program: Command): void {
           result: targetResult,
         },
         roster,
+        locale,
       );
       for (const w of projectMilestones.warnings) process.stdout.write(`WARN: ${w}\n`);
       for (const e of projectMilestones.errors) process.stdout.write(`ERROR: ${e}\n`);
@@ -536,6 +543,7 @@ export function registerScheduleCommands(program: Command): void {
         startDate,
         tasks,
         retiredTaskIds: targetResult.retiredTaskIds,
+        locale,
       });
 
       const outYaml = withSchemaModeline(

@@ -1,5 +1,8 @@
 import type { Approach } from "../shared/agent-types.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { compareInFixedLocale } from "../shared/text.js";
 import type { ApproachRule } from "./approach.js";
+import { inEveryLocale, scheduleTranslator } from "./messages/index.js";
 import {
   AUTHOR_PHASE_SETS,
   PHASE_SET_ORDER,
@@ -47,6 +50,8 @@ export type BuildStrategyInput = {
   bootstrapOrdering: boolean;
   includeKinds: string[];
   preserved: PreservedStrategyFields;
+  /** Language of the generated names and messages; agent instructions stay in Japanese. */
+  locale?: OutputLocale;
 };
 
 export type BuildStrategyResult = {
@@ -90,6 +95,7 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
   const warnings: string[] = [];
   const errors: string[] = [];
   const trackUpper = input.track.toUpperCase();
+  const t = scheduleTranslator(input.locale);
 
   const maintenanceKind = (
     approach: Approach,
@@ -100,14 +106,12 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
   const eligibleDeliverables = input.deliverables.filter((deliverable) => {
     const kind = maintenanceKind(deliverable.approach);
     if (!kind || !deliverable.not_needed_kata?.includes(kind)) return true;
-    errors.push(
-      `${deliverable.local_id}: ${kind} は not-needed と宣言されているため ${kind}-maintenance を生成しない。`,
-    );
+    errors.push(t("document.kataNotNeeded", { localId: deliverable.local_id, kind }));
     return false;
   });
 
   const sorted = [...eligibleDeliverables].sort((left, right) =>
-    left.local_id.localeCompare(right.local_id),
+    compareInFixedLocale(left.local_id, right.local_id),
   );
 
   // Group by the effective sequence too: the same approach can omit different not-needed Kata.
@@ -118,7 +122,7 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
   for (const deliverable of sorted) {
     const owner = input.owners.get(deliverable.local_id);
     if (!owner) {
-      errors.push(`${deliverable.local_id}: owner が解決できていない。`);
+      errors.push(t("document.ownerUnresolved", { localId: deliverable.local_id }));
       continue;
     }
     const sequence = phaseSetsOf(deliverable);
@@ -134,9 +138,9 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
   }
   const orderedGroups = [...groups.values()].sort((left, right) =>
     left.owner === right.owner
-      ? left.approach.localeCompare(right.approach) ||
-        left.sequence.join(",").localeCompare(right.sequence.join(","))
-      : left.owner.localeCompare(right.owner),
+      ? compareInFixedLocale(left.approach, right.approach) ||
+        compareInFixedLocale(left.sequence.join(","), right.sequence.join(","))
+      : compareInFixedLocale(left.owner, right.owner),
   );
 
   // The most common profile becomes default_phase_sets so rules that follow it stay compact.
@@ -151,7 +155,7 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
   const defaultSequence =
     [...bySequence.entries()].sort((left, right) =>
       right[1].count === left[1].count
-        ? left[0].localeCompare(right[0])
+        ? compareInFixedLocale(left[0], right[0])
         : right[1].count - left[1].count,
     )[0]?.[1].sequence ?? [];
 
@@ -160,10 +164,10 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
   for (const name of usedPhaseSets) {
     const definition = STRATEGY_PHASE_SETS[name];
     if (!definition) {
-      errors.push(`未定義の phase_set '${name}' が profile から参照された。`);
+      errors.push(t("document.undefinedPhaseSet", { name }));
       continue;
     }
-    phaseSets[name] = definition.map(renderPhase);
+    phaseSets[name] = definition.map((phase) => renderPhase(phase, t));
   }
 
   const ownerRules = orderedGroups.map((group) => {
@@ -209,7 +213,7 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
   if (needsFirstPassGate) {
     gates.push({
       id: firstPassGateId,
-      name: "初回パス完了",
+      name: t("gate.firstPass"),
       ...withArtifact,
       after_phase_sets: authorPhaseSets,
       owner: input.gateOwner,
@@ -219,7 +223,7 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
   if (countUsing("refine-pass") >= 2) {
     gates.push({
       id: `G-${trackUpper}-refine-pass`,
-      name: "磨き込み完了",
+      name: t("gate.refinePass"),
       ...withArtifact,
       after_phase_sets: ["refine-pass"],
       owner: input.gateOwner,
@@ -232,7 +236,7 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
   if (reviewPhaseSets.length > 0 && sorted.length >= 2) {
     gates.push({
       id: `G-${trackUpper}-review-pass`,
-      name: "レビュー完了",
+      name: t("gate.reviewPass"),
       ...withArtifact,
       after_phase_sets: reviewPhaseSets,
       owner: input.gateOwner,
@@ -240,24 +244,16 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
     });
   }
   if (gates.length > 0 && !input.gateOwner) {
-    errors.push(
-      "phase gate の owner を決定できない。--gate-owner <ROLE> または --default-owner <ROLE> で明示する。",
-    );
+    errors.push(t("document.gateOwnerUndetermined"));
   }
 
   // --- cross-deliverable pass --------------------------------------------------
   const crossPasses: Array<Record<string, unknown>> = [];
   if (dedupLocalIds.length === 1) {
-    errors.push(
-      `cross-deliverable-dedup と判定された成果物が 1 件しかない (${dedupLocalIds[0]})。` +
-        `横断タスクは 2 件以上の成果物を対象にする。判定を見直す。`,
-    );
+    errors.push(t("document.singleDedup", { localId: dedupLocalIds[0] }));
   } else if (dedupLocalIds.length >= 2) {
     if (!needsFirstPassGate) {
-      errors.push(
-        `cross-deliverable-dedup を配置する前段フェーズが無い。` +
-          `対象 track に author フェーズ（bootstrap / retrofit / draft）を持つ成果物が必要。`,
-      );
+      errors.push(t("document.dedupWithoutAuthor"));
     }
     const passOwners = new Set(
       dedupLocalIds.map((localId) => input.owners.get(localId) ?? "").filter(Boolean),
@@ -266,13 +262,15 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
       input.passOwnerOverride ?? (passOwners.size === 1 ? [...passOwners][0] : undefined);
     if (!passOwner) {
       errors.push(
-        `横断タスクの主担当を決定できない（対象成果物の owner が ${[...passOwners].join(", ")}）。` +
-          `--owner ${input.track}-dedup=<ROLE> で明示する。`,
+        t("document.passOwnerUndetermined", {
+          owners: [...passOwners].join(", "),
+          track: input.track,
+        }),
       );
     } else {
       crossPasses.push({
         id: `${input.track}-dedup`,
-        name: "成果物間の正本選択・重複整理",
+        name: t("crossPass.dedup"),
         ...withArtifact,
         task_suffix: "060",
         duration_days: 0.5,
@@ -288,10 +286,7 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
             { stage_role: "reporter", proficiency: "normal" },
           ],
         },
-        description:
-          "対象成果物を横断し、同じ事実・手順・定義が複数文書へ重複していないか確認する。" +
-          "各情報の正本を選び、他の文書は必要な要約と参照へ整理する。各成果物の固有責務と " +
-          "done_criteria は維持し、用語と受け渡しを統一する。\n",
+        description: `${t("phaseText.dedup")}\n`,
         scope: { local_ids: [...dedupLocalIds].sort() },
       });
     }
@@ -299,9 +294,16 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
   crossPasses.push(...(input.preserved.checkPasses ?? []));
 
   // --- cross domain dependencies ----------------------------------------------
-  const crossDeps: Array<{ dependent: string; requires: string; note?: string }> = [
-    ...(input.preserved.cross_domain_dependencies ?? []),
-  ];
+  // A note generated in another language follows the current one; a handwritten note is kept.
+  const bootstrapNote = t("strategy.bootstrapNote");
+  const generatedNotes = inEveryLocale((translate) => translate("strategy.bootstrapNote"));
+  const crossDeps: Array<{ dependent: string; requires: string; note?: string }> = (
+    input.preserved.cross_domain_dependencies ?? []
+  ).map((dep) =>
+    dep.note !== undefined && generatedNotes.includes(dep.note)
+      ? { ...dep, note: bootstrapNote }
+      : dep,
+  );
   const declared = new Set(crossDeps.map((dep) => JSON.stringify([dep.dependent, dep.requires])));
   if (input.bootstrapOrdering) {
     const bootstrapIds = sorted
@@ -319,8 +321,7 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
         if ((input.dependsOn.get(deliverable.local_id) ?? []).includes(bootstrapId)) continue;
         if (dependsTransitively(bootstrapId, deliverable.local_id, input.dependsOn)) {
           warnings.push(
-            `bootstrap 順序: ${bootstrapId} が ${deliverable.local_id} に依存しているため、` +
-              `逆向きの待ち合わせは生成しない。`,
+            t("document.bootstrapCycle", { bootstrapId, localId: deliverable.local_id }),
           );
           continue;
         }
@@ -330,7 +331,7 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
         crossDeps.push({
           dependent: deliverable.local_id,
           requires: bootstrapId,
-          note: "代表成果物の初期整備（bootstrap）で整った型を前提にする",
+          note: bootstrapNote,
         });
       }
     }
@@ -349,24 +350,29 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
       catalog_id: catalog.id,
       milestone: {
         id: `M-${trackUpper}-${milestoneSuffix}`,
-        name: "ドメイン完了",
+        name: t("milestone.domain"),
         ...(label ? { artifact_name: label } : {}),
         owner: input.milestoneOwner,
       },
     };
   });
   if (groupMilestones.length > 0 && !input.milestoneOwner) {
-    errors.push(
-      "group milestone の owner を決定できない。--milestone-owner <ROLE> または --default-owner <ROLE> で明示する。",
-    );
+    errors.push(t("document.milestoneOwnerUndetermined"));
   }
+
+  // A default title generated in another language follows the current one, like the notes above.
+  const { title } = input.preserved;
+  const generatedTitles = inEveryLocale((translate) =>
+    translate("strategy.title", { track: input.track }),
+  );
+  const isHandwrittenTitle = title !== undefined && !generatedTitles.includes(title);
 
   const doc: Record<string, unknown> = {
     kind: "strategy",
     id: `${input.projectId}:sch-strategy-${input.track}`,
     type: "project",
     status: input.preserved.status ?? "draft",
-    title: input.preserved.title ?? `スケジュール戦略（${input.track}）`,
+    title: isHandwrittenTitle ? title : t("strategy.title", { track: input.track }),
     rulebook: "specdojo:sch-rulebook",
     track: input.track,
     ...(input.preserved.settings && Object.keys(input.preserved.settings).length > 0
@@ -394,7 +400,7 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
   };
 
   if (ownerRules.length === 0) {
-    errors.push("owner_rules が空になる。判定済みの成果物が 1 件も無い。");
+    errors.push(t("document.noOwnerRules"));
   }
 
   return { doc, warnings, errors };

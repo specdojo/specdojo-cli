@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
+import { execOutputLocale, execTranslator } from "./messages/index.js";
 import { productIntegrationTarget } from "./task-repos.js";
 import { abortMerge } from "./worktree-ops.js";
 import { gitOutput, gitResult, type ExecWorktree } from "./worktree.js";
@@ -56,32 +58,56 @@ type StashedWorktree = {
   untrackedPaths: string[];
 };
 
+// stash は全 worktree で共有される。利用者や並行の run が間に積んだ stash を自分のものと取り違えない
+// よう、message に一意の印を入れ、先頭ではなく印で探す（PJR-93PN）。
+function findStashByMessage(cwd: string, message: string): string | undefined {
+  for (const line of gitOutput(cwd, ["stash", "list", "--format=%H %gs"]).split("\n")) {
+    if (line.endsWith(`: ${message}`)) return line.slice(0, line.indexOf(" "));
+  }
+  return undefined;
+}
+
 function stashWorktreeChanges(cwd: string, repo: string): StashedWorktree | undefined {
-  if (dirtyPaths(cwd).size === 0) return undefined;
+  const dirty = dirtyPaths(cwd);
+  if (dirty.size === 0) return undefined;
+  const message = `specdojo: ${repo} integration-target sync ${randomUUID()}`;
   const untrackedPaths = zeroSeparated(cwd, ["ls-files", "--others", "--exclude-standard", "-z"]);
-  const stash = gitResult(cwd, [
-    "stash",
-    "push",
-    "--include-untracked",
-    "--message",
-    `specdojo: ${repo} integration-target sync`,
-  ]);
+  const stash = gitResult(cwd, ["stash", "push", "--include-untracked", "--message", message]);
   if (stash.status !== 0) {
     const detail = gitFailure(stash) || `exit ${stash.status ?? "unknown"}`;
     throw new Error(`${repo}: cannot preserve uncommitted changes before sync: ${detail}`);
   }
-  return {
-    oid: gitOutput(cwd, ["rev-parse", "--verify", "refs/stash"]).trim(),
-    untrackedPaths,
-  };
+  const oid = findStashByMessage(cwd, message);
+  if (!oid) {
+    // `git stash push` は、submodule の中だけが変わっているときなどに、何も保存せず成功を返す。
+    throw new Error(
+      execTranslator(execOutputLocale())("sync.stashNotCreated", {
+        repo,
+        files: [...dirty].sort().join(", "),
+      }),
+    );
+  }
+  return { oid, untrackedPaths };
 }
 
+const DROP_STASH_ATTEMPTS = 5;
+
+// `git stash drop` は番号でしか消せず、番号を調べてから消すまでに別の stash が積まれるとずれる。
+// 消えた stash を git の出力で確かめ、他人のものなら元の message で戻してからやり直す。
 function dropStash(cwd: string, stashOid: string): void {
-  const stashes = gitOutput(cwd, ["stash", "list", "--format=%H"])
-    .split("\n")
-    .map((line) => line.trim());
-  const index = stashes.indexOf(stashOid);
-  if (index >= 0) gitOutput(cwd, ["stash", "drop", `stash@{${index}}`]);
+  for (let attempt = 0; attempt < DROP_STASH_ATTEMPTS; attempt += 1) {
+    const entries = gitOutput(cwd, ["stash", "list", "--format=%H"]).split("\n");
+    const index = entries.indexOf(stashOid);
+    if (index < 0) return;
+    const output = gitOutput(cwd, ["stash", "drop", `stash@{${index}}`]);
+    const dropped = /\(([0-9a-f]{40,64})\)\s*$/u.exec(output)?.[1];
+    if (!dropped || dropped === stashOid) return;
+    const message = gitOutput(cwd, ["log", "-1", "--format=%s", dropped]).trim();
+    gitOutput(cwd, ["stash", "store", "--message", message, dropped]);
+  }
+  process.stderr.write(
+    `${execTranslator(execOutputLocale())("sync.stashNotDropped", { stash: stashOid })}\n`,
+  );
 }
 
 function applyStashedWorktree(cwd: string, stashOid: string): ReturnType<typeof gitResult> {

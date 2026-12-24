@@ -38,7 +38,6 @@ groups:
             viewpoint: vp-ops-operability
 
       - local_id: opd-_TERM_
-        min_size: medium
         name: 運用方針・設計（個別）
         kind: work
         depends_on:
@@ -87,7 +86,6 @@ groups:
             viewpoint: vp-ops-operability
 
       - local_id: opr-_TERM_
-        min_size: medium
         name: 運用手順（個別）
         kind: work
         depends_on:

@@ -1,6 +1,6 @@
 {
   "name": "@specdojo/update",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Updates SpecDojo in a repository: plans and runs the migrations of the target version, then installs it.",
   "license": "MIT",
   "author": "naoji3x",

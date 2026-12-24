@@ -24,14 +24,14 @@ terms:
   - id: tm-rulebook
     term: rulebook
     englishName: rulebook
-    aliases: [作成規範, ルールブック]
+    aliases: [作成規範, ルールブック, 作成ルール]
     definition: 成果物に必要な構成・項目・記述規則を定める型。
     category: tm-kata
     relatedTerms: [tm-deliverable, tm-recipe]
   - id: tm-recipe
     term: recipe
     englishName: recipe
-    aliases: [作成手順, レシピ]
+    aliases: [作成手順, レシピ, 作成レシピ]
     definition: 成果物を作成・更新するための手順と判断の進め方を示す型。
     category: tm-kata
     relatedTerms: [tm-rulebook]
@@ -76,6 +76,7 @@ terms:
   - id: tm-register
     term: 登録簿
     englishName: register
+    aliases: [プロジェクト登録簿, project register]
     definition: 作業・課題・質問・決定事項などを項目ごとに記録し、担当、処理状態、結論を共有する台帳。
     notes: 個票を正本とし、一覧は派生ビューとする。epic の項目は Schedule のトラックと結び付く。完了・決定・却下の項目は完了日時を持ち、保留とは区別する。種類・処理状態による項目の条件は参照先 schema を正本とし、文書成熟度と処理状態を混同しない。
     category: tm-data-store
@@ -183,7 +184,7 @@ terms:
     term: trial
     englishName: trial
     aliases: [試行記録]
-    definition: タスク実行時の試行錯誤の過程。
+    definition: 同じ実行計画を複数の agent に別々の作業場所で試させ、結果を比べる比較試行とその記録。
     category: tm-execution-record
   - id: tm-grade
     term: grade
@@ -206,8 +207,8 @@ terms:
     source: "[[prj-0001:pjr-s64h-glossary-kicho-kihyo|記帳と起票の用語定義]]"
   - id: tm-record-keeping
     term: 記帳
-    englishName: record-keeping
+    englishName: recording
     definition: 登録簿へ書き込むこと全般。起票、状態遷移、結論の記録、commit を含む。register の技（Waza）としての呼び名でもある。
-    notes: CLI のコマンド名は `register` のままとする。
+    notes: CLI のコマンド名は `register` のままとする。訳文では、動詞は record in the register とする。record-keeping は使わず、コマンドの `register update` と紛れるため register update とも訳さない。
     relatedTerms: [tm-register, tm-filing]
     source: "[[specdojo:specdojo-overview-guide|SpecDojo概要ガイド]]、[[prj-0001:pjr-s64h-glossary-kicho-kihyo|記帳と起票の用語定義]]"

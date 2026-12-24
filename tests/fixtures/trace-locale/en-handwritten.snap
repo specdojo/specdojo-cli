@@ -1,0 +1,7 @@
+trace specs: out/trace.md: stopped without writing because handwritten sections remain. The whole document is now generated, and the content of the following sections is not carried over.
+- "目的と適用範囲": write the purpose in `purpose` of the config, and what is out of scope with its reason in `out_of_scope`
+- "ギャップと対応方針": write the fix, owner, and due date in register items (`specdojo register add`)
+- "変更履歴と更新ルール": no need to move it; Git holds the history and the rulebook holds the update rules
+- `status` in the frontmatter (`ready`): to keep it, write it in `status` of the config. The current config gives `draft`
+After moving the content, delete the sections listed above from the previous document and run the command again.
+exit 2

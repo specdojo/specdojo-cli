@@ -1,0 +1,644 @@
+=== edit
+# Edit Result
+
+## 1. 実施内容
+
+- Updated the design.
+
+## 2. 変更ファイル
+
+- `docs/described.md`: Described by the reporter.
+- `docs/changed.md`: 変更、+3 / -2 行
+- `docs/one-line.md`: 変更、+0 / -1 行
+- `docs/added.md`: 追加、+10 / -0 行
+- `docs/deleted.md`: 削除
+- `docs/renamed.md`: 名前の変更（docs/old.md から）
+
+## 3. 申し送り
+
+- Check the design.
+- 対象 `docs/same.md` は未変更: Already correct.
+- 適用外の検証: `npm run docs`（No script.）
+- 適用外の検証: `npm run docs2`（理由なし）
+- runner が担う検証: `specdojo index build`（index は runner が worktree の準備と統合の前に再生成する）
+- 適用外の検証（runner の判定）: `npx no-such-package-for-locale`（package.json の dependencies / devDependencies に 'no-such-package-for-locale' がない）
+- 人の確認が必要: `real agent`（Launch it.）
+- 人の確認が必要: `real agent 2`（要約なし）
+- rate limit 後に 2026-11-14T01:00:00Z まで待ち、exec-1 で 2026-11-14T02:00:00Z に再開
+- rate limit 後に 再開可能時刻 まで待ち、exec-1 で 2026-11-14T02:00:00Z に再開
+- rate limit後に exec-1 から exec-2 へ切り替え、2026-11-14T02:00:00Z に再開
+- 接続エラー後に exec-1 から exec-2 へ切り替え、2026-11-14T02:00:00Z に再開
+
+## 4. 進め方
+
+Followed the plan.
+
+=== edit, nothing to report
+# Edit Result
+
+## 1. 実施内容
+
+- 実施内容なし
+
+## 2. 変更ファイル
+
+- なし
+
+## 3. 申し送り
+
+- なし
+
+## 4. 進め方
+
+Followed the plan.
+
+=== edit, grouped by directory
+# Edit Result
+
+## 1. 実施内容
+
+- Updated the design.
+
+## 2. 変更ファイル
+
+- `docs/described.md`: Described by the reporter.
+- `docs/`: ほか 5 件（変更 2 件、追加 1 件、削除 1 件、名前の変更 1 件、+13 / -3 行）
+
+## 3. 申し送り
+
+- Check the design.
+- 対象 `docs/same.md` は未変更: Already correct.
+- 適用外の検証: `npm run docs`（No script.）
+- 適用外の検証: `npm run docs2`（理由なし）
+- runner が担う検証: `specdojo index build`（index は runner が worktree の準備と統合の前に再生成する）
+- 適用外の検証（runner の判定）: `npx no-such-package-for-locale`（package.json の dependencies / devDependencies に 'no-such-package-for-locale' がない）
+- 人の確認が必要: `real agent`（Launch it.）
+- 人の確認が必要: `real agent 2`（要約なし）
+- rate limit 後に 2026-11-14T01:00:00Z まで待ち、exec-1 で 2026-11-14T02:00:00Z に再開
+- rate limit 後に 再開可能時刻 まで待ち、exec-1 で 2026-11-14T02:00:00Z に再開
+- rate limit後に exec-1 から exec-2 へ切り替え、2026-11-14T02:00:00Z に再開
+- 接続エラー後に exec-1 から exec-2 へ切り替え、2026-11-14T02:00:00Z に再開
+
+## 4. 進め方
+
+Followed the plan.
+
+=== edit, grouped without line counts
+# Edit Result
+
+## 1. 実施内容
+
+- Updated the design.
+
+## 2. 変更ファイル
+
+- `docs/`: 7 件（変更 4 件、追加 1 件、削除 1 件、名前の変更 1 件）
+
+## 3. 申し送り
+
+- Check the design.
+
+## 4. 進め方
+
+Followed the plan.
+
+=== edit with an approach and findings
+# Edit Result
+
+## 1. 実施内容
+
+- Updated the design.
+
+| No | 段 | 箇所 | 指摘 | 直した案 | 根拠 | 印 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | draft | a.md | Wrong. | Fix it. | rule | x |
+
+## 2. 変更ファイル
+
+- `docs/described.md`: Described by the reporter.
+- `docs/changed.md`: 変更、+3 / -2 行
+- `docs/one-line.md`: 変更、+0 / -1 行
+- `docs/added.md`: 追加、+10 / -0 行
+- `docs/deleted.md`: 削除
+- `docs/renamed.md`: 名前の変更（docs/old.md から）
+
+## 3. 申し送り
+
+- Check the design.
+
+## 4. 進め方と型の適用
+
+Followed the plan.
+
+=== condense
+# Condense Result
+
+## 1. 実施内容
+
+- Updated the design.
+
+## 2. 変更ファイル
+
+- `docs/described.md`: Described by the reporter.
+- `docs/changed.md`: 変更、+3 / -2 行
+- `docs/one-line.md`: 変更、+0 / -1 行
+- `docs/added.md`: 追加、+10 / -0 行
+- `docs/deleted.md`: 削除
+- `docs/renamed.md`: 名前の変更（docs/old.md から）
+
+## 3. 申し送り
+
+- Check the design.
+
+## 4. 進め方と型の適用
+
+Followed the plan.
+
+=== condense records
+| 場所（修正前） | 種類 | 直し方 | 残した理由／意味の維持 | 原因 |
+| --- | --- | --- | --- | --- |
+| `a.md` | `repetition` | `removed` | `Same text.` | `document` |
+
+=== no condense records
+なし
+
+=== mechanical
+reporter を使わず、runner が executor の報告（`final_message`・`handoff`）と証跡から機械的に作成した（`pipeline.mechanical_result`）。
+
+=== review
+# Review Result
+
+## 1. 評価結果の確認
+
+The grade is fresh.
+
+## 2. 判断根拠
+
+- All criteria are met.
+- rate limit 後に 2026-11-14T01:00:00Z まで待ち、exec-1 で 2026-11-14T02:00:00Z に再開
+- rate limit 後に 再開可能時刻 まで待ち、exec-1 で 2026-11-14T02:00:00Z に再開
+- rate limit後に exec-1 から exec-2 へ切り替え、2026-11-14T02:00:00Z に再開
+- 接続エラー後に exec-1 から exec-2 へ切り替え、2026-11-14T02:00:00Z に再開
+
+## 3. 未充足事項・改善指示
+
+- Add an example.
+
+## 4. approach に応じた確認
+
+Checked the diff.
+
+## 5. decision
+
+- verdict: complete
+
+=== review, nothing to report
+# Review Result
+
+## 1. 評価結果の確認
+
+The grade is fresh.
+
+## 2. 判断根拠
+
+- なし
+
+## 3. 未充足事項・改善指示
+
+- なし
+
+## 4. approach に応じた確認
+
+Checked the diff.
+
+## 5. decision
+
+- verdict: complete
+
+=== protection handoff
+# Edit Result
+
+## 1. 実施内容
+
+- 実施内容なし
+
+## 2. 変更ファイル
+
+- なし
+
+## 3. 申し送り
+
+- なし
+
+<!-- specdojo:agent-protection-handoff -->
+
+**保護機構による自動記録**: `agent-config-write` が agent の変更を止めた。適用するかどうかは人または対話型 orchestrator が agent 実行外で判断する。
+
+- 対象パス: `package.json`
+- 変更理由: この節の上に agent が記入した申し送りを参照する。
+- 変更後に必要な検証: この節の上に agent が記入した申し送りを参照する。
+- block メッセージ: `agent-config-write: paths=package.json`
+
+提案差分:
+
+```diff
+--- a/package.json
++++ b/package.json
+@@ -1 +1 @@
+-a
++b
+```
+
+## 4. 進め方
+
+Followed the plan.
+
+
+=== protection handoff in its own section
+# Edit Result
+
+## 1. Work
+
+_TODO_
+
+## 2. 保護機構による block の申し送り
+
+<!-- specdojo:agent-protection-handoff -->
+
+**保護機構による自動記録**: `agent-config-write` が agent の変更を止めた。適用するかどうかは人または対話型 orchestrator が agent 実行外で判断する。
+
+- 対象パス: `package.json`
+- 変更理由: agent の記入なし。自動記録では意図までは復元できないため、下の差分と block メッセージから判断する。
+- 変更後に必要な検証: agent の記入なし。適用者が対象設定に対応する test / hook / CI 検証を判断する。
+- block メッセージ: `agent-config-write: paths=package.json`
+
+提案差分:
+
+```diff
+--- a/package.json
++++ b/package.json
+@@ -1 +1 @@
+-a
++b
+```
+
+
+=== protection handoff after agent notes
+# Edit Result
+
+## 1. 実施内容
+
+- Updated the design.
+
+## 2. 変更ファイル
+
+- `docs/described.md`: Described by the reporter.
+- `docs/changed.md`: 変更、+3 / -2 行
+- `docs/one-line.md`: 変更、+0 / -1 行
+- `docs/added.md`: 追加、+10 / -0 行
+- `docs/deleted.md`: 削除
+- `docs/renamed.md`: 名前の変更（docs/old.md から）
+
+## 3. 申し送り
+
+- Check the design.
+
+<!-- specdojo:agent-protection-handoff -->
+
+**保護機構による自動記録**: `agent-config-write` が agent の変更を止めた。適用するかどうかは人または対話型 orchestrator が agent 実行外で判断する。
+
+- 対象パス: なし
+- 変更理由: この節の上に agent が記入した申し送りを参照する。
+- 変更後に必要な検証: この節の上に agent が記入した申し送りを参照する。
+- block メッセージ: `agent-config-write: paths=package.json`
+
+提案差分: 取得できなかった（対象は上記のとおり）。
+
+## 4. 進め方
+
+Followed the plan.
+
+
+=== protection handoff, too many lines
+# Edit Result
+
+## 1. Work
+
+_TODO_
+
+## 2. 保護機構による block の申し送り
+
+<!-- specdojo:agent-protection-handoff -->
+
+**保護機構による自動記録**: `agent-config-write` が agent の変更を止めた。適用するかどうかは人または対話型 orchestrator が agent 実行外で判断する。
+
+- 対象パス: `package.json`
+- 変更理由: agent の記入なし。自動記録では意図までは復元できないため、下の差分と block メッセージから判断する。
+- 変更後に必要な検証: agent の記入なし。適用者が対象設定に対応する test / hook / CI 検証を判断する。
+- block メッセージ: `agent-config-write: paths=package.json`
+
+提案差分:
+
+```diff
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+line
+... (50 行を省略)
+```
+
+
+=== protection handoff, too long
+# Edit Result
+
+## 1. Work
+
+_TODO_
+
+## 2. 保護機構による block の申し送り
+
+<!-- specdojo:agent-protection-handoff -->
+
+**保護機構による自動記録**: `agent-config-write` が agent の変更を止めた。適用するかどうかは人または対話型 orchestrator が agent 実行外で判断する。
+
+- 対象パス: `package.json`
+- 変更理由: agent の記入なし。自動記録では意図までは復元できないため、下の差分と block メッセージから判断する。
+- 変更後に必要な検証: agent の記入なし。適用者が対象設定に対応する test / hook / CI 検証を判断する。
+- block メッセージ: `agent-config-write: paths=package.json`
+
+提案差分:
+
+```diff
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+... (文字数上限で切り詰め)
+```
+
+
+=== root files
+# Edit Result
+
+## 1. 実施内容
+
+- 実施内容なし
+
+## 2. 変更ファイル
+
+- なし
+
+## 3. 申し送り
+
+- 最上位に追加したファイル: `a.txt`
+
+## 4. 進め方
+
+Followed the plan.
+
+
+=== root files without a handoff section
+# Edit Result
+
+## 1. Work
+
+_TODO_
+
+## 2. 申し送り
+
+- 最上位に追加したファイル: `a.txt`
+
+
+=== trace
+# Edit Result
+
+## 1. 実施内容
+
+- 実施内容なし
+
+## 2. 変更ファイル
+
+- なし
+
+## 3. 申し送り
+
+- なし
+
+## 4. 進め方
+
+Followed the plan.
+
+## 5. トレーサビリティ
+
+runner がプロダクトリポジトリの処理後に記録した状態と、統合先の commit snapshot です。
+プロジェクトリポジトリの統合は、この result を含む merge commit で確認します。
+その merge commit には `Refs: test:PJR-AB12` を付けます。
+`branch-only` の行は未統合です。exec branch を保持し、push と PR 作成はプロダクト側で行います。
+PR が `not applicable` の行では、runner は PR を作成していません。
+
+<!-- markdownlint-disable MD013 -->
+
+| trace key       | repository | integration branch | exec branch          | state  | PR             | commit snapshot | recorded at          |
+| --------------- | ---------- | ------------------ | -------------------- | ------ | -------------- | --------------- | -------------------- |
+| `test:PJR-AB12` | `app1`     | `develop`          | `exec/test-PJR-AB12` | merged | not applicable | `0123456`       | 2026-11-14T00:00:00Z |
+
+<!-- markdownlint-enable MD013 -->
+
+
+=== smoke targets
+<!-- specdojo:smoke-targets -->
+PJR-AAAA・PJR-BBBB
+<!-- /specdojo:smoke-targets -->

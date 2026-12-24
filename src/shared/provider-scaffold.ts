@@ -6,6 +6,12 @@ import {
   packageVersionAt,
   recordMatchingDistributedFiles,
 } from "./distributed-files.js";
+import {
+  DEFAULT_SCAFFOLD_LOCALE,
+  sharedTranslator,
+  type SharedTranslator,
+} from "./messages/index.js";
+import type { OutputLocale } from "./output-locale.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -13,6 +19,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export { specdojoPackageRootDir } from "./package-paths.js";
 
+// npm は Windows で script を cmd.exe で流す。`$(cat ...)` や一重引用符など、POSIX の shell だけで
+// 動く書き方を使わない（PJR-GPHK）。
 export const ORCHESTRATOR_NPM_SCRIPTS: Record<string, Record<string, string>> = {
   claude: {
     "orch:opus":
@@ -22,15 +30,15 @@ export const ORCHESTRATOR_NPM_SCRIPTS: Record<string, Record<string, string>> = 
   },
   codex: {
     "orch:sol":
-      'specdojo orchestrator launch --provider codex -- -m gpt-6.1-sol "$(cat .specdojo/codex/orchestrator.md)"',
+      "specdojo orchestrator launch --provider codex --prompt-file .specdojo/codex/orchestrator.md -- -m gpt-6.1-sol",
     "orch:luna":
-      'specdojo orchestrator launch --provider codex -- -m gpt-6-luna "$(cat .specdojo/codex/orchestrator.md)"',
+      "specdojo orchestrator launch --provider codex --prompt-file .specdojo/codex/orchestrator.md -- -m gpt-6-luna",
   },
   antigravity: {
     "orch:agy":
-      'specdojo orchestrator launch --provider antigravity -- --model gemini-pro-orchestrator -i "$(cat .specdojo/antigravity/orchestrator.md)"',
+      "specdojo orchestrator launch --provider antigravity --prompt-file .specdojo/antigravity/orchestrator.md -- --model gemini-pro-orchestrator",
     "orch:agy-neon":
-      'specdojo orchestrator launch --provider antigravity -- --model gemini-pro-orchestrator-neon -i "$(cat .specdojo/antigravity/orchestrator.md)"',
+      "specdojo orchestrator launch --provider antigravity --prompt-file .specdojo/antigravity/orchestrator.md -- --model gemini-pro-orchestrator-neon",
   },
   opencode: {
     "orch:opencode":
@@ -61,8 +69,8 @@ export const GLOBAL_SCAFFOLD_UNSUPPORTED_MESSAGE =
   "--global is not supported: user-level settings generation is not supported for any provider. " +
   "To generate repository settings, run: specdojo config scaffold --provider <name> (without --global).";
 
-// skill の正本 .agents/skills/** を配る provider。Codex・opencode・Copilot は .agents/skills を
-// そのまま読む。Claude Code は .claude/skills しか読まないため、templates/claude/skills の
+// 設定を配る provider のすべて。どれにも skill の正本 .agents/skills/** を配る。Codex・opencode・
+// Copilot は .agents/skills をそのまま読む。Claude Code は .claude/skills しか読まないため、templates/claude/skills の
 // ラッパーを併せて配る。
 export const SKILL_PROVIDERS: ReadonlySet<string> = new Set([
   "claude",
@@ -97,14 +105,17 @@ export interface RunProviderScaffoldOptions {
   global?: boolean;
   /** Composite commands such as `specdojo init` print one consolidated handoff. */
   showNextSteps?: boolean;
+  /** Language of the screen text; omitted means English. */
+  locale?: OutputLocale;
 }
 
+/** `templates/` には provider でない置き場（host・lefthook・notices など）もあるため、名前で選ぶ。 */
 export async function listProviderTemplates(packageRoot: string): Promise<string[]> {
   const templatesDir = path.join(packageRoot, "templates");
   if (!existsSync(templatesDir)) return [];
   const entries = await readdir(templatesDir, { withFileTypes: true });
   return entries
-    .filter((entry) => entry.isDirectory() && entry.name !== SHARED_SKILL_TEMPLATE_DIR)
+    .filter((entry) => entry.isDirectory() && SKILL_PROVIDERS.has(entry.name))
     .map((entry) => entry.name)
     .sort();
 }
@@ -135,7 +146,7 @@ export async function buildProviderScaffoldPlan(opts: {
   const { packageRoot, repoRoot, provider } = opts;
 
   const templateDir = path.join(packageRoot, "templates", provider);
-  if (provider === SHARED_SKILL_TEMPLATE_DIR || !existsSync(templateDir)) {
+  if (!SKILL_PROVIDERS.has(provider) || !existsSync(templateDir)) {
     const available = await listProviderTemplates(packageRoot);
     const availableLabel = available.length > 0 ? available.join(", ") : "(none)";
     throw new Error(
@@ -223,6 +234,7 @@ export async function applyProviderScaffoldPlan(
 async function recordProviderScaffold(
   plan: ProviderScaffoldPlan,
   opts: Pick<RunProviderScaffoldOptions, "packageRoot" | "repoRoot">,
+  t: SharedTranslator,
 ): Promise<void> {
   const expected = plan.entries
     .filter((entry) => path.resolve(entry.sourcePath) !== path.resolve(entry.destinationPath))
@@ -234,7 +246,7 @@ async function recordProviderScaffold(
       packageVersionAt(opts.packageRoot),
     )
   ) {
-    process.stdout.write(`Recorded: ${DISTRIBUTED_FILES_PATH}\n`);
+    process.stdout.write(`${t("scaffold.recorded", { path: DISTRIBUTED_FILES_PATH })}\n`);
   }
 }
 
@@ -258,33 +270,31 @@ export async function runProviderScaffold(
     provider,
   });
 
+  const t = sharedTranslator(opts.locale ?? DEFAULT_SCAFFOLD_LOCALE);
   if (opts.dryRun) {
     for (const entry of plan.entries) {
-      if (
+      const kept =
         path.resolve(entry.sourcePath) === path.resolve(entry.destinationPath) ||
-        (existsSync(entry.destinationPath) && !opts.force)
-      ) {
-        process.stdout.write(`Skipped (already exists): ${entry.destinationRelPath}\n`);
-      } else {
-        process.stdout.write(`[dry-run] would write: ${entry.destinationRelPath}\n`);
-      }
+        (existsSync(entry.destinationPath) && !opts.force);
+      process.stdout.write(
+        `${t(kept ? "scaffold.skipped" : "scaffold.wouldWrite", { path: entry.destinationRelPath })}\n`,
+      );
     }
   } else {
     const outcomes = await applyProviderScaffoldPlan(plan, { force: opts.force });
     for (const { entry, written } of outcomes) {
-      if (written) {
-        process.stdout.write(`Written: ${entry.destinationRelPath}\n`);
-      } else {
-        process.stdout.write(`Skipped (already exists): ${entry.destinationRelPath}\n`);
-      }
+      process.stdout.write(
+        `${t(written ? "scaffold.written" : "scaffold.skipped", { path: entry.destinationRelPath })}\n`,
+      );
     }
-    await recordProviderScaffold(plan, opts);
+    await recordProviderScaffold(plan, opts, t);
   }
 
   const scriptsToAdd = ORCHESTRATOR_NPM_SCRIPTS[provider];
   if (scriptsToAdd) {
     await addOrchestratorNpmScripts(path.join(opts.repoRoot, "package.json"), scriptsToAdd, {
       dryRun: !!opts.dryRun,
+      t,
     });
   }
 
@@ -293,12 +303,7 @@ export async function runProviderScaffold(
   }
 
   if (opts.showNextSteps !== false) {
-    process.stdout.write(
-      "Next steps:\n" +
-        "  1. Commit the scaffolded files (worktree runs read committed content).\n" +
-        `  2. Define providers.${provider}.command_template in .specdojo/exec-defaults.yaml (see templates/${provider}/README.md).\n` +
-        "  3. Define agent members in .specdojo/agent-members.yaml (merge any agent-members-snippet.yaml members).\n",
-    );
+    process.stdout.write(`${t("provider.nextSteps", { provider })}\n`);
   }
 }
 
@@ -310,10 +315,11 @@ export async function runProviderScaffold(
 async function addOrchestratorNpmScripts(
   packageJsonPath: string,
   scriptsToAdd: Record<string, string>,
-  opts: { dryRun: boolean },
+  opts: { dryRun: boolean; t: SharedTranslator },
 ): Promise<void> {
+  const { t } = opts;
   if (!existsSync(packageJsonPath)) {
-    process.stdout.write("Skipped (package.json not found)\n");
+    process.stdout.write(`${t("scaffold.packageMissing")}\n`);
     return;
   }
   try {
@@ -330,17 +336,17 @@ async function addOrchestratorNpmScripts(
     let modified = false;
     for (const [scriptName, scriptCommand] of Object.entries(scriptsToAdd)) {
       if (Object.hasOwn(scripts, scriptName)) {
-        process.stdout.write(`Skipped (script already exists): ${scriptName} in package.json\n`);
+        process.stdout.write(`${t("scaffold.scriptExists", { name: scriptName })}\n`);
         continue;
       }
       if (opts.dryRun) {
         process.stdout.write(
-          `[dry-run] would add script: "${scriptName}": "${scriptCommand}" to package.json\n`,
+          `${t("scaffold.scriptPlanned", { name: scriptName, command: scriptCommand })}\n`,
         );
         continue;
       }
       scripts[scriptName] = scriptCommand;
-      process.stdout.write(`Added script: ${scriptName} to package.json\n`);
+      process.stdout.write(`${t("scaffold.scriptAdded", { name: scriptName })}\n`);
       modified = true;
     }
 
@@ -354,7 +360,9 @@ async function addOrchestratorNpmScripts(
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    process.stderr.write(`Failed to update package.json (${packageJsonPath}): ${message}\n`);
+    process.stderr.write(
+      `${t("scaffold.packageFailed", { path: packageJsonPath, error: message })}\n`,
+    );
     process.exitCode = 1;
   }
 }

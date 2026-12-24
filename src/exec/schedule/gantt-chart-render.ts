@@ -1,3 +1,5 @@
+import type { OutputLocale } from "../../shared/output-locale.js";
+import { execTranslator } from "../messages/index.js";
 import {
   type CpmNode,
   type CpmResult,
@@ -52,9 +54,10 @@ export function buildGanttChartSvg(
   cpm: CpmResult,
   schedule: ScheduleIndex,
   stateSnapshot?: StateSnapshot,
-  options?: { title?: string },
+  options?: { title?: string; locale?: OutputLocale },
 ): string {
-  const title = options?.title ?? "プロジェクトガントチャート";
+  const t = execTranslator(options?.locale);
+  const title = options?.title ?? t("gantt.projectTitle");
   const rows = Object.values(cpm.nodes).sort((a, b) => a.es - b.es || a.id.localeCompare(b.id));
   const criticalSet = new Set(cpm.critical_path);
 
@@ -251,7 +254,7 @@ export function buildGanttChartSvg(
 
   // Milestones at the top (with orphan gates that had no task section to attach to)
   if (milestoneRows.length > 0 || orphanGateRows.length > 0) {
-    layoutRows.push({ type: "section", label: "マイルストーン" });
+    layoutRows.push({ type: "section", label: t("gantt.milestones") });
     for (const row of milestoneRows) layoutRows.push({ type: "node", row });
     for (const row of orphanGateRows) layoutRows.push({ type: "node", row });
   }
@@ -318,7 +321,7 @@ export function buildGanttChartSvg(
   );
   parts.push(`<text class="title" x="16" y="28">${xmlEscape(title)}</text>`);
   parts.push(
-    `<text class="caption" x="16" y="48">1 タスク 1 行で表示します。1 日の長さは ${schedule.calendar.work_hours_per_day} 時間で、休日と週末は空白のままとし、次の稼働日に作業を再開します。タスクが無い期間は ⋯ で圧縮表示します。</text>`,
+    `<text class="caption" x="16" y="48">${xmlEscape(t("gantt.caption", { count: schedule.calendar.work_hours_per_day }))}</text>`,
   );
   parts.push(`<rect x="0" y="${topPad - 36}" width="${width}" height="28" fill="#fff7ed" />`);
 
@@ -350,10 +353,14 @@ export function buildGanttChartSvg(
   parts.push(`<text class="legend-label" x="${legendX + 20}" y="${legendY + 4}">weekend</text>`);
 
   // Column header labels
-  parts.push(`<text class="axis" x="${col1X}" y="${topPad - 18}">コード</text>`);
-  parts.push(`<text class="axis" x="${col2X}" y="${topPad - 18}">成果物名</text>`);
-  parts.push(`<text class="axis" x="${col3X}" y="${topPad - 18}">フェーズセット</text>`);
-  parts.push(`<text class="axis" x="${col4X}" y="${topPad - 18}">フェーズ</text>`);
+  const columnHeaders: Array<[x: number, label: string]> = [
+    [col1X, t("gantt.column.code")],
+    [col2X, t("gantt.column.deliverable")],
+    [col3X, t("gantt.column.phaseSet")],
+    [col4X, t("gantt.column.phase")],
+  ];
+  for (const [x, label] of columnHeaders)
+    parts.push(`<text class="axis" x="${x}" y="${topPad - 18}">${xmlEscape(label)}</text>`);
 
   for (const column of columns) {
     if (column.kind === "gap") {
@@ -369,7 +376,7 @@ export function buildGanttChartSvg(
         `<line class="gap-div" x1="${x + gapWidth}" y1="${topPad - 20}" x2="${x + gapWidth}" y2="${height - bottomPad}" />`,
       );
       parts.push(
-        `<text class="gap-label" x="${x + gapWidth / 2}" y="${topPad - 18}" text-anchor="middle">⋯${column.days}日</text>`,
+        `<text class="gap-label" x="${x + gapWidth / 2}" y="${topPad - 18}" text-anchor="middle">${xmlEscape(t("gantt.gapDays", { days: column.days }))}</text>`,
       );
       continue;
     }
@@ -538,9 +545,9 @@ export function buildGanttChartSvg(
 export function buildGanttChartMarkdown(
   cpm: CpmResult,
   summary: GanttChartMarkdownSummary,
-  options?: { title?: string; svgFileName?: string; scopeLabel?: string },
+  options?: { title?: string; svgFileName?: string; scopeLabel?: string; locale?: OutputLocale },
 ): string {
-  const title = options?.title ?? "ガントチャート";
+  const title = options?.title ?? execTranslator(options?.locale)("gantt.defaultHeading");
   const svgFileName = options?.svgFileName ?? "gantt-chart.svg";
   const scopeLabel = options?.scopeLabel ?? "full_schedule";
 

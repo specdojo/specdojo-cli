@@ -8,6 +8,7 @@ import { resolveRegisterPaths } from "../register/core.js";
 import { loadRegisterItemDocs } from "../register/item.js";
 import {
   assertValidExecActor,
+  getOutputLocale,
   getProjectExecutionPath,
   getProjectRegisterPath,
   getProjectRoutinesPath,
@@ -55,6 +56,7 @@ import {
   computeReadyIds,
   readAllEventFiles,
   releaseSchedulerLock,
+  type SchedulerLock,
   schedulerLockPath,
   writeEventFile,
 } from "./events.js";
@@ -248,7 +250,7 @@ export function registerExecCommands(program: Command): void {
     if (t === "release") {
       cmd.option(
         "--reset-worktree",
-        "Discard the task's exec worktree and branch after releasing (force removal)",
+        "Discard the task's exec worktree and branch after releasing (unintegrated work is saved to an exec-backup/ branch first)",
         false,
       );
       cmd.option(
@@ -399,7 +401,7 @@ export function registerExecCommands(program: Command): void {
 
       const snapshot = writeGeneratedCore(schedulePath, events, schedule, cpm);
       writeScheduleHashAndDiff(schedulePath, schedule);
-      writeCpmFiles(schedulePath, cpm, snapshot);
+      writeCpmFiles(schedulePath, cpm, snapshot, getOutputLocale(loadConfig().config));
 
       process.stdout.write(`\nGenerated: ${generatedDirForProject(schedulePath)}\n`);
       exitWithCode(true);
@@ -571,7 +573,7 @@ export function registerExecCommands(program: Command): void {
   addLockOptions(scmd);
 
   scmd.action(async (opts) => {
-    let lockDir = "";
+    let lock: SchedulerLock | undefined;
 
     try {
       const { schedulePath, executionPath, catalogPath } = resolveProjectContext(opts);
@@ -587,7 +589,7 @@ export function registerExecCommands(program: Command): void {
       const lockTimeoutMs = Number(opts.lockTimeoutMs);
       const lockStaleMs = Number(opts.lockStaleMs);
 
-      lockDir = await acquireSchedulerLockAsync(schedulePath, {
+      lock = await acquireSchedulerLockAsync(schedulePath, {
         actor,
         lockTimeoutMs,
         lockStaleMs,
@@ -735,9 +737,9 @@ export function registerExecCommands(program: Command): void {
     } catch (error) {
       printCommandError(error);
     } finally {
-      if (lockDir) {
+      if (lock) {
         try {
-          releaseSchedulerLock(lockDir);
+          releaseSchedulerLock(lock);
         } catch {
           // ignore
         }

@@ -35,7 +35,9 @@ import {
   type PjrItem,
 } from "./item.js";
 import type { RegisterAddFields } from "./command-types.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import {
+  getOutputLocale,
   getProjectExecutionPath,
   getProjectRegisterPath,
   loadConfig,
@@ -44,6 +46,7 @@ import {
   resolveRegisterActor,
   assertRegisterActorMayPerform,
   type RegisterActorOperation,
+  selectConfigProjectId,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
 import { flattenTemplateFrontmatter } from "../docs/template-frontmatter.js";
@@ -62,6 +65,8 @@ export type RegisterPaths = {
   controlsGeneratedPath: string;
   // 登録日・完了日を導出する IANA タイムゾーン（run.register_date_timezone、既定 UTC）。
   registerDateTimeZone: string;
+  // 一覧・派生ビューと画面の文の言語（`output_locale`、既定は日本語）。
+  locale?: OutputLocale;
 };
 
 // 個票（登録項目の正本）を1件指す解決結果。ticketPath が無い項目は、まだ個票へ
@@ -86,11 +91,7 @@ export function registerEventActor(
   const actor = opts.by?.trim() || process.env.SPECDOJO_ACTOR?.trim() || "SpecDojo";
   const { config } = loadConfig();
   if (!config) throw new Error("register commands require specdojo.config.json");
-  const projectId =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    Object.keys(config.projects)[0] ||
-    "";
+  const projectId = selectConfigProjectId(config, opts.project);
   const project = config.projects[projectId];
   if (!project) throw new Error(`Unknown project: ${projectId}`);
   const resolved = resolveRegisterActor(actor, loadMemberRoster(specdojoRootDir(), project));
@@ -180,11 +181,11 @@ export const REGISTER_SECTION_RE = /^## 1\.\s/;
 // 一覧の言語は template 側の差し替えだけで切り替えられる。
 export const REGISTER_INDEX_TEMPLATE = "pjr-index-template.md";
 
-// 登録簿の template は kata_locale に関わらず日本語版を使う。個票の「入力」「完了条件」
-// 「作業内容」などの節は日本語の見出しで読み書きしており、英語版の個票では入力の差し込みが
-// 重複し、作業内容の表の検査が黙って外れるため（PJR-3R7V）。一覧と派生ビューも個票と
-// 同じ言語に揃える。英語の見出しへ対応したら、この固定を外す。
-export const REGISTER_TEMPLATE_ROOTS = { kataLocale: "ja" } as const;
+// 個票の template は、一覧と派生ビューと同じく output_locale で選ぶ（PJR-7SF1）。個票は CLI が作る文書
+// であり、型だけを英語にしている利用者の個票を変えないため、kata_locale には従わない。
+export function registerTemplateRoots(locale?: OutputLocale): { kataLocale: OutputLocale } {
+  return { kataLocale: locale ?? DEFAULT_OUTPUT_LOCALE };
+}
 
 // ================================
 // Path Resolution
@@ -195,10 +196,7 @@ export function resolveRegisterPaths(opts: { project?: string }): RegisterPaths 
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
-  const projectId =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    (config ? Object.keys(config.projects)[0] : "");
+  const projectId = selectConfigProjectId(config, opts.project);
 
   if (!config) {
     throw new Error(`register commands require specdojo.config.json.\nRun: specdojo config init`);
@@ -229,6 +227,7 @@ export function resolveRegisterPaths(opts: { project?: string }): RegisterPaths 
     generatedPath: join(absRegisterPath, "generated"),
     controlsGeneratedPath: join(dirname(absRegisterPath), "generated"),
     registerDateTimeZone: resolveRegisterDateTimeZone(config, projectId),
+    locale: getOutputLocale(config),
   };
 }
 

@@ -155,7 +155,7 @@ Business Data Dictionary (BDD) Documentation Rules
 
 ### 6.3. 命名と参照の指針
 
-- 論理名は日本語単数形とする（例: `商品`, `支払い`）。
+- 論理名は日本語単数形とする（例: `商品`, `支払い`）。日本語以外の文書では [[specdojo:document-metadata-standard|文書の言語と読み替え]] に従う。
 - 物理名（`physical_name`）は entity / field とも `lower_snake_case` を用いる（例: `product_code`, `credit_balance`, `payment_status`）。
 - 参照先の lowerCamelCase 名と対応させる場合は相互変換を確認する。参照先の定義がネストされている場合は、対象位置をポインタまたは説明で特定し、同名の別項目と区別する。
 - `key_fields` は `physical_name` を指定する。

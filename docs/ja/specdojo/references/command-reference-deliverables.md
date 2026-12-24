@@ -29,7 +29,7 @@ CLI Command Reference: Deliverables and Planning
 
 | オプション                     | 用途                                                                               |
 | ------------------------------ | ---------------------------------------------------------------------------------- |
-| `--size <size>`                | `small` / `medium` / `large` の成果物セットを選ぶ                                  |
+| `--size <size>`                | `small` / `medium` / `large` / `full` の成果物セットを選ぶ（後述）                 |
 | `--project-id <id>`            | 生成ファイルに埋め込む project ID を上書きする                                     |
 | `--domain <domain>`            | `catalog scaffold` の対象をtemplateの`domain`で絞る（反復・カンマ区切り）          |
 | `--var <NAME=value>`           | `catalog scaffold` で`_NAME_` placeholderを置換する（反復可能）                    |
@@ -41,16 +41,22 @@ CLI Command Reference: Deliverables and Planning
 | `--target-rulebook <rulebook>` | カタログにない成果物の rulebook 文書 ID（`--target` と `--target-path` と併用）    |
 | `--force`                      | 既存ファイルを上書きする                                                           |
 
+設定の `output_locale` を `en` にすると、`generated/dct-*.md` と索引の見出し・表の列・説明、`catalog` の画面の表示とエラーを英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。カタログに書いた名称や概要は訳しません。`catalog plan prompt` が出す agent への指示も、同じ言語で書きます。
+
 ### 1.1. catalog scaffold
 
 `catalog scaffold`は、`--domain`を省略すると従来どおりすべてのDCT templateを対象にします。指定した場合は、ファイル名ではなくtemplate内の`domain`が一致するものだけを生成します。存在しないdomainを指定した場合は、部分的な生成を行わずエラーで終了します。
 
-`--var`はtemplate内の文字列に含まれる`_NAME_`を置換します。`local_id`、`path`、`depends_on`、名称、概要、注記も同じ値で展開されます。`PROJECT_ID`は予約済みであり、project IDの上書きには`--project-id`を使用します。変数指定後もplaceholderが残る成果物は従来どおり生成対象から除外し、除外した`local_id`を警告します。
+`--var`はtemplate内の文字列に含まれる`_NAME_`を置換します。`local_id`、`path`、`depends_on`、名称、概要、注記も同じ値で展開されます。`PROJECT_ID`は予約済みであり、project IDの上書きには`--project-id`を使用します。変数指定後もplaceholderが残る成果物はカタログに入れず、残っている成果物と、名前を決めて足すコマンドの例を画面に示します。
+
+`--size` を省略すると `dct-index.yaml` の `size` を使います。規模ごとの型の組と選ぶ目安は [[specdojo:dct-index-rulebook|成果物カタログ（インデックス）作成ルール]] の「メタ情報と規模の決め方」を参照してください。規模に入らない成果物への `depends_on` は、その成果物の依存先へつなぎ替えます。作る成果物が無い領域のファイルは作りません。
+
+既存の `dct-*.yaml` は変えず、足りないファイルだけを作ります。`--force` を付けると雛形から書き直しますが、今のカタログにある成果物が消えるファイルは書き直さず、消える `local_id` を示して終了コード 1 にします。作ったファイルの領域が `dct-index.yaml` に無い場合は、宣言するよう案内します。
 
 ```bash
 specdojo catalog scaffold \
   --project prj-0001 \
-  --size large \
+  --size full \
   --domain data-flow,data-model \
   --domain business-model \
   --var TERM=specdojo \
@@ -165,6 +171,8 @@ npm run validate:schema:file -- \
 | `build --only schedule` | strategy から track schedule を生成する | `specdojo build --only schedule --project prj-0001 --track launch --force` |
 | `where schedule`        | schedule 関連パスを表示する             | `specdojo where schedule --project prj-0001`                               |
 
+設定の `output_locale` を `en` にすると、生成する strategy と track の題名・段や節目の名前・注記と、画面のエラーと警告を英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。段の `description`（agent への指示）も同じ言語で書きます。track の段や節目の名前は strategy から写すため、言語を切り替えたら `schedule strategy generate --force` で strategy を作り直してから track を生成します。手で書いた題名と注記は、作り直しても変えません。
+
 ### 2.1. build --only schedule
 
 主要オプション:
@@ -217,7 +225,7 @@ specdojo schedule strategy generate \
 
 ## 3. timeline（非推奨）
 
-`tml-index.yaml`・`timeline_path` は非推奨であり、`timeline build` と `timeline where` は 0.10.0 で削除しました。全体計画は epic で管理し、`dashboard build` で `execution/generated/` に表と未作成カタログを生成します。保存先確認には `specdojo where timeline` を使用します。epic のない track は全体計画に出しません。期間と範囲の扱いは [[specdojo:register-operation-guide|登録簿運用ガイド]]、移行手順は [[specdojo:timeline-design-guide|Timeline からの移行ガイド]] を参照してください。
+`tml-index.yaml`・`timeline_path` は非推奨であり、`timeline build` と `timeline where` は 0.10.0 で削除しました。全体計画は epic で管理し、`dashboard build` で `execution/generated/` に表と未作成カタログの一覧を生成します。保存先確認には `specdojo where timeline` を使用します。epic のない track は全体計画に出しません。期間と範囲の扱いは [[specdojo:register-operation-guide|登録簿運用ガイド]]、移行手順は [[specdojo:timeline-design-guide|Timeline からの移行ガイド]] を参照してください。
 
 | コマンド                 | 用途                                             | 例                                                   |
 | ------------------------ | ------------------------------------------------ | ---------------------------------------------------- |
@@ -261,7 +269,16 @@ Warning: ready rulebook specdojo:tsd-rulebook references sample specdojo:tsd-sam
 
 `index stale-translations` は翻訳の `specdojo.translated_from.source_hash` と正本（`docs/<locale>/` の同じパス、`locale` の既定は `ja`）の現在のファイル全体の SHA-256 を比べます。翻訳時に `sha256sum <正本のパス>` で求めた値と翻訳日 `date`（引用符付き `YYYY-MM-DD`）を記録してください。frontmatter も含むため grade の `content_hash` と同じ範囲です。古い場合は `git log -p --since=<翻訳日> -- <正本のパス>` で変更を確認できます。未コミットの変更は `git diff -- <正本のパス>` でも確認してください。
 
-- `missing-translated-from`: 有効な `source_hash` または `date` がありません。旧形式の `commit` のみの場合も、翻訳内容を確認してから記録を更新します。
+frontmatter に書けない翻訳（YAML と、plan・result の雛形 `exec-templates`）は、`docs/<locale>/translated-from.yaml` の一覧に記録します。キーは `docs/<locale>/` からの相対パス、値は `source_hash` と `date` です。YAML は、正本に同じパスのファイルがあるか、一覧に載っているものだけを翻訳として数えます。Markdown は frontmatter の記録を先に使い、無いときだけ一覧を見ます。
+
+```yaml
+files:
+  specdojo/samples/gl-sample.yaml:
+    source_hash: <正本の SHA-256>
+    date: "2026-12-24"
+```
+
+- `missing-translated-from`: 有効な `source_hash` または `date` が、frontmatter にも一覧にもありません。旧形式の `commit` のみの場合も、翻訳内容を確認してから記録を更新します。
 - `source-missing`: 正本のファイルがありません。
 
 既定では一覧を出すだけで終了コード 0 の警告です。`--strict` を付けると、新しい翻訳以外が 1 件でもあれば終了コード 1 にします。翻訳の自動書き換えや直しの起票は行いません。
@@ -287,10 +304,12 @@ Warning: ready rulebook specdojo:tsd-rulebook references sample specdojo:tsd-sam
 | `catalog`       | カタログの Markdown ビュー                   | なし                                                                                 |
 | `schedule`      | strategy から track YAML と milestone を生成 | `--track <track>`（必須）、`--force`（既存 track の上書き）                          |
 | `register`      | 登録簿の一覧・派生ビュー                     | `--register-scope register\|controls\|all`（既定 `all`）                             |
-| `dashboard`     | dashboard・未作成カタログ                    | なし                                                                                 |
+| `dashboard`     | dashboard・未作成カタログの一覧              | なし                                                                                 |
 | `yaml-pages`    | YAML の表示ページ                            | `--root <path>`（既定 `docs`）                                                       |
 | `index`         | 文書 ID インデックス                         | `--root <path>`（既定 `docs`）、`--output <path>`（既定 `.specdojo/doc-index.json`） |
 | `exec`          | `exec refresh` による実行状態の再計算        | なし                                                                                 |
+
+YAML の表示ページの見出し・表の列・注記は、設定の `output_locale` で選んだ言語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。
 
 schedule は track の明示と上書きの判断が必要なため、一括 `build` に含めません。`specdojo build --only schedule --project prj-0001 --track launch --force` で生成し、実行状態も更新する場合は続けて `exec refresh` を実行します。
 
@@ -300,7 +319,7 @@ schedule は track の明示と上書きの判断が必要なため、一括 `bu
 
 ### 5.2. build --only dashboard
 
-`build --only dashboard --project <id>` は `execution/generated/dashboard.md`、未作成カタログを再生成します。ダッシュボードは人の対応が要るもの（review、判断待ち、waiting、human タスク。表は種別・項目・内容・次にすることの列で、内容は登録簿の項目では個票のタイトル、schedule の task では対象の文書の名前を、task 定義の成果物名、成果物カタログのファイル名、`local_id` の順に選び、どれもなければ task 名、`-` とする。task 名は「次にすること」と重なるときは出さない）、おすすめの登録項目（先行項目充足済み上位 10 件）、実行中の epic（開始日・終了日・稼働日数、段ごとの進捗と次に流せるタスク）を先頭に表示し、終わった epic（開始日・終了日・稼働日数一覧）、routine 定義一覧、Grade 全体表、全体の集計（Schedule 進捗・登録簿集計）を `::: details` で折りたたみ表示します。各項目には文書サイトで開ける相対リンクを付与し、項目がない章は「ありません」を表示します。
+`build --only dashboard --project <id>` は `execution/generated/dashboard.md` と未作成カタログの一覧を再生成します。ダッシュボードは人の対応が要るもの（review、判断待ち、waiting、human タスク。表は種別・項目・内容・次にすることの列で、内容は登録簿の項目では個票のタイトル、schedule の task では対象の文書の名前を、task 定義の成果物名、成果物カタログのファイル名、`local_id` の順に選び、どれもなければ task 名、`-` とする。task 名は「次にすること」と重なるときは出さない）、おすすめの登録項目（先行項目充足済み上位 10 件）、実行中の epic（開始日・終了日・稼働日数、段ごとの進捗と次に流せるタスク）を先頭に表示し、終わった epic（開始日・終了日・稼働日数一覧）、routine 定義一覧、Grade 全体表、全体の集計（Schedule 進捗・登録簿集計）を `::: details` で折りたたみ表示します。各項目には文書サイトで開ける相対リンクを付与し、項目がない章は「ありません」を表示します。登録簿を読めないときは「ありません」の代わりに理由を、読めない個票があるときは件数とファイル名を、登録簿を使う章に表示します。Grade の章は、採点の後に本文が変わった結果を verdict 別件数に含めず、別に数えて表に印を付けます。読めない採点結果は、件数・ファイル名・理由を表示します。設定の `output_locale` を `en` にすると、見出し・表の列・説明の文を英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。
 
 ### 5.3. watch
 
@@ -373,6 +392,7 @@ context:
 - 項目に数えるのは、要求文書を `relations.satisfies` で宣言し、本文に `@req:` を書いた組です。項目 ID が ID 参照の形に合う要求文書では、`relations.satisfies` に項目 ID を直接書いた仕様もその項目に数えます。
 - 充足状況は、対応仕様がすべて `ready` で、本文に `_UNDECIDED_`・`_TODO_` が残っていなければ `充足` です。「ギャップ」の章には、`充足` でない要求とその理由を出します。
 - 出力は prettier で整形します。
+- 設定の `output_locale` を `en` にすると、章・表の列・充足状況・ギャップの文・`title` の既定・検査の表示を英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。要求の要約や設定の `purpose` などは訳しません。片方の言語で作った対応表を、もう片方の設定で作り直せます。
 
 出力先に、以前の形で手で書いた章（「目的と適用範囲」「ギャップと対応方針」「変更履歴と更新ルール」。`_TODO_` の仮置きだけの章は除く）が残っていると、書き込まずに終了コード 2 で止まり、残っている章と移す先を標準エラー出力に示します。`--check` でも同じです。次の順に移します。
 
@@ -418,21 +438,24 @@ baseline は文書の grade の結果（`<execution_path>/grade/results/` の YA
 
 - 変わった根拠（`changed`）、baseline の後にカタログへ足した根拠（`added`）、カタログから外した根拠（`removed`）を、ファイルと `symbol` で示します。
 - baseline の時刻と手段、その後に根拠のファイルを変えた commit（根拠のリポジトリの `git log --since`）を示します。commit はファイルの単位で、`symbol` に関係しない commit も含みます。commit が無ければ、変更が未 commit であることを示します。
-- `Summary` の行に、比べた文書（`checked`）、根拠が変わった文書（`stale`）、baseline の無い文書（`no-baseline`）、まだ書かれていない文書（`not-created`）、根拠や文書のリポジトリが手元に無く比べられない文書（`unavailable`）を数えます。
+- `Summary` の行に、比べた文書（`checked`）、根拠が変わった文書（`stale`）、baseline の無い文書（`no-baseline`）、まだ書かれていない文書（`not-created`）、根拠や文書のリポジトリが手元に無い、または grade の結果が読めず比べられない文書（`unavailable`）、読めないカタログ（`skipped-catalogs`）を数えます。
+- 読めないカタログ（YAML が壊れている、`groups` が無い）は、ファイル名と理由を出して残りのカタログを照らし、終了コード 1 で終わります。読めない grade の結果は、その文書だけを `unavailable` として理由とともに出し、残りを照らします。
 
 | オプション        | 用途                                                                                     |
 | ----------------- | ---------------------------------------------------------------------------------------- |
-| `--project <id>`  | 対象の project（既定は `current_project`）                                               |
+| `--project <id>`  | 対象の project（既定は `SPECDOJO_PROJECT`、`current_project`、`projects` の先頭の順）    |
 | `--json`          | 一覧を JSON で出す（baseline の無い文書の一覧を含む）                                    |
 | `--verbose`       | baseline の無い文書も一覧にする                                                          |
 | `--fail-on-stale` | 根拠が変わった文書があれば終了コード 1 にする                                            |
 | `--report`        | 一覧を朝報告として `<execution_path>/reports/trace-stale/trace-stale-<時刻>.md` にも書く |
 
+朝報告と、読めないカタログの行は、設定の `output_locale` で選んだ言語で書きます。画面の一覧のほかの行と、JSON の項目名は、どの設定でも同じです。
+
 `trace confirm` は `--reason <text>`（理由）と `--by <name>`（確認した人）が必須です。`--project <id>` も使えます。
 
 ### 6.3. trace touched
 
-変更が `status: ready` の文書の根拠（`evidence_refs` のファイルと `symbol`）に触れるとき、どの文書の根拠かを警告します。commit の hook と CI から呼び、警告だけで止めません（コマンドが失敗したときだけ終了コード 1）。
+変更が `status: ready` の文書の根拠（`evidence_refs` のファイルと `symbol`）に触れるとき、どの文書の根拠かを警告します。commit の hook と CI から呼び、警告だけでは止めません。終了コード 1 になるのは、読めないカタログがあるときと、コマンドが失敗したときだけです。
 
 ```bash
 npx specdojo trace touched --staged
@@ -442,7 +465,8 @@ npx specdojo trace touched --base origin/project/prj-0001/develop --format githu
 - `--staged` は index と `HEAD` を、`--base <rev>` は `<rev>` と `HEAD` の merge base と `HEAD` を比べます。どちらか 1 つを指定します。
 - 比べ方は `trace stale` の根拠のハッシュと同じです。整形だけの変更や、`symbol` の宣言に届かない変更は警告しません。ファイルを消した変更は警告します。
 - 対象は、実行したリポジトリにある根拠だけです。宣言したリポジトリ（`<repo>:<path>`）の根拠は、そのリポジトリで実行したときに確かめます。
-- `--format github` は GitHub Actions の注記（`::warning file=...::`）を変更したファイルごとに出します。`--json` は結果を JSON で出します。
+- 確かめられなかったものは、名前と理由を出し、最後の行の `skipped` に数えます。読めないカタログ、メタ情報が読めない文書、根拠を解決できない文書、リポジトリが手元に無い文書が当たります。まだ書かれていない文書と、メタ情報の無い文書は数えません。
+- `--format github` は GitHub Actions の注記（`::warning file=...::`）を変更したファイルごとに出します。確かめられなかったものがあれば、その件数の注記を 1 つ足します。`--json` は結果を JSON で出します。
 
 警告が出たら、文書を読み、次のどちらかで記録を更新します。
 
@@ -475,7 +499,7 @@ npx specdojo test-docs generate --config test-docs.yaml --check
 | `--check`           | 書き込まず、作り直した内容と今の出力を比べる。違えば `outdated` と示す                         |
 | `--fail-on <kinds>` | 終了コード 1 にする診断の種別をカンマで並べる。既定は下の表のとおり。`none` で診断では止めない |
 
-設定は、最上位に `kind: cbt-report` を書きます。`kind` のない設定は、非推奨の旧形式として扱います（「旧形式の設定」）。
+設定は、最上位に `kind: cbt-report` を書きます。`kind` のない設定は、非推奨の旧形式として扱います（「旧形式の設定（非推奨）」）。
 
 ```yaml
 kind: cbt-report
@@ -590,6 +614,26 @@ results: passed 12, failed 1, skipped 0, flaky 0, retry_unknown 0, not_run 0
 - 入れ子の置き場（`tests/a/` と `tests/a/b/`）に同じ契約名の行があると、両方に当たるテストは `ambiguous-contract` になり、どちらの行にも結びません。内側の行にほかのテストがなければ、`contract-untested` も出ます。
 - 道筋の行は、`frequency` のない `導通テスト` の `suites` とだけ結びます。
 - `--check` は `--fail-on` の値と、文書のあるリポジトリの commit も比べます。出力を作ったときと同じ引数で、同じ版に対して流します。
+
+#### 7.1.1. 出力の言語と、入力の表の名前
+
+設定の `output_locale` を `en` にすると、`cbt-report.md` の見出し・表の列・説明の文と、診断やエラーに出る節・列・値の名前を英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。契約名・テスト名・要求の要約などは訳しません。
+
+契約一覧と道筋の表は、`output_locale` の値によらず、次のどちらの名前でも読みます。決まった段の名前は、設定ファイルの `suites[].stage` と契約一覧で言語が違っていても同じ段とみなします。ほかの段の名前と `frequency` は、書いたとおりに比べます。
+
+| 種類                 | 日本語                                                                         | 英語                                                                                                     |
+| -------------------- | ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| 節                   | `概要`・`契約一覧`・`道筋`                                                     | `Overview`・`Contract list`・`Journeys`                                                                  |
+| 母集団の表の列       | `要求の文書`・`項目`・`扱い`・`理由`                                           | `Requirement document`・`Items`・`Treatment`・`Reason`                                                   |
+| 「扱い」の値         | `母集団`・`外す`                                                               | `Population`・`Excluded`                                                                                 |
+| 「項目」の値         | `すべて`、またはコードスパンを `、` で区切る                                   | `All`、またはコードスパンを `,` で区切る                                                                 |
+| 契約一覧の列         | `契約`・`自分か相手か`・`階層`・`正本`・`確かめること`・`段`・`テストの置き場` | `Contract`・`Own or counterpart`・`Layer`・`Source of truth`・`What to verify`・`Stage`・`Test location` |
+| 「自分か相手か」の値 | `自分`・`相手`                                                                 | `Own`・`Counterpart`                                                                                     |
+| 「階層」の値         | `構文`・`振る舞い`・`同期`・`サービスの品質`                                   | `Syntax`・`Behavior`・`Synchronization`・`Quality of service`                                            |
+| 決まった段           | `導通テスト`・`シナリオの契約のテスト`                                         | `Smoke tests`・`Scenario contract tests`                                                                 |
+| 道筋の表の列         | `道筋`・`通る部品と相手`・`観測点`・`根拠の契約`・`テストの置き場`             | `Journey`・`Components and counterparts`・`Observation points`・`Supporting contracts`・`Test location`  |
+
+`cbt-report.json` のキーと結果・状態・診断の種別の値は、どの設定でも同じです。`side`・`layer`・`stage` には、契約一覧と設定ファイルに書いたとおりの言語の値が入ります。結ぶ `suites` のない道筋の `stage` と診断の `message` は、`output_locale` の言語で書きます。
 
 ### 7.2. test-docs collect
 
@@ -756,9 +800,11 @@ trace:
 | `trace`                               | トレースの表の出力先。`levels` を省くと `traceable` の段を走査する                                                                                              |
 
 - tag の書式の正本は [[specdojo:cbt-test-code-rulebook|テストの実装（Contract-Based Testing）作成ルール]] の「テストの名前と契約」です。tag は `@req:<要求文書ID>:<項目ID>`、優先度は `@p0`・`@p1`・`@p2` と書きます。Playwright は tag と annotation（`type: "req"` の説明に `<要求文書ID>:<項目ID>`）を読みます。JUnit XML は、テスト名に埋め込んだ tag と、`<property name="tags">`・`<property name="req">` を読みます。テスト名の describe との区切りは `›`（Playwright）と `>`（Vitest）です。
-- テストは、対象の表の `テストコードの場所` の下にあるファイルの記載順に並べ、同じ観点（最上位の describe）の行を続けます。レポートに結果のないテスト（`playwright test --list --reporter=json` のレポートなど）は `未実行` にします。複数のレポートを並べると、同じテストは後のレポートの結果で埋めます。
+- テストは、対象の表の `テストコードの場所` の下にあるファイルの記載順に並べ、同じ観点（最上位の describe）の行を続けます。レポートに結果のないテスト（`playwright test --list --reporter=json` のレポートなど）は `未実行` にします。同じテストの結果が複数あるとき（Playwright の project ごと、複数のレポート）は、1 つでも失敗があれば `failed`、次に `flaky`、`passed`、`skipped` の順で 1 つにまとめ、`未実行` はほかに結果がないときだけにします。流し直しで通ったテストも、前の失敗のレポートを並べると `failed` になります。
+- Playwright の知らない `status` と、XML として読めない JUnit の要素は、結果を決められないためエラーにして、文書を書きません（終了コード 1）。
 - 手で書く部分は前の版の文書から引き継ぎます。対象別の文書は「自動化しないテストのケース」の章を、トレースの表は「目的と適用範囲」「ギャップと対応方針」「変更履歴と更新ルール」の章を残します。自動化しないケースの表の `case_id`・要求・優先度・結果の列は、サマリの件数、`relations.verifies`、トレースの表に数えます。生成した章を手で直すと、次の生成で消えます。
 - frontmatter の `status` は前の版の値を残し、新しく作る文書は `draft` にします。出力は prettier で整形します。
+- 設定の `output_locale` を `en` にすると、生成する章・表の列・結果の説明を英語で書きます。対象の表の列は `Requirement items to verify`・`Test code location`・`Supporting specs`・`Display name` の名前でも読みます。片方の言語で作った文書を、もう片方の設定で作り直せます。手で書いた章と表は訳さず、そのまま引き継ぎます。
 
 検査の種別は次のとおりです。生成した文書のサマリにも、該当するテストと要求項目を示します。
 

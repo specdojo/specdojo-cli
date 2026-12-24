@@ -13,12 +13,13 @@ specdojo:
         - _PROJECT_ID_:pjr-index
   translated_from:
     locale: ja
-    commit: 20315d7fa28d3a95e38948864173346a190b41c7
+    source_hash: 13facc55f528fa526a2f5694d625125ab9083df123fa6f66001e502dd0f0a6f3
+    date: "2026-12-23"
 ---
 
-# Register view by priority
+# Ledger View (by Priority)
 
-> This view is generated from individual `pjr-XXXX-<topic>.md` tickets. Ticket frontmatter is authoritative; this file can be regenerated.
+> This file is a derived view generated from each `pjr-XXXX-<topic>.md` (ticket). The ticket frontmatter is the authoritative source, and this file can be regenerated.
 
 ## 1. By priority
 

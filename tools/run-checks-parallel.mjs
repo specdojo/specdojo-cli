@@ -24,8 +24,10 @@ export const STATIC_CHECKS = [
 /**
  * `npm run <name>` では引けない検査の引数（PJR-SVKR）。
  * docs-site の型検査はルートの package.json に script が無いため、パッケージ側の script を呼ぶ。
+ * このリポジトリに履歴ファイル（docs/ja/projects/）は無いため、0 件を許す（PJR-ZSH6）。
  */
 const CUSTOM_NPM_ARGS = {
+  "validate:history-links": ["run", "--silent", "validate:history-links", "--", "--allow-empty"],
   "docs-site:typecheck": ["--prefix", "packages/docs-site", "run", "--silent", "typecheck"],
 };
 

@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/ifx-index.schema.yaml
+# specdojo-schema: validate=false reason=template
+id: specdojo:ifx-index-template
+type: template
+status: ready
+title: External System Interface List Template
+rulebook: none
+metadata_template:
+  id: _LOCAL_ID_
+  type: api
+  title: _DELIVERABLE_NAME_
+  status: draft
+  rulebook: specdojo:ifx-index-rulebook
+  based_on: _BASED_ON_
+  supersedes: []
+
+# _TODO_: Write the target system, usage situations, integration boundary, and main things that are out of scope.
+# _TODO_: Write the role code of the owner who manages the list, what the human PO approves and decides to publish, and where it is published.
+# Distinguish assumptions and pending decisions with the common labels in the rulebook.
+# Duplicate the element for each integration. Refer to the schema in the modeline at the beginning for value ranges and syntax.
+interfaces:
+  # _TODO_: Add the purpose of the integration, the content passed, and the result after success if the name alone does not convey them.
+  - name: _INTERFACE_NAME_
+    source: _SOURCE_SYSTEM_
+    target: _TARGET_SYSTEM_
+    direction: _DIRECTION_
+    kind: _INTERFACE_KIND_
+    format: _DATA_FORMAT_
+    timing: _TRIGGER_AND_CONDITION_
+    error_handling: "_TODO_: Write the results that become incomplete or unknown on failure, the conditions for stopping or putting on hold, what is checked, and the owner."
+    spec_ref: TBD
+    # _TODO_: Replace this with the ID of an existing corresponding specification. If it is not yet in place or the correspondence has not been checked, keep TBD, and
+    # write the open question, the role code of the owner, the resolution condition, and the deadline or the milestone for the decision,
+    # as well as the affected business operations, follow-up work, and range of publication, the range put on hold, and the next action.
+    # _TODO_: Write the verifiers and the matters to agree on for BA (usage situations and business impact), ARC and DEV (contracts),
+    # and QE (expected results). For a necessary external contact that has not been identified, write the owner and when it will be identified.
+    # _TODO_: For remaining work, write the work ID in the Schedule and the matters that are incomplete at the time of handoff.
+    # If there is a risk, issue, change, or decision, write the impact on the integration, the owner of the response, where to report,
+    # and the reference to the management record such as a PJR. If it is not registered, write the request to the PM to register it and when it will be registered.
+    # If adoption or the conditions for publication are undecided, write what is passed to the PO for decision and the range put on hold.

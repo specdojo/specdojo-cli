@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import path from "node:path";
 
 /**
@@ -62,6 +63,40 @@ export function isWindowsShim(command: string): boolean {
   const extension = path.win32.extname(command).toLowerCase();
   if (SHIM_EXTENSIONS.has(extension)) return true;
   return extension === "" && BARE_SHIM_COMMANDS.has(path.win32.basename(command).toLowerCase());
+}
+
+/**
+ * 環境変数の値。Windows の名前は大文字と小文字を区別しないが、`process.env` の写しでは
+ * `PATH` で `Path` を引けないため、区別せずに探す。
+ */
+export function environmentValue(env: NodeJS.ProcessEnv, name: string): string | undefined {
+  if (env[name] !== undefined) return env[name];
+  const key = Object.keys(env).find((entry) => entry.toLowerCase() === name.toLowerCase());
+  return key === undefined ? undefined : env[key];
+}
+
+/**
+ * Windows で、拡張子のないコマンド名を PATH の `.exe` か `.cmd` の実体へ解決する。`platformSpawn` の
+ * 二重の escape は shim にしか合わないため、`claude.exe` のような実行ファイルは shim と分けて
+ * 直接起動させる。見つからない名前と POSIX では、そのまま返す。
+ */
+export function resolveWindowsCommand(
+  command: string,
+  options: PlatformSpawnOptions & { exists?: (path: string) => boolean } = {},
+): string {
+  const platform = options.platform ?? process.platform;
+  if (platform !== "win32" || /[\\/]/.test(command) || path.win32.extname(command)) return command;
+  const exists = options.exists ?? existsSync;
+  const searchPath = environmentValue(options.env ?? process.env, "PATH") ?? "";
+  for (const entry of searchPath.split(";")) {
+    const directory = entry.trim().replace(/^"(.*)"$/, "$1");
+    if (!directory) continue;
+    for (const extension of [".exe", ".cmd", ".bat"]) {
+      const candidate = path.win32.join(directory, `${command}${extension}`);
+      if (exists(candidate)) return candidate;
+    }
+  }
+  return command;
 }
 
 /** npm の実行ファイル名。Windows では shim の `npm.cmd` を返す。 */

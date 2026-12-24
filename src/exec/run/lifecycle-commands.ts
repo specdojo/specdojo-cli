@@ -17,7 +17,9 @@ import {
   claimOwnerOf,
   foldEventsToState,
   readAllEventFiles,
+  integrationLockTiming,
   releaseSchedulerLock,
+  type SchedulerLock,
   writeEventFile,
 } from "../events.js";
 import { gradeCheckpointPaths } from "../grade-checkpoint.js";
@@ -657,12 +659,11 @@ export async function runResumeMode(opts: RunOpts): Promise<void> {
   }
 
   if (opts.due) {
-    let lockDir = "";
+    let lock: SchedulerLock | undefined;
     try {
-      lockDir = await acquireSchedulerLockAsync(schedulePath, {
+      lock = await acquireSchedulerLockAsync(schedulePath, {
         actor: opts.by ?? "exec-limit-resume",
-        lockTimeoutMs: 10_000,
-        lockStaleMs: 300_000,
+        ...integrationLockTiming(),
       });
       // Re-fold after acquiring the scheduler lock. A concurrent routine may have already
       // unblocked the task; only tasks that are still blocked and due are claimed below.
@@ -707,7 +708,7 @@ export async function runResumeMode(opts: RunOpts): Promise<void> {
         };
       }
     } finally {
-      if (lockDir) releaseSchedulerLock(lockDir);
+      if (lock) releaseSchedulerLock(lock);
     }
   } else {
     doingIds = opts.task ? [opts.task] : selectAutomaticResumeTasks(snapshot.tasks);

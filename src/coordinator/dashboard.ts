@@ -7,7 +7,9 @@ import {
   type CoordinatorCollectResult,
   type CoordinatorItemRow,
 } from "./collect.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import type { SpecDojoConfig } from "../shared/specdojo-config.js";
+import { coordinatorTranslator } from "./messages/index.js";
 
 export const DASHBOARD_STATUSES = ["open", "in-progress", "waiting", "review"] as const;
 
@@ -103,12 +105,14 @@ function cell(value: string): string {
   return value.replace(/[\\|]/g, "\\$&").replace(/\s+/g, " ").trim() || "-";
 }
 
-function refs(list: readonly string[]): string {
-  return list.length === 0 ? "-" : `${list.length}（${list.join(", ")}）`;
-}
-
 /** Markdown の表。読めない project は理由を行に出す。 */
-export function formatCoordinatorDashboard(dashboard: CoordinatorDashboard): string {
+export function formatCoordinatorDashboard(
+  dashboard: CoordinatorDashboard,
+  locale?: OutputLocale,
+): string {
+  const t = coordinatorTranslator(locale);
+  const refs = (list: readonly string[]): string =>
+    list.length === 0 ? "-" : t("dashboard.refs", { count: list.length, refs: list.join(", ") });
   const header = [
     "project",
     "repository",
@@ -116,10 +120,10 @@ export function formatCoordinatorDashboard(dashboard: CoordinatorDashboard): str
     "in-progress",
     "waiting",
     "review",
-    "期限超過",
-    "依存で停止",
+    t("dashboard.column.overdue"),
+    t("dashboard.column.blocked"),
     "autopilot",
-    "受信箱",
+    t("dashboard.column.inbox"),
   ];
   const lines = dashboard.projects.map((project) => {
     if (project.status === "unreadable") {
@@ -146,7 +150,11 @@ export function formatCoordinatorDashboard(dashboard: CoordinatorDashboard): str
   const rows = [header, ...lines].map((cells) => `| ${cells.map(cell).join(" | ")} |`);
   const separator = `| ${header.map(() => "---").join(" | ")} |`;
   return [
-    `統括 ${dashboard.coordinator}（${dashboard.collected_at}、期限の基準日 ${dashboard.today}）`,
+    t("dashboard.heading", {
+      coordinator: dashboard.coordinator,
+      collectedAt: dashboard.collected_at,
+      today: dashboard.today,
+    }),
     "",
     rows[0],
     separator,

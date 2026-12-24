@@ -8,6 +8,8 @@ import { KATA_MISSING, resolveKataDocumentPathIfExists, type KataRefs } from "..
 import { AUTHORING_KINDS } from "../kata/authoring.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
 import { repoResolverContextForProject, resolveCatalogFilePath } from "../shared/repo-resolver.js";
+import { sharedTranslator } from "../shared/messages/index.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { loadConfig } from "../shared/specdojo-config.js";
 import { parsePracticeId } from "../shared/practice-id.js";
 import type { Approach } from "../shared/agent-types.js";
@@ -32,6 +34,8 @@ export type DeliverableTargetOptions = {
   targetId: string;
   targetPath?: string;
   targetRulebook?: string;
+  /** Language of the plan the target is written into. */
+  locale?: OutputLocale;
 };
 export type RegisterDeliverableTarget = {
   info: DeliverableInfo;
@@ -297,7 +301,7 @@ export function resolveRegisterDeliverableTarget(
         local_id: opts.targetId.split(":").pop()!,
         name: opts.targetId,
         kind: "work",
-        overview: "個票の概要・完了条件を参照する。",
+        overview: sharedTranslator(opts.locale)("plan.ticket.overview"),
         path,
         rulebook,
       },

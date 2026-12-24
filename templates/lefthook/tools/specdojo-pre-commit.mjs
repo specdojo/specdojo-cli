@@ -29,8 +29,9 @@ export function cleanGitEnvironment() {
   return env;
 }
 
-// 道具（node_modules）の置き場。今の作業ツリーに無ければ、共通の .git の親（主の作業ツリー）を使う。
-// 作業する場所と検査するファイルは常に今の作業ツリーのままで、道具だけを借りる。
+// Where the tools (node_modules) are. Without them in this working tree, use the parent of the common
+// .git (the main working tree). Only the tools are borrowed: the working directory and the checked
+// files are always those of this working tree.
 let cachedToolRoot;
 export function toolRoot() {
   if (cachedToolRoot !== undefined) return cachedToolRoot;
@@ -88,8 +89,24 @@ export function configuredProjects() {
   const configPath = join(repoRoot, ".specdojo", "specdojo.config.json");
   if (!existsSync(configPath)) return [];
   const config = JSON.parse(readFileSync(configPath, "utf8"));
-  if (!config.projects || typeof config.projects !== "object") return [];
+  if (!config?.projects || typeof config.projects !== "object") return [];
   return Object.entries(config.projects).map(([id, project]) => ({ id, project }));
+}
+
+// The checks that need the config cannot run when it is broken. Stop the commit with one line that
+// names the file, instead of a stack trace or a check that is skipped without anyone noticing.
+function reportUnreadableConfig(command) {
+  try {
+    configuredProjects();
+    return false;
+  } catch (error) {
+    const configPath = join(repoRoot, ".specdojo", "specdojo.config.json");
+    const reason = String(error?.message ?? error).replace(/\s+/g, " ");
+    process.stderr.write(
+      `[specdojo-hook] ${command}: cannot read .specdojo/specdojo.config.json (${configPath}): ${reason}. Fix the file and commit again.\n`,
+    );
+    return true;
+  }
 }
 
 function configuredPath(project, key) {
@@ -133,8 +150,8 @@ function currentBranch() {
   return result.stdout.trim() || undefined;
 }
 
-// project の登録簿の専用ブランチ（sync の branches、既定名を含む）の名前を返す。
-// sync が有効でない project では空になる。
+// The names of the register branches of a project (branches of sync, including the default names).
+// Empty for projects without sync enabled.
 export function syncBranchNamesOf(id, project) {
   const names = [];
   if (project.sync?.enabled !== true) return names;
@@ -153,18 +170,12 @@ function syncBranchNames() {
   return new Set(configuredProjects().flatMap(({ id, project }) => syncBranchNamesOf(id, project)));
 }
 
-// sync を使う project ごとに、専用ブランチの外で個票・イベントを直接変える
-// commit を止める。専用ブランチの上では CLI が通す。sync を使わない project では何もしない。
+// For each project that uses sync, stop commits that change register items or events directly outside
+// the register branches. On those branches the CLI lets them pass. It does nothing without sync.
 function runRegisterBranchGuard() {
-  let projects;
-  try {
-    projects = configuredProjects().filter(
-      ({ id, project }) => syncBranchNamesOf(id, project).length > 0,
-    );
-  } catch {
-    process.stdout.write("[specdojo-hook] skipped register-branch-guard: unreadable config.\n");
-    return 0;
-  }
+  const projects = configuredProjects().filter(
+    ({ id, project }) => syncBranchNamesOf(id, project).length > 0,
+  );
   for (const { id } of projects) {
     const status = runNode(specdojoCli(), [
       "register",
@@ -178,7 +189,7 @@ function runRegisterBranchGuard() {
   return 0;
 }
 
-// 設定を読めない場合や detached HEAD では false を返し、検査を今までどおり流す。
+// Returns false with an unreadable config or a detached HEAD, so that the checks still run.
 function isSyncBranchCommit() {
   try {
     const branch = currentBranch();
@@ -283,7 +294,7 @@ function runCommand(command, files) {
     case "markdownlint": {
       const targetFiles = filterFiles(files.filter(isMarkdownFile), ".markdownlintignore");
       if (targetFiles.length === 0) return 0;
-      // docs-lint があれば lint:md と同じ独自の規則（文書サイトの組み立てを止める書き方など）も加える。
+      // With docs-lint, also apply the custom rules of lint:md (such as syntax that breaks the docs site).
       const docsLint = join(
         toolRoot(),
         "node_modules",
@@ -300,14 +311,17 @@ function runCommand(command, files) {
           ]);
     }
     case "register-build":
+      if (reportUnreadableConfig(command)) return 1;
       return skipOnSyncBranch(command)
         ? 0
         : runSpecDojoForChangedProjects("project_register_path", ["register", "build"]);
     case "catalog-validate":
+      if (reportUnreadableConfig(command)) return 1;
       return skipOnSyncBranch(command)
         ? 0
         : runSpecDojoForChangedProjects("catalog_path", ["catalog", "validate"]);
     case "register-branch-guard":
+      if (reportUnreadableConfig(command)) return 1;
       return runRegisterBranchGuard();
     default:
       process.stderr.write(`Unknown SpecDojo hook command: ${command ?? "(missing)"}\n`);
@@ -315,7 +329,7 @@ function runCommand(command, files) {
   }
 }
 
-// 直接起動されたかを実パスで比べる（/tmp のようなシンボリックリンク越しでも一致させる）。
+// Compare real paths to see whether a module was started directly (also through links such as /tmp).
 export function isEntryPoint(moduleUrl) {
   if (!process.argv[1]) return false;
   try {
@@ -325,7 +339,7 @@ export function isEntryPoint(moduleUrl) {
   }
 }
 
-// specdojo-pre-push.mjs がこのファイルの部品を import するため、直接起動されたときだけ流す。
+// specdojo-pre-push.mjs imports parts of this file, so run a command only when started directly.
 if (isEntryPoint(import.meta.url)) {
   process.exit(runCommand(process.argv[2], process.argv.slice(3)));
 }

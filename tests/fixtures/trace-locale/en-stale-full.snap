@@ -1,0 +1,25 @@
+---
+specdojo:
+  id: test:trace-stale-report-20261203t000000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Documents whose evidence changed: 2026-12-03
+
+- Created at: `2026-12-03T00:00:00.000Z`
+- Command: `specdojo trace stale --project test --report`
+- Count: checked 2, evidence changed 1, no baseline 1, not created 1, not comparable 1
+
+## 1. Documents whose evidence changed
+
+- `docs/cart.md` (`cart`): baseline `2026-12-01T00:00:00.000Z` (`grade`)
+  - changed: `src/cart.ts` (`total`) `abc1234`
+  - removed: `src/old.ts`
+
+Edit the document and grade it, or, if it needs no change, update the baseline with `specdojo trace confirm <path> --reason <text> --by <name>`.
+
+## 2. Documents that cannot be compared
+
+- `docs/c.md`: `x 'y' missing`

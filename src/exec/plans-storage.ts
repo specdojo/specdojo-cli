@@ -3,6 +3,8 @@ import { join, relative } from "node:path";
 import { lookupDocIndex } from "../docs/doc-index.js";
 import { readSpecdojoNamespace } from "../docs/frontmatter-namespace.js";
 import { gradeResultPathForDocument, readGradeResultForDocument } from "../shared/grade-result.js";
+import { sharedTranslator } from "../shared/messages/index.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { readPlanFile } from "../shared/plan-conventions.js";
 import { planGradeFindingText } from "./plans-grade-findings.js";
@@ -107,8 +109,14 @@ export function parsePlanTaskIdentity(planContent: string): PlanTaskIdentity | n
   };
 }
 
-export function registerGradeFindingsText(projectId: string, ticketPath: string): string {
-  if (!existsSync(ticketPath)) return "- なし";
+export function registerGradeFindingsText(
+  projectId: string,
+  ticketPath: string,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
+): string {
+  const t = sharedTranslator(locale);
+  const none = `- ${t("plan.none")}`;
+  if (!existsSync(ticketPath)) return none;
   const content = readFileSync(ticketPath, "utf8");
   const metadata = readSpecdojoNamespace(content);
   const targets = Array.isArray(metadata.targets)
@@ -118,7 +126,7 @@ export function registerGradeFindingsText(projectId: string, ticketPath: string)
         .filter((target) => target.length > 0)
     : [];
 
-  if (targets.length === 0) return "- なし";
+  if (targets.length === 0) return none;
 
   const docIndexPath = join(specdojoRootDir(), ".specdojo", "doc-index.json");
   const MAX_DOCS = 10;
@@ -129,7 +137,7 @@ export function registerGradeFindingsText(projectId: string, ticketPath: string)
   let docCount = 0;
   for (const id of targets) {
     if (docCount >= MAX_DOCS) {
-      lines.push(`- その他 ${targets.length - MAX_DOCS} 件の文書は省略されました`);
+      lines.push(`- ${t("plan.findings.omittedDocuments", { count: targets.length - MAX_DOCS })}`);
       break;
     }
 
@@ -138,7 +146,7 @@ export function registerGradeFindingsText(projectId: string, ticketPath: string)
 
     const result = readGradeResultForDocument({ documentPath: targetPath, project: projectId });
     if (!result || result.findings.length === 0) {
-      lines.push(`- [[${id}]]: finding なし`);
+      lines.push(`- ${t("plan.findings.none", { id })}`);
       docCount++;
       continue;
     }
@@ -149,13 +157,13 @@ export function registerGradeFindingsText(projectId: string, ticketPath: string)
     });
     // Use posix separators
     const sidecarRel = relative(specdojoRootDir(), sidecarPath).replace(/\\/g, "/");
-    lines.push(`- [[${id}]] (サイドカー: \`${sidecarRel}\`):`);
+    lines.push(`- ${t("plan.findings.document", { id, sidecar: sidecarRel })}`);
 
     let findingCount = 0;
     for (const finding of result.findings) {
       if (findingCount >= MAX_FINDINGS) {
         lines.push(
-          `  - 他 ${result.findings.length - MAX_FINDINGS} 件の finding があります。詳細はサイドカーを参照してください。`,
+          `  - ${t("plan.findings.omitted", { count: result.findings.length - MAX_FINDINGS })}`,
         );
         break;
       }
@@ -165,6 +173,6 @@ export function registerGradeFindingsText(projectId: string, ticketPath: string)
     docCount++;
   }
 
-  if (lines.length === 0) return "- なし";
+  if (lines.length === 0) return none;
   return lines.join("\n");
 }

@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { globFilesSync } from "./glob-files.js";
 import { findForbiddenLinks } from "./history-links.js";
+import { noTargetsMessage } from "./messages.js";
 
 // 履歴蓄積ファイル（plan / result / pjr-NNNN-<topic> 等）の既定 glob。
 // pjr-index.md は個票セルを Markdown リンクで参照する登録簿本体のため対象外にする。
@@ -16,10 +17,11 @@ const DEFAULT_PATTERNS = [
 ];
 const DEFAULT_IGNORE = ["**/pjr-index.md"];
 
-function parseArgs(): { patterns: string[]; ignore: string[] } {
+function parseArgs(): { patterns: string[]; ignore: string[]; allowEmpty: boolean } {
   const args = process.argv.slice(2);
   const patterns: string[] = [];
   const ignore: string[] = [];
+  let allowEmpty = false;
 
   for (let i = 0; i < args.length; i++) {
     if (args[i] === "--data") {
@@ -28,6 +30,8 @@ function parseArgs(): { patterns: string[]; ignore: string[] } {
     } else if (args[i] === "--ignore") {
       const p = args[++i];
       if (p) ignore.push(p);
+    } else if (args[i] === "--allow-empty") {
+      allowEmpty = true;
     } else {
       patterns.push(args[i]);
     }
@@ -36,16 +40,23 @@ function parseArgs(): { patterns: string[]; ignore: string[] } {
   return {
     patterns: patterns.length > 0 ? patterns : DEFAULT_PATTERNS,
     ignore: ignore.length > 0 ? ignore : DEFAULT_IGNORE,
+    allowEmpty,
   };
 }
 
 function main(): void {
-  const { patterns, ignore } = parseArgs();
+  const { patterns, ignore, allowEmpty } = parseArgs();
 
   const files = globFilesSync(patterns, { absolute: false, ignore });
 
   if (files.length === 0) {
-    console.warn(`警告: 対象ファイルが見つかりません: ${patterns.join(", ")}`);
+    const message = noTargetsMessage(patterns, allowEmpty);
+    if (allowEmpty) {
+      console.log(message);
+      return;
+    }
+    console.error(message);
+    process.exitCode = 1;
     return;
   }
 

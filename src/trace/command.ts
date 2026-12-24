@@ -1,6 +1,6 @@
 import { relative } from "node:path";
 import { type Command } from "commander";
-import { specdojoRootDir } from "../shared/specdojo-config.js";
+import { getOutputLocale, loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
 import { DEFAULT_SPEC_FAIL_ON, SPEC_FINDING_KINDS, generateSpecTrace } from "./specs-generate.js";
 import { HandwrittenSectionsError } from "./specs-handwritten.js";
 import type { SpecFindingKind } from "./specs-types.js";
@@ -48,6 +48,7 @@ export function registerTraceCommands(program: Command): void {
           configPath: opts.config,
           check: opts.check,
           failOn: parseFailOn(opts.failOn),
+          locale: getOutputLocale(loadConfig().config),
         });
         const status = !outcome.changed ? "unchanged" : opts.check ? "outdated" : "wrote";
         process.stdout.write(`${status}: ${outcome.path}\n`);
@@ -89,17 +90,19 @@ export function registerTraceCommands(program: Command): void {
       }) => {
         try {
           const rootDir = specdojoRootDir();
+          const locale = getOutputLocale(loadConfig(rootDir).config);
           const report = traceStale({ rootDir, project: opts.project });
           process.stdout.write(
             opts.json
               ? `${JSON.stringify(report, null, 2)}\n`
-              : formatTraceStaleReport(report, opts.verbose),
+              : formatTraceStaleReport(report, opts.verbose, locale),
           );
           if (opts.report) {
             const projectId = selectProjectId(rootDir, opts.project);
-            const path = writeTraceStaleReport({ rootDir, projectId, report });
+            const path = writeTraceStaleReport({ rootDir, projectId, report, locale });
             process.stderr.write(`[trace-stale] morning report: ${relative(rootDir, path)}\n`);
           }
+          if (report.skippedCatalogs.length > 0) process.exitCode = 1;
           if (opts.failOnStale && report.stale.length > 0) process.exitCode = 1;
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
@@ -112,7 +115,7 @@ export function registerTraceCommands(program: Command): void {
   group
     .command("touched")
     .description(
-      "Warn when a change touches the evidence_refs of a ready deliverable (commit hook: --staged, CI: --base <rev>); always exits 0 unless the command fails",
+      "Warn when a change touches the evidence_refs of a ready deliverable (commit hook: --staged, CI: --base <rev>); exits 0 even when it warns, and 1 when a catalog cannot be read or the command fails",
     )
     .option("--project <id>", "Project ID (defaults to current_project)")
     .option("--staged", "Check the staged change against HEAD (pre-commit hook)", false)
@@ -134,16 +137,22 @@ export function registerTraceCommands(program: Command): void {
           if (opts.format !== "text" && opts.format !== "github") {
             throw new Error(`--format: unknown format ${opts.format} (use text or github)`);
           }
+          const rootDir = specdojoRootDir();
           const report = traceTouched({
-            rootDir: specdojoRootDir(),
+            rootDir,
             project: opts.project,
             range: opts.base ? { base: opts.base } : { staged: true },
           });
           process.stdout.write(
             opts.json
               ? `${JSON.stringify(report, null, 2)}\n`
-              : formatTraceTouchedReport(report, opts.format),
+              : formatTraceTouchedReport(
+                  report,
+                  opts.format,
+                  getOutputLocale(loadConfig(rootDir).config),
+                ),
           );
+          if (report.skippedCatalogs.length > 0) process.exitCode = 1;
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           process.stderr.write(`trace touched: ${message}\n`);

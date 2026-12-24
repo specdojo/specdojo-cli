@@ -155,6 +155,44 @@ describe("decideReviewGradeAction", () => {
   });
 });
 
+describe("grade を実行しない理由の言語", () => {
+  const notRun = async (subjectPath: string, locale?: "ja" | "en") =>
+    ensureReviewGrade({
+      taskId: "T-1",
+      projectId: "prj-test",
+      subjectPath,
+      target: "deliverable",
+      repoRoot: path.join(tmpdir(), "specdojo-review-grade-missing"),
+      dryRun: true,
+      ...(locale ? { locale } : {}),
+    });
+
+  it.each([
+    [undefined, "評価対象のパスを解決できない", "評価対象が存在しない: a.md"],
+    [
+      "en",
+      "cannot resolve the path of the grade subject",
+      "the grade subject does not exist: a.md",
+    ],
+  ] as const)("%s の設定で画面に出す", async (locale, unresolved, missing) => {
+    expect(await notRun("", locale)).toEqual({ action: "not-run", detail: unresolved });
+    expect(await notRun("a.md", locale)).toEqual({ action: "not-run", detail: missing });
+  });
+
+  it("dry-run の理由を英語で返す", () => {
+    expect(
+      decideReviewGradeAction({
+        freshness: { state: "missing", sidecarPath: SIDECAR_PATH },
+        dryRun: true,
+        locale: "en",
+      }),
+    ).toEqual({
+      run: false,
+      outcome: { action: "not-run", detail: "not executed because this is a dry run" },
+    });
+  });
+});
+
 describe("reviewGradeArgs", () => {
   it("deliverable は評価対象 1 件だけを grade パイプラインへ渡す", () => {
     const actual = reviewGradeArgs({
@@ -387,6 +425,19 @@ describe("renderReviewGradeSummary", () => {
     expect(actual).toContain(
       "- `F-001` [major/`vp-qe-done-criteria`; line=12]: 完了条件の 判定根拠が不足している",
     );
+  });
+
+  it.each([
+    ["ja", "ルーブリック・rulebook・突き合わせ先の変更は確かめていない"],
+    ["en", "changes to the rubric, the rulebook, and the comparison sources are not checked"],
+  ] as const)("最新と示すときに、確かめていないものを示す（%s）", (locale, expected) => {
+    const actual = renderReviewGradeSummary(
+      { state: "fresh", sidecarPath: SIDECAR_PATH, result: gradeResult() },
+      undefined,
+      locale,
+    );
+
+    expect(actual).toContain(expected);
   });
 
   it("要再確認の観点と採点し直すコマンドを提示する", () => {

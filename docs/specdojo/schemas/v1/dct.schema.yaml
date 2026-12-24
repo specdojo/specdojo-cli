@@ -358,7 +358,7 @@ $defs:
         type: array
         minItems: 1
         description: >
-          Completion criteria for this deliverable. Required for kind: work.
+          Done criteria for this deliverable. Required for kind: work.
           Each item links a verifiable condition to the role(s) that confirm it
           and the primary review viewpoint (vp-*) from pm-review-viewpoints.yaml.
         items:

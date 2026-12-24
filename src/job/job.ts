@@ -9,10 +9,13 @@ import { listFilesRecursive, writeJson } from "../shared/fs.js";
 import { maskRecordPaths, maskRecordValue, writeRecordJson } from "../shared/record-paths.js";
 import { gitEnvironment } from "../shared/git.js";
 import { formatMarkdownFile } from "../shared/markdown-format.js";
-import { execTemplatePath, injectCommonConventions, MISSING } from "../shared/plan-templates.js";
+import { documentHeading } from "../shared/document-headings.js";
+import { sharedTranslator } from "../shared/messages/index.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
+import { injectCommonConventions, MISSING, resolveExecTemplate } from "../shared/plan-templates.js";
 import { platformSpawnOptions, shellCommandSpawn } from "../shared/platform-spawn.js";
 import { selfRunCommand } from "../shared/spawn-self.js";
-import { specdojoRootDir } from "../shared/specdojo-config.js";
+import { getOutputLocale, loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
 import { expandTemplate } from "../shared/text.js";
 import {
   getPath,
@@ -424,12 +427,22 @@ function jobPlanFrontmatter(
   return buildSpecdojoFrontmatter(inner);
 }
 
+// 設定を読めないときも plan は作れるよう、既定の言語にする（exec の execOutputLocale と同じ）。
+function outputLocale(): OutputLocale {
+  try {
+    return getOutputLocale(loadConfig().config);
+  } catch {
+    return DEFAULT_OUTPUT_LOCALE;
+  }
+}
+
 export async function generateJobPlan(
   paths: JobPaths,
   definition: JobDefinition,
   record: JobRunRecord,
 ): Promise<string> {
-  const templatePath = execTemplatePath("xep-job-template.md");
+  const { path: templatePath, locale } = resolveExecTemplate("xep-job-template.md", outputLocale());
+  const t = sharedTranslator(locale);
   if (!existsSync(templatePath)) throw new Error(`Template not found: ${templatePath}`);
   const planPath = taskRecordPaths(paths.executionPath, record.run_id, record.run_id, "job").plan;
   mkdirSync(resolve(planPath, ".."), { recursive: true });
@@ -443,24 +456,22 @@ export async function generateJobPlan(
     _JOB_DESCRIPTION_:
       commandTask?.analysis?.description ??
       (commandTask
-        ? "コマンドの終了結果を evidence として記録する。agent による判断は行わない。"
+        ? t("plan.job.commandOnly")
         : isJobAgentTask(record.task)
           ? record.task.description
           : ""),
     _JOB_EXECUTION_: commandTask
       ? [
-          "### 3.1. 決定論的コマンド",
+          `### 3.1. ${documentHeading("jobCommand", locale)}`,
           "",
-          "runner が次の解決済みコマンドを agent の sandbox 外で直接実行する。",
+          t("plan.job.runner"),
           "",
           "```sh",
           // plan の文面に絶対パスを入れない（PJR-J6YD）。コードの中なので印は Markdown を壊さない。
           maskRecordPaths(jobCommandText(commandTask)),
           "```",
           "",
-          commandTask.analysis
-            ? "コマンドが成功または設定済みの部分成功になった場合、上記の判断を reporter agent が evidence に基づいて行う。"
-            : "コマンドの終了コードから Run の成否を直接決定する。",
+          t(commandTask.analysis ? "plan.job.analysis" : "plan.job.exitCode"),
         ].join("\n")
       : "",
     _JOB_INPUTS_: JSON.stringify(maskRecordValue(record.inputs), null, 2),
@@ -472,10 +483,14 @@ export async function generateJobPlan(
     ),
   };
   const body = expandTemplate(readFileSync(templatePath, "utf8"), values);
-  const content = injectCommonConventions(body, MISSING, new Map<string, string>(), "edit", {
-    executionPath: paths.executionPath,
-    planPath,
-  });
+  const content = injectCommonConventions(
+    body,
+    MISSING,
+    new Map<string, string>(),
+    "edit",
+    { executionPath: paths.executionPath, planPath },
+    locale,
+  );
   writeFileSync(planPath, content, "utf8");
   await formatMarkdownFile(planPath);
   return planPath;
@@ -485,13 +500,14 @@ function jobReviewPlanFrontmatter(
   projectId: string,
   definition: JobDefinition,
   record: JobRunRecord,
+  locale: OutputLocale,
 ): string {
   return buildSpecdojoFrontmatter([
     `id: ${projectId}:xrp-${record.run_id.toLowerCase()}-review`,
     "type: exec-plan",
     "rulebook: none",
     `task_id: ${record.run_id}-review`,
-    `name: ${JSON.stringify(`${definition.name} の実行結果レビュー`)}`,
+    `name: ${JSON.stringify(sharedTranslator(locale)("plan.job.reviewName", { job: definition.name }))}`,
     "mode: review",
     "status: ready",
     `project_id: ${projectId}`,
@@ -507,7 +523,7 @@ export async function generateJobReviewPlan(
   record: JobRunRecord,
   opts: { branch: string; baseCommit: string; outputCommit: string },
 ): Promise<{ planPath: string; resultPath: string }> {
-  const templatePath = execTemplatePath("xrp-job-template.md");
+  const { path: templatePath, locale } = resolveExecTemplate("xrp-job-template.md", outputLocale());
   if (!existsSync(templatePath)) throw new Error(`Template not found: ${templatePath}`);
   const { plan: planPath, result: resultPath } = taskRecordPaths(
     paths.executionPath,
@@ -517,7 +533,7 @@ export async function generateJobReviewPlan(
   );
   mkdirSync(resolve(planPath, ".."), { recursive: true });
   const values: Record<string, string> = {
-    _FRONTMATTER_: jobReviewPlanFrontmatter(paths.projectId, definition, record),
+    _FRONTMATTER_: jobReviewPlanFrontmatter(paths.projectId, definition, record, locale),
     _JOB_ID_: definition.id,
     _JOB_NAME_: definition.name,
     _RUN_ID_: record.run_id,
@@ -527,16 +543,20 @@ export async function generateJobReviewPlan(
     _OUTPUT_COMMIT_: opts.outputCommit,
     _JOB_DESCRIPTION_: definition.description ?? "-",
     _ANALYSIS_DESCRIPTION_: isJobCommandTask(record.task)
-      ? (record.task.analysis?.description ?? "コマンドの終了結果と出力を確認する。")
+      ? (record.task.analysis?.description ?? sharedTranslator(locale)("plan.job.checkOutput"))
       : record.task.description,
     _RESULT_REF_: repoRelative(resultPath),
     _RUN_RESULT_REF_: repoRelative(join(paths.executionPath, record.result_ref)),
   };
   const body = expandTemplate(readFileSync(templatePath, "utf8"), values);
-  const content = injectCommonConventions(body, MISSING, new Map<string, string>(), "review", {
-    executionPath: paths.executionPath,
-    planPath,
-  });
+  const content = injectCommonConventions(
+    body,
+    MISSING,
+    new Map<string, string>(),
+    "review",
+    { executionPath: paths.executionPath, planPath },
+    locale,
+  );
   writeFileSync(planPath, content, "utf8");
   await formatMarkdownFile(planPath);
   return { planPath, resultPath };

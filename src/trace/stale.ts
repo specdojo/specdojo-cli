@@ -2,8 +2,8 @@
 // the current implementation, and let a person record a baseline with a reason.
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
-import { collectResolvedDeliverables, loadCatalogDocs } from "../catalog/build.js";
+import { relative, resolve } from "node:path";
+import { collectResolvedDeliverables, readCatalogDocs } from "../catalog/build.js";
 import type { ResolvedDeliverable } from "../catalog/build-references.js";
 import { isTrashedPath, resolveBasePath } from "../catalog/paths.js";
 import type { EvidenceRef } from "../shared/catalog-render.js";
@@ -25,8 +25,16 @@ import {
   resolveRepoPathValue,
   type RepoResolverContext,
 } from "../shared/repo-resolver.js";
-import { getProjectCatalogPath, loadConfig } from "../shared/specdojo-config.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import {
+  getOutputLocale,
+  getProjectCatalogPath,
+  loadConfig,
+  selectConfigProjectId,
+} from "../shared/specdojo-config.js";
+import { errorSummary } from "../shared/text.js";
 import { writeGradeResult } from "../grade/result.js";
+import { traceTranslator } from "./messages/index.js";
 
 export type EvidenceCommit = { hash: string; date: string; subject: string };
 
@@ -52,9 +60,13 @@ export type TraceStaleReport = {
   noBaseline: Array<{ path: string; localId: string }>;
   /** Catalog documents that are not written yet; they have nothing to compare. */
   notCreated: Array<{ path: string; localId: string }>;
-  /** Documents or evidence that cannot be compared because a repository is not checked out. */
+  /** Documents or evidence that cannot be compared: repository not checked out, broken result. */
   unavailable: Array<{ path: string; localId: string; message: string }>;
+  /** Catalog files that cannot be read; the documents they list were not checked. */
+  skippedCatalogs: SkippedCatalog[];
 };
+
+export type SkippedCatalog = { path: string; reason: string };
 
 type EvidenceDocument = {
   /** Catalog path value (`<repo>:<path>` for a document in a declared repository). */
@@ -66,20 +78,27 @@ type EvidenceDocument = {
 export function selectProjectId(rootDir: string, projectOption: string | undefined): string {
   const { config } = loadConfig(rootDir);
   if (!config) throw new Error("trace requires .specdojo/specdojo.config.json");
-  const id =
-    projectOption?.trim() || config.current_project || Object.keys(config.projects)[0] || "";
+  const id = selectConfigProjectId(config, projectOption);
   if (!config.projects[id]) throw new Error(`Unknown project: ${id}`);
   return id;
 }
 
-/** Catalog deliverables that declare evidence_refs, in catalog order. */
-export function evidenceDocuments(rootDir: string, projectId: string): EvidenceDocument[] {
-  const project = loadConfig(rootDir).config?.projects[projectId];
+/** Catalog deliverables that declare evidence_refs, in catalog order, and the unreadable catalogs. */
+export function evidenceDocuments(
+  rootDir: string,
+  projectId: string,
+): { documents: EvidenceDocument[]; skippedCatalogs: SkippedCatalog[] } {
+  const { config } = loadConfig(rootDir);
+  const project = config?.projects[projectId];
   const catalog = project ? getProjectCatalogPath(project) : undefined;
   if (!catalog) throw new Error(`project ${projectId} has no catalog_path`);
   const documents: EvidenceDocument[] = [];
   const seen = new Set<string>();
-  for (const loaded of loadCatalogDocs(resolve(rootDir, catalog))) {
+  const { loaded: catalogs, skipped } = readCatalogDocs(
+    resolve(rootDir, catalog),
+    getOutputLocale(config),
+  );
+  for (const loaded of catalogs) {
     const resolved: ResolvedDeliverable[] = [];
     collectResolvedDeliverables(
       loaded.doc.groups,
@@ -93,7 +112,13 @@ export function evidenceDocuments(rootDir: string, projectId: string): EvidenceD
       documents.push({ path: resolvedPath, localId: item.local_id, refs: item.evidence_refs });
     }
   }
-  return documents;
+  return {
+    documents,
+    skippedCatalogs: skipped.map(({ filePath, reason }) => ({
+      path: relative(rootDir, filePath),
+      reason,
+    })),
+  };
 }
 
 // Absolute path of a document, or undefined when the document is not written yet. A repository
@@ -165,30 +190,41 @@ function compareEvidence(
   return { evidence, unavailable };
 }
 
+function readBaseline(resultPath: string, rootDir: string): EvidenceBaseline | undefined {
+  try {
+    return readGradeResult(resultPath)?.evidence_baseline;
+  } catch (error) {
+    throw new Error(`${relative(rootDir, resultPath)}: ${errorSummary(error)}`, { cause: error });
+  }
+}
+
 export function traceStale(opts: { rootDir: string; project?: string }): TraceStaleReport {
   const projectId = selectProjectId(opts.rootDir, opts.project);
   const context = repoResolverContextForProject(opts.rootDir, projectId);
+  const { documents, skippedCatalogs } = evidenceDocuments(opts.rootDir, projectId);
   const report: TraceStaleReport = {
     checked: 0,
     stale: [],
     noBaseline: [],
     notCreated: [],
     unavailable: [],
+    skippedCatalogs,
   };
-  for (const document of evidenceDocuments(opts.rootDir, projectId)) {
+  for (const document of documents) {
     const entry = { path: document.path, localId: document.localId };
-    let resultPath: string;
+    let baseline: EvidenceBaseline | undefined;
     try {
       const documentPath = locateDocument(context, document.path);
       if (!documentPath) {
         report.notCreated.push(entry);
         continue;
       }
-      resultPath = gradeResultPathForDocument({
+      const resultPath = gradeResultPathForDocument({
         documentPath,
         project: projectId,
         rootDir: opts.rootDir,
       });
+      baseline = readBaseline(resultPath, opts.rootDir);
     } catch (err) {
       report.unavailable.push({
         ...entry,
@@ -196,7 +232,6 @@ export function traceStale(opts: { rootDir: string; project?: string }): TraceSt
       });
       continue;
     }
-    const baseline = readGradeResult(resultPath)?.evidence_baseline;
     if (!baseline) {
       report.noBaseline.push(entry);
       continue;
@@ -225,9 +260,21 @@ function evidenceLabel(evidence: { path: string; symbol?: string }): string {
   return evidence.symbol ? `${evidence.path} (symbol ${evidence.symbol})` : evidence.path;
 }
 
+export function skippedCatalogLines(
+  skippedCatalogs: readonly SkippedCatalog[],
+  locale?: OutputLocale,
+): string[] {
+  const t = traceTranslator(locale);
+  return skippedCatalogs.map((entry) => t("skipped.catalog", entry));
+}
+
 /** Text report. Documents without a baseline are listed only with `verbose` (they are many). */
-export function formatTraceStaleReport(report: TraceStaleReport, verbose = false): string {
-  const lines: string[] = [];
+export function formatTraceStaleReport(
+  report: TraceStaleReport,
+  verbose = false,
+  locale?: OutputLocale,
+): string {
+  const lines = skippedCatalogLines(report.skippedCatalogs, locale);
   for (const document of report.stale) {
     const { baseline } = document;
     const how =
@@ -257,7 +304,7 @@ export function formatTraceStaleReport(report: TraceStaleReport, verbose = false
     for (const entry of report.noBaseline) lines.push(`  - ${entry.path} [${entry.localId}]`);
   }
   lines.push(
-    `Summary: checked=${report.checked} stale=${report.stale.length} no-baseline=${report.noBaseline.length} not-created=${report.notCreated.length} unavailable=${report.unavailable.length}`,
+    `Summary: checked=${report.checked} stale=${report.stale.length} no-baseline=${report.noBaseline.length} not-created=${report.notCreated.length} unavailable=${report.unavailable.length} skipped-catalogs=${report.skippedCatalogs.length}`,
   );
   return `${lines.join("\n")}\n`;
 }
@@ -281,7 +328,8 @@ export async function traceConfirm(opts: {
   const projectId = selectProjectId(opts.rootDir, opts.project);
   const context = repoResolverContextForProject(opts.rootDir, projectId);
   const documentPath = resolveDocument(context, opts.path);
-  const document = evidenceDocuments(opts.rootDir, projectId).find((candidate) => {
+  const { documents, skippedCatalogs } = evidenceDocuments(opts.rootDir, projectId);
+  const document = documents.find((candidate) => {
     try {
       return resolveDocument(context, candidate.path) === documentPath;
     } catch {
@@ -289,7 +337,12 @@ export async function traceConfirm(opts: {
     }
   });
   if (!document) {
-    throw new Error(`${opts.path}: no catalog deliverable with evidence_refs has this path`);
+    const t = traceTranslator(getOutputLocale(loadConfig(opts.rootDir).config));
+    const files = skippedCatalogs.map((entry) => `${entry.path}: ${entry.reason}`).join("; ");
+    throw new Error(
+      `${opts.path}: no catalog deliverable with evidence_refs has this path` +
+        (files ? `; ${t("skipped.notFoundWithCatalogs", { files })}` : ""),
+    );
   }
   const resultPath = gradeResultPathForDocument({
     documentPath,

@@ -8,8 +8,10 @@ import {
   resolveSpecdojoTemplatePath,
   resolveSpecdojoTemplatesDir,
 } from "../../../src/docs/template-resolution.js";
+import { specdojoLocalizedDirectoryPaths } from "../../../src/shared/template-resolution.js";
 
 const TEMPLATE_DIR = "docs/ja/specdojo/templates";
+const ENGLISH_TEMPLATE_DIR = "docs/en/specdojo/templates";
 
 function writeTemplate(root: string, fileName: string): string {
   const templatePath = join(root, TEMPLATE_DIR, fileName);
@@ -120,6 +122,33 @@ describe("resolveSpecdojoPath", () => {
       expect(
         resolveSpecdojoReferencePathIfExists(relativePath, { repositoryRoot, packageRoot }),
       ).toBe("node_modules/specdojo/docs/ja/specdojo/rulebooks/example-rulebook.md");
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("specdojoLocalizedDirectoryPaths", () => {
+  it("置き場ごとに kata_locale の版を日本語版より先に返す", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-template-resolution-"));
+    try {
+      const repositoryRoot = join(root, "repository");
+      const packageRoot = join(root, "package");
+      const roots = { repositoryRoot, packageRoot, workingKataRepo: null };
+      mkdirSync(join(repositoryRoot, TEMPLATE_DIR), { recursive: true });
+      mkdirSync(join(packageRoot, TEMPLATE_DIR), { recursive: true });
+      mkdirSync(join(packageRoot, ENGLISH_TEMPLATE_DIR), { recursive: true });
+
+      expect(specdojoLocalizedDirectoryPaths(TEMPLATE_DIR, { ...roots, kataLocale: "en" })).toEqual(
+        [
+          join(repositoryRoot, TEMPLATE_DIR),
+          join(packageRoot, ENGLISH_TEMPLATE_DIR),
+          join(packageRoot, TEMPLATE_DIR),
+        ],
+      );
+      expect(specdojoLocalizedDirectoryPaths(TEMPLATE_DIR, { ...roots, kataLocale: "ja" })).toEqual(
+        [join(repositoryRoot, TEMPLATE_DIR), join(packageRoot, TEMPLATE_DIR)],
+      );
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

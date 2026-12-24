@@ -81,7 +81,7 @@ specdojo:
 | テスト           | [[specdojo:cbt-contracts-sample\|契約一覧]]                                        | `nfr-perf-001` は `SAC-PERF-01`、`nfr-perf-003` は `SAC-PERF-02` の「サービスの品質」の行で確かめる                     |
 | 契約とテスト     | `cbt-contracts`（未作成）                                                          | 「サービスの品質」の `nfr-perf-002`・`nfr-perf-004`〜`nfr-perf-006` の各行（置き場の例は `tests/quality/performance/`） |
 | テスト方針       | [[specdojo:cbt-policy-sample\|テスト方針]]                                         | 性能のテストを流す段・頻度（リリース前）と関門の条件                                                                    |
-| 運用監視         | [[specdojo:opd-monitoring-sample\|運用方針・設計: 監視]]                           | 運用後の監視の対象。応答時間を監視に加えるときの変更先                                                                  |
+| 運用監視         | [[specdojo:opd-monitoring-sample\|運用方針・設計（監視）]]                         | 運用後の監視の対象。応答時間を監視に加えるときの変更先                                                                  |
 
 ## 6. 未決事項
 

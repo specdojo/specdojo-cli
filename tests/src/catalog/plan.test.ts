@@ -21,7 +21,7 @@ import {
   type DctPlan,
   type DctPlanDeliverable,
 } from "../../../src/catalog/plan.js";
-import { renderPlanPrompt } from "../../../src/catalog/plan-prompt.js";
+import { type PlanPromptOptions, renderPlanPrompt } from "../../../src/catalog/plan-prompt.js";
 import type { DctTemplateDoc } from "../../../src/catalog/types.js";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -603,7 +603,7 @@ describe("loadTemplateForDomain", () => {
 });
 
 describe("renderPlanPrompt", () => {
-  const prompt = renderPlanPrompt({
+  const options: PlanPromptOptions = {
     projectId: "prj-0001",
     domain: "data-flow",
     templateId: "specdojo:dct-data-flow-template",
@@ -615,6 +615,16 @@ describe("renderPlanPrompt", () => {
       { kind: "existing-catalog", path: "docs/ja/projects/prj-0001/dct-data-flow.yaml" },
     ],
     planExists: true,
+  };
+  const prompt = renderPlanPrompt(options);
+
+  it("writes the same instruction in English when the output language is en", () => {
+    for (const inputs of [options.inputs, []]) {
+      const japanese = renderPlanPrompt({ ...options, inputs });
+      const english = renderPlanPrompt({ ...options, inputs, locale: "en" });
+      expect(english).not.toMatch(/[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/u);
+      expect(english.split("\n")).toHaveLength(japanese.split("\n").length);
+    }
   });
 
   it("states the output path and schema the agent must conform to", () => {

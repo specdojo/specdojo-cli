@@ -34,7 +34,11 @@ it.each(["interactive", "yes", "project"])(
       output.push(String(chunk));
       return true;
     });
-    const question = vi.fn().mockResolvedValueOnce("codex").mockResolvedValueOnce("alice");
+    const question = vi
+      .fn()
+      .mockResolvedValueOnce("en")
+      .mockResolvedValueOnce("codex")
+      .mockResolvedValueOnce("alice");
     if (mode === "interactive") {
       await runInit({}, { prompter: { question, close() {} } });
     } else {
@@ -43,14 +47,16 @@ it.each(["interactive", "yes", "project"])(
     const config = loadConfig(dir).config!;
     const projectId = mode === "project" ? "prj-1234" : "prj-0001";
     if (mode === "interactive") {
-      expect(question).toHaveBeenCalledTimes(2);
+      expect(question).toHaveBeenCalledTimes(3);
       expect(config.projects).toEqual({});
       expect(config.current_project).toBeUndefined();
       expect(loadConfig(dir).userNickname).toBe("alice");
       expect(existsSync(join(dir, "docs/ja/projects"))).toBe(false);
       expect(existsSync(join(dir, ".specdojo/agent-members.yaml"))).toBe(false);
       expect(existsSync(join(dir, ".agents/skills/specdojo-onboarding/SKILL.md"))).toBe(true);
-      expect(output.join("")).toContain("Run npm run orch:sol");
+      // package.json が無いので、npm の script ではなく同じ起動のコマンドを案内する。
+      expect(output.join("")).toContain("Run npx specdojo orchestrator launch");
+      expect(output.join("")).not.toContain("npm run orch:");
       expect(output.join("")).toContain("stage 0 of orchestrator brief");
       const brief = JSON.parse(await runOrchestratorBrief({ format: "json" }));
       expect(brief.stage.number).toBe(0);

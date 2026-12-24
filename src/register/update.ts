@@ -116,7 +116,7 @@ export function applyItemUpdate(opts: {
     let editDiff: string[] = [];
     if (opts.ticketEdits) {
       const replaced = replaceTicketSections(readFileSync(ticketPath, "utf8"), sections).content;
-      editDiff = applyTicketEdits(replaced, opts.ticketEdits).diff;
+      editDiff = applyTicketEdits(replaced, opts.ticketEdits, opts.paths.locale).diff;
     }
     const lines = [`Would update ${ticketPath} (${opts.updated.id} ${label}):`];
     for (const line of editDiff) lines.push(`  ${line}`);
@@ -137,7 +137,9 @@ export function applyItemUpdate(opts: {
   let content = beforeContent;
   const sectionResult = replaceTicketSections(content, sections);
   content = sectionResult.content;
-  const editResult = opts.ticketEdits ? applyTicketEdits(content, opts.ticketEdits) : undefined;
+  const editResult = opts.ticketEdits
+    ? applyTicketEdits(content, opts.ticketEdits, opts.paths.locale)
+    : undefined;
   if (editResult) content = editResult.content;
   if (opts.title !== undefined) content = setRegisterItemTitle(content, opts.title);
   if (opts.description !== undefined) {

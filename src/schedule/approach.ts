@@ -14,8 +14,10 @@ import { readGradeResultForDocument, validateGradeResult } from "../grade/result
 import { KATA_MISSING, loadRulebookRefs, resolveKataRefs, type KataRefs } from "../kata/kata.js";
 import type { Approach } from "../shared/agent-types.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { isBundledPackagePath } from "../shared/package-paths.js";
 import { repoResolverContextForProject, resolveCatalogFilePath } from "../shared/repo-resolver.js";
+import { scheduleTranslator } from "./messages/index.js";
 
 export type KataKindKey = keyof KataRefs;
 export const KATA_KINDS: readonly KataKindKey[] = ["rulebook", "recipe", "sample", "template"];
@@ -270,43 +272,45 @@ export function resolveRecommendedApproach(input: {
   resolvedEvidenceCount: number;
   kataTarget?: KataKindKey;
   bootstrapScope?: KataKindKey[];
+  locale?: OutputLocale;
 }): { approach: RecommendedApproach; reasons: string[] } {
+  const t = scheduleTranslator(input.locale);
   switch (input.intent) {
     case "improve-kata":
       if (!input.kataTarget)
-        return { approach: "undecided", reasons: ["improve-kata には kata_target が必要"] };
+        return { approach: "undecided", reasons: [t("approach.improveNeedsTarget")] };
       if (input.usability[input.kataTarget] === "not-needed")
-        return { approach: "undecided", reasons: [`${input.kataTarget} は not-needed`] };
+        return {
+          approach: "undecided",
+          reasons: [t("approach.kataNotNeeded", { kind: input.kataTarget })],
+        };
       return {
         approach: MAINTENANCE_APPROACH[input.kataTarget],
-        reasons: [`${input.kataTarget} を改善する`],
+        reasons: [t("approach.improveKata", { kind: input.kataTarget })],
       };
     case "confirm-deliverable":
-      return { approach: "finalize", reasons: ["成果物を人間が確定する"] };
+      return { approach: "finalize", reasons: [t("approach.confirmDeliverable")] };
     case "confirm-with-kata-set":
       return input.bootstrapScope?.length
-        ? { approach: "bootstrap-finalize", reasons: ["成果物と Kata 一式を人間が確定する"] }
-        : { approach: "undecided", reasons: ["confirm-with-kata-set には bootstrap_scope が必要"] };
+        ? { approach: "bootstrap-finalize", reasons: [t("approach.confirmWithKata")] }
+        : { approach: "undecided", reasons: [t("approach.confirmNeedsScope")] };
     case "deduplicate-across-deliverables":
-      return { approach: "cross-deliverable-dedup", reasons: ["成果物群の重複を整理する"] };
+      return { approach: "cross-deliverable-dedup", reasons: [t("approach.deduplicate")] };
     case "reflect-implementation":
       return input.resolvedEvidenceCount > 0
-        ? { approach: "retrofit", reasons: ["解決済み実装エビデンスを反映する"] }
-        : { approach: "undecided", reasons: ["解決済み evidence_refs がない"] };
+        ? { approach: "retrofit", reasons: [t("approach.reflectEvidence")] }
+        : { approach: "undecided", reasons: [t("approach.noEvidence")] };
     case "bootstrap-kata-set": {
       const scope = input.bootstrapScope ?? [];
       if (scope.length === 0)
-        return {
-          approach: "undecided",
-          reasons: ["bootstrap-kata-set には bootstrap_scope が必要"],
-        };
+        return { approach: "undecided", reasons: [t("approach.bootstrapNeedsScope")] };
       if (scope.some((kind) => input.usability[kind] === "not-needed"))
-        return { approach: "undecided", reasons: ["bootstrap_scope に not-needed が含まれる"] };
+        return { approach: "undecided", reasons: [t("approach.scopeHasNotNeeded")] };
       if (scope.every((kind) => input.usability[kind] === "usable"))
-        return { approach: "undecided", reasons: ["bootstrap_scope はすべて利用可能"] };
+        return { approach: "undecided", reasons: [t("approach.scopeAllUsable")] };
       return {
         approach: "bootstrap",
-        reasons: [`Kata 一式を初期整備する（成果物実在: ${input.deliverableExists}）`],
+        reasons: [t("approach.bootstrapKata", { exists: String(input.deliverableExists) })],
       };
     }
     case "draft-with-context":
@@ -314,20 +318,20 @@ export function resolveRecommendedApproach(input: {
       const required = KATA_KINDS.filter((kind) => input.usability[kind] !== "not-needed");
       const unknown = required.filter((kind) => input.usability[kind] === "unknown");
       if (unknown.length)
-        return { approach: "undecided", reasons: [`grade がない Kata: ${unknown.join(", ")}`] };
+        return {
+          approach: "undecided",
+          reasons: [t("approach.ungradedKata", { kinds: unknown.join(", ") })],
+        };
       if (input.intent === "draft-with-context") {
         return required.every((kind) => input.usability[kind] === "usable")
-          ? { approach: "draft", reasons: ["人が雛形へ文脈を記入してから下書きする"] }
-          : {
-              approach: "undecided",
-              reasons: ["draft-with-context には必要な Kata がすべて利用可能であることが必要"],
-            };
+          ? { approach: "draft", reasons: [t("approach.draftWithContext")] }
+          : { approach: "undecided", reasons: [t("approach.contextNeedsKata")] };
       }
       if (required.every((kind) => input.usability[kind] === "usable"))
-        return { approach: "fully-guided", reasons: ["必要な Kata がすべて利用可能"] };
+        return { approach: "fully-guided", reasons: [t("approach.allKataUsable")] };
       if (input.usability.recipe === "usable")
-        return { approach: "recipe-guided", reasons: ["recipe が利用可能"] };
-      return { approach: "freeform", reasons: ["利用可能な recipe がない"] };
+        return { approach: "recipe-guided", reasons: [t("approach.recipeUsable")] };
+      return { approach: "freeform", reasons: [t("approach.noUsableRecipe")] };
     }
   }
 }
@@ -349,16 +353,17 @@ function usability(fact: KataFact): EffectiveUsability {
 export function deriveApproaches(opts: {
   facts: ReturnType<typeof collectApproachFacts>["deliverables"];
   rules: ApproachRule[];
+  locale?: OutputLocale;
 }): { deliverables: StrategyDeliverableApproach[]; errors: string[]; warnings: string[] } {
+  const t = scheduleTranslator(opts.locale);
   const errors: string[] = [];
   const warnings: string[] = [];
   const byId = new Map(opts.facts.map((item) => [item.local_id, item]));
   const ruleById = new Map<string, ApproachRule>();
   for (const rule of opts.rules) {
     for (const localId of rule.local_ids) {
-      if (!byId.has(localId)) errors.push(`approach_rules: scope にない local_id '${localId}'`);
-      if (ruleById.has(localId))
-        errors.push(`approach_rules: local_id '${localId}' が重複している`);
+      if (!byId.has(localId)) errors.push(t("approach.ruleOutsideScope", { localId }));
+      if (ruleById.has(localId)) errors.push(t("approach.duplicateRule", { localId }));
       ruleById.set(localId, rule);
     }
   }
@@ -366,12 +371,13 @@ export function deriveApproaches(opts: {
   for (const item of opts.facts) {
     const rule = ruleById.get(item.local_id);
     if (!rule) {
-      errors.push(`${item.local_id}: approach_rules に intent 宣言がない`);
+      errors.push(t("approach.missingIntent", { localId: item.local_id }));
       continue;
     }
     for (const kind of KATA_KINDS) {
       const fact = item.facts.kata[kind];
-      if (fact.broken_reference) errors.push(`${item.local_id}: ${kind} の宣言先が存在しない`);
+      if (fact.broken_reference)
+        errors.push(t("approach.brokenReference", { localId: item.local_id, kind }));
     }
     const decision = resolveRecommendedApproach({
       intent: rule.intent,
@@ -382,18 +388,18 @@ export function deriveApproaches(opts: {
       resolvedEvidenceCount: item.facts.resolvedEvidenceCount,
       ...(rule.kata_target ? { kataTarget: rule.kata_target } : {}),
       ...(rule.bootstrap_scope ? { bootstrapScope: rule.bootstrap_scope } : {}),
+      locale: opts.locale,
     });
     const assumedUsable = KATA_KINDS.filter((kind) =>
       isAssumedUsableBundledKata(item.facts.kata[kind]),
     );
     const reasons = assumedUsable.length
-      ? [
-          ...decision.reasons,
-          `grade の記録が無い配布物の Kata を usable とみなした: ${assumedUsable.join(", ")}`,
-        ]
+      ? [...decision.reasons, t("approach.assumedUsable", { kinds: assumedUsable.join(", ") })]
       : decision.reasons;
     if (decision.approach === "undecided") {
-      errors.push(`${item.local_id}: approach を導出できない (${reasons.join(" / ")})`);
+      errors.push(
+        t("approach.undecided", { localId: item.local_id, reasons: reasons.join(" / ") }),
+      );
       continue;
     }
     if (assumedUsable.length) {

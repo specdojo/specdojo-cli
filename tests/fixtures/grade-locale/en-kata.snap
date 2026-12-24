@@ -1,0 +1,9 @@
+warning: docs/ja/specdojo/rulebooks/alpha-rulebook.md: F001 (vp-arc-conciseness): quote not found in the document; kept the declared line (recorded line=1): "Keep the release notes current."
+graded: docs/ja/specdojo/rulebooks/alpha-rulebook.md actor=actual-grader verdict=pass score=94 findings=1
+kata results:
+  alpha: complete
+  beta: failed
+  gamma: pending
+grade run stopped by rate limit: agent=actual-grader run_id=locale-kata; rerun with the same --run-id to resume
+grade run remaining: docs/ja/specdojo/rulebooks/beta-rulebook.md
+grade run remaining: docs/ja/specdojo/rulebooks/gamma-rulebook.md

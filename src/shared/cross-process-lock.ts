@@ -127,12 +127,17 @@ const parentPid = Number(parentText);
 function heartbeat() {
   try {
     process.kill(parentPid, 0);
+  } catch {
+    process.exit(0);
+  }
+  try {
     const owner = JSON.parse(fs.readFileSync(ownerPath, "utf8"));
     if (owner.token !== token) process.exit(0);
     const now = new Date();
     fs.utimesSync(lockDir, now, now);
-  } catch {
-    process.exit(0);
+  } catch (error) {
+    // Only a lock that is gone ends the heartbeat; any other failure is retried at the next beat.
+    if (error && (error.code === "ENOENT" || error.code === "ENOTDIR")) process.exit(0);
   }
 }
 heartbeat();
@@ -163,22 +168,66 @@ function lockAgeMs(lockDir: string): number | null {
   }
 }
 
+type LockObservation = { token: string; at: number; graceUntil?: number };
+const lockObservations = new Map<string, LockObservation>();
+
+/**
+ * True while the owner of a stale-looking lock may still be about to refresh it. After the machine
+ * slept, a waiting process can run before the owner's heartbeat does. A wait whose previous look at
+ * the same owner's lock is longer ago than a heartbeat therefore leaves two heartbeats, once.
+ */
+function ownerMayStillRefresh(lockDir: string, stale: boolean): boolean {
+  const token = readLockOwner(lockDir)?.token;
+  if (token === undefined) return false;
+  const key = resolve(lockDir);
+  const now = Date.now();
+  const previous = lockObservations.get(key);
+  const seen = previous?.token === token ? previous : undefined;
+  const graceUntil = !stale
+    ? undefined
+    : (seen?.graceUntil ??
+      (seen && now - seen.at > LOCK_HEARTBEAT_MS ? now + 2 * LOCK_HEARTBEAT_MS : undefined));
+  lockObservations.set(key, { token, at: now, ...(graceUntil ? { graceUntil } : {}) });
+  return graceUntil !== undefined && now < graceUntil;
+}
+
 /** Removes the lock when its heartbeat stopped. Returns true when the lock no longer exists. */
 export function tryRemoveStaleLock(lockDir: string, staleMs: number = LOCK_STALE_MS): boolean {
   const ageMs = lockAgeMs(lockDir);
   if (ageMs === null) return true;
-  if (ageMs <= staleMs) return false;
+  if (ownerMayStillRefresh(lockDir, ageMs > staleMs) || ageMs <= staleMs) return false;
 
-  const staleDir = `${lockDir}.stale-${process.pid}-${randomHex(4)}`;
+  // One process takes over at a time and checks the age again under the guard: another process may
+  // have replaced the stale lock since the check above, and its new lock must survive (PJR-93PN).
+  const guardDir = `${lockDir}.takeover`;
   try {
-    // Rename first so a competing process can never make us delete its newly acquired lock.
-    renameSync(lockDir, staleDir);
+    mkdirSync(guardDir);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException | null)?.code === "ENOENT") return true;
-    throw error;
+    if ((error as NodeJS.ErrnoException | null)?.code !== "EEXIST") throw error;
+    const guardAgeMs = lockAgeMs(guardDir);
+    // The process taking over crashed; clear its guard so that the next attempt can proceed.
+    if (guardAgeMs !== null && guardAgeMs > LOCK_STALE_MS) {
+      rmSync(guardDir, { recursive: true, force: true });
+    }
+    return false;
   }
-  rmSync(staleDir, { recursive: true, force: true });
-  return true;
+  try {
+    const currentAgeMs = lockAgeMs(lockDir);
+    if (currentAgeMs === null) return true;
+    if (currentAgeMs <= staleMs) return false;
+    const staleDir = `${lockDir}.stale-${process.pid}-${randomHex(4)}`;
+    try {
+      // Rename first so that the owner releasing the lock never sees a half-removed directory.
+      renameSync(lockDir, staleDir);
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException | null)?.code === "ENOENT") return true;
+      throw error;
+    }
+    rmSync(staleDir, { recursive: true, force: true });
+    return true;
+  } finally {
+    rmSync(guardDir, { recursive: true, force: true });
+  }
 }
 
 /** True when the lock exists and its heartbeat is fresh. */

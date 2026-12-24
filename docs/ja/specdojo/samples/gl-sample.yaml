@@ -17,9 +17,16 @@ terms:
     notes: この店舗の初期リリースでは、人が販売・在庫・つけの記録と確認を行う。外部システムとの連携は扱わない。
     status: official
 
+  - id: tm-shop
+    term: 店舗
+    englishName: shop
+    definition: 顧客に商品を販売する店と、その業務を行う場所。
+    notes: store は、ファイル名・パス・ID などの識別子だけに使う。
+    status: official
+
   - id: tm-shop-owner
     term: 店主代表
-    englishName: shop owner representative
+    englishName: shop representative
     aliases: [店主]
     definition: 店舗の業務要件と運用方針を決め、最終判断を担う店舗側の代表者。
     notes: 主なシステム利用者でもある。
@@ -33,12 +40,22 @@ terms:
     definition: 店頭で商品を買う人。
     notes: 子どもと大人を区別しない。
     category: tm-actor
-    relatedTerms: [tm-sales-regular-customer]
+    relatedTerms: [tm-sales-regular-customer, tm-shop-visitor]
+    status: official
+
+  - id: tm-shop-visitor
+    term: 来店客
+    englishName: visitor
+    definition: 店舗を訪れた人。商品を買うかどうかを問わない。
+    notes: 商品を買う人を指す顧客（customer）とは区別する。
+    category: tm-actor
+    relatedTerms: [tm-sales-customer]
     status: official
 
   - id: tm-sales-regular-customer
     term: 常連客
     englishName: regular customer
+    aliases: [常連顧客]
     definition: 顧客のうち、店主代表がつけの利用を認めた人。
     notes: 来店回数が多いだけでは常連客にならない。店番をする家族は、店主代表が認めていない顧客のつけを受け付けない。
     category: tm-actor
@@ -130,4 +147,502 @@ terms:
     notes: "未設定の常連客には上限を設けない。_UNDECIDED_: 上限を超えるつけの申し出を、店主代表の承認で受け付けるか断るか。"
     category: tm-sales
     relatedTerms: [tm-accounts-receivable, tm-sales-credit-balance]
+    status: official
+
+  - id: tm-shop-both-representatives
+    term: 両代表
+    englishName: both representatives
+    definition: 店主代表と家族利用者代表の二人をまとめて指す呼び方。
+    category: tm-actor
+    relatedTerms: [tm-shop-owner]
+    status: official
+
+  - id: tm-shop-clerk
+    term: 店番担当
+    englishName: shopkeeper on duty
+    definition: 店主代表または家族利用者代表のうち、その日に店頭で最初に対応する人。
+    category: tm-actor
+    relatedTerms: [tm-shop-both-representatives]
+    status: official
+
+  - id: tm-shop-developer
+    term: 開発担当
+    englishName: developer
+    definition: 販売・在庫・つけの記録を支えるシステムの設計と実装を主導する人。
+    category: tm-actor
+    status: official
+
+  - id: tm-shop-peer-reviewer
+    term: 同行レビュー担当
+    englishName: peer reviewer
+    definition: 開発担当とは別の立場で、記録や試験の結果を確かめる人。
+    category: tm-actor
+    relatedTerms: [tm-shop-developer]
+    status: official
+
+  - id: tm-shop-technical-mentor
+    term: 技術メンター
+    englishName: technical mentor
+    definition: 外部の協力者として、設計の方針に助言する人。
+    category: tm-actor
+    status: official
+
+  - id: tm-shop-operations-advisor
+    term: 店舗運営アドバイザー
+    englishName: shop operations advisor
+    definition: 欠品や記録漏れの傾向から、店舗の運営の改善点を助言する人。
+    category: tm-actor
+    status: official
+
+  - id: tm-shop-supplier
+    term: 仕入先
+    englishName: supplier
+    aliases: [仕入れ先]
+    definition: 店舗が商品を発注し、納品を受ける相手の事業者。
+    category: tm-actor
+    relatedTerms: [tm-purchasing]
+    status: official
+
+  - id: tm-shop-headquarters
+    term: 本部
+    englishName: headquarters
+    definition: 店舗が確定した売上の登録を受け付ける、店舗の外の組織。
+    notes: 本部への登録を扱う一部の完成例だけに現れる。
+    category: tm-actor
+    status: official
+
+  - id: tm-sales-over-the-counter
+    term: 店頭販売
+    englishName: over-the-counter sales
+    definition: 来店した顧客に、店頭で商品を渡す販売。
+    category: tm-sales
+    relatedTerms: [tm-sales-cash]
+    status: official
+
+  - id: tm-sales-cash
+    term: 現金販売
+    englishName: cash sale
+    definition: 代金をその場で現金で受け取る販売。
+    category: tm-sales
+    relatedTerms: [tm-accounts-receivable]
+    status: official
+
+  - id: tm-sales-credit-sale
+    term: つけ販売
+    englishName: credit sale
+    aliases: [sale on credit]
+    definition: 商品を渡し、代金をつけとして記録する一回の取引。
+    category: tm-sales
+    relatedTerms: [tm-accounts-receivable]
+    status: official
+
+  - id: tm-sales-credit-settlement
+    term: つけ精算
+    englishName: credit settlement
+    definition: 常連客からつけの支払いを受け取り、つけ残高を減らすこと。
+    category: tm-sales
+    relatedTerms: [tm-sales-credit-balance]
+    status: official
+
+  - id: tm-sales-credit-ledger
+    term: つけ台帳
+    englishName: credit ledger
+    definition: 常連客ごとのつけ販売・支払い・残高を記録する台帳。
+    category: tm-sales
+    relatedTerms: [tm-sales-credit-balance]
+    status: official
+
+  - id: tm-sales-customer-ledger
+    term: 顧客台帳
+    englishName: customer ledger
+    definition: 常連客の氏名とつけ上限を記録する台帳。
+    category: tm-sales
+    relatedTerms: [tm-sales-regular-customer]
+    status: official
+
+  - id: tm-sales-checkout
+    term: 会計
+    englishName: checkout
+    definition: 顧客が買う商品の合計を示し、代金を受け取る店頭の手続き。
+    notes: 帳簿や決算を扱う会計（accounting）は含めない。
+    category: tm-sales
+    relatedTerms: [tm-sales-checkout-finalization]
+    status: official
+
+  - id: tm-sales-checkout-finalization
+    term: 会計確定
+    englishName: finalize the checkout
+    aliases: [checkout finalization]
+    definition: 会計の内容と受け取りを、変更しない販売の結果として記録すること。
+    notes: 控えの印字や在庫への反映は、会計確定の後の業務とする。
+    category: tm-sales
+    relatedTerms: [tm-sales-checkout]
+    status: official
+
+  - id: tm-sales-transaction
+    term: 取引
+    englishName: transaction
+    definition: 一人の顧客への一回の会計で扱う、販売のまとまり。
+    category: tm-sales
+    relatedTerms: [tm-sales-transaction-number, tm-sales-line-item]
+    status: official
+
+  - id: tm-sales-transaction-number
+    term: 取引番号
+    englishName: transaction number
+    definition: 取引を一意に見分ける番号。
+    category: tm-sales
+    status: official
+
+  - id: tm-sales-line-item
+    term: 明細
+    englishName: line item
+    definition: 取引や帳票の中で、商品ごとの数量と金額を示す行。
+    category: tm-sales
+    status: official
+
+  - id: tm-sales-record
+    term: 販売記録
+    englishName: sales record
+    definition: いつ、何を、いくつ、いくらで販売したかを残した記録。
+    category: tm-sales
+    relatedTerms: [tm-sales-revenue-record]
+    status: official
+
+  - id: tm-sales-revenue-record
+    term: 売上記録
+    englishName: sales transaction record
+    definition: 会計確定した一回の取引を、支払区分と合計金額で表す記録。
+    notes: 業務で販売を書き残すもの全般を指す販売記録と区別する。
+    category: tm-sales
+    relatedTerms: [tm-sales-record, tm-sales-revenue-line]
+    status: official
+
+  - id: tm-sales-revenue-line
+    term: 売上明細
+    englishName: sales line item
+    definition: 売上記録の中の、商品ごとの数量・単価・小計。
+    category: tm-sales
+    relatedTerms: [tm-sales-revenue-record]
+    status: official
+
+  - id: tm-sales-revenue-registration
+    term: 売上登録
+    englishName: sales registration
+    definition: 会計確定した販売を、売上としてシステムや本部へ登録すること。
+    category: tm-sales
+    relatedTerms: [tm-sales-headquarters-acceptance]
+    status: official
+
+  - id: tm-sales-headquarters-acceptance
+    term: 本部受付
+    englishName: acceptance by headquarters
+    aliases: [headquarters acceptance]
+    definition: 店舗から送った売上登録を、本部が受け付けたこと。
+    notes: 店舗での会計確定とは区別する。
+    category: tm-sales
+    relatedTerms: [tm-shop-headquarters]
+    status: official
+
+  - id: tm-sales-awaiting-reconciliation
+    term: 照合待ち
+    englishName: awaiting reconciliation
+    definition: 登録や保存の成否を決められず、記録を見比べて確かめるまで確定しない取引の状態。
+    category: tm-sales
+    status: official
+
+  - id: tm-sales-amount-due
+    term: 請求額
+    englishName: amount due
+    aliases: [請求金額]
+    definition: 顧客が一回の取引で支払う金額。
+    category: tm-sales
+    status: official
+
+  - id: tm-sales-change
+    term: 釣銭
+    englishName: change
+    definition: 受け取った現金が請求額を超えるときに、顧客へ返す金額。
+    category: tm-sales
+    relatedTerms: [tm-sales-amount-due]
+    status: official
+
+  - id: tm-sales-price
+    term: 売価
+    englishName: selling price
+    definition: 商品を顧客に販売するときの単価。
+    category: tm-sales
+    status: official
+
+  - id: tm-sales-receipt
+    term: レシート
+    englishName: receipt
+    definition: 取引の内容を印字して、顧客へ渡す紙。
+    category: tm-sales
+    relatedTerms: [tm-sales-slip]
+    status: official
+
+  - id: tm-sales-slip
+    term: 販売控え
+    englishName: shop copy of the sale
+    definition: 販売の内容を、店舗に残すために書いた、または保存した控え。
+    category: tm-sales
+    relatedTerms: [tm-sales-receipt]
+    status: official
+
+  - id: tm-sales-print-status
+    term: 発行状況
+    englishName: issue status
+    definition: 控えごとに、印字済み・未印字・結果不明のどれかを示す区分。
+    category: tm-sales
+    relatedTerms: [tm-sales-receipt]
+    status: official
+
+  - id: tm-sales-missed-entry
+    term: 記録漏れ
+    englishName: missed entry
+    definition: 販売・つけ・在庫の動きがあったのに、記録に残っていないこと。
+    category: tm-sales
+    status: official
+
+  - id: tm-sales-quantity-sold
+    term: 販売数
+    englishName: quantity sold
+    definition: 期間内に販売した商品の個数。
+    notes: 在庫のうち販売できる数である販売可能数とは区別する。
+    category: tm-sales
+    status: official
+
+  - id: tm-sales-product-lookup
+    term: 商品照会
+    englishName: product lookup
+    definition: 商品のコードや名前から、売価などの情報を調べること。
+    category: tm-sales
+    status: official
+
+  - id: tm-purchasing
+    term: 仕入
+    englishName: purchasing
+    aliases: [仕入れ]
+    definition: 販売する商品を仕入先へ発注し、受け取って店舗の在庫にすること。
+    status: official
+
+  - id: tm-purchasing-planning
+    term: 仕入計画
+    englishName: purchase planning
+    definition: 補充依頼をもとに、発注する商品・数量・仕入先を決めて発注する業務。
+    category: tm-purchasing
+    relatedTerms: [tm-purchasing-order]
+    status: official
+
+  - id: tm-purchasing-order
+    term: 発注
+    englishName: order
+    definition: 商品と数量を示して、仕入先へ納品を依頼すること。
+    category: tm-purchasing
+    relatedTerms: [tm-purchasing-order-content, tm-purchasing-order-unit]
+    status: official
+
+  - id: tm-purchasing-order-content
+    term: 発注内容
+    englishName: order content
+    definition: 発注する商品・数量・発注単位・仕入先の組。
+    category: tm-purchasing
+    status: official
+
+  - id: tm-purchasing-order-unit
+    term: 発注単位
+    englishName: order unit
+    definition: 仕入先が一度に受け付ける、商品のまとまりの数。
+    category: tm-purchasing
+    status: official
+
+  - id: tm-purchasing-record
+    term: 仕入記録
+    englishName: purchase record
+    definition: 発注と入荷の内容・日付・金額を残した記録。
+    category: tm-purchasing
+    status: official
+
+  - id: tm-purchasing-receiving-inspection
+    term: 入荷検品
+    englishName: receiving inspection
+    definition: 納品された商品の数量と品質を確かめ、受け入れるか返すかを決める業務。
+    category: tm-purchasing
+    relatedTerms: [tm-purchasing-accepted-goods, tm-purchasing-returns]
+    status: official
+
+  - id: tm-purchasing-inspection-result
+    term: 検品結果
+    englishName: inspection result
+    definition: 入荷検品で確かめた数量・品質と、受け入れるか返すかの結果。
+    category: tm-purchasing
+    status: official
+
+  - id: tm-purchasing-received-quantity
+    term: 入荷数量
+    englishName: received quantity
+    definition: 入荷検品を経て、在庫に加える商品の数。
+    category: tm-purchasing
+    status: official
+
+  - id: tm-purchasing-accepted-goods
+    term: 受入品
+    englishName: accepted goods
+    definition: 入荷検品で受け入れると決めた商品。
+    category: tm-purchasing
+    status: official
+
+  - id: tm-purchasing-returns
+    term: 返品対象
+    englishName: goods to be returned
+    definition: 入荷検品で受け入れず、仕入先へ返すと決めた商品。
+    category: tm-purchasing
+    status: official
+
+  - id: tm-inventory-record
+    term: 在庫記録
+    englishName: inventory record
+    definition: 商品ごとの在庫の数と、その増減の履歴を残した記録。
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-check
+    term: 在庫確認
+    englishName: inventory check
+    definition: 販売と入荷を反映した、今の在庫の数を確かめる業務。
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-sellable-quantity
+    term: 販売可能数
+    englishName: sellable quantity
+    definition: 在庫のうち、予約分を除いて顧客に販売できる数。
+    category: tm-inventory
+    relatedTerms: [tm-reorder-point]
+    status: official
+
+  - id: tm-inventory-replenishment-decision
+    term: 補充判断
+    englishName: replenishment decision
+    definition: 補充基準を下回った商品を見付け、補充する商品と数量を決める業務。
+    category: tm-inventory
+    relatedTerms: [tm-inventory-replenishment-criteria, tm-inventory-replenishment-request]
+    status: official
+
+  - id: tm-inventory-replenishment-criteria
+    term: 補充基準
+    englishName: replenishment criteria
+    definition: 商品ごとに、補充を考え始める在庫の数の決まり。
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-replenishment-request
+    term: 補充依頼
+    englishName: replenishment request
+    definition: 補充する商品と数量を示して、仕入の担当へ発注を求めること。
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-shelf-replenishment
+    term: 売場補充
+    englishName: shelf replenishment
+    aliases: [replenish shelves]
+    definition: 受け入れた商品や保管中の商品を、売場棚へ出すこと。
+    category: tm-inventory
+    relatedTerms: [tm-inventory-display-shelf]
+    status: official
+
+  - id: tm-inventory-display-shelf
+    term: 売場棚
+    englishName: display shelf
+    definition: 店頭で、顧客が選べるように商品を並べる棚。
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-product-ledger
+    term: 商品台帳
+    englishName: product ledger
+    definition: 商品の名前・売価・仕入先・発注単位を記録する台帳。
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-product-category
+    term: 商品区分
+    englishName: product category
+    definition: 商品の種類を一つだけ選んで表す、商品台帳の区分。
+    category: tm-inventory
+    relatedTerms: [tm-inventory-handling-category]
+    status: official
+
+  - id: tm-inventory-handling-category
+    term: 取扱区分
+    englishName: handling category
+    definition: 商品をどの方針（継続補充・期間限定・試験導入）で仕入れるかを一つだけ選んで表す、商品台帳の区分。
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-shelf-label
+    term: 棚札
+    englishName: shelf label
+    definition: 売場棚で、商品の名前や売価を示す札。
+    notes: 棚札に付ける任意の目印である「棚札タグ」は shelf label tag とする。
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-holding-box
+    term: 撤去品保留箱
+    englishName: holding box for removed items
+    definition: 売場から外した期限切れや破損の商品を、扱いが決まるまで置く箱。
+    category: tm-inventory
+    status: official
+
+  - id: tm-inventory-stockout-count
+    term: 欠品回数
+    englishName: number of stockouts
+    definition: 期間内に欠品を記録した日数。
+    category: tm-inventory
+    relatedTerms: [tm-inventory-stockout]
+    status: official
+
+  - id: tm-shop-operation
+    term: 店舗運営
+    englishName: shop operations
+    definition: 販売・仕入・在庫・つけを通して、店舗の日々の業務を続けること。
+    status: official
+
+  - id: tm-shop-initial-release
+    term: 初期リリース
+    englishName: initial release
+    definition: 販売・在庫・つけの記録に必要な最小限の機能を、店舗で使い始める最初の公開。
+    category: tm-shop-operation
+    relatedTerms: [tm-shop-trial]
+    status: official
+
+  - id: tm-shop-trial
+    term: 店頭試用
+    englishName: in-shop trial
+    definition: 店舗の実際の業務で、システムを試しに使うこと。
+    category: tm-shop-operation
+    status: official
+
+  - id: tm-shop-operation-notes
+    term: 操作メモ
+    englishName: operation notes
+    definition: 店番をする人が同じ手順で操作できるように、要点だけをまとめた短い手引き。
+    category: tm-shop-operation
+    status: official
+
+  - id: tm-shop-monthly-report
+    term: 月次報告
+    englishName: monthly report
+    definition: 月ごとの売上・欠品・つけ残高をまとめ、見直しに使う報告。
+    category: tm-shop-operation
+    status: official
+
+  - id: tm-shop-previous-week-comparison
+    term: 前週比
+    englishName: change from the previous week
+    definition: 週の販売数と前の週の販売数との差。
+    category: tm-shop-operation
     status: official

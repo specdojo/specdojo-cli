@@ -1,6 +1,7 @@
 import {
   gitOutput,
   gitResultAsync,
+  literalPathspecs,
   restoreIndexAfterPathspecCommit,
   summarizeGitHookFailure,
   unstageCommitTargets,
@@ -16,7 +17,7 @@ export async function commitGradePaths(
   const dirty = new Set(worktreeStatusPaths(root));
   const targets = [...new Set(paths)].filter((path) => dirty.has(path));
   if (!targets.length) return;
-  const literals = targets.map((path) => `:(literal)${path}`);
+  const literals = literalPathspecs(targets);
   gitOutput(root, ["add", "-A", "--", ...literals]);
   const result = await gitResultAsync(root, [
     "commit",
@@ -26,7 +27,7 @@ export async function commitGradePaths(
     ...literals,
   ]);
   if (result.status !== 0) {
-    unstageCommitTargets(root, literals);
+    unstageCommitTargets(root, targets);
     throw new Error(
       `grade commit failed: ${summarizeGitHookFailure(`${result.stdout}\n${result.stderr}`)}`,
     );

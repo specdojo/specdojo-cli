@@ -259,7 +259,7 @@ terms:
     englishName: command task
     aliases: [command Job]
     definition: 決定論的な手順の入口となるコマンドを runner が直接実行するジョブの実行種類。
-    notes: "`task.mode: command` と `task.command` に対応する。必要な場合だけ実行前の判定と実行後の agent 分析を組み合わせる。部分成功として扱う終了コードは `partial_exit_code` で宣言し、任意の異常終了を成功に読み替えない。"
+    notes: "`task.mode: command` に対応する。コマンドは `task.command`（1 つ）か `task.steps`（順に流す段の並び）のどちらか一方で書く。必要な場合だけ実行前の判定と実行後の agent 分析を組み合わせる。`task.command` の場合に部分成功として扱う終了コードは `partial_exit_code` で宣言し、任意の異常終了を成功に読み替えない。"
     category: tm-job-run
     relatedTerms: [tm-runner, tm-job-precondition, tm-job-analysis]
     source: "`docs/specdojo/schemas/v1/job.schema.yaml` の `commandTask`、[[sysd-job-execution|Job実行設計]]"
@@ -326,7 +326,79 @@ terms:
     englishName: routine policy
     aliases: [定期実行の機会処理方針]
     definition: 定期実行で取りこぼした予定と重複起動の扱いを宣言する方針。
-    notes: "取りこぼした予定（`missed_run`）と、前の回がまだ動いているときの重複（`overlap`）の扱いを決める。別の実行が lock を持っているために skip した回は、取りこぼしとして流し直されない。"
+    notes: "取りこぼした予定（`missed_run`）と、前の回がまだ動いているときの重複（`overlap`）の扱いを決める。別の実行が lock を持っているために skip した回は、続けて 24 回までは次の `routine run --due` で流し直す。`missed_run: skip` の cron と、上限を超えた回は流し直さない。"
     category: tm-execution
     relatedTerms: [tm-routine-trigger, tm-routine-action]
     source: "`docs/specdojo/schemas/v1/routine.schema.yaml` の `policy`、[[stsd-routine-run|ステータス定義（定期処理の実行結果）]] の検討項目 `M-02`"
+  - id: tm-execution-orchestrator
+    term: オーケストレーター
+    englishName: orchestrator
+    definition: 利用者と対話し、起票・実行・確認・統合の段取りを進める agent。
+    notes: 成果物を作る executor とは役割を分け、採否や公開などの最後の判断は利用者に残す。
+    category: tm-execution
+    relatedTerms: [tm-executor, tm-runner]
+    source: "[[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]]"
+  - id: tm-execution-path
+    term: 実行経路
+    englishName: execution path
+    definition: タスクをどの起点とコマンドから実行するかの道筋。登録簿・Schedule・定期実行の三つがある。
+    category: tm-execution
+    relatedTerms: [tm-task-origin]
+    source: "[[specdojo:exec-operation-guide|exec運用ガイド]]"
+  - id: tm-integration-destination
+    term: 統合先
+    englishName: integration destination
+    aliases: [統合先ブランチ, integration target]
+    definition: 実行の成果を取り込む相手のブランチと、それを開いている作業ツリー。
+    notes: 設定で決めた普段の取り込み先は統合ブランチと呼ぶ。実行ごとに別のブランチを統合先に指定できる。
+    category: tm-execution
+    relatedTerms: [tm-integration, tm-integration-branch, tm-working-tree]
+    source: "[[specdojo:exec-worktree-guide|exec worktree運用ガイド]]"
+  - id: tm-integration-branch
+    term: 統合ブランチ
+    englishName: integration branch
+    definition: 日々の開発の成果を集めるために、設定で決めたブランチ。
+    category: tm-execution
+    relatedTerms: [tm-integration-destination]
+    source: "[[specdojo:git-branching-standard|Git ブランチ運用標準]]"
+  - id: tm-working-tree
+    term: 作業ツリー
+    englishName: working tree
+    definition: Git のリポジトリから取り出し、ファイルを直接編集できる状態にしたフォルダ。
+    notes: タスクのために分けて作る worktree とは区別し、いま使っているフォルダも含めて指す。
+    category: tm-execution
+    relatedTerms: [tm-worktree]
+  - id: tm-validation-allowlist
+    term: 許可リスト
+    englishName: allowlist
+    definition: 実行や変更を認めるコマンド・パスだけを並べた一覧。載っていないものは認めない。
+    category: tm-execution
+    relatedTerms: [tm-parent-validation]
+  - id: tm-execution-watch
+    term: 見張り
+    englishName: watch
+    definition: 実行中・停止中のタスクを定期的に調べ、異常や滞りに気付いて知らせる仕組み。
+    category: tm-execution
+    relatedTerms: [tm-morning-report]
+    source: "[[specdojo:exec-watch-guide|実行の見張りガイド]]"
+  - id: tm-morning-report
+    term: 朝報告
+    englishName: morning report
+    definition: 夜間に進んだ作業・止まった作業・人の判断が要る事柄を、朝にまとめた報告。
+    category: tm-execution
+    relatedTerms: [tm-execution-watch, tm-overnight-run]
+  - id: tm-overnight-run
+    term: 夜間実行
+    englishName: overnight run
+    definition: 人が離れている夜の間に、承認済みの項目を続けて実行すること。
+    notes: 登録項目ごとの承認の印は [[gl-register|用語集（登録簿）]] の夜間実行承認を参照する。
+    category: tm-execution
+    relatedTerms: [tm-morning-report]
+  - id: tm-execution-queue
+    term: 予約の列
+    englishName: exec queue
+    aliases: [queue]
+    definition: 順に実行するために、あらかじめ並べておくタスクの段の並び。
+    notes: "`exec queue` で扱う。"
+    category: tm-execution
+    source: "[[specdojo:exec-operation-guide|exec運用ガイド]]"

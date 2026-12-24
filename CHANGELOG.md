@@ -4,6 +4,89 @@ SpecDojo の利用者に影響する変更を記録します。
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-24
+
+SpecDojo を英語でも使えるようにした版です。設定 `output_locale` と `kata_locale` を `en` にすると、CLI の画面・エラー、生成する文書、agent への指示、登録簿の個票、型（rulebook・recipe・sample・template）とガイドが英語になります。設定していない場合の言語は日本語のままです。あわせて、公開前の監査で見つかった不具合を直しました。
+
+### 移行の注意
+
+- 成果物カタログの規模（`catalog scaffold --size`・`init --catalog`）の `small`・`medium`・`large` を、規模ごとの型の組に変えました。どの規模も前より少ない文書を作ります。これまでの `large` と同じ全部入りは `full` を指定してください。作成済みのカタログは変わりません（PJR-AMVC・PJR-62W3）。
+- `schedule build` は、`cross_domain_dependencies` がどのカタログにも無い成果物を指すとエラーになります（PJR-ZSH6）。
+- `specdojo-docs-lint` の `yaml-schema --modeline` と `history-links` は、対象が 0 件ならエラーになります。0 件で正しい場合は `--allow-empty` を付けてください。`@specdojo/docs-lint` 0.9.0 からの動きです（PJR-ZSH6）。
+- `trace stale`・`trace touched` は、読めないカタログがあると終了コード 1 になります。`grade` は読めないカタログがあると止まります（PJR-ZSH6）。
+- 旧形式の `test-docs generate` は、Playwright の知らない `status` と、XML として読めない JUnit の要素をエラーにします（PJR-CAKZ）。
+- 予約の列（`exec queue`）で、何も流さなかった `exec run`・`exec resume` の段は失敗（終了コード 75）になります。`--if-busy skip` を使っている段は、`--if-busy wait` か `--step-continue` に変えてください（PJR-JQYA）。
+- `doctor` は、`package.json` の `orchestrator launch` の script が使う provider の CLI がすべて無いと、別の CLI があっても終了コード 1 で終わります（PJR-56WX）。
+- `repos` を宣言した project では git 2.38 以上が要ります。古い git では、`exec run` と `doctor` が今の版と要る版を示します（PJR-CEG0）。
+- `init` の画面が `output_locale` の言語になります。`--yes` と既定の設定では、これまで英語だった画面が日本語になります（PJR-MK71）。
+- 以前の `init`・`config init` が `.gitattributes` の末尾に足した `* text=auto eol=lf` は、前からある個別の指定を打ち消すことがあります。個別の指定がある場合は、`*` の行を先頭へ移してください。新しく足すときは先頭に置きます（PJR-MK71）。
+- Windows で codex・antigravity のオーケストレーターを使っている場合は、`package.json` の `orch:sol`・`orch:luna`・`orch:agy`・`orch:agy-neon` を消してから `config scaffold --provider <name>` を流し直してください（PJR-GPHK）。
+- 配布するオーケストレーターの本文・skill・スクリプト・provider の設定例を変えました。`npx specdojo update --files-only` で差分を確かめて取り込んでください（PJR-WEY8・PJR-MK71・PJR-EER1）。
+
+### 追加
+
+- 設定 `output_locale`（experimental、`ja` か `en`、既定は `ja`）を足しました。CLI の画面とエラー、ダッシュボード・登録簿・カタログ・schedule・YAML の表示ページ・実行の記録・朝報告・トレーサビリティの表・CBT の記録を、選んだ言語で書きます（PJR-W0V1・PJR-67T3・PJR-738D・PJR-91DS・PJR-3G1Q・PJR-F1DQ・PJR-G8NX・PJR-JBHR・PJR-S4J0・PJR-XJ7E・PJR-ZPRW）。
+- `output_locale: en` のとき、agent への指示書（plan・result・review）と新しい個票を英語の雛形から作ります。すでにある文書は変わらず、日本語と英語のどちらの文書も設定によらず読み取ります。`register update --section` の章の名前も、どちらの言語でも指定できます（PJR-3FVP・PJR-7SF1・PJR-AB1T・PJR-J5RZ）。
+- `output_locale: en` のとき、採点の指示、`orchestrator attach` の合図、`catalog plan prompt`、schedule の段の説明も英語で書きます。`kata list` は、exec の雛形をその言語の版で並べます（PJR-AW40）。
+- `index stale-translations` が、YAML と exec の雛形の翻訳も数えます。翻訳元の版は `docs/<locale>/translated-from.yaml` に記録します（PJR-AW40）。
+- `ifx-index` の `kind` に `File`・`Message`・`Command`、`format` に `Other` を書けるようにしました（PJR-AW40）。
+- 型・ガイド・リファレンス・完成例の英語版を足し、文書サイトの英語版にメニューを足しました。`kata_locale: en` で、CLI が英語の型と雛形を使います（PJR-CYHR・PJR-SPYN・PJR-MJH6）。
+- 対話の `init` が、最初に使う言語を聞きます。`init --output-locale` で、型の言語と CLI の文の言語を分けて選べます（PJR-MK71・PJR-7SF1）。
+- 文書の一式を作る流れを案内する「文書の一式を作るガイド」と、題材の事実と足りない事実を出どころとともに書き出す「事実の台帳」（`prj-fact-ledger`）の型を足しました（PJR-THS2・PJR-MBE4）。
+- 2 件以上の文書を一式で通して読み、文書の間の食い違いを確かめる `approach` の値 `cross-deliverable-check` を足しました。schedule の `cross_deliverable_passes` と、登録簿の todo（`--target` を 2 件以上）から使えます（PJR-XDH9）。
+- 成果物カタログの規模 `full` を足しました。名前を決めないと作れない文書は、足すコマンドの例を画面に示します（PJR-AMVC）。
+- `update --files-only` と `doctor` が、`.specdojo/host/` のスクリプトも配布の版と比べます。以前の版が作ったものは、最初の比較で「由来の分からない」と出ます（PJR-56WX）。
+- `orchestrator launch --prompt-file <path>`（codex と antigravity）を足しました（PJR-GPHK）。
+- `specdojo-docs-lint translation-structure` を足しました。英語版と原文の見出し・ID・リンク・コード・表・翻訳元の版を突き合わせます。あわせて翻訳標準を足しました（PJR-PSFY）。
+- 日本語以外で書く成果物のために、「日本語名」「です・ます体」などの読み替えの決まりを、ドキュメントメタ情報標準に足しました（PJR-TY7D）。
+
+### 変更
+
+- 配布するオーケストレーターの本文と skill が、`output_locale` の言語で会話し、commit と登録簿を書きます（PJR-WEY8）。
+- 失敗で残った worktree と exec ブランチを作り直す前に、commit していない変更と統合していない commit を `exec-backup/` のブランチへ退避します。退避のブランチは自動では消えません（PJR-CEG0）。
+- プロダクトの統合先を run の開始時に記録し、途中で主 checkout のブランチや設定が変わっても、その統合先へ統合します（PJR-CEG0）。
+- 統合のロックを待つ上限を 10 秒から既定 40 分に延ばし、待っている間は経過と持ち主を示します（PJR-93PN）。
+- 採点で、前回と同じ指摘が根拠を失って外れた観点を、満点にせず「要再確認」（`recheck`）として残します（PJR-V6AS・PJR-6J3D）。
+- `grade run --rulebook-changed` は、rulebook の内容が変わったものを選びます。`--unreviewed` は `schedule_path` の schedule を読みます（PJR-6J3D）。
+- 形の崩れた採点結果（`finding_counts`・`findings`）と、書式の違う `FINDING` を拒否します（PJR-6J3D）。
+- project を指定しないときの選び方を、`--project`・`SPECDOJO_PROJECT`・`current_project`・先頭の順にそろえました（PJR-ZSH6）。
+- `catalog scaffold --force` は、今のカタログにある文書が消えるファイルを書き直さず、エラーにします（PJR-AMVC）。
+- 影響調査（データ・運用）の型で、「対応方針」に「完了条件」の列を必須にしました。既にある文書は、次に改訂するときに足してください（PJR-TY7D）。
+- `prj-charter` の雛形から、常設の「認可条件」の行をなくしました（PJR-D78F）。
+- `init` は、既にある `.specdojo/host/` のスクリプトを上書きしません。書き直すときは `devcontainer host-script` を使います（PJR-56WX）。
+- `config scaffold --lefthook`・`--slidev` は、`init` が作ったままの `.markdownlint.yaml` を `.markdownlintrc` へ置き換えます（PJR-56WX）。
+- 設定の JSON が壊れていると、`register-branch-guard` は飛ばさずに commit を止めます（PJR-56WX）。
+
+### 不具合修正
+
+- 対話の `init` の直後に、オーケストレーターの起動と `init --project` による project の追加ができない問題を直しました。途中で止まった `config init --project` は、流し直して続けられます（PJR-MK71）。
+- Windows で、agent のコマンドを Git for Windows の `bash.exe` で動かすようにし、オーケストレーターの起動と、`@specdojo/update` が版の指定を変えてしまう問題を直しました。`bash.exe` の場所は `SPECDOJO_GIT_BASH` で指定できます。Linux 上のテストで確かめたもので、Windows の実機では未確認です。動かないときは issue で知らせてください（PJR-GPHK）。
+- 人のタスクの worktree を片付けるときに、対象外の commit していない変更が黙って消える問題を直しました。一覧を示して止まります（PJR-CEG0）。
+- 統合の途中で、ほかの process がロックを取り上げることがある問題を直しました（PJR-93PN）。
+- 端末の sleep からの復帰や、生存確認の一時的な失敗の後に、動いている run のロックを別の run が取り上げることがある問題を直しました（PJR-JQYA）。
+- `[`・`*` や先頭の `:` を含むファイル名で、ほかのファイルまで commit する、または commit が失敗する問題を直しました（PJR-JQYA）。
+- 列を流している間の `exec queue cancel` が効かないことがある問題を直しました（PJR-JQYA）。
+- 登録簿の取り込みが、エディタなどの fetch と重なると失敗することがある問題を直しました（PJR-JQYA）。
+- プロダクトのブランチの記録が 1 件壊れている環境や、hard link を使えない環境で、run が始まらない問題を直しました（PJR-JQYA）。
+- macOS と Windows で、残った古い `index.lock` を上限まで待つ問題を直しました（PJR-JQYA）。
+- 再開の前の同期が、利用者や並行する run の stash を取り込んで消すことがある問題を直しました（PJR-93PN）。
+- hook の失敗をロックの取り合いと取り違え、最大 20 分やり直す問題を直しました（PJR-93PN）。
+- 並行の作業による追跡ブランチの作成・削除や remote の追加で、run が `agent-git-state-write` で止まる問題を直しました（PJR-CEG0）。
+- `exec trial adopt` が、利用者の進行中の merge を取り消す問題を直しました（PJR-CEG0）。
+- ダッシュボードと採点・追跡の報告が、読めないファイルを黙って飛ばす問題を直しました。件数・名前・理由を示し、採点の後に本文が変わったものは分けて数えます（PJR-ZSH6・PJR-6J3D）。
+- 旧形式の `test-docs generate` が、複数のレポートにある同じテストの失敗を `passed` と示すことがある問題を直しました（PJR-CAKZ）。
+- 日本語など ASCII でない名前の Markdown が、`lint:md:changed` と `lint:fm:changed` の対象にならない問題を直しました（PJR-ZSH6）。
+- 生成物とファイルの並び順が、実行する環境の言語の設定で変わる問題を直しました（PJR-CAKZ）。
+- 文書サイトで、値や id が `constructor` などの組み込みの名前のときに、ページの描画が失敗する問題を直しました（PJR-CAKZ）。
+- devcontainer の `kill-stale-vscode.sh` が、一覧の後に入れ替わった process や、接続が付いた server を止めうる問題を直しました（PJR-EER1）。
+- 設定が読めないときや agent の CLI が無いときの `config init`・`project list`・`orchestrator launch`・`doctor` の案内を、原因と直し方が分かる文に直しました（PJR-56WX）。
+- 注釈や末尾のカンマがある `.vscode/extensions.json` を、書式を保ったまま更新するようにしました（PJR-56WX）。
+- 案内する `.gitignore` の手順と、tmux のセッション名の取り違えを直しました（PJR-56WX）。
+- `@specdojo/update` が、設定が `package.json` の隣に無い構成で、確かめていないことを知らせるようにしました（PJR-56WX）。
+- 型・ガイド・完成例の、章の名前・参照先・説明の誤りと、きぬやの会計の完成例の文書の間の食い違いを直しました（PJR-D78F・PJR-TY7D・PJR-QF2V）。
+- カタログの置き場がまだ無いときに、`catalog plan prompt` と `catalog plan scaffold` が ENOENT で止まる問題を直しました（PJR-AW40）。
+- `@specdojo/docs-lint` を 0.9.0、`@specdojo/docs-site` を 0.13.0、`@specdojo/update` を 0.1.2 にしました。
+
 ## [0.19.2] - 2026-12-23
 
 ### 移行の注意

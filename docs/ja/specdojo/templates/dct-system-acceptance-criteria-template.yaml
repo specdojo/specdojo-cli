@@ -4,7 +4,7 @@
 id: specdojo:dct-system-acceptance-criteria-template
 type: template
 status: draft
-title: 成果物カタログ（システム受入基準）
+title: 成果物カタログ（システム受入条件）
 rulebook: specdojo:dct-rulebook
 domain: system-acceptance-criteria
 base_path: /docs/ja/product/070-system-acceptance-criteria
@@ -23,7 +23,7 @@ groups:
           - text: 業務機能・非機能の受入条件が業務観点で記述されていること
             roles: [BA]
             viewpoint: vp-ba-requirements-completeness
-          - text: システム受入基準を承認できること
+          - text: システム受入条件を承認できること
             roles: [PO]
             viewpoint: vp-po-decision-readiness
           - text: 技術的受入条件が実装と整合していること

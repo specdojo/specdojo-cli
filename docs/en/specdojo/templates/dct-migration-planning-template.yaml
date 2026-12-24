@@ -1,0 +1,144 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: migration planning deliverables catalog
+# min_size: deliverable is included only when scaffold --size >= this value.
+# Without min_size, a deliverable is included only by scaffold --size full.
+# Placeholder _PROJECT_ID_ is replaced with the actual project_id on scaffold.
+id: specdojo:dct-migration-planning-template
+type: template
+status: draft
+title: Deliverable Catalog (Migration Plan)
+rulebook: specdojo:dct-rulebook
+part_of:
+  - _PROJECT_ID_:dct-index
+domain: migration-planning
+base_path: /docs/ja/projects/_PROJECT_ID_/060-migration-planning
+
+groups:
+  - name: Migration plan
+    deliverables:
+      - local_id: mip-index
+        name: Migration Plan
+        kind: work
+        depends_on:
+          - imp-business
+        overview: Defines the migration policy and overall plan, and manages switchover risks
+        path: mip-index.md
+        rulebook: specdojo:mip-index-rulebook
+        done_criteria:
+          - text: The migration scope, migration method, schedule, and risks can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The whole migration plan can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The technical migration method and risk measures can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: Migration testing and the acceptance criteria can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The migration schedule and team structure are described at a level of detail that allows planning
+            roles: [PM]
+            viewpoint: vp-pm-plan-feasibility
+          - text: The operations transition and the hypercare structure can be checked
+            roles: [OPS]
+            viewpoint: vp-ops-operability
+
+      - local_id: dmd-index
+        name: Data Migration Design
+        kind: work
+        depends_on:
+          - mip-index
+          - imp-data
+        overview: Defines the design content of the data migration, and ensures consistency during migration
+        path: dmd-index.md
+        rulebook: specdojo:dmd-index-rulebook
+        done_criteria:
+          - text: The data to migrate, conversion policy, and mapping can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The data migration design can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The technical methods of data conversion and consistency verification can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The data validation and rollback policy can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The technical requirements for implementing the data migration can be checked
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+      - local_id: mtp-index
+        name: Migration Test Plan (Rehearsal Plan)
+        kind: work
+        depends_on:
+          - mip-index
+        overview: Defines the plan for migration rehearsals, and verifies validity before the switchover
+        path: mtp-index.md
+        done_criteria:
+          - text: The test scope, scenarios, and assessment criteria can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The migration test plan can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The test environment and technical verification method can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The pass criteria, including the corrective plan, can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: cop-index
+        name: Cutover Plan (Production Switchover Procedure)
+        kind: work
+        depends_on:
+          - mip-index
+          - mtp-index
+        overview: Defines the procedure for the production switchover, and minimizes downtime and failure risk
+        path: cop-index.md
+        rulebook: specdojo:cop-index-rulebook
+        done_criteria:
+          - text: The switchover procedure, range of business stoppage, and decision points can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The cutover plan can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The technical switchover procedure and rollback method can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The decision points, escalation, and rollback procedure can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The operations structure and escalation path can be checked
+            roles: [OPS]
+            viewpoint: vp-ops-operability
+
+      - local_id: otp-index
+        name: Operations Transition Plan (Including Hypercare)
+        kind: work
+        depends_on:
+          - cop-index
+        overview: Defines the plan for transferring operations after the switchover, and moves to stable operation
+        path: otp-index.md
+        rulebook: specdojo:otp-index-rulebook
+        done_criteria:
+          - text: The handoff of operations and the hypercare structure can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The plan for transferring operations can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The policy for strengthening technical monitoring and for responding to inquiries can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The completion conditions for stabilization and the acceptance decision can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The operations structure, procedures, and conditions for ending hypercare can be checked
+            roles: [OPS]
+            viewpoint: vp-ops-operability

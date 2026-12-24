@@ -14,7 +14,7 @@ import {
 import { isAbsolute, join, posix, relative } from "node:path";
 import { unified } from "unified";
 import remarkParse from "remark-parse";
-import { TICKET_EXCLUDED_PLAN_TITLES } from "../../register/ticket-headings.js";
+import { TICKET_EXCLUDED_PLAN_TITLES, TICKET_HEADING } from "../../register/ticket-headings.js";
 import { collectDocIndexEntries } from "../../docs/doc-index.js";
 import {
   collectRepoDocIndexes,
@@ -28,7 +28,10 @@ import {
 import { authoredKataPath, authoringKind, isAuthoringApproach } from "../../kata/authoring.js";
 import type { Approach } from "../../shared/agent-types.js";
 import { readSpecdojoNamespace } from "../../docs/frontmatter-namespace.js";
+import { documentHeadingPattern } from "../../shared/document-headings.js";
 import { gitEnvironment } from "../../shared/git-environment.js";
+import { insertBeforePlanConventions } from "../../shared/plan-conventions.js";
+import { execMessagePattern, execOutputLocale, execTranslator } from "../messages/index.js";
 import { resolveDeliverableByDocId } from "../plans-core.js";
 import {
   delay,
@@ -39,6 +42,7 @@ import {
   type LockHandle,
   type WaitOptions,
 } from "../slot-lock.js";
+import { withoutEnglishUnchangedPaths } from "./change-scope-english.js";
 import { execLocksDir } from "./lock.js";
 
 export type ChangeScope = { paths: string[]; unknown: boolean };
@@ -86,9 +90,30 @@ function isBroadScopePath(normalized: string, value: string, repoRoot: string): 
   }
 }
 
+// Headings of the plan sections that state what the task edits, in every language of the table.
+const PLAN_SCOPE_HEADINGS = documentHeadingPattern(
+  "phasePurpose",
+  "taskPurpose",
+  "runPurpose",
+  "targetItem",
+  "targetDeliverable",
+  "targetDeliverableAndKata",
+  "targetAndReferences",
+  "sourceAndEditTargets",
+  "newKata",
+  "ticketInput",
+  "ticketConditions",
+  "completionGoals",
+);
+const FINDING_HEADINGS = new RegExp(
+  `^${documentHeadingPattern("gradeFindings", "kataCauseFindings")}$`,
+);
+const APPROACH_HEADING = new RegExp(`^${documentHeadingPattern("approach")}$`);
+
 // Generated plans mix task inputs with shared operating instructions. Read only task-specific
 // sections, including findings nested under the otherwise shared procedure section. Parse real
 // headings so headings in fenced examples cannot change which sections are selected.
+// i18n-exempt: 個票と plan の見出しを読み取る語。出力しない。
 function scopeInputText(text: string): string {
   const isPlan = readSpecdojoNamespace(text).type === "exec-plan" || /^# .*Plan:/m.test(text);
   const body = text.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "");
@@ -109,9 +134,10 @@ function scopeInputText(text: string): string {
       .trim();
     if (heading.depth === 2) {
       if (
-        new RegExp(`^(?:${TICKET_EXCLUDED_PLAN_TITLES}|共通|変更範囲による実行待ち)`, "i").test(
-          title,
-        )
+        new RegExp(
+          `^(?:${TICKET_EXCLUDED_PLAN_TITLES}|共通|Common:\\s|${execMessagePattern("scope.waits")})`,
+          "i",
+        ).test(title)
       ) {
         include = false;
         break;
@@ -119,18 +145,14 @@ function scopeInputText(text: string): string {
       // 「新しく作る実践の型」は PJR-1SN2 より前の plan の見出し（非推奨。外す版は _UNDECIDED_）。
       include =
         !isPlan ||
-        /^(?:この.*行うこと|対象|個票の(?:入力|追加完了条件)|概要|Overview|入力|Inputs?|完了条件|Completion criteria|完了の狙い|作業内容|Work items|制約|根拠となる成果物と編集対象|新しく作る(?:実践の)?型)/i.test(
-          title,
-        );
+        new RegExp(
+          `^(?:この.*行うこと|対象|個票の(?:入力|追加完了条件)|概要|Overview|${TICKET_HEADING.inputs}|${TICKET_HEADING.completion}|完了の狙い|${TICKET_HEADING.workItems}|制約|Constraints$|根拠となる成果物と編集対象|新しく作る(?:実践の)?型|${PLAN_SCOPE_HEADINGS})`,
+          "i",
+        ).test(title);
     } else if (isPlan && heading.depth === 3) {
       // Findings are item-specific even when embedded in common instructions.
-      if (
-        /^(?:grade result から展開された finding|成果物から届いた Kata が原因の finding)$/.test(
-          title,
-        )
-      )
-        include = true;
-      else if (/^進め方$/.test(currentSection)) include = false;
+      if (FINDING_HEADINGS.test(title)) include = true;
+      else if (APPROACH_HEADING.test(currentSection)) include = false;
     }
     if (heading.depth === 2) currentSection = title;
     start = offset;
@@ -142,6 +164,7 @@ function scopeInputText(text: string): string {
 // Exclude only prose clauses that explicitly say not to edit their paths. Do not blacklist
 // protected filenames: a positive mention elsewhere or an explicit target must still reserve
 // them. Keep inline code intact so punctuation in paths cannot split a clause.
+// i18n-exempt: 人が日本語で書いた個票の文を読み取る語と記号。出力しない。
 function scopeChangeText(text: string): string {
   const unchanged =
     /(?:変え(?:ない|ず)|(?:変更|編集|更新|修正)(?:し(?:ない|ません|なく)|せず)|触ら(?:ない|ず))(?:こと)?(?:が)?(?:\s*[（(][^（）()]*[）)])?\s*$/;
@@ -312,7 +335,9 @@ export function inferChangeScope(params: {
   if (params.targetPath) add(params.targetPath);
   // Backticks support root files; prose supports src/foo.ts.
   const texts = typeof params.text === "string" ? [params.text] : (params.text ?? []);
-  const body = texts.map((text) => scopeChangeText(scopeInputText(text))).join("\n");
+  const body = texts
+    .map((text) => scopeChangeText(withoutEnglishUnchangedPaths(scopeInputText(text))))
+    .join("\n");
   const addTextPath = (path: string) => {
     // Per-item bookkeeping is already serialized by lifecycle and same-item locks. Its presence
     // in a generated plan must not make an otherwise unknown implementation scope look known.
@@ -346,8 +371,10 @@ export function inferChangeScope(params: {
       isRootFileCandidate(value, params.repoRoot);
     if ((isSlashPath || isRootFile) && !isGitRefName(value)) addTextPath(value);
   }
+  // i18n-exempt: 本文のパスの前に来る区切りの記号を読み取る形。
   for (const match of body.matchAll(/(?:^|[\s`（(・])((?:[\w-]+:)?[\w@.-]+\/[\w@.*?{}[\]/-]*)/gm)) {
-    const value = match[1]!;
+    // An English sentence can end right after a path; its period is not part of the path.
+    const value = match[1]!.replace(/(?<=[\w*/])\.$/, "");
     // A slash in prose can also mean alternatives (executor/reporter). Accept filenames,
     // explicit directory/glob syntax, or an existing repository path rather than every slash.
     const normalized = normalizeScopePath(value);
@@ -558,13 +585,9 @@ export function appendScopeWaitNotes(
   const plan = readFileSync(planPath, "utf8");
   // Convention expansion and checkpoint discovery require the snapshot reference to remain
   // the final paragraph. Insert runner notes before it, including for legacy plan references.
-  const reference =
-    /\n(?:`共通規約 sha256:[a-f0-9]{64}` `[^`\r\n]+`|\[共通規約 sha256:[a-f0-9]{64}\]\([^\s)]+\))\s*$/.exec(
-      plan,
-    );
-  const offset = reference?.index ?? plan.length;
-  const notes = `## 変更範囲による実行待ち\n\n${waits.map((wait) => `- ${wait.at}: \`${wait.item}\` は \`${wait.blocker}\` の統合を待った。重複: \`${wait.overlap}\`。`).join("\n")}\n`;
-  writeFileSync(planPath, `${plan.slice(0, offset).trimEnd()}\n\n${notes}${plan.slice(offset)}`);
+  const t = execTranslator(execOutputLocale());
+  const notes = `## ${t("scope.waits")}\n\n${waits.map((wait) => `- ${t("scope.wait", wait)}`).join("\n")}\n`;
+  writeFileSync(planPath, insertBeforePlanConventions(plan, notes));
 }
 
 export function scopePlanMetadata(text: string): { targets?: string[]; approach?: Approach } {

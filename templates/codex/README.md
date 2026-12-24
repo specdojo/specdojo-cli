@@ -43,8 +43,8 @@ specdojo config scaffold --provider codex
 ```json
 {
   "scripts": {
-    "orch:sol": "specdojo orchestrator launch --provider codex -- -m gpt-6.1-sol \"$(cat .specdojo/codex/orchestrator.md)\"",
-    "orch:luna": "specdojo orchestrator launch --provider codex -- -m gpt-6-luna \"$(cat .specdojo/codex/orchestrator.md)\""
+    "orch:sol": "specdojo orchestrator launch --provider codex --prompt-file .specdojo/codex/orchestrator.md -- -m gpt-6.1-sol",
+    "orch:luna": "specdojo orchestrator launch --provider codex --prompt-file .specdojo/codex/orchestrator.md -- -m gpt-6-luna"
   }
 }
 ```

@@ -2,6 +2,7 @@ import { trimCodeSpanPadding } from "../shared/text.js";
 import type { ReporterOutput } from "./reporter-output.js";
 
 // 見出しの末尾に付くと MD026 になる句読点。
+// i18n-exempt: agent の出力の句読点を読み取る形で、画面にも文書にも出さない。
 const HEADING_TRAILING_PUNCTUATION = /[.,;:!。、，；：！]+\s*$/;
 
 // 値を変えてはいけない構造のキー。

@@ -1,0 +1,290 @@
+=== next actions
+Wait until the limit is lifted and resume with `specdojo exec resume`, or rerun with another agent
+Wait until the limit is lifted and resume with `specdojo exec resume`, or rerun with another agent
+Rerun the same check or integration when the load is low, then resume
+Read the proposed change to the protected settings, then have a person change them or revise the work so that no change is needed, and resume
+Check and restore the Git state the agent changed (HEAD, config), then resume
+Read the changes outside the commit scope, and decide whether to fix the declared targets or move the changes to another item
+Register an item to fix the kata rules (the kata menu in the sidebar, the catalog, the schema enumerations), then resume
+Have a person resolve the conflicts with the integration branch, then integrate again
+Clear the changes left in the working tree of the integration branch, then integrate again
+Sync the worktree with the new commits on the integration branch, then resume
+Rerun the same check or integration when the load is low, then resume
+Rerun the same check or integration when the load is low, then resume
+Rerun the same check or integration when the load is low, then resume
+Read the remaining work (handoff) in the executor's report, and decide whether to continue or register a follow-up item
+Read the log of the failed check, and decide whether to fix the deliverable or the check
+Make sure no process is running, then resume with `specdojo exec resume`
+Read the post-review result, and decide whether to close the item or send it back
+Read the reason given by the person who stopped it, and resume once their instructions (such as a follow-up todo) are done
+Clear the stalled target of the stopped step first, then continue the queue with `specdojo exec queue run` or stop it with `exec queue cancel`
+Read the records and logs to find out why it stalled
+
+=== remedies
+=== switch agent
+Rerun with the fallback agent
+
+=== cannot switch
+the agent of a schedule task without a pipeline stage cannot be switched
+
+=== resume when due
+Resume with the same agent because the limit has been lifted
+
+=== resume
+Resume with the same agent because the limit has been lifted
+
+=== cannot resume
+a schedule task without a pipeline stage cannot be resumed
+
+=== other category
+no remedy covers this category
+
+=== not chosen
+no remedy is chosen
+
+=== other target
+no remedy covers this kind of stall
+
+=== cannot rerun
+a schedule task without a pipeline stage cannot be resumed
+
+=== rerun
+Resume from the stopped stage and rerun the failed parent validations
+
+=== sync
+Sync the worktree with the integration branch and resume
+
+
+=== report
+---
+specdojo:
+  id: test:watch-scan-report-20261114t000000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Morning report of the watch 2026-11-14
+
+- Last scan: `2026-11-14T00:00:00Z`
+- The watch applies only the remedies chosen in `watch.remedies` of exec-defaults. A person or the orchestrator does every other next action.
+- Targets excluded from the watch are in a run, resume or fix started by hand, so the watch neither records nor clears them and applies no remedy.
+
+## 1. Summary
+
+- Needs a decision (`needs_decision`): 11
+- Needs new commits from the integration branch (`needs_target_sync`): 1
+- Usage limit (`usage_limit`): 2
+- Timeout under load (`load_timeout`): 4
+- Interrupted (`interrupted`): 1
+- Not classified (`unknown`): 1
+
+## 2. Stalled
+
+### 2.1. Needs a decision
+
+- `night` (queue, `stopped`, since `2026-11-13T14:00:00Z`)
+  - Reason: Needs a decision (`queue_step_failed`)
+  - Basis: `step 1` in `events/block.json`
+  - Next action: Clear the stalled target of the stopped step first, then continue the queue with `specdojo exec queue run` or stop it with `exec queue cancel`
+  - First seen: `2026-11-14T00:00:00Z`
+- `PJR-REVW` (register item, `review`, since `2026-11-13T14:00:00Z`)
+  - Reason: Needs a decision (`review_pending`)
+  - Basis: `review` in `events/block.json`
+  - Next action: Read the post-review result, and decide whether to close the item or send it back
+  - First seen: `2026-11-14T00:00:00Z`
+- `T-config` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Needs a decision (`protected_config`)
+  - Basis: `agent-config-write` in `events/block.json`
+  - Next action: Read the proposed change to the protected settings, then have a person change them or revise the work so that no change is needed, and resume
+  - First seen: `2026-11-14T00:00:00Z`
+- `T-conflict` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Needs a decision (`merge_conflict`)
+  - Basis: `CONFLICT (content)` in `events/block.json`
+  - Next action: Have a person resolve the conflicts with the integration branch, then integrate again
+  - First seen: `2026-11-14T00:00:00Z`
+- `T-dirty` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Needs a decision (`integration_target_dirty`)
+  - Basis: `Staged changes in integration target` in `events/block.json`
+  - Next action: Clear the changes left in the working tree of the integration branch, then integrate again
+  - First seen: `2026-11-14T00:00:00Z`
+- `T-git` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Needs a decision (`git_state`)
+  - Basis: `agent-git-state-write` in `events/block.json`
+  - Next action: Check and restore the Git state the agent changed (HEAD, config), then resume
+  - First seen: `2026-11-14T00:00:00Z`
+- `T-incomplete` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Needs a decision (`executor_incomplete`)
+  - Basis: `executor reported incomplete` in `events/block.json`
+  - Next action: Read the remaining work (handoff) in the executor's report, and decide whether to continue or register a follow-up item
+  - First seen: `2026-11-14T00:00:00Z`
+- `T-kata` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Needs a decision (`kata_rule`)
+  - Basis: `enum coverage` in `events/block.json`
+  - Next action: Register an item to fix the kata rules (the kata menu in the sidebar, the catalog, the schema enumerations), then resume
+  - First seen: `2026-11-14T00:00:00Z`
+- `T-manual` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Needs a decision (`manual_block`)
+  - Basis: `stopped by hand` in `events/block.json`
+  - Next action: Read the reason given by the person who stopped it, and resume once their instructions (such as a follow-up todo) are done
+  - First seen: `2026-11-14T00:00:00Z`
+- `T-scope` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Needs a decision (`out_of_commit_scope`)
+  - Basis: `uncommitted=2` in `events/block.json`
+  - Next action: Read the changes outside the commit scope, and decide whether to fix the declared targets or move the changes to another item
+  - First seen: `2026-11-14T00:00:00Z`
+- `T-validation` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Needs a decision (`validation_failure`)
+  - Basis: `parent validation failed: lint` in `events/block.json`
+  - Next action: Read the log of the failed check, and decide whether to fix the deliverable or the check
+  - First seen: `2026-11-14T00:00:00Z`
+
+### 2.2. Needs new commits from the integration branch
+
+- `T-behind` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Needs new commits from the integration branch (`target_ahead`)
+  - Basis: `non-fast-forward` in `events/block.json`
+  - Next action: Sync the worktree with the new commits on the integration branch, then resume
+  - First seen: `2026-11-14T00:00:00Z`
+
+### 2.3. Usage limit
+
+- `T-limit` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Usage limit (`usage_limit`)
+  - Basis: `quota_exhausted reached` in `events/block.json`
+  - Next action: Wait until the limit is lifted and resume with `specdojo exec resume`, or rerun with another agent
+  - First seen: `2026-11-14T00:00:00Z`
+- `T-limit-meta` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Usage limit (`rate_limit`)
+  - Basis: `limit_kind=rate_limit` in `events/block.json`
+  - Next action: Wait until the limit is lifted and resume with `specdojo exec resume`, or rerun with another agent
+  - First seen: `2026-11-14T00:00:00Z`
+
+### 2.4. Timeout under load
+
+- `T-load-meta` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Timeout under load (`timeout`)
+  - Basis: `limit_kind=timeout` in `events/block.json`
+  - Next action: Rerun the same check or integration when the load is low, then resume
+  - First seen: `2026-11-14T00:00:00Z`
+- `T-lock` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Timeout under load (`git_index_lock`)
+  - Basis: `index.lock` in `events/block.json`
+  - Next action: Rerun the same check or integration when the load is low, then resume
+  - First seen: `2026-11-14T00:00:00Z`
+- `T-overloaded` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Timeout under load (`load_timeout`)
+  - Basis: `overloaded` in `events/block.json`
+  - Next action: Rerun the same check or integration when the load is low, then resume
+  - First seen: `2026-11-14T00:00:00Z`
+- `T-timeout` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Timeout under load (`load_timeout`)
+  - Basis: `Test timed out in 5000ms` in `events/block.json`
+  - Next action: Rerun the same check or integration when the load is low, then resume
+  - First seen: `2026-11-14T00:00:00Z`
+
+### 2.5. Interrupted
+
+- `T-interrupted` (schedule task, `doing`, since `2026-11-13T14:00:00Z`)
+  - Reason: Interrupted (`stale_doing`)
+  - Basis: `state=doing since=2026-11-13T14:00:00Z` in `events/block.json`
+  - Next action: Make sure no process is running, then resume with `specdojo exec resume`
+  - First seen: `2026-11-14T00:00:00Z`
+
+### 2.6. Not classified
+
+- `T-unknown` (schedule task, `blocked`, since `2026-11-13T14:00:00Z`)
+  - Reason: Not classified (`unknown`)
+  - Basis: `something else` in `events/block.json`
+  - Next action: Read the records and logs to find out why it stalled
+  - First seen: `2026-11-14T00:00:00Z`
+
+## 3. Excluded from the watch
+
+- `PJR-live_process` (register item, `in-progress`, since `2026-11-14T00:00:00Z`)
+  - Why it is left alone: a process is running (`detail`)
+- `PJR-manual_actor` (register item, `in-progress`, since `2026-11-14T00:00:00Z`)
+  - Why it is left alone: claimed by a person or the orchestrator (`detail`)
+- `PJR-paused` (register item, `in-progress`, since `2026-11-14T00:00:00Z`)
+  - Why it is left alone: marked as excluded from the watch (`detail`)
+
+## 4. Remedies
+
+- `T-limit` (schedule task, `2026-11-14T00:00:00Z`): Resume with the same agent because the limit has been lifted (`resume_due`, attempt 1/3)
+  - Command: `specdojo exec resume`
+  - Output: `remedy.log`
+- `T-limit` (schedule task, `2026-11-14T00:00:00Z`): remedies stopped (still stalled after reaching the limit of 3 attempts). A person or the orchestrator reads the records and logs and decides how to continue
+- `T-limit`: waiting for the limit to be lifted (`2026-11-14T00:00:00Z`)
+
+## 5. Cleared on this day
+
+- `T-limit` (schedule task, `2026-11-14T00:00:00Z`)
+- `T-limit` (schedule task, `2026-11-14T00:00:00Z`, now `done`)
+
+## 6. Records that could not be read
+
+- `broken.json: invalid JSON`
+
+
+=== empty report
+---
+specdojo:
+  id: test:watch-scan-report-20261114t000000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Morning report of the watch 2026-11-14
+
+- Last scan: `2026-11-14T00:00:00Z`
+- The watch applies only the remedies chosen in `watch.remedies` of exec-defaults. A person or the orchestrator does every other next action.
+- Targets excluded from the watch are in a run, resume or fix started by hand, so the watch neither records nor clears them and applies no remedy.
+
+## 1. Summary
+
+- Needs a decision (`needs_decision`): 0
+- Needs new commits from the integration branch (`needs_target_sync`): 0
+- Usage limit (`usage_limit`): 0
+- Timeout under load (`load_timeout`): 0
+- Interrupted (`interrupted`): 0
+- Not classified (`unknown`): 0
+
+## 2. Stalled
+
+Nothing is stalled.
+
+## 3. Excluded from the watch
+
+- None
+
+## 4. Remedies
+
+- None
+
+## 5. Cleared on this day
+
+- None
+
+## 6. Records that could not be read
+
+- None
+
+
+=== diagnosis
+The diagnoses are proposals; no action was taken.
+
+- `T-limit` / `agent` / `proposed` / `2026-11-14T00:00:00Z`
+
+>     Look at it.
+
+- Note
+
+>     warning
+
+
+=== no diagnosis
+The diagnoses are proposals; no action was taken.
+
+- None
+

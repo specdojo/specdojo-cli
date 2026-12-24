@@ -2,7 +2,6 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { buildSpecdojoFrontmatter, parseSpecdojoDocument } from "../docs/frontmatter-namespace.js";
-import { resolveSpecdojoPath, resolveSpecdojoPathIfExists } from "../docs/template-resolution.js";
 import { dump } from "../shared/yaml.js";
 import type { ExecEvidence } from "./evidence.js";
 import { formatMarkdownFile } from "./format.js";
@@ -24,8 +23,11 @@ import {
 import type { Approach, ExecResultMeta, TaskMode, TaskOrigin } from "./types.js";
 
 import { isCondenseRecords, type CondenseRecord } from "../shared/condense-records.js";
+import { OUTPUT_LOCALES, type OutputLocale } from "../shared/output-locale.js";
+import { isFinalizeApproach, resolveResultTemplate } from "../shared/plan-templates.js";
+import { execMessageTexts, execOutputLocale, execTranslator } from "./messages/index.js";
 import {
-  APPROACH_SECTION_HEADING,
+  approachSectionHeading,
   findGitRoot,
   renderCondenseRecords,
   renderEditReporterBody,
@@ -162,60 +164,10 @@ function frontmatterWithBody(frontmatter: string, body: string): string {
 // Template-based generation (edit-result / review-result テンプレートの展開)
 // ---------------------------------------------------------------------------
 
-function templateFileName(mode: TaskMode): string {
-  return mode === "review" ? "xrr-template.md" : "xer-template.md";
-}
-
-// finalize / bootstrap-finalize は human 確定タスクの approach。result は確認記録
-// （done_criteria チェックリスト・確定対象・確定判断）を持つ専用テンプレートを使う。
-function isFinalizeApproach(approach: Approach | undefined): boolean {
-  return approach === "finalize" || approach === "bootstrap-finalize";
-}
-
 function execResultDocId(projectId: string, mode: TaskMode, localBase: string): string {
   const prefix = mode === "review" ? "xrr" : "xer";
   const localId = `${prefix}-${localBase.toLowerCase()}`;
   return projectId ? `${projectId}:${localId}` : localId;
-}
-
-// Human draft results guide scaffold/context entry; finalize results guide confirmation.
-// Other approaches use their specialized result or the standard mode template.
-function loadResultTemplate(
-  mode: TaskMode,
-  approach: Approach | undefined,
-  execution?: "agent" | "human",
-): string {
-  if (mode === "edit" && execution === "human" && approach === "draft") {
-    return readFileSync(
-      resolveSpecdojoPath("docs/ja/specdojo/exec-templates/xer-human-draft-template.md"),
-      "utf8",
-    );
-  }
-  if (mode === "edit" && approach === "condense") {
-    return readFileSync(
-      resolveSpecdojoPath("docs/ja/specdojo/exec-templates/xer-condense-template.md"),
-      "utf8",
-    );
-  }
-  if (
-    mode === "edit" &&
-    (approach === "cross-deliverable-dedup" || approach === "cross-deliverable-check")
-  ) {
-    const crossDeliverablePath = resolveSpecdojoPathIfExists(
-      `docs/ja/specdojo/exec-templates/xer-${approach}-template.md`,
-    );
-    if (crossDeliverablePath) return readFileSync(crossDeliverablePath, "utf8");
-  }
-  if (mode === "edit" && isFinalizeApproach(approach)) {
-    const finalizePath = resolveSpecdojoPathIfExists(
-      `docs/ja/specdojo/exec-templates/xer-human-${approach}-template.md`,
-    );
-    if (finalizePath) return readFileSync(finalizePath, "utf8");
-  }
-  const templatePath = resolveSpecdojoPath(
-    `docs/ja/specdojo/exec-templates/${templateFileName(mode)}`,
-  );
-  return readFileSync(templatePath, "utf8");
 }
 
 // ---------------------------------------------------------------------------
@@ -262,44 +214,44 @@ async function supersedePriorResults(
 
 // 非推奨: PJR-1SN2 より前の見出し。書き出さず、既存の result や手元に写した雛形を読むためだけに残す。
 // PJR-T2X5 により少なくとも 1 つの minor の版のあいだ残す。外す版は _UNDECIDED_。
+// i18n-exempt: 雛形と既存の result の見出しを読み取る形。書き出さない。
 export const LEGACY_APPROACH_SECTION_HEADING = "## 4. 進め方と実践の型の適用";
 
-// result の本文から第4章の見出し（新旧どちらか）を探す。見つからなければ null。
+// result の本文から第4章の見出し（どの言語でも、新旧どちらでも）を探す。見つからなければ null。
 export function findApproachSectionHeading(content: string): string | null {
   const lines = content.split(/\r?\n/);
   return (
-    [APPROACH_SECTION_HEADING, LEGACY_APPROACH_SECTION_HEADING].find((heading) =>
-      lines.includes(heading),
+    [...OUTPUT_LOCALES.map(approachSectionHeading), LEGACY_APPROACH_SECTION_HEADING].find(
+      (heading) => lines.includes(heading),
     ) ?? null
   );
 }
 
-const APPROACH_SECTION_WITH_APPROACH = [
-  APPROACH_SECTION_HEADING,
-  "",
-  "_TODO_: `approach` に従ってどう進めたか、その進め方の中で型（rulebook / recipe / sample / template）をどう適用したかを記入する（`draft` で任された範囲・提案値ごとの出典と選定理由・反映した元の指示、`fully-guided` で rulebook / recipe / sample に沿って既存成果物をどう磨き込んだか、`recipe-guided` で recipe のみを基準にした内容、`freeform` で型より優先した実例やプロジェクト文脈、`retrofit` で実際に参照した実装パス・抽出した現在動作・反映/新設判断・未反映の乖離・未確認範囲、`rulebook-authoring` などの authoring 系で手本から一般化した内容・変更しなかった手本・参照の付け替えまたは見送り、`rulebook-maintenance` などの maintenance 系で見直した型とその根拠、など）。型を基準にしなかった場合は、その判断と代わりに根拠にした内容も記入する。複数文書間に矛盾があり rulebook を正として判断した箇所、参照範囲から外れていた文書とその代わりに根拠にした内容があれば、あわせて記録する。",
-].join("\n");
+function sectionWithApproach(locale: OutputLocale): string {
+  const guidance = execTranslator(locale)("result.guidance.approachWithKata");
+  return `${approachSectionHeading(locale)}\n\n_TODO_: ${guidance}`;
+}
 
-const APPROACH_SECTION_WITHOUT_APPROACH = [
-  "## 4. 進め方",
-  "",
-  "_TODO_: どう進めたか、根拠にした文書や規約を記入する。",
-].join("\n");
+function sectionWithoutApproach(locale: OutputLocale): string {
+  const t = execTranslator(locale);
+  return `## 4. ${t("result.approach")}\n\n_TODO_: ${t("result.guidance.approach")}`;
+}
 
 // approach の無い実行では、雛形に書かれた第4章を「進め方」の節に直す。
 // 古い見出しの節（非推奨）は本文が今の記入指示と一致しないため、次の章の手前まで置き換える。
+// i18n-exempt: 日本語版だけの、古い雛形の見出しを読み取る形。
 export function withoutApproachGuidance(content: string): string {
   const heading = findApproachSectionHeading(content);
-  if (heading === APPROACH_SECTION_HEADING) {
-    return content.replace(APPROACH_SECTION_WITH_APPROACH, APPROACH_SECTION_WITHOUT_APPROACH);
-  }
   if (heading === LEGACY_APPROACH_SECTION_HEADING) {
     return content.replace(
       /^## 4\. 進め方と実践の型の適用\r?\n[\s\S]*?(?=\r?\n## |$(?![\s\S]))/m,
-      `${APPROACH_SECTION_WITHOUT_APPROACH}\n`,
+      `${sectionWithoutApproach("ja")}\n`,
     );
   }
-  return content;
+  const locale = OUTPUT_LOCALES.find((language) => approachSectionHeading(language) === heading);
+  return locale
+    ? content.replace(sectionWithApproach(locale), sectionWithoutApproach(locale))
+    : content;
 }
 
 type ResultLocationInput = {
@@ -346,6 +298,8 @@ export async function scaffoldResult(opts: {
   // Shared plan/result stem. Defaults to taskId (fixed-name worktree/claim flow); in-place
   // callers pass a unique stem so file name and doc id stay unique and the result is tied to its plan.
   stem?: string;
+  /** Requested language (`output_locale`); read from the configuration when omitted. */
+  locale?: OutputLocale;
 }): Promise<{ resultPath: string; created: boolean; supersededPaths: string[] }> {
   const { executionPath, taskId, mode, projectId, planRef, agent, startedAt, approach } = opts;
   if (approach === "condense" && (mode !== "edit" || opts.targets?.length !== 1)) {
@@ -362,7 +316,13 @@ export async function scaffoldResult(opts: {
   const resultsDir = dirname(resultPath);
   if (!existsSync(resultsDir)) mkdirSync(resultsDir, { recursive: true });
 
-  const template = loadResultTemplate(mode, approach, opts.execution);
+  const { path: templatePath, locale } = resolveResultTemplate(
+    mode,
+    approach,
+    opts.execution,
+    opts.locale ?? execOutputLocale(),
+  );
+  const template = readFileSync(templatePath, "utf8");
 
   const meta: ExecResultMeta = {
     id: execResultDocId(projectId, mode, stem),
@@ -385,9 +345,7 @@ export async function scaffoldResult(opts: {
 
   const values: Record<string, string> = {
     _FRONTMATTER_: serializeFrontmatter(meta),
-    _APPROACH_SECTION_: approach
-      ? APPROACH_SECTION_WITH_APPROACH
-      : APPROACH_SECTION_WITHOUT_APPROACH,
+    _APPROACH_SECTION_: approach ? sectionWithApproach(locale) : sectionWithoutApproach(locale),
   };
   // Finalize results pre-expand the confirmation record (done_criteria checklist and
   // ready-promotion targets) so every finalize is verified against the same items.
@@ -407,9 +365,12 @@ export async function scaffoldResult(opts: {
 
 // 必須節が未記入（テンプレートのプレースホルダのまま）かを検知するためのマーカー。
 // result テンプレート（xer-template.md / xrr-template.md）の必須節プレースホルダに対応する。
-// テンプレート文言を変えた場合はここも合わせて更新する。
+// テンプレート文言を変えた場合は文の表の `result.todo.*` も合わせて更新する。result は作った時点の
+// 言語で残るため、設定によらずすべての言語の案内を探す。
 const MANDATORY_PLACEHOLDERS: Record<TaskMode, readonly string[]> = {
-  edit: ["_TODO_: 実施した内容", "_TODO_: 変更したファイル"],
+  edit: (["result.todo.work", "result.todo.changedFiles"] as const)
+    .flatMap(execMessageTexts)
+    .map((text) => `_TODO_: ${text}`),
   // recommendation は review が観点ごとに評価していた時期の xrr-template.md で scaffold された
   // result 用。改訂前の scaffold が未記入のまま完了扱いにならないよう検知を残す。
   review: ["verdict: _TODO_", "recommendation: _TODO_"],
@@ -589,8 +550,10 @@ export function renderReporterResultContent(
       ? (parsed.data.approach as Approach)
       : undefined);
 
+  const locale = options?.locale ?? execOutputLocale();
   const resolvedOptions: RenderEditReporterOptions = {
     ...options,
+    locale,
     ...(approach ? { approach } : {}),
     worktreeDir: options?.worktreeDir ?? findGitRoot(dirname(resultPath)) ?? undefined,
   };
@@ -608,12 +571,13 @@ export function renderReporterResultContent(
       condense_records: frontmatterCondenseRecords(evidence.condense_records),
     };
     frontmatter = `---\n${dump({ specdojo: scaffold }, { lineWidth: -1, noRefs: true }).trimEnd()}\n---`;
-    recordsBody = `\n\n## 5. 修正・保持の記録\n\n${renderCondenseRecords(evidence.condense_records)}`;
+    const heading = execTranslator(locale)("result.condenseRecords");
+    recordsBody = `\n\n## 5. ${heading}\n\n${renderCondenseRecords(evidence.condense_records, locale)}`;
   }
   const body =
     output.mode === "edit"
       ? renderEditReporterBody(output, evidence, resolvedOptions)
-      : renderReviewReporterBody(output, evidence);
+      : renderReviewReporterBody(output, evidence, locale);
   return frontmatterWithBody(frontmatter, body + recordsBody);
 }
 

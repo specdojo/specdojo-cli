@@ -20,6 +20,8 @@ import { findQuoteLine } from "../shared/finding-location.js";
 
 // 本文に残った目印を機械的に検査する観点。
 export const PLACEHOLDER_VIEWPOINT = "vp-qe-config-validity";
+// i18n-exempt: kata の旧い記録を読み取るための文。kata では英語の表を持つ前に使わなくなったため、
+// 英語の記録はない。
 const OBSOLETE_KATA_PLACEHOLDER_MESSAGE = "未解決の _TODO_ / _ASSUMPTION_ が残っています。";
 
 // 前回と同じ文が多いときの警告の境目。2026-12-01〜21 の記録で、本文を直した後の再採点のうち
@@ -50,6 +52,7 @@ export function previousAgentFindings(
 
 // agent が引用に付けがちな飾り（埋め込み本文の行番号、囲みの記号、末尾の省略記号）を外した候補。
 // 本文にそのままあるものを優先するため、元の引用を先に試す。
+// i18n-exempt: agent の出力の囲みの記号を読み取る形で、画面にも文書にも出さない。
 function quoteCandidates(quote: string): string[] {
   const raw = quote.trim();
   const unnumbered = raw.replace(/^[0-9]+ \| /, "");
@@ -83,7 +86,7 @@ export type RestatedFindingCheck = {
   viewpoints: GradeViewpointInput[];
   levelCorrections: GradeLevelCorrection[];
   dropped: UngroundedFinding[];
-  /** 指摘がすべて外れた観点。 */
+  /** 指摘がすべて外れた観点と、残った指摘より重い指摘が外れた観点。 */
   recheck: StoredGradeRecheck[];
   /** 今回の指摘のうち、前回と同じ文のもの。外したものを含む。 */
   restated: number;
@@ -107,7 +110,8 @@ function heavierSeverity(a: GradeSeverity, b: GradeSeverity | undefined): GradeS
 /**
  * 前回と同じ文の指摘のうち、今の本文からの引用で根拠を示せていないものを外す。
  * 行番号だけでは本文を読んだかを確かめられないため、根拠は引用で判定する。新しい指摘は変えない。
- * 指摘がすべて外れた観点は、根拠が消えただけで直ったとは言えないため、level を保って recheck に残す。
+ * 指摘がすべて外れた観点と、残った指摘より重い指摘が外れた観点は、根拠が消えただけで直ったとは
+ * 言えないため、level を保って recheck に残す。
  */
 export function dropUngroundedRestatements(opts: {
   previousFindings: readonly StoredGradeFinding[];
@@ -155,8 +159,9 @@ export function dropUngroundedRestatements(opts: {
     });
     if (kept.length === findings.length) return viewpoint;
     changedViewpoints.add(viewpoint.id);
-    if (kept.length === 0) {
-      const level = Math.min(viewpoint.level, levelCapForFindings(lost));
+    const lostCap = levelCapForFindings(lost);
+    if (kept.length === 0 || lostCap < levelCapForFindings(kept)) {
+      const level = Math.min(viewpoint.level, lostCap);
       recheck.push({ viewpoint: viewpoint.id, level, findings: lost });
       return { ...viewpoint, findings: kept, level };
     }

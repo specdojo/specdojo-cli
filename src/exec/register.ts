@@ -12,6 +12,10 @@ import {
 } from "../kata/authoring.js";
 import { loadRulebookRefs, resolveKataRefs, type KataRefs } from "../kata/kata.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
+import { documentHeading } from "../shared/document-headings.js";
+import { sharedTranslator } from "../shared/messages/index.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { resolveExecTemplate, resolvePlanTemplate } from "../shared/plan-templates.js";
 import { parsePracticeId } from "../shared/practice-id.js";
 import { validateRegisterApproachTargets } from "../register/approach.js";
 import {
@@ -55,12 +59,8 @@ import {
 } from "./plans-core.js";
 import { generateRegisterApproachPlan } from "./plans-generation.js";
 import { planningPlanFields } from "./plans-planning.js";
-import {
-  execTemplatePath,
-  injectCommonConventions,
-  MISSING,
-  registerGradeFindingsText,
-} from "./plans.js";
+import { execOutputLocale } from "./messages/index.js";
+import { injectCommonConventions, MISSING, registerGradeFindingsText } from "./plans.js";
 import { taskRecordPaths } from "./run-records.js";
 import {
   escapeMarkdownInline,
@@ -437,7 +437,11 @@ function registerPlanFrontmatter(projectId: string, stem: string, item: PjrItem)
   return buildSpecdojoFrontmatter(inner);
 }
 
-function registerCompletionConditions(item: PjrItem, ticketPath: string | null): string {
+function registerCompletionConditions(
+  item: PjrItem,
+  ticketPath: string | null,
+  locale: OutputLocale,
+): string {
   if (ticketPath && existsSync(ticketPath)) {
     const content = readFileSync(ticketPath, "utf8");
     const body = content.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
@@ -457,19 +461,20 @@ function registerCompletionConditions(item: PjrItem, ticketPath: string | null):
   }
   return item.description && item.description !== "_TODO_"
     ? escapeMarkdownInline(item.description)
-    : "- 個票に明示的な完了条件がないため、タイトルと概要を追加条件として扱う。";
+    : `- ${sharedTranslator(locale)("plan.ticket.noConditions")}`;
 }
 
-function registerAutopilotConstraints(item: PjrItem): string {
+function registerAutopilotConstraints(item: PjrItem, locale: OutputLocale): string {
   if (item.autopilot !== "approved") return "";
+  const t = sharedTranslator(locale);
   return [
-    "### 夜間 autopilot の制約",
+    `### ${documentHeading("autopilotConstraints", locale)}`,
     "",
-    "この個票は人が記載済みの完了条件だけを承認した。次の操作は行わない。必要になった場合は、理由を result の申し送りへ記録して異常終了する。",
+    t("plan.autopilot.lead"),
     "",
-    "- decision の決定、保護された設定の変更、公開・tag・push。",
-    "- 公開済み CHANGELOG 節の変更、未承認項目の実行、完了条件や変更範囲の拡張。",
-    "- 別の登録項目を自分で実行すること。見つけた別問題は夜間 orchestrator が承認待ちとして起票する。",
+    `- ${t("plan.autopilot.decisions")}`,
+    `- ${t("plan.autopilot.scope")}`,
+    `- ${t("plan.autopilot.otherItems")}`,
     "",
   ].join("\n");
 }
@@ -518,27 +523,30 @@ function cataloglessPlanFields(
   item: PjrItem,
   targetId: string,
   ticketPath: string | null,
+  locale: OutputLocale,
 ): { targets: string[]; conditions: string } {
+  const t = sharedTranslator(locale);
+  const rulebook = String(resolved.info.deliverable.rulebook);
   let targets = [targetId];
   let conditionsText = "";
   if (resolved.catalogless) {
-    conditionsText =
-      "カタログの `done_criteria` はない。個票の完了条件と rulebook を完了基準とする。";
+    conditionsText = t("plan.catalogless.criteria");
     if (item.approach === "bootstrap") {
       targets = [targetId, ...(resolved.kataIds ?? [])];
-      conditionsText += `\n\n成果物の frontmatter に \`specdojo.id: ${targetId}\` と \`specdojo.rulebook: ${resolved.info.deliverable.rulebook}\` を記入する。未作成の kata は次の ID とパスで整備し、recipe・sample・template の ID を rulebook frontmatter に宣言する。不要な型は作らず \`not-needed\` と宣言する。\n\n`;
+      conditionsText += `\n\n${t("plan.catalogless.bootstrap", { id: targetId, rulebook })}\n\n`;
       conditionsText += (resolved.kataIds ?? [])
         .map((id, index) => {
           const kind = (["rulebook", "recipe", "sample", "template"] as const)[index];
-          return `- \`${id}\`: \`${kind ? resolved.refs?.[kind] : ""}\`（未作成 / missing）`;
+          const path = String(kind ? resolved.refs?.[kind] : "");
+          return `- ${t("plan.catalogless.missingKata", { id, path })}`;
         })
         .join("\n");
     } else {
-      conditionsText += `\n\n成果物の frontmatter に \`specdojo.id: ${targetId}\` と \`specdojo.rulebook: ${resolved.info.deliverable.rulebook}\` を維持・記入する。`;
+      conditionsText += `\n\n${t("plan.catalogless.frontmatter", { id: targetId, rulebook })}`;
     }
     if (item.approach === "finalize" || item.approach === "bootstrap-finalize") {
       if (item.approach === "bootstrap-finalize") targets = [targetId, ...(resolved.kataIds ?? [])];
-      const conditions = registerCompletionConditions(item, ticketPath);
+      const conditions = registerCompletionConditions(item, ticketPath, locale);
       const checklist = conditions
         .split(/\r?\n/)
         .filter((line) => line.trim())
@@ -547,16 +555,21 @@ function cataloglessPlanFields(
           return `- [ ] ${text}`;
         })
         .join("\n");
-      conditionsText += `\n\n### 人による確定のチェック表\n\n${checklist}\n\n### 確定対象\n\n- [ ] 成果物: \`${resolved.info.resolvedPath}\``;
+      conditionsText += [
+        "",
+        `### ${documentHeading("finalizeChecklist", locale)}`,
+        checklist,
+        `### ${documentHeading("finalizeTargets", locale)}`,
+        `- [ ] ${t("plan.catalogless.target", { path: resolved.info.resolvedPath })}`,
+      ].join("\n\n");
       if (item.approach === "bootstrap-finalize") {
         conditionsText +=
           "\n" +
           (resolved.kataTargets ?? [])
-            .map(({ id, path }) => `- [ ] \`${id}\`: \`${path}\`（frontmatter から辿った kata）`)
+            .map(({ id, path }) => `- [ ] ${t("plan.catalogless.kataTarget", { id, path })}`)
             .join("\n");
       }
-      conditionsText +=
-        "\n\n人が各条件と確定対象を確認する。agent は成果物の `status` を `ready` へ変更しない。";
+      conditionsText += `\n\n${t("plan.catalogless.finalize")}`;
     }
   }
   return { targets, conditions: conditionsText };
@@ -596,6 +609,9 @@ export async function generateRegisterPlan(opts: {
     });
     const [targetId] = item.targets ?? [];
     if (!targetId) throw new Error(`Register item ${item.id} approach requires a target.`);
+    // 差し込む条件を plan の本文と同じ言語にするため、先に雛形の言語を決める。
+    const { locale } = resolvePlanTemplate("edit", item.approach, execOutputLocale());
+    const t = sharedTranslator(locale);
     const newKataKind = authoringKind(item.approach);
     const maintenanceKind = MAINTENANCE_TARGET_KIND[
       item.approach as keyof typeof MAINTENANCE_TARGET_KIND
@@ -619,6 +635,7 @@ export async function generateRegisterPlan(opts: {
         opts.projectId,
         documents.map(({ id, path, info }) => ({ docId: id, path, ...(info ? { info } : {}) })),
         opts.catalogPath ?? "",
+        locale,
       );
     } else if (isPlanningApproach(item.approach)) {
       const project = loadConfig(specdojoRootDir()).config?.projects[opts.projectId] ?? {};
@@ -629,6 +646,7 @@ export async function generateRegisterPlan(opts: {
         catalogPath: opts.catalogPath ?? "",
         approach: item.approach,
         target: targetId,
+        locale,
       });
       refs = fields.refs;
       cataloglessConditions = fields.conditions;
@@ -646,23 +664,25 @@ export async function generateRegisterPlan(opts: {
         const rulebookId = resolved?.deliverable.rulebook;
         let currentReference: string;
         if (!resolved) {
-          currentReference = "カタログ外のため参照の付け替え対象外";
+          currentReference = t("plan.authoring.outsideCatalog");
         } else if (newKataKind === "rulebook") {
-          currentReference = rulebookId ?? "未記入";
+          currentReference = rulebookId ?? t("plan.notFilled");
         } else if (
           !rulebookId ||
           rulebookId === "undecided" ||
           rulebookId === "not-needed" ||
           rulebookId === "none"
         ) {
-          currentReference = `rulebook が ${rulebookId ?? "未記入"} のため参照を更新できない`;
+          currentReference = t("plan.authoring.notUpdatable", {
+            rulebook: rulebookId ?? t("plan.notFilled"),
+          });
         } else {
           const declaredReference = loadRulebookRefs(rulebookId, {
             projectId: opts.projectId,
           })[newKataKind];
           currentReference = Array.isArray(declaredReference)
             ? declaredReference.join(", ")
-            : (declaredReference ?? "未記入");
+            : (declaredReference ?? t("plan.notFilled"));
         }
         const planPath = authoringSourcePlanPath(source);
         return {
@@ -724,10 +744,11 @@ export async function generateRegisterPlan(opts: {
         targetId,
         targetPath: item.targetPath,
         targetRulebook: item.targetRulebook,
+        locale,
       });
       deliverable = resolved.info;
       refs = resolved.refs;
-      const fields = cataloglessPlanFields(resolved, item, targetId, ticketPath);
+      const fields = cataloglessPlanFields(resolved, item, targetId, ticketPath, locale);
       planTargets = fields.targets;
       cataloglessConditions = fields.conditions;
     }
@@ -752,8 +773,8 @@ export async function generateRegisterPlan(opts: {
       registerInput: inputs,
       additionalConditions: [
         cataloglessConditions,
-        registerCompletionConditions(item, ticketPath),
-        registerAutopilotConstraints(item),
+        registerCompletionConditions(item, ticketPath, locale),
+        registerAutopilotConstraints(item, locale),
       ]
         .filter(Boolean)
         .join("\n\n"),
@@ -763,7 +784,10 @@ export async function generateRegisterPlan(opts: {
     return { planPath, category };
   }
 
-  const templatePath = execTemplatePath(REGISTER_PLAN_TEMPLATES[category]);
+  const { path: templatePath, locale } = resolveExecTemplate(
+    REGISTER_PLAN_TEMPLATES[category],
+    execOutputLocale(),
+  );
   if (!existsSync(templatePath)) {
     throw new Error(`Template not found: ${templatePath}`);
   }
@@ -791,19 +815,25 @@ export async function generateRegisterPlan(opts: {
     _PJR_DUE_: item.due,
     _PJR_TICKET_REF_: ticketPath ? `\`${repoRelativePath(ticketPath)}\`` : "-",
     _RESULT_REF_: resultRef,
-    _REGISTER_INPUT_: registerInputSection(inputs),
-    _GRADE_FINDINGS_: ticketPath ? registerGradeFindingsText(opts.projectId, ticketPath) : "- なし",
-    _AUTOPILOT_CONSTRAINTS_: registerAutopilotConstraints(item),
+    _REGISTER_INPUT_: registerInputSection(inputs, locale),
+    _GRADE_FINDINGS_: ticketPath
+      ? registerGradeFindingsText(opts.projectId, ticketPath, locale)
+      : `- ${sharedTranslator(locale)("plan.none")}`,
+    _AUTOPILOT_CONSTRAINTS_: registerAutopilotConstraints(item, locale),
   };
 
   // 空に展開される段落（夜間の承認の印がない個票の _AUTOPILOT_CONSTRAINTS_ など）で重なる空行は
   // expandTemplate がまとめる（PJR-283N）。
   const body = expandTemplate(template, values);
   // register 項目は対象成果物の schema を特定できないため、schema 検査の項目は落とす。
-  const content = injectCommonConventions(body, MISSING, new Map<string, string>(), "edit", {
-    executionPath: opts.executionPath,
-    planPath,
-  });
+  const content = injectCommonConventions(
+    body,
+    MISSING,
+    new Map<string, string>(),
+    "edit",
+    { executionPath: opts.executionPath, planPath },
+    locale,
+  );
 
   writeFileSync(planPath, content, "utf8");
   await formatMarkdownFile(planPath);

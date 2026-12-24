@@ -9,9 +9,9 @@ specdojo:
   template: not-needed
 ---
 
-# データ移行設計 作成ルール
+# データ移行設計（インデックス）作成ルール
 
-Data Migration Design Documentation Rules
+Data Migration Design Index Documentation Rules
 
 データ移行設計の入口（`dmd-index`）は、移行の共通方針・`run_id` 規約・検証の共通方針を固定し、対象別の `dmd-<term>` へ導く文書です。本書はその作成基準を定めます。
 

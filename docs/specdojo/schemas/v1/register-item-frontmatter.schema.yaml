@@ -295,7 +295,7 @@ properties:
             type: string
             const: approved
             description: >
-              Human approval that the item's stated completion conditions may be executed by the
+              Human approval that the item's stated done criteria may be executed by the
               night orchestrator. Omit the key to keep the item out of the approved queue.
 
           commit_type:

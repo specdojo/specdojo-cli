@@ -101,12 +101,12 @@ export function readRoutineRunHistory(historyPath: string): RoutineRunHistoryEnt
 }
 
 export type DashboardDailyRoutineRow = {
-  day: "昨日" | "本日";
+  day: "yesterday" | "today";
   routineId: string;
   scheduledFor: string;
   startedAt: string;
   completedAt: string;
-  result: RoutineExecutionResult | "予定" | "未実行";
+  result: RoutineExecutionResult | "scheduled" | "not-run";
   jobRunIds: string[];
   /** 同じ routine・同じ日の実行をまとめた件数。1 は単独行。 */
   runCount: number;
@@ -176,7 +176,8 @@ export function buildDailyRoutineRows(
       return key === yesterday || key === today;
     })
     .map((entry) => ({
-      day: zonedDateKey(new Date(entry.scheduled_for), timeZone) === yesterday ? "昨日" : "本日",
+      day:
+        zonedDateKey(new Date(entry.scheduled_for), timeZone) === yesterday ? "yesterday" : "today",
       routineId: entry.routine_id,
       scheduledFor: entry.scheduled_for,
       startedAt: entry.started_at,
@@ -195,13 +196,13 @@ export function buildDailyRoutineRows(
       const key = `${doc.id}:${scheduledFor.toISOString().slice(0, 16)}`;
       if (completedKeys.has(key)) continue;
       rows.push({
-        day: "本日",
+        day: "today",
         routineId: doc.id,
         scheduledFor: scheduledFor.toISOString(),
         startedAt: "-",
         completedAt: "-",
         // 予定時刻を過ぎても履歴がなければ、skip や cron 停止で動かなかったことを示す。
-        result: scheduledFor.getTime() <= now.getTime() ? "未実行" : "予定",
+        result: scheduledFor.getTime() <= now.getTime() ? "not-run" : "scheduled",
         jobRunIds: [],
         runCount: 1,
       });
@@ -228,7 +229,7 @@ export function collapseFrequentRoutineRows(
       collapsed.push(...group);
       continue;
     }
-    const executed = group.filter((row) => row.result !== "予定" && row.result !== "未実行");
+    const executed = group.filter((row) => row.result !== "scheduled" && row.result !== "not-run");
     const latest = [...(executed.length > 0 ? executed : group)].sort((a, b) =>
       b.scheduledFor.localeCompare(a.scheduledFor),
     )[0];

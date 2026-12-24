@@ -1,15 +1,16 @@
-# GitHub Copilot CLI provider 設定のスニペット。
-# 利用プロジェクトの .specdojo/exec-defaults.yaml の providers へコピーして使う。
-# 権限は command template のフラグが正本。--allow-all / --yolo / --allow-all-tools /
-# --allow-all-paths / COPILOT_ALLOW_ALL は使わない。
-# 設計の背景は exec-config-guide.md の
-# 「agent 権限とプロンプトインジェクション対策」を参照。
+# Snippet of the GitHub Copilot CLI provider settings.
+# Copy it into providers of .specdojo/exec-defaults.yaml in your repository.
+# The flags in the command template define the permissions. Do not use --allow-all, --yolo,
+# --allow-all-tools, --allow-all-paths, or COPILOT_ALLOW_ALL.
+# For the background, see the section on agent permissions and prompt injection in the exec
+# configuration guide: https://docs.specdojo.org/en/specdojo/guides/exec-config-guide.html
 
 providers:
   copilot:
-    # edit / review とも同一の許可リスト構成のため、プレースホルダは使わない。
-    # -p は引数必須のため、標準入力で渡される plan を "$(cat)" で受ける。
-    # "$(cat)" と一重引用符は POSIX の shell に頼る。Windows では cmd.exe で動くため使えない。
+    # edit and review share one allow list, so there is no placeholder.
+    # -p requires an argument, so "$(cat)" passes the plan that arrives on standard input.
+    # "$(cat)" and the single quotes need a POSIX shell. On Windows the template runs in
+    # Git Bash (bash.exe from Git for Windows).
     command_template: >-
       copilot -p "$(cat)" --no-color --no-ask-user
       --sync-session=off --disable-builtin-mcps
@@ -27,7 +28,7 @@ providers:
       --deny-tool 'shell(git reset)' --deny-tool 'shell(git reset:*)'
       --deny-tool 'shell(specdojo guarded-push)' --deny-tool 'shell(specdojo guarded-push:*)'
       --deny-tool 'shell(npx specdojo guarded-push)' --deny-tool 'shell(npx specdojo guarded-push:*)'
-    # Copilot: 429 / rate limit に加え、quota / premium request 上限の文言を検出。
+    # Copilot: also detect the messages for the quota and premium request limits.
     rate_limit_detection:
       stderr_patterns:
         - "rate limit"

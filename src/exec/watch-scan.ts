@@ -14,6 +14,8 @@ import {
 } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { isLiveLock } from "../shared/cross-process-lock.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
+import { execMessagePattern, execTranslator, translateRecordedMessage } from "./messages/index.js";
 import { buildScheduleIndex } from "../shared/schedule-index.js";
 import { readRegisterEventsFromContent, registerEventFilePath } from "../register/events.js";
 import type { PjrItem } from "../register/item.js";
@@ -34,7 +36,6 @@ import {
   isProjectRunLive,
   listProcesses,
   readWatchControl,
-  WATCH_HOLD_LABELS,
   watchActionGate,
   watchDirectory,
   watchEventsLogPath,
@@ -44,7 +45,7 @@ import {
 } from "./watch-control.js";
 import {
   classifyStall,
-  STALL_CATEGORY_LABELS,
+  NEXT_ACTION_KEYS,
   type StallCategory,
   type StallObservation,
   type StallTargetKind,
@@ -55,6 +56,7 @@ import {
   decideRemedy,
   hasAnyRemedy,
   launchDetachedRemedy,
+  REMEDY_SUMMARY_KEYS,
   type RemedyDecision,
   type RemedyLauncher,
   type ResolvedWatchRemedies,
@@ -63,8 +65,23 @@ import {
 } from "./watch-remedy.js";
 
 export const WATCH_SCAN_ACTOR = "watch-scan";
-export const WATCH_DIAGNOSIS_HEADING = "\n## 7. agent の診断案\n";
+export const WATCH_DIAGNOSIS_HEADING = watchDiagnosisHeading();
+const WATCH_DIAGNOSIS_HEADING_RE = new RegExp(
+  `\\n## 7\\. ${execMessagePattern("watch.report.diagnosis")}\\n`,
+  "u",
+);
 const LOG_TAIL_BYTES = 256 * 1024;
+
+export function watchDiagnosisHeading(locale?: OutputLocale): string {
+  return `\n## 7. ${execTranslator(locale)("watch.report.diagnosis")}\n`;
+}
+
+/** 朝報告を診断の節の前後に分ける。節はどの言語で書いていても見つけ、なければ `diagnosis` は空。 */
+export function splitWatchReport(report: string): { body: string; diagnosis: string } {
+  const offset = report.search(WATCH_DIAGNOSIS_HEADING_RE);
+  if (offset < 0) return { body: report, diagnosis: "" };
+  return { body: report.slice(0, offset), diagnosis: report.slice(offset) };
+}
 
 export type WatchStalledLine = {
   v: 1;
@@ -233,6 +250,8 @@ export type WatchScanDiffOptions = {
   held?: ReadonlyMap<string, WatchHold>;
   /** 今の対象の状態（`targetKey` ごと）。`cleared` の行に残す。 */
   states?: ReadonlyMap<string, string>;
+  /** 記録に残す文の言語（`output_locale`）。省略時は `ja`。 */
+  locale?: OutputLocale;
 };
 
 /**
@@ -272,7 +291,7 @@ export function diffWatchScan(
       current.push(existing);
       continue;
     }
-    const classified = classifyStall(observation);
+    const classified = classifyStall(observation, options.locale);
     const line: WatchStalledLine = {
       v: 1,
       ts: now,
@@ -549,12 +568,6 @@ export function isQueueLockLive(executionPath: string, queueId: string): boolean
 // Morning report
 // ================================
 
-const TARGET_LABELS: Record<StallTargetKind, string> = {
-  "schedule-task": "schedule のタスク",
-  "register-item": "register 項目",
-  queue: "列",
-};
-
 const CATEGORY_ORDER: readonly StallCategory[] = [
   "needs_decision",
   "needs_target_sync",
@@ -595,10 +608,18 @@ export function renderWatchReport(options: {
   stoppedToday?: readonly WatchRemedyStoppedLine[];
   /** 上限の解除を待っている止まり。 */
   waiting?: readonly { id: string; until: string }[];
+  /** 報告の言語（`output_locale`）。省略時は `ja`。 */
+  locale?: OutputLocale;
 }): string {
+  const t = execTranslator(options.locale);
+  const none = `- ${t("common.none")}`;
+  // 記録の文は書いたときの言語で残るため、報告の言語で書き直す。
+  const recorded = (text: string, keys: Parameters<typeof translateRecordedMessage>[1]): string =>
+    translateRecordedMessage(text, keys, options.locale ?? DEFAULT_OUTPUT_LOCALE);
+  const kindOf = (target: { kind: StallTargetKind }): string => t(`watch.target.${target.kind}`);
   const counts = CATEGORY_ORDER.map((category) => {
-    const count = options.current.filter((line) => line.category === category).length;
-    return `- ${STALL_CATEGORY_LABELS[category]}（${code(category)}）: ${count}`;
+    const total = options.current.filter((line) => line.category === category).length;
+    return `- ${t("watch.report.count", { category: t(`watch.category.${category}`), code: code(category), total })}`;
   });
   const sections: string[] = [];
   let index = 0;
@@ -610,51 +631,75 @@ export function renderWatchReport(options: {
     index += 1;
     const items = lines.map((line) =>
       [
-        `- ${code(line.target.id)}（${TARGET_LABELS[line.target.kind]}、${code(line.state)}、${code(line.since)} から）`,
-        `  - 理由: ${STALL_CATEGORY_LABELS[line.category]}（${code(line.detail)}）`,
-        `  - 根拠: ${code(line.basis.source)} の ${code(line.basis.excerpt)}`,
-        `  - 次にすべきこと: ${line.next_action}`,
-        `  - 最初に見つけた時刻: ${code(line.ts)}`,
+        `- ${t("watch.report.item", { id: code(line.target.id), kind: kindOf(line.target), state: code(line.state), since: code(line.since) })}`,
+        `  - ${t("watch.report.reason", { category: t(`watch.category.${line.category}`), detail: code(line.detail) })}`,
+        `  - ${t("watch.report.basis", { source: code(line.basis.source), excerpt: code(line.basis.excerpt) })}`,
+        `  - ${t("watch.report.nextAction", { action: recorded(line.next_action, NEXT_ACTION_KEYS) })}`,
+        `  - ${t("watch.report.firstSeen", { at: code(line.ts) })}`,
       ].join("\n"),
     );
-    sections.push(`### 2.${index}. ${STALL_CATEGORY_LABELS[category]}\n\n${items.join("\n")}`);
+    sections.push(`### 2.${index}. ${t(`watch.category.${category}`)}\n\n${items.join("\n")}`);
   }
   const held = options.held?.length
     ? [...options.held]
         .sort((a, b) => a.target.id.localeCompare(b.target.id))
         .map((entry) =>
           [
-            `- ${code(entry.target.id)}（${TARGET_LABELS[entry.target.kind]}、${code(entry.state)}、${code(entry.since)} から）`,
-            `  - 触らない理由: ${WATCH_HOLD_LABELS[entry.hold.reason]}（${code(entry.hold.detail)}）`,
+            `- ${t("watch.report.item", { id: code(entry.target.id), kind: kindOf(entry.target), state: code(entry.state), since: code(entry.since) })}`,
+            `  - ${t("watch.report.holdReason", { reason: t(`watch.hold.${entry.hold.reason}`), detail: code(entry.hold.detail) })}`,
           ].join("\n"),
         )
         .join("\n")
-    : "- なし";
+    : none;
   const cleared = options.clearedToday.length
     ? options.clearedToday
-        .map(
-          (line) =>
-            `- ${code(line.target.id)}（${TARGET_LABELS[line.target.kind]}、${code(line.ts)}${line.state ? `、${code(line.state)} になった` : ""}）`,
-        )
+        .map((line) => {
+          const values = {
+            id: code(line.target.id),
+            kind: kindOf(line.target),
+            at: code(line.ts),
+          };
+          return `- ${
+            line.state
+              ? t("watch.report.clearedItemState", { ...values, state: code(line.state) })
+              : t("watch.report.clearedItem", values)
+          }`;
+        })
         .join("\n")
-    : "- なし";
+    : none;
   const remedyLines = [
-    ...(options.remediesToday ?? []).map(
-      (line) =>
-        `- ${code(line.target.id)}（${TARGET_LABELS[line.target.kind]}、${code(line.ts)}）: ${line.summary}（${code(line.action)}、${line.attempt}/${line.max_attempts} 回目）\n  - コマンド: ${code(`specdojo ${line.argv.join(" ")}`)}\n  - 出力: ${code(line.log)}`,
+    ...(options.remediesToday ?? []).map((line) =>
+      [
+        `- ${t("watch.report.remedyItem", {
+          id: code(line.target.id),
+          kind: kindOf(line.target),
+          at: code(line.ts),
+          summary: recorded(line.summary, REMEDY_SUMMARY_KEYS),
+          action: code(line.action),
+          attempt: line.attempt,
+          max: line.max_attempts,
+        })}`,
+        `  - ${t("watch.report.remedyCommand", { command: code(`specdojo ${line.argv.join(" ")}`) })}`,
+        `  - ${t("watch.report.remedyLog", { log: code(line.log) })}`,
+      ].join("\n"),
     ),
     ...(options.stoppedToday ?? []).map(
       (line) =>
-        `- ${code(line.target.id)}（${TARGET_LABELS[line.target.kind]}、${code(line.ts)}）: 手当てを止めた（${line.reason}）。記録とログを読み、人かオーケストレーターが続きを決める`,
+        `- ${t("watch.report.remedyStopped", {
+          id: code(line.target.id),
+          kind: kindOf(line.target),
+          at: code(line.ts),
+          reason: recorded(line.reason, ["watch.remedy.limitReached"]),
+        })}`,
     ),
     ...(options.waiting ?? []).map(
-      (item) => `- ${code(item.id)}: 上限の解除（${code(item.until)}）を待っている`,
+      (item) => `- ${t("watch.report.waiting", { id: code(item.id), until: code(item.until) })}`,
     ),
   ];
-  const remedies = remedyLines.length ? remedyLines.join("\n") : "- なし";
+  const remedies = remedyLines.length ? remedyLines.join("\n") : none;
   const warnings = options.warnings.length
     ? options.warnings.map((warning) => `- ${code(warning)}`).join("\n")
-    : "- なし";
+    : none;
   return `---
 specdojo:
   id: ${options.projectId}:watch-scan-report-${dayStartStamp(options.date, options.timeZone ?? "UTC").toLowerCase()}
@@ -663,33 +708,33 @@ specdojo:
   rulebook: none
 ---
 
-# 見張りの朝報告 ${options.date}
+# ${t("watch.report.title", { date: options.date })}
 
-- 最後に見た時刻: ${code(options.scannedAt)}
-- 見張りは exec-defaults の \`watch.remedies\` で選んだ手当てだけを打つ。それ以外の次にすべきことは人かオーケストレーターが行う。
-- 見張りの対象外は、手で始めた run・再開・直しの途中のため、記録に足さず解きもせず、手当ても打たない。
+- ${t("watch.report.scannedAt", { at: code(options.scannedAt) })}
+- ${t("watch.report.remedyScope")}
+- ${t("watch.report.heldScope")}
 
-## 1. 集計
+## 1. ${t("watch.report.summary")}
 
 ${counts.join("\n")}
 
-## 2. 止まっているもの
+## 2. ${t("watch.report.stalled")}
 
-${sections.join("\n\n") || "止まっているものはない。"}
+${sections.join("\n\n") || t("watch.report.nothingStalled")}
 
-## 3. 見張りの対象外
+## 3. ${t("watch.report.held")}
 
 ${held}
 
-## 4. 手当て
+## 4. ${t("watch.report.remedies")}
 
 ${remedies}
 
-## 5. この日に解けたもの
+## 5. ${t("watch.report.cleared")}
 
 ${cleared}
 
-## 6. 読めなかった記録
+## 6. ${t("watch.report.warnings")}
 
 ${warnings}
 `;
@@ -724,6 +769,8 @@ export type WatchScanInput = {
    * 次の回に回し、`skip` は何もせず次の回に回す。
    */
   ifBusy?: "scan" | "skip";
+  /** 記録に残す文と報告の言語（`output_locale`）。省略時は `ja`。 */
+  locale?: OutputLocale;
 };
 
 export type WatchScanSkip = { reason: "paused" | "busy"; detail: string };
@@ -783,6 +830,7 @@ export function planWatchRemedies(input: {
   now: Date;
   nowText: string;
   runLive: boolean;
+  locale?: OutputLocale;
 }): WatchRemedyOutcome {
   const outcome = noRemedy();
   if (!hasAnyRemedy(input.config)) return outcome;
@@ -814,6 +862,7 @@ export function planWatchRemedies(input: {
       projectId: input.projectId,
       now: input.now,
       attempts,
+      ...(input.locale ? { locale: input.locale } : {}),
     });
     if (decision.kind === "wait") {
       outcome.waiting.push({ id: line.target.id, until: decision.until });
@@ -827,7 +876,9 @@ export function planWatchRemedies(input: {
         target: line.target,
         category: line.category,
         attempts: decision.attempts,
-        reason: `${input.config.maxAttempts} 回まで手を打ったが止まったまま`,
+        reason: execTranslator(input.locale)("watch.remedy.limitReached", {
+          count: input.config.maxAttempts,
+        }),
         by: WATCH_SCAN_ACTOR,
       });
     } else if (decision.kind === "launch" && !outcome.launched) {
@@ -986,7 +1037,8 @@ export function runWatchScan(input: WatchScanInput): WatchScanOutcome {
   warnings.push(...previous.warnings);
   const now = input.now.toISOString().replace(/\.\d{3}Z$/u, "Z");
   // 触らない対象は `diff.current` に入らないため、手当ての候補にもならない。
-  const diff = diffWatchScan(previous.lines, observations, now, { held, states });
+  const locale = input.locale ? { locale: input.locale } : {};
+  const diff = diffWatchScan(previous.lines, observations, now, { held, states, ...locale });
   const remedy = input.remedies
     ? planWatchRemedies({
         projectId: input.projectId,
@@ -999,6 +1051,7 @@ export function runWatchScan(input: WatchScanInput): WatchScanOutcome {
         now: input.now,
         nowText: now,
         runLive,
+        ...locale,
       })
     : noRemedy();
   const appended: WatchLogLine[] = [
@@ -1048,8 +1101,6 @@ export function runWatchScan(input: WatchScanInput): WatchScanOutcome {
     mkdirSync(dirname(reportPath), { recursive: true });
     // 診断用ロックを取れない回や、診断へ進む前に落ちた回も、既存の案を残す。
     const previousReport = existsSync(reportPath) ? readFileSync(reportPath, "utf8") : "";
-    const diagnosisOffset = previousReport.indexOf(WATCH_DIAGNOSIS_HEADING);
-    const diagnosisSection = diagnosisOffset < 0 ? "" : previousReport.slice(diagnosisOffset);
     const temporaryReport = `${reportPath}.${process.pid}.tmp`;
     writeFileSync(
       temporaryReport,
@@ -1065,7 +1116,8 @@ export function runWatchScan(input: WatchScanInput): WatchScanOutcome {
         remediesToday,
         stoppedToday,
         waiting: remedy.waiting,
-      }) + diagnosisSection,
+        ...locale,
+      }) + splitWatchReport(previousReport).diagnosis,
       "utf8",
     );
     renameSync(temporaryReport, reportPath);

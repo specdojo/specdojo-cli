@@ -5,9 +5,10 @@ import path from "node:path";
 import {
   ensureGitattributes,
   formatGitattributesReport,
-  GITATTRIBUTES_HEADER,
   mergeGitattributes,
 } from "../../../src/shared/specdojo-gitattributes.js";
+
+const GITATTRIBUTES_HEADER = "# 改行をそろえる（specdojo init / config init が追記）";
 
 describe("mergeGitattributes", () => {
   it("creates the LF default with CRLF exceptions for Windows scripts", () => {
@@ -36,6 +37,24 @@ describe("mergeGitattributes", () => {
     ]);
     expect(actual.content.startsWith("* -text\r\n*.png binary\r\n\r\n")).toBe(true);
     expect(actual.content).not.toMatch(/[^\r]\n/);
+  });
+
+  it.each(["", "\uFEFF"])("puts a new * line before the existing rules (prefix %j)", (bom) => {
+    const actual = mergeGitattributes(`${bom}*.sln text eol=crlf\n*.ps1 -text\n`, "en");
+
+    expect(actual.content).toBe(
+      [
+        `${bom}# Normalize line endings (added by specdojo init / config init)`,
+        "* text=auto eol=lf",
+        "*.cmd text eol=crlf",
+        "*.bat text eol=crlf",
+        "",
+        "*.sln text eol=crlf",
+        "*.ps1 -text",
+        "",
+      ].join("\n"),
+    );
+    expect(mergeGitattributes(actual.content).added).toEqual([]);
   });
 
   it("changes nothing when every pattern is already set", () => {
@@ -68,7 +87,7 @@ describe("ensureGitattributes", () => {
     expect(formatGitattributesReport(result, true)).toContain("Would create (dry-run)");
   });
 
-  it("appends to an existing file and suggests renormalizing", () => {
+  it("adds to an existing file and suggests renormalizing", () => {
     writeFileSync(path.join(repo, ".gitattributes"), "*.png binary\n", "utf8");
 
     const result = ensureGitattributes(repo, { dryRun: false });

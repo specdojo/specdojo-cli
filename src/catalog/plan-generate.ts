@@ -15,12 +15,15 @@ import {
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { load } from "../shared/yaml.js";
+import { catalogTranslator, type CatalogTranslator } from "./messages/index.js";
 import { collectCatalogLocalIds, validateDctDoc } from "./build.js";
 import {
   collectTemplateEntries,
   diffPlanText,
   loadTemplatesForDomain,
+  planFileName,
   validateDctPlan,
   type DctPlan,
   type DctPlanDeliverable,
@@ -64,7 +67,6 @@ function newOverlay(): ScaffoldPlanOverlay {
     instances: new Map(),
     excluded: new Set(),
     applied: new Set(),
-    sizeBlocked: new Set(),
     unresolved: [],
   };
 }
@@ -100,18 +102,17 @@ function collectDocLocalIds(doc: DctDoc): string[] {
 // Blocking conditions that must stop generation before anything is written. A plan is an agent
 // judgment, so an unanswered question or a low-confidence instance is a reason to stop rather
 // than to emit a partially guessed catalog.
-function collectPlanBlockers(plan: DctPlan): string[] {
+function collectPlanBlockers(plan: DctPlan, t: CatalogTranslator): string[] {
   const errors: string[] = [];
+  const planFile = planFileName(plan.domain);
   if (plan.deliverables.length === 0) {
-    errors.push(
-      `dct-plan-${plan.domain}.yaml: deliverables が空のため生成できない（agent 判定を先に行う）。`,
-    );
+    errors.push(t("generate.noDeliverables", { plan: planFile }));
   }
-  for (const question of plan.open_questions) {
-    if (!question.blocking) continue;
+  for (const { topic, question, blocking, next_action: nextAction } of plan.open_questions) {
+    if (!blocking) continue;
     errors.push(
-      `dct-plan-${plan.domain}.yaml: 未確定の blocking な open_questions がある (${question.topic}): ` +
-        `${question.question}${question.next_action ? ` / next: ${question.next_action}` : ""}`,
+      t("generate.blockingQuestion", { plan: planFile, topic, question }) +
+        (nextAction ? ` / next: ${nextAction}` : ""),
     );
   }
   return errors;
@@ -127,9 +128,11 @@ export function generateCatalogsFromPlan(opts: {
   size: ProjectSize;
   plan: DctPlan;
   repoContext?: Parameters<typeof validateDctDoc>[4];
+  locale?: OutputLocale;
 }): GenerateCatalogResult {
   const { catalogPath, templatesPath, repoRoot, projectId, size, plan, repoContext } = opts;
-  const errors: string[] = [...collectPlanBlockers(plan)];
+  const t = catalogTranslator(opts.locale);
+  const errors: string[] = [...collectPlanBlockers(plan, t)];
   const warnings: string[] = [];
 
   const templates = loadTemplatesForDomain(templatesPath, plan.domain, repoRoot);
@@ -149,8 +152,11 @@ export function generateCatalogsFromPlan(opts: {
       const previous = entryOwner.get(localId);
       if (previous) {
         errors.push(
-          `template_local_id '${localId}' が ${previous.file} と ${loaded.file} の両方に定義されている。` +
-            `物理分割したテンプレート間で local_id を重複させない。`,
+          t("generate.duplicateTemplateEntry", {
+            id: localId,
+            first: previous.file,
+            second: loaded.file,
+          }),
         );
         continue;
       }
@@ -173,8 +179,11 @@ export function generateCatalogsFromPlan(opts: {
     const owner = entryOwner.get(deliverable.template_local_id);
     if (!owner) {
       errors.push(
-        `${deliverable.local_id}: template_local_id '${deliverable.template_local_id}' が domain ` +
-          `'${plan.domain}' のテンプレートに存在しない。`,
+        t("generate.unknownTemplateEntry", {
+          localId: deliverable.local_id,
+          id: deliverable.template_local_id,
+          domain: plan.domain,
+        }),
       );
       continue;
     }
@@ -183,8 +192,12 @@ export function generateCatalogsFromPlan(opts: {
     );
     if (templateEntry && templateEntry.kind !== deliverable.kind) {
       errors.push(
-        `${deliverable.local_id}: kind '${deliverable.kind}' がテンプレート項目 ` +
-          `'${deliverable.template_local_id}' の kind '${templateEntry.kind}' と一致しない。`,
+        t("generate.kindMismatch", {
+          localId: deliverable.local_id,
+          kind: deliverable.kind,
+          id: deliverable.template_local_id,
+          templateKind: templateEntry.kind,
+        }),
       );
       continue;
     }
@@ -208,9 +221,7 @@ export function generateCatalogsFromPlan(opts: {
     if (!exclusion.template_local_id) continue;
     const owner = entryOwner.get(exclusion.template_local_id);
     if (!owner) {
-      warnings.push(
-        `exclusions: template_local_id '${exclusion.template_local_id}' はテンプレートに存在しない（無視する）。`,
-      );
+      warnings.push(t("generate.unknownExclusion", { id: exclusion.template_local_id }));
       continue;
     }
     overlays.get(owner.file)!.excluded.add(exclusion.template_local_id);
@@ -220,17 +231,11 @@ export function generateCatalogsFromPlan(opts: {
   for (const loaded of templates) {
     const overlay = overlays.get(loaded.file)!;
     const doc = scaffoldDoc(loaded.template, projectId, size, {}, overlay);
-    for (const message of overlay.unresolved) {
-      errors.push(`${loaded.file}: ${message}`);
-    }
-    for (const templateLocalId of overlay.sizeBlocked) {
-      errors.push(
-        `${loaded.file}: template_local_id '${templateLocalId}' は min_size により size '${size}' の` +
-          `対象外だが plan がインスタンスを要求している。size を上げるか plan から外す。`,
-      );
+    for (const unresolved of overlay.unresolved) {
+      errors.push(t("generate.unresolvedPlaceholder", { file: loaded.file, ...unresolved }));
     }
     if (doc.groups.length === 0) {
-      warnings.push(`${loaded.file}: 生成対象の成果物が 0 件のため出力しない。`);
+      warnings.push(t("generate.nothingToWrite", { file: loaded.file }));
       continue;
     }
     const fileName = catalogFileNameFromTemplate(loaded.file);
@@ -252,8 +257,10 @@ export function generateCatalogsFromPlan(opts: {
   );
   for (const deliverable of dropped) {
     errors.push(
-      `${deliverable.local_id}: テンプレート項目 '${deliverable.template_local_id}' が生成対象に含まれず、` +
-        `インスタンスを出力できなかった（min_size / セクション条件を確認する）。`,
+      t("generate.instanceDropped", {
+        localId: deliverable.local_id,
+        id: deliverable.template_local_id,
+      }),
     );
   }
 
@@ -263,31 +270,49 @@ export function generateCatalogsFromPlan(opts: {
   const otherDomainLocalIds = collectCatalogLocalIdsExcept(catalogPath, generatedFileNames);
   const seen = new Map<string, string>();
   const plannedLocalIds = new Set(plan.deliverables.map((deliverable) => deliverable.local_id));
+  const decidedEntries = new Set(
+    [...plan.deliverables, ...plan.exclusions].map((entry) => entry.template_local_id),
+  );
   for (const file of files) {
-    for (const localId of collectDocLocalIds(file.doc)) {
+    const generatedLocalIds = collectDocLocalIds(file.doc);
+    // The size may not select an entry that the current catalog holds. Dropping it is a decision,
+    // so it has to be in the plan.
+    const current = existsSync(file.path) ? collectDocLocalIdsFromFile(file.path) : [];
+    for (const localId of current) {
+      if (generatedLocalIds.includes(localId) || decidedEntries.has(localId)) continue;
+      if (entryOwner.has(localId)) {
+        errors.push(t("generate.undecidedEntry", { file: file.fileName, id: localId }));
+      }
+    }
+    for (const localId of generatedLocalIds) {
       const previous = seen.get(localId);
       if (previous) {
-        errors.push(`local_id '${localId}' が ${previous} と ${file.fileName} で重複している。`);
+        errors.push(
+          t("generate.duplicateLocalId", { id: localId, first: previous, second: file.fileName }),
+        );
         continue;
       }
       seen.set(localId, file.fileName);
       if (!plannedLocalIds.has(localId)) {
-        errors.push(
-          `${file.fileName}: template entry '${localId}' が plan の deliverables / exclusions で` +
-            `明示的に判定されていない。採用する場合は deliverables、除外する場合は exclusions に記録する。`,
-        );
+        errors.push(t("generate.undecidedEntry", { file: file.fileName, id: localId }));
       }
       if (otherDomainLocalIds.has(localId)) {
-        errors.push(
-          `local_id '${localId}' は別ドメインのカタログに既に存在する。プロジェクト内で一意にする。`,
-        );
+        errors.push(t("generate.localIdInOtherDomain", { id: localId }));
       }
     }
   }
 
   const knownLocalIds = new Set([...otherDomainLocalIds, ...seen.keys()]);
   for (const file of files) {
-    const result = validateDctDoc(file.doc, file.path, knownLocalIds, repoRoot, repoContext);
+    const result = validateDctDoc(
+      file.doc,
+      file.path,
+      knownLocalIds,
+      repoRoot,
+      repoContext,
+      undefined,
+      opts.locale,
+    );
     errors.push(...result.errors);
     warnings.push(...result.warnings);
   }

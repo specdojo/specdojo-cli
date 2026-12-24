@@ -95,6 +95,26 @@ describe("grade result sidecar", () => {
     }
   });
 
+  it.each([
+    ["finding_counts without a severity", { finding_counts: { blocker: 0, major: 0, minor: 0 } }],
+    ["a negative count", { finding_counts: { blocker: 0, major: -1, minor: 0, note: 0 } }],
+    ["a text count", { finding_counts: { blocker: 0, major: "1", minor: 0, note: 0 } }],
+    ["a finding that is not a mapping", { findings: ["text"] }],
+    ["a null finding", { findings: [null] }],
+    ["an unknown severity", { findings: [{ severity: "high", rule: "vp-a", message: "m" }] }],
+    ["a finding without a message", { findings: [{ severity: "minor", rule: "vp-a", line: 1 }] }],
+    [
+      "a finding with a text line",
+      { findings: [{ severity: "minor", rule: "vp-a", message: "m", line: "3" }] },
+    ],
+  ])("rejects a result with %s and names the file", (_name, fields) => {
+    const content = JSON.stringify({ ...result(), ...fields });
+
+    expect(() => parseGradeResult(content, "results/example.yaml")).toThrow(
+      /^results\/example\.yaml: invalid (?:finding_counts|findings)/,
+    );
+  });
+
   it("detects document changes and finding count drift", () => {
     const stored = result();
     stored.finding_counts.minor = 1;

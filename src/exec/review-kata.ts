@@ -5,9 +5,12 @@ import { specdojoReferencePath } from "../docs/template-resolution.js";
 import { declaredKata, loadRulebookRefs, resolveKataRefs } from "../kata/kata.js";
 import { reviewGradeFreshness, renderReviewGradeSummary } from "../review/grade.js";
 import type { ReviewVerdict } from "../review/types.js";
+import { sharedTranslator } from "../shared/messages/index.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import { getProjectSchedulePath, loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
 import { load } from "../shared/yaml.js";
 import { taskBelongsToTrack } from "../shared/schedule-task-id.js";
+import { execOutputLocale, execTranslator } from "./messages/index.js";
 import type { ReadyTaskView } from "./types.js";
 
 export type KataReviewSubject = { path: string; label: string };
@@ -111,24 +114,29 @@ export function kataReviewVerdict(
 export function kataReviewSummary(
   subjects: readonly KataReviewSubject[],
   projectId: string,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): string {
   if (!subjects.length) return "";
+  const t = sharedTranslator(locale);
   return [
-    "型の整備を含む schedule の追加完了条件: 以下の型すべてに最新の `--target kata` の `pass` が必要。`needs-work` / `fail` は `incomplete` とし、`complete-with-findings` でも完了扱いにしない。未評価・未解決・古い結果は `grade-stale`、読取不能は `grade-unavailable` とする。各対象の鮮度を判定前にも確認し、review 中の変更は `changed-during-review` とする。",
+    t("plan.kataReview.conditions"),
     ...subjects.flatMap((subject) => {
       const freshness = reviewGradeFreshness({
         subjectPath: subject.path === "_MISSING_" ? "" : subject.path,
         projectId,
         rootDir: specdojoRootDir(),
+        locale,
       });
       return [
         "",
-        `型の評価対象（\`${subject.label}\`、\`--target kata\`）: \`${subject.path}\``,
+        t("plan.kataReview.subject", { label: subject.label, path: subject.path }),
         "sidecarPath" in freshness && freshness.sidecarPath
-          ? `評価結果サイドカー: \`${relative(specdojoRootDir(), freshness.sidecarPath).replaceAll("\\", "/")}\``
-          : "評価結果サイドカー: 解決できない",
+          ? t("plan.kataReview.sidecar", {
+              path: relative(specdojoRootDir(), freshness.sidecarPath).replaceAll("\\", "/"),
+            })
+          : t("plan.kataReview.noSidecar"),
         "",
-        renderReviewGradeSummary(freshness),
+        renderReviewGradeSummary(freshness, undefined, locale),
       ];
     }),
   ].join("\n");
@@ -152,6 +160,6 @@ export function enforceKataReviewVerdict(
   if (updated !== content)
     writeFileSync(
       resultPath,
-      `${updated.trimEnd()}\n\n型の grade の追加完了条件を満たさないため、runner が verdict を \`${verdict}\` に制限した。\n`,
+      `${updated.trimEnd()}\n\n${execTranslator(execOutputLocale(rootDir))("result.kataVerdictLimited", { verdict })}\n`,
     );
 }

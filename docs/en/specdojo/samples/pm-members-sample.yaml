@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/pm-members.schema.yaml
+id: specdojo:pm-members-sample
+type: project
+status: ready
+title: "Member Definition: Kinuya Candy Shop Sales Management System"
+rulebook: specdojo:pm-members-rulebook
+based_on:
+  - specdojo:people-and-organization-definition-standard
+  - specdojo:pm-organization-sample
+  - specdojo:pm-roles-sample
+version: 1
+project_id: prj-0001
+
+members:
+  - nickname: shop-owner
+    display_name: Shop representative
+    email: null
+    roles: [PO, OPS]
+    type: human
+    persona: final-decision-maker
+    focus:
+      - Final decisions on the scope, the limits on cost and participation time, acceptance, and publication and continuation
+      - Specialist support for shop operation and handoff
+    scheduler_strategy: critical-first
+    note: Makes the final decisions as the person directly concerned with the shop. At first, OPS is not made an independent owner, because PM takes the support given as OPS into the preparation for introduction. Decisions are made once a week after business hours, and urgent decisions are taken in the shop.
+  - nickname: developer
+    display_name: Developer
+    email: null
+    roles: [PM, BA, DEV]
+    type: human
+    persona: hands-on-builder
+    focus:
+      - Coordination of the work order and participation burden, and business and user checks
+      - Implementation, data design, and decisions on technical corrective action
+    scheduler_strategy: fifo
+    note: Holds the roles of management, business checks, and development together. Undergoes the checks by users and the comparison by QE, and keeps the work records and the decision records separate. Works only after school and on weekends.
+  - nickname: peer-reviewer
+    display_name: Peer reviewer
+    email: null
+    roles: [QE]
+    type: human
+    focus:
+      - Comparison of the acceptance criteria IDs (AC and BAC) with the target version and the verification results
+      - Checks of the corrections for findings and of the reassessment results
+    note: Checks the work results of the developer as a third party who does not take part in the implementation, and passes to PO the information for deciding on acceptance and publication. Does the checks together on weekends.
+  - nickname: technical-mentor
+    display_name: Technical mentor
+    email: null
+    roles: [ARC]
+    type: human
+    note: Advises on the configuration and design that DEV leads. At first, does not have the primary responsibility for independent schedule tasks. Consultation is limited to the regular meetings twice a month, and questions in between are answered together at the next regular meeting.
+  - nickname: family-user-representative
+    display_name: Family user representative
+    email: null
+    roles: [UX]
+    type: human
+    note: Checks the operations and explanations used when the family minds the shop, and passes opinions to BA as specialist support. Does not hold the approval responsibility of an internal Role. Takes part only on the weekend days when minding the shop, in operation checks of up to 30 minutes each.
+
+rules:
+  - Use only role names as display names, and do not write the names of individuals, schools, or workplaces.
+  - Keep email null for members who are minors (the developer and the peer reviewer), and contact them through the shop representative.
+  - When a member is replaced or leaves, keep the existing member without deleting it, write the replacement date and the nickname of the successor in note, and add the successor with a new nickname.

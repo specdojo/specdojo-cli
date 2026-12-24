@@ -1,14 +1,16 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { productMergeState, type ProductMergeState } from "./repo-integration.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { escapeMarkdownTableCell } from "../shared/text.js";
+import { execMessagePattern, execOutputLocale, execTranslator } from "./messages/index.js";
 import { productIntegrationTarget } from "./task-repos.js";
 import { gitOutput, gitResult, type ProductWorktree } from "./worktree.js";
 
 // PJR-30SW: プロダクト側の commit と merge commit へ付ける `Refs:` trailer と、統合後に result へ
 // 記録する trace 表。trace key は PJR-1SXK の決定どおり `<project-id>:<item-id>` とする。
 
-/** Heading text of the trace section the runner appends to the result. */
-export const RESULT_TRACE_HEADING = "トレーサビリティ";
+// 再実行では前回の節を置き換えるため、どの言語で書いた見出しでも探す。
+const RESULT_TRACE_HEADING_RE = new RegExp(`^${execMessagePattern("result.trace")}$`);
 
 /** Project-qualified trace key (`<project-id>:<item-id>`) used by the `Refs:` trailer. */
 export function traceKey(projectId: string, itemId: string): string {
@@ -152,7 +154,9 @@ export function renderResultTraceBody(params: {
   traceKey: string;
   traces: readonly ProductIntegrationTrace[];
   recordedAt: string;
+  locale?: OutputLocale;
 }): string {
+  const t = execTranslator(params.locale);
   const table = renderTable(
     [
       "trace key",
@@ -169,11 +173,11 @@ export function renderResultTraceBody(params: {
   // PJR-9KST: result は利用側プロジェクトの markdownlint 設定で検査され、既定の MD013（80 文字）が
   // 効くことがある。説明文は文ごとに改行して短く保ち、行長を内容で決められない表だけ MD013 を外す。
   return [
-    "runner がプロダクトリポジトリの処理後に記録した状態と、統合先の commit snapshot です。",
-    "プロジェクトリポジトリの統合は、この result を含む merge commit で確認します。",
-    `その merge commit には \`Refs: ${params.traceKey}\` を付けます。`,
-    "`branch-only` の行は未統合です。exec branch を保持し、push と PR 作成はプロダクト側で行います。",
-    "PR が `not applicable` の行では、runner は PR を作成していません。",
+    t("result.trace.snapshot"),
+    t("result.trace.projectMerge"),
+    t("result.trace.refs", { traceKey: params.traceKey }),
+    t("result.trace.branchOnly"),
+    t("result.trace.pullRequest"),
     "",
     "<!-- markdownlint-disable MD013 -->",
     "",
@@ -212,14 +216,19 @@ function topLevelSections(lines: readonly string[]): MarkdownSection[] {
  * Insert or replace the trace section of a result Markdown. The section is appended as the next
  * numbered `##` chapter; a re-run (integration resume) replaces the previous section in place.
  */
-export function upsertResultTraceSection(content: string, body: string): string {
+export function upsertResultTraceSection(
+  content: string,
+  body: string,
+  locale?: OutputLocale,
+): string {
+  const heading = execTranslator(locale)("result.trace");
   const lines = content.replace(/\r\n/g, "\n").replace(/\n+$/, "").split("\n");
   const sections = topLevelSections(lines);
-  const existing = sections.find((section) => section.title === RESULT_TRACE_HEADING);
+  const existing = sections.find((section) => RESULT_TRACE_HEADING_RE.test(section.title));
   if (existing) {
     const replaced = [
       ...lines.slice(0, existing.start),
-      `## ${existing.number}. ${RESULT_TRACE_HEADING}`,
+      `## ${existing.number}. ${heading}`,
       "",
       body,
       ...(existing.end < lines.length ? ["", ...lines.slice(existing.end)] : []),
@@ -227,7 +236,7 @@ export function upsertResultTraceSection(content: string, body: string): string 
     return `${replaced.join("\n")}\n`;
   }
   const next = Math.max(0, ...sections.map((section) => section.number)) + 1;
-  return `${[...lines, "", `## ${next}. ${RESULT_TRACE_HEADING}`, "", body].join("\n")}\n`;
+  return `${[...lines, "", `## ${next}. ${heading}`, "", body].join("\n")}\n`;
 }
 
 /** Record the product integration snapshots in the result file. */
@@ -238,12 +247,14 @@ export function recordResultTrace(params: {
   recordedAt?: string;
 }): void {
   if (params.traces.length === 0) return;
+  const locale = execOutputLocale();
   const body = renderResultTraceBody({
+    locale,
     traceKey: params.traceKey,
     traces: params.traces,
     recordedAt: params.recordedAt ?? new Date().toISOString(),
   });
   const content = readFileSync(params.resultPath, "utf8");
-  const updated = upsertResultTraceSection(content, body);
+  const updated = upsertResultTraceSection(content, body, locale);
   if (updated !== content) writeFileSync(params.resultPath, updated, "utf8");
 }

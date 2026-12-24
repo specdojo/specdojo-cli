@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
-# devcontainer 内に残った VS Code Server の残骸プロセスを一覧・停止する。
+# Lists and stops stale VS Code Server processes left in the Dev Container.
 #
-# 既定では旧 server・既知のホストと、親を失った VS Code 系プロセスを整理する。
-# 実行中のターミナルを持つ旧 server、ptyHost とその子孫、agent CLI は保護する。
-# 親を失った言語サーバーなどは停止する。
-# 接続中のツリーと、接続状態を調べられない場合は停止を見送る。
-# シグナルを送る直前にも、起動時刻で同じプロセスかを、SIGTERM の前には接続も確かめ直す。
+# By default it cleans up old servers, their known hosts, and orphaned VS Code processes.
+# Old servers with busy terminals, ptyHost and its descendants, and agent CLIs are protected.
+# Orphaned processes such as language servers are stopped.
+# Trees with connections are left alone, as is everything when connections cannot be inspected.
+# Just before a signal, the start time confirms that the process is still the same one, and
+# connections are checked again before SIGTERM.
 #
-# 使い方:
-#   kill-stale-vscode.sh                      安全な範囲の残骸を停止する
-#   kill-stale-vscode.sh --include-terminals  ターミナル・CLI も含めて停止する
-#   kill-stale-vscode.sh --dry-run            停止対象・保護対象を表示するだけ
-#   kill-stale-vscode.sh --list               vscode-server 系の全体を表示する
-# --include-terminals は --dry-run と併用できる。
+# Usage:
+#   kill-stale-vscode.sh                      stop the stale processes that are safe to stop
+#   kill-stale-vscode.sh --include-terminals  also stop terminals and CLIs
+#   kill-stale-vscode.sh --dry-run            only show what would be stopped or protected
+#   kill-stale-vscode.sh --list               show all vscode-server processes
+# --include-terminals can be combined with --dry-run.
 set -euo pipefail
 
 agent_names=(claude codex agy copilot opencode)
@@ -62,7 +63,7 @@ list_processes() {
 declare -A listed_starts=()
 if [ "$mode" = "kill" ]; then read_start_times listed_starts /proc/[0-9]*; fi
 
-# pid ppid etimes rss args を 1 行ずつ読み込む
+# One line per process: pid ppid etimes rss args
 snapshot="$(list_processes)"
 
 is_vscode() {
@@ -88,7 +89,7 @@ if [ "$mode" = "list" ]; then
   exit 0
 fi
 
-# 1. 最新の server-main.js を特定する（起動が最も新しいものを正とする）
+# Find the latest server-main.js (the one that started last).
 latest_commit=""
 latest_etimes=""
 declare -A server_commit=()
@@ -109,7 +110,7 @@ done <<<"$snapshot"
 
 # Build the process tree before deciding which old servers are idle.
 declare -A targets=()
-# 3. 根の子孫を集める
+# Collect the descendants of each root.
 declare -A children=()
 declare -A commands=()
 while read -r pid ppid etimes rss args; do

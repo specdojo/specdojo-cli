@@ -27,6 +27,8 @@ function markdown(id: string, body = "package"): string {
   return `---\nspecdojo:\n  id: ${id}\n  type: rulebook\n  status: draft\n---\n\n# ${body}\n`;
 }
 
+const CONFIG = ".specdojo/specdojo.config.json";
+
 describe("kata commands", () => {
   let temporaryRoot: string;
   let repositoryRoot: string;
@@ -92,6 +94,28 @@ describe("kata commands", () => {
 
     expect(resources.map((resource) => resource.id)).toEqual(["xep-example-template"]);
     expect(resources[0].ejectable).toBe(false);
+  });
+
+  it("lists exec templates in the output language and keeps the kata language apart", () => {
+    const template = "exec-templates/xep-example-template.md";
+    writeAt(packageRoot, `docs/ja/specdojo/${template}`, "_FRONTMATTER_\n");
+    writeAt(packageRoot, `docs/en/specdojo/${template}`, "_FRONTMATTER_\n");
+    writeAt(packageRoot, "docs/ja/specdojo/exec-templates/xep-only-ja-template.md", "body\n");
+    const project = { version: 1, projects: {} };
+    const list = (): [string, string][] =>
+      listKataResources({ kind: "exec-template", roots: roots() }).map((resource) => [
+        resource.relativePath,
+        formatKataLocale(resource),
+      ]);
+
+    writeAt(repositoryRoot, CONFIG, JSON.stringify({ ...project, output_locale: "en" }));
+    expect(list()).toEqual([
+      ["docs/en/specdojo/exec-templates/xep-example-template.md", "en"],
+      ["docs/ja/specdojo/exec-templates/xep-only-ja-template.md", "ja (fallback)"],
+    ]);
+
+    writeAt(repositoryRoot, CONFIG, JSON.stringify({ ...project, kata_locale: "en" }));
+    expect(list().map(([, locale]) => locale)).toEqual(["ja", "ja"]);
   });
 
   it("finds a referenced-only resource by id so that show can read it", () => {

@@ -12,6 +12,7 @@ base_path: /docs/ja/product/060-non-functional-requirements
 groups:
   - deliverables:
       - local_id: nfr-index
+        min_size: medium
         name: 非機能要件（全体構成）
         kind: work
         depends_on: []
@@ -80,7 +81,6 @@ groups:
             viewpoint: vp-ops-operability
 
       - local_id: nfr-maintainability
-        min_size: medium
         name: 非機能要件（保守性）
         kind: work
         depends_on:
@@ -103,7 +103,6 @@ groups:
             viewpoint: vp-qe-verifiability
 
       - local_id: nfr-integrity
-        min_size: medium
         name: 非機能要件（完全性）
         kind: work
         depends_on:
@@ -170,7 +169,6 @@ groups:
             viewpoint: vp-qe-verifiability
 
       - local_id: nfr-operations
-        min_size: medium
         name: 非機能要件（運用）
         kind: work
         depends_on:
@@ -196,7 +194,6 @@ groups:
             viewpoint: vp-ops-operability
 
       - local_id: nfr-usability
-        min_size: medium
         name: 非機能要件（操作性）
         kind: work
         depends_on:

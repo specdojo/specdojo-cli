@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: data flow deliverables catalog
+# Placeholder _PROJECT_ID_ is not used for product-level templates.
+# base_path is fixed to the product document directory.
+#
+# For the repetition policy of _TERM_ in local_id (duplicating for multiple business areas / dividing a single area into
+# multiple data flows), “Repetition policy for business area templates (when to use _TERM_)” in dct-rulebook.md
+# is authoritative.
+id: specdojo:dct-data-flow-template
+type: template
+status: draft
+title: Deliverable Catalog (Data Flow)
+rulebook: specdojo:dct-rulebook
+domain: data-flow
+base_path: /docs/ja/product/010-business-specs/010-data-flow
+
+groups:
+  - deliverables:
+      - local_id: cdfd-_TERM_
+        name: Conceptual Data Flow Diagram
+        kind: work
+        depends_on: []
+        overview: Visualizes and defines the overall structure, information flow, and business actors of the target business operations
+        path: cdfd-_TERM_.md
+        rulebook: specdojo:cdfd-rulebook
+        note: "_TERM_ is the short name of the target business operation (kebab-case). To divide a single area into multiple data flows, refer to “Repetition policy for business area templates (when to use _TERM_)” in dct-rulebook.md, delete this one item, and write a fixed local_id for each data flow"
+        done_criteria:
+          - text: Business processes, the information flow, and business actors are represented accurately from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The scope and boundary of the target business operations can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The diagram can be referred to as input to system design and architecture
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The business flows to be tested can be identified
+            roles: [QE]
+            viewpoint: vp-qe-verifiability

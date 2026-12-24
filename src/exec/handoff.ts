@@ -5,14 +5,16 @@ import { tmpdir } from "node:os";
 import { join, posix, resolve } from "node:path";
 import { createInterface } from "node:readline/promises";
 import { parseSpecdojoDocument } from "../docs/frontmatter-namespace.js";
+import { literalPathspecs } from "../shared/git.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { isAgentProtectedConfigPath } from "./agent-protected-config.js";
+import { execMessagePattern } from "./messages/index.js";
 import { PROTECTION_HANDOFF_MARKER } from "./protection-handoff.js";
 import { normalizePjrId, resolveRegisterRunTarget } from "./register.js";
 import { refsTrailer, withCommitTrailers } from "./repo-trace.js";
 import { listRunRecords } from "./run-records.js";
 import { qualifyTaskId } from "./shared.js";
-import { configuredProductReposForProject } from "./task-repos.js";
+import { configuredProductReposForProject, withRunIntegrationBranch } from "./task-repos.js";
 import {
   stabilizeCommitTargets,
   stageCommitTargets,
@@ -46,7 +48,16 @@ type RepoPatch = {
 };
 
 const HANDOFF_MECHANISM = "agent-config-write";
-const TRUNCATED_EVIDENCE_RE = /^\.\.\. \((?:\d+ 行を省略|文字数上限で切り詰め)\)$/m;
+// 申し送りは書いたときの言語で残るため、どの言語の文でも読み戻す。
+const TRUNCATED_EVIDENCE_RE = new RegExp(
+  `^\\.\\.\\. (?:${execMessagePattern("protection.omittedLines")}|${execMessagePattern("protection.truncated")})$`,
+  "m",
+);
+const TARGET_PATHS_RE = new RegExp(
+  `^- ${execMessagePattern("protection.targetPaths")}:\\s*(.+)$`,
+  "m",
+);
+const PROPOSED_DIFF_RE = new RegExp(`^${execMessagePattern("protection.proposedDiff")}:$`);
 
 function sectionAfterMarker(content: string): string {
   const marker = content.lastIndexOf(PROTECTION_HANDOFF_MARKER);
@@ -63,12 +74,12 @@ export function extractProtectedConfigHandoff(content: string): ProtectedConfigH
     throw new Error(`The latest protection handoff is not ${HANDOFF_MECHANISM}.`);
   }
 
-  const subjectLine = section.match(/^- 対象パス:\s*(.+)$/m)?.[1] ?? "";
+  const subjectLine = section.match(TARGET_PATHS_RE)?.[1] ?? "";
   const subjects = [...subjectLine.matchAll(/`([^`]+)`/g)].map((match) => match[1].trim());
   if (subjects.length === 0) throw new Error("The protection handoff has no target paths.");
 
   const lines = section.split(/\r?\n/);
-  const label = lines.findIndex((line) => line.trim() === "提案差分:");
+  const label = lines.findIndex((line) => PROPOSED_DIFF_RE.test(line.trim()));
   if (label < 0) throw new Error("The protection handoff has no proposed patch.");
   const fenceStart = lines.findIndex((line, index) => index > label && /^`{3,}diff$/.test(line));
   if (fenceStart < 0) throw new Error("The protection handoff has no applicable proposed patch.");
@@ -210,7 +221,7 @@ function assertCleanPaths(repo: RepoPatch): void {
     "--porcelain=v1",
     "--untracked-files=all",
     "--",
-    ...repo.paths,
+    ...literalPathspecs(repo.paths),
   ]).trim();
   if (status) {
     throw new Error(
@@ -228,7 +239,8 @@ function applyAndCommit(repo: RepoPatch, message: string): string {
   if (applied.error || applied.status !== 0) throw new Error(gitApplyError(applied));
   try {
     stageCommitTargets(repo.root, repo.paths);
-    const stagedArgs = ["diff", "--cached", "--quiet", "--", ...repo.paths];
+    const pathspecs = literalPathspecs(repo.paths);
+    const stagedArgs = ["diff", "--cached", "--quiet", "--", ...pathspecs];
     const staged = gitResult(repo.root, stagedArgs);
     if (staged.status !== 1) {
       if (staged.status === 0) throw new Error("The proposed patch produced no staged change.");
@@ -236,7 +248,7 @@ function applyAndCommit(repo: RepoPatch, message: string): string {
         `Could not inspect the staged handoff change: ${formatGitResultFailure(stagedArgs, staged)}`,
       );
     }
-    const commit = gitResult(repo.root, ["commit", "-m", message, "--", ...repo.paths]);
+    const commit = gitResult(repo.root, ["commit", "-m", message, "--", ...pathspecs]);
     if (commit.status !== 0) {
       const output = [commit.stdout, commit.stderr]
         .filter((value): value is string => typeof value === "string" && value.trim() !== "")
@@ -267,7 +279,7 @@ function applyAndCommit(repo: RepoPatch, message: string): string {
         "--staged",
         "--worktree",
         "--",
-        ...tracked,
+        ...literalPathspecs(tracked),
       ]);
     }
     throw error;
@@ -300,7 +312,8 @@ export async function applyRegisterProtectionHandoff(
   if (item.status !== "waiting") {
     throw new Error(`${itemId} must be waiting before its protection handoff can be applied.`);
   }
-  const worktree = findExecWorktree(root, qualifyTaskId(registerPaths.projectId, itemId));
+  const worktreeTaskId = qualifyTaskId(registerPaths.projectId, itemId);
+  const worktree = findExecWorktree(root, worktreeTaskId);
   if (!worktree) throw new Error(`No blocked exec worktree found for ${itemId}.`);
   if (resolve(worktree.path) === resolve(root)) {
     throw new Error("Run handoff apply from the integration checkout, not the task worktree.");
@@ -308,7 +321,9 @@ export async function applyRegisterProtectionHandoff(
 
   const resultPath = latestResultForTask(registerPaths.executionPath ?? "", itemId);
   const handoff = extractProtectedConfigHandoff(readFileSync(resultPath, "utf8"));
-  const products = configuredProductReposForProject(registerPaths.projectId);
+  const products = configuredProductReposForProject(registerPaths.projectId).map((product) =>
+    withRunIntegrationBranch(product, worktreeTaskId),
+  );
   const productByName = new Map(products.map((product) => [product.name, product]));
   const sections = splitPatchByRepo(handoff.patch, new Set(productByName.keys()));
   const patches: RepoPatch[] = [];

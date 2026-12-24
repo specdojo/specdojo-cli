@@ -10,6 +10,7 @@ import { Command } from "commander";
 import { registerRegisterCommands } from "../register/register.js";
 import { specdojoPackageRootDir, specdojoPackageVersion } from "../shared/package-paths.js";
 import {
+  getOutputLocale,
   loadConfig,
   readConfigUnvalidated,
   specdojoRootDir,
@@ -100,6 +101,7 @@ export function describeBeforeUpdateNotices(
     beforeUpdateNotices(notices, noticeProjects(repoRoot, config), currentVersion, targetVersion),
     currentVersion,
     targetVersion,
+    getOutputLocale(config),
   );
 }
 
@@ -190,7 +192,10 @@ export async function applyNotices(
 
   const [project] = noticeProjects(repoRoot, config, projectId);
   if (!project) throw new Error(`Unknown project: ${projectId}`);
-  const items = targets.map(({ notice }) => noticeBatchItem(notice, project, source.version));
+  const locale = getOutputLocale(config);
+  const items = targets.map(({ notice }) =>
+    noticeBatchItem(notice, project, source.version, locale),
+  );
   const directory = mkdtempSync(path.join(tmpdir(), "specdojo-notice-"));
   try {
     const batchPath = path.join(directory, "notices.yaml");

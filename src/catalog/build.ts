@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { errorSummary } from "../shared/text.js";
 import { load } from "../shared/yaml.js";
 import type {
   DctDeliverableItem,
@@ -21,6 +22,8 @@ import {
   resolveRepoPathValue,
   type RepoResolverContext,
 } from "../shared/repo-resolver.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
+import { catalogTranslator } from "./messages/index.js";
 import { isBundledPackagePath } from "../shared/package-paths.js";
 import { symbolPathProblem, symbolProblem } from "../shared/evidence-hash.js";
 import {
@@ -29,6 +32,7 @@ import {
   type CatalogViewpoints,
 } from "./viewpoints-check.js";
 import { resolveBasePath, resolveDeliverablePath } from "./paths.js";
+import { isProjectSize, PROJECT_SIZES } from "./scaffold.js";
 import {
   buildMarkdown,
   isRecord,
@@ -113,8 +117,10 @@ export { buildMarkdown, isDctTemplateCatalog, renderCatalogTemplateBody };
 
 // Collects every local_id across all dct-*.yaml in a catalog directory.
 // Used to resolve cross-file depends_on references (same project, other file).
+// The directory does not exist until the first catalog is written.
 export function collectCatalogLocalIds(catalogPath: string): Set<string> {
   const ids = new Set<string>();
+  if (!existsSync(catalogPath)) return ids;
   const files = readdirSync(catalogPath).filter(isDctCatalogFileName).sort();
   for (const f of files) {
     let doc: DctDoc;
@@ -153,24 +159,40 @@ export type MergedDomainCatalog = {
   errors: string[];
 };
 
-// Reads and parses every dct-*.yaml in a catalog directory in sorted file order.
-// Files that fail to parse or have no groups are skipped (structural validation
-// and parse-error reporting are handled by the caller / validateDctDoc).
-export function loadCatalogDocs(catalogPath: string): LoadedDctDoc[] {
+/** A dct-*.yaml that could not be read as a catalog, with the reason in the output language. */
+export type SkippedDctFile = { file: string; filePath: string; reason: string };
+
+/**
+ * Reads every dct-*.yaml in a catalog directory in sorted file order, and keeps the files that
+ * could not be read. A check that would otherwise pass without them must report `skipped`.
+ */
+export function readCatalogDocs(
+  catalogPath: string,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
+): { loaded: LoadedDctDoc[]; skipped: SkippedDctFile[] } {
   const loaded: LoadedDctDoc[] = [];
+  const skipped: SkippedDctFile[] = [];
   const files = readdirSync(catalogPath).filter(isDctCatalogFileName).sort();
-  for (const f of files) {
-    const filePath = join(catalogPath, f);
-    let doc: DctDoc;
+  for (const file of files) {
+    const filePath = join(catalogPath, file);
     try {
-      doc = load(readFileSync(filePath, "utf8")) as DctDoc;
-    } catch {
-      continue;
+      const doc = load(readFileSync(filePath, "utf8")) as DctDoc;
+      if (Array.isArray(doc?.groups)) {
+        loaded.push({ file, filePath, doc });
+      } else {
+        skipped.push({ file, filePath, reason: catalogTranslator(locale)("read.noGroups") });
+      }
+    } catch (error) {
+      skipped.push({ file, filePath, reason: errorSummary(error) });
     }
-    if (!doc || !Array.isArray(doc.groups)) continue;
-    loaded.push({ file: f, filePath, doc });
   }
-  return loaded;
+  return { loaded, skipped };
+}
+
+// The readable dct-*.yaml files only. Structural validation and parse-error reporting are
+// handled by the caller / validateDctDoc.
+export function loadCatalogDocs(catalogPath: string): LoadedDctDoc[] {
+  return readCatalogDocs(catalogPath).loaded;
 }
 
 // Collect (local_id -> first-seen file) across a section tree, appending an error
@@ -527,7 +549,9 @@ function validateEvidenceRefs(
   warnings: string[],
   repoRoot: string | undefined,
   repoContext: Pick<RepoResolverContext, "repos" | "externalProjects"> | undefined,
+  locale: OutputLocale,
 ): void {
+  const t = catalogTranslator(locale);
   if (!Array.isArray(item.evidence_refs) || item.evidence_refs.length === 0) {
     errors.push(`${filePath}: ${item.local_id}: evidence_refs must be a non-empty array`);
   } else {
@@ -635,7 +659,7 @@ function validateEvidenceRefs(
         }
       } else if (evidenceAbsolute && isReExportOnlyFile(evidenceAbsolute)) {
         warnings.push(
-          `${filePath}: ${item.local_id}: evidence_refs path contains only re-exports (re-export だけ): ${evidencePath}; reference the implementation body`,
+          `${filePath}: ${item.local_id}: ${t("validate.reExportOnly", { path: evidencePath })}`,
         );
       }
       if (typeof rawRef.purpose !== "string" || rawRef.purpose.trim().length === 0) {
@@ -659,6 +683,7 @@ export function validateDctDoc(
   repoRoot?: string,
   repoContext?: Pick<RepoResolverContext, "repos" | "externalProjects">,
   viewpoints?: CatalogViewpoints,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): DctValidationResult {
   const errors: string[] = [];
   const warnings: string[] = [];
@@ -775,7 +800,7 @@ export function validateDctDoc(
             }
           }
           if (item.evidence_refs !== undefined) {
-            validateEvidenceRefs(item, filePath, errors, warnings, repoRoot, repoContext);
+            validateEvidenceRefs(item, filePath, errors, warnings, repoRoot, repoContext, locale);
           }
         }
       }
@@ -837,8 +862,8 @@ function validateDctIndexStructure(doc: DctIndexDoc, filePath: string): DctValid
   } else if (doc.id !== `${doc.project_id}:dct-index`) {
     errors.push(`${filePath}: id must be '${doc.project_id}:dct-index', got: ${doc.id}`);
   }
-  if (!(["small", "medium", "large"] as unknown[]).includes(doc.size)) {
-    errors.push(`${filePath}: size must be one of: small|medium|large`);
+  if (!isProjectSize(doc.size)) {
+    errors.push(`${filePath}: size must be one of: ${PROJECT_SIZES.join("|")}`);
   }
   if (!Array.isArray(doc.groups) || doc.groups.length === 0) {
     errors.push(`${filePath}: groups must be a non-empty array`);
@@ -918,7 +943,7 @@ function validateDctIndexStructure(doc: DctIndexDoc, filePath: string): DctValid
   return { ok: errors.length === 0, errors, warnings: [] };
 }
 
-function flattenDctIndexDomains(groups: DctIndexGroup[]): DctIndexDomainGroup["domains"] {
+export function flattenDctIndexDomains(groups: DctIndexGroup[]): DctIndexDomainGroup["domains"] {
   return groups.flatMap((group) =>
     "domains" in group ? group.domains : group.groups.flatMap((child) => child.domains),
   );
@@ -979,7 +1004,13 @@ function injectDctIndexSlot(content: string, tables: string): string {
   return content.replace(marker, tables);
 }
 
-export function buildDctIndexMarkdown(doc: DctIndexDoc, templateRaw: string): string {
+export function buildDctIndexMarkdown(
+  doc: DctIndexDoc,
+  templateRaw: string,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
+): string {
+  const t = catalogTranslator(locale);
+  const columns = [t("column.domain"), t("column.name"), t("column.catalog"), t("column.overview")];
   const template = flattenTemplateFrontmatter(templateRaw)
     .replaceAll("_PROJECT_ID_", doc.project_id)
     .replaceAll("_STATUS_", doc.status);
@@ -998,7 +1029,7 @@ export function buildDctIndexMarkdown(doc: DctIndexDoc, templateRaw: string): st
         heading,
         "",
         "<!-- prettier-ignore -->",
-        "| ドメイン | 名称 | 成果物カタログ | 概要 |",
+        `| ${columns.join(" | ")} |`,
         "| --- | --- | --- | --- |",
         ...rows,
         "",
@@ -1015,8 +1046,11 @@ export function buildCatalog(
   options: {
     repoRoot?: string;
     repoContext?: Pick<RepoResolverContext, "repos" | "externalProjects">;
+    /** 作る文書の固定の文と、索引の雛形の言語。 */
+    locale?: OutputLocale;
   } = {},
 ): { generated: string[]; errors: string[] } {
+  const locale = options.locale ?? DEFAULT_OUTPUT_LOCALE;
   const outputDir = join(catalogPath, "generated");
   mkdirSync(outputDir, { recursive: true });
 
@@ -1046,6 +1080,8 @@ export function buildCatalog(
       knownLocalIds,
       options.repoRoot,
       options.repoContext,
+      undefined,
+      locale,
     );
     if (!validation.ok) {
       errors.push(...validation.errors);
@@ -1064,7 +1100,7 @@ export function buildCatalog(
       continue;
     }
     try {
-      const md = buildMarkdown(catalog.doc);
+      const md = buildMarkdown(catalog.doc, locale);
       const outPath = join(outputDir, `dct-${catalog.domain}.md`);
       writeFileSync(outPath, md, "utf8");
       generated.push(outPath);
@@ -1081,12 +1117,14 @@ export function buildCatalog(
     } else {
       try {
         const index = loadDctIndex(catalogPath) as DctIndexDoc;
+        // 索引の雛形は表の見出しと言語をそろえるため、`kata_locale` ではなく出力の言語で選ぶ。
         const templatePath = resolveSpecdojoPath(
           `docs/ja/specdojo/templates/${DCT_INDEX_TEMPLATE}`,
+          { kataLocale: locale },
         );
         if (!existsSync(templatePath)) throw new Error(`Template not found: ${templatePath}`);
         const outputPath = join(outputDir, "dct-index.md");
-        const markdown = buildDctIndexMarkdown(index, readFileSync(templatePath, "utf8"));
+        const markdown = buildDctIndexMarkdown(index, readFileSync(templatePath, "utf8"), locale);
         writeFileSync(outputPath, markdown, "utf8");
         generated.push(outputPath);
       } catch (error) {

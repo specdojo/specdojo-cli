@@ -207,6 +207,13 @@ describe("specdojo-config.schema.yaml", () => {
     }
   });
 
+  it("accepts the supported output languages only", () => {
+    for (const outputLocale of ["ja", "en"]) {
+      expect(validate({ version: 1, output_locale: outputLocale, projects: {} })).toBe(true);
+    }
+    expect(validate({ version: 1, output_locale: "fr", projects: {} })).toBe(false);
+  });
+
   it("accepts a project integration branch and rejects a blank value", () => {
     expect(
       validate({

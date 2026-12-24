@@ -61,7 +61,7 @@ Operations Procedure Runbook (OPR) Documentation Rules
 
 ## 3. ファイル命名・ID規則
 
-- `id` は `opr-index` または `opr-<term>`（kebab-case。例: `opr-incident`）とし、文書参照ではプロジェクト文書を `<project-id>:opr-index` のように project 修飾する。共通規則は [[specdojo:docs-structure-guide|ドキュメント構造ガイド]] に従う。
+- `id` は `opr-index` または `opr-<term>`（kebab-case。例: `opr-incident`）とし、文書参照ではプロジェクト文書を `<project-id>:opr-index` のように project 修飾する。共通規則は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] に従う。
 - ファイル名はプロジェクト内で一意になるように命名する（日本語可）。
   - 例: `運用手順.md` / `運用手順-障害対応.md`
   - 並び順が必要な場合は接頭辞の番号付与（例: `opr-010-...`）を **任意** で用いてよい
@@ -134,7 +134,7 @@ Operations Procedure Runbook (OPR) Documentation Rules
 - 変更の証跡（チケット、差分、承認ログ、実施ログ）を必須化する
 - 重大変更は事前周知の要否と手段を明記する
 
-### 6.9. アカウント付与/剥奪手順
+### 6.9. アカウント付与・剥奪手順
 
 - 申請→承認→実施→検証→記録の流れを明記する
 - 棚卸し（定期）と緊急権限（ブレークグラス）がある場合は、その実施手順と証跡を明記する

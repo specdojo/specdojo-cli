@@ -321,6 +321,25 @@ describe("change scope inference", () => {
     },
   );
 
+  it.each(["完了条件", "Done criteria", "Completion criteria"])(
+    "reads the done criteria section titled %s, including the former English heading",
+    (title) => {
+      expect(
+        inferChangeScope({
+          projectId: "test",
+          repoRoot: root,
+          text: [
+            "# Edit Plan: task",
+            `## 2. ${title}`,
+            "`docs/output.md`",
+            "## 3. 進め方",
+            "`src/common-procedure.ts` を読む。",
+          ].join("\n"),
+        }),
+      ).toEqual({ paths: ["project:docs/output.md"], unknown: false });
+    },
+  );
+
   it("excludes normalized generated paths from explicit targets and item prose", () => {
     expect(
       inferChangeScope({
@@ -413,6 +432,122 @@ describe("change scope inference", () => {
     expect(inferChangeScope({ projectId: "test", repoRoot: root, text })).toEqual(
       known("src/real.ts"),
     );
+  });
+
+  it.each([
+    "must not be changed",
+    "should not be edited",
+    "are not changed",
+    "stay unchanged",
+    "remain as they are",
+    "need no changes",
+  ])("excludes backticked settings that %s", (predicate) => {
+    expect(
+      inferChangeScope({
+        projectId: "test",
+        repoRoot: root,
+        text: `## 3. Done criteria\n\nProtected settings (\`lefthook.yml\`, \`.agents/\`, \`package.json\`, and so on) ${predicate}.`,
+      }),
+    ).toEqual({ paths: [], unknown: true });
+  });
+
+  it.each([
+    "Fix `src/real.ts`. Do not change `CHANGELOG.md`.",
+    "Do not change `CHANGELOG.md`, and fix `src/real.ts`.",
+    "Do not change `CHANGELOG.md`, but fix `src/real.ts`.",
+    "Do not change `CHANGELOG.md`; fix `src/real.ts`.",
+    "Fix `src/real.ts` and do not touch `CHANGELOG.md`.",
+    "Fix `src/real.ts` without changing `CHANGELOG.md`.",
+    "Don't edit, rename, or delete `CHANGELOG.md`. Fix `src/real.ts`.",
+    "Do **not** update `CHANGELOG.md`. Fix `src/real.ts`.",
+    "Never modify CHANGELOG.md. Fix src/real.ts.",
+    "Do not change any file except `src/real.ts`.",
+    "`CHANGELOG.md`: do not change it. Fix `src/real.ts`.",
+    "`CHANGELOG.md` must not be changed. Fix `src/real.ts`.",
+    "`package.json`, `.agents/`, and `lefthook.yml` must not be changed; fix `src/real.ts`.",
+    "`src/real.ts` handles the empty input, and `package.json` must not be changed.",
+    "Fix `src/real.ts`, and `CHANGELOG.md` is not changed.",
+    "`CHANGELOG.md` stays unchanged, and `src/real.ts` gets the fix.",
+    "Leave `CHANGELOG.md` unchanged and fix `src/real.ts`.",
+    "Keep `CHANGELOG.md` as is. Fix `src/real.ts`.",
+    "No changes to `CHANGELOG.md`. Fix `src/real.ts`.",
+    "- Do not change `CHANGELOG.md`.\n- Fix `src/real.ts`.",
+    "Do not change the protected settings (`package.json`,\n`lefthook.yml`, and so on). Fix `src/real.ts`.",
+    "| Constraint | Do not change `CHANGELOG.md` | Target | Fix `src/real.ts` |",
+    "Do not change `src/real.ts` here. Fix `src/real.ts` in the other case.",
+  ])("preserves positive paths beside negative English clauses: %s", (text) => {
+    expect(inferChangeScope({ projectId: "test", repoRoot: root, text })).toEqual(
+      known("src/real.ts"),
+    );
+  });
+
+  // 迷う形は外さない。外し過ぎると、同じファイルを並行して変えてしまう。
+  it.each([
+    "Runs that do not update `src/real.ts` are wrong.",
+    "`src/real.ts` does not change when the option is set.",
+    "The command cannot update `src/real.ts`.",
+    "Fix `src/real.ts` so that callers do not change the API.",
+    "When you fix `src/real.ts`, do not change the API.",
+  ])("keeps a path in English prose that is not an instruction to leave it: %s", (text) => {
+    expect(inferChangeScope({ projectId: "test", repoRoot: root, text })).toEqual(
+      known("src/real.ts"),
+    );
+  });
+
+  it("reads item inputs but not the procedures of a plan made from the English template", () => {
+    const template = readFileSync(
+      join(__dirname, "../../../../docs/en/specdojo/exec-templates/xep-register-template.md"),
+      "utf8",
+    );
+    const infer = (text: string) => inferChangeScope({ projectId: "test", repoRoot: root, text });
+
+    expect(
+      infer(
+        template
+          .replace("_PJR_DESCRIPTION_", "Change `src/exec/run.ts#resume`.")
+          .replace("_REGISTER_INPUT_", "## Ticket inputs (premises)\n\n`src/input.ts`")
+          .replace("_GRADE_FINDINGS_", "- Fix `src/finding.ts`.")
+          .replace("_COMMON_CONVENTIONS_", "## Common: conventions\n\nRead `package.json`."),
+      ),
+    ).toEqual({
+      paths: ["project:src/exec/run.ts", "project:src/finding.ts", "project:src/input.ts"],
+      unknown: false,
+    });
+    expect(infer(template)).toEqual({ paths: [], unknown: true });
+  });
+
+  it("keeps later English sections and leaves out the shared procedures", () => {
+    expect(
+      inferChangeScope({
+        projectId: "test",
+        repoRoot: root,
+        text: [
+          "# Edit Plan: task",
+          "## 1. Target deliverable",
+          "`docs/output.md`",
+          "## 2. New kata to create",
+          "`docs/new-rulebook.md`",
+          "## 3. Approach",
+          "Read `src/common-procedure.ts`.",
+          "### Findings expanded from the grade result",
+          "Fix `src/finding.ts`.",
+          "### 3.1. Record the rationale",
+          "Read `src/common-record.ts`.",
+          "## 4. Completion steps",
+          "Read `src/common-check.ts`.",
+          "## Additional done criteria of the ticket",
+          "Change `src/additional.ts`.",
+        ].join("\n"),
+      }),
+    ).toEqual({
+      paths: [
+        "project:docs/new-rulebook.md",
+        "project:docs/output.md",
+        "project:src/additional.ts",
+        "project:src/finding.ts",
+      ],
+      unknown: false,
+    });
   });
 
   it("keeps explicit targets and positive protected paths despite negative prose", () => {

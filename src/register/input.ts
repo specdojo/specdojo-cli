@@ -1,7 +1,11 @@
 import { unified } from "unified";
 import remarkParse from "remark-parse";
 import type { Heading, RootContent } from "mdast";
+import { documentHeading } from "../shared/document-headings.js";
+import { sharedTranslator } from "../shared/messages/index.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import { escapeMarkdownInline } from "../shared/text.js";
+import { TICKET_INPUTS_TITLE, ticketLocaleFromSections } from "./ticket-headings.js";
 
 type HeadingNode = Heading & {
   position: {
@@ -27,6 +31,7 @@ function headingTitle(body: string, node: HeadingNode): string {
 }
 
 // 本文の見出しだけを探す。コード例・引用内の「入力」は節として扱わない。
+// i18n-exempt: 個票の「入力」の章を日本語・英語のどちらの見出しでも読み戻す正規表現。出力しない。
 function findInputSection(content: string) {
   const prefix = content.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/)?.[0] ?? "";
   const body = content.slice(prefix.length);
@@ -95,6 +100,17 @@ export function registerInputMarkdown(inputs: readonly string[]): string {
     .join("\n");
 }
 
+// 足す章の見出しは、個票のほかの章の言語に合わせる。
+function inputsTitleFor(content: string): string {
+  const body = content.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+  const names = unified()
+    .use(remarkParse)
+    .parse(body)
+    .children.filter((node): node is HeadingNode => isHeadingNode(node) && node.depth === 2)
+    .map((node) => headingTitle(body, node).replace(/^\d+\.\s*/, ""));
+  return TICKET_INPUTS_TITLE[ticketLocaleFromSections(names)];
+}
+
 export function setRegisterInput(content: string, inputs: readonly string[]): string {
   const existingSection = findInputSection(content);
   const text = inputs.length > 0 ? registerInputMarkdown(inputs) : "-";
@@ -104,6 +120,8 @@ export function setRegisterInput(content: string, inputs: readonly string[]): st
     const tail = content.slice(existingSection.end);
     return `${content.slice(0, existingSection.start)}\n\n${text}\n${tail ? `\n${tail}` : ""}`;
   }
+
+  const title = inputsTitleFor(content);
 
   // 番号なしの「## 入力」がある場合は一旦除去する
   let cleanContent = content;
@@ -126,18 +144,18 @@ export function setRegisterInput(content: string, inputs: readonly string[]): st
 
   // H2 見出しが 1 つもない場合
   if (h2Nodes.length === 0) {
-    return `${cleanContent.trimEnd()}\n\n## 1. 入力\n\n${text}\n`;
+    return `${cleanContent.trimEnd()}\n\n## 1. ${title}\n\n${text}\n`;
   }
 
   const firstH2 = h2Nodes[0];
   const firstTitle = headingTitle(body, firstH2);
   const firstMatch = firstTitle.match(/^(\d+)\./);
   const inputNum = firstMatch ? parseInt(firstMatch[1], 10) + 1 : 2;
-  const inputSectionText = `## ${inputNum}. 入力\n\n${text}\n\n`;
+  const inputSectionText = `## ${inputNum}. ${title}\n\n${text}\n\n`;
 
   // 第1章のみで、第2章以降がない場合
   if (h2Nodes.length === 1) {
-    return `${prefix}${body.trimEnd()}\n\n## ${inputNum}. 入力\n\n${text}\n`;
+    return `${prefix}${body.trimEnd()}\n\n## ${inputNum}. ${title}\n\n${text}\n`;
   }
 
   // 第2章以降がある場合: 第2章の直前に挿入し、以降の見出し番号を繰り下げる
@@ -194,8 +212,11 @@ export function setRegisterInput(content: string, inputs: readonly string[]): st
   return `${prefix}${head}${inputSectionText}${updatedTail}`;
 }
 
-export function registerInputSection(inputs: readonly string[] | undefined): string {
+export function registerInputSection(
+  inputs: readonly string[] | undefined,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
+): string {
   return inputs?.length
-    ? `## 個票の入力（前提）\n\n次の入力を作業の前提として参照する。完了条件は別節に従う。\n\n${registerInputMarkdown(inputs)}\n`
+    ? `## ${documentHeading("ticketInput", locale)}\n\n${sharedTranslator(locale)("plan.ticketInput.lead")}\n\n${registerInputMarkdown(inputs)}\n`
     : "";
 }

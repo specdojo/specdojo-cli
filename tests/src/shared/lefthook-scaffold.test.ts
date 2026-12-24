@@ -209,11 +209,10 @@ describe("lefthook scaffold", () => {
           dryRun: false,
         });
 
-        const content = readFileSync(
-          join(repoRoot, initYaml ? ".markdownlint.yaml" : ".markdownlintrc"),
-          "utf8",
-        );
-        if (!initYaml) expect(content.startsWith("{")).toBe(true);
+        // init が作ったままの .markdownlint.yaml は、手での移行なしに置き換える。
+        const content = readFileSync(join(repoRoot, ".markdownlintrc"), "utf8");
+        expect(content.startsWith("{")).toBe(true);
+        expect(existsSync(join(repoRoot, ".markdownlint.yaml"))).toBe(false);
         expect(existsSync(join(repoRoot, ".markdownlint.jsonc"))).toBe(false);
         const config = load(content) as {
           MD013: boolean;
@@ -221,14 +220,9 @@ describe("lefthook scaffold", () => {
         };
         expect(config.MD013).toBe(false);
         expect(config.MD041).toBe(false);
-        if (initYaml) {
-          expect(existsSync(join(repoRoot, ".markdownlintrc"))).toBe(false);
-          expect(existsSync(join(repoRoot, ".markdownlint-cli2.yaml"))).toBe(false);
-        } else {
-          expect(load(readFileSync(join(repoRoot, ".markdownlint-cli2.yaml"), "utf8"))).toEqual({
-            config: { extends: ".markdownlintrc" },
-          });
-        }
+        expect(load(readFileSync(join(repoRoot, ".markdownlint-cli2.yaml"), "utf8"))).toEqual({
+          config: { extends: ".markdownlintrc" },
+        });
         expect(readFileSync(join(repoRoot, ".markdownlintignore"), "utf8")).toBe(
           ".claude/agents/\n.github/agents/\n.opencode/agents/\n",
         );
@@ -307,6 +301,33 @@ describe("lefthook scaffold", () => {
           expect(output.join("")).toContain("Migrate its rules to .markdownlintrc");
         }
       }
+    } finally {
+      rmSync(repoRoot, { recursive: true, force: true });
+    }
+  });
+
+  it.each([
+    { name: "a CRLF checkout", edit: (text: string) => text.replaceAll("\n", "\r\n"), moved: true },
+    { name: "a changed rule", edit: (text: string) => `${text}MD001: false\n`, moved: false },
+    { name: "an added comment", edit: (text: string) => `# ours\n${text}`, moved: false },
+  ])("replaces the init .markdownlint.yaml only when unedited: $name", async ({ edit, moved }) => {
+    const repoRoot = mkdtempSync(join(tmpdir(), "specdojo-lefthook-init-yaml-"));
+    vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    try {
+      ensureMarkdownlintConfig(repoRoot, false);
+      const yaml = join(repoRoot, ".markdownlint.yaml");
+      const original = edit(readFileSync(yaml, "utf8"));
+      writeFileSync(yaml, original);
+      const options = { packageRoot, repoRoot, config: configWithCatalog, force: false };
+
+      await runLefthookScaffold({ ...options, dryRun: true });
+      expect(readFileSync(yaml, "utf8")).toBe(original);
+      expect(existsSync(join(repoRoot, ".markdownlintrc"))).toBe(false);
+
+      await runLefthookScaffold({ ...options, dryRun: false });
+      expect(existsSync(yaml)).toBe(!moved);
+      expect(existsSync(join(repoRoot, ".markdownlintrc"))).toBe(moved);
+      expect(existsSync(join(repoRoot, ".markdownlint-cli2.yaml"))).toBe(moved);
     } finally {
       rmSync(repoRoot, { recursive: true, force: true });
     }

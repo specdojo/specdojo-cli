@@ -5,18 +5,14 @@ import { createHash } from "node:crypto";
 import { readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { isRecord } from "../../shared/catalog-render.js";
+import type { TestDocsTranslator } from "../messages/index.js";
 import { matchesTestPath } from "../paths.js";
 import { cbtFail, CbtInputError } from "./errors.js";
 import { walkFiles } from "./match-context.js";
 import { parseTestRunRecord, TEST_RUN_FORMAT } from "./run-record.js";
 import { readRunReport, type RunReport } from "./run-report.js";
-import {
-  SMOKE_STAGE,
-  type CbtReportConfig,
-  type CbtSuite,
-  type TestInventory,
-  type TestRunRecord,
-} from "./types.js";
+import { isStage, stageName } from "./stage.js";
+import type { CbtReportConfig, CbtSuite, TestInventory, TestRunRecord } from "./types.js";
 
 export interface CbtRun extends RunReport {
   record: TestRunRecord;
@@ -74,7 +70,11 @@ function readRecord(root: string, file: string): TestRunRecord | null {
 }
 
 // 記録の `suite` と `environment` を設定と突き合わせる。
-function checkAgainstConfig(record: TestRunRecord, config: CbtReportConfig): void {
+function checkAgainstConfig(
+  record: TestRunRecord,
+  config: CbtReportConfig,
+  t: TestDocsTranslator,
+): void {
   const suite = config.suites.find((entry) => entry.name === record.suite);
   if (suite === undefined) {
     cbtFail(record.path, `suite ${record.suite} is not in suites of ${config.configPath}`);
@@ -95,8 +95,8 @@ function checkAgainstConfig(record: TestRunRecord, config: CbtReportConfig): voi
       `environment ${record.environment} is not in environments of suite ${suite.name} in ${config.configPath}`,
     );
   }
-  if (suite.stage === SMOKE_STAGE && record.deployedVersion === null) {
-    cbtFail(record.path, `deployed_version is required for ${SMOKE_STAGE}`);
+  if (isStage(suite.stage, "stage.smoke") && record.deployedVersion === null) {
+    cbtFail(record.path, `deployed_version is required for ${stageName(suite.stage, t)}`);
   }
 }
 
@@ -190,12 +190,13 @@ export function loadCbtRuns(
   config: CbtReportConfig,
   inventories: readonly TestInventory[],
   expectedCommit: string | null,
+  t: TestDocsTranslator,
 ): CbtRunSet {
   const suites = config.suites.filter((suite) => suite.inScope && suite.evidence === "tests");
   const records = listRunFiles(root, config, suites).flatMap(
     (file) => readRecord(root, file) ?? [],
   );
-  for (const record of records) checkAgainstConfig(record, config);
+  for (const record of records) checkAgainstConfig(record, config, t);
   const commit = checkVersions(inventories, records, expectedCommit);
   checkComplete(config, suites, records);
   return { commit, runs: records.map((record) => readReport(root, record)) };

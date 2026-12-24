@@ -8,6 +8,7 @@ import {
   getProjectExecutionPath,
   loadConfig,
   resolveRepoRoot,
+  selectConfigProjectId,
   specdojoRootDir,
 } from "./specdojo-config.js";
 
@@ -51,9 +52,9 @@ export type GradePreviousFindingCounts = {
 export type StoredUngroundedReason = "no-quote" | "quote-not-found";
 
 /**
- * A viewpoint whose findings were all left out for lack of evidence (PJR-V6AS). Losing the quoted
- * text does not show the problem was fixed, so the level is held until a grade without the
- * previous findings.
+ * A viewpoint that lost all of its findings, or one heavier than those left, for lack of evidence
+ * (PJR-V6AS). Losing the quoted text does not show the problem was fixed, so the level is held
+ * until a grade without the previous findings.
  */
 export type StoredGradeRecheck = {
   viewpoint: string;
@@ -177,6 +178,23 @@ function isGradeRecheck(value: unknown): value is StoredGradeRecheck {
   );
 }
 
+function isFindingCounts(value: Record<string, unknown>): boolean {
+  return SEVERITIES.every(
+    (severity) => Number.isSafeInteger(value[severity]) && Number(value[severity]) >= 0,
+  );
+}
+
+// 件数・要約・再掲の照合が読む項目だけを確かめる。id と anchor は表示にだけ使う。
+function isStoredFinding(value: unknown): value is StoredGradeFinding {
+  return (
+    isRecord(value) &&
+    SEVERITIES.includes(value.severity as StoredGradeSeverity) &&
+    typeof value.rule === "string" &&
+    typeof value.message === "string" &&
+    (value.line === undefined || (Number.isSafeInteger(value.line) && Number(value.line) >= 1))
+  );
+}
+
 /**
  * 中身のハッシュ。Windows の checkout（`core.autocrlf`）で CRLF になっても同じ値になるよう、
  * 改行を LF にそろえてからハッシュする。LF の中身は以前と同じ値になる。
@@ -217,8 +235,7 @@ export function resolveGradeResultsDirectory(
 ): string {
   const { config } = loadConfig(rootDir);
   if (!config) throw new Error("grade commands require .specdojo/specdojo.config.json");
-  const projectId =
-    projectOption?.trim() || config.current_project || Object.keys(config.projects)[0] || "";
+  const projectId = selectConfigProjectId(config, projectOption);
   const project = config.projects[projectId];
   if (!project) throw new Error(`Unknown project: ${projectId}`);
   return resolve(rootDir, getProjectExecutionPath(project), "grade", "results");
@@ -247,9 +264,7 @@ export function gradeResultPathForDocument(opts: {
   const absolute = resolve(rootDir, opts.documentPath);
   const content = readFileSync(absolute, "utf8");
   const { config } = loadConfig(rootDir);
-  const projectId =
-    opts.project?.trim() || config?.current_project || Object.keys(config?.projects ?? {})[0];
-  const project = projectId ? config?.projects[projectId] : undefined;
+  const project = config?.projects[selectConfigProjectId(config, opts.project)];
   const documentRealPath = realpathSync(absolute);
   // 宣言済み repo の実体で判定し、相対・絶対パスや worktree の配置によらず同じ場所を使う。
   const repo = (project?.repos ?? [])
@@ -292,6 +307,17 @@ export function parseGradeResult(content: string, path: string): GradeResult {
     !Array.isArray(result.findings)
   ) {
     throw new Error(`${path}: invalid grade result`);
+  }
+  if (!isFindingCounts(result.finding_counts)) {
+    throw new Error(
+      `${path}: invalid finding_counts: every severity needs a non-negative integer (${SEVERITIES.join(", ")})`,
+    );
+  }
+  const invalidFinding = result.findings.findIndex((finding) => !isStoredFinding(finding));
+  if (invalidFinding >= 0) {
+    throw new Error(
+      `${path}: invalid findings[${invalidFinding}]: severity, rule, message, and a positive line are needed`,
+    );
   }
   if (
     result.source_hashes !== undefined &&

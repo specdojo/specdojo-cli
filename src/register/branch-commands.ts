@@ -148,7 +148,7 @@ export function registerBranchCommands(
           process.stdout.write("Register push checks passed.\n");
           return;
         }
-        throw new Error(formatRegisterPushReport(result.target, result));
+        throw new Error(formatRegisterPushReport(result.target, result, paths.locale));
       } catch (error) {
         printCommandError(error);
       }

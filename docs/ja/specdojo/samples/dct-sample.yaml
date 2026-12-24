@@ -21,7 +21,7 @@ groups:
   - deliverables:
       # 規模 small の既定（概要・スコープ・成功基準と受入条件）に、2件を追加している。
       # _ASSUMPTION_: 夏休み前の初期公開という制約と、ノートからの記録移行の課題を計画前に整理するため、
-      # 「前提・制約・依存関係」と「課題と方針」を追加採用した。ほかの medium 既定の成果物は採用しない。
+      # 「前提・制約・依存関係」と「プロジェクト課題と解決アプローチ」を追加採用した。ほかの medium 既定の成果物は採用しない。
       - local_id: prj-overview
         name: プロジェクト概要
         kind: work
@@ -51,7 +51,7 @@ groups:
             roles: [PM]
             viewpoint: vp-pm-plan-feasibility
       - local_id: prj-scope
-        name: スコープ定義
+        name: プロジェクトスコープ
         kind: work
         depends_on:
           - prj-overview
@@ -111,7 +111,7 @@ groups:
             roles: [PM]
             viewpoint: vp-pm-dependency-risk
       - local_id: prj-issues-and-approach
-        name: 課題と方針
+        name: プロジェクト課題と解決アプローチ
         kind: work
         depends_on:
           - prj-scope

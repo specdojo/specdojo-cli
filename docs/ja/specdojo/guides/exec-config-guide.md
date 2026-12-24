@@ -384,7 +384,7 @@ pipeline:
 - executor がプロダクトリポジトリの検証を `not_run` または `not_applicable` として報告するときは、`npm --prefix <repo> run <script>`、`<repo>:<path>`、または `$SPECDOJO_REPO_<NAME>` / `${SPECDOJO_REPO_<NAME>}` のように対象リポジトリをコマンドへ含めます。runner はコマンドとリポジトリの組で照合し、別のリポジトリでの成功は代用しません（「検証結果の判定」を参照）。
 - ログと block 理由では、プロダクトリポジトリの検証を `<repo>:<id>`（例: `app2:test-unit`）と表示します。
 - task の worktree が無いリポジトリへ割り当てた検証は、コマンドを起動せずに `failed` になります。`repos` に無い名前を書いた場合も同じです。
-- 同じ `id` と `repo` の組の重複、`id`・`repo` 以外のキー、`repo` の無いオブジェクトは、agent 起動前の設定エラーになります。
+- 同じ `id` と `repo` の組の重複、`id`・`repo`・`paths`・`parallel`・`related` 以外のキー、`id` だけのオブジェクトは、agent 起動前の設定エラーになります。`paths`・`parallel`・`related` は「変更に応じた検証の選び方」で説明します。
 - 実行するコマンドは、どのリポジトリでも ID ごとの固定 argv です（例: `test-unit` は `npm run test:unit`）。リポジトリ別に command や npm script 名を指定する手段は設けません。プロダクトリポジトリの npm script 名が異なる場合は、プロダクト側の `package.json` に許可リストと同じ名前の script（`test:unit` など）を用意してください。用意できない検証は、そのリポジトリへ割り当てないでください。script が無いまま割り当てると、`npm run` が失敗して親検証は `failed` になります。
 
 #### 5.3.3. 変更に応じた検証の選び方
@@ -478,7 +478,9 @@ pipeline:
 
 `run.max_concurrent_runs` は、同じ project で同時に動かせる `exec run` プロセスの数の上限です。最初の run と、register の worktree 実行へ `--join` で合流する run の合計で数えます。正の整数だけを指定でき、省略時や不正な値の場合は `4` です。`1` を指定すると `--join` は無効になります。現在の使用数は `exec slots --project <project-id>` で確認できます。
 
-`run.git_index_lock_wait_seconds` は、runner の統合・記帳などの git 操作が、別のプロセス（手の commit の pre-commit hook など）が握る `index.lock` の解放を待つ秒数です。0 以上の整数だけを指定でき、省略時は `1200`（20 分）です。不正な値は設定の読み込みでエラーになります。最初の 10 回は 1.5 秒間隔、その後は 5 秒間隔でやり直し、待っている間は 30 秒ごとに `warning: waiting for index.lock to be released (elapsed <経過> / limit <上限>, lock: <パス>, ...)` を出力します。上限を越えると、lock のパスと原因の候補（hook の実行中、または異常終了した git が残した古い lock）を添えて失敗します。最初の 10 回の後、lock のファイルが残っているのに git のプロセスが 1 つも動いていない場合は古い lock とみなし、上限を待たずに `index.lock looks stale` で失敗します。この判定は Linux の `/proc` で行い、読めない環境では上限まで待ちます。runner は lock のファイルを消しません。git のプロセスが動いていないことを確かめてから、人が消してください。
+`run.git_index_lock_wait_seconds` は、runner の統合・記帳などの git 操作が、別のプロセス（手の commit の pre-commit hook など）が握る `index.lock` の解放を待つ秒数です。0 以上の整数だけを指定でき、省略時は `1200`（20 分）です。不正な値は設定の読み込みでエラーになります。最初の 10 回は 1.5 秒間隔、その後は 5 秒間隔でやり直し、待っている間は 30 秒ごとに `warning: waiting for index.lock to be released (elapsed <経過> / limit <上限>, lock: <パス>, ...)` を出力します。上限を越えると、lock のパスと原因の候補（hook の実行中、または異常終了した git が残した古い lock）を添えて失敗します。最初の 10 回の後、lock のファイルが残っているのに git のプロセスが 1 つも動いていない場合は古い lock とみなし、上限を待たずに `index.lock looks stale` で失敗します。この判定は Linux の `/proc` で行います。読めない環境（macOS・Windows）では、lock のファイルの更新から 1 時間を過ぎていれば古い lock とみなし、それより新しければ上限まで待ちます。runner は lock のファイルを消しません。git のプロセスが動いていないことを確かめてから、人が消してください。hook の失敗は取り合いとみなしません。hook の出力に `index.lock` の文字があっても、やり直さずに hook の失敗として返します。
+
+runner の統合・記帳が互いの順番を待つ scheduler lock の上限も、この値から決まります（`run.git_index_lock_wait_seconds` に 20 分を足した長さ。既定では 40 分）。待ち方は [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「merge」を参照してください。
 
 `pipeline.parent_validation_concurrency` は、1 つの `exec run` プロセスの中で親検証を同時に実行できる項目数の上限です。正の整数だけを指定でき、省略時は `1` です。`--parallel` で複数項目を並行実行しても、親検証は項目単位で 1 本ずつ直列に実行されます。vitest は検証ごとに複数の worker を起動するため、検証が重なるとコンテナの負荷で成果物と無関係なタイムアウトが起きます。これを防ぐための既定値です。制限の対象は親検証だけで、executor と reporter は `--parallel` のとおり並行に動きます。空きを待つ項目は `Waiting for parent validation slot: <項目> (<検証 ID>); running: <実行中の項目>` をログへ出力し、枠を得たときに `Parent validation slot acquired: <項目>` を出力します。
 
@@ -559,6 +561,23 @@ providers:
     # 1 回の起動が 2 時間を超えたら止めて block にする。
     agent_timeout_seconds: 7200
 ```
+
+#### 5.6.1. Windows での起動
+
+agent のコマンド（`command_template` と member の `command`）は、Linux・macOS では `/bin/sh`、Windows では Git for Windows の `bash.exe` で動きます。PowerShell や `cmd.exe` から `specdojo` を起動しても同じです。executor・reporter のほか、`exec trial`・監視の診断・受信箱の仕分けにも当てはまり、一重引用符・コマンドの前の環境変数・`"$(cat)"`・空白を含むパスは Linux・macOS と同じ書き方で使えます。job と routine の段は `cmd.exe` のままです（[[specdojo:job-sequence-guide|ジョブシーケンスガイド]]）。
+
+`bash.exe` は次の順に探します。WSL を起動する `C:\Windows\System32\bash.exe` などは選びません。
+
+1. 環境変数 `SPECDOJO_GIT_BASH` の絶対パス。使えない値なら、ほかの候補へ移らずに止まります。
+2. `git --exec-path` から求めた Git for Windows の導入先の `bin\bash.exe`。
+3. 既定の導入先（`Program Files\Git` と、利用者ごとに導入した `%LOCALAPPDATA%\Programs\Git`）の `bin\bash.exe`。
+
+見つからないときは、`doctor` と、agent を起動する前の `exec run`・`exec resume` などが、導入を案内して終了コード 1 で止まります。`exec run --dry-run` は agent を起動しないため確かめません。
+
+Windows では次の点に注意します。
+
+- Git Bash がパスと見なした引数や環境変数を書き換えないよう、`MSYS_NO_PATHCONV=1`・`MSYS2_ARG_CONV_EXCL=*`・`MSYS2_ENV_CONV_EXCL=*` を付けて起動します。この環境変数は agent と、agent が開く Git Bash にも引き継がれます。Windows の実行ファイルへ `/c/...` や `/tmp/...` の形のパスを渡しても変換されないため、相対パスか `cygpath -w` で直したパスを使います。
+- Windows のコマンド行は 32,767 文字までです。`"$(cat)"` でプロンプトを引数に渡す provider（copilot・antigravity）は、長い plan で起動に失敗することがあります。stdin で渡す claude・codex・opencode は、この上限に当たりません。
 
 ### 5.7. 見張りの手当て
 
@@ -1102,13 +1121,13 @@ executor / reporter pipelineのexecutor promptは、commitとrepository設定を
 
 ### 8.5. agent-members.yaml の値検証（nickname インジェクション対策）
 
-`nickname` は `providers.<provider>.command_template` の `{nickname}` へ無エスケープで展開され、展開後のコマンドは `shell: true` で実行されます。これを次の 3 層で防ぎます。
+`nickname` は `providers.<provider>.command_template` の `{nickname}` へ無エスケープで展開され、展開後のコマンドは shell（Windows では Git for Windows の `bash.exe`）で実行されます。これを次の 3 層で防ぎます。
 
 - 書き込み境界: agent 定義を保護対象の `.specdojo/agent-members.yaml` に置きます。
 - 入力検証: `loadMemberRoster` が `agent-members.schema.yaml` を実行時に検証し、`nickname` は `^[a-z0-9][a-z0-9_-]{0,62}$` に一致しない値を拒否します。
 - 実行時の深層防御: 起動コマンドを組み立てる `resolveMemberCommand` は、`{nickname}` を展開する直前に同じパターンで再検証します。
 
-再検証のパターンは `pm-members.schema.yaml` の `nickname` と同一に保ちます（一方を変更したら他方も合わせます）。
+再検証のパターンは `agent-members.schema.yaml` の `nickname` と同一に保ちます（`pm-members.schema.yaml` も同じパターンです。どれかを変更したらほかも合わせます）。
 
 ## 9. 変更手順
 

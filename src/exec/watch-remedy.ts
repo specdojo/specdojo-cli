@@ -6,8 +6,10 @@ import { closeSync, mkdirSync, openSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { dirname } from "node:path";
 import { gitEnvironment } from "../shared/git-environment.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { spawnInvocation } from "../shared/platform-spawn.js";
 import { selfRunArgs } from "../shared/spawn-self.js";
+import { execTranslator, type ExecTranslator } from "./messages/index.js";
 import type { StallCategory, StallTargetKind } from "./watch-scan-classify.js";
 
 // ================================
@@ -158,6 +160,14 @@ export function hasAnyRemedy(config: ResolvedWatchRemedies): boolean {
 export type RemedyAction =
   "resume_due" | "resume" | "switch_agent" | "rerun_checks" | "sync_target";
 
+/** 手当ての要約の鍵。見張りの記録に残した文を、報告の言語で書き直すときの候補に使う。 */
+export const REMEDY_SUMMARY_KEYS = [
+  "watch.remedy.switchAgent",
+  "watch.remedy.resume",
+  "watch.remedy.rerunChecks",
+  "watch.remedy.syncTarget",
+] as const;
+
 export type RemedyPlan = { action: RemedyAction; argv: string[]; summary: string };
 
 export type RemedyDecision =
@@ -254,6 +264,7 @@ function decideUsageLimit(
   config: ResolvedWatchRemedies,
   projectId: string,
   now: Date,
+  t: ExecTranslator,
 ): RemedyDecision {
   const isSchedule = stall.target.kind === "schedule-task";
   const canSwitch = !isSchedule || hasResumablePipelineStage(stall);
@@ -263,16 +274,11 @@ function decideUsageLimit(
     plan: {
       action: "switch_agent",
       argv: [...base, ...agentArgs(config)],
-      summary: "代わりの agent で流し直す",
+      summary: t("watch.remedy.switchAgent"),
     },
   };
   if (config.usageLimit.action === "fallback") {
-    return canSwitch
-      ? switchPlan
-      : {
-          kind: "none",
-          reason: "pipeline の段を持たない schedule のタスクは agent を替えられない",
-        };
+    return canSwitch ? switchPlan : { kind: "none", reason: t("watch.remedy.cannotSwitch") };
   }
   const resumeAt = usageLimitResumeAt(stall, config);
   const remaining = resumeAt - now.getTime();
@@ -286,16 +292,14 @@ function decideUsageLimit(
       plan: {
         action: "resume_due",
         argv: [...base, "--due"],
-        summary: "解除の時刻を過ぎたので同じ agent で再開する",
+        summary: t("watch.remedy.resume"),
       },
     };
   }
-  if (!canSwitch) {
-    return { kind: "none", reason: "pipeline の段を持たない schedule のタスクは再開できない" };
-  }
+  if (!canSwitch) return { kind: "none", reason: t("watch.remedy.cannotResume") };
   return {
     kind: "launch",
-    plan: { action: "resume", argv: base, summary: "解除の時刻を過ぎたので同じ agent で再開する" },
+    plan: { action: "resume", argv: base, summary: t("watch.remedy.resume") },
   };
 }
 
@@ -309,19 +313,22 @@ export function decideRemedy(input: {
   projectId: string;
   now: Date;
   attempts: number;
+  /** 要約と理由の文の言語（`output_locale`）。省略時は `ja`。 */
+  locale?: OutputLocale;
 }): RemedyDecision {
   const { stall, config, projectId, now } = input;
-  if (!REMEDIABLE.has(stall.category)) return { kind: "none", reason: "手当ての対象外の種類" };
+  const t = execTranslator(input.locale);
+  if (!REMEDIABLE.has(stall.category))
+    return { kind: "none", reason: t("watch.remedy.otherCategory") };
   if (!isConfigured(stall.category, config))
-    return { kind: "none", reason: "手当てを選んでいない" };
+    return { kind: "none", reason: t("watch.remedy.notChosen") };
   const isSchedule = stall.target.kind === "schedule-task";
   const isRegister = stall.target.kind === "register-item" && stall.state === "waiting";
-  if (!isSchedule && !isRegister) return { kind: "none", reason: "手当ての対象外の止まり" };
+  if (!isSchedule && !isRegister) return { kind: "none", reason: t("watch.remedy.otherTarget") };
   if (input.attempts >= config.maxAttempts) return { kind: "stop", attempts: input.attempts };
-  if (stall.category === "usage_limit") return decideUsageLimit(stall, config, projectId, now);
-  if (isSchedule && !hasResumablePipelineStage(stall)) {
-    return { kind: "none", reason: "pipeline の段を持たない schedule のタスクは再開できない" };
-  }
+  if (stall.category === "usage_limit") return decideUsageLimit(stall, config, projectId, now, t);
+  if (isSchedule && !hasResumablePipelineStage(stall))
+    return { kind: "none", reason: t("watch.remedy.cannotResume") };
   const base = isSchedule ? scheduleBase(projectId, stall) : registerBase(projectId, stall);
   if (stall.category === "load_timeout") {
     return {
@@ -329,7 +336,7 @@ export function decideRemedy(input: {
       plan: {
         action: "rerun_checks",
         argv: base,
-        summary: "止まった段から再開し、失敗した親の検証を流し直す",
+        summary: t("watch.remedy.rerunChecks"),
       },
     };
   }
@@ -341,7 +348,7 @@ export function decideRemedy(input: {
       : base;
   return {
     kind: "launch",
-    plan: { action: "sync_target", argv, summary: "worktree を統合先に同期してから再開する" },
+    plan: { action: "sync_target", argv, summary: t("watch.remedy.syncTarget") },
   };
 }
 

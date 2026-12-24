@@ -314,7 +314,7 @@ Docker が見つからない場合は、探索した場所と OS ごとの対処
 | Windows WSL2 | Docker Desktop を起動し、対象ディストリビューションの WSL integration を有効にする | Docker Desktop の起動と WSL integration を確認する                         |
 | Linux        | Docker Engine を導入する                                                           | docker サービスを起動し、`docker` グループへの所属を確認してログインし直す |
 
-既存の workspace へ本体の更新を反映するには、更新後の SpecDojo で `npx specdojo devcontainer host-script` を再実行します。ホスト側のラッパーはそのまま使えます。
+既存の workspace へ本体スクリプトの更新を反映するには、更新後の SpecDojo で `npx specdojo devcontainer host-script` を再実行します。ホスト側のラッパーはそのまま使えます。
 
 コンテナ未作成時の Dev Container CLI の探索は、接続元から次を実行して確認します。
 

@@ -30,7 +30,8 @@ import {
   type QueueStopHooks,
   type QueueStepOutcome,
 } from "./queue.js";
-import { acquireExecRunLock, releaseExecRunLock } from "./run/lock.js";
+import { execOutputLocale, execTranslator } from "./messages/index.js";
+import { acquireExecRunLock, releaseExecRunLock, ROUTINE_BUSY_SKIP_EXIT_CODE } from "./run/lock.js";
 import { isLiveLock } from "../shared/cross-process-lock.js";
 import {
   EXEC_QUEUE_ID_ENV,
@@ -55,7 +56,11 @@ function runSpecdojoStep(argv: string[], queueId: string): Promise<QueueStepOutc
     child.once("close", (code, signal) =>
       resolveOutcome({
         exitCode: code,
-        summary: signal ? `terminated by ${signal}` : `exit code ${code ?? "unknown"}`,
+        summary: signal
+          ? `terminated by ${signal}`
+          : code === ROUTINE_BUSY_SKIP_EXIT_CODE
+            ? execTranslator(execOutputLocale())("queue.nothingRan", { code })
+            : `exit code ${code ?? "unknown"}`,
       }),
     );
   });

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { extname, join, relative } from "node:path";
 import { load } from "../shared/yaml.js";
 import { readSpecdojoNamespace } from "./frontmatter-namespace.js";
 
@@ -35,15 +35,31 @@ export function loadLocales(repoRoot: string): string[] {
   return locales.filter((value): value is string => typeof value === "string");
 }
 
-function listMarkdownFiles(dir: string): string[] {
+function listFiles(dir: string, extensions: string[]): string[] {
   if (!existsSync(dir)) return [];
   const files: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name);
-    if (entry.isDirectory()) files.push(...listMarkdownFiles(full));
-    else if (entry.isFile() && entry.name.endsWith(".md")) files.push(full);
+    if (entry.isDirectory()) files.push(...listFiles(full, extensions));
+    else if (entry.isFile() && extensions.includes(extname(entry.name))) files.push(full);
   }
   return files.sort();
+}
+
+type TranslationRecord = Record<string, unknown>;
+
+function asRecord(value: unknown): TranslationRecord {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as TranslationRecord)
+    : {};
+}
+
+/** frontmatter に書けない翻訳（YAML と exec-templates）の、翻訳元の版の一覧。 */
+export const TRANSLATED_FROM_FILE = "translated-from.yaml";
+
+function readTranslationList(localeRoot: string): TranslationRecord {
+  const path = join(localeRoot, TRANSLATED_FROM_FILE);
+  return existsSync(path) ? asRecord(asRecord(load(readFileSync(path, "utf8"))).files) : {};
 }
 
 function toPosix(path: string): string {
@@ -86,14 +102,24 @@ export function checkTranslationStaleness(
   for (const locale of locales) {
     if (locale === defaultSource) continue;
     const localeRoot = join(repoRoot, docsDir, locale);
-    for (const file of listMarkdownFiles(localeRoot)) {
+    const listed = readTranslationList(localeRoot);
+    for (const file of listFiles(localeRoot, [".md", ".yaml", ".yml"])) {
       const translation = toPosix(relative(repoRoot, file));
       const rel = toPosix(relative(localeRoot, file));
-      const from = readSpecdojoNamespace(readFileSync(file, "utf8")).translated_from;
-      const record =
-        from && typeof from === "object" && !Array.isArray(from)
-          ? (from as Record<string, unknown>)
-          : {};
+      if (rel === TRANSLATED_FROM_FILE) continue;
+      const isMarkdown = rel.endsWith(".md");
+      // YAML は、正本に同じパスがあるか一覧に載っているものだけを翻訳とみなす。
+      if (
+        !isMarkdown &&
+        !(rel in listed) &&
+        !existsSync(join(repoRoot, docsDir, defaultSource, rel))
+      ) {
+        continue;
+      }
+      const from = isMarkdown
+        ? readSpecdojoNamespace(readFileSync(file, "utf8")).translated_from
+        : undefined;
+      const record = asRecord(from ?? listed[rel]);
       const sourceLocale =
         typeof record.locale === "string" && record.locale.length > 0
           ? record.locale

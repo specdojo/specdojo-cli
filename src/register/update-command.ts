@@ -25,7 +25,9 @@ import { validateRegisterApproachTargetsForProject } from "./approach.js";
 import { isAutopilotOnlyUpdate } from "./autopilot-update.js";
 import { checkAutopilotApproval, parseApprovalRef } from "../coordinator/approval.js";
 import { delegateExternalRegisterUpdate } from "./external-project.js";
-import { loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
+import { getOutputLocale, loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import { registerTranslator } from "./messages/index.js";
 import { COORDINATOR_REGISTER_ACTOR } from "../shared/specdojo-members.js";
 import {
   normalizeDependsOn,
@@ -84,6 +86,16 @@ const UPDATE_ITEM_OPTIONS = [
   "workMemo",
 ];
 
+// オプションの説明は、コマンドを動かす前（登録の時点）に決まる。設定が無い・読めないときも登録は
+// 止めず、既定の言語にする。設定の誤りは、設定を読む各コマンドが知らせる。
+function helpLocale(): OutputLocale {
+  try {
+    return getOutputLocale(loadConfig().config);
+  } catch {
+    return DEFAULT_OUTPUT_LOCALE;
+  }
+}
+
 export function registerUpdateCommand(
   reg: Command,
   dependencies: RegisterCommandDependencies,
@@ -102,6 +114,8 @@ export function registerUpdateCommand(
     runRegisterMutation,
     ticketTopicFromFilename,
   } = dependencies;
+
+  const t = registerTranslator(helpLocale());
 
   // --- update ---
   const updateCmd = reg.command("update").description("Update fields of a register item");
@@ -180,11 +194,7 @@ export function registerUpdateCommand(
     "--topic <topic>",
     "Update the topic slug in the ticket filename and document ID",
   );
-  updateCmd.option(
-    "--section <name>",
-    "Name of the ticket section to replace (without heading numbers, e.g., '完了条件'; repeatable, paired in order)",
-    collectTarget,
-  );
+  updateCmd.option("--section <name>", t("option.section"), collectTarget);
   updateCmd.option(
     "--section-file <path>",
     "Path to a markdown file containing the new body of the paired --section (repeatable)",
@@ -200,18 +210,12 @@ export function registerUpdateCommand(
     "Markdown file appended to the end of the paired --section body (repeatable; cannot be combined with --section-file)",
     collectTarget,
   );
-  updateCmd.option("--work-row <no>", "Update the row with this No in the 作業内容 table");
-  updateCmd.option("--work-add <title>", "Add a row with this title to the 作業内容 table");
-  updateCmd.option("--work-title <text>", "New 作業 cell for --work-row");
-  updateCmd.option("--work-owner <owner>", "New 担当 cell for --work-row, or owner of --work-add");
-  updateCmd.option(
-    "--work-status <state>",
-    "New 状態 cell for --work-row, or state of --work-add (default open)",
-  );
-  updateCmd.option(
-    "--work-memo <text>",
-    "New メモ cell for --work-row, or memo of --work-add (default -)",
-  );
+  updateCmd.option("--work-row <no>", t("option.workRow"));
+  updateCmd.option("--work-add <title>", t("option.workAdd"));
+  updateCmd.option("--work-title <text>", t("option.workTitle"));
+  updateCmd.option("--work-owner <owner>", t("option.workOwner"));
+  updateCmd.option("--work-status <state>", t("option.workStatus"));
+  updateCmd.option("--work-memo <text>", t("option.workMemo"));
   updateCmd.option("--by <actor>", "Actor recorded in the append-only register event");
   updateCmd.option("--reason <text>", "Reason recorded in the append-only register event");
   updateCmd.option("--dry-run", "Print change without writing", false);

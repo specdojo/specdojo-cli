@@ -107,6 +107,14 @@ OpenCode でも、起動時に宣言済みルートだけを許可し、設定�
 
 分離環境が必要な場合は、追加の任意手順として `devcontainer scaffold` を利用できます。既存の `.devcontainer/` は上書きされず、provider の設定ディレクトリは名前付きボリュームへ保存されます。詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `devcontainer` を参照してください。
 
+#### 2.1.1. Windows で使う
+
+`orch:*` は、npm が script を `cmd.exe` で流しても動きます。以前の版が追加した `orch:sol`・`orch:luna`・`orch:agy`・`orch:agy-neon` は `"$(cat …)"` を含み、`cmd.exe` では指示の本文が渡りません。scaffold は既存の script を上書きしないため、次の順に直します。Linux・macOS だけで使う場合、直す必要はありません。
+
+1. `package.json` から、`$(cat` を含む `orch:*` の行を手で消します。
+2. `npx specdojo config scaffold --provider codex`（antigravity なら `--provider antigravity`）を流し、`--prompt-file` を使う新しい script を追加します。
+3. `npm run orch:sol` などで起動し、オーケストレーターが指示のファイルを読むことを確かめます。
+
 ### 2.2. VS Code から使う
 
 VS Code の各種 AI 拡張機能からオーケストレーターを利用することもできます。拡張機能ごとの起動手順は次のとおりです。
@@ -129,18 +137,18 @@ VS Code の各種 AI 拡張機能からオーケストレーターを利用す�
 
 [Antigravity の FAQ](https://antigravity.google/docs/faq)（2026-12-04 確認）に従い、改変していない公式 CLI を、利用者自身のログインで使ってください。認められる使い方と禁止事項の要約は [[sysd-antigravity-agent-settings|Antigravity CLI エージェント設定]] にあります。
 
-agy 1.4.12 以上と、同じ版の `specdojo` が PATH に必要です。利用者が公式 CLI でログインした後、リポジトリ内の設定を生成して起動します。
+agy 1.4.12 以上と、設定を生成した版と同じ版の `specdojo` が PATH に必要です。利用者が公式 CLI でログインした後、リポジトリ内の設定を生成して起動します。
 
 ```bash
 npx specdojo config scaffold --provider antigravity --dry-run
 npx specdojo config scaffold --provider antigravity
 npm run orch:agy
 # または
-specdojo orchestrator launch --provider antigravity -- --model gemini-pro-orchestrator \
-  -i "$(cat .specdojo/antigravity/orchestrator.md)"
+specdojo orchestrator launch --provider antigravity \
+  --prompt-file .specdojo/antigravity/orchestrator.md -- --model gemini-pro-orchestrator
 ```
 
-`-i` は初期指示を渡して対話を続ける引数です。起動処理は orchestrator プロファイルと宣言済み repository を一つの `--settings` JSON へまとめ、cwd とともに `--add-dir` へ渡します。`references` は読み取りだけを許可します。`agentMode: ""`・`toolPermission: "request-review"` と編集の確認制を維持し、秘密情報・Git metadata・直接の push を拒否します。
+`--prompt-file` の指示は、初期指示を渡して対話を続ける agy の引数 `-i` で渡ります。起動処理は orchestrator プロファイルと宣言済み repository を一つの `--settings` JSON へまとめ、cwd とともに `--add-dir` へ渡します。`references` は読み取りだけを許可します。`agentMode: ""`・`toolPermission: "request-review"` と編集の確認制を維持し、秘密情報・Git metadata・直接の push を拒否します。
 
 非対話の executor / reporter は `specdojo agent launch --provider antigravity --role <edit|review|report> -- <agy 引数>` を使います。`init --provider antigravity --exec` は対応する member と command template も作ります。`devcontainer scaffold --provider antigravity` は公式 CLI の導入と設定の永続化を用意します。モデルは利用者自身の `agy models` で確認してください。
 
@@ -160,13 +168,15 @@ user-level（全リポジトリ共通）の設定を生成する `--global` に�
 
 1. 要望から「対象プロジェクト」「やりたいこと（登録・計画・実行・状況確認）」を特定します。曖昧な場合は質問で絞り込みます。
 2. 対応する `specdojo` サブコマンドと引数へマッピングします。必要なら該当コマンドの `--help` を先に確認します。
-3. 何をするか、中身、影響（変わるファイルと commit の先）を日本語で示します。コマンドは既定では見せず、利用者が求めたときや、うまく動かなかったときに示します。
+3. 何をするか、中身、影響（変わるファイルと commit の先）を示します。コマンドは既定では見せず、利用者が求めたときや、うまく動かなかったときに示します。
 4. 状態を変える操作（起票・close・`exec run` など）は承認を得てから実行します。影響が大きい場合は、先に `--dry-run` を提案します。
 5. 実行後は結果（生成物・イベント・次の作業）を要約し、必要なら検証コマンド（`specdojo exec validate` など）を案内・実行します。
 
 読み取り・状況確認のみのコマンド（`--help` / `list` / `status` / `where` / `validate` / `--dry-run`）は、説明の上でそのまま実行します。
 
 「推奨で」「進めて」のように方針を任せた場合は、任された範囲（起票、`exec run`、完了条件を確かめた項目の close など）を毎回の承認なしに続けて行い、まとめて報告します。push・リリース・外部の設定・保護された設定・手順の例外・履歴の書き換え・推奨が好みに依る判断は、任せた場合も承認を求めます。
+
+会話と記録（commit のメッセージと、起票する項目の題・説明・本文）の言語は、設定の `output_locale`（無ければ `ja`）に従います。別の言語で話しかけると、会話だけがその言語になり、記録の言語は変わりません。型の言語は別の設定 `kata_locale` で決まります。設定の詳細は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] を参照してください。
 
 対象 project の決まり方は [[specdojo:waza-guide|技の全体ガイド]] の `プロジェクト解決順序` を参照してください。会話で対象を特定できない場合は確認します。
 
@@ -237,5 +247,7 @@ skill の正本 `.agents/skills/<name>/` と Claude Code のラッパー `.claud
 - 正本から消えた skill の写し（`orchestrator:sync` が配布原本から消します）
 - 正本とラッパーの片方しかない skill
 - 本文が skill を呼ぶ行に、skill の名前と正本のパス（`.agents/skills/<name>/SKILL.md`）の両方が無いこと、または配らない skill・正本の無い skill を呼んでいること
+
+skill の `description` は、どちらの言語で話しかけられても選ばれるよう、日本語の後に英語でも書きます。合わせて 1024 文字（Agent Skills の仕様の上限）以内に収め、正本とラッパーで同じ文にします。
 
 本文の呼び出しの一文は「skill `<name>`（`.agents/skills/<name>/SKILL.md`）に従う」の形で書きます。native の仕組みで skill が出てこない環境（native の一覧に出ない場合など）でも、パスを読めば同じ手順を参照できます。同期と検査の実装は `tools/validate-orchestrator-sync.mjs` を正本とします。pre-commit hook は対象ファイルの変更時に `npm run orchestrator:sync` を実行し、本文の反映漏れを自動で補います。モデル・権限・provider の変更は本文ではなく、各ラッパーの frontmatter / TOML 側で行います。

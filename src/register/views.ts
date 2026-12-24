@@ -6,7 +6,6 @@ import {
   injectRegisterRows,
   parsePjrIndex,
   REGISTER_INDEX_TEMPLATE,
-  REGISTER_TEMPLATE_ROOTS,
   type TableHeading,
 } from "./core.js";
 import type { RegisterItemView, RegisterPaths } from "./command-types.js";
@@ -24,6 +23,8 @@ import {
 } from "./item.js";
 import { flattenTemplateFrontmatter } from "../docs/template-frontmatter.js";
 import { resolveSpecdojoTemplatePath } from "../docs/template-resolution.js";
+import { DEFAULT_OUTPUT_LOCALE } from "../shared/output-locale.js";
+import { registerTranslator, type RegisterTranslator } from "./messages/index.js";
 import { collectDerivedRegisterRelations } from "./derivation.js";
 import {
   collectRegisterInboxEntries,
@@ -53,10 +54,22 @@ type ViewGroup = { label: string; items: PjrDisplayItem[] };
 
 // 派生ビューの外枠（H1・note・章見出し・frontmatter）は template が所有する。
 // template をロードして生成物形へ平坦化し、`_PROJECT_ID_` を実プロジェクト ID へ置換する。
-function loadViewTemplate(templateFileName: string, projectId: string): string {
-  const templatePath = resolveSpecdojoTemplatePath(templateFileName, REGISTER_TEMPLATE_ROOTS);
+// 言語は `kata_locale` ではなく、差し込む表の見出しと同じ出力の言語で選ぶ。
+function loadViewTemplate(templateFileName: string, paths: RegisterPaths): string {
+  const templatePath = resolveSpecdojoTemplatePath(templateFileName, {
+    kataLocale: paths.locale ?? DEFAULT_OUTPUT_LOCALE,
+  });
   const raw = readFileSync(templatePath, "utf8");
-  return flattenTemplateFrontmatter(raw).replace(/_PROJECT_ID_/g, projectId);
+  return flattenTemplateFrontmatter(raw).replace(/_PROJECT_ID_/g, paths.projectId);
+}
+
+function tableLines(columns: readonly string[], rows: readonly string[]): string[] {
+  return [
+    "<!-- prettier-ignore -->",
+    `| ${columns.join(" | ")} |`,
+    `| ${columns.map(() => "---").join(" | ")} |`,
+    ...rows,
+  ];
 }
 
 // template 本文中の `<!-- specdojo:view-slot=<key> -->` 行を生成テーブルへ置換する。
@@ -83,8 +96,13 @@ export function injectViewSlots(content: string, slots: Record<string, string>):
 // グループ（状態別・優先度別・担当者別など）を `### <chapter>.<n>. <label>` 見出し付きの
 // テーブル群へ整形する。章見出しラベルは template 側が持つため、ここでは番号と値のみ扱う。
 // 項目がない場合は空文字列を差し込むと前後の空行が重なり MD012 に当たるため、「該当なし」を書く。
-function renderGroupedTables(groups: ViewGroup[], chapter: number, heading: TableHeading): string {
-  if (groups.length === 0) return "該当なし";
+function renderGroupedTables(
+  groups: ViewGroup[],
+  chapter: number,
+  heading: TableHeading,
+  t: RegisterTranslator,
+): string {
+  if (groups.length === 0) return t("common.none");
   return groups
     .map((group, index) =>
       [
@@ -153,8 +171,8 @@ function groupByOwner(items: PjrDisplayItem[]): ViewGroup[] {
 }
 
 // 登録項目一覧（pjr-index）本体を生成する。行は ID 昇順で、列見出しと外枠は template が持つ。
-function generateIndexView(items: PjrDisplayItem[], projectId: string): string {
-  const template = loadViewTemplate(REGISTER_INDEX_TEMPLATE, projectId);
+function generateIndexView(items: PjrDisplayItem[], paths: RegisterPaths): string {
+  const template = loadViewTemplate(REGISTER_INDEX_TEMPLATE, paths);
   return injectRegisterRows(template, items.map(formatTableRow));
 }
 
@@ -163,7 +181,7 @@ function generateIndexView(items: PjrDisplayItem[], projectId: string): string {
 // 軸ごとに別ファイルへ分割する（見やすさを優先する）。
 function generateViewsByStatusFile(
   items: PjrDisplayItem[],
-  projectId: string,
+  paths: RegisterPaths,
   heading: TableHeading,
 ): string {
   const statusGroups = VALID_STATUSES.map((status) => ({
@@ -171,9 +189,9 @@ function generateViewsByStatusFile(
     items: items.filter((it) => it.status === status),
   })).filter((group) => group.items.length > 0);
 
-  const template = loadViewTemplate("pjr-views-by-status-template.md", projectId);
+  const template = loadViewTemplate("pjr-views-by-status-template.md", paths);
   return injectViewSlots(template, {
-    "by-status": renderGroupedTables(statusGroups, 1, heading),
+    "by-status": renderGroupedTables(statusGroups, 1, heading, registerTranslator(paths.locale)),
   });
 }
 
@@ -181,17 +199,17 @@ function generateViewsByStatusFile(
 // handoff だけを受け取り待ちと受け取り済みに分けて並べる。
 function generateHandoffsFile(
   items: PjrDisplayItem[],
-  projectId: string,
+  paths: RegisterPaths,
   heading: TableHeading,
 ): string {
   const handoffs = items.filter((it) => it.type === "handoff");
   const tableOf = (status: string): string => {
     const selected = handoffs.filter((it) => it.status === status);
     return selected.length === 0
-      ? "該当なし"
+      ? registerTranslator(paths.locale)("common.none")
       : ["<!-- prettier-ignore -->", makeTable(selected, heading)].join("\n");
   };
-  const template = loadViewTemplate("pjr-handoffs-template.md", projectId);
+  const template = loadViewTemplate("pjr-handoffs-template.md", paths);
   return injectViewSlots(template, {
     "open-handoffs": tableOf("open"),
     "done-handoffs": tableOf("done"),
@@ -200,7 +218,7 @@ function generateHandoffsFile(
 
 function generateViewsByPriorityFile(
   items: PjrDisplayItem[],
-  projectId: string,
+  paths: RegisterPaths,
   heading: TableHeading,
 ): string {
   const priorityGroups = VALID_PRIORITIES.map((priority) => ({
@@ -208,20 +226,30 @@ function generateViewsByPriorityFile(
     items: items.filter((it) => it.priority === priority),
   }));
 
-  const template = loadViewTemplate("pjr-views-by-priority-template.md", projectId);
+  const template = loadViewTemplate("pjr-views-by-priority-template.md", paths);
   return injectViewSlots(template, {
-    "by-priority": renderGroupedTables(priorityGroups, 1, heading),
+    "by-priority": renderGroupedTables(
+      priorityGroups,
+      1,
+      heading,
+      registerTranslator(paths.locale),
+    ),
   });
 }
 
 function generateViewsByOwnerFile(
   items: PjrDisplayItem[],
-  projectId: string,
+  paths: RegisterPaths,
   heading: TableHeading,
 ): string {
-  const template = loadViewTemplate("pjr-views-by-owner-template.md", projectId);
+  const template = loadViewTemplate("pjr-views-by-owner-template.md", paths);
   return injectViewSlots(template, {
-    "by-owner": renderGroupedTables(groupByOwner(items), 1, heading),
+    "by-owner": renderGroupedTables(
+      groupByOwner(items),
+      1,
+      heading,
+      registerTranslator(paths.locale),
+    ),
   });
 }
 
@@ -259,19 +287,23 @@ function generateDerivedItemsFile(
       .map(toCell)
       .join(" | ")} |`;
   });
-  const table = [
-    "<!-- prettier-ignore -->",
-    relationField === "dependsOn"
-      ? "| 先行項目 | 後続項目 | 分類 | ステータス | タイトル |"
-      : "| 元の項目 | 派生先 | 分類 | ステータス | タイトル |",
-    "| --- | --- | --- | --- | --- |",
-    ...rows,
-  ].join("\n");
+  const t = registerTranslator(paths.locale);
+  const table = tableLines(
+    [
+      ...(relationField === "dependsOn"
+        ? [t("column.predecessor"), t("column.successor")]
+        : [t("column.sourceItem"), t("column.derivedItem")]),
+      t("column.type"),
+      t("column.status"),
+      t("column.title"),
+    ],
+    rows,
+  ).join("\n");
   const template = loadViewTemplate(
     relationField === "dependsOn"
       ? "pjr-dependent-items-template.md"
       : "pjr-derived-items-template.md",
-    paths.projectId,
+    paths,
   );
   return injectViewSlots(template, { "derived-items": table });
 }
@@ -295,16 +327,18 @@ function generateInboxFile(paths: RegisterPaths, items: readonly RegisterItemVie
       ].map(toCell),
     ].join(" | ")} |`;
   });
-  const table =
-    rows.length === 0
-      ? "該当なし"
-      : [
-          "<!-- prettier-ignore -->",
-          "| ID | 起票元 | 分類 | 優先度 | 担当 | 登録日 | タイトル |",
-          "| --- | --- | --- | --- | --- | --- | --- |",
-          ...rows,
-        ].join("\n");
-  return injectViewSlots(loadViewTemplate(REGISTER_INBOX_TEMPLATE, paths.projectId), {
+  const t = registerTranslator(paths.locale);
+  const columns = [
+    "ID",
+    t("column.origin"),
+    t("column.type"),
+    t("column.priority"),
+    t("column.owner"),
+    t("column.registered"),
+    t("column.title"),
+  ];
+  const table = rows.length === 0 ? t("common.none") : tableLines(columns, rows).join("\n");
+  return injectViewSlots(loadViewTemplate(REGISTER_INBOX_TEMPLATE, paths), {
     inbox: table,
   });
 }
@@ -313,17 +347,19 @@ function generateTypeFilterView(
   items: PjrDisplayItem[],
   type: string,
   templateFileName: string,
-  projectId: string,
+  paths: RegisterPaths,
   heading: TableHeading,
 ): string {
   const filtered = items.filter((it) => it.type === type);
-  const template = loadViewTemplate(templateFileName, projectId);
+  const template = loadViewTemplate(templateFileName, paths);
   return injectViewSlots(template, {
     table: ["<!-- prettier-ignore -->", makeTable(filtered, heading)].join("\n"),
   });
 }
 
 function generateEpicItemsFile(paths: RegisterPaths, items: readonly RegisterItemView[]): string {
+  const t = registerTranslator(paths.locale);
+  const columns = [t("column.childItem"), t("column.type"), t("column.status"), t("column.title")];
   const relations = collectDerivedRegisterRelations(paths, items);
   const groups = items
     .filter((view) => view.item.type === "epic")
@@ -349,20 +385,16 @@ function generateEpicItemsFile(paths: RegisterPaths, items: readonly RegisterIte
       return [
         `### 1.${index + 1}. ${label} ${toCell(epic.item.title)}`,
         "",
-        `track: ${toCell(epic.item.track ?? "-")} / ステータス: ${toCell(epic.item.status)}`,
+        t("epic.summary", {
+          track: toCell(epic.item.track ?? "-"),
+          status: toCell(epic.item.status),
+        }),
         "",
-        ...(rows.length === 0
-          ? ["子項目なし"]
-          : [
-              "<!-- prettier-ignore -->",
-              "| 子項目 | 分類 | ステータス | タイトル |",
-              "| --- | --- | --- | --- |",
-              ...rows,
-            ]),
+        ...(rows.length === 0 ? [t("epic.noChildren")] : tableLines(columns, rows)),
       ].join("\n");
     });
-  return injectViewSlots(loadViewTemplate("pjr-epic-items-template.md", paths.projectId), {
-    "epic-items": groups.join("\n\n") || "該当なし",
+  return injectViewSlots(loadViewTemplate("pjr-epic-items-template.md", paths), {
+    "epic-items": groups.join("\n\n") || t("common.none"),
   });
 }
 export type BuildScope = "register" | "controls" | "all";
@@ -376,7 +408,7 @@ export function generateDerivedViewFiles(paths: RegisterPaths, scope: BuildScope
   // 「登録日」「完了日」は保存された日時をプロジェクトの登録日タイムゾーンへ変換して導出する。
   const itemViews = loadRegisterItems(paths);
   const items = itemViews.map((view) => toDisplayItem(view.item, paths.registerDateTimeZone));
-  const heading = extractTableHeading(loadViewTemplate(REGISTER_INDEX_TEMPLATE, paths.projectId));
+  const heading = extractTableHeading(loadViewTemplate(REGISTER_INDEX_TEMPLATE, paths));
 
   // 個票セルのリンクは project-register/ 起点の `./` 表記で作られる。
   // 各 generated/ ディレクトリから辿れるよう相対パスを付け替える。
@@ -394,19 +426,19 @@ export function generateDerivedViewFiles(paths: RegisterPaths, scope: BuildScope
     registerViews.push(
       {
         path: join(paths.generatedPath, "pjr-index.md"),
-        content: generateIndexView(regItems, paths.projectId),
+        content: generateIndexView(regItems, paths),
       },
       {
         path: join(paths.generatedPath, "pjr-views-by-status.md"),
-        content: generateViewsByStatusFile(viewItems, paths.projectId, heading),
+        content: generateViewsByStatusFile(viewItems, paths, heading),
       },
       {
         path: join(paths.generatedPath, "pjr-views-by-priority.md"),
-        content: generateViewsByPriorityFile(viewItems, paths.projectId, heading),
+        content: generateViewsByPriorityFile(viewItems, paths, heading),
       },
       {
         path: join(paths.generatedPath, "pjr-views-by-owner.md"),
-        content: generateViewsByOwnerFile(viewItems, paths.projectId, heading),
+        content: generateViewsByOwnerFile(viewItems, paths, heading),
       },
       {
         path: join(paths.generatedPath, "pjr-derived-items.md"),
@@ -422,7 +454,7 @@ export function generateDerivedViewFiles(paths: RegisterPaths, scope: BuildScope
       },
       {
         path: join(paths.generatedPath, "pjr-handoffs.md"),
-        content: generateHandoffsFile(viewItems, paths.projectId, heading),
+        content: generateHandoffsFile(viewItems, paths, heading),
       },
       {
         path: join(paths.generatedPath, REGISTER_INBOX_VIEW),
@@ -439,7 +471,7 @@ export function generateDerivedViewFiles(paths: RegisterPaths, scope: BuildScope
           ctrlItems,
           "risk",
           "pm-risk-register-template.md",
-          paths.projectId,
+          paths,
           heading,
         ),
       },
@@ -449,7 +481,7 @@ export function generateDerivedViewFiles(paths: RegisterPaths, scope: BuildScope
           ctrlItems,
           "issue",
           "pm-issue-log-template.md",
-          paths.projectId,
+          paths,
           heading,
         ),
       },
@@ -459,7 +491,7 @@ export function generateDerivedViewFiles(paths: RegisterPaths, scope: BuildScope
           ctrlItems,
           "change-request",
           "pm-change-request-log-template.md",
-          paths.projectId,
+          paths,
           heading,
         ),
       },
@@ -469,7 +501,7 @@ export function generateDerivedViewFiles(paths: RegisterPaths, scope: BuildScope
           ctrlItems,
           "decision",
           "pm-decision-log-template.md",
-          paths.projectId,
+          paths,
           heading,
         ),
       },

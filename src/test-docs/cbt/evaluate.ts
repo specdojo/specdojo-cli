@@ -1,3 +1,4 @@
+import { testDocsTranslator, type TestDocsTranslator } from "../messages/index.js";
 import { loadCbtInputs, type CbtInputs } from "./load.js";
 import { loadMatchContext } from "./match-context.js";
 import { compareFindings, matchCbt, type RequirementMatch } from "./match.js";
@@ -21,17 +22,19 @@ export interface CbtEvaluation extends CbtResults {
 export async function evaluateCbt(
   root: string,
   configPath: string,
-  options: { commit: string | null },
+  options: { commit: string | null; t?: TestDocsTranslator },
 ): Promise<CbtEvaluation> {
-  const inputs = await loadCbtInputs(root, configPath);
+  const t = options.t ?? testDocsTranslator();
+  const inputs = await loadCbtInputs(root, configPath, t);
   const { config } = inputs;
-  const { commit, runs } = loadCbtRuns(root, config, inputs.inventories, options.commit);
+  const { commit, runs } = loadCbtRuns(root, config, inputs.inventories, options.commit, t);
   // レポートにだけ残る要求の tag（実行時の annotation）も照合に使うため、先に結果と結ぶ。
   const bound = bindRuns(inputs.inventories, runs);
   const match = matchCbt({
     ...inputs,
     inventories: bound.inventories,
     context: loadMatchContext(root, config),
+    t,
   });
   return {
     ...attachResults(match, config, bound),

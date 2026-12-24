@@ -15,8 +15,13 @@ export function isGradeDocument(path: string): boolean {
   return extname(path).toLowerCase() === ".md" || isYamlDocument(path);
 }
 
+/** Metadata at the root or in `x-spec-meta`; throws when the YAML cannot be parsed. */
+export function parseYamlMetadata(content: string): Record<string, unknown> | undefined {
+  return yamlMetadata(load(content));
+}
+
 export function readYamlMetadata(content: string, path: string): Record<string, unknown> {
-  const metadata = yamlMetadata(load(content));
+  const metadata = parseYamlMetadata(content);
   for (const key of ["id", "type", "status", "rulebook"] as const) {
     if (typeof metadata?.[key] !== "string" || !metadata[key].trim()) {
       throw new Error(

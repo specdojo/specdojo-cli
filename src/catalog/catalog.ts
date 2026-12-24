@@ -3,17 +3,21 @@ import { join, relative, resolve } from "node:path";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { load } from "../shared/yaml.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import {
+  getOutputLocale,
   getProjectCatalogPath,
   getProjectRepos,
   loadConfig,
   loadEnv,
+  selectConfigProjectId,
   SPECDOJO_CONFIG_REFERENCE_URL,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
 import {
   buildCatalog,
   collectCatalogLocalIds,
+  flattenDctIndexDomains,
   loadDctIndex,
   validateBasedOn,
   validateCatalogDomains,
@@ -29,7 +33,14 @@ import {
   parseRepoPathMapping,
   planRepoPathRewrite,
 } from "./rewrite-repo-paths.js";
-import { deriveProjectId, runScaffold, type ProjectSize } from "./scaffold.js";
+import {
+  deriveProjectId,
+  isProjectSize,
+  PROJECT_SIZES,
+  runScaffold,
+  type ProjectSize,
+} from "./scaffold.js";
+import { formatPendingGuidance, formatUndeclaredDomains } from "./scaffold-guidance.js";
 import { isDctCatalogFileName, type DctDoc } from "./types.js";
 import { loadCatalogViewpoints } from "./viewpoints-check.js";
 import {
@@ -50,6 +61,7 @@ import {
   type LoadedTemplateForDomain,
 } from "./plan.js";
 import { renderPlanPrompt } from "./plan-prompt.js";
+import { catalogTranslator } from "./messages/index.js";
 import { generateCatalogsFromPlan, writeGeneratedCatalogs } from "./plan-generate.js";
 import {
   resolveSpecdojoReferencePathIfExists,
@@ -58,19 +70,14 @@ import {
 
 function readSizeFromDeclaration(catalogPath: string): ProjectSize | null {
   const size = loadDctIndex(catalogPath)?.size;
-  return size === "small" || size === "medium" || size === "large" ? size : null;
+  return isProjectSize(size) ? size : null;
 }
 
 function resolveCatalogProject(opts: {
   project?: string;
 }): NonNullable<ReturnType<typeof loadConfig>["config"]>["projects"][string] | undefined {
   const { config } = loadConfig();
-  const projectId =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    config?.current_project ||
-    (config ? Object.keys(config.projects)[0] : "");
-  return config?.projects[projectId ?? ""];
+  return config?.projects[selectConfigProjectId(config, opts.project)];
 }
 
 /**
@@ -95,10 +102,7 @@ export function resolveCatalogPath(opts: { project?: string }): string {
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
-  const projectId =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    (config ? Object.keys(config.projects)[0] : "");
+  const projectId = selectConfigProjectId(config, opts.project);
 
   if (!config) {
     throw new Error(`catalog commands require specdojo.config.json.\nRun: specdojo config init`);
@@ -255,8 +259,9 @@ function runPlanScaffold(opts: {
   projectIdOption?: string;
   force: boolean;
   dryRun: boolean;
+  locale: OutputLocale;
 }): void {
-  const { catalogPath, templatesPath, size, force, dryRun } = opts;
+  const { catalogPath, templatesPath, size, force, dryRun, locale } = opts;
   const repoRoot = specdojoRootDir();
   const projectId = deriveProjectIdOrThrow(catalogPath, { project: opts.projectIdOption });
 
@@ -304,11 +309,12 @@ function runPlanScaffold(opts: {
       size,
       plan,
       repoContext: resolveCatalogRepoContext({ project: projectId }),
+      locale,
     });
     for (const warning of warnings) process.stdout.write(`WARN:  ${warning}\n`);
     for (const err of errors) process.stdout.write(`ERROR: ${err}\n`);
     if (errors.length > 0) {
-      process.stdout.write(`Not written (${domain}): 検証エラーのため書き込みを中止した。\n`);
+      process.stdout.write(`${catalogTranslator(locale)("generate.notWritten", { domain })}\n`);
       allOk = false;
       continue;
     }
@@ -434,6 +440,7 @@ export function registerCatalogCommands(program: Command): void {
       const knownLocalIds = collectCatalogLocalIds(catalogPath);
       const repoRoot = specdojoRootDir();
       const repoContext = resolveCatalogRepoContext(opts);
+      const locale = getOutputLocale(loadConfig().config);
       const { viewpoints, warning: viewpointsWarning } = loadCatalogViewpoints(
         resolveCatalogProject(opts),
         repoRoot,
@@ -452,6 +459,7 @@ export function registerCatalogCommands(program: Command): void {
             repoRoot,
             repoContext,
             viewpoints,
+            locale,
           );
           for (const err of result.errors) {
             process.stdout.write(`ERROR: ${err}\n`);
@@ -478,7 +486,7 @@ export function registerCatalogCommands(program: Command): void {
       const knownIds = new Set(
         Object.keys(collectDocIndexEntries(resolve(repoRoot, "docs"), repoRoot)),
       );
-      const basedOnResult = validateBasedOn(catalogPath, repoRoot, knownIds, repoContext);
+      const basedOnResult = validateBasedOn(catalogPath, repoRoot, knownIds, repoContext, locale);
       for (const err of basedOnResult.errors) {
         process.stdout.write(`ERROR: ${err}\n`);
       }
@@ -535,6 +543,7 @@ export function registerCatalogCommands(program: Command): void {
       const { generated, errors } = buildCatalog(catalogPath, {
         repoRoot: specdojoRootDir(),
         repoContext: resolveCatalogRepoContext(opts),
+        locale: getOutputLocale(loadConfig().config),
       });
 
       for (const err of errors) {
@@ -554,11 +563,11 @@ export function registerCatalogCommands(program: Command): void {
 
   const scCmd = cat
     .command("scaffold")
-    .description("Create dct-*.yaml from templates (small|medium|large)");
+    .description(`Create dct-*.yaml from templates (${PROJECT_SIZES.join("|")})`);
   addProjectOption(scCmd);
   scCmd.option(
     "--size <size>",
-    "Project size: small|medium|large (default: read from dct-index.yaml)",
+    `Project size: ${PROJECT_SIZES.join("|")} (default: read from dct-index.yaml)`,
   );
   scCmd.option(
     "--project-id <projectId>",
@@ -588,8 +597,10 @@ export function registerCatalogCommands(program: Command): void {
       const catalogPath = resolveCatalogPath(opts);
 
       const explicitSize = opts.size as string | undefined;
-      if (explicitSize && !["small", "medium", "large"].includes(explicitSize)) {
-        throw new Error(`Invalid --size: "${explicitSize}". Must be one of: small|medium|large`);
+      if (explicitSize && !isProjectSize(explicitSize)) {
+        throw new Error(
+          `Invalid --size: "${explicitSize}". Must be one of: ${PROJECT_SIZES.join("|")}`,
+        );
       }
       const size: ProjectSize =
         (explicitSize as ProjectSize | undefined) ??
@@ -597,18 +608,16 @@ export function registerCatalogCommands(program: Command): void {
         (() => {
           throw new Error(
             `--size not specified and dct-index.yaml has no valid "size" field.\n` +
-              `Use --size <small|medium|large> or add size: to dct-index.yaml.`,
+              `Use --size <${PROJECT_SIZES.join("|")}> or add size: to dct-index.yaml.`,
           );
         })();
 
       const templatesPath = resolveTemplatesPath();
+      const locale = getOutputLocale(loadConfig().config);
 
       if (opts.plan) {
         if ((opts.var as string[]).length > 0) {
-          throw new Error(
-            `--var は --plan と併用できない。placeholder の値は dct-plan-<domain>.yaml の variables ` +
-              `（根拠付き）を正本にする。`,
-          );
+          throw new Error(catalogTranslator(locale)("generate.varWithPlan"));
         }
         runPlanScaffold({
           catalogPath,
@@ -618,11 +627,12 @@ export function registerCatalogCommands(program: Command): void {
           projectIdOption: opts.projectId as string | undefined,
           force: !!opts.force,
           dryRun: !!opts.dryRun,
+          locale,
         });
         return;
       }
 
-      const { written, skipped, warnings, errors } = runScaffold({
+      const { written, skipped, errors, wouldDrop, pending, domains, emptyDomains } = runScaffold({
         catalogPath,
         templatesPath,
         size,
@@ -642,11 +652,32 @@ export function registerCatalogCommands(program: Command): void {
       for (const p of skipped) {
         process.stdout.write(`Skipped (already exists; use --force to overwrite): ${p}\n`);
       }
-      for (const warning of warnings) {
-        process.stdout.write(`WARN: ${warning}\n`);
+      const t = catalogTranslator(locale);
+      for (const { path, localIds } of wouldDrop) {
+        process.stdout.write(
+          `ERROR: ${t("scaffold.wouldDrop", { path, ids: localIds.join(", ") })}\n`,
+        );
       }
+      for (const domain of emptyDomains) {
+        process.stdout.write(`WARN: ${t("scaffold.nothingInSize", { domain, size })}\n`);
+      }
+      process.stdout.write(
+        formatPendingGuidance({
+          pending,
+          size,
+          locale,
+          project: opts.project as string | undefined,
+        }) +
+          formatUndeclaredDomains({
+            domains,
+            declared: flattenDctIndexDomains(loadDctIndex(catalogPath)?.groups ?? []).map(
+              ({ domain }) => domain,
+            ),
+            locale,
+          }),
+      );
 
-      if (errors.length > 0) process.exitCode = 1;
+      if (errors.length > 0 || wouldDrop.length > 0) process.exitCode = 1;
     } catch (error) {
       printCommandError(error);
     }
@@ -697,7 +728,9 @@ function registerCatalogPlanCommands(cat: Command): void {
         }
       } else {
         const projectId = deriveProjectIdOrThrow(catalogPath, opts);
+        const locale = getOutputLocale(loadConfig().config);
         const resolution = resolvePlanInputs({
+          locale,
           catalogPath,
           repoRoot,
           domain,
@@ -718,6 +751,7 @@ function registerCatalogPlanCommands(cat: Command): void {
           domain,
           template: { id: template.template.id, path: template.relPath },
           inputs: resolution.inputs,
+          locale,
         });
       }
 
@@ -781,10 +815,12 @@ function registerCatalogPlanCommands(cat: Command): void {
       const repoRoot = specdojoRootDir();
       const projectId = deriveProjectIdOrThrow(catalogPath, opts);
 
+      const locale = getOutputLocale(loadConfig(repoRoot).config);
       const resolution = resolvePlanInputs({
         catalogPath,
         repoRoot,
         domain,
+        locale,
         extraInputs: (opts.input as string[]).map((input) => resolve(repoRoot, input)),
       });
       for (const warning of resolution.warnings) {
@@ -811,6 +847,7 @@ function registerCatalogPlanCommands(cat: Command): void {
           }) ?? DCT_PLAN_SCHEMA_PATH,
         inputs: resolution.inputs,
         planExists: existsSync(planPath),
+        locale,
       });
 
       if (opts.out) {

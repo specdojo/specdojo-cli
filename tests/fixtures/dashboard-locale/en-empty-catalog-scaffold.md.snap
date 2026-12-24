@@ -1,0 +1,8 @@
+# Deliverable catalogs to create
+
+- project_id: `test`
+- targets: `0`
+
+Targets are resolved in this order: the scope of an existing strategy, the domains of an epic, and the legacy `tml-index.yaml`. The list shows the domains whose `dct-<domain>.yaml` does not exist yet.
+
+There are no deliverable catalogs left to create.

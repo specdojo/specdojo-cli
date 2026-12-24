@@ -7,6 +7,7 @@ import { gitResultAsync } from "../../../src/shared/git.js";
 vi.mock("../../../src/shared/git.js", () => ({
   gitOutput: vi.fn(() => "abc123\n"),
   gitResultAsync: vi.fn(async () => ({ status: 0, stdout: "", stderr: "" })),
+  literalPathspecs: (paths: string[]) => paths,
   restoreIndexAfterPathspecCommit: vi.fn(),
   summarizeGitHookFailure: vi.fn(),
   unstageCommitTargets: vi.fn(),

@@ -1,11 +1,13 @@
 ---
 name: specdojo-exec-in-session
-description: SpecDojo の登録簿の項目を、runner（exec run）に渡さず、いまの会話の agent が自分で、または subagent で実装する手順。利用者が実装者にオーケストレーターを指定したとき、または executor が書けない保護された設定を変えるときに使う。worktree と feature ブランチの作成から、検査・保護された設定の確認・commit・承認後の merge・片付けまでを扱う。
+description: SpecDojo の登録簿の項目を、runner（exec run）に渡さず、いまの会話の agent が自分で、または subagent で実装する手順。利用者が実装者にオーケストレーターを指定したとき、または executor が書けない保護された設定を変えるときに使う。worktree と feature ブランチの作成から、検査・保護された設定の確認・commit・承認後の merge・片付けまでを扱う。 Use when the user names the orchestrator as the implementer of a SpecDojo register item, or when protected settings that an executor cannot write must change. Implements the item in this conversation or with a subagent instead of exec run, from the worktree and feature branch to checks, commit, approved merge, and cleanup.
 ---
 
 # SpecDojo の項目を会話の中で実行する
 
 この skill は、SpecDojo の登録簿の項目を `exec run --register` に渡さず、いまの会話の agent（オーケストレーター）が自分で、または subagent で実装するときの手順である。runner が自動で行う段（worktree の準備、親の検証、保護された設定の検査、commit、統合）を、オーケストレーターが同じ順で手で行う。
+
+会話と記録の言語は、オーケストレーター本文の「言語の決め方」（設定の `output_locale`、無ければ `ja`。利用者が別の言語で話しかけたら会話だけ合わせる）に従う。
 
 ## 範囲
 
@@ -84,12 +86,12 @@ npx specdojo git --project <project-id> -- -C <worktree> add <files>
 npx specdojo git --project <project-id> -- -C <worktree> commit -m "<subject>" -m "<body>"
 ```
 
-- subject は日本語で書き、conventional commit の type と scope を保つ。本文に「なぜ」と `Refs: <project-id>:<PJR-XXXX>` を書く。
+- subject と本文は記録の言語で書き、conventional commit の type と scope を保つ。本文に「なぜ」と `Refs: <project-id>:<PJR-XXXX>` を書く。
 - commit の hook が止めたら、出力を読んで直し、もう一度 commit する。index に載ったファイルを残さない。
 
 ### 7. 承認を得て merge する
 
-1. 差分の要約（変えたファイル、検査の結果、保護された設定の有無）を日本語で示し、merge の承認を得る。
+1. 差分の要約（変えたファイル、検査の結果、保護された設定の有無）を会話の言語で示し、merge の承認を得る。
 2. 統合ブランチの作業ツリーで merge する。
 
    ```bash

@@ -1,0 +1,415 @@
+$ register build --project prj-0001
+Generated: <root>/controls/project-register/generated/pjr-index.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-status.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-priority.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-owner.md
+Generated: <root>/controls/project-register/generated/pjr-derived-items.md
+Generated: <root>/controls/project-register/generated/pjr-dependent-items.md
+Generated: <root>/controls/project-register/generated/pjr-epic-items.md
+Generated: <root>/controls/project-register/generated/pjr-handoffs.md
+Generated: <root>/controls/project-register/generated/pjr-inbox.md
+Generated: <root>/controls/generated/pm-risk-register.md
+Generated: <root>/controls/generated/pm-issue-log.md
+Generated: <root>/controls/generated/pm-change-request-log.md
+Generated: <root>/controls/generated/pm-decision-log.md
+exit 0
+
+===== pjr-dependent-items.md
+---
+specdojo:
+  id: prj-0001:pjr-dependent-items
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# Execution Dependencies of Register Items
+
+> This file is a derived view generated from `depends_on` in the tickets. The ticket frontmatter is the authoritative source, and this file can be regenerated.
+
+## 1. From preceding items to subsequent items
+
+<!-- prettier-ignore -->
+| Predecessor | Successor | Type | State | Title |
+| --- | --- | --- | --- | --- |
+| [PJR-WRK1](../pjr-wrk1-topic.md) | [PJR-WRK2](../pjr-wrk2-topic.md) | todo | open | Work without a table |
+
+===== pjr-derived-items.md
+---
+specdojo:
+  id: prj-0001:pjr-derived-items
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# Derivation of Register Items
+
+> This file is a derived view generated from `derived_from` in the tickets. The ticket frontmatter is the authoritative source, and this file can be regenerated.
+
+## 1. From original items to derived items
+
+<!-- prettier-ignore -->
+| Source item | Derived item | Type | State | Title |
+| --- | --- | --- | --- | --- |
+| [PJR-EP01](../pjr-ep01-topic.md) | [PJR-CH01](../pjr-ch01-topic.md) | todo | open | Child |
+
+===== pjr-epic-items.md
+---
+specdojo:
+  id: prj-0001:pjr-epic-items
+  type: project
+  status: draft
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# Child Items by Epic
+
+> This view shows the direct child items generated from `derived_from` in the tickets, and their current statuses. The ticket frontmatter is the authoritative source. An epic is not closed automatically just because its child items are done.
+
+## 1. List by epic
+
+### 1.1. [PJR-EP01](../pjr-ep01-topic.md) Epic
+
+track: demo / State: open
+
+<!-- prettier-ignore -->
+| Child item | Type | State | Title |
+| --- | --- | --- | --- |
+| [PJR-CH01](../pjr-ch01-topic.md) | todo | open | Child |
+
+### 1.2. [PJR-EP02](../pjr-ep02-topic.md) Epic without children
+
+track: later / State: open
+
+No child items
+
+===== pjr-handoffs.md
+---
+specdojo:
+  id: prj-0001:pjr-handoffs
+  type: project
+  status: draft
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# List of Handoffs
+
+> This is the list of handoffs generated from the tickets with `item_type: handoff`. The ticket frontmatter is the authoritative source. After reading a handoff that is waiting to be received, run `register close` with the party that received it as `--by`.
+
+## 1. Waiting to be received
+
+<!-- prettier-ignore -->
+| ID | Status | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-HND1 | open | Pending handoff | About hnd1. | handoff | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-hnd1-topic](../pjr-hnd1-topic.md) | - |
+
+## 2. Already received
+
+None
+
+===== pjr-inbox.md
+---
+specdojo:
+  id: prj-0001:pjr-inbox
+  type: project
+  status: draft
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# Inbox (untriaged items from other projects)
+
+> This list shows the open items filed from another project that this project has not triaged yet. Tickets and events are authoritative. The origin comes from `origin_project` in the add event and from items of another project in `derived_from`. An item leaves this list when you record its triage with `register triage`.
+
+## 1. Untriaged
+
+<!-- prettier-ignore -->
+| ID | Origin | Type | Priority | Owner | Registered date | Title |
+| --- | --- | --- | --- | --- | --- | --- |
+| [PJR-FRN1](../pjr-frn1-topic.md) | prj-0002 | todo | medium | DEV | 2026-09-01 | From another project |
+
+===== pjr-index.md
+---
+specdojo:
+  id: prj-0001:pjr-index
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+---
+
+# Project Register
+
+> This file is a list view generated from each `pjr-XXXX-<topic>.md` (ticket). The ticket frontmatter is the authoritative source, and manual edits to this file are lost at the next `specdojo register build`.
+
+This document is the project register of the project prj-0001.
+
+It lists what has to be managed while the project is in progress, such as todos, questions, risks, issues, change requests, decisions, and notes.
+
+Follow [[specdojo:pjr-rulebook]] for the writing rules, the definitions of the fields, and the definitions of type, status, and priority.
+See [[specdojo:register-operation-guide]] for how to use the register, such as deciding whether to register an item, status transitions, and creating tickets.
+
+## 1. List of register items
+
+<!-- prettier-ignore -->
+| ID | Status | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-CH01 | open | Child | About ch01. | todo | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ch01-topic](../pjr-ch01-topic.md) | - |
+| PJR-CHG1 | open | Change | About chg1. | change-request | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-chg1-topic](../pjr-chg1-topic.md) | - |
+| PJR-DEC1 | decided | Decision | About dec1. | decision | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-dec1-topic](../pjr-dec1-topic.md) | - |
+| PJR-DEF1 | open | Issue | About def1. | issue | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-def1-topic](../pjr-def1-topic.md) | - |
+| PJR-EP01 | open | Epic | About ep01. | epic | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ep01-topic](../pjr-ep01-topic.md) | - |
+| PJR-EP02 | open | Epic without children | About ep02. | epic | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ep02-topic](../pjr-ep02-topic.md) | - |
+| PJR-FRN1 | open | From another project | About frn1. | todo | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-frn1-topic](../pjr-frn1-topic.md) | - |
+| PJR-HND1 | open | Pending handoff | About hnd1. | handoff | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-hnd1-topic](../pjr-hnd1-topic.md) | - |
+| PJR-QST1 | waiting | Question | About qst1. | question | medium | PO | 2026-09-01 | \_TODO\_ | - | - | [pjr-qst1-topic](../pjr-qst1-topic.md) | - |
+| PJR-RSK1 | open | Risk | About rsk1. | risk | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-rsk1-topic](../pjr-rsk1-topic.md) | - |
+| PJR-WRK1 | open | Work with a table | About wrk1. | todo | high | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-wrk1-topic](../pjr-wrk1-topic.md) | - |
+| PJR-WRK2 | open | Work without a table | About wrk2. | todo | medium | DEV | 2026-09-01 | 2026-09-30 | - | - | [pjr-wrk2-topic](../pjr-wrk2-topic.md) | PJR-WRK1 |
+
+## 2. Derived views
+
+The following files are auxiliary lists generated from the tickets.
+Each `pjr-XXXX-<topic>.md` is the authoritative source, and the derived views follow the content of the authoritative sources.
+
+### 2.1. Auxiliary lists in the register
+
+- [[pjr-views-by-status|Ledger View (by Status)]]
+- [[pjr-views-by-priority|Ledger View (by Priority)]]
+- [[pjr-views-by-owner|Ledger View (by Owner)]]
+- [[pjr-derived-items|Derivation of Register Items]]
+- [[prj-0001:pjr-dependent-items|Execution Dependencies of Register Items]]
+- [[prj-0001:pjr-epic-items|Child Items by Epic]]
+- [[prj-0001:pjr-handoffs|List of Handoffs]]
+- [[prj-0001:pjr-inbox|Inbox (untriaged items from other projects)]]
+
+### 2.2. Derived management views of all controls
+
+- [[pm-risk-register|Risk Register]]
+- [[pm-issue-log|Issue Log]]
+- [[pm-change-request-log|Change Request Log]]
+- [[pm-decision-log|Decision Log]]
+
+===== pjr-views-by-owner.md
+---
+specdojo:
+  id: prj-0001:pjr-views-by-owner
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# Ledger View (by Owner)
+
+> This file is a derived view generated from each `pjr-XXXX-<topic>.md` (ticket). The ticket frontmatter is the authoritative source, and this file can be regenerated.
+
+## 1. By owner
+
+### 1.1. DEV
+
+<!-- prettier-ignore -->
+| ID | Status | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-CH01 | open | Child | About ch01. | todo | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ch01-topic](../pjr-ch01-topic.md) | - |
+| PJR-CHG1 | open | Change | About chg1. | change-request | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-chg1-topic](../pjr-chg1-topic.md) | - |
+| PJR-DEC1 | decided | Decision | About dec1. | decision | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-dec1-topic](../pjr-dec1-topic.md) | - |
+| PJR-DEF1 | open | Issue | About def1. | issue | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-def1-topic](../pjr-def1-topic.md) | - |
+| PJR-EP01 | open | Epic | About ep01. | epic | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ep01-topic](../pjr-ep01-topic.md) | - |
+| PJR-EP02 | open | Epic without children | About ep02. | epic | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ep02-topic](../pjr-ep02-topic.md) | - |
+| PJR-FRN1 | open | From another project | About frn1. | todo | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-frn1-topic](../pjr-frn1-topic.md) | - |
+| PJR-HND1 | open | Pending handoff | About hnd1. | handoff | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-hnd1-topic](../pjr-hnd1-topic.md) | - |
+| PJR-RSK1 | open | Risk | About rsk1. | risk | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-rsk1-topic](../pjr-rsk1-topic.md) | - |
+| PJR-WRK1 | open | Work with a table | About wrk1. | todo | high | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-wrk1-topic](../pjr-wrk1-topic.md) | - |
+| PJR-WRK2 | open | Work without a table | About wrk2. | todo | medium | DEV | 2026-09-01 | 2026-09-30 | - | - | [pjr-wrk2-topic](../pjr-wrk2-topic.md) | PJR-WRK1 |
+
+### 1.2. PO
+
+<!-- prettier-ignore -->
+| ID | Status | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-QST1 | waiting | Question | About qst1. | question | medium | PO | 2026-09-01 | \_TODO\_ | - | - | [pjr-qst1-topic](../pjr-qst1-topic.md) | - |
+
+===== pjr-views-by-priority.md
+---
+specdojo:
+  id: prj-0001:pjr-views-by-priority
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# Ledger View (by Priority)
+
+> This file is a derived view generated from each `pjr-XXXX-<topic>.md` (ticket). The ticket frontmatter is the authoritative source, and this file can be regenerated.
+
+## 1. By priority
+
+### 1.1. high
+
+<!-- prettier-ignore -->
+| ID | Status | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-WRK1 | open | Work with a table | About wrk1. | todo | high | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-wrk1-topic](../pjr-wrk1-topic.md) | - |
+
+### 1.2. medium
+
+<!-- prettier-ignore -->
+| ID | Status | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-CH01 | open | Child | About ch01. | todo | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ch01-topic](../pjr-ch01-topic.md) | - |
+| PJR-CHG1 | open | Change | About chg1. | change-request | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-chg1-topic](../pjr-chg1-topic.md) | - |
+| PJR-DEC1 | decided | Decision | About dec1. | decision | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-dec1-topic](../pjr-dec1-topic.md) | - |
+| PJR-DEF1 | open | Issue | About def1. | issue | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-def1-topic](../pjr-def1-topic.md) | - |
+| PJR-EP01 | open | Epic | About ep01. | epic | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ep01-topic](../pjr-ep01-topic.md) | - |
+| PJR-EP02 | open | Epic without children | About ep02. | epic | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ep02-topic](../pjr-ep02-topic.md) | - |
+| PJR-FRN1 | open | From another project | About frn1. | todo | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-frn1-topic](../pjr-frn1-topic.md) | - |
+| PJR-HND1 | open | Pending handoff | About hnd1. | handoff | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-hnd1-topic](../pjr-hnd1-topic.md) | - |
+| PJR-QST1 | waiting | Question | About qst1. | question | medium | PO | 2026-09-01 | \_TODO\_ | - | - | [pjr-qst1-topic](../pjr-qst1-topic.md) | - |
+| PJR-RSK1 | open | Risk | About rsk1. | risk | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-rsk1-topic](../pjr-rsk1-topic.md) | - |
+| PJR-WRK2 | open | Work without a table | About wrk2. | todo | medium | DEV | 2026-09-01 | 2026-09-30 | - | - | [pjr-wrk2-topic](../pjr-wrk2-topic.md) | PJR-WRK1 |
+
+### 1.3. low
+
+<!-- prettier-ignore -->
+| ID | Status | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+
+===== pjr-views-by-status.md
+---
+specdojo:
+  id: prj-0001:pjr-views-by-status
+  type: project
+  status: ready
+  rulebook: specdojo:pjr-rulebook
+  part_of:
+    - prj-0001:pjr-index
+---
+
+# Ledger View (by Status)
+
+> This is a derived view generated from the tickets (`pjr-XXXX-<topic>.md`) with `register build`. Do not edit it directly; correct the frontmatter, H1, or body of the ticket, and regenerate it.
+
+## 1. By status
+
+### 1.1. open
+
+<!-- prettier-ignore -->
+| ID | Status | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-CH01 | open | Child | About ch01. | todo | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ch01-topic](../pjr-ch01-topic.md) | - |
+| PJR-CHG1 | open | Change | About chg1. | change-request | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-chg1-topic](../pjr-chg1-topic.md) | - |
+| PJR-DEF1 | open | Issue | About def1. | issue | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-def1-topic](../pjr-def1-topic.md) | - |
+| PJR-EP01 | open | Epic | About ep01. | epic | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ep01-topic](../pjr-ep01-topic.md) | - |
+| PJR-EP02 | open | Epic without children | About ep02. | epic | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-ep02-topic](../pjr-ep02-topic.md) | - |
+| PJR-FRN1 | open | From another project | About frn1. | todo | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-frn1-topic](../pjr-frn1-topic.md) | - |
+| PJR-HND1 | open | Pending handoff | About hnd1. | handoff | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-hnd1-topic](../pjr-hnd1-topic.md) | - |
+| PJR-RSK1 | open | Risk | About rsk1. | risk | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-rsk1-topic](../pjr-rsk1-topic.md) | - |
+| PJR-WRK1 | open | Work with a table | About wrk1. | todo | high | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-wrk1-topic](../pjr-wrk1-topic.md) | - |
+| PJR-WRK2 | open | Work without a table | About wrk2. | todo | medium | DEV | 2026-09-01 | 2026-09-30 | - | - | [pjr-wrk2-topic](../pjr-wrk2-topic.md) | PJR-WRK1 |
+
+### 1.2. waiting
+
+<!-- prettier-ignore -->
+| ID | Status | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-QST1 | waiting | Question | About qst1. | question | medium | PO | 2026-09-01 | \_TODO\_ | - | - | [pjr-qst1-topic](../pjr-qst1-topic.md) | - |
+
+### 1.3. decided
+
+<!-- prettier-ignore -->
+| ID | Status | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-DEC1 | decided | Decision | About dec1. | decision | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-dec1-topic](../pjr-dec1-topic.md) | - |
+
+===== pm-change-request-log.md
+---
+specdojo:
+  id: prj-0001:pm-change-request-log
+  type: project
+  status: ready
+  part_of:
+    - prj-0001:pjr-index
+  rulebook: specdojo:pjr-rulebook
+---
+
+# Change request log
+
+> This view is generated from individual `pjr-XXXX-<topic>.md` tickets. Ticket frontmatter is authoritative; this file can be regenerated.
+
+<!-- prettier-ignore -->
+| ID | Status | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-CHG1 | open | Change | About chg1. | change-request | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-chg1-topic](../project-register/pjr-chg1-topic.md) | - |
+
+===== pm-decision-log.md
+---
+specdojo:
+  id: prj-0001:pm-decision-log
+  type: project
+  status: ready
+  part_of:
+    - prj-0001:pjr-index
+  rulebook: specdojo:pjr-rulebook
+---
+
+# Decision log
+
+> This view is generated by `register build` from `pjr-XXXX-<topic>.md` tickets. Do not edit this file directly; correct the frontmatter, H1, or body of the ticket and generate it again.
+
+<!-- prettier-ignore -->
+| ID | Status | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-DEC1 | decided | Decision | About dec1. | decision | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-dec1-topic](../project-register/pjr-dec1-topic.md) | - |
+
+===== pm-issue-log.md
+---
+specdojo:
+  id: prj-0001:pm-issue-log
+  type: project
+  status: ready
+  part_of:
+    - prj-0001:pjr-index
+  rulebook: specdojo:pjr-rulebook
+---
+
+# Issue log
+
+> This view is generated by `register build` from the `pjr-XXXX-<topic>.md` tickets with `item_type: issue`. Ticket frontmatter is authoritative. Do not edit this file directly; correct the ticket and run `register build` again.
+
+<!-- prettier-ignore -->
+| ID | Status | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-DEF1 | open | Issue | About def1. | issue | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-def1-topic](../project-register/pjr-def1-topic.md) | - |
+
+===== pm-risk-register.md
+---
+specdojo:
+  id: prj-0001:pm-risk-register
+  type: project
+  status: ready
+  part_of:
+    - prj-0001:pjr-index
+  rulebook: specdojo:pjr-rulebook
+---
+
+# Risk register
+
+> This view is generated from individual `pjr-XXXX-<topic>.md` tickets. Ticket frontmatter is authoritative; this file can be regenerated.
+
+<!-- prettier-ignore -->
+| ID | Status | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| PJR-RSK1 | open | Risk | About rsk1. | risk | medium | DEV | 2026-09-01 | \_TODO\_ | - | - | [pjr-rsk1-topic](../project-register/pjr-rsk1-topic.md) | - |

@@ -21,15 +21,16 @@ _TODO_: 立ち上げ認可と権限委譲の記録であること、承認しな
 
 ## 1. 認可対象
 
-| 項目            | 内容                              |
-| --------------- | --------------------------------- |
-| プロジェクト名  | _PROJECT_NAME_                    |
-| プロジェクト ID | `_PROJECT_ID_`                    |
-| 認可対象        | _AUTHORIZED_SCOPE_                |
-| 認可しない範囲  | _NOT_AUTHORIZED_SCOPE_            |
-| 直接根拠        | _BASIS_DOCUMENTS_                 |
-| 承認責任        | _APPROVER_ROLE_                   |
-| 認可条件        | _AUTHORIZATION_CONDITION_OR_NONE_ |
+| 項目            | 内容                   |
+| --------------- | ---------------------- |
+| プロジェクト名  | _PROJECT_NAME_         |
+| プロジェクト ID | `_PROJECT_ID_`         |
+| 認可対象        | _AUTHORIZED_SCOPE_     |
+| 認可しない範囲  | _NOT_AUTHORIZED_SCOPE_ |
+| 直接根拠        | _BASIS_DOCUMENTS_      |
+| 承認責任        | _APPROVER_ROLE_        |
+
+<!-- 承認に条件が付く場合だけ、表の末尾に「認可条件」の行を足して条件を書く。条件が付かない場合は行を置かない。 -->
 
 ## 2. プロジェクトの目的
 

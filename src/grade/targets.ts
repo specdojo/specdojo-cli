@@ -4,13 +4,14 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, extname, isAbsolute, join, relative, resolve } from "node:path";
 import { load } from "../shared/yaml.js";
-import { collectResolvedDeliverables, loadCatalogDocs } from "../catalog/build.js";
+import { collectResolvedDeliverables, readCatalogDocs } from "../catalog/build.js";
 import { isTrashedPath, resolveBasePath } from "../catalog/paths.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
 import { repoResolverContextForProject, resolveCatalogFilePath } from "../shared/repo-resolver.js";
 import { repositoryIdentityRoot } from "../shared/local-config.js";
 import { listFilesRecursive } from "../shared/fs.js";
 import type { EvidenceRef } from "../shared/catalog-render.js";
+import { gradeTranslator } from "./messages/index.js";
 import { gradeContentHash } from "./result.js";
 import { readSpecdojoNamespace } from "../docs/frontmatter-namespace.js";
 import { resolveAuthoredKataPathIfExists, type AuthoringKind } from "../kata/authoring.js";
@@ -31,6 +32,7 @@ import { commonViewpointsPath, resolveViewpointsDoc } from "../review/plan.js";
 import type { GradeRubric, ReviewViewpointsDoc } from "../review/types.js";
 import {
   assertValidActor,
+  getOutputLocale,
   getProjectCatalogPath,
   getProjectMembersPath,
   getProjectRolesPath,
@@ -40,6 +42,7 @@ import {
   resolveAgentMember,
   resolveRepoQualifiedPath,
   resolveRepoRoot,
+  selectConfigProjectId,
   specdojoRootDir,
   type MemberRoster,
   type SpecDojoProjectConfig,
@@ -54,8 +57,7 @@ export function resolveProject(
 } {
   const { config } = loadConfig(rootDir);
   if (!config) throw new Error("grade commands require .specdojo/specdojo.config.json");
-  const id =
-    projectOption?.trim() || config.current_project || Object.keys(config.projects)[0] || "";
+  const id = selectConfigProjectId(config, projectOption);
   const project = config.projects[id];
   if (!project) throw new Error(`Unknown project: ${id}`);
   return { id, project };
@@ -410,15 +412,13 @@ export function selectGradeReferenceExample(opts: {
   });
 }
 
-// Project whose declared repositories bound grade paths (explicit option, then current_project).
+// Project whose declared repositories bound grade paths.
 function gradePathProject(
   root: string,
   projectOption: string | undefined,
 ): SpecDojoProjectConfig | undefined {
   const { config } = loadConfig(root);
-  const projectId =
-    projectOption ?? config?.current_project ?? Object.keys(config?.projects ?? {})[0];
-  return projectId ? config?.projects[projectId] : undefined;
+  return config?.projects[selectConfigProjectId(config, projectOption)];
 }
 
 function isInsidePath(base: string, path: string): boolean {
@@ -590,7 +590,21 @@ export function loadDeliverableCatalog(
   if (!catalog) throw new Error("catalog_path is required for deliverable grading");
   const entries = new Map<string, DeliverableCatalogEntry>();
   const repoContext = repoResolverContextForProject(root, projectId);
-  for (const loaded of loadCatalogDocs(resolve(root, catalog))) {
+  const locale = getOutputLocale(loadConfig(root).config);
+  const catalogs = readCatalogDocs(resolve(root, catalog), locale);
+  // Without an unreadable catalog, documents would be left out or graded without their done
+  // criteria, so stop instead of grading the rest (PJR-ZSH6).
+  if (catalogs.skipped.length > 0) {
+    throw new Error(
+      gradeTranslator(locale)("discovery.unreadableCatalogs", {
+        count: catalogs.skipped.length,
+        files: catalogs.skipped
+          .map((entry) => `${relativePathFromRoot(entry.filePath, root)}: ${entry.reason}`)
+          .join("; "),
+      }),
+    );
+  }
+  for (const loaded of catalogs.loaded) {
     const resolved: Parameters<typeof collectResolvedDeliverables>[2] = [];
     collectResolvedDeliverables(
       loaded.doc.groups,
@@ -820,9 +834,45 @@ export function authoringStandardSourceHash(
   return hashSourceFile(path);
 }
 
+/** `source_hashes` key of the rulebook the document declares. */
+export const RULEBOOK_SOURCE_KEY = "rulebook";
+
+/**
+ * Rulebook the document declares, in this repository or in the declared SpecDojo repository.
+ * Undefined when it declares none, is that rulebook itself, or uses the one bundled with the
+ * package, which changes only with the package version.
+ */
+export function declaredRulebookPath(
+  documentPath: string,
+  metadata: Record<string, unknown>,
+  context: GradeSourceContext,
+): string | undefined {
+  const id = typeof metadata.rulebook === "string" ? metadata.rulebook.trim() : "";
+  if (!id || NOT_DECLARED_IDS.has(id)) return undefined;
+  let path: string | undefined;
+  try {
+    path = resolveAuthoredKataPathIfExists(
+      id,
+      "rulebook",
+      "md",
+      context.rootDir,
+      context.projectOption,
+    )?.absolutePath;
+  } catch {
+    // Not a valid kata id, so it names no rulebook file.
+    return undefined;
+  }
+  return path === documentPath ? undefined : path;
+}
+
+export function rulebookSourceHash(rulebookPath: string): string {
+  return hashSourceFile(rulebookPath);
+}
+
 // grade result へ記録する突き合わせ先の hash。宣言された突き合わせ先に加え、成果物では
 // --dependency-changed が使う depends_on 先を、guide などでは --standard-changed が使う書き方の
-// 標準を、観点の宣言に関係なく記録する。
+// 標準を、rulebook を宣言した文書では --rulebook-changed が使う rulebook を、観点の宣言に関係なく
+// 記録する。
 export function gradeSourceHashes(
   documentPath: string,
   document: MarkdownDocument,
@@ -844,8 +894,13 @@ export function gradeSourceHashes(
     target === "deliverable"
       ? authoringStandardSourceHash(documentPath, metadata, context)
       : undefined;
-  if (standard === undefined) return hashes;
-  const merged: Record<string, string> = { ...hashes, [AUTHORING_STANDARD_SOURCE_KEY]: standard };
+  const rulebook = declaredRulebookPath(documentPath, metadata, context);
+  if (standard === undefined && rulebook === undefined) return hashes;
+  const merged: Record<string, string> = {
+    ...hashes,
+    ...(standard !== undefined ? { [AUTHORING_STANDARD_SOURCE_KEY]: standard } : {}),
+    ...(rulebook !== undefined ? { [RULEBOOK_SOURCE_KEY]: rulebookSourceHash(rulebook) } : {}),
+  };
   return Object.fromEntries(
     Object.keys(merged)
       .sort()

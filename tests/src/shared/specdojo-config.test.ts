@@ -9,6 +9,7 @@ import {
   assertValidExecActor,
   getProjectCatalogPath,
   getKataAuthority,
+  getOutputLocale,
   getProjectContext,
   getProjectMembersPath,
   getProjectExecutionPath,
@@ -61,6 +62,30 @@ describe("kata authority", () => {
       }
     },
   );
+});
+
+describe("output locale", () => {
+  it("defaults to Japanese and is independent of kata_locale", () => {
+    expect(getOutputLocale(null)).toBe("ja");
+    expect(getOutputLocale({ version: 1, kata_locale: "en", projects: {} })).toBe("ja");
+    expect(getOutputLocale({ version: 1, output_locale: "en", projects: {} })).toBe("en");
+  });
+
+  it("rejects an unsupported language when the config is loaded", () => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-output-locale-"));
+    mkdirSync(join(root, ".specdojo"));
+    writeFileSync(
+      join(root, ".specdojo", "specdojo.config.json"),
+      JSON.stringify({ version: 1, output_locale: "fr", projects: {} }),
+      "utf8",
+    );
+
+    try {
+      expect(() => loadConfig(root)).toThrow('output_locale must be one of ja | en (got "fr")');
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
 });
 
 function makeRoster(nicknames: string[]): MemberRoster {

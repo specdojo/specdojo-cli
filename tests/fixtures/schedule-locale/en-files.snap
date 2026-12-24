@@ -1,0 +1,671 @@
+--- schedule/sch-strategy-demo.yaml
+# yaml-language-server: $schema=../docs/specdojo/schemas/v1/sch-strategy.schema.yaml
+kind: strategy
+id: test:sch-strategy-demo
+type: project
+status: draft
+title: Schedule strategy (demo)
+rulebook: specdojo:sch-rulebook
+track: demo
+scope:
+  catalogs:
+    - id: test:dct-demo
+      path: /catalog/dct-demo.yaml
+  include_kinds:
+    - work
+approach_rules:
+  - local_ids:
+      - representative
+    intent: bootstrap-kata-set
+    bootstrap_scope:
+      - rulebook
+      - recipe
+      - sample
+      - template
+  - local_ids:
+      - ordinary
+      - finished
+    intent: author-deliverable
+phase_sets:
+  bootstrap-pass:
+    - id: bootstrap
+      name: Initial setup of the representative deliverable and kata
+      execution: agent
+      mode: edit
+      approach: bootstrap
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: expert
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "005"
+      duration_days: 0.5
+      description: >
+        Decide from the conditions for creating kata which ones are needed, and create the representative deliverable
+        and the needed rulebook / recipe / sample / template in the same task. Declare the three kinds that are not
+        needed as not-needed in the frontmatter of the rulebook, and keep the structure, terms, and level of detail of
+        the set consistent. If the representative already exists, correct only what is needed to match the kata, and do
+        not make business decisions. Do not guess at premises you cannot decide; leave them in the result.
+
+
+        Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and
+        put the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of
+        levels 2 to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the
+        writing guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+        specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+        needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result.
+        Do not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to
+        the authoritative source.
+  freeform-pass:
+    - id: draft
+      name: Draft (no kata available)
+      execution: agent
+      mode: edit
+      approach: freeform
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: expert
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "020"
+      duration_days: 0.5
+      description: >
+        Write the draft without any kata to follow. Base it on done_criteria in the deliverables catalog, the
+        corresponding schema, and similar existing deliverables. State in the result which documents you used and which
+        points you could not decide.
+  rulebook-maintenance-pass:
+    - id: rulebook-maintenance
+      name: Revise the rulebook
+      execution: agent
+      mode: edit
+      approach: rulebook-maintenance
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: expert
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "040"
+      duration_days: 0.5
+      description: >
+        Revise the rules and decision criteria of the rulebook based on how the representative deliverable turned out.
+        The recipe, sample, and template are brought into line in later phases. Do not change the deliverable itself in
+        this phase. If the target is not-needed when this runs, change nothing, record that in the result, and complete
+        the task.
+
+
+        Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and
+        put the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of
+        levels 2 to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the
+        writing guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+        specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+        needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result.
+        Do not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to
+        the authoritative source.
+  recipe-maintenance-pass:
+    - id: recipe-maintenance
+      name: Revise the recipe
+      execution: agent
+      mode: edit
+      approach: recipe-maintenance
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: expert
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "045"
+      duration_days: 0.5
+      description: >
+        Bring the recipe into line with the revised rulebook. Keep it to questions and steps, and do not redefine rules
+        of the rulebook. Do not change the deliverable itself in this phase. If the target is not-needed when this runs,
+        change nothing, record that in the result, and complete the task.
+
+
+        Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and
+        put the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of
+        levels 2 to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the
+        writing guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+        specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+        needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result.
+        Do not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to
+        the authoritative source.
+  sample-maintenance-pass:
+    - id: sample-maintenance
+      name: Revise the sample
+      execution: agent
+      mode: edit
+      approach: sample-maintenance
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: expert
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "050"
+      duration_days: 0.5
+      description: >
+        Revise the sample as a finished example that follows the revised rulebook. Use the shared sample context, do not
+        simply copy the representative deliverable, and include the situations and exceptions that matter for decisions.
+        Do not change the deliverable itself in this phase. If the target is not-needed when this runs, change nothing,
+        record that in the result, and complete the task.
+
+
+        Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and
+        put the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of
+        levels 2 to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the
+        writing guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+        specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+        needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result.
+        Do not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to
+        the authoritative source.
+  template-maintenance-pass:
+    - id: template-maintenance
+      name: Revise the template
+      execution: agent
+      mode: edit
+      approach: template-maintenance
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: expert
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "060"
+      duration_days: 0.5
+      description: >
+        Bring the template into line with the revised rulebook. Keep it to the skeleton, align the required sections,
+        items, and table column names, and do not copy explanations or finished examples into it. Do not change the
+        deliverable itself in this phase. If the target is not-needed when this runs, change nothing, record that in the
+        result, and complete the task.
+
+
+        Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and
+        put the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of
+        levels 2 to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the
+        writing guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+        specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+        needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result.
+        Do not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to
+        the authoritative source.
+  refine-pass:
+    - id: refine
+      name: Refine and check consistency
+      execution: agent
+      mode: edit
+      approach: fully-guided
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: normal
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "070"
+      duration_days: 0.25
+      description: >
+        Refine the existing draft conservatively, referring to the kata that are ready and to the preceding and
+        neighboring deliverables. Check the boundaries of responsibility and that information is passed along
+        depends_on, and correct only what is missing or inconsistent so that done_criteria are met.
+  condense-pass:
+    - id: condense
+      name: Remove redundancy
+      execution: agent
+      mode: edit
+      approach: condense
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: normal
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "080"
+      duration_days: 0.25
+      description: >
+        Remove redundancy in one document by deleting, merging, or replacing text with references. Keep the background,
+        constraints, exceptions, and done criteria needed for decisions, and keep the meaning. Add no new content.
+        Record in the result what you changed, what you kept, and why.
+  review-pass:
+    - id: review
+      name: Review of the finished version
+      execution: agent
+      mode: review
+      approach: fully-guided
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: normal
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "090"
+      duration_days: 0.25
+      description: >
+        Check the finished version against the kata, done_criteria, and the preceding deliverables without changing it.
+        Record the judgment and the candidates for correction in the review result with their basis.
+  retrofit-review-pass:
+    - id: review
+      name: Review of the finished version (against the implementation)
+      execution: agent
+      mode: review
+      approach: retrofit
+      agent_pipeline:
+        stages:
+          - stage_role: executor
+            proficiency: normal
+          - stage_role: reporter
+            proficiency: normal
+      task_suffix: "090"
+      duration_days: 0.25
+      description: >
+        Check the finished version against the current behavior shown by evidence_refs, the intended specification, and
+        done_criteria without changing it. Judge what matches the implementation, what differs, and what was not
+        checked, and record the basis and the candidates for correction in the review result.
+  finalize-pass:
+    - id: finalize
+      name: Finalize
+      execution: human
+      mode: edit
+      approach: finalize
+      task_suffix: "140"
+      duration_days: 0.125
+      description: >
+        The responsible role makes a final check of the review results and done_criteria, and finalizes the deliverable.
+        For a bootstrap target, also check the rulebook / recipe / sample / template created in the same task.
+default_phase_sets:
+  - phase_set: freeform-pass
+  - phase_set: refine-pass
+  - phase_set: condense-pass
+  - phase_set: review-pass
+  - phase_set: finalize-pass
+owner_rules:
+  - local_ids:
+      - representative
+    owner: DEV
+    phase_sets:
+      - phase_set: bootstrap-pass
+      - phase_set: rulebook-maintenance-pass
+      - phase_set: recipe-maintenance-pass
+      - phase_set: sample-maintenance-pass
+      - phase_set: template-maintenance-pass
+      - phase_set: refine-pass
+      - phase_set: condense-pass
+      - phase_set: retrofit-review-pass
+      - phase_set: finalize-pass
+    phase_overrides:
+      - phase: finalize
+        approach: bootstrap-finalize
+  - local_ids:
+      - finished
+      - ordinary
+    owner: DEV
+phase_gates:
+  - id: G-DEMO-first-pass
+    name: First pass completed
+    artifact_name: demo
+    after_phase_sets:
+      - bootstrap-pass
+      - freeform-pass
+      - rulebook-maintenance-pass
+      - recipe-maintenance-pass
+      - sample-maintenance-pass
+      - template-maintenance-pass
+    owner: PO
+    scope:
+      catalogs:
+        - test:dct-demo
+  - id: G-DEMO-refine-pass
+    name: Refinement completed
+    artifact_name: demo
+    after_phase_sets:
+      - refine-pass
+    owner: PO
+    scope:
+      catalogs:
+        - test:dct-demo
+  - id: G-DEMO-review-pass
+    name: Review completed
+    artifact_name: demo
+    after_phase_sets:
+      - review-pass
+      - retrofit-review-pass
+    owner: PO
+    scope:
+      catalogs:
+        - test:dct-demo
+cross_domain_dependencies:
+  - dependent: finished
+    requires: representative
+    note: Relies on the kata prepared in the initial setup (bootstrap) of the representative deliverable
+  - dependent: ordinary
+    requires: representative
+    note: Relies on the kata prepared in the initial setup (bootstrap) of the representative deliverable
+group_milestones:
+  - catalog_id: test:dct-demo
+    milestone:
+      id: M-DEMO-demo
+      name: Domain completed
+      artifact_name: demo
+      owner: PO
+initial_state:
+  completed_deliverables:
+    - local_id: finished
+      completed_on: "2026-12-01"
+      by: DEV
+
+--- schedule/sch-track-demo.yaml
+# yaml-language-server: $schema=../docs/specdojo/schemas/v1/sch-track.schema.yaml
+kind: track
+id: test:sch-track-demo
+type: project
+status: draft
+title: Schedule track (demo)
+rulebook: specdojo:sch-rulebook
+version: 1
+project_id: test
+track: demo
+settings: {}
+tasks:
+  - local_id: representative
+    phase_suffix: "005"
+    phase_set: bootstrap-pass
+    phase_id: bootstrap
+    name: Initial setup of the representative deliverable and kata
+    duration_days: 0.5
+    depends_on: []
+    owner: DEV
+    description: >
+      Decide from the conditions for creating kata which ones are needed, and create the representative deliverable and
+      the needed rulebook / recipe / sample / template in the same task. Declare the three kinds that are not needed as
+      not-needed in the frontmatter of the rulebook, and keep the structure, terms, and level of detail of the set
+      consistent. If the representative already exists, correct only what is needed to match the kata, and do not make
+      business decisions. Do not guess at premises you cannot decide; leave them in the result.
+
+
+      Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and put
+      the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of levels 2
+      to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the writing
+      guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+      specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+      needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result. Do
+      not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to the
+      authoritative source.
+    id: T-DEMO-representative-005
+  - local_id: representative
+    phase_suffix: "040"
+    phase_set: rulebook-maintenance-pass
+    phase_id: rulebook-maintenance
+    name: Revise the rulebook
+    duration_days: 0.5
+    depends_on:
+      - T-DEMO-representative-005
+    owner: DEV
+    description: >
+      Revise the rules and decision criteria of the rulebook based on how the representative deliverable turned out. The
+      recipe, sample, and template are brought into line in later phases. Do not change the deliverable itself in this
+      phase. If the target is not-needed when this runs, change nothing, record that in the result, and complete the
+      task.
+
+
+      Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and put
+      the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of levels 2
+      to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the writing
+      guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+      specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+      needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result. Do
+      not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to the
+      authoritative source.
+    id: T-DEMO-representative-040
+  - local_id: representative
+    phase_suffix: "045"
+    phase_set: recipe-maintenance-pass
+    phase_id: recipe-maintenance
+    name: Revise the recipe
+    duration_days: 0.5
+    depends_on:
+      - T-DEMO-representative-040
+    owner: DEV
+    description: >
+      Bring the recipe into line with the revised rulebook. Keep it to questions and steps, and do not redefine rules of
+      the rulebook. Do not change the deliverable itself in this phase. If the target is not-needed when this runs,
+      change nothing, record that in the result, and complete the task.
+
+
+      Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and put
+      the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of levels 2
+      to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the writing
+      guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+      specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+      needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result. Do
+      not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to the
+      authoritative source.
+    id: T-DEMO-representative-045
+  - local_id: representative
+    phase_suffix: "050"
+    phase_set: sample-maintenance-pass
+    phase_id: sample-maintenance
+    name: Revise the sample
+    duration_days: 0.5
+    depends_on:
+      - T-DEMO-representative-045
+    owner: DEV
+    description: >
+      Revise the sample as a finished example that follows the revised rulebook. Use the shared sample context, do not
+      simply copy the representative deliverable, and include the situations and exceptions that matter for decisions.
+      Do not change the deliverable itself in this phase. If the target is not-needed when this runs, change nothing,
+      record that in the result, and complete the task.
+
+
+      Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and put
+      the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of levels 2
+      to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the writing
+      guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+      specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+      needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result. Do
+      not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to the
+      authoritative source.
+    id: T-DEMO-representative-050
+  - local_id: representative
+    phase_suffix: "060"
+    phase_set: template-maintenance-pass
+    phase_id: template-maintenance
+    name: Revise the template
+    duration_days: 0.5
+    depends_on:
+      - T-DEMO-representative-050
+    owner: DEV
+    description: >
+      Bring the template into line with the revised rulebook. Keep it to the skeleton, align the required sections,
+      items, and table column names, and do not copy explanations or finished examples into it. Do not change the
+      deliverable itself in this phase. If the target is not-needed when this runs, change nothing, record that in the
+      result, and complete the task.
+
+
+      Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and put
+      the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of levels 2
+      to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the writing
+      guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+      specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+      needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result. Do
+      not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to the
+      authoritative source.
+    id: T-DEMO-representative-060
+  - local_id: representative
+    phase_suffix: "070"
+    phase_set: refine-pass
+    phase_id: refine
+    name: Refine and check consistency
+    duration_days: 0.25
+    depends_on:
+      - T-DEMO-representative-060
+      - G-DEMO-first-pass
+    owner: DEV
+    description: >
+      Refine the existing draft conservatively, referring to the kata that are ready and to the preceding and
+      neighboring deliverables. Check the boundaries of responsibility and that information is passed along depends_on,
+      and correct only what is missing or inconsistent so that done_criteria are met.
+    id: T-DEMO-representative-070
+  - local_id: representative
+    phase_suffix: "080"
+    phase_set: condense-pass
+    phase_id: condense
+    name: Remove redundancy
+    duration_days: 0.25
+    depends_on:
+      - T-DEMO-representative-070
+      - G-DEMO-refine-pass
+    owner: DEV
+    description: >
+      Remove redundancy in one document by deleting, merging, or replacing text with references. Keep the background,
+      constraints, exceptions, and done criteria needed for decisions, and keep the meaning. Add no new content. Record
+      in the result what you changed, what you kept, and why.
+    id: T-DEMO-representative-080
+  - local_id: representative
+    phase_suffix: "090"
+    phase_set: retrofit-review-pass
+    phase_id: review
+    name: Review of the finished version (against the implementation)
+    duration_days: 0.25
+    depends_on:
+      - T-DEMO-representative-080
+    owner: DEV
+    description: >
+      Check the finished version against the current behavior shown by evidence_refs, the intended specification, and
+      done_criteria without changing it. Judge what matches the implementation, what differs, and what was not checked,
+      and record the basis and the candidates for correction in the review result.
+    id: T-DEMO-representative-090
+  - local_id: representative
+    phase_suffix: "140"
+    phase_set: finalize-pass
+    phase_id: finalize
+    name: Finalize
+    duration_days: 0.125
+    depends_on:
+      - T-DEMO-representative-090
+      - G-DEMO-review-pass
+    owner: DEV
+    description: >
+      The responsible role makes a final check of the review results and done_criteria, and finalizes the deliverable.
+      For a bootstrap target, also check the rulebook / recipe / sample / template created in the same task.
+    id: T-DEMO-representative-140
+  - local_id: ordinary
+    phase_suffix: "020"
+    phase_set: freeform-pass
+    phase_id: draft
+    name: Draft (no kata available)
+    duration_days: 0.5
+    depends_on:
+      - T-DEMO-representative-060
+    owner: DEV
+    description: >
+      Write the draft without any kata to follow. Base it on done_criteria in the deliverables catalog, the
+      corresponding schema, and similar existing deliverables. State in the result which documents you used and which
+      points you could not decide.
+    id: T-DEMO-ordinary-020
+  - local_id: ordinary
+    phase_suffix: "070"
+    phase_set: refine-pass
+    phase_id: refine
+    name: Refine and check consistency
+    duration_days: 0.25
+    depends_on:
+      - T-DEMO-ordinary-020
+      - G-DEMO-first-pass
+    owner: DEV
+    description: >
+      Refine the existing draft conservatively, referring to the kata that are ready and to the preceding and
+      neighboring deliverables. Check the boundaries of responsibility and that information is passed along depends_on,
+      and correct only what is missing or inconsistent so that done_criteria are met.
+    id: T-DEMO-ordinary-070
+  - local_id: ordinary
+    phase_suffix: "080"
+    phase_set: condense-pass
+    phase_id: condense
+    name: Remove redundancy
+    duration_days: 0.25
+    depends_on:
+      - T-DEMO-ordinary-070
+      - G-DEMO-refine-pass
+    owner: DEV
+    description: >
+      Remove redundancy in one document by deleting, merging, or replacing text with references. Keep the background,
+      constraints, exceptions, and done criteria needed for decisions, and keep the meaning. Add no new content. Record
+      in the result what you changed, what you kept, and why.
+    id: T-DEMO-ordinary-080
+  - local_id: ordinary
+    phase_suffix: "090"
+    phase_set: review-pass
+    phase_id: review
+    name: Review of the finished version
+    duration_days: 0.25
+    depends_on:
+      - T-DEMO-ordinary-080
+    owner: DEV
+    description: >
+      Check the finished version against the kata, done_criteria, and the preceding deliverables without changing it.
+      Record the judgment and the candidates for correction in the review result with their basis.
+    id: T-DEMO-ordinary-090
+  - local_id: ordinary
+    phase_suffix: "140"
+    phase_set: finalize-pass
+    phase_id: finalize
+    name: Finalize
+    duration_days: 0.125
+    depends_on:
+      - T-DEMO-ordinary-090
+      - G-DEMO-review-pass
+    owner: DEV
+    description: >
+      The responsible role makes a final check of the review results and done_criteria, and finalizes the deliverable.
+      For a bootstrap target, also check the rulebook / recipe / sample / template created in the same task.
+    id: T-DEMO-ordinary-140
+  - local_id: finished
+    phase_suffix: "000"
+    name: Already completed
+    duration_days: 0.001
+    depends_on:
+      - T-DEMO-representative-060
+    owner: DEV
+    tags:
+      - initial-complete
+    id: T-DEMO-finished-000
+
+--- schedule/sch-milestones.yaml
+# yaml-language-server: $schema=../docs/specdojo/schemas/v1/sch-milestones.schema.yaml
+kind: milestones
+id: test:sch-milestones
+type: project
+status: draft
+version: 1
+project_id: test
+settings: {}
+milestones:
+  - id: G-DEMO-first-pass
+    name: First pass completed
+    artifact_name: demo
+    depends_on:
+      - T-DEMO-representative-060
+      - T-DEMO-ordinary-020
+    owner: PO
+  - id: G-DEMO-refine-pass
+    name: Refinement completed
+    artifact_name: demo
+    depends_on:
+      - T-DEMO-representative-070
+      - T-DEMO-ordinary-070
+    owner: PO
+  - id: G-DEMO-review-pass
+    name: Review completed
+    artifact_name: demo
+    depends_on:
+      - T-DEMO-representative-090
+      - T-DEMO-ordinary-090
+    owner: PO
+  - id: M-DEMO-demo
+    name: Domain completed
+    artifact_name: demo
+    depends_on:
+      - T-DEMO-representative-140
+      - T-DEMO-ordinary-140
+      - T-DEMO-finished-000
+    owner: PO

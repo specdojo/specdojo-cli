@@ -138,7 +138,7 @@ Project Register Documentation Rules
 - 全体計画の順序は epic 間の `depends_on`、範囲は `domains`、期間は `start_on`・着手・完了の記録と `due_on` から導く。epic 間の依存は循環させない。開始日・終了日の決め方は登録簿運用ガイドの `全体計画を確認する` に従う。
 - `block_reason` は `waiting` 中の直近の待機・失敗理由、`conclusion` は終端時の結論として用途を分ける。`block_reason` は `waiting` 以外へ遷移すると現在値から削除され、削除前の理由はイベントログに残る。
 - `derived_from` は同じ project の元項目を `PJR-XXXX`、別 project の元項目を `<project-id>:PJR-XXXX` で記録する。自己参照や存在しない項目、未設定の project は使用しない。別 project の存在確認は、その project のローカル統合ブランチを正とする。
-- `depends_on` は実行順序、`derived_from` は起票の由来を表す。両者を相互に推測・転記しない。参照書式と存在確認は `derived_from` と同じとし、存在しない ID、自己参照、project をまたぐ循環を記帳前と `register build` で拒否する。
+- `depends_on` は実行順序、`derived_from` は起票の由来を表す。両者を相互に推測・転記しない。参照書式と存在確認は `derived_from` と同じとし、存在しない ID、自己参照、project をまたぐ循環を記帳前と `register build` で拒否する。ただし `register build` では、別 project の項目が見つからない場合と読めない場合だけは `WARN:` に留める。
 - すべての先行項目が `done` / `decided` のときだけ実行を許可する。`rejected` / `deferred` は依存を満たさない。依存を理由に状態を自動で `waiting` へ変更しない。
 
 ### 4.4. 日時と日付の使い分け

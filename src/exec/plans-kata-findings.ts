@@ -15,6 +15,8 @@ import {
 } from "../shared/grade-result.js";
 import { readSpecdojoNamespace } from "../docs/frontmatter-namespace.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
+import { sharedTranslator } from "../shared/messages/index.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import { repoResolverContextForProject, resolveCatalogFilePath } from "../shared/repo-resolver.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { MISSING } from "../shared/plan-templates.js";
@@ -34,8 +36,10 @@ export function kataCauseFindingsText(
   projectId: string,
   kind: keyof KataRefs,
   kataPath: string,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): string {
-  if (!kataPath || kataPath === MISSING) return "- なし";
+  const none = `- ${sharedTranslator(locale)("plan.none")}`;
+  if (!kataPath || kataPath === MISSING) return none;
   const root = specdojoRootDir();
   const lines: string[] = condenseKataFindingsText(projectId, kind, kataPath);
   let sidecars: string[];
@@ -80,5 +84,5 @@ export function kataCauseFindingsText(
       continue;
     }
   }
-  return lines.join("\n") || "- なし";
+  return lines.join("\n") || none;
 }

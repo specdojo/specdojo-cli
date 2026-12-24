@@ -1,5 +1,15 @@
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
+import { randomHex } from "./random.js";
 import { load } from "./yaml.js";
 
 export function ensureDir(path: string): void {
@@ -37,6 +47,18 @@ export function readJson(path: string): unknown {
 
 export function writeJson(path: string, data: unknown): void {
   writeFileSync(path, JSON.stringify(data, null, 2) + "\n", "utf8");
+}
+
+/** Replaces the file in one step, so that a concurrent reader never sees a partly written file. */
+export function writeJsonAtomic(path: string, data: unknown): void {
+  const temporary = `${path}.${process.pid}-${randomHex(4)}.tmp`;
+  try {
+    writeJson(temporary, data);
+    renameSync(temporary, path);
+  } catch (error) {
+    rmSync(temporary, { force: true });
+    throw error;
+  }
 }
 
 export function readYaml(path: string): unknown {

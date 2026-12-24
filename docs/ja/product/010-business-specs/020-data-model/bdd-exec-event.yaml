@@ -14,7 +14,8 @@ entities:
       task の現在の状態は event 列から再構成するため、本エンティティが task 状態の正本になる。
       状態の意味と遷移条件は [[stsd-task-execution|ステータス定義（タスク実行）]]、データストアとしての正本区分・更新責務は [[cdsd-execution|概念データストア定義（プロジェクト実行）]] を正本とし、本書では再定義しない。
       event は 1 件 1 ファイルの JSON として、project の実行記録の `exec/events/` 配下（同期ブランチを使う project では同期ブランチの worktree 側）に置く。
-      ファイル名は日時・記録者・task・種別・乱数から作り、同名があれば上書きせず連番を付けて別名で追記する。
+      置き場所は `<task>/<UTC日時>-<乱数>.json` で、task ごとのディレクトリに分ける。同名があれば上書きせず連番（`-<n>`）を付けて別名で追記する。記録者と種別はファイル名に含めず、中身だけに持つ。
+      日時・記録者・task・種別・乱数をファイル名に並べた旧来の平置きの event も、同じ event 列として読み続ける。
       形の検査に合わない event ファイルが 1 件でもあると、読み飛ばさずに状態の再構成が失敗する。
       JSON Schema はなく、TypeScript 型を正本とする。根拠: 型 `src/exec/types.ts`（`ExecEventV1`・`ExecEventType`）、形の検査・追記・状態の再構成 `src/exec/events.ts`、保存先 `src/exec/project.ts`。
     type_ref: src/exec/types.ts#ExecEventV1

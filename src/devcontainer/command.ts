@@ -2,7 +2,11 @@ import type { Command } from "commander";
 import { runDevcontainerScaffold } from "./scaffold.js";
 import { runDevcontainerHostScript } from "./host-script.js";
 import { specdojoPackageRootDir } from "../shared/package-paths.js";
-import { specdojoRootDir } from "../shared/specdojo-config.js";
+import {
+  getOutputLocale,
+  readConfigUnvalidated,
+  specdojoRootDir,
+} from "../shared/specdojo-config.js";
 
 export function registerDevcontainerCommands(program: Command): void {
   const dc = program.command("devcontainer").description("Dev Container helpers");
@@ -48,6 +52,8 @@ export function registerDevcontainerCommands(program: Command): void {
           tmux: !!opts.tmux,
           force: !!opts.force,
           dryRun: !!opts.dryRun,
+          // 設定が無い・検証に通らないリポジトリでも作れるよう、検証せずに読む。
+          locale: getOutputLocale(readConfigUnvalidated()),
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
@@ -65,6 +71,7 @@ export function registerDevcontainerCommands(program: Command): void {
           packageRoot: specdojoPackageRootDir(),
           repoRoot: specdojoRootDir(),
           dryRun: !!opts.dryRun,
+          locale: getOutputLocale(readConfigUnvalidated()),
         });
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);

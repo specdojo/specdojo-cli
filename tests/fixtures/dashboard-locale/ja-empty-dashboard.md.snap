@@ -1,0 +1,39 @@
+# プロジェクトダッシュボード
+
+- project_id: `test`
+- generated_at: `2026-09-20T03:00:00`
+- 再生成: `specdojo dashboard build --project test`
+
+> このページは `specdojo dashboard build` が生成した派生ビューです。正本は Schedule / epic を含む登録簿個票・event / exec event / routine 定義（rtn-*.yaml）と端末側の状態・履歴（routine-state.json・routine-runs.jsonl）であり、このページを手編集しても次回のビルドで失われます。
+
+## 1. 人の対応が要るもの
+
+- ありません
+
+## 2. おすすめの登録項目
+
+- ありません
+
+## 3. 実行中の epic
+
+- ありません
+
+## 4. 終わった epic
+
+- ありません
+
+## 5. routine
+
+- ありません
+
+## 6. Grade
+
+- ありません
+
+## 7. 全体の集計
+
+- ありません
+
+## 8. 実行記録
+
+- [実行記録一覧](./exec-records.md)（plan 0 件、result 0 件）

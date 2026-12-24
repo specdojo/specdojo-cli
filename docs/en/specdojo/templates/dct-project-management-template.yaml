@@ -1,0 +1,396 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: project management deliverables catalog
+# min_size on a group excludes the entire group below that size.
+# min_size on a deliverable excludes only that item.
+# Without min_size on either, a deliverable is included only by scaffold --size full.
+# Placeholder _PROJECT_ID_ is replaced with the actual project_id on scaffold.
+id: specdojo:dct-project-management-template
+type: template
+status: draft
+title: Deliverable Catalog (Project Management)
+rulebook: specdojo:dct-rulebook
+part_of:
+  - _PROJECT_ID_:dct-index
+domain: project-management
+base_path: /docs/ja/projects/_PROJECT_ID_
+
+groups:
+  # ── Management plan ─────────────────────────────────────────────────────────
+  - name: Management plan
+    base_path: 030-project-management
+    deliverables:
+      - local_id: pm-plan
+        name: Project Management Plan
+        kind: work
+        depends_on:
+          - prj-overview
+          - prj-scope
+          - prj-success-criteria-and-acceptance-criteria
+          - pm-organization
+        overview: Defines the management policy and processes of the whole project
+        path: pm-plan.md
+        rulebook: specdojo:pm-plan-rulebook
+        done_criteria:
+          - text: The management policy and processes of the whole project are described at a level of detail that allows approval
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The policy for planning, progress, and risk management is described
+            roles: [PM]
+            viewpoint: vp-pm-plan-feasibility
+          - text: Consistency with the business processes can be checked
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The viewpoints of configuration management and technical management are included
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: References to the review policy and quality criteria can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: pm-communication-plan
+        name: Communication Plan
+        kind: work
+        depends_on:
+          - pm-plan
+        overview: Defines the plan for reporting, contact, and meetings
+        path: pm-communication-plan.md
+        rulebook: specdojo:pm-communication-plan-rulebook
+        done_criteria:
+          - text: The plan for reporting, contact, and meetings is described at a level of detail that allows approval
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The reporting paths for progress, issues, and risks are defined
+            roles: [PM]
+            viewpoint: vp-pm-control-reporting
+          - text: The communication requirements from the business viewpoint are included
+            roles: [BA]
+            viewpoint: vp-ba-stakeholder-clarity
+          - text: The contact paths to the technical team are identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The reporting paths related to quality can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: pm-quality-management-plan
+        name: Quality Management Plan
+        kind: work
+        depends_on:
+          - pm-plan
+        overview: Defines quality goals, review policy, and quality criteria
+        path: pm-quality-management-plan.md
+        rulebook: specdojo:pm-quality-management-plan-rulebook
+        done_criteria:
+          - text: The quality goals, review policy, and quality criteria are described at a level of detail that allows approval
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The quality management process is consistent with the overall plan
+            roles: [PM]
+            viewpoint: vp-pm-plan-feasibility
+          - text: Consistency with the business quality criteria can be checked
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: Technical quality criteria such as code review and design review are included
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: Verification and review procedures that can be performed are described
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+  # ── Organization structure ──────────────────────────────────────────────────
+  - name: Organization structure
+    base_path: 030-project-management
+    deliverables:
+      - local_id: pm-organization
+        name: Organization Definition
+        kind: work
+        depends_on:
+          - prj-overview
+        overview: Defines the policy for the structure of roles and members and the rationale for the design
+        path: pm-organization.md
+        rulebook: specdojo:pm-organization-rulebook
+        done_criteria:
+          - text: The rationale for the organization design, including multiple roles held by one person, and where final decisions are concentrated can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: Navigation links to pm-roles.yaml and pm-members.yaml are in place
+            roles: [BA]
+            viewpoint: vp-ba-stakeholder-clarity
+          - text: The structure is consistent with pm-roles.yaml and pm-members.yaml
+            roles: [ARC]
+            viewpoint: vp-arc-cross-document-consistency
+          - text: The prohibited content and the revision triggers are described at a level of detail that can be put into practice
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: pm-roles
+        name: Role Definition
+        kind: work
+        depends_on:
+          - pm-organization
+        overview: Lists all role codes as machine-readable YAML
+        path: pm-roles.yaml
+        rulebook: specdojo:pm-roles-rulebook
+        done_criteria:
+          - text: All role codes and the project-specific notes can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The PM role is defined
+            roles: [PM]
+            viewpoint: vp-pm-plan-feasibility
+          - text: The BA role is defined
+            roles: [BA]
+            viewpoint: vp-ba-stakeholder-clarity
+          - text: The ARC role is defined
+            roles: [ARC]
+            viewpoint: vp-arc-document-structure
+          - text: The DEV role is defined
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+          - text: The QE role is defined
+            roles: [QE]
+            viewpoint: vp-qe-omissions-consistency
+          - text: The UX role is defined
+            roles: [UX]
+            viewpoint: vp-ux-readability
+          - text: The OPS role is defined
+            roles: [OPS]
+            viewpoint: vp-ops-operability
+
+      - local_id: pm-members
+        name: Member Definition
+        kind: work
+        depends_on:
+          - pm-organization
+          - pm-roles
+        overview: Defines in YAML the human members and the lists of roles they are responsible for (roles) (agents are defined in .specdojo/agent-members.yaml)
+        path: pm-members.yaml
+        rulebook: specdojo:pm-members-rulebook
+        done_criteria:
+          - text: The human members and the lists of roles they are responsible for (roles) can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The member who takes the PM role, or the setting for holding it along with other roles, can be checked
+            roles: [PM]
+            viewpoint: vp-pm-plan-feasibility
+          - text: A member who takes the BA role is defined
+            roles: [BA]
+            viewpoint: vp-ba-stakeholder-clarity
+          - text: A member who takes the ARC role is defined
+            roles: [ARC]
+            viewpoint: vp-arc-cross-document-consistency
+          - text: A member who takes the QE role is defined
+            roles: [QE]
+            viewpoint: vp-qe-omissions-consistency
+
+      - local_id: pm-raci
+        name: RACI
+        kind: work
+        depends_on:
+          - pm-organization
+        overview: Defines the responsibility assignment matrix for each deliverable and process
+        path: pm-raci.md
+        rulebook: specdojo:pm-raci-rulebook
+        done_criteria:
+          - text: The responsibility assignment matrix for each deliverable and process can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The assignment of responsibilities from the business viewpoint can be checked
+            roles: [BA]
+            viewpoint: vp-ba-stakeholder-clarity
+          - text: The assignment of responsibilities from the technical viewpoint can be checked
+            roles: [ARC]
+            viewpoint: vp-arc-cross-document-consistency
+          - text: The assignment of responsibilities from the quality viewpoint can be checked
+            roles: [QE]
+            viewpoint: vp-qe-omissions-consistency
+
+  # ── Management ledger (small+) ──────────────────────────────────────────────
+  - name: Management ledger
+    base_path: controls/project-register
+    min_size: small
+    deliverables:
+      - local_id: pjr-index
+        name: Project Register
+        kind: generated
+        depends_on:
+          - pjr-entry
+        overview: Manages identified matters to consider and the response to them (ledger)
+        path: generated/pjr-index.md
+        rulebook: specdojo:pjr-rulebook
+      - local_id: pjr-entry
+        instance_id_pattern: pjr-{sequence}-{term}
+        name: Project Register Item
+        kind: control
+        depends_on: []
+        overview: Manages identified matters to consider and the response to them (individual items)
+        note: sequence is a 4-digit serial number, and term is the short name of the subject (kebab-case)
+        rulebook: specdojo:pjr-rulebook
+  # ── Supplementary views of the management ledger ────────────────────────────
+  - name: Supplementary views of the management ledger
+    base_path: controls/project-register/generated
+    deliverables:
+      - local_id: pjr-views-by-owner
+        name: List by Owner
+        kind: generated
+        depends_on:
+          - pjr-index
+          - pjr-entry
+        overview: Lists the items of the project register by owner
+        path: pjr-views-by-owner.md
+
+      - local_id: pjr-views-by-priority
+        name: List by Priority
+        kind: generated
+        depends_on:
+          - pjr-index
+          - pjr-entry
+        overview: Lists the items of the project register by priority
+        path: pjr-views-by-priority.md
+
+      - local_id: pjr-views-by-status
+        name: List by Status
+        kind: generated
+        depends_on:
+          - pjr-index
+          - pjr-entry
+        overview: Lists the items of the project register by status
+        path: pjr-views-by-status.md
+
+  # ── Management views ────────────────────────────────────────────────────────
+  - name: Management views
+    base_path: controls/generated
+    deliverables:
+      - local_id: pm-risk-register
+        name: Risk Register
+        kind: generated
+        depends_on:
+          - pjr-entry
+        overview: Manages identified risks and the response to them
+        path: pm-risk-register.md
+
+      - local_id: pm-issue-log
+        name: Issue Log
+        kind: generated
+        depends_on:
+          - pjr-entry
+        overview: Manages the issues that have occurred and the status of the response to them
+        path: pm-issue-log.md
+
+      - local_id: pm-change-request-log
+        name: Change Request Log
+        kind: generated
+        depends_on:
+          - pjr-entry
+        overview: Manages the submission, examination, and decision of change requests
+        path: pm-change-request-log.md
+
+      - local_id: pm-decision-log
+        name: Decision Log
+        kind: generated
+        depends_on:
+          - pjr-entry
+        overview: Records the decisions made in the project and their basis
+        path: pm-decision-log.md
+
+      - local_id: trc-requirements-to-specs
+        min_size: large
+        name: Traceability (Requirements to Specifications)
+        kind: generated
+        depends_on:
+          - sf-index
+        overview: Generates the correspondence between requirements and specifications from the requirement item IDs written in the specification documents, and finds missing requirements and specifications
+        path: traceability/trc-requirements-to-specs.md
+        rulebook: specdojo:trc-requirements-to-specs-rulebook
+
+  # ── Schedule ────────────────────────────────────────────────────────────────
+  - name: Schedule
+    base_path: schedule
+    deliverables:
+      - local_id: sch-milestones
+        name: Milestones Definition
+        kind: generated
+        depends_on:
+          - sch-strategy-launch
+        overview: Defines the milestones of the whole project
+        path: sch-milestones.yaml
+        rulebook: specdojo:sch-rulebook
+
+      - local_id: sch-defaults
+        name: Schedule Defaults Definition
+        kind: work
+        depends_on: []
+        overview: Defines the default settings of the schedule
+        path: sch-defaults.yaml
+        rulebook: specdojo:sch-rulebook
+        done_criteria:
+          - text: The default settings, such as the calendar and start date, can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The settings for business operating days and holidays can be checked
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: validate:schema passes
+            roles: [ARC]
+            viewpoint: vp-arc-document-structure
+          - text: The validity of the setting values can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: sch-track-launch
+        name: Launch Schedule Definition
+        kind: generated
+        depends_on:
+          - sch-strategy-launch
+        overview: Defines the detailed schedule of the Launch phase
+        path: sch-track-launch.yaml
+        rulebook: specdojo:sch-rulebook
+
+      - local_id: sch-strategy-launch
+        name: Launch Schedule Strategy Definition
+        kind: work
+        depends_on: []
+        overview: Defines the strategy for generating the Launch track, including the phase definitions, owner assignment, and initial state
+        path: sch-strategy-launch.yaml
+        rulebook: specdojo:sch-rulebook
+        done_criteria:
+          - text: The track strategy, including owner_rules, the phase definitions, and initial_state, can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The assignment of owners in owner_rules is consistent with the project team structure
+            roles: [PM]
+            viewpoint: vp-pm-plan-feasibility
+          - text: validate:schema passes
+            roles: [ARC]
+            viewpoint: vp-arc-document-structure
+          - text: The validity of each setting value of phases, owner_rules, and initial_state can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+  # ── Reports ─────────────────────────────────────────────────────────────────
+  - name: Reports
+    groups:
+      - name: Progress reports
+        base_path: reporting/progress-reports
+        deliverables:
+          - local_id: pr-progress-report
+            instance_id_pattern: pr-{yyyy}-{mm}-{dd}
+            name: Progress Report
+            kind: control
+            depends_on: []
+            overview: Reports progress periodically
+            rulebook: specdojo:pr-rulebook
+            note: yyyy-mm-dd is the report date
+
+      - name: Meeting minutes
+        base_path: reporting/meeting-minutes
+        deliverables:
+          - local_id: mm-meeting-minutes
+            instance_id_pattern: mm-{yyyy}-{mm}-{dd}
+            name: Meeting Minutes
+            kind: control
+            depends_on: []
+            overview: Records the decisions and actions of a meeting
+            rulebook: specdojo:mm-rulebook
+            note: yyyy-mm-dd is the meeting date
