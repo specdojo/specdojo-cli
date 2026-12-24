@@ -9,7 +9,8 @@ providers:
   copilot:
     # edit and review share one allow list, so there is no placeholder.
     # -p requires an argument, so "$(cat)" passes the plan that arrives on standard input.
-    # "$(cat)" and the single quotes need a POSIX shell. They do not work on Windows (cmd.exe).
+    # "$(cat)" and the single quotes need a POSIX shell. On Windows the template runs in
+    # Git Bash (bash.exe from Git for Windows).
     command_template: >-
       copilot -p "$(cat)" --no-color --no-ask-user
       --sync-session=off --disable-builtin-mcps

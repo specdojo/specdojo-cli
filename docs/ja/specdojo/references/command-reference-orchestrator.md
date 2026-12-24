@@ -26,6 +26,15 @@ specdojo orchestrator launch --provider claude --project prj-0001 -- \
 
 対象 project は `--project`、`SPECDOJO_PROJECT`、`current_project`、`projects` の先頭の順で解決します。対話の `init` の直後のように `projects` が空なら、project なしで起動し、最初の project を会話で作れます。設定に無い project を指定した場合は起動しません。`--` より後ろの引数は provider CLI へそのまま渡します。`repos`・`external_projects`・`references` が無い場合、provider CLI へ渡すコマンドと引数は従来と変わりません。
 
+`--prompt-file <path>` は、指示のファイルを codex と antigravity の最初の指示として渡します。Linux・macOS では本文を渡します。Windows では改行を引数で渡せないため、ファイルを読んで従うよう求める 1 行を渡します。相対パスは起動した場所から読みます。ほかの provider（`--agent` で指示を選ぶもの）に付けたときと、ファイルを読めないときは起動しません。
+
+```bash
+specdojo orchestrator launch --provider codex \
+  --prompt-file .specdojo/codex/orchestrator.md -- -m gpt-6.1-sol
+```
+
+Windows では、`PATH` から provider CLI の `.exe` か npm の shim（`claude.cmd` など）を見つけて起動します。shim は `cmd.exe` を介すため、`--` の後に改行を含む引数は渡せません。
+
 provider CLI の実行中、起動元は `SIGINT` と `SIGQUIT` を無視して子プロセスの終了を待ちます。端末での Ctrl-C は provider CLI に直接届くため、入力の取り消しとして扱う CLI が起動元だけを終了させることはありません。`SIGTERM` と `SIGHUP` は子プロセスへ転送し、子の終了後に同じ終了コードを返します。子がシグナルで終了した場合は `128 + シグナル番号` を返します。
 
 Claude Code、Codex、GitHub Copilot には exec と同じ追加ルート引数を渡します。OpenCode は、起動時の `OPENCODE_CONFIG_CONTENT` に選択 agent の `permission.external_directory` を注入し、全外部ディレクトリを拒否したうえで宣言済みのリポジトリだけを許可します。外部パスへ既存の `permission.edit` が一致しないため、同じ宣言済みルートの編集許可を起動場所からの相対パス（例: `../<repo>/**`）で注入します。既存の inline config の他項目は保持します。未宣言のリポジトリは、どの provider でも許可対象になりません。

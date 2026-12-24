@@ -19,6 +19,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 export { specdojoPackageRootDir } from "./package-paths.js";
 
+// npm は Windows で script を cmd.exe で流す。`$(cat ...)` や一重引用符など、POSIX の shell だけで
+// 動く書き方を使わない（PJR-GPHK）。
 export const ORCHESTRATOR_NPM_SCRIPTS: Record<string, Record<string, string>> = {
   claude: {
     "orch:opus":
@@ -28,15 +30,15 @@ export const ORCHESTRATOR_NPM_SCRIPTS: Record<string, Record<string, string>> = 
   },
   codex: {
     "orch:sol":
-      'specdojo orchestrator launch --provider codex -- -m gpt-6.1-sol "$(cat .specdojo/codex/orchestrator.md)"',
+      "specdojo orchestrator launch --provider codex --prompt-file .specdojo/codex/orchestrator.md -- -m gpt-6.1-sol",
     "orch:luna":
-      'specdojo orchestrator launch --provider codex -- -m gpt-6-luna "$(cat .specdojo/codex/orchestrator.md)"',
+      "specdojo orchestrator launch --provider codex --prompt-file .specdojo/codex/orchestrator.md -- -m gpt-6-luna",
   },
   antigravity: {
     "orch:agy":
-      'specdojo orchestrator launch --provider antigravity -- --model gemini-pro-orchestrator -i "$(cat .specdojo/antigravity/orchestrator.md)"',
+      "specdojo orchestrator launch --provider antigravity --prompt-file .specdojo/antigravity/orchestrator.md -- --model gemini-pro-orchestrator",
     "orch:agy-neon":
-      'specdojo orchestrator launch --provider antigravity -- --model gemini-pro-orchestrator-neon -i "$(cat .specdojo/antigravity/orchestrator.md)"',
+      "specdojo orchestrator launch --provider antigravity --prompt-file .specdojo/antigravity/orchestrator.md -- --model gemini-pro-orchestrator-neon",
   },
   opencode: {
     "orch:opencode":

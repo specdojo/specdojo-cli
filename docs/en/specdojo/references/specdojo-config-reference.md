@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: eb67d2528c59f446e04f83911e1237f8214fe8f7f67105ebfae3a450fdb98617
+    source_hash: 86fef9a2f95882449e10267836b50e6fe90170344097478c1631f4541c722e87
     date: "2026-12-24"
 ---
 
@@ -306,6 +306,8 @@ Specify these in `projects.<project-id>.run`. These paths are not affected by `b
 | `register_date_timezone`      | `UTC`          | The IANA time zone name used to convert the registration date and completion date of the register from date-times to calendar dates. An example is `Asia/Tokyo`.                                                                                                                                                                                                                    |
 
 In the `exec_defaults` file, `providers.<provider>.agent_timeout_seconds` for each provider sets the time limit (in seconds) for one start of the agent's CLI. If it is not specified, there is no limit. When the limit is reached, the runner stops the process group of the CLI with SIGTERM, and with SIGKILL 10 seconds later, blocks the run, and leaves this key in the reason. See “exec-defaults” in the [[specdojo:exec-config-guide|exec Configuration Guide]] for how to write it and how it behaves.
+
+On Windows, the agent commands, such as `command_template` in `exec_defaults`, run with `bash.exe` of Git for Windows. Specify the location of `bash.exe` as an absolute path not in a settings file but in the environment variable `SPECDOJO_GIT_BASH`. If it is not specified, it is searched for from the location of `git` and the default installation locations. See “Startup on Windows” in the [[specdojo:exec-config-guide|exec Configuration Guide]] for details.
 
 As in the shared defaults, an element of `parent_validations` is a validation ID or `{ "id": "<id>", "repo": "<repo>" }`. You can add validations only to a project that has product repositories, without duplicating the shared defaults. For example, the settings to check the types and lint of `specdojo-lp` only in `prj-0002` are as follows.
 

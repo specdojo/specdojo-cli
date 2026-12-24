@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 5b641248d71784b31d493b9f63116ff577812ed7b83f77c5eaf25bf516994a3c
+    source_hash: ab8ce42d46eb1ff54c4851305c5b0a5d50244f7dd66e8d62c138a971598215c4
     date: "2026-12-24"
 ---
 
@@ -102,7 +102,9 @@ A new `--scheduled-at` becomes a new Run, which also starts from the `resume` st
 
 ## 4. Writing steps for Windows
 
-A step's `command` runs with `/bin/sh -eu -c` on Linux and macOS, and with `cmd.exe /d /s /c` on Windows (including when started from Git Bash). A routine's `action.kind: job` also runs the same steps. Write steps that run on both as follows.
+A step's `command` runs with `/bin/sh -eu -c` on Linux and macOS, and with `cmd.exe /d /s /c` on Windows (including when started from Git Bash). A routine's `action.kind: job` also runs the same steps.
+
+Unlike the steps, the agent commands (`command_template`) that `exec run` and so on start from within a step run with `bash.exe` of Git for Windows on Windows (“Startup on Windows” in the [[specdojo:exec-config-guide|exec Configuration Guide]]). The following cautions apply only to the `command` of a step. Write steps that run on both kinds of OS as follows.
 
 - Put multiple commands on one line and join them with `&&`. If a `|` block has line breaks, `cmd.exe` runs only the first line. Lines folded with `>-` become one line, so they can be used as is. The `resume` and `auto-track` steps in the sample are two lines with `|`, so when using them on Windows, rewrite them as one line joined with `&&`.
 - Use double quotes. POSIX shell syntax such as single quotes, `$(...)`, `$VAR`, and `<<EOF` does not work in `cmd.exe`. Pass environment variables through SpecDojo inputs (`{{inputs.<name>}}`).

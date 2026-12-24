@@ -7099,6 +7099,15 @@
           "valueName": "projectId"
         },
         {
+          "flags": "--prompt-file <path>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--prompt-file",
+          "valueName": "path"
+        },
+        {
           "flags": "--provider <name>",
           "value": "required",
           "variadic": false,

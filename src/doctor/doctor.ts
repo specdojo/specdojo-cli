@@ -17,7 +17,9 @@ import {
 } from "../notice/command.js";
 import { pendingNotices, type NoticeEvaluation } from "../notice/notice.js";
 import { loadNodePty, NODE_PTY_FIX_HINT } from "../orchestrator/attach.js";
+import { gitBashProblem, resolveGitBash, type GitBashOptions } from "../shared/git-bash.js";
 import { gitVersionBelow, PRODUCT_INTEGRATION_MIN_GIT } from "../shared/git-version.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { specdojoPackageRootDir, specdojoPackageVersion } from "../shared/package-paths.js";
 import { platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
 import {
@@ -293,6 +295,20 @@ export function gitForReposDoctorChecks(
   ];
 }
 
+/**
+ * Windows で agent のコマンドを動かす Git Bash があるかを示す（PJR-GPHK）。exec run は同じ判定で
+ * 始める前に止まる。Windows 以外では行を出さない。
+ */
+export function gitBashDoctorChecks(options: GitBashOptions, locale?: OutputLocale): DoctorCheck[] {
+  if ((options.platform ?? process.platform) !== "win32") return [];
+  const problem = gitBashProblem({ ...options, locale });
+  return [
+    problem
+      ? { name: "Git Bash", status: "missing", detail: "bash.exe cannot be used", hint: problem }
+      : { name: "Git Bash", status: "ok", detail: resolveGitBash(options).path ?? "" },
+  ];
+}
+
 function collectConfigChecks(run: CommandRunner): DoctorCheck[] {
   const repoRoot = specdojoRootDir();
   try {
@@ -437,6 +453,7 @@ export async function runDoctorCommand(options: DoctorOptions): Promise<void> {
   const context = defaultDoctorContext();
   const checks = [
     ...runDoctorChecks(options, context),
+    ...gitBashDoctorChecks({}),
     await nodePtyDoctorCheck(),
     ...collectConfigChecks(context.run),
     ...collectNoticeChecks(),

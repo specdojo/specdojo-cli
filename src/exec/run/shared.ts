@@ -18,6 +18,7 @@ import { buildScheduleIndex } from "../schedule/schedule.js";
 import { listFilesRecursive, readYaml } from "../shared.js";
 import { execOutputLocale, execTranslator } from "../messages/index.js";
 import { gitOutput } from "../worktree.js";
+import { gitBashProblem } from "../../shared/git-bash.js";
 import { gitVersionBelow, PRODUCT_INTEGRATION_MIN_GIT } from "../../shared/git-version.js";
 import {
   getProjectRepos,
@@ -717,6 +718,12 @@ function assertGitSupportsProjectRepos(projectId: string | undefined): void {
   );
 }
 
+/** Stop before anything starts when Windows has no Git Bash to run the agent commands (PJR-GPHK). */
+function assertGitBashForAgents(): void {
+  const problem = gitBashProblem();
+  if (problem) throw new Error(problem);
+}
+
 export async function withProjectExecRunLock(
   opts: RunOpts,
   commandLabel: "run" | "resume" | "cycle",
@@ -729,6 +736,7 @@ export async function withProjectExecRunLock(
   }
   const resolvedPaths = resolveProjectPaths({ project: opts.project });
   assertGitSupportsProjectRepos(resolvedPaths.projectId);
+  assertGitBashForAgents();
   const locksDir = execLocksDir(resolvedPaths.executionPath);
   const previousLocksDir = getActiveExecLocksDir();
   if (inheritsExecRunLock(resolvedPaths.executionPath)) {

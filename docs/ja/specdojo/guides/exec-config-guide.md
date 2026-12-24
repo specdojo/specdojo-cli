@@ -562,6 +562,23 @@ providers:
     agent_timeout_seconds: 7200
 ```
 
+#### 5.6.1. Windows での起動
+
+agent のコマンド（`command_template` と member の `command`）は、Linux・macOS では `/bin/sh`、Windows では Git for Windows の `bash.exe` で動きます。PowerShell や `cmd.exe` から `specdojo` を起動しても同じです。executor・reporter のほか、`exec trial`・監視の診断・受信箱の仕分けにも当てはまり、一重引用符・コマンドの前の環境変数・`"$(cat)"`・空白を含むパスは Linux・macOS と同じ書き方で使えます。job と routine の段は `cmd.exe` のままです（[[specdojo:job-sequence-guide|ジョブシーケンスガイド]]）。
+
+`bash.exe` は次の順に探します。WSL を起動する `C:\Windows\System32\bash.exe` などは選びません。
+
+1. 環境変数 `SPECDOJO_GIT_BASH` の絶対パス。使えない値なら、ほかの候補へ移らずに止まります。
+2. `git --exec-path` から求めた Git for Windows の導入先の `bin\bash.exe`。
+3. 既定の導入先（`Program Files\Git` と、利用者ごとに導入した `%LOCALAPPDATA%\Programs\Git`）の `bin\bash.exe`。
+
+見つからないときは、`doctor` と、agent を起動する前の `exec run`・`exec resume` などが、導入を案内して終了コード 1 で止まります。`exec run --dry-run` は agent を起動しないため確かめません。
+
+Windows では次の点に注意します。
+
+- Git Bash がパスと見なした引数や環境変数を書き換えないよう、`MSYS_NO_PATHCONV=1`・`MSYS2_ARG_CONV_EXCL=*`・`MSYS2_ENV_CONV_EXCL=*` を付けて起動します。この環境変数は agent と、agent が開く Git Bash にも引き継がれます。Windows の実行ファイルへ `/c/...` や `/tmp/...` の形のパスを渡しても変換されないため、相対パスか `cygpath -w` で直したパスを使います。
+- Windows のコマンド行は 32,767 文字までです。`"$(cat)"` でプロンプトを引数に渡す provider（copilot・antigravity）は、長い plan で起動に失敗することがあります。stdin で渡す claude・codex・opencode は、この上限に当たりません。
+
 ### 5.7. 見張りの手当て
 
 `watch` は、`orchestrator watch-scan` が分けた止まりの種類ごとに打つ手当てを選びます。どの手当ても既定は `none` で、`watch` を書かなければ見張りは記録と報告だけを行います。判断が要るもの・中断・分けられなかったものには、設定に関係なく手を打ちません。手当ての動きと記録は [[specdojo:exec-watch-guide|実行の見張りガイド]] の「止まった実行に手当てを打つ」を正本とします。
@@ -1104,7 +1121,7 @@ executor / reporter pipelineのexecutor promptは、commitとrepository設定を
 
 ### 8.5. agent-members.yaml の値検証（nickname インジェクション対策）
 
-`nickname` は `providers.<provider>.command_template` の `{nickname}` へ無エスケープで展開され、展開後のコマンドは `shell: true` で実行されます。これを次の 3 層で防ぎます。
+`nickname` は `providers.<provider>.command_template` の `{nickname}` へ無エスケープで展開され、展開後のコマンドは shell（Windows では Git for Windows の `bash.exe`）で実行されます。これを次の 3 層で防ぎます。
 
 - 書き込み境界: agent 定義を保護対象の `.specdojo/agent-members.yaml` に置きます。
 - 入力検証: `loadMemberRoster` が `agent-members.schema.yaml` を実行時に検証し、`nickname` は `^[a-z0-9][a-z0-9_-]{0,62}$` に一致しない値を拒否します。

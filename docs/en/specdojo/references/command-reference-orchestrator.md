@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: b70cbfaa76df70456af3d044c8029ece43fbe84df742a5265dd9b6b388650b57
+    source_hash: f3d3a1b268b4f379ad1d8a5b0ccbd7ddc99768fcef6b1e9530743f10d72dc6d9
     date: "2026-12-24"
 ---
 
@@ -27,6 +27,15 @@ specdojo orchestrator launch --provider claude --project prj-0001 -- \
 ```
 
 The target project is resolved in the order of `--project`, `SPECDOJO_PROJECT`, `current_project`, and the first entry in `projects`. When `projects` is empty, as it is right after the interactive `init`, the orchestrator starts without a project, and you can create the first project in the conversation. If you specify a project that is not in the settings, it does not start. The arguments after `--` are passed to the provider CLI as they are. When there is no `repos`, `external_projects`, or `references`, the command and arguments passed to the provider CLI are the same as before.
+
+`--prompt-file <path>` passes a file of instructions to codex and antigravity as the first instruction. On Linux and macOS, the body is passed. On Windows, line breaks cannot be passed in an argument, so one line that asks the CLI to read and follow the file is passed. A relative path is read from the launch location. When it is given to another provider (one whose instructions are chosen with `--agent`), or when the file cannot be read, the orchestrator does not start.
+
+```bash
+specdojo orchestrator launch --provider codex \
+  --prompt-file .specdojo/codex/orchestrator.md -- -m gpt-6.1-sol
+```
+
+On Windows, the `.exe` or the npm shim (such as `claude.cmd`) of the provider CLI is found in `PATH` and started. A shim goes through `cmd.exe`, so arguments that contain line breaks cannot be passed after `--`.
 
 While the provider CLI is running, the launcher ignores `SIGINT` and `SIGQUIT` and waits for the child process to end. Ctrl-C in the terminal reaches the provider CLI directly, so a CLI that treats it as canceling the input does not end up terminating only the launcher. `SIGTERM` and `SIGHUP` are forwarded to the child process, and after the child ends, the launcher returns the same exit code. When the child was ended by a signal, it returns `128 + signal number`.
 

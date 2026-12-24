@@ -9,6 +9,7 @@ import { writeFiles, writePackage } from "../update/update-fixture.js";
 import {
   distributedFilesDoctorChecks,
   formatDoctorReport,
+  gitBashDoctorChecks,
   gitForReposDoctorChecks,
   nodePtyDoctorCheck,
   runDoctorChecks,
@@ -131,6 +132,24 @@ describe("nodePtyDoctorCheck", () => {
     const report = formatDoctorReport([check]);
     expect(report).toContain("npm rebuild node-pty");
     expect(report).toContain("All required prerequisites are in place.");
+  });
+});
+
+describe("gitBashDoctorChecks", () => {
+  const options = { platform: "win32", env: {}, gitExecPath: () => undefined } as const;
+
+  it("requires bash.exe from Git for Windows only on Windows", () => {
+    const [check] = gitBashDoctorChecks({ ...options, exists: () => false }, "en");
+    expect(check).toMatchObject({ name: "Git Bash", status: "missing" });
+    expect(check?.hint).toContain("https://gitforwindows.org/");
+    expect(gitBashDoctorChecks({ ...options, platform: "linux" })).toEqual([]);
+  });
+
+  it("shows the bash.exe that agent commands use", () => {
+    const env = { ProgramFiles: "C:\\Program Files" };
+    expect(gitBashDoctorChecks({ ...options, env, exists: () => true })).toEqual([
+      { name: "Git Bash", status: "ok", detail: "C:\\Program Files\\Git\\bin\\bash.exe" },
+    ]);
   });
 });
 
