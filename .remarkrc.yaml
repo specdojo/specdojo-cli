@@ -22,6 +22,7 @@ plugins:
           - docs/ja/specdojo/guides/*-guide.md
         docs/ja/specdojo/schemas/v1/reference-content.schema.yaml:
           - docs/ja/specdojo/references/*-reference.md
+          - docs/ja/specdojo/references/*-reference-*.md
         docs/ja/specdojo/schemas/v1/philosophy-content.schema.yaml:
           - docs/ja/specdojo/philosophy/*-philosophy.md
   - - ./packages/docs-lint/src/remark-frontmatter-ajv2020.cjs

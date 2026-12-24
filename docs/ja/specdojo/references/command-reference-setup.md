@@ -11,7 +11,20 @@ specdojo:
 
 CLI Command Reference: Setup and Configuration
 
-`init`・`config`・`project`・`doctor`・`kata`・`update`・`notice`・`devcontainer` の用途、代表例、主要オプションを説明します。共通オプション、安定度の区分、ほかのコマンドの置き場は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照します。
+`init`・`config`・`project`・`doctor`・`kata`・`update`・`notice`・`devcontainer` の用途、代表例、主要オプションを説明します。
+
+**対象範囲**
+
+- `init`・`config`・`project`・`doctor`・`kata`・`update`・`notice`・`devcontainer` の各コマンド
+
+**ここで引けるもの**
+
+- コマンドごとの用途と実行例、主要オプション、`update` が扱う配った写しの記録と移行のお知らせ
+
+**詳細の参照先**
+
+- 共通オプション、安定度の区分、ほかのコマンドの置き場は [[specdojo:command-reference|CLIコマンドリファレンス]] を参照してください。
+- 運用上の判断と手順は「関連ガイド」に挙げた各ガイドを参照してください。
 
 ## 1. init / config / project
 

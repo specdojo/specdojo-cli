@@ -7,13 +7,26 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 75642ab6eeea6638fcfb1da587833ae248c6b640b74acc531ca8ebf5a69e5f1d
-    date: "2026-12-24"
+    source_hash: 716ebaa86346bdf41fb83263a77f85adc7ad23db80d3fe3e8afb20d18b66baf2
+    date: "2026-12-25"
 ---
 
 # CLI Command Reference (Setup and Settings)
 
-This document describes the uses, typical examples, and main options of `init`, `config`, `project`, `doctor`, `kata`, `update`, `notice`, and `devcontainer`. See the [[specdojo:command-reference|CLI Command Reference]] for the common options, the stability categories, and where the other commands are described.
+This document describes the uses, typical examples, and main options of `init`, `config`, `project`, `doctor`, `kata`, `update`, `notice`, and `devcontainer`.
+
+**Scope**
+
+- The commands `init`, `config`, `project`, `doctor`, `kata`, `update`, `notice`, and `devcontainer`
+
+**What you can look up here**
+
+- The use and execution examples of each command, the main options, and the record of distributed copies and the migration notices that `update` handles
+
+**Where to find details**
+
+- See the [[specdojo:command-reference|CLI Command Reference]] for the common options, the stability categories, and where the other commands are described.
+- See the guides listed in “Related guides” for operational decisions and procedures.
 
 ## 1. init / config / project
 

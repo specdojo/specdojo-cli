@@ -8,8 +8,8 @@ specdojo:
     - specdojo:quick-start-guide
   translated_from:
     locale: ja
-    source_hash: e6961f04fb21d269164e1f9d4a0a9c3c2d708c1c73c34b4c2c284d8b7205b07e
-    date: "2026-12-24"
+    source_hash: 67246c0e6013e038df1bcb08d5391da34a7cec606c11e9eb72a59df3b65cd5ef
+    date: "2026-12-25"
 ---
 
 # Use Case Guide
@@ -119,13 +119,13 @@ Labels such as `uis` attached to the list of deliverables in each case are the p
 
 After filing, make the target paths, the acceptance criteria, and the validations to run concrete in the done criteria of the register ticket, confirm the document references, the owner, and the due date, and then execute. If a decision or preparation it depends on is not completed, resolve that first.
 
-An executed todo becomes `review`. After you check the diff, the validation record, and the deliverable and accept them, complete it with the following command, and then proceed to the subsequent todo.
+An executed todo becomes `review`. After you check the diff, the validation record, and the deliverable and accept them, complete it with the following command, and then proceed to the subsequent todo. In `--by`, pass the nickname of the person who decided on the acceptance.
 
 ```bash
-npx specdojo register close --project prj-0001 --id "<PJR-ID>" --conclusion "<acceptance result>" --commit
+npx specdojo register close --project prj-0001 --id "<PJR-ID>" --conclusion "<acceptance result>" --by "<nickname of the person>" --commit
 ```
 
-A decision is not adopted just by filing it. Record the approver and the reason for the decision in the ticket, and complete it with `register close --status decided --conclusion <conclusion>` (see “Comparing approaches and deciding (decision)” in the [[specdojo:quick-start-guide|Quick Start Guide]] for the steps).
+A decision is not adopted just by filing it. Record the approver and the reason for the decision in the ticket, and complete it with `register close --status decided --conclusion <conclusion> --by <nickname of the approver>` (see “Comparing approaches and deciding (decision)” in the [[specdojo:quick-start-guide|Quick Start Guide]] for the steps).
 
 <details>
 <summary>Example of creating and executing a schedule for documents</summary>

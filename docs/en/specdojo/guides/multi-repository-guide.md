@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 1657b070318a9b9f58bca2759ece5a21f8dd657c11299e80a1d4d2766e6c616f
-    date: "2026-12-24"
+    source_hash: 33c8733fd937ec2a878a9478f560394e9893f223df8c5fc8b31cdd53a128791e
+    date: "2026-12-25"
 ---
 
 # Multi-Repository Operation Guide
@@ -67,7 +67,7 @@ The following are not handled.
 
 - Integration of the product side with `exec worktree commit` / `merge`. The split commands integrate only the project side, and a task that has changes left in a product worktree stops before the commit. Integrate including the product side with `exec run --worktree`.
 - Editing the kata bundled in npm (`node_modules/specdojo`). A maintenance plan cannot target the bundled kata; copy them to the adopting repository with `kata eject`, or declare SpecDojo itself in `repos` and target the working copy.
-- Narrowing the edit range inside a product worktree. The agent can write anywhere in the product worktree, but the runner does not commit changes outside `targets`, and stops when it detects a change to protected settings.
+- Narrowing the edit range inside a product worktree. The agent can write anywhere in the product worktree. The runner commits changes and deletions of tracked files even outside `targets`. The new files it commits are those in the allowed places (`docs/`, `src/`, `tests/`, `tools/`, `scripts/`, `packages/`, under a tracked top-level directory, and the paths in `targets`) and those placed at the top level. If any other new file remains (except in `tmp/`), the run stops at the advance check of the integration. It also stops when it detects a change to protected settings.
 - Changes to repositories that are not declared. Do not update `app1/` directly from outside the agent sandbox, and do not create worktrees outside exec's management with manual Git operations.
 
 In a project that does not declare `repos` (including a single-repository setup), worktree placement, commits, and integration are unchanged.
@@ -217,15 +217,15 @@ For a product that requires PR review, choose `"integration_strategy": "branch-o
 
 If integration fails partway, the repositories before the point of failure remain integrated, and those after it are not integrated. Git has no atomic update across multiple repositories, so the runner does not roll back what has been integrated; it records the state of each repository and resumes from the point of failure.
 
-| Point of failure               | Integration state                                          | Handling in the register and on resumption                                                        |
-| ------------------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Advance check                  | No repository is integrated                                | Set the item to `waiting`, and resume the integration stage after resolving the cause             |
-| Integration of the nth product | Only the 1st to (n-1)th products are integrated            | Set the item to `waiting`, and resume from the nth, skipping the integrated products              |
-| Integration of the project     | All products are integrated; the project is not integrated | Set the item to `waiting`, and resume only the project integration without reintegrating products |
+| Point of failure               | Integration state                                          | State of the item or task, and handling on resumption                                                                            |
+| ------------------------------ | ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Advance check                  | No repository is integrated                                | Set the register item to `waiting` or the schedule task to `blocked`, and resume the integration stage after resolving the cause |
+| Integration of the nth product | Only the 1st to (n-1)th products are integrated            | The same state as above. Resume from the nth, skipping the integrated products                                                   |
+| Integration of the project     | All products are integrated; the project is not integrated | The same state as above. Resume only the project integration without reintegrating products                                      |
 
 - The state of each repository (`pending` / `merged` / `unchanged` / `branch-only` / `failed`) is recorded in `stages.integrate.repos` of the run's `pipeline-state.json`. Details of the failure remain in `integrate.log` of the same run.
 - `block_reason` records the failed repository, the integrated repositories, and the repositories not integrated.
-- Even after a failure, the worktrees and exec branches of all repositories are kept. After resolving the cause, resume from the integration stage with `exec run --register <item-id> --worktree --resume`. The agent is not rerun.
+- Even after a failure, the worktrees and exec branches of all repositories are kept. After resolving the cause, resume from the integration stage with `exec run --register <item-id> --worktree --resume` for a register item, and with `exec resume --task <task-id>` for a schedule task. The agent is not rerun.
 - Before resuming, the runner brings in the latest integration destination only for the repositories not yet integrated. It does not bring it in for products that are integrated (`merged` / `unchanged`) in `stages.integrate.repos` or whose method is `branch-only` or `ff`, and does not create merge commits on their exec branches.
 - For an `ff` product, if it stopped because the integration destination moved ahead and a fast-forward was not possible, the user cleans up the history of the exec branch and then resumes. See “Keys of `repos`” in the [[specdojo:specdojo-config-reference|specdojo.config.json Reference]] for details.
 - On resumption, products already brought into the integration destination are not merged again, and the merge commit created in the first integration is recorded in the trace table of the result.

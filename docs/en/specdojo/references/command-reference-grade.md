@@ -7,13 +7,26 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 64bac11286cfa87be672b37475856d19ac35c4a562f76f280e928ee9a84277fd
-    date: "2026-12-24"
+    source_hash: 9a92febc879c7e1d609137cb047db402ebae087fdee4f89bc906750a17996438
+    date: "2026-12-25"
 ---
 
 # CLI Command Reference (grade)
 
-This document describes the uses, typical examples, and main options of `grade`. See the [[specdojo:command-reference|CLI Command Reference]] for the common options, the stability categories, and where the other commands are described.
+This document describes the uses, typical examples, and main options of `grade`.
+
+**Scope**
+
+- The subcommands of `grade` (including the internal ones)
+
+**What you can look up here**
+
+- The use and execution examples of each subcommand, the conditions for selecting targets, the exit codes, and where the evaluation records are saved and what they contain
+
+**Where to find details**
+
+- See the [[specdojo:command-reference|CLI Command Reference]] for the common options, the stability categories, and where the other commands are described.
+- See the guides listed in “Related guides” for operational decisions and procedures.
 
 ## 1. grade
 
@@ -149,12 +162,13 @@ specdojo grade run --target deliverable --project prj-0001 --path <document.md> 
 
 In a re-evaluation, the plan shows the previous findings and has the grader restate the remaining ones with the same text (see “grade plan” for what is shown). `grade run` checks restated findings as follows.
 
-| State of the restatement                                                | Handling                                                                                                         |
-| ----------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| The quotation in `QUOTE` is in the current body                         | Carried over with the same text, with a severity no lighter than the previous one                                |
-| There is no `QUOTE`, or the quotation is not in the current body        | Not included in this result. A warning to standard error shows the reason for each dropped finding and the count |
-| 90% or more of the findings (when there are 5 or more) are restatements | A warning is output to standard error. The findings, verdict, and score are not changed                          |
+| State of the restatement                                                | Handling                                                                                                                                                                                                      |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The quotation in `QUOTE` is in the current body                         | Carried over with the same text. If the severity is lighter than the previous one, it is returned to the previous value, and the level of the corresponding viewpoint is corrected down to the severity limit |
+| There is no `QUOTE`, or the quotation is not in the current body        | Not included in this result. A warning to standard error shows the reason for each dropped finding and the count                                                                                              |
+| 90% or more of the findings (when there are 5 or more) are restatements | A warning is output to standard error. The findings, verdict, and score are not changed                                                                                                                       |
 
+- A finding is regarded as a restatement when it matches either the previous authoritative `message` or `message_ja`. For a finding restated in Japanese, that Japanese becomes the new authoritative text, and English authoritative text moves to Japanese with each re-evaluation.
 - A restatement with only a line number is dropped as a restatement without a basis, because it cannot be confirmed that the body was read. A new finding that was not in the previous result is not dropped even without a quotation.
 - Unless the recheck in the next item applies, the level of a viewpoint from which some of the findings were dropped is raised back by the amount that the dropped findings had lowered it, up to the severity limit of the remaining findings. Do not trust a result with many dropped findings as it is, even if it is `pass`; evaluate it again with another grader.
 - A viewpoint from which all findings were dropped is kept as “recheck needed” (described later), because only the basis disappeared and it cannot be said that the problem was corrected. A viewpoint from which only some findings were dropped is also marked as needing a recheck, and its level is kept at the value before the drop, when a dropped finding was severe enough to limit the level lower than the remaining findings do.
@@ -203,7 +217,20 @@ specdojo grade run --target kata --worktree --run-id bps-nightly \
   --path docs/ja/specdojo/samples/bps-sample.md
 ```
 
-The native path handles `--stages 1` and the machine reporter. `--reference` and `--embed-documents` are reflected in the plan, and `--kind` selects `rulebook` / `recipe` / `sample` / `template` / `all` (the default) of the kata. Failed documents and the reasons are kept in the run record, and exit code 1 is returned. When the output of the agent could not be read (a broken form of the output, such as an error in the markers of `$analysis`), only that document is redone once on the spot by the same grader. The number of times is fixed at one, and there is no setting for it. The fact that it was redone and one line about the first breakage are kept in the log (`grade run: retry <path> (1/1) after unreadable output from <actor>: <reason>`) and in `retries` for each document in the run record, and the first output is kept in `executor-output.attempt-1.txt` in the directory of the stage. If the output still cannot be read after the redo, it counts as one failure. Errors in the viewpoints of output that could be read (such as `unknown or non-applicable viewpoint`), and failures, timeouts, and rate limits of the agent, are not redone. The same applies with both `--worktree` and `--in-place`; with `--parallel`, only that worker redoes the work, and the evaluation of the other documents continues. Until `--max-stage-failures` (default 3) is reached, an incomplete stage can be resumed. `grade run` has no translation stage. Findings are written with Japanese as the authoritative text, so translation is normally not needed; only when English authoritative text of an old result is restated, create `message_ja` for display with `translation-plan` / `localize` as needed. The experimental 3-stage configuration of the development shell script is outside the scope of the CLI.
+What the native path handles is as follows.
+
+- It handles `--stages 1` and the machine reporter. The experimental 3-stage configuration of the development shell script is outside the scope of the CLI.
+- `--reference` and `--embed-documents` are reflected in the plan, and `--kind` selects `rulebook` / `recipe` / `sample` / `template` / `all` (the default) of the kata.
+- It has no translation stage. Findings are written with Japanese as the authoritative text, so translation is normally not needed; only when English authoritative text of an old result is restated, create `message_ja` for display with `translation-plan` / `localize` as needed.
+
+Failed documents and the reasons are kept in the run record, and until `--max-stage-failures` (default 3) is reached, an incomplete stage can be resumed. For the exit codes, see the explanation in “grade run” of when completed documents and failed documents are mixed.
+
+When the output of the agent could not be read (a broken form of the output, such as an error in the markers of `$analysis`), only that document is redone once on the spot by the same grader.
+
+- The number of times is fixed at one, and there is no setting for it. If the output still cannot be read after the redo, it counts as one failure.
+- The fact that it was redone and one line about the first breakage are kept in the log (`grade run: retry <path> (1/1) after unreadable output from <actor>: <reason>`) and in `retries` for each document in the run record, and the first output is kept in `executor-output.attempt-1.txt` in the directory of the stage.
+- Errors in the viewpoints of output that could be read (such as `unknown or non-applicable viewpoint`), and failures, timeouts, and rate limits of the agent, are not redone.
+- The same applies with both `--worktree` and `--in-place`. With `--parallel`, only that worker redoes the work, and the evaluation of the other documents continues.
 
 ### 1.4. grade plan
 
@@ -213,7 +240,20 @@ By default, the bodies of the target, reference materials, and example are not e
 
 The plan for a deliverable lists `done_criteria` of the deliverable catalog in order from `DC-001`, and passes the condition text, the Role code in charge, and the viewpoint to the executor. The executor declares each condition as `satisfied` / `unsatisfied` independently of the score, and `grade apply` converts that judgment and the reason for any shortfall as they are from the `[DONE_CRITERIA]` block into `done_criteria` of the GradeSubmission. `grade apply --target deliverable` validates that nothing is missing or extra, and updates the summary in the grade result sidecar and the detailed YAML in `<execution_path>/grade/criteria/` at the same time. There is one detail file per deliverable, and a re-evaluation overwrites the same file. After a document is moved, it is handled as described in “When the location of a document has changed”.
 
-In a re-evaluation, `rule`, `severity`, `line`, and `message` from `findings[]` of the grade result sidecar are included in the plan as the previous findings. `line` is the position found again in the current body from the recorded text. The text of that line is not shown. This is because, if it were shown, it could be copied into the quotation without reading the body. For a finding whose text is not found, `line` is not shown; `location: changed-after-previous-grade` and the text as of the previous time (`previous_anchor`) are shown. `message` shows `message_ja` for display if there is one, and otherwise the authoritative `message`. Old records with English as the authoritative text are shown in Japanese if there is a Japanese translation. The agent checks whether each finding is still unresolved, and if it is, includes it in the findings of this time without changing a single character of the shown `message` (and without translating it even when it is shown in English), with a severity equal to or higher than the previous one and a `QUOTE` from the current body. See “Handling of previous findings” for the handling of restatements without a basis in the body. `grade apply` treats a finding that matches either the previous authoritative `message` or `message_ja` as unresolved; if the submitted severity is lighter than the previous one, it returns it to the previous value and corrects the level of the corresponding viewpoint down to the severity limit. For a finding restated in Japanese, that Japanese becomes the new authoritative text, and English authoritative text moves to Japanese with each re-evaluation. When the previous problem has been resolved and only another, minor problem remains, the agent includes the basis for the lower severity in `message` of a new finding. So that the judgment is not swayed by the previous assignment of viewpoints, the agent evaluates each viewpoint independently on the current basis, and also detects problems not in the previous findings. The previous levels, score, and verdict, and the history of resolution, are not carried over to the plan. With `--target kata`, findings from the old mechanical check, which made even `_ASSUMPTION_` major (the message is the Japanese text meaning “Unresolved `_TODO_` / `_ASSUMPTION_` remains.”), are not shown as previous findings. Findings attached by the mechanical check of `vp-qe-config-validity` are not shown for any target. Markers that still remain are pointed out again by the check of `grade apply`. The applied result overwrites the latest sidecar, and the body of the deliverable is not changed.
+In a re-evaluation, `rule`, `severity`, `line`, and `message` from `findings[]` of the grade result sidecar are included in the plan as the previous findings.
+
+- `line` is the position found again in the current body from the recorded text. The text of that line is not shown. This is because, if it were shown, it could be copied into the quotation without reading the body. For a finding whose text is not found, `line` is not shown; `location: changed-after-previous-grade` and the text as of the previous time (`previous_anchor`) are shown.
+- `message` shows `message_ja` for display if there is one, and otherwise the authoritative `message`. Old records with English as the authoritative text are shown in Japanese if there is a Japanese translation.
+- The previous levels, score, and verdict, and the history of resolution, are not carried over to the plan.
+- With `--target kata`, findings from the old mechanical check, which made even `_ASSUMPTION_` major (the message is the Japanese text meaning “Unresolved `_TODO_` / `_ASSUMPTION_` remains.”), are not shown as previous findings. Findings attached by the mechanical check of `vp-qe-config-validity` are not shown for any target. Markers that still remain are pointed out again by the check of `grade apply`.
+
+The agent handles the previous findings as follows. See “Handling of previous findings” for how the returned restatements are checked.
+
+- It checks whether each finding is still unresolved, and if it is, includes it in the findings of this time without changing a single character of the shown `message` (and without translating it even when it is shown in English), with a severity equal to or higher than the previous one and a `QUOTE` from the current body.
+- When the previous problem has been resolved and only another, minor problem remains, it includes the basis for the lower severity in `message` of a new finding.
+- So that the judgment is not swayed by the previous assignment of viewpoints, it evaluates each viewpoint independently on the current basis, and also detects problems not in the previous findings.
+
+The applied result overwrites the latest sidecar, and the body of the deliverable is not changed.
 
 Before judging, an executor with path references reads in full, with a file reading tool, the evaluation target, all reference materials, and the selected good example that the plan shows, and leaves the read operation of each path in the execution log. An executor that uses embedding reads only the same range embedded in the plan. The reference materials are used to compare the consistency between deliverables, and the good example is used to compare the concreteness of each section, the density of the basis, and what is missing or excessive; neither is an evaluation target. The executor does not mechanically carry over the expressions or defects of the example, and uses the rubric and viewpoints as the final assessment criteria. If the necessary materials cannot be read, the executor ends abnormally without guessing the content. The frontmatter of the grade plan and its section structure (“What to do in this task / Target item / How to proceed / Completion procedure / Conditions for abnormal termination”) conform to the exec plan. The mechanical check of `vp-qe-config-validity` makes `_TODO_` / `_ASSUMPTION_` in the body major with `--target deliverable`, but makes only `_TODO_` major with `--target kata`. This is because the standard for samples requires undecided matters to be made explicit with `_ASSUMPTION_` / `_UNDECIDED_`. For either target, markers in inline code and code blocks are regarded as explanations of the notation and are not counted.
 
