@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: a7a7270b4068a89e3afba671a6e4e448434397f1d05943e83285f7cfca49a560
+    source_hash: 0e20c8426544060e511fcfdc12b8ba997338c0d4e068ebe18331f3dcaf261002
     date: "2026-12-25"
 ---
 
@@ -135,9 +135,6 @@ Main options:
 | `--worktree`                            | Executes in isolation in a worktree                                                                                                                                              | `run --task` / `run --register` / `run --job`                                                               |
 | `--in-place`                            | Executes a register item in the current working tree (overrides `run.register_execution`)                                                                                        | `run --register`                                                                                            |
 | `--track-state`                         | Records the claim / complete state events                                                                                                                                        | `run --task`                                                                                                |
-| `--reset-worktree`                      | Discards the exec worktree and branch of the released task, after saving uncommitted and unintegrated changes                                                                    | `release`                                                                                                   |
-| `--all-blocked`                         | Returns all `blocked` tasks of the project to `todo` (`--task` is ignored)                                                                                                       | `release`                                                                                                   |
-| `--take-over`                           | Becomes the holder of the claim at the same time as unblocking (human actors only)                                                                                               | `unblock`                                                                                                   |
 | `--archive-on-success`                  | Deprecated and has no effect. Execution records remain in the normal run directory even without it                                                                               | `run`                                                                                                       |
 | `--register <PJR-ID>`                   | Specifies register items (`run` accepts multiple IDs separated by spaces or commas, `plan` accepts only one; the default location is `run.register_execution`)                   | `run` / `plan`                                                                                              |
 | `--register-filter`                     | Selects register items deterministically by the conditions of type / priority / status / limit                                                                                   | `run`                                                                                                       |
@@ -156,7 +153,6 @@ Main options:
 | `--on-rate-limit <action>`              | What to do when a designated agent reaches its limit. `stop` / `wait` / `fallback`                                                                                               | `run` / `resume`                                                                                            |
 | `--fallback-executor-by <name>`         | Agent that takes over the executor stage only once, on `fallback` for a rate limit or when a connection cannot be made                                                           | `run` / `resume`                                                                                            |
 | `--fallback-reporter-by <name>`         | Agent that takes over the reporter stage only once, on `fallback` for a rate limit or when a connection cannot be made                                                           | `run` / `resume`                                                                                            |
-| `--due`                                 | Targets tasks deferred by a usage limit whose resume time has come                                                                                                               | `resume`                                                                                                    |
 
 #### 1.2.3. Examples
 
@@ -255,7 +251,25 @@ For multiple items, you can also specify the executor per item, as in `--executo
 
 See the [Schedule Execution Operation Guide](../guides/schedule-operation-guide.md) for the claim protection and selection strategy of `exec scheduler` and the slot management of `--auto --loop --parallel`, and the [exec Operation Guide](../guides/exec-operation-guide.md) for the conditions for running `exec reopen`.
 
-`--register` executes the items of the specified tickets. `--register-filter` selects items by the comma-separated conditions of `--register-types` / `--register-priorities` / `--register-statuses` and by `--register-limit`, a positive integer. When the conditions are omitted, items that are open and of an executable type are the targets. In both cases, the types that can be executed are `todo` / `issue` / `change-request` / `question` / `risk`; `epic` / `decision` / `note` / `handoff` are not targets. The default execution location is chosen with `run.register_execution` (`worktree` / `in-place`) in `.specdojo/exec-defaults.yaml`; when it is not set, it is in-place for compatibility. `--worktree` / `--in-place` override the setting, and specifying both is an error. Worktree mode isolates the changes to deliverables, serializes the status transitions (`start` / `review` / `waiting`), and merges back on success. Just before the merge back, the intermediate commits of the exec branch (such as the checkpoint of `start`, the deliverables, and `review`) are folded into one commit, so one successful execution puts two commits into the integration destination: the folded commit and the merge commit. Worktree executions of schedule tasks (`--auto`, `--track`, and `--task`) are folded in the same way (see `merge` in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]). When `--post-review` or `run.register_post_review: true` is specified, completion is judged after the merge back, and a todo / issue can be closed automatically. `--parallel <n>` can be specified only in worktree mode.
+Execution of register items (`--register` and `--register-filter`) works as follows.
+
+- Selecting items
+  - `--register` executes the items of the specified tickets.
+  - `--register-filter` selects items by the comma-separated conditions of `--register-types` / `--register-priorities` / `--register-statuses` and by `--register-limit`, a positive integer. When the conditions are omitted, items that are open and of an executable type are the targets.
+- Target types (the same for both ways of selecting)
+  - Types that can be executed: `todo` / `issue` / `change-request` / `question` / `risk`
+  - Types that are not targets: `epic` / `decision` / `note` / `handoff`
+- How the execution location is decided
+  - The default is chosen with `run.register_execution` (`worktree` / `in-place`) in `.specdojo/exec-defaults.yaml`. When it is not set, it is in-place for compatibility.
+  - `--worktree` / `--in-place` override the setting. Specifying both is an error.
+- Merge and commits (worktree mode)
+  - It isolates the changes to deliverables, serializes the status transitions (`start` / `review` / `waiting`), and merges back on success.
+  - Just before the merge back, the intermediate commits of the exec branch (such as the checkpoint of `start`, the deliverables, and `review`) are folded into one commit. Therefore, one successful execution puts two commits into the integration destination: the folded commit and the merge commit.
+  - Worktree executions of schedule tasks (`--auto`, `--track`, and `--task`) are folded in the same way (see `merge` in the [[specdojo:exec-worktree-guide|exec worktree Operation Guide]]).
+- Review after the integration
+  - When `--post-review` or `run.register_post_review: true` is specified, completion is judged after the merge back, and a todo / issue can be closed automatically.
+- Specifying parallel execution
+  - `--parallel <n>` can be specified only in worktree mode.
 
 `--branch <repo>=<name>` overrides the name of the product work branch in the worktree mode of register. For example, specify `specdojo exec run --project prj-0001 --register PJR-0012 --worktree --branch app1=feature/login`. Repeat the option for multiple repositories. A repository that is not declared, a duplicate of the same repository, an empty value, and an invalid Git branch name are refused. When the name overlaps the branch of another item, it stops before start, so resolve it by changing the topic or with this specification. No sequence number is added automatically. It does not apply to the branches SpecDojo uses for recording. `--resume` uses the recorded name, so the specification does not need to be repeated, and changing to another name is refused.
 
@@ -563,6 +577,12 @@ Resumes an interrupted Schedule task, continuing with the existing run and workt
 
 `Usage: specdojo exec resume [options]`
 
+| Option  | Use                                                                |
+| ------- | ------------------------------------------------------------------ |
+| `--due` | Targets tasks deferred by a usage limit whose resume time has come |
+
+For the options shared with `exec run`, see the rows whose target includes `resume` in the main options table of “exec run”.
+
 #### 2.3.3. Detailed behavior
 
 When `--task` is omitted, `exec resume` of schedule selects tasks that are `doing` and `blocked` tasks at the reporter or integration stage that have a reference to the pipeline state, and resumes them up to the limit of `--parallel`. `blocked` tasks at the executor stage are not selected automatically; specify them individually. `--due` selects only tasks deferred by a usage limit whose resume time has come.
@@ -578,6 +598,11 @@ Returns a claimed task to `todo`.
 #### 2.4.2. Syntax and main options
 
 `Usage: specdojo exec release [options]`
+
+| Option             | Use                                                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `--reset-worktree` | Discards the exec worktree and branch of the released task, after saving uncommitted and unintegrated changes |
+| `--all-blocked`    | Returns all `blocked` tasks of the project to `todo` (`--task` is ignored)                                    |
 
 #### 2.4.3. Detailed behavior
 
@@ -599,6 +624,20 @@ Checks the proposed diff of a worktree execution that stopped because of protect
 
 `exec handoff apply --register <PJR-ID>` reads the proposed diff from the latest result of an item whose worktree execution became waiting because of `agent-config-write`, applies it to the integration destination, and commits it. The command always shows the diff, and changes nothing without explicit confirmation: `y` / `yes` in interactive use, or `--yes` in non-interactive execution. It stops before the commit when there is no proposed diff, when the diff is truncated, when it does not match the target paths in the handoff, when it contains a path that is not protected, when it cannot be applied to the integration destination, or when a target path already has changes. With multiple repositories, it commits the diffs separated by `# repo: <name>` to each declared integration destination, limited to those changes. When `package.json` was applied, check whether the dependency definitions were changed, regenerate and commit the corresponding lock file, and then run the `exec run --register ... --worktree --resume` that is shown.
 
+### 2.6. exec unblock
+
+#### 2.6.1. What it does
+
+Returns a `blocked` task to `doing`.
+
+#### 2.6.2. Syntax and main options
+
+`Usage: specdojo exec unblock [options]`
+
+| Option        | Use                                                                                |
+| ------------- | ---------------------------------------------------------------------------------- |
+| `--take-over` | Becomes the holder of the claim at the same time as unblocking (human actors only) |
+
 ## 3. Check
 
 ### 3.1. exec validate
@@ -615,7 +654,25 @@ Validates the Schedule, events, the location of execution records, and the Git e
 
 `exec validate --all-projects --records-only` checks the `projects` in the settings in order, and returns exit code 1 if any of them has a violation. `--commit <rev>` can also be specified. `external_projects` are not targets, and it cannot be used together with `--project`.
 
-`exec validate` normally reports a run with only part of its records as `WARN:`, and returns exit code 0 if the only problem is missing records. `--records-only` makes the same missing records an `ERROR:` with exit code 1. In both modes, the following are neither errors nor warnings: a run from before the introduction of evidence that has both plan and result and no state or evidence; an earlier attempt after migration that has only state and evidence, where another run of the same origin and item has the pair of plan and result; a stopped run that has plan, result, and state but no evidence, where some stage in state is `blocked` or `failed` and no stage is `running` (not excluded when state cannot be read or has a different form); and records in the old `exec/plans/`, `results/`, and `evidence/`. `execution/grade/generated/` and empty lock directories are also excluded from the location check. Any other location violation, a lock that Git does not ignore, and a failure of the Git check are errors in normal use too. `--schedule-only` checks only the schedule and events, as before. `--records-only --commit <rev>` checks the records in the tree of `<rev>` instead of the working tree, and does not target uncommitted runs or empty directories (it is used in the pre-push check).
+What is checked and how the results are handled differ by mode.
+
+| Mode              | What is checked                                                                                             | A run with only part of its records (missing records)                   | Any other location violation, a lock that Git does not ignore, and a failure of the Git check |
+| ----------------- | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Normal            | The schedule and events, the location of execution records, and the Git exclusion of locks                  | Reported as `WARN:`. Exit code 0 if the only problem is missing records | Error (exit code 1)                                                                           |
+| `--records-only`  | The location of execution records, the schema and file names of exec events, and the Git exclusion of locks | Reported as `ERROR:`. Exit code 1                                       | Error (exit code 1)                                                                           |
+| `--schedule-only` | Only the schedule and events                                                                                | Not checked                                                             | Not checked                                                                                   |
+
+The following are neither errors nor warnings, both in normal use and with `--records-only`.
+
+- A run from before the introduction of evidence: it has both plan and result, and no state or evidence
+- An earlier attempt after migration: it has only state and evidence, and another run of the same origin and item has the pair of plan and result
+- A stopped run: it has plan, result, and state but no evidence, some stage in state is `blocked` or `failed`, and no stage is `running` (not excluded when state cannot be read or has a different form)
+- An old Job run that kept its attempts in separate runs: it has no plan, result, state, or evidence, and its `job-run.json` points to a plan or result in another run of the same Job
+- A run of work done by a human (the result has `execution: human`): it has only the result
+- Records in the old `exec/plans/`, `results/`, and `evidence/`
+- `execution/grade/generated/` and empty lock directories
+
+`--records-only --commit <rev>` checks the records in the tree of `<rev>` instead of the working tree. It does not target uncommitted runs or empty directories (it is used in the pre-push check).
 
 In normal use and with `--records-only`, the path length of execution records and exec events is also checked, and a path that exceeds 160 characters from the repository root is reported as `[path-too-long]` with exit code 1. See the [[specdojo:plan-result-lifecycle-guide|plan/result Life Cycle Guide]] for the conditions for excluding past records and the calculation for locations on Windows.
 
