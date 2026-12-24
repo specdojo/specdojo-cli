@@ -1,19 +1,14 @@
 // 道具が実際に外へ出る処理（npm への問い合わせ、tar、コマンドの実行）。単体テストでは run.js の
-// deps で差し替える。コマンドは shell を通さずに起動する（Windows の npm などの .cmd だけは shell で起動する）。
+// deps で差し替える。コマンドは shell を通さずに起動する（Windows の npm などの .cmd は platform-spawn.js が組み立てる）。
 
 import { execFile, spawn } from "node:child_process";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
+import { platformSpawn } from "./platform-spawn.js";
 
 const execFileAsync = promisify(execFile);
-const isWindows = process.platform === "win32";
-
-/** @param {string} command */
-function needsShell(command) {
-  return isWindows && ["npm", "npx", "pnpm", "yarn"].includes(command);
-}
 
 /** @param {unknown} error */
 function errorMessage(error) {
@@ -26,10 +21,11 @@ function errorMessage(error) {
 
 /** @param {string[]} args @param {string} [cwd] */
 async function execNpm(args, cwd) {
-  const { stdout } = await execFileAsync("npm", args, {
+  const invocation = platformSpawn("npm", args);
+  const { stdout } = await execFileAsync(invocation.command, invocation.args, {
     ...(cwd ? { cwd } : {}),
     encoding: "utf8",
-    shell: needsShell("npm"),
+    ...invocation.options,
   });
   return stdout;
 }
@@ -138,8 +134,12 @@ export async function removeDir(dir) {
  */
 export function runCommand(command, cwd) {
   return new Promise((resolve, reject) => {
-    const shell = needsShell(command.command);
-    const child = spawn(command.command, command.args, { cwd, stdio: "inherit", shell });
+    const invocation = platformSpawn(command.command, command.args);
+    const child = spawn(invocation.command, invocation.args, {
+      cwd,
+      stdio: "inherit",
+      ...invocation.options,
+    });
     child.on("error", (error) => {
       reject(new Error(`Cannot start ${command.command}: ${error.message}`, { cause: error }));
     });

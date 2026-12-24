@@ -23,6 +23,16 @@ export const en = {
   "gitignore.header": "Dependencies and specdojo outputs (added by specdojo config init)",
   "viewpoints.title": "Review Viewpoints",
 
+  "gitBash.missing":
+    "On Windows, agent commands need bash.exe from Git for Windows (the WSL bash.exe does not work). Install it from https://gitforwindows.org/. If it is already installed, set the environment variable {variable} to the absolute path of bash.exe (for example C:\\Program Files\\Git\\bin\\bash.exe).",
+  "gitBash.configuredMissing":
+    "{path} in the environment variable {variable} cannot be used: the file does not exist, or it is the WSL bash.exe. Set the absolute path of bash.exe from Git for Windows (for example C:\\Program Files\\Git\\bin\\bash.exe). If Git for Windows is not installed, get it from https://gitforwindows.org/.",
+  "orchestrator.promptFileInstruction":
+    "Read {path} and treat its content as the instructions you follow in this conversation.",
+  "orchestrator.promptFileMissing": "Cannot read the file given with --prompt-file: {path}",
+  "orchestrator.promptFileUnsupported":
+    "--prompt-file works only with codex and antigravity (given: {provider}). Other providers select the instructions with --agent.",
+
   // init と config scaffold の画面。
   "scaffold.created": "Created: {path}",
   "scaffold.written": "Written: {path}",

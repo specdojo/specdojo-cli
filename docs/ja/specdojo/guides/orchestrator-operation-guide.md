@@ -107,6 +107,14 @@ OpenCode でも、起動時に宣言済みルートだけを許可し、設定�
 
 分離環境が必要な場合は、追加の任意手順として `devcontainer scaffold` を利用できます。既存の `.devcontainer/` は上書きされず、provider の設定ディレクトリは名前付きボリュームへ保存されます。詳細は [[specdojo:command-reference-setup|CLIコマンドリファレンス（導入と設定）]] の `devcontainer` を参照してください。
 
+#### 2.1.1. Windows で使う
+
+`orch:*` は、npm が script を `cmd.exe` で流しても動きます。以前の版が追加した `orch:sol`・`orch:luna`・`orch:agy`・`orch:agy-neon` は `"$(cat …)"` を含み、`cmd.exe` では指示の本文が渡りません。scaffold は既存の script を上書きしないため、次の順に直します。Linux・macOS だけで使う場合、直す必要はありません。
+
+1. `package.json` から、`$(cat` を含む `orch:*` の行を手で消します。
+2. `npx specdojo config scaffold --provider codex`（antigravity なら `--provider antigravity`）を流し、`--prompt-file` を使う新しい script を追加します。
+3. `npm run orch:sol` などで起動し、オーケストレーターが指示のファイルを読むことを確かめます。
+
 ### 2.2. VS Code から使う
 
 VS Code の各種 AI 拡張機能からオーケストレーターを利用することもできます。拡張機能ごとの起動手順は次のとおりです。
@@ -136,11 +144,11 @@ npx specdojo config scaffold --provider antigravity --dry-run
 npx specdojo config scaffold --provider antigravity
 npm run orch:agy
 # または
-specdojo orchestrator launch --provider antigravity -- --model gemini-pro-orchestrator \
-  -i "$(cat .specdojo/antigravity/orchestrator.md)"
+specdojo orchestrator launch --provider antigravity \
+  --prompt-file .specdojo/antigravity/orchestrator.md -- --model gemini-pro-orchestrator
 ```
 
-`-i` は初期指示を渡して対話を続ける引数です。起動処理は orchestrator プロファイルと宣言済み repository を一つの `--settings` JSON へまとめ、cwd とともに `--add-dir` へ渡します。`references` は読み取りだけを許可します。`agentMode: ""`・`toolPermission: "request-review"` と編集の確認制を維持し、秘密情報・Git metadata・直接の push を拒否します。
+`--prompt-file` の指示は、初期指示を渡して対話を続ける agy の引数 `-i` で渡ります。起動処理は orchestrator プロファイルと宣言済み repository を一つの `--settings` JSON へまとめ、cwd とともに `--add-dir` へ渡します。`references` は読み取りだけを許可します。`agentMode: ""`・`toolPermission: "request-review"` と編集の確認制を維持し、秘密情報・Git metadata・直接の push を拒否します。
 
 非対話の executor / reporter は `specdojo agent launch --provider antigravity --role <edit|review|report> -- <agy 引数>` を使います。`init --provider antigravity --exec` は対応する member と command template も作ります。`devcontainer scaffold --provider antigravity` は公式 CLI の導入と設定の永続化を用意します。モデルは利用者自身の `agy models` で確認してください。
 

@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 51fc82589dbe7c5f0616758324186d91d1c177d055bcec8a025983456fc83513
+    source_hash: 6e10338357ee778558b5802f8a9d6616127183b29cfbc69a040499f0bba525a9
     date: "2026-12-24"
 ---
 
@@ -564,6 +564,23 @@ providers:
     agent_timeout_seconds: 7200
 ```
 
+#### 5.6.1. Startup on Windows
+
+The agent commands (`command_template`, and `command` of a member) run with `/bin/sh` on Linux and macOS, and with `bash.exe` of Git for Windows on Windows. This is the same even when `specdojo` is started from PowerShell or `cmd.exe`. It applies to `exec trial`, the diagnosis of the watch, and the triage of the inbox as well as to the executor and reporter. Single quotes, environment variables before the command, `"$(cat)"`, and paths that contain spaces can be written in the same way as on Linux and macOS. The steps of jobs and routines still run with `cmd.exe` ([[specdojo:job-sequence-guide|Examples of Sequential Jobs]]).
+
+`bash.exe` is searched for in the following order. Those that start WSL, such as `C:\Windows\System32\bash.exe`, are not selected.
+
+1. The absolute path in the environment variable `SPECDOJO_GIT_BASH`. When the value cannot be used, it stops without moving on to the other candidates.
+2. `bin\bash.exe` in the installation location of Git for Windows, obtained from `git --exec-path`.
+3. `bin\bash.exe` in the default installation locations (`Program Files\Git`, and `%LOCALAPPDATA%\Programs\Git` for an installation per user).
+
+When it is not found, `doctor`, and `exec run`, `exec resume`, and so on before they start an agent, show how to install it and stop with exit code 1. `exec run --dry-run` does not check this, because it does not start an agent.
+
+Note the following points on Windows.
+
+- So that Git Bash does not rewrite arguments and environment variables that it regards as paths, the command is started with `MSYS_NO_PATHCONV=1`, `MSYS2_ARG_CONV_EXCL=*`, and `MSYS2_ENV_CONV_EXCL=*`. These environment variables are also inherited by the agent and by the Git Bash that the agent opens. A path of the form `/c/...` or `/tmp/...` passed to a Windows executable is not converted, so use a relative path or a path converted with `cygpath -w`.
+- A command line on Windows is limited to 32,767 characters. A provider to which the prompt is passed as an argument with `"$(cat)"` (copilot and antigravity) can fail to start with a long plan. claude, codex, and opencode, to which it is passed through stdin, do not reach this limit.
+
 ### 5.7. Remedies of the watch
 
 `watch` selects the remedy to apply for each kind of stop classified by `orchestrator watch-scan`. The default of every remedy is `none`, and if `watch` is not written, the watch only records and reports. No remedy is applied to stops that need a decision, interruptions, and stops that could not be classified, regardless of the settings. “Applying remedies to stopped executions” in the [[specdojo:exec-watch-guide|Execution Watch Guide]] is the authoritative source for the behavior and records of the remedies.
@@ -1106,7 +1123,7 @@ The automatic record is written to the handoff section of the edit result (a ded
 
 ### 8.5. Validating values in agent-members.yaml (measure against nickname injection)
 
-`nickname` is expanded without escaping into `{nickname}` of `providers.<provider>.command_template`, and the expanded command is executed with `shell: true`. The following three layers prevent abuse of this.
+`nickname` is expanded without escaping into `{nickname}` of `providers.<provider>.command_template`, and the expanded command is executed in a shell (`bash.exe` of Git for Windows on Windows). The following three layers prevent abuse of this.
 
 - Write boundary: The agent definitions are placed in the protected `.specdojo/agent-members.yaml`.
 - Input validation: `loadMemberRoster` validates against `agent-members.schema.yaml` at execution, and refuses a `nickname` that does not match `^[a-z0-9][a-z0-9_-]{0,62}$`.

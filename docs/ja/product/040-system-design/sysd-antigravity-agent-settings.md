@@ -65,7 +65,7 @@ Linux の `--sandbox` は kernel namespace（nsjail）でコマンドを隔離�
 
 executor 向けの stage 契約は `src/exec/run/agent.ts` が plan 末尾へ付加し、reporter の prompt・出力契約は `src/exec/reporter.ts`、両 stage の進行は `src/exec/run/agent-pipeline.ts` が担う。executor は成果物の編集と検証だけを行い result・lifecycle を更新せず、reporter は evidence から構造化結果を返すだけでファイルを書かない。したがって `templates/antigravity/agents/` は設けない。`config scaffold --provider antigravity` は役割プロファイル、オーケストレーター、provider 設定スニペットと共通 skill をリポジトリへ配置する。user-level 設定生成（`--global`）は対応しない。必要な場合のバックアップ・手動反映・確認手順は配布原本 `templates/antigravity/README.md` に従う。
 
-対話型オーケストレーターはファイル定義 agent ではなく、`npm run orch:agy` が `gemini-pro-orchestrator`、`npm run orch:agy-neon` が `gemini-pro-orchestrator-neon` を指定し、指示本文を `-i` で渡して起動する。渡す本文は、`config scaffold` が追加する両スクリプトでは `.specdojo/antigravity/orchestrator.md`、SpecDojo 本体のプロジェクトリポジトリ（specdojo-specdojo）に手で書いた `orch:agy` では正本の `.agents/specdojo-orchestrator.agent.md` とする。本体のプロジェクトリポジトリに `orch:agy-neon` はない。
+対話型オーケストレーターはファイル定義 agent ではなく、`npm run orch:agy` が `gemini-pro-orchestrator`、`npm run orch:agy-neon` が `gemini-pro-orchestrator-neon` を指定し、指示を `-i` で渡して起動する。`config scaffold` が追加するスクリプトは `orchestrator launch --prompt-file` を使い、Linux・macOS では本文を、改行を引数で渡せない Windows ではファイルを読むよう求める 1 行を渡す。渡す本文は、`config scaffold` が追加する両スクリプトでは `.specdojo/antigravity/orchestrator.md`、SpecDojo 本体のプロジェクトリポジトリ（specdojo-specdojo）に手で書いた `orch:agy` では正本の `.agents/specdojo-orchestrator.agent.md` とする。本体のプロジェクトリポジトリに `orch:agy-neon` はない。
 
 ## 5. 認証・秘密情報
 

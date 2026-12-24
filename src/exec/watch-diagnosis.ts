@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { releaseLock, tryAcquireLock } from "../shared/cross-process-lock.js";
+import { agentCommandSpawn } from "../shared/git-bash.js";
 import { recordJson } from "../shared/record-paths.js";
 import type { MemberRoster } from "../shared/specdojo-config.js";
 import { resolveMemberCommand, type ExecDefaultsConfig } from "./agent-config.js";
@@ -168,9 +169,11 @@ async function diagnose(
   t: ExecTranslator,
 ): Promise<Pick<DiagnosisRecord, "status" | "proposal">> {
   const timeout = { seconds, key: "watch.diagnosis.timeout_seconds" };
-  const child = spawn(command, {
+  const launch = agentCommandSpawn(command);
+  const child = spawn(launch.command, launch.args, {
     cwd,
-    shell: true,
+    env: launch.env,
+    shell: launch.shell,
     stdio: ["pipe", "pipe", "pipe"],
     detached: usesAgentProcessGroup(timeout),
   });

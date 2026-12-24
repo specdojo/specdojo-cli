@@ -19,6 +19,16 @@ export const ja = {
   "gitignore.header": "依存と specdojo の生成物（specdojo config init が追記）",
   "viewpoints.title": "レビュー観点一覧",
 
+  "gitBash.missing":
+    "Windows で agent のコマンドを動かすには、Git for Windows の bash.exe が要ります（WSL の bash.exe は使えません）。https://gitforwindows.org/ から導入してください。導入済みなら、環境変数 {variable} に bash.exe の絶対パス（例: C:\\Program Files\\Git\\bin\\bash.exe）を設定してください。",
+  "gitBash.configuredMissing":
+    "環境変数 {variable} の {path} は使えません。Git for Windows の bash.exe の絶対パス（例: C:\\Program Files\\Git\\bin\\bash.exe）に直してください。ファイルが無いか、WSL の bash.exe を指しています。未導入なら https://gitforwindows.org/ から導入してください。",
+  "orchestrator.promptFileInstruction":
+    "{path} を読み、その内容を、この会話であなたが従う指示として扱ってください。",
+  "orchestrator.promptFileMissing": "--prompt-file のファイルを読めません: {path}",
+  "orchestrator.promptFileUnsupported":
+    "--prompt-file は codex と antigravity だけで使えます（指定: {provider}）。ほかの provider は --agent で指示を選びます。",
+
   // init と config scaffold の画面。
   "scaffold.created": "作成しました: {path}",
   "scaffold.written": "書き出しました: {path}",

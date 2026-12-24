@@ -3,14 +3,16 @@ import { EventEmitter } from "node:events";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { constants as osConstants, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildOrchestratorLaunch,
+  orchestratorPromptArguments,
   resolveOrchestratorLaunch,
   runOrchestratorLaunch,
   type OrchestratorLaunch,
 } from "../../../src/orchestrator/launch.js";
 import { claudeRulePath } from "../../../src/exec/task-repos.js";
+import { platformSpawn } from "../../../src/shared/platform-spawn.js";
 import { antigravityPermissionPath, resolvedSlashPath } from "../../helpers/platform-path.js";
 
 // Repository roots are resolved; on Windows `/workspace/app1` lands on the current drive.
@@ -484,6 +486,107 @@ describe("resolveOrchestratorLaunch", () => {
       }
     },
   );
+});
+
+describe("orchestratorPromptArguments", () => {
+  let root: string;
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "specdojo-prompt-file-"));
+    writeFileSync(join(root, "orchestrator.md"), "# Title\n\nBody\n\n");
+  });
+  afterEach(() => rmSync(root, { recursive: true, force: true }));
+
+  it("passes the content like $(cat <file>) on POSIX", () => {
+    const options = { promptFile: "orchestrator.md", cwd: root, platform: "linux" as const };
+    expect(orchestratorPromptArguments({ ...options, provider: "codex" })).toEqual([
+      "# Title\n\nBody",
+    ]);
+    expect(orchestratorPromptArguments({ ...options, provider: "antigravity" })).toEqual([
+      "-i",
+      "# Title\n\nBody",
+    ]);
+  });
+
+  it.each(["ja", "en"] as const)(
+    "passes one line that names the file on Windows (%s)",
+    (locale) => {
+      const [prompt] = orchestratorPromptArguments({
+        provider: "codex",
+        promptFile: "orchestrator.md",
+        cwd: root,
+        platform: "win32",
+        locale,
+      });
+      expect(prompt).toContain(join(root, "orchestrator.md").replaceAll("\\", "/"));
+      expect(prompt).not.toMatch(/[\r\n]/);
+      // shim でも止まらない。
+      expect(() => platformSpawn("codex.cmd", [prompt], { platform: "win32" })).not.toThrow();
+    },
+  );
+
+  it("rejects a missing file and a provider that selects its instructions with --agent", () => {
+    expect(() =>
+      orchestratorPromptArguments({
+        provider: "codex",
+        promptFile: "none.md",
+        cwd: root,
+        locale: "en",
+      }),
+    ).toThrow("Cannot read the file given with --prompt-file");
+    expect(() =>
+      orchestratorPromptArguments({
+        provider: "claude",
+        promptFile: "orchestrator.md",
+        cwd: root,
+        locale: "en",
+      }),
+    ).toThrow("only with codex and antigravity");
+  });
+});
+
+describe("runOrchestratorLaunch on Windows", () => {
+  async function launchOnWindows(installed: string, args: string[]) {
+    const child = Object.assign(new EventEmitter(), { kill: vi.fn(() => true) });
+    const spawnProcess = vi.fn(() => child);
+    const result = runOrchestratorLaunch(
+      {
+        command: "claude",
+        args,
+        cwd: "C:\\ws",
+        env: { Path: "C:\\Program Files\\nodejs;C:\\bin", ComSpec: "cmd.exe" },
+      },
+      spawnProcess as unknown as typeof spawn,
+      new EventEmitter(),
+      { platform: "win32", exists: (file) => file === installed },
+    );
+    child.emit("exit", 0, null);
+    await result;
+    return spawnProcess.mock.calls[0] as unknown as [string, string[], Record<string, unknown>];
+  }
+
+  it("starts the npm shim through cmd.exe", async () => {
+    const [command, args, options] = await launchOnWindows(
+      "C:\\Program Files\\nodejs\\claude.cmd",
+      ["--model", "opus"],
+    );
+    expect(command).toBe("cmd.exe");
+    expect(args).toEqual([
+      "/d",
+      "/s",
+      "/c",
+      '"C:\\Program^ Files\\nodejs\\claude.cmd ^^^"--model^^^" ^^^"opus^^^""',
+    ]);
+    expect(options).toMatchObject({ windowsVerbatimArguments: true, stdio: "inherit" });
+  });
+
+  it("starts a native executable directly with unescaped arguments", async () => {
+    const [command, args, options] = await launchOnWindows("C:\\bin\\claude.exe", [
+      "Edit(//c/ws/**)",
+    ]);
+    expect(command).toBe("C:\\bin\\claude.exe");
+    expect(args).toEqual(["Edit(//c/ws/**)"]);
+    expect(options).not.toHaveProperty("windowsVerbatimArguments");
+  });
 });
 
 describe("runOrchestratorLaunch", () => {

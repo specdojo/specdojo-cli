@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 128b5a7171fc6af14545f33e0899612cd5d607accc4e3feec2a7a561f72f31ee
+    source_hash: 2d2d0ecd10a0dda8a8ab53ff43414410ca815087e1a65f93ce116d2bca4d4b29
     date: "2026-12-24"
 ---
 
@@ -109,6 +109,14 @@ With OpenCode too, only the declared roots are permitted at startup, and the con
 
 When you need an isolated environment, you can use `devcontainer scaffold` as an additional optional step. An existing `.devcontainer/` is not overwritten, and the settings directory of the provider is saved in a named volume. See `devcontainer` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for details.
 
+#### 2.1.1. Using it on Windows
+
+The `orch:*` scripts work even when npm runs them with `cmd.exe`. `orch:sol`, `orch:luna`, `orch:agy`, and `orch:agy-neon` added by earlier versions contain `"$(cat …)"`, and with `cmd.exe` the body of the instructions is not passed. scaffold does not overwrite existing scripts, so correct them in the following order. If you use them only on Linux and macOS, you do not need to correct them.
+
+1. Delete by hand from `package.json` the lines of `orch:*` that contain `$(cat`.
+2. Run `npx specdojo config scaffold --provider codex` (`--provider antigravity` for antigravity) to add the new scripts that use `--prompt-file`.
+3. Start with `npm run orch:sol` or the like, and confirm that the orchestrator reads the file of the instructions.
+
 ### 2.2. Using it from VS Code
 
 You can also use the orchestrator from the various AI extensions of VS Code. The startup steps for each extension are as follows.
@@ -138,11 +146,11 @@ npx specdojo config scaffold --provider antigravity --dry-run
 npx specdojo config scaffold --provider antigravity
 npm run orch:agy
 # or
-specdojo orchestrator launch --provider antigravity -- --model gemini-pro-orchestrator \
-  -i "$(cat .specdojo/antigravity/orchestrator.md)"
+specdojo orchestrator launch --provider antigravity \
+  --prompt-file .specdojo/antigravity/orchestrator.md -- --model gemini-pro-orchestrator
 ```
 
-`-i` is the argument that passes the initial instructions and continues the dialogue. The startup process combines the orchestrator profile and the declared repositories into one `--settings` JSON, and passes them together with the cwd to `--add-dir`. `references` are permitted for reading only. It keeps `agentMode: ""`, `toolPermission: "request-review"`, and the confirmation of edits, and refuses secrets, Git metadata, and direct pushes.
+The instructions of `--prompt-file` are passed with `-i`, the argument of agy that passes the initial instructions and continues the dialogue. The startup process combines the orchestrator profile and the declared repositories into one `--settings` JSON, and passes them together with the cwd to `--add-dir`. `references` are permitted for reading only. It keeps `agentMode: ""`, `toolPermission: "request-review"`, and the confirmation of edits, and refuses secrets, Git metadata, and direct pushes.
 
 For the non-interactive executor / reporter, use `specdojo agent launch --provider antigravity --role <edit|review|report> -- <agy arguments>`. `init --provider antigravity --exec` also creates the corresponding members and command templates. `devcontainer scaffold --provider antigravity` prepares the installation of the official CLI and the persistence of the settings. Check the models with the user's own `agy models`.
 

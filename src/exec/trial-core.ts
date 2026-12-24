@@ -17,6 +17,7 @@ import {
 import type { EvidenceValidation, ExecEvidence } from "./evidence.js";
 import type { ReporterOutput } from "./reporter.js";
 import { ensureDir, safeSlug } from "./shared.js";
+import { agentCommandSpawn } from "../shared/git-bash.js";
 import { localConfigEnvironment } from "../shared/local-config.js";
 import {
   maskRecordPaths,
@@ -416,10 +417,11 @@ export function spawnAgent(
   return new Promise((resolveOutcome) => {
     const protectedConfigBefore = captureAgentProtectedConfigSnapshot(cwd);
     const gitStateBefore = captureAgentGitStateSnapshot(cwd);
-    const child = spawn(command, {
+    const launch = agentCommandSpawn(command, { ...env, [AGENT_ROLE_ENV]: stageRole });
+    const child = spawn(launch.command, launch.args, {
       cwd,
-      env: { ...env, [AGENT_ROLE_ENV]: stageRole },
-      shell: true,
+      env: launch.env,
+      shell: launch.shell,
       stdio: ["pipe", "pipe", "pipe"],
     });
     const stopTracking = stageRole === "executor" ? trackExecutor(child.pid, cwd) : () => undefined;

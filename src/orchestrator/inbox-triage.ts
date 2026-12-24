@@ -15,6 +15,7 @@ import { collectRegisterInboxEntries, type RegisterInboxEntry } from "../registe
 import { VALID_PRIORITIES } from "../register/item.js";
 import { loadRegisterItems, resolveRegisterPaths } from "../register/register.js";
 import { releaseLock, tryAcquireLock } from "../shared/cross-process-lock.js";
+import { agentCommandSpawn } from "../shared/git-bash.js";
 import { gitEnvironment } from "../shared/git-environment.js";
 import { worktreeStatusPaths } from "../shared/git.js";
 import type { OutputLocale } from "../shared/output-locale.js";
@@ -220,10 +221,11 @@ async function runTriageAgent(
   seconds: number,
 ): Promise<AgentRun> {
   const timeout = { seconds, key: "--timeout-seconds" };
-  const child = spawn(command, {
+  const launch = agentCommandSpawn(command, gitEnvironment());
+  const child = spawn(launch.command, launch.args, {
     cwd,
-    env: gitEnvironment(),
-    shell: true,
+    env: launch.env,
+    shell: launch.shell,
     stdio: ["pipe", "pipe", "pipe"],
     detached: usesAgentProcessGroup(timeout),
   }) as ChildProcessWithoutNullStreams;

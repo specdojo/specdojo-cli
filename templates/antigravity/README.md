@@ -29,7 +29,7 @@ headless の edit は全コマンドを `command(*)` で許可し、git の add�
 対話型は生成された `npm run orch:agy`（または `npm run orch:agy-neon`）か次の入口を使います。
 
 ```sh
-specdojo orchestrator launch --provider antigravity -- --model gemini-pro-orchestrator -i "$(cat .specdojo/antigravity/orchestrator.md)"
+specdojo orchestrator launch --provider antigravity --prompt-file .specdojo/antigravity/orchestrator.md -- --model gemini-pro-orchestrator
 ```
 
 この入口は orchestrator プロファイルと選択 project の宣言済み repository を使い、cwd も `--add-dir` に加えます。保護設定の編集は利用者の承認に従い、秘密情報・Git metadata・push の制限は維持します。直接 `agy` を起動すると、この権限生成処理は適用されません。

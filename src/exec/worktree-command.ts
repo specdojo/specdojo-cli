@@ -54,6 +54,7 @@ import {
 import { buildInitialStateFromStrategy } from "./schedule/initial.js";
 import { buildScheduleIndex } from "./schedule/schedule.js";
 import { qualifyTaskId } from "./shared.js";
+import { agentCommandSpawn } from "../shared/git-bash.js";
 import { taskWorktreeLocalConfigEnvironment } from "../shared/local-config.js";
 import {
   configuredProductRepos,
@@ -445,17 +446,18 @@ async function agent(opts: AgentOpts): Promise<void> {
   ];
   const protectedConfigBefore = captureAgentProtectedConfigAcrossRepos(agentRepos);
   const gitStateBefore = captureAgentGitStateAcrossRepos(agentRepos);
-  const child = spawn(command, {
+  const launch = agentCommandSpawn(command, {
+    ...withoutInheritedRepoEnvironment(gitEnvironment()),
+    ...taskWorktreeLocalConfigEnvironment(worktree.path),
+    SPECDOJO_SCHEDULE_PATH: context.schedulePath,
+    SPECDOJO_EXECUTION_PATH: context.executionPath,
+    ...productRepoEnvironment(worktree.path, worktree.repos, resolved.access),
+    [AGENT_ROLE_ENV]: "executor",
+  });
+  const child = spawn(launch.command, launch.args, {
     cwd: worktree.path,
-    env: {
-      ...withoutInheritedRepoEnvironment(gitEnvironment()),
-      ...taskWorktreeLocalConfigEnvironment(worktree.path),
-      SPECDOJO_SCHEDULE_PATH: context.schedulePath,
-      SPECDOJO_EXECUTION_PATH: context.executionPath,
-      ...productRepoEnvironment(worktree.path, worktree.repos, resolved.access),
-      [AGENT_ROLE_ENV]: "executor",
-    },
-    shell: true,
+    env: launch.env,
+    shell: launch.shell,
     stdio: ["pipe", "inherit", "inherit"],
   });
   child.stdin.end(withProductRepoPrompt(resolved.prompt, worktree.repos));

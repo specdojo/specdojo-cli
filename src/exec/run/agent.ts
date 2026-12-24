@@ -26,6 +26,7 @@ import {
   type AgentLimitSignal,
 } from "../limit.js";
 import { replaceDocIndexRefs } from "../../docs/doc-index.js";
+import { agentCommandSpawn } from "../../shared/git-bash.js";
 import { localConfigEnvironment } from "../../shared/local-config.js";
 import type { OutputLocale } from "../../shared/output-locale.js";
 import { execOutputLocale, execTranslator } from "../messages/index.js";
@@ -590,10 +591,11 @@ export async function executeAgent(
   // stdout is piped (not inherited) so it can be scanned for rate-limit signals: some CLIs print
   // the limit notice to stdout, not stderr (e.g. claude's "session limit"). Unless quiet, each
   // chunk is teed to the parent's stdout so live output/logging is preserved.
-  const child = spawn(agentCommand, {
+  const launch = agentCommandSpawn(agentCommand, { ...env, [AGENT_ROLE_ENV]: stageRole });
+  const child = spawn(launch.command, launch.args, {
     cwd,
-    env: { ...env, [AGENT_ROLE_ENV]: stageRole },
-    shell: true,
+    env: launch.env,
+    shell: launch.shell,
     stdio: ["pipe", "pipe", "pipe"],
     // PJR-K8F1: 時間の上限があるときは、孫まで止められるよう agent を自分の process group で起動する。
     detached: usesAgentProcessGroup(timeout, signal),

@@ -251,7 +251,9 @@ npx specdojo init --yes --no-tmux         # tmux は Git Bash に無いため使
 - `init`（と `config init`）は、作業ツリーの改行を LF にそろえる `.gitattributes` を置きます（`*.cmd`・`*.bat`・`*.ps1` だけ CRLF）。すでに `.gitattributes` があれば、`*` の行を前からある行より前に足すため、`*.sln text eol=crlf` のような個別の指定はそのまま効きます。すでに CRLF で checkout したファイルがある場合は、表示に従って `git add --renormalize .` を 1 回流して commit します。
 - 長いパスに備えて、clone 先と worktree の置き場は浅くします（「ワークスペースの準備と導入」を参照）。
 - SpecDojo が `npm`・`specdojo`・`markdownlint` などの `.cmd` を起動するときは、Windows では `cmd.exe` を介します。改行を含む引数は `cmd.exe` で渡せないため、複数行の本文は `register add --section-file` などでファイルから渡します。
-- agent の `command_template`、job と routine の段は、Windows では `cmd.exe` で動きます。配っている claude・codex・opencode の `command_template` はそのまま動きますが、copilot の `command_template` は `"$(cat)"` と一重引用符に頼るため、Windows では使えません。段の書き方の注意は [[specdojo:job-sequence-guide|ジョブシーケンスガイド]] を参照してください。
+- agent の `command_template` は、PowerShell や `cmd.exe` から `specdojo` を起動しても Git for Windows の `bash.exe` で動きます。一重引用符・コマンドの前の環境変数・`"$(cat)"` は Linux・macOS と同じ書き方で使えます。`bash.exe` は `git` の場所と既定の導入先から探し、見つからなければ `doctor` と `exec run` が導入を案内して止まります。別の場所に入れた場合は、環境変数 `SPECDOJO_GIT_BASH` に `bash.exe` の絶対パスを設定します。詳細は [[specdojo:exec-config-guide|exec設定ガイド]] の「Windows での起動」を参照してください。
+- job と routine の段は、agent のコマンドと違い、Windows では `cmd.exe` で動きます。段の書き方の注意は [[specdojo:job-sequence-guide|ジョブシーケンスガイド]] を参照してください。
+- 以前の版が `package.json` に追加した `orch:sol`・`orch:luna`・`orch:agy`・`orch:agy-neon` は `"$(cat …)"` を含むため、Windows では指示が渡りません。直し方は [[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]] の「Windows で使う」を参照してください。
 - Claude Code と codex の sandbox の効き方は、Windows では Linux・macOS と違います。agent に任せる前に、実機で `npx specdojo exec run --register <id>` を 1 件流し、agent が作業ツリーの外へ書けないことと、検証が通ることを確かめます。
 
 ## 2. 管理対象リポジトリと Git flow の設定

@@ -1,4 +1,5 @@
 import { spawn, type SpawnOptions } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { constants as osConstants } from "node:os";
 import { resolve } from "node:path";
 import { resolveReferences, validateReferences } from "../shared/reference-directories.js";
@@ -12,7 +13,15 @@ import {
   opencodeAgentNameFromArguments,
   opencodeExtraRootConfig,
 } from "../exec/opencode-permissions.js";
+import { sharedTranslator } from "../shared/messages/index.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import {
+  platformSpawn,
+  platformSpawnOptions,
+  resolveWindowsCommand,
+} from "../shared/platform-spawn.js";
+import {
+  getOutputLocale,
   loadConfig,
   resolveExternalProjects,
   specdojoRootDir,
@@ -154,10 +163,41 @@ export function buildOrchestratorLaunch(options: {
   };
 }
 
+/**
+ * `--prompt-file` の本文を、最初の指示として provider に渡す引数。Windows では、`codex.cmd` のような
+ * shim が改行を含む引数を受け取れず、コマンド行の長さにも上限があるため、本文の代わりに
+ * 「このファイルを読む」という 1 行を渡す。
+ */
+export function orchestratorPromptArguments(options: {
+  provider: OrchestratorProvider;
+  promptFile: string;
+  cwd: string;
+  locale?: OutputLocale;
+  platform?: NodeJS.Platform;
+}): string[] {
+  const { provider, promptFile } = options;
+  const t = sharedTranslator(options.locale);
+  if (provider !== "codex" && provider !== "antigravity") {
+    throw new Error(t("orchestrator.promptFileUnsupported", { provider }));
+  }
+  const path = resolve(options.cwd, promptFile);
+  let prompt: string;
+  try {
+    prompt = readFileSync(path, "utf8").replace(/\n+$/, "");
+  } catch (error) {
+    throw new Error(t("orchestrator.promptFileMissing", { path }), { cause: error });
+  }
+  if ((options.platform ?? process.platform) === "win32") {
+    prompt = t("orchestrator.promptFileInstruction", { path: path.replaceAll("\\", "/") });
+  }
+  return provider === "antigravity" ? ["-i", prompt] : [prompt];
+}
+
 export function resolveOrchestratorLaunch(options: {
   provider: OrchestratorProvider;
   providerArgs: readonly string[];
   project?: string;
+  promptFile?: string;
   env?: NodeJS.ProcessEnv;
 }): OrchestratorLaunch {
   const env = options.env ?? process.env;
@@ -180,9 +220,18 @@ export function resolveOrchestratorLaunch(options: {
       ...externalProjects.map((project) => project.repoRoot),
     ]),
   ];
+  // 本文を先に置き、利用者が足した可変長の引数（codex の `--image` など）に取り込まれないようにする。
+  const promptArgs = options.promptFile
+    ? orchestratorPromptArguments({
+        provider: options.provider,
+        promptFile: options.promptFile,
+        cwd: process.cwd(),
+        locale: getOutputLocale(config),
+      })
+    : [];
   const launch = buildOrchestratorLaunch({
     provider: options.provider,
-    providerArgs: options.providerArgs,
+    providerArgs: [...promptArgs, ...options.providerArgs],
     repoRoots,
     referenceRoots: resolveReferences(configRootDir, config).map((entry) => entry.root),
     cwd: rootDir,
@@ -205,14 +254,22 @@ export async function runOrchestratorLaunch(
   launch: OrchestratorLaunch,
   spawnProcess: typeof spawn = spawn,
   signalProcess: OrchestratorSignalProcess = process,
+  target: { platform?: NodeJS.Platform; exists?: (path: string) => boolean } = {},
 ): Promise<number> {
   return await new Promise<number>((resolveExit, reject) => {
+    const lookup = { ...target, env: launch.env };
+    const invocation = platformSpawn(
+      resolveWindowsCommand(launch.command, lookup),
+      launch.args,
+      lookup,
+    );
     const spawnOptions: SpawnOptions = {
       cwd: launch.cwd,
       env: launch.env,
       stdio: "inherit",
+      ...platformSpawnOptions(invocation),
     };
-    const child = spawnProcess(launch.command, launch.args, spawnOptions);
+    const child = spawnProcess(invocation.command, invocation.args, spawnOptions);
     const signalHandlers: Array<[NodeJS.Signals, () => void]> = [];
     let settled = false;
 
@@ -254,13 +311,14 @@ export async function runOrchestratorLaunch(
 /** `specdojo orchestrator launch` の本体。provider を解決して起動し、終了コードを引き継ぐ。 */
 export async function runOrchestratorLaunchCommand(
   providerArgs: string[],
-  opts: { provider: string; project?: string },
+  opts: { provider: string; project?: string; promptFile?: string },
 ): Promise<void> {
   try {
     const launch = resolveOrchestratorLaunch({
       provider: parseOrchestratorProvider(opts.provider),
       providerArgs,
       project: opts.project,
+      promptFile: opts.promptFile,
     });
     const exitCode = await runOrchestratorLaunch(launch);
     if (exitCode !== 0) process.exitCode = exitCode;

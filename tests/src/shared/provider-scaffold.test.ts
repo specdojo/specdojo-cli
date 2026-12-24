@@ -299,11 +299,11 @@ describe("buildProviderScaffoldPlan", () => {
     expect(paths).toContain(".specdojo/antigravity/agent-members-snippet.yaml");
     expect(paths).toContain(".agents/skills/specdojo-close-check/SKILL.md");
     expect(paths.some((file) => file.includes("settings.global.json"))).toBe(false);
-    expect(ORCHESTRATOR_NPM_SCRIPTS.antigravity["orch:agy"]).toContain(
-      "orchestrator launch --provider antigravity -- --model gemini-pro-orchestrator ",
+    expect(ORCHESTRATOR_NPM_SCRIPTS.antigravity["orch:agy"]).toBe(
+      "specdojo orchestrator launch --provider antigravity --prompt-file .specdojo/antigravity/orchestrator.md -- --model gemini-pro-orchestrator",
     );
-    expect(ORCHESTRATOR_NPM_SCRIPTS.antigravity["orch:agy-neon"]).toContain(
-      "orchestrator launch --provider antigravity -- --model gemini-pro-orchestrator-neon ",
+    expect(ORCHESTRATOR_NPM_SCRIPTS.antigravity["orch:agy-neon"]).toBe(
+      "specdojo orchestrator launch --provider antigravity --prompt-file .specdojo/antigravity/orchestrator.md -- --model gemini-pro-orchestrator-neon",
     );
     expect(ORCHESTRATOR_NPM_SCRIPTS.antigravity["orch:flash"]).toBeUndefined();
     expect(ORCHESTRATOR_NPM_SCRIPTS.antigravity["orch:argon"]).toBeUndefined();
@@ -659,14 +659,20 @@ describe("runProviderScaffold", () => {
     }
   });
 
+  it("uses no POSIX-only syntax in the orch: scripts, because npm runs them with cmd.exe on Windows", () => {
+    for (const scripts of Object.values(ORCHESTRATOR_NPM_SCRIPTS)) {
+      for (const script of Object.values(scripts)) expect(script).not.toMatch(/[$'`"]/);
+    }
+  });
+
   it.each([
     {
       provider: "codex",
       scripts: {
         "orch:sol":
-          'specdojo orchestrator launch --provider codex -- -m gpt-6.1-sol "$(cat .specdojo/codex/orchestrator.md)"',
+          "specdojo orchestrator launch --provider codex --prompt-file .specdojo/codex/orchestrator.md -- -m gpt-6.1-sol",
         "orch:luna":
-          'specdojo orchestrator launch --provider codex -- -m gpt-6-luna "$(cat .specdojo/codex/orchestrator.md)"',
+          "specdojo orchestrator launch --provider codex --prompt-file .specdojo/codex/orchestrator.md -- -m gpt-6-luna",
       },
       legacy: "orch:codex",
     },
@@ -674,9 +680,9 @@ describe("runProviderScaffold", () => {
       provider: "antigravity",
       scripts: {
         "orch:agy":
-          'specdojo orchestrator launch --provider antigravity -- --model gemini-pro-orchestrator -i "$(cat .specdojo/antigravity/orchestrator.md)"',
+          "specdojo orchestrator launch --provider antigravity --prompt-file .specdojo/antigravity/orchestrator.md -- --model gemini-pro-orchestrator",
         "orch:agy-neon":
-          'specdojo orchestrator launch --provider antigravity -- --model gemini-pro-orchestrator-neon -i "$(cat .specdojo/antigravity/orchestrator.md)"',
+          "specdojo orchestrator launch --provider antigravity --prompt-file .specdojo/antigravity/orchestrator.md -- --model gemini-pro-orchestrator-neon",
       },
       legacy: "orch:flash",
     },
