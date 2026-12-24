@@ -11,6 +11,31 @@ const TOKEN =
   /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>|<(\/?)([A-Za-z_][\w:.-]*)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/g;
 const ATTRIBUTE = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
 
+// 読み取りの式に合わず、`parseXml` が飛ばすタグの始まり。
+const TAG_START = /<\/?([A-Za-z_][\w:.-]*)/;
+
+export interface UnreadableTag {
+  name: string;
+  // 1 から数えた行。
+  line: number;
+}
+
+// 属性の書き方が崩れているなど、要素として読めない最初のタグ。無ければ null。
+export function findUnreadableTag(source: string): UnreadableTag | null {
+  const unreadableIn = (start: number, end: number): UnreadableTag | null => {
+    const match = TAG_START.exec(source.slice(start, end));
+    if (match === null) return null;
+    return { name: match[1], line: source.slice(0, start + match.index).split("\n").length };
+  };
+  let end = 0;
+  for (const match of source.matchAll(TOKEN)) {
+    const found = unreadableIn(end, match.index);
+    if (found !== null) return found;
+    end = match.index + match[0].length;
+  }
+  return unreadableIn(end, source.length);
+}
+
 export function decodeXmlEntities(text: string): string {
   return text.replace(/&(#x[0-9a-fA-F]+|#\d+|lt|gt|amp|quot|apos);/g, (_match, entity: string) => {
     if (entity.startsWith("#x")) return String.fromCodePoint(Number.parseInt(entity.slice(2), 16));

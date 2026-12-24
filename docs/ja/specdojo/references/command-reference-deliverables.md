@@ -791,7 +791,8 @@ trace:
 | `trace`                               | トレースの表の出力先。`levels` を省くと `traceable` の段を走査する                                                                                              |
 
 - tag の書式の正本は [[specdojo:cbt-test-code-rulebook|テストの実装（Contract-Based Testing）作成ルール]] の「テストの名前と契約」です。tag は `@req:<要求文書ID>:<項目ID>`、優先度は `@p0`・`@p1`・`@p2` と書きます。Playwright は tag と annotation（`type: "req"` の説明に `<要求文書ID>:<項目ID>`）を読みます。JUnit XML は、テスト名に埋め込んだ tag と、`<property name="tags">`・`<property name="req">` を読みます。テスト名の describe との区切りは `›`（Playwright）と `>`（Vitest）です。
-- テストは、対象の表の `テストコードの場所` の下にあるファイルの記載順に並べ、同じ観点（最上位の describe）の行を続けます。レポートに結果のないテスト（`playwright test --list --reporter=json` のレポートなど）は `未実行` にします。複数のレポートを並べると、同じテストは後のレポートの結果で埋めます。
+- テストは、対象の表の `テストコードの場所` の下にあるファイルの記載順に並べ、同じ観点（最上位の describe）の行を続けます。レポートに結果のないテスト（`playwright test --list --reporter=json` のレポートなど）は `未実行` にします。同じテストの結果が複数あるとき（Playwright の project ごと、複数のレポート）は、1 つでも失敗があれば `failed`、次に `flaky`、`passed`、`skipped` の順で 1 つにまとめ、`未実行` はほかに結果がないときだけにします。流し直しで通ったテストも、前の失敗のレポートを並べると `failed` になります。
+- Playwright の知らない `status` と、XML として読めない JUnit の要素は、結果を決められないためエラーにして、文書を書きません（終了コード 1）。
 - 手で書く部分は前の版の文書から引き継ぎます。対象別の文書は「自動化しないテストのケース」の章を、トレースの表は「目的と適用範囲」「ギャップと対応方針」「変更履歴と更新ルール」の章を残します。自動化しないケースの表の `case_id`・要求・優先度・結果の列は、サマリの件数、`relations.verifies`、トレースの表に数えます。生成した章を手で直すと、次の生成で消えます。
 - frontmatter の `status` は前の版の値を残し、新しく作る文書は `draft` にします。出力は prettier で整形します。
 - 設定の `output_locale` を `en` にすると、生成する章・表の列・結果の説明を英語で書きます。対象の表の列は `Requirement items to verify`・`Test code location`・`Supporting specs`・`Display name` の名前でも読みます。片方の言語で作った文書を、もう片方の設定で作り直せます。手で書いた章と表は訳さず、そのまま引き継ぎます。

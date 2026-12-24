@@ -40,7 +40,19 @@ export function padEndDisplay(text: string, width: number): string {
   return pad > 0 ? text + " ".repeat(pad) : text;
 }
 
-/** First line of an error message: a YAML error continues with a source excerpt over many lines. */
+const FIXED_LOCALE_ORDER = new Intl.Collator("en");
+
+/**
+ * Sort order for generated files. `localeCompare` without a locale follows the language of the
+ * environment, so the same input could give a different file in CI. Names of ASCII characters keep
+ * the order they had with `localeCompare`; strings that collate as equal are ordered by code unit.
+ */
+export function compareInFixedLocale(left: string, right: string): number {
+  if (left === right) return 0;
+  return FIXED_LOCALE_ORDER.compare(left, right) || (left < right ? -1 : 1);
+}
+
+/** First line of an error message:a YAML error continues with a source excerpt over many lines. */
 export function errorSummary(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
   return message.trim().split(/\r?\n/u)[0] ?? "";

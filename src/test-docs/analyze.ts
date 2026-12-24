@@ -1,3 +1,4 @@
+import { compareInFixedLocale } from "../shared/text.js";
 import { codeSpans, extractSection, parseTables } from "./markdown.js";
 import {
   firstByLabel,
@@ -107,7 +108,7 @@ export function orderTests(tests: TestRecord[], testPaths: string[]): TestRecord
   const sorted = [...tests].sort(
     (left, right) =>
       pathIndex(left.file, testPaths) - pathIndex(right.file, testPaths) ||
-      left.file.localeCompare(right.file) ||
+      compareInFixedLocale(left.file, right.file) ||
       (left.line ?? left.order) - (right.line ?? right.order) ||
       left.order - right.order,
   );

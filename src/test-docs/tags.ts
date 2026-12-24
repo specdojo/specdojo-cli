@@ -1,3 +1,4 @@
+import { compareInFixedLocale } from "../shared/text.js";
 import type { RequirementRef } from "./types.js";
 
 // 要求の tag は `@req:<要求文書ID>:<項目ID>`。項目 ID の後ろに `:<下位項目>` が続く場合は上位の項目への
@@ -50,5 +51,5 @@ export function splitTitleTags(title: string): { title: string; tags: string[] }
 }
 
 export function uniqueSorted(values: Iterable<string>): string[] {
-  return [...new Set(values)].sort((left, right) => left.localeCompare(right));
+  return [...new Set(values)].sort(compareInFixedLocale);
 }
