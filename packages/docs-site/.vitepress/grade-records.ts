@@ -19,10 +19,11 @@ import {
   type GradeSummaryLocale,
 } from "./theme/grade-summary-view.js";
 
-// 本文の前に出す grade の要約の記録を探して読む（PJR-GDS0）。記録は自分のリポジトリの project の
-// execution/grade/results/ か、external_projects に宣言した project の同じ場所と、その下の
-// リポジトリ名のフォルダー（results/cli/ など）にある。同じ id の別の文書の記録を出さないよう、
-// 記録の document と path の両方が表示中の文書の元のファイルと一致するものだけを使う。
+// 本文の前に出す grade の要約の記録を探して読む（PJR-GDS0）。記録は自分のリポジトリの project
+// （docs/ja/projects/ の下と、設定の base_path の場所）の execution/grade/results/ か、
+// external_projects に宣言した project の同じ場所と、その下のリポジトリ名のフォルダー
+// （results/cli/ など）にある。同じ id の別の文書の記録を出さないよう、記録の
+// document と path の両方が表示中の文書の元のファイルと一致するものだけを使う。
 
 const GRADE_RESULTS_RELATIVE_DIR = path.join("grade", "results");
 
@@ -234,29 +235,53 @@ function subdirectories(directory: string): string[] {
     .sort();
 }
 
-// 宣言した project の execution の場所。CLI の getProjectExecutionPath と同じ規則で、相手の設定に
-// 無ければ既定の配置（docs/ja/projects/<project-id>/execution）とみなす。
-function externalExecutionDirectory(project: ExternalProject, warn: Warn): string {
-  let declared: unknown;
-  const configPath = path.join(project.root, SHARED_CONFIG_RELATIVE_PATH);
-  if (existsSync(configPath)) {
-    try {
-      const config: unknown = JSON.parse(readFileSync(configPath, "utf8"));
-      if (isRecord(config) && isRecord(config.projects)) {
-        declared = config.projects[project.projectId];
-      }
-    } catch (error) {
-      warn(`skip ${configPath}: ${errorMessage(error)}`);
-    }
+const DEFAULT_PROJECTS_RELATIVE_DIR = path.join("docs", "ja", "projects");
+
+// リポジトリの共有設定の projects。設定が無い・読めないときは空にする。
+function readDeclaredProjects(root: string, warn: Warn): Record<string, unknown> {
+  const configPath = path.join(root, SHARED_CONFIG_RELATIVE_PATH);
+  if (!existsSync(configPath)) return {};
+  try {
+    const config: unknown = JSON.parse(readFileSync(configPath, "utf8"));
+    return isRecord(config) && isRecord(config.projects) ? config.projects : {};
+  } catch (error) {
+    warn(`skip ${configPath}: ${errorMessage(error)}`);
+    return {};
   }
-  if (!isRecord(declared)) {
-    return path.join(project.root, "docs", "ja", "projects", project.projectId, "execution");
-  }
+}
+
+// CLI の getProjectExecutionPath と同じ規則。
+function declaredExecutionDirectory(root: string, declared: Record<string, unknown>): string {
   return path.join(
-    project.root,
+    root,
     optionalText(declared.base_path)?.trim() ?? "",
     optionalText(declared.execution_path)?.trim() ?? "execution",
   );
+}
+
+// 宣言した project の execution の場所。相手の設定に無ければ既定の配置
+// （docs/ja/projects/<project-id>/execution）とみなす。
+function externalExecutionDirectory(project: ExternalProject, warn: Warn): string {
+  const declared = readDeclaredProjects(project.root, warn)[project.projectId];
+  return isRecord(declared)
+    ? declaredExecutionDirectory(project.root, declared)
+    : path.join(project.root, DEFAULT_PROJECTS_RELATIVE_DIR, project.projectId, "execution");
+}
+
+// 自分のリポジトリの project の execution の場所。docs/ja/projects/ の下は設定に無い project も
+// 含めて既定の配置で探し、ほかの置き場は設定の base_path から引く。
+function ownExecutionDirectories(workspaceRoot: string): string[] {
+  const defaultProjectsDirectory = path.join(workspaceRoot, DEFAULT_PROJECTS_RELATIVE_DIR);
+  // 読めない設定は default-index-pages.ts が警告する。
+  const declared = Object.values(readDeclaredProjects(workspaceRoot, () => {}))
+    .filter(isRecord)
+    .filter((project) => optionalText(project.base_path) !== undefined)
+    .map((project) => declaredExecutionDirectory(workspaceRoot, project))
+    .filter((directory) => !directory.startsWith(`${defaultProjectsDirectory}${path.sep}`));
+  return [
+    ...subdirectories(defaultProjectsDirectory).map((project) => path.join(project, "execution")),
+    ...new Set(declared),
+  ];
 }
 
 type GradeRecordFile = {
@@ -287,8 +312,8 @@ function buildGradeRecordIndex(
   };
 
   const ownRoot = resolveMainWorkingTreeRoot(workspaceRoot);
-  for (const projectDir of subdirectories(path.join(workspaceRoot, "docs", "ja", "projects"))) {
-    add(path.join(projectDir, "execution", GRADE_RESULTS_RELATIVE_DIR), ownRoot);
+  for (const directory of ownExecutionDirectories(workspaceRoot)) {
+    add(path.join(directory, GRADE_RESULTS_RELATIVE_DIR), ownRoot);
   }
 
   const externalResultsDirectories: string[] = [];

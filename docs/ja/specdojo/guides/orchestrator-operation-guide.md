@@ -211,6 +211,26 @@ plan モードで作成される plan は、会話の中でアイデアを整理
 3. **作業範囲と完了条件の確定（register: todo）**: 実行すべき作業範囲は、`todo` 種別の個票として登録簿に登録し、plan モードで検討した具体的な作業項目や検証条件を「完了条件」セクションへ書き写します。
 4. **タスクの実行と追跡（exec）**: 登録された todo に対して `specdojo exec` を実行し、exec plan と result を通じて成果物の変更と検証を進めます。
 
+### 3.2. 使う言語の違う人が 1 つの project で働く
+
+日本語の人と英語の人のように、使う言語の違う人が 1 つの project で働くときは、記録の言語を 1 つに決め、会話だけを各自の言語にします。
+
+1. 記録の言語を話し合って決め、リポジトリの設定の `output_locale` に `ja` か `en` を書いて commit します。`output_locale` はリポジトリ全体の設定で、個人の設定（`.specdojo/specdojo.local.config.json`）では変えられません。
+2. 各自が、自分の言語でオーケストレーターに話しかけます。会話だけがその言語になり、commit のメッセージと起票する項目は、決めた言語のままです。
+3. 決めた言語の記録が読みにくい人は、オーケストレーターに自分の言語での要約を頼みます。記録そのものは書き換わりません。
+
+たとえば `output_locale` が `ja` の project で、英語の人が個票の要約を頼むと、次のようになります。
+
+```chat
+あなた: Please summarize PJR-7K2M in English.
+
+オーケストレーター: PJR-7K2M asks us to add a retry to the payment API call.
+  It is in review, and one done criterion is still open: the timeout test.
+  The ticket itself stays in Japanese.
+```
+
+project の文書の置き場（`base_path`）も 1 か所のままにします。1 つの project を `docs/ja/` と `docs/en/` に分けて置くことはできません。
+
 ## 4. 安全と権限
 
 状態やファイルを変える操作の承認は `対話の進め方` に従い、CLI 側の権限機構でも多重に担保します。

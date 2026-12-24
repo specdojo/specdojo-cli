@@ -153,6 +153,49 @@ describe("grade records location", () => {
     expect(warnings).toEqual([]);
   });
 
+  describe("projects outside docs/ja/projects", () => {
+    const EN_BASE = "docs/en/projects/prj-0002";
+    const EN_PATH = `${EN_BASE}/prj-overview.md`;
+    const EN_ID = "prj-0002:prj-overview";
+    const EN_PAGE = { filePath: EN_PATH, locale: "en" } as const;
+
+    function writeWorkspace(config: string, executionPath = "execution"): void {
+      write("mono/.specdojo/specdojo.config.json", config);
+      write(`mono/${DOC_PATH}`, DOC_CONTENT);
+      write(`mono/${RESULTS}/cdfd-a.yaml`, gradeYaml());
+      write(`mono/${EN_PATH}`, DOC_CONTENT);
+      write(
+        `mono/${EN_BASE}/${executionPath}/grade/results/prj-0002.prj-overview.yaml`,
+        gradeYaml({ document: EN_ID, path: EN_PATH, score: 82 }),
+      );
+    }
+
+    it("finds the results of projects in docs/ja and docs/en of one config", () => {
+      const projects = {
+        "prj-0001": { base_path: "docs/ja/projects/prj-0001" },
+        "prj-0002": { base_path: EN_BASE },
+      };
+      writeWorkspace(JSON.stringify({ version: 1, projects }));
+      const grades = reader("mono");
+      expect(grades.read(EN_ID, EN_PAGE)).toMatchObject({ locale: "en", score: 82 });
+      expect(grades.read("cdfd-a", JA_PAGE)?.score).toBe(97);
+      expect(warnings).toEqual([]);
+    });
+
+    it("reads execution_path relative to base_path", () => {
+      const project = { base_path: EN_BASE, execution_path: "run-records" };
+      writeWorkspace(JSON.stringify({ projects: { "prj-0002": project } }), "run-records");
+      expect(reader("mono").read(EN_ID, EN_PAGE)?.score).toBe(82);
+    });
+
+    it.each(["{", "{}"])("looks only in docs/ja/projects when the config is %s", (config) => {
+      writeWorkspace(config);
+      const grades = reader("mono");
+      expect(grades.read("cdfd-a", JA_PAGE)?.score).toBe(97);
+      expect(grades.read(EN_ID, EN_PAGE)).toBeUndefined();
+    });
+  });
+
   it("prefers the result of the own repository", () => {
     writeSplitRepositories();
     write(`shop-cli/${RESULTS}/cdfd-a.yaml`, gradeYaml({ score: 91 }));

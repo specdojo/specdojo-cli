@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 2d2d0ecd10a0dda8a8ab53ff43414410ca815087e1a65f93ce116d2bca4d4b29
+    source_hash: 03fc0db14f7ced4d7642d52dc936bff401d52c35defb470e02e50ef2e4d67e26
     date: "2026-12-24"
 ---
 
@@ -212,6 +212,26 @@ When you proceed while talking with the orchestrator, operating so that informat
 2. **Recording decisions to keep (register: decision)**: Do not leave design policies and important decisions agreed on in the conversation or plan mode in plan mode; write them into the register as tickets of type `decision`. Recording the decision maker, the date of the decision, and the approval method makes the background verifiable later.
 3. **Determining the scope of work and the done criteria (register: todo)**: Register the scope of work to execute in the register as a ticket of type `todo`, and write the concrete work items and verification conditions considered in plan mode into the “Done criteria” section.
 4. **Executing and tracking tasks (exec)**: Run `specdojo exec` for the registered todo, and proceed with changing and verifying the deliverables through the exec plan and result.
+
+### 3.2. Working on one project with people who use different languages
+
+When people who use different languages, such as Japanese and English, work on one project, decide on one language for the records, and let each person use their own language only in the conversation.
+
+1. Agree on the language of the records, write `ja` or `en` in `output_locale` in the settings of the repository, and commit it. `output_locale` is a setting for the whole repository, and it cannot be changed in personal settings (`.specdojo/specdojo.local.config.json`).
+2. Each person speaks to the orchestrator in their own language. Only the conversation switches to that language; the commit messages and the items that are filed stay in the agreed language.
+3. Anyone who finds the records hard to read in the agreed language asks the orchestrator for a summary in their own language. The records themselves are not rewritten.
+
+For example, when an English speaker asks for a summary of a ticket in a project whose `output_locale` is `ja`, the conversation goes as follows.
+
+```chat
+You: Please summarize PJR-7K2M in English.
+
+Orchestrator: PJR-7K2M asks us to add a retry to the payment API call.
+  It is in review, and one done criterion is still open: the timeout test.
+  The ticket itself stays in Japanese.
+```
+
+Keep the location of the project documents (`base_path`) in one place as well. One project cannot be split between `docs/ja/` and `docs/en/`.
 
 ## 4. Safety and permissions
 

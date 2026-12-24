@@ -42,7 +42,7 @@ CLI Command Reference: Grade
 
 ### 1.1. 対象の選択
 
-`grade list`・`grade run` などの対象選択は、`--path`・`--kata` を指定せずにカタログ（`--target deliverable`）または `docs/ja/specdojo/` の型（`--target kata`）から探した対象が 0 件の場合、終了コード 1 で停止します。カタログのパスが解決しない、宣言したリポジトリが手元に無いなどの設定の誤りを、評価する文書が無い成功と区別するためです。`--changed-only` などの絞り込みで 0 件になる場合は従来どおり成功です。カタログから探すときは、SpecDojo のメタ情報（frontmatter の `specdojo:`）を持たない文書（カタログに載せた `.github/instructions/*.md` など）を `grade: skipped <path>: ...` と標準エラーに出して飛ばし、残りを選びます。絞り込みに使う grade の結果が読めない文書も、同じ形で理由を出して飛ばします。飛ばした文書があれば、最後に件数を出します。`--path` で明示した場合は従来どおりエラーで止まります。読めないカタログ（YAML が壊れている、`groups` が無い）があれば、件数・ファイル名・理由を出して終了コード 1 で止まります。対象や完了条件が欠けたまま評価しないためです。
+`grade list`・`grade run` などの対象選択は、`--path`・`--kata` を指定せずにカタログ（`--target deliverable`）または `docs/ja/specdojo/` の型（`--target kata`。`base_path` が `docs/<locale>/projects/` の下なら `docs/<locale>/specdojo/` を優先）から探した対象が 0 件の場合、終了コード 1 で停止します。カタログのパスが解決しない、宣言したリポジトリが手元に無いなどの設定の誤りを、評価する文書が無い成功と区別するためです。`--changed-only` などの絞り込みで 0 件になる場合は従来どおり成功です。カタログから探すときは、SpecDojo のメタ情報（frontmatter の `specdojo:`）を持たない文書（カタログに載せた `.github/instructions/*.md` など）を `grade: skipped <path>: ...` と標準エラーに出して飛ばし、残りを選びます。絞り込みに使う grade の結果が読めない文書も、同じ形で理由を出して飛ばします。飛ばした文書があれば、最後に件数を出します。`--path` で明示した場合は従来どおりエラーで止まります。読めないカタログ（YAML が壊れている、`groups` が無い）があれば、件数・ファイル名・理由を出して終了コード 1 で止まります。対象や完了条件が欠けたまま評価しないためです。
 
 宣言済み `project.repos` 配下の文書は、プロジェクトリポジトリから `../product/docs/document.md` のように指定できます。宣言外のリポジトリや symlink による範囲外への参照は拒否します。
 
@@ -72,7 +72,7 @@ CLI Command Reference: Grade
 
 `--dependency-changed` は成果物だけを対象に、`depends_on` 先の現在の内容が `source_hashes` の `dependency:<local_id>` と異なる文書を選びます。依存先の評価日時は判定に使わないため、依存先を再評価しただけでは選びません。`grade apply` は突き合わせ先の宣言に関係なく、成果物の依存先の hash を記録します。
 
-`--rulebook-changed` は、frontmatter の `rulebook` で宣言した rulebook の内容が、評価の後に変わった文書を選びます。`grade apply` は評価の時点の rulebook の SHA-256 をサイドカーの `source_hashes` の `rulebook` に記録し、今の内容と比べます。rulebook を再評価しただけでは選びません。rulebook は、利用リポジトリのもの、なければ宣言した本体のリポジトリのものを使い、npm package に同梱した rulebook は対象にしません。記録のない結果（記録を始める前の評価）は、従来どおり rulebook の評価日時が文書の評価日時より新しければ選びます。記録した rulebook の SHA-256 は、`--changed-only` の判定には使いません。
+`--rulebook-changed` は、frontmatter の `rulebook` で宣言した rulebook の内容が、評価の後に変わった文書を選びます。`grade apply` は評価の時点の rulebook の SHA-256 をサイドカーの `source_hashes` の `rulebook` に記録し、今の内容と比べます。rulebook を再評価しただけでは選びません。rulebook は、利用リポジトリのもの、なければ宣言した本体のリポジトリのものを使い、npm package に同梱した rulebook は対象にしません。どちらのリポジトリでも、`base_path` が `docs/<locale>/projects/` の下なら `docs/<locale>/specdojo/` を `docs/ja/specdojo/` より優先します。記録のない結果（記録を始める前の評価）は、従来どおり rulebook の評価日時が文書の評価日時より新しければ選びます。記録した rulebook の SHA-256 は、`--changed-only` の判定には使いません。
 
 `--doc-type <type>` は成果物だけを対象に、`specdojo.type` が指定した種類の文書だけを選びます。繰り返しかカンマ区切りで複数を指定でき、`status: deprecated` の文書は選びません。ほかの選択条件と AND で組み合わせ、たとえば `--doc-type guide,standard,reference,philosophy --changed-only` は、これらの種類のうち本文が変わった文書と評価の記録のない文書を、1 件ずつ `--path` で並べずに選びます。
 

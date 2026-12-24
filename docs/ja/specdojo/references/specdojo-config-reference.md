@@ -200,6 +200,14 @@ Claude Code・Copilot・OpenCode の編集拒否は provider のファイルツ�
 
 `schedule_path` と `execution_path` は解決時の既定値があります。ただし `schedule` コマンドや一括 `build` の対象判定ではキーの明示が必要なため、catalog から Schedule と exec へ進む構成では省略しないでください。
 
+`base_path` は、`docs/en/projects/<project-id>` のように `docs/ja/projects/` の外にも置けます。1 つの project の置き場は 1 か所です。次の処理は、`docs/ja/projects/` の外の project を `base_path` から見つけます。
+
+- `specdojo-docs-lint history-links`: glob を省略すると、`docs/ja/projects/` の下と、各 project の `base_path` の下の履歴ファイルを検査します。リポジトリの最上位や外を指す `base_path` は対象にしません。
+- 文書サイトの採点結果: `docs/ja/projects/<project-id>/execution/` と、各 project の `base_path` の下の `execution_path` から探します。
+- `grade`: 対象の型と、`--rulebook-changed` が見る rulebook を、`base_path` が `docs/<locale>/projects/` の下なら `docs/<locale>/specdojo/` から先に探し、無ければ `docs/ja/specdojo/` から探します。この順は `kata_locale` では変わりません。
+
+設定が無いか読めないとき、前の 2 つは `docs/ja/projects/` の下だけを探します。
+
 全体計画は `project_register_path` の epic を正本とし、`dashboard build` が `execution_path` 配下の `generated/` へ生成します。`timeline_path` の明示指定と旧 `tml-index.yaml` の読み込みは非推奨の警告を出します。未指定でも互換読み込み先は `timeline/` です。新規構成で `timeline_path` は不要です。移行手順は [[specdojo:timeline-design-guide|Timeline からの移行ガイド]] を参照してください。
 
 ## 4. projectの非パスキー
