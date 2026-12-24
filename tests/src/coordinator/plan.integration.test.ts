@@ -85,6 +85,10 @@ function createFixture(): Fixture {
         "    display_name: Project Owner",
         "    roles: [PO]",
         "    type: human",
+        "  - nickname: dev",
+        "    display_name: Developer",
+        "    roles: [DEV]",
+        "    type: human",
         "",
       ].join("\n"),
     );
@@ -304,6 +308,35 @@ describe("coordinator plan draft and approve (PJR-QP49)", () => {
     expect(close).toMatchObject({ actor: "po", to_status: "decided" });
     expect(close?.reason.startsWith(`plan-digest=sha256:${computePlanDigest(rows)} `)).toBe(true);
     expect(close?.reason).toContain("確認した");
+    expect(verifyPlanDigest(readFileSync(ticketPath, "utf8"), close?.reason ?? "")).toMatchObject({
+      ok: true,
+    });
+  });
+
+  it("warns when the approver lacks the owner's role, and accepts --allow-owner-mismatch (PJR-S3ZM)", async () => {
+    const repo = await setup();
+    const input = planInput(repo, [{ ref: "prj-0001:PJR-AAA1", reason: "先に要る" }]);
+    await coordinator([
+      ...["plan", "draft", "--project", "prj-0000", "--date", todayUtc()],
+      ...["--input", input, "--commit"],
+    ]);
+    const { id, path: ticketPath } = findPlan(repo)!;
+    const approve = [
+      ...["plan", "approve", "--project", "prj-0000", "--id", id],
+      ...["--by", "dev", "--reason", "委任"],
+    ];
+
+    stderr.mockClear();
+    expect(await coordinator([...approve, "--dry-run"])).toBeUndefined();
+    expect(stderr.mock.calls.flat().join("")).toContain(`WARN: ${id} の担当のロールは PO`);
+
+    stderr.mockClear();
+    const code = await coordinator([...approve, "--allow-owner-mismatch", "--commit"]);
+    expect(code, stderr.mock.calls.flat().join("")).toBeUndefined();
+    expect(stderr.mock.calls.flat().join("")).not.toContain("WARN:");
+    const eventPath = registerEventFilePath(registerDir(repo), id);
+    const close = readRegisterEventsFromContent(readFileSync(eventPath, "utf8"), eventPath).at(-1);
+    expect(close?.reason).toContain("委任 (--allow-owner-mismatch: owner PO)");
     expect(verifyPlanDigest(readFileSync(ticketPath, "utf8"), close?.reason ?? "")).toMatchObject({
       ok: true,
     });

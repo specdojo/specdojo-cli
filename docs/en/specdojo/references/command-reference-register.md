@@ -7,8 +7,8 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 6c27a1852abf93f354b4a2d8a35ef47a5b80b38b605dde4c001c8be86dc55b73
-    date: "2026-12-24"
+    source_hash: 4a419e358be4875f8f313f79e1d1b2890aa526edde2a808c61c446bf50f6840e
+    date: "2026-12-25"
 ---
 
 # CLI Command Reference (register)
@@ -66,6 +66,7 @@ Main options:
 | `--completed <datetime>`                     | The date and time of completion or rejection (RFC 3339 with a time zone). The execution time when omitted                                      | `close` / `reject`                         |
 | `--by <actor>`                               | Records in the append-only event an actor in the rosters or the reserved list                                                                  | `add` / update / transition commands       |
 | `--reason <text>`                            | Records the reason for the event (for `wait`, `block_reason` is also updated)                                                                  | `add` / update / transition commands       |
+| `--allow-owner-mismatch`                     | Outputs no warning when an actor without the owner's role sets an item to `decided`, and notes it in the event reason                          | `add` / `close`                            |
 | `--origin-project <id>`                      | Records the project from which the item was filed in `origin_project` of the add event                                                         | `add`                                      |
 | `--origin-repository <name>`                 | Records the repository from which the item was filed in `origin_repository`                                                                    | `add`                                      |
 | `--conclusion <text>`                        | Records or updates the conclusion at the end (for `update`, `-` deletes it)                                                                    | `add` / `update` / commands for ending     |
@@ -97,6 +98,10 @@ Main options:
 `register add` automatically enters `registered_at` (the date and time of filing) in the ticket frontmatter, and `register close` / `register reject` enter `completed_at` (the date and time of completion or rejection). The values are RFC 3339 in UTC with second precision (e.g. `2026-08-09T14:08:51Z`), and do not depend on the `TZ` environment variable of the OS / container. `register reopen` deletes `completed_at`.
 
 `--by` of `register` accepts only the nickname of a person in `pm-members.yaml` of the project, the nickname or alias of an agent in `.specdojo/agent-members.yaml`, and the reserved actors `SpecDojo`, `specdojo-orchestrator`, `night-orchestrator`, and `coordinator-orchestrator`. The operations allowed for `coordinator-orchestrator` are narrowed. Only the following pass: `add` to other projects (todo, question, and note); updates that change only `--autopilot approved` and `--autopilot -` (and `--approval-ref`) in `update`; and `add` and `update` of epics, decisions, and todos within the coordinator project (a project with `coordinator` in its settings). close, reject, defer, reopen, and so on are refused with exit code 1 before recording. All operations are allowed for the other reserved actors. An agent alias is recorded in the event under the actual name of the agent, and an unknown value is refused before writing. When omitted, it is `SpecDojo`. For a decision or approval, specify the nickname of the person themselves, not a Role code such as `PO` or a reserved actor.
+
+When a `question` or `decision` is recorded as `decided` (`close` and `add --status decided`), `WARN:` is output to standard error if the owner (`owner`) is a role and the actor in `--by` does not have that role in the roster of the project where the item is recorded. The recording is not stopped, and the exit code does not change. The same warning is output with `--dry-run`. A reserved actor is treated as an actor without roles. For an intended recording, such as one delegated by the PO, add `--allow-owner-mismatch`: no warning is output, and the fact is left at the end of the event reason in the form `(--allow-owner-mismatch: owner PO)`. The check is not made when `--by` is omitted, when the owner is the name of a person or agent or is undecided, or when no person in the roster has the role.
+
+This warning prevents careless recording; it is not a mechanism that guarantees authority. Because `--by` is self-declared, guaranteeing authority is left to the protection of the integration branch and pull request reviews in multi-person operation.
 
 Specify in `--registered` / `--completed` an RFC 3339 value with a time zone (`2026-08-09T14:08:51Z` or `2026-08-09T23:08:51+09:00`); it is normalized to UTC when saved. A value without a time zone is not accepted, because its interpretation depends on the execution environment. The due date (`--due`) stays `YYYY-MM-DD`, because it is not an instant but a calendar day.
 

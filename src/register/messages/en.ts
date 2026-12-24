@@ -29,6 +29,10 @@ export const en = {
   "triage.createdItem": "{id} ({type})",
   "triage.only": "Triaged only",
 
+  "owner.mismatch":
+    "The owner role of {id} is {owner}, but {actor} given by --by has the roles {roles}. The record is not stopped. If this is intended, add {flag} to silence this warning and note it in the event reason.",
+  "owner.noRoles": "(none)",
+
   "work.section": "Work items",
   "work.noReason": '{row} is "{state}" without a reason in Notes',
   "work.mismatch":
