@@ -3,12 +3,17 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { hashContent } from "../../../src/shared/distributed-files.js";
+import type { SpecDojoConfig } from "../../../src/shared/specdojo-config.js";
 import { distributedFilesStatus } from "../../../src/update/distributed-status.js";
 import { writeFiles, writePackage } from "../update/update-fixture.js";
 import {
   distributedFilesDoctorChecks,
+  doctorInvocation,
   formatDoctorReport,
+  gitBashDoctorChecks,
+  gitForReposDoctorChecks,
   nodePtyDoctorCheck,
+  orchestratorScriptProviders,
   runDoctorChecks,
   type CommandRunner,
   type DoctorContext,
@@ -117,6 +122,100 @@ describe("runDoctorChecks", () => {
   });
 });
 
+describe("agent CLI of the orchestrator scripts", () => {
+  const agent = (checks: ReturnType<typeof runDoctorChecks>) =>
+    checks.find((check) => check.name === "agent CLI");
+
+  it("reads the providers from the scripts in package.json", () => {
+    expect(
+      orchestratorScriptProviders({
+        scripts: {
+          "orch:opus": "specdojo orchestrator launch --provider claude -- --model opus",
+          "orch:sonnet": "specdojo orchestrator launch --provider claude -- --model sonnet",
+          "orch:agy": "npx specdojo orchestrator launch --provider=antigravity",
+          other: "echo --provider codex",
+        },
+      }),
+    ).toEqual(["antigravity", "claude"]);
+    expect(orchestratorScriptProviders(undefined)).toEqual([]);
+    expect(orchestratorScriptProviders({ scripts: { a: 1 } })).toEqual([]);
+  });
+
+  it("is missing when only the CLI of another provider is installed", () => {
+    const check = agent(runDoctorChecks({}, context(BASE, { orchestratorProviders: ["codex"] })));
+
+    expect(check?.status).toBe("missing");
+    expect(check?.detail).toContain("codex");
+    expect(check?.hint).toContain("npm install -g @openai/codex");
+  });
+
+  it("warns when only some of the selected CLIs are installed", () => {
+    const check = agent(
+      runDoctorChecks({}, context(BASE, { orchestratorProviders: ["claude", "antigravity"] })),
+    );
+
+    expect(check?.status).toBe("warn");
+    expect(check?.detail).toContain("agy");
+    expect(check?.hint).toContain("https://antigravity.google/");
+  });
+
+  it("only warns on the host of a Dev Container, where the CLI runs inside the container", () => {
+    const check = agent(
+      runDoctorChecks({ devcontainer: true }, context(BASE, { orchestratorProviders: ["codex"] })),
+    );
+
+    expect(check?.status).toBe("warn");
+  });
+
+  it("is ok when every selected CLI is installed", () => {
+    const check = agent(runDoctorChecks({}, context(BASE, { orchestratorProviders: ["claude"] })));
+
+    expect(check).toMatchObject({ status: "ok", detail: "claude" });
+  });
+});
+
+describe("install hints by OS", () => {
+  const hint = (os: DoctorContext["os"], name: string, locale?: "ja" | "en") =>
+    runDoctorChecks({ tmux: true }, context({}, { os, locale })).find(
+      (check) => check.name === name,
+    )?.hint;
+
+  it("does not suggest apt on Windows", () => {
+    expect(hint("windows", "git")).toContain("https://gitforwindows.org/");
+    expect(hint("windows", "tmux")).toContain("WSL");
+    expect(`${hint("windows", "git")}${hint("windows", "tmux")}`).not.toContain("apt");
+  });
+
+  it("names the package manager as an example on Linux", () => {
+    expect(hint("linux", "tmux", "en")).toContain("sudo apt install tmux");
+    expect(hint("linux", "tmux", "en")).toContain("package manager of your distribution");
+    expect(hint("linux", "tmux", "ja")).toContain("ディストリビューション");
+  });
+});
+
+describe("doctorInvocation on Windows", () => {
+  it("finds a CLI installed as an npm shim that is not in the list of known shims", () => {
+    const invocation = doctorInvocation("agy", ["--version"], {
+      platform: "win32",
+      env: { Path: "C:\\npm", ComSpec: "cmd.exe" },
+      exists: (file) => file === "C:\\npm\\agy.cmd",
+    });
+
+    expect(invocation.command).toBe("cmd.exe");
+    expect(invocation.args.at(-1)).toContain("C:\\npm\\agy.cmd");
+  });
+
+  it("starts an executable directly", () => {
+    const invocation = doctorInvocation("claude", ["--version"], {
+      platform: "win32",
+      env: { Path: "C:\\bin" },
+      exists: (file) => file === "C:\\bin\\claude.exe",
+    });
+
+    expect(invocation).toMatchObject({ command: "C:\\bin\\claude.exe", args: ["--version"] });
+  });
+});
+
 describe("nodePtyDoctorCheck", () => {
   it("is ok when node-pty can be loaded", async () => {
     const check = await nodePtyDoctorCheck(() => Promise.resolve(() => undefined));
@@ -129,6 +228,60 @@ describe("nodePtyDoctorCheck", () => {
     const report = formatDoctorReport([check]);
     expect(report).toContain("npm rebuild node-pty");
     expect(report).toContain("All required prerequisites are in place.");
+  });
+});
+
+describe("gitBashDoctorChecks", () => {
+  const options = { platform: "win32", env: {}, gitExecPath: () => undefined } as const;
+
+  it("requires bash.exe from Git for Windows only on Windows", () => {
+    const [check] = gitBashDoctorChecks({ ...options, exists: () => false }, "en");
+    expect(check).toMatchObject({ name: "Git Bash", status: "missing" });
+    expect(check?.hint).toContain("https://gitforwindows.org/");
+    expect(gitBashDoctorChecks({ ...options, platform: "linux" })).toEqual([]);
+  });
+
+  it("shows the bash.exe that agent commands use", () => {
+    const env = { ProgramFiles: "C:\\Program Files" };
+    expect(gitBashDoctorChecks({ ...options, env, exists: () => true })).toEqual([
+      { name: "Git Bash", status: "ok", detail: "C:\\Program Files\\Git\\bin\\bash.exe" },
+    ]);
+  });
+});
+
+describe("gitForReposDoctorChecks", () => {
+  const withRepos = {
+    projects: {
+      "prj-0001": {
+        project_base: "docs/ja/projects/prj-0001",
+        repos: [{ name: "app", path: "../app" }],
+      },
+    },
+  } as unknown as SpecDojoConfig;
+  const withoutRepos = {
+    projects: { "prj-0001": { project_base: "docs/ja/projects/prj-0001" } },
+  } as unknown as SpecDojoConfig;
+
+  it("reports the required and current versions as missing when a project declares repos", () => {
+    const checks = gitForReposDoctorChecks(
+      { ...withRepos, output_locale: "en" },
+      "git version 2.34.1",
+    );
+
+    expect(checks).toMatchObject([
+      { name: "git for repos", status: "missing", detail: "2.34.1 (needs >= 2.38)" },
+    ]);
+    expect(checks[0]?.hint).toContain("needs git 2.38 or later (current: 2.34.1)");
+    expect(gitForReposDoctorChecks(withRepos, "git version 2.34.1")[0]?.hint).toContain(
+      "git 2.38 以上が要ります（今の版: 2.34.1）",
+    );
+  });
+
+  it("reports nothing without repos, with a new enough git, or without git", () => {
+    expect(gitForReposDoctorChecks(withoutRepos, "git version 2.34.1")).toEqual([]);
+    expect(gitForReposDoctorChecks(withRepos, "git version 2.38.0")).toEqual([]);
+    expect(gitForReposDoctorChecks(withRepos, undefined)).toEqual([]);
+    expect(gitForReposDoctorChecks(null, "git version 2.34.1")).toEqual([]);
   });
 });
 

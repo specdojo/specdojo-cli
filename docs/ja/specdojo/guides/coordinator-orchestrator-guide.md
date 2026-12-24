@@ -32,7 +32,7 @@ Coordinator Orchestrator Design Guide
 
 ## 1. 前提と範囲
 
-この guide は設計の理由と運用の流れを扱い、コマンドと設定の仕様は上の 2 つのリファレンスを正とします。この guide に挙げる `coordinator` の各コマンド、`register changes`、`orchestrator attach` は実装済みです。残っているのは次の 3 つです。
+この guide は設計の理由と運用の流れを扱い、コマンドと設定の仕様は「次に読む文書」に挙げた 3 つのリファレンス（オーケストレーター・register・設定）を正とします。この guide に挙げる `coordinator` の各コマンド、`register changes`、`orchestrator attach` は実装済みです。残っているのは次の 3 つです。
 
 - 統括の project `prj-0000` の配置と、1 日分を通した確かめ（「子の todo の分け方の案」）。
 - 統括の起票の数と連鎖の深さの上限（「費用と起票の連鎖の上限の案」）。

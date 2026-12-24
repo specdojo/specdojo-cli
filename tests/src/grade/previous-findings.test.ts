@@ -10,7 +10,12 @@ import {
 import type { GradeSubmission } from "../../../src/grade/core.js";
 import { registerGradeCommand } from "../../../src/grade/grade.js";
 import { renderGradePlan } from "../../../src/grade/plan.js";
-import { restatedFindingNotes } from "../../../src/grade/previous-findings.js";
+import {
+  holdRecheckLevels,
+  holdRecheckVerdict,
+  mergeRecheck,
+  restatedFindingNotes,
+} from "../../../src/grade/previous-findings.js";
 import {
   readGradeResultForDocument,
   writeGradeResult,
@@ -133,13 +138,21 @@ describe("restated previous findings", () => {
     ["no quote", undefined, "no-quote"],
     ["a quote missing from the document", "The owner approves it.", "quote-not-found"],
   ])("drops a restated finding with %s and keeps the others", async (_name, quote, reason) => {
-    await apply(2, [major, minor]);
+    const { result: before } = await apply(2, [major, minor]);
     writeDocument(BODY.replace("The owner approves it.", "The owner approves it on Friday"));
     const { result, notes } = await apply(2, [{ ...major, quote }, minor]);
     expect(result.findings.map((finding) => finding.message)).toEqual([minor.message]);
     expect(result.finding_counts).toMatchObject({ major: 0, minor: 1 });
-    // 外した major だけが level を 2 に下げていたため、残った minor の上限まで戻す。
-    expect(result.viewpoints["vp-content"].level).toBe(3);
+    // 外した major は残った minor より重い。直ったとは言えないため、level と verdict を良くしない。
+    expect(result.viewpoints["vp-content"].level).toBe(2);
+    expect(result).toMatchObject({ score: before.score, verdict: before.verdict });
+    expect(result.recheck).toEqual([
+      {
+        viewpoint: "vp-content",
+        level: 2,
+        findings: [{ severity: "major", reason, message: major.message }],
+      },
+    ]);
     expect(result.level_corrections).toBeUndefined();
     expect(result.previous_findings).toEqual({ shown: 2, restated: 2, dropped: 1 });
     expect(notes).toEqual([
@@ -147,6 +160,7 @@ describe("restated previous findings", () => {
         `document.md: dropped a previous finding (vp-content, major, ${reason})`,
       ),
       expect.stringContaining("dropped 1 of 2 restated previous findings"),
+      expect.stringContaining("recheck needed for vp-content (level 2)"),
     ]);
   });
 
@@ -156,11 +170,102 @@ describe("restated previous findings", () => {
     expect(result.viewpoints["vp-content"].level).toBe(1);
   });
 
-  it("raises the level to 4 when no finding is left", async () => {
+  it.each([
+    [3, minor, undefined, "no-quote"],
+    [3, minor, "The limit was ten.", "quote-not-found"],
+    [2, major, undefined, "no-quote"],
+    [2, major, "The owner approved it.", "quote-not-found"],
+    [1, major, undefined, "no-quote"],
+    [1, major, "The owner approved it.", "quote-not-found"],
+  ])(
+    "holds level %i for a recheck when every finding is dropped (%#)",
+    async (level, finding, quote, reason) => {
+      const { result: before } = await apply(level, [finding]);
+      const { result, notes } = await apply(level, [{ ...finding, quote }]);
+      expect(result.findings).toEqual([]);
+      expect(result.finding_counts).toMatchObject({ major: 0, minor: 0 });
+      expect(result.viewpoints["vp-content"].level).toBe(level);
+      expect(result.recheck).toEqual([
+        {
+          viewpoint: "vp-content",
+          level,
+          findings: [{ severity: finding.severity, reason, message: finding.message }],
+        },
+      ]);
+      expect(result).toMatchObject({ score: before.score, verdict: before.verdict });
+      expect(notes.at(-1)).toContain(`recheck needed for vp-content (level ${level})`);
+      expect(notes.at(-1)).toContain(
+        "specdojo grade run --project test --target deliverable --path document.md --run-id <new-run-id> --without-previous-findings",
+      );
+    },
+  );
+
+  it("keeps the previous severity of a dropped finding restated as a lighter one", async () => {
+    await apply(2, [major]);
+    const { result } = await apply(3, [{ ...major, severity: "minor", quote: undefined }]);
+    expect(result.recheck).toMatchObject([{ level: 2, findings: [{ severity: "major" }] }]);
+    expect(result.viewpoints["vp-content"].level).toBe(2);
+    expect(result.verdict).not.toBe("pass");
+  });
+
+  it("does not ask for a recheck when a finding as heavy as the dropped one is left", async () => {
+    await apply(2, [major, minor]);
+    const { result } = await apply(2, [major, { ...minor, quote: undefined }]);
+    expect(result.recheck).toBeUndefined();
+    expect(result.viewpoints["vp-content"].level).toBe(2);
+  });
+
+  it.each([
+    ["a clean grade", 4, [], 4],
+    ["a grade with a new finding", 3, [minor], 3],
+  ] as const)("clears the recheck with %s without the previous findings", async (...args) => {
+    const [, level, findings, expected] = args;
+    await apply(2, [major]);
+    await apply(2, [{ ...major, quote: undefined }]);
+    const { result, notes } = await apply(level, [...findings], { withoutPreviousFindings: true });
+    expect(result.recheck).toBeUndefined();
+    expect(result.viewpoints["vp-content"].level).toBe(expected);
+    expect(notes).toEqual([]);
+  });
+
+  it("keeps the recheck in a grade that is shown other previous findings", async () => {
+    const { result: before } = await apply(3, [minor]);
+    const lost = { severity: "major" as const, reason: "no-quote" as const, message: "A" };
+    before.recheck = [{ viewpoint: "vp-content", level: 2, findings: [lost] }];
+    await writeGradeResult("execution/grade/results/test.document.yaml", before);
+    const { result } = await apply(3, [minor]);
+    expect(result.recheck).toEqual(before.recheck);
+    expect(result.viewpoints["vp-content"].level).toBe(2);
+    expect(result.verdict).toBe("needs-work");
+  });
+
+  it("reads an earlier result without the recheck field", async () => {
     await apply(3, [minor]);
-    const { result } = await apply(3, [{ ...minor, quote: undefined }]);
-    expect(result.findings).toEqual([]);
-    expect(result.viewpoints["vp-content"].level).toBe(4);
+    expect(readResult()).not.toHaveProperty("recheck");
+    expect((await apply(3, [minor])).result.recheck).toBeUndefined();
+  });
+
+  it("rejects a malformed recheck", async () => {
+    const { result } = await apply(3, [minor]);
+    const broken = { ...result, recheck: [{ viewpoint: "vp-content" }] } as unknown as GradeResult;
+    await writeGradeResult("execution/grade/results/test.document.yaml", broken);
+    expect(readResult).toThrow("invalid recheck");
+  });
+
+  it("lists the recheck and its command on stderr only", async () => {
+    await apply(2, [major]);
+    await apply(2, [{ ...major, quote: undefined }]);
+    const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+    const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    const program = new Command();
+    registerGradeCommand(program, { executePlan: vi.fn<typeof runAgentPlan>(), resolveActor });
+    await program.parseAsync(["grade", "list", "--target", "deliverable", "--path", DOCUMENT], {
+      from: "user",
+    });
+    expect(stdout.mock.calls.map(([text]) => String(text)).join("")).toBe(`${DOCUMENT}\n`);
+    const listed = stderr.mock.calls.map(([text]) => String(text)).join("");
+    expect(listed).toContain("recheck: document.md: vp-content (level 2)");
+    expect(listed).toContain("--without-previous-findings");
   });
 
   it("keeps a new finding without a quote", async () => {
@@ -188,6 +293,48 @@ describe("restated previous findings", () => {
   it("omits the counts when the previous grade had no findings", async () => {
     await apply(4, []);
     expect((await apply(3, [minor])).result.previous_findings).toBeUndefined();
+  });
+});
+
+describe("recheck carried over from the previous grade", () => {
+  const lost = (message: string, severity: "blocker" | "major" | "minor" = "major") => ({
+    severity,
+    reason: "no-quote" as const,
+    message,
+  });
+  const previous = [{ viewpoint: "vp-a", level: 2, findings: [lost("A")] }];
+  const viewpointIds = new Set(["vp-a", "vp-b"]);
+
+  it("stays while the previous findings are shown and merges the same viewpoint", () => {
+    const merge = (current: typeof previous, shownCount = 1, ids = viewpointIds) =>
+      mergeRecheck({ previous, current, shownCount, viewpointIds: ids });
+    expect(merge([])).toEqual(previous);
+    expect(merge([{ viewpoint: "vp-a", level: 1, findings: [lost("A"), lost("B")] }])).toEqual([
+      { viewpoint: "vp-a", level: 1, findings: [lost("A"), lost("B")] },
+    ]);
+    expect(merge([], 0)).toEqual([]);
+    expect(merge([], 1, new Set(["vp-b"]))).toEqual([]);
+  });
+
+  it("holds the level of its viewpoint only", () => {
+    const levels = holdRecheckLevels(
+      [
+        { id: "vp-a", level: 4 },
+        { id: "vp-b", level: 4 },
+      ],
+      previous,
+    ).map(({ level }) => level);
+    expect(levels).toEqual([2, 4]);
+  });
+
+  it.each([
+    ["pass", "blocker", "fail"],
+    ["pass", "major", "needs-work"],
+    ["fail", "major", "fail"],
+    ["pass", "minor", "pass"],
+  ] as const)("turns %s with a lost %s into %s", (verdict, severity, expected) => {
+    const recheck = [{ viewpoint: "vp-a", level: 0, findings: [lost("A", severity)] }];
+    expect(holdRecheckVerdict(verdict, recheck)).toBe(expected);
   });
 });
 

@@ -11,7 +11,9 @@ import {
   readRegisterSnapshotFromRefs,
   type RegisterSnapshotItem,
 } from "../register/ref-snapshot.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import {
+  getOutputLocale,
   getProjectRegisterPath,
   loadConfig,
   requireExternalProjectRoot,
@@ -24,6 +26,7 @@ import {
   isPlanValid,
   parsePlanTable,
   planDateFromTitle,
+  planTitleFormat,
   planValidUntil,
   verifyPlanDigest,
   type PlanRow,
@@ -111,11 +114,15 @@ export function checkApprovedPlan(
   plan: RegisterSnapshotItem | undefined,
   planRef: string,
   now: Date = new Date(),
+  locale?: OutputLocale,
 ): ApprovedPlanCheck {
   if (!plan) return { ok: false, reason: `${planRef} is not in the coordinator register` };
   const date = planDateFromTitle(plan.item.title);
   if (plan.item.type !== "decision" || !date) {
-    return { ok: false, reason: `${planRef} is not a plan decision ("<YYYY-MM-DD> の実行計画")` };
+    return {
+      ok: false,
+      reason: `${planRef} is not a plan decision ("${planTitleFormat(locale)}")`,
+    };
   }
   if (plan.item.status !== "decided") {
     return { ok: false, reason: `${planRef} is ${plan.item.status}, not decided (not approved)` };
@@ -134,7 +141,7 @@ export function checkApprovedPlan(
       reason: `${planRef} was closed by "${close.actor}", not by a human in the members roster`,
     };
   }
-  const digest = verifyPlanDigest(plan.content, close.reason);
+  const digest = verifyPlanDigest(plan.content, close.reason, locale);
   if (!digest.ok) return { ok: false, reason: `${planRef}: ${digest.reason}` };
   const timeZone = resolveRegisterDateTimeZone(location.config, location.projectId);
   if (!isPlanValid(date, timeZone, now)) {
@@ -199,6 +206,7 @@ export function checkAutopilotApproval(opts: {
       readCoordinatorItem(location, planId),
       opts.approvalRef,
       opts.now,
+      getOutputLocale(opts.config),
     );
   } catch (error) {
     return [

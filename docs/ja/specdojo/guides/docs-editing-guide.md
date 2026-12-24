@@ -324,6 +324,8 @@ npx specdojo-docs-lint md-content \
   --data "docs/ja/specdojo/guides/*-guide.md"
 ```
 
+`yaml-schema --modeline` と `history-links` は、対象のファイルが 0 件ならエラー（終了コード 1）です。glob の書き間違いを合格にしないためです。対象がまだ無いリポジトリでは `--allow-empty` を付けます。
+
 `mermaid` と `d2` は図の構文を検査します。パスや glob を省略すると `docs/**/*.md` が対象です。
 
 ## 6. 文書サイトを確認する

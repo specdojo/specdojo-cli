@@ -363,6 +363,7 @@ viewpoints:
         - specdojo:pm-members-rulebook
         - specdojo:pm-orchestrator-playbook-rulebook
         - specdojo:pm-roles-rulebook
+        - specdojo:prj-fact-ledger-rulebook
         - specdojo:sch-rulebook
         - specdojo:tml-rulebook
       unclassified: include
@@ -677,6 +678,7 @@ viewpoints:
         - specdojo:prj-assumptions-constraints-dependencies-rulebook
         - specdojo:prj-charter-rulebook
         - specdojo:prj-comparison-of-alternatives-rulebook
+        - specdojo:prj-fact-ledger-rulebook
         - specdojo:prj-issues-and-approach-rulebook
         - specdojo:prj-scope-rulebook
         - specdojo:prj-stakeholder-register-rulebook
@@ -763,7 +765,8 @@ viewpoints:
     role: QE
     category: consistency
     title: 抜け漏れ・矛盾
-    check: 必須章、必須キー、参照、責務、禁止事項に抜け漏れや矛盾がないか。
+    check: >-
+      必須章、必須キー、参照、責務、禁止事項に抜け漏れや矛盾がないか。日本語以外の文書では、日本語を前提にした決まりを、ドキュメントメタ情報標準の「文書の言語と読み替え」で読み替えて判定する。
     evidence: rulebook、schema、関連文書、禁止事項、レビュー履歴。
     # 構造・整合の抜け漏れを見る観点であり、特定の業務 coverage 次元の網羅は要求しない。
     # 必須要素の充足は check / evidence と各成果物の rulebook・schema で判定し、
@@ -824,7 +827,8 @@ viewpoints:
     role: UX
     category: usability
     title: 用語・表現の一貫性
-    check: 用語、Role code、成果物名、状態、ラベルが読み手を混乱させない形で統一されているか。
+    check: >-
+      用語、Role code、成果物名、状態、ラベルが読み手を混乱させない形で統一されているか。文書の言語に関する決まり（日本語名、文体、英語名の行など）は、ドキュメントメタ情報標準の「文書の言語と読み替え」で文書の言語に読み替えて判定する。日本語以外の文書が日本語でないことは指摘しない。
     evidence: 用語定義、表記ゆれ、Role code、local_id、status、ラベル。
     default_severity: minor
     evaluation: referential

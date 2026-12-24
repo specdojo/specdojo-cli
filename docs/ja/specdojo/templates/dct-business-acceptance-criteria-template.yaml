@@ -4,7 +4,7 @@
 id: specdojo:dct-business-acceptance-criteria-template
 type: template
 status: draft
-title: 成果物カタログ（業務受入基準）
+title: 成果物カタログ（業務受入条件）
 rulebook: specdojo:dct-rulebook
 domain: business-acceptance-criteria
 base_path: /docs/ja/product/050-business-acceptance-criteria
@@ -12,6 +12,7 @@ base_path: /docs/ja/product/050-business-acceptance-criteria
 groups:
   - deliverables:
       - local_id: bac-_TERM_
+        min_size: medium
         name: 業務受入条件
         kind: work
         depends_on: []

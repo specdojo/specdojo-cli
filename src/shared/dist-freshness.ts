@@ -1,6 +1,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
+import { sharedTranslator } from "./messages/index.js";
+import type { OutputLocale } from "./output-locale.js";
 import { npmExecutable, platformSpawn, platformSpawnOptions } from "./platform-spawn.js";
 
 /**
@@ -110,20 +112,22 @@ function toDisplayPath(packageRoot: string | undefined, filePath: string | undef
   return path.relative(packageRoot, filePath).replaceAll("\\", "/") || filePath;
 }
 
-function buildMessage(result: DistFreshnessResult, isBlocking: boolean): string {
+function buildMessage(
+  result: DistFreshnessResult,
+  isBlocking: boolean,
+  locale: OutputLocale | undefined,
+): string {
+  const t = sharedTranslator(locale);
   const detail =
     result.status === "no-dist-output"
-      ? "dist/ が存在しない"
+      ? t("dist.missing")
       : result.buildFailed
-        ? "直前の統合後ビルドが失敗した"
-        : `src が dist より新しい (src: ${toDisplayPath(result.packageRoot, result.newestSourcePath)}, dist: ${toDisplayPath(result.packageRoot, result.newestDistPath)})`;
-  const head = isBlocking
-    ? `specdojo: 中断: dist ビルドが古い: ${detail}`
-    : `specdojo: 警告: dist ビルドが古い: ${detail}`;
-  const remediation = isBlocking
-    ? "`npm run build` を実行してから再試行してください"
-    : "`npm run build` を実行して dist を更新してください";
-  return `${head}。${remediation}（この検査を無効化する場合は ${SKIP_ENV_NAME}=1）。`;
+        ? t("dist.integrationBuildFailed")
+        : t("dist.outdated", {
+            source: toDisplayPath(result.packageRoot, result.newestSourcePath),
+            dist: toDisplayPath(result.packageRoot, result.newestDistPath),
+          });
+  return t(isBlocking ? "dist.block" : "dist.warn", { detail, variable: SKIP_ENV_NAME });
 }
 
 /** 鮮度判定とサブコマンドから、無視 / 警告 / 中断を決める。 */
@@ -131,6 +135,7 @@ export function evaluateDistFreshness(
   result: DistFreshnessResult,
   argv: readonly string[],
   env: NodeJS.ProcessEnv,
+  locale?: OutputLocale,
 ): DistFreshnessDecision {
   if (result.status !== "stale" && result.status !== "no-dist-output") return { action: "none" };
   const skipValue = env[SKIP_ENV_NAME]?.trim().toLowerCase();
@@ -139,8 +144,8 @@ export function evaluateDistFreshness(
   const command = resolveInvokedCommand(argv);
   const isBlocking = command !== undefined && BLOCKING_COMMANDS.has(command);
   return isBlocking
-    ? { action: "block", message: buildMessage(result, true) }
-    : { action: "warn", message: buildMessage(result, false) };
+    ? { action: "block", message: buildMessage(result, true, locale) }
+    : { action: "warn", message: buildMessage(result, false, locale) };
 }
 
 export type BuildRunResult = {
@@ -177,43 +182,47 @@ function spawnNpmBuild(packageRoot: string): BuildRunResult {
 export function ensureFreshDistBuild(
   packageRoot: string,
   runBuild: BuildRunner = spawnNpmBuild,
+  locale?: OutputLocale,
 ): EnsureFreshDistResult {
+  const t = sharedTranslator(locale);
   const freshness = inspectBuildFreshness(packageRoot);
   if (freshness.status === "no-source-tree") return { outcome: "not-applicable" };
   if (freshness.status === "up-to-date") return { outcome: "up-to-date" };
   if (!existsSync(path.join(packageRoot, "node_modules", "typescript"))) {
-    return {
-      outcome: "rebuild-skipped",
-      message:
-        "dist ビルドが古いが、typescript が未インストールのため再ビルドをスキップした（npm install を実行する）",
-    };
+    return { outcome: "rebuild-skipped", message: t("dist.rebuildSkipped") };
   }
 
   const detail =
     freshness.status === "no-dist-output"
-      ? "dist/ が存在しない"
-      : `src が dist より新しい (src: ${toDisplayPath(packageRoot, freshness.newestSourcePath)})`;
+      ? t("dist.missing")
+      : t("dist.outdatedSource", {
+          source: toDisplayPath(packageRoot, freshness.newestSourcePath),
+        });
   const result = runBuild(packageRoot);
   if (result.error) {
-    return { outcome: "rebuild-failed", message: `再ビルドを起動できなかった: ${result.error}` };
+    return {
+      outcome: "rebuild-failed",
+      message: t("dist.rebuildNotStarted", { error: result.error }),
+    };
   }
   if (result.status !== 0) {
     return {
       outcome: "rebuild-failed",
-      message: `再ビルドが失敗した（終了コード ${result.status ?? "unknown"}）。npm run build を手動で実行する`,
+      message: t("dist.rebuildFailed", { status: result.status ?? "unknown" }),
     };
   }
-  return { outcome: "rebuilt", message: `${detail}ため dist を再ビルドした` };
+  return { outcome: "rebuilt", message: t("dist.rebuilt", { detail }) };
 }
 
 /** 実行中のエントリが dist 配下の場合のみ、そのパッケージルートを最新化する。 */
 export function ensureFreshDistBuildForEntry(
   entryPath: string,
   runBuild: BuildRunner = spawnNpmBuild,
+  locale?: OutputLocale,
 ): EnsureFreshDistResult {
   const freshness = inspectDistEntryFreshness(entryPath);
   if (freshness.status === "not-dist-entry" || !freshness.packageRoot) {
     return { outcome: "not-applicable" };
   }
-  return ensureFreshDistBuild(freshness.packageRoot, runBuild);
+  return ensureFreshDistBuild(freshness.packageRoot, runBuild, locale);
 }

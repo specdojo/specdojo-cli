@@ -20,7 +20,7 @@ D2 の `shape: sequence_diagram` で、プロセスグループ別 CDFD とユ�
 
 ## 1. 全体方針
 
-- 先頭に `shape: sequence_diagram` を書き、`direction` は書きません。「縦の線」の要素を縦の線にし、受け渡しを起こる順に上から矢印で書きます。業務の順序は矢印の上下の並びが示します。
+- 先頭に `shape: sequence_diagram` を書き、`direction` は書きません。「縦の線にする要素」の要素を縦の線にし、受け渡しを起こる順に上から矢印で書きます。業務の順序は矢印の上下の並びが示します。
 - 縦の線の形状と色、線の太さ・点線・色は [[specdojo:cdfd-d2-rulebook|D2 記法ルール]] の「色と線の決まり」の class で区別します。
 - 一画面で受け渡しを追いにくい場合の分割の目安は包含元が定めます。
 - **共通の運用**: 役割は適用先のメンバー定義に、`status`・承認・改訂と廃止・未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従います。コードブロックは `npm run lint:d2` が終了コード 0 になることで確かめ、業務の受入確認に含めません。
@@ -47,7 +47,7 @@ D2 の `shape: sequence_diagram` で、プロセスグループ別 CDFD とユ�
 
 ## 4. 推奨 Frontmatter 項目
 
-記法の型のため表を置きません。成果物の `rulebook` はプロセスグループ別なら `specdojo:cdfd-rulebook`、ユースケース別なら `specdojo:cdfd-uc-rulebook` とし、本記法を重複記載しません。記法単独では適用しません。
+記法の型のため表を置きません。成果物の `rulebook` はプロセスグループ別なら `specdojo:cdfd-rulebook`、ユースケース別なら `specdojo:cdfd-uc-rulebook` とし、本記法の rulebook は並べて書きません。記法単独では適用しません。
 
 ## 5. 本文要件
 

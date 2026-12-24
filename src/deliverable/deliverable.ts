@@ -3,7 +3,12 @@ import { type Command } from "commander";
 import { addProjectOption, printCommandError, resolveCatalogPath } from "../catalog/catalog.js";
 import { runGenerate, runGenerateTarget } from "../catalog/generate.js";
 import { deriveProjectId } from "../catalog/scaffold.js";
-import { loadConfig, specdojoRootDir } from "../shared/specdojo-config.js";
+import {
+  getOutputLocale,
+  loadConfig,
+  selectConfigProjectId,
+  specdojoRootDir,
+} from "../shared/specdojo-config.js";
 import { resolveSpecdojoPath } from "../docs/template-resolution.js";
 import { applyTrash, planTrash } from "./trash.js";
 
@@ -19,10 +24,8 @@ function resolveTargetProjectId(
     const derived = deriveProjectId(catalogPath);
     if (derived) return derived;
   }
-  const config = loadConfig().config;
-  if (config && Object.keys(config.projects).length > 0) {
-    return Object.keys(config.projects)[0];
-  }
+  const configured = selectConfigProjectId(loadConfig().config);
+  if (configured) return configured;
   if (targetId.includes(":")) {
     return targetId.slice(0, targetId.indexOf(":"));
   }
@@ -93,6 +96,7 @@ export function registerDeliverableCommands(program: Command): void {
       if (!existsSync(rulebooksPath)) {
         throw new Error(`Rulebooks directory not found: ${rulebooksPath}`);
       }
+      const locale = getOutputLocale(loadConfig().config);
 
       if (target) {
         const repoRoot = specdojoRootDir();
@@ -119,6 +123,7 @@ export function registerDeliverableCommands(program: Command): void {
           force: !!opts.force,
           dryRun: !!opts.dryRun,
           resourceRoots: { repositoryRoot: repoRoot },
+          locale,
         });
 
         const createdLabel = opts.dryRun ? "Would create" : "Created";
@@ -143,6 +148,7 @@ export function registerDeliverableCommands(program: Command): void {
         dryRun: !!opts.dryRun,
         dctNames: dctList,
         resourceRoots: { repositoryRoot: specdojoRootDir() },
+        locale,
       });
 
       const createdLabel = opts.dryRun ? "Would create" : "Created";

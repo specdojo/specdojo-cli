@@ -1,0 +1,34 @@
+type: todo
+title: Move the old directory
+topic: notice-sample-move
+description: Records remain for prj-0001.
+priority: medium
+input:
+  - specdojo 0.14.0 の移行のお知らせ `notice:sample-move` から起票した（この印で同じお知らせを 2 回は起票しない）
+sections:
+  完了条件: |
+    - Commit the result.
+    - `exec validate --project prj-0001` passes.
+  作業内容: |
+    | No  | 作業 | 担当 | 状態 | メモ |
+    | --- | ---- | ---- | ---- | ---- |
+    | 1 | Check a \| b. | - | open | - |
+    | 2 | [入れる前・今の版] Take the branch in. `npx specdojo register branch-merge --project prj-0001` を流す。 | - | open | - |
+    | 3 | [入れた後・新しい版] `npx specdojo register build` を流す。 | - | open | - |
+    | 4 | [設定の書き換え] Rewrite the settings. （`.specdojo/specdojo.config.json` の project の設定: `new.key` があれば止まる、`old.key` → `new.key`、`a.key` を `b.key` へ写す、`c.key` を消す） | - | open | - |
+    | 5 | [入れる前・人が行う] Commit the change. | - | open | - |
+    | 6 | [入れた後・人が行う] Restart the agent. | - | open | - |
+
+Migrations to finish with specdojo 0.13.0 before installing 0.14.0:
+
+== prj-0001: sample-move — Move the old directory
+Records remain for prj-0001.
+Steps:
+  1. Check a | b.
+  2. [入れる前・今の版] Take the branch in. `npx specdojo register branch-merge --project prj-0001` を流す。
+  3. [入れた後・新しい版] `npx specdojo register build` を流す。
+  4. [設定の書き換え] Rewrite the settings. （`.specdojo/specdojo.config.json` の project の設定: `new.key` があれば止まる、`old.key` → `new.key`、`a.key` を `b.key` へ写す、`c.key` を消す）
+  5. [入れる前・人が行う] Commit the change.
+  6. [入れた後・人が行う] Restart the agent.
+Verify:
+  - `exec validate --project prj-0001` passes.

@@ -273,6 +273,8 @@ merge 対象と重ならない stage 済み変更は、index の差分を一時�
 
 merge とその後の dist 更新も非同期で待ち、完了まで scheduler lock とタスク統合の排他を保持します。lock の取得待ちも event loop を止めません。処理別の所要時間は runner の標準エラーへ JSON の `worktree-operation-timing` として記録します。`operation` は `npm-ci`・`specdojo-build`・`yaml-pages-build`・`root-merge`・`product-merge`・`build-if-stale`、`at` は開始時刻、`duration_ms` は所要時間、`event_loop_delay_max_ms` は待機中の最長の停止時間です。
 
+scheduler lock は、持ち主のプロセスが動いている間は heartbeat で更新され、hook や dist 更新が長引いても取り上げられません。持ち主が異常終了すると、約 30 秒後に次の処理が引き継ぎます（heartbeat を持たない旧版が残した lock は 5 分後）。runner の統合・記帳は、既定で最大 40 分待ち、30 秒ごとに経過と持ち主を標準エラーへ出します。`exec claim` などの状態遷移は `--lock-timeout-ms`（既定 10 秒）で待ちを打ち切ります。統合の途中に手で実行するときは、この値を延ばしてください。
+
 #### 2.5.1. 手動の merge
 
 `exec worktree merge` が扱うのは Schedule タスクだけです。`git merge --no-ff` 相当で統合し、exec branch の commit は畳みません。`--ff-only` 指定時は fast-forward 可能な場合だけ統合します。
@@ -327,11 +329,21 @@ specdojo exec worktree remove \
 `--force` を付けない `remove` は、次の場合に停止して worktree を残します。プロダクトリポジトリの worktree にも同じ検査を行います。
 
 - commit 対象の未commit変更、または「commit」の停止ガードに当たる変更が残っている。`generated/` などの再生成できるファイルの変更だけなら、破棄して撤去します。
+- human タスクの worktree に、commit 対象外の未commit変更が残っている。人が編集したファイルを消さないため、一覧を示して止まります。自動の撤去でも同じです。
 - exec branch が現在の HEAD へ未統合である。
 
 `--force` はこれらの検査をすべて飛ばすため、未commit変更が失われ、未統合の worktree も撤去されます。必要な変更が無いことを `status` で確かめてから使ってください。`remove` と `prune` は、exec branch の削除に `-D` 相当の強制削除を使いません。
 
 worktree の削除とブランチの削除は Git 上で1つの原子的な操作にはできません。ブランチ削除に失敗した場合は、worktree が削除済みで exec branch だけが残ったことと Git の失敗理由をエラーへ出力します。自動実行では成果物の統合と task の完了を取り消さず、警告と後述の復旧コマンドを出力します。
+
+#### 2.6.1. 破棄前の退避
+
+失敗で残った worktree と exec branch は、次の実行が作り直す前に破棄します。未commitの変更または統合先に無い commit があるときは、先に `exec-backup/<task>/<UTC>-<乱数>` の形のブランチへ退避し、ブランチ名と確かめ方を表示します。
+
+- 未commitの変更は、未追跡のファイルも含めて、退避のブランチの先頭の commit に入ります。`.gitignore` の対象は入りません。
+- `repos` を宣言した project では、リポジトリごとに退避します。1 つでも退避できないと、どの worktree も破棄せずに止まります。
+- 退避のブランチは自動では消えません。内容を確かめ、不要なら `git branch -D <退避のブランチ>` で消してください。
+- 退避せずに捨てるのは、`exec run --register` の `--force-restart` と、`remove` の `--force` だけです。
 
 ### 2.7. prune
 

@@ -16,6 +16,12 @@ import {
   type KataLocale,
 } from "./kata-locale.js";
 import {
+  DEFAULT_OUTPUT_LOCALE,
+  invalidOutputLocaleMessage,
+  isOutputLocale,
+  type OutputLocale,
+} from "./output-locale.js";
+import {
   applyLocalConfigs,
   readLocalConfigs,
   repositoryIdentityRoot,
@@ -107,8 +113,9 @@ export type SpecDojoRunConfig = {
 /** Default IANA time zone for register date derivation when run.register_date_timezone is unset. */
 export const DEFAULT_REGISTER_DATE_TIMEZONE = "UTC";
 
+/** 案内する画面（設定ができる前の `config init` とその誤り）はどの設定でも英語のため、英語版を示す。 */
 export const SPECDOJO_CONFIG_REFERENCE_URL =
-  "https://docs.specdojo.org/ja/specdojo/references/specdojo-config-reference.html";
+  "https://docs.specdojo.org/en/specdojo/references/specdojo-config-reference.html";
 
 export type SpecDojoProjectConfig = {
   /**
@@ -301,6 +308,8 @@ export type SpecDojoConfig = {
   kata_authority?: string;
   /** Language of the kata resolved from SpecDojo (`ja` when omitted). */
   kata_locale?: KataLocale;
+  /** Language of the text and documents the CLI writes (`ja` when omitted). */
+  output_locale?: OutputLocale;
   /** Repository-wide protected agent registry. Must stay under .specdojo/. */
   agent_members_path?: string;
   projects: Record<string, SpecDojoProjectConfig>;
@@ -337,6 +346,29 @@ export function getKataAuthority(
 
 export function getKataLocale(config: SpecDojoConfig | null): KataLocale {
   return config?.kata_locale ?? DEFAULT_KATA_LOCALE;
+}
+
+/** `readConfigUnvalidated` で読んだ設定も受けるため、知らない言語は既定の言語とみなす。 */
+export function getOutputLocale(config: SpecDojoConfig | null): OutputLocale {
+  const locale: unknown = config?.output_locale;
+  return isOutputLocale(locale) ? locale : DEFAULT_OUTPUT_LOCALE;
+}
+
+/**
+ * Project a command works on: `--project`, `SPECDOJO_PROJECT`, `current_project`, then the first
+ * entry of `projects`. Returns an empty string when none of them names a project.
+ */
+export function selectConfigProjectId(
+  config: Pick<SpecDojoConfig, "current_project" | "projects"> | null,
+  projectOption?: string,
+): string {
+  return (
+    projectOption?.trim() ||
+    process.env.SPECDOJO_PROJECT?.trim() ||
+    config?.current_project?.trim() ||
+    Object.keys(config?.projects ?? {})[0] ||
+    ""
+  );
 }
 
 export function isSpecdojoSourceRepository(rootDir: string = specdojoRootDir()): boolean {
@@ -895,6 +927,19 @@ function isValidProjectConfig(project: unknown): project is SpecDojoProjectConfi
   return true;
 }
 
+function parseConfigJson(configPath: string): SpecDojoConfig {
+  const raw = readFileSync(configPath, "utf8");
+  try {
+    return JSON.parse(raw) as SpecDojoConfig;
+  } catch (error) {
+    // JSON.parse の文は元の内容を改行ごと引くことがあるため、1 行にする。
+    const reason = (error instanceof Error ? error.message : String(error)).replace(/\s+/gu, " ");
+    throw new Error(`Invalid .specdojo/specdojo.config.json (${configPath}): ${reason}`, {
+      cause: error,
+    });
+  }
+}
+
 export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoadResult {
   loadEnv(configRootDir);
 
@@ -903,8 +948,7 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
     return { configPath, config: null };
   }
 
-  const raw = readFileSync(configPath, "utf8");
-  const parsed = JSON.parse(raw) as SpecDojoConfig;
+  const parsed = parseConfigJson(configPath);
 
   if (!parsed || parsed.version !== 1 || typeof parsed.projects !== "object") {
     throw new Error(
@@ -935,6 +979,12 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
     throw new Error(invalidKataLocaleMessage(parsed.kata_locale, ".specdojo/specdojo.config.json"));
   }
 
+  if (parsed.output_locale !== undefined && !isOutputLocale(parsed.output_locale)) {
+    throw new Error(
+      invalidOutputLocaleMessage(parsed.output_locale, ".specdojo/specdojo.config.json"),
+    );
+  }
+
   for (const [projectId, project] of Object.entries(parsed.projects)) {
     const legacyRegisterSync = isRecord(project)
       ? (project as Record<string, unknown>).register_sync
@@ -942,7 +992,11 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
     if (legacyRegisterSync !== undefined) {
       throw new Error(
         `Invalid .specdojo/specdojo.config.json: ` +
-          removedRegisterSyncMessage(`projects.${projectId}`, legacyRegisterSync),
+          removedRegisterSyncMessage(
+            `projects.${projectId}`,
+            legacyRegisterSync,
+            parsed.output_locale,
+          ),
       );
     }
     if (project?.timeline_path !== undefined)

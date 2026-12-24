@@ -5,9 +5,10 @@
 // コマンドの実行は差し替えられるようにし、判定は単体テストで確かめる。
 
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { legacyExecConfigProblems } from "../exec/agent-config.js";
+import { execTranslator } from "../exec/messages/index.js";
 import { detectHostOs, hostOsLabel, type HostOs } from "../init/environment.js";
 import {
   defaultNoticeSource,
@@ -16,8 +17,21 @@ import {
 } from "../notice/command.js";
 import { pendingNotices, type NoticeEvaluation } from "../notice/notice.js";
 import { loadNodePty, NODE_PTY_FIX_HINT } from "../orchestrator/attach.js";
+import {
+  AGENT_CLI_EXECUTABLES,
+  agentCliInstallHint,
+  isAgentCliProvider,
+} from "../shared/agent-cli.js";
+import { gitBashProblem, resolveGitBash, type GitBashOptions } from "../shared/git-bash.js";
+import { gitVersionBelow, PRODUCT_INTEGRATION_MIN_GIT } from "../shared/git-version.js";
+import { DEFAULT_SCAFFOLD_LOCALE, sharedTranslator } from "../shared/messages/index.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { specdojoPackageRootDir, specdojoPackageVersion } from "../shared/package-paths.js";
-import { platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
+import {
+  platformSpawn,
+  platformSpawnOptions,
+  resolveWindowsCommand,
+} from "../shared/platform-spawn.js";
 import {
   distributedFilesStatus,
   type DistributedFilesStatus,
@@ -25,8 +39,11 @@ import {
 import { collectRegisterInboxEntries, REGISTER_INBOX_VIEW } from "../register/inbox.js";
 import { loadRegisterItems, resolveRegisterPaths } from "../register/register.js";
 import {
+  getOutputLocale,
   getProjectExecutionPath,
+  getProjectRepos,
   loadConfig,
+  readConfigUnvalidated,
   specdojoRootDir,
   type SpecDojoConfig,
 } from "../shared/specdojo-config.js";
@@ -54,13 +71,29 @@ export type DoctorContext = {
   cwd: string;
   insideContainer: boolean;
   nodeVersion: string;
+  /** package.json の `orchestrator launch` の script が使う provider。無ければ CLI はどれか 1 つで足りる。 */
+  orchestratorProviders?: string[];
+  /** 入れ方の案内の言語。省くと英語。 */
+  locale?: OutputLocale;
 };
 
 const MIN_NODE = [22, 17] as const;
 const AGENT_CLIS = ["claude", "codex", "opencode", "copilot", "agy"] as const;
 
+/**
+ * 検査のコマンドを起動する形。Windows では PATH の実体を先に引き、`agy.cmd` のように既知の shim の一覧に
+ * 無い名前と、`claude.exe` のような実行ファイルを、それぞれに合う形で起動する。
+ */
+export function doctorInvocation(
+  command: string,
+  args: string[],
+  options: Parameters<typeof resolveWindowsCommand>[1] = {},
+): ReturnType<typeof platformSpawn> {
+  return platformSpawn(resolveWindowsCommand(command, options), args, options);
+}
+
 const defaultRunner: CommandRunner = (command, args) => {
-  const invocation = platformSpawn(command, args);
+  const invocation = doctorInvocation(command, args);
   const result = spawnSync(invocation.command, invocation.args, {
     encoding: "utf8",
     timeout: 15_000,
@@ -70,8 +103,33 @@ const defaultRunner: CommandRunner = (command, args) => {
   return `${result.stdout ?? ""}`.trim() || `${result.stderr ?? ""}`.trim();
 };
 
+/** package.json の `orchestrator launch` の script が使う provider の一覧（重複なし）。 */
+export function orchestratorScriptProviders(packageJson: unknown): string[] {
+  const scripts = (packageJson as { scripts?: unknown } | null | undefined)?.scripts;
+  if (!scripts || typeof scripts !== "object") return [];
+  const providers = new Set<string>();
+  for (const script of Object.values(scripts) as unknown[]) {
+    if (typeof script !== "string" || !/\borchestrator\s+launch\b/u.test(script)) continue;
+    const provider = /--provider(?:=|\s+)["']?([\w-]+)/u.exec(script)?.[1];
+    if (provider) providers.add(provider);
+  }
+  return [...providers].sort();
+}
+
+function configuredOrchestratorProviders(): string[] {
+  try {
+    const manifestPath = join(specdojoRootDir(), "package.json");
+    return orchestratorScriptProviders(JSON.parse(readFileSync(manifestPath, "utf8")));
+  } catch {
+    // package.json が無い、または読めないときは、今までどおりどれか 1 つの CLI を求める。
+    return [];
+  }
+}
+
 export function defaultDoctorContext(): DoctorContext {
   return {
+    orchestratorProviders: configuredOrchestratorProviders(),
+    locale: getOutputLocale(readConfigUnvalidated()),
     run: defaultRunner,
     os: detectHostOs(),
     cwd: process.cwd(),
@@ -93,13 +151,60 @@ function nodeVersionOk(version: string): boolean {
   return major > MIN_NODE[0] || (major === MIN_NODE[0] && minor >= MIN_NODE[1]);
 }
 
-function installHint(os: HostOs, tool: "git" | "tmux" | "docker"): string {
+function installHint(
+  os: HostOs,
+  tool: "git" | "tmux" | "docker",
+  locale: OutputLocale = DEFAULT_SCAFFOLD_LOCALE,
+): string {
   if (tool === "docker") {
     return os === "macos" || os === "wsl"
       ? "Install Docker Desktop (on WSL, enable the WSL integration)."
       : "Install Docker Engine and add your user to the docker group.";
   }
-  return os === "macos" ? `brew install ${tool}` : `sudo apt install ${tool}`;
+  if (os === "macos") return `brew install ${tool}`;
+  const t = sharedTranslator(locale);
+  if (os === "windows") {
+    return t(tool === "git" ? "doctor.install.windowsGit" : "doctor.install.windowsTmux");
+  }
+  return t("doctor.install.linux", { tool });
+}
+
+/**
+ * agent CLI の検査。package.json の script が使う provider があれば、その CLI を求める。別の CLI だけが
+ * 入った環境で「準備済み」と言わないためで、コンテナの中で起動する構成のホストでは警告にとどめる。
+ */
+function agentCliCheck(options: DoctorOptions, context: DoctorContext): DoctorCheck {
+  const name = "agent CLI";
+  const installed: string[] = AGENT_CLIS.filter(
+    (cli) => context.run(cli, ["--version"]) !== undefined,
+  );
+  const found = installed.join(", ");
+  const selected = (context.orchestratorProviders ?? []).filter(isAgentCliProvider);
+  const missing = selected.filter(
+    (provider) => !installed.includes(AGENT_CLI_EXECUTABLES[provider]),
+  );
+  if (installed.length > 0 && missing.length === 0) return { name, status: "ok", detail: found };
+  if (selected.length === 0) {
+    return {
+      name,
+      status: "missing",
+      detail: `none of ${AGENT_CLIS.join(", ")} found`,
+      hint: "Install at least one agent CLI (e.g. npm install -g @anthropic-ai/claude-code or @openai/codex) and log in.",
+    };
+  }
+  const locale = context.locale ?? DEFAULT_SCAFFOLD_LOCALE;
+  const t = sharedTranslator(locale);
+  const commands = missing.map((provider) => AGENT_CLI_EXECUTABLES[provider]).join(", ");
+  const runsInContainer = options.devcontainer === true && !context.insideContainer;
+  const usable = missing.length < selected.length || (runsInContainer && installed.length > 0);
+  return {
+    name,
+    status: usable ? "warn" : "missing",
+    detail: found
+      ? t("doctor.agentCli.partial", { found, missing: commands })
+      : t("doctor.agentCli.missing", { missing: commands }),
+    hint: t("doctor.agentCli.unusedHint", { install: agentCliInstallHint(missing, locale) }),
+  };
 }
 
 export function runDoctorChecks(options: DoctorOptions, context: DoctorContext): DoctorCheck[] {
@@ -131,7 +236,7 @@ export function runDoctorChecks(options: DoctorOptions, context: DoctorContext):
       name: "git",
       status: "missing",
       detail: "not found",
-      hint: installHint(os, "git"),
+      hint: installHint(os, "git", context.locale),
     });
   } else {
     checks.push({ name: "git", status: "ok", detail: firstLine(git) });
@@ -150,17 +255,7 @@ export function runDoctorChecks(options: DoctorOptions, context: DoctorContext):
     }
   }
 
-  const agents = AGENT_CLIS.filter((cli) => run(cli, ["--version"]) !== undefined);
-  checks.push(
-    agents.length > 0
-      ? { name: "agent CLI", status: "ok", detail: agents.join(", ") }
-      : {
-          name: "agent CLI",
-          status: "missing",
-          detail: `none of ${AGENT_CLIS.join(", ")} found`,
-          hint: "Install at least one agent CLI (e.g. npm install -g @anthropic-ai/claude-code or @openai/codex) and log in.",
-        },
-  );
+  checks.push(agentCliCheck(options, context));
 
   if (options.devcontainer && !context.insideContainer) {
     const docker = run("docker", ["--version"]);
@@ -196,7 +291,7 @@ export function runDoctorChecks(options: DoctorOptions, context: DoctorContext):
             name: "tmux",
             status: "missing",
             detail: "not found",
-            hint: installHint(os, "tmux"),
+            hint: installHint(os, "tmux", context.locale),
           },
     );
   }
@@ -265,11 +360,53 @@ export function legacyExecConfigDoctorChecks(
   }));
 }
 
-function collectConfigChecks(): DoctorCheck[] {
+/**
+ * `repos` を持つ project があるのに、プロダクトの統合に要る版より git が古いことを示す（PJR-CEG0）。
+ * exec run と exec resume は同じ条件で始める前に止まる。
+ */
+export function gitForReposDoctorChecks(
+  config: SpecDojoConfig | null,
+  gitVersion: string | undefined,
+): DoctorCheck[] {
+  const usesRepos = Object.values(config?.projects ?? {}).some(
+    (project) => getProjectRepos(project).length > 0,
+  );
+  const current = usesRepos && gitVersionBelow(gitVersion ?? "", PRODUCT_INTEGRATION_MIN_GIT);
+  if (!current) return [];
+  const t = execTranslator(getOutputLocale(config));
+  return [
+    {
+      name: "git for repos",
+      status: "missing",
+      detail: `${current} (needs >= ${PRODUCT_INTEGRATION_MIN_GIT})`,
+      hint: t("git.tooOldForRepos", { required: PRODUCT_INTEGRATION_MIN_GIT, current }),
+    },
+  ];
+}
+
+/**
+ * Windows で agent のコマンドを動かす Git Bash があるかを示す（PJR-GPHK）。exec run は同じ判定で
+ * 始める前に止まる。Windows 以外では行を出さない。
+ */
+export function gitBashDoctorChecks(options: GitBashOptions, locale?: OutputLocale): DoctorCheck[] {
+  if ((options.platform ?? process.platform) !== "win32") return [];
+  const problem = gitBashProblem({ ...options, locale });
+  return [
+    problem
+      ? { name: "Git Bash", status: "missing", detail: "bash.exe cannot be used", hint: problem }
+      : { name: "Git Bash", status: "ok", detail: resolveGitBash(options).path ?? "" },
+  ];
+}
+
+function collectConfigChecks(run: CommandRunner): DoctorCheck[] {
   const repoRoot = specdojoRootDir();
   try {
     const { config, configError } = loadConfigForNotices(repoRoot);
-    return [...configDoctorChecks(configError), ...legacyExecConfigDoctorChecks(repoRoot, config)];
+    return [
+      ...configDoctorChecks(configError),
+      ...legacyExecConfigDoctorChecks(repoRoot, config),
+      ...gitForReposDoctorChecks(config, run("git", ["--version"])),
+    ];
   } catch (error) {
     return configDoctorChecks(error instanceof Error ? error : new Error(String(error)));
   }
@@ -402,10 +539,12 @@ export function formatDoctorReport(checks: DoctorCheck[]): string {
 
 /** `specdojo doctor` の本体。検査の結果を出力し、欠けた前提があれば終了コードを 1 にする。 */
 export async function runDoctorCommand(options: DoctorOptions): Promise<void> {
+  const context = defaultDoctorContext();
   const checks = [
-    ...runDoctorChecks(options, defaultDoctorContext()),
+    ...runDoctorChecks(options, context),
+    ...gitBashDoctorChecks({}),
     await nodePtyDoctorCheck(),
-    ...collectConfigChecks(),
+    ...collectConfigChecks(context.run),
     ...collectNoticeChecks(),
     ...(await collectDistributedFilesChecks()),
     ...collectInboxChecks(),

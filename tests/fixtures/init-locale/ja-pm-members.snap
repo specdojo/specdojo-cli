@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://docs.specdojo.org/schemas/v1/pm-members.schema.yaml
+id: prj-1234:pm-members
+type: project
+status: draft
+title: Example メンバー名簿
+rulebook: specdojo:pm-members-rulebook
+version: 1
+project_id: prj-1234
+members:
+  - nickname: alice
+    display_name: Alice
+    email: null
+    roles: []
+    type: human
+    persona: final-decision-maker
+    scheduler_strategy: critical-first

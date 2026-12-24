@@ -35,6 +35,7 @@ import {
   type ReporterEvidence,
 } from "../reporter.js";
 import { mechanicalEditReporterOutput } from "../mechanical-result.js";
+import { execOutputLocale } from "../messages/index.js";
 import { readResultFrontmatterSnapshot, renderReporterResult } from "../results.js";
 import { isRunRecordPath, recordStem, snapshotRunAttempt } from "../run-records.js";
 import { randomHex } from "../shared.js";
@@ -132,10 +133,11 @@ async function writeMechanicalResult(params: {
   evidence: ReporterEvidence;
 }): Promise<boolean> {
   if (!params.enabled) return false;
-  const output = mechanicalEditReporterOutput(params.evidence, params.mode);
+  const locale = execOutputLocale();
+  const output = mechanicalEditReporterOutput(params.evidence, params.mode, locale);
   if (!output) return false;
   try {
-    await renderReporterResult(params.resultPath, output, params.evidence);
+    await renderReporterResult(params.resultPath, output, params.evidence, { locale });
     return true;
   } catch (error) {
     process.stdout.write(

@@ -3,6 +3,8 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { isRecord } from "../../shared/catalog-render.js";
+import type { OutputLocale } from "../../shared/output-locale.js";
+import { testDocsTranslator } from "../messages/index.js";
 import { CbtInputError, cbtFail } from "./errors.js";
 import { evaluateCbt } from "./evaluate.js";
 import { buildCbtReport, CBT_REPORT_FORMAT, type CbtReport } from "./report.js";
@@ -21,6 +23,8 @@ export interface CbtGenerateOptions {
   // true のとき書き込まず、今の出力との差だけを調べる。
   check: boolean;
   failOn: readonly CbtFindingKind[];
+  // 生成する文の言語。省略時は日本語。
+  locale?: OutputLocale;
 }
 
 export interface CbtGenerateOutcome {
@@ -79,8 +83,10 @@ export async function generateCbtReport(options: CbtGenerateOptions): Promise<Cb
     .relative(root, path.resolve(root, options.configPath))
     .split(path.sep)
     .join("/");
-  const evaluation = await evaluateCbt(root, configPath, { commit: options.commit });
+  const t = testDocsTranslator(options.locale);
+  const evaluation = await evaluateCbt(root, configPath, { commit: options.commit, t });
   const report = buildCbtReport(evaluation, {
+    t,
     failOn: options.failOn,
     documentCommit: (file) => committedVersionOf(path.resolve(root, file)),
   });
@@ -93,7 +99,7 @@ export async function generateCbtReport(options: CbtGenerateOptions): Promise<Cb
     },
     {
       path: path.posix.join(outDir, CBT_REPORT_MARKDOWN),
-      content: renderCbtReportMarkdown(report),
+      content: renderCbtReportMarkdown(report, t),
       isOwn: (text) => text.startsWith(CBT_REPORT_MARKDOWN_MARKER),
     },
   ];

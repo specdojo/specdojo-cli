@@ -2,6 +2,8 @@
 // 変換ロジック（transformSidebar 等）は config.mts 側に置く。
 // 型のメニュー（ルール・レシピ・サンプル・テンプレート）は sidebar-kata.ts が型の文書から組み立てる。
 // 型の分類・並び・表示名の上書きは sidebar-kata-config.ts に書く（PJR-C8J8）。
+import { existsSync, readFileSync } from "node:fs";
+import * as path from "node:path";
 import { buildKataMenus } from "./sidebar-kata.js";
 import { kataMenuConfig } from "./sidebar-kata-config.js";
 
@@ -52,6 +54,7 @@ const withoutScenarioSamples = (items: SidebarItem[]): SidebarItem[] =>
   });
 const scenarioSamples = (): SidebarItem[] => [
   group("通しの例: きぬやの会計", [
+    sample("事実の台帳", "kinuya-accounting-prj-fact-ledger-sample"),
     sample("概要", "kinuya-accounting-prj-overview-sample"),
     sample("スコープ", "kinuya-accounting-prj-scope-sample"),
     sample(
@@ -115,6 +118,7 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
           [
             guide("型の構成", "practice-system-composition-guide"),
             guide("型の活用", "kata-guide"),
+            guide("文書の一式を作る", "document-set-guide"),
             guide("レビュー", "review-guide"),
           ],
           false,
@@ -229,6 +233,70 @@ export function buildSpecdojoSidebarItems(specdojoDir: string): SidebarItem[] {
   ];
 }
 
+// 英語のメニューに出す区画と群の名前。区画と群は日本語のメニューと同じ並びにするため、
+// 日本語の表示名から引く。日本語のメニューに群を足したら、ここにも英語の名前を足す。
+const ENGLISH_SECTION_TEXT: Record<string, string> = {
+  ガイド: "Guides",
+  リファレンス: "References",
+  考え方: "Philosophy",
+  標準: "Standards",
+};
+const ENGLISH_GROUP_TEXT: Record<string, string> = {
+  はじめに: "Getting started",
+  型で作る: "Create with kata",
+  流を選ぶ: "Choose a ryu",
+  技で回す: "Run with waza",
+  オーケストレーター: "Orchestrator",
+  登録簿: "Register",
+  exec: "exec",
+  "Schedule設計・実行": "Schedule design and execution",
+  "定期実行・常時稼働": "Scheduled and always-on operation",
+  付録: "Appendix",
+  "旧（deprecated）": "Old (deprecated)",
+};
+const JA_SPECDOJO_PREFIX = "/ja/specdojo/";
+const EXPERIMENTAL_MARK = "（experimental）";
+
+// 区画で種別が分かる guide・philosophy・standard は、日本語のメニューと同じく接尾辞を落とす。
+const readEnglishMenuText = (file: string): string | undefined => {
+  if (!existsSync(file)) return undefined;
+  const body = readFileSync(file, "utf8").replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, "");
+  const title = body.match(/^# (.+)$/m)?.[1].trim();
+  return title?.replace(/ (?:Guide|Philosophy|Standard)$/, "");
+};
+
+// 英語のサイトの SpecDojo のメニューを、日本語のメニューの並びから組み立てる。表示名は英語版の
+// H1 から作る。英語版の無いページは、リンク切れにならないよう出さない。
+// 型の文書（ルール・レシピ・サンプル・テンプレート）は載せない。成果物リファレンスから辿る。
+export function buildEnglishSpecdojoSidebarItems(
+  jaItems: SidebarItem[],
+  englishSpecdojoDir: string,
+): SidebarItem[] {
+  const toEnglish = (items: SidebarItem[]): SidebarItem[] =>
+    items.flatMap((item): SidebarItem[] => {
+      if (item.items) {
+        const children = toEnglish(item.items);
+        const name = item.text ?? "";
+        return children.length > 0
+          ? [{ ...item, text: ENGLISH_GROUP_TEXT[name] ?? name, items: children }]
+          : [];
+      }
+      if (!item.link?.startsWith(JA_SPECDOJO_PREFIX)) return [];
+      const relative = item.link.slice(JA_SPECDOJO_PREFIX.length);
+      const text = readEnglishMenuText(path.join(englishSpecdojoDir, `${relative}.md`));
+      if (!text) return [];
+      const mark = item.text?.includes(EXPERIMENTAL_MARK) ? " (experimental)" : "";
+      return [{ text: `${text}${mark}`, link: `/en/specdojo/${relative}` }];
+    });
+
+  return jaItems.flatMap((section): SidebarItem[] => {
+    const text = ENGLISH_SECTION_TEXT[section.text ?? ""];
+    if (!text) return [];
+    const items = toEnglish(section.items ?? []);
+    return items.length > 0 ? [{ ...section, text, items }] : [];
+  });
+}
+
 export const PROJECTS_SEGMENT_TEXT: Record<string, string> = {
   projects: "プロジェクト",
   "010-deliverables-catalog": "成果物カタログ",
@@ -322,6 +390,7 @@ export const PROJECTS_FILE_MENU: Record<string, { text: string; order?: number }
   "dct-project-management": { text: "成果物カタログ（プロジェクトマネジメント）", order: 30 },
   "dct-planning": { text: "成果物カタログ（計画）", order: 40 },
   // 020-project-definition
+  "prj-fact-ledger": { text: "事実の台帳", order: 5 },
   "prj-overview": { text: "プロジェクト概要", order: 10 },
   "prj-stakeholder-register": { text: "ステークホルダー登録簿", order: 20 },
   "prj-charter": { text: "プロジェクト憲章", order: 30 },

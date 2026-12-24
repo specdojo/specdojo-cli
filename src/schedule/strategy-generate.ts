@@ -23,6 +23,7 @@ import type { ValidateFunction } from "ajv";
 import { diffPlanText } from "../catalog/plan.js";
 import type { DctKind } from "../catalog/types.js";
 import { readYaml } from "../shared/fs.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { buildScheduleTrack } from "./build.js";
 import {
   collectApproachFacts,
@@ -30,6 +31,7 @@ import {
   type ApproachRule,
   type StrategyScope,
 } from "./approach.js";
+import { scheduleTranslator } from "./messages/index.js";
 import {
   buildStrategyDocument,
   type PreservedStrategyFields,
@@ -144,8 +146,10 @@ export function dryRunStrategy(opts: {
   track: string;
   projectId: string;
   content: string;
+  locale?: OutputLocale;
 }): StrategyDryRunResult {
   const { repoRoot, schedulePath, track, projectId, content } = opts;
+  const t = scheduleTranslator(opts.locale);
   const errors: string[] = [];
   const warnings: string[] = [];
   const candidateDir = mkdtempSync(join(tmpdir(), "specdojo-strategy-candidate-"));
@@ -154,13 +158,11 @@ export function dryRunStrategy(opts: {
 
   writeFileSync(candidatePath, content, "utf8");
   try {
-    const result = buildScheduleTrack(candidatePath, repoRoot);
+    const result = buildScheduleTrack(candidatePath, repoRoot, undefined, true, opts.locale);
     errors.push(...result.errors);
     warnings.push(...result.warnings);
     if (result.projectId !== projectId) {
-      errors.push(
-        `生成した strategy の project id '${result.projectId}' が '${projectId}' と一致しない。`,
-      );
+      errors.push(t("generate.projectMismatch", { actual: result.projectId, expected: projectId }));
     }
 
     const milestoneIds = result.milestones.map((milestone) => milestone.id);
@@ -178,7 +180,11 @@ export function dryRunStrategy(opts: {
           const previous = owners.get(milestone.id);
           if (previous) {
             errors.push(
-              `Milestone ID '${milestone.id}' が ${previous} と ${file} で重複している。`,
+              t("generate.duplicateMilestone", {
+                id: milestone.id,
+                first: previous,
+                second: file,
+              }),
             );
             continue;
           }
@@ -323,7 +329,15 @@ export function readPreservedFields(strategyPath: string): PreservedStrategyFiel
     : [];
   const gateOwner = firstOwner(doc.phase_gates);
   const milestoneOwner = firstOwner(milestoneEntries);
-  const passOwner = firstOwner(doc.cross_deliverable_passes);
+  // The check pass is declared by hand (no intent derives it), so it is carried over as is and does
+  // not lend its owner to the generated dedup pass.
+  const crossPasses = (
+    Array.isArray(doc.cross_deliverable_passes) ? doc.cross_deliverable_passes : []
+  ).filter(isRecord);
+  const isCheckPass = (pass: Record<string, unknown>): boolean =>
+    pass.approach === "cross-deliverable-check";
+  const checkPasses = crossPasses.filter(isCheckPass);
+  const passOwner = firstOwner(crossPasses.filter((pass) => !isCheckPass(pass)));
 
   return {
     ...(typeof doc.status === "string" ? { status: doc.status } : {}),
@@ -334,6 +348,7 @@ export function readPreservedFields(strategyPath: string): PreservedStrategyFiel
     ...(gateOwner ? { gateOwner } : {}),
     ...(milestoneOwner ? { milestoneOwner } : {}),
     ...(passOwner ? { passOwner } : {}),
+    ...(checkPasses.length > 0 ? { checkPasses } : {}),
     ownerByLocalId,
     approachRules,
   };
@@ -372,7 +387,10 @@ export function generateStrategy(opts: {
   milestoneOwner?: string;
   passOwnerOverride?: string;
   bootstrapOrdering?: boolean;
+  locale?: OutputLocale;
 }): GenerateStrategyResult {
+  const { locale } = opts;
+  const t = scheduleTranslator(locale);
   const errors: string[] = [];
   const warnings: string[] = [];
   const targetPath = strategyPathFor(opts.schedulePath, opts.track);
@@ -386,6 +404,7 @@ export function generateStrategy(opts: {
     registerPath: opts.registerPath,
     track: opts.track,
     existingStrategy: existing,
+    locale,
   });
   errors.push(...scope.errors);
   warnings.push(...scope.warnings);
@@ -409,6 +428,7 @@ export function generateStrategy(opts: {
     repoRoot: opts.repoRoot,
     catalogs: scope.catalogs,
     includeKinds: ["work"],
+    locale,
   });
   errors.push(...catalogDeliverables.errors);
   const catalogByLocalId = new Map<string, CatalogDeliverable>();
@@ -416,7 +436,11 @@ export function generateStrategy(opts: {
     const previous = catalogByLocalId.get(deliverable.local_id);
     if (previous) {
       errors.push(
-        `local_id '${deliverable.local_id}' が ${previous.catalog_id} と ${deliverable.catalog_id} で重複している。`,
+        t("generate.duplicateLocalId", {
+          localId: deliverable.local_id,
+          first: previous.catalog_id,
+          second: deliverable.catalog_id,
+        }),
       );
       continue;
     }
@@ -425,16 +449,17 @@ export function generateStrategy(opts: {
   const approaches = deriveApproaches({
     facts: current.deliverables,
     rules: preserved.approachRules,
+    locale,
   });
   errors.push(...approaches.errors);
   warnings.push(...approaches.warnings);
   const approachIds = new Set(approaches.deliverables.map((deliverable) => deliverable.local_id));
   for (const localId of catalogByLocalId.keys()) {
-    if (!approachIds.has(localId)) errors.push(`${localId}: strategy profile の選択結果が無い。`);
+    if (!approachIds.has(localId)) errors.push(t("generate.noProfile", { localId }));
   }
 
   if (opts.rolesPath && !existsSync(resolve(opts.repoRoot, opts.rolesPath))) {
-    errors.push(`roles_path が見つからない: ${opts.rolesPath}`);
+    errors.push(t("owner.rolesPathNotFound", { path: opts.rolesPath }));
   }
   const knownRoles = loadKnownRoles(opts.repoRoot, opts.rolesPath);
   const owners = resolveDeliverableOwners({
@@ -443,6 +468,7 @@ export function generateStrategy(opts: {
     previous: preserved.ownerByLocalId,
     ...(opts.defaultOwner ? { defaultOwner: opts.defaultOwner } : {}),
     ...(knownRoles.size > 0 ? { knownRoles } : {}),
+    locale,
   });
   errors.push(...owners.errors);
   warnings.push(...owners.warnings);
@@ -457,7 +483,7 @@ export function generateStrategy(opts: {
     ["cross-deliverable pass", passOwnerOverride],
   ] as const) {
     if (owner && knownRoles.size > 0 && !knownRoles.has(owner)) {
-      errors.push(`${label} owner '${owner}' は pm-roles.yaml に存在しない。`);
+      errors.push(t("owner.unknownRoleFor", { label, owner }));
     }
   }
 
@@ -480,6 +506,7 @@ export function generateStrategy(opts: {
     bootstrapOrdering: opts.bootstrapOrdering ?? true,
     includeKinds: ["work"],
     preserved,
+    locale,
   });
   errors.push(...built.errors);
   warnings.push(...built.warnings);
@@ -497,6 +524,7 @@ export function generateStrategy(opts: {
     track: opts.track,
     projectId: opts.projectId,
     content,
+    locale,
   });
   errors.push(...dryRun.errors);
   warnings.push(...dryRun.warnings);

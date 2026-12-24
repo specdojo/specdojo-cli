@@ -1,0 +1,915 @@
+error [requirement-untested] test:bac-checkout BAC-02 has no シナリオの契約のテスト row or tagged test (docs/contracts.md:12)
+warning [requirement-unlisted] test:bac-checkout BAC-04 is neither 母集団 nor 外す in the population table (docs/contracts.md:12)
+error [unknown-source] contract Rate limit: 正本 test:ifx-missing is not a document in documents of cbt.yaml (docs/contracts.md:22)
+error [contract-untested] contract Rate limit has no collected test at tests/partner/ (docs/contracts.md:22)
+warning [undecided-source] contract Products has an undecided 正本 (docs/contracts.md:23)
+error [contract-untested] contract Power off has no record records/manual/power.md at records/manual/power.md (docs/contracts.md:26)
+error [contract-untested] contract No suite has no collected test at tests/other/ (docs/contracts.md:27)
+error [no-suite] contract No suite: 段 Other tests（weekly） has no suite in cbt.yaml (docs/contracts.md:27)
+error [unknown-id] contract Cash sale: 正本 test:bac-checkout has no item BAC-09 (docs/contracts.md:33)
+error [journey-untested] journey Cash sale smoke has no collected test at tests/smoke/sale.test.ts (docs/smoke.md:12)
+error [no-suite] journey: 段 導通テスト has no suite in cbt.yaml (docs/smoke.md:12)
+error [journey-name-missing] テストの置き場 tests/smoke/other.test.ts has no top-level describe name (second code span) (docs/smoke.md:13)
+error [no-suite] journey: 段 導通テスト has no suite in cbt.yaml (docs/smoke.md:13)
+error [unlisted-test] record records/manual/stray.md is not the テストの置き場 of any contract in docs/contracts.md (records/manual/stray.md)
+error [uncollected-test] test "Confirm a sale > has a tag" is not in the inventories, but is in reports/own/ci-1b.xml (passed) (tests/own/sale.test.ts)
+error [uncollected-test] test "Confirm a sale" is not in the inventories, but is in reports/own/ci-2.xml (failed) (tests/own/sale.test.ts)
+error [uncollected-file] tests/smoke/sale.test.ts matches test_files of cbt.yaml but has no test in the inventories (tests/smoke/sale.test.ts)
+error [uncollected-file] tests/unit/a.test.ts matches test_files of cbt.yaml but has no test in the inventories (tests/unit/a.test.ts)
+output: wrote (reports/cbt/cbt-report.json, reports/cbt/cbt-report.md)
+check: fail (errors 16, warnings 2)
+results: passed 2, failed 0, skipped 0, flaky 1, retry_unknown 0, not_run 0
+exit 1
+
+===== reports/cbt/cbt-report.md
+<!-- specdojo-cbt-report: generated from cbt-report.json; do not edit -->
+
+# Contract-Based Testing の派生レポート
+
+## 1. 生成の前提
+
+- テストしたコードの commit: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`
+- 設定: `cbt.yaml`（SHA-256 `35b36da11656d9bed11260c6df05999d576009cc65ca22b87b4796554edead1a`）
+
+### 1.1. 入力の文書
+
+| 種類 | 文書 | パス | 文書の commit | SHA-256 |
+| --- | --- | --- | --- | --- |
+| 契約一覧 | `test:cbt-contracts` | `docs/contracts.md` | なし（未 commit の変更があるか、Git の管理外） | `2bd6400ea7d255ef992ae9e5d50b5287cfad0c1b280d855fe92a713a9bbcd7da` |
+| 導通テスト | `test:cbt-smoke` | `docs/smoke.md` | なし（未 commit の変更があるか、Git の管理外） | `32ec92323532ecdc5272d623b0f53f0012a649b4487d3c0c006ebd0258e03937` |
+| 要求 | `test:bac-checkout` | `docs/bac.md` | なし（未 commit の変更があるか、Git の管理外） | `6750d6adda6ef659a51c4b0774b0d05ed03554d27e94c89f0cc3279212e098ef` |
+
+### 1.2. テストの収集一覧
+
+| パス | 道具 | テストの件数 | SHA-256 |
+| --- | --- | --- | --- |
+| `reports/inventory.json` | vitest 5.1.2 | 2 | `6838f96598c8cb605607c5b1c4f9e6102cb09068cbaf8478dd4fe6d866ac3f2a` |
+
+### 1.3. 実行の記録
+
+| 記録 | `suite` | 環境 | run | 回 | 分割 | 開始日時 | 配置した版 | レポート |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `reports/own/ci-1.run.json` | `own` | `ci` | `100` | 1 | 1/2 | 2026-12-16T10:00:00Z | - | `reports/own/ci-1.xml` |
+| `reports/own/ci-1b.run.json` | `own` | `ci` | `100` | 1 | 2/2 | 2026-12-16T10:00:00Z | - | `reports/own/ci-1b.xml` |
+| `reports/own/ci-2.run.json` | `own` | `ci` | `100` | 2 | - | 2026-12-16T10:00:00Z | - | `reports/own/ci-2.xml` |
+| `reports/own/local.run.json` | `own` | `local` | `100` | 1 | - | 2026-12-16T10:00:00Z | - | `reports/own/local.xml` |
+| `reports/scenario/ci.run.json` | `scenario` | `ci` | `100` | 1 | - | 2026-12-16T10:00:00Z | - | `reports/scenario/ci.xml` |
+
+## 2. 検査と結果の要約
+
+検査の成否とテストの結果は別のものである。テストの失敗は検査を失敗にせず、関門の合否は、ここではなくテスト方針の条件で決める。
+
+### 2.1. 検査
+
+- 検査: `fail`（失敗にする診断 16 件、ほかの診断 2 件）
+- 失敗にする種別: `unknown-source`、`unknown-id`、`contract-untested`、`journey-untested`、`unlisted-test`、`misplaced-test`、`ambiguous-contract`、`journey-name-missing`、`no-suite`、`duplicate-test`、`duplicate-result`、`uncollected-file`、`uncollected-test`、`missing-attempt`、`run-error`、`requirement-untested`、`req-tag-misplaced`
+
+### 2.2. テストの結果
+
+| 結果 | 件数 |
+| --- | --- |
+| `passed` | 2 |
+| `failed` | 0 |
+| `skipped` | 0 |
+| `flaky` | 1 |
+| `retry_unknown` | 0 |
+| `not_run` | 0 |
+
+- 件数は、結果を示す契約と道筋の行の、テストと環境の組で数える。どの行にも結ばれないテストは入らない。
+- すべて合格した契約: 結果を示す 3 行のうち 1 行（全 8 行）
+- すべて合格した道筋: 結果を示す 0 行のうち 0 行（全 2 行）
+- 人が行うテストの記録: 記録あり 1 行、記録なし 1 行。記録の中の合否は読んでいないため、合格に数えない。
+
+## 3. 契約から結果
+
+### 3.1. 契約ごとの結果
+
+| 接点 | 契約 | 自分か相手か | 階層 | 正本 | 段 | テストの置き場 | 状態 | 環境ごとの結果 | すべて合格 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| HQ API | Confirm a sale | 自分 | 振る舞い | `test:ifx-api` `createSale` （箇所は未検査） | Own tests | `tests/own/` | 確定 | `ci`: `flaky` 1。`local`: `passed` 1 | いいえ（テストに結べない失敗がある: `tests/own/sale.test.ts`） |
+| HQ API | Rate limit | 相手 | 同期 | `test:ifx-missing` | Partner tests（nightly） | `tests/partner/` | この run の対象外 | - | 数えない |
+| HQ API | Products | 相手 | 構文 | `products.yaml` _UNDECIDED_ | Own tests | `tests/products/` | 正本が未確定（合格に数えない） | `ci`: テストなし。`local`: テストなし | いいえ |
+| HQ API | Types | 自分 | 構文 | `test:ifx-api` | Type check | `tests/types/` | 別の検査 | - | 数えない |
+| HQ API | Paper out | 自分 | 振る舞い | `test:ifx-api` | Own tests | `records/manual/paper.md` | 確定。人が行うテストの記録: 記録あり（合否は読んでいない） | - | 数えない |
+| HQ API | Power off | 自分 | サービスの品質 | `test:ifx-api` | Own tests | `records/manual/power.md` | 確定。人が行うテストの記録: 記録なし（合否は読んでいない） | - | 数えない |
+| HQ API | No suite | 自分 | サービスの品質 | `test:ifx-api` | Other tests（weekly） | `tests/other/` | 結ぶ `suites` なし | - | 数えない |
+| Scenarios | Cash sale | 自分 | 振る舞い | `test:bac-checkout` `BAC-01` `BAC-09` | シナリオの契約のテスト | `tests/scenario/` | 確定 | `ci`: `passed` 1 | はい |
+
+### 3.2. 契約のテスト
+
+| 契約 | テスト | 場所 | 環境 | 結果 | 回ごとの結果とレポートの位置 |
+| --- | --- | --- | --- | --- | --- |
+| Confirm a sale | Confirm a sale \> keeps a receipt | `tests/own/sale.test.ts:3` | `ci` | `flaky` | run `100` の 1 回目 `failed`（`reports/own/ci-1.xml` の `testcase 1`、分割 1/2）、run `100` の 2 回目 `passed`（`reports/own/ci-2.xml` の `testcase 1`） |
+| Confirm a sale | Confirm a sale \> keeps a receipt | `tests/own/sale.test.ts:3` | `local` | `passed` | run `100` の 1 回目 `passed`（`reports/own/local.xml` の `testcase 1`） |
+| Cash sale | Cash sale \> holds | `tests/scenario/sale.test.ts:3` | `ci` | `passed` | run `100` の 1 回目 `passed`（`reports/scenario/ci.xml` の `testcase 1`） |
+
+## 4. 導通テストから結果
+
+### 4.1. 道筋ごとの結果
+
+| 道筋 | 最上位の `describe` | テストの置き場 | 状態 | 環境ごとの結果 | すべて合格 |
+| --- | --- | --- | --- | --- | --- |
+| Sale to print | Cash sale smoke | `tests/smoke/sale.test.ts` | 結ぶ `suites` なし | - | 数えない |
+| Unnamed | - | `tests/smoke/other.test.ts` | 結ぶ `suites` なし | - | 数えない |
+
+### 4.2. 道筋のテスト
+
+なし
+
+## 5. 要求からシナリオ
+
+| 要求 | 要約 | シナリオの契約 | 要求の tag を持つテスト |
+| --- | --- | --- | --- |
+| `test:bac-checkout BAC-01` | Cash sale | Cash sale（`docs/contracts.md:33`） | なし |
+| `test:bac-checkout BAC-02` | No stock | なし | なし |
+
+## 6. 診断
+
+| 種別 | 失敗にする | 内容 | 直す入力 |
+| --- | --- | --- | --- |
+| `requirement-untested` | はい | test:bac-checkout BAC-02 has no シナリオの契約のテスト row or tagged test | `docs/contracts.md:12` |
+| `requirement-unlisted` | いいえ | test:bac-checkout BAC-04 is neither 母集団 nor 外す in the population table | `docs/contracts.md:12` |
+| `unknown-source` | はい | contract Rate limit: 正本 test:ifx-missing is not a document in documents of cbt.yaml | `docs/contracts.md:22` |
+| `contract-untested` | はい | contract Rate limit has no collected test at tests/partner/ | `docs/contracts.md:22` |
+| `undecided-source` | いいえ | contract Products has an undecided 正本 | `docs/contracts.md:23` |
+| `contract-untested` | はい | contract Power off has no record records/manual/power.md at records/manual/power.md | `docs/contracts.md:26` |
+| `contract-untested` | はい | contract No suite has no collected test at tests/other/ | `docs/contracts.md:27` |
+| `no-suite` | はい | contract No suite: 段 Other tests（weekly） has no suite in cbt.yaml | `docs/contracts.md:27` |
+| `unknown-id` | はい | contract Cash sale: 正本 test:bac-checkout has no item BAC-09 | `docs/contracts.md:33` |
+| `journey-untested` | はい | journey Cash sale smoke has no collected test at tests/smoke/sale.test.ts | `docs/smoke.md:12` |
+| `no-suite` | はい | journey: 段 導通テスト has no suite in cbt.yaml | `docs/smoke.md:12` |
+| `journey-name-missing` | はい | テストの置き場 tests/smoke/other.test.ts has no top-level describe name (second code span) | `docs/smoke.md:13` |
+| `no-suite` | はい | journey: 段 導通テスト has no suite in cbt.yaml | `docs/smoke.md:13` |
+| `unlisted-test` | はい | record records/manual/stray.md is not the テストの置き場 of any contract in docs/contracts.md | `records/manual/stray.md` |
+| `uncollected-test` | はい | test "Confirm a sale \> has a tag" is not in the inventories, but is in reports/own/ci-1b.xml (passed) | `tests/own/sale.test.ts` |
+| `uncollected-test` | はい | test "Confirm a sale" is not in the inventories, but is in reports/own/ci-2.xml (failed) | `tests/own/sale.test.ts` |
+| `uncollected-file` | はい | tests/smoke/sale.test.ts matches test\_files of cbt.yaml but has no test in the inventories | `tests/smoke/sale.test.ts` |
+| `uncollected-file` | はい | tests/unit/a.test.ts matches test\_files of cbt.yaml but has no test in the inventories | `tests/unit/a.test.ts` |
+
+===== reports/cbt/cbt-report.json
+{
+  "format": "specdojo-cbt-report",
+  "version": 1,
+  "inputs": {
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "config": {
+      "path": "cbt.yaml",
+      "sha256": "35b36da11656d9bed11260c6df05999d576009cc65ca22b87b4796554edead1a"
+    },
+    "documents": [
+      {
+        "role": "contracts",
+        "path": "docs/contracts.md",
+        "id": "test:cbt-contracts",
+        "sha256": "2bd6400ea7d255ef992ae9e5d50b5287cfad0c1b280d855fe92a713a9bbcd7da",
+        "commit": null
+      },
+      {
+        "role": "smoke",
+        "path": "docs/smoke.md",
+        "id": "test:cbt-smoke",
+        "sha256": "32ec92323532ecdc5272d623b0f53f0012a649b4487d3c0c006ebd0258e03937",
+        "commit": null
+      },
+      {
+        "role": "requirements",
+        "path": "docs/bac.md",
+        "id": "test:bac-checkout",
+        "sha256": "6750d6adda6ef659a51c4b0774b0d05ed03554d27e94c89f0cc3279212e098ef",
+        "commit": null
+      }
+    ],
+    "inventories": [
+      {
+        "path": "reports/inventory.json",
+        "sha256": "6838f96598c8cb605607c5b1c4f9e6102cb09068cbaf8478dd4fe6d866ac3f2a",
+        "tool": {
+          "name": "vitest",
+          "version": "5.1.2"
+        },
+        "tests": 2
+      }
+    ],
+    "runs": [
+      {
+        "path": "reports/own/ci-1.run.json",
+        "suite": "own",
+        "environment": "ci",
+        "run_id": "100",
+        "attempt": 1,
+        "shard": "1/2",
+        "started_at": "2026-12-16T10:00:00Z",
+        "deployed_version": null,
+        "report": {
+          "path": "reports/own/ci-1.xml",
+          "format": "junit",
+          "sha256": "454a1de5d8eb1e54b15f92a665a502e05d0f68697d52b7e8d17a104573063262"
+        }
+      },
+      {
+        "path": "reports/own/ci-1b.run.json",
+        "suite": "own",
+        "environment": "ci",
+        "run_id": "100",
+        "attempt": 1,
+        "shard": "2/2",
+        "started_at": "2026-12-16T10:00:00Z",
+        "deployed_version": null,
+        "report": {
+          "path": "reports/own/ci-1b.xml",
+          "format": "junit",
+          "sha256": "a8c2e1956f670d57dacae0807a864d32c2f04ebd4aa75181b207cb5ad71efc9c"
+        }
+      },
+      {
+        "path": "reports/own/ci-2.run.json",
+        "suite": "own",
+        "environment": "ci",
+        "run_id": "100",
+        "attempt": 2,
+        "shard": null,
+        "started_at": "2026-12-16T10:00:00Z",
+        "deployed_version": null,
+        "report": {
+          "path": "reports/own/ci-2.xml",
+          "format": "junit",
+          "sha256": "df7a88fcd6bc80f8debdb10e9154359c959370b9e32b08d96f95d98b5a833813"
+        }
+      },
+      {
+        "path": "reports/own/local.run.json",
+        "suite": "own",
+        "environment": "local",
+        "run_id": "100",
+        "attempt": 1,
+        "shard": null,
+        "started_at": "2026-12-16T10:00:00Z",
+        "deployed_version": null,
+        "report": {
+          "path": "reports/own/local.xml",
+          "format": "junit",
+          "sha256": "052441728eda672e8413d3b5cb8f3e2f6c04a58773651453e86d3db69315f8b2"
+        }
+      },
+      {
+        "path": "reports/scenario/ci.run.json",
+        "suite": "scenario",
+        "environment": "ci",
+        "run_id": "100",
+        "attempt": 1,
+        "shard": null,
+        "started_at": "2026-12-16T10:00:00Z",
+        "deployed_version": null,
+        "report": {
+          "path": "reports/scenario/ci.xml",
+          "format": "junit",
+          "sha256": "78fbdadc097d3cfc745c31e3943abc5322537e0cefaa7236e60ee067c9f7d6e3"
+        }
+      }
+    ]
+  },
+  "check": {
+    "status": "fail",
+    "fail_on": [
+      "unknown-source",
+      "unknown-id",
+      "contract-untested",
+      "journey-untested",
+      "unlisted-test",
+      "misplaced-test",
+      "ambiguous-contract",
+      "journey-name-missing",
+      "no-suite",
+      "duplicate-test",
+      "duplicate-result",
+      "uncollected-file",
+      "uncollected-test",
+      "missing-attempt",
+      "run-error",
+      "requirement-untested",
+      "req-tag-misplaced"
+    ],
+    "findings": [
+      {
+        "kind": "requirement-untested",
+        "failing": true,
+        "message": "test:bac-checkout BAC-02 has no シナリオの契約のテスト row or tagged test",
+        "at": {
+          "path": "docs/contracts.md",
+          "line": 12
+        }
+      },
+      {
+        "kind": "requirement-unlisted",
+        "failing": false,
+        "message": "test:bac-checkout BAC-04 is neither 母集団 nor 外す in the population table",
+        "at": {
+          "path": "docs/contracts.md",
+          "line": 12
+        }
+      },
+      {
+        "kind": "unknown-source",
+        "failing": true,
+        "message": "contract Rate limit: 正本 test:ifx-missing is not a document in documents of cbt.yaml",
+        "at": {
+          "path": "docs/contracts.md",
+          "line": 22
+        }
+      },
+      {
+        "kind": "contract-untested",
+        "failing": true,
+        "message": "contract Rate limit has no collected test at tests/partner/",
+        "at": {
+          "path": "docs/contracts.md",
+          "line": 22
+        }
+      },
+      {
+        "kind": "undecided-source",
+        "failing": false,
+        "message": "contract Products has an undecided 正本",
+        "at": {
+          "path": "docs/contracts.md",
+          "line": 23
+        }
+      },
+      {
+        "kind": "contract-untested",
+        "failing": true,
+        "message": "contract Power off has no record records/manual/power.md at records/manual/power.md",
+        "at": {
+          "path": "docs/contracts.md",
+          "line": 26
+        }
+      },
+      {
+        "kind": "contract-untested",
+        "failing": true,
+        "message": "contract No suite has no collected test at tests/other/",
+        "at": {
+          "path": "docs/contracts.md",
+          "line": 27
+        }
+      },
+      {
+        "kind": "no-suite",
+        "failing": true,
+        "message": "contract No suite: 段 Other tests（weekly） has no suite in cbt.yaml",
+        "at": {
+          "path": "docs/contracts.md",
+          "line": 27
+        }
+      },
+      {
+        "kind": "unknown-id",
+        "failing": true,
+        "message": "contract Cash sale: 正本 test:bac-checkout has no item BAC-09",
+        "at": {
+          "path": "docs/contracts.md",
+          "line": 33
+        }
+      },
+      {
+        "kind": "journey-untested",
+        "failing": true,
+        "message": "journey Cash sale smoke has no collected test at tests/smoke/sale.test.ts",
+        "at": {
+          "path": "docs/smoke.md",
+          "line": 12
+        }
+      },
+      {
+        "kind": "no-suite",
+        "failing": true,
+        "message": "journey: 段 導通テスト has no suite in cbt.yaml",
+        "at": {
+          "path": "docs/smoke.md",
+          "line": 12
+        }
+      },
+      {
+        "kind": "journey-name-missing",
+        "failing": true,
+        "message": "テストの置き場 tests/smoke/other.test.ts has no top-level describe name (second code span)",
+        "at": {
+          "path": "docs/smoke.md",
+          "line": 13
+        }
+      },
+      {
+        "kind": "no-suite",
+        "failing": true,
+        "message": "journey: 段 導通テスト has no suite in cbt.yaml",
+        "at": {
+          "path": "docs/smoke.md",
+          "line": 13
+        }
+      },
+      {
+        "kind": "unlisted-test",
+        "failing": true,
+        "message": "record records/manual/stray.md is not the テストの置き場 of any contract in docs/contracts.md",
+        "at": {
+          "path": "records/manual/stray.md",
+          "line": null
+        }
+      },
+      {
+        "kind": "uncollected-test",
+        "failing": true,
+        "message": "test \"Confirm a sale > has a tag\" is not in the inventories, but is in reports/own/ci-1b.xml (passed)",
+        "at": {
+          "path": "tests/own/sale.test.ts",
+          "line": null
+        }
+      },
+      {
+        "kind": "uncollected-test",
+        "failing": true,
+        "message": "test \"Confirm a sale\" is not in the inventories, but is in reports/own/ci-2.xml (failed)",
+        "at": {
+          "path": "tests/own/sale.test.ts",
+          "line": null
+        }
+      },
+      {
+        "kind": "uncollected-file",
+        "failing": true,
+        "message": "tests/smoke/sale.test.ts matches test_files of cbt.yaml but has no test in the inventories",
+        "at": {
+          "path": "tests/smoke/sale.test.ts",
+          "line": null
+        }
+      },
+      {
+        "kind": "uncollected-file",
+        "failing": true,
+        "message": "tests/unit/a.test.ts matches test_files of cbt.yaml but has no test in the inventories",
+        "at": {
+          "path": "tests/unit/a.test.ts",
+          "line": null
+        }
+      }
+    ]
+  },
+  "results": {
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0,
+    "flaky": 1,
+    "retry_unknown": 0,
+    "not_run": 0
+  },
+  "contracts": [
+    {
+      "interface": "HQ API",
+      "contract": "Confirm a sale",
+      "at": {
+        "path": "docs/contracts.md",
+        "line": 21
+      },
+      "side": "自分",
+      "layer": "振る舞い",
+      "source": {
+        "document": "test:ifx-api",
+        "location": "`createSale`",
+        "undecided": false,
+        "checked_items": []
+      },
+      "stage": "Own tests",
+      "frequency": null,
+      "placement": "tests/own/",
+      "record": null,
+      "suite": "own",
+      "state": "decided",
+      "counted": true,
+      "environments": [
+        {
+          "environment": "ci",
+          "counts": {
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "flaky": 1,
+            "retry_unknown": 0,
+            "not_run": 0
+          }
+        },
+        {
+          "environment": "local",
+          "counts": {
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0,
+            "flaky": 0,
+            "retry_unknown": 0,
+            "not_run": 0
+          }
+        }
+      ],
+      "unbound_failure_files": [
+        "tests/own/sale.test.ts"
+      ],
+      "all_passed": false,
+      "tests": [
+        {
+          "file": "tests/own/sale.test.ts",
+          "line": 3,
+          "title_path": [
+            "Confirm a sale",
+            "keeps a receipt"
+          ],
+          "project": null,
+          "mode": "run",
+          "tags": [],
+          "environments": [
+            {
+              "environment": "ci",
+              "result": "flaky",
+              "rounds": [
+                {
+                  "run_id": "100",
+                  "attempt": 1,
+                  "result": "failed",
+                  "sources": [
+                    {
+                      "report": "reports/own/ci-1.xml",
+                      "shard": "1/2",
+                      "testcase": 1,
+                      "spec": null,
+                      "result": "failed"
+                    }
+                  ]
+                },
+                {
+                  "run_id": "100",
+                  "attempt": 2,
+                  "result": "passed",
+                  "sources": [
+                    {
+                      "report": "reports/own/ci-2.xml",
+                      "shard": null,
+                      "testcase": 1,
+                      "spec": null,
+                      "result": "passed"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "environment": "local",
+              "result": "passed",
+              "rounds": [
+                {
+                  "run_id": "100",
+                  "attempt": 1,
+                  "result": "passed",
+                  "sources": [
+                    {
+                      "report": "reports/own/local.xml",
+                      "shard": null,
+                      "testcase": 1,
+                      "spec": null,
+                      "result": "passed"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "interface": "HQ API",
+      "contract": "Rate limit",
+      "at": {
+        "path": "docs/contracts.md",
+        "line": 22
+      },
+      "side": "相手",
+      "layer": "同期",
+      "source": {
+        "document": "test:ifx-missing",
+        "location": "",
+        "undecided": false,
+        "checked_items": []
+      },
+      "stage": "Partner tests",
+      "frequency": "nightly",
+      "placement": "tests/partner/",
+      "record": null,
+      "suite": "partner",
+      "state": "out_of_scope",
+      "counted": false,
+      "environments": [],
+      "unbound_failure_files": [],
+      "all_passed": false,
+      "tests": []
+    },
+    {
+      "interface": "HQ API",
+      "contract": "Products",
+      "at": {
+        "path": "docs/contracts.md",
+        "line": 23
+      },
+      "side": "相手",
+      "layer": "構文",
+      "source": {
+        "document": "products.yaml",
+        "location": "_UNDECIDED_",
+        "undecided": true,
+        "checked_items": []
+      },
+      "stage": "Own tests",
+      "frequency": null,
+      "placement": "tests/products/",
+      "record": null,
+      "suite": "own",
+      "state": "undecided",
+      "counted": true,
+      "environments": [
+        {
+          "environment": "ci",
+          "counts": {
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "flaky": 0,
+            "retry_unknown": 0,
+            "not_run": 0
+          }
+        },
+        {
+          "environment": "local",
+          "counts": {
+            "passed": 0,
+            "failed": 0,
+            "skipped": 0,
+            "flaky": 0,
+            "retry_unknown": 0,
+            "not_run": 0
+          }
+        }
+      ],
+      "unbound_failure_files": [],
+      "all_passed": false,
+      "tests": []
+    },
+    {
+      "interface": "HQ API",
+      "contract": "Types",
+      "at": {
+        "path": "docs/contracts.md",
+        "line": 24
+      },
+      "side": "自分",
+      "layer": "構文",
+      "source": {
+        "document": "test:ifx-api",
+        "location": "",
+        "undecided": false,
+        "checked_items": []
+      },
+      "stage": "Type check",
+      "frequency": null,
+      "placement": "tests/types/",
+      "record": null,
+      "suite": "types",
+      "state": "external",
+      "counted": false,
+      "environments": [],
+      "unbound_failure_files": [],
+      "all_passed": false,
+      "tests": []
+    },
+    {
+      "interface": "HQ API",
+      "contract": "Paper out",
+      "at": {
+        "path": "docs/contracts.md",
+        "line": 25
+      },
+      "side": "自分",
+      "layer": "振る舞い",
+      "source": {
+        "document": "test:ifx-api",
+        "location": "",
+        "undecided": false,
+        "checked_items": []
+      },
+      "stage": "Own tests",
+      "frequency": null,
+      "placement": "records/manual/paper.md",
+      "record": {
+        "path": "records/manual/paper.md",
+        "exists": true,
+        "result_read": false
+      },
+      "suite": "own",
+      "state": "decided",
+      "counted": false,
+      "environments": [],
+      "unbound_failure_files": [],
+      "all_passed": false,
+      "tests": []
+    },
+    {
+      "interface": "HQ API",
+      "contract": "Power off",
+      "at": {
+        "path": "docs/contracts.md",
+        "line": 26
+      },
+      "side": "自分",
+      "layer": "サービスの品質",
+      "source": {
+        "document": "test:ifx-api",
+        "location": "",
+        "undecided": false,
+        "checked_items": []
+      },
+      "stage": "Own tests",
+      "frequency": null,
+      "placement": "records/manual/power.md",
+      "record": {
+        "path": "records/manual/power.md",
+        "exists": false,
+        "result_read": false
+      },
+      "suite": "own",
+      "state": "decided",
+      "counted": false,
+      "environments": [],
+      "unbound_failure_files": [],
+      "all_passed": false,
+      "tests": []
+    },
+    {
+      "interface": "HQ API",
+      "contract": "No suite",
+      "at": {
+        "path": "docs/contracts.md",
+        "line": 27
+      },
+      "side": "自分",
+      "layer": "サービスの品質",
+      "source": {
+        "document": "test:ifx-api",
+        "location": "",
+        "undecided": false,
+        "checked_items": []
+      },
+      "stage": "Other tests",
+      "frequency": "weekly",
+      "placement": "tests/other/",
+      "record": null,
+      "suite": null,
+      "state": "no_suite",
+      "counted": false,
+      "environments": [],
+      "unbound_failure_files": [],
+      "all_passed": false,
+      "tests": []
+    },
+    {
+      "interface": "Scenarios",
+      "contract": "Cash sale",
+      "at": {
+        "path": "docs/contracts.md",
+        "line": 33
+      },
+      "side": "自分",
+      "layer": "振る舞い",
+      "source": {
+        "document": "test:bac-checkout",
+        "location": "`BAC-01` `BAC-09`",
+        "undecided": false,
+        "checked_items": [
+          "BAC-01"
+        ]
+      },
+      "stage": "シナリオの契約のテスト",
+      "frequency": null,
+      "placement": "tests/scenario/",
+      "record": null,
+      "suite": "scenario",
+      "state": "decided",
+      "counted": true,
+      "environments": [
+        {
+          "environment": "ci",
+          "counts": {
+            "passed": 1,
+            "failed": 0,
+            "skipped": 0,
+            "flaky": 0,
+            "retry_unknown": 0,
+            "not_run": 0
+          }
+        }
+      ],
+      "unbound_failure_files": [],
+      "all_passed": true,
+      "tests": [
+        {
+          "file": "tests/scenario/sale.test.ts",
+          "line": 3,
+          "title_path": [
+            "Cash sale",
+            "holds"
+          ],
+          "project": null,
+          "mode": "run",
+          "tags": [],
+          "environments": [
+            {
+              "environment": "ci",
+              "result": "passed",
+              "rounds": [
+                {
+                  "run_id": "100",
+                  "attempt": 1,
+                  "result": "passed",
+                  "sources": [
+                    {
+                      "report": "reports/scenario/ci.xml",
+                      "shard": null,
+                      "testcase": 1,
+                      "spec": null,
+                      "result": "passed"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "journeys": [
+    {
+      "journey": "Sale to print",
+      "describe": "Cash sale smoke",
+      "at": {
+        "path": "docs/smoke.md",
+        "line": 12
+      },
+      "stage": "導通テスト",
+      "placement": "tests/smoke/sale.test.ts",
+      "suite": null,
+      "state": "no_suite",
+      "counted": false,
+      "environments": [],
+      "unbound_failure_files": [],
+      "all_passed": false,
+      "tests": []
+    },
+    {
+      "journey": "Unnamed",
+      "describe": null,
+      "at": {
+        "path": "docs/smoke.md",
+        "line": 13
+      },
+      "stage": "導通テスト",
+      "placement": "tests/smoke/other.test.ts",
+      "suite": null,
+      "state": "no_suite",
+      "counted": false,
+      "environments": [],
+      "unbound_failure_files": [],
+      "all_passed": false,
+      "tests": []
+    }
+  ],
+  "requirements": [
+    {
+      "document": "test:bac-checkout",
+      "item": "BAC-01",
+      "summary": "Cash sale",
+      "contracts": [
+        {
+          "contract": "Cash sale",
+          "at": {
+            "path": "docs/contracts.md",
+            "line": 33
+          }
+        }
+      ],
+      "tests": []
+    },
+    {
+      "document": "test:bac-checkout",
+      "item": "BAC-02",
+      "summary": "No stock",
+      "contracts": [],
+      "tests": []
+    }
+  ]
+}

@@ -1,23 +1,32 @@
 import type { Command } from "commander";
+import { PROJECT_SIZES } from "../catalog/scaffold.js";
 import { PROVIDERS, runInit, type InitOptions } from "../init/init.js";
 import { KATA_LOCALES } from "../shared/kata-locale.js";
+import { OUTPUT_LOCALES } from "../shared/output-locale.js";
 
 export function registerInitCommand(program: Command): void {
   program
     .command("init")
     .description(
-      "Choose orchestrator providers and your nickname; use --yes or --project for full setup",
+      "Choose the language, orchestrator providers, and your nickname; use --yes or --project for full setup",
     )
     .option("--yes", "Use defaults without prompting", false)
-    .option("--project <id>", "Project ID (default: prj-0001)")
+    .option("--project <id>", "Project ID (default: the current project, or prj-0001)")
     .option("--name <name>", "Project display name")
-    .option("--kata-locale <locale>", `Kata language (${KATA_LOCALES.join("|")}; default: ja)`)
+    .option(
+      "--kata-locale <locale>",
+      `Language of the kata and of the text the CLI writes (${KATA_LOCALES.join("|")}; asked first when prompting; default: ja)`,
+    )
+    .option(
+      "--output-locale <locale>",
+      `Language of the text the CLI writes, when it differs from the kata (${OUTPUT_LOCALES.join("|")}; default: same as --kata-locale)`,
+    )
     .option("--no-register", "Do not create the project register")
     .option("--nickname <nickname>", "Human member nickname")
     .option("--display-name <name>", "Human member display name")
     .option("--provider <names>", `Comma-separated providers (${PROVIDERS.join("|")})`)
     .option("--exec", "Configure executor and reporter agents", false)
-    .option("--catalog <size>", "Create a deliverables catalog (small|medium|large)")
+    .option("--catalog <size>", `Create a deliverables catalog (${PROJECT_SIZES.join("|")})`)
     .option("--devcontainer", "Create a Dev Container for the selected providers", false)
     .option("--lefthook", "Create pre-commit and pre-push hooks for SpecDojo repositories", false)
     .option(

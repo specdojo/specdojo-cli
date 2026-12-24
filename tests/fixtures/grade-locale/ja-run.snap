@@ -1,0 +1,72 @@
+graded: docs/ja/specdojo/rulebooks/example-rulebook.md actor=actual-grader verdict=needs-work score=63 findings=4
+
+# yaml-language-server: $schema=https://docs.specdojo.org/schemas/v1/grade-result.schema.yaml
+version: 1
+document: test:example-rulebook
+path: docs/ja/specdojo/rulebooks/example-rulebook.md
+target: kata
+rubric: grade-rubric-v1
+verdict: needs-work
+score: 63
+graded_at: <time>
+graded_by: actual-grader
+content_hash: 3cdeb8bf47092c16712699b567acb6369ee6e0ab73c5eac19ad601ad6941295d
+categories:
+  quality:
+    score: 63
+viewpoints:
+  vp-content:
+    level: 4
+    score: 100
+  vp-arc-conciseness:
+    level: 2
+    score: 50
+  vp-arc-document-structure:
+    level: 2
+    score: 50
+  vp-qe-config-validity:
+    level: 2
+    score: 50
+finding_counts:
+  blocker: 0
+  major: 3
+  minor: 1
+  note: 0
+findings:
+  - id: F001
+    severity: minor
+    rule: vp-arc-conciseness
+    line: 5
+    anchor: Keep the release notes current. Review them every week and archive the old ones.
+    quote: Keep the release notes current.
+    message: The second paragraph repeats the first one.
+    message_ja: The second paragraph repeats the first one.
+  - id: F002
+    severity: major
+    rule: vp-arc-conciseness
+    line: 1
+    anchor: Keep the release notes current. _TODO_ add an owner.
+    message: >-
+      大きさの指標: 文書の運用・検証の章が本文の 64%（77 字）を占め、上限（minor 20%・major
+      40%）を超えています。共通の正本（ドキュメントメタ情報標準など）にある運用の記述の再掲と、文書の品質の検査を業務の検証に入れた記述を、正本への参照に置き換えてください。
+    message_ja: >-
+      大きさの指標: 文書の運用・検証の章が本文の 64%（77 字）を占め、上限（minor 20%・major
+      40%）を超えています。共通の正本（ドキュメントメタ情報標準など）にある運用の記述の再掲と、文書の品質の検査を業務の検証に入れた記述を、正本への参照に置き換えてください。
+  - id: F003
+    severity: major
+    rule: vp-arc-document-structure
+    line: 1
+    anchor: Keep the release notes current. _TODO_ add an owner.
+    message: 本文に H1 見出しがありません。
+    message_ja: 本文に H1 見出しがありません。
+  - id: F004
+    severity: major
+    rule: vp-qe-config-validity
+    line: 1
+    anchor: Keep the release notes current. _TODO_ add an owner.
+    message: 未解決の _TODO_ が残っています。
+    message_ja: 未解決の _TODO_ が残っています。
+size_metrics:
+  characters: 121
+  operations_characters: 77
+  operations_ratio: 0.64

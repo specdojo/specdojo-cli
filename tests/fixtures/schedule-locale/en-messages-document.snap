@@ -1,0 +1,9 @@
+ERROR: one: recipe-maintenance is not generated because recipe is declared not-needed.
+ERROR: orphan: the owner is not resolved.
+ERROR: owner_rules would be empty. No deliverable has a decided approach.
+ERROR: only one deliverable is set to cross-deliverable-dedup (one). A cross-deliverable pass needs two or more deliverables. Review the decision.
+ERROR: cannot determine the owner of the phase gates. Specify it with --gate-owner <ROLE> or --default-owner <ROLE>.
+ERROR: there is no preceding phase to place cross-deliverable-dedup after. The track needs a deliverable with an author phase (bootstrap / retrofit / draft).
+ERROR: cannot determine the owner of the cross-deliverable pass (the owners of the target deliverables are DEV, PO). Specify it with --owner demo-dedup=<ROLE>.
+ERROR: cannot determine the owner of the group milestones. Specify it with --milestone-owner <ROLE> or --default-owner <ROLE>.
+WARN: bootstrap ordering: representative depends on author, so the reverse wait is not generated.

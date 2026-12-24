@@ -20,6 +20,7 @@ import { runSingleRegisterItemWorktree } from "../../../src/exec/run/register-wo
 import { resumeSingleRegisterItemWorktree } from "../../../src/exec/run/register-resume.js";
 import { runRegisterMode } from "../../../src/exec/run/register-mode.js";
 import type { RunOpts } from "../../../src/exec/run/shared.js";
+import { EXEC_QUEUE_ID_ENV } from "../../../src/exec/stop-request.js";
 import { Command } from "commander";
 import { registerNightOrchestratorCommand } from "../../../src/commands/night-orchestrator.js";
 
@@ -93,6 +94,7 @@ async function withRegister<T>(fn: (directory: string) => T | Promise<T>): Promi
 afterEach(() => {
   vi.restoreAllMocks();
   vi.clearAllMocks();
+  vi.unstubAllEnvs();
   process.exitCode = undefined;
 });
 
@@ -292,6 +294,44 @@ describe("register execution dependencies", () => {
       expect(stdout.mock.calls.flat().join("")).toContain(
         "Skipping PJR-CD34: Unfinished depends_on",
       );
+    }));
+
+  // PJR-JQYA: 選んだ項目がすべて依存待ちなら、予約の列の段を成功にしない。
+  it.each([
+    { queueId: "nightly", blockerStatus: "deferred", exitCode: 75 },
+    { queueId: undefined, blockerStatus: "deferred", exitCode: undefined },
+  ])(
+    "reports exit code $exitCode when every selected item is blocked (queue: $queueId)",
+    async ({ queueId, blockerStatus, exitCode }) =>
+      withRegister(async (dir) => {
+        writeFileSync(join(dir, "pjr-ab12-test.md"), ticket("PJR-AB12", blockerStatus));
+        writeFileSync(join(dir, "pjr-cd34-test.md"), ticket("PJR-CD34", "open", ["PJR-AB12"]));
+        vi.spyOn(process.stdout, "write").mockReturnValue(true);
+        vi.stubEnv(EXEC_QUEUE_ID_ENV, queueId);
+
+        await runRegisterMode({
+          project: "prj-test",
+          registerFilter: true,
+          registerStatuses: "open",
+        } as RunOpts);
+
+        expect(process.exitCode).toBe(exitCode);
+      }),
+  );
+
+  it("keeps a queue step successful when no item matches the filter", async () =>
+    withRegister(async (dir) => {
+      writeFileSync(join(dir, "pjr-ab12-test.md"), ticket("PJR-AB12", "deferred"));
+      vi.spyOn(process.stdout, "write").mockReturnValue(true);
+      vi.stubEnv(EXEC_QUEUE_ID_ENV, "nightly");
+
+      await runRegisterMode({
+        project: "prj-test",
+        registerFilter: true,
+        registerStatuses: "open",
+      } as RunOpts);
+
+      expect(process.exitCode).toBeUndefined();
     }));
 
   it("records blocked night queue items in the morning report without changing their status", async () =>

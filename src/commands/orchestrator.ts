@@ -28,10 +28,19 @@ export function registerOrchestratorCommands(program: Command): void {
     .description("Launch a provider CLI and allow only repositories declared by the project")
     .requiredOption("--provider <name>", "Provider CLI (claude|codex|antigravity|copilot|opencode)")
     .option("--project <projectId>", "Project id in specdojo.config.json")
+    .option(
+      "--prompt-file <path>",
+      "File whose content is the first instruction (codex|antigravity); on Windows the provider is told to read it",
+    )
     .argument("[providerArgs...]", "Provider arguments; put them after --")
-    .action(async (providerArgs: string[], opts: { provider: string; project?: string }) => {
-      await runOrchestratorLaunchCommand(providerArgs, opts);
-    });
+    .action(
+      async (
+        providerArgs: string[],
+        opts: { provider: string; project?: string; promptFile?: string },
+      ) => {
+        await runOrchestratorLaunchCommand(providerArgs, opts);
+      },
+    );
 
   // commander は `--notify <値>` と `--no-notify` を同じ値に入れ、後の指定で上書きするため、両方を
   // 渡したことを別に覚える。

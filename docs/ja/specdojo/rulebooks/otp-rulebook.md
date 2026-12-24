@@ -32,7 +32,7 @@ Operations Transition Plan (OTP) Documentation Rules
 ## 3. ファイル命名・ID規則
 
 - `id` は `otp-<term>`（プロジェクト固有の成果物は `<project-id>:otp-<term>`）とし、成果物カタログの宣言と一致させる（例: `otp-hypercare`、`otp-support-desk`）。
-- ファイル名は成果物カタログの `path` に従い、`otp-<term>.md` とする。`<term>` は用語集の論理名キー（英小文字 kebab-case）とし、日本語の表示名は H1 に書く。
+- ファイル名は成果物カタログの `path` に従い、`otp-<term>.md` とする。`<term>` は用語集の論理名キー（英小文字 kebab-case）とし、日本語の表示名は H1 に書く（日本語以外の文書では [[specdojo:document-metadata-standard|文書の言語と読み替え]] に従う）。
 
 ## 4. 推奨 Frontmatter 項目
 

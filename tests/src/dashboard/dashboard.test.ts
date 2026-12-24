@@ -255,8 +255,8 @@ describe("daily briefing", () => {
     );
 
     expect(rows.map((row) => [row.day, row.scheduledFor, row.result])).toEqual([
-      ["昨日", "2026-09-18T20:00:00.000Z", "success"],
-      ["本日", "2026-09-19T20:00:00.000Z", "未実行"],
+      ["yesterday", "2026-09-18T20:00:00.000Z", "success"],
+      ["today", "2026-09-19T20:00:00.000Z", "not-run"],
     ]);
   });
 
@@ -275,8 +275,8 @@ describe("daily briefing", () => {
     );
 
     expect(rows.map((row) => [row.scheduledFor, row.result])).toEqual([
-      ["2026-09-19T21:00:00.000Z", "未実行"],
-      ["2026-09-20T09:00:00.000Z", "予定"],
+      ["2026-09-19T21:00:00.000Z", "not-run"],
+      ["2026-09-20T09:00:00.000Z", "scheduled"],
     ]);
   });
 
@@ -828,6 +828,11 @@ describe("PJR-0F94 action-first dashboard layout", () => {
           "  minor: 0",
           "  note: 0",
           "findings: []",
+          "recheck:",
+          "  - viewpoint: vp-test",
+          "    level: 2",
+          "    findings:",
+          "      - { severity: major, reason: no-quote, message: 根拠がない }",
           "",
         ].join("\n"),
         "utf8",
@@ -853,6 +858,10 @@ describe("PJR-0F94 action-first dashboard layout", () => {
       expect(markdown).toContain("::: details routine 定義一覧（1件）");
       // 4. Grade 全体の表の折りたたみ
       expect(markdown).toContain("::: details 全体の表（1件）");
+      expect(markdown).toContain("### 要再確認の観点がある採点（1件）");
+      expect(markdown).toContain(
+        "| `prj-test:doc-a` | vp-test (level 2) | `specdojo grade run --project prj-test --target deliverable --path docs/doc-a.md --run-id <new-run-id> --without-previous-findings` |",
+      );
       // 5. 全体の集計の折りたたみ
       expect(markdown).toContain("::: details 全体の集計");
     } finally {

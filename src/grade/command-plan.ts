@@ -3,17 +3,41 @@ import { type Command } from "commander";
 import { discoverGradeTargets } from "./target-discovery.js";
 import { writeGradePlans } from "./plan.js";
 import {
+  gradeRecheckCommand,
+  gradeRecheckSummary,
+  readGradeResultForDocument,
+  type GradeResult,
+} from "./result.js";
+import {
   loadViewpoints,
   resolveDeliverableDoneCriteria,
   resolveProject,
   workingRelativePath,
 } from "./targets.js";
-import { getProjectExecutionPath } from "../shared/specdojo-config.js";
+import { getOutputLocale, getProjectExecutionPath, loadConfig } from "../shared/specdojo-config.js";
+import { errorSummary } from "../shared/text.js";
+import { gradeTranslator } from "./messages/index.js";
 import {
   addGradeSelectionOptions as addSelection,
   commandError,
   requireTarget,
 } from "./command-shared.js";
+
+function recheckLine(path: string, project?: string): string | undefined {
+  let result: GradeResult | undefined;
+  try {
+    result = readGradeResultForDocument({ documentPath: path, project });
+  } catch (error) {
+    // Listing documents does not require a readable grade result, but say that the check was lost.
+    return gradeTranslator(getOutputLocale(loadConfig().config))("recheck.unreadableResult", {
+      path: workingRelativePath(path),
+      reason: errorSummary(error),
+    });
+  }
+  const summary = result && gradeRecheckSummary(result);
+  if (!result || !summary) return undefined;
+  return `recheck: ${workingRelativePath(path)}: ${summary}; run: ${gradeRecheckCommand(result, project)}`;
+}
 
 export function registerGradePlanCommands(grade: Command): void {
   addSelection(
@@ -41,7 +65,12 @@ export function registerGradePlanCommands(grade: Command): void {
           docTypes: options.docType,
           standardChanged: options.standardChanged,
         });
-        for (const path of paths) process.stdout.write(`${workingRelativePath(path)}\n`);
+        // stdout keeps only the paths for scripts; rechecks go to stderr.
+        for (const path of paths) {
+          process.stdout.write(`${workingRelativePath(path)}\n`);
+          const line = recheckLine(path, options.project);
+          if (line) process.stderr.write(`${line}\n`);
+        }
       } catch (error) {
         commandError(error);
       }
@@ -106,6 +135,7 @@ export function registerGradePlanCommands(grade: Command): void {
           projectId,
           outputDirectory,
           embedDocuments: options.embedDocuments,
+          locale: getOutputLocale(loadConfig().config),
           doneCriteriaByPath:
             target === "deliverable"
               ? resolveDeliverableDoneCriteria(paths, options.project)

@@ -348,7 +348,8 @@ export function applyLocalConfigs(
         continue;
       }
       for (const key of Object.keys(value).sort()) {
-        if (key === "register_sync") errors.push(removedRegisterSyncMessage(at, value[key]));
+        if (key === "register_sync")
+          errors.push(removedRegisterSyncMessage(at, value[key], shared.output_locale));
         else if (key !== "repos")
           errors.push(`${at}: key "${key}" cannot be overridden (allowed: repos)`);
       }

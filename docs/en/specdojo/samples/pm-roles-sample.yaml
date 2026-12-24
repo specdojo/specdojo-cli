@@ -1,0 +1,42 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/pm-roles.schema.yaml
+id: specdojo:pm-roles-sample
+type: project
+status: ready
+title: "Role Definition: Kinuya Candy Shop Sales Management System"
+rulebook: specdojo:pm-roles-rulebook
+based_on:
+  - specdojo:people-and-organization-definition-standard
+  - specdojo:pm-organization-sample
+version: 1
+project_id: prj-0001
+
+# List of the 8 adopted roles used for the initial release with a single shop and 1 tablet and for the in-shop trial.
+# Authoritative source for the adoption decisions, whether a role can be used for owner in the schedule, and the revision triggers: [[specdojo:pm-organization-sample|Organization Definition]].
+# Human executing parties and the multiple roles they hold: [[specdojo:pm-members-sample|Member Definition]]. Agents are managed in .specdojo/agent-members.yaml of the repository that uses it.
+# Division of responsibility for deliverables and main decisions: [[specdojo:pm-raci-sample|RACI]]. Authoritative source for common responsibilities: the higher-level standard in based_on.
+
+roles:
+  - code: PO
+    name: Project Owner
+    project_note: Gives priority to recording sales, inventory, and sales on credit within a range that does not greatly change shop operation. A human makes the final decisions on the scope, the limits on cost and participation time, acceptance, and publication and continuation.
+  - code: PM
+    name: Project Manager
+    project_note: Checks weekly the work order and participation burden up to the in-shop trial. Turns due dates exceeded because of holding multiple roles into issues, organizes changes of assignment and follow-up tasks, and asks PO to decide on changes to the limits.
+  - code: BA
+    name: Business Analyst
+    project_note: Leads the user checks so that family members other than the shop owner can also check sales, inventory, and sales on credit with the same procedure, and reflects the advice of UX on operation explanations in the acceptance criteria.
+  - code: ARC
+    name: Architect
+    project_note: Considers, as specialist support, the configuration with 1 tablet and the data management policy, and advises on the design that DEV leads.
+  - code: DEV
+    name: Developer
+    project_note: Leads the implementation, data design, and technical corrective action for sales, inventory, and sales on credit, and passes the results of correcting missed entries and balance errors found in the in-shop trial to the recheck by QE.
+  - code: QE
+    name: Quality Engineer
+    project_note: Checks stockouts of popular products, missed entries and balance errors in sales on credit, and operation when the family minds the shop, separately from the implementation work, and passes the test results and unresolved matters to the acceptance decision of PO.
+  - code: UX
+    name: UX / Documentation Designer
+    project_note: Considers, as specialist support, the screen wording and operation explanations for the shop owner and the family, and advises on the user checks that BA leads.
+  - code: OPS
+    name: Operations / Release Manager
+    project_note: Considers, as specialist support, introduction, incident response, and handoff, and advises on the preparation for release that PM leads.

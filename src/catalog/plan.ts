@@ -8,12 +8,17 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { dump, load } from "../shared/yaml.js";
-import { resolveSpecdojoPath, specdojoDirectoryPaths } from "../docs/template-resolution.js";
+import {
+  resolveSpecdojoPath,
+  specdojoLocalizedDirectoryPaths,
+} from "../docs/template-resolution.js";
 import Ajv2020Module from "ajv/dist/2020.js";
 import type { ValidateFunction } from "ajv";
 import { collectResolvedDeliverables, loadCatalogDocs } from "./build.js";
 import { isTrashedPath, resolveBasePath } from "./paths.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { catalogTranslator } from "./messages/index.js";
 import {
   repoResolverContextForProject,
   resolveCatalogFilePath,
@@ -191,7 +196,7 @@ export function loadTemplatesForDomain(
   domain: string,
   repoRoot: string,
 ): LoadedTemplateForDomain[] {
-  const resolvedDirectories = specdojoDirectoryPaths("docs/ja/specdojo/templates", {
+  const resolvedDirectories = specdojoLocalizedDirectoryPaths("docs/ja/specdojo/templates", {
     repositoryRoot: repoRoot,
   });
   const directories = resolvedDirectories.includes(resolve(templatesPath))
@@ -276,6 +281,8 @@ export function resolvePlanInputs(opts: {
   extraInputs?: string[];
   // Declared repositories for `<repo>:<path>` data-flow documents; defaults to the config.
   repoContext?: RepoResolverContext;
+  // Language of the note recorded for an existing catalog.
+  locale?: OutputLocale;
 }): PlanInputResolution {
   const { catalogPath, repoRoot, domain } = opts;
   let repoContext = opts.repoContext;
@@ -283,7 +290,8 @@ export function resolvePlanInputs(opts: {
   const errors: string[] = [];
   const inputs: DctPlanInput[] = [];
 
-  const loaded = loadCatalogDocs(catalogPath);
+  // The first plan of a project is written before the catalog directory exists.
+  const loaded = existsSync(catalogPath) ? loadCatalogDocs(catalogPath) : [];
 
   const dataFlowPaths = new Set<string>();
   for (const { doc } of loaded) {
@@ -323,7 +331,7 @@ export function resolvePlanInputs(opts: {
       kind: "existing-catalog",
       ...(doc.id ? { id: doc.id } : {}),
       path: toRepoRelative(filePath, repoRoot),
-      note: "既存カタログ。既存 local_id を落とす場合は exclusions に理由を残す",
+      note: catalogTranslator(opts.locale)("plan.existingCatalog"),
     });
     warnings.push(
       `domain '${domain}' already has a catalog: ${toRepoRelative(filePath, repoRoot)}. ` +
@@ -358,13 +366,15 @@ export function buildPlanSkeleton(opts: {
   domain: string;
   template: { id: string; path: string };
   inputs: DctPlanInput[];
+  locale?: OutputLocale;
 }): DctPlan {
   const { projectId, domain, template, inputs } = opts;
+  const t = catalogTranslator(opts.locale);
   return {
     id: `${projectId}:dct-plan-${domain}`,
     type: "project",
     status: "draft",
-    title: `成果物カタログ判定計画（${domain}）`,
+    title: t("plan.title", { domain }),
     rulebook: "none",
     schema_version: DCT_PLAN_SCHEMA_VERSION,
     project_id: projectId,
@@ -379,10 +389,12 @@ export function buildPlanSkeleton(opts: {
     open_questions: [
       {
         topic: domain,
-        question: `domain '${domain}' の成果物インスタンスを判定する`,
+        question: t("plan.question", { domain }),
         blocking: true,
-        reason: "agent 判定が未実施のため、成果物インスタンスが未確定",
-        next_action: `specdojo catalog plan prompt --domain ${domain} の指示で agent 判定を行う`,
+        reason: t("plan.reason"),
+        next_action: t("plan.nextAction", {
+          command: `specdojo catalog plan prompt --domain ${domain}`,
+        }),
       },
     ],
     confidence: "low",

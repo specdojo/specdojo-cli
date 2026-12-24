@@ -1,5 +1,6 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { writeJsonAtomic } from "../shared/fs.js";
 import {
   isLiveLock,
   releaseLock,
@@ -231,20 +232,45 @@ export function parseQueueRecord(value: unknown, source: string): QueueRecord {
   return value as QueueRecord;
 }
 
-export function loadQueueRecord(path: string): QueueRecord {
-  if (!existsSync(path)) throw new Error(`Queue not found: ${path}`);
-  let parsed: unknown;
+/**
+ * A cancellation has its own file, because the runner keeps rewriting the record while the queue
+ * runs. `created_at` ties it to one queue: a later queue with the same id is not cancelled.
+ */
+type QueueCancellation = { created_at: string; reason: string };
+
+function executionPathOfRecord(recordPath: string): string {
+  return dirname(dirname(recordPath));
+}
+
+function queueCancellationPath(recordPath: string, queueId: string): string {
+  return join(executionPathOfRecord(recordPath), "exec", ".locks", `queue-${queueId}.cancel.json`);
+}
+
+function withCancellation(recordPath: string, record: QueueRecord): QueueRecord {
+  if (isQueueFinished(record)) return record;
+  const path = queueCancellationPath(recordPath, record.queue_id);
+  if (!existsSync(path)) return record;
+  const cancellation = readQueueJson(path) as Partial<QueueCancellation> | null;
+  if (cancellation?.created_at !== record.created_at) return record;
+  return { ...record, state: "cancelled", reason: String(cancellation.reason ?? "") };
+}
+
+function readQueueJson(path: string): unknown {
   try {
-    parsed = JSON.parse(readFileSync(path, "utf8"));
+    return JSON.parse(readFileSync(path, "utf8"));
   } catch (error) {
     throw new Error(`Invalid queue record JSON: ${path}`, { cause: error });
   }
-  return parseQueueRecord(parsed, path);
+}
+
+export function loadQueueRecord(path: string): QueueRecord {
+  if (!existsSync(path)) throw new Error(`Queue not found: ${path}`);
+  return withCancellation(path, parseQueueRecord(readQueueJson(path), path));
 }
 
 export function writeQueueRecord(path: string, record: QueueRecord): void {
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify(record, null, 2)}\n`, "utf8");
+  writeJsonAtomic(path, record);
 }
 
 export function listQueueRecords(executionPath: string): {
@@ -319,10 +345,10 @@ export async function runQueue(params: {
   if (!handle) throw new QueueBusyError(initial.queue_id, params.lockDir);
   try {
     const record = loadQueueRecord(params.recordPath);
-    // `exec queue cancel` edits the file while this runner holds the lock; keep that state.
+    // `exec queue cancel` may arrive at any time while this runner holds the lock; keep that state.
     const syncCancellation = (): boolean => {
       const latest = loadQueueRecord(params.recordPath);
-      if (latest.state === "cancelled" && record.state === "running") {
+      if (latest.state === "cancelled" && !isQueueFinished(record)) {
         record.state = "cancelled";
         record.reason = latest.reason;
       }
@@ -420,10 +446,16 @@ export function cancelQueue(recordPath: string, reason: string): QueueRecord {
   if (record.state === "succeeded" || record.state === "completed_with_failures") {
     throw new Error(`Queue ${record.queue_id} is already ${record.state}`);
   }
+  const path = queueCancellationPath(recordPath, record.queue_id);
+  mkdirSync(dirname(path), { recursive: true });
+  writeJsonAtomic(path, { created_at: record.created_at, reason } satisfies QueueCancellation);
   record.state = "cancelled";
   record.reason = reason;
   record.updated_at = new Date().toISOString();
-  writeQueueRecord(recordPath, record);
+  // A running runner writes the record itself, with the steps it has finished.
+  if (!isLiveLock(queueLockPath(executionPathOfRecord(recordPath), record.queue_id))) {
+    writeQueueRecord(recordPath, record);
+  }
   return record;
 }
 

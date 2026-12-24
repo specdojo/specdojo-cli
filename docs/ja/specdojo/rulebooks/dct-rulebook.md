@@ -18,7 +18,7 @@ Deliverables Catalog (Domain) Documentation Rulebook
 
 - カタログはメタ情報（ID・種別・依存・配置先・概要・完了条件）の管理に専念し、個別成果物の本文は各成果物ファイルを正とする。
 - 漏れ・重複・所在不明を防ぐため、プロジェクトで発生するすべての成果物をいずれかのドメインカタログに記載する。
-- 共通事項は `dct-index` の「共通ルール」を SSOT とし、本ルールと成果物で再定義しない。
+- カタログ全体に共通する事項（規模の決め方、グループ分類など）は [[specdojo:dct-index-rulebook|成果物カタログ（インデックス）作成ルール]] を SSOT とし、本ルールと成果物で再定義しない。
 - 型の構成: テンプレートはドメインごとの `dct-<domain>-template.yaml`（物理分割時は `dct-<domain>-<part>-template.yaml`）で、`catalog scaffold` が `domain` から選ぶ。frontmatter の `template` は 1 つの ID しか持てないため、本書では省略する。この省略は未整備ではなく、ドメイン別テンプレートを使う例外を表す。
 - 共通の運用: 役割の割り当ては適用先のメンバー定義に、`status` の昇格と承認、改訂と廃止、未決事項の引き継ぎは [[specdojo:document-metadata-standard|ドキュメントメタ情報標準]] に従い、本書と成果物で言い直さない。文書の整形・lint はリポジトリの検証で扱う。
 
@@ -89,20 +89,20 @@ flowchart LR
 
 ### 5.3. `deliverables[]`（成果物エントリ）
 
-| フィールド            | 必須        | 内容                                                          |
-| --------------------- | ----------- | ------------------------------------------------------------- |
-| `local_id`            | ○           | 成果物の論理名（例: `prj-overview`）                          |
-| `instance_id_pattern` | 任意        | 反復成果物の実体 ID 規則（例: `pjr-{sequence}-{term}`）       |
-| `name`                | ○           | 業務ユーザーが理解できる日本語名                              |
-| `kind`                | ○           | `work` / `control` / `generated`                              |
-| `depends_on`          | 任意        | 直接依存する成果物の `local_id` 配列。なければ `[]`           |
-| `overview`            | ○           | 成果物の目的を 1 文で記述                                     |
-| `brief`               | 任意        | 成果物の外から継続して渡す前提（技術スタックや制約など）      |
-| `path`                | ○（`work`） | 成果物のファイルパス                                          |
-| `rulebook`            | 任意        | rulebook の完全 ID、未判断は `undecided`、不要は `not-needed` |
-| `evidence_refs`       | 任意        | `retrofit` で読む非成果物エビデンス                           |
-| `done_criteria`       | ○（`work`） | 完了条件の配列                                                |
-| `note`                | 任意        | 構造化フィールドで表せない補足                                |
+| フィールド            | 必須        | 内容                                                                                                                          |
+| --------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `local_id`            | ○           | 成果物の論理名（例: `prj-overview`）                                                                                          |
+| `instance_id_pattern` | 任意        | 反復成果物の実体 ID 規則（例: `pjr-{sequence}-{term}`）                                                                       |
+| `name`                | ○           | 業務ユーザーが理解できる日本語名（日本語以外の文書では [[specdojo:document-metadata-standard\|文書の言語と読み替え]] に従う） |
+| `kind`                | ○           | `work` / `control` / `generated`                                                                                              |
+| `depends_on`          | 任意        | 直接依存する成果物の `local_id` 配列。なければ `[]`                                                                           |
+| `overview`            | ○           | 成果物の目的を 1 文で記述                                                                                                     |
+| `brief`               | 任意        | 成果物の外から継続して渡す前提（技術スタックや制約など）                                                                      |
+| `path`                | ○（`work`） | 成果物のファイルパス                                                                                                          |
+| `rulebook`            | 任意        | rulebook の完全 ID、未判断は `undecided`、不要は `not-needed`                                                                 |
+| `evidence_refs`       | 任意        | `retrofit` で読む非成果物エビデンス                                                                                           |
+| `done_criteria`       | ○（`work`） | 完了条件の配列                                                                                                                |
+| `note`                | 任意        | 構造化フィールドで表せない補足                                                                                                |
 
 ### 5.4. `evidence_refs[]`（非成果物エビデンス）
 
@@ -187,7 +187,7 @@ flowchart LR
 
 ### 6.9. テンプレート固有項目
 
-- `min_size`（`small` / `medium` / `large`）は規模に応じた取捨選択のための項目で、`type: template` だけに書く。scaffold 時に除去される（`type: project` への記載は schema で検出できないため「編集後の検査」でレビューする）。
+- `min_size`（`small` / `medium` / `large`）は規模に応じた取捨選択のための項目で、`type: template` だけに書く。書かない成果物は `full` だけに入る。規模ごとの型の組は [[specdojo:dct-index-rulebook|成果物カタログ（インデックス）作成ルール]] の「メタ情報と規模の決め方」を正本とする。scaffold 時に除去される（`type: project` への記載は schema で検出できないため「編集後の検査」でレビューする）。
 - テンプレートでは `local_id` や `part_of` にアンダースコアで囲んだプレースホルダ（例: `_PROJECT_ID_:dct-index`）を使用できる。
 
 ### 6.10. 業務領域テンプレートの反復方針（`_TERM_` の使い分け）

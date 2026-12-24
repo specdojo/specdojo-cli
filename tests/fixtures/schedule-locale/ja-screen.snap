@@ -1,0 +1,13 @@
+$ schedule strategy generate --track demo --default-owner DEV --gate-owner PO --milestone-owner PO --force
+Updated: <root>/schedule/sch-strategy-demo.yaml (15 tasks, 4 milestones)
+exit 0
+
+$ schedule build --track demo --force
+Generated: <root>/schedule/sch-track-demo.yaml (15 tasks)
+Created: <root>/schedule/sch-milestones.yaml (added G-DEMO-first-pass, added G-DEMO-refine-pass, added G-DEMO-review-pass, added M-DEMO-demo)
+exit 0
+
+$ schedule build --track demo --force
+Generated: <root>/schedule/sch-track-demo.yaml (15 tasks)
+Updated: <root>/schedule/sch-milestones.yaml (updated G-DEMO-first-pass, updated G-DEMO-refine-pass, updated G-DEMO-review-pass, updated M-DEMO-demo)
+exit 0

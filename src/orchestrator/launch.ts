@@ -1,4 +1,5 @@
 import { spawn, type SpawnOptions } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { constants as osConstants } from "node:os";
 import { resolve } from "node:path";
 import { resolveReferences, validateReferences } from "../shared/reference-directories.js";
@@ -13,23 +14,29 @@ import {
   opencodeExtraRootConfig,
 } from "../exec/opencode-permissions.js";
 import {
+  AGENT_CLI_EXECUTABLES,
+  agentCliInstallHint,
+  isAgentCliProvider,
+  type AgentCliProvider,
+} from "../shared/agent-cli.js";
+import { sharedTranslator } from "../shared/messages/index.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import {
+  platformSpawn,
+  platformSpawnOptions,
+  resolveWindowsCommand,
+} from "../shared/platform-spawn.js";
+import {
+  getOutputLocale,
   loadConfig,
+  readConfigUnvalidated,
   resolveExternalProjects,
   specdojoRootDir,
-  type AgentProvider,
   type SpecDojoConfig,
 } from "../shared/specdojo-config.js";
 import { antigravitySessionArguments } from "../exec/antigravity-session.js";
 
-export type OrchestratorProvider = Exclude<AgentProvider, "custom">;
-
-const ORCHESTRATOR_EXECUTABLES: Readonly<Record<OrchestratorProvider, string>> = {
-  claude: "claude",
-  codex: "codex",
-  antigravity: "agy",
-  copilot: "copilot",
-  opencode: "opencode",
-};
+export type OrchestratorProvider = AgentCliProvider;
 
 const ORCHESTRATOR_CONFIG_ROOT_ENV = "SPECDOJO_ORCHESTRATOR_CONFIG_ROOT";
 
@@ -45,21 +52,21 @@ interface OrchestratorSignalProcess {
   off(signal: NodeJS.Signals, listener: () => void): unknown;
 }
 
+/**
+ * 対象の project。対話の `init` の直後のように `projects` が空で、指定も無ければ undefined を返す。
+ * 最初の project はオーケストレーターとの会話で作るため、呼び出し側は project なしで起動する。
+ */
 export function resolveOrchestratorProjectId(
   config: SpecDojoConfig,
   projectOption: string | undefined,
   env: NodeJS.ProcessEnv,
-): string {
+): string | undefined {
   const projectId =
     projectOption?.trim() ||
     env.SPECDOJO_PROJECT?.trim() ||
     config.current_project?.trim() ||
     Object.keys(config.projects)[0];
-  if (!projectId) {
-    throw new Error(
-      "No project specified. Use --project <id>, SPECDOJO_PROJECT, current_project, or define a project.",
-    );
-  }
+  if (!projectId) return undefined;
   if (!config.projects[projectId]) {
     throw new Error(`Unknown project: ${projectId}`);
   }
@@ -147,17 +154,48 @@ export function buildOrchestratorLaunch(options: {
     }
   }
   return {
-    command: ORCHESTRATOR_EXECUTABLES[options.provider],
+    command: AGENT_CLI_EXECUTABLES[options.provider],
     args,
     cwd: options.cwd,
     env,
   };
 }
 
+/**
+ * `--prompt-file` の本文を、最初の指示として provider に渡す引数。Windows では、`codex.cmd` のような
+ * shim が改行を含む引数を受け取れず、コマンド行の長さにも上限があるため、本文の代わりに
+ * 「このファイルを読む」という 1 行を渡す。
+ */
+export function orchestratorPromptArguments(options: {
+  provider: OrchestratorProvider;
+  promptFile: string;
+  cwd: string;
+  locale?: OutputLocale;
+  platform?: NodeJS.Platform;
+}): string[] {
+  const { provider, promptFile } = options;
+  const t = sharedTranslator(options.locale);
+  if (provider !== "codex" && provider !== "antigravity") {
+    throw new Error(t("orchestrator.promptFileUnsupported", { provider }));
+  }
+  const path = resolve(options.cwd, promptFile);
+  let prompt: string;
+  try {
+    prompt = readFileSync(path, "utf8").replace(/\n+$/, "");
+  } catch (error) {
+    throw new Error(t("orchestrator.promptFileMissing", { path }), { cause: error });
+  }
+  if ((options.platform ?? process.platform) === "win32") {
+    prompt = t("orchestrator.promptFileInstruction", { path: path.replaceAll("\\", "/") });
+  }
+  return provider === "antigravity" ? ["-i", prompt] : [prompt];
+}
+
 export function resolveOrchestratorLaunch(options: {
   provider: OrchestratorProvider;
   providerArgs: readonly string[];
   project?: string;
+  promptFile?: string;
   env?: NodeJS.ProcessEnv;
 }): OrchestratorLaunch {
   const env = options.env ?? process.env;
@@ -172,7 +210,7 @@ export function resolveOrchestratorLaunch(options: {
       throw new Error(`Invalid references (${configPath}):\n${errors.join("\n")}`);
   }
   const projectId = resolveOrchestratorProjectId(config, options.project, env);
-  const repos = resolveProductRepos(configRootDir, config.projects[projectId]);
+  const repos = projectId ? resolveProductRepos(configRootDir, config.projects[projectId]) : [];
   const externalProjects = resolveExternalProjects(configRootDir, config);
   const repoRoots = [
     ...new Set([
@@ -180,9 +218,18 @@ export function resolveOrchestratorLaunch(options: {
       ...externalProjects.map((project) => project.repoRoot),
     ]),
   ];
+  // 本文を先に置き、利用者が足した可変長の引数（codex の `--image` など）に取り込まれないようにする。
+  const promptArgs = options.promptFile
+    ? orchestratorPromptArguments({
+        provider: options.provider,
+        promptFile: options.promptFile,
+        cwd: process.cwd(),
+        locale: getOutputLocale(config),
+      })
+    : [];
   const launch = buildOrchestratorLaunch({
     provider: options.provider,
-    providerArgs: options.providerArgs,
+    providerArgs: [...promptArgs, ...options.providerArgs],
     repoRoots,
     referenceRoots: resolveReferences(configRootDir, config).map((entry) => entry.root),
     cwd: rootDir,
@@ -193,11 +240,9 @@ export function resolveOrchestratorLaunch(options: {
 }
 
 export function parseOrchestratorProvider(value: string): OrchestratorProvider {
-  if (Object.hasOwn(ORCHESTRATOR_EXECUTABLES, value)) {
-    return value as OrchestratorProvider;
-  }
+  if (isAgentCliProvider(value)) return value;
   throw new Error(
-    `Unknown orchestrator provider: ${value}. Available: ${Object.keys(ORCHESTRATOR_EXECUTABLES).join(", ")}`,
+    `Unknown orchestrator provider: ${value}. Available: ${Object.keys(AGENT_CLI_EXECUTABLES).join(", ")}`,
   );
 }
 
@@ -205,14 +250,22 @@ export async function runOrchestratorLaunch(
   launch: OrchestratorLaunch,
   spawnProcess: typeof spawn = spawn,
   signalProcess: OrchestratorSignalProcess = process,
+  target: { platform?: NodeJS.Platform; exists?: (path: string) => boolean } = {},
 ): Promise<number> {
   return await new Promise<number>((resolveExit, reject) => {
+    const lookup = { ...target, env: launch.env };
+    const invocation = platformSpawn(
+      resolveWindowsCommand(launch.command, lookup),
+      launch.args,
+      lookup,
+    );
     const spawnOptions: SpawnOptions = {
       cwd: launch.cwd,
       env: launch.env,
       stdio: "inherit",
+      ...platformSpawnOptions(invocation),
     };
-    const child = spawnProcess(launch.command, launch.args, spawnOptions);
+    const child = spawnProcess(invocation.command, invocation.args, spawnOptions);
     const signalHandlers: Array<[NodeJS.Signals, () => void]> = [];
     let settled = false;
 
@@ -251,21 +304,45 @@ export async function runOrchestratorLaunch(
   });
 }
 
+/**
+ * 起動の失敗を利用者への文にする。provider の CLI が無いときは `spawn codex ENOENT` の代わりに入れ方を
+ * 案内する。作業ディレクトリが無いときも同じ ENOENT になるため、あるときだけ CLI が無いとみなす。
+ */
+function launchErrorMessage(
+  error: unknown,
+  provider: OrchestratorProvider | undefined,
+  launch: OrchestratorLaunch | undefined,
+): string {
+  if (!(error instanceof Error)) return String(error);
+  const { code, syscall } = error as NodeJS.ErrnoException;
+  const commandMissing = code === "ENOENT" && syscall?.startsWith("spawn") === true;
+  if (!provider || !launch || !commandMissing || !existsSync(launch.cwd)) return error.message;
+  const locale = getOutputLocale(readConfigUnvalidated());
+  return sharedTranslator(locale)("agentCli.launchMissing", {
+    command: launch.command,
+    install: agentCliInstallHint([provider], locale),
+  });
+}
+
 /** `specdojo orchestrator launch` の本体。provider を解決して起動し、終了コードを引き継ぐ。 */
 export async function runOrchestratorLaunchCommand(
   providerArgs: string[],
-  opts: { provider: string; project?: string },
+  opts: { provider: string; project?: string; promptFile?: string },
 ): Promise<void> {
+  let provider: OrchestratorProvider | undefined;
+  let launch: OrchestratorLaunch | undefined;
   try {
-    const launch = resolveOrchestratorLaunch({
-      provider: parseOrchestratorProvider(opts.provider),
+    provider = parseOrchestratorProvider(opts.provider);
+    launch = resolveOrchestratorLaunch({
+      provider,
       providerArgs,
       project: opts.project,
+      promptFile: opts.promptFile,
     });
     const exitCode = await runOrchestratorLaunch(launch);
     if (exitCode !== 0) process.exitCode = exitCode;
   } catch (error) {
-    process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+    process.stderr.write(`${launchErrorMessage(error, provider, launch)}\n`);
     process.exitCode = 1;
   }
 }

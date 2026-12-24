@@ -13,11 +13,18 @@ x-spec-meta:
 # パイプライン状態ファイルの受け渡し契約を定義する。
 # 実装コードおよび型定義の正本は src/exec/evidence.ts, src/exec/pipeline-state.ts, src/shared/run-records.ts とする。
 # 未確定の技術判断は open_decisions に残し、解消または留保として扱う。
+#
+# 配置の <run-dir> は run ID から決まるディレクトリ名で、run ID そのものとは限らない。
+# 正本は src/shared/run-records.ts の runDirectoryName とする。
+# - run ID が「<item-id>-<UTC>-<識別子>」の形なら、先頭の「<item-id>-」を省く。
+# - run ID が item ID と同じなら fixed とする。
+# - どちらでもなければ run ID をそのまま使う。
+# run ID の全体は、各ファイルの run_id に残る。
 
 files:
   - name: evidence.json
     naming_rule: evidence.json
-    location: docs/ja/projects/<project-id>/execution/runs/<origin>/<item-id>/<run-id>/evidence.json
+    location: docs/ja/projects/<project-id>/execution/runs/<origin>/<item-id>/<run-dir>/evidence.json
     description: >-
       タスク実行における agent の変更内容、検証結果、最終メッセージ、および
       runner による親検証結果・差分サマリー・ログ参照を記録する構造化エビデンスファイル。
@@ -44,7 +51,7 @@ files:
 
   - name: pipeline-state.json
     naming_rule: pipeline-state.json
-    location: docs/ja/projects/<project-id>/execution/runs/<origin>/<item-id>/<run-id>/pipeline-state.json
+    location: docs/ja/projects/<project-id>/execution/runs/<origin>/<item-id>/<run-dir>/pipeline-state.json
     description: >-
       実行パイプラインの各段階（executor, reporter, integrate）の進行状態、担当 actor、
       試行回数、開始/完了時刻、成果物参照、および再開（resume）に必要なコンテキストを管理する状態ファイル。
@@ -69,7 +76,7 @@ timing: >-
 
 transport:
   method: ローカルファイルシステム
-  endpoint: <executionPath>/runs/<origin>/<itemId>/<runId>/
+  endpoint: <execution-path>/runs/<origin>/<item-id>/<run-dir>/
   frequency: タスク実行ごとに都度
   atomic_write: >-
     pipeline-state.json と、runner が更新し直す evidence.json は一時ファイル（.tmp）へ書き込み後に rename によるアトミック置換（renameSync）を実施する。
@@ -102,7 +109,8 @@ error_handling:
         かつ approach が要求する報告項目を満たすことに限る。approach が condense（mode が edit）の場合は有効な condense_records が必須で、
         欠けていれば runner は reporter 段の前に completion_status を incomplete、block_reason に理由と executor 段からの再開コマンドを
         記録して evidence.json を更新し、reporter へ進めない。
-        reporter 実行時に evidence.json が欠落している場合は、前段未完了として reporter 実行を中断（blocked）する。
+        reporter 段からの再開時に evidence.json が欠落している場合は、malformed.evidence_json の再開の扱いに従い、
+        register は reporter を起動せずに停止し、schedule は新しい run として executor からやり直す。
     pipeline_state_json:
       action: >-
         初回実行時は runner が空のステージ構造で新規生成する。
@@ -118,15 +126,18 @@ error_handling:
         解析失敗のみを理由とした自動再試行は行わず、親検証と利用者の確認に引き継ぐ。
         書き込み済みの evidence.json が読込時に JSON として解釈できない、task_id / run_id / stage の整合検証に失敗した、
         または required_fields のいずれかが欠落・型不正の場合は、再開用読込は例外を投げず、evidence を含まない checkpoint を返す。
-        executor 段は自動ではやり直さない。register の再開判定は、成功済みの executor 段の evidence が欠落・不正のとき
-        再開不可として停止する。回復は利用者が executor 段から明示的に再開する
-        （specdojo exec run --register <item-id> --worktree --resume --resume-from executor、
-        schedule のタスクは specdojo exec resume --task <task-id> --resume-from executor）。
+        成功済みの executor 段の evidence が欠落・不正のときの扱いは、実行の種類で異なる。
+        register は、再開不可として停止し、自動ではやり直さない。--resume-from executor を付けても再開できない。
+        回復は、残っている変更を利用者が確かめたうえで、最初からやり直す
+        （specdojo exec run --register <item-id> --worktree --force-restart。既存の worktree と未統合の変更は破棄される）。
+        schedule は、reporter 段からの再開（specdojo exec resume --task <task-id>）では、evidence を再利用せず、
+        同じ worktree で新しい run として executor から自動でやり直す。--resume-from executor を付けた再開は、register と同じく停止する。
         現在の読込の整合検証は schema_version・task_id・run_id・stage だけを見ており、changes・validations・final_message 等の
-        欠落・型不正は検知しない。この乖離と、停止後の回復経路が実装で保証されているかは open_decisions の OD-03 で追跡する。
+        欠落・型不正は検知しない。この乖離は open_decisions の OD-03 で追跡する。
         利用者への通知は、再開不可で停止する呼び出し側 CLI が標準エラー出力に、対象 evidence.json のパス、失敗理由
         （構文不正・整合不一致・必須項目欠落の別）、上記の回復コマンドを出すことを契約とする。読込・整合検証の段自体は通知を出さない。
-        現在の CLI の出力との照合は open_decisions の OD-01 で追跡する。
+        現在の CLI が出す理由は executor evidence is missing or invalid for run <run-id> だけで、パス・失敗理由の別・
+        回復コマンドを含まない。この乖離は open_decisions の OD-01 で追跡する。
     pipeline_state_json:
       action: >-
         JSON 構文不正またはスキーマ不整合を検知した場合は、パイプラインの二重実行や誤った段階からの再開を防ぐため、
@@ -175,10 +186,10 @@ verification:
       expected: completion_status が incomplete となり、終了コード 0 でもタスクは完了扱いにならない
     - id: TC-06
       viewpoint: 書き込み済み evidence.json の構文不正、または task_id・run_id・stage の不一致
-      expected: 再開用読込は evidence を含まない checkpoint を返し、例外終了しない。成功済みの executor 段なら register の再開判定は再開不可で停止し、標準エラー出力にパス・失敗理由・executor 段からの再開コマンドを出す（OD-01・OD-03 の照合対象）
+      expected: 再開用読込は evidence を含まない checkpoint を返し、例外終了しない。成功済みの executor 段なら register の再開判定は再開不可で停止し、標準エラー出力にパス・失敗理由・回復コマンドを出す（通知の内容は OD-01 の照合対象）。schedule の reporter 段からの再開は、新しい run として executor からやり直す
     - id: TC-07
-      viewpoint: reporter 実行時の evidence.json 欠落
-      expected: reporter を起動せず blocked として中断する
+      viewpoint: reporter 段からの再開時の evidence.json 欠落
+      expected: 欠けた evidence のまま reporter を起動しない。register は再開不可として停止し、schedule は新しい run として executor からやり直す
     - id: TC-08
       viewpoint: pipeline-state.json の初回欠落
       expected: 空のステージ構造で新規生成される
@@ -209,8 +220,8 @@ open_decisions:
     impact: 再開用読込は欠落・破損を「checkpoint なし」として返すため、呼び出し側で停止しなければ新規実行として進み、二重実行の危険がある
     next_action: 呼び出し側の現在動作を確認し、乖離があれば仕様と実装のどちらに合わせるかを決めて修正の登録簿項目を起票する
   - id: OD-03
-    topic: evidence の読込で required_fields の欠落・型不正を検知しない乖離と、成功済み executor 段の evidence 欠落・不正時の回復経路
-    impact: 必須項目が欠けた evidence が再開に使われ得る。再開不可で停止した後に executor 段からの再開が保証されなければ、利用者が回復できない
+    topic: evidence の読込で required_fields の欠落・型不正を検知しない乖離と、成功済み executor 段の evidence 欠落・不正時に register で成果を保ったまま再開できないこと
+    impact: 必須項目が欠けた evidence が再開に使われ得る。register では最初からのやり直ししかなく、worktree に残った未統合の変更が失われる
     next_action: 呼び出し側の現在動作を確認し、乖離があれば仕様と実装のどちらに合わせるかを決めて修正の登録簿項目を起票する
   - id: OD-04
     topic: integrate 段の pipeline-state.json 更新失敗を警告で続行する現在動作を、契約として認めるか即時停止へ直すか

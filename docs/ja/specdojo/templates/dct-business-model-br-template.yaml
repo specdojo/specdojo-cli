@@ -24,7 +24,7 @@ groups:
   - name: 業務プロセス
     deliverables:
       - local_id: br-_TERM_
-        min_size: medium
+        min_size: small
         name: ビジネスルール
         kind: work
         depends_on: []

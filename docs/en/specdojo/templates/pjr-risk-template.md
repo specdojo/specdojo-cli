@@ -16,43 +16,44 @@ specdojo:
       priority: medium
   translated_from:
     locale: ja
-    commit: 19935e8567b9c3d6fb73c684096fc8d6c8819c97
+    source_hash: 3d7f4e58ecaf303f9a176b9fdff9f5696e19a6c95cbee6083607ed556d8fb605
+    date: "2026-12-23"
 ---
 
-# `_PJR-XXXX_` `_RISK_TITLE_`
+# _PJR-XXXX_ _RISK_TITLE_
 
 ## 1. Risk
 
-_TODO_: State the uncertain future event and its causes.
+_TODO_: Describe the uncertain event that may occur in the future, and its causes.
 
 ## 2. Inputs
 
-<!-- Record conversational premises, constraints, and delegated scope separately from completion or answer criteria. -->
+<!-- Record the premises, constraints, and delegated scope obtained in a dialogue. Keep them separate from the conditions for judging completion or an answer. -->
 
 -
 
 ## 3. Impact assessment
 
-| Item        | Assessment          |
-| ----------- | ------------------- |
-| Probability | high / medium / low |
-| Severity    | high / medium / low |
-| Impact      | _TODO_              |
-| Signals     | _TODO_              |
+| Item            | Assessment          |
+| --------------- | ------------------- |
+| Probability     | high / medium / low |
+| Severity        | high / medium / low |
+| Range of impact | _TODO_              |
+| Signs           | _TODO_              |
 
 ## 4. Response
 
-| Item               | Content                              |
-| ------------------ | ------------------------------------ |
-| Policy             | Avoid / Mitigate / Transfer / Accept |
-| Measures           | _TODO_                               |
-| Trigger            | _TODO_                               |
-| Escalation contact | _TODO_                               |
+| Item              | Content                              |
+| ----------------- | ------------------------------------ |
+| Policy            | Avoid / Mitigate / Transfer / Accept |
+| Measures          | _TODO_                               |
+| Trigger           | _TODO_                               |
+| Where to escalate | _TODO_                               |
 
 ## 5. Monitoring
 
-_TODO_: State monitoring frequency, check methods, and conditions for state updates.
+_TODO_: Describe the monitoring cycle, how to check, and the conditions for updating the status.
 
 ## 6. Related documents
 
-- _TODO_: List evidence, affected documents, and follow-up using `[[doc-id]]`.
+- _TODO_: Write the basis, the affected documents, and where follow-up is tracked in the form `[[doc-id]]`.

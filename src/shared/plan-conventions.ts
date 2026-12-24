@@ -6,9 +6,28 @@ import { unified } from "unified";
 import { renderSpecdojoPackageRefs } from "./package-paths.js";
 import { planConventionsPath } from "./run-records.js";
 import { specdojoRootDir } from "./specdojo-config.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "./output-locale.js";
 
+// The label a plan shows before the hash of its conventions. Reading accepts every label, so a
+// plan stays readable after `output_locale` changes.
+const REFERENCE_LABELS: Record<OutputLocale, string> = {
+  // i18n-exempt: 日本語の plan に残る目印。
+  ja: "共通規約",
+  en: "Common conventions",
+};
+const labelAlternatives = Object.values(REFERENCE_LABELS).join("|");
+
+// i18n-exempt: 日本語版だけだった頃の plan に残る、リンクの形の目印。
 const legacyReferencePattern = /^\[共通規約 sha256:([a-f0-9]{64})\]\(([^\s)]+)\)$/;
-const referencePattern = /^`共通規約 sha256:([a-f0-9]{64})` `([^`\r\n]+)`$/;
+const referencePattern = new RegExp(
+  `^\`(?:${labelAlternatives}) sha256:([a-f0-9]{64})\` \`([^\`\\r\\n]+)\`$`,
+);
+// i18n-exempt: 壊れた目印も見分けるための、リンクの形の書き出し。
+const legacyReferenceStart = "[共通規約 sha256:";
+const referenceStarts = [
+  legacyReferenceStart,
+  ...Object.values(REFERENCE_LABELS).map((label) => `\`${label} sha256:`),
+];
 const sha256 = (text: string): string => createHash("sha256").update(text).digest("hex");
 
 function repositoryRoot(baseDirectory: string): string {
@@ -41,7 +60,7 @@ function conventionsReference(plan: string) {
   const text = plan.slice(start, end);
   const match = referencePattern.exec(text) ?? legacyReferencePattern.exec(text);
   if (!match) {
-    if (text.startsWith("[共通規約 sha256:") || text.startsWith("`共通規約 sha256:")) {
+    if (referenceStarts.some((start) => text.startsWith(start))) {
       throw new Error(
         "Invalid plan conventions reference: expected a SHA-256 hash and snapshot path",
       );
@@ -65,6 +84,7 @@ export function storePlanConventions(
   conventions: string,
   executionPath: string,
   planPath: string,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): string {
   const content = `${conventions.trimEnd()}\n`;
   const hash = sha256(content);
@@ -86,7 +106,7 @@ export function storePlanConventions(
   } finally {
     unlinkSync(temporary);
   }
-  return `\`共通規約 sha256:${hash}\` \`${ref}\``;
+  return `\`${REFERENCE_LABELS[locale]} sha256:${hash}\` \`${ref}\``;
 }
 
 /** Also used by checkpointing, so a referenced version travels with its plan. */
@@ -164,6 +184,7 @@ export function rebasePlanConventions(plan: string, from: string, to: string): s
   const reference = conventionsReference(plan);
   if (!path || !reference?.legacy) return plan;
   const ref = referencePath(to, path);
+  // i18n-exempt: `legacyReferencePattern` で読み戻す目印。
   return (
     plan.slice(0, reference.start) +
     `[共通規約 sha256:${reference.hash}](${ref})` +

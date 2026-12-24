@@ -12,31 +12,32 @@ specdojo:
       based_on: _BASED_ON_
   translated_from:
     locale: ja
-    commit: e0eb16e47d3452f0f8eb12c91b09d150149011ef
+    source_hash: b052f650b632d653a8badb7c209f299dfb57105a3fbabc176c7af18d66ba6f72
+    date: "2026-12-23"
 ---
 
-# `_DELIVERABLE_NAME_`
+# _DELIVERABLE_NAME_
 
-`_DELIVERABLE_OVERVIEW_`
+_DELIVERABLE_OVERVIEW_
 
 ## 1. Overview
 
-- Business value: _TODO_: Value protected by this judgment and its evidence.
-- Users and situation: _TODO_: Calling business process and preconditions.
-- Applicability: _TODO_: Subjects and point in time.
-- Exclusions: _TODO_: Delegation to adjacent judgments and procedures.
+- Business value: _TODO_: The value that this decision protects and its basis.
+- Users and situations of application: _TODO_: The calling business activity, and the conditions to be met before the decision.
+- Scope of application: _TODO_: What is covered, and at what point in time.
+- Out of scope: _TODO_: Where adjacent decisions and procedures are delegated to.
 
 ## 2. Inputs
 
-| Input  | Conceptual data / field | Purpose | Applicability and missing-value handling |
-| ------ | ----------------------- | ------- | ---------------------------------------- |
-| _TODO_ | _TODO_                  | _TODO_  | _TODO_                                   |
+| Input  | Conceptual data / field | Purpose of use | Applicability and missing-value handling |
+| ------ | ----------------------- | -------------- | ---------------------------------------- |
+| _TODO_ | _TODO_                  | _TODO_         | _TODO_                                   |
 
 ## 3. Rules (decisions / calculations)
 
 ### 3.1. Decision rules
 
-_TODO_: Give rule IDs, order, conditions, and results. Define units, boundaries, ties, field-specific missing values, and substitute rules where applicable.
+_TODO_: Give each rule an identifier, and fill in the order of application, conditions, and results. Define the units of comparison and calculation, boundary values, ties, missing values for each field, and substitute rules to the extent that they apply.
 
 ### 3.2. Decision examples
 
@@ -58,10 +59,10 @@ _TODO_: Give rule IDs, order, conditions, and results. Define units, boundaries,
 
 ## 6. Notes / future issues
 
-_TODO_: Write “None” if there are no unresolved matters; otherwise use common labels and fill in this table.
+_TODO_: Write “None” if there are no unresolved matters. If there are any, add the common labels and fill in the following table.
 
-| Question | Decision requested from | Decision timing | Downstream impact and required evidence |
-| -------- | ----------------------- | --------------- | --------------------------------------- |
-| _TODO_   | _TODO_                  | _TODO_          | _TODO_                                  |
+| Open question | Decision requested from | Decision timing | Downstream impact and basis needed |
+| ------------- | ----------------------- | --------------- | ---------------------------------- |
+| _TODO_        | _TODO_                  | _TODO_          | _TODO_                             |
 
-_TODO_: State conditions for approval, including resolution and approval of unsettled matters.
+_TODO_: Fill in the conditions under which the document can be approved, including the resolution and approval of unresolved matters.

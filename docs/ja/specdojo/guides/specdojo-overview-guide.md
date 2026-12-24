@@ -218,7 +218,7 @@ schedule で一気に作る流れは次のとおりです。
 
 1. track ごとに `epic` を起票します。epic は全体計画の正本で、範囲（`domains`）、epic 間の順序（`depends_on`）、予定開始日と期限を持ち、`dashboard build` で全体計画として確かめられます。epic 自体は実行しません。
 2. epic の子 todo（`--from` で epic につなぐ）で、成果物カタログを作ります（`--approach catalog-planning --target domain:<id>`）。続く子 todo で strategy を作り（`--approach strategy-planning --target track:<id>`）、`schedule strategy generate` と `schedule build --track` で Schedule に展開します。子 todo は登録簿の項目なので、`exec run --register` で実行して close します。
-3. 人またはエージェントが schedule の依存グラフに従って成果物を作成・更新します（`exec run --auto`、track を絞る場合は `--track` を併用、1件なら `--task`）。途中の進み具合は schedule が持ち、個々のタスクを登録簿に二重に起票しません。
+3. 人またはエージェントが schedule の依存グラフに従って成果物を作成・更新します（`exec run --auto`、track を絞る場合は `--track` を併用、1件なら `--task`）。途中の進み具合は schedule のタスクの実行記録で追い、個々のタスクを登録簿に二重に起票しません。
 4. 機械検証に加え、grade で成果物の品質を評価します。review は grade の結果を事実として受け取り、変更内容・実行記録・完了条件を照合してタスクの完了可否を判断します。
 5. human が review result と成果物を確認して最終承認と `ready` への確定を行い、トラック全体の成果を確認して人が `epic` を close します。
 
@@ -242,9 +242,9 @@ schedule で一気に作る流れは次のとおりです。
 | schedule（子: 途中の進捗・依存実行） | 成果物カタログから Schedule へ展開する                                                    | `exec run --auto`（`--track` で絞る）/ `--task` で実行する                       | grade（評定）と review                                   | 統合して `ready` へ確定する。直して次の反復へ                                              |
 | routine + Job                        | Job に「何を・誰が確かめるか（`task.review`）」を、routine に「いつ」を書く               | `routine run --due` が job run を作り、worktree で実行して runner が commit する | Job で指名した review agent が review し、verdict を出す | verdict に従って統合し、成功したときだけ checkpoint を進める                               |
 
-A 列はいずれも、runner が確定して commit し、次の周回の起点にする点でそろっています。C 列は、誰が確かめるかの違いとして読めます。どの行でも、タスクの流（`approach`）が型をどこまで基準にするかを決めます。
+A 列はいずれも、runner が結果を commit・統合し、次の周回の起点にする点でそろっています（成果物を `ready` へ確定するのは人です）。C 列は、誰が確かめるかの違いとして読めます。どの行でも、タスクの流（`approach`）が型をどこまで基準にするかを決めます。
 
-register が業務の起点・着手承認・完了判断を持ち、途中の進み具合は schedule が持ちます。両者は親子の階層関係として連携し、成果物カタログの成果物をトラック・実行フェーズ（またはパス）・タスクへ展開し、plan の生成、実行、result の記録という流れで作業状態と結果を記録します。
+register が業務の起点・着手承認・完了判断を持ち、途中の進み具合は schedule のタスクの実行記録で追います。両者は親子の階層関係として連携し、成果物カタログの成果物をトラック・実行フェーズ（またはパス）・タスクへ展開し、plan の生成、実行、result の記録という流れで作業状態と結果を記録します。
 
 成果物カタログと Schedule の関係（`内容分類軸と実行管理軸`）、タスク設計は
 [[specdojo:schedule-design-guide|Schedule設計ガイド]]、
@@ -299,6 +299,7 @@ CLI の導入は
 | rulebook / recipe / sample / template を使い分ける                 | [[specdojo:kata-guide\|型の活用ガイド]]                         |
 | 目的と型の整備状況に合う流（`approach`）を選ぶ                     | [[specdojo:ryu-guide\|流（進め方）ガイド]]                      |
 | `approach` の値ごとの参照方針と対応テンプレートを調べる            | [[specdojo:approach-reference\|approach リファレンス]]          |
+| 文書の一式を、事実を集める段から通しの確認まで進める               | [[specdojo:document-set-guide\|文書の一式を作るガイド]]         |
 | 小さなシビックテックのチームで最初に使う型の組と、残す順番を決める | [[specdojo:civic-tech-starter-guide\|シビックテック入門ガイド]] |
 
 ### 8.3. 成果物の作成を計画する

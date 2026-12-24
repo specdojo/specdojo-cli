@@ -23,6 +23,8 @@ import {
 } from "./events.js";
 import { setRegisterInput } from "./input.js";
 import { VALID_PRIORITIES, type PjrItem } from "./item.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { registerTranslator } from "./messages/index.js";
 
 export const REGISTER_INBOX_VIEW = "pjr-inbox.md";
 export const REGISTER_INBOX_TEMPLATE = "pjr-inbox-template.md";
@@ -161,16 +163,28 @@ export type RegisterTriageRecord = {
 };
 
 /** 個票の「入力」へ足す仕分けの 1 行。優先度は案として書き、frontmatter の priority は変えない。 */
-export function formatRegisterTriageInput(record: RegisterTriageRecord): string {
+export function formatRegisterTriageInput(
+  record: RegisterTriageRecord,
+  locale?: OutputLocale,
+): string {
+  const t = registerTranslator(locale);
+  const { date, by, priorityProposal: proposal, currentPriority: current } = record;
   const body: string[] = [];
-  if (record.priorityProposal) {
-    body.push(`優先度の案は ${record.priorityProposal}（今は ${record.currentPriority}）`);
+  if (proposal) body.push(t("triage.priority", { proposal, current }));
+  if (record.note.trim()) {
+    body.push(t("triage.reason", { note: record.note.trim().replace(/\s+/g, " ") }));
   }
-  if (record.note.trim()) body.push(`理由: ${record.note.trim().replace(/\s+/g, " ")}`);
   if (record.created.length > 0) {
-    body.push(`起票: ${record.created.map((item) => `${item.id}（${item.type}）`).join("、")}`);
+    const items = record.created.map((item) =>
+      t("triage.createdItem", { id: item.id, type: item.type }),
+    );
+    body.push(t("triage.created", { items: items.join(t("common.listSeparator")) }));
   }
-  return `仕分け（${record.date}、${record.by}）: ${body.join("。") || "仕分けのみ"}`;
+  return t("triage.entry", {
+    date,
+    by,
+    body: body.join(t("triage.sentenceSeparator")) || t("triage.only"),
+  });
 }
 
 /**
@@ -202,6 +216,6 @@ export function applyRegisterTriage(opts: {
   }
   return setRegisterInput(opts.content, [
     ...(view.item.inputs ?? []),
-    formatRegisterTriageInput(opts.record),
+    formatRegisterTriageInput(opts.record, opts.paths.locale),
   ]);
 }

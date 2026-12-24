@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
 # specdojo-schema: validate=false reason=template
 # Template: impact analysis deliverables catalog
-# min_size: deliverable is included only when scaffold --size >= this value
+# Without min_size, a deliverable is included only by scaffold --size full.
 # Placeholder _PROJECT_ID_ is replaced with the actual project_id on scaffold.
 # テストへの影響は影響調査の成果物にせず、契約一覧（cbt-contracts）の行とテストの見直しとして扱う
 # （imp-test は Contract-Based Testing への切り替えで非推奨）。
@@ -43,7 +43,6 @@ groups:
             viewpoint: vp-dev-implementation-readiness
 
       - local_id: imp-data
-        min_size: medium
         name: 影響調査（データ）
         kind: work
         depends_on:
@@ -69,7 +68,6 @@ groups:
             viewpoint: vp-dev-implementation-readiness
 
       - local_id: imp-interface
-        min_size: medium
         name: 影響調査（I/F）
         kind: work
         depends_on:
@@ -92,7 +90,6 @@ groups:
             viewpoint: vp-qe-verifiability
 
       - local_id: imp-operations
-        min_size: medium
         name: 影響調査（運用）
         kind: work
         depends_on:

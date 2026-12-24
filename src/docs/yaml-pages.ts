@@ -3,6 +3,9 @@ import { dirname, join, posix } from "node:path";
 import { dump, load } from "../shared/yaml.js";
 import { collectDocIndexEntries } from "./doc-index.js";
 import { isDctTemplateCatalog, renderCatalogTemplateBody } from "../shared/catalog-render.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import { catalogRenderText } from "./catalog-text.js";
+import { docsTranslator, type DocsTranslator } from "./messages/index.js";
 import { renderTypedYamlTable } from "./yaml-tables.js";
 
 // YAML は VitePress のページにならないため、doc-index に載っている YAML ごとに
@@ -66,7 +69,9 @@ function glossaryStrings(value: unknown): string[] {
 function renderGlossaryBody(
   doc: Record<string, unknown>,
   terms: Record<string, unknown>[],
+  t: DocsTranslator,
 ): string {
+  const separator = t("common.listSeparator");
   const byId = new Map(terms.map((term) => [glossaryText(term.id), term]));
   // ほかの用語の分類として使われる用語は先頭の「分類」の章にまとめ、各用語は 1 か所にだけ出す。
   const categoryIds = new Set(
@@ -74,7 +79,8 @@ function renderGlossaryBody(
   );
   const sections: { label: string; terms: Record<string, unknown>[] }[] = [];
   const categoryTerms = terms.filter((term) => categoryIds.has(glossaryText(term.id)));
-  if (categoryTerms.length > 0) sections.push({ label: "分類", terms: categoryTerms });
+  if (categoryTerms.length > 0)
+    sections.push({ label: t("glossary.categories"), terms: categoryTerms });
   const byCategory = new Map<string, Record<string, unknown>[]>();
   const others: Record<string, unknown>[] = [];
   for (const term of terms) {
@@ -91,15 +97,18 @@ function renderGlossaryBody(
   for (const [category, group] of byCategory) {
     const categoryTerm = byId.get(category);
     const label = categoryTerm
-      ? `[${glossaryText(categoryTerm.term).replace(/[[\]\\]/g, "\\$&")}](#${category})（${category}）`
+      ? t("glossary.categoryHeading", {
+          link: `[${glossaryText(categoryTerm.term).replace(/[[\]\\]/g, "\\$&")}](#${category})`,
+          id: category,
+        })
       : category;
     sections.push({ label, terms: group });
   }
-  if (others.length > 0) sections.push({ label: "その他", terms: others });
+  if (others.length > 0) sections.push({ label: t("glossary.others"), terms: others });
 
   const lines = [
     "<!-- prettier-ignore -->",
-    "| ID | 言語 | 状態 | 用語の数 |",
+    `| ${t("column.id")} | ${t("glossary.language")} | ${t("column.status")} | ${t("glossary.termCount")} |`,
     "| --- | --- | --- | --- |",
     `| ${[doc.id, doc.locale, doc.status].map((value) => glossaryCell(glossaryText(value)) || "-").join(" | ")} | ${terms.length} |`,
   ];
@@ -111,28 +120,34 @@ function renderGlossaryBody(
       `## ${++chapter}. ${glossaryCell(label)}`,
       "",
       "<!-- prettier-ignore -->",
-      "| 用語（ID） | 英語名と別名 | 定義 | 補足 | 関連 |",
+      `| ${t("glossary.term")} | ${t("glossary.names")} | ${t("glossary.definition")} | ${t("column.supplement")} | ${t("glossary.related")} |`,
       "| --- | --- | --- | --- | --- |",
     );
     for (const term of group) {
       const id = glossaryText(term.id);
       const names = [
-        term.englishName ? `英語名: ${glossaryText(term.englishName)}` : "",
+        term.englishName
+          ? t("glossary.englishNameValue", { value: glossaryText(term.englishName) })
+          : "",
         glossaryStrings(term.aliases).length
-          ? `別名: ${glossaryStrings(term.aliases).join("、")}`
+          ? t("glossary.aliasesValue", { value: glossaryStrings(term.aliases).join(separator) })
           : "",
       ]
         .filter(Boolean)
         .join(" / ");
-      const supplement = [
-        ["notes", "注記"],
-        ["example", "用例"],
-        ["source", "出典"],
-      ]
-        .flatMap(([key, label]) => {
+      const supplement = (
+        [
+          ["notes", "glossary.notesValue"],
+          ["example", "glossary.exampleValue"],
+          ["source", "glossary.sourceValue"],
+        ] as const
+      )
+        .flatMap(([key, message]) => {
           const text = glossaryText(term[key]);
           // URL 単独の出典は autolink にして MD034 に合わせる。
-          return text ? [`${label}: ${/^https?:\/\/\S+$/.test(text) ? `<${text}>` : text}`] : [];
+          return text
+            ? [t(message, { value: /^https?:\/\/\S+$/.test(text) ? `<${text}>` : text })]
+            : [];
         })
         .join(" / ");
       const related = glossaryStrings(term.relatedTerms)
@@ -141,10 +156,13 @@ function renderGlossaryBody(
           const text = glossaryText(target?.term) || ref;
           return target ? `[${text.replace(/[[\]\\]/g, "\\$&")}](#${ref})` : `\`${ref}\``;
         })
-        .join("、");
+        .join(separator);
       const cells = [
         // 用語名そのものをページ内の飛び先にする。<a> は空要素ではないため閉じタグを省かない。
-        `<a id="${id}">${escapeAnchorText(glossaryText(term.term))}</a>（\`${id}\`）`,
+        t("glossary.termCell", {
+          term: `<a id="${id}">${escapeAnchorText(glossaryText(term.term))}</a>`,
+          id: `\`${id}\``,
+        }),
         names,
         glossaryText(term.definition),
         supplement,
@@ -153,7 +171,7 @@ function renderGlossaryBody(
       lines.push(`| ${cells.map((cell) => glossaryCell(cell) || "-").join(" | ")} |`);
     }
   }
-  lines.push("", `## ${++chapter}. YAML の正本`, "");
+  lines.push("", `## ${++chapter}. ${t("page.sourceHeading")}`, "");
   return lines.join("\n");
 }
 
@@ -216,17 +234,18 @@ function collectIfxIndexComments(content: string): IfxIndexComments {
   return result;
 }
 
-const IFX_DIRECTION_LABELS: Record<string, string> = {
-  source_to_target: "連携元 → 連携先",
-  target_to_source: "連携先 → 連携元",
-  bidirectional: "双方向",
-};
+function ifxDirectionCell(direction: string, t: DocsTranslator): string {
+  if (direction === "source_to_target") return t("interfaces.sourceToTarget");
+  if (direction === "target_to_source") return t("interfaces.targetToSource");
+  if (direction === "bidirectional") return t("interfaces.bidirectional");
+  return direction;
+}
 
 const IFX_LABEL_RE = /_(?:TODO|UNDECIDED|ASSUMPTION)_/g;
 
-function ifxSpecRefCell(specRef: string): string {
-  if (specRef === "") return "未記入";
-  if (specRef === "TBD") return "未整備（TBD）";
+function ifxSpecRefCell(specRef: string, t: DocsTranslator): string {
+  if (specRef === "") return t("interfaces.specNotWritten");
+  if (specRef === "TBD") return t("interfaces.specUndefined");
   // spec_ref は参照先の文書 ID。一覧の namespace を補うと product の参照を壊す。
   return `[[${specRef}]]`;
 }
@@ -235,6 +254,7 @@ function renderIfxIndexBody(
   doc: Record<string, unknown>,
   interfaces: Record<string, unknown>[],
   content: string,
+  t: DocsTranslator,
 ): string {
   const comments = collectIfxIndexComments(content);
   const docId = glossaryText(doc.id);
@@ -244,14 +264,22 @@ function renderIfxIndexBody(
 
   const lines = [
     "<!-- prettier-ignore -->",
-    "| ID | 状態 | 連携の数 | 詳細仕様が未整備（TBD） |",
+    `| ${t("column.id")} | ${t("column.status")} | ${t("interfaces.count")} | ${t("interfaces.undefinedSpecCount")} |`,
     "| --- | --- | --- | --- |",
     `| ${[docId, glossaryText(doc.status)].map((value) => glossaryCell(value) || "-").join(" | ")} | ${interfaces.length} | ${tbdCount} |`,
     "",
-    "## 1. 連携の一覧",
+    `## 1. ${t("interfaces.listHeading")}`,
     "",
     "<!-- prettier-ignore -->",
-    "| No | 連携名 | 連携先 | 向き | 種別 | 形式 | 詳細仕様 | 注記 |",
+    `| No | ${[
+      t("interfaces.name"),
+      t("column.target"),
+      t("column.direction"),
+      t("column.kind"),
+      t("column.format"),
+      t("interfaces.spec"),
+      t("column.notes"),
+    ].join(" | ")} |`,
     "| --- | --- | --- | --- | --- | --- | --- | --- |",
   ];
   interfaces.forEach((item, index) => {
@@ -261,56 +289,58 @@ function renderIfxIndexBody(
       notes.length === 0
         ? "-"
         : [
-            `[${notes.length} 件](#ifx-${index + 1})`,
+            `[${t("interfaces.noteCount", { count: notes.length })}](#ifx-${index + 1})`,
             ...labels.map((label) => `\`${label}\``),
           ].join(" ");
-    const direction = glossaryText(item.direction);
     const cells = [
       String(index + 1),
       `[${glossaryText(item.name).replace(/[[\]\\]/g, "\\$&")}](#ifx-${index + 1})`,
       glossaryText(item.target),
-      IFX_DIRECTION_LABELS[direction] ?? direction,
+      ifxDirectionCell(glossaryText(item.direction), t),
       glossaryText(item.kind),
       glossaryText(item.format),
-      ifxSpecRefCell(glossaryText(item.spec_ref)),
+      ifxSpecRefCell(glossaryText(item.spec_ref), t),
       noteCell,
     ];
     lines.push(`| ${cells.map((cell) => glossaryCell(cell) || "-").join(" | ")} |`);
   });
 
-  lines.push("", "## 2. 連携ごとの詳細", "");
+  lines.push("", `## 2. ${t("interfaces.detailsHeading")}`, "");
   interfaces.forEach((item, index) => {
     const name = glossaryText(item.name);
-    const direction = glossaryText(item.direction);
     const rows: [string, string][] = [
-      ["連携名", `<a id="ifx-${index + 1}">${escapeAnchorText(name)}</a>`],
-      ["連携元", glossaryText(item.source)],
-      ["連携先", glossaryText(item.target)],
-      ["向き", IFX_DIRECTION_LABELS[direction] ?? direction],
-      ["種別", glossaryText(item.kind)],
-      ["形式", glossaryText(item.format)],
-      ["タイミング", glossaryText(item.timing)],
-      ["異常時の扱い", glossaryText(item.error_handling)],
-      ["詳細仕様", ifxSpecRefCell(glossaryText(item.spec_ref))],
+      [t("interfaces.name"), `<a id="ifx-${index + 1}">${escapeAnchorText(name)}</a>`],
+      [t("column.source"), glossaryText(item.source)],
+      [t("column.target"), glossaryText(item.target)],
+      [t("column.direction"), ifxDirectionCell(glossaryText(item.direction), t)],
+      [t("column.kind"), glossaryText(item.kind)],
+      [t("column.format"), glossaryText(item.format)],
+      [t("column.timing"), glossaryText(item.timing)],
+      [t("interfaces.errorHandling"), glossaryText(item.error_handling)],
+      [t("interfaces.spec"), ifxSpecRefCell(glossaryText(item.spec_ref), t)],
     ];
     lines.push(
       `### 2.${index + 1}. ${glossaryCell(name) || "-"}`,
       "",
       "<!-- prettier-ignore -->",
-      "| 項目 | 内容 |",
+      `| ${t("column.item")} | ${t("column.content")} |`,
       "| --- | --- |",
       ...rows.map(([label, value]) => `| ${label} | ${glossaryCell(value) || "-"} |`),
       "",
     );
     const notes = comments.interfaces[index] ?? [];
-    if (notes.length > 0) lines.push("注記（YAML のコメント）:", "", ...paragraphs(notes));
+    if (notes.length > 0) lines.push(t("interfaces.commentNotes"), "", ...paragraphs(notes));
   });
 
   let chapter = 2;
   if (comments.document.length > 0) {
-    lines.push(`## ${++chapter}. 一覧全体の注記`, "", ...paragraphs(comments.document));
+    lines.push(
+      `## ${++chapter}. ${t("interfaces.listNotesHeading")}`,
+      "",
+      ...paragraphs(comments.document),
+    );
   }
-  lines.push(`## ${++chapter}. YAML の正本`, "");
+  lines.push(`## ${++chapter}. ${t("page.sourceHeading")}`, "");
   return lines.join("\n");
 }
 
@@ -407,7 +437,13 @@ function deriveMeta(yamlRelPath: string, content: string): YamlPageMeta & { titl
 // 表示ページの Markdown を組み立てる。用語集は分類ごとの表を描き、
 // YAML 本文はコードブロックで埋め込み、
 // 本文中のバッククォート連続より長いフェンスを使って壊れないようにする。
-export function renderYamlPage(yamlRelPath: string, content: string): string {
+// locale は固定の文の言語（`output_locale`）で、省略時は ja。
+export function renderYamlPage(
+  yamlRelPath: string,
+  content: string,
+  locale?: OutputLocale,
+): string {
+  const t = docsTranslator(locale);
   const { title, ...meta } = deriveMeta(yamlRelPath, content);
   // ジョブ定義・評価記録など、成果物の type を持たない YAML も索引に含まれる。
   // その表示ページは成果物メタ情報を宣言せず、正本の型検証に委ねる。
@@ -417,7 +453,7 @@ export function renderYamlPage(yamlRelPath: string, content: string): string {
       : ["---", dump({ specdojo: meta }, { lineWidth: -1 }).trimEnd(), "---", ""];
   const fileName = posix.basename(yamlRelPath);
   const heading = title ?? fileName;
-  const note = `> このページは \`${yamlRelPath}\` から生成された表示用ページです。正本は YAML ファイルであり、このページは再生成できます。`;
+  const note = `> ${t("page.notice", { path: yamlRelPath })}`;
 
   // dct 成果物カタログのテンプレートは、YAML 丸写しのコードブロックでは可読性が低いため、
   // インスタンス（catalog build）と同じ表形式で本文を描画する。
@@ -436,7 +472,7 @@ export function renderYamlPage(yamlRelPath: string, content: string): string {
       "",
       YAML_PAGE_MARKER,
       "",
-      renderCatalogTemplateBody(parsed),
+      renderCatalogTemplateBody(parsed, catalogRenderText(t)),
       "",
     ].join("\n");
   }
@@ -450,10 +486,10 @@ export function renderYamlPage(yamlRelPath: string, content: string): string {
   // 対応する文書系列は表で本文を描き、YAML の正本を折りたたんで添える。
   const tableBody =
     isRecord(parsed) && parsed.type === "glossary" && Array.isArray(parsed.terms)
-      ? renderGlossaryBody(parsed, parsed.terms.filter(isRecord))
+      ? renderGlossaryBody(parsed, parsed.terms.filter(isRecord), t)
       : isIfxIndex(yamlRelPath, parsed)
-        ? renderIfxIndexBody(parsed, parsed.interfaces.filter(isRecord), content)
-        : renderTypedYamlTable(yamlRelPath, parsed);
+        ? renderIfxIndexBody(parsed, parsed.interfaces.filter(isRecord), content, t)
+        : renderTypedYamlTable(yamlRelPath, parsed, t);
   if (tableBody !== undefined) {
     return [
       ...header,
@@ -465,7 +501,7 @@ export function renderYamlPage(yamlRelPath: string, content: string): string {
       "",
       tableBody,
       "<details>",
-      "<summary>YAML の正本を表示</summary>",
+      `<summary>${t("page.showSource")}</summary>`,
       "",
       "<!-- prettier-ignore -->",
       `${fence}yaml`,
@@ -493,7 +529,11 @@ export function renderYamlPage(yamlRelPath: string, content: string): string {
 
 // doc-index を走査して表示ページを生成する。マーカーのない既存ファイルは
 // 他ステップの生成物とみなして上書きせず、内容が同一なら書き込みを省略する。
-export function buildYamlPages(rootDir: string, repoRoot: string): YamlPagesResult {
+export function buildYamlPages(
+  rootDir: string,
+  repoRoot: string,
+  locale?: OutputLocale,
+): YamlPagesResult {
   const entries = collectDocIndexEntries(rootDir, repoRoot, undefined, {
     includeBundledKata: false,
   });
@@ -513,7 +553,7 @@ export function buildYamlPages(rootDir: string, repoRoot: string): YamlPagesResu
     const pagePath = join(repoRoot, pageRelPath);
     let page: string;
     try {
-      page = renderYamlPage(yamlRelPath, content);
+      page = renderYamlPage(yamlRelPath, content, locale);
     } catch (error) {
       // どの YAML の生成で止まったかを、呼び出し元（worktree の作り直しなど）へ伝える（PJR-TF6F）。
       const message = error instanceof Error ? error.message : String(error);

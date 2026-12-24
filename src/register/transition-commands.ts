@@ -94,10 +94,10 @@ export function registerTransitionCommands(
       const item = view.item;
       assertTerminalOperationAllowed(item, "close");
       if (view.ticketPath) {
-        const issues = registerWorkTableIssues(readFileSync(view.ticketPath, "utf8"));
+        const issues = registerWorkTableIssues(readFileSync(view.ticketPath, "utf8"), paths.locale);
         if (issues.length > 0) {
           throw new Error(
-            `Cannot close ${item.id}: ${registerWorkTableIssueMessage(item.id, issues)}`,
+            `Cannot close ${item.id}: ${registerWorkTableIssueMessage(item.id, issues, paths.locale)}`,
           );
         }
       }

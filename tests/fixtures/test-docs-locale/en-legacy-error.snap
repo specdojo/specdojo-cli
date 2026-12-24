@@ -1,0 +1,2 @@
+test-docs generate: docs/atc-index.md: target table with a Test code location column was not found
+exit 1

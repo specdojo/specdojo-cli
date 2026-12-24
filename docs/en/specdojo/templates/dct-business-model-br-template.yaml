@@ -1,0 +1,50 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: business model deliverables catalog (business rule)
+# Placeholder _PROJECT_ID_ is not used for product-level templates.
+# base_path is fixed to the product document directory.
+#
+# This file is one physical part of the business-model domain. It shares domain
+# `business-model` with the other dct-business-model-<part>-template.yaml files;
+# catalog build merges same-domain parts and combines same-name groups (in sorted
+# file order) into one dct-business-model.md.
+#
+# For the repetition policy of _TERM_ in local_id (duplicating for multiple business areas / dividing a single area into
+# multiple items), “Repetition policy for business area templates (when to use _TERM_)” in dct-rulebook.md is authoritative.
+id: specdojo:dct-business-model-br-template
+type: template
+status: draft
+title: Deliverable Catalog (Business Model / Business Rule)
+rulebook: specdojo:dct-rulebook
+domain: business-model
+base_path: /docs/ja/product/010-business-specs/030-business-model
+
+groups:
+  # ── Business processes ──────────────────────────────────────────────────────
+  - name: Business processes
+    deliverables:
+      - local_id: br-_TERM_
+        min_size: small
+        name: Business Rule
+        kind: work
+        depends_on: []
+        overview: Defines cross-cutting business decisions and conditions referenced from several processes
+        path: br-_TERM_.md
+        rulebook: specdojo:br-rulebook
+        note: "_TERM_ is the short name of the target rule (kebab-case)"
+        done_criteria:
+          - text: Rules, inputs, outputs, and exceptions are described clearly from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The business validity and scope of application of the rule can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The rule can be referred to as the foundation of rule implementation (validation and domain logic)
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The rule can be used for rule-based test case design
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The rule can be used as a reference for implementing business logic
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness

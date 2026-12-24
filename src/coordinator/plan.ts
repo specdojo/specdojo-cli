@@ -5,8 +5,14 @@
 import { createHash } from "node:crypto";
 import { timestampFromDateInTimeZone } from "../register/date.js";
 import { DEFAULT_DAILY_AUTOPILOT_LIMIT } from "../shared/coordinator-config.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { load } from "../shared/yaml.js";
 import { isUnreadableRow, type CoordinatorCollectResult } from "./collect.js";
+import {
+  COORDINATOR_TRANSLATORS,
+  coordinatorTranslator,
+  type CoordinatorTranslator,
+} from "./messages/index.js";
 
 /**
  * 計画 1 つに入れられる項目の上限の既定（1 日 10 件）。実際の値は統括の設定
@@ -15,12 +21,21 @@ import { isUnreadableRow, type CoordinatorCollectResult } from "./collect.js";
  */
 export const PLAN_DAILY_LIMIT = DEFAULT_DAILY_AUTOPILOT_LIMIT;
 
-/** 計画の decision の「決定内容」の章の名前。 */
-export const PLAN_SECTION = "決定内容";
+/** 計画の decision の「決定内容」の章の名前。読むときは設定の言語によらず、どの言語の名前も受ける。 */
+export function planSection(locale?: OutputLocale): string {
+  return coordinatorTranslator(locale)("plan.section");
+}
 
-export const PLAN_TABLE_HEADER = ["順", "ref", "repository", "理由", "難しさ"] as const;
+function planTableHeader(t: CoordinatorTranslator): string[] {
+  return [
+    t("plan.column.order"),
+    "ref",
+    "repository",
+    t("plan.column.reason"),
+    t("plan.column.difficulty"),
+  ];
+}
 
-const PLAN_TITLE_SUFFIX = " の実行計画";
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 export const PLAN_DIGEST_PREFIX = "plan-digest=sha256:";
 const PLAN_DIGEST_RE = /^plan-digest=sha256:([0-9a-f]{64})(?:\s|$)/;
@@ -37,8 +52,17 @@ export type PlanRow = {
 /** `--input` の YAML の 1 項目。 */
 export type PlanInputItem = { ref: string; reason: string; repository?: string };
 
-export function planTitle(date: string): string {
-  return `${date}${PLAN_TITLE_SUFFIX}`;
+export function planTitle(date: string, locale?: OutputLocale): string {
+  return coordinatorTranslator(locale)("plan.title", { date });
+}
+
+/** エラーで示す、計画の題の形。 */
+export function planTitleFormat(locale?: OutputLocale): string {
+  return planTitle("<YYYY-MM-DD>", locale);
+}
+
+export function planDescription(date: string, count: number, locale?: OutputLocale): string {
+  return coordinatorTranslator(locale)("plan.description", { date, count });
 }
 
 /** 実在する `YYYY-MM-DD` か。 */
@@ -54,12 +78,15 @@ export function isCalendarDate(value: string): boolean {
   );
 }
 
-/** 題「`<YYYY-MM-DD>` の実行計画」から日付を取る。計画の題でなければ `undefined`。 */
+/**
+ * 題「`<YYYY-MM-DD>` の実行計画」（英語は `Execution plan for <YYYY-MM-DD>`）から日付を取る。
+ * どの言語の計画の題でもなければ `undefined`。
+ */
 export function planDateFromTitle(title: string): string | undefined {
   const text = title.trim();
-  if (!text.endsWith(PLAN_TITLE_SUFFIX)) return undefined;
-  const date = text.slice(0, -PLAN_TITLE_SUFFIX.length);
-  return isCalendarDate(date) ? date : undefined;
+  const date = /\d{4}-\d{2}-\d{2}/.exec(text)?.[0];
+  if (date === undefined || !isCalendarDate(date)) return undefined;
+  return COORDINATOR_TRANSLATORS.some((t) => t("plan.title", { date }) === text) ? date : undefined;
 }
 
 /**
@@ -103,10 +130,11 @@ function splitRow(line: string): string[] {
 }
 
 /** 決定内容の表（Markdown）を書く。列は `順・ref・repository・理由・難しさ`。 */
-export function renderPlanTable(rows: readonly PlanRow[]): string {
+export function renderPlanTable(rows: readonly PlanRow[], locale?: OutputLocale): string {
+  const header = planTableHeader(coordinatorTranslator(locale));
   const lines = [
-    `| ${PLAN_TABLE_HEADER.join(" | ")} |`,
-    `| ${PLAN_TABLE_HEADER.map(() => "---").join(" | ")} |`,
+    `| ${header.join(" | ")} |`,
+    `| ${header.map(() => "---").join(" | ")} |`,
     ...rows.map(
       (row) =>
         `| ${row.order} | ${escapeCell(row.ref)} | ${escapeCell(row.repository)} | ` +
@@ -116,25 +144,32 @@ export function renderPlanTable(rows: readonly PlanRow[]): string {
   return `${lines.join("\n")}\n`;
 }
 
-/** 決定内容の章の本文から表の行を読む。表が無い・列が違う・行が不正なら理由つきで投げる。 */
-export function parsePlanTable(sectionBody: string): PlanRow[] {
+/**
+ * 決定内容の章の本文から表の行を読む。表が無い・列が違う・行が不正なら理由つきで投げる。
+ * 列の名前はどの言語でも読み、`locale` はエラーの文にだけ使う。
+ */
+export function parsePlanTable(sectionBody: string, locale?: OutputLocale): PlanRow[] {
   const tableLines = sectionBody
     .split(/\r?\n/)
     .map((line) => line.trim())
     .filter((line) => line.startsWith("|"));
-  if (tableLines.length < 2) throw new Error(`The "${PLAN_SECTION}" section has no plan table`);
+  if (tableLines.length < 2) {
+    throw new Error(`The "${planSection(locale)}" section has no plan table`);
+  }
   const header = splitRow(tableLines[0]);
-  if (header.join("\u0000") !== PLAN_TABLE_HEADER.join("\u0000")) {
+  const expected = planTableHeader(coordinatorTranslator(locale));
+  const found = header.join("\u0000");
+  if (!COORDINATOR_TRANSLATORS.some((t) => planTableHeader(t).join("\u0000") === found)) {
     throw new Error(
-      `The plan table header must be: ${PLAN_TABLE_HEADER.join(" | ")} (got: ${header.join(" | ")})`,
+      `The plan table header must be: ${expected.join(" | ")} (got: ${header.join(" | ")})`,
     );
   }
   const body = tableLines.slice(2);
   if (body.length === 0) throw new Error("The plan table has no rows");
   return body.map((line, index) => {
     const cells = splitRow(line);
-    if (cells.length !== PLAN_TABLE_HEADER.length) {
-      throw new Error(`Plan table row ${index + 1} must have ${PLAN_TABLE_HEADER.length} columns`);
+    if (cells.length !== expected.length) {
+      throw new Error(`Plan table row ${index + 1} must have ${expected.length} columns`);
     }
     const order = Number(cells[0]);
     if (!Number.isInteger(order) || order < 1) {
@@ -175,14 +210,15 @@ export function parsePlanDigestFromReason(reason: string): string | undefined {
   return PLAN_DIGEST_RE.exec(reason.trim())?.[1];
 }
 
-/** 個票の本文から決定内容の章の本文を取る。 */
-export function extractPlanSection(ticketContent: string): string {
+/** 個票の本文から決定内容の章の本文を取る。章の名前はどの言語でも読む。 */
+export function extractPlanSection(ticketContent: string, locale?: OutputLocale): string {
   const lines = ticketContent.split(/\r?\n/);
+  const names = COORDINATOR_TRANSLATORS.map((t) => t("plan.section"));
   const start = lines.findIndex((line) => {
     const match = /^##\s+(?:\d+(?:\.\d+)*\.?\s+)?(.+?)\s*$/.exec(line);
-    return match?.[1] === PLAN_SECTION;
+    return match !== null && names.includes(match[1]);
   });
-  if (start < 0) throw new Error(`The ticket has no "${PLAN_SECTION}" section`);
+  if (start < 0) throw new Error(`The ticket has no "${planSection(locale)}" section`);
   const rest = lines.slice(start + 1);
   const end = rest.findIndex((line) => /^##\s/.test(line));
   return (end < 0 ? rest : rest.slice(0, end)).join("\n");
@@ -194,14 +230,18 @@ export type PlanDigestCheck = { ok: true; digest: string } | { ok: false; reason
  * decided 後の表から要約値を計算し直し、`--reason` に残した値と比べる。付与（grant）が使う。
  * 値が無い・表が読めない・値が違うときは理由つきで `ok: false` を返す。
  */
-export function verifyPlanDigest(ticketContent: string, closeReason: string): PlanDigestCheck {
+export function verifyPlanDigest(
+  ticketContent: string,
+  closeReason: string,
+  locale?: OutputLocale,
+): PlanDigestCheck {
   const recorded = parsePlanDigestFromReason(closeReason);
   if (!recorded) {
     return { ok: false, reason: `the close reason does not start with ${PLAN_DIGEST_PREFIX}<hex>` };
   }
   let digest: string;
   try {
-    digest = computePlanDigest(parsePlanTable(extractPlanSection(ticketContent)));
+    digest = computePlanDigest(parsePlanTable(extractPlanSection(ticketContent, locale), locale));
   } catch (error) {
     return { ok: false, reason: error instanceof Error ? error.message : String(error) };
   }
@@ -308,14 +348,22 @@ export function buildPlanRows(
 }
 
 /** decision の「入力」に書く行。collect の実行時刻と、各 project の読んだ commit。 */
-export function planInputLines(collected: CoordinatorCollectResult): string[] {
-  const lines = [`\`coordinator collect\` の実行時刻: ${collected.collected_at}`];
-  for (const project of collected.projects) {
-    const commits = project.refs.map((entry) => `\`${entry.ref}\` \`${entry.commit}\``).join(", ");
+export function planInputLines(
+  collected: CoordinatorCollectResult,
+  locale?: OutputLocale,
+): string[] {
+  const t = coordinatorTranslator(locale);
+  const lines = [t("plan.collectedAt", { time: collected.collected_at })];
+  for (const { label, repository, status, refs, reason } of collected.projects) {
+    const commits = refs.map((entry) => `\`${entry.ref}\` \`${entry.commit}\``).join(", ");
     lines.push(
-      project.status === "read"
-        ? `${project.label}（${project.repository}）の読んだ commit: ${commits || "なし"}`
-        : `${project.label}（${project.repository}）は読めなかった: ${project.reason ?? "unknown"}`,
+      status === "read"
+        ? t("plan.readCommits", {
+            project: label,
+            repository,
+            commits: commits || t("common.none"),
+          })
+        : t("plan.unreadable", { project: label, repository, reason: reason ?? "unknown" }),
     );
   }
   return lines;

@@ -59,7 +59,7 @@ flowchart LR
 
 ## 2. 初期整備・実装反映・横断整理
 
-成果物と型を一式で立ち上げる場合、既存実装から成果物を補正する場合、1 文書内の冗長さを整理する場合、または複数成果物の重複を整理する場合に使います。
+成果物と型を一式で立ち上げる場合、既存実装から成果物を補正する場合、1 文書内の冗長さを整理する場合、複数成果物の重複を整理する場合、または採点の前に複数成果物を通して読み突き合わせる場合に使います。
 
 ```mermaid
 flowchart LR
@@ -75,14 +75,16 @@ flowchart LR
   D <-->|構造・用語・粒度を整合| K
   E["DCT evidence_refs<br/>実装エビデンス"] --> RF["retrofit<br/>一致・乖離を判定"] --> D
   S --> DD --> C
+  S --> CK["cross-deliverable-check<br/>通読・突き合わせ"] --> R["根拠のある修正＋<br/>食い違いの記録"]
 ```
 
-| `approach`                | 流の名前     | 参照方針と進め方                                                                                                                                                                          | 対応テンプレート                                                                                                                        |
-| ------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `bootstrap`               | 型起こし     | 作成条件から型の要否を判断し、成果物と必要な rulebook / recipe / sample / template を同じタスクで初期作成する。不要な3種は rulebook frontmatter へ `not-needed` と宣言する                | [edit](../exec-templates/xep-bootstrap-template.md)                                                                                     |
-| `retrofit`                | 見取り       | DCT の `evidence_refs` を読み、現在動作・意図された仕様・`done_criteria` を照合して、成果物の維持・部分反映・作り直し・新設を判断する。根拠の位置づけと乖離の扱いは対応テンプレートに従う | [edit](../exec-templates/xep-retrofit-template.md) / [review](../exec-templates/xrp-retrofit-template.md)                               |
-| `condense`                | 冗長さの整理 | 1 文書内の冗長さを削る・まとめる・参照に置き換える。意味と判断に要る情報を保ち、新しい内容を足さない。磨き込みの後・review の前に置き、修正・保持の箇所と原因を result に記録する         | [edit](../exec-templates/xep-condense-template.md) / [result](../exec-templates/xer-condense-template.md)                               |
-| `cross-deliverable-dedup` | 型寄せ       | scope 内の成果物から正本を選び、他文書の重複を要約・参照へ置き換える。型は変更せず、各成果物の必須情報と追跡性を維持する                                                                  | [edit](../exec-templates/xep-cross-deliverable-dedup-template.md) / [result](../exec-templates/xer-cross-deliverable-dedup-template.md) |
+| `approach`                | 流の名前     | 参照方針と進め方                                                                                                                                                                                                     | 対応テンプレート                                                                                                                        |
+| ------------------------- | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `bootstrap`               | 型起こし     | 作成条件から型の要否を判断し、成果物と必要な rulebook / recipe / sample / template を同じタスクで初期作成する。不要な recipe / sample / template は rulebook frontmatter へ `not-needed` と宣言する                  | [edit](../exec-templates/xep-bootstrap-template.md)                                                                                     |
+| `retrofit`                | 見取り       | DCT の `evidence_refs` を読み、現在動作・意図された仕様・`done_criteria` を照合して、成果物の維持・部分反映・作り直し・新設を判断する。根拠の位置づけと乖離の扱いは対応テンプレートに従う                            | [edit](../exec-templates/xep-retrofit-template.md) / [review](../exec-templates/xrp-retrofit-template.md)                               |
+| `condense`                | 冗長さの整理 | 1 文書内の冗長さを削る・まとめる・参照に置き換える。意味と判断に要る情報を保ち、新しい内容を足さない。磨き込みの後・review の前に置き、修正・保持の箇所と原因を result に記録する                                    | [edit](../exec-templates/xep-condense-template.md) / [result](../exec-templates/xer-condense-template.md)                               |
+| `cross-deliverable-dedup` | 型寄せ       | scope 内の成果物から正本を選び、他文書の重複を要約・参照へ置き換える。型は変更せず、各成果物の必須情報と追跡性を維持する                                                                                             | [edit](../exec-templates/xep-cross-deliverable-dedup-template.md) / [result](../exec-templates/xer-cross-deliverable-dedup-template.md) |
+| `cross-deliverable-check` | 突き合わせ   | 2 件以上の成果物を一式で通読し、種類・状態・条件・用語・業務の範囲・置き場・事実の台帳を照合する。根拠のある食い違いは正しい側へ直し、根拠の無いものは直さず `question` 候補として残す。磨き込みの後・採点の前に置く | [edit](../exec-templates/xep-cross-deliverable-check-template.md) / [result](../exec-templates/xer-cross-deliverable-check-template.md) |
 
 ## 3. 型の新規作成
 

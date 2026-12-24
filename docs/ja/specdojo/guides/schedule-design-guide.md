@@ -44,19 +44,19 @@ Schedule は「いつ、どの順序で、誰が実行するか」を定義す�
 
 成果物カタログは「何を管理対象とするか・どこに作成し何を満たせば完了か」を扱い、Schedule は「いつ・誰が・どの順で作業するか」を扱います。両者の責務は次のように分かれます。
 
-| 観点               | 成果物カタログ                         | Schedule               |
-| ------------------ | -------------------------------------- | ---------------------- |
-| 主目的             | 成果物の論理定義と完了単位の定義       | 実行計画               |
-| 問い               | 何がどこに完成すればよいか             | いつ誰が何をするか     |
-| 単位               | 成果物                                 | 実行タスク             |
-| 成果物ID           | 定義する                               | 参照する               |
-| 配置先・成果物パス | `kind: work` の `path` で持つ          | 原則持たない           |
-| 完了条件           | `kind: work` の `done_criteria` で持つ | 原則持たない           |
-| action             | 持たない                               | 持つ                   |
-| 日付               | 持たない                               | 持つ                   |
-| 担当者             | 原則持たない                           | 持つ                   |
-| 依存関係           | 成果物間の根拠程度                     | 実行順序の依存         |
-| status             | カタログ定義文書の状態として持つ       | タスクの実行状態を持つ |
+| 観点               | 成果物カタログ                         | Schedule                                           |
+| ------------------ | -------------------------------------- | -------------------------------------------------- |
+| 主目的             | 成果物の論理定義と完了単位の定義       | 実行計画                                           |
+| 問い               | 何がどこに完成すればよいか             | いつ誰が何をするか                                 |
+| 単位               | 成果物                                 | 実行タスク                                         |
+| 成果物ID           | 定義する                               | 参照する                                           |
+| 配置先・成果物パス | `kind: work` の `path` で持つ          | 原則持たない                                       |
+| 完了条件           | `kind: work` の `done_criteria` で持つ | 原則持たない                                       |
+| action             | 持たない                               | 持つ                                               |
+| 日付               | 持たない                               | 持つ                                               |
+| 担当者             | 原則持たない                           | 持つ                                               |
+| 依存関係           | 成果物間の根拠程度                     | 実行順序の依存                                     |
+| status             | カタログ定義文書の状態として持つ       | 持たない（タスクの実行状態は実行記録を正本とする） |
 
 成果物カタログから Schedule への定義の流れは次のとおりです。
 
@@ -178,12 +178,12 @@ specdojo schedule strategy generate --project <project-id> --track <track> \
 
 トラック全体に共通する生成ルールや設計意図は strategy に留めます。
 
-| strategy に留める情報             | 理由                                                             |
-| --------------------------------- | ---------------------------------------------------------------- |
-| `phase_sets` の定義               | フェーズ構成は strategy が SSOT。定義全体はトラックへ複製しない  |
-| `owner_rules`                     | どの `local_id` を誰が担当するかのルール。トラックには展開しない |
-| `cross_domain_dependencies`       | 依存関係の設計意図。トラックには解決済み `depends_on` として反映 |
-| `phase_gates`・`group_milestones` | 生成ロジック。トラックにはマイルストーンとして展開済み           |
+| strategy に留める情報             | 理由                                                                                                                                                                                           |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `phase_sets` の定義               | フェーズ構成は strategy が SSOT。定義全体はトラックへ複製しない                                                                                                                                |
+| `owner_rules`                     | どの `local_id` を誰が担当するかのルール。トラックには展開しない                                                                                                                               |
+| `cross_domain_dependencies`       | 依存関係の設計意図。トラックには解決済み `depends_on` として反映。どのカタログにも完了済みの成果物にも無い `local_id` は `schedule build` のエラー、scope の外の成果物は警告（順番に入らない） |
+| `phase_gates`・`group_milestones` | 生成ロジック。トラックにはマイルストーンとして展開済み                                                                                                                                         |
 
 `agent` もトラックへ展開しますが、実行時の解決は strategy を正とし、トラックの値では上書きしません。指名を変えるときは strategy を直し、`schedule build --track <track> --force` で作り直します。トラックを直接直すと、`exec validate` と `exec run --auto` が strategy から作り直した結果との違いを警告します。
 
@@ -284,6 +284,30 @@ cross_deliverable_passes:
 
 scope は `catalogs`、`groups`、`local_ids` の和集合で明示します。少なくとも二つの成果物へ解決できる必要があります。すでに全 phase 完了として `initial_state` に登録された成果物は対象群と plan targets には含めますが、後続 phase のブロック対象にはしません。
 
+採点の前に成果物の一式を通して読み、文書の間の食い違いを確かめる段も、同じ `cross_deliverable_passes` に書きます。`approach` は `cross-deliverable-check` です。磨き込みの完了ゲートの後、`condense-pass` の前に置くと、食い違いを直した後の文書を整理・採点できます。
+
+```yaml
+cross_deliverable_passes:
+  - id: accounting-cross-check
+    name: 会計の一式の突き合わせ
+    task_suffix: "075"
+    duration_days: 0.5
+    owner: ARC
+    after_gate: G-LAUNCH-refine-pass
+    before_phase_set: condense-pass
+    execution: agent
+    mode: edit
+    approach: cross-deliverable-check
+    proficiency: expert
+    scope:
+      catalogs:
+        - prj-0001:dct-project-definition
+```
+
+`cross-deliverable-dedup` は重複する説明の正本を選んで片方を参照へ置き換える段、`cross-deliverable-check` は食い違う事実・条件・用語を見つけて正しい側へそろえる段です。目的が違うため、両方が要る場合は 2 件の entry に分けます。`condense-pass` を使わない strategy では、`before_phase_set` に採点（レビュー）の phase set を指定します。
+
+`schedule strategy generate` は突き合わせの段を自動では足しません。どの文書を一式と見るかは人が決めるためです。strategy に書いた突き合わせの entry は、作り直しても残ります。schedule に載せていない文書の一式は、登録簿の todo に `approach: cross-deliverable-check` と 2 件以上の `targets` を書いて流せます。突き合わせの前後の段と、直した後に戻る段は [[specdojo:document-set-guide|文書の一式を作るガイド]] を参照してください。
+
 ## 3. 実行要件とフェーズ解決
 
 phase ごとの実行要件の定義方法と、`exec refresh` 時にどう解決されるかを示します。
@@ -360,9 +384,10 @@ phase_sets:
 2. `retrofit` edit: DCT の `evidence_refs` から各成果物を新設・補正する。
 3. `cross-deliverable-dedup`: 必要な場合だけ、成果物間の正本選択と重複整理を行う。
 4. `fully-guided`: 整備済みの型に沿って内容を磨き込む。
-5. `condense`: 意味と判断に要る情報を保ち、1 文書内の冗長さを整理して記録する。
-6. `retrofit` review: 完成版と実装エビデンスの一致・乖離・未確認範囲を判定する。
-7. `finalize` または `bootstrap-finalize`: human が成果物と必要な型を確定する。
+5. `cross-deliverable-check`: 必要な場合だけ、成果物の一式を通して読み、文書の間の食い違いを直すか残す。
+6. `condense`: 意味と判断に要る情報を保ち、1 文書内の冗長さを整理して記録する。
+7. `retrofit` review: 完成版と実装エビデンスの一致・乖離・未確認範囲を判定する。
+8. `finalize` または `bootstrap-finalize`: human が成果物と必要な型を確定する。
 
 `retrofit` を使う成果物には、事前に DCT の `evidence_refs` を宣言します。実装エビデンスは Schedule の依存関係ではなく調査入力であるため、`depends_on` や `targets` へ複製しません。
 

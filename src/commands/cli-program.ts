@@ -1,6 +1,10 @@
 import { Command } from "commander";
 import { specdojoPackageVersion } from "../shared/package-paths.js";
-import { registerProjectCommands } from "../shared/specdojo-config.js";
+import {
+  getOutputLocale,
+  readConfigUnvalidated,
+  registerProjectCommands,
+} from "../shared/specdojo-config.js";
 import { registerConfigCommands } from "./config.js";
 import { applyStabilityLabels } from "../shared/command-stability.js";
 import { registerExecCommands } from "../exec/exec.js";
@@ -44,7 +48,10 @@ import { registerTraceCommands } from "../trace/command.js";
 export function createProgram(): Command {
   const program = new Command();
 
-  program.name("specdojo").description("SpecDojo helper CLI").version(specdojoPackageVersion());
+  program
+    .name("specdojo")
+    .description("SpecDojo helper CLI")
+    .version(specdojoPackageVersion(getOutputLocale(readConfigUnvalidated())));
 
   registerInitCommand(program);
   registerConfigCommands(program);

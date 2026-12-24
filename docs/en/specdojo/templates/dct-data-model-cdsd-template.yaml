@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: data model deliverables catalog (conceptual data store definition)
+# Placeholder _PROJECT_ID_ is not used for product-level templates.
+# base_path is fixed to the product document directory.
+#
+# This is the cdsd physical part of the data-model domain. Catalog build merges
+# all dct-data-model-*-template parts by same-name group in sorted file order.
+#
+# For the repetition policy of _TERM_ in local_id (duplicating for multiple business areas / dividing a single area into
+# multiple items), “Repetition policy for business area templates (when to use _TERM_)” in dct-rulebook.md is authoritative.
+id: specdojo:dct-data-model-cdsd-template
+type: template
+status: draft
+title: Deliverable Catalog (Data Model / Conceptual Data Store Definition)
+rulebook: specdojo:dct-rulebook
+domain: data-model
+base_path: /docs/ja/product/010-business-specs/020-data-model
+
+groups:
+  - name: Business data dictionary
+    deliverables:
+      - local_id: cdsd-_TERM_
+        name: Conceptual Data Store Definition
+        kind: work
+        depends_on: []
+        overview: Defines as a list the conceptual data stores (places where information is kept)
+        path: cdsd-_TERM_.md
+        rulebook: specdojo:cdsd-rulebook
+        note: "_TERM_ is the short name of the target business area (kebab-case)"
+        done_criteria:
+          - text: The business role, content, and level of detail of the data stores are described
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The data store structure can be referred to as the foundation of design
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The targets of data validation and consistency checks can be identified
+            roles: [QE]
+            viewpoint: vp-qe-verifiability

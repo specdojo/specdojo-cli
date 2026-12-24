@@ -7,173 +7,303 @@ specdojo:
   sample: specdojo:prj-overview-sample
   translated_from:
     locale: ja
-    commit: bdf7f34f3a943652ce801fd49e80411a49641052
+    source_hash: 89abe8cffaeac5ea8b0f149e104c51cd9a383d0a309bcb0e1210495e821e4f65
+    date: "2026-12-24"
 ---
 
 # Project Overview Recipe
 
-Prepare an overview that lets readers quickly understand the basis for launching a project. This recipe provides questions, ways to investigate further, examples, and review viewpoints.
+This recipe shows how to finish a project overview so that readers can understand the premises for the decision to initiate the project in a short time.
+It covers questions, steps for going deeper, tips for making the content specific, and viewpoints for review.
 
 ## 1. How to use this recipe
 
-Sketch the project hypothesis first. Answer each section's questions to develop background, necessity, principles, outcomes, benefits, and premises. Finally check for vagueness and excessive detail belonging in later documents.
-
-Organize users' problems, inaction risks, and intended value (Why); intended state and benefits (What); and the central hypothesis and criteria (How). Keep background, necessity, outcomes, and benefits traceable (Trace). Delegate detailed scope, acceptance, and design.
+- First, write out the hypothesis of the project roughly.
+- Next, while answering the questions for each section, make the background, necessity, guiding principles, intended outcomes, expected benefits, and premises specific.
+- Last, use the viewpoints to check that the content is not too vague and that you have not written too much detail that should be delegated to subsequent documents.
+- Organize the users' problems, the risk of doing nothing, and the intended value (Why), the desired state and expected benefits (What), and the central hypothesis and basis for decisions (How), and make the correspondence from the background to the necessity, intended outcomes, and expected benefits traceable (Trace). Delegate the detailed scope, acceptance criteria, and design to subsequent documents.
 
 ## 2. Information to collect
 
-Start with short notes rather than trying to be precise immediately.
+Do not try to write accurately from the start; collect the following as short notes.
 
-| Item                     | Information                                               |
-| ------------------------ | --------------------------------------------------------- |
-| Name                     | A name that identifies the project                        |
-| Domain                   | Activities, business, services, or systems covered        |
-| Current situation        | What is happening now                                     |
-| Problems                 | Who struggles with what                                   |
-| Inaction risk            | What worsens without intervention                         |
-| Central hypothesis       | Whose problem, which intervention, and what change        |
-| Intended state           | What capability would constitute progress                 |
-| Decision criteria        | Important principles and commitments                      |
-| Initial-release benefits | Value representative users can test before launch         |
-| Short-term benefits      | Use, adoption, reuse, and direct improvement after launch |
-| Longer-term benefits     | Continuity of the business or activity and social effects |
-| Premises and constraints | Unchanged conditions, dependencies, unresolved matters    |
-| Disclosure policy        | What to publish or withhold and intended reusers          |
+| Item                            | Information to collect                                                                             |
+| ------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Project name                    | A name by which readers can identify the target                                                    |
+| Target area                     | Which activities, business operations, services, or systems are covered                            |
+| Current state                   | What is happening now                                                                              |
+| Problems                        | Who is in trouble, and with what                                                                   |
+| Risk of doing nothing           | What gets worse if the project is not carried out                                                  |
+| Central hypothesis              | Whose issue is addressed, with which intervention, and what change results                         |
+| Desired state                   | What has to become possible for it to count as progress                                            |
+| Basis for decisions             | Principles to give importance to in how the work proceeds, and ideas that cannot be compromised    |
+| Benefits at the initial release | Benefits that can be checked before provision starts, such as by a trial with representative users |
+| Short-term benefits             | Use, adoption, reuse, and direct improvement of issues after provision starts                      |
+| Medium- and long-term benefits  | Benefits aimed at as the continuity of the business or activity and as wider effects on society    |
+| Premises and constraints        | What will not change, what the project depends on, and what is not decided yet                     |
+| Publication policy              | The range to publish, the information not to publish, and who is expected to reuse it              |
 
 ## 3. Overall procedure
 
-1. Define the project with H1 and a one-sentence introduction.
-2. Separate the current situation and problems in Background.
-3. Explain why action is needed now; express the central hypothesis if useful.
-4. Choose two to five guiding principles.
-5. List the intended outcomes.
-6. Separate initial-release, short-term, and longer-term benefits, with measurement methods.
-7. State scope of application, unchanged conditions, dependencies, human responsibility, disclosure, selection policy, and unresolved matters. If using AI in business operations, define its role and human boundary.
-8. Check that details are delegated to later documents.
+1. With the H1 and the opening sentence, define in one sentence what project it is.
+2. In the background, write the current state and the problems separately.
+3. In the necessity, write why the project needs to be carried out now, and, if needed, put the central hypothesis in one sentence.
+4. In the guiding principles, narrow the basis for decisions down to two to five items.
+5. In the intended outcomes, list the direction of the outcomes in bullets.
+6. In the expected benefits, separate the benefits at the initial release, in the short term, and in the medium and long term, and set the measurement methods.
+7. In the premises, state explicitly the scope of application, the premises that will not change, the premises the project depends on, human responsibility for decisions, the publication policy, the selection policy, and the unresolved matters. When AI Agents are used in the business operations, also state explicitly their role and the boundary with human decisions.
+8. Last, check that the content to be detailed is delegated to subsequent documents.
 
 ## 4. Writing each section
 
 ### 4.1. Opening sentence
 
-Ask what the project supports, who uses it or is affected, and how it brings about the intended state. Use a form such as “A is a D that supports C through B.” Keep detailed benefits, indicators, and implementation out, so the reader understands the subject within ten seconds.
+Place the opening sentence directly under the H1, as one sentence.
 
-Good:
+Questions:
 
-> The Kinuya candy shop sales management system supports small-shop operations by bringing counter sales, stock, and regular customers' credit together so the owner can keep daily work manageable alone.
+- What does this project support?
+- Who uses it, or whom does it affect?
+- Through what does it achieve which state?
 
-Bad:
+How to write:
 
-> A convenient system that improves shop operations appropriately.
+- It is easier to write in the form “A is a D that supports C through B”.
+- Do not pack in too many benefits, indicators, or implementation methods.
+- Keep it at a level of detail that lets readers grasp the target in the first 10 seconds.
+
+Good example:
+
+> The Kinuya Candy Shop sales management system is a business support system for small shops that manages over-the-counter sales, inventory, and the sales on credit of regular customers in one place, and makes it easier for the shop representative to keep up daily operations even alone.
+
+Bad example:
+
+> It is a convenient system for appropriately improving shop operations.
 
 ### 4.2. Background
 
-Ask what is happening, who struggles in which task, how often it recurs, and what impact is already visible. Give one or two paragraphs of context followed by concrete problems. Label inferred parts as hypotheses.
+In the background, write the current state and the problems without mixing them.
 
-Good: popular products run out more often; purchasing timing and quantities rely on intuition, causing uneven stock; substitute shopkeepers cannot quickly check sales, stock, and credit. Bad: “Things are difficult and operations need improvement.”
+Questions:
+
+- What is the situation now?
+- Who is in trouble, and in which work?
+- How often does that problem recur?
+- What impact can already be seen?
+
+Tips for making it specific:
+
+- First, explain the context in one or two paragraphs.
+- After that, list the problems that have surfaced in bullets.
+- When facts and guesses are mixed, treat the guesses as “hypotheses”.
+
+Good example:
+
+- Stockouts of popular products are increasing.
+- The timing and quantity of purchasing rely on intuition, and inventory is very uneven.
+- When someone other than the shop representative minds the shop, the status of sales, inventory, and sales on credit cannot be checked immediately.
+
+Bad example:
+
+- The current situation is difficult in various ways, and business improvement is needed.
 
 ### 4.3. Necessity
 
-Ask what worsens without action, which opportunity is lost by waiting, whose burden or risk grows, and what minimum condition must stabilize first. Ask whose problem an intervention addresses and what value it should create.
+In the necessity, explain why the issues shown in the background need to be addressed.
 
-Explain inaction risks and reasons to begin rather than repeating Background. Include deadlines or busy seasons. Avoid circular reasoning such as “necessary because it is needed.” If several values must work together, express a central hypothesis with identifiable component value hypotheses.
+Questions:
+
+- What gets worse if nothing is done?
+- What opportunity is lost if it is not addressed now?
+- Whose burden, risk, or decision cost increases?
+- As an initial response, what needs to be stabilized first?
+- Whose issue, and which issue, is addressed? With which intervention? Which value is expected to result?
+
+How to write:
+
+- Write the risk of doing nothing and the reason to start, not a repetition of the background.
+- If there are reasons related to time, such as a deadline or a busy season, write them.
+- Do not write “It is necessary because it is necessary”; show the impact of not addressing the issue.
+- When it is important that several values hold at the same time, put the central hypothesis in one sentence, and make its components readable as value hypotheses.
 
 ### 4.4. Guiding principles
 
-Ask what wins when choices are difficult, what not to overdo, which value the method protects, and which principles affect later scope, design, and acceptance.
+In the guiding principles, define the basis for decisions of the project briefly.
 
-Choose two to five principles, each with a name and one sentence. Japanese names alone are acceptable; when adding English names for Japanese readers, provide a meaningful translation.
+Questions:
 
-1. **Record first**: prioritize continued daily records over advanced analysis.
-2. **Operate without hesitation**: minimize screens and input fields.
-3. **Start small and improve**: limit initial release to one shop's counter operations.
+- What has priority when you are unsure?
+- What should not be overdone?
+- Which value is that way of proceeding chosen to protect?
+- Which principles affect the subsequent scope, design, and acceptance criteria?
+
+How to write:
+
+- Narrow the principles down to two to five items.
+- Write each principle as “name + one-sentence explanation”.
+- The name of a principle may be in Japanese only (in a document in another language, follow [[specdojo:document-metadata-standard|Document language and substitutions]]). When you add an English name, also add a translation that conveys the meaning to readers.
+
+Example:
+
+1. **Record first**: Give priority to continuing daily recording over advanced analysis.
+2. **Operate without hesitation**: Keep the number of screens and input items to a minimum.
+3. **Start small and improve**: Limit the initial release to the in-shop operation of a single shop.
 
 ### 4.5. Intended outcomes
 
-Ask what capability makes the project worthwhile, whose work becomes easier, what to consider initially, and what later documents must detail. Describe the desired state rather than only feature names. Delegate detailed scope and exclusions to `prj-scope`. Roughly four to six bullets are readable.
+In the intended outcomes, write the direction of the outcomes the project wants to provide.
 
-Good: bring sales, stock, and customer credit into one simple process; let family shopkeepers check stock and balances using the same procedure. Bad: list product master, sales, stock, customer search, and monthly report screens to build.
+Questions:
+
+- What has to become possible for it to be worthwhile to carry out the project?
+- Which users, workplaces, or activities become easier?
+- How far does the initial scope extend?
+- What content should be detailed in subsequent documents?
+
+How to write:
+
+- Do not lean only toward specific function names; write the desired state.
+- Delegate the detailed scope and what is out of scope to `prj-scope`.
+- About four to six bullets are easy to read.
+
+Good example:
+
+- Manage the sales of candy, the inventory, and the sales on credit of regular customers in one place with a simple system.
+- Even when the family minds the shop, make it possible to check the inventory status and the outstanding credit balances with the same procedure.
+
+Bad example:
+
+- Build a product master screen, a sales entry screen, an inventory list screen, a customer search screen, and a monthly aggregation screen.
 
 ### 4.6. Expected benefits
 
-Separate value tested before launch, use after launch, and longer-term business or social outcomes.
+In the expected benefits, separate the value checked before the initial release, the short-term results of use after provision starts, and the business and social outcomes aimed at in the medium and long term.
 
-Ask what can be judged at initial release; whether intended users can finish key scenarios without explanations or special help; how to assess use, adoption, reuse, and direct improvement afterward; and which ultimate outcomes matter. Ask how to check contribution when external factors prevent sole attribution, whether targets are hypotheses or commitments, and whether measurement is reproducible.
+Questions:
 
-For initial release, observe task completion, serious obstacles, time, and help needed by representative users. Finished deliverables and features are acceptance conditions, not sufficient measures of user value. Relate quality, cost, and delivery indicators to task completion or business effects.
+- What can be judged at the time of the initial publication or initial release?
+- Can the target users complete the main usage situations without explanation or special support?
+- In the short term after publication or the start of operation, how are actual use, adoption, reuse, and direct improvement checked?
+- In the medium and long term, what outcomes should be brought to the business, operations, and society?
+- How are outcomes that cannot be attributed to this project alone checked as a contribution?
+- Are the numerical targets initial hypotheses, or finalized committed values?
+- Can the measurement method be reproduced?
 
-For short-term benefits, use actual use, continuation, reuse, and perceived improvement. With small early populations, begin with cumulative counts and concrete cases.
+How to think about initial-release indicators:
 
-For longer-term benefits, consider sales, stockouts, burden, continuity, contribution to social problems, participation, and transparency. Assess before/after changes and contribution without claiming sole causation.
+- Check whether representative users can complete the main usage situations, from task completion, serious dead ends, time taken, and the support needed.
+- Having all the deliverables and functions ready is an acceptance criterion; do not use that alone as an indicator of user value.
+- Even when QCD is covered, show its relationship with users completing their work and with business benefits.
 
-Do not impose all three horizons. Remove a heading and table when that horizon is not used, and explain why or when assessment occurs instead. Each retained horizon needs viewpoint, indicator, target, and measurement.
+How to think about short-term indicators:
 
-| Horizon         | Viewpoint       | Indicator                                                     | Target / initial target         | Measurement and timing                                                  |
-| --------------- | --------------- | ------------------------------------------------------------- | ------------------------------- | ----------------------------------------------------------------------- |
-| Initial release | Task completion | Shop representative completes sales, stock, and credit checks | 100% of required tasks          | Before-release scenario trial; record results and support needed        |
-| Short term      | Adoption        | Share of business days with sales, stock, and credit records  | At least 90% (hypothesis)       | Count recorded days for two weeks after launch and assess at period end |
-| Longer term     | Fewer stockouts | Popular-product stockouts                                     | 50% below baseline (hypothesis) | Baseline: one month before operations; compare monthly afterward        |
+- Set the number of uses, continued use, reuse, and direct improvement recognized by users after publication or the start of operation.
+- Immediately after publication or the start of operation, the denominator is small, so start from cumulative counts and specific cases of use.
 
-In deliverables, use a separate template table per horizon. Put timing in its introduction or measurement column. Use “Target” for initial-release trial values and “Initial target” for short- and longer-term hypotheses before a baseline exists; explain their status in prose too.
+How to think about medium- and long-term indicators:
 
-Revise indicators when it is unclear what is counted. Relative targets need a comparison basis. If measurement is not yet possible, state what to record for later assessment rather than only “undetermined.”
+- Set outcomes close to the final purpose of the project, such as sales, stockouts, burden, business continuity, contribution to social issues, opportunities for participation, and transparency.
+- When outcomes are affected by external factors, do not assert sole causation; check the change before and after use and the contribution of this project.
+
+Selecting time horizons:
+
+- Do not create all three time horizons as a matter of course. If there is a time horizon that is not set, such as when a trial cannot be carried out before the initial release or when medium- and long-term outcomes are not pursued, delete its heading and table, and write the reason for the omission or another assessment timing in the body of the expected benefits.
+- For the time horizons that are set, provide the viewpoint, indicator, target, and measurement method.
+
+Entry example (in the deliverable, write each time horizon in its own table of the template):
+
+| Time horizon         | Viewpoint              | Indicator                                                                                      | Target (initial target)                      | Measurement method (including the assessment timing)                                                                       |
+| -------------------- | ---------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| Initial release      | Task completion        | The shop representative can complete sales, inventory, and credit balance checks               | Completion rate of required tasks 100%       | In a trial of the representative scenarios before the release, record the results of operations and the support needed     |
+| Short term           | Adoption in operation  | Percentage of business days on which records of sales, inventory, and sales on credit are kept | 90% or more of business days (hypothesis)    | Aggregate every day for 2 weeks after the release whether there are records, and assess at the end of the period           |
+| Medium and long term | Reduction in stockouts | Number of stockouts of popular products                                                        | 50% reduction from the baseline (hypothesis) | Use one month before operation starts as the baseline, and compare the number of stockouts after operation starts by month |
+
+How to fill it in:
+
+- Write the assessment timing (such as the time of the initial release, a period after operation starts, or after the baseline is determined) in the explanation of each time horizon or in the measurement method column.
+- Show whether a target is an initial hypothesis or a finalized value by the column name (“Target” for initial-release indicators assessed by a trial, and “Initial target” for short-term and medium- and long-term indicators before the baseline is determined) and in the body of the expected benefits.
+
+Tips for review:
+
+- Correct indicators for which it is unclear what is counted.
+- For relative targets such as “50% reduction”, set what they are compared with.
+- When something cannot be measured, do not write “undecided”; write what to record so that it can be assessed later.
 
 ### 4.7. Premises
 
-Ask what is initially included and excluded, what stays unchanged (organization, procedures, ways of working), and which parties or conditions the project depends on. Identify consequences for deliverables or schedule if dependencies fail.
+In the premises, state explicitly the boundaries that readers of the project overview easily misunderstand, and the premises that affect subsequent documents and plans.
 
-Ask which human role owns final judgment and accountability; if using AI, how far its support goes. Identify what documents or deliverables may be published, what must be withheld, why that boundary was chosen, and what humans must check beforehand. Ask what users may adopt or omit and where or when unresolved matters will be decided.
+Questions:
 
-Separate unchanged premises, dependencies, decision responsibility, disclosure, selection policy, and unresolved matters. Explain nonapplicability in a sentence. Add the AI boundary only where AI is used in operations.
+- What is included in the initial scope, and what is not?
+- What premises will not change for the time being (such as the team structure, the operating procedure, and how the business is carried out)?
+- What does the project depend on? What is each dependency? What is the condition that must hold? What is the impact on subsequent deliverables and the schedule if it does not hold?
+- What is the position of the human who takes on the final decision and accountability? When AI Agents are used in the business operations, to what extent of support are they limited?
+- How far are this document and the deliverables published, and what is not published? When they are published or reused, what is the reason for choosing that range? What premises does a human check before publication?
+- When users apply the content of this document to their own situation, what may they take and what may they omit (selection policy)?
+- What are the unresolved matters, and in which document or at what timing are they decided?
 
-Pair dependencies with fulfillment conditions; hand significant failures to later documents as risks or unresolved matters. Humans retain final judgment and accountability; AI supports them. Describe categories of excluded private or confidential information without including the information itself. Mark undecided matters with `_UNDECIDED_:` and decision timing.
+How to write:
+
+- Write “premises that will not change”, “premises the project depends on”, “responsibility for decisions”, “publication policy”, “selection policy”, and “unresolved matters” separately. For an item that does not apply, write the reason in one sentence. Only when AI Agents are used in the business operations, add their role and the boundary with human decisions.
+- For the premises the project depends on, pair what it depends on with the condition that must hold, and pass those with a large impact when they do not hold to subsequent documents as unresolved matters or risks.
+- For responsibility for decisions, state explicitly that a human takes on the final decision and accountability. When AI Agents are used in the business operations, also state explicitly that they are limited to support, and do not write as if they were the final decision maker.
+- For the publication policy, write what is published separately from what is not published (such as personal information, nonpublic information, and confidential information). Do not write the personal information or nonpublic information itself.
+- For unresolved matters, use _UNDECIDED_: and add when they are decided.
 
 ## 5. Going deeper
 
-1. Identify who struggles.
-2. Record recurring events as facts.
-3. State deterioration without action.
-4. Decide the minimum viable initial state.
-5. Connect problems, interventions, and expected changes in central and value hypotheses.
-6. Choose two to five decision criteria.
-7. Separate before-release trial indicators, short-term indicators, and longer-term tracking.
-8. Extract details belonging to later documents.
+When the content feels shallow, go deeper in the following order.
+
+1. Make **who is in trouble** specific.
+2. Write **what occurs repeatedly** as facts.
+3. Write **what gets worse if nothing is done**.
+4. Decide **the minimum state to achieve initially**.
+5. Check **the central hypothesis and value hypotheses** by the relationship between the issue, the intervention, and the expected change.
+6. Narrow **the basis for decisions when you are unsure** down to two to five items.
+7. Separate **the indicators tried before the initial release**, **the short-term indicators after provision starts**, and **the indicators traced in the medium and long term**.
+8. Extract **the details to delegate to subsequent documents**.
 
 ## 6. Good and bad examples
 
-| Viewpoint  | Good                                                                                | Bad                                        |
-| ---------- | ----------------------------------------------------------------------------------- | ------------------------------------------ |
-| Opening    | Small-shop support combining sales, stock, and credit                               | A convenient shop system                   |
-| Background | Stockouts, uneven inventory, and missed credit records occur                        | People are struggling                      |
-| Necessity  | Continuing paper operations increases continuity risks                              | Build it soon                              |
-| Principles | Daily recording before advanced analysis                                            | Easy and feature-rich                      |
-| Outcomes   | Family members can check stock and credit consistently                              | Build a stock screen                       |
-| Benefits   | Initial task completion, short-term recording adoption, longer-term fewer stockouts | Finish features and make things convenient |
-| Premises   | Exclude e-commerce, multiple shops, and full accounting integration initially       | Handle anything as needed                  |
+| Viewpoint          | Good example                                                                                                                                                                | Bad example                                       |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| Opening sentence   | A business support system for small shops that manages over-the-counter sales, inventory, and sales on credit in one place                                                  | A system that makes shop operations convenient    |
+| Background         | Stockouts, uneven inventory, and omissions in managing sales on credit are occurring                                                                                        | People in the shop are in trouble                 |
+| Necessity          | If paper-based operation continues, the risk to shop continuity increases                                                                                                   | It is better to build it soon                     |
+| Guiding principles | Give priority to continuing daily records over advanced analysis                                                                                                            | Make it easy to use and full of functions         |
+| Intended outcomes  | Inventory and sales on credit can be checked with the same procedure even when the family minds the shop                                                                    | Build an inventory screen                         |
+| Expected benefits  | Check the completion of the main operations at the initial release, the adoption of recording in the short term, and the reduction in stockouts in the medium and long term | Complete the functions and make things convenient |
+| Premises           | In the initial release, e-commerce integration, management of multiple shops, and full-scale accounting integration are out of scope                                        | Handle various things as needed                   |
 
-## 7. Review viewpoints
+## 7. Viewpoints
 
-| Viewpoint                 | Check                                                                                                      |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Readability               | H1 and the introduction identify the project                                                               |
-| Concrete background       | Situation, problems, and impacts are specific                                                              |
-| Necessity                 | Inaction risks and timing connect to Background                                                            |
-| Consistent hypothesis     | Central and value hypotheses connect to principles and benefits                                            |
-| Decision criteria         | Principles help later scope and design decisions                                                           |
-| Outcome level             | Outcomes are more than a feature list                                                                      |
-| Measurability             | Indicators, targets, methods, and timing are clear                                                         |
-| Time horizons             | Effects are neither mixed nor unintentionally omitted                                                      |
-| User value                | Use, business, or social change appears beyond completion rates                                            |
-| Responsibility boundaries | Authorization, acceptance, and detailed scope are delegated                                                |
-| Premises                  | Unchanged conditions, dependencies and failure impacts, selection policy, and unresolved matters are clear |
-| Judgment                  | Humans retain final judgment and accountability; AI support is bounded                                     |
-| Publication               | Disclosure boundaries are clear and no private or confidential information is included                     |
+After you finish writing, check with the following viewpoints.
+
+| Viewpoint                       | What to check                                                                                                                                                                                                                                   |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Readability at a glance         | Whether the overview of the target project can be understood from the H1 and the opening sentence alone                                                                                                                                         |
+| Specificity of the background   | Whether the current state, problems, and impact are written specifically                                                                                                                                                                        |
+| Clarity of the necessity        | Whether the risk of doing nothing and the reason to act now connect with the background                                                                                                                                                         |
+| Consistency of the hypotheses   | When a central hypothesis is set, whether it leads to the value hypotheses, principles, and expected benefits                                                                                                                                   |
+| Basis for decisions             | Whether the guiding principles are at a level of detail that can be used for later scope and design decisions                                                                                                                                   |
+| Level of detail of the outcomes | Whether the intended outcomes are not merely a list of functions                                                                                                                                                                                |
+| Measurability of the indicators | Whether the indicator, target, measurement method, and assessment timing are clear                                                                                                                                                              |
+| Time horizons                   | Whether the benefits at the initial release, in the short term, and in the medium and long term are neither mixed nor missing                                                                                                                   |
+| User value                      | Whether changes in use, business, and society are shown, not only the completion rate of deliverables                                                                                                                                           |
+| Division of responsibilities    | Whether not too much is written in this document about authorization, acceptance criteria, and the detailed scope                                                                                                                               |
+| Premises                        | Whether the premises that will not change, the premises the project depends on (what it depends on, the condition that must hold, and the impact when it does not hold), the selection policy, and the unresolved matters are stated explicitly |
+| Responsibility for decisions    | Whether a human takes on the final decision and accountability, and AI Agents, when used, are limited to support                                                                                                                                |
+| Suitability for publication     | Whether the range to publish and the information not to publish are shown, and no personal information, nonpublic information, or confidential information is included                                                                          |
 
 ## 8. Final checks
 
-- All sections in the procedure are present and their purpose is apparent.
-- Numerical targets have methods and timing, with hypothesis/commitment status clear.
-- Omitted time horizons have a reason or alternative assessment timing.
-- Indicators connect user value to wider effects across retained horizons.
-- Initial hypotheses, unresolved matters, and delegated details remain distinct.
-- Detailed scope, acceptance, authorization, and design are not overdeveloped.
-- Where used, the central hypothesis's users, problems, intervention, and change correspond consistently to outcomes, criteria, and benefits.
+- All the sections shown in “Overall procedure” are present.
+- For each section, it is clear why the information is necessary.
+- Numerical targets have a measurement method and assessment timing, and it is clear whether they are initial hypotheses or finalized values.
+- If there is a time horizon that is not set, the reason for the omission or another assessment timing is written.
+- The indicators for the initial release, the short term, and the medium and long term connect from user value to wider effects.
+- Initial hypotheses, unresolved matters, and content delegated to subsequent documents are not mixed.
+- Places corrected because of a change along the way contain only the content after the change. The reason for the change and the content before and after it are kept where changes are recorded, as decided in the scope.
+- Not too much is written about the detailed scope, acceptance criteria, authorization information, or design details.
+- When a central hypothesis is set, the target people, issue, intervention, and expected change correspond consistently to the intended outcomes, basis for decisions, and expected benefits.

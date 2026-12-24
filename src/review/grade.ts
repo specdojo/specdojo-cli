@@ -6,10 +6,14 @@ import { gitEnvironment } from "../shared/git-environment.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
 import { repoResolverContextForProject, resolveCatalogFilePath } from "../shared/repo-resolver.js";
 import { fileURLToPath } from "node:url";
+import { sharedTranslator, type SharedTranslator } from "../shared/messages/index.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
+import { reviewTranslator } from "./messages/index.js";
 import type { GradeResult } from "../shared/grade-result.js";
 import {
   gradeContentHash,
   gradeFindingDisplayMessage,
+  gradeRecheckCommand,
   gradeResultPathForDocument,
   parseGradeResult,
 } from "../shared/grade-result.js";
@@ -72,9 +76,11 @@ export function reviewGradeFreshness(opts: {
   subjectPath: string;
   projectId: string;
   rootDir: string;
+  locale?: OutputLocale;
 }): ReviewGradeFreshness {
   const { subjectPath, projectId, rootDir } = opts;
-  if (!subjectPath) return { state: "unresolved", reason: "評価対象のパスを解決できない" };
+  const t = reviewTranslator(opts.locale);
+  if (!subjectPath) return { state: "unresolved", reason: t("grade.unresolvedPath") };
   // 宣言したリポジトリの評価対象（`<repo>:<path>`）はそのリポジトリの中で読み、評価結果は
   // プロジェクト側の保存先から引く（PJR-WAXV）。
   let absolute: string;
@@ -86,7 +92,7 @@ export function reviewGradeFreshness(opts: {
     return { state: "unresolved", reason: errorMessage(error) };
   }
   if (!existsSync(absolute)) {
-    return { state: "unresolved", reason: `評価対象が存在しない: ${subjectPath}` };
+    return { state: "unresolved", reason: t("grade.missingSubject", { path: subjectPath }) };
   }
   let sidecarPath: string;
   let content: string;
@@ -116,14 +122,17 @@ export function reviewGradeFreshness(opts: {
 export function decideReviewGradeAction(opts: {
   freshness: ReviewGradeFreshness;
   dryRun: boolean;
+  locale?: OutputLocale;
 }): ReviewGradeAction {
   const { freshness, dryRun } = opts;
   if (freshness.state === "fresh") return { run: false, outcome: { action: "skipped" } };
   if (freshness.state === "unresolved") {
     return { run: false, outcome: { action: "not-run", detail: freshness.reason } };
   }
-  if (dryRun)
-    return { run: false, outcome: { action: "not-run", detail: "dry-run のため実行しない" } };
+  if (dryRun) {
+    const detail = reviewTranslator(opts.locale)("grade.dryRun");
+    return { run: false, outcome: { action: "not-run", detail } };
+  }
   return { run: true };
 }
 
@@ -218,11 +227,14 @@ export async function ensureReviewGrade(opts: {
   by?: string;
   execDefaultsPath?: string;
   maxAttempts?: number;
+  /** Language of the reasons shown on the screen when the grade does not run. */
+  locale?: OutputLocale;
 }): Promise<ReviewGradeOutcome> {
   const freshness = reviewGradeFreshness({
     subjectPath: opts.subjectPath,
     projectId: opts.projectId,
     rootDir: opts.repoRoot,
+    locale: opts.locale,
   });
   const decision = decideReviewGradeAction({
     freshness:
@@ -230,6 +242,7 @@ export async function ensureReviewGrade(opts: {
         ? { ...freshness, state: "stale" }
         : freshness,
     dryRun: opts.dryRun,
+    locale: opts.locale,
   });
   if (!decision.run) return decision.outcome;
 
@@ -286,32 +299,35 @@ async function invokeReviewGrade(
   }
 }
 
-function outcomeLine(outcome: ReviewGradeOutcome | undefined): string | undefined {
-  if (!outcome) return undefined;
+function outcomeText(outcome: ReviewGradeOutcome, t: SharedTranslator): string {
   switch (outcome.action) {
     case "skipped":
-      return "- runner の grade 実行: 省略した（評価対象の `content_hash` が評価結果と一致したため、既存の評価結果を使う）";
+      return t("plan.grade.run.skipped");
     case "executed":
-      return `- runner の grade 実行: 実行した（run id: \`${outcome.runId}\`）`;
+      return t("plan.grade.run.executed", { runId: outcome.runId });
     case "failed":
-      return `- runner の grade 実行: ${outcome.attempts} 回試して失敗した（最後の run id: \`${outcome.runId}\`; ${outcome.detail}）。runner はこの review タスクを完了にせず blocked にする`;
+      return t("plan.grade.run.failed", {
+        count: outcome.attempts,
+        runId: outcome.runId,
+        detail: outcome.detail,
+      });
     case "not-run":
-      return `- runner の grade 実行: 実行していない（${outcome.detail}）`;
+      return t("plan.grade.run.notRun", { detail: outcome.detail });
   }
 }
 
-function freshnessLine(freshness: ReviewGradeFreshness): string {
+function freshnessText(freshness: ReviewGradeFreshness, t: SharedTranslator): string {
   switch (freshness.state) {
     case "fresh":
-      return "- 鮮度: 最新（評価対象の `content_hash` が評価結果の `content_hash` と一致する）";
+      return t("plan.grade.fresh");
     case "stale":
-      return "- 鮮度: 最新でない（評価対象の `content_hash` が評価結果の `content_hash` と一致しない）。以下は変更前の内容に対する評価結果であり、現在の内容の評価ではない";
+      return t("plan.grade.stale");
     case "missing":
-      return "- 鮮度: 評価結果がない（評価結果サイドカーが存在しない）";
+      return t("plan.grade.missing");
     case "unresolved":
-      return `- 鮮度: 確認できない（${freshness.reason}）`;
+      return t("plan.grade.unresolved", { reason: freshness.reason });
     case "unreadable":
-      return `- 鮮度: 確認できない（評価結果サイドカーを読み取れない: ${freshness.reason}）`;
+      return t("plan.grade.unreadable", { reason: freshness.reason });
   }
 }
 
@@ -319,35 +335,52 @@ function inlineText(value: string): string {
   return value.replace(/\s+/g, " ").trim();
 }
 
-function gradeResultLines(result: GradeResult): string[] {
+function gradeResultLines(result: GradeResult, t: SharedTranslator): string[] {
   const counts = result.finding_counts;
   const lines = [
     `- \`verdict\`: \`${result.verdict}\``,
     `- \`score\`: ${result.score}`,
-    `- \`graded_at\`: ${result.graded_at}（\`graded_by\`: ${result.graded_by}）`,
-    `- finding 件数: blocker ${counts.blocker ?? 0} / major ${counts.major ?? 0} / minor ${counts.minor ?? 0} / note ${counts.note ?? 0}`,
+    `- ${t("plan.grade.gradedAt", { at: result.graded_at, by: result.graded_by })}`,
+    `- ${t("plan.grade.findingCounts", {
+      blocker: counts.blocker ?? 0,
+      major: counts.major ?? 0,
+      minor: counts.minor ?? 0,
+      note: counts.note ?? 0,
+    })}`,
     "",
-    "grade が判定した観点（全観点）:",
+    t("plan.grade.viewpoints"),
     "",
   ];
   const viewpoints = Object.entries(result.viewpoints).sort(([a], [b]) => a.localeCompare(b));
   if (viewpoints.length === 0) {
-    lines.push("- なし");
+    lines.push(`- ${t("plan.none")}`);
   } else {
-    lines.push("| 観点 | level | score |", "| --- | --- | --- |");
+    lines.push(`| ${t("plan.grade.viewpointColumn")} | level | score |`, "| --- | --- | --- |");
     for (const [id, value] of viewpoints) {
       lines.push(`| \`${id}\` | ${value.level} | ${value.score} |`);
     }
   }
   lines.push("", "finding:", "");
   if (result.findings.length === 0) {
-    lines.push("- なし");
+    lines.push(`- ${t("plan.none")}`);
   } else {
     for (const finding of result.findings) {
       lines.push(
         `- \`${finding.id}\` [${finding.severity}/\`${finding.rule}\`; line=${finding.line}]: ${inlineText(gradeFindingDisplayMessage(finding))}`,
       );
     }
+  }
+  if (result.recheck?.length) {
+    lines.push(
+      "",
+      t("plan.grade.recheck"),
+      "",
+      ...result.recheck.map((entry) => {
+        const lost = entry.findings.map((finding) => `${finding.severity}/${finding.reason}`);
+        return `- ${t("plan.grade.recheckItem", { viewpoint: entry.viewpoint, level: entry.level, findings: lost.join(", ") })}`;
+      }),
+      `- ${t("plan.grade.recheckCommand", { command: gradeRecheckCommand(result) })}`,
+    );
   }
   return lines;
 }
@@ -360,16 +393,14 @@ function gradeResultLines(result: GradeResult): string[] {
 export function renderReviewGradeSummary(
   freshness: ReviewGradeFreshness,
   outcome?: ReviewGradeOutcome,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): string {
-  const lines = [
-    "runner が review の前に確認した評価結果を次に示す。これは grade が確定済みの事実であり、review で観点を評価し直したり、同じ finding を改めて指摘したりしない。",
-    "",
-  ];
-  const runLine = outcomeLine(outcome);
-  if (runLine) lines.push(runLine);
-  lines.push(freshnessLine(freshness));
+  const t = sharedTranslator(locale);
+  const lines = [t("plan.grade.lead"), ""];
+  if (outcome) lines.push(`- ${outcomeText(outcome, t)}`);
+  lines.push(`- ${freshnessText(freshness, t)}`);
   if (freshness.state === "fresh" || freshness.state === "stale") {
-    lines.push(...gradeResultLines(freshness.result));
+    lines.push(...gradeResultLines(freshness.result, t));
   }
   return lines.join("\n");
 }

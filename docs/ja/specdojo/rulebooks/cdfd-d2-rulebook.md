@@ -58,7 +58,7 @@ D2 で CDFD のプロセス・イベント・データストア・外部主体�
 
 ## 4. 推奨 Frontmatter 項目
 
-記法の型のため表を置きません。成果物の `rulebook` は図種別を定める主 CDFD rulebook に従い、本記法を重複記載しません。記法単独では適用しません。全体概要なら `rulebook: specdojo:cdfd-overview-rulebook` とします。
+記法の型のため表を置きません。成果物の `rulebook` は図種別を定める主 CDFD rulebook に従い、本記法の rulebook は並べて書きません。記法単独では適用しません。全体概要なら `rulebook: specdojo:cdfd-overview-rulebook` とします。
 
 ## 5. 本文要件
 

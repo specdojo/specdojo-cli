@@ -1,0 +1,43 @@
+# Sample settings for ~/.ssh/config on the client
+# Replace placeholders such as <host> and <user> with the values of your environment.
+
+# Regular connection to the always-on host
+Host <host>
+  HostName <host>
+  User <user>
+
+# Connection that enters the tmux session in the devcontainer directly
+# RemoteCommand runs in a non-interactive shell, so PATH settings in files such as ~/.zshrc on the host are not loaded.
+# A regular connection (container running or stopped) does not need Node.js (only docker is used).
+# The Dev Container CLI is started automatically only when the container does not exist yet.
+# Run "ssh <host> 'command -v devcontainer'" on the client to check that the Dev Container CLI is found.
+# If it is not found, set the SPECDOJO_NODE_BIN environment variable on the host, or check PATH in the login shell.
+Host <host>-tmux
+  HostName <host>
+  User <user>
+  RequestTTY force
+  RemoteCommand ~/bin/specdojo-tmux.sh
+  LocalForward 5173 127.0.0.1:5173
+  LocalForward 5174 127.0.0.1:5174
+
+# Sample settings for ~/.ssh/config on the client
+# Replace placeholders such as <host> and <user> with the values of your environment.
+
+# Regular connection to the always-on host
+Host <host>
+  HostName <host>
+  User <user>
+
+# Connection that enters the tmux session in the devcontainer directly
+# RemoteCommand runs in a non-interactive shell, so PATH settings in files such as ~/.zshrc on the host are not loaded.
+# A regular connection (container running or stopped) does not need Node.js (only docker is used).
+# The Dev Container CLI is started automatically only when the container does not exist yet.
+# Run "ssh <host> 'command -v devcontainer'" on the client to check that the Dev Container CLI is found.
+# If it is not found, set the SPECDOJO_NODE_BIN environment variable on the host, or check PATH in the login shell.
+Host <host>-tmux
+  HostName <host>
+  User <user>
+  RequestTTY force
+  RemoteCommand ~/bin/specdojo-tmux.sh
+  # Add LocalForward lines to match the published ports (appPort / forwardPorts) in devcontainer.json.
+  # Example: LocalForward 5173 127.0.0.1:5173

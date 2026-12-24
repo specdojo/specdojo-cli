@@ -36,7 +36,7 @@ Infrastructure Flow Diagram (IFD) Documentation Rules using Mermaid
 
 ## 3. ファイル命名・ID規則
 
-- ファイル名は `ifd-<target>.md` とし、`id` は stem と対応させる。共通規則は [[specdojo:docs-structure-guide|ドキュメント構造ガイド]] を正とする。
+- ファイル名は `ifd-<target>.md` とし、`id` は stem と対応させる。共通規則は [[specdojo:docs-structure-guide|ドキュメント構成ガイド]] を正とする。
 - Mermaid のノード ID と表示名を分離し、改訂時も同じ要素・経路の ID を維持する。
 
 ## 4. 推奨 Frontmatter 項目

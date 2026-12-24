@@ -9,6 +9,7 @@ import {
   getProjectSchedulePath,
   loadConfig,
   loadEnv,
+  selectConfigProjectId,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
 import { spawnInvocation } from "../shared/platform-spawn.js";
@@ -49,10 +50,7 @@ function resolveWatchContext(opts: { project?: string }): WatchContext {
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
-  const projectId =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    (config ? Object.keys(config.projects)[0] : undefined);
+  const projectId = selectConfigProjectId(config, opts.project);
 
   const docsRootPath = resolve(specdojoRootDir(), "docs");
 

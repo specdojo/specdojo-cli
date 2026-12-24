@@ -1,0 +1,19 @@
+id: prj-1234:dct-index
+type: project
+status: draft
+title: Example 成果物カタログ
+rulebook: specdojo:dct-index-rulebook
+project_id: prj-1234
+size: small
+groups:
+  - name: 成果物
+    domains:
+      - domain: project-definition
+        name: プロジェクト定義
+        overview: プロジェクト定義の成果物を管理する。
+      - domain: project-management
+        name: プロジェクト管理
+        overview: プロジェクト管理の成果物を管理する。
+      - domain: system-functions
+        name: システム化機能
+        overview: システム化機能の成果物を管理する。

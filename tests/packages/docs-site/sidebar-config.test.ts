@@ -2,8 +2,10 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  buildEnglishSpecdojoSidebarItems,
   buildSpecdojoSidebarItems,
   PROJECTS_SEGMENT_TEXT,
+  type SidebarItem,
 } from "../../../packages/docs-site/.vitepress/sidebar-config.js";
 
 describe("PROJECTS_SEGMENT_TEXT", () => {
@@ -55,5 +57,42 @@ describe("specdojo sidebar guide and reference menus", () => {
       const file = path.join(specdojoDir, "references", `${id}.md`);
       expect(item?.text).toBe(readFileSync(file, "utf8").match(/^# (.+)$/m)?.[1]);
     }
+  });
+});
+
+describe("English specdojo sidebar", () => {
+  const docsDir = path.join(process.cwd(), "docs");
+  const englishDir = path.join(docsDir, "en", "specdojo");
+  const jaMenus = buildSpecdojoSidebarItems(path.join(docsDir, "ja", "specdojo"));
+  const menus = buildEnglishSpecdojoSidebarItems(jaMenus, englishDir);
+  const flatten = (items: SidebarItem[]): SidebarItem[] =>
+    items.flatMap((item) => [item, ...flatten(item.items ?? [])]);
+
+  it("opens the document set guide from Create with kata", () => {
+    const guides = menus.find((item) => item.text === "Guides")?.items ?? [];
+    const group = guides.find((item) => item.text === "Create with kata");
+    expect(group?.items).toContainEqual({
+      text: "Document Set",
+      link: "/en/specdojo/guides/document-set-guide",
+    });
+  });
+
+  it("shows only pages that have an English version, with English names", () => {
+    const items = flatten(menus);
+    const links = items.flatMap((item) => (item.link ? [item.link] : []));
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link.startsWith("/en/specdojo/")).toBe(true);
+      expect(existsSync(path.join(docsDir, `${link}.md`))).toBe(true);
+    }
+    for (const item of items) {
+      expect(item.text).not.toMatch(/[\u3040-\u30ff\u3400-\u9fff]/);
+    }
+  });
+
+  it("drops pages and groups that have no English version", () => {
+    expect(
+      buildEnglishSpecdojoSidebarItems(jaMenus, path.join(docsDir, "no-such-locale", "specdojo")),
+    ).toEqual([]);
   });
 });

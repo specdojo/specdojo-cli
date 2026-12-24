@@ -1,0 +1,210 @@
+$ register update --help
+Usage: program register update [options]
+
+Update fields of a register item
+
+Options:
+  --project <projectId>              Project id in specdojo.config.json
+  --batch <file>                     YAML file listing several items (items:
+                                     [{id, ...}]); updates them in one register
+                                     write and one commit
+  --id <id>                          Item ID (PJR-XXXX; required without
+                                     --batch)
+  --track <track>                    Replace the track governed by an epic
+  --domain <domain>                  Replace epic domains (repeatable; -
+                                     removes)
+  --title <title>                    Update title
+  --description <text>               Update description
+  --priority <priority>              Update priority: high | medium | low
+  --difficulty <difficulty>          Update difficulty: hard | medium | easy;
+                                     use - to remove
+  --owner <owner>                    Update owner or role
+  --due <date>                       Update due date (YYYY-MM-DD, -, or _TODO_)
+  --start-on <date>                  Update planned epic start date (YYYY-MM-DD;
+                                     - removes)
+  --conclusion <text>                Update conclusion or use - to remove it
+  --block-reason <text>              Update the waiting reason or use - to
+                                     remove it
+  --autopilot <approval>             Night orchestrator approval: approved, or -
+                                     to revoke
+  --approval-ref <project:PJR-XXXX>  Approved execution plan behind --autopilot
+                                     approved
+                                     (<coordinated_by.project>:PJR-XXXX);
+                                     required with --by
+                                     coordinator-orchestrator, checked before
+                                     writing and recorded in the event
+  --target-path <path>               Replace deliverable path; use - to remove
+  --target-rulebook <doc-id>         Replace deliverable rulebook id; use - to
+                                     remove
+  --approach <approach>              Update execution approach (draft |
+                                     fully-guided | condense | recipe-guided |
+                                     freeform | bootstrap | catalog-planning |
+                                     strategy-planning | rulebook-authoring |
+                                     recipe-authoring | sample-authoring |
+                                     template-authoring | retrofit |
+                                     cross-deliverable-dedup |
+                                     cross-deliverable-check |
+                                     rulebook-maintenance | recipe-maintenance |
+                                     sample-maintenance | template-maintenance |
+                                     finalize | bootstrap-finalize; use - to
+                                     remove)
+  --target <target>                  Replace target document ids (repeatable;
+                                     authoring exemplars after the first target
+                                     are deprecated, use --source; use - to
+                                     remove)
+  --input <text>                     Replace ticket premises (repeatable; use -
+                                     to remove)
+  --source <ref>                     Replace read-only *-authoring exemplars
+                                     (repeatable; use - to remove)
+  --from <item-id>                   Replace source register item IDs
+                                     (repeatable; use - to remove)
+  --depends-on <item-id>             Replace predecessor IDs (repeatable; use -
+                                     to remove)
+  --commit-type <type>               Update Conventional Commits type (feat |
+                                     fix | docs | refactor | test | chore | perf
+                                     | build | ci | style | revert; use - to
+                                     remove)
+  --commit-scope <scope>             Update Conventional Commits scope; use - to
+                                     remove
+  --topic <topic>                    Update the topic slug in the ticket
+                                     filename and document ID
+  --section <name>                   Name of the ticket section to replace
+                                     (without heading numbers, e.g., 'Done
+                                     criteria'; repeatable, paired in order)
+  --section-file <path>              Path to a markdown file containing the new
+                                     body of the paired --section (repeatable)
+  --append <text>                    Text appended to the end of the paired
+                                     --section body without removing it
+                                     (repeatable; cannot be combined with
+                                     --section-file)
+  --append-file <path>               Markdown file appended to the end of the
+                                     paired --section body (repeatable; cannot
+                                     be combined with --section-file)
+  --work-row <no>                    Update the row with this No in the Work
+                                     items table
+  --work-add <title>                 Add a row with this title to the Work items
+                                     table
+  --work-title <text>                New Work cell for --work-row
+  --work-owner <owner>               New Owner cell for --work-row, or owner of
+                                     --work-add
+  --work-status <state>              New State cell for --work-row, or state of
+                                     --work-add (default open)
+  --work-memo <text>                 New Notes cell for --work-row, or memo of
+                                     --work-add (default -)
+  --by <actor>                       Actor recorded in the append-only register
+                                     event
+  --reason <text>                    Reason recorded in the append-only register
+                                     event
+  --dry-run                          Print change without writing (default:
+                                     false)
+  --commit                           Lock, rebuild views, and commit this
+                                     command's changes; push when sync is
+                                     enabled (default: false)
+  -m, --message <message>            Override the register commit message
+                                     (repeatable; each value becomes a
+                                     paragraph, as in git commit -m; {id}
+                                     becomes the actual item ID)
+  -h, --help                         display help for command
+exit 0
+
+$ register close --project prj-0001 --id PJR-WRK1
+Cannot close PJR-WRK1: the Work items table of PJR-WRK1 does not match the work done: row 1 is "open" without a reason in Notes. Set each row to done, or write why it remains in Notes.
+exit 1
+
+$ register update --project prj-0001 --id PJR-WRK2 --work-row 1 --work-memo x
+Table in section "Work items" not found in ticket
+exit 1
+
+$ register update --project prj-0001 --id PJR-WRK1 --work-row 1 --work-memo x
+Updated: <root>/controls/project-register/pjr-wrk1-topic.md (PJR-WRK1 work table updated)
+Updated: <root>/controls/project-register/events/pjr-wrk1.yaml
+Generated: <root>/controls/project-register/generated/pjr-index.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-status.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-priority.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-owner.md
+Generated: <root>/controls/project-register/generated/pjr-derived-items.md
+Generated: <root>/controls/project-register/generated/pjr-dependent-items.md
+Generated: <root>/controls/project-register/generated/pjr-epic-items.md
+Generated: <root>/controls/project-register/generated/pjr-handoffs.md
+Generated: <root>/controls/project-register/generated/pjr-inbox.md
+Generated: <root>/controls/generated/pm-risk-register.md
+Generated: <root>/controls/generated/pm-issue-log.md
+Generated: <root>/controls/generated/pm-change-request-log.md
+Generated: <root>/controls/generated/pm-decision-log.md
+exit 0
+
+$ register update --project prj-0001 --id PJR-WRK1 --work-add Test it
+Updated: <root>/controls/project-register/pjr-wrk1-topic.md (PJR-WRK1 work table updated)
+Updated: <root>/controls/project-register/events/pjr-wrk1.yaml
+Generated: <root>/controls/project-register/generated/pjr-index.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-status.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-priority.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-owner.md
+Generated: <root>/controls/project-register/generated/pjr-derived-items.md
+Generated: <root>/controls/project-register/generated/pjr-dependent-items.md
+Generated: <root>/controls/project-register/generated/pjr-epic-items.md
+Generated: <root>/controls/project-register/generated/pjr-handoffs.md
+Generated: <root>/controls/project-register/generated/pjr-inbox.md
+Generated: <root>/controls/generated/pm-risk-register.md
+Generated: <root>/controls/generated/pm-issue-log.md
+Generated: <root>/controls/generated/pm-change-request-log.md
+Generated: <root>/controls/generated/pm-decision-log.md
+exit 0
+
+      to: "Work items row 1: Notes"
+      to: Work items row 2 added
+$ register triage --project prj-0001 --id PJR-FRN1 --note Due soon --priority-proposal high --created PJR-QST1:question --created PJR-HND1:handoff
+Triaged: <root>/controls/project-register/pjr-frn1-topic.md (PJR-FRN1)
+Updated: <root>/controls/project-register/events/pjr-frn1.yaml
+Generated: <root>/controls/project-register/generated/pjr-index.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-status.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-priority.md
+Generated: <root>/controls/project-register/generated/pjr-views-by-owner.md
+Generated: <root>/controls/project-register/generated/pjr-derived-items.md
+Generated: <root>/controls/project-register/generated/pjr-dependent-items.md
+Generated: <root>/controls/project-register/generated/pjr-epic-items.md
+Generated: <root>/controls/project-register/generated/pjr-handoffs.md
+Generated: <root>/controls/project-register/generated/pjr-inbox.md
+Generated: <root>/controls/generated/pm-risk-register.md
+Generated: <root>/controls/generated/pm-issue-log.md
+Generated: <root>/controls/generated/pm-change-request-log.md
+Generated: <root>/controls/generated/pm-decision-log.md
+exit 0
+
+---
+specdojo:
+  id: prj-0001:pjr-frn1-topic
+  type: project
+  status: draft
+  item_type: todo
+  item_status: open
+  priority: medium
+  owner: DEV
+  registered_at: '2026-09-01T00:00:00Z'
+---
+
+# PJR-FRN1 From another project
+
+## 1. Overview
+
+About frn1.
+
+## 2. Inputs
+
+- First premise
+- Triage (2026-09-20, SpecDojo): Proposed priority: high (currently medium). Reason: Due soon. Items added: PJR-QST1 (question), PJR-HND1 (handoff)
+
+## 3. Work items
+
+| No  | Work  | Owner | State | Notes |
+| --- | ----- | ----- | ----- | ----- |
+| 1   | Build | DEV   | open  | -     |
+
+Some commits contain files outside the scope of project/x/register (<commit>: <path>):
+  0123: src/a.ts
+How to fix: project/x/register may contain only files under docs/register/ and ev/.
+  Take those files out of the commits (split them with git rebase -i), and bring them into develop through a feature branch and a PR.
+Some tickets or events have an invalid shape (<file>: <detail> under docs/register/):
+  pjr-ab12.md: broken
+How to fix: do not edit tickets by hand; make the transition with `specdojo register update|start|...` so that the event is appended again.
+  When an event is missing or does not match, align events/pjr-XXXX.yaml of that PJR-ID with item_status in the ticket.

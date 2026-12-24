@@ -1,12 +1,7 @@
 // CBT 向けの派生レポート（`kind: cbt-report`）の入力の型。設計は PJR-6FRM の対応結果を正本とする。
 
+import type { LabelText } from "../messages/index.js";
 import type { RequirementSource } from "../types.js";
-
-// 導通テストの段の名前。この段の suites は道筋の表（`smoke`）と結ぶ。
-export const SMOKE_STAGE = "導通テスト";
-
-// シナリオの契約のテストの段の名前。要求の ID の tag は、この段の行のテストにだけ付ける。
-export const SCENARIO_STAGE = "シナリオの契約のテスト";
 
 export type SuiteEvidence = "tests" | "external";
 
@@ -54,16 +49,17 @@ export interface SourceLocation {
   line: number;
 }
 
-export type ContractSide = "自分" | "相手";
-export const CONTRACT_SIDES: readonly ContractSide[] = ["自分", "相手"];
+// 契約一覧に書ける値。文書に書かれた言語のまま持ち、JSON にもそのまま残す。
+export const CONTRACT_SIDES = ["side.own", "side.counterpart"] as const;
+export type ContractSide = LabelText<(typeof CONTRACT_SIDES)[number]>;
 
-export type ContractLayer = "構文" | "振る舞い" | "同期" | "サービスの品質";
-export const CONTRACT_LAYERS: readonly ContractLayer[] = [
-  "構文",
-  "振る舞い",
-  "同期",
-  "サービスの品質",
-];
+export const CONTRACT_LAYERS = [
+  "layer.syntax",
+  "layer.behavior",
+  "layer.synchronization",
+  "layer.quality",
+] as const;
+export type ContractLayer = LabelText<(typeof CONTRACT_LAYERS)[number]>;
 
 export type PlacementKind = "directory" | "path";
 
@@ -101,7 +97,7 @@ export interface ContractRow {
   at: SourceLocation;
 }
 
-export type PopulationTreatment = "母集団" | "外す";
+export type PopulationTreatment = "population" | "excluded";
 
 export interface PopulationRow {
   // 要求の文書（wikilink の ID、なければコードスパン）。

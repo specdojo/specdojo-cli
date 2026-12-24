@@ -11,6 +11,7 @@ SpecDojo が提供する型（Kata）の入口です。ここには成果物そ�
 | SpecDojo 全体の構成と流れを知る          | [全体概要ガイド](./guides/specdojo-overview-guide.md)        |
 | まず一度、最短で手を動かす               | [Quick Startガイド](./guides/quick-start-guide.md)           |
 | やりたいことから進め方を探す             | [ユースケース別ガイド](./guides/use-case-guide.md)           |
+| つながりのある文書をまとめて作る         | [文書の一式を作るガイド](./guides/document-set-guide.md)     |
 | 成果物の種類、目的、書き方の正本を調べる | [成果物リファレンス](./references/deliverables-reference.md) |
 | CLI のコマンドとオプションを調べる       | [CLIコマンドリファレンス](./references/command-reference.md) |
 | 文書の分類と配置を確認する               | [ドキュメント構成ガイド](./guides/docs-structure-guide.md)   |

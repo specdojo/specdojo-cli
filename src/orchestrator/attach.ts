@@ -20,7 +20,14 @@ import {
   selectRegisterRequests,
   type RegisterAuthorCache,
 } from "../register/requests.js";
-import { loadConfig, specdojoRootDir, type SpecDojoConfig } from "../shared/specdojo-config.js";
+import type { OutputLocale } from "../shared/output-locale.js";
+import {
+  getOutputLocale,
+  loadConfig,
+  readConfigUnvalidated,
+  specdojoRootDir,
+  type SpecDojoConfig,
+} from "../shared/specdojo-config.js";
 import { createRegisterFetcher, type AttachFetcher } from "./attach-fetch.js";
 import {
   DEFAULT_IDLE_TIMINGS,
@@ -34,10 +41,11 @@ import {
   LimitResumer,
   type LimitResumeOptions,
 } from "./attach-limit.js";
-import { NoticeScheduler, noticePaste } from "./attach-notify.js";
+import { NOTICE_MARKER, NoticeScheduler, noticePaste } from "./attach-notify.js";
 import { AttachStatusRecorder, attachStatusPathFromCursor } from "./attach-status.js";
 import type { AttachVersionUpdate } from "./attach-version.js";
 import { createWatchProcess, type AttachWatchResult } from "./attach-watch.js";
+import { orchestratorTranslator } from "./messages/index.js";
 import {
   parseOrchestratorProvider,
   resolveOrchestratorLaunch,
@@ -137,6 +145,8 @@ export type AttachOptions = {
   /** false なら、通知も再開の合図も注入しない。 */
   notify: boolean;
   restartOnUpdate?: boolean;
+  /** 会話に入れる合図の言語。省略時は `ja`。 */
+  locale?: OutputLocale;
   /** 利用上限のリセットの後の再開の合図。省略した値は既定値。 */
   limitResume?: Partial<LimitResumeOptions>;
   intervalMs: number;
@@ -254,7 +264,7 @@ export async function runOrchestratorAttach(
           terminal.stdout.rows || 24,
         )
       : undefined;
-    const scheduler = new NoticeScheduler(options.coalesceMs);
+    const scheduler = new NoticeScheduler(options.coalesceMs, options.locale);
     const timers: Array<ReturnType<typeof setInterval>> = [];
     const signalHandlers: Array<[NodeJS.Signals, () => void]> = [];
     let exited = false;
@@ -356,7 +366,11 @@ export async function runOrchestratorAttach(
     if (!options.notify || !detector) return;
     const limitReader = LIMIT_SCREEN_READERS[options.provider];
     const limits = limitReader
-      ? new LimitResumer(limitReader, { ...DEFAULT_LIMIT_RESUME, ...options.limitResume })
+      ? new LimitResumer(
+          limitReader,
+          { ...DEFAULT_LIMIT_RESUME, ...options.limitResume },
+          options.locale,
+        )
       : undefined;
     if (!monitor && !limits) return;
     if (monitor?.statusPath) {
@@ -429,7 +443,10 @@ export async function runOrchestratorAttach(
       if (pendingUpdate) {
         const safe = (value: string): string => value.replace(/[^\w.+-]/gu, "");
         return {
-          text: `[specdojo] specdojo ${safe(pendingUpdate.before)} → ${safe(pendingUpdate.after)}（同じ版番号ならビルド更新）。監視を更新しました。本文（agent の指示）は会話を始め直すまで古いままです。`,
+          text: `${NOTICE_MARKER} ${orchestratorTranslator(options.locale)("notify.update", {
+            before: safe(pendingUpdate.before),
+            after: safe(pendingUpdate.after),
+          })}`,
           resume: false,
           update: true,
         };
@@ -538,7 +555,12 @@ function resolveAttachProject(
   const rootDir = specdojoRootDir();
   const { config, configPath } = loadConfig(rootDir);
   if (!config) throw new Error(`No config found: ${configPath}`);
-  return { rootDir, config, projectId: resolveOrchestratorProjectId(config, projectOption, env) };
+  const projectId = resolveOrchestratorProjectId(config, projectOption, env);
+  // attach はこの誤りを 1 行で示し、通知だけを止めて TUI の起動を続ける。
+  if (!projectId) {
+    throw new Error(`no project in ${configPath} yet; restart attach after creating one`);
+  }
+  return { rootDir, config, projectId };
 }
 
 /**
@@ -665,6 +687,7 @@ export async function runOrchestratorAttachCommand(
     options = {
       provider,
       restartOnUpdate: opts.restartOnUpdate,
+      locale: getOutputLocale(readConfigUnvalidated()),
       notify: opts.notify !== false,
       intervalMs: parseAttachDuration("--interval", opts.interval),
       coalesceMs: parseAttachDuration("--coalesce", opts.coalesce),

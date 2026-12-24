@@ -24,7 +24,18 @@ specdojo orchestrator launch --provider claude --project prj-0001 -- \
   --agent specdojo-orchestrator --model sonnet
 ```
 
-対象 project は `--project`、`SPECDOJO_PROJECT`、`current_project`、`projects` の先頭の順で解決します。`--` より後ろの引数は provider CLI へそのまま渡します。`repos`・`external_projects`・`references` が無い場合、provider CLI へ渡すコマンドと引数は従来と変わりません。
+対象 project は `--project`、`SPECDOJO_PROJECT`、`current_project`、`projects` の先頭の順で解決します。対話の `init` の直後のように `projects` が空なら、project なしで起動し、最初の project を会話で作れます。設定に無い project を指定した場合は起動しません。`--` より後ろの引数は provider CLI へそのまま渡します。`repos`・`external_projects`・`references` が無い場合、provider CLI へ渡すコマンドと引数は従来と変わりません。
+
+`--prompt-file <path>` は、指示のファイルを codex と antigravity の最初の指示として渡します。Linux・macOS では本文を渡します。Windows では改行を引数で渡せないため、ファイルを読んで従うよう求める 1 行を渡します。相対パスは起動した場所から読みます。ほかの provider（`--agent` で指示を選ぶもの）に付けたときと、ファイルを読めないときは起動しません。
+
+```bash
+specdojo orchestrator launch --provider codex \
+  --prompt-file .specdojo/codex/orchestrator.md -- -m gpt-6.1-sol
+```
+
+Windows では、`PATH` から provider CLI の `.exe` か npm の shim（`claude.cmd` など）を見つけて起動します。shim は `cmd.exe` を介すため、`--` の後に改行を含む引数は渡せません。
+
+Linux・macOS で provider CLI のコマンドが見つからないときは、導入のコマンドとログインの手順、`specdojo doctor` での確かめ方を示して終了コード 1 で終わります。
 
 provider CLI の実行中、起動元は `SIGINT` と `SIGQUIT` を無視して子プロセスの終了を待ちます。端末での Ctrl-C は provider CLI に直接届くため、入力の取り消しとして扱う CLI が起動元だけを終了させることはありません。`SIGTERM` と `SIGHUP` は子プロセスへ転送し、子の終了後に同じ終了コードを返します。子がシグナルで終了した場合は `128 + シグナル番号` を返します。
 
@@ -34,7 +45,7 @@ Claude Code、Codex、GitHub Copilot には exec と同じ追加ルート引数�
 
 ### 1.2. orchestrator attach
 
-`orchestrator attach` は、`orchestrator launch` と同じ組み立て（対象 project の解決・宣言したリポジトリの許可・`--` の後の引数）で provider CLI を起動し、起動だけを PTY（`node-pty`）へ替えます。`--interval`（既定 `30s`）ごとに `register changes` と同じ部品で register の変化を数え、`--coalesce`（既定 `60s`）のあいだの変化を 1 回にまとめて、TUI が待ち受けのときだけ `[specdojo]` で始まる決まった 1 行を注入します。文面は件数・ラベル・確かめるコマンドだけで、項目の題・本文・主体は入れません。カーソルは進めず、進めるのは通知を受けて読む `register changes` です。`--no-notify` を付けると、通知も後に述べる再開の合図も入れず、リモートからも取らずに、PTY で包むだけにします。
+`orchestrator attach` は、`orchestrator launch` と同じ組み立て（対象 project の解決・宣言したリポジトリの許可・`--` の後の引数）で provider CLI を起動し、起動だけを PTY（`node-pty`）へ替えます。`--interval`（既定 `30s`）ごとに `register changes` と同じ部品で register の変化を数え、`--coalesce`（既定 `60s`）のあいだの変化を 1 回にまとめて、TUI が待ち受けのときだけ `[specdojo]` で始まる決まった 1 行を注入します。文面は件数・ラベル・確かめるコマンドだけで、項目の題・本文・主体は入れません。カーソルは進めず、進めるのは通知を受けて読む `register changes` です。`--no-notify` を付けると、通知も後に述べる再開の合図も入れず、リモートからも取らずに、PTY で包むだけにします。`projects` が空のときは、監視しないことを標準エラー出力に示して起動します。最初の project を作った後に起動し直すと、監視を始めます。
 
 ```bash
 specdojo orchestrator attach --provider claude --project prj-0001 -- \
@@ -64,7 +75,7 @@ specdojo orchestrator attach --provider claude --project prj-0001 -- \
 
 既定では agent を起動し直しません。`--restart-on-update` を付けたときだけ、待ち受けを続けて 2 回確認してから agent を終了し、同じ引数に `--continue` を加えて起動し直します。通知は再起動後の待ち受けに届けます。このオプションは Claude・OpenCode に対応し、ほかの provider では起動前に終了コード 1 で止まります。処理中・入力中・承認確認中は起動し直しません。`--no-notify`、未対応の画面、PTY を使えない環境では更新の監視と再起動も行いません。
 
-`claude` では、利用上限の表示とリセットの時刻を画面から読み、上限の間は通知を止めます。リセットから 2 分たっても待ち受けのまま止まっているときだけ、次の 1 行を 1 回入れ、その後にたまった変化を 1 回の通知で知らせます。
+`claude` では、利用上限の表示とリセットの時刻を画面から読み、上限の間は通知を止めます。リセットから 2 分たっても待ち受けのまま止まっているときだけ、次の 1 行を 1 回入れます。上限の間にたまった変化は、その後に 1 回の通知で知らせます。
 
 ```text
 [specdojo] 利用上限がリセットされました。承認済みの範囲の作業を続けてください。
@@ -166,6 +177,8 @@ Job worktree 内から起動しても、子 run の worktree は主の作業ツ�
 
 `watch.diagnosis.by` を設定すると、判断が要る止まりの診断 agent を 1 件起動し、playbook と理由を渡して、案を朝報告へ転記します。既定では起動しません。回数と時間には上限があり、失敗しても見張りと報告は続きます。権限の準備と設定は [[specdojo:exec-config-guide|exec設定ガイド]] の「判断が要る止まりの診断」、記録は [[specdojo:exec-watch-guide|実行の見張りガイド]] の「判断が要る止まりの診断案」を参照してください。
 
+朝報告・見張りの記録の文・画面の種類の名前は、設定の `output_locale` で選んだ言語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。記録の項目名と値の形は、どの設定でも同じです。
+
 ```bash
 specdojo orchestrator watch-scan --project prj-0001
 specdojo orchestrator watch-scan --project prj-0001 --stale-after 3h --dry-run
@@ -180,7 +193,7 @@ specdojo orchestrator watch-scan --project prj-0001 --stale-after 3h --dry-run
 | `--no-diagnosis`           | `watch.diagnosis.by` があっても診断 agent を起動しない。過去の診断案は報告に引き継ぐ                                                                  |
 | `--dry-run`                | 記録と報告を書かず、手当て・診断 agent も起動せずに、足す行・起動する手当て・件数だけを表示する                                                       |
 
-読めなかった記録は警告として標準エラー出力と報告に残し、ほかの対象の見張りは続けます。成功は終了コード 0、コマンド自体の異常は 1 を返します。見張りを止めているときと、`--if-busy skip` で別の run がロックを持っているときは、記録も手当てもせずに終わります。routine から起動したときは終了コード 75 を返し、busy の回は routine が次の回に流し直します。
+読めなかった記録は警告として標準エラー出力と報告に残し、ほかの対象の見張りは続けます。成功は終了コード 0、コマンド自体の異常は 1 を返します。見張りを止めているときと、`--if-busy skip` で別の run がロックを持っているときは、記録も手当てもせずに終わります。どちらの場合も、routine から起動したときは終了コード 75 を返し、busy の回は routine が次の回に流し直します。
 
 ### 1.6. orchestrator watch-pause / watch-resume / watch-status
 
@@ -288,6 +301,8 @@ specdojo orchestrator handoff --project prj-0001 --by specdojo-orchestrator --co
 
 起票は `register add --type handoff` に組み立てた章を `--section` / `--section-file` で渡して行うため、event・生成ビュー・commit の扱いは `register add` と同じです。ID はコマンドが 1 回だけ決めて `--id` で渡すため、`--dry-run` でも個票と event のファイル名は同じ ID を示します。開いている（受け取り待ちの）handoff がほかにあるときは、その ID と題を標準エラー出力に示してから起票します。受け取った側は、読んだ後に受け取った主体を `--by` にして `register close` します。
 
+設定の `output_locale` を `en` にすると、題の既定は `Orchestrator handoff (YYYY-MM-DD HH:MM UTC)` になり、組み立てる 2 つの章の中身も英語で書きます。個票も英語の雛形から作ります。ほかの `orchestrator` のコマンドで英語になる範囲は [[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]] を参照してください。
+
 ### 1.9. orchestrator inbox-triage
 
 `orchestrator inbox-triage` は、受信箱（`generated/pjr-inbox.md` と同じ判定の、よその project から来た未仕分けの `open` の項目）について、受け手のオーケストレーターの agent を非対話で起こし、仕分けだけを記帳します。agent は読み取り専用で、個票を標準入力で受け取り、仕分けの案を `<inbox-triage>` の JSON で標準出力に返します。コマンドは案のうち question・handoff の起票（各 3 件まで、`register add --from <項目> --commit`）と優先度の案（`register triage --commit`）だけを記帳します。autopilot・状態遷移・`priority`・成果物や `src` の変更・コマンドの実行・知らない操作を含む案は、その項目ごと拒否します。agent の実行中に作業ツリーのファイルが変わったときは、何も記帳せずに残りの項目も止めます。判定と記録の詳細は [[specdojo:register-operation-guide|登録簿運用ガイド]] の「よその project から来た項目を仕分ける（受信箱）」を参照してください。
@@ -365,6 +380,7 @@ items:
 - 次の案は、何も書かずに理由をまとめて出して終了コード 1 で拒否します: collect に無い項目、`open` でない項目、依存が止めている項目、todo・issue でない項目、同じ項目の重複、項目が 0 件または上限を超える案、実在しない日付、同じ日付の計画（`open` か `decided`）がすでにある場合。
 - 計画の上限は統括の設定 `coordinator.limits.daily_autopilot`（既定 10）です。project ごとの同時件数では数えず、夜間実行の並列数（`--parallel`）に任せます。
 - `--dry-run` は検査を行い、起票する内容を出力して、何も書きません。
+- 設定の `output_locale` を `en` にすると、題は `Execution plan for <YYYY-MM-DD>`、表の列は `Order`・`ref`・`repository`・`Reason`・`Difficulty` になり、「入力」の文も英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。個票も英語の雛形から作ります。`draft`・`approve`・`grant`・`register update --approval-ref` は、設定によらずどちらの言語の計画も読み、要約値は表の言語では変わりません。
 
 `approve` の振る舞いは次のとおりです。
 
@@ -410,7 +426,7 @@ specdojo coordinator dashboard --project prj-0000 --today 2026-12-14 --format js
 | `--format <table\|json>` | 出力の形。`table` は Markdown の表（既定）、`json` は同じ数え方の構造化値 |
 
 - 行は `manages` の値（`label`）ごとです。同じ ID の project が別のリポジトリにあっても、`repository` を変えた別の行になります。
-- 列は、`open`・`in-progress`・`waiting`・`review` の件数、期限（`due_on`）が基準日より前の項目（期限超過）、依存で止まっている項目、autopilot が `approved` の項目、受信箱に載っている未仕分けの件数です。項目の列は件数と ref を併記します。
+- 列は、`open`・`in-progress`・`waiting`・`review` の件数、期限（`due_on`）が基準日より前の項目（期限超過）、依存で止まっている項目、autopilot が `approved` の項目、受信箱に載っている未仕分けの件数です。項目の列は件数と ref を併記します。表の見出しと列は、設定の `output_locale` で選んだ言語で書きます。`json` はどの設定でも同じです。
 - 読めない project は理由を行に出し、標準エラー出力にも警告を出します。終了コードは `collect` と同じで、すべて読めたときは 0、読めない project があったときは 2、誤りは 1 です。
 
 ## 3. git

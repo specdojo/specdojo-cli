@@ -1,0 +1,175 @@
+- 流している列（`exec queue`）:
+  - `q-run`（running、1/3、現在: `exec run`）
+  - `q-stop`（stopped、2/2、止まった段: 2、理由: failed）
+  - それより前に止まった列: 1 件（`exec queue status` で見る）
+- 実行中の run（exec run のロック）:
+  - `claude`（pid 42、2026-11-23T00:00:00Z から、run）
+  - `codex`（`--join` の slot-1）（pid 7）
+- in-progress の項目:
+  - [[prj-0001:pjr-ab12-topic|PJR-AB12]] Title of PJR-AB12
+- review の項目:
+  - [[prj-0001:pjr-ab13-topic|PJR-AB13]] Title of PJR-AB13
+- waiting の項目:
+  - [[prj-0001:pjr-ab14-topic|PJR-AB14]] Title of PJR-AB14
+
+- 開いている question:
+  - [[prj-0001:pjr-ab15-topic|PJR-AB15]] Title of PJR-AB15
+- waiting の項目:
+  - [[prj-0001:pjr-ab14-topic|PJR-AB14]] Title of PJR-AB14
+
+register
+add
+--type
+handoff
+--title
+オーケストレーターの引き継ぎ（2026-11-23 03:47 UTC）
+--topic
+orchestrator-handoff-20261123-0347
+--priority
+medium
+--due
+-
+--section
+進行中
+--section-file
+a.md
+--section
+判断待ち
+--section-file
+b.md
+--project
+prj-0001
+---
+specdojo:
+  id: prj-0001:night-orchestrator-report-20261019t170000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# 夜間 orchestrator 朝報告 2026-10-19
+
+- 開始: `2026-10-19T17:00:00.000Z`
+- 完了: `2026-10-19T17:10:00.000Z`
+- 停止理由: -
+
+## 1. 集計
+
+- close: PJR-AB12、PJR-AB13
+- `waiting`: PJR-AB14
+- 新しい承認待ち: PJR-CD34（PJR-AB14 由来）、PJR-CD35（PJR-AB13 由来）
+
+## 2. 実行結果
+
+| 項目 | 結果 | 遷移 | 理由 |
+| ---- | ---- | ---- | ---- |
+| PJR-AB12 | success | done | - |
+| PJR-AB13 | success | done | - |
+| PJR-AB14 | failure | waiting | a \| b |
+| PJR-AB15 | skipped | none | - |
+
+---
+specdojo:
+  id: prj-0001:night-orchestrator-report-20261019t170000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# 夜間 orchestrator 朝報告 2026-10-19
+
+- 開始: `2026-10-19T17:00:00.000Z`
+- 完了: `2026-10-19T17:10:00.000Z`
+- 停止理由: -
+
+## 1. 集計
+
+- close: なし
+- `waiting`: なし
+- 新しい承認待ち: なし
+
+## 2. 実行結果
+
+| 項目 | 結果 | 遷移 | 理由 |
+| ---- | ---- | ---- | ---- |
+| - | skipped | none | 承認済みの open todo/issue なし |
+
+---
+specdojo:
+  id: prj-0001:nightly-integration-tests-report-20261019t170000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# 夜間 統合テスト全件 朝報告 2026-10-19
+
+- 開始: `2026-10-19T17:00:00.000Z`
+- 完了: `2026-10-19T17:10:00.000Z`
+- 結果: success（終了コード 0）
+- コマンド: `npm run test:integration`
+- 件数: 合計 3、成功 2、失敗 0、skip 1
+
+## 1. 集計
+
+全件成功した。
+
+---
+specdojo:
+  id: prj-0001:nightly-integration-tests-report-20261019t170000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# 夜間 統合テスト全件 朝報告 2026-10-19
+
+- 開始: `2026-10-19T17:00:00.000Z`
+- 完了: `2026-10-19T17:10:00.000Z`
+- 結果: failure（終了コード 1）
+- コマンド: `npm run test:integration`
+- 対象のリポジトリ: `cli`
+- 件数: 合計 3、成功 1、失敗 1、skip 1
+
+## 1. 集計
+
+失敗した。朝にオーケストレーターが登録簿へ項目を起票して直す。
+
+## 2. 失敗したテスト
+
+| ファイル    | テスト | 要約 |
+| ----------- | ------ | ---- |
+| `a.test.ts` | a \| b | boom |
+
+---
+specdojo:
+  id: prj-0001:nightly-integration-tests-report-20261019t170000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# 夜間 統合テスト全件 朝報告 2026-10-19
+
+- 開始: `2026-10-19T17:00:00.000Z`
+- 完了: `2026-10-19T17:10:00.000Z`
+- 結果: failure（終了コード 1）
+- コマンド: `npm run test:integration`
+- 件数: 取得できなかった（Vitest の JSON 報告がない）
+
+## 1. 集計
+
+失敗した。朝にオーケストレーターが登録簿へ項目を起票して直す。
+
+## 2. 出力の末尾
+
+```text
+boom happened
+```
+
+autopilot は autopilot の付与は人に残す操作
+close は 状態遷移・priority の変更は人に残す操作
+files は 成果物と src の変更・コマンドの実行は許さない操作
+questions[0].autopilot は autopilot の付与は人に残す操作
+handoffs[0].status は 状態遷移・priority の変更は人に残す操作
+questions[0].run は 成果物と src の変更・コマンドの実行は許さない操作

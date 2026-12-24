@@ -15,6 +15,7 @@ import { runLefthookScaffold } from "./lefthook-scaffold.js";
 import { runSlidevScaffold, SLIDEV_KATA_PATTERNS } from "./slidev-scaffold.js";
 import {
   defaultWorktreeBase,
+  getOutputLocale,
   loadConfig,
   SPECDOJO_CONFIG_REFERENCE_URL,
   specdojoRootDir,
@@ -61,14 +62,16 @@ export function projectGitignoreLayout(project: SpecDojoProjectConfig): ProjectG
 }
 
 function writeGitignoreForConfig(config: SpecDojoConfig, dryRun: boolean): void {
+  const locale = getOutputLocale(config);
   const layouts = Object.keys(config.projects)
     .sort()
     .map((id) => projectGitignoreLayout(config.projects[id]));
   const result = ensureGitignore(specdojoRootDir(), gitignorePatternsForLayouts(layouts), {
     dryRun,
+    locale,
   });
   process.stdout.write(formatGitignoreReport(result, dryRun));
-  const attributes = ensureGitattributes(specdojoRootDir(), { dryRun });
+  const attributes = ensureGitattributes(specdojoRootDir(), { dryRun, locale });
   process.stdout.write(formatGitattributesReport(attributes, dryRun));
 }
 
@@ -108,6 +111,20 @@ export type ConfigInitProjectOptions = {
   nickname?: string;
 };
 
+/** 失敗を stack trace でなく 1 行で示し、終了コードを 1 にする。 */
+function reportingErrors<Args extends unknown[]>(
+  action: (...args: Args) => void | Promise<void>,
+): (...args: Args) => Promise<void> {
+  return async (...args) => {
+    try {
+      await action(...args);
+    } catch (error) {
+      process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+      process.exitCode = 1;
+    }
+  };
+}
+
 export function registerConfigCommands(
   program: Command,
   initializeProject?: (options: ConfigInitProjectOptions) => Promise<void>,
@@ -131,7 +148,7 @@ export function registerConfigCommands(
     .option("--name <name>", "Project name")
     .option("--nickname <nickname>", "Human nickname (defaults to local user.nickname)")
     .action(
-      async (opts: { dryRun?: boolean; project?: string; name?: string; nickname?: string }) => {
+      reportingErrors(async (opts: ConfigInitProjectOptions) => {
         if (opts.project) {
           if (!initializeProject)
             throw new Error("Project initialization requires CLI command wiring");
@@ -185,7 +202,7 @@ export function registerConfigCommands(
             '  6. To let tasks change the product repository, declare it under "repos" ' +
             '(e.g. { "name": "app1", "path": "../app1" }) and write targets/paths as app1:<path>.\n',
         );
-      },
+      }),
     );
 
   cfg
@@ -331,27 +348,29 @@ export function registerProjectCommands(program: Command): Command {
 
   pj.command("list")
     .description("List projects from .specdojo/specdojo.config.json")
-    .action(() => {
-      const { configPath, config } = loadConfig();
-      if (!config) {
-        process.stdout.write(`No config found: ${configPath}\n`);
-        process.stdout.write(`Run: specdojo config init\n`);
-        process.exitCode = 1;
-        return;
-      }
+    .action(
+      reportingErrors(() => {
+        const { configPath, config } = loadConfig();
+        if (!config) {
+          process.stdout.write(`No config found: ${configPath}\n`);
+          process.stdout.write(`Run: specdojo config init\n`);
+          process.exitCode = 1;
+          return;
+        }
 
-      const entries = Object.entries(config.projects).sort((a, b) => a[0].localeCompare(b[0]));
-      if (entries.length === 0) {
-        process.stdout.write(`No projects in ${configPath}\n`);
-        return;
-      }
+        const entries = Object.entries(config.projects).sort((a, b) => a[0].localeCompare(b[0]));
+        if (entries.length === 0) {
+          process.stdout.write(`No projects in ${configPath}\n`);
+          return;
+        }
 
-      for (const [id, project] of entries) {
-        const schedulePath = getProjectSchedulePath(project);
-        const executionPath = getProjectExecutionPath(project);
-        const suffix = executionPath ? `\t${executionPath}` : "";
-        process.stdout.write(`${id}\t${schedulePath}${suffix}\n`);
-      }
-    });
+        for (const [id, project] of entries) {
+          const schedulePath = getProjectSchedulePath(project);
+          const executionPath = getProjectExecutionPath(project);
+          const suffix = executionPath ? `\t${executionPath}` : "";
+          process.stdout.write(`${id}\t${schedulePath}${suffix}\n`);
+        }
+      }),
+    );
   return pj;
 }

@@ -16,24 +16,25 @@ specdojo:
       priority: medium
   translated_from:
     locale: ja
-    commit: 19935e8567b9c3d6fb73c684096fc8d6c8819c97
+    source_hash: 3d45bac5385731bdab43c94f2c9846ce7ed9f5ae0f320d6c45a20de236a679d9
+    date: "2026-12-23"
 ---
 
-# `_PJR-XXXX_` `_TODO_TITLE_`
+# _PJR-XXXX_ _TODO_TITLE_
 
 ## 1. Overview
 
-_TODO_: In one to three sentences, state the work and why it is needed.
+_TODO_: Describe in one to three sentences the work to do and the reason it became necessary.
 
 ## 2. Inputs
 
-<!-- Record conversational premises, constraints, and delegated scope separately from completion or answer criteria. -->
+<!-- Record the premises, constraints, and delegated scope obtained in a dialogue. Keep them separate from the conditions for judging completion or an answer. -->
 
 -
 
-## 3. Completion criteria
+## 3. Done criteria
 
-- _TODO_: State concrete conditions for judging completion.
+- _TODO_: Describe specific conditions with which completion can be judged.
 
 ## 4. Work items
 
@@ -43,8 +44,8 @@ _TODO_: In one to three sentences, state the work and why it is needed.
 
 ## 5. Results
 
-_TODO_: On completion, record work, deliverables, and remaining issues. Use `-` while unfinished.
+_TODO_: On completion, describe what was done, the deliverables, and the remaining issues. If not complete, write `-`.
 
 ## 6. Related documents
 
-- _TODO_: List evidence, affected documents, and follow-up using `[[doc-id]]`.
+- _TODO_: Write the basis, the affected documents, and where follow-up is tracked in the form `[[doc-id]]`.

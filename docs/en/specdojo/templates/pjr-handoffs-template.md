@@ -13,17 +13,18 @@ specdojo:
         - _PROJECT_ID_:pjr-index
   translated_from:
     locale: ja
-    commit: 5263f2d5944b9bf422fdf744b0dd48c815962a58
+    source_hash: b893b80c971fd4ae56a99eba25373647922e790e41544fdf421ed893b4754087
+    date: "2026-12-23"
 ---
 
-# Handoffs
+# List of Handoffs
 
-> This list is generated from tickets with `item_type: handoff`. Ticket frontmatter is authoritative. After reading a pending handoff, close it with the receiver as `--by`.
+> This is the list of handoffs generated from the tickets with `item_type: handoff`. The ticket frontmatter is the authoritative source. After reading a handoff that is waiting to be received, run `register close` with the party that received it as `--by`.
 
-## 1. Awaiting receipt
+## 1. Waiting to be received
 
 <!-- specdojo:view-slot=open-handoffs -->
 
-## 2. Received
+## 2. Already received
 
 <!-- specdojo:view-slot=done-handoffs -->

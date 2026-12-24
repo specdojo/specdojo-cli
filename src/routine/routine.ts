@@ -40,7 +40,11 @@ import {
 } from "./definition.js";
 import { spawnInvocation } from "../shared/platform-spawn.js";
 import { selfRunArgs } from "../shared/spawn-self.js";
-import { specdojoRootDir } from "../shared/specdojo-config.js";
+import {
+  getOutputLocale,
+  readConfigUnvalidated,
+  specdojoRootDir,
+} from "../shared/specdojo-config.js";
 import { migrateRoutineStorage } from "./storage.js";
 import {
   acquireRoutineLease,
@@ -273,6 +277,8 @@ function releaseRoutineLock(lockDir: string): void {
 function ensureFreshDistForRoutineRun(): boolean {
   const result = ensureFreshDistBuildForEntry(
     fileURLToPath(new URL("../specdojo.js", import.meta.url)),
+    undefined,
+    getOutputLocale(readConfigUnvalidated()),
   );
   if (result.message) {
     const stream = result.outcome === "rebuild-failed" ? process.stderr : process.stdout;

@@ -4,18 +4,19 @@
 
 import path from "node:path";
 import { codeSpans } from "../markdown.js";
+import { testDocsTranslator, type TestDocsTranslator } from "../messages/index.js";
 import { matchesTestPath } from "../paths.js";
 import { DEFAULT_ITEM_PATTERN, indexRequirementDocuments } from "../requirements.js";
 import { parseRequirementTag, requirementKey } from "../tags.js";
 import type { RequirementDocument } from "../types.js";
+import { missingPopulationMessage } from "./contracts.js";
 import { asInputError, cbtFail } from "./errors.js";
 import type { CbtMatchContext } from "./match-context.js";
 import { isManualRow, topDescribe } from "./placement.js";
+import { isStage, sameStage, stageLabel } from "./stage.js";
 import { locationText } from "./table.js";
 import {
   CBT_FINDING_KINDS,
-  SCENARIO_STAGE,
-  SMOKE_STAGE,
   type CbtFinding,
   type CbtFindingKind,
   type CbtReportConfig,
@@ -76,6 +77,8 @@ export interface CbtMatchInput {
   requirements: RequirementDocument[];
   inventories: TestInventory[];
   context: CbtMatchContext;
+  // 省略時は日本語。
+  t?: TestDocsTranslator;
 }
 
 export interface CbtMatchResult {
@@ -137,7 +140,7 @@ interface RequirementIndex {
   excluded: Set<string>;
 }
 
-function indexRequirements(input: CbtMatchInput): RequirementIndex {
+function indexRequirements(input: CbtMatchInput, t: TestDocsTranslator): RequirementIndex {
   const { config, contracts, requirements } = input;
   const byDocId = asInputError(() =>
     indexRequirementDocuments(
@@ -162,10 +165,7 @@ function indexRequirements(input: CbtMatchInput): RequirementIndex {
   const population = new Map<string, PopulationRow>();
   const excluded = new Set<string>();
   if (requirements.length > 0 && contracts.population === null) {
-    cbtFail(
-      contracts.path,
-      "概要 has no population table (要求の文書, 項目, 扱い, 理由), but requirements are configured",
-    );
+    cbtFail(contracts.path, missingPopulationMessage(t));
   }
   for (const row of contracts.population ?? []) {
     const context = locationText(row.at);
@@ -173,16 +173,16 @@ function indexRequirements(input: CbtMatchInput): RequirementIndex {
     if (document === undefined) {
       cbtFail(
         context,
-        `要求の文書 ${row.document} is not a requirement document in ${config.configPath}; add its path to requirements (the population table uses the whole specdojo.id)`,
+        `${t("column.requirementDocument")} ${row.document} is not a requirement document in ${config.configPath}; add its path to requirements (the population table uses the whole specdojo.id)`,
       );
     }
     const itemIds = row.items ?? document.items.map((item) => item.itemId);
     for (const itemId of itemIds) {
       if (!document.items.some((item) => item.itemId === itemId)) {
-        cbtFail(context, `項目 ${itemId} is not in ${document.path}`);
+        cbtFail(context, `${t("column.item")} ${itemId} is not in ${document.path}`);
       }
       const key = requirementKey({ docId: document.docId, itemId });
-      if (row.treatment === "母集団") population.set(key, row);
+      if (row.treatment === "population") population.set(key, row);
       else excluded.add(key);
     }
   }
@@ -194,7 +194,9 @@ function findSuite(
   stage: string,
   frequency: string | null,
 ): CbtSuite | null {
-  return suites.find((suite) => suite.stage === stage && suite.frequency === frequency) ?? null;
+  return (
+    suites.find((suite) => sameStage(suite.stage, stage) && suite.frequency === frequency) ?? null
+  );
 }
 
 function bindSuite(suite: CbtSuite | null, undecided: boolean, manual: boolean): CbtRowBinding {
@@ -212,10 +214,6 @@ function bindSuite(suite: CbtSuite | null, undecided: boolean, manual: boolean):
     state,
     counted: (state === "decided" || state === "undecided") && !manual,
   };
-}
-
-function stageLabel(stage: string, frequency: string | null): string {
-  return frequency === null ? stage : `${stage}（${frequency}）`;
 }
 
 type TestSide = "contract" | "journey" | "internal";
@@ -283,8 +281,9 @@ function bindToTable<
 // 入力の誤り（母集団の表の文書が要求にない、短縮 ID の衝突など）は検査不能（CbtInputError）とする。
 export function matchCbt(input: CbtMatchInput): CbtMatchResult {
   const { config, contracts, smoke, context } = input;
+  const t = input.t ?? testDocsTranslator();
   const findings = new FindingList();
-  const requirements = indexRequirements(input);
+  const requirements = indexRequirements(input, t);
   const journeyRows = smoke?.rows ?? [];
   const tests = input.inventories.flatMap((inventory) => inventory.tests).sort(compareTests);
 
@@ -333,7 +332,7 @@ export function matchCbt(input: CbtMatchInput): CbtMatchResult {
     ) {
       findings.add(
         "unknown-source",
-        `contract ${row.contractKey}: 正本 ${document} is not a document in documents of ${config.configPath}`,
+        `contract ${row.contractKey}: ${t("column.source")} ${document} is not a document in documents of ${config.configPath}`,
         row.at,
       );
     }
@@ -345,7 +344,7 @@ export function matchCbt(input: CbtMatchInput): CbtMatchResult {
       else {
         findings.add(
           "unknown-id",
-          `contract ${row.contractKey}: 正本 ${document} has no item ${span}`,
+          `contract ${row.contractKey}: ${t("column.source")} ${document} has no item ${span}`,
           row.at,
         );
       }
@@ -387,12 +386,12 @@ export function matchCbt(input: CbtMatchInput): CbtMatchResult {
         );
       }
       const contract = placement.contract;
-      const scenario = contract !== null && contract.stage === SCENARIO_STAGE;
+      const scenario = contract !== null && isStage(contract.stage, "stage.scenario");
       // 契約の側で結べなかったテストは、段が分からないため置き場の誤りを示さない（別の診断で止まる）。
       if (!scenario && (placement.side !== "contract" || contract !== null)) {
         findings.add(
           "req-tag-misplaced",
-          `${testLabel(test)}: tag ${tag} is only for tests of ${SCENARIO_STAGE}`,
+          `${testLabel(test)}: tag ${tag} is only for tests of ${t("stage.scenario")}`,
           testAt(test),
         );
         continue;
@@ -413,7 +412,7 @@ export function matchCbt(input: CbtMatchInput): CbtMatchResult {
       ) {
         findings.add(
           "req-tag-mismatch",
-          `${testLabel(test)}: tag ${tag} differs from 正本 of contract ${contract.contractKey} (${locationText(contract.at)})`,
+          `${testLabel(test)}: tag ${tag} differs from ${t("column.source")} of contract ${contract.contractKey} (${locationText(contract.at)})`,
           testAt(test),
         );
       }
@@ -427,7 +426,7 @@ export function matchCbt(input: CbtMatchInput): CbtMatchResult {
     if (suite === null) {
       findings.add(
         "no-suite",
-        `contract ${row.contractKey}: 段 ${stageLabel(row.stage, row.frequency)} has no suite in ${config.configPath}`,
+        `contract ${row.contractKey}: ${t("column.stage")} ${stageLabel(row.stage, row.frequency, t)} has no suite in ${config.configPath}`,
         row.at,
       );
     }
@@ -460,19 +459,19 @@ export function matchCbt(input: CbtMatchInput): CbtMatchResult {
     if (!recordedPaths.has(file)) {
       findings.add(
         "unlisted-test",
-        `record ${file} is not the テストの置き場 of any contract in ${contracts.path}`,
+        `record ${file} is not the ${t("column.testLocation")} of any contract in ${contracts.path}`,
         { path: file, line: null },
       );
     }
   }
 
   // 5. 道筋の行。
-  const smokeSuite = findSuite(config.suites, SMOKE_STAGE, null);
+  const smokeSuite = findSuite(config.suites, t("stage.smoke"), null);
   const journeyMatches = journeyRows.map((row): JourneyMatch => {
     if (smokeSuite === null) {
       findings.add(
         "no-suite",
-        `journey: 段 ${SMOKE_STAGE} has no suite in ${config.configPath}`,
+        `journey: ${t("column.stage")} ${t("stage.smoke")} has no suite in ${config.configPath}`,
         row.at,
       );
     }
@@ -523,7 +522,7 @@ export function matchCbt(input: CbtMatchInput): CbtMatchResult {
           const first = contracts.population?.find((row) => row.document === document.fullId);
           findings.add(
             "requirement-unlisted",
-            `${document.fullId} ${item.itemId} is neither 母集団 nor 外す in the population table`,
+            `${document.fullId} ${item.itemId} is neither ${t("treatment.population")} nor ${t("treatment.excluded")} in the population table`,
             { path: contracts.path, line: first?.at.line ?? null },
           );
         }
@@ -532,7 +531,7 @@ export function matchCbt(input: CbtMatchInput): CbtMatchResult {
       const rows = contracts.rows.filter((row) => {
         const source = rowItems.get(row);
         return (
-          row.stage === SCENARIO_STAGE &&
+          isStage(row.stage, "stage.scenario") &&
           source?.document === document &&
           source.itemIds.includes(item.itemId)
         );
@@ -541,7 +540,7 @@ export function matchCbt(input: CbtMatchInput): CbtMatchResult {
       if (rows.length === 0 && covered.length === 0) {
         findings.add(
           "requirement-untested",
-          `${document.fullId} ${item.itemId} has no ${SCENARIO_STAGE} row or tagged test`,
+          `${document.fullId} ${item.itemId} has no ${t("stage.scenario")} row or tagged test`,
           populationRow.at,
         );
       }

@@ -13,13 +13,14 @@ specdojo:
         - _PROJECT_ID_:pjr-index
   translated_from:
     locale: ja
-    commit: d81cdc3a2580f9931eabede89997f5fbf24385a0
+    source_hash: ea548396b56c1346e7fdfebe54ffe1c6e42d81b1ddfc0b65fa1fbc8a4072f911
+    date: "2026-12-23"
 ---
 
-# Children by epic
+# Child Items by Epic
 
-> Direct child items and current states are generated from ticket `derived_from`. Ticket frontmatter is authoritative. Child completion alone does not automatically close an epic.
+> This view shows the direct child items generated from `derived_from` in the tickets, and their current statuses. The ticket frontmatter is the authoritative source. An epic is not closed automatically just because its child items are done.
 
-## 1. By epic
+## 1. List by epic
 
 <!-- specdojo:view-slot=epic-items -->

@@ -7,7 +7,7 @@
 | `settings.edit.json` / `settings.review.json` / `settings.report.json` / `settings.orchestrator.json` | `.specdojo/antigravity/` |
 | `orchestrator.md` / `exec-defaults-snippet.yaml` / `agent-members-snippet.yaml`                       | `.specdojo/antigravity/` |
 
-設定はリポジトリ内だけに生成します。agy 1.4.12 以上と、同じ版の `specdojo` が PATH に必要です。認証は利用者自身が公式 CLI で行います。
+設定はリポジトリ内だけに生成します。agy 1.4.12 以上と、設定を生成した版と同じ版の `specdojo` が PATH に必要です。認証は利用者自身が公式 CLI で行います。
 
 [Antigravity の FAQ](https://antigravity.google/docs/faq)（2026-12-04 確認）は、利用者自身のログインで改変していない公式 CLI の `agy -p` を使い、別の harness から tool・subagent として呼ぶことを認めています。資格情報・利用権の第三者ソフト内での直接利用、runtime の改変・迂回、外部 agent loop 向けの生のモデル proxy 化、利用権の共有・プール・転売は禁止されています。
 
@@ -29,7 +29,7 @@ headless の edit は全コマンドを `command(*)` で許可し、git の add�
 対話型は生成された `npm run orch:agy`（または `npm run orch:agy-neon`）か次の入口を使います。
 
 ```sh
-specdojo orchestrator launch --provider antigravity -- --model gemini-pro-orchestrator -i "$(cat .specdojo/antigravity/orchestrator.md)"
+specdojo orchestrator launch --provider antigravity --prompt-file .specdojo/antigravity/orchestrator.md -- --model gemini-pro-orchestrator
 ```
 
 この入口は orchestrator プロファイルと選択 project の宣言済み repository を使い、cwd も `--add-dir` に加えます。保護設定の編集は利用者の承認に従い、秘密情報・Git metadata・push の制限は維持します。直接 `agy` を起動すると、この権限生成処理は適用されません。

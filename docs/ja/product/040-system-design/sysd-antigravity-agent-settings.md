@@ -65,7 +65,7 @@ Linux の `--sandbox` は kernel namespace（nsjail）でコマンドを隔離�
 
 executor 向けの stage 契約は `src/exec/run/agent.ts` が plan 末尾へ付加し、reporter の prompt・出力契約は `src/exec/reporter.ts`、両 stage の進行は `src/exec/run/agent-pipeline.ts` が担う。executor は成果物の編集と検証だけを行い result・lifecycle を更新せず、reporter は evidence から構造化結果を返すだけでファイルを書かない。したがって `templates/antigravity/agents/` は設けない。`config scaffold --provider antigravity` は役割プロファイル、オーケストレーター、provider 設定スニペットと共通 skill をリポジトリへ配置する。user-level 設定生成（`--global`）は対応しない。必要な場合のバックアップ・手動反映・確認手順は配布原本 `templates/antigravity/README.md` に従う。
 
-対話型オーケストレーターはファイル定義 agent ではなく、`npm run orch:agy` が `gemini-pro-orchestrator`、`npm run orch:agy-neon` が `gemini-pro-orchestrator-neon` を指定し、指示本文を `-i` で渡して起動する。渡す本文は、`config scaffold` が追加する両スクリプトでは `.specdojo/antigravity/orchestrator.md`、SpecDojo 本体のプロジェクトリポジトリ（specdojo-specdojo）に手で書いた `orch:agy` では正本の `.agents/specdojo-orchestrator.agent.md` とする。本体のプロジェクトリポジトリに `orch:agy-neon` はない。
+対話型オーケストレーターはファイル定義 agent ではなく、`npm run orch:agy` が `gemini-pro-orchestrator`、`npm run orch:agy-neon` が `gemini-pro-orchestrator-neon` を指定し、指示を `-i` で渡して起動する。`config scaffold` が追加するスクリプトは `orchestrator launch --prompt-file` を使い、Linux・macOS では本文を、改行を引数で渡せない Windows ではファイルを読むよう求める 1 行を渡す。渡す本文は、`config scaffold` が追加する両スクリプトでは `.specdojo/antigravity/orchestrator.md`、SpecDojo 本体のプロジェクトリポジトリ（specdojo-specdojo）に手で書いた `orch:agy` では正本の `.agents/specdojo-orchestrator.agent.md` とする。本体のプロジェクトリポジトリに `orch:agy-neon` はない。
 
 ## 5. 認証・秘密情報
 
@@ -75,7 +75,7 @@ executor 向けの stage 契約は `src/exec/run/agent.ts` が plan 末尾へ付
 
 agy 1.4.12 の `--settings` は JSON またはファイルパスを取り、セッション内だけに適用する（2026-11-02 のローカル `agy --version` / `agy --help` で確認）。通常の scaffold は `settings.edit.json`、`settings.review.json`、`settings.report.json`、`settings.orchestrator.json` を `.specdojo/antigravity/` へ配置し、ユーザーのグローバル設定を書き換えない。
 
-非対話実行は `specdojo agent launch --provider antigravity --role {mode} -- <agy 引数>` を通す。同じ版の `specdojo` が PATH に必要である。runner が追加する `--add-dir` はこの入口を通り、`SPECDOJO_REPO_*` から得た task worktree と cwd に含まれる場合だけ受け付ける。`grade run` は `gradeAgentReadRoots` が返すリポジトリを `--reference-dir` で渡し（`src/exec/agent-read-roots.ts`）、`agent launch` は対象 project の `repos` と照合して、宣言のない場所があれば agy を起動せずに失敗する。対話型は `orchestrator launch --provider antigravity` が選択 project の宣言済み product repository と宣言済み外部 project を同じ生成処理へ渡す。`--reference-dir` と `references` のルートは読み取りだけを許し、同じルートの `write_file` を deny する。任意の外部 repository は自動許可しない。
+非対話実行は `specdojo agent launch --provider antigravity --role {mode} -- <agy 引数>` を通す。設定を生成した版と同じ版の `specdojo` が PATH に必要である。runner が追加する `--add-dir` はこの入口を通り、`SPECDOJO_REPO_*` から得た task worktree と cwd に含まれる場合だけ受け付ける。`grade run` は `gradeAgentReadRoots` が返すリポジトリを `--reference-dir` で渡し（`src/exec/agent-read-roots.ts`）、`agent launch` は対象 project の `repos` と照合して、宣言のない場所があれば agy を起動せずに失敗する。対話型は `orchestrator launch --provider antigravity` が選択 project の宣言済み product repository と宣言済み外部 project を同じ生成処理へ渡す。`--reference-dir` と `references` のルートは読み取りだけを許し、同じルートの `write_file` を deny する。任意の外部 repository は自動許可しない。
 
 `src/exec/antigravity-session.ts` はローカルの役割プロファイル（未配置なら配布原本）に追加ルートの絶対パスと固定の制限を足し、重複を除いた単一の `--settings` JSON を渡す。ファイルを生成・保存しない。ルートの symlink は実体へ正規化し、権限構文で安全に表現できない `(`、`)`、`*` 等を含むルートは拒否する。不正な JSON・ルール配列は起動前に失敗する。
 

@@ -1,0 +1,32 @@
+=== index build
+index は runner が worktree の準備と統合の前に再生成する
+
+=== schema file
+変更に 検査を飛ばす印（specdojo-schema: none / validate=false）のない YAML ファイル（*.yaml / *.yml） がない
+
+=== prettier
+変更に Prettier 対象ファイル（*.md / *.ts / *.js / *.json / *.yaml / *.yml） がない
+
+=== markdownlint
+変更に Markdown ファイル（*.md） がない
+
+=== history links
+変更に 履歴蓄積ファイル（登録簿の個票 controls/project-register/pjr-*.md など、pjr-index.md と runner が書く plan・result を除く） がない
+
+=== catalog, outside the project
+変更が docs/ja/projects/ 配下に及ばない
+
+=== catalog, not configured
+project 'without' に catalog_path が設定されていない
+
+=== missing script
+package.json に npm script 'missing' がない
+
+=== placeholder script
+package.json の npm script 'test' は npm init の仮の script である
+
+=== missing package
+package.json の dependencies / devDependencies に 'missing-package' がない
+
+=== missing script in a product repository
+app1 の package.json に npm script 'missing' がない

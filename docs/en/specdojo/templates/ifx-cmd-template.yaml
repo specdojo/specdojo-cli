@@ -1,0 +1,104 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/ifx-cmd.schema.yaml
+# specdojo-schema: validate=false reason=template
+# See [[specdojo:ifx-cmd-recipe|External Command Integration Specification Recipe]] for the decisions when filling in,
+# and [[specdojo:ifx-cmd-sample|External Command Integration Specification Sample]] for a completed example.
+# Expand the generation-time placeholders, and fill in the remaining entry fields. Refer to the corresponding schema for values and types.
+id: specdojo:ifx-cmd-template
+type: template
+status: ready
+title: External Command Integration Specification Template
+rulebook: none
+metadata_template:
+  id: _LOCAL_ID_
+  type: api
+  status: draft
+  title: _DELIVERABLE_NAME_
+  rulebook: specdojo:ifx-cmd-rulebook
+  version: 1
+  based_on: _BASED_ON_
+
+command:
+  # A fixed name, or the rule for resolving it from the authoritative source. Do not copy a list of variable executables.
+  executable: _EXECUTABLE_
+  # Omit this if there is no subcommand.
+  subcommands:
+    - _SUBCOMMAND_
+  purpose: "_TODO_: Write the purpose of execution and the state after success as seen from the caller."
+  reference: "_TODO_: Identify the document and settings key that are the authoritative source of the startup method, and the target operation."
+  version_constraint: _VERSION_CONSTRAINT_
+  # As a rule, false. If true, write in reference the necessary reason, and where the management of the settings and the validation of the expanded values are described.
+  shell: _SHELL_
+
+streams:
+  stdin:
+    mode: _STDIN_MODE_
+    format: _STDIN_FORMAT_
+    encoding: UTF-8
+    description: "_TODO_: The content passed and the promise about the end of input. Even when it is not used, state explicitly whether it is needed and its format."
+  stdout:
+    format: _STDOUT_FORMAT_
+    encoding: UTF-8
+    description: "_TODO_: The range of the output that is adopted, the authoritative source of its content, and the completion conditions checked separately from the exit code."
+  stderr:
+    format: _STDERR_FORMAT_
+    encoding: UTF-8
+    description: "_TODO_: The distinction between the diagnostic use and the signals used to judge success or failure. The conditions for not outputting secret values."
+
+# Omit files if there is no input or output. If only one side is missing, make the relevant array [] or omit it.
+files:
+  inputs:
+    - path: _INPUT_FILE_PATH_
+      format: _INPUT_FILE_FORMAT_
+      encoding: UTF-8
+      description: "_TODO_: The base of the path and its resolution rule, the use, the party that creates it, and the authoritative source of its content."
+  outputs:
+    - path: _OUTPUT_FILE_PATH_
+      format: _OUTPUT_FILE_FORMAT_
+      encoding: UTF-8
+      description: "_TODO_: The base of the path and its resolution rule, the use, the parties that create and update it, and the authoritative source of its content. Distinguish it from the records saved by the caller."
+
+side_effects:
+  - "_TODO_: Changes to external state and the local environment, the impact on the usage quota and charges, and the boundary of what must not be changed. If there are no side effects, write so."
+
+# Duplicate this for each representative failure. To classify failures with the same code, write in meaning the additional signals, the order of judgment, and the handling when it cannot be classified.
+exit_codes:
+  - code: _SUCCESS_EXIT_CODE_
+    meaning: "_TODO_: The range guaranteed by the success of the process. Map the conditions for checking business completion to stdout."
+    category: success
+    retryable: false
+  - code: _FAILURE_EXIT_CODE_
+    meaning: _FAILURE_MEANING_
+    category: _FAILURE_CATEGORY_
+    retryable: _FAILURE_RETRYABLE_
+
+authentication:
+  # State explicitly even when authentication is not needed, and fill in the fields, including the reference names of injection, according to the schema. Do not write secret values.
+  method: _AUTHENTICATION_METHOD_
+  injection:
+    mechanism: _AUTHENTICATION_INJECTION_MECHANISM_
+    names:
+      - _AUTHENTICATION_REFERENCE_NAME_
+  secret_source: "_TODO_: The source of the authentication state and values, and the boundary of the managing party."
+  log_policy: "_TODO_: What is masked among the arguments, environment variables, stdout, stderr, and saved logs, and when."
+
+# Fill in the constraints according to their basis. If they are undecided, leave the current behavior, the necessary decision, and where to check in a comment or the like.
+execution:
+  working_directory: _WORKING_DIRECTORY_
+  timeout_seconds: _TIMEOUT_SECONDS_
+  network_required: _NETWORK_REQUIRED_
+  max_parallel: _MAX_PARALLEL_
+  idempotency:
+    guaranteed: _IDEMPOTENCY_GUARANTEED_
+    condition: "_TODO_: The conditions that prevent double processing, or the reason why it cannot be guaranteed and the conditions for resuming after checking the existing changes."
+
+error_handling:
+  retry:
+    # Align with retryable in exit_codes. If there is no target, make it [], and match the number of attempts and the way of waiting to a contract that does not retry.
+    on_categories:
+      - _RETRYABLE_CATEGORY_
+    # Write whether the first attempt is included, together with the basis of the conditional retry.
+    max_attempts: _MAX_ATTEMPTS_
+    backoff: _BACKOFF_STRATEGY_
+  timeout_action: "_TODO_: The handling of child processes, incomplete output, and existing changes, and the conditions for resuming or where to check."
+  malformed_output_action: "_TODO_: The decision to stop or retry when output is missing or cannot be parsed, the handling of existing changes, and where to check."
+  authentication_failure_action: "_TODO_: The range that can be detected, the conditions for not retrying automatically, and whom to ask for re-authentication. If authentication is not needed, the handling of an unexpected request for it."

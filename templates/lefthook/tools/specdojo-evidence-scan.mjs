@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// 実行記録（plan / result / evidence / log）に認証情報が残ったまま commit・push されるのを止める。
-// pre-commit では `--staged`、GitHub Actions では `--tracked` で流す。実行記録の置き場は
-// .specdojo/specdojo.config.json の各 project の base_path と execution_path（既定 execution）から決める。
+// Stops commits and pushes of execution records (plan, result, evidence, and log) with credentials.
+// pre-commit runs it with `--staged`, and GitHub Actions with `--tracked`. The records are located by
+// base_path and execution_path (default: execution) of each project in .specdojo/specdojo.config.json.
 // No dependencies or built dist: this hook also runs in linked worktrees without node_modules.
 // Keep the rule order, regex sources/flags and replacements equal to SpecDojo's src/shared/text.ts.
 import { execFile } from "node:child_process";

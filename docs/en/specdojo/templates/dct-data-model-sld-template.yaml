@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: data model deliverables catalog (storage location definition)
+# Placeholder _PROJECT_ID_ is not used for product-level templates.
+# base_path is fixed to the product document directory.
+#
+# This is the sld physical part of the data-model domain. Catalog build merges
+# all dct-data-model-*-template parts by same-name group in sorted file order.
+#
+# For the repetition policy of _TERM_ in local_id (duplicating for multiple business areas / dividing a single area into
+# multiple items), “Repetition policy for business area templates (when to use _TERM_)” in dct-rulebook.md is authoritative.
+id: specdojo:dct-data-model-sld-template
+type: template
+status: draft
+title: Deliverable Catalog (Data Model / Storage Location Definition)
+rulebook: specdojo:dct-rulebook
+domain: data-model
+base_path: /docs/ja/product/010-business-specs/020-data-model
+
+groups:
+  - name: Business data dictionary
+    deliverables:
+      - local_id: sld-_TERM_
+        name: Storage Location Definition
+        kind: work
+        depends_on: []
+        overview: Defines as a list the physical storage locations of the goods handled in the business
+        path: sld-_TERM_.md
+        rulebook: specdojo:sld-rulebook
+        note: "_TERM_ is the short name of the target business area (kebab-case)"
+        done_criteria:
+          - text: Storage locations, what is stored, and the frequency of management are described from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The operation and management policy of the storage locations can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability

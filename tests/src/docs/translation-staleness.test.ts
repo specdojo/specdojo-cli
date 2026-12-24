@@ -51,6 +51,41 @@ describe("translation staleness", () => {
     ]);
   });
 
+  it("reads the list for translations that cannot hold the record in frontmatter", () => {
+    const files = {
+      "docs/ja/a.yaml": "name: 甲\n",
+      "docs/en/a.yaml": "name: A\n",
+      "docs/ja/b.yaml": "name: 乙 改\n",
+      "docs/en/b.yaml": "name: B\n",
+      "docs/ja/c.yaml": "name: 丙\n",
+      "docs/en/c.yaml": "name: C\n",
+      "docs/en/only-en.yaml": "name: not a translation\n",
+      "docs/ja/plan.md": "# 計画\n",
+      "docs/en/plan.md": "# Plan\n",
+    };
+    for (const locale of ["ja", "en"]) mkdirSync(join(repo, "docs", locale), { recursive: true });
+    for (const [path, text] of Object.entries(files)) writeFileSync(join(repo, path), text);
+    const entry = (path: string, text: string): string =>
+      `  ${path}:\n    source_hash: ${createHash("sha256").update(text).digest("hex")}\n    date: "2026-12-01"\n`;
+    writeFileSync(
+      join(repo, "docs/en/translated-from.yaml"),
+      "files:\n" +
+        entry("a.yaml", "name: 甲\n") +
+        entry("b.yaml", "name: 乙\n") +
+        entry("plan.md", "# 計画\n") +
+        entry("gone.yaml", "name: 丁\n"),
+    );
+
+    const rows = checkTranslationStaleness(repo, { locales: ["ja", "en"] });
+
+    expect(rows.map((row) => [row.translation, row.status])).toEqual([
+      ["docs/en/a.yaml", "fresh"],
+      ["docs/en/b.yaml", "stale"],
+      ["docs/en/c.yaml", "missing-translated-from"],
+      ["docs/en/plan.md", "fresh"],
+    ]);
+  });
+
   it("treats a CRLF checkout of the source as fresh against the LF hash", () => {
     mkdirSync(join(repo, "docs/ja"), { recursive: true });
     mkdirSync(join(repo, "docs/en"), { recursive: true });

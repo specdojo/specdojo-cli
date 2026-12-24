@@ -23,7 +23,6 @@ groups:
   - name: 業務データ辞書
     deliverables:
       - local_id: cdt-_TERM_
-        min_size: medium
         name: 分類一覧
         kind: work
         depends_on: []

@@ -131,6 +131,8 @@ function writeCandidateList(deps: UpdateDeps, candidates: readonly DriftCandidat
     );
   }
   for (const group of groups) {
+    // host のスクリプトをまとめて上書きするコマンドは無い。上のファイルごとの確かめで足りる。
+    if (group === "host") continue;
     const command = GENERATED_COMMANDS[group] ?? `config scaffold --provider ${group} --force`;
     deps.write(
       `  - Or overwrite all files of ${group}: npx specdojo ${command} (this also overwrites local edits)\n`,
@@ -309,7 +311,11 @@ function writeNextSteps(deps: UpdateDeps, facts: NextStepFacts): void {
 export async function runUpdate(options: UpdateOptions, deps: UpdateDeps): Promise<UpdateOutcome> {
   const packageJsonPath = path.join(options.repoRoot, "package.json");
   if (!existsSync(packageJsonPath)) {
-    throw new Error(`package.json not found: ${packageJsonPath}`);
+    throw new Error(
+      `package.json not found: ${packageJsonPath}. The distributed files are checked in the directory of .specdojo/specdojo.config.json, ` +
+        `so package.json with ${SPECDOJO_PACKAGE} and node_modules must be in that directory too. ` +
+        "If they are in another directory, compare the distributed files by hand.",
+    );
   }
   const packageJson = await readJson(packageJsonPath);
   const dependency = findDeclaredDependency(packageJson, SPECDOJO_PACKAGE);

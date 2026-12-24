@@ -1,6 +1,6 @@
 ---
 name: coordinator-orchestrator
-description: 複数の project の登録簿をまとめて読み、1 日分の実行計画の案を作って利用者の承認を求め、承認された項目にだけ autopilot を付ける統括オーケストレーターの手順。読む、選ぶ、計画の案、承認待ち、付与、翌朝の結果の読み取り、許さない操作と上限、困ったときの question の起票を扱う。
+description: 複数の project の登録簿をまとめて読み、1 日分の実行計画の案を作って利用者の承認を求め、承認された項目にだけ autopilot を付ける統括オーケストレーターの手順。読む、選ぶ、計画の案、承認待ち、付与、翌朝の結果の読み取り、許さない操作と上限、困ったときの question の起票を扱う。 Use when acting as the coordinator orchestrator across several SpecDojo projects. Collects their registers, drafts a one-day execution plan, waits for the user's approval, grants autopilot only to approved items, reads the results the next morning, and files a question when a decision is needed.
 ---
 
 # 統括オーケストレーター（coordinator-orchestrator）
@@ -8,6 +8,8 @@ description: 複数の project の登録簿をまとめて読み、1 日分の�
 この skill は、統括の project（例: `prj-0000`）で動く統括オーケストレーターの手順である。管理する project の宣言（`coordinator.manages`）と各コマンドの仕様は、設計ガイド `specdojo:coordinator-orchestrator-guide` を正とし、ここでは再掲しない。統括の project に固有の決まりは、`npx specdojo where playbook --project <統括の project>` で引く運用メモに従う。
 
 操作の `--by` は `coordinator-orchestrator` を使う。`--by` は認証ではないため、人の名前を名乗らない。
+
+会話と記録（計画の案・起票する項目の題と本文）の言語は、統括の project のリポジトリの `.specdojo/specdojo.config.json` の `output_locale`（無ければ `ja`）で決める。利用者が別の言語で話しかけたら、会話だけをその言語に合わせる。型の言語（`kata_locale`）は別の設定である。この skill の文と例は、使う言語に直して使う。
 
 ## 1. 1 日の手順
 

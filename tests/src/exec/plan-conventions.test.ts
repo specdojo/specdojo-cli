@@ -59,6 +59,20 @@ afterEach(() => {
 });
 
 describe("stored plan conventions", () => {
+  it("labels the reference in the output language and reads every label back", () => {
+    const f = fixture();
+    const ja = storePlanConventions("## Rules\n\n- rule", f.executionPath, f.planPath, "ja");
+    const en = storePlanConventions("## Rules\n\n- rule", f.executionPath, f.planPath, "en");
+    expect(en).toBe(ja.replace("共通規約", "Common conventions"));
+    for (const reference of [ja, en])
+      expect(expandPlanConventions(`# Plan\n\n${reference}\n`, f.root)).toBe(
+        "# Plan\n\n## Rules\n\n- rule\n",
+      );
+    expect(() => expandPlanConventions("`Common conventions sha256:broken` `x.txt`")).toThrow(
+      "Invalid plan conventions reference",
+    );
+  });
+
   it.each([false, true])(
     "uses the same hash in different checkouts with relative resources (local: %s)",
     (local) => {

@@ -128,10 +128,10 @@ graph LR
 - `timezone` は、DB 環境では `ALTER DATABASE <PROD_DB> SET timezone = 'Asia/Tokyo';` で DB 単位に保存する。開発端末では `docker-compose.yml` の `postgres` サービスに `command: ["postgres", "-c", "timezone=Asia/Tokyo"]` を追加し、既存の `environment` と `volumes` は残す。
 - `connection_limit` は `DATABASE_URL` のクエリ文字列だけに置き、`schema.prisma` には書かない。
 
-### 4.2. 採用値・推奨値・未決事項の区別
+### 4.2. 採用値の見直し条件と未決事項
 
 - **採用値**: PostgreSQL 16.x、Prisma 5.x、`UTF8`、`Asia/Tokyo`。版は技術スタック一覧で決定済み、文字コードとタイムゾーンは業務の前提から決まる。
-- **推奨値**: `max_connections=50`、`connection_limit=10`、`shared_buffers=256MB`。現行の資源（RAM 1GB、店頭端末 1 台）を前提にした値で、資源か端末数が変わったら見直す。
+- **見直し条件つきの採用値**: `max_connections=50`、`connection_limit=10`、`shared_buffers=256MB`。現行の資源（RAM 1GB、店頭端末 1 台）を前提に採用した値で、資源か端末数が変わったら見直す。
 - **未決事項**: 繁忙期にメモリを増やす基準は `ISSUE-03` で扱う。決まるまでは 1GB のまま運用する。
 
 ## 5. 接続設定と秘密情報の扱い
@@ -260,7 +260,7 @@ pg_dump "$DATABASE_URL" -F c -f "/backups/kinuya-db-$(TZ=Asia/Tokyo date +%Y%m%d
    fly scale count 0 --app kinuya-app
    ```
 
-2. **現状のダンプを取る**: 復元を取り消すときの戻り先にする。アプリを止めた後に取るため、止める直前までの書き込みが含まれる。`fly proxy 15432:5432 --app kinuya-db` を起動した別の端末で実行する。
+2. **現状のダンプを取る**: 復元を取り消すときの戻り先にする。アプリを止めた後に取るため、止める直前までの書き込みが含まれる。`fly proxy 15432:5432 --app kinuya-db` を起動した端末とは別の端末で実行する。
 
    ```bash
    pg_dump -h localhost -p 15432 -U <USER> -d <PROD_DB> -F c -f "kinuya-db-before-restore-$(date +%Y%m%d%H%M).dump"

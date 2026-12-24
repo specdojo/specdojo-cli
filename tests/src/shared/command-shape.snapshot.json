@@ -6263,6 +6263,15 @@
           "long": "--no-tmux"
         },
         {
+          "flags": "--output-locale <locale>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--output-locale",
+          "valueName": "locale"
+        },
+        {
           "flags": "--project <id>",
           "value": "required",
           "variadic": false,
@@ -7088,6 +7097,15 @@
           "negate": false,
           "long": "--project",
           "valueName": "projectId"
+        },
+        {
+          "flags": "--prompt-file <path>",
+          "value": "required",
+          "variadic": false,
+          "mandatory": false,
+          "negate": false,
+          "long": "--prompt-file",
+          "valueName": "path"
         },
         {
           "flags": "--provider <name>",

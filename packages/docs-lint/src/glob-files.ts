@@ -36,5 +36,6 @@ export function globFilesSync(
     return [(options.absolute ? path : relative(cwd, path)).replaceAll("\\", "/")];
   });
 
-  return [...new Set(files)].sort((left, right) => left.localeCompare(right));
+  // Without a locale, the order would follow the language of the environment.
+  return [...new Set(files)].sort((left, right) => left.localeCompare(right, "en"));
 }

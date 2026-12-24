@@ -34,6 +34,8 @@ import {
   gradeContentHash,
   gradeResultPathForDocument,
   gradeDocumentId,
+  gradeRecheckCommand,
+  gradeRecheckSummary,
   readGradeResult,
   writeGradeResult,
   type GradeResult,
@@ -57,6 +59,7 @@ import {
   workingRelativePath,
 } from "./targets.js";
 import type { ReviewViewpointsDoc } from "../review/types.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { specdojoRootDir } from "../shared/specdojo-config.js";
 import { buildEvidenceBaseline } from "../shared/evidence-baseline.js";
 import type { EvidenceBaseline } from "../shared/grade-result.js";
@@ -65,7 +68,10 @@ import { findingCause, isFindingCause } from "../shared/finding-cause.js";
 import { nearestContentLine } from "../shared/finding-location.js";
 import {
   dropUngroundedRestatements,
+  holdRecheckLevels,
+  holdRecheckVerdict,
   locateFindingQuote,
+  mergeRecheck,
   previousAgentFindings,
   restatedFindingNotes,
 } from "./previous-findings.js";
@@ -91,6 +97,12 @@ export function normalizeGradeExecutorLine(line: string): string {
   );
   return normalized;
 }
+
+// 行頭で severity と行番号・本文を申告しているが、決まった形でない FINDING（`Finding major line=3:`、
+// `[FINDING] major: ...` など）。読み飛ばすと指摘が黙って消えるため、書き直しを求める。
+// i18n-exempt: agent の出力を読み取る形。全角のコロンも受け付ける。
+const MISWRITTEN_FINDING_RE =
+  /^[\s[(*_`#]*finding[\s\])*_`:([-]+(?:blocker|major|minor|note)[\s\])*_`]*(?:line\s*[=:]|[:：])/i;
 
 export function parseGradeExecutorAnalysis(raw: string): GradeExecutorAnalysis {
   const viewpoints: GradeViewpointInput[] = [];
@@ -124,6 +136,7 @@ export function parseGradeExecutorAnalysis(raw: string): GradeExecutorAnalysis {
     }
     if (inDoneCriteria) {
       if (line.trim() === "") continue;
+      // i18n-exempt: agent の出力を読み取る形。全角のコロンも受け付ける。
       const criterion = line.match(
         /^(DC-[0-9]{3,}):\s*(satisfied|unsatisfied)(?:\s*[:：]\s*(\S.*?))?\s*$/,
       );
@@ -196,7 +209,7 @@ export function parseGradeExecutorAnalysis(raw: string): GradeExecutorAnalysis {
       });
       continue;
     }
-    if (/^FINDING(?:\s|:)/.test(line)) {
+    if (/^FINDING(?:\s|:)/.test(line) || MISWRITTEN_FINDING_RE.test(line)) {
       throw new Error(`line ${lineIndex + 1}: malformed FINDING for ${current.id}`);
     }
   }
@@ -207,6 +220,7 @@ export function parseGradeExecutorAnalysis(raw: string): GradeExecutorAnalysis {
   return { viewpoints, ...(doneCriteria !== undefined ? { doneCriteria } : {}) };
 }
 
+// i18n-exempt: agent の出力の句読点を読み取る形で、画面にも文書にも出さない。
 function normalizeFindingMessageForFidelity(message: string): string {
   return message
     .normalize("NFC")
@@ -787,6 +801,7 @@ export async function renderDoneCriteriaDetail(
 
 // A pass records the evidence the document was checked against (PJR-QTTK); any other verdict
 // keeps the previous baseline, because the document was not confirmed against the new evidence.
+// A pass that still needs a recheck is not a confirmation either.
 function gradeEvidenceBaseline(
   result: GradeResult,
   previous: GradeResult | undefined,
@@ -795,7 +810,7 @@ function gradeEvidenceBaseline(
   opts: { runId?: string; project?: string },
 ): EvidenceBaseline | undefined {
   const kept = previous?.evidence_baseline;
-  if (result.verdict !== "pass") return kept;
+  if (result.verdict !== "pass" || result.recheck) return kept;
   if (result.target !== "deliverable" || !sourceContext) return kept;
   const refs = sourceCatalogEntry(sourceContext, documentPath)?.evidenceRefs;
   if (!refs || refs.length === 0) return undefined;
@@ -862,6 +877,8 @@ export async function applyGradeSubmission(opts: {
    * independent one: neither its severity nor its evidence is checked against the previous grade.
    */
   withoutPreviousFindings?: boolean;
+  /** Language of the findings the CLI adds; the findings of the grader are recorded as written. */
+  locale?: OutputLocale;
   /**
    * Receives notes about finding quotes missing from the body and about restated previous
    * findings. Defaults to a stderr warning.
@@ -958,6 +975,12 @@ export async function applyGradeSubmission(opts: {
         }
       }
       const levelCorrections = [...correctionByViewpoint.values()];
+      const recheck = mergeRecheck({
+        previous: previous?.recheck,
+        current: checked.recheck,
+        shownCount: shownFindings.length,
+        viewpointIds: new Set(agentResults.map((result) => result.id)),
+      });
       const rubric = assertRubric(opts.viewpoints);
       // 大きさの指標は agent の申告ではなく CLI が測った値のため、level_corrections に含めない。
       const size = documentSizeMetrics({
@@ -965,12 +988,17 @@ export async function applyGradeSubmission(opts: {
         target: opts.target,
         limits: rubric.size_limits,
         previous,
+        locale: opts.locale,
       });
       const evaluated = {
         ...input,
         viewpoints: [
-          ...combineSizeFindings(agentResults, size?.findings ?? [], levelCapForFindings),
-          ...deterministicResults(document, opts.viewpoints, opts.target),
+          ...combineSizeFindings(
+            holdRecheckLevels(agentResults, recheck),
+            size?.findings ?? [],
+            levelCapForFindings,
+          ),
+          ...deterministicResults(document, opts.viewpoints, opts.target, opts.locale),
         ],
       };
       const summary = scoreDocument(evaluated, rubric, opts.viewpoints, opts.target);
@@ -1010,6 +1038,12 @@ export async function applyGradeSubmission(opts: {
         opts.target === "deliverable" && definitions && input.done_criteria && detailPath
           ? input.done_criteria
           : undefined;
+      // plan に載せなかった条件を未充足と数えない。
+      const criteriaDefinitions = applicableDoneCriteria(
+        definitions ?? [],
+        opts.viewpoints,
+        document.data.specdojo as Record<string, unknown>,
+      );
       const detailRef = criteriaResults ? detailFile?.id : undefined;
       const sourceHashes = sourceContext
         ? gradeSourceHashes(absolute, document, opts.viewpoints, opts.target, sourceContext)
@@ -1023,7 +1057,7 @@ export async function applyGradeSubmission(opts: {
         ...(opts.reference
           ? { reference: resolveGradeReferenceId(opts.reference, opts.project) }
           : {}),
-        verdict: summary.verdict,
+        verdict: holdRecheckVerdict(summary.verdict, recheck),
         score: summary.score,
         graded_at: gradedAt,
         graded_by: opts.gradedBy,
@@ -1044,17 +1078,26 @@ export async function applyGradeSubmission(opts: {
               },
             }
           : {}),
+        ...(recheck.length > 0 ? { recheck } : {}),
         ...(levelCorrections.length > 0 ? { level_corrections: levelCorrections } : {}),
-        ...(criteriaResults && definitions && detailRef
-          ? { done_criteria: summarizeDoneCriteria(definitions, criteriaResults, detailRef) }
+        ...(criteriaResults && detailRef
+          ? {
+              done_criteria: summarizeDoneCriteria(criteriaDefinitions, criteriaResults, detailRef),
+            }
           : {}),
         ...(size ? { size_metrics: size.metrics } : {}),
       };
+      const recheckSummary = gradeRecheckSummary(result);
+      if (recheckSummary) {
+        note(
+          `${rel}: recheck needed for ${recheckSummary}: the findings lost their evidence, which does not show they were fixed; the level is held until a grade without the previous findings: ${gradeRecheckCommand(result, opts.project)}`,
+        );
+      }
       const baseline = gradeEvidenceBaseline(result, previous, sourceContext, absolute, opts);
       if (baseline) result.evidence_baseline = baseline;
-      if (criteriaResults && definitions && detailPath && detailRef) {
+      if (criteriaResults && detailPath && detailRef) {
         const resultById = new Map(criteriaResults.map((criterion) => [criterion.id, criterion]));
-        const criteria = definitions.map((definition) => {
+        const criteria = criteriaDefinitions.map((definition) => {
           const criterion = resultById.get(definition.id);
           return {
             ...definition,
@@ -1105,6 +1148,7 @@ export async function applyGradeSubmission(opts: {
       gradedBy: opts.gradedBy,
       reference: opts.reference,
       now: opts.now,
+      locale: opts.locale,
       doneCriteria:
         definitions && detailFile ? { definitions, detailRef: detailFile.id } : undefined,
     });

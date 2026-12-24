@@ -1,0 +1,35 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: business acceptance criteria deliverables catalog
+id: specdojo:dct-business-acceptance-criteria-template
+type: template
+status: draft
+title: Deliverable Catalog (Business Acceptance Criteria)
+rulebook: specdojo:dct-rulebook
+domain: business-acceptance-criteria
+base_path: /docs/ja/product/050-business-acceptance-criteria
+
+groups:
+  - deliverables:
+      - local_id: bac-_TERM_
+        min_size: medium
+        name: Business Acceptance Criteria
+        kind: work
+        depends_on: []
+        overview: Defines the conditions, scenarios, and assessment methods that show the result can be accepted for the business
+        path: bac-_TERM_.md
+        rulebook: specdojo:bac-rulebook
+        note: "_TERM_ is the short name of the target business scenario or function (kebab-case)"
+        done_criteria:
+          - text: Business scenarios, acceptance criteria, premises, and expected results are described from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The business validity of the acceptance criteria and the assessment criteria can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The system implementation is designed so that it can satisfy the acceptance criteria
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The criteria can be used as the foundation of acceptance test design
+            roles: [QE]
+            viewpoint: vp-qe-verifiability

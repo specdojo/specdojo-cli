@@ -6,82 +6,89 @@ specdojo:
   rulebook: specdojo:br-rulebook
   translated_from:
     locale: ja
-    commit: 32e5511d28d3ba1e755fd95b6b979f91d3b08835
+    source_hash: 46849c878f4c88a073cf412721d395e7de28b419d64dab888456f9db04061299
+    date: "2026-12-23"
 ---
 
-# Kinuya Candy Shop: Stock Shortage Decision
+# Kinuya Candy Shop: Inventory Shortage Decision
 
-For regular products subject to stock checking, decide whether sellable quantity after reservations is below the reorder point.
+For the regular products subject to the inventory check, decide whether the sellable quantity, which is the inventory minus the reserved units, is below the reorder point.
 
 ## 1. Overview
 
-- Business value: let substitute shopkeepers reach the same judgment from the same stock and notice popular-product shortages.
-- Users and situation: the shop representative or family user representative checks stock when stock, reserved quantity, and reorder point for a product are available.
-- Applicability: compare quantities in units for one regular product at one shop at the same check time. Values are for learning.
-- Exclusions: replenishment of other products, setting reorder points, order quantity, suppliers, approval, inventory updates, and whether a sale is permitted.
+- Business value: Even when someone other than the shop representative minds the shop, they get the same decision from the same inventory and can notice stockouts of popular products.
+- Users and situations of application: Used when the shop representative or the family user representative checks inventory, at the point when the inventory quantity, reserved quantity, and reorder point of a product are all available.
+- Scope of application: For one regular product of a single shop, compare the numbers of units at the same time of checking. The values are for learning.
+- Out of scope: Replenishment decisions for products other than regular products, how the reorder point is decided, order quantities, suppliers, approval of orders, inventory updates, and whether a sale is allowed.
 
 ## 2. Inputs
 
-| Input        | Conceptual data / field   | Purpose                                            | Applicability and missing-value handling           |
-| ------------ | ------------------------- | -------------------------------------------------- | -------------------------------------------------- |
-| Product      | Product identifier        | Associate inputs and results with the same product | Required                                           |
-| Inventory    | Stock quantity (units)    | Starting point for sellable quantity               | Required; includes reserved units                  |
-| Reservations | Reserved quantity (units) | Exclude reserved units                             | Required; explicitly enter 0 for none              |
-| Product      | Reorder point (units)     | Shortage boundary                                  | Required; 0 is valid, not a substitute for absence |
+The following table shows the inputs used for the decision and the handling when they are missing.
+
+| Input          | Conceptual data / field    | Purpose of use                                    | Applicability and missing-value handling                                       |
+| -------------- | -------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Target product | Product identifier         | Map the inputs and the result to the same product | Required                                                                       |
+| Inventory      | Inventory quantity (units) | Starting point of the sellable quantity           | Required. The total including reserved units                                   |
+| Reservation    | Reserved quantity (units)  | Exclude units already reserved                    | Required. State 0 explicitly when there are no reservations                    |
+| Product        | Reorder point (units)      | Boundary regarded as a shortage                   | Required. 0 is also a valid value; do not use it as a substitute for “not set” |
 
 ## 3. Rules (decisions / calculations)
 
 ### 3.1. Decision rules
 
-#### 3.1.1. R-01 Validate inputs
+#### 3.1.1. R-01 Check the inputs
 
-Check inputs in the order in Exceptions / abnormal cases. Stop before calculation if any are invalid.
+Check the inputs in the order shown in “Exceptions / abnormal cases”, and if any input is invalid, do not perform the subsequent calculations.
 
-#### 3.1.2. R-02 Calculate sellable quantity
+#### 3.1.2. R-02 Calculate the sellable quantity
 
-Sellable quantity = stock quantity − reserved quantity. If reservations exceed stock, use the negative result without rounding to zero or treating it as invalid input. Adjusting reservations is outside scope.
+Calculate the sellable quantity as “inventory quantity − reserved quantity”. Even when the reserved quantity exceeds the inventory quantity, do not round the negative value to 0 and do not treat it as invalid input; use it for the decision. Adjusting reservations is out of scope.
 
-#### 3.1.3. R-03 Decide shortage
+#### 3.1.3. R-03 Decide on a shortage
 
-Return Shortage when sellable quantity is less than the reorder point; otherwise return No shortage, including equality.
+If the sellable quantity is less than the reorder point, the decision is “Shortage”; if it is equal or greater, the decision is “No shortage”.
 
 ### 3.2. Decision examples
 
-Product identifier is `ITEM-A` unless specified. Results beginning `E-` return no decision value.
+The following table shows the rules applied and the expected result for each set of inputs. The product identifier is `ITEM-A`, and examples whose expected result starts with `E-` do not return a decision value.
 
-| Example | Inputs (stock / reserved / reorder point, units) | Applied rules  | Expected result                                             |
-| ------- | ------------------------------------------------ | -------------- | ----------------------------------------------------------- |
-| 1       | 12 / 3 / 10                                      | `R-02`, `R-03` | Sellable 9, Shortage                                        |
-| 2       | 13 / 3 / 10                                      | `R-02`, `R-03` | Sellable 10, No shortage (boundary)                         |
-| 3       | 0 / 0 / 0                                        | `R-02`, `R-03` | Sellable 0, No shortage                                     |
-| 4       | 2 / 4 / 0                                        | `R-02`, `R-03` | Sellable −2, Shortage (over-reservation)                    |
-| 5       | 8 / missing / 10                                 | `R-01`         | `E-01`                                                      |
-| 6       | 8 / 0.5 / 10                                     | `R-01`         | `E-02`                                                      |
-| 7       | −1 / 0 / 10                                      | `R-01`         | `E-03`                                                      |
-| 8       | −1 / missing / 10                                | `R-01`         | `E-01` first; show `E-03` on re-evaluation after correction |
-| 9       | Missing product identifier; 8 / 0 / 10           | `R-01`         | `E-01`; cannot associate result with a product              |
+| Example | Inputs and premises (inventory quantity / reserved quantity / reorder point, unit: units) | Applied rules  | Expected result                                                              |
+| ------- | ----------------------------------------------------------------------------------------- | -------------- | ---------------------------------------------------------------------------- |
+| 1       | 12 / 3 / 10                                                                               | `R-02`, `R-03` | Sellable quantity 9, Shortage                                                |
+| 2       | 13 / 3 / 10                                                                               | `R-02`, `R-03` | Sellable quantity 10, No shortage (exactly at the boundary)                  |
+| 3       | 0 / 0 / 0                                                                                 | `R-02`, `R-03` | Sellable quantity 0, No shortage                                             |
+| 4       | 2 / 4 / 0                                                                                 | `R-02`, `R-03` | Sellable quantity −2, Shortage (reservations exceed inventory)               |
+| 5       | 8 / not set / 10                                                                          | `R-01`         | `E-01`                                                                       |
+| 6       | 8 / 0.5 / 10                                                                              | `R-01`         | `E-02`                                                                       |
+| 7       | −1 / 0 / 10                                                                               | `R-01`         | `E-03`                                                                       |
+| 8       | −1 / not set / 10                                                                         | `R-01`         | `E-01` comes first. `E-03` is shown in the reassessment after the correction |
+| 9       | Product identifier not set, 8 / 0 / 10                                                    | `R-01`         | `E-01`. The result cannot be associated with a product                       |
 
 ## 4. Outputs
 
-| Output            | Meaning, unit, or category                    | Consumer                                      |
-| ----------------- | --------------------------------------------- | --------------------------------------------- |
-| Product           | Input product identifier                      | Person checking stock                         |
-| Sellable quantity | Units excluding reservations; may be negative | Check the shortage reason                     |
-| Shortage decision | Shortage / No shortage; not an order decision | Shop representative considering replenishment |
-| Invalid input     | Exception ID and affected field names         | Input owner correcting data                   |
+The following table shows the items that this rule returns and their consumers.
 
-For invalid input, return only the exception ID and field names. Inability to decide is not No shortage.
+| Output            | Meaning, unit, or category                                   | Consumer                                                  |
+| ----------------- | ------------------------------------------------------------ | --------------------------------------------------------- |
+| Target product    | Product identifier of the input                              | Comparison by the person who checked the inventory        |
+| Sellable quantity | Number of units excluding reserved units. It can be negative | Confirming the reason for the shortage                    |
+| Shortage decision | “Shortage / No shortage”. It does not finalize an order      | Consideration of replenishment by the shop representative |
+| Invalid input     | Exception ID and names of the applicable fields              | Correction by the person who entered the input            |
+
+For invalid input, return only the exception ID and the field names, and do not treat being unable to decide as “No shortage”.
 
 ## 5. Exceptions / abnormal cases
 
-| ID     | Situation                      | Handling                                      | User's next action                                              |
-| ------ | ------------------------------ | --------------------------------------------- | --------------------------------------------------------------- |
-| `E-01` | Any required field missing     | Return missing field names                    | Enter values; ask the shop representative for the reorder point |
-| `E-02` | Any quantity is not an integer | Return field names; no conversion or rounding | Re-enter whole-unit quantities                                  |
-| `E-03` | Any quantity is negative       | Return negative field names                   | Check and correct records                                       |
+The following table shows the handling and the user's next action for each type of invalid input.
 
-Do not decide for any exception. The input owner corrects and retries. If several types apply, return the first type in `E-01` → `E-02` → `E-03` order and all fields of that type. Callers must not invent unavailable input values before invoking this rule.
+| ID     | Situation                               | Handling                                        | User's next action                                                 |
+| ------ | --------------------------------------- | ----------------------------------------------- | ------------------------------------------------------------------ |
+| `E-01` | One of the required fields is not set   | Return the names of the fields that are not set | Enter them. Confirm the reorder point with the shop representative |
+| `E-02` | One of the quantities is not an integer | Return the field names. Do not convert or round | Enter the values again as numbers of units                         |
+| `E-03` | One of the quantities is negative       | Return the names of the negative fields         | Check and correct the records                                      |
+
+For every exception, do not decide; the person who entered the input corrects it and has the decision made again. When the invalid inputs are of multiple types, return the first type in the order `E-01` → `E-02` → `E-03`, and show all fields of that type. When the caller cannot obtain an input, it must not fill in the value by guessing and call this rule.
 
 ## 6. Notes / future issues
 
-No unresolved matters. Approval requires that examples 1–9 have uniquely derivable results from `R-01`–`R-03` and the order of `E-01`–`E-03`.
+There are no unresolved matters. The condition for approving this rule is that the expected results of decision examples 1–9 can be derived uniquely from the order of `R-01`–`R-03` and `E-01`–`E-03`.

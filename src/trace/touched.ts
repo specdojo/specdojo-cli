@@ -2,17 +2,28 @@
 // The commit hook passes the staged change and CI passes a base revision. It only warns: the
 // document may still be right, and a person decides whether to edit it or run trace confirm.
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import type { EvidenceRef } from "../shared/catalog-render.js";
+import { isYamlDocument, parseYamlMetadata } from "../shared/document-metadata.js";
 import { isSkippedEvidenceFile, sourceEvidenceHash } from "../shared/evidence-hash.js";
-import { readSpecdojoNamespace } from "../shared/frontmatter-namespace.js";
+import { parseSpecdojoNamespace } from "../shared/frontmatter-namespace.js";
 import { gitEnvironment } from "../shared/git-environment.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import {
   repoResolverContextForProject,
+  requireAvailable,
   resolveRepoPathValue,
   type RepoResolverContext,
 } from "../shared/repo-resolver.js";
-import { evidenceDocuments, selectProjectId } from "./stale.js";
+import { getOutputLocale, loadConfig } from "../shared/specdojo-config.js";
+import { errorSummary } from "../shared/text.js";
+import { traceTranslator, type TraceTranslator } from "./messages/index.js";
+import {
+  evidenceDocuments,
+  selectProjectId,
+  skippedCatalogLines,
+  type SkippedCatalog,
+} from "./stale.js";
 
 /** One changed file: its content before and after the change (`undefined` when absent). */
 export type FileChange = { path: string; before?: string; after?: string };
@@ -33,7 +44,13 @@ export type TraceTouchedReport = {
   ready: number;
   changedFiles: number;
   touched: TouchedDocument[];
+  /** Documents whose status or evidence cannot be read; they may be ready and touched. */
+  skipped: SkippedDocument[];
+  /** Catalog files that cannot be read; the documents they list were not checked. */
+  skippedCatalogs: SkippedCatalog[];
 };
+
+export type SkippedDocument = { path: string; localId: string; reason: string };
 
 function refCovers(refPath: string, file: string): boolean {
   if (refPath === "." || refPath === "") return !isSkippedEvidenceFile(file);
@@ -41,8 +58,12 @@ function refCovers(refPath: string, file: string): boolean {
   return file.startsWith(`${refPath}/`) && !isSkippedEvidenceFile(file.slice(refPath.length + 1));
 }
 
+/** A symbol names declarations in one file; other refs cover a file or a directory. */
+function isEvidenceFile(entry: ReadyEvidenceDocument["refs"][number], file: string): boolean {
+  return entry.ref.symbol ? file === entry.path : refCovers(entry.path, file);
+}
+
 function changesEvidence(change: FileChange, refPath: string, symbol?: string): boolean {
-  // A symbol names declarations in one file; other refs cover a file or a directory.
   const hashOf = (content: string | undefined) =>
     sourceEvidenceHash(content, change.path, refPath === change.path ? symbol : undefined);
   return hashOf(change.before) !== hashOf(change.after);
@@ -59,9 +80,10 @@ export function findTouchedEvidence(
   const touched: TouchedDocument[] = [];
   for (const document of documents) {
     const evidence: TouchedEvidence[] = [];
-    for (const { ref, path } of document.refs) {
+    for (const entry of document.refs) {
+      const { ref, path } = entry;
       const files = changes
-        .filter((change) => (ref.symbol ? change.path === path : refCovers(path, change.path)))
+        .filter((change) => isEvidenceFile(entry, change.path))
         .filter((change) => changesEvidence(change, path, ref.symbol))
         .map((change) => change.path);
       if (files.length > 0) evidence.push({ ref, files });
@@ -94,8 +116,15 @@ function showBlob(root: string, spec: string): string | undefined {
 
 export type ChangeRange = { staged: true } | { base: string };
 
-/** Changed files of the staged change or of `base...HEAD`, with both versions' content. */
-export function collectGitChanges(root: string, range: ChangeRange): FileChange[] {
+/**
+ * Changed files of the staged change or of `base...HEAD`. Both versions' content is read only for
+ * the files `isNeeded` selects: each read starts git, and the other files can be large.
+ */
+export function collectGitChanges(
+  root: string,
+  range: ChangeRange,
+  isNeeded: (path: string) => boolean,
+): { changedFiles: number; changes: FileChange[] } {
   let names: string;
   let before: (path: string) => string | undefined;
   let after: (path: string) => string | undefined;
@@ -109,54 +138,84 @@ export function collectGitChanges(root: string, range: ChangeRange): FileChange[
     before = (path) => showBlob(root, `${mergeBase}:${path}`);
     after = (path) => showBlob(root, `HEAD:${path}`);
   }
-  return names
-    .split("\0")
-    .filter((path) => path.length > 0)
+  const paths = names.split("\0").filter((path) => path.length > 0);
+  const changes = paths
+    .filter(isNeeded)
     .sort()
     .map((path) => ({ path, before: before(path), after: after(path) }));
+  return { changedFiles: paths.length, changes };
 }
 
 function realRoot(path: string): string {
   return existsSync(path) ? realpathSync(path) : path;
 }
 
-function documentStatus(context: RepoResolverContext, path: string): string | undefined {
-  try {
-    const location = resolveRepoPathValue(context, path);
-    if (!location.available || !existsSync(location.absolutePath)) return undefined;
-    const status = readSpecdojoNamespace(readFileSync(location.absolutePath, "utf8")).status;
-    return typeof status === "string" ? status : undefined;
-  } catch {
+/**
+ * Status of a document, or undefined when it is not written yet or has no SpecDojo metadata.
+ * Throws when the status cannot be known, so that the document is reported instead of dropped.
+ */
+function documentStatus(
+  context: RepoResolverContext,
+  path: string,
+  t: TraceTranslator,
+): string | undefined {
+  const location = resolveRepoPathValue(context, path);
+  requireAvailable(location, path);
+  if (!existsSync(location.absolutePath) || !statSync(location.absolutePath).isFile()) {
     return undefined;
   }
+  const content = readFileSync(location.absolutePath, "utf8");
+  const metadata = isYamlDocument(path)
+    ? parseYamlMetadata(content)
+    : parseSpecdojoNamespace(content);
+  if (metadata === undefined) return undefined;
+  const status = (metadata as { status?: unknown } | null)?.status;
+  if (typeof status !== "string") throw new Error(t("skipped.invalidStatus"));
+  return status;
 }
 
+export type ReadyEvidence = Pick<TraceTouchedReport, "skipped" | "skippedCatalogs"> & {
+  documents: ReadyEvidenceDocument[];
+};
+
 /**
- * Ready catalog documents with the evidence refs that live in the repository at `gitRoot`.
- * Evidence in another declared repository is checked by running the command there.
+ * Ready catalog documents with the evidence refs that live in the repository at `gitRoot`, and
+ * what could not be read. Evidence in another declared repository is checked by running the
+ * command there.
  */
 export function readyEvidenceDocuments(
   rootDir: string,
   projectId: string,
   gitRoot: string,
-): ReadyEvidenceDocument[] {
+): ReadyEvidence {
   const context = repoResolverContextForProject(rootDir, projectId);
+  const t = traceTranslator(getOutputLocale(loadConfig(rootDir).config));
   const root = realRoot(gitRoot);
+  const catalog = evidenceDocuments(rootDir, projectId);
   const documents: ReadyEvidenceDocument[] = [];
-  for (const document of evidenceDocuments(rootDir, projectId)) {
-    if (documentStatus(context, document.path) !== "ready") continue;
+  const skipped: SkippedDocument[] = [];
+  for (const document of catalog.documents) {
+    const entry = { path: document.path, localId: document.localId };
+    try {
+      if (documentStatus(context, document.path, t) !== "ready") continue;
+    } catch (error) {
+      skipped.push({ ...entry, reason: errorSummary(error) });
+      continue;
+    }
     const refs: ReadyEvidenceDocument["refs"] = [];
+    const problems: string[] = [];
     for (const ref of document.refs) {
       try {
         const location = resolveRepoPathValue(context, ref.path);
         if (realRoot(location.root) === root) refs.push({ ref, path: location.path });
-      } catch {
-        // An unresolvable ref is reported by catalog validate, not here.
+      } catch (error) {
+        problems.push(errorSummary(error));
       }
     }
-    if (refs.length > 0) documents.push({ path: document.path, localId: document.localId, refs });
+    if (problems.length > 0) skipped.push({ ...entry, reason: problems.join("; ") });
+    if (refs.length > 0) documents.push({ ...entry, refs });
   }
-  return documents;
+  return { documents, skipped, skippedCatalogs: catalog.skippedCatalogs };
 }
 
 export function traceTouched(opts: {
@@ -166,12 +225,21 @@ export function traceTouched(opts: {
 }): TraceTouchedReport {
   const projectId = selectProjectId(opts.rootDir, opts.project);
   const gitRoot = git(opts.rootDir, ["rev-parse", "--show-toplevel"]).trim();
-  const changes = collectGitChanges(gitRoot, opts.range);
-  const documents = readyEvidenceDocuments(opts.rootDir, projectId, gitRoot);
+  const { documents, skipped, skippedCatalogs } = readyEvidenceDocuments(
+    opts.rootDir,
+    projectId,
+    gitRoot,
+  );
+  const refs = documents.flatMap((document) => document.refs);
+  const { changedFiles, changes } = collectGitChanges(gitRoot, opts.range, (file) =>
+    refs.some((ref) => isEvidenceFile(ref, file)),
+  );
   return {
     ready: documents.length,
-    changedFiles: changes.length,
-    touched: changes.length === 0 ? [] : findTouchedEvidence(documents, changes),
+    changedFiles,
+    touched: findTouchedEvidence(documents, changes),
+    skipped,
+    skippedCatalogs,
   };
 }
 
@@ -186,8 +254,21 @@ const NEXT_STEP =
 export function formatTraceTouchedReport(
   report: TraceTouchedReport,
   format: "text" | "github" = "text",
+  locale?: OutputLocale,
 ): string {
-  const lines: string[] = [];
+  const t = traceTranslator(locale);
+  const lines = [
+    ...skippedCatalogLines(report.skippedCatalogs, locale),
+    ...report.skipped.map(({ path, localId, reason }) =>
+      t("skipped.document", { path, id: localId, reason }),
+    ),
+  ];
+  const skippedCount = lines.length;
+  // One annotation for all of them: GitHub shows only a limited number per step.
+  if (format === "github" && skippedCount > 0) {
+    const message = t("skipped.annotation", { count: skippedCount });
+    lines.push(`::warning title=trace touched skipped items::${message}`);
+  }
   for (const document of report.touched) {
     if (format === "github") {
       for (const evidence of document.evidence) {
@@ -212,7 +293,7 @@ export function formatTraceTouchedReport(
   }
   if (format === "text" && report.touched.length > 0) lines.push(`  -> ${NEXT_STEP}`);
   lines.push(
-    `trace touched: changed=${report.changedFiles} ready=${report.ready} touched=${report.touched.length}`,
+    `trace touched: changed=${report.changedFiles} ready=${report.ready} touched=${report.touched.length} skipped=${skippedCount}`,
   );
   return `${lines.join("\n")}\n`;
 }

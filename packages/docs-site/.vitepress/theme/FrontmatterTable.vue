@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useData, withBase } from "vitepress";
+import { ownValue } from "../own-value";
 
 const { frontmatter, page } = useData();
 
@@ -58,7 +59,7 @@ function toParts(value: unknown): ValuePart[] {
 function toPart(value: unknown): ValuePart {
   if (value !== null && typeof value === "object") return { text: JSON.stringify(value) };
   const text = String(value);
-  const href = docLinks.value[text];
+  const href = ownValue(docLinks.value, text);
   return href ? { text, href: withBase(href) } : { text };
 }
 </script>

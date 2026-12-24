@@ -1,8 +1,8 @@
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
-import { listFilesRecursive } from "../../../src/shared/fs.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { listFilesRecursive, replaceFile } from "../../../src/shared/fs.js";
 
 describe("listFilesRecursive", () => {
   let root = "";
@@ -24,5 +24,39 @@ describe("listFilesRecursive", () => {
     expect(listFilesRecursive(root, { exclude: (p) => p === join(root, ".git") })).toEqual([
       join(root, "a.txt"),
     ]);
+  });
+});
+
+describe("replaceFile", () => {
+  const busy = (code: string) => Object.assign(new Error(`${code}: rename`), { code });
+
+  it.each(["EPERM", "EACCES", "EBUSY"])("waits on Windows while a reader causes %s", (code) => {
+    const rename = vi.fn<(from: string, to: string) => void>();
+    rename.mockImplementationOnce(() => {
+      throw busy(code);
+    });
+    replaceFile("a", "b", { platform: "win32", rename });
+    expect(rename).toHaveBeenCalledTimes(2);
+  });
+
+  it("gives up on Windows with the original error", () => {
+    const rename = vi.fn(() => {
+      throw busy("EPERM");
+    });
+    expect(() => replaceFile("a", "b", { platform: "win32", rename })).toThrow("EPERM: rename");
+    expect(rename).toHaveBeenCalledTimes(40);
+  });
+
+  it("does not retry other errors or other platforms", () => {
+    for (const [platform, code] of [
+      ["win32", "ENOENT"],
+      ["linux", "EPERM"],
+    ] as const) {
+      const rename = vi.fn(() => {
+        throw busy(code);
+      });
+      expect(() => replaceFile("a", "b", { platform, rename })).toThrow(code);
+      expect(rename).toHaveBeenCalledTimes(1);
+    }
   });
 });

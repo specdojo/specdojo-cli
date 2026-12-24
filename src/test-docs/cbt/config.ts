@@ -2,13 +2,10 @@ import { isRecord } from "../../shared/catalog-render.js";
 import { load } from "../../shared/yaml.js";
 import { configKindOf } from "../config-kind.js";
 import { matchesTestPath } from "../paths.js";
+import { testDocsTranslator, type TestDocsTranslator } from "../messages/index.js";
 import { cbtFail } from "./errors.js";
-import {
-  SMOKE_STAGE,
-  type CbtReportConfig,
-  type CbtRequirementSource,
-  type CbtSuite,
-} from "./types.js";
+import { isStage, stageLabel, stageName } from "./stage.js";
+import type { CbtReportConfig, CbtRequirementSource, CbtSuite } from "./types.js";
 
 const CONFIG_KEYS = [
   "kind",
@@ -100,13 +97,17 @@ function rejectDuplicates(values: readonly string[], context: string, label: str
   }
 }
 
-function readRequirement(value: unknown, context: string): CbtRequirementSource {
+function readRequirement(
+  value: unknown,
+  context: string,
+  t: TestDocsTranslator,
+): CbtRequirementSource {
   const source = mapping(value, context);
   for (const key of LEGACY_POPULATION_KEYS) {
     if (source[key] !== undefined) {
       cbtFail(
         `${context}.${key}`,
-        "is not used here; write the population in the table of the contracts document (概要)",
+        `is not used here; write the population in the table of the contracts document (${t("section.population")})`,
       );
     }
   }
@@ -136,6 +137,7 @@ function readSuite(value: unknown, context: string): CbtSuite {
     cbtFail(`${context}.evidence`, "must be tests or external");
   }
   const stage = requiredText(suite.stage, `${context}.stage`);
+  // i18n-exempt: 段と頻度を分ける括弧の記号。
   if (/[（()）]/.test(stage)) {
     cbtFail(`${context}.stage`, "write the part in parentheses as frequency");
   }
@@ -163,27 +165,39 @@ function readSuite(value: unknown, context: string): CbtSuite {
   };
 }
 
-function suiteStageLabel(suite: CbtSuite): string {
-  return suite.frequency === null ? suite.stage : `${suite.stage}（${suite.frequency}）`;
-}
-
-function readSuites(value: unknown, context: string, smoke: string | null): CbtSuite[] {
+function readSuites(
+  value: unknown,
+  context: string,
+  smoke: string | null,
+  t: TestDocsTranslator,
+): CbtSuite[] {
   const suites = list(value, context).map((entry, index) =>
     readSuite(entry, `${context}[${index}]`),
   );
   const names = suites.map((suite) => suite.name);
   rejectDuplicates(names, context, "suite name");
   // 契約の行は、段と頻度が同じ suites に 1 つだけ結ぶ。
-  rejectDuplicates(suites.map(suiteStageLabel), context, "stage and frequency");
-  const smokeSuite = suites.findIndex((suite) => suite.stage === SMOKE_STAGE);
+  rejectDuplicates(
+    suites.map((suite) => stageLabel(suite.stage, suite.frequency, t)),
+    context,
+    "stage and frequency",
+  );
+  const smokeSuite = suites.findIndex((suite) => isStage(suite.stage, "stage.smoke"));
   if (smokeSuite >= 0 && smoke === null) {
-    cbtFail(`${context}[${smokeSuite}].stage`, `stage ${SMOKE_STAGE} needs smoke in the config`);
+    cbtFail(
+      `${context}[${smokeSuite}].stage`,
+      `stage ${stageName(suites[smokeSuite].stage, t)} needs smoke in the config`,
+    );
   }
   return suites;
 }
 
 // CBT 向けの設定（`kind: cbt-report`、`version: 1`）を読む。誤りは直すキーを示して止める。
-export function parseCbtReportConfig(text: string, configPath: string): CbtReportConfig {
+export function parseCbtReportConfig(
+  text: string,
+  configPath: string,
+  t: TestDocsTranslator = testDocsTranslator(),
+): CbtReportConfig {
   let parsed: unknown;
   try {
     parsed = load(text);
@@ -229,11 +243,11 @@ export function parseCbtReportConfig(text: string, configPath: string): CbtRepor
     smoke,
     documents: pathList(config.documents, at("documents")),
     requirements: requirements.map((entry, index) =>
-      readRequirement(entry, `${at("requirements")}[${index}]`),
+      readRequirement(entry, `${at("requirements")}[${index}]`, t),
     ),
     testFiles: pathList(config.test_files, at("test_files")),
     inventories,
-    suites: readSuites(config.suites, at("suites"), smoke),
+    suites: readSuites(config.suites, at("suites"), smoke, t),
     manualRecords,
     internalTests,
     outDir: requiredPath(config.out_dir, at("out_dir")),

@@ -10,6 +10,8 @@ import type {
   StoredGradeVerdict,
   StoredGradeFinding,
   StoredGradeLevelCorrection,
+  StoredGradeRecheck,
+  StoredUngroundedReason,
   GradeResult,
 } from "../shared/grade-result.js";
 import {
@@ -26,6 +28,8 @@ import {
   readGradeResult,
   readGradeResultForDocument,
   gradeFindingCount,
+  gradeRecheckCommand,
+  gradeRecheckSummary,
 } from "../shared/grade-result.js";
 
 export type {
@@ -34,6 +38,8 @@ export type {
   StoredGradeVerdict,
   StoredGradeFinding,
   StoredGradeLevelCorrection,
+  StoredGradeRecheck,
+  StoredUngroundedReason,
   GradeResult,
 };
 
@@ -51,6 +57,8 @@ export {
   readGradeResult,
   readGradeResultForDocument,
   gradeFindingCount,
+  gradeRecheckCommand,
+  gradeRecheckSummary,
 };
 
 const GRADE_RESULT_SCHEMA = "docs/specdojo/schemas/v1/grade-result.schema.yaml";

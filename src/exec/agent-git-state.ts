@@ -1,3 +1,5 @@
+import type { OutputLocale } from "../shared/output-locale.js";
+import { execTranslator } from "./messages/index.js";
 import { gitResult } from "./worktree.js";
 
 export type AgentGitStateSnapshot = Readonly<{
@@ -12,13 +14,43 @@ function commandSnapshot(repoRoot: string, args: string[]): string {
   return JSON.stringify({ status: result.status, stdout, stderr });
 }
 
-function isRunnerOwnedLocalConfigEntry(entry: string): boolean {
+// Variables that `git branch --track`, `git push -u` and `git remote add` write. The local config
+// is shared by every worktree, so the user or another run can write them while the agent runs.
+const TRACKING_BRANCH_VARIABLES = new Set(["remote", "merge", "rebase"]);
+const ADDED_REMOTE_VARIABLES = new Set(["url", "fetch", "tagopt", "gh-resolved"]);
+
+type ConfigValues = ReadonlyMap<string, readonly string[]>;
+
+function configKey(entry: string): string {
   const separator = entry.indexOf("\n");
-  const key = (separator === -1 ? entry : entry.slice(0, separator)).toLowerCase();
+  return separator === -1 ? entry : entry.slice(0, separator);
+}
+
+function configValues(entries: readonly string[]): ConfigValues {
+  const values = new Map<string, string[]>();
+  for (const entry of entries) {
+    const key = configKey(entry);
+    values.set(key, [...(values.get(key) ?? []), entry.slice(key.length)]);
+  }
+  return values;
+}
+
+/**
+ * Whether a difference in `key` is ordinary parallel work rather than something an agent must not
+ * change: a tracking branch created or deleted, or a remote added. Everything else is compared,
+ * including the URL of an existing remote, push destinations, and commands run by fetch or push.
+ */
+function isParallelWorkChange(key: string, before: ConfigValues, after: ConfigValues): boolean {
+  const match = /^(branch|remote)\.(.+)\.([^.]+)$/s.exec(key);
+  if (!match) return false;
+  const [, section, , variable] = match as unknown as [string, string, string, string];
+  const prefix = key.slice(0, -variable.length);
+  const present = (values: ConfigValues): boolean =>
+    [...values.keys()].some((candidate) => candidate.startsWith(prefix));
+  if (section === "remote") return !present(before) && ADDED_REMOTE_VARIABLES.has(variable);
   // VS Code records the merge base after it discovers a branch created for an exec worktree.
-  // The write can land while the agent is running, but it describes runner-created branch
-  // metadata and neither changes repository behavior nor belongs to the agent worktree.
-  return /^branch\..+\.vscode-merge-base$/.test(key);
+  if (variable === "vscode-merge-base" || !present(after)) return true;
+  return !before.has(key) && TRACKING_BRANCH_VARIABLES.has(variable);
 }
 
 function localConfigSnapshot(repoRoot: string): string {
@@ -27,17 +59,32 @@ function localConfigSnapshot(repoRoot: string): string {
   const stderr = typeof result.stderr === "string" ? result.stderr.trim() : "";
   if (result.status !== 0) return JSON.stringify({ status: result.status, stdout, stderr });
 
-  // Drop only runner-owned metadata. Preserve order and duplicates because duplicate scalar
-  // settings can be order-sensitive, and changing them must remain detectable.
-  const entries = stdout
-    .split("\0")
-    .filter((entry) => entry !== "" && !isRunnerOwnedLocalConfigEntry(entry));
+  // Preserve order and duplicates because duplicate scalar settings can be order-sensitive, and
+  // changing them must remain detectable.
+  const entries = stdout.split("\0").filter((entry) => entry !== "");
   return JSON.stringify({ status: result.status, entries });
 }
 
+/** Entries of both snapshots without the differences that parallel work makes. */
+function guardedConfigEntries(before: string, after: string): [string[], string[]] {
+  const entries = [localConfigEntries(before), localConfigEntries(after)] as const;
+  const [beforeValues, afterValues] = entries.map(configValues) as [ConfigValues, ConfigValues];
+  const guarded = (list: readonly string[]): string[] =>
+    list.filter((entry) => !isParallelWorkChange(configKey(entry), beforeValues, afterValues));
+  return [guarded(entries[0]), guarded(entries[1])];
+}
+
+function localConfigChanged(before: string, after: string): boolean {
+  if (before === after) return false;
+  // Without entries on both sides (the config could not be read) any difference counts.
+  if (![before, after].every((snapshot) => snapshot.includes('"entries"'))) return true;
+  const [guardedBefore, guardedAfter] = guardedConfigEntries(before, after);
+  return JSON.stringify(guardedBefore) !== JSON.stringify(guardedAfter);
+}
+
 // Agent は成果物だけを編集し、commit と Git 設定変更は親 runner が管理する。
-// agent の cwd で解決した linked worktree の HEAD と、runner 所有メタデータを除く
-// 共有 local config を agent 起動前後で比較し、provider の権限設定をすり抜けた
+// agent の cwd で解決した linked worktree の HEAD と、共有 local config のうち並行の作業が
+// 普通に変えるもの（isParallelWorkChange）を除いた設定を agent 起動前後で比較し、provider の権限設定をすり抜けた
 // Git 操作も merge や親検証より前に検知する。
 export function captureAgentGitStateSnapshot(repoRoot: string): AgentGitStateSnapshot {
   return {
@@ -56,7 +103,7 @@ export function changedAgentGitStateFields(
   const after = captureAgentGitStateSnapshot(repoRoot);
   const changed: string[] = [];
   if (before.head !== after.head) changed.push("HEAD");
-  if (before.localConfig !== after.localConfig) changed.push("local-config");
+  if (localConfigChanged(before.localConfig, after.localConfig)) changed.push("local-config");
   return changed;
 }
 
@@ -136,13 +183,6 @@ function localConfigEntries(snapshot: string): string[] {
   return [];
 }
 
-function localConfigKeys(entries: readonly string[]): string[] {
-  return entries.map((entry) => {
-    const separator = entry.indexOf("\n");
-    return separator === -1 ? entry : entry.slice(0, separator);
-  });
-}
-
 function describeKeyDifference(before: readonly string[], after: readonly string[]): string[] {
   const removed = [...before];
   const added: string[] = [];
@@ -163,7 +203,9 @@ export function describeAgentGitStateChanges(
   repoRoot: string,
   before: AgentGitStateSnapshot,
   fields: readonly string[],
+  locale?: OutputLocale,
 ): string {
+  const t = execTranslator(locale);
   const after = captureAgentGitStateSnapshot(repoRoot);
   const sections: string[] = [];
   if (fields.includes("HEAD")) {
@@ -176,16 +218,20 @@ export function describeAgentGitStateChanges(
     );
   }
   if (fields.includes("local-config")) {
+    const [guardedBefore, guardedAfter] = guardedConfigEntries(
+      before.localConfig,
+      after.localConfig,
+    );
     const difference = describeKeyDifference(
-      localConfigKeys(localConfigEntries(before.localConfig)),
-      localConfigKeys(localConfigEntries(after.localConfig)),
+      guardedBefore.map(configKey),
+      guardedAfter.map(configKey),
     );
     sections.push(
       [
-        "local-config（値は資格情報を含みうるため出力しない。キー名のみ）:",
+        t("protection.localConfig"),
         ...(difference.length > 0
           ? difference.map((line) => `  ${line}`)
-          : ["  キー構成は同じで値だけが変わりました。"]),
+          : [`  ${t("protection.localConfigValues")}`]),
       ].join("\n"),
     );
   }

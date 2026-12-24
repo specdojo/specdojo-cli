@@ -59,22 +59,47 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
 
 ## 2. トップレベルのキー
 
-| キー                 | 必須 | 既定値                                 | 役割・利用箇所                                                                                                       |
-| -------------------- | ---- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `version`            | 必須 | なし。現行値は `1`                     | 設定形式のバージョンです。すべての config 利用コマンドが検証します。                                                 |
-| `current_project`    | 任意 | コマンドにより `projects` の先頭を使用 | `--project` と `SPECDOJO_PROJECT` を省略したときの対象 project です。                                                |
-| `agent_members_path` | 任意 | `.specdojo/agent-members.yaml`         | 全 project が共有する保護済み agent 定義です。`.specdojo/` 配下の YAML だけを指定できます。                          |
-| `kata_authority`     | 任意 | リポジトリのディレクトリ名             | 利用者が新しく作る kata のリポジトリ単位の authority です。英小文字・数字・ハイフンで指定します。                    |
-| `kata_locale`        | 任意 | `ja`                                   | SpecDojo の kata（rulebook・standard・recipe・sample・template）の言語です。`ja` か `en` を指定します。              |
-| `projects`           | 必須 | なし                                   | project ID をキー、project 設定を値とするオブジェクトです。複数 project を1ファイルで扱えます。                      |
-| `external_projects`  | 任意 | なし                                   | 別リポジトリの project をローカルの別名で宣言します。`register add`・`orchestrator launch`・文書サイトが使用します。 |
-| `references`         | 任意 | なし                                   | 読むだけのディレクトリを別名で宣言します。`orchestrator launch` が使用します。                                       |
+| キー                 | 必須 | 既定値                         | 役割・利用箇所                                                                                                       |
+| -------------------- | ---- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `version`            | 必須 | なし。現行値は `1`             | 設定形式のバージョンです。すべての config 利用コマンドが検証します。                                                 |
+| `current_project`    | 任意 | `projects` の先頭              | `--project` と `SPECDOJO_PROJECT` を省略したときの対象 project です。                                                |
+| `agent_members_path` | 任意 | `.specdojo/agent-members.yaml` | 全 project が共有する保護済み agent 定義です。`.specdojo/` 配下の YAML だけを指定できます。                          |
+| `kata_authority`     | 任意 | リポジトリのディレクトリ名     | 利用者が新しく作る kata のリポジトリ単位の authority です。英小文字・数字・ハイフンで指定します。                    |
+| `kata_locale`        | 任意 | `ja`                           | SpecDojo の kata（rulebook・standard・recipe・sample・template）の言語です。`ja` か `en` を指定します。              |
+| `output_locale`      | 任意 | `ja`                           | CLI が作る文と文書の言語です。`ja` か `en` を指定します。英語になる範囲は後述します。                                |
+| `projects`           | 必須 | なし                           | project ID をキー、project 設定を値とするオブジェクトです。複数 project を1ファイルで扱えます。                      |
+| `external_projects`  | 任意 | なし                           | 別リポジトリの project をローカルの別名で宣言します。`register add`・`orchestrator launch`・文書サイトが使用します。 |
+| `references`         | 任意 | なし                           | 読むだけのディレクトリを別名で宣言します。`orchestrator launch` が使用します。                                       |
 
-対象 project の一般的な解決順序は、`--project <id>`、`SPECDOJO_PROJECT`、`current_project`、`projects` の先頭です。一部のコマンドは `current_project` を参照せず `projects` の先頭へフォールバックするため、複数 project では `--project` を明示してください。
+対象 project の解決順序は、`--project <id>`、`SPECDOJO_PROJECT`、`current_project`、`projects` の先頭です。複数 project の構成で `current_project` と違う project を扱うときは、`--project` を明示してください。
 
 `kata_authority` は project ごとではなくリポジトリ全体で共有します。省略時は元リポジトリのディレクトリ名を小文字・ハイフン形式へ正規化した値です。worktree でも元リポジトリの名前を使います。利用者の kata は `docs/ja/specdojo/<種類>s/<kata_authority>/` 配下に置かれ、この authority の ID だけを利用者リポジトリから解決します。値は英小文字から始め、英小文字・数字・ハイフンだけを使います。project ID と区別するため `prj-` で始めず、SpecDojo 本体専用の `specdojo` も使いません。0.4.4 のあいだは旧 `docs/ja/kata/` も移行元として読みます。
 
-`kata_locale` もリポジトリ全体で共有します。kata の解決では選んだ言語の variant（`docs/<locale>/specdojo/` 配下の同じ id・同じ相対パスの文書）を先に探し、無ければ `ja` に戻ります。eject した利用リポジトリの kata が package 同梱より優先される順は変わりません。CLI の出力、オーケストレーターの案内、project の文書の置き場所（`docs/ja/projects/`）の言語は切り替えません。登録簿の template も、個票の節を日本語の見出しで扱うため `ja` を使います。`ja` と `en` 以外の値は設定の読み込みと kata の解決でエラーになります。`init` は project 名の後に言語を質問し、非対話では `--kata-locale <ja|en>` で指定します。
+`kata_locale` もリポジトリ全体で共有します。kata の解決では選んだ言語の variant（`docs/<locale>/specdojo/` 配下の同じ id・同じ相対パスの文書）を先に探し、無ければ `ja` に戻ります。eject した利用リポジトリの kata が package 同梱より優先される順は変わりません。CLI の出力（次の `output_locale` で選びます）、オーケストレーターの案内、project の文書の置き場所（`docs/ja/projects/`）の言語は切り替えません。登録簿の個票・一覧・派生ビューと成果物カタログの索引の template は、CLI が書く文と言語をそろえるため `output_locale` で選びます。`ja` と `en` 以外の値は設定の読み込みと kata の解決でエラーになります。`init` では `--kata-locale <ja|en>` で指定し、`output_locale` も同じ言語になります。
+
+`output_locale` は、CLI が作る文書の見出し・表の列・説明の文の言語を、リポジトリ全体で選びます。`kata_locale` とは独立していて、`kata_locale` だけを `en` にしても CLI の出力は `ja` のままです。環境変数と、コマンドごとに切り替えるオプションはありません。対話の `init` の最初の質問の答えと `init --kata-locale en` は両方をその言語にし、別々に決めるときは `--output-locale <ja|en>` を足します。`init` と `config init` は、すでにある `output_locale` を上書きしません。切り替えた後は `specdojo build` で生成物を作り直してください。`ja` と `en` 以外の値は設定の読み込みでエラーになります。
+
+- `en` で英語になるのは、いまは次のものです。ほかの文は日本語のまま出ます。
+  - `build --only dashboard` が作る 3 つの文書（`dashboard.md`・`exec-records.md`・`catalog-scaffold.md`）
+  - `build --only yaml-pages` が作る YAML の表示ページの見出し・表の列・注記。YAML の中身は訳しません。
+  - `build --only catalog` が作る成果物カタログの表示ページと索引、`catalog` の画面の表示とエラー。`catalog plan prompt` が出す agent への指示。
+  - `build --only register` が作る登録簿の一覧と派生ビュー、`register` の画面の表示とエラー。`register add` などが新しく作る個票（英語の雛形から作ります）。すでにある個票の見出しは書き換えず、日本語と英語の個票が混ざっていても同じに扱います。
+  - `build --only exec`（`exec refresh`）と `exec claim` が作るガントチャート（`gantt-chart*.md`・`gantt-chart*.svg`）の題・表の列・進捗サマリー。`exec` の記録と状態のコマンドの画面の表示は、どの設定でも英語です。
+  - `exec run` が result に書く見出し・表の列・注記・引き継ぎ（保護機構の停止、最上位の新規ファイル、トレーサビリティなど）と、検証が該当しない理由、job と review の判定の文。`exec smoke` が起票する待ちの理由。
+  - `exec plan`・`exec run` が作る plan・result・review の文書。選んだ言語の雛形（`docs/<locale>/specdojo/exec-templates/`）を使い、CLI が差し込む文と、plan に載せる共通のレビュー観点の題名・確認内容も同じ言語にそろえます。その言語の雛形が無い文書は日本語の雛形で作り、`[output_locale] <雛形>: no 'en' version; using the 'ja' version` と標準エラー出力に知らせます。英語の雛形は、package が持つすべての雛形にあります。利用リポジトリに置いた雛形は、日本語だけでも package の英語の雛形より優先します。
+  - `exec run` は、設定によらずどちらの言語の plan・result・個票も読みます。途中で設定を切り替えても、前に作った文書のまま再開できます。
+  - `orchestrator watch-scan` の朝報告・見張りの記録の文・画面の種類の名前。朝報告は、前の言語で書いた記録の決まった文も選んだ言語に直して載せます。診断の agent への指示も選んだ言語で書きます。
+  - `trace specs` が作る対応表と検査の表示、`trace stale --report` が書く朝報告。対応表は `build` では作り直されないため、切り替えた後に `trace specs` を流します。
+  - `test-docs generate` が作る派生レポート（`cbt-report.md`）と旧形式の文書、画面の診断とエラー。これも `build` では作り直されないため、切り替えた後に `test-docs generate` を流します。
+  - `schedule strategy generate` が作る strategy の題名・段や節目の名前・注記と、画面のエラーと警告。`build --only schedule` が作る track の題名と完了済みの task の名前。段の `description`（agent への指示）。どちらも一括の `build` では作り直されないため、切り替えた後に `schedule strategy generate --force`、`build --only schedule --force` の順に流します。
+  - `grade run`・`grade apply` が採点の記録に付ける、機械の検査と大きさの指標の指摘の文、`grade run --kata` の結果の一覧、採点者への指示（plan）。記録の文は、次に採点したときに切り替わります。
+  - `coordinator dashboard` の表と、`coordinator plan draft` が起票する計画の題・表・入力。`notice apply` が起票する項目に CLI が付ける文。`init`・`config init` が書くメンバー名簿と成果物カタログの索引の題名・説明と、`init`・`config init --project` の画面の表示（`init` で英語を選んだときと、`output_locale` を `en` にした設定がすでにあるとき）。オプションの値の誤りは、どの設定でも英語で示します。`exec run` が review の前の採点を実行しない理由の表示。お知らせの本文と、カタログの雛形から取る領域の表示名は日本語のままです。
+  - `orchestrator handoff` が起票する項目の題と、「進行中」・「判断待ち」の章の中身。`orchestrator night` の朝報告と、起票する承認待ちの題・説明。`orchestrator integration-tests` の朝報告、`orchestrator inbox-triage` が案を拒否した理由。`orchestrator attach` が会話に入れる `[specdojo]` の行と、仕分けの agent への指示。
+  - `init`・`config init` が `.gitignore` と `.gitattributes` に足す見出しのコメント、`config scaffold --viewpoints` が書くレビュー観点の題名、廃止した `register_sync` のエラーに出る手順の案内（同じ言語のガイドを示します）。すでに書いたコメントは、切り替えても書き直しません。コマンドの `--help` は、どの設定でも英語です。
+  - `devcontainer scaffold` と `init` が書く `ssh-config.sample` のコメントと、`devcontainer scaffold`・`devcontainer host-script` の画面の表示。雛形から写すスクリプトと provider の設定例のコメントは、どの設定でも英語です。agent と skill への指示文は日本語のままです。`config scaffold` と、`--project` を付けない `config init` の画面の案内は英語です。
+- 対話型オーケストレーターと統括オーケストレーターも、この設定の言語で会話し、commit のメッセージと起票する項目の題・説明・本文を書きます。別の言語で話しかけると、会話だけがその言語になります（[[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]]）。
+- 登録簿の件名や task 名など、project のデータは訳しません。ID・設定のキー・コマンド名・状態の値も、どちらの言語でも同じです。
+- 日付（`YYYY-MM-DD`）・時刻・数の書き方は、どちらの言語でも同じです。
 
 ### 2.1. `external_projects`のキー
 
@@ -147,7 +172,7 @@ v0.10.0 から、コード・文書などを読むだけのディレクトリを
 | `claude`      | `--add-dir` で読み取り範囲を追加し、`--disallowedTools 'Edit(//<path>/**)'` で編集を拒否します。`Edit` のパス規則は Write・NotebookEdit にも適用されます。                                                                            |
 | `codex`       | `--sandbox workspace-write` を指定し、既存の外部読み取り範囲を使います。書き込みを許す `--add-dir` に参照先を渡しません。追加の `sandbox_workspace_write.writable_roots` と、一時ディレクトリの暗黙の書き込み許可も起動時に外します。 |
 | `copilot`     | `--add-dir` と `--deny-tool 'write(<path>/**)'` を指定します。パスの glob を扱える CLI が必要です。                                                                                                                                   |
-| `antigravity` | セッションの `read_file(<path>/)` と `write_file(<path>/)` の deny を生成し、参照先を読み取り専用にします。                                                                                                                           |
+| `antigravity` | セッションの `read_file(<path>/)` の許可と `write_file(<path>/)` の deny を生成し、参照先を読み取り専用にします。                                                                                                                     |
 | `opencode`    | 既存の V1 権限注入と同じ形式で、選択 agent の `external_directory` に参照先を追加し、相対パスの `edit` を `deny` にします。                                                                                                           |
 
 Claude Code・Copilot・OpenCode の編集拒否は provider のファイルツールの規則です。任意の shell・MCP 経由の書き込みを OS レベルで隔離するものではありません。参照先の変更を許可する追加設定や、sandbox を解除するオプションを併用しないでください。厳密な隔離が必要な環境では参照先を読み取り専用でマウントします。規則の詳細は [Claude Code の権限](https://code.claude.com/docs/en/permissions)と [Copilot CLI の権限](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference)を参照してください。
@@ -280,6 +305,8 @@ routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で�
 
 `exec_defaults` のファイルには、provider ごとの `providers.<provider>.agent_timeout_seconds` で agent の CLI の 1 回の起動の時間の上限（秒）を書けます。未指定なら上限はありません。上限に達すると、runner は CLI のプロセスグループを SIGTERM、10 秒後に SIGKILL で止め、run を block にして理由にこのキーを残します。書き方と動きは [[specdojo:exec-config-guide|exec設定ガイド]] の「exec-defaults」を参照してください。
 
+Windows では、`exec_defaults` の `command_template` などの agent のコマンドを Git for Windows の `bash.exe` で動かします。`bash.exe` の場所は設定ファイルではなく、環境変数 `SPECDOJO_GIT_BASH` に絶対パスで指定します。指定しなければ、`git` の場所と既定の導入先から探します。詳細は [[specdojo:exec-config-guide|exec設定ガイド]] の「Windows での起動」を参照してください。
+
 `parent_validations` の要素は、共有 defaults と同じく検証 ID、または `{ "id": "<id>", "repo": "<repo>" }` です。共有 defaults を複製せず、プロダクトリポジトリを持つ project だけに検証を追加できます。たとえば `prj-0002` だけで `specdojo-lp` の型と lint を検査する設定は次のとおりです。
 
 ```json
@@ -345,7 +372,7 @@ routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で�
 | `commit_body_instructions` | 任意 | なし                           | 本文の言語や書き方の決まりです。executor への指示に足します。`commit_body` が `true` のときだけ指定できます。                        |
 | `rerun_commit`             | 任意 | `numbered`                     | 同じ項目を流し直したときの commit の形です。`numbered` は 1 行目に `(run N)` を付け、`fixup` は `fixup!` の commit にします。        |
 
-register の worktree 実行では、`exec run --integration-branch <repo>=<branch>` により `integration_branch` を run ごとに上書きできます。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。指定方法、ローカルブランチの検査、並列実行と再開時の扱いは [[specdojo:command-reference-exec]] を参照してください。
+register の worktree 実行では、`exec run --integration-branch <repo>=<branch>` により `integration_branch` を run ごとに上書きできます。統合先の優先順位は「run の指定 → `repos[].integration_branch` → そのリポジトリの現在のブランチ」です。統合先は run の開始時に記録するため、実行中に `integration_branch` や現在のブランチを変えても、その run の統合先は変わりません。指定方法、ローカルブランチの検査、並列実行と再開時の扱いは [[specdojo:command-reference-exec]] を参照してください。
 
 `preview_branch` は、文書サイトの開発中の版のように、統合ブランチの内容をそのまま公開するブランチを宣言します。宣言したリポジトリでだけ、`specdojo guarded-push --repo <name> --branch <preview_branch>` が統合ブランチ（`integration_branch`、省略時は `develop`）の先端を送ります。送り方と表示は [[specdojo:command-reference-orchestrator]] の `guarded-push` を参照してください。統合ブランチと同じ名前、`main`・`master`・`develop`・`HEAD`、`main/`・`master/`・`develop/`・`release/`・`exec/`・`feature/`・`hotfix/`・`project/`・`refs/`・`tags/` で始まる名前、Git のブランチ名として不正な名前は宣言できません。
 

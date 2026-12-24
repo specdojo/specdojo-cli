@@ -14,7 +14,6 @@ groups:
   - name: 業務データ辞書
     deliverables:
       - local_id: cld-_TERM_
-        min_size: medium
         name: 分類定義（非推奨）
         kind: work
         depends_on: []

@@ -7,9 +7,16 @@ import {
   scheduleTaskKey,
   SCHEDULE_TASK_ID_LIMIT,
 } from "../shared/schedule-task-id.js";
+import { readCatalogDocs } from "../catalog/build.js";
+import {
+  collectResolvedDeliverables,
+  type ResolvedDeliverable,
+} from "../catalog/build-references.js";
 import type { DctDoc, DctSection } from "../catalog/types.js";
 import type { AgentAssignment } from "../shared/agent-types.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { resolveAgentMember, type MemberRoster } from "../shared/specdojo-config.js";
+import { scheduleTranslator } from "./messages/index.js";
 import {
   expandPhaseSetSelection,
   normalizePhaseSetSelection,
@@ -317,6 +324,58 @@ function topoSort(deliverables: DeliverableInfo[], crossDeps: CrossDomainDep[]):
   return sorted;
 }
 
+/**
+ * Check that both ends of every cross_domain_dependencies entry exist. A dependency outside the
+ * scope adds nothing to the order, so a misspelled local_id would otherwise pass unnoticed.
+ */
+function validateCrossDomainDependencies(opts: {
+  dependencies: readonly CrossDomainDep[];
+  /** Deliverables this track schedules, or that are complete and may have left the scope. */
+  resolvedLocalIds: ReadonlySet<string>;
+  scopeCatalogPaths: readonly string[];
+  /** Every local_id of the scope catalogs, including the ones the scope leaves out. */
+  scopeCatalogLocalIds: ReadonlySet<string>;
+  locale?: OutputLocale;
+}): { errors: string[]; warnings: string[] } {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const outside = opts.dependencies.flatMap((dependency, index) =>
+    (["dependent", "requires"] as const)
+      .filter((field) => !opts.resolvedLocalIds.has(dependency[field]))
+      .map((field) => ({
+        field: `cross_domain_dependencies[${index}].${field}`,
+        localId: dependency[field],
+      })),
+  );
+  if (outside.length === 0) return { errors, warnings };
+
+  const known = new Set(opts.scopeCatalogLocalIds);
+  const unreadable: string[] = [];
+  for (const directory of new Set(opts.scopeCatalogPaths.map((path) => dirname(path)))) {
+    const { loaded, skipped } = readCatalogDocs(directory, opts.locale);
+    for (const { doc } of loaded) {
+      const deliverables: ResolvedDeliverable[] = [];
+      collectResolvedDeliverables(doc.groups, "", deliverables);
+      for (const { item } of deliverables) known.add(item.local_id);
+    }
+    unreadable.push(...skipped.map((entry) => `${entry.file}: ${entry.reason}`));
+  }
+
+  const t = scheduleTranslator(opts.locale);
+  for (const values of outside) {
+    if (known.has(values.localId)) {
+      warnings.push(t("crossDependency.outsideTrack", values));
+      continue;
+    }
+    const files = unreadable.join("; ");
+    errors.push(
+      t("crossDependency.unknown", values) +
+        (files ? ` ${t("crossDependency.unreadableCatalogs", { files })}` : ""),
+    );
+  }
+  return { errors, warnings };
+}
+
 // --- Main export ---
 
 function validateAgentAssignment(
@@ -358,7 +417,9 @@ export function buildScheduleTrack(
   baseDir: string,
   roster?: MemberRoster | null,
   allocateIds = true,
+  locale?: OutputLocale,
 ): BuildResult {
+  const t = scheduleTranslator(locale);
   const errors: string[] = [];
   const warnings: string[] = [];
 
@@ -408,6 +469,8 @@ export function buildScheduleTrack(
 
   // Load deliverables from catalogs
   const allDeliverables: DeliverableInfo[] = [];
+  const scopeCatalogPaths: string[] = [];
+  const scopeCatalogLocalIds = new Set<string>();
   for (const ref of strategy.scope.catalogs) {
     // Paths start with '/' and are relative to repo root (baseDir)
     const catalogPath = resolve(baseDir, ref.path.replace(/^\//, ""));
@@ -438,6 +501,8 @@ export function buildScheduleTrack(
       null,
       allDeliverables,
     );
+    scopeCatalogPaths.push(catalogPath);
+    for (const localId of catalogLocalIds) scopeCatalogLocalIds.add(localId);
     for (const localId of selectedLocalIds ?? []) {
       if (!catalogLocalIds.has(localId)) {
         errors.push(
@@ -465,11 +530,33 @@ export function buildScheduleTrack(
     }
   }
 
+  // Completed deliverables: generate a single 000 task instead of full phase expansion
+  const completedLocalIds = new Set(
+    (strategy.initial_state?.completed_deliverables ?? [])
+      .filter((c) => c.completed_through === undefined)
+      .map((c) => c.local_id),
+  );
+
+  const crossDeps = strategy.cross_domain_dependencies ?? [];
+  if (errors.length === 0) {
+    const checked = validateCrossDomainDependencies({
+      dependencies: crossDeps,
+      resolvedLocalIds: new Set([
+        ...allDeliverables.map((deliverable) => deliverable.local_id),
+        ...completedLocalIds,
+      ]),
+      scopeCatalogPaths,
+      scopeCatalogLocalIds,
+      locale,
+    });
+    errors.push(...checked.errors);
+    warnings.push(...checked.warnings);
+  }
+
   if (errors.length > 0)
     return { projectId, track, status, startDate, tasks: [], milestones: [], errors, warnings };
 
   // Topological sort
-  const crossDeps = strategy.cross_domain_dependencies ?? [];
   let sorted: DeliverableInfo[];
   try {
     sorted = topoSort(allDeliverables, crossDeps);
@@ -488,13 +575,6 @@ export function buildScheduleTrack(
     errors.push(err instanceof Error ? err.message : String(err));
     return { projectId, track, status, startDate, tasks: [], milestones: [], errors, warnings };
   }
-
-  // Completed deliverables: generate a single 000 task instead of full phase expansion
-  const completedLocalIds = new Set(
-    (strategy.initial_state?.completed_deliverables ?? [])
-      .filter((c) => c.completed_through === undefined)
-      .map((c) => c.local_id),
-  );
 
   // Map local_id → finalize task ID for dependency resolution
   const finalizeTaskId = new Map<string, string>();
@@ -568,7 +648,7 @@ export function buildScheduleTrack(
       taskMap.set(taskId, {
         local_id: d.local_id,
         phase_suffix: "000",
-        name: "完了済み",
+        name: t("track.completedTask"),
         duration_days: 0.001,
         depends_on: [...firstDeps],
         owner,

@@ -52,8 +52,8 @@ terms:
     term: 実装エビデンス参照
     englishName: implementation evidence reference
     aliases: [実装エビデンス]
-    definition: 実装反映の作業で現在動作を調べるために、成果物カタログへ登録する読み取り専用の調査入力。
-    notes: "`evidence_refs` は参照の種別・パス・確認目的を持つ。`reflect-implementation` の意図から選ぶ `retrofit` で用い、成果物間の依存、編集対象、意図された仕様の正本にはしない。実行の証跡である evidence とは区別する。"
+    definition: 成果物の作成・更新で現在動作を調べるために、成果物カタログへ登録する読み取り専用の調査入力。
+    notes: "`evidence_refs` は参照の種別・パス・確認目的を持つ。`reflect-implementation` の意図から選ぶ `retrofit` で用い、`draft`・`fully-guided`・`recipe-guided` の edit でも根拠として読む。成果物間の依存、編集対象、意図された仕様の正本にはしない。実行の証跡である evidence とは区別する。"
     category: tm-planning
     relatedTerms: [tm-task-intent, tm-approach, tm-planning-dependency]
     source: "`docs/specdojo/schemas/v1/dct.schema.yaml` の `EvidenceRef`、[[specdojo:dct-rulebook|成果物カタログ作成ルール]] の `evidence_refs`"
@@ -172,9 +172,9 @@ terms:
   - id: tm-approach
     term: approach
     englishName: approach
-    aliases: [流（進め方）, 進め方, Ryu, 流]
+    aliases: [進め方]
     definition: 作業の目的と型の利用可能性に応じて、成果物を作成・更新・レビューする手順の方針。
-    notes: 戦略の段や段ごとの上書きの `approach` に対応し、plan の進め方を選ぶ。intent と保存済みの型の評価結果などから導出する。値ごとの意味は approach リファレンス、許容値は戦略 schema が参照する `Approach` を正本とする。
+    notes: 道場の用語としての呼び名は「流」（Ryu）で、[[gl-kata|用語集（型の記述）]] に定める。戦略の段や段ごとの上書きの `approach` に対応し、plan の進め方を選ぶ。intent と保存済みの型の評価結果などから導出する。値ごとの意味は approach リファレンス、許容値は戦略 schema が参照する `Approach` を正本とする。
     category: tm-planning
     relatedTerms: [tm-task-intent, tm-phase, tm-cross-deliverable-pass]
     source: "`docs/specdojo/schemas/v1/sch-strategy.schema.yaml` の `Phase.approach`・`owner_rules`、[[specdojo:approach-reference|approach リファレンス]]"

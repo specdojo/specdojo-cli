@@ -1,0 +1,19 @@
+ERROR: 生成した strategy の project id 'test' が 'elsewhere' と一致しない。
+ERROR: Milestone ID 'G-DEMO-first-pass' が sch-strategy-demo.yaml と sch-strategy-other.yaml で重複している。
+ERROR: Milestone ID 'G-DEMO-refine-pass' が sch-strategy-demo.yaml と sch-strategy-other.yaml で重複している。
+ERROR: Milestone ID 'G-DEMO-review-pass' が sch-strategy-demo.yaml と sch-strategy-other.yaml で重複している。
+ERROR: Milestone ID 'M-DEMO-demo' が sch-strategy-demo.yaml と sch-strategy-other.yaml で重複している。
+ERROR: roles_path が見つからない: absent-roles.yaml
+ERROR: local_id 'ordinary' が test:dct-demo と test:dct-other で重複している。
+ERROR: finished: approach_rules に intent 宣言がない
+ERROR: ordinary: approach_rules に intent 宣言がない
+ERROR: representative: approach_rules に intent 宣言がない
+ERROR: representative: strategy profile の選択結果が無い。
+ERROR: ordinary: strategy profile の選択結果が無い。
+ERROR: finished: strategy profile の選択結果が無い。
+ERROR: gate owner 'GHOST' は pm-roles.yaml に存在しない。
+ERROR: owner_rules が空になる。判定済みの成果物が 1 件も無い。
+ERROR: sch-strategy-demo.yaml/approach_rules: must NOT have fewer than 1 items
+ERROR: sch-strategy-demo.yaml/phase_sets: must NOT have fewer than 1 properties
+ERROR: sch-strategy-demo.yaml/owner_rules: must NOT have fewer than 1 items
+WARN: Duplicate local_id in scope (kept first): ordinary

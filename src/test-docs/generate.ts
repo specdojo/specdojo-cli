@@ -1,8 +1,10 @@
 import { readFile, mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { format, resolveConfig } from "prettier";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { analyzeTestDocs, termOutPath, type Analysis } from "./analyze.js";
 import { parseTestDocsConfig, resolveTestDocsConfig } from "./config.js";
+import { testDocsTranslator, type TestDocsTranslator } from "./messages/index.js";
 import { mergeTestRecords, parseReport } from "./reports.js";
 import { readRequirementDocument } from "./requirements.js";
 import { renderTermDocument, renderTraceDocument } from "./render.js";
@@ -27,6 +29,8 @@ export interface GenerateOptions {
   // true のとき書き込まず、生成結果と既存のファイルの差を報告する。
   check: boolean;
   failOn: readonly FindingKind[];
+  // 文書と診断の言語。省くと既定（日本語）。
+  locale?: OutputLocale;
 }
 
 export interface GeneratedFile {
@@ -61,6 +65,7 @@ async function readOptional(root: string, relative: string): Promise<string | un
 export async function loadTestDocsConfig(
   root: string,
   configPath: string,
+  t: TestDocsTranslator,
 ): Promise<TestDocsConfig> {
   const raw = parseTestDocsConfig(await readText(root, configPath, "config"), configPath);
   const indexContents = new Map<string, string>();
@@ -72,19 +77,20 @@ export async function loadTestDocsConfig(
       );
     }
   }
-  return resolveTestDocsConfig(raw, indexContents);
+  return resolveTestDocsConfig(raw, indexContents, t);
 }
 
 async function readRecords(
   root: string,
   config: TestDocsConfig,
+  t: TestDocsTranslator,
 ): Promise<Map<string, TestRecord[]>> {
   const records = new Map<string, TestRecord[]>();
   for (const catalog of config.catalogs) {
     const reports: TestRecord[][] = [];
     for (const report of catalog.reports) {
       reports.push(
-        parseReport(await readText(root, report.path, `${report.format} report`), report),
+        parseReport(await readText(root, report.path, `${report.format} report`), report, t),
       );
     }
     records.set(catalog.level, mergeTestRecords(reports));
@@ -101,18 +107,19 @@ async function formatMarkdown(root: string, relative: string, content: string): 
 export async function buildTestDocs(
   root: string,
   configPath: string,
+  t: TestDocsTranslator,
 ): Promise<{
   analysis: Analysis;
   files: Array<{ path: string; content: string; existing: string | undefined }>;
 }> {
-  const config = await loadTestDocsConfig(root, configPath);
+  const config = await loadTestDocsConfig(root, configPath, t);
   const requirementDocuments = [];
   for (const source of config.requirements) {
     requirementDocuments.push(
       readRequirementDocument(await readText(root, source.path, "requirement document"), source),
     );
   }
-  const records = await readRecords(root, config);
+  const records = await readRecords(root, config, t);
   const outPaths = config.catalogs.flatMap((catalog) =>
     catalog.targets.map((target) => termOutPath(catalog, target)),
   );
@@ -122,10 +129,10 @@ export async function buildTestDocs(
     const content = await readOptional(root, outPath);
     if (content !== undefined) existing.set(outPath, content);
   }
-  const analysis = analyzeTestDocs({ config, requirementDocuments, records, existing });
+  const analysis = analyzeTestDocs({ config, requirementDocuments, records, existing, t });
   const files = analysis.terms.map((view) => ({
     path: view.outPath,
-    content: renderTermDocument(view, config, existing.get(view.outPath)),
+    content: renderTermDocument(view, config, existing.get(view.outPath), t),
     existing: existing.get(view.outPath),
   }));
   if (config.trace !== null && analysis.trace !== null) {
@@ -136,6 +143,7 @@ export async function buildTestDocs(
         config,
         requirementDocuments,
         existing.get(config.trace.out),
+        t,
       ),
       existing: existing.get(config.trace.out),
     });
@@ -144,7 +152,8 @@ export async function buildTestDocs(
 }
 
 export async function generateTestDocs(options: GenerateOptions): Promise<GenerateOutcome> {
-  const { analysis, files } = await buildTestDocs(options.root, options.configPath);
+  const t = testDocsTranslator(options.locale);
+  const { analysis, files } = await buildTestDocs(options.root, options.configPath, t);
   const generated: GeneratedFile[] = [];
   for (const file of files) {
     const content = await formatMarkdown(options.root, file.path, file.content);

@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct-index.schema.yaml
+# dct-index-sample.yaml
+# Deliverable catalog index for building the Kinuya Candy Shop sales management system.
+# Follow the shared sample context in the [[specdojo:sample-authoring-standard|Sample Authoring Standard]] for the background and scope.
+# The schema at the beginning is the authoritative source for the structure and the constraints on values, and the [[specdojo:docs-structure-guide|Documentation Structure Guide]] for the classification.
+#
+# _ASSUMPTION_: The following represents the point of completion of a project for learning in which the catalogs of all declared domains have been put in place.
+# The bundled [[specdojo:dct-sample|Deliverable Catalog (Project Definition)]] is the example for project-definition.
+# The set of catalogs for the other domains is not bundled, and the samples directory as a whole is not regarded as the set of existing catalogs.
+id: specdojo:dct-index-sample
+type: project
+status: ready
+title: Deliverable Catalog
+rulebook: specdojo:dct-index-rulebook
+# `project_id` is the same example value as in dct-sample, and does not represent the set of domains of prj-0001 of SpecDojo itself.
+project_id: prj-0001
+# small, because the shop representative and the developer introduce the system with a minimal set of deliverables.
+# Even when domains for quality checks and incident response are included, the scaffold size stays small.
+size: small
+groups:
+  # The project side is one unit of searching, so that the purpose, agreements, and current state of the introduction can be checked together with the shop representative.
+  - name: Project deliverables
+    domains:
+      - domain: project-definition
+        name: Project definition
+        overview: Manages the purpose, scope, and premises of introducing the sales management system.
+      - domain: project-management
+        name: Project management
+        overview: Manages the agreements with the shop owner, issues, and progress.
+      - domain: current-state
+        name: Current state
+        overview: Manages the deliverables needed to understand the current management of sales, inventory, and sales on credit, which relies on a notebook and mental arithmetic.
+  # The product side is divided into groups by the purpose of reference (checking the business, design, acceptance and verification, and response after operation starts).
+  # The order of the groups on the product side is the order of searching, and the order in which the developer starts work is managed in the schedule.
+  - name: Product deliverables
+    groups:
+      - name: Business specifications
+        domains:
+          # _ASSUMPTION_: The specifications for sales and sales on credit are already split into `dct-business-sales.yaml` and `dct-business-credit.yaml`.
+          # Because `domain` in both files is business-model, they are gathered into 1 entry in the index (the split files are not bundled).
+          - domain: business-model
+            name: Business model
+            overview: Manages the business rules and flows of over-the-counter sales, the management of sales on credit, and purchasing.
+          - domain: data-flow
+            name: Data flow
+            overview: Manages the flow of data across sales, inventory, and the management of sales on credit.
+          - domain: data-model
+            name: Data model
+            overview: Manages the deliverables that represent the relationships and statuses of products, sales line items, inventory, customers, and outstanding credit balances.
+          - domain: user-interface-model
+            name: User interface model
+            overview: Manages the tablet screens and operations so that the shop owner and the family can record and check with the same procedure.
+          - domain: system-functions
+            name: System functions
+            overview: Manages the system functions that support over-the-counter sales, inventory checks, and recording and looking up outstanding credit balances.
+          - domain: glossary
+            name: Glossary
+            overview: Manages the terms specific to the shop, such as sales on credit and the product categories of candy, and their definitions.
+      # Although system design is a single domain, it is separated as an independent entry point where the developer looks for the design.
+      - name: Architecture and system design
+        domains:
+          - domain: system-design
+            name: System design
+            overview: Manages the design of the sales management system that runs on the tablet in the shop.
+      - name: Quality assurance
+        domains:
+          # Ease of operation and the protection of customer information are judged separately from whether functions exist, and are placed under quality assurance.
+          - domain: non-functional-requirements
+            name: Non-functional requirements
+            overview: Manages the quality requirements for ease of operation while minding the shop, the preservation of records, and the protection of customer information.
+          # Checking outstanding credit balances also relates to the business specifications, but the acceptance decision of the shop representative is placed in only one location, under quality assurance.
+          - domain: business-acceptance-criteria
+            name: Business acceptance criteria
+            overview: Manages the conditions for judging that the shop owner and the family can use the system in daily shopkeeping.
+          - domain: test-specs
+            name: Tests
+            overview: Manages the deliverables that verify the recording of sales, inventory, and sales on credit, and the behavior on entry corrections and device failures.
+      # The business decisions on a device failure and the comparison after recovery are placed under operations, separately from the tests that hold their verification methods.
+      - name: Operations
+        domains:
+          - domain: operations
+            name: Operations
+            overview: Manages the operations deliverables used after operation starts, such as the comparison of sales after closing and the response to device failures.

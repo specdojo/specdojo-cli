@@ -11,43 +11,46 @@ specdojo:
       rulebook: specdojo:pjr-rulebook
   translated_from:
     locale: ja
-    commit: 5263f2d5944b9bf422fdf744b0dd48c815962a58
+    source_hash: a717f91157d6e92386b590e24c357e66ae1a520f66b63aefd2c28358537313ed
+    date: "2026-12-23"
 ---
 
 # Project Register
 
-> This index is generated from individual `pjr-XXXX-<topic>.md` tickets. Ticket frontmatter is authoritative; manual edits here are lost on the next `specdojo register build`.
+> This file is a list view generated from each `pjr-XXXX-<topic>.md` (ticket). The ticket frontmatter is the authoritative source, and manual edits to this file are lost at the next `specdojo register build`.
 
-This is the project register for `_PROJECT_ID_`.
+This document is the project register of the project _PROJECT_ID_.
 
-It lists todos, questions, risks, issues, change requests, decisions, notes, and other items arising during the project.
+It lists what has to be managed while the project is in progress, such as todos, questions, risks, issues, change requests, decisions, and notes.
 
-Follow [[specdojo:pjr-rulebook|Project Register Rulebook]] for writing rules and field, type, state, and priority definitions.
-See [[specdojo:register-operation-guide|Register Operation Guide]] for filing decisions, transitions, and ticket creation.
+Follow [[specdojo:pjr-rulebook]] for the writing rules, the definitions of the fields, and the definitions of type, status, and priority.
+See [[specdojo:register-operation-guide]] for how to use the register, such as deciding whether to register an item, status transitions, and creating tickets.
 
-## 1. Register items
+## 1. List of register items
 
 <!-- prettier-ignore -->
-| ID | State | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
+| ID | Status | Title | Description | Type | Priority | Owner | Registered date | Due date | Completed date | Conclusion | Ticket | `depends_on` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 
 ## 2. Derived views
 
-The following auxiliary lists are generated from tickets. Each `pjr-XXXX-<topic>.md` is authoritative; derived views follow those sources.
+The following files are auxiliary lists generated from the tickets.
+Each `pjr-XXXX-<topic>.md` is the authoritative source, and the derived views follow the content of the authoritative sources.
 
-### 2.1. Auxiliary register views
+### 2.1. Auxiliary lists in the register
 
-- [[pjr-views-by-status|Register view by state]]
-- [[pjr-views-by-priority|Register view by priority]]
-- [[pjr-views-by-owner|Register view by owner]]
-- [[pjr-derived-items|Register item derivations]]
-- [[_PROJECT_ID_:pjr-dependent-items|Register execution dependencies]]
-- [[_PROJECT_ID_:pjr-epic-items|Children by epic]]
-- [[_PROJECT_ID_:pjr-handoffs|Handoffs]]
+- [[pjr-views-by-status|Ledger View (by Status)]]
+- [[pjr-views-by-priority|Ledger View (by Priority)]]
+- [[pjr-views-by-owner|Ledger View (by Owner)]]
+- [[pjr-derived-items|Derivation of Register Items]]
+- [[_PROJECT_ID_:pjr-dependent-items|Execution Dependencies of Register Items]]
+- [[_PROJECT_ID_:pjr-epic-items|Child Items by Epic]]
+- [[_PROJECT_ID_:pjr-handoffs|List of Handoffs]]
+- [[_PROJECT_ID_:pjr-inbox|Inbox (untriaged items from other projects)]]
 
-### 2.2. Controls-wide management views
+### 2.2. Derived management views of all controls
 
-- [[pm-risk-register|Risk register]]
-- [[pm-issue-log|Issue log]]
-- [[pm-change-request-log|Change request log]]
-- [[pm-decision-log|Decision log]]
+- [[pm-risk-register|Risk Register]]
+- [[pm-issue-log|Issue Log]]
+- [[pm-change-request-log|Change Request Log]]
+- [[pm-decision-log|Decision Log]]

@@ -53,7 +53,7 @@ export type DctIndexDoc = {
   title: string;
   rulebook: string;
   project_id: string;
-  size: "small" | "medium" | "large";
+  size: "small" | "medium" | "large" | "full";
   groups: DctIndexGroup[];
 };
 

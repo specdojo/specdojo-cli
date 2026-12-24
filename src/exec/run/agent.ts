@@ -26,7 +26,10 @@ import {
   type AgentLimitSignal,
 } from "../limit.js";
 import { replaceDocIndexRefs } from "../../docs/doc-index.js";
+import { agentCommandSpawn } from "../../shared/git-bash.js";
 import { localConfigEnvironment } from "../../shared/local-config.js";
+import type { OutputLocale } from "../../shared/output-locale.js";
+import { execOutputLocale, execTranslator } from "../messages/index.js";
 import { loadPlan, parsePlanTaskIdentity } from "../plans.js";
 import type { ReadyTaskView, TaskMode } from "../types.js";
 import { worktreeStatusPaths } from "../worktree-ops.js";
@@ -139,6 +142,8 @@ type ExecutorPromptOptions = {
   initialChangeTargets?: readonly string[];
   resumeHandoff?: readonly string[];
   coverageSource?: "declared" | "initial-changes" | "none";
+  // Language of the wording the executor writes; defaults to the configured `output_locale`.
+  locale?: OutputLocale;
 };
 
 export function resolveResumedCoverageTargets(
@@ -242,12 +247,16 @@ non-zero instead of claiming completion.${
   const targetCoverageExample = options.resumed
     ? ',"target_coverage":[{"target":"exact declared target id or lower-bound path","status":"changed|unchanged","path":"repo-relative path for changed targets","reason":"required when unchanged"}]'
     : "";
+  // reporter はどちらの言語の語でも範囲を読み取る（reporter.ts の reviewGuidance）。
+  const unverifiedScope = execTranslator(options.locale ?? execOutputLocale())(
+    "review.unverifiedScope",
+  );
   const reviewValidationInstruction =
     options.mode === "review"
       ? `
 For a review task, report only checks you actually ran in \`validations\`. Do not add optional
 checks you chose not to run as \`not_run\` or \`not_applicable\`. Describe them instead in
-\`final_message\` under "確認できなかった範囲" so the reporter can record that scope in the
+\`final_message\` under "${unverifiedScope}" so the reporter can record that scope in the
 review result and reflect it in the verdict.
 `
       : "";
@@ -582,10 +591,11 @@ export async function executeAgent(
   // stdout is piped (not inherited) so it can be scanned for rate-limit signals: some CLIs print
   // the limit notice to stdout, not stderr (e.g. claude's "session limit"). Unless quiet, each
   // chunk is teed to the parent's stdout so live output/logging is preserved.
-  const child = spawn(agentCommand, {
+  const launch = agentCommandSpawn(agentCommand, { ...env, [AGENT_ROLE_ENV]: stageRole });
+  const child = spawn(launch.command, launch.args, {
     cwd,
-    env: { ...env, [AGENT_ROLE_ENV]: stageRole },
-    shell: true,
+    env: launch.env,
+    shell: launch.shell,
     stdio: ["pipe", "pipe", "pipe"],
     // PJR-K8F1: 時間の上限があるときは、孫まで止められるよう agent を自分の process group で起動する。
     detached: usesAgentProcessGroup(timeout, signal),

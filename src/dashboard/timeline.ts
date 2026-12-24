@@ -7,6 +7,7 @@ import {
   getProjectRegisterPath,
   loadConfig,
   loadEnv,
+  selectConfigProjectId,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
 
@@ -22,10 +23,7 @@ function resolveTimelinePaths(opts: { project?: string }): {
   const { config, configPath } = loadConfig();
   const baseDir = specdojoRootDir();
 
-  const projectId =
-    opts.project?.trim() ||
-    process.env.SPECDOJO_PROJECT?.trim() ||
-    (config ? Object.keys(config.projects)[0] : "");
+  const projectId = selectConfigProjectId(config, opts.project);
 
   if (!config) {
     throw new Error(`timeline commands require specdojo.config.json.\nRun: specdojo config init`);

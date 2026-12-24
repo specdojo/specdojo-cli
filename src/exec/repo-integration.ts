@@ -1,9 +1,15 @@
-import { gitResultAsync } from "../shared/git.js";
+import { gitResultAsync, literalPathspecs } from "../shared/git.js";
 import { timeWorktreeOperation } from "./worktree-process.js";
-import { productBranchRecords } from "./product-branch-records.js";
+import { productBranchRecord } from "./product-branch-records.js";
 import { appendFileSync, existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { acquireSchedulerLockAsync, releaseSchedulerLock } from "./events.js";
+import {
+  acquireSchedulerLockAsync,
+  integrationLockTiming,
+  releaseSchedulerLock,
+  type SchedulerLock,
+} from "./events.js";
+import { execOutputLocale, execTranslator } from "./messages/index.js";
 import type { PipelineRepoIntegrationState } from "./pipeline-state.js";
 import { productIntegrationTarget } from "./task-repos.js";
 import {
@@ -54,9 +60,6 @@ export { PROJECT_REPO_NAME } from "./repo-integration-git.js";
 // 状態を pipeline state（`stages.integrate.repos`）へ記録する。再開では統合済みのリポジトリを
 // Git の状態から判定して飛ばし、失敗した位置から続ける。`repos` を持たない project では、
 // プロジェクト側の手順だけを従来どおりの順で実行する。
-
-const DEFAULT_LOCK_TIMEOUT_MS = 10_000;
-const DEFAULT_LOCK_STALE_MS = 300_000;
 
 // ── commit 対象の算出と commit ─────────────────────────────────────────────
 
@@ -171,7 +174,8 @@ export function commitProductWorktree(
     return { repo: product.name, targets, outOfScope, committed: false, rootNewFiles: [] };
   }
   stageCommitTargets(product.path, targets);
-  const stagedArgs = ["diff", "--cached", "--quiet", "--", ...targets];
+  const pathspecs = literalPathspecs(targets);
+  const stagedArgs = ["diff", "--cached", "--quiet", "--", ...pathspecs];
   const staged = gitResult(product.path, stagedArgs);
   if (staged.status === 0) {
     return { repo: product.name, targets, outOfScope, committed: false, rootNewFiles: [] };
@@ -203,13 +207,13 @@ export function commitProductWorktree(
   }
   const commit = gitResult(
     product.path,
-    ["commit", "-m", params.message, "--", ...targets],
+    ["commit", "-m", params.message, "--", ...pathspecs],
     undefined,
     lefthookExcludeEnvironment(hooks?.skipped ?? []),
   );
   if (commit.status !== 0) {
     // hook が失敗すると stage が残る。範囲を限った reset で後続の検査を誤らせない。
-    gitResult(product.path, ["reset", "--quiet", "--", ...targets]);
+    gitResult(product.path, ["reset", "--quiet", "--", ...pathspecs]);
     const output = [gitText(commit.stdout), gitText(commit.stderr)].filter(Boolean).join("\n");
     appendGitFailureLog(params.failureLogPath, [
       `=== ${new Date().toISOString()} ${product.name}: git commit ===`,
@@ -272,7 +276,7 @@ export function commitProductWorktrees(params: {
     }
     if (outcome.committed && outcome.rootNewFiles.length > 0) {
       const rootNewWarning =
-        `最上位に追加したファイル:\n` +
+        `${execTranslator(execOutputLocale())("result.rootNewFiles")}:\n` +
         `${outcome.rootNewFiles.map((path) => `  ${product.name}:${path}`).join("\n")}\n`;
       process.stdout.write(rootNewWarning);
       if (params.scopeLogPath) {
@@ -324,9 +328,7 @@ export function productMergeState(product: ProductWorktree): ProductMergeState {
   ]);
   if (ancestor.status !== 0) return "pending";
   if (product.integrationStrategy === "ff") {
-    const record = productBranchRecords(product.repoRoot).find(
-      (entry) => entry.branch === product.branch,
-    );
+    const record = productBranchRecord(product.repoRoot, product.branch);
     if (record?.startCommit)
       return record.startCommit === gitText(tip.stdout).trim() ? "unchanged" : "merged";
   }
@@ -404,7 +406,11 @@ export function productMergeBlockers(product: ProductWorktree): RepoIntegrationB
     blockers.push(
       block(
         `integration branch ${target === "HEAD" ? "(detached HEAD)" : target} is not a local ` +
-          `branch; set repos[].integration_branch or exec run --integration-branch`,
+          `branch; ` +
+          (target === "HEAD"
+            ? `set repos[].integration_branch or exec run --integration-branch`
+            : `restore the branch before resuming (a run keeps the target it started with), or ` +
+              `set another repos[].integration_branch and start a new run`),
       ),
     );
     return blockers;
@@ -820,14 +826,13 @@ export async function integrateTaskRepositories(params: {
       );
       continue;
     }
-    let lockDir = "";
+    let lock: SchedulerLock | undefined;
     let commit: string;
     try {
       if (params.lockPath) {
-        lockDir = await acquireSchedulerLockAsync(params.lockPath, {
+        lock = await acquireSchedulerLockAsync(params.lockPath, {
           actor: `worktree-merge:${product.name}`,
-          lockTimeoutMs: DEFAULT_LOCK_TIMEOUT_MS,
-          lockStaleMs: DEFAULT_LOCK_STALE_MS,
+          ...integrationLockTiming(),
         });
       }
       commit = await mergeProductIntoTarget({
@@ -841,7 +846,7 @@ export async function integrateTaskRepositories(params: {
     } catch (error) {
       throw fail(product.name, errorMessage(error));
     } finally {
-      if (lockDir) releaseSchedulerLock(lockDir);
+      if (lock) releaseSchedulerLock(lock);
     }
     done.add(product.name);
     record(product.name, { status: "merged", commit, merged_at: new Date().toISOString() });

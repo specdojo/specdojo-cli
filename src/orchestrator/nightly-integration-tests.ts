@@ -4,14 +4,17 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { resolveProjectPaths } from "../exec/project.js";
 import { gitEnvironment } from "../shared/git-environment.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { reportStamp } from "../shared/record-names.js";
 import { npmExecutable, platformSpawn, platformSpawnOptions } from "../shared/platform-spawn.js";
 import {
+  getOutputLocale,
   getProjectRepos,
   loadConfig,
   requireRepoRoot,
   specdojoRootDir,
 } from "../shared/specdojo-config.js";
+import { orchestratorTranslator } from "./messages/index.js";
 
 export type FailedIntegrationTest = {
   file: string;
@@ -153,26 +156,35 @@ export type NightlyIntegrationReportOptions = {
   repo?: string;
 };
 
-export function renderNightlyIntegrationReport(options: NightlyIntegrationReportOptions): string {
+export function renderNightlyIntegrationReport(
+  options: NightlyIntegrationReportOptions,
+  locale?: OutputLocale,
+): string {
+  const t = orchestratorTranslator(locale);
   const stamp = reportStamp(options.startedAt);
   const { summary } = options;
   const result = options.exitCode === 0 ? "success" : "failure";
-  const repoLine = options.repo ? `\n- 対象のリポジトリ: \`${options.repo}\`` : "";
+  const repoLine = options.repo ? `\n- ${t("integration.repo", { repo: options.repo })}` : "";
   const counts = summary
-    ? `- 件数: 合計 ${summary.total}、成功 ${summary.passed}、失敗 ${summary.failed}、skip ${summary.skipped}`
-    : "- 件数: 取得できなかった（Vitest の JSON 報告がない）";
+    ? t("integration.counts", {
+        total: summary.total,
+        passed: summary.passed,
+        failed: summary.failed,
+        skipped: summary.skipped,
+      })
+    : t("integration.noCounts");
   const failureSection = summary?.failures.length
-    ? `## 2. 失敗したテスト
+    ? `## 2. ${t("integration.failedTests")}
 
 ${alignedTable(
-  ["ファイル", "テスト", "要約"],
+  [t("integration.column.file"), t("integration.column.test"), t("integration.column.message")],
   summary.failures.map((item) => [`\`${cell(item.file)}\``, cell(item.name), cell(item.message)]),
 )}
 `
     : "";
   const tailSection =
     options.exitCode !== 0 && (!summary || summary.failures.length === 0)
-      ? `## 2. 出力の末尾
+      ? `## 2. ${t("integration.outputTail")}
 
 \`\`\`text
 ${(options.outputTail ?? "").slice(-MAX_OUTPUT_TAIL).replace(/```/gu, "'''")}
@@ -187,21 +199,17 @@ specdojo:
   rulebook: none
 ---
 
-# 夜間 統合テスト全件 朝報告 ${options.startedAt.slice(0, 10)}
+# ${t("integration.title", { date: options.startedAt.slice(0, 10) })}
 
-- 開始: \`${options.startedAt}\`
-- 完了: \`${options.completedAt}\`
-- 結果: ${result}（終了コード ${options.exitCode}）
-- コマンド: \`npm run test:integration\`${repoLine}
-${counts}
+- ${t("report.started")}: \`${options.startedAt}\`
+- ${t("report.completed")}: \`${options.completedAt}\`
+- ${t("integration.result", { result, exitCode: options.exitCode })}
+- ${t("integration.command", { command: "npm run test:integration" })}${repoLine}
+- ${counts}
 
-## 1. 集計
+## 1. ${t("report.summary")}
 
-${
-  result === "success"
-    ? "全件成功した。"
-    : "失敗した。朝にオーケストレーターが登録簿へ項目を起票して直す。"
-}
+${result === "success" ? t("integration.success") : t("integration.failure")}
 
 ${failureSection}${tailSection}`
     .replace(/\n{3,}/gu, "\n\n")
@@ -267,6 +275,7 @@ export async function runNightlyIntegrationTests(
   try {
     const resolved = resolveProjectPaths({ project: options.project });
     const projectId = resolved.projectId ?? options.project ?? "project";
+    const locale = getOutputLocale(loadConfig().config);
     const suiteRoot = resolveIntegrationTestRoot(projectId, options.repo);
     const startedAt = new Date().toISOString();
     const jsonPath = join(workDirectory, "vitest.json");
@@ -287,15 +296,18 @@ export async function runNightlyIntegrationTests(
     const reportPath = join(reportsPath, `nightly-integration-tests-${reportStamp(startedAt)}.md`);
     writeFileSync(
       reportPath,
-      renderNightlyIntegrationReport({
-        projectId,
-        startedAt,
-        completedAt: new Date().toISOString(),
-        exitCode,
-        ...(summary ? { summary } : {}),
-        outputTail,
-        ...(options.repo ? { repo: options.repo } : {}),
-      }),
+      renderNightlyIntegrationReport(
+        {
+          projectId,
+          startedAt,
+          completedAt: new Date().toISOString(),
+          exitCode,
+          ...(summary ? { summary } : {}),
+          outputTail,
+          ...(options.repo ? { repo: options.repo } : {}),
+        },
+        locale,
+      ),
       "utf8",
     );
     process.stdout.write(

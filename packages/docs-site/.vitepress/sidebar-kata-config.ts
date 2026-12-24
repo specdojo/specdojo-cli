@@ -46,6 +46,7 @@ export const kataMenuConfig: KataMenuConfig = {
         {
           text: "プロジェクト定義",
           items: [
+            "prj-fact-ledger",
             "prj-overview",
             "prj-stakeholder-register",
             "prj-charter",

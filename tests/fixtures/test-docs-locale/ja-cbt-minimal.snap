@@ -1,0 +1,181 @@
+output: wrote (reports/cbt/cbt-report.json, reports/cbt/cbt-report.md)
+check: pass (errors 0, warnings 0)
+results: passed 0, failed 0, skipped 0, flaky 0, retry_unknown 0, not_run 0
+exit 0
+
+===== reports/cbt/cbt-report.md
+<!-- specdojo-cbt-report: generated from cbt-report.json; do not edit -->
+
+# Contract-Based Testing の派生レポート
+
+## 1. 生成の前提
+
+- テストしたコードの commit: `aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa`
+- 設定: `cbt.yaml`（SHA-256 `8a62c1ddadb7b5ed06040ab5ec286f2c52a1d5b605b6363a08199448917c11be`）
+
+### 1.1. 入力の文書
+
+| 種類 | 文書 | パス | 文書の commit | SHA-256 |
+| --- | --- | --- | --- | --- |
+| 契約一覧 | `test:cbt-contracts` | `docs/contracts.md` | なし（未 commit の変更があるか、Git の管理外） | `d5817452ebd56bd1a410c73fbec9f7406581ca886d4710cb2d801a4c522a59e9` |
+
+### 1.2. テストの収集一覧
+
+| パス | 道具 | テストの件数 | SHA-256 |
+| --- | --- | --- | --- |
+| `reports/inventory.json` | vitest 5.1.2 | 1 | `73e9096068568615e4708eaea1884e37a97973f4ea1ef517943ebc1053454f0a` |
+
+### 1.3. 実行の記録
+
+なし
+
+## 2. 検査と結果の要約
+
+検査の成否とテストの結果は別のものである。テストの失敗は検査を失敗にせず、関門の合否は、ここではなくテスト方針の条件で決める。
+
+### 2.1. 検査
+
+- 検査: `pass`（失敗にする診断 0 件、ほかの診断 0 件）
+- 失敗にする種別: `unknown-source`、`unknown-id`、`contract-untested`、`journey-untested`、`unlisted-test`、`misplaced-test`、`ambiguous-contract`、`journey-name-missing`、`no-suite`、`duplicate-test`、`duplicate-result`、`uncollected-file`、`uncollected-test`、`missing-attempt`、`run-error`、`requirement-untested`、`req-tag-misplaced`
+
+### 2.2. テストの結果
+
+| 結果 | 件数 |
+| --- | --- |
+| `passed` | 0 |
+| `failed` | 0 |
+| `skipped` | 0 |
+| `flaky` | 0 |
+| `retry_unknown` | 0 |
+| `not_run` | 0 |
+
+- 件数は、結果を示す契約と道筋の行の、テストと環境の組で数える。どの行にも結ばれないテストは入らない。
+- すべて合格した契約: 結果を示す 0 行のうち 0 行（全 1 行）
+- すべて合格した道筋: 結果を示す 0 行のうち 0 行（全 0 行）
+- 人が行うテストの記録: 記録あり 0 行、記録なし 0 行。記録の中の合否は読んでいないため、合格に数えない。
+
+## 3. 契約から結果
+
+### 3.1. 契約ごとの結果
+
+| 接点 | 契約 | 自分か相手か | 階層 | 正本 | 段 | テストの置き場 | 状態 | 環境ごとの結果 | すべて合格 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| API | Types | 自分 | 構文 | `test:ifx-api` | Type check | `tests/types/` | 別の検査 | - | 数えない |
+
+### 3.2. 契約のテスト
+
+なし
+
+## 4. 導通テストから結果
+
+### 4.1. 道筋ごとの結果
+
+なし
+
+### 4.2. 道筋のテスト
+
+なし
+
+## 5. 要求からシナリオ
+
+なし
+
+## 6. 診断
+
+なし
+
+===== reports/cbt/cbt-report.json
+{
+  "format": "specdojo-cbt-report",
+  "version": 1,
+  "inputs": {
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "config": {
+      "path": "cbt.yaml",
+      "sha256": "8a62c1ddadb7b5ed06040ab5ec286f2c52a1d5b605b6363a08199448917c11be"
+    },
+    "documents": [
+      {
+        "role": "contracts",
+        "path": "docs/contracts.md",
+        "id": "test:cbt-contracts",
+        "sha256": "d5817452ebd56bd1a410c73fbec9f7406581ca886d4710cb2d801a4c522a59e9",
+        "commit": null
+      }
+    ],
+    "inventories": [
+      {
+        "path": "reports/inventory.json",
+        "sha256": "73e9096068568615e4708eaea1884e37a97973f4ea1ef517943ebc1053454f0a",
+        "tool": {
+          "name": "vitest",
+          "version": "5.1.2"
+        },
+        "tests": 1
+      }
+    ],
+    "runs": []
+  },
+  "check": {
+    "status": "pass",
+    "fail_on": [
+      "unknown-source",
+      "unknown-id",
+      "contract-untested",
+      "journey-untested",
+      "unlisted-test",
+      "misplaced-test",
+      "ambiguous-contract",
+      "journey-name-missing",
+      "no-suite",
+      "duplicate-test",
+      "duplicate-result",
+      "uncollected-file",
+      "uncollected-test",
+      "missing-attempt",
+      "run-error",
+      "requirement-untested",
+      "req-tag-misplaced"
+    ],
+    "findings": []
+  },
+  "results": {
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0,
+    "flaky": 0,
+    "retry_unknown": 0,
+    "not_run": 0
+  },
+  "contracts": [
+    {
+      "interface": "API",
+      "contract": "Types",
+      "at": {
+        "path": "docs/contracts.md",
+        "line": 14
+      },
+      "side": "自分",
+      "layer": "構文",
+      "source": {
+        "document": "test:ifx-api",
+        "location": "",
+        "undecided": false,
+        "checked_items": []
+      },
+      "stage": "Type check",
+      "frequency": null,
+      "placement": "tests/types/",
+      "record": null,
+      "suite": "types",
+      "state": "external",
+      "counted": false,
+      "environments": [],
+      "unbound_failure_files": [],
+      "all_passed": false,
+      "tests": []
+    }
+  ],
+  "journeys": [],
+  "requirements": []
+}

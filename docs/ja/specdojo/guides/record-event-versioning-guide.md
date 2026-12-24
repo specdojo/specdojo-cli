@@ -57,7 +57,7 @@ PJR-G2CC より前の CLI は `exec/events/` の直下に `<ts>_<by>_<task_id>_<
 
 ### 1.2. 昔の置き場から移す
 
-版を上げたときは、記録の移行の 1 つの入口 `node node_modules/specdojo/dist/migrations/migrate-records.js --project <project-id>` の `events` 段で移します（手順は [[specdojo:plan-result-lifecycle-guide|plan・result ライフサイクルガイド]] の「既存記録の移行」）。段は `specdojo exec move-events --project <project-id>` と同じで、`exec/events/` の直下にある昔の名前のイベントを `<task_id>/<ts>-<random>.json` へ移し、移した元と先を stage します。commit はしません。
+SpecDojo の版を上げたときは、記録の移行の 1 つの入口 `node node_modules/specdojo/dist/migrations/migrate-records.js --project <project-id>` の `events` 段で移します（手順は [[specdojo:plan-result-lifecycle-guide|plan・result ライフサイクルガイド]] の「既存記録の移行」）。段は `specdojo exec move-events --project <project-id>` と同じで、`exec/events/` の直下にある昔の名前のイベントを `<task_id>/<ts>-<random>.json` へ移し、移した元と先を stage します。commit はしません。
 
 - `--dry-run` は移す元と先、移さないファイルとその理由（昔の名前の規則に合わない、移す先が既にある）を `events` 段の `moves`・`skipped` に示し、何も書きません。何度流しても同じ結果になり、移した後は移す件数が 0 になります。
 - `<random>` と連番はそのまま引き継ぐため、4 桁の乱数の名前も移せます。中身は書き換えないため、Git では内容の同じ改名（`R100`）になります。
@@ -103,7 +103,7 @@ exec のイベントと登録簿の event は、同じ手順で版を上げま�
 
 - 利用者が流すのは、npm の配布物の記録の移行の入口 `dist/migrations/migrate-records.js` だけです（PJR-0E58）。入口は段を決まった順番で流し、段ごとの `moves`・`updates`・`missing`・`skipped` を示し、失敗した段で止まります。
 - 新しい移行は、`--project <project-id>` と `--dry-run` を持つ段の道具（例: `dist/migrations/migrate-exec-events-v2.js`）として作り、入口の `MIGRATION_STAGES`（`src/migrations/migrate-records.ts`）の、前の段の結果を前提にできる位置へ足します。
-- 段の `--dry-run` は書き換える件数・変えない件数・変換できない件数とその理由を示します。何度流しても同じ結果になり、2 回目は書き換える件数が 0 になります。
+- 段の `--dry-run` は書き換える件数・変えない件数・変換できない件数とその理由を示します。`--dry-run` だけなら何度流しても同じ結果になり、本実行の後に流すと書き換える件数が 0 になります。
 - 移行は、追記だけのイベントで既存のファイルを書き換える唯一の場面です。ファイル名、exec のイベントの `ts`、登録簿の event の `id` を変えず、内容だけを新しい形にします。
 - 道具は書き換える前と後で、fold した状態（exec はタスクごとの状態、登録簿は個票ごとの最新状態）が一致することを確かめ、一致しなければ何も書きません。commit はせず、利用者が 1 回の commit にまとめます。
 

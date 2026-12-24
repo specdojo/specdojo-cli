@@ -59,7 +59,7 @@ app1-workspace/
 
 ```text
 docs/
-├── ja/                                           # 多言語化対応（将来: en/ など）
+├── ja/                                           # 日本語ドキュメント（多言語化対応）
 │   └── specdojo/
 │       ├── philosophy/                           # 規約の前提となる方針・概念
 │       ├── guides/                               # ドキュメント作成ガイド
@@ -73,7 +73,7 @@ docs/
 │       ├── defaults/                             # CLI が読む既定の定義（レビュー観点）
 │       ├── schemas/                              # 言語固有の文書構造スキーマ
 │       └── trash/                                # 公開しない旧文書の保管
-└── en/                                           # 将来の英語ドキュメント用ディレクトリ
+└── en/                                           # 英語ドキュメント（英語版を置く場合）
 ```
 
 ### 2.2. 成果物ドメイン
@@ -93,6 +93,7 @@ docs/ja/projects/
 │   │       └── dct-project-management.md
 │   │
 │   ├── 020-project-definition/               # プロジェクト定義
+│   │   ├── prj-fact-ledger.md                # 事実の台帳（文書の一式を作るとき）
 │   │   ├── prj-overview.md                   # プロジェクト概要
 │   │   ├── prj-stakeholder-register.md       # ステークホルダー登録簿
 │   │   ├── prj-charter.md                    # プロジェクト憲章
@@ -229,7 +230,7 @@ docs/ja/projects/<project-id>/
 
 ```text
 docs/
-├── ja/                                           # 多言語化対応（将来: en/ など）
+├── ja/                                           # 日本語ドキュメント（多言語化対応）
 │   └── product/
 │       ├── 010-business-specs/                   # 業務仕様
 │       │   ├── 010-data-flow/                    # データフロー
@@ -309,5 +310,5 @@ docs/
 │       │
 │       └── trash/                                # 公開しない旧文書の保管
 │
-└── en/                                           # 将来の英語ドキュメント用ディレクトリ
+└── en/                                           # 英語ドキュメント（英語版を置く場合）
 ```

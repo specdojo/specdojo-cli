@@ -1,41 +1,23 @@
-import { existsSync } from "node:fs";
-import { chmod, mkdir, readFile, writeFile } from "node:fs/promises";
-import * as path from "node:path";
+import { DEVCONTAINER_TMUX_SCRIPT, writeHostScript } from "../shared/host-scripts.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 
 export interface RunDevcontainerHostScriptOptions {
   packageRoot: string;
   repoRoot: string;
+  /**
+   * `init` は再実行で手直しを失わないよう true を渡す。`devcontainer host-script` はスクリプトを
+   * 新しくするためのコマンドなので、既定では書き換える。
+   */
+  keepExisting?: boolean;
   dryRun?: boolean;
+  locale?: OutputLocale;
 }
 
 export async function runDevcontainerHostScript(
   opts: RunDevcontainerHostScriptOptions,
 ): Promise<void> {
-  const { packageRoot, repoRoot, dryRun } = opts;
-  const templatePath = path.join(
-    packageRoot,
-    "templates",
-    "devcontainer",
-    "remote-host",
-    "devcontainer-tmux.sh",
-  );
-
-  if (!existsSync(templatePath)) {
-    throw new Error(`Host script template not found: ${templatePath}`);
-  }
-
-  const hostScriptContent = await readFile(templatePath, "utf8");
-  const hostDir = path.join(repoRoot, ".specdojo", "host");
-  const destPath = path.join(hostDir, "devcontainer-tmux.sh");
-
-  if (dryRun) {
-    process.stdout.write(`[dry-run] would write: .specdojo/host/devcontainer-tmux.sh\n`);
-    return;
-  }
-
-  await mkdir(hostDir, { recursive: true });
-  await writeFile(destPath, hostScriptContent, "utf8");
-  await chmod(destPath, 0o755);
-
-  process.stdout.write(`Written: .specdojo/host/devcontainer-tmux.sh\n`);
+  await writeHostScript(DEVCONTAINER_TMUX_SCRIPT, {
+    ...opts,
+    keepExisting: opts.keepExisting ?? false,
+  });
 }

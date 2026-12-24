@@ -117,6 +117,17 @@ describe("registerWorkTableIssues with an English ticket", () => {
   });
 });
 
+describe("registerWorkTableIssues under the English output locale", () => {
+  it("reads a table with Japanese headings and reports it in English", () => {
+    const content = ticketWithRows(["| 1   | 実装 | DEV  | open | -    |"]);
+
+    const actual = registerWorkTableIssues(content, "en").join("\n");
+
+    expect(actual).toMatch(/^row 1 is "open"/);
+    expect(actual).not.toMatch(/[\u3040-\u30ff\u4e00-\u9fff]/);
+  });
+});
+
 describe("registerWorkTableIssueMessage", () => {
   it("names the item, lists the issues, and states how to fix the table", () => {
     expect(registerWorkTableIssueMessage("PJR-AB12", ["row 1 still contains _TODO_"])).toBe(

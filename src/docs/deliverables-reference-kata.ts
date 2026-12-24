@@ -1,11 +1,21 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, relative } from "node:path";
+import { OUTPUT_LOCALES } from "../shared/output-locale.js";
 import { readSpecdojoNamespace } from "./frontmatter-namespace.js";
+import { docsTranslator } from "./messages/index.js";
 
 export const DELIVERABLES_REFERENCE_PATH = "docs/ja/specdojo/references/deliverables-reference.md";
 
-const KATA_COLUMN_HEADER = "型";
-const LEGACY_RECIPE_HEADER = "作成レシピ";
+// 成果物リファレンスは人が書いた文書で、その言語は `output_locale` で変わらない。見出しの行に
+// 書かれた言語で読み、同じ言語で型の列を書く。
+const REFERENCE_HEADERS = OUTPUT_LOCALES.map((locale) => {
+  const t = docsTranslator(locale);
+  return {
+    document: t("reference.document"),
+    kata: t("reference.kata"),
+    legacyRecipe: t("reference.legacyRecipe"),
+  };
+});
 const DASH = "—";
 const KATA_KEYS = [
   { key: "ru", label: "ru" },
@@ -126,15 +136,16 @@ export function generateDeliverablesReference(
     const cells = splitCells(line);
     if (!inTable) {
       inTable = true;
-      if (cells[0] !== "ドキュメント") {
+      const headers = REFERENCE_HEADERS.find((candidate) => candidate.document === cells[0]);
+      if (!headers) {
         columnCount = 0;
         return line;
       }
       const last = cells[cells.length - 1];
-      hasRecipeColumn = last === LEGACY_RECIPE_HEADER || last === KATA_COLUMN_HEADER;
+      hasRecipeColumn = last === headers.legacyRecipe || last === headers.kata;
       const base = hasRecipeColumn ? cells.slice(0, -1) : cells;
       columnCount = base.length;
-      return joinCells([...base, KATA_COLUMN_HEADER]);
+      return joinCells([...base, headers.kata]);
     }
     if (columnCount === 0) return line;
     if (/^-+$/.test(cells[0] ?? "")) {

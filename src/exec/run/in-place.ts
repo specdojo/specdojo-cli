@@ -4,6 +4,7 @@ import { AGENT_ROLE_ENV } from "../../shared/agent-role.js";
 import { existsSync, readFileSync } from "node:fs";
 import { relative, resolve, sep } from "node:path";
 import { extractLocalId } from "../../schedule/phase-sets.js";
+import { agentCommandSpawn } from "../../shared/git-bash.js";
 import { isCompactScheduleTaskId } from "../../shared/schedule-task-id.js";
 import {
   resolveAgentMember,
@@ -233,7 +234,7 @@ export async function spawnAgentInPlace(
   const protectedConfigBefore = captureAgentProtectedConfigSnapshot(cwd);
   const gitStateBefore = captureAgentGitStateSnapshot(cwd);
   const products = configuredProductCheckouts(schedulePath);
-  const child = spawn(
+  const launch = agentCommandSpawn(
     withAgentExtraRoots(
       command,
       provider,
@@ -241,19 +242,20 @@ export async function spawnAgentInPlace(
       { cwd },
     ),
     {
-      cwd,
-      env: {
-        ...withoutInheritedRepoEnvironment(gitEnvironment()),
-        SPECDOJO_SCHEDULE_PATH: schedulePath,
-        SPECDOJO_EXECUTION_PATH: executionPath,
-        ...productRepoEnvironment(cwd, products),
-        [AGENT_ROLE_ENV]: "executor",
-      },
-      shell: true,
-      stdio: ["pipe", "inherit", "inherit"],
-      detached: usesAgentProcessGroup(timeout),
+      ...withoutInheritedRepoEnvironment(gitEnvironment()),
+      SPECDOJO_SCHEDULE_PATH: schedulePath,
+      SPECDOJO_EXECUTION_PATH: executionPath,
+      ...productRepoEnvironment(cwd, products),
+      [AGENT_ROLE_ENV]: "executor",
     },
   );
+  const child = spawn(launch.command, launch.args, {
+    cwd,
+    env: launch.env,
+    shell: launch.shell,
+    stdio: ["pipe", "inherit", "inherit"],
+    detached: usesAgentProcessGroup(timeout),
+  });
   // executeAgent と同じ理由で、stdin を読まないコマンドの EPIPE は無視する。
   const stopTracking = trackExecutor(child.pid, cwd);
   child.stdin.on("error", () => undefined);

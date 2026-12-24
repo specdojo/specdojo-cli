@@ -10,6 +10,7 @@ import {
   ROUTINE_BUSY_SKIP_EXIT_CODE,
   ROUTINE_EXEC_ENV,
 } from "../../../../src/exec/run/lock.js";
+import { EXEC_QUEUE_ID_ENV } from "../../../../src/exec/stop-request.js";
 
 const originalCwd = process.cwd();
 const originalRoutineEnv = process.env[ROUTINE_EXEC_ENV];
@@ -27,6 +28,7 @@ afterEach(() => {
   process.exitCode = undefined;
   if (originalRoutineEnv === undefined) delete process.env[ROUTINE_EXEC_ENV];
   else process.env[ROUTINE_EXEC_ENV] = originalRoutineEnv;
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
 });
 
@@ -64,6 +66,12 @@ describe("exec run --if-busy", () => {
       expect(process.exitCode).toBeUndefined();
 
       process.env[ROUTINE_EXEC_ENV] = "1";
+      await runExec(["run", "--project", "test", "--plan", "missing.md", "--if-busy", "skip"]);
+      expect(process.exitCode).toBe(ROUTINE_BUSY_SKIP_EXIT_CODE);
+
+      // PJR-JQYA: 予約の列の段にも、何も流していないことを終了コードで伝える。
+      delete process.env[ROUTINE_EXEC_ENV];
+      vi.stubEnv(EXEC_QUEUE_ID_ENV, "nightly");
       await runExec(["run", "--project", "test", "--plan", "missing.md", "--if-busy", "skip"]);
       expect(process.exitCode).toBe(ROUTINE_BUSY_SKIP_EXIT_CODE);
 

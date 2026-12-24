@@ -127,6 +127,19 @@ describe("generateDeliverablesReference", () => {
     expect(generateDeliverablesReference(stale, REFERENCE, lookup)).not.toBe(stale);
   });
 
+  it("writes the kata column in the language of the document", () => {
+    const input = [
+      "| Document | Purpose |",
+      "| --- | --- |",
+      "| [ABC](../rulebooks/abc-rulebook.md) | Rules |",
+    ].join("\n");
+
+    const once = generateDeliverablesReference(input, REFERENCE, lookup);
+
+    expect(once.split("\n")[0]).toBe("| Document | Purpose | Kata |");
+    expect(generateDeliverablesReference(once, REFERENCE, lookup)).toBe(once);
+  });
+
   it("resolves wikilink rulebook cells", () => {
     const wiki = makeLookup({}, { ...ENTRIES, "specdojo:abc-rulebook": RULEBOOK });
     const input = [

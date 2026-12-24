@@ -247,7 +247,7 @@ describe("noticeStepText", () => {
       "after_install",
       "after_install",
     ]);
-    expect(registerSync?.steps.map(noticeStepText).join("\n")).toContain(
+    expect(registerSync?.steps.map((step) => noticeStepText(step)).join("\n")).toContain(
       "`npx specdojo register branch-merge --project {project_id}` を流す。",
     );
   });

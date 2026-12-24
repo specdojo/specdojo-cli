@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { type Command, Option } from "commander";
+import { getOutputLocale, loadConfig } from "../shared/specdojo-config.js";
 import { COLLECT_TOOLS, type CollectTool, collectTestInventory } from "./cbt/collect.js";
 import { PLAYWRIGHT_LIST_COMMAND } from "./cbt/collect-playwright.js";
 import { CBT_INPUT_ERROR_EXIT_CODE } from "./cbt/errors.js";
@@ -71,6 +72,7 @@ async function runLegacyGenerate(root: string, opts: GenerateCommandOptions): Pr
     configPath: opts.config,
     check: opts.check,
     failOn: parseFailOn(opts.failOn, FINDING_KINDS, DEFAULT_FAIL_ON),
+    locale: getOutputLocale(loadConfig().config),
   });
   process.stderr.write(LEGACY_CONFIG_NOTICE);
   for (const file of outcome.files) {
@@ -93,6 +95,7 @@ async function runCbtGenerate(root: string, opts: GenerateCommandOptions): Promi
     commit: opts.commit ?? null,
     check: opts.check,
     failOn: parseFailOn(opts.failOn, CBT_FINDING_KINDS, CBT_DEFAULT_FAIL_ON),
+    locale: getOutputLocale(loadConfig().config),
   });
   const { findings, status } = report.check;
   for (const { kind, failing, message, at } of findings) {

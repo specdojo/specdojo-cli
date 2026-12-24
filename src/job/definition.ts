@@ -10,6 +10,7 @@ import {
   getProjectRepos,
   loadConfig,
   loadEnv,
+  selectConfigProjectId,
   specdojoRootDir,
   type SpecDojoProjectConfig,
   type SpecDojoRepoConfig,
@@ -975,7 +976,7 @@ function configProject(projectId?: string): { id: string; project: SpecDojoProje
   loadEnv();
   const { config, configPath } = loadConfig();
   if (!config) throw new Error(`job commands require specdojo.config.json: ${configPath}`);
-  const id = projectId?.trim() || process.env.SPECDOJO_PROJECT?.trim() || config.current_project;
+  const id = selectConfigProjectId(config, projectId);
   if (!id) throw new Error("Project id is required. Use --project or set current_project.");
   const project = config.projects[id];
   if (!project) throw new Error(`Unknown project: ${id}`);

@@ -9,16 +9,29 @@ import {
   type RenderDevcontainerOptions,
 } from "../devcontainer/scaffold.js";
 import { renderGithubActionsWorkflow } from "../shared/github-actions-scaffold.js";
+import {
+  HOST_SCRIPT_TEMPLATES,
+  hostScriptTemplatePath,
+  type HostScriptPath,
+} from "../shared/host-scripts.js";
 import { LEFTHOOK_TOOL_FILES, renderLefthookConfig } from "../shared/lefthook-scaffold.js";
-import { loadConfig, type SpecDojoConfig } from "../shared/specdojo-config.js";
+import {
+  getOutputLocale,
+  loadConfig,
+  readConfigUnvalidated,
+  type SpecDojoConfig,
+} from "../shared/specdojo-config.js";
 import { retainedReview, type DistributedFiles } from "../shared/distributed-files.js";
 import { classifyCopy, type DriftCandidate } from "./scaffold-drift.js";
 
 // init と config scaffold が設定から組み立てて配る lefthook.yml・workflow・devcontainer を、
 // 新しい版の描画結果と比べる。原本のファイルは無く、利用リポジトリの設定から生成する。
+// provider の設定ではない `.specdojo/host/` の tmux のスクリプト（host）も、ここで原本と比べる。
 
-export const GENERATED_GROUPS = ["lefthook", "github-actions", "devcontainer"] as const;
+export const GENERATED_GROUPS = ["lefthook", "github-actions", "devcontainer", "host"] as const;
 export type GeneratedGroup = (typeof GENERATED_GROUPS)[number];
+
+const HOST_SCRIPT_PATHS = Object.keys(HOST_SCRIPT_TEMPLATES) as HostScriptPath[];
 
 /** 比べられなかった配布物と、その理由。 */
 export interface SkippedGenerated {
@@ -179,7 +192,20 @@ async function renderGroup(
 ): Promise<RenderedFiles> {
   if (group === "devcontainer") {
     const options = await inferDevcontainerOptions(context.repoRoot);
-    return devcontainerFileMap(await renderers.devcontainer({ ...options, packageRoot }));
+    // `devcontainer scaffold` と同じ読み方で言語を選び、見本の言語の違いを差分にしない。
+    const locale = getOutputLocale(readConfigUnvalidated(context.repoRoot));
+    return devcontainerFileMap(await renderers.devcontainer({ ...options, packageRoot, locale }));
+  }
+  if (group === "host") {
+    // 使っているスクリプトだけを比べる。使っていない方を、足りないファイルとして勧めない。
+    const files: RenderedFiles = new Map();
+    for (const relPath of HOST_SCRIPT_PATHS) {
+      const source = hostScriptTemplatePath(packageRoot, relPath);
+      if (existsSync(source) && existsSync(path.join(context.repoRoot, ...relPath.split("/")))) {
+        files.set(relPath, await readFile(source, "utf8"));
+      }
+    }
+    return files;
   }
   if (!context.config) {
     throw new Error("`.specdojo/specdojo.config.json` is missing; the file is generated from it");
@@ -200,11 +226,13 @@ async function renderGroup(
   return files;
 }
 
-/** グループの目印のファイルがあれば、その配布物を使っているとみなす。 */
-function groupMarkerPath(group: GeneratedGroup): string {
-  if (group === "lefthook") return LEFTHOOK_PATH;
-  return group === "github-actions" ? WORKFLOW_PATH : DEVCONTAINER_JSON_PATH;
-}
+/** グループの目印のファイル。どれかがあれば、その配布物を使っているとみなす。 */
+const GROUP_MARKER_PATHS: Readonly<Record<GeneratedGroup, readonly string[]>> = {
+  lefthook: [LEFTHOOK_PATH],
+  "github-actions": [WORKFLOW_PATH],
+  devcontainer: [DEVCONTAINER_JSON_PATH],
+  host: HOST_SCRIPT_PATHS,
+};
 
 function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -235,8 +263,10 @@ export async function collectGeneratedDriftCandidates(opts: {
   const context: RenderContext = { repoRoot: opts.repoRoot, config };
 
   for (const group of GENERATED_GROUPS) {
-    const marker = groupMarkerPath(group);
-    if (!existsSync(path.join(opts.repoRoot, ...marker.split("/")))) continue;
+    const marker = GROUP_MARKER_PATHS[group].find((relPath) =>
+      existsSync(path.join(opts.repoRoot, ...relPath.split("/"))),
+    );
+    if (marker === undefined) continue;
     let next: RenderedFiles;
     try {
       next = await renderGroup(group, await loadRenderers(opts.nextRoot), opts.nextRoot, context);

@@ -19,6 +19,8 @@ import {
 import { deliverableDocId, resolveDeliverableByDocId } from "./document-target.js";
 import { validateDeliverableTargetPath } from "../register/deliverable-target.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
+import { catalogTranslator } from "./messages/index.js";
 import {
   repoResolverContextForProject,
   requireAvailable,
@@ -227,7 +229,8 @@ function fallbackMarkdown(
   item: DctDeliverableItem,
   projectId: string,
   ids: GeneratedIds,
-  deliverableType = "project",
+  deliverableType: string,
+  locale: OutputLocale,
 ): string {
   const inner: Record<string, unknown> = {
     id: ids.ownId,
@@ -242,7 +245,8 @@ function fallbackMarkdown(
   const innerLines = dump(inner, { lineWidth: 120, noRefs: true }).replace(/\n+$/, "").split("\n");
   const frontmatter = buildSpecdojoFrontmatter(innerLines);
 
-  return `${frontmatter}\n\n# ${item.name}\n\n${item.overview}\n\n_TODO_: 本文を記述する\n`;
+  const unwritten = catalogTranslator(locale)("deliverable.unwritten");
+  return `${frontmatter}\n\n# ${item.name}\n\n${item.overview}\n\n_TODO_: ${unwritten}\n`;
 }
 
 // Minimal YAML scaffold built from catalog metadata when no template exists.
@@ -292,7 +296,8 @@ function generateContent(
   templatesPath: string,
   rulebooksPath: string,
   repoRoot: string,
-  resourceRoots?: SpecdojoResolutionRoots,
+  resourceRoots: SpecdojoResolutionRoots | undefined,
+  locale: OutputLocale,
 ): string {
   const ids: GeneratedIds = {
     ownId: deliverableDocId(projectId, item.local_id, resolvedPath, repoRoot),
@@ -341,7 +346,7 @@ function generateContent(
     item.rulebook,
     resourceRoots,
   );
-  return fallbackMarkdown(item, projectId, ids, deliverableType);
+  return fallbackMarkdown(item, projectId, ids, deliverableType, locale);
 }
 
 // Materialize the deliverable files a project's catalog points to. Only `kind: work`
@@ -357,8 +362,10 @@ export function runGenerate(opts: {
   dryRun?: boolean;
   dctNames?: string[];
   resourceRoots?: SpecdojoResolutionRoots;
+  locale?: OutputLocale;
 }): { written: string[]; skipped: string[]; errors: string[] } {
   const {
+    locale = DEFAULT_OUTPUT_LOCALE,
     catalogPath,
     templatesPath,
     rulebooksPath,
@@ -446,6 +453,7 @@ export function runGenerate(opts: {
           rulebooksPath,
           repoRoot,
           resourceRoots,
+          locale,
         );
         if (!dryRun) {
           mkdirSync(dirname(outputPath), { recursive: true });
@@ -500,6 +508,7 @@ export type GenerateTargetOptions = {
   force: boolean;
   dryRun?: boolean;
   resourceRoots?: SpecdojoResolutionRoots;
+  locale?: OutputLocale;
 };
 
 export function runGenerateTarget(opts: GenerateTargetOptions): {
@@ -508,6 +517,7 @@ export function runGenerateTarget(opts: GenerateTargetOptions): {
   errors: string[];
 } {
   const {
+    locale = DEFAULT_OUTPUT_LOCALE,
     catalogPath,
     templatesPath,
     rulebooksPath,
@@ -617,6 +627,7 @@ export function runGenerateTarget(opts: GenerateTargetOptions): {
       rulebooksPath,
       repoRoot,
       resourceRoots,
+      locale,
     );
 
     content = ensureFrontmatterProperties(content, isYamlPath(resolvedPath), {

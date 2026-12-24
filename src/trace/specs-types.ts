@@ -61,7 +61,8 @@ export interface SpecFinding {
   location: string;
 }
 
-export type SatisfactionStatus = "未着手" | "一部充足" | "充足";
+// 文書に書く名前は、文の表の `status.*` に置く。
+export type SatisfactionStatus = "not-started" | "partial" | "satisfied";
 
 export interface SpecTraceRow {
   item: RequirementItem;

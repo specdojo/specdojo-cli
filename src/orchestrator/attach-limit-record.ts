@@ -57,6 +57,7 @@ export const MAX_SCREEN_LINES = 12;
 export const MAX_LINE_LENGTH = 160;
 
 /** 上限らしい文言。広めに拾い、上限かどうかは人が画面の行で確かめる。 */
+// i18n-exempt: 画面の読み取りだけに使い、出力しない語（PJR-F1WQ）。
 const LIMIT_WORDS = /\b(?:limits?|usage|quota)\b|上限/i;
 
 function iso(ms: number): string {

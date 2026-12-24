@@ -169,17 +169,14 @@ repo-root/
 
 ## 5. プロジェクト解決順序
 
-プロジェクトに紐づくコマンドは、一般に次の順序で対象 project を解決します。
+プロジェクトに紐づくコマンドは、次の順序で対象 project を解決します。
 
 1. `--project <id>`
 2. `SPECDOJO_PROJECT`
 3. `.specdojo/specdojo.config.json` の `current_project`
 4. `.specdojo/specdojo.config.json` の `projects` に定義された先頭 project
 
-次のコマンドはこの順序と異なります。複数 project の構成では、別の project を読み書きしないように `--project <id>` を明示してください。
-
-- `catalog`・`deliverable`・`schedule`・`build`・`register` などは `current_project` を参照せず、`projects` の先頭を使います。
-- `job` は `projects` の先頭へフォールバックしません。
+`catalog`・`deliverable`・`schedule`・`build`・`dashboard`・`register`・`job`・`grade`・`trace` も同じ順序です。複数 project の構成で `current_project` と違う project を扱うときは、`--project <id>` を明示してください。
 
 ブランチや worktree ごとに `.specdojo/specdojo.config.json` を Git 管理すれば、`.env` のコピーは不要です。
 
@@ -216,7 +213,7 @@ register から成果物カタログへ移す手順は [[specdojo:quick-start-gu
 
 ### 6.1. deliverable scaffold の生成方針
 
-`catalog scaffold` は `--size` で選んだ成果物セットで `dct-*.yaml` を生成し、`deliverable scaffold` はその `dct-*.yaml` を辿って成果物ファイル本体（`prj-charter.md` など）を一括生成します。対象は `kind: work` で `path` を持つ項目だけで、`control` と `generated` の項目は生成しません。カタログ自体がサイズ別に生成済みのため、`deliverable scaffold` はプロジェクトのサイズ相当の成果物集合をまとめて材料化します。
+`catalog scaffold` は `--size` で選んだ成果物セットで `dct-*.yaml` を生成し、`deliverable scaffold` はその `dct-*.yaml` を辿って成果物ファイル本体（`prj-charter.md` など）を一括生成します。対象は `kind: work` で `path` を持つ項目だけで、`control` と `generated` の項目は生成しません。カタログ自体がサイズ別に生成済みのため、`deliverable scaffold` はプロジェクトのサイズ相当の成果物集合をまとめて材料化します。サイズ（`small` / `medium` / `large` / `full`）の選び方は [[specdojo:dct-index-rulebook|成果物カタログ（インデックス）作成ルール]] の「メタ情報と規模の決め方」を参照してください。`br` のように名前が要る成果物は、`catalog scaffold` が示すコマンドでカタログへ足してから生成します。
 
 成果物ごとの生成方針は次のとおりです。
 

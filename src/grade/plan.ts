@@ -37,7 +37,10 @@ import {
   workingRelativePath,
 } from "./targets.js";
 import { viewpointAppliesToDocument } from "../review/plan.js";
+import { localizedViewpointsDoc } from "../review/viewpoints-locale.js";
 import type { ReviewViewpointsDoc } from "../review/types.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
+import { gradeTranslator, type GradeTranslator } from "./messages/index.js";
 import { SIZE_METRICS_VIEWPOINT, documentSizeMetrics } from "./size-metrics.js";
 import { PLACEHOLDER_VIEWPOINT, previousAgentFindings } from "./previous-findings.js";
 
@@ -45,7 +48,9 @@ export function deterministicResults(
   document: MarkdownDocument,
   definitions: ReviewViewpointsDoc,
   target: GradeTarget,
+  locale?: OutputLocale,
 ): GradeViewpointInput[] {
+  const t = gradeTranslator(locale);
   const results: GradeViewpointInput[] = [];
   const metadata = document.data.specdojo as Record<string, unknown>;
   for (const viewpoint of gradedViewpoints(definitions, target, metadata).filter(
@@ -60,14 +65,15 @@ export function deterministicResults(
             severity: "major",
             message:
               document.format === "yaml"
-                ? `YAML のメタ情報 ${key} が未設定です。`
-                : `Frontmatter の specdojo.${key} が未設定です。`,
+                ? t("structure.yamlMetadataMissing", { key })
+                : t("structure.frontmatterMissing", { key }),
             line: 1,
           });
         }
       }
-      if (document.format !== "yaml" && !/^#\s+\S/m.test(document.body)) {
-        findings.push({ severity: "major", message: "本文に H1 見出しがありません。", line: 1 });
+      // コードの中の `# ...`（シェルのコメントなど）は見出しではない。
+      if (document.format !== "yaml" && !/^#\s+\S/m.test(stripMarkdownCode(document.body))) {
+        findings.push({ severity: "major", message: t("structure.headingMissing"), line: 1 });
       }
     }
     if (viewpoint.id === PLACEHOLDER_VIEWPOINT) {
@@ -81,9 +87,9 @@ export function deterministicResults(
       if (placeholderLine >= 0) {
         findings.push({
           severity: "major",
-          message: isKata
-            ? "未解決の _TODO_ が残っています。"
-            : "未解決の _TODO_ / _ASSUMPTION_ が残っています。",
+          message: t("placeholder.unresolved", {
+            markers: isKata ? "_TODO_" : "_TODO_ / _ASSUMPTION_",
+          }),
           line: placeholderLine + 1,
         });
       }
@@ -94,42 +100,59 @@ export function deterministicResults(
   return results;
 }
 
+const DOCUMENT_CAUSE = JSON.stringify({ type: "document" });
 // 小節番号は done_criteria の小節の有無で決まるため、見出しは組み立て時に置き換える。
 const SIZE_METRICS_HEADING_PLACEHOLDER = "__SPECDOJO_GRADE_SIZE_METRICS_HEADING__";
 
-function sizeMetricsPlanLines(size: ReturnType<typeof documentSizeMetrics>): string[] {
+function sizeMetricsPlanLines(
+  size: ReturnType<typeof documentSizeMetrics>,
+  t: GradeTranslator,
+): string[] {
   if (!size) return [];
   const { metrics, findings } = size;
   const facts = [
-    `- 本文の文字数（空白・表の区切り行を除く）: ${metrics.characters.toLocaleString("en-US")} 字`,
+    t("plan.size.characters", { characters: metrics.characters.toLocaleString("en-US") }),
     ...(metrics.sample_ratio !== undefined
       ? [
-          `- 宣言された sample（${metrics.sample}）との比: ${metrics.sample_ratio} 倍（sample は ${(metrics.sample_characters ?? 0).toLocaleString("en-US")} 字）`,
+          t("plan.size.sample", {
+            sample: metrics.sample ?? "",
+            ratio: metrics.sample_ratio,
+            characters: (metrics.sample_characters ?? 0).toLocaleString("en-US"),
+          }),
         ]
       : []),
     ...(metrics.growth_ratio !== undefined
       ? [
-          `- 前回の grade の時点からの増え方: ${metrics.growth_ratio} 倍（前回は ${(metrics.previous_characters ?? 0).toLocaleString("en-US")} 字）`,
+          t("plan.size.growth", {
+            ratio: metrics.growth_ratio,
+            characters: (metrics.previous_characters ?? 0).toLocaleString("en-US"),
+          }),
         ]
       : []),
     ...(metrics.operations_ratio !== undefined
       ? [
-          `- 文書の運用・検証の章の割合: ${Math.round(metrics.operations_ratio * 100)}%（${(metrics.operations_characters ?? 0).toLocaleString("en-US")} 字）`,
+          t("plan.size.operations", {
+            percent: Math.round(metrics.operations_ratio * 100),
+            characters: (metrics.operations_characters ?? 0).toLocaleString("en-US"),
+          }),
         ]
       : []),
   ];
   return [
     SIZE_METRICS_HEADING_PLACEHOLDER,
     "",
-    `CLI が LLM を使わずに測った値である。\`${SIZE_METRICS_VIEWPOINT}\` の判定にだけ使い、ほかの viewpoint の判定に使わない。`,
+    t("plan.size.intro", { viewpoint: SIZE_METRICS_VIEWPOINT }),
     "",
     ...facts,
     "",
     ...(findings.length > 0
       ? [
-          `上限を超えた指標: ${findings.map((finding) => finding.severity).join("・")}。\`${SIZE_METRICS_VIEWPOINT}\` では、共通の正本にある運用の記述の再掲と、同じ判断の複数の章での言い直しを重点的に探し、削る・まとめる・参照に置き換えられる箇所を行番号つきの finding で示す。指標の finding は \`grade apply\` が付けるため、agent は指標そのものを finding にしない。削れる箇所を minor 以上の finding で示した場合だけ、指標の重大度で減点される。上限を超えた分が判断に要る背景・制約・例外・完了条件で、削れる箇所がない場合は finding を付けず、根拠にその旨を書く。`,
+          t("plan.size.exceeded", {
+            severities: findings.map((finding) => finding.severity).join(t("plan.listSeparator")),
+            viewpoint: SIZE_METRICS_VIEWPOINT,
+          }),
         ]
-      : ["上限を超えた指標はない。長さを理由に判定を変えない。"]),
+      : [t("plan.size.withinLimits")]),
     "",
   ];
 }
@@ -141,6 +164,7 @@ function priorFindingFacts(
   finding: StoredGradeFinding,
   document: MarkdownDocument,
   unchanged: boolean,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): Record<string, unknown> {
   const { severity, rule, anchor, message, message_ja } = finding;
   const lines = document.body.split(/\r?\n/);
@@ -154,25 +178,28 @@ function priorFindingFacts(
     ...(place
       ? { line: place.index + 1 }
       : { location: "changed-after-previous-grade", previous_anchor: anchor }),
-    message: message_ja ?? message,
+    message: locale === DEFAULT_OUTPUT_LOCALE ? (message_ja ?? message) : message,
   };
 }
 
 function doneCriteriaPlanLines(
   doneCriteria: readonly GradeDoneCriterion[],
   definitions: ReviewViewpointsDoc,
+  t: GradeTranslator,
 ): string[] {
   const titles = new Map(
     (definitions.viewpoints ?? []).map((viewpoint) => [viewpoint.id, viewpoint.title]),
   );
   return [
-    "### 3.4. 完了条件（done_criteria）",
+    t("plan.criteria.heading"),
     "",
-    "成果物カタログが対象へ宣言する完了条件である。viewpoint と rubric による level 判定とは別の軸として、各条件を現在の本文の根拠だけで `satisfied` / `unsatisfied` のどちらかに判定する。score や level の高低から充足を推論せず、条件文が要求する内容を本文で確認できるかだけで判定する。`roles` は条件の確認責任を持つ Role code、`viewpoint` は条件を見る観点であり、`evaluation: discretionary` の観点に紐づく条件も本文の根拠で一次判定する。",
+    t("plan.criteria.intro"),
     "",
     ...doneCriteria.map((criterion) => {
       const title = titles.get(criterion.viewpoint);
-      const viewpoint = title ? `${criterion.viewpoint}（${title}）` : criterion.viewpoint;
+      const viewpoint = title
+        ? t("plan.criteria.viewpoint", { id: criterion.viewpoint, title })
+        : criterion.viewpoint;
       return `- ${criterion.id} [roles=${criterion.roles.join(",")}; viewpoint=${viewpoint}]: ${criterion.text}`;
     }),
     "",
@@ -208,6 +235,8 @@ type RenderGradePlanOptions = {
   resultsDirectory?: string;
   /** 前回の指摘を示さず、初めての評価と同じ plan にする。 */
   withoutPreviousFindings?: boolean;
+  /** 指示と、採点者に書かせる指摘の言語。省略時は `ja`。 */
+  locale?: OutputLocale;
 };
 
 type GradePlanEmbedding = {
@@ -248,6 +277,7 @@ function renderEmbeddedGradeDocument(
   path: string,
   roles: readonly string[],
   projectId: string | undefined,
+  t: GradeTranslator,
 ): string[] {
   const content = readFileSync(embeddedDocumentPath(path, projectId), "utf8");
   const yaml = isYamlDocument(path);
@@ -257,22 +287,20 @@ function renderEmbeddedGradeDocument(
   const bodyLines = body === "" ? [] : body.split("\n");
   const numberedBody = bodyLines.map((line, index) => `${index + 1} | ${line}`).join("\n");
   const lines = [
-    `#### ${roles.join("・")}: \`${path}\``,
+    `#### ${roles.join(t("plan.listSeparator"))}: \`${path}\``,
     "",
-    "Frontmatter（`finding.line` の行番号対象外）:",
+    t("plan.embed.frontmatter"),
     "",
   ];
   if (frontmatter === undefined) {
-    lines.push("- なし", "");
+    lines.push(t("plan.none"), "");
   } else {
     const fence = markdownFence(frontmatter);
     lines.push(`${fence}yaml`, frontmatter, fence, "");
   }
   const bodyFence = markdownFence(numberedBody);
   lines.push(
-    yaml
-      ? "YAML 全文（左端は元ファイルの1始まりの行番号であり、`finding.line` に使う）:"
-      : "本文（左端は `finding.line` と同じ、Frontmatter を除く1始まりの行番号）:",
+    yaml ? t("plan.embed.yaml") : t("plan.embed.body"),
     "",
     `${bodyFence}text`,
     numberedBody,
@@ -283,6 +311,7 @@ function renderEmbeddedGradeDocument(
 }
 
 function gradePlanEmbedding(opts: {
+  t: GradeTranslator;
   requested: boolean;
   targetPath: string;
   references: readonly string[];
@@ -297,6 +326,7 @@ function gradePlanEmbedding(opts: {
     return { requested: false, embedded: false, characterCount: 0, limit: opts.limit, lines: [] };
   }
 
+  const { t } = opts;
   const rolesByPath = new Map<string, string[]>();
   const add = (path: string, role: string) => {
     const roles = rolesByPath.get(path);
@@ -306,12 +336,12 @@ function gradePlanEmbedding(opts: {
       rolesByPath.set(path, [role]);
     }
   };
-  add(opts.targetPath, "評価対象");
-  for (const reference of opts.references) add(reference, "参考資料");
-  if (opts.referenceExample) add(opts.referenceExample, "良い実例");
+  add(opts.targetPath, t("plan.role.target"));
+  for (const reference of opts.references) add(reference, t("plan.role.reference"));
+  if (opts.referenceExample) add(opts.referenceExample, t("plan.role.example"));
 
   const lines = [...rolesByPath].flatMap(([path, roles]) =>
-    renderEmbeddedGradeDocument(path, roles, opts.projectId),
+    renderEmbeddedGradeDocument(path, roles, opts.projectId, t),
   );
   const characterCount = lines.join("\n").length;
   return {
@@ -323,10 +353,16 @@ function gradePlanEmbedding(opts: {
   };
 }
 
-function renderGradePlanWithEmbedding(opts: RenderGradePlanOptions): {
+function renderGradePlanWithEmbedding(options: RenderGradePlanOptions): {
   content: string;
   embedding: GradePlanEmbedding;
 } {
+  const t = gradeTranslator(options.locale);
+  // 判定に使う値は変えず、見せる文だけを出力の言語にする。
+  const opts = {
+    ...options,
+    viewpoints: localizedViewpointsDoc(options.viewpoints, options.locale),
+  };
   const rubric = assertRubric(opts.viewpoints);
   const absolute = resolveSafeMarkdownPath(opts.path, specdojoRootDir(), opts.projectId);
   // 識別子とハッシュは記録の path から作り、executor が開く path は作業ディレクトリから数える（PJR-QQRN）。
@@ -336,9 +372,7 @@ function renderGradePlanWithEmbedding(opts: RenderGradePlanOptions): {
   const document = parseGradeDocument(content, recordPath);
   const isYaml = document.format === "yaml";
   // 行番号の数え方は、埋め込み・パス参照・YAML のどの経路でもこの説明だけを使う。
-  const lineBasis = isYaml
-    ? "元の YAML ファイルの1始まりの行番号"
-    : "Frontmatter とその直後の空行を除く本文の1始まりの行番号（通常は H1 が1行目）";
+  const lineBasis = isYaml ? t("plan.line.yaml") : t("plan.line.body");
   const metadata = document.data.specdojo as Record<string, unknown>;
   const viewpoints = agentViewpoints(opts.viewpoints, opts.target, metadata);
   const documentId = typeof metadata.id === "string" ? metadata.id : recordPath;
@@ -360,6 +394,7 @@ function renderGradePlanWithEmbedding(opts: RenderGradePlanOptions): {
           limits: rubric.size_limits,
           previous: previousResult,
         }),
+        t,
       )
     : [];
   const taskHash = createHash("sha256").update(recordPath).digest("hex").slice(0, 12).toUpperCase();
@@ -373,6 +408,7 @@ function renderGradePlanWithEmbedding(opts: RenderGradePlanOptions): {
       )
     : undefined;
   const embedding = gradePlanEmbedding({
+    t,
     requested: opts.embedDocuments ?? false,
     targetPath: rel,
     references,
@@ -406,38 +442,37 @@ function renderGradePlanWithEmbedding(opts: RenderGradePlanOptions): {
     "",
     `# Review Plan: ${taskId} grade: ${rel}`,
     "",
-    "この plan は grade pipeline の executor stage 用である。評価と根拠の記述だけを行い、GradeSubmission JSON は作成しない。`grade apply` が最終応答の marker を機械的に解析して GradeSubmission を生成し、契約を満たさない応答は拒否して executor を再実行する。",
+    t("plan.intro"),
     "",
-    "## 1. このタスクで行うこと",
+    t("plan.headings.task"),
     "",
-    `評価対象 \`${rel}\` を共通 viewpoint と category rubric で 0-4 判定する。deterministic viewpoint は CLI が判定するため、agent の出力には含めない。`,
+    t("plan.task", { path: rel }),
     "",
-    "## 2. 対象項目",
+    t("plan.headings.items"),
     "",
     `- \`target\`: ${opts.target}`,
     `- \`rubric\`: ${rubric.id}`,
     `- \`document_id\`: ${documentId}`,
-    `- \`評価対象\`: \`${rel}\``,
+    t("plan.target", { path: rel }),
     "",
-    "### 参考資料",
+    t("plan.references.heading"),
     "",
-    "参考資料は評価対象ではなく、成果物間整合を判定するための材料である。参考資料自体を評価しない。",
+    t("plan.references.intro"),
     "",
     ...(references.some((reference) => reference.endsWith("-authoring-standard.md"))
-      ? [
-          "`-authoring-standard.md` で終わる参考資料は評価対象の種類の書き方の標準であり、章構成・記述・Frontmatter・禁止事項を判定する物差しとして使う。",
-          "",
-        ]
+      ? [t("plan.references.standard"), ""]
       : []),
-    ...(references.length > 0 ? references.map((reference) => `- \`${reference}\``) : ["- なし"]),
+    ...(references.length > 0
+      ? references.map((reference) => `- \`${reference}\``)
+      : [t("plan.none")]),
     "",
     // 比較リファレンスは任意である。指定がない場合は節ごと省略する。空の節を残すと
     // 候補が存在しないのか指定していないのかを読み手が区別できない。
     ...(referenceExample
       ? [
-          "### 良い実例（比較リファレンス）",
+          t("plan.example.heading"),
           "",
-          "`status: ready` の文書から選んだ比較材料である。記載水準を具体化するために使い、評価対象へ含めず、内容を正解として機械的に模倣しない。`ready` は品質保証ではないため、実例自体の問題を評価対象へ転用しない。",
+          t("plan.example.intro"),
           "",
           `- \`${referenceExample}\``,
           "",
@@ -445,63 +480,70 @@ function renderGradePlanWithEmbedding(opts: RenderGradePlanOptions): {
       : []),
     ...(embedding.embedded
       ? [
-          "### 埋め込み資料",
+          t("plan.embed.heading"),
           "",
-          `評価対象・参考資料・良い実例を plan 生成時点の内容で埋め込む。埋め込み部分は ${embedding.characterCount.toLocaleString("en-US")} 文字（上限 ${embedding.limit.toLocaleString("en-US")} 文字）である。`,
+          t("plan.embed.intro", {
+            characters: embedding.characterCount.toLocaleString("en-US"),
+            limit: embedding.limit.toLocaleString("en-US"),
+          }),
           "",
           ...embedding.lines,
         ]
       : embedding.requested
         ? [
-            "### 埋め込み資料",
+            t("plan.embed.heading"),
             "",
-            `警告: 埋め込み部分が ${embedding.characterCount.toLocaleString("en-US")} 文字となり、上限 ${embedding.limit.toLocaleString("en-US")} 文字を超えたため、本文を埋め込まずパス参照へフォールバックした。`,
+            t("plan.embed.fallback", {
+              characters: embedding.characterCount.toLocaleString("en-US"),
+              limit: embedding.limit.toLocaleString("en-US"),
+            }),
             "",
           ]
         : []),
-    "## 3. 進め方",
+    t("plan.headings.steps"),
     "",
     ...(embedding.embedded
       ? [
-          `1. plan の「埋め込み資料」にある${isYaml ? " YAML 全文を読む" : "評価対象の本文を全文読む"}。左端の番号を finding の \`line\` に使う。`,
-          "2. 埋め込まれた参考資料と良い実例がある場合はすべて読む。ファイル読み取りツールと検索ツールを使わず、plan に埋め込まれた資料だけで判定し、参考資料や良い実例を評価対象と混同しない。",
+          t(isYaml ? "plan.steps.readEmbeddedYaml" : "plan.steps.readEmbeddedBody"),
+          t("plan.steps.readEmbeddedReferences"),
         ]
-      : [
-          "1. 評価対象をファイル読み取りツールで全文読み、実行ログに読み取り操作を残す。plan に対象本文は埋め込まれていないため、この手順を省略しない。",
-          "2. 参考資料と良い実例がある場合は列挙された全ファイルを全文読み、実行ログに各パスの読み取り操作を残す。参考資料や良い実例を評価対象と混同しない。",
-        ]),
-    "3. 良い実例がある場合は、章ごとの具体性、根拠の密度、過不足を評価対象と比較して記載水準を判定する。表現の類似や実例自体の欠点を評価理由にせず、rubric と viewpoint を最終的な判定基準にする。",
-    "4. 評価対象を次の rubric と viewpoint に照らし、各 viewpoint を 0-4 で判定する。ある viewpoint の finding の有無から、ほかの viewpoint の判定を推論しない。",
-    "5. 判定根拠と新しい finding の message は日本語で記述する。固有名詞・識別子・引用は原文を保ってよい。",
-    `6. level 3 以下には finding を付ける。finding には severity（blocker / major / minor / note）、指摘の対象そのものの行番号 \`line\`、具体的な修正理由を含める。${isYaml ? "コメント・メタ情報を含む YAML 全文を評価し、Markdown の見出しや Frontmatter を要求しない。" : ""}level 4 は finding なしとする。`,
-    `   - \`line\` は${lineBasis}とする。${isYaml || embedding.embedded ? "" : "ファイル読み取りツールが示す番号からは、H1 より前の行数を引く。"}`,
-    "   - 対象の直前の行ではなく、対象の行を示す。表の中の指摘は該当するデータの行、複数行にわたる対象は最初の行とする。空行・表の罫線・コードの囲みの行は示さない。",
-    isYaml
-      ? "   - 対象の行がない欠落の指摘は、足すべき場所の親のキーの行を示す。親のキーがない場合と文書全体の指摘は、文書の `id` の行を示す。"
-      : "   - 対象の行がない欠落の指摘は、足すべき章の見出しの行を示す。章そのものがない場合と文書全体の指摘は、H1 の行を示す。",
-    "   - `FINDING` の次の行に `QUOTE: <引用>` を付ける。示した行から、ほかの行と区別できる短い連続した部分（目安は10〜60文字）を一字一句写し、行番号・省略記号・囲みの記号を足さない。`grade apply` が本文と照合し、`line` のずれを直す。",
+      : [t("plan.steps.readTarget"), t("plan.steps.readReferences")]),
+    t("plan.steps.compareExample"),
+    t("plan.steps.judge"),
+    t("plan.steps.language"),
+    t(isYaml ? "plan.steps.findingYaml" : "plan.steps.finding"),
+    t("plan.steps.line", {
+      basis: lineBasis,
+      adjustment: isYaml || embedding.embedded ? "" : t("plan.steps.lineAdjustment"),
+    }),
+    t("plan.steps.lineTarget"),
+    isYaml ? t("plan.steps.missingYaml") : t("plan.steps.missingBody"),
+    t("plan.steps.quote"),
     ...(opts.target === "deliverable"
       ? [
-          '   - 各 finding の `QUOTE` の次の行に `CAUSE: <JSON>` を1行で記す。原因は `{"type":"document"}`、または `{"type":"kata","kind":"rulebook|recipe|sample|template","location":"Kata 内の見出し・行・引用箇所"}` とする（kind は1種類を選ぶ）。冗長さに限らず全 viewpoint で原因を判断する。成果物が宣言した rulebook とそこから辿る Kata を根拠とし、Kata の問題箇所を実際に読んで location に示せる場合だけ kata とする。資料にない・箇所を示せない場合は document とする。原因は点数・判定・前の指摘の引き継ぎを変えない。',
+          t("plan.steps.cause", {
+            document: DOCUMENT_CAUSE,
+            kata: JSON.stringify({
+              type: "kata",
+              kind: "rulebook|recipe|sample|template",
+              location: t("plan.causeLocation"),
+            }),
+          }),
         ]
-      : ["   - Kata そのものの grade では原因を付けず、`CAUSE` 行を出力しない。"]),
-    "7. 前回の指摘を1件ずつ対象の現在内容と照合し、解消済みか確認する。未解消なら「前回の指摘」に示した message を一字一句変えずに今回の finding に含め（英語で示された場合も訳さずそのまま再掲する）、severity は前回と同等以上を指定する。前回の指摘の `line` は今の本文での位置であり、その行の文は示していない。`location` が `changed-after-previous-grade` の指摘は、前回の評価の後に該当箇所が変わっており、`previous_anchor` は前回の時点の文で、今の本文の引用には使えない。",
-    "   - 再掲する指摘には、手順6に従って今の対象の行と、その行から写した `QUOTE` を必ず示す。`QUOTE` がない再掲と、引用が今の本文にない再掲は、`grade apply` が今回の結果から外す。",
-    "   - 今の本文のどこに問題があるかを示せない指摘は再掲しない。解消済みのほか、前回の指摘が誤りで本文に当てはまらない場合もある。",
-    "   - 前回の rule は前回評価時の分類として扱い、各 viewpoint は現在の根拠から独立に評価する。前回の問題が解消され、別の軽微な問題だけが残るため severity を引き下げる場合は、その根拠を新しい finding の message に含める。",
-    "8. 前回の指摘の確認だけで終了せず、前回の指摘にない問題もすべての viewpoint で独立して検出する。",
-    ...(doneCriteria.length > 0
-      ? [
-          "9. 完了条件（done_criteria）を1件ずつ本文の根拠と照合し、`satisfied` / `unsatisfied` を判定する。viewpoint の level や総合 score とは独立した判定であり、level が高いことを理由に条件を満たしたとみなさない。`unsatisfied` には不足している内容を日本語で1行に記す。",
-        ]
-      : []),
+      : [t("plan.steps.noCause")]),
+    t("plan.steps.previous"),
+    t("plan.steps.repeatQuote"),
+    t("plan.steps.repeatOnlyLocated"),
+    t("plan.steps.previousRule"),
+    t("plan.steps.independent"),
+    ...(doneCriteria.length > 0 ? [t("plan.steps.criteria")] : []),
     "",
-    "### 3.1. 前回の指摘",
+    t("plan.previous.heading"),
     "",
-    "grade result サイドカーに記録された前回の finding を示す。対象本文には評価コメントを書き込まない。",
+    t("plan.previous.intro"),
     "",
     // 前回の id は今回の採番と混同させないため渡さない。事実（severity / rule / 位置 / message）だけを示す。
-    // 英語を正本にした旧結果は、表示用の日本語（message_ja）があればそれを示す。再掲された日本語は
+    // 英語を正本にした旧結果は、日本語の plan では表示用の日本語（message_ja）があればそれを示す。再掲された日本語は
     // grade apply が message_ja とも照合して severity を引き継ぎ、新しい正本になる。
     ...(priorFindings.length > 0
       ? [
@@ -512,6 +554,7 @@ function renderGradePlanWithEmbedding(opts: RenderGradePlanOptions): {
                 finding,
                 document,
                 previousResult?.content_hash === gradeContentHash(content),
+                opts.locale,
               ),
             ),
             null,
@@ -519,7 +562,7 @@ function renderGradePlanWithEmbedding(opts: RenderGradePlanOptions): {
           ),
           "```",
         ]
-      : ["- なし"]),
+      : [t("plan.none")]),
     "",
     "### 3.2. Rubric",
     "",
@@ -535,59 +578,47 @@ function renderGradePlanWithEmbedding(opts: RenderGradePlanOptions): {
         `- ${viewpoint.id} [${viewpoint.category}/${viewpoint.evaluation}]: ${viewpoint.check} Evidence: ${viewpoint.evidence}`,
     ),
     "",
-    ...(doneCriteria.length > 0 ? doneCriteriaPlanLines(doneCriteria, opts.viewpoints) : []),
+    ...(doneCriteria.length > 0 ? doneCriteriaPlanLines(doneCriteria, opts.viewpoints, t) : []),
     ...sizeLines.map((line) =>
       line === SIZE_METRICS_HEADING_PLACEHOLDER
-        ? `### 3.${doneCriteria.length > 0 ? 5 : 4}. 大きさの指標`
+        ? t("plan.size.heading", { number: doneCriteria.length > 0 ? 5 : 4 })
         : line,
     ),
-    "## 4. 完了手順",
+    t("plan.headings.finish"),
     "",
-    "1. すべての agent viewpoint の判定と、必要な finding が揃っていることを確認する。",
-    "2. 最終応答では各 viewpoint を次のマーカーで1回ずつ宣言する。マーカー間には根拠や検討過程を自由形式で詳しく記述してよい。JSON は `CAUSE` 行の値だけに用い、Markdown コードフェンスや GradeSubmission は出力しない。",
-    "3. `LEVEL` と各 `FINDING` は `grade apply` が機械的に読み取る申告値である。marker・`LEVEL`・`FINDING`・`QUOTE` はそれぞれ行頭に1行で記し、message は日本語で1行に具体的に記す。message は正本としてそのまま記録される。finding がない場合は `FINDING` 行を記さない。",
-    "4. すべての viewpoint marker、0-4 の level、level 3 以下の finding、severity と非空 message が揃っていることを確認する。",
-    ...(doneCriteria.length > 0
-      ? [
-          "5. 完了条件は `[DONE_CRITERIA]` と `[END DONE_CRITERIA]` で囲んだブロックを1回だけ置き、列挙されたすべての条件 ID を1行ずつ `<ID>: satisfied` または `<ID>: unsatisfied: <不足内容>` の形で申告する。列挙にない ID を追加せず、ID を省略しない。",
-        ]
-      : []),
+    t("plan.finish.complete"),
+    t("plan.finish.markers"),
+    t("plan.finish.lines"),
+    t("plan.finish.check"),
+    ...(doneCriteria.length > 0 ? [t("plan.finish.criteria")] : []),
     "",
     "```text",
     ...viewpoints.flatMap((viewpoint) => [
       `[VIEWPOINT ${viewpoint.id}]`,
       "LEVEL: <0-4>",
-      "根拠を自由形式で記述する。",
-      "FINDING <severity> line=<line>: level 3 以下の場合だけ、具体的な修正理由を1行で記述する。",
-      "QUOTE: <対象の行から写した短い引用>",
-      ...(opts.target === "deliverable" ? ['CAUSE: {"type":"document"}'] : []),
+      t("plan.format.basis"),
+      t("plan.format.finding"),
+      t("plan.format.quote"),
+      ...(opts.target === "deliverable" ? [`CAUSE: ${DOCUMENT_CAUSE}`] : []),
       "[END VIEWPOINT]",
       "",
     ]),
     ...(doneCriteria.length > 0
       ? [
           "[DONE_CRITERIA]",
-          ...doneCriteria.map(
-            (criterion) => `${criterion.id}: <satisfied|unsatisfied>: 不足内容を1行で記述する。`,
-          ),
+          ...doneCriteria.map((criterion) => t("plan.format.criterion", { id: criterion.id })),
           "[END DONE_CRITERIA]",
           "",
         ]
       : []),
     "```",
     "",
-    "## 5. 異常終了の条件",
+    t("plan.headings.abort"),
     "",
-    ...(embedding.embedded
-      ? [
-          "- plan に評価対象、参考資料、または良い実例の埋め込み内容が欠けている場合は、内容を推測せず異常終了する。",
-        ]
-      : ["- 評価対象、参考資料、または良い実例を読み取れない場合は、内容を推測せず異常終了する。"]),
-    "- rubric または viewpoint に不足があり、全項目を判定できない場合は異常終了する。",
-    "- すべての viewpoint の level と finding を申告できない場合は異常終了する。",
-    ...(doneCriteria.length > 0
-      ? ["- 列挙された完了条件のいずれかを判定できない場合は異常終了する。"]
-      : []),
+    ...(embedding.embedded ? [t("plan.abort.embedded")] : [t("plan.abort.unreadable")]),
+    t("plan.abort.rubric"),
+    t("plan.abort.declare"),
+    ...(doneCriteria.length > 0 ? [t("plan.abort.criteria")] : []),
   ];
   return { content: `${lines.join("\n")}\n`, embedding };
 }
@@ -602,7 +633,9 @@ export function renderGradeReporterPlan(opts: {
   viewpoints: ReviewViewpointsDoc;
   projectId: string;
   doneCriteria?: GradeDoneCriterion[];
+  locale?: OutputLocale;
 }): string {
+  const t = gradeTranslator(opts.locale);
   const rubric = assertRubric(opts.viewpoints);
   const absolute = resolveSafeMarkdownPath(opts.path, specdojoRootDir(), opts.projectId);
   // reporter は文書を開かない。JSON の path は記録の path と照合されるため、記録の path を書く。
@@ -639,43 +672,34 @@ export function renderGradeReporterPlan(opts: {
     "",
     `# Reporter Plan: ${taskId} grade: ${rel}`,
     "",
-    "この plan は grade pipeline の reporter stage 用である。既定の pipeline は reporter を起動せず、`grade apply` が executor の marker から GradeSubmission を機械的に生成する。この plan は LLM reporter を明示指定して書き写しの精度を比較・検証する場合にだけ使う。executor の最終応答が `<grade_executor_output>` としてこの plan と一緒に渡される。評価やファイル読み取りは行わず、申告済みの判定を GradeSubmission JSON へ忠実に構造化する。",
+    t("reporter.intro"),
     "",
-    "## 1. このタスクで行うこと",
+    t("plan.headings.task"),
     "",
-    "executor が申告した全 viewpoint の level と finding を、追加・省略・変更せず GradeSubmission JSON へ写す。",
+    t("reporter.task"),
     "",
-    "## 2. 対象項目",
+    t("plan.headings.items"),
     "",
     `- \`target\`: ${opts.target}`,
     `- \`rubric\`: ${rubric.id}`,
     `- \`document_id\`: ${documentId}`,
-    `- \`評価対象\`: \`${rel}\``,
+    t("plan.target", { path: rel }),
     "",
-    "## 3. 進め方",
+    t("plan.headings.steps"),
     "",
-    "1. `<grade_executor_output>` の `[VIEWPOINT <id>]` ごとに `LEVEL` とすべての `FINDING` を読み取る。対象文書や参考資料は読まない。",
-    "2. level、severity、line、message を executor の申告どおりにコピーする。`QUOTE: <引用>` は直前の finding の `quote` に一字一句コピーし、`CAUSE: <JSON>` は直前の finding の `cause` に構造を保ってコピーする。どちらも省略時は足さない。message の要約、言い換え、校正を行わない。",
-    "3. executor が述べていない finding を追加せず、述べた finding を省略しない。finding の `id` は出力しない。",
-    "4. finding の severity により viewpoint の level に上限がある（`blocker` は上限 0、`major` は上限 2、`minor` は上限 3）。executor の申告が上限を超えていても level は申告どおりにコピーし、補正は `grade apply` に委ねる。marker 欠落など、それ以外の GradeSubmission 契約違反は推測で補わず異常終了する。",
+    t("reporter.steps.read"),
+    t("reporter.steps.copy"),
+    t("reporter.steps.findings"),
+    t("reporter.steps.caps"),
+    ...(doneCriteria.length > 0 ? [t("reporter.steps.criteria")] : []),
+    "",
+    t("plan.headings.finish"),
+    "",
+    t("reporter.finish.facts"),
+    t("reporter.finish.match"),
     ...(doneCriteria.length > 0
-      ? [
-          "5. `[DONE_CRITERIA]` ブロックの各行を `done_criteria` へ写す。`id` と `status`（`satisfied` / `unsatisfied`）は申告どおりにコピーし、`unsatisfied` に続く不足内容は `reason` へ一字一句コピーする。条件の追加・省略・判定変更を行わない。",
-        ]
-      : []),
-    "",
-    "## 4. 完了手順",
-    "",
-    "1. facts である `rubric` と `path` を次のテンプレートから変更しない。",
-    "2. すべての agent viewpoint が1回ずつあり、level と finding が executor の申告と一致することを確認する。",
-    ...(doneCriteria.length > 0
-      ? [
-          "3. `done_criteria` の各要素が executor の申告した ID と status に一致することを確認する。",
-          "4. 正常終了時の最終応答は GradeSubmission JSON オブジェクト1個だけとする。前置き、要約、Markdown コードフェンスを含めない。",
-        ]
-      : [
-          "3. 正常終了時の最終応答は GradeSubmission JSON オブジェクト1個だけとする。前置き、要約、Markdown コードフェンスを含めない。",
-        ]),
+      ? [t("reporter.finish.criteria"), t("reporter.finish.output", { number: 4 })]
+      : [t("reporter.finish.output", { number: 3 })]),
     "",
     "```json",
     JSON.stringify(
@@ -705,10 +729,10 @@ export function renderGradeReporterPlan(opts: {
     ),
     "```",
     "",
-    "## 5. 異常終了の条件",
+    t("plan.headings.abort"),
     "",
-    "- `<grade_executor_output>` が渡されていない、または marker 契約を解析できない場合は異常終了する。",
-    "- level の下方向補正を除き、executor の申告を変更しなければ GradeSubmission の契約を満たせない場合は異常終了する。",
+    t("reporter.abort.input"),
+    t("reporter.abort.change"),
   ];
   return `${lines.join("\n")}\n`;
 }
@@ -742,6 +766,7 @@ export function writeGradePlans(opts: {
   // リポジトリ相対パスをキーにした done_criteria 定義。deliverable の plan だけが使う。
   doneCriteriaByPath?: ReadonlyMap<string, GradeDoneCriterion[]>;
   withoutPreviousFindings?: boolean;
+  locale?: OutputLocale;
 }): {
   path: string;
   changed: boolean;
@@ -785,6 +810,7 @@ export function writeGradePlans(opts: {
       doneCriteria,
       embedDocuments: opts.embedDocuments,
       withoutPreviousFindings: opts.withoutPreviousFindings,
+      locale: opts.locale,
     });
     const content = rendered.content;
     const reporterContent = renderGradeReporterPlan({
@@ -793,6 +819,7 @@ export function writeGradePlans(opts: {
       viewpoints: opts.viewpoints,
       projectId: opts.projectId,
       doneCriteria,
+      locale: opts.locale,
     });
     const changed = !existsSync(output) || readFileSync(output, "utf8") !== content;
     const reporterChanged =

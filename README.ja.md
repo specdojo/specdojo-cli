@@ -37,7 +37,7 @@ Node.js 22.17 以上、npm、Git、使う AI agent の CLI を用意します。
    npm install --save-dev specdojo
    ```
 
-2. **初期設定する。** provider に `claude`、ニックネームに任意の名前を答えます。続けて exec を有効にし、初期設定を commit します。
+2. **初期設定する。** 言語（`ja` か `en`）を選び、provider に `claude`、ニックネームに任意の名前を答えます。続けて project を作って exec を有効にし、初期設定を commit します。
 
    ```sh
    npx specdojo init
@@ -73,7 +73,7 @@ Node.js 22.17 以上、npm、Git、使う AI agent の CLI を用意します。
    npx specdojo exec run --project prj-0001 --register PJR-XXXX --worktree
    ```
 
-7. **確かめて close する。** commit と画面を自分で確かめてから、項目を完了にします。気づいたことは次の項目として起票します。
+7. **確かめて close する。** commit と画面を自分で確かめてから、項目を完了にします。個票に `_TODO_` が残っていると close は止まるので、作業内容の表などの残りを埋めて commit してから完了にします。気づいたことは次の項目として起票します。
 
    ```sh
    git -C ../landing-page log -1 --stat

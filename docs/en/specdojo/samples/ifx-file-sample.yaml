@@ -1,0 +1,181 @@
+# specdojo-schema: none reason=no-ifx-file-schema
+# Kinuya Candy Shop: Sample of the File Exchange Specification for the Transaction Status and the Shop Copy of the Sales Result
+# A completed example, following ifx-file-rulebook, with multiple files and references to authoritative schemas.
+# _ASSUMPTION_: An example contract in which, when the subcommands of the Sales Management CLI Specification (clis-sample) are executed, the status of the transaction in progress and the shop copy of the sales result after finalization are exchanged and compared locally.
+# Because the transaction records inside the CLI are not registered in the external interface list, this document is not referred to from spec_ref in ifx-index;
+# it shares through schema_ref the authoritative sources (kinuya-session-schema / kinuya-sales-record-schema) that the input and output tables of the Sales Management CLI Specification refer to.
+# Compare this document with the Sales Management CLI Specification, which is the referring document.
+# _UNDECIDED_: The headquarters sales registration API (ifx-api-sample), which is compared with api_sync_status, defines duplicate elimination by transaction ID,
+# but the specification for querying the acceptance status when the result is unknown is not yet in place. Until the method of that query is decided in the headquarters API contract, do not resend automatically, and put the transaction on hold in the shop.
+#
+# Constraints of the authoritative schemas referred to (those that required_fields cannot express; the authoritative sources hold all the fields):
+# - Both schemas reject undefined fields with additionalProperties: false.
+# - status in current-tx.json has 2 values, open / payment_requested. With payment_requested, line_items must have 1 or more items.
+# - line_items in TX-*.json always has 1 or more items. If api_sync_status is anything other than accepted, print_status is limited to not_requested.
+# - The match of tendered_yen - total_yen = change_yen cannot be expressed in the schema, so the CLI that reads the file checks it, and treats a mismatch as malformed.
+# For validation, use a validator that supports JSON Schema 2020-12 (with format checking enabled), and check current-tx.json against kinuya-session-schema
+# and TX-*.json against kinuya-sales-record-schema.
+#
+# Meanings of the status values:
+# - status open: Line items are being added. sales add / total / cancel are accepted.
+# - status payment_requested: Written after the shop copy is saved as pending and before sending to headquarters. Because the sale may already have been sent, it cannot be canceled.
+# - api_sync_status pending: The shop copy was saved before sending. Whether it has been sent is judged by status in current-tx.json.
+# - api_sync_status accepted: Headquarters returned acceptance. The checkout is finalized, and the sale is not resent.
+# - api_sync_status rejected: Headquarters returned a rejection. It is confirmed that the sale was not accepted, and the same transaction can be resent only after the cause is corrected.
+# - api_sync_status unknown: The acceptance result is unknown because of a connection failure or a timeout. Do not assert that it is not registered, and put it on hold until the acceptance by headquarters is queried.
+# - print_status not_requested / printed: Before printing, or printing complete.
+# - print_status failed / unknown: A warning that printing is incomplete. The checkout is kept, and only the saved receipt is reprinted.
+#
+# Judging how to resume after a stop partway through finalizing the checkout (the combination of status in current-tx.json and the shop copy with the same tx_id):
+# - open / no shop copy: Line items are being added. Accept as usual.
+# - open / pending: Stopped before sending (it is certain that it was not sent). sales complete recreates the shop copy and continues. sales add / cancel delete the shop copy first, and then proceed.
+# - payment_requested / pending: It is unknown whether it was sent. Change the shop copy to unknown, stop with exit code 3 (acceptance result unknown), and wait for the acceptance by headquarters to be queried.
+# - payment_requested / unknown: Wait for the acceptance by headquarters to be queried. Change it to accepted or rejected according to the result.
+# - payment_requested / rejected: It is certain that it was not accepted. Resend with the same tx_id only after the cause is corrected.
+# - payment_requested / accepted (print_status not_requested): It is unknown whether it was printed. Change print_status to unknown, give a warning, and delete current-tx.json. Reprint only from the saved receipt.
+# - payment_requested / accepted (other than not_requested): Stopped before the deletion. Delete current-tx.json and treat the checkout as finalized.
+# - payment_requested / no shop copy: Contradicts the order of writing. Follow sales_record_json in missing, and stop with exit code 3.
+# - none / accepted: The checkout is finalized. Accept a new transaction.
+# - none / pending, unknown, or rejected: Contradicts the order of writing. Follow current_tx_json in missing, and do not start a new transaction until it has been compared with the acceptance by headquarters.
+#
+# Acceptance cases (each has a single expected result):
+# - Valid (adding a line item): current-tx.json, status open, 1 line item → conforms to the schema. sales add / total can continue.
+# - Valid (checkout finalized): TX-*.json, 1 line item, accepted, printed, change matches → conforms to the schema. current-tx.json has been deleted, and the line items remain in the shop copy.
+# - Invalid (line items of the shop copy): Remove line_items from TX-*.json → does not conform to the schema. Back it up as malformed and hand it off to the comparison.
+# - Invalid (missing required field): Remove status from current-tx.json → does not conform to the schema. exit code 2 as malformed.
+# - Invalid (status value): current-tx.json, status completed → enum violation. Treat it as malformed.
+# - Invalid (combination): TX-*.json, unknown and printed → then violation. Back it up as malformed and hand it off to the comparison.
+# - Unresolved: TX-*.json is unknown, and current-tx.json has the same tx_id with payment_requested → conforms, but is unresolved. Do not start a new transaction, and wait for the query.
+#
+# The user's next action on an abnormality:
+# - Transaction not started (current-tx.json does not exist on sales add / total / complete / cancel): Stop with exit code 2 without creating an empty state file. The shopkeeper on duty starts over with sales start.
+# - An unresolved shop copy exists (there is a pending / unknown / rejected shop copy on sales start): Stop with exit code 3 without starting a new transaction. The shop representative (PO) and the developer (DEV) compare the shop copy in data/sales/ with the acceptance by headquarters and resolve it.
+# - Transaction started twice (current-tx.json already exists): The shopkeeper on duty checks the existing line items with sales total, and continues or cancels if it is open; if it is payment_requested, the shop representative compares the acceptance by headquarters with the shop copy.
+# - Damage or save failure (malformed / io_error): Deleting files and forced re-execution are prohibited. Compare whether headquarters accepted the sale, and then choose the means of recovery. If it was accepted, recover only the shop copy; register it again only if it was not accepted.
+
+x-spec-meta:
+  id: specdojo:ifx-file-sample
+  type: api
+  status: ready
+  title: "Kinuya Candy Shop: File Exchange Specification for the Transaction Status and the Shop Copy of the Sales Result"
+  rulebook: specdojo:ifx-file-rulebook
+  based_on:
+    - specdojo:clis-sample
+
+files:
+  - name: current-tx.json
+    naming_rule: current-tx.json
+    location: <store-data-dir>/.session/current-tx.json
+    description: >-
+      A state file that holds the line items, amount totals, and checkout request status of the cash sale transaction in progress,
+      and is used to carry the status over between commands, to prevent a transaction from being started twice, and to judge how to resume after an interruption.
+    writer: Sales management CLI (newly generated by sales start, atomically updated by sales add / complete, and deleted when the checkout is finalized or by cancel while open)
+    reader: Sales management CLI (verifies the status and judges how to resume when each subcommand starts), and the shop representative and the developer (compare the status on a failure)
+    format: JSON
+    encoding: UTF-8
+    schema_ref: schemas/kinuya-session.schema.json
+    required_fields:
+      - schema_version
+      - tx_id
+      - started_at
+      - status
+      - line_items
+      - subtotal_yen
+      - tax_yen
+      - total_yen
+
+  - name: TX-YYYYMMDD-NNNN.json
+    naming_rule: TX-<YYYYMMDD>-<NNNN>.json
+    location: <store-data-dir>/data/sales/TX-<YYYYMMDD>-<NNNN>.json
+    description: >-
+      An evidence file that records the line items of the sales result (product, unit price, and quantity) and the amount totals at the time finalizing the checkout is requested, the cash received and the change, the acceptance result of the headquarters sales registration API,
+      and the print status of the receipt. It remains as the authoritative source of the line items after current-tx.json is deleted,
+      and the sales management CLI does not delete or overwrite it after the checkout is finalized (except for updates of the acceptance result and the print status).
+    writer: Sales management CLI (newly generated as pending before sales complete sends the sale, and atomically updated after the acceptance response from headquarters is received and after receipt-print is executed)
+    reader: Sales management CLI (prevents double sending, and compares for recovery), and the shop representative (PO) and the developer (DEV) (compare on a communication failure or incomplete printing)
+    format: JSON
+    encoding: UTF-8
+    schema_ref: schemas/kinuya-sales-record.schema.json
+    required_fields:
+      - schema_version
+      - tx_id
+      - business_date
+      - seq_no
+      - line_items
+      - subtotal_yen
+      - tax_yen
+      - total_yen
+      - tendered_yen
+      - change_yen
+      - api_sync_status
+      - print_status
+      - recorded_at
+
+source: Sales management CLI on the shop terminal (sales start / add / total / complete / cancel)
+target: Sales management CLI on the shop terminal (subsequent subcommands and the comparison for recovery), and checks in shop operation and maintenance
+direction: bidirectional
+format: JSON
+timing: >-
+  When a transaction starts, when a line item is added, before and after finalizing the checkout is requested, when the response of the headquarters sales registration is received,
+  after the receipt is printed, and at the comparison for resuming after an interruption or failure
+
+transport:
+  method: Local file system
+  endpoint: <store-data-dir>/ (.session/ and data/sales/)
+  frequency: Each time a transaction operation is performed
+  atomic_write: >-
+    Each file is written to a temporary file (.tmp) in the same directory and fsynced, replaced with renameSync, and then
+    the directory is also fsynced. sales complete writes in the following order, and goes on to the next step only after confirming that the previous step has been persisted.
+    (1) Write TX-*.json, with the line items and amounts copied from current-tx.json, with api_sync_status pending.
+    (2) Set status in current-tx.json to payment_requested.
+    (3) Send to the headquarters sales registration API, and set api_sync_status in TX-*.json to accepted / rejected / unknown according to the response.
+    Stop with “Sales registration failed (exit code 3)” if it is rejected, or with “Sales registration failed (exit code 3, acceptance result unknown)” if it is unknown,
+    and keep both current-tx.json and TX-*.json. Do not go on to (4) and (5).
+    (4) Only after confirming that accepted has been persisted, execute receipt-print, and update print_status in TX-*.json.
+    (5) Only when it is confirmed that TX-*.json has been persisted as accepted, delete current-tx.json.
+    Because sending to headquarters is limited to after (2), the sale can be judged as not sent if status is open.
+    For the handling of the combination of files after a stop partway through, follow the judgment on resuming in the comment at the beginning.
+
+schema:
+  json:
+    root_type: object
+    content_type: application/json
+    encoding: UTF-8
+  references:
+    session_schema: schemas/kinuya-session.schema.json
+    sales_record_schema: schemas/kinuya-sales-record.schema.json
+
+error_handling:
+  missing:
+    current_tx_json:
+      action: >-
+        If the file does not exist when sales start is executed, check the shop copies in data/sales/ before generating it.
+        If there is even 1 shop copy whose api_sync_status is pending / unknown / rejected, do not generate it;
+        stop with “Sales registration failed (exit code 3, acceptance result unknown)”, and hand off to the comparison with the acceptance by headquarters by the shop representative (PO) and the developer (DEV).
+        Generate it as a new transaction only when there is no unresolved shop copy.
+        If it is missing when sales add / total / complete / cancel is executed, stop with “Transaction not started (exit code 2)”,
+        and do not automatically generate an empty state file.
+    sales_record_json:
+      action: >-
+        If the shop copy file of the transaction is missing at the comparison for recovery after the checkout request, do not conclude at once that the sale is not registered;
+        stop with “Sales registration failed (exit code 3, acceptance result unknown)” while keeping current-tx.json,
+        and hand off to the query of the acceptance by headquarters by the shop representative (PO) and the developer (DEV).
+
+  malformed:
+    current_tx_json:
+      action: >-
+        If invalid JSON syntax or missing required_fields is detected, stop immediately with “Transaction record damaged (exit code 2)” to prevent double checkouts and the loss of line items,
+        keep the damaged file without deleting it or forcing initialization,
+        and hand off to the comparison by the shop representative (PO) and the developer (DEV).
+    sales_record_json:
+      action: >-
+        If a JSON parse failure or an inconsistency with the schema is detected, do not resend automatically or overwrite;
+        back up the damaged file by copying it to data/quarantine/, keep the original file,
+        and prompt the investigation by the developer (DEV) and the comparison with the acceptance by headquarters by the shop representative (PO).
+
+  transport_failure:
+    io_error:
+      action: >-
+        On an I/O error such as insufficient disk space, insufficient write permission, or file lock contention,
+        output the target path, transaction number, and acceptance status to standard error, and stop abnormally at once (exit code 4);
+        hand off to the recovery of the environment by the developer (DEV) without registering the finalized sale again.

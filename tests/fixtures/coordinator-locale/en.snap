@@ -1,0 +1,20 @@
+Coordinator prj-0000 (2026-12-13T00:00:00Z, overdue as of 2026-12-13)
+
+| project | repository | open | in-progress | waiting | review | overdue | blocked by dependency | autopilot | inbox |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| prj-0001 | hub | 1 | 2 | 3 | 4 | 2 (prj-0001:PJR-AAAA, prj-0001:PJR-BBBB) | 1 (prj-0001:PJR-CCCC) | - | 5 |
+| gone | gone | - | - | - | - | - | - | - | unreadable: missing \| repo |
+
+Execution plan for 2026-12-13
+| Order | ref | repository | Reason | Difficulty |
+| --- | --- | --- | --- | --- |
+| 1 | prj-0001:PJR-AAAA | hub | a \| b | hard |
+| 2 | prj-0001:PJR-BBBB | hub | c | - |
+
+`coordinator collect` ran at: 2026-12-13T07:00:00Z
+Commits read for prj-0001 (hub): `refs/heads/main` `abc1234`, `refs/heads/sync` `def5678`
+Commits read for empty (hub): none
+Could not read gone (gone): no refs
+The "Decision" section has no plan table
+The plan table header must be: Order | ref | repository | Reason | Difficulty (got: a | b)
+The ticket has no "Decision" section

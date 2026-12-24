@@ -59,6 +59,8 @@ import {
   resolveTaskProficiency,
 } from "../strategy.js";
 import { buildScheduleTrack } from "../../schedule/build.js";
+import { inEveryLocale } from "../../schedule/messages/index.js";
+import type { OutputLocale } from "../../shared/output-locale.js";
 import { specdojoRootDir } from "../../shared/specdojo-config.js";
 
 export type StaleGeneratedTrack = {
@@ -181,6 +183,7 @@ export function findEditedGeneratedTracks(
     if (match) trackFiles.set(match[1], file);
   }
 
+  const completedTaskNames = inEveryLocale((t) => t("track.completedTask"));
   const edited: EditedGeneratedTrack[] = [];
   for (const strategyFile of files) {
     const match = basename(strategyFile).match(/^sch-strategy-(.+)\.yaml$/);
@@ -204,8 +207,16 @@ export function findEditedGeneratedTracks(
     const savedByKey = new Map(
       asRecordList(actualDoc.tasks).map((task) => [scheduleTaskKey(task), task]),
     );
-    const expectedTasks = generated.tasks.map((task) => {
-      const saved = savedByKey.get(scheduleTaskKey(task));
+    const expectedTasks = generated.tasks.map((generatedTask) => {
+      const saved = savedByKey.get(scheduleTaskKey(generatedTask));
+      // The track may have been built under another output_locale. Only the name of a completed
+      // task depends on the language; the other names come from the strategy.
+      const task =
+        completedTaskNames.includes(generatedTask.name) &&
+        typeof saved?.name === "string" &&
+        completedTaskNames.includes(saved.name)
+          ? { ...generatedTask, name: saved.name }
+          : generatedTask;
       // A rebuild now persists implicit legacy IDs. Their omission in the saved YAML is
       // only a representation difference; retain all other fields for edit detection.
       if (saved && saved.id === undefined && task.id === legacyScheduleTaskId(track, task)) {
@@ -385,6 +396,7 @@ export function writeCpmFiles(
   projectPath: string,
   cpm: CpmResult,
   stateSnapshot?: StateSnapshot,
+  locale?: OutputLocale,
 ): void {
   const genDir = generatedDirForProject(projectPath);
   ensureDir(genDir);
@@ -440,7 +452,7 @@ export function writeCpmFiles(
   const stateOf = (id: string): "todo" | "doing" | "blocked" | "done" | "cancelled" =>
     stateSnapshot?.tasks[id]?.state ?? "todo";
 
-  for (const scope of buildGanttChartScopeSpecs(cpm)) {
+  for (const scope of buildGanttChartScopeSpecs(cpm, locale)) {
     // SVG: scope の描画対象ノードだけを持つ CpmResult（full は cpm そのまま）。
     const renderCpm = scope.renderIds
       ? filterCpmNodes(cpm, scope.renderIds, scope.keepCriticalPath)
@@ -481,19 +493,22 @@ export function writeCpmFiles(
       (row) => progressCriticalSet.has(row.id) && stateOf(row.id) === "doing",
     ).length;
 
-    const progressSummaryLines = buildProgressSummaryLines({
-      cpm: progressCpm,
-      schedule,
-      stateCounts,
-      totalTaskCount,
-      readyCount: readyScope.length,
-      nextTaskId,
-      criticalDoingCount,
-    });
+    const progressSummaryLines = buildProgressSummaryLines(
+      {
+        cpm: progressCpm,
+        schedule,
+        stateCounts,
+        totalTaskCount,
+        readyCount: readyScope.length,
+        nextTaskId,
+        criticalDoingCount,
+      },
+      locale,
+    );
 
     writeFileSync(
       join(genDir, `${scope.fileBase}.svg`),
-      buildGanttChartSvg(renderCpm, schedule, stateSnapshot, { title: scope.title }),
+      buildGanttChartSvg(renderCpm, schedule, stateSnapshot, { title: scope.title, locale }),
       "utf8",
     );
     writeFileSync(
@@ -511,6 +526,7 @@ export function writeCpmFiles(
           title: scope.title,
           svgFileName: `${scope.fileBase}.svg`,
           scopeLabel: scope.scopeLabel,
+          locale,
         },
       ),
       "utf8",

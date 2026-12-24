@@ -1,0 +1,17 @@
+---
+specdojo:
+  id: test:trace-stale-report-20261203t000000z
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# 根拠が変わった文書 朝報告 2026-12-03
+
+- 作成: `2026-12-03T00:00:00.000Z`
+- コマンド: `specdojo trace stale --project test --report`
+- 件数: 照らした 0、根拠が変わった 0、記録なし 0、未作成 0、比べられない 0
+
+## 1. 根拠が変わった文書
+
+- ありません

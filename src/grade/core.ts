@@ -385,6 +385,7 @@ export function pipelineContentHash(document: MarkdownDocument): string {
   return document.format === "yaml" ? gradeContentHash(document.body) : stableContentHash(document);
 }
 
+// i18n-exempt: 山括弧の置き換え先の記号で、文ではない。変えると前回の指摘との照合が外れる。
 export function sanitizeCommentText(value: string): string {
   return (
     value

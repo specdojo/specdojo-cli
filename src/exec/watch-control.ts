@@ -275,12 +275,6 @@ export type WatchHoldReason = "paused" | "manual_actor" | "live_process";
 
 export type WatchHold = { reason: WatchHoldReason; detail: string };
 
-export const WATCH_HOLD_LABELS: Record<WatchHoldReason, string> = {
-  paused: "見張りの対象外の印",
-  manual_actor: "人かオーケストレーターの claim",
-  live_process: "動いているプロセス",
-};
-
 export type WatchHoldContext = {
   control: WatchControl;
   /** 人（名簿の `type: human`）とオーケストレーターの名前。 */

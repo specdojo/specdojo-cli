@@ -109,7 +109,7 @@ schedule の review 前の評価は、同じ package の `grade run` を起動�
 
 register 実行の場所は `run.register_execution` か CLI の `--worktree` / `--in-place` で選びます。設定の既定と優先順位は [[specdojo:exec-config-guide|exec設定ガイド]] の「register の難易度別振り分け」にある `run.register_execution` の説明を正本とします。
 
-通常は、失敗時の変更を隔離でき、`--resume` / `--force-restart` を使える worktree を選びます。worktree の準備時間が作業時間に見合わない、変更対象が小さく、失敗時に作業ツリーへ残る差分をその場で整理できる場合だけ `--in-place` を使います。in-place では `--resume` / `--force-restart` / `--join` と `--parallel` は使えません。`--register-commit` は in-place だけで意味を持ち、worktree は常に checkpoint と統合 commit を作ります。
+通常は、失敗時の変更を隔離でき、`--resume` / `--force-restart` を使える worktree を選びます。worktree の準備時間が作業時間に見合わない、変更対象が小さく、失敗時に作業ツリーへ残る差分をその場で整理できる場合だけ `--in-place` を使います。in-place では `--resume` / `--force-restart` / `--join` と `--parallel` は使えません。`--register-commit` は in-place だけで意味を持ち、worktree は常に checkpoint と統合 commit を作ります。in-place の `--register-commit` は、開始の前に変更の無かったファイルの変更を、誰が変えたかを見分けずにすべて commit します。開始の前から変更のあったファイルは、agent が変えた分も含めて commit しません。実行の間は同じ作業ツリーのファイルを触らず、自分の変更は先に commit しておきます。
 
 schedule タスクの自動実行・手動実行の具体的な手順は [[specdojo:schedule-operation-guide|Schedule実行運用ガイド]]、routine の定義と実行は [[specdojo:routine-operation-guide|routine運用ガイド]] を参照してください。
 
@@ -324,7 +324,7 @@ specdojo exec trial rate \
   --notes "human review notes"
 ```
 
-評価後は成功したtrialを1つだけ採用します。`adopt`は選択したbranchを現在branchへmergeし、残りのworktreeとbranchを破棄します。採用前に`trial status`の親検証状態とexecutorの報告総数・`not_run`件数・`requires_human` 件数を確認します。それぞれの理由は`comparison.json`の`executor.validations`で確認できます。破棄後も中央の比較記録とagent別evidenceは残ります。どれも採用しない場合は`discard`を使います。
+評価後は成功したtrialを1つだけ採用します。`adopt`は選択したbranchを現在branchへmergeし、残りのworktreeとbranchを破棄します。現在の作業ツリーでmergeが進行中のときは、そのmergeに触れずに止まります。採用前に`trial status`の親検証状態とexecutorの報告総数・`not_run`件数・`requires_human` 件数を確認します。それぞれの理由は`comparison.json`の`executor.validations`で確認できます。破棄後も中央の比較記録とagent別evidenceは残ります。どれも採用しない場合は`discard`を使います。
 
 ```bash
 specdojo exec trial adopt \
@@ -337,7 +337,7 @@ specdojo exec trial discard --project <project-id> --comparison <comparison-id>
 
 1回の比較だけでは`.specdojo/agent-members.yaml`を自動変更しません。人が客観指標と主観評価を確認し、複数タスクで傾向が再現した場合にpriorityやcapabilitiesを更新します。この判断方針も比較記録の`agent_selection`へ保存されます。
 
-agent起動時はhook由来の`GIT_DIR`などを継承せず、各trialのcwdからGit repositoryを解決します。trial前後でagent worktreeのHEADまたは監視対象のlocal configが変化した場合、そのtrialは`agent-git-state-write:`で失敗し、採用対象になりません。別worktreeで行われたrunnerの遷移commitと、runnerが作成したbranchの表示用metadataは検知対象に含めません。
+agent起動時はhook由来の`GIT_DIR`などを継承せず、各trialのcwdからGit repositoryを解決します。trial前後でagent worktreeのHEADまたは監視対象のlocal configが変化した場合、そのtrialは`agent-git-state-write:`で失敗し、採用対象になりません。別worktreeで行われたrunnerの遷移commitと、runnerが作成したbranchの表示用metadataは検知対象に含めません。local configは全worktreeで共有するため、並行の作業で変わる追跡branchの作成・削除とremoteの追加（`git remote add`）も含めません。hook・別名・利用者名・URLの書き換え・既存のremoteの変更など、それ以外の変化は検知します。通常のexec runでも同じ基準です。
 
 ## 2. 中断・訂正・再実行
 
@@ -409,7 +409,7 @@ specdojo exec release \
   --reset-worktree
 ```
 
-`--reset-worktree` は未commitの result や成果物変更を破棄します。内容を確認したい場合は、先に [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の `status` を使います。
+`--reset-worktree` は、未commitの変更と未統合の commit を退避してから worktree と exec branch を破棄します。失敗で残った worktree のある task を次に claim して実行するときも、同じように退避してから破棄します。退避の扱いは [[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「破棄前の退避」を参照してください。
 
 他の actor が claim した task を戻す場合、人は `--force` を使えます。`specdojo-orchestrator` も、claim に記録された runner PID の終了を CLI が確認できる場合に限って `--force` を使えます。実行中の run や判定情報のない旧 claim、読めない lock がある場合は拒否されます。拒否理由を確認し、人の `--force` に引き継ぎます。詳細な判定条件とイベント記録は [[specdojo:command-reference-exec|CLIコマンドリファレンス（exec）]] を参照してください。
 
@@ -666,6 +666,7 @@ executor のプロセス結果は、親 runner 検証を始める前に `executo
 - 専用ブランチまたは統合先を取り込めない場合。
 - 個票の未コミットの変更と取り込み後の個票で、本文が重なって合わせられない場合。対象の個票を示します。
 - commit 済み変更が競合した場合、または退避した成果を戻す際に競合した場合。同期用の merge commit を巻き戻し、元の worktree へ executor の成果を戻します。
+- 未コミットの変更が submodule の中だけにあるなど、`git stash` が何も保存しない場合。作業ツリーと、利用者や並行の run が積んだ stash には触れません。その submodule で commit するか元に戻してから再開します。
 
 中断した executor を再実行するとき、runner は再開前から worktree に存在する変更パスを prompt へ添え、既存差分を完了の証拠とみなさず plan 全体と全 `targets` を確認するよう指示します。再開後の executor evidence は各 target について `target_coverage` を持ち、変更した target は repo 相対 `path` が累積 worktree 差分に実在すること、変更不要の target は具体的な `reason` があることを runner が検査します。target の欠落、差分にない変更申告、理由のない未変更申告が一つでもあれば、runner は executor の報告を未完了（`completion_status: incomplete`）として executor 段を `blocked` にし、reporter と統合へ進みません。register 項目は `waiting` に戻り、足りない対象と再開コマンドが `block_reason` に残ります。worktree と未コミット成果は保持されるため、`--force-restart` で破棄せず、`--resume --resume-from executor` で executor を再開できます。この検査は rate limit、crash、手動停止のいずれから executor 段を再開した場合も同じです。
 
@@ -720,7 +721,7 @@ specdojo exec run --project <project-id> --register <PJR-ID> --worktree --resume
 | result を worktree から復元できない                   | 再開の入力が揃わないため拒否する                                                                                                                    |
 | 再開した段が再び失敗した                              | worktree と成果を保持したまま `waiting` へ戻す                                                                                                      |
 
-再開可能な run が残っている項目を `--resume` なしで再実行しようとした場合は、worktree を破棄する手前で中断します（未統合の成果を失わないための保護）。破棄したうえで最初からやり直す場合は `--force-restart` を明示します。
+再開可能な run が残っている項目を `--resume` なしで再実行しようとした場合は、worktree を破棄する手前で中断します（未統合の成果を失わないための保護）。破棄したうえで最初からやり直す場合は `--force-restart` を明示します。再開できない run の worktree や exec branch が残っている場合は、その作業を退避してから作り直します（[[specdojo:exec-worktree-guide|exec worktree運用ガイド]] の「破棄前の退避」）。`--force-restart` は退避しません。
 
 `--force-restart` は、統合先で必須記録が欠けている同じ項目の旧 run を、worktree の破棄前に `exec(register <PJR-ID>): discard incomplete run records` の commit で外します。wait commit に plan・result・pipeline-state だけが入っていた場合も、再作成後の `exec validate --records-only` を妨げません。揃っている過去 run は保持し、外した記録の以前の版は Git 履歴に残ります。対象記録に統合先の未 commit 変更がある場合や、削除の commit が失敗した場合は、worktree を破棄せずに停止します。worktree にだけある evidence・ログなど、破棄する実行記録のパスは破棄前に警告へ列挙します。必要な調査・退避は先に行ってください。
 
@@ -865,7 +866,7 @@ specdojo:
 #### 4.3.1. 成果物を対象にする場合
 
 - **対象（`targets`）**: 成果物カタログ（DCT）に定義されている成果物の文書 ID（doc id）を指定します（例: `prj-0001:cxd-specdojo`、`specdojo:exec-config-guide`）。プロダクト成果物の場合は `local_id` の canonical 形式（`<project-id>:<local_id>`）も受け付けます。まだ文書ファイルが作成されていない成果物であっても、カタログに定義されていればカタログで解決され、起票・実行できます。カタログにない成果物を対象にする条件は「組み合わせの検証とエラー」を参照してください。
-- **進め方（`approach`）**: 成果物を作成・修正する進め方（`draft`（文脈を調べて下書き）、`fully-guided`（既存成果物の磨き込み）、`recipe-guided`、`freeform`、`bootstrap`、`retrofit`、`cross-deliverable-dedup` など）から目的に応じて選びます。
+- **進め方（`approach`）**: 成果物を作成・修正する進め方（`draft`（文脈を調べて下書き）、`fully-guided`（既存成果物の磨き込み）、`recipe-guided`、`freeform`、`bootstrap`、`retrofit`、`cross-deliverable-dedup`、`cross-deliverable-check`（採点の前に 2 件以上の文書を通読して突き合わせる）など）から目的に応じて選びます。
 
 `draft`・`fully-guided`・`recipe-guided` の edit plan は、カタログの `evidence_refs` を「実装エビデンスと未作成の依存」節へ展開します。列挙された実装は読み取り専用で、変更許可範囲と commit 対象には入りません。`evidence_refs` がない場合やカタログなしの場合も、それだけでは停止しません。未作成の `depends_on` はインラインコードと「未作成」で示し、内容を推測せず `_TODO_` / `_ASSUMPTION_` と次のアクションを残して進めます。資料が食い違うときの根拠の使い分けは [[specdojo:ryu-guide|流（進め方）ガイド]] を参照してください。
 

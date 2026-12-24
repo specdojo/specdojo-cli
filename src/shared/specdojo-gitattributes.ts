@@ -1,14 +1,17 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { DEFAULT_SCAFFOLD_LOCALE, sharedTranslator } from "./messages/index.js";
+import type { OutputLocale } from "./output-locale.js";
+import { ignoreFileChangeLines } from "./specdojo-gitignore.js";
 
 // Windows の checkout（`core.autocrlf=true` が Git for Windows の既定）で CRLF になると、
 // 中身のハッシュ・Markdown の検査・shell の段がずれる。作業ツリーの改行を LF にそろえ、
 // cmd.exe と PowerShell が読むスクリプトだけ CRLF にする。
 
-export const GITATTRIBUTES_HEADER = "# 改行をそろえる（specdojo init / config init が追記）";
+const CATCH_ALL_LINE = "* text=auto eol=lf";
 
 export const DEFAULT_GITATTRIBUTES_LINES = [
-  "* text=auto eol=lf",
+  CATCH_ALL_LINE,
   "*.cmd text eol=crlf",
   "*.bat text eol=crlf",
   "*.ps1 text eol=crlf",
@@ -30,10 +33,14 @@ function patternOf(line: string): string | undefined {
 }
 
 /**
- * Append the missing default lines. A pattern that already has a rule keeps the user's rule,
- * so an existing `* text=auto` (or `* -text`) is never overridden. The file's line ending is kept.
+ * Add the missing default lines. A pattern that already has a rule keeps the user's rule,
+ * so an existing `* text=auto` (or `* -text`) is never overridden. A new `*` line goes before the
+ * existing lines, which keep taking precedence. The file's line ending is kept.
  */
-export function mergeGitattributes(existing: string): {
+export function mergeGitattributes(
+  existing: string,
+  locale?: OutputLocale,
+): {
   content: string;
   added: string[];
   skipped: string[];
@@ -49,22 +56,31 @@ export function mergeGitattributes(existing: string): {
   if (added.length === 0) return { content: existing, added, skipped };
 
   const eol = existing.includes("\r\n") ? "\r\n" : "\n";
+  // Git は後の行を優先する。すべてのファイルに当たる `*` を足すときは、前からある個別の指定を
+  // 上書きしないよう、既存の行より前に置く。
+  if (added.includes(CATCH_ALL_LINE) && existing.trim() !== "") {
+    const block = [`# ${sharedTranslator(locale)("gitattributes.header")}`, ...added].join(eol);
+    // Git が BOM を読み飛ばすのはファイルの先頭だけのため、途中へ移さず先頭に残す。
+    const bom = existing.startsWith("\uFEFF") ? "\uFEFF" : "";
+    const content = `${bom}${block}${eol}${eol}${existing.slice(bom.length)}`;
+    return { content, added, skipped };
+  }
   let content = existing;
   if (content.length > 0 && !content.endsWith("\n")) content += eol;
   if (content.length > 0) content += eol;
-  content += [GITATTRIBUTES_HEADER, ...added].join(eol) + eol;
+  content += [`# ${sharedTranslator(locale)("gitattributes.header")}`, ...added].join(eol) + eol;
   return { content, added, skipped };
 }
 
-/** Read `<repoRoot>/.gitattributes`, append the missing lines and write it back unless dryRun. */
+/** Read `<repoRoot>/.gitattributes`, add the missing lines and write it back unless dryRun. */
 export function ensureGitattributes(
   repoRoot: string,
-  options: { dryRun: boolean },
+  options: { dryRun: boolean; locale?: OutputLocale },
 ): EnsureGitattributesResult {
   const gitattributesPath = join(repoRoot, ".gitattributes");
   const created = !existsSync(gitattributesPath);
   const existing = created ? "" : readFileSync(gitattributesPath, "utf8");
-  const merged = mergeGitattributes(existing);
+  const merged = mergeGitattributes(existing, options.locale);
   const written = !options.dryRun && merged.added.length > 0;
   if (written) writeFileSync(gitattributesPath, merged.content, "utf8");
   return { ...merged, gitattributesPath, created, written };
@@ -74,19 +90,16 @@ export function ensureGitattributes(
 export function formatGitattributesReport(
   result: EnsureGitattributesResult,
   dryRun: boolean,
+  locale: OutputLocale = DEFAULT_SCAFFOLD_LOCALE,
 ): string {
+  const t = sharedTranslator(locale);
   if (result.added.length === 0) {
-    return `.gitattributes already sets the line endings: ${result.gitattributesPath}\n`;
+    return `${t("gitattributes.complete", { path: result.gitattributesPath })}\n`;
   }
-  const action = result.created ? (dryRun ? "Would create" : "Created") : "Updated";
-  const lines = [`${dryRun ? `${action} (dry-run)` : action}: ${result.gitattributesPath}`];
-  for (const line of result.added) lines.push(`  ${dryRun ? "Would add" : "Added"}: ${line}`);
-  for (const line of result.skipped) lines.push(`  Skipped (pattern already set): ${line}`);
+  const lines = ignoreFileChangeLines(t, result.gitattributesPath, result, dryRun);
+  for (const line of result.skipped) lines.push(`  ${t("gitattributes.patternSet", { line })}`);
   if (!result.created) {
-    lines.push(
-      "If files were checked out with CRLF, renormalize them once and commit:",
-      "  git add --renormalize .",
-    );
+    lines.push(t("gitattributes.renormalize"), "  git add --renormalize .");
   }
   return lines.join("\n") + "\n";
 }

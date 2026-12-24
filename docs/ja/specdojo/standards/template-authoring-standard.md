@@ -19,7 +19,7 @@ Template Authoring Standard
 - 成果物の意味要件（章の目的、必須・任意、記述上の規約）の正本: 対応する `docs/ja/specdojo/rulebooks/` 直下または `docs/ja/specdojo/rulebooks/<authority>/` 配下の rulebook
 - 骨組み（見出しの順序、表の列、キー、記入欄の配置）の正本: rulebook frontmatter が文書 ID で宣言する template
 - 完成後の Frontmatter 規約の正本: [document-metadata-standard.md](document-metadata-standard.md)
-- ファイル名・ID 規則: [docs-structure-guide.md](../guides/docs-structure-guide.md)
+- ファイル名・ID 規則: [[specdojo:id-and-file-naming-standard|ドキュメントIDおよびファイル命名標準]] の `型の文書のlocal-id`
 
 ## 2. 出力フォーマットと命名
 

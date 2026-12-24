@@ -1,0 +1,28 @@
+improve-kata: undecided: improve-kata requires kata_target
+improve-kata: recipe-maintenance: improve the recipe
+improve-kata: undecided: recipe is not-needed
+confirm-deliverable: finalize: a human confirms the deliverable
+confirm-with-kata-set: undecided: confirm-with-kata-set requires bootstrap_scope
+confirm-with-kata-set: bootstrap-finalize: a human confirms the deliverable and its kata set
+deduplicate-across-deliverables: cross-deliverable-dedup: remove duplication across the deliverables
+reflect-implementation: undecided: no resolved evidence_refs
+reflect-implementation: retrofit: reflect the resolved implementation evidence
+bootstrap-kata-set: undecided: bootstrap-kata-set requires bootstrap_scope
+bootstrap-kata-set: undecided: everything in bootstrap_scope is already usable
+bootstrap-kata-set: undecided: bootstrap_scope contains a not-needed kata
+bootstrap-kata-set: bootstrap: set up the kata set (deliverable exists: true)
+author-deliverable: undecided: kata without a grade: rulebook, recipe, sample, template
+author-deliverable: fully-guided: all needed kata are usable
+author-deliverable: recipe-guided: the recipe is usable
+author-deliverable: freeform: no usable recipe
+draft-with-context: draft: a human fills in the context in the scaffold before drafting
+draft-with-context: undecided: draft-with-context requires all needed kata to be usable
+ERROR: approach_rules: local_id 'bundled' is duplicated
+ERROR: approach_rules: local_id 'outside' is not in the scope
+ERROR: undeclared: no intent is declared in approach_rules
+ERROR: broken: the declared rulebook does not exist
+ERROR: broken: the declared recipe does not exist
+ERROR: broken: the declared sample does not exist
+ERROR: broken: the declared template does not exist
+ERROR: ungraded: cannot derive the approach (kata without a grade: rulebook, recipe, sample, template)
+WARN: bundled: approach fully-guided (all needed kata are usable / assumed bundled kata without a grade record to be usable: rulebook, recipe, sample, template)

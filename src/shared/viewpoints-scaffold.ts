@@ -1,8 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { dump, load } from "./yaml.js";
+import { sharedTranslator } from "./messages/index.js";
+import type { OutputLocale } from "./output-locale.js";
 import { resolveSpecdojoPath } from "./template-resolution.js";
 import {
+  getOutputLocale,
   getProjectViewpointsPath,
   loadConfig,
   specdojoRootDir,
@@ -23,6 +26,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function buildViewpointsOverlay(
   commonPath: string,
   projectId: string,
+  locale?: OutputLocale,
 ): Record<string, unknown> {
   const common = load(readFileSync(commonPath, "utf8"));
   if (!isRecord(common)) {
@@ -35,7 +39,7 @@ export function buildViewpointsOverlay(
     id: `${projectId}:pm-review-viewpoints`,
     type: "project",
     status: "draft",
-    title: "レビュー観点一覧",
+    title: sharedTranslator(locale)("viewpoints.title"),
     rulebook: "none",
     version: 1,
     project_id: projectId,
@@ -51,12 +55,13 @@ export function scaffoldViewpoints(opts: {
   projectId: string;
   outputPath: string;
   force: boolean;
+  locale?: OutputLocale;
 }): { written: boolean; skipped: boolean } {
-  const { commonPath, projectId, outputPath, force } = opts;
+  const { commonPath, projectId, outputPath, force, locale } = opts;
 
   if (existsSync(outputPath) && !force) return { written: false, skipped: true };
 
-  const doc = buildViewpointsOverlay(commonPath, projectId);
+  const doc = buildViewpointsOverlay(commonPath, projectId, locale);
   // dirname also splits Windows paths, which use `\` as the separator.
   const dir = dirname(outputPath);
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
@@ -115,6 +120,12 @@ export function runViewpointsScaffold(opts: {
     process.stdout.write(`Would write: ${outputPath}\n`);
     return;
   }
-  scaffoldViewpoints({ commonPath, projectId, outputPath, force: opts.force });
+  scaffoldViewpoints({
+    commonPath,
+    projectId,
+    outputPath,
+    force: opts.force,
+    locale: getOutputLocale(config),
+  });
   process.stdout.write(`Written: ${outputPath}\n`);
 }

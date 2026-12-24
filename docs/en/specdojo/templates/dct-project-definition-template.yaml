@@ -1,0 +1,207 @@
+# yaml-language-server: $schema=../../../specdojo/schemas/v1/dct.schema.yaml
+# specdojo-schema: validate=false reason=template
+# Template: project definition deliverables catalog
+# min_size: deliverable is included only when scaffold --size >= this value.
+# Without min_size, a deliverable is included only by scaffold --size full.
+# Placeholder _PROJECT_ID_ is replaced with the actual project_id on scaffold.
+id: specdojo:dct-project-definition-template
+type: template
+status: draft
+title: Deliverable Catalog (Project Definition)
+rulebook: specdojo:dct-rulebook
+part_of:
+  - _PROJECT_ID_:dct-index
+domain: project-definition
+base_path: /docs/ja/projects/_PROJECT_ID_/020-project-definition
+
+groups:
+  - deliverables:
+      - local_id: prj-overview
+        min_size: small
+        name: Project Overview
+        kind: work
+        depends_on: []
+        overview: Defines the purpose, background, and goals of the project
+        path: prj-overview.md
+        rulebook: specdojo:prj-overview-rulebook
+        done_criteria:
+          - text: The purpose, background, and goals of the project are described at a level of detail at which they can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The document contains the information needed to approve the purpose and scope of the project
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The document contains information from which the technical premises and constraints can be read
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The outline of how success is judged can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The purpose and scope of the project can be checked as the foundation of planning
+            roles: [PM]
+            viewpoint: vp-pm-plan-feasibility
+
+      - local_id: prj-scope
+        min_size: medium
+        name: Project Scope
+        kind: work
+        depends_on:
+          - prj-overview
+        overview: Defines what is in scope and what is excluded from the project
+        path: prj-scope.md
+        rulebook: specdojo:prj-scope-rulebook
+        done_criteria:
+          - text: The business scope, exclusions, and impact on users can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: What is in scope and what is out of scope can be approved
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The boundary of the technical scope can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The boundary between what is and is not subject to testing can be determined
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The scope boundary can be checked as the premise for schedule planning
+            roles: [PM]
+            viewpoint: vp-pm-plan-feasibility
+
+      - local_id: prj-success-criteria-and-acceptance-criteria
+        name: Success Criteria and Acceptance Criteria
+        kind: work
+        depends_on:
+          - prj-scope
+        overview: Makes clear the criteria for judging project success and the acceptance criteria
+        path: prj-success-criteria-and-acceptance-criteria.md
+        rulebook: specdojo:prj-success-criteria-and-acceptance-criteria-rulebook
+        done_criteria:
+          - text: The business value corresponds to the acceptance criteria
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The success criteria can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The technical acceptance criteria can be checked
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The acceptance criteria are described in a verifiable form
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: prj-stakeholder-register
+        name: Stakeholder Register
+        kind: work
+        depends_on:
+          - prj-overview
+        overview: Lists the roles, interests, and influence of stakeholders
+        path: prj-stakeholder-register.md
+        rulebook: specdojo:prj-stakeholder-register-rulebook
+        done_criteria:
+          - text: The roles, interests, and influence of stakeholders are listed in a form that can be checked from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-stakeholder-clarity
+          - text: The parties to agree with and the decision makers can be identified
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The technical decision makers and approvers can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The stakeholders who affect quality can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: prj-charter
+        name: Project Charter
+        kind: work
+        depends_on:
+          - prj-overview
+          - prj-stakeholder-register
+        overview: Documents the formal authorization of the project and the delegation of authority
+        path: prj-charter.md
+        rulebook: specdojo:prj-charter-rulebook
+        done_criteria:
+          - text: The business purpose, conditions for authorization, and expected benefits are clear
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The document contains the information needed to approve the formal authorization, delegation of authority, and budget limit
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The technical constraints and premises can be read
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: References to the quality goals and acceptance criteria can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: prj-assumptions-constraints-dependencies
+        name: Assumptions, Constraints, and Dependencies
+        kind: work
+        depends_on:
+          - prj-scope
+        overview: Organizes the premises, constraints, and external dependencies
+        path: prj-assumptions-constraints-dependencies.md
+        rulebook: specdojo:prj-assumptions-constraints-dependencies-rulebook
+        done_criteria:
+          - text: The business premises and constraints can be identified from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-requirements-completeness
+          - text: The document contains the information needed to accept the important premises and constraints
+            roles: [PO]
+            viewpoint: vp-po-purpose-alignment
+          - text: The technical constraints and external dependencies can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The premises and constraints on performing tests can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+          - text: The technical constraints and external dependencies for implementation can be checked
+            roles: [DEV]
+            viewpoint: vp-dev-implementation-readiness
+
+      - local_id: prj-issues-and-approach
+        min_size: small
+        name: Project Issues and Approach
+        kind: work
+        depends_on:
+          - prj-scope
+          - prj-assumptions-constraints-dependencies
+        overview: Identifies the main issues and defines the approach to solving them
+        path: prj-issues-and-approach.md
+        rulebook: specdojo:prj-issues-and-approach-rulebook
+        done_criteria:
+          - text: The business issues correspond to the approach to solving them from the business viewpoint
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The main issues and the policy for solving them can be approved
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: The technical issues and the direction of the means of realization can be identified
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The approach to solving the issues is described in a verifiable form
+            roles: [QE]
+            viewpoint: vp-qe-verifiability
+
+      - local_id: prj-comparison-of-alternatives
+        name: Comparison of Alternatives
+        kind: work
+        depends_on:
+          - prj-scope
+          - prj-issues-and-approach
+        overview: Compares and evaluates technical and policy alternatives
+        path: prj-comparison-of-alternatives.md
+        rulebook: specdojo:prj-comparison-of-alternatives-rulebook
+        done_criteria:
+          - text: The axes of comparison and the basis of the evaluation correspond to the business value
+            roles: [BA]
+            viewpoint: vp-ba-business-value
+          - text: The document contains the information needed to decide on the recommended alternative
+            roles: [PO]
+            viewpoint: vp-po-decision-readiness
+          - text: Technical feasibility and impact are evaluated
+            roles: [ARC]
+            viewpoint: vp-arc-technical-constraints
+          - text: The verification policy for the selected alternative can be checked
+            roles: [QE]
+            viewpoint: vp-qe-verifiability

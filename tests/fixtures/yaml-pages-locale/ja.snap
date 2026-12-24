@@ -1,0 +1,1096 @@
+===== docs/ja/gl-shop.yaml
+---
+specdojo:
+  id: gl-shop
+  type: glossary
+  status: draft
+  rulebook: none
+---
+
+# Shop glossary
+
+> このページは `docs/ja/gl-shop.yaml` から生成された表示用ページです。正本は YAML ファイルであり、このページは再生成できます。
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+<!-- prettier-ignore -->
+| ID | 言語 | 状態 | 用語の数 |
+| --- | --- | --- | --- |
+| gl-shop | en | draft | 4 |
+
+## 1. 分類
+
+<!-- prettier-ignore -->
+| 用語（ID） | 英語名と別名 | 定義 | 補足 | 関連 |
+| --- | --- | --- | --- | --- |
+| <a id="tm-money">Money</a>（`tm-money`） | - | Terms about money | - | - |
+
+## 2. [Money](#tm-money)（tm-money）
+
+<!-- prettier-ignore -->
+| 用語（ID） | 英語名と別名 | 定義 | 補足 | 関連 |
+| --- | --- | --- | --- | --- |
+| <a id="tm-cash">Cash</a>（`tm-cash`） | 英語名: cash / 別名: notes、coins | Notes and coins | 注記: Counted at closing / 用例: Pay in cash / 出典: <https://example.com/cash> | [Credit](#tm-credit)、`tm-unknown` |
+| <a id="tm-credit">Credit</a>（`tm-credit`） | 別名: tab | Payment on a later day | - | - |
+
+## 3. その他
+
+<!-- prettier-ignore -->
+| 用語（ID） | 英語名と別名 | 定義 | 補足 | 関連 |
+| --- | --- | --- | --- | --- |
+| <a id="tm-shelf">Shelf</a>（`tm-shelf`） | - | Where goods are placed | - | - |
+
+## 4. YAML の正本
+
+<details>
+<summary>YAML の正本を表示</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: gl-shop
+type: glossary
+title: Shop glossary
+status: draft
+rulebook: none
+locale: en
+terms:
+  - id: tm-money
+    term: Money
+    definition: Terms about money
+  - id: tm-cash
+    term: Cash
+    category: tm-money
+    englishName: cash
+    aliases: [notes, coins]
+    definition: Notes and coins
+    notes: Counted at closing
+    example: Pay in cash
+    source: https://example.com/cash
+    relatedTerms: [tm-credit, tm-unknown]
+  - id: tm-credit
+    term: Credit
+    category: tm-money
+    aliases: [tab]
+    definition: Payment on a later day
+  - id: tm-shelf
+    term: Shelf
+    definition: Where goods are placed
+```
+
+</details>
+
+===== docs/ja/ifx-index.yaml
+---
+specdojo:
+  id: ifx-index
+  type: api
+  status: draft
+  rulebook: specdojo:ifx-index-rulebook
+---
+
+# Interfaces
+
+> このページは `docs/ja/ifx-index.yaml` から生成された表示用ページです。正本は YAML ファイルであり、このページは再生成できます。
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+<!-- prettier-ignore -->
+| ID | 状態 | 連携の数 | 詳細仕様が未整備（TBD） |
+| --- | --- | --- | --- |
+| ifx-index | draft | 4 | 1 |
+
+## 1. 連携の一覧
+
+<!-- prettier-ignore -->
+| No | 連携名 | 連携先 | 向き | 種別 | 形式 | 詳細仕様 | 注記 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | [Order](#ifx-1) | head office | 連携元 → 連携先 | API | JSON | [[ifx-api-order]] | [2 件](#ifx-1) `_UNDECIDED_` `_TODO_` |
+| 2 | [Print](#ifx-2) | printer | 連携先 → 連携元 | API | TBD | 未整備（TBD） | [1 件](#ifx-2) |
+| 3 | [Stock](#ifx-3) | warehouse | 双方向 | API | CSV | 未記入 | - |
+| 4 | [Other](#ifx-4) | elsewhere | unknown | API | CSV | 未記入 | - |
+
+## 2. 連携ごとの詳細
+
+### 2.1. Order
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| 連携名 | <a id="ifx-1">Order</a> |
+| 連携元 | register |
+| 連携先 | head office |
+| 向き | 連携元 → 連携先 |
+| 種別 | API |
+| 形式 | JSON |
+| タイミング | on order |
+| 異常時の扱い | retry |
+| 詳細仕様 | [[ifx-api-order]] |
+
+注記（YAML のコメント）:
+
+Purpose of the first interface
+
+_UNDECIDED_: authentication
+_TODO_: rate limit
+
+### 2.2. Print
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| 連携名 | <a id="ifx-2">Print</a> |
+| 連携元 | register |
+| 連携先 | printer |
+| 向き | 連携先 → 連携元 |
+| 種別 | API |
+| 形式 | TBD |
+| タイミング | on payment |
+| 異常時の扱い | - |
+| 詳細仕様 | 未整備（TBD） |
+
+注記（YAML のコメント）:
+
+One note
+
+### 2.3. Stock
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| 連携名 | <a id="ifx-3">Stock</a> |
+| 連携元 | register |
+| 連携先 | warehouse |
+| 向き | 双方向 |
+| 種別 | API |
+| 形式 | CSV |
+| タイミング | daily |
+| 異常時の扱い | - |
+| 詳細仕様 | 未記入 |
+
+### 2.4. Other
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| 連携名 | <a id="ifx-4">Other</a> |
+| 連携元 | register |
+| 連携先 | elsewhere |
+| 向き | unknown |
+| 種別 | API |
+| 形式 | CSV |
+| タイミング | daily |
+| 異常時の扱い | - |
+| 詳細仕様 | 未記入 |
+
+## 3. 一覧全体の注記
+
+Scope of the list
+
+## 4. YAML の正本
+
+<details>
+<summary>YAML の正本を表示</summary>
+
+<!-- prettier-ignore -->
+```yaml
+# yaml-language-server: $schema=../schema.yaml
+id: ifx-index
+type: api
+title: Interfaces
+status: draft
+rulebook: specdojo:ifx-index-rulebook
+# Scope of the list
+interfaces:
+  # Purpose of the first interface
+  - name: Order
+    source: register
+    target: head office
+    direction: source_to_target
+    kind: API
+    format: JSON
+    timing: on order
+    error_handling: retry
+    spec_ref: ifx-api-order
+    # _UNDECIDED_: authentication
+    # _TODO_: rate limit
+  # One note
+  - name: Print
+    source: register
+    target: printer
+    direction: target_to_source
+    kind: API
+    format: TBD
+    timing: on payment
+    spec_ref: TBD
+  - name: Stock
+    source: register
+    target: warehouse
+    direction: bidirectional
+    kind: API
+    format: CSV
+    timing: daily
+  - name: Other
+    source: register
+    target: elsewhere
+    direction: unknown
+    kind: API
+    format: CSV
+    timing: daily
+```
+
+</details>
+
+===== docs/ja/templates/dct-shop-template.yaml
+---
+specdojo:
+  id: specdojo:dct-shop-template
+  type: template
+  status: draft
+  rulebook: specdojo:dct-rulebook
+---
+
+# Shop catalog
+
+> このページは `docs/ja/templates/dct-shop-template.yaml` から生成された表示用ページです。正本は YAML ファイルであり、このページは再生成できます。
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. Sales
+
+- 配置先: `docs/ja/shop/010-sales`
+
+Sales documents
+
+<!-- prettier-ignore -->
+| local-id | 実体IDパターン | 成果物名 | 種別 | 根拠 | 概要 |
+| --- | --- | --- | --- | --- | --- |
+| `br-_TERM_` | `br-*` | Rules | work | `prj-overview` | Sales rules |
+| `br-index` | - | Rule index | generated | - | Rule list |
+
+**`br-_TERM_`** の完了条件:
+
+- Rules are complete
+
+- 配置先: `docs/ja/shop/020-stock`
+
+<!-- prettier-ignore -->
+| local-id | 成果物名 | 種別 | 根拠 | 概要 |
+| --- | --- | --- | --- | --- |
+| `bes-stock` | Stock | work | - | Stock events |
+
+===== docs/ja/templates/pm-roles-template.yaml
+---
+specdojo:
+  id: specdojo:pm-roles-template
+  type: template
+  status: draft
+  rulebook: none
+---
+
+# pm-roles-template.yaml
+
+> このページは `docs/ja/templates/pm-roles-template.yaml` から生成された表示用ページです。正本は YAML ファイルであり、このページは再生成できます。
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+<!-- prettier-ignore -->
+```yaml
+id: specdojo:pm-roles-template
+type: template
+status: draft
+roles: []
+```
+
+===== docs/ja/bdd-order.yaml
+---
+specdojo:
+  id: bdd-order
+  type: data
+  status: draft
+  rulebook: none
+---
+
+# Order data
+
+> このページは `docs/ja/bdd-order.yaml` から生成された表示用ページです。正本は YAML ファイルであり、このページは再生成できます。
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. Order
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| 物理名 | order |
+| 説明 | One order |
+| キー項目 | `order_id` |
+| 正本スキーマ | order.schema.yaml |
+| 正本型定義 | Order |
+| 用語 ID | tm-order |
+| 関連用語 | tm-cash |
+
+<!-- prettier-ignore -->
+| 論理名 | 物理名 | 業務上の意味 | 型 | 単位 | 制約 | 許容値 | 許容値と業務ラベル | 例 | 用語 ID |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Order ID | `order_id` | Identifier | string | none | unique | a / b | `value`: a / `label`: A | a | tm-order |
+
+## 2. YAML の正本
+
+<details>
+<summary>YAML の正本を表示</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: bdd-order
+type: data
+title: Order data
+status: draft
+entities:
+  - logical_name: Order
+    physical_name: order
+    description: One order
+    key_fields: [order_id]
+    schema_ref: order.schema.yaml
+    type_ref: Order
+    glossary_term_id: tm-order
+    related_terms: [tm-cash]
+    fields:
+      - logical_name: Order ID
+        physical_name: order_id
+        description: Identifier
+        type: string
+        unit: none
+        constraints: unique
+        allowed_values: [a, b]
+        allowed_values_detailed: [{ value: a, label: A }]
+        example: a
+        glossary_term_id: tm-order
+```
+
+</details>
+
+===== docs/ja/pm-roles.yaml
+---
+specdojo:
+  id: pm-roles
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Roles
+
+> このページは `docs/ja/pm-roles.yaml` から生成された表示用ページです。正本は YAML ファイルであり、このページは再生成できます。
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. 採用ロール
+
+<!-- prettier-ignore -->
+| ロールコード | 名称 | プロジェクトでの責務・補足 |
+| --- | --- | --- |
+| DEV | Developer | Builds the shop |
+
+## 2. YAML の正本
+
+<details>
+<summary>YAML の正本を表示</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: pm-roles
+type: project
+title: Roles
+status: draft
+roles:
+  - { code: DEV, name: Developer, project_note: Builds the shop }
+```
+
+</details>
+
+===== docs/ja/pm-members.yaml
+---
+specdojo:
+  id: pm-members
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Members
+
+> このページは `docs/ja/pm-members.yaml` から生成された表示用ページです。正本は YAML ファイルであり、このページは再生成できます。
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. メンバー
+
+<!-- prettier-ignore -->
+| 実行主体 ID | 表示名 | ロール | 種別 | 担当領域 | 補足 |
+| --- | --- | --- | --- | --- | --- |
+| alex | Alex | DEV | human | sales | part time |
+
+## 2. 運用ルール
+
+<!-- prettier-ignore -->
+| ルール |
+| --- |
+| Ask before a release |
+
+## 3. YAML の正本
+
+<details>
+<summary>YAML の正本を表示</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: pm-members
+type: project
+title: Members
+status: draft
+members:
+  - nickname: alex
+    display_name: Alex
+    roles: [DEV]
+    type: human
+    focus: sales
+    note: part time
+rules: [Ask before a release]
+```
+
+</details>
+
+===== docs/ja/tml-index.yaml
+---
+specdojo:
+  id: tml-index
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Timeline
+
+> このページは `docs/ja/tml-index.yaml` から生成された表示用ページです。正本は YAML ファイルであり、このページは再生成できます。
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. 計画の前提
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| 予定開始日 | 2026-01-05 |
+| 注記 | First release |
+
+## 2. トラック順序
+
+<!-- prettier-ignore -->
+| トラック | ドメイン | カタログ状態 | カタログ整備の見積日数 | 順序 | 並行グループ | 先行トラック | 補足 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| launch | shop | ready | 2 | 1 | a | - | first |
+
+## 3. YAML の正本
+
+<details>
+<summary>YAML の正本を表示</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: tml-index
+type: project
+title: Timeline
+status: draft
+planned_start_date: "2026-01-05"
+notes: First release
+tracks:
+  - track: launch
+    domains: [shop]
+    catalog_status: ready
+    catalog_duration_estimate_days: 2
+    order: 1
+    parallel_group: a
+    depends_on: []
+    note: first
+```
+
+</details>
+
+===== docs/ja/sch-milestones.yaml
+---
+specdojo:
+  id: sch-milestones
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Milestones
+
+> このページは `docs/ja/sch-milestones.yaml` から生成された表示用ページです。正本は YAML ファイルであり、このページは再生成できます。
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. マイルストーン
+
+<!-- prettier-ignore -->
+| ID | 名称 | 対象成果物 | 先行タスク | 担当ロール | 目安日 | タグ | 注記 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| M-1 | Launch | prj-overview | T-1 | PM | 2026-02-01 | release | first |
+
+## 2. 概要タスク
+
+<!-- prettier-ignore -->
+| ID | 名称 | 担当ロール | 先行タスク |
+| --- | --- | --- | --- |
+| T-1 | Plan | PM | - |
+
+## 3. YAML の正本
+
+<details>
+<summary>YAML の正本を表示</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: sch-milestones
+type: project
+kind: milestones
+title: Milestones
+status: draft
+milestones:
+  - id: M-1
+    name: Launch
+    artifact_name: prj-overview
+    depends_on: [T-1]
+    owner: PM
+    date_hint: "2026-02-01"
+    tags: [release]
+    notes: first
+tasks:
+  - { id: T-1, name: Plan, owner: PM, depends_on: [] }
+```
+
+</details>
+
+===== docs/ja/pm-review-viewpoints.yaml
+---
+specdojo:
+  id: pm-review-viewpoints
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Viewpoints
+
+> このページは `docs/ja/pm-review-viewpoints.yaml` から生成された表示用ページです。正本は YAML ファイルであり、このページは再生成できます。
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. 共通定義の継承
+
+共通定義: [[specdojo:pm-review-viewpoints]]。以下の表はこの YAML が宣言する差分です。同じ ID・ロールは上書きし、新しい値は追加します。空の表は差分なしを表します。
+
+## 2. 分類
+
+<!-- prettier-ignore -->
+| ID | 名称 |
+| --- | --- |
+| quality | Quality |
+
+## 3. 確認対象の分類
+
+<!-- prettier-ignore -->
+| ID | 名称 | 説明 | 適用先 |
+| --- | --- | --- | --- |
+| rule | Rule | A rule | br |
+
+## 4. 重大度
+
+<!-- prettier-ignore -->
+| ID | 意味・扱い |
+| --- | --- |
+| major | Must be fixed |
+
+## 5. 判定
+
+<!-- prettier-ignore -->
+| ID | 意味・次の対応 |
+| --- | --- |
+| pass | Continue |
+
+## 6. レビュー観点
+
+<!-- prettier-ignore -->
+| ID | ロール | 分類 | 観点 | 確認内容 | 根拠 | 重大度 | 評価方法 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| vp-ba | BA | quality | Complete | Are the rules complete | rules | major | judgment |
+
+## 7. ロール別観点
+
+<!-- prettier-ignore -->
+| ロール | 観点 ID |
+| --- | --- |
+| BA | vp-ba |
+
+## 8. 観点の適用条件
+
+<!-- prettier-ignore -->
+| 観点 ID | 確認対象 | 評価対象 | 比較元 | 文書種別の条件 |
+| --- | --- | --- | --- | --- |
+| vp-ba | rule | deliverable | `depends_on` | `include`: br |
+
+## 9. 無効化する共通定義
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| `viewpoints` | vp-old |
+
+## 10. 採点基準
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| `pass_score` | 80 |
+
+## 11. YAML の正本
+
+<details>
+<summary>YAML の正本を表示</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: pm-review-viewpoints
+type: project
+title: Viewpoints
+status: draft
+extends: specdojo:pm-review-viewpoints
+categories: [{ id: quality, name: Quality }]
+coverage_types: [{ id: rule, name: Rule, description: A rule, applies_to: [br] }]
+severity_levels: [{ id: major, description: Must be fixed }]
+verdict_definitions: [{ id: pass, description: Continue }]
+viewpoints:
+  - id: vp-ba
+    role: BA
+    category: quality
+    title: Complete
+    check: Are the rules complete
+    evidence: rules
+    default_severity: major
+    evaluation: judgment
+    document_kinds: { include: [br] }
+    grade_targets: [deliverable]
+    comparison_sources: [depends_on]
+    coverage_types: [rule]
+role_viewpoint_sets: [{ role: BA, viewpoints: [vp-ba] }]
+disabled: { viewpoints: [vp-old] }
+grade_rubric: { pass_score: 80 }
+```
+
+</details>
+
+===== docs/ja/dct-index.yaml
+---
+specdojo:
+  id: dct-index
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Catalog index
+
+> このページは `docs/ja/dct-index.yaml` から生成された表示用ページです。正本は YAML ファイルであり、このページは再生成できます。
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. カタログの設定
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| プロジェクト | prj-0009 |
+| 規模 | small |
+
+## 2. Business
+
+<!-- prettier-ignore -->
+| ドメイン | 名称 | 概要 |
+| --- | --- | --- |
+| shop | Shop | Shop documents |
+
+## 3. YAML の正本
+
+<details>
+<summary>YAML の正本を表示</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: dct-index
+type: project
+title: Catalog index
+status: draft
+project_id: prj-0009
+size: small
+groups:
+  - name: Business
+    domains: [{ domain: shop, name: Shop, overview: Shop documents }]
+```
+
+</details>
+
+===== docs/ja/dct-shop.yaml
+---
+specdojo:
+  id: dct-shop
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Shop catalog
+
+> このページは `docs/ja/dct-shop.yaml` から生成された表示用ページです。正本は YAML ファイルであり、このページは再生成できます。
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. カタログの設定
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| プロジェクト | prj-0009 |
+| ドメイン | shop |
+| 基準パス | /docs/ja/shop |
+
+## 2. 成果物
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| 配置先（親からの相対パス） | 010-sales |
+| 注記 | Sales documents |
+
+<!-- prettier-ignore -->
+| 成果物 ID | 名称 | 種別 | 根拠 | 概要 |
+| --- | --- | --- | --- | --- |
+| br-sales | Sales rules | work | prj-overview | Sales rules |
+
+**`br-sales`**
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| パス | br-sales.md |
+| 準拠ルール | specdojo:br-rulebook |
+| 作成指示 | Write the rules |
+| 注記 | Keep it short |
+
+<!-- prettier-ignore -->
+| 完了条件 | 確認ロール | 観点 ID |
+| --- | --- | --- |
+| Rules are complete | BA | vp-ba |
+
+## 3. YAML の正本
+
+<details>
+<summary>YAML の正本を表示</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: dct-shop
+type: project
+title: Shop catalog
+status: draft
+project_id: prj-0009
+domain: shop
+base_path: /docs/ja/shop
+groups:
+  - base_path: 010-sales
+    note: Sales documents
+    deliverables:
+      - local_id: br-sales
+        name: Sales rules
+        kind: work
+        depends_on: [prj-overview]
+        overview: Sales rules
+        path: br-sales.md
+        rulebook: specdojo:br-rulebook
+        brief: Write the rules
+        note: Keep it short
+        done_criteria:
+          - { text: Rules are complete, roles: [BA], viewpoint: vp-ba }
+```
+
+</details>
+
+===== docs/ja/ifx-cmd-pay.yaml
+---
+specdojo:
+  id: ifx-cmd-pay
+  type: api
+  status: draft
+  rulebook: none
+---
+
+# Payment command
+
+> このページは `docs/ja/ifx-cmd-pay.yaml` から生成された表示用ページです。正本は YAML ファイルであり、このページは再生成できます。
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. コマンド
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| 実行ファイル | pay |
+| サブコマンド | charge |
+| 目的 | Charge a card |
+| 仕様の参照先 | <https://example.com/pay> |
+| バージョン制約 | &gt;=1 |
+| シェル経由 | false |
+
+## 2. 引数
+
+<!-- prettier-ignore -->
+| 名称 | 種別 | 位置 | 必須 | 値の型 | 値の供給元 | 説明 | 例 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| --amount | option | 1 | true | integer | order | Amount | 100 |
+
+## 3. 標準入出力
+
+<!-- prettier-ignore -->
+| ストリーム | モード | 形式 | 文字コード | 契約 |
+| --- | --- | --- | --- | --- |
+| stdin | none | none | utf-8 | Not used |
+
+## 4. 入力ファイル
+
+<!-- prettier-ignore -->
+| パス | 形式 | 文字コード | 契約 |
+| --- | --- | --- | --- |
+| in.json | JSON | utf-8 | Request |
+
+## 5. 出力ファイル
+
+<!-- prettier-ignore -->
+| パス | 形式 | 文字コード | 契約 |
+| --- | --- | --- | --- |
+| out.json | JSON | utf-8 | Receipt |
+
+## 6. 終了コード
+
+<!-- prettier-ignore -->
+| コード | 意味・判定条件 | 分類 | 再試行可否 |
+| --- | --- | --- | --- |
+| 0 | Charged | success | false |
+
+## 7. 認証
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| `method` | token |
+
+## 8. 実行制御
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| `timeout_seconds` | 10 |
+
+## 9. 異常時の扱い
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| `retry` | once |
+
+## 10. 副作用
+
+<!-- prettier-ignore -->
+| 内容 |
+| --- |
+| Charges the card |
+
+## 11. YAML の正本
+
+<details>
+<summary>YAML の正本を表示</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: ifx-cmd-pay
+type: api
+title: Payment command
+status: draft
+command:
+  executable: pay
+  subcommands: [charge]
+  purpose: Charge a card
+  reference: https://example.com/pay
+  version_constraint: ">=1"
+  shell: false
+arguments:
+  - name: --amount
+    kind: option
+    position: 1
+    required: true
+    value_type: integer
+    value_source: order
+    description: Amount
+    example: 100
+streams:
+  stdin: { mode: none, format: none, encoding: utf-8, description: Not used }
+files:
+  inputs: [{ path: in.json, format: JSON, encoding: utf-8, description: Request }]
+  outputs: [{ path: out.json, format: JSON, encoding: utf-8, description: Receipt }]
+exit_codes: [{ code: 0, meaning: Charged, category: success, retryable: false }]
+authentication: { method: token }
+execution: { timeout_seconds: 10 }
+error_handling: { retry: once }
+side_effects: [Charges the card]
+```
+
+</details>
+
+===== docs/ja/ifx-file-sales.yaml
+---
+specdojo:
+  id: ifx-file-sales
+  type: api
+  status: draft
+  rulebook: none
+---
+
+# Sales file
+
+> このページは `docs/ja/ifx-file-sales.yaml` から生成された表示用ページです。正本は YAML ファイルであり、このページは再生成できます。
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. 連携の概要
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| 連携元 | register |
+| 連携先 | head office |
+| 向き | `source_to_target` |
+| 形式 | CSV |
+| タイミング | daily |
+
+## 2. 受け渡すファイル
+
+<!-- prettier-ignore -->
+| 名称 | 配置 | 説明 | 書き手 | 読み手 | 形式 |
+| --- | --- | --- | --- | --- | --- |
+| sales.csv | out/ | Daily sales | register | head office | CSV |
+
+## 3. ファイル契約: `sales.csv`
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| 命名規則 | sales-date |
+| 文字コード | utf-8 |
+| 正本の型 | sales.schema.yaml |
+| 必須項目 | date |
+
+## 4. 配送・書き込み
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| `method` | copy |
+
+## 5. データ契約
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| `version` | 1 |
+
+## 6. 異常時の扱い
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| `retry` | once |
+
+## 7. 検証方法
+
+<!-- prettier-ignore -->
+| 項目 | 内容 |
+| --- | --- |
+| 手順 | Compare totals |
+| ファイルごとの確認 | row count |
+
+## 8. 検証ケース
+
+<!-- prettier-ignore -->
+| ケース ID | 観点 | 期待結果 |
+| --- | --- | --- |
+| C-1 | totals | equal |
+
+## 9. 未決事項
+
+<!-- prettier-ignore -->
+| ID | 論点 | 影響 | 担当 | 次の対応 |
+| --- | --- | --- | --- | --- |
+| D-1 | Retention | storage | PM | Ask |
+
+## 10. YAML の正本
+
+<details>
+<summary>YAML の正本を表示</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: ifx-file-sales
+type: api
+title: Sales file
+status: draft
+source: register
+target: head office
+direction: source_to_target
+format: CSV
+timing: daily
+files:
+  - name: sales.csv
+    location: out/
+    description: Daily sales
+    writer: register
+    reader: head office
+    format: CSV
+    naming_rule: sales-date
+    encoding: utf-8
+    schema_ref: sales.schema.yaml
+    required_fields: [date]
+transport: { method: copy }
+schema: { version: 1 }
+error_handling: { retry: once }
+verification:
+  procedure: Compare totals
+  file_checks: [row count]
+  cases: [{ id: C-1, viewpoint: totals, expected: equal }]
+open_decisions:
+  - { id: D-1, topic: Retention, impact: storage, owner: PM, next_action: Ask }
+```
+
+</details>
+
+===== docs/ja/job-close.yaml
+# job-close.yaml
+
+> このページは `docs/ja/job-close.yaml` から生成された表示用ページです。正本は YAML ファイルであり、このページは再生成できます。
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+<!-- prettier-ignore -->
+```yaml
+id: job-close
+name: Close the shop
+```

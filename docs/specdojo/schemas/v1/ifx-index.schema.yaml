@@ -118,7 +118,10 @@ properties:
             - ファイル
             - メッセージ
             - コマンド
-          description: "連携の種別"
+            - File
+            - Message
+            - Command
+          description: "連携の種別（日本語か英語で書く）"
         format:
           type: string
           enum:
@@ -126,8 +129,9 @@ properties:
             - JSON
             - XML
             - その他
+            - Other
             - TBD
-          description: "データ形式（限定列挙）"
+          description: "データ形式（限定列挙。日本語か英語で書く）"
         timing:
           type: string
           minLength: 1

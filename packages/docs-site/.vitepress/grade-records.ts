@@ -86,6 +86,9 @@ type GradeRecord = {
   contentHash?: string;
   findingCount: number;
   findings: GradeRecordFinding[];
+  target?: string;
+  // 指摘がすべて根拠を失って外れ、採点し直すまで level を保っている観点。
+  recheckViewpoints: string[];
 };
 
 function requireText(record: Record<string, unknown>, key: string): string {
@@ -139,6 +142,10 @@ function parseGradeRecord(parsed: unknown): GradeRecord {
     contentHash: optionalText(parsed.content_hash),
     findingCount,
     findings: findings.map(parseFinding),
+    target: optionalText(parsed.target),
+    recheckViewpoints: (Array.isArray(parsed.recheck) ? parsed.recheck : []).flatMap((entry) =>
+      isRecord(entry) && typeof entry.viewpoint === "string" ? [entry.viewpoint] : [],
+    ),
   };
 }
 
@@ -389,6 +396,15 @@ function toGradeSummary(
     gradedBy: record.gradedBy,
     // 元のファイルか内容のハッシュを読めないときは、変更の有無を示さない。
     changedAfterGrading: document?.isUnchanged === false,
+    ...(record.recheckViewpoints.length > 0
+      ? {
+          recheck: {
+            viewpoints: record.recheckViewpoints,
+            // CLI の gradeRecheckCommand（src/shared/grade-result.ts）と同じ形。
+            command: `specdojo grade run --target ${record.target ?? "deliverable"} --path ${record.path} --run-id <new-run-id> --without-previous-findings`,
+          },
+        }
+      : {}),
     // sort は安定のため、同じ重さの中は記録の順のままになる。
     findings: [...record.findings]
       .sort((a, b) => rank(a) - rank(b))

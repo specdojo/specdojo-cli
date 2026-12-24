@@ -106,7 +106,7 @@ providers:
       stderr_patterns: [rate limit, "429", quota, RESOURCE_EXHAUSTED]
   copilot:
     # "$(cat)" and the single quotes need a POSIX shell. On Windows the template runs in
-    # cmd.exe, so use claude, codex or opencode there (PJR-4RG8).
+    # Git Bash (bash.exe from Git for Windows).
     command_params:
       by_proficiency:
         frontier: {}

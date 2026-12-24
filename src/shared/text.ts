@@ -40,6 +40,24 @@ export function padEndDisplay(text: string, width: number): string {
   return pad > 0 ? text + " ".repeat(pad) : text;
 }
 
+const FIXED_LOCALE_ORDER = new Intl.Collator("en");
+
+/**
+ * Sort order for generated files. `localeCompare` without a locale follows the language of the
+ * environment, so the same input could give a different file in CI. Names of ASCII characters keep
+ * the order they had with `localeCompare`; strings that collate as equal are ordered by code unit.
+ */
+export function compareInFixedLocale(left: string, right: string): number {
+  if (left === right) return 0;
+  return FIXED_LOCALE_ORDER.compare(left, right) || (left < right ? -1 : 1);
+}
+
+/** First line of an error message:a YAML error continues with a source excerpt over many lines. */
+export function errorSummary(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.trim().split(/\r?\n/u)[0] ?? "";
+}
+
 export function expandTemplate(template: string, values: Record<string, string>): string {
   let result = template;
   for (const [placeholder, value] of Object.entries(values)) {
@@ -145,6 +163,7 @@ const MARKDOWN_URL_PROTECTED_SPAN =
 
 // 全角の閉じ括弧・句読点と半角の閉じ括弧は URL の直後に続く本文として扱う。
 // ASCII の句読点は query に使えるため一度 URL 候補へ含め、末尾にあるものだけ戻す。
+// i18n-exempt: 文章の中の URL の終わりを見分ける記号。読み取りだけに使い、出力しない。
 export const BARE_HTTP_URL = /https?:\/\/[^\s<>"'`）］｝〉》」』】〕〗〙〛。、，！？；：…)\]}]+/g;
 const TRAILING_ASCII_URL_PUNCTUATION = /[.,;:!?]+$/;
 

@@ -187,6 +187,8 @@ export type RegisterItemDoc = {
   hasRegisterFields: boolean;
   // frontmatter の block_reason。無い場合は CELL_NONE。
   blockReason: string;
+  // frontmatter が YAML として読めないか。読めない個票の項目フィールドはすべて既定値になる。
+  isUnreadable?: boolean;
 };
 
 export type RegisterItemValidationResult = {
@@ -343,19 +345,23 @@ export function descriptionFromBody(body: string): string {
 export function readRegisterItemContent(
   content: string,
   filename: string,
-): { id: string; item: PjrItem; hasRegisterFields: boolean; blockReason: string } | undefined {
+):
+  | Pick<RegisterItemDoc, "id" | "item" | "hasRegisterFields" | "blockReason" | "isUnreadable">
+  | undefined {
   const id = displayIdFromTicketFilename(filename);
   if (!id) return undefined;
 
   const match = content.match(FRONTMATTER_RE);
   const body = match ? (match[2] ?? "") : content;
   let fields: Record<string, unknown> = {};
+  let isUnreadable = false;
   if (match) {
     let parsed: unknown;
     try {
       parsed = load(match[1]);
     } catch {
       parsed = undefined;
+      isUnreadable = true;
     }
     if (isRecord(parsed) && isRecord(parsed.specdojo)) fields = parsed.specdojo;
   }
@@ -428,6 +434,7 @@ export function readRegisterItemContent(
     item,
     hasRegisterFields: asString(fields.item_status) !== undefined,
     blockReason: asString(fields.block_reason) ?? CELL_NONE,
+    ...(isUnreadable ? { isUnreadable } : {}),
   };
 }
 
@@ -494,6 +501,7 @@ function readRegisterItemDocs(projectRegisterPath: string): RegisterItemDoc[] {
       item: parsed.item,
       hasRegisterFields: parsed.hasRegisterFields,
       blockReason: parsed.blockReason,
+      ...(parsed.isUnreadable ? { isUnreadable: true } : {}),
     });
   }
 

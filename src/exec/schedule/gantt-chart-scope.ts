@@ -1,3 +1,5 @@
+import type { OutputLocale } from "../../shared/output-locale.js";
+import { execTranslator } from "../messages/index.js";
 import { type CpmNode, type CpmResult, type ScheduleIndex } from "../types.js";
 
 export type GanttChartScopeSpec = {
@@ -98,11 +100,15 @@ export function filterCpmNodes(
 }
 
 // full / milestones / track-<name> の順で生成対象 scope を列挙する。
-export function buildGanttChartScopeSpecs(cpm: CpmResult): GanttChartScopeSpec[] {
+export function buildGanttChartScopeSpecs(
+  cpm: CpmResult,
+  locale?: OutputLocale,
+): GanttChartScopeSpec[] {
+  const t = execTranslator(locale);
   const specs: GanttChartScopeSpec[] = [
     {
       fileBase: "gantt-chart",
-      title: "プロジェクトガントチャート",
+      title: t("gantt.projectTitle"),
       scopeLabel: "full_schedule",
       renderIds: null,
       keepCriticalPath: true,
@@ -110,7 +116,7 @@ export function buildGanttChartScopeSpecs(cpm: CpmResult): GanttChartScopeSpec[]
     },
     {
       fileBase: "gantt-chart-milestones",
-      title: "マイルストーン概要",
+      title: t("gantt.milestonesTitle"),
       scopeLabel: "milestones",
       renderIds: milestoneRenderIds(cpm),
       keepCriticalPath: false,
@@ -122,7 +128,7 @@ export function buildGanttChartScopeSpecs(cpm: CpmResult): GanttChartScopeSpec[]
   for (const track of tracksOrderedByStart(cpm)) {
     specs.push({
       fileBase: `gantt-chart-track-${track}`,
-      title: `トラックガントチャート（${track}）`,
+      title: t("gantt.trackTitle", { track }),
       scopeLabel: `track:${track}`,
       renderIds: trackRenderIds(cpm, track),
       keepCriticalPath: false,

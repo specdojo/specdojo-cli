@@ -1,0 +1,1096 @@
+===== docs/ja/gl-shop.yaml
+---
+specdojo:
+  id: gl-shop
+  type: glossary
+  status: draft
+  rulebook: none
+---
+
+# Shop glossary
+
+> This page is a display page generated from `docs/ja/gl-shop.yaml`. The YAML file is the authoritative source, and this page can be regenerated.
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+<!-- prettier-ignore -->
+| ID | Language | Status | Terms |
+| --- | --- | --- | --- |
+| gl-shop | en | draft | 4 |
+
+## 1. Categories
+
+<!-- prettier-ignore -->
+| Term (ID) | English name and aliases | Definition | Notes | Related terms |
+| --- | --- | --- | --- | --- |
+| <a id="tm-money">Money</a> (`tm-money`) | - | Terms about money | - | - |
+
+## 2. [Money](#tm-money) (tm-money)
+
+<!-- prettier-ignore -->
+| Term (ID) | English name and aliases | Definition | Notes | Related terms |
+| --- | --- | --- | --- | --- |
+| <a id="tm-cash">Cash</a> (`tm-cash`) | English name: cash / Aliases: notes, coins | Notes and coins | Notes: Counted at closing / Example: Pay in cash / Source: <https://example.com/cash> | [Credit](#tm-credit), `tm-unknown` |
+| <a id="tm-credit">Credit</a> (`tm-credit`) | Aliases: tab | Payment on a later day | - | - |
+
+## 3. Other terms
+
+<!-- prettier-ignore -->
+| Term (ID) | English name and aliases | Definition | Notes | Related terms |
+| --- | --- | --- | --- | --- |
+| <a id="tm-shelf">Shelf</a> (`tm-shelf`) | - | Where goods are placed | - | - |
+
+## 4. YAML source
+
+<details>
+<summary>Show the YAML source</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: gl-shop
+type: glossary
+title: Shop glossary
+status: draft
+rulebook: none
+locale: en
+terms:
+  - id: tm-money
+    term: Money
+    definition: Terms about money
+  - id: tm-cash
+    term: Cash
+    category: tm-money
+    englishName: cash
+    aliases: [notes, coins]
+    definition: Notes and coins
+    notes: Counted at closing
+    example: Pay in cash
+    source: https://example.com/cash
+    relatedTerms: [tm-credit, tm-unknown]
+  - id: tm-credit
+    term: Credit
+    category: tm-money
+    aliases: [tab]
+    definition: Payment on a later day
+  - id: tm-shelf
+    term: Shelf
+    definition: Where goods are placed
+```
+
+</details>
+
+===== docs/ja/ifx-index.yaml
+---
+specdojo:
+  id: ifx-index
+  type: api
+  status: draft
+  rulebook: specdojo:ifx-index-rulebook
+---
+
+# Interfaces
+
+> This page is a display page generated from `docs/ja/ifx-index.yaml`. The YAML file is the authoritative source, and this page can be regenerated.
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+<!-- prettier-ignore -->
+| ID | Status | Interfaces | Without a detailed spec (TBD) |
+| --- | --- | --- | --- |
+| ifx-index | draft | 4 | 1 |
+
+## 1. Interface list
+
+<!-- prettier-ignore -->
+| No | Interface | Target | Direction | Kind | Format | Detailed spec | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | [Order](#ifx-1) | head office | Source → target | API | JSON | [[ifx-api-order]] | [2 notes](#ifx-1) `_UNDECIDED_` `_TODO_` |
+| 2 | [Print](#ifx-2) | printer | Target → source | API | TBD | Not written yet (TBD) | [1 note](#ifx-2) |
+| 3 | [Stock](#ifx-3) | warehouse | Bidirectional | API | CSV | Not specified | - |
+| 4 | [Other](#ifx-4) | elsewhere | unknown | API | CSV | Not specified | - |
+
+## 2. Interface details
+
+### 2.1. Order
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| Interface | <a id="ifx-1">Order</a> |
+| Source | register |
+| Target | head office |
+| Direction | Source → target |
+| Kind | API |
+| Format | JSON |
+| Timing | on order |
+| Error handling | retry |
+| Detailed spec | [[ifx-api-order]] |
+
+Notes (YAML comments):
+
+Purpose of the first interface
+
+_UNDECIDED_: authentication
+_TODO_: rate limit
+
+### 2.2. Print
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| Interface | <a id="ifx-2">Print</a> |
+| Source | register |
+| Target | printer |
+| Direction | Target → source |
+| Kind | API |
+| Format | TBD |
+| Timing | on payment |
+| Error handling | - |
+| Detailed spec | Not written yet (TBD) |
+
+Notes (YAML comments):
+
+One note
+
+### 2.3. Stock
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| Interface | <a id="ifx-3">Stock</a> |
+| Source | register |
+| Target | warehouse |
+| Direction | Bidirectional |
+| Kind | API |
+| Format | CSV |
+| Timing | daily |
+| Error handling | - |
+| Detailed spec | Not specified |
+
+### 2.4. Other
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| Interface | <a id="ifx-4">Other</a> |
+| Source | register |
+| Target | elsewhere |
+| Direction | unknown |
+| Kind | API |
+| Format | CSV |
+| Timing | daily |
+| Error handling | - |
+| Detailed spec | Not specified |
+
+## 3. Notes on the whole list
+
+Scope of the list
+
+## 4. YAML source
+
+<details>
+<summary>Show the YAML source</summary>
+
+<!-- prettier-ignore -->
+```yaml
+# yaml-language-server: $schema=../schema.yaml
+id: ifx-index
+type: api
+title: Interfaces
+status: draft
+rulebook: specdojo:ifx-index-rulebook
+# Scope of the list
+interfaces:
+  # Purpose of the first interface
+  - name: Order
+    source: register
+    target: head office
+    direction: source_to_target
+    kind: API
+    format: JSON
+    timing: on order
+    error_handling: retry
+    spec_ref: ifx-api-order
+    # _UNDECIDED_: authentication
+    # _TODO_: rate limit
+  # One note
+  - name: Print
+    source: register
+    target: printer
+    direction: target_to_source
+    kind: API
+    format: TBD
+    timing: on payment
+    spec_ref: TBD
+  - name: Stock
+    source: register
+    target: warehouse
+    direction: bidirectional
+    kind: API
+    format: CSV
+    timing: daily
+  - name: Other
+    source: register
+    target: elsewhere
+    direction: unknown
+    kind: API
+    format: CSV
+    timing: daily
+```
+
+</details>
+
+===== docs/ja/templates/dct-shop-template.yaml
+---
+specdojo:
+  id: specdojo:dct-shop-template
+  type: template
+  status: draft
+  rulebook: specdojo:dct-rulebook
+---
+
+# Shop catalog
+
+> This page is a display page generated from `docs/ja/templates/dct-shop-template.yaml`. The YAML file is the authoritative source, and this page can be regenerated.
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. Sales
+
+- Location: `docs/ja/shop/010-sales`
+
+Sales documents
+
+<!-- prettier-ignore -->
+| local-id | Instance ID pattern | Deliverable | Kind | Based on | Overview |
+| --- | --- | --- | --- | --- | --- |
+| `br-_TERM_` | `br-*` | Rules | work | `prj-overview` | Sales rules |
+| `br-index` | - | Rule index | generated | - | Rule list |
+
+Done criteria of **`br-_TERM_`**:
+
+- Rules are complete
+
+- Location: `docs/ja/shop/020-stock`
+
+<!-- prettier-ignore -->
+| local-id | Deliverable | Kind | Based on | Overview |
+| --- | --- | --- | --- | --- |
+| `bes-stock` | Stock | work | - | Stock events |
+
+===== docs/ja/templates/pm-roles-template.yaml
+---
+specdojo:
+  id: specdojo:pm-roles-template
+  type: template
+  status: draft
+  rulebook: none
+---
+
+# pm-roles-template.yaml
+
+> This page is a display page generated from `docs/ja/templates/pm-roles-template.yaml`. The YAML file is the authoritative source, and this page can be regenerated.
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+<!-- prettier-ignore -->
+```yaml
+id: specdojo:pm-roles-template
+type: template
+status: draft
+roles: []
+```
+
+===== docs/ja/bdd-order.yaml
+---
+specdojo:
+  id: bdd-order
+  type: data
+  status: draft
+  rulebook: none
+---
+
+# Order data
+
+> This page is a display page generated from `docs/ja/bdd-order.yaml`. The YAML file is the authoritative source, and this page can be regenerated.
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. Order
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| Physical name | order |
+| Description | One order |
+| Key fields | `order_id` |
+| Authoritative schema | order.schema.yaml |
+| Authoritative type definition | Order |
+| Term ID | tm-order |
+| Related terms | tm-cash |
+
+<!-- prettier-ignore -->
+| Logical name | Physical name | Business meaning | Type | Unit | Constraints | Allowed values | Allowed values and business labels | Example | Term ID |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Order ID | `order_id` | Identifier | string | none | unique | a / b | `value`: a / `label`: A | a | tm-order |
+
+## 2. YAML source
+
+<details>
+<summary>Show the YAML source</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: bdd-order
+type: data
+title: Order data
+status: draft
+entities:
+  - logical_name: Order
+    physical_name: order
+    description: One order
+    key_fields: [order_id]
+    schema_ref: order.schema.yaml
+    type_ref: Order
+    glossary_term_id: tm-order
+    related_terms: [tm-cash]
+    fields:
+      - logical_name: Order ID
+        physical_name: order_id
+        description: Identifier
+        type: string
+        unit: none
+        constraints: unique
+        allowed_values: [a, b]
+        allowed_values_detailed: [{ value: a, label: A }]
+        example: a
+        glossary_term_id: tm-order
+```
+
+</details>
+
+===== docs/ja/pm-roles.yaml
+---
+specdojo:
+  id: pm-roles
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Roles
+
+> This page is a display page generated from `docs/ja/pm-roles.yaml`. The YAML file is the authoritative source, and this page can be regenerated.
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. Adopted roles
+
+<!-- prettier-ignore -->
+| Role code | Name | Project responsibilities and notes |
+| --- | --- | --- |
+| DEV | Developer | Builds the shop |
+
+## 2. YAML source
+
+<details>
+<summary>Show the YAML source</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: pm-roles
+type: project
+title: Roles
+status: draft
+roles:
+  - { code: DEV, name: Developer, project_note: Builds the shop }
+```
+
+</details>
+
+===== docs/ja/pm-members.yaml
+---
+specdojo:
+  id: pm-members
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Members
+
+> This page is a display page generated from `docs/ja/pm-members.yaml`. The YAML file is the authoritative source, and this page can be regenerated.
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. Members
+
+<!-- prettier-ignore -->
+| Member nickname | Display name | Role | Kind | Focus area | Notes |
+| --- | --- | --- | --- | --- | --- |
+| alex | Alex | DEV | human | sales | part time |
+
+## 2. Operating rules
+
+<!-- prettier-ignore -->
+| Rule |
+| --- |
+| Ask before a release |
+
+## 3. YAML source
+
+<details>
+<summary>Show the YAML source</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: pm-members
+type: project
+title: Members
+status: draft
+members:
+  - nickname: alex
+    display_name: Alex
+    roles: [DEV]
+    type: human
+    focus: sales
+    note: part time
+rules: [Ask before a release]
+```
+
+</details>
+
+===== docs/ja/tml-index.yaml
+---
+specdojo:
+  id: tml-index
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Timeline
+
+> This page is a display page generated from `docs/ja/tml-index.yaml`. The YAML file is the authoritative source, and this page can be regenerated.
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. Planning premises
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| Planned start date | 2026-01-05 |
+| Notes | First release |
+
+## 2. Track order
+
+<!-- prettier-ignore -->
+| Track | Domains | Catalog status | Estimated days to prepare the catalog | Order | Parallel group | Preceding tracks | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| launch | shop | ready | 2 | 1 | a | - | first |
+
+## 3. YAML source
+
+<details>
+<summary>Show the YAML source</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: tml-index
+type: project
+title: Timeline
+status: draft
+planned_start_date: "2026-01-05"
+notes: First release
+tracks:
+  - track: launch
+    domains: [shop]
+    catalog_status: ready
+    catalog_duration_estimate_days: 2
+    order: 1
+    parallel_group: a
+    depends_on: []
+    note: first
+```
+
+</details>
+
+===== docs/ja/sch-milestones.yaml
+---
+specdojo:
+  id: sch-milestones
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Milestones
+
+> This page is a display page generated from `docs/ja/sch-milestones.yaml`. The YAML file is the authoritative source, and this page can be regenerated.
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. Milestones
+
+<!-- prettier-ignore -->
+| ID | Name | Target deliverable | Preceding tasks | Owner role | Target date | Tags | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| M-1 | Launch | prj-overview | T-1 | PM | 2026-02-01 | release | first |
+
+## 2. Summary tasks
+
+<!-- prettier-ignore -->
+| ID | Name | Owner role | Preceding tasks |
+| --- | --- | --- | --- |
+| T-1 | Plan | PM | - |
+
+## 3. YAML source
+
+<details>
+<summary>Show the YAML source</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: sch-milestones
+type: project
+kind: milestones
+title: Milestones
+status: draft
+milestones:
+  - id: M-1
+    name: Launch
+    artifact_name: prj-overview
+    depends_on: [T-1]
+    owner: PM
+    date_hint: "2026-02-01"
+    tags: [release]
+    notes: first
+tasks:
+  - { id: T-1, name: Plan, owner: PM, depends_on: [] }
+```
+
+</details>
+
+===== docs/ja/pm-review-viewpoints.yaml
+---
+specdojo:
+  id: pm-review-viewpoints
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Viewpoints
+
+> This page is a display page generated from `docs/ja/pm-review-viewpoints.yaml`. The YAML file is the authoritative source, and this page can be regenerated.
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. Inherited common definitions
+
+Common definitions: [[specdojo:pm-review-viewpoints]]. The tables below show the differences that this YAML file declares. An entry with the same ID or role overrides the common one, and a new entry is added. An empty table means no difference.
+
+## 2. Categories
+
+<!-- prettier-ignore -->
+| ID | Name |
+| --- | --- |
+| quality | Quality |
+
+## 3. Coverage types
+
+<!-- prettier-ignore -->
+| ID | Name | Description | Applies to |
+| --- | --- | --- | --- |
+| rule | Rule | A rule | br |
+
+## 4. Severity levels
+
+<!-- prettier-ignore -->
+| ID | Meaning and handling |
+| --- | --- |
+| major | Must be fixed |
+
+## 5. Verdicts
+
+<!-- prettier-ignore -->
+| ID | Meaning and next action |
+| --- | --- |
+| pass | Continue |
+
+## 6. Review viewpoints
+
+<!-- prettier-ignore -->
+| ID | Role | Category | Viewpoint | Check | Evidence | Severity | Evaluation |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| vp-ba | BA | quality | Complete | Are the rules complete | rules | major | judgment |
+
+## 7. Viewpoints by role
+
+<!-- prettier-ignore -->
+| Role | Viewpoint ID |
+| --- | --- |
+| BA | vp-ba |
+
+## 8. Viewpoint applicability
+
+<!-- prettier-ignore -->
+| Viewpoint ID | Coverage types | Grade targets | Comparison sources | Document kind conditions |
+| --- | --- | --- | --- | --- |
+| vp-ba | rule | deliverable | `depends_on` | `include`: br |
+
+## 9. Disabled common definitions
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| `viewpoints` | vp-old |
+
+## 10. Grade rubric
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| `pass_score` | 80 |
+
+## 11. YAML source
+
+<details>
+<summary>Show the YAML source</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: pm-review-viewpoints
+type: project
+title: Viewpoints
+status: draft
+extends: specdojo:pm-review-viewpoints
+categories: [{ id: quality, name: Quality }]
+coverage_types: [{ id: rule, name: Rule, description: A rule, applies_to: [br] }]
+severity_levels: [{ id: major, description: Must be fixed }]
+verdict_definitions: [{ id: pass, description: Continue }]
+viewpoints:
+  - id: vp-ba
+    role: BA
+    category: quality
+    title: Complete
+    check: Are the rules complete
+    evidence: rules
+    default_severity: major
+    evaluation: judgment
+    document_kinds: { include: [br] }
+    grade_targets: [deliverable]
+    comparison_sources: [depends_on]
+    coverage_types: [rule]
+role_viewpoint_sets: [{ role: BA, viewpoints: [vp-ba] }]
+disabled: { viewpoints: [vp-old] }
+grade_rubric: { pass_score: 80 }
+```
+
+</details>
+
+===== docs/ja/dct-index.yaml
+---
+specdojo:
+  id: dct-index
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Catalog index
+
+> This page is a display page generated from `docs/ja/dct-index.yaml`. The YAML file is the authoritative source, and this page can be regenerated.
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. Catalog settings
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| Project | prj-0009 |
+| Size | small |
+
+## 2. Business
+
+<!-- prettier-ignore -->
+| Domain | Name | Overview |
+| --- | --- | --- |
+| shop | Shop | Shop documents |
+
+## 3. YAML source
+
+<details>
+<summary>Show the YAML source</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: dct-index
+type: project
+title: Catalog index
+status: draft
+project_id: prj-0009
+size: small
+groups:
+  - name: Business
+    domains: [{ domain: shop, name: Shop, overview: Shop documents }]
+```
+
+</details>
+
+===== docs/ja/dct-shop.yaml
+---
+specdojo:
+  id: dct-shop
+  type: project
+  status: draft
+  rulebook: none
+---
+
+# Shop catalog
+
+> This page is a display page generated from `docs/ja/dct-shop.yaml`. The YAML file is the authoritative source, and this page can be regenerated.
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. Catalog settings
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| Project | prj-0009 |
+| Domain | shop |
+| Base path | /docs/ja/shop |
+
+## 2. Deliverables
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| Location (relative to the parent) | 010-sales |
+| Notes | Sales documents |
+
+<!-- prettier-ignore -->
+| Deliverable ID | Name | Kind | Based on | Overview |
+| --- | --- | --- | --- | --- |
+| br-sales | Sales rules | work | prj-overview | Sales rules |
+
+**`br-sales`**
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| Path | br-sales.md |
+| Rulebook | specdojo:br-rulebook |
+| Authoring brief | Write the rules |
+| Notes | Keep it short |
+
+<!-- prettier-ignore -->
+| Done criteria | Review roles | Viewpoint ID |
+| --- | --- | --- |
+| Rules are complete | BA | vp-ba |
+
+## 3. YAML source
+
+<details>
+<summary>Show the YAML source</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: dct-shop
+type: project
+title: Shop catalog
+status: draft
+project_id: prj-0009
+domain: shop
+base_path: /docs/ja/shop
+groups:
+  - base_path: 010-sales
+    note: Sales documents
+    deliverables:
+      - local_id: br-sales
+        name: Sales rules
+        kind: work
+        depends_on: [prj-overview]
+        overview: Sales rules
+        path: br-sales.md
+        rulebook: specdojo:br-rulebook
+        brief: Write the rules
+        note: Keep it short
+        done_criteria:
+          - { text: Rules are complete, roles: [BA], viewpoint: vp-ba }
+```
+
+</details>
+
+===== docs/ja/ifx-cmd-pay.yaml
+---
+specdojo:
+  id: ifx-cmd-pay
+  type: api
+  status: draft
+  rulebook: none
+---
+
+# Payment command
+
+> This page is a display page generated from `docs/ja/ifx-cmd-pay.yaml`. The YAML file is the authoritative source, and this page can be regenerated.
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. Command
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| Executable | pay |
+| Subcommands | charge |
+| Purpose | Charge a card |
+| Specification reference | <https://example.com/pay> |
+| Version constraint | &gt;=1 |
+| Run through a shell | false |
+
+## 2. Arguments
+
+<!-- prettier-ignore -->
+| Name | Kind | Position | Required | Value type | Value source | Description | Example |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| --amount | option | 1 | true | integer | order | Amount | 100 |
+
+## 3. Standard streams
+
+<!-- prettier-ignore -->
+| Stream | Mode | Format | Encoding | Contract |
+| --- | --- | --- | --- | --- |
+| stdin | none | none | utf-8 | Not used |
+
+## 4. Input files
+
+<!-- prettier-ignore -->
+| Path | Format | Encoding | Contract |
+| --- | --- | --- | --- |
+| in.json | JSON | utf-8 | Request |
+
+## 5. Output files
+
+<!-- prettier-ignore -->
+| Path | Format | Encoding | Contract |
+| --- | --- | --- | --- |
+| out.json | JSON | utf-8 | Receipt |
+
+## 6. Exit codes
+
+<!-- prettier-ignore -->
+| Code | Meaning and conditions | Category | Retryable |
+| --- | --- | --- | --- |
+| 0 | Charged | success | false |
+
+## 7. Authentication
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| `method` | token |
+
+## 8. Execution control
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| `timeout_seconds` | 10 |
+
+## 9. Error handling
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| `retry` | once |
+
+## 10. Side effects
+
+<!-- prettier-ignore -->
+| Content |
+| --- |
+| Charges the card |
+
+## 11. YAML source
+
+<details>
+<summary>Show the YAML source</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: ifx-cmd-pay
+type: api
+title: Payment command
+status: draft
+command:
+  executable: pay
+  subcommands: [charge]
+  purpose: Charge a card
+  reference: https://example.com/pay
+  version_constraint: ">=1"
+  shell: false
+arguments:
+  - name: --amount
+    kind: option
+    position: 1
+    required: true
+    value_type: integer
+    value_source: order
+    description: Amount
+    example: 100
+streams:
+  stdin: { mode: none, format: none, encoding: utf-8, description: Not used }
+files:
+  inputs: [{ path: in.json, format: JSON, encoding: utf-8, description: Request }]
+  outputs: [{ path: out.json, format: JSON, encoding: utf-8, description: Receipt }]
+exit_codes: [{ code: 0, meaning: Charged, category: success, retryable: false }]
+authentication: { method: token }
+execution: { timeout_seconds: 10 }
+error_handling: { retry: once }
+side_effects: [Charges the card]
+```
+
+</details>
+
+===== docs/ja/ifx-file-sales.yaml
+---
+specdojo:
+  id: ifx-file-sales
+  type: api
+  status: draft
+  rulebook: none
+---
+
+# Sales file
+
+> This page is a display page generated from `docs/ja/ifx-file-sales.yaml`. The YAML file is the authoritative source, and this page can be regenerated.
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+## 1. Interface overview
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| Source | register |
+| Target | head office |
+| Direction | `source_to_target` |
+| Format | CSV |
+| Timing | daily |
+
+## 2. Exchanged files
+
+<!-- prettier-ignore -->
+| Name | Location | Description | Writer | Reader | Format |
+| --- | --- | --- | --- | --- | --- |
+| sales.csv | out/ | Daily sales | register | head office | CSV |
+
+## 3. File contract: `sales.csv`
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| Naming rule | sales-date |
+| Encoding | utf-8 |
+| Authoritative type | sales.schema.yaml |
+| Required fields | date |
+
+## 4. Transport and writing
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| `method` | copy |
+
+## 5. Data contract
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| `version` | 1 |
+
+## 6. Error handling
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| `retry` | once |
+
+## 7. Verification
+
+<!-- prettier-ignore -->
+| Item | Content |
+| --- | --- |
+| Procedure | Compare totals |
+| Checks by file | row count |
+
+## 8. Verification cases
+
+<!-- prettier-ignore -->
+| Case ID | Viewpoint | Expected result |
+| --- | --- | --- |
+| C-1 | totals | equal |
+
+## 9. Open decisions
+
+<!-- prettier-ignore -->
+| ID | Topic | Impact | Owner | Next action |
+| --- | --- | --- | --- | --- |
+| D-1 | Retention | storage | PM | Ask |
+
+## 10. YAML source
+
+<details>
+<summary>Show the YAML source</summary>
+
+<!-- prettier-ignore -->
+```yaml
+id: ifx-file-sales
+type: api
+title: Sales file
+status: draft
+source: register
+target: head office
+direction: source_to_target
+format: CSV
+timing: daily
+files:
+  - name: sales.csv
+    location: out/
+    description: Daily sales
+    writer: register
+    reader: head office
+    format: CSV
+    naming_rule: sales-date
+    encoding: utf-8
+    schema_ref: sales.schema.yaml
+    required_fields: [date]
+transport: { method: copy }
+schema: { version: 1 }
+error_handling: { retry: once }
+verification:
+  procedure: Compare totals
+  file_checks: [row count]
+  cases: [{ id: C-1, viewpoint: totals, expected: equal }]
+open_decisions:
+  - { id: D-1, topic: Retention, impact: storage, owner: PM, next_action: Ask }
+```
+
+</details>
+
+===== docs/ja/job-close.yaml
+# job-close.yaml
+
+> This page is a display page generated from `docs/ja/job-close.yaml`. The YAML file is the authoritative source, and this page can be regenerated.
+
+<!-- specdojo:generated-by=yaml-pages -->
+
+<!-- prettier-ignore -->
+```yaml
+id: job-close
+name: Close the shop
+```

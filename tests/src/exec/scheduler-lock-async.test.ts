@@ -1,10 +1,11 @@
-import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync, utimesSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   acquireSchedulerLock,
   acquireSchedulerLockAsync,
+  integrationLockTiming,
   releaseSchedulerLock,
 } from "../../../src/exec/events.js";
 
@@ -31,12 +32,13 @@ describe("asynchronous scheduler lock", () => {
     });
     await vi.advanceTimersByTimeAsync(100);
     expect(acquired).toBe(false);
-    expect(existsSync(first)).toBe(true);
+    expect(existsSync(first.lockDir)).toBe(true);
     releaseSchedulerLock(first);
     await vi.advanceTimersByTimeAsync(100);
-    expect(await second).toBe(first);
-    releaseSchedulerLock(first);
-    expect(existsSync(first)).toBe(false);
+    const next = await second;
+    expect(next.lockDir).toBe(first.lockDir);
+    releaseSchedulerLock(next);
+    expect(existsSync(first.lockDir)).toBe(false);
   });
 
   it("preserves the holder and timeout error when the lock stays occupied", async () => {
@@ -58,7 +60,40 @@ describe("asynchronous scheduler lock", () => {
     );
     await vi.advanceTimersByTimeAsync(200);
     await rejected;
-    expect(existsSync(first)).toBe(true);
+    expect(existsSync(first.lockDir)).toBe(true);
     releaseSchedulerLock(first);
+  });
+
+  it("reports the owner periodically while it waits for a long integration", async () => {
+    vi.useFakeTimers();
+    const root = mkdtempSync(join(tmpdir(), "scheduler-async-"));
+    roots.push(root);
+    const written: string[] = [];
+    const stderr = vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
+      // 言語を引くときの設定の警告（隣のリポジトリが無い CI など）は数えない。
+      if (String(chunk).includes("scheduler.lock")) written.push(String(chunk));
+      return true;
+    });
+    const first = acquireSchedulerLock(root, { actor: "merge", ...integrationLockTiming() });
+    // 持ち主の heartbeat は別の process で実時間を書き、偽の時計より古い時刻へ戻しうる。
+    // 終わるのを待ってから、下の utimesSync で heartbeat の代わりをする。
+    const heartbeatExited = new Promise((resolve) => first.heartbeat.once("exit", resolve));
+    first.heartbeat.kill("SIGKILL");
+    await heartbeatExited;
+    const second = acquireSchedulerLockAsync(root, { actor: "next", ...integrationLockTiming() });
+    for (let elapsed = 0; elapsed < 70_000; elapsed += 10_000) {
+      const now = new Date();
+      utimesSync(first.lockDir, now, now);
+      await vi.advanceTimersByTimeAsync(10_000);
+    }
+    releaseSchedulerLock(first);
+    await vi.advanceTimersByTimeAsync(200);
+    releaseSchedulerLock(await second);
+    stderr.mockRestore();
+
+    expect(written).toHaveLength(2);
+    expect(written[0]).toContain("30s");
+    expect(written[0]).toContain("40m");
+    expect(written[0]).toContain("merge");
   });
 });

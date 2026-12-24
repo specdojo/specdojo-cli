@@ -7,97 +7,153 @@ specdojo:
   sample: specdojo:prj-issues-and-approach-sample
   translated_from:
     locale: ja
-    commit: 1a11fe5c9e6a6a03da73afd96bf51c0392cddb2d
+    source_hash: 8d3062e8577cebf1f45a5238489d658996d95d292b727481da999bbd230673db
+    date: "2026-12-23"
 ---
 
 # Project Issues and Approach Recipe
 
-Prepare issues and approaches that let stakeholders agree on which problems to address and how.
+This recipe shows how to finish the project issues and approach so that stakeholders can agree on what the issues are, which of them to solve, and the policy for solving them.
 
 ## 1. How to use this recipe
 
-Inherit intended value from the overview (Why), define priority issues and adopted direction (What), and describe candidates, adoption rationale, and mitigation (How). Use issue and approach IDs to trace from issue through cause and candidate to adoption (Trace). Leave architecture and implementation details out.
-
-Collect notes using the next section, write in the overall procedure's order, then use the review viewpoints and final checks.
+- This document inherits the intended value of the overview (Why), defines the priority issues and the adopted policy (What), and describes the candidate approaches, the reasons for the adoption decisions, and the mitigation (How). Use issue IDs and approach IDs to make each issue traceable to its causes, candidates, and adoption decision (Trace). Do not write the design of methods or implementation details.
+- Prepare “Information to collect” as notes first, and then write in the order of “Overall procedure”.
+- When you finish writing, reread the document with “Viewpoints”, and check it with “Final checks”.
 
 ## 2. Information to collect
 
-| Item                      | Information                                                  | Source                                            |
-| ------------------------- | ------------------------------------------------------------ | ------------------------------------------------- |
-| Intended value            | Whose business value to improve; what worsens without action | Project overview                                  |
-| Troubling situations      | Actual user or operational events, not solutions             | Interviews and observations                       |
-| Boundaries and conditions | Scope, exclusions, premises, and constraints                 | Scope; assumptions, constraints, and dependencies |
-| Clues to causes           | Confirmed facts and remaining speculation                    | Observations, deliverables, interviews            |
-| Order of criteria         | Relative importance of effect, cost, time, and burden        | Confirm with approver                             |
+| Item                                     | Information to collect                                                                | Where to get it                                                      |
+| ---------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Intended value                           | Whose business value to move closer to, and what gets worse if nothing is done        | Project overview                                                     |
+| Troubling situations                     | What is actually happening to users or in operation (not solutions)                   | Interviews with users and those in charge of operation; observations |
+| Boundaries and conditions that must hold | What is in and out of scope, and the premises and constraints to observe              | Scope; assumptions, constraints, and dependencies                    |
+| Clues to causes                          | Confirmed facts, and what is still at the stage of a guess                            | Observation records, existing deliverables, and interviews           |
+| Order of the basis for decisions         | In which order effect, cost, period, burden, and so on are given importance this time | Confirmation with the approver                                       |
 
 ## 3. Overall procedure
 
-1. Write the issue list and allocate IDs first; causes and candidates depend on them.
-2. Describe causes per issue, separating facts and hypotheses.
-3. Give at least two approaches, their alternative/complementary relationship, and corresponding issues.
-4. Write adoption and rationale in the order of decision criteria.
-5. Add trade-offs/risks, next decisions/tasks, and review/change management only if needed.
-6. Write the introduction below H1 last: purpose, approver and user roles, and agreement boundaries. Waiting until the approach is clear helps avoid repeating the body.
+1. Write the issues first, and assign issue IDs. Because the causes and candidates refer to the issue IDs, the other sections cannot be written unless this is decided.
+2. Write the causes for each issue, separating facts and hypotheses.
+3. List at least two candidate approaches, and add whether they are alternative or complementary, and the issues addressed.
+4. Write the adopted approach and rationale along the order of the basis for decisions.
+5. Only when needed, write the trade-offs and risks, the next decisions and tasks, and the revision and change management. If there is nothing to write, do not include them.
+6. Last, write the introduction directly under the H1 (the purpose, the approver and user roles, and what is and is not being agreed). When you write it after the adopted policy is decided, it does not merely reword the body.
 
 ## 4. Writing each section
 
 ### 4.1. Issues
 
-Ask what actually troubles users or operations and whose value suffers if it continues. When a statement begins “There is no…,” ask what happens because of that absence. Refer to the overview rather than copying its background; record issue impacts here.
+Questions:
+
+- What situations actually trouble users or operation?
+- If nothing is done, who is in trouble, and in which business value?
+
+Tips:
+
+- When you start writing “There is no ...”, you are anticipating a solution, so ask again what is happening because it is missing.
+- When you feel like copying the background from the overview, replace it with a reference to the overview, and write only the impact of the issues in this document.
 
 ### 4.2. Causes, including hypotheses
 
-Ask why the issue occurs and whether the cause is verified or inferred. Ask how each hypothesis could be checked; an untestable hypothesis easily becomes unsupported adoption rationale. Investigate information, criteria, procedures, and constraints separately rather than assigning only one cause and narrowing candidates prematurely.
+Questions:
+
+- Why is the issue occurring?
+- Is that a confirmed fact, or still a guess?
+
+Tips:
+
+- For each hypothesis, ask for what to look at to check it. A hypothesis without a way of checking it easily becomes the basis for an adoption decision without being verified.
+- If you write only one cause for an issue, the candidates are easily narrowed down to one. Ask separately about information, decision criteria, procedures, and constraints.
 
 ### 4.3. Candidate approaches
 
-Ask whether candidates replace the same judgment or complement one another by addressing distinct causes; ask what each improves and sacrifices. If only one exists, ask “What would we do if we did not choose this?” Delegate detailed evaluation of complete alternatives to `prj-comparison-of-alternatives`, retaining only the question requiring comparison here.
+Questions:
+
+- Are the candidates alternatives that replace each other for the same decision, or complementary measures that handle different issues or causes?
+- For which issues is each approach effective, and what is lost?
+
+Tips:
+
+- When only one approach comes up, ask “What would you do if you did not take this approach?” to draw out an alternative.
+- When you start writing a detailed comparison between alternatives, leave only the open question that needs the comparison, and delegate the detailed comparison by evaluation axes to the comparison of alternatives (`prj-comparison-of-alternatives`).
 
 ### 4.4. Adopted approach and rationale
 
-Ask which approaches to adopt, what each alone would miss, and which criterion excludes rejected options. Ask the approver for the criterion order first; otherwise reasons tend to become “looks good.” Check whether complementary measures overlap in the issues or causes they handle; overlap may indicate alternatives.
+Questions:
+
+- Which approaches are adopted, and what would be missing if each were adopted alone?
+- On which basis for decisions was each approach that is not adopted ruled out?
+
+Tips:
+
+- Ask the approver for the order of the basis for decisions first. If you write without deciding the order, the reasons go back to “looks good”.
+- For complementary measures, check that the issues and causes handled by each approach do not overlap. If they overlap, the approaches are alternatives.
 
 ### 4.5. Trade-offs and risks
 
-Ask what is sacrificed or deferred, what failures could occur, and how to mitigate them. Weaknesses against adoption criteria often reveal trade-offs.
+Questions:
+
+- As the price of adoption, what is given up or deferred?
+- What failures may occur, and how are they mitigated?
+
+Tips:
+
+- Trade-offs are easy to find when you look for the points that are inferior on the basis for decisions used in the rationale for adoption.
 
 ### 4.6. Next decisions and tasks
 
-Ask what research, checks, or approvals are needed next, who owns them, what constitutes completion, and when the decision is needed. Look at deferred questions and hypothesis verification methods to avoid omissions.
+Questions:
 
-### 4.7. Review and change management
+- What research, checks, and approvals are needed for the next decision, and who takes them on?
+- What has to be decided for each to be complete, and by when does it have to be decided?
 
-Ask what change would require revisiting the agreement, what to check, and how to respond. Asking what changes if each causal hypothesis is disproved pairs triggers with responses.
+Tips:
+
+- Fewer items are missed when you pick them up from the open questions on which an adoption decision was put on hold, and from the ways of checking the hypotheses.
+
+### 4.7. Revision and change management
+
+Questions:
+
+- What change would cause the agreement in this document to be revised?
+- What is checked at that time, and what is the response?
+
+Tips:
+
+- Asking “What is revised if this is disproved?” for each hypothesis about the causes decides triggers and responses in pairs.
 
 ## 5. Going deeper
 
-1. Match each issue's impact to intended value; remove unmatched issues or reconsider the value.
-2. Check that every cause has an issue ID and each hypothesis a verification method.
-3. Match every candidate to an issue or cause; remove unmatched proposals.
-4. Match adoption and rejection rationale to decision criteria.
-5. Replace excessive design or technology-selection detail with references to later deliverables.
+When the content is shallow, look for claims without a counterpart in the following order.
+
+1. Check which intended value the impact of each issue falls under, and remove issues without a counterpart or question the value again.
+2. Check that each cause is linked to an issue ID, and that each hypothesis has a way of checking it.
+3. Check which issue or cause each candidate handles, and remove approaches that address none.
+4. Check which basis for decisions the reason for each adoption decision rests on.
+5. Change places where you wrote design details or decisions on adopting a specific technology back to references to subsequent deliverables.
 
 ## 6. Good and bad examples
 
-| Viewpoint  | Good                                                                            | Bad                               |
-| ---------- | ------------------------------------------------------------------------------- | --------------------------------- |
-| Issue      | Inconsistent recording rules make handoff checks slow                           | No template exists                |
-| Cause      | Fact: styles vary by owner; hypothesis: the common format is not understood     | It somehow depends on individuals |
-| Candidates | A and B are alternatives for one issue; C complements them for another cause    | Standardize everything            |
-| Rationale  | Combine A and C because they address distinct causes and neither suffices alone | A looks good                      |
+| Viewpoint              | Good example                                                                                                                         | Bad example                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------- |
+| Issue                  | Recording rules vary, and checks at handoff take time                                                                                | There is no template                        |
+| Cause                  | Fact: the format of entries differs by owner / Hypothesis: the common format is not widely known                                     | It somehow depends on individuals           |
+| Candidate approach     | State that approaches A and B are alternatives for the same issue, and approach C addresses another cause as a complementary measure | Just standardize                            |
+| Rationale for adoption | Approaches A and C are combined because they handle different causes, and either one alone is insufficient                           | Approach A is adopted because it looks good |
 
-## 7. Review viewpoints
+## 7. Viewpoints
 
-| Viewpoint              | Check                                                                          |
-| ---------------------- | ------------------------------------------------------------------------------ |
-| Business value         | Issues and adopted direction correspond to intended value, users, and benefits |
-| Stakeholders and usage | Approver, user roles, and agreement scope can be understood                    |
-| Reproducible decisions | A later reader can derive adoption from the criterion order                    |
-| Delegation             | Architecture, implementation, and technology decisions are not overdeveloped   |
+| Viewpoint                             | What to check                                                                                                            |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Correspondence with business value    | Whether the issues and the adopted policy correspond to the intended value, users, and expected benefits                 |
+| Stakeholders and usage situations     | Whether the approver, user roles, and matters to agree on can be read                                                    |
+| Reproducibility of adoption decisions | Whether someone who reads it later can derive the same adoption decisions from the order of the basis for decisions      |
+| Boundary of delegation                | Whether too much is written about design details, implementation details, or decisions on adopting a specific technology |
 
 ## 8. Final checks
 
-- Trace every issue through causes, candidates, and adoption using IDs.
-- Do not state hypotheses as facts.
-- Keep identifiable personal or organizational information and private observations out of issues, causes, and risks.
-- Use only publishable information. Make unresolved matters and impacts needed for the human PO's publication judgment visible through `_UNDECIDED_` or next tasks.
+- Each issue can be traced to its causes, candidates, and adoption decision by issue ID and approach ID.
+- No hypothesis is written as a fact.
+- The descriptions of issues, causes, and risks contain no information that can identify an individual or a specific organization, and no nonpublic observations.
+- The document consists only of information that may be published, and the unresolved matters and range of impact that the human PO needs to decide whether it can be published can be read from _UNDECIDED_ or the next decisions and tasks.

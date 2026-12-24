@@ -9,9 +9,13 @@ import { isPlanningApproach } from "../register/planning.js";
 import type { ReviewGradeOutcome } from "../review/grade.js";
 import type { ReviewViewpoint } from "../review/types.js";
 import { isRepoQualifiedPath } from "../shared/catalog-paths.js";
+import { documentHeading } from "../shared/document-headings.js";
+import { sharedTranslator } from "../shared/messages/index.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "../shared/output-locale.js";
 import { isBundledPackagePath } from "../shared/package-paths.js";
 import { DEFAULT_PROJECT_CONTEXT, specdojoRootDir } from "../shared/specdojo-config.js";
 import { formatMarkdownFile } from "./format.js";
+import { execOutputLocale } from "./messages/index.js";
 import { assertPlanMarkdownlint } from "./plan-markdownlint.js";
 import {
   applicableReviewCriteria,
@@ -42,6 +46,7 @@ import {
   loadPlanTemplate,
   loadRoles,
   loadViewpoints,
+  localizedViewpoints,
   MISSING,
   ownerRoleFields,
   phaseDescriptionText,
@@ -110,10 +115,13 @@ function buildEditPlanMarkdown(
     targets?: readonly string[];
     refs?: KataRefs;
     authoring?: AuthoringPlanFields;
+    targetDetails?: string;
     registerInput?: readonly string[];
     additionalConditions?: string;
   },
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): string {
+  const t = sharedTranslator(locale);
   const cpm = task.cpm;
   const onCriticalPath = cpm !== undefined && cpm.slack === 0;
   const targets = planOverrides?.targets
@@ -153,14 +161,20 @@ function buildEditPlanMarkdown(
   };
 
   const criteria: CriteriaItem[] = deliverable?.deliverable.done_criteria ?? [];
-  const ownerRole = ownerRoleFields(task.owner, roleMap, vpMap, deliverable?.deliverable.rulebook);
+  const ownerRole = ownerRoleFields(
+    task.owner,
+    roleMap,
+    localizedViewpoints(vpMap, locale),
+    deliverable?.deliverable.rulebook,
+    locale,
+  );
   const refs = planOverrides?.refs ?? deliverableKataRefs(deliverable, task.approach, projectId);
   assertEditableKataRefs(task.id, task.approach, refs);
   const usesOptionalImplementationEvidence =
     task.approach === "draft" ||
     task.approach === "fully-guided" ||
     task.approach === "recipe-guided";
-  const evidence = implementationEvidence(deliverable);
+  const evidence = implementationEvidence(deliverable, locale);
   const values: Record<string, string> = {
     _FRONTMATTER_: frontmatter(meta),
     _TASK_ID_: task.id,
@@ -171,20 +185,27 @@ function buildEditPlanMarkdown(
       projectId,
       catalogPath,
       usesOptionalImplementationEvidence,
+      locale,
     ),
-    _DELIVERABLE_BASED_ON_: deliverableBasedOn(deliverable),
-    _REGISTER_INPUT_: registerInputSection(planOverrides?.registerInput)
-      ? "下記「個票の入力（前提）」を参照。"
-      : "なし",
+    _DELIVERABLE_BASED_ON_: deliverableBasedOn(deliverable, locale),
+    _REGISTER_INPUT_: planOverrides?.registerInput?.length
+      ? t("plan.ticketInput.reference", { heading: documentHeading("ticketInput", locale) })
+      : t("plan.none"),
     _DELIVERABLE_BRIEF_: deliverableBrief(deliverable),
-    _PROJECT_CONTEXT_: projectContextSection(projectContext, deliverable, task.approach, projectId),
+    _PROJECT_CONTEXT_: projectContextSection(
+      projectContext,
+      deliverable,
+      task.approach,
+      projectId,
+      locale,
+    ),
     _DELIVERABLE_OVERVIEW_: deliverableOverview(deliverable),
     _IMPLEMENTATION_EVIDENCE_: usesOptionalImplementationEvidence
       ? evidence === MISSING
-        ? "なし（`evidence_refs` 未指定またはカタログなし）。"
+        ? t("plan.evidence.none")
         : evidence
       : deliverable?.catalogless
-        ? "個票に指定された実装のパスを読み取り専用の調査入力とする。パスが未指定なら実装反映の前に個票へ明記する。"
+        ? t("plan.catalogless.evidence")
         : evidence,
     _DELIVERABLE_PATH_: deliverablePath(deliverable),
     _RESULT_REF_: resultRef,
@@ -205,28 +226,32 @@ function buildEditPlanMarkdown(
     _OWNER_ROLE_NOTE_: ownerRole.note,
     _OWNER_ROLE_VIEWPOINTS_: ownerRole.viewpoints,
     _DONE_CRITERIA_GOALS_: deliverable?.catalogless
-      ? "カタログの `done_criteria` はない。個票の完了条件と rulebook を完了基準とする。"
-      : doneCriteriaGoals(criteria, task.owner),
+      ? t("plan.catalogless.criteria")
+      : doneCriteriaGoals(criteria, task.owner, locale),
     _DONE_CRITERIA_CHECKLIST_: doneCriteriaChecklist(criteria),
     _DONE_CRITERIA_ITEMS_: doneCriteriaItems(criteria),
     _GRADE_FINDINGS_: gradeFindingsText(
       projectId,
       gradeFindingTargetPath(task.approach, deliverable, refs),
       task.approach === "fully-guided",
+      locale,
     ),
     _KATA_CAUSE_FINDINGS_: task.approach?.endsWith("-maintenance")
       ? kataCauseFindingsText(
           projectId,
           task.approach.replace(/-maintenance$/, "") as keyof KataRefs,
           gradeFindingTargetPath(task.approach, deliverable, refs),
+          locale,
         )
-      : "- なし",
-    _TARGET_DELIVERABLES_: crossDeliverableTargetDetails(
-      projectId,
-      task.target_local_ids ?? [],
-      crossDeliverables,
-      catalogPath,
-    ),
+      : `- ${t("plan.none")}`,
+    _TARGET_DELIVERABLES_:
+      planOverrides?.targetDetails ??
+      crossDeliverableTargetDetails(
+        projectId,
+        task.target_local_ids ?? [],
+        crossDeliverables,
+        catalogPath,
+      ),
     _AUTHORING_KATA_ID_: planOverrides?.authoring?.id ?? MISSING,
     _AUTHORING_KATA_KIND_: planOverrides?.authoring?.kind ?? MISSING,
     _AUTHORING_KATA_PATH_: planOverrides?.authoring?.path ?? MISSING,
@@ -236,9 +261,19 @@ function buildEditPlanMarkdown(
       planOverrides?.authoring?.exemplars
         .map(
           (example) =>
-            `- \`${example.id}\`: ${example.name}（\`${example.path}\`、${example.catalog ? "現在の参照" : "参照更新"}: \`${example.currentReference}\`）`,
+            `- ${t("plan.authoring.exemplar", {
+              id: example.id,
+              name: example.name,
+              path: example.path,
+              label: t(
+                example.catalog
+                  ? "plan.authoring.currentReference"
+                  : "plan.authoring.referenceUpdate",
+              ),
+              reference: example.currentReference,
+            })}`,
         )
-        .join("\n") || "- なし（kata だけを新規作成する）",
+        .join("\n") || `- ${t("plan.authoring.noExemplar")}`,
   };
   const effectiveTemplate = deliverable?.catalogless
     ? template
@@ -267,9 +302,9 @@ function buildEditPlanMarkdown(
       : templateWithoutBrief;
   let body = expandTemplate(visibleTemplate, values);
   if (deliverable?.catalogless && task.approach === "retrofit") {
-    body = body.replace("成果物カタログの `evidence_refs` から展開した", "個票に明記する");
+    body = body.replace(t("plan.evidence.fromCatalog"), t("plan.evidence.fromTicket"));
   }
-  const inputSection = registerInputSection(planOverrides?.registerInput);
+  const inputSection = registerInputSection(planOverrides?.registerInput, locale);
   if (inputSection) {
     body = body.includes("_COMMON_CONVENTIONS_")
       ? body.replace("_COMMON_CONVENTIONS_", `${inputSection}\n_COMMON_CONVENTIONS_`)
@@ -277,13 +312,15 @@ function buildEditPlanMarkdown(
   }
   if (!planOverrides?.additionalConditions) return body;
   const section = [
-    "## 個票の追加完了条件",
+    `## ${documentHeading("ticketConditions", locale)}`,
     "",
-    isPlanningApproach(task.approach)
-      ? "次の生成手順・完了条件と、個票が定める追加条件を満たす。"
-      : deliverable?.catalogless
-        ? "個票が定める次の条件と rulebook を満たす。"
-        : "成果物カタログの `done_criteria` に加え、登録簿の個票が定める次の条件も満たす。",
+    t(
+      isPlanningApproach(task.approach)
+        ? "plan.ticket.planningConditions"
+        : deliverable?.catalogless
+          ? "plan.ticket.cataloglessConditions"
+          : "plan.ticket.catalogConditions",
+    ),
     "",
     planOverrides.additionalConditions.trim(),
     "",
@@ -307,6 +344,7 @@ function buildReviewPlanMarkdown(
   resultRef: string,
   stem: string,
   reviewGradeOutcome?: ReviewGradeOutcome,
+  locale: OutputLocale = DEFAULT_OUTPUT_LOCALE,
 ): string {
   const cpm = task.cpm;
   const onCriticalPath = cpm !== undefined && cpm.slack === 0;
@@ -341,12 +379,18 @@ function buildReviewPlanMarkdown(
     _PHASE_DESCRIPTION_: phaseDescriptionText(task),
     _DELIVERABLE_NAME_: deliverableName(deliverable),
     _DELIVERABLE_DEPENDS_ON_: deliverableDependsOn(deliverable, projectId, catalogPath),
-    _DELIVERABLE_BASED_ON_: deliverableBasedOn(deliverable),
-    _REGISTER_INPUT_: "なし",
+    _DELIVERABLE_BASED_ON_: deliverableBasedOn(deliverable, locale),
+    _REGISTER_INPUT_: sharedTranslator(locale)("plan.none"),
     _DELIVERABLE_BRIEF_: deliverableBrief(deliverable),
-    _PROJECT_CONTEXT_: projectContextSection(projectContext, deliverable, task.approach, projectId),
+    _PROJECT_CONTEXT_: projectContextSection(
+      projectContext,
+      deliverable,
+      task.approach,
+      projectId,
+      locale,
+    ),
     _DELIVERABLE_OVERVIEW_: deliverableOverview(deliverable),
-    _IMPLEMENTATION_EVIDENCE_: implementationEvidence(deliverable),
+    _IMPLEMENTATION_EVIDENCE_: implementationEvidence(deliverable, locale),
     _DELIVERABLE_PATH_: deliverablePath(deliverable),
     _RESULT_REF_: resultRef,
     _RULEBOOK_REF_: refs.rulebook,
@@ -368,8 +412,12 @@ function buildReviewPlanMarkdown(
     }),
     _GRADE_RESULT_PATH_: gradeResultRef(projectId, gradeSubjectPath),
     _GRADE_SUMMARY_: [
-      reviewGradeSummaryText(projectId, gradeSubjectPath, reviewGradeOutcome),
-      kataReviewSummary(scheduleKataReviewSubjects(task, deliverable, projectId), projectId),
+      reviewGradeSummaryText(projectId, gradeSubjectPath, reviewGradeOutcome, locale),
+      kataReviewSummary(
+        scheduleKataReviewSubjects(task, deliverable, projectId),
+        projectId,
+        locale,
+      ),
     ]
       .filter(Boolean)
       .join("\n\n"),
@@ -399,6 +447,8 @@ type PlanGenContext = {
   roleMap: Map<string, RoleDefinition>;
   projectContext: string[];
   templateCache: Map<string, string>;
+  // 求める言語（`output_locale`）。雛形が無い文書は、見つかった雛形の言語で作る。
+  locale: OutputLocale;
   // runner が review の前段で行った grade の結果。review plan にだけ反映する。
   reviewGradeOutcome?: ReviewGradeOutcome;
 };
@@ -439,6 +489,7 @@ async function writeTaskPlan(
     targets?: readonly string[];
     refs?: KataRefs;
     authoring?: AuthoringPlanFields;
+    targetDetails?: string;
     registerInput?: readonly string[];
     additionalConditions?: string;
   },
@@ -503,7 +554,21 @@ async function writeTaskPlan(
       `Task ${task.id} uses condense; exactly one existing deliverable and edit mode are required`,
     );
   }
-  const template = loadPlanTemplate(mode, task.approach, ctx.templateCache);
+  if (
+    task.approach === "cross-deliverable-check" &&
+    (mode !== "edit" || (override?.targets ?? targetLocalIds).length < 2)
+  ) {
+    throw new Error(
+      `Task ${task.id} uses cross-deliverable-check; edit mode and at least two documents are required ` +
+        `(declare it in cross_deliverable_passes or a register item with two or more targets)`,
+    );
+  }
+  const { text: template, locale } = loadPlanTemplate(
+    mode,
+    task.approach,
+    ctx.templateCache,
+    ctx.locale,
+  );
 
   const body =
     mode === "review"
@@ -519,6 +584,7 @@ async function writeTaskPlan(
           resultRef,
           stem,
           ctx.reviewGradeOutcome,
+          locale,
         )
       : buildEditPlanMarkdown(
           template,
@@ -533,11 +599,13 @@ async function writeTaskPlan(
           stem,
           crossDeliverables,
           override,
+          locale,
         );
   const schemaRef = resolveDeliverableSchemaRef(deliverable?.resolvedPath, {
     projectId: ctx.projectId,
   });
-  const content = `${injectCommonConventions(body, schemaRef, ctx.templateCache, mode, { executionPath: ctx.executionPath, planPath: outPath }).replace(/[\r\n]+$/u, "")}\n`;
+  const storage = { executionPath: ctx.executionPath, planPath: outPath };
+  const content = `${injectCommonConventions(body, schemaRef, ctx.templateCache, mode, storage, locale).replace(/[\r\n]+$/u, "")}\n`;
 
   if (task.schedule_file && override?.origin !== "register") {
     await assertPlanMarkdownlint(
@@ -639,6 +707,8 @@ export async function generateRegisterApproachPlan(opts: {
   deliverable?: DeliverableInfo | null;
   refs?: KataRefs;
   authoring?: AuthoringPlanFields;
+  /** Rendered target list of a document-set approach. */
+  targetDetails?: string;
   registerInput?: readonly string[];
   additionalConditions: string;
   outPath?: string;
@@ -663,6 +733,7 @@ export async function generateRegisterApproachPlan(opts: {
     targets: opts.targets,
     ...(opts.refs ? { refs: opts.refs } : {}),
     ...(opts.authoring ? { authoring: opts.authoring } : {}),
+    ...(opts.targetDetails !== undefined ? { targetDetails: opts.targetDetails } : {}),
     registerInput: opts.registerInput,
     additionalConditions: opts.additionalConditions,
     ...(opts.outPath ? { outPath: opts.outPath } : {}),
@@ -691,5 +762,6 @@ function newPlanGenContext(opts: {
         (opts.projectId ? DEFAULT_PROJECT_CONTEXT : ([] as readonly string[]))),
     ],
     templateCache: new Map<string, string>(),
+    locale: execOutputLocale(),
   };
 }

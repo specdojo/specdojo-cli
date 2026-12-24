@@ -32,7 +32,9 @@ import {
   checkpointEventPaths,
   foldEventsToState,
   readAllEventFiles,
+  integrationLockTiming,
   releaseSchedulerLock,
+  type SchedulerLock,
 } from "./events.js";
 import { gradeCheckpointPaths } from "./grade-checkpoint.js";
 import { generateSinglePlan } from "./plans.js";
@@ -52,6 +54,7 @@ import {
 import { buildInitialStateFromStrategy } from "./schedule/initial.js";
 import { buildScheduleIndex } from "./schedule/schedule.js";
 import { qualifyTaskId } from "./shared.js";
+import { agentCommandSpawn } from "../shared/git-bash.js";
 import { taskWorktreeLocalConfigEnvironment } from "../shared/local-config.js";
 import {
   configuredProductRepos,
@@ -132,9 +135,6 @@ type TaskExecutionState = {
 type ProjectContext = ReturnType<typeof resolveProjectPaths> & {
   repoRoot: string;
 };
-
-const DEFAULT_LOCK_TIMEOUT_MS = 10_000;
-const DEFAULT_LOCK_STALE_MS = 300_000;
 
 function commandError(error: unknown): void {
   const message = error instanceof Error ? error.message : String(error);
@@ -314,12 +314,11 @@ async function prepare(opts: CommonOpts): Promise<void> {
     return;
   }
 
-  let lockDir = "";
+  let lock: SchedulerLock | undefined;
   try {
-    lockDir = await acquireSchedulerLockAsync(context.schedulePath, {
+    lock = await acquireSchedulerLockAsync(context.schedulePath, {
       actor: `worktree-prepare:${state.actor}`,
-      lockTimeoutMs: DEFAULT_LOCK_TIMEOUT_MS,
-      lockStaleMs: DEFAULT_LOCK_STALE_MS,
+      ...integrationLockTiming(),
     });
     const lockedState = requireDoingTask(context.schedulePath, opts.task);
     const planPath = recordPathForRead(context.executionPath, "plan", opts.task!);
@@ -360,7 +359,7 @@ async function prepare(opts: CommonOpts): Promise<void> {
     });
     printWorktree(worktree);
   } finally {
-    if (lockDir) releaseSchedulerLock(lockDir);
+    if (lock) releaseSchedulerLock(lock);
   }
 }
 
@@ -447,17 +446,18 @@ async function agent(opts: AgentOpts): Promise<void> {
   ];
   const protectedConfigBefore = captureAgentProtectedConfigAcrossRepos(agentRepos);
   const gitStateBefore = captureAgentGitStateAcrossRepos(agentRepos);
-  const child = spawn(command, {
+  const launch = agentCommandSpawn(command, {
+    ...withoutInheritedRepoEnvironment(gitEnvironment()),
+    ...taskWorktreeLocalConfigEnvironment(worktree.path),
+    SPECDOJO_SCHEDULE_PATH: context.schedulePath,
+    SPECDOJO_EXECUTION_PATH: context.executionPath,
+    ...productRepoEnvironment(worktree.path, worktree.repos, resolved.access),
+    [AGENT_ROLE_ENV]: "executor",
+  });
+  const child = spawn(launch.command, launch.args, {
     cwd: worktree.path,
-    env: {
-      ...withoutInheritedRepoEnvironment(gitEnvironment()),
-      ...taskWorktreeLocalConfigEnvironment(worktree.path),
-      SPECDOJO_SCHEDULE_PATH: context.schedulePath,
-      SPECDOJO_EXECUTION_PATH: context.executionPath,
-      ...productRepoEnvironment(worktree.path, worktree.repos, resolved.access),
-      [AGENT_ROLE_ENV]: "executor",
-    },
-    shell: true,
+    env: launch.env,
+    shell: launch.shell,
     stdio: ["pipe", "inherit", "inherit"],
   });
   child.stdin.end(withProductRepoPrompt(resolved.prompt, worktree.repos));

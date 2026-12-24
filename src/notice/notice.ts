@@ -19,8 +19,10 @@ import {
   type SpecDojoConfig,
   type SpecDojoProjectConfig,
 } from "../shared/specdojo-config.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import { load } from "../shared/yaml.js";
 import { compareVersions } from "../update/version.js";
+import { noticeTranslator, type NoticeTranslator } from "./messages/index.js";
 
 export const NOTICES_DIRECTORY = path.join("templates", "notices");
 export const NOTICE_SCHEMA_PATH = path.join(
@@ -518,6 +520,7 @@ export function formatBeforeUpdateNotices(
   found: readonly BeforeUpdateNotice[],
   currentVersion: string,
   targetVersion: string,
+  locale?: OutputLocale,
 ): string {
   if (found.length === 0) return "";
   const lines = [
@@ -529,7 +532,7 @@ export function formatBeforeUpdateNotices(
     lines.push(expand(notice.summary));
     lines.push("Steps:");
     notice.steps.forEach((step, index) =>
-      lines.push(`  ${index + 1}. ${expand(noticeStepText(step))}`),
+      lines.push(`  ${index + 1}. ${expand(noticeStepText(step, locale))}`),
     );
     lines.push("Verify:");
     for (const line of notice.verification) lines.push(`  - ${expand(line)}`);
@@ -537,34 +540,40 @@ export function formatBeforeUpdateNotices(
   return `${lines.join("\n")}\n`;
 }
 
-const STEP_PHASE_LABEL: Record<"before_install" | "after_install", string> = {
-  before_install: "入れる前・今の版",
-  after_install: "入れた後・新しい版",
-};
-
-function configOperationText(operation: NoticeConfigOperation): string {
+function configOperationText(operation: NoticeConfigOperation, t: NoticeTranslator): string {
   if ("move" in operation) return `\`${operation.move.from}\` → \`${operation.move.to}\``;
-  if ("copy" in operation) return `\`${operation.copy.from}\` を \`${operation.copy.to}\` へ写す`;
-  if ("delete" in operation) return `\`${operation.delete}\` を消す`;
-  return `\`${operation.require_missing.key}\` があれば止まる`;
+  if ("copy" in operation) return t("operation.copy", operation.copy);
+  if ("delete" in operation) return t("operation.delete", { key: operation.delete });
+  return t("operation.requireMissing", { key: operation.require_missing.key });
 }
 
 /**
  * 段を示す文にする（PJR-370Y）。文字列の段はそのまま、`run` は流すコマンド、`edit_config` は
  * 設定の書き換え、`manual` は人が行うことを、流す時を添えて返す。置き換え（`{project_id}` など）は
- * 呼び出し側で行う。
+ * 呼び出し側で行う。お知らせに書かれた文は訳さない。
  */
-export function noticeStepText(step: NoticeStep): string {
+export function noticeStepText(step: NoticeStep, locale?: OutputLocale): string {
   if (typeof step === "string") return step;
-  const phase = STEP_PHASE_LABEL[step.when];
+  const t = noticeTranslator(locale);
+  const beforeInstall = step.when === "before_install";
   const description = step.description ? `${step.description} ` : "";
   if (step.run) {
-    return `[${phase}] ${description}\`npx specdojo ${step.run.join(" ")}\` を流す。`;
+    return t("step.run", {
+      phase: t(beforeInstall ? "phase.before" : "phase.after"),
+      description,
+      command: `npx specdojo ${step.run.join(" ")}`,
+    });
   }
   if (step.edit_config) {
-    return `[設定の書き換え] ${description}（\`.specdojo/specdojo.config.json\` の project の設定: ${step.edit_config.map(configOperationText).join("、")}）`;
+    return t("step.editConfig", {
+      description,
+      operations: step.edit_config
+        .map((operation) => configOperationText(operation, t))
+        .join(t("common.listSeparator")),
+    });
   }
-  return `[${step.when === "before_install" ? "入れる前" : "入れた後"}・人が行う] ${step.manual ?? ""}`;
+  const action = step.manual ?? "";
+  return beforeInstall ? t("step.manualBefore", { action }) : t("step.manualAfter", { action });
 }
 
 function tableCell(text: string): string {
@@ -580,13 +589,16 @@ export function noticeBatchItem(
   notice: Notice,
   project: NoticeProject,
   version: string,
+  locale?: OutputLocale,
 ): Record<string, unknown> {
+  const t = noticeTranslator(locale);
   const expand = (text: string) => expandForDisplay(text, project);
   const criteria = [...notice.todo.done_criteria, ...notice.verification].map(
     (line) => `- ${singleLine(expand(line))}`,
   );
   const rows = notice.steps.map(
-    (step, index) => `| ${index + 1} | ${tableCell(expand(noticeStepText(step)))} | - | open | - |`,
+    (step, index) =>
+      `| ${index + 1} | ${tableCell(expand(noticeStepText(step, locale)))} | - | open | - |`,
   );
   return {
     type: "todo",
@@ -595,13 +607,12 @@ export function noticeBatchItem(
     description: singleLine(expand(notice.summary)),
     priority: notice.todo.priority ?? "medium",
     ...(notice.todo.owner ? { owner: notice.todo.owner } : {}),
-    input: [
-      `specdojo ${version} の移行のお知らせ \`${noticeMarker(notice.id)}\` から起票した（この印で同じお知らせを 2 回は起票しない）`,
-    ],
+    input: [t("ticket.input", { version, marker: noticeMarker(notice.id) })],
+    // 個票の雛形と章の名前はどちらも output_locale の言語。register はもう片方の言語の名前でも見つける。
     sections: {
-      完了条件: `${criteria.join("\n")}\n`,
-      作業内容: [
-        "| No  | 作業 | 担当 | 状態 | メモ |",
+      [t("ticket.completion")]: `${criteria.join("\n")}\n`,
+      [t("ticket.workItems")]: [
+        t("ticket.workHeader"),
         "| --- | ---- | ---- | ---- | ---- |",
         ...rows,
         "",

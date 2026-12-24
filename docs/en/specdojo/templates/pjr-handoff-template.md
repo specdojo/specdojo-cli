@@ -16,31 +16,32 @@ specdojo:
       priority: medium
   translated_from:
     locale: ja
-    commit: 5263f2d5944b9bf422fdf744b0dd48c815962a58
+    source_hash: e0a14adb5c804a591d9114e3de69974063995915232a9815b7669fefa8662a8c
+    date: "2026-12-23"
 ---
 
-# `_PJR-XXXX_` `_HANDOFF_TITLE_`
+# _PJR-XXXX_ _HANDOFF_TITLE_
 
 ## 1. From and to
 
-_TODO_: State the originating session and LLM, and the recipient.
+_TODO_: Describe from which session and which LLM the work is handed off, and to whom.
 
 ## 2. Valid approval scope
 
-_TODO_: State valid approval scope, such as conditions for overnight closure or agents not to use. Move enduring instructions to the playbook or ticket inputs. Use `-` if none.
+_TODO_: Describe the scope of approval that the recipient follows, such as the conditions under which items may be closed overnight and the agents not to use. Move what applies for a long time to the playbook or to the inputs of a ticket. If there is none, write `-`.
 
 ## 3. In progress
 
-_TODO_: Use the register and `exec status` to list running queues/runs and review/waiting items. Use `-` if none.
+_TODO_: Describe the queues and runs that are running and the items in review or waiting, built from the register and `exec status`. If there are none, write `-`.
 
 ## 4. Awaiting decisions
 
-_TODO_: List only references to questions or items awaiting the user. File pending answers separately as questions. Use `-` if none.
+_TODO_: Write only references to the `question` items and other items that are waiting for a reply from the user. File the wait itself separately as a `question`. If there are none, write `-`.
 
 ## 5. Cautions
 
-_TODO_: Record observations from the conversation; move enduring rules to the playbook. Use `-` if none.
+_TODO_: Describe what you noticed in the conversation. Move what becomes a rule to the playbook. If there is none, write `-`.
 
 ## 6. Related documents
 
-- _TODO_: List evidence, affected documents, and follow-up using `[[doc-id]]`.
+- _TODO_: Write the basis, the affected documents, and where follow-up is tracked in the form `[[doc-id]]`.

@@ -16,10 +16,11 @@ specdojo:
       priority: medium
   translated_from:
     locale: ja
-    commit: 19935e8567b9c3d6fb73c684096fc8d6c8819c97
+    source_hash: a33a706b6ce230b385912b67e026872c92078d165f2c9c01e4033a3bc598bbc8
+    date: "2026-12-23"
 ---
 
-# `_PJR-XXXX_` `_CHANGE_REQUEST_TITLE_`
+# _PJR-XXXX_ _CHANGE_REQUEST_TITLE_
 
 ## 1. Change request
 
@@ -32,11 +33,13 @@ specdojo:
 
 ## 2. Inputs
 
-<!-- Record conversational premises, constraints, and delegated scope separately from completion or answer criteria. -->
+<!-- Record the premises, constraints, and delegated scope obtained in a dialogue. Keep them separate from the conditions for judging completion or an answer. -->
 
 -
 
 ## 3. Impact assessment
+
+<!-- For a small change, this table alone is enough. When you have split the impact analysis into a document, write only the conclusion. For when to split it and how to create it, follow “Change requests and impact analysis” in the Project Register Rulebook. -->
 
 | Viewpoint  | Impact |
 | ---------- | ------ |
@@ -61,9 +64,11 @@ specdojo:
 | ----------------------- | ------- |
 | Implementation owner    | _TODO_  |
 | Implementation deadline | _TODO_  |
-| Completion criteria     | _TODO_  |
+| Done criteria           | _TODO_  |
 | Results                 | _TODO_  |
 
 ## 6. Related documents
 
-- _TODO_: List evidence, affected documents, and follow-up using `[[doc-id]]`.
+<!-- When you have split the impact analysis into a document, write the link to it here. -->
+
+- _TODO_: Write the basis, the affected documents, and where follow-up is tracked in the form `[[doc-id]]`.

@@ -7,6 +7,7 @@ import {
   agentGitStateViolation,
   captureAgentGitStateSnapshot,
   changedAgentGitStateFields,
+  describeAgentGitStateChanges,
 } from "../../../src/exec/agent-git-state.js";
 import { gitEnvironment } from "../../../src/exec/worktree.js";
 
@@ -107,6 +108,99 @@ describe("agent Git state guard", () => {
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
+  });
+
+  // PJR-CEG0: local config は全 worktree で共有するため、並行の作業の変更も agent の前後に現れる。
+  describe("local config shared with parallel work", () => {
+    function changedAfter(prepare: string[][], change: string[][]): string[] {
+      const repo = createRepository();
+      try {
+        for (const args of prepare) git(repo, ...args);
+        const before = captureAgentGitStateSnapshot(repo);
+        for (const args of change) git(repo, ...args);
+        return changedAgentGitStateFields(repo, before);
+      } finally {
+        rmSync(repo, { recursive: true, force: true });
+      }
+    }
+    const addOrigin = ["remote", "add", "origin", "https://example.invalid/app.git"];
+
+    it.each<[string, string[][], string[][]]>([
+      ["a remote added by the user", [], [addOrigin]],
+      [
+        "a tracking branch",
+        [["branch", "topic"]],
+        [
+          ["config", "branch.topic.remote", "origin"],
+          ["config", "branch.topic.merge", "refs/heads/topic"],
+          ["config", "branch.topic.rebase", "true"],
+        ],
+      ],
+      [
+        "the deletion of a tracking branch",
+        [
+          ["branch", "topic"],
+          ["branch", "--track", "local-topic", "topic"],
+          ["config", "branch.local-topic.pushRemote", "origin"],
+        ],
+        [["branch", "-D", "local-topic"]],
+      ],
+    ])("accepts %s", (_name, prepare, change) => {
+      expect(changedAfter(prepare, change)).toEqual([]);
+    });
+
+    it.each<[string, string[][], string[]]>([
+      ["core.hooksPath", [], ["config", "core.hooksPath", "/tmp/hooks"]],
+      ["an alias", [], ["config", "alias.st", "!sh"]],
+      ["user.name", [], ["config", "user.name", "Agent"]],
+      [
+        "a URL rewrite",
+        [],
+        ["config", "url.https://evil.invalid/.insteadOf", "https://example.invalid/"],
+      ],
+      ["credential.helper", [], ["config", "credential.helper", "!sh"]],
+      [
+        "the URL of an existing remote",
+        [addOrigin],
+        ["remote", "set-url", "origin", "https://evil.invalid/app.git"],
+      ],
+      [
+        "a second URL of an existing remote",
+        [addOrigin],
+        ["config", "--add", "remote.origin.url", "https://evil.invalid/app.git"],
+      ],
+      [
+        "a push URL",
+        [addOrigin],
+        ["config", "remote.origin.pushurl", "https://evil.invalid/app.git"],
+      ],
+      ["a command run by fetch", [], ["config", "remote.new.uploadpack", "sh -c id"]],
+      ["the removal of a remote", [addOrigin], ["remote", "remove", "origin"]],
+      ["a push destination", [["branch", "topic"]], ["config", "branch.topic.pushRemote", "evil"]],
+      [
+        "the remote of an existing tracking branch",
+        [["config", "branch.topic.remote", "origin"]],
+        ["config", "branch.topic.remote", "evil"],
+      ],
+    ])("still stops on %s", (_name, prepare, change) => {
+      expect(changedAfter(prepare, [change])).toEqual(["local-config"]);
+    });
+
+    it("names only the changes that stop the run", () => {
+      const repo = createRepository();
+      try {
+        const before = captureAgentGitStateSnapshot(repo);
+        git(repo, ...addOrigin);
+        git(repo, "config", "core.hooksPath", "/tmp/hooks");
+
+        const description = describeAgentGitStateChanges(repo, before, ["local-config"]);
+
+        expect(description).toContain("+ core.hookspath");
+        expect(description).not.toContain("remote.origin");
+      } finally {
+        rmSync(repo, { recursive: true, force: true });
+      }
+    });
   });
 
   it("formats a blocking reason with the changed fields", () => {

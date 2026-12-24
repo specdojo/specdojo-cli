@@ -10,7 +10,12 @@ import { resolveRegisterDateTimeZone } from "../register/date.js";
 import { registerRegisterCommands } from "../register/register.js";
 import { loadRegisterItems } from "../register/views.js";
 import { resolveCoordinatorLimits } from "../shared/coordinator-config.js";
-import { loadConfig, specdojoRootDir, type SpecDojoConfig } from "../shared/specdojo-config.js";
+import {
+  getOutputLocale,
+  loadConfig,
+  specdojoRootDir,
+  type SpecDojoConfig,
+} from "../shared/specdojo-config.js";
 import {
   COORDINATOR_REGISTER_ACTOR,
   loadMemberRoster,
@@ -26,12 +31,14 @@ import {
   parsePlanInput,
   parsePlanTable,
   planDateFromTitle,
+  planDescription,
   planDigestReason,
   planInputLines,
+  planSection,
   planTitle,
+  planTitleFormat,
   planValidUntil,
   renderPlanTable,
-  PLAN_SECTION,
 } from "./plan.js";
 
 export type CoordinatorPlanDraftOptions = {
@@ -104,12 +111,14 @@ export async function runCoordinatorPlanDraft(opts: CoordinatorPlanDraftOptions)
   const limits = resolveCoordinatorLimits(config.projects[opts.project]?.coordinator);
   const rows = buildPlanRows(input, collected, limits.daily_autopilot);
 
-  const title = planTitle(opts.date);
+  const locale = getOutputLocale(config);
+  const title = planTitle(opts.date, locale);
   const views = loadRegisterItems(resolveRegisterPaths({ project: opts.project }));
+  // 言語を切り替える前に起票した計画も、同じ日の計画として見つける。
   const existing = views.find(
     (view) =>
       view.item.type === "decision" &&
-      view.item.title === title &&
+      planDateFromTitle(view.item.title) === opts.date &&
       ["open", "decided"].includes(view.item.status),
   );
   if (existing) {
@@ -118,8 +127,8 @@ export async function runCoordinatorPlanDraft(opts: CoordinatorPlanDraftOptions)
     );
   }
   const epic = resolveEpic(opts.project, opts.epic);
-  const table = renderPlanTable(rows);
-  const inputs = planInputLines(collected);
+  const table = renderPlanTable(rows, locale);
+  const inputs = planInputLines(collected, locale);
 
   if (opts.dryRun) {
     process.stdout.write(
@@ -142,7 +151,7 @@ export async function runCoordinatorPlanDraft(opts: CoordinatorPlanDraftOptions)
       "--title",
       title,
       "--description",
-      `${opts.date} に autopilot を付ける項目の計画（${rows.length} 件）`,
+      planDescription(opts.date, rows.length, locale),
       "--priority",
       "high",
       "--owner",
@@ -153,7 +162,7 @@ export async function runCoordinatorPlanDraft(opts: CoordinatorPlanDraftOptions)
       epic,
       ...inputs.flatMap((line) => ["--input", line]),
       "--section",
-      PLAN_SECTION,
+      planSection(locale),
       "--section-file",
       sectionFile,
       "--by",
@@ -172,6 +181,7 @@ export async function runCoordinatorPlanApprove(
   opts: CoordinatorPlanApproveOptions,
 ): Promise<number> {
   const { rootDir, config } = requireConfig();
+  const locale = getOutputLocale(config);
   const project = config.projects[opts.project];
   if (!project) throw new Error(`Unknown project: ${opts.project}`);
   const by = opts.by.trim();
@@ -195,7 +205,9 @@ export async function runCoordinatorPlanApprove(
   if (!view) throw new Error(`${opts.id} is not in project ${opts.project}`);
   const date = planDateFromTitle(view.item.title);
   if (view.item.type !== "decision" || !date) {
-    throw new Error(`${opts.id} is not a plan decision (title must be "<YYYY-MM-DD> の実行計画")`);
+    throw new Error(
+      `${opts.id} is not a plan decision (title must be "${planTitleFormat(locale)}")`,
+    );
   }
   if (view.item.status !== "open") {
     throw new Error(
@@ -209,7 +221,8 @@ export async function runCoordinatorPlanApprove(
       `${opts.id} expired at ${planValidUntil(date, timeZone)}: a plan is valid until the end of ${date}`,
     );
   }
-  const rows = parsePlanTable(extractPlanSection(readFileSync(view.ticketPath, "utf8")));
+  const ticket = readFileSync(view.ticketPath, "utf8");
+  const rows = parsePlanTable(extractPlanSection(ticket, locale), locale);
   const digest = computePlanDigest(rows);
 
   return runRegister([

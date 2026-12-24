@@ -77,13 +77,10 @@ describe("notice apply with legacy run records", () => {
         },
       }),
     );
-    cpSync(
-      join(sourceRoot, "docs/ja/specdojo/templates"),
-      join(repo, "docs/ja/specdojo/templates"),
-      {
-        recursive: true,
-      },
-    );
+    // 日本語版だけを置くと、en でも利用リポジトリの日本語版が package の英語版より優先される。
+    for (const templates of ["docs/ja/specdojo/templates", "docs/en/specdojo/templates"]) {
+      cpSync(join(sourceRoot, templates), join(repo, templates), { recursive: true });
+    }
     write(
       join(repo, "docs/legacy/execution/exec/plans/xep-pjr-ab12-20261101t000000z-plan.md"),
       "---\nspecdojo:\n  task_id: PJR-AB12\n---\n\n# plan\n",
@@ -166,6 +163,27 @@ describe("notice apply with legacy run records", () => {
     expect(output.join("")).toContain("No migration notices to file for legacy.");
     expect(tickets()).toEqual([ticket]);
     expect(noticeDoctorChecks(evaluateRepositoryNotices(repo, source))).toEqual([]);
+  });
+
+  it("files the notice with English fixed text when output_locale is en", async () => {
+    setup();
+    const configPath = join(repo, ".specdojo/specdojo.config.json");
+    const config = JSON.parse(readFileSync(configPath, "utf8")) as object;
+    write(configPath, JSON.stringify({ ...config, output_locale: "en" }));
+
+    await applyNotices(repo, source, { project: "legacy" });
+
+    const [ticket] = tickets();
+    const content = readFileSync(join(repo, LEGACY_REGISTER, ticket as string), "utf8");
+    expect(content).toContain(
+      `Filed from the specdojo 0.15.0 migration notice \`notice:${NOTICE_ID}\``,
+    );
+    // 英語の雛形の章へ、英語の列の表を入れる。雛形の仮の行は残さない。
+    expect(content).toMatch(
+      /## \d+\. Work items\n\n\| No +\| Work +\| Owner \| State \| Notes \|/u,
+    );
+    expect(content).toMatch(/## \d+\. Done criteria\n\n- (?!_TODO_)/u);
+    expect(await applyNotices(repo, source, { project: "legacy" })).toEqual([]);
   });
 
   it("files nothing for a project the notice does not apply to", async () => {

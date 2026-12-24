@@ -36,7 +36,7 @@ terms:
     term: 完了条件
     englishName: done criteria
     definition: 成果物が満たすべき目的を、確認するロールとレビュー観点に対応付けて示した条件。
-    notes: 成果物カタログの `done_criteria` を正本とし、grade が条件ごとの充足を判定する。review はその結果を今回のタスク範囲・実行計画と照合する。
+    notes: 成果物カタログの `done_criteria` を正本とし、grade が条件ごとの充足を判定する。review はその結果を今回のタスク範囲・実行計画と照合する。個票に書くタスクの完了条件も同じ訳語とし、業務プロセスの完了条件（completion condition）とは区別する。
     category: tm-review
     relatedTerms: [tm-done-criteria-judgement, tm-review-viewpoint]
     source: "[[specdojo:review-guide|レビューガイド]]、`docs/specdojo/schemas/v1/grade-done-criteria.schema.yaml`"
@@ -134,7 +134,7 @@ terms:
     term: タスク完了可否判定
     englishName: review verdict
     definition: レビューで、タスクを完了としてよいか、または何を補って判断を再開するかを示す区分。
-    notes: "完了・指摘を残して完了・未充足・grade がないか古い・評価ができない・review 中に変更された、の 6 つを区別する。どれを選ぶかの条件は review のガイドを正本とする。"
+    notes: "完了（`complete`）・指摘を残して完了（`complete-with-findings`）・未充足（`incomplete`）・grade がないか古い（`grade-stale`）・評価ができない（`grade-unavailable`）・review 中に変更された（`changed-during-review`）の 6 つを区別する。どれを選ぶかの条件は review のガイドを正本とする。"
     category: tm-review
     relatedTerms: [tm-grade-verdict, tm-done-criteria, tm-grade-freshness]
     source: "`docs/specdojo/schemas/v1/pm-review-viewpoints.schema.yaml` の `VerdictDefinition`、[[specdojo:review-guide|レビューガイド]]、[[prj-0001:pjr-xtan-unify-verdict-vocabulary|判定対象ごとの語彙の決定記録]]"
@@ -170,3 +170,10 @@ terms:
     category: tm-quality-assessment
     relatedTerms: [tm-evaluation-context, tm-review-verdict]
     source: "`docs/specdojo/schemas/v1/grade-result.schema.yaml`、`docs/specdojo/schemas/v1/grade-done-criteria.schema.yaml`、[[bps-task-completion|タスク完了]]、[[specdojo:review-guide|レビューガイド]]"
+  - id: tm-grade-sidecar
+    term: サイドカー
+    englishName: sidecar
+    definition: 評価した文書を書き換えずに、評価結果を文書ごとに別のファイルへ保存したもの。
+    category: tm-quality-assessment
+    relatedTerms: [tm-grade-freshness]
+    source: "[[specdojo:review-guide|レビューガイド]]"
