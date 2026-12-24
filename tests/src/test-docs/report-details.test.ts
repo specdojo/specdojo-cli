@@ -39,7 +39,7 @@ describe("readPlaywrightSpecs", () => {
       ["webkit", "failed", 2, true],
       ["firefox", "passed", 1, false],
     ]);
-    expect(parsePlaywrightReport(text, playwright)).toEqual([entry.record]);
+    expect(() => parsePlaywrightReport(text, playwright)).toThrow(/interrupted/);
     expect(entry.record.result).toBe("failed");
   });
 });

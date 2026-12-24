@@ -1,4 +1,5 @@
 import { buildSpecdojoFrontmatter } from "../shared/frontmatter-namespace.js";
+import { compareInFixedLocale } from "../shared/text.js";
 import { dump } from "../shared/yaml.js";
 import type { RequirementDocument } from "../test-docs/types.js";
 import type { TraceTranslator } from "./messages/index.js";
@@ -133,7 +134,7 @@ export function renderSpecTraceDocument(
     ...new Set([
       ...config.basedOn,
       ...population.map((document) => document.fullId),
-      ...[...mapped].sort((left, right) => left.localeCompare(right)),
+      ...[...mapped].sort(compareInFixedLocale),
     ]),
   ];
   const fields = {

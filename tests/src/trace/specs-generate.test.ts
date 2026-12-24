@@ -9,6 +9,7 @@ import { readSpecDocument } from "../../../src/trace/specs-analyze.js";
 import { parseSpecTraceConfig } from "../../../src/trace/specs-config.js";
 import { DEFAULT_SPEC_FAIL_ON, generateSpecTrace } from "../../../src/trace/specs-generate.js";
 import { HandwrittenSectionsError } from "../../../src/trace/specs-handwritten.js";
+import { withDefaultLocale } from "../../helpers/default-locale.js";
 
 const bacDocument = `---
 specdojo:
@@ -128,6 +129,21 @@ describe("generateSpecTrace", () => {
       },
       { item: "BAC-03", specs: [], status: "not-started", gaps: ["対応する仕様がない"] },
     ]);
+  });
+
+  it("generates the same document in environments with different default locales", async () => {
+    for (const name of ["亜", "一"]) {
+      await writeSpec(
+        `${name}.md`,
+        spec(`specdojo:${name}`, "ready", ["bac-sales"], "`@req:bac-sales:BAC-01`"),
+      );
+    }
+
+    const ja = await withDefaultLocale("ja", () => run(true));
+    const en = await withDefaultLocale("en", () => run(true));
+
+    expect(ja.content).toContain("一");
+    expect(ja.content).toBe(en.content);
   });
 
   it("writes the trace document with the matrix, unmapped specs and summary", async () => {

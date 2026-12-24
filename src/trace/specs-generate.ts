@@ -2,6 +2,7 @@ import { mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { format, resolveConfig } from "prettier";
 import type { OutputLocale } from "../shared/output-locale.js";
+import { compareInFixedLocale } from "../shared/text.js";
 import { readRequirementDocument } from "../test-docs/requirements.js";
 import type { RequirementDocument } from "../test-docs/types.js";
 import { traceTranslator } from "./messages/index.js";
@@ -80,7 +81,7 @@ async function listMarkdown(root: string, relative: string): Promise<string[]> {
   return entries
     .filter((entry) => entry.isFile() && entry.name.endsWith(".md"))
     .map((entry) => toPosix(path.relative(root, path.join(entry.parentPath, entry.name))))
-    .sort((left, right) => left.localeCompare(right));
+    .sort(compareInFixedLocale);
 }
 
 async function readSpecs(

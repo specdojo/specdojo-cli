@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 0f8d54919805df1ef968c4035d0c8395bce23d29c209db5d87d808f17fadc815
+    source_hash: eb6ea579b15bbaa00389b362e59880e02374729aae20d83b1a188b2fcbe7d75d
     date: "2026-12-24"
 ---
 
@@ -793,7 +793,8 @@ trace:
 | `trace`                               | The output destination of the trace table. When `levels` is omitted, the `traceable` stages are scanned                                                                                                                |
 
 - “Test names and contracts” in the [[specdojo:cbt-test-code-rulebook|Test Implementation (Contract-Based Testing) Rulebook]] is the authoritative source for the format of tags. Write a tag as `@req:<requirement-document-id>:<item-id>`, and the priority as `@p0`, `@p1`, or `@p2`. For Playwright, tags and annotations (`<requirement-document-id>:<item-id>` in the description of `type: "req"`) are read. For JUnit XML, the tags embedded in test names, and `<property name="tags">` and `<property name="req">`, are read. The separator between the describe and the test name is `›` (Playwright) or `>` (Vitest).
-- Tests are arranged in the order in which they are written in the files under `テストコードの場所` (test code location) in the target table, with the rows of the same viewpoint (the top-level describe) kept together. A test without a result in the report (such as one in a report of `playwright test --list --reporter=json`) is `未実行` (not run). When several reports are listed, the same test is filled in with the result of the later report.
+- Tests are arranged in the order in which they are written in the files under `テストコードの場所` (test code location) in the target table, with the rows of the same viewpoint (the top-level describe) kept together. A test without a result in the report (such as one in a report of `playwright test --list --reporter=json`) is `未実行` (not run). When the same test has several results (one for each project of Playwright, or several reports), they are combined into one: `failed` if there is any failure, then `flaky`, `passed`, and `skipped` in this order, and `未実行` (not run) only when there is no other result. A test that passed in a re-run is also `failed` when the report of the earlier failure is listed.
+- An unknown `status` of Playwright and a JUnit element that cannot be read as XML are errors, because the result cannot be decided, and no document is written (exit code 1).
 - The parts written by hand are carried over from the previous version of the document. The “Manual test cases” section is kept in the documents for each target, and the “Purpose and scope”, “Gaps and responses”, and “Change history and update rules” sections are kept in the trace table. The columns `case_id`, requirement, priority, and result in the table of manual test cases are counted in the counts of the summary, `relations.verifies`, and the trace table. If you correct a generated section by hand, the correction is lost at the next generation.
 - `status` in the frontmatter keeps the value of the previous version, and a newly created document is `draft`. The output is formatted with prettier.
 - When `output_locale` in the settings is `en`, the generated sections, table columns, and explanations of results are written in English. The columns of the target table are also read with the names `Requirement items to verify`, `Test code location`, `Supporting specs`, and `Display name`. A document created in one language can be recreated with the setting for the other language. Sections and tables written by hand are not translated and are carried over as they are.

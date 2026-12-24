@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import * as path from "node:path";
+import { ownValue } from "./own-value.js";
 import { PRODUCT_DOCS_RELATIVE_DIR, readMarkdownDocId } from "./product-repos.js";
 import type { ProductRepo, Warn } from "./product-repos.js";
 import type { ExternalDocLink } from "./external-links.js";
@@ -329,7 +330,7 @@ export function createProductScopeLinkResolver(
   };
 
   const resolve: ProductScopeLinkResolver["resolve"] = (id, currentRelPath, options) => {
-    const direct = links[id];
+    const direct = ownValue(links, id);
     if (direct) return direct;
     const currentProject = projectOfDocsPath(currentRelPath);
     const separator = id.indexOf(":");

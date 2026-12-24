@@ -1,5 +1,6 @@
 import type { Approach } from "../shared/agent-types.js";
 import type { OutputLocale } from "../shared/output-locale.js";
+import { compareInFixedLocale } from "../shared/text.js";
 import type { ApproachRule } from "./approach.js";
 import { inEveryLocale, scheduleTranslator } from "./messages/index.js";
 import {
@@ -110,7 +111,7 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
   });
 
   const sorted = [...eligibleDeliverables].sort((left, right) =>
-    left.local_id.localeCompare(right.local_id),
+    compareInFixedLocale(left.local_id, right.local_id),
   );
 
   // Group by the effective sequence too: the same approach can omit different not-needed Kata.
@@ -137,9 +138,9 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
   }
   const orderedGroups = [...groups.values()].sort((left, right) =>
     left.owner === right.owner
-      ? left.approach.localeCompare(right.approach) ||
-        left.sequence.join(",").localeCompare(right.sequence.join(","))
-      : left.owner.localeCompare(right.owner),
+      ? compareInFixedLocale(left.approach, right.approach) ||
+        compareInFixedLocale(left.sequence.join(","), right.sequence.join(","))
+      : compareInFixedLocale(left.owner, right.owner),
   );
 
   // The most common profile becomes default_phase_sets so rules that follow it stay compact.
@@ -154,7 +155,7 @@ export function buildStrategyDocument(input: BuildStrategyInput): BuildStrategyR
   const defaultSequence =
     [...bySequence.entries()].sort((left, right) =>
       right[1].count === left[1].count
-        ? left[0].localeCompare(right[0])
+        ? compareInFixedLocale(left[0], right[0])
         : right[1].count - left[1].count,
     )[0]?.[1].sequence ?? [];
 

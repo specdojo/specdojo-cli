@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { afterEach, describe, expect, it } from "vitest";
 import { globFilesSync } from "../../../packages/docs-lint/src/glob-files.js";
+import { withDefaultLocale } from "../../helpers/default-locale.js";
 
 const roots: string[] = [];
 
@@ -44,6 +45,13 @@ describe("globFilesSync", () => {
     const root = fixture(["docs/.hidden.yaml", "docs/a.yaml"]);
 
     expect(globFilesSync("docs/.*.yaml", { cwd: root })).toEqual(["docs/.hidden.yaml"]);
+  });
+
+  it("並び順は実行する環境の言語の設定で変わらない", async () => {
+    const root = fixture(["docs/亜.yaml", "docs/一.yaml"]);
+    const list = (): string[] => globFilesSync("docs/*.yaml", { cwd: root });
+
+    expect(await withDefaultLocale("ja", list)).toEqual(await withDefaultLocale("en", list));
   });
 
   it("ディレクトリ名だけのパターンを中身へ展開しない", () => {
