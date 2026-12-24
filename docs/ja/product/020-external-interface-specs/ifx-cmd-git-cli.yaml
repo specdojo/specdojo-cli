@@ -12,6 +12,8 @@ based_on:
 # - 共通の起動: src/shared/git.ts の gitResult・gitResultAsync・gitOutput。出力を受け取り、一時失敗を再試行する。
 # - 個別の起動: 各ファイルが git を直接起動する経路。共通の起動の出力の上限と再試行は当たらない。
 #   guarded-push（照合と push）、specdojo git、attach の fetch と、check-ignore・cat-file などの一部の読み取り。
+# 専用ブランチの取り込みの通信（src/shared/git-network.ts）は、共通の起動と同じ受け取り方・再試行に、
+# 時間の上限と、端末の無い実行での認証の扱いを加える。
 # 根拠は実装の src/shared/git.ts（起動・再試行・失敗整形）と src/shared/git-environment.ts（環境の隔離）。
 # 呼び出し元は src/exec/worktree.ts・worktree-ops-commit.ts・repo-integration.ts・repo-integration-sync.ts・
 # run/register-core.ts・run/job.ts など。
@@ -148,8 +150,8 @@ authentication:
   secret_source: >-
     ローカル操作に認証情報は不要で、SpecDojo は認証値を注入しない。commit の author・committer は
     利用者の Git 設定または実行環境の環境変数に従い、SpecDojo は git の設定を書き換えない。
-    リモート操作の認証も git に任せる。attach の fetch だけは、認証の入力を端末に求めない環境
-    （GIT_TERMINAL_PROMPT=0 など）で起動する。認証方式と権限範囲の標準は _UNDECIDED_ とする。
+    リモート操作の認証も git に任せる。attach の fetch と、端末の無い実行での専用ブランチの取り込みは、
+    認証の入力を端末に求めない環境（GIT_TERMINAL_PROMPT=0 など）で起動する。認証方式と権限範囲の標準は _UNDECIDED_ とする。
   log_policy: >-
     失敗ログと失敗理由は保存前に秘匿値を伏せ字化する。対象と保存境界は
     [[specdojo:exec-config-guide|exec設定ガイド]] の「evidence とログの引き渡し方針」を参照する。
@@ -190,8 +192,9 @@ error_handling:
     子プロセスの実行時間に上限は設けず、終了まで待つ。上限を設けるか、到達時に
     子プロセスと index.lock をどう扱うかは未決定（_UNDECIDED_）。共通の起動の index.lock の待機だけは上限があり、
     超過すると待機を止めて失敗を返す。残ったロックのファイルは削除せず、古いロックと判断した場合も
-    人が git の不在を確認してから削除する。リモート操作も上限を持たない。例外は attach の fetch で、
-    60 秒で打ち切って次の回に任せる。
+    人が git の不在を確認してから削除する。リモート操作も上限を持たない。例外は 2 つある。
+    attach の fetch は、60 秒で打ち切って次の回に任せる。専用ブランチの取り込みの ls-remote・fetch は、
+    sync.fetch_timeout_seconds（既定 600 秒）で子孫のプロセスごと止め、取り込みを失敗にする。
   malformed_output_action: >-
     stdout の解析失敗は呼び出し側のサブコマンドごとの扱いに従い、本契約では共通の処置を定めない
     （_UNDECIDED_）。上限のある経路（共通の起動・guarded-push の照合）で出力が上限を超えた場合（ENOBUFS）は、
@@ -199,6 +202,7 @@ error_handling:
     ないときも push せずに失敗する。出力を受け取らない経路（guarded-push の push・specdojo git）は対象外とする。
   authentication_failure_action: >-
     ローカル操作では認証失敗は起きない。リモート操作の認証失敗・接続失敗は自動で再試行せず、失敗を返す。
+    専用ブランチの取り込みは、端末の無い実行で認証が要るとき、その旨を失敗理由に示す。
     専用ブランチの記帳は、手元の commit を専用の worktree とブランチに残し、認証・接続を直した後に
     specdojo register branch-push で送る（同じ起票をやり直さない）。routine の実行機会を取れないときは、
     印の commit を手元から外し、その回を流さない。guarded-push の失敗は手元のブランチと作業ツリーを変えない。

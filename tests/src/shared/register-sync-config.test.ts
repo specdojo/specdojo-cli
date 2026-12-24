@@ -83,6 +83,8 @@ describe("project sync configuration", () => {
   it.each([
     { enabled: true },
     { enabled: true, remote: "team" },
+    { enabled: true, fetch_timeout_seconds: 1 },
+    { enabled: true, fetch_timeout_seconds: 86400 },
     {
       enabled: true,
       branches: {
@@ -99,6 +101,10 @@ describe("project sync configuration", () => {
     { enabled: "true" },
     { branch: "project/example/register" },
     { remote: "--all" },
+    { fetch_timeout_seconds: 0 },
+    { fetch_timeout_seconds: 1.5 },
+    { fetch_timeout_seconds: 86401 },
+    { fetch_timeout_seconds: "600" },
     { branches: [] },
     { branches: { exec: { branch: "project/example/sync/exec" } } },
     { branches: { register: { branch: " " } } },
