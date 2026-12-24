@@ -92,5 +92,4 @@ specdojo:
 
 ## 9. 未決事項
 
-- `U-01` _UNDECIDED_: [[bps-task-completion|タスク完了]] と [[cdfd-uc-register|登録簿系 CDFD]] は人間の完了判断を定める。一方、現行 runner は統合後 review が完了可能と判定し、作業表の不備がなく、runner 実装の変更でない todo・issue を自動 close する（`src/exec/run/register-post-review.ts`、[[specdojo:exec-operation-guide|exec運用ガイド]] 2.7）。どの人間の承認をこの経路の根拠とするかはこれらだけでは確定できない。[[prj-0001:pjr-ak5v-bps-mapping-check-after-bps|PJR-AK5V]] の照合でも、[[cdfd-exec-cycle|実行サイクルの CDFD]] の完了確定（`P-11-02`）が人間の判断と定め、AI Agent に判断させないとしており、実装と食い違う。判断に要る点は、自動 close を `P-11-02` の人間の判断の事前の委任とみなす条件を定めるか、自動 close をやめるかであり、PO が決める。本書は完了判断への引き渡しまでとし、決まるまで自動 close を人間の承認済みとみなす受入判断は留保する。
 - `U-02` _UNDECIDED_: [[cdfd-register|register 系の CDFD]] は、承認した実行対象項目の対応の実行と、着手・待機・審査提出の状態の変更を [[cdfd-exec-cycle|実行サイクルの CDFD]] に委ねる。本書の `S-02`〜`S-04` はこれに当たり、`P-02` の個別プロセスがない。本書は `S-01` を対応方針決定（`P-02-03`）に対応付け、`S-02`〜`S-04` は CDFD プロセスを対応付けない。`S-02`〜`S-04` を実行サイクルの BPS へ移すか、本書に残して CDFD の委譲と対応付けるかを BA が決める。
