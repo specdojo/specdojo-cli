@@ -313,6 +313,7 @@ CLI の導入は
 
 | 目的                                                                    | 参照先                                                                     |
 | ----------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 使う環境（macOS・Linux・WSL・Windows・Dev Container）に道具を入れる     | [[specdojo:environment-setup-guide\|環境の準備ガイド]]                     |
 | 最短手順で1タスクを動かしてみる                                         | [[specdojo:quick-start-guide\|Quick Startガイド]]                          |
 | CLI の全体像と技ごとのガイドを知る                                      | [[specdojo:waza-guide\|技の全体ガイド]]                                    |
 | コマンドとオプションを調べる                                            | [[specdojo:command-reference\|CLIコマンドリファレンス]]                    |

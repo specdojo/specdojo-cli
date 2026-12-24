@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 45a9ba817b576f001ff37de24acd6d79da010fc2b98f70364119a6959282a1c3
-    date: "2026-12-24"
+    source_hash: bcd424579913a3ef9b19b8657e53e5316827d8c1d865513eec0437ccffa03144
+    date: "2026-12-25"
 ---
 
 # plan/result Life Cycle Guide
@@ -202,7 +202,7 @@ Records from before 2026-12-01 00:00:00 UTC are excluded from the check of path 
 - run: The date in the directory name (including the old format with milliseconds). For runs without a date, such as human and job runs, `started_at` in `result.md`.
 - Event: The date at the beginning of the file name.
 
-You can check the number of excluded files in the output of `exec shorten-run-dirs --dry-run` (see “Directory names of runs and Job runs”). Long paths from the past remain, so when handling them on Windows, also check the setting for long paths in the [[specdojo:quick-start-guide|Quick Start Guide]].
+You can check the number of excluded files in the output of `exec shorten-run-dirs --dry-run` (see “Directory names of runs and Job runs”). Long paths from the past remain, so when handling them on Windows, also check the settings for long paths in “Windows (Git Bash)” in the [[specdojo:environment-setup-guide|Environment Setup Guide]].
 
 A run directory that repeats the item ID, created before the directory names were shortened (`<item ID>-<UTC>-<identifier>/`), can also be read as is. If there is no short directory for the same run ID and there is a directory with the old name, resumption, integration, and checks all use the directory with the old name.
 

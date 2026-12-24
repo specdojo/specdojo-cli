@@ -24,7 +24,7 @@ It is also an open-source toolkit that aims to make civic tech sustainable by re
 
 ## Getting started
 
-You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This example adds an FAQ section to an existing website repository, `landing-page`, with Claude Code. For OS-specific setup (including Windows), other agents, and Dev Containers, see the [Quick Start guide](https://docs.specdojo.org/en/specdojo/guides/quick-start-guide.html).
+You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This example adds an FAQ section to an existing website repository, `landing-page`, with Claude Code. For OS-specific setup (including Windows), other agents, and Dev Containers, see the [Environment Setup Guide](https://docs.specdojo.org/en/specdojo/guides/environment-setup-guide.html).
 
 1. **Install.** Create a project repository next to `landing-page/`, so that SpecDojo's records stay out of the product's Git history.
 
@@ -88,6 +88,7 @@ To upgrade, inspect the plan with `npx @specdojo/update --dry-run`, then run `np
 The details live on the documentation site. The [English edition](https://docs.specdojo.org/en/) is a translation; the [Japanese edition](https://docs.specdojo.org/ja/) is the source of truth.
 
 - [specdojo.org](https://specdojo.org/) (Japanese): the ideas behind SpecDojo and how to begin
+- [Environment Setup Guide](https://docs.specdojo.org/en/specdojo/guides/environment-setup-guide.html): preparing macOS, Linux, WSL, Windows, and Dev Containers
 - [Quick Start guide](https://docs.specdojo.org/en/specdojo/guides/quick-start-guide.html): from installation to schedules and routines
 - [Overview Guide](https://docs.specdojo.org/en/specdojo/guides/specdojo-overview-guide.html): the big picture, and what to read for each purpose
 - [SpecDojo's philosophy](https://docs.specdojo.org/en/specdojo/philosophy/specdojo-philosophy.html): the definition of CSpE and comprehension debt

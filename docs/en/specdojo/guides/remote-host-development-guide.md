@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: fdc13ed83ea74cb37cba18bf969fa29d130d8a0fda128c4bfd493652cb983208
-    date: "2026-12-24"
+    source_hash: e7aee432db9217a3b5714d4f79ff804410c0607d7464a0bbc08e2fbf695819bf
+    date: "2026-12-25"
 ---
 
 # Always-On Host Operation Guide
@@ -54,7 +54,7 @@ This document uses the combination of Tailscale + SSH + tmux + devcontainer as a
 
 ### 2.1. Generating a Dev Container (optional)
 
-Check the prerequisites before the introduction by running `npx specdojo doctor --devcontainer` on the host. A missing Dev Container CLI is reported as a warning, but the CLI is necessary in the setup of this guide, which starts the container from a terminal. tmux is used inside the container, so it does not need to be installed on the host. See `doctor` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for details.
+See “Dev Container” in the [[specdojo:environment-setup-guide|Environment Setup Guide]] for how to install Docker and the Dev Container CLI. Check the prerequisites before the introduction by running `npx specdojo doctor --devcontainer` on the host. A missing Dev Container CLI is reported as a warning, but the CLI is necessary in the setup of this guide, which starts the container from a terminal. tmux is used inside the container, so it does not need to be installed on the host. See `doctor` in the [[specdojo:command-reference-setup|CLI Command Reference (Setup and Settings)]] for details.
 
 #### 2.1.1. Choosing the preset and provider
 

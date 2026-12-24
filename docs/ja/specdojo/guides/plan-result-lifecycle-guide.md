@@ -200,7 +200,7 @@ run ID が項目 ID と同じ固定の名前の run は、ディレクトリ名�
 - run: ディレクトリ名の日付（旧ミリ秒形式を含む）。日付のない human／job などの run は `result.md` の `started_at`。
 - イベント: ファイル名の先頭の日付。
 
-除外した件数は `exec shorten-run-dirs --dry-run` の出力で確かめられます（「run のディレクトリ名と Job の run」を参照）。過去の長いパスは残るため、Windows で扱う際は [[specdojo:quick-start-guide|Quick Start ガイド]] の長いパスの設定も確認してください。
+除外した件数は `exec shorten-run-dirs --dry-run` の出力で確かめられます（「run のディレクトリ名と Job の run」を参照）。過去の長いパスは残るため、Windows で扱う際は [[specdojo:environment-setup-guide|環境の準備ガイド]] の「Windows（Git Bash）」にある長いパスの設定も確認してください。
 
 ディレクトリ名を短くする前に作られた、項目 ID を繰り返す run のディレクトリ（`<項目 ID>-<UTC>-<識別子>/`）もそのまま読めます。同じ run ID の短いディレクトリがなく、旧名のディレクトリがあれば、再開・統合・検査とも旧名のディレクトリを使います。
 

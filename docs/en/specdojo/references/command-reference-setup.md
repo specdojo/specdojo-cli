@@ -7,7 +7,7 @@ specdojo:
     - specdojo:command-reference
   translated_from:
     locale: ja
-    source_hash: 2ffc844bb77d6a875d8dcab987ab90fe57a3725fee460c26aa69e211f9e6b1f5
+    source_hash: b5b2b7f91ec8c6215cfc8276ea1312204d0937eb57c5a9019285ce813937998b
     date: "2026-12-25"
 ---
 
@@ -505,7 +505,8 @@ The script is written with execute permission (`0o755`), and its content does no
 
 ## 4. Related guides
 
-| Details                               | See                                                        |
-| ------------------------------------- | ---------------------------------------------------------- |
-| Overview of the CLI and initial setup | [[specdojo:waza-guide\|Waza Guide]]                        |
-| Agent settings                        | [exec Configuration Guide](../guides/exec-config-guide.md) |
+| Details                               | See                                                           |
+| ------------------------------------- | ------------------------------------------------------------- |
+| Tools needed before installation      | [[specdojo:environment-setup-guide\|Environment Setup Guide]] |
+| Overview of the CLI and initial setup | [[specdojo:waza-guide\|Waza Guide]]                           |
+| Agent settings                        | [exec Configuration Guide](../guides/exec-config-guide.md)    |
