@@ -7,7 +7,7 @@ specdojo:
     - documentation-philosophy
   translated_from:
     locale: ja
-    source_hash: 4752e564d23ee22c5f127f62198179a31bad0dbf6174a134a02e975aded29203
+    source_hash: 594e020e748fe57e5748c56546174e41e649b7bac1cb0370293f9a4c52f82035
     date: "2026-12-24"
 ---
 
@@ -88,7 +88,23 @@ For deliverables in which debt has already accumulated, recover understanding in
 
 The details of Kata, Waza, and Ryu are covered in `The dojo metaphor: Kata, Waza, and Ryu`. Sustainable Participation is one of SpecDojo's principles for decisions, and `Do not require every kata` in the [[specdojo:civic-tech-starter-guide|Civic Tech Starter Guide]] shows how to use it.
 
-### 1.6. Typical mistakes
+### 1.6. Relationship to similar terms
+
+There are other terms for the loss of understanding and intent in development that uses AI. They relate to comprehension debt in SpecDojo as follows.
+
+| Term           | Meaning in the source                                                                                                              | Relationship with comprehension debt                                                                                             |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Cognitive debt | Osmani gives it as another name for comprehension debt. Storey describes it as “the erosion of shared understanding across a team” | A similar term that refers to almost the same problem                                                                            |
+| Intent debt    | Storey describes it as “the absence of externalized rationale that developers and AI agents need to work safely with code”         | Included in comprehension debt. SpecDojo also treats not recording the reasons and intent behind decisions as comprehension debt |
+
+Osmani describes comprehension debt as “the growing gap between how much code exists in your system and how much of it any human being genuinely understands”. Comprehension debt in SpecDojo covers not only the understanding of code but also the recording of the background, intent, and assumptions of what was decided. This is because, even if the people who are here now understand, people and AI who come later cannot trace the reasons unless they are recorded.
+
+The sources are the following 2. The descriptions by Storey are based on the abstract of the paper.
+
+- Addy Osmani, “Comprehension Debt - the hidden cost of AI generated code” (2026): <https://addyosmani.com/blog/comprehension-debt/>
+- Margaret-Anne Storey, “From Technical Debt to Cognitive and Intent Debt: Rethinking Software Health in the Age of AI” (2026): <https://arxiv.org/abs/2603.22106>
+
+### 1.7. Typical mistakes
 
 | Mistake                                                                     | What happens                                                                                                               | Decision criterion                                                                                                    |
 | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
