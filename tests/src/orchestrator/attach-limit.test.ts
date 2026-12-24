@@ -9,7 +9,7 @@ import {
   DEFAULT_LIMIT_RESUME,
   LIMIT_SCREEN_READERS,
   LimitResumer,
-  RESUME_MESSAGE,
+  resumeMessage,
   readClaudeLimitScreen,
   type LimitResumeOptions,
 } from "../../../src/orchestrator/attach-limit.js";
@@ -125,10 +125,15 @@ describe("readClaudeLimitScreen", () => {
   });
 });
 
+const RESUME_MESSAGE = resumeMessage();
+
 describe("LimitResumer", () => {
   it("has a one-line message that only says the limit reset and to continue approved work", () => {
     expect(RESUME_MESSAGE).toBe(
       "[specdojo] 利用上限がリセットされました。承認済みの範囲の作業を続けてください。",
+    );
+    expect(resumeMessage("en")).toBe(
+      "[specdojo] The usage limit has reset. Continue the work that is already approved.",
     );
   });
 

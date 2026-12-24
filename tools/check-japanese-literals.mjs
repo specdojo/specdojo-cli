@@ -11,15 +11,10 @@ const DEFAULT_REPOSITORY_ROOT = path.resolve(path.dirname(MODULE_PATH), "..");
 // 文の表へ移し終えたパス（フォルダかファイル）。src/ 全体を移し終えたため、新しいフォルダも対象になる。
 export const MIGRATED_PATHS = ["src"];
 
-// 対象から外すパスと理由。plan・result に差し込む文は表へ移し終えた（PJR-3FVP）。採点の指示や会話の合図など、
-// 日本語のまま残す agent への指示の文（PJR-BRCG）で、ファイルやフォルダがまるごと指示の文ならここへ書く。一部だけなら、その文か、それを含む宣言の
-// 直前のコメントに `i18n-exempt: <理由>` と書く。
-export const EXEMPT_PATHS = [
-  {
-    path: "src/catalog/plan-prompt.ts",
-    reason: "`catalog plan prompt` が出す、agent への指示の文だけのファイル。",
-  },
-];
+// 対象から外すパスと理由。日本語のまま残す文がファイルやフォルダのまるごとならここへ書く。一部だけなら、
+// その文か、それを含む宣言の直前のコメントに `i18n-exempt: <理由>` と書く。
+/** @type {{ path: string; reason: string }[]} */
+export const EXEMPT_PATHS = [];
 
 const JAPANESE_RE = /[\u3000-\u30ff\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/u;
 const EXEMPT_COMMENT_RE = /i18n-exempt:\s*\S/u;

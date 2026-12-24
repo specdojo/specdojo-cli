@@ -74,8 +74,8 @@ In the sections that contain a table, the following columns are required. Use th
 
 | Section                 | Required columns                                                                                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Impact analysis summary | Degree of impact, Count, Main affected interfaces, Priority response (`要` (Needed) / `否` (Not needed))                                   |
-| Detailed impact list    | Affected interface, Need for change (`要` (Needed) / `否` (Not needed)), Degree of impact, Response, Basis for the decision, Notes         |
+| Impact analysis summary | Degree of impact, Count, Main affected interfaces, Priority response (`Needed` / `Not needed`)                                             |
+| Detailed impact list    | Affected interface, Need for change (`Needed` / `Not needed`), Degree of impact, Response, Basis for the decision, Notes                   |
 | Response                | Degree of impact, Response item, Due date, Owner, Party to coordinate with, Premises, Done criteria                                        |
 | Unresolved matters      | Open question, Missing information, Impact on decisions and responses, Interim handling, Decision deadline, Owner, Register item copied to |
 
@@ -130,7 +130,7 @@ When assessments are likely to differ, apply the scale as follows.
 ### 6.4. Detailed impact list
 
 - In the basis for the decision, write the reason for the need for change, and the result of applying the scale to the facts for each evaluation viewpoint.
-- Make the response one of `実施` (Implement) / `代替` (Alternative) / `見送り` (Defer), and write constraints, premises, and the IDs of the affected deliverables in the notes.
+- Make the response one of `Implement` / `Alternative` / `Defer`, and write constraints, premises, and the IDs of the affected deliverables in the notes.
 
 | Viewpoint              | Good example                                                                                                                                                                                                                                                                                                                                                | Bad example                 |
 | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |

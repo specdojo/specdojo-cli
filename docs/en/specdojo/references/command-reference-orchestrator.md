@@ -72,7 +72,7 @@ So that filings by other people are noticed, the dedicated branch that carries t
 Every `--interval`, the child process of the watch compares the version in `package.json` at the same path of the package from which attach itself was loaded, and the build time, with those at the previous detection (at startup for the first time). It does not look for another install in `node_modules` of the working tree or in `PATH`. It also detects that `dist` was rebuilt with the same version number, and restarts the watch with the new version. The relay and the conversation continue, and the read cursor and the record of what was already notified are kept. When a file cannot be read in the middle of an installation or a build, it is checked again at the next interval. An update of the same build is not notified twice, and when updates continue before the TUI waits for input, they are combined into one notification like the following, which covers from the first version to the latest.
 
 ```text
-[specdojo] specdojo 0.18.0 → 0.19.0 (a build update if the version numbers are the same). The watch was updated. The instruction body (the instructions of the agent) stays old until the conversation is started again.
+[specdojo] specdojo 0.18.0 → 0.19.0 (a new build if the version is the same). The watch has been updated. The agent instructions stay old until you start a new conversation.
 ```
 
 By default, the agent is not restarted. Only when `--restart-on-update` is specified, the agent is ended after it has been confirmed twice in a row that it is waiting for input, and is started again with the same arguments plus `--continue`. The notification is delivered when the restarted agent is waiting for input. This option supports Claude and OpenCode; with other providers, the command stops with exit code 1 before starting. The agent is not restarted while it is processing, while the user is typing, or during an approval confirmation. With `--no-notify`, on an unsupported screen, and in an environment where a PTY cannot be used, neither the watch for updates nor the restart is performed.
@@ -80,7 +80,7 @@ By default, the agent is not restarted. Only when `--restart-on-update` is speci
 For `claude`, the display of the usage limit and the time of the reset are read from the screen, and notifications are stopped during the limit. Only when the TUI is still stopped waiting for input 2 minutes after the reset, the following line is injected once. The changes that accumulated during the limit are then conveyed in one notification.
 
 ```text
-[specdojo] The usage limit has been reset. Continue the work within the approved range.
+[specdojo] The usage limit has reset. Continue the work that is already approved.
 ```
 
 Claude Code has a standard automatic continuation that continues by itself after the reset (<https://code.claude.com/docs/en/interactive-mode.md#wait-for-a-usage-limit-to-reset>), and that takes priority. The signal is a backup for when the standard automatic continuation did not work, for example because the reset was more than 24 hours ahead or the PC was asleep. The signal is not injected in the following cases.
@@ -291,7 +291,7 @@ specdojo orchestrator handoff --project prj-0001 --by specdojo-orchestrator --co
 | Option                    | Content                                                                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `--id <id>`               | The ID of the ticket. When omitted, the command assigns it. Specify it to use the ID shown by `--dry-run` for the actual filing |
-| `--title <title>`         | The title. When omitted, `オーケストレーターの引き継ぎ（YYYY-MM-DD HH:MM UTC）` (“Orchestrator handoff” with the date and time) |
+| `--title <title>`         | The title. When omitted, `Orchestrator handoff (YYYY-MM-DD HH:MM UTC)`                                                          |
 | `--topic <topic>`         | The topic part of the ticket file name. When omitted, `orchestrator-handoff-YYYYMMDD-HHMM` (UTC)                                |
 | `--owner <owner>`         | The owner                                                                                                                       |
 | `--priority <priority>`   | The priority. The default is `medium`                                                                                           |
@@ -376,8 +376,8 @@ items:
 
 `draft` behaves as follows.
 
-- It files a decision with the title `<YYYY-MM-DD> の実行計画` (“Execution plan for” the date). `derived_from` is the epic of the coordinator, `due_on` is the date of the plan, and the actor of the filing is `coordinator-orchestrator`.
-- In the “Decision” section, it writes a table whose columns are `順` (order), `ref`, `repository`, `理由` (reason), and `難しさ` (difficulty). `repository` and `難しさ` are the values from `coordinator collect`, and an item without a difficulty has `-`.
+- It files a decision with the title `Execution plan for <YYYY-MM-DD>`. `derived_from` is the epic of the coordinator, `due_on` is the date of the plan, and the actor of the filing is `coordinator-orchestrator`.
+- In the “Decision” section, it writes a table whose columns are `Order`, `ref`, `repository`, `Reason`, and `Difficulty`. `repository` and `Difficulty` are the values from `coordinator collect`, and an item without a difficulty has `-`.
 - In “Inputs”, it writes the time collect was run, and the refs read for each project and their commits.
 - It refuses the following proposals with exit code 1, writing nothing and outputting all the reasons together: an item not in collect, an item that is not `open`, an item blocked by a dependency, an item that is neither a todo nor an issue, a duplicate of the same item, a proposal with 0 items or more items than the limit, a date that does not exist, and a case in which a plan for the same date (`open` or `decided`) already exists.
 - The limit of a plan is the coordinator setting `coordinator.limits.daily_autopilot` (default 10). The number of concurrent items per project is not counted, and is left to the parallelism of the overnight run (`--parallel`).
@@ -387,7 +387,7 @@ items:
 `approve` behaves as follows.
 
 - `--by` must be a person in the roster of the project (`pm-members.yaml`). Reserved names such as `coordinator-orchestrator`, names not in the roster, and agents are refused with exit code 1.
-- It normalizes the table in “Decision” (a string in which the whitespace of each cell is adjusted and each row is arranged in the order `順`, `ref`, `repository`, `理由`, `難しさ`), calculates its sha256, puts `plan-digest=sha256:<hex>` at the beginning of `--reason`, and runs `register close` (`decided`). The value does not change when the column widths of the table are formatted, and changes when the values or the order of the rows are rewritten.
+- It normalizes the table in “Decision” (a string in which the whitespace of each cell is adjusted and each row is arranged in the order `Order`, `ref`, `repository`, `Reason`, `Difficulty`), calculates its sha256, puts `plan-digest=sha256:<hex>` at the beginning of `--reason`, and runs `register close` (`decided`). The value does not change when the column widths of the table are formatted, and changes when the values or the order of the rows are rewritten.
 - A plan is valid until the end of the date in its title (0:00 on the next day in `run.register_date_timezone`). An expired plan and a plan that is not `open` (including one already approved) are refused. To withdraw an approval, reopen the plan with `register reopen`.
 
 The grant after the approval (`coordinator grant`) and `register update --approval-ref` on the receiving side read `plan-digest=sha256:<hex>` in the same format from `--reason`, recalculate the table, and confirm that they match.

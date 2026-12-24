@@ -334,4 +334,30 @@ describe("catalog plan CLI", () => {
       expect(prompt).toContain("plans/dct-plan-data-flow.yaml");
     });
   });
+
+  it("writes the instruction before the catalog directory exists", async () => {
+    await withRepo(async ({ root }) => {
+      rmSync(join(root, CATALOG_REL), { recursive: true, force: true });
+      writeFileSync(join(root, "docs/brief.md"), "# Brief\n", "utf8");
+      const { text } = captureStdout();
+
+      await runCatalog(["plan", "prompt", "--domain", "data-flow", "--input", "docs/brief.md"]);
+
+      expect(text()).toContain("plans/dct-plan-data-flow.yaml");
+      expect(process.exitCode).toBeUndefined();
+    });
+  });
+
+  it("saves the first plan before the catalog directory exists", async () => {
+    await withRepo(async ({ root }) => {
+      rmSync(join(root, CATALOG_REL), { recursive: true, force: true });
+      writeFileSync(join(root, "docs/brief.md"), "# Brief\n", "utf8");
+      const { text } = captureStdout();
+
+      await runCatalog(["plan", "scaffold", "--domain", "data-flow", "--input", "docs/brief.md"]);
+
+      expect(text()).not.toContain("ENOENT");
+      expect(existsSync(join(root, CATALOG_REL, "plans/dct-plan-data-flow.yaml"))).toBe(true);
+    });
+  });
 });

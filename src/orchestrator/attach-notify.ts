@@ -4,7 +4,9 @@
 // の「register の変化の通知」の「検知」「通知の文面」。
 import type { RegisterChange, RegisterChangesResult } from "../register/changes.js";
 import type { RegisterRequestsResult } from "../register/requests.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import type { AttachWatchResult } from "./attach-watch.js";
+import { orchestratorTranslator, type OrchestratorTranslator } from "./messages/index.js";
 
 /** 通知の目印。利用者の入力と見分けるため、文面の先頭に置く。 */
 export const NOTICE_MARKER = "[specdojo]";
@@ -32,42 +34,54 @@ function labelOf(entry: LabeledEntry): string {
 }
 
 /** ラベルごとの件数。例: `prj-0001 2・prj-0002 1` */
-// i18n-exempt: 会話に入れる、agent への合図の文の一部（PJR-BRCG）。
-function labelCounts(entries: readonly LabeledEntry[]): string {
+function labelCounts(entries: readonly LabeledEntry[], t: OrchestratorTranslator): string {
   const perLabel = new Map<string, number>();
   for (const entry of entries) {
     const label = safeLabel(labelOf(entry));
     perLabel.set(label, (perLabel.get(label) ?? 0) + 1);
   }
-  return [...perLabel].map(([label, count]) => `${label} ${count}`).join("・");
+  return [...perLabel]
+    .map(([label, count]) => `${label} ${count}`)
+    .join(t("notify.labelSeparator"));
 }
 
 /**
  * 通知の文面（1 行）。例:
  * `[specdojo] register に変化 3 件（新規 1・遷移 1・受信箱 1、prj-0001 2・prj-0002 1）。読み取りだけ: specdojo register changes --project prj-0000`
  */
-// i18n-exempt: 会話に入れる、agent への合図の文（PJR-BRCG）。
-export function formatRegisterChangeNotice(result: RegisterChangesResult): string {
+export function formatRegisterChangeNotice(
+  result: RegisterChangesResult,
+  locale?: OutputLocale,
+): string {
+  const t = orchestratorTranslator(locale);
   const { counts } = result;
-  return (
-    `${NOTICE_MARKER} register に変化 ${counts.total} 件` +
-    `（新規 ${counts.new}・遷移 ${counts.transition}・受信箱 ${counts.inbox}、${labelCounts(result.changes)}）。` +
-    `読み取りだけ: specdojo register changes --project ${safeLabel(result.project)}`
-  );
+  return `${NOTICE_MARKER} ${t("notify.changes", {
+    count: counts.total,
+    new: counts.new,
+    transition: counts.transition,
+    inbox: counts.inbox,
+    labels: labelCounts(result.changes, t),
+    project: safeLabel(result.project),
+  })}`;
 }
 
 /**
  * `--notify requests` の通知の文面（1 行）。例:
  * `[specdojo] register に依頼 2 件（受信箱 1・ほかの人の起票 1、prj-0001 2）。読み取りだけ: specdojo register changes --project prj-0001 --only requests`
  */
-// i18n-exempt: 会話に入れる、agent への合図の文（PJR-BRCG）。
-export function formatRegisterRequestNotice(result: RegisterRequestsResult): string {
+export function formatRegisterRequestNotice(
+  result: RegisterRequestsResult,
+  locale?: OutputLocale,
+): string {
+  const t = orchestratorTranslator(locale);
   const { counts } = result;
-  return (
-    `${NOTICE_MARKER} register に依頼 ${counts.total} 件` +
-    `（受信箱 ${counts.inbox}・ほかの人の起票 ${counts.other_author}、${labelCounts(result.requests)}）。` +
-    `読み取りだけ: specdojo register changes --project ${safeLabel(result.project)} --only requests`
-  );
+  return `${NOTICE_MARKER} ${t("notify.requests", {
+    count: counts.total,
+    inbox: counts.inbox,
+    other: counts.other_author,
+    labels: labelCounts(result.requests, t),
+    project: safeLabel(result.project),
+  })}`;
 }
 
 /** 通知したかを覚える鍵。依頼は項目ごとに 1 つで、後から別の種類にも当たっても通知し直さない。 */
@@ -92,7 +106,10 @@ export class NoticeScheduler {
   private firstSeenAt: number | undefined;
   private latest: AttachWatchResult | undefined;
 
-  constructor(private readonly coalesceMs: number) {}
+  constructor(
+    private readonly coalesceMs: number,
+    private readonly locale?: OutputLocale,
+  ) {}
 
   /** 監視の結果を渡す。まだ通知していない変化があれば、まとめる時間を始める。 */
   observe(result: AttachWatchResult, now: number): void {
@@ -113,8 +130,8 @@ export class NoticeScheduler {
     if (this.firstSeenAt === undefined || !this.latest) return undefined;
     if (now - this.firstSeenAt < this.coalesceMs) return undefined;
     return "requests" in this.latest
-      ? formatRegisterRequestNotice(this.latest)
-      : formatRegisterChangeNotice(this.latest);
+      ? formatRegisterRequestNotice(this.latest, this.locale)
+      : formatRegisterChangeNotice(this.latest, this.locale);
   }
 
   /** 注入したら呼ぶ。今の変化をすべて通知済みにする。 */

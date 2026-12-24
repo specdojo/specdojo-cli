@@ -261,7 +261,7 @@ export function injectCommonConventions(
           .join("\n")
       : conventions.split(SCHEMA_REF_PLACEHOLDER).join(conventionsResourceReference(schemaRef));
   conventions = storage
-    ? storePlanConventions(conventions, storage.executionPath, storage.planPath)
+    ? storePlanConventions(conventions, storage.executionPath, storage.planPath, locale)
     : renderSpecdojoPackageRefs(conventions, specdojoRootDir());
   if (body.includes(COMMON_CONVENTIONS_PLACEHOLDER)) {
     return body.split(COMMON_CONVENTIONS_PLACEHOLDER).join(conventions);

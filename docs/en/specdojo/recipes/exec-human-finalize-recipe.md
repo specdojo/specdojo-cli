@@ -69,8 +69,8 @@ This recipe shows the procedure for checking, correcting, and finalizing a final
 ### 4.4. Finalization decision and record
 
 - Questions: Is the basis for approval complete, and if you send back, what has to be corrected before it can be rechecked?
-- Use `judgement: 承認` (approved) only when all the checks and promotions are finished.
-- Use `judgement: 差し戻し` (sent back) when any item is unmet, there is a validation error, or a target cannot be resolved.
+- Use `judgement: approve` only when all the checks and promotions are finished.
+- Use `judgement: send back` when any item is unmet, there is a validation error, or a target cannot be resolved.
 - In the notes, leave specific descriptions of whichever apply: the corrections made, the reason for sending back, and the next action needed.
 
 ## 5. Going deeper

@@ -9,6 +9,7 @@ import {
   sourcePathOf,
   type TranslationFinding,
 } from "./translation-structure.js";
+import { load } from "./yaml.js";
 
 const DEFAULT_PATTERNS = ["docs/en/**/*.md"];
 const DEFAULT_IGNORE = ["**/generated/**"];
@@ -19,6 +20,15 @@ const DEFAULT_GLOSSARIES = [
 ];
 const USAGE =
   "Usage: specdojo-docs-lint translation-structure [--glossary <path or glob>] [--strict] [<Markdown path or glob> ...]";
+
+/** 翻訳の `docs/<locale>/translated-from.yaml` にある記録。frontmatter に書けない雛形などに使う。 */
+function listedRecordOf(translationPath: string): unknown {
+  const match = /^(.*?docs\/[^/]+)\/(.+)$/u.exec(translationPath.split("\\").join("/"));
+  const listPath = match ? `${match[1]}/translated-from.yaml` : undefined;
+  if (!match || !listPath || !existsSync(listPath)) return undefined;
+  const parsed = load(readFileSync(listPath, "utf8")) as { files?: Record<string, unknown> } | null;
+  return parsed?.files?.[match[2]!];
+}
 
 export interface TranslationReport {
   translation: string;
@@ -46,7 +56,13 @@ export function validateTranslationStructure(
     return {
       translation: translationPath,
       findings: checkTranslationStructure(
-        { source, translation, sourcePath, translationPath },
+        {
+          source,
+          translation,
+          sourcePath,
+          translationPath,
+          listedRecord: listedRecordOf(translationPath),
+        },
         glossary,
       ),
     };

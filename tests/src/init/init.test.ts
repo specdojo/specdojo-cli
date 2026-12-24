@@ -908,6 +908,30 @@ describe("specdojo init", () => {
     }
   });
 
+  it.each(["en", "ja"])(
+    "shows a command that works without a package.json (%s)",
+    async (outputLocale) => {
+      const repo = createRepo("specdojo-init-no-package-");
+      rmSync(join(repo, "package.json"), { force: true });
+      const output: string[] = [];
+      vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+        output.push(String(chunk));
+        return true;
+      });
+      try {
+        process.chdir(repo);
+        await runInit({ yes: true, outputLocale, provider: "claude", dryRun: true });
+
+        const guidance = output.join("");
+        expect(guidance).toContain("npx specdojo orchestrator launch --provider claude -- ");
+        expect(guidance).not.toContain("npm run orch:");
+      } finally {
+        process.chdir(originalCwd);
+        rmSync(repo, { recursive: true, force: true });
+      }
+    },
+  );
+
   it.each([
     ["codex", "orch:sol", "orch:codex"],
     ["antigravity", "orch:agy", "orch:flash"],

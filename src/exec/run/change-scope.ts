@@ -30,6 +30,7 @@ import type { Approach } from "../../shared/agent-types.js";
 import { readSpecdojoNamespace } from "../../docs/frontmatter-namespace.js";
 import { documentHeadingPattern } from "../../shared/document-headings.js";
 import { gitEnvironment } from "../../shared/git-environment.js";
+import { insertBeforePlanConventions } from "../../shared/plan-conventions.js";
 import { execMessagePattern, execOutputLocale, execTranslator } from "../messages/index.js";
 import { resolveDeliverableByDocId } from "../plans-core.js";
 import {
@@ -584,15 +585,9 @@ export function appendScopeWaitNotes(
   const plan = readFileSync(planPath, "utf8");
   // Convention expansion and checkpoint discovery require the snapshot reference to remain
   // the final paragraph. Insert runner notes before it, including for legacy plan references.
-  // i18n-exempt: 日本語版だけの plan の、共通規約への参照を読み取る形。
-  const reference =
-    /\n(?:`共通規約 sha256:[a-f0-9]{64}` `[^`\r\n]+`|\[共通規約 sha256:[a-f0-9]{64}\]\([^\s)]+\))\s*$/.exec(
-      plan,
-    );
-  const offset = reference?.index ?? plan.length;
   const t = execTranslator(execOutputLocale());
   const notes = `## ${t("scope.waits")}\n\n${waits.map((wait) => `- ${t("scope.wait", wait)}`).join("\n")}\n`;
-  writeFileSync(planPath, `${plan.slice(0, offset).trimEnd()}\n\n${notes}${plan.slice(offset)}`);
+  writeFileSync(planPath, insertBeforePlanConventions(plan, notes));
 }
 
 export function scopePlanMetadata(text: string): { targets?: string[]; approach?: Approach } {

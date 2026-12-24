@@ -41,7 +41,7 @@ CLI Command Reference: Deliverables and Planning
 | `--target-rulebook <rulebook>` | カタログにない成果物の rulebook 文書 ID（`--target` と `--target-path` と併用）    |
 | `--force`                      | 既存ファイルを上書きする                                                           |
 
-設定の `output_locale` を `en` にすると、`generated/dct-*.md` と索引の見出し・表の列・説明、`catalog` の画面の表示とエラーを英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。カタログに書いた名称や概要は訳しません。`catalog plan prompt` が出す agent への指示は、どの設定でも日本語です。
+設定の `output_locale` を `en` にすると、`generated/dct-*.md` と索引の見出し・表の列・説明、`catalog` の画面の表示とエラーを英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。カタログに書いた名称や概要は訳しません。`catalog plan prompt` が出す agent への指示も、同じ言語で書きます。
 
 ### 1.1. catalog scaffold
 
@@ -171,7 +171,7 @@ npm run validate:schema:file -- \
 | `build --only schedule` | strategy から track schedule を生成する | `specdojo build --only schedule --project prj-0001 --track launch --force` |
 | `where schedule`        | schedule 関連パスを表示する             | `specdojo where schedule --project prj-0001`                               |
 
-設定の `output_locale` を `en` にすると、生成する strategy と track の題名・段や節目の名前・注記と、画面のエラーと警告を英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。段の `description` は agent への指示のため、どの設定でも日本語です。track の段や節目の名前は strategy から写すため、言語を切り替えたら `schedule strategy generate --force` で strategy を作り直してから track を生成します。手で書いた題名と注記は、作り直しても変えません。
+設定の `output_locale` を `en` にすると、生成する strategy と track の題名・段や節目の名前・注記と、画面のエラーと警告を英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。段の `description`（agent への指示）も同じ言語で書きます。track の段や節目の名前は strategy から写すため、言語を切り替えたら `schedule strategy generate --force` で strategy を作り直してから track を生成します。手で書いた題名と注記は、作り直しても変えません。
 
 ### 2.1. build --only schedule
 
@@ -269,7 +269,16 @@ Warning: ready rulebook specdojo:tsd-rulebook references sample specdojo:tsd-sam
 
 `index stale-translations` は翻訳の `specdojo.translated_from.source_hash` と正本（`docs/<locale>/` の同じパス、`locale` の既定は `ja`）の現在のファイル全体の SHA-256 を比べます。翻訳時に `sha256sum <正本のパス>` で求めた値と翻訳日 `date`（引用符付き `YYYY-MM-DD`）を記録してください。frontmatter も含むため grade の `content_hash` と同じ範囲です。古い場合は `git log -p --since=<翻訳日> -- <正本のパス>` で変更を確認できます。未コミットの変更は `git diff -- <正本のパス>` でも確認してください。
 
-- `missing-translated-from`: 有効な `source_hash` または `date` がありません。旧形式の `commit` のみの場合も、翻訳内容を確認してから記録を更新します。
+frontmatter に書けない翻訳（YAML と、plan・result の雛形 `exec-templates`）は、`docs/<locale>/translated-from.yaml` の一覧に記録します。キーは `docs/<locale>/` からの相対パス、値は `source_hash` と `date` です。YAML は、正本に同じパスのファイルがあるか、一覧に載っているものだけを翻訳として数えます。Markdown は frontmatter の記録を先に使い、無いときだけ一覧を見ます。
+
+```yaml
+files:
+  specdojo/samples/gl-sample.yaml:
+    source_hash: <正本の SHA-256>
+    date: "2026-12-24"
+```
+
+- `missing-translated-from`: 有効な `source_hash` または `date` が、frontmatter にも一覧にもありません。旧形式の `commit` のみの場合も、翻訳内容を確認してから記録を更新します。
 - `source-missing`: 正本のファイルがありません。
 
 既定では一覧を出すだけで終了コード 0 の警告です。`--strict` を付けると、新しい翻訳以外が 1 件でもあれば終了コード 1 にします。翻訳の自動書き換えや直しの起票は行いません。

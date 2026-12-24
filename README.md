@@ -73,7 +73,7 @@ You need Node.js 22.17 or later, npm, Git, and the CLI of your AI agent. This ex
    npx specdojo exec run --project prj-0001 --register PJR-XXXX --worktree
    ```
 
-7. **Check and close.** Review the commit and the page yourself, then close the item. File anything you noticed as the next item.
+7. **Check and close.** Review the commit and the page yourself, then close the item. Closing stops while `_TODO_` remains in the item file, so fill in anything left, such as the work items table, and commit it before you close. File anything you noticed as the next item.
 
    ```sh
    git -C ../landing-page log -1 --stat
@@ -85,14 +85,14 @@ To upgrade, inspect the plan with `npx @specdojo/update --dry-run`, then run `np
 
 ## Documentation
 
-The details live on the documentation site. The [English edition](https://docs.specdojo.org/en/) is growing in stages; the [Japanese edition](https://docs.specdojo.org/ja/) is the source of truth.
+The details live on the documentation site. The [English edition](https://docs.specdojo.org/en/) is a translation; the [Japanese edition](https://docs.specdojo.org/ja/) is the source of truth.
 
 - [specdojo.org](https://specdojo.org/) (Japanese): the ideas behind SpecDojo and how to begin
 - [Quick Start guide](https://docs.specdojo.org/en/specdojo/guides/quick-start-guide.html): from installation to schedules and routines
-- [Overview Guide](https://docs.specdojo.org/ja/specdojo/guides/specdojo-overview-guide.html) (Japanese): the big picture, and what to read for each purpose
-- [SpecDojo's philosophy](https://docs.specdojo.org/ja/specdojo/philosophy/specdojo-philosophy.html) (Japanese): the definition of CSpE and comprehension debt
-- [Orchestrator Operation Guide](https://docs.specdojo.org/ja/specdojo/guides/orchestrator-operation-guide.html) (Japanese): launch settings per agent, approvals, and pushing
-- [CLI Command Reference](https://docs.specdojo.org/ja/specdojo/references/command-reference.html) and [Configuration Reference](https://docs.specdojo.org/ja/specdojo/references/specdojo-config-reference.html) (Japanese)
+- [Overview Guide](https://docs.specdojo.org/en/specdojo/guides/specdojo-overview-guide.html): the big picture, and what to read for each purpose
+- [SpecDojo's philosophy](https://docs.specdojo.org/en/specdojo/philosophy/specdojo-philosophy.html): the definition of CSpE and comprehension debt
+- [Orchestrator Operation Guide](https://docs.specdojo.org/en/specdojo/guides/orchestrator-operation-guide.html): launch settings per agent, approvals, and pushing
+- [CLI Command Reference](https://docs.specdojo.org/en/specdojo/references/command-reference.html) and [Configuration Reference](https://docs.specdojo.org/en/specdojo/references/specdojo-config-reference.html)
 
 ## License and feedback
 

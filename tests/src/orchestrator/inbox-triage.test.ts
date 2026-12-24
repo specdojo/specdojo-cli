@@ -184,5 +184,13 @@ describe("buildInboxTriagePrompt", () => {
     expect(prompt).toContain("autopilot の付与、状態遷移");
     expect(prompt).toContain('<inbox-triage>{"id":"PJR-AB12"');
     expect(prompt).toContain("<ticket>\n# PJR-AB12 本文\n</ticket>");
+
+    const english = buildInboxTriagePrompt(entry, "# PJR-AB12 Body", "en");
+    expect(english).not.toMatch(/[\u3000-\u30ff\u3400-\u9fff]/u);
+    expect(english).not.toMatch(/\{(?:origins|id|open|close|max)\}/);
+    const example = /<inbox-triage>(\{.*\})<\/inbox-triage>/.exec(english)![1]!;
+    expect(parseInboxTriageProposal(`<inbox-triage>${example}</inbox-triage>`, "PJR-AB12").ok).toBe(
+      true,
+    );
   });
 });

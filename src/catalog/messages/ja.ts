@@ -70,4 +70,58 @@ export const ja = {
   "generate.notWritten": "Not written ({domain}): 検証エラーのため書き込みを中止した。",
   "generate.varWithPlan":
     "--var は --plan と併用できない。placeholder の値は dct-plan-<domain>.yaml の variables （根拠付き）を正本にする。",
+
+  "prompt.input.data-flow": "データフロー（主要判定根拠）",
+  "prompt.input.upstream-deliverable": "上流成果物",
+  "prompt.input.existing-catalog": "既存カタログ（基準線）",
+  "prompt.input.template": "テンプレート",
+  "prompt.input.other": "その他",
+  "prompt.title": "# DCT成果物インスタンス判定指示（{domain}）",
+  "prompt.intro":
+    "project {project} の domain `{domain}` について、下記の入力文書だけを読み、必要な成果物インスタンス・placeholder 値・採用しない候補・未確定事項を判定する。",
+  "prompt.output.heading": "## 1. 出力",
+  "prompt.output.path": "- 出力先: `{path}`",
+  "prompt.output.schema": "- 準拠スキーマ: `{path}`（構造から外れた項目を追加しない）",
+  "prompt.output.yamlOnly":
+    "- 出力は YAML のみとする。判断の説明は `rationale` / `open_questions` に構造化して書く。",
+  "prompt.output.notCatalog":
+    "- 成果物カタログ（`dct-<domain>.yaml`）そのものを書かない。`groups` / `base_path` / `done_criteria` はテンプレートとジェネレーターの責務である。",
+  "prompt.input.heading": "## 2. 入力",
+  "prompt.input.templateLine": "- テンプレート: `{path}`（id: `{id}`）",
+  "prompt.input.missing":
+    "- 判定対象の入力文書が解決できていない。判定を行わず、入力不足として報告する。",
+  "prompt.input.line": "- {label}: `{path}`",
+  "prompt.input.only":
+    "上記以外の文書を根拠にしない。追加の入力が必要な場合は `open_questions` に必要文書を書く。",
+  "prompt.steps.heading": "## 3. 判定手順",
+  "prompt.steps.read":
+    "1. データフロー文書を読み、業務領域・処理単位・登場する情報の区分を洗い出す。",
+  "prompt.steps.instances":
+    "2. テンプレートの各項目について、この domain で必要なインスタンスを決める。",
+  "prompt.steps.pattern":
+    "3. `iteration_pattern` を決める。複数業務領域へ項目を複製する場合は `pattern-a`、単一業務領域を処理単位ごとの固定 `local_id` へ分割する場合は `pattern-b` とする。",
+  "prompt.steps.patternA":
+    "4. `pattern-a` では placeholder（`_TERM_` 等）ごとに `variables` へ値・根拠・理由を書き、`local_id` は展開後の値と一致させる。",
+  "prompt.steps.patternB":
+    "5. `pattern-b` では `variables` を使わず、処理単位ごとに固定 `local_id` を与え、由来するテンプレート項目を `template_local_id` に書く。",
+  "prompt.steps.exclusions":
+    "6. 採用しないテンプレート項目・業務領域は `exclusions` に候補と理由を書く。",
+  "prompt.steps.open":
+    "7. 入力から根拠を得られない placeholder・要否・名称・依存関係は確定させず、`open_questions` に理由と次のアクションを書く。",
+  "prompt.rules.heading": "## 4. 判定の制約",
+  "prompt.rules.evidence":
+    "- すべての `deliverables[]` と `variables[]` に、入力文書の ID またはパスを `evidence` として1件以上書く。",
+  "prompt.rules.noGuess":
+    "- 根拠のない項目を推測で確定しない。確度が低い判断は `confidence: low` とし、`open_questions` を併記する。",
+  "prompt.rules.localId":
+    "- `local_id` は kebab-case とし、placeholder を残さない。プロジェクト内で一意にする。",
+  "prompt.rules.dependsOn":
+    "- `depends_on` には、この plan 内の `local_id` または既存カタログの `local_id` だけを書く。",
+  "prompt.rules.existingCatalog":
+    "- この domain には既存カタログがある（{paths}）。既存 `local_id` を落とす場合は `exclusions` に理由を書く。",
+  "prompt.rules.existingPlan":
+    "- 既存の判定結果 `{path}` がある。無条件に置き換えず、差分をレビューできる形で更新理由を `notes` に書く。",
+  "prompt.finish.heading": "## 5. 完了確認",
+  "prompt.finish.fix":
+    "検証がエラーを返す場合は、推測で埋めずに指摘された項目を修正するか `open_questions` へ移す。",
 } as const;

@@ -82,20 +82,20 @@ exec の result の commit 前検査にも、利用リポジトリに設定が�
 - `en` で英語になるのは、いまは次のものです。ほかの文は日本語のまま出ます。
   - `build --only dashboard` が作る 3 つの文書（`dashboard.md`・`exec-records.md`・`catalog-scaffold.md`）
   - `build --only yaml-pages` が作る YAML の表示ページの見出し・表の列・注記。YAML の中身は訳しません。
-  - `build --only catalog` が作る成果物カタログの表示ページと索引、`catalog` の画面の表示とエラー。`catalog plan prompt` が出す agent への指示は日本語のままです。
+  - `build --only catalog` が作る成果物カタログの表示ページと索引、`catalog` の画面の表示とエラー。`catalog plan prompt` が出す agent への指示。
   - `build --only register` が作る登録簿の一覧と派生ビュー、`register` の画面の表示とエラー。`register add` などが新しく作る個票（英語の雛形から作ります）。すでにある個票の見出しは書き換えず、日本語と英語の個票が混ざっていても同じに扱います。
   - `build --only exec`（`exec refresh`）と `exec claim` が作るガントチャート（`gantt-chart*.md`・`gantt-chart*.svg`）の題・表の列・進捗サマリー。`exec` の記録と状態のコマンドの画面の表示は、どの設定でも英語です。
   - `exec run` が result に書く見出し・表の列・注記・引き継ぎ（保護機構の停止、最上位の新規ファイル、トレーサビリティなど）と、検証が該当しない理由、job と review の判定の文。`exec smoke` が起票する待ちの理由。
-  - `exec plan`・`exec run` が作る plan・result・review の文書。選んだ言語の雛形（`docs/<locale>/specdojo/exec-templates/`）を使い、CLI が差し込む文と、plan に載せる共通のレビュー観点の題名・確認内容も同じ言語にそろえます。その言語の雛形が無い文書は日本語の雛形で作り、`[output_locale] <雛形>: no 'en' version; using the 'ja' version` と標準エラー出力に知らせます。英語の雛形は、いまは登録簿の項目を `approach` なしで実行するときの分だけです。利用リポジトリに置いた雛形は、日本語だけでも package の英語の雛形より優先します。
+  - `exec plan`・`exec run` が作る plan・result・review の文書。選んだ言語の雛形（`docs/<locale>/specdojo/exec-templates/`）を使い、CLI が差し込む文と、plan に載せる共通のレビュー観点の題名・確認内容も同じ言語にそろえます。その言語の雛形が無い文書は日本語の雛形で作り、`[output_locale] <雛形>: no 'en' version; using the 'ja' version` と標準エラー出力に知らせます。英語の雛形は、package が持つすべての雛形にあります。利用リポジトリに置いた雛形は、日本語だけでも package の英語の雛形より優先します。
   - `exec run` は、設定によらずどちらの言語の plan・result・個票も読みます。途中で設定を切り替えても、前に作った文書のまま再開できます。
   - `orchestrator watch-scan` の朝報告・見張りの記録の文・画面の種類の名前。朝報告は、前の言語で書いた記録の決まった文も選んだ言語に直して載せます。診断の agent への指示も選んだ言語で書きます。
   - `trace specs` が作る対応表と検査の表示、`trace stale --report` が書く朝報告。対応表は `build` では作り直されないため、切り替えた後に `trace specs` を流します。
   - `test-docs generate` が作る派生レポート（`cbt-report.md`）と旧形式の文書、画面の診断とエラー。これも `build` では作り直されないため、切り替えた後に `test-docs generate` を流します。
-  - `schedule strategy generate` が作る strategy の題名・段や節目の名前・注記と、画面のエラーと警告。`build --only schedule` が作る track の題名と完了済みの task の名前。段の `description` は agent への指示のため日本語のままです。どちらも一括の `build` では作り直されないため、切り替えた後に `schedule strategy generate --force`、`build --only schedule --force` の順に流します。
-  - `grade run`・`grade apply` が採点の記録に付ける、機械の検査と大きさの指標の指摘の文、`grade run --kata` の結果の一覧。採点者への指示は日本語のままです。記録の文は、次に採点したときに切り替わります。
+  - `schedule strategy generate` が作る strategy の題名・段や節目の名前・注記と、画面のエラーと警告。`build --only schedule` が作る track の題名と完了済みの task の名前。段の `description`（agent への指示）。どちらも一括の `build` では作り直されないため、切り替えた後に `schedule strategy generate --force`、`build --only schedule --force` の順に流します。
+  - `grade run`・`grade apply` が採点の記録に付ける、機械の検査と大きさの指標の指摘の文、`grade run --kata` の結果の一覧、採点者への指示（plan）。記録の文は、次に採点したときに切り替わります。
   - `coordinator dashboard` の表と、`coordinator plan draft` が起票する計画の題・表・入力。`notice apply` が起票する項目に CLI が付ける文。`init`・`config init` が書くメンバー名簿と成果物カタログの索引の題名・説明と、`init`・`config init --project` の画面の表示（`init` で英語を選んだときと、`output_locale` を `en` にした設定がすでにあるとき）。オプションの値の誤りは、どの設定でも英語で示します。`exec run` が review の前の採点を実行しない理由の表示。お知らせの本文と、カタログの雛形から取る領域の表示名は日本語のままです。
-  - `orchestrator handoff` が起票する項目の題と、「進行中」・「判断待ち」の章の中身。`orchestrator night` の朝報告と、起票する承認待ちの題・説明。`orchestrator integration-tests` の朝報告、`orchestrator inbox-triage` が案を拒否した理由。`orchestrator attach` が会話に入れる `[specdojo]` の行と、仕分けの agent への指示は日本語のままです。
-  - `init`・`config init` が `.gitignore` と `.gitattributes` に足す見出しのコメント、`config scaffold --viewpoints` が書くレビュー観点の題名、廃止した `register_sync` のエラーに出る手順の案内（案内先のガイドは日本語です）。すでに書いたコメントは、切り替えても書き直しません。コマンドの `--help` は、どの設定でも英語です。
+  - `orchestrator handoff` が起票する項目の題と、「進行中」・「判断待ち」の章の中身。`orchestrator night` の朝報告と、起票する承認待ちの題・説明。`orchestrator integration-tests` の朝報告、`orchestrator inbox-triage` が案を拒否した理由。`orchestrator attach` が会話に入れる `[specdojo]` の行と、仕分けの agent への指示。
+  - `init`・`config init` が `.gitignore` と `.gitattributes` に足す見出しのコメント、`config scaffold --viewpoints` が書くレビュー観点の題名、廃止した `register_sync` のエラーに出る手順の案内（同じ言語のガイドを示します）。すでに書いたコメントは、切り替えても書き直しません。コマンドの `--help` は、どの設定でも英語です。
   - `devcontainer scaffold` と `init` が書く `ssh-config.sample` のコメントと、`devcontainer scaffold`・`devcontainer host-script` の画面の表示。雛形から写すスクリプトと provider の設定例のコメントは、どの設定でも英語です。agent と skill への指示文は日本語のままです。`config scaffold` と、`--project` を付けない `config init` の画面の案内は英語です。
 - 対話型オーケストレーターと統括オーケストレーターも、この設定の言語で会話し、commit のメッセージと起票する項目の題・説明・本文を書きます。別の言語で話しかけると、会話だけがその言語になります（[[specdojo:orchestrator-operation-guide|オーケストレーター運用ガイド]]）。
 - 登録簿の件名や task 名など、project のデータは訳しません。ID・設定のキー・コマンド名・状態の値も、どちらの言語でも同じです。

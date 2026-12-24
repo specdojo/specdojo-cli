@@ -66,9 +66,9 @@ interfaces:
     source: Sales management CLI on the shop terminal
     target: receipt-print CLI and the shop printer
     direction: bidirectional
-    kind: コマンド # command
+    kind: Command
     # The input text and the result JSON and diagnostics are mixed. The detailed contract is the authoritative source for the details of the format and structure.
-    format: その他 # other
+    format: Other
     timing: When printing is requested after the checkout is finalized and the copy is saved. For reprinting, when it is requested manually after the paper is checked
     error_handling: >-
       On a print failure or an unknown result, the CLI keeps the checkout, and keeps the not-printed warning and the copy.

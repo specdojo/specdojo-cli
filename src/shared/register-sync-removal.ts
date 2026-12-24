@@ -1,11 +1,8 @@
 // `register_sync` は 0.19.0 で外した（PJR-0FSB）。共有の設定・手元の設定のどちらに残っていても
 // 読み込みを止め、`sync` への書き換え方と移行の手順の場所を示す。
 import { sharedTranslator } from "./messages/index.js";
-import type { OutputLocale } from "./output-locale.js";
-
-/** Guide that holds the steps moving a project from the removed `register_sync` to `sync`. */
-export const REGISTER_SYNC_MIGRATION_URL =
-  "https://docs.specdojo.org/ja/specdojo/guides/register-operation-guide.html";
+import { docsSiteUrl } from "./docs-site.js";
+import { DEFAULT_OUTPUT_LOCALE, type OutputLocale } from "./output-locale.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -39,6 +36,8 @@ export function removedRegisterSyncMessage(
     `"sync": ${JSON.stringify(syncReplacementFor(value))}.${customBranch} ` +
     `Before switching, take every entry on the old register branch (unpublished ones included) ` +
     `into the integration branch; specdojo 0.19.0 no longer reads that branch. ` +
-    sharedTranslator(locale)("registerSync.steps", { url: REGISTER_SYNC_MIGRATION_URL })
+    sharedTranslator(locale)("registerSync.steps", {
+      url: docsSiteUrl("guides/register-operation-guide", locale ?? DEFAULT_OUTPUT_LOCALE),
+    })
   );
 }

@@ -33,6 +33,8 @@ export interface TranslationPair {
   /** `docs/<locale>/...` の形の、リポジトリからのパス。相対リンクの解決に使う。 */
   sourcePath: string;
   translationPath: string;
+  /** frontmatter に書けない翻訳の、`docs/<locale>/translated-from.yaml` にある記録。 */
+  listedRecord?: unknown;
 }
 
 interface DocumentStructure {
@@ -46,6 +48,8 @@ interface DocumentStructure {
 }
 
 const JAPANESE_RE = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/u;
+/** コードの行は、全角の記号（`〜`・`（）` など）だけでも訳で書き換える。 */
+const JAPANESE_CODE_RE = /[\u3000-\u30ff\u3400-\u9fff\uff00-\uffef]/u;
 const HEADING_NUMBER_RE = /^\d+(?:\.\d+)*\.\s+/u;
 const WIKILINK_RE = /\[\[([^\]|\\]+)/gu;
 const EXTERNAL_URL_RE = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/iu;
@@ -202,6 +206,12 @@ function checkLinks(
   });
 }
 
+/** コードの中の Markdown の表の区切り行は、訳した語の幅に合わせて長さが変わる。 */
+function normalizeCodeLine(line: string): string {
+  const text = line.trimEnd();
+  return /^\s*\|[\s:|-]+\|$/u.test(text) ? text.replace(/-{3,}/gu, "---") : text;
+}
+
 /** コードの中の日本語（コメント・図のラベル・対話）は訳す。日本語のない行は原文と同じはず。 */
 function checkCodes(
   source: DocumentStructure,
@@ -235,7 +245,9 @@ function checkCodes(
       );
     }
     const changed = expected.lines.findIndex(
-      (line, i) => !JAPANESE_RE.test(line) && line.trimEnd() !== actual.lines[i]!.trimEnd(),
+      (line, i) =>
+        !JAPANESE_CODE_RE.test(line) &&
+        normalizeCodeLine(line) !== normalizeCodeLine(actual.lines[i]!),
     );
     if (changed === -1) return [];
     return finding(
@@ -276,11 +288,15 @@ function checkTables(
  * 判定は CLI の `index stale-translations`（src/docs/translation-staleness.ts）と同じ。
  * docs-lint は単独で配る package で src を import できないため、ここにも置く。
  */
-function checkVersion(source: string, translation: DocumentStructure): TranslationFinding[] {
+function checkVersion(
+  source: string,
+  translation: DocumentStructure,
+  listedRecord: unknown,
+): TranslationFinding[] {
   const error = (message: string): TranslationFinding[] => [
     { kind: "version", severity: "error", message },
   ];
-  const record = translation.metadata.translated_from;
+  const record = translation.metadata.translated_from ?? listedRecord;
   if (!isRecord(record)) return error("translated_from is missing");
   const date =
     record.date instanceof Date && !Number.isNaN(record.date.valueOf())
@@ -408,7 +424,7 @@ export function checkTranslationStructure(
   const source = readStructure(pair.source, pair.sourcePath);
   const translation = readStructure(pair.translation, pair.translationPath);
   return [
-    ...checkVersion(pair.source, translation),
+    ...checkVersion(pair.source, translation, pair.listedRecord),
     ...checkId(source, translation),
     ...checkHeadings(source, translation),
     ...checkLinks(source, translation),

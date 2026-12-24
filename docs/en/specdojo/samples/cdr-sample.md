@@ -85,7 +85,7 @@ For each kind of change, execute the following commands and make them succeed be
 | `npm run test:integration` | Integration tests that use the DB (starts a PostgreSQL container) | When the DB connection or a migration is changed | Do not execute it in the sandbox of the agent; execute it in GitHub Actions of the pull request. When a CI failure cannot be fixed, report the details |
 | `npm run build`            | Build of Next.js (separation of server and client)                | When `app/` is changed                           | Fix the imports of the files that appear in the build errors                                                                                           |
 
-- When you change the calculation of amounts or the update of outstanding credit balances, add unit tests for the following boundaries against the credit limit. The credit limit is `顧客台帳.つけ上限` (the credit limit in the customer ledger) in [[specdojo:dmd-sample|Data Migration Design: Customer Ledger and Outstanding Credit Balances]]; it is held as an integer in yen including tax, and not set means no limit.
+- When you change the calculation of amounts or the update of outstanding credit balances, add unit tests for the following boundaries against the credit limit. The credit limit is `Customer ledger.Credit limit` in [[specdojo:dmd-sample|Data Migration Design: Customer Ledger and Outstanding Credit Balances]]; it is held as an integer in yen including tax, and not set means no limit.
   - With a balance of 0 yen, a credit sale is accepted.
   - When the balance after the sale is exactly the credit limit, the credit sale is accepted.
   - When the balance after the sale exceeds the credit limit by 1 yen, a validation result that the limit is exceeded is returned.

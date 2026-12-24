@@ -159,7 +159,7 @@ classes: {
 }
 
 external: "_EXTERNAL_NAME_" { class: actor }
-process: "_PROCESS_NAME_\n_PROCESS_ID_（_OWNER_ROLE_）" { class: process_GROUP }
+process: "_PROCESS_NAME_\n_PROCESS_ID_ (_OWNER_ROLE_)" { class: process_GROUP }
 master_store: "_MASTER_STORE_NAME_" { class: store_master }
 transaction_store: "_TRANSACTION_STORE_NAME_" { class: store_transaction }
 

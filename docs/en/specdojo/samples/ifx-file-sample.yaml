@@ -120,7 +120,7 @@ timing: >-
   after the receipt is printed, and at the comparison for resuming after an interruption or failure
 
 transport:
-  method: ローカルファイルシステム # local file system
+  method: Local file system
   endpoint: <store-data-dir>/ (.session/ and data/sales/)
   frequency: Each time a transaction operation is performed
   atomic_write: >-

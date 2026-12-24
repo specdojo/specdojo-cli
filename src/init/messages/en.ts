@@ -49,9 +49,9 @@ export const en = {
     "Omitted pipeline.parent_validations: no supported npm scripts were found in package.json.",
 
   "next.bootstrap":
-    "Next steps:\n  1. Run npm run {script}.\n  2. The orchestrator starts configuration from stage 0 of orchestrator brief (project ID and name, then other settings as needed).",
+    "Next steps:\n  1. Run {command}\n  2. The orchestrator starts configuration from stage 0 of orchestrator brief (project ID and name, then other settings as needed).",
   "next.title": "Next steps:",
-  "next.orchestrator": "Run npm run {script} and create the first register item.",
+  "next.orchestrator": "Run {command} and create the first register item.",
   "next.firstItem": "Create the first register item.",
   "next.exec":
     "To run an item without the orchestrator: npx specdojo exec run --register <id> --executor-by {executor} --reporter-by {reporter}",

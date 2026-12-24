@@ -606,6 +606,7 @@ async function runGradeUnlocked(
           embedDocuments: opts.embedDocuments,
           doneCriteriaByPath: criteria,
           withoutPreviousFindings: opts.withoutPreviousFindings,
+          locale,
         });
         document.actor = lane.actor;
         document.status = "pending";

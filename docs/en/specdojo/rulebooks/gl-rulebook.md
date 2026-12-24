@@ -110,15 +110,15 @@ Base a new ID on nouns, and avoid abbreviations that are hard to understand.
 
 ### 6.3. Decisions on metadata and the root structure
 
-- Good example: `title: 用語集（販売）` (Glossary (Sales)), `locale: ja`, and `terms` at the root.
+- Good example: `title: Glossary (Sales)`, `locale: en`, and `terms` at the root.
 - Bad example: Wrap the whole in `specdojo:`, or substitute sentences for `terms`.
 
 ### 6.4. Decisions on headwords and English names
 
 Match `term` with the name used in guides, screens, and the CLI, and place paraphrases and past notations in `aliases`. Write English names and English terms (headwords, `englishName`, and English notation in the body) in lowercase. The only exceptions are words established with capitals as names of SpecDojo concepts (such as Kata) and proper nouns (such as SpecDojo).
 
-- Good example: `term: つけ` (sale on credit), `englishName: sale on credit`, `aliases: [ツケ, 掛け売り]` (a different notation, and another word for selling on credit).
-- Bad example: Make “sale on credit” `term: 売掛債権取引` (accounts receivable transaction), and make the English name `Sale On Credit`.
+- Good example: `term: sale on credit`, `englishName: sale on credit`, `aliases: [credit sale, tab]` (another word for the same sale, and the word used in the shop).
+- Bad example: Make “sale on credit” `term: accounts receivable transaction`, and make the English name `Sale On Credit`.
 
 ### 6.5. Decisions on definitions, notes, and the basis
 

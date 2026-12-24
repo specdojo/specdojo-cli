@@ -73,7 +73,7 @@ In the sections that contain a table, the following columns are required. Use th
 
 | Section                 | Required columns                                                                                                                           |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Impact analysis summary | Degree of impact, Count, Main affected data, Priority response (`要` (Needed) / `否` (Not needed))                                         |
+| Impact analysis summary | Degree of impact, Count, Main affected data, Priority response (`Needed` / `Not needed`)                                                   |
 | Detailed impact list    | Affected data, Need for change, Degree of impact, Response, Basis for the decision, Notes                                                  |
 | Response                | Degree of impact, Response item, Due date, Owner, Premises, Done criteria                                                                  |
 | Unresolved matters      | Open question, Missing information, Impact on decisions and responses, Interim handling, Decision deadline, Owner, Register item copied to |
@@ -115,7 +115,7 @@ This section shows the decision criteria for each section, with good and bad exa
 ### 6.4. Detailed impact list
 
 - In the basis for the decision, always write the impact on structure and consistency, on data verification and migration tests, and on implementation changes. For a viewpoint without impact, leave the reason as well.
-- Make the response one of `実施` (Implement) / `代替` (Alternative) / `見送り` (Defer), and write constraints, premises, and the IDs of the affected deliverables in the notes.
+- Make the response one of `Implement` / `Alternative` / `Defer`, and write constraints, premises, and the IDs of the affected deliverables in the notes.
 
 | Viewpoint              | Good example                                                                                                                                                                                   | Bad example                 |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |

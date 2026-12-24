@@ -311,7 +311,7 @@ JSON は用途によって責務と必要な識別情報が異なるため、Mar
 
 成果物種別によって追加項目を使用できる場合があります。正確な許可項目と型は成果物スキーマを正本とします。
 
-`translated_from` は型の文書の翻訳にも使います。書き方は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の `多言語文書のID方針（言語スコープ）`、翻訳の鮮度の確認は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の `index stale-translations` を参照してください。
+`translated_from` は型の文書の翻訳にも使います。frontmatter に書けない YAML と `exec-templates` の翻訳は、同じ値を `docs/<locale>/translated-from.yaml` の一覧に書きます。書き方は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の `多言語文書のID方針（言語スコープ）`、翻訳の鮮度の確認は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の `index stale-translations` を参照してください。
 
 ### 6.1. 型付き参照（`relations`）
 

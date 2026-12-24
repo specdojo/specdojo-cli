@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 968a4d25680f087a7cfe92ca13dc2e25a6e2fe1be9e4e90748adda1254fdb887
+    source_hash: 45a9ba817b576f001ff37de24acd6d79da010fc2b98f70364119a6959282a1c3
     date: "2026-12-24"
 ---
 
@@ -417,7 +417,7 @@ When there is no template for the `approach`, it falls back to the template of t
 
 The common conventions combine `xp-common-conventions-template.md` (common to edit / review) with the one corresponding to `mode`, `xep-common-conventions-template.md` (only for edit) or `xrp-common-conventions-template.md` (only for review). In the prefixes, `x` stands for exec, `p` for plan, and `e` / `r` for edit / review. The parts between the `plan-essentials` markers of each file are expanded in order at the position of `_COMMON_CONVENTIONS_` in the plan, and the paths of both files are given in the guidance to read the details of the conventions. A local fragment without markers is expanded in full. The plan of grade does not use these conventions.
 
-In a saved plan, the expanded common conventions are recorded at the end in the form `` `共通規約 sha256:<hash of the content>` `<path from the repository root>` `` (`共通規約`, “common conventions”, is a fixed string). The conventions themselves are saved in `<execution_path>/conventions/<SHA-256>.txt`, only once per version, in plain text so that formatting does not change the content.
+In a saved plan, the expanded common conventions are recorded at the end in the form `` `Common conventions sha256:<hash of the content>` `<path from the repository root>` ``. When `output_locale` in the settings is `ja`, the label is `共通規約` instead of `Common conventions`. When a plan is read, either label is accepted whatever the setting. The conventions themselves are saved in `<execution_path>/conventions/<SHA-256>.txt`, only once per version, in plain text so that formatting does not change the content.
 
 Observe the following when editing or moving a plan.
 

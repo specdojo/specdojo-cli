@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: aba43daf350467c2e9807f2c20b0e4bc1739338450d554856ecf64b14e97e649
+    source_hash: 2ce8f6976f7184d10f600950c605b9b6457860717d61b035af7eff8d7d9808c5
     date: "2026-12-24"
 ---
 
@@ -313,7 +313,7 @@ As an example, an exec event follows the contract of the event format and repres
 
 Additional fields may be available depending on the type of deliverable. The deliverable schema is the authoritative source for exactly which fields are permitted and for their types.
 
-`translated_from` is also used in translations of kata documents. See `ID policy for multilingual documents (language scope)` in the [[specdojo:id-and-file-naming-standard|ID and File Naming Standard]] for how to write it, and `index stale-translations` in the [[specdojo:command-reference-deliverables|CLI Command Reference (Deliverables and Planning)]] for checking whether translations are up to date.
+`translated_from` is also used in translations of kata documents. For translations of YAML files and `exec-templates`, which cannot hold it in their frontmatter, write the same values in the list `docs/<locale>/translated-from.yaml`. See `ID policy for multilingual documents (language scope)` in the [[specdojo:id-and-file-naming-standard|ID and File Naming Standard]] for how to write it, and `index stale-translations` in the [[specdojo:command-reference-deliverables|CLI Command Reference (Deliverables and Planning)]] for checking whether translations are up to date.
 
 ### 6.1. Typed references (`relations`)
 

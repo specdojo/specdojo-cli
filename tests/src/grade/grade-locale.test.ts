@@ -9,7 +9,11 @@ import {
 } from "../../../src/exec/agent-plan.js";
 import { parseGradeDocument } from "../../../src/grade/core.js";
 import { registerGradeCommand } from "../../../src/grade/grade.js";
-import { deterministicResults, renderGradePlan } from "../../../src/grade/plan.js";
+import {
+  deterministicResults,
+  renderGradePlan,
+  renderGradeReporterPlan,
+} from "../../../src/grade/plan.js";
 import { previousAgentFindings } from "../../../src/grade/previous-findings.js";
 import { gradeResultPathForDocument, readGradeResult } from "../../../src/grade/result.js";
 import { runGrade, type GradeRunOptions } from "../../../src/grade/run.js";
@@ -45,6 +49,8 @@ const DOCUMENT_BODY = `Keep the release notes current. _TODO_ add an owner.
 
 Keep the release notes current. Review them every week and archive the old ones.
 `;
+
+const packageRoot = process.cwd();
 
 let root: string;
 let previousDirectory: string;
@@ -291,6 +297,99 @@ describe("grade output language", () => {
 
     expect(recorded()).toContain("Size metrics:");
     expectNoJapanese(recorded());
+  });
+});
+
+describe("instructions to the grader", () => {
+  const DELIVERABLES = {
+    markdown: {
+      path: "docs/overview.md",
+      content: `---\nspecdojo:\n  id: test:overview\n  type: project\n  status: draft\n  rulebook: test:example-rulebook\n---\n\n# Overview\n\n${DOCUMENT_BODY}`,
+    },
+    yaml: {
+      path: "docs/list.yaml",
+      content: "id: test:list\ntype: api\nstatus: draft\ntitle: List\nrulebook: none\n",
+    },
+  };
+  const MACHINE_LINE_RE =
+    /^(?:\[(?:END )?(?:VIEWPOINT|DONE_CRITERIA)|LEVEL:|CAUSE:|- `(?:target|rubric))/;
+
+  function plans(locale: OutputLocale): string[] {
+    const viewpoints = loadViewpoints("test");
+    const common = { projectId: "test", viewpoints, locale };
+    const doneCriteria = [
+      { id: "DC-001", text: "Has an owner.", roles: ["QE"], viewpoint: "vp-content" },
+    ];
+    return [
+      { target: "kata" as const, path: GRADE_RUN_DOCUMENT },
+      { target: "deliverable" as const, path: DELIVERABLES.markdown.path, doneCriteria },
+      { target: "deliverable" as const, path: DELIVERABLES.yaml.path, doneCriteria },
+    ].flatMap((document) => [
+      renderGradePlan({ ...common, ...document }),
+      renderGradePlan({
+        ...common,
+        ...document,
+        embedDocuments: true,
+        references: ["docs/example-authoring-standard.md"],
+        referenceExample: DELIVERABLES.markdown.path,
+      }),
+      renderGradePlan({
+        ...common,
+        ...document,
+        embedDocuments: true,
+        maxEmbeddedDocumentCharacters: 1,
+      }),
+      renderGradeReporterPlan({ ...common, ...document }),
+    ]);
+  }
+
+  it("writes every plan in English with the same markers as in Japanese", () => {
+    for (const { path, content } of Object.values(DELIVERABLES)) write(path, content);
+    write("docs/example-authoring-standard.md", "# Standard\n");
+
+    const english = plans("en");
+    const japanese = plans("ja");
+
+    const machineLines = (plan: string): string[] =>
+      plan.split("\n").filter((line) => MACHINE_LINE_RE.test(line));
+    english.forEach((plan, index) => {
+      expectNoJapanese(plan);
+      expect(plan).not.toMatch(/\{[A-Za-z]+\}/);
+      expect(machineLines(plan)).toEqual(machineLines(japanese[index]!));
+    });
+    expect(english[0]).toContain("message of new findings in English");
+    expect(japanese[0]).toContain("message は日本語で記述する");
+  });
+
+  it("shows the common viewpoints and the rubric levels in English", () => {
+    const common = join(packageRoot, "docs/ja/specdojo/defaults/pm-review-viewpoints.yaml");
+    const viewpoints = load(readFileSync(common, "utf8")) as ReviewViewpointsDoc;
+
+    const plan = renderGradePlan({
+      target: "kata",
+      path: GRADE_RUN_DOCUMENT,
+      projectId: "test",
+      viewpoints,
+      locale: "en",
+    });
+
+    expectNoJapanese(plan);
+    expect(plan).toContain("- 4 (Good, review=complete)");
+    expect(plan).toContain("vp-arc-conciseness");
+  });
+
+  it("follows output_locale in a run", async () => {
+    setLocale("en");
+    const read: string[] = [];
+    executePlan.mockImplementation((options) => {
+      read.push(readFileSync(options.planPath, "utf8"));
+      return Promise.resolve(execution("success", MARKERS));
+    });
+
+    await runAndShow(single("plan-language"));
+
+    expect(read).toHaveLength(1);
+    expectNoJapanese(read[0]!);
   });
 });
 

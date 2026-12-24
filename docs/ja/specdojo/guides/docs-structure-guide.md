@@ -62,7 +62,7 @@ SpecDojoで扱うドキュメントの全体構成について、以下のガイ
 
 ### 1.2. 翻訳文書
 
-翻訳は正本と同じ ID を持ち、翻訳元の版を `translated_from` に記録します。書き方は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の `多言語文書のID方針（言語スコープ）`、古くなった翻訳の確認方法は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の `index stale-translations` を参照してください。
+翻訳は正本と同じ ID を持ち、翻訳元の版を `translated_from` に記録します。YAML と、plan・result の雛形（`exec-templates`）は frontmatter に書けないため、`docs/<locale>/translated-from.yaml` の一覧に記録します。書き方は [[specdojo:id-and-file-naming-standard|ID・ファイル命名標準]] の `多言語文書のID方針（言語スコープ）`、古くなった翻訳の確認方法は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の `index stale-translations` を参照してください。
 
 ## 2. ドキュメントの分類
 

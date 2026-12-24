@@ -196,7 +196,7 @@ CLI が作る文と文書の言語は、設定の `output_locale`（既定は `j
 
 plan と result に差し込む文も、同じように表へ置きます。plan の文は `src/shared/messages`、result の文は `src/exec/messages` です。文の言語は設定ではなく、実際に使った雛形の言語にそろえます（`resolveExecTemplate`・`resolvePlanTemplate` が返す `locale`）。英語の雛形が無いときに、日本語の雛形へ英語の文が混ざらないようにするためです。plan と result の見出しは `src/shared/document-headings.ts` の対応の表だけに置き、雛形・書き出し・読み取りの 3 つで同じ語を使います。雛形を訳すときは、先にこの表へ見出しの語を足します。
 
-採点の指示・会話に入れる合図・`catalog plan prompt` の文は、日本語のまま残し、対象に含めません。ファイルやフォルダがまるごとそうした文なら `EXEMPT_PATHS` に理由とともに書き、一部だけなら、その文か、それを含む宣言の直前に `// i18n-exempt: <理由>` と書きます。
+採点の指示・会話に入れる合図・`catalog plan prompt` の文も、ほかの文と同じく表に置きます。訳さずに残す文があるときは、ファイルやフォルダがまるごとその文なら `EXEMPT_PATHS` に理由とともに書き、一部だけなら、その文か、それを含む宣言の直前に `// i18n-exempt: <理由>` と書きます。
 
 外部の i18n のライブラリーは使っていません。必要な機能が 2 つの言語の表・値の差し込み・単数と複数の切り替えだけで、鍵と値の検査は TypeScript の型と `tests/src/shared/message-catalogs.test.ts` で足りるためです。
 

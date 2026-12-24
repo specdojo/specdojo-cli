@@ -11,11 +11,14 @@ import {
   type LimitRecord,
 } from "./attach-limit-record.js";
 import { NOTICE_MARKER } from "./attach-notify.js";
+import type { OutputLocale } from "../shared/output-locale.js";
 import type { OrchestratorProvider } from "./launch.js";
+import { orchestratorTranslator } from "./messages/index.js";
 
 /** 合図の文面（1 行）。新しい承認を与える文言を足さない。 */
-// i18n-exempt: 会話に入れる、agent への合図の文（PJR-BRCG）。
-export const RESUME_MESSAGE = `${NOTICE_MARKER} 利用上限がリセットされました。承認済みの範囲の作業を続けてください。`;
+export function resumeMessage(locale?: OutputLocale): string {
+  return `${NOTICE_MARKER} ${orchestratorTranslator(locale)("notify.resume")}`;
+}
 
 /** 画面に出ている上限の表示。 */
 export type LimitNotice = {
@@ -197,6 +200,7 @@ export class LimitResumer {
   constructor(
     private readonly read: LimitScreenReader,
     private readonly options: LimitResumeOptions = DEFAULT_LIMIT_RESUME,
+    private readonly locale?: OutputLocale,
   ) {}
 
   observe(view: DetectorView, now: number): void {
@@ -252,7 +256,7 @@ export class LimitResumer {
   /** 合図を入れる時期なら文面を返す。画面が待ち受けかは呼び出し側が確かめる。 */
   due(now: number): string | undefined {
     if (!this.limit || !this.notice || !this.afterReset(now) || !this.mayResume()) return undefined;
-    return RESUME_MESSAGE;
+    return resumeMessage(this.locale);
   }
 
   /** 合図を入れたら呼ぶ。同じ上限には 2 回入れない。 */

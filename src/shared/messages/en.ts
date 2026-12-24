@@ -18,7 +18,7 @@ export const en = {
   "dist.checkFailed": "could not check whether dist is up to date: {error}",
   "package.unreadableVersion": "Cannot read the version: {path}",
   "registerSync.steps":
-    "Steps: the section on moving from register_sync to sync (in Japanese) in {url}",
+    "For the steps, see the section on moving from register_sync to sync in {url}",
   "gitattributes.header": "Normalize line endings (added by specdojo init / config init)",
   "gitignore.header": "Dependencies and specdojo outputs (added by specdojo config init)",
   "viewpoints.title": "Review Viewpoints",
@@ -132,10 +132,10 @@ export const en = {
     "`node_modules/specdojo` in the working directory has no file with the same content as the running SpecDojo, so the content of the files that `specdojo:<path>` points to is given below. When a file must be passed as a file (for example, to a schema validation command), write the content under `tmp/` and use that path.",
 
   "plan.ticketInput.lead":
-    "Refer to the following inputs as premises of the work. The done criteria are in a separate section.",
+    "Read the following inputs before you start the work. The done criteria are in a separate section.",
   "plan.ticketInput.reference": 'See "{heading}" below.',
   "plan.ticket.noConditions":
-    "The ticket has no explicit done criteria, so treat its title and overview as the additional criteria.",
+    "The ticket does not state any done criteria, so use its title and overview as the additional criteria.",
   "plan.ticket.overview": "See the overview and done criteria of the ticket.",
   "plan.ticket.planningConditions":
     "Satisfy the generation steps and done criteria below, and the additional criteria set by the ticket.",
@@ -157,7 +157,7 @@ export const en = {
     "There is no `done_criteria` in a catalog. Use the done criteria of the ticket and the rulebook as the completion standard.",
   "plan.catalogless.bootstrap":
     "Write `specdojo.id: {id}` and `specdojo.rulebook: {rulebook}` in the frontmatter of the deliverable. Prepare the missing kata with the IDs and paths below, and declare the IDs of the recipe, sample, and template in the rulebook frontmatter. Do not create kata that are not needed; declare them as `not-needed`.",
-  "plan.catalogless.missingKata": "`{id}`: `{path}` (not created yet / missing)",
+  "plan.catalogless.missingKata": "`{id}`: `{path}` (does not exist yet)",
   "plan.catalogless.frontmatter":
     "Keep or write `specdojo.id: {id}` and `specdojo.rulebook: {rulebook}` in the frontmatter of the deliverable.",
   "plan.catalogless.target": "Deliverable: `{path}`",
@@ -165,7 +165,7 @@ export const en = {
   "plan.catalogless.finalize":
     "A person checks each criterion and the targets to finalize. The agent does not set the `status` of the deliverable to `ready`.",
   "plan.catalogless.evidence":
-    "Use the implementation paths given in the ticket as read-only input for the investigation. If no path is given, write it in the ticket before reflecting the implementation.",
+    "Investigate the implementation paths given in the ticket, and do not change them. If the ticket gives no path, add the paths to it before you describe the implementation in the deliverable.",
   "plan.evidence.none": "None (no `evidence_refs` or no catalog).",
   "plan.evidence.fromCatalog": "expanded from `evidence_refs` in the deliverable catalog",
   "plan.evidence.fromTicket": "written in the ticket",
@@ -178,12 +178,12 @@ export const en = {
   "plan.authoring.noExemplar": "None (create only the kata)",
 
   "plan.projectContext.lead":
-    "The following is context shared by the whole project. It is independent of `depends_on` and does not express an execution order or a basis between deliverables. Actually read it before starting the work, and keep the deliverable consistent with the project-level Why, terms, and decision principles.",
+    "The following documents give context for the whole project. They are separate from `depends_on`: being listed here does not mean that they must be completed first or that the deliverable is based on them. Open and read them before you start the work, and keep the deliverable consistent with why the project exists, its terms, and its decision principles.",
   "plan.projectContext.note":
-    "Use the project-level Why as a basis for judgement, and do not repeat its full text in the deliverable. Reflect only the conclusions and effects that the responsibility of the target deliverable needs.",
-  "plan.goals.owner": "Goals to achieve as the owner:",
+    "Use the reason why the project exists to guide your decisions, but do not copy its text into the deliverable. Include only the conclusions and effects that this deliverable needs in order to serve its purpose.",
+  "plan.goals.owner": "What the deliverable must achieve for its owner:",
   "plan.goals.downstream":
-    "Fitness as input for the downstream roles (the minimum; do not elaborate the content of each role, only make it work as input):",
+    "What the roles that use this deliverable next need from it (cover only what they need to start their own work; do not do their work here):",
   "plan.findings.omittedDocuments": {
     one: "{count} other document is omitted",
     other: "{count} other documents are omitted",

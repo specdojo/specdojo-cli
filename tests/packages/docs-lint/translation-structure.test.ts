@@ -165,6 +165,18 @@ describe("translation structure", () => {
     expect(findings[0]!.message).toContain("line 2 differs");
   });
 
+  it("allows translated full-width symbols and table widths in code", () => {
+    const code = (range: string, separator: string): string =>
+      `# x\n\n\`\`\`text\n${range}\n| A | B |\n${separator}\n\`\`\`\n`;
+    const source = code("P-01〜P-02", "| ------ | --- |");
+    const versionless = ({ kind }: TranslationFinding): boolean => kind !== "version";
+
+    expect(check(code("P-01 to P-02", "| --- | ----- |"), source).filter(versionless)).toEqual([]);
+    expect(check(code("P-01 to P-02", "| --- |"), source).filter(versionless)).toMatchObject([
+      { kind: "code" },
+    ]);
+  });
+
   it("reports code blocks that are missing or use another language", () => {
     expect(checkBody("```sh", "```bash")[0]!.message).toContain("language differs");
     expect(check(translationOf(SOURCE, BODY.replace(/```sh[\s\S]*```/u, "")))[0]!.message).toBe(
@@ -275,6 +287,20 @@ describe("specdojo-docs-lint translation-structure", () => {
     expect(actual.stdout).toContain("source not found: docs/ja/orphan.md");
     expect(run(root, "--unknown").status).toBe(2);
     expect(run(root, "missing/*.md").stderr).toContain("No Markdown files matched");
+  });
+
+  it("accepts the version recorded in the list for files without frontmatter", () => {
+    const source = "# 計画\n";
+    const hash = createHash("sha256").update(source).digest("hex");
+    const root = repository({
+      "docs/ja/plan.md": source,
+      "docs/en/plan.md": "# Plan\n",
+      "docs/en/translated-from.yaml": `files:\n  plan.md:\n    source_hash: ${hash}\n    date: "2026-12-01"\n`,
+    });
+
+    expect(run(root).status).toBe(0);
+    writeFileSync(join(root, "docs/ja/plan.md"), "# 計画 改\n");
+    expect(run(root).stdout).toContain("[version]: stale");
   });
 
   it("judges the source version in the same way as index stale-translations", () => {

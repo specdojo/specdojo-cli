@@ -38,7 +38,7 @@ CLI Command Reference: Grade
 | `grade result`           | 保存済み grade result を文書のパスで表示する                   |
 | `grade state`            | 文書ごとの pipeline state を表示・記録する（`--exhausted`）    |
 
-設定の `output_locale` を `en` にすると、CLI が付ける指摘（構造の検査、`_TODO_` などの残り、大きさの指標）の文と、`grade run --kata` の結果の一覧を英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。サイドカーの項目名と値の形は変わりません。採点者への指示（plan）はどの設定でも日本語で、採点者が書く指摘の文は `output_locale` では切り替わりません。すでにある結果の文は、次に採点したときに切り替わります。大きさの指標の指摘は、どちらの言語で書いた記録でも前回の結果として読みます。
+設定の `output_locale` を `en` にすると、CLI が付ける指摘（構造の検査、`_TODO_` などの残り、大きさの指標）の文と、`grade run --kata` の結果の一覧を英語で書きます（[[specdojo:specdojo-config-reference|SpecDojo設定リファレンス]]）。サイドカーの項目名と値の形は変わりません。採点者への指示（plan）も同じ言語で書き、判定の根拠と指摘の文をその言語で書くよう求めます。すでにある結果の文は、次に採点したときに切り替わります。大きさの指標の指摘は、どちらの言語で書いた記録でも前回の結果として読みます。
 
 ### 1.1. 対象の選択
 
@@ -215,7 +215,7 @@ specdojo grade run --target kata --worktree --run-id bps-nightly \
 
 パス参照の executor は判定前に、plan が示す評価対象、すべての参考資料、選定された良い実例をファイル読み取りツールで全文読み、実行ログに各パスの読み取り操作を残します。埋め込みを使う executor は、plan に埋め込まれた同じ範囲だけを読みます。参考資料は成果物間整合、良い実例は章ごとの具体性・根拠の密度・過不足を比較する材料であり、どちらも評価対象にはしません。実例の表現や欠点を機械的に転用せず、rubric と viewpoint を最終的な判定基準にします。必要な資料を読み取れない場合は、内容を推測せず異常終了します。grade plan の Frontmatter と「このタスクで行うこと / 対象項目 / 進め方 / 完了手順 / 異常終了の条件」の章構成は exec plan に準拠します。`vp-qe-config-validity` の機械的な検査は、`--target deliverable` では本文の `_TODO_` / `_ASSUMPTION_` を major にしますが、`--target kata` では `_TODO_` だけを major にします。sample の標準が未確定の事項を `_ASSUMPTION_` / `_UNDECIDED_` で明示するよう求めるためです。どちらの対象でも、インラインコードとコードブロックの中の目印は記法の説明とみなし、数えません。
 
-executor plan は JSON 契約を持ちません。各 viewpoint を `[VIEWPOINT <id>]` と `[END VIEWPOINT]` で囲み、`LEVEL: <0-4>` と、必要な `FINDING <severity> line=<line>: <message>` を申告します。判定根拠と新しい finding の `message` は日本語で記述し、固有名詞・識別子・引用は原文を保ってよいとします。marker 間の根拠と検討過程は自由記述です。この軽量な申告形式により、JSON を安定して生成できない agent でも分析を完了できます。
+executor plan は JSON 契約を持ちません。各 viewpoint を `[VIEWPOINT <id>]` と `[END VIEWPOINT]` で囲み、`LEVEL: <0-4>` と、必要な `FINDING <severity> line=<line>: <message>` を申告します。判定根拠と新しい finding の `message` は設定の `output_locale` の言語で記述し、固有名詞・識別子・引用は原文を保ってよいとします。marker 間の根拠と検討過程は自由記述です。この軽量な申告形式により、JSON を安定して生成できない agent でも分析を完了できます。
 
 finding の `line` は、指摘の対象そのものの行です（対象の直前の行ではありません）。Markdown では Frontmatter とその直後の空行を除く本文の 1 始まり、YAML では元のファイルの 1 始まりで数えます。対象の行がない欠落の指摘は足すべき章の見出し（YAML では親のキー）の行、文書全体の指摘は H1（YAML では文書の `id`）の行を示します。
 

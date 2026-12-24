@@ -42,14 +42,21 @@ phase_sets:
       task_suffix: "005"
       duration_days: 0.5
       description: >
-        型の作成条件から要否を判断し、代表成果物と必要な rulebook / recipe / sample / template を同じタスクで初期整備する。不要な3種は rulebook frontmatter へ
-        not-needed と宣言し、必要な一式の構造・用語・粒度を整合させる。代表が既存なら型との整合に必要な範囲だけ直し、業務判断は確定しない。判断できない前提は推測せず result に残す。
+        Decide from the conditions for creating kata which ones are needed, and create the representative deliverable
+        and the needed rulebook / recipe / sample / template in the same task. Declare the three kinds that are not
+        needed as not-needed in the frontmatter of the rulebook, and keep the structure, terms, and level of detail of
+        the set consistent. If the representative already exists, correct only what is needed to match the kata, and do
+        not make business decisions. Do not guess at premises you cannot decide; leave them in the result.
 
 
-        [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
-        の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
-        は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
-        に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+        Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and
+        put the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of
+        levels 2 to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the
+        writing guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+        specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+        needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result.
+        Do not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to
+        the authoritative source.
   freeform-pass:
     - id: draft
       name: Draft (no kata available)
@@ -64,8 +71,10 @@ phase_sets:
             proficiency: normal
       task_suffix: "020"
       duration_days: 0.5
-      description: |
-        基準にできる型が無い状態で草案を作成する。成果物カタログの done_criteria、対応 schema、既存の類似成果物を根拠にし、参考にした文書と決めきれなかった論点を result に明示する。
+      description: >
+        Write the draft without any kata to follow. Base it on done_criteria in the deliverables catalog, the
+        corresponding schema, and similar existing deliverables. State in the result which documents you used and which
+        points you could not decide.
   rulebook-maintenance-pass:
     - id: rulebook-maintenance
       name: Revise the rulebook
@@ -81,14 +90,20 @@ phase_sets:
       task_suffix: "040"
       duration_days: 0.5
       description: >
-        代表成果物の実績から rulebook の規則・判断基準を見直す。後続の段で recipe・sample・template を同期する。成果物本体はこの段で変更しない。実行時に対象が not-needed
-        なら変更せず、その旨を result に記録して完了する。
+        Revise the rules and decision criteria of the rulebook based on how the representative deliverable turned out.
+        The recipe, sample, and template are brought into line in later phases. Do not change the deliverable itself in
+        this phase. If the target is not-needed when this runs, change nothing, record that in the result, and complete
+        the task.
 
 
-        [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
-        の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
-        は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
-        に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+        Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and
+        put the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of
+        levels 2 to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the
+        writing guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+        specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+        needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result.
+        Do not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to
+        the authoritative source.
   recipe-maintenance-pass:
     - id: recipe-maintenance
       name: Revise the recipe
@@ -104,14 +119,19 @@ phase_sets:
       task_suffix: "045"
       duration_days: 0.5
       description: >
-        改訂した rulebook に沿って recipe を同期する。問いと作成手順に責務を絞り、rulebook の規則を再定義しない。成果物本体はこの段で変更しない。実行時に対象が not-needed なら変更せず、その旨を
-        result に記録して完了する。
+        Bring the recipe into line with the revised rulebook. Keep it to questions and steps, and do not redefine rules
+        of the rulebook. Do not change the deliverable itself in this phase. If the target is not-needed when this runs,
+        change nothing, record that in the result, and complete the task.
 
 
-        [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
-        の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
-        は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
-        に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+        Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and
+        put the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of
+        levels 2 to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the
+        writing guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+        specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+        needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result.
+        Do not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to
+        the authoritative source.
   sample-maintenance-pass:
     - id: sample-maintenance
       name: Revise the sample
@@ -127,14 +147,20 @@ phase_sets:
       task_suffix: "050"
       duration_days: 0.5
       description: >
-        改訂した rulebook に沿って sample を完成例として手入れする。共通サンプル文脈を用い、代表成果物を単純に複写せず、判断に要る場面・例外を拾う。成果物本体はこの段で変更しない。実行時に対象が
-        not-needed なら変更せず、その旨を result に記録して完了する。
+        Revise the sample as a finished example that follows the revised rulebook. Use the shared sample context, do not
+        simply copy the representative deliverable, and include the situations and exceptions that matter for decisions.
+        Do not change the deliverable itself in this phase. If the target is not-needed when this runs, change nothing,
+        record that in the result, and complete the task.
 
 
-        [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
-        の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
-        は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
-        に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+        Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and
+        put the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of
+        levels 2 to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the
+        writing guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+        specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+        needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result.
+        Do not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to
+        the authoritative source.
   template-maintenance-pass:
     - id: template-maintenance
       name: Revise the template
@@ -150,14 +176,20 @@ phase_sets:
       task_suffix: "060"
       duration_days: 0.5
       description: >
-        改訂した rulebook に沿って template を同期する。骨組みに責務を絞り、必須の章・項目・表の列名を整合させ、説明や完成例を転載しない。成果物本体はこの段で変更しない。実行時に対象が not-needed
-        なら変更せず、その旨を result に記録して完了する。
+        Bring the template into line with the revised rulebook. Keep it to the skeleton, align the required sections,
+        items, and table column names, and do not copy explanations or finished examples into it. Do not change the
+        deliverable itself in this phase. If the target is not-needed when this runs, change nothing, record that in the
+        result, and complete the task.
 
 
-        [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
-        の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
-        は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
-        に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+        Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and
+        put the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of
+        levels 2 to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the
+        writing guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+        specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+        needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result.
+        Do not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to
+        the authoritative source.
   refine-pass:
     - id: refine
       name: Refine and check consistency
@@ -172,8 +204,10 @@ phase_sets:
             proficiency: normal
       task_suffix: "070"
       duration_days: 0.25
-      description: |
-        整備済みの型と先行・隣接成果物を参照し、既存の草案を保守的に磨き込む。責務境界と depends_on に沿った情報の受け渡しを確認し、不足や不整合だけを最小限修正して done_criteria を満たす状態へ整える。
+      description: >
+        Refine the existing draft conservatively, referring to the kata that are ready and to the preceding and
+        neighboring deliverables. Check the boundaries of responsibility and that information is passed along
+        depends_on, and correct only what is missing or inconsistent so that done_criteria are met.
   condense-pass:
     - id: condense
       name: Remove redundancy
@@ -188,8 +222,10 @@ phase_sets:
             proficiency: normal
       task_suffix: "080"
       duration_days: 0.25
-      description: |
-        1 文書の冗長さを削る・まとめる・参照に置き換える。判断に要る背景・制約・例外・完了条件と意味を保ち、新しい内容を足さず、修正・保持した箇所と原因を result に記録する。
+      description: >
+        Remove redundancy in one document by deleting, merging, or replacing text with references. Keep the background,
+        constraints, exceptions, and done criteria needed for decisions, and keep the meaning. Add no new content.
+        Record in the result what you changed, what you kept, and why.
   review-pass:
     - id: review
       name: Review of the finished version
@@ -204,8 +240,9 @@ phase_sets:
             proficiency: normal
       task_suffix: "090"
       duration_days: 0.25
-      description: |
-        完成版を変更せず、型と done_criteria、先行成果物との整合を照合する。判定結果と修正対象候補を根拠付きで review result に記録する。
+      description: >
+        Check the finished version against the kata, done_criteria, and the preceding deliverables without changing it.
+        Record the judgment and the candidates for correction in the review result with their basis.
   retrofit-review-pass:
     - id: review
       name: Review of the finished version (against the implementation)
@@ -220,8 +257,10 @@ phase_sets:
             proficiency: normal
       task_suffix: "090"
       duration_days: 0.25
-      description: |
-        完成版を変更せず、evidence_refs が示す現在動作、意図された仕様、done_criteria を照合する。実装との一致・乖離・未確認範囲を判定し、根拠と修正対象候補を review result に記録する。
+      description: >
+        Check the finished version against the current behavior shown by evidence_refs, the intended specification, and
+        done_criteria without changing it. Judge what matches the implementation, what differs, and what was not
+        checked, and record the basis and the candidates for correction in the review result.
   finalize-pass:
     - id: finalize
       name: Finalize
@@ -231,8 +270,8 @@ phase_sets:
       task_suffix: "140"
       duration_days: 0.125
       description: >
-        担当ロールがレビュー結果と done_criteria を最終確認し、成果物を完成版として確定する。bootstrap 対象では、同じタスクで整備した rulebook / recipe / sample /
-        template もあわせて確認する。
+        The responsible role makes a final check of the review results and done_criteria, and finalizes the deliverable.
+        For a bootstrap target, also check the rulebook / recipe / sample / template created in the same task.
 default_phase_sets:
   - phase_set: freeform-pass
   - phase_set: refine-pass
@@ -336,14 +375,21 @@ tasks:
     depends_on: []
     owner: DEV
     description: >
-      型の作成条件から要否を判断し、代表成果物と必要な rulebook / recipe / sample / template を同じタスクで初期整備する。不要な3種は rulebook frontmatter へ
-      not-needed と宣言し、必要な一式の構造・用語・粒度を整合させる。代表が既存なら型との整合に必要な範囲だけ直し、業務判断は確定しない。判断できない前提は推測せず result に残す。
+      Decide from the conditions for creating kata which ones are needed, and create the representative deliverable and
+      the needed rulebook / recipe / sample / template in the same task. Declare the three kinds that are not needed as
+      not-needed in the frontmatter of the rulebook, and keep the structure, terms, and level of detail of the set
+      consistent. If the representative already exists, correct only what is needed to match the kata, and do not make
+      business decisions. Do not guess at premises you cannot decide; leave them in the result.
 
 
-      [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
-      の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
-      は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
-      に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+      Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and put
+      the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of levels 2
+      to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the writing
+      guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+      specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+      needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result. Do
+      not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to the
+      authoritative source.
     id: T-DEMO-representative-005
   - local_id: representative
     phase_suffix: "040"
@@ -355,14 +401,20 @@ tasks:
       - T-DEMO-representative-005
     owner: DEV
     description: >
-      代表成果物の実績から rulebook の規則・判断基準を見直す。後続の段で recipe・sample・template を同期する。成果物本体はこの段で変更しない。実行時に対象が not-needed なら変更せず、その旨を
-      result に記録して完了する。
+      Revise the rules and decision criteria of the rulebook based on how the representative deliverable turned out. The
+      recipe, sample, and template are brought into line in later phases. Do not change the deliverable itself in this
+      phase. If the target is not-needed when this runs, change nothing, record that in the result, and complete the
+      task.
 
 
-      [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
-      の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
-      は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
-      に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+      Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and put
+      the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of levels 2
+      to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the writing
+      guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+      specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+      needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result. Do
+      not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to the
+      authoritative source.
     id: T-DEMO-representative-040
   - local_id: representative
     phase_suffix: "045"
@@ -374,14 +426,19 @@ tasks:
       - T-DEMO-representative-040
     owner: DEV
     description: >
-      改訂した rulebook に沿って recipe を同期する。問いと作成手順に責務を絞り、rulebook の規則を再定義しない。成果物本体はこの段で変更しない。実行時に対象が not-needed なら変更せず、その旨を
-      result に記録して完了する。
+      Bring the recipe into line with the revised rulebook. Keep it to questions and steps, and do not redefine rules of
+      the rulebook. Do not change the deliverable itself in this phase. If the target is not-needed when this runs,
+      change nothing, record that in the result, and complete the task.
 
 
-      [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
-      の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
-      は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
-      に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+      Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and put
+      the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of levels 2
+      to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the writing
+      guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+      specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+      needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result. Do
+      not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to the
+      authoritative source.
     id: T-DEMO-representative-045
   - local_id: representative
     phase_suffix: "050"
@@ -393,14 +450,20 @@ tasks:
       - T-DEMO-representative-045
     owner: DEV
     description: >
-      改訂した rulebook に沿って sample を完成例として手入れする。共通サンプル文脈を用い、代表成果物を単純に複写せず、判断に要る場面・例外を拾う。成果物本体はこの段で変更しない。実行時に対象が not-needed
-      なら変更せず、その旨を result に記録して完了する。
+      Revise the sample as a finished example that follows the revised rulebook. Use the shared sample context, do not
+      simply copy the representative deliverable, and include the situations and exceptions that matter for decisions.
+      Do not change the deliverable itself in this phase. If the target is not-needed when this runs, change nothing,
+      record that in the result, and complete the task.
 
 
-      [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
-      の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
-      は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
-      に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+      Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and put
+      the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of levels 2
+      to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the writing
+      guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+      specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+      needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result. Do
+      not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to the
+      authoritative source.
     id: T-DEMO-representative-050
   - local_id: representative
     phase_suffix: "060"
@@ -412,14 +475,20 @@ tasks:
       - T-DEMO-representative-050
     owner: DEV
     description: >
-      改訂した rulebook に沿って template を同期する。骨組みに責務を絞り、必須の章・項目・表の列名を整合させ、説明や完成例を転載しない。成果物本体はこの段で変更しない。実行時に対象が not-needed
-      なら変更せず、その旨を result に記録して完了する。
+      Bring the template into line with the revised rulebook. Keep it to the skeleton, align the required sections,
+      items, and table column names, and do not copy explanations or finished examples into it. Do not change the
+      deliverable itself in this phase. If the target is not-needed when this runs, change nothing, record that in the
+      result, and complete the task.
 
 
-      [[specdojo:rulebook-authoring-standard|Rulebook 記述標準]]の章立てに合わせ、rulebook に完成例の章を置かず sample へ外出しする。Markdown
-      の第2〜第4階層の見出しに階層ごとの連番を付け、記述ガイドには章ごとの判断基準と良い例・悪い例を書く。sample は [[specdojo:clis-sample|CLI仕様の完成例]]程度の厚さとし、YAML
-      は対象形式に合わせて内容を充実させる。recipe と template の要否を判断し、rulebook frontmatter に対応する ID または not-needed を宣言して理由を result
-      に残す。実装・schema・リファレンスの値・構文・構造の詳細を再掲せず、正本を参照する。
+      Follow the section structure of the [[specdojo:rulebook-authoring-standard|Rulebook Authoring Standard]], and put
+      the finished example in the sample instead of a section of the rulebook. Number the Markdown headings of levels 2
+      to 4 at each level, and give the decision criteria, good examples, and bad examples per section in the writing
+      guidance. Make the sample about as substantial as the [[specdojo:clis-sample|finished example of a CLI
+      specification]]; for YAML, give it enough content for its format. Decide whether a recipe and a template are
+      needed, declare their IDs or not-needed in the frontmatter of the rulebook, and leave the reason in the result. Do
+      not repeat details of values, syntax, or structure from the implementation, schemas, or references; refer to the
+      authoritative source.
     id: T-DEMO-representative-060
   - local_id: representative
     phase_suffix: "070"
@@ -431,8 +500,10 @@ tasks:
       - T-DEMO-representative-060
       - G-DEMO-first-pass
     owner: DEV
-    description: |
-      整備済みの型と先行・隣接成果物を参照し、既存の草案を保守的に磨き込む。責務境界と depends_on に沿った情報の受け渡しを確認し、不足や不整合だけを最小限修正して done_criteria を満たす状態へ整える。
+    description: >
+      Refine the existing draft conservatively, referring to the kata that are ready and to the preceding and
+      neighboring deliverables. Check the boundaries of responsibility and that information is passed along depends_on,
+      and correct only what is missing or inconsistent so that done_criteria are met.
     id: T-DEMO-representative-070
   - local_id: representative
     phase_suffix: "080"
@@ -444,8 +515,10 @@ tasks:
       - T-DEMO-representative-070
       - G-DEMO-refine-pass
     owner: DEV
-    description: |
-      1 文書の冗長さを削る・まとめる・参照に置き換える。判断に要る背景・制約・例外・完了条件と意味を保ち、新しい内容を足さず、修正・保持した箇所と原因を result に記録する。
+    description: >
+      Remove redundancy in one document by deleting, merging, or replacing text with references. Keep the background,
+      constraints, exceptions, and done criteria needed for decisions, and keep the meaning. Add no new content. Record
+      in the result what you changed, what you kept, and why.
     id: T-DEMO-representative-080
   - local_id: representative
     phase_suffix: "090"
@@ -456,8 +529,10 @@ tasks:
     depends_on:
       - T-DEMO-representative-080
     owner: DEV
-    description: |
-      完成版を変更せず、evidence_refs が示す現在動作、意図された仕様、done_criteria を照合する。実装との一致・乖離・未確認範囲を判定し、根拠と修正対象候補を review result に記録する。
+    description: >
+      Check the finished version against the current behavior shown by evidence_refs, the intended specification, and
+      done_criteria without changing it. Judge what matches the implementation, what differs, and what was not checked,
+      and record the basis and the candidates for correction in the review result.
     id: T-DEMO-representative-090
   - local_id: representative
     phase_suffix: "140"
@@ -470,8 +545,8 @@ tasks:
       - G-DEMO-review-pass
     owner: DEV
     description: >
-      担当ロールがレビュー結果と done_criteria を最終確認し、成果物を完成版として確定する。bootstrap 対象では、同じタスクで整備した rulebook / recipe / sample / template
-      もあわせて確認する。
+      The responsible role makes a final check of the review results and done_criteria, and finalizes the deliverable.
+      For a bootstrap target, also check the rulebook / recipe / sample / template created in the same task.
     id: T-DEMO-representative-140
   - local_id: ordinary
     phase_suffix: "020"
@@ -482,8 +557,10 @@ tasks:
     depends_on:
       - T-DEMO-representative-060
     owner: DEV
-    description: |
-      基準にできる型が無い状態で草案を作成する。成果物カタログの done_criteria、対応 schema、既存の類似成果物を根拠にし、参考にした文書と決めきれなかった論点を result に明示する。
+    description: >
+      Write the draft without any kata to follow. Base it on done_criteria in the deliverables catalog, the
+      corresponding schema, and similar existing deliverables. State in the result which documents you used and which
+      points you could not decide.
     id: T-DEMO-ordinary-020
   - local_id: ordinary
     phase_suffix: "070"
@@ -495,8 +572,10 @@ tasks:
       - T-DEMO-ordinary-020
       - G-DEMO-first-pass
     owner: DEV
-    description: |
-      整備済みの型と先行・隣接成果物を参照し、既存の草案を保守的に磨き込む。責務境界と depends_on に沿った情報の受け渡しを確認し、不足や不整合だけを最小限修正して done_criteria を満たす状態へ整える。
+    description: >
+      Refine the existing draft conservatively, referring to the kata that are ready and to the preceding and
+      neighboring deliverables. Check the boundaries of responsibility and that information is passed along depends_on,
+      and correct only what is missing or inconsistent so that done_criteria are met.
     id: T-DEMO-ordinary-070
   - local_id: ordinary
     phase_suffix: "080"
@@ -508,8 +587,10 @@ tasks:
       - T-DEMO-ordinary-070
       - G-DEMO-refine-pass
     owner: DEV
-    description: |
-      1 文書の冗長さを削る・まとめる・参照に置き換える。判断に要る背景・制約・例外・完了条件と意味を保ち、新しい内容を足さず、修正・保持した箇所と原因を result に記録する。
+    description: >
+      Remove redundancy in one document by deleting, merging, or replacing text with references. Keep the background,
+      constraints, exceptions, and done criteria needed for decisions, and keep the meaning. Add no new content. Record
+      in the result what you changed, what you kept, and why.
     id: T-DEMO-ordinary-080
   - local_id: ordinary
     phase_suffix: "090"
@@ -520,8 +601,9 @@ tasks:
     depends_on:
       - T-DEMO-ordinary-080
     owner: DEV
-    description: |
-      完成版を変更せず、型と done_criteria、先行成果物との整合を照合する。判定結果と修正対象候補を根拠付きで review result に記録する。
+    description: >
+      Check the finished version against the kata, done_criteria, and the preceding deliverables without changing it.
+      Record the judgment and the candidates for correction in the review result with their basis.
     id: T-DEMO-ordinary-090
   - local_id: ordinary
     phase_suffix: "140"
@@ -534,8 +616,8 @@ tasks:
       - G-DEMO-review-pass
     owner: DEV
     description: >
-      担当ロールがレビュー結果と done_criteria を最終確認し、成果物を完成版として確定する。bootstrap 対象では、同じタスクで整備した rulebook / recipe / sample / template
-      もあわせて確認する。
+      The responsible role makes a final check of the review results and done_criteria, and finalizes the deliverable.
+      For a bootstrap target, also check the rulebook / recipe / sample / template created in the same task.
     id: T-DEMO-ordinary-140
   - local_id: finished
     phase_suffix: "000"

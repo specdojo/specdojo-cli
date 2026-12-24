@@ -52,7 +52,7 @@ _TODO_: Describe in 1 to 3 sentences what about the target is managed by status,
 
 ## 5. Status transitions
 
-<!-- Place all statuses of the status list in the diagram. Do not leave business statuses that exist only in the diagram or pseudostates such as ＜＜choice＞＞, and show a branch as multiple arrows from the same source. Write every transition in the form `T-01 event / condition` (transition ID, event, and condition), and when it is unconditional, make the condition `When the event occurs`. -->
+<!-- Place all statuses of the status list in the diagram. Do not leave business statuses that exist only in the diagram or pseudostates such as `choice`, and show a branch as multiple arrows from the same source. Write every transition in the form `T-01 event / condition` (transition ID, event, and condition), and when it is unconditional, make the condition `When the event occurs`. -->
 
 <!-- When there are more than 15 business statuses, more than 20 transitions, or more than 6 incoming and outgoing transitions in total for one status, split the diagram by business phase or into the normal path and the exception path. Write the reason for the split, the range of transition IDs that each diagram covers, and the shared statuses before the diagrams. Keep the display name and `state_id` of the shared statuses the same, and make it possible to judge reachability by connecting all the diagrams. Repeat a diagram and the table directly below it as a pair, and do not put explanations or another diagram between them. -->
 
