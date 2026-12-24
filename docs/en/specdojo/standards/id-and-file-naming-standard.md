@@ -5,8 +5,8 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: da4bfdafdb903fc10074793a0756f2283bcb3aa86fde5c011055cdae87de03c1
-    date: "2026-12-24"
+    source_hash: 0e238e610622122e3c28eedb169aeb9cc862a783de61e5b800283213e531c4e1
+    date: "2026-12-25"
 ---
 
 # Document ID and File Naming Standard
@@ -517,11 +517,11 @@ Use this path when you want to recreate the document or set up a separate new ID
 
 If a deliverable file set to `status: deprecated` is left mixed with normal deliverables, it is easily mistaken for a current document when the directory is listed. Move it to the `trash` directory, as a change of location that does not change the `id` (a kind of Path A).
 
-- Place it in `docs/ja/product/trash/` (product documents) or `docs/ja/projects/<project-id>/trash/` (project documents). Do not add a sequential number prefix.
+- Place it in `docs/ja/product/trash/` (product documents) or `docs/ja/projects/<project-id>/trash/` (project documents). For a project whose `base_path` in the settings is outside `docs/ja/projects/`, place project documents in `<base_path>/trash/` and, when it is under `docs/<locale>/projects/`, documents of `docs/<locale>/product/` in `docs/<locale>/product/trash/`. Do not add a sequential number prefix.
 - Use the dedicated command `specdojo deliverable trash --project <project-id> --local-id <local-id>` for the move. With `--dry-run`, you can check only the plan of the move.
 - This command detects the entry in the deliverable catalog (`dct-*.yaml`), moves the file with `git mv`, and then rewrites only the `path` field of that entry to the new absolute path (it does not change `local_id`, so the other fields and the comments and formatting in the YAML remain as they are).
 - Changing `status` is out of scope of the command. Change it to `status: deprecated` separately with the procedure of Path B (or the finalize procedure of the document). The command only warns when `specdojo.status` is not `deprecated`, and does not rewrite the value.
-- When the target is in neither `docs/ja/product/**` nor `docs/ja/projects/<project-id>/**`, the command ends with an error (a location out of scope).
+- When the target document is not under a `product/` directory or a project that has one of the locations above, the command ends with an error (a location out of scope).
 - The command also ends with an error for a document whose `path` in the catalog has the form `<repo>:docs/ja/product/...` (a product document in a separate-repository setup). Move it with `git mv` to `docs/ja/product/trash/` in the target repository, and update `path` in the catalog to the path after the move, with `<repo>:`.
 
 ```sh

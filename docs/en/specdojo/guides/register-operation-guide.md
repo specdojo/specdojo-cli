@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: b0d1362b6582c656a987d744677adc69bf975a4f20e28713046bce697e962ae7
+    source_hash: 3f3e2e5f8d173d506b93a0bccf59b4360ac00f3f61e8c9cb543965449572c494
     date: "2026-12-25"
 ---
 
@@ -319,7 +319,7 @@ specdojo register update \
 ```
 
 - Make the topic a slug of lowercase letters and digits separated by single hyphens.
-- It updates the ticket file name, the document ID in the frontmatter, and the references to the old document ID under `docs/ja` together, and regenerates the list and derived views.
+- It updates the ticket file name, the document ID in the frontmatter, and the references to the old document ID under `docs/ja` together (for the range of a project outside `docs/ja`, see the description of `base_path` in the [[specdojo:specdojo-config-reference|Configuration Reference]]), and regenerates the list and derived views.
 - When the destination file already exists, it stops without rewriting any file.
 - The event is `action: update`, and `id` in `changes` keeps the document IDs before and after the change.
 

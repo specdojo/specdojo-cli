@@ -317,7 +317,7 @@ specdojo register update \
 ```
 
 - topic は英小文字・数字を単一ハイフンで区切った slug にします。
-- 個票ファイル名と Frontmatter の文書 ID、`docs/ja` 配下の旧文書 ID 参照を一括更新し、一覧・派生ビューを再生成します。
+- 個票ファイル名と Frontmatter の文書 ID、`docs/ja` 配下の旧文書 ID 参照を一括更新し（`docs/ja` の外にある project の範囲は [[specdojo:specdojo-config-reference|設定リファレンス]] の `base_path` の説明を参照してください）、一覧・派生ビューを再生成します。
 - 変更先ファイルが既に存在する場合は、どのファイルも書き換えずに停止します。
 - event は `action: update` とし、`changes` の `id` に変更前後の文書 ID を残します。
 

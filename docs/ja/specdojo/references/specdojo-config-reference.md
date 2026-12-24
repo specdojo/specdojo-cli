@@ -146,7 +146,7 @@ linked worktree（`exec run --worktree` の作業場所など）では、`path` 
 
 文書サイトは、手元の doc index に無い id のうち、接頭辞が `external_projects` の `project_id` に一致するものを、相手のリポジトリの `.specdojo/doc-index.json`（無ければ相手の `projects.<project_id>.base_path` 配下の Markdown の frontmatter）で引き、`source_url` の後ろにファイルのパスを足した URL へ置き換えて新しいタブで開きます。YAML の行番号付きのエントリは `#L<行番号>` を付けます。手元の doc index にある id は手元の文書を優先します。`source_url` が無い別名、`path` に相手のリポジトリが無い場合（CI で checkout していないなど）、相手の索引に無い id は、`[[...]]` のまま表示し、文書サイトのビルドは止めません。このとき修飾付きの id（`<namespace>:<id>` の形）は、文書と id の組ごとに 1 回、id と文書のパスを含む警告（`[external-links] unresolved wikilink ...`）を出します。`path` はローカル設定の差し替えと linked worktree の規則に従います。
 
-文書サイトの上のメニューのプロジェクトの入口は、手元に `docs/ja/projects/<project-id>/` が無い project について、`external_projects` の相手の索引にある `<project-id>:prj-overview` の URL へ向けます。概要を引けない project は入口に出さず、`[project-nav] skip external project ...` の警告を出します。project の文書を持たないプロダクトリポジトリのサイトでは、これで project の入口を相手のリポジトリへ向けます。
+文書サイトの上のメニューのプロジェクトの入口は、手元に文書（`docs/ja/projects/<project-id>/` か `base_path`）が無い project について、`external_projects` の相手の索引にある `<project-id>:prj-overview` の URL へ向けます。概要を引けない project は入口に出さず、`[project-nav] skip external project ...` の警告を出します。project の文書を持たないプロダクトリポジトリのサイトでは、これで project の入口を相手のリポジトリへ向けます。
 
 ### 2.2. `references`のキー
 
@@ -204,9 +204,13 @@ Claude Code・Copilot・OpenCode の編集拒否は provider のファイルツ�
 
 - `specdojo-docs-lint history-links`: glob を省略すると、`docs/ja/projects/` の下と、各 project の `base_path` の下の履歴ファイルを検査します。リポジトリの最上位や外を指す `base_path` は対象にしません。
 - 文書サイトの採点結果: `docs/ja/projects/<project-id>/execution/` と、各 project の `base_path` の下の `execution_path` から探します。
-- `grade`: 対象の型と、`--rulebook-changed` が見る rulebook を、`base_path` が `docs/<locale>/projects/` の下なら `docs/<locale>/specdojo/` から先に探し、無ければ `docs/ja/specdojo/` から探します。この順は `kata_locale` では変わりません。
+- 文書サイトの上のメニュー: `docs/ja/projects/` の下に加えて、`docs/` の下の `base_path` にある project を入口に出します。
+- `grade`: 対象の型、採点者に渡す参考の型と書き方の標準、`--rulebook-changed` が見る rulebook を、`base_path` が `docs/<locale>/projects/` の下なら `docs/<locale>/specdojo/` から先に探し、無ければ `docs/ja/specdojo/` から探します。この順は `kata_locale` では変わりません。
+- `exec run` の検証の適用範囲: `catalog validate` は対象の project の `base_path`（`docs/ja/projects/` の中にあるときは `docs/ja/projects/` 全体）の下の変更に、`validate:history-links` は `docs/ja/projects/` と各 project の `base_path` の下の履歴ファイルの変更に適用します。executor への指示にも同じ範囲を書きます。
+- `deliverable trash`: `base_path` の下の文書を `<base_path>/trash/` へ移します。`base_path` が `docs/<locale>/projects/` の下なら、`docs/<locale>/product/` の文書も `docs/<locale>/product/trash/` へ移せます。
+- `register renumber` と `register update --topic`: `docs/ja/` に加えて、どれかの project の `base_path` が `docs/<locale>/projects/` の下なら `docs/<locale>/`、それ以外の場所ならその `base_path` の下の参照も書き換えます。
 
-設定が無いか読めないとき、前の 2 つは `docs/ja/projects/` の下だけを探します。
+設定が無いか読めないときは、どの処理も `docs/ja/` の下の既定の置き場だけを使います。
 
 全体計画は `project_register_path` の epic を正本とし、`dashboard build` が `execution_path` 配下の `generated/` へ生成します。`timeline_path` の明示指定と旧 `tml-index.yaml` の読み込みは非推奨の警告を出します。未指定でも互換読み込み先は `timeline/` です。新規構成で `timeline_path` は不要です。移行手順は [[specdojo:timeline-design-guide|Timeline からの移行ガイド]] を参照してください。
 

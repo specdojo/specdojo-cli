@@ -219,7 +219,7 @@ export function gradeWorkingKataRoot(rootDir: string, projectId?: string): strin
 // grade の評価対象は利用リポジトリが所有する kata と、宣言した本体のリポジトリの作業中の kata に
 // 限る。package 側の kata は SpecDojo が管理する成果物であり、利用プロジェクトが評価・改善する
 // 対象ではない。フォールバックは個別ファイルの解決にのみ用い、対象の列挙には用いない。
-// 同じ id は利用リポジトリ（eject した版）を優先する。
+// 同じ id は利用リポジトリ（eject した版）を優先し、その中では gradeKataBases の順に従う。
 // generated/ 配下の YAML 表示ページは正本と同じ id を持ち、古いまま残ると正本より先に選ばれて
 // grade が古い内容を読む（PJR-1RJP）ため、参照の候補から除く。
 export function loadKataReferences(
@@ -228,8 +228,11 @@ export function loadKataReferences(
 ): KataReference[] {
   const references = new Map<string, KataReference>();
   const workingRoot = gradeWorkingKataRoot(root, projectId);
-  const scans = [root, ...(workingRoot ? [workingRoot] : [])].flatMap((base) =>
-    KATA_DIRS.map((kind) => ({ kind, kindDir: join(base, "docs/ja/specdojo", kind) })),
+  const kataBases = gradeKataBases(root, projectId);
+  const scans = [root, ...(workingRoot ? [workingRoot] : [])].flatMap((repositoryRoot) =>
+    kataBases.flatMap((base) =>
+      KATA_DIRS.map((kind) => ({ kind, kindDir: join(repositoryRoot, base, kind) })),
+    ),
   );
   for (const { kind, kindDir } of scans) {
     const paths = listFilesRecursive(kindDir)
@@ -294,7 +297,7 @@ export function documentType(metadata: Record<string, unknown>): string {
 }
 
 // 文書の種類の書き方の標準（`<type>-authoring-standard.md`）。利用リポジトリ、宣言した本体の
-// リポジトリの順に探す。plan の参考資料はこの 2 つの中に限られるため、どちらにも標準が無い場合
+// リポジトリの順に、それぞれの中では gradeKataBases の順に探す。plan の参考資料はこの 2 つの中に限られるため、どちらにも標準が無い場合
 // （npm 同梱だけの場合）は undefined を返す。標準を持たない種類も undefined である。
 export function authoringStandardPath(
   metadata: Record<string, unknown>,
@@ -304,9 +307,13 @@ export function authoringStandardPath(
   const type = documentType(metadata);
   if (!AUTHORING_STANDARD_DOCUMENT_TYPES.has(type)) return undefined;
   const workingRoot = gradeWorkingKataRoot(rootDir, project);
-  const relativePath = `docs/ja/specdojo/standards/${type}-authoring-standard.md`;
+  const kataBases = gradeKataBases(rootDir, project);
   return [rootDir, ...(workingRoot ? [workingRoot] : [])]
-    .map((base) => join(base, relativePath))
+    .flatMap((repositoryRoot) =>
+      kataBases.map((base) =>
+        join(repositoryRoot, base, "standards", `${type}-authoring-standard.md`),
+      ),
+    )
     .find((candidate) => existsSync(candidate));
 }
 
@@ -332,13 +339,17 @@ function gradeReferenceExampleFamily(
   target: GradeTarget,
   path: string,
   metadata: Record<string, unknown>,
+  project?: string,
 ): string | null {
   if (target === "kata") {
     const rel = repoRelativePath(path);
-    const kind = KATA_DIRS.find((candidate) => {
-      const marker = `docs/ja/specdojo/${candidate}/`;
-      return rel.startsWith(marker) || rel.includes(`/${marker}`);
-    });
+    const kataBases = gradeKataBases(specdojoRootDir(), project);
+    const kind = KATA_DIRS.find((candidate) =>
+      kataBases.some((base) => {
+        const marker = `${base}/${candidate}/`;
+        return rel.startsWith(marker) || rel.includes(`/${marker}`);
+      }),
+    );
     if (kind) return kind;
   }
   const type = typeof metadata.type === "string" ? metadata.type.trim() : "";
@@ -362,7 +373,7 @@ export function parseGradeReferenceExample(
     const metadata = document.data.specdojo as Record<string, unknown>;
     return {
       path: absolute,
-      family: gradeReferenceExampleFamily(target, absolute, metadata),
+      family: gradeReferenceExampleFamily(target, absolute, metadata, project),
       status: typeof metadata.status === "string" ? metadata.status.trim() : "",
     };
   } catch {
@@ -380,7 +391,7 @@ export function selectGradeReferenceExampleFromCatalog(opts: {
   const target = resolveSafeMarkdownPath(opts.path, specdojoRootDir(), opts.project);
   const targetDocument = parseGradeDocument(readFileSync(target, "utf8"), repoRelativePath(target));
   const targetMetadata = targetDocument.data.specdojo as Record<string, unknown>;
-  const family = gradeReferenceExampleFamily(opts.target, target, targetMetadata);
+  const family = gradeReferenceExampleFamily(opts.target, target, targetMetadata, opts.project);
   if (!family) return undefined;
 
   // 同種別だけを候補にする。種別が違うと構造も目的も異なり、記載水準の基準として

@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 42c15a0146929eb2f11ece5b39373acf8bdffb3c0fd82b1a95fbdcb379c7816f
+    source_hash: 6805cb1d6f6c16780bf9c3db4bb6bd02f9afffbc18e7105108f4d98bc1c5c194
     date: "2026-12-25"
 ---
 
@@ -148,7 +148,7 @@ Only when `project_id` of the other side is the same ID as a project at hand, re
 
 For an id that is not in the doc index at hand and whose prefix matches a `project_id` in `external_projects`, the documentation site looks it up in `.specdojo/doc-index.json` of the other repository (if there is none, in the frontmatter of the Markdown under `projects.<project_id>.base_path` of the other side), replaces it with a URL made by appending the path of the file to `source_url`, and opens it in a new tab. For a YAML entry with a line number, `#L<line-number>` is appended. An id that is in the doc index at hand gives priority to the document at hand. For an alias without `source_url`, when the other repository is not at `path` (for example, because it is not checked out in CI), and for an id that is not in the index of the other side, the link is displayed as `[[...]]`, and the build of the documentation site is not stopped. In these cases, for a qualified id (in the form `<namespace>:<id>`), a warning that includes the id and the path of the document (`[external-links] unresolved wikilink ...`) is output once for each pair of document and id. `path` follows the replacement in the local settings and the rule for linked worktrees.
 
-For a project that has no `docs/ja/projects/<project-id>/` at hand, the project entry in the top menu of the documentation site points to the URL of `<project-id>:prj-overview` in the index of the other side in `external_projects`. A project whose overview cannot be looked up is not shown among the entries, and the warning `[project-nav] skip external project ...` is output. On the site of a product repository that has no project documents, this points the project entries to the other repository.
+For a project whose documents (`docs/ja/projects/<project-id>/` or `base_path`) are not at hand, the project entry in the top menu of the documentation site points to the URL of `<project-id>:prj-overview` in the index of the other side in `external_projects`. A project whose overview cannot be looked up is not shown among the entries, and the warning `[project-nav] skip external project ...` is output. On the site of a product repository that has no project documents, this points the project entries to the other repository.
 
 ### 2.2. Keys of `references`
 
@@ -206,9 +206,13 @@ These are the keys to specify in `projects.<project-id>`. The paths in the table
 
 - `specdojo-docs-lint history-links`: When the glob is omitted, it checks the history files under `docs/ja/projects/` and under the `base_path` of each project. A `base_path` that points to the top of the repository or outside it is not a target.
 - Grade results on the documentation site: They are looked up in `docs/ja/projects/<project-id>/execution/` and in `execution_path` under the `base_path` of each project.
-- `grade`: When `base_path` is under `docs/<locale>/projects/`, the kata to grade and the rulebook that `--rulebook-changed` checks are looked up first in `docs/<locale>/specdojo/` and, if they are not there, in `docs/ja/specdojo/`. `kata_locale` does not change this order.
+- Top menu of the documentation site: In addition to the projects under `docs/ja/projects/`, it shows entries for projects at a `base_path` under `docs/`.
+- `grade`: When `base_path` is under `docs/<locale>/projects/`, the kata to grade, the kata and authoring standards given to the grader as references, and the rulebook that `--rulebook-changed` checks are looked up first in `docs/<locale>/specdojo/` and, if they are not there, in `docs/ja/specdojo/`. `kata_locale` does not change this order.
+- Applicability of validations in `exec run`: `catalog validate` applies to changes under the `base_path` of the target project (all of `docs/ja/projects/` when it is in there), and `validate:history-links` applies to changes to history files under `docs/ja/projects/` and under the `base_path` of each project. The instructions to the executor state the same range.
+- `deliverable trash`: It moves documents under `base_path` to `<base_path>/trash/`. When `base_path` is under `docs/<locale>/projects/`, it can also move documents of `docs/<locale>/product/` to `docs/<locale>/product/trash/`.
+- `register renumber` and `register update --topic`: In addition to `docs/ja/`, they also rewrite references under `docs/<locale>/` when the `base_path` of any project is under `docs/<locale>/projects/`, and under that `base_path` when it is anywhere else.
 
-When there are no settings or they cannot be read, the first two look only under `docs/ja/projects/`.
+When there are no settings or they cannot be read, all of these use only the default locations under `docs/ja/`.
 
 The epics in `project_register_path` are the authoritative source for the overall plan, and `dashboard build` generates it in `generated/` under `execution_path`. Specifying `timeline_path` explicitly and reading the old `tml-index.yaml` output a deprecation warning. Even when it is not specified, the location for compatible reading is `timeline/`. `timeline_path` is not needed in a new configuration. See the [[specdojo:timeline-design-guide|Guide to Migrating from Timeline]] for the migration steps.
 

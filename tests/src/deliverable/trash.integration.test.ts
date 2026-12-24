@@ -164,6 +164,82 @@ describe("deliverable trash", () => {
     );
   });
 
+  describe("with a base_path outside docs/ja", () => {
+    const EN_BASE = "docs/en/projects/prj-0002";
+    const LOCAL_ID = "cdfd-register-operation";
+
+    function createEnglishRepo(documentDirectory: string): { repo: string; catalogDir: string } {
+      const repo = mkdtempSync(join(tmpdir(), "specdojo-deliverable-trash-en-"));
+      repos.push(repo);
+      git(repo, "init");
+      const catalogDir = join(repo, EN_BASE, "010-deliverables-catalog");
+      mkdirSync(join(repo, ".specdojo"), { recursive: true });
+      mkdirSync(catalogDir, { recursive: true });
+      mkdirSync(join(repo, documentDirectory), { recursive: true });
+      writeFileSync(
+        join(repo, ".specdojo/specdojo.config.json"),
+        JSON.stringify({
+          version: 1,
+          projects: {
+            "prj-0001": { base_path: "docs/ja/projects/prj-0001" },
+            "prj-0002": { base_path: EN_BASE },
+          },
+        }),
+        "utf8",
+      );
+      writeFileSync(
+        join(catalogDir, "dct-data-flow.yaml"),
+        CATALOG_YAML.replace("project_id: prj-0001", "project_id: prj-0002").replace(
+          /^base_path: .*$/m,
+          `base_path: /${documentDirectory}`,
+        ),
+        "utf8",
+      );
+      writeFileSync(join(repo, documentDirectory, `${LOCAL_ID}.md`), "# moved\n", "utf8");
+      git(repo, "add", ".");
+      git(repo, "commit", "-m", "initial");
+      return { repo, catalogDir };
+    }
+
+    it.each([
+      [`${EN_BASE}/design`, `${EN_BASE}/trash`],
+      ["docs/en/product/design", "docs/en/product/trash"],
+      ["docs/ja/product/design", "docs/ja/product/trash"],
+    ])("moves a document in %s to %s", (documentDirectory, trashDirectory) => {
+      const { repo, catalogDir } = createEnglishRepo(documentDirectory);
+
+      const plan = planTrash(repo, catalogDir, LOCAL_ID);
+      applyTrash(repo, plan);
+
+      expect(plan.newDocPath).toBe(`${trashDirectory}/${LOCAL_ID}.md`);
+      expect(existsSync(join(repo, trashDirectory, `${LOCAL_ID}.md`))).toBe(true);
+      expect(readFileSync(join(catalogDir, "dct-data-flow.yaml"), "utf8")).toContain(
+        `path: /${trashDirectory}/${LOCAL_ID}.md`,
+      );
+    });
+
+    it("refuses a document of another project", () => {
+      const { repo, catalogDir } = createEnglishRepo("docs/ja/projects/prj-0001/design");
+
+      expect(() => planTrash(repo, catalogDir, LOCAL_ID)).toThrow(/Unsupported location for trash/);
+    });
+
+    it("refuses a docs/en document of a docs/ja project", () => {
+      const repo = createRepo();
+      repos.push(repo);
+      const catalogDir = join(repo, "docs/ja/projects/prj-0001/010-deliverables-catalog");
+      writeFileSync(
+        join(catalogDir, "dct-data-flow.yaml"),
+        CATALOG_YAML.replace("/docs/ja/product/", "/docs/en/product/"),
+        "utf8",
+      );
+
+      expect(() => planTrash(repo, catalogDir, LOCAL_ID)).toThrow(
+        "(only docs/ja/product/** and docs/ja/projects/prj-0001/** are supported)",
+      );
+    });
+  });
+
   it("throws when the local_id is not found in any catalog", () => {
     const repo = createRepo();
     repos.push(repo);

@@ -515,11 +515,11 @@ supersedes:
 
 `status: deprecated` にした成果物ファイルを、通常の成果物と混在させたままにすると、ディレクトリを一覧したときに現行文書と誤認されやすい。`id` は変更しない配置変更（経路A の一種）として、`trash` ディレクトリへ移す。
 
-- 置き場所は `docs/ja/product/trash/`（プロダクト文書）または `docs/ja/projects/<project-id>/trash/`（プロジェクト文書）とする。連番プレフィックスは付けない。
+- 置き場所は `docs/ja/product/trash/`（プロダクト文書）または `docs/ja/projects/<project-id>/trash/`（プロジェクト文書）とする。設定の `base_path` が `docs/ja/projects/` の外にあるプロジェクトの文書は `<base_path>/trash/` に、`docs/<locale>/projects/` の下にあるときの `docs/<locale>/product/` の文書は `docs/<locale>/product/trash/` に置く。連番プレフィックスは付けない。
 - 移動には専用コマンド `specdojo deliverable trash --project <project-id> --local-id <local-id>` を使う。`--dry-run` で移動計画だけ確認できる。
 - このコマンドは、成果物カタログ（`dct-*.yaml`）中の該当エントリを検出し、`git mv` でファイルを移動したうえで、そのエントリの `path` フィールドだけを新しい絶対パスへ書き換える（`local_id` は変更しないため、他のフィールドや YAML 中のコメント・整形はそのまま残る）。
 - `status` の変更はコマンドの対象外である。`status: deprecated` への変更は経路B の手順（または該当文書の finalize/確定手順）で別途行う。コマンドは `specdojo.status` が `deprecated` でない場合に警告を出すのみで、値は書き換えない。
-- 対応先が `docs/ja/product/**` でも `docs/ja/projects/<project-id>/**` でもない場合はエラーで終了する（対象外の配置）。
+- 対象の文書が、上の置き場所のある `product/` の下にもプロジェクトの下にもない場合はエラーで終了する（対象外の配置）。
 - カタログの `path` が `<repo>:docs/ja/product/...` の形の文書（別リポジトリ構成のプロダクト文書）も、エラーで終了する。対象のリポジトリで `docs/ja/product/trash/` へ `git mv` し、カタログの `path` を移動先の `<repo>:` 付きのパスに更新する。
 
 ```sh

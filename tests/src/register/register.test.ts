@@ -27,6 +27,7 @@ import {
   parseTicketFilename,
   planRegisterItem,
   planRenumber,
+  planRetopic,
   renumberPjrItem,
   renumberReferences,
   renumberTicketContent,
@@ -112,6 +113,39 @@ describe("findMarkdownReferenceFiles — 参照更新対象の列挙", () => {
 
       expect(findMarkdownReferenceFiles(root)).toEqual(
         files.map((file) => join(root, file)).sort((left, right) => left.localeCompare(right)),
+      );
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it.each([
+    ["docs/ja/projects/prj-0001", []],
+    ["docs/en/projects/prj-0001", ["docs/en/product/a.md", "docs/en/projects/prj-0001/a.md"]],
+    ["projects/prj-0001", ["projects/prj-0001/a.md"]],
+    ["../outside", []],
+  ])("base_path が %s の project では、その置き場の言語の階層も対象にする", (basePath, added) => {
+    const root = mkdtempSync(join(tmpdir(), "specdojo-reference-files-"));
+    try {
+      for (const file of [
+        "docs/ja/a.md",
+        "docs/en/product/a.md",
+        "docs/en/projects/prj-0001/a.md",
+        "projects/prj-0001/a.md",
+        "README.md",
+      ]) {
+        mkdirSync(join(root, file, ".."), { recursive: true });
+        writeFileSync(join(root, file), "# test\n", "utf8");
+      }
+      mkdirSync(join(root, ".specdojo"));
+      writeFileSync(
+        join(root, ".specdojo/specdojo.config.json"),
+        JSON.stringify({ version: 1, projects: { "prj-0001": { base_path: basePath } } }),
+        "utf8",
+      );
+
+      expect(findMarkdownReferenceFiles(root).sort()).toEqual(
+        ["docs/ja/a.md", ...added].map((file) => join(root, file)).sort(),
       );
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -1321,6 +1355,39 @@ describe("planRenumber / renumberPjrItem — 再採番の一括更新", () => {
       expect(dependentWrite?.content).toContain("  derived_from:\n    - PJR-0140");
       expect(dependentWrite?.content).toContain(
         "  depends_on:\n    - PJR-0140\n    - prj-0001:PJR-0140",
+      );
+    });
+  });
+
+  it("docs/en に置いた project の文書からの参照も、再採番と topic の変更で付け替える", () => {
+    withTempRepo((paths, root) => {
+      mkdirSync(join(root, ".specdojo"));
+      writeFileSync(
+        join(root, ".specdojo/specdojo.config.json"),
+        JSON.stringify({
+          version: 1,
+          projects: {
+            "prj-0001": { base_path: "docs/ja/projects/prj-0001" },
+            "prj-0002": { base_path: "docs/en/projects/prj-0002" },
+          },
+        }),
+        "utf8",
+      );
+      const notePath = "docs/en/projects/prj-0002/note.md";
+      mkdirSync(join(root, notePath, ".."), { recursive: true });
+      writeFileSync(
+        join(root, notePath),
+        "See [[prj-0001:pjr-0137-register-id-uniqueness]].\n",
+        "utf8",
+      );
+      const updated = (writes: { path: string; content: string }[]): string | undefined =>
+        writes.find((write) => write.path.replaceAll("\\", "/").endsWith(notePath))?.content;
+
+      expect(updated(planRenumber(paths, "PJR-0137", "PJR-0140").writes)).toBe(
+        "See [[prj-0001:pjr-0140-register-id-uniqueness]].\n",
+      );
+      expect(updated(planRetopic(paths, "PJR-0137", "new-topic").writes)).toBe(
+        "See [[prj-0001:pjr-0137-new-topic]].\n",
       );
     });
   });
