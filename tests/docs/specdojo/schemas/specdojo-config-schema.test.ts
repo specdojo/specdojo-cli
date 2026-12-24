@@ -226,6 +226,26 @@ describe("specdojo-config.schema.yaml", () => {
     );
   });
 
+  // PJR-10A1
+  it("accepts evidence.exclude paths", () => {
+    for (const evidence of [{}, { exclude: [] }, { exclude: ["dist", "app1:packages/ui/dist/"] }]) {
+      expect(validate({ version: 1, projects: { "prj-0001": { evidence } } })).toBe(true);
+    }
+  });
+
+  it.each([
+    { evidence: ["dist"] },
+    { evidence: { excludes: ["dist"] } },
+    { evidence: { exclude: "dist" } },
+    { evidence: { exclude: [1] } },
+    { evidence: { exclude: [" "] } },
+    { evidence: { exclude: ["**/dist"] } },
+    { evidence: { exclude: ["/dist"] } },
+    { evidence: { exclude: ["dist", "dist"] } },
+  ])("rejects invalid evidence settings %j", (project) => {
+    expect(validate({ version: 1, projects: { "prj-0001": project } })).toBe(false);
+  });
+
   it("accepts project-specific parent validations with product repository assignments", () => {
     const valid = validate({
       version: 1,

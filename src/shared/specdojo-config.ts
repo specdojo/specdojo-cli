@@ -33,6 +33,7 @@ import {
   type LocalConfigOverride,
 } from "./local-config.js";
 import { getProjectMembersPath, getProjectRepos } from "./specdojo-project-paths.js";
+import { validateEvidenceConfig, type SpecDojoEvidenceConfig } from "./evidence-exclude.js";
 import { removedRegisterSyncMessage } from "./register-sync-removal.js";
 import {
   assertProtectedAgentMembersPath,
@@ -167,6 +168,8 @@ export type SpecDojoProjectConfig = {
    * []) to keep the single-repository behavior.
    */
   repos?: SpecDojoRepoConfig[];
+  /** How the evidence of deliverables (`evidence_refs`) is hashed (PJR-10A1). */
+  evidence?: SpecDojoEvidenceConfig;
   run?: SpecDojoRunConfig;
   /** Projects this coordinator project manages (PJR-QYGZ). Read by `coordinator collect`. */
   coordinator?: SpecDojoCoordinatorConfig;
@@ -1033,6 +1036,11 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
       ),
       ...validateProjectRepos(projectId, effective.projects[projectId], projectIds, rootDir),
     ]);
+  const evidenceErrors = projectIds.flatMap((projectId) => {
+    const { evidence, repos } = effective.projects[projectId];
+    const repoNames = Array.isArray(repos) ? repos.map((repo) => repo?.name) : [];
+    return validateEvidenceConfig(projectId, evidence, repoNames);
+  });
   const externalProjectErrors = validateExternalProjects(
     effective.external_projects,
     projectIds,
@@ -1058,6 +1066,7 @@ export function loadConfig(configRootDir: string = specdojoRootDir()): ConfigLoa
       : undefined;
   const configErrors = [
     ...repoErrors,
+    ...evidenceErrors,
     ...externalProjectErrors,
     ...coordinatorErrors,
     ...validateReferences(rootDir, effective),

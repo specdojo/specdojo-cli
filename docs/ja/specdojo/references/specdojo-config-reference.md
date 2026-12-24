@@ -221,6 +221,7 @@ Claude Code・Copilot・OpenCode の編集拒否は provider のファイルツ�
 | `commit_types`       | なし                           | 登録項目 type（`todo`・`issue` 等）から Conventional Commits type への対応マッピングです。                                                          |
 | `run`                | `{}`                           | agent 実行、worktree、登録日の表示に関する project 単位の設定です。                                                                                 |
 | `repos`              | なし                           | project のタスクが変更するプロダクトリポジトリの宣言です。詳細は「`repos`のキー」を参照してください。                                               |
+| `evidence`           | なし                           | 成果物の根拠（`evidence_refs`）のハッシュから除く置き場です。詳細は「`evidence` のキー」を参照してください。                                        |
 | `coordinator`        | なし                           | この project を統括の project とし、管理する project を宣言します。詳細は「`coordinator` と `coordinated_by` のキー」を参照してください。           |
 | `coordinated_by`     | なし                           | この project を管理する統括の project を宣言します。詳細は「`coordinator` と `coordinated_by` のキー」を参照してください。                          |
 
@@ -296,6 +297,23 @@ routine ごとの取り合いは定義の `policy.lease`（既定 `true`）で�
 ```
 
 設定の読み込みは、どちらの値も `projects` の ID でも `external_projects` の別名でもない値、自分自身を指す値、`manages` の同じ値の重複、正の整数でない `daily_autopilot`、知らないキーを理由とともにエラーにします。`coordinator collect` は、読む前に各値を `(project_id, repository)` へ解決し、2 つの値が同じ鍵になる設定（例: 同じリポジトリを `path: "."` で指す別名と、その project の ID）を拒否します。リポジトリは主の作業ツリーの実パスで比べます。同じ ID でもリポジトリが違う project は別の鍵です。
+
+### 4.4. `evidence` のキー
+
+`projects.<project-id>.evidence.exclude` は、カタログの `evidence_refs` がディレクトリを指すときに読まない、`dist` などの生成物の置き場の並びです。grade と `trace stale`・`trace confirm` の根拠のハッシュと、`trace touched` の対象から除きます。
+
+```json
+{
+  "repos": [{ "name": "app1", "path": "../app1" }],
+  "evidence": { "exclude": ["dist", "app1:packages/ui/dist"] }
+}
+```
+
+- 値は `evidence_refs[].path` と同じ書き方のパスです。プロジェクトリポジトリの中はルートからの相対パス、宣言したリポジトリの中は `<repo>:<path>` で書きます。`base_path` の影響は受けません。書いたパスとその配下だけを除き、ほかの場所にある同じ名前のディレクトリは除きません。glob は使えません。
+- 既定では何も除きません（`dist` も読みます）。`node_modules`・`.git`・`generated` という名前のディレクトリは、この設定によらず常に除きます。
+- 根拠が、除く置き場そのものや、その中のファイル・ディレクトリを直接指すときは除きません。
+- 設定を足す・変えると、除く範囲が変わったディレクトリの根拠はハッシュが変わり、実装が同じでも `trace stale` の一覧に出ます。baseline の取り直し方は [[specdojo:command-reference-deliverables|CLIコマンドリファレンス（成果物と計画）]] の「trace stale / trace confirm」を参照してください。
+- 知らないキー、配列でない値、空・絶対パス・リポジトリの外へ出るパス、リポジトリのルート、宣言していないリポジトリ名、glob（`*`・`?`）、同じパスの重複は、設定の読み込みでエラーになります。環境ごとにハッシュが変わらないよう、ローカル設定には書けません。
 
 ## 5. `run`のキー
 
