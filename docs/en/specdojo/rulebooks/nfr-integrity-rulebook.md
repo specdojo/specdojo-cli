@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 667adb2ebcb0e54f4898bf2aa9a4baecdb7ce490432c7f7a1f6f060beed640f9
-    date: "2026-12-23"
+    source_hash: 868d55d9611c89983025f80b48b484b5c88f2f97602496109fc0b4b9e635cf0d
+    date: "2026-12-25"
 ---
 
 # Non-Functional Requirements / Integrity Rulebook
@@ -30,13 +30,13 @@ Connect the verification of the NFRs to the “Quality of service” rows of `cb
 
 This is a document used for the criterion values of integrity and for decisions on data inconsistency and tampering, and it connects to the following documents.
 
-| Document                  | Relationship                                                                                                                                                                                               | Navigation link from the body |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `nfr-index`               | The entry point to all the NFRs. This document belongs to it as a separate volume through `part_of`                                                                                                        | Required                      |
-| `nfr-security-safety`     | The authoritative source for authentication, authorization, and access audits. The permission control that prevents tampering is written there, and the detection of tampering is written in this document | Required                      |
-| `sac-*` / `cbt-contracts` | The acceptance criteria of the integrity requirements, and the index to the quality of service contracts and tests                                                                                         | Required                      |
-| `opd-*` / `opr-*`         | The operations policy and procedures for the consistency check and the storage of the audit trail                                                                                                          | Required                      |
-| `dec-*`                   | Design decisions on the criterion values and exclusion conditions                                                                                                                                          | Optional                      |
+| Document                                 | Relationship                                                                                                                                                                                               | Navigation link from the body |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `nfr-index`                              | The entry point to all the NFRs. This document belongs to it as a separate volume through `part_of`                                                                                                        | Required                      |
+| `nfr-security-safety`                    | The authoritative source for authentication, authorization, and access audits. The permission control that prevents tampering is written there, and the detection of tampering is written in this document | Required                      |
+| `sac-*` / `cbt-contracts`                | The acceptance criteria of the integrity requirements, and the index to the quality of service contracts and tests                                                                                         | Required                      |
+| `opd-*` / `opr-*`                        | The operations policy and procedures for the consistency check and the storage of the audit trail                                                                                                          | Required                      |
+| `decision` items in the project register | Design decisions on the criterion values and exclusion conditions                                                                                                                                          | Optional                      |
 
 ## 3. File naming and IDs
 

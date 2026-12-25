@@ -11,8 +11,8 @@ specdojo:
     - specdojo:prj-assumptions-constraints-dependencies-sample
   translated_from:
     locale: ja
-    source_hash: ef1340b6b1587cd9efaa7d29c38644cac12d4df0e2a3e711a94c7e9ca3ee917e
-    date: "2026-12-24"
+    source_hash: 729d01700033bd7902058532f06befed8e799d7f7beec01449a648ca5ee316b6
+    date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System Availability Requirements
@@ -83,7 +83,7 @@ Follow the [[specdojo:nfr-index-rulebook|verification links common to the NFRs]]
 | Operations policy           | [[specdojo:opd-index-sample\|Operations Policy and Design (Overall Structure)]]                          | Monitoring and alert policy, and backup and restore policy                                                                                                                                                                                                                                                                                           |
 | Operations procedure        | [[specdojo:opr-backup-restore-sample\|Backup Check and Restore]]                                         | The procedures of the restoration and monthly drill of `nfr-avl-003`                                                                                                                                                                                                                                                                                 |
 | Operations procedure        | [[specdojo:opr-incident-sample\|Incident Response]]                                                      | The recovery and incident record of `nfr-avl-002`, and the paper shop copies of `nfr-avl-004`                                                                                                                                                                                                                                                        |
-| Decision record             | `dec-offline-recording`                                                                                  | The decision on the recording method while offline and on switching to the paper shop copy of the sale (awaiting a decision). Premise of `nfr-avl-004`                                                                                                                                                                                               |
+| Decision record             | `decision` item in the project register                                                                  | The decision on the recording method while offline and on switching to the paper shop copy of the sale (awaiting a decision). Premise of `nfr-avl-004`                                                                                                                                                                                               |
 
 ## 6. Unresolved matters
 

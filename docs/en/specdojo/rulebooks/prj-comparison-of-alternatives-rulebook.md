@@ -13,8 +13,8 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: cf7ac6b54a0c8fac1482f60c20a6bfa1c4e98eed63edcfeb0f63454ae6e514d6
-    date: "2026-12-23"
+    source_hash: 31d1680430ae005f207301ab877ee290d84f0dabeac9453bb7819af6e4ee5e6e
+    date: "2026-12-25"
 ---
 
 # Comparison of Alternatives Rulebook
@@ -36,7 +36,7 @@ flowchart LR
   PIA["Project issues and approach"]
   ACD["Assumptions, constraints, and dependencies"]
   COA["Comparison of alternatives"]
-  DEC["Decision log"]
+  DEC["Decision items in the project register"]
 
   PSC --> COA
   PIA --> COA --> DEC
@@ -130,7 +130,7 @@ Show the following information in the evaluation criteria table. Columns may be 
 
 - Summarize adoption, trial, and hold for each decision ID, and show the final decision maker. Define the re-evaluation triggers by changes in the period, measured values, constraints, or dependencies, and do not make them conditions for automatically adopting a specific product.
 - Make the reason for a policy change, the evaluation results, the range of impact, and the methods of migration and withdrawal traceable from where they are recorded. For an undecided comparison condition, show the open question and its impact on the adoption decision and follow-up work.
-- **Good example**: “ALT-04 is adopted. If, in the two-week trial, recording is kept up on less than 90% of business days, compare again, and keep the reason for the decision in the decision log.”
+- **Good example**: “ALT-04 is adopted. If, in the two-week trial, recording is kept up on less than 90% of business days, compare again, and keep the reason for the decision in a `decision` item in the project register.”
 - **Bad example**: “Change the adopted tool as needed.” The re-evaluation condition cannot be judged.
 
 ## 7. Prohibited content

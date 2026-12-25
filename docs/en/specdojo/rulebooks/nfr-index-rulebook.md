@@ -9,8 +9,8 @@ specdojo:
   template: not-needed
   translated_from:
     locale: ja
-    source_hash: 2f51db782eac9130783ac9b4f1517f8adcd57676155e1bf092a42e0a83a1c2df
-    date: "2026-12-23"
+    source_hash: 177f3b97d21e59959e86f271d80438229c14d1840bd2fce4f07e5f0b718ccd4f
+    date: "2026-12-25"
 ---
 
 # Non-Functional Requirements Index Rulebook
@@ -31,7 +31,7 @@ This rulebook defines the rules for creating `nfr-index`, the entry point that m
 - `sac-*`: The conditions for accepting the NFRs.
 - `cbt-contracts`: The “Quality of service” contracts that check the NFRs, and the locations of the tests.
 - `opd-*` / `opr-*`: The operations policy and operations procedures.
-- `dec-*`: The criteria for exceptions and the decision records.
+- `decision` items in the project register: The criteria for exceptions and the decision records.
 
 ## 3. File naming and IDs
 

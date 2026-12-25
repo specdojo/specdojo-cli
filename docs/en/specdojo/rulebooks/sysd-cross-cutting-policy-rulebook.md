@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:sysd-cross-cutting-policy-template
   translated_from:
     locale: ja
-    source_hash: 9394b4bda643fe76379042e72e0dd5de75b846cbcb3e49cdf19170caa52e7dcd
-    date: "2026-12-23"
+    source_hash: 6898965fac5af73556b7c5279ad7ba61ef2c4e1a2dd4a403937a8cf60de596df
+    date: "2026-12-25"
 ---
 
 # System Design Cross-Cutting Policy Rulebook
@@ -30,7 +30,7 @@ This rulebook sets the rules for putting the constraints, exceptions, and verifi
 | System design index                                            | The location of the implementation, settings, schemas, and generated files, and where to start a change                   |
 | Cross-cutting policy                                           | Authoritative source for the invariants common to several areas, their scope of application, exceptions, and verification |
 | Individual designs, non-functional requirements, and operation | Details of the individual structures, target values, and procedures for notification, retention, and recovery             |
-| Decision records and register                                  | Authoritative sources for the approval of exceptions, and for issues, risks, and changes                                  |
+| Project register                                               | Authoritative source for the approval of exceptions, and for issues, risks, and changes                                   |
 
 An “exception” is a condition that departs from the normal rule with approval, a “nonconformity” is an unapproved deviation, and “not checked” is the state in which evidence of conformance has not been obtained. Do not reinterpret not checked as an exception or as implemented.
 

@@ -10,8 +10,8 @@ specdojo:
   template: specdojo:bps-template
   translated_from:
     locale: ja
-    source_hash: 764a94bcbe78da3cb73482bc782a543bed1744588055be2364afb519b9a9dce6
-    date: "2026-12-23"
+    source_hash: acfbacd1557f9f906b67e561a92bd5f9252984918534fd9ab29b83d12d7fa554
+    date: "2026-12-25"
 ---
 
 # Business Process Specification Rulebook
@@ -84,7 +84,7 @@ The template declared in the frontmatter is the authoritative source for the ord
 
 ### 6.1. Opening sentence and overview
 
-- Show the starting point, target, and business outcome in one opening sentence, such as “In response to the current inventory falling below the replenishment criteria, decide the products to replenish and the request quantities, and finalize the replenishment request”.
+- Show the starting point, target, and business outcome in one opening sentence, such as “In response to the sellable quantity falling below the replenishment criteria (reorder point), decide the products to replenish and the request quantities, and finalize the replenishment request”.
 - In “Overview”, show the business purpose, intended audience, scope, out of scope, main owner, start point, and end point in a bullet list or table. In the out of scope, state the processes before and after, cross-cutting flows, and implementation methods.
 - Show the name of the CDFD process area and the target flow, and explain the boundary with other flows in the same area. Do not change the division into areas itself in the BPS.
 - If there is a flow in the same area for which no BPS is created, write its CDFD process ID and the reason for not creating one in the out of scope of the BPS that exchanges handovers with it. When using the outcome of that flow, also place in the premises that the outcome has been finalized. Good example: “No BPS is created for `P-03-01`, because it is completed by one owner and the description in the CDFD is sufficient”.
@@ -94,7 +94,7 @@ The template declared in the frontmatter is the authoritative source for the ord
 - Describe a trigger not as “it became necessary” but as an occurrence whose point of occurrence can be observed. When there is a BES, write both the business event ID and the name; the BES is the authoritative source for the event contract.
 - When multiple triggers start the same flow, confirm that they all converge on the same business outcome. If the outcomes differ, divide the BPS.
 - Make the premises sentences that can be judged yes / no, and show, for when they do not hold, which applies: the flow is not started, it is sent back, or “Exceptions and alternative paths” applies.
-- In the information received, write only the information used to decide on starting. Good example: “Product ID, current inventory quantity, replenishment criteria”. Bad example: “The full set of inventory data”.
+- In the information received, write only the information used to decide on starting. Good example: “Product ID, sellable quantity, replenishment criteria”. Bad example: “The full set of inventory data”.
 
 ### 6.3. Inputs
 

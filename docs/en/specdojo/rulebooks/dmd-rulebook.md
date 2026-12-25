@@ -9,8 +9,8 @@ specdojo:
   template: specdojo:dmd-template
   translated_from:
     locale: ja
-    source_hash: 76f7d7e062f015cd045251bbd7c916dac2e3524dcd58330209f1e9400e49f249
-    date: "2026-12-24"
+    source_hash: 4161a110c07db59897b1f7d4455a95f414efc85868532c0908175de4fcc96710
+    date: "2026-12-25"
 ---
 
 # Data Migration Design Rulebook
@@ -149,7 +149,7 @@ Recommended format (table):
 
 - Show the methods and evidence of the count comparison, sample comparison, and key value comparison. Limit the evidence to a reference to its storage location
 - State explicitly whether the pass criterion is “difference of 0” or “tolerance (ε)”, with a one-line reason
-- When you adopt a tolerance ε, write the value and unit of ε (count, rate, or amount) and what is compared, so that pass or fail can be judged mechanically. Because ε is a decision on acceptance, show where the agreement is recorded (the success conditions in `mip-index` or the decision log)
+- When you adopt a tolerance ε, write the value and unit of ε (count, rate, or amount) and what is compared, so that pass or fail can be judged mechanically. Because ε is a decision on acceptance, show where the agreement is recorded (the success conditions in `mip-index` or a `decision` item in the project register)
 - Define the procedure for checking the comparison results and the way of taking evidence in `mtp-<term>`, and write what is compared and the pass criteria in this document. When you do not create `mtp-*`, follow “Conditions for not creating a verification plan”
 - **Good example**: “Key value comparison / total sales by period / comparison of old / new aggregated values / tolerance ε = less than 1 yen (difference from rounding, agreed on in the success conditions of `mip-index`) / comparison report (stored in the migration log platform by `run_id`)”.
 - **Bad example**: “Check the sales with samples, and accept if they roughly match” (what is compared, the value of ε, and the evidence are unclear).

@@ -9,8 +9,8 @@ specdojo:
   based_on: []
   translated_from:
     locale: ja
-    source_hash: 6fc66a7cecb8a961d48b01aa25058e13977cbdb306e98003da0ae1f58b577af4
-    date: "2026-12-24"
+    source_hash: 3b7c239c4ff9734eb296cbada80b3ce43491a7ad646dc2b12a57523e42c1de53
+    date: "2026-12-25"
 ---
 
 # Kinuya Candy Shop Sales Management System Non-Functional Requirements / Integrity
@@ -55,9 +55,9 @@ The exclusion conditions are as follows.
 
 For every change to the sales records, inventory adjustments, and payments and corrections of sales on credit, the audit trail keeps the nickname of the operator, the date and time of the operation, the target record, the value before the change, the value after the change, and the reason for the change. The retention period is 7 years from the date on which the record was created.
 
-_ASSUMPTION_: The basis of the retention period is the period for which a sole proprietor keeps books and documents (7 years for a blue-form tax return). The regulation document to be used as the basis has not been created, so `based_on` is left empty, and the decision on the basis is recorded in the `dec-*` in “Links to related documents”. When the regulation document is created, it is set in `based_on`.
+_ASSUMPTION_: The basis of the retention period is the period for which a sole proprietor keeps books and documents (7 years for a blue-form tax return). The regulation document to be used as the basis has not been created, so `based_on` is left empty, and the decision on the basis is recorded in a `decision` item in the project register. When the regulation document is created, it is set in `based_on`.
 
-_UNDECIDED_: How to enter, after recovery, the sales recorded on the paper shop copy of the sale while the shop tablet could not be used because of a communication or device failure, and from which point in time they are covered by the consistency boundaries, is undecided. It is decided together with the policy for offline operation (dependency ACD-D03, decision record `dec-offline-recording`). Copying omissions of the paper shop copies are handled by `nfr-avl-004`, and this document decides only the point in time at which the copied records are included in the consistency boundaries.
+_UNDECIDED_: How to enter, after recovery, the sales recorded on the paper shop copy of the sale while the shop tablet could not be used because of a communication or device failure, and from which point in time they are covered by the consistency boundaries, is undecided. It is decided together with the policy for offline operation (dependency ACD-D03, the `decision` item in the project register on the recording method while offline). Copying omissions of the paper shop copies are handled by `nfr-avl-004`, and this document decides only the point in time at which the copied records are included in the consistency boundaries.
 
 ## 3. List of integrity requirements
 
@@ -104,4 +104,4 @@ The `cbt-contracts` for this system is an example of a verification destination 
 | `nfr-security-safety`                              | The restriction on who can operate on the records, and the audit of access                                                                                                                                                                | Required            |
 | `sac-store-sales`                                  | The acceptance criteria of `nfr-int-002` to `nfr-int-004` and `nfr-int-006`. For the location of the tests, see the row of contracts and tests above                                                                                      | Required            |
 | `opd-integrity-check` / `opr-integrity-check`      | The operations policy and procedures for running the consistency check and for storing the audit trail for 7 years                                                                                                                        | Required            |
-| `dec-*`                                            | The decision to exclude differences from the physical inventory from violations, and the decision on the basis of the retention period                                                                                                    | Optional            |
+| `decision` items in the project register           | The decision to exclude differences from the physical inventory from violations, and the decision on the basis of the retention period                                                                                                    | Optional            |

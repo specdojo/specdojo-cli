@@ -10,7 +10,7 @@ specdojo:
     - specdojo:dmd-sample
   translated_from:
     locale: ja
-    source_hash: 70ce93a5d64681b6c4cc9de74ce8a5ddd1a7fd0cc12ac7422336f294fa418e53
+    source_hash: 70e79b4479b3a1f8971a8c76159f371e9df5bf96b38f0433cdebcad08505141c
     date: "2026-12-25"
 ---
 
@@ -89,35 +89,35 @@ The results of each round are judged with the following table, and a round in wh
 
 Discrepancies are handled in the following categories, and the person who judges copies them to the management records by the result report of that round.
 
-| Category                                                                                                            | Handling                                                                                                                                                                                                             | Judged by | Copying to the management records                                                                         |
-| ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | --------------------------------------------------------------------------------------------------------- |
-| Within the tolerance (variations in the notation of product names and customer names)                               | Recorded in the comparison sheet and treated as a pass. When it is corrected, the correction is reflected in the data set of the next round                                                                          | QE        | Not copied                                                                                                |
-| Over the tolerance (differences in the counts, balances, inventory, or samples, or an overrun of the time required) | The cause (a copying error, an exclusion error, or a missing step) is identified, the copying sheet or the procedure is corrected, and the import is redone once at most within the same round with another `run_id` | QE        | The discrepancy and its cause to `pm-issue-log`, and the decision to redo the import to `pm-decision-log` |
-| Serious failure                                                                                                     | That round is stopped. DEV isolates the cause, and the next round is not started until it is fixed                                                                                                                   | PO        | The failure to `pm-issue-log`, and the decision to stop to `pm-decision-log`                              |
-| Discrepancy whose cause was still unresolved when the round ended                                                   | The cause and how to correct it are decided before the next round starts. If they cannot be decided, the next round is postponed                                                                                     | QE        | The issue in `pm-issue-log` is kept open                                                                  |
+| Category                                                                                                            | Handling                                                                                                                                                                                                             | Judged by | Copying to the management records                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Within the tolerance (variations in the notation of product names and customer names)                               | Recorded in the comparison sheet and treated as a pass. When it is corrected, the correction is reflected in the data set of the next round                                                                          | QE        | Not copied                                                                                                                         |
+| Over the tolerance (differences in the counts, balances, inventory, or samples, or an overrun of the time required) | The cause (a copying error, an exclusion error, or a missing step) is identified, the copying sheet or the procedure is corrected, and the import is redone once at most within the same round with another `run_id` | QE        | The discrepancy and its cause to an `issue` item in the project register, and the decision to redo the import to a `decision` item |
+| Serious failure                                                                                                     | That round is stopped. DEV isolates the cause, and the next round is not started until it is fixed                                                                                                                   | PO        | The failure to an `issue` item in the project register, and the decision to stop to a `decision` item                              |
+| Discrepancy whose cause was still unresolved when the round ended                                                   | The cause and how to correct it are decided before the next round starts. If they cannot be decided, the next round is postponed                                                                                     | QE        | The `issue` item in the project register is kept open                                                                              |
 
-- Upper limit of reruns: The additional round after the 2nd round is carried out once at most, and its deadline is after the close of business 8 days before the switchover day. PO decides whether to carry out the additional round, and copies the decision to `pm-decision-log`. When the upper limit is exceeded, it is NO-GO, and no further round is added.
+- Upper limit of reruns: The additional round after the 2nd round is carried out once at most, and its deadline is after the close of business 8 days before the switchover day. PO decides whether to carry out the additional round, and copies the decision to a `decision` item in the project register. When the upper limit is exceeded, it is NO-GO, and no further round is added.
 
 ## 7. Result report format
 
 The results are written with the following items for each round, and are reported in the result report of each round (`MTP-R<n>-report`), placed in `migration/rehearsal/` on the shop tablet. They are not added to this document.
 
-| Item                  | What to write                                                                                                                             |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Round, date, and time | Which round it is, the start and end dates and times, the data set ID used, and the `run_id` of each target                               |
-| Results               | Pass or fail of each item of the pass/fail criteria and who judged it, and pass or fail of the round                                      |
-| Discrepancies         | The target, content, category, cause, and handling of each discrepancy, and the issue ID in `pm-issue-log` to which it was copied         |
-| Time required         | The measured time of each step and its difference from the estimate in `dmd-*`, and whether the import was redone and the time for it     |
-| Evidence              | The comparison sheets (`<run_id>-check-count`, `<run_id>-check-sample`, and `<run_id>-check-value`) and the record of the operation check |
-| GO/NO-GO proposal     | Which of GO, conditional GO, and NO-GO is proposed, and the reason                                                                        |
-| Unresolved matters    | The open question, and its impact on confirming the switchover day and on the procedure of the day                                        |
+| Item                  | What to write                                                                                                                                         |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Round, date, and time | Which round it is, the start and end dates and times, the data set ID used, and the `run_id` of each target                                           |
+| Results               | Pass or fail of each item of the pass/fail criteria and who judged it, and pass or fail of the round                                                  |
+| Discrepancies         | The target, content, category, cause, and handling of each discrepancy, and the ID of the `issue` item in the project register to which it was copied |
+| Time required         | The measured time of each step and its difference from the estimate in `dmd-*`, and whether the import was redone and the time for it                 |
+| Evidence              | The comparison sheets (`<run_id>-check-count`, `<run_id>-check-sample`, and `<run_id>-check-value`) and the record of the operation check             |
+| GO/NO-GO proposal     | Which of GO, conditional GO, and NO-GO is proposed, and the reason                                                                                    |
+| Unresolved matters    | The open question, and its impact on confirming the switchover day and on the procedure of the day                                                    |
 
 ## 8. GO/NO-GO decision process
 
-QE gathers the result report, the list of discrepancies, and the time required of the 2nd round (including the additional round), and PO decides under the following conditions, by one week before the switchover day, at the weekly occasion for decisions after business hours. In an urgent case, the decision may be made in the shop. The result of the decision and the reason are recorded in `pm-decision-log`.
+QE gathers the result report, the list of discrepancies, and the time required of the 2nd round (including the additional round), and PO decides under the following conditions, by one week before the switchover day, at the weekly occasion for decisions after business hours. In an urgent case, the decision may be made in the shop. The result of the decision and the reason are recorded in a `decision` item in the project register.
 
 - GO: All items of the pass/fail criteria passed. The provisional switchover day is confirmed, and the work goes on to the procedure of the day in `cop-index`.
-- Conditional GO: The time required, counts, outstanding credit balances, inventory quantities, and serious failures passed; the causes of the remaining discrepancies and how to correct them are known; and QE can confirm that they were corrected in the read-aloud check on the day before the switchover day. PO records the conditions and the deadline for the check in `pm-decision-log`, and confirms the switchover day.
+- Conditional GO: The time required, counts, outstanding credit balances, inventory quantities, and serious failures passed; the causes of the remaining discrepancies and how to correct them are known; and QE can confirm that they were corrected in the read-aloud check on the day before the switchover day. PO records the conditions and the deadline for the check in a `decision` item in the project register, and confirms the switchover day.
 - NO-GO: A serious failure remains, the upper limit of reruns was exceeded, or the time required does not fit within the temporary closure. The switchover day is postponed, and PO decides the dates again and plans the rehearsal again.
 
 ## 9. Related documents

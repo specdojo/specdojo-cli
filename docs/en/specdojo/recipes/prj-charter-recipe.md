@@ -7,8 +7,8 @@ specdojo:
   sample: specdojo:prj-charter-sample
   translated_from:
     locale: ja
-    source_hash: a2e93c8d1d896a63429454f6ddab473c3a5145ec12494074987b0c452b9dba82
-    date: "2026-12-23"
+    source_hash: 6bcd371348a2ef20e712c15c916c114b07bb421ff4b49bd29f9c7651f041eb0d
+    date: "2026-12-25"
 ---
 
 # Project Charter Recipe
@@ -23,14 +23,14 @@ This recipe shows how to finish a project charter so that the accountable approv
 
 ## 2. Information to collect
 
-| Item                                 | Information to collect                                                                                                                          | Where to get it                            |
-| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Purpose and expected benefits        | One sentence of the purpose, and the benefits expected from the approval                                                                        | Project overview                           |
-| Stakeholders                         | Accountable approver, responsible party, parties to consult, those affected, and the involvement of AI Agents                                   | Stakeholder register                       |
-| Acts that are and are not authorized | Initiation, detailed planning, and initial preparation, as opposed to full execution, external publication, major investment, and major changes | Confirmation with the accountable approver |
-| Authority and budget limit           | Decisions delegated, decisions reserved, approved cost, whether additional expenditure is allowed, and when it is decided                       | Confirmation with the accountable approver |
-| Evidence of approval                 | Records that show the intention to approve and the state of the approved document (such as a decision log or Pull Request)                      | Decision log                               |
-| Undecided open questions             | Open questions to decide before later decisions, and their impact                                                                               | Notes from the process of confirmation     |
+| Item                                 | Information to collect                                                                                                                                | Where to get it                            |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Purpose and expected benefits        | One sentence of the purpose, and the benefits expected from the approval                                                                              | Project overview                           |
+| Stakeholders                         | Accountable approver, responsible party, parties to consult, those affected, and the involvement of AI Agents                                         | Stakeholder register                       |
+| Acts that are and are not authorized | Initiation, detailed planning, and initial preparation, as opposed to full execution, external publication, major investment, and major changes       | Confirmation with the accountable approver |
+| Authority and budget limit           | Decisions delegated, decisions reserved, approved cost, whether additional expenditure is allowed, and when it is decided                             | Confirmation with the accountable approver |
+| Evidence of approval                 | Records that show the intention to approve and the state of the approved document (such as a `decision` item in the project register or Pull Request) | `decision` item in the project register    |
+| Undecided open questions             | Open questions to decide before later decisions, and their impact                                                                                     | Notes from the process of confirmation     |
 
 ## 3. Overall procedure
 

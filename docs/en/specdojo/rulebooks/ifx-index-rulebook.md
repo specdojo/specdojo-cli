@@ -10,8 +10,8 @@ specdojo:
   template: specdojo:ifx-index-template
   translated_from:
     locale: ja
-    source_hash: c0e7b1f8aab46cf12da24d365a62285924f0541d6089068308694f1f456916f4
-    date: "2026-12-24"
+    source_hash: 7f0b00e867356fef6999dacaaa8b626bf334de206001e377290ef3036d9af014
+    date: "2026-12-25"
 ---
 
 # External System Interface List Rulebook
@@ -136,9 +136,9 @@ The YAML is the authoritative source, and `specdojo yaml-pages build` generates 
 
 ## 7. Prohibited content
 
-| Prohibited content                                                                                                                                                   | Reason                                                                                                                           |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Grouping operations that differ in the purpose of the integration or the impact of failure only because the partner is the same                                      | Contracts that differ in purpose, partner, timing, or impact of failure are separate elements                                    |
-| Copying arguments, payload structures, setting values, numbers of retries, or lists of exit codes from the authoritative source                                      | They are delegated to the detailed specifications, settings, and references                                                      |
-| Leaving a detailed specification ID whose correspondence with the target operation has not been checked, or a `TBD` without an explanation                           | `spec_ref` holds the existing ID of the corresponding specification, and `TBD` if it is not yet in place or has not been checked |
-| Adding keys for the owner, due date, progress, or risk that the schema does not have, or duplicating the schedule, management registers, or decision log in the list | -                                                                                                                                |
+| Prohibited content                                                                                                                                                    | Reason                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Grouping operations that differ in the purpose of the integration or the impact of failure only because the partner is the same                                       | Contracts that differ in purpose, partner, timing, or impact of failure are separate elements                                    |
+| Copying arguments, payload structures, setting values, numbers of retries, or lists of exit codes from the authoritative source                                       | They are delegated to the detailed specifications, settings, and references                                                      |
+| Leaving a detailed specification ID whose correspondence with the target operation has not been checked, or a `TBD` without an explanation                            | `spec_ref` holds the existing ID of the corresponding specification, and `TBD` if it is not yet in place or has not been checked |
+| Adding keys for the owner, due date, progress, or risk that the schema does not have, or duplicating the contents of the schedule or the project register in the list | -                                                                                                                                |

@@ -10,7 +10,7 @@ specdojo:
   supersedes: []
   translated_from:
     locale: ja
-    source_hash: 901fcbe433596c911975b240bc27ad7efcf1a59011f30113f6d78236d72ba6d1
+    source_hash: 6de00e8e7061d2747e053a27eadefe79877577a2bde13a4540120b6adbd27e60
     date: "2026-12-25"
 ---
 
@@ -75,11 +75,11 @@ The [[specdojo:prj-stakeholder-register-sample|Stakeholder Register]] is authori
 
 The following table shows the approving authority, responsible party, and party to consult for each item to decide, and the evidence in which the decision is kept.
 
-| Item                      | Approving authority        | Responsible party | Party to consult | Evidence                    |
-| ------------------------- | -------------------------- | ----------------- | ---------------- | --------------------------- |
-| Authorization to initiate | Shop representative (`PO`) | Developer (`DEV`) | Family user      | The table in “Approval”     |
-| Detailed planning         | Shop representative (`PO`) | Developer (`DEV`) | Family user      | Approval record of the plan |
-| Start of full execution   | Shop representative (`PO`) | Developer (`DEV`) | Family user      | GO / Not GO decision record |
+| Item                      | Approving authority        | Responsible party | Party to consult | Evidence                                                              |
+| ------------------------- | -------------------------- | ----------------- | ---------------- | --------------------------------------------------------------------- |
+| Authorization to initiate | Shop representative (`PO`) | Developer (`DEV`) | Family user      | The table in “Approval”                                               |
+| Detailed planning         | Shop representative (`PO`) | Developer (`DEV`) | Family user      | Approval record of the plan                                           |
+| Start of full execution   | Shop representative (`PO`) | Developer (`DEV`) | Family user      | `decision` item in the project register with the GO / Not GO decision |
 
 The decisions reserved for the shop representative are as follows.
 
@@ -103,13 +103,13 @@ The following table shows the premises and constraints that detailed planning fo
 
 While any viewpoint does not meet its pass criteria, the start of full execution and external publication are on hold.
 
-| Decision viewpoint           | What to check                                                                                 | Pass criteria                                                                                                                                                    | Where to record                                                                                 |
-| ---------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Consistency with the purpose | Priority functions and what is published                                                      | All of them correspond to the purpose in the overview, and the shop representative has confirmed them                                                            | [[specdojo:pm-plan-sample\|Management Plan]], decision log                                      |
-| Suitability for publication  | Screens, documents, and records to be published                                               | They contain no information that must not be published, and the scope of publication has been approved                                                           | Decision log, Pull Request                                                                      |
-| Budget limit                 | Expenditure and operational burden                                                            | The cost limit has been approved, and the planned expenditure is within the limit                                                                                | Decision log                                                                                    |
-| Team structure               | Roles in the organization definition, and assignment of responsibility for each piece of work | Exactly one person is responsible for each piece of work, and the approving authority is the shop representative                                                 | [[specdojo:pm-organization-sample\|Organization Definition]], [[specdojo:pm-raci-sample\|RACI]] |
-| Quality                      | Quality criteria and ways of checking set before implementation                               | The pass criteria, ways of checking, evidence, and verifiers of each gate are set in the quality management plan, and the shop representative has agreed to them | [[specdojo:pm-quality-management-plan-sample\|Quality Management Plan]], decision log           |
+| Decision viewpoint           | What to check                                                                                 | Pass criteria                                                                                                                                                    | Where to record                                                                                                  |
+| ---------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Consistency with the purpose | Priority functions and what is published                                                      | All of them correspond to the purpose in the overview, and the shop representative has confirmed them                                                            | [[specdojo:pm-plan-sample\|Management Plan]], `decision` item in the project register                            |
+| Suitability for publication  | Screens, documents, and records to be published                                               | They contain no information that must not be published, and the scope of publication has been approved                                                           | `decision` item in the project register, Pull Request                                                            |
+| Budget limit                 | Expenditure and operational burden                                                            | The cost limit has been approved, and the planned expenditure is within the limit                                                                                | `decision` item in the project register                                                                          |
+| Team structure               | Roles in the organization definition, and assignment of responsibility for each piece of work | Exactly one person is responsible for each piece of work, and the approving authority is the shop representative                                                 | [[specdojo:pm-organization-sample\|Organization Definition]], [[specdojo:pm-raci-sample\|RACI]]                  |
+| Quality                      | Quality criteria and ways of checking set before implementation                               | The pass criteria, ways of checking, evidence, and verifiers of each gate are set in the quality management plan, and the shop representative has agreed to them | [[specdojo:pm-quality-management-plan-sample\|Quality Management Plan]], `decision` item in the project register |
 
 Passing the “Technical and publication” and “Initial acceptance” gates in the quality management plan is not included in the conditions for starting full execution; it is decided at the “Initial release and start of in-shop trial” gate in the [[specdojo:pm-plan-sample|Management Plan]].
 
