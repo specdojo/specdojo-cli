@@ -5,7 +5,7 @@ specdojo:
   status: draft
   translated_from:
     locale: ja
-    source_hash: 7cd85ba3394cb3227b38679193633793502633b2921dff1c7df395d609f61cff
+    source_hash: 8b099dbd12833f53f8e8bf114360a982d19a2265eadddd457d579f4413694de1
     date: "2026-12-25"
 ---
 
@@ -650,7 +650,7 @@ The stage to resume is decided automatically from `pipeline-state.json` of the l
 | `reporter`      | executor is `succeeded`, reporter is unfinished                  | Starts only the reporter, and proceeds to integration after success                     |
 | `integrate`     | executor and reporter are `succeeded`, integration is unfinished | Performs only commit → merge → worktree removal                                         |
 
-To have the executor fix a failure of parent validation, specify `--resume-from executor` for a run that can be resumed from the reporter stage. The worktree, uncommitted work, and plan/result are kept, and the executor is re-executed with a new checkpoint. A normal `--resume` continues to resume from the stage that the state shows.
+To have the executor fix a failure of parent validation or integration, specify `--resume-from executor` for a run that stopped at the reporter stage, or a run that stopped at the integration stage (commit, check, and merge) with no repository integrated. The work in the worktree and the plan/result are kept, and the executor is re-executed with a new checkpoint. A normal `--resume` continues to resume from the stage that the state shows.
 
 ```bash
 specdojo exec run \
@@ -674,7 +674,7 @@ specdojo exec run \
   --resume-note "Do not change anything under src"
 ```
 
-The prompt of a forced executor hands off the IDs and summaries of the failed parent validations in the saved evidence. When resuming the executor normally from a block by a protection mechanism, it hands off the saved block reason. A specification to return from the integration stage to the executor, a run without a worktree, and a run that cannot be resumed are refused without changing the status of register or the existing work.
+The prompt of a forced executor hands off the IDs and summaries of the failed parent validations in the saved evidence. When resuming the executor normally from a block by a protection mechanism, it hands off the saved block reason. A run without a worktree and a run that cannot be resumed are refused without changing the status of register or the existing work.
 
 The process result of the executor is saved in `executor.log` and `evidence.json` before the validation of the parent runner starts, and the executor in `pipeline-state.json` is updated to `succeeded`. When the process is interrupted during parent validation, `--resume` reuses the saved executor evidence, executes the missing parent validations, and then proceeds to the reporter. When the executor remains `running` because of an interruption during agent execution, it does not discard the existing worktree including uncommitted work, and re-executes from the executor with the same plan/result as input. When `--executor-by` / `--reporter-by` is omitted, it takes over each agent recorded in the state.
 
@@ -692,6 +692,8 @@ The merge proceeds in the following order.
 
 In the following cases, it refuses the resumption without changing the status of register, and shows the reason.
 
+- When `--resume-from executor` is specified for a run whose integration has succeeded, in which some repositories have been integrated, or whose exec branch has been merged. Continue the remaining integration with `--resume` without `--resume-from`.
+- When `--resume-from executor` is specified for a run at the integration stage whose worktree is in the middle of a merge (because aborting it would lose staged changes). Resolve or commit the merge in the worktree, then resume again.
 - When the dedicated branch or the integration destination cannot be merged.
 - When the body overlaps between the uncommitted changes to the ticket and the ticket after the merge and they cannot be merged. It shows the ticket concerned.
 - When committed changes conflicted, or a conflict occurred when putting back the work moved aside. It rolls back the merge commit for synchronization and puts the work of the executor back in the original worktree.
