@@ -11,6 +11,34 @@ export const DEFAULT_REMOTE = "origin";
 export const PAGES_WORKFLOW_FILE = "deploy.yml";
 export const PAGES_WORKFLOW_NAME = "Deploy VitePress site to GitHub Pages";
 
+/**
+ * 公開の候補を進める前に、統合ブランチの先頭の commit で成功していなければならない workflow の名前。
+ * main の検査は取り込んだ後にしか分からず、Onboarding は main では動かないため、ここで確かめる。
+ */
+export const DEVELOP_REQUIRED_WORKFLOWS = ["ci", "Onboarding"];
+
+/**
+ * CLI が画面で案内する文書サイトのページ（`src/shared/docs-site.ts` の `docsSiteUrl` の引数と、
+ * `SPECDOJO_CONFIG_REFERENCE_URL`）。npm の承認の前に、新しい版の案内の先が開けることを確かめる。
+ * `src` と食い違うと `tests/tools/release-publish.test.ts` が落ちる。
+ */
+export const DOCS_SITE_BASE_URL = "https://docs.specdojo.org";
+export const DOCS_SITE_LOCALES = ["ja", "en"];
+export const DOCS_SITE_GUIDED_DOCUMENTS = [
+  "guides/environment-setup-guide",
+  "guides/kata-guide",
+  "guides/quick-start-guide",
+  "guides/register-operation-guide",
+  "guides/remote-host-development-guide",
+  "references/command-reference-setup",
+];
+/** どの設定でも英語版だけを案内する文書。 */
+export const DOCS_SITE_ENGLISH_ONLY_DOCUMENTS = ["references/specdojo-config-reference"];
+
+/** 案内の URL を確かめる回数（待つ間隔は pollIntervalMs）。Pages の配信の切り替わりを待つ。 */
+export const DOCS_URL_CHECK_ATTEMPTS = 30;
+const DOCS_URL_TIMEOUT_MS = 15000;
+
 /** `npm stage` は 11.15.0 からあるため、手元の npm の版によらず npx で起動する。 */
 export const NPM_CLI_ARGS = ["-y", "npm@^11.15.0"];
 
@@ -85,6 +113,13 @@ const RELEASE_STEPS = [
   },
   {
     phases: ["merge"],
+    lines: [
+      "     PR がまだ取り込まれていないときは、統合ブランチの先頭の commit の ci と Onboarding の成功も確かめる",
+      "     失敗・取り消し・未完了があるとき、見つからないときは、PR へ進まずに止まる",
+    ],
+  },
+  {
+    phases: ["merge"],
     lines: ["  2. main への PR 作成（既存の open / merged PR があれば再利用）"],
   },
   {
@@ -115,15 +150,18 @@ const RELEASE_STEPS = [
   {
     phases: ["publish"],
     lines: [
-      "  8. npm の承認の起動と、latest が新しい版になるまでの待機",
-      "     @specdojo/update が対象なら先に承認し、latest に反映されてからほかの package を承認する。",
-      "     npm の自動の確認が終わっていない package は後回しにし、3 分おきに 5 回まで承認をやり直す。",
-      "     端末でない、stage-id が取れない、ほかの理由で承認に失敗した場合は、承認コマンドを表示して反映を待つ",
+      "  8. 文書サイト（GitHub Pages）の公開の成功と、CLI が案内する日英の URL が開けることの確認",
+      "     公開が失敗・取り消しのとき、待っても終わらないとき、URL が開けないときは、npm の承認へ進まずに止まる",
     ],
   },
   {
     phases: ["publish"],
-    lines: ["  9. npm provenance と GitHub Pages deploy の結果を検証"],
+    lines: [
+      "  9. npm の承認の起動と、latest が新しい版になるまでの待機、npm provenance の検証",
+      "     @specdojo/update が対象なら先に承認し、latest に反映されてからほかの package を承認する。",
+      "     npm の自動の確認が終わっていない package は後回しにし、3 分おきに 5 回まで承認をやり直す。",
+      "     端末でない、stage-id が取れない、ほかの理由で承認に失敗した場合は、承認コマンドを表示して反映を待つ",
+    ],
   },
 ];
 
@@ -573,6 +611,70 @@ export function selectWorkflowRun(runs, { tag, mergeCommit = null }) {
   return null;
 }
 
+/**
+ * 統合ブランチの先頭の commit で、必須の workflow がすべて成功しているかを判定する。
+ * workflow ごとに、その commit・ブランチの最も新しい実行だけを見る（流し直した結果を正とする）。
+ * 成功は conclusion が success のときだけで、取り消し・スキップ・未完了・実行なしはどれも problems に入れる。
+ */
+export function evaluateDevelopGate(runs, { branch, sha, workflows = DEVELOP_REQUIRED_WORKFLOWS }) {
+  const list = (Array.isArray(runs) ? runs : []).filter(
+    (run) => run?.headBranch === branch && run?.headSha === sha,
+  );
+  const problems = [];
+  for (const workflow of workflows) {
+    const [latest] = list
+      .filter((run) => run?.workflowName === workflow)
+      .sort((a, b) => {
+        const timeDiff =
+          (Date.parse(b?.createdAt ?? "") || 0) - (Date.parse(a?.createdAt ?? "") || 0);
+        return timeDiff || Number(b?.databaseId ?? 0) - Number(a?.databaseId ?? 0);
+      });
+    if (!latest) {
+      problems.push({ workflow, state: "missing", detail: "実行が見つかりません", url: "" });
+      continue;
+    }
+    const status = String(latest.status ?? "").toLowerCase();
+    const conclusion = String(latest.conclusion ?? "").toLowerCase();
+    const url = String(latest.url ?? "");
+    if (status !== "completed") {
+      problems.push({ workflow, state: "pending", detail: `未完了（status=${status}）`, url });
+    } else if (conclusion !== "success") {
+      problems.push({
+        workflow,
+        state: "failed",
+        detail: `成功していません（conclusion=${conclusion || "なし"}）`,
+        url,
+      });
+    }
+  }
+  return { passed: problems.length === 0, problems };
+}
+
+/** npm の承認の前に開けることを確かめる、文書サイトの URL の一覧。 */
+export function docsSiteCheckUrls() {
+  const urlOf = (locale, document) => `${DOCS_SITE_BASE_URL}/${locale}/specdojo/${document}.html`;
+  return [
+    ...DOCS_SITE_LOCALES.flatMap((locale) =>
+      DOCS_SITE_GUIDED_DOCUMENTS.map((document) => urlOf(locale, document)),
+    ),
+    ...DOCS_SITE_ENGLISH_ONLY_DOCUMENTS.map((document) => urlOf("en", document)),
+  ];
+}
+
+/** URL が開けるか（転送を辿って 200 が返るか）を確かめる。開けない理由は status か error に入れる。 */
+export async function defaultCheckUrl(url) {
+  try {
+    const response = await fetch(url, {
+      redirect: "follow",
+      signal: AbortSignal.timeout(DOCS_URL_TIMEOUT_MS),
+    });
+    await response.body?.cancel();
+    return { ok: response.status === 200, status: response.status, error: "" };
+  } catch (error) {
+    return { ok: false, status: null, error: String(error?.message ?? error) };
+  }
+}
+
 export function defaultExecCommand(command, args, { cwd, allowFailure = false } = {}) {
   try {
     const stdout = execFileSync(command, args, {
@@ -748,6 +850,8 @@ export async function runPublish(options, deps = {}) {
   const isInteractive =
     deps.isInteractive ?? (() => Boolean(process.stdin.isTTY && process.stdout.isTTY));
   const sleep = deps.sleep ?? defaultSleep;
+  const checkUrl = deps.checkUrl ?? defaultCheckUrl;
+  const urlCheckAttempts = deps.urlCheckAttempts ?? DOCS_URL_CHECK_ATTEMPTS;
   const log = deps.log ?? ((msg) => console.log(msg));
   const warn = deps.warn ?? ((msg) => console.warn(msg));
   const pollIntervalMs = deps.pollIntervalMs ?? 10000;
@@ -884,6 +988,59 @@ export async function runPublish(options, deps = {}) {
   }
   for (const pkg of skippedPackages) {
     log(`  対象外:   ${pkg.name}@${pkg.version}（タグ: ${pkg.tag} / ${pkg.reason}）`);
+  }
+
+  // 検査が落ちた統合ブランチに公開の候補を重ねないよう、PR へ進む前に先頭の commit の検査を確かめる。
+  // 待たずに止める。検査の完了を待つ間に統合ブランチが進むと、確かめた commit と PR の中身がずれるためである。
+  if (!isMerged) {
+    const headArgs = ["ls-remote", remote, `refs/heads/${developBranch}`];
+    const gateRunsArgs = (sha) => [
+      "run",
+      "list",
+      "--branch",
+      developBranch,
+      "--commit",
+      sha,
+      "--event",
+      "push",
+      "--json",
+      "databaseId,workflowName,status,conclusion,headBranch,headSha,url,createdAt",
+      "--limit",
+      "100",
+    ];
+    const required = DEVELOP_REQUIRED_WORKFLOWS.join("・");
+    if (dryRun) {
+      log(`  [dry-run] ${formatCommand("git", headArgs)}`);
+      log(
+        `  [dry-run] ${formatCommand("gh", gateRunsArgs("<先頭の commit>"))}（${required} の成功を確認。失敗・取り消し・未完了なら止まる）`,
+      );
+    } else {
+      const headSha =
+        /^([0-9a-f]{7,40})\s/.exec(execCommand("git", headArgs, { cwd }).stdout.trim())?.[1] ??
+        null;
+      if (!headSha) {
+        throw new Error(
+          `${remote} に ${developBranch} が見つかりません。push してから実行してください。`,
+        );
+      }
+      const gate = evaluateDevelopGate(
+        parseJsonOrThrow(
+          execCommand("gh", gateRunsArgs(headSha), { cwd }).stdout || "[]",
+          "gh run list",
+        ),
+        { branch: developBranch, sha: headSha },
+      );
+      if (!gate.passed) {
+        throw new Error(
+          `${developBranch} の先頭の commit（${headSha}）の検査が成功していないため、公開の候補を進めずに止めました:\n${gate.problems
+            .map((p) => `  - ${p.workflow}: ${p.detail}${p.url ? ` ${p.url}` : ""}`)
+            .join(
+              "\n",
+            )}\n未完了なら終わるのを待ち、失敗・取り消しなら直すか GitHub で流し直して成功させてから、同じコマンドで再開できます。`,
+        );
+      }
+      log(`  ${developBranch} の先頭の commit（${headSha}）の ${required} は成功しています。`);
+    }
   }
 
   if (phase !== "publish") {
@@ -1286,8 +1443,92 @@ export async function runPublish(options, deps = {}) {
     }
   }
 
-  // --- 段 8: 承認を起動し、npm の latest が新しい版になるのを待つ ---
-  log("[8/9] npm 公開の承認と latest への反映の確認");
+  // --- 段 8: 文書サイトの公開の成功と、案内の URL が開けることの確かめ ---
+  // npm の新しい版が案内する文書が先に公開されているように、承認の前に確かめる。
+  log("[8/9] 文書サイト（GitHub Pages）の公開と案内の URL の確認");
+  const rootTag = `v${version}`;
+  const pagesRunsArgs = [
+    "run",
+    "list",
+    "--workflow",
+    PAGES_WORKFLOW_FILE,
+    "--json",
+    "databaseId,status,conclusion,headBranch,headSha,url,event,createdAt",
+    "--limit",
+    "10",
+  ];
+  const docsUrls = docsSiteCheckUrls();
+  let pagesRun = null;
+
+  if (dryRun) {
+    log(`  [dry-run] ${formatCommand("gh", pagesRunsArgs)}（${rootTag} の deploy の成功を待機）`);
+    for (const url of docsUrls) {
+      log(`  [dry-run] GET ${url}（200 になるまで待機）`);
+    }
+  } else {
+    await askProceed("文書サイトの公開の完了を待ち、案内の URL が開けることを確かめますか？");
+    for (let attempt = 1; attempt <= maxPollAttempts; attempt += 1) {
+      const listRes = execCommand("gh", pagesRunsArgs, { cwd });
+      const runs = parseJsonOrThrow(listRes.stdout, `gh run list (${PAGES_WORKFLOW_FILE})`);
+      const matched = selectWorkflowRun(runs, { tag: rootTag, mergeCommit });
+      if (!matched) {
+        log(
+          `  ${PAGES_WORKFLOW_NAME}（${rootTag}）の起動を待機中... (${attempt}/${maxPollAttempts})`,
+        );
+        await sleep(pollIntervalMs);
+        continue;
+      }
+      if (matched.status !== "completed") {
+        log(
+          `  ${PAGES_WORKFLOW_NAME} 実行中（status=${matched.status}, run=${matched.databaseId}）... (${attempt}/${maxPollAttempts})`,
+        );
+        await sleep(pollIntervalMs);
+        continue;
+      }
+      pagesRun = matched;
+      break;
+    }
+
+    if (!pagesRun) {
+      throw new Error(
+        `${PAGES_WORKFLOW_NAME}（${rootTag}）が待っても終わらないため、npm の承認へ進まずに止めました。GitHub の Actions を確かめてください。同じコマンドで再開できます。`,
+      );
+    }
+    if (pagesRun.conclusion !== "success") {
+      throw new Error(
+        `${PAGES_WORKFLOW_NAME} が成功しなかったため、npm の承認へ進まずに止めました（conclusion=${pagesRun.conclusion}）: ${pagesRun.url}\nGitHub で流し直して成功させてから、同じコマンドで再開できます。`,
+      );
+    }
+    log(`  [ok] ${PAGES_WORKFLOW_NAME}: success（${pagesRun.url}）`);
+
+    let unopened = docsUrls.map((url) => ({ url, reason: "" }));
+    for (let attempt = 1; attempt <= urlCheckAttempts; attempt += 1) {
+      const next = [];
+      for (const { url } of unopened) {
+        const result = await checkUrl(url);
+        if (!result.ok) {
+          next.push({ url, reason: result.error || `HTTP ${result.status ?? "不明"}` });
+        }
+      }
+      unopened = next;
+      if (unopened.length === 0 || attempt === urlCheckAttempts) break;
+      log(`  案内の URL の公開待ち: ${unopened.length} 件 ... (${attempt}/${urlCheckAttempts})`);
+      await sleep(pollIntervalMs);
+    }
+    if (unopened.length > 0) {
+      throw new Error(
+        `CLI が案内する文書サイトの URL が開けないため、npm の承認へ進まずに止めました:\n${unopened
+          .map(({ url, reason }) => `  - ${url}（${reason}）`)
+          .join(
+            "\n",
+          )}\nページの名前や置き場を変えていないかを確かめてください。同じコマンドで再開できます。`,
+      );
+    }
+    log(`  [ok] 案内の URL ${docsUrls.length} 件が開けました（日本語・英語）。`);
+  }
+
+  // --- 段 9: 承認を起動し、npm の latest が新しい版になるのを待ち、provenance を確かめる ---
+  log("[9/9] npm 公開の承認と latest への反映、provenance の確認");
   const approvalGroups = groupByApprovalOrder(unpublishedPackages);
   let loginAttempted = false;
 
@@ -1430,11 +1671,7 @@ export async function runPublish(options, deps = {}) {
     }
   }
 
-  // --- 段 9: provenance と Pages の deploy の結果の確かめ ---
-  log("[9/9] provenance と GitHub Pages deploy の確認");
-  const rootTag = `v${version}`;
   const provenanceByPackage = new Map();
-  let pagesRun = null;
 
   if (dryRun) {
     for (const pkg of targetPackages) {
@@ -1446,20 +1683,7 @@ export async function runPublish(options, deps = {}) {
         ])}`,
       );
     }
-    log(
-      `  [dry-run] ${formatCommand("gh", [
-        "run",
-        "list",
-        "--workflow",
-        PAGES_WORKFLOW_FILE,
-        "--json",
-        "databaseId,status,conclusion,headBranch,headSha,url,event,createdAt",
-        "--limit",
-        "10",
-      ])}（${rootTag} の deploy 結果を確認）`,
-    );
   } else {
-    await askProceed("npm の provenance と GitHub Pages deploy の結果を確認しますか？");
     for (const pkg of targetPackages) {
       const res = execCommand(
         "npm",
@@ -1475,53 +1699,6 @@ export async function runPublish(options, deps = {}) {
       provenanceByPackage.set(pkg.name, predicateType);
       log(`  [ok] ${pkg.name}@${pkg.version} provenance: ${predicateType}`);
     }
-
-    for (let attempt = 1; attempt <= maxPollAttempts; attempt += 1) {
-      const listRes = execCommand(
-        "gh",
-        [
-          "run",
-          "list",
-          "--workflow",
-          PAGES_WORKFLOW_FILE,
-          "--json",
-          "databaseId,status,conclusion,headBranch,headSha,url,event,createdAt",
-          "--limit",
-          "10",
-        ],
-        { cwd },
-      );
-      const runs = parseJsonOrThrow(listRes.stdout, `gh run list (${PAGES_WORKFLOW_FILE})`);
-      const matched = selectWorkflowRun(runs, { tag: rootTag, mergeCommit });
-      if (!matched) {
-        log(
-          `  ${PAGES_WORKFLOW_NAME}（${rootTag}）の起動を待機中... (${attempt}/${maxPollAttempts})`,
-        );
-        await sleep(pollIntervalMs);
-        continue;
-      }
-      if (matched.status !== "completed") {
-        log(
-          `  ${PAGES_WORKFLOW_NAME} 実行中（status=${matched.status}, run=${matched.databaseId}）... (${attempt}/${maxPollAttempts})`,
-        );
-        await sleep(pollIntervalMs);
-        continue;
-      }
-      pagesRun = matched;
-      break;
-    }
-
-    if (!pagesRun) {
-      throw new Error(
-        `${PAGES_WORKFLOW_NAME}（${rootTag}）の待機がタイムアウトしました。同じコマンドで再開できます。`,
-      );
-    }
-    if (pagesRun.conclusion !== "success") {
-      throw new Error(
-        `${PAGES_WORKFLOW_NAME} が失敗しました（conclusion=${pagesRun.conclusion}）: ${pagesRun.url}`,
-      );
-    }
-    log(`  [ok] ${PAGES_WORKFLOW_NAME}: success（${pagesRun.url}）`);
   }
 
   log(

@@ -219,7 +219,9 @@ version は `develop` 上で上げます。`npm version` が作るタグは `dev
 
 次のコマンドは、このリポジトリの統合ブランチ `develop` で書いています。リリースの道具 `tools/release/publish.mjs` は、現在のブランチが `develop` か `project/<id>/develop`（`<id>` は `.specdojo/specdojo.config.json` の `projects` にある ID）なら統合ブランチとして受け付けます。ほかの名前のブランチから出す場合は `--develop-branch <ブランチ>` で指定します。
 
-版を上げた commit を `develop` へ push した後は、次の 1 つのコマンドで、PR の作成から CI の待機・merge・`main` の検査の待機・タグの push・npm の承認・公開後の確認までが進みます。先に `--dry-run` を付けると、公開の対象と承認の順番を変更なしで確かめられます。
+版を上げる前に `npm run check:release` を流します。静的な検査と全件のテストに加えて、原文より古い翻訳（`specdojo index stale-translations --strict`）が 1 件でもあると失敗します。
+
+版を上げた commit を `develop` へ push した後は、次の 1 つのコマンドで、`develop` の先頭の検査の確認から PR の作成・CI の待機・merge・`main` の検査の待機・タグの push・文書サイトの公開の確認・npm の承認・公開後の確認までが進みます。先に `--dry-run` を付けると、公開の対象と承認の順番を変更なしで確かめられます。
 
 ```sh
 node tools/release/publish.mjs --version <version> --body <PR本文ファイル>
@@ -232,6 +234,8 @@ node tools/release/publish.mjs --version <version> --phase merge --body <PR本�
 node tools/release/publish.mjs --version <version> --phase publish                         # タグの push から公開後の確認まで
 ```
 
+- PR がまだ取り込まれていないときは、`origin` の統合ブランチの先頭の commit で `ci` と `Onboarding` が成功していることを先に確かめます。失敗・取り消し・スキップ・未完了があるとき、実行が見つからないときは、PR へ進まずに止まります。完了は待ちません。直すか GitHub で流し直して成功させてから、同じコマンドで再開します。
+- タグを push した後は、そのタグの文書サイトの公開（`deploy.yml`）の成功と、CLI が案内する日本語・英語のページが開けることを確かめてから、npm の承認へ進みます。公開が失敗・取り消しのとき、待っても終わらないとき、ページが開けないときは、承認へ進まずに理由を示して止まります。
 - どの流し方でも、取り込んだ commit の `main` の検査（`main` への push で動く workflow）が通るまでタグを打ちません。検査の失敗・取り消しがあるとき、検査が見つからないときは止まります。CodeQL など止めない扱いの検査は PR のときと同じです。
 - `specdojo` 以外の package は、版を上げてタグがまだ無いときだけ公開の対象になります。
 - 途中で止まった場合は、同じコマンドを流すと続きから再開します。
@@ -287,7 +291,7 @@ npm stage reject <stage-id>     # 取りやめる
 ### 7.3. 注意
 
 - **workflow の success は公開を意味しません。** 承認するまで `npm view <package> version` は前の版を返します。
-- サイト（`deploy.yml`）は `v<version>` のタグで更新されるため、npm の承認より先に新しい版の文書が公開されます。タグの push から承認までの間を空けないでください。
+- サイト（`deploy.yml`）は `v<version>` のタグで更新されます。新しい版の CLI が案内するページが先に開けるように、サイトの公開が成功してから npm を承認します（`publish.mjs` はこの順で進めます。手で進める場合は `gh run list --workflow deploy.yml` で成功を確かめてから承認します）。サイトが公開された後は、承認までの間を空けないでください。
 - GitHub Pages の `github-pages` environment に deployment branch の制限がある場合は、`v*` のタグを許可に加えます。加えないと deploy が environment の保護規則で拒否されます。
 - staged 版も公開版と同じ版番号空間を使います。`0.3.0` を staged にしたら、同じ `0.3.0` で publish し直せません。取りやめる場合は `npm stage reject` します。
 - 承認前に修正が必要になった場合は、reject してから版を上げ直します。タグも新しい版で付け直します。
